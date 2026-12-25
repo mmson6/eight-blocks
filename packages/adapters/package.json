@@ -10,6 +10,7 @@
     "typecheck": "tsc --noEmit",
     "test": "vitest run",
     "migrate": "tsx src/postgres/migrate-cli.ts",
+    "first-of-us": "tsx src/postgres/first-of-us-cli.ts",
     "schema": "tsx src/postgres/generate-schema-cli.ts && biome check --write src/postgres/schema.ts"
   },
   "dependencies": {

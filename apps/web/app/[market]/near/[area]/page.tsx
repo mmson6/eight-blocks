@@ -7,6 +7,7 @@ import { SitePage } from "../../../../src/frames/site";
 import { paths } from "../../../../src/paths";
 import { askForPage } from "../../../../src/server/api";
 import { Cards } from "../../../../src/shop/cards";
+import { areaTitle } from "../../../../src/shop/found";
 import { PlaceMap } from "../../../../src/shop/map";
 import { RoasterRows } from "../../../../src/shop/rows";
 
@@ -19,11 +20,14 @@ const load = cache((market: string, area: string) =>
 
 export async function generateMetadata({ params }: Props): Promise<Metadata> {
   const p = await params;
-  const { area } = await load(p.market, p.area);
+  const { area, market, roasters } = await load(p.market, p.area);
   return {
-    title: `Coffee roasters in ${area.name}`,
-    description: `Who roasts coffee in ${area.name}, and what you can pick up there this week.`,
+    title: areaTitle(area, market.city),
+    description: `Who roasts coffee in ${area.name}, when they roast, and what you can pick up there.`,
     alternates: { canonical: paths.area(p.market, area.slug) },
+    openGraph: { images: [paths.picture("area", [market.slug, area.slug])] },
+    // A page with nobody on it helps nobody who searches.
+    ...(roasters.length === 0 ? { robots: { index: false } } : {}),
   };
 }
 

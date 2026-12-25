@@ -15,6 +15,7 @@ import {
   listRoasters,
   lookAtStop,
   openShopLink,
+  publicAddresses,
   reportConcern,
   reportListing,
   search,
@@ -57,6 +58,7 @@ export function findingRoutes(open: Open, app: App) {
       ...(app.config.google ? (["google"] as const) : []),
     ],
   }));
+  open(publicAddresses, () => pages.addresses());
   open(home, async ({ who, query }) => pages.home(who, query));
   open(howItWorks, async ({ query }) => pages.how(query.market));
   open(listCoffees, async ({ who, query }) => pages.coffees(who, query));

@@ -11,6 +11,9 @@ export const paths = {
   concern: (market: string, shop: string) => `/${market}/roasters/${shop}/concern`,
   wrong: (market: string, shop: string) => `/${market}/roasters/${shop}/wrong`,
   area: (market: string, area: string) => `/${market}/near/${area}`,
+  /** The picture of a shared link. `roast` makes it another address after each roast. */
+  picture: (kind: "coffee" | "roaster" | "area" | "city", what: readonly string[], roast?: string) =>
+    withQuery(`/picture/${[kind, ...what].join("/")}`, { r: roast }),
   search: (market: string, q?: string) => withQuery(`/${market}/search`, { q }),
   bag: "/bag",
   checkout: "/checkout",

@@ -1,8 +1,8 @@
-import { listRoasters } from "@hereabouts/contracts";
+import { listRoasters, shopStatus } from "@hereabouts/contracts";
 import type { Metadata } from "next";
 import { SitePage } from "../../../src/frames/site";
 import { paths } from "../../../src/paths";
-import { askForPage } from "../../../src/server/api";
+import { ask, askForPage } from "../../../src/server/api";
 import { visitor } from "../../../src/server/visitor";
 import { RoasterList } from "../../../src/shop/roaster-list";
 
@@ -13,8 +13,12 @@ interface Props {
 
 export async function generateMetadata({ params, searchParams }: Props): Promise<Metadata> {
   const { market } = await params;
+  const { markets } = await ask(shopStatus, {});
+  const city = markets.find((m) => m.slug === market);
   return {
-    title: "Local coffee roasters",
+    title: city ? `Coffee roasters in ${city.name}` : "Local coffee roasters",
+    description: "Who roasts coffee near you, on which days, and where you can order for pickup or by mail.",
+    openGraph: { images: [paths.picture("city", [market])] },
     alternates: { canonical: paths.roasters(market) },
     ...(Object.keys(await searchParams).length > 0 ? { robots: { index: false } } : {}),
   };

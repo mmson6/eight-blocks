@@ -45,6 +45,7 @@ Every other answer has the shape `{ error: { code, message } }`. The codes stand
 | `POST /roasters/{slug}/follow` | “Hear before each roast”, with only an email and no account (`email_follow`) | 1.12 |  |
 | `POST /concerns` | Report a roastery. Who calls instead is typed in by one of us (`came_by`) | 11.8, 11.12 | 3.36 |
 | `GET /stop/{token}`<br>`POST, DELETE /stop/{token}` | “Stop these emails”: what the link stands for, stop, and take it back. No sign-in, and the link never runs out. The “Unsubscribe” button of the mail program calls it too | 4.12 |  |
+| `GET /addresses` | Every page that a search engine may show | – |  |
 | `GET /status` | Whether orders are stopped, the line on every page, the oldest app version allowed, from when our terms count and what comes next, and for each city the numbers it promises (`CityPromises`) | 11.6, 11.2, 11.9 | 10.3, 10.5 |
 
 ## Bag and paying: `/v1/shop`

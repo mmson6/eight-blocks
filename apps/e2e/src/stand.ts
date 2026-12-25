@@ -23,6 +23,8 @@ export async function openStand(worker: number) {
   const site = run("web", here("web"), ["next", "start", "--port", String(web)], {
     API_URL: `http://127.0.0.1:${api}`,
     WEB_URL: url,
+    // Like the one website that everybody may find.
+    PUBLIC_SITE: "yes",
   });
   const close = () => {
     for (const p of [site, stage]) {

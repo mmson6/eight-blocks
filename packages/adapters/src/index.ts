@@ -4,6 +4,7 @@ export { type CallCounter, makeCallCounter } from "./postgres/call-counter";
 export { noticeHours, ourAnswerHours } from "./postgres/cities";
 export { type CreateDatabaseOptions, createDatabase, type Database, pingDatabase } from "./postgres/database";
 export { makePostgresFeePlanReader } from "./postgres/fee-plan-reader";
+export { firstOfUs } from "./postgres/first-of-us";
 export { loadMenu, loadShops, type MenuFilter } from "./postgres/menu";
 export { type MigrateOptions, type MigrateResult, migrate } from "./postgres/migrate";
 export * from "./postgres/once-store";

@@ -10,7 +10,12 @@ export interface Visitor {
   readonly me: Me | null;
   readonly place: PlaceChoice | null;
   readonly bags: number;
-  readonly market: { readonly slug: string; readonly name: string; readonly promises: CityPromises };
+  readonly market: {
+    readonly slug: string;
+    readonly name: string;
+    readonly city: string;
+    readonly promises: CityPromises;
+  };
   /** From when our terms count, and what comes next. */
   readonly terms: ShopStatus["terms"];
   readonly banner: string | null;

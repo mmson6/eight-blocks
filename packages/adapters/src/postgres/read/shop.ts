@@ -54,6 +54,8 @@ interface Market {
   readonly id: string;
   readonly slug: string;
   readonly name: string;
+  /** The city in its middle. */
+  readonly city: string;
   readonly timezone: string;
   readonly center: Place;
   readonly nearbyMiles: number;
@@ -85,12 +87,18 @@ export function makeShopPages({ database: db, clock, fileUrl }: ReadShopDeps) {
       id: m.id,
       slug: m.slug,
       name: m.name,
+      city: m.center_city ?? m.name,
       timezone: m.timezone,
       center: { lat: m.center_lat, lng: m.center_lng },
       nearbyMiles: m.nearby_miles,
     };
   }
-  const marketName = (m: Market) => ({ slug: m.slug, name: m.name, today: day(now(), m.timezone) });
+  const marketName = (m: Market) => ({
+    slug: m.slug,
+    name: m.name,
+    city: m.city,
+    today: day(now(), m.timezone),
+  });
 
   async function areaOf(trx: Scoped, market: Market, slug: string | undefined): Promise<Area | null> {
     if (!slug) return null;
@@ -253,7 +261,7 @@ export function makeShopPages({ database: db, clock, fileUrl }: ReadShopDeps) {
           markets: markets.map((m) => ({
             slug: m.slug,
             name: m.name,
-            city: m.name,
+            city: m.center_city ?? m.name,
             promises: {
               holdDays: m.pickup_hold_days,
               closedDays: m.shop_closed_extra_days,
@@ -269,6 +277,55 @@ export function makeShopPages({ database: db, clock, fileUrl }: ReadShopDeps) {
           banner: get("banner")?.enabled ? (get("banner")?.value ?? null) : null,
           oldestApp: get("min_app_version")?.value ?? null,
         };
+      }),
+
+    /** Every page that a search engine may show (ARCHITECTURE.md, "Being found"). */
+    addresses: () =>
+      open({ kind: "visitor" }, async (trx) => {
+        const markets = await trx
+          .selectFrom("market")
+          .select(["id", "slug"])
+          .where("status", "=", "live")
+          .orderBy("created_at")
+          .execute();
+        const found = [];
+        for (const m of markets) {
+          const listings = await trx
+            .selectFrom("listing as l")
+            .leftJoin("neighborhood as n", "n.id", "l.neighborhood_id")
+            .select(["l.slug", "l.updated_at", "n.slug as area"])
+            .where("l.market_id", "=", m.id)
+            .where("l.status", "in", ["public_info", "roastery_confirmed", "orderable"])
+            .orderBy("l.slug")
+            .execute();
+          const menu = (await loadMenu(trx, now(), { marketId: m.id })).filter(canBeBought);
+          const changed = new Map(
+            menu.length === 0
+              ? []
+              : (
+                  await trx
+                    .selectFrom("product")
+                    .select(["id", "updated_at"])
+                    .where(
+                      "id",
+                      "in",
+                      menu.map((c) => c.id),
+                    )
+                    .execute()
+                ).map((p) => [p.id, p.updated_at] as const),
+          );
+          found.push({
+            slug: m.slug,
+            areas: [...new Set(listings.flatMap((l) => l.area ?? []))].sort(),
+            roasters: listings.map((l) => ({ slug: l.slug, changedAt: iso(l.updated_at) })),
+            coffees: menu.map((c) => ({
+              shop: c.shop.slug,
+              slug: c.slug,
+              changedAt: iso(changed.get(c.id) ?? now()),
+            })),
+          });
+        }
+        return { markets: found };
       }),
 
     home: (who: Who, q: { market?: string | undefined; near?: string | undefined }) =>

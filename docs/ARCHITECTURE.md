@@ -312,15 +312,15 @@ Search costs nothing and takes months. The first customers come from counters, b
 | The short address of a shop (1.12) | No. It names the roastery's page as the real address | |
 | Bag, checkout, orders, account, every link in our emails, all pages of shops and admin, the test site | No | |
 
-- **“No” means `noindex`**, sent as a header, and a sign-in or a key. `robots.txt` alone does not keep a page out: a blocked address can still show up in results ([Google](https://developers.google.com/search/docs/crawling-indexing/robots/intro.md.txt)).
+- **“No” means `noindex`**, sent as a header (`apps/web/proxy.ts`, with the list in `src/private-paths.ts`), and a sign-in or a key. Every page of a site without `PUBLIC_SITE=yes` says it, so a test site never stands in a result. `robots.txt` alone does not keep a page out: a blocked address can still show up in results ([Google](https://developers.google.com/search/docs/crawling-indexing/robots/intro.md.txt)).
 - **One thing, one address.** Size and grind are choices on the page, not addresses. Each page names its own address (`rel="canonical"`).
 - **An address never changes**, also when a name does. Words that we may want one day are kept free of shops (`OUR_PATHS`), a town's name alone is never a shop's address, and a new city cannot take an address that a shop has printed. If a person changes one by hand after all, the old one leads to the new one (301) for good.
-- **Gone is not the same as sold out.** Sold out for the season: the page stays, says so, and shows what is close in taste (11.5). Archived: the page says so, is taken out of the index, and after 90 days leads to the roastery. A shop that leaves: the same address, with the public facts again. A shop that wants to be removed: 410 on the same day.
-- **`sitemap.xml`** is made every night: the pages with “Yes” above, coffees only while they are on sale.
+- **Gone is not the same as sold out.** Sold out for the season: the page stays, says so, and shows what is close in taste (11.5). Archived: the page says so and is out of the index. It stays, because people have it in old emails. A shop that leaves: the same address, with the public facts again. A shop that wants to be removed: nothing is there any more (404) from the same minute on.
+- **`sitemap.xml`** is made when somebody asks for it: the pages with “Yes” above, coffees only while they are on sale (`GET /v1/shop/addresses`).
 - **Facts for machines.** A coffee page carries `Product` with one `Offer` for each size: name, picture, price, currency, on sale or not, and the roastery as the seller. Only a page where one can buy may have it ([Google](https://developers.google.com/search/docs/appearance/structured-data/merchant-listing)). A roastery page carries its name, address, phone and hours (`LocalBusiness`, [Google](https://developers.google.com/search/docs/appearance/structured-data/local-business?hl=es)). Only what stands on the page, and no stars, because we have none.
-- **The description** (about 150 letters) says what, who and where, and the rhythm, never a date: “Roasts every Tuesday”. Results stay old for weeks.
-- **Shared links.** Every public page has a picture of 1200 × 630: the bag, the name, the next roast (App 9.17). The server draws it and draws it again after each roast, so nobody shares a date that is over.
-- **Tested** with one test for each row of the table: title, index or not, real address. Before opening the city, the address list goes to Google Search Console and Bing (launch checklist).
+- **The title and the description** (about 150 letters) say what, who and where, and the rhythm, never a date: “Roasts every Tuesday”. Results stay old for weeks. The sentences are in `apps/web/src/shop/found.ts`.
+- **Shared links.** Every public page has a picture of 1200 × 630: the bag, the name, the next roast (App 9.17). The server draws it (`/picture/…`), and after each roast the page names another address for it (`?r=2027-04-20`), so nobody shares a date that is over.
+- **Tested** in `apps/e2e/tests/found.spec.ts` with every row of the table: title, index or not, real address, picture. Before opening the city, the address list goes to Google Search Console and Bing (launch checklist).
 
 ## Testing
 

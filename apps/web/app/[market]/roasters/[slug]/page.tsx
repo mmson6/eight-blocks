@@ -27,6 +27,7 @@ import { askForPage } from "../../../../src/server/api";
 import { visitor } from "../../../../src/server/visitor";
 import { Cards } from "../../../../src/shop/cards";
 import { FollowButton } from "../../../../src/shop/follow-button";
+import { roasterSays, roasterTitle } from "../../../../src/shop/found";
 import { GoesNearby, ListingSeen, OutLink } from "../../../../src/shop/listing-seen";
 import { PlaceMap } from "../../../../src/shop/map";
 import { RoasterRows, RoastRow } from "../../../../src/shop/rows";
@@ -51,11 +52,10 @@ export async function generateMetadata({ params }: Props): Promise<Metadata> {
   const p = await params;
   const r = await load(p.market, p.slug);
   return {
-    title: r.area ? `${r.name}, ${r.area.name}` : r.name,
-    description:
-      r.story ??
-      `${r.name}${r.area ? ` in ${r.area.name}` : ""}: address, hours, prices and what else is publicly known.`,
+    title: roasterTitle(r),
+    description: roasterSays(r),
     alternates: { canonical: paths.roaster(r.market.slug, r.slug) },
+    openGraph: { images: [paths.picture("roaster", [r.market.slug, r.slug])] },
   };
 }
 

@@ -22,6 +22,7 @@ import { type Words, word } from "../../../../../src/server/order";
 import { visitor } from "../../../../../src/server/visitor";
 import { BuyBox } from "../../../../../src/shop/buy-box";
 import { Cards } from "../../../../../src/shop/cards";
+import { coffeeSays, coffeeTitle } from "../../../../../src/shop/found";
 import { CoffeePhoto } from "../../../../../src/shop/picture";
 import { Seller } from "../../../../../src/shop/seller";
 import { ProductData } from "../../../../../src/shop/structured-data";
@@ -51,11 +52,14 @@ export async function generateMetadata({ params }: Props): Promise<Metadata> {
   const p = await params;
   const c = await load(p.market, p.shop, p.coffee);
   return {
-    title: `${c.name} from ${c.shop.name}`,
-    description: `${c.set.length > 0 ? `${w.list(c.set.map((s) => s.name))} in one box.` : `${w.sentence(c.notes.join(", "))}.`} ${c.roast ? `The next roast is ${w.longDay(c.roast.on)}.` : ""} Pick up at ${c.shop.name} or have it shipped.`,
+    title: coffeeTitle(c),
+    description: coffeeSays(c),
     alternates: { canonical: paths.coffee(c.market.slug, c.shop.slug, c.slug) },
-    ...(c.photos[0] ? { openGraph: { images: [c.photos[0].url] } } : {}),
-    ...(c.problem === "gone" ? { robots: { index: false } } : {}),
+    ...(c.problem === "gone"
+      ? { robots: { index: false } }
+      : {
+          openGraph: { images: [paths.picture("coffee", [c.market.slug, c.shop.slug, c.slug], c.roast?.on)] },
+        }),
   };
 }
 

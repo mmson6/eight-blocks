@@ -10,7 +10,14 @@ import {
   type TempDatabase,
 } from "@hereabouts/testing";
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
-import { createDatabase, type Database, makePostgresFeePlanReader, migrate, pingDatabase } from "../src";
+import {
+  createDatabase,
+  type Database,
+  firstOfUs,
+  makePostgresFeePlanReader,
+  migrate,
+  pingDatabase,
+} from "../src";
 
 // These tests need a real PostgreSQL 16+. Set DATABASE_URL to run them; CI does.
 const adminUrl = process.env.DATABASE_URL;
@@ -137,6 +144,21 @@ describe.skipIf(!adminUrl)("postgres adapters", () => {
 
       expect(quote).toMatchObject({ planCode: "friend_trial", rateBps: 0 });
     });
+  });
+
+  it("puts the first of our own people on the list, and only the first one", async () => {
+    const at = new Date("2027-01-04T15:00:00Z");
+    const mike = { email: "Mike@hereabouts.example", name: "Mike Son" };
+    await expect(firstOfUs(db, { ...mike, email: "mike" }, at)).rejects.toThrow(/not an email/);
+    expect(await firstOfUs(db, mike, at)).toBe("added");
+    expect(await firstOfUs(db, { email: "eve@example.com", name: "Eve" }, at)).toBe("somebody_is_there");
+    expect(await db.selectFrom("our_staff").select(["email", "can", "passkey_since"]).execute()).toEqual([
+      { email: "mike@hereabouts.example", can: "everything", passkey_since: null },
+    ]);
+    const log = await db.selectFrom("audit_log").select(["actor", "action", "target_id"]).execute();
+    expect(log).toEqual([
+      { actor: "first-of-us", action: "staff_added", target_id: "mike@hereabouts.example" },
+    ]);
   });
 
   it("pingDatabase is true for a live database", async () => {

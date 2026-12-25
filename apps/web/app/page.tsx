@@ -1,6 +1,7 @@
 import { home } from "@hereabouts/contracts";
 import { ButtonLink, Facts, Icon, Muted, P, Section, Stack, Text, Title } from "@hereabouts/ui";
 import * as w from "@hereabouts/words";
+import type { Metadata } from "next";
 import Link from "next/link";
 import { SitePage } from "../src/frames/site";
 import { paths } from "../src/paths";
@@ -11,6 +12,15 @@ import { Cards } from "../src/shop/cards";
 import { CoffeePhoto } from "../src/shop/picture";
 import { RoasterRows, RoastRows } from "../src/shop/rows";
 import { whenText } from "../src/shop/when-text";
+
+export async function generateMetadata(): Promise<Metadata> {
+  const { market } = await visitor();
+  return {
+    title: { absolute: `Fresh coffee from ${market.city} roasters, with the roast date | Hereabouts` },
+    alternates: { canonical: "/" },
+    openGraph: { images: [paths.picture("city", [market.slug])] },
+  };
+}
 
 /** The first page (Web 1.27 before we know where, 1.1 with a place, 1.2 for somebody who was here before). */
 export default async function HomePage() {

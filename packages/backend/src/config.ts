@@ -2,7 +2,7 @@ import { z } from "zod";
 
 const text = z.string().min(1).optional();
 
-const Env = z.object({
+export const Env = z.object({
   NODE_ENV: z.enum(["development", "test", "production"]).default("development"),
   HOST: z.string().default("0.0.0.0"),
   PORT: z.coerce.number().int().min(1).max(65_535).default(4000),

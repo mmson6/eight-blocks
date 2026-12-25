@@ -71,7 +71,7 @@ export const RoasterLine = z.object({
 });
 export type RoasterLine = z.infer<typeof RoasterLine>;
 
-export const MarketName = z.object({ slug: z.string(), name: z.string(), today: Day });
+export const MarketName = z.object({ slug: z.string(), name: z.string(), today: Day, city: z.string() });
 export const PlaceName = z.object({ slug: z.string(), name: z.string() });
 
 export const home = endpoint({
@@ -560,6 +560,24 @@ export const howItWorks = endpoint({
   }),
 });
 export type HowItWorks = z.infer<typeof howItWorks.answer>;
+
+export const publicAddresses = endpoint({
+  id: "publicAddresses",
+  method: "GET",
+  path: "/v1/shop/addresses",
+  door: "everybody",
+  what: "Every page that a search engine may show: coffees while they are on sale, roasteries, neighborhoods with one.",
+  answer: z.object({
+    markets: z.array(
+      z.object({
+        slug: z.string(),
+        areas: z.array(z.string()),
+        roasters: z.array(z.object({ slug: z.string(), changedAt: Moment })),
+        coffees: z.array(z.object({ shop: z.string(), slug: z.string(), changedAt: Moment })),
+      }),
+    ),
+  }),
+});
 
 export const shopStatus = endpoint({
   id: "shopStatus",

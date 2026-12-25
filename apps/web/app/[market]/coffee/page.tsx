@@ -1,13 +1,14 @@
-import { listCoffees } from "@hereabouts/contracts";
+import { listCoffees, shopStatus } from "@hereabouts/contracts";
 import { ButtonLink, P, Stack, Text, ToolTitle } from "@hereabouts/ui";
 import * as w from "@hereabouts/words";
 import type { Metadata } from "next";
 import { SitePage } from "../../../src/frames/site";
 import { paths } from "../../../src/paths";
-import { askForPage } from "../../../src/server/api";
+import { ask, askForPage } from "../../../src/server/api";
 import { visitor } from "../../../src/server/visitor";
 import { Cards } from "../../../src/shop/cards";
 import { type Filter, FilterChips, readFilter } from "../../../src/shop/filters";
+import { tasteTitle } from "../../../src/shop/found";
 
 interface Props {
   readonly params: Promise<{ market: string }>;
@@ -29,12 +30,20 @@ const titleOf = (f: Filter, near: string | undefined, city: string): [title: str
 
 export async function generateMetadata({ params, searchParams }: Props): Promise<Metadata> {
   const { market } = await params;
-  const filtered = Object.keys(await searchParams).length > 0;
+  const query = await searchParams;
+  const { markets } = await ask(shopStatus, {});
+  const city = markets.find((m) => m.slug === market)?.city ?? "local";
+  // The three tastes are pages of their own. Every other filter names the list without filters as its real address
+  // (ARCHITECTURE.md, "Being found").
+  const { taste } = readFilter(query);
+  const isTaste = taste !== undefined && Object.keys(query).length === 1;
   return {
-    title: "Fresh coffee from local roasters",
-    // The list without filters is the real address of all of them (ARCHITECTURE.md, "Being found").
-    alternates: { canonical: paths.coffees(market) },
-    ...(filtered ? { robots: { index: false } } : {}),
+    title: isTaste ? tasteTitle(taste, city) : `Fresh coffee from ${city} roasters`,
+    description:
+      "Every bag shows the day it was roasted, or the day it will be. Pick it up nearby, or have it shipped.",
+    alternates: { canonical: paths.coffees(market, isTaste ? { taste } : {}) },
+    openGraph: { images: [paths.picture("city", [market])] },
+    ...(Object.keys(query).length > 0 && !isTaste ? { robots: { index: false } } : {}),
   };
 }
 
