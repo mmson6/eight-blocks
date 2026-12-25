@@ -33,6 +33,8 @@ export interface PageFields {
 export type Guarded = "name" | "address" | "phone";
 export interface PageRecord {
   readonly listingId: string;
+  /** false: we typed it in, and the owner has not said yes to it (Web 6.20). */
+  readonly isPublic: boolean;
   readonly name: string;
   readonly address: ShopAddress & { readonly region: string };
   readonly phone: string | null;

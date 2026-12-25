@@ -97,13 +97,17 @@ const briefView = (r: RoastOnPage): RoastBrief => ({
 });
 
 /** Only behind the doors of a shop. */
-export function atWork({ me, shop, who }: Pick<Entered, "me" | "shop" | "who">): { at: At; member: Member } {
+export function atWork({ me, shop, who, us }: Pick<Entered, "me" | "shop" | "who" | "us">): {
+  at: At;
+  member: Member;
+} {
   if (!me || !shop) throw new Refused("sign_in");
   return {
     at: {
       who: who.kind === "support" ? who : { kind: "user", userId: me.userId },
       shopId: shop.id,
       role: shop.role,
+      ...(us ? { isUs: true as const } : {}),
     },
     member: { userId: me.userId, shopId: shop.id },
   };
@@ -128,6 +132,7 @@ export function workRoutes(open: Open, app: App) {
       market: { slug: f.shop.market.slug, name: f.shop.market.name },
       timeZone: f.shop.timeZone,
       status: f.shop.status,
+      isPublic: f.isPublic,
       takesOrders: f.shop.takesOrders,
       heldBecause: f.heldBecause,
       heldNote: f.heldNote,
@@ -143,6 +148,7 @@ export function workRoutes(open: Open, app: App) {
       me: { name: call.me?.name ?? "", email: call.me?.email ?? "" },
       others: f.others,
       lookingUntil: isoOrNull(call.lookingUntil ?? null),
+      weType: call.weType === true,
     };
   });
 

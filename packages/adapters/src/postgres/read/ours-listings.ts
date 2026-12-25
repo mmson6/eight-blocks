@@ -4,9 +4,11 @@ import {
   type Cents,
   cents,
   type Hours,
+  type ListingStatus,
   localTime,
   NotFound,
   type PlainDate,
+  plainDate,
   sameRoastery,
 } from "@hereabouts/core";
 import { type RawBuilder, sql } from "kysely";
@@ -60,6 +62,7 @@ const LISTINGS = (today: PlainDate) => sql`(
   from listing l
   left join roastery r on r.id = l.roastery_id
   left join neighborhood n on n.id = l.neighborhood_id
+  where l.status <> 'prepared'
 )`;
 /** The most urgent first. What needs nothing stands by its name. */
 const URGENT = sql`array_position(array['claim', 'remove', 'change', 'wrong', 'draft', 'old', 'no_hours'], x.needs)`;
@@ -276,6 +279,7 @@ export function makeOursListingPages({ database, clock, secrets }: OursPageDeps)
             "n.slug as area",
           ])
           .where("l.slug", "=", slug)
+          .where("l.status", "!=", "prepared")
           .executeTakeFirst();
         if (!l) throw new NotFound("listing");
         const zone = l.timezone;
@@ -286,6 +290,14 @@ export function makeOursListingPages({ database, clock, secrets }: OursPageDeps)
           .where("market_id", "=", l.market_id)
           .orderBy("name")
           .execute();
+        // The shop that we typed in for it, until its owner has said yes.
+        const typed = await trx
+          .selectFrom("prepared_shop as p")
+          .innerJoin("roastery as x", "x.id", "p.roastery_id")
+          .select(["x.slug", "p.visited_on", "p.sent_at", "p.person_name", "p.opened_at"])
+          .where("p.listing_id", "=", l.id)
+          .where("p.finished_at", "is", null)
+          .executeTakeFirst();
         const photos = await trx
           .selectFrom("listing_photo")
           .select(["id", "url", "source", "license_note"])
@@ -374,7 +386,7 @@ export function makeOursListingPages({ database, clock, secrets }: OursPageDeps)
           timeZone: zone,
           slug: l.slug,
           market: l.market,
-          status: l.status,
+          status: l.status as ListingStatus,
           shop:
             hasOwner && l.shop && l.shop_status
               ? { slug: l.shop, status: l.shop_status, takesOrders: l.takes_orders === true }
@@ -411,6 +423,15 @@ export function makeOursListingPages({ database, clock, secrets }: OursPageDeps)
               ? { at: l.removed_at, by: l.removed_by ?? "", because: l.removed_because ?? "" }
               : null,
           at: l.lat !== null && l.lng !== null ? { lat: l.lat, lng: l.lng } : null,
+          typed: typed
+            ? {
+                slug: typed.slug,
+                visitedOn: plainDate(typed.visited_on),
+                sentOn: typed.sent_at && localTime(typed.sent_at, zone).day,
+                person: typed.person_name,
+                openedOn: typed.opened_at && localTime(typed.opened_at, zone).day,
+              }
+            : null,
           areas,
           photos: photos.map((p) => ({ id: p.id, key: p.url, source: p.source, note: p.license_note })),
           asked: Number(asked),
@@ -497,6 +518,7 @@ export function makeOursListingPages({ database, clock, secrets }: OursPageDeps)
         const all = await trx
           .selectFrom("listing")
           .select(["slug", "name", "website_url", "street", "city", "status"])
+          .where("status", "!=", "prepared")
           .execute();
         const { street, town, postalCode } = partsOfAddress(s.address);
         const web = s.web?.trim() || null;
@@ -529,7 +551,7 @@ export function makeOursListingPages({ database, clock, secrets }: OursPageDeps)
               slug: l.slug,
               name: l.name,
               address: [l.street, l.city].filter(Boolean).join(", "),
-              status: l.status,
+              status: l.status as ListingStatus,
             })),
         };
       }),

@@ -1,5 +1,13 @@
 import { type Database, type SignInEvents, withActor } from "@hereabouts/adapters";
-import type { Clock, EmailSender, makeMe, makeOurStaff, Tx, UnitOfWork } from "@hereabouts/core";
+import type {
+  Clock,
+  EmailSender,
+  makeMe,
+  makeOurStaff,
+  makePreparedShops,
+  Tx,
+  UnitOfWork,
+} from "@hereabouts/core";
 import { newEmailCode, render, signInCode } from "@hereabouts/emails";
 import type { Config } from "./config";
 import { type Limits, SIGN_IN_CODES } from "./limits";
@@ -41,6 +49,7 @@ export interface SignInEventDeps {
   readonly me: Pick<ReturnType<typeof makeMe>, "emailChanged">;
   readonly limits: Limits;
   readonly ourStaff: Pick<ReturnType<typeof makeOurStaff>, "mayChangePasskeys" | "passkeyAdded">;
+  readonly preparedShops: Pick<ReturnType<typeof makePreparedShops>, "whoseButton">;
 }
 
 /** What follows from signing in. The code goes out at once, because somebody waits for it. */
@@ -67,6 +76,7 @@ export function makeSignInEvents(deps: SignInEventDeps): SignInEvents {
       );
     },
 
+    whoseButton: (link) => deps.preparedShops.whoseButton(link),
     emailChanged: (o) => deps.me.emailChanged(o),
     mayChangePasskeys: (o) => deps.ourStaff.mayChangePasskeys(o),
     passkeyAdded: (o) => deps.ourStaff.passkeyAdded(o.email),

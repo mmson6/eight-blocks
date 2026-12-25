@@ -60,13 +60,14 @@ export function ShopTable({ page }: { readonly page: OurShopList }) {
             : s.state === "held" && s.heldBecause
               ? (w.HELD_WHY[s.heldBecause] ?? "Stopped")
               : (w.SHOP_STATES[s.state] ?? s.state);
-        const button = s.state === "waiting" ? "Check" : "Open";
+        const button = s.state === "waiting" ? "Check" : s.state === "prepared" ? "Go on" : "Open";
+        const to = s.state === "prepared" ? `${shopPath(s.slug)}/prepare` : shopPath(s.slug);
         const open = (
-          <ButtonLink key="o" look="second" small to={shopPath(s.slug)} label={`${button} ${s.name}`}>
+          <ButtonLink key="o" look="second" small to={to} label={`${button} ${s.name}`}>
             {button}
           </ButtonLink>
         );
-        const sells = s.state !== "setting_up" && s.state !== "page_only";
+        const sells = s.state !== "prepared" && s.state !== "setting_up" && s.state !== "page_only";
         return {
           key: s.slug,
           cells: [

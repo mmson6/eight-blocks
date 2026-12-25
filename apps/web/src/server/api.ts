@@ -3,6 +3,7 @@ import { type AnswerOf, ApiError, call, type EndpointSpec, type InputOf } from "
 import { cookies, headers } from "next/headers";
 import { notFound, redirect } from "next/navigation";
 import { DOWN } from "../down";
+import { paths } from "../paths";
 
 const API = process.env.API_URL ?? "http://127.0.0.1:4000";
 
@@ -57,6 +58,8 @@ export async function askForPage<const E extends EndpointSpec>(
       if (error.code === "not_found" || error.code === "not_yours" || error.code === "invalid_request")
         notFound();
       if (error.code === "sign_in") redirect(`/signin?next=${encodeURIComponent(here)}`);
+      // One of us, at a shop that we type in.
+      if (error.code === "passkey_needed") redirect(paths.admin("signin", { next: here }));
     }
     throw error;
   }

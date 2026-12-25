@@ -149,7 +149,10 @@ export function DayForm({
   const [boxDay, setBoxDay] = useState(String(like?.boxes.daysAfter ?? 1));
   const [boxAt, setBoxAt] = useState(like?.boxes.at ?? null);
   const [most, setMost] = useState(rhythm?.maxBags?.toString() ?? "");
-  const [ids, setIds] = useState<readonly string[]>(rhythm?.coffees.map((c) => c.id) ?? []);
+  // The first day of a shop is the day of all its coffees, until somebody says otherwise.
+  const [ids, setIds] = useState<readonly string[]>(
+    (rhythm?.coffees ?? (startWith || once ? [] : days.coffees)).map((c) => c.id),
+  );
   const { busy, wrong, setWrong, run } = useCall();
   const [full, setFull] = useState<{ readonly on: string; readonly orders: number } | null>(null);
   const name = w.weekdayLong(weekday);
@@ -182,11 +185,11 @@ export function DayForm({
           await askApi(addExtraRoast, { params: { shop }, body: { ...rest, on } });
           router.push(paths.shop(shop, "days"));
         } else {
-          const { offPage } = await askApi(saveRoastDay, {
+          const { offPage, onSale } = await askApi(saveRoastDay, {
             params: { shop },
             body: { ...body, id: rhythm?.id, weekday, everyWeeks: Number(often) },
           });
-          router.push(paths.shop(shop, "days", { off: offPage.join("; ") }));
+          router.push(paths.shop(shop, "days", { off: offPage.join("; "), on: onSale.join("; ") }));
         }
         router.refresh();
       },

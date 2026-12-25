@@ -10,6 +10,7 @@ export * from "./endpoint";
 export * from "./errors";
 export * from "./numbers";
 export * from "./numbers-pages";
+export * from "./prepared";
 export * from "./shop";
 
 export const Acquisition = z.enum(["platform", "roastery"]);

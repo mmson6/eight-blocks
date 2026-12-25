@@ -260,6 +260,7 @@ export const getSetup = endpoint({
   method: "GET",
   path: "/v1/roaster/:shop/setup",
   door: "manager",
+  weType: true,
   what: "The seven steps, what is still missing, and the day it opens.",
   params: z.object({ shop: z.string().max(80) }),
   answer: z.object({
@@ -308,6 +309,8 @@ export const getSetup = endpoint({
       })
       .nullable(),
     daysToChoose: z.array(Day),
+    /** One of us typed it in after a visit, and the owner has not said yes to it yet (Web 6.20). */
+    typedBy: z.object({ name: z.string(), on: Day }).nullable(),
     /** So many people asked to hear from it. */
     asked: z.number(),
     firstRoast: z.object({ on: Day, orderBy: Moment }).nullable(),
@@ -321,6 +324,7 @@ export const saveBusiness = endpoint({
   method: "PUT",
   path: "/v1/roaster/:shop/setup/business",
   door: "manager",
+  weType: true,
   what: "Who the business is, and its account at the tax office.",
   params: z.object({ shop: z.string().max(80) }),
   body: z.object({
@@ -336,6 +340,7 @@ export const sendShopPaper = endpoint({
   method: "POST",
   path: "/v1/roaster/:shop/papers",
   door: "manager",
+  weType: true,
   what: "A photo or a PDF of a license. The file itself is the body.",
   params: z.object({ shop: z.string().max(80) }),
   answer: z.object({ id: z.string() }),
@@ -345,6 +350,7 @@ export const sendLicense = endpoint({
   method: "POST",
   path: "/v1/roaster/:shop/setup/license",
   door: "manager",
+  weType: true,
   what: "A license, or the receipt of its renewal. We look within one working day.",
   params: z.object({ shop: z.string().max(80) }),
   body: z.object({

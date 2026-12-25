@@ -47,11 +47,14 @@ export function RoastDays({
   work,
   days: d,
   offPage,
+  onSale,
 }: {
   readonly work: Work;
   readonly days: Days;
   /** Coffees that lost their last roast day a moment ago. */
   readonly offPage: readonly string[];
+  /** Coffees that waited for this day, before the shop opens. */
+  readonly onSale: readonly string[];
 }) {
   const router = useRouter();
   const { busy, wrong, run } = useCall();
@@ -117,18 +120,25 @@ export function RoastDays({
             <Icon name="plus" size={18} />
             One extra roast
           </ButtonLink>
-          {next ? (
+          {next && !work.weType ? (
             <ButtonLink look="second" small full to={paths.shop(shop, `roasts/${next}/move`)}>
               Move a whole roast
             </ButtonLink>
           ) : null}
-          <ButtonLink look="second" small full to={paths.shop(shop, "machine")}>
-            Your roaster
-          </ButtonLink>
+          {work.weType ? null : (
+            <ButtonLink look="second" small full to={paths.shop(shop, "machine")}>
+              Your roaster
+            </ButtonLink>
+          )}
         </Stack>
       }
     >
       <Stack gap={[28, 36]}>
+        {onSale.length > 0 ? (
+          <Note
+            title={`${w.list(onSale)} ${onSale.length === 1 ? "is" : "are"} on sale from the day you open`}
+          />
+        ) : null}
         {offPage.length > 0 ? (
           <Note
             kind="look"

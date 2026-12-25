@@ -73,6 +73,9 @@ export const makeGiveNotice =
     unit.run(asPerson(m), async (tx) => {
       const at = clock.now();
       if (await tx.notices.open(m.shopId)) throw new Refused("too_late", { why: "given" });
+      // Nothing of it is public yet, so nobody has to be told. They delete it on the page where they look through it.
+      const typed = await tx.prepared.get(m.shopId);
+      if (typed && !typed.finishedAt) throw new Refused("too_late", { why: "not_public_yet" });
       const s = await tx.setups.get(m.shopId);
       const lastOrderOn = addDays(localTime(at, s.timeZone).day, NOTICE_DAYS);
       await tx.notices.give({ shopId: m.shopId, by: m.userId, lastOrderOn, at, ...o });

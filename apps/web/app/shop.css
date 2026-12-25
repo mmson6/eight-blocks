@@ -1114,6 +1114,35 @@ label.btn {
   background: var(--color-accent);
   color: #fff;
 }
+/* What we typed for them, line by line (Web 6.20, 10.23). */
+.typed {
+  margin: 0;
+  padding: 0;
+  border-bottom: 1px solid var(--color-border);
+  list-style: none;
+}
+.typed > li {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 16px;
+  min-height: 76px;
+  padding: 12px 0;
+  border-top: 1px solid var(--color-border);
+}
+.typed__side {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  flex: none;
+}
+@media (max-width: 599px) {
+  .typed__side {
+    flex-direction: column;
+    align-items: flex-end;
+    gap: 6px;
+  }
+}
 .terms {
   margin: 0;
   border-bottom: 1px solid var(--color-border);

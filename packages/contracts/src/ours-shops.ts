@@ -8,6 +8,7 @@ import { HeldBecause } from "./work";
 
 /** Where a shop stands. waiting: one of us has to look at something. */
 export const ShopState = z.enum([
+  "prepared",
   "waiting",
   "open",
   "held",

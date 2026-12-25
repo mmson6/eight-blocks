@@ -29,6 +29,8 @@ export const Work = z.object({
   market: z.object({ slug: z.string(), name: z.string() }),
   timeZone: z.string(),
   status: z.enum(["page_only", "onboarding", "active", "paused", "offboarded"]),
+  /** false: one of us typed it in, and the owner has not said yes to it yet (Web 6.20). */
+  isPublic: z.boolean(),
   takesOrders: z.boolean(),
   heldBecause: HeldBecause.nullable(),
   /** What one of us wrote, when that is the reason. */
@@ -50,6 +52,8 @@ export const Work = z.object({
   others: z.boolean(),
   /** One of us looks at the numbers, because an owner allows it until then. Nothing can be changed. */
   lookingUntil: Moment.nullable(),
+  /** One of us types this shop in for its owner. Nothing of it is public (Web 10.23). */
+  weType: z.boolean(),
 });
 export type Work = z.infer<typeof Work>;
 
@@ -80,6 +84,7 @@ export const getWork = endpoint({
   method: "GET",
   path: "/v1/roaster/:shop",
   door: "member",
+  weType: true,
   what: "The frame around every page of a shop: its name, its state, who looks.",
   params: shop,
   answer: Work,

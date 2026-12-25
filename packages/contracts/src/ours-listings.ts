@@ -124,6 +124,16 @@ export const getOurListing = endpoint({
     checked: Checked.nullable(),
     down: z.object({ at: Moment, by: z.string(), because: z.string() }).nullable(),
     at: z.object({ lat: z.number(), lng: z.number() }).nullable(),
+    /** The shop that we typed in for it. null: none, or its owner has said yes and it is theirs. */
+    typed: z
+      .object({
+        slug: z.string(),
+        visitedOn: Day,
+        sentOn: Day.nullable(),
+        person: z.string().nullable(),
+        openedOn: Day.nullable(),
+      })
+      .nullable(),
     areas: z.array(z.object({ slug: z.string(), name: z.string() })),
     photos: z.array(
       z.object({

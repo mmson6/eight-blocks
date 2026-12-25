@@ -67,6 +67,8 @@ export function menuOf(work: Work): readonly MenuGroup[] {
     const lines = shop.lines.map((l) => (l.name === "Your page" ? { ...l, to: "" } : l));
     return filled([{ ...shop, lines }, group("Business", business), you]);
   }
+  // One of us types it in (Web 10.23): only what stands in our list.
+  if (work.weType) return [group("Shop", ["Coffees", "Your page", "Roast days", "Pickup and shipping"])];
   if (work.status === "onboarding") {
     const tools = [
       "Turn on orders",

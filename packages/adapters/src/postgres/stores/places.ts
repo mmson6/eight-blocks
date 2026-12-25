@@ -15,6 +15,7 @@ export function placeStore(trx: Scoped, who: Who, now: () => Date): Places {
         .innerJoin("market as m", "m.id", "r.market_id")
         .select([
           "l.id",
+          "l.status as listed",
           "r.name",
           "l.street",
           "l.city",
@@ -31,6 +32,7 @@ export function placeStore(trx: Scoped, who: Who, now: () => Date): Places {
       if (!r) throw new NotFound("page");
       return {
         listingId: r.id,
+        isPublic: r.listed !== "prepared",
         name: r.name,
         address: {
           street: r.street ?? "",

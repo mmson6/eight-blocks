@@ -53,6 +53,7 @@ export function Coffees({
   coffees,
   show,
   leads,
+  weType,
   seesNumbers,
   openReady,
 }: {
@@ -61,6 +62,8 @@ export function Coffees({
   readonly coffees: readonly CoffeeLine[];
   readonly show: Shown;
   readonly leads: boolean;
+  /** One of us types the shop in for its owner (Web 10.23). */
+  readonly weType: boolean;
   readonly seesNumbers: boolean;
   readonly openReady: boolean;
 }) {
@@ -132,7 +135,7 @@ export function Coffees({
         {leads ? <OnComputer>{more}</OnComputer> : null}
       </Row>
       {lines.length === 0 ? (
-        <Nothing shop={shop} show={show} leads={leads} />
+        <Nothing shop={shop} show={show} leads={leads} weType={weType} />
       ) : (
         <Table
           caption="Coffees"
@@ -249,10 +252,12 @@ function Nothing({
   shop,
   show,
   leads,
+  weType,
 }: {
   readonly shop: string;
   readonly show: Shown;
   readonly leads: boolean;
+  readonly weType: boolean;
 }) {
   if (show !== "all") {
     const words = {
@@ -271,12 +276,18 @@ function Nothing({
     <Stack gap={14}>
       <Muted as="p" size={16}>
         No coffee yet.{" "}
-        {leads ? "Bring them all in at once, or add the first one by hand. It takes three minutes." : ""}
+        {!leads
+          ? ""
+          : weType
+            ? "Take the price list from the wall, and add the first one."
+            : "Bring them all in at once, or add the first one by hand. It takes three minutes."}
       </Muted>
       {leads ? (
         <Row gap={10} wrap>
-          <ButtonLink to={paths.shop(shop, "coffees/import")}>Bring in my coffees</ButtonLink>
-          <ButtonLink look="second" to={paths.shop(shop, "coffees/new")}>
+          {weType ? null : (
+            <ButtonLink to={paths.shop(shop, "coffees/import")}>Bring in my coffees</ButtonLink>
+          )}
+          <ButtonLink look={weType ? "main" : "second"} to={paths.shop(shop, "coffees/new")}>
             Add one by hand
           </ButtonLink>
         </Row>

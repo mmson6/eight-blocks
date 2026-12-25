@@ -9,7 +9,7 @@ import { may } from "../orders/may";
 import { timesOn } from "../orders/moving";
 import type { Member } from "../orders/shop";
 import type { Tx } from "../tx";
-import { asPerson, lookAtCoffee, type ShopToolDeps } from "./coffees";
+import { asPerson, lookAtCoffee, publish, type ShopToolDeps } from "./coffees";
 
 // Roast days, days off and the roaster (docs/OWNERS.md, part 5). A roast that has orders keeps its times, because
 // customers have read them. The empty ones are made anew after every change.
@@ -101,12 +101,31 @@ async function takeOffPage(tx: Tx, m: Member, now: Date): Promise<string[]> {
   return off;
 }
 
+const isOpen = (shop: MenuShop): boolean => shop.status === "active" || shop.status === "paused";
+
+/**
+ * Most people type their coffees first and their roast day afterwards. Nothing is sold yet, so a coffee that lacked only the
+ * day is on the shelf from now on, and nobody has to open each one again.
+ */
+async function putOnSale(tx: Tx, m: Member, ids: readonly string[], now: Date): Promise<string[]> {
+  const drafts = (await tx.catalog.of(m.shopId)).filter((c) => ids.includes(c.id) && c.status === "draft");
+  const on: string[] = [];
+  for (const c of drafts) if ((await publish(tx, m, c.id, now)).status === "published") on.push(c.name);
+  return on;
+}
+
 export const makeSaveRoastDay =
   ({ unit, clock }: ShopToolDeps) =>
   (
     m: Member,
     r: Omit<RhythmRecord, "id" | "firstOn"> & { readonly id: string | null },
-  ): Promise<{ readonly id: string; readonly offPage: readonly string[] }> =>
+  ): Promise<{
+    readonly id: string;
+    /** Coffees that lost their last roast day, and left the page with it. */
+    readonly offPage: readonly string[];
+    /** Before the shop opens: coffees that waited only for a roast day. */
+    readonly onSale: readonly string[];
+  }> =>
     unit.run(asPerson(m), async (tx) => {
       const now = clock.now();
       const shop = await shopAt(tx, m.shopId);
@@ -121,7 +140,8 @@ export const makeSaveRoastDay =
       const firstOn = r.everyWeeks === 1 ? null : before?.everyWeeks === 2 ? before.firstOn : first;
       const id = await tx.days.saveRhythm(m.shopId, { ...r, firstOn });
       await again(tx, shop, now);
-      return { id, offPage: await takeOffPage(tx, m, now) };
+      const offPage = await takeOffPage(tx, m, now);
+      return { id, offPage, onSale: isOpen(shop) ? [] : await putOnSale(tx, m, r.coffees, now) };
     });
 
 /** "Stop roasting on Tuesdays" (Web 8.18). Orders are never left behind: they are moved first. */

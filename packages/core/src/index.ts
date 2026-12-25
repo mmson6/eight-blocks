@@ -178,6 +178,7 @@ export * from "./use-cases/ours/letters";
 export * from "./use-cases/ours/listings";
 export * from "./use-cases/ours/log";
 export * from "./use-cases/ours/people";
+export * from "./use-cases/ours/prepared";
 export * from "./use-cases/ours/problems";
 export * from "./use-cases/ours/refund";
 export * from "./use-cases/ours/shops";

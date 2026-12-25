@@ -19,11 +19,16 @@ export default async function Page({ params }: ShopParams) {
       on="Coffees"
       back="coffees"
       title="Add a coffee"
-      sub="One minute. Or bring them all in at once."
+      sub={
+        work.weType ? "Name, taste, price and size are enough." : "One minute. Or bring them all in at once."
+      }
       actions={
-        <ButtonLink look="second" small to={paths.shop(slug, "coffees/import")}>
-          Import
-        </ButtonLink>
+        // What stands in their own store comes in only when they start it themselves.
+        work.weType ? null : (
+          <ButtonLink look="second" small to={paths.shop(slug, "coffees/import")}>
+            Import
+          </ButtonLink>
+        )
       }
     >
       <NewCoffee shop={slug} days={shelf.days} coffees={shelf.coffees} readsLabels={shelf.readsLabels} />

@@ -26,14 +26,15 @@ import { type OursPageDeps, PROMISES } from "./ours-day";
 // The shops, for us: all of them with how they do, and one of them with everything that we decide about it (Web 10.7, 10.8).
 // What an owner's numbers say is not here: those are only for whoever the owner lets in.
 
-/** Where a shop stands. `waiting`: one of us has to look at something. */
+/** Where a shop stands. `prepared`: we type it in, or its owner has not opened it yet. `waiting`: one of us has to look at something. */
 export type ShopState =
-  "waiting" | "open" | "held" | "paused" | "leaving" | "setting_up" | "page_only" | "left";
+  "prepared" | "waiting" | "open" | "held" | "paused" | "leaving" | "setting_up" | "page_only" | "left";
 export type ShopsShown = "all" | "waiting" | "open" | "paused" | "setting_up" | "left";
 
 const DAY = 86_400_000;
 const STATE = sql`case
   when r.status = 'offboarded' then 'left'
+  when exists (select 1 from prepared_shop t where t.roastery_id = r.id and t.opened_at is null) then 'prepared'
   when exists (select 1 from opening_check c where c.roastery_id = r.id and c.answer is null)
     or exists (select 1 from roastery_license x where x.roastery_id = r.id and x.status = 'pending') then 'waiting'
   when r.held_because is not null and r.status in ('active', 'paused') then 'held'
@@ -43,11 +44,11 @@ const STATE = sql`case
   when r.status = 'paused' or not r.accepts_orders then 'paused'
   else 'open' end`;
 const IN_LIST: Readonly<Record<ShopsShown, readonly ShopState[]>> = {
-  all: ["waiting", "open", "held", "paused", "leaving", "setting_up", "page_only"],
+  all: ["waiting", "open", "held", "paused", "leaving", "prepared", "setting_up", "page_only"],
   waiting: ["waiting"],
   open: ["open", "leaving"],
   paused: ["held", "paused"],
-  setting_up: ["setting_up", "page_only"],
+  setting_up: ["prepared", "setting_up", "page_only"],
   left: ["left"],
 };
 

@@ -77,9 +77,9 @@ export function makeJoiningPages({ database, clock, secrets }: WorkPageDeps) {
           has_owner: boolean;
         }>`
           select l.slug, m.slug as market, l.name, l.street, l.city, l.region, l.postal_code, l.website_url,
-                 l.roastery_id is not null as has_owner
+                 shop_of_page(l.id) is not null as has_owner
           from listing l join market m on m.id = l.market_id
-          where l.status not in ('draft', 'removed')
+          where l.status not in ('draft', 'prepared', 'removed')
             and ${sql.join(
               words.map(
                 (word) =>
@@ -160,13 +160,13 @@ export function makeJoiningPages({ database, clock, secrets }: WorkPageDeps) {
           member: boolean;
         }>`
           select l.id, l.slug, m.slug as market, l.name, l.street, l.city, l.region, l.postal_code,
-                 l.contact_email::text, l.phone, l.website_url, l.instagram, l.hours, m.timezone, l.roastery_id,
+                 l.contact_email::text, l.phone, l.website_url, l.instagram, l.hours, m.timezone, r.id as roastery_id,
                  r.claimed_at, m.claim_owner_days, m.claim_protected_days,
-                 exists (select 1 from roastery_member x where x.roastery_id = l.roastery_id and x.user_id = ${userId}) as member
+                 exists (select 1 from roastery_member x where x.roastery_id = r.id and x.user_id = ${userId}) as member
           from listing l
           join market m on m.id = l.market_id
-          left join roastery r on r.id = l.roastery_id
-          where l.slug = ${slug} and l.status not in ('draft', 'removed')`.execute(trx);
+          left join roastery r on r.id = shop_of_page(l.id)
+          where l.slug = ${slug} and l.status not in ('draft', 'prepared', 'removed')`.execute(trx);
         const l = rows[0];
         if (!l) throw new NotFound("listing");
         const tx = makeTx(trx, { kind: "system" }, clock, secrets);
@@ -219,12 +219,19 @@ export function makeJoiningPages({ database, clock, secrets }: WorkPageDeps) {
           photos: number;
           story: string | null;
           asked: number;
+          typed_by: string | null;
+          typed_on: string | null;
         }>`
           select (select count(*)::int from product p where p.roastery_id = r.id and p.status = 'published') as on_sale,
                  (select count(*)::int from product p where p.roastery_id = r.id and p.status = 'draft') as drafts,
                  (select count(*)::int from listing_photo f where f.listing_id = l.id) as photos, r.story,
-                 (select count(*)::int from notify_request q where q.listing_id = l.id and q.notified_at is null) as asked
-          from roastery r join listing l on l.roastery_id = r.id where r.id = ${shopId}::uuid`.execute(trx);
+                 t.visited_on::text as typed_on,
+                 (select o.name from our_staff o where o.email = t.prepared_by::citext) as typed_by,
+                 (select count(*)::int from notify_request q
+                  where q.listing_id = coalesce(t.listing_id, l.id) and q.notified_at is null) as asked
+          from roastery r join listing l on l.roastery_id = r.id
+          left join prepared_shop t on t.roastery_id = r.id and t.finished_at is null
+          where r.id = ${shopId}::uuid`.execute(trx);
         const f = facts[0];
         const signed = await trx
           .selectFrom("roastery_agreement")
@@ -278,6 +285,9 @@ export function makeJoiningPages({ database, clock, secrets }: WorkPageDeps) {
           hours: (shop?.hours.length ?? 0) > 0,
           photos: f?.photos ?? 0,
           story: Boolean(f?.story),
+          typedBy: f?.typed_on
+            ? { name: (f.typed_by ?? "").split(" ")[0] || "One of us", on: plainDate(f.typed_on) }
+            : null,
           asked: f?.asked ?? 0,
           signed: signed && s.agreement ? { on: day(signed.signed_at), by: signed.signed_name } : null,
           opening: sent

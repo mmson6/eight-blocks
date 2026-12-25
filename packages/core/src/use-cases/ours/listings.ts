@@ -58,6 +58,8 @@ export interface OurListing extends ListingFacts {
   readonly status: ListingStatus;
   /** A roastery is behind it, and has not left. */
   readonly hasOwner: boolean;
+  /** The roastery behind it has left. */
+  readonly hasLeft: boolean;
   /** Somebody says that it is theirs, and nobody has decided it yet. */
   readonly isClaimed: boolean;
 }

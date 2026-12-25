@@ -3,6 +3,7 @@ import { Muted, P, Stack, ToolTitle, Wrap } from "@hereabouts/ui";
 import Link from "next/link";
 import type { ReactNode } from "react";
 import { paths } from "../paths";
+import { OursBand } from "./ours-band";
 import { ShopPage } from "./shop";
 
 /** While a shop gets ready there is one way through, and no menu beside it. */
@@ -53,6 +54,7 @@ export function SetupPage({
       <main id="main" className="setup-main">
         <Wrap max={860}>
           <Stack gap={[20, 28]}>
+            <OursBand work={work} />
             <Stack gap={8}>
               <ToolTitle>{title}</ToolTitle>
               {sub ? <P>{sub}</P> : null}

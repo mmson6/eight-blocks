@@ -89,6 +89,8 @@ export function shopNewsStore(trx: Scoped): ShopNews {
               (select max(o.sent_at) from opening_check o where o.roastery_id = r.id) as sent_at
           ) x
           where r.market_id = ${marketId}::uuid and r.status = 'onboarding'
+            -- What we typed in ourselves is nobody's yet.
+            and not exists (select 1 from prepared_shop p where p.roastery_id = r.id and p.opened_at is null)
           order by r.created_at`.execute(trx);
         return rows.map((r) => ({
           shopId: r.id,

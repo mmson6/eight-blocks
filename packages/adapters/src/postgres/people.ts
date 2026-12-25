@@ -44,6 +44,19 @@ export function makePeople(db: Database) {
         return row ? { name: row.name, can: row.can, hasPasskey: row.passkey_since !== null } : null;
       }),
 
+    /** A shop that we type in after a visit, until its owner presses the button in our email (Web 10.23). */
+    weTypeIn: (shop: string): Promise<{ readonly id: string } | null> =>
+      withActor(db, { kind: "system" }, async (trx) => {
+        const row = await trx
+          .selectFrom("prepared_shop as p")
+          .innerJoin("roastery as r", "r.id", "p.roastery_id")
+          .select("r.id")
+          .where(/^[0-9a-f]{8}-/i.test(shop) ? "r.id" : "r.slug", "=", shop)
+          .where("p.opened_at", "is", null)
+          .executeTakeFirst();
+        return row ?? null;
+      }),
+
     /** A shop whose owner lets us look at its numbers right now (Web 18.6). */
     letsUsLook: (shop: string, now: Date): Promise<{ readonly id: string; readonly until: Date } | null> =>
       withActor(db, { kind: "system" }, async (trx) => {

@@ -241,6 +241,34 @@ export const handedOver = (d: {
       ],
 });
 
+/** 5.56. We typed the shop in at their counter. The button is only for this inbox. */
+export const shopIsPrepared = (d: {
+  readonly shop: string;
+  /** "Kim" */
+  readonly name: string;
+  /** "Five coffees, five photos and Monday as your roast day." */
+  readonly typed: string;
+  /** What one of us wrote to them. */
+  readonly message: string | null;
+  readonly by: string;
+  readonly days: number;
+  readonly url: string;
+  readonly noUrl: string;
+}): Mail => ({
+  subject: `Your page is ready to check, ${d.name}`,
+  blocks: [
+    { title: `Hi ${d.name}, it is all typed.` },
+    ...(d.message ? [{ text: d.message }] : []),
+    {
+      text: `${d.typed ? `${d.typed} ` : ""}Nothing is public. Look through it, change what is wrong, and sign when you like it. Ten minutes.`,
+    },
+    { button: "Check my page", to: d.url },
+    { small: `The button is only for you. It works for ${d.days} days. ${d.by}` },
+  ],
+  why: `We typed this after our visit to ${d.shop}. If you do not want it, nothing happens, and we delete it after ${d.days} days.`,
+  foot: `[Delete it now](${d.noUrl})`,
+});
+
 /** 5.43 */
 export const fixBeforeOpening = (d: {
   readonly things: readonly string[];

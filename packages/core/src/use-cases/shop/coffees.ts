@@ -275,7 +275,8 @@ export const makeAddCoffee =
       return o.publish ? publish(tx, m, id, now) : settle(tx, m, id, now);
     });
 
-async function publish(tx: Tx, m: Member, id: string, at: Date): Promise<CoffeeState> {
+/** On sale, if nothing is missing. */
+export async function publish(tx: Tx, m: Member, id: string, at: Date): Promise<CoffeeState> {
   const state = await settle(tx, m, id, at);
   // Not refused: it is saved as a draft, and the page says what is still needed.
   if (state.missing.length > 0) return state;

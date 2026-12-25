@@ -39,10 +39,13 @@ export function PlaceForm({
   shop,
   place: p,
   free = false,
+  isPublic,
 }: {
   readonly shop: string;
   readonly place: Place;
   readonly free?: boolean;
+  /** false: nothing of this shop is public yet (Web 6.20). */
+  readonly isPublic: boolean;
 }) {
   const router = useRouter();
   const [f, setF] = useState({
@@ -152,7 +155,9 @@ export function PlaceForm({
             {saved === "waits"
               ? "Saved. The new address shows after our look."
               : saved === "now"
-                ? "Saved. Your page has it now."
+                ? isPublic
+                  ? "Saved. Your page has it now."
+                  : "Saved. Nobody else sees it yet."
                 : ""}
           </Text>
         </Stack>

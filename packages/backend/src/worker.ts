@@ -67,6 +67,8 @@ export const JOBS: readonly JobSpec[] = [
   { name: "who_may_sell", next: dailyAt(9, 0), run: (app) => app.askWhoMaySell() },
   { name: "is_this_still_right", next: everyMinutes(60), run: (app) => app.askDetails() },
   { name: "shops_that_leave", next: dailyAt(9, 20), run: (app) => app.finishLeaving() },
+  // What we typed in after a visit, and nobody has opened in fourteen days.
+  { name: "shops_nobody_wanted", next: dailyAt(9, 25), run: (app) => app.preparedShops.endUnwanted() },
   // The owner's numbers. Asked often, because it is Monday, seven o'clock, at a different moment in each time zone.
   { name: "numbers_of_the_week", next: everyMinutes(10), run: (app) => app.numbersJobs.weeks() },
   { name: "numbers_of_the_month", next: everyMinutes(30), run: (app) => app.numbersJobs.months() },

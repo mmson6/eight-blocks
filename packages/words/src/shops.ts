@@ -3,6 +3,7 @@ import { clock, day, list, monthDay, monthDayYear, percent, sentence, weekdayLon
 // The shops as we see them (Web 10.7, 10.8).
 
 export const SHOP_STATES: Readonly<Record<string, string>> = {
+  prepared: "We type it in",
   waiting: "Waiting",
   open: "Open",
   held: "Stopped",

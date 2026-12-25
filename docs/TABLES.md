@@ -123,7 +123,7 @@ Made by `pnpm --filter @hereabouts/adapters schema` from `db/migrations`. Do not
 
 **license_hint**: **market_id** →market, **place** text, paper text, sort_order= int2
 
-**listing**: **id**= uuid, slug text, name text, status= draft/public_info/roastery_confirmed/orderable/removed, roastery_id? →roastery, website_url? text, street? text, city? text, region text, postal_code? text, lat? float8, lng? float8, neighborhood_id? →neighborhood, hours? jsonb, sells_online? bool, pickup_offered? bool, free_shipping_threshold_cents? int4, price_low_cents? int4, price_high_cents? int4, roast_note? text, contact_email? citext, verified_on? date, verified_by? auto/desk/roastery, source_note? text, created_at= timestamptz, updated_at= timestamptz, market_id →market, phone? text, instagram? text, removed_at? timestamptz, removed_by? text, removed_because? text, our_note? text
+**listing**: **id**= uuid, slug text, name text, status= draft/prepared/public_info/roastery_confirmed/orderable/removed, roastery_id? →roastery, website_url? text, street? text, city? text, region text, postal_code? text, lat? float8, lng? float8, neighborhood_id? →neighborhood, hours? jsonb, sells_online? bool, pickup_offered? bool, free_shipping_threshold_cents? int4, price_low_cents? int4, price_high_cents? int4, roast_note? text, contact_email? citext, verified_on? date, verified_by? auto/desk/roastery, source_note? text, created_at= timestamptz, updated_at= timestamptz, market_id →market, phone? text, instagram? text, removed_at? timestamptz, removed_by? text, removed_because? text, our_note? text
 
 **listing_claim**: **id**= uuid, listing_id →listing, user_id text, status= pending/waiting_owner/approved/rejected/expired, evidence_url? text, created_at= timestamptz, decided_at? timestamptz, method? email_code/phone_code/email_link/in_person/website_word/instagram/license, code_hash? text, code_expires_at? timestamptz, code_tries= int2, disputes_owner= bool, decided_note? text, says= owner/works_there, word? text, call_at? timestamptz, settled_by? text, license_id? →roastery_license, file_key? text, sent_to? text, person_name? text, proof_held_at? timestamptz, sends= int2, last_sent_at? timestamptz
 
@@ -201,7 +201,7 @@ Made by `pnpm --filter @hereabouts/adapters schema` from `db/migrations`. Do not
 
 **posting**: **id**= uuid, journal_entry_id →journal_entry, account_id →account, amount_cents int8, payout_id? →payout
 
-**prepared_shop**: **roastery_id** →roastery, prepared_by text, visited_on date, sent_to? citext, token_hash? text, message? text, sent_at? timestamptz, opened_at? timestamptz, checked= jsonb, finished_at? timestamptz, created_at= timestamptz
+**prepared_shop**: **roastery_id** →roastery, prepared_by text, visited_on date, sent_to? citext, message? text, sent_at? timestamptz, opened_at? timestamptz, checked= jsonb, finished_at? timestamptz, created_at= timestamptz, listing_id →listing, person_name? text, sends= int2
 
 **price_change**: **id**= int8, product_variant_id →product_variant, roastery_id →roastery, old_cents int4, new_cents int4, changed_by? text, changed_at= timestamptz
 

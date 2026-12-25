@@ -13,6 +13,8 @@ export interface Entered {
   readonly shop: { readonly id: string; readonly role: Role } | null;
   /** One of us reads the numbers of a shop, while its owner allows it. Nothing can be changed. */
   readonly lookingUntil?: Date;
+  /** One of us types a shop in for its owner, who has not opened it yet (Web 10.23). */
+  readonly weType?: true;
   /** Only behind our own doors. */
   readonly us: {
     readonly can: "everything" | "answer_customers";
@@ -70,13 +72,28 @@ async function lookIn(app: App, me: SignedIn, shop: string, call: string): Promi
   };
 }
 
+/** One of us, at a shop that we type in after a visit. From the owner's first press on it is closed for us. */
+async function typeIn(app: App, me: SignedIn, shop: string): Promise<Entered | null> {
+  const staff = await app.people.ourStaff(me.email);
+  const typed = staff && (await app.people.weTypeIn(shop));
+  if (!typed) return null;
+  if (!passkeyIsFresh(me, app.clock.now())) throw new Refused("passkey_needed");
+  return {
+    who: { kind: "user", userId: me.userId },
+    me,
+    shop: { id: typed.id, role: "manager" },
+    weType: true,
+    us: { can: staff.can, email: me.email, name: staff.name },
+  };
+}
+
 /**
  * Every door asks who is there, and lets nobody in by accident: an endpoint names its door, and a name this
  * function does not know is closed. The database asks once more by itself (row-level security).
  */
 export async function enter(
   app: App,
-  { door, id: call }: Pick<EndpointSpec, "door" | "id">,
+  { door, id: call, weType }: Pick<EndpointSpec, "door" | "id" | "weType">,
   request: FastifyRequest,
 ): Promise<Entered> {
   const params = (request.params ?? {}) as Record<string, string | undefined>;
@@ -116,6 +133,10 @@ export async function enter(
       if (!at && params.shop && request.method === "GET" && (door === "numbers" || call === "getWork")) {
         const looking = await lookIn(app, me, params.shop, call);
         if (looking) return looking;
+      }
+      if (!at && params.shop && weType) {
+        const typing = await typeIn(app, me, params.shop);
+        if (typing) return typing;
       }
       // Somebody else's shop looks like one that does not exist.
       if (!at) throw new NotFound("roastery");

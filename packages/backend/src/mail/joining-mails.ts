@@ -1,4 +1,4 @@
-import { loadMenu, loadShops, makeTx, shopPeople } from "@hereabouts/adapters";
+import { loadMenu, loadShops, loadTypedIn, makeTx, shopPeople } from "@hereabouts/adapters";
 import {
   addDays,
   atLocal,
@@ -13,8 +13,11 @@ import {
   localTime,
   OUR_TIME_ZONE,
   type PlainDate,
+  PREPARED_DAYS,
   plainDate,
+  preparedLink,
   type SetupRecord,
+  stateOfPrepared,
   weekPaidIn,
 } from "@hereabouts/core";
 import * as mails from "@hereabouts/emails";
@@ -859,6 +862,34 @@ const pageRemoved: WriteMail = async (context, about) => {
   ];
 };
 
+/** 5.56. Only while the button works, and only the newest one: a corrected address makes the older email useless. */
+const shopIsPrepared: WriteMail = async (context, about) => {
+  const { config, trx, clock, secrets, now } = context;
+  const tx = makeTx(trx, { kind: "system" }, clock, secrets);
+  const p = await tx.prepared.get(about.roasteryId ?? "");
+  if (!p?.to || stateOfPrepared(p, now) !== "open") return [];
+  const t = await loadTypedIn(trx, { clock, secrets }, p.shopId);
+  const url = `${config.webUrl}/prepared/${encodeURIComponent(preparedLink(secrets, p.shopId, p.to))}`;
+  return [
+    {
+      to: p.to,
+      key: `shop_is_prepared:${p.shopId}:${about.round}`,
+      atOnce: true,
+      timeZone: p.timeZone,
+      mail: mails.shopIsPrepared({
+        shop: p.name,
+        name: w.firstName(p.personName ?? ""),
+        typed: w.typedInShort(t),
+        message: p.message,
+        by: t.by,
+        days: PREPARED_DAYS,
+        url,
+        noUrl: `${url}?no=1`,
+      }),
+    },
+  ];
+};
+
 export const joiningMails = {
   claim_code: claimCode,
   page_is_yours: pageIsYours,
@@ -886,6 +917,7 @@ export const joiningMails = {
   suggestion_answered: suggestionAnswered,
   change_answered: changeAnswered,
   page_removed: pageRemoved,
+  shop_is_prepared: shopIsPrepared,
   notice_from_us: noticeFromUs,
   notice_taken_back: noticeTakenBack,
   orders_go_on: ordersGoOn,

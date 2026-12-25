@@ -48,7 +48,8 @@ export interface WorkPageDeps {
   readonly secrets: Secrets;
 }
 export interface At {
-  /** support: one of us, while an owner lets us look. */
+  /** One of us, who looks while an owner allows it (support), or types a shop in for its owner. Nobody on the team. */
+  readonly isUs?: true;
   readonly who: Who & { readonly kind: "user" | "support" };
   readonly shopId: string;
   readonly role: Role;
@@ -336,8 +337,8 @@ export function makeWorkPages({ database, clock, secrets }: WorkPageDeps) {
         const now = clock.now();
         const userId = at.who.kind === "user" ? at.who.userId : null;
         const member =
-          userId === null
-            ? { role: at.role, sees_review: true }
+          at.isUs || userId === null
+            ? { role: at.role, sees_review: at.role === "accountant" }
             : await trx
                 .selectFrom("roastery_member")
                 .select(["role", "sees_review"])
@@ -358,6 +359,12 @@ export function makeWorkPages({ database, clock, secrets }: WorkPageDeps) {
             .where("roastery_id", "=", at.shopId)
             .where("answer", "is", null)
             .executeTakeFirstOrThrow();
+          const typed = await trx
+            .selectFrom("listing")
+            .select("id")
+            .where("roastery_id", "=", at.shopId)
+            .where("status", "=", "prepared")
+            .executeTakeFirst();
           const license =
             r.held_because === "license_ran_out"
               ? await trx
@@ -375,6 +382,7 @@ export function makeWorkPages({ database, clock, secrets }: WorkPageDeps) {
             .executeTakeFirstOrThrow();
           return {
             shop,
+            isPublic: typed === undefined,
             heldBecause: r.held_because,
             heldNote: r.held_because === "us" ? r.held_note : null,
             licenseEnded: (license?.end ?? null) as PlainDate | null,

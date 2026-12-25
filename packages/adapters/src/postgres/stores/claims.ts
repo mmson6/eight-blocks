@@ -41,7 +41,7 @@ export function claimStore(trx: Scoped): Claims {
     }>`
       select c.id, c.user_id, c.person_name, u.name as user_name, u.email, l.id as listing_id, l.slug, l.name,
              m.id as market_id, m.slug as market_slug, m.timezone, l.contact_email::text, l.phone, l.website_url,
-             l.instagram, l.roastery_id, c.says, c.status, c.method, c.proof_held_at, c.code_hash, c.code_expires_at,
+             l.instagram, shop_of_page(l.id) as roastery_id, c.says, c.status, c.method, c.proof_held_at, c.code_hash, c.code_expires_at,
              c.code_tries, c.sends, c.last_sent_at, c.word, c.created_at, q.id as request_id, q.created_at as asked_at,
              q.answer, m.claim_owner_days
       from listing_claim c
@@ -98,9 +98,10 @@ export function claimStore(trx: Scoped): Claims {
       asSystem(trx, async () => {
         const listing = await trx
           .selectFrom("listing")
-          .select(["id", "roastery_id"])
+          .select("id")
+          .select(sql<string | null>`shop_of_page(id)`.as("roastery_id"))
           .where("slug", "=", o.listingSlug)
-          .where("status", "not in", ["draft", "removed"])
+          .where("status", "not in", ["draft", "prepared", "removed"])
           .executeTakeFirst();
         if (!listing) throw new NotFound("listing");
         const mine = await read(
@@ -328,7 +329,8 @@ export function claimStore(trx: Scoped): Claims {
 }
 
 /** The hours we had found stay on the page, now as the shop's own. The owner corrects what is wrong. */
-async function hoursOf(trx: Scoped, shopId: string, listingId: string): Promise<void> {
+/** The hours of a page become the hours of its shop. */
+export async function hoursOf(trx: Scoped, shopId: string, listingId: string): Promise<void> {
   await sql`
     insert into pickup_window (roastery_id, weekday, opens_local, closes_local)
     select ${shopId}::uuid, (h->>'weekday')::int, (h->>'opens')::time, (h->>'closes')::time

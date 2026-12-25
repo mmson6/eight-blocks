@@ -24,6 +24,7 @@ export default async function Page({ params }: ShopParams) {
   const { slug } = await params;
   const work = await workFor(slug, "open");
   only(leads(work));
+  if (work.weType) redirect(paths.admin(`roasteries/${slug}/prepare`));
   if (!gettingReady(work)) redirect(paths.shop(slug));
   const s = await askForPage(getSetup, { params: { shop: slug } }, paths.shop(slug, "open"));
   const tasks = tasksOf(s, work.today).map((t) => ({
@@ -45,6 +46,16 @@ export default async function Page({ params }: ShopParams) {
       }
       sub="Leave and come back any time. Your page stays as it is until you open for orders."
     >
+      {s.typedBy && work.role === "owner" ? (
+        <Note
+          live={false}
+          title={`${s.typedBy.name} typed most of it for you on ${w.monthDay(s.typedBy.on)}`}
+        >
+          <span>
+            <Inline to={paths.shop(slug, "prepared")}>Look through it on one page, and sign</Inline>
+          </span>
+        </Note>
+      ) : null}
       {opening ? (
         <Note
           kind={opening.answer === "change" ? "bad" : "calm"}

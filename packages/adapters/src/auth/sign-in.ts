@@ -1,6 +1,7 @@
 import { passkey } from "@better-auth/passkey";
 import { type BetterAuthPlugin, betterAuth } from "better-auth";
-import { APIError, createAuthMiddleware, getSessionFromCtx } from "better-auth/api";
+import { APIError, createAuthEndpoint, createAuthMiddleware, getSessionFromCtx } from "better-auth/api";
+import { setSessionCookie } from "better-auth/cookies";
 import { emailOTP } from "better-auth/plugins/email-otp";
 import { PostgresDialect } from "kysely";
 import pg from "pg";
@@ -46,6 +47,8 @@ export interface SignInEvents {
    * somebody in their account wants to use this address from now on.
    */
   sendCode(to: string, code: string, why: "sign_in" | "new_email"): Promise<void>;
+  /** The inbox that our button to a shop went to, while it works (Web 6.20). null: it opens nothing. */
+  whoseButton(link: string): Promise<{ readonly email: string; readonly name: string } | null>;
   /** They typed the code that went to the new address (Web 4.3). */
   emailChanged(o: { readonly userId: string; readonly from: string; readonly to: string }): Promise<void>;
   /** The first sign-in with this address. It is confirmed, so orders made with it belong to this person. */
@@ -69,6 +72,34 @@ const CHANGES_PASSKEYS = [
   "/passkey/verify-registration",
   "/passkey/delete-passkey",
 ];
+
+const BUTTON = "/sign-in/button";
+
+/**
+ * The button in our email to somebody whose shop we typed in. It went to one inbox, so it proves that address as well as a
+ * code would. It is only for somebody new: whoever has an account signs in as always, because their orders hang on it.
+ */
+const signInByButton = (whose: SignInEvents["whoseButton"]) =>
+  ({
+    id: "sign-in-by-button",
+    endpoints: {
+      signInByButton: createAuthEndpoint(BUTTON, { method: "POST" }, async (context) => {
+        const { internalAdapter } = context.context;
+        const person = await whose(String((context.body as { link?: unknown } | undefined)?.link ?? ""));
+        if (!person) throw new APIError("BAD_REQUEST", { code: "CODE_ENDED" });
+        if (await internalAdapter.findUserByEmail(person.email)) {
+          throw new APIError("CONFLICT", { code: "HAS_ACCOUNT" });
+        }
+        const user = await internalAdapter.createUser(
+          { email: person.email, name: person.name, emailVerified: true },
+          { method: "button" },
+        );
+        const session = await internalAdapter.createSession(user.id);
+        await setSessionCookie(context, { session, user });
+        return context.json({ success: true });
+      }),
+    },
+  }) satisfies BetterAuthPlugin;
 
 /**
  * Signing in with a code by email, Google, Apple or a passkey (docs/FLOWS.md, situations 3 and 4). There are no
@@ -147,6 +178,7 @@ export function makeSignIn(settings: SignInSettings, events: SignInEvents) {
       customRules: {
         "/email-otp/send-verification-otp": { window: 60 * MINUTE, max: 20 },
         "/sign-in/email-otp": { window: 10 * MINUTE, max: 30 },
+        [BUTTON]: { window: 10 * MINUTE, max: 30 },
         "/email-otp/request-email-change": { window: 60 * MINUTE, max: 5 },
         "/email-otp/change-email": { window: 10 * MINUTE, max: 30 },
       },
@@ -185,6 +217,7 @@ export function makeSignIn(settings: SignInSettings, events: SignInEvents) {
           },
         },
       }),
+      signInByButton(events.whoseButton),
       ...(settings.plugins ?? []),
     ],
     hooks: {
@@ -210,8 +243,10 @@ export function makeSignIn(settings: SignInSettings, events: SignInEvents) {
     databaseHooks: {
       user: {
         create: {
-          after: async (user) => {
-            if (user.emailVerified) await events.joined({ userId: user.id, email: user.email });
+          after: async (user, context) => {
+            // Somebody who came for their shop hears nothing about a first order.
+            if (user.emailVerified && context?.path !== BUTTON)
+              await events.joined({ userId: user.id, email: user.email });
           },
         },
         update: {

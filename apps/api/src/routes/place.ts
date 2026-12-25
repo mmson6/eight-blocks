@@ -78,7 +78,7 @@ export function placeRoutes(open: Open, app: App) {
   });
   open(saveRoastDay, async (call) => {
     const b = call.body;
-    const { id, offPage } = await app.saveRoastDay(atWork(call).member, {
+    const { id, offPage, onSale } = await app.saveRoastDay(atWork(call).member, {
       id: b.id ?? null,
       weekday: b.weekday,
       everyWeeks: b.everyWeeks,
@@ -88,7 +88,7 @@ export function placeRoutes(open: Open, app: App) {
       maxBags: b.maxBags ?? null,
       coffees: b.coffees,
     });
-    return { id, offPage: [...offPage] };
+    return { id, offPage: [...offPage], onSale: [...onSale] };
   });
   open(stopRoastDay, async (call) => {
     const { offPage } = await app.stopRoastDay(atWork(call).member, call.params.id);
@@ -183,7 +183,7 @@ export function placeRoutes(open: Open, app: App) {
     const p = await shopTools.page(atWork(call).at);
     return {
       name: p.page.name,
-      path: `/${p.shop.market.slug}/roasters/${p.shop.slug}`,
+      path: p.page.isPublic ? `/${p.shop.market.slug}/roasters/${p.shop.slug}` : null,
       story: p.story,
       phone: p.page.phone,
       website: p.website,

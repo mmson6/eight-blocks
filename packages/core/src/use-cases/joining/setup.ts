@@ -20,7 +20,7 @@ import { addDays, daysBetween, type PlainDate, weekday } from "../../shared/plai
 import { NotFound, Refused } from "../../shared/refused";
 import { SYSTEM } from "../../shared/who";
 import type { Member } from "../orders/shop";
-import { asPerson } from "../shop/coffees";
+import { asPerson, throwAway } from "../shop/coffees";
 import type { Tx } from "../tx";
 import { weLook } from "./claims";
 
@@ -245,38 +245,39 @@ export async function feesToSign(
   };
 }
 
-/** The owner types their name under the version and the fees that stood on the page (Web 6.7). */
+export interface SignedWith {
+  readonly version: string;
+  readonly planCode: string;
+  readonly name: string;
+  readonly title: string;
+}
+
+/** The owner types their name under the version and the fees that stood on the page. */
+export async function signIn(tx: Tx, m: Member, o: SignedWith, at: Date): Promise<void> {
+  const s = await tx.setups.get(m.shopId);
+  if (!s.newest) throw new NotFound("agreement");
+  const offer = await offerFor(tx, s);
+  if (o.version !== s.newest.version || o.planCode !== offer.planCode) {
+    // Somebody else was the tenth partner a minute ago, or a new version came. They read it again.
+    throw new Refused("changed_meanwhile");
+  }
+  await tx.setups.sign(m.shopId, {
+    version: o.version,
+    by: m.userId,
+    name: o.name.trim(),
+    title: o.title.trim(),
+    offer,
+    at,
+  });
+  if (s.status === "page_only") await tx.setups.begin(m.shopId);
+  if (s.heldBecause === "agreement_missing") await tx.setups.hold(m.shopId, null);
+}
+
+/** "Sign" (Web 6.7). */
 export const makeSignAgreement =
   ({ unit, clock }: SetupDeps) =>
-  (
-    m: Member,
-    o: {
-      readonly version: string;
-      readonly planCode: string;
-      readonly name: string;
-      readonly title: string;
-    },
-  ): Promise<void> =>
-    unit.run(asPerson(m), async (tx) => {
-      const s = await tx.setups.get(m.shopId);
-      if (!s.newest) throw new NotFound("agreement");
-      const offer = await offerFor(tx, s);
-      if (o.version !== s.newest.version || o.planCode !== offer.planCode) {
-        // Somebody else was the tenth partner a minute ago, or a new version came. They read it again.
-        throw new Refused("changed_meanwhile");
-      }
-      const at = clock.now();
-      await tx.setups.sign(m.shopId, {
-        version: o.version,
-        by: m.userId,
-        name: o.name.trim(),
-        title: o.title.trim(),
-        offer,
-        at,
-      });
-      if (s.status === "page_only") await tx.setups.begin(m.shopId);
-      if (s.heldBecause === "agreement_missing") await tx.setups.hold(m.shopId, null);
-    });
+  (m: Member, o: SignedWith): Promise<void> =>
+    unit.run(asPerson(m), (tx) => signIn(tx, m, o, clock.now()));
 
 /** Opens their account once, and gives the browser the secret for their form (Web 6.8). */
 export const makeOpenBankForm =
@@ -313,27 +314,45 @@ export function openingDays(today: PlainDate): PlainDate[] {
   );
 }
 
-/** "Send it to us and open" (Web 6.9). Our look may still be missing, everything of theirs has to be there. */
+/** Our look may still be missing, everything of theirs has to be there. */
+export async function askToOpenIn(
+  tx: Tx,
+  m: Member,
+  on: PlainDate,
+  at: Date,
+): Promise<{ readonly opensAt: Date }> {
+  const s = await tx.setups.get(m.shopId);
+  if (s.status === "active" || s.status === "paused") throw new Refused("too_late", { why: "open" });
+  const today = localTime(at, s.timeZone).day;
+  if (on < addDays(today, 1) || on > addDays(today, LAST_DAY_AHEAD)) {
+    throw new Refused("invalid_request", { why: "day" });
+  }
+  const theirs = theirsToDo(s, await whatIsMissing(tx, s, on));
+  if (theirs.length > 0) throw new Refused("too_late", { why: "missing", missing: theirs });
+  const opensAt = atLocal(on, OPENS_AT, s.timeZone);
+  await tx.setups.askToOpen(m.shopId, { by: m.userId, opensAt, at });
+  await tx.outbox.add(weLook("opening", m.shopId));
+  return { opensAt };
+}
+
+/** Without what is ours: the license may be with us, and the tax rate of the town is our task. */
+export const theirsToDo = (s: SetupRecord, missing: readonly NotReady[]): NotReady[] =>
+  missing.filter(
+    (x) => x !== "our_look" && x !== "tax_rate" && !(x === "license" && s.papers.some((p) => p.waiting)),
+  );
+
+/** "Send it to us and open" (Web 6.9). */
 export const makeAskToOpen =
   ({ unit, clock }: SetupDeps) =>
   (m: Member, on: PlainDate): Promise<{ readonly opensAt: Date }> =>
     unit.run(asPerson(m), async (tx) => {
       const at = clock.now();
-      const s = await tx.setups.get(m.shopId);
-      if (s.status === "active" || s.status === "paused") throw new Refused("too_late", { why: "open" });
-      const today = localTime(at, s.timeZone).day;
-      if (on < addDays(today, 1) || on > addDays(today, LAST_DAY_AHEAD)) {
-        throw new Refused("invalid_request", { why: "day" });
+      // We typed it in, and they went through the seven steps instead of the one page. The page is public with this press.
+      const typed = await tx.prepared.get(m.shopId);
+      if (typed && !typed.finishedAt) {
+        await throwAway(tx, await tx.prepared.publish(m.shopId, { sells: true, at }));
       }
-      const theirs = (await whatIsMissing(tx, s, on)).filter(
-        // The license may be with us, and the tax rate of the town is our task.
-        (x) => x !== "our_look" && x !== "tax_rate" && !(x === "license" && s.papers.some((p) => p.waiting)),
-      );
-      if (theirs.length > 0) throw new Refused("too_late", { why: "missing", missing: theirs });
-      const opensAt = atLocal(on, OPENS_AT, s.timeZone);
-      await tx.setups.askToOpen(m.shopId, { by: m.userId, opensAt, at });
-      await tx.outbox.add(weLook("opening", m.shopId));
-      return { opensAt };
+      return askToOpenIn(tx, m, on, at);
     });
 
 /** "Yes, open on Apr 19", or what has to change first (Web 10.8). */

@@ -39,14 +39,19 @@ export default async function Page({ params, searchParams }: ShopParams & { read
       }
       actions={
         <>
-          <ButtonLink look="second" small to={paths.shop(slug, "coffees", { add: "ready" })} scroll={false}>
-            Add ready bags
-          </ButtonLink>
+          {work.weType ? null : (
+            <ButtonLink look="second" small to={paths.shop(slug, "coffees", { add: "ready" })} scroll={false}>
+              Add ready bags
+            </ButtonLink>
+          )}
           {lead ? (
             <>
-              <ButtonLink look="second" small to={paths.shop(slug, "coffees/import")}>
-                Import
-              </ButtonLink>
+              {/* What stands in their own store comes in only when they start it themselves. */}
+              {work.weType ? null : (
+                <ButtonLink look="second" small to={paths.shop(slug, "coffees/import")}>
+                  Import
+                </ButtonLink>
+              )}
               <ButtonLink small to={paths.shop(slug, "coffees/new")}>
                 <Icon name="plus" size={18} />
                 Add a coffee
@@ -63,6 +68,7 @@ export default async function Page({ params, searchParams }: ShopParams & { read
         coffees={shelf.coffees}
         show={isShown(show) ? show : "all"}
         leads={lead}
+        weType={work.weType}
         seesNumbers={shelf.seesNumbers}
         openReady={add === "ready"}
       />

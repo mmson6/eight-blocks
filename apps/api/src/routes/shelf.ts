@@ -154,11 +154,13 @@ export function shelfRoutes(open: Open, app: App) {
 
   /** What the numbers say about each coffee. Null: not theirs to see. */
   const numbersFor = <T>(
-    call: Pick<Entered, "me" | "shop" | "who">,
+    call: Pick<Entered, "me" | "shop" | "who" | "us" | "weType">,
     page: (at: OpenNumbers) => T,
   ): Promise<T> | null => {
     const { at } = atWork(call);
-    return at.role === "staff" ? null : app.lookAtNumbers({ who: at.who, shopId: at.shopId }, page);
+    return at.role === "staff" || call.weType
+      ? null
+      : app.lookAtNumbers({ who: at.who, shopId: at.shopId }, page);
   };
 
   const lineOf = (o: CoffeeOnShelf, numbers: CoffeeInNumbers | null): CoffeeLine => ({

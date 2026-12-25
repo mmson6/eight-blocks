@@ -130,6 +130,7 @@ export function ourListingStore(trx: Scoped): OurListings {
           slug: l.slug,
           status: l.status as ListingStatus,
           hasOwner: l.shop !== null && l.shop !== "offboarded",
+          hasLeft: l.shop === "offboarded",
           isClaimed: Boolean(l.claimed),
           name: l.name,
           street: l.street,
@@ -262,10 +263,17 @@ export function ourListingStore(trx: Scoped): OurListings {
           await trx
             .selectFrom("listing")
             .select(["slug", "name", "website_url", "status"])
+            // What we type in for a page is a copy of it, and no second roastery.
+            .where("status", "!=", "prepared")
             .orderBy("created_at")
             .orderBy("slug")
             .execute()
-        ).map((l) => ({ slug: l.slug, name: l.name, website: l.website_url, status: l.status })),
+        ).map((l) => ({
+          slug: l.slug,
+          name: l.name,
+          website: l.website_url,
+          status: l.status as ListingStatus,
+        })),
       ),
 
     settleReports: (id, { by, outcome, now }) =>

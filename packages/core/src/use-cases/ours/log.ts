@@ -16,6 +16,8 @@ export type OurAct =
   | "page_freed"
   | "looked_at_numbers"
   | "prepared"
+  | "prepared_sent"
+  | "prepared_deleted"
   // The directory
   | "listing_added"
   | "listing_changed"

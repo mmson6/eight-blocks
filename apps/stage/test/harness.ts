@@ -168,6 +168,18 @@ export class Browser {
     return response;
   }
 
+  /** A call of the library for signing in. Its answers look different from ours: the code stands on top. */
+  async auth(path: string, body: unknown): Promise<{ readonly status: number; readonly code?: string }> {
+    const response = await this.raw({
+      method: "POST",
+      url: `/v1/auth${path}`,
+      body,
+      headers: { origin: "http://localhost:3000" },
+    });
+    const { code } = (response.body ? response.json() : {}) as { code?: string };
+    return { status: response.statusCode, ...(code ? { code } : {}) };
+  }
+
   /** The body is a file. */
   send(url: string, bytes: Buffer, type: string) {
     return this.server.inject({

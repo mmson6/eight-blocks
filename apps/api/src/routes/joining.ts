@@ -179,6 +179,7 @@ export function joiningRoutes(open: Open, app: App) {
         lookedBy: iso(s.opening.lookedBy),
       },
       daysToChoose: s.daysToChoose,
+      typedBy: s.typedBy,
       asked: s.asked,
       firstRoast: s.firstRoast && { on: s.firstRoast.on, orderBy: iso(s.firstRoast.orderBy) },
       roasts: s.roasts.map((r) => ({ on: r.on, orderBy: iso(r.orderBy) })),

@@ -272,7 +272,12 @@ export function makeOurShops({ unit, clock }: OurShopsDeps) {
             about: { to, name: s.name, shopId: s.id, because: why.slice(0, 1000) },
           });
         }
-        const files = await tx.ourShops.freePage(s.id, why, clock.now());
+        // What we typed in and nobody published yet is deleted, and the public page never knew of it.
+        const typed = await tx.prepared.get(s.id);
+        const files =
+          typed && !typed.finishedAt
+            ? await tx.prepared.forget(s.id)
+            : await tx.ourShops.freePage(s.id, why, clock.now());
         if (files.length > 0) await tx.outbox.add({ kind: "remove_files", about: { keys: files.join(" ") } });
         await write(tx, us, slug, "page_freed", { because: why });
       }),

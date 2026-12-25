@@ -6,7 +6,7 @@ const US = { email: "mike@hereabouts.example" } as const;
 
 /** What one of us decided, and what a bank, a phone and a website answered. */
 export class GivenUs extends GivenShop {
-  private async shopId(slug: string): Promise<string> {
+  protected async shopId(slug: string): Promise<string> {
     const r = await this.deps.world.db
       .selectFrom("roastery")
       .select("id")

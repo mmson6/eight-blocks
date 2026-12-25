@@ -703,7 +703,7 @@ export interface ListingTable {
   id: Generated<string>;
   slug: string;
   name: string;
-  status: Generated<"draft" | "public_info" | "roastery_confirmed" | "orderable" | "removed">;
+  status: Generated<"draft" | "prepared" | "public_info" | "roastery_confirmed" | "orderable" | "removed">;
   roastery_id: string | null;
   website_url: string | null;
   street: string | null;
@@ -1292,13 +1292,15 @@ export interface PreparedShopTable {
   prepared_by: string;
   visited_on: PlainDate;
   sent_to: string | null;
-  token_hash: string | null;
   message: string | null;
   sent_at: Date | null;
   opened_at: Date | null;
   checked: ColumnType<Json, unknown, unknown>;
   finished_at: Date | null;
   created_at: Generated<Date>;
+  listing_id: string;
+  person_name: string | null;
+  sends: Generated<number>;
 }
 
 export interface PriceChangeTable {

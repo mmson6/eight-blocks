@@ -13,6 +13,7 @@ export type { ClaimOnPage } from "./postgres/read/joining";
 export { type OrderForMail, ordersForMail, shopPeople } from "./postgres/read/mail";
 export type { PayoutOnPage } from "./postgres/read/money";
 export type { OrderOnPage, OrderPages } from "./postgres/read/orders";
+export { loadTypedIn, type TypedIn } from "./postgres/read/prepared";
 export type { CoffeeOnPage, CoffeeOnShelf, ShelfPages } from "./postgres/read/shelf";
 export type { At, LineOnPage, RoastOnPage, WorkPages } from "./postgres/read/work";
 export { openRoastsAhead, WEEKS_AHEAD } from "./postgres/roasts-ahead";

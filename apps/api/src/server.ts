@@ -39,6 +39,7 @@ import { oursListingRoutes } from "./routes/ours-listings";
 import { oursProblemRoutes } from "./routes/ours-problems";
 import { oursShopRoutes } from "./routes/ours-shops";
 import { placeRoutes } from "./routes/place";
+import { preparedRoutes } from "./routes/prepared";
 import { shelfRoutes } from "./routes/shelf";
 import { teamRoutes } from "./routes/team";
 import { workRoutes } from "./routes/work";
@@ -213,6 +214,7 @@ export async function buildServer({ app, close, logger }: BuildServerOptions) {
   oursProblemRoutes(open, app);
   oursListingRoutes(open, app);
   oursShopRoutes(open, app);
+  preparedRoutes(open, app);
 
   server.get("/openapi.json", { schema: { hide: true } }, () => server.swagger());
   server.addHook("onClose", close);

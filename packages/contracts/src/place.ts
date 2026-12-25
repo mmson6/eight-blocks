@@ -41,6 +41,7 @@ export const getRoastDays = endpoint({
   method: "GET",
   path: "/v1/roaster/:shop/roast-days",
   door: "manager",
+  weType: true,
   what: "When the shop roasts, when orders close, when pickup starts, and its days off.",
   params: shop,
   answer: z.object({
@@ -65,6 +66,7 @@ export const saveRoastDay = endpoint({
   method: "POST",
   path: "/v1/roaster/:shop/roast-days",
   door: "manager",
+  weType: true,
   what: "“Every Tuesday”. A roast that already has orders keeps its times.",
   params: shop,
   body: z.object({
@@ -84,6 +86,8 @@ export const saveRoastDay = endpoint({
     id: z.string(),
     /** Coffees that lost their last roast day and left the page. */
     offPage: z.array(z.string()),
+    /** Before the shop opens: coffees that waited only for a roast day, and are on sale from now on. */
+    onSale: z.array(z.string()),
   }),
 });
 
@@ -92,6 +96,7 @@ export const stopRoastDay = endpoint({
   method: "DELETE",
   path: "/v1/roaster/:shop/roast-days/:id",
   door: "manager",
+  weType: true,
   what: "No more roasts on this weekday. Refused while one of them has orders: they are moved first.",
   params: byId,
   answer: z.object({ offPage: z.array(z.string()) }),
@@ -102,6 +107,7 @@ export const addExtraRoast = endpoint({
   method: "POST",
   path: "/v1/roaster/:shop/extra-roasts",
   door: "manager",
+  weType: true,
   what: "One roast on a day of its own.",
   params: shop,
   body: z.object({
@@ -153,6 +159,7 @@ export const lookAtDaysOff = endpoint({
   method: "GET",
   path: "/v1/roaster/:shop/days-off/look",
   door: "manager",
+  weType: true,
   what: "Which roasts and bags a break would touch.",
   params: shop,
   query: z.object({ from: Day, until: Day }),
@@ -169,6 +176,7 @@ export const addDaysOff = endpoint({
   method: "POST",
   path: "/v1/roaster/:shop/days-off",
   door: "manager",
+  weType: true,
   what: "Closed on these days: no roast, no pickup. Refused while a roast in it has orders.",
   params: shop,
   body: z.object({ from: Day, until: Day, reason: text(60).nullish() }),
@@ -180,6 +188,7 @@ export const deleteDaysOff = endpoint({
   method: "DELETE",
   path: "/v1/roaster/:shop/days-off/:id",
   door: "manager",
+  weType: true,
   what: "Open after all.",
   params: byId,
   answer: Done,
@@ -207,6 +216,7 @@ export const getPlace = endpoint({
   method: "GET",
   path: "/v1/roaster/:shop/place",
   door: "manager",
+  weType: true,
   what: "Where and when people pick up, and whether boxes go out.",
   params: shop,
   answer: Place,
@@ -217,6 +227,7 @@ export const savePlace = endpoint({
   method: "PATCH",
   path: "/v1/roaster/:shop/place",
   door: "manager",
+  weType: true,
   what: "Hours count at once. A new address waits for us in the first week.",
   params: shop,
   body: z.object({
@@ -238,8 +249,8 @@ export const savePlace = endpoint({
 
 export const PageOfShop = z.object({
   name: z.string(),
-  /** hereabouts.coffee/chicago/roasters/blue-door */
-  path: z.string(),
+  /** hereabouts.coffee/chicago/roasters/blue-door. null: nothing of it is public yet. */
+  path: z.string().nullable(),
   story: z.string().nullable(),
   phone: z.string().nullable(),
   website: z.string().nullable(),
@@ -272,6 +283,7 @@ export const getPageOfShop = endpoint({
   method: "GET",
   path: "/v1/roaster/:shop/page",
   door: "staff",
+  weType: true,
   what: "What stands on the public page, for the team.",
   params: shop,
   answer: PageOfShop,
@@ -282,6 +294,7 @@ export const savePageOfShop = endpoint({
   method: "PATCH",
   path: "/v1/roaster/:shop/page",
   door: "manager",
+  weType: true,
   what: "Words, phone, Instagram and pictures of the page.",
   params: shop,
   body: z.object({

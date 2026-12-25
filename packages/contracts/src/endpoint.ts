@@ -18,6 +18,11 @@ export interface EndpointSpec {
   readonly query?: z.ZodObject;
   readonly body?: z.ZodType;
   readonly answer: z.ZodType;
+  /**
+   * One of us may call it too, for a shop that we type in for its owner, until they press the button in our email (Web 10.23).
+   * Never what is an owner's own: the signature, the bank, the numbers, their customers, and what their own store sells.
+   */
+  readonly weType?: true;
   /** It creates something that must exist once: an order, a payment, a refund, a label. Needs an `Idempotency-Key`. */
   readonly once?: true;
   /**

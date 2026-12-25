@@ -1,9 +1,9 @@
 import type { Work } from "@hereabouts/contracts";
 import { cx, IconButton, Muted, State, ToolTitle } from "@hereabouts/ui";
-import * as w from "@hereabouts/words";
 import Link from "next/link";
 import type { ReactNode } from "react";
 import { paths } from "../paths";
+import { OursBand } from "./ours-band";
 import { menuOf, type ShopEntry, tabsOf } from "./shop-nav";
 import { Tabs } from "./tabs";
 
@@ -89,16 +89,7 @@ export function ShopPage({
         ) : null}
       </aside>
       <main id="main" className={cx("shop__main", tab !== undefined && "shop__main--tabs")}>
-        {work.lookingUntil ? (
-          <p className="looking">
-            <span>
-              You look at this as Hereabouts, until{" "}
-              {w.dayAndTime(work.lookingUntil, work.timeZone, work.today)}. Nothing here can be changed, and
-              every page you open is written down.
-            </span>
-            <Link href={paths.admin(`roasteries/${work.slug}`)}>Back to our pages</Link>
-          </p>
-        ) : null}
+        <OursBand work={work} />
         {tab === undefined || !on ? null : (
           <Tabs
             label={on}

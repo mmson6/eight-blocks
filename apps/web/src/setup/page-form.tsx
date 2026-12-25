@@ -140,18 +140,20 @@ export function PageForm({
       gap={[28, 48]}
       side={
         <Stack gap={14}>
-          <Lined>
-            <Stack gap={8}>
-              <SmallTitle as="h2">Your address on Hereabouts</SmallTitle>
-              <Muted as="p" size={14} className="t--break">
-                {site.replace(/^https?:\/\//, "")}
-                {p.path}
-              </Muted>
-              <div>
-                <CopyButton text={`${site}${p.path}`} />
-              </div>
-            </Stack>
-          </Lined>
+          {p.path ? (
+            <Lined>
+              <Stack gap={8}>
+                <SmallTitle as="h2">Your address on Hereabouts</SmallTitle>
+                <Muted as="p" size={14} className="t--break">
+                  {site.replace(/^https?:\/\//, "")}
+                  {p.path}
+                </Muted>
+                <div>
+                  <CopyButton text={`${site}${p.path}`} />
+                </div>
+              </Stack>
+            </Lined>
+          ) : null}
           <Wrong>{wrong}</Wrong>
           <Button full busy={busy} onClick={save}>
             Save
@@ -160,12 +162,16 @@ export function PageForm({
             {saved === "waits"
               ? "Saved. The part we look at first shows after our yes."
               : saved === "now"
-                ? "Saved. Your page has it now."
+                ? p.path
+                  ? "Saved. Your page has it now."
+                  : "Saved. Nobody else sees it yet."
                 : ""}
           </Text>
-          <ButtonLink look="second" full to={p.path}>
-            See it as a customer
-          </ButtonLink>
+          {p.path ? (
+            <ButtonLink look="second" full to={p.path}>
+              See it as a customer
+            </ButtonLink>
+          ) : null}
         </Stack>
       }
     >

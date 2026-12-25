@@ -9,7 +9,7 @@ export function askStore(trx: Scoped): Asks {
       .selectFrom("listing")
       .select(["id", "market_id"])
       .where("slug", "=", slug)
-      .where("status", "not in", ["draft", "removed"])
+      .where("status", "not in", ["draft", "prepared", "removed"])
       .executeTakeFirst();
     if (!l) throw new NotFound("listing");
     return l;

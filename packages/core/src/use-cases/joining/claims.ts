@@ -7,6 +7,7 @@ import type { Clock } from "../../shared/clock";
 import { NotFound, Refused } from "../../shared/refused";
 import { SYSTEM } from "../../shared/who";
 import type { Member } from "../orders/shop";
+import type { PreparedRecord } from "../ours/prepared";
 import { asPerson } from "../shop/coffees";
 import type { Tx } from "../tx";
 
@@ -116,6 +117,14 @@ export interface Claims {
 /** Something waits for one of us. We hear it at once, without a noise, and find it on Web 10.1. */
 export const weLook = (what: "claim" | "license" | "opening" | "suggestion" | "listing_report", id: string) =>
   ({ kind: "alarm", about: { what: "to_check", of: what, id } }) as const;
+
+/** A shop that we typed in is theirs from now on: by our button (Web 6.20), or because they proved it in another way. */
+export async function takePrepared(tx: Tx, p: PreparedRecord, userId: string, at: Date): Promise<void> {
+  await tx.prepared.take(p.shopId, userId, at);
+  const s = await tx.setups.get(p.shopId);
+  // Nobody had to look at the license while it was only our draft.
+  if (s.papers.some((x) => x.waiting)) await tx.outbox.add(weLook("license", p.shopId));
+}
 
 interface ClaimDeps {
   readonly unit: UnitOfWork<Tx>;
@@ -229,7 +238,10 @@ async function settle(tx: Tx, claim: ClaimRecord, at: Date, by = "rule"): Promis
           });
         }
       } else {
-        await tx.claims.makeShop(claim, at);
+        // We may have typed it in for them after a visit. Then this proof is as good as the button in our email.
+        const typed = await tx.prepared.ofPage(claim.listing.id);
+        if (typed) await takePrepared(tx, typed, claim.userId, at);
+        else await tx.claims.makeShop(claim, at);
       }
       await tx.claims.close(claim.id, "approved", { at, by });
       await tx.outbox.add({ kind: "email", email: "page_is_yours", about: { claimId: claim.id } });

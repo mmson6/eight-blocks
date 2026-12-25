@@ -1,8 +1,11 @@
 import { readFileSync } from "node:fs";
+import { cents, plainDate } from "@hereabouts/core";
 import { sql } from "kysely";
 import { GivenUs } from "./given-us";
 
 const LICENSE = new URL("../../../assets/demo/counter.jpg", import.meta.url);
+const COUNTER = ["storefront", "shelf"].map((n) => new URL(`../../../assets/demo/${n}.jpg`, import.meta.url));
+const MIKE = "mike@hereabouts.example";
 
 /** What people do around a page that nobody has claimed: they look, go on, miss a roastery, or say that it is theirs. */
 export class GivenDirectory extends GivenUs {
@@ -35,6 +38,90 @@ export class GivenDirectory extends GivenUs {
     } else await app.claimForPerson(who, id, { method: "instagram" });
     await this.deps.settle();
     return { id };
+  }
+
+  /**
+   * One of us stood at their counter and typed the shop in (Web 10.23): the page with two photos, two coffees, Monday as the
+   * roast day, pickup and boxes, and the license. With `to` the button went out as well.
+   */
+  async typedIn(o: { listing: string; to?: string; name?: string; message?: string; visitedOn?: string }) {
+    const { app } = this.deps;
+    const { person } = await this.signedIn({ email: MIKE });
+    const { slug } = await app.preparedShops.begin(
+      { email: MIKE },
+      o.listing,
+      plainDate(o.visitedOn ?? "2027-04-14"),
+    );
+    const me = { userId: person.id, shopId: await this.shopId(slug) };
+    const who = { kind: "user", userId: person.id } as const;
+    const bytes = (file: URL) => new Uint8Array(readFileSync(file));
+    const photos: { id: null; upload: string }[] = [];
+    for (const file of COUNTER) {
+      const sent = await app.sendPicture(who, "shop", bytes(file), me.shopId);
+      photos.push({ id: null, upload: sent.id });
+    }
+    await app.savePage(me, {
+      story: "We roast on Mondays, and the door is open while we do.",
+      phone: "(773) 555-0161",
+      photos,
+    });
+    await app.saveBusiness(me, {
+      legalName: "Kedzie Roasting Works LLC",
+      legalAddress: "3401 N Kedzie Ave, Chicago, IL 60618",
+      taxAccount: "4398-1127",
+    });
+    const paper = await app.sendPaper(who, "license", bytes(LICENSE), me.shopId);
+    await app.sendLicense(me, {
+      kind: "retail_food",
+      number: "2907731",
+      uploadId: paper.id,
+      validUntil: plainDate("2028-12-31"),
+    });
+    await app.savePlace(me, {
+      pickup: true,
+      ships: true,
+      hours: [1, 2, 3, 4, 5].map((weekday) => ({ weekday, opens: 7 * 60, closes: 17 * 60 })),
+    });
+    const { id: day } = await app.saveRoastDay(me, {
+      id: null,
+      weekday: 1,
+      everyWeeks: 1,
+      closes: { daysBefore: 1, at: 18 * 60 },
+      pickup: { daysAfter: 1, at: 9 * 60 },
+      boxesLeave: { daysAfter: 1, at: null },
+      maxBags: null,
+      coffees: [],
+    });
+    for (const [name, taste, notes, price] of [
+      ["Colombia Huila", "chocolate_nutty", ["red apple", "caramel"], 2100],
+      ["Kedzie House", "bold_dark", ["cocoa", "molasses"], 1900],
+    ] as const) {
+      await app.addCoffee(me, {
+        name,
+        taste,
+        notes,
+        price: cents(price),
+        grams: 340,
+        days: [day],
+        publish: true,
+        origin: null,
+        producer: null,
+        process: null,
+        variety: null,
+        roastLevel: null,
+        upload: null,
+        copyOf: null,
+      });
+    }
+    if (o.to) {
+      await app.preparedShops.send({ email: MIKE }, slug, {
+        to: o.to,
+        personName: o.name ?? "Kim",
+        message: o.message ?? null,
+      });
+    }
+    await this.deps.settle();
+    return { slug };
   }
 
   /** Somebody did not find their roastery (Web 6.13). */

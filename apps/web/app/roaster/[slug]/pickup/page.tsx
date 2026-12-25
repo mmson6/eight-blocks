@@ -22,7 +22,7 @@ export default async function Page({ params }: ShopParams) {
       title={free ? "Hours and address" : "Pickup and shipping"}
       {...(free ? { back: "" } : {})}
     >
-      <PlaceForm shop={slug} place={place} free={free} />
+      <PlaceForm shop={slug} place={place} free={free} isPublic={work.isPublic} />
     </ShopPage>
   );
 }

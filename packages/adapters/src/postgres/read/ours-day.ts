@@ -249,6 +249,8 @@ export function makeOursDayPages({ database, clock, secrets }: OursPageDeps) {
             from roastery_license x join roastery r on r.id = x.roastery_id
             where x.status = 'pending' and not exists (
               select 1 from opening_check c where c.roastery_id = r.id and c.answer is null)
+              -- A photo that we took ourselves waits until its owner has the shop.
+              and not exists (select 1 from prepared_shop t where t.roastery_id = r.id and t.opened_at is null)
             group by r.id order by since`,
       )),
       ...(await some(
@@ -339,7 +341,9 @@ export function makeOursDayPages({ database, clock, secrets }: OursPageDeps) {
                 as listings,
               (select count(distinct roastery_id) from (
                  select roastery_id from opening_check where answer is null
-                 union all select roastery_id from roastery_license where status = 'pending') x)::int as roasteries`,
+                 union all select l.roastery_id from roastery_license l where l.status = 'pending' and not exists (
+                   select 1 from prepared_shop t where t.roastery_id = l.roastery_id and t.opened_at is null)) x)::int
+                as roasteries`,
         );
         return { place: markets.length === 1 ? (markets[0]?.name ?? "") : "All cities", counts };
       }),

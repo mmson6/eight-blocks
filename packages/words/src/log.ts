@@ -78,7 +78,11 @@ export function didWhat({ what, before, after }: LogLineLike): string {
     case "looked_at_numbers":
       return "looked at its numbers";
     case "prepared":
-      return "typed in after a visit";
+      return `we were there on ${monthDay(text(a.visitedOn))} and type it in`;
+    case "prepared_sent":
+      return comma(`sent to ${text(a.person)} to check`, text(a.to));
+    case "prepared_deleted":
+      return "what we had typed in is deleted";
 
     case "listing_added":
       if (typeof a.added === "number") return `${count(a.added, "listing")} brought in from a file`;

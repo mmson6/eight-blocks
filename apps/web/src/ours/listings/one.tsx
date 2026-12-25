@@ -19,6 +19,7 @@ import { inFields } from "./fields";
 import { ListingForm } from "./form";
 import { listingPath } from "./path";
 import { ListingContacts, ListingPhotos, TakeDown } from "./side";
+import { Visited } from "./visited";
 
 /** Web 10.10 */
 export function ListingPage({ page: p }: { readonly page: OurListingPage }) {
@@ -99,6 +100,7 @@ const Side = ({ page: p }: { readonly page: OurListingPage }) => (
     ) : (
       <Muted size={14}>No point on the map yet. It comes with the street and the ZIP code.</Muted>
     )}
+    <Visited page={p} />
     <ListingPhotos page={p} />
     <Panel>
       <Stack gap={4}>

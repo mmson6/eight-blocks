@@ -131,6 +131,7 @@ const Part = ({
 export function CoffeeForm({
   shop,
   market,
+  isOpen,
   today,
   timeZone,
   coffee: c,
@@ -138,6 +139,8 @@ export function CoffeeForm({
 }: {
   readonly shop: string;
   readonly market: string;
+  /** The shop has opened, so a customer finds this coffee. */
+  readonly isOpen: boolean;
   readonly today: string;
   readonly timeZone: string;
   readonly coffee: CoffeeSheet;
@@ -283,7 +286,7 @@ export function CoffeeForm({
             <p className="t t--muted" role="status" style={{ textAlign: "center" }}>
               {saved ? "Saved." : ""}
             </p>
-            {c.status === "published" ? (
+            {isOpen && c.status === "published" ? (
               <ButtonLink look="second" full to={paths.coffee(market, shop, c.slug)}>
                 See it as a customer
               </ButtonLink>

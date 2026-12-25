@@ -162,7 +162,7 @@ export function makeShopPages({ database: db, clock, fileUrl }: ReadShopDeps) {
       .leftJoin("roastery as r", "r.id", "l.roastery_id")
       .leftJoin("neighborhood as n", "n.id", "l.neighborhood_id")
       .where("l.market_id", "=", market.id)
-      .where("l.status", "not in", ["draft", "removed"])
+      .where("l.status", "not in", ["draft", "prepared", "removed"])
       .select((e) => [
         "l.id",
         "l.slug",
@@ -613,7 +613,7 @@ export function makeShopPages({ database: db, clock, fileUrl }: ReadShopDeps) {
           .leftJoin("neighborhood as n", "n.id", "l.neighborhood_id")
           .innerJoin("market as m", "m.id", "l.market_id")
           .where("l.slug", "=", slug)
-          .where("l.status", "not in", ["draft", "removed"])
+          .where("l.status", "not in", ["draft", "prepared", "removed"])
           .select([
             "l.id",
             "l.slug",

@@ -33,6 +33,7 @@ export default async function Page({
       <CoffeeForm
         shop={slug}
         market={work.market.slug}
+        isOpen={work.status === "active" || work.status === "paused"}
         today={work.today}
         timeZone={work.timeZone}
         coffee={coffee}
