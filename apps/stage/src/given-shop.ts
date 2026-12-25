@@ -1,3 +1,5 @@
+import { readFile } from "node:fs/promises";
+import path from "node:path";
 import { writeCosts } from "@hereabouts/backend/testing";
 import type { BoxNews, Member, ProblemKind, ShopReason } from "@hereabouts/core";
 import { plainDate } from "@hereabouts/core";
@@ -55,6 +57,69 @@ export class GivenShop extends Given {
       coffees[key].sizes[r.size_label] = r.size;
     }
     await writeCosts(db, { id: shopId, coffees }, userId);
+    return {};
+  }
+
+  /** What stands in the shop's own store on the web, from now on. `photo`: one of the demo pictures. */
+  async store(o: {
+    host?: string;
+    closed?: boolean;
+    silent?: boolean;
+    products?: readonly {
+      name: string;
+      sizes?: Readonly<Record<string, string>>;
+      words?: string;
+      kind?: string;
+      photo?: string;
+      soldOut?: boolean;
+    }[];
+  }) {
+    const { theirStore, config } = this.deps.outside;
+    const host = o.host ?? "bluedoorroasters.example";
+    theirStore.silent = o.silent ?? false;
+    if (o.closed) theirStore.stores.set(host, "closed");
+    if (o.products) {
+      theirStore.stores.set(
+        host,
+        o.products.map((p) => ({
+          id: p.name.toLowerCase().replace(/[^a-z0-9]+/g, "-"),
+          title: p.name,
+          product_type: p.kind ?? "Coffee",
+          body_html: `<p>${p.words ?? ""}</p>`,
+          variants: Object.entries(p.sizes ?? { "12 oz": "20.00" }).map(([title, price]) => ({
+            title,
+            price,
+            available: !p.soldOut,
+          })),
+          images: p.photo ? [{ src: `${config.filesUrl}/demo/${p.photo}.jpg` }] : [],
+        })),
+      );
+      for (const p of o.products) {
+        if (!p.photo) continue;
+        const file = path.resolve(import.meta.dirname, `../../../assets/demo/${p.photo}.jpg`);
+        theirStore.pictures.set(
+          `${config.filesUrl}/demo/${p.photo}.jpg`,
+          new Uint8Array(await readFile(file)),
+        );
+      }
+    }
+    return {};
+  }
+
+  /** What stands on the next photo of a label. */
+  async label(o: { readonly name?: string; readonly notes?: readonly string[]; readonly nothing?: boolean }) {
+    this.deps.outside.labelReader.label = o.nothing
+      ? null
+      : {
+          name: o.name ?? "Peru La Coipa",
+          origin: "Cajamarca, Peru",
+          producer: null,
+          variety: "Caturra",
+          process: "Washed",
+          roastLevel: "medium",
+          notes: o.notes ?? ["red apple", "caramel", "cocoa"],
+          grams: 340,
+        };
     return {};
   }
 

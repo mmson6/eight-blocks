@@ -120,10 +120,15 @@ export const test = base.extend<World & { fresh: undefined }, { stand: Stand }>(
   ],
   given: async ({ stand }, use) => use(new Given(stand.api)),
   small: async ({ isMobile }, use) => use(Boolean(isMobile)),
-  see: async ({ page }, use) => {
+  see: async ({ page }, use, info) => {
     await use(async (...ids) => {
       for (const id of ids) note("pages", id);
       await page.waitForLoadState("load");
+      // With E2E_SHOTS=folder every page of the designs leaves a picture, to put next to the design.
+      if (process.env.E2E_SHOTS) {
+        const to = `${process.env.E2E_SHOTS}/${ids[0]}-${info.project.name}.jpg`;
+        await page.screenshot({ path: to, type: "jpeg", quality: 80, animations: "disabled" });
+      }
       await fits(page);
       await noBarrier(page);
     });

@@ -55,8 +55,8 @@ export const getRoastDays = endpoint({
     openOn: z.array(z.number()),
     /** What a visitor of the page reads at this moment. */
     seen: z.object({ on: Day, orderBy: Moment, pickupFrom: Moment }).nullable(),
-    /** How much roasted coffee their largest batch gives. null: no roaster is typed in. */
-    gramsInABatch: z.number().nullable(),
+    /** Green coffee in pounds: for one 12 oz bag, and in their largest batch. null: no roaster is typed in. */
+    green: z.object({ forABagLb: z.number(), inABatchLb: z.number() }).nullable(),
   }),
 });
 

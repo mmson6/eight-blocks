@@ -6,6 +6,9 @@ const config: NextConfig = {
   // Types are checked by `pnpm typecheck` in CI, once, for the whole workspace.
   typescript: { ignoreBuildErrors: true },
   poweredByHeader: false,
+  // A shop may send a list of its coffees of up to 20 MB (apps/api/src/server.ts). Next cuts longer bodies off without
+  // a word, so its limit is above ours.
+  experimental: { proxyClientMaxBodySize: "21mb" },
   async headers() {
     return [
       {

@@ -339,6 +339,8 @@ export class World {
           best_from_day: c.best?.[0] ?? null,
           best_until_day: c.best?.[1] ?? null,
           sort_order: i,
+          created_at: new Date("2027-03-02T15:00:00Z"),
+          updated_at: new Date("2027-04-02T15:00:00Z"),
         })
         .returning(["id", "slug"])
         .executeTakeFirstOrThrow();

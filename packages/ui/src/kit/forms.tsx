@@ -148,7 +148,13 @@ export function Choices<T extends string>({
   readonly hideLegend?: boolean;
   readonly value: T | null;
   readonly onChange: (value: T) => void;
-  readonly options: readonly { readonly value: T; readonly title: ReactNode; readonly detail?: ReactNode }[];
+  readonly options: readonly {
+    readonly value: T;
+    readonly title: ReactNode;
+    readonly detail?: ReactNode;
+    /** Shown, with the reason in `detail`, but not to be had. */
+    readonly disabled?: boolean;
+  }[];
 }) {
   return (
     <fieldset className="plain-fieldset">
@@ -160,6 +166,7 @@ export function Choices<T extends string>({
             name={name}
             value={o.value}
             checked={value === o.value}
+            disabled={o.disabled}
             onChange={() => onChange(o.value)}
           />
           <span className="choice__body">

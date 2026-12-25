@@ -1494,3 +1494,20 @@
   color: var(--color-ink-muted);
   font-variant-numeric: tabular-nums;
 }
+
+/* One more way to brew it: a line that opens. */
+.fold {
+  border-top: 1px solid var(--color-border);
+}
+.fold:last-child {
+  border-bottom: 1px solid var(--color-border);
+}
+.fold summary {
+  padding: 14px 0;
+  font-weight: 600;
+  line-height: 24px;
+  cursor: pointer;
+}
+.fold[open] {
+  padding-bottom: 16px;
+}

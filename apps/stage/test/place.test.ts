@@ -91,8 +91,9 @@ describe.skipIf(!adminUrl)("days, place and page of a shop", () => {
       seen: { on: "2027-04-20", orderBy: "2027-04-19T23:00:00.000Z" },
     });
     expect([...d.openOn].sort()).toEqual([0, 3, 4, 5, 6]);
-    // 24 lb of green give about 20 lb.
-    expect(d.gramsInABatch).toBeGreaterThan(9000);
+    // 340 g in the bag are 0.75 lb. With what the roast takes, about 0.89 lb of green.
+    expect(d.green?.inABatchLb).toBeGreaterThan(20);
+    expect(d.green?.forABagLb).toBeCloseTo(0.89, 1);
     expect((await (await team("jamie")).ask(getRoastDays, { params })).code).toBe("not_yours");
     expect((await (await team("theo")).ask(getRoastDays, { params })).status).toBe(404);
   });

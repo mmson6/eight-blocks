@@ -19,14 +19,15 @@ import {
   saveRoastDay,
   stopRoastDay,
 } from "@hereabouts/contracts";
-import { cents, type PlannedRoast, plainDate } from "@hereabouts/core";
+import { cents, greenLbFor, type PlannedRoast, plainDate } from "@hereabouts/core";
 import type { Open } from "../open";
 import { iso } from "../views";
 import { atWork } from "./work";
 
 // Days, hours, the page and the links of a shop, for its owner (Web 8.6 to 8.10, 8.18, 8.19, 8.25).
 
-const GRAMS_PER_POUND = 453.59237;
+/** The usual bag, 12 oz. */
+const GRAMS_IN_A_BAG = 340;
 
 const plannedView = (r: PlannedRoast) => ({
   id: r.id,
@@ -69,8 +70,10 @@ export function placeRoutes(open: Open, app: App) {
         orderBy: iso(d.seen.orderBy),
         pickupFrom: iso(d.seen.pickupFrom),
       },
-      gramsInABatch:
-        d.machine && Math.round(d.machine.largestLb * GRAMS_PER_POUND * (1 - d.machine.lossBps / 10_000)),
+      green: d.machine && {
+        forABagLb: greenLbFor(GRAMS_IN_A_BAG, d.machine.lossBps),
+        inABatchLb: d.machine.largestLb,
+      },
     };
   });
   open(saveRoastDay, async (call) => {

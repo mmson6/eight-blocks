@@ -292,10 +292,10 @@ describe.skipIf(!adminUrl)("the shelf of a shop", () => {
       { method: "french_press", waterF: 200, steps: [{ text: "Pour all of it" }, { at: 240 }] },
     ]);
     expect((await page("rwanda-nyamasheke")).body).toMatchObject({
-      brew: { method: "french_press", steps: [{ at: 0, text: "Pour all of it" }, { at: 240 }] },
+      brews: [{ method: "french_press", steps: [{ at: 0, text: "Pour all of it" }, { at: 240 }] }],
     });
     await ana.call(deleteRecipe, { params: { shop, id: other.id, method: "french_press" } });
-    expect((await page("rwanda-nyamasheke")).body).toMatchObject({ brew: null });
+    expect((await page("rwanda-nyamasheke")).body).toMatchObject({ brews: [] });
   });
 
   it("photos stand in the order they were put in, and one that goes takes its file with it", async () => {

@@ -445,7 +445,7 @@ export function makeShopPages({ database: db, clock, fileUrl }: ReadShopDeps) {
           shippingCents: shop.ships ? (box?.price ?? null) : null,
           freeShippingFromCents: shop.ships ? shop.freeShippingFrom : null,
           firstOrderCents: await firstOrderAt(trx, who, email, shop),
-          brew: await brewOf(trx, c.id),
+          brews: await brewsOf(trx, c.id),
           more: here.slice(0, 4).map(card),
           coffeesHere: here.length + (canBeBought(c) ? 1 : 0),
           similar: closeInTaste(
@@ -911,23 +911,21 @@ export function makeShopPages({ database: db, clock, fileUrl }: ReadShopDeps) {
     return rule.amount;
   }
 
-  async function brewOf(trx: Scoped, productId: string) {
-    const r = await trx
+  async function brewsOf(trx: Scoped, productId: string) {
+    const rows = await trx
       .selectFrom("brew_recipe")
       .selectAll()
       .where("product_id", "=", productId)
       .orderBy(sql`case method when 'v60' then 0 when 'espresso' then 1 when 'drip' then 2 else 3 end`)
-      .limit(1)
-      .executeTakeFirst();
-    if (!r) return null;
-    return {
+      .execute();
+    return rows.map((r) => ({
       method: r.method,
       coffeeGrams: Number(r.coffee_g),
       waterGrams: r.water_g,
       waterCelsius: r.water_c === null ? null : Number(r.water_c),
       grind: r.grind,
       steps: stepsFrom(r.steps).map(({ at, text }) => ({ at, text })),
-    };
+    }));
   }
 
   async function sellerOf(trx: Scoped, roasteryId: string) {

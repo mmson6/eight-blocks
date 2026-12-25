@@ -100,9 +100,24 @@ export default async function CoffeeSite({ params }: Props) {
   );
 }
 
+type Brew = CoffeePage["brews"][number];
+const inOneLine = (b: Brew): string =>
+  `${METHODS[b.method]}: ${b.coffeeGrams} g coffee, ${b.waterGrams} g water${b.waterCelsius ? ` at ${Math.round(b.waterCelsius * 1.8 + 32)}°F` : ""}`;
+const Steps = ({ of }: { readonly of: Brew }) =>
+  of.steps.length === 0 ? null : (
+    <ol className="timed">
+      {of.steps.map((s) => (
+        <li key={s.at}>
+          <span>{w.minutesAndSeconds(s.at)}</span>
+          <span>{s.text}</span>
+        </li>
+      ))}
+    </ol>
+  );
+
 function About({ coffee: c }: { readonly coffee: CoffeePage }) {
   const short = w.shortShop(c.shop.name);
-  const { brew } = c;
+  const [brew, ...others] = c.brews;
   return (
     <div
       className="grid"
@@ -154,20 +169,20 @@ function About({ coffee: c }: { readonly coffee: CoffeePage }) {
             />
             <Stack gap={6}>
               <Text strong size={18}>
-                {METHODS[brew.method]}: {brew.coffeeGrams} g coffee, {brew.waterGrams} g water
-                {brew.waterCelsius ? ` at ${Math.round(brew.waterCelsius * 1.8 + 32)}°F` : ""}
+                {inOneLine(brew)}
               </Text>
-              {brew.steps.length > 0 ? (
-                <ol className="timed">
-                  {brew.steps.map((s) => (
-                    <li key={s.at}>
-                      <span>{w.minutesAndSeconds(s.at)}</span>
-                      <span>{s.text}</span>
-                    </li>
-                  ))}
-                </ol>
-              ) : null}
+              <Steps of={brew} />
             </Stack>
+            {others.length > 0 ? (
+              <div>
+                {others.map((b) => (
+                  <details key={b.method} className="fold">
+                    <summary>{inOneLine(b)}</summary>
+                    <Steps of={b} />
+                  </details>
+                ))}
+              </div>
+            ) : null}
           </Stack>
         </Section>
       ) : null}

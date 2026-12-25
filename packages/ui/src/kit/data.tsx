@@ -140,19 +140,26 @@ export interface TableRow {
     readonly action?: ReactNode;
   };
 }
-/** A table on a computer. On a phone a list of lines, if the rows say how they look there. */
+/**
+ * A table on a computer. On a phone a list of lines, if the rows say how they look there. `cards` is for rows with
+ * fields in them: on a phone every cell stands under the name of its column, and no field is on the page twice.
+ */
 export function Table({
   columns,
   rows,
   foot,
   caption,
+  cards,
 }: {
   readonly columns: readonly Column[];
   readonly rows: readonly TableRow[];
   readonly foot?: readonly ReactNode[];
   readonly caption: string;
+  readonly cards?: boolean;
 }) {
-  const lines = rows.length > 0 && rows.every((r) => r.phone);
+  const lines = !cards && rows.length > 0 && rows.every((r) => r.phone);
+  // A browser forgets that something is a table when it is drawn as cards. The roles say it again.
+  const role = (name: string) => (cards ? { role: name } : {});
   const right = (i: number) => (columns[i]?.right ? "right" : undefined);
   return (
     <>
@@ -182,30 +189,41 @@ export function Table({
         </ul>
       ) : null}
       <div className={cx("table-scroll", lines && "on-computer")}>
-        <table className="table">
+        <table className={cx("table", cards && "table--cards")} {...role("table")}>
           <caption className="sr-only">{caption}</caption>
-          <thead>
-            <tr>
+          <thead {...role("rowgroup")}>
+            <tr {...role("row")}>
               {columns.map((c, i) => (
-                // biome-ignore lint/suspicious/noArrayIndexKey: columns keep their order
-                <th key={i} scope="col" className={right(i)} style={c.width ? { width: c.width } : undefined}>
+                <th
+                  // biome-ignore lint/suspicious/noArrayIndexKey: columns keep their order
+                  key={i}
+                  scope="col"
+                  className={right(i)}
+                  style={c.width ? { width: c.width } : undefined}
+                  {...role("columnheader")}
+                >
                   {c.name}
                 </th>
               ))}
             </tr>
           </thead>
-          <tbody>
+          <tbody {...role("rowgroup")}>
             {rows.map((r) => (
-              <tr key={r.key}>
+              <tr key={r.key} {...role("row")}>
                 {r.cells.map((cell, i) =>
                   i === 0 ? (
                     // biome-ignore lint/suspicious/noArrayIndexKey: cells keep their order
-                    <th key={i} scope="row">
+                    <th key={i} scope="row" {...role("rowheader")}>
                       {cell}
                     </th>
                   ) : (
                     // biome-ignore lint/suspicious/noArrayIndexKey: cells keep their order
-                    <td key={i} className={right(i)}>
+                    <td key={i} className={right(i)} {...role("cell")}>
+                      {cards ? (
+                        <span className="table__name" aria-hidden="true">
+                          {columns[i]?.name}
+                        </span>
+                      ) : null}
                       {cell}
                     </td>
                   ),

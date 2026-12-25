@@ -134,3 +134,64 @@ export function Photos({
     </Stack>
   );
 }
+
+/** One picture in a form, as wide as a field. */
+export function PictureButton({
+  to,
+  label,
+  optional,
+  photo,
+  onSent,
+}: {
+  readonly to: string;
+  readonly label: string;
+  readonly optional?: boolean;
+  readonly photo: SentPhoto | null;
+  readonly onSent: (photo: SentPhoto) => void;
+}) {
+  const [busy, setBusy] = useState(false);
+  const [wrong, setWrong] = useState("");
+  const id = useId();
+  async function send(file: File | undefined) {
+    if (!file) return;
+    setBusy(true);
+    setWrong("");
+    try {
+      onSent(await sendPicture(to, file));
+    } catch (error) {
+      setWrong(
+        error instanceof ApiError && error.code === "invalid_request"
+          ? "We cannot read this file. Please send a photo, JPG or PNG, up to 10 MB."
+          : wentWrong(error),
+      );
+    }
+    setBusy(false);
+  }
+  return (
+    <div className="field">
+      <span className="field__label" id={id}>
+        {label}
+        {optional ? <small> optional</small> : null}
+      </span>
+      <label className="picture-field" aria-busy={busy || undefined}>
+        {photo ? <img src={photo.url} alt="" /> : <Icon name="cam" size={20} />}
+        <span>{busy ? "Sending…" : photo ? "Another one" : "Choose one"}</span>
+        <input
+          type="file"
+          accept="image/jpeg,image/png,image/webp"
+          className="sr-only"
+          aria-labelledby={id}
+          onChange={(e) => {
+            void send(e.target.files?.[0]);
+            e.target.value = "";
+          }}
+        />
+      </label>
+      {wrong ? (
+        <span className="field__wrong" role="alert">
+          {wrong}
+        </span>
+      ) : null}
+    </div>
+  );
+}

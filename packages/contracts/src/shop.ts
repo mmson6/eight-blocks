@@ -238,7 +238,8 @@ export const getCoffee = endpoint({
     freeShippingFromCents: Cents.nullable(),
     /** This person gets the first-order discount here. */
     firstOrderCents: Cents.nullable(),
-    brew: Brew.nullable(),
+    /** Every way to brew it that the shop wrote down, the most usual one first. */
+    brews: z.array(Brew),
     more: z.array(CoffeeCard),
     coffeesHere: z.number(),
     similar: z.array(CoffeeCard),
