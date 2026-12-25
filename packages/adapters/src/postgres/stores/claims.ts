@@ -109,7 +109,10 @@ export function claimStore(trx: Scoped): Claims {
         if (mine) {
           await trx
             .updateTable("listing_claim")
-            .set({ person_name: o.name, ...(mine.status === "pending" ? { says: o.says } : {}) })
+            .set({
+              person_name: o.name,
+              ...(mine.status === "pending" && listing.roastery_id !== null ? { says: o.says } : {}),
+            })
             .where("id", "=", mine.id)
             .execute();
           return get(mine.id);
@@ -120,7 +123,8 @@ export function claimStore(trx: Scoped): Claims {
             listing_id: listing.id,
             user_id: o.who.userId,
             person_name: o.name,
-            says: o.says,
+            // With nobody to ask, whoever proves it has the page.
+            says: listing.roastery_id === null ? "owner" : o.says,
             word: o.word,
             disputes_owner: listing.roastery_id !== null && o.says === "owner",
             created_at: o.at,

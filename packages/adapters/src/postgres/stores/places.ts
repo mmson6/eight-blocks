@@ -22,6 +22,7 @@ export function placeStore(trx: Scoped, who: Who, now: () => Date): Places {
           "l.postal_code",
           "l.phone",
           "r.link_name",
+          "r.status",
           "r.claimed_at",
           "m.claim_protected_days",
         ])
@@ -39,6 +40,7 @@ export function placeStore(trx: Scoped, who: Who, now: () => Date): Places {
         },
         phone: r.phone,
         linkName: r.link_name,
+        sells: r.status === "active" || r.status === "paused",
         claimedAt: r.claimed_at,
         protectedDays: r.claim_protected_days,
       };
@@ -95,6 +97,22 @@ export function placeStore(trx: Scoped, who: Who, now: () => Date): Places {
         await trx
           .updateTable("listing")
           .set({ instagram: name || null, updated_at: now() })
+          .where("roastery_id", "=", shopId)
+          .execute();
+      }
+      if (s.website !== undefined || s.prices !== undefined) {
+        const address = s.website?.trim();
+        await trx
+          .updateTable("listing")
+          .set({
+            ...(s.website === undefined
+              ? {}
+              : { website_url: address ? `https://${address.replace(/^https?:\/\//i, "")}` : null }),
+            ...(s.prices === undefined
+              ? {}
+              : { price_low_cents: s.prices?.from ?? null, price_high_cents: s.prices?.until ?? null }),
+            updated_at: now(),
+          })
           .where("roastery_id", "=", shopId)
           .execute();
       }

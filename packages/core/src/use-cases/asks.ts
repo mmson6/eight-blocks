@@ -18,6 +18,8 @@ export type WaitFor =
   | { readonly about: "product_back"; readonly productId: string }
   | { readonly about: "roastery_back"; readonly roasteryId: string }
   | { readonly about: "listing_opens"; readonly listing: string }
+  /** Home roasters may join one day (Web 6.24). */
+  | { readonly about: "home_roaster" }
   | { readonly about: "area_opens" | "region_ships" | "search_match"; readonly words: string };
 
 /** One email on the day it happens. Asking twice is asking once. */

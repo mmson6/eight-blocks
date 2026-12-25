@@ -12,6 +12,7 @@ import {
   getBank,
   getClaim,
   getSetup,
+  lookAtFees,
   lookForWord,
   openBankForm,
   saveBusiness,
@@ -24,7 +25,15 @@ import {
   suggestRoastery,
   typeClaimCode,
 } from "@hereabouts/contracts";
-import { type Claimant, plainDate, Refused, type ClaimSeen as Seen } from "@hereabouts/core";
+import {
+  type Claimant,
+  cents,
+  FIRST_OF_BROUGHT_BPS,
+  monthHere,
+  plainDate,
+  Refused,
+  type ClaimSeen as Seen,
+} from "@hereabouts/core";
 import * as w from "@hereabouts/words";
 import type { Entered } from "../door";
 import type { Open } from "../open";
@@ -52,12 +61,32 @@ const claimView = (m: ClaimOnPage): Claim => ({
   word: m.claim.word,
   checkedBy: isoOrNull(m.checkedBy),
   answerBy: isoOrNull(m.answerBy),
+  needsLicense: m.step === "person_checks" && m.claim.asked !== null && m.claim.method !== "license",
   note: m.note,
 });
 
 export function joiningRoutes(open: Open, app: App) {
   const { joining } = app.pages;
 
+  open(lookAtFees, async ({ query }) => {
+    const { market, price, orders, own } = query;
+    const f = await joining.fees(market);
+    const m = monthHere({ price: cents(price), orders, ownBps: own * 100 }, f.rates, f.card);
+    return {
+      card: { bps: f.card.rateBps, fixedCents: f.card.fixed },
+      rates: { ownBps: f.rates.own, firstBps: f.rates.first, repeatBps: f.rates.repeat },
+      partner: f.partner,
+      bag: { ownCents: m.each.own.kept, repeatCents: m.each.repeat.kept, firstCents: m.each.first.kept },
+      month: {
+        ...m.orders,
+        salesCents: m.sales,
+        commissionCents: m.commission,
+        commissionBps: m.commissionBps,
+        toBankCents: m.toBank,
+      },
+      firstOfTen: FIRST_OF_BROUGHT_BPS / 1000,
+    };
+  });
   open(findRoastery, async ({ query }) => ({ found: await joining.find(query.q) }));
   open(getClaim, async ({ me, params }) => {
     const c = await joining.claim(me?.userId ?? null, params.listing);
@@ -74,9 +103,11 @@ export function joiningRoutes(open: Open, app: App) {
       },
       mine: c.mine && claimView(c.mine),
       shop: c.shop,
+      visits: c.visits.map(iso),
       protectedDays: c.protectedDays,
       ownerDays: c.ownerDays,
       timeZone: c.timeZone,
+      now: iso(app.clock.now()),
     };
   });
   open(startClaim, async (call) => {
@@ -149,6 +180,7 @@ export function joiningRoutes(open: Open, app: App) {
       daysToChoose: s.daysToChoose,
       asked: s.asked,
       firstRoast: s.firstRoast && { on: s.firstRoast.on, orderBy: iso(s.firstRoast.orderBy) },
+      roasts: s.roasts.map((r) => ({ on: r.on, orderBy: iso(r.orderBy) })),
     };
   });
   open(saveBusiness, async (call) => {

@@ -45,17 +45,8 @@ type Trouble =
   | { readonly kind: "roast"; readonly bag: Bag }
   | { readonly kind: "gone" }
   | { readonly kind: "address"; readonly says: string; readonly spelled?: Spelled | undefined }
-  | { readonly kind: "no_ship"; readonly region: string }
+  | { readonly kind: "no_ship"; readonly region: string; readonly shipsTo: readonly string[] }
   | { readonly kind: "other"; readonly text: string };
-
-const REGIONS: Readonly<Record<string, string>> = {
-  IL: "Illinois",
-  IN: "Indiana",
-  WI: "Wisconsin",
-  IA: "Iowa",
-  MI: "Michigan",
-  MO: "Missouri",
-};
 
 export function Checkout({
   first,
@@ -215,7 +206,8 @@ export function Checkout({
         return;
       }
       if (error.code === "does_not_ship_there") {
-        say({ kind: "no_ship", region: String(error.details.region ?? "") });
+        const { region, shipsTo } = error.details as { region?: string; shipsTo?: string[] };
+        say({ kind: "no_ship", region: region ?? "", shipsTo: shipsTo ?? [] });
         return;
       }
       if (error.code === "sold_out" || error.code === "shop_paused" || error.code === "roast_closed") {
@@ -601,8 +593,11 @@ function TroubleNote({
     case "no_ship": {
       const pickup = bag.shops.some((s) => s.get === "shipping" && s.offers.includes("pickup"));
       return (
-        <Note kind="look" title={`We do not ship to ${REGIONS[t.region] ?? t.region} yet`}>
-          <span>Our roasters ship within {REGIONS.IL}. You can still pick up at any of them.</span>
+        <Note kind="look" title={`We do not ship to ${w.stateName(t.region)} yet`}>
+          <span>
+            {t.shipsTo.length > 0 ? `Our roasters ship within ${w.list(t.shipsTo.map(w.stateName))}. ` : ""}
+            You can still pick up at any of them.
+          </span>
           {buttons(second("Change address", onChangeAddress), pickup && second("Pick up instead", onPickup))}
         </Note>
       );

@@ -186,19 +186,29 @@ export function placeRoutes(open: Open, app: App) {
       path: `/${p.shop.market.slug}/roasters/${p.shop.slug}`,
       story: p.story,
       phone: p.page.phone,
+      website: p.website,
       instagram: p.instagram,
+      prices: p.prices && { fromCents: p.prices.from, untilCents: p.prices.until },
+      hours: [...p.shop.hours],
       photos: p.photos.map((f) => ({ id: f.id, url: url(f.url), alt: `${p.page.name}` })),
       waits: p.waits.map((c) => ({ ...c })),
-      protected: p.protected,
+      protected: p.protectedUntil !== null,
+      protectedUntil: p.protectedUntil,
+      confirmedOn: p.confirmedOn,
+      seen: p.seen,
     };
   });
   open(savePageOfShop, async (call) => {
-    const { name, story, phone, instagram, photos } = call.body;
+    const { name, story, phone, website, instagram, prices, photos } = call.body;
     return app.savePage(atWork(call).member, {
       ...(name === undefined ? {} : { name }),
       ...(story === undefined ? {} : { story }),
       ...(phone === undefined ? {} : { phone }),
+      ...(website === undefined ? {} : { website }),
       ...(instagram === undefined ? {} : { instagram }),
+      ...(prices === undefined
+        ? {}
+        : { prices: prices && { from: cents(prices.fromCents), until: cents(prices.untilCents) } }),
       ...(photos === undefined
         ? {}
         : { photos: photos.map((p) => ({ id: p.id ?? null, upload: p.upload ?? null })) }),

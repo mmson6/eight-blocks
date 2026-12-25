@@ -166,4 +166,4 @@ async function noBarrier(page: Page): Promise<void> {
   ).toEqual([]);
 }
 
-export { expect, type Locator, type Page };
+export { type BrowserContext, expect, type Locator, type Page };

@@ -1,3 +1,6 @@
+import { atLocal, localTime } from "../shared/local-time";
+import { addDays, nextWorkday, type PlainDate } from "../shared/plain-date";
+
 /** Who may take over a page. The screens are Web 6.3 to 6.24; docs/OWNERS.md explains each path. */
 export type Proof =
   | "email_code" // to the address on the roastery's own website
@@ -66,4 +69,19 @@ const PROTECTED: readonly PageField[] = ["name", "address", "phone"];
 /** Hours go live at once. A new name or address right after a claim is looked at first. */
 export function waitsForUs(field: PageField, daysSinceClaim: number, rules: ClaimRules): boolean {
   return PROTECTED.includes(field) && daysSinceClaim < rules.protectedDays;
+}
+
+/**
+ * "We come by" (Web 6.17): at ten in the morning and at two in the afternoon on five working days, from the day after
+ * tomorrow on, because somebody has to plan the way (proposed).
+ */
+export function visitTimes(now: Date, timeZone: string, holidays: readonly PlainDate[] = []): Date[] {
+  const times: Date[] = [];
+  let day = addDays(localTime(now, timeZone).day, 2);
+  for (let n = 0; n < 5; n++) {
+    day = nextWorkday(day, holidays);
+    times.push(atLocal(day, 10 * 60, timeZone), atLocal(day, 14 * 60, timeZone));
+    day = addDays(day, 1);
+  }
+  return times;
 }

@@ -1,4 +1,4 @@
-import { plainDate } from "@hereabouts/core";
+import { cents, plainDate } from "@hereabouts/core";
 import { sql } from "kysely";
 import { GivenShop } from "./given-shop";
 
@@ -64,6 +64,61 @@ export class GivenUs extends GivenShop {
     );
     await this.deps.settle();
     return { id: step.id, step: step.step };
+  }
+
+  /** A page that was claimed, with everything an owner does before the last button, and its day is asked for. */
+  async almostOpen(o: { listing: string; email: string; name: string; on?: string }) {
+    const { app, world } = this.deps;
+    const { person } = await this.signedIn({ email: o.email, name: o.name });
+    const who = { userId: person.id, email: person.email };
+    const claim = await app.startClaim(who, { listingSlug: o.listing, name: o.name, says: "owner" });
+    if (claim.step !== "yours") await app.decideClaim(US, claim.id, true, null);
+    const me = { userId: person.id, shopId: await this.shopId(o.listing) };
+    await app.saveBusiness(me, {
+      legalName: `${o.name} LLC`,
+      legalAddress: "2200 N Halsted St, Chicago, IL 60614",
+      taxAccount: "4417-2201",
+    });
+    await world.run(sql`
+      insert into roastery_license (roastery_id, kind, number, file_key, valid_until, created_at)
+      values (${me.shopId}, 'retail_food', '2901177', 'private/licenses/demo.jpg', '2028-01-15',
+              ${this.deps.outside.clock.now()})`);
+    await app.savePlace(me, { pickup: true });
+    const { id: day } = await app.saveRoastDay(me, {
+      id: null,
+      weekday: 2,
+      everyWeeks: 1,
+      closes: { daysBefore: 1, at: 18 * 60 },
+      pickup: { daysAfter: 1, at: 9 * 60 },
+      boxesLeave: { daysAfter: 1, at: null },
+      maxBags: null,
+      coffees: [],
+    });
+    await app.addCoffee(me, {
+      name: "Kenya Karimikui",
+      taste: "fruity_bright",
+      notes: [],
+      price: cents(2300),
+      grams: 340,
+      days: [day],
+      publish: true,
+      origin: null,
+      producer: null,
+      process: null,
+      variety: null,
+      roastLevel: null,
+      upload: null,
+      copyOf: null,
+    });
+    const { version, offer } = await app.pages.joining.agreement({
+      who: { kind: "user", userId: person.id },
+      shopId: me.shopId,
+      role: "owner",
+    });
+    await app.signAgreement(me, { version, planCode: offer.planCode, name: o.name, title: "Owner" });
+    await app.askToOpen(me, plainDate(o.on ?? "2027-04-19"));
+    await this.deps.settle();
+    return {};
   }
 
   /** We compared the paper, read the message, or stood in the shop. */

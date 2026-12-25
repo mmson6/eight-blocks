@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { type ClaimNow, type ClaimRules, nextClaimStep, waitsForUs } from "./claims";
+import { type ClaimNow, type ClaimRules, nextClaimStep, visitTimes, waitsForUs } from "./claims";
 
 const rules: ClaimRules = { codeMinutes: 15, maxTries: 5, ownerAnswerDays: 3, protectedDays: 7 };
 const claim = (over: Partial<ClaimNow> = {}): ClaimNow => ({
@@ -56,5 +56,19 @@ describe("the first week", () => {
     expect(waitsForUs("hours", 0, rules)).toBe(false);
     expect(waitsForUs("address", 0, rules)).toBe(true);
     expect(waitsForUs("address", 7, rules)).toBe(false);
+  });
+});
+
+describe("we come by", () => {
+  it("on five working days, from the day after tomorrow on", () => {
+    // Thursday, April 15, 2027, 9:12 in the morning in Chicago.
+    const times = visitTimes(new Date("2027-04-15T14:12:00Z"), "America/Chicago").map((t) => t.toISOString());
+    expect(times).toHaveLength(10);
+    expect(times.slice(0, 3)).toEqual([
+      "2027-04-19T15:00:00.000Z",
+      "2027-04-19T19:00:00.000Z",
+      "2027-04-20T15:00:00.000Z",
+    ]);
+    expect(times.at(-1)).toBe("2027-04-23T19:00:00.000Z");
   });
 });

@@ -1,11 +1,12 @@
-import { getToday } from "@hereabouts/contracts";
+import { getPageOfShop, getToday } from "@hereabouts/contracts";
 import * as w from "@hereabouts/words";
 import type { Metadata } from "next";
 import { redirect } from "next/navigation";
 import { ShopPage, ShopState } from "../../../src/frames/shop";
 import { paths } from "../../../src/paths";
 import { askForPage } from "../../../src/server/api";
-import { type ShopParams, workFor } from "../../../src/server/work";
+import { leads, type ShopParams, workFor } from "../../../src/server/work";
+import { FreePage } from "../../../src/setup/free-page";
 import { NewOrders } from "../../../src/work/new-orders";
 import { FirstDay, PauseButton, TodayPage } from "../../../src/work/today";
 
@@ -16,9 +17,22 @@ export default async function Page({ params }: ShopParams) {
   const { slug } = await params;
   const work = await workFor(slug);
   if (work.role === "accountant") redirect(paths.shop(slug, "review"));
+  if (work.status === "onboarding" && leads(work)) redirect(paths.shop(slug, "open"));
   if (work.status === "page_only" || work.status === "onboarding") {
-    redirect(
-      paths.shop(slug, work.role === "staff" ? "page" : work.status === "onboarding" ? "open" : "page"),
+    const page = await askForPage(getPageOfShop, { params: { shop: slug } }, paths.shop(slug));
+    return (
+      <ShopPage
+        work={work}
+        on="Your page"
+        title="Your page is live"
+        sub={
+          page.confirmedOn
+            ? `Confirmed by you on ${w.monthDay(page.confirmedOn)}. Free, for as long as you like.`
+            : "Free, for as long as you like."
+        }
+      >
+        <FreePage shop={slug} market={work.market.slug} page={page} today={work.today} leads={leads(work)} />
+      </ShopPage>
     );
   }
   const today = await askForPage(getToday, { params: { shop: slug } }, paths.shop(slug));

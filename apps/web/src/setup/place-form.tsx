@@ -31,8 +31,19 @@ import { timesOfDay, WEEK } from "./day-words";
 
 type Hours = Place["hours"];
 
-/** Where and when people pick up, and whether boxes go out (Web 8.7). */
-export function PlaceForm({ shop, place: p }: { readonly shop: string; readonly place: Place }) {
+/**
+ * Where and when people pick up, and whether boxes go out (Web 8.7). `free`: a page that takes no orders. It says only
+ * where the shop is and when somebody is there.
+ */
+export function PlaceForm({
+  shop,
+  place: p,
+  free = false,
+}: {
+  readonly shop: string;
+  readonly place: Place;
+  readonly free?: boolean;
+}) {
   const router = useRouter();
   const [f, setF] = useState({
     pickup: p.pickup,
@@ -58,8 +69,8 @@ export function PlaceForm({ shop, place: p }: { readonly shop: string; readonly 
     onChange: (e: { readonly target: { readonly value: string } }) => set({ [key]: e.target.value }),
   });
   const save = () => {
-    const free = f.free.trim() === "" ? null : centsFrom(f.free);
-    if (f.ships && f.free.trim() !== "" && (!free || free < 100)) {
+    const freeFrom = f.free.trim() === "" ? null : centsFrom(f.free);
+    if (f.ships && f.free.trim() !== "" && (!freeFrom || freeFrom < 100)) {
       return setWrong("Write the sum like 50.00, or leave it empty.");
     }
     if (!/^\d{5}(-\d{4})?$/.test(f.postalCode.trim())) return setWrong("The ZIP code has five digits.");
@@ -70,15 +81,19 @@ export function PlaceForm({ shop, place: p }: { readonly shop: string; readonly 
         const { waits } = await askApi(savePlace, {
           params: { shop },
           body: {
-            pickup: f.pickup,
             street: f.street.trim(),
             town: f.town.trim(),
             postalCode: f.postalCode.trim(),
             hours,
-            note: f.note.trim() || null,
-            proof: f.proof,
-            ships: f.ships,
-            freeFromCents: f.ships ? free : null,
+            ...(free
+              ? {}
+              : {
+                  pickup: f.pickup,
+                  note: f.note.trim() || null,
+                  proof: f.proof,
+                  ships: f.ships,
+                  freeFromCents: f.ships ? freeFrom : null,
+                }),
           },
         });
         setSaved(waits ? "waits" : "now");
@@ -98,33 +113,37 @@ export function PlaceForm({ shop, place: p }: { readonly shop: string; readonly 
       gap={[28, 48]}
       side={
         <Stack gap={12}>
-          <Title>Shipping</Title>
-          <Lined>
-            <Stack gap={8}>
-              <Toggle
-                label={`Ship within ${p.shipsTo.length > 0 ? w.list(p.shipsTo.map(stateName)) : stateName(p.region)}`}
-                sub="USPS, labels printed here"
-                on={f.ships}
-                onChange={(ships) => set({ ships })}
-              />
-              {f.ships ? (
-                <>
-                  <Rule />
-                  <Field
-                    label="Free shipping over"
-                    optional
-                    inputMode="decimal"
-                    placeholder="50.00"
-                    help="Above this you pay the postage. Leave empty to never ship free."
-                    {...typed("free")}
+          {free ? null : (
+            <>
+              <Title>Shipping</Title>
+              <Lined>
+                <Stack gap={8}>
+                  <Toggle
+                    label={`Ship within ${p.shipsTo.length > 0 ? w.list(p.shipsTo.map(w.stateName)) : w.stateName(p.region)}`}
+                    sub="USPS, labels printed here"
+                    on={f.ships}
+                    onChange={(ships) => set({ ships })}
                   />
-                </>
-              ) : null}
-              <Muted as="p" size={14}>
-                Customers pay the carrier’s own rate. Nobody can add to it, us included.
-              </Muted>
-            </Stack>
-          </Lined>
+                  {f.ships ? (
+                    <>
+                      <Rule />
+                      <Field
+                        label="Free shipping over"
+                        optional
+                        inputMode="decimal"
+                        placeholder="50.00"
+                        help="Above this you pay the postage. Leave empty to never ship free."
+                        {...typed("free")}
+                      />
+                    </>
+                  ) : null}
+                  <Muted as="p" size={14}>
+                    Customers pay the carrier’s own rate. Nobody can add to it, us included.
+                  </Muted>
+                </Stack>
+              </Lined>
+            </>
+          )}
           <Wrong>{wrong}</Wrong>
           <Button full busy={busy} onClick={save}>
             Save
@@ -141,13 +160,15 @@ export function PlaceForm({ shop, place: p }: { readonly shop: string; readonly 
     >
       <Stack gap={[28, 36]}>
         <Stack gap={14} as="section">
-          <Title>Pickup</Title>
-          <Toggle
-            label="Offer pickup"
-            sub="Free for customers"
-            on={f.pickup}
-            onChange={(pickup) => set({ pickup })}
-          />
+          <Title>{free ? "Where people find you" : "Pickup"}</Title>
+          {free ? null : (
+            <Toggle
+              label="Offer pickup"
+              sub="Free for customers"
+              on={f.pickup}
+              onChange={(pickup) => set({ pickup })}
+            />
+          )}
           {p.addressWaits ? (
             <Note title="A new address waits for our look" live={false}>
               {p.addressWaits}. In the first week we check it, so nobody can send your customers somewhere
@@ -183,33 +204,37 @@ export function PlaceForm({ shop, place: p }: { readonly shop: string; readonly 
               </Button>
             </div>
           </Stack>
-          <TextArea
-            label="What to tell people"
-            optional
-            rows={2}
-            maxLength={300}
-            placeholder="Ring the bell at the blue door. Street parking on Milwaukee."
-            {...typed("note")}
-          />
+          {free ? null : (
+            <TextArea
+              label="What to tell people"
+              optional
+              rows={2}
+              maxLength={300}
+              placeholder="Ring the bell. You can park in front of the door."
+              {...typed("note")}
+            />
+          )}
         </Stack>
-        <Choices
-          name="proof"
-          legend={<Title>How do you check a pickup?</Title>}
-          value={f.proof}
-          onChange={(proof) => set({ proof })}
-          options={[
-            {
-              value: "name",
-              title: "By name",
-              detail: "They say their name, you tap Hand over. Fastest.",
-            },
-            {
-              value: "code",
-              title: "By code, every time",
-              detail: "They show a code. Slower, and stronger proof if someone disputes a charge.",
-            },
-          ]}
-        />
+        {free ? null : (
+          <Choices
+            name="proof"
+            legend={<Title>How do you check a pickup?</Title>}
+            value={f.proof}
+            onChange={(proof) => set({ proof })}
+            options={[
+              {
+                value: "name",
+                title: "By name",
+                detail: "They say their name, you tap Hand over. Fastest.",
+              },
+              {
+                value: "code",
+                title: "By code, every time",
+                detail: "They show a code. Slower, and stronger proof if someone disputes a charge.",
+              },
+            ]}
+          />
+        )}
       </Stack>
       {editing ? (
         <HoursSheet
@@ -225,18 +250,6 @@ export function PlaceForm({ shop, place: p }: { readonly shop: string; readonly 
     </Split>
   );
 }
-
-const STATES: Readonly<Record<string, string>> = {
-  IL: "Illinois",
-  IN: "Indiana",
-  WI: "Wisconsin",
-  MI: "Michigan",
-  IA: "Iowa",
-  MO: "Missouri",
-  OH: "Ohio",
-  MN: "Minnesota",
-};
-const stateName = (code: string): string => STATES[code] ?? code;
 
 /** "Wednesday to Sunday" and its hours, then the days on which it is closed. */
 function hoursInWords(hours: Hours): (readonly [string, string])[] {

@@ -10,6 +10,7 @@ type Wish =
   | { readonly about: "product_back"; readonly productId: string }
   | { readonly about: "roastery_back"; readonly roasteryId: string }
   | { readonly about: "listing_opens"; readonly listing: string }
+  | { readonly about: "home_roaster" }
   | { readonly about: "area_opens" | "region_ships" | "search_match"; readonly words: string };
 
 /** "Tell me when": one field and a button. Who is signed in only presses the button. */

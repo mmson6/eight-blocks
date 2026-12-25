@@ -530,6 +530,7 @@ export function makeShopPages({ database: db, clock, fileUrl }: ReadShopDeps) {
             "l.lng",
             "l.phone",
             "l.website_url",
+            "l.instagram",
             "l.hours",
             "l.sells_online",
             "l.price_low_cents",
@@ -559,6 +560,8 @@ export function makeShopPages({ database: db, clock, fileUrl }: ReadShopDeps) {
           joined && l.roastery_id
             ? (await loadShops(trx, now(), [l.roastery_id])).get(l.roastery_id)
             : undefined;
+        // Somebody has said that the page is theirs, and it takes no orders yet (Web 6.19).
+        const kept = l.roastery_id && !joined ? await keptPage(trx, l.roastery_id) : null;
         const mine = shop ? menu.filter((c) => c.shop.id === shop.id) : [];
         const at = l.lat !== null && l.lng !== null ? { lat: l.lat, lng: l.lng } : null;
         const photos = await trx
@@ -588,9 +591,11 @@ export function makeShopPages({ database: db, clock, fileUrl }: ReadShopDeps) {
           postalCode: l.postal_code,
           phone: l.phone,
           website: l.website_url,
-          story: shop ? l.story : null,
+          story: shop ? l.story : (kept?.story ?? null),
+          instagram: shop || kept ? l.instagram : null,
+          confirmedOn: kept && day(kept.since, market.timezone),
           photos: photos.map((p) => ({ url: photoUrl(p.url), alt: l.name })),
-          hours: shop ? [...shop.hours] : publicHours(l.hours),
+          hours: shop ? [...shop.hours] : (kept?.hours ?? publicHours(l.hours)),
           closedDays: shop ? await closuresOf(trx, shop, day(now(), shop.timeZone)) : [],
           roastDays: shop ? await roastDaysOf(trx, shop.id) : [],
           pickup: shop ? shop.pickup : l.pickup_offered === true,
@@ -1016,6 +1021,35 @@ const plain = (text: string): string =>
     .trim();
 
 /** Hours of a listing are kept as [{ weekday, opens: "08:00", closes: "15:00" }]. */
+/** What the owner of a page without orders has written there. Nobody else sees that the shop is getting ready. */
+async function keptPage(trx: Scoped, roasteryId: string) {
+  return asSystem(trx, async () => {
+    const r = await trx
+      .selectFrom("roastery")
+      .select(["story", "claimed_at"])
+      .where("id", "=", roasteryId)
+      .where("status", "in", ["page_only", "onboarding"])
+      .executeTakeFirst();
+    if (!r?.claimed_at) return null;
+    const hours = await trx
+      .selectFrom("pickup_window")
+      .select(["weekday", "opens_local", "closes_local"])
+      .where("roastery_id", "=", roasteryId)
+      .orderBy("weekday")
+      .orderBy("opens_local")
+      .execute();
+    return {
+      story: r.story,
+      since: r.claimed_at,
+      hours: hours.map((h) => ({
+        weekday: h.weekday,
+        opens: minutesOf(h.opens_local),
+        closes: minutesOf(h.closes_local),
+      })),
+    };
+  });
+}
+
 function publicHours(raw: unknown): { weekday: number; opens: number; closes: number }[] {
   if (!Array.isArray(raw)) return [];
   return raw.flatMap((h) =>

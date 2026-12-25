@@ -46,6 +46,7 @@ export { type CardRate, cardFees } from "./pricing/card-fee";
 export { type CommissionInput, commissionCents, commissionFor, rateIn } from "./pricing/commission";
 export { firstDayOf, isDearer, NOTICE_DAYS } from "./pricing/fee-change";
 export { type DiscountRule, firstOrderDiscount } from "./pricing/first-order";
+export { type BroughtRates, FIRST_OF_BROUGHT_BPS, type Kept, keptOf, monthHere } from "./pricing/keep";
 export { lastDayOf, type Offer, type OfferRules, planToOffer } from "./pricing/offer";
 export { type OrderTaxInput, orderTax, type TaxFiler, taxedAmount } from "./pricing/order-tax";
 export { boxOf } from "./pricing/parcel";

@@ -233,7 +233,7 @@ function Shop({ roaster: r }: { readonly roaster: RoasterPage }) {
         <section className="story">
           <img className="photo story__photo" src={r.photos[1].url} alt={r.photos[1].alt} loading="lazy" />
           <Stack gap={14} className="grow">
-            <Title>Small on purpose</Title>
+            <Title>About {short}</Title>
             {r.since ? (
               <Muted>
                 On Hereabouts since {w.monthName(r.since)} {r.since.slice(0, 4)}
@@ -311,6 +311,8 @@ function Away({ roaster: r, email }: { readonly roaster: RoasterPage; readonly e
 function Listing({ roaster: r, email }: { readonly roaster: RoasterPage; readonly email: string | null }) {
   const { today, slug: market } = r.market;
   const short = w.shortShop(r.name);
+  // Somebody has said that it is theirs, and keeps it. It takes no orders here.
+  const kept = r.confirmedOn !== null;
   return (
     <Stack gap={[40, 72]}>
       <ListingSeen slug={r.slug} />
@@ -326,9 +328,24 @@ function Listing({ roaster: r, email }: { readonly roaster: RoasterPage; readonl
         </OnComputer>
         <PageTitle>{r.name}</PageTitle>
         <Text tone="muted" size={[17, 19]}>
-          {[whereText(r.area?.name ?? r.town, r.miles), "Not on Hereabouts yet"].filter(Boolean).join(". ")}.
+          {[whereText(r.area?.name ?? r.town, r.miles), kept ? null : "Not on Hereabouts yet"]
+            .filter(Boolean)
+            .join(". ")}
+          .
         </Text>
+        {r.story ? (
+          <P size={[17, 19]} style={{ maxWidth: 560 }}>
+            {r.story}
+          </P>
+        ) : null}
       </Stack>
+      {kept && r.photos.length > 0 ? (
+        <div className={r.photos.length > 1 ? "kept-photos kept-photos--two" : "kept-photos"}>
+          {r.photos.slice(0, 2).map((p) => (
+            <img key={p.url} className="photo" src={p.url} alt={p.alt} />
+          ))}
+        </div>
+      ) : null}
       <Split
         width={380}
         gap={[40, 88]}
@@ -342,20 +359,23 @@ function Listing({ roaster: r, email }: { readonly roaster: RoasterPage; readonl
                 pins={[{ id: r.slug, at: r.at, name: r.name, label: short }]}
               />
             ) : null}
-            <Panel>
-              <Stack gap={10}>
-                <SmallTitle as="h2">Is this your roastery?</SmallTitle>
-                <P>Claim this page to correct it, add photos, and take orders.</P>
-                <div style={{ paddingTop: 4 }}>
-                  <ButtonLink to={paths.claim(r.slug)} look="second" small>
-                    Claim this page
-                  </ButtonLink>
-                </div>
-              </Stack>
-            </Panel>
+            {kept ? null : (
+              <Panel>
+                <Stack gap={10}>
+                  <SmallTitle as="h2">Is this your roastery?</SmallTitle>
+                  <P>Claim this page to correct it, add photos, and take orders.</P>
+                  <div style={{ paddingTop: 4 }}>
+                    <ButtonLink to={paths.claim(r.slug)} look="second" small>
+                      Claim this page
+                    </ButtonLink>
+                  </div>
+                </Stack>
+              </Panel>
+            )}
             <Muted as="p">
               Something wrong here? <Inline to={paths.wrong(market, r.slug)}>Tell us.</Inline> We fix it
-              within two working days, and take the page down the same day if the roastery asks.
+              within two working days
+              {kept ? "." : ", and take the page down the same day if the roastery asks."}
             </Muted>
           </Stack>
         }
@@ -371,7 +391,7 @@ function Listing({ roaster: r, email }: { readonly roaster: RoasterPage; readonl
               to={`/${market}/told?roaster=${r.slug}`}
             />
           </Stack>
-          <Section title="What we know">
+          <Section title={kept ? "Good to know" : "What we know"}>
             <Stack gap={14}>
               <Facts
                 rows={[
@@ -388,10 +408,20 @@ function Listing({ roaster: r, email }: { readonly roaster: RoasterPage; readonl
                     : null,
                   r.roastNote ? ["Roasting", r.roastNote] : null,
                   r.phone ? ["Phone", r.phone] : null,
+                  r.instagram
+                    ? [
+                        "Instagram",
+                        <Inline key="i" to={`https://www.instagram.com/${encodeURIComponent(r.instagram)}/`}>
+                          @{r.instagram}
+                        </Inline>,
+                      ]
+                    : null,
                 ]}
               />
               <Muted>
-                Public information{r.checkedOn ? `, checked ${w.monthDayYear(r.checkedOn)}` : ""}.
+                {r.confirmedOn
+                  ? `The roastery keeps this page up to date, since ${w.monthDayYear(r.confirmedOn)}.`
+                  : `Public information${r.checkedOn ? `, checked ${w.monthDayYear(r.checkedOn)}` : ""}.`}
               </Muted>
               {r.website ? (
                 <div>

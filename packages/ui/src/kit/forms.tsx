@@ -298,6 +298,46 @@ export function Chips<T extends string>({
   );
 }
 
+/** A number to play with: what would happen if. The exact one is written beside the name. */
+export function Slider({
+  label,
+  shown,
+  value,
+  min,
+  max,
+  step = 1,
+  onChange,
+}: {
+  readonly label: string;
+  /** The value in words: "$22", "50%". */
+  readonly shown: string;
+  readonly value: number;
+  readonly min: number;
+  readonly max: number;
+  readonly step?: number;
+  readonly onChange: (value: number) => void;
+}) {
+  const id = useId();
+  return (
+    <div className="slider">
+      <label htmlFor={id}>{label}</label>
+      <output htmlFor={id} className="num">
+        {shown}
+      </output>
+      <input
+        id={id}
+        type="range"
+        min={min}
+        max={max}
+        step={step}
+        value={value}
+        aria-valuetext={shown}
+        onChange={(e) => onChange(Number(e.target.value))}
+      />
+    </div>
+  );
+}
+
 /** How many. */
 export function Stepper({
   label,

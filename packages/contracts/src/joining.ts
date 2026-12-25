@@ -47,6 +47,44 @@ export const findRoastery = endpoint({
   }),
 });
 
+export const lookAtFees = endpoint({
+  id: "lookAtFees",
+  method: "GET",
+  path: "/v1/shop/fees",
+  door: "everybody",
+  what: "What a shop pays here, and what it would keep in a month with its own numbers.",
+  query: z.object({
+    market: z.string().max(60),
+    /** The price of a bag. */
+    price: z.coerce.number().int().min(100).max(100_000).default(2200),
+    orders: z.coerce.number().int().min(0).max(100_000).default(80),
+    /** Percent of the orders that come from their own customers. */
+    own: z.coerce.number().int().min(0).max(100).default(50),
+  }),
+  answer: z.object({
+    card: z.object({ bps: z.number(), fixedCents: Cents }),
+    rates: z.object({ ownBps: z.number(), firstBps: z.number(), repeatBps: z.number() }),
+    /** The first shops of a city pay less for a while. Null: all places are taken. */
+    partner: z
+      .object({ firstBps: z.number(), months: z.number(), places: z.number(), left: z.number() })
+      .nullable(),
+    /** What is left of one bag at this price. */
+    bag: z.object({ ownCents: Cents, repeatCents: Cents, firstCents: Cents }),
+    month: z.object({
+      own: z.number(),
+      repeat: z.number(),
+      first: z.number(),
+      salesCents: Cents,
+      commissionCents: Cents,
+      commissionBps: z.number(),
+      toBankCents: Cents,
+    }),
+    /** Of ten orders by people we bring, so many are assumed to be the first one. */
+    firstOfTen: z.number(),
+  }),
+});
+export type Fees = z.infer<typeof lookAtFees.answer>;
+
 export const Claim = z.object({
   id: z.string(),
   step: ClaimStep,
@@ -64,6 +102,8 @@ export const Claim = z.object({
   /** Until when one of us has looked. */
   checkedBy: Moment.nullable(),
   answerBy: Moment.nullable(),
+  /** Whoever has the page said no, or nothing. Only the license settles it now. */
+  needsLicense: z.boolean(),
   /** Why it did not work, in our words. */
   note: z.string().nullable(),
 });
@@ -96,10 +136,13 @@ export const getClaim = endpoint({
     mine: Claim.nullable(),
     /** They are on the team already. */
     shop: z.string().nullable(),
+    /** Moments at which one of us can come by. */
+    visits: z.array(Moment),
     /** Days in which a new name, address or phone waits for our look. */
     protectedDays: z.number(),
     ownerDays: z.number(),
     timeZone: z.string(),
+    now: Moment,
   }),
 });
 
@@ -265,6 +308,8 @@ export const getSetup = endpoint({
     /** So many people asked to hear from it. */
     asked: z.number(),
     firstRoast: z.object({ on: Day, orderBy: Moment }).nullable(),
+    /** The next ones, so the page can say which is the first after a chosen day. */
+    roasts: z.array(z.object({ on: Day, orderBy: Moment })),
   }),
 });
 

@@ -23,6 +23,7 @@ import { useState } from "react";
 import { askApi } from "../browser/api";
 import { sendPicture } from "../browser/photos";
 import { useCall, Wrong } from "../browser/use-call";
+import { centsFrom, inField } from "../shelf/shelf-words";
 import { CopyButton } from "./copy-button";
 
 const MOST = 12;
@@ -34,18 +35,24 @@ export function PageForm({
   site,
   page: p,
   sells,
+  free,
 }: {
   readonly shop: string;
   readonly site: string;
   readonly page: PageOfShop;
   readonly sells: boolean;
+  /** The page takes no orders. Then it says what a bag costs in the shop. */
+  readonly free: boolean;
 }) {
   const router = useRouter();
   const [f, setF] = useState({
     name: p.name,
     story: p.story ?? "",
     phone: p.phone ?? "",
+    website: p.website?.replace(/^https?:\/\//, "").replace(/\/$/, "") ?? "",
     instagram: p.instagram ? `@${p.instagram}` : "",
+    from: p.prices ? inField(p.prices.fromCents) : "",
+    until: p.prices ? inField(p.prices.untilCents) : "",
   });
   const [saved, setSaved] = useState<"" | "now" | "waits">("");
   const { busy, wrong, setWrong, run } = useCall();
@@ -62,6 +69,11 @@ export function PageForm({
     if (f.name.trim().length < 2) return setWrong("The page needs a name.");
     if (sells && f.phone.trim() === "")
       return setWrong("Shops that sell here need a phone number for customers.");
+    const [from, until] = [centsFrom(f.from), centsFrom(f.until)];
+    if (free && (f.from.trim() || f.until.trim())) {
+      if (!from || !until) return setWrong("Write both prices, like 18.00 and 24.00, or leave both empty.");
+      if (from > until) return setWrong("The lower price comes first.");
+    }
     void run(async () => {
       const { waits } = await askApi(savePageOfShop, {
         params: { shop },
@@ -69,7 +81,9 @@ export function PageForm({
           name: f.name.trim(),
           story: f.story.trim() || null,
           phone: f.phone.trim() || null,
+          website: f.website.trim() || null,
           instagram: f.instagram.trim() || null,
+          ...(free ? { prices: from && until ? { fromCents: from, untilCents: until } : null } : {}),
         },
       });
       setSaved(waits ? "waits" : "now");
@@ -223,6 +237,31 @@ export function PageForm({
           </ul>
           <Muted size={14}>You, the roaster at work, the counter.</Muted>
         </Stack>
+        {free ? (
+          <Stack gap={8}>
+            <Grid cols={2} gap={14}>
+              <Field
+                label="A bag costs from"
+                optional
+                inputMode="decimal"
+                placeholder="18.00"
+                {...typed("from")}
+              />
+              <Field label="To" optional inputMode="decimal" placeholder="24.00" {...typed("until")} />
+            </Grid>
+            <Muted size={14}>What people pay in the shop. They like to know before they walk in.</Muted>
+          </Stack>
+        ) : null}
+        <Field
+          label="Website"
+          optional
+          inputMode="url"
+          autoCapitalize="none"
+          autoComplete="url"
+          placeholder="yourshop.com"
+          maxLength={200}
+          {...typed("website")}
+        />
         <Grid cols={[1, 2]} gap={14}>
           <Field label="Instagram" optional placeholder="@yourname" maxLength={60} {...typed("instagram")} />
           <Field

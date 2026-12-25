@@ -161,10 +161,18 @@ export const makeStartClaim =
         return seen(claim, "yours");
       }
       // Whoever works there proves nothing: the owner knows them, or not.
-      return claim.says === "works_there" && claim.listing.roasteryId
-        ? settle(tx, claim, at)
-        : seen(claim, stepOfClaim(claim, at));
+      if (claim.says === "works_there" && claim.listing.roasteryId) return settle(tx, claim, at);
+      if (claim.status === "pending" && isTheirAddress(claim)) {
+        // They signed in with the address on their website, so they have typed a code from that inbox already.
+        await tx.claims.setMethod(claim.id, { method: "email_code" });
+        await tx.claims.proofHolds(claim.id, "rule", at);
+        return settle(tx, { ...claim, method: "email_code", proofHeldAt: at }, at);
+      }
+      return seen(claim, stepOfClaim(claim, at));
     });
+
+const isTheirAddress = (c: ClaimRecord): boolean =>
+  c.listing.contactEmail !== null && c.listing.contactEmail.toLowerCase() === c.email.toLowerCase();
 
 export interface ClaimSeen {
   readonly id: string;

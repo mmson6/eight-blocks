@@ -175,6 +175,7 @@ async function refuseBadAddress(
   if (notThere.length > 0) {
     throw new Refused("does_not_ship_there", {
       region: address.region.toUpperCase(),
+      shipsTo: notThere[0]?.shop.market.shipsTo ?? [],
       roasteryIds: notThere.map((o) => o.shop.id),
     });
   }

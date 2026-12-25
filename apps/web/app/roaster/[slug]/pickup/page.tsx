@@ -14,9 +14,15 @@ export default async function Page({ params }: ShopParams) {
   const work = await workFor(slug, "pickup");
   only(leads(work));
   const place = await askForPage(getPlace, { params: { shop: slug } }, paths.shop(slug, "pickup"));
+  const free = work.status === "page_only";
   return (
-    <ShopPage work={work} on="Pickup and shipping" title="Pickup and shipping">
-      <PlaceForm shop={slug} place={place} />
+    <ShopPage
+      work={work}
+      on={free ? "Your page" : "Pickup and shipping"}
+      title={free ? "Hours and address" : "Pickup and shipping"}
+      {...(free ? { back: "" } : {})}
+    >
+      <PlaceForm shop={slug} place={place} free={free} />
     </ShopPage>
   );
 }

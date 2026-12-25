@@ -26,7 +26,9 @@ export const paths = {
   following: "/account/following",
   how: "/how-it-works",
   forRoasteries: "/for-roasteries",
-  claim: (slug?: string) => (slug ? `/claim/${slug}` : "/claim"),
+  calculator: "/for-roasteries/calculator",
+  claim: (slug = "", page = "", query: Readonly<Record<string, string | undefined>> = {}) =>
+    withQuery(`/claim${slug ? `/${slug}` : ""}${page ? `/${page}` : ""}`, query),
   help: "/help",
   terms: "/terms",
   privacy: "/privacy",

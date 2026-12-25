@@ -27,6 +27,8 @@ export interface PlaceFields {
 export interface PageFields {
   readonly story: string | null;
   readonly instagram: string | null;
+  readonly website: string | null;
+  readonly prices: { readonly from: Cents; readonly until: Cents } | null;
 }
 export type Guarded = "name" | "address" | "phone";
 export interface PageRecord {
@@ -35,6 +37,8 @@ export interface PageRecord {
   readonly address: ShopAddress & { readonly region: string };
   readonly phone: string | null;
   readonly linkName: string | null;
+  /** It is open, or takes a break. A page without orders needs no way to hand anything over. */
+  readonly sells: boolean;
   /** The page is theirs since then. */
   readonly claimedAt: Date | null;
   /** So many days a new name, address or phone waits for our look. */
@@ -104,7 +108,7 @@ export function makeSavePlace({ unit, clock, geocoder }: PlaceDeps) {
       const pickup = set.pickup ?? shop.pickup;
       const ships = set.ships ?? shop.ships;
       const hours = set.hours ?? shop.hours;
-      if (!pickup && !ships)
+      if (page.sells && !pickup && !ships)
         throw new Refused("invalid_request", { field: "pickup", why: "one_way_at_least" });
       if (pickup && hours.length === 0) throw new Refused("invalid_request", { field: "hours", why: "none" });
       await tx.places.save(m.shopId, rest);

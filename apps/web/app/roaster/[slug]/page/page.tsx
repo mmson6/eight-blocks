@@ -16,12 +16,18 @@ export default async function Page({ params }: ShopParams) {
   only(leads(work));
   const page = await askForPage(getPageOfShop, { params: { shop: slug } }, paths.shop(slug, "page"));
   return (
-    <ShopPage work={work} on="Your page" title="Your page">
+    <ShopPage
+      work={work}
+      on="Your page"
+      title="Your page"
+      {...(work.status === "page_only" ? { back: "" } : {})}
+    >
       <PageForm
         shop={slug}
         site={await site()}
         page={page}
         sells={work.status === "active" || work.status === "paused"}
+        free={work.status === "page_only"}
       />
     </ShopPage>
   );

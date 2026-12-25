@@ -208,7 +208,10 @@ export function makePayPostage({
     const shown = postageShown(order);
     if (shown === null) throw new Refused("does_not_ship_there", { region: input.address.region });
     if (!order.shop.market.shipsTo.includes(input.address.region.toUpperCase())) {
-      throw new Refused("does_not_ship_there", { region: input.address.region.toUpperCase() });
+      throw new Refused("does_not_ship_there", {
+        region: input.address.region.toUpperCase(),
+        shipsTo: order.shop.market.shipsTo,
+      });
     }
     await refuseUnclear(labels, input.address);
     const to = plainAddress(input.address);

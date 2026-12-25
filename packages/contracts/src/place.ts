@@ -242,7 +242,11 @@ export const PageOfShop = z.object({
   path: z.string(),
   story: z.string().nullable(),
   phone: z.string().nullable(),
+  website: z.string().nullable(),
   instagram: z.string().nullable(),
+  /** What a bag costs in the shop. Only a page without orders shows it. */
+  prices: z.object({ fromCents: Cents, untilCents: Cents }).nullable(),
+  hours: z.array(OpenWindow),
   photos: z.array(z.object({ id: z.string(), url: z.string(), alt: z.string() })),
   /** Changes that wait for our look. */
   waits: z.array(
@@ -250,6 +254,16 @@ export const PageOfShop = z.object({
   ),
   /** Still in the first week, when a new name, address or phone waits. */
   protected: z.boolean(),
+  protectedUntil: Day.nullable(),
+  confirmedOn: Day.nullable(),
+  /** Last month, and how many asked to hear when it takes orders. */
+  seen: z.object({
+    month: Day,
+    views: z.number(),
+    website: z.number(),
+    directions: z.number(),
+    asked: z.number(),
+  }),
 });
 export type PageOfShop = z.infer<typeof PageOfShop>;
 
@@ -274,7 +288,13 @@ export const savePageOfShop = endpoint({
     name: text(80).min(2).optional(),
     story: text(400).nullable().optional(),
     phone: text(30).nullable().optional(),
+    website: text(200).nullable().optional(),
     instagram: text(60).nullable().optional(),
+    prices: z
+      .object({ fromCents: Cents.min(100).max(100_000), untilCents: Cents.min(100).max(100_000) })
+      .refine((p) => p.fromCents <= p.untilCents, { error: "the lower one first" })
+      .nullable()
+      .optional(),
     photos: z
       .array(z.object({ id: z.uuid().nullish(), upload: z.uuid().nullish() }))
       .max(12)

@@ -322,6 +322,9 @@ export const getRoaster = endpoint({
     phone: z.string().nullable(),
     website: z.string().nullable(),
     story: z.string().nullable(),
+    instagram: z.string().nullable(),
+    /** A page without orders that its owner keeps up to date. Null: nobody has said that it is theirs. */
+    confirmedOn: Day.nullable(),
     photos: z.array(Photo),
     hours: z.array(OpenWindow),
     closedDays: z.array(DayRange),
@@ -449,6 +452,7 @@ export const joinWaitlist = endpoint({
         "area_opens",
         "region_ships",
         "search_match",
+        "home_roaster",
       ]),
       /** Who is signed in does not type it. */
       email: z.email().max(200).nullish(),
@@ -458,7 +462,9 @@ export const joinWaitlist = endpoint({
       /** The words, the area or the state. */
       words: z.string().trim().max(80).nullish(),
     })
-    .refine((b) => b.productId || b.roasteryId || b.listing || b.words, { error: "about what?" }),
+    .refine((b) => b.about === "home_roaster" || b.productId || b.roasteryId || b.listing || b.words, {
+      error: "about what?",
+    }),
   answer: Done,
 });
 

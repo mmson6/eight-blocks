@@ -97,9 +97,11 @@ export function findingRoutes(open: Open, app: App) {
             ? body.listing
               ? { about: body.about, listing: body.listing }
               : null
-            : body.words
-              ? { about: body.about, words: body.words }
-              : null;
+            : body.about === "home_roaster"
+              ? { about: body.about }
+              : body.words
+                ? { about: body.about, words: body.words }
+                : null;
     if (!wish) throw new Refused("invalid_request", { field: "about" });
     await app.askToBeTold(who, { ...personOf(me, body.email), email: body.email ?? me?.email ?? null }, wish);
     return done;

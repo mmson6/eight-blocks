@@ -89,6 +89,13 @@ export async function startControl(options: StageOptions & { readonly port: numb
       response.end(file);
       return;
     }
+    if (url.pathname.startsWith("/files/agreements/")) {
+      // Every version is the same text here.
+      const file = await readFile(path.join(PICTURES, "legal/agreements/2026-12-01.pdf")).catch(() => null);
+      response.writeHead(file ? 200 : 404, { "content-type": "application/pdf" });
+      response.end(file);
+      return;
+    }
     if (url.pathname.startsWith("/files/")) {
       const file = stage.outside.files.all.get(decodeURIComponent(url.pathname.slice("/files/".length)));
       const open = file && (!url.pathname.startsWith("/files/private/") || url.searchParams.has("signed"));

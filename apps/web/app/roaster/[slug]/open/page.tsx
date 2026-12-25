@@ -1,0 +1,171 @@
+import { type AnswerOf, getSetup } from "@hereabouts/contracts";
+import { ButtonLink, cx, Icon, Inline, Note, State } from "@hereabouts/ui";
+import * as w from "@hereabouts/words";
+import type { Metadata } from "next";
+import Link from "next/link";
+import { redirect } from "next/navigation";
+import { gettingReady, SetupPage } from "../../../../src/frames/setup";
+import { paths } from "../../../../src/paths";
+import { askForPage } from "../../../../src/server/api";
+import { leads, only, type ShopParams, workFor } from "../../../../src/server/work";
+
+export const metadata: Metadata = { title: "Set up your shop" };
+
+type Setup = AnswerOf<typeof getSetup>;
+interface Task {
+  readonly name: string;
+  readonly sub: string;
+  readonly to: string;
+  readonly done: boolean;
+  readonly canWait?: boolean;
+}
+
+/** The seven steps, in any order (Web 6.5). */
+export default async function Page({ params }: ShopParams) {
+  const { slug } = await params;
+  const work = await workFor(slug, "open");
+  only(leads(work));
+  if (!gettingReady(work)) redirect(paths.shop(slug));
+  const s = await askForPage(getSetup, { params: { shop: slug } }, paths.shop(slug, "open"));
+  const tasks = tasksOf(s, work.today);
+  const done = tasks.filter((t) => t.done).length;
+  const { opening } = s;
+  return (
+    <SetupPage
+      work={work}
+      title={
+        done === tasks.length
+          ? "Everything is done"
+          : done === 0
+            ? `${w.sentence(w.numberWord(tasks.length))} steps to your first order`
+            : `${w.sentence(w.numberWord(done))} of ${w.numberWord(tasks.length)} done`
+      }
+      sub="Leave and come back any time. Your page stays as it is until you open for orders."
+    >
+      {opening ? (
+        <Note
+          kind={opening.answer === "change" ? "bad" : "calm"}
+          live={false}
+          title={
+            opening.answer === "change"
+              ? "Something has to change first"
+              : `You open on ${w.longDay(opening.on)}`
+          }
+        >
+          <span>
+            <Inline to={paths.shop(slug, "open/wait")}>
+              {opening.answer === "change" ? "Read what" : "See what happens until then"}
+            </Inline>
+          </span>
+        </Note>
+      ) : null}
+      <ul className="checklist">
+        {tasks.map((t) => (
+          <li key={t.name}>
+            <Link href={paths.shop(slug, t.to)}>
+              <span className={cx("checklist__mark", t.done && "checklist__mark--done")}>
+                {t.done ? <Icon name="check" size={18} stroke={2.5} /> : null}
+              </span>
+              <span className="grow stack">
+                <strong>
+                  {t.name}
+                  <span className="sr-only">{t.done ? ", done" : ", still to do"}</span>
+                </strong>
+                <span className="t t--muted">{t.sub}</span>
+              </span>
+              {t.canWait && !t.done ? <State>Can wait</State> : null}
+              <Icon name="next" size={18} />
+            </Link>
+          </li>
+        ))}
+      </ul>
+      {opening && opening.answer !== "change" ? null : (
+        <div className="row row--wrap" style={{ gap: 10 }}>
+          <ButtonLink full="phone" to={paths.shop(slug, "open/check")}>
+            Check and open for orders
+          </ButtonLink>
+        </div>
+      )}
+    </SetupPage>
+  );
+}
+
+function tasksOf(s: Setup, today: string): readonly Task[] {
+  const { business: b, coffees, place, page, bank } = s;
+  const license = s.papers.find((p) => p.status !== "rejected");
+  const refused = s.papers[0]?.status === "rejected";
+  const named = Boolean(b.legalName && b.address && (b.taxAccount || !b.needsTaxAccount));
+  const ways = [place.pickup && "Pickup at the shop", place.ships && "USPS"].filter((x) => x !== false);
+  const closes = s.roastDays[0]?.closes;
+  const same = s.roastDays.every(
+    (d) => d.closes.daysBefore === closes?.daysBefore && d.closes.at === closes?.at,
+  );
+  return [
+    {
+      name: "Business details",
+      sub: refused
+        ? "We need another look at your license"
+        : license?.status === "approved"
+          ? `License checked${license.decidedOn ? ` ${w.day(license.decidedOn, today)}` : ""}`
+          : license
+            ? "Your license is with us, we look at it"
+            : "Who you are, your food license, your tax account",
+      to: "open/business",
+      done: named && license !== undefined && !refused,
+    },
+    {
+      name: "Coffees",
+      sub:
+        coffees.onSale + coffees.drafts === 0
+          ? "Bring them in from your own store, or add the first one"
+          : `${coffees.onSale} on sale${coffees.drafts > 0 ? `, ${w.count(coffees.drafts, "draft")}` : ""}`,
+      to: "coffees",
+      done: coffees.onSale > 0,
+    },
+    {
+      name: "Roast days",
+      sub:
+        s.roastDays.length === 0
+          ? "When you roast, and until when people can order"
+          : `${w.list(s.roastDays.map((d) => w.weekdayLong(d.weekday)))}${
+              same && closes
+                ? `, orders close ${w.clock(closes.at)}${closes.daysBefore === 0 ? "" : closes.daysBefore === 1 ? " the day before" : ` ${closes.daysBefore} days before`}`
+                : ""
+            }`,
+      to: "days",
+      done: s.roastDays.length > 0,
+    },
+    {
+      name: "Pickup and shipping",
+      sub: ways.length > 0 ? w.list(ways) : "Choose pickup, shipping, or both",
+      to: "pickup",
+      done: ways.length > 0 && (place.hours || !place.pickup),
+    },
+    {
+      name: "Photos and story",
+      sub:
+        page.photos > 0 && page.story
+          ? w.count(page.photos, "photo")
+          : "Add a cover photo and two lines about you",
+      to: "page",
+      done: page.photos > 0 && page.story,
+    },
+    {
+      name: "Agreement",
+      sub: s.agreement
+        ? `Signed ${w.day(s.agreement.signedOn, today)} by ${s.agreement.by}`
+        : "A short version in plain words, and the full text",
+      to: "open/agreement",
+      done: s.agreement !== null,
+    },
+    {
+      name: "Bank account",
+      sub: bank.ready
+        ? "Connected"
+        : "10 minutes. You can open first. It has to be here two weeks after your first order",
+      to: "open/bank",
+      done: bank.ready,
+      canWait: true,
+    },
+  ];
+}

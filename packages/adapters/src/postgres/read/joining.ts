@@ -3,6 +3,7 @@ import {
   atLocal,
   type ClaimRecord,
   type ClaimStep,
+  DEFAULT_FEE_PLAN_CODE,
   feesToSign,
   leavesNow,
   localTime,
@@ -11,7 +12,9 @@ import {
   openingDays,
   type PlainDate,
   plainDate,
+  rateIn,
   stepOfClaim,
+  visitTimes,
   weekPaidIn,
   whatIsMissing,
 } from "@hereabouts/core";
@@ -23,6 +26,9 @@ import { loadPlanned, loadRhythms } from "../stores/days";
 import { mustWorkAt } from "../stores/shops";
 import { makeTx } from "../unit";
 import type { At, WorkPageDeps } from "./work";
+
+/** No shop: only the plans themselves. */
+const NOBODY = "00000000-0000-0000-0000-000000000000";
 
 // From a page to a shop (Web group 6): finding it, proving it, the seven steps, the agreement, the bank.
 
@@ -92,6 +98,43 @@ export function makeJoiningPages({ database, clock, secrets }: WorkPageDeps) {
         }));
       }),
 
+    /** The standard plan of a city, what its first shops pay, and the card company's part. */
+    fees: (marketSlug: string) =>
+      system(async (trx) => {
+        const market = await trx
+          .selectFrom("market")
+          .select(["id", "partner_places", "partner_months"])
+          .where("slug", "=", marketSlug)
+          .where("status", "=", "live")
+          .executeTakeFirst();
+        if (!market) throw new NotFound("market");
+        const tx = makeTx(trx, { kind: "system" }, clock, secrets);
+        const { plans } = (await tx.shopping.plans([NOBODY])).get(NOBODY) ?? { plans: [] };
+        const ratesOf = (code: string) => {
+          const plan = plans.find((p) => p.code === code);
+          if (!plan) throw new NotFound("fee plan");
+          return {
+            own: rateIn(plan, "roastery", "first"),
+            first: rateIn(plan, "platform", "first"),
+            repeat: rateIn(plan, "platform", "repeat"),
+          };
+        };
+        const left = market.partner_places - (await tx.setups.partnersSoFar(market.id));
+        return {
+          card: await tx.shopping.cardRate(market.id),
+          rates: ratesOf(DEFAULT_FEE_PLAN_CODE),
+          partner:
+            left > 0
+              ? {
+                  firstBps: ratesOf("partner").first,
+                  months: market.partner_months,
+                  places: market.partner_places,
+                  left,
+                }
+              : null,
+        };
+      }),
+
     claim: (userId: string | null, slug: string) =>
       system(async (trx, now) => {
         const { rows } = await sql<{
@@ -131,7 +174,7 @@ export function makeJoiningPages({ database, clock, secrets }: WorkPageDeps) {
           // The newest one, also one that was refused: the page says why, and what helps.
           const { rows: found } = await sql<{ id: string }>`
             select id from listing_claim where user_id = ${userId} and listing_id = ${l.id}::uuid
-            order by created_at desc limit 1`.execute(trx);
+            order by status in ('pending', 'waiting_owner') desc, created_at desc limit 1`.execute(trx);
           if (found[0]) mine = await claimOnPage(trx, await tx.claims.get(found[0].id), now);
         }
         return {
@@ -145,6 +188,7 @@ export function makeJoiningPages({ database, clock, secrets }: WorkPageDeps) {
             instagram: l.instagram,
           },
           opensAt: opensNext(l.hours, now, l.timezone),
+          visits: visitTimes(now, l.timezone),
           mine,
           shop: l.member ? l.slug : null,
           protectedDays: l.claim_protected_days,
@@ -231,6 +275,7 @@ export function makeJoiningPages({ database, clock, secrets }: WorkPageDeps) {
             : null,
           daysToChoose: openingDays(today),
           firstRoast: first ? { on: first.on, orderBy: first.orderBy } : null,
+          roasts: planned.filter((p) => p.orderBy > now).map((p) => ({ on: p.on, orderBy: p.orderBy })),
         };
       }),
 

@@ -1,5 +1,6 @@
 import {
   addDays,
+  atLocal,
   LOSS_OF_LEVEL_BPS,
   localTime,
   type MenuShop,
@@ -8,10 +9,12 @@ import {
   type PageRecord,
   type PlainDate,
   type PlannedRoast,
+  plainDate,
   type RhythmRecord,
   suggestLinkName,
   weekday,
 } from "@hereabouts/core";
+import { sql } from "kysely";
 import { type Scoped, withActor } from "../actor";
 import { loadShops } from "../menu";
 import { asSystem } from "../roles";
@@ -44,6 +47,25 @@ export interface PlaceOnPage {
     readonly now: string;
     readonly after: string;
   }[];
+}
+
+/** What happened on the public page last month. Counted without names, so it says how many times, not who. */
+async function seenLastMonth(trx: Scoped, listingId: string, today: PlainDate, zone: string) {
+  const until = plainDate(`${today.slice(0, 7)}-01`);
+  const month = plainDate(`${addDays(until, -1).slice(0, 7)}-01`);
+  return asSystem(trx, async () => {
+    const { rows } = await sql<{ views: number; website: number; directions: number; asked: number }>`
+      select count(*) filter (where e.kind = 'view')::int as views,
+             count(*) filter (where e.kind = 'outbound_click')::int as website,
+             count(*) filter (where e.kind = 'directions_click')::int as directions,
+             (select count(*)::int from notify_request n where n.listing_id = ${listingId}::uuid) as asked
+      from listing_event e
+      where e.listing_id = ${listingId}::uuid
+        and e.occurred_at >= ${atLocal(month, 0, zone)} and e.occurred_at < ${atLocal(until, 0, zone)}`.execute(
+      trx,
+    );
+    return { month, ...(rows[0] ?? { views: 0, website: 0, directions: 0, asked: 0 }) };
+  });
 }
 
 export function makeShopToolPages({ database, clock, secrets }: WorkPageDeps) {
@@ -146,7 +168,7 @@ export function makeShopToolPages({ database, clock, secrets }: WorkPageDeps) {
         const r = await trx
           .selectFrom("roastery as r")
           .innerJoin("listing as l", "l.roastery_id", "r.id")
-          .select(["r.story", "l.instagram"])
+          .select(["r.story", "l.instagram", "l.website_url", "l.price_low_cents", "l.price_high_cents"])
           .where("r.id", "=", at.shopId)
           .executeTakeFirstOrThrow();
         const photos = await trx
@@ -155,16 +177,25 @@ export function makeShopToolPages({ database, clock, secrets }: WorkPageDeps) {
           .where("listing_id", "=", page.listingId)
           .orderBy("sort_order")
           .execute();
+        const today = localTime(now, shop.timeZone).day;
+        const freeFrom = page.claimedAt
+          ? new Date(page.claimedAt.getTime() + page.protectedDays * 86_400_000)
+          : null;
         return {
           page,
           shop,
           story: r.story,
           instagram: r.instagram,
+          website: r.website_url,
+          prices:
+            r.price_low_cents !== null && r.price_high_cents !== null
+              ? { from: r.price_low_cents, until: r.price_high_cents }
+              : null,
           photos,
           waits: await waitsOf(trx, page.listingId),
-          protected:
-            page.claimedAt !== null &&
-            now.getTime() < page.claimedAt.getTime() + page.protectedDays * 86_400_000,
+          protectedUntil: freeFrom && now < freeFrom ? localTime(freeFrom, shop.timeZone).day : null,
+          confirmedOn: page.claimedAt && localTime(page.claimedAt, shop.timeZone).day,
+          seen: await seenLastMonth(trx, page.listingId, today, shop.timeZone),
         };
       }),
 
