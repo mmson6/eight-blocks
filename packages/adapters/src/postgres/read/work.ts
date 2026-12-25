@@ -466,14 +466,24 @@ export function makeWorkPages({ database, clock, secrets }: WorkPageDeps) {
             .orderBy("q.answer_by")
             .execute(),
         );
-        const ever = await trx
+        const newest = await trx
           .selectFrom("orders")
-          .select("id")
+          .select("number")
           .where("roastery_id", "=", at.shopId)
           .where("is_test", "=", false)
           .where("status", "!=", "draft")
+          .orderBy("placed_at", "desc")
           .limit(1)
           .executeTakeFirst();
+        const bell = await asSystem(trx, () =>
+          trx
+            .selectFrom("roastery_alert")
+            .select("enabled")
+            .where("roastery_id", "=", at.shopId)
+            .where("user_id", "=", at.who.kind === "user" ? at.who.userId : "")
+            .where("topic", "=", "browser_sound")
+            .executeTakeFirst(),
+        );
         const counter = await asSystem(trx, () =>
           trx
             .selectFrom("roastery")
@@ -485,7 +495,9 @@ export function makeWorkPages({ database, clock, secrets }: WorkPageDeps) {
         const shelf = (l: LineOnPage) => l.order.roastId === null && ["placed"].includes(l.order.status);
         return {
           today,
-          fresh: ever === undefined,
+          fresh: newest === undefined,
+          newest: newest?.number ?? null,
+          sound: bell?.enabled ?? true,
           needsCode: counter.pickup_proof === "code",
           testOrder: all.find((l) => l.order.isTest)?.order.number ?? (await lastTest(trx, at.shopId)),
           late,

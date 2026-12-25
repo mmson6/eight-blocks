@@ -1011,3 +1011,45 @@ label.btn {
     font-size: 12px;
   }
 }
+
+/* ---- Money and the team ------------------------------------------------------------------- */
+
+.lined--stack {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+.lined-both {
+  border-top: 1px solid var(--color-border);
+  border-bottom: 1px solid var(--color-border);
+}
+@media (min-width: 900px) {
+  .money-cards {
+    max-width: 660px;
+  }
+}
+@media print {
+  /* A statement on paper: the title stays, and the table is as wide as the sheet. */
+  .shop__main:has(> .paper-table) .bar {
+    display: block !important;
+    padding: 0 0 0.2in;
+  }
+  .shop__main:has(> .paper-table) .bar__actions {
+    display: none;
+  }
+  .paper-table .table th,
+  .paper-table .table td {
+    padding: 5px 8px 5px 0;
+    font-size: 11px;
+    line-height: 15px;
+  }
+  .paper-table .on-phone {
+    display: none;
+  }
+  .paper-table .on-computer {
+    display: block;
+  }
+  .paper-table tr {
+    break-inside: avoid;
+  }
+}

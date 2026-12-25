@@ -207,6 +207,10 @@ export const Today = z.object({
   /** Since yesterday. */
   fresher: z.array(WorkLine),
   next: RoastBrief.nullable(),
+  /** The last order that came in, so that an open screen notices the one after it. */
+  newest: z.string().nullable(),
+  /** This person wants to hear it. */
+  sound: z.boolean(),
 });
 export type Today = z.infer<typeof Today>;
 

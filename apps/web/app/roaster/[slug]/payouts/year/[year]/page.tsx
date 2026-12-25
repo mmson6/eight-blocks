@@ -1,0 +1,89 @@
+import { getPayoutYear } from "@hereabouts/contracts";
+import { Icon, Muted, Stack, Table } from "@hereabouts/ui";
+import * as w from "@hereabouts/words";
+import type { Metadata } from "next";
+import { notFound } from "next/navigation";
+import { ShopPage } from "../../../../../../src/frames/shop";
+import { YEAR_COLUMNS, yearTotals } from "../../../../../../src/money/money-words";
+import { paths } from "../../../../../../src/paths";
+import { askForPage } from "../../../../../../src/server/api";
+import { only, seesMoney, workFor } from "../../../../../../src/server/work";
+import { PrintPage } from "../../../../../../src/work/buttons";
+
+export const metadata: Metadata = { title: "The year for your accountant" };
+
+/** Month by month, to print or to save as a PDF (Web 9.1). */
+export default async function Page({ params }: { readonly params: Promise<{ slug: string; year: string }> }) {
+  const { slug, year } = await params;
+  if (!/^20\d\d$/.test(year)) notFound();
+  const here = `payouts/year/${year}`;
+  const work = await workFor(slug, here);
+  only(seesMoney(work));
+  const y = await askForPage(
+    getPayoutYear,
+    { params: { shop: slug, year: Number(year) } },
+    paths.shop(slug, here),
+  );
+  const all = yearTotals(y.months);
+  const line = (m: typeof all) =>
+    YEAR_COLUMNS.map((c) => w.usd(c.minus && m[c.key] !== 0 ? -m[c.key] : m[c.key]));
+  // From the first month with an order to this one.
+  const first =
+    y.months.find((m) => m.grossCents !== 0 || m.toBankCents !== 0)?.month ?? work.today.slice(0, 7);
+  const seen = y.months.filter((m) => m.month >= first && m.month <= work.today.slice(0, 7));
+  return (
+    <ShopPage
+      work={work}
+      on="Payouts"
+      back="payouts"
+      title={`${y.year}, month by month`}
+      sub={y.shop.legalName ?? y.shop.name}
+      actions={
+        <>
+          <a className="btn btn--second btn--small" href={paths.shop(slug, `${here}/csv`)} download>
+            <Icon name="down" size={18} />
+            CSV
+          </a>
+          <PrintPage look="second" small>
+            Print or save as PDF
+          </PrintPage>
+        </>
+      }
+    >
+      <Stack gap={22} className="paper-table">
+        <Table
+          caption={`${y.year}, month by month`}
+          columns={[
+            { name: "Month" },
+            { name: "Orders", right: true },
+            ...YEAR_COLUMNS.map((c) => ({ name: c.name, right: true })),
+          ]}
+          rows={seen.map((m) => ({
+            key: m.month,
+            cells: [w.monthName(`${m.month}-01`), m.orders, ...line(m)],
+            phone: {
+              title: w.monthName(`${m.month}-01`),
+              sub: `${w.count(m.orders, "order")}, sold ${w.usd(m.coffeeCents)}`,
+              value: w.usd(m.toBankCents),
+              under: "to your bank",
+            },
+          }))}
+          foot={["Together", all.orders, ...line(all)]}
+        />
+        <Stack gap={10} className="narrow-tool">
+          <Muted as="p">
+            A month holds the payouts that reached your bank in it. Sales tax and the 1099-K go by the day of
+            the order.
+          </Muted>
+          <Muted as="p">
+            <strong>The 1099-K</strong> is a tax form about card payments. Stripe sends it to you and to the
+            tax office in January if the law asks for one, and in some states a small shop gets one too. It
+            counts everything customers paid for your orders, with shipping and tax, before any fee came off.
+            So it is always more than what reached your bank. The difference is what selling here cost you,
+            and your accountant takes it off.
+          </Muted>
+        </Stack>
+      </Stack>
+    </ShopPage>
+  );
+}

@@ -144,6 +144,8 @@ export function workRoutes(open: Open, app: App) {
     const t = await work.today(at);
     return {
       fresh: t.fresh,
+      newest: t.newest,
+      sound: t.sound,
       needsCode: t.needsCode,
       testOrder: t.testOrder,
       late: t.late.map((l) => ({ ...lineView(l), what: l.what, since: iso(l.since) })),

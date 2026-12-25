@@ -6,6 +6,7 @@ import { ShopPage, ShopState } from "../../../src/frames/shop";
 import { paths } from "../../../src/paths";
 import { askForPage } from "../../../src/server/api";
 import { type ShopParams, workFor } from "../../../src/server/work";
+import { NewOrders } from "../../../src/work/new-orders";
 import { FirstDay, PauseButton, TodayPage } from "../../../src/work/today";
 
 export const metadata: Metadata = { title: "Today" };
@@ -29,6 +30,7 @@ export default async function Page({ params }: ShopParams) {
       title={title}
       actions={today.fresh ? <ShopState work={work} /> : <PauseButton work={work} />}
     >
+      <NewOrders newest={today.newest} sound={today.sound} />
       {today.fresh ? <FirstDay work={work} today={today} /> : <TodayPage work={work} today={today} />}
     </ShopPage>
   );

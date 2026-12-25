@@ -231,7 +231,11 @@ const handOverAsked: WriteMail = async (context, about) => {
       key: `hand_over_asked:${t.id}`,
       atOnce: true,
       timeZone: "America/Chicago",
-      mail: mails.handOverAsked({ shop: t.shop.name, to: t.email, url: page(context, t.shop.slug, "/team") }),
+      mail: mails.handOverAsked({
+        shop: t.shop.name,
+        to: t.email,
+        url: page(context, t.shop.slug, "/team/hand-over"),
+      }),
     },
   ];
 };

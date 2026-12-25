@@ -55,6 +55,17 @@ export class GivenUs extends GivenShop {
     return {};
   }
 
+  /** Somebody signed in says that they work at a shop, or that it is theirs. */
+  async asks(o: { listing: string; email: string; name: string; says?: "owner" | "works_there" }) {
+    const { person } = await this.signedIn({ email: o.email, name: o.name });
+    const step = await this.deps.app.startClaim(
+      { userId: person.id, email: person.email },
+      { listingSlug: o.listing, name: o.name, says: o.says ?? "works_there" },
+    );
+    await this.deps.settle();
+    return { id: step.id, step: step.step };
+  }
+
   /** We compared the paper, read the message, or stood in the shop. */
   async claim({ listing, yes = true, note }: { listing: string; yes?: boolean; note?: string }) {
     const c = await this.deps.world.db

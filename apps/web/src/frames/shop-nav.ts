@@ -18,7 +18,8 @@ export type ShopEntry =
   | "Costs"
   | "Tax"
   | "Payouts"
-  | "Team";
+  | "Team"
+  | "Alerts";
 
 export interface MenuGroup {
   readonly name: "Work" | "Shop" | "Business" | "You";
@@ -42,6 +43,8 @@ const PAGE: Record<Exclude<ShopEntry, "Problems">, string> = {
   Tax: "tax",
   Payouts: "payouts",
   Team: "team",
+  // The same page. Whoever is not an owner finds only their own alerts there.
+  Alerts: "team",
 };
 const group = (
   name: MenuGroup["name"],
@@ -57,7 +60,7 @@ export function menuOf(work: Work): readonly MenuGroup[] {
   if (role === "accountant") return [group("Business", [...numbers, "Payouts"])];
   const lead = role !== "staff";
   const business = lead ? numbers : work.seesReview ? (["Review"] as const) : [];
-  const you = group("You", [role === "owner" && "Team"]);
+  const you = group("You", [role === "owner" ? "Team" : "Alerts"]);
   if (work.status === "page_only" || work.status === "onboarding") {
     return filled([group("Shop", ["Your page", lead && "Turn on orders"]), group("Business", business), you]);
   }

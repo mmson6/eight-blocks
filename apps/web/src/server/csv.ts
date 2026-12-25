@@ -1,0 +1,45 @@
+import "server-only";
+import { ApiError } from "@hereabouts/contracts";
+import { NextResponse } from "next/server";
+
+type Cell = string | number | null;
+
+/** A spreadsheet would run a text that begins like a formula. A name must never do that. */
+const safe = (text: string): string => (/^[=+\-@\t\r]/.test(text) ? `'${text}` : text);
+const cell = (value: Cell): string => {
+  if (value === null) return "";
+  if (typeof value === "number") return String(value);
+  return /[",\n\r]/.test(value) ? `"${safe(value).replaceAll('"', '""')}"` : safe(value);
+};
+
+/** Cents as a spreadsheet wants them: 284.28 */
+export const inDollars = (cents: number): number => cents / 100;
+
+/** A file that opens in Excel, Numbers and Sheets, also with names like Tomás. */
+export function csvFile(name: string, rows: readonly (readonly Cell[])[]): Response {
+  const text = rows.map((r) => r.map(cell).join(",")).join("\r\n");
+  return new Response(`\uFEFF${text}\r\n`, {
+    headers: {
+      "content-type": "text/csv; charset=utf-8",
+      "content-disposition": `attachment; filename="${name.replace(/[^\w.-]+/g, "-")}.csv"`,
+      "cache-control": "no-store",
+    },
+  });
+}
+
+/** For an address that gives a file: who has to sign in goes there, and what does not exist is a plain 404. */
+export async function fileFor(request: Request, work: () => Promise<Response>): Promise<Response> {
+  try {
+    return await work();
+  } catch (error) {
+    if (!(error instanceof ApiError)) throw error;
+    if (error.code === "sign_in") {
+      const back = new URL(request.url).pathname.replace(/\/csv$/, "");
+      return new NextResponse(null, {
+        status: 303,
+        headers: { location: `/signin?next=${encodeURIComponent(back)}` },
+      });
+    }
+    return new Response("Nothing is here.", { status: error.status || 502 });
+  }
+}
