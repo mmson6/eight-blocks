@@ -7,6 +7,7 @@ export {
   FakeLabels,
   FakeMailbox,
   FakePhone,
+  FakeReceiptReader,
   FakeSecrets,
   FakeTheirStore,
   FakeWebPages,

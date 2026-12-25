@@ -14,6 +14,7 @@ export type Block =
   | { readonly button: string; readonly to: string; readonly quiet?: boolean }
   | { readonly buttons: readonly { readonly label: string; readonly to: string }[] }
   | { readonly panel: string; readonly text: string }
+  | { readonly columns: readonly ColumnInMail[]; readonly alt: string }
   | { readonly line: true };
 
 export interface CoffeeInMail {
@@ -28,6 +29,15 @@ export interface MoneyInMail {
   readonly amount: string;
   /** `ours`: we pay it. `total`: the last line. */
   readonly kind?: "ours" | "total";
+}
+
+/** One bar of a small chart: the last one is dark. Below zero it hangs under the line. */
+export interface ColumnInMail {
+  /** "Apr 5". Empty: only some of them carry a day. */
+  readonly label: string;
+  readonly value: number;
+  /** "$1,007" */
+  readonly shown: string;
 }
 
 export interface Mail {
@@ -79,6 +89,49 @@ function button(label: string, to: string, quiet: boolean): string {
     ? `background:#FFFFFF;color:${C.ink};border:1px solid ${C.ink}`
     : `background:${C.accent};color:#FFFFFF;border:1px solid ${C.accent}`;
   return `<a href="${safe(to)}" style="display:block;${look};border-radius:26px;padding:14px 20px;text-align:center;${FONT};font-size:16px;line-height:22px;font-weight:600;text-decoration:none">${safe(label)}</a>`;
+}
+
+/** Bars out of table cells, because mail programs draw nothing else. */
+function columns(bars: readonly ColumnInMail[], alt: string): string {
+  const most = Math.max(1, ...bars.map((b) => b.value));
+  const least = Math.min(0, ...bars.map((b) => b.value));
+  const height = 120;
+  const above = Math.round((height * most) / (most - least));
+  const under = least < 0 ? height - above : 0;
+  const width = `${(100 / bars.length).toFixed(2)}%`;
+  const last = bars.length - 1;
+  const bar = (tall: number, i: number) =>
+    `<div style="height:${tall}px;background:${i === last ? C.accent : "#B9CDE4"};font-size:0;line-height:0">&nbsp;</div>`;
+  const cell = (inner: string, at: "bottom" | "top", style = "") =>
+    `<td width="${width}" valign="${at}" style="padding:0 2px;vertical-align:${at};${style}">${inner}</td>`;
+  const top = bars
+    .map((b, i) => {
+      const tall = b.value > 0 ? Math.max(2, Math.round((above * b.value) / most)) : 0;
+      const shown =
+        i === last
+          ? `<div style="${FONT};font-size:13px;line-height:18px;font-weight:600;color:${C.ink};text-align:right;white-space:nowrap">${safe(b.shown)}</div>`
+          : "";
+      return cell(`${shown}${tall ? bar(tall, i) : ""}`, "bottom", `height:${above + 18}px;`);
+    })
+    .join("");
+  const low = under
+    ? `<tr>${bars
+        .map((b, i) =>
+          cell(
+            b.value < 0 ? bar(Math.max(2, Math.round((under * b.value) / least)), i) : "",
+            "top",
+            `height:${under}px;`,
+          ),
+        )
+        .join("")}</tr>`
+    : "";
+  const labels = bars
+    .map(
+      (b) =>
+        `<td style="${FONT};font-size:12px;line-height:18px;color:${C.muted};padding:4px 0 0 2px;white-space:nowrap;border-top:1px solid ${C.line}"><div style="width:1px">${safe(b.label)}</div></td>`,
+    )
+    .join("");
+  return `<table role="img" aria-label="${safe(alt)}" width="100%" cellpadding="0" cellspacing="0" border="0" style="border-collapse:collapse;table-layout:fixed"><tr>${top}</tr>${low}<tr>${labels}</tr></table>`;
 }
 
 function html(block: Block): string {
@@ -152,6 +205,7 @@ function html(block: Block): string {
       ),
     );
   }
+  if ("columns" in block) return row(columns(block.columns, block.alt));
   if ("line" in block)
     return row(`<div style="border-top:1px solid ${C.line};font-size:0;line-height:0">&nbsp;</div>`);
   if ("small" in block) {
@@ -176,6 +230,7 @@ function text(block: Block): string {
   if ("button" in block) return `${block.button}: ${block.to}`;
   if ("buttons" in block) return block.buttons.map((b) => `${b.label}: ${b.to}`).join("\n");
   if ("panel" in block) return `${block.panel}\n${plain(block.text)}`;
+  if ("columns" in block) return `${block.alt}: ${block.columns.map((b) => b.shown).join(", ")}`;
   if ("line" in block) return "";
   return plain("small" in block ? block.small : block.text);
 }

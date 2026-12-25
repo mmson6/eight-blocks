@@ -7,12 +7,14 @@ import { HelperSilent } from "../ports/helper-silent";
 import type { LabelReader, LabelWords } from "../ports/label-reader";
 import { NotSigned } from "../ports/payment-gateway";
 import type { PhoneCaller } from "../ports/phone-caller";
+import type { ReceiptReader } from "../ports/receipt-reader";
 import type { Secrets } from "../ports/secrets";
 import type { Address, AddressAnswer, BoxNews, LabelBought, ShippingLabels } from "../ports/shipping-labels";
 import type { TheirStore } from "../ports/their-store";
 import type { WebPages } from "../ports/web-pages";
 import { cents } from "../shared/money";
 import { type PlainDate, plainDate } from "../shared/plain-date";
+import type { ReceiptWords } from "../use-cases/numbers/desk";
 
 export interface SentEmail extends Email {
   readonly id: string;
@@ -182,6 +184,17 @@ export class FakeLabelReader implements LabelReader {
   label: LabelWords | null = null;
   async read() {
     return this.label;
+  }
+}
+
+/** Reads what a test wrote on the receipt. */
+export class FakeReceiptReader implements ReceiptReader {
+  works = true;
+  silent = false;
+  words: ReceiptWords | null = null;
+  async read() {
+    if (this.silent) throw new HelperSilent("Reader");
+    return this.words;
   }
 }
 

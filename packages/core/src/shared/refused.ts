@@ -17,6 +17,8 @@ export type RefusedCode =
   | "does_not_ship_there"
   | "code_wrong"
   | "too_often"
+  /** A number that looks like a slip. The same again with `sure` is saved. */
+  | "are_you_sure"
   | "helper_silent"
   | "closed_for_a_moment";
 

@@ -16,6 +16,7 @@ import {
   FakePayments,
   FakePayouts,
   FakePhone,
+  FakeReceiptReader,
   FakeTheirStore,
   FakeWebPages,
 } from "@hereabouts/testing";
@@ -42,6 +43,7 @@ export interface FakeOutside extends Outside {
   readonly geocoder: FakeGeocoder;
   readonly theirStore: FakeTheirStore;
   readonly labelReader: FakeLabelReader;
+  readonly receiptReader: FakeReceiptReader;
 }
 
 /** Everything outside is a working fake, except the database. It is always a real one. */
@@ -74,6 +76,7 @@ export function fakeOutside(o: {
     // Nothing but bytes goes in, so the real one is no trouble in a test.
     sheets: makeSheets(),
     labelReader: new FakeLabelReader(),
+    receiptReader: new FakeReceiptReader(),
     payouts,
     phone: new FakePhone(),
     webPages: new FakeWebPages(),

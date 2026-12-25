@@ -44,6 +44,7 @@ import {
 import type { Who } from "../../shared/who";
 import type { Tx } from "../tx";
 import type { Desk, NumbersShop, RegularRow } from "./desk";
+import { seasonOf } from "./season";
 
 // Opens the numbers of one shop for one page: what is on the desk, the book, and what comes next. Each part is worked
 // out once and only when a page asks for it.
@@ -412,7 +413,7 @@ export async function openNumbers(tx: Tx, shopId: string, now: Date) {
           const on = nextDue(r, today);
           return on ? [{ id: r.id, name: r.name, cents: regularNow(desk, r).amount, on }] : [];
         }),
-      seasons: [],
+      seasons: season()?.steps.map((x) => ({ what: x.what, on: x.on })) ?? [],
       oddBatches: recent.flatMap((b) => {
         const range = usualLossOf(b.coffeeId);
         if (!range || !isUnusual(b, range) || lossOf(b) < range.highBps) return [];
@@ -446,6 +447,8 @@ export async function openNumbers(tx: Tx, shopId: string, now: Date) {
       hasBills: hasBills(desk),
     });
   });
+  const season = once(() => seasonOf(book, shop, desk, lots));
+
   /** Never more than three. What was answered stays away for a while. */
   const three = once(async (): Promise<FoundStep[]> => {
     const found = await steps();
@@ -478,6 +481,7 @@ export async function openNumbers(tx: Tx, shopId: string, now: Date) {
     bank,
     people,
     usualLossOf,
+    season,
     steps,
     three,
   };

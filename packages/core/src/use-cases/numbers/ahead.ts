@@ -14,19 +14,9 @@ import {
   type PlanEvent,
 } from "../../business/outlook";
 import { batchesFor, isUnusual, LOSS_OF_LEVEL_BPS, lossOf } from "../../business/roast-loss";
-import { type SeasonPlan, seasonPlan } from "../../business/season-plan";
 import { aheadTitle, cashTitle, expectTitle, greenTitle, seasonTitle } from "../../business/titles";
-import { arrival } from "../../orders/arrival";
 import { type Cents, cents } from "../../shared/money";
-import {
-  addDays,
-  daysBetween,
-  mondayOf,
-  monthOf,
-  type PlainDate,
-  plainDate,
-  weekday,
-} from "../../shared/plain-date";
+import { addDays, daysBetween, mondayOf, monthOf, type PlainDate, weekday } from "../../shared/plain-date";
 import { NotFound } from "../../shared/refused";
 import type { OpenNumbers } from "./open";
 import { isShopCost, nextDue, PLAN_WEEKS, regularNow } from "./open";
@@ -894,7 +884,7 @@ export async function cashPage(at: OpenNumbers) {
 
 /** What last year looked like, and what to get ready for this one (Web 16.13). */
 export async function seasonsPage(at: OpenNumbers) {
-  const plan = seasonOf(at);
+  const plan = at.season();
   if (!plan) {
     return { ready: false as const, months: at.book.monthsWithNumbers().length };
   }
@@ -910,29 +900,3 @@ export async function seasonsPage(at: OpenNumbers) {
   };
 }
 const percent = (share: number | null): number | null => (share === null ? null : Math.round(share * 100));
-
-export function seasonOf(at: OpenNumbers): SeasonPlan | null {
-  const { shop, desk, book } = at;
-  const year = Number(book.today.slice(0, 4));
-  const printer = desk.expenses.find((e) => e.category === "bags_labels")?.paidTo;
-  const known = desk.suppliers.find((s) => s.name === printer);
-  // The last roast whose box is there on December 23, with three days in the mail.
-  let lastRoast: PlainDate | null = null;
-  const holidays = shop.tax?.rules.holidays ?? [];
-  for (
-    let d = plainDate(`${year}-12-23`);
-    lastRoast === null && d > plainDate(`${year}-12-08`);
-    d = addDays(d, -1)
-  ) {
-    if (!shop.roastDays.includes(weekday(d))) continue;
-    if (arrival(addDays(d, 1), { min: 2, max: 3 }, holidays).until < plainDate(`${year}-12-24`))
-      lastRoast = d;
-  }
-  return seasonPlan(book, {
-    printerDays: known?.leadDays ?? 35,
-    importerDays: Math.max(12, ...at.lots.map((l) => l.leadDays)),
-    machine: shop.machine,
-    roastDaysAWeek: shop.roastDays.length,
-    lastRoast,
-  });
-}

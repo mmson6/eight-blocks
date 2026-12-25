@@ -19,8 +19,8 @@ import type { At, WorkPageDeps } from "./work";
 
 // The team, what each of them hears, and the pages of leaving and of the yearly question (Web 9.4, 9.6, 9.7, 9.9, 6.22).
 
-/** Everything is on until somebody switches it off, except one email a day instead of one for each order. */
-const OFF_AT_FIRST: readonly AlertTopic[] = ["new_orders_daily"];
+/** Everything is on until somebody switches it off, except one email a day and two lines of the Monday review. */
+const OFF_AT_FIRST: readonly AlertTopic[] = ["new_orders_daily", "regular_quiet", "green_price"];
 const TOPICS: readonly AlertTopic[] = [
   "new_order_each",
   "new_orders_daily",

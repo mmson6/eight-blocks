@@ -36,6 +36,7 @@ export type { LabelReader, LabelWords } from "./ports/label-reader";
 export * from "./ports/payment-gateway";
 export * from "./ports/payout-gateway";
 export type { PhoneCaller } from "./ports/phone-caller";
+export type { ReceiptReader } from "./ports/receipt-reader";
 export type { Secrets } from "./ports/secrets";
 export type { Sheets } from "./ports/sheets";
 export * from "./ports/shipping-labels";
@@ -86,7 +87,15 @@ export * from "./problems/proof";
 export * from "./problems/tips";
 export type { Clock } from "./shared/clock";
 export { atLocal, localTime } from "./shared/local-time";
-export { applyRate, assertBps, type Cents, cents, dollarsThatAddUp, formatUsd } from "./shared/money";
+export {
+  applyRate,
+  assertBps,
+  type Cents,
+  cents,
+  dollarsThatAddUp,
+  formatUsd,
+  shareOut,
+} from "./shared/money";
 export * from "./shared/period";
 export {
   addDays,
@@ -102,6 +111,7 @@ export {
   weekday,
 } from "./shared/plain-date";
 export { ChangedMeanwhile, NotFound, Refused, type RefusedCode } from "./shared/refused";
+export { amountOf, type Sheet, whenOf } from "./shared/sheet";
 export { SYSTEM, VISITOR, type Who } from "./shared/who";
 export * from "./shelf/at-home";
 export * from "./use-cases/asks";
@@ -113,7 +123,18 @@ export * from "./use-cases/joining/setup";
 export * from "./use-cases/lists";
 export * from "./use-cases/menu";
 export * from "./use-cases/money/payouts";
+export * from "./use-cases/numbers/ahead";
+export * from "./use-cases/numbers/costs";
 export * from "./use-cases/numbers/desk";
+export * from "./use-cases/numbers/green-coffee";
+export * from "./use-cases/numbers/jobs";
+export * from "./use-cases/numbers/open";
+export * from "./use-cases/numbers/paying";
+export * from "./use-cases/numbers/review";
+export * from "./use-cases/numbers/sending";
+export * from "./use-cases/numbers/setup";
+export * from "./use-cases/numbers/steps-named";
+export * from "./use-cases/numbers/typing";
 export * from "./use-cases/orders/boxes";
 export * from "./use-cases/orders/choose";
 export * from "./use-cases/orders/clock";

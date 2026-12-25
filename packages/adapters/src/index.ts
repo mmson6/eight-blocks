@@ -22,7 +22,7 @@ export { makePostgresUnit, makeTx, type UnitDeps } from "./postgres/unit";
 export { makeSecrets } from "./secrets";
 export * from "./services/alarm";
 export * from "./services/census";
-export { type ClaudeSettings, makeLabelReader } from "./services/claude";
+export { type ClaudeSettings, makeLabelReader, makeReceiptReader } from "./services/claude";
 export * from "./services/easypost";
 export * from "./services/pictures";
 export * from "./services/r2";

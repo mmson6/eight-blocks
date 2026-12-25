@@ -14,6 +14,8 @@ const Env = z.object({
   POSTAL_ADDRESS: text,
   MAIL_FROM: z.string().default("Hereabouts <hello@hereabouts.coffee>"),
   MAIL_REPLY_TO: z.string().default("help@hereabouts.coffee"),
+  /** Invoices sent to "name of the shop"@this domain wait on the costs page. */
+  MAIL_COSTS_DOMAIN: text,
   RESEND_API_KEY: text,
   STRIPE_SECRET_KEY: text,
   STRIPE_PUBLISHABLE_KEY: text,
@@ -49,7 +51,7 @@ export interface Config {
   readonly filesUrl: string;
   readonly authSecret: string;
   readonly postalAddress: string;
-  readonly mail: { readonly from: string; readonly replyTo: string };
+  readonly mail: { readonly from: string; readonly replyTo: string; readonly costsDomain: string | null };
   readonly resend: string | null;
   readonly stripe: { readonly secret: string; readonly publishable: string; readonly webhook: string } | null;
   readonly easypost: { readonly key: string; readonly webhook: string } | null;
@@ -98,7 +100,7 @@ export function loadConfig(source: NodeJS.ProcessEnv = process.env): Config {
     filesUrl: env.FILES_URL.replace(/\/$/, ""),
     authSecret: env.AUTH_SECRET ?? "only-for-development-and-tests-0123456789",
     postalAddress: env.POSTAL_ADDRESS ?? "Hereabouts LLC, PO Box 100, Chicago, IL 60647",
-    mail: { from: env.MAIL_FROM, replyTo: env.MAIL_REPLY_TO },
+    mail: { from: env.MAIL_FROM, replyTo: env.MAIL_REPLY_TO, costsDomain: env.MAIL_COSTS_DOMAIN ?? null },
     resend: env.RESEND_API_KEY ?? null,
     stripe:
       env.STRIPE_SECRET_KEY && env.STRIPE_PUBLISHABLE_KEY && env.STRIPE_WEBHOOK_SECRET

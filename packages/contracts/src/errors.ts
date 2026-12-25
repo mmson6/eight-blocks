@@ -27,6 +27,8 @@ export const ERROR_STATUS = {
   code_wrong: 422,
   update_needed: 426,
   too_often: 429,
+  /** A number that looks like a slip. The page asks once, and the same call with `sure` is saved. */
+  are_you_sure: 409,
   pricing_config: 500,
   internal: 500,
   /** Another service does not answer. Nothing has happened, or we do not know yet: the answer says which. */

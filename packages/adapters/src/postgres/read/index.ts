@@ -4,6 +4,7 @@ import { readMe } from "./account";
 import { readCheckout } from "./checkout";
 import { makeJoiningPages } from "./joining";
 import { makeMoneyPages } from "./money";
+import { makeNumbersPages } from "./numbers";
 import { makeOrderPages } from "./orders";
 import { makeShelfPages } from "./shelf";
 import { makeShopPages } from "./shop";
@@ -34,6 +35,7 @@ export function makePages({ database, clock, secrets, config }: PageDeps) {
     team: makeTeamPages({ database, clock, secrets }),
     money: makeMoneyPages({ database, clock, secrets }),
     joining: makeJoiningPages({ database, clock, secrets }),
+    numbers: makeNumbersPages({ database }),
   };
 }
 export type Pages = ReturnType<typeof makePages>;

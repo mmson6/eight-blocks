@@ -53,6 +53,11 @@ export const JOBS: readonly JobSpec[] = [
   { name: "who_may_sell", next: atNight(9, 0), run: (app) => app.askWhoMaySell() },
   { name: "is_this_still_right", next: everyMinutes(60), run: (app) => app.askDetails() },
   { name: "shops_that_leave", next: atNight(9, 20), run: (app) => app.finishLeaving() },
+  // The owner's numbers. Asked often, because it is Monday, seven o'clock, at a different moment in each time zone.
+  { name: "numbers_of_the_week", next: everyMinutes(10), run: (app) => app.numbersJobs.weeks() },
+  { name: "numbers_of_the_month", next: everyMinutes(30), run: (app) => app.numbersJobs.months() },
+  { name: "numbers_of_the_day", next: everyMinutes(30), run: (app) => app.numbersJobs.days() },
+  { name: "files_nobody_opened", next: atNight(9, 40), run: (app) => app.numbersJobs.tidy() },
 ];
 
 export interface Worker {
@@ -97,6 +102,18 @@ export function makeWorker(app: App, log: WorkerLog): Worker {
       case "alarm":
         await app.ringAlarm(about);
         return null;
+      // From the job that counts the owner's numbers. It names the shop, ids and days, and nothing else.
+      case "week_ready":
+      case "month_ready":
+      case "number_missing":
+      case "order_green":
+      case "tax_date":
+      case "batch_loss":
+      case "cash_low": {
+        const { roastery_id: shopId, ...days } = payload as Record<string, string>;
+        const result = await app.sendMail(kind, { ...days, shopId: shopId ?? "" });
+        return result === "sent" ? null : result.waitUntil;
+      }
       default:
         throw new Error(`Nobody handles a message of the kind "${kind}"`);
     }

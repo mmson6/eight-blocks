@@ -18,6 +18,7 @@ import {
   type FileStore,
   type Geocoder,
   type LabelReader,
+  lookWith,
   makeAcceptWelcome,
   makeAddCoffee,
   makeAddDaysOff,
@@ -104,6 +105,11 @@ import {
   makeMarkReady,
   makeMoveRoast,
   makeNotMyOrder,
+  makeNumbersGreen,
+  makeNumbersJobs,
+  makeNumbersPaying,
+  makeNumbersSending,
+  makeNumbersTyping,
   makeOpenBankForm,
   makeOpenReceipt,
   makeOpenRoastsAhead,
@@ -185,6 +191,7 @@ import {
   type PayoutGateway,
   type PhoneCaller,
   type Pictures,
+  type ReceiptReader,
   type Secrets,
   type Sheets,
   type ShippingLabels,
@@ -194,6 +201,7 @@ import {
 import { type AwilixContainer, asFunction, asValue, createContainer, InjectionMode } from "awilix";
 import type { Config } from "./config";
 import { makeSendMail } from "./mail/mail-room";
+import { makeSendRegularNote } from "./mail/regular-note";
 import { makeRingAlarm } from "./ring-alarm";
 import { makeSignInEvents } from "./sign-in-events";
 
@@ -218,6 +226,7 @@ export interface Outside {
   readonly theirStore: TheirStore;
   readonly sheets: Sheets;
   readonly labelReader: LabelReader;
+  readonly receiptReader: ReceiptReader;
   readonly phone: PhoneCaller;
   readonly webPages: WebPages;
   /** Only the tests add something here. */
@@ -367,6 +376,15 @@ const parts = {
   sendPayoutAgain: makeSendPayoutAgain,
   payoutNews: makePayoutNews,
   shopAccountNews: makeShopAccountNews,
+
+  // The owner's numbers
+  lookAtNumbers: lookWith,
+  numbersTyping: makeNumbersTyping,
+  numbersGreen: makeNumbersGreen,
+  numbersPaying: makeNumbersPaying,
+  numbersSending: makeNumbersSending,
+  numbersJobs: makeNumbersJobs,
+  sendRegularNote: makeSendRegularNote,
 
   // From a page to a shop, and away again
   startClaim: makeStartClaim,

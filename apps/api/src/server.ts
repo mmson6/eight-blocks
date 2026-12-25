@@ -30,6 +30,7 @@ import { findingRoutes } from "./routes/finding";
 import { joiningRoutes } from "./routes/joining";
 import { machineRoutes } from "./routes/machines";
 import { moneyRoutes } from "./routes/money";
+import { numbersRoutes } from "./routes/numbers";
 import { opsRoutes } from "./routes/ops";
 import { orderRoutes } from "./routes/orders";
 import { placeRoutes } from "./routes/place";
@@ -198,6 +199,7 @@ export async function buildServer({ app, close, logger }: BuildServerOptions) {
   teamRoutes(open, app);
   moneyRoutes(open, app);
   joiningRoutes(open, app);
+  numbersRoutes(open, app);
 
   server.get("/openapi.json", { schema: { hide: true } }, () => server.swagger());
   server.addHook("onClose", close);

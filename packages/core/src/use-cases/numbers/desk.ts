@@ -3,12 +3,14 @@ import type { CostKind } from "../../business/costs";
 import type { Facts, OwnPlace, SoldWhat } from "../../business/facts";
 import type { DaysOff, PlanEvent } from "../../business/outlook";
 import type { PersonOfShop, Purchase } from "../../business/people";
+import type { NameMeans, SalesSource } from "../../business/sales-file";
 import type { StepAnswer, StepKind } from "../../business/steps";
 import type { SalesTaxRules } from "../../business/tax";
 import type { TaxRate } from "../../pricing/tax-rate";
 import type { Cents } from "../../shared/money";
 import type { FilesEvery } from "../../shared/period";
 import type { PlainDate } from "../../shared/plain-date";
+import type { Sheet } from "../../shared/sheet";
 
 // What lies on the owner's desk: everything typed, counted and decided for the pages 15 to 18. The book is opened from
 // `Facts`; this is the rest, row by row, as the pages show and change it.
@@ -208,6 +210,64 @@ export interface Desk {
   readonly shelf: readonly { readonly sizeId: string; readonly on: PlainDate; readonly bags: number }[];
 }
 
+/** A file with orders or roasts, until everything in it is here. */
+export interface BusinessFile {
+  readonly id: string;
+  readonly kind: "sales" | "roast_log";
+  readonly place: OwnPlace | null;
+  readonly source: SalesSource;
+  readonly name: string;
+  readonly on: PlainDate;
+  /** Null: it is done, and its lines are gone. */
+  readonly sheet: Sheet | null;
+  readonly brought: number;
+}
+/** What the shop said about a file last time. */
+export interface FileMemory {
+  /** The title of the column for each meaning. */
+  readonly columns: Readonly<Record<string, string>>;
+  readonly names: Readonly<Record<string, NameMeans>>;
+}
+export interface BroughtOrder {
+  readonly id: string;
+  readonly at: Date;
+  readonly cents: Cents;
+  readonly person: {
+    readonly email: string;
+    readonly name: string | null;
+    readonly mayWrite: boolean;
+  } | null;
+  readonly mailed: boolean;
+  readonly freePostage: boolean;
+  readonly lines: readonly {
+    readonly coffeeId: string | null;
+    readonly name: string;
+    readonly what: SoldWhat;
+    readonly grams: number | null;
+    readonly quantity: number;
+    readonly cents: Cents;
+  }[];
+}
+/** Somebody who may get one message. */
+export interface RegularAddress {
+  readonly ownCustomerId: string | null;
+  readonly userId: string | null;
+  readonly email: string;
+  readonly name: string | null;
+}
+
+export interface StartedShop {
+  readonly id: string;
+  readonly timeZone: string;
+  /** The last week that has a review. */
+  readonly reviewed: PlainDate | null;
+  /** When somebody last typed a number or sent a file. */
+  readonly changedAt: Date | null;
+}
+/** What the job tells the worker (docs/JOBS_AND_MESSAGES.md, part 3). */
+export type NumbersNews =
+  "week_ready" | "month_ready" | "number_missing" | "order_green" | "tax_date" | "batch_loss" | "cash_low";
+
 /** What the pages need to know about the shop itself. */
 export interface NumbersShop {
   readonly id: string;
@@ -373,6 +433,8 @@ export interface Numbers {
     at: Date,
   ): Promise<void>;
   loss(shopId: string, coffeeId: string, lossBps: number, from: "typed" | "weighed", at: Date): Promise<void>;
+  /** What a pound costs from this day on. How many pounds came, nobody said. */
+  price(shopId: string, lotId: string, centsPerLb: Cents, on: PlainDate, by: string, at: Date): Promise<void>;
   packaging(shopId: string, sizeId: string, amount: Cents, at: Date): Promise<void>;
   /** One number for a place and some days. What was typed for these days before is gone. */
   total(
@@ -553,4 +615,86 @@ export interface Numbers {
     at: Date,
   ): Promise<void>;
   openedReview(shopId: string, week: PlainDate, at: Date): Promise<void>;
+
+  keepFile(
+    shopId: string,
+    f: Pick<BusinessFile, "kind" | "place" | "source" | "name"> & { readonly sheet: Sheet },
+    by: string,
+    at: Date,
+  ): Promise<string>;
+  openFile(shopId: string, id: string): Promise<BusinessFile>;
+  dropFile(shopId: string, id: string): Promise<void>;
+  fileMemory(shopId: string, kind: BusinessFile["kind"], source: SalesSource): Promise<FileMemory>;
+  rememberFile(
+    shopId: string,
+    kind: BusinessFile["kind"],
+    source: SalesSource,
+    memory: FileMemory,
+    at: Date,
+  ): Promise<void>;
+  /** Which of these are here already: numbers of orders, or batches. */
+  hereAlready(
+    shopId: string,
+    of: { readonly place: OwnPlace } | "batches",
+    ids: readonly string[],
+  ): Promise<ReadonlySet<string>>;
+  /** Orders that are here stay as they are. Returns how many are new. */
+  bringOrders(
+    shopId: string,
+    fileId: string,
+    place: OwnPlace,
+    orders: readonly BroughtOrder[],
+    at: Date,
+  ): Promise<number>;
+  /** Its lines go away. The days it speaks for have a number now, and what was typed for them is gone. */
+  finishFile(
+    shopId: string,
+    id: string,
+    o: { readonly brought: number; readonly from: PlainDate | null; readonly until: PlainDate | null },
+    at: Date,
+  ): Promise<void>;
+
+  /** Shops that have begun, for the nightly job. */
+  started(): Promise<readonly StartedShop[]>;
+  /** The newest edition of a week, as it was shown. */
+  snapshot(
+    shopId: string,
+    week: PlainDate,
+  ): Promise<{ readonly edition: number; readonly preparedAt: Date; readonly numbers: unknown } | null>;
+  saveSnapshot(
+    shopId: string,
+    r: {
+      readonly week: PlainDate;
+      readonly edition: number;
+      readonly numbers: unknown;
+      readonly missing: readonly string[];
+    },
+    at: Date,
+  ): Promise<void>;
+  /** A message about the numbers. It names the shop, ids and days: the database refuses anything else. */
+  tell(kind: NumbersNews, shopId: string, about: Readonly<Record<string, string>>, at: Date): Promise<void>;
+  /** Files that nobody looked at again. */
+  tidyFiles(before: Date): Promise<number>;
+
+  /** What stands behind a line of the list of regulars. Null: this person never allowed a message. */
+  regular(shopId: string, person: string): Promise<RegularAddress | null>;
+  /** The row that allows it. The database refuses somebody who said stop, and a second message within 90 days. */
+  writeToRegular(
+    shopId: string,
+    to: RegularAddress & { readonly emailHash: string },
+    m: { readonly body: string; readonly withUsual: boolean },
+    by: string,
+    at: Date,
+  ): Promise<string>;
+
+  /** One of us may look, until then. Null: nobody may. */
+  letIn(shopId: string): Promise<{ readonly until: Date } | null>;
+  allow(shopId: string, by: string, until: Date): Promise<void>;
+  shutOut(shopId: string, at: Date): Promise<void>;
+  /** "Shopify", "Square" and "bank": who asked to be told. */
+  wants(shopId: string): Promise<readonly string[]>;
+  /** The address for a calendar program. A new one ends the one before. */
+  calendar(shopId: string, userId: string, tokenHash: string, at: Date): Promise<void>;
+  /** To whom an address for a calendar belongs. Null: it was ended, or there never was one. */
+  calendarOf(tokenHash: string): Promise<{ readonly shopId: string; readonly userId: string } | null>;
 }

@@ -1,4 +1,12 @@
-import { type Address, addDays, boxOf, boxPrice, localTime, type PlainDate } from "@hereabouts/core";
+import {
+  type Address,
+  type AlertTopic,
+  addDays,
+  boxOf,
+  boxPrice,
+  localTime,
+  type PlainDate,
+} from "@hereabouts/core";
 import type { Scoped } from "../actor";
 import { loadShops } from "../menu";
 
@@ -195,7 +203,7 @@ const bestOf = (roastedOn: PlainDate | null, from: number | null, until: number 
 export async function shopPeople(
   trx: Scoped,
   roasteryId: string,
-  topic: "new_order_each" | "problem" | "pickup_waiting" | "monday_review" | null,
+  topic: AlertTopic | null,
   roles: readonly ("owner" | "manager" | "staff" | "accountant")[],
 ): Promise<{ readonly userId: string; readonly email: string; readonly name: string }[]> {
   const rows = await trx

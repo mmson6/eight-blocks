@@ -191,7 +191,8 @@ export function openBook(facts: Facts) {
     if (!lot) return null;
     const count = [...lot.counts].filter((c) => c.on <= on).sort((a, b) => (a.on < b.on ? 1 : -1))[0];
     const came = lot.arrived.filter((a) => a.arrivedOn <= on && (!count || a.arrivedOn > count.on));
-    if (!count && came.length === 0) return null;
+    // A price alone says nothing about how much is there.
+    if (!count && came.every((a) => a.pounds === 0)) return null;
     const first = came.reduce((d, a) => (a.arrivedOn < d ? a.arrivedOn : d), on);
     const since = count?.on ?? addDays(first, -1);
     const used = facts.coffees.reduce((n, c) => {

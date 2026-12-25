@@ -4,6 +4,7 @@ import {
   type Clock,
   type EmailSender,
   localTime,
+  type lookWith,
   type Secrets,
   type StopTopic,
   stopToken,
@@ -13,9 +14,12 @@ import type { Config } from "../config";
 import { accountMails } from "./account-mails";
 import { askedMails } from "./asked-mails";
 import { joiningMails } from "./joining-mails";
+import { numbersMails } from "./numbers-mails";
 import { orderMails } from "./order-mails";
 import { problemMails } from "./problem-mails";
 import { shopMails } from "./shop-mails";
+
+type LookAtNumbers = ReturnType<typeof lookWith>;
 
 /** One email, ready to be written, for one person. */
 export interface Outgoing {
@@ -39,6 +43,8 @@ export interface MailContext {
   readonly config: Config;
   readonly secrets: Secrets;
   readonly photo: (key: string | null) => string | null;
+  /** The owner's numbers, for an email about them. Only `numbers-mails.ts` asks for them. */
+  readonly numbers: LookAtNumbers;
 }
 
 /** Reads what is true now and writes the emails that belong to it. Nothing comes back if it is not true any more. */
@@ -54,6 +60,7 @@ const MAILS: Readonly<Record<string, WriteMail>> = {
   ...askedMails,
   ...accountMails,
   ...joiningMails,
+  ...numbersMails,
 };
 
 export type SendMail = (
@@ -67,6 +74,7 @@ export interface SendMailDeps {
   readonly secrets: Secrets;
   readonly database: Database;
   readonly mailbox: EmailSender;
+  readonly lookAtNumbers: LookAtNumbers;
 }
 
 /** `market.notice_from_hour` and `notice_until_hour` hold the same numbers for everybody today. */
@@ -85,7 +93,14 @@ function afterTheNight(now: Date, timeZone: string): Date | null {
  * Puts an email together when it is sent, not when it was planned, and sends it once. Ids come from the outbox,
  * everything else is read again here.
  */
-export function makeSendMail({ config, clock, secrets, database, mailbox }: SendMailDeps): SendMail {
+export function makeSendMail({
+  config,
+  clock,
+  secrets,
+  database,
+  mailbox,
+  lookAtNumbers,
+}: SendMailDeps): SendMail {
   const look = { webUrl: config.webUrl, postalAddress: config.postalAddress };
   const system = { kind: "system" } as const;
   const isStopped = (email: string, topic: StopTopic, roasteryId: string | null) =>
@@ -115,7 +130,15 @@ export function makeSendMail({ config, clock, secrets, database, mailbox }: Send
     const now = clock.now();
     const outgoing = await withActor(database, system, (trx) =>
       write(
-        { trx, now, clock, config, secrets, photo: (key) => (key ? `${config.filesUrl}/${key}` : null) },
+        {
+          trx,
+          now,
+          clock,
+          config,
+          secrets,
+          photo: (key) => (key ? `${config.filesUrl}/${key}` : null),
+          numbers: lookAtNumbers,
+        },
         about,
       ),
     );

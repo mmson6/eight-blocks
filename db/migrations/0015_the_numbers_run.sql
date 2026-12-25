@@ -221,3 +221,38 @@ create function calendar_of(token text) returns table (roastery_id uuid, user_id
   $$;
 revoke all on function calendar_of(text) from public;
 grant execute on function calendar_of(text) to hb_app;
+
+-- ---------------------------------------------------------------------------
+-- 6. What a pound costs, before anybody says how many pounds came (Web 18.2)
+-- ---------------------------------------------------------------------------
+-- 0 pounds: only the price is known. Such a line tells what beans cost, and never how much green is there.
+alter table green_purchase drop constraint green_purchase_pounds_check;
+alter table green_purchase add constraint green_purchase_pounds_check check (pounds >= 0);
+
+-- ---------------------------------------------------------------------------
+-- 7. One message to a regular who went quiet (Web 15.8)
+-- ---------------------------------------------------------------------------
+-- The list of regulars knows a person by a fingerprint. Only when an owner or a manager writes to one of them does it
+-- become an address: of their own customer who allowed it, or of somebody whom they brought here and who follows them.
+create function app_regular(shop uuid, person text)
+  returns table (own_customer_id uuid, user_id text, email text, name text)
+  language sql stable security definer
+  set search_path = public, pg_temp
+  as $$
+    select * from (
+      select c.id, null::text, c.email::text, c.name
+      from own_customer c
+      where c.roastery_id = shop and c.may_write and md5(lower(c.email::text) || shop::text) = person
+      union all
+      select null::uuid, u.id, u.email, u.name
+      from roastery_follow f
+      join auth_user u on u.id = f.user_id
+      where f.roastery_id = shop and md5(lower(u.email) || shop::text) = person
+        and exists (select 1 from orders o where o.roastery_id = shop and o.user_id = u.id and o.acquisition = 'roastery'
+                    and o.status <> 'draft')
+    ) x
+    where shop = any (app_roastery_ids('manager'))
+    limit 1
+  $$;
+revoke all on function app_regular(uuid, text) from public;
+grant execute on function app_regular(uuid, text) to hb_app;

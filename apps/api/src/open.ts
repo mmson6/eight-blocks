@@ -18,6 +18,13 @@ export interface Call<E extends EndpointSpec> extends Entered {
   readonly reply: FastifyReply;
 }
 
+/** What a handler may hand back: the same shape, also if it promises not to change it. */
+type Told<T> = T extends readonly (infer U)[]
+  ? readonly Told<U>[]
+  : T extends object
+    ? { readonly [K in keyof T]: Told<T[K]> }
+    : T;
+
 /** Every endpoint that is open. The tests send a stranger to each of them. */
 export type Opened = EndpointSpec[];
 
@@ -28,7 +35,7 @@ export type Opened = EndpointSpec[];
 export function opener(server: FastifyInstance, app: App, opened: Opened) {
   return function open<const E extends EndpointSpec>(
     spec: E,
-    handle: (call: Call<E>) => Promise<AnswerOf<E>>,
+    handle: (call: Call<E>) => Promise<Told<AnswerOf<E>>>,
   ) {
     opened.push(spec);
     server.route({
