@@ -45,7 +45,7 @@ Every other answer has the shape `{ error: { code, message } }`. The codes stand
 | `POST /roasters/{slug}/follow` | “Hear before each roast”, with only an email and no account (`email_follow`) | 1.12 |  |
 | `POST /concerns` | Report a roastery. Who calls instead is typed in by one of us (`came_by`) | 11.8, 11.12 | 3.36 |
 | `GET /stop/{token}`<br>`POST, DELETE /stop/{token}` | “Stop these emails”: what the link stands for, stop, and take it back. No sign-in, and the link never runs out. The “Unsubscribe” button of the mail program calls it too | 4.12 |  |
-| `GET /status` | Switches, banner, oldest app version allowed | 11.6 | 10.3, 10.5 |
+| `GET /status` | Whether orders are stopped, the line on every page, the oldest app version allowed, from when our terms count and what comes next, and for each city the numbers it promises (`CityPromises`) | 11.6, 11.2, 11.9 | 10.3, 10.5 |
 
 ## Bag and paying: `/v1/shop`
 
@@ -180,9 +180,13 @@ Every other answer has the shape `{ error: { code, message } }`. The codes stand
 | `/listing-activity`<br>`POST /listings/{id}/contacts` | Who to call next (most asked for first, then most viewed), and when we last wrote, called or came by | 10.11, 10.12 |  |
 | `GET /fees, GET /fees/try`<br>`POST /fee-plans, PUT, DELETE /fee-plans/{family}, POST /fee-plans/{family}/take-back` | Every plan with what is coming, and one order as a shop would sell it on a day. Other rates are the next version with a first day: a higher one writes to the shops first, and starts 30 days later at the earliest (`firstDayOf`) | 10.13 |  |
 | `POST /agreements/text, POST /agreements, POST /agreements/{version}/take-back` | The full text as a PDF, then the version with what is different and its first day | 10.13 |  |
-| `/promos, /points-policy, each with /simulate` | The first-order discount and what points are worth, with a try-out | 10.14 |  |
-| `/ledger, /payout-runs` | Money | 10.15 |  |
-| `/markets, /tax-rates, /staff, /audit-log, /switches` | Cities with the rules of each (the number columns of `market`), the sales tax of each town (`sales_tax_rate`), our own people, what was changed, and the switches | 10.16, 10.17, 10.22 |  |
+| `GET, PUT /discount, POST /discount/stop` | The first-order discount: what counts now, what comes, and what it cost in 30 days | 10.14 |  |
+| `GET /money, POST /money/days/{day}/settle, GET /ledger` | What we hold, what goes out, what is ours, every entry of the books, a day on which the payment company says something else, and one month for the accountant | 10.15 |  |
+| `GET, POST /cities, PUT /cities/{slug}, PUT /cities/{slug}/rules/{rule}, POST /cities/{slug}/open` | Cities with the rules of each (the number columns of `market`), and what a planned one still lacks | 10.16 |  |
+| `POST /tax-towns, POST /mail-holidays, DELETE /mail-holidays/{day}` | A town looked up at its state: the same rates, or others from a day on. Days without mail | 10.16 |  |
+| `POST /terms, POST /terms/take-back` | The letter to everybody with an account, 30 days before our terms change | 10.13 |  |
+| `GET, POST /staff, PUT, DELETE /staff/{email}, POST /staff/{email}/forget-passkey, GET /log` | Our own people, and who changed what | 10.17 |  |
+| `GET /switches, PUT /switches/{key}, PUT /banner, PUT /oldest-app` | What is off on a bad day, by whom and why, one line on every page, and the oldest app that may order | 10.22 |  |
 
 ## Later
 

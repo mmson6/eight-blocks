@@ -62,7 +62,7 @@ On a $22 bag under `standard`, the roastery receives $15.56 on a platform-acquir
 
 ### First-order discount
 
-- $3.00 off, shown as an instant line in the cart, on a customer's first order at a roastery.
+- $3.00 off, shown as an instant line in the cart, on a customer's first order at a roastery. The amount, its first and its last day are set on 10.14, and no page types it by itself.
 - Applies only when the platform earns the first-order fee on that order. Never on roastery-acquired (0%) orders.
 - Funded by the platform. The roastery is paid on the list price.
 - Capped at the platform's fee on that order. Once per customer per roastery.

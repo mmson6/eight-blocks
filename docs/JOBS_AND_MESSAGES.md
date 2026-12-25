@@ -243,7 +243,8 @@ All of them are emails first. A notice on the phone comes with the app, and only
 | To somebody who asked to join: the owner said no, or nothing | 5.42 | At once, or after 3 days (6.22) | No |
 | To the new owner of a roastery: sign, and connect your bank | 5.21 | The old owner confirmed (5.75) | No |
 | Your new name or address is on the page, or not | 5.20, 5.43 | We looked at the change (8.8) | No |
-| Our terms or our privacy page change (11.9, 11.10) | 5.27 | 30 days before, to everybody with an account, with what is different | No |
+| Our terms or our privacy page change (11.9, 11.10) | 5.27 | 30 days before, to everybody with an account, with what is different (10.13). If we take it back: once more, to whoever had the first one | No |
+| We open in your city | 5.9 | At once when a city goes live (10.16), to everybody who asked on 1.25 and whose place lies within its miles | Sent once |
 | We read your side of a problem again | 5.15 | Within 2 working days (7.15) | No |
 | Orders of the day | 5.12 | 6:15 pm, for whoever wants one email a day | Yes |
 | A code for the new address | 5.1 | Somebody changes the email of their account | No |
@@ -262,8 +263,10 @@ All of them are emails first. A notice on the phone comes with the app, and only
 
 **Rules for every message**
 
-- Nothing goes out between 9 pm and 7 am (`market.notice_from_hour`, `notice_until_hour`). It waits until 7:00. Three kinds do not wait: an answer to something the person did in this minute (code, receipt, changed, cancelled), a safety stop, and an alarm to us.
+- Nothing goes out between 9 pm and 7 am. The hours are a rule of the city (`market.notice_from_hour`, `notice_until_hour`, 10.16). It waits until the morning. Three kinds do not wait: an answer to something the person did in this minute (code, receipt, changed, cancelled), a safety stop, and an alarm to us.
 - Besides the news about their own orders a customer gets at most one message a day. If two are due, the one with the nearer date goes first. The other waits a day, and is dropped if its date has passed.
+- On a bad day one of us stops all emails (10.22). They stay in the outbox and leave when it is on again, and no alarm rings about them. Codes to sign in still go out, because without one nobody could switch it on again.
+- One line in `message_sent` for each message and person, so a second try writes to nobody twice (`message_sent_once`).
 - A message says what is true when it is sent, not when it was planned: the worker reads the order again. “Ready” is not sent for a bag that was picked up in the meantime.
 - Every message that asks something has its answer as a button, and says what happens without an answer.
 - One message does not wait in the outbox: the one to a quiet regular (15.8, 5.68, 1.1). The shop's own addresses are closed to our code, and who said “stop” is closed to the shop. So it leaves in the request itself, in the owner's name, and only after the database allowed it: a yes from this person, no stop, and nothing in the last 90 days (`regular_may_hear`). If the mail service does not answer, nothing is written and the page says so.
