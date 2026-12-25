@@ -319,6 +319,9 @@ importers:
       '@hereabouts/contracts':
         specifier: workspace:*
         version: link:../../packages/contracts
+      '@hereabouts/core':
+        specifier: workspace:*
+        version: link:../../packages/core
       '@hereabouts/ui':
         specifier: workspace:*
         version: link:../../packages/ui
@@ -353,6 +356,9 @@ importers:
       typescript:
         specifier: 'catalog:'
         version: 7.1.2
+      vitest:
+        specifier: 'catalog:'
+        version: 5.1.2(@types/node@22.20.5)(@vitest/coverage-v8@5.1.2)(vite@8.3.8(@types/node@22.20.5)(esbuild@0.28.2)(tsx@4.23.15)(yaml@2.9.1))
 
   apps/worker:
     dependencies:

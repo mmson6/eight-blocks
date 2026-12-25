@@ -15,12 +15,12 @@ import {
   Stack,
   State,
   Table,
-  Text,
   Tiles,
   Title,
 } from "@hereabouts/ui";
 import * as w from "@hereabouts/words";
 import type { ReactNode } from "react";
+import { Todo, Todos } from "../numbers/todo";
 import { paths } from "../paths";
 import { AddProblem } from "./add-problem";
 import { ADVICE, decidedWords, kindWords, mostOf, PLACE_WORDS, shareWords } from "./problem-words";
@@ -28,8 +28,8 @@ import { ADVICE, decidedWords, kindWords, mostOf, PLACE_WORDS, shareWords } from
 type Problems = AnswerOf<typeof listShopProblems>;
 type Quality = AnswerOf<typeof getQuality>;
 
-/** One thing to do, why, and the button that does it. */
-export function Todos({
+/** Things to do, one below the other, each with the button that does it. */
+export function TodoList({
   title,
   todos,
 }: {
@@ -42,28 +42,17 @@ export function Todos({
 }) {
   if (todos.length === 0) return null;
   return (
-    <Stack gap={[8, 12]} as="section">
-      <Title>{title}</Title>
-      <ul className="todos">
-        {todos.map((t) => (
-          <li key={t.title}>
-            <Stack gap={3} className="grow">
-              <Text strong size={[17, 18]}>
-                {t.title}
-              </Text>
-              <Muted size={[15, 16]} style={{ maxWidth: 680 }}>
-                {t.text}
-              </Muted>
-            </Stack>
-            {t.button ? (
-              <ButtonLink look="second" small to={t.button.to}>
-                {t.button.label}
-              </ButtonLink>
-            ) : null}
-          </li>
-        ))}
-      </ul>
-    </Stack>
+    <Todos title={title}>
+      {todos.map((t) => (
+        <Todo key={t.title} title={t.title} text={t.text}>
+          {t.button ? (
+            <ButtonLink look="second" small to={t.button.to}>
+              {t.button.label}
+            </ButtonLink>
+          ) : null}
+        </Todo>
+      ))}
+    </Todos>
   );
 }
 
@@ -223,7 +212,7 @@ export function ProblemsPage({
           />
         )}
       </Stack>
-      <Todos
+      <TodoList
         title="What the pattern says"
         todos={[
           ...(most && advice
@@ -388,7 +377,7 @@ export function PatternPage({ work, quality: q }: { readonly work: Work; readonl
         )}
         <Muted as="p">Few answers can only hint, so we never turn them into a grade.</Muted>
       </Stack>
-      <Todos
+      <TodoList
         title="What helps"
         todos={[
           ...(advice && top && all > 1

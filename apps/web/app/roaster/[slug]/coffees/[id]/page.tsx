@@ -13,8 +13,12 @@ export async function generateMetadata({ params }: CoffeeParams): Promise<Metada
 }
 
 /** Everything about one coffee (Web 8.2, with the sheets 8.14 and 8.17). */
-export default async function Page({ params }: CoffeeParams) {
+export default async function Page({
+  params,
+  searchParams,
+}: CoffeeParams & { readonly searchParams: Promise<{ until?: string }> }) {
   const { slug, id } = await params;
+  const { until } = await searchParams;
   const [work, coffee] = await Promise.all([workFor(slug, `coffees/${id}`), coffeeFor(slug, id)]);
   only(leads(work));
   if (coffee.kind === "set") redirect(paths.shop(slug, `coffees/sets/${id}`));
@@ -32,6 +36,7 @@ export default async function Page({ params }: CoffeeParams) {
         today={work.today}
         timeZone={work.timeZone}
         coffee={coffee}
+        ends={until && /^\d{4}-\d\d-\d\d$/.test(until) ? until : undefined}
       />
     </ShopPage>
   );

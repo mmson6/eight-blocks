@@ -43,6 +43,7 @@ import {
   WeekToType,
   WeighPage,
   WhatIfBase,
+  WhatIfNow,
   YearPage,
 } from "./numbers-pages";
 
@@ -121,7 +122,7 @@ export const getMonth = endpoint({
   what: "A month against the same one a year before.",
   params: shop,
   query: z.object({ month: Month.optional() }),
-  answer: z.object({ page: MonthPage }),
+  answer: z.object({ page: MonthPage.nullable() }),
 });
 export const getSales = endpoint({
   id: "getSales",
@@ -131,7 +132,7 @@ export const getSales = endpoint({
   what: "What was sold, by place, coffee, day and hour.",
   params: shop,
   query: z.object({ weeks: z.enum(["13", "26", "52"]).optional() }),
-  answer: SalesPage,
+  answer: z.object({ page: SalesPage.nullable() }),
 });
 export const getCoffeeNumbers = endpoint({
   id: "getCoffeeNumbers",
@@ -159,6 +160,27 @@ export const getRegulars = endpoint({
   what: "Who comes back. An accountant reads no names.",
   params: shop,
   answer: CustomersPage,
+});
+export const listOwnCustomers = endpoint({
+  id: "listOwnCustomers",
+  method: "GET",
+  path: "/v1/roaster/:shop/numbers/own-customers",
+  door: "manager",
+  what: "Everybody from the shop’s own files, for its own list. Nobody whom we brought is in it.",
+  params: shop,
+  answer: z.object({
+    people: z.array(
+      z.object({
+        name: z.string().nullable(),
+        email: z.string(),
+        mayWrite: z.boolean(),
+        firstOn: Day.nullable(),
+        lastOn: Day.nullable(),
+        orders: z.number(),
+        cents: Cents,
+      }),
+    ),
+  }),
 });
 export const getRegular = endpoint({
   id: "getRegular",
@@ -325,6 +347,7 @@ export const readCalendar = endpoint({
     shop: z.string(),
     slug: z.string(),
     days: z.array(z.object({ on: Day, what: z.string(), name: z.string() })),
+    at: z.iso.datetime(),
   }),
 });
 export const getRoasting = endpoint({
@@ -351,7 +374,7 @@ export const tryEvent = endpoint({
   what: "What an event changes, before it is saved.",
   params: shop,
   body: Event,
-  answer: z.object({ effect: EventEffect }),
+  answer: z.object({ effect: EventEffect.nullable() }),
 });
 export const saveEvent = endpoint({
   id: "saveEvent",
@@ -398,7 +421,7 @@ export const getWhatIf = endpoint({
   door: "numbers",
   what: "A usual week. The page moves its parts by itself.",
   params: shop,
-  answer: z.object({ base: WhatIfBase }),
+  answer: z.object({ base: WhatIfBase.nullable(), now: WhatIfNow.nullable() }),
 });
 export const getSeasons = endpoint({
   id: "getSeasons",
@@ -906,7 +929,7 @@ export const getFirstAnswer = endpoint({
   door: "numbers",
   what: "What was kept last week, and how exact it is.",
   params: shop,
-  answer: z.object({ answer: FirstAnswer }),
+  answer: z.object({ answer: FirstAnswer.nullable() }),
 });
 export const getBeans = endpoint({
   id: "getBeans",

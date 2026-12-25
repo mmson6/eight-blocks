@@ -106,6 +106,7 @@ export async function aheadPage(at: OpenNumbers) {
     cents: Cents | null;
     bags: number | null;
     lotId: string | null;
+    eventId: string | null;
     isSure: boolean;
   };
   const item = (i: Pick<Item, "on" | "kind" | "what" | "name"> & Partial<Item>): Item => ({
@@ -113,6 +114,7 @@ export async function aheadPage(at: OpenNumbers) {
     cents: null,
     bags: null,
     lotId: null,
+    eventId: null,
     isSure: true,
     ...i,
   });
@@ -182,7 +184,7 @@ export async function aheadPage(at: OpenNumbers) {
       const monday = mondays.find((d) => eventIn(e, d) > 0);
       if (!monday) return [];
       const on = e.from >= monday ? e.from : monday;
-      return [item({ on, kind: "roasting", what: "event", name: e.name, bags: e.extraBags })];
+      return [item({ on, kind: "roasting", what: "event", name: e.name, bags: e.extraBags, eventId: e.id })];
     }),
   ].sort((a, b) => (a.on < b.on ? -1 : a.on > b.on ? 1 : 0));
 
@@ -340,7 +342,7 @@ export async function roastingPage(at: OpenNumbers) {
     day:
       day && rows.length > 0 ? { on: day.on, rows, pounds: rows.reduce((n, r) => n + r.roastedLb, 0) } : null,
     events: desk.events
-      .filter((e) => e.until === null || e.until >= today || e.again !== "once")
+      .filter((e) => (e.until ?? (e.again === "once" ? e.from : today)) >= today)
       .map(eventRow(at)),
   };
 }
@@ -608,23 +610,23 @@ export function lotPage(at: OpenNumbers, lotId: string) {
   const last = bought[0] ?? null;
   const count = counts[0] ?? null;
   const price = book.greenPrice(lotId, today);
-  const into = book.facts.coffees.flatMap((c) => {
+  const usual = book.completeWeeks(8);
+  const used = book.facts.coffees.flatMap((c) => {
     const share = c.madeOf.find((m) => m.lotId === lotId)?.shareBps;
     if (!share || c.parts.length > 0) return [];
-    const usual = book.completeWeeks(8);
     const green =
       (averageOf(usual, (w) => (w.coffees.find((x) => x.coffeeId === c.id)?.greenLb ?? 0) * 1000) / 1000) *
       (share / 10_000);
-    return [
-      {
-        id: c.id,
-        name: c.name,
-        shareBps: share,
-        aWeekLb: Math.round(green),
-        left: book.bagAt(c.id, { place: "counter" })?.left ?? null,
-      },
-    ];
+    return [{ id: c.id, name: c.name, shareBps: share, green }];
   });
+  // The page says at the top how much goes in a week from now on. The coffees share that number.
+  const allGreen = used.reduce((n, c) => n + c.green, 0);
+  const now = plan && allGreen > 0 ? plan.aWeekLb / allGreen : 1;
+  const into = used.map(({ green, ...c }) => ({
+    ...c,
+    aWeekLb: Math.round(green * now),
+    left: book.bagAt(c.id, { place: "counter" })?.left ?? null,
+  }));
   // From the last time it was bought: that one, what was left before, what was roasted since, and the count.
   let trail = null;
   if (last?.arrivedOn) {
@@ -666,9 +668,19 @@ export function lotPage(at: OpenNumbers, lotId: string) {
     code: lot.code,
     harvest: lot.harvest,
     supplier: supplier && { id: supplier.id, name: supplier.name },
+    /** Everybody who sells to this shop, with their terms, for the form that changes them. */
+    suppliers: desk.suppliers.map((s) => ({
+      id: s.id,
+      name: s.name,
+      contact: s.contact,
+      email: s.email,
+      leadDays: s.leadDays,
+      payWhen: s.payWhen,
+    })),
     bagLb: lot.bagLb,
     safetyDays: lot.safetyDays,
     isLast: lot.isLast,
+    closed: lot.closed,
     onHandLb: plan ? Math.round(plan.onHandLb) : null,
     countedOn: count?.on ?? null,
     aWeekLb: plan ? Math.round(plan.aWeekLb) : null,

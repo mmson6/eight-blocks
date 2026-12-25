@@ -264,6 +264,16 @@ export interface StartedShop {
   /** When somebody last typed a number or sent a file. */
   readonly changedAt: Date | null;
 }
+/** One line of the shop's own list of customers. */
+export interface OwnCustomerLine {
+  readonly name: string | null;
+  readonly email: string;
+  readonly mayWrite: boolean;
+  readonly firstOn: PlainDate | null;
+  readonly lastOn: PlainDate | null;
+  readonly orders: number;
+  readonly cents: Cents;
+}
 /** What the job tells the worker (docs/JOBS_AND_MESSAGES.md, part 3). */
 export type NumbersNews =
   "week_ready" | "month_ready" | "number_missing" | "order_green" | "tax_date" | "batch_loss" | "cash_low";
@@ -676,6 +686,8 @@ export interface Numbers {
   /** Files that nobody looked at again. */
   tidyFiles(before: Date): Promise<number>;
 
+  /** The shop's own list, as it came in its files. */
+  ownCustomers(shopId: string, timeZone: string): Promise<readonly OwnCustomerLine[]>;
   /** What stands behind a line of the list of regulars. Null: this person never allowed a message. */
   regular(shopId: string, person: string): Promise<RegularAddress | null>;
   /** The row that allows it. The database refuses somebody who said stop, and a second message within 90 days. */

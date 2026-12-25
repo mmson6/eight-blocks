@@ -39,6 +39,9 @@ const FORBIDDEN_IMPORTS = {
   "apps/web": ["@hereabouts/core", "@hereabouts/adapters", "kysely", "pg", "stripe"],
 };
 
+/** What may be used all the same: sums without a server, for a page that answers while somebody types. */
+const ALLOWED_IMPORTS = { "apps/web": ["@hereabouts/core/live"] };
+
 /** package folder → source patterns that must not appear outside tests. */
 const FORBIDDEN_CODE = {
   "packages/core": [
@@ -77,6 +80,7 @@ for (const pkg of new Set([...Object.keys(FORBIDDEN_IMPORTS), ...Object.keys(FOR
 
     for (const match of text.matchAll(IMPORT)) {
       const spec = match[1] ?? match[2] ?? match[3];
+      if ((ALLOWED_IMPORTS[pkg] ?? []).includes(spec)) continue;
       const banned = (FORBIDDEN_IMPORTS[pkg] ?? []).find((b) => hits(spec, b));
       if (banned) problems.push(`${rel}: imports "${spec}", which ${pkg} may not depend on`);
     }

@@ -31,6 +31,8 @@ export const COMES_BACK_WEEKS = [2, 4, 6, 8, 10, 12, 16, 20, 26] as const;
 /** Fewer people than this say nothing. */
 export const ENOUGH_PEOPLE = 30;
 const BACK_WITHIN_WEEKS = 8;
+/** So many days somebody stands on the list of the quiet ones. After that they have left, and a message is late. (proposed) */
+const ON_THE_LIST_DAYS = 60;
 
 export interface Curve {
   readonly by: FoundBy;
@@ -144,10 +146,13 @@ export function whoComesBack(
     .flatMap((h): Quiet[] => {
       const days = [...new Set(h.list.map((p) => p.on))];
       if (days.length < 5) return [];
-      const every = median(days.slice(1).map((d, i) => daysBetween(days[i] as PlainDate, d)));
+      const gaps = days.slice(1).map((d, i) => daysBetween(days[i] as PlainDate, d));
+      const every = median(gaps);
       const silent = daysBetween(h.last.on, today);
-      // Twice as long as usual. After half a year they are gone, not quiet.
-      if (every < 3 || silent < every * 2 || silent > 183) return [];
+      // Somebody who comes and goes has been away as long before. That is no news.
+      if (silent <= Math.max(...gaps)) return [];
+      // Twice as long as usual, and that not too long ago.
+      if (every < 3 || silent < every * 2 || silent > every * 2 + ON_THE_LIST_DAYS) return [];
       const usual = new Map<string, { times: number; bag: Quiet["usual"] }>();
       for (const p of h.list) {
         for (const b of p.bags) {

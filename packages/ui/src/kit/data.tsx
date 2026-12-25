@@ -148,12 +148,15 @@ export function Table({
   columns,
   rows,
   foot,
+  phoneFoot,
   caption,
   cards,
 }: {
   readonly columns: readonly Column[];
   readonly rows: readonly TableRow[];
   readonly foot?: readonly ReactNode[];
+  /** The last line on a phone. Without it: the first cell of `foot` and its last number. */
+  readonly phoneFoot?: Pick<NonNullable<TableRow["phone"]>, "title" | "sub" | "value">;
   readonly caption: string;
   readonly cards?: boolean;
 }) {
@@ -161,6 +164,11 @@ export function Table({
   // A browser forgets that something is a table when it is drawn as cards. The roles say it again.
   const role = (name: string) => (cards ? { role: name } : {});
   const right = (i: number) => (columns[i]?.right ? "right" : undefined);
+  const last =
+    phoneFoot ??
+    (foot
+      ? { title: foot[0], sub: null, value: foot.findLast((cell, i) => columns[i]?.right && cell) }
+      : null);
   return (
     <>
       {lines ? (
@@ -186,6 +194,19 @@ export function Table({
               {r.phone?.action}
             </li>
           ))}
+          {last ? (
+            <li className="lines__sum">
+              <span className="grow stack">
+                <span className="t t--strong">{last.title}</span>
+                {last.sub ? (
+                  <span className="t t--muted" style={{ "--z": "14px" } as CSSProperties}>
+                    {last.sub}
+                  </span>
+                ) : null}
+              </span>
+              <span className="t t--strong t--nowrap num">{last.value}</span>
+            </li>
+          ) : null}
         </ul>
       ) : null}
       <div className={cx("table-scroll", lines && "on-computer")}>

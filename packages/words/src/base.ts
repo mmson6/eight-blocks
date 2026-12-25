@@ -212,6 +212,12 @@ export const percent = (bps: number): string => `${Number((bps / 100).toFixed(2)
 export const count = (n: number, one: string, many = `${one}s`): string =>
   `${grouped(n)} ${n === 1 ? one : many}`;
 
+/** "1st", "22nd", "13th" */
+export function ordinal(n: number): string {
+  const teen = n % 100 >= 11 && n % 100 <= 13;
+  return `${n}${teen ? "th" : (["th", "st", "nd", "rd"][n % 10] ?? "th")}`;
+}
+
 /** "a", "a and b", "a, b and c" */
 export function list(words: readonly string[], and = "and"): string {
   if (words.length < 2) return words[0] ?? "";

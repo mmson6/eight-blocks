@@ -1,13 +1,11 @@
 "use client";
 
 import {
-  type AlertTopic,
   type AnswerOf,
   deleteInvite,
   type getTeam,
   invitePerson,
   invitePersonAgain,
-  setAlerts,
 } from "@hereabouts/contracts";
 import {
   Button,
@@ -19,7 +17,6 @@ import {
   Muted,
   Note,
   Row,
-  Rule,
   Select,
   SmallTitle,
   Split,
@@ -27,14 +24,14 @@ import {
   Table,
   type TableRow,
   Text,
-  Toggle,
 } from "@hereabouts/ui";
 import * as w from "@hereabouts/words";
 import { useRouter } from "next/navigation";
-import { type FormEvent, Fragment, useState } from "react";
+import { type FormEvent, useState } from "react";
 import { askApi } from "../browser/api";
 import { useCall, Wrong } from "../browser/use-call";
 import { paths } from "../paths";
+import { type AlertChoice, AlertToggles } from "./alert-toggles";
 import { ROLES, roleOf, type TeamRole } from "./team-words";
 
 type Team = AnswerOf<typeof getTeam>;
@@ -272,50 +269,16 @@ function AddSomeone({ shop }: { readonly shop: string }) {
   );
 }
 
-const ALERTS: readonly { readonly topic: AlertTopic; readonly name: string; readonly sub: string }[] = [
+const ALERTS: readonly AlertChoice[] = [
   { topic: "new_order_each", name: "New orders", sub: "Email for each one" },
   { topic: "new_orders_daily", name: "One email a day instead", sub: "At 6:15 pm, after the cutoff" },
   { topic: "browser_sound", name: "Sound in the browser", sub: "When Today is open" },
   { topic: "pickup_waiting", name: "Pickup waiting 3 days", sub: "So you can call or ship" },
 ];
 
-/** What this person hears about. It counts at once, and it is only theirs. */
-function Alerts({ shop, alerts: first }: { readonly shop: string; readonly alerts: Team["alerts"] }) {
-  const [alerts, setAll] = useState(first);
-  const { wrong, run } = useCall();
-  const change = (topic: AlertTopic, on: boolean) => {
-    const before = alerts;
-    const next = { ...alerts, [topic]: on };
-    // One email for each order, or one a day: never both.
-    if (on && topic === "new_order_each") next.new_orders_daily = false;
-    if (on && topic === "new_orders_daily") next.new_order_each = false;
-    setAll(next);
-    void run(async () => {
-      try {
-        await askApi(setAlerts, { params: { shop }, body: { alerts: { [topic]: on } } });
-      } catch (error) {
-        setAll(before);
-        throw error;
-      }
-    });
-  };
-  return (
-    <Lined as="section">
-      <SmallTitle as="h2">Alerts for you</SmallTitle>
-      <Stack gap={2}>
-        {ALERTS.map((a, i) => (
-          <Fragment key={a.topic}>
-            {i > 0 ? <Rule /> : null}
-            <Toggle
-              label={a.name}
-              sub={a.sub}
-              on={alerts[a.topic] ?? false}
-              onChange={(on) => change(a.topic, on)}
-            />
-          </Fragment>
-        ))}
-      </Stack>
-      <Wrong>{wrong}</Wrong>
-    </Lined>
-  );
-}
+const Alerts = ({ shop, alerts }: { readonly shop: string; readonly alerts: Team["alerts"] }) => (
+  <Lined as="section">
+    <SmallTitle as="h2">Alerts for you</SmallTitle>
+    <AlertToggles shop={shop} alerts={alerts} choices={ALERTS} />
+  </Lined>
+);

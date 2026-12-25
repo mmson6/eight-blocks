@@ -10,6 +10,8 @@ export type Unit =
   | "cents"
   /** 0.18 as "18%" */
   | "percent"
+  /** 13.1, which is a percent already, as "13.1%" */
+  | "points"
   /** Pounds, "57 lb" */
   | "pounds";
 
@@ -28,6 +30,8 @@ export function writeUnit(unit: Unit, v: number): string {
       return `${minus}$${(Math.abs(v) / 100).toFixed(2)}`;
     case "percent":
       return `${minus}${Number((Math.abs(v) * 100).toFixed(1))}%`;
+    case "points":
+      return `${minus}${Number(Math.abs(v).toFixed(1))}%`;
     case "pounds":
       return `${minus}${grouped(v)} lb`;
   }

@@ -301,6 +301,7 @@ export function Chips<T extends string>({
 /** A number to play with: what would happen if. The exact one is written beside the name. */
 export function Slider({
   label,
+  sub,
   shown,
   value,
   min,
@@ -309,6 +310,8 @@ export function Slider({
   onChange,
 }: {
   readonly label: string;
+  /** How it stands now. */
+  readonly sub?: string | undefined;
   /** The value in words: "$22", "50%". */
   readonly shown: string;
   readonly value: number;
@@ -320,7 +323,10 @@ export function Slider({
   const id = useId();
   return (
     <div className="slider">
-      <label htmlFor={id}>{label}</label>
+      <label htmlFor={id}>
+        {label}
+        {sub ? <small>{sub}</small> : null}
+      </label>
       <output htmlFor={id} className="num">
         {shown}
       </output>

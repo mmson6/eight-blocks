@@ -1,5 +1,5 @@
 import { z } from "zod";
-import { Cents, Day } from "./common";
+import { Cents, Day, Photo } from "./common";
 
 // What each page of the owner's numbers says (Web 15 to 18 and 9.3). The API checks every answer with these, so nothing
 // leaves that is not named here. The amounts come from `packages/core/src/business`; no page works one out.
@@ -264,6 +264,7 @@ export const AgendaItem = z.object({
   cents: Cents.nullable(),
   bags: z.number().nullable(),
   lotId: z.string().nullable(),
+  eventId: z.string().nullable(),
   isSure: z.boolean(),
 });
 export type AgendaItem = z.infer<typeof AgendaItem>;
@@ -354,120 +355,118 @@ export const OfADollar = z.object({
 });
 export type OfADollar = z.infer<typeof OfADollar>;
 
-export const WeekPage = z
-  .object({
-    from: Day,
-    until: Day,
-    isLast: z.boolean(),
-    older: Day.nullable(),
-    newer: Day.nullable(),
-    title: z.string(),
-    /** Under four weeks nobody knows yet what is usual. */
-    weeksSoFar: z.number(),
-    kept: Cents,
-    keptBps: z.number(),
-    sales: Cents,
-    complete: z.boolean(),
-    about: z.boolean(),
-    missing: z.array(
-      z.object({
-        place: z.enum(["website", "counter", "wholesale", "drinks"]),
-        lastDay: Day.nullable(),
-      }),
-    ),
-    bars: z.array(
-      z.object({
-        from: Day,
-        until: Day,
-        sales: Cents,
-        kept: Cents,
-        keptBps: z.number(),
-        complete: z.boolean(),
-      }),
-    ),
-    average: Cents.nullable(),
-    changed: z
-      .object({
-        dollars: z.number(),
-        parts: z.array(
-          z.object({
-            what: z.enum([
-              "hereabouts",
-              "website",
-              "counter",
-              "wholesale",
-              "drinks",
-              "shop",
-              "not_sold",
-              "one_offs",
-            ]),
-            /** Whole dollars. Positive: more was kept. */
-            dollars: z.number(),
-          }),
-        ),
-      })
-      .nullable(),
-    notes: z.array(WeekNote),
-    steps: z.array(NumbersStep),
-    /** Answered today: one can still take it back. */
-    answered: z.array(NumbersStep),
-    went: z.array(WentLine),
-    bags: z.number(),
-    wholesaleBags: z.number(),
-    greenLb: z.number(),
-    drinksSales: Cents,
-    drinksCostBps: z.number(),
-    oneOffs: z.array(
-      z.object({
-        paidTo: z.string(),
-        note: z.string().nullable(),
-        category: CostKind,
-        cents: Cents,
-      }),
-    ),
-    paid: z
-      .object({
-        /** What the bags left, added up from Monday on. */
-        upTo: z.array(Cents),
-        /** The shop and what was paid once in this week. */
-        need: Cents,
-        /** 0 is Monday. Null: this week did not pay for the shop. */
-        day: z.number().nullable(),
-      })
-      .nullable(),
-    yearBefore: Cents.nullable(),
-    best: z
-      .object({
-        from: Day,
-        until: Day,
-        kept: Cents,
-      })
-      .nullable(),
-    goal: z
-      .object({
-        cents: Cents,
-        by: Day,
-      })
-      .nullable(),
-    /** Only for a week that cost money. */
-    loss: z
-      .object({
-        movedRoast: z.boolean(),
-        moreBags: z.number().nullable(),
-        leftPerBag: Cents.nullable(),
-        moreADay: z.number().nullable(),
-      })
-      .nullable(),
-    aside: Cents.nullable(),
-    /** What the review said when it was written, if a number came in later. */
-    saidBefore: z
-      .object({
-        kept: Cents,
-        at: z.string(),
-      })
-      .nullable(),
-  })
-  .nullable();
+export const WeekPage = z.object({
+  from: Day,
+  until: Day,
+  isLast: z.boolean(),
+  older: Day.nullable(),
+  newer: Day.nullable(),
+  title: z.string(),
+  /** Under four weeks nobody knows yet what is usual. */
+  weeksSoFar: z.number(),
+  kept: Cents,
+  keptBps: z.number(),
+  sales: Cents,
+  complete: z.boolean(),
+  about: z.boolean(),
+  missing: z.array(
+    z.object({
+      place: z.enum(["website", "counter", "wholesale", "drinks"]),
+      lastDay: Day.nullable(),
+    }),
+  ),
+  bars: z.array(
+    z.object({
+      from: Day,
+      until: Day,
+      sales: Cents,
+      kept: Cents,
+      keptBps: z.number(),
+      complete: z.boolean(),
+    }),
+  ),
+  average: Cents.nullable(),
+  changed: z
+    .object({
+      dollars: z.number(),
+      parts: z.array(
+        z.object({
+          what: z.enum([
+            "hereabouts",
+            "website",
+            "counter",
+            "wholesale",
+            "drinks",
+            "shop",
+            "not_sold",
+            "one_offs",
+          ]),
+          /** Whole dollars. Positive: more was kept. */
+          dollars: z.number(),
+        }),
+      ),
+    })
+    .nullable(),
+  notes: z.array(WeekNote),
+  steps: z.array(NumbersStep),
+  /** Answered today: one can still take it back. */
+  answered: z.array(NumbersStep),
+  went: z.array(WentLine),
+  bags: z.number(),
+  wholesaleBags: z.number(),
+  greenLb: z.number(),
+  drinksSales: Cents,
+  drinksCostBps: z.number(),
+  oneOffs: z.array(
+    z.object({
+      paidTo: z.string(),
+      note: z.string().nullable(),
+      category: CostKind,
+      cents: Cents,
+    }),
+  ),
+  paid: z
+    .object({
+      /** What the bags left, added up from Monday on. */
+      upTo: z.array(Cents),
+      /** The shop and what was paid once in this week. */
+      need: Cents,
+      /** 0 is Monday. Null: this week did not pay for the shop. */
+      day: z.number().nullable(),
+    })
+    .nullable(),
+  yearBefore: Cents.nullable(),
+  best: z
+    .object({
+      from: Day,
+      until: Day,
+      kept: Cents,
+    })
+    .nullable(),
+  goal: z
+    .object({
+      cents: Cents,
+      by: Day,
+    })
+    .nullable(),
+  /** Only for a week that cost money. */
+  loss: z
+    .object({
+      movedRoast: z.boolean(),
+      moreBags: z.number().nullable(),
+      leftPerBag: Cents.nullable(),
+      moreADay: z.number().nullable(),
+    })
+    .nullable(),
+  aside: Cents.nullable(),
+  /** What the review said when it was written, if a number came in later. */
+  saidBefore: z
+    .object({
+      kept: Cents,
+      at: z.string(),
+    })
+    .nullable(),
+});
 export type WeekPage = z.infer<typeof WeekPage>;
 
 export const HowPage = z.object({
@@ -522,151 +521,147 @@ export const HowPage = z.object({
 });
 export type HowPage = z.infer<typeof HowPage>;
 
-export const MonthPage = z
-  .object({
-    month: z.string(),
-    older: z.string().nullable(),
-    newer: z.string().nullable(),
-    title: z.string(),
-    kept: Cents,
-    complete: z.boolean(),
-    isBest: z.boolean(),
-    bars: z.array(
-      z.object({
-        month: z.string(),
-        sales: Cents,
-        kept: Cents,
-        keptBps: z.number(),
-        isSame: z.boolean(),
-      }),
-    ),
-    now: z.object({
+export const MonthPage = z.object({
+  month: z.string(),
+  older: z.string().nullable(),
+  newer: z.string().nullable(),
+  title: z.string(),
+  kept: Cents,
+  complete: z.boolean(),
+  isBest: z.boolean(),
+  bars: z.array(
+    z.object({
+      month: z.string(),
+      sales: Cents,
+      kept: Cents,
+      keptBps: z.number(),
+      isSame: z.boolean(),
+    }),
+  ),
+  now: z.object({
+    sales: z.number(),
+    bags: z.number(),
+    left: z.number(),
+    shop: z.number(),
+    oneOffs: z.number(),
+    kept: z.number(),
+  }),
+  before: z
+    .object({
       sales: z.number(),
       bags: z.number(),
       left: z.number(),
       shop: z.number(),
       oneOffs: z.number(),
       kept: z.number(),
-    }),
-    before: z
-      .object({
-        sales: z.number(),
-        bags: z.number(),
-        left: z.number(),
-        shop: z.number(),
-        oneOffs: z.number(),
-        kept: z.number(),
-      })
-      .nullable(),
-    best: z
-      .object({
-        name: z.string(),
-        leftAWeek: Cents,
-      })
-      .nullable(),
-    note: z.object({
+    })
+    .nullable(),
+  best: z
+    .object({
+      name: z.string(),
+      leftAWeek: Cents,
+    })
+    .nullable(),
+  note: z.object({
+    wentWell: z.string().nullable(),
+    toChange: z.string().nullable(),
+  }),
+  noteBefore: z
+    .object({
+      month: z.string(),
       wentWell: z.string().nullable(),
       toChange: z.string().nullable(),
-    }),
-    noteBefore: z
-      .object({
-        month: z.string(),
-        wentWell: z.string().nullable(),
-        toChange: z.string().nullable(),
-      })
-      .nullable(),
-    /** The day on which the two notes come back. */
-    comesBackOn: Day,
-    running: z
-      .object({
-        month: z.string(),
-        cents: Cents,
-        days: z.number(),
-      })
-      .nullable(),
-    goal: Cents.nullable(),
-    goalDays: z.number(),
-  })
-  .nullable();
+    })
+    .nullable(),
+  /** The day on which the two notes come back. */
+  comesBackOn: Day,
+  running: z
+    .object({
+      month: z.string(),
+      cents: Cents,
+      days: z.number(),
+    })
+    .nullable(),
+  goal: Cents.nullable(),
+  goalDays: z.number(),
+});
 export type MonthPage = z.infer<typeof MonthPage>;
 
-export const SalesPage = z
-  .object({
-    from: Day,
-    until: Day,
-    weeks: z.union([z.literal(13), z.literal(26), z.literal(52)]),
-    /** So many weeks we know. A longer time cannot be chosen yet. */
-    known: z.number(),
-    title: z.string(),
-    rows: z.array(
-      z.object({
-        from: Day,
-        until: Day,
-        places: z.array(
-          z.object({
-            place: SalesPlace,
-            cents: Cents,
-          }),
-        ),
-        cents: Cents,
-        before: Cents.nullable(),
-        complete: z.boolean(),
-      }),
-    ),
-    marks: z.array(WeekNote),
-    places: z.array(
-      z.object({
-        place: SalesPlace,
-        cents: Cents,
-        shareBps: z.number(),
-        bags: z.number(),
-        left: Cents,
-        leftBps: z.number(),
-        before: Cents.nullable(),
-        changePercent: z.number().nullable(),
-      }),
-    ),
-    wholesaleBagLb: z.number(),
-    hours: z
-      .object({
-        hours: z.array(z.number()),
-        rows: z.array(
-          z.object({
-            weekday: z.number(),
-            bags: z.array(z.number()),
-          }),
-        ),
-        /** The days that carry the counter: together at least half of it. */
-        strongest: z.array(z.number()),
-        strongestShare: z.number(),
-        twoPeople: z
-          .object({
-            weekday: z.number(),
-            from: z.number(),
-            until: z.number(),
-          })
-          .nullable(),
-        quietest: z.number().nullable(),
-      })
-      .nullable(),
-    coffees: z
-      .array(
+export const SalesPage = z.object({
+  from: Day,
+  until: Day,
+  weeks: z.union([z.literal(13), z.literal(26), z.literal(52)]),
+  /** So many weeks we know. A longer time cannot be chosen yet. */
+  known: z.number(),
+  title: z.string(),
+  rows: z.array(
+    z.object({
+      from: Day,
+      until: Day,
+      places: z.array(
         z.object({
-          id: z.string(),
-          name: z.string(),
+          place: SalesPlace,
           cents: Cents,
         }),
-      )
-      .nullable(),
-  })
-  .nullable();
+      ),
+      cents: Cents,
+      before: Cents.nullable(),
+      complete: z.boolean(),
+    }),
+  ),
+  marks: z.array(WeekNote),
+  places: z.array(
+    z.object({
+      place: SalesPlace,
+      cents: Cents,
+      shareBps: z.number(),
+      bags: z.number(),
+      left: Cents,
+      leftBps: z.number(),
+      before: Cents.nullable(),
+      changePercent: z.number().nullable(),
+    }),
+  ),
+  wholesaleBagLb: z.number(),
+  hours: z
+    .object({
+      hours: z.array(z.number()),
+      rows: z.array(
+        z.object({
+          weekday: z.number(),
+          bags: z.array(z.number()),
+        }),
+      ),
+      /** The days that carry the counter: together at least half of it. */
+      strongest: z.array(z.number()),
+      strongestShare: z.number(),
+      twoPeople: z
+        .object({
+          weekday: z.number(),
+          from: z.number(),
+          until: z.number(),
+        })
+        .nullable(),
+      quietest: z.number().nullable(),
+    })
+    .nullable(),
+  coffees: z
+    .array(
+      z.object({
+        id: z.string(),
+        name: z.string(),
+        cents: Cents,
+      }),
+    )
+    .nullable(),
+});
 export type SalesPage = z.infer<typeof SalesPage>;
 
 export const CoffeeNumbers = z.object({
   id: z.string(),
   name: z.string(),
   word: z.string(),
-  photo: z.string().nullable(),
+  photo: Photo.nullable(),
   title: z.string(),
   left: Cents,
   weeks: z.number(),
@@ -836,19 +831,7 @@ export const CustomersPage = z.object({
   newInEightWeeks: z.number(),
   newFromHereabouts: z.number(),
   spentInYear: Cents.nullable(),
-  weeks: z.array(
-    z.union([
-      z.literal(4),
-      z.literal(2),
-      z.literal(6),
-      z.literal(26),
-      z.literal(16),
-      z.literal(8),
-      z.literal(10),
-      z.literal(12),
-      z.literal(20),
-    ]),
-  ),
+  weeks: z.array(z.number()),
   curves: z.array(
     z.object({
       by: z.enum(["hereabouts", "website", "card"]),
@@ -863,6 +846,8 @@ export const CustomersPage = z.object({
       people: z.number(),
     }),
   ),
+  /** All of them. The list below holds the twelve who bought the most. */
+  quietCount: z.number(),
   quiet: z.array(
     z.object({
       person: z.string(),
@@ -915,24 +900,32 @@ export const HerePage = z.object({
 });
 export type HerePage = z.infer<typeof HerePage>;
 
-export const WhatIfBase = z
-  .object({
-    /** Bags at the counter, on the website and on Hereabouts, and how many of them are small ones. */
-    bags: z.number(),
-    smallBags: z.number(),
-    /** What these bags left, and what wholesale left. */
-    retailLeft: z.number(),
-    wholesaleLeft: z.number(),
-    /** What the beans in them cost. */
-    retailBeans: z.number(),
-    wholesaleBeans: z.number(),
-    /** Rent, wages and the rest, with the usual repairs, less what drinks bring. */
-    shop: z.number(),
-    /** What a card takes of a dollar more, in basis points. */
-    cardBps: z.number(),
-  })
-  .nullable();
+export const WhatIfBase = z.object({
+  /** Bags at the counter, on the website and on Hereabouts, and how many of them are small ones. */
+  bags: z.number(),
+  smallBags: z.number(),
+  /** What these bags left, and what wholesale left. */
+  retailLeft: z.number(),
+  wholesaleLeft: z.number(),
+  /** What the beans in them cost. */
+  retailBeans: z.number(),
+  wholesaleBeans: z.number(),
+  /** Rent, wages and the rest, with the usual repairs, less what drinks bring. */
+  shop: z.number(),
+  /** What a card takes of a dollar more, in basis points. */
+  cardBps: z.number(),
+});
 export type WhatIfBase = z.infer<typeof WhatIfBase>;
+
+/** How things stand now, beside each slider. */
+export const WhatIfNow = z.object({
+  lowPrice: Cents.nullable(),
+  highPrice: Cents.nullable(),
+  greenPerLb: Cents.nullable(),
+  shop: Cents,
+  most: z.object({ id: z.string(), name: z.string(), price: Cents }).nullable(),
+});
+export type WhatIfNow = z.infer<typeof WhatIfNow>;
 
 export const GoalPage = z.object({
   title: z.string(),
@@ -972,41 +965,39 @@ export const GoalPage = z.object({
 });
 export type GoalPage = z.infer<typeof GoalPage>;
 
-export const FirstAnswer = z
-  .object({
-    title: z.string(),
-    from: Day,
-    until: Day,
-    went: z.array(WentLine),
-    kept: Cents,
-    keptBps: z.number(),
-    withinPercent: z.number(),
-    guesses: z.number(),
-    bag: z
-      .object({
-        name: z.string(),
-        label: z.string(),
-        left: Cents,
-      })
-      .nullable(),
-    bagsForShop: z.number().nullable(),
-    hasWholesale: z.boolean(),
-    weigh: z
-      .object({
-        id: z.string(),
-        name: z.string(),
-        lossBps: z.number(),
-        pointCents: Cents,
-      })
-      .nullable(),
-    counted: z.boolean(),
-    power: z
-      .object({
-        cents: Cents,
-      })
-      .nullable(),
-  })
-  .nullable();
+export const FirstAnswer = z.object({
+  title: z.string(),
+  from: Day,
+  until: Day,
+  went: z.array(WentLine),
+  kept: Cents,
+  keptBps: z.number(),
+  withinPercent: z.number(),
+  guesses: z.number(),
+  bag: z
+    .object({
+      name: z.string(),
+      label: z.string(),
+      left: Cents,
+    })
+    .nullable(),
+  bagsForShop: z.number().nullable(),
+  hasWholesale: z.boolean(),
+  weigh: z
+    .object({
+      id: z.string(),
+      name: z.string(),
+      lossBps: z.number(),
+      pointCents: Cents,
+    })
+    .nullable(),
+  counted: z.boolean(),
+  power: z
+    .object({
+      cents: Cents,
+    })
+    .nullable(),
+});
 export type FirstAnswer = z.infer<typeof FirstAnswer>;
 
 export const AheadPage = z.object({
@@ -1120,18 +1111,16 @@ export const RoastingPage = z.discriminatedUnion("ready", [
 ]);
 export type RoastingPage = z.infer<typeof RoastingPage>;
 
-export const EventEffect = z
-  .object({
-    roastedLb: z.number(),
-    greenLb: z.number(),
-    roastOn: z.array(Day),
-    /** Green of which there is not enough. Empty: there is. */
-    short: z.array(z.string()),
-    knowsGreen: z.boolean(),
-    bankCents: Cents.nullable(),
-    bankBy: Day,
-  })
-  .nullable();
+export const EventEffect = z.object({
+  roastedLb: z.number(),
+  greenLb: z.number(),
+  roastOn: z.array(Day),
+  /** Green of which there is not enough. Empty: there is. */
+  short: z.array(z.string()),
+  knowsGreen: z.boolean(),
+  bankCents: Cents.nullable(),
+  bankBy: Day,
+});
 export type EventEffect = z.infer<typeof EventEffect>;
 
 export const GreenPage = z.object({
@@ -1264,9 +1253,20 @@ export const LotPage = z.object({
       name: z.string(),
     })
     .nullable(),
+  suppliers: z.array(
+    z.object({
+      id: z.string(),
+      name: z.string(),
+      contact: z.string().nullable(),
+      email: z.string().nullable(),
+      leadDays: z.number(),
+      payWhen: z.enum(["on_order", "on_arrival", "net_15", "net_30"]),
+    }),
+  ),
   bagLb: z.number(),
   safetyDays: z.number(),
   isLast: z.boolean(),
+  closed: z.boolean(),
   onHandLb: z.number().nullable(),
   countedOn: Day.nullable(),
   aWeekLb: z.number().nullable(),

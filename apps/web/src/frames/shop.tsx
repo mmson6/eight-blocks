@@ -4,6 +4,7 @@ import Link from "next/link";
 import type { ReactNode } from "react";
 import { paths } from "../paths";
 import { menuOf, type ShopEntry, tabsOf } from "./shop-nav";
+import { Tabs } from "./tabs";
 
 /** "Taking orders", and why not. */
 export function ShopState({ work }: { readonly work: Work }) {
@@ -88,13 +89,11 @@ export function ShopPage({
       </aside>
       <main id="main" className={cx("shop__main", tab !== undefined && "shop__main--tabs")}>
         {tab === undefined || !on ? null : (
-          <nav aria-label={on} className="tabs">
-            {tabsOf(on).map(([name, to]) => (
-              <Link key={to} href={paths.shop(work.slug, to)} aria-current={to === tab ? "page" : undefined}>
-                <span>{name}</span>
-              </Link>
-            ))}
-          </nav>
+          <Tabs
+            label={on}
+            open={paths.shop(work.slug, tab)}
+            tabs={tabsOf(on).map(([name, to]) => ({ name, to: paths.shop(work.slug, to) }))}
+          />
         )}
         <div className="bar">
           <div className="stack" style={{ gap: 8 }}>

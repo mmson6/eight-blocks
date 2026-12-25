@@ -1,4 +1,16 @@
-import { count, dollars, list, longDay, monthDay, monthName, percent, usd, weekdayName } from "./base";
+import {
+  count,
+  dollars,
+  list,
+  longDay,
+  monthDay,
+  monthName,
+  numberWord,
+  percent,
+  sentence,
+  usd,
+  weekdayName,
+} from "./base";
 import { problemInText } from "./orders";
 
 // The owner's numbers in words (Web 15 to 18, and the emails about them). An amount in a sentence is in whole dollars.
@@ -226,9 +238,9 @@ export function stepWords(s: StepForWords, today: Day): StepWords {
       const [lot] = s.lots;
       const bags =
         s.lots.length === 1 && lot
-          ? `${count(lot.bags, "bag")} cost`
+          ? `${sentence(numberWord(lot.bags))} ${lot.bags === 1 ? "bag costs" : "bags cost"}`
           : `${list(s.lots.map((l) => `${l.bags} of ${l.name}`))} cost`;
-      const cost = s.cents > 0 ? ` ${bags.replace(/^1 bag cost$/, "One bag costs")} ${whole(s.cents)}.` : "";
+      const cost = s.cents > 0 ? ` ${bags} ${whole(s.cents)}.` : "";
       return {
         title: `Order ${names} ${until}`,
         text: `${s.runsOutOn ? `At this pace ${s.lots.length === 1 ? "it" : lot?.name} runs out on ${monthDay(s.runsOutOn)}, and your importer needs ${count(s.leadDays, "day")}.` : `Your importer needs ${count(s.leadDays, "day")}.`}${cost}`,

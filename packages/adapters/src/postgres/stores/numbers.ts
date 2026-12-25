@@ -1083,6 +1083,33 @@ export function numberStore(trx: Scoped, who: Who, now: () => Date): Numbers {
       return Number(done.numDeletedRows);
     },
 
+    async ownCustomers(shopId, timeZone) {
+      await mustWorkAt(trx, who, shopId, "manager");
+      const { rows } = await sql<{
+        name: string | null;
+        email: string;
+        may_write: boolean;
+        first_on: PlainDate | null;
+        last_on: PlainDate | null;
+        orders: number;
+        cents: number;
+      }>`
+        select c.name, c.email::text, c.may_write, min((o.sold_at at time zone ${timeZone})::date) as first_on,
+               max((o.sold_at at time zone ${timeZone})::date) as last_on,
+               count(o.id) filter (where o.amount_cents > 0)::int as orders, coalesce(sum(o.amount_cents), 0)::int as cents
+        from own_customer c left join imported_order o on o.own_customer_id = c.id
+        where c.roastery_id = ${shopId}
+        group by c.id order by max(o.sold_at) desc nulls last, c.email`.execute(trx);
+      return rows.map((r) => ({
+        name: r.name,
+        email: r.email,
+        mayWrite: r.may_write,
+        firstOn: r.first_on,
+        lastOn: r.last_on,
+        orders: r.orders,
+        cents: cents(r.cents),
+      }));
+    },
     async regular(shopId, person) {
       const { rows } = await sql<{
         own_customer_id: string | null;

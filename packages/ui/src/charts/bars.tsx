@@ -1,3 +1,4 @@
+import Link from "next/link";
 import type { CSSProperties, ReactNode } from "react";
 import { cx } from "../kit/pair";
 import { KEEP, OUT, RAMP, SOFT } from "./colors";
@@ -85,7 +86,8 @@ export interface BarRow {
   readonly usual?: number;
   readonly usualText?: string;
   readonly color?: string;
-  readonly to?: ReactNode;
+  /** The name leads there. */
+  readonly to?: string;
 }
 /** One bar for each line. */
 export function HBars({
@@ -111,7 +113,15 @@ export function HBars({
       {rows.map((r) => (
         <li key={r.name}>
           <span className="hbars__name">
-            <strong>{r.name}</strong>
+            <strong>
+              {r.to ? (
+                <Link className="inline" href={r.to}>
+                  {r.name}
+                </Link>
+              ) : (
+                r.name
+              )}
+            </strong>
             {r.sub ? <small>{r.sub}</small> : null}
           </span>
           <span
@@ -230,12 +240,25 @@ export function Meter({
 
 export interface HeatRow {
   readonly name: string;
+  /** On a phone. */
+  readonly short?: string;
   readonly cells: readonly { readonly value: number | null; readonly text: string; readonly tip?: string }[];
 }
+const Both = ({ name, short }: { readonly name: string; readonly short: string | undefined }) =>
+  short && short !== name ? (
+    <>
+      <span className="on-phone">{short}</span>
+      <span className="on-computer">{name}</span>
+    </>
+  ) : (
+    name
+  );
+
 /** A grid of amounts, darker is more. */
 export function Heat({
   rows,
   columns,
+  short,
   label,
   min,
   nameWidth = [86, 200],
@@ -245,6 +268,8 @@ export function Heat({
 }: {
   readonly rows: readonly HeatRow[];
   readonly columns: readonly string[];
+  /** The names of the columns on a phone. */
+  readonly short?: readonly string[];
   readonly label: string;
   readonly min?: number;
   readonly nameWidth?: readonly [phone: number, computer: number];
@@ -277,7 +302,7 @@ export function Heat({
             {columns.map((c, i) => (
               // biome-ignore lint/suspicious/noArrayIndexKey: columns keep their order
               <th key={i} scope="col">
-                {c}
+                <Both name={c} short={short?.[i]} />
               </th>
             ))}
           </tr>
@@ -285,7 +310,9 @@ export function Heat({
         <tbody>
           {rows.map((r) => (
             <tr key={r.name}>
-              <th scope="row">{r.name}</th>
+              <th scope="row">
+                <Both name={r.name} short={r.short} />
+              </th>
               {r.cells.map((c, i) => {
                 const fill = c.value === null ? null : step(c.value);
                 return (

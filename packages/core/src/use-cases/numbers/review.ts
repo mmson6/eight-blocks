@@ -704,6 +704,8 @@ export async function customersPage(at: OpenNumbers) {
     weeks: [...COMES_BACK_WEEKS],
     curves: people.curves.map((c) => ({ by: c.by, people: c.people, points: [...c.points] })),
     keeps: people.keeps.map((k) => ({ by: k.by, percent: Math.round(k.share * 100), people: k.people })),
+    /** All of them. The list below holds the twelve who bought the most. */
+    quietCount: people.quiet.filter((q) => q.name !== null).length,
     // Somebody we brought is a number here, and we write to them ourselves.
     quiet: people.quiet
       .filter((q) => q.name !== null)
@@ -812,6 +814,34 @@ export function whatIfBase(at: OpenNumbers): WhatIfBase | null {
     wholesaleBeans: mean((w) => of(w, true, (p) => p.beans)),
     shop: mean((w) => w.shop + w.oneOffs - w.drinks.left + w.notSold),
     cardBps: 275,
+  };
+}
+
+/** The page "What if" (Web 16.12): the week it moves, and how things stand now beside each slider. */
+export function whatIfPage(at: OpenNumbers) {
+  const base = whatIfBase(at);
+  if (!base) return { base: null, now: null };
+  const { book } = at;
+  const weeks = book.completeWeeks(8);
+  const coffees = book.facts.coffees.flatMap((c) => {
+    const bag = c.onSale && c.parts.length === 0 ? book.bagAt(c.id, { place: "counter" }) : null;
+    const sold = weeks.reduce((n, w) => n + (w.coffees.find((x) => x.coffeeId === c.id)?.bags ?? 0), 0);
+    return bag && bag.price > 0 ? [{ id: c.id, name: at.coffeeWord(c.id), price: bag.price, sold }] : [];
+  });
+  const prices = coffees.map((c) => c.price);
+  const greenLb = weeks.reduce((n, w) => n + w.greenLb, 0);
+  const beans = weeks.reduce((n, w) => n + w.places.reduce((a, p) => a + p.beans, 0), 0);
+  // The coffee that sells most shows soonest whether a dollar more was a good idea.
+  const [most] = [...coffees].sort((a, b) => b.sold - a.sold);
+  return {
+    base,
+    now: {
+      lowPrice: prices.length > 0 ? cents(Math.min(...prices)) : null,
+      highPrice: prices.length > 0 ? cents(Math.max(...prices)) : null,
+      greenPerLb: greenLb > 0 ? cents(Math.round(beans / greenLb)) : null,
+      shop: averageOf(weeks, (w) => w.shop),
+      most: most ? { id: most.id, name: most.name, price: most.price } : null,
+    },
   };
 }
 

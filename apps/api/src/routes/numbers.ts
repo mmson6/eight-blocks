@@ -40,7 +40,7 @@ import {
   weekPage,
   weekToType,
   weighPage,
-  whatIfBase,
+  whatIfPage,
   yearPage,
 } from "@hereabouts/core";
 import type { Entered } from "../door";
@@ -83,11 +83,15 @@ export function numbersRoutes(open: Open, app: App) {
   open(c.getHow, (call) => look(call, (at) => howPage(at, day(call.query.week))));
   open(c.getMonth, (call) => look(call, (at) => ({ page: monthPage(at, call.query.month ?? null) })));
   open(c.getSales, (call) =>
-    look(call, (at) => salesPage(at, (Number(call.query.weeks ?? 13) as 13 | 26 | 52) ?? 13)),
+    look(call, async (at) => ({ page: await salesPage(at, Number(call.query.weeks ?? 13) as 13 | 26 | 52) })),
   );
-  open(c.getCoffeeNumbers, (call) => look(call, (at) => coffeePage(at, call.params.id)));
+  open(c.getCoffeeNumbers, async (call) => {
+    const { photo, ...page } = await look(call, (at) => coffeePage(at, call.params.id));
+    return { ...page, photo: photo ? { url: `${app.config.filesUrl}/${photo}`, alt: page.name } : null };
+  });
   open(c.getBags, (call) => look(call, bagsPage));
   open(c.getRegulars, (call) => look(call, customersPage));
+  open(c.listOwnCustomers, async (call) => ({ people: await sending.ownCustomers(atWork(call).member) }));
   open(c.getRegular, (call) => sending.lookAtRegular(atWork(call).member, call.params.person));
   open(c.writeToRegular, async (call) => {
     await sending.writeToRegular(atWork(call).member, call.params.person, call.body);
@@ -133,7 +137,10 @@ export function numbersRoutes(open: Open, app: App) {
 
   open(c.getAhead, (call) => look(call, aheadPage));
   open(c.makeCalendar, (call) => sending.calendar(atWork(call).member));
-  open(c.readCalendar, (call) => sending.calendarDays(call.params.token));
+  open(c.readCalendar, async (call) => {
+    const plan = await sending.calendarDays(call.params.token);
+    return { ...plan, at: plan.at.toISOString() };
+  });
   open(c.getRoasting, (call) => look(call, roastingPage));
   open(c.tryEvent, async (call) => {
     const { from, until, ...e } = call.body;
@@ -162,7 +169,7 @@ export function numbersRoutes(open: Open, app: App) {
     await typing.balance(atWork(call).member, money(call.body.cents));
     return done;
   });
-  open(c.getWhatIf, (call) => look(call, (at) => ({ base: whatIfBase(at) })));
+  open(c.getWhatIf, (call) => look(call, whatIfPage));
   open(c.getSeasons, (call) => look(call, seasonsPage));
 
   // ---- green and the roaster

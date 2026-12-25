@@ -92,6 +92,26 @@ const Axis = ({
   </>
 );
 
+/** Which words under a chart have room. The last one stays, `keep` stays too, and what would touch the next is left out. */
+export function withRoom(
+  words: readonly (string | undefined)[],
+  centers: readonly number[],
+  keep = -1,
+): boolean[] {
+  const room = words.map(() => false);
+  const half = (i: number) => ((words[i]?.length ?? 0) * 6.8) / 2;
+  const least = keep >= 0 && words[keep] ? (centers[keep] ?? 0) + half(keep) + 8 : Number.NEGATIVE_INFINITY;
+  let limit = Number.POSITIVE_INFINITY;
+  for (let i = words.length - 1; i >= 0; i--) {
+    if (!words[i]) continue;
+    const at = centers[i] ?? 0;
+    if (i !== keep && (at + half(i) > limit || at - half(i) < least)) continue;
+    room[i] = true;
+    limit = at - half(i) - 8;
+  }
+  return room;
+}
+
 const up = (x: number, y: number, w: number, h: number): string => {
   const r = Math.min(4, h, w / 2);
   return `M${n1(x)} ${n1(y + h)}V${n1(y + r)}q0 ${-r} ${r} ${-r}h${n1(w - 2 * r)}q${r} 0 ${r} ${r}V${n1(y + h)}z`;
@@ -145,6 +165,10 @@ export function Columns({
       {(w) => {
         const band = (w - left) / Math.max(1, data.length);
         const bar = Math.min(24, Math.max(3, band - Math.max(2, band * 0.28)));
+        const room = withRoom(
+          data.map((d) => d.label),
+          data.map((_, i) => left + band * (i + 0.5)),
+        );
         return (
           <>
             <Axis width={w} left={left} ticks={s.ticks} y={y} unit={unit} />
@@ -174,7 +198,7 @@ export function Columns({
                       {d.over}
                     </Words>
                   ) : null}
-                  {d.label ? (
+                  {d.label && room[i] ? (
                     <Words x={x + bar / 2} y={height - 6} middle>
                       {d.label}
                     </Words>
@@ -249,6 +273,12 @@ export function Stacked({
           ?.map((v, i) => `${i ? "L" : "M"}${n1(left + band * (i + 0.5))} ${n1(y(v))}`)
           .join("");
         const ends = [-99, -99];
+        const room = withRoom(
+          data.map((d) => d.label),
+          data.map(
+            (d, i) => left + band * (i + 0.5) + (d.labelFrom === "start" ? (d.label?.length ?? 0) * 3.4 : 0),
+          ),
+        );
         return (
           <>
             <Axis width={w} left={left} ticks={s.ticks} y={y} unit={unit} />
@@ -289,7 +319,7 @@ export function Stacked({
                       />
                     );
                   })}
-                  {d.label ? (
+                  {d.label && room[i] ? (
                     <Words
                       x={x + (d.labelFrom === "start" ? 0 : bar / 2)}
                       y={height - 6}
@@ -395,7 +425,8 @@ export function TimeLines({
   readonly first?: number;
 }) {
   const plot = height - BELOW;
-  const top = 18;
+  // Two lines of words about a point need their own place above the highest line of the chart.
+  const top = point ? 52 : 18;
   const all = [
     ...series.flatMap((s) => s.points),
     ...(range ? range.high : []),
@@ -436,6 +467,11 @@ export function TimeLines({
               .map((i) => `${n1(x(i))} ${n1(y(range.low[i] ?? 0))}`)
               .join("L")}z`
           : "";
+        const room = withRoom(
+          words,
+          words.map((word, i) => x(i) + (i === 0 ? 3.4 : i === count - 1 ? -3.4 : 0) * word.length),
+          0,
+        );
         return (
           <>
             <Axis width={w} left={left} ticks={s.ticks} y={y} unit={unit} />
@@ -503,13 +539,24 @@ export function TimeLines({
             ) : null}
             {point ? (
               <>
+                {/* The words stand at the top, where nothing else is, and a line leads down to the point. */}
+                <line
+                  x1={x(point.at)}
+                  x2={x(point.at)}
+                  y1={6}
+                  y2={y(point.value) - 8}
+                  stroke={INK}
+                  strokeWidth={1.5}
+                  strokeDasharray="1.5 4"
+                  strokeLinecap="round"
+                />
                 <circle cx={x(point.at)} cy={y(point.value)} r={7} fill="#FFFFFF" />
                 <circle cx={x(point.at)} cy={y(point.value)} r={5} fill={INK} />
                 {point.lines.map((line, j) => (
                   <Words
                     key={line}
-                    x={x(point.at) + (x(point.at) > w - 190 ? -12 : 12)}
-                    y={y(point.value) + 18 + j * 18}
+                    x={x(point.at) + (x(point.at) > w - 190 ? -9 : 9)}
+                    y={18 + j * 19}
                     end={x(point.at) > w - 190}
                     strong={j === 0}
                     halo
@@ -521,7 +568,7 @@ export function TimeLines({
               </>
             ) : null}
             {words.map((word, i) =>
-              word ? (
+              word && room[i] ? (
                 // biome-ignore lint/suspicious/noArrayIndexKey: places on the axis
                 <Words key={i} x={x(i)} y={height - 6} middle={i > 0 && i < count - 1} end={i === count - 1}>
                   {word}

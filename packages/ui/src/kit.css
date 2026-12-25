@@ -926,6 +926,12 @@ strong {
   font-size: 16px;
   font-weight: 600;
 }
+.slider label small {
+  display: block;
+  font-size: 14px;
+  font-weight: 400;
+  color: var(--color-ink-muted);
+}
 .slider output {
   font-size: 24px;
   font-weight: 600;
@@ -1036,7 +1042,8 @@ strong {
     grid-column: 1 / -1;
   }
   .table--cards th,
-  .table--cards td {
+  .table--cards td,
+  .table--cards .right {
     padding: 0;
     border: 0;
     text-align: left;
@@ -1069,7 +1076,8 @@ strong {
   border-top: 1px solid var(--color-border);
   color: var(--color-ink);
 }
-.lines > .line--foot {
+.lines > .line--foot,
+.lines > .lines__sum {
   border-top-color: var(--color-ink);
 }
 

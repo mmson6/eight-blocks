@@ -134,16 +134,19 @@ export function CoffeeForm({
   today,
   timeZone,
   coffee: c,
+  ends,
 }: {
   readonly shop: string;
   readonly market: string;
   readonly today: string;
   readonly timeZone: string;
   readonly coffee: CoffeeSheet;
+  /** The green page suggests a last day. It stands in the field, and nothing is saved yet. */
+  readonly ends?: string | undefined;
 }) {
   const router = useRouter();
   const [before, setBefore] = useState(() => fieldsOf(c));
-  const [now, setNow] = useState(before);
+  const [now, setNow] = useState(ends ? { ...before, onSaleUntil: ends } : before);
   const [saved, setSaved] = useState(false);
   const [size, setSize] = useState<SizeOfCoffee | "new" | null>(null);
   const { busy, wrong, setWrong, run } = useCall();
@@ -420,8 +423,8 @@ export function CoffeeForm({
               </div>
               {!seesNumbers && c.madeOf !== null ? (
                 <Muted as="p">
-                  <Inline to={paths.shop(shop, "numbers/beans")}>Say what your beans cost</Inline>, and this
-                  table shows what a bag leaves you.
+                  <Inline to={paths.shop(shop, "review/start/beans")}>Say what your beans cost</Inline>, and
+                  this table shows what a bag leaves you.
                 </Muted>
               ) : null}
             </Stack>
@@ -466,7 +469,11 @@ export function CoffeeForm({
                   label="Until"
                   optional
                   type="date"
-                  help="When the green runs out."
+                  help={
+                    ends && now.onSaleUntil === ends
+                      ? `The green lasts until then. Press “Save” to end it on ${w.monthDay(ends)}.`
+                      : "When the green runs out."
+                  }
                   {...typed("onSaleUntil")}
                 />
               </Grid>
@@ -570,7 +577,7 @@ function MadeFrom({ shop, coffee: c }: { readonly shop: string; readonly coffee:
       <Lines className="rows--lined" label="Green coffee">
         {lots.length === 0 ? (
           <Line title="Not set yet" sub="Only you see it.">
-            <ButtonLink look="second" small to={paths.shop(shop, "numbers/beans")}>
+            <ButtonLink look="second" small to={paths.shop(shop, "review/start/beans")}>
               Set it
             </ButtonLink>
           </Line>
@@ -587,7 +594,7 @@ function MadeFrom({ shop, coffee: c }: { readonly shop: string; readonly coffee:
                   look="second"
                   small
                   label="Edit the green coffee"
-                  to={paths.shop(shop, "numbers/beans")}
+                  to={paths.shop(shop, `ahead/green/${l.lotId}/edit`)}
                 >
                   Edit
                 </ButtonLink>

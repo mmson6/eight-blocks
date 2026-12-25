@@ -427,6 +427,10 @@ export function makeNumbersSending(deps: SendingDeps) {
       });
     },
 
+    /** The shop's own list, to take away. */
+    ownCustomers: (m: Member) =>
+      change(m, ({ tx, shop }) => tx.numbers.ownCustomers(m.shopId, shop.timeZone)),
+
     // ---- to somebody who may read it anyway
 
     /** "Send to Joel", "Send to your accountant": a link, and no amount. */
@@ -476,7 +480,7 @@ export function makeNumbersSending(deps: SendingDeps) {
           seen.add(key);
           return [{ on: d.on, what: d.what, name: d.name }];
         });
-        return { shop: at.shop.name, slug: at.shop.slug, days };
+        return { shop: at.shop.name, slug: at.shop.slug, days, at: deps.clock.now() };
       });
     },
   };
