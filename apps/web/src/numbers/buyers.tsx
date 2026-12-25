@@ -57,7 +57,12 @@ function AskFor({
     });
   return (
     <>
-      <Button look="second" small onClick={() => setOpen(true)} aria-label={`Ask for it: ${b.name}`}>
+      <Button
+        look="second"
+        small
+        onClick={() => setOpen(true)}
+        aria-label={`${b.certificate === "asked" ? "Ask again" : "Ask for it"}: ${b.name}`}
+      >
         {b.certificate === "asked" ? "Ask again" : "Ask for it"}
       </Button>
       {open ? (
@@ -123,7 +128,7 @@ export function Buyers({
             {missing ? (
               <>
                 <AskFor shop={shop} buyer={b} form={resaleForm} us={name} />
-                <ButtonLink look="second" small to={to} label={`It is here: ${b.name}`}>
+                <ButtonLink look="second" small to={`${to}&paper=here`} label={`It is here: ${b.name}`}>
                   It is here
                 </ButtonLink>
               </>

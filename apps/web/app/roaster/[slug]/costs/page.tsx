@@ -318,7 +318,7 @@ export default async function Page({
                     title: who,
                     sub: `${w.monthDay(x.on)}, ${inText(x.category)}`,
                     value: w.usd(x.cents),
-                    under: x.receiptId ? null : receipt,
+                    under: receipt,
                   },
                 };
               })}

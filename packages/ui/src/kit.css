@@ -1191,6 +1191,8 @@ strong {
   border: 0;
   background: #fff;
   color: var(--color-ink);
+  /* A sheet may be opened from the last column of a table. */
+  text-align: start;
   overflow-y: auto;
 }
 .sheet::backdrop {

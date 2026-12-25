@@ -23,11 +23,13 @@ export default async function Page({
   const work = await workFor(slug, "costs/add");
   only(leads(work));
   const here = paths.shop(slug, "costs/add", { id, receipt: receiptId });
-  const [old, receipt, { rows, own }] = await Promise.all([
+  const [old, { rows, own }] = await Promise.all([
     id ? askForPage(getCost, { params: { shop: slug, id } }, here) : null,
-    receiptId ? askForPage(getReceipt, { params: { shop: slug, id: receiptId } }, here) : null,
     askForPage(getRegularCosts, { params: { shop: slug } }, here),
   ]);
+  // A payment that has its receipt shows it beside the numbers.
+  const paper = old ? old.receiptId : receiptId;
+  const receipt = paper ? await askForPage(getReceipt, { params: { shop: slug, id: paper } }, here) : null;
   const form = (
     <CostForm
       key={id ?? receiptId ?? "new"}

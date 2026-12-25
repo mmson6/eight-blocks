@@ -93,8 +93,9 @@ export function taxTitle(toPay: Cents, due: PlainDate, today: PlainDate, filed: 
 }
 
 /** Web 17.7. After a week that cost money there is nothing to put aside. */
-export function putAsideTitle(amount: Cents): string {
-  return amount > 0 ? `Put ${usd(amount)} aside this week` : "Nothing to put aside this week";
+export function putAsideTitle(amount: Cents, isMoved = false): string {
+  if (amount <= 0) return "Nothing to put aside this week";
+  return isMoved ? `${usd(amount)} is put aside for this week` : `Put ${usd(amount)} aside this week`;
 }
 
 /** Web 15.5. */

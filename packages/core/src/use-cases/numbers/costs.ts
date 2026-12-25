@@ -426,7 +426,8 @@ export function incomeTaxPage(at: OpenNumbers) {
   const parts = at.taxParts.filter((p) => p.dueOn >= addDays(today, -45)).slice(0, 4);
   const moved = desk.asides.find((a) => a.kind === "put_aside" && a.on > addDays(book.lastWeek, 6));
   return {
-    title: aside === null ? "A part of it belongs to the tax office" : putAsideTitle(aside),
+    title:
+      aside === null ? "A part of it belongs to the tax office" : putAsideTitle(aside, moved !== undefined),
     today,
     bps,
     kept,

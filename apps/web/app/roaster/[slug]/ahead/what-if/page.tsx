@@ -24,8 +24,12 @@ export default async function Page({ params }: ShopParams) {
       work={work}
       on="Plan ahead"
       tab="ahead/what-if"
-      title="What if you ask $1 more?"
-      sub={base ? "Nothing here changes your shop. It uses the average of your last 8 weeks." : undefined}
+      title="What if?"
+      sub={
+        base
+          ? "Move a slider. Nothing here changes your shop. It uses the average of your last 8 weeks."
+          : undefined
+      }
     >
       {base ? (
         <WhatIf shop={slug} base={base} now={now} changes={leads(work)} />

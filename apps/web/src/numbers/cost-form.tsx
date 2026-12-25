@@ -127,6 +127,24 @@ export function CostForm({
     router.push(paths.shop(shop, "costs", { month: (paidOn || today).slice(0, 7) }));
     router.refresh();
   };
+  // A payment that is there already was paid once, or it is a bill of something regular.
+  const ways = [
+    ...bills.map((r) => ({
+      value: r.id,
+      title: `A bill of “${r.name}”`,
+      detail: "You typed it as a regular cost. Each bill makes that number more exact.",
+    })),
+    { value: "once", title: "Once", detail: "Counts in the week you paid it" },
+    ...(cost.id === null
+      ? [
+          {
+            value: "again",
+            title: "Again and again",
+            detail: "Counts a little every day, and goes into the cash plan by itself",
+          },
+        ]
+      : []),
+  ];
   return (
     <form
       style={{ maxWidth: 620 }}
@@ -216,29 +234,9 @@ export function CostForm({
           </Muted>
         ) : null}
         <Field label="Note" optional maxLength={300} value={note} onChange={(e) => setNote(e.target.value)} />
-        <Choices
-          name="how"
-          legend="How often"
-          value={how}
-          onChange={setHow}
-          options={[
-            ...bills.map((r) => ({
-              value: r.id,
-              title: `A bill of “${r.name}”`,
-              detail: "You typed it as a regular cost. Each bill makes that number more exact.",
-            })),
-            { value: "once", title: "Once", detail: "Counts in the week you paid it" },
-            ...(cost.id === null
-              ? [
-                  {
-                    value: "again",
-                    title: "Again and again",
-                    detail: "Counts a little every day, and goes into the cash plan by itself",
-                  },
-                ]
-              : []),
-          ]}
-        />
+        {ways.length > 1 ? (
+          <Choices name="how" legend="How often" value={how} onChange={setHow} options={ways} />
+        ) : null}
         {how === "again" ? (
           <Select
             label="It comes back"

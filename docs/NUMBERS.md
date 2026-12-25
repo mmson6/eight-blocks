@@ -209,7 +209,7 @@ Also checked on 2026-12-23: Form ST-1 is due on the 20th; monthly above $200 a m
 | 16.4 green | Order Guji by Monday | Order Guji today. Guji runs out before a new bag can be here. Nothing to order before Apr 30 |
 | 16.11 the bank | Enough, but May 1 is tight | Enough on every day. On May 1 you are $640 short |
 | 17.5 sales tax | $457, due on Tuesday | $457, due today. $457 was due on Apr 20. File it today. Nothing to pay, but the form is due on Tuesday. $457, filed |
-| 17.7 income tax | Put $252 aside this week | Nothing to put aside this week |
+| 17.7 income tax | Put $252 aside this week | Nothing to put aside this week, or: $252 is put aside for this week |
 
 - A week that cost money looks like every other week (15.12): the same list, the last bar on the other side of the line, how many bags would have paid for it, and nothing put aside for tax. What happened once (a repair, a moved roast) is named, and the average of eight weeks stands beside it.
 - Each place keeps its color everywhere: Hereabouts `#2F6FB5`, website `#C96A3A`, counter `#2E9E8A`, wholesale `#B98A12`. What stays with the owner is blue, what goes out is warm gray. Text is always dark.

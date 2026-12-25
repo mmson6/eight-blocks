@@ -16,10 +16,10 @@ export default async function Page({
   searchParams,
 }: {
   readonly params: Promise<{ slug: string }>;
-  readonly searchParams: Promise<{ id?: string }>;
+  readonly searchParams: Promise<{ id?: string; paper?: string }>;
 }) {
   const { slug } = await params;
-  const { id } = await searchParams;
+  const { id, paper: said } = await searchParams;
   const work = await workFor(slug, "tax/buyer");
   only(leads(work));
   const here = paths.shop(slug, "tax/buyer", { id });
@@ -49,6 +49,7 @@ export default async function Page({
         shop={slug}
         today={work.today}
         buyer={buyer}
+        paperIsHere={said === "here"}
         resaleForm={p.form.resale}
         period={{ from: p.from, until: p.until }}
         back={paths.shop(slug, "tax")}

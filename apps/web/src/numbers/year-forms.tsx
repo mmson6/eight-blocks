@@ -32,10 +32,11 @@ export function MilesForm({
       : null;
   const milesWrong = bad(m, 200_000);
   const homeWrong = bad(h, 5000);
+  const say = miles === null && homeOffice === null ? "Type them" : "Change them";
   return (
     <>
-      <Button look="second" small onClick={() => setOpen(true)} aria-label="Type miles and home office">
-        {miles === null && homeOffice === null ? "Type them" : "Change them"}
+      <Button look="second" small onClick={() => setOpen(true)} aria-label={`${say}: miles and home office`}>
+        {say}
       </Button>
       {open ? (
         <Sheet title={`Miles and home office, ${year}`} onClose={() => setOpen(false)} width={480}>

@@ -19,6 +19,7 @@ export function BuyerForm({
   shop,
   today,
   buyer,
+  paperIsHere,
   resaleForm,
   period,
   back,
@@ -26,6 +27,8 @@ export function BuyerForm({
   readonly shop: string;
   readonly today: string;
   readonly buyer: Buyer | null;
+  /** Whoever pressed "It is here" has answered this already. */
+  readonly paperIsHere: boolean;
   readonly resaleForm: string;
   readonly period: { readonly from: string; readonly until: string };
   readonly back: string;
@@ -34,7 +37,9 @@ export function BuyerForm({
   const [name, setName] = useState(buyer?.name ?? "");
   const [email, setEmail] = useState(buyer?.email ?? "");
   const [does, setDoes] = useState<"sells" | "drinks">(buyer && !buyer.sellsItOn ? "drinks" : "sells");
-  const [has, setHas] = useState<"have" | "missing">(buyer?.certificate === "have" ? "have" : "missing");
+  const [has, setHas] = useState<"have" | "missing">(
+    paperIsHere || buyer?.certificate === "have" ? "have" : "missing",
+  );
   const [from, setFrom] = useState(buyer?.certificateFrom ?? "");
   const [paper, setPaper] = useState<SentPaper | null>(null);
   const [bought, setBoughtText] = useState(inField(buyer?.bought));
