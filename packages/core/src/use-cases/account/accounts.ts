@@ -111,7 +111,12 @@ export interface Accounts {
    * Everything that is only about them goes. Orders that are over lose the name, open ones become the orders of a guest
    * with this address, because they still have to arrive.
    */
-  forget(userId: string, email: string, at: Date): Promise<void>;
+  forget(o: {
+    readonly userId: string;
+    readonly email: string;
+    readonly emailHash: string;
+    readonly at: Date;
+  }): Promise<void>;
   /** People who left, and whose last order has been over since this moment. */
   leaversDone(overSince: Date): Promise<Leaving[]>;
   /** Now the address goes, too. `isBack`: they have a new account by now, so nobody says goodbye. */

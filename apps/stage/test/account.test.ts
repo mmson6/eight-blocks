@@ -122,6 +122,10 @@ describe.skipIf(!adminUrl)("an account", () => {
     expect((await dana.browser.call(getAccount, {})).email).toBe(NEW);
     const waits = () => stage.world.db.selectFrom("waitlist").select("email").execute();
     expect(await waits()).toEqual([{ email: NEW }]);
+    // The coffee is on the shelf, so this morning told them. The new address does not hear it once more.
+    const heard = async () =>
+      (await stage.world.db.selectFrom("told").select("who").execute()).map((t) => t.who);
+    expect(await heard()).toEqual([stage.app.secrets.fingerprint(NEW)]);
 
     const told = await mail(dana.email, "email_changed");
     expect(told.text).toContain(NEW);
@@ -137,6 +141,7 @@ describe.skipIf(!adminUrl)("an account", () => {
     expect(await idOf(NEW)).toBe("");
     expect(await idOf(dana.email)).not.toBe("");
     expect(await waits()).toEqual([{ email: dana.email }]);
+    expect(await heard()).toEqual([stage.app.secrets.fingerprint(dana.email)]);
     // Once more is no harm, and the page says that it is done.
     await stage.browser().call(takeEmailBack, back);
     expect((await stage.browser().call(lookAtEmailChange, back)).state).toBe("undone");

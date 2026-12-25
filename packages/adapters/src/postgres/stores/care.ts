@@ -262,7 +262,9 @@ export function tidyStore(trx: Scoped): Tidying {
         sql`delete from listing_event where occurred_at < ${before}`,
       ),
     sign_ins: () =>
-      run(sql`delete from auth_session where expires_at < now() - make_interval(days => ${KEEP_DAYS.sign_ins})`),
+      run(
+        sql`delete from auth_session where expires_at < now() - make_interval(days => ${KEEP_DAYS.sign_ins})`,
+      ),
     card_codes: (before) =>
       run(sql`update promo_redemption set card_fingerprint = null, shipping_address_hash = null
               where created_at < ${before} and (card_fingerprint is not null or shipping_address_hash is not null)`),
@@ -272,6 +274,7 @@ export function tidyStore(trx: Scoped): Tidying {
     },
     what_they_heard: (before) => run(sql`delete from told where told_on < ${before}`),
     trouble: (before) => run(sql`delete from trouble where at < ${before}`),
+    counts: (before) => run(sql`delete from call_count where since < ${before}`),
     invitations: (before) =>
       run(
         sql`delete from staff_invite where coalesce(accepted_at, expires_at) < ${before}`,

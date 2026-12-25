@@ -1,0 +1,23 @@
+# Decisions
+
+One page for each choice that is hard to undo: what, why, what else we looked at, and what follows. A page is never rewritten. When we change our mind, a newer one replaces it and says so.
+
+| | |
+| --- | --- |
+| [0001](0001-our-own-queue.md) | Our own queue and job table, no pg-boss |
+| [0002](0002-one-description-for-each-call.md) | One description for each call, no generated client |
+| [0003](0003-money-at-stripe.md) | How money moves at Stripe |
+| [0004](0004-the-books-decide.md) | Payouts come from the books, and the books are compared every night |
+| [0005](0005-a-bag-in-the-browser.md) | The bag stays in the browser, and a guest is known by the payment |
+| [0006](0006-pages-ask-the-api.md) | Pages ask the API, nothing else |
+| [0007](0007-tests-on-a-real-database.md) | Use cases are tested over HTTP on a real database |
+| [0008](0008-pictures-and-files.md) | Pictures and papers go through our API |
+| [0009](0009-map-and-addresses.md) | Our own small map, addresses from the Census |
+| [0010](0010-reading-with-claude.md) | Claude reads labels and receipts, people say yes |
+| [0011](0011-small-tools-of-our-own.md) | Small tools of our own: charts, files, QR codes |
+| [0012](0012-numbers-closed-to-us.md) | An owner’s numbers are closed to us |
+| [0013](0013-who-owns-a-page.md) | Who owns a page |
+| [0014](0014-mail-that-sells.md) | One message a day, and a stop that always works |
+| [0015](0015-leaving.md) | Leaving, and what we forget |
+| [0016](0016-whose-call-it-is.md) | Whose call it is |
+| [0017](0017-letters-that-come-in.md) | Letters that come in |

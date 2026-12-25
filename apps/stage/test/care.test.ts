@@ -145,6 +145,13 @@ describe.skipIf(!adminUrl)("keeping the place in order", () => {
       select l.id, l.market_id, 'view', k, '2026-02-10T18:00:00Z' from listing l, unnest(array['a','a','b']) k
       where l.slug = 'halsted-street-coffee'`);
     await run(sql`insert into trouble (what, at) values ('Stripe', '2027-04-15T14:00:00Z')`);
+    await run(sql`insert into call_count (key, since, n) values ('codes:x', '2027-04-15T14:00:00Z', 3)`);
+    const blue = sql`(select id from roastery where slug = ${shop})`;
+    await run(sql`
+      insert into receipt (roastery_id, file_key, came_by, keep_until, created_at)
+      values (${blue}, 'private/old.jpg', 'photo', '2027-05-01', '2020-05-01'),
+             (${blue}, 'private/new.jpg', 'photo', '2034-04-15', '2027-04-15')`);
+    const receipts = await count("receipt");
     const drafts = await count("checkout", sql`status <> 'paid'`);
 
     await stage.given.clock({ to: "2027-04-16T10:00:00Z" });
@@ -154,11 +161,18 @@ describe.skipIf(!adminUrl)("keeping the place in order", () => {
     ]);
     expect(await count("checkout", sql`status <> 'paid'`)).toBe(drafts);
     expect(await count("trouble")).toBe(1);
+    expect(await count("call_count", sql`key = 'codes:x'`)).toBe(1);
+    expect(await count("receipt")).toBe(receipts);
 
     await stage.given.clock({ to: "2027-05-17T10:00:00Z" });
     expect(await count("checkout", sql`status <> 'paid'`)).toBe(0);
     expect(await count("orders", sql`status = 'draft'`)).toBe(0);
     expect(await count("trouble")).toBe(0);
+    expect(await count("call_count")).toBe(0);
+    expect(await count("receipt")).toBe(receipts - 1);
+    expect(await count("outbox", sql`kind = 'remove_files' and payload ->> 'keys' = 'private/old.jpg'`)).toBe(
+      1,
+    );
     expect(await count("waitlist")).toBe(1);
 
     await stage.given.clock({ to: "2027-08-17T10:00:00Z" });

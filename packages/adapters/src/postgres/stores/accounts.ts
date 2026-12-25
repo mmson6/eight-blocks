@@ -103,12 +103,7 @@ export function accountStore(trx: Scoped): Accounts {
                       and x.product_id is not distinct from w.product_id
                       and x.roastery_id is not distinct from w.roastery_id
                       and x.query is not distinct from w.query)`.execute(trx);
-      await trx
-        .updateTable("waitlist")
-        .set({ email: to })
-        .where("email", "=", from)
-        .where("notified_at", "is", null)
-        .execute();
+      await trx.updateTable("waitlist").set({ email: to }).where("email", "=", from).execute();
       await sql`
         update notify_request n set email = ${to} where n.email = ${from} and n.notified_at is null
           and not exists (select 1 from notify_request x where x.listing_id = n.listing_id and x.email = ${to})
@@ -117,6 +112,12 @@ export function accountStore(trx: Scoped): Accounts {
         insert into email_off (email_hash, topic, roastery_id, off_at)
         select ${hashes.to}, topic, roastery_id, off_at from email_off where email_hash = ${hashes.from}
         on conflict do nothing`.execute(trx);
+      // What they have heard at the old address is not news at the new one.
+      await sql`
+        insert into told (who, about, roastery_id, told_on)
+        select ${hashes.to}, about, roastery_id, told_on from told where who = ${hashes.from}
+        on conflict do nothing`.execute(trx);
+      await trx.deleteFrom("told").where("who", "=", hashes.from).execute();
     },
 
     endSessions: async (userId, except) => {
@@ -337,7 +338,7 @@ export function accountStore(trx: Scoped): Accounts {
       return id;
     },
 
-    forget: async (userId, email, at) => {
+    forget: async ({ userId, email, emailHash, at }) => {
       const open = await mineOnTheWay(userId).select("checkout_id").distinct().execute();
       const stay = open.map((o) => o.checkout_id);
       const all = await trx.selectFrom("checkout").select("id").where("user_id", "=", userId).execute();
@@ -373,6 +374,7 @@ export function accountStore(trx: Scoped): Accounts {
       for (const table of ["waitlist", "notify_request", "email_follow", "access_request"] as const) {
         await trx.deleteFrom(table).where("email", "=", email).execute();
       }
+      await trx.deleteFrom("told").where("who", "=", emailHash).execute();
       await trx.deleteFrom("customer_roastery_link").where("email", "=", email).execute();
       await trx
         .deleteFrom("staff_invite")

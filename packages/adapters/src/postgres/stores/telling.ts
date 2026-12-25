@@ -129,6 +129,7 @@ export function tellingStore(trx: Scoped, now: () => Date): Telling {
           and (b.fulfilled_at at time zone r.timezone)::date between ${from} and ${until}
           and not exists (select 1 from problem_report x where x.order_id = b.id)
           and not exists (select 1 from batch_stop_order x where x.order_id = b.id)
+          and not exists (select 1 from account_deletion d where lower(d.email::text) = b.email)
           -- Once for each coffee. Whoever bought it before or again has answered.
           and not exists (
             select 1 from ${BOUGHT} o join order_item oi on oi.order_id = o.id
@@ -157,6 +158,7 @@ export function tellingStore(trx: Scoped, now: () => Date): Telling {
           and (x.at at time zone r.timezone)::date between ${from} and ${until}
           and not exists (select 1 from support_thread t
                           where t.problem_report_id = p.id and t.was_all_right is not null)
+          and not exists (select 1 from account_deletion d where lower(d.email::text) = b.email)
         order by x.at`),
 
     heard: async (who) =>

@@ -189,11 +189,13 @@ export function makeNumbersJobs({ unit, clock }: NumbersDeps) {
       });
     },
 
-    /** Files that were sent and never brought in. Their lines hold amounts. */
+    /** Files that were sent and never brought in: their lines hold amounts. And what has reached its last day. */
     tidy: (): Promise<number> =>
-      unit.run(JOB, (tx) =>
-        tx.numbers.tidyFiles(new Date(clock.now().getTime() - KEEP_FILES_DAYS * 24 * 3_600_000)),
-      ),
+      unit.run(JOB, async (tx) => {
+        const at = clock.now();
+        const files = await tx.numbers.tidyFiles(new Date(at.getTime() - KEEP_FILES_DAYS * 24 * 3_600_000));
+        return files + (await tx.numbers.tidyPapers(localTime(at, "UTC").day, at));
+      }),
   };
 }
 export type NumbersJobs = ReturnType<typeof makeNumbersJobs>;

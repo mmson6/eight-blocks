@@ -1091,6 +1091,11 @@ export function numberStore(trx: Scoped, who: Who, now: () => Date): Numbers {
         .executeTakeFirst();
       return Number(done.numDeletedRows);
     },
+    async tidyPapers(today, at) {
+      const { rows } = await sql<{ gone: number }>`
+        select forget_old_papers(${today}::date, ${at}::timestamptz) as gone`.execute(trx);
+      return rows[0]?.gone ?? 0;
+    },
 
     async ownCustomers(shopId, timeZone) {
       await mustWorkAt(trx, who, shopId, "manager");

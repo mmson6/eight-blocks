@@ -35,6 +35,8 @@ export const KEEP_DAYS = {
   what_we_did: 3 * YEAR,
   what_they_heard: 24 * MONTH,
   trouble: 30 * DAY,
+  /** How often somebody asked, for the limits. */
+  counts: 2 * DAY,
   /** Links, invitations and requests to come in, once they are over. */
   invitations: 90 * DAY,
   /** Of a page that nobody got: the name and the address. */

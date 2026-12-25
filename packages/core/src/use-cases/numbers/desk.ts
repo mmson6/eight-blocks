@@ -700,6 +700,8 @@ export interface Numbers {
   tell(kind: NumbersNews, shopId: string, about: Readonly<Record<string, string>>, at: Date): Promise<void>;
   /** Files that nobody looked at again. */
   tidyFiles(before: Date): Promise<number>;
+  /** Receipts after seven years, letters after two, and the customers of a shop that left. */
+  tidyPapers(today: PlainDate, at: Date): Promise<number>;
 
   /** The shop's own list, as it came in its files. */
   ownCustomers(shopId: string, timeZone: string): Promise<readonly OwnCustomerLine[]>;

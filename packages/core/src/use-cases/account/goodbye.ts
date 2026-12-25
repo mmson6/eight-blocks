@@ -60,7 +60,8 @@ export function makeGoodbye({ unit, clock, secrets, savedCards }: GoodbyeDeps) {
         const waits = (await tx.accounts.ordersOnTheWay(userId)) > 0;
         const holder = await tx.accounts.cardHolder(userId);
         const id = await tx.accounts.addLeaving({ userId, email: person.email, because, at });
-        await tx.accounts.forget(userId, person.email, at);
+        const emailHash = secrets.fingerprint(person.email.toLowerCase());
+        await tx.accounts.forget({ userId, email: person.email, emailHash, at });
         if (holder) await tx.outbox.add({ kind: "forget_cards", about: { holder } });
         if (!waits) await sayGoodbye(tx, { id, email: person.email }, at);
       }),
