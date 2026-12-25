@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
 import { atLocal, localTime } from "../shared/local-time";
 import { plainDate } from "../shared/plain-date";
-import { answerBy } from "./answer-by";
+import { answerBy, lookedAtBy } from "./answer-by";
 
 const CHICAGO = "America/Chicago";
 const at = (iso: string) => new Date(iso);
@@ -36,5 +36,16 @@ describe("local time", () => {
       day: "2027-04-19",
       minutes: 22 * 60 + 30,
     });
+  });
+});
+
+describe("lookedAtBy", () => {
+  it.each([
+    // Web 6.10: sent on Thursday morning, checked by Friday, 6:00 pm.
+    ["on a Thursday", "2027-04-15T08:04:00-05:00", "2027-04-16T18:00:00-05:00"],
+    ["on a Friday", "2027-04-16T08:04:00-05:00", "2027-04-19T18:00:00-05:00"],
+    ["on a Sunday", "2027-04-18T20:00:00-05:00", "2027-04-19T18:00:00-05:00"],
+  ])("is the evening of the next working day %s", (_, sent, by) => {
+    expect(lookedAtBy(at(sent), CHICAGO)).toEqual(at(by));
   });
 });

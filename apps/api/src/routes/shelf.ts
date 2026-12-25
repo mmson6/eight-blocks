@@ -136,7 +136,7 @@ function changeInWords(d: StoreDifference) {
 
 const dayOrNull = (day: string | null) => (day ? plainDate(day) : null);
 
-const fileIn = (body: unknown, field: string): Uint8Array => {
+export const fileIn = (body: unknown, field: string): Uint8Array => {
   if (!Buffer.isBuffer(body)) throw new Refused("invalid_request", { field });
   return new Uint8Array(body);
 };

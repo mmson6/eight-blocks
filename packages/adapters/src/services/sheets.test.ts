@@ -1,8 +1,8 @@
 import { readFileSync } from "node:fs";
 import path from "node:path";
 import { describe, expect, it } from "vitest";
+import { isInside } from "./public-web";
 import { makeSheets, readCsv } from "./sheets";
-import { isInside } from "./their-store";
 
 const bytes = (text: string) => new TextEncoder().encode(text);
 const { read } = makeSheets();

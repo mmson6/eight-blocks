@@ -28,3 +28,8 @@ export function answerBy(
   }
   return atLocal(day, from + left, timeZone);
 }
+
+const EVENING = 18 * 60;
+/** "We look within one working day": a claim, a license, an opening (Web 6.10, 6.21). The evening of the next one. */
+export const lookedAtBy = (sentAt: Date, timeZone: string, holidays: readonly PlainDate[] = []): Date =>
+  atLocal(nextWorkday(addDays(localTime(sentAt, timeZone).day, 1), holidays), EVENING, timeZone);

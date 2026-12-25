@@ -22,13 +22,22 @@ export const makeRingAlarm =
   async (about: Readonly<Record<string, string>>): Promise<void> => {
     const words = await wordsFor(database, about);
     await alarm.ring({
-      key: `${about.what}:${about.reportId ?? about.stopId ?? about.refundId ?? about.checkoutId ?? ""}`,
+      key: `${about.what}:${about.of ?? ""}${about.reportId ?? about.stopId ?? about.refundId ?? about.checkoutId ?? about.id ?? ""}`,
       title: words.title,
       text: words.text,
       url: `${config.webUrl}/admin${words.path}`,
       loud: words.loud,
     });
   };
+
+/** What waits for one of us, and where it stands (Web 10.1). */
+const TO_CHECK: Readonly<Record<string, readonly [string, string]>> = {
+  claim: ["Somebody claims a page", "/listings"],
+  license: ["A license to look at", "/roasteries"],
+  opening: ["A shop wants to open", "/roasteries"],
+  suggestion: ["A roastery we do not have", "/listings"],
+  listing_report: ["Something on a page is wrong", "/listings"],
+};
 
 async function wordsFor(database: Database, about: Readonly<Record<string, string>>): Promise<Words> {
   switch (about.what) {
@@ -65,6 +74,10 @@ async function wordsFor(database: Database, about: Readonly<Record<string, strin
         path: "/orders",
         loud: false,
       };
+    case "to_check": {
+      const [title, path] = TO_CHECK[about.of ?? ""] ?? ["Something waits for a look", ""];
+      return { title, text: "We promised an answer within one working day.", path, loud: false };
+    }
     case "not_my_order":
       return {
         title: "“This is not my order”",

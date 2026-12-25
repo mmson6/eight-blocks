@@ -56,6 +56,9 @@ export const CommissionQuoteResponse = z.object({
 });
 export type CommissionQuoteResponse = z.infer<typeof CommissionQuoteResponse>;
 export * from "./catalog";
+export * from "./joining";
 export * from "./orders";
+export * from "./payouts";
 export * from "./place";
+export * from "./team";
 export * from "./work";

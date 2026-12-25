@@ -51,6 +51,7 @@ export function bookStore(trx: Scoped): Books {
             journal_entry_id: id,
             account_id: await accountId(line.account, about.roasteryId),
             amount_cents: line.amount,
+            payout_id: ACCOUNTS_OF_A_SHOP.includes(line.account) ? (about.payoutId ?? null) : null,
           });
         }
         await trx.insertInto("posting").values(lines).execute();

@@ -1,0 +1,362 @@
+import {
+  addDays,
+  atLocal,
+  type ClaimRecord,
+  type ClaimStep,
+  feesToSign,
+  leavesNow,
+  localTime,
+  lookedAtBy,
+  NotFound,
+  openingDays,
+  type PlainDate,
+  plainDate,
+  stepOfClaim,
+  weekPaidIn,
+  whatIsMissing,
+} from "@hereabouts/core";
+import { sql } from "kysely";
+import { type Scoped, withActor } from "../actor";
+import { loadShops } from "../menu";
+import { asSystem } from "../roles";
+import { loadPlanned, loadRhythms } from "../stores/days";
+import { mustWorkAt } from "../stores/shops";
+import { makeTx } from "../unit";
+import type { At, WorkPageDeps } from "./work";
+
+// From a page to a shop (Web group 6): finding it, proving it, the seven steps, the agreement, the bank.
+
+export interface ClaimOnPage {
+  readonly claim: ClaimRecord;
+  readonly step: ClaimStep;
+  readonly callAt: Date | null;
+  readonly checkedBy: Date | null;
+  readonly answerBy: Date | null;
+  readonly note: string | null;
+}
+
+export function makeJoiningPages({ database, clock, secrets }: WorkPageDeps) {
+  const system = <T>(work: (trx: Scoped, now: Date) => Promise<T>): Promise<T> =>
+    withActor(database, { kind: "system" }, (trx) => work(trx, clock.now()));
+  const read = <T>(
+    at: At,
+    role: "manager" | "owner",
+    work: (trx: Scoped, now: Date) => Promise<T>,
+  ): Promise<T> =>
+    withActor(database, at.who, async (trx) => {
+      await mustWorkAt(trx, at.who, at.shopId, role);
+      return asSystem(trx, () => work(trx, clock.now()));
+    });
+
+  return {
+    /** By name, by street or by website. Pages that have an owner are found too. */
+    find: (q: string) =>
+      system(async (trx) => {
+        const words = q
+          .toLowerCase()
+          .split(/\s+/)
+          .filter((x) => x.length > 0)
+          .slice(0, 5);
+        if (words.length === 0) return [];
+        const { rows } = await sql<{
+          slug: string;
+          market: string;
+          name: string;
+          street: string | null;
+          city: string | null;
+          region: string;
+          postal_code: string | null;
+          website_url: string | null;
+          has_owner: boolean;
+        }>`
+          select l.slug, m.slug as market, l.name, l.street, l.city, l.region, l.postal_code, l.website_url,
+                 l.roastery_id is not null as has_owner
+          from listing l join market m on m.id = l.market_id
+          where l.status <> 'removed'
+            and ${sql.join(
+              words.map(
+                (word) =>
+                  sql`lower(concat_ws(' ', l.name, l.street, l.city, l.website_url)) like ${`%${word.replace(/[\\%_]/g, "\\$&")}%`}`,
+              ),
+              sql` and `,
+            )}
+          order by lower(l.name) like ${`${words[0]?.replace(/[\\%_]/g, "\\$&")}%`} desc, l.name
+          limit 12`.execute(trx);
+        return rows.map((r) => ({
+          slug: r.slug,
+          market: r.market,
+          name: r.name,
+          address: addressOf(r),
+          website: r.website_url,
+          hasOwner: r.has_owner,
+        }));
+      }),
+
+    claim: (userId: string | null, slug: string) =>
+      system(async (trx, now) => {
+        const { rows } = await sql<{
+          id: string;
+          slug: string;
+          market: string;
+          name: string;
+          street: string | null;
+          city: string | null;
+          region: string;
+          postal_code: string | null;
+          contact_email: string | null;
+          phone: string | null;
+          website_url: string | null;
+          instagram: string | null;
+          hours: unknown;
+          timezone: string;
+          roastery_id: string | null;
+          claimed_at: Date | null;
+          claim_owner_days: number;
+          claim_protected_days: number;
+          member: boolean;
+        }>`
+          select l.id, l.slug, m.slug as market, l.name, l.street, l.city, l.region, l.postal_code,
+                 l.contact_email::text, l.phone, l.website_url, l.instagram, l.hours, m.timezone, l.roastery_id,
+                 r.claimed_at, m.claim_owner_days, m.claim_protected_days,
+                 exists (select 1 from roastery_member x where x.roastery_id = l.roastery_id and x.user_id = ${userId}) as member
+          from listing l
+          join market m on m.id = l.market_id
+          left join roastery r on r.id = l.roastery_id
+          where l.slug = ${slug} and l.status <> 'removed'`.execute(trx);
+        const l = rows[0];
+        if (!l) throw new NotFound("listing");
+        const tx = makeTx(trx, { kind: "system" }, clock, secrets);
+        let mine: ClaimOnPage | null = null;
+        if (userId) {
+          // The newest one, also one that was refused: the page says why, and what helps.
+          const { rows: found } = await sql<{ id: string }>`
+            select id from listing_claim where user_id = ${userId} and listing_id = ${l.id}::uuid
+            order by created_at desc limit 1`.execute(trx);
+          if (found[0]) mine = await claimOnPage(trx, await tx.claims.get(found[0].id), now);
+        }
+        return {
+          listing: { slug: l.slug, market: l.market, name: l.name, address: addressOf(l) },
+          ownerSince: l.roastery_id && l.claimed_at ? localTime(l.claimed_at, l.timezone).day : null,
+          hasOwner: l.roastery_id !== null,
+          contact: {
+            email: l.contact_email,
+            phone: l.phone,
+            website: l.website_url,
+            instagram: l.instagram,
+          },
+          opensAt: opensNext(l.hours, now, l.timezone),
+          mine,
+          shop: l.member ? l.slug : null,
+          protectedDays: l.claim_protected_days,
+          ownerDays: l.claim_owner_days,
+          timeZone: l.timezone,
+        };
+      }),
+
+    setup: (at: At) =>
+      read(at, "manager", async (trx, now) => {
+        const { shopId } = at;
+        const tx = makeTx(trx, { kind: "system" }, clock, secrets);
+        const s = await tx.setups.get(shopId);
+        const day = (moment: Date): PlainDate => localTime(moment, s.timeZone).day;
+        const today = day(now);
+        const papers = await trx
+          .selectFrom("roastery_license")
+          .selectAll()
+          .where("roastery_id", "=", shopId)
+          .where("kind", "!=", "organic")
+          .orderBy("created_at", "desc")
+          .limit(6)
+          .execute();
+        const { rows: facts } = await sql<{
+          on_sale: number;
+          drafts: number;
+          photos: number;
+          story: string | null;
+          asked: number;
+        }>`
+          select (select count(*)::int from product p where p.roastery_id = r.id and p.status = 'published') as on_sale,
+                 (select count(*)::int from product p where p.roastery_id = r.id and p.status = 'draft') as drafts,
+                 (select count(*)::int from listing_photo f where f.listing_id = l.id) as photos, r.story,
+                 (select count(*)::int from notify_request q where q.listing_id = l.id and q.notified_at is null) as asked
+          from roastery r join listing l on l.roastery_id = r.id where r.id = ${shopId}::uuid`.execute(trx);
+        const f = facts[0];
+        const signed = await trx
+          .selectFrom("roastery_agreement")
+          .select(["signed_at", "signed_name"])
+          .where("roastery_id", "=", shopId)
+          .orderBy("signed_at", "desc")
+          .limit(1)
+          .executeTakeFirst();
+        const sent = await trx
+          .selectFrom("opening_check")
+          .selectAll()
+          .where("roastery_id", "=", shopId)
+          .orderBy("sent_at", "desc")
+          .limit(1)
+          .executeTakeFirst();
+        const shop = (await loadShops(trx, now, [shopId])).get(shopId);
+        const rhythms = await loadRhythms(trx, shopId);
+        const planned = shop ? await loadPlanned(trx, shopId, today) : [];
+        const opensOn = sent && sent.answer !== "change" ? day(sent.opens_at) : null;
+        const [first] = planned.filter((p) => p.orderBy > now && (!opensOn || day(p.orderBy) >= opensOn));
+        return {
+          setup: s,
+          missing: await whatIsMissing(tx, s, opensOn ?? today),
+          papers: papers.map((p) => ({
+            kind: p.kind as "retail_food" | "wholesale_food" | "renewal_receipt",
+            number: p.number,
+            status: p.status,
+            until: p.valid_until && plainDate(p.valid_until),
+            note: p.decided_note,
+            sentOn: day(p.created_at),
+            decidedOn: p.decided_at && day(p.decided_at),
+            fileKey: p.file_key,
+          })),
+          coffees: { onSale: f?.on_sale ?? 0, drafts: f?.drafts ?? 0 },
+          rhythms: rhythms.map((r) => ({ weekday: r.weekday, closes: r.closes })),
+          hours: (shop?.hours.length ?? 0) > 0,
+          photos: f?.photos ?? 0,
+          story: Boolean(f?.story),
+          asked: f?.asked ?? 0,
+          signed: signed && s.agreement ? { on: day(signed.signed_at), by: signed.signed_name } : null,
+          opening: sent
+            ? {
+                on: day(sent.opens_at),
+                sentAt: sent.sent_at,
+                answer: sent.answer,
+                whatToChange: sent.what_to_change,
+                lookedBy: lookedAtBy(sent.sent_at, s.timeZone),
+              }
+            : null,
+          daysToChoose: openingDays(today),
+          firstRoast: first ? { on: first.on, orderBy: first.orderBy } : null,
+        };
+      }),
+
+    agreement: (at: At) =>
+      read(at, "manager", async (trx) => {
+        const tx = makeTx(trx, { kind: "system" }, clock, secrets);
+        const s = await tx.setups.get(at.shopId);
+        const newest = await trx
+          .selectFrom("agreement_version")
+          .selectAll()
+          .orderBy("starts_on", "desc")
+          .limit(1)
+          .executeTakeFirst();
+        if (!newest) throw new NotFound("agreement");
+        const signed = await trx
+          .selectFrom("roastery_agreement")
+          .selectAll()
+          .where("roastery_id", "=", at.shopId)
+          .orderBy("signed_at", "desc")
+          .limit(1)
+          .executeTakeFirst();
+        const { offer, rates, laterFirst } = await feesToSign(tx, s);
+        const market = await trx
+          .selectFrom("market")
+          .select(["partner_places", "report_days"])
+          .where("id", "=", s.market.id)
+          .executeTakeFirstOrThrow();
+        return {
+          version: newest.version,
+          startsOn: plainDate(newest.starts_on),
+          changes: signed && signed.version !== newest.version ? newest.changes : [],
+          fileKey: newest.file_key,
+          legalName: s.legalName,
+          offer,
+          rates,
+          laterFirst,
+          partnerPlaces: market.partner_places,
+          reportDays: market.report_days,
+          signed:
+            signed && s.agreement
+              ? {
+                  version: signed.version,
+                  on: localTime(signed.signed_at, s.timeZone).day,
+                  name: signed.signed_name,
+                  title: signed.signed_title,
+                }
+              : null,
+        };
+      }),
+
+    bank: (at: At) =>
+      read(at, "owner", async (trx, now) => {
+        const tx = makeTx(trx, { kind: "system" }, clock, secrets);
+        const s = await tx.setups.get(at.shopId);
+        const here = localTime(now, s.timeZone);
+        const week = weekPaidIn(here.day);
+        // Connected before Wednesday, the money of last week still comes on this Friday.
+        const arrives = leavesNow(week.arrives, here) ? addDays(week.arrives, 7) : week.arrives;
+        const r = await trx
+          .selectFrom("roastery")
+          .select("bank_last4")
+          .where("id", "=", at.shopId)
+          .executeTakeFirst();
+        return {
+          ready: s.bank.canBePaid,
+          last4: r?.bank_last4 ?? null,
+          waiting: await tx.setups.waitingMoney(at.shopId),
+          next: { by: addDays(arrives, -3), arrives },
+          pausesOn:
+            s.firstOrderAt && !s.bank.canBePaid
+              ? addDays(localTime(s.firstOrderAt, s.timeZone).day, s.market.bankDays + 1)
+              : null,
+        };
+      }),
+  };
+
+  async function claimOnPage(trx: Scoped, claim: ClaimRecord, now: Date): Promise<ClaimOnPage> {
+    const row = await trx
+      .selectFrom("listing_claim as c")
+      .leftJoin("access_request as q", "q.claim_id", "c.id")
+      .select(["c.call_at", "c.decided_note", "q.answer_by"])
+      .where("c.id", "=", claim.id)
+      .executeTakeFirst();
+    const byPerson =
+      claim.method === "license" || claim.method === "instagram" || claim.method === "in_person";
+    return {
+      claim,
+      step: stepOfClaim(claim, now),
+      callAt: row?.call_at ?? null,
+      checkedBy:
+        claim.status === "pending" && byPerson
+          ? lookedAtBy(claim.createdAt, claim.listing.market.timeZone)
+          : null,
+      answerBy: row?.answer_by ?? null,
+      note: row?.decided_note ?? null,
+    };
+  }
+}
+
+const addressOf = (l: {
+  readonly street: string | null;
+  readonly city: string | null;
+  readonly region: string;
+  readonly postal_code: string | null;
+}): string | null =>
+  l.street
+    ? `${l.street}, ${l.city ?? ""}, ${l.region} ${l.postal_code ?? ""}`.replace(/\s+/g, " ").trim()
+    : null;
+
+/** "Shop closed right now? Call me tomorrow at 8:00 am." Null: it is open, or we do not know its hours. */
+function opensNext(hours: unknown, now: Date, zone: string): Date | null {
+  if (!Array.isArray(hours) || hours.length === 0) return null;
+  const minutes = (time: unknown) => {
+    const [h = 0, m = 0] = String(time).split(":").map(Number);
+    return h * 60 + m;
+  };
+  const here = localTime(now, zone);
+  for (let ahead = 0; ahead < 8; ahead++) {
+    const day = addDays(here.day, ahead);
+    const weekday = new Date(`${day}T00:00:00Z`).getUTCDay();
+    for (const h of hours as { weekday?: number; opens?: string; closes?: string }[]) {
+      if (h.weekday !== weekday) continue;
+      const [opens, closes] = [minutes(h.opens), minutes(h.closes)];
+      if (ahead === 0 && here.minutes >= opens && here.minutes < closes) return null;
+      if (ahead > 0 || opens > here.minutes) return atLocal(day, opens, zone);
+    }
+  }
+  return null;
+}

@@ -272,6 +272,22 @@ export function shortName(name: string): string {
 }
 export const firstName = (name: string): string => name.trim().split(/\s+/)[0] ?? "";
 
+/** "h•••@halstedstreetcoffee.example": enough to know which address it is, for somebody who knows it. */
+export function hiddenEmail(email: string): string {
+  const [name = "", host = ""] = email.split("@");
+  return `${name.charAt(0)}•••@${host}`;
+}
+/** "(773) •••-0187" */
+export function hiddenPhone(phone: string): string {
+  const digits = phone.replace(/\D/g, "").replace(/^1(?=\d{10}$)/, "");
+  return digits.length === 10 ? `(${digits.slice(0, 3)}) •••-${digits.slice(6)}` : `•••${digits.slice(-4)}`;
+}
+/** "(773) 555-0142" */
+export function phoneNumber(phone: string): string {
+  const digits = phone.replace(/\D/g, "").replace(/^1(?=\d{10}$)/, "");
+  return digits.length === 10 ? `(${digits.slice(0, 3)}) ${digits.slice(3, 6)}-${digits.slice(6)}` : phone;
+}
+
 /** The first name of a place in a sentence: "Blue Door" for Blue Door Roasters. */
 export const shortShop = (name: string): string =>
   name

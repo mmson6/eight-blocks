@@ -14,7 +14,10 @@ import {
   FakeLabels,
   FakeMailbox,
   FakePayments,
+  FakePayouts,
+  FakePhone,
   FakeTheirStore,
+  FakeWebPages,
 } from "@hereabouts/testing";
 import { loadConfig } from "../config";
 import type { Outside } from "../container";
@@ -27,6 +30,9 @@ export * from "./world";
 export interface FakeOutside extends Outside {
   readonly clock: FakeClock;
   readonly payments: FakePayments;
+  readonly payouts: FakePayouts;
+  readonly phone: FakePhone;
+  readonly webPages: FakeWebPages;
   readonly labels: FakeLabels;
   readonly mailbox: FakeMailbox;
   readonly files: FakeFiles;
@@ -46,7 +52,9 @@ export function fakeOutside(o: {
   const config = loadConfig({ NODE_ENV: "test", LOG_LEVEL: "silent", ...o.env, DATABASE_URL: o.databaseUrl });
   const clock = new FakeClock(DESIGN_DAY);
   const payments = new FakePayments();
+  const payouts = new FakePayouts();
   payments.clock = clock;
+  payouts.clock = clock;
   return {
     config,
     clock,
@@ -64,6 +72,9 @@ export function fakeOutside(o: {
     // Nothing but bytes goes in, so the real one is no trouble in a test.
     sheets: makeSheets(),
     labelReader: new FakeLabelReader(),
+    payouts,
+    phone: new FakePhone(),
+    webPages: new FakeWebPages(),
     signInPlugins: o.signInPlugins,
   };
 }

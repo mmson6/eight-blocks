@@ -1,6 +1,7 @@
 import { readFile } from "node:fs/promises";
 import { createServer, type IncomingMessage, type ServerResponse } from "node:http";
 import path from "node:path";
+import { BANK_FORM } from "./bank-form";
 import { CARD_FIELDS } from "./card-fields";
 import { openStage, type Stage, type StageOptions } from "./stage";
 
@@ -44,6 +45,17 @@ export async function startControl(options: StageOptions & { readonly port: numb
       response.writeHead(200, { "content-type": "text/javascript" });
       response.end(CARD_FIELDS);
       return;
+    }
+    if (url.pathname === "/test/connect.js") {
+      response.writeHead(200, { "content-type": "text/javascript" });
+      response.end(BANK_FORM);
+      return;
+    }
+    if (url.pathname === "/test/bank") {
+      const { secret, last4 } = await read(request);
+      stage.outside.payouts.connect(String(secret).replace(/_secret$/, ""), String(last4));
+      await stage.settle();
+      return send(response, 200, {});
     }
     if (url.pathname.startsWith("/test/labels/")) {
       response.writeHead(200, { "content-type": "image/svg+xml" });

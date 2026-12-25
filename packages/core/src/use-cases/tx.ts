@@ -16,7 +16,11 @@ import type { PlainDate } from "../shared/plain-date";
 import type { Who } from "../shared/who";
 import type { Asks } from "./asks";
 import type { Guests } from "./guest";
+import type { Claims } from "./joining/claims";
+import type { Notices } from "./joining/leaving";
+import type { Setups } from "./joining/setup";
 import type { MenuCoffee, MenuShop, MenuSize } from "./menu";
+import type { Payouts } from "./money/payouts";
 import type { BoxRecord } from "./orders/boxes";
 import type { OpenChoice } from "./orders/choose";
 import type { RefundReason } from "./orders/money-back";
@@ -31,6 +35,7 @@ import type { Days } from "./shop/days";
 import type { Goods } from "./shop/goods";
 import type { Imports, OwnStores } from "./shop/imports";
 import type { Places } from "./shop/place";
+import type { Team } from "./shop/team";
 import type { Talks } from "./talk";
 import type { OwnProblem } from "./work/day";
 
@@ -65,6 +70,12 @@ export interface Tx {
   readonly goods: Goods;
   readonly imports: Imports;
   readonly stores: OwnStores;
+  readonly team: Team;
+  readonly payouts: Payouts;
+  /** From a page to a shop, and away again (`use-cases/joining`). */
+  readonly claims: Claims;
+  readonly setups: Setups;
+  readonly notices: Notices;
   readonly outbox: Outbox;
 }
 
@@ -577,6 +588,8 @@ export interface Books {
       readonly checkoutId?: string;
       readonly orderId?: string;
       readonly memo?: string;
+      /** The entry is this payout itself, so no later one may pay its lines again. */
+      readonly payoutId?: string;
       readonly at: Date;
     },
   ): Promise<void>;
@@ -592,6 +605,9 @@ export type Message =
   | { readonly kind: "email"; readonly email: string; readonly about: Readonly<Record<string, string>> }
   | { readonly kind: "refund"; readonly about: { readonly refundId: string } }
   | { readonly kind: "label"; readonly about: { readonly shipmentId: string } }
+  | { readonly kind: "payout"; readonly about: { readonly payoutId: string } }
+  /** We ring a shop that somebody claims (Web 6.16). */
+  | { readonly kind: "call"; readonly about: { readonly claimId: string; readonly round: string } }
   | { readonly kind: "remove_files"; readonly about: { readonly keys: string } }
   | { readonly kind: "their_picture"; readonly about: { readonly coffeeId: string; readonly url: string } }
   | { readonly kind: "alarm"; readonly about: Readonly<Record<string, string>> };

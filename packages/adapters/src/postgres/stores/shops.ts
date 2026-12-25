@@ -8,7 +8,7 @@ export async function mustWorkAt(
   trx: Scoped,
   who: Who,
   roasteryId: string,
-  as: "staff" | "manager" | "owner" = "staff",
+  as: "member" | "staff" | "manager" | "owner" | "numbers" = "staff",
 ): Promise<void> {
   if (who.kind === "system") return;
   const { rows } = await sql<{ yes: boolean }>`

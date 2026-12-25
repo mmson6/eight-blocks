@@ -45,6 +45,14 @@ export const JOBS: readonly JobSpec[] = [
   { name: "tidy_up", next: everyMinutes(24 * 60), run: (app) => app.tidyUploads() },
   { name: "roasts_ahead", next: atNight(8, 40), run: (app) => app.openRoastsAhead() },
   { name: "their_own_stores", next: atNight(7, 10), run: (app) => app.lookAtStores() },
+  // The money of the shops leaves on Wednesday mornings. Asked often, because each shop has its own clock.
+  { name: "payouts", next: everyMinutes(30), run: (app) => app.planPayouts() },
+  { name: "claims", next: everyMinutes(10), run: (app) => app.closeClaims() },
+  { name: "calls_to_shops", next: everyMinutes(5), run: (app) => app.ringWhenDue() },
+  { name: "shops_that_open", next: everyMinutes(10), run: (app) => app.openShops() },
+  { name: "who_may_sell", next: atNight(9, 0), run: (app) => app.askWhoMaySell() },
+  { name: "is_this_still_right", next: everyMinutes(60), run: (app) => app.askDetails() },
+  { name: "shops_that_leave", next: atNight(9, 20), run: (app) => app.finishLeaving() },
 ];
 
 export interface Worker {
@@ -73,6 +81,12 @@ export function makeWorker(app: App, log: WorkerLog): Worker {
         return null;
       case "label":
         await app.buyLabel(about.shipmentId ?? "");
+        return null;
+      case "payout":
+        await app.sendPayout(about.payoutId ?? "");
+        return null;
+      case "call":
+        await app.ringShop(about.claimId ?? "", about.round ?? "");
         return null;
       case "their_picture":
         await app.fetchTheirPicture(about.coffeeId ?? "", about.url ?? "");

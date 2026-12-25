@@ -1,0 +1,532 @@
+import * as w from "@hereabouts/words";
+import type { Mail } from "./render";
+
+// From a page to a shop, its team and its money (Web 5.13, 5.19 to 5.21, 5.26, 5.33, 5.34, 5.40, 5.43, 5.54, 5.55, 5.65,
+// 5.74, 5.75, 5.77, 5.80). An amount is only ever in an email to an owner or a manager.
+
+type Role = "owner" | "manager" | "staff" | "accountant";
+
+const threes = (code: string): string => code.replace(/(\d{3})(?=\d)/g, "$1 ");
+
+/** 5.19. Only to an address that was public before. */
+export const claimCode = (d: { readonly shop: string; readonly code: string }): Mail => ({
+  subject: `${threes(d.code)} is your code for ${d.shop}`,
+  blocks: [
+    { title: `Claim ${d.shop}` },
+    { code: threes(d.code) },
+    {
+      text: "Type this code on the page you have open. It works for 15 minutes. If you did not ask for it, ignore this email and nothing changes.",
+    },
+  ],
+});
+
+/** 5.55 */
+export const pageIsYours = (d: {
+  readonly shop: string;
+  readonly seen: number;
+  readonly month: string;
+  readonly asked: number;
+  readonly pageUrl: string;
+  readonly setupUrl: string;
+  readonly wrongUrl: string;
+}): Mail => {
+  const people = d.seen > 0 ? `${w.count(d.seen, "person", "people")} looked at it in ${d.month}` : "";
+  const asked = d.asked > 0 ? `${w.count(d.asked, "person", "people")} asked if they can order there` : "";
+  return {
+    subject: `${d.shop} is yours now`,
+    blocks: [
+      { title: "It is yours." },
+      {
+        text: `You can change hours, photos, and your story right away.${
+          people || asked ? ` ${w.sentence([people, asked].filter(Boolean).join(", and "))}.` : ""
+        }`,
+      },
+      { button: "Open my page", to: d.pageUrl },
+      { button: "Take orders too", to: d.setupUrl, quiet: true },
+      { small: `Was this not you? [Tell us](${d.wrongUrl}) and we lock the page.` },
+    ],
+  };
+};
+
+/** 5.54 */
+export const someoneAsks = (d: {
+  readonly name: string;
+  readonly email: string;
+  readonly shop: string;
+  readonly says: "owner" | "works_there";
+  readonly answerBy: string;
+  readonly url: string;
+}): Mail => ({
+  subject:
+    d.says === "works_there" ? `${d.name} asks to join ${d.shop}` : `${d.name} says that ${d.shop} is theirs`,
+  blocks: [
+    { title: `Do you know ${w.firstName(d.name)}?` },
+    {
+      text: `${d.name} (${d.email}) ${
+        d.says === "works_there"
+          ? `asked to join, as somebody who works at ${d.shop}`
+          : `says that they own ${d.shop}`
+      }. Nothing has changed. Please answer by ${d.answerBy}.`,
+    },
+    { button: "Look and answer", to: d.url },
+    {
+      small:
+        d.says === "works_there"
+          ? "If you do nothing, nobody gets in."
+          : "If you do nothing, one of us compares the license before anything happens, and calls you first.",
+    },
+  ],
+});
+
+/** With the look of 5.42. Without a reason, except our own about a paper. */
+export const claimRefused = (d: {
+  readonly shop: string;
+  readonly says: "owner" | "works_there";
+  readonly note: string | null;
+  readonly url: string;
+}): Mail => ({
+  subject: `About ${d.shop}`,
+  blocks: [
+    { title: d.note ? "We could not confirm it." : "Not this time." },
+    {
+      text:
+        d.note ??
+        (d.says === "works_there"
+          ? `We asked ${d.shop}, and nobody said yes. If you work there, ask the owner to invite you: they find it under “Team”.`
+          : `We could not confirm that ${d.shop} is yours, so nothing has changed there.`),
+    },
+    { button: d.note ? "Try again" : "Look at the page", to: d.url, quiet: d.note === null },
+  ],
+});
+
+/** Somebody has the page and did not say yes. With the look of 5.42. */
+export const claimNeedsLicense = (d: { readonly shop: string; readonly url: string }): Mail => ({
+  subject: `About ${d.shop}`,
+  blocks: [
+    { title: "One of us has to look." },
+    {
+      text: `Somebody has the page of ${d.shop} already, and they did not say yes. Send us your food license. The name and the address on it settle whose page it is.`,
+    },
+    { button: "Send the license", to: d.url },
+    { text: "Only we see the paper. Nothing changes on the page until we have compared it." },
+  ],
+});
+
+const SEES: Readonly<Record<Role, string>> = {
+  owner: "everything, payouts too",
+  manager: "coffees, prices, roast days, the page, numbers, and payouts",
+  staff: "Today, the roast plan, and orders",
+  accountant: "numbers, costs, receipts, and tax",
+};
+const NOT: Readonly<Record<Role, string>> = {
+  owner: "",
+  manager: " You will not see the team or change the bank.",
+  staff: " You will not see payouts or bank details.",
+  accountant: " You will not see customers.",
+};
+
+/** 5.21, and 5.65 for an accountant */
+export function teamInvite(d: {
+  readonly shop: string;
+  readonly by: string;
+  readonly role: Role;
+  readonly url: string;
+}): Mail {
+  if (d.role === "accountant") {
+    return {
+      subject: `${d.shop} shares its books with you`,
+      blocks: [
+        { title: "You can look, and nothing breaks." },
+        {
+          text: `${d.by} gave you access to the numbers, costs, receipts, and tax sheets of ${d.shop}. You see everything you need for the return, and no customer data.`,
+        },
+        { button: "Open the books", to: d.url },
+        { small: "You sign in with this email address. No password, no cost. The button works for 7 days." },
+      ],
+    };
+  }
+  return {
+    subject: `${w.firstName(d.by)} invited you to ${d.shop}`,
+    blocks: [
+      { title: `Join ${d.shop}` },
+      { text: `${d.by} wants you on the team. You will see ${SEES[d.role]}.${NOT[d.role]}` },
+      { button: "Accept", to: d.url },
+      { small: "The invite works for 7 days." },
+    ],
+  };
+}
+
+/** 5.74. To the owners. */
+export const joinedTheTeam = (d: {
+  readonly name: string;
+  readonly role: Role;
+  readonly shop: string;
+  readonly url: string;
+}): Mail => {
+  const first = w.firstName(d.name);
+  const rest: Readonly<Record<Role, string>> = {
+    owner: `${first} can do everything you can.`,
+    manager: `${first} sees ${SEES.manager}. The team, the bank, and leaving stay with you.`,
+    staff: `${first} sees ${SEES.staff}. Prices, costs, and payouts stay with you.`,
+    accountant: `${first} sees ${SEES.accountant}, and changes nothing. Customers stay with you.`,
+  };
+  return {
+    subject: `${first} can now open ${d.shop}`,
+    blocks: [
+      { title: `${first} is in.` },
+      { text: rest[d.role] },
+      { button: `Change what ${first} sees`, to: d.url, quiet: true },
+    ],
+  };
+};
+
+/** 5.75. To the present owner: nothing happens without this yes. */
+export const handOverAsked = (d: {
+  readonly shop: string;
+  readonly to: string;
+  readonly url: string;
+}): Mail => ({
+  subject: `Confirm: ${d.shop} gets a new owner`,
+  blocks: [
+    { title: "Is this right?" },
+    {
+      text: `You asked to hand ${d.shop} over to ${d.to}. They sign the agreement and connect another bank account. What you earned until that day still goes to you.`,
+    },
+    { button: "Look and confirm", to: d.url },
+    {
+      small:
+        "If you did not ask for this, open it and press “Stop this”. Nothing changes until both of you say yes.",
+    },
+  ],
+});
+
+/** With the look of 5.21: the new owner of a roastery. */
+export const newOwnerInvite = (d: {
+  readonly shop: string;
+  readonly by: string;
+  readonly url: string;
+}): Mail => ({
+  subject: `${d.by} hands ${d.shop} over to you`,
+  blocks: [
+    { title: `${d.shop} is about to be yours` },
+    {
+      text: `${d.by} said yes. When you accept, the page, the coffees, and the orders that are still open are yours. Then you sign the agreement and connect your own bank. New orders wait until you have signed.`,
+    },
+    { button: "Accept", to: d.url },
+    { small: "The button works for 7 days. You sign in with this email address." },
+  ],
+});
+
+/** To both, when it is done. */
+export const handedOver = (d: {
+  readonly shop: string;
+  readonly newOwner: string;
+  readonly mine: boolean;
+  readonly url: string | null;
+}): Mail => ({
+  subject: d.mine ? `${d.shop} is yours` : `${d.shop} belongs to ${d.newOwner} now`,
+  blocks: d.mine
+    ? [
+        { title: "Two things first." },
+        {
+          text: "Sign the agreement, so new orders can come in. Then connect your bank, so the money finds you.",
+        },
+        { button: "Sign the agreement", to: d.url ?? "" },
+      ]
+    : [
+        { title: "It is done." },
+        {
+          text: `${d.newOwner} has accepted. What you earned until today is on its way to your bank. Thank you for roasting with us.`,
+        },
+      ],
+});
+
+/** 5.43 */
+export const fixBeforeOpening = (d: {
+  readonly things: readonly string[];
+  readonly text: string | null;
+  readonly url: string;
+}): Mail => {
+  const one = d.things.length <= 1;
+  return {
+    subject: one
+      ? "One thing before you open"
+      : `${w.sentence(w.numberWord(d.things.length))} things before you open`,
+    blocks: [
+      { title: one ? "One thing to fix." : `${w.sentence(w.numberWord(d.things.length))} things to fix.` },
+      ...(d.text ? [{ text: d.text }] : []),
+      ...d.things.map((t) => ({ text: t })),
+      { text: "Then send it to us again, and we open your page the same day." },
+      { button: "Fix it", to: d.url },
+    ],
+  };
+};
+
+/** 5.20: our look is done, and this is the day. */
+export const openingIsSet = (d: {
+  readonly shop: string;
+  readonly on: string;
+  readonly url: string;
+}): Mail => ({
+  subject: `${d.shop} opens on ${d.on}`,
+  blocks: [
+    { title: `You open on ${d.on}.` },
+    {
+      text: "We looked at everything, and it is right. On that day at 8:00 am customers can order. You do not have to do anything.",
+    },
+    { button: "Look at my page", to: d.url },
+  ],
+});
+
+/** 5.20: the shop is open. */
+export const shopIsOpen = (d: {
+  readonly firstRoast: string | null;
+  readonly told: number;
+  readonly partnerUntil: string | null;
+  readonly firstPercent: string;
+  readonly laterPercent: string;
+  readonly url: string;
+  readonly linksUrl: string;
+}): Mail => ({
+  subject: "You are open on Hereabouts",
+  blocks: [
+    { title: "You are open." },
+    {
+      text: `Customers can order now.${d.firstRoast ? ` Your first roast closes ${d.firstRoast}.` : ""}${
+        d.told > 0 ? ` We just told the ${w.count(d.told, "person", "people")} who asked.` : ""
+      }`,
+    },
+    ...(d.partnerUntil
+      ? [
+          {
+            text: `You are an early partner until ${d.partnerUntil}: a first order we bring costs ${d.firstPercent}, not ${d.laterPercent}. We write 30 days before that ends.`,
+          },
+        ]
+      : []),
+    { button: "Open my page", to: d.url },
+    { button: "Print the counter card", to: d.linksUrl, quiet: true },
+  ],
+});
+
+/** 5.26 */
+export const licenseEnds = (d: {
+  readonly on: string;
+  readonly nextDay: string;
+  readonly url: string;
+}): Mail => ({
+  subject: `Your food license runs out on ${d.on}`,
+  blocks: [
+    { title: `Your license runs out on ${d.on}.` },
+    {
+      text: `Send us the new one before then. If it has not come yet, the receipt for the renewal is enough for 30 more days. Without either we pause new orders on ${d.nextDay}. Orders you already have are not affected.`,
+    },
+    { button: "Send the new license", to: d.url },
+  ],
+});
+
+/** We could not read the paper, or it is not the right one (Web 6.11, 10.8). With the look of 5.43. */
+export const licenseRefused = (d: { readonly note: string; readonly url: string }): Mail => ({
+  subject: "We need another look at your license",
+  blocks: [
+    { title: "We could not use this one." },
+    { text: d.note },
+    { text: "Send a new photo, or the PDF, and we check it the same day." },
+    { button: "Send the license", to: d.url },
+  ],
+});
+
+/** 5.33, with the words for each reason. */
+export function ordersHeld(d: {
+  readonly because: "license_ran_out" | "agreement_missing" | "details_unconfirmed" | "bank_missing";
+  readonly licenseEnded: string | null;
+  readonly url: string;
+}): Mail {
+  const [subject, text, button] = {
+    license_ran_out: [
+      "New orders are paused, your license ran out",
+      `Your food license ran out${d.licenseEnded ? ` on ${d.licenseEnded}` : ""}, and we do not have a new one yet. Your page stays up. Send it, or the receipt for its renewal, and orders open again the same day. The ones you already have go on.`,
+      "Send the license",
+    ],
+    agreement_missing: [
+      "New orders are paused until you sign",
+      "The new agreement counts from today, and nobody has signed it for your shop. Read it, sign it, and orders open again at once. The ones you already have go on.",
+      "Read and sign",
+    ],
+    details_unconfirmed: [
+      "New orders are paused until you answer",
+      "We asked twice if your name, address, and bank are still right, and have no answer. The law wants it once a year. One tap, and orders open again at once. The ones you already have go on.",
+      "Look at the lines",
+    ],
+    bank_missing: [
+      "New orders are paused until your bank is connected",
+      "Two weeks have passed since your first order, and there is no bank to send your money to. The money stays yours. Connect the bank, and orders open again at once. The ones you already have go on.",
+      "Connect my bank",
+    ],
+  }[d.because] as [string, string, string];
+  return {
+    subject,
+    blocks: [{ title: "New orders are paused." }, { text }, { button, to: d.url }],
+  };
+}
+
+/** 5.77 */
+export const moneyWaits = (d: {
+  readonly cents: number;
+  readonly by: string;
+  readonly arrives: string;
+  readonly pausesOn: string | null;
+  readonly url: string;
+}): Mail => ({
+  subject: `${w.usd(d.cents)} is waiting for you`,
+  blocks: [
+    { title: `${w.usd(d.cents)} is waiting.` },
+    {
+      text: `Your first orders are paid. Connect your bank by ${d.by}, and the money arrives on ${d.arrives}. It takes ten minutes, on Stripe’s own form. We never see your numbers.`,
+    },
+    { button: "Connect my bank", to: d.url },
+    ...(d.pausesOn
+      ? [
+          {
+            small: `If no bank is there by ${d.pausesOn}, two weeks after your first order, new orders pause. The money stays yours, and paid orders go on.`,
+          },
+        ]
+      : []),
+  ],
+});
+
+/** 5.80 */
+export const stillRight = (d: {
+  readonly year: number;
+  readonly lines: readonly (readonly [string, string])[];
+  readonly answerBy: string;
+  readonly holdsFrom: string;
+  readonly again: boolean;
+  readonly url: string;
+}): Mail => ({
+  subject: d.again ? "We still need one look: is this right?" : "Is this still right? One look, once a year",
+  blocks: [
+    { title: "Is this still right?" },
+    {
+      text: `Your tax form for ${d.year - 1} is made with these lines. The law wants you to look at them once a year.`,
+    },
+    { facts: d.lines },
+    { button: "Look and answer", to: d.url },
+    {
+      small: d.again
+        ? `Without an answer by ${d.holdsFrom} new orders wait until we have it.`
+        : `Please answer by ${d.answerBy}. Then we ask once more. Without an answer by ${d.holdsFrom} new orders wait until we have it.`,
+    },
+  ],
+});
+
+/** 5.13, and the same with other words for the sales tax we had set aside. */
+export function payoutSent(d: {
+  readonly kind: "sales" | "sales_tax";
+  readonly cents: number;
+  readonly period: string;
+  readonly orders: number;
+  readonly coffeeCents: number;
+  readonly commissionCents: number;
+  readonly cardFeesCents: number;
+  readonly otherCents: number;
+  readonly arrives: string;
+  readonly again: boolean;
+  readonly url: string;
+}): Mail {
+  if (d.kind === "sales_tax") {
+    return {
+      subject: `Your sales tax for ${d.period}: ${w.usd(d.cents)} is on its way`,
+      blocks: [
+        { title: `Sales tax for ${d.period}` },
+        {
+          text: `Customers paid it on top of the coffee, and we kept it for you. ${w.usd(d.cents)} arrives on ${d.arrives}. You send it to the state together with your own.`,
+        },
+        { button: "See the orders", to: d.url },
+      ],
+    };
+  }
+  return {
+    subject: `${w.usd(d.cents)} is on its way to your bank`,
+    blocks: [
+      { title: d.again ? "We sent it again." : `Your payout for ${d.period}` },
+      {
+        facts: [
+          ["Orders", String(d.orders)],
+          ["Coffee sold", w.usd(d.coffeeCents)],
+          ["Our commission", w.usd(-d.commissionCents)],
+          ["Card fees", w.usd(-d.cardFeesCents)],
+          ...(d.otherCents !== 0 ? [["Labels, refunds, new bags", w.usd(d.otherCents)] as const] : []),
+          ["To your bank", `${w.usd(d.cents)} on ${d.arrives}`],
+        ],
+      },
+      { button: "See every order", to: d.url },
+    ],
+  };
+}
+
+/** 5.34 */
+export const payoutFailed = (d: {
+  readonly cents: number;
+  readonly last4: string | null;
+  readonly bankSays: string | null;
+  readonly url: string;
+}): Mail => ({
+  subject: "Your bank returned your payout",
+  blocks: [
+    { title: "Your bank returned the payout." },
+    {
+      text: `${w.usd(d.cents)} came back${d.last4 ? ` from the account ending ${d.last4}` : ""}.${
+        d.bankSays ? ` The bank says: “${d.bankSays}”` : ""
+      } Check the account, or add a new one, and we send it the next working day. The money is safe.`,
+    },
+    { button: "Change my account", to: d.url },
+  ],
+});
+
+/** "Give notice" (Web 9.6). To all owners. */
+export const noticeGiven = (d: {
+  readonly shop: string;
+  readonly lastOrderOn: string;
+  readonly lastPayout: string;
+  readonly url: string;
+}): Mail => ({
+  subject: `${d.shop} takes orders until ${d.lastOrderOn}`,
+  blocks: [
+    { title: "We have your notice." },
+    {
+      facts: [
+        ["Last day for new orders", d.lastOrderOn],
+        ["Last payout and statement", d.lastPayout],
+      ],
+    },
+    { text: "Until then everything goes on as usual. You can change your mind any day before." },
+    { button: "Look at the dates", to: d.url, quiet: true },
+  ],
+});
+
+/** The last one, with everything of theirs. */
+export const goodbye = (d: {
+  readonly shop: string;
+  readonly files: string | null;
+  readonly removed: boolean;
+}): Mail => ({
+  subject: `${d.shop}: everything is paid`,
+  blocks: [
+    { title: "Everything is paid." },
+    {
+      text: `${
+        d.removed
+          ? "Your page no longer appears on Hereabouts."
+          : "Your page shows public facts again, as before you joined."
+      } Thank you for roasting with us. You can come back any day.`,
+    },
+    ...(d.files
+      ? [
+          {
+            text: "Your customers, orders, and statements are in one file. Keep it: the link works for 30 days.",
+          },
+          { button: "Download everything", to: d.files } as const,
+        ]
+      : []),
+  ],
+});

@@ -1,0 +1,537 @@
+import { readFileSync } from "node:fs";
+import path from "node:path";
+import {
+  addCoffee,
+  answerDetails,
+  askToOpen,
+  callForClaim,
+  claimForPerson,
+  findRoastery,
+  getAgreement,
+  getClaim,
+  getDetailsCheck,
+  getLeaving,
+  getPlace,
+  getRoaster,
+  getSetup,
+  getWork,
+  giveNotice,
+  joinWaitlist,
+  lookForWord,
+  pathOf,
+  saveBusiness,
+  savePlace,
+  saveRoastDay,
+  sendClaimCode,
+  sendClaimPaper,
+  sendLicense,
+  sendShopPaper,
+  signAgreement,
+  startClaim,
+  suggestRoastery,
+  takeNoticeBack,
+  typeClaimCode,
+} from "@hereabouts/contracts";
+import { sql } from "kysely";
+import { afterEach, beforeEach, describe, expect, it } from "vitest";
+import { adminUrl, type Browser, type StageForTest, startStage } from "./harness";
+
+// From a public page to a shop that takes orders, and staying one (Web group 6, 9.6, 9.9), over HTTP and on a real
+// database. Today is Thursday, April 15, 2027, 9:12 in the morning. Halsted Street Coffee has a page and no owner.
+
+const listing = "halsted-street-coffee";
+const SHOP_MAIL = "hello@halsted-street.example";
+const claimOf = { params: { listing } };
+const params = { shop: listing };
+const door = { params: { shop: "blue-door" } };
+const ANA = "ana@bluedoorroasters.example";
+const at = (hours: number, minutes = 0) => hours * 60 + minutes;
+const photo = readFileSync(path.resolve(import.meta.dirname, "../../../assets/demo/counter.jpg"));
+
+describe.skipIf(!adminUrl)("a roastery joins", () => {
+  let stage: StageForTest;
+  beforeEach(async () => {
+    stage = await startStage();
+  });
+  afterEach(async () => {
+    expect(stage.problems).toEqual([]);
+    await stage.close();
+  });
+  const as = async (email: string, name?: string): Promise<Browser> => {
+    const { person } = await stage.given.signedIn({ email, ...(name ? { name } : {}) });
+    return stage.browser().signIn(person);
+  };
+  const ben = () => as("ben@halsted-street.example", "Ben Cole");
+  const start = async (b: Browser, says: "owner" | "works_there" = "owner") =>
+    (await b.call(startClaim, { body: { listing, name: "Ben Cole", says } })).id;
+  /** The six numbers in the newest email to the shop. */
+  const codeIn = async (): Promise<string> => {
+    const mail = (await stage.given.mails({ to: SHOP_MAIL })).find((m) => m.template === "claim_code");
+    return (
+      /\b(\d{3})\s?(\d{3})\b/
+        .exec(mail?.subject ?? "")
+        ?.slice(1)
+        .join("") ?? ""
+    );
+  };
+  const upload = async (b: Browser, url: string): Promise<string> => {
+    const answer = await b.send(url, photo, "image/jpeg");
+    expect(answer.statusCode).toBe(200);
+    return (answer.json() as { id: string }).id;
+  };
+  /** Ben has the page. */
+  const claimed = async (): Promise<Browser> => {
+    const b = await ben();
+    const id = await start(b);
+    await b.call(sendClaimCode, { params: { id } });
+    await b.call(typeClaimCode, { params: { id }, body: { code: await codeIn() } });
+    return b;
+  };
+  /** Everything an owner does before the last button. */
+  const prepared = async (): Promise<Browser> => {
+    const b = await claimed();
+    await b.call(saveBusiness, {
+      params,
+      body: {
+        legalName: "Halsted Street Coffee LLC",
+        address: "2200 N Halsted St, Chicago, IL 60614",
+        taxAccount: "4417-2201",
+      },
+    });
+    const paper = await upload(b, pathOf(sendShopPaper, { params }));
+    await b.call(sendLicense, {
+      params,
+      body: { kind: "retail_food", number: "2901177", upload: paper, until: "2028-01-15" },
+    });
+    await b.call(savePlace, { params, body: { pickup: true } });
+    const day = await b.call(saveRoastDay, {
+      params,
+      body: {
+        weekday: 2,
+        closesDaysBefore: 1,
+        closesAt: at(18),
+        pickupDaysAfter: 1,
+        pickupAt: at(9),
+        boxesDaysAfter: 1,
+        coffees: [],
+      },
+    });
+    await b.call(addCoffee, {
+      params,
+      body: { name: "Kenya Karimikui", taste: "fruity_bright", cents: 2300, days: [day.id], publish: true },
+    });
+    const a = await b.call(getAgreement, { params });
+    await b.call(signAgreement, {
+      params,
+      body: { version: a.version, plan: a.offer.plan, name: "Ben Cole", title: "Owner", agrees: true },
+    });
+    return b;
+  };
+
+  it("finds a page by its name, its street or its website, also one that has an owner", async () => {
+    const find = async (q: string) =>
+      (await stage.browser().call(findRoastery, { query: { q } })).found.map((f) => [f.slug, f.hasOwner]);
+    expect(await find("halsted")).toEqual([[listing, false]]);
+    expect(await find("2200 n hals")).toEqual([[listing, false]]);
+    expect(await find("wolf-point.example")).toEqual([["wolf-point-roasters", false]]);
+    expect(await find("Blue Door")).toEqual([["blue-door", true]]);
+    expect(await find("%")).toEqual([]);
+    expect(await find("")).toEqual([]);
+  });
+
+  it("a code to the address on their website, and the page is theirs", async () => {
+    const seen = await stage.browser().call(getClaim, claimOf);
+    // Nobody reads the whole address or number here.
+    expect(seen.ways).toMatchObject({ website: "halsted-street.example" });
+    expect(JSON.stringify(seen)).not.toContain(SHOP_MAIL);
+    expect(JSON.stringify(seen)).not.toContain("555-0118");
+    expect(seen).toMatchObject({ owner: null, mine: null, shop: null });
+    expect(
+      (await stage.browser().ask(startClaim, { body: { listing, name: "Ben", says: "owner" } })).status,
+    ).toBe(401);
+
+    const b = await ben();
+    const id = await start(b);
+    await b.call(sendClaimCode, { params: { id } });
+    const code = await codeIn();
+    expect(code).toMatch(/^\d{6}$/);
+    const type = (typed: string) => b.ask(typeClaimCode, { params: { id }, body: { code: typed } });
+    const wrong = await type(code === "000000" ? "111111" : "000000");
+    expect([wrong.code, wrong.details]).toEqual(["code_wrong", { left: 4 }]);
+    // Somebody else cannot type it.
+    const other = await as("eve@example.com");
+    expect((await other.ask(typeClaimCode, { params: { id }, body: { code } })).status).toBe(404);
+    expect((await b.ask(getWork, { params })).status).toBe(404);
+
+    expect((await type(` ${code.slice(0, 3)} ${code.slice(3)}`)).body).toEqual({
+      id,
+      step: "yours",
+      shop: listing,
+    });
+    expect(await b.call(getWork, { params })).toMatchObject({
+      status: "page_only",
+      takesOrders: false,
+      role: "owner",
+    });
+    expect((await b.call(getPlace, { params })).hours).toHaveLength(7);
+    expect(await stage.mailsTo("ben@halsted-street.example")).toEqual(["page_is_yours"]);
+    expect(await b.call(getClaim, claimOf)).toMatchObject({ shop: listing, mine: { step: "yours" } });
+    expect((await type(code)).code).toBe("too_late");
+    expect((await stage.browser().call(findRoastery, { query: { q: "halsted" } })).found[0]?.hasOwner).toBe(
+      true,
+    );
+  });
+
+  it("five tries, fifteen minutes, a minute between two codes, and six in all", async () => {
+    const b = await ben();
+    const id = await start(b);
+    const send = () => b.ask(sendClaimCode, { params: { id } });
+    const type = (code: string) => b.ask(typeClaimCode, { params: { id }, body: { code } });
+    await send();
+    expect((await send()).details).toEqual({ why: "a_minute" });
+    const code = await codeIn();
+    for (let n = 0; n < 4; n++) expect((await type("12")).code).toBe("code_wrong");
+    expect((await type("12")).code).toBe("code_ended");
+    expect((await type(code)).code).toBe("code_ended");
+
+    await stage.given.clock({ minutes: 2 });
+    await send();
+    const second = await codeIn();
+    await stage.given.clock({ minutes: 16 });
+    expect((await type(second)).code).toBe("code_ended");
+    for (let n = 0; n < 4; n++) {
+      expect((await send()).status).toBe(200);
+      await stage.given.clock({ minutes: 2 });
+    }
+    expect((await send()).details).toEqual({ why: "many" });
+  });
+
+  it("a voice reads the code to the public number, now or when they open", async () => {
+    const b = await ben();
+    const id = await start(b);
+    await b.call(callForClaim, { params: { id }, body: {} });
+    await stage.settle();
+    const [now] = await stage.given.calls();
+    expect(now).toMatchObject({ to: "(773) 555-0118", shop: "Halsted Street Coffee" });
+    expect((await b.call(getClaim, claimOf)).mine).toMatchObject({
+      method: "phone_code",
+      step: "wait_for_proof",
+    });
+
+    // Tomorrow at eight. Nobody rings before.
+    await stage.given.clock({ minutes: 2 });
+    await b.call(callForClaim, { params: { id }, body: { at: "2027-04-16T13:00:00Z" } });
+    await stage.given.clock({ to: "2027-04-16T12:55:00Z" });
+    expect(await stage.given.calls()).toHaveLength(1);
+    await stage.given.clock({ to: "2027-04-16T13:01:00Z" });
+    const [later, ...rest] = await stage.given.calls();
+    expect(rest).toHaveLength(1);
+    await b.call(typeClaimCode, { params: { id }, body: { code: later?.code ?? "" } });
+    expect((await b.call(getWork, { params })).role).toBe("owner");
+    expect((await b.ask(callForClaim, { params: { id }, body: { at: "2027-04-01T13:00:00Z" } })).code).toBe(
+      "too_late",
+    );
+  });
+
+  it("our word on their website", async () => {
+    const b = await ben();
+    const id = await start(b);
+    const { mine } = await b.call(getClaim, claimOf);
+    expect(mine?.word).toMatch(/^hereabouts-\d{4}$/);
+    const look = () => b.ask(lookForWord, { params: { id } });
+    expect((await look()).details).toEqual({ why: "no_answer" });
+    await stage.given.website({ host: "halsted-street.example", words: "Fresh coffee since 2011" });
+    expect((await look()).details).toEqual({ why: "not_there" });
+    await stage.given.website({
+      host: "halsted-street.example",
+      words: `Fresh coffee ${mine?.word.toUpperCase()}`,
+    });
+    expect((await look()).body).toEqual({ id, step: "yours", shop: listing });
+  });
+
+  it("the license: one of us compares it, and says why not", async () => {
+    const b = await ben();
+    const id = await start(b);
+    const paper = await upload(b, pathOf(sendClaimPaper, {}));
+    const license = { method: "license", number: "2901177", upload: paper } as const;
+    expect((await b.call(claimForPerson, { params: { id }, body: license })).step).toBe("person_checks");
+    expect((await b.call(getClaim, claimOf)).mine).toMatchObject({ checkedBy: "2027-04-16T23:00:00.000Z" });
+    // Only the person who sent a file can use it.
+    const eve = await as("eve@example.com");
+    const hers = (await eve.call(startClaim, { body: { listing, name: "Eve", says: "owner" } })).id;
+    expect((await eve.ask(claimForPerson, { params: { id: hers }, body: license })).code).toBe("not_found");
+
+    await stage.given
+      .claim({ listing, yes: false, note: "The name on the license is another one." })
+      .catch(() => null);
+    const answer = [await b.call(getClaim, claimOf), await eve.call(getClaim, claimOf)].map(
+      (c) => c.mine?.step,
+    );
+    expect(answer.filter((s) => s === "refused")).toHaveLength(1);
+    expect((await stage.given.alarms())[0]).toMatchObject({
+      loud: false,
+      text: expect.stringContaining("one working day"),
+    });
+  });
+
+  it("from the page to the first day: what is missing, our look, and the clock opens it", async () => {
+    await stage
+      .browser()
+      .call(joinWaitlist, { body: { about: "listing_opens", listing, email: "nora@example.com" } });
+    const b = await claimed();
+    const first = await b.call(getSetup, { params });
+    expect(first.missing).toEqual([
+      "license",
+      "tax_account",
+      "agreement",
+      "coffee",
+      "pickup_or_shipping",
+      "our_look",
+    ]);
+    expect(first).toMatchObject({ asked: 1, opening: null, agreement: null });
+    expect(first.daysToChoose[0]).toBe("2027-04-17");
+    expect(first.daysToChoose).not.toContain("2027-04-18");
+    const early = await b.ask(askToOpen, { params, body: { on: "2027-04-19" } });
+    expect(early.details).toMatchObject({
+      why: "missing",
+      missing: expect.arrayContaining(["agreement", "coffee"]),
+    });
+
+    const ready = await prepared();
+    const now = await ready.call(getSetup, { params });
+    // The paper is with us, so only our own two things are left.
+    expect(now.missing).toEqual(["license", "our_look"]);
+    expect(now.papers).toMatchObject([{ kind: "retail_food", number: "2901177", status: "pending" }]);
+    expect(now.papers[0]?.url).toContain("signed");
+    expect(now.coffees).toEqual({ onSale: 1, drafts: 0 });
+    expect(now.agreement).toEqual({ signedOn: "2027-04-15", by: "Ben Cole" });
+
+    expect(await ready.call(askToOpen, { params, body: { on: "2027-04-19" } })).toEqual({
+      opensAt: "2027-04-19T13:00:00.000Z",
+    });
+    expect((await ready.call(getSetup, { params })).opening).toMatchObject({
+      on: "2027-04-19",
+      answer: null,
+    });
+    await stage.given.paper({ shop: listing });
+    await stage.given.opening({ shop: listing });
+    expect(await stage.mailsTo("ben@halsted-street.example")).toContain("opening_is_set");
+    expect((await ready.call(getSetup, { params })).missing).toEqual([]);
+
+    await stage.given.clock({ to: "2027-04-19T12:55:00Z" });
+    expect((await ready.call(getWork, { params })).takesOrders).toBe(false);
+    await stage.given.clock({ to: "2027-04-19T13:06:00Z" });
+    expect(await ready.call(getWork, { params })).toMatchObject({ takesOrders: true, status: "active" });
+    const page = await stage.browser().call(getRoaster, { params, query: {} });
+    expect(page.kind).toBe("shop");
+    expect(page.plan[0]).toMatchObject({ on: "2027-04-20" });
+    expect(await stage.mailsTo("ben@halsted-street.example")).toContain("shop_is_open");
+    expect(await stage.mailsTo("nora@example.com")).toEqual(["tell_me_when", "tell_who_asked"]);
+    const { rows } = await sql<{ code: string; days: number }>`
+      select p.code, (a.ends_at::date - a.starts_at::date) as days from roastery_fee_assignment a
+      join fee_plan p on p.id = a.fee_plan_id join roastery r on r.id = a.roastery_id
+      where r.slug = ${listing}`.execute(stage.world.db);
+    // The fees that stood on the page when Ben signed.
+    expect(rows).toHaveLength(1);
+    expect(rows[0]?.code).toBe("partner");
+    expect(rows[0]?.days).toBeGreaterThan(170);
+  }, 60_000);
+
+  it("something is still missing on the morning: it stays closed, and we say what", async () => {
+    const b = await prepared();
+    await b.call(askToOpen, { params, body: { on: "2027-04-19" } });
+    await stage.given.opening({ shop: listing });
+    await stage.given.paper({ shop: listing, yes: false, note: "This is the license of another address." });
+    expect(await stage.mailsTo("ben@halsted-street.example")).toContain("license_refused");
+    await stage.given.clock({ to: "2027-04-19T13:06:00Z" });
+    expect((await b.call(getWork, { params })).takesOrders).toBe(false);
+    const [mail] = await stage.given.mails({ to: "ben@halsted-street.example" });
+    expect(mail?.template).toBe("not_open_yet");
+    expect(mail?.text).toContain("license");
+    expect((await b.call(getSetup, { params })).opening).toMatchObject({ answer: "change" });
+
+    // We looked, and something has to change first. Then they ask once more.
+    const again = await upload(b, pathOf(sendShopPaper, { params }));
+    await b.call(sendLicense, {
+      params,
+      body: { kind: "retail_food", number: "2901178", upload: again, until: null },
+    });
+    await b.call(askToOpen, { params, body: { on: "2027-04-22" } });
+    await stage.given.opening({
+      shop: listing,
+      yes: false,
+      change: "The photo of the Kenya shows another bag.",
+    });
+    const [note] = await stage.given.mails({ to: "ben@halsted-street.example" });
+    expect(note?.text).toContain("shows another bag");
+  }, 60_000);
+
+  it("only an owner signs, and only what stands there now", async () => {
+    const b = await claimed();
+    const a = await b.call(getAgreement, { params });
+    expect(a.offer).toMatchObject({ plan: "partner", ownBps: 0, months: 6, partnerPlaces: 10 });
+    expect(a.offer.firstBps).toBeLessThan(a.offer.laterFirstBps ?? 0);
+    const sign = (body: object) =>
+      b.ask(signAgreement, {
+        params,
+        body: {
+          version: a.version,
+          plan: a.offer.plan,
+          name: "Ben Cole",
+          title: "Owner",
+          agrees: true,
+          ...body,
+        },
+      });
+    expect((await sign({ version: "2020-01-01" })).code).toBe("changed_meanwhile");
+    expect((await sign({ plan: "standard" })).code).toBe("changed_meanwhile");
+    expect((await sign({ agrees: false })).status).toBe(400);
+    expect((await sign({})).status).toBe(200);
+    expect((await b.call(getWork, { params })).status).toBe("onboarding");
+    const mia = await as("mia@bluedoorroasters.example");
+    expect(
+      (
+        await mia.ask(signAgreement, {
+          ...door,
+          body: { version: a.version, plan: "partner", name: "Mia", title: "Manager", agrees: true },
+        })
+      ).status,
+    ).toBe(403);
+  });
+
+  it("a new agreement: from its first day on no new orders until the owner has signed", async () => {
+    const ana = await as(ANA);
+    await stage.given.agreement({
+      version: "2027-06",
+      startsOn: "2027-06-01",
+      changes: ["We pay on Thursdays."],
+    });
+    await stage.given.clock({ to: "2027-05-31T15:00:00Z" });
+    expect((await ana.call(getWork, door)).takesOrders).toBe(true);
+    await stage.given.clock({ to: "2027-06-01T15:00:00Z" });
+    expect(await ana.call(getWork, door)).toMatchObject({
+      takesOrders: false,
+      heldBecause: "agreement_missing",
+    });
+    expect(await stage.mailsTo(ANA)).toContain("orders_held");
+    const a = await ana.call(getAgreement, door);
+    expect(a).toMatchObject({
+      version: "2027-06",
+      changes: ["We pay on Thursdays."],
+      signed: { version: "2026-12-01" },
+    });
+    await ana.call(signAgreement, {
+      ...door,
+      body: { version: a.version, plan: a.offer.plan, name: "Ana Reyes", title: "Owner", agrees: true },
+    });
+    expect(await ana.call(getWork, door)).toMatchObject({ takesOrders: true, heldBecause: null });
+  }, 60_000);
+
+  it("a license runs out: two letters, then no new orders, and a new one opens the shop at once", async () => {
+    await stage.world.run(sql`
+      update roastery_license l set valid_until = '2027-05-20' from roastery r where r.id = l.roastery_id and r.slug = 'blue-door'`);
+    const ana = await as(ANA);
+    const count = async (what: string) => (await stage.mailsTo(ANA)).filter((t) => t === what).length;
+    await stage.given.clock({ to: "2027-04-21T15:00:00Z" });
+    expect(await count("license_ends")).toBe(1);
+    await stage.given.clock({ to: "2027-05-14T15:00:00Z" });
+    expect(await count("license_ends")).toBe(2);
+    await stage.given.clock({ to: "2027-05-20T15:00:00Z" });
+    expect((await ana.call(getWork, door)).takesOrders).toBe(true);
+    await stage.given.clock({ to: "2027-05-21T15:00:00Z" });
+    expect(await ana.call(getWork, door)).toMatchObject({
+      heldBecause: "license_ran_out",
+      licenseEnded: "2027-05-20",
+    });
+    expect(await count("orders_held")).toBe(1);
+
+    const paper = await upload(ana, pathOf(sendShopPaper, door));
+    await ana.call(sendLicense, {
+      ...door,
+      body: { kind: "retail_food", number: "2894410", upload: paper, until: "2029-05-20" },
+    });
+    expect((await ana.call(getWork, door)).takesOrders).toBe(false);
+    await stage.given.paper({ shop: "blue-door", until: "2029-05-20" });
+    expect(await ana.call(getWork, door)).toMatchObject({ takesOrders: true, heldBecause: null });
+  }, 60_000);
+
+  it("once a year: is this still right? No answer to two letters stops new orders", async () => {
+    const ana = await as(ANA);
+    expect((await ana.call(getDetailsCheck, door)).open).toBeNull();
+    // Monday, January 3, 2028.
+    await stage.given.clock({ to: "2028-01-03T13:59:00Z" });
+    expect(await stage.mailsTo(ANA)).not.toContain("still_right");
+    await stage.given.clock({ to: "2028-01-03T15:01:00Z" });
+    expect(await stage.mailsTo(ANA)).toContain("still_right");
+    expect(await ana.call(getDetailsCheck, door)).toMatchObject({
+      year: 2028,
+      open: { answerBy: "2028-01-13" },
+    });
+    await stage.given.clock({ to: "2028-01-14T15:01:00Z" });
+    expect((await stage.mailsTo(ANA)).filter((t) => t === "still_right")).toHaveLength(2);
+    await stage.given.clock({ to: "2028-01-24T15:01:00Z" });
+    expect((await ana.call(getWork, door)).takesOrders).toBe(true);
+    await stage.given.clock({ to: "2028-01-25T15:01:00Z" });
+    expect((await ana.call(getWork, door)).heldBecause).toBe("details_unconfirmed");
+    await ana.call(answerDetails, door);
+    expect((await ana.call(getWork, door)).takesOrders).toBe(true);
+    expect(await ana.call(getDetailsCheck, door)).toMatchObject({
+      open: null,
+      answered: { on: "2028-01-25", by: "Ana Reyes" },
+    });
+    expect((await ana.ask(answerDetails, door)).code).toBe("too_late");
+  }, 60_000);
+
+  it("a shop leaves: 30 days, the last orders, the last money, and a page with public facts", async () => {
+    const ana = await as(ANA);
+    const before = await ana.call(getLeaving, door);
+    expect(before).toMatchObject({ givenOn: null, lastOrderOn: "2027-05-15" });
+    const body = { removePage: false, sendFiles: true, feedback: "We are moving to Milwaukee." };
+    expect((await (await as("mia@bluedoorroasters.example")).ask(giveNotice, { ...door, body })).status).toBe(
+      403,
+    );
+    await ana.call(giveNotice, { ...door, body });
+    expect(await stage.mailsTo(ANA)).toContain("notice_given");
+    expect((await ana.ask(giveNotice, { ...door, body })).details).toEqual({ why: "given" });
+    await ana.call(takeNoticeBack, door);
+    expect((await ana.call(getLeaving, door)).givenOn).toBeNull();
+
+    expect(await ana.call(giveNotice, { ...door, body })).toEqual({ lastOrderOn: "2027-05-15" });
+    const { number } = await stage.given.order({
+      email: "dana@example.com",
+      lines: [{ coffee: "blue-door/ethiopia-guji-hambela" }],
+    });
+    await stage.given.until({ number, status: "handed_over" });
+    await stage.given.clock({ to: "2027-05-15T15:00:00Z" });
+    expect((await ana.call(getWork, door)).takesOrders).toBe(true);
+    await stage.given.clock({ to: "2027-05-16T15:00:00Z" });
+    expect((await ana.call(getWork, door)).takesOrders).toBe(false);
+    await stage.given.clock({ to: "2027-05-28T15:00:00Z" });
+    await stage.given.clock({ days: 1 });
+    expect(stage.outside.payouts.sent.length).toBeGreaterThan(0);
+    // The sales tax of May is the last thing we keep for them.
+    await stage.given.clock({ to: "2027-06-09T15:00:00Z" });
+    await stage.given.clock({ days: 1 });
+    expect(await stage.mailsTo(ANA)).toContain("goodbye");
+    const page = await stage.browser().call(getRoaster, { params: { shop: "blue-door" }, query: {} });
+    expect(page).toMatchObject({ kind: "listing", street: expect.any(String) });
+    // What the shop made itself is gone: we show facts only.
+    expect(page.photos).toEqual([]);
+    expect(page.story).toBeNull();
+  }, 60_000);
+
+  it("a roastery we do not know: one of us looks", async () => {
+    await stage.browser().call(suggestRoastery, {
+      body: {
+        name: "Bucktown Beans",
+        address: "1901 N Damen Ave, Chicago, IL 60647",
+        web: "",
+        personName: "Rosa Lind",
+        email: "rosa@example.com",
+      },
+    });
+    expect((await stage.given.alarms())[0]).toMatchObject({ loud: false });
+    const found = await stage.browser().call(findRoastery, { query: { q: "bucktown" } });
+    expect(found.found).toEqual([]);
+  });
+});

@@ -1,0 +1,270 @@
+import { payoutSent, taxPayoutSent } from "../../books/entries";
+import {
+  type FilesEvery,
+  lastPayoutDay,
+  lastTaxPeriod,
+  leavesNow,
+  type PaidPeriod,
+  weekPaidIn,
+} from "../../books/payout-day";
+import type { PaymentNews } from "../../ports/payment-gateway";
+import type { MoneySent, MoneyToSend, PayoutGateway } from "../../ports/payout-gateway";
+import type { UnitOfWork } from "../../ports/unit-of-work";
+import type { Clock } from "../../shared/clock";
+import { atLocal, localTime } from "../../shared/local-time";
+import type { Cents } from "../../shared/money";
+import { addDays, type PlainDate } from "../../shared/plain-date";
+import { ChangedMeanwhile, Refused } from "../../shared/refused";
+import { SYSTEM } from "../../shared/who";
+import type { Member } from "../orders/shop";
+import { asPerson } from "../shop/coffees";
+import type { Tx } from "../tx";
+
+// The money of the shops, from our account to their bank (Web 9.1, 9.2, 5.13, 5.34). A payout is what the books say:
+// it pays every line that is open for this shop and belongs to an order the customer has.
+
+export type PayoutKind = "sales" | "sales_tax";
+
+export interface ShopToPay {
+  readonly id: string;
+  readonly timeZone: string;
+  readonly currency: string;
+  readonly accountId: string;
+  /** How often it sends its sales tax form. null: it has not told us, then every month. */
+  readonly filesEvery: FilesEvery | null;
+  /** It gave notice (Web 9.6). */
+  readonly leaving: {
+    readonly lastOrderOn: PlainDate;
+    readonly openOrders: number;
+    readonly lastReleasedAt: Date | null;
+    readonly reportDays: number;
+  } | null;
+}
+
+/** Lines of the books that no payout has paid. Locked until the transaction ends. */
+export interface OpenLines {
+  readonly ids: readonly string[];
+  readonly owed: Cents;
+}
+
+export interface PayoutRecord {
+  readonly id: string;
+  readonly shopId: string;
+  readonly kind: PayoutKind;
+  readonly status: "planned" | "sent" | "paid" | "failed";
+  readonly amount: Cents;
+  readonly currency: string;
+  readonly accountId: string;
+  readonly from: PlainDate;
+  readonly until: PlainDate;
+  readonly tries: number;
+}
+
+export interface Payouts {
+  /** Every shop with a bank, also one that does not sell any more. */
+  shopsToPay(only?: string): Promise<ShopToPay[]>;
+  has(shopId: string, kind: PayoutKind, from: PlainDate): Promise<boolean>;
+  /** The coffee money of orders that the customers had before this moment, or that ended before anybody had them. */
+  openSales(shopId: string, before: Date): Promise<OpenLines>;
+  /** The sales tax we set aside, booked before this moment. */
+  openTax(shopId: string, before: Date): Promise<OpenLines>;
+  plan(o: {
+    readonly shopId: string;
+    readonly accountId: string;
+    readonly kind: PayoutKind;
+    readonly period: PaidPeriod;
+    readonly lines: OpenLines;
+    readonly at: Date;
+  }): Promise<{ readonly id: string }>;
+  get(id: string): Promise<PayoutRecord>;
+  /** For an owner of this shop. */
+  mine(shopId: string, id: string): Promise<PayoutRecord>;
+  failedOf(accountId: string): Promise<PayoutRecord[]>;
+  /** False: somebody wrote it down already. */
+  sent(id: string, answer: MoneySent & { readonly transferId?: string }, at: Date): Promise<boolean>;
+  /**
+   * What became of it. `known`: it says nothing new, or it is about an earlier try. `too_early`: our own answer is not
+   * written down yet.
+   */
+  settle(
+    id: string,
+    news: { readonly attempt: number; readonly became: "paid" | "failed"; readonly note: string | null },
+  ): Promise<"changed" | "known" | "too_early">;
+  /** How the shop's account stands. Null: no shop has it. */
+  account(
+    accountId: string,
+    now: { readonly canBePaid: boolean; readonly bankLast4: string | null },
+  ): Promise<{ readonly shopId: string; readonly firstTime: boolean } | null>;
+}
+
+interface Deps {
+  readonly unit: UnitOfWork<Tx>;
+  readonly clock: Clock;
+  readonly payouts: PayoutGateway;
+}
+
+/** What the bank statement of the shop shows. */
+const DESCRIPTION = "Hereabouts";
+
+/**
+ * Asked every half hour. From Wednesday morning on it closes the week before, one shop after the other. A payout is
+ * never below zero: what a shop owes stays open and comes off the next one.
+ */
+export const makePlanPayouts =
+  ({ unit, clock }: Pick<Deps, "unit" | "clock">) =>
+  async (): Promise<number> => {
+    const shops = await unit.run(SYSTEM, async (tx) =>
+      (await tx.shopping.isOff("send_payouts")) ? [] : tx.payouts.shopsToPay(),
+    );
+    let planned = 0;
+    for (const shop of shops) {
+      const at = clock.now();
+      const now = localTime(at, shop.timeZone);
+      const plan = async (kind: PayoutKind, period: PaidPeriod) => {
+        await unit.run(SYSTEM, async (tx) => {
+          if (await tx.payouts.has(shop.id, kind, period.from)) return;
+          const before = atLocal(addDays(period.until, 1), 0, shop.timeZone);
+          const lines =
+            kind === "sales"
+              ? await tx.payouts.openSales(shop.id, before)
+              : await tx.payouts.openTax(shop.id, before);
+          if (lines.owed <= 0) return;
+          const { id } = await tx.payouts.plan({
+            shopId: shop.id,
+            accountId: shop.accountId,
+            kind,
+            period,
+            lines,
+            at,
+          });
+          await tx.outbox.add({ kind: "payout", about: { payoutId: id } });
+          planned += 1;
+        });
+      };
+      const week = weekPaidIn(now.day);
+      if (leavesNow(week.arrives, now) && !waitsForTheLast(shop, now)) await plan("sales", week);
+      const tax = lastTaxPeriod(shop.filesEvery ?? "month", now.day);
+      if (leavesNow(tax.arrives, now)) await plan("sales_tax", tax);
+    }
+    return planned;
+  };
+
+/** The last money of a shop that leaves waits, because a customer can still report a mistake. */
+function waitsForTheLast(
+  shop: ShopToPay,
+  now: { readonly day: PlainDate; readonly minutes: number },
+): boolean {
+  const { leaving } = shop;
+  if (!leaving || now.day <= leaving.lastOrderOn || leaving.openOrders > 0) return false;
+  if (leaving.lastReleasedAt === null) return false;
+  const last = localTime(leaving.lastReleasedAt, shop.timeZone).day;
+  return !leavesNow(lastPayoutDay(last, leaving.reportDays), now);
+}
+
+/**
+ * A roastery changes hands (Web 9.7). What the old owner earned until this moment goes to the old bank now, and does not
+ * wait for Friday. Orders that are still open belong to whoever makes them.
+ */
+export async function payUntilNow(tx: Tx, shopId: string, at: Date): Promise<void> {
+  const [shop] = await tx.payouts.shopsToPay(shopId);
+  if (!shop) return;
+  const { day } = localTime(at, shop.timeZone);
+  const week = weekPaidIn(day);
+  // One payout for each week: if the usual one has gone out, this is the one of the week that runs.
+  const from = (await tx.payouts.has(shopId, "sales", week.from)) ? addDays(week.until, 1) : week.from;
+  const period = { from, until: day, arrives: addDays(day, 3) };
+  // "Until now" takes this very moment in.
+  const lines = await tx.payouts.openSales(shopId, new Date(at.getTime() + 1));
+  if (lines.owed <= 0 || (await tx.payouts.has(shopId, "sales", from))) return;
+  const { id } = await tx.payouts.plan({
+    shopId,
+    accountId: shop.accountId,
+    kind: "sales",
+    period,
+    lines,
+    at,
+  });
+  await tx.outbox.add({ kind: "payout", about: { payoutId: id } });
+}
+
+const toSend = (p: PayoutRecord, attempt: number): MoneyToSend => ({
+  id: p.id,
+  attempt,
+  accountId: p.accountId,
+  amount: p.amount,
+  currency: p.currency,
+  description: DESCRIPTION,
+});
+
+/** The worker does what the row says: the money first, then the answer into the row and the books. */
+export const makeSendPayout =
+  ({ unit, clock, payouts }: Deps) =>
+  async (id: string): Promise<void> => {
+    const { payout: p, off } = await unit.run(SYSTEM, async (tx) => ({
+      payout: await tx.payouts.get(id),
+      off: await tx.shopping.isOff("send_payouts"),
+    }));
+    if (p.status !== "planned") return;
+    // We stopped the payouts after this row was written. The outbox asks again later.
+    if (off) throw new Error("Payouts are switched off");
+    const answer = await payouts.send(toSend(p, p.tries));
+    await unit.run(SYSTEM, async (tx) => {
+      const at = clock.now();
+      if (!(await tx.payouts.sent(p.id, answer, at))) return;
+      const left = p.kind === "sales" ? payoutSent(p.amount) : taxPayoutSent(p.amount);
+      await tx.books.write(left, { roasteryId: p.shopId, payoutId: p.id, at });
+      await tx.outbox.add({ kind: "email", email: "payout_sent", about: { payoutId: p.id } });
+    });
+  };
+
+/** Their news: it arrived, or the bank sent it back (Web 5.34). */
+export const makePayoutNews =
+  ({ unit }: Pick<Deps, "unit">) =>
+  (news: Extract<PaymentNews, { kind: "payout" }>): Promise<void> =>
+    unit.run(SYSTEM, async (tx) => {
+      if (news.ourId === null) return;
+      const { attempt, status, note } = news;
+      const known = await tx.payouts.settle(news.ourId, { attempt, became: status, note });
+      // They tell us again a little later, because this answer is not a yes.
+      if (known === "too_early") throw new ChangedMeanwhile("The payout");
+      if (known === "changed" && status === "failed") {
+        await tx.outbox.add({ kind: "email", email: "payout_failed", about: { payoutId: news.ourId } });
+      }
+    });
+
+/** Something about the account of a shop is new. A bank that works again gets what came back before. */
+export const makeShopAccountNews =
+  (deps: Deps) =>
+  async (accountId: string): Promise<void> => {
+    const { unit, payouts } = deps;
+    const now = await payouts.look(accountId);
+    const failed = await unit.run(SYSTEM, async (tx) => {
+      const shop = await tx.payouts.account(accountId, now);
+      if (!shop) return [];
+      if (now.canBePaid && (await tx.setups.get(shop.shopId)).heldBecause === "bank_missing") {
+        await tx.setups.hold(shop.shopId, null);
+      }
+      return now.canBePaid ? tx.payouts.failedOf(accountId) : [];
+    });
+    for (const p of failed) await sendAgain(deps, p);
+  };
+
+async function sendAgain({ unit, clock, payouts }: Deps, p: PayoutRecord): Promise<void> {
+  const answer = await payouts.sendAgain(toSend(p, p.tries + 1));
+  await unit.run(SYSTEM, async (tx) => {
+    if (await tx.payouts.sent(p.id, answer, clock.now())) {
+      await tx.outbox.add({ kind: "email", email: "payout_sent", about: { payoutId: p.id, again: "yes" } });
+    }
+  });
+}
+
+/** "Send it again", after they changed something at their bank (Web 9.1). */
+export const makeSendPayoutAgain =
+  (deps: Deps) =>
+  async (m: Member, id: string): Promise<void> => {
+    const p = await deps.unit.run(asPerson(m), (tx) => tx.payouts.mine(m.shopId, id));
+    if (p.status !== "failed") throw new Refused("too_late");
+    const account = await deps.payouts.look(p.accountId);
+    if (!account.canBePaid) throw new Refused("too_late", { why: "bank" });
+    await sendAgain(deps, p);
+  };

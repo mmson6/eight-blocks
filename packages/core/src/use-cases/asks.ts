@@ -3,6 +3,7 @@ import type { UnitOfWork } from "../ports/unit-of-work";
 import type { Clock } from "../shared/clock";
 import { NotFound, Refused } from "../shared/refused";
 import { VISITOR, type Who } from "../shared/who";
+import { weLook } from "./joining/claims";
 import type { Person, Tx } from "./tx";
 
 // What a visitor asks for without buying: tell me when, hear before each roast, something is wrong here, stop.
@@ -75,7 +76,10 @@ export interface ListingReport {
 export const makeReportListing =
   ({ unit, clock }: Omit<AskDeps, "secrets">) =>
   (listing: string, report: ListingReport): Promise<void> =>
-    unit.run(VISITOR, (tx) => tx.asks.addListingReport(listing, report, clock.now()));
+    unit.run(VISITOR, async (tx) => {
+      await tx.asks.addListingReport(listing, report, clock.now());
+      await tx.outbox.add(weLook("listing_report", listing));
+    });
 
 export type SeenOnListing =
   "view" | "outbound_click" | "directions_click" | "nearby_roastery_click" | "qr_scan" | "link_open";

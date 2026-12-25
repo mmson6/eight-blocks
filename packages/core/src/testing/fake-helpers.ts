@@ -6,9 +6,11 @@ import type { Geocoder } from "../ports/geocoder";
 import { HelperSilent } from "../ports/helper-silent";
 import type { LabelReader, LabelWords } from "../ports/label-reader";
 import { NotSigned } from "../ports/payment-gateway";
+import type { PhoneCaller } from "../ports/phone-caller";
 import type { Secrets } from "../ports/secrets";
 import type { Address, AddressAnswer, BoxNews, LabelBought, ShippingLabels } from "../ports/shipping-labels";
 import type { TheirStore } from "../ports/their-store";
+import type { WebPages } from "../ports/web-pages";
 import { cents } from "../shared/money";
 import { type PlainDate, plainDate } from "../shared/plain-date";
 
@@ -188,6 +190,25 @@ export class FakeGeocoder implements Geocoder {
   readonly known = new Map<string, { readonly lat: number; readonly lng: number }>();
   async find(address: string) {
     return this.known.get(address) ?? null;
+  }
+}
+
+/** Rings nobody, and keeps what the voice would have said. */
+export class FakePhone implements PhoneCaller {
+  ready = true;
+  silent = false;
+  readonly calls: Parameters<PhoneCaller["call"]>[0][] = [];
+  async call(o: Parameters<PhoneCaller["call"]>[0]) {
+    if (this.silent) throw new HelperSilent("Phone");
+    if (!this.calls.some((c) => c.key === o.key)) this.calls.push(o);
+  }
+}
+
+/** Websites by their address. What is not in here does not answer. */
+export class FakeWebPages implements WebPages {
+  readonly pages = new Map<string, string>();
+  async words(url: string) {
+    return this.pages.get(url.replace(/^https?:\/\//, "").replace(/\/$/, "")) ?? null;
   }
 }
 

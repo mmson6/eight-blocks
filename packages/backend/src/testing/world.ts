@@ -177,6 +177,41 @@ export class World {
     );
   }
 
+  /** The first version of the agreement. Shops of the samples have signed it. */
+  private async agreement(): Promise<string> {
+    const version = "2026-12-01";
+    await this.db
+      .insertInto("agreement_version")
+      .values({ version, starts_on: version as never, file_key: `agreements/${version}.pdf`, changes: [] })
+      .onConflict((c) => c.doNothing())
+      .execute();
+    return version;
+  }
+
+  /** A license that holds and a signature, so that the question of the night lets the shop go on. */
+  private async papers(shopId: string, signedBy: string, plan: string): Promise<void> {
+    const version = await this.agreement();
+    await this.db
+      .insertInto("roastery_license")
+      .values({
+        roastery_id: shopId,
+        kind: "retail_food",
+        number: "2894410",
+        file_key: "private/licenses/demo.pdf",
+        valid_until: "2029-05-31" as never,
+        status: "approved",
+        decided_at: new Date("2026-12-29T16:00:00Z"),
+        created_at: new Date("2026-12-28T16:00:00Z"),
+      })
+      .execute();
+    await sql`
+      insert into roastery_agreement
+        (roastery_id, version, signed_by, signed_name, signed_title, signed_at, fee_plan_id, fee_plan_months)
+      select ${shopId}, ${version}, 'sample', ${signedBy}, 'Owner', '2026-12-28T16:05:00Z', p.id,
+             case when p.code = 'partner' then 6 end
+      from fee_plan p where p.code = ${plan}`.execute(this.db);
+  }
+
   async member(shop: ShopInWorld, person: PersonInWorld, role: "owner" | "manager" | "staff" | "accountant") {
     await this.db
       .insertInto("roastery_member")
@@ -215,6 +250,8 @@ export class World {
         payouts_enabled: true,
         accepts_orders: true,
         stripe_account_id: `acct_${slug}`,
+        bank_last4: "2207",
+        tax_account: "4412-9087",
         // Long ago, so their page is no longer in its first week.
         claimed_at: new Date("2026-06-01T15:00:00Z"),
         ...o.change,
@@ -283,6 +320,7 @@ export class World {
         })),
       )
       .execute();
+    await this.papers(roastery.id, sample.legalName, o.plan ?? "standard");
     if (o.plan && o.plan !== "standard") {
       const plan = await this.db
         .selectFrom("fee_plan")

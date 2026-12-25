@@ -3,6 +3,7 @@ import {
   makeCensusGeocoder,
   makeEasyPostLabels,
   makeLabelReader,
+  makePhoneCaller,
   makePictures,
   makePostgresFeePlanReader,
   makeR2Files,
@@ -10,8 +11,10 @@ import {
   makeSecrets,
   makeSheets,
   makeStripePayments,
+  makeStripePayouts,
   makeTheirStore,
   makeWebhookAlarm,
+  makeWebPages,
   systemClock,
 } from "@hereabouts/adapters";
 import type { Config } from "./config";
@@ -40,6 +43,7 @@ export function productionOutside(config: Config): Outside {
     database,
     feePlans: makePostgresFeePlanReader(database),
     payments: makeStripePayments(stripe),
+    payouts: makeStripePayouts(stripe),
     labels: makeEasyPostLabels(easypost),
     mailbox: makeResendMailbox({ key: resend, from: config.mail.from }),
     files: makeR2Files({ ...r2, publicUrl: config.filesUrl }),
@@ -49,6 +53,8 @@ export function productionOutside(config: Config): Outside {
     theirStore: makeTheirStore(),
     sheets: makeSheets(),
     labelReader: makeLabelReader(config.claude),
+    phone: makePhoneCaller(config.twilio),
+    webPages: makeWebPages(),
     signInPlugins: undefined,
   };
 }

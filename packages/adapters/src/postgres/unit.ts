@@ -8,17 +8,21 @@ import { boxStore } from "./stores/boxes";
 import { catalogStore } from "./stores/catalog";
 import { checkoutStore } from "./stores/checkouts";
 import { choiceStore } from "./stores/choices";
+import { claimStore } from "./stores/claims";
 import { dayStore } from "./stores/days";
 import { guestStore } from "./stores/guests";
 import { importStore, ownStoreStore } from "./stores/imports";
 import { orderStore } from "./stores/orders";
+import { payoutStore } from "./stores/payouts";
 import { goodStore, placeStore } from "./stores/places";
 import { problemStore, stopStore } from "./stores/problems";
 import { postageStore, refundStore } from "./stores/refunds";
 import { roastStore } from "./stores/roasts";
+import { noticeStore, setupStore } from "./stores/setups";
 import { shoppingStore } from "./stores/shopping";
 import { shopStore, testOrderStore } from "./stores/shops";
 import { talkStore, uploadStore } from "./stores/talks";
+import { teamStore } from "./stores/team";
 
 export interface UnitDeps {
   readonly database: Database;
@@ -69,6 +73,11 @@ export function makeTx(trx: Scoped, who: Who, clock: Clock, secrets: Secrets): T
     goods: goodStore(trx),
     imports: importStore(trx, who, now),
     stores: ownStoreStore(trx, who),
+    team: teamStore(trx, who),
+    payouts: payoutStore(trx, who),
+    claims: claimStore(trx),
+    setups: setupStore(trx, who),
+    notices: noticeStore(trx, who),
     outbox: outboxStore(trx, now),
   };
 }

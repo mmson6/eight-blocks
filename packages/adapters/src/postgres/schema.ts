@@ -648,7 +648,6 @@ export interface JournalEntryTable {
   memo: string | null;
   occurred_at: Generated<Date>;
   created_at: Generated<Date>;
-  payout_id: string | null;
 }
 
 export interface ListingTable {
@@ -709,6 +708,13 @@ export interface ListingClaimTable {
   word: string | null;
   call_at: Date | null;
   settled_by: string | null;
+  license_id: string | null;
+  file_key: string | null;
+  sent_to: string | null;
+  person_name: string | null;
+  proof_held_at: Date | null;
+  sends: Generated<number>;
+  last_sent_at: Date | null;
 }
 
 export interface ListingContactTable {
@@ -760,6 +766,19 @@ export interface ListingReportTable {
   created_at: Generated<Date>;
   handled_at: Date | null;
   outcome: string | null;
+}
+
+export interface ListingSuggestionTable {
+  id: Generated<string>;
+  name: string;
+  address: string;
+  web: string | null;
+  person_name: string;
+  email: string;
+  created_at: Generated<Date>;
+  handled_at: Date | null;
+  listing_id: string | null;
+  answer: string | null;
 }
 
 export interface MarketTable {
@@ -1076,6 +1095,7 @@ export interface OwnershipTransferTable {
   accepted_at: Date | null;
   cancelled_at: Date | null;
   created_at: Generated<Date>;
+  confirmed_at: Date | null;
 }
 
 export interface PageChangeTable {
@@ -1111,6 +1131,9 @@ export interface PayoutTable {
   created_at: Generated<Date>;
   kind: Generated<"sales" | "sales_tax">;
   stripe_transfer_id: string | null;
+  stripe_account_id: string | null;
+  sent_at: Date | null;
+  tries: Generated<number>;
 }
 
 export interface PickupWindowTable {
@@ -1191,6 +1214,7 @@ export interface PostingTable {
   journal_entry_id: string;
   account_id: string;
   amount_cents: number;
+  payout_id: string | null;
 }
 
 export interface PreparedShopTable {
@@ -1646,6 +1670,7 @@ export interface RoasteryTable {
   takes_orders: GeneratedAlways<boolean>;
   link_name: string | null;
   pause_reminded_at: Date | null;
+  bank_last4: string | null;
 }
 
 export interface RoasteryAgreementTable {
@@ -1729,6 +1754,7 @@ export interface RoasteryNoticeTable {
   remove_listing: Generated<boolean>;
   feedback: string | null;
   withdrawn_at: Date | null;
+  send_files: Generated<boolean>;
 }
 
 export interface SalesTaxRateTable {
@@ -2171,6 +2197,7 @@ export interface DB {
   listing_event: ListingEventTable;
   listing_photo: ListingPhotoTable;
   listing_report: ListingReportTable;
+  listing_suggestion: ListingSuggestionTable;
   market: MarketTable;
   message_preference: MessagePreferenceTable;
   message_sent: MessageSentTable;

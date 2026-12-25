@@ -1,0 +1,703 @@
+import { loadMenu, loadShops, makeTx, shopPeople } from "@hereabouts/adapters";
+import {
+  addDays,
+  atLocal,
+  CLAIM_CODE_DIGITS,
+  CLAIM_CODE_MINUTES,
+  DETAILS_ANSWER_DAYS,
+  feesToSign,
+  lastPayoutDay,
+  leavesNow,
+  licenseOf,
+  linkOf,
+  localTime,
+  type PlainDate,
+  plainDate,
+  type SetupRecord,
+  weekPaidIn,
+} from "@hereabouts/core";
+import * as mails from "@hereabouts/emails";
+import * as w from "@hereabouts/words";
+import { sql } from "kysely";
+import type { MailContext, Outgoing, WriteMail } from "./mail-room";
+
+// Claims, the team, opening, staying open and the money of a shop (docs/JOBS_AND_MESSAGES.md, "To an owner").
+
+const TEAM = ["owner", "manager"] as const;
+const OWNERS = ["owner"] as const;
+
+const page = ({ config }: MailContext, slug: string, to = ""): string =>
+  `${config.webUrl}/roaster/${slug}${to}`;
+const setupOf = (context: MailContext, id: string): Promise<SetupRecord> =>
+  makeTx(context.trx, { kind: "system" }, context.clock, context.secrets).setups.get(id);
+
+/** One email for each of them, all with the same words. */
+async function toTeam(
+  context: MailContext,
+  shop: { readonly id: string; readonly timeZone: string },
+  roles: readonly ("owner" | "manager")[],
+  key: string,
+  mail: mails.Mail,
+): Promise<Outgoing[]> {
+  const people = await shopPeople(context.trx, shop.id, null, roles);
+  return people.map((p) => ({ to: p.email, key, timeZone: shop.timeZone, mail }));
+}
+
+const claimOf = (context: MailContext, id: string | undefined) =>
+  makeTx(context.trx, { kind: "system" }, context.clock, context.secrets).claims.get(id ?? "");
+
+/** The code is made here, in the moment in which it leaves. The outbox never held it. */
+const claimCode: WriteMail = async (context, about) => {
+  const claim = await claimOf(context, about.claimId);
+  const to = claim.listing.contactEmail;
+  // Only the newest press writes, so the code in the inbox is always the one that works.
+  if (claim.status !== "pending" || claim.method !== "email_code" || !to) return [];
+  if (String(claim.sends) !== about.round) return [];
+  const code = context.secrets.code(CLAIM_CODE_DIGITS);
+  await makeTx(context.trx, { kind: "system" }, context.clock, context.secrets).claims.codeSent(claim.id, {
+    hash: context.secrets.fingerprint(`${claim.id}:${code}`),
+    until: new Date(context.now.getTime() + CLAIM_CODE_MINUTES * 60_000),
+    to,
+  });
+  return [
+    {
+      to,
+      key: `claim_code:${claim.id}:${about.round}`,
+      atOnce: true,
+      timeZone: claim.listing.market.timeZone,
+      mail: mails.claimCode({ shop: claim.listing.name, code }),
+    },
+  ];
+};
+
+const pageIsYours: WriteMail = async (context, about) => {
+  const claim = await claimOf(context, about.claimId);
+  const { listing } = claim;
+  const zone = listing.market.timeZone;
+  const today = localTime(context.now, zone).day;
+  const lastMonth = addDays(plainDate(`${today.slice(0, 7)}-01`), -1);
+  const { rows } = await sql<{ seen: number; asked: number }>`
+    select (select count(*)::int from listing_event e where e.listing_id = ${listing.id}::uuid and e.kind = 'view'
+              and e.occurred_at >= ${atLocal(plainDate(`${lastMonth.slice(0, 7)}-01`), 0, zone)}
+              and e.occurred_at < ${atLocal(addDays(lastMonth, 1), 0, zone)}) as seen,
+           (select count(*)::int from notify_request n where n.listing_id = ${listing.id}::uuid) as asked`.execute(
+    context.trx,
+  );
+  return [
+    {
+      to: claim.email,
+      key: `page_is_yours:${claim.id}`,
+      atOnce: true,
+      timeZone: zone,
+      mail: mails.pageIsYours({
+        shop: listing.name,
+        seen: rows[0]?.seen ?? 0,
+        month: w.monthName(lastMonth, today),
+        asked: rows[0]?.asked ?? 0,
+        pageUrl: page(context, listing.slug, "/page"),
+        setupUrl: page(context, listing.slug, "/open"),
+        wrongUrl: `${context.config.webUrl}/${listing.market.slug}/roasters/${listing.slug}/wrong`,
+      }),
+    },
+  ];
+};
+
+const someoneAsks: WriteMail = async (context, about) => {
+  const claim = await claimOf(context, about.claimId);
+  const { asked, listing } = claim;
+  if (!asked || asked.answer || !listing.roasteryId) return [];
+  const zone = listing.market.timeZone;
+  const answerBy = new Date(asked.at.getTime() + claim.rules.ownerAnswerDays * 86_400_000);
+  return toTeam(
+    context,
+    { id: listing.roasteryId, timeZone: zone },
+    OWNERS,
+    `someone_asks:${claim.id}`,
+    mails.someoneAsks({
+      name: claim.personName,
+      email: claim.email,
+      shop: listing.name,
+      says: claim.says,
+      answerBy: w.dayAndTime(answerBy, zone),
+      url: page(context, listing.slug, `/team/requests/${asked.requestId}`),
+    }),
+  );
+};
+
+const claimRefused: WriteMail = async (context, about) => {
+  const claim = await claimOf(context, about.claimId);
+  const row = await context.trx
+    .selectFrom("listing_claim")
+    .select("decided_note")
+    .where("id", "=", claim.id)
+    .executeTakeFirst();
+  const note = row?.decided_note ?? null;
+  const { listing } = claim;
+  return [
+    {
+      to: claim.email,
+      key: `claim_refused:${claim.id}`,
+      timeZone: listing.market.timeZone,
+      mail: mails.claimRefused({
+        shop: listing.name,
+        says: claim.says,
+        note,
+        url: note
+          ? `${context.config.webUrl}/claim/${listing.slug}`
+          : `${context.config.webUrl}/${listing.market.slug}/roasters/${listing.slug}`,
+      }),
+    },
+  ];
+};
+
+const claimNeedsLicense: WriteMail = async (context, about) => {
+  const claim = await claimOf(context, about.claimId);
+  if (claim.status !== "pending") return [];
+  return [
+    {
+      to: claim.email,
+      key: `claim_needs_license:${claim.id}:${claim.asked?.answer ?? "silent"}`,
+      timeZone: claim.listing.market.timeZone,
+      mail: mails.claimNeedsLicense({
+        shop: claim.listing.name,
+        url: `${context.config.webUrl}/claim/${claim.listing.slug}/other`,
+      }),
+    },
+  ];
+};
+
+// ---- The team -------------------------------------------------------------------------------------
+
+const teamInvite: WriteMail = async (context, about) => {
+  const team = makeTx(context.trx, { kind: "system" }, context.clock, context.secrets).team;
+  const i = await team.welcome("invite", about.inviteId ?? "");
+  if (i?.state !== "open") return [];
+  return [
+    {
+      to: i.email,
+      key: `team_invite:${i.id}`,
+      atOnce: true,
+      timeZone: "America/Chicago",
+      mail: mails.teamInvite({
+        shop: i.shop.name,
+        by: i.by.name,
+        role: i.role,
+        url: `${context.config.webUrl}/join/${linkOf(context.secrets, i)}`,
+      }),
+    },
+  ];
+};
+
+const joinedTheTeam: WriteMail = async (context, about) => {
+  const m = await context.trx
+    .selectFrom("roastery_member as m")
+    .innerJoin("auth_user as u", "u.id", "m.user_id")
+    .innerJoin("roastery as r", "r.id", "m.roastery_id")
+    .select(["u.name", "u.email", "m.role", "m.user_id", "r.id", "r.name as shop", "r.slug", "r.timezone"])
+    .where("m.roastery_id", "=", about.roasteryId ?? "")
+    .where("m.user_id", "=", about.userId ?? "")
+    .executeTakeFirst();
+  if (!m) return [];
+  const mail = mails.joinedTheTeam({
+    name: m.name || m.email,
+    role: m.role,
+    shop: m.shop,
+    url: page(context, m.slug, `/team/${m.user_id}`),
+  });
+  const people = await toTeam(
+    context,
+    { id: m.id, timeZone: m.timezone },
+    OWNERS,
+    `joined:${m.id}:${m.user_id}:${context.now.toISOString().slice(0, 10)}`,
+    mail,
+  );
+  return people.filter((p) => p.to !== m.email);
+};
+
+const handOverOf = (context: MailContext, id: string | undefined) =>
+  makeTx(context.trx, { kind: "system" }, context.clock, context.secrets).team.welcome("handover", id ?? "");
+
+const handOverAsked: WriteMail = async (context, about) => {
+  const t = await handOverOf(context, about.handOverId);
+  if (t?.state !== "not_confirmed") return [];
+  const from = await context.trx
+    .selectFrom("auth_user")
+    .select("email")
+    .where("id", "=", t.by.userId)
+    .executeTakeFirstOrThrow();
+  return [
+    {
+      to: from.email,
+      key: `hand_over_asked:${t.id}`,
+      atOnce: true,
+      timeZone: "America/Chicago",
+      mail: mails.handOverAsked({ shop: t.shop.name, to: t.email, url: page(context, t.shop.slug, "/team") }),
+    },
+  ];
+};
+
+const newOwnerInvite: WriteMail = async (context, about) => {
+  const t = await handOverOf(context, about.handOverId);
+  if (t?.state !== "open") return [];
+  return [
+    {
+      to: t.email,
+      key: `new_owner_invite:${t.id}`,
+      atOnce: true,
+      timeZone: "America/Chicago",
+      mail: mails.newOwnerInvite({
+        shop: t.shop.name,
+        by: t.by.name,
+        url: `${context.config.webUrl}/join/${linkOf(context.secrets, t)}`,
+      }),
+    },
+  ];
+};
+
+const handedOver: WriteMail = async (context, about) => {
+  const { trx } = context;
+  const shop = await trx
+    .selectFrom("roastery")
+    .select(["id", "slug", "name", "timezone"])
+    .where("id", "=", about.roasteryId ?? "")
+    .executeTakeFirst();
+  const people = await trx
+    .selectFrom("auth_user")
+    .select(["id", "name", "email"])
+    .where("id", "in", [about.userId ?? "", about.before ?? ""])
+    .execute();
+  const now = people.find((p) => p.id === about.userId);
+  const before = people.find((p) => p.id === about.before);
+  if (!shop || !now) return [];
+  const key = `handed_over:${shop.id}:${about.userId}`;
+  const newOwner = now.name || now.email;
+  return [
+    {
+      to: now.email,
+      key,
+      timeZone: shop.timezone,
+      mail: mails.handedOver({
+        shop: shop.name,
+        newOwner,
+        mine: true,
+        url: page(context, shop.slug, "/open/agreement"),
+      }),
+    },
+    ...(before && before.id !== now.id
+      ? [
+          {
+            to: before.email,
+            key,
+            timeZone: shop.timezone,
+            mail: mails.handedOver({ shop: shop.name, newOwner, mine: false, url: null }),
+          },
+        ]
+      : []),
+  ];
+};
+
+// ---- Opening, and staying open -------------------------------------------------------------------
+
+const THINGS: Readonly<Record<string, string>> = {
+  license: "Your food license is missing, or it ends before that day.",
+  tax_account: "Your account at the state’s tax office is missing.",
+  phone: "Customers need a phone number for your shop.",
+  agreement: "Nobody has signed the agreement yet.",
+  coffee: "No coffee is on sale. Pick one, with a price and a roast day.",
+  pickup_or_shipping: "Choose pickup, shipping, or both.",
+};
+
+const notOpenYet: WriteMail = async (context, about) => {
+  const s = await setupOf(context, about.roasteryId ?? "");
+  const check = await context.trx
+    .selectFrom("opening_check")
+    .select(["id", "what_to_change", "answered_by"])
+    .where("roastery_id", "=", s.id)
+    .orderBy("sent_at", "desc")
+    .limit(1)
+    .executeTakeFirst();
+  if (!check?.what_to_change) return [];
+  // The clock job names what `missingToOpen` found. One of us writes a sentence.
+  const byRule = check.answered_by === "rule";
+  const missing = byRule ? check.what_to_change.split(",") : [];
+  return toTeam(
+    context,
+    s,
+    TEAM,
+    `not_open_yet:${check.id}`,
+    mails.fixBeforeOpening({
+      things: missing.flatMap((m) => THINGS[m] ?? []),
+      text: byRule ? null : check.what_to_change,
+      url: page(context, s.slug, "/open"),
+    }),
+  );
+};
+
+const openingIsSet: WriteMail = async (context, about) => {
+  const s = await setupOf(context, about.roasteryId ?? "");
+  if (s.opening?.answer !== "yes") return [];
+  const { day } = localTime(s.opening.opensAt, s.timeZone);
+  return toTeam(
+    context,
+    s,
+    TEAM,
+    `opening_is_set:${s.id}:${day}`,
+    mails.openingIsSet({ shop: s.name, on: w.longDay(day), url: page(context, s.slug, "/open") }),
+  );
+};
+
+const shopIsOpen: WriteMail = async (context, about) => {
+  const { trx, now } = context;
+  const s = await setupOf(context, about.roasteryId ?? "");
+  if (s.status !== "active") return [];
+  const today = localTime(now, s.timeZone).day;
+  const menu = await loadMenu(trx, now, { roasteryIds: [s.id] });
+  const [first] = menu.flatMap((c) => c.roasts).sort((a, b) => a.orderBy.getTime() - b.orderBy.getTime());
+  const { rows } = await sql<{ told: number; until: Date | null }>`
+    select (select count(*)::int from notify_request n join listing l on l.id = n.listing_id
+              where l.roastery_id = ${s.id}::uuid) as told,
+           (select a.ends_at from roastery_fee_assignment a where a.roastery_id = ${s.id}::uuid
+              order by a.starts_at desc limit 1) as until`.execute(trx);
+  const tx = makeTx(trx, { kind: "system" }, context.clock, context.secrets);
+  const { rates, laterFirst } = await feesToSign(tx, s);
+  const until = rows[0]?.until ?? null;
+  return toTeam(
+    context,
+    s,
+    TEAM,
+    `shop_is_open:${s.id}`,
+    mails.shopIsOpen({
+      firstRoast: first ? w.dayAndTime(first.orderBy, s.timeZone, today) : null,
+      told: rows[0]?.told ?? 0,
+      partnerUntil: until ? w.day(addDays(localTime(until, s.timeZone).day, -1), today) : null,
+      firstPercent: w.percent(rates.first),
+      laterPercent: w.percent(laterFirst ?? rates.first),
+      url: page(context, s.slug),
+      linksUrl: page(context, s.slug, "/links"),
+    }),
+  );
+};
+
+/** 5.9: everybody who pressed "Tell me when they open". */
+const tellWhoAsked: WriteMail = async (context, about) => {
+  const { trx, now, config } = context;
+  const id = about.roasteryId ?? "";
+  const shop = (await loadShops(trx, now, [id])).get(id);
+  if (!shop?.takesOrders) return [];
+  const asked = await trx
+    .selectFrom("notify_request as n")
+    .innerJoin("listing as l", "l.id", "n.listing_id")
+    .select(["n.id", "n.email"])
+    .where("l.roastery_id", "=", id)
+    // This runs again when it was night the first time.
+    .where((e) =>
+      e.or([e("n.notified_at", "is", null), e("n.notified_at", ">", new Date(now.getTime() - 86_400_000))]),
+    )
+    .execute();
+  if (asked.length === 0) return [];
+  await trx
+    .updateTable("notify_request")
+    .set({ notified_at: now })
+    .where(
+      "id",
+      "in",
+      asked.map((a) => a.id),
+    )
+    .execute();
+  const menu = await loadMenu(trx, now, { roasteryIds: [id] });
+  const [next] = menu.flatMap((c) => c.roasts).sort((a, b) => a.roastOn.localeCompare(b.roastOn));
+  const tx = makeTx(trx, { kind: "system" }, context.clock, context.secrets);
+  const rule = (await tx.shopping.discountRules([shop.market.id], now)).get(shop.market.id);
+  const mail = mails.roasteryOpened({
+    shop: shop.name,
+    next: next ? { roastOn: next.roastOn, orderBy: next.orderBy.toISOString() } : null,
+    discountCents: rule?.amount ?? null,
+    timeZone: shop.timeZone,
+    today: localTime(now, shop.timeZone).day,
+    url: `${config.webUrl}/${shop.market.slug}/roasters/${shop.slug}`,
+  });
+  return asked.map((a) => ({
+    to: a.email,
+    key: `opened:${id}`,
+    timeZone: shop.timeZone,
+    stop: { topic: "openings" as const, roasteryId: id },
+    mail,
+  }));
+};
+
+const licenseEnds: WriteMail = async (context, about) => {
+  const s = await setupOf(context, about.roasteryId ?? "");
+  const until = licenseOf(s.papers).validUntil;
+  // A new one came in the meantime.
+  if (!until || until !== about.on) return [];
+  const today = localTime(context.now, s.timeZone).day;
+  return toTeam(
+    context,
+    s,
+    TEAM,
+    `license_ends:${s.id}:${until}:${today}`,
+    mails.licenseEnds({
+      on: w.day(until, today),
+      nextDay: w.day(addDays(until, 1), today),
+      url: page(context, s.slug, "/open/business"),
+    }),
+  );
+};
+
+const licenseRefused: WriteMail = async (context, about) => {
+  const p = await context.trx
+    .selectFrom("roastery_license as l")
+    .innerJoin("roastery as r", "r.id", "l.roastery_id")
+    .select(["l.id", "l.decided_note", "r.id as shop", "r.slug", "r.timezone"])
+    .where("l.id", "=", about.paperId ?? "")
+    .where("l.status", "=", "rejected")
+    .executeTakeFirst();
+  if (!p) return [];
+  return toTeam(
+    context,
+    { id: p.shop, timeZone: p.timezone },
+    TEAM,
+    `license_refused:${p.id}`,
+    mails.licenseRefused({ note: p.decided_note ?? "", url: page(context, p.slug, "/open/business") }),
+  );
+};
+
+const ordersHeld: WriteMail = async (context, about) => {
+  const s = await setupOf(context, about.roasteryId ?? "");
+  const because = s.heldBecause;
+  if (!because || because === "us") return [];
+  const today = localTime(context.now, s.timeZone).day;
+  const until = licenseOf(s.papers).validUntil;
+  const to = {
+    license_ran_out: "/open/business",
+    agreement_missing: "/open/agreement",
+    details_unconfirmed: "/check",
+    bank_missing: "/open/bank",
+  }[because];
+  return toTeam(
+    context,
+    s,
+    OWNERS,
+    `orders_held:${s.id}:${because}:${today}`,
+    mails.ordersHeld({
+      because,
+      licenseEnded: until ? w.day(until, today) : null,
+      url: page(context, s.slug, to),
+    }),
+  );
+};
+
+/** On a Friday: connected before Wednesday, the money is there a week later. */
+const nextFriday = (now: Date, zone: string): PlainDate => {
+  const here = localTime(now, zone);
+  const { arrives } = weekPaidIn(here.day);
+  return leavesNow(arrives, here) ? addDays(arrives, 7) : arrives;
+};
+
+const moneyWaits: WriteMail = async (context, about) => {
+  const s = await setupOf(context, about.roasteryId ?? "");
+  const tx = makeTx(context.trx, { kind: "system" }, context.clock, context.secrets);
+  const waiting = await tx.setups.waitingMoney(s.id);
+  if (s.bank.canBePaid || waiting <= 0) return [];
+  const today = localTime(context.now, s.timeZone).day;
+  const arrives = nextFriday(context.now, s.timeZone);
+  const pauses = s.firstOrderAt && addDays(localTime(s.firstOrderAt, s.timeZone).day, s.market.bankDays + 1);
+  return toTeam(
+    context,
+    s,
+    OWNERS,
+    `money_waits:${s.id}:${about.round}`,
+    mails.moneyWaits({
+      cents: waiting,
+      by: w.day(addDays(arrives, -3), today),
+      arrives: w.day(arrives, today),
+      pausesOn: pauses && pauses > today ? w.day(pauses, today) : null,
+      url: page(context, s.slug, "/open/bank"),
+    }),
+  );
+};
+
+const stillRight: WriteMail = async (context, about) => {
+  const s = await setupOf(context, about.roasteryId ?? "");
+  if (!s.detailsAsked) return [];
+  const { trx, now } = context;
+  const today = localTime(now, s.timeZone).day;
+  const again = about.round === "2";
+  const asked = s.detailsAsked.againOn ?? s.detailsAsked.on;
+  const listing = await trx
+    .selectFrom("listing as l")
+    .innerJoin("roastery as r", "r.id", "l.roastery_id")
+    .select(["l.street", "l.city", "l.region", "l.postal_code", "r.bank_last4"])
+    .where("r.id", "=", s.id)
+    .executeTakeFirstOrThrow();
+  return toTeam(
+    context,
+    s,
+    OWNERS,
+    `still_right:${s.id}:${s.detailsAsked.year}:${again ? 2 : 1}`,
+    mails.stillRight({
+      year: s.detailsAsked.year,
+      lines: [
+        ["Name", s.legalName ?? s.name],
+        [
+          "Address",
+          listing.street
+            ? `${listing.street}, ${listing.city}, ${listing.region} ${listing.postal_code ?? ""}`.trim()
+            : "Missing",
+        ],
+        ["Phone", s.phone ? w.phoneNumber(s.phone) : "Missing"],
+        ["Bank", listing.bank_last4 ? `Account ending ${listing.bank_last4}` : "Not connected"],
+      ],
+      answerBy: w.day(addDays(asked, DETAILS_ANSWER_DAYS), today),
+      holdsFrom: w.day(addDays(asked, (again ? 1 : 2) * DETAILS_ANSWER_DAYS + 1), today),
+      again,
+      url: page(context, s.slug, "/check"),
+    }),
+  );
+};
+
+// ---- Money, and leaving ----------------------------------------------------------------------------
+
+const payoutRow = (context: MailContext, id: string | undefined) =>
+  sql<{
+    id: string;
+    shop: string;
+    slug: string;
+    timezone: string;
+    last4: string | null;
+    kind: "sales" | "sales_tax";
+    status: string;
+    amount: number;
+    from: string;
+    until: string;
+    arrives: string;
+    tries: number;
+    note: string | null;
+    orders: number;
+    coffee: number;
+    commission: number;
+    card_fees: number;
+  }>`
+    select p.id, r.id as shop, r.slug, r.timezone, r.bank_last4 as last4, p.kind, p.status, p.amount_cents as amount,
+           p.period_start::text as "from", p.period_end::text as "until", p.arrives_on::text as arrives, p.tries,
+           p.failure_note as note, coalesce(o.orders, 0)::int as orders, coalesce(o.coffee, 0)::int as coffee,
+           coalesce(o.commission, 0)::int as commission, coalesce(o.card_fees, 0)::int as card_fees
+    from payout p
+    join roastery r on r.id = p.roastery_id
+    left join lateral (
+      select count(*) as orders, sum(o.subtotal_cents) as coffee, sum(o.fee_cents) as commission,
+             sum(t.card_fee_cents) as card_fees
+      from posting l join journal_entry j on j.id = l.journal_entry_id and j.kind = 'order_paid'
+      join orders o on o.id = j.order_id join order_transfer t on t.order_id = o.id
+      where l.payout_id = p.id) o on true
+    where p.id = ${id ?? null}::uuid`.execute(context.trx);
+
+const payoutSent: WriteMail = async (context, about) => {
+  const p = (await payoutRow(context, about.payoutId)).rows[0];
+  if (!p || p.status === "failed") return [];
+  const today = localTime(context.now, p.timezone).day;
+  return toTeam(
+    context,
+    { id: p.shop, timeZone: p.timezone },
+    TEAM,
+    `payout_sent:${p.id}:${p.tries}`,
+    mails.payoutSent({
+      kind: p.kind,
+      cents: p.amount,
+      period: w.days(p.from, p.until),
+      orders: p.orders,
+      coffeeCents: p.coffee,
+      commissionCents: p.commission,
+      cardFeesCents: p.card_fees,
+      otherCents: p.amount - (p.coffee - p.commission - p.card_fees),
+      arrives: w.day(p.arrives, today),
+      again: about.again === "yes",
+      url: page(context, p.slug, `/payouts/${p.id}`),
+    }),
+  );
+};
+
+const payoutFailed: WriteMail = async (context, about) => {
+  const p = (await payoutRow(context, about.payoutId)).rows[0];
+  if (p?.status !== "failed") return [];
+  return toTeam(
+    context,
+    { id: p.shop, timeZone: p.timezone },
+    OWNERS,
+    `payout_failed:${p.id}:${p.tries}`,
+    mails.payoutFailed({
+      cents: p.amount,
+      last4: p.last4,
+      bankSays: p.note,
+      url: page(context, p.slug, "/open/bank"),
+    }),
+  );
+};
+
+const noticeGiven: WriteMail = async (context, about) => {
+  const s = await setupOf(context, about.roasteryId ?? "");
+  const tx = makeTx(context.trx, { kind: "system" }, context.clock, context.secrets);
+  const notice = await tx.notices.open(s.id);
+  if (!notice) return [];
+  const market = await context.trx
+    .selectFrom("market")
+    .select("report_days")
+    .where("id", "=", s.market.id)
+    .executeTakeFirstOrThrow();
+  const today = localTime(context.now, s.timeZone).day;
+  return toTeam(
+    context,
+    s,
+    OWNERS,
+    `notice_given:${s.id}:${localTime(notice.givenAt, s.timeZone).day}`,
+    mails.noticeGiven({
+      shop: s.name,
+      lastOrderOn: w.day(notice.lastOrderOn, today),
+      lastPayout: w.day(lastPayoutDay(addDays(notice.lastOrderOn, 5), market.report_days), today),
+      url: page(context, s.slug, "/leave"),
+    }),
+  );
+};
+
+const goodbye: WriteMail = async (context, about) => {
+  const { rows } = await sql<{ id: string; name: string; timezone: string; removed: boolean }>`
+    select r.id, r.name, r.timezone, n.remove_listing as removed from roastery r
+    join roastery_notice n on n.roastery_id = r.id where r.id = ${about.roasteryId ?? null}::uuid`.execute(
+    context.trx,
+  );
+  const s = rows[0];
+  if (!s) return [];
+  return toTeam(
+    context,
+    { id: s.id, timeZone: s.timezone },
+    OWNERS,
+    `goodbye:${s.id}`,
+    mails.goodbye({ shop: s.name, files: null, removed: s.removed }),
+  );
+};
+
+export const joiningMails = {
+  claim_code: claimCode,
+  page_is_yours: pageIsYours,
+  someone_asks: someoneAsks,
+  claim_refused: claimRefused,
+  claim_needs_license: claimNeedsLicense,
+  team_invite: teamInvite,
+  joined_the_team: joinedTheTeam,
+  hand_over_asked: handOverAsked,
+  new_owner_invite: newOwnerInvite,
+  handed_over_roastery: handedOver,
+  not_open_yet: notOpenYet,
+  opening_is_set: openingIsSet,
+  shop_is_open: shopIsOpen,
+  tell_who_asked: tellWhoAsked,
+  license_ends: licenseEnds,
+  license_refused: licenseRefused,
+  orders_held: ordersHeld,
+  money_waits: moneyWaits,
+  still_right: stillRight,
+  payout_sent: payoutSent,
+  payout_failed: payoutFailed,
+  notice_given: noticeGiven,
+  goodbye,
+};

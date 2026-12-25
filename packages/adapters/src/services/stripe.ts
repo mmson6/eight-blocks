@@ -17,6 +17,22 @@ export interface StripeSettings {
   readonly webhook: string;
 }
 
+/** Silence is another thing than a no: the same call can go out again later. */
+export async function askStripe<T>(work: () => Promise<T>): Promise<T> {
+  try {
+    return await work();
+  } catch (error) {
+    if (
+      error instanceof Stripe.errors.StripeConnectionError ||
+      error instanceof Stripe.errors.StripeAPIError ||
+      error instanceof Stripe.errors.StripeRateLimitError
+    ) {
+      throw new HelperSilent("Stripe", { cause: error });
+    }
+    throw error;
+  }
+}
+
 /** Only reasons a person can do something about. Stripe asks that nobody is told more (docs/WORDS.md, part 4). */
 const REASONS: Readonly<Record<string, DeclineReason>> = {
   incorrect_cvc: "wrong_numbers",
@@ -39,21 +55,7 @@ export function makeStripePayments(settings: StripeSettings): PaymentGateway {
   // Two tries more by itself, with the same key. A person waits at most 30 seconds (docs/FLOWS.md, part 6).
   const stripe = new Stripe(settings.secret, { maxNetworkRetries: 2, timeout: 30_000, telemetry: false });
 
-  const ask = async <T>(work: () => Promise<T>): Promise<T> => {
-    try {
-      return await work();
-    } catch (error) {
-      if (
-        error instanceof Stripe.errors.StripeConnectionError ||
-        error instanceof Stripe.errors.StripeAPIError ||
-        error instanceof Stripe.errors.StripeRateLimitError
-      ) {
-        throw new HelperSilent("Stripe", { cause: error });
-      }
-      throw error;
-    }
-  };
-
+  const ask = askStripe;
   const state = async (paymentId: string): Promise<PaymentState> =>
     ask(async () => stateOf(await stripe.paymentIntents.retrieve(paymentId, { expand: ["latest_charge"] })));
 
@@ -142,15 +144,33 @@ export function makeStripePayments(settings: StripeSettings): PaymentGateway {
       }),
 
     async readNews(body, signature) {
-      let event: Stripe.Event;
-      try {
-        event = await stripe.webhooks.constructEventAsync(body, signature, settings.webhook);
-      } catch (error) {
-        throw new NotSigned("This did not come from Stripe", { cause: error });
+      // Stripe signs what it says about us, about the accounts of the shops, and its short messages with three keys.
+      for (const secret of settings.webhook.split(",")) {
+        try {
+          if (isShort(body)) {
+            const note = await stripe.parseEventNotificationAsync(body, signature, secret.trim());
+            const about = "related_object" in note ? note.related_object : null;
+            return note.type.startsWith("v2.core.account") && about && "id" in about
+              ? { eventId: note.id, kind: "account", accountId: String(about.id) }
+              : { eventId: note.id, kind: "other" };
+          }
+          return newsOf(await stripe.webhooks.constructEventAsync(body, signature, secret.trim()));
+        } catch (error) {
+          if (!(error instanceof Stripe.errors.StripeSignatureVerificationError)) throw error;
+        }
       }
-      return newsOf(event);
+      throw new NotSigned("This did not come from Stripe");
     },
   };
+}
+
+/** A message of the new kind names a thing and says nothing about it. */
+function isShort(body: string): boolean {
+  try {
+    return (JSON.parse(body) as { object?: string }).object === "v2.core.event";
+  } catch {
+    return false;
+  }
 }
 
 const cardOf = (
@@ -230,7 +250,7 @@ function newsOf(event: Stripe.Event): PaymentNews {
     }
     case "account.updated": {
       const a = event.data.object;
-      return { eventId, kind: "account", accountId: a.id, canBePaid: a.payouts_enabled };
+      return { eventId, kind: "account", accountId: a.id };
     }
     case "payout.paid":
     case "payout.failed": {
@@ -240,6 +260,8 @@ function newsOf(event: Stripe.Event): PaymentNews {
         kind: "payout",
         accountId: event.account ?? "",
         payoutId: p.id,
+        ourId: p.metadata?.payoutId ?? null,
+        attempt: Number(p.metadata?.attempt ?? 1),
         status: event.type === "payout.paid" ? "paid" : "failed",
         note: p.failure_message ?? null,
       };

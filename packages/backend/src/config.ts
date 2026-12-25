@@ -28,6 +28,9 @@ const Env = z.object({
   ALARM_URL: text,
   ANTHROPIC_API_KEY: text,
   ANTHROPIC_MODEL: z.string().default("claude-haiku-5-5"),
+  TWILIO_ACCOUNT_SID: text,
+  TWILIO_AUTH_TOKEN: text,
+  TWILIO_FROM: text,
   GOOGLE_CLIENT_ID: text,
   GOOGLE_CLIENT_SECRET: text,
   APPLE_CLIENT_ID: text,
@@ -61,6 +64,8 @@ export interface Config {
   readonly alarmUrl: string | null;
   /** Reads labels and receipts. Without it the pages offer only typing. */
   readonly claude: { readonly key: string; readonly model: string } | null;
+  /** Without it, nobody can prove a page with a call (Web 6.16). */
+  readonly twilio: { readonly account: string; readonly token: string; readonly from: string } | null;
   readonly google: { readonly clientId: string; readonly clientSecret: string } | null;
   readonly apple: { readonly clientId: string; readonly clientSecret: string } | null;
 }
@@ -116,6 +121,10 @@ export function loadConfig(source: NodeJS.ProcessEnv = process.env): Config {
         : null,
     alarmUrl: env.ALARM_URL ?? null,
     claude: env.ANTHROPIC_API_KEY ? { key: env.ANTHROPIC_API_KEY, model: env.ANTHROPIC_MODEL } : null,
+    twilio:
+      env.TWILIO_ACCOUNT_SID && env.TWILIO_AUTH_TOKEN && env.TWILIO_FROM
+        ? { account: env.TWILIO_ACCOUNT_SID, token: env.TWILIO_AUTH_TOKEN, from: env.TWILIO_FROM }
+        : null,
     google: both(env.GOOGLE_CLIENT_ID, env.GOOGLE_CLIENT_SECRET, oauth),
     apple: both(env.APPLE_CLIENT_ID, env.APPLE_CLIENT_SECRET, oauth),
   };

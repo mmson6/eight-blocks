@@ -20,6 +20,12 @@ export function makePeople(db: Database) {
         return row ?? null;
       }),
 
+    /** The name they want to be called by. */
+    rename: (userId: string, name: string): Promise<void> =>
+      withActor(db, { kind: "system" }, async (trx) => {
+        await trx.updateTable("auth_user").set({ name }).where("id", "=", userId).execute();
+      }),
+
     /** One of our own people, and what they may do (Web 10.17). */
     ourStaff: (email: string): Promise<{ readonly can: "everything" | "answer_customers" } | null> =>
       withActor(db, { kind: "system" }, async (trx) => {

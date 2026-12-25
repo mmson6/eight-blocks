@@ -17,6 +17,8 @@ export function machineRoutes(open: Open, app: App) {
         await ("postagePaymentId" in about ? app.settlePostage : app.settlePayment)(news.paymentId);
       }
       if (news.kind === "refund") await app.settleRefund(news);
+      if (news.kind === "payout") await app.payoutNews(news);
+      if (news.kind === "account") await app.shopAccountNews(news.accountId);
     } catch (error) {
       if (error instanceof NotSigned) throw new Refused("not_yours", { why: "signature" });
       throw error;

@@ -2,10 +2,13 @@ import type { Clock, Secrets, Who } from "@hereabouts/core";
 import type { Database } from "../database";
 import { readMe } from "./account";
 import { readCheckout } from "./checkout";
+import { makeJoiningPages } from "./joining";
+import { makeMoneyPages } from "./money";
 import { makeOrderPages } from "./orders";
 import { makeShelfPages } from "./shelf";
 import { makeShopPages } from "./shop";
 import { makeShopToolPages } from "./shop-tools";
+import { makeTeamPages } from "./team";
 import { makeWorkPages } from "./work";
 import { makeWorkProblemPages } from "./work-problems";
 
@@ -28,6 +31,9 @@ export function makePages({ database, clock, secrets, config }: PageDeps) {
     problems: makeWorkProblemPages({ database, clock, secrets }),
     shelf: makeShelfPages({ database, clock, secrets }),
     shopTools: makeShopToolPages({ database, clock, secrets }),
+    team: makeTeamPages({ database, clock, secrets }),
+    money: makeMoneyPages({ database, clock, secrets }),
+    joining: makeJoiningPages({ database, clock, secrets }),
   };
 }
 export type Pages = ReturnType<typeof makePages>;

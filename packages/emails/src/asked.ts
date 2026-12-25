@@ -39,3 +39,37 @@ export function roasterIsBack(d: {
     why: "You asked us to tell you. This is the only email about them, unless you follow them.",
   };
 }
+
+/** 5.9. Once, on the first day of a shop somebody asked about. */
+export function roasteryOpened(d: {
+  readonly shop: string;
+  readonly next: { readonly roastOn: string; readonly orderBy: string } | null;
+  readonly discountCents: number | null;
+  readonly timeZone: string;
+  readonly today: string;
+  readonly url: string;
+}): Mail {
+  return {
+    subject: `You can order from ${d.shop} now`,
+    blocks: [
+      { title: `${d.shop} is on Hereabouts.` },
+      ...(d.next
+        ? [
+            {
+              text: `Their first roast here is ${w.day(d.next.roastOn, d.today)}. Order by ${w.dayAndTime(d.next.orderBy, d.timeZone, d.today)}.`,
+            },
+          ]
+        : [{ text: "Their first coffees are ready now." }]),
+      ...(d.discountCents
+        ? [
+            {
+              panel: `${w.usd(d.discountCents)} off your first order`,
+              text: "Taken off in your bag. No code.",
+            },
+          ]
+        : []),
+      { button: "See their coffees", to: d.url },
+    ],
+    why: "You asked us to tell you. This is the only email about them, unless you follow them.",
+  };
+}

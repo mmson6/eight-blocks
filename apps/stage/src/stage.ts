@@ -6,7 +6,7 @@ import { makeWorker, wire } from "@hereabouts/backend";
 import { DESIGN_DAY, fakeOutside, SAMPLE_CITY, World } from "@hereabouts/backend/testing";
 import { createFilledDatabase, ensureApiLogin, FakeClock, MIGRATIONS_DIR } from "@hereabouts/testing";
 import { testUtils } from "better-auth/plugins";
-import { GivenShop } from "./given-shop";
+import { GivenUs } from "./given-us";
 
 /** Everything the filled database depends on. If one of these files changes, it is filled again. */
 function keyOfTheCity(): string {
@@ -71,18 +71,23 @@ export async function openStage({ adminUrl, webUrl }: StageOptions) {
     if (answer.statusCode !== 200) problems.push(`${url}: ${answer.body}`);
   };
   outside.payments.onNews = (news) => webhook("/v1/shop/webhooks/stripe", news);
+  outside.payouts.onNews = (news) => webhook("/v1/shop/webhooks/stripe", news);
 
   let turn: Promise<void> = Promise.resolve();
   /** Runs the jobs that are due and sends what waits, until nothing is left. One round after the other. */
   const settle = (): Promise<void> => {
     turn = turn.then(async () => {
       await worker.runJobs();
-      for (let round = 0; round < 50 && (await worker.sendWhatWaits()) > 0; round++);
+      for (
+        let round = 0;
+        round < 50 && (await worker.sendWhatWaits()) + (await outside.payouts.tell()) > 0;
+        round++
+      );
     });
     return turn;
   };
 
-  const given = new GivenShop({ app, outside, world, settle, webhook });
+  const given = new GivenUs({ app, outside, world, settle, webhook });
   return {
     app,
     server,

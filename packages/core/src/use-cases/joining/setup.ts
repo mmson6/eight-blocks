@@ -1,0 +1,536 @@
+import type { FoodPaper, FoodPaperKind } from "../../directory/license";
+import { licenseOf } from "../../directory/license";
+import {
+  type DetailsAsked,
+  detailsStep,
+  mayTakeOrders,
+  missingToOpen,
+  type NotReady,
+  type TakesOrders,
+} from "../../directory/opening";
+import type { PayoutGateway } from "../../ports/payout-gateway";
+import type { UnitOfWork } from "../../ports/unit-of-work";
+import { rateIn } from "../../pricing/commission";
+import { lastDayOf, type Offer, planToOffer } from "../../pricing/offer";
+import { taxRateOn } from "../../pricing/tax-rate";
+import { DEFAULT_FEE_PLAN_CODE } from "../../pricing/types";
+import type { Clock } from "../../shared/clock";
+import { atLocal, localTime } from "../../shared/local-time";
+import { addDays, daysBetween, type PlainDate, weekday } from "../../shared/plain-date";
+import { NotFound, Refused } from "../../shared/refused";
+import { SYSTEM } from "../../shared/who";
+import type { Member } from "../orders/shop";
+import { asPerson } from "../shop/coffees";
+import type { Tx } from "../tx";
+import { weLook } from "./claims";
+
+// From a page to a shop that takes orders, and staying one (Web 6.5 to 6.9, 6.21, 9.9). What is missing is worked out by
+// `missingToOpen`, whether an open shop may go on by `mayTakeOrders`. docs/OWNERS.md, part 3.
+
+export type HeldBecause = Exclude<TakesOrders, "yes"> | "us";
+
+export interface SetupRecord {
+  readonly id: string;
+  readonly slug: string;
+  readonly name: string;
+  readonly status: "page_only" | "onboarding" | "active" | "paused" | "offboarded";
+  readonly timeZone: string;
+  readonly heldBecause: HeldBecause | null;
+  readonly market: {
+    readonly id: string;
+    readonly country: string;
+    readonly taxFiledBy: "roastery" | "hereabouts";
+    readonly partnerPlaces: number;
+    readonly partnerMonths: number;
+    readonly bankDays: number;
+  };
+  readonly legalName: string | null;
+  readonly legalAddress: string | null;
+  readonly taxAccount: string | null;
+  readonly phone: string | null;
+  readonly town: string | null;
+  readonly region: string;
+  /** Newest first. `waiting`: nobody of us has looked yet. */
+  readonly papers: readonly (FoodPaper & { readonly waiting: boolean })[];
+  /** What the present owner signed. After a hand-over the new one signs again. */
+  readonly agreement: {
+    readonly version: string;
+    readonly signedAt: Date;
+    readonly planCode: string;
+    readonly months: number | null;
+  } | null;
+  /** What it pays today. Null: it has never been open. */
+  readonly plan: string | null;
+  /** The newest version there is, and the first day on which it counts. */
+  readonly newest: { readonly version: string; readonly startsOn: PlainDate } | null;
+  readonly coffeesOnSale: number;
+  readonly pickup: boolean;
+  readonly ships: boolean;
+  readonly opening: {
+    readonly opensAt: Date;
+    readonly answer: "yes" | "change" | null;
+  } | null;
+  readonly bank: { readonly accountId: string | null; readonly canBePaid: boolean };
+  /** Tests and cancelled orders are none. */
+  readonly firstOrderAt: Date | null;
+  readonly detailsAsked: (DetailsAsked & { readonly year: number }) | null;
+}
+
+export interface Setups {
+  /** Locks the shop. */
+  get(shopId: string): Promise<SetupRecord>;
+  saveBusiness(
+    shopId: string,
+    set: { readonly legalName?: string; readonly legalAddress?: string; readonly taxAccount?: string | null },
+  ): Promise<void>;
+  addPaper(
+    shopId: string,
+    p: {
+      readonly kind: FoodPaperKind | "organic";
+      readonly number: string;
+      readonly fileKey: string;
+      readonly validUntil: PlainDate | null;
+      readonly at: Date;
+    },
+  ): Promise<void>;
+  partnersSoFar(marketId: string): Promise<number>;
+  sign(
+    shopId: string,
+    s: {
+      readonly version: string;
+      readonly by: string;
+      readonly name: string;
+      readonly title: string;
+      readonly offer: Offer;
+      readonly at: Date;
+    },
+  ): Promise<void>;
+  /** The owner wants to sell: from "page only" to "getting ready". */
+  begin(shopId: string): Promise<void>;
+  setBankAccount(shopId: string, accountId: string): Promise<void>;
+  ownerEmail(shopId: string): Promise<string>;
+  askToOpen(
+    shopId: string,
+    o: { readonly by: string; readonly opensAt: Date; readonly at: Date },
+  ): Promise<void>;
+  /** Shops whose day has come and that we said yes to. */
+  toOpen(at: Date): Promise<string[]>;
+  sendBack(shopId: string, why: string, at: Date): Promise<void>;
+  /** One of us looked at the shop once (Web 10.8). */
+  answerOpening(
+    shopId: string,
+    o: {
+      readonly yes: boolean;
+      readonly whatToChange: string | null;
+      readonly by: string;
+      readonly at: Date;
+    },
+  ): Promise<boolean>;
+  /** One of us compared the paper. Returns whose it was. Null: somebody was faster. */
+  decidePaper(
+    id: string,
+    o: {
+      readonly yes: boolean;
+      readonly kind: FoodPaperKind | "organic" | null;
+      readonly validUntil: PlainDate | null;
+      readonly note: string | null;
+      readonly at: Date;
+    },
+  ): Promise<string | null>;
+  open(
+    shopId: string,
+    o: { readonly offer: Offer; readonly from: Date; readonly until: Date | null },
+  ): Promise<void>;
+  /** Every shop that sells, for the question of the night. */
+  selling(): Promise<string[]>;
+  hold(shopId: string, because: HeldBecause | null): Promise<void>;
+  askDetails(shopId: string, year: number, at: Date): Promise<boolean>;
+  askDetailsAgain(shopId: string, year: number, at: Date): Promise<void>;
+  /** Null: nothing is open. */
+  answerDetails(shopId: string, by: string, changed: readonly string[], at: Date): Promise<number | null>;
+  /** What the shop has earned and no bank has got (Web 5.77, 6.8). */
+  waitingMoney(shopId: string): Promise<number>;
+}
+
+interface SetupDeps {
+  readonly unit: UnitOfWork<Tx>;
+  readonly clock: Clock;
+}
+
+/** Everything between this shop and its first order, on the day it wants to open. */
+export async function whatIsMissing(tx: Tx, s: SetupRecord, on: PlainDate): Promise<NotReady[]> {
+  const license = licenseOf(s.papers);
+  const rates = await tx.shopping.taxRates([s.region]);
+  return missingToOpen(
+    {
+      licenseApproved: license.approved,
+      licenseValidUntil: license.validUntil,
+      shopFilesTax: s.market.taxFiledBy === "roastery",
+      taxAccountGiven: s.taxAccount !== null,
+      taxRateKnown:
+        s.town !== null && taxRateOn(rates, { region: s.region, town: s.town }, "groceries", on) !== null,
+      phoneGiven: s.phone !== null,
+      agreementSigned: s.agreement !== null,
+      coffeesOnSale: s.coffeesOnSale,
+      pickupOffered: s.pickup,
+      shippingOffered: s.ships,
+      weSaidYes: s.opening?.answer === "yes",
+    },
+    on,
+  );
+}
+
+export const makeSaveBusiness =
+  ({ unit }: Pick<SetupDeps, "unit">) =>
+  (
+    m: Member,
+    set: { readonly legalName?: string; readonly legalAddress?: string; readonly taxAccount?: string | null },
+  ): Promise<void> =>
+    unit.run(asPerson(m), (tx) => tx.setups.saveBusiness(m.shopId, set));
+
+/** A new paper waits for our look. The old one counts until then (Web 6.6, 10.8). */
+export const makeSendLicense =
+  ({ unit, clock }: SetupDeps) =>
+  (
+    m: Member,
+    p: {
+      readonly kind: FoodPaperKind | "organic";
+      readonly number: string;
+      readonly uploadId: string;
+      readonly validUntil: PlainDate | null;
+    },
+  ): Promise<void> =>
+    unit.run(asPerson(m), async (tx) => {
+      const at = clock.now();
+      if (p.kind === "renewal_receipt" && p.validUntil === null) {
+        throw new Refused("invalid_request", { why: "which_license" });
+      }
+      const [fileKey] = await tx.uploads.use([p.uploadId], "license", at);
+      if (!fileKey) throw new Refused("invalid_request", { why: "file" });
+      await tx.setups.addPaper(m.shopId, { ...p, fileKey, at });
+      await tx.outbox.add(weLook("license", m.shopId));
+    });
+
+/** What this shop would pay, before anybody signs. Whoever has signed keeps what stood on the page. */
+export async function offerFor(tx: Tx, s: SetupRecord): Promise<Offer> {
+  if (s.agreement) return { planCode: s.agreement.planCode as Offer["planCode"], months: s.agreement.months };
+  // A new owner takes over what the shop pays already.
+  if (s.plan) return { planCode: s.plan as Offer["planCode"], months: null };
+  return planToOffer(await tx.setups.partnersSoFar(s.market.id), s.market);
+}
+
+/** The fees as a shop reads them before it signs: its own customers, a first order we bring, and every one after. */
+export async function feesToSign(
+  tx: Tx,
+  s: SetupRecord,
+): Promise<{
+  readonly offer: Offer;
+  readonly rates: { readonly own: number; readonly first: number; readonly repeat: number };
+  /** What a first order costs when the time as a partner is over. */
+  readonly laterFirst: number | null;
+}> {
+  const offer = await offerFor(tx, s);
+  const plans = (await tx.shopping.plans([s.id])).get(s.id)?.plans ?? [];
+  const plan = plans.find((p) => p.code === offer.planCode);
+  const later = plans.find((p) => p.code === DEFAULT_FEE_PLAN_CODE);
+  if (!plan || !later) throw new NotFound("fee plan");
+  return {
+    offer,
+    rates: {
+      own: rateIn(plan, "roastery", "first"),
+      first: rateIn(plan, "platform", "first"),
+      repeat: rateIn(plan, "platform", "repeat"),
+    },
+    laterFirst: offer.months === null ? null : rateIn(later, "platform", "first"),
+  };
+}
+
+/** The owner types their name under the version and the fees that stood on the page (Web 6.7). */
+export const makeSignAgreement =
+  ({ unit, clock }: SetupDeps) =>
+  (
+    m: Member,
+    o: {
+      readonly version: string;
+      readonly planCode: string;
+      readonly name: string;
+      readonly title: string;
+    },
+  ): Promise<void> =>
+    unit.run(asPerson(m), async (tx) => {
+      const s = await tx.setups.get(m.shopId);
+      if (!s.newest) throw new NotFound("agreement");
+      const offer = await offerFor(tx, s);
+      if (o.version !== s.newest.version || o.planCode !== offer.planCode) {
+        // Somebody else was the tenth partner a minute ago, or a new version came. They read it again.
+        throw new Refused("changed_meanwhile");
+      }
+      const at = clock.now();
+      await tx.setups.sign(m.shopId, {
+        version: o.version,
+        by: m.userId,
+        name: o.name.trim(),
+        title: o.title.trim(),
+        offer,
+        at,
+      });
+      if (s.status === "page_only") await tx.setups.begin(m.shopId);
+      if (s.heldBecause === "agreement_missing") await tx.setups.hold(m.shopId, null);
+    });
+
+/** Opens their account once, and gives the browser the secret for their form (Web 6.8). */
+export const makeOpenBankForm =
+  ({ unit, payouts }: Pick<SetupDeps, "unit"> & { readonly payouts: PayoutGateway }) =>
+  async (m: Member): Promise<{ readonly secret: string }> => {
+    const { shop, email } = await unit.run(asPerson(m), async (tx) => ({
+      shop: await tx.setups.get(m.shopId),
+      email: await tx.setups.ownerEmail(m.shopId),
+    }));
+    let { accountId } = shop.bank;
+    if (!accountId) {
+      const opened = await payouts.open({
+        key: shop.id,
+        name: shop.legalName ?? shop.name,
+        email,
+        country: shop.market.country,
+      });
+      accountId = opened.accountId;
+      await unit.run(asPerson(m), (tx) => tx.setups.setBankAccount(m.shopId, opened.accountId));
+    }
+    return payouts.form(accountId);
+  };
+
+/** Shops open at eight. */
+export const OPENS_AT = 8 * 60;
+/** We need a working day to look, so the first day somebody can choose is the day after tomorrow. */
+const FIRST_DAY_AHEAD = 2;
+const LAST_DAY_AHEAD = 90;
+
+/** The days to choose from: not a Sunday, because our look and the first questions need people. */
+export function openingDays(today: PlainDate): PlainDate[] {
+  return Array.from({ length: 28 }, (_, n) => addDays(today, FIRST_DAY_AHEAD + n)).filter(
+    (d) => weekday(d) !== 0,
+  );
+}
+
+/** "Send it to us and open" (Web 6.9). Our look may still be missing, everything of theirs has to be there. */
+export const makeAskToOpen =
+  ({ unit, clock }: SetupDeps) =>
+  (m: Member, on: PlainDate): Promise<{ readonly opensAt: Date }> =>
+    unit.run(asPerson(m), async (tx) => {
+      const at = clock.now();
+      const s = await tx.setups.get(m.shopId);
+      if (s.status === "active" || s.status === "paused") throw new Refused("too_late", { why: "open" });
+      const today = localTime(at, s.timeZone).day;
+      if (on < addDays(today, 1) || on > addDays(today, LAST_DAY_AHEAD)) {
+        throw new Refused("invalid_request", { why: "day" });
+      }
+      const theirs = (await whatIsMissing(tx, s, on)).filter(
+        // The license may be with us, and the tax rate of the town is our task.
+        (x) => x !== "our_look" && x !== "tax_rate" && !(x === "license" && s.papers.some((p) => p.waiting)),
+      );
+      if (theirs.length > 0) throw new Refused("too_late", { why: "missing", missing: theirs });
+      const opensAt = atLocal(on, OPENS_AT, s.timeZone);
+      await tx.setups.askToOpen(m.shopId, { by: m.userId, opensAt, at });
+      await tx.outbox.add(weLook("opening", m.shopId));
+      return { opensAt };
+    });
+
+/** "Yes, open on Apr 19", or what has to change first (Web 10.8). */
+export const makeAnswerOpening =
+  ({ unit, clock }: SetupDeps) =>
+  (
+    us: { readonly email: string },
+    shopId: string,
+    o: { readonly yes: boolean; readonly whatToChange: string | null },
+  ): Promise<void> =>
+    unit.run(SYSTEM, async (tx) => {
+      if (!o.yes && !o.whatToChange?.trim()) throw new Refused("invalid_request", { why: "what_to_change" });
+      if (!(await tx.setups.answerOpening(shopId, { ...o, by: us.email, at: clock.now() }))) {
+        throw new Refused("too_late");
+      }
+      await tx.outbox.add({
+        kind: "email",
+        email: o.yes ? "opening_is_set" : "not_open_yet",
+        about: { roasteryId: shopId },
+      });
+    });
+
+/**
+ * The paper is right, or it is not (Web 10.8). We write down until when it holds, and what kind it is, because a shop
+ * can mistake one for the other. A shop that waited for it opens again in the same minute.
+ */
+export const makeDecidePaper =
+  ({ unit, clock }: SetupDeps) =>
+  (
+    _us: { readonly email: string },
+    id: string,
+    o: {
+      readonly yes: boolean;
+      readonly kind: FoodPaperKind | "organic" | null;
+      readonly validUntil: PlainDate | null;
+      readonly note: string | null;
+    },
+  ): Promise<void> =>
+    unit.run(SYSTEM, async (tx) => {
+      const at = clock.now();
+      if (!o.yes && !o.note?.trim()) throw new Refused("invalid_request", { why: "note" });
+      const shopId = await tx.setups.decidePaper(id, { ...o, at });
+      if (!shopId) throw new Refused("too_late");
+      if (!o.yes) {
+        await tx.outbox.add({ kind: "email", email: "license_refused", about: { paperId: id } });
+        return;
+      }
+      const s = await tx.setups.get(shopId);
+      const { approved, validUntil } = licenseOf(s.papers);
+      const today = localTime(at, s.timeZone).day;
+      if (s.heldBecause === "license_ran_out" && approved && (validUntil === null || validUntil >= today)) {
+        await tx.setups.hold(shopId, null);
+      }
+    });
+
+/** Every ten minutes: shops whose day has come. One transaction writes the signed plan and opens the shop. */
+export const makeOpenShops =
+  ({ unit, clock }: SetupDeps) =>
+  async (): Promise<number> => {
+    const at = clock.now();
+    const due = await unit.run(SYSTEM, (tx) => tx.setups.toOpen(at));
+    let opened = 0;
+    for (const id of due) {
+      await unit.run(SYSTEM, async (tx) => {
+        const s = await tx.setups.get(id);
+        const on = localTime(at, s.timeZone).day;
+        const missing = await whatIsMissing(tx, s, on);
+        if (missing.length > 0) {
+          await tx.setups.sendBack(id, missing.join(","), at);
+          await tx.outbox.add({ kind: "email", email: "not_open_yet", about: { roasteryId: id } });
+          return;
+        }
+        const offer = await offerFor(tx, s);
+        const last = lastDayOf(offer, on);
+        await tx.setups.open(id, {
+          offer,
+          from: at,
+          until: last && atLocal(addDays(last, 1), 0, s.timeZone),
+        });
+        await tx.outbox.add({ kind: "email", email: "shop_is_open", about: { roasteryId: id } });
+        await tx.outbox.add({ kind: "email", email: "tell_who_asked", about: { roasteryId: id } });
+        opened += 1;
+      });
+    }
+    return opened;
+  };
+
+/** Days before the end of a license on which we write (Web 5.26). */
+const LICENSE_WARNINGS = [30, 7] as const;
+
+/** Every night, for every shop that sells: may it go on? (`mayTakeOrders`) */
+export const makeAskWhoMaySell =
+  ({ unit, clock }: SetupDeps) =>
+  async (): Promise<number> => {
+    const shops = await unit.run(SYSTEM, (tx) => tx.setups.selling());
+    let changed = 0;
+    for (const id of shops) {
+      changed += await unit.run(SYSTEM, async (tx) => {
+        const at = clock.now();
+        const s = await tx.setups.get(id);
+        const today = localTime(at, s.timeZone).day;
+        await warnBefore(tx, s, today);
+        // What we stopped ourselves stays stopped until one of us lets it go.
+        if (s.heldBecause === "us") return 0;
+        const license = licenseOf(s.papers);
+        const answer = mayTakeOrders(
+          {
+            licenseApproved: license.approved,
+            licenseValidUntil: license.validUntil,
+            bankConnected: s.bank.canBePaid,
+            daysSinceFirstOrder:
+              s.firstOrderAt && daysBetween(localTime(s.firstOrderAt, s.timeZone).day, today),
+            detailsAsked: s.detailsAsked,
+            newAgreementFrom:
+              s.newest && s.agreement?.version !== s.newest.version ? s.newest.startsOn : null,
+          },
+          today,
+          s.market.bankDays,
+        );
+        const because = answer === "yes" ? null : answer;
+        if (because === s.heldBecause) return 0;
+        await tx.setups.hold(id, because);
+        if (because) {
+          await tx.outbox.add({ kind: "email", email: "orders_held", about: { roasteryId: id, because } });
+        }
+        return 1;
+      });
+    }
+    return changed;
+  };
+
+async function warnBefore(tx: Tx, s: SetupRecord, today: PlainDate): Promise<void> {
+  const about = { roasteryId: s.id };
+  const { validUntil } = licenseOf(s.papers);
+  if (validUntil && validUntil >= today) {
+    const left = daysBetween(today, validUntil);
+    // The nearest of the two that has come. A night without the job is made up for the next one.
+    const due = LICENSE_WARNINGS.filter((n) => left <= n).at(-1);
+    if (due && (await tx.once(`license_ends:${s.id}:${validUntil}:${due}`))) {
+      await tx.outbox.add({ kind: "email", email: "license_ends", about: { ...about, on: validUntil } });
+    }
+  }
+  if (s.detailsAsked && detailsStep(s.detailsAsked, today) === "ask_again") {
+    await tx.setups.askDetailsAgain(s.id, s.detailsAsked.year, atLocal(today, 12 * 60, s.timeZone));
+    await tx.outbox.add({
+      kind: "email",
+      email: "still_right",
+      about: { ...about, year: String(s.detailsAsked.year), round: "2" },
+    });
+  }
+  // Money waits and there is no bank: on the first Friday, and once more a week later (Web 5.77).
+  if (!s.bank.canBePaid && weekday(today) === 5 && (await tx.setups.waitingMoney(s.id)) > 0) {
+    const round = (await tx.once(`money_waits:${s.id}:1`))
+      ? "1"
+      : (await tx.once(`money_waits:${s.id}:2`))
+        ? "2"
+        : null;
+    if (round) await tx.outbox.add({ kind: "email", email: "money_waits", about: { ...about, round } });
+  }
+}
+
+/** The first Monday of January: "Is this still right?" (Web 9.9, 5.80). */
+export const makeAskDetails =
+  ({ unit, clock }: SetupDeps) =>
+  async (): Promise<number> => {
+    const at = clock.now();
+    const shops = await unit.run(SYSTEM, (tx) => tx.setups.selling());
+    let asked = 0;
+    for (const id of shops) {
+      asked += await unit.run(SYSTEM, async (tx) => {
+        const s = await tx.setups.get(id);
+        const { day, minutes } = localTime(at, s.timeZone);
+        const month = day.slice(5, 7);
+        const date = Number(day.slice(8, 10));
+        // From the first Monday on, so a night without the job does not lose a year.
+        const mondayHasBeen = date - ((weekday(day) + 6) % 7) >= 1;
+        if (month !== "01" || !mondayHasBeen || minutes < OPENS_AT) return 0;
+        const year = Number(day.slice(0, 4));
+        if (!(await tx.setups.askDetails(id, year, at))) return 0;
+        await tx.outbox.add({
+          kind: "email",
+          email: "still_right",
+          about: { roasteryId: id, year: String(year), round: "1" },
+        });
+        return 1;
+      });
+    }
+    return asked;
+  };
+
+/** "Yes, all of it is right." With their name on it. */
+export const makeAnswerDetails =
+  ({ unit, clock }: SetupDeps) =>
+  (m: Member, changed: readonly string[] = []): Promise<void> =>
+    unit.run(asPerson(m), async (tx) => {
+      const year = await tx.setups.answerDetails(m.shopId, m.userId, changed, clock.now());
+      if (year === null) throw new Refused("too_late");
+      const s = await tx.setups.get(m.shopId);
+      if (s.heldBecause === "details_unconfirmed") await tx.setups.hold(m.shopId, null);
+    });

@@ -42,15 +42,37 @@ export const makeSendPicture =
       throw new Refused("invalid_request", { field: "photo" });
     const picture = await pictures.clean(bytes);
     if (!picture) throw new Refused("invalid_request", { field: "photo", why: "not_a_picture" });
-    const key = `${PLACE[kind]}/${secrets
-      .token()
-      .replace(/[^A-Za-z0-9]/g, "")
-      .toLowerCase()
-      .slice(0, 28)}.jpg`;
+    const key = `${PLACE[kind]}/${nameFrom(secrets)}.jpg`;
     await files.put({ key, bytes: picture.bytes, type: picture.type });
     const { id } = await unit.run(who, (tx) => tx.uploads.add({ key, kind, roasteryId, at: clock.now() }));
     return { id, key, url: await files.link(key) };
   };
+
+/** A paper: a photo of it, or the PDF as it came from the town. A PDF is only ever sent as a file to save. */
+export const makeSendPaper =
+  (deps: PictureDeps) =>
+  async (
+    who: Who,
+    kind: "license" | "receipt",
+    bytes: Uint8Array,
+    roasteryId: string | null = null,
+  ): Promise<{ readonly id: string; readonly key: string; readonly url: string }> => {
+    const isPdf = new TextDecoder("latin1").decode(bytes.subarray(0, 5)) === "%PDF-";
+    if (!isPdf) return makeSendPicture(deps)(who, kind, bytes, roasteryId);
+    if (bytes.length > LARGEST_FILE) throw new Refused("invalid_request", { field: "photo" });
+    const { unit, clock, secrets, files } = deps;
+    const key = `${PLACE[kind]}/${nameFrom(secrets)}.pdf`;
+    await files.put({ key, bytes, type: "application/pdf" });
+    const { id } = await unit.run(who, (tx) => tx.uploads.add({ key, kind, roasteryId, at: clock.now() }));
+    return { id, key, url: await files.link(key) };
+  };
+
+const nameFrom = (secrets: Secrets): string =>
+  secrets
+    .token()
+    .replace(/[^A-Za-z0-9]/g, "")
+    .toLowerCase()
+    .slice(0, 28);
 
 /** Pictures that no form ever named. After two days nobody will. */
 const UNUSED_HOURS = 48;

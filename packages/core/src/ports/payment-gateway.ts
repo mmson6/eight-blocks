@@ -99,11 +99,15 @@ export type PaymentNews = { readonly eventId: string } & (
       readonly respondBy: Date;
       readonly status: "open" | "won" | "lost";
     }
-  | { readonly kind: "account"; readonly accountId: string; readonly canBePaid: boolean }
+  /** Something about the account of a shop is new. We ask how it stands now. */
+  | { readonly kind: "account"; readonly accountId: string }
   | {
       readonly kind: "payout";
       readonly accountId: string;
       readonly payoutId: string;
+      /** Our row, and which of its tries. Null: a payout that we did not make. */
+      readonly ourId: string | null;
+      readonly attempt: number;
       readonly status: "paid" | "failed";
       readonly note: string | null;
     }

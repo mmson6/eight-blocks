@@ -27,11 +27,14 @@ import { type Opened, opener } from "./open";
 import { accountRoutes } from "./routes/account";
 import { buyingRoutes } from "./routes/buying";
 import { findingRoutes } from "./routes/finding";
+import { joiningRoutes } from "./routes/joining";
 import { machineRoutes } from "./routes/machines";
+import { moneyRoutes } from "./routes/money";
 import { opsRoutes } from "./routes/ops";
 import { orderRoutes } from "./routes/orders";
 import { placeRoutes } from "./routes/place";
 import { shelfRoutes } from "./routes/shelf";
+import { teamRoutes } from "./routes/team";
 import { workRoutes } from "./routes/work";
 
 declare module "fastify" {
@@ -93,9 +96,9 @@ export async function buildServer({ app, close, logger }: BuildServerOptions) {
     done(null, {}),
   );
 
-  // A picture is the body itself. It is read as it is, and never larger than we take.
+  // A picture or a paper is the body itself. It is read as it is, and never larger than we take.
   server.addContentTypeParser(
-    /^(image\/|application\/octet-stream)/,
+    /^(image\/|application\/octet-stream|application\/pdf)/,
     { parseAs: "buffer", bodyLimit: LARGEST_FILE },
     (_request, bytes, done) => done(null, bytes),
   );
@@ -192,6 +195,9 @@ export async function buildServer({ app, close, logger }: BuildServerOptions) {
   workRoutes(open, app);
   shelfRoutes(open, app);
   placeRoutes(open, app);
+  teamRoutes(open, app);
+  moneyRoutes(open, app);
+  joiningRoutes(open, app);
 
   server.get("/openapi.json", { schema: { hide: true } }, () => server.swagger());
   server.addHook("onClose", close);
