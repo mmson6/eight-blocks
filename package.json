@@ -10,7 +10,7 @@
     "build": "turbo run build",
     "typecheck": "turbo run typecheck",
     "test": "turbo run test",
-    "lint": "biome check . && node scripts/check-boundaries.mjs",
+    "lint": "biome check . && node scripts/check-boundaries.mjs && node scripts/check-client-functions.mjs",
     "format": "biome check --write .",
     "db:migrate": "pnpm --filter @hereabouts/adapters run migrate",
     "openapi": "pnpm --filter @hereabouts/api run openapi",

@@ -127,6 +127,10 @@ export function makeSavePlace({ unit, clock, geocoder }: PlaceDeps) {
   };
 }
 
+/** "(773) 555-0118" and "+17735550118" are one number. */
+const digitsOf = (phone: string | null): string =>
+  (phone ?? "").replace(/\D/g, "").replace(/^1(?=\d{10}$)/, "");
+
 /** "Save" (Web 8.8). */
 export const makeSavePage =
   ({ unit, clock }: ShopToolDeps) =>
@@ -148,7 +152,7 @@ export const makeSavePage =
         await throwAway(tx, await tx.places.setPhotos(page.listingId, list));
       }
       const newName = name !== undefined && name.trim() !== page.name ? name.trim() : null;
-      const newPhone = phone !== undefined && (phone || null) !== page.phone;
+      const newPhone = phone !== undefined && digitsOf(phone) !== digitsOf(page.phone);
       if (newName === null && !newPhone) return { waits: false };
       if (inFirstWeek(page, now)) {
         if (newName !== null) await tx.places.askGuarded(page, "name", page.name, newName, m.userId);

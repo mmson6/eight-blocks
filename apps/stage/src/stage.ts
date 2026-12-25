@@ -6,7 +6,7 @@ import { makeWorker, wire } from "@hereabouts/backend";
 import { DESIGN_DAY, fakeOutside, SAMPLE_CITY, World } from "@hereabouts/backend/testing";
 import { createFilledDatabase, ensureApiLogin, FakeClock, MIGRATIONS_DIR } from "@hereabouts/testing";
 import { testUtils } from "better-auth/plugins";
-import { GivenUs } from "./given-us";
+import { GivenDirectory } from "./given-directory";
 
 /** Everything the filled database depends on. If one of these files changes, it is filled again. */
 function keyOfTheCity(): string {
@@ -89,7 +89,7 @@ export async function openStage({ adminUrl, webUrl, env }: StageOptions) {
     return turn;
   };
 
-  const given = new GivenUs({ app, outside, world, settle, webhook });
+  const given = new GivenDirectory({ app, outside, world, settle, webhook });
   return {
     app,
     server,

@@ -27,7 +27,7 @@ import { askForPage } from "../../../../src/server/api";
 import { visitor } from "../../../../src/server/visitor";
 import { Cards } from "../../../../src/shop/cards";
 import { FollowButton } from "../../../../src/shop/follow-button";
-import { ListingSeen, OutLink } from "../../../../src/shop/listing-seen";
+import { GoesNearby, ListingSeen, OutLink } from "../../../../src/shop/listing-seen";
 import { PlaceMap } from "../../../../src/shop/map";
 import { RoasterRows, RoastRow } from "../../../../src/shop/rows";
 import { Seller } from "../../../../src/shop/seller";
@@ -339,7 +339,7 @@ function Listing({ roaster: r, email }: { readonly roaster: RoasterPage; readonl
           </P>
         ) : null}
       </Stack>
-      {kept && r.photos.length > 0 ? (
+      {r.photos.length > 0 ? (
         <div className={r.photos.length > 1 ? "kept-photos kept-photos--two" : "kept-photos"}>
           {r.photos.slice(0, 2).map((p) => (
             <img key={p.url} className="photo" src={p.url} alt={p.alt} />
@@ -407,7 +407,7 @@ function Listing({ roaster: r, email }: { readonly roaster: RoasterPage; readonl
                     ? ["Free shipping", `Over ${w.price(r.freeShippingFromCents)} on their site`]
                     : null,
                   r.roastNote ? ["Roasting", r.roastNote] : null,
-                  r.phone ? ["Phone", r.phone] : null,
+                  r.phone ? ["Phone", w.phoneNumber(r.phone)] : null,
                   r.instagram
                     ? [
                         "Instagram",
@@ -434,7 +434,9 @@ function Listing({ roaster: r, email }: { readonly roaster: RoasterPage; readonl
           </Section>
           {r.nearby.length > 0 ? (
             <Section title="Order today nearby">
-              <RoasterRows roasters={r.nearby} market={market} today={today} />
+              <GoesNearby slug={r.slug}>
+                <RoasterRows roasters={r.nearby} market={market} today={today} />
+              </GoesNearby>
             </Section>
           ) : null}
         </Stack>

@@ -89,6 +89,9 @@ const Facts = z.object({
   hours: z.array(OpenWindow),
   prices: Prices.nullable(),
   freeShippingFromCents: Cents.nullable(),
+  /** null: we do not know. */
+  sellsOnline: z.boolean().nullable(),
+  pickup: z.boolean().nullable(),
   roastNote: z.string().nullable(),
   sourceNote: z.string().nullable(),
   ourNote: z.string().nullable(),
@@ -153,6 +156,8 @@ export const getOurListing = endpoint({
         ownerSaid: z.enum(["nothing", "no"]).nullable(),
         word: z.string().nullable(),
         license: z.object({ number: z.string().nullable(), url: z.string() }).nullable(),
+        /** When one of us comes by. */
+        visitAt: Moment.nullable(),
         /** One of us decides now. Otherwise the person has something left to do. */
         isOurs: z.boolean(),
       }),
@@ -187,6 +192,25 @@ export const getOurListing = endpoint({
 });
 export type OurListingPage = z.infer<typeof getOurListing.answer>;
 
+export const getOurPlaces = endpoint({
+  id: "getOurPlaces",
+  method: "GET",
+  path: "/v1/admin/places",
+  door: "us",
+  what: "The cities with their parts, for the form of a new listing.",
+  answer: z.object({
+    markets: z.array(
+      z.object({
+        slug: z.string(),
+        name: z.string(),
+        /** The town in the middle. */
+        town: z.string().nullable(),
+        areas: z.array(z.object({ slug: z.string(), name: z.string() })),
+      }),
+    ),
+  }),
+});
+
 const text = (most: number) => z.string().trim().max(most);
 /** What one of us types. The server reads phone, website and hours, and says what it cannot read. */
 const Typed = z.object({
@@ -204,6 +228,8 @@ const Typed = z.object({
   hours: text(400),
   prices: Prices.nullable(),
   freeShippingFromCents: Cents.min(0).nullable(),
+  sellsOnline: z.boolean().nullable(),
+  pickup: z.boolean().nullable(),
   roastNote: text(300),
   sourceNote: text(300),
   ourNote: text(1000),

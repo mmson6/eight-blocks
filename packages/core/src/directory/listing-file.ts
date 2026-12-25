@@ -16,6 +16,8 @@ export interface FoundListing {
   readonly email: string | null;
   readonly hours: readonly Hours[];
   readonly roastNote: string | null;
+  /** null: their website says nothing about it. */
+  readonly pickup: true | null;
   /** What one of us should look at first. */
   readonly note: string | null;
 }
@@ -31,6 +33,7 @@ const COLUMNS = {
   email: ["public_contact_email", "email"],
   hours: ["hours_as_published", "hours"],
   roastNote: ["roast_note"],
+  pickup: ["pickup_mentioned_on_site", "pickup"],
   note: ["note", "notes"],
 } as const;
 type Field = keyof typeof COLUMNS;
@@ -80,6 +83,7 @@ export function readListingFile(sheet: Sheet): readonly FoundListing[] | null {
         email: emailOf(cell("email")),
         hours,
         roastNote: orNull(cell("roastNote")),
+        pickup: /^y(es)?$/i.test(cell("pickup")) ? true : null,
         note: orNull(note),
       },
     ];

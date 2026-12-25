@@ -10,6 +10,7 @@ import {
   getListingActivity,
   getOurLead,
   getOurListing,
+  getOurPlaces,
   getOurSuggestion,
   type ListingTyped,
   listOurListings,
@@ -64,6 +65,7 @@ export function oursListingRoutes(open: Open, app: App) {
           ...c,
           startedAt: iso(c.startedAt),
           provedAt: isoOrNull(c.provedAt),
+          visitAt: isoOrNull(c.visitAt),
           // A paper of somebody is private. Its address ends after an hour.
           license: c.license && {
             number: c.license.number,
@@ -127,6 +129,7 @@ export function oursListingRoutes(open: Open, app: App) {
     return done;
   });
 
+  open(getOurPlaces, () => pages.places());
   open(getOurSuggestion, async ({ params }) => {
     const s = await pages.suggestion(params.id);
     return { ...s, at: iso(s.at) };

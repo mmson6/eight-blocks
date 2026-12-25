@@ -42,6 +42,9 @@ export interface ListingFacts {
   readonly hours: readonly Hours[];
   readonly prices: { readonly from: Cents; readonly until: Cents } | null;
   readonly freeShippingFrom: Cents | null;
+  /** null: we do not know. */
+  readonly sellsOnline: boolean | null;
+  readonly pickup: boolean | null;
   readonly roastNote: string | null;
   readonly sourceNote: string | null;
   readonly ourNote: string | null;
@@ -207,7 +210,7 @@ export function factsTyped(
       string
     >
   > &
-    Pick<ListingFacts, "prices" | "freeShippingFrom">,
+    Pick<ListingFacts, "prices" | "freeShippingFrom" | "sellsOnline" | "pickup">,
 ): ListingFacts {
   const orNull = (text: string): string | null => text.trim() || null;
   const readable = (field: "phone" | "website", readIt: (text: string) => string | null): string | null => {
@@ -233,6 +236,8 @@ export function factsTyped(
     hours,
     prices: t.prices,
     freeShippingFrom: t.freeShippingFrom,
+    sellsOnline: t.sellsOnline,
+    pickup: t.pickup,
     roastNote: orNull(t.roastNote),
     sourceNote: orNull(t.sourceNote),
     ourNote: orNull(t.ourNote),
@@ -270,6 +275,8 @@ const forLog = ({ hours, prices, ...f }: ListingFacts): Record<string, unknown> 
   hours: hours.map((h) => `${h.weekday} ${h.opens}-${h.closes}`).join(", ") || null,
   prices: prices && `${prices.from}-${prices.until}`,
   freeShippingFrom: f.freeShippingFrom,
+  sellsOnline: f.sellsOnline,
+  pickup: f.pickup,
   roastNote: f.roastNote,
   sourceNote: f.sourceNote,
   ourNote: f.ourNote,
@@ -626,6 +633,8 @@ export function makeOurListings({
               hours: f.hours,
               prices: null,
               freeShippingFrom: null,
+              sellsOnline: null,
+              pickup: f.pickup,
               roastNote: f.roastNote,
               sourceNote: `Our list, brought in ${today()}`,
               ourNote: f.note,

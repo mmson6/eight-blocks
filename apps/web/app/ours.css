@@ -95,3 +95,44 @@
     flex: 1;
   }
 }
+
+/* The directory: a number with a bar behind it, a photo with where it comes from, the small map. */
+.n-bar {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+.n-bar > span {
+  flex: 1;
+  height: 8px;
+  overflow: hidden;
+  background: var(--color-surface-alt);
+  border-radius: 4px;
+}
+.n-bar > span > span {
+  display: block;
+  height: 8px;
+  background: var(--color-accent);
+  border-radius: 0 4px 4px 0;
+}
+.our-photo {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  margin: 0;
+}
+.our-photo img {
+  width: 100%;
+  aspect-ratio: 3 / 2;
+  object-fit: cover;
+  border-radius: 10px;
+}
+.our-photo figcaption {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+}
+.map--side {
+  height: 220px;
+}

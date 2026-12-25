@@ -8,13 +8,14 @@ import {
   type StaffCan,
   writeToPerson,
 } from "@hereabouts/contracts";
-import { Button, Field, Muted, P, Panel, Row, Sheet, SmallTitle, Stack, TextArea } from "@hereabouts/ui";
+import { Button, Field, Muted, Panel, Row, Sheet, SmallTitle, Stack, TextArea } from "@hereabouts/ui";
 import * as w from "@hereabouts/words";
 import { useRouter } from "next/navigation";
 import { type FormEvent, useState } from "react";
 import { askApi } from "../browser/api";
 import { useCall, Wrong } from "../browser/use-call";
 import { paths } from "../paths";
+import { AskWhy } from "./ask-why";
 
 type Doing = "write" | "join" | "sign_out" | "send_data" | "delete" | "stop" | "resume";
 
@@ -122,57 +123,36 @@ function WhySheet({
   readonly onClose: () => void;
 }) {
   const router = useRouter();
-  const [because, setBecause] = useState("");
   const [email, setEmail] = useState("");
-  const { busy, wrong, setWrong, run } = useCall();
-  const send = (event: FormEvent) => {
-    event.preventDefault();
-    if (doing === "join" && !email.includes("@"))
-      return setWrong("Which address does the other account have?");
-    if (because.trim().length < 3) return setWrong("Say why, in one line.");
-    const params = { id: c.id };
-    void run(
-      async () => {
+  const params = { id: c.id };
+  return (
+    <AskWhy
+      title={step.title}
+      text={step.text}
+      button={step.button}
+      danger={step.danger === true}
+      onClose={onClose}
+      check={() =>
+        doing === "join" && !email.includes("@") ? "Which address does the other account have?" : null
+      }
+      send={async (because) => {
         if (doing === "join") await askApi(joinCustomers, { params, body: { email: email.trim(), because } });
         else if (doing === "delete") await askApi(deleteCustomer, { params, body: { because } });
         else await askApi(doForCustomer, { params, body: { what: doing, because } });
-        onClose();
         if (doing === "delete") router.push(paths.admin("customers"));
         router.refresh();
-      },
-      (error) => NO[String(error.details.why ?? error.code)] ?? null,
-    );
-  };
-  return (
-    <Sheet title={step.title} onClose={onClose}>
-      <form onSubmit={send} noValidate className="stack" style={{ gap: 20 }}>
-        <P>{step.text}</P>
-        {doing === "join" ? (
-          <Field
-            label="Email of the other account"
-            type="email"
-            value={email}
-            onChange={(e) => setEmail(e.target.value)}
-          />
-        ) : null}
+      }}
+      says={(error) => NO[String(error.details.why ?? error.code)] ?? null}
+    >
+      {doing === "join" ? (
         <Field
-          label="Why"
-          help="One line for the log. Customers never see it."
-          maxLength={500}
-          value={because}
-          onChange={(e) => setBecause(e.target.value)}
+          label="Email of the other account"
+          type="email"
+          value={email}
+          onChange={(e) => setEmail(e.target.value)}
         />
-        <Wrong>{wrong}</Wrong>
-        <Row gap={10} wrap>
-          <Button type="submit" look={step.danger ? "danger" : "main"} busy={busy}>
-            {step.button}
-          </Button>
-          <Button look="second" onClick={onClose}>
-            Cancel
-          </Button>
-        </Row>
-      </form>
-    </Sheet>
+      ) : null}
+    </AskWhy>
   );
 }
 

@@ -61,6 +61,8 @@ const typed = (o: Partial<ListingTyped> = {}): ListingTyped => ({
   hours: "Mon-Fri 7am-4pm; Sat, Sun 8:00 am to 2:00 pm",
   prices: { fromCents: 1800, untilCents: 2400 },
   freeShippingFromCents: 5000,
+  sellsOnline: true,
+  pickup: null,
   roastNote: "",
   sourceNote: "Their website, read Apr 15",
   ourNote: "",
@@ -81,6 +83,8 @@ const again = (f: ListingFactsRead, o: Partial<ListingTyped> = {}): ListingTyped
   hours: "",
   prices: f.prices,
   freeShippingFromCents: f.freeShippingFromCents,
+  sellsOnline: f.sellsOnline,
+  pickup: f.pickup,
   sourceNote: f.sourceNote ?? "",
   ...o,
 });

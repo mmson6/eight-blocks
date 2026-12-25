@@ -35,11 +35,12 @@ export async function fileFor(request: Request, work: () => Promise<Response>): 
     return await work();
   } catch (error) {
     if (!(error instanceof ApiError)) throw error;
-    if (error.code === "sign_in") {
+    if (error.code === "sign_in" || error.code === "passkey_needed") {
       const back = new URL(request.url).pathname.replace(/\/(csv|folder|everything)$/, "");
+      const door = error.code === "sign_in" ? "/signin" : "/admin/signin";
       return new NextResponse(null, {
         status: 303,
-        headers: { location: `/signin?next=${encodeURIComponent(back)}` },
+        headers: { location: `${door}?next=${encodeURIComponent(back)}` },
       });
     }
     return new Response("Nothing is here.", { status: error.status || 502 });

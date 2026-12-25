@@ -78,6 +78,8 @@ export function ourListingStore(trx: Scoped): OurListings {
     price_low_cents: f.prices?.from ?? null,
     price_high_cents: f.prices?.until ?? null,
     free_shipping_threshold_cents: f.freeShippingFrom,
+    sells_online: f.sellsOnline,
+    pickup_offered: f.pickup,
     roast_note: f.roastNote?.trim() || null,
     source_note: f.sourceNote?.trim() || null,
     our_note: f.ourNote?.trim() || null,
@@ -146,6 +148,8 @@ export function ourListingStore(trx: Scoped): OurListings {
               : { from: cents(l.price_low_cents), until: cents(l.price_high_cents ?? l.price_low_cents) },
           freeShippingFrom:
             l.free_shipping_threshold_cents === null ? null : cents(l.free_shipping_threshold_cents),
+          sellsOnline: l.sells_online,
+          pickup: l.pickup_offered,
           roastNote: l.roast_note,
           sourceNote: l.source_note,
           ourNote: l.our_note,

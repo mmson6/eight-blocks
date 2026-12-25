@@ -74,7 +74,10 @@ function span(from: Time, until: Time): { readonly opens: number; readonly close
               [from.minutes, until.minutes],
               [from.minutes, minutesOf(until, "pm")],
             ];
-  const [opens, closes] = tries.find(([a, b]) => a < b && b <= 1440) ?? [0, 0];
+  // "until 12:00 am" is the end of the day, not its beginning.
+  const [opens, closes] = tries
+    .map(([a, b]) => [a, b === 0 ? 1440 : b] as const)
+    .find(([a, b]) => a < b && b <= 1440) ?? [0, 0];
   return closes > 0 ? { opens, closes } : null;
 }
 

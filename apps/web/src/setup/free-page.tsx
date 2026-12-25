@@ -68,7 +68,7 @@ export function FreePage({
       "Name, address, phone",
       p.protectedUntil
         ? `Changes wait for our look until ${w.monthDay(p.protectedUntil)}`
-        : [p.name, p.phone].filter(Boolean).join(", "),
+        : [p.name, p.phone && w.phoneNumber(p.phone)].filter(Boolean).join(", "),
       "Edit",
       "page",
     ],

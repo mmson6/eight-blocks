@@ -18,6 +18,7 @@ import {
   Text,
   TextArea,
 } from "@hereabouts/ui";
+import * as w from "@hereabouts/words";
 import { useRouter } from "next/navigation";
 import { useState } from "react";
 import { askApi } from "../browser/api";
@@ -48,7 +49,7 @@ export function PageForm({
   const [f, setF] = useState({
     name: p.name,
     story: p.story ?? "",
-    phone: p.phone ?? "",
+    phone: p.phone ? w.phoneNumber(p.phone) : "",
     website: p.website?.replace(/^https?:\/\//, "").replace(/\/$/, "") ?? "",
     instagram: p.instagram ? `@${p.instagram}` : "",
     from: p.prices ? inField(p.prices.fromCents) : "",

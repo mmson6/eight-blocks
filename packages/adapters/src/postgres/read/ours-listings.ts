@@ -105,6 +105,8 @@ export interface ClaimToCheck {
   readonly ownerSaid: "nothing" | "no" | null;
   readonly word: string | null;
   readonly license: { readonly number: string | null; readonly fileKey: string } | null;
+  /** When one of us comes by. */
+  readonly visitAt: Date | null;
   /** One of us decides now. Otherwise the person has something left to do. */
   readonly isOurs: boolean;
 }
@@ -300,6 +302,7 @@ export function makeOursListingPages({ database, clock, secrets }: OursPageDeps)
             says: ClaimToCheck["says"];
             method: ClaimToCheck["method"];
             created_at: Date;
+            call_at: Date | null;
             proof_held_at: Date | null;
             answer: "staff" | "owner" | "unknown_person" | null;
             request: string | null;
@@ -308,7 +311,7 @@ export function makeOursListingPages({ database, clock, secrets }: OursPageDeps)
             file_key: string | null;
             status: "pending" | "waiting_owner";
           }>`
-            select c.id, coalesce(nullif(c.person_name, ''), u.name, '') as person, u.email, c.says, c.method, c.created_at,
+            select c.id, coalesce(nullif(c.person_name, ''), u.name, '') as person, u.email, c.says, c.method, c.created_at, c.call_at,
               c.proof_held_at, q.id as request, q.answer, c.word, c.evidence_url as number, c.file_key, c.status
             from listing_claim c left join auth_user u on u.id = c.user_id left join access_request q on q.claim_id = c.id
             where c.listing_id = ${l.id}::uuid and c.status in ('pending', 'waiting_owner')
@@ -396,6 +399,8 @@ export function makeOursListingPages({ database, clock, secrets }: OursPageDeps)
               l.free_shipping_threshold_cents === null
                 ? null
                 : (cents(l.free_shipping_threshold_cents) as Cents),
+            sellsOnline: l.sells_online,
+            pickup: l.pickup_offered,
             roastNote: l.roast_note,
             sourceNote: l.source_note,
             ourNote: l.our_note,
@@ -421,6 +426,7 @@ export function makeOursListingPages({ database, clock, secrets }: OursPageDeps)
               ownerSaid: c.request === null ? null : c.answer === "unknown_person" ? "no" : "nothing",
               word: c.method === "instagram" || c.method === "website_word" ? c.word : null,
               license: c.file_key ? { number: c.number, fileKey: c.file_key } : null,
+              visitAt: c.method === "in_person" ? c.call_at : null,
               isOurs:
                 c.status === "pending" &&
                 (c.proof_held_at !== null ||
@@ -454,6 +460,28 @@ export function makeOursListingPages({ database, clock, secrets }: OursPageDeps)
             by: c.by_whom,
           })),
           next: next?.slug ?? null,
+        };
+      }),
+
+    places: () =>
+      read(async (trx) => {
+        const all = await trx
+          .selectFrom("market")
+          .select(["id", "slug", "name", "center_city"])
+          .orderBy("created_at")
+          .execute();
+        const areas = await trx
+          .selectFrom("neighborhood")
+          .select(["market_id", "slug", "name"])
+          .orderBy("name")
+          .execute();
+        return {
+          markets: all.map((m) => ({
+            slug: m.slug,
+            name: m.name,
+            town: m.center_city,
+            areas: areas.filter((a) => a.market_id === m.id).map((a) => ({ slug: a.slug, name: a.name })),
+          })),
         };
       }),
 
