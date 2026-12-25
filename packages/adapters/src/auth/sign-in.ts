@@ -1,6 +1,6 @@
 import { passkey } from "@better-auth/passkey";
 import { type BetterAuthPlugin, betterAuth } from "better-auth";
-import { APIError, createAuthMiddleware } from "better-auth/api";
+import { APIError, createAuthMiddleware, getSessionFromCtx } from "better-auth/api";
 import { emailOTP } from "better-auth/plugins/email-otp";
 import { PostgresDialect } from "kysely";
 import pg from "pg";
@@ -13,6 +13,8 @@ export interface SignedIn {
   readonly sessionId: string;
   /** They used a passkey, Apple or Google, or typed a code a moment ago. */
   readonly signedInAt: Date;
+  /** When this session was proven with a passkey. Our own pages ask for it (Web 10.18). */
+  readonly withPasskeyAt: Date | null;
 }
 
 export interface SignIn {
@@ -30,6 +32,8 @@ export interface SignInSettings {
   readonly secret: string;
   readonly google?: { readonly clientId: string; readonly clientSecret: string } | undefined;
   readonly apple?: { readonly clientId: string; readonly clientSecret: string } | undefined;
+  /** What time it is for our own rules. The library goes by the clock of the machine. */
+  readonly now: () => Date;
   /** Only for tests, for example a helper that signs people in without an email. */
   readonly plugins?: readonly BetterAuthPlugin[];
 }
@@ -46,12 +50,25 @@ export interface SignInEvents {
   emailChanged(o: { readonly userId: string; readonly from: string; readonly to: string }): Promise<void>;
   /** The first sign-in with this address. It is confirmed, so orders made with it belong to this person. */
   joined(person: { readonly userId: string; readonly email: string }): Promise<void>;
+  /**
+   * May they add or remove a passkey in this session? One of us, who has one already, has to prove it first. Otherwise
+   * whoever reads a mailbox could make a key of their own.
+   */
+  mayChangePasskeys(o: { readonly email: string; readonly isProven: boolean }): Promise<boolean>;
+  passkeyAdded(o: { readonly userId: string; readonly email: string }): Promise<void>;
   /** Somebody signed in. A device we do not know gets a mail (Web 5.25). */
   signedIn(o: { readonly userId: string; readonly userAgent: string; readonly at: Date }): Promise<void>;
 }
 
 const MINUTE = 60;
 const DAY = 86_400;
+/** Whoever has done one of these held the key in their hand, and showed the device a finger, a face or its code. */
+const PROVEN = ["/passkey/verify-authentication", "/passkey/verify-registration"];
+const CHANGES_PASSKEYS = [
+  "/passkey/generate-register-options",
+  "/passkey/verify-registration",
+  "/passkey/delete-passkey",
+];
 
 /**
  * Signing in with a code by email, Google, Apple or a passkey (docs/FLOWS.md, situations 3 and 4). There are no
@@ -94,6 +111,9 @@ export function makeSignIn(settings: SignInSettings, events: SignInEvents) {
       },
       expiresIn: 90 * DAY,
       updateAge: DAY,
+      additionalFields: {
+        withPasskeyAt: { type: "date", required: false, input: false, fieldName: "with_passkey_at" },
+      },
     },
     account: {
       modelName: "auth_account",
@@ -149,6 +169,8 @@ export function makeSignIn(settings: SignInSettings, events: SignInEvents) {
         rpID: site.hostname,
         rpName: "Hereabouts",
         origin: site.origin,
+        // A key alone is one step. With the finger, the face or the code of the device it is two.
+        authenticatorSelection: { residentKey: "preferred", userVerification: "required" },
         schema: {
           passkey: {
             modelName: "auth_passkey",
@@ -167,9 +189,22 @@ export function makeSignIn(settings: SignInSettings, events: SignInEvents) {
     ],
     hooks: {
       before: createAuthMiddleware(async (context) => {
+        if (CHANGES_PASSKEYS.includes(context.path)) {
+          const at = await getSessionFromCtx(context);
+          const isProven = Boolean((at?.session as { withPasskeyAt?: unknown } | undefined)?.withPasskeyAt);
+          if (at && !(await events.mayChangePasskeys({ email: at.user.email, isProven })))
+            throw new APIError("FORBIDDEN", { code: "PROVE_IT_FIRST" });
+          return;
+        }
         if (context.path !== "/email-otp/send-verification-otp") return;
         const email = String((context.body as { email?: unknown } | undefined)?.email ?? "").toLowerCase();
         if (!(await events.mayAskForCode(email))) throw new APIError("TOO_MANY_REQUESTS");
+      }),
+      after: createAuthMiddleware(async (context) => {
+        if (context.path !== "/passkey/verify-registration" || context.context.returned instanceof APIError)
+          return;
+        const at = await getSessionFromCtx(context);
+        if (at) await events.passkeyAdded({ userId: at.user.id, email: at.user.email });
       }),
     },
     databaseHooks: {
@@ -190,6 +225,10 @@ export function makeSignIn(settings: SignInSettings, events: SignInEvents) {
       },
       session: {
         create: {
+          before: async (session, context) =>
+            context && PROVEN.includes(context.path)
+              ? { data: { ...session, withPasskeyAt: settings.now() } }
+              : undefined,
           after: (session) =>
             events.signedIn({
               userId: session.userId,
@@ -212,6 +251,7 @@ export function makeSignIn(settings: SignInSettings, events: SignInEvents) {
         name: found.user.name,
         sessionId: found.session.id,
         signedInAt: found.session.createdAt,
+        withPasskeyAt: (found.session as { withPasskeyAt?: Date | null }).withPasskeyAt ?? null,
       };
     },
     close: () => pool.end(),

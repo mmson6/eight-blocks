@@ -88,6 +88,7 @@ export interface AuditLogTable {
   before: ColumnType<Json | null, unknown, unknown>;
   after: ColumnType<Json | null, unknown, unknown>;
   created_at: Generated<Date>;
+  because: string | null;
 }
 
 export interface AuthAccountTable {
@@ -136,6 +137,7 @@ export interface AuthSessionTable {
   ip_address: string | null;
   created_at: Generated<Date>;
   updated_at: Generated<Date>;
+  with_passkey_at: Date | null;
 }
 
 export interface AuthUserTable {
@@ -205,6 +207,7 @@ export interface BatchStopTable {
   choose_by: PlainDate | null;
   authority_told_at: Date | null;
   reopened_at: Date | null;
+  closed_by: string | null;
 }
 
 export interface BatchStopOrderTable {
@@ -292,6 +295,7 @@ export interface CarrierClaimTable {
   answer: "paid" | "refused" | null;
   paid_cents: number | null;
   answered_at: Date | null;
+  sent_by: string | null;
 }
 
 export interface CarrierHolidayTable {
@@ -375,6 +379,9 @@ export interface ConcernReportTable {
   came_by: Generated<"page" | "phone">;
   handled_at: Date | null;
   created_at: Generated<Date>;
+  handled_by: string | null;
+  outcome: string | null;
+  answer: string | null;
 }
 
 export interface CounterItemTable {
@@ -806,6 +813,8 @@ export interface ListingReportTable {
   created_at: Generated<Date>;
   handled_at: Date | null;
   outcome: string | null;
+  handled_by: string | null;
+  answer: string | null;
 }
 
 export interface ListingSuggestionTable {

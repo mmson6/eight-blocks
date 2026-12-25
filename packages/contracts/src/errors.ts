@@ -10,6 +10,8 @@ export const ERROR_STATUS = {
   card_declined: 402,
   bank_check: 402,
   not_yours: 403,
+  /** One of us has to prove it with a passkey first (Web 10.18). */
+  passkey_needed: 403,
   not_found: 404,
   /** The step is not possible (any more). The answer carries `allowedActions` as they are now. */
   too_late: 409,

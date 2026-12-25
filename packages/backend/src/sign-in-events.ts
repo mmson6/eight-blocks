@@ -1,5 +1,5 @@
 import { type Database, type SignInEvents, withActor } from "@hereabouts/adapters";
-import type { Clock, EmailSender, makeMe, Tx, UnitOfWork } from "@hereabouts/core";
+import type { Clock, EmailSender, makeMe, makeOurStaff, Tx, UnitOfWork } from "@hereabouts/core";
 import { newEmailCode, render, signInCode } from "@hereabouts/emails";
 import type { Config } from "./config";
 import { type Limits, SIGN_IN_CODES } from "./limits";
@@ -40,6 +40,7 @@ export interface SignInEventDeps {
   readonly bringGuestOrders: (person: { readonly userId: string; readonly email: string }) => Promise<void>;
   readonly me: Pick<ReturnType<typeof makeMe>, "emailChanged">;
   readonly limits: Limits;
+  readonly ourStaff: Pick<ReturnType<typeof makeOurStaff>, "mayChangePasskeys" | "passkeyAdded">;
 }
 
 /** What follows from signing in. The code goes out at once, because somebody waits for it. */
@@ -67,6 +68,8 @@ export function makeSignInEvents(deps: SignInEventDeps): SignInEvents {
     },
 
     emailChanged: (o) => deps.me.emailChanged(o),
+    mayChangePasskeys: (o) => deps.ourStaff.mayChangePasskeys(o),
+    passkeyAdded: (o) => deps.ourStaff.passkeyAdded(o.email),
 
     async joined({ userId }) {
       await unit.run(system, (tx) => tx.outbox.add({ kind: "email", email: "welcome", about: { userId } }));

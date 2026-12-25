@@ -15,7 +15,7 @@ Made by `pnpm --filter @hereabouts/adapters schema` from `db/migrations`. Do not
 
 **announcement**: **id**= uuid, roastery_id →roastery, about new_coffee/just_roasted/closed_days, product_id? →product, body text, written_by text, sent_at= timestamptz, sent_to? int4
 
-**audit_log**: **id**= int8, actor text, action text, target_kind text, target_id text, before? jsonb, after? jsonb, created_at= timestamptz
+**audit_log**: **id**= int8, actor text, action text, target_kind text, target_id text, before? jsonb, after? jsonb, created_at= timestamptz, because? text
 
 **auth_account**: **id** text, account_id text, provider_id text, user_id →auth_user, access_token? text, refresh_token? text, id_token? text, access_token_expires_at? timestamptz, refresh_token_expires_at? timestamptz, scope? text, password? text, created_at= timestamptz, updated_at= timestamptz
 
@@ -23,7 +23,7 @@ Made by `pnpm --filter @hereabouts/adapters schema` from `db/migrations`. Do not
 
 **auth_rate_limit**: **id** text, key text, count int4, last_request int8
 
-**auth_session**: **id** text, token text, user_id →auth_user, expires_at timestamptz, user_agent? text, ip_address? text, created_at= timestamptz, updated_at= timestamptz
+**auth_session**: **id** text, token text, user_id →auth_user, expires_at timestamptz, user_agent? text, ip_address? text, created_at= timestamptz, updated_at= timestamptz, with_passkey_at? timestamptz
 
 **auth_user**: **id** text, name= text, email text, email_verified= bool, image? text, created_at= timestamptz, updated_at= timestamptz
 
@@ -35,7 +35,7 @@ Made by `pnpm --filter @hereabouts/adapters schema` from `db/migrations`. Do not
 
 **bank_dispute**: **id**= uuid, checkout_id →checkout, order_id? →orders, stripe_dispute_id text, amount_cents int4, reason text, respond_by? timestamptz, status= open/sent/won/lost/accepted, evidence= jsonb, created_at= timestamptz, moved_cents= int4, answered_at? timestamptz, answered_by? text, closed_at? timestamptz, cost_on? roastery/platform
 
-**batch_stop**: **id**= uuid, roastery_id →roastery, product_id →product, roasted_on date, batch_numbers= _int2, kind quality/safety, stopped_by roastery/us/rule, actor? text, message text, stopped_at= timestamptz, told_at? timestamptz, choose_by? date, authority_told_at? timestamptz, reopened_at? timestamptz
+**batch_stop**: **id**= uuid, roastery_id →roastery, product_id →product, roasted_on date, batch_numbers= _int2, kind quality/safety, stopped_by roastery/us/rule, actor? text, message text, stopped_at= timestamptz, told_at? timestamptz, choose_by? date, authority_told_at? timestamptz, reopened_at? timestamptz, closed_by? text
 
 **batch_stop_order**: **batch_stop_id** →batch_stop, **order_id** →orders, bags int4, read_at? timestamptz, choice? new_bag/refund, chosen_by? customer/time, chosen_at? timestamptz
 
@@ -51,7 +51,7 @@ Made by `pnpm --filter @hereabouts/adapters schema` from `db/migrations`. Do not
 
 **call_count**: **key** text, **since** timestamptz, n= int4
 
-**carrier_claim**: **id**= uuid, shipment_id →shipment, kind lost/damaged, worth_cents int4, can_send_from date, send_until date, sent_at? timestamptz, answer? paid/refused, paid_cents? int4, answered_at? timestamptz
+**carrier_claim**: **id**= uuid, shipment_id →shipment, kind lost/damaged, worth_cents int4, can_send_from date, send_until date, sent_at? timestamptz, answer? paid/refused, paid_cents? int4, answered_at? timestamptz, sent_by? text
 
 **carrier_holiday**: **carrier**= text, **on_date** date, name text
 
@@ -67,7 +67,7 @@ Made by `pnpm --filter @hereabouts/adapters schema` from `db/migrations`. Do not
 
 **coffee_not_sold**: **id**= uuid, roastery_id →roastery, product_id? →product, on_date date, pounds numeric, because tasting/gift/burnt/too_old/other, added_by text, created_at= timestamptz
 
-**concern_report**: **id**= uuid, roastery_id →roastery, kind food_safety/false_date/identity/other, body text, email? citext, came_by= page/phone, handled_at? timestamptz, created_at= timestamptz
+**concern_report**: **id**= uuid, roastery_id →roastery, kind food_safety/false_date/identity/other, body text, email? citext, came_by= page/phone, handled_at? timestamptz, created_at= timestamptz, handled_by? text, outcome? text, answer? text
 
 **counter_item**: **id**= uuid, roastery_id →roastery, name text, price_cents int4, is_from= bool, photo_key? text, shown= bool, sort_order= int4, created_at= timestamptz
 
@@ -133,7 +133,7 @@ Made by `pnpm --filter @hereabouts/adapters schema` from `db/migrations`. Do not
 
 **listing_photo**: **id**= uuid, listing_id →listing, url text, source own/permission/roastery_upload, license_note? text, sort_order= int4, created_at= timestamptz
 
-**listing_report**: **id**= uuid, listing_id →listing, kind facts/closed_for_good/does_not_roast/old_price/remove_my_page, body? text, email? citext, created_at= timestamptz, handled_at? timestamptz, outcome? text
+**listing_report**: **id**= uuid, listing_id →listing, kind facts/closed_for_good/does_not_roast/old_price/remove_my_page, body? text, email? citext, created_at= timestamptz, handled_at? timestamptz, outcome? text, handled_by? text, answer? text
 
 **listing_suggestion**: **id**= uuid, name text, address text, web? text, person_name text, email citext, created_at= timestamptz, handled_at? timestamptz, listing_id? →listing, answer? text
 

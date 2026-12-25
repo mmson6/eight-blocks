@@ -4,6 +4,8 @@ export type RefusedCode =
   | "sign_in"
   | "card_declined"
   | "not_yours"
+  /** One of us has to show a passkey first. */
+  | "passkey_needed"
   | "not_found"
   | "too_late"
   | "changed_meanwhile"

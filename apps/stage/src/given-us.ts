@@ -147,7 +147,7 @@ export class GivenUs extends GivenShop {
       .orderBy("t.last_line_at", "desc")
       .limit(1)
       .executeTakeFirstOrThrow();
-    await this.deps.app.answerTalk(US.email, talk.id, { body, close });
+    await this.deps.app.ourLetters.answer(US, talk.id, { body, close, from: null });
     await this.deps.settle();
     return {};
   }

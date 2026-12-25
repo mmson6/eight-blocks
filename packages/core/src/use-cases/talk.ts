@@ -1,7 +1,7 @@
 import type { UnitOfWork } from "../ports/unit-of-work";
 import type { Clock } from "../shared/clock";
 import { NotFound, Refused } from "../shared/refused";
-import { SYSTEM, type Who } from "../shared/who";
+import type { Who } from "../shared/who";
 import type { OrderRecord, Person, Tx } from "./tx";
 
 // Talking with us (Web 3.35, 10.21, 11.2). One conversation about one thing, and everybody writes under their own name.
@@ -199,20 +199,6 @@ async function talkOfReport(
   await tx.talks.set(id, { solvedAt: now });
   return id;
 }
-
-/** We write back (Web 10.21). They get it by email too, with a link to the conversation. */
-export const makeAnswerTalk =
-  ({ unit, clock }: TalkDeps) =>
-  (by: string, talkId: string, o: { readonly body: string; readonly close: boolean }): Promise<void> =>
-    unit.run(SYSTEM, async (tx) => {
-      const now = clock.now();
-      const talk = await tx.talks.get(talkId);
-      const body = o.body.trim();
-      if (body.length === 0 || body.length > MOST) throw new Refused("invalid_request", { field: "body" });
-      await tx.talks.say(talk.id, { author: "us", authorId: by, body, at: now });
-      await tx.talks.set(talk.id, { status: o.close ? "closed" : "answered" });
-      await tx.outbox.add({ kind: "email", email: "our_answer", about: { talkId, at: now.toISOString() } });
-    });
 
 /** A line from the shop about an order (Web 7.14). The answer comes to us, and the shop never sees an address. */
 export const makeShopWrites =

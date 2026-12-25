@@ -47,6 +47,15 @@ function whyRefund(o: OrderForMail, about: About, kind: string | null): string {
       return "Your box did not reach you.";
     case "not_my_taste":
       return "It was not your taste, and we pay for that once. Keep the coffee, or give it to someone who likes it.";
+    // One of us sent it back by hand (Web 10.4).
+    case "shop_mistake":
+      return `Something was not right with your order at ${o.shop}. Sorry about that.`;
+    case "carrier":
+      return "The mail lost or damaged your box. Sorry about that.";
+    case "cancelled":
+      return `Your order at ${o.shop} is cancelled.`;
+    case "taste":
+      return "It was not your taste, and we pay for that once. Keep the coffee, or give it to someone who likes it.";
     case "discount_missing":
       return `The first-order discount at ${o.shop} was missing. Sorry!`;
     case "felt_ill":
@@ -342,10 +351,38 @@ const talkMail =
           body: line.body,
           url,
           about: order ? `your order ${order.number}` : "your question",
+          weBegan: t.about === "from_us" && !order,
         }),
       },
     ];
   };
+
+/** What we answer to a report about a page, or to a concern about a shop. Only if they left an email. */
+const letterAnswered: WriteMail = async ({ trx }, about) => {
+  const row =
+    about.kind === "concern"
+      ? await trx
+          .selectFrom("concern_report as x")
+          .innerJoin("roastery as r", "r.id", "x.roastery_id")
+          .select(["x.id", "x.email", "x.answer", "r.name"])
+          .where("x.id", "=", about.id ?? "")
+          .executeTakeFirst()
+      : await trx
+          .selectFrom("listing_report as x")
+          .innerJoin("listing as l", "l.id", "x.listing_id")
+          .select(["x.id", "x.email", "x.answer", "l.name"])
+          .where("x.id", "=", about.id ?? "")
+          .executeTakeFirst();
+  if (!row?.email || !row.answer) return [];
+  return [
+    {
+      to: row.email,
+      key: `letter_answered:${row.id}`,
+      timeZone: OUR_TIME_ZONE,
+      mail: mails.ourAnswer({ body: row.answer, url: null, about: row.name }),
+    },
+  ];
+};
 
 export const problemMails = {
   refund: refundMail,
@@ -356,5 +393,6 @@ export const problemMails = {
   do_not_drink: doNotDrink,
   batch_not_right: batchNotRight,
   our_answer: talkMail("us"),
+  letter_answered: letterAnswered,
   line_from_shop: talkMail("roastery"),
 } satisfies Record<string, WriteMail>;

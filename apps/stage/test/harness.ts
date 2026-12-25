@@ -82,6 +82,13 @@ export async function startStage(env: NodeJS.ProcessEnv = {}) {
       const { person } = await stage.given.signedIn({ email });
       return browser().signIn(person);
     },
+    /** One of us, with a passkey shown. */
+    async us(who: "mike" | "jamie" = "mike"): Promise<Browser> {
+      const { person } = await stage.given.signedIn({ email: `${who}@hereabouts.example` });
+      const b = await browser().signIn(person);
+      await stage.world.showedPasskey(person.id);
+      return b;
+    },
     /** Which emails somebody got, the first one first. */
     mailsTo: async (to: string) => (await stage.given.mails({ to })).map((m) => m.template ?? "").reverse(),
     /** What stands on each account for this payment, without zeros. */

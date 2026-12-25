@@ -39,13 +39,16 @@ export class Given {
   }
 
   /** Somebody with an account, and the cookies of a browser in which they are signed in. */
-  async signedIn({ email, name }: { email?: string; name?: string } = {}) {
+  /** Signed in. `passkey`: one of us, who has shown it a moment ago. */
+  async signedIn({ email, name, passkey }: { email?: string; name?: string; passkey?: boolean } = {}) {
     const { world, app } = this.deps;
     const known = email ? await world.personBy(email) : null;
     const person = known ?? (await world.person({ ...(email ? { email } : {}), ...(name ? { name } : {}) }));
     const { auth } = app.signIn as unknown as { auth: { $context: Promise<TestContext> } };
     const { test } = await auth.$context;
-    return { person, cookies: [...(await test.getCookies({ userId: person.id }))] };
+    const cookies = [...(await test.getCookies({ userId: person.id }))];
+    if (passkey) await world.showedPasskey(person.id);
+    return { person, cookies };
   }
 
   /** The emails that went out, the newest first. */

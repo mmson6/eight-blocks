@@ -12,7 +12,11 @@ export interface Entered {
   /** Only behind the doors of a shop. */
   readonly shop: { readonly id: string; readonly role: Role } | null;
   /** Only behind our own doors. */
-  readonly us: { readonly can: "everything" | "answer_customers"; readonly email: string } | null;
+  readonly us: {
+    readonly can: "everything" | "answer_customers";
+    readonly email: string;
+    readonly name: string;
+  } | null;
 }
 
 export const GUEST_COOKIE = "hb_guest";
@@ -39,6 +43,11 @@ const SHOP_ROLES: Readonly<Partial<Record<Door, readonly Role[]>>> = {
   member: ["owner", "manager", "staff", "accountant"],
   numbers: ["owner", "manager", "accountant"],
 };
+
+/** So long a passkey opens our own doors (Web 10.18). The next morning we ask for it again. */
+const PASSKEY_HOURS = 12;
+export const passkeyIsFresh = (me: SignedIn, now: Date): boolean =>
+  me.withPasskeyAt !== null && now.getTime() - me.withPasskeyAt.getTime() < PASSKEY_HOURS * 3_600_000;
 
 /**
  * Every door asks who is there, and lets nobody in by accident: an endpoint names its door, and a name this
@@ -90,9 +99,15 @@ export async function enter(app: App, door: Door, request: FastifyRequest): Prom
       const staff = me ? await app.people.ourStaff(me.email) : null;
       // Who is not one of us does not even learn that there is a door.
       if (!me || !staff) throw new NotFound("page");
+      if (!passkeyIsFresh(me, app.clock.now())) throw new Refused("passkey_needed");
       if (door === "us_everything" && staff.can !== "everything")
         throw new Refused("not_yours", { needs: door });
-      return { who: { kind: "system" }, me, shop: null, us: { can: staff.can, email: me.email } };
+      return {
+        who: { kind: "system" },
+        me,
+        shop: null,
+        us: { can: staff.can, email: me.email, name: staff.name },
+      };
     }
 
     default: {

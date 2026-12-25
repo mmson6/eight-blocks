@@ -110,6 +110,15 @@ export class World {
     return person;
   }
 
+  /** Every session of this person was proven with a passkey just now. */
+  async showedPasskey(userId: string): Promise<void> {
+    await this.db
+      .updateTable("auth_session")
+      .set({ with_passkey_at: this.clock.now() })
+      .where("user_id", "=", userId)
+      .execute();
+  }
+
   async personBy(email: string): Promise<PersonInWorld | null> {
     const found = await this.db
       .selectFrom("auth_user")
@@ -125,6 +134,20 @@ export class World {
     // The first ten shops are partners: 20% of a first order, 10% of the ones after it.
     for (const s of o.shops) await this.shop(s, { plan: "partner" });
     for (const l of o.listings) await this.listing(l);
+    await this.ourPeople();
+  }
+
+  /** Our own people of the designs: one of them may do everything (Web 10.17). */
+  private async ourPeople() {
+    const added = { added_by: "migration", added_at: this.clock.now(), passkey_since: this.clock.now() };
+    await this.db
+      .insertInto("our_staff")
+      .values([
+        { email: "mike@hereabouts.example", name: "Mike Son", can: "everything", ...added },
+        { email: "jamie@hereabouts.example", name: "Jamie Cole", can: "answer_customers", ...added },
+      ])
+      .onConflict((c) => c.doNothing())
+      .execute();
   }
 
   /** A roastery that has not joined. */

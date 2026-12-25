@@ -230,11 +230,13 @@ export function ourAnswer(d: {
   /** null: there is no page of this conversation for them. */
   readonly url: string | null;
   readonly about: string;
+  /** They did not ask. We began. */
+  readonly weBegan?: boolean;
 }): Mail {
   return {
-    subject: `About ${d.about}`,
+    subject: d.weBegan ? "A line from Hereabouts" : `About ${d.about}`,
     blocks: [
-      { title: "Our answer." },
+      { title: d.weBegan ? "A line from us." : "Our answer." },
       ...d.body.split(/\n{2,}/).map((text) => ({ text })),
       d.url
         ? { button: "Write back", to: d.url, quiet: true as const }

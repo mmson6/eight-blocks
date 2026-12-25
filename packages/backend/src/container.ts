@@ -35,7 +35,6 @@ import {
   makeAnswerOpening,
   makeAnswerQuestion,
   makeAnswerStoreChange,
-  makeAnswerTalk,
   makeAskAboutDisputes,
   makeAskAboutLateBoxes,
   makeAskDetails,
@@ -103,6 +102,7 @@ import {
   makeLookAgain,
   makeLookAtBag,
   makeLookAtDaysOff,
+  makeLookAtHandRefund,
   makeLookAtImport,
   makeLookAtMove,
   makeLookAtProblem,
@@ -123,6 +123,9 @@ import {
   makeOpenReceipt,
   makeOpenRoastsAhead,
   makeOpenShops,
+  makeOurLetters,
+  makeOurPeople,
+  makeOurStaff,
   makePauseShop,
   makePauses,
   makePay,
@@ -135,6 +138,7 @@ import {
   makeQuoteCommission,
   makeReadLabel,
   makeReceiptAgain,
+  makeRefundByHand,
   makeRemindPickups,
   makeRemindUs,
   makeRemoveMember,
@@ -274,7 +278,7 @@ const parts = {
 
   // Signing in
   signInEvents: makeSignInEvents,
-  signIn: ({ config, signInEvents, signInPlugins }: SignInDeps) =>
+  signIn: ({ config, clock, signInEvents, signInPlugins }: SignInDeps) =>
     makeSignIn(
       {
         databaseUrl: config.databaseUrl,
@@ -282,6 +286,7 @@ const parts = {
         secret: config.authSecret,
         google: config.google ?? undefined,
         apple: config.apple ?? undefined,
+        now: () => clock.now(),
         ...(signInPlugins ? { plugins: signInPlugins } : {}),
       },
       signInEvents,
@@ -290,6 +295,13 @@ const parts = {
   // A person with an account
   me: makeMe,
   goodbye: makeGoodbye,
+
+  // What we do ourselves
+  ourStaff: makeOurStaff,
+  ourPeople: makeOurPeople,
+  ourLetters: makeOurLetters,
+  lookAtHandRefund: makeLookAtHandRefund,
+  refundByHand: makeRefundByHand,
 
   // Buying
   quoteCommission: makeQuoteCommission,
@@ -464,7 +476,6 @@ const parts = {
   // Talking with us
   writeToUs: makeWriteToUs,
   wasItAllRight: makeWasItAllRight,
-  answerTalk: makeAnswerTalk,
   shopWrites: makeShopWrites,
   sendPicture: makeSendPicture,
   sendPaper: makeSendPaper,
@@ -517,6 +528,7 @@ const parts = {
 
 interface SignInDeps {
   readonly config: Config;
+  readonly clock: Clock;
   readonly signInEvents: ReturnType<typeof makeSignInEvents>;
   readonly signInPlugins: SignInSettings["plugins"];
 }

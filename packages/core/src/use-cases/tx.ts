@@ -33,6 +33,10 @@ import type { OpenChoice } from "./orders/choose";
 import type { RefundReason } from "./orders/money-back";
 import type { NotAgainBecause } from "./orders/more";
 import type { PostageBecause, RoastRecord } from "./orders/moving";
+import type { OurLetters } from "./ours/letters";
+import type { OurLog } from "./ours/log";
+import type { OurCustomers } from "./ours/people";
+import type { OurStaff } from "./ours/staff";
 import type { PricedOrder, ShopWish } from "./price-bag";
 import type { NewReport, ReportRecord, ReportStatus } from "./problems/report";
 import type { ShopAnswer } from "./problems/shop-side";
@@ -103,6 +107,11 @@ export interface Tx {
   readonly notices: Notices;
   /** The owner's numbers (`use-cases/numbers`). Our own code cannot read them. */
   readonly numbers: Numbers;
+  /** What we do ourselves (`use-cases/ours`). */
+  readonly ourLog: OurLog;
+  readonly ourStaff: OurStaff;
+  readonly ourCustomers: OurCustomers;
+  readonly ourLetters: OurLetters;
   readonly outbox: Outbox;
 }
 

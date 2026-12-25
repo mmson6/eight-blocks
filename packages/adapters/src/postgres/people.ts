@@ -27,15 +27,21 @@ export function makePeople(db: Database) {
       }),
 
     /** One of our own people, and what they may do (Web 10.17). */
-    ourStaff: (email: string): Promise<{ readonly can: "everything" | "answer_customers" } | null> =>
+    ourStaff: (
+      email: string,
+    ): Promise<{
+      readonly name: string;
+      readonly can: "everything" | "answer_customers";
+      readonly hasPasskey: boolean;
+    } | null> =>
       withActor(db, { kind: "system" }, async (trx) => {
         const row = await trx
           .selectFrom("our_staff")
-          .select("can")
+          .select(["name", "can", "passkey_since"])
           .where("email", "=", email)
           .where("removed_at", "is", null)
           .executeTakeFirst();
-        return row ?? null;
+        return row ? { name: row.name, can: row.can, hasPasskey: row.passkey_since !== null } : null;
       }),
 
     /** hereabouts.coffee/bluedoor. Only shops that are here have such an address. */

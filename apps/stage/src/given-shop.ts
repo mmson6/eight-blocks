@@ -364,10 +364,12 @@ export class GivenShop extends Given {
     wants,
     note,
     answers,
+    bags = 1,
   }: {
     number: string;
     kind: ProblemKind;
     wants?: "new_bag" | "refund";
+    bags?: number;
     note?: string;
     answers?: Record<string, string>;
   }) {
@@ -381,7 +383,7 @@ export class GivenShop extends Given {
     const answer = await this.deps.app.reportProblem(who, number, {
       kind,
       itemId: null,
-      bags: 1,
+      bags,
       wants: wants ?? null,
       note: note ?? null,
       uploads: [],
