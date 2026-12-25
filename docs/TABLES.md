@@ -43,7 +43,7 @@ Made by `pnpm --filter @hereabouts/adapters schema` from `db/migrations`. Do not
 
 **brew_log**: **id**= uuid, shelf_bag_id →shelf_bag, user_id text, method text, coffee_g numeric, water_g int4, seconds? int4, verdict? sour/right/bitter, note? text, created_at= timestamptz
 
-**brew_recipe**: **product_id** →product, **method** v60/chemex/french_press/aeropress/espresso/drip/cold_brew, coffee_g numeric, water_g int4, water_c? int2, grind? fine/medium_fine/medium/coarse, steps= jsonb, updated_at= timestamptz
+**brew_recipe**: **product_id** →product, **method** v60/chemex/french_press/aeropress/espresso/drip/cold_brew, coffee_g numeric, water_g int4, water_c? numeric, grind? fine/medium_fine/medium/coarse, steps= jsonb, updated_at= timestamptz
 
 **calendar_feed**: **id**= uuid, roastery_id →roastery, user_id text, token_hash text, created_at= timestamptz, revoked_at? timestamptz
 
@@ -273,7 +273,7 @@ Made by `pnpm --filter @hereabouts/adapters schema` from `db/migrations`. Do not
 
 **store_change**: **id**= uuid, roastery_id →roastery, product_id? →product, import_ref text, kind price/sold_out/back/new_coffee/gone, here? jsonb, there jsonb, status= waiting/taken/not_now/outdated, decided_by? text, decided_at? timestamptz, found_at= timestamptz
 
-**store_link**: **roastery_id** →roastery, kind= shopify_feed, url text, looks_every_night= bool, take_price_up_to_cents? int4, last_looked_at? timestamptz, last_error? text, created_at= timestamptz
+**store_link**: **roastery_id** →roastery, kind= shopify_feed, url text, looks_every_night= bool, take_price_up_to_cents? int4, last_looked_at? timestamptz, last_error? text, created_at= timestamptz, silent_nights= int4
 
 **stripe_customer**: **user_id** text, stripe_customer_id text, created_at= timestamptz
 

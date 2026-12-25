@@ -105,8 +105,11 @@ export function ready(o: OrderInMail, directionsUrl: string, why?: "longer" | "w
   return {
     subject: `Your coffee is ready at ${o.shop}`,
     blocks: [
-      { title: "Ready when you are." },
+      { title: why === "longer" ? "You have more time." : "Ready when you are." },
       ...(why === "wrong_tap" ? [{ text: "That was a wrong tap: your bag is still on the shelf." }] : []),
+      ...(why === "longer" && o.holdUntil
+        ? [{ text: `Your bag waits for you until ${w.longDay(o.holdUntil)}.` }]
+        : []),
       { text: `Say your name at the counter: **${o.name}**.` },
       {
         facts: [

@@ -1,14 +1,14 @@
 import { closeInTaste } from "../../catalog/taste";
 import { arrival } from "../../orders/arrival";
 import { CHOICES, type ChoiceOption } from "../../orders/choices";
-import { holdLonger } from "../../orders/hold";
+import { holdLonger, nextOpenDay } from "../../orders/hold";
 import type { Address } from "../../ports/shipping-labels";
 import { boxOf } from "../../pricing/parcel";
 import { atLocal, localTime } from "../../shared/local-time";
 import { cents } from "../../shared/money";
-import { addDays, type PlainDate } from "../../shared/plain-date";
+import { addDays, daysBetween, type PlainDate } from "../../shared/plain-date";
 import { NotFound, Refused } from "../../shared/refused";
-import { boxPrice, forLists, type MenuCoffee, openDaysOf } from "../menu";
+import { boxPrice, forLists, type MenuCoffee, type MenuShop, openDaysOf } from "../menu";
 import type { By, OrderRecord, Tx } from "../tx";
 import type { OpenChoice } from "./choose";
 import { may } from "./may";
@@ -289,3 +289,32 @@ export async function offersFor(
 
 /** The evening of a day at a shop: until then a customer can answer. */
 export const eveningOf = (day: PlainDate, timeZone: string): Date => atLocal(day, 18 * 60, timeZone);
+
+/** When pickup starts and boxes leave after a roast went to another day: as many days later, on an open day. */
+export function timesOn(
+  roast: {
+    readonly roastOn: PlainDate;
+    readonly orderBy: Date;
+    readonly pickupFrom: Date;
+    readonly boxesLeaveAt: Date;
+  },
+  to: PlainDate,
+  shop: MenuShop,
+): { readonly orderBy: Date; readonly pickupFrom: Date; readonly boxesLeaveAt: Date } {
+  const days = daysBetween(roast.roastOn, to);
+  const shift = (at: Date, open: boolean): Date => {
+    const local = localTime(at, shop.timeZone);
+    const day = addDays(local.day, days);
+    const hours = openDaysOf(shop);
+    return atLocal(
+      open && hours.weekdays.length > 0 ? nextOpenDay(day, hours) : day,
+      local.minutes,
+      shop.timeZone,
+    );
+  };
+  return {
+    orderBy: shift(roast.orderBy, false),
+    pickupFrom: shift(roast.pickupFrom, true),
+    boxesLeaveAt: shift(roast.boxesLeaveAt, false),
+  };
+}

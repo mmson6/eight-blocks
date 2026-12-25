@@ -2,7 +2,14 @@ import cookie from "@fastify/cookie";
 import swagger from "@fastify/swagger";
 import type { App } from "@hereabouts/backend";
 import { codeForStatus, ERROR_STATUS, type ErrorCode, type ErrorResponse } from "@hereabouts/contracts";
-import { HelperSilent, LARGEST_FILE, PricingConfigError, Refused, type RefusedCode } from "@hereabouts/core";
+import {
+  HelperSilent,
+  LARGEST_FILE,
+  LARGEST_SHEET,
+  PricingConfigError,
+  Refused,
+  type RefusedCode,
+} from "@hereabouts/core";
 import Fastify, {
   type FastifyBaseLogger,
   type FastifyError,
@@ -23,6 +30,8 @@ import { findingRoutes } from "./routes/finding";
 import { machineRoutes } from "./routes/machines";
 import { opsRoutes } from "./routes/ops";
 import { orderRoutes } from "./routes/orders";
+import { placeRoutes } from "./routes/place";
+import { shelfRoutes } from "./routes/shelf";
 import { workRoutes } from "./routes/work";
 
 declare module "fastify" {
@@ -88,6 +97,13 @@ export async function buildServer({ app, close, logger }: BuildServerOptions) {
   server.addContentTypeParser(
     /^(image\/|application\/octet-stream)/,
     { parseAs: "buffer", bodyLimit: LARGEST_FILE },
+    (_request, bytes, done) => done(null, bytes),
+  );
+
+  // The same for a file of a shop system. The website sends every CSV and Excel file under this one name.
+  server.addContentTypeParser(
+    "application/x-sheet",
+    { parseAs: "buffer", bodyLimit: LARGEST_SHEET },
     (_request, bytes, done) => done(null, bytes),
   );
 
@@ -174,6 +190,8 @@ export async function buildServer({ app, close, logger }: BuildServerOptions) {
   buyingRoutes(open, app);
   orderRoutes(open, app);
   workRoutes(open, app);
+  shelfRoutes(open, app);
+  placeRoutes(open, app);
 
   server.get("/openapi.json", { schema: { hide: true } }, () => server.swagger());
   server.addHook("onClose", close);

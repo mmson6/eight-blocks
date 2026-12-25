@@ -26,7 +26,11 @@ export interface SampleCoffee {
     readonly coffee: number;
     readonly water: number;
     readonly celsius: number;
-    readonly steps: readonly string[];
+    readonly steps: readonly {
+      readonly at_s: number;
+      readonly pour_to_g: number | null;
+      readonly text: string;
+    }[];
   };
 }
 
@@ -132,9 +136,10 @@ export const BLUE_DOOR: SampleShop = {
         water: 250,
         celsius: 95,
         steps: [
-          "Pour 45 g and wait 40 seconds.",
-          "Pour to 150 g, then to 250 g.",
-          "It should finish near 2:45.",
+          { at_s: 0, pour_to_g: 45, text: "Pour 45 g and stir once" },
+          { at_s: 40, pour_to_g: 150, text: "Pour slowly to 150 g" },
+          { at_s: 80, pour_to_g: 250, text: "Pour to 250 g" },
+          { at_s: 165, pour_to_g: null, text: "Done. Swirl and wait two minutes" },
         ],
       },
     },

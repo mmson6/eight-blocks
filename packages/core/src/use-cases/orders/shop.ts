@@ -3,14 +3,14 @@ import { holdUntil } from "../../orders/hold";
 import { UNDO_MINUTES } from "../../orders/transitions";
 import type { UnitOfWork } from "../../ports/unit-of-work";
 import type { Clock } from "../../shared/clock";
-import { atLocal, localTime } from "../../shared/local-time";
+import { localTime } from "../../shared/local-time";
 import { addDays, daysBetween, type PlainDate } from "../../shared/plain-date";
 import { NotFound, Refused } from "../../shared/refused";
 import type { Who } from "../../shared/who";
 import { openDaysOf } from "../menu";
 import type { By, OrderRecord, Tx } from "../tx";
 import { may } from "./may";
-import { arrivesAt, eveningOf, moveTo, offersFor } from "./moving";
+import { arrivesAt, eveningOf, moveTo, offersFor, timesOn } from "./moving";
 
 // What a shop does with its orders, in the order of a day: roast, set aside, hand over. Each tap can come twice, late,
 // or after the customer was faster.
@@ -124,20 +124,16 @@ export const makeMoveRoast =
       const shop = orders[0]?.shop ?? (await tx.roasts.shopOf(roastId));
       const today = localTime(now, shop.timeZone).day;
       if (to.on < today || to.on === roast.roastOn) throw new Refused("invalid_request", { field: "on" });
-      const days = daysBetween(roast.roastOn, to.on);
-      const shift = (at: Date): Date => {
-        const local = localTime(at, shop.timeZone);
-        return atLocal(addDays(local.day, days), local.minutes, shop.timeZone);
-      };
+      const times = timesOn(roast, to.on, shop);
       // There may be a roast on that day already. Then the bags go into that one.
       const there = await tx.roasts.on(m.shopId, to.on);
       const target =
         there ??
         (await tx.roasts.move(roast.id, {
           roastOn: to.on,
-          orderBy: later(shift(roast.orderBy), now),
-          pickupFrom: shift(roast.pickupFrom),
-          boxesLeaveAt: shift(roast.boxesLeaveAt),
+          orderBy: later(times.orderBy, now),
+          pickupFrom: times.pickupFrom,
+          boxesLeaveAt: times.boxesLeaveAt,
           reason: to.reason === "bad_batch" ? "other" : to.reason,
           note: to.reason === "other" || to.reason === "bad_batch" ? shopSays : null,
           at: now,

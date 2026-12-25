@@ -31,6 +31,15 @@ export interface BagResult {
   readonly leftBps: number;
 }
 
+/**
+ * What their register and their website take from a card, until the shop has typed its own (Web 18.6): Square in
+ * person and Shopify online, read on 2026-12-23 (docs/NUMBERS.md, part 2).
+ */
+export const USUAL_CARD_RATE = {
+  counter: { rateBps: 260, fixed: cents(15) },
+  website: { rateBps: 290, fixed: cents(30) },
+} as const;
+
 /** Pounds of green coffee needed for `grams` of roasted coffee. */
 export function greenLbFor(grams: number, lossBps: number): number {
   assertBps(lossBps);
@@ -38,10 +47,20 @@ export function greenLbFor(grams: number, lossBps: number): number {
   return grams / GRAMS_PER_LB / (1 - lossBps / 10_000);
 }
 
+/** What the beans in it cost, before the roaster took its part. */
+export const beansCost = (grams: number, lossBps: number, greenCentsPerLb: Cents): Cents =>
+  cents(Math.round(greenLbFor(grams, lossBps) * greenCentsPerLb));
+
 /** "Where does the price of this bag go?" The parts always add up to the price. */
-export function leftPerBag(input: BagInput): BagResult {
+export const leftPerBag = ({ grams, lossBps, greenCentsPerLb, ...rest }: BagInput): BagResult =>
+  leftOf({ ...rest, beansCents: beansCost(grams, lossBps, greenCentsPerLb) });
+
+/** The same for anything with one price, such as a set of three coffees (Web 8.21). */
+export function leftOf(
+  input: Omit<BagInput, "grams" | "lossBps" | "greenCentsPerLb"> & { readonly beansCents: Cents },
+): BagResult {
   if (input.priceCents <= 0) throw new RangeError("A bag needs a price above zero");
-  const beans = cents(Math.round(greenLbFor(input.grams, input.lossBps) * input.greenCentsPerLb));
+  const beans = input.beansCents;
   const card = cents(applyRate(input.priceCents, input.cardRateBps) + input.cardFixedCents);
   const commission = applyRate(input.priceCents, input.commissionBps);
   const left = cents(

@@ -1,3 +1,4 @@
+import { writeCosts } from "@hereabouts/backend/testing";
 import type { BoxNews, Member, ProblemKind, ShopReason } from "@hereabouts/core";
 import { plainDate } from "@hereabouts/core";
 import { Given } from "./given";
@@ -34,6 +35,27 @@ export class GivenShop extends Given {
       .where("x.roast_on", "=", plainDate(on))
       .executeTakeFirstOrThrow();
     return r.id;
+  }
+
+  /** What a shop pays for green, bags and cards, so its pages can say what a bag leaves. */
+  async costs({ shop = "blue-door" }: { shop?: string } = {}) {
+    const { db } = this.deps.world;
+    const { userId, shopId } = await this.member(shop);
+    const rows = await db
+      .selectFrom("product as p")
+      .innerJoin("product_variant as v", "v.product_id", "p.id")
+      .innerJoin("product_photo as f", "f.product_id", "p.id")
+      .select(["p.id", "v.id as size", "v.size_label", "f.file_key"])
+      .where("p.roastery_id", "=", shopId)
+      .execute();
+    const coffees: Record<string, { id: string; sizes: Record<string, string> }> = {};
+    for (const r of rows) {
+      const key = r.file_key.replace(/^demo\/|\.jpg$/g, "");
+      coffees[key] ??= { id: r.id, sizes: {} };
+      coffees[key].sizes[r.size_label] = r.size;
+    }
+    await writeCosts(db, { id: shopId, coffees }, userId);
+    return {};
   }
 
   /** "All roasted", at 9:20 in the morning of that day, and the ten minutes for an undo are over. */

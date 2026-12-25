@@ -37,6 +37,7 @@ import { type Scoped, withActor } from "../actor";
 import type { Database } from "../database";
 import { loadMenu, loadShops, minutesOf } from "../menu";
 import { asSystem } from "../roles";
+import { stepsFrom } from "../stores/catalog";
 import { shoppingStore } from "../stores/shopping";
 
 // What the pages of the shop show. Everything here is public, except the part for somebody who is signed in.
@@ -918,16 +919,13 @@ export function makeShopPages({ database: db, clock, fileUrl }: ReadShopDeps) {
       .limit(1)
       .executeTakeFirst();
     if (!r) return null;
-    const steps = Array.isArray(r.steps) ? r.steps : [];
     return {
       method: r.method,
       coffeeGrams: Number(r.coffee_g),
       waterGrams: r.water_g,
-      waterCelsius: r.water_c,
+      waterCelsius: r.water_c === null ? null : Number(r.water_c),
       grind: r.grind,
-      steps: steps.flatMap((s): string[] =>
-        typeof s === "string" ? [s] : typeof s === "object" && s && "says" in s ? [String(s.says)] : [],
-      ),
+      steps: stepsFrom(r.steps).map(({ at, text }) => ({ at, text })),
     };
   }
 

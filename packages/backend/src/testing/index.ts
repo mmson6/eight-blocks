@@ -1,9 +1,26 @@
-import { createDatabase, makePictures, makePostgresFeePlanReader, makeSecrets } from "@hereabouts/adapters";
-import { FakeAlarm, FakeClock, FakeFiles, FakeLabels, FakeMailbox, FakePayments } from "@hereabouts/testing";
+import {
+  createDatabase,
+  makePictures,
+  makePostgresFeePlanReader,
+  makeSecrets,
+  makeSheets,
+} from "@hereabouts/adapters";
+import {
+  FakeAlarm,
+  FakeClock,
+  FakeFiles,
+  FakeGeocoder,
+  FakeLabelReader,
+  FakeLabels,
+  FakeMailbox,
+  FakePayments,
+  FakeTheirStore,
+} from "@hereabouts/testing";
 import { loadConfig } from "../config";
 import type { Outside } from "../container";
 import { DESIGN_DAY } from "./samples";
 
+export * from "./business";
 export * from "./samples";
 export * from "./world";
 
@@ -14,6 +31,9 @@ export interface FakeOutside extends Outside {
   readonly mailbox: FakeMailbox;
   readonly files: FakeFiles;
   readonly alarm: FakeAlarm;
+  readonly geocoder: FakeGeocoder;
+  readonly theirStore: FakeTheirStore;
+  readonly labelReader: FakeLabelReader;
 }
 
 /** Everything outside is a working fake, except the database. It is always a real one. */
@@ -39,6 +59,11 @@ export function fakeOutside(o: {
     files: new FakeFiles(config.filesUrl),
     pictures: makePictures(),
     alarm: new FakeAlarm(),
+    geocoder: new FakeGeocoder(),
+    theirStore: new FakeTheirStore(),
+    // Nothing but bytes goes in, so the real one is no trouble in a test.
+    sheets: makeSheets(),
+    labelReader: new FakeLabelReader(),
     signInPlugins: o.signInPlugins,
   };
 }

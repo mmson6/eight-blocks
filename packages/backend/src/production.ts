@@ -1,12 +1,16 @@
 import {
   createDatabase,
+  makeCensusGeocoder,
   makeEasyPostLabels,
+  makeLabelReader,
   makePictures,
   makePostgresFeePlanReader,
   makeR2Files,
   makeResendMailbox,
   makeSecrets,
+  makeSheets,
   makeStripePayments,
+  makeTheirStore,
   makeWebhookAlarm,
   systemClock,
 } from "@hereabouts/adapters";
@@ -41,6 +45,10 @@ export function productionOutside(config: Config): Outside {
     files: makeR2Files({ ...r2, publicUrl: config.filesUrl }),
     pictures: makePictures(),
     alarm: makeWebhookAlarm(alarmUrl),
+    geocoder: makeCensusGeocoder(),
+    theirStore: makeTheirStore(),
+    sheets: makeSheets(),
+    labelReader: makeLabelReader(config.claude),
     signInPlugins: undefined,
   };
 }

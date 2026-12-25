@@ -5,10 +5,14 @@ import { asSystem } from "./roles";
 import { askStore } from "./stores/asks";
 import { bookStore, outboxStore } from "./stores/books";
 import { boxStore } from "./stores/boxes";
+import { catalogStore } from "./stores/catalog";
 import { checkoutStore } from "./stores/checkouts";
 import { choiceStore } from "./stores/choices";
+import { dayStore } from "./stores/days";
 import { guestStore } from "./stores/guests";
+import { importStore, ownStoreStore } from "./stores/imports";
 import { orderStore } from "./stores/orders";
+import { goodStore, placeStore } from "./stores/places";
 import { problemStore, stopStore } from "./stores/problems";
 import { postageStore, refundStore } from "./stores/refunds";
 import { roastStore } from "./stores/roasts";
@@ -59,6 +63,12 @@ export function makeTx(trx: Scoped, who: Who, clock: Clock, secrets: Secrets): T
     books: bookStore(trx),
     asks: askStore(trx),
     guests: guestStore(trx),
+    catalog: catalogStore(trx),
+    days: dayStore(trx, who, now),
+    places: placeStore(trx, who, now),
+    goods: goodStore(trx),
+    imports: importStore(trx, who, now),
+    stores: ownStoreStore(trx, who),
     outbox: outboxStore(trx, now),
   };
 }

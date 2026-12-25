@@ -1473,3 +1473,24 @@
     display: none !important;
   }
 }
+
+/* The steps of a recipe, with the clock in front. */
+.timed {
+  margin: 6px 0 0;
+  padding: 0;
+  list-style: none;
+  display: grid;
+  gap: 4px;
+  font-size: 17px;
+  line-height: 1.5;
+}
+
+.timed li {
+  display: grid;
+  grid-template-columns: 52px 1fr;
+}
+
+.timed li > span:first-child {
+  color: var(--color-ink-muted);
+  font-variant-numeric: tabular-nums;
+}

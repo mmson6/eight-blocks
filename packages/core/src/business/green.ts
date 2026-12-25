@@ -64,3 +64,25 @@ export function greenPlan(input: GreenInput): GreenPlan {
     suggestCents: cents(Math.round(suggestLb * input.centsPerLb)),
   };
 }
+
+export interface GreenArrived {
+  readonly pounds: number;
+  readonly centsPerLb: Cents;
+  readonly arrivedOn: PlainDate;
+}
+
+/**
+ * What a pound costs that goes into the roaster now: first in, first out. `onHandLb` null: nobody counted or weighed,
+ * so the price they paid last stands for it.
+ */
+export function greenPriceNow(arrived: readonly GreenArrived[], onHandLb: number | null): Cents | null {
+  const newestFirst = [...arrived].sort((a, b) => (a.arrivedOn < b.arrivedOn ? 1 : -1));
+  let price = newestFirst[0]?.centsPerLb ?? null;
+  let left = onHandLb ?? 0;
+  for (const bought of newestFirst) {
+    if (left <= 0) break;
+    price = bought.centsPerLb;
+    left -= bought.pounds;
+  }
+  return price;
+}

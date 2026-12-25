@@ -215,7 +215,8 @@ export class World {
         payouts_enabled: true,
         accepts_orders: true,
         stripe_account_id: `acct_${slug}`,
-        claimed_at: this.clock.now(),
+        // Long ago, so their page is no longer in its first week.
+        claimed_at: new Date("2026-06-01T15:00:00Z"),
         ...o.change,
       })
       .returning("id")

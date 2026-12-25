@@ -1,5 +1,5 @@
-import { shopPeople } from "@hereabouts/adapters";
-import { addDays, KEEP_AFTER_HOLD_DAYS, localTime, payoutDay } from "@hereabouts/core";
+import { ownStoreStore, shopPeople } from "@hereabouts/adapters";
+import { addDays, KEEP_AFTER_HOLD_DAYS, localTime, payoutDay, type StoreDifference } from "@hereabouts/core";
 import * as mails from "@hereabouts/emails";
 import * as w from "@hereabouts/words";
 import type { MailContext, WriteMail } from "./mail-room";
@@ -232,7 +232,37 @@ const ordersPaused: WriteMail = async (context, about) => {
   }));
 };
 
+const storeChanged: WriteMail = async (context, about) => {
+  const { trx } = context;
+  const shop = await trx
+    .selectFrom("roastery")
+    .select(["id", "slug", "timezone"])
+    .where("id", "=", about.roasteryId ?? "")
+    .executeTakeFirst();
+  if (!shop) return [];
+  const waiting = (await ownStoreStore(trx, { kind: "system" }).waiting(shop.id)).map((c) => c.difference);
+  if (waiting.length === 0) return [];
+  const names = (kind: StoreDifference["kind"]) => [
+    ...new Set(waiting.flatMap((d) => (d.kind === kind && d.kind !== "new_coffee" ? [d.name] : []))),
+  ];
+  const people = await shopPeople(trx, shop.id, null, ["owner", "manager"]);
+  return people.map((p) => ({
+    to: p.email,
+    key: `store_changed:${shop.id}:${about.at}`,
+    timeZone: shop.timezone,
+    mail: mails.storeChanged({
+      prices: names("price"),
+      soldOut: names("sold_out"),
+      back: names("back"),
+      gone: names("gone"),
+      fresh: waiting.filter((d) => d.kind === "new_coffee").length,
+      url: shopUrl(context, shop.slug, "/coffees/changed"),
+    }),
+  }));
+};
+
 export const shopMails = {
+  store_changed: storeChanged,
   orders_paused: ordersPaused,
   shop_problem: shopProblem,
   shop_question: shopQuestion,

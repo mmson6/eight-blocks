@@ -3,6 +3,8 @@ export interface FileStore {
   put(file: { readonly key: string; readonly bytes: Uint8Array; readonly type: string }): Promise<void>;
   /** An address for the browser. A private file: for an hour. */
   link(key: string): Promise<string>;
+  /** null: it is not there any more. */
+  get(key: string): Promise<Uint8Array | null>;
   remove(keys: readonly string[]): Promise<void>;
 }
 

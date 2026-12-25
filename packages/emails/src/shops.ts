@@ -39,3 +39,32 @@ export function ordersPaused(d: {
     ],
   };
 }
+
+/** 5.69. The morning after a night in which something was new in their own store. */
+export function storeChanged(d: {
+  readonly prices: readonly string[];
+  readonly soldOut: readonly string[];
+  readonly back: readonly string[];
+  readonly gone: readonly string[];
+  readonly fresh: number;
+  readonly url: string;
+}): Mail {
+  const all = d.prices.length + d.soldOut.length + d.back.length + d.gone.length + d.fresh;
+  const seen = [
+    d.prices.length > 0
+      ? `${d.prices.length === 1 ? "a new price" : "new prices"} for ${w.list(d.prices)}`
+      : "",
+    d.soldOut.length > 0 ? `${w.list(d.soldOut)} sold out` : "",
+    d.back.length > 0 ? `${w.list(d.back)} back on sale` : "",
+    d.gone.length > 0 ? `${w.list(d.gone)} taken away` : "",
+    d.fresh > 0 ? w.count(d.fresh, "new coffee").replace(/^1 /, "one ") : "",
+  ].filter(Boolean);
+  return {
+    subject: `${w.count(all, "change")} in your own store`,
+    blocks: [
+      { title: all === 1 ? "Take it over?" : "Take them over?" },
+      { text: `Last night we saw ${w.list(seen)} in your own store. Nothing changed here yet.` },
+      { button: all === 1 ? "Look at it" : `Look at the ${all} changes`, to: d.url },
+    ],
+  };
+}

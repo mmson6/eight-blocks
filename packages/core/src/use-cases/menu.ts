@@ -34,11 +34,17 @@ export interface MenuShop {
   readonly pickupNote: string | null;
   readonly ships: boolean;
   readonly freeShippingFrom: Cents | null;
-  /** Opening hours, in minutes after midnight. */
-  readonly hours: readonly { readonly weekday: number; readonly opens: number; readonly closes: number }[];
+  readonly hours: readonly OpenHours[];
   readonly daysOff: readonly PlainDate[];
   /** What a box costs to the middle of the market, by weight, the lightest first. */
   readonly postage: readonly BoxPrice[];
+}
+
+/** Minutes after midnight. */
+export interface OpenHours {
+  readonly weekday: number;
+  readonly opens: number;
+  readonly closes: number;
 }
 
 export interface BoxPrice {

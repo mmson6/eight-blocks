@@ -3,6 +3,7 @@
 export * from "./books/entries";
 export * from "./books/payout-day";
 export * from "./business";
+export * from "./catalog/import";
 export * from "./catalog/in-order";
 export * from "./catalog/publish";
 export * from "./catalog/search";
@@ -29,10 +30,14 @@ export * from "./ports/alarm";
 export * from "./ports/email-sender";
 export type { FeePlanReader } from "./ports/fee-plan-reader";
 export * from "./ports/files";
+export type { Geocoder } from "./ports/geocoder";
 export { HelperSilent, orWithout } from "./ports/helper-silent";
+export type { LabelReader, LabelWords } from "./ports/label-reader";
 export * from "./ports/payment-gateway";
 export type { Secrets } from "./ports/secrets";
+export type { Sheets } from "./ports/sheets";
 export * from "./ports/shipping-labels";
+export type { TheirStore } from "./ports/their-store";
 export type { UnitOfWork } from "./ports/unit-of-work";
 export { type CardRate, cardFees } from "./pricing/card-fee";
 export { type CommissionInput, commissionCents, commissionFor, rateIn } from "./pricing/commission";
@@ -118,6 +123,11 @@ export {
   type QuoteCommissionResult,
 } from "./use-cases/quote-commission";
 export * from "./use-cases/send-picture";
+export * from "./use-cases/shop/coffees";
+export * from "./use-cases/shop/days";
+export * from "./use-cases/shop/goods";
+export * from "./use-cases/shop/imports";
+export * from "./use-cases/shop/place";
 export * from "./use-cases/talk";
 export * from "./use-cases/tx";
 export * from "./use-cases/work/day";

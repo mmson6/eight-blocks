@@ -1,10 +1,14 @@
+import type { ShopifyProduct } from "../catalog/import";
 import type { Alarm, AlarmCall } from "../ports/alarm";
 import type { Email, EmailSender } from "../ports/email-sender";
 import { type FileStore, PRIVATE } from "../ports/files";
+import type { Geocoder } from "../ports/geocoder";
 import { HelperSilent } from "../ports/helper-silent";
+import type { LabelReader, LabelWords } from "../ports/label-reader";
 import { NotSigned } from "../ports/payment-gateway";
 import type { Secrets } from "../ports/secrets";
 import type { Address, AddressAnswer, BoxNews, LabelBought, ShippingLabels } from "../ports/shipping-labels";
+import type { TheirStore } from "../ports/their-store";
 import { cents } from "../shared/money";
 import { type PlainDate, plainDate } from "../shared/plain-date";
 
@@ -145,8 +149,45 @@ export class FakeFiles implements FileStore {
     return key.startsWith(PRIVATE) ? `${this.baseUrl}/${key}?signed=yes` : `${this.baseUrl}/${key}`;
   }
 
+  async get(key: string) {
+    if (this.silent) throw new HelperSilent("R2");
+    return this.all.get(key)?.bytes ?? null;
+  }
+
   async remove(keys: readonly string[]) {
     for (const key of keys) this.all.delete(key);
+  }
+}
+
+/** Stores of shops, by their address. A test puts products in and changes them the next night. */
+export class FakeTheirStore implements TheirStore {
+  silent = false;
+  readonly stores = new Map<string, readonly ShopifyProduct[] | "closed">();
+  readonly pictures = new Map<string, Uint8Array>();
+
+  async products(host: string) {
+    if (this.silent) throw new HelperSilent(host);
+    return this.stores.get(host) ?? "no_store";
+  }
+  async picture(url: string) {
+    return this.pictures.get(url) ?? null;
+  }
+}
+
+/** Reads what a test wrote on the label. */
+export class FakeLabelReader implements LabelReader {
+  works = true;
+  label: LabelWords | null = null;
+  async read() {
+    return this.label;
+  }
+}
+
+/** Knows the addresses that a test tells it. */
+export class FakeGeocoder implements Geocoder {
+  readonly known = new Map<string, { readonly lat: number; readonly lng: number }>();
+  async find(address: string) {
+    return this.known.get(address) ?? null;
   }
 }
 

@@ -26,7 +26,7 @@ export function makeR2Files(settings: R2Settings): FileStore {
     const bucket = key.startsWith(PRIVATE) ? settings.privateBucket : settings.publicBucket;
     return `https://${settings.accountId}.r2.cloudflarestorage.com/${bucket}/${key}`;
   };
-  async function ask(url: string, init: RequestInit): Promise<void> {
+  async function ask(url: string, init: RequestInit): Promise<Response> {
     let answer: Response;
     try {
       answer = await client.fetch(url, { ...init, signal: AbortSignal.timeout(20_000) });
@@ -34,6 +34,7 @@ export function makeR2Files(settings: R2Settings): FileStore {
       throw new HelperSilent("R2", { cause: error });
     }
     if (!answer.ok && answer.status !== 404) throw new HelperSilent("R2");
+    return answer;
   }
   return {
     async put({ key, bytes, type }) {
@@ -55,6 +56,10 @@ export function makeR2Files(settings: R2Settings): FileStore {
       url.searchParams.set("X-Amz-Expires", String(HOUR));
       const signed = await client.sign(url.toString(), { aws: { signQuery: true } });
       return signed.url;
+    },
+    async get(key) {
+      const answer = await ask(at(key), { method: "GET" });
+      return answer.ok ? new Uint8Array(await answer.arrayBuffer()) : null;
     },
     async remove(keys) {
       for (const key of keys) await ask(at(key), { method: "DELETE" });

@@ -4,7 +4,7 @@ import { addDays, daysBetween, nextWorkday, plainDate, weekday } from "../shared
 import { type BagInput, greenLbFor, leftPerBag } from "./bag";
 import { cashPlan } from "./cash";
 import { forecast, seasonFrom } from "./forecast";
-import { greenPlan } from "./green";
+import { greenPlan, greenPriceNow } from "./green";
 import {
   bagsToBreakEven,
   keptFor,
@@ -241,6 +241,24 @@ describe("green coffee", () => {
   });
   it("a coffee nobody uses never runs out", () => {
     expect(greenPlan({ ...base, usePerWeekLb: [0] }).runsOutOn).toBeNull();
+  });
+});
+
+describe("the price of the green in use", () => {
+  const bought = (pounds: number, centsPerLb: number, arrivedOn: string) => ({
+    pounds,
+    centsPerLb: cents(centsPerLb),
+    arrivedOn: plainDate(arrivedOn),
+  });
+  const two = [bought(132, 900, "2027-01-10"), bought(132, 1000, "2027-04-01")];
+  it("is what came in first, until that is used up", () => {
+    expect(greenPriceNow(two, 200)).toBe(900);
+    expect(greenPriceNow(two, 132)).toBe(1000);
+    expect(greenPriceNow(two, 20)).toBe(1000);
+  });
+  it("is the last price when nobody counted, and missing when nothing ever came", () => {
+    expect(greenPriceNow(two, null)).toBe(1000);
+    expect(greenPriceNow([], 50)).toBeNull();
   });
 });
 

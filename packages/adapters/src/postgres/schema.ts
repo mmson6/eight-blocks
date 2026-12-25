@@ -1890,6 +1890,7 @@ export interface StoreLinkTable {
   last_looked_at: Date | null;
   last_error: string | null;
   created_at: Generated<Date>;
+  silent_nights: Generated<number>;
 }
 
 export interface StripeCustomerTable {

@@ -1,0 +1,427 @@
+import {
+  addDaysOff,
+  addExtraRoast,
+  addOwnCustomers,
+  chooseLinkName,
+  deleteDaysOff,
+  getLinks,
+  getMachine,
+  getPageOfShop,
+  getPlace,
+  getRoast,
+  getRoastDays,
+  getRoaster,
+  getShopOrder,
+  listShopCoffees,
+  lookAtDaysOff,
+  lookAtMove,
+  moveRoast,
+  saveMachine,
+  savePageOfShop,
+  savePlace,
+  saveRoastDay,
+  stopRoastDay,
+} from "@hereabouts/contracts";
+import { afterEach, beforeEach, describe, expect, it } from "vitest";
+import { adminUrl, type Browser, type StageForTest, startStage } from "./harness";
+
+// Days, hours, the page and the links of a shop (Web 8.6 to 8.10, 8.18, 8.19, 8.25), over HTTP and on a real database.
+// Today is Thursday, April 15, 2027. Blue Door roasts on Tuesday and Thursday and is open from Wednesday to Sunday.
+
+const GUJI = "blue-door/ethiopia-guji-hambela";
+const RWANDA = "blue-door/rwanda-nyamasheke";
+const shop = "blue-door";
+const params = { shop };
+const at = (hours: number, minutes = 0) => hours * 60 + minutes;
+
+describe.skipIf(!adminUrl)("days, place and page of a shop", () => {
+  let stage: StageForTest;
+  beforeEach(async () => {
+    stage = await startStage();
+  });
+  afterEach(async () => {
+    expect(stage.problems).toEqual([]);
+    await stage.close();
+  });
+  const team = async (who: "ana" | "mia" | "jamie" | "theo"): Promise<Browser> => {
+    const email = who === "theo" ? "theo@cedarandsons.example" : `${who}@bluedoorroasters.example`;
+    const { person } = await stage.given.signedIn({ email });
+    return stage.browser().signIn(person);
+  };
+  const buy = (name: string, coffee = GUJI, more: Record<string, unknown> = {}) =>
+    stage.given.order({
+      email: `${name.split(" ")[0]?.toLowerCase()}@example.com`,
+      name,
+      lines: [{ coffee }],
+      ...more,
+    });
+  /** Days on which customers can order this coffee. */
+  const daysFor = async (slug: string): Promise<string[]> => {
+    const page = await stage.browser().call(getRoaster, { params: { shop }, query: {} });
+    return page.plan.filter((p) => p.coffees.some((c) => c.slug === slug)).map((p) => p.on);
+  };
+  const tuesday = {
+    weekday: 2,
+    closesDaysBefore: 1,
+    closesAt: at(18),
+    pickupDaysAfter: 1,
+    pickupAt: at(10),
+    boxesDaysAfter: 1,
+    maxBags: 30,
+  };
+
+  it("says when the shop roasts, and what a visitor reads", async () => {
+    await buy("Dana Kim");
+    const ana = await team("ana");
+    const d = await ana.call(getRoastDays, { params });
+    expect(d).toMatchObject({
+      days: [
+        {
+          weekday: 2,
+          everyWeeks: 1,
+          closes: { daysBefore: 1, at: at(18) },
+          pickup: { daysAfter: 1, at: at(10) },
+          coffees: [{ name: "Ethiopia Guji Hambela" }, {}, {}, {}],
+          next: { on: "2027-04-20", bags: 1 },
+        },
+        { weekday: 4, coffees: [{ name: "House Espresso" }, { name: "Brazil Cerrado" }] },
+      ],
+      extras: [],
+      daysOff: [],
+      seen: { on: "2027-04-20", orderBy: "2027-04-19T23:00:00.000Z" },
+    });
+    expect([...d.openOn].sort()).toEqual([0, 3, 4, 5, 6]);
+    // 24 lb of green give about 20 lb.
+    expect(d.gramsInABatch).toBeGreaterThan(9000);
+    expect((await (await team("jamie")).ask(getRoastDays, { params })).code).toBe("not_yours");
+    expect((await (await team("theo")).ask(getRoastDays, { params })).status).toBe(404);
+  });
+
+  it("changes a day for the roasts that nobody ordered from, and only for those", async () => {
+    await buy("Dana Kim");
+    const ana = await team("ana");
+    const { days } = await ana.call(getRoastDays, { params });
+    const [tue] = days;
+    const coffees = tue?.coffees.map((c) => c.id) ?? [];
+    const save = (body: object) => ana.call(saveRoastDay, { params, body: body as never });
+    expect(await save({ ...tuesday, id: tue?.id, closesAt: at(12), coffees })).toMatchObject({ offPage: [] });
+    const roast = (on: string) => ana.call(getRoast, { params: { shop, on } });
+    expect((await roast("2027-04-20")).orderBy).toBe("2027-04-19T23:00:00.000Z");
+    expect((await roast("2027-04-27")).orderBy).toBe("2027-04-26T17:00:00.000Z");
+
+    // A new day, every other week, from the next one on.
+    const { id } = await save({
+      ...tuesday,
+      weekday: 6,
+      everyWeeks: 2,
+      pickupDaysAfter: 0,
+      pickupAt: at(13),
+      boxesDaysAfter: 2,
+      coffees: coffees.slice(0, 1),
+    });
+    const roasts = async () =>
+      (
+        await stage.world.db
+          .selectFrom("roast as x")
+          .innerJoin("roastery as r", "r.id", "x.roastery_id")
+          .select("x.roast_on")
+          .where("r.slug", "=", shop)
+          .where("x.status", "=", "open")
+          .execute()
+      ).map((r) => String(r.roast_on));
+    expect(await roasts()).toEqual(expect.arrayContaining(["2027-04-17", "2027-05-01"]));
+    expect(await roasts()).not.toContain("2027-04-24");
+    expect(await daysFor("ethiopia-guji-hambela")).toContain("2027-04-17");
+    const twice = await ana.ask(saveRoastDay, { params, body: { ...tuesday, weekday: 6, coffees } });
+    expect(twice.details).toMatchObject({ field: "weekday", why: "there_already" });
+
+    // Nobody ordered for Saturday yet, so it can go. Tuesday cannot, before its orders have moved.
+    expect(await ana.call(stopRoastDay, { params: { shop, id } })).toEqual({ offPage: [] });
+    expect(await roasts()).not.toContain("2027-05-01");
+    const no = await ana.ask(stopRoastDay, { params: { shop, id: tue?.id ?? "" } });
+    expect(no).toMatchObject({
+      code: "too_late",
+      details: { why: "has_orders", on: "2027-04-20", orders: 1 },
+    });
+  });
+
+  it("takes coffees off the page that lost their last day, and says which", async () => {
+    const ana = await team("ana");
+    const { days } = await ana.call(getRoastDays, { params });
+    const thursday = days.find((d) => d.weekday === 4);
+    const { offPage } = await ana.call(stopRoastDay, { params: { shop, id: thursday?.id ?? "" } });
+    expect(offPage).toEqual(["House Espresso", "Brazil Cerrado"]);
+    const { coffees } = await ana.call(listShopCoffees, { params });
+    expect(coffees.filter((c) => c.status === "draft").map((c) => c.missing)).toEqual([
+      ["roast_day"],
+      ["roast_day"],
+    ]);
+  });
+
+  it("adds one roast on a day of its own", async () => {
+    const ana = await team("ana");
+    const { coffees } = await ana.call(getRoastDays, { params });
+    const rwanda = coffees.find((c) => c.name.includes("Rwanda"))?.id ?? "";
+    const extra = {
+      on: "2027-04-23",
+      closesDaysBefore: 1,
+      closesAt: at(12),
+      pickupDaysAfter: 1,
+      pickupAt: at(9),
+      maxBags: 12,
+      coffees: [rwanda],
+    };
+    await ana.call(addExtraRoast, { params, body: extra });
+    expect((await ana.call(getRoastDays, { params })).extras).toMatchObject([{ on: "2027-04-23", bags: 0 }]);
+    expect(await daysFor("rwanda-nyamasheke")).toContain("2027-04-23");
+    expect(await daysFor("ethiopia-guji-hambela")).not.toContain("2027-04-23");
+    expect((await ana.ask(addExtraRoast, { params, body: extra })).details).toMatchObject({
+      why: "there_already",
+    });
+    expect(
+      (await ana.ask(addExtraRoast, { params, body: { ...extra, on: "2027-04-14" } })).details,
+    ).toMatchObject({ why: "is_over" });
+    // A change of the usual days leaves it alone.
+    const [tue] = (await ana.call(getRoastDays, { params })).days;
+    await ana.call(saveRoastDay, {
+      params,
+      body: { ...tuesday, id: tue?.id, coffees: tue?.coffees.map((c) => c.id) ?? [] } as never,
+    });
+    expect((await ana.call(getRoastDays, { params })).extras).toHaveLength(1);
+  });
+
+  it("looks at a move before it happens, and the move keeps its word", async () => {
+    await buy("Dana Kim");
+    await buy("Lee Park", RWANDA, { ship: [shop] });
+    const ana = await team("ana");
+    const { id } = await ana.call(getRoast, { params: { shop, on: "2027-04-20" } });
+    const look = await ana.call(lookAtMove, { params: { shop, id }, query: {} });
+    expect(look).toMatchObject({ from: "2027-04-20", orders: 2, bags: 2, boxes: 1, movedBefore: 0 });
+    // First the roast that comes anyway.
+    expect(look.to).toMatchObject({ on: "2027-04-22", joins: true, boxesLater: 2 });
+    expect(look.days).toContain("2027-04-21");
+
+    // On a Saturday it would be ready on Sunday. On a Sunday, only on Wednesday: the shop is closed before.
+    const sunday = await ana.call(lookAtMove, { params: { shop, id }, query: { on: "2027-04-25" } });
+    expect(sunday.to).toMatchObject({
+      on: "2027-04-25",
+      joins: false,
+      pickupFrom: "2027-04-28T15:00:00.000Z",
+    });
+    await ana.call(moveRoast, {
+      params: { shop, id },
+      body: { on: "2027-04-25", reason: "repair", note: "The motor is on its way." },
+    });
+    expect((await ana.call(getRoast, { params: { shop, on: "2027-04-25" } })).pickupFrom).toBe(
+      "2027-04-28T15:00:00.000Z",
+    );
+    const again = await ana.call(lookAtMove, { params: { shop, id }, query: {} });
+    expect(again.movedBefore).toBe(2);
+  });
+
+  it("closes for some days: an empty roast goes, a full one is moved first, and a bag waits longer", async () => {
+    const waits = await buy("Dana Kim", "blue-door/honduras-marcala");
+    await stage.given.until({ number: waits.number, status: "ready" });
+    await stage.settle();
+    const ana = await team("ana");
+    const before = await ana.call(getShopOrder, { params: { shop, number: waits.number } });
+    await stage.given.clock({ minutes: 30 });
+    await buy("Lee Park");
+
+    const from = "2027-04-20";
+    const until = "2027-04-22";
+    const look = await ana.call(lookAtDaysOff, { params, query: { from, until } });
+    expect(look.roasts).toMatchObject([
+      { on: "2027-04-20", orders: 1 },
+      { on: "2027-04-22", orders: 0 },
+    ]);
+    expect(look).toMatchObject({ waiting: 1, next: "2027-04-27" });
+    const no = await ana.ask(addDaysOff, { params, body: { from, until } });
+    expect(no).toMatchObject({ code: "too_late", details: { why: "has_orders", roasts: ["2027-04-20"] } });
+
+    const { id } = await ana.call(getRoast, { params: { shop, on: "2027-04-20" } });
+    await ana.call(moveRoast, { params: { shop, id }, body: { on: "2027-04-27", reason: "illness" } });
+    const off = await ana.call(addDaysOff, { params, body: { from, until, reason: "Spring cleaning" } });
+    expect(await ana.call(getRoastDays, { params })).toMatchObject({
+      daysOff: [
+        { id: off.id, from, until, reason: "Spring cleaning", skipped: ["2027-04-20", "2027-04-22"] },
+      ],
+    });
+    const page = await stage.browser().call(getRoaster, { params: { shop }, query: {} });
+    expect(page.closedDays).toMatchObject([{ from, until }]);
+    expect(await daysFor("house-espresso")).toEqual(expect.not.arrayContaining(["2027-04-22"]));
+    const after = await ana.call(getShopOrder, { params: { shop, number: waits.number } });
+    expect(before.holdUntil).toBe("2027-04-22");
+    expect(after.holdUntil).toBe("2027-04-25");
+    await stage.settle();
+    expect(await stage.mailsTo("dana@example.com")).toEqual(["receipt", "ready", "ready"]);
+
+    // Open after all: the roasts come back.
+    await ana.call(deleteDaysOff, { params: { shop, id: off.id } });
+    expect(await daysFor("house-espresso")).toContain("2027-04-22");
+    expect((await ana.ask(deleteDaysOff, { params: { shop, id: off.id } })).status).toBe(404);
+  });
+
+  it("new hours count at once, and pickup starts on a day on which somebody is there", async () => {
+    const ana = await team("ana");
+    const place = await ana.call(getPlace, { params });
+    expect(place).toMatchObject({
+      pickup: true,
+      street: "2451 N Milwaukee Ave",
+      town: "Chicago",
+      region: "IL",
+      proof: "name",
+      ships: true,
+      shipsTo: ["IL"],
+      freeFromCents: 5000,
+      addressWaits: null,
+    });
+    const save = (body: object) => ana.ask(savePlace, { params, body });
+    const sat = { weekday: 6, opens: at(9), closes: at(14) };
+    expect((await save({ hours: [sat], note: "Ring the bell.", freeFromCents: null })).body).toEqual({
+      waits: false,
+    });
+    expect(await ana.call(getPlace, { params })).toMatchObject({
+      hours: [sat],
+      note: "Ring the bell.",
+      freeFromCents: null,
+    });
+    const roast = await ana.call(getRoast, { params: { shop, on: "2027-04-27" } });
+    expect(roast.pickupFrom).toBe("2027-05-01T15:00:00.000Z");
+
+    const no = async (body: object) => (await save(body)).details;
+    expect(await no({ hours: [{ ...sat, closes: at(9) }] })).toMatchObject({
+      field: "hours",
+      why: "closes_first",
+    });
+    expect(await no({ hours: [sat, { ...sat, opens: at(12), closes: at(16) }] })).toMatchObject({
+      why: "overlap",
+    });
+    expect(await no({ hours: [] })).toMatchObject({ why: "none" });
+    expect(await no({ pickup: false, ships: false })).toMatchObject({ why: "one_way_at_least" });
+    // Only by mail works without hours.
+    expect((await save({ pickup: false, hours: [] })).status).toBe(200);
+  });
+
+  it("a new address moves the point on the map, and waits for us in the first week", async () => {
+    const ana = await team("ana");
+    const { geocoder } = stage.outside;
+    geocoder.known.set("1200 W 18th St, Chicago, IL 60608", { lat: 41.858, lng: -87.657 });
+    const move = { street: "1200 W 18th St", postalCode: "60608" };
+    expect(await ana.call(savePlace, { params, body: move })).toEqual({ waits: false });
+    const seen = await stage.browser().call(getRoaster, { params: { shop }, query: {} });
+    expect(seen).toMatchObject({
+      street: "1200 W 18th St",
+      at: { lat: 41.858, lng: -87.657 },
+      area: { name: "Pilsen" },
+    });
+    // Unknown to the map service: the middle of the ZIP code stands for it.
+    await ana.call(savePlace, { params, body: { street: "1 Nowhere Ln", postalCode: "60647" } });
+    const there = await stage.browser().call(getRoaster, { params: { shop }, query: {} });
+    expect(there.area).toMatchObject({ name: "Logan Square" });
+    expect(there.at).not.toBeNull();
+
+    await stage.world.change("roastery", { slug: shop }, { claimed_at: "2027-04-14T12:00:00Z" });
+    expect(await ana.call(savePlace, { params, body: { ...move, note: "Second door." } })).toEqual({
+      waits: true,
+    });
+    expect(await ana.call(getPlace, { params })).toMatchObject({
+      street: "1 Nowhere Ln",
+      note: "Second door.",
+      addressWaits: "1200 W 18th St, Chicago, IL 60608",
+    });
+  });
+
+  it("the page has their words and pictures, and a new name waits for us in the first week", async () => {
+    const [ana, jamie] = [await team("ana"), await team("jamie")];
+    const page = await jamie.call(getPageOfShop, { params });
+    expect(page).toMatchObject({
+      name: "Blue Door Roasters",
+      path: "/chicago/roasters/blue-door",
+      protected: false,
+      waits: [],
+    });
+    expect(page.photos).toHaveLength(2);
+    expect((await jamie.ask(savePageOfShop, { params, body: { story: "Hello" } })).code).toBe("not_yours");
+    await ana.call(savePageOfShop, {
+      params,
+      body: {
+        story: "Two people, one drum.",
+        phone: "(773) 555-0199",
+        instagram: "https://www.instagram.com/bluedoorroasters/?hl=en",
+        photos: [{ id: page.photos[1]?.id ?? "" }],
+      },
+    });
+    const seen = await ana.call(getPageOfShop, { params });
+    expect(seen).toMatchObject({
+      story: "Two people, one drum.",
+      phone: "(773) 555-0199",
+      instagram: "bluedoorroasters",
+    });
+    expect(seen.photos.map((p) => p.id)).toEqual([page.photos[1]?.id]);
+
+    await stage.world.change("roastery", { slug: shop }, { claimed_at: "2027-04-14T12:00:00Z" });
+    const save = await ana.call(savePageOfShop, {
+      params,
+      body: { name: "Red Door Roasters", story: "New." },
+    });
+    expect(save).toEqual({ waits: true });
+    expect(await ana.call(getPageOfShop, { params })).toMatchObject({
+      name: "Blue Door Roasters",
+      story: "New.",
+      protected: true,
+      waits: [{ field: "name", now: "Blue Door Roasters", after: "Red Door Roasters" }],
+    });
+    // Back to the old one: nothing waits any more, and nothing changed for customers.
+    await ana.call(savePageOfShop, { params, body: { name: "Green Door Roasters" } });
+    expect((await ana.call(getPageOfShop, { params })).waits).toMatchObject([
+      { after: "Green Door Roasters" },
+    ]);
+  });
+
+  it("the short address is chosen once, and customers they had before are theirs", async () => {
+    const ana = await team("ana");
+    const text = ["name,email", "Dana Kim,dana@example.com", "Lee,LEE@example.com", "no address here"].join(
+      "\n",
+    );
+    const added = await ana.call(addOwnCustomers, { params, body: { text } });
+    expect(added).toEqual({ added: 2, known: 0, unreadable: 2 });
+    expect(await ana.call(addOwnCustomers, { params, body: { text } })).toMatchObject({ added: 0, known: 2 });
+    const { number } = await buy("Dana Kim");
+    expect((await ana.call(getShopOrder, { params: { shop, number } })).money).toMatchObject({
+      commissionCents: 0,
+      commissionBps: 0,
+    });
+    const links = await ana.call(getLinks, { params });
+    expect(links).toMatchObject({ linkName: "bluedoor", suggestion: null, orders: 1, ownCustomers: 2 });
+    // It is printed, so it stays.
+    expect(await ana.call(chooseLinkName, { params, body: { name: "other" } })).toEqual({
+      linkName: "bluedoor",
+    });
+
+    const theo = await team("theo");
+    const cedar = { shop: "cedar-and-sons" };
+    await stage.world.change("roastery", { slug: "north-branch" }, { status: "offboarded" });
+    const choose = async (name: string) =>
+      (await theo.ask(chooseLinkName, { params: cedar, body: { name } })).body;
+    expect(await choose("whatever")).toEqual({ linkName: "cedarsons" });
+  });
+
+  it("knows the roaster and what each coffee loses in it", async () => {
+    const ana = await team("ana");
+    expect(await ana.call(getMachine, { params })).toMatchObject({ largestLb: 24, smallestLb: 5 });
+    await ana.call(saveMachine, {
+      params,
+      body: { name: "12 kilo drum", largestLb: 26, smallestLb: 8, anHour: 3, aDay: 10 },
+    });
+    await stage.given.costs();
+    const m = await ana.call(getMachine, { params });
+    expect(m).toMatchObject({ name: "12 kilo drum", largestLb: 26, smallestLb: 8, anHour: 3, aDay: 10 });
+    expect(m.losses[0]).toMatchObject({ coffee: "Ethiopia Guji Hambela", lossBps: 1300, from: "weighed" });
+    const no = await ana.ask(saveMachine, {
+      params,
+      body: { largestLb: 5, smallestLb: 8, anHour: 3, aDay: 10 },
+    });
+    expect(no.code).toBe("invalid_request");
+  });
+});

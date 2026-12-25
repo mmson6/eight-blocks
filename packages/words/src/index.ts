@@ -114,6 +114,10 @@ export const weekdayShort = (weekday: number): string => WEEK[weekday] ?? "";
 export const weekdayLong = (weekday: number): string =>
   ["Sunday", "Monday", "Tuesday", "Wednesday", "Thursday", "Friday", "Saturday"][weekday] ?? "";
 
+/** "Tuesday and Thursday". The week starts on Monday. */
+export const weekdays = (some: readonly number[]): string =>
+  list([...new Set(some)].sort((a, b) => ((a + 6) % 7) - ((b + 6) % 7)).map(weekdayLong));
+
 export interface OpenWindow {
   readonly weekday: number;
   readonly opens: number;
@@ -235,6 +239,15 @@ export const pounds = (grams: number, digits = 2): string =>
 /** "7.5 lb", "30 lb", where space is short. */
 export const poundsShort = (grams: number): string => `${Number((grams / GRAMS_PER_POUND).toFixed(2))} lb`;
 export const toGrams = (lb: number): number => Math.round(lb * GRAMS_PER_POUND);
+
+/** The clock beside a cup: "0:40", "2:45", and "12 h" for a cold brew. */
+export function minutesAndSeconds(seconds: number): string {
+  if (seconds >= 3600) {
+    const minutes = Math.round((seconds % 3600) / 60);
+    return `${Math.floor(seconds / 3600)} h${minutes > 0 ? ` ${minutes} min` : ""}`;
+  }
+  return `${Math.floor(seconds / 60)}:${String(seconds % 60).padStart(2, "0")}`;
+}
 
 export const GRINDS = {
   whole_bean: "whole bean",

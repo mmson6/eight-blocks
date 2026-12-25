@@ -12,6 +12,15 @@ export const everyMinutes =
   (now: Date): Date =>
     new Date(now.getTime() + minutes * 60_000);
 
+/** Once a day at this hour of UTC. From seven to ten it is night everywhere in the United States. */
+export const atNight =
+  (hour: number, minute: number) =>
+  (now: Date): Date => {
+    const at = new Date(now);
+    at.setUTCHours(hour, minute, 0, 0);
+    return at > now ? at : new Date(at.getTime() + 24 * 3_600_000);
+  };
+
 /** What happens without anybody pressing a button (docs/JOBS_AND_MESSAGES.md, part 2). */
 export const JOBS: readonly JobSpec[] = [
   { name: "close_roasts", next: everyMinutes(1), run: (app) => app.closeRoasts() },
@@ -34,6 +43,8 @@ export const JOBS: readonly JobSpec[] = [
   { name: "pauses", next: everyMinutes(10), run: (app) => app.pauses() },
   { name: "test_orders", next: everyMinutes(60), run: (app) => app.tidyTestOrders() },
   { name: "tidy_up", next: everyMinutes(24 * 60), run: (app) => app.tidyUploads() },
+  { name: "roasts_ahead", next: atNight(8, 40), run: (app) => app.openRoastsAhead() },
+  { name: "their_own_stores", next: atNight(7, 10), run: (app) => app.lookAtStores() },
 ];
 
 export interface Worker {
@@ -62,6 +73,12 @@ export function makeWorker(app: App, log: WorkerLog): Worker {
         return null;
       case "label":
         await app.buyLabel(about.shipmentId ?? "");
+        return null;
+      case "their_picture":
+        await app.fetchTheirPicture(about.coffeeId ?? "", about.url ?? "");
+        return null;
+      case "remove_files":
+        await app.files.remove((about.keys ?? "").split(" ").filter(Boolean));
         return null;
       case "alarm":
         await app.ringAlarm(about);

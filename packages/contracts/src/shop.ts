@@ -161,7 +161,8 @@ export const Brew = z.object({
   waterGrams: z.number(),
   waterCelsius: z.number().nullable(),
   grind: z.string().nullable(),
-  steps: z.array(z.string()),
+  /** `at`: so many seconds after the first pour. */
+  steps: z.array(z.object({ at: z.number(), text: z.string() })),
 });
 
 /** Who sells it, as the law wants it on the page. */

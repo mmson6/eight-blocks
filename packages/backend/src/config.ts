@@ -26,6 +26,8 @@ const Env = z.object({
   R2_PUBLIC_BUCKET: z.string().default("hereabouts-public"),
   R2_PRIVATE_BUCKET: z.string().default("hereabouts-private"),
   ALARM_URL: text,
+  ANTHROPIC_API_KEY: text,
+  ANTHROPIC_MODEL: z.string().default("claude-haiku-5-5"),
   GOOGLE_CLIENT_ID: text,
   GOOGLE_CLIENT_SECRET: text,
   APPLE_CLIENT_ID: text,
@@ -57,6 +59,8 @@ export interface Config {
   } | null;
   /** Where an alarm goes that has to wake one of us. */
   readonly alarmUrl: string | null;
+  /** Reads labels and receipts. Without it the pages offer only typing. */
+  readonly claude: { readonly key: string; readonly model: string } | null;
   readonly google: { readonly clientId: string; readonly clientSecret: string } | null;
   readonly apple: { readonly clientId: string; readonly clientSecret: string } | null;
 }
@@ -111,6 +115,7 @@ export function loadConfig(source: NodeJS.ProcessEnv = process.env): Config {
           }
         : null,
     alarmUrl: env.ALARM_URL ?? null,
+    claude: env.ANTHROPIC_API_KEY ? { key: env.ANTHROPIC_API_KEY, model: env.ANTHROPIC_MODEL } : null,
     google: both(env.GOOGLE_CLIENT_ID, env.GOOGLE_CLIENT_SECRET, oauth),
     apple: both(env.APPLE_CLIENT_ID, env.APPLE_CLIENT_SECRET, oauth),
   };

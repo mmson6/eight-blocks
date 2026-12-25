@@ -146,7 +146,16 @@ function About({ coffee: c }: { readonly coffee: CoffeePage }) {
                 {METHODS[brew.method]}: {brew.coffeeGrams} g coffee, {brew.waterGrams} g water
                 {brew.waterCelsius ? ` at ${Math.round(brew.waterCelsius * 1.8 + 32)}°F` : ""}
               </Text>
-              {brew.steps.length > 0 ? <P size={17}>{brew.steps.join(" ")}</P> : null}
+              {brew.steps.length > 0 ? (
+                <ol className="timed">
+                  {brew.steps.map((s) => (
+                    <li key={s.at}>
+                      <span>{w.minutesAndSeconds(s.at)}</span>
+                      <span>{s.text}</span>
+                    </li>
+                  ))}
+                </ol>
+              ) : null}
             </Stack>
           </Stack>
         </Section>

@@ -26,6 +26,11 @@ import type { PricedOrder, ShopWish } from "./price-bag";
 import type { NewReport, ReportRecord, ReportStatus } from "./problems/report";
 import type { ShopAnswer } from "./problems/shop-side";
 import type { NewStop, StopRecord } from "./problems/stops";
+import type { Catalog } from "./shop/coffees";
+import type { Days } from "./shop/days";
+import type { Goods } from "./shop/goods";
+import type { Imports, OwnStores } from "./shop/imports";
+import type { Places } from "./shop/place";
 import type { Talks } from "./talk";
 import type { OwnProblem } from "./work/day";
 
@@ -53,6 +58,13 @@ export interface Tx {
   readonly books: Books;
   readonly asks: Asks;
   readonly guests: Guests;
+  /** What an owner changes about their shop (`use-cases/shop`). Written as the person themselves. */
+  readonly catalog: Catalog;
+  readonly days: Days;
+  readonly places: Places;
+  readonly goods: Goods;
+  readonly imports: Imports;
+  readonly stores: OwnStores;
   readonly outbox: Outbox;
 }
 
@@ -578,6 +590,8 @@ export type Message =
   | { readonly kind: "email"; readonly email: string; readonly about: Readonly<Record<string, string>> }
   | { readonly kind: "refund"; readonly about: { readonly refundId: string } }
   | { readonly kind: "label"; readonly about: { readonly shipmentId: string } }
+  | { readonly kind: "remove_files"; readonly about: { readonly keys: string } }
+  | { readonly kind: "their_picture"; readonly about: { readonly coffeeId: string; readonly url: string } }
   | { readonly kind: "alarm"; readonly about: Readonly<Record<string, string>> };
 
 export interface Problems {
