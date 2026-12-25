@@ -96,6 +96,16 @@ export function makeWorker(app: App, log: WorkerLog): Worker {
       case "their_picture":
         await app.fetchTheirPicture(about.coffeeId ?? "", about.url ?? "");
         return null;
+      case "letter":
+        await app.letters.open(about.letterId ?? "", about.shopId ?? "");
+        return null;
+      case "letter_paper":
+        await app.letters.keep({
+          letterId: about.letterId ?? "",
+          paperId: about.paperId ?? "",
+          shopId: about.shopId ?? "",
+        });
+        return null;
       case "remove_files":
         await app.files.remove((about.keys ?? "").split(" ").filter(Boolean));
         return null;

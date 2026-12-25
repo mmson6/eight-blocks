@@ -1,5 +1,5 @@
-import { getCost } from "@hereabouts/contracts";
-import { Inline, Muted, P, Stack } from "@hereabouts/ui";
+import { getCost, getSources } from "@hereabouts/contracts";
+import { Inline, Muted, P, Row, Stack, Text, Title } from "@hereabouts/ui";
 import * as w from "@hereabouts/words";
 import type { Metadata } from "next";
 import { ShopPage } from "../../../../../src/frames/shop";
@@ -7,6 +7,7 @@ import { SendReceipt } from "../../../../../src/numbers/send-receipt";
 import { paths } from "../../../../../src/paths";
 import { askForPage } from "../../../../../src/server/api";
 import { leads, only, workFor } from "../../../../../src/server/work";
+import { CopyButton } from "../../../../../src/setup/copy-button";
 
 export const metadata: Metadata = { title: "A photo of a receipt" };
 
@@ -22,13 +23,11 @@ export default async function Page({
   const { cost: costId } = await searchParams;
   const work = await workFor(slug, "costs/receipt");
   only(leads(work));
-  const cost = costId
-    ? await askForPage(
-        getCost,
-        { params: { shop: slug, id: costId } },
-        paths.shop(slug, "costs/receipt", { cost: costId }),
-      )
-    : null;
+  const here = paths.shop(slug, "costs/receipt", { cost: costId });
+  const [cost, { costsAddress }] = await Promise.all([
+    costId ? askForPage(getCost, { params: { shop: slug, id: costId } }, here) : null,
+    askForPage(getSources, { params: { shop: slug } }, here),
+  ]);
   return (
     <ShopPage
       work={work}
@@ -46,6 +45,21 @@ export default async function Page({
         <Muted>
           No receipt? <Inline to={paths.shop(slug, "costs/add")}>Type the payment</Inline>
         </Muted>
+        {costsAddress && !cost ? (
+          <Stack gap={12} as="section" style={{ maxWidth: 620, marginTop: 24 }}>
+            <Title>It came by email?</Title>
+            <P>
+              Forward it, or give your suppliers this address. Every PDF and photo in the email waits on your
+              costs page until you say yes.
+            </P>
+            <Row gap={12} wrap>
+              <Text strong className="t--break">
+                {costsAddress}
+              </Text>
+              <CopyButton text={costsAddress}>Copy the address</CopyButton>
+            </Row>
+          </Stack>
+        ) : null}
       </Stack>
     </ShopPage>
   );

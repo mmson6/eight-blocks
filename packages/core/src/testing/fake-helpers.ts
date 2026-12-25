@@ -5,6 +5,7 @@ import { type FileStore, PRIVATE } from "../ports/files";
 import type { Geocoder } from "../ports/geocoder";
 import { HelperSilent } from "../ports/helper-silent";
 import type { LabelReader, LabelWords } from "../ports/label-reader";
+import type { Letter, LetterBox } from "../ports/letter-box";
 import { NotSigned } from "../ports/payment-gateway";
 import type { PhoneCaller } from "../ports/phone-caller";
 import type { ReceiptReader } from "../ports/receipt-reader";
@@ -195,6 +196,31 @@ export class FakeReceiptReader implements ReceiptReader {
   async read() {
     if (this.silent) throw new HelperSilent("Reader");
     return this.words;
+  }
+}
+
+/** Letters that a test puts in. Its message is signed with the word "fake". */
+export class FakeLetterBox implements LetterBox {
+  silent = false;
+  readonly letters = new Map<
+    string,
+    Omit<Letter, "papers"> & {
+      readonly papers: readonly (Letter["papers"][number] & { bytes: Uint8Array })[];
+    }
+  >();
+  async readNews(body: string, signed: { readonly signature: string }) {
+    if (signed.signature !== "fake") throw new NotSigned("This did not come from the mail company");
+    const news = JSON.parse(body) as { readonly id?: string; readonly to?: readonly string[] };
+    return news.id && news.to ? { id: news.id, to: news.to } : null;
+  }
+  async open(id: string) {
+    if (this.silent) throw new HelperSilent("Resend");
+    return this.letters.get(id) ?? null;
+  }
+  async paper(id: string, paperId: string, most: number) {
+    if (this.silent) throw new HelperSilent("Resend");
+    const bytes = this.letters.get(id)?.papers.find((p) => p.id === paperId)?.bytes;
+    return bytes && bytes.length <= most ? bytes : null;
   }
 }
 

@@ -17,6 +17,8 @@ const Env = z.object({
   /** Invoices sent to "name of the shop"@this domain wait on the costs page. */
   MAIL_COSTS_DOMAIN: text,
   RESEND_API_KEY: text,
+  /** Of the webhook "email.received". Without it, or without the domain, no letter comes in. */
+  RESEND_WEBHOOK_SECRET: text,
   STRIPE_SECRET_KEY: text,
   STRIPE_PUBLISHABLE_KEY: text,
   STRIPE_WEBHOOK_SECRET: text,
@@ -51,8 +53,14 @@ export interface Config {
   readonly filesUrl: string;
   readonly authSecret: string;
   readonly postalAddress: string;
-  readonly mail: { readonly from: string; readonly replyTo: string; readonly costsDomain: string | null };
+  readonly mail: {
+    readonly from: string;
+    readonly replyTo: string;
+    /** Null: nobody can send invoices by email, and no page shows an address. */
+    readonly costsDomain: string | null;
+  };
   readonly resend: string | null;
+  readonly resendWebhook: string | null;
   readonly stripe: { readonly secret: string; readonly publishable: string; readonly webhook: string } | null;
   readonly easypost: { readonly key: string; readonly webhook: string } | null;
   readonly r2: {
@@ -100,8 +108,13 @@ export function loadConfig(source: NodeJS.ProcessEnv = process.env): Config {
     filesUrl: env.FILES_URL.replace(/\/$/, ""),
     authSecret: env.AUTH_SECRET ?? "only-for-development-and-tests-0123456789",
     postalAddress: env.POSTAL_ADDRESS ?? "Hereabouts LLC, PO Box 100, Chicago, IL 60647",
-    mail: { from: env.MAIL_FROM, replyTo: env.MAIL_REPLY_TO, costsDomain: env.MAIL_COSTS_DOMAIN ?? null },
+    mail: {
+      from: env.MAIL_FROM,
+      replyTo: env.MAIL_REPLY_TO,
+      costsDomain: both(env.MAIL_COSTS_DOMAIN, env.RESEND_WEBHOOK_SECRET, (domain) => domain),
+    },
     resend: env.RESEND_API_KEY ?? null,
+    resendWebhook: env.RESEND_WEBHOOK_SECRET ?? null,
     stripe:
       env.STRIPE_SECRET_KEY && env.STRIPE_PUBLISHABLE_KEY && env.STRIPE_WEBHOOK_SECRET
         ? {

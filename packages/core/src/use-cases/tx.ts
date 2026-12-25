@@ -377,6 +377,8 @@ export interface ShopState {
 export interface Shops {
   /** Locks it. */
   get(id: string): Promise<ShopState>;
+  /** A shop with a team, by the word in its address. */
+  withSlug(slug: string): Promise<{ readonly id: string } | null>;
   pause(
     id: string,
     o: { readonly at: Date; readonly until: PlainDate | null; readonly note: string | null },
@@ -612,6 +614,12 @@ export type Message =
   /** We ring a shop that somebody claims (Web 6.16). */
   | { readonly kind: "call"; readonly about: { readonly claimId: string; readonly round: string } }
   | { readonly kind: "remove_files"; readonly about: { readonly keys: string } }
+  /** Somebody wrote to a shop's address for invoices (Web 17.3). */
+  | { readonly kind: "letter"; readonly about: { readonly letterId: string; readonly shopId: string } }
+  | {
+      readonly kind: "letter_paper";
+      readonly about: Readonly<Record<"letterId" | "paperId" | "shopId", string>>;
+    }
   | { readonly kind: "their_picture"; readonly about: { readonly coffeeId: string; readonly url: string } }
   | { readonly kind: "alarm"; readonly about: Readonly<Record<string, string>> };
 

@@ -18,6 +18,19 @@ export async function mustWorkAt(
 
 export function shopStore(trx: Scoped, who: Who): Shops {
   return {
+    async withSlug(slug) {
+      const row = await trx
+        .selectFrom("roastery as r")
+        .select("r.id")
+        .where("r.slug", "=", slug)
+        .where((e) =>
+          e.exists(
+            e.selectFrom("roastery_member as m").select("m.user_id").whereRef("m.roastery_id", "=", "r.id"),
+          ),
+        )
+        .executeTakeFirst();
+      return row ?? null;
+    },
     async get(id) {
       await mustWorkAt(trx, who, id);
       return asSystem(trx, async () => {

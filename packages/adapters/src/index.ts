@@ -27,6 +27,7 @@ export * from "./services/easypost";
 export * from "./services/pictures";
 export * from "./services/r2";
 export * from "./services/resend";
+export * from "./services/resend-letters";
 export { makeSheets } from "./services/sheets";
 export * from "./services/stripe";
 export { makeStripePayouts } from "./services/stripe-payouts";

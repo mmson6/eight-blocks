@@ -627,6 +627,16 @@ export function numberStore(trx: Scoped, who: Who, now: () => Date): Numbers {
         .execute();
       return id;
     },
+    async papersSince(shopId, since) {
+      const row = await trx
+        .selectFrom("receipt")
+        .select((e) => e.fn.countAll<string>().as("count"))
+        .where("roastery_id", "=", shopId)
+        .where("came_by", "=", "email")
+        .where("created_at", ">", since)
+        .executeTakeFirstOrThrow();
+      return Number(row.count);
+    },
     async receipt(shopId, id) {
       const row = await trx
         .selectFrom("receipt")

@@ -1,6 +1,6 @@
 # Jobs and messages
 
-Written 2026-12-24. What happens without anybody pressing a button, and every message we send. Numbers like 5.45 are pages of the website designs. All 80 emails of the design are in part 3, and the script that writes this file stops when one of them has no trigger. Lines marked **(proposed)** wait for the product owner.
+Written 2026-12-24. What happens without anybody pressing a button, and every message we send. Numbers like 5.45 are pages of the website designs. All 80 emails of the design are in part 3. Email 5.81 came with the code. Lines marked **(proposed)** wait for the product owner.
 
 ## 1. Rules for every job
 
@@ -26,6 +26,7 @@ Written 2026-12-24. What happens without anybody pressing a button, and every me
 | Somebody asks for a page that has an owner | Every hour, for claims that wait | The owner did not answer in 3 days. “I work there” ends with a no. “I am the owner” goes to one of us, with the license (`nextClaimStep`) | Who asked, and we on 10.10 | Only claims that still wait |
 | Where the boxes are | When the carrier tells us, and once an hour for boxes without news | First scan, late, delivered, on its way back. A box that is three days late opens a choice. A label without a scan on the next morning is a case for “Did the shop press?” | 5.7, 5.46, 5.47, 5.48 | `applyAction` refuses a step that already happened |
 | Pauses | At 8:00 am | `roastery.paused_until` is today: orders are on again, and everybody who pressed “Tell me when they are back” hears it. A pause without a last day: we remind the owners after 3 days (`paused_at`) | Customers who asked: 5.9. The shop: 5.29 once more | Only shops that are still paused change |
+| An invoice by email | When the mail company tells us (`letterNews`) | A letter to the shop’s address for invoices (17.3). Each PDF and photo in it is kept, read, and waits on the costs page for a yes. Logos in the text and other files are left out. Nothing in a letter is ever done, because anybody can write to that address | 5.81, only to somebody of the team who forgot the paper | One key for each letter, and one for each paper in it |
 | Reports that wait | Every hour | No photo after 7 days, or no answer to our question: closed, and the customer can send it again until the 14 days are over **(proposed)**. A report that waits for one of us for more than 4 working hours: an alarm | We | Only open reports change |
 
 ### Every night (between 1:00 and 5:00 am in the time zone of the market)
@@ -203,6 +204,7 @@ All of them are emails first. A notice on the phone comes with the app, and only
 | 5.76 | Sales tax, one more time | On the last day, only if nothing is marked as filed | Yes: Tax dates | – |
 | 5.60 | Time to order green | A green coffee has to be ordered within 7 days (1.1) | Yes: Order green | – |
 | 5.63 | A batch lost too much | A batch lost much more than usual, in the same hour (1.1) | Yes: Batch loss | – |
+| 5.81 | There was no invoice in your email | Somebody of the team wrote to the shop’s address for invoices, and no PDF or photo was in it. A stranger hears nothing | No, it answers them. Once a day | – |
 | 5.64 | The bank gets low | A day in the next 6 weeks falls under the owner’s limit (1.1) | Yes: Bank gets low | – |
 
 ### To a roastery that has not joined
@@ -319,4 +321,5 @@ Counted by address on the network, by email and by account. Over the limit the a
 | “Stop these emails” | None. It always works |
 | Photos and files | 10 MB each, 6 for a report, only pictures and PDF, looked through before anybody opens them |
 | An import of coffees | 3 an hour for one shop, 500 products each |
+| Invoices by email | 10 papers from one letter, 40 a day for one shop. The rest is not taken |
 | Everything else | 300 calls a minute from one address, 60 that change something |

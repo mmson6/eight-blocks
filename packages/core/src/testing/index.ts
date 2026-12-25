@@ -5,6 +5,7 @@ export {
   FakeGeocoder,
   FakeLabelReader,
   FakeLabels,
+  FakeLetterBox,
   FakeMailbox,
   FakePhone,
   FakeReceiptReader,

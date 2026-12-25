@@ -12,6 +12,7 @@ import {
   FakeGeocoder,
   FakeLabelReader,
   FakeLabels,
+  FakeLetterBox,
   FakeMailbox,
   FakePayments,
   FakePayouts,
@@ -44,6 +45,7 @@ export interface FakeOutside extends Outside {
   readonly theirStore: FakeTheirStore;
   readonly labelReader: FakeLabelReader;
   readonly receiptReader: FakeReceiptReader;
+  readonly letterBox: FakeLetterBox;
 }
 
 /** Everything outside is a working fake, except the database. It is always a real one. */
@@ -53,7 +55,14 @@ export function fakeOutside(o: {
   readonly signInPlugins?: Outside["signInPlugins"];
 }): FakeOutside {
   const database = createDatabase(o.databaseUrl);
-  const config = loadConfig({ NODE_ENV: "test", LOG_LEVEL: "silent", ...o.env, DATABASE_URL: o.databaseUrl });
+  const config = loadConfig({
+    NODE_ENV: "test",
+    LOG_LEVEL: "silent",
+    MAIL_COSTS_DOMAIN: "costs.hereabouts.example",
+    RESEND_WEBHOOK_SECRET: "fake",
+    ...o.env,
+    DATABASE_URL: o.databaseUrl,
+  });
   const clock = new FakeClock(DESIGN_DAY);
   const payments = new FakePayments();
   const payouts = new FakePayouts();
@@ -77,6 +86,7 @@ export function fakeOutside(o: {
     sheets: makeSheets(),
     labelReader: new FakeLabelReader(),
     receiptReader: new FakeReceiptReader(),
+    letterBox: new FakeLetterBox(),
     payouts,
     phone: new FakePhone(),
     webPages: new FakeWebPages(),

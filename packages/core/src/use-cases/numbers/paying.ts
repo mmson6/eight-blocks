@@ -45,7 +45,8 @@ export interface RegularTyped {
 }
 /** The tax office can ask for a receipt for a long time. */
 const KEEP_RECEIPTS_YEARS = 7;
-const NOTHING_READ: ReceiptWords = {
+export const keepUntil = (paidOn: PlainDate): PlainDate => addMonths(paidOn, 12 * KEEP_RECEIPTS_YEARS);
+export const NOTHING_READ: ReceiptWords = {
   paidTo: null,
   paidOn: null,
   amount: null,
@@ -96,7 +97,7 @@ export function makeNumbersPaying(deps: PayingDeps) {
             cameBy: key.endsWith(".pdf") ? "upload" : "photo",
             from: null,
             words: { ...words, category: known ?? words.category },
-            keepUntil: addMonths(words.paidOn ?? today, 12 * KEEP_RECEIPTS_YEARS),
+            keepUntil: keepUntil(words.paidOn ?? today),
           },
           now,
         );

@@ -357,6 +357,20 @@ export function youLetUsLook(d: {
   };
 }
 
+/** 5.81. To whoever of the team forwarded a letter without a paper in it. */
+export function noPaperInIt(d: { readonly shop: string; readonly url: string }): Mail {
+  return {
+    subject: "There was no invoice in your email",
+    blocks: [
+      { title: "We found no PDF and no photo." },
+      {
+        text: `You sent an email to the costs of ${d.shop}, and it had no paper in it. Some shops write the receipt into the email itself. Then save it as a PDF, or take a picture of it.`,
+      },
+      { button: "Send the paper", to: d.url },
+    ],
+  };
+}
+
 /** 5.68. From the roaster, to a regular who allowed it. */
 export function fromTheRoaster(d: {
   readonly shop: string;

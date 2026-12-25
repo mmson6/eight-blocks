@@ -436,6 +436,29 @@ const youLetUsLook: WriteMail = async (context, about) => {
   }));
 };
 
+const noPaperInIt: WriteMail = async (context, about) => {
+  const shop = await context.trx
+    .selectFrom("roastery")
+    .select(["id", "slug", "name", "timezone"])
+    .where("id", "=", about.shopId ?? "")
+    .executeTakeFirst();
+  const people = await shopPeople(context.trx, about.shopId ?? "", null, ["owner", "manager", "staff"]);
+  const sender = people.find((p) => p.userId === about.userId);
+  if (!shop || !sender) return [];
+  return [
+    {
+      to: sender.email,
+      // Ten empty letters in one hour are one mistake.
+      key: `no_paper_in_it:${shop.id}:${about.userId}:${localTime(context.now, shop.timezone).day}`,
+      timeZone: shop.timezone,
+      mail: mails.noPaperInIt({
+        shop: shop.name,
+        url: `${context.config.webUrl}/roaster/${shop.slug}/costs/receipt`,
+      }),
+    },
+  ];
+};
+
 /** The names of the nightly job in the outbox, and those of our own use cases. */
 export const numbersMails: Readonly<Record<string, WriteMail>> = {
   week_ready: weekReady,
@@ -448,4 +471,5 @@ export const numbersMails: Readonly<Record<string, WriteMail>> = {
   batch_lost: batchLost,
   look_at_this: lookAtThis,
   you_let_us_look: youLetUsLook,
+  no_paper_in_it: noPaperInIt,
 };

@@ -1,5 +1,5 @@
 import type { App } from "@hereabouts/backend";
-import { boxNews, stripeNews } from "@hereabouts/contracts";
+import { boxNews, letterNews, stripeNews } from "@hereabouts/contracts";
 import { NotSigned, Refused } from "@hereabouts/core";
 import type { Open } from "../open";
 
@@ -19,6 +19,23 @@ export function machineRoutes(open: Open, app: App) {
       if (news.kind === "refund") await app.settleRefund(news);
       if (news.kind === "payout") await app.payoutNews(news);
       if (news.kind === "account") await app.shopAccountNews(news.accountId);
+    } catch (error) {
+      if (error instanceof NotSigned) throw new Refused("not_yours", { why: "signature" });
+      throw error;
+    }
+    return { received: true as const };
+  });
+
+  open(letterNews, async ({ request }) => {
+    const domain = app.config.mail.costsDomain;
+    const header = (name: string) => String(request.headers[name] ?? "");
+    try {
+      const letter = await app.letterBox.readNews(String(request.body ?? ""), {
+        id: header("svix-id"),
+        at: header("svix-timestamp"),
+        signature: header("svix-signature"),
+      });
+      if (letter && domain) await app.letters.came(letter, domain);
     } catch (error) {
       if (error instanceof NotSigned) throw new Refused("not_yours", { why: "signature" });
       throw error;

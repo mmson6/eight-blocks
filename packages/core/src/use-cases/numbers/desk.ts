@@ -664,6 +664,8 @@ export interface Numbers {
     orders: readonly BroughtOrder[],
     at: Date,
   ): Promise<number>;
+  /** How many came by email since then, so that nobody can fill a shop's desk. */
+  papersSince(shopId: string, since: Date): Promise<number>;
   /** Its lines go away. The days it speaks for have a number now, and what was typed about the same is gone. */
   finishFile(
     shopId: string,

@@ -123,6 +123,50 @@ export class GivenShop extends Given {
     return {};
   }
 
+  /**
+   * Somebody writes to a shop's address for invoices. `papers`: "receipt" is the picture that every sample receipt has,
+   * "logo" a tiny one inside the text, "sheet" something that is no receipt at all.
+   */
+  async letter({
+    to = "blue-door",
+    from = "Midwest Green Importers <orders@midwest.example>",
+    papers = ["receipt"],
+    id = `letter_${this.deps.outside.letterBox.letters.size + 1}`,
+  }: {
+    to?: string;
+    from?: string;
+    papers?: readonly ("receipt" | "logo" | "sheet" | "pdf")[];
+    id?: string;
+  } = {}) {
+    const { letterBox, config } = this.deps.outside;
+    const picture = await readFile(path.resolve(import.meta.dirname, "../../../assets/demo/receipt.jpg"));
+    const make = {
+      receipt: { name: "receipt.jpg", type: "image/jpeg", isInline: false, bytes: picture },
+      logo: { name: "", type: "image/png", isInline: true, bytes: Buffer.from("tiny") },
+      sheet: {
+        name: "list.xlsx",
+        type: "application/vnd.ms-excel",
+        isInline: false,
+        bytes: Buffer.from("PK"),
+      },
+      pdf: {
+        name: "Invoice 88.PDF",
+        type: "application/octet-stream",
+        isInline: false,
+        bytes: Buffer.from("%PDF-1.7 88"),
+      },
+    };
+    letterBox.letters.set(id, {
+      from: from.replace(/\s*<.*$/, ""),
+      address: /<(.*)>/.exec(from)?.[1] ?? from,
+      papers: papers.map((p, i) => ({ id: `${id}_${i}`, size: make[p].bytes.length, ...make[p] })),
+    });
+    const domain = config.mail.costsDomain ?? "";
+    await this.deps.app.letters.came({ id, to: [to.includes("@") ? to : `${to}@${domain}`] }, domain);
+    await this.deps.settle();
+    return { id };
+  }
+
   /** What stands in the shop's own store on the web, from now on. `photo`: one of the demo pictures. */
   async store(o: {
     host?: string;

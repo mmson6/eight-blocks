@@ -8,6 +8,7 @@ import {
   makePostgresFeePlanReader,
   makeR2Files,
   makeReceiptReader,
+  makeResendLetters,
   makeResendMailbox,
   makeSecrets,
   makeSheets,
@@ -16,6 +17,7 @@ import {
   makeTheirStore,
   makeWebhookAlarm,
   makeWebPages,
+  noLetters,
   systemClock,
 } from "@hereabouts/adapters";
 import type { Config } from "./config";
@@ -55,6 +57,10 @@ export function productionOutside(config: Config): Outside {
     sheets: makeSheets(),
     labelReader: makeLabelReader(config.claude),
     receiptReader: makeReceiptReader(config.claude),
+    letterBox:
+      config.mail.costsDomain && config.resendWebhook
+        ? makeResendLetters({ key: resend, webhook: config.resendWebhook })
+        : noLetters,
     phone: makePhoneCaller(config.twilio),
     webPages: makeWebPages(),
     signInPlugins: undefined,

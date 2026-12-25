@@ -17,6 +17,18 @@ export interface PictureDeps {
 /** docs/JOBS_AND_MESSAGES.md, part 6: 10 MB each. */
 export const LARGEST_FILE = 10 * 1024 * 1024;
 
+/** A paper as it came, if it is a PDF, or a clean picture of it. Null: neither. */
+export async function openPaper(
+  pictures: Pictures,
+  bytes: Uint8Array,
+): Promise<{ readonly bytes: Uint8Array; readonly type: "image/jpeg" | "application/pdf" } | null> {
+  if (bytes.length === 0 || bytes.length > LARGEST_FILE) return null;
+  const isPdf = new TextDecoder("latin1").decode(bytes.subarray(0, 5)) === "%PDF-";
+  if (isPdf) return { bytes, type: "application/pdf" };
+  const picture = await pictures.clean(bytes);
+  return picture && { bytes: picture.bytes, type: picture.type };
+}
+
 const PLACE: Readonly<Record<UploadKind, string>> = {
   problem: `${PRIVATE}problems`,
   evidence: `${PRIVATE}problems`,
@@ -66,6 +78,13 @@ export const makeSendPaper =
     const { id } = await unit.run(who, (tx) => tx.uploads.add({ key, kind, roasteryId, at: clock.now() }));
     return { id, key, url: await files.link(key) };
   };
+
+/** Where a new file goes, under a name that nobody can guess. */
+export const placeFor = (
+  kind: UploadKind,
+  secrets: Secrets,
+  type: "image/jpeg" | "application/pdf",
+): string => `${PLACE[kind]}/${nameFrom(secrets)}.${type === "application/pdf" ? "pdf" : "jpg"}`;
 
 const nameFrom = (secrets: Secrets): string =>
   secrets

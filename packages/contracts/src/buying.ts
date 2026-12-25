@@ -260,6 +260,14 @@ export const paymentSettings = endpoint({
   answer: z.object({ browserKey: z.string(), scriptUrl: z.string() }),
 });
 
+export const letterNews = endpoint({
+  id: "letterNews",
+  method: "POST",
+  path: "/v1/shop/webhooks/mail",
+  door: "machine",
+  what: "A letter came to an address of ours, such as an invoice for a shop. The same one twice changes nothing.",
+  answer: z.object({ received: z.literal(true) }),
+});
 export const stripeNews = endpoint({
   id: "stripeNews",
   method: "POST",
