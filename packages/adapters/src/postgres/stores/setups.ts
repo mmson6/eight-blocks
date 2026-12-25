@@ -15,7 +15,7 @@ import { asSystem } from "../roles";
 import { mustWorkAt } from "./shops";
 
 /** From a page to a shop that sells, and what keeps it open (Web 6.5 to 6.9, 9.9). */
-export function setupStore(trx: Scoped, who: Who): Setups {
+export function setupStore(trx: Scoped, who: Who, now: () => Date): Setups {
   const as = async <T>(role: "manager" | "owner", shopId: string, work: () => Promise<T>): Promise<T> => {
     await mustWorkAt(trx, who, shopId, role);
     return asSystem(trx, work);
@@ -77,10 +77,15 @@ export function setupStore(trx: Scoped, who: Who): Setups {
           where g.roastery_id = ${shopId}::uuid
             and g.signed_at > coalesce((select max(t.accepted_at) from ownership_transfer t
                                         where t.roastery_id = ${shopId}::uuid), '-infinity')
+            -- Whoever left and came back signs again.
+            and g.signed_at > coalesce((select left_at from roastery where id = ${shopId}::uuid), '-infinity')
           order by g.signed_at desc limit 1`.execute(trx);
         const { rows: plan } = await sql<{ code: string }>`
-          select p.code from roastery_fee_assignment a join fee_plan p on p.id = a.fee_plan_id
-          where a.roastery_id = ${shopId}::uuid order by a.starts_at desc limit 1`.execute(trx);
+          select p.code from roastery_fee_assignment a
+          join fee_plan p on p.id = a.fee_plan_id join roastery r on r.id = a.roastery_id
+          where a.roastery_id = ${shopId}::uuid and a.starts_at <= ${now()}
+            and a.starts_at > coalesce(r.left_at, '-infinity')
+          order by a.starts_at desc limit 1`.execute(trx);
         const newest = await trx
           .selectFrom("agreement_version")
           .select(["version", "starts_on"])
@@ -317,11 +322,19 @@ export function setupStore(trx: Scoped, who: Who): Setups {
 
     open: (shopId, { offer, from, until }) =>
       asSystem(trx, async () => {
-        await sql`
-          insert into roastery_fee_assignment (roastery_id, fee_plan_id, starts_at, ends_at)
-          select ${shopId}::uuid, p.id, ${from}, ${until} from fee_plan p where p.code = ${offer.planCode}`.execute(
-          trx,
-        );
+        // Something cheaper that one of us gave it counts first, and what it signed comes after it (Web 10.8).
+        const { rows: given } = await sql<{ ends_at: Date | null }>`
+          select a.ends_at from roastery_fee_assignment a join roastery r on r.id = a.roastery_id
+          where a.roastery_id = ${shopId}::uuid and a.set_by is not null and a.starts_at <= ${from}
+            and a.starts_at > coalesce(r.left_at, '-infinity') and (a.ends_at is null or a.ends_at > ${from})
+          order by a.starts_at desc limit 1`.execute(trx);
+        const starts = given[0] ? given[0].ends_at : from;
+        if (starts && (until === null || starts < until)) {
+          await sql`
+            insert into roastery_fee_assignment (roastery_id, fee_plan_id, starts_at, ends_at)
+            select ${shopId}::uuid, p.id, ${starts}, ${until} from fee_plan p
+            where p.code = ${offer.planCode}`.execute(trx);
+        }
         await trx
           .updateTable("roastery")
           .set({ status: "active", accepts_orders: true, held_because: null })
@@ -347,7 +360,11 @@ export function setupStore(trx: Scoped, who: Who): Setups {
 
     hold: (shopId, because) =>
       asSystem(trx, async () => {
-        await trx.updateTable("roastery").set({ held_because: because }).where("id", "=", shopId).execute();
+        await trx
+          .updateTable("roastery")
+          .set({ held_because: because, held_note: null, held_by: null, held_at: because && now() })
+          .where("id", "=", shopId)
+          .execute();
       }),
 
     askDetails: (shopId, year, at) =>
@@ -417,12 +434,15 @@ export function noticeStore(trx: Scoped, who: Who, now: () => Date): Notices {
     readonly given_at: Date;
     readonly last_order_on: string;
     readonly remove_listing: boolean;
+    readonly by_us: boolean;
+    readonly because: string | null;
   }): NoticeRecord => ({
     shopId: r.roastery_id,
     timeZone: r.timezone,
     givenAt: r.given_at,
     lastOrderOn: plainDate(r.last_order_on),
     removePage: r.remove_listing,
+    fromUs: r.by_us ? (r.because ?? "") : null,
   });
   const asOwner = async <T>(shopId: string, work: () => Promise<T>): Promise<T> => {
     await mustWorkAt(trx, who, shopId, "owner");
@@ -436,6 +456,7 @@ export function noticeStore(trx: Scoped, who: Who, now: () => Date): Notices {
           .selectFrom("roastery_notice as n")
           .innerJoin("roastery as r", "r.id", "n.roastery_id")
           .select(["n.roastery_id", "r.timezone", "n.given_at", "n.last_order_on", "n.remove_listing"])
+          .select(["n.by_us", "n.because"])
           .where("n.roastery_id", "=", shopId)
           .where("n.withdrawn_at", "is", null)
           .executeTakeFirst();
@@ -452,6 +473,8 @@ export function noticeStore(trx: Scoped, who: Who, now: () => Date): Notices {
           send_files: o.sendFiles,
           feedback: o.feedback,
           withdrawn_at: null,
+          by_us: false,
+          because: null,
         };
         await trx
           .insertInto("roastery_notice")
@@ -477,10 +500,13 @@ export function noticeStore(trx: Scoped, who: Who, now: () => Date): Notices {
           given_at: Date;
           last_order_on: string;
           remove_listing: boolean;
+          by_us: boolean;
+          because: string | null;
           open_orders: number;
           status: string;
         }>`
-          select n.roastery_id, r.timezone, n.given_at, n.last_order_on::text, n.remove_listing, r.status,
+          select n.roastery_id, r.timezone, n.given_at, n.last_order_on::text, n.remove_listing, n.by_us,
+                 n.because, r.status,
                  (select count(*)::int from orders o where o.roastery_id = r.id and not o.is_test
                     and o.status in ('placed', 'scheduled', 'roasted', 'ready', 'shipped')) as open_orders
           from roastery_notice n join roastery r on r.id = n.roastery_id
@@ -516,7 +542,7 @@ export function noticeStore(trx: Scoped, who: Who, now: () => Date): Notices {
       asSystem(trx, async () => {
         await trx
           .updateTable("roastery")
-          .set({ status: "offboarded", accepts_orders: false })
+          .set({ status: "offboarded", accepts_orders: false, left_at: now() })
           .where("id", "=", o.shopId)
           .execute();
         await trx

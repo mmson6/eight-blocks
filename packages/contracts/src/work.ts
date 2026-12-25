@@ -31,6 +31,8 @@ export const Work = z.object({
   status: z.enum(["page_only", "onboarding", "active", "paused", "offboarded"]),
   takesOrders: z.boolean(),
   heldBecause: HeldBecause.nullable(),
+  /** What one of us wrote, when that is the reason. */
+  heldNote: z.string().nullable(),
   /** Only when that is the reason. */
   licenseEnded: Day.nullable(),
   pausedUntil: Day.nullable(),

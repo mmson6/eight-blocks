@@ -59,7 +59,7 @@ async function price(
     now,
     menu,
     history: (id) => historyAt(known.get(id), seen.cameFrom[id] !== undefined),
-    plans: (id) => plans.get(id) ?? { plans: [], assignments: [] },
+    plans: (id) => plans.get(id) ?? { plans: [], assignments: [], noticeGivenAt: null },
     discountFor: (shop) => (noDiscount ? null : (rules.get(shop.market.id) ?? null)),
     taxRates: await tx.shopping.taxRates([...new Set(shops.map((s) => s.region))]),
     cardRate,

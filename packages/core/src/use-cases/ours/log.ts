@@ -11,6 +11,9 @@ export type OurAct =
   | "orders_held"
   | "orders_released"
   | "shop_closed"
+  | "shop_stays"
+  | "shop_back"
+  | "page_freed"
   | "looked_at_numbers"
   | "prepared"
   // The directory

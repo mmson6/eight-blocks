@@ -30,6 +30,8 @@ export interface FeeAssignment {
 export interface PricingData {
   readonly plans: readonly FeePlan[];
   readonly assignments: readonly FeeAssignment[];
+  /** The shop has given notice, or we have, and it still counts. null: it stays. */
+  readonly noticeGivenAt: Date | null;
 }
 
 /** The answer: which plan and rule applied, and the rate. Copied onto the order as `fee_snapshot`. */

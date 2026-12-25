@@ -429,9 +429,17 @@ describe.skipIf(!adminUrl)("a roastery joins", () => {
   it("something is still missing on the morning: it stays closed, and we say what", async () => {
     const b = await prepared();
     await b.call(askToOpen, { params, body: { on: "2027-04-19" } });
-    await stage.given.opening({ shop: listing });
     await stage.given.paper({ shop: listing, yes: false, note: "This is the license of another address." });
     expect(await stage.mailsTo("ben@halsted-street.example")).toContain("license_refused");
+    const right = await upload(b, pathOf(sendShopPaper, { params }));
+    await b.call(sendLicense, {
+      params,
+      body: { kind: "retail_food", number: "2901177", upload: right, until: "2028-01-15" },
+    });
+    await stage.given.paper({ shop: listing });
+    await stage.given.opening({ shop: listing });
+    // We looked again: it ends before the day that they chose.
+    await stage.given.license({ shop: listing, until: "2027-04-17" });
     await stage.given.clock({ to: "2027-04-19T13:06:00Z" });
     expect((await b.call(getWork, { params })).takesOrders).toBe(false);
     const [mail] = await stage.given.mails({ to: "ben@halsted-street.example" });

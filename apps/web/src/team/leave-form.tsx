@@ -5,6 +5,7 @@ import {
   Button,
   ButtonLink,
   Check,
+  Inline,
   Lined,
   Muted,
   Note,
@@ -81,7 +82,21 @@ export function LeaveForm({
       }
     >
       <Stack gap={22}>
-        {givenOn ? (
+        {givenOn && leaving.fromUs !== null ? (
+          <Note
+            kind="look"
+            title={`We ${over ? "stopped" : "stop"} working together on ${day(leaving.lastOrderOn)}`}
+            live={false}
+          >
+            <Stack gap={8}>
+              <span>{leaving.fromUs}</span>
+              <span>
+                What people have paid for goes on, and you are paid for it as always. Is something of this not
+                right? <Inline to={paths.help}>Write to us.</Inline>
+              </span>
+            </Stack>
+          </Note>
+        ) : givenOn ? (
           <Note kind="look" title={`You gave notice on ${day(givenOn)}`}>
             <span>
               {over
@@ -123,7 +138,7 @@ export function LeaveForm({
         {givenOn ? (
           <>
             <Wrong>{wrong}</Wrong>
-            {over ? null : (
+            {over || leaving.fromUs !== null ? null : (
               <div>
                 <Button look="second" busy={busy} onClick={() => void stay()}>
                   Stay after all

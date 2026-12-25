@@ -692,6 +692,13 @@ export interface JournalEntryTable {
   ref: string | null;
 }
 
+export interface LicenseHintTable {
+  market_id: string;
+  place: string;
+  paper: string;
+  sort_order: Generated<number>;
+}
+
 export interface ListingTable {
   id: Generated<string>;
   slug: string;
@@ -1736,6 +1743,10 @@ export interface RoasteryTable {
   link_name: string | null;
   pause_reminded_at: Date | null;
   bank_last4: string | null;
+  held_note: string | null;
+  held_by: string | null;
+  held_at: Date | null;
+  left_at: Date | null;
 }
 
 export interface RoasteryAgreementTable {
@@ -1778,6 +1789,7 @@ export interface RoasteryFeeAssignmentTable {
   starts_at: Date;
   ends_at: Date | null;
   told_at: Date | null;
+  set_by: string | null;
 }
 
 export interface RoasteryFollowTable {
@@ -1820,6 +1832,8 @@ export interface RoasteryNoticeTable {
   feedback: string | null;
   withdrawn_at: Date | null;
   send_files: Generated<boolean>;
+  by_us: Generated<boolean>;
+  because: string | null;
 }
 
 export interface SalesTaxRateTable {
@@ -2307,6 +2321,7 @@ export interface DB {
   invite_use: InviteUseTable;
   job: JobTable;
   journal_entry: JournalEntryTable;
+  license_hint: LicenseHintTable;
   listing: ListingTable;
   listing_claim: ListingClaimTable;
   listing_contact: ListingContactTable;

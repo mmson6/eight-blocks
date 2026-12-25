@@ -2,7 +2,7 @@ import { addDays, addMonths, type PlainDate } from "../shared/plain-date";
 
 /** What a shop reads about fees before it signs (Web 6.7, 6.20). `months` is null when it does not end. */
 export interface Offer {
-  readonly planCode: "partner" | "standard";
+  readonly planCode: string;
   readonly months: number | null;
 }
 

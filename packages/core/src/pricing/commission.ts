@@ -23,11 +23,12 @@ export interface CommissionInput {
  * The admin simulator and checkout call this same function.
  *
  * 1. Pick the roastery's plan assignment that covers `at`. If several overlap, the one
- *    that started last wins. If none, use the default plan.
+ *    that started last wins. If none, use the default plan. Whoever has given notice keeps
+ *    the plan of that day until the last order, unless the new one is cheaper.
  * 2. In that plan, prefer the rule that names the exact order sequence; fall back to `any`.
  */
 export function commissionFor(data: PricingData, input: CommissionInput): FeeQuote {
-  const plan = planAt(data, input.at);
+  const plan = planFor(data, input.at);
 
   const rule = ruleIn(plan, input.acquisition, input.orderSeq);
 
@@ -44,6 +45,14 @@ export function commissionFor(data: PricingData, input: CommissionInput): FeeQuo
 /** The rate of one plan, whoever has it. */
 export function rateIn(plan: FeePlan, acquisition: Acquisition, orderSeq: OrderSeq): number {
   return ruleIn(plan, acquisition, orderSeq).rateBps;
+}
+
+const WHO: readonly Acquisition[] = ["platform", "roastery"];
+const WHICH: readonly OrderSeq[] = ["first", "repeat"];
+
+/** One rate that goes up is enough, also when another one goes down. */
+export function isDearer(now: FeePlan, next: FeePlan): boolean {
+  return WHO.some((who) => WHICH.some((seq) => rateIn(next, who, seq) > rateIn(now, who, seq)));
 }
 
 function ruleIn(plan: FeePlan, acquisition: Acquisition, orderSeq: OrderSeq): FeeRule {
@@ -65,7 +74,15 @@ export function commissionCents(quote: FeeQuote, itemSubtotal: Cents): Cents {
   return applyRate(itemSubtotal, quote.rateBps);
 }
 
-function planAt(data: PricingData, at: Date): FeePlan {
+function planFor(data: PricingData, at: Date): FeePlan {
+  const now = planOn(data, at);
+  if (data.noticeGivenAt === null || data.noticeGivenAt >= at) return now;
+  const then = planOn(data, data.noticeGivenAt);
+  return isDearer(then, now) ? then : now;
+}
+
+/** The plan that was agreed for a moment, whether the shop stays or not. */
+export function planOn(data: PricingData, at: Date): FeePlan {
   const current = data.assignments
     .filter((a) => covers(a, at))
     .sort((a, b) => b.startsAt.getTime() - a.startsAt.getTime())[0];

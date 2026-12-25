@@ -7,6 +7,8 @@ type RuleSeed = readonly [Acquisition, OrderSeq | "any", number];
 export class InMemoryFeePlans implements FeePlanReader {
   private readonly plans: FeePlan[] = [];
   private readonly assignments = new Map<string, FeeAssignment[]>();
+  /** Shops that leave, and when they said so. */
+  readonly notices = new Map<string, Date>();
 
   addPlan(code: string, rules: readonly RuleSeed[]): FeePlan {
     const plan: FeePlan = {
@@ -36,7 +38,11 @@ export class InMemoryFeePlans implements FeePlanReader {
   }
 
   async loadPricingData(roasteryId: string): Promise<PricingData> {
-    return { plans: [...this.plans], assignments: [...(this.assignments.get(roasteryId) ?? [])] };
+    return {
+      plans: [...this.plans],
+      assignments: [...(this.assignments.get(roasteryId) ?? [])],
+      noticeGivenAt: this.notices.get(roasteryId) ?? null,
+    };
   }
 }
 

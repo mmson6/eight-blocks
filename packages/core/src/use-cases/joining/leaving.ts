@@ -19,6 +19,8 @@ export interface NoticeRecord {
   readonly givenAt: Date;
   readonly lastOrderOn: PlainDate;
   readonly removePage: boolean;
+  /** We ended it, and why. Then only we take it back. */
+  readonly fromUs: string | null;
 }
 
 export interface Notices {
@@ -45,8 +47,14 @@ export interface Notices {
 }
 
 /** The dates that stand on the page before anybody presses. */
-export const leavingDates = (today: PlainDate, lastOrderOut: PlainDate | null, reportDays: number) => {
-  const lastOrderOn = addDays(today, NOTICE_DAYS);
+export const leavingDates = (
+  today: PlainDate,
+  lastOrderOut: PlainDate | null,
+  reportDays: number,
+  /** Named already. We can name an earlier one than they can (docs/FLOWS.md, part 7). */
+  named: PlainDate | null = null,
+) => {
+  const lastOrderOn = named ?? addDays(today, NOTICE_DAYS);
   const out = lastOrderOut && lastOrderOut > lastOrderOn ? lastOrderOut : addDays(lastOrderOn, 5);
   return { lastOrderOn, lastOut: out, lastPayout: lastPayoutDay(out, reportDays) };
 };
@@ -78,6 +86,7 @@ export const makeTakeNoticeBack =
     unit.run(asPerson(m), async (tx) => {
       const notice = await tx.notices.open(m.shopId);
       if (!notice) return;
+      if (notice.fromUs !== null) throw new Refused("not_yours", { why: "from_us" });
       if (localTime(clock.now(), notice.timeZone).day > notice.lastOrderOn) throw new Refused("too_late");
       await tx.notices.takeBack(m.shopId, clock.now());
     });

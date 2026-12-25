@@ -206,19 +206,18 @@ export function makeTeamPages({ database, clock, secrets }: WorkPageDeps) {
           .where("r.id", "=", shopId)
           .executeTakeFirstOrThrow();
         const given = n ? localTime(n.given_at, zone).day : localTime(now, zone).day;
-        const lastOrderOn = leavingDates(given, null, market.report_days).lastOrderOn;
+        const named = n ? plainDate(n.last_order_on) : null;
+        const { lastOrderOn } = leavingDates(given, null, market.report_days, named);
         // The first pickup of the last roast that somebody could still order from.
         const { rows } = await sql<{ out: Date | null }>`
           select min(greatest(x.pickup_from, x.boxes_leave_at)) as out from roast x
           where x.roastery_id = ${shopId}::uuid and x.status <> 'cancelled'
             and (x.cutoff_at at time zone ${zone})::date >= ${lastOrderOn}::date`.execute(trx);
         const out = rows[0]?.out ? localTime(rows[0].out, zone).day : null;
-        const dates = leavingDates(given, out, market.report_days);
         return {
           givenOn: n ? given : null,
-          lastOrderOn: n ? plainDate(n.last_order_on) : dates.lastOrderOn,
-          lastOut: dates.lastOut,
-          lastPayout: dates.lastPayout,
+          fromUs: n?.by_us ? (n.because ?? "") : null,
+          ...leavingDates(given, out, market.report_days, named),
           removePage: n?.remove_listing ?? false,
         };
       }),

@@ -74,11 +74,12 @@ describe.skipIf(!adminUrl)("row-level security", () => {
 
       const listing = (slug: string, status: string) =>
         one(
-          "insert into listing (market_id, slug, name, status, region, contact_email, source_note) values ($1,$2,$2,$3,'IL','owner@example.com','internal note') returning id",
+          "insert into listing (market_id, slug, name, status, region, contact_email, source_note, removed_at) values ($1,$2,$2,$3,'IL','owner@example.com','internal note', case when $3 = 'removed' then now() end) returning id",
           [market, slug, status],
         );
       id.listing = await listing("some-roaster", "public_info");
       id.removedListing = await listing("asked-to-be-removed", "removed");
+      id.draftListing = await listing("not-compared-yet", "draft");
 
       const checkout = (userId: string | null, email: string | null) =>
         one(
@@ -417,7 +418,7 @@ describe.skipIf(!adminUrl)("row-level security", () => {
     it("sees everything it needs for checkout and settlement", async () => {
       expect(await rows(system, sql`select id from orders`)).toHaveLength(4);
       expect(await rows(system, sql`select id from fee_plan`)).toHaveLength(3);
-      expect(await rows(system, sql`select contact_email from listing`)).toHaveLength(2);
+      expect(await rows(system, sql`select contact_email from listing`)).toHaveLength(3);
     });
 
     it("moves a guest's orders to their account when the email is verified", async () => {

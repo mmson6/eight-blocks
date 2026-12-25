@@ -9,6 +9,7 @@ import { makeOrderPages } from "./orders";
 import { makeOursDayPages } from "./ours-day";
 import { makeOursListingPages } from "./ours-listings";
 import { makeOursProblemPages } from "./ours-problems";
+import { makeOursShopPages } from "./ours-shops";
 import { makeShelfPages } from "./shelf";
 import { makeShopPages } from "./shop";
 import { makeShopToolPages } from "./shop-tools";
@@ -44,6 +45,7 @@ export function makePages({ database, clock, secrets, config }: PageDeps) {
     ours: makeOursDayPages({ database, clock, secrets }),
     oursProblems: makeOursProblemPages({ database, clock, secrets }),
     oursListings: makeOursListingPages({ database, clock, secrets }),
+    oursShops: makeOursShopPages({ database, clock, secrets }),
   };
 }
 export type Pages = ReturnType<typeof makePages>;

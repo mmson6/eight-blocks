@@ -40,6 +40,7 @@ import type { OurListings } from "./ours/listings";
 import type { OurLog } from "./ours/log";
 import type { OurCustomers } from "./ours/people";
 import type { OurProblems } from "./ours/problems";
+import type { OurShops } from "./ours/shops";
 import type { OurStaff } from "./ours/staff";
 import type { PricedOrder, ShopWish } from "./price-bag";
 import type { NewReport, ReportRecord, ReportStatus } from "./problems/report";
@@ -117,6 +118,7 @@ export interface Tx {
   readonly ourCustomers: OurCustomers;
   readonly ourLetters: OurLetters;
   readonly ourListings: OurListings;
+  readonly ourShops: OurShops;
   readonly ourProblems: OurProblems;
   readonly ourDisputes: OurDisputes;
   readonly ourBoxes: OurBoxes;

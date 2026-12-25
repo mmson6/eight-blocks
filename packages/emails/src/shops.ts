@@ -145,6 +145,8 @@ export function stepsLeft(d: {
 /** 5.27. Thirty days before a trial or the time as an early partner ends, or a fee goes up. */
 export function feeChanges(d: {
   readonly plan: "trial" | "partner" | "other";
+  /** One of us gave it a cheaper one. That needs no notice. */
+  readonly goesDown: boolean;
   /** The last day on today's rates, and the first one on the new ones. */
   readonly lastDay: string;
   readonly firstDay: string;
@@ -156,14 +158,16 @@ export function feeChanges(d: {
   readonly noticeUrl: string;
 }): Mail {
   const last = w.monthDay(d.lastDay);
-  const title = {
-    trial: `Your free trial ends on ${last}`,
-    partner: `Your time as an early partner ends on ${last}`,
-    other: `Your fees change on ${w.monthDay(d.firstDay)}`,
-  }[d.plan];
+  const title = d.goesDown
+    ? `Your fees go down ${d.firstDay === d.today ? "today" : `on ${w.monthDay(d.firstDay)}`}`
+    : {
+        trial: `Your free trial ends on ${last}`,
+        partner: `Your time as an early partner ends on ${last}`,
+        other: `Your fees change on ${w.monthDay(d.firstDay)}`,
+      }[d.plan];
   const first = `${w.percent(d.rates.first)} on a customer’s first order${
     d.after
-      ? `, as an early partner until ${w.monthDay(d.after.lastDay)}, then ${w.percent(d.after.first)}`
+      ? ` that we bring until ${w.monthDay(d.after.lastDay)}, then ${w.percent(d.after.first)}`
       : " that we bring"
   }`;
   const own = d.rates.own === 0 ? "nothing" : w.percent(d.rates.own);
@@ -175,9 +179,13 @@ export function feeChanges(d: {
         text: `From ${w.monthDay(d.firstDay)}: ${first}, ${w.percent(d.rates.repeat)} on repeat orders, and ${own} on your own customers. Orders before that day keep today’s rate.`,
       },
       { button: "See what you would keep", to: d.calculatorUrl, quiet: true },
-      {
-        small: `Not for you? [Give notice](${d.noticeUrl}) before ${w.monthDay(d.firstDay)}, and today’s rate stays until your last order.`,
-      },
+      ...(d.goesDown
+        ? []
+        : [
+            {
+              small: `Not for you? [Give notice](${d.noticeUrl}) before ${w.monthDay(d.firstDay)}, and today’s rate stays until your last order.`,
+            },
+          ]),
     ],
   };
 }

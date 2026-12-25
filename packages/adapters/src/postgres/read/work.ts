@@ -344,7 +344,7 @@ export function makeWorkPages({ database, clock, secrets }: WorkPageDeps) {
           const shop = await shopOf(trx, now, at.shopId);
           const r = await trx
             .selectFrom("roastery")
-            .select(["held_because", "paused_at", "pause_reason"])
+            .select(["held_because", "held_note", "paused_at", "pause_reason"])
             .where("id", "=", at.shopId)
             .executeTakeFirstOrThrow();
           const open = await trx
@@ -371,6 +371,7 @@ export function makeWorkPages({ database, clock, secrets }: WorkPageDeps) {
           return {
             shop,
             heldBecause: r.held_because,
+            heldNote: r.held_because === "us" ? r.held_note : null,
             licenseEnded: (license?.end ?? null) as PlainDate | null,
             pausedAt: r.paused_at,
             pauseNote: r.pause_reason,

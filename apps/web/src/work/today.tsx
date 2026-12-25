@@ -315,7 +315,9 @@ export function Held({ work }: { readonly work: Work }) {
       page: "open/bank",
     },
     us: {
-      text: "We stopped them. Our email says why, and what has to happen first.",
+      text: work.heldNote
+        ? `We stopped them: “${work.heldNote}” What is paid goes on.`
+        : "We stopped them. Our email says why, and what has to happen first.",
       button: "Write to us",
       page: "help",
     },

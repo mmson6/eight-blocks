@@ -47,6 +47,23 @@ describe("commissionFor", () => {
     expect(quote.planCode).toBe("standard");
   });
 
+  it("keeps the rate of the day on which a shop gave notice, unless the new one is lower", async () => {
+    const input = { acquisition: "platform", orderSeq: "first" } as const;
+    const plans = seedLaunchFeePlans();
+    plans.assign(ROASTERY, "partner", "2026-05-01T00:00:00Z", "2026-11-01T00:00:00Z");
+    plans.assign(ROASTERY, "friend_trial", "2026-12-10T00:00:00Z");
+    const rateOn = async (day: string) =>
+      commissionFor(await dataFor(plans), { ...input, at: new Date(`${day}T12:00:00Z`) }).planCode;
+    expect(await rateOn("2026-11-05")).toBe("standard");
+    plans.notices.set(ROASTERY, new Date("2026-10-20T12:00:00Z"));
+    expect(await rateOn("2026-10-19")).toBe("partner");
+    expect(await rateOn("2026-11-05")).toBe("partner");
+    expect(await rateOn("2026-12-11")).toBe("friend_trial");
+    // Too late: the higher rate counted already.
+    plans.notices.set(ROASTERY, new Date("2026-11-03T12:00:00Z"));
+    expect(await rateOn("2026-11-05")).toBe("standard");
+  });
+
   it("moves from the partner plan back to standard when the assignment ends", async () => {
     const plans = seedLaunchFeePlans();
     plans.assign(ROASTERY, "partner", "2026-11-01T00:00:00Z", "2027-05-01T00:00:00Z");
@@ -94,7 +111,10 @@ describe("commissionFor", () => {
 
   it("fails loudly when the default plan is missing", () => {
     expect(() =>
-      commissionFor({ plans: [], assignments: [] }, { acquisition: "platform", orderSeq: "first", at }),
+      commissionFor(
+        { plans: [], assignments: [], noticeGivenAt: null },
+        { acquisition: "platform", orderSeq: "first", at },
+      ),
     ).toThrow(/Default fee plan/);
   });
 });

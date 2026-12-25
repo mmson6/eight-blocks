@@ -599,3 +599,83 @@ export function changeAnswered(d: {
         ],
       };
 }
+
+/** 5.33 once more, when one of us stopped them (Web 10.8). Our own words say why, and what has to happen first. */
+export const ordersHeldByUs = (d: {
+  readonly shop: string;
+  readonly note: string;
+  readonly url: string;
+}): Mail => ({
+  subject: `We paused new orders for ${d.shop}`,
+  blocks: [
+    { title: "We paused new orders." },
+    { text: d.note },
+    {
+      text: "Your page stays up, and the orders you already have go on. Just answer this email, and we read it the same day.",
+    },
+    { button: "See today", to: d.url, quiet: true },
+  ],
+});
+
+/** We let them go on. */
+export const ordersGoOn = (d: { readonly shop: string; readonly url: string }): Mail => ({
+  subject: `${d.shop} takes orders again`,
+  blocks: [
+    { title: "New orders are open again." },
+    { text: "Everything is as it was before. Thank you for sorting it out with us." },
+    { button: "See today", to: d.url },
+  ],
+});
+
+/** We end it (docs/FLOWS.md, part 7). With the look of 5.40. */
+export const noticeFromUs = (d: {
+  readonly shop: string;
+  readonly because: string;
+  readonly atOnce: boolean;
+  readonly lastOrderOn: string;
+  readonly lastPayout: string;
+  readonly url: string;
+}): Mail => ({
+  subject: d.atOnce
+    ? `We stop working with ${d.shop} today`
+    : `We stop working with ${d.shop} on ${d.lastOrderOn}`,
+  blocks: [
+    { title: d.atOnce ? "New orders have stopped." : `New orders end on ${d.lastOrderOn}.` },
+    { text: d.because },
+    {
+      facts: [
+        ["Last day for new orders", d.lastOrderOn],
+        ["Last payout and statement", d.lastPayout],
+      ],
+    },
+    {
+      text: `What people have paid for goes on: you make it, and you are paid for it as always.${
+        d.atOnce ? "" : " Until the last day nothing changes, and your fees do not change either."
+      } Then your page shows public facts again.`,
+    },
+    { text: "Is something of this not right? Answer this email. A person reads it the same day." },
+    { button: "Look at the dates", to: d.url, quiet: true },
+  ],
+});
+
+/** We changed our mind before the last day. */
+export const noticeTakenBack = (d: { readonly shop: string; readonly url: string }): Mail => ({
+  subject: `${d.shop} stays on Hereabouts`,
+  blocks: [
+    { title: "You stay." },
+    { text: "We take our notice back. Orders go on as before, and there is no last day any more." },
+    { button: "See today", to: d.url },
+  ],
+});
+
+/** Somebody had a page who should not have it (Web 10.8). It goes to everybody who was on its team. */
+export const pageTakenBack = (d: { readonly shop: string; readonly because: string }): Mail => ({
+  subject: `The page of ${d.shop} is not yours any more`,
+  blocks: [
+    { title: "We took the page back." },
+    { text: d.because },
+    {
+      text: "It shows public facts again. Is this wrong? Answer this email with your license, and a person looks at it the same day.",
+    },
+  ],
+});

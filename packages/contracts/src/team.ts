@@ -227,6 +227,8 @@ export const getLeaving = endpoint({
   answer: z.object({
     /** Null: they stay. */
     givenOn: Day.nullable(),
+    /** We ended it, and why. Then only we take it back. */
+    fromUs: z.string().nullable(),
     lastOrderOn: Day,
     lastOut: Day,
     lastPayout: Day,

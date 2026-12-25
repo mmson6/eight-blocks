@@ -213,9 +213,9 @@ export const makeSendLicense =
 
 /** What this shop would pay, before anybody signs. Whoever has signed keeps what stood on the page. */
 export async function offerFor(tx: Tx, s: SetupRecord): Promise<Offer> {
-  if (s.agreement) return { planCode: s.agreement.planCode as Offer["planCode"], months: s.agreement.months };
+  if (s.agreement) return { planCode: s.agreement.planCode, months: s.agreement.months };
   // A new owner takes over what the shop pays already.
-  if (s.plan) return { planCode: s.plan as Offer["planCode"], months: null };
+  if (s.plan) return { planCode: s.plan, months: null };
   return planToOffer(await tx.setups.partnersSoFar(s.market.id), s.market);
 }
 
@@ -347,6 +347,13 @@ export const makeAnswerOpening =
     unit.run(SYSTEM, async (tx) => {
       if (!o.yes && !o.whatToChange?.trim()) throw new Refused("invalid_request", { why: "what_to_change" });
       const at = clock.now();
+      if (o.yes) {
+        // On the day itself nobody of us is there to look, so nothing may be missing when we say yes.
+        const s = await tx.setups.get(shopId);
+        const on = localTime(s.opening?.opensAt ?? at, s.timeZone).day;
+        const missing = (await whatIsMissing(tx, s, on)).filter((m) => m !== "our_look");
+        if (missing.length > 0) throw new Refused("too_late", { why: "missing", missing });
+      }
       if (!(await tx.setups.answerOpening(shopId, { ...o, by: us.email, at }))) throw new Refused("too_late");
       await tx.outbox.add({
         kind: "email",
@@ -439,6 +446,24 @@ export const makeOpenShops =
 const LICENSE_WARNINGS = [30, 7] as const;
 
 /** Every night, for every shop that sells: may it go on? (`mayTakeOrders`) */
+/** What stops new orders of this shop today. null: nothing. */
+export function holdsNow(s: SetupRecord, today: PlainDate): Exclude<HeldBecause, "us"> | null {
+  const license = licenseOf(s.papers);
+  const answer = mayTakeOrders(
+    {
+      licenseApproved: license.approved,
+      licenseValidUntil: license.validUntil,
+      bankConnected: s.bank.canBePaid,
+      daysSinceFirstOrder: s.firstOrderAt && daysBetween(localTime(s.firstOrderAt, s.timeZone).day, today),
+      detailsAsked: s.detailsAsked,
+      newAgreementFrom: s.newest && s.agreement?.version !== s.newest.version ? s.newest.startsOn : null,
+    },
+    today,
+    s.market.bankDays,
+  );
+  return answer === "yes" ? null : answer;
+}
+
 export const makeAskWhoMaySell =
   ({ unit, clock }: SetupDeps) =>
   async (): Promise<number> => {
@@ -452,22 +477,7 @@ export const makeAskWhoMaySell =
         await warnBefore(tx, s, today);
         // What we stopped ourselves stays stopped until one of us lets it go.
         if (s.heldBecause === "us") return 0;
-        const license = licenseOf(s.papers);
-        const answer = mayTakeOrders(
-          {
-            licenseApproved: license.approved,
-            licenseValidUntil: license.validUntil,
-            bankConnected: s.bank.canBePaid,
-            daysSinceFirstOrder:
-              s.firstOrderAt && daysBetween(localTime(s.firstOrderAt, s.timeZone).day, today),
-            detailsAsked: s.detailsAsked,
-            newAgreementFrom:
-              s.newest && s.agreement?.version !== s.newest.version ? s.newest.startsOn : null,
-          },
-          today,
-          s.market.bankDays,
-        );
-        const because = answer === "yes" ? null : answer;
+        const because = holdsNow(s, today);
         if (because === s.heldBecause) return 0;
         await tx.setups.hold(id, because);
         if (because) {

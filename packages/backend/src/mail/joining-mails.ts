@@ -470,7 +470,23 @@ const licenseRefused: WriteMail = async (context, about) => {
 const ordersHeld: WriteMail = async (context, about) => {
   const s = await setupOf(context, about.roasteryId ?? "");
   const because = s.heldBecause;
-  if (!because || because === "us") return [];
+  if (!because) return [];
+  if (because === "us") {
+    const held = await context.trx
+      .selectFrom("roastery")
+      .select(["held_note", "held_at"])
+      .where("id", "=", s.id)
+      .executeTakeFirstOrThrow();
+    // Our notice says it already, with the dates.
+    if ((await noticeOf(context, s.id))?.isAtOnce) return [];
+    return toTeam(
+      context,
+      s,
+      TEAM,
+      `orders_held:${s.id}:us:${held.held_at?.toISOString()}`,
+      mails.ordersHeldByUs({ shop: s.name, note: held.held_note ?? "", url: page(context, s.slug) }),
+    );
+  }
   const today = localTime(context.now, s.timeZone).day;
   const until = licenseOf(s.papers).validUntil;
   const to = {
@@ -664,6 +680,83 @@ const noticeGiven: WriteMail = async (context, about) => {
   );
 };
 
+/** The notice that counts, if it came from us. */
+async function noticeOf(context: MailContext, shopId: string) {
+  const n = await context.trx
+    .selectFrom("roastery_notice")
+    .selectAll()
+    .where("roastery_id", "=", shopId)
+    .where("by_us", "=", true)
+    .where("withdrawn_at", "is", null)
+    .executeTakeFirst();
+  if (!n) return null;
+  const s = await setupOf(context, shopId);
+  return { ...n, setup: s, isAtOnce: localTime(n.given_at, s.timeZone).day === n.last_order_on };
+}
+
+const noticeFromUs: WriteMail = async (context, about) => {
+  const n = await noticeOf(context, about.roasteryId ?? "");
+  if (!n) return [];
+  const s = n.setup;
+  const { report_days } = await context.trx
+    .selectFrom("market")
+    .select("report_days")
+    .where("id", "=", s.market.id)
+    .executeTakeFirstOrThrow();
+  const today = localTime(context.now, s.timeZone).day;
+  const last = plainDate(n.last_order_on);
+  return toTeam(
+    context,
+    s,
+    OWNERS,
+    `notice_from_us:${s.id}:${n.given_at.toISOString()}`,
+    mails.noticeFromUs({
+      shop: s.name,
+      because: n.because ?? "",
+      atOnce: n.isAtOnce,
+      lastOrderOn: w.day(last, today),
+      lastPayout: w.day(lastPayoutDay(addDays(last, 5), report_days), today),
+      url: page(context, s.slug, "/leave"),
+    }),
+  );
+};
+
+const noticeTakenBack: WriteMail = async (context, about) => {
+  const s = await setupOf(context, about.roasteryId ?? "");
+  return toTeam(
+    context,
+    s,
+    OWNERS,
+    `notice_taken_back:${s.id}:${about.at}`,
+    mails.noticeTakenBack({ shop: s.name, url: page(context, s.slug) }),
+  );
+};
+
+const ordersGoOn: WriteMail = async (context, about) => {
+  const s = await setupOf(context, about.roasteryId ?? "");
+  if (s.heldBecause) return [];
+  return toTeam(
+    context,
+    s,
+    TEAM,
+    `orders_go_on:${s.id}:${about.at}`,
+    mails.ordersGoOn({ shop: s.name, url: page(context, s.slug) }),
+  );
+};
+
+/** They are not on the team any more, so the message brings the address. */
+const pageTakenBack: WriteMail = async (_context, about) =>
+  about.to
+    ? [
+        {
+          to: about.to,
+          key: `page_taken_back:${about.shopId}`,
+          timeZone: OUR_TIME_ZONE,
+          mail: mails.pageTakenBack({ shop: about.name ?? "", because: about.because ?? "" }),
+        },
+      ]
+    : [];
+
 const goodbye: WriteMail = async (context, about) => {
   const { rows } = await sql<{ id: string; name: string; timezone: string; removed: boolean }>`
     select r.id, r.name, r.timezone, n.remove_listing as removed from roastery r
@@ -793,4 +886,8 @@ export const joiningMails = {
   suggestion_answered: suggestionAnswered,
   change_answered: changeAnswered,
   page_removed: pageRemoved,
+  notice_from_us: noticeFromUs,
+  notice_taken_back: noticeTakenBack,
+  orders_go_on: ordersGoOn,
+  page_taken_back: pageTakenBack,
 };

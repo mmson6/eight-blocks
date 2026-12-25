@@ -1,14 +1,5 @@
 import { makeTx, type OrderForMail, ordersForMail, shopPeople } from "@hereabouts/adapters";
-import {
-  addDays,
-  atLocal,
-  DEFAULT_FEE_PLAN_CODE,
-  type FeePlan,
-  localTime,
-  plainDate,
-  rateIn,
-  SYSTEM,
-} from "@hereabouts/core";
+import { addDays, atLocal, isDearer, localTime, plainDate, planOn, rateIn, SYSTEM } from "@hereabouts/core";
 import * as mails from "@hereabouts/emails";
 import { sql } from "kysely";
 import type { MailContext, WriteMail } from "./mail-room";
@@ -97,45 +88,51 @@ const stepsLeft: WriteMail = async (context, about) => {
   }));
 };
 
+/** Another plan from a day on: because one ends, or because one of us set it (Web 10.8). */
 const feeChanges: WriteMail = async (context, about) => {
   const { trx, clock, secrets, config } = context;
   const shop = await shopOf(context, about.roasteryId);
   if (!shop) return [];
+  const zone = shop.timezone;
+  const day = (at: Date) => localTime(at, zone).day;
   const pricing = (await makeTx(trx, SYSTEM, clock, secrets).shopping.plans([shop.id])).get(shop.id);
-  const mine = await trx
-    .selectFrom("roastery_fee_assignment as a")
-    .innerJoin("fee_plan as p", "p.id", "a.fee_plan_id")
-    .select(["a.id", "a.starts_at", "a.ends_at", "p.code"])
-    .where("a.roastery_id", "=", shop.id)
-    .orderBy("a.starts_at")
-    .execute();
-  const now = mine.find((a) => a.id === about.assignmentId);
-  if (!pricing || !now?.ends_at) return [];
-  const ends = now.ends_at;
-  const next = mine.findLast(
-    (a) => a.id !== now.id && a.starts_at <= ends && (!a.ends_at || a.ends_at > ends),
-  );
-  const planOf = (code: string): FeePlan | undefined => pricing.plans.find((p) => p.code === code);
-  const plan = planOf(next?.code ?? DEFAULT_FEE_PLAN_CODE);
-  const standard = planOf(DEFAULT_FEE_PLAN_CODE);
-  if (!plan || !standard) return [];
-  const day = (at: Date) => localTime(at, shop.timezone).day;
+  const ending = about.assignmentId
+    ? await trx
+        .selectFrom("roastery_fee_assignment")
+        .select("ends_at")
+        .where("id", "=", about.assignmentId)
+        .executeTakeFirst()
+    : null;
+  const on = about.on ? plainDate(about.on) : ending?.ends_at ? day(ending.ends_at) : null;
+  if (!pricing || !on) return [];
+  // One that begins today began at some moment of today.
+  const lastMoment = new Date(atLocal(on, 0, zone).getTime() - 1000);
+  const firstEvening = new Date(atLocal(addDays(on, 1), 0, zone).getTime() - 1000);
+  const [before, plan] = [planOn(pricing, lastMoment), planOn(pricing, firstEvening)];
+  if (before.code === plan.code) return [];
+  const row = pricing.assignments
+    .filter((a) => a.startsAt <= firstEvening && (!a.endsAt || a.endsAt > firstEvening))
+    .sort((a, b) => b.startsAt.getTime() - a.startsAt.getTime())[0];
   const people = await shopPeople(trx, shop.id, null, ["owner"]);
   return people.map((p) => ({
     to: p.email,
-    key: `fee_changes:${now.id}`,
-    timeZone: shop.timezone,
+    key: `fee_changes:${shop.id}:${on}:${plan.code}`,
+    timeZone: zone,
     mail: mails.feeChanges({
-      plan: now.code === "friend_trial" ? "trial" : now.code === "partner" ? "partner" : "other",
-      lastDay: addDays(day(ends), -1),
-      firstDay: day(ends),
+      plan: before.code === "friend_trial" ? "trial" : before.code === "partner" ? "partner" : "other",
+      goesDown: !isDearer(before, plan),
+      lastDay: addDays(on, -1),
+      firstDay: on,
       rates: {
         first: rateIn(plan, "platform", "first"),
         repeat: rateIn(plan, "platform", "repeat"),
         own: rateIn(plan, "roastery", "first"),
       },
-      after: next?.ends_at
-        ? { lastDay: addDays(day(next.ends_at), -1), first: rateIn(standard, "platform", "first") }
+      after: row?.endsAt
+        ? {
+            lastDay: addDays(day(row.endsAt), -1),
+            first: rateIn(planOn(pricing, row.endsAt), "platform", "first"),
+          }
         : null,
       today: day(context.now),
       calculatorUrl: `${config.webUrl}/for-roasteries/calculator`,

@@ -26,6 +26,13 @@ export async function readPricingData(trx: Scoped, roasteryId: string): Promise<
     .where("roastery_id", "=", roasteryId)
     .execute();
 
+  const notice = await trx
+    .selectFrom("roastery_notice")
+    .select("given_at")
+    .where("roastery_id", "=", roasteryId)
+    .where("withdrawn_at", "is", null)
+    .executeTakeFirst();
+
   const rulesByPlan = new Map<string, FeeRule[]>();
   for (const r of ruleRows) {
     const list = rulesByPlan.get(r.fee_plan_id) ?? [];
@@ -45,5 +52,6 @@ export async function readPricingData(trx: Scoped, roasteryId: string): Promise<
       startsAt: a.starts_at,
       endsAt: a.ends_at,
     })),
+    noticeGivenAt: notice?.given_at ?? null,
   };
 }

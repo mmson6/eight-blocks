@@ -126,6 +126,7 @@ export function workRoutes(open: Open, app: App) {
       status: f.shop.status,
       takesOrders: f.shop.takesOrders,
       heldBecause: f.heldBecause,
+      heldNote: f.heldNote,
       licenseEnded: f.licenseEnded,
       pausedUntil: f.shop.pausedUntil,
       pausedAt: isoOrNull(f.pausedAt),
