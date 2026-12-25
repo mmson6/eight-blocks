@@ -1,5 +1,6 @@
 import type { Clock, Secrets, Tx, UnitOfWork, Who } from "@hereabouts/core";
 import { type Scoped, withActor } from "./actor";
+import { countOnce } from "./call-counter";
 import type { Database } from "./database";
 import { asSystem } from "./roles";
 import { accountStore } from "./stores/accounts";
@@ -56,6 +57,7 @@ export function makeTx(trx: Scoped, who: Who, clock: Clock, secrets: Secrets): T
           .executeTakeFirst();
         return done.numInsertedOrUpdatedRows === 1n;
       }),
+    count: (key, since) => countOnce(trx, key, since),
     shopping: shoppingStore(trx, now),
     checkouts: checkoutStore(trx, secrets),
     orders: orderStore(trx, now),

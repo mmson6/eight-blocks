@@ -130,11 +130,21 @@ export function hostOf(address: string): string {
   return host;
 }
 
+/** Each one asks a server that is not ours, or reads a large file. */
+const MOST_AN_HOUR = 3;
+
+const notTooOften = ({ unit, clock }: Pick<ImportDeps, "unit" | "clock">, m: Member): Promise<void> =>
+  unit.run(asPerson(m), async (tx) => {
+    const hour = new Date(Math.floor(clock.now().getTime() / 3_600_000) * 3_600_000);
+    if ((await tx.count(`import:${m.shopId}`, hour)) > MOST_AN_HOUR) throw new Refused("too_often");
+  });
+
 /** "Find my coffees" (Web 8.4). */
 export const makeImportFromStore =
-  ({ unit, files, secrets, theirStore }: ImportDeps) =>
+  ({ unit, clock, files, secrets, theirStore }: ImportDeps) =>
   async (m: Member, address: string): Promise<{ readonly id: string }> => {
     const host = hostOf(address);
+    await notTooOften({ unit, clock }, m);
     const products = await theirStore.products(host);
     if (products === "no_store" || products === "closed") {
       throw new Refused("invalid_request", { field: "url", why: products });
@@ -153,13 +163,14 @@ export const makeImportFromStore =
 
 /** "Choose the file" (Web 8.23). */
 export const makeImportFromFile =
-  ({ unit, files, secrets, sheets }: ImportDeps) =>
+  ({ unit, clock, files, secrets, sheets }: ImportDeps) =>
   async (
     m: Member,
     o: { readonly source: ImportSource; readonly name: string; readonly bytes: Uint8Array },
   ): Promise<{ readonly id: string }> => {
     if (o.bytes.length > LARGEST_SHEET)
       throw new Refused("invalid_request", { field: "file", why: "too_large" });
+    await notTooOften({ unit, clock }, m);
     const sheet = await sheets.read(o.bytes);
     if (typeof sheet === "string") throw new Refused("invalid_request", { field: "file", why: sheet });
     // Kept as we read it, so an odd file is opened only once.

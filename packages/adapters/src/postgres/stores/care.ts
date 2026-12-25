@@ -1,5 +1,6 @@
 import {
   cents,
+  KEEP_DAYS,
   type PostagePrices,
   type Reminders,
   type TaxRate,
@@ -222,7 +223,8 @@ export function tidyStore(trx: Scoped): Tidying {
     },
     codes: (before) =>
       run(
-        sql`delete from auth_verification where expires_at < ${before}`,
+        // The sign-in library writes its times with the clock of the machine, so the machine is asked here, too.
+        sql`delete from auth_verification where expires_at < now()`,
         sql`update listing_claim set code_hash = null where code_hash is not null and code_expires_at < ${before}`,
         sql`delete from order_access_token where expires_at < ${before}`,
       ),
@@ -259,7 +261,8 @@ export function tidyStore(trx: Scoped): Tidying {
             on conflict (listing_id, day, kind) do update set people = listing_day.people + excluded.people`,
         sql`delete from listing_event where occurred_at < ${before}`,
       ),
-    sign_ins: (before) => run(sql`delete from auth_session where expires_at < ${before}`),
+    sign_ins: () =>
+      run(sql`delete from auth_session where expires_at < now() - make_interval(days => ${KEEP_DAYS.sign_ins})`),
     card_codes: (before) =>
       run(sql`update promo_redemption set card_fingerprint = null, shipping_address_hash = null
               where created_at < ${before} and (card_fingerprint is not null or shipping_address_hash is not null)`),

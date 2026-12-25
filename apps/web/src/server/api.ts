@@ -13,6 +13,8 @@ export async function ask<const E extends EndpointSpec>(spec: E, input: InputOf<
     baseUrl: API,
     init: { cache: "no-store" },
     headers: {
+      // The key says that this is the website, so the API believes it whose call this is.
+      ...(process.env.WEB_KEY ? { "x-web-key": process.env.WEB_KEY } : {}),
       ...(cookie ? { cookie } : {}),
       "user-agent": from.get("user-agent") ?? "",
       "x-forwarded-for": from.get("x-forwarded-for") ?? "",

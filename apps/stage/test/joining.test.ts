@@ -271,7 +271,7 @@ describe.skipIf(!adminUrl)("a roastery joins", () => {
     );
   });
 
-  it("five tries, fifteen minutes, a minute between two codes, and six in all", async () => {
+  it("five tries, fifteen minutes, a minute between two codes, and three a day", async () => {
     const b = await ben();
     const id = await start(b);
     const send = () => b.ask(sendClaimCode, { params: { id } });
@@ -288,11 +288,11 @@ describe.skipIf(!adminUrl)("a roastery joins", () => {
     const second = await codeIn();
     await stage.given.clock({ minutes: 16 });
     expect((await type(second)).code).toBe("code_ended");
-    for (let n = 0; n < 4; n++) {
-      expect((await send()).status).toBe(200);
-      await stage.given.clock({ minutes: 2 });
-    }
+    expect((await send()).status).toBe(200);
+    await stage.given.clock({ minutes: 2 });
     expect((await send()).details).toEqual({ why: "many" });
+    await stage.given.clock({ days: 1 });
+    expect((await send()).status).toBe(200);
   });
 
   it("a voice reads the code to the public number, now or when they open", async () => {

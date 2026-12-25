@@ -126,8 +126,8 @@ interface ClaimDeps {
 export const CLAIM_CODE_DIGITS = 6;
 export const CLAIM_CODE_MINUTES = 15;
 export const CLAIM_CODE_TRIES = 5;
-/** Codes and calls for one claim, all ways together. */
-const MOST_SENDS = 6;
+/** Codes and calls in one day: to one page, however many people ask, and for one person, however many pages. */
+const MOST_SENDS = { listing: 3, person: 5 } as const;
 const SEND_AGAIN_SECONDS = 60;
 const MOST_CLAIMS_A_DAY = 5;
 /** A claim nobody went on with ends after a month. */
@@ -285,12 +285,19 @@ async function open(tx: Tx, who: Claimant, id: string): Promise<ClaimRecord> {
   return claim;
 }
 
-const maySend = (c: ClaimRecord, at: Date): void => {
-  if (c.sends >= MOST_SENDS) throw new Refused("too_often", { why: "many" });
+/** Counted at the press. If it was one too many, nothing of it is written down. */
+async function maySend(tx: Tx, c: ClaimRecord, at: Date): Promise<void> {
   if (c.lastSentAt && at.getTime() - c.lastSentAt.getTime() < SEND_AGAIN_SECONDS * 1000) {
     throw new Refused("too_often", { why: "a_minute" });
   }
-};
+  const today = new Date(Math.floor(at.getTime() / DAY) * DAY);
+  if (
+    (await tx.count(`claim_code:listing:${c.listing.id}`, today)) > MOST_SENDS.listing ||
+    (await tx.count(`claim_code:person:${c.userId}`, today)) > MOST_SENDS.person
+  ) {
+    throw new Refused("too_often", { why: "many" });
+  }
+}
 
 /** "Send the code": to the address on their website (Web 6.4, 5.19). The worker makes the code when it writes. */
 export const makeClaimByEmail =
@@ -300,7 +307,7 @@ export const makeClaimByEmail =
       const at = clock.now();
       const claim = await open(tx, who, id);
       if (!claim.listing.contactEmail) throw new Refused("invalid_request", { why: "no_email" });
-      maySend(claim, at);
+      await maySend(tx, claim, at);
       await tx.claims.setMethod(id, { method: "email_code" });
       await tx.claims.counted(id, at);
       await tx.outbox.add({
@@ -318,7 +325,7 @@ export const makeClaimByPhone =
       const at = clock.now();
       const claim = await open(tx, who, id);
       if (!claim.listing.phone || !phone.ready) throw new Refused("invalid_request", { why: "no_phone" });
-      maySend(claim, at);
+      await maySend(tx, claim, at);
       if (callAt && (callAt <= at || callAt > later(at, 7 * DAY))) {
         throw new Refused("invalid_request", { why: "when" });
       }

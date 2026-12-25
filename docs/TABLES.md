@@ -49,6 +49,8 @@ Made by `pnpm --filter @hereabouts/adapters schema` from `db/migrations`. Do not
 
 **calendar_feed**: **id**= uuid, roastery_id →roastery, user_id text, token_hash text, created_at= timestamptz, revoked_at? timestamptz
 
+**call_count**: **key** text, **since** timestamptz, n= int4
+
 **carrier_claim**: **id**= uuid, shipment_id →shipment, kind lost/damaged, worth_cents int4, can_send_from date, send_until date, sent_at? timestamptz, answer? paid/refused, paid_cents? int4, answered_at? timestamptz
 
 **carrier_holiday**: **carrier**= text, **on_date** date, name text

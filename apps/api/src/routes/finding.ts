@@ -23,13 +23,15 @@ import {
 } from "@hereabouts/contracts";
 import { NotFound, Refused, type StopState, type WaitFor } from "@hereabouts/core";
 import type { FastifyRequest } from "fastify";
+import { addressOf } from "../address";
 import type { Open } from "../open";
 import { cameFrom, FROM_COOKIE, personOf, setOurCookie } from "./buying";
 
 // Finding coffee and roasteries (Web group 1), and everything a visitor can ask for without an account.
 
 /** What a browser says about itself. It is only ever turned into a fingerprint of the day. */
-const browserOf = (request: FastifyRequest): string => `${request.ip}|${request.headers["user-agent"] ?? ""}`;
+const browserOf = (app: App, request: FastifyRequest): string =>
+  `${addressOf(app.config, request)}|${request.headers["user-agent"] ?? ""}`;
 
 const hostOf = (url: string | null | undefined): string | null => {
   try {
@@ -77,7 +79,7 @@ export function findingRoutes(open: Open, app: App) {
       .join(".");
     setOurCookie(app, reply, FROM_COOKIE, text, 90);
     await app.seeListing(found.slug, body.how === "qr" ? "qr_scan" : "link_open", {
-      browser: browserOf(request),
+      browser: browserOf(app, request),
       host: null,
     });
     return done;
@@ -123,7 +125,10 @@ export function findingRoutes(open: Open, app: App) {
     return done;
   });
   open(listingSeen, async ({ params, body, request }) => {
-    await app.seeListing(params.listing, body.kind, { browser: browserOf(request), host: hostOf(body.from) });
+    await app.seeListing(params.listing, body.kind, {
+      browser: browserOf(app, request),
+      host: hostOf(body.from),
+    });
     return done;
   });
 

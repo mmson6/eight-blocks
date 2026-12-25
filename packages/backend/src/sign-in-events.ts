@@ -2,6 +2,7 @@ import { type Database, type SignInEvents, withActor } from "@hereabouts/adapter
 import type { Clock, EmailSender, makeMe, Tx, UnitOfWork } from "@hereabouts/core";
 import { newEmailCode, render, signInCode } from "@hereabouts/emails";
 import type { Config } from "./config";
+import { type Limits, SIGN_IN_CODES } from "./limits";
 
 /** "Chrome on a Mac" out of what a browser says about itself. Enough for a person to know their own device. */
 export function deviceName(userAgent: string): string {
@@ -38,6 +39,7 @@ export interface SignInEventDeps {
   readonly unit: UnitOfWork<Tx>;
   readonly bringGuestOrders: (person: { readonly userId: string; readonly email: string }) => Promise<void>;
   readonly me: Pick<ReturnType<typeof makeMe>, "emailChanged">;
+  readonly limits: Limits;
 }
 
 /** What follows from signing in. The code goes out at once, because somebody waits for it. */
@@ -45,6 +47,10 @@ export function makeSignInEvents(deps: SignInEventDeps): SignInEvents {
   const { config, mailbox, database, unit } = deps;
   const system = { kind: "system" } as const;
   return {
+    // Whoever asks from however many places: one inbox gets so many codes and no more.
+    mayAskForCode: (email) =>
+      config.callLimits ? deps.limits.allows("sign_in_code", email, SIGN_IN_CODES) : Promise.resolve(true),
+
     async sendCode(to, code, why) {
       const mail = why === "new_email" ? newEmailCode(code) : signInCode(code);
       const look = { webUrl: config.webUrl, postalAddress: config.postalAddress };

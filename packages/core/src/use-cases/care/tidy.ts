@@ -31,7 +31,7 @@ export const KEEP_DAYS = {
   page_views: 13 * MONTH,
   sign_ins: 90 * DAY,
   card_codes: 24 * MONTH,
-  /** The database itself looks at the date here. */
+  /** The database itself looks at the date here, and for `sign_ins` and `codes`. */
   what_we_did: 3 * YEAR,
   what_they_heard: 24 * MONTH,
   trouble: 30 * DAY,

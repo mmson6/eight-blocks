@@ -275,6 +275,12 @@ export interface CalendarFeedTable {
   revoked_at: Date | null;
 }
 
+export interface CallCountTable {
+  key: string;
+  since: Date;
+  n: Generated<number>;
+}
+
 export interface CarrierClaimTable {
   id: Generated<string>;
   shipment_id: string;
@@ -2246,6 +2252,7 @@ export interface DB {
   brew_recipe: BrewRecipeTable;
   business_file: BusinessFileTable;
   calendar_feed: CalendarFeedTable;
+  call_count: CallCountTable;
   carrier_claim: CarrierClaimTable;
   carrier_holiday: CarrierHolidayTable;
   carrier_pickup: CarrierPickupTable;

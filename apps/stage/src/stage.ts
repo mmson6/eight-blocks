@@ -25,10 +25,12 @@ export interface StageOptions {
   readonly adminUrl: string;
   /** Where the website is. Links in emails lead there, and only it may call us from a page. */
   readonly webUrl: string;
+  /** Other settings than usual. */
+  readonly env?: NodeJS.ProcessEnv;
 }
 
 /** One world of its own: a database with the three sample shops, a server, and fakes that remember everything. */
-export async function openStage({ adminUrl, webUrl }: StageOptions) {
+export async function openStage({ adminUrl, webUrl, env }: StageOptions) {
   const database = await createFilledDatabase(adminUrl, keyOfTheCity(), async (url) => {
     const world = new World(url, new FakeClock(DESIGN_DAY));
     try {
@@ -39,7 +41,7 @@ export async function openStage({ adminUrl, webUrl }: StageOptions) {
   });
   const outside = fakeOutside({
     databaseUrl: await ensureApiLogin(adminUrl, database.url),
-    env: { WEB_URL: webUrl, FILES_URL: `${webUrl}/files` },
+    env: { WEB_URL: webUrl, FILES_URL: `${webUrl}/files`, ...env },
     signInPlugins: [testUtils()],
   });
   const { app, close } = wire(outside);

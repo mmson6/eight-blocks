@@ -22,6 +22,7 @@ import {
   serializerCompiler,
   validatorCompiler,
 } from "fastify-type-provider-zod";
+import { addressOf } from "./address";
 import { headersOf } from "./door";
 import { type Opened, opener } from "./open";
 import { accountRoutes } from "./routes/account";
@@ -164,10 +165,13 @@ export async function buildServer({ app, close, logger }: BuildServerOptions) {
       url: "/v1/auth/*",
       schema: { hide: true },
       handler: async (request, reply) => {
+        // The library counts by this address, too.
+        const headers = headersOf(request);
+        headers.set("x-forwarded-for", addressOf(app.config, request));
         const answer = await app.signIn.handle(
           new Request(new URL(request.url, app.config.webUrl), {
             method: request.method,
-            headers: headersOf(request),
+            headers,
             ...(request.method === "POST" ? { body: (request.body as string | undefined) ?? "" } : {}),
           }),
         );

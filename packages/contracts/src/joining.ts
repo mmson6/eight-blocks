@@ -227,6 +227,7 @@ export const suggestRoastery = endpoint({
   method: "POST",
   path: "/v1/shop/claims/suggestions",
   door: "everybody",
+  limit: { most: 10, per: "day" },
   what: "A roastery that is not in the list. One of us looks within a day.",
   body: z.object({
     name: z.string().trim().min(2).max(80),

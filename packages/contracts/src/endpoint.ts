@@ -20,6 +20,11 @@ export interface EndpointSpec {
   readonly answer: z.ZodType;
   /** It creates something that must exist once: an order, a payment, a refund, a label. Needs an `Idempotency-Key`. */
   readonly once?: true;
+  /**
+   * So often from one address on the network. "none": it always works, like "Stop these emails". Without a word of its own a
+   * call has only the limits that hold for everything (docs/JOBS_AND_MESSAGES.md, part 6).
+   */
+  readonly limit?: { readonly most: number; readonly per: "hour" | "day" } | "none";
 }
 
 /**

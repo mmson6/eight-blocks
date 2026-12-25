@@ -1,5 +1,5 @@
 import type { SignedIn } from "@hereabouts/adapters";
-import type { App } from "@hereabouts/backend";
+import { type App, REFUSED_CARDS } from "@hereabouts/backend";
 import {
   done,
   getCheckout,
@@ -11,9 +11,17 @@ import {
   receiptAgain,
   startCheckout,
 } from "@hereabouts/contracts";
-import { type CameFrom, type CheckoutWish, mayCorrectEmail, type Person, plainDate } from "@hereabouts/core";
+import {
+  type CameFrom,
+  type CheckoutWish,
+  mayCorrectEmail,
+  type Person,
+  plainDate,
+  Refused,
+} from "@hereabouts/core";
 import * as w from "@hereabouts/words";
 import type { FastifyReply, FastifyRequest } from "fastify";
+import { addressOf } from "../address";
 import { GUEST_COOKIE, guestCheckouts } from "../door";
 import type { Open } from "../open";
 import { bagView, isoOrNull, shopBrief } from "../views";
@@ -111,7 +119,10 @@ export function buyingRoutes(open: Open, app: App) {
     return done;
   });
 
-  open(pay, async ({ params, body }) => {
+  open(pay, async ({ params, body, request }) => {
+    const from = addressOf(app.config, request);
+    if (app.config.callLimits && (await app.limits.isFull("refused_card", from, REFUSED_CARDS)))
+      throw new Refused("too_often");
     const answer = await app.pay({
       checkoutId: params.id,
       cardToken: body.cardToken,
@@ -120,6 +131,7 @@ export function buyingRoutes(open: Open, app: App) {
     });
     if (answer.status === "changed") return { ...answer, bag: bagView(app, answer.bag) };
     if (answer.status === "declined") {
+      await app.limits.allows("refused_card", from, REFUSED_CARDS);
       return {
         ...answer,
         because: answer.because as "not_enough" | "ran_out" | "wrong_numbers" | "ask_the_bank",

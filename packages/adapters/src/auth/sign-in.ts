@@ -1,5 +1,6 @@
 import { passkey } from "@better-auth/passkey";
 import { type BetterAuthPlugin, betterAuth } from "better-auth";
+import { APIError, createAuthMiddleware } from "better-auth/api";
 import { emailOTP } from "better-auth/plugins/email-otp";
 import { PostgresDialect } from "kysely";
 import pg from "pg";
@@ -34,6 +35,8 @@ export interface SignInSettings {
 }
 
 export interface SignInEvents {
+  /** False: too many codes for this address in this hour. The answer is the same with and without an account. */
+  mayAskForCode(email: string): Promise<boolean>;
   /**
    * Six numbers for this address. The answer to the person is the same whether an account exists or not. `new_email`:
    * somebody in their account wants to use this address from now on.
@@ -162,6 +165,13 @@ export function makeSignIn(settings: SignInSettings, events: SignInEvents) {
       }),
       ...(settings.plugins ?? []),
     ],
+    hooks: {
+      before: createAuthMiddleware(async (context) => {
+        if (context.path !== "/email-otp/send-verification-otp") return;
+        const email = String((context.body as { email?: unknown } | undefined)?.email ?? "").toLowerCase();
+        if (!(await events.mayAskForCode(email))) throw new APIError("TOO_MANY_REQUESTS");
+      }),
+    },
     databaseHooks: {
       user: {
         create: {

@@ -62,9 +62,9 @@ export async function startBackend() {
 export type Backend = Awaited<ReturnType<typeof startBackend>>;
 
 /** The city of the designs with everything in it, and what a test can say about how it came to be (`stage.given`). */
-export async function startStage() {
+export async function startStage(env: NodeJS.ProcessEnv = {}) {
   if (!adminUrl) throw new Error("These tests need DATABASE_URL");
-  const stage = await openStage({ adminUrl, webUrl: "http://localhost:3000" });
+  const stage = await openStage({ adminUrl, webUrl: "http://localhost:3000", env });
   const browser = () => new Browser(stage.server, stage.app);
   let count = 0;
   return {
@@ -117,6 +117,7 @@ export class Answer<T> {
 /** A browser without a screen: it keeps its cookies and sends them back. */
 export class Browser {
   readonly cookies = new Map<string, string>();
+  private always: Record<string, string> = {};
   private keys = 0;
   private readonly id = Math.random().toString(36).slice(2);
 
@@ -124,6 +125,12 @@ export class Browser {
     private readonly server: Server,
     private readonly app: App,
   ) {}
+
+  /** Sends these headers with everything. */
+  with(headers: Record<string, string>): this {
+    this.always = headers;
+    return this;
+  }
 
   /** Signed in at once. The tests about signing in go the long way. */
   async signIn(person: PersonInWorld): Promise<this> {
@@ -142,6 +149,7 @@ export class Browser {
           ? { cookie: [...this.cookies].map(([k, v]) => `${k}=${v}`).join("; ") }
           : {}),
         ...(o.body === undefined ? {} : { "content-type": "application/json" }),
+        ...this.always,
         ...o.headers,
       },
       ...(o.body === undefined ? {} : { payload: JSON.stringify(o.body) }),

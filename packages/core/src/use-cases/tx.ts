@@ -55,6 +55,8 @@ export interface Tx {
   readonly who: Who;
   /** True the first time. The same key again, also from another server at the same moment, is false. */
   once(key: string): Promise<boolean>;
+  /** How often it was since then, with this time. For limits against misuse (JOBS_AND_MESSAGES.md, part 6). */
+  count(key: string, since: Date): Promise<number>;
   readonly shopping: Shopping;
   readonly checkouts: Checkouts;
   readonly orders: Orders;

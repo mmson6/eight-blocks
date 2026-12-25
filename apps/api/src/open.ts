@@ -4,6 +4,7 @@ import { type AnswerOf, type EndpointSpec, ErrorResponse } from "@hereabouts/con
 import { Refused } from "@hereabouts/core";
 import type { FastifyInstance, FastifyReply, FastifyRequest } from "fastify";
 import type { z } from "zod";
+import { watchTheLimits } from "./address";
 import { type Entered, enter } from "./door";
 
 type Parsed<E, K extends string> = E extends { readonly [P in K]: infer S extends z.ZodType }
@@ -51,6 +52,7 @@ export function opener(server: FastifyInstance, app: App, opened: Opened) {
         response: { 200: spec.answer, "4xx": ErrorResponse, "5xx": ErrorResponse },
       },
       handler: async (request, reply) => {
+        await watchTheLimits(app, spec, request);
         const entered = await enter(app, spec.door, request);
         const call = {
           ...entered,

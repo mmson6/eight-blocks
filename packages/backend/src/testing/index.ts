@@ -62,6 +62,8 @@ export function fakeOutside(o: {
     LOG_LEVEL: "silent",
     MAIL_COSTS_DOMAIN: "costs.hereabouts.example",
     RESEND_WEBHOOK_SECRET: "fake",
+    // In a test everybody sits at one computer, and an hour takes no time. `limits.test.ts` turns them on.
+    CALL_LIMITS: "off",
     ...o.env,
     DATABASE_URL: o.databaseUrl,
   });

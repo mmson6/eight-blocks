@@ -442,6 +442,7 @@ export const joinWaitlist = endpoint({
   method: "POST",
   path: "/v1/shop/waitlist",
   door: "everybody",
+  limit: { most: 20, per: "day" },
   what: "One email on the day it happens: a coffee is back, a shop is back, a roastery opens here.",
   body: z
     .object({
@@ -475,6 +476,7 @@ export const followByEmail = endpoint({
   method: "POST",
   path: "/v1/shop/roasters/:shop/follow",
   door: "everybody",
+  limit: { most: 20, per: "day" },
   what: "Hear before each roast, with only an email and no account.",
   params: z.object({ shop: z.string() }),
   body: z.object({ email: z.email().max(200) }),
@@ -500,6 +502,7 @@ export const reportListing = endpoint({
   method: "POST",
   path: "/v1/shop/listings/:listing/reports",
   door: "everybody",
+  limit: { most: 5, per: "day" },
   what: "Something on the page of a roastery is wrong, or the owner wants it gone.",
   params: z.object({ listing: z.string() }),
   body: z.object({
@@ -515,6 +518,7 @@ export const reportConcern = endpoint({
   method: "POST",
   path: "/v1/shop/concerns",
   door: "everybody",
+  limit: { most: 5, per: "day" },
   what: "A concern about a roastery: food safety, a false date, somebody pretends to be them.",
   body: z.object({
     roasteryId: z.uuid(),
@@ -575,6 +579,7 @@ export const stopEmails = endpoint({
   method: "POST",
   path: "/v1/shop/stop/:token",
   door: "everybody",
+  limit: "none",
   what: "Stops these emails. The button of the mail program calls it too.",
   params: z.object({ token: z.string().max(400) }),
   query: z.object({ all: Yes, topic: StopTopic.optional() }),

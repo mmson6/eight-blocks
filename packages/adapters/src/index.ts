@@ -1,5 +1,6 @@
 export * from "./auth/sign-in";
 export { type Actor, type Scoped, withActor } from "./postgres/actor";
+export { type CallCounter, makeCallCounter } from "./postgres/call-counter";
 export { type CreateDatabaseOptions, createDatabase, type Database, pingDatabase } from "./postgres/database";
 export { makePostgresFeePlanReader } from "./postgres/fee-plan-reader";
 export { loadMenu, loadShops, type MenuFilter } from "./postgres/menu";

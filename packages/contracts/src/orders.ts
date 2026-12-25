@@ -559,6 +559,7 @@ export const findOrder = endpoint({
   method: "POST",
   path: "/v1/shop/orders/find",
   door: "everybody",
+  limit: { most: 5, per: "hour" },
   what: "A guest looks for their orders by email. The answer is the same whether there is one or not.",
   body: z.object({ email: z.email().max(200) }),
   answer: Done,
@@ -678,6 +679,7 @@ export const writeToUs = endpoint({
   method: "POST",
   path: "/v1/shop/talk",
   door: "everybody",
+  limit: { most: 20, per: "day" },
   what: "A question to us. One of us answers within four working hours.",
   body: z.object({
     body: z.string().trim().min(1).max(4000),

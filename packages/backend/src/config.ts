@@ -11,6 +11,12 @@ const Env = z.object({
   WEB_URL: z.url().default("http://localhost:3000"),
   FILES_URL: z.url().default("http://localhost:4000/files"),
   AUTH_SECRET: text,
+  /** The website proves with it that it is the website, and then we believe it whose call it passes on. */
+  WEB_KEY: text,
+  /** The header in which the host says who calls, "fly-client-ip". Only one that nobody else can write. */
+  CLIENT_ADDRESS_HEADER: text,
+  /** "off" only for tests: a hundred browsers on one computer are not one person. */
+  CALL_LIMITS: z.enum(["on", "off"]).default("on"),
   POSTAL_ADDRESS: text,
   MAIL_FROM: z.string().default("Hereabouts <hello@hereabouts.coffee>"),
   MAIL_REPLY_TO: z.string().default("help@hereabouts.coffee"),
@@ -52,6 +58,9 @@ export interface Config {
   /** Where pictures are. A key such as "coffees/ab12.jpg" follows. */
   readonly filesUrl: string;
   readonly authSecret: string;
+  readonly webKey: string | null;
+  readonly clientAddressHeader: string | null;
+  readonly callLimits: boolean;
   readonly postalAddress: string;
   readonly mail: {
     readonly from: string;
@@ -95,8 +104,10 @@ export function loadConfig(source: NodeJS.ProcessEnv = process.env): Config {
   }
   const env = parsed.data;
   const oauth = (clientId: string, clientSecret: string) => ({ clientId, clientSecret });
-  if (env.NODE_ENV === "production" && !env.AUTH_SECRET) {
-    throw new Error("Invalid environment: AUTH_SECRET is required in production");
+  if (env.NODE_ENV === "production") {
+    // The law wants our real postal address under every email that sells something.
+    const missing = (["AUTH_SECRET", "WEB_KEY", "POSTAL_ADDRESS"] as const).filter((name) => !env[name]);
+    if (missing.length > 0) throw new Error(`Invalid environment: production needs ${missing.join(", ")}`);
   }
   return {
     env: env.NODE_ENV,
@@ -107,6 +118,9 @@ export function loadConfig(source: NodeJS.ProcessEnv = process.env): Config {
     webUrl: env.WEB_URL.replace(/\/$/, ""),
     filesUrl: env.FILES_URL.replace(/\/$/, ""),
     authSecret: env.AUTH_SECRET ?? "only-for-development-and-tests-0123456789",
+    webKey: env.WEB_KEY ?? null,
+    clientAddressHeader: env.CLIENT_ADDRESS_HEADER?.toLowerCase() ?? null,
+    callLimits: env.CALL_LIMITS === "on",
     postalAddress: env.POSTAL_ADDRESS ?? "Hereabouts LLC, PO Box 100, Chicago, IL 60647",
     mail: {
       from: env.MAIL_FROM,

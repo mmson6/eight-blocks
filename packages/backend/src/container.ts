@@ -1,5 +1,6 @@
 import {
   type Database,
+  makeCallCounter,
   makeJobBoard,
   makeOnceStore,
   makeOutboxQueue,
@@ -216,6 +217,7 @@ import {
 } from "@hereabouts/core";
 import { type AwilixContainer, asFunction, asValue, createContainer, InjectionMode } from "awilix";
 import type { Config } from "./config";
+import { makeLimits } from "./limits";
 import { makeSendMail } from "./mail/mail-room";
 import { makeSendRegularNote } from "./mail/regular-note";
 import { makeRingAlarm } from "./ring-alarm";
@@ -265,6 +267,8 @@ const parts = {
 
   onceStore: ({ database }: Pick<Outside, "database">) => makeOnceStore(database),
   people: ({ database }: Pick<Outside, "database">) => makePeople(database),
+  callCounter: ({ database }: Pick<Outside, "database">) => makeCallCounter(database),
+  limits: makeLimits,
 
   pages: makePages,
 
