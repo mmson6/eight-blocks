@@ -4,6 +4,7 @@
 
 export * from "@hereabouts/core/testing";
 export {
+  createFilledDatabase,
   createMigratedDatabase,
   createTempDatabase,
   ensureApiLogin,

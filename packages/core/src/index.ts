@@ -48,7 +48,13 @@ export {
   refundFor,
   type ShopFees,
 } from "./pricing/refund";
-export { type Place, type TaxedAs, type TaxRate, taxRateOn, townsToLookUp } from "./pricing/tax-rate";
+export {
+  type Place as TaxPlace,
+  type TaxedAs,
+  type TaxRate,
+  taxRateOn,
+  townsToLookUp,
+} from "./pricing/tax-rate";
 export {
   type Acquisition,
   DEFAULT_FEE_PLAN_CODE,
@@ -79,7 +85,10 @@ export {
 export { ChangedMeanwhile, NotFound, Refused, type RefusedCode } from "./shared/refused";
 export { SYSTEM, VISITOR, type Who } from "./shared/who";
 export * from "./shelf/at-home";
+export * from "./use-cases/asks";
 export * from "./use-cases/buy";
+export * from "./use-cases/guest";
+export * from "./use-cases/lists";
 export * from "./use-cases/menu";
 export * from "./use-cases/price-bag";
 export {

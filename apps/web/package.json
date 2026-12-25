@@ -13,9 +13,11 @@
     "@fontsource-variable/instrument-sans": "^5.0.0",
     "@hereabouts/contracts": "workspace:*",
     "@hereabouts/ui": "workspace:*",
+    "@hereabouts/words": "workspace:*",
     "next": "^16.5.3",
     "react": "^19.3.1",
-    "react-dom": "^19.3.1"
+    "react-dom": "^19.3.1",
+    "server-only": "^0.0.1"
   },
   "devDependencies": {
     "@types/node": "catalog:",

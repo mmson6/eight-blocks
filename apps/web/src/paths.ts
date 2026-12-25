@@ -1,0 +1,39 @@
+// Every address of the website, in one place.
+
+export const paths = {
+  home: "/",
+  coffees: (market: string, filter: Readonly<Record<string, string | undefined>> = {}) =>
+    withQuery(`/${market}/coffee`, filter),
+  coffee: (market: string, shop: string, coffee: string) => `/${market}/coffee/${shop}/${coffee}`,
+  roasters: (market: string, filter: Readonly<Record<string, string | undefined>> = {}) =>
+    withQuery(`/${market}/roasters`, filter),
+  roaster: (market: string, shop: string) => `/${market}/roasters/${shop}`,
+  concern: (market: string, shop: string) => `/${market}/roasters/${shop}/concern`,
+  wrong: (market: string, shop: string) => `/${market}/roasters/${shop}/wrong`,
+  area: (market: string, area: string) => `/${market}/near/${area}`,
+  search: (market: string, q?: string) => withQuery(`/${market}/search`, { q }),
+  bag: "/bag",
+  checkout: "/checkout",
+  paid: (id: string) => `/checkout/${id}/done`,
+  signIn: (next?: string) => withQuery("/signin", { next }),
+  account: "/account",
+  orders: "/orders",
+  order: (number: string) => `/orders/${number}`,
+  following: "/account/following",
+  how: "/how-it-works",
+  forRoasteries: "/for-roasteries",
+  claim: (slug?: string) => (slug ? `/claim/${slug}` : "/claim"),
+  help: "/help",
+  terms: "/terms",
+  privacy: "/privacy",
+  refunds: "/refunds",
+  shop: (slug: string, page = "") => `/roaster/${slug}${page ? `/${page}` : ""}`,
+  admin: "/admin",
+} as const;
+
+export function withQuery(path: string, query: Readonly<Record<string, string | undefined>>): string {
+  const words = new URLSearchParams();
+  for (const [name, value] of Object.entries(query)) if (value) words.set(name, value);
+  const text = words.toString();
+  return text ? `${path}?${text}` : path;
+}

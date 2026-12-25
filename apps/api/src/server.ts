@@ -17,9 +17,18 @@ import {
 } from "fastify-type-provider-zod";
 import { headersOf } from "./door";
 import { type Opened, opener } from "./open";
+import { accountRoutes } from "./routes/account";
 import { buyingRoutes } from "./routes/buying";
+import { findingRoutes } from "./routes/finding";
 import { machineRoutes } from "./routes/machines";
 import { opsRoutes } from "./routes/ops";
+
+declare module "fastify" {
+  interface FastifyInstance {
+    /** Every endpoint that is open, for the tests and the list of all calls. */
+    opened: Opened;
+  }
+}
 
 export interface BuildServerOptions {
   readonly app: App;
@@ -54,6 +63,8 @@ export async function buildServer({ app, close, logger }: BuildServerOptions) {
   const server = Fastify({
     logger: logger ? { ...logger, serializers: logSerializers } : false,
     trustProxy: true,
+    // The signed links under our emails are longer than the 100 letters that are usual.
+    routerOptions: { maxParamLength: 500 },
     // An address nobody can read never reaches the handlers below, so it gets our shape of answer here.
     // The address itself is not repeated: it may hold a key.
     frameworkErrors: (error, _request, reply) => {
@@ -65,6 +76,11 @@ export async function buildServer({ app, close, logger }: BuildServerOptions) {
   // Zod schemas from packages/contracts validate requests and shape responses.
   server.setValidatorCompiler(validatorCompiler);
   server.setSerializerCompiler(serializerCompiler);
+
+  // "Unsubscribe" in a mail program sends a form (RFC 8058). What is in it does not matter to us.
+  server.addContentTypeParser("application/x-www-form-urlencoded", { parseAs: "string" }, (_r, _t, done) =>
+    done(null, {}),
+  );
 
   await server.register(cookie, { secret: app.config.authSecret });
   await server.register(swagger, {
@@ -144,12 +160,15 @@ export async function buildServer({ app, close, logger }: BuildServerOptions) {
     raw.addContentTypeParser("*", { parseAs: "string" }, (_request, text, done) => done(null, text));
     machineRoutes(opener(raw, app, opened), app);
   });
+  findingRoutes(open, app);
+  accountRoutes(open, app);
   buyingRoutes(open, app);
 
   server.get("/openapi.json", { schema: { hide: true } }, () => server.swagger());
   server.addHook("onClose", close);
 
-  return Object.assign(server, { opened });
+  server.decorate("opened", opened);
+  return server;
 }
 export type Server = Awaited<ReturnType<typeof buildServer>>;
 

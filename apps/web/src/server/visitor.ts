@@ -1,0 +1,32 @@
+import "server-only";
+import { type Me, shopStatus, whoAmI } from "@hereabouts/contracts";
+import { cookies } from "next/headers";
+import { cache } from "react";
+import { BAG_COOKIE, bagsIn, readBag } from "../bag/cookie";
+import { PLACE_COOKIE, type PlaceChoice, readPlace } from "../place/cookie";
+import { ask } from "./api";
+
+export interface Visitor {
+  readonly me: Me | null;
+  readonly place: PlaceChoice | null;
+  readonly bags: number;
+  readonly market: { readonly slug: string; readonly name: string };
+  readonly banner: string | null;
+  readonly signInWith: readonly ("apple" | "google")[];
+}
+
+/** Who looks at this page. Asked once for each request, however many parts of the page want to know. */
+export const visitor = cache(async (): Promise<Visitor> => {
+  const [jar, { me }, status] = await Promise.all([cookies(), ask(whoAmI, {}), ask(shopStatus, {})]);
+  const place = readPlace(jar.get(PLACE_COOKIE)?.value);
+  const market = status.markets.find((m) => m.slug === place?.market) ?? status.markets[0];
+  if (!market) throw new Error("No city is open");
+  return {
+    me,
+    place: place && place.market === market.slug ? place : null,
+    bags: bagsIn(readBag(jar.get(BAG_COOKIE)?.value)),
+    market,
+    banner: status.banner,
+    signInWith: status.signInWith,
+  };
+});

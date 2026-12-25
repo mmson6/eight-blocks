@@ -1,4 +1,4 @@
-import { createDatabase, makePostgresFeePlanReader, systemSecrets } from "@hereabouts/adapters";
+import { createDatabase, makePostgresFeePlanReader, makeSecrets } from "@hereabouts/adapters";
 import { FakeClock, FakeLabels, FakeMailbox, FakePayments } from "@hereabouts/testing";
 import { loadConfig } from "../config";
 import type { Outside } from "../container";
@@ -21,10 +21,11 @@ export function fakeOutside(o: {
   readonly signInPlugins?: Outside["signInPlugins"];
 }): FakeOutside {
   const database = createDatabase(o.databaseUrl);
+  const config = loadConfig({ NODE_ENV: "test", LOG_LEVEL: "silent", ...o.env, DATABASE_URL: o.databaseUrl });
   return {
-    config: loadConfig({ NODE_ENV: "test", LOG_LEVEL: "silent", ...o.env, DATABASE_URL: o.databaseUrl }),
+    config,
     clock: new FakeClock(DESIGN_DAY),
-    secrets: systemSecrets,
+    secrets: makeSecrets(config.authSecret),
     database,
     feePlans: makePostgresFeePlanReader(database),
     payments: new FakePayments(),

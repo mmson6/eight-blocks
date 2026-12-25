@@ -1,16 +1,48 @@
-import type { SignInEvents } from "@hereabouts/adapters";
-import type { EmailSender } from "@hereabouts/core";
+import { type Database, type SignInEvents, withActor } from "@hereabouts/adapters";
+import type { Clock, EmailSender, Tx, UnitOfWork } from "@hereabouts/core";
 import { render, signInCode } from "@hereabouts/emails";
 import type { Config } from "./config";
 
-/** What follows from signing in. The code goes out at once, because somebody waits for it. */
-export function makeSignInEvents({
-  config,
-  mailbox,
-}: {
+/** "Chrome on a Mac" out of what a browser says about itself. Enough for a person to know their own device. */
+export function deviceName(userAgent: string): string {
+  const browser = /Edg\//.test(userAgent)
+    ? "Edge"
+    : /Firefox\//.test(userAgent)
+      ? "Firefox"
+      : /Chrome\//.test(userAgent)
+        ? "Chrome"
+        : /Safari\//.test(userAgent)
+          ? "Safari"
+          : "A browser";
+  const on = /iPhone/.test(userAgent)
+    ? "iPhone"
+    : /iPad/.test(userAgent)
+      ? "iPad"
+      : /Android/.test(userAgent)
+        ? "an Android phone"
+        : /Mac OS X/.test(userAgent)
+          ? "a Mac"
+          : /Windows/.test(userAgent)
+            ? "Windows"
+            : /Linux/.test(userAgent)
+              ? "Linux"
+              : null;
+  return on ? `${browser} on ${on}` : browser;
+}
+
+export interface SignInEventDeps {
   readonly config: Config;
   readonly mailbox: EmailSender;
-}): SignInEvents {
+  readonly database: Database;
+  readonly clock: Clock;
+  readonly unit: UnitOfWork<Tx>;
+  readonly bringGuestOrders: (person: { readonly userId: string; readonly email: string }) => Promise<void>;
+}
+
+/** What follows from signing in. The code goes out at once, because somebody waits for it. */
+export function makeSignInEvents(deps: SignInEventDeps): SignInEvents {
+  const { config, mailbox, database, unit } = deps;
+  const system = { kind: "system" } as const;
   return {
     async sendCode(to, code) {
       const mail = signInCode(code);
@@ -26,7 +58,38 @@ export function makeSignInEvents({
         `code:${to}:${code}`,
       );
     },
-    async joined() {},
-    async signedIn() {},
+
+    async joined({ userId }) {
+      await unit.run(system, (tx) => tx.outbox.add({ kind: "email", email: "welcome", about: { userId } }));
+    },
+
+    /** The address is confirmed by now. A device we have not seen gets a mail, but not the very first one. */
+    async signedIn({ userId, userAgent, at }) {
+      const { email, others } = await withActor(database, system, async (trx) => {
+        const user = await trx
+          .selectFrom("auth_user")
+          .select("email")
+          .where("id", "=", userId)
+          .executeTakeFirstOrThrow();
+        const sessions = await trx
+          .selectFrom("auth_session")
+          .select("user_agent")
+          .where("user_id", "=", userId)
+          .where("created_at", "<", at)
+          .execute();
+        return { email: user.email, others: sessions.map((s) => deviceName(s.user_agent ?? "")) };
+      });
+      await deps.bringGuestOrders({ userId, email });
+      const device = deviceName(userAgent);
+      if (others.length > 0 && !others.includes(device)) {
+        await unit.run(system, (tx) =>
+          tx.outbox.add({
+            kind: "email",
+            email: "new_sign_in",
+            about: { userId, device, at: at.toISOString() },
+          }),
+        );
+      }
+    },
   };
 }

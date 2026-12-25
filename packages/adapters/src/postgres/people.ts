@@ -32,6 +32,21 @@ export function makePeople(db: Database) {
         return row ?? null;
       }),
 
+    /** hereabouts.coffee/bluedoor. Only shops that are here have such an address. */
+    shopByLink: (
+      name: string,
+    ): Promise<{ readonly id: string; readonly slug: string; readonly market: string } | null> =>
+      withActor(db, { kind: "system" }, async (trx) => {
+        const row = await trx
+          .selectFrom("roastery as r")
+          .innerJoin("market as m", "m.id", "r.market_id")
+          .select(["r.id", "r.slug", "m.slug as market"])
+          .where("r.link_name", "=", name)
+          .where("r.status", "in", ["active", "paused"])
+          .executeTakeFirst();
+        return row ?? null;
+      }),
+
     /** Which of these payments a guest's browser knows holds the order with this number. */
     checkoutOf: (number: string, among: readonly string[]): Promise<string | null> =>
       withActor(db, { kind: "system" }, async (trx) => {

@@ -1,14 +1,6 @@
+import * as w from "@hereabouts/words";
 import { describe, expect, it } from "vitest";
-import {
-  nextSteps,
-  type OrderInMail,
-  ready,
-  receipt,
-  render,
-  shopNewOrder,
-  shortShop,
-  signInCode,
-} from "./index";
+import { nextSteps, type OrderInMail, ready, receipt, render, shopNewOrder, signInCode } from "./index";
 
 const look = { webUrl: "https://hereabouts.coffee", postalAddress: "Hereabouts LLC, PO Box 100" };
 const guji: OrderInMail = {
@@ -105,9 +97,9 @@ describe("emails", () => {
   });
 
   it("the short name of a shop", () => {
-    expect(shortShop("Blue Door Roasters")).toBe("Blue Door");
-    expect(shortShop("Cedar & Sons Coffee")).toBe("Cedar & Sons");
-    expect(shortShop("Kedzie Roasting Works")).toBe("Kedzie Roasting");
-    expect(shortShop("Coffee")).toBe("Coffee");
+    expect(w.shortShop("Blue Door Roasters")).toBe("Blue Door");
+    expect(w.shortShop("Cedar & Sons Coffee")).toBe("Cedar & Sons");
+    expect(w.shortShop("Kedzie Roasting Works")).toBe("Kedzie Roasting");
+    expect(w.shortShop("Coffee")).toBe("Coffee");
   });
 });

@@ -13,7 +13,7 @@ export { openRoastsAhead, WEEKS_AHEAD } from "./postgres/roasts-ahead";
 export { asSystem } from "./postgres/roles";
 export type { DB } from "./postgres/schema";
 export { makePostgresUnit, type UnitDeps } from "./postgres/unit";
-export { systemSecrets } from "./secrets";
+export { makeSecrets } from "./secrets";
 export * from "./services/easypost";
 export * from "./services/resend";
 export * from "./services/stripe";

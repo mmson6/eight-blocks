@@ -1,0 +1,5 @@
+# Pictures for the sample shops
+
+Rendered by us for the designs, so nobody else has rights on them. The tests and `pnpm demo` serve them as `/files/demo/…`.
+They never go to production: real shops bring their own photos. The pictures in `apps/web/public/pictures` were made the
+same way and stand on the website until there are real ones from the first visits.

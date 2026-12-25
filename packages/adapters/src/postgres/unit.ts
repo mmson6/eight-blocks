@@ -2,9 +2,11 @@ import type { Clock, Secrets, Tx, UnitOfWork, Who } from "@hereabouts/core";
 import { type Scoped, withActor } from "./actor";
 import type { Database } from "./database";
 import { asSystem } from "./roles";
+import { askStore } from "./stores/asks";
 import { bookStore, outboxStore } from "./stores/books";
 import { checkoutStore } from "./stores/checkouts";
 import { choiceStore } from "./stores/choices";
+import { guestStore } from "./stores/guests";
 import { orderStore } from "./stores/orders";
 import { shoppingStore } from "./stores/shopping";
 
@@ -39,6 +41,8 @@ export function makeTx(trx: Scoped, who: Who, clock: Clock, secrets: Secrets): T
     orders: orderStore(trx, now),
     choices: choiceStore(trx),
     books: bookStore(trx),
+    asks: askStore(trx),
+    guests: guestStore(trx),
     outbox: outboxStore(trx, now),
   };
 }

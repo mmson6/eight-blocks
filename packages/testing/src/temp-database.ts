@@ -61,6 +61,42 @@ export async function createMigratedDatabase(adminUrl: string): Promise<TempData
   return fromTemplate(adminUrl, template);
 }
 
+/**
+ * A copy of a migrated database that `fill` has put something into. Filled once for each `key`, then copied, so
+ * a test with three shops starts as fast as an empty one. A changed key makes a new template.
+ */
+export async function createFilledDatabase(
+  adminUrl: string,
+  key: string,
+  fill: (url: string) => Promise<void>,
+): Promise<TempDatabase> {
+  const template = `hb_filled_${createHash("sha256").update(key).digest("hex").slice(0, 12)}`;
+  await withAdmin(adminUrl, async (c) => {
+    await c.query("select pg_advisory_lock(7788993)");
+    try {
+      const found = await c.query("select 1 from pg_database where datname = $1 and datistemplate", [
+        template,
+      ]);
+      if (found.rowCount === 1) return;
+      const old = await c.query<{ datname: string }>(
+        "select datname from pg_database where datname like 'hb\\_filled\\_%'",
+      );
+      for (const { datname } of old.rows) {
+        await c.query(`alter database ${datname} is_template false`);
+        await c.query(`drop database ${datname} with (force)`);
+      }
+      const fresh = await createMigratedDatabase(adminUrl);
+      await fill(fresh.url);
+      await c.query(`create database ${template} template ${new URL(fresh.url).pathname.slice(1)}`);
+      await c.query(`alter database ${template} is_template true`);
+      await fresh.drop();
+    } finally {
+      await c.query("select pg_advisory_unlock(7788993)");
+    }
+  });
+  return fromTemplate(adminUrl, template);
+}
+
 function urlOf(adminUrl: string, database: string): string {
   const url = new URL(adminUrl);
   url.pathname = `/${database}`;

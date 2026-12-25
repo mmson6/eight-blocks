@@ -214,3 +214,18 @@ export function shortName(name: string): string {
   return last ? `${parts[0]} ${last.charAt(0)}.` : (parts[0] ?? "");
 }
 export const firstName = (name: string): string => name.trim().split(/\s+/)[0] ?? "";
+
+/** The first name of a place in a sentence: "Blue Door" for Blue Door Roasters. */
+export const shortShop = (name: string): string =>
+  name
+    .replace(/\s+(Coffee\s+)?(Roasters|Roastery|Roasting|Coffee|Coffees|Co\.?|Company|Works)$/i, "")
+    .trim() || name;
+
+/** "12 oz makes about 18 cups": 19 grams for each, a little rounded down, so nobody is promised too much. */
+export const cups = (grams: number): number => Math.floor(grams / 18.8);
+
+/** "Tuesday, April 20", and before it "tomorrow" or "today" if it is so near. */
+export function longDayAndHint(on: Day, today: Day): string {
+  const hint = when(on, today);
+  return hint === "today" || hint === "tomorrow" ? `${hint}, ${longDay(on)}` : longDay(on);
+}

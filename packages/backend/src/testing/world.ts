@@ -1,7 +1,8 @@
 import { createDatabase, type Database, type DB, openRoastsAhead, type Scoped } from "@hereabouts/adapters";
 import type { Clock } from "@hereabouts/core";
 import type { Insertable } from "kysely";
-import { NEIGHBORHOODS, type SampleShop } from "./samples";
+import { type RawBuilder, sql } from "kysely";
+import { FAR_AWAY, NEIGHBORHOODS, type SampleListing, type SampleShop } from "./samples";
 
 export interface PersonInWorld {
   readonly id: string;
@@ -61,7 +62,7 @@ export class World {
           market_id: market.id,
           slug: n.slug,
           name: n.name,
-          kind: "city_area" as const,
+          kind: "town" in n ? ("suburb" as const) : ("city_area" as const),
           center_lat: n.at[0],
           center_lng: n.at[1],
         })),
@@ -72,16 +73,24 @@ export class World {
     const bySlug = new Map(rows.map((r) => [r.slug, r.id]));
     await this.db
       .insertInto("postal_area")
-      .values(
-        NEIGHBORHOODS.map((n) => ({
-          postal_code: n.zip,
-          city: "Chicago",
+      .values([
+        ...NEIGHBORHOODS.map((n) => ({
+          postal_code: n.zip as string,
+          city: "town" in n ? (n.town as string) : "Chicago",
           region: "IL",
-          lat: n.at[0],
-          lng: n.at[1],
+          lat: n.at[0] as number,
+          lng: n.at[1] as number,
           neighborhood_id: bySlug.get(n.slug) ?? null,
         })),
-      )
+        {
+          postal_code: FAR_AWAY.zip,
+          city: FAR_AWAY.city,
+          region: FAR_AWAY.region,
+          lat: FAR_AWAY.at[0],
+          lng: FAR_AWAY.at[1],
+          neighborhood_id: null,
+        },
+      ])
       .onConflict((c) => c.doNothing())
       .execute();
     return bySlug;
@@ -99,6 +108,72 @@ export class World {
       .values({ ...person, email_verified: true })
       .execute();
     return person;
+  }
+
+  async personBy(email: string): Promise<PersonInWorld | null> {
+    const found = await this.db
+      .selectFrom("auth_user")
+      .select(["id", "email", "name"])
+      .where("email", "=", email)
+      .executeTakeFirst();
+    return found ?? null;
+  }
+
+  /** The whole city of the designs. */
+  async city(o: { readonly shops: readonly SampleShop[]; readonly listings: readonly SampleListing[] }) {
+    await this.db.updateTable("market").set({ status: "live" }).where("slug", "=", "chicago").execute();
+    for (const s of o.shops) await this.shop(s);
+    for (const l of o.listings) await this.listing(l);
+  }
+
+  /** A roastery that has not joined. */
+  async listing(l: SampleListing): Promise<{ readonly id: string; readonly slug: string }> {
+    const market = await this.market();
+    const areas = await this.areas();
+    return this.db
+      .insertInto("listing")
+      .values({
+        market_id: market.id,
+        slug: l.slug,
+        name: l.name,
+        street: l.street,
+        city: l.neighborhood === "oak-park" ? "Oak Park" : "Chicago",
+        region: "IL",
+        postal_code: l.postalCode,
+        lat: l.at[0],
+        lng: l.at[1],
+        neighborhood_id: areas.get(l.neighborhood) ?? null,
+        website_url: l.website ?? null,
+        phone: l.phone ?? null,
+        contact_email: l.email ?? null,
+        price_low_cents: l.prices?.[0] ?? null,
+        price_high_cents: l.prices?.[1] ?? null,
+        sells_online: l.sellsOnline,
+        free_shipping_threshold_cents: l.freeShippingFrom ?? null,
+        verified_on: l.checkedOn as DB["shipping_estimate"]["looked_up_on"],
+        verified_by: "desk",
+        hours: l.hours ? JSON.stringify(l.hours) : null,
+      })
+      .returning(["id", "slug"])
+      .executeTakeFirstOrThrow();
+  }
+
+  /** One statement, as the owner of the tables. */
+  async run(statement: RawBuilder<unknown>): Promise<void> {
+    await statement.execute(this.db);
+  }
+
+  /** Sets columns of the rows of one table, by the names the table has. Only for tests. */
+  async change(
+    table: string,
+    where: Readonly<Record<string, unknown>>,
+    set: Readonly<Record<string, unknown>>,
+  ): Promise<void> {
+    const and = Object.entries(where).map(([k, v]) => sql`${sql.ref(k)} = ${v}`);
+    const values = Object.entries(set).map(([k, v]) => sql`${sql.ref(k)} = ${v}`);
+    await sql`update ${sql.table(table)} set ${sql.join(values)} where ${sql.join(and, sql` and `)}`.execute(
+      this.db,
+    );
   }
 
   async member(shop: ShopInWorld, person: PersonInWorld, role: "owner" | "manager" | "staff" | "accountant") {
@@ -163,6 +238,19 @@ export class World {
       })
       .returning("id")
       .executeTakeFirstOrThrow();
+    if (sample.pictures) {
+      await this.db
+        .insertInto("listing_photo")
+        .values(
+          sample.pictures.map((p, i) => ({
+            listing_id: listing.id,
+            url: `demo/${p}.jpg`,
+            source: "own" as const,
+            sort_order: i,
+          })),
+        )
+        .execute();
+    }
     await this.db
       .insertInto("pickup_window")
       .values(
@@ -282,6 +370,19 @@ export class World {
         .insertInto("product_photo")
         .values({ product_id: product.id, file_key: `demo/${c.key}.jpg`, alt: `Bag of ${c.name}` })
         .execute();
+      if (c.brew) {
+        await this.db
+          .insertInto("brew_recipe")
+          .values({
+            product_id: product.id,
+            method: c.brew.method,
+            coffee_g: c.brew.coffee,
+            water_g: c.brew.water,
+            water_c: c.brew.celsius,
+            steps: JSON.stringify(c.brew.steps),
+          })
+          .execute();
+      }
       const on = c.days.flatMap((d) => rhythms.get(d) ?? []);
       if (on.length > 0) {
         await this.db

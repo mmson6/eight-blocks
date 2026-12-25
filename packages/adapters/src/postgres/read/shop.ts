@@ -1,0 +1,1029 @@
+import {
+  addDays,
+  arrival,
+  bestDays,
+  boxPrice,
+  type Clock,
+  canBeBought,
+  closeInTaste,
+  closestRoasts,
+  forLists,
+  type InList,
+  inOrder,
+  localTime,
+  type MenuCoffee,
+  type MenuShop,
+  mainSize,
+  milesBetween,
+  type NextRoast,
+  NotFound,
+  nextOpenDay,
+  nextRoastOf,
+  nextRoasts,
+  openDaysOf,
+  opensNext,
+  openToday,
+  type Place,
+  type PlainDate,
+  readyNow,
+  readyOf,
+  roastedThisWeek,
+  searchCoffees,
+  tasteOfAName,
+  type Who,
+} from "@hereabouts/core";
+import { sql } from "kysely";
+import { type Scoped, withActor } from "../actor";
+import type { Database } from "../database";
+import { loadMenu, loadShops, minutesOf } from "../menu";
+import { asSystem } from "../roles";
+import { shoppingStore } from "../stores/shopping";
+
+// What the pages of the shop show. Everything here is public, except the part for somebody who is signed in.
+
+export interface ReadShopDeps {
+  readonly database: Database;
+  readonly clock: Clock;
+  /** Where pictures lie. */
+  readonly fileUrl: (key: string) => string;
+}
+
+interface Market {
+  readonly id: string;
+  readonly slug: string;
+  readonly name: string;
+  readonly timezone: string;
+  readonly center: Place;
+  readonly nearbyMiles: number;
+}
+interface Area {
+  readonly id: string;
+  readonly slug: string;
+  readonly name: string;
+  readonly kind: "city_area" | "suburb";
+  readonly at: Place | null;
+}
+
+const day = (at: Date, zone: string): PlainDate => localTime(at, zone).day;
+const iso = (at: Date): string => at.toISOString();
+
+export function makeShopPages({ database: db, clock, fileUrl }: ReadShopDeps) {
+  const now = () => clock.now();
+  const open = <T>(who: Who, work: (trx: Scoped) => Promise<T>): Promise<T> =>
+    withActor(db, who, (trx) => asSystem(trx, () => work(trx)));
+
+  // ---- What several pages need ------------------------------------------------------------------
+
+  async function marketOf(trx: Scoped, slug: string | undefined): Promise<Market> {
+    let query = trx.selectFrom("market").selectAll().where("status", "in", ["live", "paused"]);
+    if (slug) query = query.where("slug", "=", slug);
+    const m = await query.orderBy("created_at").limit(1).executeTakeFirst();
+    if (!m) throw new NotFound("market");
+    return {
+      id: m.id,
+      slug: m.slug,
+      name: m.name,
+      timezone: m.timezone,
+      center: { lat: m.center_lat, lng: m.center_lng },
+      nearbyMiles: m.nearby_miles,
+    };
+  }
+  const marketName = (m: Market) => ({ slug: m.slug, name: m.name, today: day(now(), m.timezone) });
+
+  async function areaOf(trx: Scoped, market: Market, slug: string | undefined): Promise<Area | null> {
+    if (!slug) return null;
+    const a = await trx
+      .selectFrom("neighborhood")
+      .selectAll()
+      .where("market_id", "=", market.id)
+      .where("slug", "=", slug)
+      .executeTakeFirst();
+    return a
+      ? {
+          id: a.id,
+          slug: a.slug,
+          name: a.name,
+          kind: a.kind,
+          at:
+            a.center_lat !== null && a.center_lng !== null ? { lat: a.center_lat, lng: a.center_lng } : null,
+        }
+      : null;
+  }
+  const placeName = (a: Area | null) => a && { slug: a.slug, name: a.name };
+
+  /** All coffees of a city that can be bought now. */
+  async function menuOf(trx: Scoped, market: Market, from: Place | null): Promise<InList[]> {
+    const menu = await loadMenu(trx, now(), { marketId: market.id });
+    return menu.filter(canBeBought).map((c) => forLists(c, from));
+  }
+
+  const photo = (c: MenuCoffee) =>
+    c.photos[0] ? { url: fileUrl(c.photos[0].key), alt: c.photos[0].alt } : null;
+  const shopName = (s: MenuShop) => ({
+    id: s.id,
+    slug: s.slug,
+    name: s.name,
+    neighborhood: s.neighborhood?.name ?? null,
+  });
+
+  const card = (c: InList) => {
+    const roast = nextRoastOf(c);
+    return {
+      id: c.id,
+      slug: c.slug,
+      name: c.name,
+      shop: shopName(c.shop),
+      taste: c.taste,
+      decaf: c.decaf,
+      notes: [...c.notes],
+      photo: photo(c),
+      priceCents: mainSize(c)?.price ?? 0,
+      miles: c.miles,
+      ready: c.readyRoastedOn,
+      roast: roast && { on: roast.roastOn, orderBy: iso(roast.orderBy) },
+    };
+  };
+  const roastLine = (r: NextRoast) => ({
+    shop: shopName(r.shop),
+    miles: r.miles,
+    timeZone: r.shop.timeZone,
+    on: r.on,
+    orderBy: iso(r.orderBy),
+    coffees: r.coffees.map((c) => c.name),
+    photos: r.coffees.flatMap((c) => photo(c) ?? []).slice(0, 2),
+  });
+
+  type RoasterRow = Awaited<ReturnType<typeof listingsOf>>[number];
+
+  async function listingsOf(trx: Scoped, market: Market) {
+    return trx
+      .selectFrom("listing as l")
+      .leftJoin("roastery as r", "r.id", "l.roastery_id")
+      .leftJoin("neighborhood as n", "n.id", "l.neighborhood_id")
+      .where("l.market_id", "=", market.id)
+      .where("l.status", "!=", "removed")
+      .select((e) => [
+        "l.id",
+        "l.slug",
+        "l.name",
+        "l.city",
+        "l.lat",
+        "l.lng",
+        "l.price_low_cents",
+        "l.price_high_cents",
+        "l.sells_online",
+        "l.pickup_offered",
+        "l.verified_on",
+        "n.slug as area_slug",
+        "n.name as area_name",
+        "r.id as roastery_id",
+        "r.status as roastery_status",
+        "r.takes_orders",
+        "r.paused_until",
+        "r.pickup_enabled",
+        e
+          .selectFrom("listing_photo as p")
+          .select("p.url")
+          .whereRef("p.listing_id", "=", "l.id")
+          .orderBy("p.sort_order")
+          .limit(1)
+          .as("photo"),
+      ])
+      .execute();
+  }
+
+  const lineOf = (r: RoasterRow, menu: readonly InList[], from: Place | null) => {
+    const mine = r.roastery_id ? menu.filter((c) => c.shop.id === r.roastery_id) : [];
+    const at = r.lat !== null && r.lng !== null ? { lat: r.lat, lng: r.lng } : null;
+    const next = nextRoasts(mine)[0];
+    const joined = r.roastery_status === "active" || r.roastery_status === "paused";
+    return {
+      slug: r.slug,
+      name: r.name,
+      area: r.area_name ?? r.city,
+      miles: from && at ? milesBetween(from, at) : null,
+      at,
+      open: r.takes_orders === true && mine.length > 0,
+      away: joined && r.takes_orders !== true ? { until: r.paused_until } : null,
+      pickup: joined ? r.pickup_enabled === true : r.pickup_offered === true,
+      nextRoast: next?.on ?? null,
+      nextOrderBy: next?.orderBy ?? null,
+      ready: mine.filter((c) => c.readyRoastedOn !== null).length,
+      coffees: mine.length,
+      photo: r.photo ? { url: photoUrl(r.photo), alt: r.name } : null,
+      prices:
+        r.price_low_cents !== null && r.price_high_cents !== null
+          ? { from: r.price_low_cents, until: r.price_high_cents }
+          : null,
+      sellsOnline: r.sells_online,
+      checkedOn: joined ? null : r.verified_on,
+      areaSlug: r.area_slug,
+    };
+  };
+  type Line = ReturnType<typeof lineOf>;
+  /** A picture of our own lies with our files, one with permission may lie elsewhere. */
+  const photoUrl = (url: string) => (/^https?:/.test(url) ? url : fileUrl(url));
+
+  /** With a place the closest first. Without one who takes orders here, by the next roast. */
+  const inRoasterOrder = (lines: readonly Line[], from: Place | null): Line[] =>
+    [...lines].sort((a, b) => {
+      if (from) return (a.miles ?? 9e9) - (b.miles ?? 9e9);
+      if (a.open !== b.open) return a.open ? -1 : 1;
+      const next = (a.nextOrderBy?.getTime() ?? 9e15) - (b.nextOrderBy?.getTime() ?? 9e15);
+      return next !== 0 ? next : a.name.localeCompare(b.name, "en");
+    });
+  const bare = ({ nextOrderBy: _, areaSlug: __, ...line }: Line) => line;
+
+  // ---- The first page ---------------------------------------------------------------------------
+
+  return {
+    status: () =>
+      open({ kind: "visitor" }, async (trx) => {
+        const markets = await trx
+          .selectFrom("market")
+          .select(["slug", "name"])
+          .where("status", "in", ["live", "paused"])
+          .orderBy("created_at")
+          .execute();
+        const rows = await trx.selectFrom("switch").select(["key", "enabled", "value"]).execute();
+        const get = (key: string) => rows.find((r) => r.key === key);
+        return {
+          markets: markets.map((m) => ({ slug: m.slug, name: m.name, city: m.name })),
+          checkoutClosed: get("take_orders")?.enabled === false || get("take_payments")?.enabled === false,
+          banner: get("banner")?.enabled ? (get("banner")?.value ?? null) : null,
+          oldestApp: get("min_app_version")?.value ?? null,
+        };
+      }),
+
+    home: (who: Who, q: { market?: string | undefined; near?: string | undefined }) =>
+      open(who, async (trx) => {
+        const market = await marketOf(trx, q.market);
+        const place = await areaOf(trx, market, q.near);
+        const from = place?.at ?? null;
+        const menu = await menuOf(trx, market, from);
+        const today = day(now(), market.timezone);
+        const all = (await listingsOf(trx, market)).map((r) => lineOf(r, menu, from));
+        const mine = who.kind === "user" ? await knownShops(trx, who.userId) : new Set<string>();
+        const lines = nextRoasts(menu);
+        const own = lines.filter((l) => mine.has(l.shop.id)).slice(0, 3);
+        const pickToday = readyNow(menu).filter((c) => c.shop.pickup && openToday(c.shop, now()) !== null);
+        return {
+          market: marketName(market),
+          place: placeName(place),
+          live: who.kind === "user" ? await liveOrder(trx, who.userId) : null,
+          roasts: (own.length > 0 ? own : closestRoasts(lines, 3)).map(roastLine),
+          ownRoasts: own.length > 0,
+          again: who.kind === "user" ? await buyAgain(trx, who.userId, menu) : [],
+          ready: pickToday.slice(0, 3).map(card),
+          week: roastedThisWeek(menu, today).slice(0, 4).map(card),
+          roasters: inRoasterOrder(all, from)
+            .slice(0, from ? 4 : 3)
+            .map(bare),
+          roastersInAll: all.length,
+        };
+      }),
+
+    coffees: (
+      who: Who,
+      q: {
+        market: string;
+        near?: string | undefined;
+        when?: "ready" | "week" | undefined;
+        taste?: string | undefined;
+        miles?: number | undefined;
+        decaf?: string | undefined;
+        pickup?: string | undefined;
+        from: number;
+        count: number;
+      },
+    ) =>
+      open(who, async (trx) => {
+        const market = await marketOf(trx, q.market);
+        const place = await areaOf(trx, market, q.near);
+        const menu = await menuOf(trx, market, place?.at ?? null);
+        const kept = menu.filter(
+          (c) =>
+            (!q.taste || c.taste === q.taste) &&
+            (!q.miles || (c.miles !== null && c.miles <= q.miles)) &&
+            (!q.decaf || c.decaf) &&
+            (!q.pickup || c.shop.pickup),
+        );
+        const found =
+          q.when === "ready"
+            ? readyNow(kept)
+            : q.when === "week"
+              ? roastedThisWeek(kept, day(now(), market.timezone))
+              : inOrder(kept);
+        return {
+          market: marketName(market),
+          place: placeName(place),
+          total: found.length,
+          shops: new Set(found.map((c) => c.shop.id)).size,
+          coffees: found.slice(q.from, q.from + q.count).map(card),
+        };
+      }),
+
+    // ---- One coffee -----------------------------------------------------------------------------
+
+    coffee: (
+      who: Who,
+      shopSlug: string,
+      coffeeSlug: string,
+      near: string | undefined,
+      email: string | null,
+    ) =>
+      open(who, async (trx) => {
+        const row = await trx
+          .selectFrom("product as p")
+          .innerJoin("roastery as r", "r.id", "p.roastery_id")
+          .where((e) => e.or([e("r.slug", "=", shopSlug), sql<boolean>`r.id::text = ${shopSlug}`]))
+          .where("p.slug", "=", coffeeSlug)
+          .where("p.status", "!=", "draft")
+          .where("r.status", "in", ["active", "paused", "offboarded"])
+          .select(["p.id", "r.market_id"])
+          .executeTakeFirst();
+        if (!row) throw new NotFound("coffee");
+        const [menuCoffee] = await loadMenu(trx, now(), { productIds: [row.id] });
+        if (!menuCoffee) throw new NotFound("coffee");
+        const market = await marketOf(trx, menuCoffee.shop.market.slug);
+        const place = await areaOf(trx, market, near);
+        const from = place?.at ?? null;
+        const c = forLists(menuCoffee, from);
+        const { shop } = c;
+        const today = day(now(), shop.timeZone);
+        const menu = await menuOf(trx, market, from);
+        const others = inOrder(menu.filter((x) => x.id !== c.id));
+        const here = others.filter((x) => x.shop.id === shop.id);
+
+        const readyOn = readyOf(c);
+        const roast = nextRoastOf(c);
+        const full = c.roasts.find((r) => r.room !== null && r.room <= 0);
+        const holidays = await shoppingStore(trx, now).mailHolidays(today);
+        const box = boxPrice(shop, mainSize(c)?.grams ?? 340);
+        const openDays = openDaysOf(shop);
+        const leavesOn =
+          openDays.weekdays.length > 0 ? nextOpenDay(addDays(today, 1), openDays) : addDays(today, 1);
+        const doors = openToday(shop, now());
+        const inside = opensNext(shop, now());
+
+        return {
+          id: c.id,
+          slug: c.slug,
+          name: c.name,
+          market: marketName(market),
+          shop: {
+            ...shopName(shop),
+            timeZone: shop.timeZone,
+            miles: c.miles,
+            hours: [...shop.hours],
+            pickup: shop.pickup,
+            ships: shop.ships,
+            shipsTo: [...shop.market.shipsTo],
+            open: shop.takesOrders,
+            backOn: shop.pausedUntil,
+          },
+          taste: c.taste,
+          roastLevel: c.roastLevel,
+          notes: [...c.notes],
+          description: c.description,
+          origin: c.origin,
+          producer: c.producer,
+          process: c.process,
+          variety: c.variety,
+          grownAt: c.grownAt,
+          decaf: c.decaf,
+          organic: c.organic,
+          ingredients: c.ingredients,
+          allergens: c.allergens,
+          photos: c.photos.map((p) => ({ url: fileUrl(p.key), alt: p.alt })),
+          sizes: c.sizes
+            .filter((s) => s.available || s.shelf !== null)
+            .map((s) => ({
+              variantId: s.variantId,
+              label: s.label,
+              grams: s.grams,
+              priceCents: s.price,
+              grinds: [...s.grinds],
+              ready: shop.takesOrders ? (s.shelf?.roastedOn ?? null) : null,
+              fromRoast: s.available && roast !== null,
+            })),
+          problem:
+            c.status !== "published" || shop.status === "offboarded"
+              ? ("gone" as const)
+              : !shop.takesOrders
+                ? ("shop_away" as const)
+                : c.saleState === "season_over" && readyOn === null
+                  ? ("season_over" as const)
+                  : readyOn === null && roast === null
+                    ? ("sold_out" as const)
+                    : null,
+          ready:
+            readyOn === null
+              ? null
+              : {
+                  roastedOn: readyOn,
+                  pickupFrom: shop.pickup ? iso(inside) : null,
+                  pickupUntil: shop.pickup && doors ? iso(doors.until) : null,
+                  best: bestDays(c, readyOn),
+                  ships:
+                    shop.ships && box
+                      ? {
+                          leavesOn,
+                          arrives: arrival(leavesOn, { min: box.daysMin, max: box.daysMax }, holidays),
+                        }
+                      : null,
+                },
+          roast: roast && {
+            on: roast.roastOn,
+            orderBy: iso(roast.orderBy),
+            pickupFrom: iso(roast.pickupFrom),
+            best: bestDays(c, roast.roastOn),
+            insteadOf: full && full.roastOn < roast.roastOn ? full.roastOn : null,
+          },
+          shippingCents: shop.ships ? (box?.price ?? null) : null,
+          freeShippingFromCents: shop.ships ? shop.freeShippingFrom : null,
+          firstOrderCents: await firstOrderAt(trx, who, email, shop),
+          brew: await brewOf(trx, c.id),
+          more: here.slice(0, 4).map(card),
+          coffeesHere: here.length + (canBeBought(c) ? 1 : 0),
+          similar: closeInTaste(
+            c,
+            others.filter((x) => x.shop.id !== shop.id || !canBeBought(c)),
+          )
+            .slice(0, 4)
+            .map(card),
+          seller: await sellerOf(trx, shop.id),
+        };
+      }),
+
+    // ---- Roasteries -----------------------------------------------------------------------------
+
+    roasters: (
+      who: Who,
+      q: {
+        market: string;
+        near?: string | undefined;
+        q?: string | undefined;
+        open?: string | undefined;
+        pickup?: string | undefined;
+        area?: string | undefined;
+        from: number;
+        count: number;
+      },
+    ) =>
+      open(who, async (trx) => {
+        const market = await marketOf(trx, q.market);
+        const place = await areaOf(trx, market, q.near);
+        const from = place?.at ?? null;
+        const menu = await menuOf(trx, market, from);
+        const all = (await listingsOf(trx, market)).map((r) => lineOf(r, menu, from));
+        const words = plain(q.q ?? "")
+          .split(" ")
+          .filter(Boolean);
+        const found = inRoasterOrder(
+          all.filter(
+            (l) =>
+              (!q.open || l.open) &&
+              (!q.pickup || l.pickup) &&
+              (!q.area || l.areaSlug === q.area) &&
+              words.every((w) =>
+                plain(`${l.name} ${l.area ?? ""}`)
+                  .split(" ")
+                  .some((x) => x.startsWith(w)),
+              ),
+          ),
+          from,
+        );
+        return {
+          market: { ...marketName(market), center: market.center },
+          place: place && { slug: place.slug, name: place.name, at: place.at },
+          total: found.length,
+          open: all.filter((l) => l.open).length,
+          inAll: all.length,
+          roasters: found.slice(q.from, q.from + q.count).map(bare),
+          pins: found.flatMap((l) =>
+            l.at ? [{ slug: l.slug, name: l.name, at: l.at, open: l.open, nextRoast: l.nextRoast }] : [],
+          ),
+        };
+      }),
+
+    roaster: (who: Who, slug: string, near: string | undefined, email: string | null) =>
+      open(who, async (trx) => {
+        const l = await trx
+          .selectFrom("listing as l")
+          .leftJoin("roastery as r", "r.id", "l.roastery_id")
+          .leftJoin("neighborhood as n", "n.id", "l.neighborhood_id")
+          .innerJoin("market as m", "m.id", "l.market_id")
+          .where("l.slug", "=", slug)
+          .where("l.status", "!=", "removed")
+          .select([
+            "l.id",
+            "l.slug",
+            "l.name",
+            "l.street",
+            "l.city",
+            "l.region",
+            "l.postal_code",
+            "l.lat",
+            "l.lng",
+            "l.phone",
+            "l.website_url",
+            "l.hours",
+            "l.sells_online",
+            "l.price_low_cents",
+            "l.price_high_cents",
+            "l.free_shipping_threshold_cents",
+            "l.roast_note",
+            "l.verified_on",
+            "l.pickup_offered",
+            "n.slug as area_slug",
+            "n.name as area_name",
+            "m.slug as market_slug",
+            "m.timezone as market_zone",
+            "r.id as roastery_id",
+            "r.status as roastery_status",
+            "r.story",
+            "r.pause_reason",
+            "r.claimed_at",
+          ])
+          .executeTakeFirst();
+        if (!l) throw new NotFound("roaster");
+        const market = await marketOf(trx, l.market_slug);
+        const place = await areaOf(trx, market, near);
+        const from = place?.at ?? null;
+        const menu = await menuOf(trx, market, from);
+        const joined = l.roastery_id !== null && ["active", "paused"].includes(l.roastery_status ?? "");
+        const shop =
+          joined && l.roastery_id
+            ? (await loadShops(trx, now(), [l.roastery_id])).get(l.roastery_id)
+            : undefined;
+        const mine = shop ? menu.filter((c) => c.shop.id === shop.id) : [];
+        const at = l.lat !== null && l.lng !== null ? { lat: l.lat, lng: l.lng } : null;
+        const photos = await trx
+          .selectFrom("listing_photo")
+          .select("url")
+          .where("listing_id", "=", l.id)
+          .orderBy("sort_order")
+          .execute();
+        const others = (await listingsOf(trx, market))
+          .filter((r) => r.id !== l.id)
+          .map((r) => lineOf(r, menu, at ?? from))
+          .filter((x) => x.open);
+
+        return {
+          kind: shop ? ("shop" as const) : ("listing" as const),
+          id: shop?.id ?? null,
+          slug: l.slug,
+          name: l.name,
+          market: marketName(market),
+          timeZone: shop?.timeZone ?? market.timezone,
+          area: l.area_slug && l.area_name ? { slug: l.area_slug, name: l.area_name } : null,
+          miles: from && at ? milesBetween(from, at) : null,
+          at,
+          street: l.street,
+          town: l.city,
+          region: l.region,
+          postalCode: l.postal_code,
+          phone: l.phone,
+          website: l.website_url,
+          story: shop ? l.story : null,
+          photos: photos.map((p) => ({ url: photoUrl(p.url), alt: l.name })),
+          hours: shop ? [...shop.hours] : publicHours(l.hours),
+          closedDays: shop ? await closuresOf(trx, shop, day(now(), shop.timeZone)) : [],
+          roastDays: shop ? await roastDaysOf(trx, shop.id) : [],
+          pickup: shop ? shop.pickup : l.pickup_offered === true,
+          pickupNote: shop?.pickupNote ?? null,
+          ships: shop?.ships ?? false,
+          shipsTo: [...(shop?.market.shipsTo ?? [])],
+          shippingCents: shop?.ships ? (boxPrice(shop, 340)?.price ?? null) : null,
+          freeShippingFromCents: shop ? shop.freeShippingFrom : l.free_shipping_threshold_cents,
+          open: shop?.takesOrders === true && mine.length > 0,
+          away: shop && !shop.takesOrders ? { until: shop.pausedUntil, why: l.pause_reason } : null,
+          firstOrderCents: shop ? await firstOrderAt(trx, who, email, shop) : null,
+          since: shop && l.claimed_at ? day(l.claimed_at, shop.timeZone) : null,
+          following:
+            shop && who.kind === "user"
+              ? (await trx
+                  .selectFrom("roastery_follow")
+                  .select("roastery_id")
+                  .where("roastery_id", "=", shop.id)
+                  .where("user_id", "=", who.userId)
+                  .executeTakeFirst()) !== undefined
+              : null,
+          ready: readyNow(mine).map(card),
+          fromRoasts: inOrder(
+            mine
+              .filter((c) => c.readyRoastedOn === null || c.nextRoastOn !== null)
+              .filter((c) => c.nextRoastOn !== null && c.readyRoastedOn === null),
+          ).map(card),
+          plan: shop?.takesOrders ? planOf(shop, mine) : [],
+          counterItems: shop ? await counterItemsOf(trx, shop.id) : [],
+          prices:
+            l.price_low_cents !== null && l.price_high_cents !== null
+              ? { from: l.price_low_cents, until: l.price_high_cents }
+              : null,
+          sellsOnline: l.sells_online,
+          roastNote: l.roast_note,
+          checkedOn: shop ? null : l.verified_on,
+          nearby: inRoasterOrder(others, at ?? from)
+            .slice(0, 2)
+            .map((x) => ({ ...bare(x), miles: from && x.at ? milesBetween(from, x.at) : null })),
+          seller: shop ? await sellerOf(trx, shop.id) : { legalName: null, address: null, phone: null },
+        };
+      }),
+
+    // ---- Neighborhoods --------------------------------------------------------------------------
+
+    area: (who: Who, marketSlug: string, slug: string) =>
+      open(who, async (trx) => {
+        const market = await marketOf(trx, marketSlug);
+        const area = await areaOf(trx, market, slug);
+        if (!area) throw new NotFound("area");
+        const menu = await menuOf(trx, market, area.at);
+        const lines = (await listingsOf(trx, market)).map((r) => lineOf(r, menu, area.at));
+        // In the neighborhood, or next to it.
+        const here = inRoasterOrder(
+          lines.filter((l) => l.areaSlug === area.slug || (l.miles !== null && l.miles <= 1.7)),
+          area.at,
+        );
+        const shops = new Set(here.filter((l) => l.open).map((l) => l.slug));
+        const coffees = menu.filter((c) => shops.has(c.shop.slug) && c.shop.pickup);
+        const areas = await trx
+          .selectFrom("neighborhood")
+          .selectAll()
+          .where("market_id", "=", market.id)
+          .execute();
+        return {
+          market: marketName(market),
+          area: { slug: area.slug, name: area.name, at: area.at, kind: area.kind },
+          roasters: here.slice(0, 12).map(bare),
+          open: here.filter((l) => l.open).length,
+          pickupDays: [...new Set(coffees.flatMap((c) => c.shop.hours.map((h) => h.weekday)))].sort(
+            (a, b) => ((a + 6) % 7) - ((b + 6) % 7),
+          ),
+          coffees: inOrder(coffees).slice(0, 4).map(card),
+          around: areas
+            .flatMap((a) => {
+              if (a.slug === area.slug || a.center_lat === null || a.center_lng === null || !area.at)
+                return [];
+              const count = lines.filter((l) => l.areaSlug === a.slug).length;
+              const miles = milesBetween(area.at, { lat: a.center_lat, lng: a.center_lng });
+              return count > 0 ? [{ slug: a.slug, name: a.name, roasters: count, miles }] : [];
+            })
+            .sort((a, b) => a.miles - b.miles)
+            .slice(0, 6)
+            .map(({ miles: _, ...a }) => a),
+        };
+      }),
+
+    areas: (marketSlug: string, typed: string | undefined) =>
+      open({ kind: "visitor" }, async (trx) => {
+        const market = await marketOf(trx, marketSlug);
+        const rows = await trx
+          .selectFrom("neighborhood as n")
+          .leftJoin("postal_area as p", "p.neighborhood_id", "n.id")
+          .where("n.market_id", "=", market.id)
+          .select(["n.slug", "n.name", "n.center_lat", "n.center_lng", "p.postal_code", "p.city"])
+          .orderBy("n.name")
+          .orderBy("p.postal_code")
+          .execute();
+        const areas = new Map<
+          string,
+          { slug: string; name: string; at: Place | null; town: string; zips: string[] }
+        >();
+        for (const r of rows) {
+          const a = areas.get(r.slug) ?? {
+            slug: r.slug,
+            name: r.name,
+            at:
+              r.center_lat !== null && r.center_lng !== null
+                ? { lat: r.center_lat, lng: r.center_lng }
+                : null,
+            town: r.city ?? market.name,
+            zips: [],
+          };
+          if (r.postal_code) a.zips.push(r.postal_code);
+          areas.set(r.slug, a);
+        }
+        const words = plain(typed ?? "");
+        const fits = (a: { name: string; zips: string[]; town: string }) =>
+          words === "" ||
+          a.zips.some((z) => z.startsWith(words)) ||
+          plain(a.name).startsWith(words) ||
+          plain(a.name)
+            .split(" ")
+            .some((w) => w.startsWith(words));
+        const found = [...areas.values()].filter(fits);
+        // A ZIP that is known but belongs to no neighborhood of ours: a real place, too far away or not covered.
+        const zip = /^\d{5}$/.test(words)
+          ? await trx
+              .selectFrom("postal_area")
+              .selectAll()
+              .where("postal_code", "=", words)
+              .executeTakeFirst()
+          : undefined;
+        const miles = zip ? milesBetween(market.center, { lat: zip.lat, lng: zip.lng }) : 0;
+        return {
+          market: { ...marketName(market), center: market.center, nearbyMiles: market.nearbyMiles },
+          areas: found,
+          far:
+            zip && found.length === 0
+              ? { name: `${zip.city}, ${zip.region}`, at: { lat: zip.lat, lng: zip.lng }, miles }
+              : null,
+        };
+      }),
+
+    // ---- Search ---------------------------------------------------------------------------------
+
+    search: (who: Who, q: { market: string; near?: string | undefined; q: string }) =>
+      open(who, async (trx) => {
+        const market = await marketOf(trx, q.market);
+        const place = await areaOf(trx, market, q.near);
+        const from = place?.at ?? null;
+        const menu = await menuOf(trx, market, from);
+        const lines = inRoasterOrder(
+          (await listingsOf(trx, market)).map((r) => lineOf(r, menu, from)),
+          from,
+        );
+        const words = plain(q.q).split(" ").filter(Boolean);
+        const coffees = searchCoffees(q.q, menu);
+        const roasters =
+          words.length === 0
+            ? []
+            : lines.filter((l) =>
+                words.every((w) =>
+                  plain(`${l.name} ${l.area ?? ""}`)
+                    .split(" ")
+                    .some((x) => x.startsWith(w)),
+                ),
+              );
+        const wanted = coffees[0] ?? tasteOfAName(q.q);
+        const rest = inOrder(menu.filter((c) => !coffees.includes(c)));
+        const close = wanted ? closeInTaste(wanted, rest) : [];
+        return {
+          market: marketName(market),
+          place: placeName(place),
+          coffees: coffees.slice(0, 24).map(card),
+          roasters: roasters.slice(0, 12).map(bare),
+          sellers: lines
+            .filter((l) => coffees.some((c) => c.shop.slug === l.slug) && !roasters.includes(l))
+            .slice(0, 6)
+            .map(bare),
+          close: (close.length > 0 ? close : coffees.length > 0 ? [] : rest).slice(0, 4).map(card),
+          taste: wanted?.flavorFamily ?? null,
+          coffeesInAll: menu.length,
+        };
+      }),
+  };
+
+  // ---- Small readers ----------------------------------------------------------------------------
+
+  /** Shops this person follows or has bought from. */
+  async function knownShops(trx: Scoped, userId: string): Promise<Set<string>> {
+    const followed = await trx
+      .selectFrom("roastery_follow")
+      .select("roastery_id")
+      .where("user_id", "=", userId)
+      .execute();
+    const bought = await trx
+      .selectFrom("orders")
+      .select("roastery_id")
+      .distinct()
+      .where("user_id", "=", userId)
+      .where("status", "not in", ["draft", "cancelled", "refunded"])
+      .where("is_test", "=", false)
+      .execute();
+    return new Set([...followed, ...bought].map((r) => r.roastery_id));
+  }
+
+  async function liveOrder(trx: Scoped, userId: string) {
+    const o = await trx
+      .selectFrom("orders as o")
+      .innerJoin("roastery as r", "r.id", "o.roastery_id")
+      .leftJoin("roast as x", "x.id", "o.roast_id")
+      .where("o.user_id", "=", userId)
+      .where("o.is_test", "=", false)
+      .where("o.status", "in", ["placed", "scheduled", "roasted", "ready", "shipped"])
+      .select([
+        "o.id",
+        "o.number",
+        "o.status",
+        "o.fulfillment",
+        "o.roast_date",
+        "o.placed_at",
+        "o.created_at",
+        "o.hold_until",
+        "o.arrives_from",
+        "o.arrives_until",
+        "x.pickup_from",
+        "r.name",
+        "r.timezone",
+      ])
+      // What needs this person first: a bag that waits, then what comes next.
+      .orderBy(sql`case o.status when 'ready' then 0 else 1 end`)
+      .orderBy(sql`coalesce(o.arrives_from, o.roast_date)`)
+      .orderBy("o.created_at")
+      .limit(1)
+      .executeTakeFirst();
+    if (!o) return null;
+    const items = await trx
+      .selectFrom("order_item as i")
+      .innerJoin("product_variant as v", "v.id", "i.product_variant_id")
+      .where("i.order_id", "=", o.id)
+      .select((e) => [
+        "i.name_snapshot",
+        "i.roasted_on",
+        e
+          .selectFrom("product_photo as p")
+          .select("p.file_key")
+          .whereRef("p.product_id", "=", "v.product_id")
+          .where("p.status", "=", "ready")
+          .orderBy("p.sort_order")
+          .limit(1)
+          .as("photo"),
+      ])
+      .orderBy("i.id")
+      .execute();
+    const first = items[0];
+    return {
+      number: o.number,
+      shop: o.name,
+      timeZone: o.timezone,
+      coffee: first?.name_snapshot ?? "",
+      more: items.length - 1,
+      photo: first?.photo ? { url: fileUrl(first.photo), alt: first.name_snapshot } : null,
+      get: o.fulfillment,
+      state:
+        o.status === "ready"
+          ? ("ready" as const)
+          : o.status === "shipped"
+            ? ("on_the_way" as const)
+            : o.status === "roasted" || first?.roasted_on
+              ? ("roasted" as const)
+              : ("roasts" as const),
+      orderedOn: day(o.placed_at ?? o.created_at, o.timezone),
+      roastOn: o.roast_date,
+      pickupFrom: o.fulfillment === "pickup" ? o.pickup_from && iso(o.pickup_from) : null,
+      holdUntil: o.hold_until,
+      arrives: o.arrives_from && o.arrives_until ? { from: o.arrives_from, until: o.arrives_until } : null,
+    };
+  }
+
+  /** The last coffees somebody had, if they can be bought again. */
+  async function buyAgain(trx: Scoped, userId: string, menu: readonly InList[]) {
+    const { rows } = await sql<{ product_id: string; bought_on: PlainDate }>`
+      select v.product_id, max(coalesce(o.placed_at, o.created_at))::date as bought_on
+      from orders o
+      join order_item i on i.order_id = o.id
+      join product_variant v on v.id = i.product_variant_id
+      left join taste_answer t on t.order_item_id = i.id
+      where o.user_id = ${userId} and o.status in ('fulfilled', 'expired') and not o.is_test
+      group by 1
+      having not coalesce(bool_or(t.again = false), false)
+      order by 2 desc
+      limit 12`.execute(trx);
+    return rows
+      .flatMap((r) => {
+        const c = menu.find((x) => x.id === r.product_id);
+        return c ? [{ coffee: card(c), boughtOn: r.bought_on }] : [];
+      })
+      .slice(0, 2);
+  }
+
+  /** The $3.00 stand on the page only for somebody who would get them. */
+  async function firstOrderAt(
+    trx: Scoped,
+    who: Who,
+    email: string | null,
+    shop: MenuShop,
+  ): Promise<number | null> {
+    const store = shoppingStore(trx, now);
+    if (await store.isOff("first_order_discount")) return null;
+    const rule = (await store.discountRules([shop.market.id], now())).get(shop.market.id);
+    if (!rule || rule.amount === null) return null;
+    if (who.kind === "user") {
+      const known = (await store.history([shop.id], { userId: who.userId, email }, {})).get(shop.id);
+      if (known?.ordered || known?.hadDiscount) return null;
+      if (rule.onlyOurCustomers && known?.broughtBy === "roastery") return null;
+    }
+    return rule.amount;
+  }
+
+  async function brewOf(trx: Scoped, productId: string) {
+    const r = await trx
+      .selectFrom("brew_recipe")
+      .selectAll()
+      .where("product_id", "=", productId)
+      .orderBy(sql`case method when 'v60' then 0 when 'espresso' then 1 when 'drip' then 2 else 3 end`)
+      .limit(1)
+      .executeTakeFirst();
+    if (!r) return null;
+    const steps = Array.isArray(r.steps) ? r.steps : [];
+    return {
+      method: r.method,
+      coffeeGrams: Number(r.coffee_g),
+      waterGrams: r.water_g,
+      waterCelsius: r.water_c,
+      grind: r.grind,
+      steps: steps.flatMap((s): string[] =>
+        typeof s === "string" ? [s] : typeof s === "object" && s && "says" in s ? [String(s.says)] : [],
+      ),
+    };
+  }
+
+  async function sellerOf(trx: Scoped, roasteryId: string) {
+    const r = await trx
+      .selectFrom("roastery as r")
+      .leftJoin("listing as l", "l.roastery_id", "r.id")
+      .where("r.id", "=", roasteryId)
+      .select(["r.legal_name", "r.legal_address", "l.phone"])
+      .executeTakeFirst();
+    return { legalName: r?.legal_name ?? null, address: r?.legal_address ?? null, phone: r?.phone ?? null };
+  }
+
+  async function roastDaysOf(trx: Scoped, roasteryId: string): Promise<number[]> {
+    const rows = await trx
+      .selectFrom("roast_schedule")
+      .select("weekday")
+      .where("roastery_id", "=", roasteryId)
+      .execute();
+    return [...new Set(rows.map((r) => r.weekday))].sort((a, b) => ((a + 6) % 7) - ((b + 6) % 7));
+  }
+
+  async function closuresOf(trx: Scoped, shop: MenuShop, today: PlainDate) {
+    const rows = await trx
+      .selectFrom("closure")
+      .select(["starts_on", "ends_on"])
+      .where("roastery_id", "=", shop.id)
+      .where("ends_on", ">=", today)
+      .where("starts_on", "<=", addDays(today, 60))
+      .orderBy("starts_on")
+      .execute();
+    return rows.map((r) => ({ from: r.starts_on, until: r.ends_on }));
+  }
+
+  /** Every roast of the next two weeks that still takes orders, with its coffees. */
+  function planOf(shop: MenuShop, menu: readonly InList[]) {
+    const until = addDays(day(now(), shop.timeZone), 14);
+    const byRoast = new Map<
+      string,
+      { on: PlainDate; orderBy: string; pickupFrom: string; coffees: InList[] }
+    >();
+    for (const c of menu) {
+      for (const r of c.roasts) {
+        if (r.roastOn > until || (r.room !== null && r.room <= 0) || c.saleState !== "on_sale") continue;
+        const line = byRoast.get(r.id) ?? {
+          on: r.roastOn,
+          orderBy: iso(r.orderBy),
+          pickupFrom: iso(r.pickupFrom),
+          coffees: [],
+        };
+        line.coffees.push(c);
+        byRoast.set(r.id, line);
+      }
+    }
+    return [...byRoast.values()]
+      .sort((a, b) => (a.orderBy < b.orderBy ? -1 : 1))
+      .map((l) => ({
+        ...l,
+        coffees: l.coffees
+          .sort((a, b) => a.place - b.place)
+          .map((c) => ({ slug: c.slug, name: c.name, photo: photo(c) })),
+      }));
+  }
+
+  async function counterItemsOf(trx: Scoped, roasteryId: string) {
+    const rows = await trx
+      .selectFrom("counter_item")
+      .selectAll()
+      .where("roastery_id", "=", roasteryId)
+      .where("shown", "=", true)
+      .orderBy("sort_order")
+      .execute();
+    return rows.map((r) => ({
+      name: r.name,
+      priceCents: r.price_cents,
+      isFrom: r.is_from,
+      photo: r.photo_key ? { url: fileUrl(r.photo_key), alt: r.name } : null,
+    }));
+  }
+}
+
+/** "Tarrazú" is found by "tarrazu". */
+const plain = (text: string): string =>
+  text
+    .normalize("NFD")
+    .replace(/\p{M}/gu, "")
+    .toLowerCase()
+    .replace(/[^a-z0-9]+/g, " ")
+    .trim();
+
+/** Hours of a listing are kept as [{ weekday, opens: "08:00", closes: "15:00" }]. */
+function publicHours(raw: unknown): { weekday: number; opens: number; closes: number }[] {
+  if (!Array.isArray(raw)) return [];
+  return raw.flatMap((h) =>
+    h && typeof h.weekday === "number" && typeof h.opens === "string" && typeof h.closes === "string"
+      ? [{ weekday: h.weekday, opens: minutesOf(h.opens), closes: minutesOf(h.closes) }]
+      : [],
+  );
+}

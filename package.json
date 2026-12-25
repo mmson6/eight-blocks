@@ -13,7 +13,9 @@
     "lint": "biome check . && node scripts/check-boundaries.mjs",
     "format": "biome check --write .",
     "db:migrate": "pnpm --filter @hereabouts/adapters run migrate",
-    "openapi": "pnpm --filter @hereabouts/api run openapi"
+    "openapi": "pnpm --filter @hereabouts/api run openapi",
+    "demo": "pnpm --filter @hereabouts/stage run demo",
+    "e2e": "pnpm --filter @hereabouts/web build && pnpm --filter @hereabouts/e2e e2e"
   },
   "devDependencies": {
     "@biomejs/biome": "2.6.12",

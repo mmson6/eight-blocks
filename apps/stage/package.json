@@ -1,0 +1,25 @@
+{
+  "name": "@hereabouts/stage",
+  "version": "0.0.0",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "start": "tsx src/main.ts",
+    "demo": "tsx src/demo.ts",
+    "typecheck": "tsc --noEmit"
+  },
+  "dependencies": {
+    "@hereabouts/adapters": "workspace:*",
+    "@hereabouts/api": "workspace:*",
+    "@hereabouts/backend": "workspace:*",
+    "@hereabouts/core": "workspace:*",
+    "@hereabouts/testing": "workspace:*",
+    "better-auth": "1.7.32",
+    "kysely": "^0.29.10",
+    "tsx": "catalog:"
+  },
+  "devDependencies": {
+    "@types/node": "catalog:",
+    "typescript": "catalog:"
+  }
+}

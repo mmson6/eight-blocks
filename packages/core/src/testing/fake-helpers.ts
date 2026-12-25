@@ -119,4 +119,10 @@ export class FakeSecrets implements Secrets {
   fingerprint(text: string) {
     return `fingerprint of ${text}`;
   }
+  sign(text: string) {
+    return `signed:${encodeURIComponent(text)}`;
+  }
+  readSigned(signed: string) {
+    return signed.startsWith("signed:") ? decodeURIComponent(signed.slice(7)) : null;
+  }
 }

@@ -263,7 +263,15 @@ describe.skipIf(!adminUrl)("numbers and problems", () => {
             where c.relnamespace = 'public'::regnamespace and c.relkind = 'r' and c.relname <> 'schema_migration'
               and not has_table_privilege('hb_system', c.oid, 'select')`,
       );
-      expect(closed.map((r) => r.t).sort()).toEqual([...NUMBER_TABLES].sort());
+      // The tables of the sign-in library are closed too: only its own connection reads codes and sessions.
+      const signIn = closed.map((r) => r.t).filter((t) => t.startsWith("auth_"));
+      expect(signIn).toContain("auth_verification");
+      expect(
+        closed
+          .map((r) => r.t)
+          .filter((t) => !t.startsWith("auth_"))
+          .sort(),
+      ).toEqual([...NUMBER_TABLES].sort());
     });
 
     it("we can look only while an owner lets us, and only look", async () => {

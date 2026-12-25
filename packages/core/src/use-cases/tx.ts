@@ -10,6 +10,8 @@ import type { Acquisition, PricingData } from "../pricing/types";
 import type { Cents } from "../shared/money";
 import type { PlainDate } from "../shared/plain-date";
 import type { Who } from "../shared/who";
+import type { Asks } from "./asks";
+import type { Guests } from "./guest";
 import type { MenuCoffee, MenuShop } from "./menu";
 import type { PricedOrder, ShopWish } from "./price-bag";
 
@@ -25,6 +27,8 @@ export interface Tx {
   readonly orders: Orders;
   readonly choices: Choices;
   readonly books: Books;
+  readonly asks: Asks;
+  readonly guests: Guests;
   readonly outbox: Outbox;
 }
 

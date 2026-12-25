@@ -23,13 +23,17 @@
       },
       "style": {
         "noNonNullAssertion": "error",
-        "useImportType": "error"
+        "useImportType": "error",
+        "noDescendingSpecificity": "off"
       },
       "performance": {
         "noImgElement": "off"
       },
       "nursery": {
         "noFloatingPromises": "error"
+      },
+      "complexity": {
+        "noImportantStyles": "off"
       }
     }
   },

@@ -1,5 +1,5 @@
 import { z } from "zod";
-import { Cents, Day, DayRange, Grind, HowToGet, Moment, Photo, ShopBrief } from "./common";
+import { Cents, Day, DayRange, Done, Grind, HowToGet, Moment, Photo, ShopBrief } from "./common";
 import { endpoint } from "./endpoint";
 
 // The bag, the checkout and paying (Web group 2).
@@ -218,6 +218,37 @@ export const getCheckout = endpoint({
   what: "What became of this payment. A page asks again until it is paid.",
   params: z.object({ id: z.uuid() }),
   answer: Checkout,
+});
+
+export const receiptAgain = endpoint({
+  id: "receiptAgain",
+  method: "POST",
+  path: "/v1/shop/checkouts/:id/email",
+  door: "customer",
+  what: "The receipt goes out again. For half an hour a guest may correct a mistyped address.",
+  params: z.object({ id: z.uuid() }),
+  body: z.object({ email: z.email().max(200).nullish() }),
+  answer: Done,
+});
+
+export const openReceipt = endpoint({
+  id: "openReceipt",
+  method: "POST",
+  path: "/v1/shop/receipts/:token",
+  door: "everybody",
+  what: "The link in a receipt opens this one payment in this browser, without an account.",
+  params: z.object({ token: z.string().max(200) }),
+  answer: z.object({ checkoutId: z.string(), numbers: z.array(z.string()) }),
+});
+
+export const notMyOrder = endpoint({
+  id: "notMyOrder",
+  method: "POST",
+  path: "/v1/shop/receipts/:token/not-me",
+  door: "everybody",
+  what: "Somebody else typed this address. We take it off the order.",
+  params: z.object({ token: z.string().max(200) }),
+  answer: Done,
 });
 
 export const paymentSettings = endpoint({

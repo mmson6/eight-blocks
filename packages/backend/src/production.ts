@@ -3,9 +3,9 @@ import {
   makeEasyPostLabels,
   makePostgresFeePlanReader,
   makeResendMailbox,
+  makeSecrets,
   makeStripePayments,
   systemClock,
-  systemSecrets,
 } from "@hereabouts/adapters";
 import type { Config } from "./config";
 import type { Outside } from "./container";
@@ -27,7 +27,7 @@ export function productionOutside(config: Config): Outside {
   return {
     config,
     clock: systemClock,
-    secrets: systemSecrets,
+    secrets: makeSecrets(config.authSecret),
     database,
     feePlans: makePostgresFeePlanReader(database),
     payments: makeStripePayments(stripe),

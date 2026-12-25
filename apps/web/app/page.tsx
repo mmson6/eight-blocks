@@ -1,46 +1,238 @@
-import { HealthResponse } from "@hereabouts/contracts";
-import { ButtonLink } from "@hereabouts/ui";
+import { home } from "@hereabouts/contracts";
+import { ButtonLink, Facts, Icon, Muted, P, Section, Stack, Text, Title } from "@hereabouts/ui";
+import * as w from "@hereabouts/words";
+import Link from "next/link";
+import { SitePage } from "../src/frames/site";
+import { paths } from "../src/paths";
+import { PlaceButton } from "../src/place/place-button";
+import { ask } from "../src/server/api";
+import { visitor } from "../src/server/visitor";
+import { Cards } from "../src/shop/cards";
+import { CoffeePhoto } from "../src/shop/picture";
+import { RoasterRows, RoastRows } from "../src/shop/rows";
+import { whenText } from "../src/shop/when-text";
 
-// PLACEHOLDER page for M0. It proves three things: the design tokens and fonts load,
-// the shared UI package works, and the web app can reach the API. It becomes the
-// signed-in "hello" page once Better Auth is wired, and is replaced by the real home in M6.
-// The words on it are placeholders, not product copy.
-
-export const dynamic = "force-dynamic";
-
-const API_URL = process.env.API_URL ?? "http://localhost:4000";
-
-async function apiIsUp(): Promise<boolean> {
-  try {
-    const res = await fetch(`${API_URL}/healthz`, { cache: "no-store", signal: AbortSignal.timeout(2000) });
-    return res.ok && HealthResponse.safeParse(await res.json()).success;
-  } catch {
-    return false;
-  }
-}
-
+/** The first page (Web 1.27 before we know where, 1.1 with a place, 1.2 for somebody who was here before). */
 export default async function HomePage() {
-  const up = await apiIsUp();
+  const { place, market, me } = await visitor();
+  const page = await ask(home, { query: { market: market.slug, near: place?.slug } });
+  const { today, slug } = page.market;
+  const near = page.place?.name;
+  const city = page.market.name;
+  const { live } = page;
+  const known = live !== null || page.again.length > 0 || page.ownRoasts;
 
   return (
-    <section className="hello">
-      <h1>Hereabouts is being built.</h1>
-      <p className="lede">This is the staging site. There is nothing to order yet.</p>
+    <SitePage
+      {...(known
+        ? {}
+        : {
+            hero: (
+              <img
+                className="hero"
+                src="/pictures/trio.jpg"
+                alt="Three coffee bags and a cup in morning light"
+                fetchPriority="high"
+              />
+            ),
+          })}
+    >
+      <Stack gap={[60, 112]}>
+        {live ? <LiveOrder live={live} today={today} /> : null}
+        {known && !live ? (
+          <section className="welcome">
+            <h1>Hello, {w.firstName(me?.name ?? "") || "again"}.</h1>
+          </section>
+        ) : null}
+        {known ? null : (
+          <section className="welcome">
+            <h1>{near ? "Fresh coffee from roasters near you." : `Fresh coffee from ${city} roasters.`}</h1>
+            <div className="welcome__side">
+              <P size={17} style={{ marginBottom: 22 }}>
+                Every bag shows the day it was roasted, or the day it will be. Pick it up nearby or have it
+                shipped.
+              </P>
+              <ButtonLink to={paths.coffees(slug)} spread full>
+                <span>{near ? `Coffee near ${near}` : "See all coffee"}</span>
+                <Icon name="arrow" stroke={1.8} />
+              </ButtonLink>
+            </div>
+          </section>
+        )}
+        {near ? null : (
+          <section className="band">
+            <Stack gap={6}>
+              <Title>Where are you?</Title>
+              <P size={17}>Then the closest roasters come first. It stays on your phone or computer.</P>
+            </Stack>
+            <div className="row row--wrap" style={{ gap: 12 }}>
+              <PlaceButton market={market} place={place} locate className="btn btn--second btn--full-phone">
+                <Icon name="pin" size={18} />
+                Use my location
+              </PlaceButton>
+              <PlaceButton market={market} place={place} className="btn btn--second btn--full-phone">
+                Type a neighborhood
+              </PlaceButton>
+            </div>
+          </section>
+        )}
+        {page.roasts.length > 0 ? (
+          <Section
+            title={
+              page.ownRoasts
+                ? "Your next roasts"
+                : near
+                  ? `Next roasts near ${near}`
+                  : `Next roasts in ${city}`
+            }
+            sub={
+              page.ownRoasts
+                ? "Roasters you follow or have bought from."
+                : near
+                  ? "The three closest roasters who take orders here."
+                  : "The next three in the whole city."
+            }
+          >
+            <RoastRows roasts={page.roasts} market={slug} today={today} />
+          </Section>
+        ) : null}
+        {page.again.length > 0 ? (
+          <Section title="Buy again">
+            <div className="again">
+              {page.again.map(({ coffee, boughtOn }) => (
+                <div key={coffee.id} className="row" style={{ gap: 20 }}>
+                  <CoffeePhoto photo={coffee.photo} name={coffee.name} className="again__photo" />
+                  <Stack gap={4} className="grow">
+                    <Text strong size={[17, 19]}>
+                      {coffee.name}
+                    </Text>
+                    <Muted>{coffee.shop.name}</Muted>
+                    <Muted>You bought it {w.monthDay(boughtOn)}</Muted>
+                    <Muted>{whenText(coffee, today)}</Muted>
+                    <div style={{ paddingTop: 10 }}>
+                      <ButtonLink to={paths.coffee(slug, coffee.shop.slug, coffee.slug)} look="second" small>
+                        Buy again, {w.price(coffee.priceCents)}
+                      </ButtonLink>
+                    </div>
+                  </Stack>
+                </div>
+              ))}
+            </div>
+          </Section>
+        ) : null}
+        {page.ready.length > 0 ? (
+          <Section
+            title="Ready to pick up today"
+            more={{ label: "See all", to: paths.coffees(slug, { when: "ready" }) }}
+          >
+            <Cards coffees={page.ready} market={slug} today={today} slide />
+          </Section>
+        ) : null}
+        {page.week.length > 0 ? (
+          <Section
+            title="Roasting this week"
+            more={{ label: "See all", to: paths.coffees(slug, { when: "week" }) }}
+          >
+            <Cards coffees={page.week} market={slug} today={today} slide />
+          </Section>
+        ) : null}
+        <Section
+          title={known ? "Roasters near you" : near ? `Roasters near ${near}` : `Roasters in ${city}`}
+          {...(known
+            ? { sub: "Your first order at each new roaster is $3.00 off." }
+            : near
+              ? {}
+              : { sub: "Who takes orders here comes first, by the next roast." })}
+          more={{ label: `All ${page.roastersInAll}`, to: paths.roasters(slug) }}
+        >
+          <RoasterRows roasters={page.roasters} market={slug} today={today} />
+        </Section>
+        {known ? null : (
+          <section className="band band--large">
+            <Stack gap={10}>
+              <Title>Run a roastery?</Title>
+              <P size={17}>Your own customers cost you nothing here. You pay only for the people we bring.</P>
+            </Stack>
+            <ButtonLink to={paths.forRoasteries} look="second" full="phone">
+              How it works for roasteries
+            </ButtonLink>
+          </section>
+        )}
+      </Stack>
+    </SitePage>
+  );
+}
 
-      <dl className="status">
-        <div>
-          <dt>Web</dt>
-          <dd>Running</dd>
+function LiveOrder({
+  live,
+  today,
+}: {
+  readonly live: NonNullable<Awaited<ReturnType<typeof homeAnswer>>["live"]>;
+  readonly today: string;
+}) {
+  const short = w.shortShop(live.shop);
+  const coffee = live.more > 0 ? `${live.coffee} and ${w.count(live.more, "more", "more")}` : live.coffee;
+  const pickup = live.get === "pickup";
+  const title = {
+    roasts: live.roastOn
+      ? `Your ${coffee} roasts ${dayWord(live.roastOn, today)}.`
+      : `Your ${coffee} is next.`,
+    roasted: `Your ${coffee} is roasted.`,
+    ready: `Your ${coffee} is ready.`,
+    on_the_way: `Your ${coffee} is on its way.`,
+  }[live.state];
+  const detail =
+    live.state === "ready" && live.holdUntil
+      ? `${live.shop}. It waits for you until ${w.day(live.holdUntil, today)}.`
+      : pickup && live.pickupFrom
+        ? `${live.shop}. Ready to pick up from ${w.dayAndTime(live.pickupFrom, live.timeZone, today)}.`
+        : live.arrives
+          ? `${live.shop}. Arrives ${w.days(live.arrives.from, live.arrives.until)}.`
+          : `${short} tells you when it is ready.`;
+  return (
+    <section className="live">
+      <Link href={paths.order(live.number)} aria-hidden="true" tabIndex={-1}>
+        <CoffeePhoto photo={live.photo} name={live.coffee} className="live__photo" first />
+      </Link>
+      <div className="live__text">
+        <Stack gap={8}>
+          <Text strong tone="accent">
+            {live.state === "ready" ? "Ready for you" : "On the way"}
+          </Text>
+          <h1>{title}</h1>
+          <P size={17}>{detail}</P>
+        </Stack>
+        <Facts
+          rows={[
+            ["Ordered", w.day(live.orderedOn, today)],
+            live.roastOn
+              ? [live.state === "roasts" ? "Roasts" : "Roasted", w.day(live.roastOn, today)]
+              : null,
+            pickup && live.pickupFrom && live.holdUntil
+              ? [
+                  "Pick up",
+                  `${w.day(w.dayAt(live.pickupFrom, live.timeZone), today)} to ${w.day(live.holdUntil, today)}`,
+                ]
+              : live.arrives
+                ? ["Arrives", w.daysInFull(live.arrives.from, live.arrives.until)]
+                : null,
+          ]}
+        />
+        <div className="row row--wrap" style={{ gap: 12 }}>
+          <ButtonLink to={paths.order(live.number)} full="phone">
+            View order
+          </ButtonLink>
+          <ButtonLink to={paths.orders} look="second" full="phone">
+            All orders
+          </ButtonLink>
         </div>
-        <div>
-          <dt>API</dt>
-          <dd>{up ? "Reachable" : "Not reachable"}</dd>
-        </div>
-      </dl>
-
-      <div className="actions">
-        <ButtonLink href={`${API_URL}/openapi.json`}>Open the API description</ButtonLink>
       </div>
     </section>
   );
 }
+
+const homeAnswer = () => ask(home, { query: {} });
+const dayWord = (on: string, today: string): string => {
+  const hint = w.when(on, today);
+  return hint === "today" || hint === "tomorrow" ? hint : `on ${w.weekdayName(on)}`;
+};

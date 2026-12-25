@@ -3,10 +3,12 @@ import { z } from "zod";
 // Request and response shapes shared by the API and its clients.
 // The API validates with these; the OpenAPI document is generated from them.
 
+export * from "./account";
 export * from "./buying";
 export * from "./common";
 export * from "./endpoint";
 export * from "./errors";
+export * from "./shop";
 
 export const Acquisition = z.enum(["platform", "roastery"]);
 export const OrderSeq = z.enum(["first", "repeat"]);

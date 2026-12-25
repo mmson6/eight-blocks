@@ -1,0 +1,127 @@
+import type { Checkout } from "@hereabouts/contracts";
+import {
+  ButtonLink,
+  Muted,
+  P,
+  PageTitle,
+  Panel,
+  SmallTitle,
+  Split,
+  Stack,
+  Text,
+  Title,
+} from "@hereabouts/ui";
+import * as w from "@hereabouts/words";
+import Link from "next/link";
+import { Totals } from "../bag/totals";
+import { paths, withQuery } from "../paths";
+import { CoffeePhoto } from "../shop/picture";
+import { BagIsPaid } from "./bag-is-paid";
+import { CorrectEmail } from "./correct-email";
+
+/** Thanks, and what happens next with each order (Web 2.7). */
+export function Paid({ checkout: c }: { readonly checkout: Checkout }) {
+  const roasts = c.orders.some((o) => o.roastOn !== null);
+  const orders = [...c.orders].sort((a, b) => (dayOf(a) < dayOf(b) ? -1 : 1));
+  return (
+    <Stack gap={[44, 88]}>
+      <BagIsPaid />
+      <Stack gap={[12, 18]}>
+        <PageTitle style={{ maxWidth: 1000 }}>
+          {c.firstName ? `Thanks, ${c.firstName}.` : "Thank you."}{" "}
+          {roasts ? "It is in the next roast." : "It is waiting for you."}
+        </PageTitle>
+        {c.email ? <CorrectEmail id={c.id} email={c.email} mayCorrect={c.mayCorrectEmail} /> : null}
+      </Stack>
+      <div className="next-days">
+        {orders.map((o) => (
+          <NextDay key={o.number} order={o} today={c.today} />
+        ))}
+      </div>
+      <Split
+        width={400}
+        gap={[16, 40]}
+        side={
+          <Panel>
+            <Stack gap={12}>
+              <SmallTitle as="h2">Paid</SmallTitle>
+              <Totals orders={c.orders} total={c.totalCents} label="Paid" />
+            </Stack>
+          </Panel>
+        }
+      >
+        {c.hasAccount ? (
+          <Panel>
+            <Stack gap={14}>
+              <Title>What happens next</Title>
+              <P size={17} style={{ maxWidth: 520 }}>
+                We write to you when it is roasted and when it is ready. You can change or cancel an order
+                until its order-by time.
+              </P>
+              <div style={{ paddingTop: 4 }}>
+                <ButtonLink to={paths.orders} full="phone">
+                  See my orders
+                </ButtonLink>
+              </div>
+            </Stack>
+          </Panel>
+        ) : (
+          <Panel>
+            <Stack gap={14}>
+              <Title>Keep your orders in one place</Title>
+              <P size={17} style={{ maxWidth: 520 }}>
+                Save this order to an account and buy again with one tap. We email you a code, no password.
+              </P>
+              <div style={{ paddingTop: 4 }}>
+                <ButtonLink
+                  to={withQuery("/signin", { next: paths.orders, email: c.email ?? undefined })}
+                  full="phone"
+                >
+                  Save my order
+                </ButtonLink>
+              </div>
+            </Stack>
+          </Panel>
+        )}
+      </Split>
+    </Stack>
+  );
+}
+
+type Order = Checkout["orders"][number];
+const dayOf = (o: Order): string => o.roastOn ?? "0";
+
+function NextDay({ order: o, today }: { readonly order: Order; readonly today: string }) {
+  const zone = o.shop.timeZone;
+  const day = o.roastOn ?? o.roastedOn ?? today;
+  const hint = w.when(day, today);
+  const near = hint === "today" || hint === "tomorrow";
+  const title = o.roastOn
+    ? `Roasts ${w.weekdayName(o.roastOn)}${near ? `, ${hint}` : ""}`
+    : `Roasted ${w.weekdayName(day)}`;
+  const next =
+    o.get === "shipping"
+      ? o.arrives
+        ? `Arrives ${w.days(o.arrives.from, o.arrives.until)}`
+        : "We write when it leaves"
+      : o.roastOn && o.pickupFrom
+        ? `Pick up from ${w.dayAndTime(o.pickupFrom, zone, today)}`
+        : "We write when it is set aside for you";
+  return (
+    <Link href={paths.order(o.number)} className="next-day">
+      <span className="stack" style={{ gap: 14 }}>
+        <span className="next-day__number" aria-hidden="true">
+          {w.dayNumber(day)}
+        </span>
+        <span className="stack" style={{ gap: 2 }}>
+          <Text strong size={[17, 20]}>
+            {title}
+          </Text>
+          <Muted size={16}>{o.shop.name}</Muted>
+          <Muted size={16}>{next}</Muted>
+        </span>
+      </span>
+      <CoffeePhoto photo={o.photo} name={o.coffees[0]?.name ?? ""} className="next-day__photo" first />
+    </Link>
+  );
+}

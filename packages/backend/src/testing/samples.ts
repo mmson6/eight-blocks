@@ -21,6 +21,13 @@ export interface SampleCoffee {
   readonly grownAt?: string;
   readonly decaf?: boolean;
   readonly best?: readonly [number, number];
+  readonly brew?: {
+    readonly method: "v60" | "espresso";
+    readonly coffee: number;
+    readonly water: number;
+    readonly celsius: number;
+    readonly steps: readonly string[];
+  };
 }
 
 export interface SampleShop {
@@ -46,6 +53,8 @@ export interface SampleShop {
     readonly maxBags?: number;
   }[];
   readonly freeShippingFrom: number | null;
+  /** Pictures of the place, the first one on top of its page. */
+  readonly pictures?: readonly string[];
   readonly coffees: readonly SampleCoffee[];
 }
 
@@ -87,6 +96,7 @@ export const BLUE_DOOR: SampleShop = {
     },
   ],
   freeShippingFrom: 5000,
+  pictures: ["storefront", "tray"],
   coffees: [
     {
       key: "guji",
@@ -103,6 +113,17 @@ export const BLUE_DOOR: SampleShop = {
       variety: "74110, 74112",
       grownAt: "2,000 to 2,200 m",
       best: [7, 28],
+      brew: {
+        method: "v60",
+        coffee: 15,
+        water: 250,
+        celsius: 95,
+        steps: [
+          "Pour 45 g and wait 40 seconds.",
+          "Pour to 150 g, then to 250 g.",
+          "It should finish near 2:45.",
+        ],
+      },
     },
     {
       key: "rwanda",
@@ -322,4 +343,114 @@ export const NEIGHBORHOODS = [
   { slug: "ravenswood", name: "Ravenswood", at: [41.9689, -87.6741], zip: "60640" },
   { slug: "lincoln-park", name: "Lincoln Park", at: [41.9214, -87.6513], zip: "60614" },
   { slug: "wicker-park", name: "Wicker Park", at: [41.9088, -87.6796], zip: "60622" },
-] as const;
+  { slug: "humboldt-park", name: "Humboldt Park", at: [41.9029, -87.7213], zip: "60651" },
+  { slug: "river-north", name: "River North", at: [41.8925, -87.6341], zip: "60654" },
+  { slug: "oak-park", name: "Oak Park", at: [41.885, -87.7845], zip: "60302", town: "Oak Park" },
+] as const satisfies readonly {
+  slug: string;
+  name: string;
+  at: readonly [number, number];
+  zip: string;
+  town?: string;
+}[];
+
+/** A ZIP code far from here, for "We are not near you yet" (Web 1.25). */
+export const FAR_AWAY = { zip: "53202", city: "Milwaukee", region: "WI", at: [43.0506, -87.8967] } as const;
+
+/** A roastery that has not joined, with what is publicly known about it. */
+export interface SampleListing {
+  readonly name: string;
+  readonly slug: string;
+  readonly neighborhood: string;
+  readonly at: readonly [number, number];
+  readonly street: string;
+  readonly postalCode: string;
+  readonly website?: string;
+  readonly phone?: string;
+  readonly email?: string;
+  readonly prices?: readonly [number, number];
+  readonly sellsOnline: boolean;
+  readonly freeShippingFrom?: number;
+  readonly checkedOn: string;
+  readonly hours?: readonly { readonly weekday: number; readonly opens: string; readonly closes: string }[];
+}
+
+export const LISTINGS: readonly SampleListing[] = [
+  {
+    name: "Palmer Street Coffee",
+    slug: "palmer-street-coffee",
+    neighborhood: "logan-square",
+    at: [41.9215, -87.7051],
+    street: "2912 W Palmer St",
+    postalCode: "60647",
+    sellsOnline: false,
+    checkedOn: "2027-04-05",
+  },
+  {
+    name: "Boulevard Roasting",
+    slug: "boulevard-roasting",
+    neighborhood: "logan-square",
+    at: [41.9287, -87.6906],
+    street: "2658 N Kedzie Blvd",
+    postalCode: "60647",
+    website: "https://boulevard-roasting.example",
+    prices: [1800, 2200],
+    sellsOnline: true,
+    checkedOn: "2027-04-05",
+  },
+  {
+    name: "Kedzie Roasting Works",
+    slug: "kedzie-roasting-works",
+    neighborhood: "avondale",
+    at: [41.9462, -87.7284],
+    street: "3401 N Kedzie Ave",
+    postalCode: "60618",
+    website: "https://kedzie-roasting.example",
+    email: "hello@kedzie-roasting.example",
+    prices: [1900, 2600],
+    sellsOnline: true,
+    checkedOn: "2027-03-28",
+  },
+  {
+    name: "Halsted Street Coffee",
+    slug: "halsted-street-coffee",
+    neighborhood: "lincoln-park",
+    at: [41.9219, -87.6488],
+    street: "2200 N Halsted St",
+    postalCode: "60614",
+    website: "https://halsted-street.example",
+    phone: "(773) 555-0118",
+    email: "hello@halsted-street.example",
+    prices: [1800, 2400],
+    sellsOnline: true,
+    freeShippingFrom: 5000,
+    checkedOn: "2027-04-02",
+    hours: [...open([1, 2, 3, 4, 5], "07:00", "16:00"), ...open([6, 0], "08:00", "15:00")],
+  },
+  {
+    name: "Wolf Point Roasters",
+    slug: "wolf-point-roasters",
+    neighborhood: "river-north",
+    at: [41.8897, -87.6382],
+    street: "340 N Orleans St",
+    postalCode: "60654",
+    website: "https://wolf-point.example",
+    prices: [2000, 2500],
+    sellsOnline: true,
+    checkedOn: "2027-03-30",
+  },
+  {
+    name: "Prairie Path Coffee",
+    slug: "prairie-path-coffee",
+    neighborhood: "oak-park",
+    at: [41.8882, -87.7889],
+    street: "128 N Oak Park Ave",
+    postalCode: "60302",
+    prices: [1600, 2100],
+    sellsOnline: true,
+    checkedOn: "2027-04-02",
+  },
+];
+
+/** The city of the designs: three shops that take orders, and others that do not yet. */
+export const SAMPLE_CITY = { shops: [BLUE_DOOR, NORTH_BRANCH, CEDAR], listings: LISTINGS } as const;

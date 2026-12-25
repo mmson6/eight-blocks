@@ -1,7 +1,17 @@
 import { type Database, type Scoped, withActor } from "@hereabouts/adapters";
-import { atLocal, type Clock, type EmailSender, localTime, type Secrets } from "@hereabouts/core";
+import {
+  atLocal,
+  type Clock,
+  type EmailSender,
+  localTime,
+  type Secrets,
+  type StopTopic,
+  stopToken,
+} from "@hereabouts/core";
 import { type Mail, render } from "@hereabouts/emails";
 import type { Config } from "../config";
+import { accountMails } from "./account-mails";
+import { askedMails } from "./asked-mails";
 import { orderMails } from "./order-mails";
 
 /** One email, ready to be written, for one person. */
@@ -13,6 +23,8 @@ export interface Outgoing {
   readonly orderId?: string;
   /** An answer to something the person did in this minute, or a danger. Everything else waits until 7:00 am. */
   readonly atOnce?: true;
+  /** It can be stopped: we ask first whether this person did, and put a link under it. */
+  readonly stop?: { readonly topic: StopTopic; readonly roasteryId?: string };
   /** For the quiet hours, those of the shop or of the market. */
   readonly timeZone: string;
 }
@@ -31,7 +43,7 @@ export type WriteMail = (
   about: Readonly<Record<string, string>>,
 ) => Promise<Outgoing[]>;
 
-const MAILS: Readonly<Record<string, WriteMail>> = { ...orderMails };
+const MAILS: Readonly<Record<string, WriteMail>> = { ...orderMails, ...askedMails, ...accountMails };
 
 export type SendMail = (
   name: string,
@@ -65,6 +77,27 @@ function afterTheNight(now: Date, timeZone: string): Date | null {
 export function makeSendMail({ config, clock, secrets, database, mailbox }: SendMailDeps): SendMail {
   const look = { webUrl: config.webUrl, postalAddress: config.postalAddress };
   const system = { kind: "system" } as const;
+  const isStopped = (email: string, topic: StopTopic, roasteryId: string | null) =>
+    withActor(database, system, async (trx) => {
+      const row = await trx
+        .selectFrom("email_off")
+        .select("topic")
+        .where("email_hash", "=", secrets.fingerprint(email.toLowerCase()))
+        .where((e) =>
+          e.or([
+            e("topic", "=", "everything"),
+            e.and([
+              e("topic", "=", topic),
+              roasteryId === null
+                ? e("roastery_id", "is", null)
+                : e.or([e("roastery_id", "is", null), e("roastery_id", "=", roasteryId)]),
+            ]),
+          ]),
+        )
+        .executeTakeFirst();
+      return row !== undefined;
+    });
+
   return async (name, about) => {
     const write = MAILS[name];
     if (!write) throw new Error(`No email is called "${name}"`);
@@ -89,7 +122,11 @@ export function makeSendMail({ config, clock, secrets, database, mailbox }: Send
           .executeTakeFirst(),
       );
       if (sentBefore) continue;
-      const { html, text } = render(one.mail, look);
+      if (one.stop && (await isStopped(one.to, one.stop.topic, one.stop.roasteryId ?? null))) continue;
+      const stopUrl = one.stop
+        ? `${config.webUrl}/stop/${stopToken(secrets, one.to, one.stop.topic, one.stop.roasteryId ?? null)}`
+        : null;
+      const { html, text } = render(stopUrl ? { ...one.mail, stopUrl } : one.mail, look);
       // The mail company knows the key too. If we die between its answer and our row, nothing goes out twice.
       const { id } = await mailbox.send(
         {
@@ -99,7 +136,8 @@ export function makeSendMail({ config, clock, secrets, database, mailbox }: Send
           text,
           template: name,
           replyTo: config.mail.replyTo,
-          ...(one.mail.stopUrl ? { stopUrl: one.mail.stopUrl } : {}),
+          // The button of the mail program calls the API, which stops at once (RFC 8058).
+          ...(stopUrl ? { stopUrl: stopUrl.replace("/stop/", "/v1/shop/stop/") } : {}),
         },
         `${one.key}:${one.to}`,
       );

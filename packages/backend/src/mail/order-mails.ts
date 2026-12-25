@@ -1,5 +1,5 @@
 import { type OrderForMail, ordersForMail, shopPeople } from "@hereabouts/adapters";
-import { type OrderInMail, receipt, shopNewOrder, shortShop } from "@hereabouts/emails";
+import { type OrderInMail, receipt, shopNewOrder } from "@hereabouts/emails";
 import * as w from "@hereabouts/words";
 import type { MailContext, WriteMail } from "./mail-room";
 
@@ -61,7 +61,7 @@ export function moneyOf(orders: readonly OrderForMail[], paidWith: string | null
     ...(boxes.length > 0
       ? [
           {
-            label: boxes.length === 1 ? `Shipping from ${shortShop(boxes[0]?.shop ?? "")}` : "Shipping",
+            label: boxes.length === 1 ? `Shipping from ${w.shortShop(boxes[0]?.shop ?? "")}` : "Shipping",
             amount: w.usd(sum((o) => o.money.shipping)),
           },
         ]

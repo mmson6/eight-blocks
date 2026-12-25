@@ -1,0 +1,137 @@
+import type { App } from "@hereabouts/backend";
+import {
+  done,
+  findShopLink,
+  followByEmail,
+  getArea,
+  getCoffee,
+  getRoaster,
+  home,
+  joinWaitlist,
+  listAreas,
+  listCoffees,
+  listingSeen,
+  listRoasters,
+  lookAtStop,
+  openShopLink,
+  reportConcern,
+  reportListing,
+  search,
+  shopStatus,
+  startEmailsAgain,
+  stopEmails,
+} from "@hereabouts/contracts";
+import { NotFound, Refused, type StopState, type WaitFor } from "@hereabouts/core";
+import type { FastifyRequest } from "fastify";
+import type { Open } from "../open";
+import { cameFrom, FROM_COOKIE, personOf, setOurCookie } from "./buying";
+
+// Finding coffee and roasteries (Web group 1), and everything a visitor can ask for without an account.
+
+/** What a browser says about itself. It is only ever turned into a fingerprint of the day. */
+const browserOf = (request: FastifyRequest): string => `${request.ip}|${request.headers["user-agent"] ?? ""}`;
+
+const hostOf = (url: string | null | undefined): string | null => {
+  try {
+    return url ? new URL(url).host : null;
+  } catch {
+    return null;
+  }
+};
+
+export function findingRoutes(open: Open, app: App) {
+  const { shop: pages } = app.pages;
+
+  open(shopStatus, async () => ({
+    ...(await pages.status()),
+    signInWith: [
+      ...(app.config.apple ? (["apple"] as const) : []),
+      ...(app.config.google ? (["google"] as const) : []),
+    ],
+  }));
+  open(home, async ({ who, query }) => pages.home(who, query));
+  open(listCoffees, async ({ who, query }) => pages.coffees(who, query));
+  open(getCoffee, async ({ who, me, params, query }) =>
+    pages.coffee(who, params.shop, params.coffee, query.near, me?.email ?? null),
+  );
+  open(listRoasters, async ({ who, query }) => pages.roasters(who, query));
+  open(getRoaster, async ({ who, me, params, query }) =>
+    pages.roaster(who, params.shop, query.near, me?.email ?? null),
+  );
+  open(getArea, async ({ who, params, query }) => pages.area(who, query.market, params.area));
+  open(listAreas, async ({ query }) => pages.areas(query.market, query.q));
+  open(search, async ({ who, query }) => pages.search(who, query));
+
+  open(findShopLink, async ({ params }) => {
+    const found = await app.people.shopByLink(params.name.toLowerCase());
+    if (!found) throw new NotFound("link");
+    return { slug: found.slug, market: found.market };
+  });
+  open(openShopLink, async ({ params, body, request, reply }) => {
+    const found = await app.people.shopByLink(params.name.toLowerCase());
+    if (!found) throw new NotFound("link");
+    const all = { ...cameFrom(request), [found.id]: body.how === "qr" ? "roastery_qr" : "roastery_link" };
+    const text = Object.entries(all)
+      .slice(-20)
+      .map(([id, how]) => `${how === "roastery_qr" ? "q" : "l"}${id}`)
+      .join(".");
+    setOurCookie(app, reply, FROM_COOKIE, text, 90);
+    await app.seeListing(found.slug, body.how === "qr" ? "qr_scan" : "link_open", {
+      browser: browserOf(request),
+      host: null,
+    });
+    return done;
+  });
+
+  open(joinWaitlist, async ({ who, me, body }) => {
+    const wish: WaitFor | null =
+      body.about === "product_back"
+        ? body.productId
+          ? { about: body.about, productId: body.productId }
+          : null
+        : body.about === "roastery_back"
+          ? body.roasteryId
+            ? { about: body.about, roasteryId: body.roasteryId }
+            : null
+          : body.about === "listing_opens"
+            ? body.listing
+              ? { about: body.about, listing: body.listing }
+              : null
+            : body.words
+              ? { about: body.about, words: body.words }
+              : null;
+    if (!wish) throw new Refused("invalid_request", { field: "about" });
+    await app.askToBeTold(who, { ...personOf(me, body.email), email: body.email ?? me?.email ?? null }, wish);
+    return done;
+  });
+  open(followByEmail, async ({ params, body }) => {
+    await app.followByEmail(params.shop, body.email);
+    return done;
+  });
+  open(reportConcern, async ({ body, me }) => {
+    await app.reportConcern({ ...body, email: body.email ?? me?.email ?? null });
+    return done;
+  });
+  open(reportListing, async ({ params, body, me }) => {
+    await app.reportListing(params.listing, {
+      kind: body.kind,
+      body: body.body ?? null,
+      email: body.email ?? me?.email ?? null,
+    });
+    return done;
+  });
+  open(listingSeen, async ({ params, body, request }) => {
+    await app.seeListing(params.listing, body.kind, { browser: browserOf(request), host: hostOf(body.from) });
+    return done;
+  });
+
+  open(lookAtStop, async ({ params }) => stopView(await app.stops.look(params.token)));
+  open(stopEmails, async ({ params, query }) =>
+    stopView(await app.stops.stop(params.token, { all: query.all === "1", topic: query.topic ?? null })),
+  );
+  open(startEmailsAgain, async ({ params, query }) =>
+    stopView(await app.stops.startAgain(params.token, query.topic ?? null)),
+  );
+}
+
+const stopView = (state: StopState) => ({ ...state, others: [...state.others] });

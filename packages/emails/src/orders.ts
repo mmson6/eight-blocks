@@ -42,12 +42,6 @@ export const bagLine = (b: Pick<BagInMail, "size" | "grind" | "quantity">): stri
 const coffees = (o: OrderInMail): CoffeeInMail[] =>
   o.bags.map((b) => ({ name: b.name, detail: bagLine(b), price: w.usd(b.cents), photo: b.photo }));
 
-/** The first name of a place in a sentence: "Blue Door" for Blue Door Roasters. */
-export const shortShop = (name: string): string =>
-  name
-    .replace(/\s+(Coffee\s+)?(Roasters|Roastery|Roasting|Coffee|Coffees|Co\.?|Company|Works)$/i, "")
-    .trim() || name;
-
 /** What happens next with this order, in one or two sentences. */
 export function nextSteps(o: OrderInMail): string {
   const roast = o.roastOn
@@ -84,7 +78,7 @@ export function receipt(d: ReceiptData): Mail {
     .filter((o) => o.changeUntil !== null)
     .map(
       (o) =>
-        `the ${shortShop(o.shop)} order until ${w.deadline(o.changeUntil as string, o.timeZone, o.today)}`,
+        `the ${w.shortShop(o.shop)} order until ${w.deadline(o.changeUntil as string, o.timeZone, o.today)}`,
     );
   return {
     subject: `${roasts ? "Your coffee is in the next roast" : "Your coffee is on the shelf"} (${d.number})`,

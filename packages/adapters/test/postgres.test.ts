@@ -1,3 +1,4 @@
+import { readdirSync } from "node:fs";
 import { mkdtemp, writeFile } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import path from "node:path";
@@ -13,16 +14,9 @@ import { createDatabase, type Database, makePostgresFeePlanReader, migrate, ping
 
 // These tests need a real PostgreSQL 16+. Set DATABASE_URL to run them; CI does.
 const adminUrl = process.env.DATABASE_URL;
-const ALL_MIGRATIONS = [
-  "0001_init.sql",
-  "0002_markets_and_indexes.sql",
-  "0003_row_level_security.sql",
-  "0004_ready_stock_events_pickup.sql",
-  "0005_orders_end_to_end.sql",
-  "0006_app_and_version_1_1.sql",
-  "0007_owner_tools.sql",
-  "0008_numbers_and_problems.sql",
-];
+const ALL_MIGRATIONS = readdirSync(MIGRATIONS_DIR)
+  .filter((f) => f.endsWith(".sql"))
+  .sort();
 
 describe.skipIf(!adminUrl)("postgres adapters", () => {
   let temp: TempDatabase;

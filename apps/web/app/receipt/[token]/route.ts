@@ -1,0 +1,23 @@
+import { openReceipt, pathOf } from "@hereabouts/contracts";
+import { type NextRequest, NextResponse } from "next/server";
+import { paths } from "../../../src/paths";
+
+const API = process.env.API_URL ?? "http://127.0.0.1:4000";
+
+/** "View my order" in a receipt: this browser may see that payment from now on, without an account. */
+export async function GET(request: NextRequest, { params }: { params: Promise<{ token: string }> }) {
+  const { token } = await params;
+  const to = (path: string) => NextResponse.redirect(new URL(path, process.env.WEB_URL ?? request.url), 303);
+  const answer = await fetch(`${API}${pathOf(openReceipt, { params: { token } })}`, {
+    method: "POST",
+    headers: { cookie: request.headers.get("cookie") ?? "", "content-type": "application/json" },
+    body: "{}",
+    cache: "no-store",
+  }).catch(() => null);
+  if (!answer?.ok) return to("/orders/find?old=1");
+  const { checkoutId, numbers } = (await answer.json()) as { checkoutId: string; numbers: string[] };
+  const only = numbers.length === 1 ? numbers[0] : undefined;
+  const response = to(only ? paths.order(only) : paths.paid(checkoutId));
+  for (const cookie of answer.headers.getSetCookie()) response.headers.append("set-cookie", cookie);
+  return response;
+}

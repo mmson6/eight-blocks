@@ -1,0 +1,89 @@
+import { createHash } from "node:crypto";
+import { readdirSync, readFileSync } from "node:fs";
+import path from "node:path";
+import { buildServer } from "@hereabouts/api/server";
+import { makeWorker, wire } from "@hereabouts/backend";
+import { DESIGN_DAY, fakeOutside, SAMPLE_CITY, World } from "@hereabouts/backend/testing";
+import { createFilledDatabase, ensureApiLogin, FakeClock, MIGRATIONS_DIR } from "@hereabouts/testing";
+import { testUtils } from "better-auth/plugins";
+import { Given } from "./given";
+
+/** Everything the filled database depends on. If one of these files changes, it is filled again. */
+function keyOfTheCity(): string {
+  const samples = path.resolve(import.meta.dirname, "../../../packages/backend/src/testing");
+  const files = [
+    ...readdirSync(MIGRATIONS_DIR).map((f) => path.join(MIGRATIONS_DIR, f)),
+    ...readdirSync(samples).map((f) => path.join(samples, f)),
+  ].sort();
+  const hash = createHash("sha256");
+  for (const f of files) hash.update(readFileSync(f));
+  return hash.digest("hex");
+}
+
+export interface StageOptions {
+  /** A login that may create databases. */
+  readonly adminUrl: string;
+  /** Where the website is. Links in emails lead there, and only it may call us from a page. */
+  readonly webUrl: string;
+}
+
+/** One world of its own: a database with the three sample shops, a server, and fakes that remember everything. */
+export async function openStage({ adminUrl, webUrl }: StageOptions) {
+  const database = await createFilledDatabase(adminUrl, keyOfTheCity(), async (url) => {
+    const world = new World(url, new FakeClock(DESIGN_DAY));
+    try {
+      await world.city(SAMPLE_CITY);
+    } finally {
+      await world.close();
+    }
+  });
+  const outside = fakeOutside({
+    databaseUrl: await ensureApiLogin(adminUrl, database.url),
+    env: { WEB_URL: webUrl, FILES_URL: `${webUrl}/files` },
+    signInPlugins: [testUtils()],
+  });
+  const { app, close } = wire(outside);
+  const server = await buildServer({ app, close });
+  await server.ready();
+  const world = new World(database.url, outside.clock);
+  const problems: string[] = [];
+  const worker = makeWorker(app, {
+    error: (what, error) => problems.push(`${what}: ${error instanceof Error ? error.stack : String(error)}`),
+  });
+
+  // The payment company tells us over HTTP, like the real one.
+  outside.payments.onNews = async (news) => {
+    await server.inject({
+      method: "POST",
+      url: "/v1/shop/webhooks/stripe",
+      headers: { "stripe-signature": "fake", "content-type": "application/json" },
+      payload: JSON.stringify(news),
+    });
+  };
+
+  let turn: Promise<void> = Promise.resolve();
+  /** Runs the jobs that are due and sends what waits, until nothing is left. One round after the other. */
+  const settle = (): Promise<void> => {
+    turn = turn.then(async () => {
+      await worker.runJobs();
+      for (let round = 0; round < 50 && (await worker.sendWhatWaits()) > 0; round++);
+    });
+    return turn;
+  };
+
+  const given = new Given({ app, outside, world, settle });
+  return {
+    server,
+    outside,
+    given,
+    problems,
+    settle,
+    async close() {
+      await turn.catch(() => undefined);
+      await world.close();
+      await server.close();
+      await database.drop();
+    },
+  };
+}
+export type Stage = Awaited<ReturnType<typeof openStage>>;

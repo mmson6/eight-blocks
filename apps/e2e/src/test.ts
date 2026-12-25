@@ -1,0 +1,141 @@
+import AxeBuilder from "@axe-core/playwright";
+import { type BrowserContext, test as base, expect, type Locator, type Page } from "@playwright/test";
+import type { PageId } from "../lists/pages";
+import { note } from "./lists";
+import { openStand, type Stand } from "./stand";
+
+export interface SentMail {
+  readonly to: string;
+  readonly subject: string;
+  readonly template: string;
+  readonly html: string;
+  readonly text: string;
+}
+type Body = Readonly<Record<string, unknown>>;
+
+/** What a test can ask of the world before and between the pages (apps/stage/src/given.ts). */
+export class Given {
+  constructor(private readonly api: string) {}
+
+  async ask<T = Record<string, unknown>>(what: string, body: Body = {}): Promise<T> {
+    const response = await fetch(`${this.api}/test/given/${what}`, {
+      method: "POST",
+      body: JSON.stringify(body),
+    });
+    const answer = (await response.json()) as T & { error?: string };
+    if (!response.ok) throw new Error(`given.${what}: ${answer.error}`);
+    return answer;
+  }
+  clock(o: { to?: string; minutes?: number; days?: number }) {
+    return this.ask("clock", o);
+  }
+  /** Everything that went to this address, the newest first. */
+  mails(to?: string): Promise<SentMail[]> {
+    return this.ask<SentMail[]>("mails", to ? { to } : {});
+  }
+  /** Waits for one email of this kind. */
+  async mail(to: string, template: string): Promise<SentMail> {
+    let found: SentMail | undefined;
+    await expect
+      .poll(
+        async () => {
+          found = (await this.mails(to)).find((m) => m.template === template);
+          return found !== undefined;
+        },
+        { message: `an email "${template}" to ${to}`, timeout: 8000 },
+      )
+      .toBe(true);
+    return found as SentMail;
+  }
+  async signedIn(context: BrowserContext, url: string, who: { email?: string; name?: string } = {}) {
+    const { person, cookies } = await this.ask<{
+      person: { id: string; email: string; name: string };
+      cookies: { name: string; value: string }[];
+    }>("signedIn", who);
+    await context.addCookies(cookies.map((c) => ({ name: c.name, value: c.value, url })));
+    return person;
+  }
+}
+
+interface World {
+  readonly given: Given;
+  /**
+   * Says that this page of the designs is on the screen. It must fit the screen and have no barrier for somebody with a
+   * screen reader or a keyboard (axe, WCAG 2.2 AA).
+   */
+  readonly see: (id: PageId, ...also: PageId[]) => Promise<void>;
+  /** An email of the designs went out, and says this. */
+  readonly seeMail: (id: PageId, to: string, template: string) => Promise<SentMail>;
+  readonly small: boolean;
+}
+
+export const test = base.extend<World & { fresh: undefined }, { stand: Stand }>({
+  stand: [
+    // biome-ignore lint/correctness/noEmptyPattern: Playwright reads the names of what a fixture needs
+    async ({}, use, info) => {
+      const stand = await openStand(info.parallelIndex);
+      await use(stand);
+      const routes = (await fetch(`${stand.api}/test/routes`).then((r) => r.json())) as {
+        open: string[];
+        called: string[];
+      };
+      for (const r of routes.open) note("routes", `open ${r}`);
+      for (const r of routes.called) note("routes", `called ${r}`);
+      stand.close();
+    },
+    { scope: "worker", timeout: 90_000 },
+  ],
+  baseURL: async ({ stand }, use) => use(stand.url),
+  fresh: [
+    async ({ stand }, use) => {
+      await fetch(`${stand.api}/test/reset`, { method: "POST" });
+      await use(undefined);
+      const problems = (await fetch(`${stand.api}/test/problems`).then((r) => r.json())) as string[];
+      expect(problems, "nothing went wrong behind the pages").toEqual([]);
+    },
+    { auto: true },
+  ],
+  given: async ({ stand }, use) => use(new Given(stand.api)),
+  small: async ({ isMobile }, use) => use(Boolean(isMobile)),
+  see: async ({ page }, use) => {
+    await use(async (...ids) => {
+      for (const id of ids) note("pages", id);
+      await page.waitForLoadState("load");
+      await fits(page);
+      await noBarrier(page);
+    });
+  },
+  seeMail: async ({ given }, use) => {
+    await use(async (id, to, template) => {
+      const mail = await given.mail(to, template);
+      note("pages", id);
+      return mail;
+    });
+  },
+});
+
+/** Nothing sticks out at the side. */
+async function fits(page: Page): Promise<void> {
+  const out = await page.evaluate(
+    () => document.documentElement.scrollWidth - document.documentElement.clientWidth,
+  );
+  expect(out, `${page.url()} is wider than the screen`).toBeLessThanOrEqual(0);
+}
+
+async function noBarrier(page: Page): Promise<void> {
+  const { violations } = await new AxeBuilder({ page })
+    .withTags(["wcag2a", "wcag2aa", "wcag21a", "wcag21aa", "wcag22aa"])
+    .analyze();
+  // Pins stand where the places are, also close together. The list beside the map says the same (WCAG 2.5.8, "Essential").
+  const real = violations.flatMap((v) => {
+    const nodes =
+      v.id === "target-size" ? v.nodes.filter((n) => !n.target.join(" ").includes(".pin")) : v.nodes;
+    return nodes.length > 0 ? [{ ...v, nodes }] : [];
+  });
+  expect(
+    real.map((v) => `${v.id}: ${v.nodes.map((n) => n.target.join(" ")).join(", ")}`),
+    `${page.url()} has no barrier`,
+  ).toEqual([]);
+}
+
+export { expect, type Locator, type Page };

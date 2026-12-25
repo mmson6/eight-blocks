@@ -1,7 +1,17 @@
 import type { SignedIn } from "@hereabouts/adapters";
 import type { App } from "@hereabouts/backend";
-import { getCheckout, lookAtBag, pay, paymentSettings, startCheckout } from "@hereabouts/contracts";
-import { type CameFrom, type CheckoutWish, type Person, plainDate } from "@hereabouts/core";
+import {
+  done,
+  getCheckout,
+  lookAtBag,
+  notMyOrder,
+  openReceipt,
+  pay,
+  paymentSettings,
+  receiptAgain,
+  startCheckout,
+} from "@hereabouts/contracts";
+import { type CameFrom, type CheckoutWish, mayCorrectEmail, type Person, plainDate } from "@hereabouts/core";
 import * as w from "@hereabouts/words";
 import type { FastifyReply, FastifyRequest } from "fastify";
 import { GUEST_COOKIE, guestCheckouts } from "../door";
@@ -10,9 +20,6 @@ import { bagView, isoOrNull, shopBrief } from "../views";
 
 export const FROM_COOKIE = "hb_from";
 const DAY = 86_400;
-
-/** For half an hour, in the same browser, a guest may correct a mistyped email (Web 2.7). */
-export const CORRECT_EMAIL_MINUTES = 30;
 
 export const personOf = (me: SignedIn | null, typed?: string | null): Person => ({
   userId: me?.userId ?? null,
@@ -89,6 +96,21 @@ export function buyingRoutes(open: Open, app: App) {
     return { checkoutId, bag: bagView(app, bag) };
   });
 
+  open(receiptAgain, async ({ params, body }) => {
+    await app.receiptAgain(params.id, body.email ?? null);
+    return done;
+  });
+  open(openReceipt, async ({ params, request, reply }) => {
+    const opened = await app.openReceipt(params.token);
+    const others = guestCheckouts(request).filter((id) => id !== opened.checkoutId);
+    setOurCookie(app, reply, GUEST_COOKIE, [opened.checkoutId, ...others].slice(0, 8).join("."), 30);
+    return { checkoutId: opened.checkoutId, numbers: [...opened.numbers] };
+  });
+  open(notMyOrder, async ({ params }) => {
+    await app.notMyOrder(params.token);
+    return done;
+  });
+
   open(pay, async ({ params, body }) => {
     const answer = await app.pay({
       checkoutId: params.id,
@@ -108,8 +130,6 @@ export function buyingRoutes(open: Open, app: App) {
 
   open(getCheckout, async ({ params, who, me }) => {
     const c = await app.pages.checkout(who, params.id);
-    const recently =
-      c.paidAt !== null && app.clock.now().getTime() - c.paidAt.getTime() < CORRECT_EMAIL_MINUTES * 60_000;
     return {
       id: c.id,
       number: c.number,
@@ -117,7 +137,7 @@ export function buyingRoutes(open: Open, app: App) {
       today: c.today,
       firstName: w.firstName(c.name),
       email: c.email,
-      mayCorrectEmail: c.userId === null && recently,
+      mayCorrectEmail: mayCorrectEmail(c.paidAt, c.userId === null, app.clock.now()),
       hasAccount: me !== null,
       totalCents: c.totalCents,
       orders: c.orders.map((o) => ({
