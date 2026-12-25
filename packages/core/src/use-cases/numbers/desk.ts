@@ -28,6 +28,12 @@ export interface NumbersSetting {
   readonly sellsDrinks: boolean;
   readonly drinksCostBps: number;
 }
+/** Pages look back two years at most. The folder of an older year, and everything there is, ask for more. */
+export interface FarBack {
+  readonly since: PlainDate;
+  /** Sales day by day, however old they are. Else older ones come week by week. */
+  readonly byDay: boolean;
+}
 export interface SupplierRow {
   readonly id: string;
   readonly name: string;
@@ -172,6 +178,8 @@ export interface Desk {
   readonly counted: readonly GreenCounted[];
   /** The newest first. */
   readonly batches: readonly BatchRow[];
+  /** The first day of which they told us anything. */
+  readonly oldest: PlainDate | null;
   readonly regular: readonly RegularRow[];
   /** The newest first. */
   readonly expenses: readonly ExpenseRow[];
@@ -395,9 +403,9 @@ export interface ReadReview {
 
 /** Reads and writes the numbers of one shop. The database lets in only whoever may see them. */
 export interface Numbers {
-  facts(shopId: string, today: PlainDate, timeZone: string): Promise<Facts>;
+  facts(shopId: string, today: PlainDate, timeZone: string, far?: FarBack): Promise<Facts>;
   shop(shopId: string): Promise<NumbersShop>;
-  desk(shopId: string, timeZone: string): Promise<Desk>;
+  desk(shopId: string, timeZone: string, far?: FarBack): Promise<Desk>;
   readers(shopId: string): Promise<readonly Reader[]>;
   people(
     shopId: string,
@@ -656,11 +664,16 @@ export interface Numbers {
     orders: readonly BroughtOrder[],
     at: Date,
   ): Promise<number>;
-  /** Its lines go away. The days it speaks for have a number now, and what was typed for them is gone. */
+  /** Its lines go away. The days it speaks for have a number now, and what was typed about the same is gone. */
   finishFile(
     shopId: string,
     id: string,
-    o: { readonly brought: number; readonly from: PlainDate | null; readonly until: PlainDate | null },
+    o: {
+      readonly brought: number;
+      readonly from: PlainDate | null;
+      readonly until: PlainDate | null;
+      readonly about: readonly SoldWhat[];
+    },
     at: Date,
   ): Promise<void>;
 

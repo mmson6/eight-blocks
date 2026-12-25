@@ -16,7 +16,7 @@ import {
 } from "../../business/outlook";
 import { type People, whoComesBack } from "../../business/people";
 import { usualWeek } from "../../business/review";
-import { isUnusual, lossOf, usualLoss } from "../../business/roast-loss";
+import { isUnusual, LOSS_FROM_BATCHES, lossOf, usualLoss } from "../../business/roast-loss";
 import { type Step, threeThings } from "../../business/steps";
 import {
   type SalesTaxInput,
@@ -43,7 +43,7 @@ import {
 } from "../../shared/plain-date";
 import type { Who } from "../../shared/who";
 import type { Tx } from "../tx";
-import type { Desk, NumbersShop, RegularRow } from "./desk";
+import type { Desk, FarBack, NumbersShop, RegularRow } from "./desk";
 import { seasonOf } from "./season";
 
 // Opens the numbers of one shop for one page: what is on the desk, the book, and what comes next. Each part is worked
@@ -116,11 +116,11 @@ const NOT_THE_SHOP: readonly CostKind[] = ["owner_pay", "loan_payback", "sales_t
 /** Rent, wages and the like: what counts a little every day. Their own pay does not. */
 export const isShopCost = (kind: CostKind): boolean => !NOT_THE_SHOP.includes(kind);
 
-export async function openNumbers(tx: Tx, shopId: string, now: Date) {
+export async function openNumbers(tx: Tx, shopId: string, now: Date, far?: FarBack) {
   const shop: NumbersShop = await tx.numbers.shop(shopId);
   const today = localTime(now, shop.timeZone).day;
-  const desk: Desk = await tx.numbers.desk(shopId, shop.timeZone);
-  const book: Book = openBook(await tx.numbers.facts(shopId, today, shop.timeZone));
+  const desk: Desk = await tx.numbers.desk(shopId, shop.timeZone, far);
+  const book: Book = openBook(await tx.numbers.facts(shopId, today, shop.timeZone, far));
 
   const plan: OutlookInput = {
     events: desk.events,
@@ -370,7 +370,7 @@ export async function openNumbers(tx: Tx, shopId: string, now: Date) {
 
   /** What a coffee usually loses, from its own batches. Null under six of them. */
   const usualLossOf = (coffeeId: string) =>
-    usualLoss(desk.batches.filter((b) => b.coffeeId === coffeeId).slice(0, 30));
+    usualLoss(desk.batches.filter((b) => b.coffeeId === coffeeId).slice(0, LOSS_FROM_BATCHES));
 
   const steps = once(async (): Promise<FoundStep[]> => {
     const tax = await salesTax();

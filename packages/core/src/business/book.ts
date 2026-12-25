@@ -11,6 +11,7 @@ import {
 import { type BagResult, GRAMS_PER_LB, greenLbFor, leftOf } from "./bag";
 import { costsOf } from "./costs";
 import {
+  type BatchFacts,
   type CoffeeFacts,
   type Facts,
   type LotFacts,
@@ -23,6 +24,7 @@ import {
 } from "./facts";
 import { greenPriceNow } from "./green";
 import { keptFor } from "./kept";
+import { LOSS_FROM_BATCHES, LOSS_OF_LEVEL_BPS, usualLoss } from "./roast-loss";
 
 // The whole business of a shop in one book: what was sold where, what it took, what was kept. Everything the pages
 // of the numbers show is counted here, from facts that a shop typed, sent as a file, or sold on Hereabouts. The
@@ -135,6 +137,10 @@ export function openBook(facts: Facts) {
   const orders = byWeek(facts.orders);
   const here = byWeek(facts.here);
   const other = byWeek(facts.other);
+  /** Files with drinks in them speak for the drinks of their days. One without any says nothing about them. */
+  const coveredDrinks = facts.covered.filter((c) =>
+    facts.other.some((r) => r.what === "drinks_and_food" && r.on >= c.from && r.on <= c.until),
+  );
 
   /** Rows of a stretch of days. */
   const within = <T extends { readonly on: PlainDate }>(
@@ -152,10 +158,29 @@ export function openBook(facts: Facts) {
   // ---------------------------------------------------------------------------------------------- green coffee
 
   const firstWeighed = new Map<string, PlainDate>();
+  const batchesOf = new Map<string, BatchFacts[]>();
   for (const b of facts.batches) {
     const first = firstWeighed.get(b.coffeeId);
     if (!first || b.on < first) firstWeighed.set(b.coffeeId, b.on);
+    const list = batchesOf.get(b.coffeeId);
+    if (list) list.push(b);
+    else batchesOf.set(b.coffeeId, [b]);
   }
+  for (const list of batchesOf.values()) list.sort((a, b) => (a.on < b.on ? 1 : a.on > b.on ? -1 : 0));
+  /**
+   * What the roaster takes, as far as anybody knew in that week: what was typed, else the usual loss of the thirty
+   * batches before, else the table. A week that is over keeps its number when new batches come in.
+   */
+  const lossAt = remember((coffeeId: string, monday: PlainDate): number => {
+    const coffee = coffees.get(coffeeId);
+    if (!coffee) return LOSS_OF_LEVEL_BPS.medium;
+    const all = batchesOf.get(coffeeId) ?? [];
+    if (coffee.lossFrom === "typed" || (coffee.lossFrom === "weighed" && all.length === 0)) {
+      return coffee.lossBps;
+    }
+    const before = all.filter((b) => b.on < monday).slice(0, LOSS_FROM_BATCHES);
+    return usualLoss(before)?.usualBps ?? LOSS_OF_LEVEL_BPS[coffee.roast ?? "medium"];
+  });
   /**
    * Green that went into the roaster for a coffee after one day, up to another. From its first weighed batch on it is
    * what was weighed, and before that what its bags took. Sets are counted with the coffees in them.
@@ -180,7 +205,7 @@ export function openBook(facts: Facts) {
           : whole === 0
             ? 0
             : (coffee?.parts.reduce((n, p) => n + (p.coffeeId === coffeeId ? p.grams : 0), 0) ?? 0) / whole;
-      if (share > 0) pounds += greenLbFor(r.grams * r.bags * share, coffees.get(coffeeId)?.lossBps ?? 0);
+      if (share > 0) pounds += greenLbFor(r.grams * r.bags * share, lossAt(coffeeId, mondayOf(r.on)));
     }
     return pounds;
   };
@@ -248,7 +273,7 @@ export function openBook(facts: Facts) {
     }
     const perLb = greenPerLb(coffeeId, mondayOf(on));
     if (perLb === null) return null;
-    const greenLb = greenLbFor(grams, coffee.lossBps);
+    const greenLb = greenLbFor(grams, lossAt(coffeeId, mondayOf(on)));
     return { cents: greenLb * perLb, greenLb };
   };
 
@@ -383,7 +408,9 @@ export function openBook(facts: Facts) {
   /** Days on which nobody told us what a place sold. */
   const gaps = (place: OwnPlace, what: SoldWhat, from: PlainDate, until: PlainDate): PlainDate[] => {
     const ranges = [
-      ...(what === "goods" ? [] : facts.covered.filter((c) => c.place === place)),
+      ...(what === "goods" ? [] : what === "coffee" ? facts.covered : coveredDrinks).filter(
+        (c) => c.place === place,
+      ),
       ...facts.typed.filter((t) => t.place === place && t.what === what),
     ];
     const last = until < today ? until : addDays(today, -1);
@@ -701,6 +728,7 @@ export function openBook(facts: Facts) {
     sellsAt: (place: SalesPlace): boolean => everSoldAt.get(place) ?? false,
     greenPrice,
     greenPerLb,
+    lossAt,
     onHand,
     greenUsed,
     beansIn,
@@ -708,6 +736,11 @@ export function openBook(facts: Facts) {
     bagsPerOrder,
     mailedShare,
     gaps,
+    /** What files say about drinks or mugs in these days. Null: nothing. */
+    otherFromFiles: (what: Exclude<SoldWhat, "coffee">, from: PlainDate, until: PlainDate): Cents | null => {
+      const rows = within(other, from, until).filter((r) => r.what === what);
+      return rows.length === 0 ? null : cents(rows.reduce((n, r) => n + r.cents, 0));
+    },
     /** Drinks, food, mugs and filters of a month, typed or from a file. They are taxed at another rate. */
     otherIn: (key: string): { readonly drinks: Cents; readonly goods: Cents } => {
       const [from, until] = [firstOfMonth(key), lastOfMonth(key)];

@@ -3,6 +3,7 @@ import {
   ButtonLink,
   Halves,
   Icon,
+  Inline,
   Line,
   Lines,
   Muted,
@@ -38,7 +39,17 @@ export default async function Page({ params }: ShopParams) {
     ) : null;
   const next = (on: string | null) =>
     on === null ? "" : on.slice(0, 4) === work.today.slice(0, 4) ? w.monthDay(on) : w.monthDayYear(on);
-  const isEmpty = p.rows.length === 0 && p.lasting.length === 0;
+  const isEmpty = p.rows.length === 0 && p.lasting.length === 0 && p.later.length === 0;
+  /** "From May 1 $2,700.00", with a way to it. */
+  const after = (t: (typeof p.rows)[number]["followedBy"]) => {
+    if (!t) return null;
+    const words = `From ${next(t.from)} ${w.usd(t.cents)}`;
+    return changes ? (
+      <Inline to={paths.shop(slug, "costs/regular/edit", { id: t.id })}>{words}</Inline>
+    ) : (
+      words
+    );
+  };
   return (
     <ShopPage
       work={work}
@@ -88,6 +99,7 @@ export default async function Page({ params }: ShopParams) {
                     <Stack key="name" gap={0}>
                       <span>{r.name}</span>
                       {r.bills > 0 ? <Muted size={14}>Average of {w.count(r.bills, "bill")}</Muted> : null}
+                      {r.followedBy ? <Muted size={14}>{after(r.followedBy)}</Muted> : null}
                     </Stack>,
                     amount,
                     w.every(r.every),
@@ -97,7 +109,18 @@ export default async function Page({ params }: ShopParams) {
                   ],
                   phone: {
                     title: r.name,
-                    sub: `${amount} ${w.every(r.every).toLowerCase()}${r.nextOn ? `, next ${next(r.nextOn)}` : ""}`,
+                    sub: (
+                      <>
+                        {amount} {w.every(r.every).toLowerCase()}
+                        {r.followedBy ? (
+                          <>. {after(r.followedBy)}</>
+                        ) : r.nextOn ? (
+                          `, next ${next(r.nextOn)}`
+                        ) : (
+                          ""
+                        )}
+                      </>
+                    ),
                     value: w.dollars(r.week),
                     under: "a week",
                     action: edit("costs/regular/edit", r.id, r.name),
@@ -126,6 +149,23 @@ export default async function Page({ params }: ShopParams) {
             foot={["Together", "", "", "", w.whole(p.weekCents), ""]}
           />
         )}
+        {p.later.length > 0 ? (
+          <Stack gap={12} as="section">
+            <Title>Begins later</Title>
+            <Lines label="Begins later">
+              {p.later.map((r) => (
+                <Line
+                  key={r.id}
+                  title={r.name}
+                  sub={`${w.every(r.every)}, from ${next(r.from)}`}
+                  value={w.usd(r.cents)}
+                >
+                  {edit("costs/regular/edit", r.id, r.name)}
+                </Line>
+              ))}
+            </Lines>
+          </Stack>
+        ) : null}
         {p.own.length > 0 ? (
           <Stack gap={12} as="section">
             <Title>Leaves the bank, and is no cost</Title>
@@ -134,7 +174,18 @@ export default async function Page({ params }: ShopParams) {
                 <Line
                   key={r.id}
                   title={r.name}
-                  sub={`${w.every(r.every)}${r.nextOn ? `, next ${next(r.nextOn)}` : ""}`}
+                  sub={
+                    <>
+                      {w.every(r.every)}
+                      {r.followedBy ? (
+                        <>. {after(r.followedBy)}</>
+                      ) : r.nextOn ? (
+                        `, next ${next(r.nextOn)}`
+                      ) : (
+                        ""
+                      )}
+                    </>
+                  }
                   value={w.usd(r.cents)}
                 >
                   {edit("costs/regular/edit", r.id, r.name)}

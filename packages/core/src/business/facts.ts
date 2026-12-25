@@ -91,6 +91,7 @@ export interface CoffeeFacts {
   readonly roast: keyof typeof LOSS_OF_LEVEL_BPS | null;
   /** It stands on their page. */
   readonly onSale: boolean;
+  /** As it is known today. For a week that is over ask the book (`lossAt`). */
   readonly lossBps: number;
   readonly lossFrom: "usual" | "typed" | "weighed";
   readonly madeOf: readonly { readonly lotId: string; readonly shareBps: number }[];

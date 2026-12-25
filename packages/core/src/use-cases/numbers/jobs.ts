@@ -1,4 +1,3 @@
-import { usualLoss } from "../../business/roast-loss";
 import { localTime } from "../../shared/local-time";
 import {
   addDays,
@@ -12,6 +11,7 @@ import {
 } from "../../shared/plain-date";
 import type { Who } from "../../shared/who";
 import type { StartedShop } from "./desk";
+import { learnLosses } from "./green-coffee";
 import { type NumbersDeps, type OpenNumbers, openNumbers } from "./open";
 import { weekPage } from "./review";
 
@@ -66,11 +66,12 @@ export function makeNumbersJobs({ unit, clock }: NumbersDeps) {
       const now = clock.now();
       const due = (await shops()).filter((s) => {
         const local = localTime(now, s.timeZone);
-        const isMonday = weekday(local.day) === 1;
-        if (isMonday && local.minutes < REVIEW_AT) return false;
+        const day = weekday(local.day);
+        if (day === 1 && local.minutes < REVIEW_AT) return false;
         if (s.reviewed !== null && s.reviewed >= lastWeekOf(local.day)) return false;
-        const isNew = s.changedAt !== null && now.getTime() - s.changedAt.getTime() < CHANGED_WITHIN_MS;
-        return isMonday ? local.minutes < REVIEW_AT + 30 || isNew : isNew;
+        // Two days to catch up if we were down on Monday morning. Later only when a number came in.
+        if (day === 1 || day === 2) return true;
+        return s.changedAt !== null && now.getTime() - s.changedAt.getTime() < CHANGED_WITHIN_MS;
       });
       return each(due, async (at, shop) => {
         const { tx, book, today } = at;
@@ -169,14 +170,7 @@ export function makeNumbersJobs({ unit, clock }: NumbersDeps) {
           }
         }
 
-        // Six batches of their own say more than a table. What somebody typed stays.
-        for (const c of book.facts.coffees) {
-          if (c.lossFrom === "typed") continue;
-          const range = usualLoss(desk.batches.filter((b) => b.coffeeId === c.id).slice(0, 30));
-          if (range && range.usualBps !== c.lossBps) {
-            await tx.numbers.loss(shop.id, c.id, range.usualBps, "weighed", now);
-          }
-        }
+        await learnLosses(at);
 
         // A late file or a corrected number: whoever reads only the review sees the new edition. The old one stays.
         const week = lastWeekOf(today);

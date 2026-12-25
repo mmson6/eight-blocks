@@ -209,7 +209,9 @@ export function LookAtFile({
 
   const used = new Map(look.columns.map((c) => [c.means, c] as const));
   const rows = Object.keys(words).filter(
-    (m) => look.meanings.includes(m) && (used.has(m) || ALWAYS[kind].includes(m)),
+    (m) =>
+      look.meanings.includes(m) &&
+      (used.has(m) || ALWAYS[kind].includes(m) || (m === "item_price" && look.missing.includes("amount"))),
   );
   const setColumn = (means: string, title: string) =>
     void run(async () => {

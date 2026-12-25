@@ -1,6 +1,6 @@
 import type { PlanEvent } from "../../business/outlook";
 import { lastPrice } from "../../business/outlook";
-import { isUnusual, lossOf } from "../../business/roast-loss";
+import { isUnusual, LOSS_FROM_BATCHES, lossOf, usualLoss } from "../../business/roast-loss";
 import { atLocal } from "../../shared/local-time";
 import { type Cents, cents } from "../../shared/money";
 import { addDays, addMonths, type PlainDate } from "../../shared/plain-date";
@@ -43,6 +43,17 @@ export interface BatchTyped {
   readonly greenLb: number;
   readonly roastedLb: number;
   readonly note: string | null;
+}
+
+/** Six batches of their own say more than a table. What somebody typed stays. */
+export async function learnLosses({ tx, book, desk, now, shop }: OpenNumbers): Promise<void> {
+  for (const c of book.facts.coffees) {
+    if (c.lossFrom === "typed") continue;
+    const range = usualLoss(desk.batches.filter((b) => b.coffeeId === c.id).slice(0, LOSS_FROM_BATCHES));
+    if (range && range.usualBps !== c.lossBps) {
+      await tx.numbers.loss(shop.id, c.id, range.usualBps, "weighed", now);
+    }
+  }
 }
 
 export function makeNumbersGreen(deps: NumbersDeps) {

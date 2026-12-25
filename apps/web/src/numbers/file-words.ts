@@ -43,6 +43,8 @@ export const SALES_MEANING: Readonly<Record<string, string>> = {
   quantity: "How many",
   item_total: "Amount of the line, without tax",
   item_price: "Price of one",
+  /** Not a column: one of the three amounts, whichever the file has. */
+  amount: "The amount",
   subtotal: "Amount of the order, without tax and shipping",
   refunded: "Given back",
   category: "Kind of thing",

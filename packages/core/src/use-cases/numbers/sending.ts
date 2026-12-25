@@ -5,8 +5,8 @@ import {
   guessSource,
   type KnownCoffee,
   meansOf,
+  missingSalesColumns,
   type NameMeans,
-  NEEDED,
   nameKey,
   namesOf,
   readSales,
@@ -18,7 +18,7 @@ import type { Secrets } from "../../ports/secrets";
 import type { Sheets } from "../../ports/sheets";
 import { atLocal } from "../../shared/local-time";
 import { cents } from "../../shared/money";
-import { addDays, type PlainDate } from "../../shared/plain-date";
+import { addDays, mondayOf, type PlainDate } from "../../shared/plain-date";
 import { ChangedMeanwhile, NotFound, Refused } from "../../shared/refused";
 import type { Sheet } from "../../shared/sheet";
 import { VISITOR } from "../../shared/who";
@@ -27,7 +27,7 @@ import { asPerson } from "../shop/coffees";
 import { LARGEST_SHEET } from "../shop/imports";
 import { aheadPage } from "./ahead";
 import type { BroughtOrder, BusinessFile } from "./desk";
-import { batchAt } from "./green-coffee";
+import { batchAt, learnLosses } from "./green-coffee";
 import { type NumbersDeps, type OpenNumbers, openNumbers } from "./open";
 import { changing } from "./typing";
 
@@ -183,7 +183,6 @@ export function makeNumbersSending(deps: SendingDeps) {
         if (read.sheet === null) return { ...base, look: null };
         const { sheet, columns, names, coffees } = read;
         const meanings = Object.keys(file.kind === "sales" ? SALES_COLUMNS : ROAST_COLUMNS);
-        const needed = (file.kind === "sales" ? NEEDED : NEEDED_OF_A_ROAST) as readonly string[];
         const example = (i: number) =>
           sheet.rows
             .find((r) => (r[i] ?? "").trim() !== "")
@@ -213,7 +212,11 @@ export function makeNumbersSending(deps: SendingDeps) {
             columns: used,
             titles: [...sheet.columns],
             meanings,
-            missing: needed.filter((n) => columns[n] === undefined),
+            missing: [
+              ...(file.kind === "sales"
+                ? missingSalesColumns(columns)
+                : NEEDED_OF_A_ROAST.filter((n) => columns[n] === undefined)),
+            ] as string[],
             found: ids.length,
             fresh: ids.filter((x) => !here.has(x)).length,
             skipped: "sales" in read ? read.sales.skipped : read.skipped,
@@ -312,7 +315,9 @@ export function makeNumbersSending(deps: SendingDeps) {
             );
             if (added) brought++;
           }
-          await tx.numbers.finishFile(m.shopId, id, { brought, from: null, until: null }, now);
+          await tx.numbers.finishFile(m.shopId, id, { brought, from: null, until: null, about: [] }, now);
+          // The new batches count at once.
+          await learnLosses(await openNumbers(tx, m.shopId, now));
           return { brought, week: null };
         }
 
@@ -351,8 +356,25 @@ export function makeNumbersSending(deps: SendingDeps) {
           ];
         });
         const brought = await tx.numbers.bringOrders(m.shopId, id, file.place as OwnPlace, orders, now);
-        await tx.numbers.finishFile(m.shopId, id, { brought, from: sales.from, until: sales.until }, now);
-        return { brought, week: at.book.lastWeek };
+        const inFile = new Set(orders.flatMap((x) => x.lines.map((l) => l.what)));
+        await tx.numbers.finishFile(
+          m.shopId,
+          id,
+          {
+            brought,
+            from: sales.from,
+            until: sales.until,
+            about: ["coffee", ...(["drinks_and_food", "goods"] as const).filter((x) => inFile.has(x))],
+          },
+          now,
+        );
+        // Nobody has to tell us twice that the shop also pours.
+        if (inFile.has("drinks_and_food") && !at.desk.setting.sellsDrinks) {
+          await tx.numbers.setting(m.shopId, { sellsDrinks: true }, now);
+        }
+        // The page opens the newest week that the file knows, and only weeks that are over.
+        const newest = sales.until === null ? at.book.lastWeek : mondayOf(sales.until);
+        return { brought, week: newest < at.book.lastWeek ? newest : at.book.lastWeek };
       }),
     dropFile: (m: Member, id: string): Promise<void> =>
       change(m, ({ tx }) => tx.numbers.dropFile(m.shopId, id)),

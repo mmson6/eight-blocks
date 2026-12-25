@@ -94,6 +94,39 @@ export function costsOf(
   return { shop: cents(Math.round(shop)), oneOffs: cents(oneOffs) };
 }
 
+/**
+ * A cost whose bills differ, through the years. Until the third bill it counts as it was typed. Then every new bill sets
+ * the average of the last twelve from its day on, so a week that is over keeps what it was counted with.
+ */
+export function costInTime(
+  cost: DatedCost,
+  bills: readonly { readonly on: PlainDate; readonly cents: Cents }[],
+): readonly DatedCost[] {
+  const sorted = [...bills].sort((a, b) => (a.on < b.on ? -1 : a.on > b.on ? 1 : 0));
+  const steps: { from: PlainDate | null; cents: Cents }[] = [
+    { from: cost.startsOn, cents: cost.amountCents },
+  ];
+  for (let n = 3; n <= sorted.length; n++) {
+    const on = sorted[n - 1]?.on;
+    const usual = usualBill(sorted.slice(0, n).map((b) => b.cents));
+    if (!on || usual === null || (cost.endsOn !== null && on > cost.endsOn)) continue;
+    const last = steps.at(-1);
+    if (last && last.cents === usual) continue;
+    // Bills from before the cost was typed: the newest of them says how it began.
+    if (last && last.from !== null && on <= last.from) last.cents = usual;
+    else steps.push({ from: on, cents: usual });
+  }
+  return steps.map((s, i) => {
+    const next = steps[i + 1]?.from;
+    return {
+      ...cost,
+      amountCents: s.cents,
+      startsOn: s.from,
+      endsOn: next ? addDays(next, -1) : cost.endsOn,
+    };
+  });
+}
+
 /** A bill that differs each month (power, gas) counts with the average of its last twelve. */
 export function usualBill(bills: readonly Cents[]): Cents | null {
   const recent = bills.slice(-12);

@@ -707,14 +707,15 @@ export function lotPage(at: OpenNumbers, lotId: string) {
 }
 
 /** The shelf by the books, to count it (Web 16.7). */
-export function countPage(at: OpenNumbers) {
+export function countPage(at: OpenNumbers, seesBooks: boolean) {
   return {
     lots: at.desk.lots
       .filter((l) => !l.closed)
       .map((l) => ({
         id: l.id,
         name: l.name,
-        booksLb: roundLb(at.book.onHand(l.id, at.today)),
+        // Staff may not read what was bought, so their sum would be wrong. Whoever counts without it counts better.
+        booksLb: seesBooks ? roundLb(at.book.onHand(l.id, at.today)) : null,
         countedOn: at.desk.counted.find((c) => c.lotId === l.id)?.on ?? null,
       })),
   };

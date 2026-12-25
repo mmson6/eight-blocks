@@ -5,6 +5,7 @@ import {
   aheadPage,
   alertsAbout,
   arrivedPage,
+  backTo,
   bagsPage,
   beansPage,
   cashPage,
@@ -16,6 +17,8 @@ import {
   customersPage,
   everything,
   expensePage,
+  type FarBack,
+  FROM_THE_FIRST_DAY,
   firstAnswer,
   goalPage,
   greenOrderPage,
@@ -64,9 +67,10 @@ export function numbersRoutes(open: Open, app: App) {
   const look = <T>(
     call: Pick<Entered, "me" | "shop">,
     page: (at: OpenNumbers) => Promise<T> | T,
+    far?: FarBack,
   ): Promise<T> => {
     const { at } = atWork(call);
-    return app.lookAtNumbers({ who: at.who, shopId: at.shopId }, page);
+    return app.lookAtNumbers({ who: at.who, shopId: at.shopId }, page, far);
   };
 
   // ---- the review
@@ -209,7 +213,7 @@ export function numbersRoutes(open: Open, app: App) {
       on: plainDate(on),
     });
   });
-  open(c.getGreenCount, (call) => look(call, countPage));
+  open(c.getGreenCount, (call) => look(call, (at) => countPage(at, atWork(call).at.role !== "staff")));
   open(c.countGreen, async (call) => {
     await green.count(atWork(call).member, call.body.counts);
     return done;
@@ -330,9 +334,16 @@ export function numbersRoutes(open: Open, app: App) {
     });
     return done;
   });
-  open(c.getYear, (call) => look(call, (at) => yearPage(at, call.query.year ?? null)));
-  open(c.getYearFolder, (call) => look(call, (at) => yearFolder(at, call.params.year)));
-  open(c.getEverything, (call) => look(call, everything));
+  open(c.getYear, (call) => {
+    const year = call.query.year ?? null;
+    return look(call, (at) => yearPage(at, year), year === null ? undefined : backTo(year));
+  });
+  open(c.getYearFolder, (call) =>
+    look(call, (at) => yearFolder(at, call.params.year), backTo(call.params.year)),
+  );
+  open(c.getEverything, (call) =>
+    look(call, (at) => everything(at, atWork(call).at.role !== "accountant"), FROM_THE_FIRST_DAY),
+  );
   open(c.saveYear, async (call) => {
     const { taxPaidCents, miles, homeOffice } = call.body;
     await paying.year(atWork(call).member, call.params.year, {

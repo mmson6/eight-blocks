@@ -170,6 +170,9 @@ export function weekToType(at: OpenNumbers, monday: PlainDate = at.book.lastWeek
     noteId: notes[0]?.id ?? null,
     drinks: other("drinks_and_food"),
     goods: other("goods"),
+    /** What the files say about them. Then there is nothing to type, or only what is not in a file. */
+    drinksFromFile: book.otherFromFiles("drinks_and_food", monday, until),
+    goodsFromFile: book.otherFromFiles("goods", monday, until),
     sellsDrinks: desk.setting.sellsDrinks,
     drinksCostBps: desk.setting.drinksCostBps,
     /** Coffee that nobody paid for, written down for this week so far. */

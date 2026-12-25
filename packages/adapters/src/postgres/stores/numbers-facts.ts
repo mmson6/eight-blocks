@@ -1,13 +1,13 @@
 import {
   addDays,
   type BatchFacts,
-  type Cents,
   type CoffeeFacts,
   type CostKind,
   type CoveredDays,
   cents,
-  type DatedCost,
+  costInTime,
   type Facts,
+  type FarBack,
   type HereRow,
   LOSS_OF_LEVEL_BPS,
   type LotFacts,
@@ -22,7 +22,6 @@ import {
   type SoldRow,
   type TypedTotal,
   USUAL_CARD_RATE,
-  usualBill,
 } from "@hereabouts/core";
 import { sql } from "kysely";
 import type { Scoped } from "../actor";
@@ -39,6 +38,7 @@ export interface FactsOf {
   readonly shopId: string;
   readonly today: PlainDate;
   readonly timeZone: string;
+  readonly far?: FarBack;
 }
 
 /** The day itself, or for older rows the first day of the part of its week that lies in its month. */
@@ -46,9 +46,10 @@ const bucket = (day: ReturnType<typeof sql>, dailyFrom: PlainDate) => sql<PlainD
   case when ${day} >= ${dailyFrom}::date then ${day}
        else greatest(date_trunc('week', ${day}::timestamp), date_trunc('month', ${day}::timestamp))::date end`;
 
-export async function readFacts(trx: Scoped, { shopId, today, timeZone }: FactsOf): Promise<Facts> {
-  const since = mondayOf(addDays(today, -DAYS_BACK));
-  const dailyFrom = mondayOf(addDays(today, -7 * WEEKS_BY_DAY));
+export async function readFacts(trx: Scoped, { shopId, today, timeZone, far }: FactsOf): Promise<Facts> {
+  const usual = mondayOf(addDays(today, -DAYS_BACK));
+  const since = far && far.since < usual ? mondayOf(far.since) : usual;
+  const dailyFrom = far?.byDay ? since : mondayOf(addDays(today, -7 * WEEKS_BY_DAY));
   const until = addDays(today, 1);
   const soldOn = sql`(o.sold_at at time zone ${timeZone})::date`;
 
@@ -267,16 +268,20 @@ export async function readFacts(trx: Scoped, { shopId, today, timeZone }: FactsO
     regular: regular
       // Their own pay is no cost of the shop. It is in the plan for the bank.
       .filter((r) => !["owner_pay", "loan_payback", "sales_tax", "income_tax"].includes(r.category))
-      .map((r): DatedCost => {
-        const bills = paid.filter((p) => p.regular_cost_id === r.id).map((p) => cents(p.amount_cents));
-        return {
-          name: r.name,
-          every: r.every,
-          amountCents: amountOf(cents(r.amount_cents), bills),
-          startsOn: r.starts_on,
-          endsOn: r.ended_on,
-        };
-      }),
+      .flatMap((r) =>
+        costInTime(
+          {
+            name: r.name,
+            every: r.every,
+            amountCents: cents(r.amount_cents),
+            startsOn: r.starts_on,
+            endsOn: r.ended_on,
+          },
+          paid
+            .filter((p) => p.regular_cost_id === r.id && p.paid_on <= today)
+            .map((p) => ({ on: p.paid_on, cents: cents(p.amount_cents) })),
+        ),
+      ),
     payments: paid
       .filter((p) => p.paid_on <= today)
       .map((p) => ({
@@ -288,10 +293,6 @@ export async function readFacts(trx: Scoped, { shopId, today, timeZone }: FactsO
       })),
   };
 }
-
-/** A bill that differs each month counts with the average of its last twelve, once there are three. */
-export const amountOf = (typed: Cents, bills: readonly Cents[]): Cents =>
-  bills.length >= 3 ? (usualBill(bills) ?? typed) : typed;
 
 export async function readCoffees(trx: Scoped, shopId: string): Promise<CoffeeFacts[]> {
   const coffees = await trx

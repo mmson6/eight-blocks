@@ -225,6 +225,7 @@ export function makeNumbersTyping(deps: NumbersDeps) {
           ["goods", t.goods],
         ] as const) {
           if (amount === undefined || amount === null) continue;
+          if (what === "drinks_and_food" && book.otherFromFiles(what, t.week, until) !== null) continue;
           await tx.numbers.total(
             m.shopId,
             { place: "counter", what, from: t.week, until, amount },

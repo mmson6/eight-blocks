@@ -63,8 +63,16 @@ export type SalesMeaning = keyof typeof SALES_COLUMNS;
 export type SalesColumns = Readonly<Partial<Record<SalesMeaning, number>>>;
 export const SALES_SOURCES = ["shopify", "square", "squarespace", "wix", "woocommerce", "csv"] as const;
 export type SalesSource = (typeof SALES_SOURCES)[number];
-/** Without these a line says nothing. */
-export const NEEDED: readonly SalesMeaning[] = ["date", "item"];
+/**
+ * Without the day, the name, and any amount a line says nothing. What it brought can stand there in three ways, so the
+ * question is about "the amount".
+ */
+export const missingSalesColumns = (columns: SalesColumns): readonly (SalesMeaning | "amount")[] => [
+  ...(["date", "item"] as const).filter((m) => columns[m] === undefined),
+  ...((["item_total", "item_price", "subtotal"] as const).some((m) => columns[m] !== undefined)
+    ? []
+    : (["amount"] as const)),
+];
 
 export function guessSource(columns: readonly string[]): SalesSource {
   const has = (name: string) => columns.some((c) => c.trim().toLowerCase() === name);

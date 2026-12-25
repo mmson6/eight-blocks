@@ -1,8 +1,7 @@
 import { describe, expect, it } from "vitest";
 import { cents } from "../shared/money";
 import { addDays, plainDate } from "../shared/plain-date";
-import { costsOf, type DatedCost, type Payment, usualBill } from "./costs";
-import { estimateFromTotal } from "./estimate";
+import { costInTime, costsOf, type DatedCost, type Payment, usualBill } from "./costs";
 import { shopCostsFor } from "./kept";
 
 const day = plainDate;
@@ -81,18 +80,44 @@ describe("which costs belong to a week", () => {
   });
 });
 
-describe("a place that sent one number", () => {
-  const website = { sales: cents(100_000), beans: cents(30_000), packaging: cents(3_000), bags: 48 };
-  const here = { sales: cents(50_000), beans: cents(18_000), packaging: cents(1_500), bags: 22 };
-  it("gets the shares of the places we know", () => {
-    expect(estimateFromTotal(cents(75_000), [website, here])).toEqual({
-      beans: 24_000,
-      packaging: 2_250,
-      bags: 35,
-    });
+describe("a bill that differs each time", () => {
+  const power: DatedCost = { name: "Power", amountCents: cents(30_000), every: "month", ...always };
+  const bill = (on: string, amount: number) => ({ on: day(on), cents: cents(amount) });
+
+  it("counts as typed until the third bill, and then with their average, from that day on", () => {
+    const two = [bill("2027-01-12", 20_000), bill("2027-02-12", 26_000)];
+    expect(costInTime(power, two)).toEqual([power]);
+    const three = costInTime(power, [...two, bill("2027-03-12", 32_000)]);
+    expect(three.map((c) => [c.amountCents, c.startsOn, c.endsOn])).toEqual([
+      [30_000, null, "2027-03-11"],
+      [26_000, "2027-03-12", null],
+    ]);
+    // A dear month moves the weeks after it, and none before.
+    const four = costInTime(power, [...two, bill("2027-03-12", 32_000), bill("2027-04-12", 50_000)]);
+    const week = (list: readonly DatedCost[], on: string) => costsOf(day(on), 7, list, []).shop;
+    expect(week(four, "2027-03-22")).toBe(week(three, "2027-03-22"));
+    expect(week(four, "2027-04-12")).toBeGreaterThan(week(three, "2027-04-12"));
   });
-  it("says so when there is nothing to go by", () => {
-    expect(estimateFromTotal(cents(75_000), [])).toBeNull();
-    expect(estimateFromTotal(cents(0), [website])).toEqual({ beans: 0, packaging: 0, bags: 0 });
+  it("makes no new line for the same average, and none after the end", () => {
+    const same = ["01", "02", "03", "04", "05"].map((m) => bill(`2027-${m}-12`, 30_000));
+    expect(costInTime(power, same)).toEqual([power]);
+    const ended = { ...power, endsOn: day("2027-03-31") };
+    const list = costInTime(ended, [
+      ...same.slice(0, 2),
+      bill("2027-03-12", 45_000),
+      bill("2027-04-12", 90_000),
+    ]);
+    expect(list.map((c) => [c.amountCents, c.endsOn])).toEqual([
+      [30_000, "2027-03-11"],
+      [35_000, "2027-03-31"],
+    ]);
+  });
+  it("begins with the average when the bills are older than the first day", () => {
+    const from = { ...power, startsOn: day("2027-04-01") };
+    const list = costInTime(
+      from,
+      ["01", "02", "03"].map((m) => bill(`2027-${m}-12`, 24_000)),
+    );
+    expect(list.map((c) => [c.amountCents, c.startsOn])).toEqual([[24_000, "2027-04-01"]]);
   });
 });

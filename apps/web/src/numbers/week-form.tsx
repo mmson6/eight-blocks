@@ -129,7 +129,7 @@ export function WeekForm({
           body: {
             places: typed,
             sellsDrinks,
-            ...(sellsDrinks ? { drinks: amount(drinks) } : {}),
+            ...(sellsDrinks && p.drinksFromFile === null ? { drinks: amount(drinks) } : {}),
             goods: amount(goods),
             ...(amount(balance) === null ? {} : { balance: amount(balance) }),
             note: note.trim() || null,
@@ -212,21 +212,28 @@ export function WeekForm({
               name="Drinks and food"
               help={
                 <>
-                  Without sales tax and tips. We take off {Math.round(p.drinksCostBps / 100)}¢ of each dollar
-                  for milk and cups. <Inline to={paths.shop(shop, "review/drinks")}>How we count them</Inline>
+                  {p.drinksFromFile === null ? "Without sales tax and tips." : "From your file."} We take off{" "}
+                  {Math.round(p.drinksCostBps / 100)}¢ of each dollar for milk and cups.{" "}
+                  <Inline to={paths.shop(shop, "review/drinks")}>How we count them</Inline>
                 </>
               }
             >
-              <Field
-                hideLabel
-                className="amount-rows__field"
-                label={`Drinks and food, ${w.weekName(p.from, p.until)}`}
-                inputMode="decimal"
-                placeholder="$0"
-                value={drinks}
-                onChange={(e) => setDrinks(e.target.value)}
-                wrong={tried ? bad(drinks) : null}
-              />
+              {p.drinksFromFile === null ? (
+                <Field
+                  hideLabel
+                  className="amount-rows__field"
+                  label={`Drinks and food, ${w.weekName(p.from, p.until)}`}
+                  inputMode="decimal"
+                  placeholder="$0"
+                  value={drinks}
+                  onChange={(e) => setDrinks(e.target.value)}
+                  wrong={tried ? bad(drinks) : null}
+                />
+              ) : (
+                <Text strong size={18} className="num">
+                  {w.whole(p.drinksFromFile)}
+                </Text>
+              )}
             </AmountRow>
           ) : null}
           {p.isLast && !first ? (
@@ -304,7 +311,11 @@ export function WeekForm({
                 optional
                 inputMode="decimal"
                 placeholder="$0"
-                help="Taxed differently, so we keep them apart."
+                help={
+                  p.goodsFromFile === null
+                    ? "Taxed differently, so we keep them apart."
+                    : `${w.whole(p.goodsFromFile)} came with your files. Type only what is not in them.`
+                }
                 value={goods}
                 onChange={(e) => setGoods(e.target.value)}
                 wrong={tried ? bad(goods) : null}

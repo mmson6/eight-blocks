@@ -5,6 +5,7 @@ import {
   commissionFor,
   DEFAULT_FEE_PLAN_CODE,
   type Desk,
+  type FarBack,
   type FoodPaperKind,
   licenseOf,
   localTime,
@@ -28,8 +29,9 @@ import type { DB } from "../schema";
 // The owner's desk, read row by row. What somebody may not see comes back empty: the database decides that.
 
 const money = (n: number | null) => (n === null ? null : cents(n));
-/** A year and a half of single payments and batches is as far as any page looks back. */
+/** A year and a half of single payments and batches is as far as any page looks back. A folder may ask for more. */
 const KEEP_DAYS = 560;
+const MOST_BATCHES = 2000;
 
 const NO_WORDS: ReceiptWords = {
   paidTo: null,
@@ -55,10 +57,12 @@ export async function readDesk(
   shopId: string,
   timeZone: string,
   today: PlainDate,
+  far?: FarBack,
 ): Promise<Desk> {
   const mine = <T extends keyof DB & string>(table: T) => sql<Selectable<DB[T]>>`
     select * from ${sql.table(table)} where roastery_id = ${shopId}`;
-  const since = addDays(today, -KEEP_DAYS);
+  const usual = addDays(today, -KEEP_DAYS);
+  const since = far && far.since < usual ? far.since : usual;
   const day = (at: Date) => localTime(at, timeZone).day;
 
   const setting = (await mine("numbers_setting").execute(trx)).rows[0];
@@ -66,13 +70,21 @@ export async function readDesk(
   const lots = (await mine("green_lot").execute(trx)).rows;
   const bought = (await mine("green_purchase").execute(trx)).rows;
   const counted = (await mine("green_count").execute(trx)).rows;
-  const batches = await trx
+  let batchRows = trx
     .selectFrom("roast_batch")
     .selectAll()
     .where("roastery_id", "=", shopId)
-    .orderBy("roasted_at", "desc")
-    .limit(2000)
-    .execute();
+    .orderBy("roasted_at", "desc");
+  if (!far) batchRows = batchRows.limit(MOST_BATCHES);
+  const batches = await batchRows.execute();
+  const [oldest] = (
+    await sql<{ day: PlainDate | null }>`
+      select least((select min(paid_on) from expense where roastery_id = ${shopId}),
+                   (select min(starts_on) from sales_total where roastery_id = ${shopId}),
+                   (select min(covers_from) from business_file where roastery_id = ${shopId})) as day`.execute(
+      trx,
+    )
+  ).rows;
   const regular = (await mine("regular_cost").execute(trx)).rows;
   const expenses = await trx
     .selectFrom("expense")
@@ -206,6 +218,7 @@ export async function readDesk(
       }))
       .sort((a, b) => b.at.getTime() - a.at.getTime())
       .map(({ at: _, ...c }) => c),
+    oldest: oldest?.day ?? null,
     batches: batches.map((b) => {
       const at = localTime(b.roasted_at, timeZone);
       return {

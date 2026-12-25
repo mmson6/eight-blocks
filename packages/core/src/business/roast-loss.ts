@@ -23,6 +23,9 @@ export interface LossRange {
 export const MIN_BATCHES = 6;
 const SMALLEST_BAND_BPS = 120;
 
+/** So many of the newest batches say what is usual. */
+export const LOSS_FROM_BATCHES = 30;
+
 /** The usual loss of a coffee and the band around it. Null until there are enough batches. */
 export function usualLoss(batches: readonly Batch[]): LossRange | null {
   if (batches.length < MIN_BATCHES) return null;

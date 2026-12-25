@@ -90,9 +90,10 @@ export function numberStore(trx: Scoped, who: Who, now: () => Date): Numbers {
   }
 
   return {
-    facts: (shopId, today, timeZone) => readFacts(trx, { shopId, today, timeZone }),
+    facts: (shopId, today, timeZone, far) =>
+      readFacts(trx, { shopId, today, timeZone, ...(far ? { far } : {}) }),
     shop: (shopId) => readNumbersShop(trx, who, shopId, now()),
-    desk: (shopId, timeZone) => readDesk(trx, shopId, timeZone, localTime(now(), timeZone).day),
+    desk: (shopId, timeZone, far) => readDesk(trx, shopId, timeZone, localTime(now(), timeZone).day, far),
     readers: (shopId) => readReaders(trx, shopId),
     people: (shopId, since, timeZone) => readPeople(trx, who, shopId, since, timeZone),
 
@@ -1018,10 +1019,8 @@ export function numberStore(trx: Scoped, who: Who, now: () => Date): Numbers {
         .executeTakeFirst();
       if (!row) throw new ChangedMeanwhile("file");
       if (row.kind !== "sales" || !row.place || !o.from || !o.until) return;
-      // One day has one number. The file knows more than what was typed.
-      for (const what of ["coffee", "drinks_and_food", "goods"] as const) {
-        await cutOut(shopId, row.place, what, o.from, o.until);
-      }
+      // One day has one number. The file knows more than what was typed, but only about what is in it.
+      for (const what of o.about) await cutOut(shopId, row.place, what, o.from, o.until);
     },
 
     async started() {
@@ -1165,7 +1164,7 @@ export function numberStore(trx: Scoped, who: Who, now: () => Date): Numbers {
       await mustWorkAt(trx, who, shopId, "owner");
       await trx
         .insertInto("support_access")
-        .values({ roastery_id: shopId, granted_by: by, until_at: until })
+        .values({ roastery_id: shopId, granted_by: by, granted_at: now(), until_at: until })
         .execute();
     },
     async shutOut(shopId, at) {

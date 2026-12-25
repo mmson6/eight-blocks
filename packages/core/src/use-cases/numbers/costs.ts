@@ -16,7 +16,7 @@ import {
   plainDate,
 } from "../../shared/plain-date";
 import { NotFound } from "../../shared/refused";
-import type { ExpenseRow } from "./desk";
+import type { ExpenseRow, RegularRow } from "./desk";
 import { isShopCost, nextDue, type OpenNumbers, regularNow, type SalesTaxNow } from "./open";
 import { whatIfBase } from "./review";
 
@@ -163,10 +163,20 @@ export function expensePage(at: OpenNumbers, id: string) {
 export async function regularPage(at: OpenNumbers) {
   const { desk, today } = at;
   const running = desk.regular.filter((r) => r.endedOn === null || r.endedOn >= today);
-  const shop = running.filter((r) => isShopCost(r.category));
+  // A new rent from June on is on the list already, and counts from June on.
+  const comes = running.filter((r) => r.startsOn !== null && r.startsOn > today);
+  const shop = running.filter((r) => isShopCost(r.category) && !comes.includes(r));
+  /** The same cost with its new amount. */
+  const followedBy = (r: RegularRow) => {
+    const next = comes.find(
+      (c) => r.endedOn !== null && c.name === r.name && c.startsOn === addDays(r.endedOn, 1),
+    );
+    return next ? { id: next.id, from: next.nextOn, cents: next.amount } : null;
+  };
   const rows = shop.map((r) => {
     const { amount, bills, varies } = regularNow(desk, r);
     return {
+      followedBy: followedBy(r),
       id: r.id,
       name: r.name,
       category: r.category,
@@ -203,7 +213,8 @@ export async function regularPage(at: OpenNumbers) {
     desk.steps.some(
       (a) => a.kind === kind && a.about.startsWith(id) && (a.showAgainOn ?? addDays(a.on, 28)) > today,
     );
-  const own = running.filter((r) => !isShopCost(r.category));
+  const own = running.filter((r) => !isShopCost(r.category) && !comes.includes(r));
+  const followed = new Set([...shop, ...own].flatMap((r) => followedBy(r)?.id ?? []));
   return {
     title:
       rows.length === 0
@@ -220,7 +231,19 @@ export async function regularPage(at: OpenNumbers) {
       cents: r.amount,
       every: r.every,
       nextOn: nextDue(r, today),
+      followedBy: followedBy(r),
     })),
+    /** Costs that begin later and replace nothing. */
+    later: comes
+      .filter((r) => !followed.has(r.id))
+      .map((r) => ({
+        id: r.id,
+        name: r.name,
+        category: r.category,
+        cents: r.amount,
+        every: r.every,
+        from: r.nextOn,
+      })),
     look: [
       ...steps.flatMap((s) =>
         s.kind === "bill_jumped" && !has("bill_jumped", s.about)
@@ -436,8 +459,7 @@ export async function yearPage(at: OpenNumbers, wanted: number | null = null) {
   const { book, desk, today } = at;
   const thisYear = Number(today.slice(0, 4));
   const first = book.firstWeek === null ? thisYear : Number(addDays(book.firstWeek, 6).slice(0, 4));
-  const firstPaid = desk.expenses.at(-1)?.paidOn ?? today;
-  const from = Math.min(first, Number(firstPaid.slice(0, 4)));
+  const from = Math.min(first, Number((desk.oldest ?? today).slice(0, 4)));
   // In the first half of a year the accountant wants the one before.
   const year = wanted ?? (thisYear - 1 >= from && today.slice(5) < "07-01" ? thisYear - 1 : thisYear);
   if (year < from || year > thisYear) throw new NotFound("year");

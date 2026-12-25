@@ -24,7 +24,8 @@ export function DrinksForm({
   const [part, setPart] = useState(`${Math.round(p.drinksCostBps / 100)}¢`);
   const [tried, setTried] = useState(false);
   const { busy, wrong, run } = useCall();
-  const cents = centsOf(amount);
+  const fromFile = p.drinksFromFile;
+  const cents = fromFile ?? centsOf(amount);
   // "30", "30¢", "30%" all mean the same here.
   const ofDollar = /^\s*\d{1,2}\s*[¢%]?\s*$/.test(part) ? Number(part.replace(/\D/g, "")) : null;
   const amountWrong = cents === null ? "Type an amount, like $5,120. A zero is fine." : null;
@@ -41,7 +42,12 @@ export function DrinksForm({
         void run(async () => {
           await askApi(saveTypedWeek, {
             params: { shop, week: p.from },
-            body: { places: {}, sellsDrinks: true, drinks: cents, drinksCostBps: ofDollar * 100 },
+            body: {
+              places: {},
+              sellsDrinks: true,
+              drinksCostBps: ofDollar * 100,
+              ...(fromFile === null ? { drinks: cents } : {}),
+            },
           });
           router.push(back);
           router.refresh();
@@ -52,10 +58,11 @@ export function DrinksForm({
         <Grid cols={[1, 2]} gap={16}>
           <Field
             label={p.isLast ? "Drinks and food last week" : `Drinks and food, ${w.weekName(p.from, p.until)}`}
+            readOnly={fromFile !== null}
             inputMode="decimal"
             placeholder="$5,120"
-            help="Without sales tax and tips"
-            value={amount}
+            help={fromFile === null ? "Without sales tax and tips" : "From your file"}
+            value={fromFile === null ? amount : w.usd(fromFile)}
             onChange={(e) => setAmount(e.target.value)}
             wrong={tried ? amountWrong : null}
           />

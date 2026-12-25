@@ -1,6 +1,7 @@
 import { lossOf } from "../../business/roast-loss";
 import { type Cents, cents } from "../../shared/money";
-import { firstOfMonth, monthOf, type PlainDate, plainDate } from "../../shared/plain-date";
+import { addDays, firstOfMonth, monthOf, type PlainDate, plainDate } from "../../shared/plain-date";
+import type { FarBack } from "./desk";
 import type { OpenNumbers } from "./open";
 
 // The files that leave with their owner: one folder for the accountant (Web 17.8), and everything there is (18.6).
@@ -229,6 +230,13 @@ function shelfOn(at: OpenNumbers, day: PlainDate): FolderTable {
   };
 }
 
+/** So much has to be open for the folder of a year: also the weeks before, because they say what is usual. */
+export const backTo = (year: number): FarBack => ({
+  since: addDays(plainDate(`${year}-01-01`), -70),
+  byDay: false,
+});
+export const FROM_THE_FIRST_DAY: FarBack = { since: plainDate("2000-01-01"), byDay: true };
+
 /** One folder for the accountant. */
 export function yearFolder(at: OpenNumbers, year: number) {
   const from = plainDate(`${year}-01-01`);
@@ -255,8 +263,11 @@ export function yearFolder(at: OpenNumbers, year: number) {
   return { year, shop: at.shop.name, until, tables: tables.filter((t) => t.rows.length > 0) };
 }
 
-/** Everything a shop has typed, sent, or sold here, as it is kept. */
-export function everything(at: OpenNumbers) {
+/**
+ * Everything a shop has typed, sent, or sold here, as it is kept. Their own customers are in it for whoever may read
+ * names: an accountant gets the rest.
+ */
+export async function everything(at: OpenNumbers, withNames: boolean) {
   const { book, desk, today } = at;
   const { facts } = book;
   const names = new Map(facts.coffees.map((c) => [c.id, c.name] as const));
@@ -264,6 +275,7 @@ export function everything(at: OpenNumbers) {
   const first = plainDate("2000-01-01");
   const last = plainDate("2100-01-01");
   const months = book.monthsWithNumbers();
+  const people = withNames ? await at.tx.numbers.ownCustomers(at.shop.id, at.shop.timeZone) : [];
   const tables: FolderTable[] = [
     profitAndLoss(at, months),
     {
@@ -387,6 +399,19 @@ export function everything(at: OpenNumbers) {
         b.sellsItOn ? b.certificate : "not needed",
         b.certificateFrom,
       ]),
+    },
+    {
+      file: "customers",
+      columns: columns(
+        ["Name", "text"],
+        ["Email", "text"],
+        ["May get messages", "text"],
+        ["First order", "text"],
+        ["Last order", "text"],
+        ["Orders", "number"],
+        ["Amount", "money"],
+      ),
+      rows: people.map((p) => [p.name, p.email, yesNo(p.mayWrite), p.firstOn, p.lastOn, p.orders, p.cents]),
     },
     {
       file: "notes",

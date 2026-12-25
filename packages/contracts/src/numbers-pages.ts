@@ -1611,11 +1611,22 @@ export const ExpensePage = z.object({
 });
 export type ExpensePage = z.infer<typeof ExpensePage>;
 
+/** The same cost with a new amount, from that day on. */
+const CostAfter = z
+  .object({
+    id: z.string(),
+    from: Day,
+    cents: Cents,
+  })
+  .nullable();
+
 export const RegularPage = z.object({
   title: z.string(),
   weekCents: Cents,
   rows: z.array(
     z.object({
+      /** Another amount is on its way. */
+      followedBy: CostAfter,
       week: z.number(),
       id: z.string(),
       name: z.string(),
@@ -1647,6 +1658,18 @@ export const RegularPage = z.object({
       cents: Cents,
       every: z.enum(["month", "quarter", "year", "week"]),
       nextOn: Day.nullable(),
+      followedBy: CostAfter,
+    }),
+  ),
+  /** Costs that begin later and replace nothing. */
+  later: z.array(
+    z.object({
+      id: z.string(),
+      name: z.string(),
+      category: CostKind,
+      cents: Cents,
+      every: z.enum(["month", "quarter", "year", "week"]),
+      from: Day,
     }),
   ),
   look: z.array(
@@ -1962,6 +1985,9 @@ export const WeekToType = z.object({
   noteId: z.string().nullable(),
   drinks: Cents.nullable(),
   goods: Cents.nullable(),
+  /** What the files say about them. Then there is nothing to type, or only what is not in a file. */
+  drinksFromFile: Cents.nullable(),
+  goodsFromFile: Cents.nullable(),
   sellsDrinks: z.boolean(),
   drinksCostBps: z.number(),
   /** Coffee that nobody paid for, written down for this week so far. */

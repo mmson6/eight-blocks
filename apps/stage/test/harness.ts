@@ -76,6 +76,12 @@ export async function startStage() {
       const { person } = await stage.given.signedIn({ email, name });
       return { email, browser: await browser().signIn(person) };
     },
+    /** Somebody of a team in the designs, at work. */
+    async team(who: "ana" | "mia" | "jamie" | "theo"): Promise<Browser> {
+      const email = who === "theo" ? "theo@cedarandsons.example" : `${who}@bluedoorroasters.example`;
+      const { person } = await stage.given.signedIn({ email });
+      return browser().signIn(person);
+    },
     /** Which emails somebody got, the first one first. */
     mailsTo: async (to: string) => (await stage.given.mails({ to })).map((m) => m.template ?? "").reverse(),
     /** What stands on each account for this payment, without zeros. */

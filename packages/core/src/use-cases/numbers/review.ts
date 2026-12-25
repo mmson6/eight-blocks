@@ -27,7 +27,7 @@ import {
   type PlainDate,
 } from "../../shared/plain-date";
 import { NotFound, Refused } from "../../shared/refused";
-import type { Desk } from "./desk";
+import type { Desk, FarBack } from "./desk";
 import { hasBills, type NumbersDeps, type NumbersFor, type OpenNumbers, openNumbers } from "./open";
 import { namedStep } from "./steps-named";
 
@@ -36,8 +36,8 @@ import { namedStep } from "./steps-named";
 /** Runs one page as the person who asks. */
 export const lookWith =
   ({ unit, clock }: NumbersDeps) =>
-  <T>(f: NumbersFor, page: (at: OpenNumbers) => Promise<T> | T): Promise<T> =>
-    unit.run(f.who, async (tx) => page(await openNumbers(tx, f.shopId, clock.now())));
+  <T>(f: NumbersFor, page: (at: OpenNumbers) => Promise<T> | T, far?: FarBack): Promise<T> =>
+    unit.run(f.who, async (tx) => page(await openNumbers(tx, f.shopId, clock.now(), far)));
 
 const whole = (amount: Cents): number => Math.round(amount / 100);
 const sinceOf = (desk: Desk, w: PeriodNumbers) => desk.notes.filter((n) => n.on >= w.from && n.on <= w.until);
