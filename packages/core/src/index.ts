@@ -1,5 +1,6 @@
 // Public surface of the domain. Apps and adapters import from here, never from deep paths.
 
+export * from "./books/entries";
 export * from "./business";
 export * from "./catalog/in-order";
 export * from "./catalog/publish";
@@ -17,24 +18,24 @@ export * from "./directory/link-name";
 export * from "./directory/near";
 export * from "./directory/opening";
 export * from "./orders/arrival";
+export * from "./orders/bag";
 export * from "./orders/choices";
 export * from "./orders/hold";
 export { type OrderPlan, type Overdue, overdue } from "./orders/overdue";
+export * from "./orders/roast-days";
 export * from "./orders/transitions";
+export * from "./ports/email-sender";
+export type { FeePlanReader } from "./ports/fee-plan-reader";
+export * from "./ports/payment-gateway";
+export type { UnitOfWork } from "./ports/unit-of-work";
+export { type CardRate, cardFees } from "./pricing/card-fee";
 export { type CommissionInput, commissionCents, commissionFor, rateIn } from "./pricing/commission";
 export { firstDayOf, isDearer, NOTICE_DAYS } from "./pricing/fee-change";
+export { type DiscountRule, firstOrderDiscount } from "./pricing/first-order";
 export { lastDayOf, type Offer, type OfferRules, planToOffer } from "./pricing/offer";
 export { type OrderTaxInput, orderTax, type TaxFiler, taxedAmount } from "./pricing/order-tax";
 export { boxOf } from "./pricing/parcel";
-export type { FeePlanReader } from "./pricing/ports";
 export { type Postage, postageFor } from "./pricing/postage";
-export {
-  makeQuoteCommission,
-  type QuoteCommission,
-  type QuoteCommissionDeps,
-  type QuoteCommissionInput,
-  type QuoteCommissionResult,
-} from "./pricing/quote-commission";
 export {
   type FeesBack,
   feesBackFor,
@@ -72,4 +73,13 @@ export {
   plainDate,
   weekday,
 } from "./shared/plain-date";
+export { SYSTEM, VISITOR, type Who } from "./shared/who";
 export * from "./shelf/at-home";
+export * from "./use-cases/menu";
+export {
+  makeQuoteCommission,
+  type QuoteCommission,
+  type QuoteCommissionDeps,
+  type QuoteCommissionInput,
+  type QuoteCommissionResult,
+} from "./use-cases/quote-commission";

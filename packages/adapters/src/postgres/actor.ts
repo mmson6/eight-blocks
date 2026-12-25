@@ -1,27 +1,10 @@
+import type { Who } from "@hereabouts/core";
 import { sql, type Transaction } from "kysely";
 import type { Database } from "./database";
 import type { DB } from "./schema";
 
-/**
- * Who a piece of database work is done for. The database enforces what each may see and
- * change (db/migrations/0003_row_level_security.sql).
- *
- * - system:  our own trusted code: checkout, payment webhooks, the worker, admin tools.
- * - visitor: nobody signed in. Public pages only.
- * - user:    a signed-in person. Sees their own orders; if they work at a roastery, its data.
- * - guest:   someone who opened the link in a receipt. Sees that one checkout.
- * - support: one of us, looking at one roastery's numbers. Sees them only while an owner's
- *            permission is running (support_access), and can change nothing.
- * - numbers: the nightly job that prepares reviews and reminders. Sees amounts, never people.
- *            `system` cannot read a roastery's numbers at all (migration 0008).
- */
-export type Actor =
-  | { readonly kind: "system" }
-  | { readonly kind: "visitor" }
-  | { readonly kind: "user"; readonly userId: string }
-  | { readonly kind: "guest"; readonly checkoutId: string }
-  | { readonly kind: "support"; readonly roasteryId: string }
-  | { readonly kind: "numbers" };
+/** For whom a piece of database work is done. See `Who` in core. */
+export type Actor = Who;
 
 /** A transaction that already knows its actor. Repositories take this, never the raw pool. */
 export type Scoped = Transaction<DB>;

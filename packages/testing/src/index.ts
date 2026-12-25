@@ -3,4 +3,10 @@
 // tests can use them without a circular dependency; they are re-exported here.
 
 export { FakeClock, InMemoryFeePlans, seedLaunchFeePlans } from "@hereabouts/core/testing";
-export { createTempDatabase, ensureApiLogin, MIGRATIONS_DIR, type TempDatabase } from "./temp-database";
+export {
+  createMigratedDatabase,
+  createTempDatabase,
+  ensureApiLogin,
+  MIGRATIONS_DIR,
+  type TempDatabase,
+} from "./temp-database";

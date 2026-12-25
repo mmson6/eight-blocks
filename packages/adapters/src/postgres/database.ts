@@ -7,10 +7,29 @@ export type Database = Kysely<DB>;
 export interface CreateDatabaseOptions {
   /** Called when an idle pooled connection breaks (server restart, network drop). */
   readonly onIdleError?: (error: Error) => void;
+  /** Open at the same time. */
+  readonly connections?: number;
 }
 
+const { builtins } = pg.types;
+
+/**
+ * How a column arrives in the code. A day stays the text "2027-04-15" (`PlainDate`), because a moment at
+ * midnight would become another day in another time zone. Counts and weights are numbers: none of ours
+ * comes near the point where a number gets inexact.
+ */
+const columnTypes: pg.CustomTypesConfig = {
+  getTypeParser(id: number, format?: "text" | "binary") {
+    if (format !== "binary") {
+      if (id === builtins.DATE) return (text: string) => text;
+      if (id === builtins.INT8 || id === builtins.NUMERIC) return Number;
+    }
+    return pg.types.getTypeParser(id, format as "text");
+  },
+} as pg.CustomTypesConfig;
+
 export function createDatabase(connectionString: string, options: CreateDatabaseOptions = {}): Database {
-  const pool = new pg.Pool({ connectionString, max: 10 });
+  const pool = new pg.Pool({ connectionString, max: options.connections ?? 10, types: columnTypes });
   // Without a listener, an error on an idle connection is an unhandled 'error' event and
   // takes the whole process down. The pool replaces the broken connection by itself.
   pool.on(

@@ -1,0 +1,98 @@
+import type { Cents } from "../shared/money";
+
+/** The company that takes card payments, holds the money and pays the shops (Stripe). */
+export interface PaymentGateway {
+  /** For the card fields on the page. Not a secret. */
+  readonly browserKey: string;
+
+  /**
+   * Looks at the card before anything is charged. `fingerprint` is the same for the same card, whoever
+   * holds it, so the $3.00 of a first order cannot be had twice with one card.
+   */
+  look(cardToken: string): Promise<CardSeen>;
+
+  /** Charges the card once. The same `key` again gives the first answer. */
+  pay(payment: {
+    readonly key: string;
+    readonly amount: Cents;
+    readonly currency: string;
+    readonly cardToken: string;
+    /** Ties the payment to our row, so its news finds the way back. */
+    readonly about: { readonly checkoutId: string } | { readonly postagePaymentId: string };
+    /** Where the bank sends the browser after its question. */
+    readonly returnUrl: string;
+    readonly description: string;
+    readonly customer?: string;
+  }): Promise<PaymentState>;
+
+  /** How a payment stands now. We ask instead of trusting the order in which news arrives. */
+  state(paymentId: string): Promise<PaymentState>;
+
+  /** Money back to the card. The key is the id of our row in `refund`. */
+  refund(refund: {
+    readonly key: string;
+    readonly paymentId: string;
+    readonly amount: Cents;
+  }): Promise<{ readonly id: string; readonly status: "sent" | "failed" }>;
+
+  /** Checks the signature of a message and says what it is about. Throws `NotSigned` if it is not theirs. */
+  readNews(body: string, signature: string): Promise<PaymentNews>;
+}
+
+export interface CardSeen {
+  readonly fingerprint: string | null;
+  readonly brand: string;
+  readonly last4: string;
+}
+
+export interface PaymentState {
+  readonly paymentId: string;
+  /** `working`: the other side is not done. We say so, and never "it failed". */
+  readonly status: "paid" | "bank_asks" | "declined" | "working";
+  /** Opens the bank's question in the browser. */
+  readonly browserSecret?: string;
+  /** Only a reason that we may show: too little money, ran out, wrong numbers. */
+  readonly declinedBecause?: DeclineReason;
+  readonly card?: CardSeen;
+}
+
+export type DeclineReason = "not_enough" | "ran_out" | "wrong_numbers" | "ask_the_bank";
+
+/** The news that matter to us. `about` is what we tied to the payment. */
+export type PaymentNews = { readonly eventId: string } & (
+  | { readonly kind: "payment"; readonly paymentId: string }
+  | { readonly kind: "refund"; readonly refundId: string; readonly status: "arrived" | "failed" }
+  | {
+      readonly kind: "dispute";
+      readonly disputeId: string;
+      readonly paymentId: string;
+      readonly amount: Cents;
+      readonly reason: string;
+      readonly respondBy: Date;
+      readonly status: "open" | "won" | "lost";
+    }
+  | { readonly kind: "account"; readonly accountId: string; readonly canBePaid: boolean }
+  | {
+      readonly kind: "payout";
+      readonly accountId: string;
+      readonly payoutId: string;
+      readonly status: "paid" | "failed";
+      readonly note: string | null;
+    }
+  | { readonly kind: "other" }
+);
+
+export class NotSigned extends Error {
+  override readonly name = "NotSigned";
+}
+
+/** Another company's computer does not answer. Nothing has happened, or we do not know yet. */
+export class HelperSilent extends Error {
+  override readonly name = "HelperSilent";
+  constructor(
+    readonly helper: string,
+    options?: ErrorOptions,
+  ) {
+    super(`${helper} does not answer`, options);
+  }
+}

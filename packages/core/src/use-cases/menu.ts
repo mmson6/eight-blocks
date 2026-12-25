@@ -1,0 +1,192 @@
+import type { InAList } from "../catalog/in-order";
+import type { FlavorFamily } from "../catalog/publish";
+import type { Findable } from "../catalog/search";
+import type { RoastLevel, Tasted } from "../catalog/taste";
+import { milesBetween, type Place } from "../directory/near";
+import type { OnSale, OpenRoast } from "../orders/bag";
+import type { OpenDays } from "../orders/hold";
+import type { TaxFiler } from "../pricing/order-tax";
+import type { Cents } from "../shared/money";
+import { addDays, type PlainDate } from "../shared/plain-date";
+
+// What the shops sell right now. The lists, a coffee's page, the bag and the checkout all read this, so a price
+// or a date cannot differ between two pages.
+
+/** A shop as customers see it. */
+export interface MenuShop {
+  readonly id: string;
+  readonly slug: string;
+  readonly name: string;
+  readonly status: "page_only" | "onboarding" | "active" | "paused" | "offboarded";
+  readonly takesOrders: boolean;
+  readonly pausedUntil: PlainDate | null;
+  readonly timeZone: string;
+  readonly market: MenuMarket;
+  readonly neighborhood: { readonly slug: string; readonly name: string } | null;
+  readonly street: string | null;
+  readonly town: string | null;
+  readonly region: string;
+  readonly postalCode: string | null;
+  readonly at: Place | null;
+  readonly pickup: boolean;
+  readonly pickupNote: string | null;
+  readonly ships: boolean;
+  readonly freeShippingFrom: Cents | null;
+  /** Opening hours, in minutes after midnight. */
+  readonly hours: readonly { readonly weekday: number; readonly opens: number; readonly closes: number }[];
+  readonly daysOff: readonly PlainDate[];
+  /** What a box costs to the middle of the market, by weight, the lightest first. */
+  readonly postage: readonly BoxPrice[];
+}
+
+export interface BoxPrice {
+  readonly upToGrams: number;
+  readonly price: Cents;
+  readonly daysMin: number;
+  readonly daysMax: number;
+}
+
+export interface MenuMarket {
+  readonly id: string;
+  readonly slug: string;
+  readonly name: string;
+  readonly currency: string;
+  readonly shipsTo: readonly string[];
+  readonly holdDays: number;
+  readonly readySaleDays: number;
+  readonly taxFiledBy: TaxFiler;
+}
+
+export interface MenuSize {
+  readonly variantId: string;
+  readonly label: string;
+  readonly grams: number | null;
+  readonly price: Cents;
+  readonly available: boolean;
+  readonly grinds: readonly string[];
+  /** Roasted already and fresh enough to sell. */
+  readonly shelf: { readonly bags: number; readonly roastedOn: PlainDate } | null;
+}
+
+export interface MenuCoffee {
+  readonly id: string;
+  readonly slug: string;
+  readonly name: string;
+  readonly kind: "coffee" | "set";
+  readonly shop: MenuShop;
+  readonly status: "draft" | "published" | "archived";
+  readonly saleState: "on_sale" | "sold_out" | "season_over";
+  readonly taste: FlavorFamily | null;
+  readonly roastLevel: RoastLevel | null;
+  readonly notes: readonly string[];
+  readonly origin: string | null;
+  readonly producer: string | null;
+  readonly process: string | null;
+  readonly variety: string | null;
+  readonly grownAt: string | null;
+  readonly description: string | null;
+  readonly decaf: boolean;
+  readonly organic: boolean;
+  readonly flavored: boolean;
+  readonly ingredients: string | null;
+  readonly allergens: string | null;
+  /** Best from this many days after the roast, until this many. */
+  readonly best: { readonly from: number; readonly until: number } | null;
+  readonly place: number;
+  readonly photos: readonly { readonly key: string; readonly alt: string }[];
+  readonly sizes: readonly MenuSize[];
+  /** Roasts with this coffee that still take orders, the next one first. */
+  readonly roasts: readonly OpenRoast[];
+}
+
+/** The size that stands in a list: the first one that can be bought. */
+export const mainSize = (coffee: MenuCoffee): MenuSize | null =>
+  coffee.sizes.find((s) => s.available) ?? coffee.sizes[0] ?? null;
+
+/** Bags on the shelf in any size, the freshest roast first. */
+export const readyOf = (coffee: MenuCoffee): PlainDate | null =>
+  coffee.shop.takesOrders
+    ? (coffee.sizes
+        .flatMap((s) => (s.shelf ? [s.shelf.roastedOn] : []))
+        .sort((a, b) => (a < b ? 1 : -1))[0] ?? null)
+    : null;
+
+/** The next roast with room for a bag. */
+export const nextRoastOf = (coffee: MenuCoffee): OpenRoast | null =>
+  coffee.shop.takesOrders && coffee.saleState === "on_sale"
+    ? (coffee.roasts.find((r) => r.room === null || r.room > 0) ?? null)
+    : null;
+
+/** Can somebody buy it today? Otherwise it stands in no list, and its own page says why. */
+export const canBeBought = (coffee: MenuCoffee): boolean =>
+  coffee.status === "published" && (readyOf(coffee) !== null || nextRoastOf(coffee) !== null);
+
+/** What `lineNow` asks about one size. */
+export function onSaleNow(coffee: MenuCoffee, size: MenuSize): OnSale {
+  return {
+    price: size.price,
+    grinds: size.grinds,
+    state:
+      coffee.status !== "published"
+        ? "gone"
+        : !size.available && size.shelf === null
+          ? "size_gone"
+          : coffee.saleState,
+    shopTakesOrders: coffee.shop.takesOrders,
+    shelf: size.shelf,
+    roasts: size.available ? coffee.roasts : [],
+  };
+}
+
+export type InList = MenuCoffee & InAList & Findable & Tasted;
+
+/** The same coffee with what the lists, the search and "close in taste" want to know. */
+export function forLists(coffee: MenuCoffee, from: Place | null): InList {
+  const size = mainSize(coffee);
+  return {
+    ...coffee,
+    roasteryId: coffee.shop.id,
+    readyRoastedOn: readyOf(coffee),
+    nextRoastOn: nextRoastOf(coffee)?.roastOn ?? null,
+    miles: from && coffee.shop.at ? milesBetween(from, coffee.shop.at) : null,
+    roaster: coffee.shop.name,
+    neighborhood: coffee.shop.neighborhood?.name ?? "",
+    facts: [
+      coffee.origin,
+      coffee.producer,
+      coffee.variety,
+      coffee.process,
+      coffee.taste?.replace("_", " "),
+      coffee.decaf ? "decaf" : null,
+      ...coffee.notes,
+    ]
+      .filter(Boolean)
+      .join(" "),
+    flavorFamily: coffee.taste ?? "chocolate_nutty",
+    country: countryOf(coffee.origin),
+    priceCents: size?.price ?? null,
+  };
+}
+
+/** "Hambela, Guji, Ethiopia" is from Ethiopia. */
+const countryOf = (origin: string | null): string | null => origin?.split(",").at(-1)?.trim() || null;
+
+/** When this shop is open, for holds and pickup days. */
+export const openDaysOf = (shop: MenuShop): OpenDays => ({
+  weekdays: [...new Set(shop.hours.map((h) => h.weekday))],
+  daysOff: shop.daysOff,
+});
+
+/** "Best from Apr 27 to May 18", counted from the roast. */
+export const bestDays = (
+  coffee: MenuCoffee,
+  roastedOn: PlainDate,
+): { readonly from: PlainDate; readonly until: PlainDate } | null =>
+  coffee.best && {
+    from: addDays(roastedOn, coffee.best.from),
+    until: addDays(roastedOn, coffee.best.until),
+  };
+
+/** What a box of this weight costs. A heavier one than the last row costs what the last row says. */
+export const boxPrice = (shop: MenuShop, grams: number): BoxPrice | null =>
+  shop.postage.find((p) => grams <= p.upToGrams) ?? shop.postage.at(-1) ?? null;

@@ -12,7 +12,11 @@
     "test": "vitest run"
   },
   "devDependencies": {
+    "@stryker-mutator/core": "10.2.0",
+    "@stryker-mutator/vitest-runner": "10.2.0",
     "@types/node": "catalog:",
+    "@vitest/coverage-v8": "5.1.2",
+    "fast-check": "5.0.1",
     "typescript": "catalog:",
     "vitest": "catalog:"
   }

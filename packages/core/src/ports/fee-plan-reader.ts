@@ -1,4 +1,4 @@
-import type { PricingData } from "./types";
+import type { PricingData } from "../pricing/types";
 
 /**
  * Port: read fee plans and one roastery's plan assignments.

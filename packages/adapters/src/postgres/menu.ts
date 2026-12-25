@@ -1,0 +1,332 @@
+import {
+  addDays,
+  cents,
+  localTime,
+  type MenuCoffee,
+  type MenuShop,
+  type MenuSize,
+  type OpenRoast,
+  type PlainDate,
+} from "@hereabouts/core";
+import { sql } from "kysely";
+import type { Scoped } from "./actor";
+
+/** Which part of the menu. Without a filter for a coffee only what can be shown in a shop comes back. */
+export interface MenuFilter {
+  readonly marketId?: string;
+  readonly roasteryIds?: readonly string[];
+  readonly productIds?: readonly string[];
+  readonly variantIds?: readonly string[];
+  /** Also drafts and archived coffees, for the team's own pages. */
+  readonly everything?: boolean;
+}
+
+export const minutesOf = (time: string): number => Number(time.slice(0, 2)) * 60 + Number(time.slice(3, 5));
+
+/**
+ * Reads what the shops sell now, in five queries. It runs as `hb_system`, because how much room a roast has
+ * is worked out from other people's orders. The API passes on that a roast is full, never how full it is.
+ */
+export async function loadMenu(trx: Scoped, now: Date, filter: MenuFilter): Promise<MenuCoffee[]> {
+  let products = trx.selectFrom("product as p").selectAll("p");
+  if (filter.variantIds) {
+    if (filter.variantIds.length === 0) return [];
+    products = products.where("p.id", "in", (q) =>
+      q
+        .selectFrom("product_variant")
+        .select("product_id")
+        .where("id", "in", [...(filter.variantIds ?? [])]),
+    );
+  }
+  if (filter.productIds) {
+    if (filter.productIds.length === 0) return [];
+    products = products.where("p.id", "in", [...filter.productIds]);
+  }
+  if (filter.roasteryIds) products = products.where("p.roastery_id", "in", [...filter.roasteryIds]);
+  if (filter.marketId) {
+    const market = filter.marketId;
+    products = products.where("p.roastery_id", "in", (q) =>
+      q
+        .selectFrom("roastery")
+        .select("id")
+        .where("market_id", "=", market)
+        .where("status", "in", ["active", "paused"]),
+    );
+  }
+  if (!filter.everything && !filter.variantIds && !filter.productIds) {
+    products = products.where("p.status", "=", "published");
+  }
+  const coffees = await products.orderBy("p.sort_order").orderBy("p.created_at").execute();
+  if (coffees.length === 0) return [];
+  const ids = coffees.map((c) => c.id);
+
+  const shops = await loadShops(trx, now, [...new Set(coffees.map((c) => c.roastery_id))]);
+  const sizes = await trx
+    .selectFrom("product_variant")
+    .select([
+      "id",
+      "product_id",
+      "size_label",
+      "grams",
+      "price_cents",
+      "available",
+      "grinds",
+      "ready_quantity",
+      "ready_roasted_on",
+    ])
+    .where("product_id", "in", ids)
+    .orderBy("sort_order")
+    .orderBy("price_cents")
+    .execute();
+  const photos = await trx
+    .selectFrom("product_photo")
+    .select(["product_id", "file_key", "alt"])
+    .where("product_id", "in", ids)
+    .where("status", "=", "ready")
+    .orderBy("sort_order")
+    .execute();
+  const roasts = await openRoasts(trx, now, ids);
+
+  return coffees.map((c): MenuCoffee => {
+    const shop = shops.get(c.roastery_id);
+    if (!shop) throw new Error(`Coffee ${c.id} has no shop`);
+    const today = localTime(now, shop.timeZone).day;
+    const oldest = addDays(today, -shop.market.readySaleDays);
+    const sellable = (day: PlainDate) =>
+      (c.on_sale_from === null || day >= c.on_sale_from) &&
+      (c.on_sale_until === null || day <= c.on_sale_until) &&
+      (c.season_ends_on === null || day <= c.season_ends_on);
+    return {
+      id: c.id,
+      slug: c.slug,
+      name: c.name,
+      kind: c.kind,
+      shop,
+      status: c.status,
+      saleState: c.sale_state,
+      taste: c.flavor_family,
+      roastLevel: c.roast_level,
+      notes: c.tasting_notes,
+      origin: c.origin,
+      producer: c.producer,
+      process: c.process,
+      variety: c.variety,
+      grownAt: c.grown_at,
+      description: c.description,
+      decaf: c.is_decaf,
+      organic: c.is_organic,
+      flavored: c.is_flavored,
+      ingredients: c.ingredients,
+      allergens: c.allergens,
+      best:
+        c.best_from_day !== null && c.best_until_day !== null
+          ? { from: c.best_from_day, until: c.best_until_day }
+          : null,
+      place: c.sort_order,
+      photos: photos.filter((p) => p.product_id === c.id).map((p) => ({ key: p.file_key, alt: p.alt })),
+      sizes: sizes
+        .filter((s) => s.product_id === c.id)
+        .map(
+          (s): MenuSize => ({
+            variantId: s.id,
+            label: s.size_label,
+            grams: s.grams,
+            price: cents(s.price_cents),
+            available: s.available,
+            grinds: s.grinds,
+            shelf:
+              s.ready_quantity > 0 && s.ready_roasted_on !== null && s.ready_roasted_on >= oldest
+                ? { bags: s.ready_quantity, roastedOn: s.ready_roasted_on }
+                : null,
+          }),
+        ),
+      roasts: (roasts.get(c.id) ?? []).filter((r) => sellable(r.roastOn)),
+    };
+  });
+}
+
+export async function loadShops(
+  trx: Scoped,
+  now: Date,
+  roasteryIds: readonly string[],
+): Promise<ReadonlyMap<string, MenuShop>> {
+  if (roasteryIds.length === 0) return new Map();
+  const ids = [...roasteryIds];
+  const rows = await trx
+    .selectFrom("roastery as r")
+    .innerJoin("market as m", "m.id", "r.market_id")
+    .leftJoin("listing as l", "l.roastery_id", "r.id")
+    .leftJoin("neighborhood as n", "n.id", "l.neighborhood_id")
+    .where("r.id", "in", ids)
+    .select([
+      "r.id",
+      "r.slug",
+      "r.name",
+      "r.status",
+      "r.takes_orders",
+      "r.paused_until",
+      "r.timezone",
+      "r.pickup_enabled",
+      "r.pickup_note",
+      "r.ships",
+      "r.free_shipping_threshold_cents",
+      "m.id as market_id",
+      "m.slug as market_slug",
+      "m.name as market_name",
+      "m.currency",
+      "m.shipping_regions",
+      "m.pickup_hold_days",
+      "m.ready_sale_days",
+      "m.tax_filed_by",
+      "l.street",
+      "l.city",
+      "l.region",
+      "l.postal_code",
+      "l.lat",
+      "l.lng",
+      "n.slug as neighborhood_slug",
+      "n.name as neighborhood_name",
+    ])
+    .execute();
+  const hours = await trx
+    .selectFrom("pickup_window")
+    .select(["roastery_id", "weekday", "opens_local", "closes_local"])
+    .where("roastery_id", "in", ids)
+    .orderBy("weekday")
+    .orderBy("opens_local")
+    .execute();
+  const closed = await trx
+    .selectFrom("closure")
+    .select(["roastery_id", "starts_on", "ends_on"])
+    .where("roastery_id", "in", ids)
+    .where("ends_on", ">=", localTime(new Date(now.getTime() - 14 * 86_400_000), "UTC").day)
+    .execute();
+  const postage = await trx
+    .selectFrom("shipping_estimate")
+    .select(["roastery_id", "up_to_grams", "price_cents", "days_min", "days_max"])
+    .where("roastery_id", "in", ids)
+    .orderBy("up_to_grams")
+    .execute();
+
+  return new Map(
+    rows.map((r): [string, MenuShop] => [
+      r.id,
+      {
+        id: r.id,
+        slug: r.slug,
+        name: r.name,
+        status: r.status,
+        takesOrders: r.takes_orders ?? false,
+        pausedUntil: r.paused_until,
+        timeZone: r.timezone,
+        market: {
+          id: r.market_id,
+          slug: r.market_slug,
+          name: r.market_name,
+          currency: r.currency,
+          shipsTo: r.shipping_regions,
+          holdDays: r.pickup_hold_days,
+          readySaleDays: r.ready_sale_days,
+          taxFiledBy: r.tax_filed_by,
+        },
+        neighborhood:
+          r.neighborhood_slug && r.neighborhood_name
+            ? { slug: r.neighborhood_slug, name: r.neighborhood_name }
+            : null,
+        street: r.street,
+        town: r.city,
+        region: r.region ?? r.shipping_regions[0] ?? "",
+        postalCode: r.postal_code,
+        at: r.lat !== null && r.lng !== null ? { lat: r.lat, lng: r.lng } : null,
+        pickup: r.pickup_enabled,
+        pickupNote: r.pickup_note,
+        ships: r.ships,
+        freeShippingFrom:
+          r.free_shipping_threshold_cents === null ? null : cents(r.free_shipping_threshold_cents),
+        hours: hours
+          .filter((h) => h.roastery_id === r.id)
+          .map((h) => ({
+            weekday: h.weekday,
+            opens: minutesOf(h.opens_local),
+            closes: minutesOf(h.closes_local),
+          })),
+        daysOff: closed
+          .filter((c) => c.roastery_id === r.id)
+          .flatMap((c) => daysFrom(c.starts_on, c.ends_on)),
+        postage: postage
+          .filter((p) => p.roastery_id === r.id)
+          .map((p) => ({
+            upToGrams: p.up_to_grams,
+            price: cents(p.price_cents),
+            daysMin: p.days_min,
+            daysMax: p.days_max,
+          })),
+      },
+    ]),
+  );
+}
+
+function daysFrom(from: PlainDate, until: PlainDate): PlainDate[] {
+  const days: PlainDate[] = [];
+  for (let on = from; on <= until && days.length < 400; on = addDays(on, 1)) days.push(on);
+  return days;
+}
+
+/** The roasts that still take orders, for each coffee, and how many bags of it still fit into each. */
+async function openRoasts(
+  trx: Scoped,
+  now: Date,
+  productIds: readonly string[],
+): Promise<ReadonlyMap<string, OpenRoast[]>> {
+  const { rows } = await sql<{
+    product_id: string;
+    id: string;
+    roast_on: PlainDate;
+    cutoff_at: Date;
+    pickup_from: Date;
+    boxes_leave_at: Date | null;
+    room: number | null;
+  }>`
+    with these as (
+      select p.id as product_id, p.max_bags_per_roast, r.*
+      from product p
+      join roast r on r.roastery_id = p.roastery_id and r.status = 'open' and r.cutoff_at > ${now}
+      where p.id = any (${[...productIds]}::uuid[])
+        and case when r.is_extra
+              then exists (select 1 from roast_product x where x.roast_id = r.id and x.product_id = p.id)
+              else exists (select 1 from product_roast_day d
+                           where d.product_id = p.id and d.roast_schedule_id = r.roast_schedule_id)
+            end
+    ),
+    taken as (
+      select o.roast_id, v.product_id, sum(i.quantity)::int as bags
+      from orders o
+      join order_item i on i.order_id = o.id and i.roasted_on is null
+      join product_variant v on v.id = i.product_variant_id
+      where o.roast_id in (select id from these) and o.status in ('placed', 'scheduled') and not o.is_test
+      group by 1, 2
+    )
+    select t.product_id, t.id, t.roast_on, t.cutoff_at, t.pickup_from, t.boxes_leave_at,
+           least(
+             t.max_bags - coalesce((select sum(bags) from taken where roast_id = t.id), 0),
+             t.max_bags_per_roast - coalesce((select bags from taken
+                                              where roast_id = t.id and product_id = t.product_id), 0)
+           )::int as room
+    from these t
+    order by t.roast_on`.execute(trx);
+
+  const found = new Map<string, OpenRoast[]>();
+  for (const r of rows) {
+    const list = found.get(r.product_id) ?? [];
+    list.push({
+      id: r.id,
+      roastOn: r.roast_on,
+      orderBy: r.cutoff_at,
+      pickupFrom: r.pickup_from,
+      boxesLeaveAt: r.boxes_leave_at ?? r.pickup_from,
+      room: r.room,
+    });
+    found.set(r.product_id, list);
+  }
+  return found;
+}

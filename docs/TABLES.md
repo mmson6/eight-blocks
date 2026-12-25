@@ -1,0 +1,314 @@
+# All tables
+
+Made by `pnpm --filter @hereabouts/adapters schema` from `db/migrations`. Do not edit it by hand.
+`?` may be empty, `=` the database fills it in by itself.
+
+**access_request**: **id**= uuid, roastery_id →roastery, claim_id? →listing_claim, person_name text, email citext, says owner/works_there, note? text, created_at= timestamptz, answer_by timestamptz, answer? staff/owner/unknown_person, answered_by? text, answered_at? timestamptz
+
+**account**: **id**= uuid, code text, name text, kind asset/liability/revenue/expense, roastery_id? →roastery, created_at= timestamptz
+
+**account_deletion**: **id**= uuid, user_id? text, because? buys_elsewhere/too_many_messages/too_expensive/no_roaster_near/second_account, asked_at= timestamptz, done_at? timestamptz
+
+**account_stop**: **id**= uuid, user_id? text, email? citext, because text, stopped_by text, stopped_at= timestamptz, lifted_at? timestamptz
+
+**agreement_version**: **version** text, starts_on date, file_key text, changes= _text, told_at? timestamptz, created_at= timestamptz
+
+**announcement**: **id**= uuid, roastery_id →roastery, about new_coffee/just_roasted/closed_days, product_id? →product, body text, written_by text, sent_at= timestamptz, sent_to? int4
+
+**audit_log**: **id**= int8, actor text, action text, target_kind text, target_id text, before? jsonb, after? jsonb, created_at= timestamptz
+
+**auth_account**: **id** text, account_id text, provider_id text, user_id →auth_user, access_token? text, refresh_token? text, id_token? text, access_token_expires_at? timestamptz, refresh_token_expires_at? timestamptz, scope? text, password? text, created_at= timestamptz, updated_at= timestamptz
+
+**auth_passkey**: **id** text, name? text, public_key text, user_id →auth_user, credential_id text, counter int4, device_type text, backed_up bool, transports? text, aaguid? text, created_at?= timestamptz
+
+**auth_rate_limit**: **id** text, key text, count int4, last_request int8
+
+**auth_session**: **id** text, token text, user_id →auth_user, expires_at timestamptz, user_agent? text, ip_address? text, created_at= timestamptz, updated_at= timestamptz
+
+**auth_user**: **id** text, name= text, email text, email_verified= bool, image? text, created_at= timestamptz, updated_at= timestamptz
+
+**auth_verification**: **id** text, identifier text, value text, expires_at timestamptz, created_at= timestamptz, updated_at= timestamptz
+
+**bag_cost**: **product_variant_id** →product_variant, roastery_id →roastery, packaging_cents int4, box_cents= int4, updated_at= timestamptz
+
+**bank_balance**: **roastery_id** →roastery, **on_date** date, amount_cents int4, typed_by text
+
+**bank_dispute**: **id**= uuid, checkout_id →checkout, order_id? →orders, stripe_dispute_id text, amount_cents int4, reason text, respond_by timestamptz, status= open/sent/won/lost/accepted, evidence= jsonb, created_at= timestamptz
+
+**batch_stop**: **id**= uuid, roastery_id →roastery, product_id →product, roasted_on date, batch_numbers= _int2, kind quality/safety, stopped_by roastery/us/rule, actor? text, message text, stopped_at= timestamptz, told_at? timestamptz, choose_by? date, authority_told_at? timestamptz, reopened_at? timestamptz
+
+**batch_stop_order**: **batch_stop_id** →batch_stop, **order_id** →orders, bags int4, read_at? timestamptz, choice? new_bag/refund, chosen_by? customer/time, chosen_at? timestamptz
+
+**batch_stop_step**: **batch_stop_id** →batch_stop, roastery_id →roastery, **step** shelf/cafes/own_website/counter_sign/written_down, note? text, done_by text, done_at= timestamptz
+
+**brew_log**: **id**= uuid, shelf_bag_id →shelf_bag, user_id text, method text, coffee_g numeric, water_g int4, seconds? int4, verdict? sour/right/bitter, note? text, created_at= timestamptz
+
+**brew_recipe**: **product_id** →product, **method** v60/chemex/french_press/aeropress/espresso/drip/cold_brew, coffee_g numeric, water_g int4, water_c? int2, grind? fine/medium_fine/medium/coarse, steps= jsonb, updated_at= timestamptz
+
+**calendar_feed**: **id**= uuid, roastery_id →roastery, user_id text, token_hash text, created_at= timestamptz, revoked_at? timestamptz
+
+**carrier_claim**: **id**= uuid, shipment_id →shipment, kind lost/damaged, worth_cents int4, can_send_from date, send_until date, sent_at? timestamptz, answer? paid/refused, paid_cents? int4, answered_at? timestamptz
+
+**carrier_holiday**: **carrier**= text, **on_date** date, name text
+
+**carrier_pickup**: **id**= uuid, roastery_id →roastery, carrier= text, on_date date, boxes int4, confirmation? text, asked_by text, cancelled_at? timestamptz, created_at= timestamptz
+
+**checkout**: **id**= uuid, user_id? text, guest_email? citext, status= open/paid/failed/expired, stripe_payment_intent_id? text, card_fingerprint? text, currency= bpchar, total_cents= int4, created_at= timestamptz, paid_at? timestamptz
+
+**closure**: **id**= uuid, roastery_id →roastery, starts_on date, ends_on date, reason? text, created_at= timestamptz
+
+**coffee_loss**: **product_id** →product, roastery_id →roastery, loss_bps int4, comes_from= usual/typed/weighed, updated_at= timestamptz
+
+**coffee_made_of**: **product_id** →product, **green_lot_id** →green_lot, roastery_id →roastery, share_bps int4
+
+**coffee_not_sold**: **id**= uuid, roastery_id →roastery, product_id? →product, on_date date, pounds numeric, because tasting/gift/burnt/too_old/other, added_by text, created_at= timestamptz
+
+**concern_report**: **id**= uuid, roastery_id →roastery, kind food_safety/false_date/identity/other, body text, email? citext, came_by= page/phone, handled_at? timestamptz, created_at= timestamptz
+
+**counter_item**: **id**= uuid, roastery_id →roastery, name text, price_cents int4, is_from= bool, photo_key? text, shown= bool, sort_order= int4, created_at= timestamptz
+
+**customer_profile**: **user_id** text, display_name? text, default_postal_code? text, created_at= timestamptz, suggest_from_orders= bool
+
+**customer_roastery_link**: **id**= uuid, roastery_id →roastery, user_id? text, email? citext, source roastery_qr/roastery_link/roastery_list/platform, first_touch_at= timestamptz, locked_at? timestamptz
+
+**details_check**: **roastery_id** →roastery, **year** int2, asked_at= timestamptz, asked_again_at? timestamptz, answered_at? timestamptz, answered_by? text, changed= _text
+
+**device**: **id**= uuid, user_id? text, platform ios/android, push_token? text, live_activity_token? text, app_version text, push_allowed= bool, last_seen_at= timestamptz, created_at= timestamptz
+
+**email_change**: **id**= uuid, user_id text, old_email citext, new_email citext, token_hash text, changed_at= timestamptz, undo_until timestamptz, undone_at? timestamptz
+
+**email_follow**: **roastery_id** →roastery, **email** citext, created_at= timestamptz
+
+**email_off**: email_hash text, topic roast_days/new_coffee/openings/one_question/tell_me_when/offers/listing_report/from_roaster/everything, roastery_id? →roastery, off_at= timestamptz
+
+**expense**: **id**= uuid, roastery_id →roastery, paid_on date, paid_to text, category green/bags_labels/rent/wages/power_gas/repairs/software/phone_internet/cleaning/accountant/insurance/license/postage/equipment/marketing/other/loan_interest/loan_payback/owner_pay/sales_tax/income_tax, amount_cents int4, note? text, lasts_years? int2, regular_cost_id? →regular_cost, receipt_id? →receipt, added_by text, created_at= timestamptz
+
+**feature_interest**: **roastery_id** →roastery, **feature** shopify/square/bank/sell_goods, asked_by text, note? text, created_at= timestamptz
+
+**fee_plan**: **id**= uuid, code text, name text, created_at= timestamptz
+
+**fee_rule**: **id**= uuid, fee_plan_id →fee_plan, acquisition platform/roastery, order_seq first/repeat/any, rate_bps int4
+
+**gift**: **order_id** →orders, from_name text, to_name text, to_email? citext, message? text, token_hash? text, answer_by? timestamptz, give_up_at? timestamptz, answered_at? timestamptz
+
+**goal**: **id**= uuid, roastery_id →roastery, amount_cents int4, by_date date, created_at= timestamptz, ended_at? timestamptz
+
+**green_count**: **id**= uuid, roastery_id →roastery, green_lot_id →green_lot, counted_at= timestamptz, pounds numeric, books_pounds? numeric, counted_by text
+
+**green_lot**: **id**= uuid, roastery_id →roastery, supplier_id? →supplier, name text, lot_code? text, harvest? text, bag_lb= numeric, safety_days= int2, is_last= bool, closed_on? date, created_at= timestamptz
+
+**green_purchase**: **id**= uuid, roastery_id →roastery, green_lot_id →green_lot, pounds numeric, cents_per_lb int4, ordered_on? date, expected_on? date, arrived_on? date, receipt_id? →receipt, added_by text, created_at= timestamptz
+
+**idempotency_key**: **key** text, actor text, request_hash text, response? jsonb, created_at= timestamptz
+
+**import_job**: **id**= uuid, roastery_id →roastery, source shopify_feed/shopify/square/squarespace/wix/woocommerce/csv/label_photo, source_url? text, status= queued/running/done/failed, created_count= int4, skipped_count= int4, error? text, created_by text, created_at= timestamptz, finished_at? timestamptz, kind= catalog/sales/roast_log, file_key? text, unclear= jsonb
+
+**import_memory**: **roastery_id** →roastery, **kind** catalog/sales/roast_log, **source** text, columns= jsonb, names= jsonb, updated_at= timestamptz
+
+**imported_order**: **id**= uuid, roastery_id →roastery, place counter/website/wholesale, external_id text, sold_at timestamptz, amount_cents int4, own_customer_id? →own_customer, import_job_id? →import_job, created_at= timestamptz
+
+**imported_order_line**: **id**= int8, imported_order_id →imported_order, roastery_id →roastery, product_id? →product, name text, what= coffee/drinks_and_food/goods, grams? int4, quantity int4, amount_cents int4
+
+**invite_code**: **code** text, user_id text, created_at= timestamptz
+
+**invite_use**: **id**= uuid, code →invite_code, friend_user_id text, rewarded_at? timestamptz, created_at= timestamptz
+
+**job**: **name** text, due_at= timestamptz, taken_until? timestamptz, last_run_at? timestamptz, last_error? text, failures= int4
+
+**journal_entry**: **id**= uuid, kind text, checkout_id? →checkout, order_id? →orders, memo? text, occurred_at= timestamptz, created_at= timestamptz
+
+**listing**: **id**= uuid, slug text, name text, status= public_info/roastery_confirmed/orderable/removed, roastery_id? →roastery, website_url? text, street? text, city? text, region text, postal_code? text, lat? float8, lng? float8, neighborhood_id? →neighborhood, hours? jsonb, sells_online? bool, pickup_offered? bool, free_shipping_threshold_cents? int4, price_low_cents? int4, price_high_cents? int4, roast_note? text, contact_email? citext, verified_on? date, verified_by? auto/desk/roastery, source_note? text, created_at= timestamptz, updated_at= timestamptz, market_id →market, phone? text, instagram? text
+
+**listing_claim**: **id**= uuid, listing_id →listing, user_id text, status= pending/waiting_owner/approved/rejected/expired, evidence_url? text, created_at= timestamptz, decided_at? timestamptz, method? email_code/phone_code/email_link/in_person/website_word/instagram/license, code_hash? text, code_expires_at? timestamptz, code_tries= int2, disputes_owner= bool, decided_note? text, says= owner/works_there, word? text, call_at? timestamptz, settled_by? text
+
+**listing_contact**: **id**= uuid, listing_id →listing, how email/call/visit/instagram, on_date date, note? text, by_whom text, created_at= timestamptz
+
+**listing_event**: **id**= int8, listing_id →listing, market_id →market, kind view/outbound_click/notify_request/claim_started/nearby_roastery_click/directions_click/qr_scan/link_open, occurred_at= timestamptz, visitor_key? text, referrer_host? text, utm_source? text, target_roastery_id? →roastery
+
+**listing_photo**: **id**= uuid, listing_id →listing, url text, source own/permission/roastery_upload, license_note? text, sort_order= int4, created_at= timestamptz
+
+**listing_report**: **id**= uuid, listing_id →listing, kind facts/closed_for_good/does_not_roast/old_price/remove_my_page, body? text, email? citext, created_at= timestamptz, handled_at? timestamptz, outcome? text
+
+**market**: **id**= uuid, slug text, name text, status= planned/live/paused, timezone text, country= bpchar, currency= bpchar, center_lat float8, center_lng float8, shipping_regions= _text, created_at= timestamptz, pickup_hold_days= int4, shop_closed_extra_days= int4, report_days= int4, auto_approve_cents= int4, parcel_late_days= int4, nearby_miles= int4, support_answer_hours= int4, ready_sale_days= int4, partner_places= int4, partner_months= int4, notice_from_hour= int4, notice_until_hour= int4, claim_owner_days= int4, claim_protected_days= int4, bank_days= int4, person_from_reports= int4, batch_from_reports= int4, shop_answer_hours= int4, tax_filed_by= roastery/hereabouts
+
+**message_preference**: **user_id** text, **channel** email/push, **topic** roast_days/new_coffee/openings/one_question/runs_out/at_its_best/offers, enabled bool, updated_at= timestamptz
+
+**message_sent**: **id**= int8, dedupe_key text, template text, channel email/push/sms, recipient text, order_id? →orders, provider_ref? text, opened_at? timestamptz, bounced_at? timestamptz, created_at= timestamptz
+
+**month_note**: **roastery_id** →roastery, **month** date, went_well? text, to_change? text, updated_at= timestamptz
+
+**neighborhood**: **id**= uuid, slug text, name text, kind city_area/suburb, created_at= timestamptz, market_id →market, center_lat? float8, center_lng? float8
+
+**notify_request**: **id**= uuid, listing_id →listing, email citext, marketing_consent= bool, created_at= timestamptz, notified_at? timestamptz
+
+**numbers_setting**: **roastery_id** →roastery, started_at= timestamptz, start_done_at? timestamptz, cash_floor_cents= int4, income_tax_bps? int4, sales_tax_every? month/quarter/year, sells_drinks_too= bool, drinks_cost_bps= int4, updated_at= timestamptz
+
+**opening_check**: **id**= uuid, roastery_id →roastery, sent_by text, sent_at= timestamptz, opens_at timestamptz, answer? yes/change, what_to_change? text, answered_by? text, answered_at? timestamptz
+
+**order_access_token**: **id**= uuid, checkout_id →checkout, token_hash text, expires_at timestamptz, used_at? timestamptz
+
+**order_choice**: **id**= uuid, order_id →orders, kind moved/cannot_make/returned/shop_closed/not_ready/late, options jsonb, shop_says? text, default_option text, answer_by timestamptz, chosen? text, chosen_at? timestamptz, created_at= timestamptz
+
+**order_event**: **id**= int8, order_id →orders, kind placed/scheduled/changed/moved/roasted/ready/hold_extended/handed_over/label_printed/label_cancelled/shipped/late/returned/reshipped/delivered/expired/cancelled/refunded/problem_reported/problem_decided/customer_notified/undone/shop_asked/shop_answered/batch_stopped/batch_choice, occurred_at= timestamptz, actor_kind system/customer/roastery_member, actor_user_id? text, proof? name/code/qr, note? text
+
+**order_item**: **id**= uuid, order_id →orders, product_variant_id →product_variant, name_snapshot text, unit_price_cents int4, quantity int4, roasted_on? date, grind= text
+
+**order_transfer**: **order_id** →orders, roastery_id →roastery, payout_id? →payout, amount_cents int4, card_fee_cents int4, stripe_transfer_id? text, released_at? timestamptz, created_at= timestamptz
+
+**orders**: **id**= uuid, checkout_id →checkout, roastery_id →roastery, number text, status= draft/placed/scheduled/roasted/ready/shipped/fulfilled/expired/cancelled/refunded, fulfillment pickup/shipping, roast_date? date, pickup_code? text, ship_to? jsonb, shipping_address_hash? text, tracking_number? text, subtotal_cents int4, shipping_cents= int4, tax_cents= int4, discount_cents= int4, total_cents int4, acquisition platform/roastery, order_seq first/repeat, fee_bps int4, fee_cents int4, fee_snapshot jsonb, promo_snapshot? jsonb, points_earned= int4, created_at= timestamptz, updated_at= timestamptz, user_id? text, part= int2, roast_id? →roast, pickup_name? text, ready_at? timestamptz, hold_until? date, change_until? timestamptz, fulfilled_at? timestamptz, arrives_from? date, arrives_until? date, points_used= int4, points_cents= int4, is_test= bool, placed_at? timestamptz, waits_for_address= bool, replaces_order_id? uuid, replaces_report_id? →problem_report, replaces_stop_id? →batch_stop, new_bag_on? roastery/platform, tax_filed_by= roastery/hereabouts, tax_rate_bps? int4
+
+**our_staff**: **email** citext, name text, can everything/answer_customers, passkey_since? timestamptz, added_by text, added_at= timestamptz, removed_at? timestamptz
+
+**outbound_click_daily**: **listing_id** →listing, **day** date, clicks= int4
+
+**outbox**: **id**= int8, kind text, payload jsonb, available_at= timestamptz, delivered_at? timestamptz, attempts= int4, last_error? text, created_at= timestamptz
+
+**own_customer**: **id**= uuid, roastery_id →roastery, email citext, name? text, may_write= bool, created_at= timestamptz
+
+**own_problem**: **id**= uuid, roastery_id →roastery, place counter/website/wholesale, happened_on date, kind wrong_grind/wrong_coffee/torn_bag/burnt_or_stale/late/other, product_id? →product, roasted_on? date, solved_with new_bag/money_back/sorry, cost_cents= int4, note? text, added_by text, created_at= timestamptz
+
+**ownership_transfer**: **id**= uuid, roastery_id →roastery, from_user text, to_email citext, token_hash text, expires_at timestamptz, accepted_at? timestamptz, cancelled_at? timestamptz, created_at= timestamptz
+
+**page_change**: **id**= uuid, listing_id →listing, field name/address/phone, old_value jsonb, new_value jsonb, asked_by text, already_live= bool, status= waiting/approved/refused, decided_at? timestamptz, answer? text, created_at= timestamptz
+
+**payee_memory**: **roastery_id** →roastery, **paid_to** citext, category text
+
+**payout**: **id**= uuid, roastery_id →roastery, period_start date, period_end date, amount_cents int4, stripe_payout_id? text, status= planned/sent/paid/failed, failure_note? text, arrives_on? date, created_at= timestamptz, kind= sales/sales_tax
+
+**pickup_window**: **id**= uuid, roastery_id →roastery, weekday int2, opens_local time, closes_local time
+
+**place_rate**: **roastery_id** →roastery, **place** counter/website, card_rate_bps int4, card_fixed_cents= int4, box_cents= int4, free_postage_cents= int4, updated_at= timestamptz
+
+**plan_event**: **id**= uuid, roastery_id →roastery, name text, starts_on date, ends_on? date, again= once/every_week/every_month/every_year, extra_bags= int4, product_id? →product, added_by text, created_at= timestamptz
+
+**points_ledger**: **id**= uuid, user_id text, delta int4, reason earn/redeem/expire/adjust/take_back/give_back/invite, order_id? →orders, created_at= timestamptz, expires_at? timestamptz
+
+**points_policy**: **id**= uuid, points_per_dollar_spent= int4, points_per_dollar_redeemed= int4, earn_on_zero_fee_orders= bool, earn_on_discounted_orders= bool, expiry_months= int4, effective_from= timestamptz
+
+**postage_payment**: **id**= uuid, order_id →orders, because changed/ship_instead/send_again, ship_to jsonb, amount_cents int4, stripe_payment_intent_id? text, status= open/paid/failed, created_at= timestamptz, paid_at? timestamptz
+
+**postal_area**: **country**= bpchar, **postal_code** text, city text, region text, lat float8, lng float8, neighborhood_id? →neighborhood
+
+**posting**: **id**= uuid, journal_entry_id →journal_entry, account_id →account, amount_cents int8
+
+**prepared_shop**: **roastery_id** →roastery, prepared_by text, visited_on date, sent_to? citext, token_hash? text, message? text, sent_at? timestamptz, opened_at? timestamptz, checked= jsonb, finished_at? timestamptz, created_at= timestamptz
+
+**price_change**: **id**= int8, product_variant_id →product_variant, roastery_id →roastery, old_cents int4, new_cents int4, changed_by? text, changed_at= timestamptz
+
+**problem_report**: **id**= uuid, order_id →orders, reported_by? text, reason late/not_here/damaged_box/came_back_address/came_back_carrier/shop_closed/not_ready/not_found/given_to_someone_else/wrong_coffee/wrong_grind/missing_bag/too_little/torn_bag/old_date/burnt_or_stale/bad_smell_or_mold/foreign_object/not_my_taste/felt_ill/charged_twice/refund_missing/discount_missing, bags= int4, note? text, photo_keys= _text, wants new_bag/refund/ship_again/more_days/answer, amount_cents int4, status= tip_given/waits_for_photo/waits_for_customer/waits_for_shop/calling/open/approved/declined/second_look/closed, decided_by? text, decided_at? timestamptz, answer? text, cost_on? roastery/platform/carrier/customer/nobody, roastery_disagrees_note? text, roastery_disagreed_at? timestamptz, created_at= timestamptz, order_item_id? →order_item, product_id? →product, roasted_on? date, answers= jsonb, call_phone? text, first_answer_at? timestamptz, roastery_agreed_at? timestamptz, roastery_photo_keys= _text
+
+**product**: **id**= uuid, roastery_id →roastery, slug text, name text, kind= coffee/set, status= draft/published/archived, description? text, origin? text, process? text, variety? text, tasting_notes= _text, roast_level? light/medium/dark, season_ends_on? date, import_source? shopify_feed/shopify/square/squarespace/wix/woocommerce/csv/label_photo, import_ref? text, created_at= timestamptz, updated_at= timestamptz, flavor_family? fruity_bright/chocolate_nutty/bold_dark, producer? text, grown_at? text, sale_state= on_sale/sold_out/season_over, sort_order= int4, is_decaf= bool, is_organic= bool, organic_paper_id? →roastery_license, is_flavored= bool, ingredients? text, allergens? text, harvest? text, best_from_day? int2, best_until_day? int2, max_bags_per_roast? int4, on_sale_from? date, on_sale_until? date, last_changed_by? text, published_at? timestamptz
+
+**product_photo**: **id**= uuid, product_id →product, file_key text, alt text, sort_order= int4, source= roastery/our_visit/import, status= ready/turned_away, turned_away_reason? text_in_picture/not_yours/too_small/not_coffee
+
+**product_roast_day**: **product_id** →product, **roast_schedule_id** →roast_schedule
+
+**product_set_item**: **set_id** →product, **product_id** →product, grams int4, sort_order= int4
+
+**product_variant**: **id**= uuid, product_id →product, size_label text, grams? int4, price_cents int4, available= bool, sku? text, ready_quantity= int4, ready_roasted_on? date, grinds= _text, sort_order= int4
+
+**promo_redemption**: **id**= uuid, promo_rule_id →promo_rule, order_id →orders, roastery_id →roastery, user_id? text, email? citext, card_fingerprint? text, shipping_address_hash? text, amount_cents int4, created_at= timestamptz, given_back_at? timestamptz
+
+**promo_rule**: **id**= uuid, code text, kind first_order_at_roastery, amount_cents? int4, percent_bps? int4, funded_by= platform/roastery/split, requires_platform_first_order= bool, cap_to_platform_fee= bool, display= instant/shipping_credit/points, roastery_id? →roastery, active= bool, starts_at= timestamptz, ends_at? timestamptz, market_id? →market
+
+**receipt**: **id**= uuid, roastery_id →roastery, file_key text, came_by photo/email/upload, from_whom? text, was_read= jsonb, status= waiting/used/not_a_cost, keep_until date, created_at= timestamptz
+
+**refund**: **id**= uuid, order_id →orders, problem_report_id? →problem_report, amount_cents int4, reason cancelled/cannot_make/moved/problem/taste/not_arrived/goodwill/batch_stopped/charged_twice/discount/became_pickup, stripe_refund_id? text, status= waiting/sent/arrived/failed, statement_by date, created_by text, created_at= timestamptz, undoes_sale bool, coffee_cents int4, ours_cents= int4, tax_cents= int4, shipping_cents= int4, postage_payment_id? →postage_payment, fee_back_cents= int4, card_fee_back_cents= int4, look= int2
+
+**regular_cost**: **id**= uuid, roastery_id →roastery, name text, category green/bags_labels/rent/wages/power_gas/repairs/software/phone_internet/cleaning/accountant/insurance/license/postage/equipment/marketing/other/loan_interest/loan_payback/owner_pay/sales_tax/income_tax, amount_cents int4, every week/month/quarter/year, next_on date, starts_on? date, ended_on? date, created_at= timestamptz
+
+**regular_message**: **id**= uuid, roastery_id →roastery, own_customer_id? →own_customer, user_id? text, email_hash text, body text, with_usual_order= bool, sent_by text, sent_at= timestamptz
+
+**review_step**: **id**= uuid, roastery_id →roastery, week_start date, kind order_green/sales_tax/income_tax/tax_rate/license/page_date/cash_tight/renewal/season/batch_loss/problem_pattern/quiet_regulars/raise_price/menu_order/two_pound/coffee_set/bill_jumped/make_it_exact, about= text, due_on? date, detail jsonb, worth_cents? int4, answer? done/not_now/gone, answered_at? timestamptz, show_again_on? date
+
+**roast**: **id**= uuid, roastery_id →roastery, roast_on date, cutoff_at timestamptz, pickup_from timestamptz, max_bags? int4, status= open/closed/roasted/cancelled, moved_from? date, roasted_at? timestamptz, roasted_by? text, created_at= timestamptz, roast_schedule_id? →roast_schedule, boxes_leave_at? timestamptz, is_extra= bool, move_reason? repair/illness/green_late/other, move_note? text
+
+**roast_batch**: **id**= uuid, roastery_id →roastery, product_id →product, roast_id? →roast, batch_number= int2, roasted_at timestamptz, green_lb numeric, roasted_lb numeric, comes_from= typed/file, external_id? text, note? text, weighed_by text, created_at= timestamptz
+
+**roast_extra_line**: **id**= uuid, roast_id →roast, product_id →product, grams int4, note? text, added_by text, created_at= timestamptz
+
+**roast_product**: **roast_id** →roast, **product_id** →product
+
+**roast_schedule**: **id**= uuid, roastery_id →roastery, weekday int2, cutoff_local time, cutoff_days_before= int2, pickup_days_after= int2, pickup_from_local= time, max_bags? int4, every_weeks= int2, first_on? date, boxes_leave_days_after= int2, boxes_leave_local? time
+
+**roasted_count**: **id**= uuid, roastery_id →roastery, product_variant_id →product_variant, counted_on date, bags int4, counted_by text
+
+**roaster_machine**: **roastery_id** →roastery, name? text, largest_batch_lb numeric, smallest_batch_lb numeric, batches_an_hour= numeric, batches_a_day= int2, updated_at= timestamptz
+
+**roastery**: **id**= uuid, slug text, name text, status= page_only/onboarding/active/paused/offboarded, stripe_account_id? text, payouts_enabled= bool, pickup_enabled= bool, ships= bool, free_shipping_threshold_cents? int4, timezone text, created_at= timestamptz, updated_at= timestamptz, market_id →market, pickup_proof= name/code, story? text, pickup_note? text, legal_name? text, legal_address? text, pause_reason? text, paused_at? timestamptz, paused_until? date, accepts_orders= bool, claimed_at? timestamptz, claimed_by? text, tax_account? text, held_because? license_ran_out/agreement_missing/details_unconfirmed/bank_missing/us, takes_orders= bool, link_name? text
+
+**roastery_agreement**: **id**= uuid, roastery_id →roastery, version →agreement_version, signed_by text, signed_name text, signed_title text, signed_at= timestamptz, fee_plan_id →fee_plan, fee_plan_months? int2
+
+**roastery_alert**: **roastery_id** →roastery, **user_id** text, **topic** new_order_each/new_orders_daily/browser_sound/pickup_waiting/problem/monday_review/order_green/bank_low/batch_loss/tax_date/regular_quiet/green_price/season_dates, enabled bool, updated_at= timestamptz
+
+**roastery_fee_assignment**: **id**= uuid, roastery_id →roastery, fee_plan_id →fee_plan, starts_at timestamptz, ends_at? timestamptz, told_at? timestamptz
+
+**roastery_follow**: **user_id** text, **roastery_id** →roastery, roast_days= bool, new_coffee= bool, favorite= bool, created_at= timestamptz
+
+**roastery_license**: **id**= uuid, roastery_id →roastery, kind retail_food/wholesale_food/renewal_receipt/organic, number text, file_key text, valid_until? date, status= pending/approved/rejected, decided_note? text, decided_at? timestamptz, created_at= timestamptz
+
+**roastery_member**: **roastery_id** →roastery, **user_id** text, role owner/manager/staff/accountant, created_at= timestamptz, sees_review= bool, answers_customers= bool
+
+**roastery_notice**: **roastery_id** →roastery, given_by text, given_at= timestamptz, last_order_on date, remove_listing= bool, feedback? text, withdrawn_at? timestamptz
+
+**sales_tax_rate**: **id**= uuid, region text, town text, kind groceries/general, rate_bps int4, valid_from date, source_url text, checked_on date
+
+**sales_tax_rule**: **id**= uuid, region text, valid_from date, due_day int2, monthly_above_cents int4, quarterly_above_cents int4, on_time_discount_bps= int4, on_time_cap_cents= int4, marketplace_from_cents int4, source_url text, checked_on date
+
+**sales_total**: **id**= uuid, roastery_id →roastery, place counter/website/wholesale/other, what= coffee/drinks_and_food/goods, starts_on date, ends_on date, amount_cents int4, bags? int4, typed_by text, updated_at= timestamptz
+
+**saved_address**: **id**= uuid, user_id text, label? text, recipient text, street text, unit? text, city text, region text, postal_code text, note? text, checked= ok/unit_missing/overruled/unknown, is_default= bool, created_at= timestamptz
+
+**saved_answer**: **id**= uuid, about text, body text, times_used= int4, updated_at= timestamptz
+
+**shelf_bag**: **id**= uuid, user_id text, order_item_id? →order_item, product_id? →product, coffee_name text, roaster_name text, roasted_on date, grams int4, cups_left numeric, runs_out_on? date, state= open/frozen/finished/given_away, would_buy_again? bool, note? text, finished_at? timestamptz, created_at= timestamptz
+
+**shipment**: **id**= uuid, order_id →orders, carrier= text, service text, label_ref? text, tracking_number? text, grams? int4, postage_cents int4, postage_paid_by customer/roastery/platform, status= buying/label/in_transit/late/delivered/returning/returned/cancelled, expected_on? date, first_scan_at? timestamptz, delivered_at? timestamptz, return_reason? text, created_at= timestamptz
+
+**shipping_estimate**: **roastery_id** →roastery, **up_to_grams** int4, price_cents int4, days_min int2, days_max int2, looked_up_on date
+
+**shop_question**: **id**= uuid, problem_report_id →problem_report, roastery_id →roastery, asked_at= timestamptz, answer_by timestamptz, answer? mixed_up/still_here/was_here/no_answer, note? text, answered_by? text, answered_at? timestamptz
+
+**staff_invite**: **id**= uuid, roastery_id →roastery, email citext, role owner/manager/staff/accountant, token_hash text, invited_by text, expires_at timestamptz, accepted_at? timestamptz, created_at= timestamptz
+
+**store_change**: **id**= uuid, roastery_id →roastery, product_id? →product, import_ref text, kind price/sold_out/back/new_coffee/gone, here? jsonb, there jsonb, status= waiting/taken/not_now/outdated, decided_by? text, decided_at? timestamptz, found_at= timestamptz
+
+**store_link**: **roastery_id** →roastery, kind= shopify_feed, url text, looks_every_night= bool, take_price_up_to_cents? int4, last_looked_at? timestamptz, last_error? text, created_at= timestamptz
+
+**stripe_customer**: **user_id** text, stripe_customer_id text, created_at= timestamptz
+
+**subscription**: **id**= uuid, user_id text, roastery_id →roastery, product_variant_id →product_variant, quantity int4, grind= text, every_weeks int4, fulfillment pickup/shipping, address_id? →saved_address, payment_method_ref text, status= active/paused/stopped, paused_until? date, agreed_terms jsonb, agreed_at= timestamptz, stopped_at? timestamptz
+
+**subscription_turn**: **id**= uuid, subscription_id →subscription, roast_on date, charge_at timestamptz, status= planned/skipped/charged/card_failed/sold_out, told_at? timestamptz, order_id? →orders
+
+**supplier**: **id**= uuid, roastery_id →roastery, name text, contact? text, email? citext, lead_days= int2, pay_when= on_order/on_arrival/net_15/net_30, created_at= timestamptz
+
+**support_access**: **id**= uuid, roastery_id →roastery, granted_by text, granted_at= timestamptz, until_at timestamptz, revoked_at? timestamptz
+
+**support_message**: **id**= int8, thread_id →support_thread, author customer/us/roastery, author_id? text, body text, created_at= timestamptz
+
+**support_thread**: **id**= uuid, user_id? text, email? citext, order_id? →orders, roastery_id? →roastery, about text, status= open/answered/closed, created_at= timestamptz
+
+**switch**: **key** text, enabled bool, value? text, changed_by= text, changed_at= timestamptz
+
+**taste_answer**: **order_item_id** →order_item, roastery_id →roastery, product_id →product, user_id? text, again bool, because? too_sour/too_bitter/too_dark/too_light/tasted_old, answered_at= timestamptz
+
+**taste_profile**: **user_id** text, flavor_family? fruity_bright/chocolate_nutty/bold_dark, brew_method? pour_over/espresso/french_press/cold_brew, bag_lasts_days? int4, with_milk? bool, updated_at= timestamptz
+
+**tax_aside**: **id**= uuid, roastery_id →roastery, kind put_aside/paid, on_date date, amount_cents int4, for_due_date? date, added_by text, created_at= timestamptz
+
+**tax_filing**: **id**= uuid, roastery_id →roastery, period_start date, period_end date, due_on date, sheet jsonb, filed_on? date, paid_cents? int4, confirmation? text
+
+**tax_year**: **roastery_id** →roastery, **year** int2, tax_paid_cents? int4, miles? int4, home_office_sqft? int4, sent_at? timestamptz
+
+**timeline_note**: **id**= uuid, roastery_id →roastery, on_date date, about weather/price/event/holiday/broken/other, body text, every_year= bool, added_by text, created_at= timestamptz
+
+**waitlist**: **id**= uuid, kind product_back/roastery_back/area_opens/region_ships/search_match/home_roaster, product_id? →product, roastery_id? →roastery, query? text, email citext, created_at= timestamptz, notified_at? timestamptz
+
+**weekly_review**: **roastery_id** →roastery, **week_start** date, **edition**= int2, numbers jsonb, missing= _text, prepared_at= timestamptz, opened_at? timestamptz, finished_at? timestamptz
+
+**wholesale_customer**: **id**= uuid, roastery_id →roastery, name text, email? citext, sells_it_on= bool, resale_certificate= missing/asked/have, certificate_from? date, certificate_key? text, created_at= timestamptz
+
+**wholesale_invoice**: **id**= uuid, roastery_id →roastery, wholesale_customer_id →wholesale_customer, number text, issued_on date, due_on date, amount_cents int4, paid_on? date, created_at= timestamptz
+
+**wholesale_taxed**: **wholesale_customer_id** →wholesale_customer, roastery_id →roastery, **period_start** date, amount_cents int4, typed_by text

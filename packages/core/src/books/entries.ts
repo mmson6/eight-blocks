@@ -1,0 +1,180 @@
+import { type Cents, cents } from "../shared/money";
+
+// Every movement of money is one entry whose lines sum to zero (docs/ARCHITECTURE.md, "The books"). A line is
+// positive for a debit and negative for a credit. The database refuses an entry that does not balance.
+
+export type Account =
+  | "stripe_clearing"
+  | "our_bank"
+  | "roastery_payable"
+  | "sales_tax_for_shops"
+  | "sales_tax_payable"
+  | "postage_payable"
+  | "postage_difference"
+  | "owed_to_customers"
+  | "points_liability"
+  | "commission_revenue"
+  | "carrier_claims"
+  | "processing_fees"
+  | "promo_expense"
+  | "refund_expense"
+  | "dispute_costs";
+
+/** These two have a page of their own for each shop. */
+export const ACCOUNTS_OF_A_SHOP: readonly Account[] = ["roastery_payable", "sales_tax_for_shops"];
+
+export interface Line {
+  readonly account: Account;
+  readonly amount: Cents;
+}
+
+export interface Entry {
+  readonly kind: EntryKind;
+  readonly lines: readonly Line[];
+}
+
+export type EntryKind =
+  | "order_paid"
+  | "refund"
+  | "refund_came_back"
+  | "new_bag"
+  | "postage_paid"
+  | "postage_back"
+  | "label"
+  | "label_cancelled"
+  | "stripe_fee"
+  | "payout"
+  | "tax_payout"
+  | "carrier_paid"
+  | "dispute"
+  | "correction";
+
+/** Builds an entry, leaves out lines of nothing, and refuses one that does not balance. */
+export function entry(kind: EntryKind, lines: Partial<Record<Account, number>>): Entry {
+  const kept = (Object.entries(lines) as [Account, number][]).filter(([, amount]) => amount !== 0);
+  const sum = kept.reduce((total, [, amount]) => total + amount, 0);
+  if (sum !== 0) throw new RangeError(`The books do not balance: "${kind}" is off by ${sum}`);
+  return { kind, lines: kept.map(([account, amount]) => ({ account, amount: cents(amount) })) };
+}
+
+/** Who sends the sales tax to the state decides on which account it waits. */
+const taxAccount = (filedBy: "roastery" | "hereabouts"): Account =>
+  filedBy === "roastery" ? "sales_tax_for_shops" : "sales_tax_payable";
+
+export interface PaidMoney {
+  readonly coffee: Cents;
+  /** Our discount and the points: we pay them to the shop. */
+  readonly ours: Cents;
+  readonly shipping: Cents;
+  readonly tax: Cents;
+  readonly commission: Cents;
+  readonly cardFee: Cents;
+  readonly taxFiledBy: "roastery" | "hereabouts";
+}
+
+/** What the customer pays. */
+export const totalOf = (o: Pick<PaidMoney, "coffee" | "ours" | "shipping" | "tax">): Cents =>
+  cents(o.coffee - o.ours + o.shipping + o.tax);
+
+/** What the shop gets for the coffee. */
+export const shopGets = (o: Pick<PaidMoney, "coffee" | "commission" | "cardFee">): Cents =>
+  cents(o.coffee - o.commission - o.cardFee);
+
+export function orderPaid(o: PaidMoney): Entry {
+  return entry("order_paid", {
+    stripe_clearing: totalOf(o),
+    promo_expense: o.ours,
+    roastery_payable: -shopGets(o),
+    [taxAccount(o.taxFiledBy)]: -o.tax,
+    commission_revenue: -o.commission,
+    processing_fees: -o.cardFee,
+    postage_payable: -o.shipping,
+  });
+}
+
+export interface RefundMoney {
+  readonly coffee: Cents;
+  readonly ours: Cents;
+  readonly tax: Cents;
+  readonly shipping: Cents;
+  readonly amount: Cents;
+  readonly taxFiledBy: "roastery" | "hereabouts";
+  /**
+   * The sale is undone (cancelled in time, or the shop's mistake): the shop gives back what it got. Null: the
+   * shop did nothing wrong and keeps its money, and we pay.
+   */
+  readonly undone: { readonly commission: Cents; readonly cardFee: Cents } | null;
+  /** The label was bought already, so the postage is gone. Whoever was at fault carries it. */
+  readonly postageIsSpent: boolean;
+}
+
+export function refundPaid(r: RefundMoney): Entry {
+  if (r.undone === null) {
+    return entry("refund", {
+      stripe_clearing: -r.amount,
+      promo_expense: -r.ours,
+      refund_expense: r.coffee + r.tax + (r.postageIsSpent ? r.shipping : 0),
+      postage_payable: r.postageIsSpent ? 0 : r.shipping,
+    });
+  }
+  const fromShop = r.coffee - r.undone.commission - r.undone.cardFee;
+  return entry("refund", {
+    stripe_clearing: -r.amount,
+    promo_expense: -r.ours,
+    roastery_payable: fromShop + (r.postageIsSpent ? r.shipping : 0),
+    [taxAccount(r.taxFiledBy)]: r.tax,
+    commission_revenue: r.undone.commission,
+    processing_fees: r.undone.cardFee,
+    postage_payable: r.postageIsSpent ? 0 : r.shipping,
+  });
+}
+
+/** A refund whose card is closed: the money is at Stripe again, and it still belongs to the customer. */
+export const refundCameBack = (amount: Cents): Entry =>
+  entry("refund_came_back", { stripe_clearing: amount, owed_to_customers: -amount });
+
+/** `newBagMoney` says what the shop gets and why. */
+export const newBag = (shopGetsCents: Cents, because: "its_price" | "commission_back"): Entry =>
+  entry("new_bag", {
+    [because === "its_price" ? "refund_expense" : "commission_revenue"]: shopGetsCents,
+    roastery_payable: -shopGetsCents,
+  });
+
+/** Postage that is paid later is a payment of its own. We carry its card fee. */
+export const postagePaid = (amount: Cents): Entry =>
+  entry("postage_paid", { stripe_clearing: amount, postage_payable: -amount });
+
+/**
+ * A label is bought from our balance at the label service. The customer has paid `paidByCustomer` for it. What it
+ * costs more is the shop's (its free shipping, its mistake) or ours.
+ */
+export function labelBought(o: {
+  readonly price: Cents;
+  readonly paidByCustomer: Cents;
+  readonly restIsOn: "roastery" | "platform";
+}): Entry {
+  const covered = Math.min(o.price, o.paidByCustomer);
+  const rest = o.price - covered;
+  return entry("label", {
+    our_bank: -o.price,
+    postage_payable: o.paidByCustomer,
+    // The customer never pays more than the label costs, but a box can turn out lighter.
+    postage_difference: covered - o.paidByCustomer + (o.restIsOn === "platform" ? rest : 0),
+    roastery_payable: o.restIsOn === "roastery" ? rest : 0,
+  });
+}
+
+/** Money leaves for the shop's bank. */
+export const payoutSent = (amount: Cents): Entry =>
+  entry("payout", { roastery_payable: amount, stripe_clearing: -amount });
+
+export const taxPayoutSent = (amount: Cents): Entry =>
+  entry("tax_payout", { sales_tax_for_shops: amount, stripe_clearing: -amount });
+
+/** What Stripe took from one payment. */
+export const stripeFee = (amount: Cents): Entry =>
+  entry("stripe_fee", { processing_fees: amount, stripe_clearing: -amount });
+
+/** The carrier paid for a box it lost. */
+export const carrierPaid = (amount: Cents): Entry =>
+  entry("carrier_paid", { our_bank: amount, carrier_claims: -amount });

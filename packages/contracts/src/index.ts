@@ -3,6 +3,7 @@ import { z } from "zod";
 // Request and response shapes shared by the API and its clients.
 // The API validates with these; the OpenAPI document is generated from them.
 
+export * from "./endpoint";
 export * from "./errors";
 
 export const Acquisition = z.enum(["platform", "roastery"]);
@@ -13,6 +14,8 @@ export const ErrorResponse = z.object({
     /** One of ERROR_STATUS. A string here, because an old app has to live with a new code. */
     code: z.string(),
     message: z.string(),
+    /** What the code brings along: `allowedActions`, the new total, the next roast. */
+    details: z.record(z.string(), z.unknown()).optional(),
   }),
 });
 export type ErrorResponse = z.infer<typeof ErrorResponse>;

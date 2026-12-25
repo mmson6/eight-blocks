@@ -1,11 +1,12 @@
-import { randomBytes } from "node:crypto";
+import { createHash, randomBytes } from "node:crypto";
+import { readdirSync, readFileSync } from "node:fs";
 import path from "node:path";
 import pg from "pg";
 
 export const MIGRATIONS_DIR = path.resolve(import.meta.dirname, "../../../db/migrations");
 
 export interface TempDatabase {
-  /** Connection string of the new, empty database. */
+  /** Connection string of the new database, as its owner. */
   readonly url: string;
   drop(): Promise<void>;
 }
@@ -15,15 +16,65 @@ export interface TempDatabase {
  * Tests that need Postgres read DATABASE_URL and skip themselves when it is not set.
  */
 export async function createTempDatabase(adminUrl: string): Promise<TempDatabase> {
-  const name = `hb_test_${randomBytes(6).toString("hex")}`;
+  return fromTemplate(adminUrl, null);
+}
 
-  await withAdmin(adminUrl, (c) => c.query(`create database ${name}`));
+/**
+ * The same with all migrations in it. The first test file builds a template, every other one copies it,
+ * which takes a tenth of a second. A changed migration makes a new template.
+ */
+export async function createMigratedDatabase(adminUrl: string): Promise<TempDatabase> {
+  const files = readdirSync(MIGRATIONS_DIR)
+    .filter((f) => /^\d{4}_.+\.sql$/.test(f))
+    .sort()
+    .map((f) => readFileSync(path.join(MIGRATIONS_DIR, f), "utf8"));
+  const hash = createHash("sha256").update(files.join("\n--\n")).digest("hex").slice(0, 12);
+  const template = `hb_template_${hash}`;
 
+  await withAdmin(adminUrl, async (c) => {
+    await c.query("select pg_advisory_lock(7788992)");
+    try {
+      const found = await c.query("select 1 from pg_database where datname = $1 and datistemplate", [
+        template,
+      ]);
+      if (found.rowCount === 1) return;
+      const old = await c.query<{ datname: string }>(
+        "select datname from pg_database where datname like 'hb\\_template\\_%'",
+      );
+      for (const { datname } of old.rows) {
+        await c.query(`alter database ${datname} is_template false`);
+        await c.query(`drop database ${datname} with (force)`);
+      }
+      await c.query(`create database ${template}`);
+      const inside = new pg.Client({ connectionString: urlOf(adminUrl, template) });
+      await inside.connect();
+      try {
+        for (const sql of files) await inside.query(`begin; ${sql}; commit;`);
+      } finally {
+        await inside.end();
+      }
+      await c.query(`alter database ${template} is_template true`);
+    } finally {
+      await c.query("select pg_advisory_unlock(7788992)");
+    }
+  });
+  return fromTemplate(adminUrl, template);
+}
+
+function urlOf(adminUrl: string, database: string): string {
   const url = new URL(adminUrl);
-  url.pathname = `/${name}`;
+  url.pathname = `/${database}`;
+  return url.toString();
+}
+
+async function fromTemplate(adminUrl: string, template: string | null): Promise<TempDatabase> {
+  const name = `hb_test_${randomBytes(6).toString("hex")}`;
+  await withAdmin(adminUrl, (c) =>
+    c.query(`create database ${name}${template ? ` template ${template}` : ""}`),
+  );
 
   return {
-    url: url.toString(),
+    url: urlOf(adminUrl, name),
     drop: () =>
       withAdmin(adminUrl, async (c) => {
         // A pg pool reports "ended" slightly before its sockets are really closed. Wait for the
@@ -53,8 +104,9 @@ async function withAdmin(adminUrl: string, run: (client: pg.Client) => Promise<u
 
 /**
  * Creates (once per cluster) a login shaped like the API's production login: it owns nothing
- * and inherits nothing, and may only switch into hb_app, hb_system or hb_numbers. Call it after the
- * migrations have run, because those create the group roles.
+ * and may only switch into hb_app, hb_system or hb_numbers. The one thing it holds all the time is
+ * hb_auth, the tables of the sign-in library (migration 0009). Call it after the migrations have run,
+ * because those create the group roles.
  * Returns the connection string for `databaseUrl` as that login.
  */
 export async function ensureApiLogin(adminUrl: string, databaseUrl: string): Promise<string> {
@@ -68,6 +120,7 @@ export async function ensureApiLogin(adminUrl: string, databaseUrl: string): Pro
         await c.query(`create role ${NAME} login noinherit password '${NAME}'`);
       }
       await c.query(`grant hb_app, hb_system, hb_numbers to ${NAME}`);
+      await c.query(`grant hb_auth to ${NAME} with inherit true`);
     } finally {
       await c.query("select pg_advisory_unlock(7788991)");
     }

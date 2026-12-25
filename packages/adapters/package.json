@@ -9,10 +9,12 @@
   "scripts": {
     "typecheck": "tsc --noEmit",
     "test": "vitest run",
-    "migrate": "tsx src/postgres/migrate-cli.ts"
+    "migrate": "tsx src/postgres/migrate-cli.ts",
+    "schema": "tsx src/postgres/generate-schema-cli.ts && biome check --write src/postgres/schema.ts"
   },
   "dependencies": {
     "@hereabouts/core": "workspace:*",
+    "better-auth": "1.7.32",
     "kysely": "^0.29.10",
     "pg": "^8.23.1"
   },

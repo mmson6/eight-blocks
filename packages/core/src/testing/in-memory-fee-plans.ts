@@ -1,4 +1,4 @@
-import type { FeePlanReader } from "../pricing/ports";
+import type { FeePlanReader } from "../ports/fee-plan-reader";
 import type { Acquisition, FeeAssignment, FeePlan, OrderSeq, PricingData } from "../pricing/types";
 
 type RuleSeed = readonly [Acquisition, OrderSeq | "any", number];
