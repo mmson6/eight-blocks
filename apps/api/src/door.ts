@@ -36,6 +36,7 @@ const SHOP_ROLES: Readonly<Partial<Record<Door, readonly Role[]>>> = {
   staff: ["owner", "manager", "staff"],
   manager: ["owner", "manager"],
   owner: ["owner"],
+  member: ["owner", "manager", "staff", "accountant"],
   numbers: ["owner", "manager", "accountant"],
 };
 
@@ -74,6 +75,7 @@ export async function enter(app: App, door: Door, request: FastifyRequest): Prom
     case "staff":
     case "manager":
     case "owner":
+    case "member":
     case "numbers": {
       if (!me) throw new Refused("sign_in");
       const at = params.shop ? await app.people.workAt(me.userId, params.shop) : null;

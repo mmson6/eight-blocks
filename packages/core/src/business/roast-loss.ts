@@ -3,6 +3,9 @@ export interface Batch {
   readonly roastedLb: number;
 }
 
+/** What a roast usually loses, until the shop has weighed its own batches (docs/NUMBERS.md, "Loss"). */
+export const LOSS_OF_LEVEL_BPS = { light: 1200, medium: 1500, dark: 2000 } as const;
+
 /** Weight lost in one batch, in basis points. 1520 = 15.2%. */
 export function lossOf(batch: Batch): number {
   if (batch.greenLb <= 0 || batch.roastedLb < 0 || batch.roastedLb > batch.greenLb) {

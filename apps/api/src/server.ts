@@ -23,6 +23,7 @@ import { findingRoutes } from "./routes/finding";
 import { machineRoutes } from "./routes/machines";
 import { opsRoutes } from "./routes/ops";
 import { orderRoutes } from "./routes/orders";
+import { workRoutes } from "./routes/work";
 
 declare module "fastify" {
   interface FastifyInstance {
@@ -172,6 +173,7 @@ export async function buildServer({ app, close, logger }: BuildServerOptions) {
   accountRoutes(open, app);
   buyingRoutes(open, app);
   orderRoutes(open, app);
+  workRoutes(open, app);
 
   server.get("/openapi.json", { schema: { hide: true } }, () => server.swagger());
   server.addHook("onClose", close);

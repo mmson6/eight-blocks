@@ -215,4 +215,10 @@ export interface Asks {
   isStopped(link: StopLink): Promise<boolean>;
   stop(link: StopLink, at: Date): Promise<void>;
   startAgain(link: StopLink): Promise<void>;
+  /** Everybody who still waits for this. */
+  whoWaitsFor(
+    what:
+      | { readonly about: "roastery_back"; readonly roasteryId: string }
+      | { readonly about: "product_back"; readonly productId: string },
+  ): Promise<{ readonly id: string; readonly email: string }[]>;
 }

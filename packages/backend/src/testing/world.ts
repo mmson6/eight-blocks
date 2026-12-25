@@ -403,6 +403,18 @@ export class World {
         .execute();
     }
 
+    if (sample.machine) {
+      await this.db
+        .insertInto("roaster_machine")
+        .values({
+          roastery_id: roastery.id,
+          name: sample.machine.name,
+          largest_batch_lb: sample.machine.largestLb,
+          smallest_batch_lb: sample.machine.smallestLb,
+        })
+        .execute();
+    }
+
     await this.db.updateTable("roastery").set({ status: "active" }).where("id", "=", roastery.id).execute();
     await this.db
       .transaction()

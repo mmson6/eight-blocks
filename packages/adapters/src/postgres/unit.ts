@@ -13,6 +13,7 @@ import { problemStore, stopStore } from "./stores/problems";
 import { postageStore, refundStore } from "./stores/refunds";
 import { roastStore } from "./stores/roasts";
 import { shoppingStore } from "./stores/shopping";
+import { shopStore, testOrderStore } from "./stores/shops";
 import { talkStore, uploadStore } from "./stores/talks";
 
 export interface UnitDeps {
@@ -45,6 +46,8 @@ export function makeTx(trx: Scoped, who: Who, clock: Clock, secrets: Secrets): T
     checkouts: checkoutStore(trx, secrets),
     orders: orderStore(trx, now),
     choices: choiceStore(trx),
+    shops: shopStore(trx, who),
+    tests: testOrderStore(trx, who, secrets),
     refunds: refundStore(trx),
     postage: postageStore(trx),
     roasts: roastStore(trx, now),

@@ -1,0 +1,225 @@
+import { NotFound, type Shops, type TestOrders, type Who } from "@hereabouts/core";
+import { sql } from "kysely";
+import type { Scoped } from "../actor";
+import { asSystem } from "../roles";
+
+/** Whether this person works there is asked by the database itself, before anything is written with more rights. */
+export async function mustWorkAt(
+  trx: Scoped,
+  who: Who,
+  roasteryId: string,
+  as: "staff" | "manager" | "owner" = "staff",
+): Promise<void> {
+  if (who.kind === "system") return;
+  const { rows } = await sql<{ yes: boolean }>`
+    select ${roasteryId}::uuid = any (app_roastery_ids(${as})) as yes`.execute(trx);
+  if (rows[0]?.yes !== true) throw new NotFound("roastery");
+}
+
+export function shopStore(trx: Scoped, who: Who): Shops {
+  return {
+    async get(id) {
+      await mustWorkAt(trx, who, id);
+      return asSystem(trx, async () => {
+        const r = await trx
+          .selectFrom("roastery")
+          .select(["id", "name", "status", "timezone"])
+          .where("id", "=", id)
+          .forUpdate()
+          .executeTakeFirst();
+        if (!r) throw new NotFound("roastery");
+        return { id: r.id, name: r.name, status: r.status, timeZone: r.timezone };
+      });
+    },
+
+    async pause(id, { at, until, note }) {
+      await mustWorkAt(trx, who, id, "manager");
+      await asSystem(trx, () =>
+        trx
+          .updateTable("roastery")
+          .set({
+            status: "paused",
+            paused_at: at,
+            paused_until: until,
+            pause_reason: note,
+            pause_reminded_at: null,
+          })
+          .where("id", "=", id)
+          .where("status", "=", "active")
+          .execute(),
+      );
+    },
+
+    async resume(id) {
+      await mustWorkAt(trx, who, id, "manager");
+      await asSystem(trx, () =>
+        trx
+          .updateTable("roastery")
+          .set({
+            status: "active",
+            paused_at: null,
+            paused_until: null,
+            pause_reason: null,
+            pause_reminded_at: null,
+          })
+          .where("id", "=", id)
+          .where("status", "=", "paused")
+          .execute(),
+      );
+    },
+
+    paused: () =>
+      asSystem(trx, async () => {
+        const rows = await trx
+          .selectFrom("roastery")
+          .select(["id", "timezone", "paused_at", "paused_until", "pause_reminded_at"])
+          .where("status", "=", "paused")
+          .execute();
+        return rows.flatMap((r) =>
+          r.paused_at
+            ? [
+                {
+                  id: r.id,
+                  timeZone: r.timezone,
+                  at: r.paused_at,
+                  until: r.paused_until,
+                  remindedAt: r.pause_reminded_at,
+                },
+              ]
+            : [],
+        );
+      }),
+
+    reminded: (id, at) =>
+      asSystem(trx, async () => {
+        await trx.updateTable("roastery").set({ pause_reminded_at: at }).where("id", "=", id).execute();
+      }),
+  };
+}
+
+export function testOrderStore(trx: Scoped, who: Who, secrets: { code(length: number): string }): TestOrders {
+  return {
+    openAt: (roasteryId) =>
+      asSystem(trx, async () => {
+        const o = await trx
+          .selectFrom("orders")
+          .select("number")
+          .where("roastery_id", "=", roasteryId)
+          .where("is_test", "=", true)
+          .orderBy("created_at", "desc")
+          .limit(1)
+          .executeTakeFirst();
+        return o?.number ?? null;
+      }),
+
+    async place({ by, coffee, size, roast, at }) {
+      const { shop } = coffee;
+      await mustWorkAt(trx, who, shop.id, "manager");
+      return asSystem(trx, async () => {
+        const person = await trx
+          .selectFrom("auth_user")
+          .select("name")
+          .where("id", "=", by)
+          .executeTakeFirst();
+        const c = await trx
+          .insertInto("checkout")
+          .values({ user_id: by, status: "paid", total_cents: 0, created_at: at, paid_at: at })
+          .returning(["id", "number"])
+          .executeTakeFirstOrThrow();
+        const get = shop.pickup || !shop.ships ? ("pickup" as const) : ("shipping" as const);
+        const number = `HB-${c.number}`;
+        const order = await trx
+          .insertInto("orders")
+          .values({
+            checkout_id: c.id,
+            user_id: by,
+            roastery_id: shop.id,
+            number,
+            status: "placed",
+            fulfillment: get,
+            roast_id: roast?.id ?? null,
+            roast_date: roast?.roastOn ?? null,
+            change_until: roast?.orderBy ?? null,
+            pickup_code: secrets.code(4),
+            pickup_name: person?.name || "Test",
+            ship_to:
+              get === "shipping"
+                ? JSON.stringify({
+                    recipient: person?.name || "Test",
+                    street: shop.street ?? "",
+                    unit: null,
+                    city: shop.town ?? "",
+                    region: shop.region,
+                    postalCode: shop.postalCode ?? "",
+                  })
+                : null,
+            subtotal_cents: size.price,
+            total_cents: size.price,
+            acquisition: "platform",
+            order_seq: "repeat",
+            fee_bps: 0,
+            fee_cents: 0,
+            fee_snapshot: JSON.stringify({ rateBps: 0, cardFeeCents: 0, test: true }),
+            tax_filed_by: shop.market.taxFiledBy,
+            is_test: true,
+            placed_at: at,
+            created_at: at,
+          })
+          .returning("id")
+          .executeTakeFirstOrThrow();
+        await trx
+          .insertInto("order_item")
+          .values({
+            order_id: order.id,
+            product_variant_id: size.variantId,
+            name_snapshot: coffee.name,
+            size_snapshot: size.label,
+            grams: size.grams,
+            grind: size.grinds[0] ?? "whole_bean",
+            unit_price_cents: size.price,
+            quantity: 1,
+            roast_id: roast?.id ?? null,
+          })
+          .execute();
+        await trx
+          .insertInto("order_event")
+          .values({
+            order_id: order.id,
+            kind: "placed",
+            occurred_at: at,
+            actor_kind: "customer",
+            actor_user_id: by,
+          })
+          .execute();
+        return { checkoutId: c.id, orderId: order.id, number };
+      });
+    },
+
+    remove: (checkoutId) =>
+      asSystem(trx, async () => {
+        await removeAll(trx, [checkoutId]);
+      }),
+
+    removeBefore: (before) =>
+      asSystem(trx, async () => {
+        const old = await trx
+          .selectFrom("orders")
+          .select("checkout_id")
+          .where("is_test", "=", true)
+          .where("created_at", "<", before)
+          .execute();
+        await removeAll(
+          trx,
+          old.map((o) => o.checkout_id),
+        );
+        return old.length;
+      }),
+  };
+}
+
+/** The database itself refuses to remove anything that is not a test order. */
+async function removeAll(trx: Scoped, checkoutIds: readonly string[]): Promise<void> {
+  for (const id of new Set(checkoutIds)) {
+    await sql`select remove_test_order(${id}::uuid)`.execute(trx);
+  }
+}

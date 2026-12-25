@@ -10,6 +10,7 @@ export * from "./postgres/people";
 export { makePages, type Pages } from "./postgres/read";
 export { type OrderForMail, ordersForMail, shopPeople } from "./postgres/read/mail";
 export type { OrderOnPage, OrderPages } from "./postgres/read/orders";
+export type { At, LineOnPage, RoastOnPage, WorkPages } from "./postgres/read/work";
 export { openRoastsAhead, WEEKS_AHEAD } from "./postgres/roasts-ahead";
 export { asSystem } from "./postgres/roles";
 export type { DB } from "./postgres/schema";

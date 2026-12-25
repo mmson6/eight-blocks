@@ -265,6 +265,26 @@ export function problemStore(trx: Scoped): Problems {
           .where("id", "=", id)
           .execute();
       }),
+
+    // As the person themselves: anybody on the team may add one.
+    addOwn: (roasteryId, by, p, at) =>
+      trx
+        .insertInto("own_problem")
+        .values({
+          roastery_id: roasteryId,
+          place: p.place,
+          happened_on: p.on,
+          kind: p.kind,
+          product_id: p.productId,
+          roasted_on: p.roastedOn,
+          solved_with: p.solvedWith,
+          cost_cents: p.cost,
+          note: p.note,
+          added_by: by,
+          created_at: at,
+        })
+        .returning("id")
+        .executeTakeFirstOrThrow(),
   };
 }
 
@@ -468,5 +488,26 @@ export function stopStore(trx: Scoped): Stops {
                         and s.roasted_on = i.roasted_on and s.reopened_at is null)`.execute(trx);
         return rows[0]?.bags ?? 0;
       }),
+
+    // As the person themselves.
+    tick: async (stop, step, o) => {
+      await trx
+        .deleteFrom("batch_stop_step")
+        .where("batch_stop_id", "=", stop.id)
+        .where("step", "=", step)
+        .execute();
+      if (!o.done) return;
+      await trx
+        .insertInto("batch_stop_step")
+        .values({
+          batch_stop_id: stop.id,
+          roastery_id: stop.shopId,
+          step,
+          note: o.note,
+          done_by: o.by,
+          done_at: o.at,
+        })
+        .execute();
+    },
   };
 }

@@ -107,5 +107,25 @@ export function roastStore(trx: Scoped, now: () => Date): Roasts {
           .executeTakeFirst();
         return r?.ready_roasted_on ?? null;
       }),
+
+    // As the person themselves: only the team of this shop may.
+    setExtra: async ({ roastId, productId, place, grams, by, at }) => {
+      if (grams === 0) {
+        await trx
+          .deleteFrom("roast_extra_line")
+          .where("roast_id", "=", roastId)
+          .where("product_id", "=", productId)
+          .where("place", "=", place)
+          .execute();
+        return;
+      }
+      await trx
+        .insertInto("roast_extra_line")
+        .values({ roast_id: roastId, product_id: productId, place, grams, added_by: by, created_at: at })
+        .onConflict((c) =>
+          c.columns(["roast_id", "product_id", "place"]).doUpdateSet({ grams, added_by: by, created_at: at }),
+        )
+        .execute();
+    },
   };
 }

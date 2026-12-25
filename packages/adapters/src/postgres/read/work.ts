@@ -1,0 +1,1063 @@
+import {
+  addDays,
+  allowedActions,
+  arrivesAt,
+  batchesFor,
+  bestDays,
+  boxOf,
+  boxPrice,
+  type Clock,
+  KEEP_AFTER_HOLD_DAYS,
+  LOSS_OF_LEVEL_BPS,
+  localTime,
+  type MenuCoffee,
+  NotFound,
+  nextRoastOf,
+  type OrderAction,
+  type OrderRecord,
+  type OrderStatus,
+  overdue,
+  type PlainDate,
+  type ProblemKind,
+  payoutDay,
+  planOf,
+  postageShown,
+  type ReportStatus,
+  type Secrets,
+  UNDO_MINUTES,
+  type Who,
+} from "@hereabouts/core";
+import { sql } from "kysely";
+import { type Scoped, withActor } from "../actor";
+import type { Database } from "../database";
+import { loadMenu, loadShops } from "../menu";
+import type { Role } from "../people";
+import { asSystem } from "../roles";
+import { loadOrders } from "../stores/orders";
+import { mustWorkAt } from "../stores/shops";
+import { makeTx } from "../unit";
+
+// What the pages of a shop read on a normal day (Web group 7). Every function runs for one person of the team. The
+// database says once more whether they work there, and only then our own code puts the page together.
+
+export interface WorkPageDeps {
+  readonly database: Database;
+  readonly clock: Clock;
+  readonly secrets: Secrets;
+}
+export interface At {
+  readonly who: Who & { readonly kind: "user" };
+  readonly shopId: string;
+  readonly role: Role;
+}
+
+export interface LineOnPage {
+  readonly order: OrderRecord;
+  readonly label: boolean;
+  readonly asks: boolean;
+  readonly stopped: boolean;
+  readonly readyAt: Date | null;
+}
+export interface RoastOnPage {
+  readonly id: string;
+  readonly on: PlainDate;
+  readonly status: "open" | "closed" | "roasted" | "cancelled";
+  readonly orderBy: Date;
+  readonly orders: number;
+  readonly bags: number;
+  readonly hereGrams: number;
+  readonly grams: number;
+  readonly batches: number | null;
+}
+export interface Places {
+  readonly website: number;
+  readonly wholesale: number;
+  readonly shelf: number;
+}
+export interface PlannedCoffee {
+  readonly id: string;
+  readonly name: string;
+  readonly orders: number;
+  readonly bags: number;
+  readonly hereGrams: number;
+  readonly extra: Places;
+  readonly lastTime: Places | null;
+  readonly grams: number;
+  readonly lossBps: number;
+  readonly lossKnown: boolean;
+  readonly greenGrams: number;
+  readonly batches: {
+    readonly count: number;
+    readonly eachGrams: number;
+    readonly extraGrams: number;
+  } | null;
+  readonly madeOf: readonly { readonly name: string; readonly shareBps: number }[];
+  readonly roasted: boolean;
+  readonly stepGrams: number;
+}
+
+const GRAMS_PER_POUND = 453.59237;
+const NOTHING: Places = { website: 0, wholesale: 0, shelf: 0 };
+const OPEN: readonly OrderStatus[] = ["placed", "scheduled", "roasted", "ready"];
+const PAGE = 20;
+
+export function makeWorkPages({ database, clock, secrets }: WorkPageDeps) {
+  /** As the person, after the database said that they work there. */
+  const read = <T>(at: At, work: (trx: Scoped, now: Date) => Promise<T>): Promise<T> =>
+    withActor(database, at.who, async (trx) => {
+      await mustWorkAt(trx, at.who, at.shopId);
+      return work(trx, clock.now());
+    });
+
+  async function shopOf(trx: Scoped, now: Date, id: string) {
+    const shop = (await loadShops(trx, now, [id])).get(id);
+    if (!shop) throw new NotFound("roastery");
+    return shop;
+  }
+
+  /** Orders with these conditions, as far as this person may see them. */
+  async function lines(trx: Scoped, now: Date, ids: readonly string[]): Promise<LineOnPage[]> {
+    if (ids.length === 0) return [];
+    const orders = await loadOrders(trx, now, ids);
+    return asSystem(trx, async () => {
+      const labels = await trx
+        .selectFrom("shipment")
+        .select("order_id")
+        .where("order_id", "in", [...ids])
+        .where("status", "=", "label")
+        .execute();
+      const choices = await trx
+        .selectFrom("order_choice")
+        .select("order_id")
+        .where("order_id", "in", [...ids])
+        .where("chosen", "is", null)
+        .execute();
+      const stopped = await trx
+        .selectFrom("batch_stop_order as b")
+        .innerJoin("batch_stop as s", "s.id", "b.batch_stop_id")
+        .select("b.order_id")
+        .where("b.order_id", "in", [...ids])
+        .where("s.reopened_at", "is", null)
+        .execute();
+      const ready = await trx
+        .selectFrom("orders")
+        .select(["id", "ready_at"])
+        .where("id", "in", [...ids])
+        .execute();
+      const place = new Map(ids.map((id, i) => [id, i]));
+      return orders
+        .sort((a, b) => (place.get(a.id) ?? 0) - (place.get(b.id) ?? 0))
+        .map((order) => ({
+          order,
+          label: labels.some((l) => l.order_id === order.id),
+          asks: choices.some((c) => c.order_id === order.id),
+          stopped: stopped.some((s) => s.order_id === order.id),
+          readyAt: ready.find((r) => r.id === order.id)?.ready_at ?? null,
+        }));
+    });
+  }
+
+  async function idsOf(
+    trx: Scoped,
+    shopId: string,
+    statuses: readonly OrderStatus[],
+    o: { readonly get?: "pickup" | "shipping" } = {},
+  ) {
+    let query = trx
+      .selectFrom("orders")
+      .select("id")
+      .where("roastery_id", "=", shopId)
+      .where("status", "in", [...statuses]);
+    if (o.get) query = query.where("fulfillment", "=", o.get);
+    return (await query.orderBy("placed_at").orderBy("number").execute()).map((r) => r.id);
+  }
+
+  /** How much of what goes into this roast. What only the team knows is read as the person who asks. */
+  async function planned(
+    trx: Scoped,
+    now: Date,
+    shopId: string,
+    roastId: string,
+  ): Promise<{ readonly coffees: PlannedCoffee[]; readonly machine: Machine | null }> {
+    const machine = await machineOf(trx, shopId);
+    const extra = await trx
+      .selectFrom("roast_extra_line")
+      .select(["product_id", "place", "grams"])
+      .where("roast_id", "=", roastId)
+      .execute();
+    const losses = await trx
+      .selectFrom("coffee_loss")
+      .select(["product_id", "loss_bps"])
+      .where("roastery_id", "=", shopId)
+      .execute();
+    const made = await trx
+      .selectFrom("coffee_made_of as m")
+      .innerJoin("green_lot as g", "g.id", "m.green_lot_id")
+      .select(["m.product_id", "m.share_bps", "g.name"])
+      .where("m.roastery_id", "=", shopId)
+      .orderBy("m.share_bps", "desc")
+      .execute();
+    return asSystem(trx, async () => {
+      const items = await trx
+        .selectFrom("order_item as i")
+        .innerJoin("orders as o", "o.id", "i.order_id")
+        .innerJoin("product_variant as v", "v.id", "i.product_variant_id")
+        .select(["v.product_id", "i.order_id", "i.quantity", "i.grams", "i.roasted_on"])
+        .where("i.roast_id", "=", roastId)
+        .where("o.status", "in", [
+          "placed",
+          "scheduled",
+          "roasted",
+          "ready",
+          "shipped",
+          "fulfilled",
+          "expired",
+        ])
+        .where("o.is_test", "=", false)
+        .execute();
+      const before = await trx
+        .selectFrom("roast as r")
+        .innerJoin("roast as me", (j) => j.on("me.id", "=", roastId))
+        .innerJoin("roast_extra_line as x", "x.roast_id", "r.id")
+        .select("r.id")
+        .whereRef("r.roastery_id", "=", "me.roastery_id")
+        .whereRef("r.roast_on", "<", "me.roast_on")
+        .orderBy("r.roast_on", "desc")
+        .limit(1)
+        .executeTakeFirst();
+      const last = before
+        ? await trx
+            .selectFrom("roast_extra_line")
+            .select(["product_id", "place", "grams"])
+            .where("roast_id", "=", before.id)
+            .execute()
+        : [];
+      const ids = [...new Set([...items.map((i) => i.product_id), ...extra.map((x) => x.product_id)])];
+      const menu = await loadMenu(trx, now, { productIds: ids, everything: true });
+      const coffees = menu.map((c): PlannedCoffee => {
+        const mine = items.filter((i) => i.product_id === c.id);
+        const places = placesOf(extra.filter((x) => x.product_id === c.id));
+        const hereGrams = mine.reduce((n, i) => n + (i.grams ?? 0) * i.quantity, 0);
+        const grams = hereGrams + places.website + places.wholesale + places.shelf;
+        const known = losses.find((l) => l.product_id === c.id)?.loss_bps;
+        const lossBps = known ?? LOSS_OF_LEVEL_BPS[c.roastLevel ?? "medium"];
+        const greenGrams = Math.round(grams / (1 - lossBps / 10_000));
+        const b = machine
+          ? batchesFor(greenGrams / GRAMS_PER_POUND, machine.largestLb, machine.smallestLb)
+          : null;
+        return {
+          id: c.id,
+          name: c.name,
+          orders: new Set(mine.map((i) => i.order_id)).size,
+          bags: mine.reduce((n, i) => n + i.quantity, 0),
+          hereGrams,
+          extra: places,
+          lastTime: before ? placesOf(last.filter((x) => x.product_id === c.id)) : null,
+          grams,
+          lossBps,
+          lossKnown: known !== undefined,
+          greenGrams,
+          batches: b && {
+            count: b.count,
+            eachGrams: Math.round(b.eachLb * GRAMS_PER_POUND),
+            extraGrams: Math.round(b.extraLb * GRAMS_PER_POUND * (1 - lossBps / 10_000)),
+          },
+          madeOf: made
+            .filter((m) => m.product_id === c.id)
+            .map((m) => ({ name: m.name, shareBps: m.share_bps })),
+          roasted: mine.length > 0 && mine.every((i) => i.roasted_on !== null),
+          stepGrams: Math.min(...c.sizes.flatMap((s) => (s.grams ? [s.grams] : [])), 454),
+        };
+      });
+      return { coffees: coffees.sort((a, b) => b.grams - a.grams || a.name.localeCompare(b.name)), machine };
+    });
+  }
+
+  async function briefOf(
+    trx: Scoped,
+    now: Date,
+    shopId: string,
+    r: { id: string; roast_on: PlainDate; status: RoastOnPage["status"]; cutoff_at: Date },
+  ): Promise<RoastOnPage & { readonly plan: PlannedCoffee[]; readonly machine: Machine | null }> {
+    const { coffees, machine } = await planned(trx, now, shopId, r.id);
+    const orders = await asSystem(trx, () =>
+      trx
+        .selectFrom("order_item as i")
+        .innerJoin("orders as o", "o.id", "i.order_id")
+        .select((e) => e.fn.count<number>("o.id").distinct().as("n"))
+        .where("i.roast_id", "=", r.id)
+        .where("o.is_test", "=", false)
+        .where("o.status", "not in", ["draft", "cancelled", "refunded"])
+        .executeTakeFirstOrThrow(),
+    );
+    return {
+      id: r.id,
+      on: r.roast_on,
+      status: r.status,
+      orderBy: r.cutoff_at,
+      orders: Number(orders.n),
+      bags: coffees.reduce((n, c) => n + c.bags, 0),
+      hereGrams: coffees.reduce((n, c) => n + c.hereGrams, 0),
+      grams: coffees.reduce((n, c) => n + c.grams, 0),
+      batches: machine ? coffees.reduce((n, c) => n + (c.batches?.count ?? 0), 0) : null,
+      plan: coffees,
+      machine,
+    };
+  }
+
+  const roastRows = (trx: Scoped, shopId: string, from: PlainDate, count: number) =>
+    trx
+      .selectFrom("roast")
+      .select(["id", "roast_on", "status", "cutoff_at", "pickup_from", "roasted_at", "moved_from"])
+      .where("roastery_id", "=", shopId)
+      .where("roast_on", ">=", from)
+      .where("status", "!=", "cancelled")
+      .orderBy("roast_on")
+      .limit(count)
+      .execute();
+
+  return {
+    /** The frame around every page of the shop. */
+    frame: (at: At) =>
+      withActor(database, at.who, async (trx) => {
+        const now = clock.now();
+        const member = await trx
+          .selectFrom("roastery_member")
+          .select(["role", "sees_review"])
+          .where("roastery_id", "=", at.shopId)
+          .where("user_id", "=", at.who.userId)
+          .executeTakeFirst();
+        if (!member) throw new NotFound("roastery");
+        return asSystem(trx, async () => {
+          const shop = await shopOf(trx, now, at.shopId);
+          const r = await trx
+            .selectFrom("roastery")
+            .select(["held_because", "paused_at", "pause_reason"])
+            .where("id", "=", at.shopId)
+            .executeTakeFirstOrThrow();
+          const open = await trx
+            .selectFrom("shop_question")
+            .select((e) => e.fn.countAll<number>().as("n"))
+            .where("roastery_id", "=", at.shopId)
+            .where("answer", "is", null)
+            .executeTakeFirstOrThrow();
+          const shops = await trx
+            .selectFrom("roastery_member")
+            .select((e) => e.fn.countAll<number>().as("n"))
+            .where("user_id", "=", at.who.userId)
+            .executeTakeFirstOrThrow();
+          return {
+            shop,
+            heldBecause: r.held_because,
+            pausedAt: r.paused_at,
+            pauseNote: r.pause_reason,
+            role: member.role,
+            seesReview: member.sees_review,
+            today: localTime(now, shop.timeZone).day,
+            now,
+            waiting: Number(open.n),
+            others: Number(shops.n) > 1,
+          };
+        });
+      }),
+
+    mine: (who: At["who"]) =>
+      withActor(database, who, async (trx) => {
+        const rows = await trx
+          .selectFrom("roastery_member as m")
+          .innerJoin("roastery as r", "r.id", "m.roastery_id")
+          .select(["r.id", "r.slug", "r.name", "r.status", "m.role"])
+          .where("m.user_id", "=", who.userId)
+          .orderBy("r.name")
+          .execute();
+        return asSystem(trx, async () => {
+          const shops = await loadShops(
+            trx,
+            clock.now(),
+            rows.map((r) => r.id),
+          );
+          const waiting = await trx
+            .selectFrom("orders")
+            .select((e) => ["roastery_id", e.fn.countAll<number>().as("n")])
+            .where(
+              "roastery_id",
+              "in",
+              rows.length > 0 ? rows.map((r) => r.id) : ["00000000-0000-0000-0000-000000000000"],
+            )
+            .where("status", "in", ["roasted", "ready"])
+            .where("is_test", "=", false)
+            .groupBy("roastery_id")
+            .execute();
+          return rows.map((r) => ({
+            slug: r.slug,
+            name: r.name,
+            role: r.role,
+            status: r.status,
+            takesOrders: shops.get(r.id)?.takesOrders ?? false,
+            neighborhood: shops.get(r.id)?.neighborhood?.name ?? null,
+            waiting: Number(waiting.find((w) => w.roastery_id === r.id)?.n ?? 0),
+          }));
+        });
+      }),
+
+    today: (at: At) =>
+      read(at, async (trx, now) => {
+        const shop = await asSystem(trx, () => shopOf(trx, now, at.shopId));
+        const today = localTime(now, shop.timeZone).day;
+        const all = await lines(
+          trx,
+          now,
+          await idsOf(trx, at.shopId, ["placed", "scheduled", "roasted", "ready", "expired"]),
+        );
+        const hours = shop.market.shopAnswerHours;
+        const late = all.flatMap((l) => {
+          const plan = l.order.isTest ? null : planOf(l.order, now);
+          const state = plan ? overdue(plan, hours, now) : "on_time";
+          if (!plan || state === "on_time") return [];
+          const waits = l.order.status !== "roasted";
+          const what = state === "ask_shop" ? "roast" : l.order.fulfillment === "pickup" ? "ready" : "box";
+          return [
+            {
+              ...l,
+              what: (waits && what !== "roast" && l.order.roastId ? "roast" : what) as
+                | "roast"
+                | "ready"
+                | "box",
+              since: state === "ask_shop" && plan.askIfRoastedAt ? plan.askIfRoastedAt : plan.promisedAt,
+            },
+          ];
+        });
+        const roasts = await roastRows(trx, at.shopId, today, 3);
+        const first = roasts[0];
+        const ofToday = first?.roast_on === today ? first : null;
+        const after = roasts.find((r) => r.roast_on > today && r.status !== "roasted");
+        const yesterday = new Date(now.getTime() - 24 * 3_600_000);
+        const questions = await asSystem(trx, () =>
+          trx
+            .selectFrom("shop_question as q")
+            .innerJoin("problem_report as r", "r.id", "q.problem_report_id")
+            .innerJoin("orders as o", "o.id", "r.order_id")
+            .select(["r.id", "r.reason", "q.answer_by", "o.pickup_name"])
+            .where("q.roastery_id", "=", at.shopId)
+            .where("q.answer", "is", null)
+            .orderBy("q.answer_by")
+            .execute(),
+        );
+        const ever = await trx
+          .selectFrom("orders")
+          .select("id")
+          .where("roastery_id", "=", at.shopId)
+          .where("is_test", "=", false)
+          .where("status", "!=", "draft")
+          .limit(1)
+          .executeTakeFirst();
+        const real = all.filter((l) => !l.order.isTest);
+        const shelf = (l: LineOnPage) => l.order.roastId === null && ["placed"].includes(l.order.status);
+        return {
+          today,
+          fresh: ever === undefined,
+          testOrder: all.find((l) => l.order.isTest)?.order.number ?? (await lastTest(trx, at.shopId)),
+          late,
+          questions: questions.map((q) => ({
+            id: q.id,
+            name: q.pickup_name ?? "",
+            kind: q.reason as ProblemKind,
+            answerBy: q.answer_by,
+          })),
+          roast: ofToday && (await briefOf(trx, now, at.shopId, ofToday)),
+          toSetAside: real.filter(
+            (l) =>
+              l.order.fulfillment === "pickup" && (l.order.status === "roasted" || shelf(l)) && !l.stopped,
+          ),
+          pickups: real.filter(
+            (l) =>
+              l.order.fulfillment === "pickup" &&
+              (l.order.status === "ready" ||
+                (l.order.status === "expired" &&
+                  addDays(localTime(l.order.statusSince, shop.timeZone).day, KEEP_AFTER_HOLD_DAYS) >= today)),
+          ),
+          toShip: real.filter((l) => isToShip(l) && !l.order.cameBack),
+          cameBack: real.filter((l) => l.order.cameBack === true),
+          fresher: real
+            .filter((l) => l.order.status === "placed" && (l.order.placedAt ?? now) >= yesterday && !shelf(l))
+            .reverse(),
+          next: after ? await briefOf(trx, now, at.shopId, after) : null,
+        };
+      }),
+
+    /** The roast of this day, or the next one. */
+    roast: (at: At, on: PlainDate | "next") =>
+      read(at, async (trx, now) => {
+        const shop = await asSystem(trx, () => shopOf(trx, now, at.shopId));
+        const today = localTime(now, shop.timeZone).day;
+        const around = await roastRows(trx, at.shopId, on === "next" ? today : addDays(on, -8), 60);
+        const r = on === "next" ? around[0] : around.find((x) => x.roast_on === on);
+        if (!r) throw new NotFound("roast");
+        const brief = await briefOf(trx, now, at.shopId, r);
+        const inIt = await lines(
+          trx,
+          now,
+          (
+            await trx
+              .selectFrom("orders as o")
+              .select("o.id")
+              .where("o.roastery_id", "=", at.shopId)
+              .where("o.status", "not in", ["draft", "cancelled", "refunded"])
+              .where("o.is_test", "=", false)
+              .where((e) =>
+                e.exists(
+                  e
+                    .selectFrom("order_item as i")
+                    .select("i.id")
+                    .whereRef("i.order_id", "=", "o.id")
+                    .where("i.roast_id", "=", r.id),
+                ),
+              )
+              .orderBy("o.pickup_name")
+              .execute()
+          ).map((x) => x.id),
+        );
+        const roastIds = await asSystem(trx, () =>
+          trx
+            .selectFrom("order_item")
+            .select(["id", "roast_id"])
+            .where("order_id", "in", inIt.length > 0 ? inIt.map((l) => l.order.id) : [NOBODY])
+            .execute(),
+        );
+        const inRoast = new Set(roastIds.filter((x) => x.roast_id === r.id).map((x) => x.id));
+        const movedBefore = await asSystem(trx, () =>
+          trx
+            .selectFrom("order_choice")
+            .select((e) => e.fn.count<number>("order_id").distinct().as("n"))
+            .where("order_id", "in", inIt.length > 0 ? inIt.map((l) => l.order.id) : [NOBODY])
+            .where("kind", "=", "moved")
+            .executeTakeFirstOrThrow(),
+        );
+        const undoUntil = r.roasted_at ? new Date(r.roasted_at.getTime() + UNDO_MINUTES * 60_000) : null;
+        const later = around.filter((x) => x.roast_on > r.roast_on);
+        return {
+          ...brief,
+          today,
+          pickupFrom: r.pickup_from,
+          roastedAt: r.roasted_at,
+          undoUntil: undoUntil && undoUntil > now ? undoUntil : null,
+          movedFrom: r.moved_from,
+          pack: inIt.flatMap((l) =>
+            l.order.items
+              .filter((i) => inRoast.has(i.id))
+              .map((i) => ({ order: l.order, item: i, roasted: i.roastedOn !== null })),
+          ),
+          toSetAside: inIt
+            .filter((l) => l.order.fulfillment === "pickup" && l.order.status === "roasted")
+            .map((l) => l.order.number),
+          toShip: inIt.filter(isToShip).map((l) => l.order.number),
+          days: await Promise.all(
+            around
+              .filter((x) => x.roast_on >= today || x.id === r.id)
+              .slice(0, 8)
+              .map(async (x) => ({
+                id: x.id,
+                on: x.roast_on,
+                status: x.status,
+                bags: await bagsIn(trx, x.id),
+              })),
+          ),
+          next: later[0]?.roast_on ?? null,
+          movedBefore: Number(movedBefore.n),
+        };
+      }),
+
+    stickers: (
+      at: At,
+      wish: { readonly roast?: PlainDate | undefined; readonly order?: string | undefined },
+    ) =>
+      read(at, async (trx, now) => {
+        const shop = await asSystem(trx, () => shopOf(trx, now, at.shopId));
+        let query = trx
+          .selectFrom("orders as o")
+          .select("o.id")
+          .where("o.roastery_id", "=", at.shopId)
+          .where("o.status", "not in", ["draft", "cancelled", "refunded"]);
+        if (wish.order) query = query.where("o.number", "=", wish.order);
+        else {
+          query = query.where("o.is_test", "=", false).where((e) =>
+            e.exists(
+              e
+                .selectFrom("order_item as i")
+                .innerJoin("roast as r", "r.id", "i.roast_id")
+                .select("i.id")
+                .whereRef("i.order_id", "=", "o.id")
+                .where("r.roast_on", "=", wish.roast ?? localTime(now, shop.timeZone).day)
+                .where("r.roastery_id", "=", at.shopId),
+            ),
+          );
+        }
+        const orders = await loadOrders(
+          trx,
+          now,
+          (await query.orderBy("o.pickup_name").execute()).map((r) => r.id),
+        );
+        return asSystem(trx, async () => {
+          const menu = await loadMenu(trx, now, {
+            productIds: [...new Set(orders.flatMap((o) => o.items.map((i) => i.productId)))],
+            everything: true,
+          });
+          return {
+            shop,
+            on: wish.roast ?? orders[0]?.roastOn ?? null,
+            bags: orders.flatMap((order) =>
+              order.items.flatMap((item) => {
+                const coffee = menu.find((c) => c.id === item.productId) ?? null;
+                const day = item.roastedOn ?? order.roastOn;
+                return Array.from({ length: item.quantity }, () => ({
+                  order,
+                  item,
+                  coffee,
+                  roastedOn: day,
+                  best: coffee && day ? bestDays(coffee, day) : null,
+                }));
+              }),
+            ),
+          };
+        });
+      }),
+
+    orders: (
+      at: At,
+      o: {
+        readonly show: "open" | "today" | "next" | "waiting" | "to_ship" | "done";
+        readonly q: string | null;
+        readonly before: string | null;
+      },
+    ) =>
+      read(at, async (trx, now) => {
+        const shop = await asSystem(trx, () => shopOf(trx, now, at.shopId));
+        const today = localTime(now, shop.timeZone).day;
+        const open = await trx
+          .selectFrom("orders")
+          .select(["id", "number", "status", "fulfillment", "roast_date", "pickup_name", "ship_to"])
+          .where("roastery_id", "=", at.shopId)
+          .where("status", "in", [...OPEN])
+          .orderBy("roast_date")
+          .orderBy("placed_at")
+          .execute();
+        const next = open.map((x) => x.roast_date).find((d) => d !== null && d > today) ?? null;
+        const waitsForRoast = (x: (typeof open)[number]) => ["placed", "scheduled"].includes(x.status);
+        const kinds = {
+          open,
+          today: open.filter((x) => waitsForRoast(x) && x.roast_date === today),
+          next: open.filter((x) => waitsForRoast(x) && next !== null && x.roast_date === next),
+          waiting: open.filter((x) => x.fulfillment === "pickup" && x.status === "ready"),
+          to_ship: open.filter(
+            (x) =>
+              x.fulfillment === "shipping" &&
+              (x.status === "roasted" || (waitsForRoast(x) && x.roast_date === null)),
+          ),
+        };
+        const counts = Object.fromEntries(Object.entries(kinds).map(([k, v]) => [k, v.length])) as Record<
+          keyof typeof kinds,
+          number
+        >;
+
+        let ids: string[];
+        let more = false;
+        if (o.q || o.show === "done") {
+          const words = `%${(o.q ?? "").replace(/[%_\\]/g, "\\$&")}%`;
+          let query = trx
+            .selectFrom("orders")
+            .select(["id", "number"])
+            .where("roastery_id", "=", at.shopId)
+            .where("status", "!=", "draft")
+            .orderBy("placed_at", "desc")
+            .orderBy("number", "desc");
+          query = o.q
+            ? query.where((e) =>
+                e.or([
+                  e("number", "ilike", words),
+                  e("pickup_name", "ilike", words),
+                  e(sql<string>`ship_to ->> 'recipient'`, "ilike", words),
+                ]),
+              )
+            : query.where("status", "in", ["shipped", "fulfilled", "expired", "cancelled", "refunded"]);
+          const rows = await query.limit(500).execute();
+          const start = o.before ? rows.findIndex((r) => r.number === o.before) + 1 : 0;
+          ids = rows.slice(start, start + PAGE).map((r) => r.id);
+          more = rows.length > start + PAGE;
+        } else {
+          const rows = kinds[o.show];
+          const start = o.before ? rows.findIndex((r) => r.number === o.before) + 1 : 0;
+          ids = rows.slice(start, start + PAGE).map((r) => r.id);
+          more = rows.length > start + PAGE;
+        }
+        const found = await lines(trx, now, ids);
+        return { counts, today, lines: found, next: more ? (found.at(-1)?.order.number ?? null) : null };
+      }),
+
+    order: (at: At, number: string) =>
+      read(at, async (trx, now) => {
+        const seen = await trx
+          .selectFrom("orders")
+          .select("id")
+          .where("number", "=", number)
+          .where("roastery_id", "=", at.shopId)
+          .where("status", "!=", "draft")
+          .executeTakeFirst();
+        if (!seen) throw new NotFound("order");
+        const [line] = await lines(trx, now, [seen.id]);
+        if (!line) throw new NotFound("order");
+        return asSystem(trx, () => orderOnPage(trx, at, line, now, clock, secrets));
+      }),
+
+    boxes: (at: At) =>
+      read(at, async (trx, now) => {
+        const shop = await asSystem(trx, () => shopOf(trx, now, at.shopId));
+        const today = localTime(now, shop.timeZone).day;
+        const all = await lines(
+          trx,
+          now,
+          await idsOf(trx, at.shopId, ["placed", "scheduled", "roasted", "ready", "expired"], {
+            get: "shipping",
+          }),
+        );
+        const mine = all.filter((l) => !l.order.isTest && (isToShip(l) || l.label));
+        return asSystem(trx, async () => {
+          const boxes = await trx
+            .selectFrom("shipment")
+            .selectAll()
+            .where("order_id", "in", mine.length > 0 ? mine.map((l) => l.order.id) : [NOBODY])
+            .where("status", "in", ["buying", "label"])
+            .execute();
+          const tx = makeTx(trx, { kind: "system" }, clock, secrets);
+          const collect = await trx
+            .selectFrom("carrier_pickup")
+            .select(["on_date", "boxes"])
+            .where("roastery_id", "=", at.shopId)
+            .where("on_date", ">=", today)
+            .where("cancelled_at", "is", null)
+            .orderBy("on_date")
+            .limit(1)
+            .executeTakeFirst();
+          return {
+            collect: collect ? { on: collect.on_date, boxes: collect.boxes } : null,
+            boxes: await Promise.all(
+              mine.map(async ({ order }) => {
+                const box = boxes.find((b) => b.order_id === order.id) ?? null;
+                const { grams, ounces } = boxOf(order.items);
+                const paid = await tx.boxes.postageLeftFor(order.id);
+                return {
+                  order,
+                  grams: box?.grams ?? grams,
+                  ounces: box?.grams ? Math.ceil(box.grams / 28.349523125) : ounces,
+                  cents: paid > 0 ? paid : (boxPrice(order.shop, grams)?.price ?? 0),
+                  paidBy: (paid > 0 ? "customer" : (order.labelOn ?? order.newBag?.on ?? "roastery")) as
+                    | "customer"
+                    | "roastery"
+                    | "platform",
+                  status: (box?.status ?? "none") as "none" | "buying" | "label",
+                  labelUrl: box?.label_url ?? null,
+                  printedAt: box?.created_at ?? null,
+                };
+              }),
+            ),
+          };
+        });
+      }),
+  };
+}
+export type WorkPages = ReturnType<typeof makeWorkPages>;
+
+const NOBODY = "00000000-0000-0000-0000-000000000000";
+
+interface Machine {
+  readonly largestLb: number;
+  readonly smallestLb: number;
+}
+async function machineOf(trx: Scoped, shopId: string): Promise<Machine | null> {
+  const m = await trx
+    .selectFrom("roaster_machine")
+    .select(["largest_batch_lb", "smallest_batch_lb"])
+    .where("roastery_id", "=", shopId)
+    .executeTakeFirst();
+  return m ? { largestLb: Number(m.largest_batch_lb), smallestLb: Number(m.smallest_batch_lb) } : null;
+}
+
+const placesOf = (rows: readonly { place: string; grams: number }[]): Places => {
+  const of = (place: string) => rows.filter((r) => r.place === place).reduce((n, r) => n + r.grams, 0);
+  return rows.length === 0
+    ? NOTHING
+    : { website: of("website"), wholesale: of("wholesale"), shelf: of("shelf") };
+};
+
+/** Roasted, or from the shelf, and it has to leave the shop. */
+const isToShip = (l: LineOnPage): boolean =>
+  l.order.fulfillment === "shipping" &&
+  !l.stopped &&
+  (l.order.status === "roasted" ||
+    l.order.status === "ready" ||
+    l.order.status === "expired" ||
+    (l.order.status === "placed" && l.order.roastId === null));
+
+const bagsIn = (trx: Scoped, roastId: string): Promise<number> =>
+  asSystem(trx, async () => {
+    const r = await trx
+      .selectFrom("order_item as i")
+      .innerJoin("orders as o", "o.id", "i.order_id")
+      .select((e) => e.fn.coalesce(e.fn.sum<number>("i.quantity"), e.lit(0)).as("n"))
+      .where("i.roast_id", "=", roastId)
+      .where("o.is_test", "=", false)
+      .where("o.status", "not in", ["draft", "cancelled", "refunded"])
+      .executeTakeFirstOrThrow();
+    return Number(r.n);
+  });
+
+const lastTest = async (trx: Scoped, shopId: string): Promise<string | null> => {
+  const o = await trx
+    .selectFrom("orders")
+    .select("number")
+    .where("roastery_id", "=", shopId)
+    .where("is_test", "=", true)
+    .orderBy("created_at", "desc")
+    .limit(1)
+    .executeTakeFirst();
+  return o?.number ?? null;
+};
+
+/** What the shop gets, or pays, on its account for these kinds of entries. Positive: it costs the shop. */
+export async function costOnShop(
+  trx: Scoped,
+  orderIds: readonly string[],
+  kinds: readonly string[],
+): Promise<number> {
+  if (orderIds.length === 0) return 0;
+  const r = await trx
+    .selectFrom("posting as p")
+    .innerJoin("journal_entry as j", "j.id", "p.journal_entry_id")
+    .innerJoin("account as a", "a.id", "p.account_id")
+    .select((e) => e.fn.coalesce(e.fn.sum<number>("p.amount_cents"), e.lit(0)).as("cents"))
+    .where("j.order_id", "in", [...orderIds])
+    .where("a.code", "=", "roastery_payable")
+    .where("j.kind", "in", [...kinds])
+    .executeTakeFirstOrThrow();
+  return Number(r.cents);
+}
+
+const firstOf = (name: string | null): string => (name ?? "").trim().split(/\s+/)[0]?.toLowerCase() ?? "";
+
+export async function firstNamesOf(
+  trx: Scoped,
+  userIds: readonly (string | null)[],
+): Promise<Map<string, string>> {
+  const ids = [...new Set(userIds.filter((x): x is string => x !== null))];
+  if (ids.length === 0) return new Map();
+  const rows = await trx
+    .selectFrom("auth_user")
+    .select(["id", "name", "email"])
+    .where("id", "in", ids)
+    .execute();
+  return new Map(rows.map((r) => [r.id, r.name.trim().split(/\s+/)[0] || (r.email.split("@")[0] ?? "")]));
+}
+
+const SHOP_STEPS: Readonly<Partial<Record<OrderAction, string>>> = {
+  mark_ready: "mark_ready",
+  hand_over: "hand_over",
+  undo_hand_over: "undo_hand_over",
+  cannot_make: "cannot_make",
+  from_shelf: "from_shelf",
+};
+
+async function orderOnPage(trx: Scoped, at: At, line: LineOnPage, now: Date, clock: Clock, secrets: Secrets) {
+  const { order } = line;
+  const { shop } = order;
+  const zone = shop.timeZone;
+  const today = localTime(now, zone).day;
+  const tx = makeTx(trx, { kind: "system" }, clock, secrets);
+
+  const row = await trx
+    .selectFrom("orders as o")
+    .innerJoin("roastery as r", "r.id", "o.roastery_id")
+    .leftJoin("orders as first", "first.id", "o.replaces_order_id")
+    .select([
+      "o.fulfilled_at",
+      "o.fee_bps",
+      "r.pickup_proof",
+      "first.number as first_number",
+      "o.pickup_name",
+      "o.ship_to",
+    ])
+    .where("o.id", "=", order.id)
+    .executeTakeFirstOrThrow();
+  const events = await trx
+    .selectFrom("order_event")
+    .select(["kind", "occurred_at", "actor_kind", "actor_user_id", "proof", "note"])
+    .where("order_id", "=", order.id)
+    .orderBy("occurred_at")
+    .orderBy("id")
+    .execute();
+  const names = await firstNamesOf(
+    trx,
+    events.filter((e) => e.actor_kind === "roastery_member").map((e) => e.actor_user_id),
+  );
+  const box = await trx
+    .selectFrom("shipment")
+    .selectAll()
+    .where("order_id", "=", order.id)
+    .where("status", "!=", "cancelled")
+    .orderBy("created_at", "desc")
+    .limit(1)
+    .executeTakeFirst();
+  const choice = await trx
+    .selectFrom("order_choice")
+    .select(["kind", "answer_by", "chosen"])
+    .where("order_id", "=", order.id)
+    .where("chosen", "is distinct from", "outdated")
+    .orderBy("created_at", "desc")
+    .limit(1)
+    .executeTakeFirst();
+  const problems = await trx
+    .selectFrom("problem_report")
+    .select(["id", "reason", "status"])
+    .where("order_id", "=", order.id)
+    .where("reason", "not in", ["not_my_taste", "charged_twice", "refund_missing", "discount_missing"])
+    .orderBy("created_at")
+    .execute();
+  const newBags = await trx
+    .selectFrom("orders")
+    .select("number")
+    .where("replaces_order_id", "=", order.id)
+    .where("status", "not in", ["draft", "cancelled"])
+    .orderBy("number")
+    .execute();
+  const talk = await trx
+    .selectFrom("support_message as m")
+    .innerJoin("support_thread as t", "t.id", "m.thread_id")
+    .select(["m.author", "m.body", "m.created_at"])
+    .where("t.order_id", "=", order.id)
+    .orderBy("m.created_at")
+    .execute();
+  const stopped = await trx
+    .selectFrom("batch_stop_order as b")
+    .innerJoin("batch_stop as s", "s.id", "b.batch_stop_id")
+    .select(["s.product_id", "s.roasted_on"])
+    .where("b.order_id", "=", order.id)
+    .where("s.reopened_at", "is", null)
+    .execute();
+  const shelf =
+    order.status === "ready"
+      ? await trx
+          .selectFrom("orders")
+          .select(["number", "pickup_name"])
+          .where("roastery_id", "=", shop.id)
+          .where("status", "=", "ready")
+          .where("id", "!=", order.id)
+          .execute()
+      : [];
+  const menu: MenuCoffee[] = await loadMenu(trx, now, {
+    productIds: [...new Set(order.items.map((i) => i.productId))],
+    everything: true,
+  });
+
+  const allowed = allowedActions(order, "roastery", now);
+  const can = allowed.flatMap((a) => SHOP_STEPS[a] ?? []);
+  const closed = order.changeUntil === null || order.changeUntil <= now;
+  if (
+    order.fulfillment === "shipping" &&
+    !order.isTest &&
+    closed &&
+    ["placed", "scheduled", "roasted", "ready", "expired"].includes(order.status) &&
+    !box?.label_ref
+  )
+    can.push("print_label");
+  if (box?.status === "label") can.push("cancel_label");
+  if (order.isTest && ["placed", "scheduled"].includes(order.status)) can.push("roast_test");
+
+  const label = await costOnShop(trx, [order.id], ["label", "label_cancelled"]);
+  const back = order.newBag ? -(await costOnShop(trx, [order.id], ["new_bag"])) : 0;
+  const mayMoney = at.role !== "staff";
+  const receive = order.newBag ? back - label : order.coffee - order.commission - order.cardFee - label;
+  const next = menu[0] ? nextRoastOf(menu[0]) : null;
+  const nextOther =
+    menu[0]?.roasts.find((r) => r.id !== order.roastId) ?? (next?.id !== order.roastId ? next : null);
+  const released = order.releasedAt ? localTime(order.releasedAt, zone).day : null;
+  const expected = order.releasedAt
+    ? null
+    : (order.holdUntil ?? order.arrives?.from ?? order.roastOn ?? today);
+  return {
+    ...line,
+    today,
+    now,
+    name: row.pickup_name ?? (row.ship_to as { recipient?: string } | null)?.recipient ?? "",
+    can,
+    needsCode: row.pickup_proof === "code",
+    undoUntil:
+      order.status === "fulfilled" && order.fulfillment === "pickup" && allowed.includes("undo_hand_over")
+        ? new Date(order.statusSince.getTime() + UNDO_MINUTES * 60_000)
+        : null,
+    keptUntil:
+      order.status === "expired"
+        ? addDays(localTime(order.statusSince, zone).day, KEEP_AFTER_HOLD_DAYS)
+        : null,
+    arrives:
+      order.arrives ??
+      (order.fulfillment === "shipping" && order.leavesOn
+        ? await arrivesAt(tx, order, order.leavesOn)
+        : null),
+    items: order.items.map((i) => ({
+      item: i,
+      coffee: menu.find((c) => c.id === i.productId) ?? null,
+      stopped: stopped.some((s) => s.product_id === i.productId && s.roasted_on === i.roastedOn),
+    })),
+    history: events.map((e) => ({
+      what: e.kind,
+      at: e.occurred_at,
+      by:
+        e.actor_kind === "roastery_member"
+          ? (names.get(e.actor_user_id ?? "") ?? "the shop")
+          : e.actor_kind === "customer"
+            ? "customer"
+            : null,
+      proof: e.proof,
+      note: e.note,
+    })),
+    money: mayMoney
+      ? {
+          coffee: order.coffee,
+          commission: order.commission,
+          commissionBps: row.fee_bps,
+          because: order.newBag
+            ? ("new_bag" as const)
+            : order.acquisition === "roastery"
+              ? ("own" as const)
+              : order.orderSeq,
+          cardFee: order.cardFee,
+          label,
+          receive,
+          ours: order.ours,
+          paidOn: released ? payoutDay(released) : expected ? payoutDay(expected) : null,
+        }
+      : null,
+    box: box
+      ? {
+          status: box.status as Exclude<typeof box.status, "cancelled">,
+          tracking: box.tracking_number,
+          labelUrl: box.label_url,
+          printedAt: box.label_ref ? box.created_at : null,
+          news: box.last_news,
+          grams: box.grams ?? 0,
+        }
+      : null,
+    choice: choice ? { kind: choice.kind, answerBy: choice.answer_by, chosen: choice.chosen } : null,
+    next: nextOther ? { on: nextOther.roastOn, pickupFrom: nextOther.pickupFrom } : null,
+    problems: problems.map((p) => ({
+      id: p.id,
+      kind: p.reason as ProblemKind,
+      status: p.status as ReportStatus,
+    })),
+    talk: talk.map((t) => ({ author: t.author, body: t.body, at: t.created_at })),
+    replaces: row.first_number,
+    newBags: newBags.map((n) => n.number),
+    sameName: shelf
+      .filter((s) => firstOf(s.pickup_name) === firstOf(row.pickup_name) && firstOf(s.pickup_name) !== "")
+      .map((s) => s.pickup_name ?? ""),
+    postage: postageShown(order),
+  };
+}

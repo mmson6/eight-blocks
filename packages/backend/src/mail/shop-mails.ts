@@ -197,7 +197,43 @@ const beforeRoast: WriteMail = async (context, about) => {
   }));
 };
 
+const ordersPaused: WriteMail = async (context, about) => {
+  const { trx, now } = context;
+  const shop = await trx
+    .selectFrom("roastery")
+    .select(["id", "slug", "name", "status", "timezone", "paused_at", "paused_until"])
+    .where("id", "=", about.roasteryId ?? "")
+    .executeTakeFirst();
+  if (shop?.status !== "paused" || !shop.paused_at) return [];
+  const { at, until } = { at: shop.paused_at.toISOString(), until: shop.paused_until };
+  const open = await trx
+    .selectFrom("orders")
+    .select((e) => e.fn.countAll<number>().as("n"))
+    .where("roastery_id", "=", shop.id)
+    .where("status", "in", ["placed", "scheduled"])
+    .where("is_test", "=", false)
+    .executeTakeFirstOrThrow();
+  const people = await shopPeople(trx, shop.id, null, ["owner"]);
+  return people.map((p) => ({
+    to: p.email,
+    key: `orders_paused:${shop.id}:${about.at}:${about.again ?? "first"}`,
+    timeZone: shop.timezone,
+    ...(about.again ? {} : { atOnce: true as const }),
+    mail: mails.ordersPaused({
+      shop: shop.name,
+      at,
+      until,
+      timeZone: shop.timezone,
+      today: localTime(now, shop.timezone).day,
+      open: Number(open.n),
+      again: about.again === "yes",
+      url: shopUrl(context, shop.slug),
+    }),
+  }));
+};
+
 export const shopMails = {
+  orders_paused: ordersPaused,
   shop_problem: shopProblem,
   shop_question: shopQuestion,
   nobody_came: nobodyCame,

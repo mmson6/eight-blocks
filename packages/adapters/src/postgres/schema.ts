@@ -1280,6 +1280,9 @@ export interface ProblemReportTable {
   second_note: string | null;
   second_photo_keys: Generated<string[]>;
   closed_because: "turned_up" | "no_answer" | "nothing_wrong" | null;
+  shop_settled_at: Date | null;
+  shop_was_right: boolean | null;
+  shop_settled_text: string | null;
 }
 
 export interface ProductTable {
@@ -1564,6 +1567,7 @@ export interface RoastExtraLineTable {
   note: string | null;
   added_by: string;
   created_at: Generated<Date>;
+  place: Generated<"website" | "wholesale" | "shelf">;
 }
 
 export interface RoastProductTable {
@@ -1640,6 +1644,7 @@ export interface RoasteryTable {
     | null;
   takes_orders: GeneratedAlways<boolean>;
   link_name: string | null;
+  pause_reminded_at: Date | null;
 }
 
 export interface RoasteryAgreementTable {

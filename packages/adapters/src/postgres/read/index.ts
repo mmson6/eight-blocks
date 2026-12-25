@@ -4,6 +4,8 @@ import { readMe } from "./account";
 import { readCheckout } from "./checkout";
 import { makeOrderPages } from "./orders";
 import { makeShopPages } from "./shop";
+import { makeWorkPages } from "./work";
+import { makeWorkProblemPages } from "./work-problems";
 
 export interface PageDeps {
   readonly database: Database;
@@ -20,6 +22,8 @@ export function makePages({ database, clock, secrets, config }: PageDeps) {
     me: (who: Who & { readonly kind: "user" }, email: string) => readMe(database, who, email),
     shop: makeShopPages({ database, clock, fileUrl }),
     orders: makeOrderPages({ database, clock, secrets }),
+    work: makeWorkPages({ database, clock, secrets }),
+    problems: makeWorkProblemPages({ database, clock, secrets }),
   };
 }
 export type Pages = ReturnType<typeof makePages>;

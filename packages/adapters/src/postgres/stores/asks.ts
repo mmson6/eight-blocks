@@ -196,5 +196,19 @@ export function askStore(trx: Scoped): Asks {
           )
           .execute();
       }),
+
+    whoWaitsFor: (what) =>
+      asSystem(trx, async () => {
+        let query = trx
+          .selectFrom("waitlist")
+          .select(["id", "email"])
+          .where("kind", "=", what.about)
+          .where("notified_at", "is", null);
+        query =
+          what.about === "roastery_back"
+            ? query.where("roastery_id", "=", what.roasteryId)
+            : query.where("product_id", "=", what.productId);
+        return query.execute();
+      }),
   };
 }

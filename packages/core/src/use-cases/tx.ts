@@ -1,4 +1,5 @@
 import type { Entry } from "../books/entries";
+import type { OpenRoast } from "../orders/bag";
 import type { ChoiceKind, ChoiceOption } from "../orders/choices";
 import type { OrderEventKind, OrderNow, OrderStatus } from "../orders/transitions";
 import type { CardSeen } from "../ports/payment-gateway";
@@ -15,7 +16,7 @@ import type { PlainDate } from "../shared/plain-date";
 import type { Who } from "../shared/who";
 import type { Asks } from "./asks";
 import type { Guests } from "./guest";
-import type { MenuCoffee, MenuShop } from "./menu";
+import type { MenuCoffee, MenuShop, MenuSize } from "./menu";
 import type { BoxRecord } from "./orders/boxes";
 import type { OpenChoice } from "./orders/choose";
 import type { RefundReason } from "./orders/money-back";
@@ -26,6 +27,7 @@ import type { NewReport, ReportRecord, ReportStatus } from "./problems/report";
 import type { ShopAnswer } from "./problems/shop-side";
 import type { NewStop, StopRecord } from "./problems/stops";
 import type { Talks } from "./talk";
+import type { OwnProblem } from "./work/day";
 
 // What a use case can read and write, inside one transaction (ports/unit-of-work.ts). Every method does one
 // thing with the database and decides nothing. `packages/adapters` holds the SQL behind it.
@@ -38,6 +40,8 @@ export interface Tx {
   readonly checkouts: Checkouts;
   readonly orders: Orders;
   readonly choices: Choices;
+  readonly shops: Shops;
+  readonly tests: TestOrders;
   readonly refunds: Refunds;
   readonly postage: PostagePayments;
   readonly roasts: Roasts;
@@ -335,6 +339,48 @@ export interface Orders {
 }
 
 /** A question to the customer that waits for an answer (`order_choice`). One at a time for each order. */
+/** One shop, as far as its own team changes it. */
+export interface ShopState {
+  readonly id: string;
+  readonly name: string;
+  readonly status: "page_only" | "onboarding" | "active" | "paused" | "offboarded";
+  readonly timeZone: string;
+}
+export interface Shops {
+  /** Locks it. */
+  get(id: string): Promise<ShopState>;
+  pause(
+    id: string,
+    o: { readonly at: Date; readonly until: PlainDate | null; readonly note: string | null },
+  ): Promise<void>;
+  resume(id: string): Promise<void>;
+  paused(): Promise<
+    {
+      readonly id: string;
+      readonly timeZone: string;
+      readonly at: Date;
+      readonly until: PlainDate | null;
+      readonly remindedAt: Date | null;
+    }[]
+  >;
+  reminded(id: string, at: Date): Promise<void>;
+}
+
+/** Orders that never count (Web 7.22). */
+export interface TestOrders {
+  /** The number of the one that is still there. */
+  openAt(roasteryId: string): Promise<string | null>;
+  place(o: {
+    readonly by: string;
+    readonly coffee: MenuCoffee;
+    readonly size: MenuSize;
+    readonly roast: OpenRoast | null;
+    readonly at: Date;
+  }): Promise<{ readonly checkoutId: string; readonly orderId: string; readonly number: string }>;
+  remove(checkoutId: string): Promise<void>;
+  removeBefore(at: Date): Promise<number>;
+}
+
 export interface Choices {
   open(
     order: OrderRecord,
@@ -459,6 +505,15 @@ export interface Roasts {
   ): Promise<RoastRecord>;
   /** The last day on which this coffee was roasted. */
   lastOf(productId: string): Promise<PlainDate | null>;
+  /** Their own bags in this roast. Zero takes the line out. */
+  setExtra(line: {
+    readonly roastId: string;
+    readonly productId: string;
+    readonly place: "website" | "wholesale" | "shelf";
+    readonly grams: number;
+    readonly by: string;
+    readonly at: Date;
+  }): Promise<void>;
 }
 
 export interface Boxes {
@@ -487,6 +542,17 @@ export interface Boxes {
   /** The box is back and its story is over: another one follows, or the bag waits at the shop. */
   close(orderId: string): Promise<void>;
   onTheWay(): Promise<string[]>;
+  /** Labels of this shop that the mail has not scanned yet. */
+  printedAt(roasteryId: string): Promise<{ readonly id: string; readonly labelRef: string }[]>;
+  /** The mail is asked once for each day. Asking again gives the same row. */
+  collect(o: {
+    readonly roasteryId: string;
+    readonly on: PlainDate;
+    readonly boxes: number;
+    readonly by: string;
+    readonly at: Date;
+  }): Promise<{ readonly id: string; readonly confirmation: string | null }>;
+  collectConfirmed(id: string, confirmation: string): Promise<void>;
 }
 
 export interface Books {
@@ -593,6 +659,7 @@ export interface Problems {
     },
   ): Promise<boolean>;
   unanswered(now: Date): Promise<string[]>;
+  addOwn(roasteryId: string, by: string, problem: OwnProblem, at: Date): Promise<{ readonly id: string }>;
   shopSays(
     id: string,
     o: {
@@ -644,6 +711,12 @@ export interface Stops {
   reopen(id: string, at: Date): Promise<void>;
   /** Bags in this order that must not leave the shop. */
   heldBack(orderId: string): Promise<number>;
+  /** One line of what is left to do. */
+  tick(
+    stop: Pick<StopRecord, "id" | "shopId">,
+    step: "shelf" | "cafes" | "own_website" | "counter_sign" | "written_down",
+    o: { readonly done: boolean; readonly note: string | null; readonly by: string; readonly at: Date },
+  ): Promise<void>;
 }
 
 export type UploadKind = "problem" | "evidence" | "coffee" | "shop" | "license" | "receipt";

@@ -203,5 +203,43 @@ export function boxStore(trx: Scoped): Boxes {
           .execute();
         return rows.map((r) => r.id);
       }),
+
+    printedAt: (roasteryId) =>
+      asSystem(trx, async () => {
+        const rows = await trx
+          .selectFrom("shipment as s")
+          .innerJoin("orders as o", "o.id", "s.order_id")
+          .select(["s.id", "s.label_ref"])
+          .where("o.roastery_id", "=", roasteryId)
+          .where("s.status", "=", "label")
+          .where("s.first_scan_at", "is", null)
+          .execute();
+        return rows.flatMap((r) => (r.label_ref ? [{ id: r.id, labelRef: r.label_ref }] : []));
+      }),
+
+    collect: ({ roasteryId, on, boxes, by, at }) =>
+      asSystem(trx, async () => {
+        const before = await trx
+          .selectFrom("carrier_pickup")
+          .select(["id", "confirmation"])
+          .where("roastery_id", "=", roasteryId)
+          .where("on_date", "=", on)
+          .where("cancelled_at", "is", null)
+          .executeTakeFirst();
+        if (before) {
+          await trx.updateTable("carrier_pickup").set({ boxes }).where("id", "=", before.id).execute();
+          return before;
+        }
+        return trx
+          .insertInto("carrier_pickup")
+          .values({ roastery_id: roasteryId, on_date: on, boxes, asked_by: by, created_at: at })
+          .returning(["id", "confirmation"])
+          .executeTakeFirstOrThrow();
+      }),
+
+    collectConfirmed: (id, confirmation) =>
+      asSystem(trx, async () => {
+        await trx.updateTable("carrier_pickup").set({ confirmation }).where("id", "=", id).execute();
+      }),
   };
 }

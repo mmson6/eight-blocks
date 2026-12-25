@@ -120,3 +120,4 @@ export {
 export * from "./use-cases/send-picture";
 export * from "./use-cases/talk";
 export * from "./use-cases/tx";
+export * from "./use-cases/work/day";

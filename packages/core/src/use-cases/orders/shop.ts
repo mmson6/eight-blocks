@@ -153,7 +153,16 @@ export const makeMoveRoast =
           now,
         });
       }
-      if (there) await tx.roasts.set(roast.id, { status: "cancelled", roastedAt: null, roastedBy: null });
+      if (there) {
+        // Some coffees of it are roasted, and only the rest went into the other one (Web 7.17).
+        const some =
+          (await tx.orders.ofRoast(roastId, ["roasted", "ready", "shipped", "fulfilled"])).length > 0;
+        await tx.roasts.set(roast.id, {
+          status: some ? "roasted" : "cancelled",
+          roastedAt: some ? now : null,
+          roastedBy: some ? m.userId : null,
+        });
+      }
       return { orders: orders.length };
     });
 

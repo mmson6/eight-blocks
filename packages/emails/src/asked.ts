@@ -16,3 +16,26 @@ export function tellMeWhen(d: { readonly shop: string; readonly forgetUrl: strin
     ],
   };
 }
+
+/** 5.9 with the words of a shop that was away: "You can order from Blue Door again". */
+export function roasterIsBack(d: {
+  readonly shop: string;
+  readonly next: { readonly roastOn: string; readonly orderBy: string } | null;
+  readonly timeZone: string;
+  readonly today: string;
+  readonly url: string;
+}): Mail {
+  return {
+    subject: `You can order from ${d.shop} again`,
+    blocks: [
+      { title: `${w.shortShop(d.shop)} is back.` },
+      {
+        text: d.next
+          ? `Their next roast is ${w.day(d.next.roastOn, d.today)}. Order by ${w.dayAndTime(d.next.orderBy, d.timeZone, d.today)}.`
+          : "They take orders again, and the bags on their shelf are ready.",
+      },
+      { button: "See their coffees", to: d.url },
+    ],
+    why: "You asked us to tell you. This is the only email about them, unless you follow them.",
+  };
+}

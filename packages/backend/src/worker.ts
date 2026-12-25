@@ -31,6 +31,8 @@ export const JOBS: readonly JobSpec[] = [
   { name: "stopped_roasts", next: everyMinutes(30), run: (app) => app.followUpStops() },
   { name: "late_boxes", next: everyMinutes(60), run: (app) => app.askAboutLateBoxes() },
   { name: "reports_that_wait", next: everyMinutes(60), run: (app) => app.closeQuietReports() },
+  { name: "pauses", next: everyMinutes(10), run: (app) => app.pauses() },
+  { name: "test_orders", next: everyMinutes(60), run: (app) => app.tidyTestOrders() },
   { name: "tidy_up", next: everyMinutes(24 * 60), run: (app) => app.tidyUploads() },
 ];
 

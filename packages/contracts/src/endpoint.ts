@@ -29,6 +29,7 @@ export interface EndpointSpec {
  * - signed_in: a person with an account.
  * - customer:  signed in, or a guest in the browser that paid, or with the link from the receipt.
  * - staff, manager, owner: at work in the roastery whose id stands in the address.
+ * - member:    anybody of that roastery, also its accountant.
  * - numbers:   whoever may read that roastery's books: owner, manager, accountant.
  * - us, us_everything: our own people; the second kind may also move money and change rules.
  * - machine:   another computer, which proves itself with a signature.
@@ -40,6 +41,7 @@ export type Door =
   | "staff"
   | "manager"
   | "owner"
+  | "member"
   | "numbers"
   | "us"
   | "us_everything"

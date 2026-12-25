@@ -55,6 +55,8 @@ export interface SampleShop {
   readonly freeShippingFrom: number | null;
   /** Pictures of the place, the first one on top of its page. */
   readonly pictures?: readonly string[];
+  /** Their roaster: pounds in the largest and in the smallest batch. */
+  readonly machine?: { readonly name: string; readonly largestLb: number; readonly smallestLb: number };
   readonly team: readonly {
     readonly name: string;
     readonly email: string;
@@ -102,6 +104,7 @@ export const BLUE_DOOR: SampleShop = {
   ],
   freeShippingFrom: 5000,
   pictures: ["storefront", "tray"],
+  machine: { name: "Probat P12", largestLb: 24, smallestLb: 5 },
   team: [
     { name: "Ana Reyes", email: "ana@bluedoorroasters.example", role: "owner" },
     { name: "Mia Okafor", email: "mia@bluedoorroasters.example", role: "manager" },

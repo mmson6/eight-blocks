@@ -1,0 +1,620 @@
+import type { At, LineOnPage, RoastOnPage } from "@hereabouts/adapters";
+import type { App } from "@hereabouts/backend";
+import {
+  addOwnProblem,
+  agreeWithProblem,
+  answerShopQuestion,
+  askToCollect,
+  cancelLabel,
+  cancelRoast,
+  cannotMake,
+  disagreeWithProblem,
+  done,
+  fromShelf,
+  getQuality,
+  getRoast,
+  getShopOrder,
+  getShopProblem,
+  getShopStop,
+  getStickers,
+  getToday,
+  getWork,
+  handOver,
+  listBoxes,
+  listShopOrders,
+  listShopProblems,
+  lookAtBatch,
+  markReady,
+  markRoasted,
+  moveRoast,
+  myShops,
+  pauseShop,
+  placeTestOrder,
+  printLabels,
+  type RoastBrief,
+  removeTestOrder,
+  reopenBatch,
+  resumeShop,
+  roastTestOrder,
+  type ShopOrder,
+  type Sticker,
+  sendShopPhoto,
+  setExtra,
+  stopBatch,
+  tickStopStep,
+  undoHandOver,
+  undoRoasted,
+  type WorkLine,
+  writeToCustomer,
+} from "@hereabouts/contracts";
+import { type Address, cents, type Member, plainDate, Refused } from "@hereabouts/core";
+import * as w from "@hereabouts/words";
+import type { Entered } from "../door";
+import type { Open } from "../open";
+import { iso, isoOrNull, photoOf } from "../views";
+
+// The day of a roastery (Web group 7 and 14). The door has checked that this person works there, the use case asks the
+// database once more, and staff never gets an amount.
+
+const townOf = (to: Address | null): string | null => (to ? `${to.city}, ${to.region}` : null);
+
+const coffeesIn = (o: LineOnPage["order"]): string =>
+  o.items.map((i) => `${i.name}, ${i.size}${i.quantity > 1 ? ` × ${i.quantity}` : ""}`).join("; ");
+
+const nameOn = (o: LineOnPage["order"]): string => w.shortName(o.pickupName || o.shipTo?.recipient || "");
+
+const lineView = (l: LineOnPage): WorkLine => ({
+  number: l.order.number,
+  name: nameOn(l.order),
+  coffees: coffeesIn(l.order),
+  bags: l.order.items.reduce((n, i) => n + i.quantity, 0),
+  get: l.order.fulfillment,
+  status: l.order.status,
+  roastOn: l.order.roastOn,
+  roastedOn: l.order.items.find((i) => i.roastedOn !== null)?.roastedOn ?? null,
+  readyAt: l.order.status === "ready" || l.order.status === "expired" ? isoOrNull(l.readyAt) : null,
+  town: l.order.fulfillment === "shipping" ? townOf(l.order.shipTo) : null,
+  label: l.label,
+  cameBack: l.order.cameBack ?? false,
+  asks: l.asks,
+  isTest: l.order.isTest,
+  isNewBag: l.order.isNewBag ?? false,
+  stopped: l.stopped,
+});
+
+const briefView = (r: RoastOnPage): RoastBrief => ({
+  id: r.id,
+  on: r.on,
+  status: r.status,
+  orderBy: iso(r.orderBy),
+  orders: r.orders,
+  bags: r.bags,
+  hereGrams: r.hereGrams,
+  grams: r.grams,
+  batches: r.batches,
+});
+
+/** Only behind the doors of a shop. */
+export function atWork({ me, shop }: Pick<Entered, "me" | "shop">): { at: At; member: Member } {
+  if (!me || !shop) throw new Refused("sign_in");
+  return {
+    at: { who: { kind: "user", userId: me.userId }, shopId: shop.id, role: shop.role },
+    member: { userId: me.userId, shopId: shop.id },
+  };
+}
+
+export function workRoutes(open: Open, app: App) {
+  const { work, problems } = app.pages;
+  const mayMoney = (at: At) => at.role !== "staff";
+
+  open(myShops, async ({ me }) => {
+    if (!me) throw new Refused("sign_in");
+    return { shops: await work.mine({ kind: "user", userId: me.userId }) };
+  });
+
+  open(getWork, async (call) => {
+    const { at } = atWork(call);
+    const f = await work.frame(at);
+    return {
+      id: f.shop.id,
+      slug: f.shop.slug,
+      name: f.shop.name,
+      market: { slug: f.shop.market.slug, name: f.shop.market.name },
+      timeZone: f.shop.timeZone,
+      status: f.shop.status,
+      takesOrders: f.shop.takesOrders,
+      heldBecause: f.heldBecause,
+      pausedUntil: f.shop.pausedUntil,
+      pausedAt: isoOrNull(f.pausedAt),
+      pauseNote: f.pauseNote,
+      today: f.today,
+      now: iso(f.now),
+      role: f.role,
+      seesReview: f.seesReview,
+      waiting: f.role === "accountant" ? 0 : f.waiting,
+      me: { name: call.me?.name ?? "", email: call.me?.email ?? "" },
+      others: f.others,
+    };
+  });
+
+  open(getToday, async (call) => {
+    const { at } = atWork(call);
+    const t = await work.today(at);
+    return {
+      fresh: t.fresh,
+      testOrder: t.testOrder,
+      late: t.late.map((l) => ({ ...lineView(l), what: l.what, since: iso(l.since) })),
+      questions: t.questions.map((q) => ({
+        ...q,
+        name: w.shortName(q.name),
+        answerBy: iso(q.answerBy),
+      })),
+      roast: t.roast && {
+        ...briefView(t.roast),
+        coffees: t.roast.plan.map((c) => ({
+          name: c.name,
+          grams: c.grams,
+          batches: c.batches?.count ?? null,
+          eachGrams: c.batches?.eachGrams ?? null,
+        })),
+      },
+      toSetAside: t.toSetAside.map(lineView),
+      pickups: t.pickups.map(lineView),
+      toShip: t.toShip.map(lineView),
+      cameBack: t.cameBack.map(lineView),
+      fresher: t.fresher.map(lineView),
+      next: t.next && briefView(t.next),
+    };
+  });
+
+  // ---- The roast plan ---------------------------------------------------------------------------------
+
+  open(getRoast, async (call) => {
+    const { at } = atWork(call);
+    const { on } = call.params;
+    const r = await work.roast(at, on === "next" ? "next" : plainDate(on));
+    return {
+      ...briefView(r),
+      pickupFrom: iso(r.pickupFrom),
+      roastedAt: isoOrNull(r.roastedAt),
+      undoUntil: isoOrNull(r.undoUntil),
+      movedFrom: r.movedFrom,
+      coffees: r.plan.map((c) => ({ ...c, madeOf: [...c.madeOf] })),
+      pack: r.pack.map((p) => ({
+        number: p.order.number,
+        name: nameOn(p.order),
+        coffee: p.item.name,
+        size: p.item.size,
+        grind: p.item.grind,
+        quantity: p.item.quantity,
+        get: p.order.fulfillment,
+        roasted: p.roasted,
+      })),
+      toSetAside: r.toSetAside,
+      toShip: r.toShip,
+      machine: r.machine,
+      days: r.days.map(({ on: day, status, bags }) => ({ on: day, status, bags })),
+      next: r.next,
+      movedBefore: r.movedBefore,
+    };
+  });
+  open(markRoasted, async (call) => {
+    const { member, at } = atWork(call);
+    const { products, others } = call.body;
+    const result = await app.roasted(member, call.params.id, products);
+    if (products !== null && others?.to === "next_roast") {
+      const plan = await work.roast(at, "next");
+      const target = plan.id === call.params.id ? plan.next : plan.on;
+      if (!target) throw new Refused("roast_closed");
+      await app.moveRoast(member, call.params.id, {
+        on: target,
+        reason: others.reason,
+        note: others.note ?? null,
+      });
+    }
+    return result;
+  });
+  open(undoRoasted, async (call) => {
+    await app.undoRoasted(atWork(call).member, call.params.id);
+    return done;
+  });
+  open(moveRoast, async (call) =>
+    app.moveRoast(atWork(call).member, call.params.id, {
+      on: plainDate(call.body.on),
+      reason: call.body.reason,
+      note: call.body.note ?? null,
+    }),
+  );
+  open(cancelRoast, async (call) =>
+    app.cancelRoast(atWork(call).member, call.params.id, {
+      productIds: null,
+      reason: call.body.reason,
+      note: call.body.note ?? null,
+    }),
+  );
+  open(setExtra, async (call) => {
+    const { product, ...places } = call.body;
+    const grams = Object.fromEntries(Object.entries(places).filter(([, g]) => g !== undefined));
+    await app.setExtra(atWork(call).member, call.params.id, product, grams);
+    return done;
+  });
+  open(getStickers, async (call) => {
+    const { at } = atWork(call);
+    const s = await work.stickers(at, {
+      roast: call.query.roast ? plainDate(call.query.roast) : undefined,
+      order: call.query.order,
+    });
+    return {
+      shop: s.shop.name,
+      town: [s.shop.town, s.shop.region].filter(Boolean).join(", "),
+      on: s.on,
+      stickers: s.bags.map(
+        (b): Sticker => ({
+          number: b.order.number,
+          name: nameOn(b.order),
+          coffee: b.item.name,
+          notes: [...(b.coffee?.notes ?? [])],
+          size: b.item.size,
+          grind: b.item.grind,
+          get: b.order.fulfillment,
+          roastedOn: b.roastedOn,
+          best: b.best,
+          ingredients: b.coffee?.flavored ? b.coffee.ingredients : null,
+          allergens: b.coffee?.flavored ? b.coffee.allergens : null,
+        }),
+      ),
+    };
+  });
+
+  // ---- Orders -----------------------------------------------------------------------------------------
+
+  open(listShopOrders, async (call) => {
+    const { at } = atWork(call);
+    const { show, q, before } = call.query;
+    const page = await work.orders(at, { show, q: q || null, before: before ?? null });
+    return { counts: page.counts, orders: page.lines.map(lineView), next: page.next };
+  });
+
+  open(getShopOrder, async (call): Promise<ShopOrder> => {
+    const { at } = atWork(call);
+    const o = await work.order(at, call.params.number);
+    const { order } = o;
+    const own = order.acquisition === "roastery";
+    return {
+      number: order.number,
+      status: order.status,
+      get: order.fulfillment,
+      today: o.today,
+      now: iso(o.now),
+      name: o.name,
+      can: o.can as ShopOrder["can"],
+      needsCode: o.needsCode,
+      undoUntil: isoOrNull(o.undoUntil),
+      placedAt: iso(order.placedAt ?? o.now),
+      roastOn: order.roastOn,
+      roastedOn: order.items.find((i) => i.roastedOn !== null)?.roastedOn ?? null,
+      pickupFrom: isoOrNull(order.pickupFrom),
+      readyAt: isoOrNull(o.readyAt),
+      holdUntil: order.holdUntil,
+      keptUntil: o.keptUntil,
+      leavesOn: order.leavesOn,
+      arrives: o.arrives,
+      town: townOf(order.shipTo),
+      items: o.items.map(({ item, coffee, stopped }) => ({
+        id: item.id,
+        name: item.name,
+        size: item.size,
+        grind: item.grind,
+        quantity: item.quantity,
+        cents: item.price * item.quantity,
+        photo: photoOf(app, coffee),
+        roastedOn: item.roastedOn,
+        stopped,
+      })),
+      history: o.history.map((h) => ({ ...h, at: iso(h.at) })),
+      money: o.money && {
+        coffeeCents: o.money.coffee,
+        commissionCents: o.money.commission,
+        commissionBps: o.money.commissionBps,
+        because: o.money.because,
+        cardFeeCents: o.money.cardFee,
+        labelCents: o.money.label,
+        receiveCents: o.money.receive,
+        oursCents: o.money.ours,
+        paidOn: o.money.paidOn,
+      },
+      customer: {
+        name: own ? o.name : w.shortName(o.name),
+        isNew: order.orderSeq === "first",
+        broughtBy: order.acquisition,
+        email: own ? order.person.email : null,
+      },
+      box: o.box && { ...o.box, printedAt: isoOrNull(o.box.printedAt) },
+      asks: o.choice && { kind: o.choice.kind, answerBy: iso(o.choice.answerBy), chosen: o.choice.chosen },
+      next: o.next && { on: o.next.on, pickupFrom: iso(o.next.pickupFrom) },
+      totalCents: order.total,
+      problems: o.problems,
+      talk: o.talk.map((t) => ({ ...t, at: iso(t.at) })),
+      isTest: order.isTest,
+      replaces: o.replaces,
+      newBags: o.newBags,
+      sameName: o.sameName.map(w.shortName),
+    };
+  });
+
+  open(markReady, async (call) => {
+    const { member } = atWork(call);
+    const ready: string[] = [];
+    const not: string[] = [];
+    for (const number of call.body.numbers) {
+      try {
+        await app.markReady(member, number);
+        ready.push(number);
+      } catch (error) {
+        if (!(error instanceof Refused)) throw error;
+        not.push(number);
+      }
+    }
+    return { ready, not };
+  });
+  open(handOver, async (call) => {
+    const { proof, code, at } = call.body;
+    await app.handOver(atWork(call).member, call.params.number, {
+      proof,
+      code: code || null,
+      at: at ? new Date(at) : null,
+    });
+    return done;
+  });
+  open(undoHandOver, async (call) => {
+    await app.undoHandOver(atWork(call).member, call.params.number);
+    return done;
+  });
+  open(cannotMake, async (call) => {
+    await app.cannotMake(atWork(call).member, call.params.number, {
+      itemIds: call.body.items ?? null,
+      reason: call.body.reason,
+      note: call.body.note ?? null,
+    });
+    return done;
+  });
+  open(writeToCustomer, async (call) => {
+    await app.shopWrites(atWork(call).member, call.params.number, call.body.body);
+    return done;
+  });
+  open(fromShelf, async (call) => {
+    await app.fromShelf(atWork(call).member, call.params.number);
+    return done;
+  });
+
+  // ---- Boxes ------------------------------------------------------------------------------------------
+
+  open(listBoxes, async (call) => {
+    const { at } = atWork(call);
+    const { boxes, collect } = await work.boxes(at);
+    return {
+      collect,
+      boxes: boxes.map((b) => ({
+        number: b.order.number,
+        name: nameOn(b.order),
+        town: b.order.shipTo
+          ? `${b.order.shipTo.city}, ${b.order.shipTo.region} ${b.order.shipTo.postalCode}`
+          : "",
+        coffees: coffeesIn(b.order),
+        grams: b.grams,
+        ounces: b.ounces,
+        cents: b.cents,
+        paidBy: b.paidBy,
+        status: b.status,
+        labelUrl: b.labelUrl,
+        printedAt: b.status === "label" ? isoOrNull(b.printedAt) : null,
+        roastedOn: b.order.items.find((i) => i.roastedOn !== null)?.roastedOn ?? null,
+        cameBack: b.order.cameBack ?? false,
+      })),
+    };
+  });
+  open(printLabels, async (call) => {
+    await app.printLabels(
+      atWork(call).member,
+      call.body.boxes.map((b) => ({ number: b.number, grams: b.grams ?? null })),
+    );
+    return done;
+  });
+  open(cancelLabel, async (call) => {
+    await app.cancelLabel(atWork(call).member, call.params.number);
+    return done;
+  });
+  open(askToCollect, async (call) => app.askToCollect(atWork(call).member));
+
+  // ---- A break, and a test ----------------------------------------------------------------------------
+
+  open(pauseShop, async (call) => {
+    const { until, note } = call.body;
+    await app.pauseShop(atWork(call).member, {
+      until: until === null || until === "tomorrow" ? until : plainDate(until),
+      note: note ?? null,
+    });
+    return done;
+  });
+  open(resumeShop, async (call) => {
+    await app.resumeShop(atWork(call).member);
+    return done;
+  });
+  open(placeTestOrder, async (call) => app.placeTestOrder(atWork(call).member));
+  open(roastTestOrder, async (call) => {
+    await app.roastTestOrder(atWork(call).member, call.params.number);
+    return done;
+  });
+  open(removeTestOrder, async (call) => {
+    await app.removeTestOrder(atWork(call).member, call.params.number);
+    return done;
+  });
+
+  // ---- When something is wrong ------------------------------------------------------------------------
+
+  open(listShopProblems, async (call) => {
+    const { at } = atWork(call);
+    const p = await problems.list(at);
+    return {
+      since: p.since,
+      orders: p.orders,
+      shopPaidCents: mayMoney(at) ? p.shopPaid : null,
+      wePaidCents: p.wePaid,
+      stops: p.stops,
+      questions: p.questions.map((q) => ({
+        id: q.id,
+        name: w.shortName(q.name),
+        kind: q.kind,
+        handedOverAt: isoOrNull(q.handedOverAt),
+        answerBy: iso(q.answerBy),
+      })),
+      problems: p.problems.map(({ cost, name, ...x }) => ({
+        ...x,
+        name: name && w.shortName(name),
+        costCents: mayMoney(at) ? cost : null,
+      })),
+    };
+  });
+  open(getShopProblem, async (call) => {
+    const { at } = atWork(call);
+    const p = await problems.one(at, call.params.id);
+    const money = mayMoney(at);
+    return {
+      id: p.id,
+      kind: p.kind,
+      status: p.status,
+      number: p.order.number,
+      name: w.shortName(p.name),
+      at: iso(p.at),
+      note: p.note,
+      photos: await Promise.all(p.photos.map((key) => app.files.link(key))),
+      coffee: p.item?.name ?? p.order.items[0]?.name ?? null,
+      photo: photoOf(app, p.coffee),
+      bags: p.bags,
+      solvedWith: p.solvedWith,
+      newBag: p.newBag,
+      refundCents: money ? p.refund : null,
+      pays: p.pays,
+      costCents: money ? p.cost : null,
+      labelCents: money ? p.label : null,
+      commissionBackCents: money ? p.commissionBack : null,
+      paidOn: p.paidOn,
+      disagreeBy: p.disagreeBy && p.disagreeBy >= p.today ? p.disagreeBy : null,
+      agreedAt: isoOrNull(p.agreedAt),
+      disagreedAt: isoOrNull(p.disagreedAt),
+      disagreedNote: p.disagreedNote,
+      settled: p.settled && { ...p.settled, at: iso(p.settled.at) },
+      question: p.question && {
+        answerBy: iso(p.question.answerBy),
+        answer: p.question.answer,
+        handedOver: p.question.handedOver && {
+          ...p.question.handedOver,
+          at: iso(p.question.handedOver.at),
+        },
+        sameName: p.question.sameName.map((x) => ({ name: w.shortName(x.name), at: iso(x.at) })),
+        nextRoast: p.question.nextRoast,
+      },
+    };
+  });
+  open(agreeWithProblem, async (call) => {
+    await app.agree(atWork(call).member, call.params.id);
+    return done;
+  });
+  open(disagreeWithProblem, async (call) => {
+    await app.disagree(atWork(call).member, call.params.id, {
+      note: call.body.note,
+      uploads: call.body.photos,
+    });
+    return done;
+  });
+  open(answerShopQuestion, async (call) => {
+    await app.answerQuestion(atWork(call).member, call.params.id, {
+      answer: call.body.answer,
+      note: call.body.note || null,
+    });
+    return done;
+  });
+  open(sendShopPhoto, async (call) => {
+    const { at } = atWork(call);
+    if (!Buffer.isBuffer(call.request.body)) throw new Refused("invalid_request", { field: "photo" });
+    const { id, url } = await app.sendPicture(
+      call.who,
+      "evidence",
+      new Uint8Array(call.request.body),
+      at.shopId,
+    );
+    return { id, url };
+  });
+  open(addOwnProblem, async (call) => {
+    const b = call.body;
+    return app.addOwnProblem(atWork(call).member, {
+      place: b.place,
+      on: plainDate(b.on),
+      kind: b.kind,
+      productId: b.product ?? null,
+      roastedOn: b.roastedOn ? plainDate(b.roastedOn) : null,
+      solvedWith: b.solvedWith,
+      cost: cents(b.costCents),
+      note: b.note || null,
+    });
+  });
+  open(getQuality, async (call) => problems.quality(atWork(call).at));
+
+  open(lookAtBatch, async (call) => {
+    const { at } = atWork(call);
+    const { product, roasted } = call.query;
+    const b = await problems.batch(at, {
+      product: product ?? null,
+      roasted: roasted ? plainDate(roasted) : null,
+    });
+    return {
+      roasts: b.roasts,
+      chosen: b.chosen && {
+        product: b.chosen.product,
+        coffee: b.chosen.coffee,
+        roastedOn: b.chosen.roastedOn,
+        shelf: b.chosen.shelf,
+        bags: b.chosen.bags,
+        people: b.chosen.people,
+        cents: mayMoney(at) ? b.chosen.paid : null,
+        website: b.chosen.website,
+        wholesale: b.chosen.wholesale,
+        counter: b.chosen.counter,
+      },
+    };
+  });
+  open(stopBatch, async (call) => {
+    const b = call.body;
+    return app.stopBatch(atWork(call).member, {
+      productId: b.product,
+      roastedOn: plainDate(b.roastedOn),
+      batchNumbers: [],
+      kind: b.kind,
+      message: b.message,
+    });
+  });
+  open(getShopStop, async (call) => {
+    const { at } = atWork(call);
+    const { timeZone: _, refunded, ...s } = await problems.stop(at, call.params.id);
+    return {
+      ...s,
+      stoppedAt: iso(s.stoppedAt),
+      toldAt: isoOrNull(s.toldAt),
+      reopenedAt: isoOrNull(s.reopenedAt),
+      refundCents: mayMoney(at) ? refunded : null,
+      steps: s.steps.map((x) => ({ ...x, at: isoOrNull(x.at) })),
+    };
+  });
+  open(reopenBatch, async (call) => {
+    const { at } = atWork(call);
+    await app.reopenBatch(at.who, at.shopId, call.params.id);
+    return done;
+  });
+  open(tickStopStep, async (call) => {
+    await app.tickStopStep(atWork(call).member, call.params.id, call.params.step, {
+      done: call.body.done,
+      note: call.body.note ?? null,
+    });
+    return done;
+  });
+}
