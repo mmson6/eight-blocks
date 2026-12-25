@@ -46,6 +46,57 @@ const comma = (...parts: readonly (string | null | undefined | false)[]): string
   parts.filter(Boolean).join(", ");
 const until = (day: unknown): string => (day ? ` until ${monthDayYear(text(day))}` : "");
 
+/** What can be switched off, as its line on 10.22 is called. */
+export const SWITCHES = {
+  take_orders: "Take new orders",
+  take_payments: "Take card payments",
+  send_payouts: "Send Friday’s payouts",
+  send_messages: "Send emails and notices",
+  first_order_discount: "First-order discount",
+} as const;
+
+/** What a line of the log is about: "Tall Grass Roasters", "HB-1042", "Sales tax, Evanston". */
+export function logAbout(o: {
+  readonly kind: string;
+  readonly id: string;
+  readonly name: string | null;
+}): string {
+  const byName = o.name ?? sentence(o.id.replaceAll(/[-_]/g, " "));
+  switch (o.kind) {
+    case "order":
+      return o.id;
+    case "customer":
+      return o.name ?? "An account that is gone";
+    case "batch":
+      return `A stopped roast${o.name ? `, ${o.name}` : ""}`;
+    case "dispute":
+      return `A dispute${o.name ? `, ${o.name}` : ""}`;
+    case "box":
+      return `A lost box, ${o.id}`;
+    case "plan":
+      return `Fee plan ${byName}`;
+    case "discount":
+      return "First-order discount";
+    case "agreement":
+      return "The agreement";
+    case "terms":
+      return "Terms and privacy";
+    case "tax_rate":
+      return `Sales tax, ${o.name ?? o.id.split("/").at(-1)}`;
+    case "books":
+      return `The books of ${monthDay(o.id)}`;
+    case "answer":
+      return "Ready answers";
+    case "switch":
+      return (
+        SWITCHES[o.id as keyof typeof SWITCHES] ??
+        (o.id === "banner" ? "Message on every page" : "Oldest app version")
+      );
+    default:
+      return byName;
+  }
+}
+
 /** "20 / 10 / 0": a first order, every one after, and their own customers. */
 const ratesOf = (r: Readonly<Record<string, unknown>>): string =>
   ratesShort({ first: Number(r.first ?? 0), repeat: Number(r.repeat ?? 0), own: Number(r.own ?? 0) });
@@ -212,7 +263,15 @@ export function didWhat({ what, before, after }: LogLineLike): string {
     case "holidays":
       return "days without mail typed in";
     case "switch":
+      if (a.words) return `now says “${text(a.words)}”`;
+      if (a.version) return `now ${text(a.version)}`;
       return a.on ? "switched on" : "switched off";
+    case "books_settled":
+      return comma(
+        "explained",
+        a.booked === true &&
+          `${cents(Math.abs(Number(a.cents ?? 0)))} booked as our own ${Number(a.cents) < 0 ? "cost" : "gain"}`,
+      );
     case "staff_added":
       return comma("added", WHO_CAN[text(a.can)]);
     case "staff_changed":

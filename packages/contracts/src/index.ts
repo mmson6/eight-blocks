@@ -66,6 +66,7 @@ export * from "./catalog";
 export * from "./joining";
 export * from "./orders";
 export * from "./ours-day";
+export * from "./ours-house";
 export * from "./ours-listings";
 export * from "./ours-problems";
 export * from "./ours-rules";

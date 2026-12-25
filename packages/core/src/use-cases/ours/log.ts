@@ -62,6 +62,8 @@ export type OurAct =
   | "tax_rate"
   | "holidays"
   | "switch"
+  | "books_settled"
+  | "terms_change"
   | "staff_added"
   | "staff_changed"
   | "staff_removed"
@@ -82,6 +84,8 @@ export type LogKind =
   | "market"
   | "tax_rate"
   | "switch"
+  | "books"
+  | "terms"
   | "staff"
   | "answer";
 

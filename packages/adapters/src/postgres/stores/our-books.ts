@@ -1,10 +1,12 @@
 import {
   type Closing,
+  type Difference,
   type DisputeRecord,
   type Disputes,
   type EntryKind,
   NotFound,
   type PlainDate,
+  plainDate,
   type Switches,
 } from "@hereabouts/core";
 import { type Selectable, sql } from "kysely";
@@ -58,11 +60,44 @@ export function closingStore(trx: Scoped): Closing {
           .executeTakeFirst();
         return done.numInsertedOrUpdatedRows === 1n;
       }),
+
+    openDays: () =>
+      asSystem(trx, async () => {
+        const rows = await trx
+          .selectFrom("stripe_day")
+          .select(["day", "differences"])
+          .where("settled_at", "is", null)
+          .where(sql<boolean>`differences <> '[]'::jsonb`)
+          .orderBy("day")
+          .forUpdate()
+          .execute();
+        return rows.map((r) => ({
+          day: plainDate(r.day),
+          differences: r.differences as unknown as Difference[],
+        }));
+      }),
+
+    settle: (day, { by, note, at }) =>
+      asSystem(trx, async () => {
+        await trx
+          .updateTable("stripe_day")
+          .set({ settled_at: at, settled_by: by, note })
+          .where("day", "=", day)
+          .execute();
+      }),
   };
 }
 
 export function switchStore(trx: Scoped): Switches {
+  const row = (key: string) =>
+    trx.selectFrom("switch").select(["enabled", "changed_by"]).where("key", "=", key).executeTakeFirst();
   return {
+    isOn: (key) => asSystem(trx, async () => (await row(key))?.enabled !== false),
+    stoppedBy: (key) =>
+      asSystem(trx, async () => {
+        const found = await row(key);
+        return found?.enabled === false ? found.changed_by : null;
+      }),
     set: (key, { on, by, at, value }) =>
       asSystem(trx, async () => {
         const set = {

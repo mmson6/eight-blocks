@@ -12,6 +12,8 @@ export interface Visitor {
   readonly bags: number;
   readonly market: { readonly slug: string; readonly name: string };
   readonly banner: string | null;
+  /** One of us has stopped new orders for a moment (Web 10.22). */
+  readonly closed: boolean;
   /** Who we are: the address, the phone and the email that stand on the policies. */
   readonly company: { readonly address: string; readonly phone: string; readonly email: string };
   readonly signInWith: readonly ("apple" | "google")[];
@@ -29,6 +31,7 @@ export const visitor = cache(async (): Promise<Visitor> => {
     bags: bagsIn(readBag(jar.get(BAG_COOKIE)?.value)),
     market,
     banner: status.banner,
+    closed: status.checkoutClosed,
     company: status.company,
     signInWith: status.signInWith,
   };

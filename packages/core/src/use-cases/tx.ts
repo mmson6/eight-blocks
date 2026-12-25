@@ -668,6 +668,9 @@ export interface Books {
 
 /** What one of us, or a rule, turns off on a bad day (Web 10.22). */
 export interface Switches {
+  isOn(key: SwitchKey): Promise<boolean>;
+  /** The address of one of us, or "the books". null: it is on. */
+  stoppedBy(key: SwitchKey): Promise<string | null>;
   set(
     key: SwitchKey,
     to: { readonly on: boolean; readonly by: string; readonly at: Date; readonly value?: string | null },

@@ -1,5 +1,6 @@
 import { workAsUs } from "../src/ours";
 import { press, title, workAs } from "../src/shop";
+import { addToBag, GUJI } from "../src/shopping";
 import { expect, test } from "../src/test";
 
 // The rules that we set ourselves: fees and the agreement, the first-order discount, the money, the cities, our people and
@@ -122,4 +123,64 @@ test("the discount on a first order: another amount, then off", async ({ page, g
   await press(page, "Turn it off");
   await expect(page.getByText("Nobody gets a discount today. We pay it, not the roaster.")).toBeVisible();
   await expect(page.getByRole("button", { name: "Turn it on" })).toBeVisible();
+});
+
+test("somebody new gets in, and somebody else goes", async ({ page, given, stand, see }) => {
+  await workAsUs(page, given, stand.url, "/staff");
+  await see("10.17");
+  await press(page, "Add someone");
+  const sheet = page.getByRole("dialog");
+  await sheet.getByLabel("Name").fill("Lena Ode");
+  await sheet.getByRole("button", { name: "Add" }).click();
+  await expect(sheet.getByText("An email like name@example.com.")).toBeVisible();
+  await sheet.getByLabel("Email").fill("lena@hereabouts.example");
+  await sheet.getByRole("button", { name: "Add" }).click();
+  await expect(page.getByText(/^Lena Ode is on the list\. Tell them to sign in/)).toBeVisible();
+  await expect(page.getByText("Not yet").locator(visible)).toBeVisible();
+
+  await page.getByRole("button", { name: "Edit Mike Son" }).locator(visible).click();
+  await sheet.getByRole("button", { name: "Take off the list" }).click();
+  await sheet.getByRole("button", { name: "Take them off" }).click();
+  await expect(sheet.getByText("Somebody has to be left who may do everything.")).toBeVisible();
+  await sheet.getByRole("button", { name: "Close" }).click();
+
+  await page.getByRole("button", { name: "Edit Jamie Cole" }).locator(visible).click();
+  await sheet.getByRole("button", { name: "Their device is lost" }).click();
+  await sheet.getByRole("button", { name: "Forget it" }).click();
+  await expect(page.getByText("The passkeys of Jamie Cole are gone.")).toBeVisible();
+  // The log knows all of it.
+  await expect(page.getByText(/Jamie Cole: passkey forgotten/).locator(visible)).toBeVisible();
+  await expect(page.getByText(/Lena Ode: added, answers customers/).locator(visible)).toBeVisible();
+  await see("10.17");
+});
+
+test("a bad day: no new orders, and a line on every page", async ({ page, given, stand, see }) => {
+  await workAsUs(page, given, stand.url, "/switches");
+  await see("10.22");
+  await page.getByRole("switch", { name: "Take new orders" }).click();
+  const sheet = page.getByRole("dialog");
+  await sheet.getByRole("button", { name: "Switch it off" }).click();
+  await expect(sheet.getByText("Say why, in one line.")).toBeVisible();
+  await sheet.getByLabel("Why").fill("The card company is down");
+  await sheet.getByRole("button", { name: "Switch it off" }).click();
+  await expect(page.getByRole("switch", { name: "Take new orders" })).not.toBeChecked();
+  await expect(
+    page.getByText(/^Off since today, 9:12 am, by Mike\. “The card company is down”/),
+  ).toBeVisible();
+  await page.getByLabel("Message on every page").fill("Card payments do not work right now");
+  await press(page, "Show the message");
+  await expect(page.getByRole("button", { name: "Take it down" })).toBeVisible();
+  await see("10.22");
+
+  await page.goto("/");
+  await expect(page.getByText("Card payments do not work right now")).toBeVisible();
+  await expect(page.getByText(/^Closed for a moment: we take no new orders/)).toBeVisible();
+  await addToBag(page, GUJI);
+  await page.goto("/checkout");
+  await expect(title(page)).toHaveText("Closed for a moment");
+  await expect(page.getByRole("button", { name: /Pay/ })).toHaveCount(0);
+
+  await page.goto("/admin/switches");
+  await page.getByRole("switch", { name: "Take new orders" }).click();
+  await expect(page.getByRole("switch", { name: "Take new orders" })).toBeChecked();
 });

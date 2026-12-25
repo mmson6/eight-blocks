@@ -1,5 +1,5 @@
 import { listAddresses, lookAtBag, openCardFields, paymentSettings } from "@hereabouts/contracts";
-import { ToolTitle, Wrap } from "@hereabouts/ui";
+import { ButtonLink, Stack, Text, ToolTitle, Wrap } from "@hereabouts/ui";
 import type { Metadata } from "next";
 import { cookies } from "next/headers";
 import { redirect } from "next/navigation";
@@ -17,7 +17,7 @@ export default async function CheckoutPage() {
   const raw = (await cookies()).get(BAG_COOKIE)?.value ?? "";
   const wish = readBag(raw);
   if (wish.lines.length === 0) redirect(paths.bag);
-  const [{ me, market }, bag, payment] = await Promise.all([
+  const [{ me, market, closed }, bag, payment] = await Promise.all([
     visitor(),
     ask(lookAtBag, { body: { lines: [...wish.lines], shops: [...wish.shops] } }),
     ask(paymentSettings, {}),
@@ -41,14 +41,25 @@ export default async function CheckoutPage() {
       </header>
       <main id="main" className="checkout-main">
         <Wrap max={1080}>
-          <ToolTitle>Check out</ToolTitle>
-          <Checkout
-            first={{ raw, bag }}
-            me={me && { name: me.name, email: me.email }}
-            payment={payment}
-            saved={saved.addresses}
-            keptCards={cards.browserSecret}
-          />
+          <ToolTitle>{closed ? "Closed for a moment" : "Check out"}</ToolTitle>
+          {closed ? (
+            <Stack gap={18}>
+              <Text>We take no new orders for a moment. Your bag stays as it is. Please try again soon.</Text>
+              <div>
+                <ButtonLink look="second" to={paths.bag}>
+                  Back to bag
+                </ButtonLink>
+              </div>
+            </Stack>
+          ) : (
+            <Checkout
+              first={{ raw, bag }}
+              me={me && { name: me.name, email: me.email }}
+              payment={payment}
+              saved={saved.addresses}
+              keptCards={cards.browserSecret}
+            />
+          )}
         </Wrap>
       </main>
       <Footer market={market} />

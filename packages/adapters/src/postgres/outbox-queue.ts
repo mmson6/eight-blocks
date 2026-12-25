@@ -13,6 +13,18 @@ export interface Waiting {
 /** If a service does not answer, again after so many minutes. Then the message is stuck, and we get an alarm. */
 export const TRY_AGAIN_AFTER_MINUTES = [1, 5, 30, 120, 720] as const;
 
+/** What becomes an email. It waits while one of us has stopped them (Web 10.22). */
+export const MAIL_KINDS = [
+  "email",
+  "week_ready",
+  "month_ready",
+  "number_missing",
+  "order_green",
+  "tax_date",
+  "batch_loss",
+  "cash_low",
+] as const;
+
 /** The outbox as a queue. Several workers can take from it at the same time and never get the same row. */
 export function makeOutboxQueue(db: Database) {
   const system = { kind: "system" } as const;
@@ -31,6 +43,8 @@ export function makeOutboxQueue(db: Database) {
           where id in (
             select id from outbox
             where delivered_at is null and available_at <= ${now} and attempts <= ${TRY_AGAIN_AFTER_MINUTES.length}
+              and (kind <> all (${[...MAIL_KINDS]})
+                   or not exists (select 1 from switch where key = 'send_messages' and not enabled))
             order by available_at, id limit ${most} for update skip locked)
           returning id, kind, payload, attempts, created_at`.execute(trx);
         return rows

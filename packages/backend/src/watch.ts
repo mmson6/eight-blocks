@@ -84,7 +84,8 @@ export function makeWatch({ database, clock }: WatchDeps) {
         from outbox
         where delivered_at is null and kind <> 'alarm'
           and ((attempts > 5 and available_at <= ${now})
-            or (kind = 'email' and attempts <= 1 and available_at < ${new Date(now.getTime() - EMAIL_MINUTES * MINUTE)}))
+            or (kind = 'email' and attempts <= 1 and available_at < ${new Date(now.getTime() - EMAIL_MINUTES * MINUTE)}
+                and not exists (select 1 from switch where key = 'send_messages' and not enabled)))
         order by id limit 200`.execute(trx),
     );
     const late = rows.filter((r) => r.email && !r.stuck);

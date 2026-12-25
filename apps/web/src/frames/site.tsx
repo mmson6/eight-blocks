@@ -39,6 +39,11 @@ export function Header({
   return (
     <>
       {who.banner ? <div className="banner">{who.banner}</div> : null}
+      {who.closed ? (
+        <div className="banner">
+          Closed for a moment: we take no new orders. Your bag stays as it is, and pickups go on.
+        </div>
+      ) : null}
       <header className="head">
         <span className="head__start">
           {back ? <IconButton icon="back" label="Back" to={back} className="head__back on-phone" /> : null}
