@@ -1,0 +1,262 @@
+import type { BoxNews, Member, ShopReason } from "@hereabouts/core";
+import { plainDate } from "@hereabouts/core";
+import { Given } from "./given";
+
+/** What shops, the mail and we ourselves did before a test begins. The same use cases as behind the buttons. */
+export class GivenShop extends Given {
+  /** The owner of a shop, or somebody else of its team. */
+  private async member(shop: string, role = "owner"): Promise<Member> {
+    const m = await this.deps.world.db
+      .selectFrom("roastery_member as m")
+      .innerJoin("roastery as r", "r.id", "m.roastery_id")
+      .select(["m.user_id", "r.id"])
+      .where("r.slug", "=", shop)
+      .where("m.role", "=", role as "owner")
+      .executeTakeFirstOrThrow();
+    return { userId: m.user_id, shopId: m.id };
+  }
+
+  private async orderAt(number: string) {
+    return this.deps.world.db
+      .selectFrom("orders as o")
+      .innerJoin("roastery as r", "r.id", "o.roastery_id")
+      .select(["o.id", "o.status", "o.fulfillment", "o.roast_id", "r.slug", "r.timezone"])
+      .where("o.number", "=", number)
+      .executeTakeFirstOrThrow();
+  }
+
+  private async roastOn(shop: string, on: string) {
+    const r = await this.deps.world.db
+      .selectFrom("roast as x")
+      .innerJoin("roastery as r", "r.id", "x.roastery_id")
+      .select("x.id")
+      .where("r.slug", "=", shop)
+      .where("x.roast_on", "=", plainDate(on))
+      .executeTakeFirstOrThrow();
+    return r.id;
+  }
+
+  /** "All roasted", at 9:20 in the morning of that day, and the ten minutes for an undo are over. */
+  async roasted({ shop, on, at }: { shop: string; on: string; at?: string }) {
+    await this.clock({ to: at ?? `${on}T15:20:00Z` });
+    await this.deps.app.roasted(await this.member(shop), await this.roastOn(shop, on), null);
+    await this.clock({ minutes: 11 });
+    return {};
+  }
+
+  /** An order goes as far as it is said, at the hours of its shop. */
+  async until({
+    number,
+    status,
+  }: {
+    number: string;
+    status: "roasted" | "ready" | "handed_over" | "label" | "shipped" | "delivered" | "expired";
+  }) {
+    const { app, world } = this.deps;
+    const o = await this.orderAt(number);
+    const me = await this.member(o.slug);
+    if (o.roast_id && ["placed", "scheduled"].includes(o.status)) {
+      const roast = await world.db
+        .selectFrom("roast")
+        .select(["roast_on", "pickup_from", "boxes_leave_at"])
+        .where("id", "=", o.roast_id)
+        .executeTakeFirstOrThrow();
+      await this.roasted({ shop: o.slug, on: roast.roast_on });
+      if (status === "roasted") return {};
+      const next =
+        o.fulfillment === "pickup" ? roast.pickup_from : (roast.boxes_leave_at ?? roast.pickup_from);
+      await this.clock({ to: new Date(next.getTime() - 20 * 60_000).toISOString() });
+    }
+    if (o.fulfillment === "pickup") {
+      await app.markReady(me, number);
+      await this.deps.settle();
+      if (status === "ready") return {};
+      if (status === "expired") {
+        const { hold_until } = await world.db
+          .selectFrom("orders")
+          .select("hold_until")
+          .where("id", "=", o.id)
+          .executeTakeFirstOrThrow();
+        await this.clock({ to: `${hold_until}T23:59:00Z` });
+        return {};
+      }
+      await this.clock({ minutes: 82 });
+      await app.handOver(me, number, { proof: "name", code: null, at: null });
+      await this.deps.settle();
+      return {};
+    }
+    await app.printLabels(me, [{ number, grams: null }]);
+    await this.deps.settle();
+    if (status === "label") return {};
+    await this.clock({ minutes: 240 });
+    await this.box({ number, what: "scanned", note: "Left Chicago" });
+    if (status === "shipped") return {};
+    await this.clock({ days: 3, minutes: -120 });
+    await this.box({ number, what: "delivered", note: "Left at the front door" });
+    return {};
+  }
+
+  /** News of the mail about the newest box of an order, over the same door the real ones use. */
+  async box({
+    number,
+    what,
+    note,
+    expectedOn,
+  }: {
+    number: string;
+    what: BoxNews["kind"];
+    note?: string;
+    expectedOn?: string;
+  }) {
+    const box = await this.deps.world.db
+      .selectFrom("shipment as s")
+      .innerJoin("orders as o", "o.id", "s.order_id")
+      .select("s.tracking_number")
+      .where("o.number", "=", number)
+      .where("s.status", "!=", "cancelled")
+      .orderBy("s.created_at", "desc")
+      .limit(1)
+      .executeTakeFirstOrThrow();
+    const at = this.deps.outside.clock.now().toISOString();
+    await this.deps.webhook("/v1/shop/webhooks/easypost", {
+      eventId: `${number}:${what}:${at}`,
+      kind: what,
+      trackingNumber: box.tracking_number,
+      at,
+      expectedOn: expectedOn ?? null,
+      note: note ?? null,
+    });
+    await this.deps.settle();
+    return {};
+  }
+
+  async cannotMake({ number, reason, note }: { number: string; reason?: ShopReason; note?: string }) {
+    const o = await this.orderAt(number);
+    await this.deps.app.cannotMake(await this.member(o.slug), number, {
+      itemIds: null,
+      reason: reason ?? "green_late",
+      note: note ?? null,
+    });
+    await this.deps.settle();
+    return {};
+  }
+
+  async moveRoast({
+    shop,
+    on,
+    to,
+    reason,
+    note,
+  }: {
+    shop: string;
+    on: string;
+    to: string;
+    reason?: ShopReason;
+    note?: string;
+  }) {
+    await this.deps.app.moveRoast(await this.member(shop), await this.roastOn(shop, on), {
+      on: plainDate(to),
+      reason: reason ?? "repair",
+      note: note ?? null,
+    });
+    await this.deps.settle();
+    return {};
+  }
+
+  async handOver({ number }: { number: string }) {
+    const o = await this.orderAt(number);
+    await this.deps.app.handOver(await this.member(o.slug), number, { proof: "name", code: null, at: null });
+    await this.deps.settle();
+    return {};
+  }
+
+  /** The shop answers our question about a bag. */
+  async shopAnswers({
+    number,
+    answer,
+    note,
+  }: {
+    number: string;
+    answer: "mixed_up" | "still_here" | "was_here";
+    note?: string;
+  }) {
+    const o = await this.orderAt(number);
+    const q = await this.deps.world.db
+      .selectFrom("shop_question as q")
+      .innerJoin("problem_report as r", "r.id", "q.problem_report_id")
+      .select("r.id")
+      .where("r.order_id", "=", o.id)
+      .where("q.answer", "is", null)
+      .executeTakeFirstOrThrow();
+    await this.deps.app.answerQuestion(await this.member(o.slug), q.id, { answer, note: note ?? null });
+    await this.deps.settle();
+    return {};
+  }
+
+  /** A shop stops a whole roast of one coffee. */
+  async stopBatch({
+    shop,
+    coffee,
+    roastedOn,
+    kind,
+    message,
+  }: {
+    shop: string;
+    coffee: string;
+    roastedOn: string;
+    kind: "quality" | "safety";
+    message: string;
+  }) {
+    const p = await this.deps.world.db
+      .selectFrom("product as p")
+      .innerJoin("roastery as r", "r.id", "p.roastery_id")
+      .select("p.id")
+      .where("r.slug", "=", shop)
+      .where("p.slug", "=", coffee)
+      .executeTakeFirstOrThrow();
+    const done = await this.deps.app.stopBatch(await this.member(shop), {
+      productId: p.id,
+      roastedOn: plainDate(roastedOn),
+      batchNumbers: [],
+      kind,
+      message,
+    });
+    await this.deps.settle();
+    return done;
+  }
+
+  /** One of us reads a report and decides. */
+  async weDecide({
+    number,
+    does,
+    pays,
+    answer,
+  }: {
+    number: string;
+    does: "new_bag" | "refund" | "no" | "answered";
+    pays?: "roastery" | "platform";
+    answer?: string;
+  }) {
+    const o = await this.orderAt(number);
+    const r = await this.deps.world.db
+      .selectFrom("problem_report")
+      .select("id")
+      .where("order_id", "=", o.id)
+      .orderBy("created_at", "desc")
+      .limit(1)
+      .executeTakeFirstOrThrow();
+    await this.deps.app.decideReport("mike@hereabouts.example", r.id, {
+      does,
+      pays: pays ?? "platform",
+      answer: answer ?? null,
+    });
+    await this.deps.settle();
+    return {};
+  }
+
+  /** Alarms that rang, the newest first. */
+  async alarms() {
+    await this.deps.settle();
+    return [...this.deps.outside.alarm.rang].reverse();
+  }
+}

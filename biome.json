@@ -33,7 +33,8 @@
         "noFloatingPromises": "error"
       },
       "complexity": {
-        "noImportantStyles": "off"
+        "noImportantStyles": "off",
+        "useMathMinMax": "off"
       }
     }
   },

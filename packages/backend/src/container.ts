@@ -11,33 +11,89 @@ import {
   type SignInSettings,
 } from "@hereabouts/adapters";
 import {
+  type Alarm,
   type Clock,
   type EmailSender,
   type FeePlanReader,
+  type FileStore,
+  makeAddressWasRight,
+  makeAgree,
+  makeAnswerChoice,
+  makeAnswerQuestion,
+  makeAnswerTalk,
+  makeAskAboutLateBoxes,
   makeAskToBeTold,
+  makeAskWhoForgot,
+  makeBoxNews,
   makeBringGuestOrders,
+  makeBuyItAgain,
+  makeBuyLabel,
+  makeCancelLabel,
+  makeCancelOrder,
+  makeCancelRoast,
+  makeCannotMake,
+  makeChangeOrder,
+  makeChooseAfterStop,
+  makeCloseChoices,
+  makeCloseQuietReports,
+  makeCloseRoasts,
+  makeCloseShopQuestions,
   makeCloseUnfinished,
+  makeCloseUnfinishedPostage,
+  makeDecideReport,
+  makeDisagree,
+  makeEndHolds,
+  makeFindOrders,
   makeFollow,
   makeFollowByEmail,
+  makeFollowUpStops,
+  makeFromShelf,
+  makeHandOver,
+  makeLookAgain,
   makeLookAtBag,
+  makeLookAtProblem,
+  makeMarkReady,
+  makeMoveRoast,
   makeNotMyOrder,
   makeOpenReceipt,
   makePay,
+  makePayPostage,
+  makePrintLabels,
   makeQuoteCommission,
   makeReceiptAgain,
+  makeRemindPickups,
+  makeReopenBatch,
   makeReportConcern,
   makeReportListing,
+  makeReportProblem,
+  makeRoasted,
   makeSeeListing,
+  makeSendPicture,
+  makeSendRefund,
+  makeSendToFriend,
   makeSettlePayment,
+  makeSettlePostage,
+  makeSettleRefund,
+  makeShopWrites,
   makeStartCheckout,
+  makeStopBatch,
   makeStops,
+  makeTellPeople,
+  makeTidyUploads,
+  makeTurnedUp,
+  makeUndoHandOver,
+  makeUndoRoasted,
+  makeWasItAllRight,
+  makeWriteToUs,
   type PaymentGateway,
+  type Pictures,
   type Secrets,
   type ShippingLabels,
 } from "@hereabouts/core";
 import { type AwilixContainer, asFunction, asValue, createContainer, InjectionMode } from "awilix";
 import type { Config } from "./config";
 import { makeSendMail } from "./mail/mail-room";
+import { makeRingAlarm } from "./ring-alarm";
 import { makeSignInEvents } from "./sign-in-events";
 
 /**
@@ -53,6 +109,9 @@ export interface Outside {
   readonly payments: PaymentGateway;
   readonly labels: ShippingLabels;
   readonly mailbox: EmailSender;
+  readonly files: FileStore;
+  readonly pictures: Pictures;
+  readonly alarm: Alarm;
   /** Only the tests add something here. */
   readonly signInPlugins: SignInSettings["plugins"];
 }
@@ -100,6 +159,68 @@ const parts = {
   notMyOrder: makeNotMyOrder,
   bringGuestOrders: makeBringGuestOrders,
 
+  // An order, for the customer
+  cancelOrder: makeCancelOrder,
+  changeOrder: makeChangeOrder,
+  answerChoice: makeAnswerChoice,
+  addressWasRight: makeAddressWasRight,
+  settlePostage: makeSettlePostage,
+  payPostage: makePayPostage,
+  sendToFriend: makeSendToFriend,
+  buyItAgain: makeBuyItAgain,
+  findOrders: makeFindOrders,
+  sendRefund: makeSendRefund,
+  settleRefund: makeSettleRefund,
+
+  // An order, for the shop
+  roasted: makeRoasted,
+  undoRoasted: makeUndoRoasted,
+  moveRoast: makeMoveRoast,
+  cancelRoast: makeCancelRoast,
+  cannotMake: makeCannotMake,
+  markReady: makeMarkReady,
+  handOver: makeHandOver,
+  undoHandOver: makeUndoHandOver,
+  fromShelf: makeFromShelf,
+  printLabels: makePrintLabels,
+  cancelLabel: makeCancelLabel,
+  buyLabel: makeBuyLabel,
+  boxNews: makeBoxNews,
+
+  // When something is wrong
+  lookAtProblem: makeLookAtProblem,
+  reportProblem: makeReportProblem,
+  lookAgain: makeLookAgain,
+  turnedUp: makeTurnedUp,
+  answerQuestion: makeAnswerQuestion,
+  agree: makeAgree,
+  disagree: makeDisagree,
+  decideReport: makeDecideReport,
+  stopBatch: makeStopBatch,
+  tellPeople: makeTellPeople,
+  reopenBatch: makeReopenBatch,
+  chooseAfterStop: makeChooseAfterStop,
+
+  // Talking with us
+  writeToUs: makeWriteToUs,
+  wasItAllRight: makeWasItAllRight,
+  answerTalk: makeAnswerTalk,
+  shopWrites: makeShopWrites,
+  sendPicture: makeSendPicture,
+
+  // What happens without anybody pressing a button
+  closeUnfinishedPostage: makeCloseUnfinishedPostage,
+  closeRoasts: makeCloseRoasts,
+  askWhoForgot: makeAskWhoForgot,
+  endHolds: makeEndHolds,
+  closeChoices: makeCloseChoices,
+  remindPickups: makeRemindPickups,
+  askAboutLateBoxes: makeAskAboutLateBoxes,
+  closeShopQuestions: makeCloseShopQuestions,
+  closeQuietReports: makeCloseQuietReports,
+  followUpStops: makeFollowUpStops,
+  tidyUploads: makeTidyUploads,
+
   // Asking, without buying
   askToBeTold: makeAskToBeTold,
   follow: makeFollow,
@@ -113,6 +234,7 @@ const parts = {
   outboxQueue: ({ database }: Pick<Outside, "database">) => makeOutboxQueue(database),
   jobBoard: ({ database }: Pick<Outside, "database">) => makeJobBoard(database),
   sendMail: makeSendMail,
+  ringAlarm: makeRingAlarm,
 };
 
 interface SignInDeps {

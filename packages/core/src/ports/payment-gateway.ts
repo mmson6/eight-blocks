@@ -33,6 +33,9 @@ export interface PaymentGateway {
   /** How a payment stands now. We ask instead of trusting the order in which news arrives. */
   state(paymentId: string): Promise<PaymentState>;
 
+  /** Every time somebody tried to charge the card for this payment, the first one first (Web 3.33). */
+  tries(paymentId: string): Promise<readonly PaymentTry[]>;
+
   /** Nobody finished it. `was_paid`: it was paid after all, a moment ago. */
   giveUp(paymentId: string): Promise<"done" | "was_paid">;
 
@@ -69,12 +72,24 @@ export interface PaymentState {
   readonly card?: CardSeen;
 }
 
+export interface PaymentTry {
+  readonly at: Date;
+  readonly amount: Cents;
+  readonly paid: boolean;
+}
+
 export type DeclineReason = "not_enough" | "ran_out" | "wrong_numbers" | "ask_the_bank";
 
 /** The news that matter to us. `about` is what we tied to the payment. */
 export type PaymentNews = { readonly eventId: string } & (
   | { readonly kind: "payment"; readonly paymentId: string }
-  | { readonly kind: "refund"; readonly refundId: string; readonly status: "arrived" | "failed" }
+  | {
+      readonly kind: "refund";
+      readonly refundId: string;
+      /** Our row. The news can be here before the answer to our own question. */
+      readonly ourId: string | null;
+      readonly status: "arrived" | "failed";
+    }
   | {
       readonly kind: "dispute";
       readonly disputeId: string;

@@ -5,6 +5,7 @@ import type { RoastLevel, Tasted } from "../catalog/taste";
 import { milesBetween, type Place } from "../directory/near";
 import type { OnSale, OpenRoast } from "../orders/bag";
 import type { OpenDays } from "../orders/hold";
+import type { Address } from "../ports/shipping-labels";
 import type { TaxFiler } from "../pricing/order-tax";
 import type { Cents } from "../shared/money";
 import { addDays, type PlainDate } from "../shared/plain-date";
@@ -18,6 +19,7 @@ export interface MenuShop {
   readonly slug: string;
   readonly name: string;
   readonly status: "page_only" | "onboarding" | "active" | "paused" | "offboarded";
+  readonly phone: string | null;
   readonly takesOrders: boolean;
   readonly pausedUntil: PlainDate | null;
   readonly timeZone: string;
@@ -55,6 +57,15 @@ export interface MenuMarket {
   readonly holdDays: number;
   readonly readySaleDays: number;
   readonly taxFiledBy: TaxFiler;
+  /** So long a shop has to answer before the customer decides. */
+  readonly shopAnswerHours: number;
+  readonly parcelLateDays: number;
+  /** So long after getting it a customer can report a problem. */
+  readonly reportDays: number;
+  /** Up to this amount a rule may decide about a problem. */
+  readonly autoApproveCents: number;
+  readonly personFromReports: number;
+  readonly batchFromReports: number;
 }
 
 export interface MenuSize {
@@ -190,3 +201,13 @@ export const bestDays = (
 /** What a box of this weight costs. A heavier one than the last row costs what the last row says. */
 export const boxPrice = (shop: MenuShop, grams: number): BoxPrice | null =>
   shop.postage.find((p) => grams <= p.upToGrams) ?? shop.postage.at(-1) ?? null;
+
+/** Where a box of this shop starts. */
+export const addressOf = (shop: MenuShop): Address => ({
+  recipient: shop.name,
+  street: shop.street ?? "",
+  unit: null,
+  city: shop.town ?? "",
+  region: shop.region,
+  postalCode: shop.postalCode ?? "",
+});

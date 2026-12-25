@@ -1,9 +1,10 @@
+import { buildServer, type Server } from "@hereabouts/api/server";
 import { type App, makeWorker, type Wired, wire } from "@hereabouts/backend";
 import { type FakeOutside, fakeOutside, type PersonInWorld, World } from "@hereabouts/backend/testing";
 import { type AnswerOf, type EndpointSpec, type InputOf, pathOf } from "@hereabouts/contracts";
 import { createMigratedDatabase, ensureApiLogin } from "@hereabouts/testing";
 import { testUtils } from "better-auth/plugins";
-import { buildServer, type Server } from "../src/server";
+import { openStage } from "../src/stage";
 
 export const adminUrl = process.env.DATABASE_URL;
 
@@ -60,6 +61,40 @@ export async function startBackend() {
 }
 export type Backend = Awaited<ReturnType<typeof startBackend>>;
 
+/** The city of the designs with everything in it, and what a test can say about how it came to be (`stage.given`). */
+export async function startStage() {
+  if (!adminUrl) throw new Error("These tests need DATABASE_URL");
+  const stage = await openStage({ adminUrl, webUrl: "http://localhost:3000" });
+  const browser = () => new Browser(stage.server, stage.app);
+  let count = 0;
+  return {
+    ...stage,
+    browser,
+    /** Somebody new, signed in. */
+    async customer(name = "Dana Kim"): Promise<{ email: string; browser: Browser }> {
+      const email = `customer${++count}@example.com`;
+      const { person } = await stage.given.signedIn({ email, name });
+      return { email, browser: await browser().signIn(person) };
+    },
+    /** Which emails somebody got, the first one first. */
+    mailsTo: async (to: string) => (await stage.given.mails({ to })).map((m) => m.template ?? "").reverse(),
+    /** What stands on each account for this payment, without zeros. */
+    async books(number: string): Promise<Record<string, number>> {
+      const rows = await stage.world.db
+        .selectFrom("posting as p")
+        .innerJoin("journal_entry as j", "j.id", "p.journal_entry_id")
+        .innerJoin("account as a", "a.id", "p.account_id")
+        .innerJoin("orders as o", "o.checkout_id", "j.checkout_id")
+        .select((e) => ["a.code", e.fn.sum<number>("p.amount_cents").as("cents")])
+        .where("o.number", "=", number)
+        .groupBy("a.code")
+        .execute();
+      return Object.fromEntries(rows.map((r) => [r.code, Number(r.cents)]).filter(([, c]) => c !== 0));
+    },
+  };
+}
+export type StageForTest = Awaited<ReturnType<typeof startStage>>;
+
 export class Answer<T> {
   constructor(
     readonly status: number,
@@ -110,6 +145,19 @@ export class Browser {
       else this.cookies.set(c.name, encodeURIComponent(c.value));
     }
     return response;
+  }
+
+  /** The body is a file. */
+  send(url: string, bytes: Buffer, type: string) {
+    return this.server.inject({
+      method: "POST",
+      url,
+      headers: {
+        cookie: [...this.cookies].map(([k, v]) => `${k}=${v}`).join("; "),
+        "content-type": type,
+      },
+      payload: bytes,
+    });
   }
 
   /** Asks and gives back whatever comes, also a no. */

@@ -1,0 +1,307 @@
+import { postagePaid, refundPaid } from "../../books/entries";
+import { orWithout } from "../../ports/helper-silent";
+import type { PaymentGateway } from "../../ports/payment-gateway";
+import type { Address, ShippingLabels } from "../../ports/shipping-labels";
+import type { UnitOfWork } from "../../ports/unit-of-work";
+import { boxOf } from "../../pricing/parcel";
+import { postageFor } from "../../pricing/postage";
+import { postageBackFor } from "../../pricing/refund";
+import type { Clock } from "../../shared/clock";
+import { localTime } from "../../shared/local-time";
+import { type Cents, cents } from "../../shared/money";
+import { addDays } from "../../shared/plain-date";
+import { Refused } from "../../shared/refused";
+import { SYSTEM, type Who } from "../../shared/who";
+import { addressOf, boxPrice } from "../menu";
+import type { By, OrderRecord, Tx } from "../tx";
+import { may } from "./may";
+import { endWithMoneyBack, giveMoneyBack } from "./money-back";
+import { becomeParcel, type PostageBecause } from "./moving";
+
+// What a customer does with an order that is paid: cancel, change, have it shipped after all.
+
+export interface OrderDeps {
+  readonly unit: UnitOfWork<Tx>;
+  readonly clock: Clock;
+}
+
+export const byCustomer = (who: Who): By =>
+  who.kind === "user" ? { kind: "customer", userId: who.userId } : { kind: "customer", userId: "guest" };
+
+/** Until the order-by time. All the money goes back in the same minute (Web 3.9). */
+export const makeCancelOrder =
+  ({ unit, clock }: OrderDeps) =>
+  (who: Who, number: string): Promise<{ readonly amount: Cents }> =>
+    unit.run(who, async (tx) => {
+      const order = await tx.orders.get({ number });
+      const { amount } = await endWithMoneyBack(tx, order, {
+        action: "cancel",
+        actor: "customer",
+        by: byCustomer(who),
+        reason: "cancelled",
+        undoesSale: true,
+        now: clock.now(),
+      });
+      await tx.outbox.add({ kind: "email", email: "order_cancelled", about: { orderId: order.id } });
+      return { amount };
+    });
+
+export interface OrderWish {
+  /** By line of the order. */
+  readonly grinds?: Readonly<Record<string, string>> | undefined;
+  readonly name?: string | undefined;
+  /** A parcel becomes a pickup, free. The other way costs postage, see `makePayPostage`. */
+  readonly get?: "pickup" | undefined;
+  readonly address?: (Address & { readonly overruled: boolean }) | undefined;
+}
+
+/** Grind, name, address, or pickup instead of a box, before the order-by time (Web 3.18). */
+export function makeChangeOrder({ unit, clock, labels }: OrderDeps & { readonly labels: ShippingLabels }) {
+  return async (who: Who, number: string, wish: OrderWish): Promise<void> => {
+    if (wish.address) await refuseUnclear(labels, wish.address);
+    await unit.run(who, async (tx) => {
+      const now = clock.now();
+      const order = await tx.orders.get({ number });
+      const to = may(order, "change", "customer", now);
+      const what: string[] = [];
+
+      for (const [itemId, grind] of Object.entries(wish.grinds ?? {})) {
+        const item = order.items.find((i) => i.id === itemId);
+        if (!item) throw new Refused("invalid_request", { field: "grinds" });
+        if (item.grind === grind) continue;
+        const [coffee] = await tx.shopping.menu([item.variantId]);
+        const size = coffee?.sizes.find((s) => s.variantId === item.variantId);
+        if (!size?.grinds.includes(grind)) throw new Refused("invalid_request", { field: "grinds" });
+        await tx.orders.changeItem(item.id, { grind });
+        what.push("grind");
+      }
+
+      const toPickup = wish.get === "pickup" && order.fulfillment === "shipping";
+      if (toPickup) {
+        if (!order.shop.pickup) throw new Refused("invalid_request", { field: "get" });
+        await postageBack(tx, order, now);
+        what.push("pickup");
+      }
+      const newName = wish.name?.trim();
+      if (newName && newName !== order.pickupName) what.push("name");
+      const newAddress = wish.address && order.fulfillment === "shipping" && !toPickup ? wish.address : null;
+      if (newAddress) what.push("address");
+      if (what.length === 0) return;
+
+      await tx.orders.step(order, {
+        to,
+        event: "changed",
+        at: now,
+        by: byCustomer(who),
+        note: [...new Set(what)].join(","),
+        change: {
+          ...(newName ? { pickupName: newName } : {}),
+          ...(newAddress ? { shipTo: plainAddress(newAddress) } : {}),
+          ...(toPickup ? { fulfillment: "pickup" as const, shipTo: null, arrives: null } : {}),
+        },
+      });
+      await tx.outbox.add({
+        kind: "email",
+        email: "order_changed",
+        about: { orderId: order.id, what: [...new Set(what)].join(","), at: now.toISOString() },
+      });
+    });
+  };
+}
+
+export const plainAddress = ({
+  overruled: _,
+  ...address
+}: Address & { readonly overruled?: boolean }): Address => address;
+
+/** Only the postage goes back: the coffee stays sold. */
+async function postageBack(tx: Tx, order: OrderRecord, now: Date): Promise<void> {
+  const before = await tx.refunds.given(order.id);
+  const parts = postageBackFor(
+    { coffee: order.coffee, paidByUs: order.ours, tax: order.tax, shipping: order.shipping },
+    before.postage,
+  );
+  if (parts.amount === 0) return;
+  const { id } = await tx.refunds.add({
+    orderId: order.id,
+    parts,
+    reason: "became_pickup",
+    undoesSale: false,
+    commissionBack: cents(0),
+    cardFeeBack: cents(0),
+    statementBy: addDays(localTime(now, order.shop.timeZone).day, 10),
+    by: "customer",
+    at: now,
+    reportId: null,
+    postagePaymentId: null,
+    look: 1,
+  });
+  await tx.books.write(
+    refundPaid({ ...parts, taxFiledBy: order.taxFiledBy, undone: null, postageIsSpent: false }),
+    {
+      roasteryId: order.shop.id,
+      checkoutId: order.checkoutId,
+      orderId: order.id,
+      at: now,
+    },
+  );
+  await tx.outbox.add({ kind: "refund", about: { refundId: id } });
+}
+
+/** What the mail says about an address. The customer can overrule it, and the page has said what follows. */
+export async function refuseUnclear(
+  labels: Pick<ShippingLabels, "checkAddress">,
+  address: Address & { readonly overruled: boolean },
+): Promise<void> {
+  if (address.overruled) return;
+  const answer = await orWithout(() => labels.checkAddress(plainAddress(address)), {
+    says: "nothing",
+  } as const);
+  if (answer.says !== "fine" && answer.says !== "nothing")
+    throw new Refused("address_unclear", { ...answer });
+}
+
+// ---- Postage that is paid later --------------------------------------------------------------------
+
+/** What a box would cost, to the middle of the city. The exact price is asked with the address, and the lower one counts. */
+export function postageShown(order: Pick<OrderRecord, "shop" | "items">): Cents | null {
+  if (!order.shop.ships) return null;
+  return boxPrice(order.shop, boxOf(order.items).grams)?.price ?? null;
+}
+
+export interface PayPostageInput {
+  readonly number: string;
+  readonly address: Address & { readonly overruled: boolean };
+  readonly cardToken: string;
+  /** The amount on the button. */
+  readonly total: Cents;
+  readonly returnUrl: string;
+}
+
+export type PostageAnswer =
+  | { readonly status: "paid" | "working" }
+  | { readonly status: "bank_asks"; readonly browserSecret: string }
+  | { readonly status: "declined"; readonly because: string };
+
+/** A pickup is shipped after all (Web 3.39), or a box with a wrong address goes out again (3.20). */
+export function makePayPostage({
+  unit,
+  clock,
+  labels,
+  payments,
+  settlePostage,
+}: OrderDeps & {
+  readonly labels: ShippingLabels;
+  readonly payments: Pick<PaymentGateway, "pay">;
+  readonly settlePostage: (paymentId: string) => Promise<void>;
+}) {
+  return async (who: Who, input: PayPostageInput): Promise<PostageAnswer> => {
+    const order = await unit.run(who, (tx) => tx.orders.get({ number: input.number }));
+    const because: PostageBecause = order.cameBack ? "send_again" : "ship_instead";
+    may(order, because, "customer", clock.now());
+    const shown = postageShown(order);
+    if (shown === null) throw new Refused("does_not_ship_there", { region: input.address.region });
+    if (!order.shop.market.shipsTo.includes(input.address.region.toUpperCase())) {
+      throw new Refused("does_not_ship_there", { region: input.address.region.toUpperCase() });
+    }
+    await refuseUnclear(labels, input.address);
+    const to = plainAddress(input.address);
+    const exact = await orWithout(
+      () => labels.price({ from: addressOf(order.shop), to, grams: boxOf(order.items).grams }),
+      null,
+    );
+    const amount = exact ? postageFor(shown, exact.price).customerPays : shown;
+    if (amount > input.total) throw new Refused("total_changed", { totalCents: amount });
+
+    // Our row first. Its id is the key, so pressing twice pays once.
+    const { id } = await unit.run(who, async (tx) => {
+      const now = clock.now();
+      const again = await tx.orders.get({ number: input.number });
+      may(again, because, "customer", now);
+      return tx.postage.open({ orderId: again.id, because, shipTo: to, amount, at: now });
+    });
+    const state = await payments.pay({
+      key: `postage_${id}_${input.cardToken}`,
+      amount,
+      currency: order.shop.market.currency,
+      cardToken: input.cardToken,
+      about: { postagePaymentId: id },
+      returnUrl: input.returnUrl,
+      description: `Postage for ${order.number}`,
+    });
+    await unit.run(SYSTEM, (tx) => tx.postage.setPayment(id, state.paymentId));
+    switch (state.status) {
+      case "paid":
+        await settlePostage(state.paymentId);
+        return { status: "paid" };
+      case "bank_asks":
+        return { status: "bank_asks", browserSecret: state.browserSecret ?? "" };
+      case "declined":
+        await unit.run(SYSTEM, (tx) => tx.postage.failed(id));
+        return { status: "declined", because: state.declinedBecause ?? "ask_the_bank" };
+      default:
+        return { status: "working" };
+    }
+  };
+}
+
+/** The payment company says that the postage is paid. Only now the order becomes a parcel. */
+export function makeSettlePostage({
+  unit,
+  clock,
+  payments,
+}: OrderDeps & { readonly payments: Pick<PaymentGateway, "state"> }) {
+  return async (paymentId: string): Promise<void> => {
+    const state = await payments.state(paymentId);
+    if (state.status !== "paid" || !("postagePaymentId" in state.about)) return;
+    const { postagePaymentId } = state.about;
+    await unit.run(SYSTEM, async (tx) => {
+      const now = clock.now();
+      const p = await tx.postage.get(postagePaymentId);
+      if (p.status === "paid") return;
+      await tx.postage.paid(p.id, paymentId, now);
+      const order = await tx.orders.get({ id: p.orderId });
+      const about = { roasteryId: order.shop.id, checkoutId: order.checkoutId, orderId: order.id, at: now };
+      await tx.books.write(postagePaid(p.amount), about);
+      try {
+        await becomeParcel(tx, order, p.because, p.shipTo, { kind: "system" }, now);
+      } catch (error) {
+        if (!(error instanceof Refused)) throw error;
+        // Handed over in the same minute. The postage goes back.
+        await giveMoneyBack(tx, {
+          order,
+          coffee: cents(0),
+          postageToo: true,
+          reason: "became_pickup",
+          undoesSale: false,
+          by: "rule",
+          now,
+        });
+      }
+    });
+  };
+}
+
+/** Half an hour after it was started. It can be tried again. */
+const UNFINISHED_MINUTES = 30;
+
+export const makeCloseUnfinishedPostage =
+  ({
+    unit,
+    clock,
+    payments,
+    settlePostage,
+  }: OrderDeps & {
+    readonly payments: Pick<PaymentGateway, "giveUp">;
+    readonly settlePostage: (paymentId: string) => Promise<void>;
+  }) =>
+  async (): Promise<number> => {
+    const before = new Date(clock.now().getTime() - UNFINISHED_MINUTES * 60_000);
+    const open = await unit.run(SYSTEM, (tx) => tx.postage.unfinished(before));
+    for (const p of open) {
+      if (p.paymentId && (await payments.giveUp(p.paymentId)) === "was_paid")
+        await settlePostage(p.paymentId);
+      else await unit.run(SYSTEM, (tx) => tx.postage.failed(p.id));
+    }
+    return open.length;
+  };

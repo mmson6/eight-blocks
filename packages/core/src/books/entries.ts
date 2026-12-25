@@ -57,6 +57,12 @@ export function entry(kind: EntryKind, lines: Partial<Record<Account, number>>):
   return { kind, lines: kept.map(([account, amount]) => ({ account, amount: cents(amount) })) };
 }
 
+/** The same lines the other way round: it did not happen after all. */
+export const reversed = (e: Entry, kind: EntryKind): Entry => ({
+  kind,
+  lines: e.lines.map((l) => ({ ...l, amount: cents(-l.amount) })),
+});
+
 /** Who sends the sales tax to the state decides on which account it waits. */
 const taxAccount = (filedBy: "roastery" | "hereabouts"): Account =>
   filedBy === "roastery" ? "sales_tax_for_shops" : "sales_tax_payable";

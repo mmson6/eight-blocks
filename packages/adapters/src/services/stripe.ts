@@ -110,6 +110,14 @@ export function makeStripePayments(settings: StripeSettings): PaymentGateway {
 
     state,
 
+    tries: (paymentId) =>
+      ask(async () => {
+        const list = await stripe.charges.list({ payment_intent: paymentId, limit: 20 });
+        return list.data
+          .map((c) => ({ at: new Date(c.created * 1000), amount: cents(c.amount), paid: c.paid }))
+          .sort((a, b) => a.at.getTime() - b.at.getTime());
+      }),
+
     async giveUp(paymentId) {
       try {
         await ask(() => stripe.paymentIntents.cancel(paymentId, { cancellation_reason: "abandoned" }));
@@ -195,10 +203,14 @@ function newsOf(event: Stripe.Event): PaymentNews {
     case "refund.updated":
     case "refund.failed": {
       const refund = event.data.object;
-      if (refund.status === "succeeded")
-        return { eventId, kind: "refund", refundId: refund.id, status: "arrived" };
-      if (refund.status === "failed")
-        return { eventId, kind: "refund", refundId: refund.id, status: "failed" };
+      const about = {
+        eventId,
+        kind: "refund",
+        refundId: refund.id,
+        ourId: refund.metadata?.refundId ?? null,
+      } as const;
+      if (refund.status === "succeeded") return { ...about, status: "arrived" };
+      if (refund.status === "failed") return { ...about, status: "failed" };
       return { eventId, kind: "other" };
     }
     case "charge.dispute.created":

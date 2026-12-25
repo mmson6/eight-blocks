@@ -6,7 +6,7 @@ import { makeWorker, wire } from "@hereabouts/backend";
 import { DESIGN_DAY, fakeOutside, SAMPLE_CITY, World } from "@hereabouts/backend/testing";
 import { createFilledDatabase, ensureApiLogin, FakeClock, MIGRATIONS_DIR } from "@hereabouts/testing";
 import { testUtils } from "better-auth/plugins";
-import { Given } from "./given";
+import { GivenShop } from "./given-shop";
 
 /** Everything the filled database depends on. If one of these files changes, it is filled again. */
 function keyOfTheCity(): string {
@@ -43,23 +43,34 @@ export async function openStage({ adminUrl, webUrl }: StageOptions) {
     signInPlugins: [testUtils()],
   });
   const { app, close } = wire(outside);
-  const server = await buildServer({ app, close });
+  const problems: string[] = [];
+  const server = await buildServer({
+    app,
+    close,
+    // An answer of "something went wrong" is never what a test wanted.
+    logger: { level: "error", stream: { write: (line) => void problems.push(line) } },
+  });
   await server.ready();
   const world = new World(database.url, outside.clock);
-  const problems: string[] = [];
   const worker = makeWorker(app, {
     error: (what, error) => problems.push(`${what}: ${error instanceof Error ? error.stack : String(error)}`),
   });
 
   // The payment company tells us over HTTP, like the real one.
-  outside.payments.onNews = async (news) => {
-    await server.inject({
+  const webhook = async (url: string, news: unknown) => {
+    const answer = await server.inject({
       method: "POST",
-      url: "/v1/shop/webhooks/stripe",
-      headers: { "stripe-signature": "fake", "content-type": "application/json" },
+      url,
+      headers: {
+        "stripe-signature": "fake",
+        "x-hmac-signature": "fake",
+        "content-type": "application/json",
+      },
       payload: JSON.stringify(news),
     });
+    if (answer.statusCode !== 200) problems.push(`${url}: ${answer.body}`);
   };
+  outside.payments.onNews = (news) => webhook("/v1/shop/webhooks/stripe", news);
 
   let turn: Promise<void> = Promise.resolve();
   /** Runs the jobs that are due and sends what waits, until nothing is left. One round after the other. */
@@ -71,9 +82,11 @@ export async function openStage({ adminUrl, webUrl }: StageOptions) {
     return turn;
   };
 
-  const given = new Given({ app, outside, world, settle });
+  const given = new GivenShop({ app, outside, world, settle, webhook });
   return {
+    app,
     server,
+    world,
     outside,
     given,
     problems,

@@ -1,0 +1,402 @@
+import type { OrderOnPage } from "@hereabouts/adapters";
+import type { App } from "@hereabouts/backend";
+import {
+  addressWasRight,
+  answerChoice,
+  buyItAgain,
+  type CustomerStep,
+  cancelOrder,
+  changeOrder,
+  chooseAfterStop,
+  done,
+  findOrder,
+  getMyStop,
+  getOrder,
+  getPayments,
+  getReport,
+  getStop,
+  getTalk,
+  listOrders,
+  listTalks,
+  lookAgain,
+  lookAtProblem,
+  type Order,
+  type OrderBrief,
+  payPostage,
+  type Refund,
+  reportProblem,
+  sendPhoto,
+  sendToFriend,
+  turnedUp,
+  wasItAllRight,
+  writeAboutOrder,
+  writeToUs,
+} from "@hereabouts/contracts";
+import { cents, type MenuShop, NotFound, Refused } from "@hereabouts/core";
+import * as w from "@hereabouts/words";
+import type { z } from "zod";
+import type { Open } from "../open";
+import { iso, isoOrNull, photoOf, shopBrief } from "../views";
+
+type Step = z.infer<typeof CustomerStep>;
+const STEPS: readonly string[] = [
+  "change",
+  "cancel",
+  "extend_hold",
+  "ship_instead",
+  "send_again",
+  "pickup_instead",
+];
+
+/** "Visa ending 6411" */
+export const cardName = (card: { readonly brand: string; readonly last4: string } | null): string | null =>
+  card && `${w.sentence(card.brand)} ending ${card.last4}`;
+
+const refundView = (r: OrderOnPage["refunds"][number]): Refund => ({
+  amountCents: r.amountCents,
+  status: r.status,
+  reason: r.reason,
+  at: iso(r.at),
+  statementBy: r.statementBy,
+});
+
+const shopOnOrder = (shop: MenuShop) => ({
+  ...shopBrief(shop),
+  phone: shop.phone,
+  at: shop.at,
+  pickupNote: shop.pickupNote,
+});
+
+export function orderView(app: App, page: OrderOnPage): Order {
+  const { order, payment, choice, box } = page;
+  const { shop } = order;
+  return {
+    number: order.number,
+    status: order.status,
+    get: order.fulfillment,
+    shop: shopOnOrder(shop),
+    today: page.today,
+    allowed: page.allowed.filter((a): a is Step => STEPS.includes(a)),
+    placedAt: iso(order.placedAt ?? app.clock.now()),
+    roastOn: order.roastOn,
+    roastedOn: order.items.find((i) => i.roastedOn !== null)?.roastedOn ?? null,
+    roastedAt: isoOrNull(page.roastedAt),
+    pickupFrom: isoOrNull(order.pickupFrom),
+    readyAt: isoOrNull(page.readyAt),
+    holdUntil: order.holdUntil,
+    keptUntil: page.keptUntil,
+    arrives: order.arrives,
+    shippedAt: isoOrNull(page.shippedAt),
+    gotItAt: isoOrNull(page.gotItAt),
+    changeUntil: isoOrNull(order.changeUntil),
+    late: page.late,
+    chooseFrom: isoOrNull(page.chooseFrom),
+    pickup: order.fulfillment === "pickup" ? { name: order.pickupName ?? "", code: page.code } : null,
+    shipTo: order.shipTo,
+    items: order.items.map((i) => {
+      const more = page.items.find((x) => x.id === i.id);
+      const sold = more?.coffee?.status === "published" ? more.coffee : null;
+      return {
+        id: i.id,
+        name: i.name,
+        slug: sold?.slug ?? null,
+        size: i.size,
+        grams: i.grams,
+        grind: i.grind,
+        grinds: [...(more?.grinds ?? [i.grind])],
+        quantity: i.quantity,
+        cents: i.price * i.quantity,
+        photo: photoOf(app, more?.coffee ?? null),
+        roastedOn: i.roastedOn,
+        best: more?.best ?? null,
+        stopped: more?.stopped ?? false,
+      };
+    }),
+    money: {
+      coffeeCents: order.coffee,
+      discountCents: order.ours,
+      shippingCents: order.shipping,
+      taxCents: order.tax,
+      totalCents: order.total,
+    },
+    payment: {
+      checkoutId: payment.checkoutId,
+      number: payment.number,
+      totalCents: payment.totalCents,
+      card: cardName(payment.card),
+      withShops: [...payment.withShops],
+    },
+    box: box && { ...box, newsAt: isoOrNull(box.newsAt) },
+    choice: choice && {
+      kind: choice.kind,
+      options: [...choice.options],
+      withoutAnswer: choice.withoutAnswer,
+      answerBy: iso(choice.answerBy),
+      shopSays: choice.shopSays,
+      roastOn: choice.roastOn,
+      pickupFrom: isoOrNull(choice.pickupFrom),
+      wasOn: (choice.offers.from as Order["roastOn"]) ?? null,
+      arrives: choice.arrives,
+      swap: choice.offers.swapVariantId
+        ? {
+            name: choice.offers.swapName ?? "",
+            differenceCents: Number(choice.offers.swapDifference ?? 0),
+          }
+        : null,
+      fault:
+        choice.offers.fault === "carrier" || choice.offers.fault === "address" ? choice.offers.fault : null,
+      note: choice.offers.note || null,
+      refundCents: choice.refundCents,
+      holdUntil: choice.holdUntil,
+    },
+    refunds: page.refunds.map(refundView),
+    problems: page.problems.map((p) => ({ ...p, at: iso(p.at) })),
+    newBags: [...page.newBags],
+    replaces: page.replaces,
+    shipInstead: page.shipInstead,
+    stops: [...page.stops],
+    talkId: page.talkId,
+    again: page.again.map((a) => ({ ...a, grind: a.grind as "whole_bean", saw: a.saw && { ...a.saw } })),
+    askAbout: page.askAbout,
+    isGuest: payment.isGuest,
+    isTest: order.isTest,
+  };
+}
+
+type Listed = Awaited<ReturnType<App["pages"]["orders"]["list"]>>["now"][number];
+const briefView = (app: App, { order, today, coffee, asks }: Listed): OrderBrief => ({
+  number: order.number,
+  status: order.status,
+  get: order.fulfillment,
+  shop: {
+    slug: order.shop.slug,
+    name: order.shop.name,
+    market: order.shop.market.slug,
+    timeZone: order.shop.timeZone,
+  },
+  today,
+  placedAt: iso(order.placedAt ?? app.clock.now()),
+  gotItAt: order.status === "fulfilled" ? iso(order.statusSince) : null,
+  roastOn: order.roastOn,
+  arrives: order.arrives,
+  coffees: order.items.map((i) => ({ name: i.name, quantity: i.quantity })),
+  photo: photoOf(app, coffee),
+  totalCents: order.total,
+  asks,
+  isNewBag: order.isNewBag ?? false,
+  isTest: order.isTest,
+});
+
+type StopOnPage = Awaited<ReturnType<App["pages"]["orders"]["stop"]>>;
+const stopView = (app: App, s: StopOnPage) => ({
+  id: s.id,
+  kind: s.kind,
+  shop: { ...shopBrief(s.shop), phone: s.shop.phone },
+  coffee: s.coffee.name,
+  photo: photoOf(app, s.coffee),
+  sizes: s.coffee.sizes.map((x) => x.label),
+  roastedOn: s.roastedOn,
+  message: s.message,
+  toldAt: iso(s.toldAt),
+  chooseBy: s.chooseBy,
+  people: s.people,
+  postedUntil: s.postedUntil,
+});
+
+type TalkOnPage = Awaited<ReturnType<App["pages"]["orders"]["talkAbout"]>>;
+const talkView = (t: TalkOnPage) => ({
+  ...t,
+  lines: t.lines.map((l) => ({ ...l, at: iso(l.at) })),
+  startedAt: iso(t.startedAt),
+  solvedAt: isoOrNull(t.solvedAt),
+  answerBy: isoOrNull(t.answerBy),
+});
+
+export function orderRoutes(open: Open, app: App) {
+  const { orders } = app.pages;
+
+  open(listOrders, async ({ me, query }) => {
+    if (!me) throw new Refused("sign_in");
+    const page = await orders.list({ kind: "user", userId: me.userId }, query.before ?? null);
+    return {
+      now: page.now.map((o) => briefView(app, o)),
+      earlier: page.earlier.map((o) => briefView(app, o)),
+      next: page.next,
+    };
+  });
+  open(getOrder, async ({ who, params }) => orderView(app, await orders.one(who, params.number)));
+
+  open(changeOrder, async ({ who, params, body }) => {
+    await app.changeOrder(who, params.number, body);
+    return done;
+  });
+  open(cancelOrder, async ({ who, params }) => {
+    const { amount } = await app.cancelOrder(who, params.number);
+    return { refundCents: amount };
+  });
+  open(answerChoice, async ({ who, params, body }) => {
+    await app.answerChoice(who, params.number, body);
+    return done;
+  });
+  open(addressWasRight, async ({ who, params }) => ({
+    right: await app.addressWasRight(who, params.number),
+  }));
+  open(payPostage, async ({ who, params, body }) => {
+    const answer = await app.payPostage(who, {
+      number: params.number,
+      address: body.address,
+      cardToken: body.cardToken,
+      total: cents(body.totalCents),
+      returnUrl: `${app.config.webUrl}/orders/${params.number}`,
+    });
+    if (answer.status === "declined") return { ...answer, because: answer.because as "ask_the_bank" };
+    return answer;
+  });
+  open(sendToFriend, async ({ who, params, body }) => {
+    await app.sendToFriend(who, params.number, body.email);
+    return done;
+  });
+  open(buyItAgain, async ({ who, params, body }) => {
+    await app.buyItAgain(who, params.number, {
+      itemId: body.item,
+      again: body.again,
+      because: body.because ?? null,
+      note: body.note ?? null,
+    });
+    return done;
+  });
+  open(findOrder, async ({ body }) => {
+    await app.findOrders(body.email);
+    return done;
+  });
+
+  // ---- When something is wrong ----------------------------------------------------------------------
+
+  open(lookAtProblem, async ({ who, params, query }) => {
+    const p = await app.lookAtProblem(who, params.number, query.kind, query.item ?? null);
+    return {
+      kind: p.kind,
+      possible: p.possible,
+      until: p.until,
+      photo: p.photo,
+      refunds: [...p.refunds],
+      newBag: p.newBag && { ...p.newBag, pickupFrom: iso(p.newBag.pickupFrom) },
+      best: p.best,
+      tasteRefundOn: p.tasteRefundOn,
+      personAnswersBy: isoOrNull(p.personAnswersBy),
+    };
+  });
+  open(sendPhoto, async ({ who, params, request }) => {
+    // Only somebody who may see the order may send a picture for it.
+    await orders.one(who, params.number);
+    if (!Buffer.isBuffer(request.body)) throw new Refused("invalid_request", { field: "photo" });
+    const { id, url } = await app.sendPicture(who, "problem", new Uint8Array(request.body));
+    return { id, url };
+  });
+  open(reportProblem, async ({ who, params, body }) =>
+    app.reportProblem(who, params.number, {
+      kind: body.kind,
+      itemId: body.item ?? null,
+      bags: body.bags,
+      wants: body.wants ?? null,
+      note: body.note ?? null,
+      uploads: body.photos,
+      answers: body.answers,
+      phone: body.phone ?? null,
+    }),
+  );
+  open(getReport, async ({ who, params }) => {
+    const { order: _, today: __, ...r } = await orders.report(who, params.number, params.id);
+    return {
+      ...r,
+      at: iso(r.at),
+      decidedAt: isoOrNull(r.decidedAt),
+      answerBy: isoOrNull(r.answerBy),
+      shopAnswersBy: isoOrNull(r.shopAnswersBy),
+      newBag: r.newBag && { ...r.newBag, pickupFrom: isoOrNull(r.newBag.pickupFrom) },
+      refund: r.refund && refundView(r.refund),
+    };
+  });
+  open(lookAgain, async ({ who, params, body }) => {
+    await orders.report(who, params.number, params.id);
+    await app.lookAgain(who, params.id, { note: body.note, uploads: body.photos });
+    return done;
+  });
+  open(turnedUp, async ({ who, params }) => {
+    await orders.report(who, params.number, params.id);
+    await app.turnedUp(who, params.id);
+    return done;
+  });
+  open(getPayments, async ({ who, params }) => {
+    const p = await orders.payments(who, params.number);
+    // Looked up at the payment company while they wait. If it is silent, we show what we know.
+    const tries = p.paymentId ? await app.payments.tries(p.paymentId).catch(() => null) : [];
+    return {
+      card: cardName(p.card),
+      totalCents: p.totalCents,
+      timeZone: p.timeZone,
+      today: p.today,
+      tries: (tries ?? (p.paidAt ? [{ at: p.paidAt, amount: cents(p.totalCents), paid: true }] : [])).map(
+        (t) => ({
+          at: iso(t.at),
+          amountCents: t.amount,
+          paid: t.paid,
+        }),
+      ),
+      refunds: p.refunds.map(refundView),
+      discounts: p.discounts,
+    };
+  });
+
+  // ---- A roast that was stopped ---------------------------------------------------------------------
+
+  open(getStop, async ({ who, params }) => stopView(app, await orders.stop(who, params.id)));
+  open(getMyStop, async ({ who, params }) => {
+    const mine = await orders.myStop(who, params.number, params.id);
+    return {
+      ...stopView(app, mine.stop),
+      refundCents: mine.refundCents,
+      card: cardName(mine.card),
+      newBag: mine.newBag && { ...mine.newBag, pickupFrom: iso(mine.newBag.pickupFrom) },
+      choice: mine.choice,
+    };
+  });
+  open(chooseAfterStop, async ({ who, params, body }) => ({
+    got: await app.chooseAfterStop(who, params.number, params.id, body.option),
+  }));
+
+  // ---- Talking with us ------------------------------------------------------------------------------
+
+  open(getTalk, async ({ who, params }) => talkView(await orders.talkAbout(who, params.number)));
+  open(listTalks, async ({ me }) => {
+    if (!me) throw new Refused("sign_in");
+    const talks = await orders.talks({ kind: "user", userId: me.userId });
+    return { talks: talks.map(talkView) };
+  });
+  open(writeAboutOrder, async ({ who, params, body }) => {
+    await app.writeToUs(who, {
+      body: body.body,
+      orderNumber: params.number,
+      talkId: null,
+      email: null,
+      about: null,
+    });
+    return done;
+  });
+  open(writeToUs, async ({ who, body }) => {
+    await app.writeToUs(who, {
+      body: body.body,
+      email: body.email ?? null,
+      about: body.about ?? null,
+      talkId: body.talkId ?? null,
+      orderNumber: null,
+    });
+    return done;
+  });
+  open(wasItAllRight, async ({ who, params, body }) => {
+    const talk = await orders.talkAbout(who, params.number);
+    if (!talk) throw new NotFound("conversation");
+    await app.wasItAllRight(who, talk.id, body.yes);
+    return done;
+  });
+}

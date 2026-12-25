@@ -2,6 +2,7 @@ import {
   type Address,
   ChangedMeanwhile,
   cents,
+  entry,
   localTime,
   NotFound,
   type OrderItem,
@@ -14,125 +15,126 @@ import { sql } from "kysely";
 import type { Scoped } from "../actor";
 import { loadShops } from "../menu";
 import { asSystem } from "../roles";
+import { bookStore } from "./books";
 
 const CHECK_VIOLATION = "23514";
 
-export function orderStore(trx: Scoped, now: () => Date): Orders {
-  /** The person decides which orders they may see. What stands in them is then read by our own code. */
-  async function load(ids: readonly string[]): Promise<OrderRecord[]> {
-    if (ids.length === 0) return [];
-    return asSystem(trx, async () => {
-      const rows = await trx
-        .selectFrom("orders as o")
-        .innerJoin("checkout as c", "c.id", "o.checkout_id")
-        .leftJoin("auth_user as u", "u.id", "c.user_id")
-        .leftJoin("roast as r", "r.id", "o.roast_id")
-        .leftJoin("order_transfer as t", "t.order_id", "o.id")
-        .selectAll("o")
-        .select([
-          "c.guest_email",
-          "u.email as user_email",
-          "r.pickup_from",
-          "r.boxes_leave_at",
-          "t.released_at",
-          "t.card_fee_cents",
-        ])
-        .select(
-          sql<Date>`coalesce(
-            (select max(e.occurred_at) from order_event e where e.order_id = o.id and e.kind = any (
-              case o.status
-                when 'placed' then array['placed', 'moved']
-                when 'scheduled' then array['scheduled', 'undone']
-                when 'roasted' then array['roasted', 'returned']
-                when 'ready' then array['ready', 'undone']
-                when 'shipped' then array['shipped', 'reshipped']
-                when 'fulfilled' then array['handed_over', 'delivered']
-                when 'expired' then array['expired']
-                when 'cancelled' then array['cancelled']
-                when 'refunded' then array['refunded']
-                else array['placed'] end)),
-            o.placed_at, o.created_at)`.as("status_since"),
-        )
-        .select(
-          sql<boolean>`coalesce((select s.status = 'returned' from shipment s where s.order_id = o.id
-                                 order by s.created_at desc limit 1), false)`.as("came_back"),
-        )
-        .where("o.id", "in", [...ids])
-        .orderBy("o.number")
-        .execute();
-      const items = await trx
-        .selectFrom("order_item as i")
-        .innerJoin("product_variant as v", "v.id", "i.product_variant_id")
-        .selectAll("i")
-        .select("v.product_id")
-        .where("i.order_id", "in", [...ids])
-        .orderBy("i.name_snapshot")
-        .execute();
-      const shops = await loadShops(trx, now(), [...new Set(rows.map((r) => r.roastery_id))]);
-      return rows.map((o): OrderRecord => {
-        const shop = shops.get(o.roastery_id);
-        if (!shop) throw new NotFound("roastery");
-        const fee = o.fee_snapshot as { cardFeeCents?: number } | null;
-        return {
-          id: o.id,
-          number: o.number,
-          checkoutId: o.checkout_id,
-          shop,
-          person: { userId: o.user_id, email: o.guest_email ?? o.user_email },
-          status: o.status,
-          statusSince: o.status_since,
-          fulfillment: o.fulfillment,
-          changeUntil: o.change_until,
-          cameBack: o.came_back,
-          isNewBag: o.replaces_order_id !== null,
-          pickupName: o.pickup_name,
-          shipTo: o.ship_to as unknown as Address | null,
-          roastId: o.roast_id,
-          roastOn: o.roast_date,
-          pickupFrom: o.pickup_from,
-          boxesLeaveAt: o.boxes_leave_at,
-          holdUntil: o.hold_until,
-          arrives:
-            o.arrives_from && o.arrives_until ? { from: o.arrives_from, until: o.arrives_until } : null,
-          coffee: cents(o.subtotal_cents),
-          ours: cents(o.discount_cents + o.points_cents),
-          shipping: cents(o.shipping_cents),
-          tax: cents(o.tax_cents),
-          total: cents(o.total_cents),
-          commission: cents(o.fee_cents),
-          cardFee: cents(o.card_fee_cents ?? fee?.cardFeeCents ?? 0),
-          taxFiledBy: o.tax_filed_by,
-          pointsUsed: o.points_used,
-          acquisition: o.acquisition,
-          orderSeq: o.order_seq,
-          isTest: o.is_test,
-          placedAt: o.placed_at,
-          releasedAt: o.released_at,
-          newBag:
-            o.replaces_order_id && o.new_bag_on
-              ? { forOrderId: o.replaces_order_id, on: o.new_bag_on }
-              : null,
-          items: items
-            .filter((i) => i.order_id === o.id)
-            .map(
-              (i): OrderItem => ({
-                id: i.id,
-                variantId: i.product_variant_id,
-                productId: i.product_id,
-                name: i.name_snapshot,
-                size: i.size_snapshot,
-                grams: i.grams ?? 0,
-                grind: i.grind,
-                quantity: i.quantity,
-                price: cents(i.unit_price_cents),
-                roastedOn: i.roasted_on,
-              }),
-            ),
-        };
-      });
+/** The person decides which orders they may see. What stands in them is then read by our own code. */
+export async function loadOrders(trx: Scoped, now: Date, ids: readonly string[]): Promise<OrderRecord[]> {
+  if (ids.length === 0) return [];
+  return asSystem(trx, async () => {
+    const rows = await trx
+      .selectFrom("orders as o")
+      .innerJoin("checkout as c", "c.id", "o.checkout_id")
+      .leftJoin("auth_user as u", "u.id", "c.user_id")
+      .leftJoin("roast as r", "r.id", "o.roast_id")
+      .leftJoin("order_transfer as t", "t.order_id", "o.id")
+      .selectAll("o")
+      .select([
+        "c.guest_email",
+        "u.email as user_email",
+        "r.pickup_from",
+        "r.boxes_leave_at",
+        "t.released_at",
+        "t.card_fee_cents",
+      ])
+      .select(
+        sql<Date>`coalesce(
+          (select max(e.occurred_at) from order_event e where e.order_id = o.id and e.kind = any (
+            case o.status
+              when 'placed' then array['placed', 'moved']
+              when 'scheduled' then array['scheduled', 'undone']
+              when 'roasted' then array['roasted', 'returned']
+              when 'ready' then array['ready', 'undone']
+              when 'shipped' then array['shipped', 'reshipped']
+              when 'fulfilled' then array['handed_over', 'delivered', 'batch_choice']
+              when 'expired' then array['expired']
+              when 'cancelled' then array['cancelled']
+              when 'refunded' then array['refunded']
+              else array['placed'] end)),
+          o.placed_at, o.created_at)`.as("status_since"),
+      )
+      .select(
+        sql<boolean>`coalesce((select s.status = 'returned' and s.settled_at is null from shipment s where s.order_id = o.id
+                               order by s.created_at desc limit 1), false)`.as("came_back"),
+      )
+      .where("o.id", "in", [...ids])
+      .orderBy("o.number")
+      .execute();
+    const items = await trx
+      .selectFrom("order_item as i")
+      .innerJoin("product_variant as v", "v.id", "i.product_variant_id")
+      .selectAll("i")
+      .select("v.product_id")
+      .where("i.order_id", "in", [...ids])
+      .orderBy("i.name_snapshot")
+      .execute();
+    const shops = await loadShops(trx, now, [...new Set(rows.map((r) => r.roastery_id))]);
+    return rows.map((o): OrderRecord => {
+      const shop = shops.get(o.roastery_id);
+      if (!shop) throw new NotFound("roastery");
+      const fee = o.fee_snapshot as { cardFeeCents?: number } | null;
+      return {
+        id: o.id,
+        number: o.number,
+        checkoutId: o.checkout_id,
+        shop,
+        person: { userId: o.user_id, email: o.guest_email ?? o.user_email },
+        status: o.status,
+        statusSince: o.status_since,
+        fulfillment: o.fulfillment,
+        changeUntil: o.change_until,
+        cameBack: o.came_back,
+        isNewBag: o.replaces_order_id !== null,
+        pickupName: o.pickup_name,
+        shipTo: o.ship_to as unknown as Address | null,
+        roastId: o.roast_id,
+        roastOn: o.roast_date,
+        pickupFrom: o.pickup_from,
+        boxesLeaveAt: o.boxes_leave_at,
+        leavesOn: o.leaves_on,
+        holdUntil: o.hold_until,
+        arrives: o.arrives_from && o.arrives_until ? { from: o.arrives_from, until: o.arrives_until } : null,
+        coffee: cents(o.subtotal_cents),
+        ours: cents(o.discount_cents + o.points_cents),
+        shipping: cents(o.shipping_cents),
+        tax: cents(o.tax_cents),
+        total: cents(o.total_cents),
+        commission: cents(o.fee_cents),
+        cardFee: cents(o.card_fee_cents ?? fee?.cardFeeCents ?? 0),
+        taxFiledBy: o.tax_filed_by,
+        pointsUsed: o.points_used,
+        acquisition: o.acquisition,
+        orderSeq: o.order_seq,
+        isTest: o.is_test,
+        placedAt: o.placed_at,
+        releasedAt: o.released_at,
+        newBag:
+          o.replaces_order_id && o.new_bag_on ? { forOrderId: o.replaces_order_id, on: o.new_bag_on } : null,
+        labelOn: o.label_on,
+        items: items
+          .filter((i) => i.order_id === o.id)
+          .map(
+            (i): OrderItem => ({
+              id: i.id,
+              variantId: i.product_variant_id,
+              productId: i.product_id,
+              name: i.name_snapshot,
+              size: i.size_snapshot,
+              grams: i.grams ?? 0,
+              grind: i.grind,
+              quantity: i.quantity,
+              price: cents(i.unit_price_cents),
+              roastedOn: i.roasted_on,
+            }),
+          ),
+      };
     });
-  }
+  });
+}
 
+export function orderStore(trx: Scoped, now: () => Date): Orders {
+  const load = (ids: readonly string[]) => loadOrders(trx, now(), ids);
   return {
     async get(ref) {
       // As the person who asks: row-level security leaves out what is not theirs. Then the lock.
@@ -194,6 +196,8 @@ export function orderStore(trx: Scoped, now: () => Date): Orders {
               ...(change?.holdUntil === undefined ? {} : { hold_until: change.holdUntil }),
               ...(change?.fulfilledAt === undefined ? {} : { fulfilled_at: change.fulfilledAt }),
               ...(change?.fulfillment === undefined ? {} : { fulfillment: change.fulfillment }),
+              ...(change?.labelOn === undefined ? {} : { label_on: change.labelOn }),
+              ...(change?.leavesOn === undefined ? {} : { leaves_on: change.leavesOn }),
               ...(change?.pickupName === undefined ? {} : { pickup_name: change.pickupName }),
               ...(change?.shipTo === undefined
                 ? {}
@@ -223,6 +227,230 @@ export function orderStore(trx: Scoped, now: () => Date): Orders {
 
     note: (orderId, event, at, by, note) =>
       asSystem(trx, () => writeEvent(trx, orderId, event, at, by, undefined, note)),
+
+    changeItem: (itemId, change) =>
+      asSystem(trx, async () => {
+        await trx
+          .updateTable("order_item")
+          .set({
+            ...(change.grind === undefined ? {} : { grind: change.grind }),
+            ...(change.roastId === undefined ? {} : { roast_id: change.roastId }),
+            ...(change.roastedOn === undefined ? {} : { roasted_on: change.roastedOn }),
+            ...(change.variantId === undefined ? {} : { product_variant_id: change.variantId }),
+            ...(change.name === undefined ? {} : { name_snapshot: change.name }),
+            ...(change.size === undefined ? {} : { size_snapshot: change.size }),
+            ...(change.grams === undefined ? {} : { grams: change.grams }),
+            ...(change.price === undefined ? {} : { unit_price_cents: change.price }),
+          })
+          .where("id", "=", itemId)
+          .execute();
+      }),
+
+    payDifference: (order, amount, at) =>
+      asSystem(trx, async () => {
+        await trx
+          .updateTable("orders")
+          .set((e) => ({
+            subtotal_cents: e("subtotal_cents", "+", amount),
+            discount_cents: e("discount_cents", "+", amount),
+            updated_at: at,
+          }))
+          .where("id", "=", order.id)
+          .execute();
+        await trx
+          .updateTable("order_transfer")
+          .set((e) => ({ amount_cents: e("amount_cents", "+", amount) }))
+          .where("order_id", "=", order.id)
+          .execute();
+        await bookStore(trx).write(
+          entry("correction", { promo_expense: amount, roastery_payable: -amount }),
+          {
+            roasteryId: order.shop.id,
+            checkoutId: order.checkoutId,
+            orderId: order.id,
+            memo: "a similar coffee that costs more",
+            at,
+          },
+        );
+      }),
+
+    codeIs: (orderId, typed) =>
+      asSystem(trx, async () => {
+        const o = await trx
+          .selectFrom("orders")
+          .select("pickup_code")
+          .where("id", "=", orderId)
+          .executeTakeFirst();
+        return o?.pickup_code !== null && o?.pickup_code === typed.trim().toUpperCase();
+      }),
+
+    needsCode: (orderId) =>
+      asSystem(trx, async () => {
+        const o = await trx
+          .selectFrom("orders as o")
+          .innerJoin("roastery as r", "r.id", "o.roastery_id")
+          .select("r.pickup_proof")
+          .where("o.id", "=", orderId)
+          .executeTakeFirst();
+        return o?.pickup_proof === "code";
+      }),
+
+    waiting: (at) =>
+      asSystem(trx, async () => {
+        const rows = await trx
+          .selectFrom("orders as o")
+          .leftJoin("roast as r", "r.id", "o.roast_id")
+          .select("o.id")
+          .where((e) =>
+            e.or([
+              e("o.status", "in", ["placed", "scheduled", "roasted"]),
+              e.and([e("o.status", "=", "ready"), e("o.fulfillment", "=", "shipping")]),
+            ]),
+          )
+          .where("o.is_test", "=", false)
+          .where((e) =>
+            e.or([
+              // From the evening of its roast day on, or a bag from the shelf that nobody has set aside.
+              e("r.roast_on", "<=", localTime(at, "UTC").day),
+              e.and([e("o.roast_id", "is", null), e("o.placed_at", "<", new Date(at.getTime() - 3_600_000))]),
+            ]),
+          )
+          .orderBy("o.number")
+          .execute();
+        return rows.map((r) => r.id);
+      }),
+
+    heldUntilBefore: (at) =>
+      asSystem(trx, async () => {
+        const rows = await trx
+          .selectFrom("orders")
+          .select("id")
+          .where("status", "=", "ready")
+          .where("hold_until", "<=", localTime(at, "UTC").day)
+          .execute();
+        return rows.map((r) => r.id);
+      }),
+
+    onTheShelf: () =>
+      asSystem(trx, async () => {
+        const rows = await trx
+          .selectFrom("orders as o")
+          .innerJoin("roastery as r", "r.id", "o.roastery_id")
+          .select(["o.id", "o.ready_at", "o.hold_until", "r.timezone"])
+          .where("o.status", "=", "ready")
+          .where("o.is_test", "=", false)
+          .execute();
+        return rows.flatMap((r) =>
+          r.ready_at && r.hold_until
+            ? [
+                {
+                  id: r.id,
+                  readyOn: localTime(r.ready_at, r.timezone).day,
+                  holdUntil: r.hold_until,
+                  timeZone: r.timezone,
+                },
+              ]
+            : [],
+        );
+      }),
+
+    tasteAnswer: (o) =>
+      asSystem(trx, async () => {
+        const values = { again: o.again, because: o.because, note: o.note, answered_at: o.at };
+        await trx
+          .insertInto("taste_answer")
+          .values({
+            order_item_id: o.item.id,
+            roastery_id: o.order.shop.id,
+            product_id: o.item.productId,
+            user_id: o.order.person.userId,
+            ...values,
+          })
+          .onConflict((c) => c.column("order_item_id").doUpdateSet(values))
+          .execute();
+      }),
+
+    numbersIn: (checkoutId) =>
+      asSystem(trx, async () => {
+        const rows = await trx
+          .selectFrom("orders")
+          .select("number")
+          .where("checkout_id", "=", checkoutId)
+          .where("status", "!=", "draft")
+          .orderBy("number")
+          .execute();
+        return rows.map((r) => r.number);
+      }),
+
+    addNewBag: (bag) =>
+      asSystem(trx, async () => {
+        const { like, for: paid } = bag;
+        const { rows } = await sql<{ id: string }>`
+          insert into orders (checkout_id, roastery_id, user_id, number, part, status, placed_at, fulfillment,
+                              pickup_code, pickup_name, ship_to, shipping_address_hash, roast_id, roast_date,
+                              change_until, arrives_from, arrives_until, leaves_on, subtotal_cents, total_cents, acquisition,
+                              order_seq, fee_bps, fee_cents, fee_snapshot, tax_filed_by, replaces_order_id,
+                              replaces_report_id, replaces_stop_id, new_bag_on, created_at, updated_at)
+          select o.checkout_id, o.roastery_id, o.user_id, ${bag.number},
+                 (select max(x.part) + 1 from orders x where x.checkout_id = o.checkout_id
+                    and x.roastery_id = o.roastery_id),
+                 'placed', ${bag.at}, ${like.fulfillment}, o.pickup_code, ${like.pickupName},
+                 ${like.shipTo ? JSON.stringify(like.shipTo) : null}::jsonb, o.shipping_address_hash,
+                 ${bag.roast.id}, ${bag.roast.roastOn}, ${bag.roast.orderBy}, ${bag.arrives?.from ?? null},
+                 ${bag.arrives?.until ?? null}, ${bag.leavesOn}, 0, 0, o.acquisition, o.order_seq, 0, 0, '{}'::jsonb, o.tax_filed_by,
+                 o.id, ${"reportId" in bag.because ? bag.because.reportId : null},
+                 ${"stopId" in bag.because ? bag.because.stopId : null}, ${bag.on}, ${bag.at}, ${bag.at}
+          from orders o where o.id = ${paid.id}
+          returning id`.execute(trx);
+        const id = rows[0]?.id;
+        if (!id) throw new NotFound("order");
+        await trx
+          .insertInto("order_item")
+          .values(
+            bag.items.map(({ item, bags, roastId }) => ({
+              order_id: id,
+              product_variant_id: item.variantId,
+              name_snapshot: item.name,
+              size_snapshot: item.size,
+              grams: item.grams || null,
+              grind: item.grind,
+              quantity: bags,
+              unit_price_cents: item.price,
+              roast_id: roastId,
+            })),
+          )
+          .execute();
+        await trx
+          .insertInto("order_transfer")
+          .values({
+            order_id: id,
+            roastery_id: like.shop.id,
+            amount_cents: bag.shopGets,
+            card_fee_cents: 0,
+            created_at: bag.at,
+          })
+          .execute();
+        await writeEvent(trx, id, "placed", bag.at, { kind: "system" }, undefined, "new_bag");
+        return { id };
+      }),
+
+    takeBackOwed: (orderId) =>
+      asSystem(trx, async () => {
+        const t = await trx
+          .selectFrom("order_transfer")
+          .select("amount_cents")
+          .where("order_id", "=", orderId)
+          .where("released_at", "is", null)
+          .forUpdate()
+          .executeTakeFirst();
+        if (!t) return cents(0);
+        await trx
+          .updateTable("order_transfer")
+          .set({ amount_cents: 0 })
+          .where("order_id", "=", orderId)
+          .execute();
+        return cents(t.amount_cents);
+      }),
 
     takeFromShelf: (order) =>
       asSystem(trx, async () => {

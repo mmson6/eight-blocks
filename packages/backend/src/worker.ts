@@ -14,7 +14,24 @@ export const everyMinutes =
 
 /** What happens without anybody pressing a button (docs/JOBS_AND_MESSAGES.md, part 2). */
 export const JOBS: readonly JobSpec[] = [
-  { name: "payments_nobody_finished", next: everyMinutes(5), run: (app) => app.closeUnfinished() },
+  { name: "close_roasts", next: everyMinutes(1), run: (app) => app.closeRoasts() },
+  {
+    name: "payments_nobody_finished",
+    next: everyMinutes(5),
+    run: async (app) => {
+      await app.closeUnfinished();
+      await app.closeUnfinishedPostage();
+    },
+  },
+  { name: "did_the_shop_press", next: everyMinutes(10), run: (app) => app.askWhoForgot() },
+  { name: "end_of_holds", next: everyMinutes(10), run: (app) => app.endHolds() },
+  { name: "open_choices", next: everyMinutes(10), run: (app) => app.closeChoices() },
+  { name: "questions_to_shops", next: everyMinutes(10), run: (app) => app.closeShopQuestions() },
+  { name: "pickup_reminders", next: everyMinutes(15), run: (app) => app.remindPickups() },
+  { name: "stopped_roasts", next: everyMinutes(30), run: (app) => app.followUpStops() },
+  { name: "late_boxes", next: everyMinutes(60), run: (app) => app.askAboutLateBoxes() },
+  { name: "reports_that_wait", next: everyMinutes(60), run: (app) => app.closeQuietReports() },
+  { name: "tidy_up", next: everyMinutes(24 * 60), run: (app) => app.tidyUploads() },
 ];
 
 export interface Worker {
@@ -38,6 +55,15 @@ export function makeWorker(app: App, log: WorkerLog): Worker {
         const result = await app.sendMail(String(payload.email), about);
         return result === "sent" ? null : result.waitUntil;
       }
+      case "refund":
+        await app.sendRefund(about.refundId ?? "");
+        return null;
+      case "label":
+        await app.buyLabel(about.shipmentId ?? "");
+        return null;
+      case "alarm":
+        await app.ringAlarm(about);
+        return null;
       default:
         throw new Error(`Nobody handles a message of the kind "${kind}"`);
     }

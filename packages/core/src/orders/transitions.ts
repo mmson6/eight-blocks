@@ -34,6 +34,8 @@ export type OrderAction =
   | "extend_hold"
   | "hand_over"
   | "undo_hand_over"
+  | "found_again"
+  | "replace"
   | "expire_hold"
   | "ship_instead"
   | "scan"
@@ -172,6 +174,10 @@ export const RULES: readonly Rule[] = [
     only: "pickup",
     undoMinutes: UNDO_MINUTES,
   },
+  // "They gave it to somebody else", and then the bag stands on the shelf after all (Web 14.2).
+  { action: "found_again", from: ["fulfilled"], to: "ready", by: ["us"], only: "pickup" },
+  // Its roast was stopped before the bag left the shop. A new bag is on its way, so this order is over.
+  { action: "replace", from: ["placed", "roasted", "ready", "expired"], to: "fulfilled", by: ["us"] },
   { action: "expire_hold", from: ["ready"], to: "expired", by: ["clock"], only: "pickup" },
   // The order becomes a parcel and keeps its status. So it can happen once.
   { action: "ship_instead", from: LIVE, to: "same", by: ["customer", "us"], only: "pickup" },

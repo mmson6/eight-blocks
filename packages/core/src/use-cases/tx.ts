@@ -2,18 +2,30 @@ import type { Entry } from "../books/entries";
 import type { ChoiceKind, ChoiceOption } from "../orders/choices";
 import type { OrderEventKind, OrderNow, OrderStatus } from "../orders/transitions";
 import type { CardSeen } from "../ports/payment-gateway";
-import type { Address } from "../ports/shipping-labels";
+import type { Address, BoxNews, LabelBought } from "../ports/shipping-labels";
 import type { CardRate } from "../pricing/card-fee";
 import type { DiscountRule } from "../pricing/first-order";
+import type { RefundParts } from "../pricing/refund";
 import type { TaxRate } from "../pricing/tax-rate";
 import type { Acquisition, PricingData } from "../pricing/types";
+import type { CarrierClaim } from "../problems/carrier-claim";
+import type { Payer, ProblemKind } from "../problems/handling";
 import type { Cents } from "../shared/money";
 import type { PlainDate } from "../shared/plain-date";
 import type { Who } from "../shared/who";
 import type { Asks } from "./asks";
 import type { Guests } from "./guest";
 import type { MenuCoffee, MenuShop } from "./menu";
+import type { BoxRecord } from "./orders/boxes";
+import type { OpenChoice } from "./orders/choose";
+import type { RefundReason } from "./orders/money-back";
+import type { NotAgainBecause } from "./orders/more";
+import type { PostageBecause, RoastRecord } from "./orders/moving";
 import type { PricedOrder, ShopWish } from "./price-bag";
+import type { NewReport, ReportRecord, ReportStatus } from "./problems/report";
+import type { ShopAnswer } from "./problems/shop-side";
+import type { NewStop, StopRecord } from "./problems/stops";
+import type { Talks } from "./talk";
 
 // What a use case can read and write, inside one transaction (ports/unit-of-work.ts). Every method does one
 // thing with the database and decides nothing. `packages/adapters` holds the SQL behind it.
@@ -26,6 +38,14 @@ export interface Tx {
   readonly checkouts: Checkouts;
   readonly orders: Orders;
   readonly choices: Choices;
+  readonly refunds: Refunds;
+  readonly postage: PostagePayments;
+  readonly roasts: Roasts;
+  readonly boxes: Boxes;
+  readonly problems: Problems;
+  readonly stops: Stops;
+  readonly talks: Talks;
+  readonly uploads: Uploads;
   readonly books: Books;
   readonly asks: Asks;
   readonly guests: Guests;
@@ -46,6 +66,9 @@ export interface SeenBefore {
 
 export interface Shopping {
   menu(variantIds: readonly string[]): Promise<MenuCoffee[]>;
+  shops(roasteryIds: readonly string[]): Promise<MenuShop[]>;
+  /** Everything one shop has, also what is not for sale. */
+  menuOf(roasteryId: string): Promise<MenuCoffee[]>;
   /**
    * At each shop: who brought this person (null: nobody knows yet), have they ordered there, have they had the
    * discount. `without`: this checkout does not count.
@@ -124,6 +147,10 @@ export interface Checkouts {
     seen: { readonly card: string | null; readonly addressHash: string | null },
   ): Promise<"done" | "somebody_was_faster">;
   giveBackDiscounts(id: string, at: Date): Promise<void>;
+  /** The $3.00 was missing and is paid now. False: this person, card or address has had it before. */
+  redeemLate(order: OrderRecord, ruleId: string, amount: Cents): Promise<boolean>;
+  /** Only that of one order in it. */
+  giveBackDiscountOf(orderId: string, at: Date): Promise<void>;
   setPayment(
     id: string,
     change: {
@@ -151,6 +178,8 @@ export interface OrderRecord extends OrderNow {
   readonly roastOn: PlainDate | null;
   readonly pickupFrom: Date | null;
   readonly boxesLeaveAt: Date | null;
+  /** A box should be with the mail on this day. */
+  readonly leavesOn: PlainDate | null;
   readonly holdUntil: PlainDate | null;
   readonly arrives: { readonly from: PlainDate; readonly until: PlainDate } | null;
   readonly coffee: Cents;
@@ -169,6 +198,8 @@ export interface OrderRecord extends OrderNow {
   readonly placedAt: Date | null;
   readonly releasedAt: Date | null;
   readonly newBag: { readonly forOrderId: string; readonly on: "roastery" | "platform" } | null;
+  /** Who pays its next label. null: whoever paid the postage, or a shop that ships for free. */
+  readonly labelOn: "roastery" | "platform" | null;
   readonly items: readonly OrderItem[];
 }
 
@@ -203,6 +234,24 @@ export interface OrderChange {
   readonly pickupName?: string | null;
   readonly shipTo?: Address | null;
   readonly arrives?: { readonly from: PlainDate; readonly until: PlainDate } | null;
+  readonly labelOn?: "roastery" | "platform" | null;
+  readonly leavesOn?: PlainDate | null;
+}
+
+export interface NewBagOrder {
+  /** The order that was paid. */
+  readonly for: OrderRecord;
+  /** The one that went wrong: same way, same name, same address. */
+  readonly like: OrderRecord;
+  readonly number: string;
+  readonly because: { readonly reportId: string } | { readonly stopId: string };
+  readonly on: "roastery" | "platform";
+  readonly roast: { readonly id: string; readonly roastOn: PlainDate; readonly orderBy: Date };
+  readonly arrives: { readonly from: PlainDate; readonly until: PlainDate } | null;
+  readonly leavesOn: PlainDate | null;
+  readonly items: readonly { readonly item: OrderItem; readonly bags: number; readonly roastId: string }[];
+  readonly shopGets: Cents;
+  readonly at: Date;
 }
 
 export interface Orders {
@@ -227,6 +276,36 @@ export interface Orders {
       readonly change?: OrderChange;
     },
   ): Promise<void>;
+  changeItem(
+    itemId: string,
+    change: {
+      readonly grind?: string;
+      readonly roastId?: string | null;
+      readonly roastedOn?: PlainDate | null;
+      readonly variantId?: string;
+      readonly name?: string;
+      readonly size?: string;
+      readonly grams?: number | null;
+      readonly price?: Cents;
+    },
+  ): Promise<void>;
+  /** A similar coffee costs more, and we pay the difference: like a discount, and the shop gets its price. */
+  payDifference(order: OrderRecord, amount: Cents, at: Date): Promise<void>;
+  /** Four letters and numbers, for a friend or for a shop that wants a code. */
+  codeIs(orderId: string, typed: string): Promise<boolean>;
+  needsCode(orderId: string): Promise<boolean>;
+  /** Paid, not picked up and not in the mail, and its promised time is over or near. */
+  waiting(now: Date): Promise<string[]>;
+  /** On the shelf, and the last day is today or was before. */
+  heldUntilBefore(now: Date): Promise<string[]>;
+  onTheShelf(): Promise<
+    {
+      readonly id: string;
+      readonly readyOn: PlainDate;
+      readonly holdUntil: PlainDate;
+      readonly timeZone: string;
+    }[]
+  >;
   /** Something happened that is no step, for example an email that came back. */
   note(orderId: string, event: OrderEventKind, at: Date, by: By, note?: string): Promise<void>;
   /** Takes bags off the shelf. False: somebody else was faster, and the bags are gone. */
@@ -240,6 +319,19 @@ export interface Orders {
   /** The money of an order is released once. */
   release(orderId: string, at: Date): Promise<boolean>;
   takeBackRelease(orderId: string): Promise<void>;
+  tasteAnswer(o: {
+    readonly order: OrderRecord;
+    readonly item: OrderItem;
+    readonly again: boolean;
+    readonly because: NotAgainBecause | null;
+    readonly note: string | null;
+    readonly at: Date;
+  }): Promise<void>;
+  /** Numbers of all orders in this payment. */
+  numbersIn(checkoutId: string): Promise<string[]>;
+  addNewBag(bag: NewBagOrder): Promise<{ readonly id: string }>;
+  /** A new bag is not made after all. What the shop would have got for it. */
+  takeBackOwed(orderId: string): Promise<Cents>;
 }
 
 /** A question to the customer that waits for an answer (`order_choice`). One at a time for each order. */
@@ -259,6 +351,136 @@ export interface Choices {
   ): Promise<{ readonly id: string }>;
   /** Kinds this order was asked about before. */
   asked(orderId: string): Promise<ChoiceKind[]>;
+  openOf(orderId: string): Promise<OpenChoice | null>;
+  last(orderId: string): Promise<{ readonly kind: ChoiceKind; readonly answeredAt: Date | null } | null>;
+  answer(id: string, option: ChoiceOption, at: Date): Promise<void>;
+  /** If a question is open, it ends with this. "outdated": something else happened first. */
+  close(orderId: string, how: ChoiceOption | "outdated", at: Date): Promise<void>;
+  due(now: Date): Promise<{ readonly orderId: string }[]>;
+  /** We learned more, and offer something else. */
+  change(
+    id: string,
+    o: {
+      readonly options: readonly ChoiceOption[];
+      readonly offers: Readonly<Record<string, string>>;
+    },
+  ): Promise<void>;
+}
+
+export interface NewRefund {
+  readonly orderId: string;
+  readonly parts: RefundParts;
+  readonly reason: RefundReason;
+  readonly undoesSale: boolean;
+  readonly commissionBack: Cents;
+  readonly cardFeeBack: Cents;
+  readonly statementBy: PlainDate;
+  readonly by: string;
+  readonly at: Date;
+  readonly reportId: string | null;
+  readonly postagePaymentId: string | null;
+  readonly look: 1 | 2;
+}
+export interface RefundRecord {
+  readonly id: string;
+  readonly orderId: string;
+  readonly checkoutId: string;
+  readonly amount: Cents;
+  readonly status: "waiting" | "sent" | "arrived" | "failed";
+  /** The payment it comes from: the first one, or that of the postage. */
+  readonly paymentId: string | null;
+}
+export interface Refunds {
+  /** What went back from the first payment of this order so far. */
+  given(orderId: string): Promise<{ readonly coffee: Cents; readonly postage: Cents }>;
+  add(refund: NewRefund): Promise<{ readonly id: string }>;
+  get(id: string): Promise<RefundRecord>;
+  sent(id: string, stripeId: string): Promise<void>;
+  arrived(stripeId: string, ourId: string | null): Promise<void>;
+  /** null: we had heard it before. */
+  failed(stripeId: string, ourId: string | null): Promise<RefundRecord | null>;
+}
+
+export interface PostagePayments {
+  open(o: {
+    readonly orderId: string;
+    readonly because: PostageBecause;
+    readonly shipTo: Address;
+    readonly amount: Cents;
+    readonly at: Date;
+  }): Promise<{ readonly id: string }>;
+  /** Locks it. */
+  get(id: string): Promise<{
+    readonly id: string;
+    readonly orderId: string;
+    readonly because: PostageBecause;
+    readonly shipTo: Address;
+    readonly amount: Cents;
+    readonly status: "open" | "paid" | "failed";
+  }>;
+  setPayment(id: string, paymentId: string): Promise<void>;
+  paid(id: string, paymentId: string, at: Date): Promise<void>;
+  failed(id: string): Promise<void>;
+  paidFor(orderId: string): Promise<{ readonly id: string; readonly left: Cents }[]>;
+  unfinished(before: Date): Promise<{ readonly id: string; readonly paymentId: string | null }[]>;
+}
+
+export interface Roasts {
+  /** Locks it. */
+  get(id: string): Promise<RoastRecord>;
+  shopOf(id: string): Promise<MenuShop>;
+  on(roasteryId: string, day: PlainDate): Promise<RoastRecord | null>;
+  toClose(now: Date): Promise<string[]>;
+  set(
+    id: string,
+    change: {
+      readonly status: RoastRecord["status"];
+      readonly roastedAt: Date | null;
+      readonly roastedBy: string | null;
+    },
+  ): Promise<void>;
+  move(
+    id: string,
+    to: {
+      readonly roastOn: PlainDate;
+      readonly orderBy: Date;
+      readonly pickupFrom: Date;
+      readonly boxesLeaveAt: Date;
+      readonly reason: "repair" | "illness" | "green_late" | "other";
+      readonly note: string | null;
+      readonly at: Date;
+    },
+  ): Promise<RoastRecord>;
+  /** The last day on which this coffee was roasted. */
+  lastOf(productId: string): Promise<PlainDate | null>;
+}
+
+export interface Boxes {
+  add(o: {
+    readonly orderId: string;
+    readonly grams: number;
+    readonly paidBy: BoxRecord["paidBy"];
+    readonly at: Date;
+  }): Promise<{ readonly id: string }>;
+  get(id: string): Promise<BoxRecord>;
+  /** A box that is bought, on its way, or coming back. */
+  openOf(orderId: string): Promise<BoxRecord | null>;
+  byTracking(trackingNumber: string): Promise<BoxRecord | null>;
+  /** The newest one, whatever became of it. */
+  last(orderId: string): Promise<BoxRecord | null>;
+  /** We ask the mail for the money. Twice for one box is once. */
+  claim(boxId: string, claim: CarrierClaim): Promise<void>;
+  /** A label was bought for this order and not given back. */
+  hasLabel(orderId: string): Promise<boolean>;
+  /** What the customer paid for postage and no label has used yet. */
+  postageLeftFor(orderId: string): Promise<Cents>;
+  bought(id: string, label: LabelBought, at: Date): Promise<void>;
+  /** False: the mail has it already. */
+  cancelled(id: string): Promise<boolean>;
+  heard(id: string, news: BoxNews): Promise<void>;
+  /** The box is back and its story is over: another one follows, or the bag waits at the shop. */
+  close(orderId: string): Promise<void>;
+  onTheWay(): Promise<string[]>;
 }
 
 export interface Books {
@@ -285,3 +507,152 @@ export type Message =
   | { readonly kind: "refund"; readonly about: { readonly refundId: string } }
   | { readonly kind: "label"; readonly about: { readonly shipmentId: string } }
   | { readonly kind: "alarm"; readonly about: Readonly<Record<string, string>> };
+
+export interface Problems {
+  counts(o: {
+    readonly person: Person;
+    readonly productId: string | null;
+    readonly roastedOn: PlainDate | null;
+    readonly at: Date;
+    /** This report does not count. */
+    readonly without: string | null;
+  }): Promise<{
+    /** In the last 90 days. */
+    readonly byCustomer: number;
+    /** From other orders, about the same coffee of the same roast. */
+    readonly aboutRoast: number;
+    /** The day of their one refund for taste. */
+    readonly tasteRefundOn: PlainDate | null;
+  }>;
+  /** The same report that is still open. */
+  openLike(
+    orderId: string,
+    itemId: string | null,
+    kind: ProblemKind,
+  ): Promise<{
+    readonly id: string;
+    readonly status: ReportStatus;
+    readonly photos: readonly string[];
+  } | null>;
+  add(report: NewReport): Promise<{ readonly id: string }>;
+  /** A tip was tried, or the photo came. */
+  goOn(
+    id: string,
+    change: {
+      readonly status: ReportStatus;
+      readonly bags: number;
+      readonly wants: string;
+      readonly amount: number;
+      readonly note: string | null;
+      readonly answers: Readonly<Record<string, string>>;
+      readonly photos: readonly string[];
+      readonly decidedBy: string | null;
+      readonly costOn: Payer | null;
+      readonly phone: string | null;
+      readonly at: Date;
+    },
+  ): Promise<void>;
+  /** Locks it. */
+  get(id: string): Promise<ReportRecord>;
+  decide(
+    id: string,
+    decision: {
+      readonly status: ReportStatus;
+      readonly by: string | null;
+      readonly costOn: Payer | null;
+      readonly answer: string | null;
+      readonly at: Date;
+    },
+  ): Promise<void>;
+  lookAgain(
+    id: string,
+    o: { readonly note: string; readonly photos: readonly string[]; readonly at: Date },
+  ): Promise<void>;
+  close(id: string, why: "turned_up" | "no_answer", at: Date): Promise<void>;
+  quietSince(since: Date): Promise<string[]>;
+  askShop(o: {
+    readonly reportId: string;
+    readonly roasteryId: string;
+    readonly answerBy: Date;
+    readonly at: Date;
+  }): Promise<void>;
+  /** False: it was answered already. */
+  answerShop(
+    reportId: string,
+    o: {
+      readonly answer: ShopAnswer;
+      readonly note: string | null;
+      readonly by: string | null;
+      readonly at: Date;
+    },
+  ): Promise<boolean>;
+  unanswered(now: Date): Promise<string[]>;
+  shopSays(
+    id: string,
+    o: {
+      readonly agrees: boolean;
+      readonly note: string | null;
+      readonly photos: readonly string[];
+      readonly at: Date;
+    },
+  ): Promise<void>;
+}
+
+export interface Stops {
+  running(productId: string, roastedOn: PlainDate, kind: StopRecord["kind"]): Promise<StopRecord | null>;
+  add(stop: NewStop): Promise<StopRecord>;
+  /** Locks it. */
+  get(id: string): Promise<StopRecord>;
+  takeOffShelf(productId: string, roastedOn: PlainDate): Promise<void>;
+  /** Paid orders with bags of this roast that are not over. */
+  whoHasIt(
+    productId: string,
+    roastedOn: PlainDate,
+  ): Promise<{ readonly orderId: string; readonly bags: number }[]>;
+  addOrder(stopId: string, orderId: string, bags: number): Promise<void>;
+  told(
+    id: string,
+    o: { readonly message: string; readonly at: Date; readonly chooseBy: PlainDate },
+  ): Promise<void>;
+  undecided(stopId: string): Promise<{ readonly orderId: string }[]>;
+  choiceOf(stopId: string, orderId: string): Promise<"new_bag" | "refund" | null>;
+  choose(
+    stopId: string,
+    orderId: string,
+    option: "new_bag" | "refund",
+    by: "customer" | "time",
+    at: Date,
+  ): Promise<void>;
+  /** People were told, and have not chosen. */
+  waiting(): Promise<
+    {
+      readonly stopId: string;
+      readonly orderId: string;
+      readonly kind: StopRecord["kind"];
+      readonly toldAt: Date;
+      readonly chooseBy: PlainDate;
+      readonly timeZone: string;
+      readonly read: boolean;
+    }[]
+  >;
+  reopen(id: string, at: Date): Promise<void>;
+  /** Bags in this order that must not leave the shop. */
+  heldBack(orderId: string): Promise<number>;
+}
+
+export type UploadKind = "problem" | "evidence" | "coffee" | "shop" | "license" | "receipt";
+
+/** Pictures and papers. The file is sent first and named here, and a row that nobody uses is deleted after two days. */
+export interface Uploads {
+  add(o: {
+    readonly key: string;
+    readonly kind: UploadKind;
+    readonly roasteryId: string | null;
+    readonly at: Date;
+  }): Promise<{ readonly id: string }>;
+  /** Their keys, if this person sent them for this. */
+  use(ids: readonly string[], kind: UploadKind, at: Date): Promise<string[]>;
+  /** Keys that nobody named since before this moment. */
+  unused(before: Date): Promise<string[]>;
+  forget(keys: readonly string[]): Promise<void>;
+}

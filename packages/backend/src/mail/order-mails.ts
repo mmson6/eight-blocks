@@ -1,4 +1,6 @@
 import { type OrderForMail, ordersForMail, shopPeople } from "@hereabouts/adapters";
+import { localTime, mayChooseFrom } from "@hereabouts/core";
+import * as mails from "@hereabouts/emails";
 import { type OrderInMail, receipt, shopNewOrder } from "@hereabouts/emails";
 import * as w from "@hereabouts/words";
 import type { MailContext, WriteMail } from "./mail-room";
@@ -9,6 +11,7 @@ const LINK_DAYS = 180;
 export async function orderLink(
   { trx, secrets, config, now }: MailContext,
   checkoutId: string,
+  days = LINK_DAYS,
 ): Promise<string> {
   const token = secrets.token();
   await trx
@@ -16,7 +19,7 @@ export async function orderLink(
     .values({
       checkout_id: checkoutId,
       token_hash: secrets.fingerprint(token),
-      expires_at: new Date(now.getTime() + LINK_DAYS * 86_400_000),
+      expires_at: new Date(now.getTime() + days * 86_400_000),
     })
     .execute();
   return `${config.webUrl}/receipt/${token}`;
@@ -42,6 +45,56 @@ export function inMail(o: OrderForMail, { photo, config }: MailContext): OrderIn
     name: o.name,
     code: o.code,
     url: `${config.webUrl}/orders/${o.number}`,
+    best: o.bags[0]?.best ?? null,
+  };
+}
+
+/** "Visa ending 6411" */
+export const cardName = (o: Pick<OrderForMail, "card">): string | null =>
+  o.card && `${w.sentence(o.card.brand)} ending ${o.card.last4}`;
+
+/**
+ * A page about an order. Somebody without an account gets a key with it, because the mailbox is all we know of them.
+ */
+export async function linkTo(context: MailContext, o: OrderForMail, path = ""): Promise<string> {
+  const page = `/orders/${o.number}${path}`;
+  if (o.userId) return `${context.config.webUrl}${page}`;
+  return `${await orderLink(context, o.checkoutId)}?to=${encodeURIComponent(page)}`;
+}
+
+/** The order as an email shows it, with links that open for this person. */
+export async function forCustomer(context: MailContext, o: OrderForMail): Promise<OrderInMail> {
+  return { ...inMail(o, context), url: await linkTo(context, o) };
+}
+
+export const oneOrder = async (
+  { trx, now }: MailContext,
+  orderId: string | undefined,
+): Promise<OrderForMail | null> => (await ordersForMail(trx, now, { orderId: orderId ?? "" }))[0] ?? null;
+
+type Write = (order: OrderInMail, raw: OrderForMail) => Promise<mails.Mail | null> | mails.Mail | null;
+
+/** Most emails go to the customer of one order, once, and in its shop's daylight. */
+export function toCustomer(
+  key: (about: Readonly<Record<string, string>>, o: OrderForMail) => string,
+  write: (context: MailContext, about: Readonly<Record<string, string>>) => Write,
+  o: { readonly atOnce?: true } = {},
+): WriteMail {
+  return async (context, about) => {
+    const order = await oneOrder(context, about.orderId);
+    if (!order?.email) return [];
+    const mail = await write(context, about)(await forCustomer(context, order), order);
+    if (!mail) return [];
+    return [
+      {
+        to: order.email,
+        key: key(about, order),
+        orderId: order.id,
+        timeZone: order.timeZone,
+        mail,
+        ...(o.atOnce ? { atOnce: true as const } : {}),
+      },
+    ];
   };
 }
 
@@ -111,20 +164,290 @@ const receiptMail: WriteMail = async (context, about) => {
   ];
 };
 
+const justRoasted = toCustomer(
+  (_, o) => `just_roasted:${o.id}:${o.roastedOn}`,
+  () => (o, raw) => (raw.status === "roasted" ? mails.justRoasted(o) : null),
+);
+
+const readyMail = toCustomer(
+  (about, o) => `ready:${o.id}:${about.at}`,
+  (_, about) => (o, raw) =>
+    raw.status === "ready"
+      ? mails.ready(
+          o,
+          w.directions(`${o.shop}, ${o.address}`),
+          about.again === "longer" || about.again === "wrong_tap" ? about.again : undefined,
+        )
+      : null,
+  { atOnce: true },
+);
+
+const pickedUp = toCustomer(
+  (about, o) => `picked_up:${o.id}:${about.at}`,
+  (context) => async (o, raw) =>
+    raw.status === "fulfilled" && raw.gotItAt
+      ? mails.pickedUp(o, {
+          at: raw.gotItAt.toISOString(),
+          notMeUrl: await linkTo(context, raw, "/problem/counter?what=given_to_someone_else"),
+        })
+      : null,
+  { atOnce: true },
+);
+
+const stillWaiting = toCustomer(
+  (_, o) => `still_waiting:${o.id}`,
+  () => (o, raw) =>
+    raw.status === "ready" && raw.readyAt
+      ? mails.stillWaiting(o, { readyOn: localTime(raw.readyAt, raw.timeZone).day, shipCents: raw.shipCents })
+      : null,
+);
+
+const lastDay = toCustomer(
+  (_, o) => `last_day:${o.id}:${o.holdUntil}`,
+  () => (o, raw) => {
+    if (raw.status !== "ready" || !raw.readyAt) return null;
+    const weekday = new Date(`${raw.today}T00:00:00Z`).getUTCDay();
+    const closes = Math.max(0, ...raw.hours.filter((h) => h.weekday === weekday).map((h) => h.closes));
+    return mails.lastDay(o, {
+      readyOn: localTime(raw.readyAt, raw.timeZone).day,
+      closes: closes > 0 ? w.clock(closes) : "closing time",
+      shipCents: raw.shipCents,
+    });
+  },
+);
+
+const orderCancelled = toCustomer(
+  (_, o) => `order_cancelled:${o.id}`,
+  (context) => async (o, raw) => {
+    const { back } = await context.trx
+      .selectFrom("refund")
+      .select((e) => e.fn.coalesce(e.fn.sum<number>("amount_cents"), e.val(0)).as("back"))
+      .where("order_id", "=", raw.id)
+      .where("status", "!=", "failed")
+      .executeTakeFirstOrThrow();
+    const others = (await ordersForMail(context.trx, context.now, { checkoutId: raw.checkoutId })).filter(
+      (x) => x.id !== raw.id && x.status !== "cancelled" && x.status !== "refunded",
+    );
+    return mails.orderCancelled(o, {
+      amountCents: Number(back),
+      card: cardName(raw),
+      others: others.map((x) => x.shop),
+      ordersUrl: raw.userId ? `${context.config.webUrl}/orders` : o.url,
+    });
+  },
+  { atOnce: true },
+);
+
+/** The question that waits for an answer, or the last one. */
+const choiceOf = (
+  context: MailContext,
+  orderId: string,
+  kind: "moved" | "cannot_make" | "not_ready" | "returned",
+) =>
+  context.trx
+    .selectFrom("order_choice")
+    .selectAll()
+    .where("order_id", "=", orderId)
+    .where("kind", "=", kind)
+    .where("chosen", "is", null)
+    .executeTakeFirst();
+const offersOf = (options: unknown): Record<string, string | undefined> =>
+  (options as { offers?: Record<string, string> }).offers ?? {};
+
+const roastMoved = toCustomer(
+  (about, o) => `roast_moved:${o.id}:${about.at}`,
+  (context) => async (o, raw) => {
+    const c = await choiceOf(context, raw.id, "moved");
+    if (!c) return null;
+    return mails.roastMoved(o, {
+      from: offersOf(c.options).from ?? o.today,
+      shopSays: c.shop_says ?? "",
+      answerBy: c.answer_by.toISOString(),
+      second: c.default_option === "refund",
+    });
+  },
+  { atOnce: true },
+);
+
+const notReady = toCustomer(
+  (about, o) => `not_ready:${o.id}:${about.at}`,
+  (context) => async (o, raw) => {
+    const c = await choiceOf(context, raw.id, "not_ready");
+    return c
+      ? mails.notReady(o, { answerBy: c.answer_by.toISOString(), second: c.default_option === "refund" })
+      : null;
+  },
+);
+
+const cannotMake = toCustomer(
+  (about, o) => `cannot_make:${o.id}:${about.at}`,
+  (context) => async (o, raw) => {
+    const c = await choiceOf(context, raw.id, "cannot_make");
+    if (!c) return null;
+    const { options } = c.options as { options?: string[] };
+    const offers = offersOf(c.options);
+    return mails.cannotMake(o, {
+      shopSays: c.shop_says ?? "The last places in this roast were taken in the same minute.",
+      nextRoast: options?.includes("next_roast") ? (offers.roastOn ?? null) : null,
+      swap: options?.includes("swap") ? (offers.swapName ?? null) : null,
+      answerBy: c.answer_by.toISOString(),
+    });
+  },
+  { atOnce: true },
+);
+
+const orderChanged = toCustomer(
+  (about, o) => `order_changed:${o.id}:${about.at}`,
+  (context, about) => async (o, raw) => {
+    const what = (about.what ?? "").split(",");
+    const paid = what.includes("ship")
+      ? await context.trx
+          .selectFrom("postage_payment")
+          .select("amount_cents")
+          .where("order_id", "=", raw.id)
+          .where("status", "=", "paid")
+          .orderBy("paid_at", "desc")
+          .executeTakeFirst()
+      : undefined;
+    return mails.orderChanged(o, { what, postageCents: paid?.amount_cents ?? null });
+  },
+  { atOnce: true },
+);
+
+const boxOf = (context: MailContext, orderId: string) =>
+  context.trx
+    .selectFrom("shipment")
+    .selectAll()
+    .where("order_id", "=", orderId)
+    .where("status", "not in", ["buying", "cancelled"])
+    .orderBy("created_at", "desc")
+    .limit(1)
+    .executeTakeFirst();
+
+const shipped = toCustomer(
+  (about, o) => `shipped:${o.id}:${about.boxId}`,
+  (context) => async (o, raw) => {
+    const box = await boxOf(context, raw.id);
+    if (!box?.first_scan_at) return null;
+    return mails.shipped(o, {
+      at: box.first_scan_at.toISOString(),
+      trackingUrl: box.tracking_number ? w.tracking(box.tracking_number) : null,
+    });
+  },
+);
+
+const delivered = toCustomer(
+  (about, o) => `delivered:${o.id}:${about.boxId}`,
+  (context) => async (o, raw) => {
+    const box = await boxOf(context, raw.id);
+    if (!box?.delivered_at) return null;
+    return mails.delivered(o, {
+      at: box.delivered_at.toISOString(),
+      note: box.last_news,
+      missingUrl: await linkTo(context, raw, "/problem/missing"),
+    });
+  },
+);
+
+const boxLate = toCustomer(
+  (about, o) => `box_late:${o.id}:${about.choose ? `choose:${about.at}` : about.on}`,
+  (_, about) => (o, raw) =>
+    raw.status === "shipped"
+      ? mails.boxLate(o, {
+          on: about.on ?? null,
+          chooseFrom: raw.arrives ? mayChooseFrom(raw.arrives, raw.lateDays) : o.today,
+          choose: about.choose === "yes",
+        })
+      : null,
+);
+
+const boxBack = toCustomer(
+  (about, o) => `box_back:${o.id}:${about.boxId}`,
+  (context) => async (o, raw) => {
+    const c = await choiceOf(context, raw.id, "returned");
+    if (!c) return null;
+    const offers = offersOf(c.options);
+    return mails.boxBack(o, {
+      note: offers.note || null,
+      theirMistake: offers.fault === "carrier",
+      answerBy: c.answer_by.toISOString(),
+    });
+  },
+  { atOnce: true },
+);
+
+const friendPicksUp: WriteMail = async (context, about) => {
+  const order = await oneOrder(context, about.orderId);
+  if (!order || !about.to) return [];
+  return [
+    {
+      to: about.to,
+      key: `friend:${order.id}:${about.at}`,
+      orderId: order.id,
+      atOnce: true,
+      timeZone: order.timeZone,
+      mail: mails.friendPicksUp(inMail(order, context)),
+    },
+  ];
+};
+
+const FIND_LINK_HOURS = 24;
+
+const findOrder: WriteMail = async (context, about) => {
+  const to = about.to ?? "";
+  const rows = await context.trx
+    .selectFrom("checkout as c")
+    .leftJoin("auth_user as u", "u.id", "c.user_id")
+    .select(["c.id", "c.number"])
+    .where("c.status", "=", "paid")
+    .where((e) => e.or([e("c.guest_email", "=", to), e("u.email", "=", to)]))
+    .orderBy("c.paid_at", "desc")
+    .limit(5)
+    .execute();
+  const payments = [];
+  let zone = "America/Chicago";
+  for (const c of rows) {
+    const orders = await ordersForMail(context.trx, context.now, { checkoutId: c.id });
+    zone = orders[0]?.timeZone ?? zone;
+    payments.push({
+      number: orders.length === 1 ? (orders[0]?.number ?? `HB-${c.number}`) : `HB-${c.number}`,
+      shops: [...new Set(orders.map((o) => o.shop))],
+      url: await orderLink(context, c.id, FIND_LINK_HOURS / 24),
+    });
+  }
+  if (payments.length === 0) return [];
+  return [
+    {
+      to,
+      key: `find_order:${about.round}`,
+      atOnce: true,
+      timeZone: zone,
+      mail: mails.findOrder({ payments }),
+    },
+  ];
+};
+
 const shopNewOrderMail: WriteMail = async (context, about) => {
-  const [order] = await ordersForMail(context.trx, context.now, { orderId: about.orderId ?? "" });
+  const order = await oneOrder(context, about.orderId);
   if (!order || order.status === "cancelled") return [];
   const people = await shopPeople(context.trx, order.shopId, "new_order_each", ["owner"]);
   const { webUrl } = context.config;
+  const why =
+    about.because === "ship_instead"
+      ? "shipped_after_all"
+      : about.because === "new_bag"
+        ? "new_bag"
+        : undefined;
   return people.map((person) => ({
     to: person.email,
-    key: `shop_new_order:${order.id}`,
+    key: `shop_new_order:${order.id}:${why ?? "new"}`,
     orderId: order.id,
     timeZone: order.timeZone,
     mail: shopNewOrder(inMail(order, context), {
       receivesCents: order.money.shopGets,
       todayUrl: `${webUrl}/roaster/${order.shopSlug}`,
       settingsUrl: `${webUrl}/roaster/${order.shopSlug}/team`,
+      ...(why ? { why } : {}),
     }),
   }));
 };
@@ -132,4 +455,20 @@ const shopNewOrderMail: WriteMail = async (context, about) => {
 export const orderMails = {
   receipt: receiptMail,
   shop_new_order: shopNewOrderMail,
+  just_roasted: justRoasted,
+  ready: readyMail,
+  picked_up: pickedUp,
+  still_waiting: stillWaiting,
+  last_day: lastDay,
+  order_cancelled: orderCancelled,
+  roast_moved: roastMoved,
+  not_ready: notReady,
+  cannot_make: cannotMake,
+  order_changed: orderChanged,
+  shipped,
+  delivered,
+  box_late: boxLate,
+  box_back: boxBack,
+  friend_picks_up: friendPicksUp,
+  find_order: findOrder,
 } satisfies Record<string, WriteMail>;

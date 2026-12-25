@@ -229,3 +229,9 @@ export function longDayAndHint(on: Day, today: Day): string {
   const hint = when(on, today);
   return hint === "today" || hint === "tomorrow" ? `${hint}, ${longDay(on)}` : longDay(on);
 }
+
+const NUMBERS = ["zero", "one", "two", "three", "four", "five", "six", "seven", "eight", "nine", "ten"];
+/** "two", "three", and "11" from there on. */
+export const numberWord = (n: number): string => NUMBERS[n] ?? String(n);
+
+export * from "./orders";

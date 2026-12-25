@@ -20,6 +20,12 @@ const Env = z.object({
   STRIPE_WEBHOOK_SECRET: text,
   EASYPOST_API_KEY: text,
   EASYPOST_WEBHOOK_SECRET: text,
+  R2_ACCOUNT_ID: text,
+  R2_ACCESS_KEY_ID: text,
+  R2_SECRET_ACCESS_KEY: text,
+  R2_PUBLIC_BUCKET: z.string().default("hereabouts-public"),
+  R2_PRIVATE_BUCKET: z.string().default("hereabouts-private"),
+  ALARM_URL: text,
   GOOGLE_CLIENT_ID: text,
   GOOGLE_CLIENT_SECRET: text,
   APPLE_CLIENT_ID: text,
@@ -42,6 +48,15 @@ export interface Config {
   readonly resend: string | null;
   readonly stripe: { readonly secret: string; readonly publishable: string; readonly webhook: string } | null;
   readonly easypost: { readonly key: string; readonly webhook: string } | null;
+  readonly r2: {
+    readonly accountId: string;
+    readonly accessKeyId: string;
+    readonly secretAccessKey: string;
+    readonly publicBucket: string;
+    readonly privateBucket: string;
+  } | null;
+  /** Where an alarm goes that has to wake one of us. */
+  readonly alarmUrl: string | null;
   readonly google: { readonly clientId: string; readonly clientSecret: string } | null;
   readonly apple: { readonly clientId: string; readonly clientSecret: string } | null;
 }
@@ -85,6 +100,17 @@ export function loadConfig(source: NodeJS.ProcessEnv = process.env): Config {
           }
         : null,
     easypost: both(env.EASYPOST_API_KEY, env.EASYPOST_WEBHOOK_SECRET, (key, webhook) => ({ key, webhook })),
+    r2:
+      env.R2_ACCOUNT_ID && env.R2_ACCESS_KEY_ID && env.R2_SECRET_ACCESS_KEY
+        ? {
+            accountId: env.R2_ACCOUNT_ID,
+            accessKeyId: env.R2_ACCESS_KEY_ID,
+            secretAccessKey: env.R2_SECRET_ACCESS_KEY,
+            publicBucket: env.R2_PUBLIC_BUCKET,
+            privateBucket: env.R2_PRIVATE_BUCKET,
+          }
+        : null,
+    alarmUrl: env.ALARM_URL ?? null,
     google: both(env.GOOGLE_CLIENT_ID, env.GOOGLE_CLIENT_SECRET, oauth),
     apple: both(env.APPLE_CLIENT_ID, env.APPLE_CLIENT_SECRET, oauth),
   };

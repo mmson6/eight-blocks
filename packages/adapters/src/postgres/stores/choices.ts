@@ -1,4 +1,4 @@
-import type { Choices } from "@hereabouts/core";
+import type { ChoiceOption, Choices, OpenChoice } from "@hereabouts/core";
 import type { Scoped } from "../actor";
 import { asSystem } from "../roles";
 
@@ -29,5 +29,93 @@ export function choiceStore(trx: Scoped): Choices {
         .execute();
       return rows.map((r) => r.kind);
     },
+
+    openOf: (orderId) =>
+      asSystem(trx, async () => {
+        const c = await trx
+          .selectFrom("order_choice")
+          .selectAll()
+          .where("order_id", "=", orderId)
+          .where("chosen", "is", null)
+          .executeTakeFirst();
+        return c ? openChoice(c) : null;
+      }),
+
+    last: (orderId) =>
+      asSystem(trx, async () => {
+        const c = await trx
+          .selectFrom("order_choice")
+          .select(["kind", "chosen_at"])
+          .where("order_id", "=", orderId)
+          .orderBy("created_at", "desc")
+          .limit(1)
+          .executeTakeFirst();
+        return c ? { kind: c.kind, answeredAt: c.chosen_at } : null;
+      }),
+
+    answer: (id, option, at) =>
+      asSystem(trx, async () => {
+        await trx
+          .updateTable("order_choice")
+          .set({ chosen: option, chosen_at: at })
+          .where("id", "=", id)
+          .where("chosen", "is", null)
+          .execute();
+      }),
+
+    close: (orderId, how, at) =>
+      asSystem(trx, async () => {
+        await trx
+          .updateTable("order_choice")
+          .set({ chosen: how, chosen_at: at })
+          .where("order_id", "=", orderId)
+          .where("chosen", "is", null)
+          .execute();
+      }),
+
+    change: (id, o) =>
+      asSystem(trx, async () => {
+        await trx
+          .updateTable("order_choice")
+          .set({ options: JSON.stringify({ options: o.options, offers: o.offers }) })
+          .where("id", "=", id)
+          .where("chosen", "is", null)
+          .execute();
+      }),
+
+    due: (now) =>
+      asSystem(trx, async () => {
+        const rows = await trx
+          .selectFrom("order_choice")
+          .select("order_id")
+          .where("chosen", "is", null)
+          .where("answer_by", "<=", now)
+          .orderBy("answer_by")
+          .limit(200)
+          .execute();
+        return rows.map((r) => ({ orderId: r.order_id }));
+      }),
+  };
+}
+
+export function openChoice(c: {
+  readonly id: string;
+  readonly kind: OpenChoice["kind"];
+  readonly options: unknown;
+  readonly default_option: string;
+  readonly answer_by: Date;
+  readonly shop_says: string | null;
+  readonly created_at: Date;
+}): OpenChoice {
+  const o = c.options as { options?: ChoiceOption[]; offers?: Record<string, string> };
+  return {
+    id: c.id,
+    kind: c.kind,
+    options: o.options ?? [],
+    offers: o.offers ?? {},
+    withoutAnswer: c.default_option as ChoiceOption,
+    answerBy: c.answer_by,
+    shopSays: c.shop_says,
+    createdAt: c.created_at,
   };
 }

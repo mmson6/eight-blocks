@@ -1,0 +1,410 @@
+import { CHOICES, whenSilent } from "../../orders/choices";
+import { holdUntil } from "../../orders/hold";
+import { UNDO_MINUTES } from "../../orders/transitions";
+import type { UnitOfWork } from "../../ports/unit-of-work";
+import type { Clock } from "../../shared/clock";
+import { atLocal, localTime } from "../../shared/local-time";
+import { addDays, daysBetween, type PlainDate } from "../../shared/plain-date";
+import { NotFound, Refused } from "../../shared/refused";
+import type { Who } from "../../shared/who";
+import { openDaysOf } from "../menu";
+import type { By, OrderRecord, Tx } from "../tx";
+import { may } from "./may";
+import { arrivesAt, eveningOf, moveTo, offersFor } from "./moving";
+
+// What a shop does with its orders, in the order of a day: roast, set aside, hand over. Each tap can come twice, late,
+// or after the customer was faster.
+
+export interface ShopDeps {
+  readonly unit: UnitOfWork<Tx>;
+  readonly clock: Clock;
+}
+/** Somebody of the team. The API has checked that they may, and the database asks again. */
+export interface Member {
+  readonly userId: string;
+  readonly shopId: string;
+}
+const whoIs = (m: Member): Who => ({ kind: "user", userId: m.userId });
+const byMember = (m: Member): By => ({ kind: "roastery_member", userId: m.userId });
+
+const later = (a: Date, b: Date): Date => (a > b ? a : b);
+const minutesLater = (at: Date, minutes: number): Date => new Date(at.getTime() + minutes * 60_000);
+
+/** Why the shop needs longer, or cannot make it. The customer reads a sentence for each (docs/FLOWS.md). */
+export type ShopReason = "repair" | "illness" | "green_late" | "bad_batch" | "other";
+export const REASONS: Readonly<Record<Exclude<ShopReason, "other">, string>> = {
+  repair: "Their roaster is being repaired.",
+  illness: "Somebody in the shop is ill.",
+  green_late: "The green coffee did not arrive in time.",
+  bad_batch: "This batch did not turn out the way it should.",
+};
+export function sentenceFor(reason: ShopReason, own: string | null): string {
+  if (reason !== "other") return REASONS[reason];
+  const words = own?.trim() ?? "";
+  if (words.length < 3 || words.length > 280) throw new Refused("invalid_request", { field: "note" });
+  return words;
+}
+
+async function ordersIn(tx: Tx, m: Member, roastId: string) {
+  const roast = await tx.roasts.get(roastId);
+  if (roast.roasteryId !== m.shopId) throw new NotFound("roast");
+  return { roast, orders: await tx.orders.ofRoast(roastId, ["placed", "scheduled"]) };
+}
+
+/**
+ * "All roasted", or only some coffees (Web 7.5, 7.17). An order is roasted when all its bags are. The customer hears it
+ * ten minutes later, so an undo comes first.
+ */
+export const makeRoasted =
+  ({ unit, clock }: ShopDeps) =>
+  (m: Member, roastId: string, productIds: readonly string[] | null): Promise<{ readonly orders: number }> =>
+    unit.run(whoIs(m), async (tx) => {
+      const now = clock.now();
+      const { roast, orders } = await ordersIn(tx, m, roastId);
+      if (roast.status === "roasted" || roast.status === "cancelled") throw new Refused("changed_meanwhile");
+      const today = localTime(now, orders[0]?.shop.timeZone ?? "UTC").day;
+      let done = 0;
+      let left = 0;
+      for (const order of orders) {
+        const waiting = order.items.filter((i) => i.roastedOn === null);
+        const now_ = waiting.filter((i) => productIds === null || productIds.includes(i.productId));
+        for (const item of now_) await tx.orders.changeItem(item.id, { roastedOn: today });
+        if (now_.length < waiting.length || waiting.length === 0) {
+          left += 1;
+          continue;
+        }
+        const to = may(order, "roast", "roastery", now);
+        await tx.orders.step(order, { to, event: "roasted", at: now, by: byMember(m) });
+        await tx.outbox.add(
+          { kind: "email", email: "just_roasted", about: { orderId: order.id, at: now.toISOString() } },
+          minutesLater(now, UNDO_MINUTES),
+        );
+        done += 1;
+      }
+      if (left === 0)
+        await tx.roasts.set(roast.id, { status: "roasted", roastedAt: now, roastedBy: m.userId });
+      return { orders: done };
+    });
+
+/** Within ten minutes. Nobody has heard of it yet. */
+export const makeUndoRoasted =
+  ({ unit, clock }: ShopDeps) =>
+  (m: Member, roastId: string): Promise<void> =>
+    unit.run(whoIs(m), async (tx) => {
+      const now = clock.now();
+      const roast = await tx.roasts.get(roastId);
+      if (roast.roasteryId !== m.shopId) throw new NotFound("roast");
+      const orders = await tx.orders.ofRoast(roastId, ["roasted"]);
+      const since = now.getTime() - UNDO_MINUTES * 60_000;
+      const mine = orders.filter((o) => o.statusSince.getTime() >= since);
+      if (mine.length === 0 && (roast.roastedAt?.getTime() ?? 0) < since) throw new Refused("too_late");
+      for (const order of mine) {
+        const to = may(order, "undo_roast", "roastery", now);
+        for (const item of order.items) await tx.orders.changeItem(item.id, { roastedOn: null });
+        await tx.orders.step(order, { to, event: "undone", at: now, by: byMember(m) });
+      }
+      await tx.roasts.set(roast.id, { status: "closed", roastedAt: null, roastedBy: null });
+    });
+
+export interface NewDay {
+  readonly on: PlainDate;
+  readonly reason: ShopReason;
+  readonly note: string | null;
+}
+
+/** A whole roast moves (Web 8.19). Everybody in it hears it, and may take the money instead. */
+export const makeMoveRoast =
+  ({ unit, clock }: ShopDeps) =>
+  (m: Member, roastId: string, to: NewDay): Promise<{ readonly orders: number }> =>
+    unit.run(whoIs(m), async (tx) => {
+      const now = clock.now();
+      const { roast, orders } = await ordersIn(tx, m, roastId);
+      if (roast.status === "roasted" || roast.status === "cancelled") throw new Refused("changed_meanwhile");
+      const shopSays = sentenceFor(to.reason, to.note);
+      const shop = orders[0]?.shop ?? (await tx.roasts.shopOf(roastId));
+      const today = localTime(now, shop.timeZone).day;
+      if (to.on < today || to.on === roast.roastOn) throw new Refused("invalid_request", { field: "on" });
+      const days = daysBetween(roast.roastOn, to.on);
+      const shift = (at: Date): Date => {
+        const local = localTime(at, shop.timeZone);
+        return atLocal(addDays(local.day, days), local.minutes, shop.timeZone);
+      };
+      // There may be a roast on that day already. Then the bags go into that one.
+      const there = await tx.roasts.on(m.shopId, to.on);
+      const target =
+        there ??
+        (await tx.roasts.move(roast.id, {
+          roastOn: to.on,
+          orderBy: later(shift(roast.orderBy), now),
+          pickupFrom: shift(roast.pickupFrom),
+          boxesLeaveAt: shift(roast.boxesLeaveAt),
+          reason: to.reason === "bad_batch" ? "other" : to.reason,
+          note: to.reason === "other" || to.reason === "bad_batch" ? shopSays : null,
+          at: now,
+        }));
+      for (const order of orders) {
+        const mine = order.items.filter((i) => i.roastedOn === null).map((i) => i.id);
+        await moveTo(tx, order, target, mine, byMember(m), now, shopSays);
+        await askAboutNewDay(tx, order, {
+          from: roast.roastOn,
+          to: target.roastOn,
+          pickupFrom: target.pickupFrom,
+          shopSays,
+          now,
+        });
+      }
+      if (there) await tx.roasts.set(roast.id, { status: "cancelled", roastedAt: null, roastedBy: null });
+      return { orders: orders.length };
+    });
+
+/** "It moved two days." No answer is a yes once. The second time the money goes back (16 CFR 435.2). */
+async function askAboutNewDay(
+  tx: Tx,
+  order: OrderRecord,
+  o: { from: PlainDate; to: PlainDate; pickupFrom: Date; shopSays: string; now: Date },
+): Promise<void> {
+  const asked = await tx.choices.asked(order.id);
+  await tx.choices.close(order.id, "outdated", o.now);
+  const oldEvening = eveningOf(o.from, order.shop.timeZone);
+  const dayFromNow = new Date(o.now.getTime() + 24 * 3_600_000);
+  await tx.choices.open(order, {
+    kind: "moved",
+    options: CHOICES.moved.options,
+    withoutAnswer: whenSilent("moved", { asked, daysLater: daysBetween(o.from, o.to) }),
+    answerBy: oldEvening > dayFromNow ? oldEvening : dayFromNow,
+    shopSays: o.shopSays,
+    offers: { from: o.from, roastOn: o.to, pickupFrom: o.pickupFrom.toISOString() },
+    at: o.now,
+  });
+  await tx.outbox.add({
+    kind: "email",
+    email: "roast_moved",
+    about: { orderId: order.id, from: o.from, at: o.now.toISOString() },
+  });
+}
+
+/** The shop cannot make these bags (Web 7.9). The customer picks: the next roast, a similar coffee, or the money. */
+export const makeCannotMake =
+  ({ unit, clock }: ShopDeps) =>
+  (
+    m: Member,
+    number: string,
+    o: {
+      readonly itemIds: readonly string[] | null;
+      readonly reason: ShopReason;
+      readonly note: string | null;
+    },
+  ): Promise<void> =>
+    unit.run(whoIs(m), async (tx) => {
+      const order = await orderAt(tx, m, number);
+      await askWhatInstead(tx, order, o.itemIds, sentenceFor(o.reason, o.note), clock.now());
+    });
+
+export async function askWhatInstead(
+  tx: Tx,
+  order: OrderRecord,
+  itemIds: readonly string[] | null,
+  shopSays: string,
+  now: Date,
+): Promise<void> {
+  may(order, "cannot_make", "roastery", now);
+  const items = itemIds ?? order.items.map((i) => i.id);
+  if (items.length === 0 || items.some((id) => !order.items.some((i) => i.id === id))) {
+    throw new Refused("invalid_request", { field: "itemIds" });
+  }
+  const { options, offers } = await offersFor(tx, order, items, now, order.roastId);
+  const tomorrow = addDays(localTime(now, order.shop.timeZone).day, 1);
+  await tx.choices.close(order.id, "outdated", now);
+  await tx.choices.open(order, {
+    kind: "cannot_make",
+    options,
+    withoutAnswer: whenSilent("cannot_make"),
+    answerBy: eveningOf(tomorrow, order.shop.timeZone),
+    shopSays,
+    offers,
+    at: now,
+  });
+  await tx.orders.note(order.id, "shop_answered", now, { kind: "system" }, "cannot_make");
+  await tx.outbox.add({
+    kind: "email",
+    email: "cannot_make",
+    about: { orderId: order.id, at: now.toISOString() },
+  });
+}
+
+/** A roast is called off: nobody gets coffee from it. */
+export const makeCancelRoast =
+  ({ unit, clock }: ShopDeps) =>
+  (
+    m: Member,
+    roastId: string,
+    o: {
+      readonly productIds: readonly string[] | null;
+      readonly reason: ShopReason;
+      readonly note: string | null;
+    },
+  ): Promise<{ readonly orders: number }> =>
+    unit.run(whoIs(m), async (tx) => {
+      const now = clock.now();
+      const { roast, orders } = await ordersIn(tx, m, roastId);
+      const shopSays = sentenceFor(o.reason, o.note);
+      let asked = 0;
+      for (const order of orders) {
+        const items = order.items.filter(
+          (i) => i.roastedOn === null && (o.productIds === null || o.productIds.includes(i.productId)),
+        );
+        if (items.length === 0) continue;
+        await askWhatInstead(
+          tx,
+          order,
+          items.map((i) => i.id),
+          shopSays,
+          now,
+        );
+        asked += 1;
+      }
+      if (o.productIds === null) {
+        await tx.roasts.set(roast.id, { status: "cancelled", roastedAt: null, roastedBy: null });
+      }
+      return { orders: asked };
+    });
+
+export async function orderAt(tx: Tx, m: Member, number: string): Promise<OrderRecord> {
+  const order = await tx.orders.get({ number });
+  // A person can be a customer of another shop. Here only the orders of this one count.
+  if (order.shop.id !== m.shopId) throw new NotFound("order");
+  return order;
+}
+
+/** "Ready": the bag stands on the shelf with a name on it, and the seven days start (Web 7.1). */
+export const makeMarkReady =
+  ({ unit, clock }: ShopDeps) =>
+  (m: Member, number: string): Promise<void> =>
+    unit.run(whoIs(m), async (tx) => {
+      const now = clock.now();
+      const order = await orderAt(tx, m, number);
+      if (order.status === "ready") return;
+      const to = may(order, "mark_ready", "roastery", now);
+      const today = localTime(now, order.shop.timeZone).day;
+      await tx.orders.step(order, {
+        to,
+        event: "ready",
+        at: now,
+        by: byMember(m),
+        change: {
+          readyAt: now,
+          holdUntil: holdUntil(today, order.shop.market.holdDays, openDaysOf(order.shop)),
+        },
+      });
+      // Whoever was asked "wait, or the money back?" has the answer now.
+      await tx.choices.close(order.id, "outdated", now);
+      await tx.outbox.add({
+        kind: "email",
+        email: "ready",
+        about: { orderId: order.id, at: now.toISOString() },
+      });
+    });
+
+export interface HandOver {
+  readonly proof: "name" | "code" | "qr";
+  /** What the customer showed. */
+  readonly code: string | null;
+  /** A tap without a signal carries its own time. */
+  readonly at: Date | null;
+}
+/** How long a tap may have waited in the browser of the shop. */
+const OLDEST_TAP_HOURS = 72;
+
+/** The bag is in the customer's hands. The money of the shop is released to its next payout. */
+export const makeHandOver =
+  ({ unit, clock }: ShopDeps) =>
+  (m: Member, number: string, o: HandOver): Promise<void> =>
+    unit.run(whoIs(m), async (tx) => {
+      const now = clock.now();
+      const at = o.at && o.at < now ? o.at : now;
+      if (now.getTime() - at.getTime() > OLDEST_TAP_HOURS * 3_600_000) throw new Refused("too_late");
+      const order = await orderAt(tx, m, number);
+      if (order.status === "fulfilled") return;
+      // A stopped bag stays in the shop. If all of them are stopped, there is nothing to hand over.
+      if ((await tx.stops.heldBack(order.id)) >= order.items.reduce((n, i) => n + i.quantity, 0)) {
+        throw new Refused("too_late", { why: "batch_stopped" });
+      }
+      if (o.code !== null && !(await tx.orders.codeIs(order.id, o.code))) throw new Refused("code_wrong");
+      if (o.code === null && (await tx.orders.needsCode(order.id)))
+        throw new Refused("code_wrong", { needs: "code" });
+      const to = may(order, "hand_over", "roastery", now);
+      await tx.orders.step(order, {
+        to,
+        event: "handed_over",
+        at,
+        by: byMember(m),
+        proof: o.proof,
+        change: { fulfilledAt: at },
+      });
+      if (!order.isTest) await tx.orders.release(order.id, at);
+      await tx.choices.close(order.id, "outdated", now);
+      await tx.outbox.add({
+        kind: "email",
+        email: "picked_up",
+        about: { orderId: order.id, at: at.toISOString() },
+      });
+    });
+
+/** A wrong tap, within ten minutes (Web 7.18). */
+export const makeUndoHandOver =
+  ({ unit, clock }: ShopDeps) =>
+  (m: Member, number: string): Promise<void> =>
+    unit.run(whoIs(m), async (tx) => {
+      const now = clock.now();
+      const order = await orderAt(tx, m, number);
+      const to = may(order, "undo_hand_over", "roastery", now);
+      const today = localTime(now, order.shop.timeZone).day;
+      await tx.orders.step(order, {
+        to,
+        event: "undone",
+        at: now,
+        by: byMember(m),
+        change: {
+          fulfilledAt: null,
+          holdUntil: order.holdUntil ?? holdUntil(today, order.shop.market.holdDays, openDaysOf(order.shop)),
+        },
+      });
+      await tx.orders.takeBackRelease(order.id);
+      await tx.outbox.add({
+        kind: "email",
+        email: "ready",
+        about: { orderId: order.id, again: "wrong_tap", at: now.toISOString() },
+      });
+    });
+
+/** A new bag for one that went wrong stands on the shelf already, so nobody waits for a roast (Web 7.13). */
+export const makeFromShelf =
+  ({ unit, clock }: ShopDeps) =>
+  (m: Member, number: string): Promise<void> =>
+    unit.run(whoIs(m), async (tx) => {
+      const now = clock.now();
+      const order = await orderAt(tx, m, number);
+      const to = may(order, "from_shelf", "roastery", now);
+      const today = localTime(now, order.shop.timeZone).day;
+      for (const item of order.items) {
+        await tx.orders.changeItem(item.id, {
+          roastId: null,
+          roastedOn: (await tx.roasts.lastOf(item.productId)) ?? today,
+        });
+      }
+      await tx.orders.step(order, {
+        to,
+        event: "changed",
+        at: now,
+        by: byMember(m),
+        note: "from_shelf",
+        change: {
+          roastId: null,
+          roastOn: null,
+          changeUntil: null,
+          ...(order.fulfillment === "shipping"
+            ? { arrives: await arrivesAt(tx, order, today), leavesOn: today }
+            : {}),
+        },
+      });
+    });

@@ -10,12 +10,16 @@ import {
 import { sql } from "kysely";
 import type { Scoped } from "../actor";
 import { readPricingData } from "../fee-plan-reader";
-import { loadMenu } from "../menu";
+import { loadMenu, loadShops } from "../menu";
 import { asSystem } from "../roles";
 
 export function shoppingStore(trx: Scoped, now: () => Date): Shopping {
   return {
     menu: (variantIds) => asSystem(trx, () => loadMenu(trx, now(), { variantIds })),
+    shops: (roasteryIds) =>
+      asSystem(trx, async () => [...(await loadShops(trx, now(), roasteryIds)).values()]),
+    menuOf: (roasteryId) =>
+      asSystem(trx, () => loadMenu(trx, now(), { roasteryIds: [roasteryId], everything: true })),
 
     history: (roasteryIds, person, seen) =>
       asSystem(trx, async () => {

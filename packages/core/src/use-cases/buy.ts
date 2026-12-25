@@ -11,7 +11,7 @@ import { localTime } from "../shared/local-time";
 import { cents } from "../shared/money";
 import { Refused } from "../shared/refused";
 import { SYSTEM } from "../shared/who";
-import type { MenuCoffee } from "./menu";
+import { addressOf } from "./menu";
 import { type HistoryAt, type PricedBag, type PricedOrder, priceBag, type ShopWish } from "./price-bag";
 import type { CameFrom, CheckoutRecord, CheckoutWish, OrderRecord, Person, SeenBefore, Tx } from "./tx";
 
@@ -201,15 +201,6 @@ async function askForPostage(
   }
   return prices;
 }
-
-export const addressOf = (shop: MenuCoffee["shop"]): Address => ({
-  recipient: shop.name,
-  street: shop.street ?? "",
-  unit: null,
-  city: shop.town ?? "",
-  region: shop.region,
-  postalCode: shop.postalCode ?? "",
-});
 
 export interface PayInput {
   readonly checkoutId: string;

@@ -122,7 +122,8 @@ export class World {
   /** The whole city of the designs. */
   async city(o: { readonly shops: readonly SampleShop[]; readonly listings: readonly SampleListing[] }) {
     await this.db.updateTable("market").set({ status: "live" }).where("slug", "=", "chicago").execute();
-    for (const s of o.shops) await this.shop(s);
+    // The first ten shops are partners: 20% of a first order, 10% of the ones after it.
+    for (const s of o.shops) await this.shop(s, { plan: "partner" });
     for (const l of o.listings) await this.listing(l);
   }
 
@@ -391,6 +392,15 @@ export class World {
           .execute();
       }
       coffees[c.key] = { ...product, sizes };
+    }
+
+    // A second copy of a shop has no team of its own, because an email belongs to one person.
+    for (const m of o.as ? [] : sample.team) {
+      const person = (await this.personBy(m.email)) ?? (await this.person(m));
+      await this.db
+        .insertInto("roastery_member")
+        .values({ roastery_id: roastery.id, user_id: person.id, role: m.role })
+        .execute();
     }
 
     await this.db.updateTable("roastery").set({ status: "active" }).where("id", "=", roastery.id).execute();

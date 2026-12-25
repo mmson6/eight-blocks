@@ -249,21 +249,12 @@ importers:
         specifier: 'catalog:'
         version: 4.6.7
     devDependencies:
-      '@hereabouts/testing':
-        specifier: workspace:*
-        version: link:../../packages/testing
       '@types/node':
         specifier: 'catalog:'
         version: 22.20.5
-      better-auth:
-        specifier: 1.7.32
-        version: 1.7.32(@types/react@19.3.0)(next@16.5.3(@babel/core@8.0.10)(@playwright/test@1.63.0)(@types/node@22.20.5)(react-dom@19.3.1(react@19.3.1))(react@19.3.1))(pg@8.23.1)(react-dom@19.3.1(react@19.3.1))(react@19.3.1)(vitest@5.1.2)
       typescript:
         specifier: 'catalog:'
         version: 7.1.2
-      vitest:
-        specifier: 'catalog:'
-        version: 5.1.2(@types/node@22.20.5)(@vitest/coverage-v8@5.1.2)(vite@8.3.8(@types/node@22.20.5)(esbuild@0.28.2)(tsx@4.23.15)(yaml@2.9.1))
 
   apps/e2e:
     devDependencies:
@@ -291,6 +282,9 @@ importers:
       '@hereabouts/backend':
         specifier: workspace:*
         version: link:../../packages/backend
+      '@hereabouts/contracts':
+        specifier: workspace:*
+        version: link:../../packages/contracts
       '@hereabouts/core':
         specifier: workspace:*
         version: link:../../packages/core
@@ -313,6 +307,9 @@ importers:
       typescript:
         specifier: 'catalog:'
         version: 7.1.2
+      vitest:
+        specifier: 'catalog:'
+        version: 5.1.2(@types/node@22.20.5)(@vitest/coverage-v8@5.1.2)(vite@8.3.8(@types/node@22.20.5)(esbuild@0.28.2)(tsx@4.23.15)(yaml@2.9.1))
 
   apps/web:
     dependencies:
@@ -375,6 +372,9 @@ importers:
       '@hereabouts/core':
         specifier: workspace:*
         version: link:../core
+      aws4fetch:
+        specifier: ^1.0.20
+        version: 1.0.20
       better-auth:
         specifier: 1.7.32
         version: 1.7.32(@types/react@19.3.0)(next@16.5.3(@babel/core@8.0.10)(@playwright/test@1.63.0)(@types/node@22.20.5)(react-dom@19.3.1(react@19.3.1))(react@19.3.1))(pg@8.23.1)(react-dom@19.3.1(react@19.3.1))(react@19.3.1)(vitest@5.1.2)
@@ -384,6 +384,9 @@ importers:
       pg:
         specifier: ^8.23.1
         version: 8.23.1
+      sharp:
+        specifier: ^0.35.6
+        version: 0.35.6(@types/node@22.20.5)
       stripe:
         specifier: 23.4.0
         version: 23.4.0(@types/node@22.20.5)
@@ -2067,6 +2070,9 @@ packages:
     resolution: {integrity: sha512-fJua7wjA37qlaIJq4FlbwBC1jqTUxhS4EDnIzk14g0dVCXOW41TN0k3b2tlU/VftVsP+QZNKhIRdKaRYqb0/5g==}
     engines: {node: '>=20.0.0'}
 
+  aws4fetch@1.0.20:
+    resolution: {integrity: sha512-/djoAN709iY65ETD6LKCtyyEI04XIBP5xVvfmNxsEP0uJB5tyaGBztSryRr4HqMStr9R06PisQE7m9zDTXKu6g==}
+
   axe-core@4.14.1:
     resolution: {integrity: sha512-FHfa+lmNjQZfJz1q8wKqIDwC6DExcHt/pkjNQb09a3NPjCKg2rhu5qb2S4r76ASyFNNtuFooJpZe37OgudVGtQ==}
     engines: {node: '>=4'}
@@ -3680,8 +3686,7 @@ snapshots:
 
   '@hexagon/base64@1.1.28': {}
 
-  '@img/colour@1.1.0':
-    optional: true
+  '@img/colour@1.1.0': {}
 
   '@img/sharp-darwin-arm64@0.35.6':
     optionalDependencies:
@@ -4457,6 +4462,8 @@ snapshots:
     dependencies:
       fast-glob: 3.3.3
 
+  aws4fetch@1.0.20: {}
+
   axe-core@4.14.1: {}
 
   balanced-match@4.0.4: {}
@@ -5209,7 +5216,6 @@ snapshots:
       '@img/sharp-win32-ia32': 0.35.6
       '@img/sharp-win32-x64': 0.35.6
       '@types/node': 22.20.5
-    optional: true
 
   shebang-command@2.0.0:
     dependencies:

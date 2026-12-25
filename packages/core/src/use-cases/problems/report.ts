@@ -1,0 +1,639 @@
+import { choiceOptions, whenSilent } from "../../orders/choices";
+import type { UnitOfWork } from "../../ports/unit-of-work";
+import { firstOrderDiscount } from "../../pricing/first-order";
+import { ANSWER_HOURS, answerBy } from "../../problems/answer-by";
+import { decideProblem, HANDLING, type Payer, type ProblemKind, type Remedy } from "../../problems/handling";
+import { OFF, type Off, type Tip, tipsFor } from "../../problems/tips";
+import type { Clock } from "../../shared/clock";
+import { localTime } from "../../shared/local-time";
+import type { Cents } from "../../shared/money";
+import { addDays, daysBetween, type PlainDate } from "../../shared/plain-date";
+import { NotFound, Refused } from "../../shared/refused";
+import type { Who } from "../../shared/who";
+import { bestDays } from "../menu";
+import { byCustomer } from "../orders/customer";
+import { giveAmountBack } from "../orders/money-back";
+import { eveningOf } from "../orders/moving";
+import { startTalk } from "../talk";
+import type { OrderItem, OrderRecord, Tx } from "../tx";
+import { type Affected, askTheMail, moneyFor, newBagFor, newBagOrMoney, type Solved } from "./solve";
+import { stopBatch } from "./stops";
+
+// A customer says that something is wrong (docs/PROBLEMS.md). The rule `decideProblem` says what happens first; here it
+// happens, in one transaction: the report, the new bag or the refund, the question to the shop, the messages.
+
+export interface ReportDeps {
+  readonly unit: UnitOfWork<Tx>;
+  readonly clock: Clock;
+}
+
+export type ReportStatus =
+  | "tip_given"
+  | "waits_for_photo"
+  | "waits_for_customer"
+  | "waits_for_shop"
+  | "calling"
+  | "open"
+  | "approved"
+  | "declined"
+  | "second_look"
+  | "closed";
+
+export interface ReportRecord {
+  readonly id: string;
+  readonly orderId: string;
+  readonly kind: ProblemKind;
+  readonly itemId: string | null;
+  readonly bags: number;
+  readonly wants: Remedy;
+  readonly status: ReportStatus;
+  readonly answers: Readonly<Record<string, string>>;
+  readonly costOn: Payer | "carrier" | null;
+  readonly decidedAt: Date | null;
+  readonly secondLookAt: Date | null;
+  readonly shopAgreedAt: Date | null;
+  readonly shopDisagreedAt: Date | null;
+  readonly createdAt: Date;
+}
+
+export interface NewReport {
+  readonly order: OrderRecord;
+  readonly item: OrderItem | null;
+  readonly bags: number;
+  readonly kind: ProblemKind;
+  readonly wants: Remedy;
+  readonly amount: number;
+  readonly note: string | null;
+  readonly photos: readonly string[];
+  readonly answers: Readonly<Record<string, string>>;
+  readonly status: ReportStatus;
+  readonly decidedBy: string | null;
+  readonly costOn: Payer | null;
+  readonly phone: string | null;
+  readonly by: { readonly kind: string; readonly userId?: string };
+  readonly at: Date;
+}
+
+export interface ReportWish {
+  readonly kind: ProblemKind;
+  /** Which coffee. Needed when the order has more than one, and the kind is about a bag. */
+  readonly itemId: string | null;
+  readonly bags: number;
+  readonly wants: "new_bag" | "refund" | null;
+  readonly note: string | null;
+  /** Pictures that were sent before. */
+  readonly uploads: readonly string[];
+  /** What we asked on the way: "looked", "off", "tip", "ill", "smell". */
+  readonly answers: Readonly<Record<string, string>>;
+  /** Only for a call about safety. */
+  readonly phone: string | null;
+}
+
+/** Which page comes next. */
+export type ReportNext =
+  "solved" | "person" | "tip" | "photo" | "calling" | "asked_shop" | "declined" | "choose" | "fine";
+
+export interface Reported {
+  readonly reportId: string;
+  readonly next: ReportNext;
+}
+
+const NEXT: Readonly<Record<ReportStatus, ReportNext>> = {
+  tip_given: "tip",
+  waits_for_photo: "photo",
+  waits_for_customer: "choose",
+  waits_for_shop: "asked_shop",
+  calling: "calling",
+  open: "person",
+  approved: "solved",
+  declined: "declined",
+  second_look: "person",
+  closed: "fine",
+};
+
+/** Does this report make sense for an order in this state? */
+export function canReport(order: OrderRecord, kind: ProblemKind, now: Date): boolean {
+  const { status, fulfillment } = order;
+  if (status === "draft" || order.isTest) return false;
+  const safety = HANDLING[kind].first === "call";
+  if (status === "cancelled" || status === "refunded") return safety || HANDLING[kind].group === "payment";
+  const waitsForRoast = order.changeUntil !== null && (status === "placed" || status === "scheduled");
+  switch (kind) {
+    case "late":
+      return fulfillment === "shipping" && status === "shipped" && isLate(order, now);
+    case "not_here":
+      return fulfillment === "shipping" && status === "fulfilled";
+    case "damaged_box":
+      return fulfillment === "shipping" && (status === "shipped" || status === "fulfilled");
+    // The mail tells us, and the order asks by itself (`order_choice`).
+    case "came_back_address":
+    case "came_back_carrier":
+      return false;
+    case "shop_closed":
+    case "not_ready":
+    case "not_found":
+      return fulfillment === "pickup" && status === "ready";
+    case "given_to_someone_else":
+      return fulfillment === "pickup" && status === "fulfilled";
+    case "charged_twice":
+    case "refund_missing":
+    case "discount_missing":
+      return true;
+    default:
+      return !waitsForRoast;
+  }
+}
+
+/** After the last day we had promised. */
+export const isLate = (order: OrderRecord, now: Date): boolean =>
+  order.arrives !== null && localTime(now, order.shop.timeZone).day > order.arrives.until;
+
+/** Fourteen days after it was in their hands. null: it is not there yet, or the kind has no deadline. */
+export function reportUntil(order: OrderRecord, kind: ProblemKind): PlainDate | null {
+  const within = HANDLING[kind].within;
+  if (within === null || order.status !== "fulfilled") return null;
+  return addDays(localTime(order.statusSince, order.shop.timeZone).day, within);
+}
+
+const daysSince = (order: OrderRecord, now: Date): number =>
+  order.status === "fulfilled"
+    ? daysBetween(
+        localTime(order.statusSince, order.shop.timeZone).day,
+        localTime(now, order.shop.timeZone).day,
+      )
+    : 0;
+
+/** Kinds that are about the whole box or the whole order, never about one bag in it. */
+const ABOUT_ALL: readonly ProblemKind[] = [
+  "late",
+  "not_here",
+  "shop_closed",
+  "not_ready",
+  "not_found",
+  "given_to_someone_else",
+  "charged_twice",
+  "refund_missing",
+  "discount_missing",
+];
+
+export function affectedBy(order: OrderRecord, wish: Pick<ReportWish, "kind" | "itemId" | "bags">): Affected {
+  const all = order.items.reduce((n, i) => n + i.quantity, 0);
+  if (ABOUT_ALL.includes(wish.kind)) return { item: null, bags: all };
+  const only = order.items.length === 1 ? order.items[0] : undefined;
+  const item = wish.itemId ? order.items.find((i) => i.id === wish.itemId) : only;
+  if (!item) {
+    if (wish.kind === "damaged_box" && !wish.itemId) return { item: null, bags: all };
+    throw new Refused("invalid_request", { field: "itemId" });
+  }
+  // Taste is one bag, whatever they bought.
+  const bags = wish.kind === "not_my_taste" ? 1 : wish.bags;
+  if (!Number.isInteger(bags) || bags < 1 || bags > item.quantity) {
+    throw new Refused("invalid_request", { field: "bags" });
+  }
+  return { item, bags };
+}
+
+const isOff = (word: string | undefined): word is Off => (OFF as readonly string[]).includes(word ?? "");
+
+/** "Send" (Web 3.12, 3.23, 3.24, 3.29, 3.31, 3.32, 3.33). */
+export const makeReportProblem =
+  ({ unit, clock }: ReportDeps) =>
+  (who: Who, number: string, wish: ReportWish): Promise<Reported> =>
+    unit.run(who, async (tx) => {
+      const now = clock.now();
+      const order = await tx.orders.get({ number });
+      // "Tastes old" is no taste, so it does not use up the one refund for taste.
+      const kind =
+        wish.kind === "not_my_taste" && wish.answers.off === "tasted_old" ? "burnt_or_stale" : wish.kind;
+      if (!canReport(order, kind, now)) throw new Refused("too_late", { status: order.status, kind });
+      const affected = affectedBy(order, { ...wish, kind });
+      const { item, bags } = affected;
+      const { market } = order.shop;
+      const by = byCustomer(who);
+      const h = HANDLING[kind];
+
+      // The same thing told twice is one report. A tip or a missing photo goes on where it stopped.
+      const before = await tx.problems.openLike(order.id, item?.id ?? null, kind);
+      if (before && before.status !== "tip_given" && before.status !== "waits_for_photo") {
+        return { reportId: before.id, next: NEXT[before.status] };
+      }
+
+      const photos = await tx.uploads.use(wish.uploads, "problem", now);
+      const hasPhoto = photos.length > 0 || (before?.photos.length ?? 0) > 0;
+      const money = await moneyFor(tx, order, affected, kind);
+      const seen = await tx.problems.counts({
+        person: order.person,
+        productId: item?.productId ?? null,
+        roastedOn: item?.roastedOn ?? null,
+        at: now,
+        without: before?.id ?? null,
+      });
+      const decision = decideProblem(
+        {
+          kind,
+          amountCents: money.amount,
+          daysSince: daysSince(order, now),
+          hasPhoto,
+          customerReports: seen.byCustomer + 1,
+          batchReports: seen.aboutRoast + 1,
+          tasteRefundUsed: seen.tasteRefundOn !== null,
+          neverScanned: order.status !== "shipped" && order.status !== "fulfilled",
+          secondTime: order.newBag !== null,
+        },
+        {
+          autoUpToCents: market.autoApproveCents,
+          personFromReports: market.personFromReports,
+          batchFromReports: market.batchFromReports,
+        },
+      );
+      if (decision.next === "too_late") throw new Refused("too_late", { why: "report_days", days: h.within });
+
+      const answers: Record<string, string> = { ...wish.answers };
+      if (seen.tasteRefundOn && decision.next === "no") answers.before = seen.tasteRefundOn;
+      const wants: Remedy = wish.wants ?? h.remedies[0] ?? "answer";
+
+      const write = async (status: ReportStatus): Promise<string> => {
+        const decided = status === "approved" || status === "declined";
+        const about = {
+          status,
+          bags,
+          wants,
+          amount: money.amount,
+          note: wish.note?.trim() || null,
+          answers,
+          decidedBy: decided ? "rule" : null,
+          costOn: decision.pays,
+          phone: status === "calling" ? wish.phone : null,
+          at: now,
+        };
+        if (before) {
+          await tx.problems.goOn(before.id, { ...about, photos });
+          return before.id;
+        }
+        const { id } = await tx.problems.add({ ...about, order, item, kind, photos, by });
+        await tx.orders.note(order.id, "problem_reported", now, by, kind);
+        return id;
+      };
+      const mail = (email: string, about: Record<string, string>) =>
+        tx.outbox.add({ kind: "email", email, about: { orderId: order.id, ...about } });
+      /** The shop hears of everything it can do something about. Taste reaches it as a total only. */
+      const tellShop = async (reportId: string) => {
+        if (h.roasterySees !== "all") return;
+        await mail("shop_problem", { reportId, ...(decision.checkBatch ? { batch: "yes" } : {}) });
+      };
+
+      switch (decision.next) {
+        case "photo":
+          return { reportId: await write("waits_for_photo"), next: "photo" };
+
+        case "no": {
+          const reportId = await write("declined");
+          await mail("said_no", { reportId });
+          return { reportId, next: "declined" };
+        }
+
+        case "person": {
+          const reportId = await write("open");
+          await mail("report_got", { reportId });
+          await tellShop(reportId);
+          return { reportId, next: "person" };
+        }
+
+        case "try": {
+          if (!isOff(answers.off)) throw new Refused("invalid_request", { field: "off" });
+          const tips = before ? [] : await tipsNow(tx, order, item, answers.off, now);
+          if (tips.length > 0 && answers.tip !== "tried") {
+            answers.tips = tips.join(",");
+            return { reportId: await write("tip_given"), next: "tip" };
+          }
+          const reportId = await write("approved");
+          await solved(reportId, "refund");
+          return { reportId, next: "solved" };
+        }
+
+        case "check":
+          return check();
+
+        case "call":
+          return safety();
+
+        case "solve": {
+          if (kind === "shop_closed" || kind === "not_ready") {
+            const reportId = await write("approved");
+            await askWhatNow(tx, order, reportId, kind, now);
+            await tellShop(reportId);
+            return { reportId, next: "choose" };
+          }
+          if (kind === "discount_missing") return discount();
+          const reportId = await write("approved");
+          await solved(reportId, wants === "refund" ? "refund" : "new_bag");
+          if (kind === "damaged_box") await askTheMail(tx, order, "damaged", now);
+          await tellShop(reportId);
+          return { reportId, next: "solved" };
+        }
+      }
+
+      async function solved(reportId: string, how: "new_bag" | "refund"): Promise<Solved> {
+        const done = await newBagOrMoney(tx, {
+          order,
+          reportId,
+          kind,
+          affected,
+          wants: how,
+          pays: decision.pays,
+          by,
+          signed: "rule",
+          now,
+        });
+        await tx.orders.note(order.id, "problem_decided", now, { kind: "system" }, done.with);
+        await mail(done.with === "new_bag" ? "problem_solved" : "refund", { reportId });
+        return done;
+      }
+
+      async function check(): Promise<Reported> {
+        if (kind === "not_here") {
+          // Boxes marked "delivered" often stand next door. The page asked, and they looked.
+          if (answers.looked !== "yes") throw new Refused("invalid_request", { field: "looked" });
+          const reportId = await write("approved");
+          await solved(reportId, wants === "refund" ? "refund" : "new_bag");
+          await tellShop(reportId);
+          return { reportId, next: "solved" };
+        }
+        if (h.group === "payment") {
+          // 3.33 has shown every payment, and something is still not right. So a person looks.
+          const reportId = await write("open");
+          await mail("report_got", { reportId });
+          return { reportId, next: "person" };
+        }
+        const reportId = await write("waits_for_shop");
+        const until = new Date(now.getTime() + market.shopAnswerHours * 3_600_000);
+        await tx.problems.askShop({ reportId, roasteryId: order.shop.id, answerBy: until, at: now });
+        await tx.orders.note(order.id, "shop_asked", now, { kind: "system" }, kind);
+        await tx.outbox.add({ kind: "email", email: "shop_question", about: { reportId } });
+        // Whoever stands at the counter reads the answer right there.
+        if (kind === "not_found") await startTalk(tx, { who, order, about: "not_found", reportId, now });
+        else await mail("report_got", { reportId });
+        return { reportId, next: "asked_shop" };
+      }
+
+      async function safety(): Promise<Reported> {
+        const phone = wish.phone?.replace(/[^\d+]/g, "") ?? "";
+        if (phone.length < 10) throw new Refused("invalid_request", { field: "phone" });
+        const reportId = await write("calling");
+        // First of all it leaves the shelf, and everybody who has it hears of it.
+        if (item?.roastedOn) {
+          await stopBatch(tx, {
+            shop: order.shop,
+            productId: item.productId,
+            roastedOn: item.roastedOn,
+            kind: "safety",
+            by: "rule",
+            actor: null,
+            message:
+              kind === "foreign_object" ? "something_in_it" : kind === "felt_ill" ? "felt_ill" : "mold",
+            now,
+            alreadySolved: order.id,
+          });
+        }
+        await tx.outbox.add({ kind: "alarm", about: { what: "safety", reportId } });
+        if (money.coffee > 0) {
+          await newBagOrMoney(tx, {
+            order,
+            reportId,
+            kind,
+            affected,
+            wants: "refund",
+            pays: decision.pays,
+            by,
+            signed: "rule",
+            now,
+          });
+          await mail("refund", { reportId });
+        } else {
+          await mail("report_got", { reportId });
+        }
+        await tellShop(reportId);
+        return { reportId, next: "calling" };
+      }
+
+      async function discount(): Promise<Reported> {
+        const missing = await missingDiscount(tx, order, now);
+        if (missing === null || !(await tx.checkouts.redeemLate(order, missing.ruleId, missing.amount))) {
+          const reportId = await write("closed");
+          return { reportId, next: "fine" };
+        }
+        const reportId = await write("approved");
+        await giveAmountBack(tx, {
+          order,
+          amount: missing.amount,
+          reason: "discount",
+          by: "rule",
+          reportId,
+          now,
+        });
+        await mail("refund", { reportId });
+        return { reportId, next: "solved" };
+      }
+    });
+
+/** The $3.00 that should have come off, worked out like at the checkout. null: everything is as it should be. */
+export async function missingDiscount(
+  tx: Tx,
+  order: OrderRecord,
+  now: Date,
+): Promise<{ readonly ruleId: string; readonly amount: Cents } | null> {
+  if (order.ours > 0 || order.newBag) return null;
+  const { market } = order.shop;
+  const rule = (await tx.shopping.discountRules([market.id], order.placedAt ?? now)).get(market.id);
+  if (!rule) return null;
+  const seen = (await tx.shopping.history([order.shop.id], order.person, { without: order.checkoutId })).get(
+    order.shop.id,
+  );
+  const amount = firstOrderDiscount(rule, {
+    coffee: order.coffee,
+    fee: order.commission,
+    acquisition: order.acquisition,
+    orderSeq: order.orderSeq,
+    hadItBefore: seen?.hadDiscount ?? false,
+  });
+  return amount > 0 ? { ruleId: rule.id, amount } : null;
+}
+
+/** The tips that fit this bag. */
+export async function tipsNow(
+  tx: Tx,
+  order: OrderRecord,
+  item: OrderItem | null,
+  off: Off,
+  now: Date,
+): Promise<readonly Tip[]> {
+  if (!item) return [];
+  const [coffee] = await tx.shopping.menu([item.variantId]);
+  const best = coffee && item.roastedOn ? bestDays(coffee, item.roastedOn) : null;
+  return tipsFor(off, {
+    ground: item.grind !== "whole_bean",
+    today: localTime(now, order.shop.timeZone).day,
+    bestFrom: best?.from ?? null,
+  });
+}
+
+/** The door was closed, or the bag was not ready: another day, sent for free, or the money (Web 3.21). */
+async function askWhatNow(
+  tx: Tx,
+  order: OrderRecord,
+  reportId: string,
+  kind: ProblemKind,
+  now: Date,
+): Promise<void> {
+  const asked = await tx.choices.asked(order.id);
+  await tx.choices.close(order.id, "outdated", now);
+  const today = localTime(now, order.shop.timeZone).day;
+  await tx.choices.open(order, {
+    kind: "shop_closed",
+    options: choiceOptions("shop_closed").filter((o) => o !== "ship" || order.shop.ships),
+    withoutAnswer: whenSilent("shop_closed", { asked }),
+    answerBy: eveningOf(addDays(today, 1), order.shop.timeZone),
+    offers: { reportId, what: kind },
+    at: now,
+  });
+}
+
+export interface ProblemPage {
+  readonly order: OrderRecord;
+  readonly kind: ProblemKind;
+  readonly affected: Affected;
+  readonly possible: boolean;
+  readonly until: PlainDate | null;
+  readonly first: (typeof HANDLING)[ProblemKind]["first"];
+  readonly photo: (typeof HANDLING)[ProblemKind]["photo"];
+  /** What comes back for one bag, for two, and so on. */
+  readonly refunds: readonly number[];
+  readonly newBag: {
+    readonly roastOn: PlainDate;
+    readonly pickupFrom: Date;
+    readonly arrives: { readonly from: PlainDate; readonly until: PlainDate } | null;
+  } | null;
+  /** When it tastes best. A bag that is too fresh may only need a few days. */
+  readonly best: { readonly from: PlainDate; readonly until: PlainDate } | null;
+  /** Their one refund for taste is used, on this day. */
+  readonly tasteRefundOn: PlainDate | null;
+  /** One of us reads it first, and answers until then. */
+  readonly personAnswersBy: Date | null;
+}
+
+/** What a page has to know before anybody presses "Send". Nothing is written. */
+export const makeLookAtProblem =
+  ({ unit, clock }: ReportDeps) =>
+  (who: Who, number: string, kind: ProblemKind, itemId: string | null): Promise<ProblemPage> =>
+    unit.run(who, async (tx) => {
+      const now = clock.now();
+      const order = await tx.orders.get({ number });
+      const about = affectedBy(order, { kind, itemId, bags: 1 });
+      const most = about.item && kind !== "not_my_taste" ? about.item.quantity : 1;
+      const refunds: number[] = [];
+      for (let bags = 1; bags <= most; bags++) {
+        refunds.push((await moneyFor(tx, order, { ...about, bags }, kind)).amount);
+      }
+      const wantsBag = HANDLING[kind].remedies.includes("new_bag");
+      const plan = wantsBag ? await newBagFor(tx, order, about, now) : null;
+      const [coffee] = about.item ? await tx.shopping.menu([about.item.variantId]) : [];
+      const seen = await tx.problems.counts({
+        person: order.person,
+        productId: about.item?.productId ?? null,
+        roastedOn: about.item?.roastedOn ?? null,
+        at: now,
+        without: null,
+      });
+      const { market } = order.shop;
+      const person =
+        (refunds[0] ?? 0) > market.autoApproveCents ||
+        seen.byCustomer + 1 >= market.personFromReports ||
+        order.newBag !== null;
+      return {
+        order,
+        kind,
+        affected: about,
+        possible: canReport(order, kind, now),
+        until: reportUntil(order, kind),
+        first: HANDLING[kind].first,
+        photo: HANDLING[kind].photo,
+        refunds,
+        newBag: plan && {
+          roastOn: plan.roast.roastOn,
+          pickupFrom: plan.roast.pickupFrom,
+          arrives: plan.arrives,
+        },
+        best: coffee && about.item?.roastedOn ? bestDays(coffee, about.item.roastedOn) : null,
+        tasteRefundOn: seen.tasteRefundOn,
+        personAnswersBy: person ? answerBy(now, order.shop.timeZone, [], ANSWER_HOURS) : null,
+      };
+    });
+
+/** "Ask us to look again" (Web 3.16). Once: the second answer is final. */
+export const makeLookAgain =
+  ({ unit, clock }: ReportDeps) =>
+  (
+    who: Who,
+    reportId: string,
+    o: { readonly note: string; readonly uploads: readonly string[] },
+  ): Promise<void> =>
+    unit.run(who, async (tx) => {
+      const now = clock.now();
+      const report = await tx.problems.get(reportId);
+      if (report.status !== "declined" || report.secondLookAt !== null) throw new Refused("too_late");
+      const note = o.note.trim();
+      if (note.length < 3) throw new Refused("invalid_request", { field: "note" });
+      const photos = await tx.uploads.use(o.uploads, "problem", now);
+      await tx.problems.lookAgain(reportId, { note, photos, at: now });
+      await tx.outbox.add({
+        kind: "email",
+        email: "report_got",
+        about: { orderId: report.orderId, reportId, look: "2" },
+      });
+    });
+
+/** "It turned up" (Web 3.26). A new bag that is on its way already stays theirs. */
+export const makeTurnedUp =
+  ({ unit, clock }: ReportDeps) =>
+  (who: Who, reportId: string): Promise<void> =>
+    unit.run(who, async (tx) => {
+      const now = clock.now();
+      const report = await tx.problems.get(reportId);
+      if (report.status === "closed") return;
+      if (
+        !["open", "waits_for_shop", "waits_for_photo", "tip_given", "waits_for_customer"].includes(
+          report.status,
+        )
+      ) {
+        throw new Refused("too_late");
+      }
+      await tx.problems.close(reportId, "turned_up", now);
+      await tx.orders.note(report.orderId, "problem_decided", now, byCustomer(who), "turned_up");
+    });
+
+export async function reportAndOrder(
+  tx: Tx,
+  reportId: string,
+): Promise<{ readonly report: ReportRecord; readonly order: OrderRecord; readonly affected: Affected }> {
+  const report = await tx.problems.get(reportId);
+  const order = await tx.orders.get({ id: report.orderId });
+  const item = report.itemId ? (order.items.find((i) => i.id === report.itemId) ?? null) : null;
+  if (report.itemId && !item) throw new NotFound("order line");
+  return { report, order, affected: { item, bags: report.bags } };
+}
+
+/** What stays with a report that nobody answered. */
+export const REPORT_WAITS_DAYS = 7;
+
+/** No photo, or no answer to our question, for a week: closed. It can be told again until the 14 days are over. */
+export const makeCloseQuietReports =
+  ({ unit, clock }: ReportDeps) =>
+  async (): Promise<number> => {
+    const now = clock.now();
+    const since = new Date(now.getTime() - REPORT_WAITS_DAYS * 86_400_000);
+    return unit.run({ kind: "system" }, async (tx) => {
+      const quiet = await tx.problems.quietSince(since);
+      for (const id of quiet) await tx.problems.close(id, "no_answer", now);
+      return quiet.length;
+    });
+  };

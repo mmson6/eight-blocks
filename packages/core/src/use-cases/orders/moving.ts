@@ -1,0 +1,229 @@
+import { closeInTaste } from "../../catalog/taste";
+import { arrival } from "../../orders/arrival";
+import { CHOICES, type ChoiceOption } from "../../orders/choices";
+import { holdLonger } from "../../orders/hold";
+import type { Address } from "../../ports/shipping-labels";
+import { boxOf } from "../../pricing/parcel";
+import { atLocal, localTime } from "../../shared/local-time";
+import { cents } from "../../shared/money";
+import { addDays, type PlainDate } from "../../shared/plain-date";
+import { NotFound, Refused } from "../../shared/refused";
+import { boxPrice, forLists, type MenuCoffee, openDaysOf } from "../menu";
+import type { By, OrderRecord, Tx } from "../tx";
+import { may } from "./may";
+import { giveMoneyBack } from "./money-back";
+
+// How an order takes another way: another roast, a box instead of the counter, a longer wait on the shelf. Used by the
+// customer, the shop, the clock and by us alike.
+
+export type PostageBecause = "ship_instead" | "send_again";
+
+/** The bag leaves with the mail instead of waiting on the shelf. It can happen once. */
+export async function becomeParcel(
+  tx: Tx,
+  order: OrderRecord,
+  because: PostageBecause,
+  shipTo: Address,
+  by: By,
+  now: Date,
+  /** Free for the customer: who pays the label. null: the customer has paid the postage. */
+  labelOn: "roastery" | "platform" | null = null,
+): Promise<void> {
+  const to = may(order, because, "us", now);
+  const leavesOn = leavesNext(order, localTime(now, order.shop.timeZone).day);
+  await tx.orders.step(order, {
+    to,
+    event: because === "send_again" ? "reshipped" : "changed",
+    at: now,
+    by,
+    note: because,
+    change: {
+      fulfillment: "shipping",
+      shipTo,
+      arrives: await arrivesAt(tx, order, leavesOn),
+      leavesOn,
+      holdUntil: null,
+      labelOn,
+    },
+  });
+  if (because === "send_again") await tx.boxes.close(order.id);
+  await tx.choices.close(order.id, "ship", now);
+  await tx.outbox.add({
+    kind: "email",
+    email: "order_changed",
+    about: { orderId: order.id, what: "ship", at: now.toISOString() },
+  });
+  await tx.outbox.add({
+    kind: "email",
+    email: "shop_new_order",
+    about: { orderId: order.id, because: "ship_instead" },
+  });
+}
+
+/** When it is in the shop already, the next working day. Otherwise when its roast leaves. */
+export function leavesNext(order: OrderRecord, today: PlainDate): PlainDate {
+  const waits = order.status === "placed" || order.status === "scheduled";
+  if (waits && order.boxesLeaveAt) return localTime(order.boxesLeaveAt, order.shop.timeZone).day;
+  const tomorrow = addDays(today, 1);
+  const { weekdays, daysOff } = openDaysOf(order.shop);
+  for (let i = 0, on = tomorrow; i < 14; i++, on = addDays(on, 1)) {
+    const weekday = new Date(`${on}T00:00:00Z`).getUTCDay();
+    if (weekday !== 0 && !daysOff.includes(on) && (weekdays.length === 0 || weekdays.includes(weekday)))
+      return on;
+  }
+  return tomorrow;
+}
+
+export async function arrivesAt(tx: Tx, order: OrderRecord, leavesOn: PlainDate) {
+  const box = boxPrice(order.shop, boxOf(order.items).grams);
+  const days = { min: box?.daysMin ?? 2, max: box?.daysMax ?? 4 };
+  return arrival(leavesOn, days, await tx.shopping.mailHolidays(leavesOn));
+}
+
+/** The bag waits longer because the door was closed. Everybody hears the new last day. */
+export async function longerHold(tx: Tx, order: OrderRecord, by: By, now: Date): Promise<void> {
+  const to = may(order, "extend_hold", "us", now);
+  const until = order.holdUntil ?? localTime(now, order.shop.timeZone).day;
+  await tx.orders.step(order, {
+    to,
+    event: "hold_extended",
+    at: now,
+    by,
+    change: { holdUntil: holdLonger(until, 2, openDaysOf(order.shop)) },
+  });
+  await tx.outbox.add({
+    kind: "email",
+    email: "ready",
+    about: { orderId: order.id, again: "longer", at: now.toISOString() },
+  });
+}
+
+export interface RoastRecord {
+  readonly id: string;
+  readonly roasteryId: string;
+  readonly roastOn: PlainDate;
+  readonly orderBy: Date;
+  readonly pickupFrom: Date;
+  readonly boxesLeaveAt: Date;
+  readonly status: "open" | "closed" | "roasted" | "cancelled";
+  readonly roastedAt: Date | null;
+}
+
+/** Another roast makes these bags. The order goes back to "placed" and can be changed again until its order-by time. */
+export async function moveTo(
+  tx: Tx,
+  order: OrderRecord,
+  roast: RoastRecord,
+  itemIds: readonly string[],
+  by: By,
+  now: Date,
+  note?: string,
+): Promise<void> {
+  const to = may(order, "move_roast", "us", now);
+  for (const id of itemIds) await tx.orders.changeItem(id, { roastId: roast.id });
+  const leaves = localTime(roast.boxesLeaveAt, order.shop.timeZone).day;
+  await tx.orders.step(order, {
+    to,
+    event: "moved",
+    at: now,
+    by,
+    ...(note ? { note } : {}),
+    change: {
+      roastId: roast.id,
+      roastOn: roast.roastOn,
+      changeUntil: roast.orderBy,
+      ...(order.fulfillment === "shipping"
+        ? { arrives: await arrivesAt(tx, order, leaves), leavesOn: leaves }
+        : {}),
+    },
+  });
+}
+
+/** A similar coffee instead. If it costs more we pay the difference, if it costs less the customer gets it back. */
+export async function swapItems(
+  tx: Tx,
+  order: OrderRecord,
+  itemIds: readonly string[],
+  variantId: string,
+  now: Date,
+): Promise<void> {
+  const [coffee] = await tx.shopping.menu([variantId]);
+  const size = coffee?.sizes.find((s) => s.variantId === variantId);
+  if (!coffee || !size) throw new Refused("sold_out");
+  for (const item of order.items.filter((i) => itemIds.includes(i.id))) {
+    const difference = (size.price - item.price) * item.quantity;
+    await tx.orders.changeItem(item.id, {
+      variantId,
+      name: coffee.name,
+      size: size.label,
+      grams: size.grams,
+      ...(size.grinds.includes(item.grind) ? {} : { grind: size.grinds[0] ?? "whole_bean" }),
+      ...(difference > 0 ? { price: size.price } : {}),
+    });
+    if (difference > 0) await tx.orders.payDifference(order, cents(difference), now);
+    if (difference < 0) {
+      await giveMoneyBack(tx, {
+        order,
+        coffee: cents(-difference),
+        postageToo: false,
+        reason: "cannot_make",
+        undoesSale: true,
+        by: "rule",
+        now,
+      });
+    }
+  }
+}
+
+/** What to offer when a coffee cannot be made: its next roast, and the closest coffee that can be had as soon. */
+export async function offersFor(
+  tx: Tx,
+  order: OrderRecord,
+  itemIds: readonly string[],
+  now: Date,
+  notRoast: string | null,
+): Promise<{ readonly options: readonly ChoiceOption[]; readonly offers: Record<string, string> }> {
+  const item = order.items.find((i) => itemIds.includes(i.id));
+  if (!item) throw new NotFound("order line");
+  const menu = await tx.shopping.menuOf(order.shop.id);
+  const mine = menu.find((c) => c.id === item.productId);
+  const open = (c: MenuCoffee | undefined) =>
+    c?.roasts.find(
+      (r) => r.id !== notRoast && r.orderBy > now && (r.room === null || r.room >= item.quantity),
+    );
+  const next = mine?.saleState === "on_sale" && mine.status === "published" ? open(mine) : undefined;
+  const wanted = mine ? forLists(mine, null) : null;
+  const others = menu.filter(
+    (c) => c.id !== item.productId && c.status === "published" && open(c) !== undefined,
+  );
+  const similar = wanted
+    ? closeInTaste(
+        wanted,
+        others.map((c) => forLists(c, null)),
+      )[0]
+    : undefined;
+  const size =
+    similar?.sizes.find((s) => s.available && s.label === item.size) ??
+    similar?.sizes.find((s) => s.available);
+  const roast = next ?? (similar ? open(similar) : undefined);
+  const offers: Record<string, string> = { items: itemIds.join(",") };
+  if (roast) {
+    offers.roastId = roast.id;
+    offers.roastOn = roast.roastOn;
+    offers.pickupFrom = roast.pickupFrom.toISOString();
+  }
+  if (similar && size && roast && open(similar)?.id === roast.id) {
+    offers.swapVariantId = size.variantId;
+    offers.swapName = similar.name;
+    offers.swapDifference = String((size.price - item.price) * item.quantity);
+  }
+  return {
+    options: CHOICES.cannot_make.options.filter(
+      (x) => x === "refund" || (x === "next_roast" ? next !== undefined : offers.swapVariantId !== undefined),
+    ),
+    offers,
+  };
+}
+
+/** The evening of a day at a shop: until then a customer can answer. */
+export const eveningOf = (day: PlainDate, timeZone: string): Date => atLocal(day, 18 * 60, timeZone);

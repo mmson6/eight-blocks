@@ -1,0 +1,395 @@
+import {
+  addressWasRight,
+  answerChoice,
+  cancelOrder,
+  changeOrder,
+  getOrder,
+  listOrders,
+  payPostage,
+  sendToFriend,
+} from "@hereabouts/contracts";
+import { afterEach, beforeEach, describe, expect, it } from "vitest";
+import { adminUrl, type Browser, type StageForTest, startStage } from "./harness";
+
+// An order from paid to in their hands (docs/FLOWS.md, part 1), over HTTP and on a real database. Every test has a
+// world of its own, so it can let days go by. Today is Thursday, April 15, 2027, 9:12 am, as in the designs.
+
+const GUJI = "blue-door/ethiopia-guji-hambela";
+const RWANDA = "blue-door/rwanda-nyamasheke";
+const PINK = "cedar-and-sons/colombia-pink-bourbon";
+const MARCALA = "blue-door/honduras-marcala";
+const PALMER = {
+  recipient: "Dana Kim",
+  street: "2718 W Palmer St",
+  unit: "Apt 2",
+  city: "Chicago",
+  region: "IL",
+  postalCode: "60647",
+};
+const CARD = "card_4242424242424242";
+
+describe.skipIf(!adminUrl)("an order", () => {
+  let stage: StageForTest;
+  beforeEach(async () => {
+    stage = await startStage();
+  });
+  afterEach(async () => {
+    expect(stage.problems).toEqual([]);
+    await stage.close();
+  });
+  const page = (browser: Browser, number: string) => browser.call(getOrder, { params: { number } });
+
+  it("waits for its roast, and can be changed until the order-by time", async () => {
+    const { email, browser } = await stage.customer();
+    const { number } = await stage.given.order({ email, lines: [{ coffee: GUJI }] });
+    const order = await page(browser, number);
+    expect(order).toMatchObject({
+      status: "placed",
+      get: "pickup",
+      roastOn: "2027-04-20",
+      changeUntil: "2027-04-19T23:00:00.000Z",
+      late: "on_time",
+      pickup: { name: "Dana Kim" },
+      money: { coffeeCents: 2200, discountCents: 300, taxCents: 33, totalCents: 1933 },
+      shipInstead: { cents: 550 },
+    });
+    expect(order.allowed.sort()).toEqual(["cancel", "change", "ship_instead"]);
+    expect(order.items[0]).toMatchObject({ best: { from: "2027-04-27", until: "2027-05-18" } });
+
+    await browser.call(changeOrder, {
+      params: { number },
+      body: { grinds: { [order.items[0]?.id ?? ""]: "drip" }, name: "Min Kim" },
+    });
+    expect(await page(browser, number)).toMatchObject({
+      items: [{ grind: "drip" }],
+      pickup: { name: "Min Kim" },
+    });
+    expect(await stage.mailsTo(email)).toContain("order_changed");
+
+    await stage.given.clock({ to: "2027-04-19T23:01:00Z" });
+    const late = await browser.ask(changeOrder, { params: { number }, body: { name: "Leo" } });
+    expect(late).toMatchObject({ status: 409, code: "too_late" });
+    expect(late.details.allowedActions).toEqual(["ship_instead"]);
+    // The shop hears what to roast.
+    expect(await stage.mailsTo("ana@bluedoorroasters.example")).toContain("before_roast");
+  });
+
+  it("cancelled in time gives all the money back, and leaves nothing in the books", async () => {
+    const { email, browser } = await stage.customer();
+    const { number } = await stage.given.order({ email, lines: [{ coffee: GUJI }] });
+    expect(await browser.call(cancelOrder, { params: { number } })).toEqual({ refundCents: 1933 });
+    await stage.settle();
+    expect(await page(browser, number)).toMatchObject({
+      status: "cancelled",
+      allowed: [],
+      refunds: [{ amountCents: 1933, status: "arrived", reason: "cancelled", statementBy: "2027-04-25" }],
+    });
+    expect(await stage.books(number)).toEqual({});
+    expect(await stage.mailsTo(email)).toContain("order_cancelled");
+    // The $3.00 can be used again, because it was never a first order.
+    const again = await stage.given.order({ email, lines: [{ coffee: GUJI }] });
+    expect(await page(browser, again.number)).toMatchObject({ money: { discountCents: 300 } });
+  });
+
+  it("is nobody else's business", async () => {
+    const { email } = await stage.customer();
+    const { number } = await stage.given.order({ email, lines: [{ coffee: GUJI }] });
+    const other = await stage.customer("Somebody Else");
+    expect((await other.browser.ask(getOrder, { params: { number } })).status).toBe(404);
+    expect((await other.browser.ask(cancelOrder, { params: { number } })).status).toBe(404);
+    expect((await stage.browser().ask(getOrder, { params: { number } })).code).toBe("sign_in");
+  });
+
+  it("is roasted, stands ready, and is picked up", async () => {
+    const { email, browser } = await stage.customer();
+    const { number } = await stage.given.order({ email, lines: [{ coffee: GUJI }] });
+    await stage.given.until({ number, status: "roasted" });
+    expect(await page(browser, number)).toMatchObject({ status: "roasted", roastedOn: "2027-04-20" });
+    await stage.given.until({ number, status: "ready" });
+    expect(await page(browser, number)).toMatchObject({ status: "ready", holdUntil: "2027-04-28" });
+    await stage.given.handOver({ number });
+    expect(await page(browser, number)).toMatchObject({ status: "fulfilled" });
+    expect(await stage.mailsTo(email)).toEqual(["receipt", "just_roasted", "ready", "picked_up"]);
+    const { now, earlier } = await browser.call(listOrders, { query: {} });
+    expect(now).toEqual([]);
+    expect(earlier[0]).toMatchObject({ number, status: "fulfilled" });
+  });
+
+  it("goes in a box: label, scan, delivery", async () => {
+    const { email, browser } = await stage.customer();
+    const { number } = await stage.given.order({
+      email,
+      lines: [{ coffee: PINK, quantity: 2, grind: "drip" }],
+      ship: ["cedar-and-sons"],
+    });
+    expect(await page(browser, number)).toMatchObject({
+      get: "shipping",
+      arrives: { from: "2027-04-19", until: "2027-04-20" },
+      money: { shippingCents: 550, totalCents: 4513 },
+    });
+    await stage.given.until({ number, status: "label" });
+    // The box has a label, and the postage the customer had paid is spent.
+    expect((await stage.books(number)).postage_payable).toBeUndefined();
+    await stage.given.until({ number, status: "delivered" });
+    const order = await page(browser, number);
+    expect(order).toMatchObject({
+      status: "fulfilled",
+      box: { status: "delivered", news: "Left at the front door" },
+    });
+    expect(await stage.mailsTo(email)).toEqual(["receipt", "just_roasted", "shipped", "delivered"]);
+  });
+
+  it("goes in the mail after all, for the postage", async () => {
+    const { email, browser } = await stage.customer();
+    const { number } = await stage.given.order({ email, lines: [{ coffee: GUJI }] });
+    const higher = await browser.ask(payPostage, {
+      params: { number },
+      body: { address: PALMER, cardToken: CARD, totalCents: 100 },
+    });
+    expect(higher.code).toBe("total_changed");
+    const paid = await browser.call(payPostage, {
+      params: { number },
+      body: { address: PALMER, cardToken: CARD, totalCents: 550 },
+    });
+    expect(paid.status).toBe("paid");
+    await stage.settle();
+    expect(await page(browser, number)).toMatchObject({
+      get: "shipping",
+      status: "placed",
+      shipTo: { unit: "Apt 2" },
+      shipInstead: null,
+      arrives: { from: "2027-04-23", until: "2027-04-24" },
+    });
+    // Both payments come back when it is cancelled.
+    expect(await browser.call(cancelOrder, { params: { number } })).toEqual({ refundCents: 1933 + 550 });
+    await stage.settle();
+    expect(await stage.books(number)).toEqual({});
+  });
+
+  it("a box becomes a pickup, and only the postage goes back", async () => {
+    const { email, browser } = await stage.customer();
+    const { number } = await stage.given.order({
+      email,
+      lines: [{ coffee: PINK }],
+      ship: ["cedar-and-sons"],
+    });
+    await browser.call(changeOrder, { params: { number }, body: { get: "pickup" } });
+    await stage.settle();
+    expect(await page(browser, number)).toMatchObject({
+      get: "pickup",
+      status: "placed",
+      refunds: [{ amountCents: 550, reason: "became_pickup" }],
+    });
+  });
+
+  it("a friend picks it up, and learns nothing about the money", async () => {
+    const { email, browser } = await stage.customer();
+    const { number } = await stage.given.order({ email, lines: [{ coffee: GUJI }] });
+    await browser.call(sendToFriend, { params: { number }, body: { email: "min@example.com" } });
+    const [mail] = await stage.given.mails({ to: "min@example.com" });
+    expect(mail?.subject).toBe("Dana asked you to pick up some coffee");
+    expect(mail?.text).not.toMatch(/\$/);
+  });
+
+  it("a bag from the shelf can be cancelled until the shop has set it aside", async () => {
+    const { email, browser } = await stage.customer();
+    const { number } = await stage.given.order({ email, lines: [{ coffee: MARCALA }] });
+    expect(await page(browser, number)).toMatchObject({
+      status: "placed",
+      changeUntil: null,
+      roastOn: null,
+      roastedOn: "2027-04-13",
+    });
+    await stage.given.until({ number, status: "ready" });
+    const order = await page(browser, number);
+    expect(order).toMatchObject({ status: "ready", holdUntil: "2027-04-22" });
+    expect(order.allowed).not.toContain("cancel");
+    const late = await browser.ask(cancelOrder, { params: { number } });
+    expect(late).toMatchObject({ status: 409, code: "too_late" });
+    expect(late.details.allowedActions).toEqual(expect.arrayContaining(["ship_instead"]));
+  });
+
+  it("nobody comes: the shop is paid, and the bag waits one more week", async () => {
+    const { email, browser } = await stage.customer();
+    const { number } = await stage.given.order({ email, lines: [{ coffee: GUJI }] });
+    await stage.given.until({ number, status: "ready" });
+    await stage.given.clock({ to: "2027-04-26T13:20:00Z" });
+    expect(await stage.mailsTo(email)).toContain("still_waiting");
+    await stage.given.clock({ to: "2027-04-28T13:20:00Z" });
+    expect(await stage.mailsTo(email)).toContain("last_day");
+    expect(await page(browser, number)).toMatchObject({ status: "ready" });
+    await stage.given.clock({ to: "2027-04-28T20:15:00Z" });
+    expect(await page(browser, number)).toMatchObject({
+      status: "expired",
+      keptUntil: "2027-05-05",
+      allowed: ["ship_instead"],
+    });
+    const [mail] = await stage.given.mails({ to: "ana@bluedoorroasters.example" });
+    expect(mail?.text).toContain("$16.74 comes with the payout on Fri, May 7");
+    // They come after all, a few days later. The money of the shop is released only once.
+    await stage.given.clock({ days: 3 });
+    await stage.given.handOver({ number });
+    expect(await page(browser, number)).toMatchObject({ status: "fulfilled" });
+  });
+
+  it("the roast moves: silence is a yes once, and the second time the money goes back", async () => {
+    const { email, browser } = await stage.customer();
+    const { number } = await stage.given.order({ email, lines: [{ coffee: GUJI }] });
+    await stage.given.moveRoast({ shop: "blue-door", on: "2027-04-20", to: "2027-04-21" });
+    expect(await page(browser, number)).toMatchObject({
+      roastOn: "2027-04-21",
+      choice: {
+        kind: "moved",
+        withoutAnswer: "new_day",
+        shopSays: "Their roaster is being repaired.",
+        wasOn: "2027-04-20",
+        refundCents: 1933,
+      },
+    });
+    await stage.given.clock({ to: "2027-04-20T23:30:00Z" });
+    expect(await page(browser, number)).toMatchObject({ status: "scheduled", choice: null });
+    await stage.given.moveRoast({ shop: "blue-door", on: "2027-04-21", to: "2027-04-24", reason: "illness" });
+    expect(await page(browser, number)).toMatchObject({ choice: { kind: "moved", withoutAnswer: "refund" } });
+    await stage.given.clock({ to: "2027-04-22T23:30:00Z" });
+    expect(await page(browser, number)).toMatchObject({
+      status: "refunded",
+      refunds: [{ amountCents: 1933, reason: "moved" }],
+    });
+    expect(await stage.books(number)).toEqual({});
+  });
+
+  it("the shop cannot make it: a similar coffee costs more, and we pay the difference", async () => {
+    const { email, browser } = await stage.customer();
+    const { number } = await stage.given.order({ email, lines: [{ coffee: GUJI }] });
+    await stage.given.cannotMake({ number });
+    expect(await page(browser, number)).toMatchObject({
+      choice: {
+        kind: "cannot_make",
+        options: ["next_roast", "swap", "refund"],
+        withoutAnswer: "refund",
+        shopSays: "The green coffee did not arrive in time.",
+        roastOn: "2027-04-27",
+        swap: { name: "Rwanda Nyamasheke", differenceCents: 100 },
+      },
+    });
+    await browser.call(answerChoice, { params: { number }, body: { option: "swap" } });
+    expect(await page(browser, number)).toMatchObject({
+      status: "placed",
+      roastOn: "2027-04-27",
+      items: [{ name: "Rwanda Nyamasheke" }],
+      money: { coffeeCents: 2300, discountCents: 400, totalCents: 1933 },
+      choice: null,
+    });
+  });
+
+  it("the shop cannot make one of two coffees: the rest goes on", async () => {
+    const { email, browser } = await stage.customer();
+    const { number } = await stage.given.order({ email, lines: [{ coffee: GUJI }, { coffee: RWANDA }] });
+    const order = await page(browser, number);
+    const guji = order.items.find((i) => i.name.includes("Guji"));
+    const shop = await stage.world.db
+      .selectFrom("roastery_member as m")
+      .innerJoin("roastery as r", "r.id", "m.roastery_id")
+      .select(["m.user_id", "r.id"])
+      .where("r.slug", "=", "blue-door")
+      .where("m.role", "=", "owner")
+      .executeTakeFirstOrThrow();
+    await stage.app.cannotMake({ userId: shop.user_id, shopId: shop.id }, number, {
+      itemIds: [guji?.id ?? ""],
+      reason: "bad_batch",
+      note: null,
+    });
+    await browser.call(answerChoice, { params: { number }, body: { option: "refund" } });
+    await stage.settle();
+    const after = await page(browser, number);
+    expect(after.status).toBe("placed");
+    // $22.00 of $45.00: with its share of the $3.00 and of the tax.
+    expect(after.refunds).toMatchObject([{ amountCents: 2086, reason: "cannot_make" }]);
+  });
+
+  it("the shop forgets to press: we ask it twice, then the customer chooses", async () => {
+    const { email, browser } = await stage.customer();
+    const { number } = await stage.given.order({ email, lines: [{ coffee: GUJI }] });
+    const ana = "ana@bluedoorroasters.example";
+    await stage.given.clock({ to: "2027-04-20T23:05:00Z" });
+    expect((await stage.given.mails({ to: ana }))[0]?.subject).toBe(
+      "Did you roast today? 1 customer waits for the word",
+    );
+    await stage.given.clock({ to: "2027-04-21T15:05:00Z" });
+    expect((await stage.given.mails({ to: ana }))[0]?.subject).toMatch(/^Is it ready\?/);
+    expect(await page(browser, number)).toMatchObject({ late: "late", choice: null });
+    await stage.given.clock({ to: "2027-04-22T15:05:00Z" });
+    expect(await page(browser, number)).toMatchObject({
+      late: "customer_chooses",
+      choice: { kind: "not_ready", options: ["wait", "refund"], withoutAnswer: "wait" },
+    });
+    expect(await stage.mailsTo(email)).toContain("not_ready");
+    await browser.call(answerChoice, { params: { number }, body: { option: "refund" } });
+    await stage.settle();
+    // The shop gets nothing for that order.
+    expect(await stage.books(number)).toEqual({});
+  });
+
+  it("the box comes back: a wrong address costs new postage, a mistake of the mail does not", async () => {
+    const { email, browser } = await stage.customer();
+    const { number } = await stage.given.order({
+      email,
+      lines: [{ coffee: PINK }],
+      ship: ["cedar-and-sons"],
+    });
+    await stage.given.until({ number, status: "shipped" });
+    await stage.given.clock({ days: 3 });
+    await stage.given.box({ number, what: "returning", note: "The address is not complete" });
+    expect(await page(browser, number)).toMatchObject({
+      status: "shipped",
+      choice: { kind: "returned", options: ["ship", "pick_up"], fault: "address", withoutAnswer: "pick_up" },
+    });
+    expect(await stage.mailsTo(email)).toContain("box_back");
+    const free = await browser.ask(answerChoice, { params: { number }, body: { option: "ship" } });
+    expect(free.code).toBe("invalid_request");
+    // They say the address was right, and the mail knows it.
+    expect(await browser.call(addressWasRight, { params: { number } })).toEqual({ right: true });
+    await stage.given.clock({ days: 1 });
+    await stage.given.box({ number, what: "returned" });
+    expect(await page(browser, number)).toMatchObject({
+      status: "roasted",
+      choice: { options: ["ship", "pick_up", "refund"], fault: "carrier" },
+    });
+    await browser.call(answerChoice, { params: { number }, body: { option: "ship" } });
+    expect(await page(browser, number)).toMatchObject({ status: "roasted", choice: null, get: "shipping" });
+    await stage.given.until({ number, status: "shipped" });
+    expect(await page(browser, number)).toMatchObject({ status: "shipped" });
+  });
+
+  it("the box is three days late: a new bag, and we ask the mail for the money", async () => {
+    const { email, browser } = await stage.customer();
+    const { number } = await stage.given.order({
+      email,
+      lines: [{ coffee: PINK }],
+      ship: ["cedar-and-sons"],
+    });
+    await stage.given.until({ number, status: "shipped" });
+    await stage.given.box({ number, what: "late", expectedOn: "2027-04-21" });
+    expect(await stage.mailsTo(email)).toContain("box_late");
+    await stage.given.clock({ to: "2027-04-23T15:00:00Z" });
+    expect(await page(browser, number)).toMatchObject({
+      choice: { kind: "late", options: ["refund", "new_bag", "wait"], roastOn: "2027-04-30" },
+    });
+    await browser.call(answerChoice, { params: { number }, body: { option: "new_bag" } });
+    const order = await page(browser, number);
+    expect(order.newBags).toEqual([{ number: number.replace(/(-A)?$/, "-B"), roastOn: "2027-04-30" }]);
+    const bag = await page(browser, order.newBags[0]?.number ?? "");
+    expect(bag).toMatchObject({
+      status: "placed",
+      replaces: number,
+      money: { totalCents: 0 },
+      get: "shipping",
+    });
+    const claim = await stage.world.db.selectFrom("carrier_claim").selectAll().executeTakeFirstOrThrow();
+    expect(claim).toMatchObject({ kind: "lost", can_send_from: "2027-05-01", send_until: "2027-06-15" });
+    // Cancelled in time, the money comes from the first order.
+    expect(await browser.call(cancelOrder, { params: { number: bag.number } })).toEqual({
+      refundCents: order.money.totalCents,
+    });
+  });
+});

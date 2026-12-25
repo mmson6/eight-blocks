@@ -12,6 +12,18 @@ export function guestStore(trx: Scoped): Guests {
       .where("expires_at", ">", at)
       .execute();
   return {
+    async hasOrders(email) {
+      const row = await trx
+        .selectFrom("checkout as c")
+        .leftJoin("auth_user as u", "u.id", "c.user_id")
+        .select("c.id")
+        .where("c.status", "=", "paid")
+        .where((e) => e.or([e("c.guest_email", "=", email), e("u.email", "=", email)]))
+        .limit(1)
+        .executeTakeFirst();
+      return row !== undefined;
+    },
+
     async paid(checkoutId) {
       const c = await trx
         .selectFrom("checkout")

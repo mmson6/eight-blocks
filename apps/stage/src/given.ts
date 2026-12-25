@@ -2,11 +2,13 @@ import type { App } from "@hereabouts/backend";
 import { DESIGN_DAY, type FakeOutside, type World } from "@hereabouts/backend/testing";
 import { sql } from "kysely";
 
-interface Deps {
+export interface Deps {
   readonly app: App;
   readonly outside: FakeOutside;
   readonly world: World;
   readonly settle: () => Promise<void>;
+  /** A message from another company, signed the way the fakes sign. */
+  readonly webhook: (path: string, news: unknown) => Promise<void>;
 }
 interface TestContext {
   readonly test: {
@@ -19,7 +21,7 @@ interface TestContext {
  * do on a page a test does on the page. This is only for how the world came to be.
  */
 export class Given {
-  constructor(private readonly deps: Deps) {}
+  constructor(protected readonly deps: Deps) {}
 
   /** "Now" for everybody: the server, the jobs, the emails. The browser has its own clock, and no page asks it. */
   async clock({ to, minutes, days }: { to?: string; minutes?: number; days?: number }) {

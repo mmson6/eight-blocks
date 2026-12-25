@@ -16,8 +16,13 @@ export async function GET(request: NextRequest, { params }: { params: Promise<{ 
   }).catch(() => null);
   if (!answer?.ok) return to("/orders/find?old=1");
   const { checkoutId, numbers } = (await answer.json()) as { checkoutId: string; numbers: string[] };
+  // An email can lead to one page of an order. Anything else in the address is not followed.
+  const wanted = request.nextUrl.searchParams.get("to") ?? "";
   const only = numbers.length === 1 ? numbers[0] : undefined;
-  const response = to(only ? paths.order(only) : paths.paid(checkoutId));
+  const mine = /^\/orders\/(HB-\d+(?:-[A-Z])?)(?:\/[\w/-]*)?(?:\?[\w=&-]*)?$/.exec(wanted);
+  const response = to(
+    mine?.[1] && numbers.includes(mine[1]) ? wanted : only ? paths.order(only) : paths.paid(checkoutId),
+  );
   for (const cookie of answer.headers.getSetCookie()) response.headers.append("set-cookie", cookie);
   return response;
 }

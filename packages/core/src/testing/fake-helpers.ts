@@ -1,5 +1,8 @@
+import type { Alarm, AlarmCall } from "../ports/alarm";
 import type { Email, EmailSender } from "../ports/email-sender";
+import { type FileStore, PRIVATE } from "../ports/files";
 import { HelperSilent } from "../ports/helper-silent";
+import { NotSigned } from "../ports/payment-gateway";
 import type { Secrets } from "../ports/secrets";
 import type { Address, AddressAnswer, BoxNews, LabelBought, ShippingLabels } from "../ports/shipping-labels";
 import { cents } from "../shared/money";
@@ -91,7 +94,7 @@ export class FakeLabels implements ShippingLabels {
   }
 
   async readNews(body: string, signature: string): Promise<BoxNews> {
-    if (signature !== "fake") throw new Error("This did not come from the label service");
+    if (signature !== "fake") throw new NotSigned("This did not come from the label service");
     const news = JSON.parse(body) as BoxNews & { at: string; expectedOn: string | null };
     return {
       ...news,
@@ -124,5 +127,32 @@ export class FakeSecrets implements Secrets {
   }
   readSigned(signed: string) {
     return signed.startsWith("signed:") ? decodeURIComponent(signed.slice(7)) : null;
+  }
+}
+
+/** Files in memory. A private one opens at an address that says so, and never at the public one. */
+export class FakeFiles implements FileStore {
+  silent = false;
+  readonly all = new Map<string, { readonly bytes: Uint8Array; readonly type: string }>();
+  constructor(private readonly baseUrl = "/files") {}
+
+  async put({ key, bytes, type }: { key: string; bytes: Uint8Array; type: string }) {
+    if (this.silent) throw new HelperSilent("R2");
+    this.all.set(key, { bytes, type });
+  }
+
+  async link(key: string) {
+    return key.startsWith(PRIVATE) ? `${this.baseUrl}/${key}?signed=yes` : `${this.baseUrl}/${key}`;
+  }
+
+  async remove(keys: readonly string[]) {
+    for (const key of keys) this.all.delete(key);
+  }
+}
+
+export class FakeAlarm implements Alarm {
+  readonly rang: AlarmCall[] = [];
+  async ring(call: AlarmCall) {
+    if (!this.rang.some((c) => c.key === call.key)) this.rang.push(call);
   }
 }

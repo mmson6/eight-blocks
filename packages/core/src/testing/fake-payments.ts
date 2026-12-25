@@ -6,7 +6,9 @@ import {
   type PaymentGateway,
   type PaymentNews,
   type PaymentState,
+  type PaymentTry,
 } from "../ports/payment-gateway";
+import type { Clock } from "../shared/clock";
 import type { Cents } from "../shared/money";
 
 type State = PaymentState["status"];
@@ -18,6 +20,7 @@ interface Payment {
   because?: PaymentState["declinedBecause"];
   card: CardSeen;
   refunded: number;
+  readonly tries: PaymentTry[];
 }
 
 /** The test cards of Stripe, by their number. Every other number is a good card. */
@@ -43,6 +46,8 @@ export class FakePayments implements PaymentGateway {
   silent = false;
   onNews: (news: PaymentNews) => void | Promise<void> = () => {};
   readonly refunds: { id: string; key: string; paymentId: string; amount: Cents }[] = [];
+  /** Whose time stands on a try. */
+  clock: Clock | null = null;
   private readonly payments = new Map<string, Payment>();
   private readonly answers = new Map<string, string>();
   private count = 0;
@@ -68,11 +73,13 @@ export class FakePayments implements PaymentGateway {
       state: rule.state,
       card,
       refunded: 0,
+      tries: [],
     };
     payment.amount = p.amount;
     payment.card = card;
     payment.state = rule.state;
     if (rule.because) payment.because = rule.because;
+    if (rule.state === "paid" || rule.state === "declined") this.tried(payment, rule.state === "paid");
     this.payments.set(payment.id, payment);
     this.answers.set(p.key, payment.id);
     if (payment.state === "paid") this.tell({ kind: "payment", paymentId: payment.id });
@@ -99,7 +106,17 @@ export class FakePayments implements PaymentGateway {
     if (!p) throw new Error(`No payment ${paymentId}`);
     p.state = how;
     if (how === "declined") p.because = "ask_the_bank";
+    this.tried(p, how === "paid");
     this.tell({ kind: "payment", paymentId });
+  }
+
+  async tries(paymentId: string): Promise<readonly PaymentTry[]> {
+    this.answer();
+    return this.payments.get(paymentId)?.tries ?? [];
+  }
+
+  private tried(p: Payment, paid: boolean) {
+    p.tries.push({ at: this.clock?.now() ?? new Date(0), amount: p.amount, paid });
   }
 
   async giveUp(paymentId: string): Promise<"done" | "was_paid"> {
@@ -122,7 +139,7 @@ export class FakePayments implements PaymentGateway {
     const id = `re_${++this.count}`;
     this.refunds.push({ id, ...r });
     const arrives = p.card.last4 !== CLOSED_CARD.slice(-4);
-    this.tell({ kind: "refund", refundId: id, status: arrives ? "arrived" : "failed" });
+    this.tell({ kind: "refund", refundId: id, ourId: r.key, status: arrives ? "arrived" : "failed" });
     return { id, status: "sent" as const };
   }
 

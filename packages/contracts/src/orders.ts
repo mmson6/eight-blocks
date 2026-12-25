@@ -1,0 +1,696 @@
+import { z } from "zod";
+import { AddressInput, BagWish, DeclineReason } from "./buying";
+import { Cents, Day, DayRange, Done, Grind, HowToGet, Moment, Photo, ShopBrief } from "./common";
+import { endpoint } from "./endpoint";
+
+// An order after it is paid (Web group 3). A page shows what stands here and never works out by itself what is possible:
+// `allowed` holds the steps this person may take right now.
+
+export const OrderStatus = z.enum([
+  "draft",
+  "placed",
+  "scheduled",
+  "roasted",
+  "ready",
+  "shipped",
+  "fulfilled",
+  "expired",
+  "cancelled",
+  "refunded",
+]);
+export type OrderStatus = z.infer<typeof OrderStatus>;
+
+export const CustomerStep = z.enum([
+  "change",
+  "cancel",
+  "extend_hold",
+  "ship_instead",
+  "send_again",
+  "pickup_instead",
+]);
+
+export const ProblemKind = z.enum([
+  "late",
+  "not_here",
+  "damaged_box",
+  "came_back_address",
+  "came_back_carrier",
+  "shop_closed",
+  "not_ready",
+  "not_found",
+  "given_to_someone_else",
+  "wrong_coffee",
+  "wrong_grind",
+  "missing_bag",
+  "too_little",
+  "torn_bag",
+  "old_date",
+  "burnt_or_stale",
+  "bad_smell_or_mold",
+  "foreign_object",
+  "not_my_taste",
+  "felt_ill",
+  "charged_twice",
+  "refund_missing",
+  "discount_missing",
+]);
+export type ProblemKind = z.infer<typeof ProblemKind>;
+
+export const ReportStatus = z.enum([
+  "tip_given",
+  "waits_for_photo",
+  "waits_for_customer",
+  "waits_for_shop",
+  "calling",
+  "open",
+  "approved",
+  "declined",
+  "second_look",
+  "closed",
+]);
+
+export const Address = z.object({
+  recipient: z.string(),
+  street: z.string(),
+  unit: z.string().nullable(),
+  city: z.string(),
+  region: z.string(),
+  postalCode: z.string(),
+});
+export type Address = z.infer<typeof Address>;
+
+export const OrderItem = z.object({
+  id: z.string(),
+  name: z.string(),
+  /** Its page, while the shop sells it. */
+  slug: z.string().nullable(),
+  size: z.string(),
+  grams: z.number(),
+  grind: z.string(),
+  /** What can still be chosen before the order-by time. */
+  grinds: z.array(z.string()),
+  quantity: z.number(),
+  cents: Cents,
+  photo: Photo.nullable(),
+  roastedOn: Day.nullable(),
+  /** When it tastes best, counted from its roast. */
+  best: DayRange.nullable(),
+  /** Its roast was stopped. */
+  stopped: z.boolean(),
+});
+export type OrderItem = z.infer<typeof OrderItem>;
+
+export const Money = z.object({
+  coffeeCents: Cents,
+  discountCents: Cents,
+  shippingCents: Cents,
+  taxCents: Cents,
+  totalCents: Cents,
+});
+
+export const Refund = z.object({
+  amountCents: Cents,
+  /** waiting: we are sending it. failed: the card is closed, and we pay another way. */
+  status: z.enum(["waiting", "sent", "arrived", "failed"]),
+  reason: z.string(),
+  at: Moment,
+  /** On the statement by this day. */
+  statementBy: Day,
+});
+export type Refund = z.infer<typeof Refund>;
+
+export const Choice = z.object({
+  kind: z.enum(["moved", "cannot_make", "returned", "shop_closed", "not_ready", "late"]),
+  options: z.array(z.enum(["new_day", "next_roast", "swap", "pick_up", "ship", "wait", "new_bag", "refund"])),
+  /** What happens when nobody answers in time. */
+  withoutAnswer: z.string(),
+  answerBy: Moment,
+  /** Why, in the words of the shop. */
+  shopSays: z.string().nullable(),
+  /** For the options: the new day, the next roast, the other coffee. */
+  roastOn: Day.nullable(),
+  pickupFrom: Moment.nullable(),
+  wasOn: Day.nullable(),
+  arrives: DayRange.nullable(),
+  swap: z.object({ name: z.string(), differenceCents: Cents }).nullable(),
+  /** A box that came back: whose mistake it was, and what the mail wrote. */
+  fault: z.enum(["address", "carrier"]).nullable(),
+  note: z.string().nullable(),
+  /** What comes back with "refund". */
+  refundCents: Cents,
+  /** The last day at the shop with "pick_up". */
+  holdUntil: Day.nullable(),
+});
+export type Choice = z.infer<typeof Choice>;
+
+export const Order = z.object({
+  number: z.string(),
+  status: OrderStatus,
+  get: HowToGet,
+  shop: ShopBrief.extend({
+    phone: z.string().nullable(),
+    at: z.object({ lat: z.number(), lng: z.number() }).nullable(),
+    pickupNote: z.string().nullable(),
+  }),
+  today: Day,
+  allowed: z.array(CustomerStep),
+  placedAt: Moment,
+  roastOn: Day.nullable(),
+  roastedOn: Day.nullable(),
+  roastedAt: Moment.nullable(),
+  /** What we promised at the checkout. */
+  pickupFrom: Moment.nullable(),
+  readyAt: Moment.nullable(),
+  holdUntil: Day.nullable(),
+  /** After the hold the bag waits one more week. */
+  keptUntil: Day.nullable(),
+  arrives: DayRange.nullable(),
+  shippedAt: Moment.nullable(),
+  /** Picked up, or delivered. */
+  gotItAt: Moment.nullable(),
+  changeUntil: Moment.nullable(),
+  /** on_time, or the shop has not pressed its button in time. */
+  late: z.enum(["on_time", "ask_shop", "late", "customer_chooses"]),
+  /** From this moment on they may take the money, if it is still not ready. */
+  chooseFrom: Moment.nullable(),
+  pickup: z.object({ name: z.string(), code: z.string() }).nullable(),
+  shipTo: Address.nullable(),
+  items: z.array(OrderItem),
+  money: Money,
+  payment: z.object({
+    checkoutId: z.string(),
+    number: z.string(),
+    totalCents: Cents,
+    card: z.string().nullable(),
+    /** Other shops in the same payment. */
+    withShops: z.array(z.string()),
+  }),
+  box: z
+    .object({
+      tracking: z.string().nullable(),
+      status: z.enum(["label", "in_transit", "late", "delivered", "returning", "returned"]),
+      /** What the mail said last, and when. */
+      news: z.string().nullable(),
+      newsAt: Moment.nullable(),
+      expectedOn: Day.nullable(),
+    })
+    .nullable(),
+  choice: Choice.nullable(),
+  refunds: z.array(Refund),
+  problems: z.array(
+    z.object({
+      id: z.string(),
+      kind: ProblemKind,
+      status: ReportStatus,
+      at: Moment,
+      itemName: z.string().nullable(),
+    }),
+  ),
+  /** New bags for this order, and the order that this new bag belongs to. */
+  newBags: z.array(z.object({ number: z.string(), roastOn: Day.nullable() })),
+  replaces: z.string().nullable(),
+  /** What it would cost to have it mailed after all. */
+  shipInstead: z.object({ cents: Cents, leavesOn: Day, arrives: DayRange }).nullable(),
+  stops: z.array(
+    z.object({
+      id: z.string(),
+      kind: z.enum(["quality", "safety"]),
+      coffee: z.string(),
+      roastedOn: Day,
+      choice: z.enum(["new_bag", "refund"]).nullable(),
+      chooseBy: Day.nullable(),
+    }),
+  ),
+  talkId: z.string().nullable(),
+  /** The same coffees again, as far as they can be bought now. */
+  again: z.array(BagWish),
+  /** A coffee they have not answered "would you buy it again?" for. */
+  askAbout: z.string().nullable(),
+  isGuest: z.boolean(),
+  isTest: z.boolean(),
+});
+export type Order = z.infer<typeof Order>;
+
+const byNumber = z.object({ number: z.string().max(20) });
+
+export const getOrder = endpoint({
+  id: "getOrder",
+  method: "GET",
+  path: "/v1/shop/orders/:number",
+  door: "customer",
+  what: "One order with everything its page needs, and with what is possible right now.",
+  params: byNumber,
+  answer: Order,
+});
+
+export const OrderBrief = z.object({
+  number: z.string(),
+  status: OrderStatus,
+  get: HowToGet,
+  shop: z.object({ slug: z.string(), name: z.string(), market: z.string(), timeZone: z.string() }),
+  today: Day,
+  placedAt: Moment,
+  gotItAt: Moment.nullable(),
+  roastOn: Day.nullable(),
+  arrives: DayRange.nullable(),
+  /** "Colombia Pink Bourbon, 2 bags" */
+  coffees: z.array(z.object({ name: z.string(), quantity: z.number() })),
+  photo: Photo.nullable(),
+  totalCents: Cents,
+  /** A question waits for an answer. */
+  asks: z.boolean(),
+  isNewBag: z.boolean(),
+  isTest: z.boolean(),
+});
+export type OrderBrief = z.infer<typeof OrderBrief>;
+
+export const listOrders = endpoint({
+  id: "listOrders",
+  method: "GET",
+  path: "/v1/shop/orders",
+  door: "signed_in",
+  what: "My orders: what is on its way first, then the earlier ones, the newest first.",
+  query: z.object({ before: z.string().max(40).optional() }),
+  answer: z.object({ now: z.array(OrderBrief), earlier: z.array(OrderBrief), next: z.string().nullable() }),
+});
+
+export const changeOrder = endpoint({
+  id: "changeOrder",
+  method: "PATCH",
+  path: "/v1/shop/orders/:number",
+  door: "customer",
+  what: "Grind, name, address, or pickup instead of a box. Until the order-by time.",
+  params: byNumber,
+  body: z.object({
+    grinds: z.record(z.string(), Grind).optional(),
+    name: z.string().trim().min(1).max(100).optional(),
+    get: z.literal("pickup").optional(),
+    address: AddressInput.extend({ overruled: z.boolean().default(false) }).optional(),
+  }),
+  answer: Done,
+});
+
+export const cancelOrder = endpoint({
+  id: "cancelOrder",
+  method: "POST",
+  path: "/v1/shop/orders/:number/cancel",
+  door: "customer",
+  what: "Until the order-by time. All the money goes back in the same minute.",
+  once: true,
+  params: byNumber,
+  answer: z.object({ refundCents: Cents }),
+});
+
+export const answerChoice = endpoint({
+  id: "answerChoice",
+  method: "POST",
+  path: "/v1/shop/orders/:number/choice",
+  door: "customer",
+  what: "Something changed after paying, and the customer decides how it goes on.",
+  once: true,
+  params: byNumber,
+  body: z.object({
+    option: z.enum(["new_day", "next_roast", "swap", "pick_up", "ship", "wait", "new_bag", "refund"]),
+    address: AddressInput.extend({ overruled: z.boolean().default(false) }).optional(),
+  }),
+  answer: Done,
+});
+
+export const addressWasRight = endpoint({
+  id: "addressWasRight",
+  method: "POST",
+  path: "/v1/shop/orders/:number/address-was-right",
+  door: "customer",
+  what: "A box came back, and the customer says the address was right. If the mail knows the address, it was their mistake.",
+  params: byNumber,
+  answer: z.object({ right: z.boolean() }),
+});
+
+export const payPostage = endpoint({
+  id: "payPostage",
+  method: "POST",
+  path: "/v1/shop/orders/:number/ship",
+  door: "customer",
+  what: "A pickup is mailed after all, or a box goes out again. A small payment of its own.",
+  once: true,
+  params: byNumber,
+  body: z.object({
+    address: AddressInput.extend({ overruled: z.boolean().default(false) }),
+    cardToken: z.string().min(1).max(200),
+    /** The amount on the button. */
+    totalCents: Cents,
+  }),
+  answer: z.discriminatedUnion("status", [
+    z.object({ status: z.literal("paid") }),
+    z.object({ status: z.literal("working") }),
+    z.object({ status: z.literal("bank_asks"), browserSecret: z.string() }),
+    z.object({ status: z.literal("declined"), because: DeclineReason }),
+  ]),
+});
+
+export const sendToFriend = endpoint({
+  id: "sendToFriend",
+  method: "POST",
+  path: "/v1/shop/orders/:number/pass",
+  door: "customer",
+  what: "Somebody else picks it up. They get the code and the way there by email.",
+  params: byNumber,
+  body: z.object({ email: z.email().max(200) }),
+  answer: Done,
+});
+
+export const ProblemPage = z.object({
+  kind: ProblemKind,
+  /** Does this kind fit an order in this state? */
+  possible: z.boolean(),
+  until: Day.nullable(),
+  photo: z.enum(["needed", "helpful", "no"]),
+  /** What comes back for one bag, for two, and so on. */
+  refunds: z.array(Cents),
+  newBag: z.object({ roastOn: Day, pickupFrom: Moment, arrives: DayRange.nullable() }).nullable(),
+  best: DayRange.nullable(),
+  /** Their one refund for taste went out on this day. */
+  tasteRefundOn: Day.nullable(),
+  /** Over the limit of the rule: a person reads it first, and answers until then. */
+  personAnswersBy: Moment.nullable(),
+});
+export type ProblemPage = z.infer<typeof ProblemPage>;
+
+export const lookAtProblem = endpoint({
+  id: "lookAtProblem",
+  method: "GET",
+  path: "/v1/shop/orders/:number/problem",
+  door: "customer",
+  what: "What a page has to say before a report is sent. Nothing is written.",
+  params: byNumber,
+  query: z.object({ kind: ProblemKind, item: z.uuid().optional() }),
+  answer: ProblemPage,
+});
+
+export const ReportNext = z.enum([
+  "solved",
+  "person",
+  "tip",
+  "photo",
+  "calling",
+  "asked_shop",
+  "declined",
+  "choose",
+  "fine",
+]);
+
+export const reportProblem = endpoint({
+  id: "reportProblem",
+  method: "POST",
+  path: "/v1/shop/orders/:number/reports",
+  door: "customer",
+  what: "Something is wrong. Most of it is solved in the same minute. The answer says which page comes next.",
+  once: true,
+  params: byNumber,
+  body: z.object({
+    kind: ProblemKind,
+    item: z.uuid().nullish(),
+    bags: z.number().int().min(1).max(50).default(1),
+    wants: z.enum(["new_bag", "refund"]).nullish(),
+    note: z.string().trim().max(2000).nullish(),
+    /** Pictures that were sent before with `sendPhoto`. */
+    photos: z.array(z.uuid()).max(6).default([]),
+    answers: z.record(z.string().max(20), z.string().max(60)).default({}),
+    /** Only for a call about safety. */
+    phone: z.string().trim().max(30).nullish(),
+  }),
+  answer: z.object({ reportId: z.string(), next: ReportNext }),
+});
+
+export const Report = z.object({
+  id: z.string(),
+  kind: ProblemKind,
+  status: ReportStatus,
+  at: Moment,
+  bags: z.number(),
+  itemId: z.string().nullable(),
+  itemName: z.string().nullable(),
+  wants: z.string(),
+  note: z.string().nullable(),
+  answers: z.record(z.string(), z.string()),
+  decidedAt: Moment.nullable(),
+  /** By a rule, in the same minute. */
+  byItself: z.boolean(),
+  /** What one of us wrote. */
+  answer: z.string().nullable(),
+  /** What comes back, or came back. */
+  amountCents: Cents,
+  /** One of us answers until then. */
+  answerBy: Moment.nullable(),
+  /** The shop was asked, and has until then. */
+  shopAnswersBy: Moment.nullable(),
+  shopAnswer: z.enum(["mixed_up", "still_here", "was_here", "no_answer"]).nullable(),
+  mayAskAgain: z.boolean(),
+  newBag: z
+    .object({
+      number: z.string(),
+      roastOn: Day.nullable(),
+      pickupFrom: Moment.nullable(),
+      arrives: DayRange.nullable(),
+      status: OrderStatus,
+    })
+    .nullable(),
+  refund: Refund.nullable(),
+  /** Instead of the coffee they did not like, from roasters they know. */
+  suggest: z.enum(["fruity_bright", "chocolate_nutty", "bold_dark"]).nullable(),
+});
+export type Report = z.infer<typeof Report>;
+
+const byReport = byNumber.extend({ id: z.uuid() });
+
+export const getReport = endpoint({
+  id: "getReport",
+  method: "GET",
+  path: "/v1/shop/orders/:number/reports/:id",
+  door: "customer",
+  what: "What became of a report.",
+  params: byReport,
+  answer: Report,
+});
+
+export const lookAgain = endpoint({
+  id: "lookAgain",
+  method: "POST",
+  path: "/v1/shop/orders/:number/reports/:id/second-look",
+  door: "customer",
+  what: "We said no, and they ask once more. A person reads all of it again, and that answer is final.",
+  params: byReport,
+  body: z.object({ note: z.string().trim().min(3).max(2000), photos: z.array(z.uuid()).max(6).default([]) }),
+  answer: Done,
+});
+
+export const turnedUp = endpoint({
+  id: "turnedUp",
+  method: "POST",
+  path: "/v1/shop/orders/:number/reports/:id/turned-up",
+  door: "customer",
+  what: "The box or the bag is there after all.",
+  params: byReport,
+  answer: Done,
+});
+
+export const getPayments = endpoint({
+  id: "getPayments",
+  method: "GET",
+  path: "/v1/shop/orders/:number/payments",
+  door: "customer",
+  what: "Every try to charge the card, every refund, and whether the $3.00 came off. Looked up while they wait.",
+  params: byNumber,
+  answer: z.object({
+    card: z.string().nullable(),
+    totalCents: Cents,
+    timeZone: z.string(),
+    today: Day,
+    tries: z.array(z.object({ at: Moment, amountCents: Cents, paid: z.boolean() })),
+    refunds: z.array(Refund),
+    /** By shop: what our discount did. */
+    discounts: z.array(
+      z.object({ shop: z.string(), cents: Cents, state: z.enum(["taken_off", "missing", "not_first"]) }),
+    ),
+  }),
+});
+
+export const sendPhoto = endpoint({
+  id: "sendPhoto",
+  method: "POST",
+  path: "/v1/shop/orders/:number/photos",
+  door: "customer",
+  what: "A picture for a report. The file itself is the body. Where it was taken is thrown away.",
+  params: byNumber,
+  answer: z.object({ id: z.string(), url: z.string() }),
+});
+
+export const buyItAgain = endpoint({
+  id: "buyItAgain",
+  method: "POST",
+  path: "/v1/shop/orders/:number/again",
+  door: "customer",
+  what: "Would you buy it again? The shop sees totals only, from five answers on.",
+  params: byNumber,
+  body: z.object({
+    item: z.uuid(),
+    again: z.boolean(),
+    because: z.enum(["too_sour", "too_bitter", "too_dark", "too_light", "tasted_old"]).nullish(),
+    note: z.string().trim().max(500).nullish(),
+  }),
+  answer: Done,
+});
+
+export const findOrder = endpoint({
+  id: "findOrder",
+  method: "POST",
+  path: "/v1/shop/orders/find",
+  door: "everybody",
+  what: "A guest looks for their orders by email. The answer is the same whether there is one or not.",
+  body: z.object({ email: z.email().max(200) }),
+  answer: Done,
+});
+
+export const Stop = z.object({
+  id: z.string(),
+  kind: z.enum(["quality", "safety"]),
+  shop: ShopBrief.extend({ phone: z.string().nullable() }),
+  coffee: z.string(),
+  photo: Photo.nullable(),
+  sizes: z.array(z.string()),
+  roastedOn: Day,
+  message: z.string(),
+  toldAt: Moment,
+  chooseBy: Day.nullable(),
+  /** How many people bought it here. */
+  people: z.number(),
+  /** Until then it stands at the top of the shop's page. */
+  postedUntil: Day,
+});
+export type Stop = z.infer<typeof Stop>;
+
+export const getStop = endpoint({
+  id: "getStop",
+  method: "GET",
+  path: "/v1/shop/batch-stops/:id",
+  door: "everybody",
+  what: "A roast that was stopped. If nobody should drink it, everybody may read it.",
+  params: z.object({ id: z.uuid() }),
+  answer: Stop,
+});
+
+export const getMyStop = endpoint({
+  id: "getMyStop",
+  method: "GET",
+  path: "/v1/shop/orders/:number/stops/:id",
+  door: "customer",
+  what: "The same for somebody who has a bag of it, with what they can choose. Opening it counts as read.",
+  params: byReport,
+  answer: Stop.extend({
+    refundCents: Cents,
+    card: z.string().nullable(),
+    newBag: z.object({ roastOn: Day, pickupFrom: Moment, arrives: DayRange.nullable() }).nullable(),
+    choice: z.enum(["new_bag", "refund"]).nullable(),
+  }),
+});
+
+export const chooseAfterStop = endpoint({
+  id: "chooseAfterStop",
+  method: "POST",
+  path: "/v1/shop/orders/:number/stops/:id/choice",
+  door: "customer",
+  what: "A new bag, or the money.",
+  once: true,
+  params: byReport,
+  body: z.object({ option: z.enum(["new_bag", "refund"]) }),
+  answer: z.object({ got: z.enum(["new_bag", "refund"]) }),
+});
+
+export const TalkLine = z.object({
+  author: z.enum(["customer", "us", "roastery"]),
+  /** Lines of our own rule are a word with "#" in front. */
+  body: z.string(),
+  at: Moment,
+});
+export const Talk = z.object({
+  id: z.string(),
+  about: z.string(),
+  orderNumber: z.string().nullable(),
+  coffee: z.string().nullable(),
+  shop: z.string().nullable(),
+  timeZone: z.string(),
+  today: Day,
+  status: z.enum(["open", "answered", "closed"]),
+  lines: z.array(TalkLine),
+  startedAt: Moment,
+  solvedAt: Moment.nullable(),
+  wasAllRight: z.boolean().nullable(),
+  /** One of us answers until then. */
+  answerBy: Moment.nullable(),
+});
+export type Talk = z.infer<typeof Talk>;
+
+export const getTalk = endpoint({
+  id: "getTalk",
+  method: "GET",
+  path: "/v1/shop/orders/:number/talk",
+  door: "customer",
+  what: "The conversation about this order.",
+  params: byNumber,
+  answer: Talk,
+});
+
+export const listTalks = endpoint({
+  id: "listTalks",
+  method: "GET",
+  path: "/v1/shop/me/talks",
+  door: "signed_in",
+  what: "My conversations with us, the newest first.",
+  answer: z.object({ talks: z.array(Talk) }),
+});
+
+export const writeAboutOrder = endpoint({
+  id: "writeAboutOrder",
+  method: "POST",
+  path: "/v1/shop/orders/:number/talk",
+  door: "customer",
+  what: "One more line in the conversation about this order.",
+  params: byNumber,
+  body: z.object({ body: z.string().trim().min(1).max(4000) }),
+  answer: Done,
+});
+
+export const writeToUs = endpoint({
+  id: "writeToUs",
+  method: "POST",
+  path: "/v1/shop/talk",
+  door: "everybody",
+  what: "A question to us. One of us answers within four working hours.",
+  body: z.object({
+    body: z.string().trim().min(1).max(4000),
+    email: z.email().max(200).nullish(),
+    about: z.string().trim().max(80).nullish(),
+    talkId: z.uuid().nullish(),
+  }),
+  answer: Done,
+});
+
+export const wasItAllRight = endpoint({
+  id: "wasItAllRight",
+  method: "POST",
+  path: "/v1/shop/orders/:number/talk/right",
+  door: "customer",
+  what: "Was everything all right in the end? If not, one of us reads it.",
+  params: byNumber,
+  body: z.object({ yes: z.boolean() }),
+  answer: Done,
+});
+
+export const boxNews = endpoint({
+  id: "boxNews",
+  method: "POST",
+  path: "/v1/shop/webhooks/easypost",
+  door: "machine",
+  what: "News about boxes from the label company. The same one twice changes nothing.",
+  answer: z.object({ received: z.literal(true) }),
+});

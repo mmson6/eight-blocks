@@ -68,6 +68,13 @@ export async function startControl(options: StageOptions & { readonly port: numb
       response.end(file);
       return;
     }
+    if (url.pathname.startsWith("/files/")) {
+      const file = stage.outside.files.all.get(decodeURIComponent(url.pathname.slice("/files/".length)));
+      const open = file && (!url.pathname.startsWith("/files/private/") || url.searchParams.has("signed"));
+      response.writeHead(open ? 200 : 404, { "content-type": file?.type ?? "text/plain" });
+      response.end(open ? file.bytes : undefined);
+      return;
+    }
     const before = stage;
     response.on("finish", () => {
       // What a request has put in line happens at once, as if the worker stood right behind it.

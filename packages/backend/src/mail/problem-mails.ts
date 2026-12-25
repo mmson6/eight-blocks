@@ -1,0 +1,357 @@
+import { loadMenu, makeTx, type OrderForMail } from "@hereabouts/adapters";
+import {
+  cents,
+  localTime,
+  type MenuCoffee,
+  moneyForCoffee,
+  newBagFor,
+  SYSTEM,
+  TASTE_INSTEAD,
+} from "@hereabouts/core";
+import * as mails from "@hereabouts/emails";
+import * as w from "@hereabouts/words";
+import type { MailContext, Outgoing, WriteMail } from "./mail-room";
+import { cardName, forCustomer, inMail, linkTo, oneOrder, toCustomer } from "./order-mails";
+
+type About = Readonly<Record<string, string>>;
+
+const reportOf = ({ trx }: MailContext, id: string | undefined) =>
+  trx
+    .selectFrom("problem_report as r")
+    .leftJoin("shop_question as q", "q.problem_report_id", "r.id")
+    .leftJoin("order_item as i", "i.id", "r.order_item_id")
+    .selectAll("r")
+    .select(["q.answer_by as shop_answer_by", "q.note as shop_note", "i.name_snapshot as coffee"])
+    .where("r.id", "=", id ?? "")
+    .executeTakeFirst();
+
+/** Tells why the money goes back, in one sentence. */
+function whyRefund(o: OrderForMail, about: About, kind: string | null): string {
+  const shop = w.shortShop(o.shop);
+  if (about.stopId) return `${o.shop} called this roast back.`;
+  switch (kind ?? about.because) {
+    case "cannot_make":
+      return `${o.shop} could not make your coffee.`;
+    case "moved":
+      return `The roast at ${o.shop} moved, and the new day did not work for you.`;
+    case "not_ready":
+      return `Your coffee was not ready at ${o.shop} in time.`;
+    case "shop_closed":
+      return `${shop} was closed, or your bag was not ready. Sorry about the way for nothing.`;
+    case "returned":
+      return "USPS sent your box back by mistake.";
+    case "late":
+      return "Your box did not arrive in time. If it still turns up, it is yours.";
+    case "not_here":
+      return "Your box did not reach you.";
+    case "not_my_taste":
+      return "It was not your taste, and we pay for that once. Keep the coffee, or give it to someone who likes it.";
+    case "discount_missing":
+      return `The first-order discount at ${o.shop} was missing. Sorry!`;
+    case "felt_ill":
+    case "bad_smell_or_mold":
+    case "foreign_object":
+      return "Please do not drink any more of it. A person calls you today.";
+    default:
+      return kind
+        ? `You told us: ${w.problemInText(kind)}. Sorry about that.`
+        : `About your order at ${o.shop}.`;
+  }
+}
+
+const refundMail: WriteMail = async (context, about) => {
+  const { trx } = context;
+  // A refund that came back is known by its own row.
+  const byRow = about.refundId
+    ? await trx.selectFrom("refund").selectAll().where("id", "=", about.refundId).executeTakeFirst()
+    : undefined;
+  const order = await oneOrder(context, about.orderId ?? byRow?.order_id);
+  if (!order?.email) return [];
+  const o = await forCustomer(context, order);
+  const base = {
+    to: order.email,
+    orderId: order.id,
+    timeZone: order.timeZone,
+    atOnce: true as const,
+  };
+  if (byRow && about.failed) {
+    return [
+      {
+        ...base,
+        key: `refund_failed:${byRow.id}`,
+        mail: mails.refund(o, {
+          amountCents: byRow.amount_cents,
+          card: cardName(order),
+          why: "",
+          on: o.today,
+          cameBack: true,
+        }),
+      },
+    ];
+  }
+  // A new bag was free, so its money comes from the order that was paid.
+  const first = await trx
+    .selectFrom("orders")
+    .select("replaces_order_id")
+    .where("id", "=", order.id)
+    .executeTakeFirst();
+  let query = trx
+    .selectFrom("refund")
+    .selectAll()
+    .where("order_id", "=", first?.replaces_order_id ?? order.id)
+    .where("status", "!=", "failed");
+  if (about.reportId) query = query.where("problem_report_id", "=", about.reportId);
+  const rows = await query.orderBy("created_at", "desc").execute();
+  const last = rows[0];
+  if (!last) return [];
+  // The bags and postage that was paid later are two rows of one minute.
+  const together = rows.filter((r) => Math.abs(r.created_at.getTime() - last.created_at.getTime()) < 1000);
+  const amount = together.reduce((n, r) => n + r.amount_cents, 0);
+  const report = about.reportId ? await reportOf(context, about.reportId) : undefined;
+  return [
+    {
+      ...base,
+      key: `refund:${last.id}`,
+      mail: mails.refund(o, {
+        amountCents: amount,
+        card: cardName(order),
+        why: report?.answer ?? whyRefund(order, about, report?.reason ?? null),
+        on: localTime(last.created_at, order.timeZone).day,
+      }),
+    },
+  ];
+};
+
+const reportGot = toCustomer(
+  (about) => `report_got:${about.reportId}:${about.look ?? "1"}`,
+  (context, about) => async (o, raw) => {
+    const r = await reportOf(context, about.reportId);
+    if (!r) return null;
+    return mails.reportGot(o, {
+      kind: r.reason,
+      url: await linkTo(context, raw, `/report/${r.id}`),
+      second: about.look === "2",
+      shopUntil: r.status === "waits_for_shop" ? (r.shop_answer_by?.toISOString() ?? null) : null,
+    });
+  },
+  { atOnce: true },
+);
+
+const problemSolved = toCustomer(
+  (about, o) => `problem_solved:${about.reportId ?? about.stopId}:${o.id}:${about.at ?? ""}`,
+  (context, about) => async (o, raw) => {
+    const r = about.reportId ? await reportOf(context, about.reportId) : undefined;
+    const bag = await context.trx
+      .selectFrom("orders as n")
+      .leftJoin("roast as x", "x.id", "n.roast_id")
+      .select(["n.id", "n.number", "n.roast_date", "x.pickup_from", "n.arrives_from", "n.arrives_until"])
+      .where(
+        about.stopId ? "n.replaces_stop_id" : "n.replaces_report_id",
+        "=",
+        about.stopId ?? about.reportId ?? "",
+      )
+      .where("n.checkout_id", "=", raw.checkoutId)
+      .where("n.status", "!=", "cancelled")
+      .orderBy("n.created_at", "desc")
+      .limit(1)
+      .executeTakeFirst();
+    const unsafe =
+      about.stopId || ["bad_smell_or_mold", "foreign_object", "felt_ill"].includes(r?.reason ?? "");
+    const nothingThere = ["late", "not_here", "not_found", "given_to_someone_else", "missing_bag"].includes(
+      r?.reason ?? "",
+    );
+    return mails.problemSolved(o, {
+      answer: r?.answer ?? null,
+      firstBag: unsafe ? "throw_away" : nothingThere ? "none" : "keep",
+      newBag: bag
+        ? {
+            number: bag.number,
+            roastOn: bag.roast_date,
+            pickupFrom: raw.get === "pickup" ? (bag.pickup_from?.toISOString() ?? null) : null,
+            arrives:
+              bag.arrives_from && bag.arrives_until
+                ? { from: bag.arrives_from, until: bag.arrives_until }
+                : null,
+            url: await linkTo(context, { ...raw, number: bag.number }),
+          }
+        : null,
+    });
+  },
+  { atOnce: true },
+);
+
+/** The closest coffee they can have now, from any roaster they bought from. */
+async function suggestFor(
+  { trx, now, config }: MailContext,
+  o: OrderForMail,
+  off: string | undefined,
+): Promise<{ readonly name: string; readonly url: string } | null> {
+  const wanted = off && off in TASTE_INSTEAD ? TASTE_INSTEAD[off as keyof typeof TASTE_INSTEAD] : null;
+  const shops = await trx
+    .selectFrom("orders as x")
+    .innerJoin("checkout as c", "c.id", "x.checkout_id")
+    .select("x.roastery_id")
+    .distinct()
+    .where((e) => (o.userId ? e("c.user_id", "=", o.userId) : e("c.guest_email", "=", o.email ?? "")))
+    .execute();
+  const menu = await loadMenu(trx, now, { roasteryIds: shops.map((s) => s.roastery_id) });
+  const had = o.bags.map((b) => b.productId);
+  const good = (c: MenuCoffee) =>
+    !had.includes(c.id) &&
+    c.shop.takesOrders &&
+    c.roasts.length > 0 &&
+    (wanted === null || (c.taste !== null && wanted.includes(c.taste)));
+  const found = menu.find(good);
+  return found
+    ? {
+        name: found.name,
+        url: `${config.webUrl}/${found.shop.market.slug}/coffee/${found.shop.slug}/${found.slug}`,
+      }
+    : null;
+}
+
+const saidNo = toCustomer(
+  (about) => `said_no:${about.reportId}:${about.at ?? ""}`,
+  (context, about) => async (o, raw) => {
+    const r = await reportOf(context, about.reportId);
+    if (r?.status !== "declined") return null;
+    const answers = r.answers as unknown as Record<string, string>;
+    return mails.saidNo(o, {
+      coffee: r.coffee ?? o.bags[0]?.name ?? "order",
+      answer: r.answer,
+      tasteRefundOn: answers.before ?? null,
+      suggest: r.reason === "not_my_taste" ? await suggestFor(context, raw, answers.off) : null,
+      againUrl: r.second_look_at ? null : await linkTo(context, raw, `/report/${r.id}/again`),
+    });
+  },
+);
+
+const bagFound = toCustomer(
+  (about) => `bag_found:${about.reportId}`,
+  (context, about) => async (o) => {
+    const r = await reportOf(context, about.reportId);
+    return mails.bagFound(o, { shopWrote: r?.shop_note ?? null });
+  },
+  { atOnce: true },
+);
+
+// ---- A stopped roast --------------------------------------------------------------------------------
+
+async function stoppedFor(context: MailContext, about: About, order: OrderForMail) {
+  const { trx, now, clock, secrets } = context;
+  const s = await trx
+    .selectFrom("batch_stop as s")
+    .innerJoin("product as p", "p.id", "s.product_id")
+    .leftJoin("auth_user as u", "u.id", "s.actor")
+    .selectAll("s")
+    .select(["p.name as coffee", "u.name as signed"])
+    .where("s.id", "=", about.stopId ?? "")
+    .executeTakeFirst();
+  const mine = await trx
+    .selectFrom("batch_stop_order")
+    .select(["choice", "read_at"])
+    .where("batch_stop_id", "=", about.stopId ?? "")
+    .where("order_id", "=", order.id)
+    .executeTakeFirst();
+  if (!s?.choose_by || !mine || mine.choice !== null || s.reopened_at || (about.again && mine.read_at))
+    return null;
+  const tx = makeTx(trx, SYSTEM, clock, secrets);
+  const record = await tx.orders.get({ id: order.id });
+  const bad = record.items.filter((i) => i.productId === s.product_id && i.roastedOn === s.roasted_on);
+  const [first] = bad;
+  const money = await moneyForCoffee(
+    tx,
+    record,
+    cents(bad.reduce((n, i) => n + i.price * i.quantity, 0)),
+    bad.length === record.items.length,
+  );
+  const plan = first ? await newBagFor(tx, record, { item: first, bags: first.quantity }, now) : null;
+  return {
+    coffee: s.coffee,
+    roastedOn: s.roasted_on,
+    message: s.message,
+    signed: s.signed ? w.firstName(s.signed) : order.shop,
+    refundCents: money.amount as number,
+    chooseBy: s.choose_by,
+    canHaveNewBag: plan !== null,
+    url: await linkTo(context, order, `/stopped/${s.id}`),
+  };
+}
+
+const doNotDrink = toCustomer(
+  (about, o) => `do_not_drink:${about.stopId}:${o.id}:${about.again ?? "first"}`,
+  (context, about) => async (o, raw) => {
+    const s = await stoppedFor(context, about, raw);
+    return s && mails.doNotDrink(o, { ...s, moneyOn: s.chooseBy });
+  },
+  { atOnce: true },
+);
+
+const batchNotRight = toCustomer(
+  (about, o) => `batch_not_right:${about.stopId}:${o.id}:${about.again ?? "first"}`,
+  (context, about) => async (o, raw) => {
+    const s = await stoppedFor(context, about, raw);
+    return s && mails.batchNotRight(o, s);
+  },
+);
+
+// ---- Talking with us --------------------------------------------------------------------------------
+
+const talkMail =
+  (author: "us" | "roastery"): WriteMail =>
+  async (context, about): Promise<Outgoing[]> => {
+    const { trx, config } = context;
+    const t = await trx
+      .selectFrom("support_thread as t")
+      .leftJoin("auth_user as u", "u.id", "t.user_id")
+      .selectAll("t")
+      .select("u.email as user_email")
+      .where("t.id", "=", about.talkId ?? "")
+      .executeTakeFirst();
+    const line = await trx
+      .selectFrom("support_message")
+      .select(["id", "body"])
+      .where("thread_id", "=", about.talkId ?? "")
+      .where("author", "=", author)
+      .orderBy("id", "desc")
+      .limit(1)
+      .executeTakeFirst();
+    const to = t?.user_email ?? t?.email;
+    if (!t || !line || !to) return [];
+    const order = t.order_id ? await oneOrder(context, t.order_id) : null;
+    const url = order ? await linkTo(context, order, "/talk") : `${config.webUrl}/help/talk`;
+    const base = {
+      to,
+      key: `${author}_wrote:${line.id}`,
+      atOnce: true as const,
+      timeZone: order?.timeZone ?? "America/Chicago",
+      ...(order ? { orderId: order.id } : {}),
+    };
+    if (author === "roastery") {
+      return order
+        ? [{ ...base, mail: mails.lineFromShop(inMail(order, context), { body: line.body, url }) }]
+        : [];
+    }
+    return [
+      {
+        ...base,
+        mail: mails.ourAnswer({
+          body: line.body,
+          url,
+          about: order ? `your order ${order.number}` : "your question",
+        }),
+      },
+    ];
+  };
+
+export const problemMails = {
+  refund: refundMail,
+  report_got: reportGot,
+  problem_solved: problemSolved,
+  said_no: saidNo,
+  bag_found: bagFound,
+  do_not_drink: doNotDrink,
+  batch_not_right: batchNotRight,
+  our_answer: talkMail("us"),
+  line_from_shop: talkMail("roastery"),
+} satisfies Record<string, WriteMail>;

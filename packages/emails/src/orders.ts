@@ -33,6 +33,8 @@ export interface OrderInMail {
   readonly name: string;
   readonly code: string;
   readonly url: string;
+  /** When the first coffee in it tastes best. */
+  readonly best?: { readonly from: string; readonly until: string } | null;
 }
 
 /** "12 oz, whole bean", "12 oz × 2, drip" */
@@ -161,5 +163,477 @@ export function shopNewOrder(
       { button: "Open today", to: d.todayUrl },
     ],
     foot: `Prefer one email a day? [Change it](${d.settingsUrl})`,
+  };
+}
+
+const names = (o: OrderInMail): string => w.list(o.bags.map((b) => b.name));
+const shopShort = (o: OrderInMail): string => w.shortShop(o.shop);
+const picture = (o: OrderInMail) =>
+  o.bags[0]?.photo ? [{ photo: o.bags[0].photo, alt: `Bag of ${o.bags[0].name}` }] : [];
+const place = (o: OrderInMail): string => `${o.shop}, ${o.address}`;
+const directionsTo = (o: OrderInMail) => ({ button: "Directions", to: w.directions(place(o)) });
+const best = (o: OrderInMail): string | null => (o.best ? w.days(o.best.from, o.best.until) : null);
+const isAre = (o: OrderInMail): string => (o.bags.length > 1 ? "are" : "is");
+
+/** 5.3 */
+export function justRoasted(o: OrderInMail): Mail {
+  const on = o.roastedOn ?? o.today;
+  const next =
+    o.get === "shipping"
+      ? o.arrives
+        ? ` It leaves with the mail and arrives ${w.days(o.arrives.from, o.arrives.until)}.`
+        : ""
+      : o.pickupFrom
+        ? ` It rests and is ready ${w.deadline(o.pickupFrom, o.timeZone, o.today).replace(/, (?=\d)/, " from ")}.`
+        : "";
+  return {
+    subject: `Your ${names(o)} ${o.bags.length > 1 ? "were" : "was"} roasted ${on === o.today ? "today" : w.day(on, o.today)}`,
+    blocks: [
+      ...picture(o),
+      { title: on === o.today ? "Roasted this morning." : "Just roasted." },
+      { text: `${o.shop} roasted your coffee on ${w.day(on, o.today)}.${next}` },
+      ...(best(o) ? [{ small: `It tastes best from ${best(o)}.` }] : []),
+    ],
+  };
+}
+
+/** 5.5 */
+export function pickedUp(o: OrderInMail, d: { readonly at: string; readonly notMeUrl: string }): Mail {
+  const at = w.time(d.at, o.timeZone);
+  return {
+    subject: `Picked up at ${at}`,
+    blocks: [
+      { title: `Your coffee was picked up at ${at}.` },
+      {
+        text: `${o.shop} handed over ${w.list(o.bags.map((b) => `${b.name}, ${b.size}${b.quantity > 1 ? ` × ${b.quantity}` : ""}`))}, on ${w.day(w.dayAt(d.at, o.timeZone), o.today)}. Enjoy it.`,
+      },
+      { button: "That was not me", to: d.notMeUrl, quiet: true },
+      { small: "Tell us within 14 days and we look into it." },
+    ],
+  };
+}
+
+/** 5.6 */
+export function stillWaiting(
+  o: OrderInMail,
+  d: { readonly readyOn: string; readonly shipCents: number | null },
+): Mail {
+  const until = o.holdUntil ? w.day(o.holdUntil, o.today) : "";
+  return {
+    subject: `Your coffee is waiting until ${until}`,
+    blocks: [
+      { title: `Your coffee is still at ${shopShort(o)}.` },
+      {
+        text: `It has been ready since ${w.day(d.readyOn, o.today)}. ${shopShort(o)} holds it until ${until}, then the order closes without a refund.`,
+      },
+      directionsTo(o),
+      ...(d.shipCents === null
+        ? []
+        : [
+            {
+              button: `Ship it to me instead · ${w.usd(d.shipCents)}`,
+              to: `${o.url}/ship`,
+              quiet: true,
+            } as const,
+          ]),
+    ],
+  };
+}
+
+/** 5.36 */
+export function lastDay(
+  o: OrderInMail,
+  d: { readonly readyOn: string; readonly closes: string; readonly shipCents: number | null },
+): Mail {
+  return {
+    subject: `Today is the last day for your ${names(o)}`,
+    blocks: [
+      { title: "Today is the last day." },
+      {
+        text: `${shopShort(o)} has held your coffee since ${w.day(d.readyOn, o.today)}. After ${d.closes} today the order closes without a refund. The bag then waits one more week: come by, or have it shipped once.`,
+      },
+      directionsTo(o),
+      ...(d.shipCents === null
+        ? []
+        : [{ button: `Ship it to me, ${w.usd(d.shipCents)}`, to: `${o.url}/ship`, quiet: true } as const]),
+    ],
+  };
+}
+
+/** 5.7 */
+export function shipped(
+  o: OrderInMail,
+  d: { readonly at: string; readonly trackingUrl: string | null },
+): Mail {
+  const arrives = o.arrives;
+  const title = arrives
+    ? arrives.from === arrives.until
+      ? `Arrives ${w.day(arrives.from, o.today)}.`
+      : `Arrives ${w.day(arrives.from, o.today)} or ${w.day(arrives.until, o.today)}.`
+    : "On its way.";
+  const roasted = o.roastedOn
+    ? o.roastedOn === o.today
+      ? "roasted it this morning"
+      : `roasted it on ${w.day(o.roastedOn, o.today)}`
+    : "packed it";
+  return {
+    subject: `Your ${names(o)} ${isAre(o)} on ${o.bags.length > 1 ? "their" : "its"} way`,
+    blocks: [
+      ...picture(o),
+      { title },
+      { text: `${o.shop} ${roasted} and handed it to USPS at ${w.time(d.at, o.timeZone)}.` },
+      { button: "Track the package", to: o.url },
+    ],
+  };
+}
+
+/** 5.46 */
+export function delivered(
+  o: OrderInMail,
+  d: { readonly at: string; readonly note: string | null; readonly missingUrl: string },
+): Mail {
+  const on = w.dayAt(d.at, o.timeZone);
+  const wait = o.best ? Math.round((Date.parse(o.best.from) - Date.parse(on)) / 86_400_000) : 0;
+  return {
+    subject: `Your ${names(o)} ${isAre(o)} at your door`,
+    blocks: [
+      ...picture(o),
+      { title: `Delivered at ${w.time(d.at, o.timeZone)}.` },
+      {
+        text: `${d.note ? `${w.sentence(d.note)}. ` : ""}${
+          o.best && wait > 0
+            ? `It tastes best from ${w.monthDay(o.best.from)}, so give it ${wait === 1 ? "a day" : `${w.numberWord(wait)} days`}.`
+            : "It is ready to brew."
+        }`,
+      },
+      { button: "It is not here", to: d.missingUrl, quiet: true },
+    ],
+  };
+}
+
+/** 5.47. With `choose` it is three days late, and they decide. */
+export function boxLate(
+  o: OrderInMail,
+  d: { readonly on: string | null; readonly chooseFrom: string; readonly choose: boolean },
+): Mail {
+  if (d.choose) {
+    return {
+      subject: `Your ${names(o)} ${isAre(o)} three days late`,
+      blocks: [
+        { title: "You do not have to wait any longer." },
+        {
+          text: "USPS has not brought your box yet. We are looking for it. You choose: your money back, a new bag, or a few more days. If the box still turns up, it is yours.",
+        },
+        { button: "Choose", to: o.url },
+      ],
+    };
+  }
+  const late =
+    d.on && o.arrives ? Math.round((Date.parse(d.on) - Date.parse(o.arrives.until)) / 86_400_000) : 1;
+  return {
+    subject: `Your ${names(o)} ${isAre(o)} ${late === 1 ? "a day" : `${w.numberWord(late)} days`} late`,
+    blocks: [
+      { title: d.on ? `It comes on ${w.weekdayName(d.on)} now.` : "It takes a little longer." },
+      {
+        text: `USPS moved it from ${w.weekdayName(o.arrives?.until ?? o.today)}. The coffee is fine, it rests for a week after roasting anyway. If it is not here by ${w.day(d.chooseFrom, o.today)}, [you choose](${o.url}): new bags or your money back.`,
+      },
+      { button: "See where it is", to: o.url },
+    ],
+  };
+}
+
+/** 5.48 */
+export function boxBack(
+  o: OrderInMail,
+  d: { readonly note: string | null; readonly theirMistake: boolean; readonly answerBy: string },
+): Mail {
+  const until = w.day(w.dayAt(d.answerBy, o.timeZone), o.today);
+  return {
+    subject: "USPS could not deliver your coffee",
+    blocks: [
+      { title: "Your box is going back." },
+      {
+        text: d.theirMistake
+          ? `USPS is sending it back to ${shopShort(o)}, and the address was not the reason. We send it again for free, or you get your money back. If we do not hear from you by ${until}, it waits for you at the shop for 7 days.`
+          : `USPS says: ${w.sentence(d.note ?? "the address is not complete")}. Maybe the apartment number is missing. Fix the address and we send it again, or pick it up for free. If we do not hear from you by ${until}, it waits for you there for 7 days.`,
+      },
+      { button: "Choose", to: o.url },
+    ],
+  };
+}
+
+/** 5.8. Why it goes back stands in `why`, one sentence. */
+export function refund(
+  o: OrderInMail,
+  d: {
+    readonly amountCents: number;
+    readonly card: string | null;
+    readonly why: string;
+    readonly on: string;
+    /** The card is closed: we pay it another way. */
+    readonly cameBack?: boolean;
+  },
+): Mail {
+  const amount = w.usd(d.amountCents);
+  if (d.cameBack) {
+    return {
+      subject: `Your ${amount} did not reach the card`,
+      blocks: [
+        { title: `${amount} is still yours.` },
+        {
+          text: `We sent it to ${d.card ?? "your card"}, and the bank sent it back. The card may be closed. Answer this email and tell us how you want it: a check, or another card. We write to you today.`,
+        },
+      ],
+    };
+  }
+  return {
+    subject: `We refunded ${amount}`,
+    blocks: [
+      { title: `${amount} is on its way back.` },
+      { text: `${d.why} The money goes to ${d.card ?? "your card"} in 5 to 10 days.` },
+      {
+        facts: [
+          ["Order", o.number],
+          ["Refunded", amount],
+          ["Date", w.dayWithYear(d.on)],
+        ],
+      },
+    ],
+  };
+}
+
+/** 5.16 */
+export function orderCancelled(
+  o: OrderInMail,
+  d: {
+    readonly amountCents: number;
+    readonly card: string | null;
+    readonly others: readonly string[];
+    readonly ordersUrl: string;
+  },
+): Mail {
+  const rest =
+    d.others.length > 0
+      ? ` Your ${w.list(d.others.map(w.shortShop))} ${d.others.length > 1 ? "orders are" : "order is"} not affected.`
+      : "";
+  return {
+    subject: `Your ${shopShort(o)} order is cancelled`,
+    blocks: [
+      { title: d.amountCents > 0 ? "Cancelled, and refunded." : "Cancelled." },
+      {
+        text: `${d.amountCents > 0 ? `${w.usd(d.amountCents)} goes back to ${d.card ?? "your card"} in 5 to 10 days.` : "Nothing was paid for it."}${rest}`,
+      },
+      { button: "See my orders", to: d.ordersUrl, quiet: true },
+    ],
+  };
+}
+
+/** 5.17 */
+export function cannotMake(
+  o: OrderInMail,
+  d: {
+    readonly shopSays: string;
+    readonly nextRoast: string | null;
+    readonly swap: string | null;
+    readonly answerBy: string;
+  },
+): Mail {
+  const ways = [
+    ...(d.nextRoast ? [`wait for ${w.day(d.nextRoast, o.today)}`] : []),
+    ...(d.swap ? [`swap it for ${d.swap}`] : []),
+    "take a full refund",
+  ];
+  return {
+    subject: `Your ${names(o)} missed the roast`,
+    blocks: [
+      ...picture(o),
+      { title: ways.length > 1 ? "It missed the roast. Pick what works." : "It missed the roast." },
+      {
+        text: `${d.shopSays} ${w.sentence(w.list(ways, "or"))}. If you do nothing, we refund you on ${w.deadline(d.answerBy, o.timeZone, o.today).replace(/, (?=\d)/, " at ")}.`,
+      },
+      { button: "Choose", to: o.url },
+    ],
+  };
+}
+
+/** 5.38. The second time nobody is silent: without a yes the money goes back. */
+export function roastMoved(
+  o: OrderInMail,
+  d: {
+    readonly from: string;
+    readonly shopSays: string;
+    readonly answerBy: string;
+    readonly second: boolean;
+  },
+): Mail {
+  const to = o.roastOn ?? o.today;
+  const daysLater = Math.round((Date.parse(to) - Date.parse(d.from)) / 86_400_000);
+  const ready = o.pickupFrom ? ` and is ready ${w.day(w.dayAt(o.pickupFrom, o.timeZone), o.today)}` : "";
+  const until = w.deadline(d.answerBy, o.timeZone, o.today);
+  return {
+    subject: d.second
+      ? `Say yes by ${until}, or your money goes back`
+      : `Your coffee roasts ${w.weekdayName(to)} instead`,
+    blocks: [
+      {
+        title: d.second
+          ? "It moved again. Is that still fine?"
+          : daysLater > 0
+            ? `It moved ${daysLater === 1 ? "one day" : `${w.numberWord(daysLater)} days`}.`
+            : "It roasts earlier.",
+      },
+      {
+        text: `${d.shopSays} Your ${names(o)} now ${o.bags.length > 1 ? "roast" : "roasts"} ${w.day(to, o.today)}${o.get === "pickup" ? ready : o.arrives ? ` and arrives ${w.days(o.arrives.from, o.arrives.until)}` : ""}. If that does not work, take a full refund.`,
+      },
+      { button: "That is fine", to: `${o.url}?answer=new_day` },
+      { button: "Refund me", to: `${o.url}?answer=refund`, quiet: true },
+      {
+        small: d.second
+          ? `This is the second time, so we need your yes. Without it your money goes back by itself on ${until}.`
+          : `If we hear nothing, ${w.weekdayName(to)} it is. Should the day move a second time, we need your yes. Without it your money goes back by itself.`,
+      },
+    ],
+  };
+}
+
+/** Looks like 5.38: the shop is a day late and did not answer us. */
+export function notReady(o: OrderInMail, d: { readonly answerBy: string; readonly second: boolean }): Mail {
+  const until = w.deadline(d.answerBy, o.timeZone, o.today);
+  return {
+    subject: `Your ${shopShort(o)} order is late. You choose`,
+    blocks: [
+      { title: "It is still not ready." },
+      {
+        text: `We asked ${o.shop} twice and heard nothing. Sorry! You can wait a little longer, or take all your money back now.`,
+      },
+      { button: "I wait", to: `${o.url}?answer=wait` },
+      { button: "Refund me", to: `${o.url}?answer=refund`, quiet: true },
+      {
+        small: d.second
+          ? `Without an answer your money goes back by itself on ${until}.`
+          : "If we hear nothing, we ask you once more in four days.",
+      },
+    ],
+  };
+}
+
+/** 5.45. `what` says what is different: the grind, the name, or how it gets to them. */
+export function orderChanged(
+  o: OrderInMail,
+  d: { readonly what: readonly string[]; readonly postageCents: number | null },
+): Mail {
+  const to = o.get === "pickup" ? "Pick up" : "Arrives";
+  const day =
+    o.get === "pickup"
+      ? o.pickupFrom
+        ? `From ${w.dayAndTime(o.pickupFrom, o.timeZone, o.today)}`
+        : "Now"
+      : o.arrives
+        ? w.days(o.arrives.from, o.arrives.until)
+        : "Soon";
+  const ships = d.what.includes("ship");
+  const again = d.what.includes("next_roast") || d.what.includes("swap");
+  return {
+    subject: ships
+      ? `Your ${shopShort(o)} order comes by mail`
+      : d.what.includes("pickup")
+        ? `Your ${shopShort(o)} order is a pickup now`
+        : `Your ${shopShort(o)} order is changed`,
+    blocks: [
+      { title: ships ? "It comes to you." : again ? "The next roast has it." : "Changed." },
+      {
+        facts: [
+          ["Coffee", o.bags.map((b) => b.name).join("\n")],
+          ["Grind", [...new Set(o.bags.map((b) => w.sentence(w.grind(b.grind))))].join(", ")],
+          ...(again && o.roastOn ? ([["Roasts", w.day(o.roastOn, o.today)]] as const) : []),
+          ...(o.get === "pickup" ? ([["Name", o.name]] as const) : []),
+          [to, day],
+          ...(d.postageCents === null ? [] : ([["Postage", w.usd(d.postageCents)]] as const)),
+        ],
+      },
+      ...(o.changeUntil && Date.parse(o.changeUntil) > Date.parse(`${o.today}T00:00:00Z`) && !ships
+        ? [{ text: `You can change it again until ${w.deadline(o.changeUntil, o.timeZone, o.today)}.` }]
+        : []),
+      { button: "See the order", to: o.url, quiet: true },
+    ],
+  };
+}
+
+/** 5.37. To the friend: the place, the hours and the code. Nothing about the money. */
+export function friendPicksUp(o: OrderInMail): Mail {
+  const from = w.firstName(o.name);
+  const bags = o.bags.reduce((n, b) => n + b.quantity, 0);
+  const until = o.holdUntil
+    ? ` until ${w.day(o.holdUntil, o.today)}`
+    : o.pickupFrom
+      ? ` from ${w.dayAndTime(o.pickupFrom, o.timeZone, o.today)}`
+      : "";
+  return {
+    subject: `${from} asked you to pick up some coffee`,
+    blocks: [
+      { title: `A small favor from ${from}.` },
+      {
+        text: `Pick up ${bags === 1 ? "one bag" : `${w.numberWord(bags)} bags`} at ${o.shop}, ${o.address}${until}. Say the name ${o.name} or show this code.`,
+      },
+      { code: o.code },
+      { facts: [["Open", w.openingHours(o.hours).join("\n")]] },
+      directionsTo(o),
+    ],
+  };
+}
+
+/** 5.30. One button for each payment. */
+export function findOrder(d: {
+  readonly payments: readonly {
+    readonly number: string;
+    readonly shops: readonly string[];
+    readonly url: string;
+  }[];
+}): Mail {
+  const one = d.payments.length === 1 ? d.payments[0] : undefined;
+  return {
+    subject: one ? "Your Hereabouts order" : "Your Hereabouts orders",
+    blocks: [
+      { title: one ? "Here is your order." : "Here are your orders." },
+      {
+        text: one
+          ? `You asked for a link to order ${one.number}. It works for 24 hours.`
+          : "You asked for links to your orders. They work for 24 hours.",
+      },
+      ...d.payments.map((p, i) => ({
+        button: one ? "Open my order" : `${p.number}, ${w.list(p.shops.map(w.shortShop))}`,
+        to: p.url,
+        quiet: i > 0,
+      })),
+    ],
+  };
+}
+
+/** 5.11. Once for each coffee, a week after they first have it. */
+export function buyItAgain(
+  o: OrderInMail,
+  d: {
+    readonly coffee: string;
+    readonly photo: string | null;
+    readonly yesUrl: string;
+    readonly noUrl: string;
+    readonly again: { readonly cents: number; readonly url: string } | null;
+  },
+): Mail {
+  return {
+    subject: `One question about your ${d.coffee}`,
+    blocks: [
+      ...(d.photo ? [{ photo: d.photo, alt: `Bag of ${d.coffee}` }] : []),
+      { title: "Would you buy it again?" },
+      {
+        buttons: [
+          { label: "Yes", to: d.yesUrl },
+          { label: "Not really", to: d.noUrl },
+        ],
+      },
+      ...(d.again ? [{ button: `Reorder · ${w.price(d.again.cents)}`, to: d.again.url }] : []),
+    ],
+    why: "We ask once for each coffee, a week after you first have it.",
+    foot: `From your order ${o.number} at ${o.shop}.`,
   };
 }

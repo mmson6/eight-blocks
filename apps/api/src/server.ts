@@ -2,7 +2,7 @@ import cookie from "@fastify/cookie";
 import swagger from "@fastify/swagger";
 import type { App } from "@hereabouts/backend";
 import { codeForStatus, ERROR_STATUS, type ErrorCode, type ErrorResponse } from "@hereabouts/contracts";
-import { HelperSilent, PricingConfigError, Refused, type RefusedCode } from "@hereabouts/core";
+import { HelperSilent, LARGEST_FILE, PricingConfigError, Refused, type RefusedCode } from "@hereabouts/core";
 import Fastify, {
   type FastifyBaseLogger,
   type FastifyError,
@@ -22,6 +22,7 @@ import { buyingRoutes } from "./routes/buying";
 import { findingRoutes } from "./routes/finding";
 import { machineRoutes } from "./routes/machines";
 import { opsRoutes } from "./routes/ops";
+import { orderRoutes } from "./routes/orders";
 
 declare module "fastify" {
   interface FastifyInstance {
@@ -80,6 +81,13 @@ export async function buildServer({ app, close, logger }: BuildServerOptions) {
   // "Unsubscribe" in a mail program sends a form (RFC 8058). What is in it does not matter to us.
   server.addContentTypeParser("application/x-www-form-urlencoded", { parseAs: "string" }, (_r, _t, done) =>
     done(null, {}),
+  );
+
+  // A picture is the body itself. It is read as it is, and never larger than we take.
+  server.addContentTypeParser(
+    /^(image\/|application\/octet-stream)/,
+    { parseAs: "buffer", bodyLimit: LARGEST_FILE },
+    (_request, bytes, done) => done(null, bytes),
   );
 
   await server.register(cookie, { secret: app.config.authSecret });
@@ -163,6 +171,7 @@ export async function buildServer({ app, close, logger }: BuildServerOptions) {
   findingRoutes(open, app);
   accountRoutes(open, app);
   buyingRoutes(open, app);
+  orderRoutes(open, app);
 
   server.get("/openapi.json", { schema: { hide: true } }, () => server.swagger());
   server.addHook("onClose", close);

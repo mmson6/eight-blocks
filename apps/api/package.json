@@ -10,7 +10,6 @@
     "dev": "tsx watch --env-file-if-exists=../../.env src/main.ts",
     "start": "tsx src/main.ts",
     "typecheck": "tsc --noEmit",
-    "test": "vitest run",
     "openapi": "tsx src/write-openapi.ts"
   },
   "dependencies": {
@@ -27,10 +26,7 @@
     "zod": "catalog:"
   },
   "devDependencies": {
-    "@hereabouts/testing": "workspace:*",
     "@types/node": "catalog:",
-    "better-auth": "1.7.32",
-    "typescript": "catalog:",
-    "vitest": "catalog:"
+    "typescript": "catalog:"
   }
 }

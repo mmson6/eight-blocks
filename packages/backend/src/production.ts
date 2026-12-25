@@ -1,10 +1,13 @@
 import {
   createDatabase,
   makeEasyPostLabels,
+  makePictures,
   makePostgresFeePlanReader,
+  makeR2Files,
   makeResendMailbox,
   makeSecrets,
   makeStripePayments,
+  makeWebhookAlarm,
   systemClock,
 } from "@hereabouts/adapters";
 import type { Config } from "./config";
@@ -12,13 +15,15 @@ import type { Outside } from "./container";
 
 /** The real ones. Something that is missing stops the start and is named, so no order meets a gap. */
 export function productionOutside(config: Config): Outside {
-  const { stripe, easypost, resend } = config;
+  const { stripe, easypost, resend, r2, alarmUrl } = config;
   const missing = [
     stripe ? null : "STRIPE_SECRET_KEY, STRIPE_PUBLISHABLE_KEY, STRIPE_WEBHOOK_SECRET",
     easypost ? null : "EASYPOST_API_KEY, EASYPOST_WEBHOOK_SECRET",
     resend ? null : "RESEND_API_KEY",
+    r2 ? null : "R2_ACCOUNT_ID, R2_ACCESS_KEY_ID, R2_SECRET_ACCESS_KEY",
+    alarmUrl ? null : "ALARM_URL",
   ].filter((x) => x !== null);
-  if (!stripe || !easypost || !resend) {
+  if (!stripe || !easypost || !resend || !r2 || !alarmUrl) {
     throw new Error(
       `These settings are missing: ${missing.join("; ")}. docs/NEEDS_MIKE.md says where they come from`,
     );
@@ -33,6 +38,9 @@ export function productionOutside(config: Config): Outside {
     payments: makeStripePayments(stripe),
     labels: makeEasyPostLabels(easypost),
     mailbox: makeResendMailbox({ key: resend, from: config.mail.from }),
+    files: makeR2Files({ ...r2, publicUrl: config.filesUrl }),
+    pictures: makePictures(),
+    alarm: makeWebhookAlarm(alarmUrl),
     signInPlugins: undefined,
   };
 }

@@ -1,0 +1,126 @@
+// Words about an order that a page and an email both say. docs/WORDS.md holds the rules behind them.
+
+/** What went wrong, as a title: "The wrong grind". */
+export const PROBLEMS = {
+  late: "Your box is late",
+  not_here: "It says delivered, but it is not here",
+  damaged_box: "The box was damaged",
+  came_back_address: "The box came back",
+  came_back_carrier: "The box came back",
+  shop_closed: "The door was closed",
+  not_ready: "It was not ready",
+  not_found: "They could not find your bag",
+  given_to_someone_else: "Somebody else picked it up",
+  wrong_coffee: "The wrong coffee",
+  wrong_grind: "The wrong grind",
+  missing_bag: "A bag is missing",
+  too_little: "Too little coffee in the bag",
+  torn_bag: "The bag was torn or open",
+  old_date: "The roast date is older than promised",
+  burnt_or_stale: "It tastes burnt or stale",
+  bad_smell_or_mold: "It smells of mold",
+  foreign_object: "Something was in the bag",
+  not_my_taste: "Not your taste",
+  felt_ill: "Somebody felt ill",
+  charged_twice: "Charged twice",
+  refund_missing: "A refund that did not arrive",
+  discount_missing: "The first-order discount was missing",
+} as const;
+export type ProblemWord = keyof typeof PROBLEMS;
+export const problem = (kind: string): string => PROBLEMS[kind as ProblemWord] ?? kind;
+
+/** The same as part of a sentence: "You told us about HB-1042-B: the wrong grind." */
+export const problemInText = (kind: string): string => {
+  const words = problem(kind).replace(/^Your /, "your ");
+  return words.charAt(0).toLowerCase() + words.slice(1);
+};
+
+/** The same from the side of the shop, short enough for a list (Web 14.1). */
+export const PROBLEMS_AT_SHOP: Readonly<Record<string, string>> = {
+  late: "Three days late",
+  not_here: "Delivered, but not there",
+  damaged_box: "Box was damaged",
+  shop_closed: "Door was closed",
+  not_ready: "Was not ready",
+  not_found: "Bag was not found",
+  given_to_someone_else: "Somebody else picked it up",
+  wrong_coffee: "Wrong coffee",
+  wrong_grind: "Wrong grind",
+  missing_bag: "A bag was missing",
+  too_little: "Too little in the bag",
+  torn_bag: "Bag leaked or torn",
+  old_date: "Older than promised",
+  burnt_or_stale: "Tasted burnt or stale",
+  bad_smell_or_mold: "Smelled of mold",
+  foreign_object: "Something in the bag",
+  felt_ill: "Somebody felt ill",
+};
+
+/** What a tip says (Web 3.30, App 5.40). `best` is its first good day, already written out. */
+export const tip = (
+  key: string,
+  o: { readonly best?: string | null; readonly openedEarly?: string | null } = {},
+): { readonly title: string; readonly text: string } =>
+  ({
+    grind_finer: {
+      title: "Grind finer",
+      text: "One or two steps. Sour coffee is mostly coffee that ran through too fast.",
+    },
+    hotter_water: { title: "Hotter water", text: "Just off the boil. Below 195°F it stays sour." },
+    wait: {
+      title: "Wait",
+      text: `This bag is at its best from ${o.best ?? "next week"}.${o.openedEarly ? ` You opened it ${o.openedEarly} early.` : ""}`,
+    },
+    grind_coarser: {
+      title: "Grind coarser",
+      text: "One or two steps. Bitter coffee is mostly coffee that ran through too slowly.",
+    },
+    cooler_water: { title: "Cooler water", text: "Let it stand for a minute after the boil, about 200°F." },
+    stop_in_time: { title: "Stop in time", text: "End it at the time of the recipe, also if water is left." },
+    more_coffee: { title: "A little more coffee", text: "One gram more for each 15 g." },
+    one_step_finer: { title: "One step finer", text: "The water takes more with it." },
+  })[key] ?? { title: key, text: "" };
+
+export const OFF_WORDS = {
+  too_sour: "Too sour",
+  too_bitter: "Too bitter",
+  too_light: "Too light",
+  too_dark: "Too dark",
+  tasted_old: "Tastes old",
+} as const;
+
+/** The title over other coffees after a refund for taste. */
+export const INSTEAD = {
+  too_sour: "Rounder, from your roasters",
+  too_bitter: "Less bitter, from your roasters",
+  too_light: "Fuller, from your roasters",
+  too_dark: "Lighter, from your roasters",
+} as const;
+
+/** Lines that our rule writes into a conversation are a word with "#" in front. */
+export function talkLine(body: string, shop: string): string {
+  if (!body.startsWith("#")) return body;
+  return (
+    {
+      "#not_found": "I am at the counter and they do not find it.",
+      "#asked_shop": `Sorry! We asked ${shop} on their screen. Please give them five minutes.`,
+      "#found_it": "Found it. It is at the counter with your name on it.",
+      "#mixed_up": "Sorry, we mixed two bags up. A new one is on its way.",
+      "#not_really": "Not really.",
+    }[body] ?? ""
+  );
+}
+
+/** "Mei C. says ...", in the message a safety stop starts with, until one of us writes it. */
+export const STOP_REASON: Readonly<Record<string, string>> = {
+  something_in_it: "Somebody found something in a bag of this roast.",
+  felt_ill: "Somebody felt ill after drinking this roast.",
+  mold: "A bag of this roast smelled of mold.",
+};
+
+export const tracking = (number: string): string =>
+  `https://tools.usps.com/go/TrackConfirmAction?tLabels=${encodeURIComponent(number)}`;
+
+/** Opens the way there in whatever map the phone has. */
+export const directions = (place: string): string =>
+  `https://www.google.com/maps/dir/?api=1&destination=${encodeURIComponent(place)}`;

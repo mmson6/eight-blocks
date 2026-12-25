@@ -15,9 +15,11 @@
   "dependencies": {
     "@better-auth/passkey": "1.7.32",
     "@hereabouts/core": "workspace:*",
+    "aws4fetch": "^1.0.20",
     "better-auth": "1.7.32",
     "kysely": "^0.29.10",
     "pg": "^8.23.1",
+    "sharp": "^0.35.6",
     "stripe": "23.4.0"
   },
   "devDependencies": {

@@ -648,6 +648,7 @@ export interface JournalEntryTable {
   memo: string | null;
   occurred_at: Generated<Date>;
   created_at: Generated<Date>;
+  payout_id: string | null;
 }
 
 export interface ListingTable {
@@ -1009,6 +1010,8 @@ export interface OrdersTable {
   new_bag_on: "roastery" | "platform" | null;
   tax_filed_by: Generated<"roastery" | "hereabouts">;
   tax_rate_bps: number | null;
+  label_on: "roastery" | "platform" | null;
+  leaves_on: PlainDate | null;
 }
 
 export interface OurStaffTable {
@@ -1273,6 +1276,10 @@ export interface ProblemReportTable {
   first_answer_at: Date | null;
   roastery_agreed_at: Date | null;
   roastery_photo_keys: Generated<string[]>;
+  second_look_at: Date | null;
+  second_note: string | null;
+  second_photo_keys: Generated<string[]>;
+  closed_because: "turned_up" | "no_answer" | "nothing_wrong" | null;
 }
 
 export interface ProductTable {
@@ -1816,6 +1823,10 @@ export interface ShipmentTable {
   delivered_at: Date | null;
   return_reason: string | null;
   created_at: Generated<Date>;
+  label_url: string | null;
+  last_news: string | null;
+  last_news_at: Date | null;
+  settled_at: Date | null;
 }
 
 export interface ShippingEstimateTable {
@@ -1948,6 +1959,10 @@ export interface SupportThreadTable {
   about: string;
   status: Generated<"open" | "answered" | "closed">;
   created_at: Generated<Date>;
+  problem_report_id: string | null;
+  solved_at: Date | null;
+  was_all_right: boolean | null;
+  last_line_at: Generated<Date>;
 }
 
 export interface SwitchTable {
@@ -1966,6 +1981,7 @@ export interface TasteAnswerTable {
   again: boolean;
   because: "too_sour" | "too_bitter" | "too_dark" | "too_light" | "tasted_old" | null;
   answered_at: Generated<Date>;
+  note: string | null;
 }
 
 export interface TasteProfileTable {
@@ -2018,6 +2034,16 @@ export interface TimelineNoteTable {
   every_year: Generated<boolean>;
   added_by: string;
   created_at: Generated<Date>;
+}
+
+export interface UploadTable {
+  id: Generated<string>;
+  key: string;
+  kind: "problem" | "evidence" | "coffee" | "shop" | "license" | "receipt";
+  sent_by: string;
+  roastery_id: string | null;
+  created_at: Generated<Date>;
+  used_at: Date | null;
 }
 
 export interface WaitlistTable {
@@ -2225,6 +2251,7 @@ export interface DB {
   tax_filing: TaxFilingTable;
   tax_year: TaxYearTable;
   timeline_note: TimelineNoteTable;
+  upload: UploadTable;
   waitlist: WaitlistTable;
   weekly_review: WeeklyReviewTable;
   wholesale_customer: WholesaleCustomerTable;

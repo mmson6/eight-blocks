@@ -1,0 +1,206 @@
+import { shopPeople } from "@hereabouts/adapters";
+import { addDays, KEEP_AFTER_HOLD_DAYS, localTime, payoutDay } from "@hereabouts/core";
+import * as mails from "@hereabouts/emails";
+import * as w from "@hereabouts/words";
+import type { MailContext, WriteMail } from "./mail-room";
+import { inMail, oneOrder } from "./order-mails";
+
+// What a shop hears about its orders (docs/JOBS_AND_MESSAGES.md, "To an owner: orders and money").
+
+const TEAM = ["owner", "manager"] as const;
+
+const shopUrl = ({ config }: MailContext, slug: string, page = ""): string =>
+  `${config.webUrl}/roaster/${slug}${page}`;
+
+const shopProblem: WriteMail = async (context, about) => {
+  const { trx } = context;
+  const order = await oneOrder(context, about.orderId);
+  const r = await trx
+    .selectFrom("problem_report as r")
+    .leftJoin("order_item as i", "i.id", "r.order_item_id")
+    .selectAll("r")
+    .select("i.name_snapshot as coffee")
+    .where("r.id", "=", about.reportId ?? "")
+    .executeTakeFirst();
+  if (!order || !r) return [];
+  const bag = await trx
+    .selectFrom("orders")
+    .select(["number", "roast_date"])
+    .where("replaces_report_id", "=", r.id)
+    .executeTakeFirst();
+  const back = await trx
+    .selectFrom("refund")
+    .select("amount_cents")
+    .where("problem_report_id", "=", r.id)
+    .where("status", "!=", "failed")
+    .executeTakeFirst();
+  const box = await trx
+    .selectFrom("shipment")
+    .select("first_scan_at")
+    .where("order_id", "=", order.id)
+    .where("first_scan_at", "is not", null)
+    .orderBy("first_scan_at", "desc")
+    .limit(1)
+    .executeTakeFirst();
+  const people = await shopPeople(trx, order.shopId, "problem", TEAM);
+  return people.map((p) => ({
+    to: p.email,
+    key: `shop_problem:${r.id}:${about.silent ? "silent" : "first"}`,
+    orderId: order.id,
+    timeZone: order.timeZone,
+    // Somebody could get ill, so nobody waits for the morning.
+    ...(["bad_smell_or_mold", "foreign_object", "felt_ill"].includes(r.reason)
+      ? { atOnce: true as const }
+      : {}),
+    mail: mails.shopProblem(inMail(order, context), {
+      kind: r.reason,
+      coffee: r.coffee,
+      newBag: bag ? { number: bag.number, roastOn: bag.roast_date } : null,
+      refundCents: back?.amount_cents ?? null,
+      shopPays: r.cost_on === "roastery",
+      waits: r.status === "open" || r.status === "waits_for_shop",
+      silent: about.silent === "yes",
+      batch: about.batch === "yes" && !["bad_smell_or_mold", "foreign_object", "felt_ill"].includes(r.reason),
+      shippedOn: box?.first_scan_at ? localTime(box.first_scan_at, order.timeZone).day : null,
+      url: shopUrl(context, order.shopSlug, `/problems/${r.id}`),
+    }),
+  }));
+};
+
+const shopQuestion: WriteMail = async (context, about) => {
+  const { trx } = context;
+  const q = await trx
+    .selectFrom("shop_question as q")
+    .innerJoin("problem_report as r", "r.id", "q.problem_report_id")
+    .select(["r.id", "r.order_id", "r.reason", "q.answer_by", "q.answer"])
+    .where("r.id", "=", about.reportId ?? "")
+    .executeTakeFirst();
+  const order = q && (await oneOrder(context, q.order_id));
+  if (!order || q.answer) return [];
+  const handed = await trx
+    .selectFrom("order_event")
+    .select("occurred_at")
+    .where("order_id", "=", order.id)
+    .where("kind", "=", "handed_over")
+    .orderBy("occurred_at", "desc")
+    .limit(1)
+    .executeTakeFirst();
+  const people = await shopPeople(trx, order.shopId, null, ["owner", "manager", "staff"]);
+  return people.map((p) => ({
+    to: p.email,
+    key: `shop_question:${q.id}`,
+    orderId: order.id,
+    // Somebody may stand at the counter right now.
+    atOnce: true as const,
+    timeZone: order.timeZone,
+    mail: mails.shopQuestion(inMail(order, context), {
+      kind: q.reason,
+      handedOverAt: handed?.occurred_at.toISOString() ?? null,
+      answerBy: q.answer_by.toISOString(),
+      url: shopUrl(context, order.shopSlug, `/problems/${q.id}`),
+    }),
+  }));
+};
+
+const nobodyCame: WriteMail = async (context, about) => {
+  const order = await oneOrder(context, about.orderId);
+  if (order?.status !== "expired") return [];
+  const people = await shopPeople(context.trx, order.shopId, null, TEAM);
+  return people.map((p) => ({
+    to: p.email,
+    key: `nobody_came:${order.id}`,
+    orderId: order.id,
+    timeZone: order.timeZone,
+    mail: mails.nobodyCame(inMail(order, context), {
+      receivesCents: order.money.shopGets,
+      paidOn: payoutDay(order.holdUntil ?? order.today),
+      keepUntil: addDays(order.holdUntil ?? order.today, KEEP_AFTER_HOLD_DAYS),
+      url: shopUrl(context, order.shopSlug, `/orders/${order.number}`),
+    }),
+  }));
+};
+
+/** One question for the shop, however many orders wait for the answer. */
+const didYouRoast: WriteMail = async (context, about) => {
+  const { trx, now } = context;
+  const one = await oneOrder(context, about.orderId);
+  if (!one) return [];
+  const rows = await trx
+    .selectFrom("orders as o")
+    .innerJoin("order_item as i", "i.order_id", "o.id")
+    .select((e) => ["o.id", "o.status", "o.fulfillment", e.fn.sum<number>("i.quantity").as("bags")])
+    .where("o.roastery_id", "=", one.shopId)
+    .where("o.is_test", "=", false)
+    .where("o.status", "in", ["placed", "scheduled", "roasted"])
+    .where((e) => (one.roastOn ? e("o.roast_date", "=", one.roastOn) : e("o.id", "=", one.id)))
+    .groupBy(["o.id", "o.status", "o.fulfillment"])
+    .execute();
+  const asked = about.round === "ask_shop";
+  const waiting = rows.filter((r) => (asked ? r.status !== "roasted" : r.fulfillment === one.get));
+  if (waiting.length === 0) return [];
+  const people = await shopPeople(trx, one.shopId, null, ["owner", "manager", "staff"]);
+  const plan = one.roastOn ? `/roasts/${one.roastOn}` : "";
+  return people.map((p) => ({
+    to: p.email,
+    key: `did_you_roast:${one.shopId}:${about.on}:${about.round}:${one.get}`,
+    timeZone: one.timeZone,
+    mail: mails.didYouRoast({
+      what: asked ? "roast" : one.get === "pickup" ? "ready" : "left",
+      bags: waiting.reduce((n, r) => n + Number(r.bags), 0),
+      orders: waiting.length,
+      on: about.on ?? one.today,
+      today: localTime(now, one.timeZone).day,
+      nextAsk: one.pickupFrom ? w.deadline(one.pickupFrom, one.timeZone, one.today) : null,
+      url: shopUrl(context, one.shopSlug, asked ? plan : ""),
+    }),
+  }));
+};
+
+const beforeRoast: WriteMail = async (context, about) => {
+  const { trx, now } = context;
+  const roast = await trx
+    .selectFrom("roast as x")
+    .innerJoin("roastery as r", "r.id", "x.roastery_id")
+    .select(["x.id", "x.roast_on", "r.id as shop_id", "r.slug", "r.timezone"])
+    .where("x.id", "=", about.roastId ?? "")
+    .executeTakeFirst();
+  if (!roast) return [];
+  const lines = await trx
+    .selectFrom("order_item as i")
+    .innerJoin("orders as o", "o.id", "i.order_id")
+    .innerJoin("product_variant as v", "v.id", "i.product_variant_id")
+    .innerJoin("product as p", "p.id", "v.product_id")
+    .select((e) => [
+      "p.name",
+      e.fn.sum<number>("i.quantity").as("bags"),
+      e.fn.sum<number>(e("i.quantity", "*", e.ref("v.grams"))).as("grams"),
+    ])
+    .where("i.roast_id", "=", roast.id)
+    .where("o.is_test", "=", false)
+    .where("o.status", "in", ["placed", "scheduled"])
+    .groupBy("p.name")
+    .orderBy("grams", "desc")
+    .execute();
+  if (lines.length === 0) return [];
+  const people = await shopPeople(trx, roast.shop_id, null, ["owner", "manager", "staff"]);
+  return people.map((p) => ({
+    to: p.email,
+    key: `before_roast:${roast.id}`,
+    timeZone: roast.timezone,
+    mail: mails.beforeRoast({
+      on: roast.roast_on,
+      today: localTime(now, roast.timezone).day,
+      lines: lines.map((l) => ({ name: l.name, pounds: Number(l.grams) / 453.592 })),
+      bags: lines.reduce((n, l) => n + Number(l.bags), 0),
+      planUrl: shopUrl(context, roast.slug, `/roasts/${roast.roast_on}`),
+    }),
+  }));
+};
+
+export const shopMails = {
+  shop_problem: shopProblem,
+  shop_question: shopQuestion,
+  nobody_came: nobodyCame,
+  did_you_roast: didYouRoast,
+  before_roast: beforeRoast,
+} satisfies Record<string, WriteMail>;

@@ -4,11 +4,16 @@ import type { Database } from "./database";
 import { asSystem } from "./roles";
 import { askStore } from "./stores/asks";
 import { bookStore, outboxStore } from "./stores/books";
+import { boxStore } from "./stores/boxes";
 import { checkoutStore } from "./stores/checkouts";
 import { choiceStore } from "./stores/choices";
 import { guestStore } from "./stores/guests";
 import { orderStore } from "./stores/orders";
+import { problemStore, stopStore } from "./stores/problems";
+import { postageStore, refundStore } from "./stores/refunds";
+import { roastStore } from "./stores/roasts";
 import { shoppingStore } from "./stores/shopping";
+import { talkStore, uploadStore } from "./stores/talks";
 
 export interface UnitDeps {
   readonly database: Database;
@@ -40,6 +45,14 @@ export function makeTx(trx: Scoped, who: Who, clock: Clock, secrets: Secrets): T
     checkouts: checkoutStore(trx, secrets),
     orders: orderStore(trx, now),
     choices: choiceStore(trx),
+    refunds: refundStore(trx),
+    postage: postageStore(trx),
+    roasts: roastStore(trx, now),
+    boxes: boxStore(trx),
+    problems: problemStore(trx),
+    stops: stopStore(trx),
+    talks: talkStore(trx),
+    uploads: uploadStore(trx, who),
     books: bookStore(trx),
     asks: askStore(trx),
     guests: guestStore(trx),

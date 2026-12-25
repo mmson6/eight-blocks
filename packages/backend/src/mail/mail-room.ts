@@ -13,6 +13,8 @@ import type { Config } from "../config";
 import { accountMails } from "./account-mails";
 import { askedMails } from "./asked-mails";
 import { orderMails } from "./order-mails";
+import { problemMails } from "./problem-mails";
+import { shopMails } from "./shop-mails";
 
 /** One email, ready to be written, for one person. */
 export interface Outgoing {
@@ -32,6 +34,7 @@ export interface Outgoing {
 export interface MailContext {
   readonly trx: Scoped;
   readonly now: Date;
+  readonly clock: Clock;
   readonly config: Config;
   readonly secrets: Secrets;
   readonly photo: (key: string | null) => string | null;
@@ -43,7 +46,13 @@ export type WriteMail = (
   about: Readonly<Record<string, string>>,
 ) => Promise<Outgoing[]>;
 
-const MAILS: Readonly<Record<string, WriteMail>> = { ...orderMails, ...askedMails, ...accountMails };
+const MAILS: Readonly<Record<string, WriteMail>> = {
+  ...orderMails,
+  ...problemMails,
+  ...shopMails,
+  ...askedMails,
+  ...accountMails,
+};
 
 export type SendMail = (
   name: string,
@@ -103,7 +112,10 @@ export function makeSendMail({ config, clock, secrets, database, mailbox }: Send
     if (!write) throw new Error(`No email is called "${name}"`);
     const now = clock.now();
     const outgoing = await withActor(database, system, (trx) =>
-      write({ trx, now, config, secrets, photo: (key) => (key ? `${config.filesUrl}/${key}` : null) }, about),
+      write(
+        { trx, now, clock, config, secrets, photo: (key) => (key ? `${config.filesUrl}/${key}` : null) },
+        about,
+      ),
     );
 
     for (const one of outgoing) {

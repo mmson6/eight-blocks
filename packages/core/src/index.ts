@@ -1,6 +1,7 @@
 // Public surface of the domain. Apps and adapters import from here, never from deep paths.
 
 export * from "./books/entries";
+export * from "./books/payout-day";
 export * from "./business";
 export * from "./catalog/in-order";
 export * from "./catalog/publish";
@@ -24,8 +25,10 @@ export * from "./orders/hold";
 export { type OrderPlan, type Overdue, overdue } from "./orders/overdue";
 export * from "./orders/roast-days";
 export * from "./orders/transitions";
+export * from "./ports/alarm";
 export * from "./ports/email-sender";
 export type { FeePlanReader } from "./ports/fee-plan-reader";
+export * from "./ports/files";
 export { HelperSilent, orWithout } from "./ports/helper-silent";
 export * from "./ports/payment-gateway";
 export type { Secrets } from "./ports/secrets";
@@ -67,9 +70,11 @@ export {
   type PricingData,
 } from "./pricing/types";
 export * from "./problems/answer-by";
+export * from "./problems/carrier-claim";
 export * from "./problems/handling";
 export * from "./problems/new-bag";
 export * from "./problems/proof";
+export * from "./problems/tips";
 export type { Clock } from "./shared/clock";
 export { atLocal, localTime } from "./shared/local-time";
 export { applyRate, assertBps, type Cents, cents, dollarsThatAddUp, formatUsd } from "./shared/money";
@@ -90,7 +95,21 @@ export * from "./use-cases/buy";
 export * from "./use-cases/guest";
 export * from "./use-cases/lists";
 export * from "./use-cases/menu";
+export * from "./use-cases/orders/boxes";
+export * from "./use-cases/orders/choose";
+export * from "./use-cases/orders/clock";
+export * from "./use-cases/orders/customer";
+export * from "./use-cases/orders/money-back";
+export * from "./use-cases/orders/more";
+export * from "./use-cases/orders/moving";
+export * from "./use-cases/orders/refunds";
+export * from "./use-cases/orders/shop";
 export * from "./use-cases/price-bag";
+export * from "./use-cases/problems/report";
+export * from "./use-cases/problems/shop-side";
+export * from "./use-cases/problems/solve";
+export * from "./use-cases/problems/stops";
+export * from "./use-cases/problems/us";
 export {
   makeQuoteCommission,
   type QuoteCommission,
@@ -98,4 +117,6 @@ export {
   type QuoteCommissionInput,
   type QuoteCommissionResult,
 } from "./use-cases/quote-commission";
+export * from "./use-cases/send-picture";
+export * from "./use-cases/talk";
 export * from "./use-cases/tx";

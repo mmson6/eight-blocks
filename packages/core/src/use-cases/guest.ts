@@ -89,4 +89,6 @@ export interface Guests {
   openLink(tokenHash: string, at: Date): Promise<OpenedReceipt | null>;
   forgetEmail(checkoutId: string, at: Date): Promise<void>;
   bringInto(userId: string, email: string): Promise<void>;
+  /** Has anybody bought something with this address? */
+  hasOrders(email: string): Promise<boolean>;
 }

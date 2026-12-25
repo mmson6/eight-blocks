@@ -55,6 +55,11 @@ export interface SampleShop {
   readonly freeShippingFrom: number | null;
   /** Pictures of the place, the first one on top of its page. */
   readonly pictures?: readonly string[];
+  readonly team: readonly {
+    readonly name: string;
+    readonly email: string;
+    readonly role: "owner" | "manager" | "staff" | "accountant";
+  }[];
   readonly coffees: readonly SampleCoffee[];
 }
 
@@ -97,6 +102,11 @@ export const BLUE_DOOR: SampleShop = {
   ],
   freeShippingFrom: 5000,
   pictures: ["storefront", "tray"],
+  team: [
+    { name: "Ana Reyes", email: "ana@bluedoorroasters.example", role: "owner" },
+    { name: "Mia Okafor", email: "mia@bluedoorroasters.example", role: "manager" },
+    { name: "Jamie Ruiz", email: "jamie@bluedoorroasters.example", role: "staff" },
+  ],
   coffees: [
     {
       key: "guji",
@@ -212,6 +222,7 @@ export const CEDAR: SampleShop = {
     },
   ],
   freeShippingFrom: 5000,
+  team: [{ name: "Theo Cedar", email: "theo@cedarandsons.example", role: "owner" }],
   coffees: [
     {
       key: "pink",
@@ -286,6 +297,7 @@ export const NORTH_BRANCH: SampleShop = {
     },
   ],
   freeShippingFrom: 6000,
+  team: [{ name: "Nora Lind", email: "nora@northbranch.example", role: "owner" }],
   coffees: [
     {
       key: "huehue",

@@ -9,6 +9,7 @@ import {
 } from "@hereabouts/core";
 import { sql } from "kysely";
 import type { Scoped } from "../actor";
+import { asSystem } from "../roles";
 
 const UNIQUE_VIOLATION = "23505";
 
@@ -96,6 +97,7 @@ export function checkoutStore(trx: Scoped, secrets: Secrets): Checkouts {
             shipping_address_hash: o.get === "shipping" ? addressHash : null,
             arrives_from: o.arrives?.from ?? null,
             arrives_until: o.arrives?.until ?? null,
+            leaves_on: o.leavesOn,
             subtotal_cents: o.coffee,
             discount_cents: o.discount,
             shipping_cents: o.shipping,
@@ -179,6 +181,47 @@ export function checkoutStore(trx: Scoped, secrets: Secrets): Checkouts {
         return "somebody_was_faster";
       }
     },
+
+    redeemLate: (order, ruleId, amount) =>
+      asSystem(trx, async () => {
+        const seen = await trx
+          .selectFrom("orders as o")
+          .innerJoin("checkout as c", "c.id", "o.checkout_id")
+          .select(["c.card_fingerprint", "o.shipping_address_hash"])
+          .where("o.id", "=", order.id)
+          .executeTakeFirstOrThrow();
+        await sql`savepoint redeem`.execute(trx);
+        try {
+          await trx
+            .insertInto("promo_redemption")
+            .values({
+              promo_rule_id: ruleId,
+              order_id: order.id,
+              roastery_id: order.shop.id,
+              user_id: order.person.userId,
+              email: order.person.email,
+              card_fingerprint: seen.card_fingerprint,
+              shipping_address_hash: seen.shipping_address_hash,
+              amount_cents: amount,
+            })
+            .execute();
+          return true;
+        } catch (error) {
+          if ((error as { code?: string }).code !== UNIQUE_VIOLATION) throw error;
+          await sql`rollback to savepoint redeem`.execute(trx);
+          return false;
+        }
+      }),
+
+    giveBackDiscountOf: (orderId, at) =>
+      asSystem(trx, async () => {
+        await trx
+          .updateTable("promo_redemption")
+          .set({ given_back_at: at })
+          .where("order_id", "=", orderId)
+          .where("given_back_at", "is", null)
+          .execute();
+      }),
 
     async giveBackDiscounts(id, at) {
       await trx

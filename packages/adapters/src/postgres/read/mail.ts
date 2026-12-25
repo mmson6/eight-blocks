@@ -1,4 +1,4 @@
-import { type Address, localTime, type PlainDate } from "@hereabouts/core";
+import { type Address, addDays, boxOf, boxPrice, localTime, type PlainDate } from "@hereabouts/core";
 import type { Scoped } from "../actor";
 import { loadShops } from "../menu";
 
@@ -28,7 +28,17 @@ export interface OrderForMail {
   readonly street: string;
   readonly neighborhood: string | null;
   readonly hours: readonly { readonly weekday: number; readonly opens: number; readonly closes: number }[];
+  readonly placedAt: Date | null;
+  readonly readyAt: Date | null;
+  readonly gotItAt: Date | null;
+  /** "visa", "6411" */
+  readonly card: { readonly brand: string; readonly last4: string } | null;
   readonly bags: readonly {
+    readonly id: string;
+    readonly productId: string;
+    readonly roastedOn: PlainDate | null;
+    /** Counted from its roast. */
+    readonly best: { readonly from: PlainDate; readonly until: PlainDate } | null;
     readonly name: string;
     readonly size: string;
     readonly grind: string;
@@ -45,6 +55,10 @@ export interface OrderForMail {
     readonly shopGets: number;
   };
   readonly isTest: boolean;
+  /** What it would cost to mail it after all. null: this shop does not ship. */
+  readonly shipCents: number | null;
+  /** After so many days a box counts as late. */
+  readonly lateDays: number;
 }
 
 export async function ordersForMail(
@@ -59,7 +73,14 @@ export async function ordersForMail(
     .leftJoin("roast as r", "r.id", "o.roast_id")
     .leftJoin("order_transfer as t", "t.order_id", "o.id")
     .selectAll("o")
-    .select(["c.guest_email", "u.email as user_email", "r.pickup_from", "t.amount_cents as shop_gets"]);
+    .select([
+      "c.guest_email",
+      "c.card_brand",
+      "c.card_last4",
+      "u.email as user_email",
+      "r.pickup_from",
+      "t.amount_cents as shop_gets",
+    ]);
   query =
     "orderId" in which
       ? query.where("o.id", "=", which.orderId)
@@ -70,6 +91,7 @@ export async function ordersForMail(
   const items = await trx
     .selectFrom("order_item as i")
     .innerJoin("product_variant as v", "v.id", "i.product_variant_id")
+    .innerJoin("product as c", "c.id", "v.product_id")
     .leftJoin("product_photo as p", (j) =>
       j.onRef("p.product_id", "=", "v.product_id").on("p.status", "=", "ready"),
     )
@@ -81,8 +103,12 @@ export async function ordersForMail(
       "i.size_snapshot",
       "i.grind",
       "i.quantity",
+      "i.grams",
       "i.unit_price_cents",
       "i.roasted_on",
+      "v.product_id",
+      "c.best_from_day",
+      "c.best_until_day",
       "p.file_key",
     ])
     .where(
@@ -125,7 +151,15 @@ export async function ordersForMail(
         street: shop.street ?? "",
         neighborhood: shop.neighborhood?.name ?? null,
         hours: shop.hours,
+        placedAt: o.placed_at,
+        readyAt: o.ready_at,
+        gotItAt: o.fulfilled_at,
+        card: o.card_last4 ? { brand: o.card_brand ?? "card", last4: o.card_last4 } : null,
         bags: bags.map((b) => ({
+          id: b.id,
+          productId: b.product_id,
+          roastedOn: b.roasted_on,
+          best: bestOf(b.roasted_on ?? o.roast_date, b.best_from_day, b.best_until_day),
           name: b.name_snapshot,
           size: b.size_snapshot,
           grind: b.grind,
@@ -142,10 +176,20 @@ export async function ordersForMail(
           shopGets: o.shop_gets ?? 0,
         },
         isTest: o.is_test,
+        shipCents: shop.ships
+          ? (boxPrice(shop, boxOf(bags.map((b) => ({ grams: b.grams ?? 340, quantity: b.quantity }))).grams)
+              ?.price ?? null)
+          : null,
+        lateDays: shop.market.parcelLateDays,
       },
     ];
   });
 }
+
+const bestOf = (roastedOn: PlainDate | null, from: number | null, until: number | null) =>
+  roastedOn && from !== null && until !== null
+    ? { from: addDays(roastedOn, from), until: addDays(roastedOn, until) }
+    : null;
 
 /** The team members of a shop who want a mail about this. Without a setting of their own, everybody who may hears it. */
 export async function shopPeople(

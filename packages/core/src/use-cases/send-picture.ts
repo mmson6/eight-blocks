@@ -1,0 +1,67 @@
+import { type FileStore, type Pictures, PRIVATE } from "../ports/files";
+import type { Secrets } from "../ports/secrets";
+import type { UnitOfWork } from "../ports/unit-of-work";
+import type { Clock } from "../shared/clock";
+import { Refused } from "../shared/refused";
+import { SYSTEM, type Who } from "../shared/who";
+import type { Tx, UploadKind } from "./tx";
+
+export interface PictureDeps {
+  readonly unit: UnitOfWork<Tx>;
+  readonly clock: Clock;
+  readonly secrets: Secrets;
+  readonly files: FileStore;
+  readonly pictures: Pictures;
+}
+
+/** docs/JOBS_AND_MESSAGES.md, part 6: 10 MB each. */
+export const LARGEST_FILE = 10 * 1024 * 1024;
+
+const PLACE: Readonly<Record<UploadKind, string>> = {
+  problem: `${PRIVATE}problems`,
+  evidence: `${PRIVATE}problems`,
+  license: `${PRIVATE}licenses`,
+  receipt: `${PRIVATE}receipts`,
+  coffee: "coffees",
+  shop: "shops",
+};
+
+/**
+ * One picture, before the form that needs it is sent. It is opened and written anew, so nothing else can hide in the
+ * file, and the place where it was taken is gone.
+ */
+export const makeSendPicture =
+  ({ unit, clock, secrets, files, pictures }: PictureDeps) =>
+  async (
+    who: Who,
+    kind: UploadKind,
+    bytes: Uint8Array,
+    roasteryId: string | null = null,
+  ): Promise<{ readonly id: string; readonly key: string; readonly url: string }> => {
+    if (bytes.length === 0 || bytes.length > LARGEST_FILE)
+      throw new Refused("invalid_request", { field: "photo" });
+    const picture = await pictures.clean(bytes);
+    if (!picture) throw new Refused("invalid_request", { field: "photo", why: "not_a_picture" });
+    const key = `${PLACE[kind]}/${secrets
+      .token()
+      .replace(/[^A-Za-z0-9]/g, "")
+      .toLowerCase()
+      .slice(0, 28)}.jpg`;
+    await files.put({ key, bytes: picture.bytes, type: picture.type });
+    const { id } = await unit.run(who, (tx) => tx.uploads.add({ key, kind, roasteryId, at: clock.now() }));
+    return { id, key, url: await files.link(key) };
+  };
+
+/** Pictures that no form ever named. After two days nobody will. */
+const UNUSED_HOURS = 48;
+
+export const makeTidyUploads =
+  ({ unit, clock, files }: Pick<PictureDeps, "unit" | "clock" | "files">) =>
+  async (): Promise<number> => {
+    const before = new Date(clock.now().getTime() - UNUSED_HOURS * 3_600_000);
+    const keys = await unit.run(SYSTEM, (tx) => tx.uploads.unused(before));
+    if (keys.length === 0) return 0;
+    await files.remove(keys);
+    await unit.run(SYSTEM, (tx) => tx.uploads.forget(keys));
+    return keys.length;
+  };
