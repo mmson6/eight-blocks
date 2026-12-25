@@ -68,6 +68,8 @@ export const BagOrder = z.object({
   arrives: DayRange.nullable(),
   coffeeCents: Cents,
   discountCents: Cents,
+  points: z.number(),
+  pointsCents: Cents,
   shippingCents: Cents,
   /** How much more coffee makes the box free. null: this shop has no such rule. */
   untilFreeShippingCents: Cents.nullable(),
@@ -98,6 +100,19 @@ export const Bag = z.object({
   taxCents: Cents,
   beforeTaxCents: Cents,
   totalCents: Cents,
+  /** What somebody who is signed in has, and what of it this bag can take. null: nobody is signed in. */
+  points: z
+    .object({
+      have: z.number(),
+      /** "Use 184P, $3.68 off this order". Never more than the coffee costs, less fifty cents for the card. */
+      canUse: z.number(),
+      offCents: Cents,
+      used: z.boolean(),
+      /** "You earn 57P, $1.14 on this order." */
+      earns: z.number(),
+      earnsCents: Cents,
+    })
+    .nullable(),
 });
 export type Bag = z.infer<typeof Bag>;
 
@@ -112,6 +127,7 @@ export const lookAtBag = endpoint({
     shops: z.array(ShopChoice).max(30),
     /** The $3.00 depends on who asks. A guest is known by the email they typed. */
     email: z.email().nullish(),
+    usePoints: z.boolean().default(false),
   }),
   answer: Bag,
 });
@@ -147,6 +163,8 @@ export const startCheckout = endpoint({
       /** For next time. Without an account it means nothing. */
       keep: z.boolean().default(false),
     }).nullable(),
+    /** "Use 184P" (12.2). Without an account it means nothing. */
+    usePoints: z.boolean().default(false),
     /** An earlier checkout of this browser that this one replaces. */
     insteadOf: z.uuid().nullish(),
   }),
@@ -174,7 +192,12 @@ export const pay = endpoint({
     z.object({ status: z.literal("working") }),
     z.object({ status: z.literal("bank_asks"), browserSecret: z.string() }),
     z.object({ status: z.literal("declined"), because: DeclineReason, triesLeft: z.number() }),
-    z.object({ status: z.literal("changed"), why: z.enum(["roast", "total", "sold_out"]), bag: Bag }),
+    /** `points`: another window has used them a moment ago. */
+    z.object({
+      status: z.literal("changed"),
+      why: z.enum(["roast", "total", "sold_out", "points"]),
+      bag: Bag,
+    }),
   ]),
 });
 
@@ -192,6 +215,8 @@ export const CheckoutOrder = z.object({
   ),
   coffeeCents: Cents,
   discountCents: Cents,
+  points: z.number(),
+  pointsCents: Cents,
   shippingCents: Cents,
   taxCents: Cents,
   totalCents: Cents,

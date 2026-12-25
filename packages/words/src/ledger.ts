@@ -37,6 +37,7 @@ export const ENTRIES: Readonly<Record<string, string>> = {
   carrier_paid: "The mail paid for a box",
   dispute: "Dispute at a bank",
   to_our_bank: "To our own bank",
+  points_counted: "What all points are worth",
   correction: "Put right",
 };
 

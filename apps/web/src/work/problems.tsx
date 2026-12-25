@@ -395,7 +395,7 @@ export function PatternPage({ work, quality: q }: { readonly work: Work; readonl
                 {
                   title: "Weigh each batch",
                   text: "A batch that loses too much shows the same hour.",
-                  button: { label: "Roast log", to: to("roast-log") },
+                  button: { label: "Roast log", to: to("roasts/log") },
                 },
               ]),
         ]}

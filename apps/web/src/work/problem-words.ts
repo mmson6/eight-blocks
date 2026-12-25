@@ -68,7 +68,7 @@ export const ADVICE: Readonly<
   burnt_or_stale: {
     text: "Weigh each batch. One that loses too much shows the same hour.",
     button: "Roast log",
-    to: "roast-log",
+    to: "roasts/log",
   },
   old_date: {
     text: "Bags from the shelf need their true roast date here.",

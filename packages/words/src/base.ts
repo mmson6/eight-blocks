@@ -213,6 +213,8 @@ export const taxPercent = (bps: number): string => `${(bps / 100).toFixed(2)}%`;
 export const percentShort = (bps: number): string => `${Number((bps / 100).toFixed(1))}%`;
 
 /** "1 bag", "3 bags" */
+/** "184P", and "−50P" for points that are gone. */
+export const points = (n: number): string => `${n < 0 ? "−" : ""}${Math.abs(n).toLocaleString("en-US")}P`;
 export const count = (n: number, one: string, many = `${one}s`): string =>
   `${grouped(n)} ${n === 1 ? one : many}`;
 

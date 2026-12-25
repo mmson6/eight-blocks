@@ -6,6 +6,8 @@ interface Part {
   readonly get: "pickup" | "shipping";
   readonly coffeeCents: number;
   readonly discountCents: number;
+  readonly points: number;
+  readonly pointsCents: number;
   readonly shippingCents: number;
   readonly taxCents: number;
 }
@@ -37,6 +39,15 @@ export function Totals({
           kind: "ours",
         }),
       ),
+    ...(sum((o) => o.points) > 0
+      ? [
+          {
+            label: `Points, ${w.points(sum((o) => o.points))}`,
+            value: w.usd(-sum((o) => o.pointsCents)),
+            kind: "ours" as const,
+          },
+        ]
+      : []),
     ...boxes.map(
       (o): MoneyRow => ({
         label: `Shipping from ${w.shortShop(o.shop.name)}`,

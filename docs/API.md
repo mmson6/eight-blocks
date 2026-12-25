@@ -84,7 +84,7 @@ Every other answer has the shape `{ error: { code, message } }`. The codes stand
 | `GET, PATCH /me`<br>`POST /me/email, /me/email/undo` | Name, email change with a code to the new address. The old one can take it back for 7 days | 4.3 | 8.1, 8.3, 8.4, 1.20 |
 | `/me/addresses, /me/cards` | Cards through Stripe only | 4.4, 4.9 | 8.12, 8.13, 8.14, 4.11, 8.15 |
 | `/me/following, /me/messages-settings` | Follow, and one switch per kind of message | 4.6, 4.5 | 8.7, 3.13, 8.17 |
-| `GET /me/points` | Balance, on the way, history (v1.1) | 12.1 | 8.5, 8.6 |
+| `GET /me/points` | Balance and its worth, on the way, the last day, history, the rules of today | 12.1 | 8.5, 8.6 |
 | `/me/threads` | Questions and answers | 11.2, 3.35 | 8.26, 8.38, 5.27 |
 | `POST /me/export, DELETE /me`<br>`POST /me/sessions/end-others` | A copy of my data; delete the account; sign out everywhere else | 4.3, 4.7 | 8.23, 8.33, 8.35, 8.36, 8.21 |
 | `/me/subscriptions (v1.1)` | Start, skip, change, pause, stop, use another card | 12.6, 12.7 | 7.3, 7.1, 7.5, 7.6, 7.7, 7.8, 7.9, 7.11 |
@@ -182,6 +182,7 @@ Every other answer has the shape `{ error: { code, message } }`. The codes stand
 | `GET /fees, GET /fees/try`<br>`POST /fee-plans, PUT, DELETE /fee-plans/{family}, POST /fee-plans/{family}/take-back` | Every plan with what is coming, and one order as a shop would sell it on a day. Other rates are the next version with a first day: a higher one writes to the shops first, and starts 30 days later at the earliest (`firstDayOf`) | 10.13 |  |
 | `POST /agreements/text, POST /agreements, POST /agreements/{version}/take-back` | The full text as a PDF, then the version with what is different and its first day | 10.13 |  |
 | `GET, PUT /discount, POST /discount/stop` | The first-order discount: what counts now, what comes, and what it cost in 30 days | 10.14 |  |
+| `GET, PUT /points, POST /points/stay` | What points bring, what they are worth and when they end: now, what comes, 30 days of numbers, and what is out there | 10.14 |  |
 | `GET /money, POST /money/days/{day}/settle, GET /ledger` | What we hold, what goes out, what is ours, every entry of the books, a day on which the payment company says something else, and one month for the accountant | 10.15 |  |
 | `GET, POST /cities, PUT /cities/{slug}, PUT /cities/{slug}/rules/{rule}, POST /cities/{slug}/open` | Cities with the rules of each (the number columns of `market`), and what a planned one still lacks | 10.16 |  |
 | `POST /tax-towns, POST /mail-holidays, DELETE /mail-holidays/{day}` | A town looked up at its state: the same rates, or others from a day on. Days without mail | 10.16 |  |

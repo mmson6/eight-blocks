@@ -9,9 +9,10 @@ import { paths } from "../paths";
 import { visitor } from "../server/visitor";
 import { SitePage } from "./site";
 
-export type AccountTab = "Details" | "Addresses and cards" | "Emails" | "Following";
+export type AccountTab = "Details" | "Points" | "Addresses and cards" | "Emails" | "Following";
 const TABS: readonly (readonly [AccountTab, string])[] = [
   ["Details", paths.account],
+  ["Points", paths.points],
   ["Addresses and cards", paths.addresses],
   ["Emails", paths.emails],
   ["Following", paths.following],
@@ -24,6 +25,7 @@ export async function AccountPage({
   title,
   sub,
   menu,
+  wide,
   children,
 }: {
   readonly on: AccountTab;
@@ -33,6 +35,8 @@ export async function AccountPage({
   readonly sub?: ReactNode;
   /** On a phone this page is the menu, and has the person's name for its title. */
   readonly menu?: { readonly title: string; readonly sub: string };
+  /** Two columns beside the menu. */
+  readonly wide?: boolean;
   readonly children: ReactNode;
 }) {
   const { me } = await visitor();
@@ -55,7 +59,7 @@ export async function AccountPage({
           {me.us ? <Link href={paths.admin()}>Admin</Link> : null}
           <SignOutLine />
         </nav>
-        <div className="account__main">
+        <div className={wide ? "account__main account__main--wide" : "account__main"}>
           <Stack gap={[8, 10]}>
             {menu ? (
               <div className="on-phone">

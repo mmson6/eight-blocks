@@ -87,7 +87,9 @@ Written 2026-12-24, brought up to the code on 2026-12-25. What happens without a
 | --- | --- | --- | --- | --- |
 | Regular orders (1.1) | 8:00 am the day before the order-by time, and at the order-by time | Says what will be charged, then charges. One that was paused asks 3 days before it starts again. A card that does not work keeps the bag until the order-by time of the roast. A coffee that is sold out is skipped, never replaced | 5.50, 5.51 | `subscription_turn`: one for each regular order and roast |
 | Connected registers, stores and banks (1.2) | Every hour | Brings the orders and payments since the last time. After a day without an answer it says so on 18.6 | The shop, on the page | `imported_order`: the same number cannot come in twice |
+| Points arrive (1.1) | Every minute | Orders that somebody has had for ten minutes: the points of the bags that were not refunded | Nobody, it stands on 12.1 | `orders.points_arrived_at` |
 | Points end (1.1) | Daily | 12 months after the last order. We write 30 days before | 5.52 | One key for each date |
+| Points in the books (1.1) | Every night | What all points out there are worth, as a debt | Nobody | Only the difference is booked |
 | Gifts without an address (1.2) | At `gift.answer_by`, when orders for the roast close. And on `gift.give_up_at`, 14 days after paying | The bag moves to the next roast, and we ask once more. After 14 days the giver gets all the money back | The friend: 5.53. The giver: 5.8 | `gift.answered_at` |
 
 ## 3. Every message
@@ -153,6 +155,8 @@ All of them are emails first. A notice on the phone comes with the app, and only
 | Page | Message | When | Can it be switched off? | On the phone |
 | --- | --- | --- | --- | --- |
 | 5.52 | Points run out soon | 30 days before points end | Yes, in the email | – |
+| – | Your points will be worth less (`points_change`) | We decided it on 10.14, at least 30 days before. Only to somebody who has some | No | – |
+| – | Your points stay as they are (`points_stay`) | We took that back. Only to whoever had the letter | No | – |
 | 5.49 | Regular order started | A regular order starts. With price, rhythm and how to stop, as the law asks | No | – |
 | 5.50 | Before a regular charge | 8:00 am the day before each charge | No | “A regular order is about to charge” |
 | 5.51 | The card did not work | The card did not work. The bag is kept until the order-by time | No | – |

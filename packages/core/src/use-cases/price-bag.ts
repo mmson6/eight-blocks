@@ -1,6 +1,13 @@
 import { type Arrival, arrival } from "../orders/arrival";
 import { type LineNow, lineNow, type Take, type Trip, tripsOf, type Wish } from "../orders/bag";
 import { nextOpenDay } from "../orders/hold";
+import {
+  type PaidWithPoints,
+  type PointsPolicy,
+  payWithPoints,
+  pointsEarned,
+  worthOf,
+} from "../points/points";
 import { type CardRate, cardFees } from "../pricing/card-fee";
 import { commissionCents, commissionFor } from "../pricing/commission";
 import { type DiscountRule, firstOrderDiscount } from "../pricing/first-order";
@@ -48,6 +55,12 @@ export interface PriceFacts {
   readonly mailHolidays: readonly PlainDate[];
   /** What the label service says with the address in hand, by shop. Before that: the price on the page. */
   readonly exactPostage?: ReadonlyMap<string, Cents>;
+  /** `have` null: nobody is signed in. `use`: "Use 184P" is on. */
+  readonly points: {
+    readonly have: number | null;
+    readonly use: boolean;
+    readonly policy: PointsPolicy;
+  };
 }
 
 export interface PricedOrder {
@@ -65,6 +78,8 @@ export interface PricedOrder {
   readonly arrives: Arrival | null;
   readonly coffee: Cents;
   readonly discount: Cents;
+  /** What this order is paid with, and what it brings once somebody has the coffee. */
+  readonly points: PaidWithPoints & { readonly brings: number };
   readonly shipping: Cents;
   /** Free from here on for the customer. What is missing until then, or null if the shop has no such rule. */
   readonly untilFreeShipping: Cents | null;
@@ -83,6 +98,10 @@ export interface PricedBag {
   readonly lines: readonly BagLine[];
   readonly orders: readonly PricedOrder[];
   readonly total: Cents;
+  /** What points could take off this bag, whether they are used or not. null: nobody is signed in. */
+  readonly points:
+    | (PaidWithPoints & { readonly have: number; readonly used: boolean; readonly each: Cents })
+    | null;
 }
 
 /** Every line, looked at again. Lines of the same roast and the same shelf share the room that is left. */
@@ -128,22 +147,46 @@ export function priceBag(
   );
   const shops = [...new Map(buyable.map((l) => [l.coffee.shop.id, l.coffee.shop])).values()];
 
-  const orders = shops.flatMap((shop) => {
+  const coffees = shops.flatMap((shop) => {
     const choice = choices.find((c) => c.roasteryId === shop.id);
     const get = howToGetIt(shop, choice?.get);
     const mine = buyable.filter((l) => l.coffee.shop.id === shop.id);
     const trips = tripsOf(mine, get === "shipping" ? "one" : (choice?.trips ?? "one"));
-    return trips.map((trip, i) => priceOrder(shop, get, trip, i + 1, facts));
+    return trips.map((trip, i) => priceCoffee(shop, get, trip, i + 1, facts));
   });
+
+  // Points belong to the whole payment, so they are shared out before each order gets its tax.
+  const { have, use, policy } = facts.points;
+  const costs = coffees.map((o) => cents(o.coffee - o.discount));
+  const nothing = { points: 0, cents: cents(0) };
+  const could = payWithPoints(have ?? 0, costs, policy);
+  const pays = use ? could : costs.map(() => nothing);
+  // Also for a guest: whoever makes an account later finds the points of this order there.
+  const brings = pointsEarned(
+    coffees.map((o, i) => ({
+      paid: cents(o.coffee - o.discount - (pays[i]?.cents ?? 0)),
+      commissionBps: o.fee.rateBps,
+      hadDiscount: o.discount > 0,
+    })),
+    policy,
+  );
+  const orders = coffees.map((o, i) =>
+    priceOrder({ ...o, points: { ...(pays[i] ?? nothing), brings: brings[i] ?? 0 } }, facts),
+  );
 
   const fees = cardFees(
     facts.cardRate,
     orders.map((o) => o.total),
   );
+  const sum = (part: "points" | "cents") => could.reduce((n, p) => n + p[part], 0);
   return {
     lines,
     orders: orders.map((o, i) => ({ ...o, cardFee: fees[i] ?? cents(0) })),
-    total: cents(orders.reduce((sum, o) => sum + o.total, 0)),
+    total: cents(orders.reduce((n, o) => n + o.total, 0)),
+    points:
+      have === null
+        ? null
+        : { have, used: use, points: sum("points"), cents: cents(sum("cents")), each: worthOf(1, policy) },
   };
 }
 
@@ -154,13 +197,18 @@ export const howToGetIt = (shop: MenuShop, wanted?: "pickup" | "shipping"): "pic
   return shop.pickup ? "pickup" : "shipping";
 };
 
-function priceOrder(
+type PricedCoffee = Pick<
+  PricedOrder,
+  "shop" | "part" | "get" | "trip" | "coffee" | "discount" | "acquisition" | "orderSeq" | "fee" | "commission"
+>;
+/** What the coffee costs, what we earn on it, and our discount. */
+function priceCoffee(
   shop: MenuShop,
   get: "pickup" | "shipping",
   trip: PricedOrder["trip"],
   part: number,
   facts: PriceFacts,
-): PricedOrder {
+): PricedCoffee {
   const { now } = facts;
   const coffee = cents(trip.lines.reduce((sum, l) => sum + l.price * l.quantity, 0));
   const known = facts.history(shop.id);
@@ -175,7 +223,26 @@ function priceOrder(
     orderSeq,
     hadItBefore: known.hadDiscount,
   });
+  return {
+    shop,
+    part,
+    get,
+    trip,
+    coffee,
+    discount,
+    acquisition: known.acquisition,
+    orderSeq,
+    fee,
+    commission,
+  };
+}
 
+function priceOrder(
+  priced: PricedCoffee & { readonly points: PricedOrder["points"] },
+  facts: PriceFacts,
+): PricedOrder {
+  const { shop, get, trip, coffee, discount, points } = priced;
+  const { now } = facts;
   const grams = boxOf(trip.lines.map((l) => ({ grams: l.size?.grams ?? 340, quantity: l.quantity }))).grams;
   const box = get === "shipping" ? boxPrice(shop, grams) : null;
   const free = shop.freeShippingFrom !== null && coffee >= shop.freeShippingFrom;
@@ -192,7 +259,7 @@ function priceOrder(
     taxRateOn(facts.taxRates, { region: shop.region, town: shop.town ?? "" }, "groceries", today) ?? 0;
   const tax = orderTax({
     coffee,
-    paidByUs: discount,
+    paidByUs: cents(discount + points.cents),
     shipping,
     pickupOffered: shop.pickup,
     filedBy: shop.market.taxFiledBy,
@@ -201,18 +268,13 @@ function priceOrder(
   const leavesOn = get === "shipping" ? leaves(shop, trip.roast?.boxesLeaveAt ?? null, today, facts) : null;
 
   return {
-    shop,
-    part,
+    ...priced,
     lines: trip.lines,
-    get,
-    trip,
     roastOn: trip.roast?.roastOn ?? null,
     pickupFrom: get === "pickup" ? (trip.roast?.pickupFrom ?? opensNext(shop, now)) : null,
     leavesOn,
     arrives:
       leavesOn && box ? arrival(leavesOn, { min: box.daysMin, max: box.daysMax }, facts.mailHolidays) : null,
-    coffee,
-    discount,
     shipping,
     untilFreeShipping:
       get === "shipping" && shop.freeShippingFrom !== null
@@ -220,11 +282,7 @@ function priceOrder(
         : null,
     tax,
     taxRateBps,
-    total: cents(coffee - discount + shipping + tax),
-    acquisition: known.acquisition,
-    orderSeq,
-    fee,
-    commission,
+    total: cents(coffee - discount - points.cents + shipping + tax),
     cardFee: cents(0),
     grams,
   };

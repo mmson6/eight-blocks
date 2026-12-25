@@ -2,6 +2,7 @@
 
 import {
   type Customer,
+  changePoints,
   deleteCustomer,
   doForCustomer,
   joinCustomers,
@@ -17,7 +18,7 @@ import { useCall, Wrong } from "../browser/use-call";
 import { paths } from "../paths";
 import { AskWhy } from "./ask-why";
 
-type Doing = "write" | "join" | "sign_out" | "send_data" | "delete" | "stop" | "resume";
+type Doing = "write" | "points" | "join" | "sign_out" | "send_data" | "delete" | "stop" | "resume";
 
 interface Step {
   readonly title: string;
@@ -26,9 +27,14 @@ interface Step {
   readonly danger?: boolean;
 }
 const stepsFor = (name: string): Readonly<Record<Exclude<Doing, "write">, Step>> => ({
+  points: {
+    title: "Give points",
+    text: `${name} sees them at once, as “From us”. A minus in front takes some away, and never more than there are.`,
+    button: "Save",
+  },
   join: {
     title: "Join with another account",
-    text: `The other account becomes part of this one: its orders, shelf, follows and addresses. ${name} signs in with this one from then on. It cannot be undone.`,
+    text: `The other account becomes part of this one: its orders, points, shelf, follows and addresses. ${name} signs in with this one from then on. It cannot be undone.`,
     button: "Join them",
     danger: true,
   },
@@ -94,6 +100,7 @@ export function CustomerSteps({
       <Stack gap={10}>
         <SmallTitle as="h2">Do something</SmallTitle>
         {button("write", `Write to ${name}`)}
+        {c.hasAccount ? button("points", "Give points") : null}
         {can === "everything" && c.hasAccount ? button("join", "Join with another account") : null}
         {c.hasAccount ? button("sign_out", "Sign out everywhere") : null}
         {c.hasAccount ? button("send_data", "Send a copy of their data") : null}
@@ -124,7 +131,9 @@ function WhySheet({
 }) {
   const router = useRouter();
   const [email, setEmail] = useState("");
+  const [points, setPoints] = useState("");
   const params = { id: c.id };
+  const many = /^[-−+]?\d{1,6}$/.test(points.trim()) ? Number(points.trim().replace("−", "-")) : 0;
   return (
     <AskWhy
       title={step.title}
@@ -132,18 +141,39 @@ function WhySheet({
       button={step.button}
       danger={step.danger === true}
       onClose={onClose}
-      check={() =>
-        doing === "join" && !email.includes("@") ? "Which address does the other account have?" : null
-      }
+      check={() => {
+        if (doing === "join" && !email.includes("@")) return "Which address does the other account have?";
+        return doing === "points" && many === 0 ? "How many points? A whole number, like 50 or -50." : null;
+      }}
       send={async (because) => {
         if (doing === "join") await askApi(joinCustomers, { params, body: { email: email.trim(), because } });
+        else if (doing === "points")
+          await askApi(
+            changePoints,
+            { params, body: { points: many, because } },
+            { key: crypto.randomUUID() },
+          );
         else if (doing === "delete") await askApi(deleteCustomer, { params, body: { because } });
         else await askApi(doForCustomer, { params, body: { what: doing, because } });
         if (doing === "delete") router.push(paths.admin("customers"));
         router.refresh();
       }}
-      says={(error) => NO[String(error.details.why ?? error.code)] ?? null}
+      says={(error) =>
+        error.details.field === "points"
+          ? `They have ${w.count(Number(error.details.have), "point")}. Nobody can lose more than that.`
+          : (NO[String(error.details.why ?? error.code)] ?? null)
+      }
     >
+      {doing === "points" ? (
+        <Field
+          label="Points"
+          inputMode="text"
+          placeholder="50"
+          help={`They have ${c.points?.now ?? 0} now.`}
+          value={points}
+          onChange={(e) => setPoints(e.target.value)}
+        />
+      ) : null}
       {doing === "join" ? (
         <Field
           label="Email of the other account"

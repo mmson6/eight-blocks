@@ -48,6 +48,7 @@ export type EntryKind =
   | "carrier_paid"
   | "dispute"
   | "to_our_bank"
+  | "points_counted"
   | "correction";
 
 /** Builds an entry, leaves out lines of nothing, and refuses one that does not balance. */
@@ -72,6 +73,8 @@ export interface PaidMoney {
   readonly coffee: Cents;
   /** Our discount and the points: we pay them to the shop. */
   readonly ours: Cents;
+  /** The points in it. What people had was a debt of ours, and this much of it is paid. */
+  readonly pointsWorth?: Cents;
   readonly shipping: Cents;
   readonly tax: Cents;
   readonly commission: Cents;
@@ -88,9 +91,11 @@ export const shopGets = (o: Pick<PaidMoney, "coffee" | "commission" | "cardFee">
   cents(o.coffee - o.commission - o.cardFee);
 
 export function orderPaid(o: PaidMoney): Entry {
+  const points = o.pointsWorth ?? 0;
   return entry("order_paid", {
     stripe_clearing: totalOf(o),
-    promo_expense: o.ours,
+    promo_expense: o.ours - points,
+    points_liability: points,
     roastery_payable: -shopGets(o),
     [taxAccount(o.taxFiledBy)]: -o.tax,
     commission_revenue: -o.commission,
@@ -102,6 +107,8 @@ export function orderPaid(o: PaidMoney): Entry {
 export interface RefundMoney {
   readonly coffee: Cents;
   readonly ours: Cents;
+  /** The points in it: the customer has them again. */
+  readonly pointsWorth?: Cents;
   readonly tax: Cents;
   readonly shipping: Cents;
   readonly amount: Cents;
@@ -116,10 +123,12 @@ export interface RefundMoney {
 }
 
 export function refundPaid(r: RefundMoney): Entry {
+  const points = r.pointsWorth ?? 0;
   if (r.undone === null) {
     return entry("refund", {
       stripe_clearing: -r.amount,
-      promo_expense: -r.ours,
+      promo_expense: points - r.ours,
+      points_liability: -points,
       refund_expense: r.coffee + r.tax + (r.postageIsSpent ? r.shipping : 0),
       postage_payable: r.postageIsSpent ? 0 : r.shipping,
     });
@@ -127,7 +136,8 @@ export function refundPaid(r: RefundMoney): Entry {
   const fromShop = r.coffee - r.undone.commission - r.undone.cardFee;
   return entry("refund", {
     stripe_clearing: -r.amount,
-    promo_expense: -r.ours,
+    promo_expense: points - r.ours,
+    points_liability: -points,
     roastery_payable: fromShop + (r.postageIsSpent ? r.shipping : 0),
     [taxAccount(r.taxFiledBy)]: r.tax,
     commission_revenue: r.undone.commission,
@@ -233,6 +243,13 @@ export const newBagOnUs = (price: Cents, commissionBack: Cents): Entry =>
     commission_revenue: -commissionBack,
     roastery_payable: commissionBack - price,
   });
+
+/**
+ * What all points out there are worth, once a night: points that arrived or ended since, or another rate. A point somebody has
+ * is a debt of ours, and it is a cost on the day it arrives, not on the day it is used.
+ */
+export const pointsCounted = (more: Cents): Entry =>
+  entry("points_counted", { promo_expense: more, points_liability: -more });
 
 /** Our own money, from the payment company to our bank. */
 export const wentToOurBank = (amount: Cents): Entry =>

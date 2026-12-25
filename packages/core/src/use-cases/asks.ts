@@ -118,6 +118,7 @@ export type StopTopic =
   | "offers"
   | "listing_report"
   | "from_roaster"
+  | "points"
   | "everything";
 
 /** What a link under an email stands for. It holds no address, only its fingerprint and "d…a@example.com". */

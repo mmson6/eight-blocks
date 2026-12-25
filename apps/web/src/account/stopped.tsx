@@ -41,6 +41,7 @@ const WORDS: Readonly<Record<Topic, readonly [title: string, why: (shop: string 
     (shop) => `because this address is public for ${shop ?? "your shop"}.`,
   ],
   from_roaster: ["No more emails from this roaster", (shop) => `because you buy from ${shop ?? "them"}.`],
+  points: ["No more emails about points", () => "because you have points with us. You keep them."],
   everything: ["No more emails from us", () => "because you have an account or asked for them."],
 };
 const OTHERS: Readonly<Partial<Record<Topic, readonly [string, string]>>> = {

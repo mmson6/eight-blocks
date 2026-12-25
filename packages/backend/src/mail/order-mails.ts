@@ -112,6 +112,15 @@ export function moneyOf(orders: readonly OrderForMail[], paidWith: string | null
         amount: w.usd(-o.money.discount),
         kind: "ours" as const,
       })),
+    ...(sum((o) => o.money.points) > 0
+      ? [
+          {
+            label: `Points, ${w.points(sum((o) => o.money.points))}`,
+            amount: w.usd(-sum((o) => o.money.pointsWorth)),
+            kind: "ours" as const,
+          },
+        ]
+      : []),
     ...(boxes.length > 0
       ? [
           {
@@ -217,6 +226,17 @@ const lastDay = toCustomer(
   },
 );
 
+/** Points that came back with the money for an order, each time with its moment. */
+export const pointsBack = async ({ trx }: MailContext, orderId: string) =>
+  (
+    await trx
+      .selectFrom("points_ledger")
+      .select(["delta", "created_at"])
+      .where("order_id", "=", orderId)
+      .where("reason", "=", "give_back")
+      .execute()
+  ).map((p) => ({ points: p.delta, at: p.created_at }));
+
 const orderCancelled = toCustomer(
   (_, o) => `order_cancelled:${o.id}`,
   (context) => async (o, raw) => {
@@ -226,6 +246,7 @@ const orderCancelled = toCustomer(
       .where("order_id", "=", raw.id)
       .where("status", "!=", "failed")
       .executeTakeFirstOrThrow();
+    const points = await pointsBack(context, raw.id);
     const others = (await ordersForMail(context.trx, context.now, { checkoutId: raw.checkoutId })).filter(
       (x) => x.id !== raw.id && x.status !== "cancelled" && x.status !== "refunded",
     );
@@ -234,6 +255,7 @@ const orderCancelled = toCustomer(
       card: cardName(raw),
       others: others.map((x) => x.shop),
       ordersUrl: raw.userId ? `${context.config.webUrl}/orders` : o.url,
+      points: points.reduce((n, p) => n + p.points, 0),
     });
   },
   { atOnce: true },

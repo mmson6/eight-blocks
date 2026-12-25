@@ -14,6 +14,7 @@ import { makeOursMoneyPages } from "./ours-money";
 import { makeOursProblemPages } from "./ours-problems";
 import { makeOursRulePages } from "./ours-rules";
 import { makeOursShopPages } from "./ours-shops";
+import { readPoints } from "./points";
 import { makePreparedPages } from "./prepared";
 import { makeShelfPages } from "./shelf";
 import { makeShopPages } from "./shop";
@@ -34,8 +35,10 @@ export function makePages({ database, clock, secrets, config }: PageDeps) {
   const fileUrl = (key: string) => `${config.filesUrl}/${key}`;
   return {
     checkout: (who: Who, id: string) => readCheckout(database, who, id, clock.now()),
-    me: (who: Who & { readonly kind: "user" }, email: string) => readMe(database, who, email),
+    me: (who: Who & { readonly kind: "user" }, email: string) => readMe(database, who, email, clock.now()),
     signIns: (userId: string) => readSignIns(database, userId),
+    points: (userId: string, timeZone: string) =>
+      readPoints(database, userId, { now: clock.now(), timeZone }),
     copyOf: (userId: string) => readCopy(database, userId, clock.now()),
     shop: makeShopPages({ database, clock, fileUrl }),
     orders: makeOrderPages({ database, clock, secrets }),

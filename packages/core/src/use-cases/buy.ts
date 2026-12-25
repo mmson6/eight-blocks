@@ -33,6 +33,7 @@ interface Looked {
   /** This checkout does not count as an earlier one. */
   readonly without?: string;
   readonly postage?: Readonly<Record<string, number>>;
+  readonly usePoints?: boolean;
 }
 
 /** Everything `priceBag` wants to know, read in one go. */
@@ -54,6 +55,7 @@ async function price(
   const noDiscount = await tx.shopping.isOff("first_order_discount");
   const rules = await tx.shopping.discountRules([...new Set(shops.map((s) => s.market.id))], now);
   const market = shops[0]?.market;
+  const { userId } = seen.person;
   const cardRate = market ? await tx.shopping.cardRate(market.id) : { rateBps: 0, fixed: cents(0) };
   return priceBag(wish.lines, wish.shops, {
     now,
@@ -65,6 +67,11 @@ async function price(
     cardRate,
     mailHolidays: await tx.shopping.mailHolidays(localTime(now, shops[0]?.timeZone ?? "UTC").day),
     exactPostage: new Map(Object.entries(seen.postage ?? {}).map(([id, amount]) => [id, cents(amount)])),
+    points: {
+      have: userId ? await tx.points.free(userId, seen.without) : null,
+      use: userId !== null && seen.usePoints === true,
+      policy: await tx.points.policy(now),
+    },
   });
 }
 
@@ -82,6 +89,8 @@ export interface LookAtBagInput {
   readonly cameFrom: CameFrom;
   readonly lines: CheckoutWish["lines"];
   readonly shops: readonly ShopWish[];
+  /** "Use 184P" is on. Without an account it means nothing. */
+  readonly usePoints?: boolean;
 }
 
 export type LookAtBag = (input: LookAtBagInput) => Promise<PricedBag>;
@@ -122,6 +131,7 @@ export function makeStartCheckout({ unit, clock, labels, secrets }: StartCheckou
   return async (input) => {
     const now = clock.now();
     const { person, cameFrom, lines, shops, name, address } = input;
+    const usePoints = input.usePoints === true && person.userId !== null;
     if (!person.userId && !person.email) throw new Refused("invalid_request", { field: "email" });
 
     const first = await unit.run(SYSTEM, (tx) => price(tx, now, { lines, shops }, { person, cameFrom }));
@@ -135,12 +145,12 @@ export function makeStartCheckout({ unit, clock, labels, secrets }: StartCheckou
     }
 
     const addressHash = address ? addressKey(secrets, address) : null;
-    const wish: CheckoutWish = { lines, shops, name, address, cameFrom, postage };
+    const wish: CheckoutWish = { lines, shops, name, address, cameFrom, postage, usePoints };
     return unit.run(SYSTEM, async (tx) => {
       if (await tx.shopping.isOff("take_orders")) throw new Refused("closed_for_a_moment");
       if (await tx.shopping.isStopped(person)) throw new Refused("not_yours", { why: "account_stopped" });
       if (input.insteadOf) await closeOne(tx, input.insteadOf, now);
-      const bag = await price(tx, now, wish, { person, cameFrom, addressHash, postage });
+      const bag = await price(tx, now, wish, { person, cameFrom, addressHash, postage, usePoints });
       const currency = bag.orders[0]?.shop.market.currency ?? "USD";
       const { id } = await tx.checkouts.start({ person, currency, wish, at: now });
       await tx.checkouts.writeDrafts(id, bag.orders, wish, addressHash);
@@ -210,7 +220,9 @@ export type PayAnswer =
   | { readonly status: "bank_asks"; readonly browserSecret: string }
   | { readonly status: "declined"; readonly because: string; readonly triesLeft: number }
   /** Nothing was charged. The bag as it is now, and what is different. */
-  | { readonly status: "changed"; readonly why: "roast" | "total" | "sold_out"; readonly bag: PricedBag };
+  | { readonly status: "changed"; readonly why: WhyChanged; readonly bag: PricedBag };
+/** `points`: another window has used them in the meantime. */
+export type WhyChanged = "roast" | "total" | "sold_out" | "points";
 
 export type Pay = (input: PayInput) => Promise<PayAnswer>;
 
@@ -246,6 +258,7 @@ export function makePay({ unit, clock, payments, secrets, settlePayment }: PayDe
       const drafts = await tx.orders.ofCheckout(checkoutId);
       await tx.shopping.lockRoasts(drafts.flatMap((o) => (o.roastId ? [o.roastId] : [])));
       const { wish } = checkout;
+      if (wish.usePoints && checkout.person.userId) await tx.points.lock(checkout.person.userId);
       const addressHash = wish.address ? addressKey(secrets, wish.address) : null;
       const seen = { ...checkout, ...wish, addressHash, card: card.fingerprint, without: checkoutId };
       let bag = await price(tx, now, wish, seen);
@@ -257,6 +270,10 @@ export function makePay({ unit, clock, payments, secrets, settlePayment }: PayDe
           addressHash,
         });
         if (redeemed === "done") {
+          await tx.points.hold(
+            checkoutId,
+            bag.orders.reduce((n, o) => n + o.points.points, 0),
+          );
           await tx.checkouts.setPayment(checkoutId, { card });
           const { userId } = checkout.person;
           return { checkout, bag, holder: userId ? await tx.accounts.cardHolder(userId) : null };
@@ -312,11 +329,7 @@ async function answerTo(state: PaymentState, declines: number, settle: SettlePay
  * Is it still what stood on the page? A lower total is simply charged, a higher one is asked about, and so is another
  * day: orders may have closed while somebody typed their address.
  */
-function whatChanged(
-  drafts: readonly OrderRecord[],
-  bag: PricedBag,
-  total: number,
-): "roast" | "total" | "sold_out" | null {
+function whatChanged(drafts: readonly OrderRecord[], bag: PricedBag, total: number): WhyChanged | null {
   const some = (what: "fewer" | "grind" | "day") =>
     bag.lines.some((l) => l.changed.some((c) => c.what === what));
   if (bag.lines.some((l) => l.problem !== null) || some("fewer") || some("grind")) return "sold_out";
@@ -325,7 +338,9 @@ function whatChanged(
     drafts.some((d) => d.shop.id === o.shop.id && d.roastOn === o.roastOn && d.coffee >= 0),
   );
   if (!sameDays) return "roast";
-  return bag.total > total ? "total" : null;
+  if (bag.total <= total) return null;
+  const were = drafts.reduce((n, d) => n + d.points.used, 0);
+  return bag.orders.reduce((n, o) => n + o.points.points, 0) < were ? "points" : "total";
 }
 
 /** From now on the customer has seen the new dates and prices. */
@@ -381,7 +396,17 @@ async function place(tx: Tx, draft: OrderRecord, paymentId: string, now: Date): 
   await tx.orders.step(draft, { to, event: "placed", at: now, by: { kind: "system" } });
   const order: OrderRecord = { ...draft, status: to, statusSince: now, placedAt: now };
   await tx.orders.owe(order, shopGets(order));
-  await tx.books.write(orderPaid(order), {
+  const { userId } = order.person;
+  if (userId && order.points.used > 0) {
+    await tx.points.add({
+      userId,
+      points: -order.points.used,
+      because: "redeem",
+      orderId: order.id,
+      at: now,
+    });
+  }
+  await tx.books.write(orderPaid({ ...order, pointsWorth: order.points.cents }), {
     roasteryId: order.shop.id,
     checkoutId: order.checkoutId,
     orderId: order.id,

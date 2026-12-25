@@ -4,6 +4,7 @@ export * from "./joining";
 export * from "./morning";
 export * from "./numbers";
 export * from "./orders";
+export * from "./points";
 export * from "./problems";
 export * from "./render";
 export * from "./shops";

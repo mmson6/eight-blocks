@@ -57,7 +57,7 @@ Made by `pnpm --filter @hereabouts/adapters schema` from `db/migrations`. Do not
 
 **carrier_pickup**: **id**= uuid, roastery_id →roastery, carrier= text, on_date date, boxes int4, confirmation? text, asked_by text, cancelled_at? timestamptz, created_at= timestamptz
 
-**checkout**: **id**= uuid, user_id? text, guest_email? citext, status= open/paid/failed/expired, stripe_payment_intent_id? text, card_fingerprint? text, currency= bpchar, total_cents= int4, created_at= timestamptz, paid_at? timestamptz, number= int8, wish? jsonb, card_brand? text, card_last4? text, declines= int4, forgotten_at? timestamptz
+**checkout**: **id**= uuid, user_id? text, guest_email? citext, status= open/paid/failed/expired, stripe_payment_intent_id? text, card_fingerprint? text, currency= bpchar, total_cents= int4, created_at= timestamptz, paid_at? timestamptz, number= int8, wish? jsonb, card_brand? text, card_last4? text, declines= int4, forgotten_at? timestamptz, points_held= int4
 
 **closure**: **id**= uuid, roastery_id →roastery, starts_on date, ends_on date, reason? text, created_at= timestamptz
 
@@ -83,7 +83,7 @@ Made by `pnpm --filter @hereabouts/adapters schema` from `db/migrations`. Do not
 
 **email_follow**: **roastery_id** →roastery, **email** citext, created_at= timestamptz
 
-**email_off**: email_hash text, topic roast_days/new_coffee/openings/one_question/tell_me_when/offers/listing_report/from_roaster/everything, roastery_id? →roastery, off_at= timestamptz
+**email_off**: email_hash text, topic roast_days/new_coffee/openings/one_question/tell_me_when/offers/listing_report/from_roaster/points/everything, roastery_id? →roastery, off_at= timestamptz
 
 **expense**: **id**= uuid, roastery_id →roastery, paid_on date, paid_to text, category green/bags_labels/rent/wages/power_gas/repairs/software/phone_internet/cleaning/accountant/insurance/license/postage/equipment/marketing/other/loan_interest/loan_payback/owner_pay/sales_tax/income_tax, amount_cents int4, note? text, lasts_years? int2, regular_cost_id? →regular_cost, receipt_id? →receipt, added_by text, created_at= timestamptz
 
@@ -165,7 +165,7 @@ Made by `pnpm --filter @hereabouts/adapters schema` from `db/migrations`. Do not
 
 **order_transfer**: **order_id** →orders, roastery_id →roastery, payout_id? →payout, amount_cents int4, card_fee_cents int4, released_at? timestamptz, created_at= timestamptz
 
-**orders**: **id**= uuid, checkout_id →checkout, roastery_id →roastery, number text, status= draft/placed/scheduled/roasted/ready/shipped/fulfilled/expired/cancelled/refunded, fulfillment pickup/shipping, roast_date? date, pickup_code? text, ship_to? jsonb, shipping_address_hash? text, tracking_number? text, subtotal_cents int4, shipping_cents= int4, tax_cents= int4, discount_cents= int4, total_cents int4, acquisition platform/roastery, order_seq first/repeat, fee_bps int4, fee_cents int4, fee_snapshot jsonb, promo_snapshot? jsonb, points_earned= int4, created_at= timestamptz, updated_at= timestamptz, user_id? text, part= int2, roast_id? →roast, pickup_name? text, ready_at? timestamptz, hold_until? date, change_until? timestamptz, fulfilled_at? timestamptz, arrives_from? date, arrives_until? date, points_used= int4, points_cents= int4, is_test= bool, placed_at? timestamptz, waits_for_address= bool, replaces_order_id? uuid, replaces_report_id? →problem_report, replaces_stop_id? →batch_stop, new_bag_on? roastery/platform, tax_filed_by= roastery/hereabouts, tax_rate_bps? int4, label_on? roastery/platform, leaves_on? date, city_rules= jsonb
+**orders**: **id**= uuid, checkout_id →checkout, roastery_id →roastery, number text, status= draft/placed/scheduled/roasted/ready/shipped/fulfilled/expired/cancelled/refunded, fulfillment pickup/shipping, roast_date? date, pickup_code? text, ship_to? jsonb, shipping_address_hash? text, tracking_number? text, subtotal_cents int4, shipping_cents= int4, tax_cents= int4, discount_cents= int4, total_cents int4, acquisition platform/roastery, order_seq first/repeat, fee_bps int4, fee_cents int4, fee_snapshot jsonb, promo_snapshot? jsonb, points_earned= int4, created_at= timestamptz, updated_at= timestamptz, user_id? text, part= int2, roast_id? →roast, pickup_name? text, ready_at? timestamptz, hold_until? date, change_until? timestamptz, fulfilled_at? timestamptz, arrives_from? date, arrives_until? date, points_used= int4, points_cents= int4, is_test= bool, placed_at? timestamptz, waits_for_address= bool, replaces_order_id? uuid, replaces_report_id? →problem_report, replaces_stop_id? →batch_stop, new_bag_on? roastery/platform, tax_filed_by= roastery/hereabouts, tax_rate_bps? int4, label_on? roastery/platform, leaves_on? date, city_rules= jsonb, points_arrived_at? timestamptz
 
 **our_staff**: **email** citext, name text, can everything/answer_customers, passkey_since? timestamptz, added_by text, added_at= timestamptz, removed_at? timestamptz
 
@@ -191,9 +191,9 @@ Made by `pnpm --filter @hereabouts/adapters schema` from `db/migrations`. Do not
 
 **plan_event**: **id**= uuid, roastery_id →roastery, name text, starts_on date, ends_on? date, again= once/every_week/every_month/every_year, extra_bags= int4, product_id? →product, added_by text, created_at= timestamptz
 
-**points_ledger**: **id**= uuid, user_id text, delta int4, reason earn/redeem/expire/adjust/take_back/give_back/invite, order_id? →orders, created_at= timestamptz, expires_at? timestamptz
+**points_ledger**: **id**= uuid, user_id text, delta int4, reason earn/redeem/expire/adjust/take_back/give_back/invite, order_id? →orders, created_at= timestamptz, expires_at? timestamptz, note? text
 
-**points_policy**: **id**= uuid, points_per_dollar_spent= int4, points_per_dollar_redeemed= int4, earn_on_zero_fee_orders= bool, earn_on_discounted_orders= bool, expiry_months= int4, effective_from= timestamptz
+**points_policy**: **id**= uuid, points_per_dollar_spent= int4, points_per_dollar_redeemed= int4, earn_on_zero_fee_orders= bool, earn_on_discounted_orders= bool, expiry_months= int4, effective_from= timestamptz, decided_by? text, decided_at= timestamptz
 
 **postage_payment**: **id**= uuid, order_id →orders, because changed/ship_instead/send_again, ship_to jsonb, amount_cents int4, stripe_payment_intent_id? text, status= open/paid/failed, created_at= timestamptz, paid_at? timestamptz
 

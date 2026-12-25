@@ -133,6 +133,7 @@ import {
   makeOurLetters,
   makeOurListings,
   makeOurPeople,
+  makeOurPoints,
   makeOurShops,
   makeOurStaff,
   makeOurStops,
@@ -145,6 +146,7 @@ import {
   makePayPostage,
   makePlaceTestOrder,
   makePlanPayouts,
+  makePointsJobs,
   makePostagePrices,
   makePreparedShops,
   makePrintLabels,
@@ -318,6 +320,7 @@ const parts = {
   ourShops: makeOurShops,
   ourFees: makeOurFees,
   ourDiscount: makeOurDiscount,
+  ourPoints: makeOurPoints,
   ourSwitches: makeOurSwitches,
   ourBooks: makeOurBooks,
   ourCities: makeOurCities,
@@ -331,6 +334,9 @@ const parts = {
   ourDisputes: makeOurDisputes,
   sendDispute: makeSendDispute,
   ourBoxes: makeOurBoxes,
+
+  // Points
+  pointsJobs: makePointsJobs,
 
   // Buying
   quoteCommission: makeQuoteCommission,

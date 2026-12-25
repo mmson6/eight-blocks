@@ -126,7 +126,7 @@ export function MachineForm({ shop, machine: m }: { readonly shop: string; reado
           <Button full="phone" busy={busy} onClick={save}>
             Save
           </Button>
-          <ButtonLink look="second" full="phone" to={paths.shop(shop, "roast-log")}>
+          <ButtonLink look="second" full="phone" to={paths.shop(shop, "roasts/log")}>
             Roast log
           </ButtonLink>
           <Text tone="muted" role="status">

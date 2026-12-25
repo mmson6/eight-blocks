@@ -180,7 +180,7 @@ export function RoastPlanPage({
           )}
           <Row gap={10} wrap>
             {done ? null : <ChangeAmounts shop={work.slug} plan={plan} today={work.today} />}
-            <ButtonLink look="second" small to={to("roast-log")}>
+            <ButtonLink look="second" small to={to("roasts/log")}>
               Roast log
             </ButtonLink>
           </Row>
@@ -297,7 +297,7 @@ function RoastCard({
           <ButtonLink
             look="second"
             small
-            to={paths.shop(work.slug, "roast-log/new", { coffee: c.id, roast: plan.on })}
+            to={paths.shop(work.slug, "roasts/weigh", { coffee: c.id })}
             label={`Weigh a batch, ${c.name}`}
           >
             Weigh a batch

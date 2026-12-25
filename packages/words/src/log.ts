@@ -88,7 +88,7 @@ export function logAbout(o: {
     case "plan":
       return `Fee plan ${byName}`;
     case "discount":
-      return "First-order discount";
+      return o.id === "points" ? "Points" : "First-order discount";
     case "agreement":
       return "The agreement";
     case "terms":
@@ -221,7 +221,9 @@ export function didWhat({ what, before, after }: LogLineLike): string {
     case "box_answered":
       return a.cents ? comma("USPS paid", cents(a.cents)) : "USPS said no";
     case "points":
-      return `${text(a.points)} points given`;
+      return Number(a.points) < 0
+        ? `${text(-Number(a.points))} points taken`
+        : `${text(a.points)} points given`;
     case "accounts_joined":
       return "two accounts joined";
     case "signed_out":
@@ -263,8 +265,21 @@ export function didWhat({ what, before, after }: LogLineLike): string {
         a.from ? `from ${monthDay(text(a.from))}` : null,
         a.until ? `until ${monthDay(text(a.until))}` : "with no last day",
       );
-    case "points_rules":
-      return "rules changed";
+    case "points_rules": {
+      if (a.takenBack) return "the new rules do not come, taken back";
+      const each = (p: typeof a) => count(Number(p.perDollar), "point");
+      return comma(
+        a.perDollar !== b.perDollar && `${each(b)} for each dollar becomes ${each(a)}`,
+        a.forADollar !== b.forADollar && `${text(b.forADollar)} for a dollar becomes ${text(a.forADollar)}`,
+        a.months !== b.months && `they end after ${text(a.months)} months, not ${text(b.months)}`,
+        a.alsoWithoutFee !== b.alsoWithoutFee &&
+          (a.alsoWithoutFee ? "also where we earn nothing" : "none where we earn nothing"),
+        a.alsoWithDiscount !== b.alsoWithDiscount &&
+          (a.alsoWithDiscount ? "also with a discount" : "none with a discount"),
+        `from ${monthDay(text(a.startsOn))}`,
+        Number(a.told) > 0 && `${count(Number(a.told), "person", "people")} told`,
+      );
+    }
     case "agreement_added":
       if (a.takenBack) return "the new version does not come, taken back";
       return `new version${a.startsOn ? `, counts from ${monthDayYear(text(a.startsOn))}` : ""}`;

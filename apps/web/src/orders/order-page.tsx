@@ -448,6 +448,8 @@ function Payment({ order: o }: { readonly order: Order }) {
               get: o.get,
               coffeeCents: money.coffeeCents,
               discountCents: money.discountCents,
+              points: money.points,
+              pointsCents: money.pointsCents,
               shippingCents: money.shippingCents,
               taxCents: money.taxCents,
             },

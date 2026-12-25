@@ -13,10 +13,21 @@ import { poundsOf } from "./typed";
 const lost = (bps: number): string => `${(bps / 100).toFixed(1)}%`;
 
 /** Green in, roasted out, beside the roaster (Web 16.10). After each batch the next one is ready to be typed. */
-export function Scale({ shop, page: p }: { readonly shop: string; readonly page: WeighPage }) {
+export function Scale({
+  shop,
+  page: p,
+  begin,
+}: {
+  readonly shop: string;
+  readonly page: WeighPage;
+  /** Somebody came from the card of this coffee in the roast plan. */
+  readonly begin?: string | undefined;
+}) {
   const router = useRouter();
   const first = useRef<HTMLDivElement>(null);
-  const [coffeeId, setCoffee] = useState(p.coffees.find((c) => c.inRoast)?.id ?? p.coffees[0]?.id ?? "");
+  const [coffeeId, setCoffee] = useState(
+    (p.coffees.find((c) => c.id === begin) ?? p.coffees.find((c) => c.inRoast) ?? p.coffees[0])?.id ?? "",
+  );
   const [green, setGreen] = useState("");
   const [roasted, setRoasted] = useState("");
   const [note, setNote] = useState("");

@@ -137,10 +137,15 @@ Fourteen of the 23 reports, and every stopped roast, can end with a new bag. It 
 
 | Moment | What happens |
 | --- | --- |
-| Paying | Points used are taken at once. New points show as “on the way” |
-| Picked up or delivered | New points arrive **(proposed: only now, not when paying)**: 1 for each $1 of coffee. None on a roastery's own customers (0% orders) |
+| “Pay” is pressed | Points that are used belong to this payment from now on (`checkout.points_held`), so a second window cannot spend them too. When nothing was paid in the end, they are free again |
+| Paid | Points used are taken. New points show as “on the way”, with the number that stood on the page (`orders.points_earned`) |
+| Picked up or delivered | New points arrive **(proposed: only now, not when paying)**: 1 for each $1 of coffee. None on a roastery's own customers (0% orders). Ten minutes later, because “Hand over” can be taken back that long |
 | Refund | The points of that bag are taken back, used points return. The balance may go below zero, and then the next points fill it **(proposed)** |
 | 12 months without buying | They end. We write 30 days before (5.52) |
+| Somebody without an account | The points wait at the order. They are theirs when they make an account with the same email |
+| The account goes | The points go too. They are worth nothing outside, and nobody can cash them in |
+
+What a point is worth is ours to pay, so the shop always gets its list price. All points that are out there stand in the books as a debt (`points_liability`), counted again every night. Points by hand (10.20) need a reason, and nobody can lose more than they have.
 
 ## 4. Who pays when money goes back
 
@@ -224,7 +229,7 @@ Whoever has paid keeps what was said on that day. Nothing gets worse for anybody
 | The agreement (10.13) | 30 days after our letter, which says what is different (`agreement_version`). The very first version counts from the day we name. Before its first day, and before anybody has signed it, we can take a new version back | 5.27. The owner signs on 6.7. Without that new orders wait from the first day. When we take it back: 5.27, with other words | Orders from before |
 | We stop working with a shop (10.8) | 30 days after our letter, the same as the other way round (6.7). At once only if somebody could be hurt, or a name or a license was not true: then new orders stop that minute (`held_because`), and the letter follows | The shop, by email. The log keeps why | What people paid for: made until the last day, or given back like a roast that is called off (8.19). The last payout comes as always |
 | Terms and privacy (11.9, 11.10) | 30 days after our letter (10.13, `terms_change`). The texts themselves come with a new version of the website. Until the first day both pages say what will be different | Everybody with an account: 5.27, with other words. When we take it back: 5.27 once more, for whoever had the first letter | An order keeps the terms of its day. For a new use of what we already have we ask first |
-| What points are worth (1.1) | 30 days after our letter | Everybody who has some | Points that were used |
+| What points are worth, or how long they stay (10.14, 1.1) | Better: at once, or the day we name. Worse (more points for a dollar, or fewer months): 30 days after our letter. Fewer points for new orders is not worse, because nobody has those yet. One change waits at a time, and until its first day we can take it back | Worse: everybody who has some, `points_change`. Taken back: whoever had that letter, `points_stay` | Points that were used, and what an order brings that was paid before |
 | The $3.00 (10.14) | The day we name, or at once. Another amount is another row of `promo_rule` that begins where the one before ends, and only one counts at a time (`promo_rule_one_at_a_time`) | Nobody, it is or is not on the page | A checkout that was open. When a bag of an older order is replaced, the discount of its day counts |
 | A tax rate | The day the state names (`valid_from`) | Nobody | Orders from before |
 | A number of a city (10.16) | At once, on every page, in every email and in the policies (`CityPromises`). Five of them stand in the terms: how long a bag waits, the extra days after a closed door, when a box counts as lost, how long somebody can report a problem, and in how many hours we answer. If one of these gets worse for customers, a letter about our terms has to have come first, at most 60 days before | Nobody, or everybody with the letter about our terms | An order keeps the rules of its day (`orders.city_rules`). A deadline is stored as a moment |
@@ -367,7 +372,7 @@ Version 1.1.
 
 - **App:** 8.5 Points → 8.6 How points work → 4.8 Check out with points → 4.21 Ordered → 5.14 Picked up → 8.5 Points
 - **Website:** 12.1 Points → 12.2 Using points at checkout → 5.52 Points run out soon
-- **Rule:** Points arrive when the customer has the coffee, not when they pay. A refund takes back the points for that bag and returns the ones that were used.
+- **Rule:** Points arrive when the customer has the coffee, not when they pay. A refund takes back the points for that bag and returns the ones that were used. “Use 184P” is off until somebody switches it on, and at least 50¢ stays on the card.
 
 
 ### From paid to in your hands

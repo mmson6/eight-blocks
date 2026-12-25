@@ -73,8 +73,11 @@ On a $22 bag under `standard`, the roastery receives $15.56 on a platform-acquir
 - 1 point per $1 spent. 50 points = $1 (a 2% return).
 - "Spent" means the item amount after discounts, without shipping or tax, rounded down to whole points. Example: items $64.00 with a $3.00 discount earn 61P. (Decided 2026-11-12.) Shown as points with dollars beside them: "22P · $0.44".
 - No points on orders where the platform's fee is 0%.
-- Points are earned on discounted orders. They expire 12 months after the customer's last activity.
-- The schema ships in v1. The customer-facing points wallet ships in v1.1.
+- Points are earned on discounted orders. They end 12 months after the last order, or after the last points we gave by hand.
+- Counted over the whole payment, not for each shop: $19.40 and $41.90 are 61P, not 60P.
+- "Use 184P" at checkout is off until somebody switches it on, and then uses as many as fit. Points pay for coffee, never for postage or tax, and at least 50¢ stays on the card, because Stripe charges nothing smaller.
+- A point is always worth whole cents: 100, 50, 25, 20 or 10 points for $1.
+- Each number is a row we can change on 10.14. An order keeps the numbers of its day.
 
 ### Sales tax (2026-12-23, details in `NUMBERS.md` section 6)
 

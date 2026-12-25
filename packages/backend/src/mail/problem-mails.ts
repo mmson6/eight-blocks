@@ -12,7 +12,7 @@ import {
 import * as mails from "@hereabouts/emails";
 import * as w from "@hereabouts/words";
 import type { MailContext, Outgoing, WriteMail } from "./mail-room";
-import { cardName, forCustomer, inMail, linkTo, oneOrder, toCustomer } from "./order-mails";
+import { cardName, forCustomer, inMail, linkTo, oneOrder, pointsBack, toCustomer } from "./order-mails";
 
 type About = Readonly<Record<string, string>>;
 
@@ -115,7 +115,9 @@ const refundMail: WriteMail = async (context, about) => {
   const last = rows[0];
   if (!last) return [];
   // The bags and postage that was paid later are two rows of one minute.
-  const together = rows.filter((r) => Math.abs(r.created_at.getTime() - last.created_at.getTime()) < 1000);
+  const sameMinute = (at: Date) => Math.abs(at.getTime() - last.created_at.getTime()) < 1000;
+  const together = rows.filter((r) => sameMinute(r.created_at));
+  const points = (await pointsBack(context, last.order_id)).filter((p) => sameMinute(p.at));
   const amount = together.reduce((n, r) => n + r.amount_cents, 0);
   const report = about.reportId ? await reportOf(context, about.reportId) : undefined;
   return [
@@ -127,6 +129,7 @@ const refundMail: WriteMail = async (context, about) => {
         card: cardName(order),
         why: report?.answer ?? whyRefund(order, about, report?.reason ?? null),
         on: localTime(last.created_at, order.timeZone).day,
+        points: points.reduce((n, p) => n + p.points, 0),
       }),
     },
   ];

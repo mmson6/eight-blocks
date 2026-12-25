@@ -18,6 +18,7 @@ import { morningMails } from "./morning-mails";
 import { newsMails } from "./news-mails";
 import { numbersMails } from "./numbers-mails";
 import { orderMails } from "./order-mails";
+import { pointsMails } from "./points-mails";
 import { problemMails } from "./problem-mails";
 import { shopMails } from "./shop-mails";
 
@@ -67,6 +68,7 @@ const MAILS: Readonly<Record<string, WriteMail>> = {
   ...morningMails,
   ...newsMails,
   ...numbersMails,
+  ...pointsMails,
 };
 
 export type SendMail = (

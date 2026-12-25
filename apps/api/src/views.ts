@@ -33,6 +33,7 @@ export function bagView(app: App, bag: PricedBag): Bag {
     bag.orders.reduce((n, o) => n + pick(o), 0);
   const coffeeCents = sum((o) => o.coffee);
   const discountCents = sum((o) => o.discount);
+  const pointsCents = sum((o) => o.points.cents);
   const shippingCents = sum((o) => o.shipping);
   const taxCents = sum((o) => o.tax);
   return {
@@ -80,6 +81,8 @@ export function bagView(app: App, bag: PricedBag): Bag {
           arrives: o.arrives,
           coffeeCents: o.coffee,
           discountCents: o.discount,
+          points: o.points.points,
+          pointsCents: o.points.cents,
           shippingCents: o.shipping,
           untilFreeShippingCents: o.untilFreeShipping,
           taxCents: o.tax,
@@ -91,7 +94,15 @@ export function bagView(app: App, bag: PricedBag): Bag {
     discountCents,
     shippingCents,
     taxCents,
-    beforeTaxCents: coffeeCents - discountCents + shippingCents,
+    beforeTaxCents: coffeeCents - discountCents - pointsCents + shippingCents,
     totalCents: bag.total,
+    points: bag.points && {
+      have: bag.points.have,
+      canUse: bag.points.points,
+      offCents: bag.points.cents,
+      used: bag.points.used,
+      earns: sum((o) => o.points.brings),
+      earnsCents: bag.points.each * sum((o) => o.points.brings),
+    },
   };
 }

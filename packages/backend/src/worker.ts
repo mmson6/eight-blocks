@@ -40,6 +40,9 @@ export const JOBS: readonly JobSpec[] = [
   { name: "stopped_roasts", next: everyMinutes(30), run: (app) => app.followUpStops() },
   { name: "late_boxes", next: everyMinutes(60), run: (app) => app.askAboutLateBoxes() },
   { name: "reports_that_wait", next: everyMinutes(60), run: (app) => app.closeQuietReports() },
+  // Ten minutes after "Hand over", when nobody can undo it any more.
+  { name: "points_arrive", next: everyMinutes(1), run: (app) => app.pointsJobs.arrive() },
+  { name: "points_end", next: dailyAt(16, 10), run: (app) => app.pointsJobs.end() },
   { name: "pauses", next: everyMinutes(10), run: (app) => app.pauses() },
   { name: "test_orders", next: everyMinutes(60), run: (app) => app.tidyTestOrders() },
   {
@@ -74,6 +77,8 @@ export const JOBS: readonly JobSpec[] = [
   { name: "numbers_of_the_month", next: everyMinutes(30), run: (app) => app.numbersJobs.months() },
   { name: "numbers_of_the_day", next: everyMinutes(30), run: (app) => app.numbersJobs.days() },
   { name: "people_who_left", next: dailyAt(9, 30), run: (app) => app.goodbye.finish() },
+  // What all points are worth is a debt of ours. It stands in the books before they are closed.
+  { name: "points_in_the_books", next: dailyAt(9, 55), run: (app) => app.pointsJobs.count() },
   // Our books against the list of the payment company. A difference stops the payouts by itself.
   { name: "our_books_and_theirs", next: dailyAt(10, 0), run: (app) => app.closeDays() },
   { name: "disputes_at_banks", next: dailyAt(14, 10), run: (app) => app.askAboutDisputes() },

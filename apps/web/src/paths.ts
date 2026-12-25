@@ -21,6 +21,7 @@ export const paths = {
   signIn: (next?: string) => withQuery("/signin", { next }),
   account: "/account",
   addresses: "/account/addresses",
+  points: "/account/points",
   address: (id?: string) => withQuery("/account/addresses/edit", { id }),
   emails: "/account/emails",
   leaving: "/account/delete",

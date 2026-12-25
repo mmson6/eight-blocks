@@ -32,6 +32,8 @@ export interface CheckoutForPage {
     }[];
     readonly coffeeCents: number;
     readonly discountCents: number;
+    readonly points: number;
+    readonly pointsCents: number;
     readonly shippingCents: number;
     readonly taxCents: number;
     readonly totalCents: number;
@@ -128,6 +130,8 @@ async function load(trx: Scoped, id: string, now: Date): Promise<CheckoutForPage
             })),
             coffeeCents: o.subtotal_cents,
             discountCents: o.discount_cents,
+            points: o.points_used,
+            pointsCents: o.points_cents,
             shippingCents: o.shipping_cents,
             taxCents: o.tax_cents,
             totalCents: o.total_cents,

@@ -2,7 +2,13 @@
   "$schema": "./node_modules/@stryker-mutator/core/schema/stryker-schema.json",
   "testRunner": "vitest",
   "plugins": ["@stryker-mutator/vitest-runner"],
-  "mutate": ["src/pricing/**/*.ts", "src/books/**/*.ts", "!src/**/*.test.ts", "!src/**/index.ts"],
+  "mutate": [
+    "src/pricing/**/*.ts",
+    "src/points/**/*.ts",
+    "src/books/**/*.ts",
+    "!src/**/*.test.ts",
+    "!src/**/index.ts"
+  ],
   "coverageAnalysis": "perTest",
   "reporters": ["clear-text", "json"],
   "clearTextReporter": { "allowColor": false, "logTests": false },

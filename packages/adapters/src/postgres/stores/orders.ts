@@ -115,7 +115,7 @@ export async function loadOrders(trx: Scoped, now: Date, ids: readonly string[])
         commission: cents(o.fee_cents),
         cardFee: cents(o.card_fee_cents ?? fee?.cardFeeCents ?? 0),
         taxFiledBy: o.tax_filed_by,
-        pointsUsed: o.points_used,
+        points: { used: o.points_used, cents: cents(o.points_cents), brings: o.points_earned },
         acquisition: o.acquisition,
         orderSeq: o.order_seq,
         isTest: o.is_test,

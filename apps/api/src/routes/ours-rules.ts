@@ -7,10 +7,13 @@ import {
   done,
   getOurDiscount,
   getOurFees,
+  getOurPoints,
   sendAgreementText,
   setOurDiscount,
+  setOurPoints,
   stopOurDiscount,
   takeAgreementBack,
+  takeBackOurPoints,
   takeFeeBack,
   tryOrder,
 } from "@hereabouts/contracts";
@@ -112,4 +115,9 @@ export function oursRuleRoutes(open: Open, app: App) {
     await app.ourDiscount.stop(oneOfUs(call));
     return done;
   });
+  open(getOurPoints, () => pages.points());
+  open(setOurPoints, (call) =>
+    app.ourPoints.setRules(oneOfUs(call), { ...call.body, from: call.body.from as PlainDate | null }),
+  );
+  open(takeBackOurPoints, (call) => app.ourPoints.takeBackRules(oneOfUs(call), call.body.because));
 }

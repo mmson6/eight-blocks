@@ -230,7 +230,7 @@ Only what is built counts, so the lists grow with each step. We also measure how
 | GraphQL, tRPC | An app from last year must still work. Plain REST with a document does that best | Other companies build on our API |
 | Event sourcing | We keep a history of orders and a ledger. State stays in normal tables | Somebody needs the past of everything |
 | 100% of all lines of code | Full coverage here means every situation, page and route. Some lines cannot be reached by clicking, and that is their purpose, like the database's second lock | Never |
-| Import checkers such as dependency-cruiser | Biome does it in one second | We need more than walls and cycles |
+| Import checkers such as dependency-cruiser | A script of our own (`scripts/check-boundaries.mjs`) reads every import in a second, and a new module of `core` has its wall by being a folder | We need more than walls and cycles |
 
 ## 10. The first job
 

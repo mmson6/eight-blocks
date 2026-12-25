@@ -116,7 +116,9 @@ export function orderView(app: App, page: OrderOnPage): Order {
     }),
     money: {
       coffeeCents: order.coffee,
-      discountCents: order.ours,
+      discountCents: order.ours - order.points.cents,
+      points: order.points.used,
+      pointsCents: order.points.cents,
       shippingCents: order.shipping,
       taxCents: order.tax,
       totalCents: order.total,

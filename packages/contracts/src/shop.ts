@@ -615,6 +615,7 @@ export const StopTopic = z.enum([
   "offers",
   "listing_report",
   "from_roaster",
+  "points",
   "everything",
 ]);
 const StopAnswer = z.object({

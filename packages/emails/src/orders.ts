@@ -377,9 +377,12 @@ export function refund(
     readonly on: string;
     /** The card is closed: we pay it another way. */
     readonly cameBack?: boolean;
+    /** Points the coffee was paid with. */
+    readonly points?: number;
   },
 ): Mail {
   const amount = w.usd(d.amountCents);
+  const points = d.points ?? 0;
   if (d.cameBack) {
     return {
       subject: `Your ${amount} did not reach the card`,
@@ -400,6 +403,7 @@ export function refund(
         facts: [
           ["Order", o.number],
           ["Refunded", amount],
+          ...(points > 0 ? [["Points, back already", w.points(points)] as const] : []),
           ["Date", w.dayWithYear(d.on)],
         ],
       },
@@ -415,8 +419,11 @@ export function orderCancelled(
     readonly card: string | null;
     readonly others: readonly string[];
     readonly ordersUrl: string;
+    /** Points the coffee was paid with. */
+    readonly points: number;
   },
 ): Mail {
+  const points = d.points > 0 ? ` The ${w.points(d.points)} you used are back already.` : "";
   const rest =
     d.others.length > 0
       ? ` Your ${w.list(d.others.map(w.shortShop))} ${d.others.length > 1 ? "orders are" : "order is"} not affected.`
@@ -426,7 +433,7 @@ export function orderCancelled(
     blocks: [
       { title: d.amountCents > 0 ? "Cancelled, and refunded." : "Cancelled." },
       {
-        text: `${d.amountCents > 0 ? `${w.usd(d.amountCents)} goes back to ${d.card ?? "your card"} in 5 to 10 days.` : "Nothing was paid for it."}${rest}`,
+        text: `${d.amountCents > 0 ? `${w.usd(d.amountCents)} goes back to ${d.card ?? "your card"} in 5 to 10 days.` : "Nothing was paid for it."}${points}${rest}`,
       },
       { button: "See my orders", to: d.ordersUrl, quiet: true },
     ],

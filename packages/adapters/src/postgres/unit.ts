@@ -27,6 +27,7 @@ import { ourShopStore } from "./stores/our-shops";
 import { ourCustomerStore, ourLetterStore, ourLogStore, ourStaffStore } from "./stores/ours";
 import { payoutStore } from "./stores/payouts";
 import { goodStore, placeStore } from "./stores/places";
+import { ourPointsStore, pointsStore } from "./stores/points";
 import { preparedStore } from "./stores/prepared";
 import { problemStore, stopStore } from "./stores/problems";
 import { postageStore, refundStore } from "./stores/refunds";
@@ -72,6 +73,7 @@ export function makeTx(trx: Scoped, who: Who, clock: Clock, secrets: Secrets): T
     choices: choiceStore(trx),
     shops: shopStore(trx, who),
     tests: testOrderStore(trx, who, secrets),
+    points: pointsStore(trx),
     refunds: refundStore(trx),
     postage: postageStore(trx),
     roasts: roastStore(trx, now),
@@ -112,6 +114,7 @@ export function makeTx(trx: Scoped, who: Who, clock: Clock, secrets: Secrets): T
     ourShops: ourShopStore(trx),
     ourFees: ourFeeStore(trx),
     ourDiscounts: ourDiscountStore(trx),
+    ourPoints: ourPointsStore(trx),
     ourCities: ourCityStore(trx),
     ourTerms: ourTermsStore(trx),
     prepared: preparedStore(trx, who),

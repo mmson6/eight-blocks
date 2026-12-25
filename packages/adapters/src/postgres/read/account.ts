@@ -2,9 +2,10 @@ import { type FolderTable, localTime, OUR_TIME_ZONE, type Who } from "@hereabout
 import { type Scoped, withActor } from "../actor";
 import type { Database } from "../database";
 import { asSystem } from "../roles";
+import { pointsNow } from "./points";
 
 /** What the top of every page says about the person who is signed in. */
-export const readMe = (db: Database, who: Who & { readonly kind: "user" }, email: string) =>
+export const readMe = (db: Database, who: Who & { readonly kind: "user" }, email: string, at: Date) =>
   withActor(db, who, (trx) =>
     asSystem(trx, async () => {
       const orders = await trx
@@ -32,9 +33,12 @@ export const readMe = (db: Database, who: Who & { readonly kind: "user" }, email
         .where("email", "=", email)
         .where("removed_at", "is", null)
         .executeTakeFirst();
+      const have = await pointsNow(trx, who.userId, at);
       return {
         ordersOnTheWay: Number(orders.n),
         following: Number(following.n),
+        points: have.now,
+        pointsWorth: have.worth,
         shops,
         us: us !== undefined,
       };

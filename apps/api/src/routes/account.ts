@@ -7,6 +7,7 @@ import {
   follow,
   getAccount,
   getEmailTopics,
+  getPoints,
   listAddresses,
   listCards,
   listFollowing,
@@ -24,7 +25,7 @@ import {
   unfollow,
   whoAmI,
 } from "@hereabouts/contracts";
-import { Refused, type SavedAddress } from "@hereabouts/core";
+import { OUR_TIME_ZONE, Refused, type SavedAddress } from "@hereabouts/core";
 import type { Entered } from "../door";
 import type { Open } from "../open";
 
@@ -73,9 +74,15 @@ export function accountRoutes(open: Open, app: App) {
         .map((s) => ({ device: deviceName(s.userAgent), since: s.since.toISOString() })),
       ordersOnTheWay: brief.ordersOnTheWay,
       following: brief.following,
+      points: brief.points,
+      pointsWorthCents: brief.pointsWorth,
       addresses: at.addresses,
       emails,
     };
+  });
+  open(getPoints, async (call) => {
+    const { worth, ...page } = await pages.points(signedIn(call).userId, OUR_TIME_ZONE);
+    return { ...page, worthCents: worth, rows: page.rows.map((r) => ({ ...r, shops: [...r.shops] })) };
   });
   open(saveName, async (call) => {
     await self.saveName(signedIn(call).userId, call.body.name);

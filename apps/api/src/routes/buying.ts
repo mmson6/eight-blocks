@@ -79,6 +79,7 @@ export function buyingRoutes(open: Open, app: App) {
       cameFrom: cameFrom(request),
       lines: wishes(body.lines),
       shops: body.shops,
+      usePoints: body.usePoints,
     });
     return bagView(app, bag);
   });
@@ -97,6 +98,7 @@ export function buyingRoutes(open: Open, app: App) {
       shops: body.shops,
       name: body.name,
       address: body.address,
+      usePoints: body.usePoints,
       insteadOf: body.insteadOf && mine.includes(body.insteadOf) ? body.insteadOf : null,
     });
     // This browser may see and pay this checkout, also without an account.

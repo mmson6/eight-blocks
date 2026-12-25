@@ -18,6 +18,7 @@ import {
   Text,
   TextLink,
   Title,
+  Toggle,
 } from "@hereabouts/ui";
 import * as w from "@hereabouts/words";
 import { useRouter } from "next/navigation";
@@ -78,7 +79,8 @@ export function Checkout({
   const [bank, setBank] = useState<{ secret: string; checkoutId: string } | null>(null);
   // What the checkout said last: with the exact postage and without a discount that does not apply.
   const [exact, setExact] = useState<Bag | null>(null);
-  const { wish, change, bag: checked } = useCheckedBag(first, me ? null : askedEmail);
+  const [usePoints, setUsePoints] = useState(false);
+  const { wish, change, bag: checked } = useCheckedBag(first, me ? null : askedEmail, usePoints);
   const bag = exact ?? checked ?? first.bag;
   /** The checkout this browser has begun, and what was typed when it began. */
   const begun = useRef<{ readonly id: string; readonly asked: string } | null>(null);
@@ -146,6 +148,7 @@ export function Checkout({
           : kept
             ? { ...asInput(typedOf(kept), kept.recipient), overruled: kept.overruled || over }
             : { ...asInput(use, name), overruled: over, keep: me !== null && keep },
+      usePoints,
     };
     const asked = JSON.stringify(body);
     try {
@@ -206,7 +209,14 @@ export function Checkout({
           setExact(answer.bag);
           if (answer.why === "roast") say({ kind: "roast", bag: answer.bag });
           else if (answer.why === "sold_out") say({ kind: "gone" });
-          else say({ kind: "total", total: answer.bag.totalCents, why: whyMore(bag, answer.bag, true) });
+          else {
+            const why =
+              answer.why === "points"
+                ? `Your ${w.count(bag.points?.canUse ?? 0, "point")} were used in another order a moment ago.`
+                : whyMore(bag, answer.bag, true);
+            if (answer.why === "points" && (answer.bag.points?.canUse ?? 0) === 0) setUsePoints(false);
+            say({ kind: "total", total: answer.bag.totalCents, why });
+          }
           return;
       }
     } catch (error) {
@@ -287,7 +297,39 @@ export function Checkout({
     cards.current = { stripe, elements };
   }, []);
 
-  const totals = <Totals orders={orders} total={total} label="Total" />;
+  const points = bag.points;
+  /** Points stand above the sum, so that one sees what they do to it (Web 12.2). */
+  const pointsLine =
+    points && points.canUse > 0 ? (
+      <>
+        <Toggle
+          label={`Use ${w.points(points.canUse)}`}
+          sub={
+            points.canUse < points.have
+              ? `${w.usd(points.offCents)} off this order. You keep ${w.points(points.have - points.canUse)}`
+              : `${w.usd(points.offCents)} off this order`
+          }
+          on={usePoints}
+          disabled={busy}
+          onChange={(on) => {
+            setUsePoints(on);
+            setExact(null);
+          }}
+        />
+        <hr className="rule" />
+      </>
+    ) : null;
+  const totals = (
+    <Stack gap={14}>
+      {pointsLine}
+      <Totals orders={orders} total={total} label="Total" />
+      {points && points.earns > 0 ? (
+        <Muted size={15} as="p">
+          You earn {w.points(points.earns)}, {w.usd(points.earnsCents)} on this order.
+        </Muted>
+      ) : null}
+    </Stack>
+  );
   return (
     <Split
       width={400}

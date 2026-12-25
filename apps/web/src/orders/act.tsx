@@ -112,7 +112,12 @@ export function CancelOrder({ order: o, open: first }: { readonly order: Order; 
           {amount ? (
             <Panel>
               <Money
-                rows={[{ label: `Back to ${cardOf(o.payment.card)}`, value: w.usd(amount), kind: "sum" }]}
+                rows={[
+                  ...(o.money.points > 0
+                    ? [{ label: "Back to your points", value: w.points(o.money.points) }]
+                    : []),
+                  { label: `Back to ${cardOf(o.payment.card)}`, value: w.usd(amount), kind: "sum" as const },
+                ]}
               />
             </Panel>
           ) : (

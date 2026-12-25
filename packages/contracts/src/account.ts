@@ -1,6 +1,6 @@
 import { z } from "zod";
 import { AddressInput } from "./buying";
-import { Day, Done, Moment } from "./common";
+import { Cents, Day, Done, Moment } from "./common";
 import { endpoint } from "./endpoint";
 import { FolderTable } from "./numbers-pages";
 import { MarketName } from "./shop";
@@ -21,6 +21,7 @@ export const whoAmI = endpoint({
         /** Orders that are not over yet. */
         ordersOnTheWay: z.number(),
         following: z.number(),
+        points: z.number(),
         /** Shops this person works at. */
         shops: z.array(
           z.object({
@@ -78,11 +79,52 @@ export const getAccount = endpoint({
     others: z.array(z.object({ device: z.string(), since: Moment })),
     ordersOnTheWay: z.number(),
     following: z.number(),
+    points: z.number(),
+    pointsWorthCents: Cents,
     addresses: z.number(),
     emails: EmailTopics,
   }),
 });
 export type Account = z.infer<typeof getAccount.answer>;
+
+export const getPoints = endpoint({
+  id: "getPoints",
+  method: "GET",
+  path: "/v1/shop/me/points",
+  door: "signed_in",
+  what: "How many points somebody has, what happened to them, and the rules of today.",
+  answer: z.object({
+    now: z.number(),
+    worthCents: Cents,
+    /** Of orders that they do not have in their hands yet. */
+    coming: z.number(),
+    rules: z.object({ perDollar: z.number(), forADollar: z.number(), months: z.number() }),
+    /** The last day, once it is less than two months away. */
+    endsOn: Day.nullable(),
+    rows: z.array(
+      z.object({
+        id: z.string(),
+        what: z.enum([
+          "on_the_way",
+          "earned",
+          "through_the_shop",
+          "refunded",
+          "used",
+          "came_back",
+          "ended",
+          "from_us",
+          "invited",
+        ]),
+        on: Day.nullable(),
+        shops: z.array(z.string()),
+        points: z.number(),
+      }),
+    ),
+    /** Everything before this day in one line. */
+    before: z.object({ on: Day, orders: z.number(), points: z.number() }).nullable(),
+  }),
+});
+export type PointsPage = z.infer<typeof getPoints.answer>;
 
 export const saveName = endpoint({
   id: "saveName",

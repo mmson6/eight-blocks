@@ -1,6 +1,7 @@
 // Enforces CLAUDE.md rules 1, 7 and 18 mechanically:
 //   apps → adapters → core. Core imports no framework, vendor SDK, or other workspace package,
 //   and never reads the machine clock. No code names a city: what belongs to a place hangs off `market`.
+//   Inside core every folder is a module with a wall: it knows only itself and `shared`. What joins modules is a use case.
 // Run with `pnpm lint`. Exits 1 and lists every violation.
 
 import { readdirSync, readFileSync } from "node:fs";
@@ -38,6 +39,12 @@ const FORBIDDEN_IMPORTS = {
   "packages/ui": ["@hereabouts/core", "@hereabouts/adapters", "fastify", "kysely", "pg"],
   "apps/web": ["@hereabouts/core", "@hereabouts/adapters", "kysely", "pg", "stripe"],
 };
+
+/** Folders of core that are no modules. A use case joins modules, and a port says what it needs from outside. */
+const NO_MODULE = ["shared", "ports", "use-cases", "testing"];
+
+/** One file joins things together. Everybody else takes what they need as an argument. */
+const ONLY_IN = { awilix: "packages/backend/src/container.ts" };
 
 /** What may be used all the same: sums without a server, for a page that answers while somebody types. */
 const ALLOWED_IMPORTS = { "apps/web": ["@hereabouts/core/live"] };
@@ -104,6 +111,36 @@ for (const pkg of new Set([...Object.keys(FORBIDDEN_IMPORTS), ...Object.keys(FOR
   }
 }
 
+const core = path.join(root, "packages/core/src");
+const modules = readdirSync(core, { withFileTypes: true })
+  .filter((e) => e.isDirectory() && !NO_MODULE.includes(e.name))
+  .map((e) => e.name);
+for (const module of modules) {
+  for (const file of sourceFiles(path.join(core, module))) {
+    const isTestCode = /\.test\.ts$/.test(file);
+    for (const match of readFileSync(file, "utf8").matchAll(IMPORT)) {
+      const spec = match[1] ?? match[2] ?? match[3];
+      if (!spec.startsWith(".")) continue;
+      const [folder] = path.relative(core, path.resolve(path.dirname(file), spec)).split(path.sep);
+      if (folder === module || folder === "shared" || (isTestCode && folder === "testing")) continue;
+      problems.push(
+        `${path.relative(root, file)}: imports "${spec}". "${module}" is a module with a wall: it knows only itself and "shared"`,
+      );
+    }
+  }
+}
+
+for (const folder of ["packages", "apps"]) {
+  for (const file of sourceFiles(path.join(root, folder))) {
+    const rel = path.relative(root, file).split(path.sep).join("/");
+    for (const match of readFileSync(file, "utf8").matchAll(IMPORT)) {
+      const only = ONLY_IN[match[1] ?? match[2] ?? match[3]];
+      if (only && only !== rel)
+        problems.push(`${rel}: only ${only} joins things together; take what you need`);
+    }
+  }
+}
+
 const withoutComments = (text) => text.replace(/\/\*[\s\S]*?\*\//g, "").replace(/(^|\s)\/\/.*$/gm, "");
 for (const folder of CITY_IN) {
   for (const file of sourceFiles(path.join(root, folder))) {
@@ -119,4 +156,4 @@ if (problems.length > 0) {
   console.error(`Boundary check failed:\n${problems.map((p) => `  - ${p}`).join("\n")}`);
   process.exit(1);
 }
-console.log(`Boundary check passed (${checked} files).`);
+console.log(`Boundary check passed (${checked} files, ${modules.length} modules).`);

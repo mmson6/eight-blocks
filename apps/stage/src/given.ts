@@ -6,7 +6,8 @@ export interface Deps {
   readonly app: App;
   readonly outside: FakeOutside;
   readonly world: World;
-  readonly settle: () => Promise<void>;
+  /** Runs what is due. `first` happens before that, and never in the middle of another round. */
+  readonly settle: (first?: () => void) => Promise<void>;
   /** A message from another company, signed the way the fakes sign. */
   readonly webhook: (path: string, news: unknown) => Promise<void>;
 }
@@ -26,10 +27,12 @@ export class Given {
   /** "Now" for everybody: the server, the jobs, the emails. The browser has its own clock, and no page asks it. */
   async clock({ to, minutes, days }: { to?: string; minutes?: number; days?: number }) {
     const { clock } = this.deps.outside;
-    if (to) clock.set(new Date(to));
-    if (minutes || days)
-      clock.set(new Date(clock.now().getTime() + (minutes ?? 0) * 60_000 + (days ?? 0) * 86_400_000));
-    await this.deps.settle();
+    // A job that began at the old time and ended at the new one would believe that it had looked already.
+    await this.deps.settle(() => {
+      if (to) clock.set(new Date(to));
+      if (minutes || days)
+        clock.set(new Date(clock.now().getTime() + (minutes ?? 0) * 60_000 + (days ?? 0) * 86_400_000));
+    });
     return { now: clock.now().toISOString() };
   }
 
@@ -49,6 +52,23 @@ export class Given {
     const cookies = [...(await test.getCookies({ userId: person.id }))];
     if (passkey) await world.showedPasskey(person.id);
     return { person, cookies };
+  }
+
+  /** Points that somebody has already, from us. */
+  async points({ email, points }: { email: string; points: number }) {
+    const { world } = this.deps;
+    const person = await world.personBy(email);
+    if (!person) throw new Error(`Nobody is called ${email}`);
+    await world.db
+      .insertInto("points_ledger")
+      .values({
+        user_id: person.id,
+        delta: points,
+        reason: "adjust",
+        created_at: this.deps.outside.clock.now(),
+      })
+      .execute();
+    return {};
   }
 
   /** The emails that went out, the newest first. */
@@ -121,6 +141,8 @@ export class Given {
     /** Through the shop's own code or link. */
     readonly own?: boolean;
     readonly trips?: "one" | "two";
+    /** "Use 184P" is on. */
+    readonly usePoints?: boolean;
   }) {
     const { app, world, settle } = this.deps;
     const person = await world.personBy(o.email);
@@ -170,6 +192,7 @@ export class Given {
             overruled: true,
           }
         : null,
+      usePoints: o.usePoints ?? false,
       insteadOf: null,
     });
     const answer = await app.pay({

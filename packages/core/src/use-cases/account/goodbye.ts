@@ -61,6 +61,10 @@ export function makeGoodbye({ unit, clock, secrets, savedCards }: GoodbyeDeps) {
         const holder = await tx.accounts.cardHolder(userId);
         const id = await tx.accounts.addLeaving({ userId, email: person.email, because, at });
         const emailHash = secrets.fingerprint(person.email.toLowerCase());
+        // Points cannot be turned into money, and nobody is there to use them any more.
+        await tx.points.lock(userId);
+        const points = await tx.points.free(userId);
+        if (points !== 0) await tx.points.add({ userId, points: -points, because: "expire", at });
         await tx.accounts.forget({ userId, email: person.email, emailHash, at });
         if (holder) await tx.outbox.add({ kind: "forget_cards", about: { holder } });
         if (!waits) await sayGoodbye(tx, { id, email: person.email }, at);

@@ -3,6 +3,7 @@ import { feesBackFor, refundFor } from "../../pricing/refund";
 import { localTime } from "../../shared/local-time";
 import { type Cents, cents } from "../../shared/money";
 import { addDays, type PlainDate } from "../../shared/plain-date";
+import { pointsWithRefund } from "../points/book";
 import type { By, OrderRecord, Tx } from "../tx";
 import { may } from "./may";
 
@@ -83,7 +84,8 @@ export async function giveMoneyBack(tx: Tx, o: MoneyBack): Promise<GivenBack> {
           before.coffee,
         )
       : null;
-    // A coffee that our discount paid in full gives nothing back to a card, but the shop's books still change.
+    const pointsWorth = await pointsWithRefund(tx, paid, { coffee, before: before.coffee }, now);
+    // Our discount and points never pay a coffee in full: a card has to pay at least fifty cents.
     if (parts.amount > 0) {
       const { id } = await tx.refunds.add({
         orderId: paid.id,
@@ -104,6 +106,7 @@ export async function giveMoneyBack(tx: Tx, o: MoneyBack): Promise<GivenBack> {
       await tx.books.write(
         refundPaid({
           ...parts,
+          pointsWorth,
           taxFiledBy: paid.taxFiledBy,
           undone: fees && { commission: fees.commission, cardFee: fees.cardFee },
           postageIsSpent: await tx.boxes.hasLabel(paid.id),

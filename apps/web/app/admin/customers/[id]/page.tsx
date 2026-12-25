@@ -68,7 +68,7 @@ function Known({ customer: c }: { readonly customer: Customer }) {
         ],
         c.points !== null && [
           "Points",
-          `${c.points.now}${c.points.coming > 0 ? `, and ${c.points.coming} on the way` : ""}`,
+          `${w.points(c.points.now)}${c.points.coming > 0 ? `, and ${w.points(c.points.coming)} on the way` : ""}`,
         ],
         [
           "Reports, 90 days",

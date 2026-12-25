@@ -1712,6 +1712,9 @@
   gap: 24px;
   max-width: 720px;
 }
+.account__main--wide {
+  max-width: none;
+}
 .account__menu a {
   display: flex;
   align-items: center;

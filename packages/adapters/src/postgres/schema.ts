@@ -335,6 +335,7 @@ export interface CheckoutTable {
   card_last4: string | null;
   declines: Generated<number>;
   forgotten_at: Date | null;
+  points_held: Generated<number>;
 }
 
 export interface ClosureTable {
@@ -466,6 +467,7 @@ export interface EmailOffTable {
     | "offers"
     | "listing_report"
     | "from_roaster"
+    | "points"
     | "everything";
   roastery_id: string | null;
   off_at: Generated<Date>;
@@ -1107,6 +1109,7 @@ export interface OrdersTable {
   label_on: "roastery" | "platform" | null;
   leaves_on: PlainDate | null;
   city_rules: ColumnType<Json, unknown, unknown>;
+  points_arrived_at: Date | null;
 }
 
 export interface OurStaffTable {
@@ -1251,6 +1254,7 @@ export interface PointsLedgerTable {
   order_id: string | null;
   created_at: Generated<Date>;
   expires_at: Date | null;
+  note: string | null;
 }
 
 export interface PointsPolicyTable {
@@ -1261,6 +1265,8 @@ export interface PointsPolicyTable {
   earn_on_discounted_orders: Generated<boolean>;
   expiry_months: Generated<number>;
   effective_from: Generated<Date>;
+  decided_by: string | null;
+  decided_at: Generated<Date>;
 }
 
 export interface PostagePaymentTable {

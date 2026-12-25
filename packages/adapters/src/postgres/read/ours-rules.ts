@@ -3,6 +3,7 @@ import {
   type FeePlan,
   localTime,
   NOTICE_DAYS,
+  NotFound,
   OUR_TIME_ZONE,
   PLANS_WE_OFFER,
   type PlainDate,
@@ -11,6 +12,7 @@ import {
   type Rates,
   rateIn,
   versionOn,
+  worthOf,
 } from "@hereabouts/core";
 import { sql } from "kysely";
 import { type Scoped, withActor } from "../actor";
@@ -175,6 +177,49 @@ export function makeOursRulePages({ database, clock, secrets }: OursPageDeps) {
           /** The switch for a bad day is off, so nobody gets it, whatever stands here (Web 10.22). */
           isSwitchedOff: off?.enabled === false,
           last30: rows[0] ?? { used: 0, cost: 0, commission: 0, blocked: 0 },
+        };
+      }),
+
+    // ---- 10.14 Points ---------------------------------------------------------------------------------------------
+
+    points: () =>
+      read(async (trx, at) => {
+        const versions = await makeTx(trx, { kind: "system" }, clock, secrets).ourPoints.versions(at);
+        const shown = versions.map(({ id: _, startsAt, ...rules }) => ({
+          ...rules,
+          forADollar: rules.forADollar as 100 | 50 | 25 | 20 | 10,
+          from: dayOf(startsAt),
+        }));
+        const [now, next = null] = shown;
+        if (!now) throw new NotFound("points_policy");
+        const since = new Date(at.getTime() - 30 * 86_400_000);
+        const { rows } = await sql<{
+          points: number;
+          people: number;
+          given: number;
+          used: number;
+          used_cents: number;
+          ended: number;
+        }>`
+          select (select coalesce(sum(delta), 0)::int from points_ledger) as points,
+                 (select count(*)::int from (select 1 from points_ledger group by user_id having sum(delta) > 0) h) as people,
+                 coalesce(sum(l.delta) filter (where l.reason in ('earn', 'take_back', 'adjust', 'invite')), 0)::int as given,
+                 coalesce(-sum(l.delta) filter (where l.reason in ('redeem', 'give_back')), 0)::int as used,
+                 (select coalesce(sum(p.amount_cents), 0)::int from posting p
+                  join account a on a.id = p.account_id join journal_entry e on e.id = p.journal_entry_id
+                  where a.code = 'points_liability' and e.kind in ('order_paid', 'refund')
+                    and e.occurred_at >= ${since}) as used_cents,
+                 coalesce(-sum(l.delta) filter (where l.reason = 'expire'), 0)::int as ended
+          from points_ledger l where l.created_at >= ${since}`.execute(trx);
+        const s = rows[0] ?? { points: 0, people: 0, given: 0, used: 0, used_cents: 0, ended: 0 };
+        const today = dayOf(at);
+        return {
+          today,
+          firstDay: addDays(today, NOTICE_DAYS),
+          now,
+          next,
+          out: { points: s.points, worthCents: worthOf(s.points, now) as number, people: s.people },
+          last30: { given: s.given, used: s.used, usedCents: s.used_cents, ended: s.ended },
         };
       }),
   };

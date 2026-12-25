@@ -2,6 +2,7 @@ import type { App } from "@hereabouts/backend";
 import {
   amIOneOfUs,
   answerLetter,
+  changePoints,
   deleteAnswer,
   deleteCustomer,
   doForCustomer,
@@ -171,7 +172,6 @@ export function oursDayRoutes(open: Open, app: App) {
     return {
       ...c,
       signsInWith: [...c.signsInWith],
-      points: null,
       spentCents: c.spent,
       stop: c.stop && { ...c.stop, at: iso(c.stop.at) },
       orders: c.orders.map(line),
@@ -186,6 +186,9 @@ export function oursDayRoutes(open: Open, app: App) {
     await DO[what](us, id, because);
     return done;
   });
+  open(changePoints, (call) =>
+    app.ourPoints.give(oneOfUs(call), call.params.id, call.body.points, call.body.because),
+  );
   open(deleteCustomer, async (call) => {
     await app.ourPeople.remove(oneOfUs(call), call.params.id, call.body.because);
     return done;

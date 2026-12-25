@@ -1,4 +1,4 @@
-import type { Entry, EntryKind } from "../books/entries";
+import type { Account, Entry, EntryKind } from "../books/entries";
 import type { OpenRoast } from "../orders/bag";
 import type { ChoiceKind, ChoiceOption } from "../orders/choices";
 import type { OrderEventKind, OrderNow, OrderStatus } from "../orders/transitions";
@@ -42,11 +42,13 @@ import type { OurLetters } from "./ours/letters";
 import type { OurListings } from "./ours/listings";
 import type { OurLog } from "./ours/log";
 import type { OurCustomers } from "./ours/people";
+import type { OurPoints } from "./ours/points";
 import type { PreparedShops } from "./ours/prepared";
 import type { OurProblems } from "./ours/problems";
 import type { OurShops } from "./ours/shops";
 import type { OurStaff } from "./ours/staff";
 import type { OurTerms } from "./ours/terms";
+import type { PointsBook } from "./points/book";
 import type { PricedOrder, ShopWish } from "./price-bag";
 import type { NewReport, ReportRecord, ReportStatus } from "./problems/report";
 import type { ShopAnswer } from "./problems/shop-side";
@@ -77,6 +79,7 @@ export interface Tx {
   readonly choices: Choices;
   readonly shops: Shops;
   readonly tests: TestOrders;
+  readonly points: PointsBook;
   readonly refunds: Refunds;
   readonly postage: PostagePayments;
   readonly roasts: Roasts;
@@ -126,6 +129,7 @@ export interface Tx {
   readonly ourShops: OurShops;
   readonly ourFees: OurFees;
   readonly ourDiscounts: OurDiscounts;
+  readonly ourPoints: OurPoints;
   readonly ourCities: OurCities;
   readonly ourTerms: OurTerms;
   readonly prepared: PreparedShops;
@@ -203,6 +207,8 @@ export interface CheckoutWish {
   readonly cameFrom: CameFrom;
   /** By shop: the exact price of the label, asked with the address in hand. */
   readonly postage: Readonly<Record<string, number>>;
+  /** "Use 184P" (Web 12.2). As many as there are, and as the coffee costs. */
+  readonly usePoints?: boolean;
 }
 
 /** By shop: whether the customer came through its printed code or its link. */
@@ -275,7 +281,8 @@ export interface OrderRecord extends OrderNow {
   readonly commission: Cents;
   readonly cardFee: Cents;
   readonly taxFiledBy: "roastery" | "hereabouts";
-  readonly pointsUsed: number;
+  /** What it was paid with, what that was worth, and what it brings once they have the coffee. */
+  readonly points: { readonly used: number; readonly cents: Cents; readonly brings: number };
   readonly acquisition: "platform" | "roastery";
   readonly orderSeq: "first" | "repeat";
   readonly isTest: boolean;
@@ -668,6 +675,8 @@ export interface Books {
     readonly orderId?: string;
     readonly kinds: readonly EntryKind[];
   }): Promise<Entry[]>;
+  /** What stands on one of our own accounts. Above zero is a debit. */
+  balance(account: Account): Promise<number>;
 }
 
 /** What one of us, or a rule, turns off on a bad day (Web 10.22). */

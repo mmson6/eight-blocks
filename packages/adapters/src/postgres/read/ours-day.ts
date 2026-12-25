@@ -21,6 +21,7 @@ import { ourAnswerHours } from "../cities";
 import type { Database } from "../database";
 import { asSystem } from "../roles";
 import { makeTx } from "../unit";
+import { pointsNow } from "./points";
 
 // What our own pages show of the day (Web 10.1 to 10.4, 10.20, 10.21, 10.26). It reads everything except the numbers of an
 // owner: the database gives us no right to those.
@@ -768,6 +769,7 @@ export function makeOursDayPages({ database, clock, secrets }: OursPageDeps) {
           today: localTime(at, zone).day,
           timeZone: zone,
           signsInWith: person.userId ? (["code", ...ways.map((w) => w.way)] as const) : [],
+          points: person.userId ? await pointsNow(trx, person.userId, at) : null,
           reports: { last90: about.reports, refunded: about.refunded },
           broughtBy: brought,
           spent: sums.cents - back.cents,

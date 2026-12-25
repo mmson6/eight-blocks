@@ -61,6 +61,8 @@ export interface OrderForMail {
   readonly money: {
     readonly coffee: number;
     readonly discount: number;
+    readonly points: number;
+    readonly pointsWorth: number;
     readonly shipping: number;
     readonly tax: number;
     readonly total: number;
@@ -185,6 +187,8 @@ export async function ordersForMail(
         money: {
           coffee: o.subtotal_cents,
           discount: o.discount_cents,
+          points: o.points_used,
+          pointsWorth: o.points_cents,
           shipping: o.shipping_cents,
           tax: o.tax_cents,
           total: o.total_cents,

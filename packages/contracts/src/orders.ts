@@ -114,6 +114,9 @@ export type OrderItem = z.infer<typeof OrderItem>;
 export const Money = z.object({
   coffeeCents: Cents,
   discountCents: Cents,
+  /** Paid with so many points, and what they were worth. */
+  points: z.number(),
+  pointsCents: Cents,
   shippingCents: Cents,
   taxCents: Cents,
   totalCents: Cents,

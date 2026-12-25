@@ -42,6 +42,15 @@ export default async function Page({
               icon: "box",
             },
             {
+              title: "Points",
+              sub:
+                a.points > 0
+                  ? `${w.points(a.points)}, ${w.usd(a.pointsWorthCents)}`
+                  : "You get some with every coffee",
+              to: paths.points,
+              icon: "star",
+            },
+            {
               title: "Following",
               sub: a.following > 0 ? w.count(a.following, "roaster") : "Hear before a roaster roasts",
               to: paths.following,

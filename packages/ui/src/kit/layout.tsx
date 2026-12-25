@@ -8,6 +8,8 @@ interface Base {
   readonly style?: CSSProperties;
   readonly as?: ElementType;
   readonly id?: string;
+  /** What a screen reader calls it, for a part of a page that has no heading of its own or more than one form. */
+  readonly "aria-label"?: string;
 }
 
 /** One below the other. */

@@ -233,3 +233,57 @@ export const stopOurDiscount = endpoint({
   what: "Off from now on. A checkout that is open keeps what stood there.",
   answer: Done,
 });
+
+// ---- 10.14 Points ---------------------------------------------------------------------------------------------------------
+
+const PointsRules = z.object({
+  perDollar: z.number().int().min(0).max(10),
+  /** So many are worth a dollar. Only these, so that one point is always whole cents. */
+  forADollar: z.union([z.literal(100), z.literal(50), z.literal(25), z.literal(20), z.literal(10)]),
+  /** They end after so many months without an order. */
+  months: z.number().int().min(6).max(60),
+  alsoWithoutFee: z.boolean(),
+  alsoWithDiscount: z.boolean(),
+});
+export type PointsRules = z.infer<typeof PointsRules>;
+
+export const getOurPoints = endpoint({
+  id: "getOurPoints",
+  method: "GET",
+  path: "/v1/admin/points",
+  door: "us",
+  what: "The rules for points, what comes, how many are out there, and what 30 days cost us.",
+  answer: z.object({
+    today: Day,
+    /** Rules that take something away from people begin on this day at the earliest. */
+    firstDay: Day,
+    now: PointsRules.extend({ from: Day }),
+    next: PointsRules.extend({ from: Day }).nullable(),
+    out: z.object({ points: z.number(), worthCents: Cents, people: z.number() }),
+    last30: z.object({ given: z.number(), used: z.number(), usedCents: Cents, ended: z.number() }),
+  }),
+});
+export type OurPointsPage = z.infer<typeof getOurPoints.answer>;
+
+export const setOurPoints = endpoint({
+  id: "setOurPoints",
+  method: "PUT",
+  path: "/v1/admin/points",
+  door: "us_everything",
+  what: "Other rules from a day on. When somebody loses by them, everybody who has points gets our letter 30 days before.",
+  body: PointsRules.extend({
+    /** null: as soon as it may be. */
+    from: Day.nullable(),
+  }),
+  answer: z.object({ startsOn: Day, told: z.number() }),
+});
+
+export const takeBackOurPoints = endpoint({
+  id: "takeBackOurPoints",
+  method: "POST",
+  path: "/v1/admin/points/stay",
+  door: "us_everything",
+  what: "The rules that were announced do not come. Whoever had our letter hears it.",
+  body: z.object({ because: z.string().trim().min(3).max(500) }),
+  answer: z.object({ told: z.number() }),
+});

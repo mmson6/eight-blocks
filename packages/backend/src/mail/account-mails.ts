@@ -12,7 +12,7 @@ import {
 import * as w from "@hereabouts/words";
 import type { MailContext, WriteMail } from "./mail-room";
 
-async function personOf({ trx }: MailContext, userId: string) {
+export async function personOf({ trx }: MailContext, userId: string) {
   const user = await trx
     .selectFrom("auth_user")
     .select(["id", "email", "name"])

@@ -30,6 +30,7 @@ import { useBag } from "./use-bag";
 export function useCheckedBag(
   first: { readonly raw: string; readonly bag: Bag | null },
   email?: string | null,
+  usePoints = false,
 ) {
   const [wish, change] = useBag(first.raw);
   const [checked, setChecked] = useState<{ readonly for: BagInBrowser; readonly bag: Bag | null }>(() => ({
@@ -37,9 +38,9 @@ export function useCheckedBag(
     bag: first.bag,
   }));
   const [problem, setProblem] = useState("");
-  const key = JSON.stringify([wish, email ?? ""]);
-  const asked = useRef(JSON.stringify([readBag(first.raw), ""]));
-  // biome-ignore lint/correctness/useExhaustiveDependencies: `key` stands for the bag and the email
+  const key = JSON.stringify([wish, email ?? "", usePoints]);
+  const asked = useRef(JSON.stringify([readBag(first.raw), "", false]));
+  // biome-ignore lint/correctness/useExhaustiveDependencies: `key` stands for the bag, the email and the points
   useEffect(() => {
     if (asked.current === key) return;
     asked.current = key;
@@ -48,7 +49,7 @@ export function useCheckedBag(
       return;
     }
     askApi(lookAtBag, {
-      body: { lines: [...wish.lines], shops: [...wish.shops], ...(email ? { email } : {}) },
+      body: { lines: [...wish.lines], shops: [...wish.shops], ...(email ? { email } : {}), usePoints },
     }).then(
       (bag) => {
         if (asked.current !== key) return;

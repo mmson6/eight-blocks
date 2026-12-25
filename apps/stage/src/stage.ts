@@ -81,8 +81,9 @@ export async function openStage({ adminUrl, webUrl, env, log }: StageOptions) {
 
   let turn: Promise<void> = Promise.resolve();
   /** Runs the jobs that are due and sends what waits, until nothing is left. One round after the other. */
-  const settle = (): Promise<void> => {
+  const settle = (first?: () => void): Promise<void> => {
     turn = turn.then(async () => {
+      first?.();
       await worker.runJobs();
       for (
         let round = 0;
