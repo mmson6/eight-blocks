@@ -6,6 +6,7 @@ import {
   days,
   firstName,
   list,
+  longDay,
   ordinal,
   percent,
   sentence,
@@ -34,6 +35,9 @@ export function lately(at: Date | string, timeZone: string, today: string): stri
   if (when(today, on) === "tomorrow") return `Yesterday, ${time(at, timeZone)}`;
   return dayAndTime(at, timeZone, today);
 }
+/** The same inside a sentence: "today, 11:05 am", "Mon, Apr 12, 9:10 am" */
+export const latelyInText = (at: Date | string, timeZone: string, today: string): string =>
+  lately(at, timeZone, today).replace(/^(Today|Yesterday)/, (word) => word.toLowerCase());
 
 export const PAYMENT_STATES = {
   problem: "Problem",
@@ -150,7 +154,7 @@ export function need(n: NeedLike, now: Date): NeedInWords {
       const ships = n.what === "shipping";
       // A box had the whole day. Its time is the end of that day.
       const due = n.since && (ships ? new Date(new Date(n.since).getTime() - 1) : n.since);
-      const kept = n.until && lately(n.until, n.timeZone, today).toLowerCase();
+      const kept = n.until && latelyInText(n.until, n.timeZone, today);
       return {
         title: ships ? `${shop} did not ship ${n.number} in time` : `${shop} missed “ready” on ${n.number}`,
         sub: line(
@@ -480,3 +484,193 @@ export function knowFirst(
   return `${sentence(line.filter(Boolean).join(", "))}.${closed}`;
 }
 const ROASTED = ["roasted", "ready", "shipped", "fulfilled", "expired"];
+
+// ---- Problems (Web 10.5, 10.6, 10.24, 10.25) ------------------------------------------------------------
+
+export const PAYERS: Readonly<Record<string, string>> = {
+  roastery: "The roastery",
+  platform: "We",
+  carrier: "The mail",
+  customer: "The customer",
+  nobody: "Nobody",
+};
+
+const WANTS: Readonly<Record<string, string>> = {
+  new_bag: "New bag",
+  refund: "Refund",
+  ship_again: "Send it again",
+  more_days: "More days",
+  answer: "An answer",
+};
+/** "Refund $18.32" */
+export const asksFor = (o: { readonly wants: string; readonly cents: number }): string =>
+  `${WANTS[o.wants] ?? o.wants}${o.wants === "refund" && o.cents > 0 ? ` ${usd(o.cents)}` : ""}`;
+
+export const PROBLEM_STANDS: Readonly<Record<string, string>> = {
+  call: "Call them",
+  decide: "Decide",
+  second_look: "Look again",
+  disagreed: "The shop disagrees",
+  waits_for_shop: "The shop answers",
+  waits_for_customer: "The customer answers",
+  solved: "Solved",
+  no: "We said no",
+  closed: "Over",
+};
+
+/** Why the rule left it to a person. */
+export const WHY_PERSON: Readonly<Record<string, string>> = {
+  safety: "Safety. Somebody calls, whatever the amount",
+  above_limit: "More than the rule may give by itself",
+  many_reports: "Several reports from this customer in 90 days",
+  second_bag: "The new bag was wrong too",
+  asked_again: "They asked us to look again",
+  shop_says_no: "The shop remembers it another way",
+  other: "The rule could not decide it",
+};
+
+export const SHOP_ANSWERS: Readonly<Record<string, string>> = {
+  mixed_up: "“We mixed them up”",
+  still_here: "“The bag is still here”",
+  was_here: "“It was them, I remember”",
+  no_answer: "No answer in 24 hours",
+};
+
+/** What a bank says was wrong, in the words of its customer. */
+const BANK_REASONS: Readonly<Record<string, string>> = {
+  product_not_received: "I never got it",
+  fraudulent: "I did not buy this",
+  unrecognized: "I do not know this charge",
+  duplicate: "I was charged twice",
+  product_unacceptable: "It was not what I bought",
+  credit_not_processed: "I was promised my money back",
+  incorrect_account_details: "The account was wrong",
+};
+export const bankReason = (reason: string): string => BANK_REASONS[reason] ?? "No reason given";
+
+export const PROOF: Readonly<Record<"strong" | "fair" | "weak", string>> = {
+  strong: "Strong. The code or the mail speaks for us",
+  fair: "Fair. A code would have been stronger",
+  weak: "Weak. There is little to show",
+};
+
+/** "Answering pays off if we win about 4 of 10 like it, or more" */
+export const worthAnswering = (share: number): string =>
+  `Answering pays off if we win about ${Math.min(10, Math.max(1, Math.round(share * 10)))} of 10 like it, or more`;
+
+const BY_WHAT: Readonly<Record<string, string>> = {
+  code: "with the code",
+  qr: "with the QR code",
+  name: "by name",
+};
+export const handedHow = (how: string | null): string => (how ? (BY_WHAT[how] ?? "") : "");
+
+interface BankOrderLike {
+  readonly number: string;
+  readonly shop: string;
+  readonly timeZone: string;
+  readonly get: string;
+  readonly bags: readonly string[];
+  readonly refundedCents: number;
+  readonly pickupAt: string | null;
+  readonly handedOver: {
+    readonly at: string;
+    readonly by: string | null;
+    readonly how: string | null;
+  } | null;
+  readonly toldAt: string | null;
+  readonly saidNotMe: boolean;
+  readonly shipped: {
+    readonly to: string;
+    readonly carrier: string;
+    readonly trackingNumber: string;
+    readonly at: string | null;
+    readonly deliveredAt: string | null;
+  } | null;
+  readonly openReport: boolean;
+}
+export interface BankCaseLike {
+  readonly number: string;
+  readonly paidAt: string;
+  readonly cents: number;
+  readonly card: string | null;
+  readonly customer: { readonly name: string | null; readonly email: string | null };
+  readonly orders: readonly BankOrderLike[];
+}
+
+/** "Wednesday, April 21, 2027 at 10:42 am" */
+const inFull = (at: string, timeZone: string): string => {
+  const on = dayAt(at, timeZone);
+  return `${longDay(on)}, ${on.slice(0, 4)} at ${time(at, timeZone)}`;
+};
+const HOW_IN_FULL: Readonly<Record<string, string>> = {
+  code: "after the customer showed the code of the order",
+  qr: "after scanning the QR code of the order on the customer’s phone",
+  name: "after the customer gave the name on the order",
+};
+
+function bankOrder(o: BankOrderLike, email: string | null): string {
+  const lines = [`Order ${o.number}: ${o.bags.join("; ")}, from ${o.shop}.`];
+  if (o.handedOver) {
+    const by = o.handedOver.by ? `${o.handedOver.by}, who works there, handed it over` : "It was handed over";
+    const how = o.handedOver.how ? ` ${HOW_IN_FULL[o.handedOver.how] ?? ""}` : "";
+    lines.push(
+      `The customer picked it up in person${o.pickupAt ? ` at ${o.pickupAt}` : ""} on ${inFull(o.handedOver.at, o.timeZone)}. ${by}${how}.`,
+    );
+  }
+  if (o.toldAt && !o.saidNotMe) {
+    lines.push(
+      `At ${time(o.toldAt, o.timeZone)} we told the customer by email${email ? ` (${email})` : ""} that the order had been picked up, with a button to say “That was not me”. Nobody has used it.`,
+    );
+  }
+  if (o.shipped) {
+    const sent = o.shipped.at ? ` on ${inFull(o.shipped.at, o.timeZone)}` : "";
+    lines.push(
+      `It was sent with ${o.shipped.carrier}${sent} to ${o.shipped.to}. Tracking number ${o.shipped.trackingNumber}.`,
+    );
+    if (o.shipped.deliveredAt) {
+      lines.push(
+        `${o.shipped.carrier} reports it as delivered on ${inFull(o.shipped.deliveredAt, o.timeZone)}.`,
+      );
+    }
+  }
+  if (o.refundedCents > 0) lines.push(`We have already refunded ${usd(o.refundedCents)} of this order.`);
+  if (!o.openReport) lines.push("The customer has no open complaint with us about it.");
+  return lines.join(" ");
+}
+/** Our one answer to a bank, as a first version for whoever sends it. Only facts that we have written down. */
+export function bankAnswer(d: BankCaseLike): string {
+  const zone = d.orders[0]?.timeZone ?? "UTC";
+  const who = d.customer.name ?? "The customer";
+  return [
+    `${who} paid ${usd(d.cents)} on ${inFull(d.paidAt, zone)}${d.card ? ` with ${cardInText(d.card)}` : ""} on our website for freshly roasted coffee. The payment is ${d.number}.`,
+    ...d.orders.map((o) => bankOrder(o, d.customer.email)),
+  ].join("\n\n");
+}
+
+/** What one of us did about a stopped roast, or noted. */
+export function stopStep(d: {
+  readonly what: string;
+  readonly who: string | null;
+  readonly by: string;
+}): string {
+  const by = firstName(d.by);
+  if (d.what === "called") {
+    if (d.who === "authority") return "The health department knows";
+    return `${by} called ${d.who === "customer" ? "who found it" : "the roastery"}`;
+  }
+  return (
+    {
+      batch_told: `${by} told everybody who has a bag`,
+      batch_reopened: `${by} put it back on sale`,
+      batch_closed: `${by} closed it`,
+    }[d.what] ?? sentence(d.what.replaceAll("_", " "))
+  );
+}
+export const SHOP_STEPS: Readonly<Record<string, string>> = {
+  shelf: "The bags are off the shelf",
+  cafes: "The cafés know",
+  own_website: "The people from its website know",
+  counter_sign: "The sign is on the door",
+  written_down: "The roastery wrote down what happened",
+};

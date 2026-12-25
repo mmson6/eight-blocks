@@ -712,9 +712,11 @@ export function makeOursDayPages({ database, clock, secrets }: OursPageDeps) {
         const brought = await rowsOf(
           trx,
           sql<{ shop: string; by: "platform" | "roastery" }>`
-            select distinct on (r.id) r.name as shop, o.acquisition as by
-            from orders o join ${PAYMENTS} p on p.id = o.checkout_id join roastery r on r.id = o.roastery_id
-            where ${isTheirs} and o.status <> 'draft' order by r.id, o.placed_at`,
+            select shop, by from (
+              select distinct on (r.id) r.name as shop, o.acquisition as by
+              from orders o join ${PAYMENTS} p on p.id = o.checkout_id join roastery r on r.id = o.roastery_id
+              where ${isTheirs} and o.status <> 'draft' order by r.id, o.placed_at) x
+            order by shop`,
         );
         const stop = await trx
           .selectFrom("account_stop")
@@ -733,6 +735,7 @@ export function makeOursDayPages({ database, clock, secrets }: OursPageDeps) {
               .innerJoin("roastery as r", "r.id", "m.roastery_id")
               .select(["r.slug", "r.name", "m.role"])
               .where("m.user_id", "=", person.userId)
+              .orderBy("r.name")
               .execute()
           : [];
         const bounced = await trx

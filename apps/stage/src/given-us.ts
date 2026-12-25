@@ -215,6 +215,19 @@ export class GivenUs extends GivenShop {
     return { id };
   }
 
+  /** The bank has read our answer, or heard nothing. */
+  async bankDecides({ number, how }: { number: string; how: "won" | "lost" }) {
+    const d = await this.deps.world.db
+      .selectFrom("bank_dispute as d")
+      .innerJoin("orders as o", "o.checkout_id", "d.checkout_id")
+      .select("d.stripe_dispute_id")
+      .where("o.number", "=", number)
+      .executeTakeFirstOrThrow();
+    this.deps.outside.payments.bankDecides(d.stripe_dispute_id, how);
+    await this.deps.settle();
+    return {};
+  }
+
   /** The money is at the bank. */
   async payoutArrives({ id }: { id: string }) {
     this.deps.outside.payouts.arrives(id);

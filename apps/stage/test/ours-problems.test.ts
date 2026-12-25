@@ -48,9 +48,7 @@ describe.skipIf(!adminUrl)("our own pages, problems", () => {
     const { rows } = await sql<{ cents: number }>`
       select -sum(p.amount_cents)::int as cents from posting p join account a on a.id = p.account_id
       join roastery r on r.id = a.roastery_id join journal_entry j on j.id = p.journal_entry_id
-      where a.code = 'roastery_payable' and j.kind <> 'payout' and r.slug = ${shop}`.execute(
-      stage.world.db,
-    );
+      where a.code = 'roastery_payable' and j.kind <> 'payout' and r.slug = ${shop}`.execute(stage.world.db);
     return rows[0]?.cents ?? 0;
   };
   const pickedUp = async (email: string, coffee: string, quantity = 1) => {
@@ -290,7 +288,10 @@ describe.skipIf(!adminUrl)("our own pages, problems", () => {
     // Two people with bags of one roast.
     const order = (email: string, name: string) =>
       stage.given.order({ email, name, lines: [{ coffee: GUJI }] });
-    const [rae, lee] = [await order("rae@example.com", "Rae Lind"), await order("lee@example.com", "Lee Park")];
+    const [rae, lee] = [
+      await order("rae@example.com", "Rae Lind"),
+      await order("lee@example.com", "Lee Park"),
+    ];
     for (const { number } of [rae, lee]) await stage.given.until({ number, status: "handed_over" });
     await stage.given.report({
       number: rae.number,

@@ -150,3 +150,63 @@ describe("why a fee is what it is", () => {
     );
   });
 });
+
+describe("the answer to a bank", () => {
+  const pickup = {
+    number: "HB-0902",
+    shop: "Blue Door Roasters",
+    timeZone,
+    get: "pickup",
+    bags: ["1 Ethiopia Guji Hambela, 12 oz, whole bean"],
+    refundedCents: 0,
+    pickupAt: "1812 W Division St, Chicago",
+    handedOver: { at: "2027-04-03T15:42:00.000Z", by: "Jamie Ruiz", how: "name" },
+    toldAt: "2027-04-03T15:43:00.000Z",
+    saidNotMe: false,
+    shipped: null,
+    openReport: false,
+  };
+  const paid = {
+    number: "HB-0902",
+    paidAt: "2027-03-31T13:00:00.000Z",
+    cents: 1929,
+    card: "visa 6411",
+    customer: { name: "Rae Lind", email: "rae@example.com" },
+  };
+  it("says only what we have written down", () => {
+    const text = w.bankAnswer({ ...paid, orders: [pickup] });
+    expect(text).toContain(
+      "Rae Lind paid $19.29 on Wednesday, March 31, 2027 at 8:00 am with Visa ending 6411",
+    );
+    expect(text).toContain(
+      "picked it up in person at 1812 W Division St, Chicago on Saturday, April 3, 2027 at 10:42 am. Jamie Ruiz, who works there, handed it over after the customer gave the name on the order.",
+    );
+    expect(text).toContain("At 10:43 am we told the customer by email (rae@example.com)");
+    expect(text).toContain("The customer has no open complaint");
+  });
+  it("leaves out what did not happen", () => {
+    const text = w.bankAnswer({
+      ...paid,
+      orders: [{ ...pickup, handedOver: null, toldAt: null, openReport: true, refundedCents: 500 }],
+    });
+    expect(text).not.toContain("picked");
+    expect(text).not.toContain("complaint");
+    expect(text).toContain("We have already refunded $5.00");
+  });
+  it("names the tracking number of a box", () => {
+    const shipped = {
+      to: "Rae Lind, 2718 W Palmer St, Chicago, IL 60647",
+      carrier: "USPS",
+      trackingNumber: "9400 1000",
+      at: "2027-04-01T20:00:00.000Z",
+      deliveredAt: "2027-04-03T18:00:00.000Z",
+    };
+    const text = w.bankAnswer({ ...paid, orders: [{ ...pickup, handedOver: null, toldAt: null, shipped }] });
+    expect(text).toContain("Tracking number 9400 1000.");
+    expect(text).toContain("USPS reports it as delivered on Saturday, April 3, 2027 at 1:00 pm.");
+  });
+  it("says when an answer is worth its fee", () => {
+    expect(w.worthAnswering(1500 / (1929 + 1500))).toContain("about 4 of 10");
+    expect(w.worthAnswering(1500 / (6400 + 1500))).toContain("about 2 of 10");
+  });
+});

@@ -129,6 +129,7 @@ export function ourProblemStore(trx: Scoped): OurProblems {
 
 interface FactRow {
   readonly number: string;
+  readonly person: string | null;
   readonly shop: string;
   readonly timeZone: string;
   readonly get: "pickup" | "shipping";
@@ -174,7 +175,7 @@ export function ourDisputeStore(trx: Scoped): OurDisputes {
           .executeTakeFirst();
         if (!c?.paid_at) throw new NotFound("dispute");
         const { rows } = await sql<FactRow>`
-          select o.number, r.name as shop, r.timezone as "timeZone", o.fulfillment as get, o.total_cents as paid,
+          select o.number, coalesce(o.pickup_name, o.ship_to ->> 'recipient') as person, r.name as shop, r.timezone as "timeZone", o.fulfillment as get, o.total_cents as paid,
             array(select i.quantity || ' ' || i.name_snapshot || ', ' || i.size_snapshot || ', ' || replace(i.grind, '_', ' ')
                   from order_item i where i.order_id = o.id order by i.id) as bags,
             coalesce((select sum(f.amount_cents) from refund f
@@ -239,7 +240,10 @@ export function ourDisputeStore(trx: Scoped): OurDisputes {
           paidAt: c.paid_at,
           total: cents(c.total_cents),
           card: c.card_last4 ? `${c.card_brand ?? "card"} ${c.card_last4}` : null,
-          customer: { name: c.name || null, email: c.email ?? c.guest_email },
+          customer: {
+            name: c.name || (rows.find((o) => o.person)?.person ?? null),
+            email: c.email ?? c.guest_email,
+          },
           reason: c.reason,
           orders,
         };

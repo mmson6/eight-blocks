@@ -1,0 +1,35 @@
+import { getOurQuality } from "@hereabouts/contracts";
+import { ButtonLink } from "@hereabouts/ui";
+import * as w from "@hereabouts/words";
+import type { Metadata } from "next";
+import { OursPage } from "../../../../src/frames/ours";
+import { QualityPage, qualityTitle } from "../../../../src/ours/quality";
+import { paths } from "../../../../src/paths";
+import { askOurs } from "../../../../src/server/ours";
+
+export const metadata: Metadata = { title: "Problems, the whole picture" };
+
+/** Web 10.24 */
+export default async function Page() {
+  const q = await askOurs(getOurQuality, {}, paths.admin("problems/quality"));
+  return (
+    <OursPage
+      on="Problems"
+      title={qualityTitle(q)}
+      sub={w.days(q.from, q.until)}
+      back="problems"
+      actions={
+        <>
+          <ButtonLink look="second" small to={paths.admin("messages/answers")}>
+            Answers we send
+          </ButtonLink>
+          <ButtonLink look="second" small to={paths.admin("problems/boxes")}>
+            Lost boxes
+          </ButtonLink>
+        </>
+      }
+    >
+      <QualityPage quality={q} />
+    </OursPage>
+  );
+}
