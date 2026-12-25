@@ -115,11 +115,15 @@ export function readHours(text: string): HoursRead {
         i += 2;
       } else days.push(t.day);
     } else if (t.kind === "closed") {
-      // "Mon closed" or "closed Mon": there is nothing to write down for it.
-      while (tokens[i + 1]?.kind === "day" && !hasTimes && days.length === 0) i++;
+      // "Mon closed" is about the days before it. "Closed Mon, Tue" is about the ones behind it, up to days that have hours.
+      const isBehind = days.length === 0 || hasTimes;
       days = [];
       hasTimes = false;
-      while (tokens[i + 1]?.kind === "day") i++;
+      if (!isBehind) continue;
+      let end = i + 1;
+      while (["day", "to", "and"].includes(tokens[end]?.kind ?? "")) end++;
+      if (tokens[end]?.kind === "time") while (end > i + 1 && tokens[end - 1]?.kind !== "and") end--;
+      i = end - 1;
     } else if (t.kind === "time" && next?.kind === "to" && after?.kind === "time") {
       const range = span(t, after);
       if (!range || days.length === 0) words.push(plain.trim());

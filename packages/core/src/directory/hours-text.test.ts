@@ -57,6 +57,40 @@ describe("readHours", () => {
     expect(short("Fri 6am-noon")).toEqual(["Fri 6:00-12:00"]);
   });
 
+  it.each([
+    ["Mon 7am-noon", "Mon 7:00-12:00"],
+    ["Mon noon-5pm", "Mon 12:00-17:00"],
+    ["Mon 12-5pm", "Mon 12:00-17:00"],
+    ["Fri 5pm-midnight", "Fri 17:00-24:00"],
+    ["Fri 5pm-12:00am", "Fri 17:00-24:00"],
+    ["Fri 6-11am", "Fri 6:00-11:00"],
+    ["Fri 7am-3", "Fri 7:00-15:00"],
+    ["Fri 7 a.m. until 3 p.m.", "Fri 7:00-15:00"],
+    ["Fridays, open from 7 to 3", "Fri 7:00-15:00"],
+    ["Every day 24:00-7:00 or Fri 7:00-9:00", "Fri 7:00-9:00"],
+  ])("reads %s", (text, line) => {
+    expect(short(text)).toContain(line);
+  });
+
+  it("does not make up hours: no day, no end, or an end before the beginning", () => {
+    expect(readHours("7am-3pm")).toMatchObject({ hours: [], unclear: "7am-3pm" });
+    expect(readHours("Mon 7am")).toMatchObject({ hours: [], unclear: "Mon 7am" });
+    expect(readHours("Mon 8pm-6pm").hours).toEqual([]);
+    expect(readHours("Mon 7am-3pm, Tue 9am")).toMatchObject({ unclear: "a time without its end" });
+    expect(readHours("")).toEqual({ hours: [], unclear: null });
+  });
+
+  it("closed in front of its days, and behind them", () => {
+    expect(short("Closed Mon, Tue; Wed 7am-3pm")).toEqual(["Wed 7:00-15:00"]);
+    expect(short("Closed Mon & Tue, Wed 7am-3pm")).toEqual(["Wed 7:00-15:00"]);
+    expect(short("Mon Tue closed, Wed 7am-3pm")).toEqual(["Wed 7:00-15:00"]);
+    expect(short("Mon-Tue 9am-5pm, closed Wed-Fri, Sat 9am-1pm")).toEqual([
+      "Mon 9:00-17:00",
+      "Tue 9:00-17:00",
+      "Sat 9:00-13:00",
+    ]);
+  });
+
   it("says what it could not read, and what the text says is missing", () => {
     expect(readHours("varies by cafe (several locations)")).toEqual({
       hours: [],

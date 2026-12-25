@@ -60,4 +60,20 @@ describe("townsToLookUp", () => {
   it("names a town that was never looked up", () => {
     expect(townsToLookUp(rates, [il("Skokie")], day("2027-04-15"))).toEqual([il("Skokie")]);
   });
+  it("counts a look on the first day, and a town however somebody wrote it", () => {
+    const looked = [row(" chicago ", "groceries", 150, "2026-08-01", "2027-06-01")];
+    expect(townsToLookUp(looked, [il("Chicago")], day("2027-06-01"))).toEqual([]);
+    expect(townsToLookUp(looked, [il("Chicago "), il("CHICAGO")], day("2027-12-01"))).toHaveLength(1);
+    expect(taxRateOn(looked, il("Chicago"), "groceries", day("2027-06-01"))).toBe(150);
+  });
+  it("takes the newest row, in whatever order they come", () => {
+    const [old, now] = rates as [TaxRate, TaxRate];
+    for (const rows of [
+      [old, now],
+      [now, old],
+    ]) {
+      expect(taxRateOn(rows, il("Chicago"), "groceries", day("2026-07-31"))).toBe(125);
+      expect(taxRateOn(rows, il("Chicago"), "groceries", day("2026-08-01"))).toBe(150);
+    }
+  });
 });

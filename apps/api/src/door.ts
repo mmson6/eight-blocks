@@ -120,6 +120,12 @@ export async function enter(
           : null;
       if (wanted) return { who: { kind: "guest", checkoutId: wanted }, me, shop: null, us: null };
       if (!me) throw new Refused("sign_in");
+      // Asked here, once for all calls. What the call does behind the door may run as our own system.
+      const theirs = await app.people.isTheirs(
+        me.userId,
+        params.number ? { number: params.number } : { checkoutId: params.id ?? "" },
+      );
+      if (!theirs) throw new NotFound("order");
       return { who: asMyself, me, shop: null, us: null };
     }
 

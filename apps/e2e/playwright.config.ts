@@ -32,5 +32,12 @@ export default defineConfig({
       name: "iphone",
       use: { ...devices["iPhone 15"], ...(onlyChromium ? { browserName: "chromium" as const } : {}) },
     },
+    // Every night (.github/workflows/nightly.yml).
+    ...(process.env.E2E_NIGHTLY === "1"
+      ? [
+          { name: "firefox", use: { ...devices["Desktop Firefox"], viewport: { width: 1280, height: 900 } } },
+          { name: "webkit", use: { ...devices["Desktop Safari"], viewport: { width: 1280, height: 900 } } },
+        ]
+      : []),
   ],
 });

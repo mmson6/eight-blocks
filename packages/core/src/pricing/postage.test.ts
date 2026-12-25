@@ -14,6 +14,7 @@ describe("postage", () => {
       const { customerPays, weAdd } = postageFor(cents(550), cents(label));
       expect(customerPays + weAdd).toBe(label);
     }
-    expect(() => postageFor(cents(0), cents(550))).toThrow(RangeError);
+    expect(() => postageFor(cents(0), cents(550))).toThrow("Postage is more than zero");
+    expect(() => postageFor(cents(550), cents(0))).toThrow("Postage is more than zero");
   });
 });

@@ -14,7 +14,8 @@ const shortDay = (day: PlainDate): string => `${MONTHS[Number(day.slice(5, 7)) -
 /** "on Tuesday" inside a week, "on Jul 20" later. */
 const when = (day: PlainDate, today: PlainDate): string => {
   const days = daysBetween(today, day);
-  return days >= 0 && days <= 7 ? (DAYS[weekday(day)] as string) : shortDay(day);
+  // A week from today has today's name.
+  return days >= 0 && days < 7 ? (DAYS[weekday(day)] as string) : shortDay(day);
 };
 /** Under ten dollars a week came out even: the numbers are not better than that. */
 const EVEN = 1000;
@@ -108,6 +109,7 @@ export function bagsForShopTitle(needed: number, sold: number): string {
 /** A share that people say in words. */
 function partOf(share: number): string {
   const parts = [
+    [1, "All of those"],
     [0.9, "Nine of ten"],
     [0.8, "Four of five"],
     [0.75, "Three of four"],
@@ -119,6 +121,8 @@ function partOf(share: number): string {
     [0.25, "One of four"],
     [0.2, "One of five"],
     [0.1, "One of ten"],
+    [0.05, "One of twenty"],
+    [0, "Hardly any of those"],
   ] as const;
   return parts.reduce((a, b) => (Math.abs(b[0] - share) < Math.abs(a[0] - share) ? b : a))[1];
 }

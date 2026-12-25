@@ -1,0 +1,12 @@
+{
+  "$schema": "./node_modules/@stryker-mutator/core/schema/stryker-schema.json",
+  "testRunner": "vitest",
+  "plugins": ["@stryker-mutator/vitest-runner"],
+  "mutate": ["src/pricing/**/*.ts", "src/books/**/*.ts", "!src/**/*.test.ts", "!src/**/index.ts"],
+  "coverageAnalysis": "perTest",
+  "reporters": ["clear-text", "json"],
+  "clearTextReporter": { "allowColor": false, "logTests": false },
+  "jsonReporter": { "fileName": "/tmp/stryker.json" },
+  "thresholds": { "high": 95, "low": 90, "break": 90 },
+  "concurrency": 2
+}

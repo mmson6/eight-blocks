@@ -17,6 +17,6 @@ describe("boxOf", () => {
     expect(boxOf([{ grams: 340, quantity: 3 }])).toEqual({ grams: 1215, ounces: 43 });
   });
   it("sends no empty box", () => {
-    expect(() => boxOf([])).toThrow(RangeError);
+    expect(() => boxOf([])).toThrow("An empty box is not sent");
   });
 });

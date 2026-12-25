@@ -55,6 +55,11 @@ const lot = (o: Partial<LotAhead>): LotAhead => ({
   ...o,
 });
 
+/** One bag of 12 oz at this price. */
+const sizes = (price: number) => [
+  { id: "x12", label: "12 oz", grams: 340, price: cents(price), packaging: cents(70), onSale: true },
+];
+
 describe("things with a date", () => {
   it("say nothing when there is nothing", () => {
     expect(found({})).toEqual([]);
@@ -119,6 +124,22 @@ describe("things with a date", () => {
   });
 });
 
+describe("before a season", () => {
+  it("name a date two weeks ahead, and not once it is over", () => {
+    const season = (n: number) => ({ seasons: [{ what: "gift_set", on: inDays(n) }] });
+    expect(found(season(14))).toMatchObject([
+      { kind: "season", about: "gift_set", due: inDays(14), detail: { what: "gift_set", on: inDays(14) } },
+    ]);
+    expect(kinds(season(0))).toEqual(["season"]);
+    expect([...kinds(season(15)), ...kinds(season(-1))]).toEqual([]);
+  });
+  it("a page stops saying a date of a coffee that nobody sells any more", () => {
+    const book = openBook(smallShop({ coffees: [HOUSE, { ...GUJI, onSale: false }] }));
+    expect(kinds({ lots: [lot({})] }, book)).toEqual([]);
+    expect(kinds({ lots: [lot({ runsOutOn: null })] })).toEqual([]);
+  });
+});
+
 describe("tips", () => {
   const weeks = Array.from({ length: 13 }, (_, i) => addDays(WEEK, -7 * (12 - i)));
   const covered = (["counter", "website"] as const).map((place) => ({
@@ -180,6 +201,66 @@ describe("tips", () => {
     ]);
     const few = openBook(smallShop({ sold: weeks.map((m) => sold(addDays(m, 2), 9)), covered }));
     expect(found({ page: ["house"] }, few)).toEqual([]);
+  });
+  it("do not push a coffee whose green ends in four weeks", () => {
+    const book = openBook(
+      smallShop({
+        coffees: [HOUSE, GUJI, { ...HOUSE, id: "third", name: "Third", sizes: sizes(1500) }],
+        sold: weeks.map((m) => sold(addDays(m, 2), 10, { coffeeId: "guji", cents: cents(22_000) })),
+        covered,
+      }),
+    );
+    const page = ["third", "house", "guji"];
+    // Guji leaves the most, and belongs on top.
+    expect(found({ page }, book).find((s) => s.kind === "menu_order")?.detail).toEqual({
+      coffeeIds: ["guji", "house"],
+    });
+    expect(kinds({ page }, book)).toContain("two_pound");
+    const soon = { page, lots: [lot({ days: 28 })], pageUntil: new Map([["guji", inDays(13)]]) };
+    expect(kinds(soon, book)).not.toContain("two_pound");
+    // Without Guji the two best stand on top already.
+    expect(kinds(soon, book)).not.toContain("menu_order");
+    expect(kinds({ ...soon, lots: [lot({ days: 29 })] }, book)).toContain("two_pound");
+  });
+  it("say what the big bag brings here, when people already buy it at the own website", () => {
+    const both = [
+      ...sizes(1800),
+      { ...sizes(4200)[0], id: "h2", label: "2 lb", grams: 907 },
+    ] as typeof HOUSE.sizes;
+    const shop = (big: number, bigHere: number, small = 2) =>
+      openBook(
+        smallShop({
+          coffees: [{ ...HOUSE, sizes: both }],
+          sold: weeks.flatMap((m) => [
+            sold(addDays(m, 1), 2, { place: "website" }),
+            sold(addDays(m, 2), big, { place: "website", grams: 907, cents: cents(big * 4200) }),
+            sold(addDays(m, 3), small, { place: "hereabouts" }),
+            sold(addDays(m, 4), bigHere, { place: "hereabouts", grams: 907, cents: cents(bigHere * 4200) }),
+          ]),
+          covered,
+        }),
+      );
+    // One of three bags at the website is a big one, and none of the two a week here.
+    const book = shop(1, 0);
+    const [step] = found({ page: ["house"] }, book);
+    const small = book.bagAt("house", { place: "counter" })?.left ?? 0;
+    const large = book.bagAt("house", { place: "hereabouts", grams: 907 })?.left ?? 0;
+    expect(step).toMatchObject({ kind: "two_pound", about: "house", detail: { hasSize: true } });
+    expect(step?.worthCents).toBe(Math.round(((2 * 4.35) / 3) * (large - small)));
+    // They buy it here already, or hardly anybody does there.
+    expect(found({ page: ["house"] }, shop(1, 1))).toEqual([]);
+    expect(found({ page: ["house"] }, shop(0, 0))).toEqual([]);
+  });
+  it("offer a set when fewer than half come back within three months", () => {
+    const people = (points: readonly (number | null)[]) =>
+      ({ quiet: [], curves: [{ points: [100, 70, 55, ...points] }] }) as unknown as People;
+    expect(found({ hasSet: false, people: people([41.6]) })).toMatchObject([
+      { kind: "coffee_set", detail: { share: 42 } },
+    ]);
+    expect(kinds({ hasSet: false, people: people([50]) })).toEqual([]);
+    expect(kinds({ hasSet: true, people: people([41]) })).toEqual([]);
+    // Nobody has been a customer for so long yet.
+    expect(kinds({ hasSet: false, people: people([null]) })).toEqual([]);
   });
   it("look at a bill that is $20 and a tenth above the usual one", () => {
     const bill = (amount: number, on = inDays(-5)) => ({

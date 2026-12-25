@@ -10,11 +10,13 @@
     "build": "turbo run build",
     "typecheck": "turbo run typecheck",
     "test": "turbo run test",
+    "test:scripts": "node --test \"scripts/*.test.mjs\"",
     "lint": "biome check . && node scripts/check-boundaries.mjs && node scripts/check-client-functions.mjs",
     "format": "biome check --write .",
     "db:migrate": "pnpm --filter @hereabouts/adapters run migrate",
     "first-of-us": "pnpm --filter @hereabouts/adapters run first-of-us",
     "openapi": "pnpm --filter @hereabouts/api run openapi",
+    "api:check": "node scripts/check-api-changes.mjs",
     "demo": "pnpm --filter @hereabouts/stage run demo",
     "e2e": "pnpm --filter @hereabouts/web build && pnpm --filter @hereabouts/e2e e2e"
   },

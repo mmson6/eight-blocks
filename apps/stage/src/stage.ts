@@ -27,10 +27,12 @@ export interface StageOptions {
   readonly webUrl: string;
   /** Other settings than usual. */
   readonly env?: NodeJS.ProcessEnv;
+  /** Gets every line of the log. Without it only what went wrong is kept, in `problems`. */
+  readonly log?: (line: string) => void;
 }
 
 /** One world of its own: a database with the three sample shops, a server, and fakes that remember everything. */
-export async function openStage({ adminUrl, webUrl, env }: StageOptions) {
+export async function openStage({ adminUrl, webUrl, env, log }: StageOptions) {
   const database = await createFilledDatabase(adminUrl, keyOfTheCity(), async (url) => {
     const world = new World(url, new FakeClock(DESIGN_DAY));
     try {
@@ -50,7 +52,9 @@ export async function openStage({ adminUrl, webUrl, env }: StageOptions) {
     app,
     close,
     // An answer of "something went wrong" is never what a test wanted.
-    logger: { level: "error", stream: { write: (line) => void problems.push(line) } },
+    logger: log
+      ? { level: "info", stream: { write: log } }
+      : { level: "error", stream: { write: (line) => void problems.push(line) } },
   });
   await server.ready();
   const world = new World(database.url, outside.clock);

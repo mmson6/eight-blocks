@@ -26,6 +26,16 @@ describe("what a shop keeps", () => {
     expect(m.sales - m.commission - m.cardFees).toBe(m.toBank);
   });
 
+  it("takes no half orders, and no share above all of them", () => {
+    const month =
+      (orders: number, ownBps = 5000) =>
+      () =>
+        monthHere({ price: cents(2200), orders, ownBps }, rates, card);
+    expect(month(-1)).toThrow("counted in whole numbers");
+    expect(month(1.5)).toThrow("counted in whole numbers");
+    expect(month(80, 10_001)).toThrow("basis points");
+  });
+
   it("counts every order once, whatever the shares are", () => {
     for (const orders of [0, 1, 7, 33, 400]) {
       for (const ownBps of [0, 500, 3300, 10_000]) {

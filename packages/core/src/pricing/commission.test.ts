@@ -107,6 +107,59 @@ describe("commissionFor", () => {
     expect(() => commissionFor(data, { acquisition: "roastery", orderSeq: "first", at })).toThrow(
       PricingConfigError,
     );
+    // The rate for a first order says nothing about the ones after it.
+    expect(() => commissionFor(data, { acquisition: "platform", orderSeq: "repeat", at })).toThrow(
+      'Fee plan "standard" has no rule for platform/repeat',
+    );
+  });
+
+  it("fails loudly when a shop has a plan that does not exist", async () => {
+    const data = await dataFor(seedLaunchFeePlans());
+    const lost = { feePlanId: "gone", startsAt: new Date("2026-01-01T00:00:00Z"), endsAt: null };
+    expect(() =>
+      commissionFor(
+        { ...data, assignments: [lost] as unknown as typeof data.assignments },
+        { acquisition: "platform", orderSeq: "first", at },
+      ),
+    ).toThrow("Assignment points at unknown fee plan gone");
+    expect(new PricingConfigError("x").name).toBe("PricingConfigError");
+  });
+
+  it("a notice given later changes nothing about an order from before it", async () => {
+    const plans = seedLaunchFeePlans();
+    plans.assign(ROASTERY, "partner", "2026-12-01T00:00:00Z");
+    plans.notices.set(ROASTERY, new Date("2026-12-05T12:00:00Z"));
+    const quote = commissionFor(await dataFor(plans), {
+      acquisition: "platform",
+      orderSeq: "first",
+      at: new Date("2026-11-05T12:00:00Z"),
+    });
+    expect(quote.planCode).toBe("standard");
+  });
+
+  it("finds the version of a day in whatever order the plans come", () => {
+    const version = (code: string, startsAt: string | null) =>
+      ({
+        id: code,
+        code,
+        family: "standard",
+        startsAt: startsAt ? new Date(startsAt) : null,
+        rules: [],
+      }) as never;
+    const plans = [
+      version("standard-3", "2027-09-01T05:00:00Z"),
+      version("standard", null),
+      version("standard-2", "2027-06-01T05:00:00Z"),
+    ];
+    const on = (day: string) => versionOn(plans, "standard", new Date(`${day}T12:00:00Z`)).code;
+    expect([on("2027-05-31"), on("2027-06-01"), on("2027-08-31"), on("2027-12-24")]).toEqual([
+      "standard",
+      "standard-2",
+      "standard-2",
+      "standard-3",
+    ]);
+    expect(newestOf(plans, "standard").code).toBe("standard-3");
+    expect(() => newestOf(plans, "partner")).toThrow('Fee plan "partner" is missing');
   });
 
   it("fails loudly when the default plan is missing", () => {

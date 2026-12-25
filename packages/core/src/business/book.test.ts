@@ -252,3 +252,211 @@ describe("the shelf", () => {
     expect(book.onHand("somewhere", TODAY)).toBeNull();
   });
 });
+
+describe("a set of two coffees", () => {
+  const TASTING = {
+    ...HOUSE,
+    id: "set",
+    name: "Tasting set",
+    madeOf: [],
+    lossBps: 0,
+    sizes: [{ id: "s", label: "Set", grams: 226, price: cents(2000), packaging: null, onSale: true }],
+    parts: [
+      { coffeeId: "house", grams: 113 },
+      { coffeeId: "guji", grams: 113 },
+    ],
+  };
+  const gram = 1 / 453.59237;
+  const beansOfSet = 113 * gram * (480 / 0.8 + 800 / 0.88);
+
+  it("takes the beans of both, and a bag for each", () => {
+    const book = openBook(
+      smallShop({
+        coffees: [HOUSE, GUJI, TASTING],
+        sold: [sold("2027-04-07", 10, { coffeeId: "set", grams: 226, cents: cents(20_000) })],
+        covered: [covered()],
+      }),
+    );
+    const w = book.week(WEEK);
+    expect(w.beans).toBe(Math.round(beansOfSet * 10));
+    // No small bag has a price yet, and the nearest one is three times as large: twice the usual 70 cents.
+    expect(w.packaging).toBe(1400);
+    // Half of the set is Guji, so it went into the roaster too.
+    expect(book.greenUsed("guji", addDays(WEEK, -1), addDays(WEEK, 6))).toBeCloseTo(
+      (113 * gram * 10) / 0.88,
+      5,
+    );
+    expect(book.greenUsed("house", addDays(WEEK, -1), addDays(WEEK, 6))).toBeCloseTo(
+      (113 * gram * 10) / 0.8,
+      5,
+    );
+  });
+
+  it("can be tried out before it is saved", () => {
+    const book = openBook(smallShop());
+    const tried = book.bagAt(TASTING.parts, { place: "counter", price: cents(2000) });
+    expect(tried?.beans).toBe(Math.round(beansOfSet));
+    expect(tried?.packaging).toBe(140);
+    expect(book.bagAt(TASTING.parts, { place: "counter" })).toBeNull();
+    expect(book.bagAt([], { place: "counter", price: cents(2000) })).toBeNull();
+    expect(
+      book.bagAt([{ coffeeId: "gone", grams: 113 }], { place: "counter", price: cents(2000) }),
+    ).toBeNull();
+    // A set that holds itself has no end.
+    const odd = { ...TASTING, parts: [{ coffeeId: "set", grams: 226 }] };
+    expect(openBook(smallShop({ coffees: [odd] })).bagAt("set", { place: "counter" })).toBeNull();
+  });
+});
+
+describe("one bag at one place", () => {
+  const rates = {
+    counter: { rateBps: 260, fixed: cents(15), box: cents(0), freePostage: cents(0) },
+    website: { rateBps: 290, fixed: cents(30), box: cents(60), freePostage: cents(800) },
+  };
+  const file = {
+    rates,
+    sold: [sold("2027-04-07", 24, { place: "website" as const })],
+    covered: [covered("website")],
+    orders: [{ on: day("2027-04-07"), place: "website" as const, orders: 12, mailed: 9, freePostage: 3 }],
+  };
+
+  it("carries its part of the card fee, the box and free postage", () => {
+    const web = openBook(smallShop(file)).bagAt("house", { place: "website" });
+    // Two bags in an order: half of 30 cents. Nine of twelve are mailed in a box, three of them for free.
+    expect(web?.card).toBe(Math.round(1800 * 0.029 + 15));
+    expect(web?.postage).toBe(Math.round((0.75 * 60 + 0.25 * 800) / 2));
+    const counter = openBook(smallShop(file)).bagAt("house", { place: "counter" });
+    // Nobody told us how many bags are in a payment: 1.3.
+    expect(counter?.card).toBe(Math.round(1800 * 0.026 + Math.round(15 / 1.3)));
+    expect(counter?.postage).toBe(0);
+  });
+
+  it("knows our fee when somebody asks what a bag leaves here, and no card where we carry it", () => {
+    const here = openBook(smallShop({ rates })).bagAt("house", {
+      place: "hereabouts",
+      commissionBps: 1000,
+      card: { rateBps: 290, fixed: cents(30) },
+    });
+    expect(here?.commission).toBe(180);
+    const cafe = openBook(smallShop({ rates })).bagAt("house", { place: "wholesale", price: cents(900) });
+    expect(cafe?.card).toBe(0);
+  });
+
+  it("is nothing without a price, a size, or a price of its green", () => {
+    const book = openBook(smallShop());
+    expect(book.bagAt("house", { place: "counter", grams: 907 })).toBeNull();
+    expect(book.bagAt("gone", { place: "counter" })).toBeNull();
+    const noLot = { ...HOUSE, madeOf: [{ lotId: "somewhere", shareBps: 10_000 }] };
+    expect(openBook(smallShop({ coffees: [noLot] })).bagAt("house", { place: "counter" })).toBeNull();
+    const nothingIn = { ...HOUSE, madeOf: [] };
+    expect(openBook(smallShop({ coffees: [nothingIn] })).bagAt("house", { place: "counter" })).toBeNull();
+  });
+});
+
+describe("green, first in, first out", () => {
+  const lots = [
+    {
+      id: "brazil",
+      name: "Brazil",
+      arrived: [
+        { arrivedOn: day("2027-02-01"), pounds: 100, centsPerLb: cents(480) },
+        { arrivedOn: day("2027-04-06"), pounds: 100, centsPerLb: cents(600) },
+      ],
+      counts: [],
+    },
+    { id: "bare", name: "Bare", arrived: [], counts: [] },
+  ];
+  const book = openBook(smallShop({ lots, batches: batches("2027-04-07", Array(5).fill(2000)) }));
+
+  it("costs what the oldest pounds cost that are still there", () => {
+    expect(book.greenPrice("brazil", day("2027-01-10"))).toBe(480);
+    expect(book.greenPrice("brazil", day("2027-03-01"))).toBe(480);
+    // 200 lb came and 20 went. Of the first hundred, 80 are left.
+    expect(book.greenPrice("brazil", day("2027-04-07"))).toBe(480);
+    // Five batches are 100 lb. The next pound is from the new bags.
+    expect(book.greenPrice("brazil", TODAY)).toBe(600);
+    expect(book.greenPrice("bare", TODAY)).toBeNull();
+    expect(book.greenPrice("gone", TODAY)).toBeNull();
+  });
+
+  it("in a blend goes by its shares, and is unknown while one price is", () => {
+    const blend = (second: string) =>
+      openBook(
+        smallShop({
+          coffees: [
+            {
+              ...HOUSE,
+              madeOf: [
+                { lotId: "brazil", shareBps: 6000 },
+                { lotId: second, shareBps: 4000 },
+              ],
+            },
+          ],
+        }),
+      ).greenPerLb("house", WEEK);
+    expect(blend("guji-green")).toBeCloseTo(0.6 * 480 + 0.4 * 800, 5);
+    expect(blend("gone")).toBeNull();
+  });
+
+  it("takes for a coffee without a price what is usual at that place", () => {
+    const facts = {
+      sold: [
+        sold("2027-04-06", 10),
+        sold("2027-04-07", 1, { coffeeId: null, grams: null, cents: cents(1800) }),
+      ],
+      covered: [covered()],
+    };
+    const w = openBook(smallShop(facts)).week(WEEK);
+    // $18 of something: as many beans as $18 of House.
+    expect(w.beans).toBe(Math.round(HOUSE_BEANS * 11));
+  });
+});
+
+describe("drinks and mugs of a month, and days", () => {
+  it("add what was typed to what stands in files", () => {
+    const row = (what: "drinks_and_food" | "goods", amount: number) => ({
+      on: day("2027-03-20"),
+      place: "counter" as const,
+      what,
+      cents: cents(amount),
+    });
+    const book = openBook(
+      smallShop({
+        other: [row("drinks_and_food", 30_000), row("goods", 4_500)],
+        // Ten days, six of them in March.
+        typed: [typed("2027-03-26", 100_000, { what: "drinks_and_food", days: 10 })],
+      }),
+    );
+    expect(book.otherIn("2027-03")).toEqual({ drinks: 90_000, goods: 4_500 });
+    expect(book.otherIn("2027-04")).toEqual({ drinks: 40_000, goods: 0 });
+  });
+
+  it("know the sales of a day only where somebody told us the day", () => {
+    const facts = { sold: [sold("2027-04-07", 10), sold("2027-04-07", 2, { place: "website" as const })] };
+    const files = [covered(), covered("website")];
+    const book = openBook(smallShop({ ...facts, covered: files }));
+    expect([book.salesOn(day("2027-04-07")), book.salesOn(day("2027-04-08"))]).toEqual([21_600, 0]);
+    // Older weeks are kept without their days.
+    expect(book.salesOn(day("2026-11-15"))).toBeNull();
+    expect(book.leftByDay(day("2026-11-09"))).toBeNull();
+    const oneNumber = openBook(smallShop({ typed: [typed(WEEK, 90_000)] }));
+    expect(oneNumber.salesOn(day("2027-04-07"))).toBeNull();
+  });
+
+  it("names every month since the first number", () => {
+    const book = openBook(smallShop({ sold: [sold("2027-01-20", 1)] }));
+    expect(book.monthsWithNumbers()).toEqual(["2027-01", "2027-02", "2027-03", "2027-04"]);
+    expect(openBook(smallShop()).monthsWithNumbers()).toEqual([]);
+    expect(openBook(smallShop()).weeks(8)).toEqual([]);
+  });
+
+  it("knows its coffees and lots by their id", () => {
+    const book = openBook(smallShop());
+    expect([
+      book.coffee("guji")?.name,
+      book.coffee("gone"),
+      book.lot("brazil")?.name,
+      book.lot("gone"),
+    ]).toEqual(["Ethiopia Guji Hambela", null, "Brazil", null]);
+  });
+});

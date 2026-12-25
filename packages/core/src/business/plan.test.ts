@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
 import { type Cents, cents } from "../shared/money";
 import { addDays, type PlainDate, plainDate } from "../shared/plain-date";
-import { type BankInput, bankItems, bankPlan, dueDays } from "./bank";
+import { type BankInput, bankItems, bankPlan, dueDays, lowestIn, paidOn } from "./bank";
 import { type Book, openBook } from "./book";
 import type { Facts } from "./facts";
 import {
@@ -215,6 +215,98 @@ describe("the bank", () => {
     expect(dueDays({ ...rent, endsOn: day("2027-03-30") }, day("2027-02-01"), day("2027-06-30"))).toEqual([
       "2027-02-28",
     ]);
+  });
+  it("pays what comes each week, each quarter and each year on its own days", () => {
+    const from = day("2027-04-13");
+    const days = (every: "week" | "quarter" | "year", nextOn: string, until: string) =>
+      dueDays({ every, nextOn: day(nextOn), endsOn: null }, from, day(until));
+    expect(days("week", "2027-04-09", "2027-04-30")).toEqual(["2027-04-16", "2027-04-23", "2027-04-30"]);
+    expect(days("quarter", "2027-01-31", "2027-12-31")).toEqual(["2027-04-30", "2027-07-31", "2027-10-31"]);
+    expect(days("year", "2026-05-01", "2028-06-01")).toEqual(["2027-05-01", "2028-05-01"]);
+  });
+  it("puts everything on its day: rent, own pay, a bill to come, taxes, green, and the next bags", () => {
+    const regular = (name: string, kind: "rent" | "owner_pay" | "power_gas", varies = false) => ({
+      name,
+      kind,
+      amountCents: cents(10_000),
+      every: "month" as const,
+      nextOn: day("2027-05-01"),
+      endsOn: null,
+      varies,
+    });
+    const items = bankItems(
+      openBook(smallShop()),
+      null,
+      input({
+        regular: [regular("Rent", "rent"), regular("My pay", "owner_pay"), regular("Gas", "power_gas", true)],
+        planned: [{ on: day("2027-04-20"), name: "New grinder", cents: cents(90_000), kind: "planned" }],
+        taxes: [
+          {
+            on: day("2027-04-15"),
+            name: "Income tax",
+            cents: cents(50_000),
+            kind: "income_tax",
+            sure: false,
+          },
+          {
+            on: day("2027-06-20"),
+            name: "Too late for this plan",
+            cents: cents(1),
+            kind: "sales_tax",
+            sure: true,
+          },
+        ],
+        orders: [{ ...order, payWhen: "net_15" }],
+        packaging: [
+          { on: day("2027-02-01"), cents: cents(30_000) },
+          { on: day("2027-03-15"), cents: cents(32_000) },
+        ],
+      }),
+    );
+    expect(items.map((i) => [i.on, i.kind, i.cents, i.sure])).toEqual([
+      ["2027-04-15", "income_tax", -50_000, false],
+      ["2027-04-20", "planned", -90_000, true],
+      // Forty-two days lay between the last two bills for bags.
+      ["2027-04-26", "packaging", -32_000, false],
+      ["2027-05-01", "regular", -10_000, true],
+      ["2027-05-01", "own_pay", -10_000, true],
+      ["2027-05-01", "regular", -10_000, false],
+      ["2027-05-23", "green", -140_000, false],
+    ]);
+  });
+  it("pays green on the day that was agreed", () => {
+    const days = (["on_order", "on_arrival", "net_15", "net_30"] as const).map((when) => paidOn(order, when));
+    expect(days).toEqual(["2027-04-20", "2027-05-08", "2027-05-23", "2027-06-07"]);
+  });
+  it("lets sales follow the forecast, and looks up the lowest day of a week", () => {
+    const book = steady();
+    const outlook = bagsAhead(
+      book,
+      { ...NOTHING_PLANNED, daysOff: [{ from: day("2027-04-19"), until: day("2027-04-25") }] },
+      6,
+    );
+    const own = bankItems(book, outlook, input()).filter((i) => i.kind === "own_sales");
+    // Closed from the 19th to the 25th: that Thursday brings nothing.
+    expect(own.map((i) => i.on).slice(0, 2)).toEqual(["2027-04-15", "2027-04-29"]);
+    const { plan } = bankPlan(book, outlook, input({ orders: [order] }));
+    expect(lowestIn(plan, day("2027-04-19"))).toBe(plan.lowest.balance);
+    expect(lowestIn(plan, day("2027-04-12"))).toBe(100_000);
+    expect(lowestIn(plan, day("2027-07-05"))).toBeNull();
+  });
+  it("offers the later payment that helps the most, and none that hardly helps", () => {
+    const small = { ...order, by: day("2027-04-14"), cents: cents(15_000), what: "Sumatra 1 bag" };
+    const both = bankPlan(steady(), null, input({ orders: [small, order] }));
+    expect(both.easier?.order.what).toBe("Brazil 2 bags");
+    const only = bankPlan(steady(), null, input({ floor: cents(90_000), orders: [small] }));
+    expect(only.plan.underFloorOn).toBe("2027-04-14");
+    expect(only.easier).toBeNull();
+    // An order after the lowest day changes nothing about it.
+    const after = bankPlan(
+      steady(),
+      null,
+      input({ floor: cents(200_000), orders: [{ ...order, by: day("2027-05-20") }] }),
+    );
+    expect(after.easier === null || after.easier.order.by <= after.plan.lowest.on).toBe(true);
   });
   it("does not count our payouts twice", () => {
     const book = steady({

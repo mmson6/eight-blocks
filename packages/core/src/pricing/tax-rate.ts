@@ -20,7 +20,8 @@ export interface Place {
   readonly town: string;
 }
 
-const same = (a: string, b: string): boolean => a.trim().toLowerCase() === b.trim().toLowerCase();
+const plain = (name: string): string => name.trim().toLowerCase();
+const same = (a: string, b: string): boolean => plain(a) === plain(b);
 
 /**
  * The rate of a town on a day. Neighbors differ: Chicago takes 1.50% on coffee beans, Evanston next door
@@ -53,7 +54,7 @@ export function townsToLookUp(rates: readonly TaxRate[], open: readonly Place[],
   const from = plainDate(since);
   const seen = new Set<string>();
   return open.filter((place) => {
-    const key = `${place.region}/${place.town}`.toLowerCase();
+    const key = `${plain(place.region)}/${plain(place.town)}`;
     if (seen.has(key)) return false;
     seen.add(key);
     return !rates.some(

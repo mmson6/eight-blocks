@@ -1,4 +1,4 @@
-import { withActor } from "./actor";
+import { isId, withActor } from "./actor";
 import type { Database } from "./database";
 
 export type Role = "owner" | "manager" | "staff" | "accountant";
@@ -9,13 +9,12 @@ export function makePeople(db: Database) {
     /** The shop with this id or address name, if this person works there. */
     workAt: (userId: string, shop: string): Promise<{ readonly id: string; readonly role: Role } | null> =>
       withActor(db, { kind: "user", userId }, async (trx) => {
-        const isId = /^[0-9a-f]{8}-/i.test(shop);
         const row = await trx
           .selectFrom("roastery_member as m")
           .innerJoin("roastery as r", "r.id", "m.roastery_id")
           .select(["r.id", "m.role"])
           .where("m.user_id", "=", userId)
-          .where(isId ? "r.id" : "r.slug", "=", shop)
+          .where(isId(shop) ? "r.id" : "r.slug", "=", shop)
           .executeTakeFirst();
         return row ?? null;
       }),
@@ -51,7 +50,7 @@ export function makePeople(db: Database) {
           .selectFrom("prepared_shop as p")
           .innerJoin("roastery as r", "r.id", "p.roastery_id")
           .select("r.id")
-          .where(/^[0-9a-f]{8}-/i.test(shop) ? "r.id" : "r.slug", "=", shop)
+          .where(isId(shop) ? "r.id" : "r.slug", "=", shop)
           .where("p.opened_at", "is", null)
           .executeTakeFirst();
         return row ?? null;
@@ -64,7 +63,7 @@ export function makePeople(db: Database) {
           .selectFrom("support_access as s")
           .innerJoin("roastery as r", "r.id", "s.roastery_id")
           .select(["r.id", "s.until_at"])
-          .where(/^[0-9a-f]{8}-/i.test(shop) ? "r.id" : "r.slug", "=", shop)
+          .where(isId(shop) ? "r.id" : "r.slug", "=", shop)
           .where("s.revoked_at", "is", null)
           .where("s.until_at", ">", now)
           .orderBy("s.until_at", "desc")
@@ -86,6 +85,30 @@ export function makePeople(db: Database) {
           .where("r.status", "in", ["active", "paused"])
           .executeTakeFirst();
         return row ?? null;
+      }),
+
+    /** Whether this order, or this payment, is this person's own. */
+    isTheirs: (userId: string, what: { readonly number?: string; readonly checkoutId?: string }) =>
+      withActor(db, { kind: "user", userId }, async (trx) => {
+        const row = await trx
+          .selectFrom("checkout as c")
+          .select("c.id")
+          .where("c.user_id", "=", userId)
+          .$if(what.checkoutId !== undefined, (q) => q.where("c.id", "=", what.checkoutId ?? ""))
+          .$if(what.number !== undefined, (q) =>
+            q.where((e) =>
+              e.exists(
+                e
+                  .selectFrom("orders as o")
+                  .select("o.id")
+                  .whereRef("o.checkout_id", "=", "c.id")
+                  .where("o.number", "=", what.number ?? ""),
+              ),
+            ),
+          )
+          .limit(1)
+          .executeTakeFirst();
+        return row !== undefined;
       }),
 
     /** Which of these payments a guest's browser knows holds the order with this number. */

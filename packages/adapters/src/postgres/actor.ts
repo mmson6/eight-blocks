@@ -19,6 +19,8 @@ const ROLE: Readonly<Record<Actor["kind"], "hb_system" | "hb_app" | "hb_numbers"
 };
 
 const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
+/** An address holds the id of a shop or its name. */
+export const isId = (text: string): boolean => UUID.test(text);
 
 /**
  * Runs `work` in one transaction as the given actor.

@@ -87,7 +87,6 @@ export function forecast(input: ForecastInput): Forecast {
   };
 }
 
-/** Season factors from one full year of weeks, moved halfway to 1 because one year can be luck. */
 export function seasonFrom(year: readonly number[]): number[] {
   const mean = year.reduce((s, x) => s + x, 0) / Math.max(1, year.length);
   if (mean === 0) return year.map(() => 1);

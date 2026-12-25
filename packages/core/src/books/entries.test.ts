@@ -3,21 +3,34 @@ import { describe, expect, it } from "vitest";
 import { type Cents, cents } from "../shared/money";
 import { holds } from "../testing";
 import {
+  ACCOUNTS_OF_A_SHOP,
   carrierPaid,
+  disputeMoved,
+  disputeOnShop,
   type Entry,
   entry,
   labelBought,
   newBag,
+  newBagOnUs,
+  onUsInstead,
   orderPaid,
   payoutSent,
   postagePaid,
   refundCameBack,
   refundPaid,
+  reversed,
   stripeFee,
   taxPayoutSent,
+  wentToOurBank,
 } from "./entries";
 
 const lines = (e: Entry) => Object.fromEntries(e.lines.map((l) => [l.account, l.amount]));
+/** What stands on each account after all of them. */
+const after = (...entries: readonly Entry[]): Record<string, number> => {
+  const sums: Record<string, number> = {};
+  for (const l of entries.flatMap((e) => e.lines)) sums[l.account] = (sums[l.account] ?? 0) + l.amount;
+  return Object.fromEntries(Object.entries(sums).filter(([, amount]) => amount !== 0));
+};
 const c = cents;
 const dana = {
   coffee: c(2200),
@@ -133,6 +146,108 @@ describe("the books, with the examples of ARCHITECTURE.md", () => {
     expect(lines(stripeFee(c(226)))).toEqual({ processing_fees: 226, stripe_clearing: -226 });
     expect(lines(refundCameBack(c(1933)))).toEqual({ stripe_clearing: 1933, owed_to_customers: -1933 });
     expect(lines(carrierPaid(c(4263)))).toEqual({ our_bank: 4263, carrier_claims: -4263 });
+  });
+
+  const box = {
+    coffee: c(4200),
+    ours: c(300),
+    tax: c(63),
+    shipping: c(550),
+    amount: c(4513),
+    taxFiledBy: "roastery",
+    postageIsSpent: true,
+  } as const;
+  const undone = { commission: c(840), cardFee: c(161) };
+
+  it("each movement has its name, and the pages say it in words", () => {
+    const one = c(100);
+    const money = { ...box, undone };
+    expect(
+      [
+        orderPaid(dana),
+        refundPaid(money),
+        refundCameBack(one),
+        newBag(one, "its_price"),
+        postagePaid(one),
+        labelBought({ price: one, paidByCustomer: one, restIsOn: "platform" }),
+        payoutSent(one),
+        taxPayoutSent(one),
+        disputeMoved(one),
+        disputeOnShop(money),
+        onUsInstead([]),
+        newBagOnUs(one, c(0)),
+        wentToOurBank(one),
+        stripeFee(one),
+        carrierPaid(one),
+      ].map((e) => e.kind),
+    ).toEqual([
+      "order_paid",
+      "refund",
+      "refund_came_back",
+      "new_bag",
+      "postage_paid",
+      "label",
+      "payout",
+      "tax_payout",
+      "dispute",
+      "dispute",
+      "correction",
+      "correction",
+      "to_our_bank",
+      "stripe_fee",
+      "carrier_paid",
+    ]);
+    expect(ACCOUNTS_OF_A_SHOP).toEqual(["roastery_payable", "sales_tax_for_shops"]);
+  });
+
+  it("our own money goes to our bank, and what did not happen is turned round", () => {
+    expect(lines(wentToOurBank(c(50_000)))).toEqual({ our_bank: 50_000, stripe_clearing: -50_000 });
+    const sent = payoutSent(c(20411));
+    const back = reversed(sent, "correction");
+    expect(back.kind).toBe("correction");
+    expect(after(sent, back)).toEqual({});
+  });
+
+  it("a bank takes the money, and gives it back when we win", () => {
+    const took = disputeMoved(c(-3433));
+    expect(lines(took)).toEqual({ stripe_clearing: -3433, dispute_costs: 3433 });
+    expect(after(took, disputeMoved(c(3433)))).toEqual({});
+  });
+
+  it("a dispute that we lost and the shop caused costs the shop what a refund would have cost it", () => {
+    // The bank took the payment and 15 dollars more. The fee of the bank stays with us.
+    const books = after(disputeMoved(c(-4513 - 1500)), disputeOnShop({ ...box, undone }));
+    expect(books).toEqual({
+      ...after(refundPaid({ ...box, undone })),
+      stripe_clearing: -6013,
+      dispute_costs: 1500,
+    });
+    expect(books.roastery_payable).toBe(4200 - 840 - 161 + 550);
+  });
+
+  it("the shop was right after all: everything comes back to it, as if we had paid from the start", () => {
+    const refund = refundPaid({ ...box, undone });
+    const label = labelBought({ price: c(610), paidByCustomer: c(0), restIsOn: "roastery" });
+    const books = after(refund, label, onUsInstead([refund, label]));
+    expect(books).toEqual(
+      after(
+        refundPaid({ ...box, undone: null }),
+        labelBought({ price: c(610), paidByCustomer: c(0), restIsOn: "platform" }),
+      ),
+    );
+    expect(books.roastery_payable).toBeUndefined();
+    // The same when we file the tax.
+    const ours = refundPaid({ ...box, undone, taxFiledBy: "hereabouts" });
+    expect(after(ours, onUsInstead([ours]))).toEqual(after(refundPaid({ ...box, undone: null })));
+    // Nothing was taken from it, so nothing comes back.
+    expect(onUsInstead([refundPaid({ ...box, undone: null })]).lines).toEqual([]);
+  });
+
+  it("a new bag that the shop gave for free, and now we buy it", () => {
+    expect(lines(newBagOnUs(c(2200), c(0)))).toEqual({ refund_expense: 2200, roastery_payable: -2200 });
+    // It had our commission back already. In the end it has the price once.
+    const books = after(newBag(c(440), "commission_back"), newBagOnUs(c(2200), c(440)));
+    expect(books).toEqual(lines(newBag(c(2200), "its_price")));
   });
 
   it("refuses an entry that does not balance", () => {

@@ -1,5 +1,5 @@
-# NOT YET RUN on GitHub. Each command below was run by hand and passed when this file was
-# written; the first push will show whether the workflow itself is right.
+# NOT YET RUN on GitHub. Each command below was run by hand and passed; the first push will show whether the workflow
+# itself is right. What each check is for: docs/PRINCIPLES.md.
 name: CI
 
 on:
@@ -11,13 +11,42 @@ concurrency:
   group: ci-${{ github.ref }}
   cancel-in-progress: true
 
-jobs:
-  check:
-    runs-on: ubuntu-latest
-    timeout-minutes: 15
+env:
+  DATABASE_URL: postgres://hereabouts:hereabouts@localhost:5432/hereabouts
+  TURBO_TELEMETRY_DISABLED: 1
+  NEXT_TELEMETRY_DISABLED: 1
 
+jobs:
+  # What needs nothing but the code: style, walls between modules, types, the document of the API, the rules.
+  code:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+      - uses: pnpm/action-setup@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version-file: .nvmrc
+          cache: pnpm
+      - run: pnpm install --frozen-lockfile
+      - run: pnpm lint
+      - run: pnpm typecheck
+      - name: The rules, and how much of them the tests reach
+        run: pnpm --filter @hereabouts/core coverage
+      - name: The tools of this repository
+        run: pnpm test:scripts
+      - name: The document of the API is up to date
+        run: pnpm openapi && git diff --exit-code apps/api/openapi.json
+      - name: No change breaks an app that people have
+        run: pnpm api:check
+
+  # Everything below the browser, on a real database.
+  tests:
+    needs: code
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
     services:
-      postgres:
+      postgres: &postgres
         image: postgres:16
         env:
           POSTGRES_USER: hereabouts
@@ -30,10 +59,6 @@ jobs:
           --health-interval 5s
           --health-timeout 3s
           --health-retries 10
-
-    env:
-      DATABASE_URL: postgres://hereabouts:hereabouts@localhost:5432/hereabouts
-
     steps:
       - uses: actions/checkout@v4
       - uses: pnpm/action-setup@v4
@@ -42,10 +67,40 @@ jobs:
           node-version-file: .nvmrc
           cache: pnpm
       - run: pnpm install --frozen-lockfile
-      - run: pnpm lint
-      - run: pnpm typecheck
       - run: pnpm test
       - run: pnpm db:migrate
-      - run: pnpm build
-      - name: OpenAPI document is up to date
-        run: pnpm openapi && git diff --exit-code apps/api/openapi.json
+
+  # Every situation of docs/FLOWS.md in a real browser, on each screen at the same time.
+  browser:
+    needs: code
+    runs-on: ubuntu-latest
+    timeout-minutes: 40
+    strategy:
+      fail-fast: false
+      matrix:
+        screen: [computer, android, iphone]
+    services:
+      postgres: *postgres
+    steps:
+      - uses: actions/checkout@v4
+      - uses: pnpm/action-setup@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version-file: .nvmrc
+          cache: pnpm
+      - run: pnpm install --frozen-lockfile
+      - run: pnpm --filter @hereabouts/e2e exec playwright install --with-deps ${{ matrix.screen == 'iphone' && 'webkit' || 'chromium' }}
+      - run: pnpm --filter @hereabouts/web build
+      # On a computer it is also checked that every page, every email and every call of the API was seen.
+      - run: pnpm --filter @hereabouts/e2e exec playwright test --project=${{ matrix.screen }}
+        env:
+          E2E_WORKERS: 2
+          E2E_LISTS: ${{ matrix.screen == 'computer' && '1' || '0' }}
+      - uses: actions/upload-artifact@v4
+        if: failure()
+        with:
+          name: what-went-wrong-${{ matrix.screen }}
+          path: |
+            playwright-report
+            test-results
+          retention-days: 7

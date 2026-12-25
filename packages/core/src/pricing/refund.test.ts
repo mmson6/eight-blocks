@@ -95,6 +95,11 @@ describe("what a refund is made of", () => {
     expect(() => refundFor(pink, cents(2100), { postageToo: false, coffeeBefore: cents(2200) })).toThrow(
       RangeError,
     );
-    expect(() => refundFor(pink, cents(0), { postageToo: false })).toThrow(RangeError);
+    expect(() => refundFor(pink, cents(0), { postageToo: false })).toThrow("not refunded yet");
+    expect(() => refundFor(pink, cents(100), { postageToo: false, coffeeBefore: cents(-1) })).toThrow(
+      "not refunded yet",
+    );
+    expect(() => postageBackFor(order(4200, 0, 63, 550), cents(-1))).toThrow("More postage went back");
+    expect(() => postageBackFor(order(4200, 0, 63, 550), cents(551))).toThrow("More postage went back");
   });
 });

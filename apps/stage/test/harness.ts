@@ -62,9 +62,9 @@ export async function startBackend() {
 export type Backend = Awaited<ReturnType<typeof startBackend>>;
 
 /** The city of the designs with everything in it, and what a test can say about how it came to be (`stage.given`). */
-export async function startStage(env: NodeJS.ProcessEnv = {}) {
+export async function startStage(env: NodeJS.ProcessEnv = {}, log?: (line: string) => void) {
   if (!adminUrl) throw new Error("These tests need DATABASE_URL");
-  const stage = await openStage({ adminUrl, webUrl: "http://localhost:3000", env });
+  const stage = await openStage({ adminUrl, webUrl: "http://localhost:3000", env, ...(log ? { log } : {}) });
   const browser = () => new Browser(stage.server, stage.app);
   let count = 0;
   return {

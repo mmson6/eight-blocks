@@ -43,7 +43,12 @@ describe("sales tax on an order", () => {
   });
 
   it("refuses amounts that cannot be", () => {
-    expect(() => taxedAmount({ ...guji, paidByUs: cents(2300) })).toThrow(RangeError);
-    expect(() => taxedAmount({ ...guji, shipping: cents(-1) })).toThrow(RangeError);
+    expect(() => taxedAmount({ ...guji, paidByUs: cents(2300) })).toThrow("never pay more than the coffee");
+    for (const part of ["coffee", "paidByUs", "shipping"] as const) {
+      expect(() => taxedAmount({ ...guji, [part]: cents(-1) })).toThrow("no negative amounts");
+    }
+    // Paid with points to the last cent, and a new bag that costs nothing.
+    expect(taxedAmount({ ...guji, paidByUs: cents(2200), filedBy: "hereabouts" })).toBe(0);
+    expect(taxedAmount({ ...guji, coffee: cents(0), paidByUs: cents(0) })).toBe(0);
   });
 });

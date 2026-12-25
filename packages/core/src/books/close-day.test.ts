@@ -96,4 +96,37 @@ describe("closing a day", () => {
       { what: "other", theirs: -700, ours: null },
     ]);
   });
+  it("knows postage as a payment, and the tax of a shop as a transfer", () => {
+    const day = closeDay(
+      DAY,
+      [line("payment", "pi_7", 550), line("transfer", "tax-1", -300)],
+      [booked("postage_paid", "pi_7", 550), booked("tax_payout", "tax-1", -300)],
+    );
+    expect(day.differences).toEqual([]);
+  });
+  it("names a line of theirs that belongs to nothing, by its own id", () => {
+    const strange = line("payment", null, 500);
+    expect(closeDay(DAY, [strange], []).differences).toEqual([
+      { what: "payment", ref: strange.id, theirs: 500, ours: null },
+    ]);
+  });
+  it("does not look for a label at the payment company, and leaves other days alone", () => {
+    const label = booked("label", "label-1", -550);
+    const yesterday = booked("refund", "refund-9", -1933, "2027-04-14");
+    expect(closeDay(DAY, [], [label, yesterday]).differences).toEqual([]);
+  });
+  it("adds up fees, fees of the day itself, and what went to our bank", () => {
+    const day = closeDay(
+      DAY,
+      [
+        line("payment", "pi_1", 1933, { fee: 86 }),
+        line("fee", null, -200),
+        line("to_our_bank", "po_1", -40_000),
+        line("dispute", "dp_1", -1933, { fee: 1500 }),
+      ],
+      [booked("order_paid", "pi_1", 1933), booked("dispute", "dp_1", -3433)],
+    );
+    // The fee of a dispute is booked with the dispute.
+    expect(day).toEqual({ lines: 4, fees: 286, toOurBank: 40_000, differences: [] });
+  });
 });

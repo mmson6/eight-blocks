@@ -10,7 +10,32 @@ const { app, close } = wire(fakeOutside({ databaseUrl: "postgres://unused" }));
 const server = await buildServer({ app, close });
 await server.ready();
 
-const target = path.resolve(import.meta.dirname, "../openapi.json");
-await writeFile(target, `${JSON.stringify(server.swagger(), null, 2)}\n`);
+interface Document {
+  paths: Record<string, Record<string, { responses: Record<string, unknown> }>>;
+  components?: Record<string, unknown>;
+}
+const { paths, components, ...head } = server.swagger() as unknown as Document;
 await server.close();
-console.log(`wrote ${target}`);
+
+// Every call says no in the same words, so they stand here once.
+const refused = "4XX";
+const no = Object.values(paths)
+  .flatMap((methods) => Object.values(methods))
+  .find((call) => call.responses[refused])?.responses[refused];
+for (const call of Object.values(paths).flatMap((methods) => Object.values(methods))) {
+  for (const code of [refused, "5XX"]) {
+    if (call.responses[code]) call.responses[code] = { $ref: "#/components/responses/No" };
+  }
+}
+
+// One line for each call: a change of one call is a change of one line.
+const calls = Object.entries(paths).map(
+  ([address, methods]) =>
+    `    ${JSON.stringify(address)}: {\n${Object.entries(methods)
+      .map(([method, call]) => `      ${JSON.stringify(method)}: ${JSON.stringify(call)}`)
+      .join(",\n")}\n    }`,
+);
+const top = JSON.stringify({ ...head, components: { ...components, responses: { No: no } } }, null, 2);
+const target = path.resolve(import.meta.dirname, "../openapi.json");
+await writeFile(target, `${top.slice(0, -2)},\n  "paths": {\n${calls.join(",\n")}\n  }\n}\n`);
+console.log(`wrote ${target}: ${calls.length} addresses`);
