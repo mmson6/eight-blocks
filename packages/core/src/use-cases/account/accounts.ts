@@ -1,3 +1,5 @@
+import type { FlavorFamily } from "../../catalog/publish";
+
 /** One switch for each kind of email that is not about an order (Web 4.5). */
 export const EMAIL_TOPICS = ["roast_days", "new_coffee", "openings", "one_question"] as const;
 export type EmailTopic = (typeof EMAIL_TOPICS)[number];
@@ -23,6 +25,16 @@ export interface SavedAddress extends AddressTyped {
   readonly id: string;
   readonly checked: AddressChecked;
   readonly isDefault: boolean;
+}
+
+/** Three questions (Web 12.3, App 1.8 to 1.10). Null: skipped. */
+export const BREW_WAYS = ["pour_over", "espresso", "french_press", "cold_brew"] as const;
+export type BrewWay = (typeof BREW_WAYS)[number];
+export interface TasteAnswers {
+  readonly brew: BrewWay | null;
+  readonly family: FlavorFamily | null;
+  /** How long a 12 oz bag lasts them. */
+  readonly bagLastsDays: number | null;
 }
 
 /** Whoever took the place of an email address, and until when the old one can take it back (Web 5.44). */
@@ -87,6 +99,11 @@ export interface Accounts {
 
   emailTopics(userId: string, emailHash: string): Promise<Record<EmailTopic, boolean>>;
   setEmailTopic(userId: string, emailHash: string, topic: EmailTopic, on: boolean, at: Date): Promise<void>;
+
+  /** What somebody likes. Without any answer we forget what we had. */
+  saveTaste(userId: string, answers: TasteAnswers, at: Date): Promise<void>;
+  /** Whether what they bought counts for that, too. */
+  tasteFromOrders(userId: string, on: boolean): Promise<void>;
 
   /**
    * After a payment. Whoever buys from a shop for the first time hears before its next roasts: it is what the page of

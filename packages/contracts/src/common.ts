@@ -13,6 +13,8 @@ export type Photo = z.infer<typeof Photo>;
 export const Grind = z.enum(["whole_bean", "drip", "espresso", "french_press"]);
 export const HowToGet = z.enum(["pickup", "shipping"]);
 export const Taste = z.enum(["fruity_bright", "chocolate_nutty", "bold_dark"]);
+/** What somebody likes best. `from`: what they told us, what they bought, or both. */
+export const YourTaste = z.object({ family: Taste, from: z.enum(["answers", "orders", "both"]) });
 
 /** Minutes after midnight. */
 export const OpenWindow = z.object({

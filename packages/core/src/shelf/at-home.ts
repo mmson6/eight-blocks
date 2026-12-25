@@ -86,6 +86,35 @@ export function afterADay(
   return bags.map((bag) => ({ ...bag, cupsLeft: left.get(bag.id) ?? bag.cupsLeft }));
 }
 
+/** We look back so far. What came earlier is drunk, or it is past its best. */
+export const LOOK_BACK_DAYS = 90;
+
+/**
+ * What is left of the bags somebody had, when nobody counts cups: every day since the first one a day's cups come off the
+ * oldest roast that was in the house by then. The website knows no more than this. The app has a shelf where people say so.
+ */
+export function leftAtHome(
+  bags: readonly (BagAtHome & { readonly since: PlainDate })[],
+  perBag: number,
+  today: PlainDate,
+): BagAtHome[] {
+  const first = bags.map((b) => b.since).sort()[0];
+  if (!first) return [];
+  let left = new Map(bags.map((b) => [b.id, b.cupsLeft] as const));
+  for (let day = first; day < today; day = addDays(day, 1)) {
+    const here = bags.filter((b) => b.since <= day);
+    const evening = afterADay(
+      here.map((b) => ({ ...b, cupsLeft: left.get(b.id) ?? 0 })),
+      perBag,
+      day,
+    );
+    left = new Map([...left, ...evening.map((b) => [b.id, b.cupsLeft] as const)]);
+  }
+  return bags
+    .filter((b) => b.since <= today)
+    .map(({ since: _, ...b }) => ({ ...b, cupsLeft: left.get(b.id) ?? 0 }));
+}
+
 /**
  * "Runs out in about 3 days" helps only if there is still time to do something about it: nothing else at
  * home, nothing on its way, and a roast from a roaster they know that arrives soon after the last cup.

@@ -307,7 +307,7 @@ Opens the website, not a store. This customer belongs to the roaster.
 By taste, by date, on the map, by neighborhood, or by name.
 
 - **App:** 3.1 Shop → 3.5 Fruity and bright → 3.6 Filter by taste → 3.7 Change area → 10.7 Location is off → 3.8 Map with a list you can pull up → 3.9 Map, one roaster picked → 3.10 All roasters → 3.11 Roastery → 3.12 Roast schedule → 3.26 Search → 3.27 Search, while typing → 3.28 Search results → 3.29 Nothing found
-- **Website:** 1.3 All coffee → 1.6 Coffee, by taste → 1.7 Coffee, filters → 1.8 Roasters → 1.9 Roasters on the map → 1.10 Neighborhood page → 1.11 Roastery page, with its full schedule → 1.13 Coffee page → 1.17 Search results → 2.2 Empty bag
+- **Website:** 1.3 All coffee → 1.6 Coffee, by taste → 12.3 Taste quiz → 12.4 Taste quiz, result → 1.7 Coffee, filters → 1.8 Roasters → 1.9 Roasters on the map → 1.10 Neighborhood page → 1.11 Roastery page, with its full schedule → 1.13 Coffee page → 1.17 Search results → 2.2 Empty bag
 - **Rule:** Every coffee shows a real date. What is ready stands first, the freshest roast first, then the next roast, then the closest roaster, then the roaster’s own order. Nobody can pay for a better place. “Close in taste” means the same taste, then tasting notes in common. Roasteries that have not joined stand in the same lists, with a link to their own website.
 
 #### 7. Wants coffee today

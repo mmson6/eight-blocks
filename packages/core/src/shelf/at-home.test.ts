@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { plainDate } from "../shared/plain-date";
-import { afterADay, type BagAtHome, cupsIn, daysPerBag, sayItRunsOut, whenGone } from "./at-home";
+import { afterADay, type BagAtHome, cupsIn, daysPerBag, leftAtHome, sayItRunsOut, whenGone } from "./at-home";
 
 const d = plainDate;
 const bag = (id: string, roastedOn: string, cupsLeft: number): BagAtHome => ({
@@ -84,5 +84,37 @@ describe("sayItRunsOut", () => {
     expect(sayItRunsOut({ ...dana, nextArrival: null })).toBe(false);
     expect(sayItRunsOut({ ...dana, allGoneOn: d("2027-04-20") })).toBe(false);
     expect(sayItRunsOut({ ...dana, allGoneOn: null })).toBe(false);
+  });
+});
+
+describe("leftAtHome", () => {
+  const had = (id: string, roastedOn: string, since: string, cups = 18) => ({
+    ...bag(id, roastedOn, cups),
+    since: d(since),
+  });
+  it("counts the days since somebody had it", () => {
+    // Picked up on April 3, and a bag lasts two weeks. Twelve days later a seventh of it is left.
+    const [left] = leftAtHome([had("hue", "2027-04-01", "2027-04-03")], 14, d("2027-04-15"));
+    expect(left?.cupsLeft).toBeCloseTo(18 - (12 * 18) / 14, 0);
+    expect(whenGone([left as BagAtHome], 14, d("2027-04-15")).allGoneOn).toBe("2027-04-17");
+  });
+  it("opens the next bag when the first one is empty, and not before", () => {
+    const bags = [had("a", "2027-03-30", "2027-04-01"), had("b", "2027-04-01", "2027-04-01")];
+    const [a, b] = leftAtHome(bags, 7, d("2027-04-05"));
+    expect(a?.cupsLeft).toBeLessThan(18);
+    expect(b?.cupsLeft).toBe(18);
+    const [a2, b2] = leftAtHome(bags, 7, d("2027-04-10"));
+    expect(a2?.cupsLeft).toBe(0);
+    expect(b2?.cupsLeft).toBeLessThan(18);
+  });
+  it("does not drink a bag that was not there yet", () => {
+    const bags = [had("a", "2027-04-01", "2027-04-02"), had("b", "2027-03-20", "2027-04-12")];
+    const [a, b] = leftAtHome(bags, 7, d("2027-04-13"));
+    expect(a?.cupsLeft).toBe(0);
+    expect(b?.cupsLeft).toBeGreaterThan(15);
+  });
+  it("is nothing without a bag, and nothing that comes tomorrow", () => {
+    expect(leftAtHome([], 7, d("2027-04-15"))).toEqual([]);
+    expect(leftAtHome([had("a", "2027-04-14", "2027-04-16")], 7, d("2027-04-15"))).toEqual([]);
   });
 });

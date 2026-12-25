@@ -3,6 +3,7 @@ import { type Scoped, withActor } from "../actor";
 import type { Database } from "../database";
 import { asSystem } from "../roles";
 import { pointsNow } from "./points";
+import { tasteAnswers } from "./taste";
 
 /** What the top of every page says about the person who is signed in. */
 export const readMe = (db: Database, who: Who & { readonly kind: "user" }, email: string, at: Date) =>
@@ -89,6 +90,7 @@ export const readCopy = (db: Database, userId: string, now: Date) =>
         await addressTable(trx, userId),
         await followTable(trx, userId, day),
         await answerTable(trx, userId, day),
+        await pointsTable(trx, userId, day),
         await reportTable(trx, userId, day),
         await letterTable(trx, userId, day),
       ],
@@ -108,6 +110,7 @@ async function personTable(trx: Scoped, userId: string, day: DayOf): Promise<Fol
     .where("user_id", "=", userId)
     .orderBy("topic")
     .execute();
+  const likes = await tasteAnswers(trx, userId);
   const sessions = await trx
     .selectFrom("auth_session")
     .select(["user_agent", "created_at"])
@@ -125,6 +128,9 @@ async function personTable(trx: Scoped, userId: string, day: DayOf): Promise<Fol
         `${s.channel === "push" ? "Notices" : "Emails"}: ${s.topic.replaceAll("_", " ")}`,
         yesNo(s.enabled),
       ]),
+      ...(likes.family ? [["You like", likes.family.replaceAll("_", " and ")]] : []),
+      ...(likes.brew ? [["You make coffee as", likes.brew.replaceAll("_", " ")]] : []),
+      ...(likes.bagLastsDays ? [["A bag lasts you, in days", String(likes.bagLastsDays)]] : []),
       ...sessions.map((s) => [`Signed in since ${day(s.created_at)}`, s.user_agent]),
     ],
   };
@@ -267,6 +273,21 @@ async function answerTable(trx: Scoped, userId: string, day: DayOf): Promise<Fol
       t.note,
       day(t.answered_at),
     ]),
+  };
+}
+
+async function pointsTable(trx: Scoped, userId: string, day: DayOf): Promise<FolderTable> {
+  const rows = await trx
+    .selectFrom("points_ledger as l")
+    .leftJoin("orders as o", "o.id", "l.order_id")
+    .select(["l.created_at", "l.delta", "l.reason", "o.number"])
+    .where("l.user_id", "=", userId)
+    .orderBy("l.created_at")
+    .execute();
+  return {
+    file: "points",
+    columns: columns(["On", "text"], ["Points", "number"], ["What", "text"], ["Order", "text"]),
+    rows: rows.map((l) => [day(l.created_at), l.delta, l.reason.replaceAll("_", " "), l.number]),
   };
 }
 

@@ -8,6 +8,7 @@ import {
   getAccount,
   getEmailTopics,
   getPoints,
+  getTaste,
   listAddresses,
   listCards,
   listFollowing,
@@ -18,7 +19,9 @@ import {
   removeCard,
   saveAddress,
   saveName,
+  saveTaste,
   setEmailTopic,
+  setTasteFromOrders,
   signEveryoneOut,
   signOutElsewhere,
   takeEmailBack,
@@ -83,6 +86,18 @@ export function accountRoutes(open: Open, app: App) {
   open(getPoints, async (call) => {
     const { worth, ...page } = await pages.points(signedIn(call).userId, OUR_TIME_ZONE);
     return { ...page, worthCents: worth, rows: page.rows.map((r) => ({ ...r, shops: [...r.shops] })) };
+  });
+  open(getTaste, async (call) => {
+    const { taste, ...page } = await pages.taste(signedIn(call).userId);
+    return { ...page, taste };
+  });
+  open(saveTaste, async (call) => {
+    await self.saveTaste(signedIn(call).userId, call.body);
+    return done;
+  });
+  open(setTasteFromOrders, async (call) => {
+    await self.tasteFromOrders(signedIn(call).userId, call.body.on);
+    return done;
   });
   open(saveName, async (call) => {
     await self.saveName(signedIn(call).userId, call.body.name);

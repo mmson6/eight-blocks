@@ -84,11 +84,13 @@ Every other answer has the shape `{ error: { code, message } }`. The codes stand
 | `GET, PATCH /me`<br>`POST /me/email, /me/email/undo` | Name, email change with a code to the new address. The old one can take it back for 7 days | 4.3 | 8.1, 8.3, 8.4, 1.20 |
 | `/me/addresses, /me/cards` | Cards through Stripe only | 4.4, 4.9 | 8.12, 8.13, 8.14, 4.11, 8.15 |
 | `/me/following, /me/messages-settings` | Follow, and one switch per kind of message | 4.6, 4.5 | 8.7, 3.13, 8.17 |
+| `GET, PUT /me/taste`, `PUT /me/taste/from-orders` | The three answers, how long each bar is, whether what they buy counts | 12.3, 12.4, 4.3 | 1.8 to 1.10, 8.8, 8.22 |
+| `GET /taste-matches` | Three coffees of a taste, each from another roaster | 12.4 | 1.11 |
 | `GET /me/points` | Balance and its worth, on the way, the last day, history, the rules of today | 12.1 | 8.5, 8.6 |
 | `/me/threads` | Questions and answers | 11.2, 3.35 | 8.26, 8.38, 5.27 |
 | `POST /me/export, DELETE /me`<br>`POST /me/sessions/end-others` | A copy of my data; delete the account; sign out everywhere else | 4.3, 4.7 | 8.23, 8.33, 8.35, 8.36, 8.21 |
 | `/me/subscriptions (v1.1)` | Start, skip, change, pause, stop, use another card | 12.6, 12.7 | 7.3, 7.1, 7.5, 7.6, 7.7, 7.8, 7.9, 7.11 |
-| `/me/devices, /me/shelf, /me/brews, /me/taste` | App only: push, shelf, brew timer, taste |  | 1.13, 6.1, 6.3, 6.6, 6.7, 6.8, 6.13, 6.15, 8.8 |
+| `/me/devices, /me/shelf, /me/brews` | App only: push, shelf, brew timer |  | 1.13, 6.1, 6.3, 6.6, 6.7, 6.8, 6.13, 6.15 |
 | `/me/gifts, /gifts/{token}, /me/invite (v1.2)` | A gift: the giver types the address, or the friend does on a page of their own. Invites | 12.9, 12.12, 12.10 | 8.10, 8.11, 8.9 |
 
 ## Claiming a page: `/v1/roaster`

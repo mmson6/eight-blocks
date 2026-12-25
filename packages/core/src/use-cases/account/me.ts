@@ -7,7 +7,7 @@ import type { Clock } from "../../shared/clock";
 import { ChangedMeanwhile, NotFound, Refused } from "../../shared/refused";
 import { SYSTEM, type Who } from "../../shared/who";
 import type { Tx } from "../tx";
-import type { AddressChecked, AddressTyped, EmailTopic } from "./accounts";
+import type { AddressChecked, AddressTyped, EmailTopic, TasteAnswers } from "./accounts";
 
 // What somebody changes about themselves (Web 4.3 to 4.6, 4.9, 5.25, 5.44).
 
@@ -53,6 +53,13 @@ export function makeMe({ unit, clock, secrets, labels, savedCards }: MeDeps) {
         throw new Refused("invalid_request", { field: "name" });
       return unit.run(SYSTEM, (tx) => tx.accounts.rename(userId, typed));
     },
+
+    // ---- What they like ---------------------------------------------------------------------------
+
+    saveTaste: (userId: string, answers: TasteAnswers): Promise<void> =>
+      unit.run(own(userId), (tx) => tx.accounts.saveTaste(userId, answers, clock.now())),
+    tasteFromOrders: (userId: string, on: boolean): Promise<void> =>
+      unit.run(SYSTEM, (tx) => tx.accounts.tasteFromOrders(userId, on)),
 
     // ---- The email address ----------------------------------------------------------------------
 

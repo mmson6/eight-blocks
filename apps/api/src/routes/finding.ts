@@ -22,6 +22,7 @@ import {
   shopStatus,
   startEmailsAgain,
   stopEmails,
+  tasteMatches,
 } from "@hereabouts/contracts";
 import { NotFound, Refused, type StopState, type WaitFor } from "@hereabouts/core";
 import type { FastifyRequest } from "fastify";
@@ -60,6 +61,7 @@ export function findingRoutes(open: Open, app: App) {
   }));
   open(publicAddresses, () => pages.addresses());
   open(home, async ({ who, query }) => pages.home(who, query));
+  open(tasteMatches, async ({ who, query }) => pages.tasteMatches(who, query));
   open(howItWorks, async ({ query }) => pages.how(query.market));
   open(listCoffees, async ({ who, query }) => pages.coffees(who, query));
   open(getCoffee, async ({ who, me, params, query }) =>

@@ -1,5 +1,5 @@
 import { listCoffees, shopStatus } from "@hereabouts/contracts";
-import { ButtonLink, P, Stack, Text, ToolTitle } from "@hereabouts/ui";
+import { ButtonLink, P, Stack, Text, TextLink, ToolTitle } from "@hereabouts/ui";
 import * as w from "@hereabouts/words";
 import type { Metadata } from "next";
 import { SitePage } from "../../../src/frames/site";
@@ -116,6 +116,9 @@ export default async function CoffeesPage({ params, searchParams }: Props) {
             </ButtonLink>
           </div>
         ) : null}
+        <Text as="p" tone="muted">
+          Not sure what you like? <TextLink to={paths.taste()}>Three questions</TextLink>
+        </Text>
       </Stack>
     </SitePage>
   );

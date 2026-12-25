@@ -102,3 +102,23 @@ export function likes(
     bold_dark: bar("bold_dark"),
   };
 }
+
+/** Without an answer one bag says little about somebody. From two on we dare. */
+const BAGS_THAT_SAY_SOMETHING = 2;
+
+/**
+ * What stands under "For your taste" (Web 12.5), and how we know. The longest bar wins. When two are the same it is their own
+ * answer, and then the taste of their latest bag. Null: we do not know yet. `bags`: the latest first.
+ */
+export function yourTaste(
+  answer: FlavorFamily | null,
+  bags: readonly { readonly flavorFamily: FlavorFamily; readonly again: boolean | null }[],
+): { readonly family: FlavorFamily; readonly from: "answers" | "orders" | "both" } | null {
+  if (!answer && bags.length < BAGS_THAT_SAY_SOMETHING) return null;
+  const bars = likes(answer, bags);
+  const inTurn = [...new Set([...(answer ? [answer] : []), ...bags.map((b) => b.flavorFamily)])];
+  const [family] = inTurn.sort((a, b) => bars[b] - bars[a]);
+  if (!family || bars[family] === 0) return null;
+  const bought = bags.some((b) => b.flavorFamily === family && b.again !== false);
+  return { family, from: answer !== family ? "orders" : bought ? "both" : "answers" };
+}

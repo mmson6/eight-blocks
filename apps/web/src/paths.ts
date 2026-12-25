@@ -14,6 +14,10 @@ export const paths = {
   /** The picture of a shared link. `roast` makes it another address after each roast. */
   picture: (kind: "coffee" | "roaster" | "area" | "city", what: readonly string[], roast?: string) =>
     withQuery(`/picture/${[kind, ...what].join("/")}`, { r: roast }),
+  /** Three questions. The answers of somebody without an account travel in the address. */
+  taste: (query: Readonly<Record<string, string | undefined>> = {}) => withQuery("/taste", query),
+  tasteResult: (query: Readonly<Record<string, string | undefined>> = {}) =>
+    withQuery("/taste/result", query),
   search: (market: string, q?: string) => withQuery(`/${market}/search`, { q }),
   bag: "/bag",
   checkout: "/checkout",

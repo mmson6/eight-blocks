@@ -239,6 +239,32 @@ export function accountStore(trx: Scoped): Accounts {
         ]),
       ) as Record<EmailTopic, boolean>;
     },
+    saveTaste: async (userId, { brew, family, bagLastsDays }, at) => {
+      if (!brew && !family && !bagLastsDays) {
+        await trx.deleteFrom("taste_profile").where("user_id", "=", userId).execute();
+        return;
+      }
+      const answers = {
+        brew_method: brew,
+        flavor_family: family,
+        bag_lasts_days: bagLastsDays,
+        updated_at: at,
+      };
+      await trx
+        .insertInto("taste_profile")
+        .values({ user_id: userId, ...answers })
+        .onConflict((c) => c.column("user_id").doUpdateSet(answers))
+        .execute();
+    },
+    tasteFromOrders: (userId, on) =>
+      asSystem(trx, async () => {
+        await trx
+          .insertInto("customer_profile")
+          .values({ user_id: userId, suggest_from_orders: on })
+          .onConflict((c) => c.column("user_id").doUpdateSet({ suggest_from_orders: on }))
+          .execute();
+      }),
+
     setEmailTopic: async (userId, emailHash, topic, on, at) => {
       await trx
         .insertInto("message_preference")

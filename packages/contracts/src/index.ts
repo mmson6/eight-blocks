@@ -12,6 +12,7 @@ export * from "./numbers";
 export * from "./numbers-pages";
 export * from "./prepared";
 export * from "./shop";
+export * from "./taste";
 
 export const Acquisition = z.enum(["platform", "roastery"]);
 export const OrderSeq = z.enum(["first", "repeat"]);

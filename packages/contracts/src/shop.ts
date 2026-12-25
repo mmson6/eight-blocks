@@ -1,12 +1,23 @@
 import { z } from "zod";
-import { Cents, CityPromises, Day, DayRange, Done, Moment, OpenWindow, Photo, Taste } from "./common";
+import {
+  Cents,
+  CityPromises,
+  Day,
+  DayRange,
+  Done,
+  Moment,
+  OpenWindow,
+  Photo,
+  Taste,
+  YourTaste,
+} from "./common";
 import { endpoint } from "./endpoint";
 
 // Finding coffee and roasteries, without an account (Web group 1).
 
 /** A neighborhood by its short name. The device keeps the exact position to itself. */
-const Near = z.string().trim().max(60).optional();
-const Market = z.string().trim().min(1).max(40);
+export const Near = z.string().trim().max(60).optional();
+export const Market = z.string().trim().min(1).max(40);
 /** Words in an address: ?decaf=1 */
 const Yes = z.literal("1").optional();
 
@@ -106,6 +117,22 @@ export const home = endpoint({
     /** The next roasts are from shops this person knows. */
     ownRoasts: z.boolean(),
     again: z.array(z.object({ coffee: CoffeeCard, boughtOn: Day })),
+    /** The last coffee at home is almost gone, and this one comes in time. Null: there is enough, or something is on its way. */
+    runsOut: z
+      .object({
+        name: z.string(),
+        on: Day,
+        /** Null: not the same coffee, but one they know. */
+        same: z.boolean(),
+        coffee: CoffeeCard,
+        timeZone: z.string(),
+        get: z.enum(["pickup", "shipping"]),
+        /** Somebody is behind the counter until then, today. */
+        openUntil: Moment.nullable(),
+      })
+      .nullable(),
+    /** Coffees of the taste they like best. Null: we do not know it yet. */
+    taste: YourTaste.extend({ coffees: z.array(CoffeeCard) }).nullable(),
     ready: z.array(CoffeeCard),
     week: z.array(CoffeeCard),
     roasters: z.array(RoasterLine),

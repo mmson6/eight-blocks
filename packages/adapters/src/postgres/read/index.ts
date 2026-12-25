@@ -19,6 +19,7 @@ import { makePreparedPages } from "./prepared";
 import { makeShelfPages } from "./shelf";
 import { makeShopPages } from "./shop";
 import { makeShopToolPages } from "./shop-tools";
+import { readTaste } from "./taste";
 import { makeTeamPages } from "./team";
 import { makeWorkPages } from "./work";
 import { makeWorkProblemPages } from "./work-problems";
@@ -39,6 +40,7 @@ export function makePages({ database, clock, secrets, config }: PageDeps) {
     signIns: (userId: string) => readSignIns(database, userId),
     points: (userId: string, timeZone: string) =>
       readPoints(database, userId, { now: clock.now(), timeZone }),
+    taste: (userId: string) => readTaste(database, userId, clock.now()),
     copyOf: (userId: string) => readCopy(database, userId, clock.now()),
     shop: makeShopPages({ database, clock, fileUrl }),
     orders: makeOrderPages({ database, clock, secrets }),

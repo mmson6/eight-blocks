@@ -2,7 +2,15 @@ import { describe, expect, it } from "vitest";
 import { type PlainDate, plainDate } from "../shared/plain-date";
 import { type InAList, inOrder, oneFromEach } from "./in-order";
 import type { FlavorFamily } from "./publish";
-import { closeInTaste, likes, type RoastLevel, type Tasted, tasteFromWords, tasteOfAName } from "./taste";
+import {
+  closeInTaste,
+  likes,
+  type RoastLevel,
+  type Tasted,
+  tasteFromWords,
+  tasteOfAName,
+  yourTaste,
+} from "./taste";
 
 // The 14 coffees of the drawn pages, on Thursday, April 15, 2027, seen from Logan Square.
 type Coffee = InAList & Tasted & { readonly id: string };
@@ -219,5 +227,35 @@ describe("likes", () => {
     expect(fruity_bright).toBe(1);
     expect(chocolate_nutty).toBeCloseTo(0.44, 2);
     expect(bold_dark).toBeCloseTo(0.11, 2);
+  });
+});
+
+describe("yourTaste", () => {
+  const F = "fruity_bright" as const;
+  const N = "chocolate_nutty" as const;
+  const B = "bold_dark" as const;
+  const bag = (flavorFamily: typeof F | typeof N | typeof B, again: boolean | null = null) => ({
+    flavorFamily,
+    again,
+  });
+  it("is their answer, until what they buy says something else", () => {
+    expect(yourTaste(F, [])).toEqual({ family: F, from: "answers" });
+    expect(yourTaste(F, [bag(N)])).toEqual({ family: F, from: "answers" });
+    expect(yourTaste(F, [bag(F), bag(N)])).toEqual({ family: F, from: "both" });
+    // Three bags are as much as the answer, and then the answer still counts.
+    expect(yourTaste(F, [bag(N), bag(N), bag(N)])).toEqual({ family: F, from: "answers" });
+    expect(yourTaste(F, [bag(N), bag(N), bag(N), bag(N)])).toEqual({ family: N, from: "orders" });
+  });
+  it("comes from two bags without an answer, and from one bag not at all", () => {
+    expect(yourTaste(null, [])).toBeNull();
+    expect(yourTaste(null, [bag(B)])).toBeNull();
+    expect(yourTaste(null, [bag(B), bag(N)])).toEqual({ family: B, from: "orders" });
+    expect(yourTaste(null, [bag(B), bag(N), bag(N)])).toEqual({ family: N, from: "orders" });
+  });
+  it("is not what they did not like", () => {
+    expect(yourTaste(null, [bag(B, false), bag(N)])).toEqual({ family: N, from: "orders" });
+    expect(yourTaste(null, [bag(B, false), bag(B, false)])).toBeNull();
+    expect(yourTaste(F, [bag(F, false)])).toEqual({ family: F, from: "answers" });
+    expect(yourTaste(F, [bag(F, false), bag(F, false), bag(F, false)])).toBeNull();
   });
 });

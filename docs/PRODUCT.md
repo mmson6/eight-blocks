@@ -144,8 +144,11 @@ Every situation and its pages are in `FLOWS.md`, every message and timed job in 
 ### Browsing by taste
 
 - Every published coffee has one flavor family, chosen by the roastery: fruity and bright, chocolate and nutty, or bold and dark. Customers filter by it from day one.
-- v1.1: a three-question quiz saves a taste profile and adds a "For your taste" row for signed-in customers.
-- Later: ratings of coffees a customer bought refine the suggestions.
+- v1.1: three questions (12.3): how somebody makes coffee, what they like in a cup, how long a bag lasts them. Each can be skipped, and all of them can be forgotten again.
+- What comes of each answer: the taste stands first on their first page ("For your taste"), the recipe for their way of making coffee stands first on every coffee, and we say when the bag at home runs out.
+- What somebody buys counts too, unless they switch it off in their account (`yourTaste`). An answer is worth three bags. A bag counts once, twice after "would buy again", and against its taste after "not for me". Without an answer it takes two bags.
+- Without an account the answers live in the address of the page. "Remember this" keeps them, and a link alone never changes anything.
+- "Runs out around Sat, Apr 17" (12.5): a 12 oz bag makes 18 cups, and the oldest roast goes first. How fast somebody drinks is their answer, and from three deliveries over three weeks on what really happened. We say it at most three days before, only when nothing is on its way, and only with a coffee that still comes in time: the same one, or another one they know (`runsOut`).
 
 ### Pickup (decided 2026-11-12)
 

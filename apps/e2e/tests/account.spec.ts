@@ -56,7 +56,7 @@ test("somebody who was here before sees their own coffee first", async ({ page, 
   const { number } = await given.order({ lines: [{ coffee: "blue-door/ethiopia-guji-hambela" }] });
   await given.until(number, "handed_over");
   await page.goto("/");
-  await expect(title(page)).toHaveText("Hello, Dana.");
+  await expect(title(page)).toHaveText("Welcome back, Dana.");
   await expect(page.getByRole("heading", { name: "Buy again" })).toBeVisible();
   await expect(page.getByRole("heading", { name: "Your next roasts" })).toBeVisible();
   await see("1.2");

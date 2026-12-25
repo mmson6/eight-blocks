@@ -1,12 +1,14 @@
 import {
   addDays,
   arrival,
+  type BrewWay,
   bestDays,
   boxPrice,
   type Clock,
   canBeBought,
   closeInTaste,
   closestRoasts,
+  type FlavorFamily,
   forLists,
   type InList,
   inOrder,
@@ -21,6 +23,7 @@ import {
   nextRoastOf,
   nextRoasts,
   OUR_TIME_ZONE,
+  oneFromEach,
   openDaysOf,
   opensNext,
   openToday,
@@ -29,6 +32,7 @@ import {
   readyNow,
   readyOf,
   roastedThisWeek,
+  runsOut,
   searchCoffees,
   tasteOfAName,
   type Who,
@@ -40,6 +44,7 @@ import { listingHours, loadMenu, loadShops, minutesOf } from "../menu";
 import { asSystem } from "../roles";
 import { stepsFrom } from "../stores/catalog";
 import { shoppingStore } from "../stores/shopping";
+import { atHome, tasteAnswers, tasteOf } from "./taste";
 
 // What the pages of the shop show. Everything here is public, except the part for somebody who is signed in.
 
@@ -67,6 +72,14 @@ interface Area {
   readonly kind: "city_area" | "suburb";
   readonly at: Place | null;
 }
+
+/** Recipes that fit an answer to "How do you make coffee?". */
+const WAYS: Readonly<Record<BrewWay, readonly string[]>> = {
+  pour_over: ["v60", "chemex", "drip"],
+  espresso: ["espresso"],
+  french_press: ["french_press"],
+  cold_brew: ["cold_brew"],
+};
 
 const day = (at: Date, zone: string): PlainDate => localTime(at, zone).day;
 const iso = (at: Date): string => at.toISOString();
@@ -347,6 +360,8 @@ export function makeShopPages({ database: db, clock, fileUrl }: ReadShopDeps) {
           roasts: (own.length > 0 ? own : closestRoasts(lines, 3)).map(roastLine),
           ownRoasts: own.length > 0,
           again: who.kind === "user" ? await buyAgain(trx, who.userId, menu) : [],
+          runsOut: who.kind === "user" ? await almostGone(trx, who.userId, menu, today) : null,
+          taste: who.kind === "user" ? await forYourTaste(trx, who.userId, menu) : null,
           ready: pickToday.slice(0, 3).map(card),
           week: roastedThisWeek(menu, today).slice(0, 4).map(card),
           roasters: inRoasterOrder(all, from)
@@ -355,6 +370,19 @@ export function makeShopPages({ database: db, clock, fileUrl }: ReadShopDeps) {
           roastersInAll: all.length,
           firstOrderCents: await firstOrderIn(trx, market.id),
         };
+      }),
+
+    /** Three coffees of a taste, each from another roaster (Web 12.4). */
+    tasteMatches: (
+      who: Who,
+      q: { market: string; near?: string | undefined; family?: FlavorFamily | undefined },
+    ) =>
+      open(who, async (trx) => {
+        const market = await marketOf(trx, q.market);
+        const place = await areaOf(trx, market, q.near);
+        const menu = await menuOf(trx, market, place?.at ?? null);
+        const fits = menu.filter((c) => c.kind === "coffee" && (!q.family || c.taste === q.family));
+        return { market: marketName(market), coffees: oneFromEach(fits, 3).map(card), total: fits.length };
       }),
 
     /** "How it works" with one real bag: the next roast that takes orders (Web 11.1). */
@@ -610,7 +638,7 @@ export function makeShopPages({ database: db, clock, fileUrl }: ReadShopDeps) {
           shippingCents: shop.ships ? (box?.price ?? null) : null,
           freeShippingFromCents: shop.ships ? shop.freeShippingFrom : null,
           firstOrderCents: await firstOrderAt(trx, who, email, shop),
-          brews: await brewsOf(trx, c.id),
+          brews: await brewsOf(trx, c.id, who),
           more: here.slice(0, 4).map(card),
           coffeesHere: here.length + (canBeBought(c) ? 1 : 0),
           similar: closeInTaste(
@@ -1041,6 +1069,36 @@ export function makeShopPages({ database: db, clock, fileUrl }: ReadShopDeps) {
     };
   }
 
+  /** Four coffees of the taste somebody likes best (Web 12.5). */
+  async function forYourTaste(trx: Scoped, userId: string, menu: readonly InList[]) {
+    const { taste } = await tasteOf(trx, userId, now());
+    if (!taste) return null;
+    const coffees = inOrder(menu.filter((c) => c.taste === taste.family)).slice(0, 4);
+    return coffees.length > 0 ? { ...taste, coffees: coffees.map(card) } : null;
+  }
+
+  /** "Your Guatemala Huehuetenango runs out around Sat, Apr 17" (Web 12.5). */
+  async function almostGone(trx: Scoped, userId: string, menu: readonly InList[], today: PlainDate) {
+    const { had, onItsWay } = await atHome(trx, userId, now());
+    if (had.length === 0 || onItsWay) return null;
+    const { bagLastsDays } = await tasteAnswers(trx, userId);
+    const holidays = await shoppingStore(trx, now).mailHolidays(today);
+    const how = { now: now(), holidays };
+    const out = runsOut({ had, answer: bagLastsDays, onItsWay, menu, today, how });
+    if (!out) return null;
+    const { shop } = out.next;
+    const door = out.next.readyRoastedOn && out.get === "pickup" ? openToday(shop, now()) : null;
+    return {
+      name: out.last.name,
+      on: out.on,
+      same: out.same,
+      coffee: card(out.next),
+      timeZone: shop.timeZone,
+      get: out.get,
+      openUntil: door ? iso(door.until) : null,
+    };
+  }
+
   /** The last coffees somebody had, if they can be bought again. */
   async function buyAgain(trx: Scoped, userId: string, menu: readonly InList[]) {
     const { rows } = await sql<{ product_id: string; bought_on: PlainDate }>`
@@ -1104,21 +1162,26 @@ export function makeShopPages({ database: db, clock, fileUrl }: ReadShopDeps) {
     return rule.amount;
   }
 
-  async function brewsOf(trx: Scoped, productId: string) {
+  async function brewsOf(trx: Scoped, productId: string, who: Who) {
     const rows = await trx
       .selectFrom("brew_recipe")
       .selectAll()
       .where("product_id", "=", productId)
       .orderBy(sql`case method when 'v60' then 0 when 'espresso' then 1 when 'drip' then 2 else 3 end`)
       .execute();
-    return rows.map((r) => ({
-      method: r.method,
-      coffeeGrams: Number(r.coffee_g),
-      waterGrams: r.water_g,
-      waterCelsius: r.water_c === null ? null : Number(r.water_c),
-      grind: r.grind,
-      steps: stepsFrom(r.steps).map(({ at, text }) => ({ at, text })),
-    }));
+    // Whoever told us how they make coffee sees that one first.
+    const brew = who.kind === "user" ? (await tasteAnswers(trx, who.userId)).brew : null;
+    const mine = (method: string) => (brew !== null && WAYS[brew].includes(method) ? 0 : 1);
+    return [...rows]
+      .sort((a, b) => mine(a.method) - mine(b.method))
+      .map((r) => ({
+        method: r.method,
+        coffeeGrams: Number(r.coffee_g),
+        waterGrams: r.water_g,
+        waterCelsius: r.water_c === null ? null : Number(r.water_c),
+        grind: r.grind,
+        steps: stepsFrom(r.steps).map(({ at, text }) => ({ at, text })),
+      }));
   }
 
   async function sellerOf(trx: Scoped, roasteryId: string) {

@@ -1,5 +1,5 @@
-import { home } from "@hereabouts/contracts";
-import { ButtonLink, Facts, Icon, Muted, P, Section, Stack, Text, Title } from "@hereabouts/ui";
+import { type Home, home } from "@hereabouts/contracts";
+import { ButtonLink, Facts, Icon, Muted, Note, P, Section, Stack, Text, Title } from "@hereabouts/ui";
 import * as w from "@hereabouts/words";
 import type { Metadata } from "next";
 import Link from "next/link";
@@ -50,8 +50,13 @@ export default async function HomePage() {
       <Stack gap={[60, 112]}>
         {live ? <LiveOrder live={live} today={today} /> : null}
         {known && !live ? (
-          <section className="welcome">
-            <h1>Hello, {w.firstName(me?.name ?? "") || "again"}.</h1>
+          <section className="welcome welcome--known">
+            <h1>Welcome back{me?.name ? `, ${w.firstName(me.name)}` : ""}.</h1>
+            {me && me.points > 0 ? (
+              <Link className="link welcome__points" href={paths.points}>
+                {w.points(me.points)}
+              </Link>
+            ) : null}
           </section>
         ) : null}
         {known ? null : (
@@ -69,6 +74,16 @@ export default async function HomePage() {
             </div>
           </section>
         )}
+        {page.runsOut ? <RunsOut out={page.runsOut} market={slug} today={today} /> : null}
+        {page.taste ? (
+          <Section
+            title="For your taste"
+            sub={`${w.taste(page.taste.family)}, ${w.TASTE_FROM[page.taste.from]}.`}
+            more={{ label: "Change my answers", to: paths.taste() }}
+          >
+            <Cards coffees={page.taste.coffees} market={slug} today={today} slide />
+          </Section>
+        ) : null}
         {near ? null : (
           <section className="band">
             <Stack gap={6}>
@@ -105,6 +120,17 @@ export default async function HomePage() {
           >
             <RoastRows roasts={page.roasts} market={slug} today={today} />
           </Section>
+        ) : null}
+        {known && !page.taste ? (
+          <section className="band">
+            <Stack gap={6}>
+              <Title>What do you like?</Title>
+              <P size={17}>Three questions, and the coffees you like come first.</P>
+            </Stack>
+            <ButtonLink to={paths.taste()} look="second" full="phone">
+              Answer three questions
+            </ButtonLink>
+          </section>
         ) : null}
         {page.again.length > 0 ? (
           <Section title="Buy again">
@@ -172,6 +198,38 @@ export default async function HomePage() {
         )}
       </Stack>
     </SitePage>
+  );
+}
+
+/** "Your Guatemala Huehuetenango runs out around Sat, Apr 17" (Web 12.5). It stands there only while something can still be done. */
+function RunsOut({
+  out,
+  market,
+  today,
+}: {
+  readonly out: NonNullable<Home["runsOut"]>;
+  readonly market: string;
+  readonly today: string;
+}) {
+  const { coffee: c } = out;
+  const shop = w.shortShop(c.shop.name);
+  const it = out.same ? "it" : c.name;
+  const how = c.ready
+    ? out.openUntil
+      ? `${shop} has ${out.same ? "some" : c.name} ready today, until ${w.time(out.openUntil, out.timeZone)}.`
+      : `${shop} has ${out.same ? "some" : c.name} ready${out.get === "shipping" ? " to ship" : ""}.`
+    : c.roast
+      ? `${shop} roasts ${it} ${dayWord(c.roast.on, today)}. Order by ${w.dayAndTime(c.roast.orderBy, out.timeZone, today)}.`
+      : "";
+  return (
+    <Note icon="cal" live={false} title={`Your ${out.name} runs out around ${w.day(out.on, today)}`}>
+      <span>{how}</span>
+      <div style={{ paddingTop: 8 }}>
+        <ButtonLink to={paths.coffee(market, c.shop.slug, c.slug)} look="second" small>
+          {out.same ? "Reorder" : "See it"}, {w.price(c.priceCents)}
+        </ButtonLink>
+      </div>
+    </Note>
   );
 }
 

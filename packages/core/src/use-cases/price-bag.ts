@@ -289,7 +289,12 @@ function priceOrder(
 }
 
 /** The day a box leaves. Bags that are ready go out on the next day on which somebody is in the shop. */
-function leaves(shop: MenuShop, at: Date | null, today: PlainDate, facts: PriceFacts): PlainDate {
+export function leaves(
+  shop: MenuShop,
+  at: Date | null,
+  today: PlainDate,
+  facts: Pick<PriceFacts, "mailHolidays">,
+): PlainDate {
   if (at) return localTime(at, shop.timeZone).day;
   const tomorrow = addDays(today, 1);
   const open = openDaysOf(shop);

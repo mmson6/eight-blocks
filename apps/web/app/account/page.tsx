@@ -1,4 +1,4 @@
-import { getAccount } from "@hereabouts/contracts";
+import { getAccount, getTaste } from "@hereabouts/contracts";
 import { ButtonLink, P, Rule, SmallTitle, Stack, Title } from "@hereabouts/ui";
 import * as w from "@hereabouts/words";
 import type { Metadata } from "next";
@@ -6,6 +6,7 @@ import { CopyOfData, DetailsForm, WaysToSignIn } from "../../src/account/details
 import { AccountMenu, AccountPage } from "../../src/frames/account";
 import { paths } from "../../src/paths";
 import { askForPage } from "../../src/server/api";
+import { YourTaste } from "../../src/taste/yours";
 
 export const metadata: Metadata = { title: "Your account", robots: { index: false } };
 
@@ -23,7 +24,10 @@ export default async function Page({
   readonly searchParams: Promise<{ with?: string; error?: string }>;
 }) {
   const q = await searchParams;
-  const a = await askForPage(getAccount, {}, paths.account);
+  const [a, taste] = await Promise.all([
+    askForPage(getAccount, {}, paths.account),
+    askForPage(getTaste, {}, paths.account),
+  ]);
   const failed = q.error && (q.with === "apple" || q.with === "google") ? q.with : null;
   const emails = (Object.keys(EMAILS) as (keyof typeof EMAILS)[]).filter((t) => a.emails[t]);
   const title = a.name || "Your account";
@@ -89,6 +93,8 @@ export default async function Page({
           others={a.others.map((o) => o.device)}
           failed={failed}
         />
+        <Rule />
+        <YourTaste taste={taste} />
         <Rule />
         <CopyOfData email={a.email} />
         <Rule />
