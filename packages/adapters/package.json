@@ -13,7 +13,7 @@
   },
   "dependencies": {
     "@hereabouts/core": "workspace:*",
-    "kysely": "^0.29.8",
+    "kysely": "^0.29.10",
     "pg": "^8.23.1"
   },
   "devDependencies": {

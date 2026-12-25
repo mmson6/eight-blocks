@@ -37,13 +37,7 @@ export interface ClaimNow {
 }
 
 export type ClaimStep =
-  | "wait_for_proof"
-  | "person_checks"
-  | "ask_owner"
-  | "wait_for_owner"
-  | "yours"
-  | "on_the_team"
-  | "refused";
+  "wait_for_proof" | "person_checks" | "ask_owner" | "wait_for_owner" | "yours" | "on_the_team" | "refused";
 
 /** The next step of a claim. Pure, so every path can be tested. */
 export function nextClaimStep(claim: ClaimNow, rules: ClaimRules): ClaimStep {

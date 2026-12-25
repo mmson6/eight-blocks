@@ -64,11 +64,7 @@ export interface OpenShop {
 }
 
 export type TakesOrders =
-  | "yes"
-  | "license_ran_out"
-  | "agreement_missing"
-  | "details_unconfirmed"
-  | "bank_missing";
+  "yes" | "license_ran_out" | "agreement_missing" | "details_unconfirmed" | "bank_missing";
 
 /**
  * Once a year each shop says that its name, address, contact, tax number and bank are still right. The
