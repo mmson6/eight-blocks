@@ -1,9 +1,10 @@
 "use client";
 
-import { ApiError, type Bag, pay, startCheckout } from "@hereabouts/contracts";
+import { ApiError, type Bag, pay, type SavedAddress, startCheckout } from "@hereabouts/contracts";
 import {
   Button,
   ButtonLink,
+  Check,
   Field,
   Icon,
   Inline,
@@ -36,6 +37,7 @@ import {
   type TypedAddress,
 } from "./address-fields";
 import { AddressNote, type Spelled } from "./address-note";
+import { AddressPick, ANOTHER, typedOf } from "./address-pick";
 import { CardFields, whyDeclined } from "./card-fields";
 import type { Elements, StripeScript } from "./stripe";
 
@@ -52,16 +54,23 @@ export function Checkout({
   first,
   me,
   payment,
+  saved,
+  keptCards,
 }: {
   readonly first: { readonly raw: string; readonly bag: Bag };
   readonly me: { readonly name: string; readonly email: string } | null;
   readonly payment: { readonly browserKey: string; readonly scriptUrl: string };
+  /** The addresses somebody keeps, the one they use first. */
+  readonly saved: readonly SavedAddress[];
+  readonly keptCards: string | null;
 }) {
   const router = useRouter();
   const [email, setEmail] = useState(me?.email ?? "");
   const [askedEmail, setAskedEmail] = useState<string | null>(null);
   const [name, setName] = useState(me?.name ?? "");
+  const [pick, setPick] = useState(saved[0]?.id ?? ANOTHER);
   const [address, setAddress] = useState(noAddress());
+  const [keep, setKeep] = useState(true);
   const [overruled, setOverruled] = useState(false);
   const [wrong, setWrong] = useState<Readonly<Record<string, string>>>({});
   const [trouble, setTrouble] = useState<Trouble | null>(null);
@@ -71,7 +80,8 @@ export function Checkout({
   const [exact, setExact] = useState<Bag | null>(null);
   const { wish, change, bag: checked } = useCheckedBag(first, me ? null : askedEmail);
   const bag = exact ?? checked ?? first.bag;
-  const checkoutId = useRef<string | null>(null);
+  /** The checkout this browser has begun, and what was typed when it began. */
+  const begun = useRef<{ readonly id: string; readonly asked: string } | null>(null);
   const cards = useRef<{ stripe: StripeScript; elements: Elements } | null>(null);
   const alertRef = useRef<HTMLDivElement>(null);
   const fields = useRef<AddressFieldsHandle>(null);
@@ -81,6 +91,8 @@ export function Checkout({
   const pickups = bag.shops.filter((s) => s.get === "pickup");
   const bags = bag.lines.reduce((n, l) => n + l.quantity, 0);
   const total = bag.totalCents;
+  /** The box goes to one of the addresses they keep. */
+  const kept = saved.find((a) => a.id === pick);
 
   useEffect(() => {
     if (wish.lines.length === 0) router.replace(paths.bag);
@@ -101,7 +113,7 @@ export function Checkout({
       missing.email = "Type your email, like name@example.com.";
     if (!name.trim())
       missing.name = pickups.length > 0 ? "Type the name you will give at the counter." : "Type your name.";
-    if (boxes.length > 0) Object.assign(missing, missingInAddress(address));
+    if (boxes.length > 0 && !kept) Object.assign(missing, missingInAddress(address));
     return missing;
   }
 
@@ -123,22 +135,31 @@ export function Checkout({
       return;
     }
     const shown = total;
+    const body = {
+      lines: wish.lines.map((l) => ({ ...l })),
+      shops: wish.shops.map((s) => ({ ...s })),
+      email: me ? null : email.trim(),
+      name: name.trim(),
+      address:
+        boxes.length === 0
+          ? null
+          : kept
+            ? { ...asInput(typedOf(kept), kept.recipient), overruled: kept.overruled || over }
+            : { ...asInput(use, name), overruled: over, keep: me !== null && keep },
+    };
+    const asked = JSON.stringify(body);
     try {
+      // Nothing is different, only the card or the total: the same checkout goes on. It knows this card already.
+      if (begun.current?.asked === asked) {
+        await charge(begun.current.id, shown);
+        return;
+      }
       const started = await askApi(
         startCheckout,
-        {
-          body: {
-            lines: wish.lines.map((l) => ({ ...l })),
-            shops: wish.shops.map((s) => ({ ...s })),
-            email: me ? null : email.trim(),
-            name: name.trim(),
-            address: boxes.length === 0 ? null : { ...asInput(use, name), overruled: over },
-            insteadOf: checkoutId.current,
-          },
-        },
+        { body: { ...body, insteadOf: begun.current?.id ?? null } },
         { key: crypto.randomUUID() },
       );
-      checkoutId.current = started.checkoutId;
+      begun.current = { id: started.checkoutId, asked };
       setExact(started.bag);
       if (started.bag.totalCents > shown) {
         say({ kind: "total", total: started.bag.totalCents, why: whyMore(bag, started.bag) });
@@ -198,8 +219,25 @@ export function Checkout({
     }
   }
 
+  /** The mail has a question about an address that they keep. It is typed anew, starting from what it was. */
+  function typeAgain() {
+    setTrouble(null);
+    if (!kept) return;
+    setAddress(typedOf(kept));
+    setPick(ANOTHER);
+  }
+
   function explain(error: unknown) {
     if (error instanceof ApiError) {
+      if (error.code === "code_ended") {
+        // It lay here for half an hour. Pressed once more it begins anew.
+        begun.current = null;
+        say({
+          kind: "other",
+          text: "That took a while, so we check your bag once more. Please press “Pay” again.",
+        });
+        return;
+      }
       if (error.code === "address_unclear") {
         const d = error.details as { says?: string; spelled?: Spelled };
         say({ kind: "address", says: d.says ?? "unknown", spelled: d.spelled });
@@ -285,17 +323,17 @@ export function Checkout({
                   void press(true);
                 }}
                 onTakeSpelling={(s) => {
-                  const next = { ...s, unit: s.unit ?? "" };
-                  setAddress(next);
-                  setTrouble(null);
-                  void press(false, next);
+                  // As the mail writes it. Whoever kept the other spelling sees both.
+                  typeAgain();
+                  setAddress({ ...s, unit: s.unit ?? "" });
+                  if (!kept) void press(false, { ...s, unit: s.unit ?? "" });
                 }}
                 onAddUnit={() => {
-                  setTrouble(null);
+                  typeAgain();
                   fields.current?.focus("unit");
                 }}
                 onChangeAddress={() => {
-                  setTrouble(null);
+                  typeAgain();
                   fields.current?.focus("street");
                 }}
                 onPickup={() => {
@@ -375,21 +413,40 @@ export function Checkout({
             <Stack gap={12} as="section">
               <Title>Ship to</Title>
               <Muted size={14}>For your order from {w.list(boxes.map((s) => s.shop.name))}</Muted>
-              <AddressFields
-                ref={fields}
-                value={address}
-                wrong={wrong}
-                onChange={(next) => {
-                  setAddress(next);
+              <AddressPick
+                saved={saved}
+                pick={pick}
+                onPick={(id) => {
+                  setPick(id);
                   setOverruled(false);
                   setExact(null);
                 }}
+                another="We check it with USPS before you pay"
               />
+              {kept ? null : (
+                <>
+                  <AddressFields
+                    ref={fields}
+                    value={address}
+                    wrong={wrong}
+                    onChange={(next) => {
+                      setAddress(next);
+                      setOverruled(false);
+                      setExact(null);
+                    }}
+                  />
+                  {me ? (
+                    <Check checked={keep} onChange={(e) => setKeep(e.target.checked)}>
+                      Keep this address for next time
+                    </Check>
+                  ) : null}
+                </>
+              )}
             </Stack>
           ) : null}
           <Stack gap={12} as="section">
             <Title>Payment</Title>
-            <CardFields payment={payment} total={total} onReady={ready} />
+            <CardFields payment={payment} total={total} kept={keptCards} onReady={ready} />
           </Stack>
           <div className="on-phone">
             <Panel>{totals}</Panel>
@@ -556,10 +613,16 @@ function TroubleNote({
       const line = late[0];
       const shop = t.bag.shops.find((s) => s.shop.id === line?.shopId);
       const order = shop?.orders[0];
+      const day = line?.changed.find((c) => c.what === "day");
+      const name = shop ? w.shortShop(shop.shop.name) : "The roaster";
       return (
         <Note
           kind="look"
-          title={`${shop ? w.shortShop(shop.shop.name) : "The roaster"} stopped taking orders for that roast`}
+          title={
+            day && day.now < day.was
+              ? `${name} roasts earlier than you saw`
+              : `${name} stopped taking orders for ${day ? w.weekdayName(day.was) : "that roast"}`
+          }
         >
           <span>
             Your coffee would now roast {line?.day ? w.day(line.day, t.bag.today) : "later"}
@@ -581,8 +644,8 @@ function TroubleNote({
     }
     case "gone":
       return (
-        <Note kind="look" title="Something in your bag is gone">
-          <span>Somebody was faster. Nothing has been charged.</span>
+        <Note kind="look" title="Something in your bag is different">
+          <span>Somebody was faster, or the roaster changed it. Nothing has been charged.</span>
           {buttons(
             <ButtonLink key="bag" to={paths.bag} look="second" small>
               See what is left

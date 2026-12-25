@@ -17,7 +17,7 @@ export default async function Page({ params }: OrderParams) {
     paths.order(number, "receipt"),
   );
   return (
-    <SitePage on="Orders">
+    <SitePage on="Orders" back={paths.order(number)}>
       <Receipt order={order} checkout={checkout} />
     </SitePage>
   );

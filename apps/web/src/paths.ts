@@ -17,6 +17,11 @@ export const paths = {
   paid: (id: string) => `/checkout/${id}/done`,
   signIn: (next?: string) => withQuery("/signin", { next }),
   account: "/account",
+  addresses: "/account/addresses",
+  address: (id?: string) => withQuery("/account/addresses/edit", { id }),
+  emails: "/account/emails",
+  leaving: "/account/delete",
+  left: "/account-deleted",
   orders: "/orders",
   order: (number: string, page = "", query: Readonly<Record<string, string | undefined>> = {}) =>
     withQuery(`/orders/${number}${page ? `/${page}` : ""}`, query),

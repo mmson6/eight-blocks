@@ -2,6 +2,7 @@ import { ApiError, getTalk } from "@hereabouts/contracts";
 import type { Metadata } from "next";
 import { SitePage } from "../../../../src/frames/site";
 import { OrderTalk } from "../../../../src/orders/talk";
+import { paths } from "../../../../src/paths";
 import { ask } from "../../../../src/server/api";
 import { type OrderParams, orderFor } from "../../../../src/server/order";
 
@@ -17,7 +18,7 @@ export default async function Page({ params }: OrderParams) {
       })
     : null;
   return (
-    <SitePage on="Orders" max={620}>
+    <SitePage on="Orders" back={paths.order(number)} max={620}>
       <OrderTalk order={order} first={talk} />
     </SitePage>
   );

@@ -1,5 +1,5 @@
-import type { Who } from "@hereabouts/core";
-import { withActor } from "../actor";
+import { type FolderTable, localTime, type Who } from "@hereabouts/core";
+import { type Scoped, withActor } from "../actor";
 import type { Database } from "../database";
 import { asSystem } from "../roles";
 
@@ -40,3 +40,282 @@ export const readMe = (db: Database, who: Who & { readonly kind: "user" }, email
       };
     }),
   );
+
+/** How and where they are signed in. What a browser says about itself is put into words by whoever shows it. */
+export const readSignIns = (db: Database, userId: string) =>
+  withActor(db, { kind: "system" }, async (trx) => {
+    const ways = await trx
+      .selectFrom("auth_account")
+      .select("provider_id")
+      .where("user_id", "=", userId)
+      .execute();
+    const sessions = await trx
+      .selectFrom("auth_session")
+      .select(["id", "user_agent", "created_at"])
+      .where("user_id", "=", userId)
+      .orderBy("created_at", "desc")
+      .execute();
+    const addresses = await trx
+      .selectFrom("saved_address")
+      .select((e) => e.fn.countAll<number>().as("n"))
+      .where("user_id", "=", userId)
+      .executeTakeFirstOrThrow();
+    return {
+      ways: ways.map((w) => w.provider_id),
+      sessions: sessions.map((s) => ({ id: s.id, userAgent: s.user_agent ?? "", since: s.created_at })),
+      addresses: Number(addresses.n),
+    };
+  });
+
+const yesNo = (is: boolean): string => (is ? "yes" : "no");
+const columns = (...all: readonly (readonly [string, "text" | "number" | "money"])[]) =>
+  all.map(([name, as]) => ({ name, as }));
+
+/** Everything we know about one person, as tables (Web 4.3, "A copy of your data"). */
+export const readCopy = (db: Database, userId: string, now: Date) =>
+  withActor(db, { kind: "system" }, async (trx): Promise<{ on: string; tables: FolderTable[] }> => {
+    const market = await trx.selectFrom("market").select("timezone").orderBy("created_at").executeTakeFirst();
+    const zone = market?.timezone ?? "America/Chicago";
+    const day = (at: Date | null) => at && localTime(at, zone).day;
+    return {
+      on: localTime(now, zone).day,
+      tables: [
+        await personTable(trx, userId, day),
+        await orderTable(trx, userId, day),
+        await addressTable(trx, userId),
+        await followTable(trx, userId, day),
+        await answerTable(trx, userId, day),
+        await reportTable(trx, userId, day),
+        await letterTable(trx, userId, day),
+      ],
+    };
+  });
+type DayOf = (at: Date | null) => string | null;
+
+async function personTable(trx: Scoped, userId: string, day: DayOf): Promise<FolderTable> {
+  const u = await trx
+    .selectFrom("auth_user")
+    .select(["name", "email", "created_at"])
+    .where("id", "=", userId)
+    .executeTakeFirstOrThrow();
+  const switches = await trx
+    .selectFrom("message_preference")
+    .select(["topic", "channel", "enabled"])
+    .where("user_id", "=", userId)
+    .orderBy("topic")
+    .execute();
+  const sessions = await trx
+    .selectFrom("auth_session")
+    .select(["user_agent", "created_at"])
+    .where("user_id", "=", userId)
+    .orderBy("created_at")
+    .execute();
+  return {
+    file: "account",
+    columns: columns(["What", "text"], ["Value", "text"]),
+    rows: [
+      ["Name", u.name],
+      ["Email", u.email],
+      ["Account since", day(u.created_at)],
+      ...switches.map((s) => [
+        `${s.channel === "push" ? "Notices" : "Emails"}: ${s.topic.replaceAll("_", " ")}`,
+        yesNo(s.enabled),
+      ]),
+      ...sessions.map((s) => [`Signed in since ${day(s.created_at)}`, s.user_agent]),
+    ],
+  };
+}
+
+async function orderTable(trx: Scoped, userId: string, day: DayOf): Promise<FolderTable> {
+  const rows = await trx
+    .selectFrom("order_item as i")
+    .innerJoin("orders as o", "o.id", "i.order_id")
+    .innerJoin("roastery as r", "r.id", "o.roastery_id")
+    .innerJoin("checkout as c", "c.id", "o.checkout_id")
+    .select([
+      "o.number",
+      "o.placed_at",
+      "r.name as shop",
+      "i.name_snapshot",
+      "i.size_snapshot",
+      "i.grind",
+      "i.quantity",
+      "i.unit_price_cents",
+      "o.fulfillment",
+      "o.status",
+      "o.pickup_name",
+      "o.ship_to",
+      "o.total_cents",
+      "c.card_brand",
+      "c.card_last4",
+    ])
+    .where("o.user_id", "=", userId)
+    .where("o.status", "!=", "draft")
+    .where("o.is_test", "=", false)
+    .orderBy("o.placed_at")
+    .orderBy("o.number")
+    .execute();
+  const to = (ship: unknown) => {
+    const a = ship as Record<string, string | null> | null;
+    return a && [a.street, a.unit, a.city, a.region, a.postalCode].filter(Boolean).join(", ");
+  };
+  return {
+    file: "orders",
+    columns: columns(
+      ["Order", "text"],
+      ["Date", "text"],
+      ["Roaster", "text"],
+      ["Coffee", "text"],
+      ["Size", "text"],
+      ["Grind", "text"],
+      ["Bags", "number"],
+      ["Price of one", "money"],
+      ["Paid for the whole order", "money"],
+      ["How", "text"],
+      ["Name", "text"],
+      ["Address", "text"],
+      ["Card", "text"],
+      ["Where it stands", "text"],
+    ),
+    rows: rows.map((o) => [
+      o.number,
+      day(o.placed_at),
+      o.shop,
+      o.name_snapshot,
+      o.size_snapshot,
+      o.grind.replaceAll("_", " "),
+      o.quantity,
+      o.unit_price_cents,
+      o.total_cents,
+      o.fulfillment,
+      o.pickup_name,
+      to(o.ship_to),
+      o.card_last4 && `${o.card_brand} ${o.card_last4}`,
+      o.status,
+    ]),
+  };
+}
+
+async function addressTable(trx: Scoped, userId: string): Promise<FolderTable> {
+  const rows = await trx.selectFrom("saved_address").selectAll().where("user_id", "=", userId).execute();
+  return {
+    file: "addresses",
+    columns: columns(
+      ["Name", "text"],
+      ["Street", "text"],
+      ["Apartment", "text"],
+      ["City", "text"],
+      ["State", "text"],
+      ["ZIP", "text"],
+      ["Used first", "text"],
+    ),
+    rows: rows.map((a) => [
+      a.recipient,
+      a.street,
+      a.unit,
+      a.city,
+      a.region,
+      a.postal_code,
+      yesNo(a.is_default),
+    ]),
+  };
+}
+
+async function followTable(trx: Scoped, userId: string, day: DayOf): Promise<FolderTable> {
+  const rows = await trx
+    .selectFrom("roastery_follow as f")
+    .innerJoin("roastery as r", "r.id", "f.roastery_id")
+    .select(["r.name", "f.created_at"])
+    .where("f.user_id", "=", userId)
+    .orderBy("r.name")
+    .execute();
+  return {
+    file: "roasters-you-follow",
+    columns: columns(["Roaster", "text"], ["Since", "text"]),
+    rows: rows.map((f) => [f.name, day(f.created_at)]),
+  };
+}
+
+async function answerTable(trx: Scoped, userId: string, day: DayOf): Promise<FolderTable> {
+  const rows = await trx
+    .selectFrom("taste_answer as t")
+    .innerJoin("product as p", "p.id", "t.product_id")
+    .innerJoin("roastery as r", "r.id", "t.roastery_id")
+    .select(["p.name as coffee", "r.name as shop", "t.again", "t.because", "t.note", "t.answered_at"])
+    .where("t.user_id", "=", userId)
+    .orderBy("t.answered_at")
+    .execute();
+  return {
+    file: "what-you-said-about-coffees",
+    columns: columns(
+      ["Coffee", "text"],
+      ["Roaster", "text"],
+      ["Would buy again", "text"],
+      ["Because", "text"],
+      ["Note", "text"],
+      ["On", "text"],
+    ),
+    rows: rows.map((t) => [
+      t.coffee,
+      t.shop,
+      yesNo(t.again),
+      t.because?.replaceAll("_", " ") ?? null,
+      t.note,
+      day(t.answered_at),
+    ]),
+  };
+}
+
+async function reportTable(trx: Scoped, userId: string, day: DayOf): Promise<FolderTable> {
+  const rows = await trx
+    .selectFrom("problem_report as p")
+    .innerJoin("orders as o", "o.id", "p.order_id")
+    .select(["o.number", "p.reason", "p.note", "p.status", "p.answer", "p.amount_cents", "p.created_at"])
+    .where("o.user_id", "=", userId)
+    .where("p.reported_by", "=", userId)
+    .orderBy("p.created_at")
+    .execute();
+  return {
+    file: "problems-you-reported",
+    columns: columns(
+      ["Order", "text"],
+      ["On", "text"],
+      ["What", "text"],
+      ["In your words", "text"],
+      ["Amount", "money"],
+      ["Where it stands", "text"],
+      ["Our answer", "text"],
+    ),
+    rows: rows.map((p) => [
+      p.number,
+      day(p.created_at),
+      p.reason.replaceAll("_", " "),
+      p.note,
+      p.amount_cents,
+      p.status.replaceAll("_", " "),
+      p.answer,
+    ]),
+  };
+}
+
+async function letterTable(trx: Scoped, userId: string, day: DayOf): Promise<FolderTable> {
+  const rows = await trx
+    .selectFrom("support_message as m")
+    .innerJoin("support_thread as t", "t.id", "m.thread_id")
+    .select(["t.about", "m.body", "m.author", "m.created_at"])
+    .where("t.user_id", "=", userId)
+    // Lines that we write by ourselves are words of a page, not of a person.
+    .where("m.body", "not like", "#%")
+    .orderBy("m.created_at")
+    .execute();
+  return {
+    file: "messages",
+    columns: columns(["On", "text"], ["About", "text"], ["From", "text"], ["Text", "text"]),
+    rows: rows.map((m) => [
+      day(m.created_at),
+      m.about,
+      m.author === "customer" ? "you" : m.author === "us" ? "Hereabouts" : "the roaster",
+      m.body,
+    ]),
+  };
+}

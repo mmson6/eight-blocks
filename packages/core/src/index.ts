@@ -38,6 +38,7 @@ export * from "./ports/payment-gateway";
 export * from "./ports/payout-gateway";
 export type { PhoneCaller } from "./ports/phone-caller";
 export type { ReceiptReader } from "./ports/receipt-reader";
+export type { SavedCard, SavedCards } from "./ports/saved-cards";
 export type { Secrets } from "./ports/secrets";
 export type { Sheets } from "./ports/sheets";
 export * from "./ports/shipping-labels";
@@ -115,6 +116,10 @@ export { ChangedMeanwhile, NotFound, Refused, type RefusedCode } from "./shared/
 export { amountOf, type Sheet, whenOf } from "./shared/sheet";
 export { SYSTEM, VISITOR, type Who } from "./shared/who";
 export * from "./shelf/at-home";
+export * from "./use-cases/account/accounts";
+export * from "./use-cases/account/goodbye";
+export { addressKey } from "./use-cases/account/learn";
+export * from "./use-cases/account/me";
 export * from "./use-cases/asks";
 export * from "./use-cases/buy";
 export * from "./use-cases/guest";

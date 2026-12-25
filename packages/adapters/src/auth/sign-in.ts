@@ -34,8 +34,13 @@ export interface SignInSettings {
 }
 
 export interface SignInEvents {
-  /** Six numbers for this address. The answer to the person is the same whether an account exists or not. */
-  sendCode(to: string, code: string): Promise<void>;
+  /**
+   * Six numbers for this address. The answer to the person is the same whether an account exists or not. `new_email`:
+   * somebody in their account wants to use this address from now on.
+   */
+  sendCode(to: string, code: string, why: "sign_in" | "new_email"): Promise<void>;
+  /** They typed the code that went to the new address (Web 4.3). */
+  emailChanged(o: { readonly userId: string; readonly from: string; readonly to: string }): Promise<void>;
   /** The first sign-in with this address. It is confirmed, so orders made with it belong to this person. */
   joined(person: { readonly userId: string; readonly email: string }): Promise<void>;
   /** Somebody signed in. A device we do not know gets a mail (Web 5.25). */
@@ -101,7 +106,12 @@ export function makeSignIn(settings: SignInSettings, events: SignInEvents) {
         ...times,
       },
       // Google and Apple confirm the address, so it is the same person as the one with the code.
-      accountLinking: { enabled: true, trustedProviders: ["google", "apple"] },
+      // Whoever is signed in may also connect one with another address ("Connect" in the account).
+      accountLinking: {
+        enabled: true,
+        trustedProviders: ["google", "apple"],
+        allowDifferentEmails: true,
+      },
     },
     verification: { modelName: "auth_verification", fields: { expiresAt: "expires_at", ...times } },
     rateLimit: {
@@ -114,6 +124,8 @@ export function makeSignIn(settings: SignInSettings, events: SignInEvents) {
       customRules: {
         "/email-otp/send-verification-otp": { window: 60 * MINUTE, max: 20 },
         "/sign-in/email-otp": { window: 10 * MINUTE, max: 30 },
+        "/email-otp/request-email-change": { window: 60 * MINUTE, max: 5 },
+        "/email-otp/change-email": { window: 10 * MINUTE, max: 30 },
       },
     },
     socialProviders: {
@@ -126,7 +138,9 @@ export function makeSignIn(settings: SignInSettings, events: SignInEvents) {
         expiresIn: 10 * MINUTE,
         allowedAttempts: 5,
         storeOTP: "hashed",
-        sendVerificationOTP: ({ email, otp }) => events.sendCode(email, otp),
+        sendVerificationOTP: ({ email, otp, type }) =>
+          events.sendCode(email, otp, type === "change-email" ? "new_email" : "sign_in"),
+        changeEmail: { enabled: true },
       }),
       passkey({
         rpID: site.hostname,
@@ -153,6 +167,14 @@ export function makeSignIn(settings: SignInSettings, events: SignInEvents) {
         create: {
           after: async (user) => {
             if (user.emailVerified) await events.joined({ userId: user.id, email: user.email });
+          },
+        },
+        update: {
+          after: async (user, context) => {
+            // The session still knows the person as they were a moment ago.
+            const before = context?.context.session?.user;
+            if (before && before.id === user.id && before.email !== user.email)
+              await events.emailChanged({ userId: user.id, from: before.email, to: user.email });
           },
         },
       },

@@ -88,6 +88,7 @@ import {
   makeFollowUpStops,
   makeFromShelf,
   makeGiveNotice,
+  makeGoodbye,
   makeHandOver,
   makeHandOverRoastery,
   makeImportFromFile,
@@ -105,6 +106,7 @@ import {
   makeLookAtWelcome,
   makeLookForWord,
   makeMarkReady,
+  makeMe,
   makeMoveRoast,
   makeNotMyOrder,
   makeNumbersGreen,
@@ -194,6 +196,7 @@ import {
   type PhoneCaller,
   type Pictures,
   type ReceiptReader,
+  type SavedCards,
   type Secrets,
   type Sheets,
   type ShippingLabels,
@@ -219,6 +222,7 @@ export interface Outside {
   readonly feePlans: FeePlanReader;
   readonly payments: PaymentGateway;
   readonly payouts: PayoutGateway;
+  readonly savedCards: SavedCards;
   readonly labels: ShippingLabels;
   readonly mailbox: EmailSender;
   readonly files: FileStore;
@@ -266,6 +270,10 @@ const parts = {
       },
       signInEvents,
     ),
+
+  // A person with an account
+  me: makeMe,
+  goodbye: makeGoodbye,
 
   // Buying
   quoteCommission: makeQuoteCommission,

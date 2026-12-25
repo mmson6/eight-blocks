@@ -2,6 +2,7 @@ import type { Clock, Secrets, Tx, UnitOfWork, Who } from "@hereabouts/core";
 import { type Scoped, withActor } from "./actor";
 import type { Database } from "./database";
 import { asSystem } from "./roles";
+import { accountStore } from "./stores/accounts";
 import { askStore } from "./stores/asks";
 import { bookStore, outboxStore } from "./stores/books";
 import { boxStore } from "./stores/boxes";
@@ -68,6 +69,7 @@ export function makeTx(trx: Scoped, who: Who, clock: Clock, secrets: Secrets): T
     books: bookStore(trx),
     asks: askStore(trx),
     guests: guestStore(trx),
+    accounts: accountStore(trx),
     catalog: catalogStore(trx),
     days: dayStore(trx, who, now),
     places: placeStore(trx, who, now),

@@ -1,6 +1,30 @@
-import type { App } from "@hereabouts/backend";
-import { done, follow, unfollow, whoAmI } from "@hereabouts/contracts";
-import { Refused } from "@hereabouts/core";
+import { type App, deviceName } from "@hereabouts/backend";
+import {
+  askForCopy,
+  deleteAccount,
+  deleteAddress,
+  done,
+  follow,
+  getAccount,
+  getEmailTopics,
+  listAddresses,
+  listCards,
+  listFollowing,
+  lookAtEmailChange,
+  lookAtLeaving,
+  openCardFields,
+  openCopy,
+  removeCard,
+  saveAddress,
+  saveName,
+  setEmailTopic,
+  signEveryoneOut,
+  signOutElsewhere,
+  takeEmailBack,
+  unfollow,
+  whoAmI,
+} from "@hereabouts/contracts";
+import { Refused, type SavedAddress } from "@hereabouts/core";
 import type { Entered } from "../door";
 import type { Open } from "../open";
 
@@ -10,10 +34,14 @@ export function signedIn({ me }: Pick<Entered, "me">) {
   return me;
 }
 
+const addressView = ({ checked, ...a }: SavedAddress) => ({ ...a, overruled: checked === "overruled" });
+
 export function accountRoutes(open: Open, app: App) {
+  const { me: self, goodbye, pages } = app;
+
   open(whoAmI, async ({ who, me }) => {
     if (!me || who.kind !== "user") return { me: null };
-    return { me: { name: me.name, email: me.email, ...(await app.pages.me(who, me.email)) } };
+    return { me: { name: me.name, email: me.email, ...(await pages.me(who, me.email)) } };
   });
   open(follow, async (call) => {
     await app.follow(signedIn(call).userId, call.params.shop, true);
@@ -21,6 +49,98 @@ export function accountRoutes(open: Open, app: App) {
   });
   open(unfollow, async (call) => {
     await app.follow(signedIn(call).userId, call.params.shop, false);
+    return done;
+  });
+
+  // Details
+  open(getAccount, async (call) => {
+    const { userId, email, name, sessionId } = signedIn(call);
+    const [brief, at, emails] = await Promise.all([
+      pages.me({ kind: "user", userId }, email),
+      pages.signIns(userId),
+      self.emailTopics(userId, email),
+    ]);
+    const here = at.sessions.find((s) => s.id === sessionId);
+    return {
+      name,
+      email,
+      ways: (["apple", "google"] as const)
+        .filter((way) => app.config[way])
+        .map((way) => ({ way, connected: at.ways.includes(way) })),
+      here: deviceName(here?.userAgent ?? call.request.headers["user-agent"] ?? ""),
+      others: at.sessions
+        .filter((s) => s.id !== sessionId)
+        .map((s) => ({ device: deviceName(s.userAgent), since: s.since.toISOString() })),
+      ordersOnTheWay: brief.ordersOnTheWay,
+      following: brief.following,
+      addresses: at.addresses,
+      emails,
+    };
+  });
+  open(saveName, async (call) => {
+    await self.saveName(signedIn(call).userId, call.body.name);
+    return done;
+  });
+  open(signOutElsewhere, async (call) => {
+    const { userId, sessionId } = signedIn(call);
+    await self.signOutElsewhere(userId, sessionId);
+    return done;
+  });
+  open(signEveryoneOut, async ({ params }) => {
+    await self.signEveryoneOut(params.token);
+    return done;
+  });
+  open(lookAtEmailChange, async ({ params }) => self.lookAtEmailChange(params.token));
+  open(takeEmailBack, async ({ params }) => {
+    await self.takeEmailBack(params.token);
+    return done;
+  });
+
+  // Addresses and cards
+  open(listAddresses, async (call) => ({
+    addresses: (await self.addresses(signedIn(call).userId)).map(addressView),
+  }));
+  open(saveAddress, async (call) => ({
+    id: await self.saveAddress(signedIn(call).userId, call.body),
+  }));
+  open(deleteAddress, async (call) => {
+    await self.deleteAddress(signedIn(call).userId, call.params.id);
+    return done;
+  });
+  open(listCards, async (call) => ({ cards: [...(await self.cards(signedIn(call).userId))] }));
+  open(removeCard, async (call) => {
+    await self.removeCard(signedIn(call).userId, call.params.id);
+    return done;
+  });
+  open(openCardFields, async (call) => ({
+    browserSecret: (await self.openCardFields(signedIn(call).userId))?.browserSecret ?? null,
+  }));
+
+  // Emails and roasters
+  open(getEmailTopics, async (call) => {
+    const { userId, email } = signedIn(call);
+    return { topics: await self.emailTopics(userId, email) };
+  });
+  open(setEmailTopic, async (call) => {
+    const { userId, email } = signedIn(call);
+    await self.setEmailTopic(userId, email, call.params.topic, call.body.on);
+    return done;
+  });
+  open(listFollowing, async (call) => pages.shop.following(signedIn(call).userId));
+
+  // A copy, and leaving
+  open(askForCopy, async (call) => {
+    await goodbye.askForCopy(signedIn(call).userId);
+    return done;
+  });
+  open(openCopy, async (call) => {
+    const { userId } = signedIn(call);
+    goodbye.mayOpenCopy(userId, call.params.token);
+    return pages.copyOf(userId);
+  });
+  open(lookAtLeaving, async (call) => goodbye.lookAtLeaving(signedIn(call).userId));
+  open(deleteAccount, async (call) => {
+    await goodbye.leave(signedIn(call).userId, call.body.because);
     return done;
   });
 }

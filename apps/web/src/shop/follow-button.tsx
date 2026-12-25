@@ -12,17 +12,19 @@ export function FollowButton({
   name,
   following,
   here,
+  small = false,
 }: {
   readonly shop: string;
   readonly name: string;
   readonly following: boolean | null;
   readonly here: string;
+  readonly small?: boolean;
 }) {
   const [on, setOn] = useState(following ?? false);
   const [problem, setProblem] = useState("");
   if (following === null) {
     return (
-      <ButtonLink to={paths.signIn(here)} look="second" label={`Follow ${name}`}>
+      <ButtonLink to={paths.signIn(here)} look="second" small={small} label={`Follow ${name}`}>
         Follow
       </ButtonLink>
     );
@@ -39,8 +41,9 @@ export function FollowButton({
   };
   return (
     <>
-      <Button look={on ? "chosen" : "second"} aria-pressed={on} onClick={press}>
+      <Button look={on ? "chosen" : "second"} small={small} aria-pressed={on} onClick={press}>
         {on ? "Following" : "Follow"}
+        <span className="sr-only"> {name}</span>
       </Button>
       {problem ? (
         <Text tone="error" size={15}>

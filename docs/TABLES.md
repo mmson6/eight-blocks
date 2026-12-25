@@ -7,7 +7,7 @@ Made by `pnpm --filter @hereabouts/adapters schema` from `db/migrations`. Do not
 
 **account**: **id**= uuid, code text, name text, kind asset/liability/revenue/expense, roastery_id? →roastery, created_at= timestamptz
 
-**account_deletion**: **id**= uuid, user_id? text, because? buys_elsewhere/too_many_messages/too_expensive/no_roaster_near/second_account, asked_at= timestamptz, done_at? timestamptz
+**account_deletion**: **id**= uuid, user_id? text, because? buys_elsewhere/too_many_messages/too_expensive/no_roaster_near/second_account, asked_at= timestamptz, done_at? timestamptz, email? citext
 
 **account_stop**: **id**= uuid, user_id? text, email? citext, because text, stopped_by text, stopped_at= timestamptz, lifted_at? timestamptz
 
@@ -55,7 +55,7 @@ Made by `pnpm --filter @hereabouts/adapters schema` from `db/migrations`. Do not
 
 **carrier_pickup**: **id**= uuid, roastery_id →roastery, carrier= text, on_date date, boxes int4, confirmation? text, asked_by text, cancelled_at? timestamptz, created_at= timestamptz
 
-**checkout**: **id**= uuid, user_id? text, guest_email? citext, status= open/paid/failed/expired, stripe_payment_intent_id? text, card_fingerprint? text, currency= bpchar, total_cents= int4, created_at= timestamptz, paid_at? timestamptz, number= int8, wish? jsonb, card_brand? text, card_last4? text, declines= int4
+**checkout**: **id**= uuid, user_id? text, guest_email? citext, status= open/paid/failed/expired, stripe_payment_intent_id? text, card_fingerprint? text, currency= bpchar, total_cents= int4, created_at= timestamptz, paid_at? timestamptz, number= int8, wish? jsonb, card_brand? text, card_last4? text, declines= int4, forgotten_at? timestamptz
 
 **closure**: **id**= uuid, roastery_id →roastery, starts_on date, ends_on date, reason? text, created_at= timestamptz
 

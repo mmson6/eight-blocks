@@ -32,6 +32,8 @@ export interface Outgoing {
   readonly atOnce?: true;
   /** It can be stopped: we ask first whether this person did, and put a link under it. */
   readonly stop?: { readonly topic: StopTopic; readonly roasteryId?: string };
+  /** The last email to somebody who left. That it went out is remembered, and not to whom. */
+  readonly forget?: true;
   /** For the quiet hours, those of the shop or of the market. */
   readonly timeZone: string;
 }
@@ -155,7 +157,7 @@ export function makeSendMail({
           .selectFrom("message_sent")
           .select("id")
           .where("dedupe_key", "=", one.key)
-          .where("recipient", "=", one.to)
+          .where("recipient", "=", one.forget ? "" : one.to)
           .executeTakeFirst(),
       );
       if (sentBefore) continue;
@@ -185,7 +187,7 @@ export function makeSendMail({
             dedupe_key: one.key,
             template: name,
             channel: "email",
-            recipient: one.to,
+            recipient: one.forget ? "" : one.to,
             order_id: one.orderId ?? null,
             provider_ref: id,
             created_at: clock.now(),

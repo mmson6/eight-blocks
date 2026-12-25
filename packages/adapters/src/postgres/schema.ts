@@ -46,6 +46,7 @@ export interface AccountDeletionTable {
     | null;
   asked_at: Generated<Date>;
   done_at: Date | null;
+  email: string | null;
 }
 
 export interface AccountStopTable {
@@ -316,6 +317,7 @@ export interface CheckoutTable {
   card_brand: string | null;
   card_last4: string | null;
   declines: Generated<number>;
+  forgotten_at: Date | null;
 }
 
 export interface ClosureTable {

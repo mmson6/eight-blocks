@@ -1,21 +1,29 @@
 "use client";
 
-import { Button, Field, Inline, Muted, P, Stack, Text, ToolTitle } from "@hereabouts/ui";
+import { Button, Field, Inline, Muted, Note, P, Stack, Text, ToolTitle } from "@hereabouts/ui";
 import { type FormEvent, useEffect, useRef, useState } from "react";
 import { wentWrong } from "../browser/api";
 import { auth } from "../browser/sign-in";
+import { Wrong } from "../browser/use-call";
 import { paths } from "../paths";
 import { useEmailCode } from "./use-email-code";
+
+type Way = "apple" | "google";
+const WAY = { apple: "Apple", google: "Google" } as const;
 
 export function SignIn({
   next,
   email: first,
   ways,
+  trouble,
 }: {
   readonly next: string;
   readonly email: string;
-  readonly ways: readonly ("apple" | "google")[];
+  readonly ways: readonly Way[];
+  /** They came back from Google or Apple without being signed in. */
+  readonly trouble: { readonly came: Way; readonly isKnown: boolean } | null;
 }) {
+  const [known, setKnown] = useState(trouble?.isKnown ?? false);
   const [email, setEmail] = useState(first);
   // A fresh load: every part of the page knows at once who is here.
   const c = useEmailCode({ email, onSignedIn: () => window.location.assign(next) });
@@ -33,10 +41,14 @@ export function SignIn({
     void c.check();
   };
 
-  async function goTo(provider: "apple" | "google") {
+  async function goTo(provider: Way) {
     setBusy(true);
     try {
-      const { url } = await auth<{ url?: string }>("/sign-in/social", { provider, callbackURL: next });
+      const { url } = await auth<{ url?: string }>("/sign-in/social", {
+        provider,
+        callbackURL: next,
+        errorCallbackURL: `${paths.signIn(next)}&with=${provider}`,
+      });
       if (url) window.location.assign(url);
     } catch (error) {
       setWrong(wentWrong(error));
@@ -104,12 +116,44 @@ export function SignIn({
     );
   }
 
+  if (known && trouble) {
+    const other = ways.find((way) => way !== trouble.came);
+    return (
+      <>
+        <Stack gap={10}>
+          <ToolTitle>We know you already</ToolTitle>
+          <P size={17}>
+            There is an account here with the address that {WAY[trouble.came]} gave us. Use it, so your orders
+            stay in one place.
+          </P>
+        </Stack>
+        <Wrong>{wrong}</Wrong>
+        <Stack gap={10}>
+          <Button full onClick={() => setKnown(false)}>
+            Email me a code
+          </Button>
+          {other ? (
+            <Button look="second" full busy={busy} onClick={() => void goTo(other)}>
+              Continue with {WAY[other]}
+            </Button>
+          ) : null}
+        </Stack>
+        <Muted>After that you can connect {WAY[trouble.came]} in your account.</Muted>
+      </>
+    );
+  }
+
   return (
     <>
       <Stack gap={8}>
         <ToolTitle>Sign in or join</ToolTitle>
         <P>One account for every roaster. No password.</P>
       </Stack>
+      {trouble && !trouble.isKnown ? (
+        <Note title={`${WAY[trouble.came]} did not sign you in`}>
+          <span>Try it once more, or use a code by email.</span>
+        </Note>
+      ) : null}
       {ways.length > 0 ? (
         <>
           <Stack gap={10}>

@@ -46,9 +46,10 @@ export function makeOutboxQueue(db: Database) {
 
     done: (id: number, now: Date): Promise<void> =>
       withActor(db, system, async (trx) => {
+        // Some messages carry the address they go to. Once they are out, nobody needs it here.
         await trx
           .updateTable("outbox")
-          .set({ delivered_at: now, last_error: null })
+          .set({ delivered_at: now, last_error: null, payload: sql`payload #- '{about,to}'` })
           .where("id", "=", id)
           .execute();
       }),

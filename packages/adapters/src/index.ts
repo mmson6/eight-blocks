@@ -30,6 +30,7 @@ export * from "./services/resend";
 export * from "./services/resend-letters";
 export { makeSheets } from "./services/sheets";
 export * from "./services/stripe";
+export { makeStripeCards } from "./services/stripe-cards";
 export { makeStripePayouts } from "./services/stripe-payouts";
 export { makeTheirStore } from "./services/their-store";
 export { makePhoneCaller, type TwilioSettings } from "./services/twilio";

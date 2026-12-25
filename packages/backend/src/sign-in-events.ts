@@ -1,6 +1,6 @@
 import { type Database, type SignInEvents, withActor } from "@hereabouts/adapters";
-import type { Clock, EmailSender, Tx, UnitOfWork } from "@hereabouts/core";
-import { render, signInCode } from "@hereabouts/emails";
+import type { Clock, EmailSender, makeMe, Tx, UnitOfWork } from "@hereabouts/core";
+import { newEmailCode, render, signInCode } from "@hereabouts/emails";
 import type { Config } from "./config";
 
 /** "Chrome on a Mac" out of what a browser says about itself. Enough for a person to know their own device. */
@@ -37,6 +37,7 @@ export interface SignInEventDeps {
   readonly clock: Clock;
   readonly unit: UnitOfWork<Tx>;
   readonly bringGuestOrders: (person: { readonly userId: string; readonly email: string }) => Promise<void>;
+  readonly me: Pick<ReturnType<typeof makeMe>, "emailChanged">;
 }
 
 /** What follows from signing in. The code goes out at once, because somebody waits for it. */
@@ -44,20 +45,22 @@ export function makeSignInEvents(deps: SignInEventDeps): SignInEvents {
   const { config, mailbox, database, unit } = deps;
   const system = { kind: "system" } as const;
   return {
-    async sendCode(to, code) {
-      const mail = signInCode(code);
+    async sendCode(to, code, why) {
+      const mail = why === "new_email" ? newEmailCode(code) : signInCode(code);
       const look = { webUrl: config.webUrl, postalAddress: config.postalAddress };
       await mailbox.send(
         {
           to,
           subject: mail.subject,
-          template: "sign_in_code",
+          template: why === "new_email" ? "new_email_code" : "sign_in_code",
           replyTo: config.mail.replyTo,
           ...render(mail, look),
         },
         `code:${to}:${code}`,
       );
     },
+
+    emailChanged: (o) => deps.me.emailChanged(o),
 
     async joined({ userId }) {
       await unit.run(system, (tx) => tx.outbox.add({ kind: "email", email: "welcome", about: { userId } }));
@@ -86,7 +89,7 @@ export function makeSignInEvents(deps: SignInEventDeps): SignInEvents {
           tx.outbox.add({
             kind: "email",
             email: "new_sign_in",
-            about: { userId, device, at: at.toISOString() },
+            about: { userId, device, at: deps.clock.now().toISOString() },
           }),
         );
       }

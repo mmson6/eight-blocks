@@ -234,6 +234,8 @@ export function makePayPostage({
         at: now,
       });
     });
+    const holder =
+      who.kind === "user" ? await unit.run(SYSTEM, (tx) => tx.accounts.cardHolder(who.userId)) : null;
     const state = await payments.pay({
       key: `postage_${id}_${input.cardToken}`,
       amount,
@@ -242,6 +244,7 @@ export function makePayPostage({
       about: { postagePaymentId: id },
       returnUrl: input.returnUrl,
       description: `Postage for ${order.number}`,
+      ...(holder ? { customer: holder } : {}),
     });
     await unit.run(SYSTEM, (tx) => tx.postage.setPayment(id, state.paymentId));
     switch (state.status) {

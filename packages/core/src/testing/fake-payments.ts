@@ -10,6 +10,7 @@ import {
 } from "../ports/payment-gateway";
 import type { Clock } from "../shared/clock";
 import type { Cents } from "../shared/money";
+import type { FakeCards } from "./fake-cards";
 
 type State = PaymentState["status"];
 interface Payment {
@@ -48,6 +49,8 @@ export class FakePayments implements PaymentGateway {
   readonly refunds: { id: string; key: string; paymentId: string; amount: Cents }[] = [];
   /** Whose time stands on a try. */
   clock: Clock | null = null;
+  /** Where a card goes that somebody wants to keep: its token ends with `_keep`. */
+  cards: FakeCards | null = null;
   private readonly payments = new Map<string, Payment>();
   private readonly answers = new Map<string, string>();
   private count = 0;
@@ -82,6 +85,8 @@ export class FakePayments implements PaymentGateway {
     if (rule.state === "paid" || rule.state === "declined") this.tried(payment, rule.state === "paid");
     this.payments.set(payment.id, payment);
     this.answers.set(p.key, payment.id);
+    if (rule.state === "paid" && p.customer && p.cardToken.endsWith("_keep"))
+      this.cards?.keep(p.customer, numberOf(p.cardToken));
     if (payment.state === "paid") this.tell({ kind: "payment", paymentId: payment.id });
     return this.state(payment.id);
   }

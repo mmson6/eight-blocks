@@ -1,4 +1,4 @@
-import { Icon, Wrap } from "@hereabouts/ui";
+import { Icon, IconButton, Wrap } from "@hereabouts/ui";
 import Link from "next/link";
 import type { ReactNode } from "react";
 import { BagBar } from "../bag/bag-bar";
@@ -25,13 +25,25 @@ function NavLink({ to, on, children }: { to: string; on: boolean; children: Reac
   );
 }
 
-export function Header({ who, on }: { readonly who: Visitor; readonly on?: Tab | undefined }) {
+export function Header({
+  who,
+  on,
+  back,
+}: {
+  readonly who: Visitor;
+  readonly on?: Tab | undefined;
+  /** On a phone an arrow before the logo: to the page above this one. */
+  readonly back?: string | undefined;
+}) {
   const { me, market } = who;
   return (
     <>
       {who.banner ? <div className="banner">{who.banner}</div> : null}
       <header className="head">
-        <Logo />
+        <span className="head__start">
+          {back ? <IconButton icon="back" label="Back" to={back} className="head__back on-phone" /> : null}
+          <Logo />
+        </span>
         <nav aria-label="Main" className="head__nav">
           <NavLink to={paths.roasters(market.slug)} on={on === "Roasters"}>
             Roasters
@@ -97,6 +109,7 @@ export const Footer = ({ market }: { readonly market: { readonly name: string } 
 /** A page of the shop: header, a picture over the whole width if there is one, content, footer. */
 export async function SitePage({
   on,
+  back,
   hero,
   max,
   wide,
@@ -104,6 +117,7 @@ export async function SitePage({
   children,
 }: {
   readonly on?: Tab;
+  readonly back?: string;
   readonly hero?: ReactNode;
   readonly max?: number;
   /** The page brings its own margins. */
@@ -115,7 +129,7 @@ export async function SitePage({
   const who = await visitor();
   return (
     <>
-      <Header who={who} on={on} />
+      <Header who={who} on={on} back={back} />
       {hero}
       {wide ? (
         <main id="main" style={{ display: "contents" }}>

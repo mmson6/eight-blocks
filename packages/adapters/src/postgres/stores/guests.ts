@@ -113,13 +113,13 @@ export function guestStore(trx: Scoped): Guests {
       await endLinks(checkoutId, at);
       await trx
         .updateTable("checkout")
-        .set({ guest_email: null })
+        .set({ guest_email: null, forgotten_at: at })
         .where("id", "=", checkoutId)
         .where("user_id", "is", null)
         .execute();
     },
 
-    async bringInto(userId, email) {
+    async bringInto(userId, email, at) {
       const mine = await trx
         .updateTable("checkout")
         .set({ user_id: userId, guest_email: null })
@@ -136,6 +136,12 @@ export function guestStore(trx: Scoped): Guests {
           .where("user_id", "is", null)
           .where("order_id", "in", (q) => q.selectFrom("orders").select("id").where("checkout_id", "in", ids))
           .execute();
+        await sql`
+          insert into roastery_follow (user_id, roastery_id, created_at)
+          select distinct ${userId}, o.roastery_id, ${at}::timestamptz from orders o
+            join checkout c on c.id = o.checkout_id
+          where o.checkout_id = any (${ids}) and c.status = 'paid'
+          on conflict do nothing`.execute(trx);
       }
       // Who brought this customer is known by the address too. If the account knows it already, that counts.
       await sql`
@@ -148,6 +154,12 @@ export function guestStore(trx: Scoped): Guests {
         select ${userId}, f.roastery_id, f.created_at from email_follow f where f.email = ${email}
         on conflict do nothing`.execute(trx);
       await trx.deleteFrom("email_follow").where("email", "=", email).execute();
+      await trx
+        .updateTable("account_deletion")
+        .set({ done_at: at, user_id: null, email: null })
+        .where("email", "=", email)
+        .where("done_at", "is", null)
+        .execute();
     },
   };
 }

@@ -1,7 +1,7 @@
 "use client";
 
-import { answerChoice, type Order, payPostage } from "@hereabouts/contracts";
-import { Button, Choices, Facts, Field, Muted, Note, P, Sheet, SmallTitle, Stack } from "@hereabouts/ui";
+import { answerChoice, type Order, payPostage, type SavedAddress } from "@hereabouts/contracts";
+import { Button, Facts, Field, Muted, Note, P, Sheet, SmallTitle, Stack } from "@hereabouts/ui";
 import * as w from "@hereabouts/words";
 import { useRouter } from "next/navigation";
 import { type FormEvent, useCallback, useRef, useState } from "react";
@@ -16,17 +16,12 @@ import {
   type TypedAddress,
 } from "../checkout/address-fields";
 import { AddressNote, type Spelled } from "../checkout/address-note";
+import { AddressPick, ANOTHER, typedOf } from "../checkout/address-pick";
 import { CardFields, type CardSettings, whyDeclined } from "../checkout/card-fields";
 import type { Elements, StripeScript } from "../checkout/stripe";
 import { paths } from "../paths";
 import { typedFrom } from "./change-form";
 import { nameOf, Top } from "./top";
-
-export interface SavedAddress {
-  readonly id: string;
-  readonly label: string;
-  readonly address: NonNullable<Order["shipTo"]>;
-}
 
 /**
  * Where should we send it (Web 3.39)? A pickup becomes a box, or a box goes out once more. The postage is a small payment
@@ -36,10 +31,12 @@ export function ShipForm({
   order: o,
   payment,
   saved,
+  keptCards,
 }: {
   readonly order: Order;
   readonly payment: CardSettings;
   readonly saved: readonly SavedAddress[];
+  readonly keptCards: string | null;
 }) {
   const router = useRouter();
   const { busy, wrong, run, setWrong } = useCall();
@@ -51,7 +48,7 @@ export function ShipForm({
   const arrives = o.shipInstead?.arrives ?? o.choice?.arrives ?? null;
   const shop = w.shortShop(o.shop.name);
 
-  const [pick, setPick] = useState<string>(o.shipTo ? "other" : (saved[0]?.id ?? "other"));
+  const [pick, setPick] = useState(o.shipTo ? ANOTHER : (saved[0]?.id ?? ANOTHER));
   const [name, setName] = useState(o.shipTo?.recipient ?? o.pickup?.name ?? "");
   const [typed, setTyped] = useState<TypedAddress>(o.shipTo ? typedFrom(o.shipTo) : noAddress());
   const [missing, setMissing] = useState<Readonly<Record<string, string>>>({});
@@ -70,7 +67,7 @@ export function ShipForm({
   };
 
   async function send(over = false, use = typed) {
-    const from = saved.find((s) => s.id === pick)?.address;
+    const from = saved.find((s) => s.id === pick);
     const gaps: Record<string, string> = {};
     if (!from) {
       if (!name.trim()) gaps.name = "Type the name for the box.";
@@ -81,8 +78,8 @@ export function ShipForm({
     setUnclear(null);
     setDeclined("");
     const address = {
-      ...(from ? asInput(typedFrom(from), from.recipient) : asInput(use, name)),
-      overruled: over,
+      ...(from ? asInput(typedOf(from), from.recipient) : asInput(use, name)),
+      overruled: over || from?.overruled === true,
     };
     const card = cards.current;
     if (!free && !card) return setWrong("The card fields are not ready yet. One moment.");
@@ -133,6 +130,16 @@ export function ShipForm({
     );
   }
 
+  /** The mail has a question about an address that they keep. It is typed anew, starting from what it was. */
+  function typeAgain() {
+    setUnclear(null);
+    const from = saved.find((s) => s.id === pick);
+    if (!from) return;
+    setTyped(typedOf(from));
+    setName(from.recipient);
+    setPick(ANOTHER);
+  }
+
   async function goToBank() {
     if (!bank || !cards.current) return;
     const secret = bank;
@@ -167,41 +174,28 @@ export function ShipForm({
             onUse={() => void send(true)}
             onTake={(s) => {
               const next = { ...s, unit: s.unit ?? "" };
+              const kept = pick !== ANOTHER;
+              typeAgain();
               setTyped(next);
-              void send(false, next);
+              if (!kept) void send(false, next);
             }}
             onAddUnit={() => {
-              setUnclear(null);
+              typeAgain();
               fields.current?.focus("unit");
             }}
             onChange={() => {
-              setUnclear(null);
+              typeAgain();
               fields.current?.focus("street");
             }}
           />
         ) : null}
-        {saved.length > 0 ? (
-          <Choices
-            name="to"
-            legend="Address"
-            hideLegend
-            value={pick}
-            onChange={setPick}
-            options={[
-              ...saved.map((s) => ({
-                value: s.id,
-                title: s.label,
-                detail: `${[s.address.street, s.address.unit].filter(Boolean).join(", ")}, ${s.address.city}, ${s.address.region} ${s.address.postalCode}`,
-              })),
-              {
-                value: "other",
-                title: "Another address",
-                detail: free ? "We check it with USPS" : "We check it with USPS before you pay",
-              },
-            ]}
-          />
-        ) : null}
-        {pick === "other" || saved.length === 0 ? (
+        <AddressPick
+          saved={saved}
+          pick={pick}
+          onPick={setPick}
+          another={free ? "We check it with USPS" : "We check it with USPS before you pay"}
+        />
+        {pick === ANOTHER ? (
           <Stack gap={12}>
             <Field
               label="Name on the box"
@@ -231,7 +225,7 @@ export function ShipForm({
         {free ? null : (
           <Stack gap={12} as="section">
             <SmallTitle as="h2">Card</SmallTitle>
-            <CardFields payment={payment} total={cents} onReady={ready} />
+            <CardFields payment={payment} total={cents} kept={keptCards} onReady={ready} />
           </Stack>
         )}
         <Stack gap={12}>

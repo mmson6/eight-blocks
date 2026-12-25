@@ -7,6 +7,7 @@ import {
 } from "@hereabouts/adapters";
 import {
   FakeAlarm,
+  FakeCards,
   FakeClock,
   FakeFiles,
   FakeGeocoder,
@@ -35,6 +36,7 @@ export interface FakeOutside extends Outside {
   readonly clock: FakeClock;
   readonly payments: FakePayments;
   readonly payouts: FakePayouts;
+  readonly savedCards: FakeCards;
   readonly phone: FakePhone;
   readonly webPages: FakeWebPages;
   readonly labels: FakeLabels;
@@ -66,7 +68,9 @@ export function fakeOutside(o: {
   const clock = new FakeClock(DESIGN_DAY);
   const payments = new FakePayments();
   const payouts = new FakePayouts();
+  const savedCards = new FakeCards();
   payments.clock = clock;
+  payments.cards = savedCards;
   payouts.clock = clock;
   return {
     config,
@@ -75,6 +79,7 @@ export function fakeOutside(o: {
     database,
     feePlans: makePostgresFeePlanReader(database),
     payments,
+    savedCards,
     labels: new FakeLabels(),
     mailbox: new FakeMailbox(),
     files: new FakeFiles(config.filesUrl),

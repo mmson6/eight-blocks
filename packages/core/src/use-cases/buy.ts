@@ -11,6 +11,7 @@ import { localTime } from "../shared/local-time";
 import { cents } from "../shared/money";
 import { Refused } from "../shared/refused";
 import { SYSTEM } from "../shared/who";
+import { addressKey, learnFrom } from "./account/learn";
 import { addressOf } from "./menu";
 import { type HistoryAt, type PricedBag, type PricedOrder, priceBag, type ShopWish } from "./price-bag";
 import type { CameFrom, CheckoutRecord, CheckoutWish, OrderRecord, Person, SeenBefore, Tx } from "./tx";
@@ -148,14 +149,6 @@ export function makeStartCheckout({ unit, clock, labels, secrets }: StartCheckou
   };
 }
 
-/** The same address, however it was typed: "2718 W. Palmer St" and "2718 w palmer st". */
-export const addressKey = (secrets: Secrets, a: Address): string =>
-  secrets.fingerprint(
-    [a.street, a.unit ?? "", a.city, a.region, a.postalCode.slice(0, 5)]
-      .map((part) => part.toLowerCase().replace(/[^a-z0-9]+/g, ""))
-      .join("|"),
-  );
-
 function refuseWhatCannotBeBought(bag: PricedBag): void {
   if (bag.lines.length === 0) throw new Refused("invalid_request", { field: "lines" });
   const stuck = bag.lines.find((l) => l.problem !== null);
@@ -234,7 +227,12 @@ export function makePay({ unit, clock, payments, secrets, settlePayment }: PayDe
     const card = await payments.look(cardToken);
     const now = clock.now();
 
-    type Ready = { readonly checkout: CheckoutRecord; readonly bag: PricedBag };
+    type Ready = {
+      readonly checkout: CheckoutRecord;
+      readonly bag: PricedBag;
+      /** Who keeps the cards of this person. */
+      readonly holder: string | null;
+    };
     const looked = await unit.run(SYSTEM, async (tx): Promise<Ready | PayAnswer> => {
       const checkout = await tx.checkouts.get(checkoutId);
       if (checkout.status === "paid") return { status: "paid" };
@@ -260,7 +258,8 @@ export function makePay({ unit, clock, payments, secrets, settlePayment }: PayDe
         });
         if (redeemed === "done") {
           await tx.checkouts.setPayment(checkoutId, { card });
-          return { checkout, bag };
+          const { userId } = checkout.person;
+          return { checkout, bag, holder: userId ? await tx.accounts.cardHolder(userId) : null };
         }
         // The other window was faster: priced again, now without the discount.
         bag = await price(tx, now, wish, seen);
@@ -270,7 +269,7 @@ export function makePay({ unit, clock, payments, secrets, settlePayment }: PayDe
     });
     if ("status" in looked) return looked;
 
-    const { checkout, bag } = looked;
+    const { checkout, bag, holder } = looked;
     const state = await payments.pay({
       key: `${checkoutId}:${cardToken}`,
       amount: bag.total,
@@ -280,6 +279,7 @@ export function makePay({ unit, clock, payments, secrets, settlePayment }: PayDe
       returnUrl,
       description: bag.orders.map((o) => o.shop.name).join(", "),
       ...(checkout.paymentId ? { again: checkout.paymentId } : {}),
+      ...(holder ? { customer: holder } : {}),
     });
     const declines = checkout.declines + (state.status === "declined" ? 1 : 0);
     await unit.run(SYSTEM, (tx) =>
@@ -308,15 +308,19 @@ async function answerTo(state: PaymentState, declines: number, settle: SettlePay
   }
 }
 
-/** Is it still what stood on the page? A lower total is simply charged, a higher one is asked about. */
+/**
+ * Is it still what stood on the page? A lower total is simply charged, a higher one is asked about, and so is another
+ * day: orders may have closed while somebody typed their address.
+ */
 function whatChanged(
   drafts: readonly OrderRecord[],
   bag: PricedBag,
   total: number,
 ): "roast" | "total" | "sold_out" | null {
-  if (bag.lines.some((l) => l.problem !== null || l.changed.some((c) => c.what === "fewer")))
-    return "sold_out";
-  if (bag.orders.length !== drafts.length) return "roast";
+  const some = (what: "fewer" | "grind" | "day") =>
+    bag.lines.some((l) => l.changed.some((c) => c.what === what));
+  if (bag.lines.some((l) => l.problem !== null) || some("fewer") || some("grind")) return "sold_out";
+  if (bag.orders.length !== drafts.length || some("day")) return "roast";
   const sameDays = bag.orders.every((o) =>
     drafts.some((d) => d.shop.id === o.shop.id && d.roastOn === o.roastOn && d.coffee >= 0),
   );
@@ -346,10 +350,11 @@ export type SettlePayment = (paymentId: string) => Promise<void>;
 export interface SettleDeps {
   readonly unit: UnitOfWork<Tx>;
   readonly clock: Clock;
+  readonly secrets: Pick<Secrets, "fingerprint">;
   readonly payments: Pick<PaymentGateway, "state">;
 }
 
-export function makeSettlePayment({ unit, clock, payments }: SettleDeps): SettlePayment {
+export function makeSettlePayment({ unit, clock, secrets, payments }: SettleDeps): SettlePayment {
   return async (paymentId) => {
     const state = await payments.state(paymentId);
     const { about } = state;
@@ -365,6 +370,7 @@ export function makeSettlePayment({ unit, clock, payments }: SettleDeps): Settle
       for (const order of orders) await place(tx, order, now);
       await tx.checkouts.rememberWhoBrought(checkoutId, now);
       await tx.checkouts.setStatus(checkoutId, "paid", now);
+      await learnFrom(tx, secrets, checkout, now);
       await tx.outbox.add({ kind: "email", email: "receipt", about: { checkoutId } });
     });
   };

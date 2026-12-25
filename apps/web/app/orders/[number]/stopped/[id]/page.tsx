@@ -24,7 +24,7 @@ export default async function Page({
     paths.order(number, here),
   );
   return (
-    <SitePage on="Orders" max={620}>
+    <SitePage on="Orders" back={paths.order(number)} max={620}>
       <MyStopPage order={order} stop={stop} want={await word(searchParams, "want")} />
     </SitePage>
   );

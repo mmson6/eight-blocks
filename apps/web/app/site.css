@@ -10,6 +10,13 @@
   height: 64px;
   padding: 0 20px;
 }
+.head__start {
+  display: flex;
+  align-items: center;
+}
+.head__back {
+  margin-left: -12px;
+}
 .head__logo {
   display: inline-flex;
   align-items: center;
@@ -1595,4 +1602,80 @@
   .kept-photos .photo {
     height: 380px;
   }
+}
+
+/* ---- The account --------------------------------------------------------------------------- */
+
+.account__main {
+  display: flex;
+  flex-direction: column;
+  gap: 24px;
+  max-width: 720px;
+}
+.account__menu a {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  min-height: 72px;
+  border-bottom: 1px solid var(--color-border);
+  color: var(--color-ink);
+}
+.account__menu a > span {
+  flex: 1;
+  min-width: 0;
+}
+.account__menu small,
+.account__side small {
+  display: block;
+  font-size: 14px;
+  color: var(--color-ink-muted);
+}
+.account__menu strong {
+  display: block;
+  font-weight: 600;
+}
+@media (min-width: 900px) {
+  .account {
+    display: grid;
+    grid-template-columns: 220px minmax(0, 1fr);
+    gap: 56px;
+    align-items: start;
+  }
+  .account__main {
+    gap: 28px;
+  }
+  .account__side {
+    display: flex;
+    flex-direction: column;
+  }
+  .account__side a,
+  .account__side button {
+    display: flex;
+    flex-direction: column;
+    justify-content: center;
+    align-items: flex-start;
+    min-height: 44px;
+    padding: 0 12px;
+    border: 0;
+    border-left: 3px solid transparent;
+    background: none;
+    font: inherit;
+    font-weight: 500;
+    color: var(--color-ink);
+    cursor: pointer;
+  }
+  .account__side a[aria-current="page"] {
+    border-color: var(--color-ink);
+    font-weight: 700;
+  }
+  .account__side a:hover,
+  .account__side button:hover {
+    border-color: var(--color-border-strong, var(--color-ink-muted));
+  }
+  .account__side button {
+    color: var(--color-ink-muted);
+  }
+}
+.lined-toggles > .toggle + .toggle {
+  border-top: 1px solid var(--color-border);
 }

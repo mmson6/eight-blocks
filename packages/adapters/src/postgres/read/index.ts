@@ -1,6 +1,6 @@
 import type { Clock, Secrets, Who } from "@hereabouts/core";
 import type { Database } from "../database";
-import { readMe } from "./account";
+import { readCopy, readMe, readSignIns } from "./account";
 import { readCheckout } from "./checkout";
 import { makeJoiningPages } from "./joining";
 import { makeMoneyPages } from "./money";
@@ -26,6 +26,8 @@ export function makePages({ database, clock, secrets, config }: PageDeps) {
   return {
     checkout: (who: Who, id: string) => readCheckout(database, who, id, clock.now()),
     me: (who: Who & { readonly kind: "user" }, email: string) => readMe(database, who, email),
+    signIns: (userId: string) => readSignIns(database, userId),
+    copyOf: (userId: string) => readCopy(database, userId, clock.now()),
     shop: makeShopPages({ database, clock, fileUrl }),
     orders: makeOrderPages({ database, clock, secrets }),
     work: makeWorkPages({ database, clock, secrets }),

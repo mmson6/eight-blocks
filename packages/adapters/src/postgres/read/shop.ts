@@ -284,6 +284,62 @@ export function makeShopPages({ database: db, clock, fileUrl }: ReadShopDeps) {
         };
       }),
 
+    /** The roasters somebody follows, by their next roast (Web 4.6). */
+    following: (userId: string) =>
+      open({ kind: "user", userId }, async (trx) => {
+        const market = await marketOf(trx, undefined);
+        const rows = await trx
+          .selectFrom("roastery_follow as f")
+          .innerJoin("roastery as r", "r.id", "f.roastery_id")
+          .innerJoin("market as m", "m.id", "r.market_id")
+          .select((e) => [
+            "r.id",
+            "r.slug",
+            "r.name",
+            "r.takes_orders",
+            "r.paused_until",
+            "r.timezone",
+            "m.slug as market",
+            "m.id as market_id",
+            e
+              .selectFrom("orders as o")
+              .select((x) => x.fn.countAll<number>().as("n"))
+              .whereRef("o.roastery_id", "=", "r.id")
+              .where("o.user_id", "=", userId)
+              .where("o.is_test", "=", false)
+              .where("o.status", "not in", ["draft", "cancelled"])
+              .as("orders"),
+          ])
+          .where("f.user_id", "=", userId)
+          .where("r.status", "!=", "offboarded")
+          .execute();
+        const roasts = new Map<string, NextRoast>();
+        for (const id of new Set(rows.map((r) => r.market_id))) {
+          const menu = (await loadMenu(trx, now(), { marketId: id })).filter(canBeBought);
+          for (const r of nextRoasts(menu.map((c) => forLists(c, null)))) roasts.set(r.shop.id, r);
+        }
+        return {
+          market: marketName(market),
+          shops: rows
+            .map((r) => {
+              const next = roasts.get(r.id);
+              return {
+                slug: r.slug,
+                name: r.name,
+                market: r.market,
+                nextRoast: next ? { on: next.on, orderBy: iso(next.orderBy), timeZone: r.timezone } : null,
+                away: r.takes_orders ? null : { until: r.paused_until },
+                orders: Number(r.orders),
+              };
+            })
+            .sort(
+              (a, b) =>
+                (a.nextRoast?.orderBy ?? "9").localeCompare(b.nextRoast?.orderBy ?? "9") ||
+                a.name.localeCompare(b.name, "en"),
+            ),
+        };
+      }),
+
     coffees: (
       who: Who,
       q: {

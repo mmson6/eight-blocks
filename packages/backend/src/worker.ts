@@ -57,6 +57,7 @@ export const JOBS: readonly JobSpec[] = [
   { name: "numbers_of_the_week", next: everyMinutes(10), run: (app) => app.numbersJobs.weeks() },
   { name: "numbers_of_the_month", next: everyMinutes(30), run: (app) => app.numbersJobs.months() },
   { name: "numbers_of_the_day", next: everyMinutes(30), run: (app) => app.numbersJobs.days() },
+  { name: "people_who_left", next: atNight(9, 30), run: (app) => app.goodbye.finish() },
   { name: "files_nobody_opened", next: atNight(9, 40), run: (app) => app.numbersJobs.tidy() },
 ];
 
@@ -108,6 +109,9 @@ export function makeWorker(app: App, log: WorkerLog): Worker {
         return null;
       case "remove_files":
         await app.files.remove((about.keys ?? "").split(" ").filter(Boolean));
+        return null;
+      case "forget_cards":
+        await app.goodbye.forgetCards(about.holder ?? "");
         return null;
       case "alarm":
         await app.ringAlarm(about);

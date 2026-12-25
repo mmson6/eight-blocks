@@ -155,3 +155,35 @@ test("a mistyped email is corrected, and the first link stops", async ({ page, s
   await page.goto(String(old));
   await expect(page).toHaveURL(/old=1/);
 });
+
+test("orders close while somebody checks out", async ({ page, given, see }) => {
+  await addToBag(page, PINK);
+  await page.getByRole("link", { name: "Check out" }).click();
+  await page.getByLabel("Email").fill("dana@example.com");
+  await page.getByLabel("Name for pickup").fill("Dana Kim");
+  await fillCard(page);
+  // Friday's roast closes on Thursday at six.
+  await given.clock({ to: "2027-04-15T23:05:00Z" });
+  await payButton(page).click();
+  await expect(page.getByText("Cedar & Sons stopped taking orders for Friday")).toBeVisible();
+  await expect(page.getByText(/Fri, Apr 23/).first()).toBeVisible();
+  await see("2.6");
+  await page.getByRole("button", { name: "Keep it" }).click();
+  await expect(page.getByRole("heading", { level: 1 })).toContainText("Thanks, Dana.");
+});
+
+test("a bag that waited says what is different", async ({ page, given, see }) => {
+  await addToBag(page, MARCALA);
+  await addToBag(page, GUJI);
+  // The orders for Tuesday are closed, and somebody else took the last ready bags.
+  await given.order({
+    email: "early@example.com",
+    lines: [{ coffee: "blue-door/honduras-marcala", quantity: 4 }],
+  });
+  await given.clock({ to: "2027-04-20T15:00:00Z" });
+  await page.goto("/bag");
+  await expect(page.getByRole("heading", { level: 1 })).toHaveText("Two things changed");
+  await see("2.9");
+  await page.getByRole("button", { name: /^Keep/ }).first().click();
+  await expect(page.getByRole("heading", { level: 1 })).toHaveText("Your bag");
+});

@@ -47,7 +47,7 @@ export default async function Page({ params, searchParams }: Props) {
       paths.order(number, here),
     );
   const page = (children: ReactNode) => (
-    <SitePage on="Orders" max={620}>
+    <SitePage on="Orders" back={paths.order(number)} max={620}>
       {children}
     </SitePage>
   );

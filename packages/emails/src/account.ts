@@ -16,6 +16,61 @@ export function signInCode(code: string): Mail {
   };
 }
 
+/** 5.1, for somebody who is signed in and wants to use another address from now on (Web 4.3). */
+export function newEmailCode(code: string): Mail {
+  const shown = `${code.slice(0, 3)} ${code.slice(3)}`;
+  return {
+    subject: `${shown} is your Hereabouts code`,
+    blocks: [
+      { title: "Use this address from now on" },
+      { code: shown },
+      {
+        text: "Type it on the page you have open. It works for 10 minutes. If you did not ask for it, ignore this email and nothing changes.",
+      },
+    ],
+  };
+}
+
+/** 5.44. To the old address, which can take the account back for seven days. */
+export function emailChanged(d: { readonly to: string; readonly backUrl: string }): Mail {
+  return {
+    subject: "Your email changed",
+    blocks: [
+      { title: "Your email changed." },
+      {
+        text: `Your account now uses ${d.to}. If this was not you, press the button within 7 days and we change it back.`,
+      },
+      { button: "Change it back", to: d.backUrl, quiet: true },
+    ],
+  };
+}
+
+/** The file is made when the button is pressed, and only for whoever is signed in as this person (Web 4.3). */
+export function copyOfData(d: { readonly url: string; readonly until: string }): Mail {
+  return {
+    subject: "The copy of your data is ready",
+    blocks: [
+      { title: "Here is your data." },
+      {
+        text: `Your orders, addresses, notes and settings, as spreadsheets in one file. The button works until ${d.until}, and only while you are signed in.`,
+      },
+      { button: "Download it", to: d.url },
+    ],
+    why: "You asked for a copy in your account.",
+  };
+}
+
+/** 5.23. The last email somebody gets from us. */
+export const accountDeleted = (): Mail => ({
+  subject: "Your account is deleted",
+  blocks: [
+    { title: "Your account is deleted." },
+    {
+      text: "We removed your name, email, addresses, and saved cards. Only the amounts of your orders stay, without your name, because tax law wants them. You can come back any time.",
+    },
+  ],
+});
+
 /** 5.28. Once, after the first sign-in. */
 export function welcome(d: {
   readonly photo: string;

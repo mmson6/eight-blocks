@@ -14,6 +14,7 @@ import type { Payer, ProblemKind } from "../problems/handling";
 import type { Cents } from "../shared/money";
 import type { PlainDate } from "../shared/plain-date";
 import type { Who } from "../shared/who";
+import type { Accounts } from "./account/accounts";
 import type { Asks } from "./asks";
 import type { Guests } from "./guest";
 import type { Claims } from "./joining/claims";
@@ -64,6 +65,8 @@ export interface Tx {
   readonly books: Books;
   readonly asks: Asks;
   readonly guests: Guests;
+  /** A person with an account: name, addresses, emails, and leaving (`use-cases/account`). */
+  readonly accounts: Accounts;
   /** What an owner changes about their shop (`use-cases/shop`). Written as the person themselves. */
   readonly catalog: Catalog;
   readonly days: Days;
@@ -144,7 +147,8 @@ export interface CheckoutWish {
   }[];
   readonly shops: readonly ShopWish[];
   readonly name: string;
-  readonly address: (Address & { readonly overruled: boolean }) | null;
+  /** `keep`: "Keep this address for next time." Only somebody with an account can want that. */
+  readonly address: (Address & { readonly overruled: boolean; readonly keep?: boolean }) | null;
   /** Shops whose own link or code brought them, in this browser. */
   readonly cameFrom: CameFrom;
   /** By shop: the exact price of the label, asked with the address in hand. */
@@ -614,6 +618,8 @@ export type Message =
   /** We ring a shop that somebody claims (Web 6.16). */
   | { readonly kind: "call"; readonly about: { readonly claimId: string; readonly round: string } }
   | { readonly kind: "remove_files"; readonly about: { readonly keys: string } }
+  /** Somebody deleted their account. Their cards at the payment company go, too. */
+  | { readonly kind: "forget_cards"; readonly about: { readonly holder: string } }
   /** Somebody wrote to a shop's address for invoices (Web 17.3). */
   | { readonly kind: "letter"; readonly about: { readonly letterId: string; readonly shopId: string } }
   | {

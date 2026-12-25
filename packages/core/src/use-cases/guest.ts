@@ -71,9 +71,9 @@ export const makeNotMyOrder =
 
 /** This address is confirmed now, so what was bought with it belongs to this account. */
 export const makeBringGuestOrders =
-  ({ unit }: Pick<GuestDeps, "unit">) =>
+  ({ unit, clock }: Pick<GuestDeps, "unit" | "clock">) =>
   (person: { readonly userId: string; readonly email: string }): Promise<void> =>
-    unit.run(SYSTEM, (tx) => tx.guests.bringInto(person.userId, person.email.toLowerCase()));
+    unit.run(SYSTEM, (tx) => tx.guests.bringInto(person.userId, person.email.toLowerCase(), clock.now()));
 
 export interface Guests {
   /** null: not there, or not paid. */
@@ -88,7 +88,8 @@ export interface Guests {
   changeEmail(checkoutId: string, email: string, at: Date): Promise<void>;
   openLink(tokenHash: string, at: Date): Promise<OpenedReceipt | null>;
   forgetEmail(checkoutId: string, at: Date): Promise<void>;
-  bringInto(userId: string, email: string): Promise<void>;
+  /** Also follows the shops they bought from. Somebody who had left and is back is not leaving any more. */
+  bringInto(userId: string, email: string, at: Date): Promise<void>;
   /** Has anybody bought something with this address? */
   hasOrders(email: string): Promise<boolean>;
 }

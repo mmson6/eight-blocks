@@ -30,7 +30,7 @@ export default async function Page({ params }: { readonly params: Promise<{ numb
       ? `Taste is covered once per customer, and we refunded a taste report on ${w.day(report.answers.before, order.today)}.`
       : "What you told us did not fit our rules for a refund.");
   return (
-    <SitePage on="Orders" max={620}>
+    <SitePage on="Orders" back={paths.order(number)} max={620}>
       <Stack gap={[28, 40]}>
         <Top small={`${report.itemName ?? order.shop.name}, ${order.number}`} title="Ask us to look again">
           A person reads all of it again, with what you add, and answers within 2 working days. That answer is

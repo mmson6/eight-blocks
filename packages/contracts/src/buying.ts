@@ -142,7 +142,11 @@ export const startCheckout = endpoint({
     /** Without an account. */
     email: z.email().max(200).nullish(),
     name: z.string().trim().min(1).max(100),
-    address: AddressInput.extend({ overruled: z.boolean().default(false) }).nullable(),
+    address: AddressInput.extend({
+      overruled: z.boolean().default(false),
+      /** For next time. Without an account it means nothing. */
+      keep: z.boolean().default(false),
+    }).nullable(),
     /** An earlier checkout of this browser that this one replaces. */
     insteadOf: z.uuid().nullish(),
   }),

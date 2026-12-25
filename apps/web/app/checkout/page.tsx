@@ -1,4 +1,4 @@
-import { lookAtBag, paymentSettings } from "@hereabouts/contracts";
+import { listAddresses, lookAtBag, openCardFields, paymentSettings } from "@hereabouts/contracts";
 import { ToolTitle, Wrap } from "@hereabouts/ui";
 import type { Metadata } from "next";
 import { cookies } from "next/headers";
@@ -22,6 +22,9 @@ export default async function CheckoutPage() {
     ask(lookAtBag, { body: { lines: [...wish.lines], shops: [...wish.shops] } }),
     ask(paymentSettings, {}),
   ]);
+  const [saved, cards] = me
+    ? await Promise.all([ask(listAddresses, {}), ask(openCardFields, {})])
+    : [{ addresses: [] }, { browserSecret: null }];
   // What changed while it waited is said in the bag, before anybody types an address.
   if (bag.lines.some((l) => l.problem !== null || l.changed.length > 0)) redirect(paths.bag);
   return (
@@ -39,7 +42,13 @@ export default async function CheckoutPage() {
       <main id="main" className="checkout-main">
         <Wrap max={1080}>
           <ToolTitle>Check out</ToolTitle>
-          <Checkout first={{ raw, bag }} me={me && { name: me.name, email: me.email }} payment={payment} />
+          <Checkout
+            first={{ raw, bag }}
+            me={me && { name: me.name, email: me.email }}
+            payment={payment}
+            saved={saved.addresses}
+            keptCards={cards.browserSecret}
+          />
         </Wrap>
       </main>
       <Footer market={market} />

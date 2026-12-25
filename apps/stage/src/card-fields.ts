@@ -13,7 +13,13 @@ window.Stripe = function () {
     box.querySelector("input").placeholder = holder;
     return box;
   };
-  const makeElements = () => {
+  // "cards_<holder>_<number>_<number>": the cards that somebody keeps, as FakeCards says them.
+  const makeElements = (options = {}) => {
+    const secret = options.customerSessionClientSecret;
+    const kept = secret ? secret.split("_").slice(2) : [];
+    const whole = document.createElement("div");
+    whole.className = "stack";
+    whole.style.gap = "14px";
     const form = document.createElement("div");
     form.className = "stack";
     form.style.gap = "14px";
@@ -25,21 +31,48 @@ window.Stripe = function () {
       field("CVC", "cvc", "CVC", 'inputmode="numeric" autocomplete="cc-csc"'),
     );
     form.append(number, row);
+    const tick = document.createElement("label");
+    tick.className = "check";
+    tick.innerHTML = '<input type="checkbox" name="keep-card"><span>Save for next time</span>';
+    if (secret) form.append(tick);
     const listeners = {};
-    const value = () => number.querySelector("input").value.replace(/\\D/g, "");
+    let picked = kept[0] || null;
+    if (kept.length > 0) {
+      const list = document.createElement("fieldset");
+      list.className = "plain-fieldset";
+      list.innerHTML = '<legend class="sr-only">Card</legend>';
+      const line = (value, text) => {
+        const label = document.createElement("label");
+        label.className = "choice";
+        label.innerHTML = '<input type="radio" name="kept-card"><span></span>';
+        label.querySelector("span").textContent = text;
+        const input = label.querySelector("input");
+        input.checked = value === picked;
+        input.onchange = () => { picked = value; form.hidden = value !== null; form.style.display = value === null ? "" : "none"; };
+        list.append(label);
+      };
+      for (const n of kept) line(n, "Visa ending " + n.slice(-4));
+      line(null, "Another card");
+      whole.append(list);
+      form.style.display = "none";
+    }
+    whole.append(form);
+    const typed = () => number.querySelector("input").value.replace(/\\D/g, "");
+    const value = () => picked || typed();
+    const token = () => "card_" + value() + (!picked && tick.querySelector("input").checked ? "_keep" : "");
     const element = {
       mount(where) {
         const place = typeof where === "string" ? document.querySelector(where) : where;
-        place.replaceChildren(form);
+        place.replaceChildren(whole);
         setTimeout(() => (listeners.ready || []).forEach((f) => f({})), 0);
         form.addEventListener("input", () =>
           (listeners.change || []).forEach((f) => f({ complete: value().length >= 15, empty: value() === "" })));
       },
       on(name, f) { (listeners[name] = listeners[name] || []).push(f); return element; },
-      update() {}, unmount() { form.remove(); }, destroy() { form.remove(); },
+      update() {}, unmount() { whole.remove(); }, destroy() { whole.remove(); },
     };
     return {
-      create: () => element, getElement: () => element, update() {}, value,
+      create: () => element, getElement: () => element, update() {}, value, token,
       async submit() {
         return value().length < 15
           ? { error: { type: "validation_error", message: "Your card number is incomplete." } }
@@ -51,7 +84,7 @@ window.Stripe = function () {
     elements: makeElements,
     async createConfirmationToken({ elements }) {
       const { error } = await elements.submit();
-      return error ? { error } : { confirmationToken: { id: "card_" + elements.value() } };
+      return error ? { error } : { confirmationToken: { id: elements.token() } };
     },
     handleNextAction({ clientSecret }) {
       const payment = clientSecret.replace(/_secret$/, "");

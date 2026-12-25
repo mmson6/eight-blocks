@@ -33,7 +33,7 @@ export default async function Page({ params }: { readonly params: Promise<{ numb
     };
   }
   return (
-    <SitePage on="Orders">
+    <SitePage on="Orders" back={paths.order(number)}>
       <ReportPage order={order} report={report} instead={instead} />
     </SitePage>
   );

@@ -1,3 +1,4 @@
+export { FakeCards } from "./fake-cards";
 export { FakeClock } from "./fake-clock";
 export {
   FakeAlarm,

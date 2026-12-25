@@ -1,0 +1,466 @@
+import {
+  type Accounts,
+  EMAIL_TOPICS,
+  type EmailTopic,
+  NotFound,
+  ON_AT_FIRST,
+  type SavedAddress,
+} from "@hereabouts/core";
+import { sql } from "kysely";
+import type { Scoped } from "../actor";
+import { asSystem } from "../roles";
+import { forgetCheckouts } from "./forget";
+
+/** Orders that somebody still waits for. */
+const ON_THE_WAY = ["placed", "scheduled", "roasted", "ready", "shipped"] as const;
+
+/** Addresses are written as the person themselves. Everything else our server does for them. */
+export function accountStore(trx: Scoped): Accounts {
+  const mineOnTheWay = (userId: string) =>
+    trx
+      .selectFrom("orders")
+      .where("user_id", "=", userId)
+      .where("is_test", "=", false)
+      .where("status", "in", [...ON_THE_WAY]);
+
+  return {
+    get: (userId) =>
+      asSystem(trx, async () => {
+        const u = await trx
+          .selectFrom("auth_user")
+          .select(["name", "email"])
+          .where("id", "=", userId)
+          .forUpdate()
+          .executeTakeFirst();
+        return u ?? null;
+      }),
+
+    rename: (userId, name) =>
+      asSystem(trx, async () => {
+        await trx.updateTable("auth_user").set({ name }).where("id", "=", userId).execute();
+      }),
+
+    setEmail: (userId, email) =>
+      asSystem(trx, async () => {
+        const taken = await trx
+          .selectFrom("auth_user")
+          .select("id")
+          .where("email", "=", email.toLowerCase())
+          .where("id", "!=", userId)
+          .executeTakeFirst();
+        if (taken) return false;
+        await trx
+          .updateTable("auth_user")
+          .set({ email: email.toLowerCase(), email_verified: true })
+          .where("id", "=", userId)
+          .execute();
+        return true;
+      }),
+
+    addEmailChange: async (o) => {
+      const { id } = await trx
+        .insertInto("email_change")
+        .values({
+          user_id: o.userId,
+          old_email: o.from,
+          new_email: o.to,
+          token_hash: o.tokenHash,
+          changed_at: o.at,
+          undo_until: o.undoUntil,
+        })
+        .returning("id")
+        .executeTakeFirstOrThrow();
+      return id;
+    },
+    emailChange: async (tokenHash) => {
+      const c = await trx
+        .selectFrom("email_change")
+        .selectAll()
+        .where("token_hash", "=", tokenHash)
+        .forUpdate()
+        .executeTakeFirst();
+      return c
+        ? {
+            id: c.id,
+            userId: c.user_id,
+            from: c.old_email,
+            to: c.new_email,
+            changedAt: c.changed_at,
+            undoUntil: c.undo_until,
+            undoneAt: c.undone_at,
+          }
+        : null;
+    },
+    emailChangeUndone: async (id, at) => {
+      await trx.updateTable("email_change").set({ undone_at: at }).where("id", "=", id).execute();
+    },
+
+    moveAddress: async (from, to, hashes) => {
+      // The same wish may wait for both addresses already. Then the one for the new address counts.
+      await sql`
+        delete from waitlist w where w.email = ${from} and w.notified_at is null
+          and exists (select 1 from waitlist x where x.email = ${to} and x.notified_at is null and x.kind = w.kind
+                      and x.product_id is not distinct from w.product_id
+                      and x.roastery_id is not distinct from w.roastery_id
+                      and x.query is not distinct from w.query)`.execute(trx);
+      await trx
+        .updateTable("waitlist")
+        .set({ email: to })
+        .where("email", "=", from)
+        .where("notified_at", "is", null)
+        .execute();
+      await sql`
+        update notify_request n set email = ${to} where n.email = ${from} and n.notified_at is null
+          and not exists (select 1 from notify_request x where x.listing_id = n.listing_id and x.email = ${to})
+      `.execute(trx);
+      await sql`
+        insert into email_off (email_hash, topic, roastery_id, off_at)
+        select ${hashes.to}, topic, roastery_id, off_at from email_off where email_hash = ${hashes.from}
+        on conflict do nothing`.execute(trx);
+    },
+
+    endSessions: async (userId, except) => {
+      let gone = trx.deleteFrom("auth_session").where("user_id", "=", userId);
+      if (except) gone = gone.where("id", "!=", except);
+      await gone.execute();
+    },
+    dropWaysSince: async (userId, since) => {
+      await trx
+        .deleteFrom("auth_account")
+        .where("user_id", "=", userId)
+        .where("created_at", ">", since)
+        .execute();
+      await trx
+        .deleteFrom("auth_passkey")
+        .where("user_id", "=", userId)
+        .where("created_at", ">", since)
+        .execute();
+    },
+
+    addresses: async (userId) => {
+      const rows = await trx
+        .selectFrom("saved_address")
+        .selectAll()
+        .where("user_id", "=", userId)
+        .orderBy("is_default", "desc")
+        .orderBy("created_at")
+        .execute();
+      return rows.map(
+        (a): SavedAddress => ({
+          id: a.id,
+          recipient: a.recipient,
+          street: a.street,
+          unit: a.unit,
+          city: a.city,
+          region: a.region,
+          postalCode: a.postal_code,
+          checked: a.checked,
+          isDefault: a.is_default,
+        }),
+      );
+    },
+    saveAddress: async (userId, a) => {
+      if (a.isDefault) {
+        await trx
+          .updateTable("saved_address")
+          .set({ is_default: false })
+          .where("user_id", "=", userId)
+          .where("is_default", "=", true)
+          .execute();
+      }
+      const values = {
+        recipient: a.recipient,
+        street: a.street,
+        unit: a.unit,
+        city: a.city,
+        region: a.region.toUpperCase(),
+        postal_code: a.postalCode,
+        checked: a.checked,
+        is_default: a.isDefault,
+      };
+      const saved = a.id
+        ? await trx
+            .updateTable("saved_address")
+            .set(values)
+            .where("id", "=", a.id)
+            .where("user_id", "=", userId)
+            .returning("id")
+            .executeTakeFirst()
+        : await trx
+            .insertInto("saved_address")
+            .values({ user_id: userId, ...values, created_at: a.at })
+            .returning("id")
+            .executeTakeFirst();
+      if (!saved) throw new NotFound("address");
+      return saved.id;
+    },
+    deleteAddress: async (userId, id) => {
+      const gone = await trx
+        .deleteFrom("saved_address")
+        .where("id", "=", id)
+        .where("user_id", "=", userId)
+        .returning("is_default")
+        .executeTakeFirst();
+      if (!gone) throw new NotFound("address");
+      if (!gone.is_default) return;
+      await trx
+        .updateTable("saved_address")
+        .set({ is_default: true })
+        .where("id", "=", (q) =>
+          q
+            .selectFrom("saved_address")
+            .select("id")
+            .where("user_id", "=", userId)
+            .orderBy("created_at", "desc")
+            .limit(1),
+        )
+        .execute();
+    },
+
+    emailTopics: async (userId, emailHash) => {
+      const wanted = await trx
+        .selectFrom("message_preference")
+        .select(["topic", "enabled"])
+        .where("user_id", "=", userId)
+        .where("channel", "=", "email")
+        .execute();
+      const off = await trx
+        .selectFrom("email_off")
+        .select("topic")
+        .where("email_hash", "=", emailHash)
+        .where("roastery_id", "is", null)
+        .execute();
+      const isOff = (topic: EmailTopic) => off.some((o) => o.topic === topic || o.topic === "everything");
+      return Object.fromEntries(
+        EMAIL_TOPICS.map((t) => [
+          t,
+          (wanted.find((x) => x.topic === t)?.enabled ?? ON_AT_FIRST[t]) && !isOff(t),
+        ]),
+      ) as Record<EmailTopic, boolean>;
+    },
+    setEmailTopic: async (userId, emailHash, topic, on, at) => {
+      await trx
+        .insertInto("message_preference")
+        .values({ user_id: userId, channel: "email", topic, enabled: on, updated_at: at })
+        .onConflict((c) =>
+          c.columns(["user_id", "channel", "topic"]).doUpdateSet({ enabled: on, updated_at: at }),
+        )
+        .execute();
+      const mine = trx
+        .deleteFrom("email_off")
+        .where("email_hash", "=", emailHash)
+        .where("roastery_id", "is", null);
+      const stop = (topics: readonly EmailTopic[]) =>
+        topics.length === 0
+          ? undefined
+          : trx
+              .insertInto("email_off")
+              .values(topics.map((t) => ({ email_hash: emailHash, topic: t, off_at: at })))
+              .onConflict((c) => c.doNothing())
+              .execute();
+      if (!on) {
+        await stop([topic]);
+        return;
+      }
+      await mine.where("topic", "=", topic).execute();
+      // "No more emails from us" becomes a stop for each of the others.
+      const everything = await mine.where("topic", "=", "everything").returning("topic").execute();
+      if (everything.length > 0) await stop(EMAIL_TOPICS.filter((t) => t !== topic));
+    },
+
+    followNew: async (userId, checkoutId, at) => {
+      await sql`
+        insert into roastery_follow (user_id, roastery_id, created_at)
+        select ${userId}, o.roastery_id, ${at} from orders o
+        where o.checkout_id = ${checkoutId}
+          and not exists (select 1 from orders x join checkout c on c.id = x.checkout_id
+                          where x.user_id = ${userId} and x.roastery_id = o.roastery_id
+                            and x.checkout_id <> o.checkout_id and c.status = 'paid')
+        on conflict do nothing`.execute(trx);
+    },
+
+    cardHolder: async (userId) => {
+      const h = await trx
+        .selectFrom("stripe_customer")
+        .select("stripe_customer_id")
+        .where("user_id", "=", userId)
+        .executeTakeFirst();
+      return h?.stripe_customer_id ?? null;
+    },
+    setCardHolder: async (userId, holder, at) => {
+      await trx
+        .insertInto("stripe_customer")
+        .values({ user_id: userId, stripe_customer_id: holder, created_at: at })
+        .onConflict((c) => c.column("user_id").doNothing())
+        .execute();
+      const { stripe_customer_id } = await trx
+        .selectFrom("stripe_customer")
+        .select("stripe_customer_id")
+        .where("user_id", "=", userId)
+        .executeTakeFirstOrThrow();
+      return stripe_customer_id;
+    },
+
+    ownedShops: (userId) =>
+      trx
+        .selectFrom("roastery_member as m")
+        .innerJoin("roastery as r", "r.id", "m.roastery_id")
+        .select(["r.slug", "r.name"])
+        .where("m.user_id", "=", userId)
+        .where("m.role", "=", "owner")
+        .where("r.status", "!=", "offboarded")
+        .where(({ not, exists, selectFrom }) =>
+          not(
+            exists(
+              selectFrom("roastery_member as o")
+                .select("o.user_id")
+                .whereRef("o.roastery_id", "=", "m.roastery_id")
+                .where("o.role", "=", "owner")
+                .where("o.user_id", "!=", userId),
+            ),
+          ),
+        )
+        .orderBy("r.name")
+        .execute(),
+    ordersOnTheWay: async (userId) => {
+      const { n } = await mineOnTheWay(userId)
+        .select((e) => e.fn.countAll<number>().as("n"))
+        .executeTakeFirstOrThrow();
+      return Number(n);
+    },
+    addLeaving: async (o) => {
+      const { id } = await trx
+        .insertInto("account_deletion")
+        .values({ user_id: o.userId, email: o.email, because: o.because, asked_at: o.at })
+        .returning("id")
+        .executeTakeFirstOrThrow();
+      return id;
+    },
+
+    forget: async (userId, email, at) => {
+      const open = await mineOnTheWay(userId).select("checkout_id").distinct().execute();
+      const stay = open.map((o) => o.checkout_id);
+      const all = await trx.selectFrom("checkout").select("id").where("user_id", "=", userId).execute();
+      await forgetCheckouts(
+        trx,
+        all.map((c) => c.id).filter((id) => !stay.includes(id)),
+        at,
+      );
+      if (stay.length > 0) {
+        await trx
+          .updateTable("checkout")
+          .set({ user_id: null, guest_email: email })
+          .where("id", "in", stay)
+          .execute();
+      }
+      await forgetQuestions(trx, { userId, email, keepAbout: stay });
+
+      // What is only about them. A subscription goes before the address it is sent to.
+      await trx.deleteFrom("subscription").where("user_id", "=", userId).execute();
+      for (const table of ["brew_log", "shelf_bag", "taste_profile", "device", "customer_profile"] as const) {
+        await trx.deleteFrom(table).where("user_id", "=", userId).execute();
+      }
+      for (const table of [
+        "saved_address",
+        "roastery_follow",
+        "message_preference",
+        "email_change",
+      ] as const) {
+        await trx.deleteFrom(table).where("user_id", "=", userId).execute();
+      }
+      await sql`select forget_in_shops(${userId})`.execute(trx);
+      await trx.deleteFrom("customer_roastery_link").where("user_id", "=", userId).execute();
+      for (const table of ["waitlist", "notify_request", "email_follow", "access_request"] as const) {
+        await trx.deleteFrom(table).where("email", "=", email).execute();
+      }
+      await trx.deleteFrom("customer_roastery_link").where("email", "=", email).execute();
+      await trx
+        .deleteFrom("staff_invite")
+        .where("email", "=", email)
+        .where("accepted_at", "is", null)
+        .execute();
+      for (const table of ["roastery_alert", "roastery_member", "stripe_customer"] as const) {
+        await trx.deleteFrom(table).where("user_id", "=", userId).execute();
+      }
+      await trx
+        .updateTable("listing_claim")
+        .set({ person_name: null, sent_to: null })
+        .where("user_id", "=", userId)
+        .execute();
+      // Answers that are remembered for a second press hold names, too.
+      await sql`delete from idempotency_key where actor like ${`%${userId}%`} or key like ${`%${userId}%`}`.execute(
+        trx,
+      );
+      // With the person go their sessions, Google, Apple and passkeys.
+      await trx.deleteFrom("auth_user").where("id", "=", userId).execute();
+    },
+
+    leaversDone: async (overSince) => {
+      const { rows } = await sql<{ id: string; email: string }>`
+        select d.id, d.email from account_deletion d
+        where d.done_at is null and d.email is not null and not exists (
+          select 1 from checkout c join orders o on o.checkout_id = c.id
+          where c.guest_email = d.email and not o.is_test and o.status <> 'draft'
+            and (o.status in ('placed', 'scheduled', 'roasted', 'ready', 'shipped')
+                 or exists (select 1 from order_event e where e.order_id = o.id and e.occurred_at > ${overSince})))
+        order by d.asked_at limit 200`.execute(trx);
+      return rows;
+    },
+    finishLeaving: async (l, at) => {
+      const back = await trx
+        .selectFrom("auth_user")
+        .select("id")
+        .where("email", "=", l.email.toLowerCase())
+        .executeTakeFirst();
+      const left = await trx.selectFrom("checkout").select("id").where("guest_email", "=", l.email).execute();
+      await forgetCheckouts(
+        trx,
+        left.map((c) => c.id),
+        at,
+      );
+      await forgetQuestions(trx, { userId: null, email: l.email, keepAbout: [] });
+      await trx
+        .updateTable("account_deletion")
+        .set({ done_at: at, user_id: null, email: null })
+        .where("id", "=", l.id)
+        .execute();
+      return { isBack: back !== undefined };
+    },
+  };
+}
+
+/** What they wrote to us. A conversation about an order that is still open goes on by email. */
+async function forgetQuestions(
+  trx: Scoped,
+  o: { readonly userId: string | null; readonly email: string; readonly keepAbout: readonly string[] },
+): Promise<void> {
+  const theirs = await trx
+    .selectFrom("support_thread as t")
+    .leftJoin("orders as o", "o.id", "t.order_id")
+    .select(["t.id", "o.checkout_id"])
+    .where((e) => e.or([e("t.email", "=", o.email), ...(o.userId ? [e("t.user_id", "=", o.userId)] : [])]))
+    .execute();
+  const keep = theirs.filter((t) => t.checkout_id !== null && o.keepAbout.includes(t.checkout_id));
+  const go = theirs.filter((t) => !keep.includes(t));
+  if (keep.length > 0) {
+    await trx
+      .updateTable("support_thread")
+      .set({ user_id: null, email: o.email })
+      .where(
+        "id",
+        "in",
+        keep.map((t) => t.id),
+      )
+      .execute();
+  }
+  if (go.length > 0) {
+    await trx
+      .deleteFrom("support_thread")
+      .where(
+        "id",
+        "in",
+        go.map((t) => t.id),
+      )
+      .execute();
+  }
+}

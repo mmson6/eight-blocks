@@ -22,9 +22,12 @@ export const whyDeclined = (because: string): string => DECLINED[because] ?? DEC
 export function CardFields({
   payment,
   total,
+  kept,
   onReady,
 }: {
   readonly payment: CardSettings;
+  /** Opens the cards that somebody keeps at Stripe. null: a guest, or Stripe did not answer. */
+  readonly kept?: string | null;
   readonly total: number;
   readonly onReady: (stripe: StripeScript, elements: Elements) => void;
 }) {
@@ -44,6 +47,7 @@ export function CardFields({
           amount: Math.max(total, 50),
           currency: "usd",
           appearance,
+          ...(kept ? { customerSessionClientSecret: kept } : {}),
         });
         const card = elements.create("payment", { layout: "tabs" });
         card.mount(place.current);
