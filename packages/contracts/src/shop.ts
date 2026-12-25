@@ -529,6 +529,36 @@ export const reportConcern = endpoint({
   answer: Done,
 });
 
+export const howItWorks = endpoint({
+  id: "howItWorks",
+  method: "GET",
+  path: "/v1/shop/how",
+  door: "everybody",
+  what: "What holds in this city, and one bag that can be ordered now, with its dates.",
+  query: z.object({ market: Market.optional() }),
+  answer: z.object({
+    market: MarketName,
+    shipsTo: z.array(z.string()),
+    /** Off the first order at each roaster. null: not now. */
+    firstOrderCents: Cents.nullable(),
+    example: z
+      .object({
+        name: z.string(),
+        slug: z.string(),
+        shop: ShopName,
+        timeZone: z.string(),
+        orderBy: Moment,
+        roastOn: Day,
+        pickupFrom: Moment,
+        pickup: z.boolean(),
+        ships: z.boolean(),
+        best: DayRange.nullable(),
+      })
+      .nullable(),
+  }),
+});
+export type HowItWorks = z.infer<typeof howItWorks.answer>;
+
 export const shopStatus = endpoint({
   id: "shopStatus",
   method: "GET",
@@ -540,6 +570,8 @@ export const shopStatus = endpoint({
     /** Besides a code by email. */
     signInWith: z.array(z.enum(["apple", "google"])),
     checkoutClosed: z.boolean(),
+    /** Who we are: on every policy, and next to "Report a concern". */
+    company: z.object({ address: z.string(), phone: z.string(), email: z.string() }),
     banner: z.string().nullable(),
     oldestApp: z.string().nullable(),
   }),

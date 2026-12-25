@@ -284,6 +284,46 @@ export function makeShopPages({ database: db, clock, fileUrl }: ReadShopDeps) {
         };
       }),
 
+    /** "How it works" with one real bag: the next roast that takes orders (Web 11.1). */
+    how: (slug: string | undefined) =>
+      open({ kind: "visitor" }, async (trx) => {
+        const market = await marketOf(trx, slug);
+        const store = shoppingStore(trx, now);
+        const rule = (await store.isOff("first_order_discount"))
+          ? undefined
+          : (await store.discountRules([market.id], now())).get(market.id);
+        const { shipping_regions } = await trx
+          .selectFrom("market")
+          .select("shipping_regions")
+          .where("id", "=", market.id)
+          .executeTakeFirstOrThrow();
+        const next = (await menuOf(trx, market, null))
+          .flatMap((c) => {
+            const roast = c.kind === "coffee" ? nextRoastOf(c) : null;
+            return roast ? [{ c, roast }] : [];
+          })
+          .sort((a, b) => a.roast.orderBy.getTime() - b.roast.orderBy.getTime())[0];
+        return {
+          market: marketName(market),
+          shipsTo: [...shipping_regions],
+          firstOrderCents: rule?.amount ?? null,
+          example: next
+            ? {
+                name: next.c.name,
+                slug: next.c.slug,
+                shop: shopName(next.c.shop),
+                timeZone: next.c.shop.timeZone,
+                orderBy: iso(next.roast.orderBy),
+                roastOn: next.roast.roastOn,
+                pickupFrom: iso(next.roast.pickupFrom),
+                pickup: next.c.shop.pickup,
+                ships: next.c.shop.ships,
+                best: bestDays(next.c, next.roast.roastOn),
+              }
+            : null,
+        };
+      }),
+
     /** The roasters somebody follows, by their next roast (Web 4.6). */
     following: (userId: string) =>
       open({ kind: "user", userId }, async (trx) => {

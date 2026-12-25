@@ -5,6 +5,7 @@ import {
   type MenuCoffee,
   moneyForCoffee,
   newBagFor,
+  OUR_TIME_ZONE,
   SYSTEM,
   TASTE_INSTEAD,
 } from "@hereabouts/core";
@@ -319,16 +320,18 @@ const talkMail =
     const to = t?.user_email ?? t?.email;
     if (!t || !line || !to) return [];
     const order = t.order_id ? await oneOrder(context, t.order_id) : null;
-    const url = order ? await linkTo(context, order, "/talk") : `${config.webUrl}/help/talk`;
+    // Somebody without an account and without an order has no page to go on. Their answer to this email reaches us.
+    const page = t.user_email ? `${config.webUrl}/help/talk` : null;
+    const url = order ? await linkTo(context, order, "/talk") : page;
     const base = {
       to,
       key: `${author}_wrote:${line.id}`,
       atOnce: true as const,
-      timeZone: order?.timeZone ?? "America/Chicago",
+      timeZone: order?.timeZone ?? OUR_TIME_ZONE,
       ...(order ? { orderId: order.id } : {}),
     };
     if (author === "roastery") {
-      return order
+      return order && url
         ? [{ ...base, mail: mails.lineFromShop(inMail(order, context), { body: line.body, url }) }]
         : [];
     }

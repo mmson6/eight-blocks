@@ -225,13 +225,20 @@ export function batchNotRight(
 }
 
 /** We write back (Web 10.21). It looks like 5.41. */
-export function ourAnswer(d: { readonly body: string; readonly url: string; readonly about: string }): Mail {
+export function ourAnswer(d: {
+  readonly body: string;
+  /** null: there is no page of this conversation for them. */
+  readonly url: string | null;
+  readonly about: string;
+}): Mail {
   return {
     subject: `About ${d.about}`,
     blocks: [
       { title: "Our answer." },
       ...d.body.split(/\n{2,}/).map((text) => ({ text })),
-      { button: "Write back", to: d.url, quiet: true },
+      d.url
+        ? { button: "Write back", to: d.url, quiet: true as const }
+        : { small: "Write back by answering this email. A person reads it." },
     ],
   };
 }

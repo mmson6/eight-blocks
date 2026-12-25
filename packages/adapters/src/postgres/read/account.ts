@@ -1,4 +1,4 @@
-import { type FolderTable, localTime, type Who } from "@hereabouts/core";
+import { type FolderTable, localTime, OUR_TIME_ZONE, type Who } from "@hereabouts/core";
 import { type Scoped, withActor } from "../actor";
 import type { Database } from "../database";
 import { asSystem } from "../roles";
@@ -75,7 +75,7 @@ const columns = (...all: readonly (readonly [string, "text" | "number" | "money"
 export const readCopy = (db: Database, userId: string, now: Date) =>
   withActor(db, { kind: "system" }, async (trx): Promise<{ on: string; tables: FolderTable[] }> => {
     const market = await trx.selectFrom("market").select("timezone").orderBy("created_at").executeTakeFirst();
-    const zone = market?.timezone ?? "America/Chicago";
+    const zone = market?.timezone ?? OUR_TIME_ZONE;
     const day = (at: Date | null) => at && localTime(at, zone).day;
     return {
       on: localTime(now, zone).day,

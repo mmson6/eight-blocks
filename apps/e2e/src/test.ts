@@ -28,6 +28,10 @@ export class Given {
     if (!response.ok) throw new Error(`given.${what}: ${answer.error}`);
     return answer;
   }
+  /** From now on the API behind the website does not answer, or does again. */
+  async down(on: boolean): Promise<void> {
+    await fetch(`${this.api}/test/down`, { method: "POST", body: JSON.stringify({ on }) });
+  }
   clock(o: { to?: string; minutes?: number; days?: number }) {
     return this.ask("clock", o);
   }

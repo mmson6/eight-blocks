@@ -32,6 +32,8 @@ export const ShopBrief = z.object({
   neighborhood: z.string().nullable(),
   street: z.string().nullable(),
   town: z.string().nullable(),
+  /** The street, and the town unless it is the city itself. */
+  address: z.string(),
   timeZone: z.string(),
   hours: z.array(OpenWindow),
 });

@@ -58,6 +58,8 @@ export interface MenuMarket {
   readonly id: string;
   readonly slug: string;
   readonly name: string;
+  /** The city in its middle. An address there needs no town. */
+  readonly city: string | null;
   readonly currency: string;
   readonly shipsTo: readonly string[];
   readonly holdDays: number;

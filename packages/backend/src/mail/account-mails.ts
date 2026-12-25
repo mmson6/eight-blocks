@@ -1,4 +1,4 @@
-import { copyToken, emailBackToken, localTime, plainDate } from "@hereabouts/core";
+import { copyToken, emailBackToken, localTime, OUR_TIME_ZONE, plainDate } from "@hereabouts/core";
 import { accountDeleted, copyOfData, emailChanged, newSignIn, welcome } from "@hereabouts/emails";
 import * as w from "@hereabouts/words";
 import type { MailContext, WriteMail } from "./mail-room";
@@ -75,7 +75,7 @@ async function ourTimeZone({ trx }: MailContext): Promise<string> {
     .orderBy("created_at")
     .limit(1)
     .executeTakeFirst();
-  return m?.timezone ?? "America/Chicago";
+  return m?.timezone ?? OUR_TIME_ZONE;
 }
 
 const emailChangedMail: WriteMail = async (context, about) => {

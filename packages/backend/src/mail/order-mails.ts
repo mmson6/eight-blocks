@@ -1,5 +1,5 @@
 import { type OrderForMail, ordersForMail, shopPeople } from "@hereabouts/adapters";
-import { localTime, mayChooseFrom } from "@hereabouts/core";
+import { localTime, mayChooseFrom, OUR_TIME_ZONE } from "@hereabouts/core";
 import * as mails from "@hereabouts/emails";
 import { type OrderInMail, receipt, shopNewOrder } from "@hereabouts/emails";
 import * as w from "@hereabouts/words";
@@ -405,7 +405,7 @@ const findOrder: WriteMail = async (context, about) => {
     .limit(5)
     .execute();
   const payments = [];
-  let zone = "America/Chicago";
+  let zone: string = OUR_TIME_ZONE;
   for (const c of rows) {
     const orders = await ordersForMail(context.trx, context.now, { checkoutId: c.id });
     zone = orders[0]?.timeZone ?? zone;

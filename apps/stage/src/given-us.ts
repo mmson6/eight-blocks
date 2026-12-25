@@ -137,6 +137,21 @@ export class GivenUs extends GivenShop {
     return {};
   }
 
+  /** We answer the newest letter of this person (Web 10.21). */
+  async weAnswer({ email, body, close = false }: { email: string; body: string; close?: boolean }) {
+    const talk = await this.deps.world.db
+      .selectFrom("support_thread as t")
+      .leftJoin("auth_user as u", "u.id", "t.user_id")
+      .select("t.id")
+      .where((e) => e.or([e("t.email", "=", email), e("u.email", "=", email)]))
+      .orderBy("t.last_line_at", "desc")
+      .limit(1)
+      .executeTakeFirstOrThrow();
+    await this.deps.app.answerTalk(US.email, talk.id, { body, close });
+    await this.deps.settle();
+    return {};
+  }
+
   /** The owner has filled in the form of the payment company. An account ending in 0000 sends every payout back. */
   async shopBank({ shop, last4 = "2207" }: { shop: string; last4?: string }) {
     const r = await this.deps.world.db

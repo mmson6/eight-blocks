@@ -28,6 +28,8 @@ const paperLabel = (name: string): string =>
  */
 export async function startControl(options: StageOptions & { readonly port: number }) {
   let stage: Stage = await openStage(options);
+  /** Nobody behind the website answers. */
+  let down = false;
   const closing = new Set<Promise<void>>();
   /** Which calls of the API somebody used since this process started, for the list of all calls. */
   const called = new Set<string>();
@@ -64,9 +66,14 @@ export async function startControl(options: StageOptions & { readonly port: numb
     }
     if (url.pathname === "/test/reset") {
       const old = stage;
+      down = false;
       stage = await openStage(options);
       const done = old.close().finally(() => closing.delete(done));
       closing.add(done);
+      return send(response, 200, {});
+    }
+    if (url.pathname === "/test/down") {
+      down = (await read(request)).on === true;
       return send(response, 200, {});
     }
     if (url.pathname === "/test/routes") {
@@ -111,6 +118,7 @@ export async function startControl(options: StageOptions & { readonly port: numb
       response.end(open ? file.bytes : undefined);
       return;
     }
+    if (down) return send(response, 503, {});
     const before = stage;
     response.on("finish", () => {
       // What a request has put in line happens at once, as if the worker stood right behind it.

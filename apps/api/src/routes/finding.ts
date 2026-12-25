@@ -7,6 +7,7 @@ import {
   getCoffee,
   getRoaster,
   home,
+  howItWorks,
   joinWaitlist,
   listAreas,
   listCoffees,
@@ -46,12 +47,18 @@ export function findingRoutes(open: Open, app: App) {
 
   open(shopStatus, async () => ({
     ...(await pages.status()),
+    company: {
+      address: app.config.postalAddress,
+      phone: app.config.supportPhone,
+      email: app.config.mail.replyTo,
+    },
     signInWith: [
       ...(app.config.apple ? (["apple"] as const) : []),
       ...(app.config.google ? (["google"] as const) : []),
     ],
   }));
   open(home, async ({ who, query }) => pages.home(who, query));
+  open(howItWorks, async ({ query }) => pages.how(query.market));
   open(listCoffees, async ({ who, query }) => pages.coffees(who, query));
   open(getCoffee, async ({ who, me, params, query }) =>
     pages.coffee(who, params.shop, params.coffee, query.near, me?.email ?? null),

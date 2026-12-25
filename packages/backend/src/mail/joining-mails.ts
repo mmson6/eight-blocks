@@ -11,6 +11,7 @@ import {
   licenseOf,
   linkOf,
   localTime,
+  OUR_TIME_ZONE,
   type PlainDate,
   plainDate,
   type SetupRecord,
@@ -177,7 +178,7 @@ const teamInvite: WriteMail = async (context, about) => {
       to: i.email,
       key: `team_invite:${i.id}`,
       atOnce: true,
-      timeZone: "America/Chicago",
+      timeZone: OUR_TIME_ZONE,
       mail: mails.teamInvite({
         shop: i.shop.name,
         by: i.by.name,
@@ -230,7 +231,7 @@ const handOverAsked: WriteMail = async (context, about) => {
       to: from.email,
       key: `hand_over_asked:${t.id}`,
       atOnce: true,
-      timeZone: "America/Chicago",
+      timeZone: OUR_TIME_ZONE,
       mail: mails.handOverAsked({
         shop: t.shop.name,
         to: t.email,
@@ -248,7 +249,7 @@ const newOwnerInvite: WriteMail = async (context, about) => {
       to: t.email,
       key: `new_owner_invite:${t.id}`,
       atOnce: true,
-      timeZone: "America/Chicago",
+      timeZone: OUR_TIME_ZONE,
       mail: mails.newOwnerInvite({
         shop: t.shop.name,
         by: t.by.name,

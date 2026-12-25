@@ -20,6 +20,7 @@ export const shopBrief = (shop: MenuShop): ShopBrief => ({
   neighborhood: shop.neighborhood?.name ?? null,
   street: shop.street,
   town: shop.town,
+  address: [shop.street, shop.town === shop.market.city ? null : shop.town].filter(Boolean).join(", "),
   timeZone: shop.timeZone,
   hours: [...shop.hours],
 });

@@ -2,11 +2,31 @@ import "server-only";
 import { type AnswerOf, ApiError, call, type EndpointSpec, type InputOf } from "@hereabouts/contracts";
 import { cookies, headers } from "next/headers";
 import { notFound, redirect } from "next/navigation";
+import { DOWN } from "../down";
 
 const API = process.env.API_URL ?? "http://127.0.0.1:4000";
 
+/**
+ * The API does not answer at all, or says that it cannot now. Next sends only this word to the page that catches it
+ * (app/error.tsx), and never the message.
+ */
+class Down extends Error {
+  readonly digest = DOWN;
+}
+const isDown = (error: unknown): boolean =>
+  error instanceof ApiError ? error.status === 502 || error.status === 503 : error instanceof TypeError;
+
 /** Asks the API for this visitor: with their cookies, and saying where they are. */
 export async function ask<const E extends EndpointSpec>(spec: E, input: InputOf<E>): Promise<AnswerOf<E>> {
+  try {
+    return await askNow(spec, input);
+  } catch (error) {
+    if (isDown(error)) throw new Down(`The API does not answer: ${spec.id}`, { cause: error });
+    throw error;
+  }
+}
+
+async function askNow<const E extends EndpointSpec>(spec: E, input: InputOf<E>): Promise<AnswerOf<E>> {
   const [jar, from] = await Promise.all([cookies(), headers()]);
   const cookie = jar.toString();
   return call(spec, input, {

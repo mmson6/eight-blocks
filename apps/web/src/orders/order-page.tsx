@@ -26,7 +26,7 @@ import { PlaceMap } from "../shop/map";
 import { CoffeePhoto } from "../shop/picture";
 import { BuyAgain, CancelOrder, ShopIsClosed } from "./act";
 import { ChoiceForm, MovedButtons, WaitButtons } from "./choice-form";
-import { directionsTo, type Star, starOf, stepsOf, streetOf, toCard } from "./order-words";
+import { directionsTo, type Star, starOf, stepsOf, toCard } from "./order-words";
 import { nameOf, OrderCrumbs, Top } from "./top";
 
 /** One order (Web 3.1 to 3.4, 3.40 to 3.43). If something waits for an answer, the page is that question. */
@@ -326,7 +326,7 @@ function YourCoffee({ order: o }: { readonly order: Order }) {
       ? [
           o.gotItAt ? "Picked up at" : "Pick up at",
           <>
-            {streetOf(o.shop)}
+            {o.shop.address}
             {o.gotItAt
               ? null
               : hours.map((h) => (

@@ -18,6 +18,11 @@ const Env = z.object({
   /** "off" only for tests: a hundred browsers on one computer are not one person. */
   CALL_LIMITS: z.enum(["on", "off"]).default("on"),
   POSTAL_ADDRESS: text,
+  /** Where somebody can say a concern instead of writing it, day and night: "+13125550190". */
+  SUPPORT_PHONE: z
+    .string()
+    .regex(/^\+1\d{10}$/, "write it as +13125550190")
+    .optional(),
   MAIL_FROM: z.string().default("Hereabouts <hello@hereabouts.coffee>"),
   MAIL_REPLY_TO: z.string().default("help@hereabouts.coffee"),
   /** Invoices sent to "name of the shop"@this domain wait on the costs page. */
@@ -62,6 +67,7 @@ export interface Config {
   readonly clientAddressHeader: string | null;
   readonly callLimits: boolean;
   readonly postalAddress: string;
+  readonly supportPhone: string;
   readonly mail: {
     readonly from: string;
     readonly replyTo: string;
@@ -105,8 +111,10 @@ export function loadConfig(source: NodeJS.ProcessEnv = process.env): Config {
   const env = parsed.data;
   const oauth = (clientId: string, clientSecret: string) => ({ clientId, clientSecret });
   if (env.NODE_ENV === "production") {
-    // The law wants our real postal address under every email that sells something.
-    const missing = (["AUTH_SECRET", "WEB_KEY", "POSTAL_ADDRESS"] as const).filter((name) => !env[name]);
+    // The law wants our real postal address under every email that sells something, and a phone for concerns.
+    const missing = (["AUTH_SECRET", "WEB_KEY", "POSTAL_ADDRESS", "SUPPORT_PHONE"] as const).filter(
+      (name) => !env[name],
+    );
     if (missing.length > 0) throw new Error(`Invalid environment: production needs ${missing.join(", ")}`);
   }
   return {
@@ -122,6 +130,7 @@ export function loadConfig(source: NodeJS.ProcessEnv = process.env): Config {
     clientAddressHeader: env.CLIENT_ADDRESS_HEADER?.toLowerCase() ?? null,
     callLimits: env.CALL_LIMITS === "on",
     postalAddress: env.POSTAL_ADDRESS ?? "Hereabouts LLC, PO Box 100, Chicago, IL 60647",
+    supportPhone: env.SUPPORT_PHONE ?? "+13125550190",
     mail: {
       from: env.MAIL_FROM,
       replyTo: env.MAIL_REPLY_TO,

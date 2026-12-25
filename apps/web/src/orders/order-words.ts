@@ -27,10 +27,6 @@ const bestLine = (o: Order): string => {
     : ` It tastes best until ${w.monthDay(best.until)}.`;
 };
 
-/** "2451 N Milwaukee Ave" */
-export const streetOf = (shop: { readonly street: string | null; readonly town: string | null }): string =>
-  [shop.street, shop.town && shop.town !== "Chicago" ? shop.town : null].filter(Boolean).join(", ");
-
 export const directionsTo = (shop: {
   readonly name: string;
   readonly street: string | null;
@@ -94,7 +90,7 @@ export function starOf(o: Order): Star {
 
     case "ready": {
       const name = o.pickup?.name ?? "";
-      const where = `At the counter, say your name: ${name}. ${o.shop.name}, ${streetOf(o.shop)}.`;
+      const where = `At the counter, say your name: ${name}. ${o.shop.name}, ${o.shop.address}.`;
       const open = w.openNext(o.shop.hours, o.now, zoneOf(o));
       if (!open) return { state: "Ready for pickup", title: "Ready for you", day: today, text: where };
       const title = open.now

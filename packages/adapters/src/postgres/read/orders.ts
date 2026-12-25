@@ -24,6 +24,7 @@ import {
   type OrderAction,
   type OrderRecord,
   type OrderStatus,
+  OUR_TIME_ZONE,
   type Overdue,
   openDaysOf,
   overdue,
@@ -350,22 +351,22 @@ export function makeOrderPages({ database, clock, secrets }: ReadDeps) {
       }),
 
     talks: (who: Who & { readonly kind: "user" }) =>
-      read(who, async (trx, _tx, now) => {
-        const rows = await trx
-          .selectFrom("support_thread")
-          .select("id")
-          .where("user_id", "=", who.userId)
-          .orderBy("last_line_at", "desc")
-          .limit(50)
-          .execute();
-        return asSystem(trx, () =>
-          talksOnPage(
+      read(who, (trx, _tx, now) =>
+        asSystem(trx, async () => {
+          const rows = await trx
+            .selectFrom("support_thread")
+            .select("id")
+            .where("user_id", "=", who.userId)
+            .orderBy("last_line_at", "desc")
+            .limit(50)
+            .execute();
+          return talksOnPage(
             trx,
             rows.map((r) => r.id),
             now,
-          ),
-        );
-      }),
+          );
+        }),
+      ),
   };
 }
 export type OrderPages = ReturnType<typeof makeOrderPages>;
@@ -748,7 +749,7 @@ async function talksOnPage(trx: Scoped, ids: readonly string[], now: Date) {
   return ids.flatMap((id) => {
     const t = rows.find((x) => x.id === id);
     if (!t) return [];
-    const zone = t.timezone ?? "America/Chicago";
+    const zone = t.timezone ?? OUR_TIME_ZONE;
     const mine = lines.filter((l) => l.thread_id === id);
     const lastAsked = mine.findLast((l) => l.author === "customer")?.created_at ?? t.created_at;
     return [

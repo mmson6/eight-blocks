@@ -495,7 +495,11 @@ describe.skipIf(!adminUrl)("row-level security", () => {
       await expect(rows(system, sql`update order_event set note = 'edited'`)).rejects.toThrow(
         /permission denied/,
       );
-      await expect(rows(system, sql`delete from listing_event`)).rejects.toThrow(/permission denied/);
+      // Who looked goes after 13 months, but nobody can change it before. What we did goes only by the database's clock.
+      await expect(rows(system, sql`update listing_event set kind = 'view'`)).rejects.toThrow(
+        /permission denied/,
+      );
+      await expect(rows(system, sql`delete from audit_log`)).rejects.toThrow(/permission denied/);
     });
   });
 });

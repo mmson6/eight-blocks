@@ -39,6 +39,7 @@ export const paths = {
   terms: "/terms",
   privacy: "/privacy",
   refunds: "/refunds",
+  shipping: "/shipping-and-pickup",
   /** A page for the team of a shop. */
   shop: (slug: string, page = "", query: Readonly<Record<string, string | undefined>> = {}) =>
     withQuery(`/roaster/${slug}${page ? `/${page}` : ""}`, query),

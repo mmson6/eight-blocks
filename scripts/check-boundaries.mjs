@@ -1,6 +1,6 @@
-// Enforces CLAUDE.md rules 1 and 7 mechanically:
+// Enforces CLAUDE.md rules 1, 7 and 18 mechanically:
 //   apps → adapters → core. Core imports no framework, vendor SDK, or other workspace package,
-//   and never reads the machine clock.
+//   and never reads the machine clock. No code names a city: what belongs to a place hangs off `market`.
 // Run with `pnpm lint`. Exits 1 and lists every violation.
 
 import { readdirSync, readFileSync } from "node:fs";
@@ -51,6 +51,16 @@ const FORBIDDEN_CODE = {
   ],
 };
 
+/** A name of our first city or state in code. Comments may name one, so they are taken out first. */
+const CITY = /\b(Chicago(?:land)?|Illinois)\b/;
+const CITY_IN = ["packages", "apps/api/src", "apps/worker/src", "apps/web/src", "apps/web/app"];
+const CITY_ALLOWED = [
+  "packages/core/src/shared/us.ts", // where we sit
+  "packages/words/src/base.ts", // the names of all states
+  "packages/backend/src/config.ts", // the address of the company in development
+  "packages/adapters/src/postgres/schema.ts", // generated
+];
+
 const IMPORT =
   /(?:import|export)\s[^'"]*?from\s*['"]([^'"]+)['"]|import\(\s*['"]([^'"]+)['"]\s*\)|^\s*import\s+['"]([^'"]+)['"]/gm;
 
@@ -91,6 +101,17 @@ for (const pkg of new Set([...Object.keys(FORBIDDEN_IMPORTS), ...Object.keys(FOR
         if (pattern.test(text)) problems.push(`${rel}: ${pattern.source} ${why}`);
       }
     }
+  }
+}
+
+const withoutComments = (text) => text.replace(/\/\*[\s\S]*?\*\//g, "").replace(/(^|\s)\/\/.*$/gm, "");
+for (const folder of CITY_IN) {
+  for (const file of sourceFiles(path.join(root, folder))) {
+    const rel = path.relative(root, file).split(path.sep).join("/");
+    const isTestCode = /\.test\.tsx?$/.test(rel) || /\/(testing|test|demo)\//.test(rel);
+    if (isTestCode || CITY_ALLOWED.includes(rel)) continue;
+    const found = CITY.exec(withoutComments(readFileSync(file, "utf8")));
+    if (found) problems.push(`${rel}: names "${found[0]}"; take it from the market (rule 18)`);
   }
 }
 

@@ -117,6 +117,7 @@ export {
 } from "./shared/plain-date";
 export { ChangedMeanwhile, NotFound, Refused, type RefusedCode } from "./shared/refused";
 export { amountOf, type Sheet, whenOf } from "./shared/sheet";
+export { OUR_TIME_ZONE } from "./shared/us";
 export { SYSTEM, VISITOR, type Who } from "./shared/who";
 export * from "./shelf/at-home";
 export * from "./use-cases/account/accounts";
