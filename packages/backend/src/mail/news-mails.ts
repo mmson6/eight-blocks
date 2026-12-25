@@ -1,8 +1,18 @@
 import { makeTx, type OrderForMail, ordersForMail, shopPeople } from "@hereabouts/adapters";
-import { addDays, atLocal, isDearer, localTime, plainDate, planOn, rateIn, SYSTEM } from "@hereabouts/core";
+import {
+  addDays,
+  atLocal,
+  isDearer,
+  localTime,
+  plainDate,
+  planOn,
+  rateIn,
+  SYSTEM,
+  versionOn,
+} from "@hereabouts/core";
 import * as mails from "@hereabouts/emails";
 import { sql } from "kysely";
-import type { MailContext, WriteMail } from "./mail-room";
+import type { MailContext, Outgoing, WriteMail } from "./mail-room";
 
 // What shops hear by itself besides their orders (`use-cases/telling/shops`).
 
@@ -108,8 +118,11 @@ const feeChanges: WriteMail = async (context, about) => {
   // One that begins today began at some moment of today.
   const lastMoment = new Date(atLocal(on, 0, zone).getTime() - 1000);
   const firstEvening = new Date(atLocal(addDays(on, 1), 0, zone).getTime() - 1000);
-  const [before, plan] = [planOn(pricing, lastMoment), planOn(pricing, firstEvening)];
-  if (before.code === plan.code) return [];
+  // A shop that has signed and not opened yet: the plan with the name that it signed.
+  const { family } = about;
+  const planAt = (at: Date) => (family ? versionOn(pricing.plans, family, at) : planOn(pricing, at));
+  const [before, plan] = [planAt(lastMoment), planAt(firstEvening)];
+  if (before.id === plan.id) return [];
   const row = pricing.assignments
     .filter((a) => a.startsAt <= firstEvening && (!a.endsAt || a.endsAt > firstEvening))
     .sort((a, b) => b.startsAt.getTime() - a.startsAt.getTime())[0];
@@ -119,7 +132,14 @@ const feeChanges: WriteMail = async (context, about) => {
     key: `fee_changes:${shop.id}:${on}:${plan.code}`,
     timeZone: zone,
     mail: mails.feeChanges({
-      plan: before.code === "friend_trial" ? "trial" : before.code === "partner" ? "partner" : "other",
+      plan:
+        before.family === plan.family
+          ? "other"
+          : before.family === "friend_trial"
+            ? "trial"
+            : before.family === "partner"
+              ? "partner"
+              : "other",
       goesDown: !isDearer(before, plan),
       lastDay: addDays(on, -1),
       firstDay: on,
@@ -136,10 +156,51 @@ const feeChanges: WriteMail = async (context, about) => {
         : null,
       today: day(context.now),
       calculatorUrl: `${config.webUrl}/for-roasteries/calculator`,
-      noticeUrl: pageOf(context, shop.slug, "/leave"),
+      noticeUrl: family ? null : pageOf(context, shop.slug, "/leave"),
     }),
   }));
 };
+
+const toOwners = async (
+  context: MailContext,
+  shopId: string | undefined,
+  key: string,
+  write: (shop: { readonly slug: string; readonly sells: boolean }) => mails.Mail,
+): Promise<Outgoing[]> => {
+  const shop = await shopOf(context, shopId);
+  if (!shop) return [];
+  const mail = write({ slug: shop.slug, sells: shop.status === "active" || shop.status === "paused" });
+  const people = await shopPeople(context.trx, shop.id, null, ["owner"]);
+  return people.map((p) => ({ to: p.email, key: `${key}:${shop.id}`, timeZone: shop.timezone, mail }));
+};
+
+/** We take a higher fee back before its first day (Web 10.13). */
+const feesStay: WriteMail = (context, about) =>
+  toOwners(context, about.roasteryId, `fees_stay:${about.on}`, () =>
+    mails.feesStay({ firstDay: about.on ?? "" }),
+  );
+
+const agreementChanges: WriteMail = async (context, about) => {
+  const version = await context.trx
+    .selectFrom("agreement_version")
+    .select(["version", "starts_on", "changes"])
+    .where("version", "=", about.version ?? "")
+    .executeTakeFirst();
+  // Taken back before the letter left.
+  if (!version) return [];
+  return toOwners(context, about.roasteryId, `agreement_changes:${version.version}`, ({ slug, sells }) =>
+    mails.agreementChanges({
+      startsOn: version.starts_on,
+      changes: version.changes,
+      url: pageOf(context, slug, "/open/agreement"),
+      noticeUrl: sells ? pageOf(context, slug, "/leave") : null,
+    }),
+  );
+};
+const agreementStays: WriteMail = (context, about) =>
+  toOwners(context, about.roasteryId, `agreement_stays:${about.version}`, () =>
+    mails.agreementStays({ startsOn: about.version ?? "" }),
+  );
 
 const taxFormReady: WriteMail = async (context, about) => {
   const shop = await shopOf(context, about.roasteryId);
@@ -228,6 +289,9 @@ export const newsMails = {
   orders_of_the_day: ordersOfTheDay,
   steps_left: stepsLeft,
   fee_changes: feeChanges,
+  fees_stay: feesStay,
+  agreement_changes: agreementChanges,
+  agreement_stays: agreementStays,
   tax_form_ready: taxFormReady,
   how_many_looked: howManyLooked,
   card_dispute: cardDispute,

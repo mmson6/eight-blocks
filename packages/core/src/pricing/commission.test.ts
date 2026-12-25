@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
 import { cents } from "../shared/money";
 import { InMemoryFeePlans, seedLaunchFeePlans } from "../testing";
-import { commissionCents, commissionFor } from "./commission";
+import { commissionCents, commissionFor, newestOf, versionOn } from "./commission";
 import { type Acquisition, type OrderSeq, PricingConfigError } from "./types";
 
 const ROASTERY = "roastery-1";
@@ -115,7 +115,56 @@ describe("commissionFor", () => {
         { plans: [], assignments: [], noticeGivenAt: null },
         { acquisition: "platform", orderSeq: "first", at },
       ),
-    ).toThrow(/Default fee plan/);
+    ).toThrow(/Fee plan "standard" is missing/);
+  });
+});
+
+describe("a plan whose rates change", () => {
+  const plans = seedLaunchFeePlans();
+  plans.addPlan(
+    "standard-2",
+    [
+      ["platform", "first", 2700],
+      ["platform", "repeat", 1000],
+      ["roastery", "any", 0],
+    ],
+    { family: "standard", startsAt: "2027-06-01T05:00:00Z" },
+  );
+  plans.assign("on_standard", "standard", "2027-04-19T13:00:00Z");
+  plans.assign("partner_until_july", "partner", "2027-01-04T14:00:00Z", "2027-07-04T05:00:00Z");
+  const rate = async (shop: string, at: string) =>
+    commissionFor(await plans.loadPricingData(shop), {
+      acquisition: "platform",
+      orderSeq: "first",
+      at: new Date(at),
+    });
+
+  it("counts from its first day on, for whoever has it and for whoever has none", async () => {
+    for (const shop of ["on_standard", "without_a_plan"]) {
+      expect((await rate(shop, "2027-06-01T04:59:59Z")).rateBps).toBe(2500);
+      expect(await rate(shop, "2027-06-01T05:00:00Z")).toMatchObject({
+        rateBps: 2700,
+        planCode: "standard-2",
+      });
+    }
+  });
+
+  it("reaches a partner only when its own time is over", async () => {
+    expect((await rate("partner_until_july", "2027-06-15T12:00:00Z")).rateBps).toBe(2000);
+    expect((await rate("partner_until_july", "2027-07-05T12:00:00Z")).rateBps).toBe(2700);
+  });
+
+  it("does not reach a shop that said before that it leaves", async () => {
+    plans.assign("leaves", "standard", "2027-04-19T13:00:00Z");
+    plans.notices.set("leaves", new Date("2027-05-20T12:00:00Z"));
+    expect((await rate("leaves", "2027-06-10T12:00:00Z")).rateBps).toBe(2500);
+  });
+
+  it("is what somebody signs today, also when it begins later", async () => {
+    const { plans: all } = await plans.loadPricingData("x");
+    expect(versionOn(all, "standard", new Date("2027-05-01T12:00:00Z")).code).toBe("standard");
+    expect(newestOf(all, "standard").code).toBe("standard-2");
+    expect(() => newestOf(all, "nothing")).toThrow(/is missing/);
   });
 });
 

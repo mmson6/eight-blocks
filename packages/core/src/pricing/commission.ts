@@ -23,8 +23,9 @@ export interface CommissionInput {
  * The admin simulator and checkout call this same function.
  *
  * 1. Pick the roastery's plan assignment that covers `at`. If several overlap, the one
- *    that started last wins. If none, use the default plan. Whoever has given notice keeps
- *    the plan of that day until the last order, unless the new one is cheaper.
+ *    that started last wins. If none, use the default plan. Of that plan the version of the
+ *    day counts. Whoever has given notice keeps the plan of that day until the last order,
+ *    unless the new one is cheaper.
  * 2. In that plan, prefer the rule that names the exact order sequence; fall back to `any`.
  */
 export function commissionFor(data: PricingData, input: CommissionInput): FeeQuote {
@@ -87,19 +88,33 @@ export function planOn(data: PricingData, at: Date): FeePlan {
     .filter((a) => covers(a, at))
     .sort((a, b) => b.startsAt.getTime() - a.startsAt.getTime())[0];
 
-  if (current) {
-    const plan = data.plans.find((p) => p.id === current.feePlanId);
-    if (!plan) {
-      throw new PricingConfigError(`Assignment points at unknown fee plan ${current.feePlanId}`);
-    }
-    return plan;
+  if (!current) return versionOn(data.plans, DEFAULT_FEE_PLAN_CODE, at);
+  const plan = data.plans.find((p) => p.id === current.feePlanId);
+  if (!plan) {
+    throw new PricingConfigError(`Assignment points at unknown fee plan ${current.feePlanId}`);
   }
+  return versionOn(data.plans, plan.family, at);
+}
 
-  const fallback = data.plans.find((p) => p.code === DEFAULT_FEE_PLAN_CODE);
-  if (!fallback) {
-    throw new PricingConfigError(`Default fee plan "${DEFAULT_FEE_PLAN_CODE}" is missing`);
-  }
-  return fallback;
+const byFirstDay = (plans: readonly FeePlan[], family: string): FeePlan[] =>
+  plans
+    .filter((p) => p.family === family)
+    .sort((a, b) => (a.startsAt?.getTime() ?? 0) - (b.startsAt?.getTime() ?? 0));
+
+/** What counts under this name at a moment. */
+export function versionOn(plans: readonly FeePlan[], family: string, at: Date): FeePlan {
+  const plan = byFirstDay(plans, family)
+    .filter((p) => p.startsAt === null || p.startsAt <= at)
+    .at(-1);
+  if (!plan) throw new PricingConfigError(`Fee plan "${family}" is missing`);
+  return plan;
+}
+
+/** The newest version, also one that begins later. Whoever signs today reads what will count. */
+export function newestOf(plans: readonly FeePlan[], family: string): FeePlan {
+  const plan = byFirstDay(plans, family).at(-1);
+  if (!plan) throw new PricingConfigError(`Fee plan "${family}" is missing`);
+  return plan;
 }
 
 /** Start is inclusive, end is exclusive. */

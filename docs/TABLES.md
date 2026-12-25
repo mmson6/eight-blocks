@@ -89,7 +89,7 @@ Made by `pnpm --filter @hereabouts/adapters schema` from `db/migrations`. Do not
 
 **feature_interest**: **roastery_id** →roastery, **feature** shopify/square/bank/sell_goods, asked_by text, note? text, created_at= timestamptz
 
-**fee_plan**: **id**= uuid, code text, name text, created_at= timestamptz
+**fee_plan**: **id**= uuid, code text, name text, created_at= timestamptz, family text, starts_at? timestamptz, told_at? timestamptz, added_by? text
 
 **fee_rule**: **id**= uuid, fee_plan_id →fee_plan, acquisition platform/roastery, order_seq first/repeat/any, rate_bps int4
 

@@ -608,7 +608,7 @@ export async function readNumbersShop(
       againBps: rate("repeat"),
       isPartner:
         plan !== undefined &&
-        pricing.plans.find((p) => p.id === plan.feePlanId)?.code !== DEFAULT_FEE_PLAN_CODE,
+        pricing.plans.find((p) => p.id === plan.feePlanId)?.family !== DEFAULT_FEE_PLAN_CODE,
     },
   };
 }

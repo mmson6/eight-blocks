@@ -1,0 +1,105 @@
+import { workAsUs } from "../src/ours";
+import { press, title, workAs } from "../src/shop";
+import { expect, test } from "../src/test";
+
+// The rules that we set ourselves: fees and the agreement, the first-order discount, the money, the cities, our people and
+// the log, and the switches (Web 10.13 to 10.17, 10.22). It is Thursday, April 15, 2027.
+
+const ANA = "ana@bluedoorroasters.example";
+const visible = "visible=true";
+
+test("a higher fee for early partners, with letters and a first day, and taken back", async ({
+  page,
+  given,
+  stand,
+  see,
+}) => {
+  await workAsUs(page, given, stand.url, "/fees");
+  await expect(title(page)).toHaveText("Fees");
+  await expect(page.getByText("Early partners: 3 of 10 places")).toBeVisible();
+  await see("10.13");
+
+  // One order, with the rules that count when somebody pays.
+  await expect(page.getByText("$16.66")).toBeVisible();
+  await page.getByLabel("Customer").selectOption({ label: "Their own" });
+  await expect(page.getByText("Commission, 0%")).toBeVisible();
+
+  await page.getByRole("button", { name: "Edit Early partner" }).locator(visible).click();
+  const sheet = page.getByRole("dialog");
+  await sheet.getByLabel("First order").fill("22%");
+  await expect(sheet.getByLabel("First day")).toHaveValue("2027-05-15");
+  await expect(sheet.getByText(/They leave when you save, to 3 roasteries/)).toBeVisible();
+  await see("10.13");
+  await sheet.getByLabel("First day").fill("2027-05-02");
+  await sheet.getByRole("button", { name: "Save" }).click();
+  await expect(sheet.getByText(/The first day can be Sat, May 15, 30 days after our letters/)).toBeVisible();
+  await sheet.getByLabel("First day").fill("2027-05-15");
+  await sheet.getByRole("button", { name: "Save" }).click();
+  await expect(
+    page.getByText("Early partner changes on May 15. Three letters are on the way."),
+  ).toBeVisible();
+  await expect(page.getByText("From May 15: 22 / 10 / 0").locator(visible)).toBeVisible();
+  expect((await given.mail(ANA, "fee_changes")).subject).toBe("Your fees change on May 15");
+
+  await page.getByRole("button", { name: "Edit Early partner" }).locator(visible).click();
+  await expect(sheet.getByText("Other rates come on May 15")).toBeVisible();
+  await sheet.getByRole("button", { name: "Take it back" }).click();
+  await sheet.getByLabel(/^Why/).fill("Too early for that");
+  await sheet.getByRole("button", { name: "Take it back" }).click();
+  await expect(page.getByText("Nothing changes on May 15. The roasteries hear it now.")).toBeVisible();
+  await expect(page.getByText("From May 15: 22 / 10 / 0")).toHaveCount(0);
+  expect((await given.mail(ANA, "fees_stay")).subject).toBe("Your fees stay as they are");
+});
+
+test("a new plan, and one that nobody ever had goes again", async ({ page, given, stand }) => {
+  await workAsUs(page, given, stand.url, "/fees");
+  await press(page, "New plan");
+  const sheet = page.getByRole("dialog");
+  await sheet.getByLabel("Name").fill("Standard");
+  await sheet.getByLabel("First order").fill("12.5");
+  await sheet.getByRole("button", { name: "Save" }).click();
+  await expect(sheet.getByText("Three numbers from 0 to 50, like 25 or 12.5.")).toBeVisible();
+  await sheet.getByLabel("Repeat").fill("5");
+  await sheet.getByRole("button", { name: "Save" }).click();
+  await expect(sheet.getByText("Another plan has this name.")).toBeVisible();
+  await sheet.getByLabel("Name").fill("Festival");
+  await sheet.getByRole("button", { name: "Save" }).click();
+  await expect(page.getByText("Festival is there. A roastery gets it on its own page.")).toBeVisible();
+  await page.getByRole("button", { name: "Edit Festival" }).locator(visible).click();
+  await sheet.getByRole("button", { name: "Delete it" }).click();
+  await expect(page.getByText("Festival is deleted.")).toBeVisible();
+  await expect(page.getByRole("button", { name: "Edit Festival" })).toHaveCount(0);
+});
+
+test("a new version of the agreement, and what an owner reads", async ({ page, given, stand, see }) => {
+  await workAsUs(page, given, stand.url, "/fees");
+  await press(page, "New version");
+  const sheet = page.getByRole("dialog");
+  await sheet.locator('input[type="file"]').setInputFiles({
+    name: "Agreement June.pdf",
+    mimeType: "application/pdf",
+    buffer: Buffer.from("%PDF-1.7 the text of June"),
+  });
+  await expect(sheet.getByText("Agreement June.pdf")).toBeVisible();
+  await sheet.getByRole("button", { name: "Save and write to the shops" }).click();
+  await expect(sheet.getByText("Write what is different, one line for each change.")).toBeVisible();
+  await sheet
+    .getByLabel("What is different")
+    .fill("Payouts come on Thursdays.\nYou keep photos for 30 days.");
+  await see("10.13");
+  await sheet.getByRole("button", { name: "Save and write to the shops" }).click();
+  await expect(page.getByText("New version from")).toBeVisible();
+  await expect(page.getByText("0 of 3 shops")).toBeVisible();
+  await see("10.13");
+  expect((await given.mail(ANA, "agreement_changes")).text).toContain("Payouts come on Thursdays.");
+
+  await workAs(page, given, stand.url, "ana", "/open/agreement");
+  await expect(page.getByText("You keep photos for 30 days.")).toBeVisible();
+});
+
+test("a helper reads the fees and changes nothing", async ({ page, given, stand }) => {
+  await workAsUs(page, given, stand.url, "/fees", "jamie");
+  await expect(title(page)).toHaveText("Fees");
+  await expect(page.getByRole("button", { name: "New plan" })).toHaveCount(0);
+  await expect(page.getByRole("button", { name: "New version" })).toHaveCount(0);
+});

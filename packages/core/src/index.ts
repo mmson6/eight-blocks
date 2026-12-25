@@ -57,7 +57,15 @@ export type { TheirStore } from "./ports/their-store";
 export type { UnitOfWork } from "./ports/unit-of-work";
 export type { WebPages } from "./ports/web-pages";
 export { type CardRate, cardFees } from "./pricing/card-fee";
-export { type CommissionInput, commissionCents, commissionFor, planOn, rateIn } from "./pricing/commission";
+export {
+  type CommissionInput,
+  commissionCents,
+  commissionFor,
+  newestOf,
+  planOn,
+  rateIn,
+  versionOn,
+} from "./pricing/commission";
 export { firstDayOf, isDearer, NOTICE_DAYS } from "./pricing/fee-change";
 export { type DiscountRule, firstOrderDiscount } from "./pricing/first-order";
 export { type BroughtRates, FIRST_OF_BROUGHT_BPS, type Kept, keptOf, monthHere } from "./pricing/keep";
@@ -174,6 +182,7 @@ export * from "./use-cases/orders/refunds";
 export * from "./use-cases/orders/shop";
 export * from "./use-cases/ours/boxes";
 export * from "./use-cases/ours/disputes";
+export * from "./use-cases/ours/fees";
 export * from "./use-cases/ours/letters";
 export * from "./use-cases/ours/listings";
 export * from "./use-cases/ours/log";

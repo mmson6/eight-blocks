@@ -10,10 +10,10 @@ import {
 } from "../../directory/opening";
 import type { PayoutGateway } from "../../ports/payout-gateway";
 import type { UnitOfWork } from "../../ports/unit-of-work";
-import { rateIn } from "../../pricing/commission";
+import { newestOf, rateIn } from "../../pricing/commission";
 import { lastDayOf, type Offer, planToOffer } from "../../pricing/offer";
 import { taxRateOn } from "../../pricing/tax-rate";
-import { DEFAULT_FEE_PLAN_CODE } from "../../pricing/types";
+import { DEFAULT_FEE_PLAN_CODE, type FeePlan } from "../../pricing/types";
 import type { Clock } from "../../shared/clock";
 import { atLocal, localTime } from "../../shared/local-time";
 import { addDays, daysBetween, type PlainDate, weekday } from "../../shared/plain-date";
@@ -211,13 +211,26 @@ export const makeSendLicense =
       await tx.outbox.add(weLook("license", m.shopId));
     });
 
-/** What this shop would pay, before anybody signs. Whoever has signed keeps what stood on the page. */
+/**
+ * What this shop would pay, before anybody signs. Whoever has signed and not opened yet keeps what stood on the page. Whoever
+ * sells already reads the newest rates under the same name, because those are what a new signature is about.
+ */
 export async function offerFor(tx: Tx, s: SetupRecord): Promise<Offer> {
-  if (s.agreement) return { planCode: s.agreement.planCode, months: s.agreement.months };
+  const plans = await plansFor(tx, s);
+  const newest = (code: string): string =>
+    newestOf(plans, plans.find((p) => p.code === code)?.family ?? code).code;
+  if (s.agreement) {
+    const { planCode, months } = s.agreement;
+    return { planCode: s.plan ? newest(planCode) : planCode, months };
+  }
   // A new owner takes over what the shop pays already.
-  if (s.plan) return { planCode: s.plan, months: null };
-  return planToOffer(await tx.setups.partnersSoFar(s.market.id), s.market);
+  if (s.plan) return { planCode: newest(s.plan), months: null };
+  const offer = planToOffer(await tx.setups.partnersSoFar(s.market.id), s.market);
+  return { ...offer, planCode: newest(offer.planCode) };
 }
+
+const plansFor = async (tx: Tx, s: SetupRecord): Promise<readonly FeePlan[]> =>
+  (await tx.shopping.plans([s.id])).get(s.id)?.plans ?? [];
 
 /** The fees as a shop reads them before it signs: its own customers, a first order we bring, and every one after. */
 export async function feesToSign(
@@ -230,10 +243,10 @@ export async function feesToSign(
   readonly laterFirst: number | null;
 }> {
   const offer = await offerFor(tx, s);
-  const plans = (await tx.shopping.plans([s.id])).get(s.id)?.plans ?? [];
+  const plans = await plansFor(tx, s);
   const plan = plans.find((p) => p.code === offer.planCode);
-  const later = plans.find((p) => p.code === DEFAULT_FEE_PLAN_CODE);
-  if (!plan || !later) throw new NotFound("fee plan");
+  if (!plan) throw new NotFound("fee plan");
+  const later = newestOf(plans, DEFAULT_FEE_PLAN_CODE);
   return {
     offer,
     rates: {

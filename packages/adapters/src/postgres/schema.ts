@@ -520,6 +520,10 @@ export interface FeePlanTable {
   code: string;
   name: string;
   created_at: Generated<Date>;
+  family: string;
+  starts_at: Date | null;
+  told_at: Date | null;
+  added_by: string | null;
 }
 
 export interface FeeRuleTable {

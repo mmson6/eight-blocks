@@ -18,6 +18,22 @@ const guji = {
 };
 const letter = { name: "Dana Kim", timeZone, today };
 
+describe("the log", () => {
+  const rates = { first: 2000, repeat: 1000, own: 0 };
+  const plan = (after: object) =>
+    w.didWhat({ what: "plan_changed", before: { name: "Festival", ...rates }, after: { ...after } });
+
+  it("says what changed about a fee plan", () => {
+    expect(plan({ name: "Summer", ...rates })).toBe("renamed to Summer");
+    expect(plan({ name: "Festival", ...rates, first: 1500 })).toBe("20 / 10 / 0 becomes 15 / 10 / 0");
+    expect(plan({ name: "Festival", ...rates, first: 2200, from: "2027-05-15", told: 4 })).toBe(
+      "20 / 10 / 0 becomes 22 / 10 / 0, from May 15, 4 shops told",
+    );
+    expect(plan({ takenBack: true, told: 3 })).toBe("the higher fee does not come: 20 / 10 / 0 taken back");
+    expect(plan({ deleted: true })).toBe("plan deleted, nobody ever had it");
+  });
+});
+
 describe("ready answers", () => {
   it("carry the name, the order and the day", () => {
     expect(

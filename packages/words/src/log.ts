@@ -1,4 +1,5 @@
 import { count, list, monthDay, monthDayYear, percent, phoneNumber, sentence, taxPercent, usd } from "./base";
+import { ratesShort } from "./shops";
 
 // What one of us did, as a sentence (Web 10.17, and the history on 10.8). The log holds a word, ids and numbers.
 
@@ -44,6 +45,10 @@ const cents = (value: unknown): string => (typeof value === "number" ? usd(value
 const comma = (...parts: readonly (string | null | undefined | false)[]): string =>
   parts.filter(Boolean).join(", ");
 const until = (day: unknown): string => (day ? ` until ${monthDayYear(text(day))}` : "");
+
+/** "20 / 10 / 0": a first order, every one after, and their own customers. */
+const ratesOf = (r: Readonly<Record<string, unknown>>): string =>
+  ratesShort({ first: Number(r.first ?? 0), repeat: Number(r.repeat ?? 0), own: Number(r.own ?? 0) });
 
 /** "fee plan set to Early partner, Apr 19 to Oct 18". It follows the name of what it is about, so it begins small. */
 export function didWhat({ what, before, after }: LogLineLike): string {
@@ -171,8 +176,17 @@ export function didWhat({ what, before, after }: LogLineLike): string {
         `${percent(Number(a.repeat ?? 0))} on repeat orders`,
         `${percent(Number(a.own ?? 0))} on their own customers`,
       )}`;
-    case "plan_changed":
-      return a.name ? `renamed to ${text(a.name)}` : "changed";
+    case "plan_changed": {
+      if (a.takenBack) return `the higher fee does not come: ${ratesOf(b)} taken back`;
+      if (a.deleted) return "plan deleted, nobody ever had it";
+      const isSame = a.first === b.first && a.repeat === b.repeat && a.own === b.own;
+      return comma(
+        a.name !== b.name && `renamed to ${text(a.name)}`,
+        !isSame && `${ratesOf(b)} becomes ${ratesOf(a)}`,
+        !isSame && a.from ? `from ${monthDay(text(a.from))}` : null,
+        !isSame && typeof a.told === "number" && a.told > 0 && `${count(a.told, "shop")} told`,
+      );
+    }
     case "discount":
       if (typeof a.active === "boolean" && Object.keys(a).length === 1)
         return a.active ? "turned on" : "turned off";
@@ -180,6 +194,7 @@ export function didWhat({ what, before, after }: LogLineLike): string {
     case "points_rules":
       return "rules changed";
     case "agreement_added":
+      if (a.takenBack) return "the new version does not come, taken back";
       return `new version${a.startsOn ? `, counts from ${monthDayYear(text(a.startsOn))}` : ""}`;
     case "city_added":
       return "city added";

@@ -6,6 +6,8 @@ import type { FeePlan } from "./types";
 const plan = (code: string, first: number, repeat: number, own = 0): FeePlan => ({
   id: code,
   code,
+  family: code,
+  startsAt: null,
   rules: [
     { id: `${code}-1`, acquisition: "platform", orderSeq: "first", rateBps: first },
     { id: `${code}-2`, acquisition: "platform", orderSeq: "repeat", rateBps: repeat },

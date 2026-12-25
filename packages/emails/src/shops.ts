@@ -155,7 +155,8 @@ export function feeChanges(d: {
   readonly after: { readonly lastDay: string; readonly first: number } | null;
   readonly today: string;
   readonly calculatorUrl: string;
-  readonly noticeUrl: string;
+  /** null: the shop has signed and not opened yet. */
+  readonly noticeUrl: string | null;
 }): Mail {
   const last = w.monthDay(d.lastDay);
   const title = d.goesDown
@@ -183,12 +184,60 @@ export function feeChanges(d: {
         ? []
         : [
             {
-              small: `Not for you? [Give notice](${d.noticeUrl}) before ${w.monthDay(d.firstDay)}, and today’s rate stays until your last order.`,
+              small: d.noticeUrl
+                ? `Not for you? [Give notice](${d.noticeUrl}) before ${w.monthDay(d.firstDay)}, and today’s rate stays until your last order.`
+                : "Not for you? You have not opened yet, so you owe us nothing. Answer this email, and we take your shop back.",
             },
           ]),
     ],
   };
 }
+
+/** 5.27 once more: what we had written about does not happen. */
+export const feesStay = (d: { readonly firstDay: string }): Mail => ({
+  subject: "Your fees stay as they are",
+  blocks: [
+    { title: "Nothing changes after all." },
+    {
+      text: `We wrote to you that your fees change on ${w.monthDay(d.firstDay)}. They do not. What you pay today goes on, and you do not have to do anything.`,
+    },
+  ],
+});
+
+/** 5.27 with other words: a new agreement, thirty days before it counts. */
+export const agreementChanges = (d: {
+  readonly startsOn: string;
+  readonly changes: readonly string[];
+  readonly url: string;
+  /** null: the shop has signed and not opened yet. */
+  readonly noticeUrl: string | null;
+}): Mail => ({
+  subject: `Our agreement changes on ${w.monthDay(d.startsOn)}`,
+  blocks: [
+    { title: `Please read and sign by ${w.monthDay(d.startsOn)}.` },
+    { text: d.changes.length === 1 ? "One thing is different:" : "This is different:" },
+    ...d.changes.map((text) => ({ text: `• ${text}` })),
+    { button: "Read it and sign", to: d.url },
+    {
+      small: `Without a signature new orders wait from that day on, and paid ones go on.${
+        d.noticeUrl
+          ? ` Not for you? [Give notice](${d.noticeUrl}) before, and the old one stays until your last order.`
+          : ""
+      }`,
+    },
+  ],
+});
+
+/** We found a mistake in the new text, and took it back before its first day. */
+export const agreementStays = (d: { readonly startsOn: string }): Mail => ({
+  subject: "Our agreement stays as it is",
+  blocks: [
+    { title: "You do not have to sign anything." },
+    {
+      text: `We wrote to you about a new agreement from ${w.monthDay(d.startsOn)}. We took it back. The one that you have signed goes on.`,
+    },
+  ],
+});
 
 /** 5.32. The bank asks us, and the shop has nothing to do. */
 export function cardDispute(d: {

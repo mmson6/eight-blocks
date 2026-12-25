@@ -9,6 +9,7 @@ import {
   localTime,
   lookedAtBy,
   NotFound,
+  newestOf,
   openingDays,
   type PlainDate,
   plainDate,
@@ -112,8 +113,8 @@ export function makeJoiningPages({ database, clock, secrets }: WorkPageDeps) {
         const tx = makeTx(trx, { kind: "system" }, clock, secrets);
         const { plans } = (await tx.shopping.plans([NOBODY])).get(NOBODY) ?? { plans: [] };
         const ratesOf = (code: string) => {
-          const plan = plans.find((p) => p.code === code);
-          if (!plan) throw new NotFound("fee plan");
+          // Whoever joins now signs the newest rates, also if they begin in a few weeks.
+          const plan = newestOf(plans, code);
           return {
             own: rateIn(plan, "roastery", "first"),
             first: rateIn(plan, "platform", "first"),

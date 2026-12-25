@@ -15,7 +15,12 @@ export interface FeeRule {
 /** One row of `fee_plan` with its rules. */
 export interface FeePlan {
   readonly id: string;
+  /** "standard", and "standard-2" for the version after it. */
   readonly code: string;
+  /** "standard" stays "standard". The rates of a version never change: a new rate is a new version with a first day. */
+  readonly family: string;
+  /** From this moment it takes the place of the version before. null: it was there from the beginning. */
+  readonly startsAt: Date | null;
   readonly rules: readonly FeeRule[];
 }
 
@@ -44,7 +49,7 @@ export interface FeeQuote {
   readonly rateBps: number;
 }
 
-/** A roastery with no current assignment is on this plan (see 0001_init.sql). */
+/** A roastery with no current assignment is on the plan with this name (see 0001_init.sql). */
 export const DEFAULT_FEE_PLAN_CODE = "standard";
 
 export class PricingConfigError extends Error {

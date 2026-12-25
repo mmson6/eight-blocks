@@ -178,7 +178,9 @@ Every other answer has the shape `{ error: { code, message } }`. The codes stand
 | `POST /prepared, GET, PUT /prepared/{shop}`<br>`POST /prepared/{shop}/send, /forget` | Type a shop in for its owner, who checks and signs. The typing itself goes through the owner’s own calls, those with `weType` in their contract | 10.23 |  |
 | `/roasteries, /listings, /claims`<br>`POST /roasteries/{id}/opening/answer, /hold, /release, /notice` | Say yes or what to change, plan, our own pause, and the 30 days’ notice when we stop working with a shop | 10.7, 10.8, 10.9, 10.10 |  |
 | `/listing-activity`<br>`POST /listings/{id}/contacts` | Who to call next (most asked for first, then most viewed), and when we last wrote, called or came by | 10.11, 10.12 |  |
-| `/fee-plans, /promos, /points-policy, each with /simulate`<br>`POST /agreement-versions` | Settings with a try-out and a first day. A higher fee or a new agreement writes to the shops first, and starts 30 days later at the earliest (`firstDayOf`) | 10.13, 10.14 |  |
+| `GET /fees, GET /fees/try`<br>`POST /fee-plans, PUT, DELETE /fee-plans/{family}, POST /fee-plans/{family}/take-back` | Every plan with what is coming, and one order as a shop would sell it on a day. Other rates are the next version with a first day: a higher one writes to the shops first, and starts 30 days later at the earliest (`firstDayOf`) | 10.13 |  |
+| `POST /agreements/text, POST /agreements, POST /agreements/{version}/take-back` | The full text as a PDF, then the version with what is different and its first day | 10.13 |  |
+| `/promos, /points-policy, each with /simulate` | The first-order discount and what points are worth, with a try-out | 10.14 |  |
 | `/ledger, /payout-runs` | Money | 10.15 |  |
 | `/markets, /tax-rates, /staff, /audit-log, /switches` | Cities with the rules of each (the number columns of `market`), the sales tax of each town (`sales_tax_rate`), our own people, what was changed, and the switches | 10.16, 10.17, 10.22 |  |
 

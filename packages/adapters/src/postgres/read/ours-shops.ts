@@ -14,6 +14,7 @@ import {
   planOn,
   rateIn,
   taxRateOn,
+  versionOn,
   whatIsMissing,
 } from "@hereabouts/core";
 import { type RawBuilder, sql } from "kysely";
@@ -119,7 +120,7 @@ export function makeOursShopPages({ database, clock, secrets }: OursPageDeps) {
               select p.code, p.name from roastery_agreement x join fee_plan p on p.id = x.fee_plan_id
               where x.roastery_id = r.id and x.signed_at > coalesce(r.left_at, '-infinity')
               order by x.signed_at desc limit 1) g on true
-            cross join (select code, name from fee_plan where code = 'standard') s
+            cross join (select code, name from fee_plan where family = 'standard' and starts_at is null) s
             order by array_position(array['waiting', 'held'], ${STATE}) nulls last, lower(r.name), r.slug`,
         );
         const count = (which: ShopsShown) => rows.filter((r) => IN_LIST[which].includes(r.state)).length;
@@ -316,12 +317,14 @@ export function makeOursShopPages({ database, clock, secrets }: OursPageDeps) {
 
         const pricing = (await tx.shopping.plans([r.id])).get(r.id);
         if (!pricing) throw new NotFound("fee plan");
+        // One name for all the versions of a plan. The newest one says how it is called.
         const names = await trx
           .selectFrom("fee_plan")
-          .select(["code", "name"])
+          .select(["family", "name"])
           .orderBy("created_at")
           .execute();
-        const planName = (code: string) => names.find((p) => p.code === code)?.name ?? code;
+        const planName = (family: string) => names.findLast((p) => p.family === family)?.name ?? family;
+        const familyOf = (code: string) => pricing.plans.find((p) => p.code === code)?.family ?? code;
         const covers = (a: { readonly startsAt: Date; readonly endsAt: Date | null }, moment: Date) =>
           a.startsAt <= moment && (a.endsAt === null || a.endsAt > moment);
         const running = pricing.assignments
@@ -330,7 +333,9 @@ export function makeOursShopPages({ database, clock, secrets }: OursPageDeps) {
         const coming = pricing.assignments
           .filter((a) => a.startsAt > at)
           .sort((a, b) => a.startsAt.getTime() - b.startsAt.getTime())[0];
-        const nowCode = commissionFor(pricing, { acquisition: "platform", orderSeq: "first", at }).planCode;
+        const nowCode = familyOf(
+          commissionFor(pricing, { acquisition: "platform", orderSeq: "first", at }).planCode,
+        );
         const opensOn = sent && sent.answer !== "change" ? day(sent.opens_at) : null;
         const signedLast =
           signed && opensOn
@@ -344,14 +349,14 @@ export function makeOursShopPages({ database, clock, secrets }: OursPageDeps) {
               from: running ? day(running.startsAt) : null,
               until: running?.endsAt ? addDays(day(running.endsAt), -1) : null,
               next: running?.endsAt
-                ? { on: day(running.endsAt), name: planName(planOn(pricing, running.endsAt).code) }
+                ? { on: day(running.endsAt), name: planName(planOn(pricing, running.endsAt).family) }
                 : coming
-                  ? { on: day(coming.startsAt), name: planName(planOn(pricing, coming.startsAt).code) }
+                  ? { on: day(coming.startsAt), name: planName(planOn(pricing, coming.startsAt).family) }
                   : null,
             }
           : s.agreement && signed
             ? {
-                code: signed.code,
+                code: familyOf(signed.code),
                 name: signed.name,
                 from: opensOn,
                 until: signedLast,
@@ -465,24 +470,23 @@ export function makeOursShopPages({ database, clock, secrets }: OursPageDeps) {
           given:
             given && s.agreement
               ? {
-                  name: planName(pricing.plans.find((p) => p.id === given.feePlanId)?.code ?? ""),
+                  name: planName(pricing.plans.find((p) => p.id === given.feePlanId)?.family ?? ""),
                   from: day(given.startsAt),
                   until: given.endsAt ? addDays(day(given.endsAt), -1) : null,
                 }
               : null,
-          plans: pricing.plans
-            .map((p) => ({
-              code: p.code,
-              name: planName(p.code),
+          plans: [...new Set(names.map((n) => n.family))].map((family) => {
+            const p = versionOn(pricing.plans, family, at);
+            return {
+              code: family,
+              name: planName(family),
               first: rateIn(p, "platform", "first"),
               repeat: rateIn(p, "platform", "repeat"),
               own: rateIn(p, "roastery", "first"),
               /** The first day on which this shop could have it. */
               firstDay: isOpen ? firstDayForPlan(pricing, p, today, today, zone) : today,
-            }))
-            .sort(
-              (a, b) => names.findIndex((n) => n.code === a.code) - names.findIndex((n) => n.code === b.code),
-            ),
+            };
+          }),
           notice: notice
             ? {
                 byUs: notice.by_us,

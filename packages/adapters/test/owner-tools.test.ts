@@ -455,10 +455,10 @@ describe.skipIf(!adminUrl)("owner tools", () => {
 
     it("the rates of a plan stay as they are once a shop has it", async () => {
       await expect(rows(system, sql`update fee_rule set rate_bps = rate_bps + 100`)).rejects.toThrow(
-        /Make a new plan with a first day/,
+        /Make a new version with a first day/,
       );
       await expect(rows(system, sql`delete from fee_rule`)).rejects.toThrow(
-        /Make a new plan with a first day/,
+        /Make a new version with a first day/,
       );
     });
 

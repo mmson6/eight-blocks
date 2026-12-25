@@ -35,6 +35,7 @@ import type { NotAgainBecause } from "./orders/more";
 import type { PostageBecause, RoastRecord } from "./orders/moving";
 import type { OurBoxes } from "./ours/boxes";
 import type { OurDisputes } from "./ours/disputes";
+import type { OurFees } from "./ours/fees";
 import type { OurLetters } from "./ours/letters";
 import type { OurListings } from "./ours/listings";
 import type { OurLog } from "./ours/log";
@@ -120,6 +121,7 @@ export interface Tx {
   readonly ourLetters: OurLetters;
   readonly ourListings: OurListings;
   readonly ourShops: OurShops;
+  readonly ourFees: OurFees;
   readonly prepared: PreparedShops;
   readonly ourProblems: OurProblems;
   readonly ourDisputes: OurDisputes;

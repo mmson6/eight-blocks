@@ -15,7 +15,7 @@ export function makePostgresFeePlanReader(db: Database): FeePlanReader {
 }
 
 export async function readPricingData(trx: Scoped, roasteryId: string): Promise<PricingData> {
-  const planRows = await trx.selectFrom("fee_plan").select(["id", "code"]).execute();
+  const planRows = await trx.selectFrom("fee_plan").select(["id", "code", "family", "starts_at"]).execute();
   const ruleRows = await trx
     .selectFrom("fee_rule")
     .select(["id", "fee_plan_id", "acquisition", "order_seq", "rate_bps"])
@@ -43,6 +43,8 @@ export async function readPricingData(trx: Scoped, roasteryId: string): Promise<
   const plans: FeePlan[] = planRows.map((p) => ({
     id: p.id,
     code: p.code,
+    family: p.family,
+    startsAt: p.starts_at,
     rules: rulesByPlan.get(p.id) ?? [],
   }));
   return {

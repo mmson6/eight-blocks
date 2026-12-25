@@ -10,10 +10,17 @@ export class InMemoryFeePlans implements FeePlanReader {
   /** Shops that leave, and when they said so. */
   readonly notices = new Map<string, Date>();
 
-  addPlan(code: string, rules: readonly RuleSeed[]): FeePlan {
+  /** `after`: another version of this plan, from a day on. */
+  addPlan(
+    code: string,
+    rules: readonly RuleSeed[],
+    after?: { readonly family: string; readonly startsAt: string },
+  ): FeePlan {
     const plan: FeePlan = {
       id: `plan_${code}`,
       code,
+      family: after?.family ?? code,
+      startsAt: after ? new Date(after.startsAt) : null,
       rules: rules.map(([acquisition, orderSeq, rateBps]) => ({
         id: `rule_${code}_${acquisition}_${orderSeq}`,
         acquisition,

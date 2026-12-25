@@ -1,5 +1,5 @@
 import type { UnitOfWork } from "../../ports/unit-of-work";
-import { isDearer, planOn } from "../../pricing/commission";
+import { isDearer, planOn, versionOn } from "../../pricing/commission";
 import { firstDayOf, NOTICE_DAYS } from "../../pricing/fee-change";
 import type { FeePlan, PricingData } from "../../pricing/types";
 import type { Clock } from "../../shared/clock";
@@ -174,13 +174,13 @@ export function makeOurShops({ unit, clock }: OurShopsDeps) {
         const s = await shop(tx, slug);
         const today = localTime(now, s.timeZone).day;
         const data = (await tx.shopping.plans([s.id])).get(s.id);
-        const next = data?.plans.find((p) => p.code === o.plan);
-        if (!data || !next) throw new NotFound("fee plan");
+        if (!data?.plans.some((p) => p.family === o.plan)) throw new NotFound("fee plan");
         if (o.from < today || (o.until !== null && o.until < o.from)) {
           throw new Refused("invalid_request", { why: "days" });
         }
         const from = o.from === today ? now : atLocal(o.from, 0, s.timeZone);
         const until = o.until && atLocal(addDays(o.until, 1), 0, s.timeZone);
+        const next = versionOn(data.plans, o.plan, from);
         const before = planOn(data, from);
         if (!sells(s)) {
           // Not open yet: it opens on what it signed, or on something cheaper that we give it.
@@ -204,8 +204,8 @@ export function makeOurShops({ unit, clock }: OurShopsDeps) {
           });
         }
         await write(tx, us, slug, "plan_set", {
-          before: { plan: before.code },
-          after: { plan: next.code, from: o.from, until: o.until },
+          before: { plan: before.family },
+          after: { plan: next.family, from: o.from, until: o.until },
         });
       }),
 

@@ -209,7 +209,7 @@ export function setupStore(trx: Scoped, who: Who, now: () => Date): Setups {
         const { rows } = await sql<{ n: number }>`
           select count(distinct g.roastery_id)::int as n
           from roastery_agreement g
-          join fee_plan p on p.id = g.fee_plan_id and p.code = 'partner'
+          join fee_plan p on p.id = g.fee_plan_id and p.family = 'partner'
           join roastery r on r.id = g.roastery_id
           where r.market_id = ${marketId}::uuid`.execute(trx);
         return rows[0]?.n ?? 0;

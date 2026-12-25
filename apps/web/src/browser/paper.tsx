@@ -4,24 +4,12 @@ import { ApiError } from "@hereabouts/contracts";
 import { Icon, Muted, Row, Text } from "@hereabouts/ui";
 import { useState } from "react";
 import { wentWrong } from "./api";
+import { sendFile } from "./files";
 import { sendPicture } from "./photos";
 
 export interface SentPaper {
   readonly id: string;
   readonly name: string;
-}
-
-async function sendPdf(to: string, file: File): Promise<{ readonly id: string }> {
-  const answer = await fetch(to, {
-    method: "POST",
-    headers: { "content-type": "application/pdf" },
-    body: file,
-  }).catch(() => null);
-  if (!answer) throw new ApiError("no_answer", 0, {});
-  const said = (await answer.json().catch(() => ({}))) as { id: string; error?: { code?: string } };
-  if (!answer.ok)
-    throw new ApiError((said.error?.code ?? "went_wrong") as "invalid_request", answer.status, {});
-  return said;
 }
 
 /** A paper from the state: a photo of it, or the PDF. It goes up at once and only we can open it. */
@@ -54,7 +42,9 @@ export function Paper({
     try {
       const pdf = file.type === "application/pdf" || /\.pdf$/i.test(file.name);
       if (pdf && file.size > 10_000_000) throw new ApiError("invalid_request", 400, {});
-      const { id } = pdf ? await sendPdf(to, file) : await sendPicture(to, file);
+      const { id } = pdf
+        ? await sendFile<{ readonly id: string }>(to, file, "application/pdf")
+        : await sendPicture(to, file);
       onChange({ id, name: file.name });
     } catch (error) {
       setWrong(

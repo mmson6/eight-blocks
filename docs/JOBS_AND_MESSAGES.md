@@ -195,7 +195,7 @@ All of them are emails first. A notice on the phone comes with the app, and only
 | 5.26 | License runs out soon | 30 days and 7 days before the food license ends | No | – |
 | 5.33 | License ran out, orders paused | The day after it ended. With other words: the yearly question has no answer, the new agreement is not signed, or we stopped them ourselves (10.8), with our reason | No | – |
 | 5.80 | To the roastery: is this still right? | The first Monday of January. Again after 10 days without an answer | No | – |
-| 5.27 | Trial ending | 30 days before a trial or the time as an early partner ends. With other words: a fee goes up or down (10.8), or the agreement changes, with what is different | No | – |
+| 5.27 | Trial ending | 30 days before a trial or the time as an early partner ends. With other words: a fee goes up or down (10.8, 10.13), a higher fee does not come after all, the agreement changes, with what is different, or that change is taken back (10.13) | No | – |
 | 5.31 | Tax form ready | The first working day of February, if the law wants a form | No | – |
 | 5.69 | Your own store changed | The own store changed. In the morning, only when something changed | Yes, with the nightly look | – |
 

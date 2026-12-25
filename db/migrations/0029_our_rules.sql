@@ -1,0 +1,112 @@
+-- 0029_our_rules.sql
+-- The rules that we set ourselves: fees, the agreement, the discount, cities, taxes and switches (Web 10.13 to 10.17, 10.22).
+
+-- ---- Fees ------------------------------------------------------------------------------------------------------
+-- The rates of a plan that a shop has never change (0005). A new rate is a new row with a first day, and it carries on the
+-- name of the one before: "standard" stays "standard". Whoever has a plan pays the version that counts on the day of the order.
+alter table fee_plan add column family text;
+update fee_plan set family = code;
+alter table fee_plan alter column family set not null;
+alter table fee_plan add column starts_at timestamptz;   -- empty: it was there from the beginning
+alter table fee_plan add column told_at timestamptz;     -- our letter to every shop on it
+alter table fee_plan add column added_by text;
+create unique index fee_plan_first_idx on fee_plan (family) where starts_at is null;
+create unique index fee_plan_version_idx on fee_plan (family, starts_at);
+
+create function fee_plan_on(plan uuid, at timestamptz) returns uuid
+  language sql stable
+  set search_path = public, pg_temp
+  as $$
+    select v.id from fee_plan p join fee_plan v on v.family = p.family
+    where p.id = plan and coalesce(v.starts_at, '-infinity') <= at
+    order by v.starts_at desc nulls last limit 1
+  $$;
+
+create or replace function fees_rise_with_notice() returns trigger
+  language plpgsql
+  set search_path = public, pg_temp
+  as $$
+declare
+  -- The day on which something changes: this plan starts, or it ends sooner than we had said.
+  ends_sooner constant boolean := tg_op = 'UPDATE' and new.ends_at < coalesce(old.ends_at, 'infinity');
+  on_day      constant timestamptz := case when ends_sooner then new.ends_at else new.starts_at end;
+  this_plan   constant uuid := fee_plan_on(new.fee_plan_id, on_day);
+  other_plan  uuid;
+begin
+  select fee_plan_on(coalesce(
+    (select a.fee_plan_id from roastery_fee_assignment a
+      where a.roastery_id = new.roastery_id and a.id <> new.id and a.starts_at <= on_day
+        and (a.ends_at is null or a.ends_at > on_day)
+      order by a.starts_at desc limit 1),
+    (select p.id from fee_plan p where p.family = 'standard' and p.starts_at is null)), on_day) into other_plan;
+  if (new.told_at is null or on_day < new.told_at + interval '30 days')
+     and exists (select 1 from roastery_agreement g where g.roastery_id = new.roastery_id)
+     and (ends_sooner and fee_is_dearer(other_plan, this_plan)
+          or not ends_sooner and fee_is_dearer(this_plan, other_plan))
+  then
+    raise exception 'A higher fee starts 30 days after the shop was told' using errcode = 'check_violation';
+  end if;
+  return new;
+end $$;
+
+-- The same for a new version of a plan. Checked at the end of the transaction, when its rates are there.
+create function plan_rises_with_notice() returns trigger
+  language plpgsql
+  set search_path = public, pg_temp
+  as $$
+declare
+  before uuid;
+begin
+  if new.starts_at is null then return null; end if;
+  select v.id into before from fee_plan v
+    where v.family = new.family and v.id <> new.id and coalesce(v.starts_at, '-infinity') < new.starts_at
+    order by v.starts_at desc nulls last limit 1;
+  if fee_is_dearer(new.id, before)
+     and (new.told_at is null or new.starts_at < new.told_at + interval '30 days') then
+    raise exception 'A higher fee starts 30 days after the shops were told' using errcode = 'check_violation';
+  end if;
+  return null;
+end $$;
+create constraint trigger plan_rises_with_notice after insert or update on fee_plan
+  deferrable initially deferred for each row execute function plan_rises_with_notice();
+
+create or replace function fee_rule_stays() returns trigger
+  language plpgsql
+  set search_path = public, pg_temp
+  as $$
+declare
+  p fee_plan;
+begin
+  select * into p from fee_plan where id = old.fee_plan_id;
+  -- One that we have announced, and take back before its first day.
+  if tg_op = 'DELETE' and p.starts_at > now() then return old; end if;
+  if exists (select 1 from roastery_fee_assignment a join fee_plan x on x.id = a.fee_plan_id where x.family = p.family)
+     or exists (select 1 from roastery_agreement g join fee_plan x on x.id = g.fee_plan_id where x.family = p.family)
+     or (p.family = 'standard' and exists (select 1 from roastery_agreement))
+  then
+    raise exception 'A shop has these rates. Make a new version with a first day' using errcode = 'check_violation';
+  end if;
+  return case when tg_op = 'DELETE' then old else new end;
+end $$;
+
+-- Under the same name every change had its letter. Under another name it is another plan.
+create or replace function opens_on_signed_plan() returns trigger
+  language plpgsql
+  set search_path = public, pg_temp
+  as $$
+declare
+  signed_plan uuid;
+  plan_now    uuid;
+begin
+  select g.fee_plan_id into signed_plan from roastery_agreement g
+    where g.roastery_id = new.id order by g.signed_at desc limit 1;
+  select coalesce(
+    (select a.fee_plan_id from roastery_fee_assignment a
+      where a.roastery_id = new.id order by a.starts_at desc limit 1),
+    (select p.id from fee_plan p where p.family = 'standard' and p.starts_at is null)) into plan_now;
+  if (select a.family <> b.family from fee_plan a, fee_plan b where a.id = plan_now and b.id = signed_plan)
+     and fee_is_dearer(plan_now, signed_plan) then
+    raise exception 'This shop signed a cheaper fee plan' using errcode = 'check_violation';
+  end if;
+  return new;
+end $$;
