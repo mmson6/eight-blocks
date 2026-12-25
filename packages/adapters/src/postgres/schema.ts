@@ -1502,6 +1502,7 @@ export interface PromoRuleTable {
   starts_at: Generated<Date>;
   ends_at: Date | null;
   market_id: string | null;
+  added_by: string | null;
 }
 
 export interface ReceiptTable {

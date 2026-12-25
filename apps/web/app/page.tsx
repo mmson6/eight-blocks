@@ -139,7 +139,9 @@ export default async function HomePage() {
         <Section
           title={known ? "Roasters near you" : near ? `Roasters near ${near}` : `Roasters in ${city}`}
           {...(known
-            ? { sub: "Your first order at each new roaster is $3.00 off." }
+            ? page.firstOrderCents
+              ? { sub: `Your first order at each new roaster is ${w.usd(page.firstOrderCents)} off.` }
+              : {}
             : near
               ? {}
               : { sub: "Who takes orders here comes first, by the next roast." })}

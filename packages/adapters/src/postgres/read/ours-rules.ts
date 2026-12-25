@@ -123,5 +123,59 @@ export function makeOursRulePages({ database, clock, secrets }: OursPageDeps) {
           shops: names,
         };
       }),
+
+    // ---- 10.14 The first-order discount ---------------------------------------------------------------------------
+
+    discount: () =>
+      read(async (trx, at) => {
+        const versions = await makeTx(trx, { kind: "system" }, clock, secrets).ourDiscounts.running(at);
+        const shown = versions.map((v) => ({
+          amountCents: v.amount as number,
+          onlyOurCustomers: v.onlyOurCustomers,
+          atMostOurFee: v.atMostOurFee,
+          from: dayOf(v.startsAt),
+          until: v.endsAt && addDays(dayOf(v.endsAt), -1),
+          isComing: v.startsAt > at,
+        }));
+        const since = new Date(at.getTime() - 30 * 86_400_000);
+        // A person who is new by account and email, and whose card or address has bought there before. Cost and commission come
+        // from the books, so what was given back is out of both.
+        const { rows } = await sql<{ used: number; cost: number; commission: number; blocked: number }>`
+          with had as (
+            select p.order_id from promo_redemption p join orders o on o.id = p.order_id
+            where o.placed_at >= ${since} and not o.is_test and o.status <> 'draft' and p.given_back_at is null
+          ), booked as (
+            select a.code, s.amount_cents from posting s
+            join account a on a.id = s.account_id
+            join journal_entry e on e.id = s.journal_entry_id
+            join had on had.order_id = e.order_id
+            where a.code in ('promo_expense', 'commission_revenue')
+          )
+          select (select count(*)::int from had) as used,
+                 (select coalesce(sum(amount_cents), 0)::int from booked where code = 'promo_expense') as cost,
+                 (select coalesce(-sum(amount_cents), 0)::int from booked where code = 'commission_revenue') as commission,
+                 (select count(*)::int from orders o join checkout c on c.id = o.checkout_id
+                  where o.placed_at >= ${since} and not o.is_test and o.status <> 'draft'
+                    and o.replaces_order_id is null and o.acquisition = 'platform' and o.order_seq = 'repeat'
+                    and not exists (
+                      select 1 from orders x join checkout y on y.id = x.checkout_id
+                      where x.roastery_id = o.roastery_id and x.id <> o.id and x.placed_at <= o.placed_at
+                        and x.status <> 'draft' and (y.user_id = c.user_id or y.guest_email = c.guest_email))) as blocked`.execute(
+          trx,
+        );
+        const off = await trx
+          .selectFrom("switch")
+          .select("enabled")
+          .where("key", "=", "first_order_discount")
+          .executeTakeFirst();
+        return {
+          today: dayOf(at),
+          now: shown.find((v) => !v.isComing) ?? null,
+          next: shown.find((v) => v.isComing) ?? null,
+          /** The switch for a bad day is off, so nobody gets it, whatever stands here (Web 10.22). */
+          isSwitchedOff: off?.enabled === false,
+          last30: rows[0] ?? { used: 0, cost: 0, commission: 0, blocked: 0 },
+        };
+      }),
   };
 }

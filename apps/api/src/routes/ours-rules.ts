@@ -5,8 +5,11 @@ import {
   changeFeePlan,
   deleteFeePlan,
   done,
+  getOurDiscount,
   getOurFees,
   sendAgreementText,
+  setOurDiscount,
+  stopOurDiscount,
   takeAgreementBack,
   takeFeeBack,
   tryOrder,
@@ -73,6 +76,34 @@ export function oursRuleRoutes(open: Open, app: App) {
   );
   open(takeAgreementBack, async (call) => {
     await fees.takeAgreementBack(oneOfUs(call), call.params.version, call.body.because);
+    return done;
+  });
+
+  // ---- 10.14 ----
+  open(getOurDiscount, async () => {
+    const { last30, ...page } = await pages.discount();
+    return {
+      ...page,
+      last30: {
+        used: last30.used,
+        blocked: last30.blocked,
+        costCents: last30.cost,
+        commissionCents: last30.commission,
+      },
+    };
+  });
+  open(setOurDiscount, async (call) => {
+    const { amountCents, from, until, ...rules } = call.body;
+    await app.ourDiscount.set(oneOfUs(call), {
+      ...rules,
+      amount: cents(amountCents),
+      from: from as PlainDate | null,
+      until: until as PlainDate | null,
+    });
+    return done;
+  });
+  open(stopOurDiscount, async (call) => {
+    await app.ourDiscount.stop(oneOfUs(call));
     return done;
   });
 }

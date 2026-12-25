@@ -4,17 +4,22 @@ import {
   changeFeePlan,
   deleteFeePlan,
   getAgreement,
+  getOurDiscount,
   getOurFees,
   getWork,
+  home,
   lookAtFees,
   pathOf,
   sendAgreementText,
+  setOurDiscount,
   setShopPlan,
   signAgreement,
+  stopOurDiscount,
   takeAgreementBack,
   takeFeeBack,
   tryOrder,
 } from "@hereabouts/contracts";
+import { sql } from "kysely";
 import { afterEach, beforeEach, describe, expect, it } from "vitest";
 import { adminUrl, type StageForTest, startStage } from "./harness";
 
@@ -171,6 +176,85 @@ describe.skipIf(!adminUrl)("our own pages, the rules", () => {
         keepsRates: true,
       });
       expect((await mike.ask(deleteFeePlan, { params: { family: "standard" } })).details.why).toBe("used");
+    });
+  });
+
+  describe("the discount on a first order", () => {
+    const terms = { amountCents: 300, onlyOurCustomers: true, atMostOurFee: true, from: null, until: null };
+    const offOf = async (number: string) =>
+      (
+        await stage.world.db
+          .selectFrom("orders")
+          .select("discount_cents")
+          .where("number", "=", number)
+          .executeTakeFirstOrThrow()
+      ).discount_cents;
+    let people = 0;
+    const buy = async (email = `new${++people}@example.com`) =>
+      (await stage.given.order({ email, lines: [{ coffee: GUJI }] })).number;
+
+    it("says what counts, and what it cost us in 30 days", async () => {
+      const jamie = await stage.us("jamie");
+      expect((await jamie.call(getOurDiscount, {})).now).toMatchObject({
+        ...terms,
+        from: expect.any(String),
+        until: null,
+      } as object);
+      const first = await buy("rae@example.com");
+      await buy("rae@example.com");
+      expect(await offOf(first)).toBe(300);
+      const { last30 } = await jamie.call(getOurDiscount, {});
+      // A second order is no first one, and nobody tried to make it look like one.
+      expect(last30).toEqual({ used: 1, costCents: 300, commissionCents: 440, blocked: 0 });
+      // Somebody with a new email, whose card was known: at the checkout this became a repeat order.
+      const again = await buy("somebody@example.com");
+      await stage.world.run(sql`update orders set order_seq = 'repeat' where number = ${again}`);
+      expect((await jamie.call(getOurDiscount, {})).last30.blocked).toBe(1);
+      expect((await jamie.ask(stopOurDiscount, {})).status).toBe(403);
+    });
+
+    it("takes another amount from today, for new bags only", async () => {
+      const mike = await stage.us();
+      const before = await buy();
+      await mike.call(setOurDiscount, { body: { ...terms, amountCents: 350, until: "2027-04-30" } });
+      expect(await offOf(await buy())).toBe(350);
+      expect(await offOf(before)).toBe(300);
+      expect((await stage.browser().call(home, { query: {} })).firstOrderCents).toBe(350);
+      expect((await mike.call(getOurDiscount, {})).now).toMatchObject({
+        amountCents: 350,
+        from: "2027-04-15",
+        until: "2027-04-30",
+      });
+      // Only the last day is another one, so it is the same row.
+      await mike.call(setOurDiscount, { body: { ...terms, amountCents: 350, until: "2027-04-16" } });
+      await stage.given.clock({ to: "2027-04-17T15:00:00Z" });
+      expect(await offOf(await buy())).toBe(0);
+      expect((await (await stage.us()).call(getOurDiscount, {})).now).toBeNull();
+    });
+
+    it("starts on the day we name, and stops at once", async () => {
+      const mike = await stage.us();
+      await mike.call(setOurDiscount, { body: { ...terms, amountCents: 200, from: "2027-04-20" } });
+      expect(await mike.call(getOurDiscount, {})).toMatchObject({
+        now: { amountCents: 300, until: "2027-04-19" },
+        next: { amountCents: 200, from: "2027-04-20" },
+      });
+      expect(await offOf(await buy())).toBe(300);
+      await stage.given.clock({ to: "2027-04-20T15:00:00Z" });
+      expect(await offOf(await buy())).toBe(200);
+      const later = await stage.us();
+      await later.call(stopOurDiscount, {});
+      expect(await offOf(await buy())).toBe(0);
+      expect((await stage.browser().call(home, { query: {} })).firstOrderCents).toBeNull();
+      expect((await later.ask(stopOurDiscount, {})).code).toBe("changed_meanwhile");
+      const wrong = await later.ask(setOurDiscount, {
+        body: { ...terms, from: "2027-05-01", until: "2027-04-25" },
+      });
+      expect(wrong.details.field).toBe("until");
+      expect((await log()).map(([what, after]) => [what, (after as { active: boolean }).active])).toEqual([
+        ["discount", true],
+        ["discount", false],
+      ]);
     });
   });
 

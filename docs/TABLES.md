@@ -219,7 +219,7 @@ Made by `pnpm --filter @hereabouts/adapters schema` from `db/migrations`. Do not
 
 **promo_redemption**: **id**= uuid, promo_rule_id →promo_rule, order_id →orders, roastery_id →roastery, user_id? text, email? citext, card_fingerprint? text, shipping_address_hash? text, amount_cents int4, created_at= timestamptz, given_back_at? timestamptz
 
-**promo_rule**: **id**= uuid, code text, kind first_order_at_roastery, amount_cents? int4, percent_bps? int4, funded_by= platform/roastery/split, requires_platform_first_order= bool, cap_to_platform_fee= bool, display= instant/shipping_credit/points, roastery_id? →roastery, active= bool, starts_at= timestamptz, ends_at? timestamptz, market_id? →market
+**promo_rule**: **id**= uuid, code text, kind first_order_at_roastery, amount_cents? int4, percent_bps? int4, funded_by= platform/roastery/split, requires_platform_first_order= bool, cap_to_platform_fee= bool, display= instant/shipping_credit/points, roastery_id? →roastery, active= bool, starts_at= timestamptz, ends_at? timestamptz, market_id? →market, added_by? text
 
 **receipt**: **id**= uuid, roastery_id →roastery, file_key text, came_by photo/email/upload, from_whom? text, was_read= jsonb, status= waiting/used/not_a_cost, keep_until date, created_at= timestamptz
 

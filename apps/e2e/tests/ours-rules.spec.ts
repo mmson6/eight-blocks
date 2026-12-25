@@ -103,3 +103,23 @@ test("a helper reads the fees and changes nothing", async ({ page, given, stand 
   await expect(page.getByRole("button", { name: "New plan" })).toHaveCount(0);
   await expect(page.getByRole("button", { name: "New version" })).toHaveCount(0);
 });
+
+test("the discount on a first order: another amount, then off", async ({ page, given, stand, see }) => {
+  await workAsUs(page, given, stand.url, "/discounts");
+  await expect(page.getByText(/^\$3\.00 off since/)).toBeVisible();
+  await see("10.14");
+  await page.getByLabel("Amount off").fill("4");
+  // Another amount is another start. The first possible day stands there.
+  await expect(page.getByLabel("Starts")).toHaveValue("2027-04-15");
+  await page.getByLabel("Ends (optional)").fill("2027-04-10");
+  await press(page, "Save");
+  await expect(page.getByText("It would end before it starts.")).toBeVisible();
+  await page.getByLabel("Ends (optional)").fill("2027-05-31");
+  await press(page, "Save");
+  await expect(
+    page.getByText("$4.00 off since Apr 15, until May 31. We pay it, not the roaster."),
+  ).toBeVisible();
+  await press(page, "Turn it off");
+  await expect(page.getByText("Nobody gets a discount today. We pay it, not the roaster.")).toBeVisible();
+  await expect(page.getByRole("button", { name: "Turn it on" })).toBeVisible();
+});

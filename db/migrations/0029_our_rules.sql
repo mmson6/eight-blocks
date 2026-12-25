@@ -110,3 +110,12 @@ begin
   end if;
   return new;
 end $$;
+
+-- ---- The first-order discount -----------------------------------------------------------------------------------
+-- What somebody was given is worked out again when a bag of theirs is replaced, so a row that has counted stays as it was.
+-- Another amount is another row that begins where the one before ends.
+alter table promo_rule add column added_by text;
+alter table promo_rule add constraint promo_rule_ends_after check (ends_at is null or ends_at >= starts_at);
+alter table promo_rule add constraint promo_rule_one_at_a_time
+  exclude using gist (tstzrange(starts_at, ends_at) with &&)
+  where (active and kind = 'first_order_at_roastery' and market_id is null and roastery_id is null);

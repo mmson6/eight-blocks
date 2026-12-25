@@ -169,3 +169,61 @@ export const takeAgreementBack = endpoint({
   body: z.object({ because: Because }),
   answer: Done,
 });
+
+// ---- 10.14 The discount on a first order ------------------------------------------------------------------------------
+
+const Discount = z.object({
+  amountCents: Cents,
+  /** Not on a shop's own customers, because we earn nothing there. */
+  onlyOurCustomers: z.boolean(),
+  /** Never more than our commission on that order. */
+  atMostOurFee: z.boolean(),
+});
+
+export const getOurDiscount = endpoint({
+  id: "getOurDiscount",
+  method: "GET",
+  path: "/v1/admin/discount",
+  door: "us",
+  what: "The discount on a first order at a roaster: what counts now, what comes, and what it cost us in 30 days.",
+  answer: z.object({
+    today: Day,
+    now: Discount.extend({ from: Day, until: Day.nullable() }).nullable(),
+    next: Discount.extend({ from: Day, until: Day.nullable() }).nullable(),
+    /** Off for a bad day (10.22), whatever stands here. */
+    isSwitchedOff: z.boolean(),
+    last30: z.object({
+      used: z.number(),
+      costCents: Cents,
+      commissionCents: Cents,
+      /** Somebody with a new account, whose card or address has bought there before. */
+      blocked: z.number(),
+    }),
+  }),
+});
+export type OurDiscountPage = z.infer<typeof getOurDiscount.answer>;
+
+export const setOurDiscount = endpoint({
+  id: "setOurDiscount",
+  method: "PUT",
+  path: "/v1/admin/discount",
+  door: "us_everything",
+  what: "On, at this amount, from this day until this one. Orders from before keep what they got.",
+  body: Discount.extend({
+    amountCents: Cents.min(1).max(2000),
+    /** null: from now on. */
+    from: Day.nullable(),
+    /** The last day. null: until we say so. */
+    until: Day.nullable(),
+  }),
+  answer: Done,
+});
+
+export const stopOurDiscount = endpoint({
+  id: "stopOurDiscount",
+  method: "POST",
+  path: "/v1/admin/discount/stop",
+  door: "us_everything",
+  what: "Off from now on. A checkout that is open keeps what stood there.",
+  answer: Done,
+});

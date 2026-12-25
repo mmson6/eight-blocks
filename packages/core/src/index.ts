@@ -181,6 +181,7 @@ export * from "./use-cases/orders/moving";
 export * from "./use-cases/orders/refunds";
 export * from "./use-cases/orders/shop";
 export * from "./use-cases/ours/boxes";
+export * from "./use-cases/ours/discount";
 export * from "./use-cases/ours/disputes";
 export * from "./use-cases/ours/fees";
 export * from "./use-cases/ours/letters";

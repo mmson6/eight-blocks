@@ -110,6 +110,8 @@ export const home = endpoint({
     week: z.array(CoffeeCard),
     roasters: z.array(RoasterLine),
     roastersInAll: z.number(),
+    /** What a first order at a roaster takes off, if we give anything these days. */
+    firstOrderCents: Cents.nullable(),
   }),
 });
 export type Home = z.infer<typeof home.answer>;

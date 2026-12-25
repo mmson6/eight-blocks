@@ -281,6 +281,7 @@ export function makeShopPages({ database: db, clock, fileUrl }: ReadShopDeps) {
             .slice(0, from ? 4 : 3)
             .map(bare),
           roastersInAll: all.length,
+          firstOrderCents: await firstOrderIn(trx, market.id),
         };
       }),
 
@@ -288,10 +289,6 @@ export function makeShopPages({ database: db, clock, fileUrl }: ReadShopDeps) {
     how: (slug: string | undefined) =>
       open({ kind: "visitor" }, async (trx) => {
         const market = await marketOf(trx, slug);
-        const store = shoppingStore(trx, now);
-        const rule = (await store.isOff("first_order_discount"))
-          ? undefined
-          : (await store.discountRules([market.id], now())).get(market.id);
         const { shipping_regions } = await trx
           .selectFrom("market")
           .select("shipping_regions")
@@ -306,7 +303,7 @@ export function makeShopPages({ database: db, clock, fileUrl }: ReadShopDeps) {
         return {
           market: marketName(market),
           shipsTo: [...shipping_regions],
-          firstOrderCents: rule?.amount ?? null,
+          firstOrderCents: await firstOrderIn(trx, market.id),
           example: next
             ? {
                 name: next.c.name,
@@ -991,6 +988,13 @@ export function makeShopPages({ database: db, clock, fileUrl }: ReadShopDeps) {
         return c ? [{ coffee: card(c), boughtOn: r.bought_on }] : [];
       })
       .slice(0, 2);
+  }
+
+  /** What a first order takes off in this city, for everybody who reads about it. */
+  async function firstOrderIn(trx: Scoped, marketId: string): Promise<number | null> {
+    const store = shoppingStore(trx, now);
+    if (await store.isOff("first_order_discount")) return null;
+    return (await store.discountRules([marketId], now())).get(marketId)?.amount ?? null;
   }
 
   /** The $3.00 stand on the page only for somebody who would get them. */

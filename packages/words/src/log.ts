@@ -188,9 +188,16 @@ export function didWhat({ what, before, after }: LogLineLike): string {
       );
     }
     case "discount":
-      if (typeof a.active === "boolean" && Object.keys(a).length === 1)
-        return a.active ? "turned on" : "turned off";
-      return `changed${a.amountCents ? ` to ${cents(a.amountCents)}` : ""}`;
+      if (a.active === false) return "turned off";
+      return comma(
+        b.amountCents
+          ? a.amountCents === b.amountCents
+            ? null
+            : `now ${cents(a.amountCents)}`
+          : `turned on, ${cents(a.amountCents)}`,
+        a.from ? `from ${monthDay(text(a.from))}` : null,
+        a.until ? `until ${monthDay(text(a.until))}` : "with no last day",
+      );
     case "points_rules":
       return "rules changed";
     case "agreement_added":
