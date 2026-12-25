@@ -19,6 +19,7 @@ const numbers: Actor = { kind: "numbers" };
 const user = (userId: string): Actor => ({ kind: "user", userId });
 
 const NUMBER_TABLES = [
+  "business_file",
   "numbers_setting",
   "place_rate",
   "coffee_not_sold",

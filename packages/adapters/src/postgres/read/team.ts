@@ -2,9 +2,11 @@ import {
   type AlertTopic,
   addDays,
   DETAILS_ANSWER_DAYS,
+  hearsAtFirst,
   leavingDates,
   licenseOf,
   localTime,
+  mayHear,
   NotFound,
   type PlainDate,
   plainDate,
@@ -19,8 +21,6 @@ import type { At, WorkPageDeps } from "./work";
 
 // The team, what each of them hears, and the pages of leaving and of the yearly question (Web 9.4, 9.6, 9.7, 9.9, 6.22).
 
-/** Everything is on until somebody switches it off, except one email a day and two lines of the Monday review. */
-const OFF_AT_FIRST: readonly AlertTopic[] = ["new_orders_daily", "regular_quiet", "green_price"];
 const TOPICS: readonly AlertTopic[] = [
   "new_order_each",
   "new_orders_daily",
@@ -139,8 +139,11 @@ export function makeTeamPages({ database, clock, secrets }: WorkPageDeps) {
             me: p.id === me(at),
           })),
           alerts: Object.fromEntries(
-            TOPICS.map((t) => [t, alerts.find((a) => a.topic === t)?.enabled ?? !OFF_AT_FIRST.includes(t)]),
-          ) as Record<AlertTopic, boolean>,
+            TOPICS.filter((t) => mayHear(t, at.role)).map((t) => [
+              t,
+              alerts.find((a) => a.topic === t)?.enabled ?? hearsAtFirst(t, at.role),
+            ]),
+          ) as Partial<Record<AlertTopic, boolean>>,
           invites: invites.map((i) => ({
             id: i.id,
             email: i.email,

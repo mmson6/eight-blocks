@@ -23,6 +23,16 @@ export function teamStore(trx: Scoped, who: Who): Team {
   };
 
   return {
+    async roleOf(shopId, userId) {
+      const row = await trx
+        .selectFrom("roastery_member")
+        .select("role")
+        .where("roastery_id", "=", shopId)
+        .where("user_id", "=", userId)
+        .executeTakeFirst();
+      return row?.role ?? null;
+    },
+
     member: (shopId, userId) =>
       asOwner(shopId, async () => {
         const m = await trx

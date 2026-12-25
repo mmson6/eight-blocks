@@ -68,3 +68,182 @@ export function storeChanged(d: {
     ],
   };
 }
+
+/** 5.12 for whoever wants one email a day. */
+export function ordersOfTheDay(d: {
+  readonly orders: readonly {
+    readonly name: string;
+    readonly bags: number;
+    /** null: from the shelf. */
+    readonly roastOn: string | null;
+    readonly get: "pickup" | "shipping";
+  }[];
+  readonly receivesCents: number;
+  readonly today: string;
+  readonly todayUrl: string;
+  readonly settingsUrl: string;
+}): Mail {
+  const n = d.orders.length;
+  const many = `${w.sentence(w.numberWord(n))} new ${n === 1 ? "order" : "orders"}`;
+  const shown = d.orders.slice(0, 12);
+  return {
+    subject: `${many} today`,
+    blocks: [
+      { title: `${many} today.` },
+      {
+        facts: [
+          ...shown.map(
+            (o) =>
+              [
+                w.shortName(o.name),
+                `${w.count(o.bags, "bag")} ${o.roastOn ? `for ${w.weekdayName(o.roastOn)}’s roast` : "from your shelf"}, ${o.get === "pickup" ? "pickup" : "by mail"}`,
+              ] as const,
+          ),
+          ...(n > shown.length ? [["And", w.count(n - shown.length, "more order")] as const] : []),
+          ["You receive", w.usd(d.receivesCents)] as const,
+        ],
+      },
+      { button: "Open today", to: d.todayUrl },
+    ],
+    foot: `Rather an email for each order? [Change it](${d.settingsUrl})`,
+  };
+}
+
+/** 5.39. Two of them at most, and only when nothing happened for some days. */
+export function stepsLeft(d: {
+  readonly left: readonly w.SetupStepWord[];
+  readonly asked: number;
+  readonly url: string;
+}): Mail {
+  const asked =
+    d.asked > 0
+      ? [{ text: `${w.count(d.asked, "person", "people")} already asked to be told when you open.` }]
+      : [];
+  if (d.left.length === 0) {
+    return {
+      subject: "Only the day is missing",
+      blocks: [
+        { title: "Everything is there." },
+        { text: "Choose the day you open. We look at your page once, and then people can order." },
+        ...asked,
+        { button: "Choose a day", to: d.url },
+      ],
+    };
+  }
+  const title = `${w.sentence(w.numberWord(d.left.length))} ${d.left.length === 1 ? "step" : "steps"} left`;
+  return {
+    subject: title,
+    blocks: [
+      { title: `${title}.` },
+      { facts: d.left.map((s) => [w.SETUP_STEPS[s].name, w.setupMinutes(s)] as const) },
+      ...asked,
+      { button: "Finish", to: d.url },
+    ],
+  };
+}
+
+/** 5.27. Thirty days before a trial or the time as an early partner ends, or a fee goes up. */
+export function feeChanges(d: {
+  readonly plan: "trial" | "partner" | "other";
+  /** The last day on today's rates, and the first one on the new ones. */
+  readonly lastDay: string;
+  readonly firstDay: string;
+  readonly rates: { readonly first: number; readonly repeat: number; readonly own: number };
+  /** The new plan ends too, on this day, and then a first order costs this. */
+  readonly after: { readonly lastDay: string; readonly first: number } | null;
+  readonly today: string;
+  readonly calculatorUrl: string;
+  readonly noticeUrl: string;
+}): Mail {
+  const last = w.monthDay(d.lastDay);
+  const title = {
+    trial: `Your free trial ends on ${last}`,
+    partner: `Your time as an early partner ends on ${last}`,
+    other: `Your fees change on ${w.monthDay(d.firstDay)}`,
+  }[d.plan];
+  const first = `${w.percent(d.rates.first)} on a customer’s first order${
+    d.after
+      ? `, as an early partner until ${w.monthDay(d.after.lastDay)}, then ${w.percent(d.after.first)}`
+      : " that we bring"
+  }`;
+  const own = d.rates.own === 0 ? "nothing" : w.percent(d.rates.own);
+  return {
+    subject: title,
+    blocks: [
+      { title: `${title}.` },
+      {
+        text: `From ${w.monthDay(d.firstDay)}: ${first}, ${w.percent(d.rates.repeat)} on repeat orders, and ${own} on your own customers. Orders before that day keep today’s rate.`,
+      },
+      { button: "See what you would keep", to: d.calculatorUrl, quiet: true },
+      {
+        small: `Not for you? [Give notice](${d.noticeUrl}) before ${w.monthDay(d.firstDay)}, and today’s rate stays until your last order.`,
+      },
+    ],
+  };
+}
+
+/** 5.31 */
+export function taxFormReady(d: { readonly year: number; readonly url: string }): Mail {
+  return {
+    subject: `Your 1099-K for ${d.year} is ready`,
+    blocks: [
+      { title: "Your 1099-K is ready." },
+      {
+        text: `Stripe made it and sent it to you. It shows the total customers paid you in ${d.year} before fees. The yearly statement next to it shows the fees, so your accountant can match the two.`,
+      },
+      { button: "Open the yearly statement", to: d.url },
+    ],
+  };
+}
+
+/** 5.14. To the public address of a page without orders, once a month. */
+export function howManyLooked(d: {
+  readonly shop: string;
+  /** "2027-03-01" */
+  readonly month: string;
+  readonly looked: number;
+  readonly website: number;
+  readonly asked: number;
+  readonly pageUrl: string;
+  /** Claimed: nobody has to claim it any more. */
+  readonly next: { readonly label: "Claim it" | "Take orders here"; readonly url: string };
+  readonly removeUrl: string;
+}): Mail {
+  const month = w.monthName(d.month);
+  return {
+    subject: `${w.count(d.looked, "person", "people")} looked at your page in ${month}`,
+    blocks: [
+      { title: `${d.shop}, ${month} ${d.month.slice(0, 4)}` },
+      {
+        facts: [
+          ["People who viewed your page", String(d.looked)],
+          ["Went to your website", String(d.website)],
+          ["Asked to be told when they can order here", String(d.asked)],
+        ],
+      },
+      {
+        text:
+          d.next.label === "Claim it"
+            ? "Your page on Hereabouts is free. Claim it to fix the hours or add photos. Turn on orders when you want to."
+            : "Your page on Hereabouts is free. Turn on orders when you want to.",
+      },
+      { button: "See your page", to: d.pageUrl },
+      { button: d.next.label, to: d.next.url, quiet: true },
+    ],
+    why: "We send this once a month to the address on your website.",
+    foot: `Do you not want a page here? [Remove my page](${d.removeUrl})`,
+  };
+}
+
+/** 5.40 */
+export function pageRemoved(d: { readonly shop: string }): Mail {
+  return {
+    subject: "We removed your page",
+    blocks: [
+      { title: "Your page is removed." },
+      {
+        text: `${d.shop} no longer appears on Hereabouts. We keep the name on a private list so we do not add it again by mistake.`,
+      },
+    ],
+  };
+}

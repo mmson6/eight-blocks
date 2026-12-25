@@ -1,0 +1,193 @@
+import type { PlainDate, Question, Telling } from "@hereabouts/core";
+import { sql } from "kysely";
+import type { Scoped } from "../actor";
+import { loadMenu } from "../menu";
+import { asSystem } from "../roles";
+
+/**
+ * Orders that somebody paid for, with the address of whoever paid. An account and a guest with the same address are one
+ * person here, as they are in a mailbox.
+ */
+const BOUGHT = sql`(
+  select o.id, o.roastery_id, o.roast_id, o.status, o.is_test, o.fulfilled_at, o.replaces_order_id,
+         o.replaces_report_id, lower(coalesce(u.email, c.guest_email)) as email
+  from orders o
+  join checkout c on c.id = o.checkout_id
+  left join auth_user u on u.id = c.user_id
+  where o.status not in ('draft', 'cancelled')
+)`;
+
+export function tellingStore(trx: Scoped, now: () => Date): Telling {
+  const rowsOf = <T>(query: ReturnType<typeof sql<T>>): Promise<T[]> =>
+    asSystem(trx, async () => (await query.execute(trx)).rows);
+
+  return {
+    markets: () =>
+      rowsOf(sql<{ id: string; timeZone: string }>`
+        select id, timezone as "timeZone" from market where status = 'live' order by created_at`),
+
+    menu: (marketId) => asSystem(trx, () => loadMenu(trx, now(), { marketId })),
+
+    roastDays: async (marketId) => {
+      const rows = await rowsOf(sql<{ id: string; days: number }>`
+        select s.roastery_id as id, count(distinct s.weekday)::int as days
+        from roast_schedule s join roastery r on r.id = s.roastery_id
+        where r.market_id = ${marketId}
+        group by 1`);
+      return new Map(rows.map((r) => [r.id, r.days]));
+    },
+
+    followers: (marketId) =>
+      rowsOf(sql`
+        with f as (
+          select lower(u.email) as email, x.roastery_id, x.created_at, x.roast_days, x.new_coffee
+          from roastery_follow x join auth_user u on u.id = x.user_id
+          union all
+          -- Without an account it was "Hear before each roast" and nothing else (Web 1.12).
+          select lower(e.email::text), e.roastery_id, e.created_at, true, false
+          from email_follow e
+          where not exists (select 1 from roastery_follow x join auth_user u on u.id = x.user_id
+                            where u.email = e.email::text and x.roastery_id = e.roastery_id)
+        )
+        select f.email, f.roastery_id as "shopId", f.created_at as since,
+          f.roast_days as "roastDays", f.new_coffee as "newCoffee",
+          array(select distinct v.product_id from ${BOUGHT} b
+                join order_item i on i.order_id = b.id join product_variant v on v.id = i.product_variant_id
+                where b.email = f.email and b.roastery_id = f.roastery_id and not b.is_test) as bought,
+          array(select distinct b.roast_id from ${BOUGHT} b
+                where b.email = f.email and b.roastery_id = f.roastery_id and b.roast_id is not null) as "inRoasts"
+        from f join roastery r on r.id = f.roastery_id
+        where r.market_id = ${marketId} and r.takes_orders
+        order by f.created_at`),
+
+    newCoffees: async (marketId, since) => {
+      const rows = await rowsOf(sql<{ id: string; at: Date }>`
+        select p.id, p.published_at as at from product p join roastery r on r.id = p.roastery_id
+        where r.market_id = ${marketId} and p.status = 'published' and p.published_at > ${since}`);
+      return new Map(rows.map((r) => [r.id, r.at]));
+    },
+
+    waiters: async (marketId) => {
+      const rows = await rowsOf(sql<{ id: string; email: string; product: string | null; words: string }>`
+        select w.id, w.email::text as email, w.product_id as product, coalesce(w.query, '') as words
+        from waitlist w
+        left join product p on p.id = w.product_id
+        left join roastery r on r.id = p.roastery_id
+        where w.notified_at is null
+          and ((w.kind = 'product_back' and r.market_id = ${marketId})
+            or (w.kind = 'search_match' and coalesce(w.market_id, ${marketId}) = ${marketId}))
+        order by w.created_at`);
+      return rows.map((r) => ({
+        id: r.id,
+        email: r.email,
+        for: r.product ? { productId: r.product } : { words: r.words },
+      }));
+    },
+
+    opened: (marketId, from, until) =>
+      rowsOf(sql`
+        select r.id as "shopId",
+          array(select lower(n.email::text) from notify_request n join listing l on l.id = n.listing_id
+                where l.roastery_id = r.id
+                union select lower(u.email) from roastery_follow x join auth_user u on u.id = x.user_id
+                where x.roastery_id = r.id
+                union select b.email from ${BOUGHT} b where b.roastery_id = r.id and b.email is not null) as known
+        from roastery r
+        join (select roastery_id, min(starts_at) as at from roastery_fee_assignment group by 1) a
+          on a.roastery_id = r.id
+        where r.market_id = ${marketId} and r.takes_orders
+          and (a.at at time zone r.timezone)::date between ${from} and ${until}
+        order by a.at`),
+
+    wantOpenings: async (marketId) => {
+      // Near them is where they have bought or whom they follow. Of somebody who did neither we know no city.
+      const rows = await rowsOf(sql<{ email: string }>`
+        select lower(u.email) as email
+        from message_preference m
+        join auth_user u on u.id = m.user_id
+        cross join lateral (
+          select array(
+            select r.market_id from roastery_follow f join roastery r on r.id = f.roastery_id where f.user_id = u.id
+            union select r.market_id from orders o join roastery r on r.id = o.roastery_id
+            where o.user_id = u.id and o.status <> 'draft') as markets
+        ) x
+        where m.channel = 'email' and m.topic = 'openings' and m.enabled
+          and (cardinality(x.markets) = 0 or ${marketId} = any (x.markets))`);
+      return rows.map((r) => r.email);
+    },
+
+    newToThem: (marketId, from, until) =>
+      rowsOf<Question>(sql`
+        select distinct on (b.id) b.email, i.id, 'again:' || v.product_id as about, b.id as "orderId"
+        from ${BOUGHT} b
+        join roastery r on r.id = b.roastery_id
+        join order_item i on i.order_id = b.id
+        join product_variant v on v.id = i.product_variant_id
+        join product p on p.id = v.product_id
+        where r.market_id = ${marketId} and p.kind = 'coffee' and b.email is not null
+          and b.status = 'fulfilled' and not b.is_test and b.replaces_order_id is null
+          and (b.fulfilled_at at time zone r.timezone)::date between ${from} and ${until}
+          and not exists (select 1 from problem_report x where x.order_id = b.id)
+          and not exists (select 1 from batch_stop_order x where x.order_id = b.id)
+          -- Once for each coffee. Whoever bought it before or again has answered.
+          and not exists (
+            select 1 from ${BOUGHT} o join order_item oi on oi.order_id = o.id
+            join product_variant ov on ov.id = oi.product_variant_id
+            left join taste_answer t on t.order_item_id = oi.id
+            where o.email = b.email and ov.product_id = v.product_id
+              and (o.id <> b.id or t.order_item_id is not null))
+        order by b.id, p.sort_order, i.id`),
+
+    solved: (marketId, from, until) =>
+      rowsOf<Question>(sql`
+        select b.email, p.id, 'right:' || p.id as about, b.id as "orderId"
+        from problem_report p
+        join ${BOUGHT} b on b.id = p.order_id
+        join roastery r on r.id = b.roastery_id
+        cross join lateral (
+          -- The new bag, once somebody has it. Otherwise the money.
+          select coalesce(
+            (select max(n.fulfilled_at) from orders n where n.replaces_report_id = p.id and n.status = 'fulfilled'),
+            (select max(f.created_at) from refund f where f.problem_report_id = p.id and f.status in ('sent', 'arrived')
+             and not exists (select 1 from orders n where n.replaces_report_id = p.id and n.status <> 'cancelled'))
+          ) as at
+        ) x
+        where r.market_id = ${marketId} and b.email is not null and not b.is_test
+          and p.status in ('approved', 'closed')
+          and (x.at at time zone r.timezone)::date between ${from} and ${until}
+          and not exists (select 1 from support_thread t
+                          where t.problem_report_id = p.id and t.was_all_right is not null)
+        order by x.at`),
+
+    heard: async (who) =>
+      who.length === 0
+        ? []
+        : rowsOf<{ who: string; about: string; shopId: string | null; on: PlainDate }>(sql`
+            select who, about, roastery_id as "shopId", told_on as on from told where who = any (${[...who]})`),
+
+    stops: async (who) =>
+      who.length === 0
+        ? []
+        : rowsOf<{ who: string; topic: string; shopId: string | null }>(sql`
+            select email_hash as who, topic, roastery_id as "shopId" from email_off
+            where email_hash = any (${[...who]})`),
+
+    remember: (told) =>
+      asSystem(trx, async () => {
+        if (told.length === 0) return;
+        await trx
+          .insertInto("told")
+          .values(told.map((t) => ({ who: t.who, about: t.about, roastery_id: t.shopId, told_on: t.on })))
+          .onConflict((c) =>
+            c.columns(["who", "about"]).doUpdateSet((e) => ({ told_on: e.ref("excluded.told_on") })),
+          )
+          .execute();
+      }),
+
+    waitIsOver: (ids, at) =>
+      asSystem(trx, async () => {
+        if (ids.length === 0) return;
+        await trx.updateTable("waitlist").set({ notified_at: at }).where("id", "in", ids).execute();
+      }),
+  };
+}

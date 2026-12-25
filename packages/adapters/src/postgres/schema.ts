@@ -1849,6 +1849,14 @@ export interface SavedAnswerTable {
   updated_at: Generated<Date>;
 }
 
+export interface SetupQuietTable {
+  roastery_id: string;
+  seen: string;
+  since: PlainDate;
+  letters: Generated<number>;
+  last_letter_on: PlainDate | null;
+}
+
 export interface ShelfBagTable {
   id: Generated<string>;
   user_id: string;
@@ -2079,6 +2087,15 @@ export interface TaxFilingTable {
   confirmation: string | null;
 }
 
+export interface TaxFormRuleTable {
+  region: string;
+  from_year: number;
+  above_cents: number;
+  payments: number;
+  source: string;
+  checked_on: PlainDate;
+}
+
 export interface TaxYearTable {
   roastery_id: string;
   year: number;
@@ -2097,6 +2114,13 @@ export interface TimelineNoteTable {
   every_year: Generated<boolean>;
   added_by: string;
   created_at: Generated<Date>;
+}
+
+export interface ToldTable {
+  who: string;
+  about: string;
+  roastery_id: string | null;
+  told_on: PlainDate;
 }
 
 export interface UploadTable {
@@ -2118,6 +2142,7 @@ export interface WaitlistTable {
   email: string;
   created_at: Generated<Date>;
   notified_at: Date | null;
+  market_id: string | null;
 }
 
 export interface WeeklyReviewTable {
@@ -2295,6 +2320,7 @@ export interface DB {
   sales_total: SalesTotalTable;
   saved_address: SavedAddressTable;
   saved_answer: SavedAnswerTable;
+  setup_quiet: SetupQuietTable;
   shelf_bag: ShelfBagTable;
   shipment: ShipmentTable;
   shipping_estimate: ShippingEstimateTable;
@@ -2314,8 +2340,10 @@ export interface DB {
   taste_profile: TasteProfileTable;
   tax_aside: TaxAsideTable;
   tax_filing: TaxFilingTable;
+  tax_form_rule: TaxFormRuleTable;
   tax_year: TaxYearTable;
   timeline_note: TimelineNoteTable;
+  told: ToldTable;
   upload: UploadTable;
   waitlist: WaitlistTable;
   weekly_review: WeeklyReviewTable;

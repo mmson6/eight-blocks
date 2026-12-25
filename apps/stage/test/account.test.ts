@@ -349,7 +349,9 @@ describe.skipIf(!adminUrl)("an account", () => {
   it("leaves nothing of somebody who goes, except amounts", async () => {
     const dana = await stage.customer("Dana Quimby");
     await buy(dana.browser, { card: "card_4242424242426415_keep", keepAddress: true, name: "Dana Quimby" });
-    await dana.browser.call(joinWaitlist, { body: { about: "search_match", words: "gesha" } });
+    await dana.browser.call(joinWaitlist, {
+      body: { about: "search_match", words: "gesha", market: "chicago" },
+    });
     const { number } = await stage.world.db
       .selectFrom("orders")
       .select("number")

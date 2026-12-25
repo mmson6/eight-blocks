@@ -14,6 +14,8 @@ import type { Config } from "../config";
 import { accountMails } from "./account-mails";
 import { askedMails } from "./asked-mails";
 import { joiningMails } from "./joining-mails";
+import { morningMails } from "./morning-mails";
+import { newsMails } from "./news-mails";
 import { numbersMails } from "./numbers-mails";
 import { orderMails } from "./order-mails";
 import { problemMails } from "./problem-mails";
@@ -62,6 +64,8 @@ const MAILS: Readonly<Record<string, WriteMail>> = {
   ...askedMails,
   ...accountMails,
   ...joiningMails,
+  ...morningMails,
+  ...newsMails,
   ...numbersMails,
 };
 

@@ -171,6 +171,7 @@ export function joiningRoutes(open: Open, app: App) {
       page: { photos: s.photos, story: s.story },
       agreement: s.signed && { signedOn: s.signed.on, by: s.signed.by },
       bank: { ready: setup.bank.canBePaid, started: setup.bank.accountId !== null, last4: null },
+      left: s.left,
       missing: s.missing,
       opening: s.opening && {
         ...s.opening,

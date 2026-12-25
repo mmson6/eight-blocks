@@ -19,6 +19,7 @@ export { type FoodPaper, type FoodPaperKind, licenseOf, RECEIPT_DAYS } from "./d
 export * from "./directory/link-name";
 export * from "./directory/near";
 export * from "./directory/opening";
+export * from "./directory/setup-steps";
 export * from "./orders/arrival";
 export * from "./orders/bag";
 export * from "./orders/choices";
@@ -176,5 +177,7 @@ export * from "./use-cases/shop/imports";
 export * from "./use-cases/shop/place";
 export * from "./use-cases/shop/team";
 export * from "./use-cases/talk";
+export * from "./use-cases/telling/morning";
+export * from "./use-cases/telling/shops";
 export * from "./use-cases/tx";
 export * from "./use-cases/work/day";

@@ -10,14 +10,30 @@ import { bagNow, saveBag } from "../bag/use-bag";
 type Size = CoffeePage["sizes"][number];
 export type From = "shelf" | "roast";
 
+/** What an email says somebody had the last time: `?bags=2&grams=340&grind=espresso`. */
+export interface Usual {
+  readonly bags: number | null;
+  readonly grams: number | null;
+  readonly grind: string | null;
+}
+
 /** What somebody picks for one coffee: size, grind, how many, from the shelf or from the next roast. */
-export function usePick(coffee: Pick<CoffeePage, "sizes" | "roast" | "ready">, wanted?: From) {
+export function usePick(
+  coffee: Pick<CoffeePage, "sizes" | "roast" | "ready">,
+  start: { readonly from?: From; readonly usual?: Usual } = {},
+) {
+  const { usual } = start;
   const [sizeId, setSizeId] = useState(
-    () => (coffee.sizes.find((s) => s.ready !== null) ?? coffee.sizes[0])?.variantId ?? "",
+    () =>
+      (
+        coffee.sizes.find((s) => s.grams !== null && s.grams === usual?.grams) ??
+        coffee.sizes.find((s) => s.ready !== null) ??
+        coffee.sizes[0]
+      )?.variantId ?? "",
   );
-  const [grind, setGrind] = useState("whole_bean");
-  const [quantity, setQuantity] = useState(1);
-  const [rather, setRather] = useState<From>(wanted ?? "shelf");
+  const [grind, setGrind] = useState(usual?.grind ?? "whole_bean");
+  const [quantity, setQuantity] = useState(usual?.bags ?? 1);
+  const [rather, setRather] = useState<From>(start.from ?? "shelf");
   const size = coffee.sizes.find((s) => s.variantId === sizeId) ?? coffee.sizes[0];
   const from: From = size?.ready && (rather === "shelf" || !size.fromRoast) ? "shelf" : "roast";
   const ground = size?.grinds.includes(grind) ? grind : (size?.grinds[0] ?? "whole_bean");

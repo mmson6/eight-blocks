@@ -14,6 +14,7 @@ import {
   plainDate,
   rateIn,
   stepOfClaim,
+  stepsLeft,
   visitTimes,
   weekPaidIn,
   whatIsMissing,
@@ -246,6 +247,21 @@ export function makeJoiningPages({ database, clock, secrets }: WorkPageDeps) {
         const [first] = planned.filter((p) => p.orderBy > now && (!opensOn || day(p.orderBy) >= opensOn));
         return {
           setup: s,
+          left: stepsLeft({
+            legalNameGiven: Boolean(s.legalName),
+            addressGiven: Boolean(s.legalAddress),
+            taxAccountGiven: Boolean(s.taxAccount) || s.market.taxFiledBy !== "roastery",
+            license: papers[0]?.status ?? null,
+            coffeesOnSale: f?.on_sale ?? 0,
+            roastDays: rhythms.length,
+            pickup: s.pickup,
+            ships: s.ships,
+            hoursGiven: (shop?.hours.length ?? 0) > 0,
+            photos: f?.photos ?? 0,
+            storyWritten: Boolean(f?.story),
+            agreementSigned: signed !== undefined && s.agreement !== null,
+            bankReady: s.bank.canBePaid,
+          }),
           missing: await whatIsMissing(tx, s, opensOn ?? today),
           papers: papers.map((p) => ({
             kind: p.kind as "retail_food" | "wholesale_food" | "renewal_receipt",

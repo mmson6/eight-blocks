@@ -21,10 +21,12 @@ import { problemStore, stopStore } from "./stores/problems";
 import { postageStore, refundStore } from "./stores/refunds";
 import { roastStore } from "./stores/roasts";
 import { noticeStore, setupStore } from "./stores/setups";
+import { shopNewsStore } from "./stores/shop-news";
 import { shoppingStore } from "./stores/shopping";
 import { shopStore, testOrderStore } from "./stores/shops";
 import { talkStore, uploadStore } from "./stores/talks";
 import { teamStore } from "./stores/team";
+import { tellingStore } from "./stores/telling";
 
 export interface UnitDeps {
   readonly database: Database;
@@ -68,6 +70,8 @@ export function makeTx(trx: Scoped, who: Who, clock: Clock, secrets: Secrets): T
     uploads: uploadStore(trx, who),
     books: bookStore(trx),
     asks: askStore(trx),
+    telling: tellingStore(trx, now),
+    shopNews: shopNewsStore(trx),
     guests: guestStore(trx),
     accounts: accountStore(trx),
     catalog: catalogStore(trx),

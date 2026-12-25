@@ -693,9 +693,13 @@ export const wasItAllRight = endpoint({
   method: "POST",
   path: "/v1/shop/orders/:number/talk/right",
   door: "customer",
-  what: "Was everything all right in the end? If not, one of us reads it.",
+  what: "Was everything all right in the end? If not, one of us reads it. With `report`: a week after it was solved.",
   params: byNumber,
-  body: z.object({ yes: z.boolean() }),
+  body: z.object({
+    yes: z.boolean(),
+    report: z.uuid().nullish(),
+    note: z.string().trim().max(2000).nullish(),
+  }),
   answer: Done,
 });
 

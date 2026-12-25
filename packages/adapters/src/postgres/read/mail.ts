@@ -4,6 +4,7 @@ import {
   addDays,
   boxOf,
   boxPrice,
+  hearsAtFirst,
   localTime,
   type PlainDate,
 } from "@hereabouts/core";
@@ -199,7 +200,7 @@ const bestOf = (roastedOn: PlainDate | null, from: number | null, until: number 
     ? { from: addDays(roastedOn, from), until: addDays(roastedOn, until) }
     : null;
 
-/** The team members of a shop who want a mail about this. Without a setting of their own, everybody who may hears it. */
+/** The team members of a shop who want a mail about this. Without a choice of their own `hearsAtFirst` says who does. */
 export async function shopPeople(
   trx: Scoped,
   roasteryId: string,
@@ -220,6 +221,6 @@ export async function shopPeople(
     .where("m.role", "in", [...roles])
     .execute();
   return rows
-    .filter((r) => topic === null || r.enabled !== false)
+    .filter((r) => topic === null || (r.enabled ?? hearsAtFirst(topic, r.role)))
     .map((r) => ({ userId: r.id, email: r.email, name: r.name }));
 }

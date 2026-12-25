@@ -40,9 +40,10 @@ export function roasterIsBack(d: {
   };
 }
 
-/** 5.9. Once, on the first day of a shop somebody asked about. */
+/** 5.9. Once, on the first day of a shop somebody asked about. `near`: they want to hear about every new one. */
 export function roasteryOpened(d: {
   readonly shop: string;
+  readonly near?: boolean;
   readonly next: { readonly roastOn: string; readonly orderBy: string } | null;
   readonly discountCents: number | null;
   readonly timeZone: string;
@@ -50,7 +51,7 @@ export function roasteryOpened(d: {
   readonly url: string;
 }): Mail {
   return {
-    subject: `You can order from ${d.shop} now`,
+    subject: d.near ? `New near you: ${d.shop}` : `You can order from ${d.shop} now`,
     blocks: [
       { title: `${d.shop} is on Hereabouts.` },
       ...(d.next
@@ -70,6 +71,8 @@ export function roasteryOpened(d: {
         : []),
       { button: "See their coffees", to: d.url },
     ],
-    why: "You asked us to tell you. This is the only email about them, unless you follow them.",
+    why: d.near
+      ? "You want to hear about new roasters near you. This is the only email about this one, unless you follow them."
+      : "You asked us to tell you. This is the only email about them, unless you follow them.",
   };
 }

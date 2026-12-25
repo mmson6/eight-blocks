@@ -39,6 +39,8 @@ import type { Imports, OwnStores } from "./shop/imports";
 import type { Places } from "./shop/place";
 import type { Team } from "./shop/team";
 import type { Talks } from "./talk";
+import type { Telling } from "./telling/morning";
+import type { ShopNews } from "./telling/shops";
 import type { OwnProblem } from "./work/day";
 
 // What a use case can read and write, inside one transaction (ports/unit-of-work.ts). Every method does one
@@ -64,6 +66,10 @@ export interface Tx {
   readonly uploads: Uploads;
   readonly books: Books;
   readonly asks: Asks;
+  /** Who hears what in the morning (`use-cases/telling`). */
+  readonly telling: Telling;
+  /** What shops hear by itself besides their orders. */
+  readonly shopNews: ShopNews;
   readonly guests: Guests;
   /** A person with an account: name, addresses, emails, and leaving (`use-cases/account`). */
   readonly accounts: Accounts;

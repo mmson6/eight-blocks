@@ -96,7 +96,7 @@ function Choices({
   readonly onAdded: () => void;
 }) {
   // The list "roasting this week" showed the roast, so that is what goes into the bag.
-  const pick = usePick(coffee, card.ready === null ? "roast" : "shelf");
+  const pick = usePick(coffee, { from: card.ready === null ? "roast" : "shelf" });
   const { today } = coffee.market;
   const fromShelf = pick.from === "shelf";
   const shown = { ready: fromShelf ? (pick.size?.ready ?? null) : null, roast: coffee.roast };

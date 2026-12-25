@@ -27,6 +27,17 @@ export type AlertTopic =
   | "green_price"
   | "season_dates";
 
+/** Lines of the Monday review, and one email a day, are only for whoever wants them. */
+const OFF_AT_FIRST: readonly AlertTopic[] = ["new_orders_daily", "regular_quiet", "green_price"];
+
+/** Emails about orders say what the shop gets for them, so staff and the accountant are not asked. */
+export const mayHear = (topic: AlertTopic, role: TeamRole): boolean =>
+  topic === "new_order_each" || topic === "new_orders_daily" ? role === "owner" || role === "manager" : true;
+
+/** Without an answer of their own. One owner's phone that rings for each order is enough, so a manager asks for it. */
+export const hearsAtFirst = (topic: AlertTopic, role: TeamRole): boolean =>
+  mayHear(topic, role) && !OFF_AT_FIRST.includes(topic) && !(topic === "new_order_each" && role !== "owner");
+
 export interface TeamMember {
   readonly userId: string;
   readonly role: TeamRole;
@@ -57,6 +68,8 @@ export interface AccessRequest {
 }
 
 export interface Team {
+  /** What this person does here. Everybody may ask about themselves. */
+  roleOf(shopId: string, userId: string): Promise<TeamRole | null>;
   /** Locks the row. Null: not on this team. */
   member(shopId: string, userId: string): Promise<TeamMember | null>;
   members(shopId: string): Promise<(TeamMember & { readonly email: string })[]>;
@@ -272,6 +285,10 @@ export const makeSetAlerts =
   (m: Member, alerts: Readonly<Partial<Record<AlertTopic, boolean>>>): Promise<void> =>
     unit.run(asPerson(m), async (tx) => {
       // One email for each order, or one a day: never both.
+      const role = await tx.team.roleOf(m.shopId, m.userId);
+      if (!role) throw new NotFound("member");
+      const topics = Object.keys(alerts) as AlertTopic[];
+      if (topics.some((t) => !mayHear(t, role))) throw new Refused("invalid_request", { field: "alerts" });
       const both = { ...alerts };
       if (alerts.new_orders_daily) both.new_order_each = false;
       if (alerts.new_order_each) both.new_orders_daily = false;

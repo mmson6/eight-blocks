@@ -60,10 +60,21 @@ export function askStore(trx: Scoped): Asks {
             .execute();
           return true;
         }
+        const market =
+          "market" in wish
+            ? await trx
+                .selectFrom("market")
+                .select("id")
+                .where("slug", "=", wish.market)
+                .where("status", "!=", "planned")
+                .executeTakeFirst()
+            : null;
+        if (market === undefined) throw new NotFound("market");
         const done = await trx
           .insertInto("waitlist")
           .values({
             kind: wish.about,
+            market_id: market?.id ?? null,
             product_id: wish.about === "product_back" ? wish.productId : null,
             roastery_id: wish.about === "roastery_back" ? wish.roasteryId : null,
             query: "words" in wish ? wish.words.toLowerCase() : null,

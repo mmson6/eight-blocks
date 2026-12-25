@@ -1,0 +1,242 @@
+import { loadMenu, loadShops, makeTx } from "@hereabouts/adapters";
+import {
+  canBeBought,
+  forLists,
+  inOrder,
+  localTime,
+  type MenuCoffee,
+  type MenuShop,
+  mainSize,
+  nextRoastOf,
+  readyOf,
+  SYSTEM,
+} from "@hereabouts/core";
+import * as mails from "@hereabouts/emails";
+import * as w from "@hereabouts/words";
+import type { MailContext, WriteMail } from "./mail-room";
+import { inMail, linkTo, oneOrder } from "./order-mails";
+
+// The emails of eight o'clock (`use-cases/telling/morning`). The use case chose who hears what. Here it is written, with
+// what is true now.
+
+const wordsOf = (text: string | undefined): string[] => (text ?? "").split(" ").filter(Boolean);
+
+export const shopUrl = ({ config }: MailContext, shop: MenuShop): string =>
+  `${config.webUrl}/${shop.market.slug}/roasters/${shop.slug}`;
+const coffeeUrl = ({ config }: MailContext, c: MenuCoffee, query = ""): string =>
+  `${config.webUrl}/${c.shop.market.slug}/coffee/${c.shop.slug}/${c.slug}${query}`;
+
+/** As many coffees as fit above the fold of a phone. */
+const SHOWN = 5;
+
+const roastDay: WriteMail = async (context, about) => {
+  const { trx, now, photo } = context;
+  const ids = wordsOf(about.roasts);
+  if (ids.length === 0) return [];
+  const rows = await trx.selectFrom("roast").select(["id", "roastery_id"]).where("id", "in", ids).execute();
+  const menu = await loadMenu(trx, now, { roasteryIds: [...new Set(rows.map((r) => r.roastery_id))] });
+  const roasts = ids.flatMap((id) => {
+    const coffees = inOrder(
+      menu
+        .filter((c) => c.saleState === "on_sale" && c.shop.takesOrders)
+        .filter((c) => c.roasts.some((r) => r.id === id && (r.room === null || r.room > 0)))
+        .map((c) => forLists(c, null)),
+    );
+    const [first] = coffees;
+    const roast = first?.roasts.find((r) => r.id === id);
+    if (!first || !roast) return [];
+    return [
+      {
+        shop: first.shop,
+        mail: {
+          shop: first.shop.name,
+          roastOn: roast.roastOn,
+          orderBy: roast.orderBy.toISOString(),
+          timeZone: first.shop.timeZone,
+          coffees: coffees.slice(0, SHOWN).map((c) => ({
+            name: c.name,
+            detail: c.notes.join(", "),
+            price: w.price(mainSize(c)?.price ?? 0),
+            photo: photo(c.photos[0]?.key ?? null),
+          })),
+          more: Math.max(0, coffees.length - SHOWN),
+          url: shopUrl(context, first.shop),
+        },
+      },
+    ];
+  });
+  const [one, ...others] = roasts;
+  if (!one) return [];
+  return [
+    {
+      to: about.to ?? "",
+      key: `roast_day:${about.day}`,
+      timeZone: one.shop.timeZone,
+      stop: { topic: "roast_days", ...(others.length === 0 ? { roasteryId: one.shop.id } : {}) },
+      mail: mails.roastDay({
+        today: localTime(now, one.shop.timeZone).day,
+        roasts: roasts.map((r) => r.mail),
+      }),
+    },
+  ];
+};
+
+const coffeeNews: WriteMail = async (context, about) => {
+  const { trx, now } = context;
+  const wanted = wordsOf(about.coffees).map((x) => {
+    const [how, id] = x.split(":");
+    return { how: how as mails.CoffeeNews["how"], id: id ?? "" };
+  });
+  const menu = await loadMenu(trx, now, { productIds: wanted.map((x) => x.id) });
+  const found = wanted.flatMap(({ how, id }) => {
+    const coffee = menu.find((c) => c.id === id);
+    return coffee && canBeBought(coffee) ? [{ how, coffee }] : [];
+  });
+  const [first] = found;
+  if (!first) return [];
+  const { timeZone } = first.coffee.shop;
+  const shops = new Set(found.map((x) => x.coffee.shop.id));
+  return [
+    {
+      to: about.to ?? "",
+      key: `coffee_news:${about.day}`,
+      timeZone,
+      stop: {
+        topic: found.some((x) => x.how === "new") ? "new_coffee" : "tell_me_when",
+        ...(shops.size === 1 ? { roasteryId: first.coffee.shop.id } : {}),
+      },
+      mail: mails.coffeeNews({
+        today: localTime(now, timeZone).day,
+        coffees: found.map(({ how, coffee: c }) => {
+          const roast = nextRoastOf(c);
+          return {
+            name: c.name,
+            shop: c.shop.name,
+            how,
+            roast: roast && { on: roast.roastOn, orderBy: roast.orderBy.toISOString() },
+            readySince: readyOf(c),
+            timeZone: c.shop.timeZone,
+            url: coffeeUrl(context, c),
+          };
+        }),
+      }),
+    },
+  ];
+};
+
+/** 5.9 for somebody who wants to hear about every new roaster. Whoever had asked for this one got it on the day. */
+const roasterNearYou: WriteMail = async (context, about) => {
+  const { trx, now, clock, secrets } = context;
+  const id = about.roasteryId ?? "";
+  const shop = (await loadShops(trx, now, [id])).get(id);
+  if (!shop?.takesOrders) return [];
+  const menu = await loadMenu(trx, now, { roasteryIds: [id] });
+  const [next] = menu.flatMap((c) => c.roasts).sort((a, b) => a.roastOn.localeCompare(b.roastOn));
+  const rules = await makeTx(trx, SYSTEM, clock, secrets).shopping.discountRules([shop.market.id], now);
+  return [
+    {
+      to: about.to ?? "",
+      key: `opened:${id}`,
+      timeZone: shop.timeZone,
+      stop: { topic: "openings" },
+      mail: mails.roasteryOpened({
+        near: true,
+        shop: shop.name,
+        next: next ? { roastOn: next.roastOn, orderBy: next.orderBy.toISOString() } : null,
+        discountCents: rules.get(shop.market.id)?.amount ?? null,
+        timeZone: shop.timeZone,
+        today: localTime(now, shop.timeZone).day,
+        url: shopUrl(context, shop),
+      }),
+    },
+  ];
+};
+
+const buyItAgain: WriteMail = async (context, about) => {
+  const order = await oneOrder(context, about.orderId);
+  const bag = order?.bags.find((b) => b.id === about.itemId);
+  if (!order?.email || !bag) return [];
+  const [coffee] = await loadMenu(context.trx, context.now, { productIds: [bag.productId] });
+  const size = coffee?.sizes.find((s) => s.label === bag.size) ?? (coffee && mainSize(coffee));
+  const answer = (yes: "yes" | "no") => linkTo(context, order, `/again?item=${bag.id}&answer=${yes}`);
+  return [
+    {
+      to: order.email,
+      key: `buy_it_again:${bag.id}`,
+      orderId: order.id,
+      timeZone: order.timeZone,
+      stop: { topic: "one_question" },
+      mail: mails.buyItAgain(inMail(order, context), {
+        coffee: bag.name,
+        photo: context.photo(bag.photoKey),
+        yesUrl: await answer("yes"),
+        noUrl: await answer("no"),
+        again:
+          coffee && size && canBeBought(coffee)
+            ? {
+                cents: size.price,
+                url: coffeeUrl(
+                  context,
+                  coffee,
+                  `?${new URLSearchParams({ grams: String(size.grams ?? ""), grind: bag.grind })}`,
+                ),
+              }
+            : null,
+      }),
+    },
+  ];
+};
+
+const wasItAllRight: WriteMail = async (context, about) => {
+  const { trx } = context;
+  const order = await oneOrder(context, about.orderId);
+  const report = await trx
+    .selectFrom("problem_report")
+    .select(["id", "reason", "status"])
+    .where("id", "=", about.reportId ?? "")
+    .where("order_id", "=", about.orderId ?? "")
+    .executeTakeFirst();
+  if (!order?.email || !report) return [];
+  const bag = await trx
+    .selectFrom("orders")
+    .select("fulfilled_at")
+    .where("replaces_report_id", "=", report.id)
+    .where("status", "=", "fulfilled")
+    .orderBy("fulfilled_at", "desc")
+    .executeTakeFirst();
+  const money = await trx
+    .selectFrom("refund")
+    .select("created_at")
+    .where("problem_report_id", "=", report.id)
+    .where("status", "in", ["sent", "arrived"])
+    .orderBy("created_at", "desc")
+    .limit(1)
+    .executeTakeFirst();
+  if (!bag && !money) return [];
+  const answer = (yes: "yes" | "no") => linkTo(context, order, `/report/${report.id}/right?answer=${yes}`);
+  return [
+    {
+      to: order.email,
+      key: `was_it_all_right:${report.id}`,
+      orderId: order.id,
+      timeZone: order.timeZone,
+      stop: { topic: "one_question" },
+      mail: mails.wasItRight(inMail(order, context), {
+        kind: report.reason,
+        ...(bag?.fulfilled_at
+          ? { how: "new_bag", on: localTime(bag.fulfilled_at, order.timeZone).day }
+          : { how: "refund", on: localTime(money?.created_at ?? context.now, order.timeZone).day }),
+        yesUrl: await answer("yes"),
+        noUrl: await answer("no"),
+      }),
+    },
+  ];
+};
+
+export const morningMails = {
+  roast_day: roastDay,
+  coffee_news: coffeeNews,
+  roaster_near_you: roasterNearYou,
+  buy_it_again: buyItAgain,
+  was_it_all_right: wasItAllRight,
+} satisfies Record<string, WriteMail>;

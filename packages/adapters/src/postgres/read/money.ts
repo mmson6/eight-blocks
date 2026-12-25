@@ -13,6 +13,7 @@ import {
 } from "@hereabouts/core";
 import { sql } from "kysely";
 import { type Scoped, withActor } from "../actor";
+import { customersPaid } from "../customers-paid";
 import { asSystem } from "../roles";
 import { mustWorkAt } from "../stores/shops";
 import type { At, WorkPageDeps } from "./work";
@@ -296,13 +297,7 @@ export function makeMoneyPages({ database, clock }: WorkPageDeps) {
           select to_char(arrives_on, 'YYYY-MM') as month, sum(amount_cents)::int as amount from payout
           where roastery_id = ${shopId}::uuid and kind = 'sales_tax' and status <> 'planned'
             and extract(year from arrives_on) = ${year} group by 1`.execute(trx);
-        const { rows: gross } = await sql<{ month: string; gross: number; tax: number }>`
-          select to_char(o.placed_at at time zone ${shop.timezone}, 'YYYY-MM') as month,
-                 sum(o.total_cents)::int as gross, sum(o.tax_cents)::int as tax
-          from orders o
-          where o.roastery_id = ${shopId}::uuid and not o.is_test and o.status <> 'draft'
-            and o.replaces_order_id is null and o.placed_at >= ${from} and o.placed_at < ${until}
-          group by 1`.execute(trx);
+        const gross = await customersPaid(trx, sql`r.id = ${shopId}::uuid`, { from, until });
         const months = Array.from({ length: 12 }, (_, n) => `${year}-${String(n + 1).padStart(2, "0")}`);
         return {
           shop: { name: shop.name, legalName: shop.legal_name },

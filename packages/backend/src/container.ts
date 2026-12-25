@@ -180,7 +180,11 @@ import {
   makeSuggestRoastery,
   makeTakeInviteBack,
   makeTakeNoticeBack,
+  makeTellListings,
+  makeTellOrdersOfTheDay,
   makeTellPeople,
+  makeTellPeopleInTheMorning,
+  makeTellShops,
   makeTickStopStep,
   makeTidyTestOrders,
   makeTidyUploads,
@@ -473,6 +477,10 @@ const parts = {
   reportListing: makeReportListing,
   seeListing: makeSeeListing,
   stops: makeStops,
+  tellPeopleInTheMorning: makeTellPeopleInTheMorning,
+  tellOrdersOfTheDay: makeTellOrdersOfTheDay,
+  tellShops: makeTellShops,
+  tellListings: makeTellListings,
 
   // What the worker needs
   outboxQueue: ({ database }: Pick<Outside, "database">) => makeOutboxQueue(database),

@@ -20,7 +20,12 @@ export type WaitFor =
   | { readonly about: "listing_opens"; readonly listing: string }
   /** Home roasters may join one day (Web 6.24). */
   | { readonly about: "home_roaster" }
-  | { readonly about: "area_opens" | "region_ships" | "search_match"; readonly words: string };
+  | {
+      readonly about: "area_opens" | "region_ships" | "search_match";
+      readonly words: string;
+      /** The city whose page they were on. */
+      readonly market: string;
+    };
 
 /** One email on the day it happens. Asking twice is asking once. */
 export const makeAskToBeTold =

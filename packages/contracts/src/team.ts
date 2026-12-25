@@ -58,7 +58,8 @@ export const getTeam = endpoint({
         answerBy: Moment,
       }),
     ),
-    alerts: z.record(AlertTopic, z.boolean()),
+    /** Only what this person may hear about. */
+    alerts: z.partialRecord(AlertTopic, z.boolean()),
     /** Nothing changes until both have said yes. */
     handOver: z.object({ to: z.string(), confirmed: z.boolean(), until: Day, mine: z.boolean() }).nullable(),
     leavesOn: Day.nullable(),

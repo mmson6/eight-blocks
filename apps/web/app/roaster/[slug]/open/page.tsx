@@ -13,10 +13,9 @@ export const metadata: Metadata = { title: "Set up your shop" };
 
 type Setup = AnswerOf<typeof getSetup>;
 interface Task {
-  readonly name: string;
+  readonly step: w.SetupStepWord;
   readonly sub: string;
   readonly to: string;
-  readonly done: boolean;
   readonly canWait?: boolean;
 }
 
@@ -27,7 +26,11 @@ export default async function Page({ params }: ShopParams) {
   only(leads(work));
   if (!gettingReady(work)) redirect(paths.shop(slug));
   const s = await askForPage(getSetup, { params: { shop: slug } }, paths.shop(slug, "open"));
-  const tasks = tasksOf(s, work.today);
+  const tasks = tasksOf(s, work.today).map((t) => ({
+    ...t,
+    name: w.SETUP_STEPS[t.step].name,
+    done: !s.left.includes(t.step),
+  }));
   const done = tasks.filter((t) => t.done).length;
   const { opening } = s;
   return (
@@ -91,10 +94,9 @@ export default async function Page({ params }: ShopParams) {
 }
 
 function tasksOf(s: Setup, today: string): readonly Task[] {
-  const { business: b, coffees, place, page, bank } = s;
+  const { coffees, place, page, bank } = s;
   const license = s.papers.find((p) => p.status !== "rejected");
   const refused = s.papers[0]?.status === "rejected";
-  const named = Boolean(b.legalName && b.address && (b.taxAccount || !b.needsTaxAccount));
   const ways = [place.pickup && "Pickup at the shop", place.ships && "USPS"].filter((x) => x !== false);
   const closes = s.roastDays[0]?.closes;
   const same = s.roastDays.every(
@@ -102,7 +104,7 @@ function tasksOf(s: Setup, today: string): readonly Task[] {
   );
   return [
     {
-      name: "Business details",
+      step: "business",
       sub: refused
         ? "We need another look at your license"
         : license?.status === "approved"
@@ -111,19 +113,17 @@ function tasksOf(s: Setup, today: string): readonly Task[] {
             ? "Your license is with us, we look at it"
             : "Who you are, your food license, your tax account",
       to: "open/business",
-      done: named && license !== undefined && !refused,
     },
     {
-      name: "Coffees",
+      step: "coffees",
       sub:
         coffees.onSale + coffees.drafts === 0
           ? "Bring them in from your own store, or add the first one"
           : `${coffees.onSale} on sale${coffees.drafts > 0 ? `, ${w.count(coffees.drafts, "draft")}` : ""}`,
       to: "coffees",
-      done: coffees.onSale > 0,
     },
     {
-      name: "Roast days",
+      step: "roast_days",
       sub:
         s.roastDays.length === 0
           ? "When you roast, and until when people can order"
@@ -133,38 +133,33 @@ function tasksOf(s: Setup, today: string): readonly Task[] {
                 : ""
             }`,
       to: "days",
-      done: s.roastDays.length > 0,
     },
     {
-      name: "Pickup and shipping",
+      step: "ways",
       sub: ways.length > 0 ? w.list(ways) : "Choose pickup, shipping, or both",
       to: "pickup",
-      done: ways.length > 0 && (place.hours || !place.pickup),
     },
     {
-      name: "Photos and story",
+      step: "page",
       sub:
         page.photos > 0 && page.story
           ? w.count(page.photos, "photo")
           : "Add a cover photo and two lines about you",
       to: "page",
-      done: page.photos > 0 && page.story,
     },
     {
-      name: "Agreement",
+      step: "agreement",
       sub: s.agreement
         ? `Signed ${w.day(s.agreement.signedOn, today)} by ${s.agreement.by}`
         : "A short version in plain words, and the full text",
       to: "open/agreement",
-      done: s.agreement !== null,
     },
     {
-      name: "Bank account",
+      step: "bank",
       sub: bank.ready
         ? "Connected"
-        : "10 minutes. You can open first. It has to be here two weeks after your first order",
+        : `${w.setupMinutes("bank")}. You can open first. It has to be here two weeks after your first order`,
       to: "open/bank",
-      done: bank.ready,
       canWait: true,
     },
   ];

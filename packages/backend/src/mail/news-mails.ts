@@ -1,0 +1,212 @@
+import { makeTx, type OrderForMail, ordersForMail, shopPeople } from "@hereabouts/adapters";
+import {
+  addDays,
+  atLocal,
+  DEFAULT_FEE_PLAN_CODE,
+  type FeePlan,
+  localTime,
+  plainDate,
+  rateIn,
+  SYSTEM,
+} from "@hereabouts/core";
+import * as mails from "@hereabouts/emails";
+import { sql } from "kysely";
+import type { MailContext, WriteMail } from "./mail-room";
+
+// What shops hear by itself besides their orders (`use-cases/telling/shops`).
+
+const LEADS = ["owner", "manager"] as const;
+
+const shopOf = ({ trx }: MailContext, id: string | undefined) =>
+  trx
+    .selectFrom("roastery")
+    .select(["id", "slug", "name", "timezone", "status"])
+    .where("id", "=", id ?? "")
+    .executeTakeFirst();
+const pageOf = ({ config }: MailContext, slug: string, to = ""): string =>
+  `${config.webUrl}/roaster/${slug}${to}`;
+
+const ordersOfTheDay: WriteMail = async (context, about) => {
+  const { trx, now } = context;
+  const shop = await shopOf(context, about.roasteryId);
+  if (!shop) return [];
+  const ids = await trx
+    .selectFrom("orders")
+    .select("id")
+    .where("roastery_id", "=", shop.id)
+    .where("placed_at", ">", new Date(about.from ?? 0))
+    .where("placed_at", "<=", new Date(about.until ?? 0))
+    .where("status", "not in", ["draft", "cancelled"])
+    .where("is_test", "=", false)
+    .orderBy("placed_at")
+    .execute();
+  const orders: OrderForMail[] = [];
+  for (const { id } of ids) orders.push(...(await ordersForMail(trx, now, { orderId: id })));
+  if (orders.length === 0) return [];
+  const today = localTime(now, shop.timezone).day;
+  const people = await shopPeople(trx, shop.id, "new_orders_daily", LEADS);
+  return people.map((p) => ({
+    to: p.email,
+    key: `orders_of_the_day:${shop.id}:${today}`,
+    timeZone: shop.timezone,
+    mail: mails.ordersOfTheDay({
+      orders: orders.map((o) => ({
+        name: o.name,
+        bags: o.bags.reduce((n, b) => n + b.quantity, 0),
+        roastOn: o.roastOn,
+        get: o.get,
+      })),
+      receivesCents: orders.reduce((n, o) => n + o.money.shopGets, 0),
+      today,
+      todayUrl: pageOf(context, shop.slug),
+      settingsUrl: pageOf(context, shop.slug, "/team"),
+    }),
+  }));
+};
+
+const stepsLeft: WriteMail = async (context, about) => {
+  const { trx, clock, secrets } = context;
+  const shop = await shopOf(context, about.roasteryId);
+  if (shop?.status !== "onboarding") return [];
+  const market = await trx
+    .selectFrom("roastery")
+    .select("market_id")
+    .where("id", "=", shop.id)
+    .executeTakeFirstOrThrow();
+  const state = (await makeTx(trx, SYSTEM, clock, secrets).shopNews.gettingReady(market.market_id)).find(
+    (s) => s.shopId === shop.id,
+  );
+  if (!state || state.waitsForUs) return [];
+  const asked = await trx
+    .selectFrom("notify_request as n")
+    .innerJoin("listing as l", "l.id", "n.listing_id")
+    .select((e) => e.fn.countAll<number>().as("n"))
+    .where("l.roastery_id", "=", shop.id)
+    .where("n.notified_at", "is", null)
+    .executeTakeFirst();
+  const people = await shopPeople(trx, shop.id, null, LEADS);
+  return people.map((p) => ({
+    to: p.email,
+    key: `steps_left:${shop.id}:${about.letter}`,
+    timeZone: shop.timezone,
+    mail: mails.stepsLeft({
+      left: state.left,
+      asked: Number(asked?.n ?? 0),
+      url: pageOf(context, shop.slug, state.left.length === 0 ? "/open/check" : "/open"),
+    }),
+  }));
+};
+
+const feeChanges: WriteMail = async (context, about) => {
+  const { trx, clock, secrets, config } = context;
+  const shop = await shopOf(context, about.roasteryId);
+  if (!shop) return [];
+  const pricing = (await makeTx(trx, SYSTEM, clock, secrets).shopping.plans([shop.id])).get(shop.id);
+  const mine = await trx
+    .selectFrom("roastery_fee_assignment as a")
+    .innerJoin("fee_plan as p", "p.id", "a.fee_plan_id")
+    .select(["a.id", "a.starts_at", "a.ends_at", "p.code"])
+    .where("a.roastery_id", "=", shop.id)
+    .orderBy("a.starts_at")
+    .execute();
+  const now = mine.find((a) => a.id === about.assignmentId);
+  if (!pricing || !now?.ends_at) return [];
+  const ends = now.ends_at;
+  const next = mine.findLast(
+    (a) => a.id !== now.id && a.starts_at <= ends && (!a.ends_at || a.ends_at > ends),
+  );
+  const planOf = (code: string): FeePlan | undefined => pricing.plans.find((p) => p.code === code);
+  const plan = planOf(next?.code ?? DEFAULT_FEE_PLAN_CODE);
+  const standard = planOf(DEFAULT_FEE_PLAN_CODE);
+  if (!plan || !standard) return [];
+  const day = (at: Date) => localTime(at, shop.timezone).day;
+  const people = await shopPeople(trx, shop.id, null, ["owner"]);
+  return people.map((p) => ({
+    to: p.email,
+    key: `fee_changes:${now.id}`,
+    timeZone: shop.timezone,
+    mail: mails.feeChanges({
+      plan: now.code === "friend_trial" ? "trial" : now.code === "partner" ? "partner" : "other",
+      lastDay: addDays(day(ends), -1),
+      firstDay: day(ends),
+      rates: {
+        first: rateIn(plan, "platform", "first"),
+        repeat: rateIn(plan, "platform", "repeat"),
+        own: rateIn(plan, "roastery", "first"),
+      },
+      after: next?.ends_at
+        ? { lastDay: addDays(day(next.ends_at), -1), first: rateIn(standard, "platform", "first") }
+        : null,
+      today: day(context.now),
+      calculatorUrl: `${config.webUrl}/for-roasteries/calculator`,
+      noticeUrl: pageOf(context, shop.slug, "/leave"),
+    }),
+  }));
+};
+
+const taxFormReady: WriteMail = async (context, about) => {
+  const shop = await shopOf(context, about.roasteryId);
+  if (!shop) return [];
+  const people = await shopPeople(context.trx, shop.id, null, ["owner", "accountant"]);
+  return people.map((p) => ({
+    to: p.email,
+    key: `tax_form_ready:${shop.id}:${about.year}`,
+    timeZone: shop.timezone,
+    mail: mails.taxFormReady({
+      year: Number(about.year),
+      url: pageOf(context, shop.slug, `/payouts/year/${about.year}`),
+    }),
+  }));
+};
+
+const howManyLooked: WriteMail = async (context, about) => {
+  const { trx, config } = context;
+  const page = await trx
+    .selectFrom("listing as l")
+    .innerJoin("market as m", "m.id", "l.market_id")
+    .leftJoin("roastery as r", "r.id", "l.roastery_id")
+    .select(["l.id", "l.slug", "l.name", "l.contact_email", "m.slug as market", "m.timezone", "r.id as shop"])
+    .where("l.id", "=", about.listingId ?? "")
+    .where("l.status", "in", ["public_info", "roastery_confirmed"])
+    .executeTakeFirst();
+  if (!page?.contact_email) return [];
+  const month = plainDate(`${about.month}-01`);
+  const next = plainDate(`${addDays(month, 32).slice(0, 7)}-01`);
+  const [from, until] = [atLocal(month, 0, page.timezone), atLocal(next, 0, page.timezone)];
+  const { rows } = await sql<{ looked: number; website: number; asked: number }>`
+    select (select count(distinct coalesce(e.visitor_key, e.id::text))::int from listing_event e
+            where e.listing_id = l.id and e.kind = 'view' and e.occurred_at >= ${from} and e.occurred_at < ${until}) as looked,
+           (select count(distinct coalesce(e.visitor_key, e.id::text))::int from listing_event e
+            where e.listing_id = l.id and e.kind = 'outbound_click' and e.occurred_at >= ${from} and e.occurred_at < ${until}) as website,
+           (select count(*)::int from notify_request n
+            where n.listing_id = l.id and n.created_at >= ${from} and n.created_at < ${until}) as asked
+    from listing l where l.id = ${page.id}::uuid`.execute(trx);
+  const [seen] = rows;
+  if (!seen || seen.looked === 0) return [];
+  return [
+    {
+      to: page.contact_email,
+      key: `how_many_looked:${page.id}:${about.month}`,
+      timeZone: page.timezone,
+      stop: { topic: "listing_report" },
+      mail: mails.howManyLooked({
+        shop: page.name,
+        month,
+        ...seen,
+        pageUrl: `${config.webUrl}/${page.market}/roasters/${page.slug}`,
+        next: page.shop
+          ? { label: "Take orders here", url: pageOf(context, page.slug, "/open") }
+          : { label: "Claim it", url: `${config.webUrl}/claim/${page.slug}` },
+        removeUrl: `${config.webUrl}/${page.market}/roasters/${page.slug}/wrong?remove=yes`,
+      }),
+    },
+  ];
+};
+
+export const newsMails = {
+  orders_of_the_day: ordersOfTheDay,
+  steps_left: stepsLeft,
+  fee_changes: feeChanges,
+  tax_form_ready: taxFormReady,
+  how_many_looked: howManyLooked,
+} satisfies Record<string, WriteMail>;

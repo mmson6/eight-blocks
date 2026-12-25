@@ -292,6 +292,8 @@ export const getSetup = endpoint({
     page: z.object({ photos: z.number(), story: z.boolean() }),
     agreement: z.object({ signedOn: Day, by: z.string() }).nullable(),
     bank: z.object({ ready: z.boolean(), started: z.boolean(), last4: z.string().nullable() }),
+    /** Steps that are still theirs to do. The email about a set-up that stopped names the same ones. */
+    left: z.array(z.enum(["business", "coffees", "roast_days", "ways", "page", "agreement", "bank"])),
     /** Empty: it can open. `our_look` and `tax_rate` are ours to do. */
     missing: z.array(NotReady),
     opening: z

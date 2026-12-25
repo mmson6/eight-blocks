@@ -149,11 +149,18 @@ export const makeWriteToUs =
     });
   };
 
+export type InTheEnd =
+  | { readonly talkId: string }
+  /** From the email a week later (Web 5.67). Most reports were solved without a word, so there is no conversation yet. */
+  | { readonly number: string; readonly reportId: string };
+
 /** "Was everything all right in the end?" If not, one of us reads it. */
 export const makeWasItAllRight =
   ({ unit, clock }: TalkDeps) =>
-  (who: Who, talkId: string, yes: boolean): Promise<void> =>
+  (who: Who, about: InTheEnd, yes: boolean, note: string | null = null): Promise<void> =>
     unit.run(who, async (tx) => {
+      const now = clock.now();
+      const talkId = "talkId" in about ? about.talkId : await talkOfReport(tx, who, about, now);
       const talk = await tx.talks.get(talkId);
       if (talk.solvedAt === null) throw new Refused("too_late");
       await tx.talks.set(talkId, {
@@ -161,15 +168,37 @@ export const makeWasItAllRight =
         status: yes ? "closed" : "open",
         ...(yes ? {} : { solvedAt: null }),
       });
-      if (!yes) {
-        await tx.talks.say(talkId, {
-          author: "customer",
-          authorId: null,
-          body: "#not_really",
-          at: clock.now(),
-        });
+      const text = note?.trim().slice(0, MOST) ?? "";
+      const lines = yes ? [] : ["#not_really", ...(text && !text.startsWith("#") ? [text] : [])];
+      for (const body of lines) {
+        await tx.talks.say(talkId, { author: "customer", authorId: null, body, at: now });
       }
     });
+
+async function talkOfReport(
+  tx: Tx,
+  who: Who,
+  { number, reportId }: { readonly number: string; readonly reportId: string },
+  now: Date,
+): Promise<string> {
+  const order = await tx.orders.get({ number });
+  const report = await tx.problems.get(reportId);
+  if (report.orderId !== order.id || (report.status !== "approved" && report.status !== "closed")) {
+    throw new NotFound("report");
+  }
+  const known = await tx.talks.ofReport(reportId);
+  if (known) return known.id;
+  const { id } = await tx.talks.start({
+    person: personOf(who, order, null),
+    orderId: order.id,
+    roasteryId: null,
+    about: "after_a_problem",
+    reportId,
+    at: now,
+  });
+  await tx.talks.set(id, { solvedAt: now });
+  return id;
+}
 
 /** We write back (Web 10.21). They get it by email too, with a link to the conversation. */
 export const makeAnswerTalk =

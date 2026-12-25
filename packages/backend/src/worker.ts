@@ -45,6 +45,11 @@ export const JOBS: readonly JobSpec[] = [
   { name: "tidy_up", next: everyMinutes(24 * 60), run: (app) => app.tidyUploads() },
   { name: "roasts_ahead", next: atNight(8, 40), run: (app) => app.openRoastsAhead() },
   { name: "their_own_stores", next: atNight(7, 10), run: (app) => app.lookAtStores() },
+  // Eight o'clock is another moment in each city.
+  { name: "a_word_in_the_morning", next: everyMinutes(10), run: (app) => app.tellPeopleInTheMorning() },
+  { name: "news_for_shops", next: everyMinutes(10), run: (app) => app.tellShops() },
+  { name: "orders_of_the_day", next: everyMinutes(5), run: (app) => app.tellOrdersOfTheDay() },
+  { name: "how_many_looked", next: everyMinutes(30), run: (app) => app.tellListings() },
   // The money of the shops leaves on Wednesday mornings. Asked often, because each shop has its own clock.
   { name: "payouts", next: everyMinutes(30), run: (app) => app.planPayouts() },
   { name: "claims", next: everyMinutes(10), run: (app) => app.closeClaims() },

@@ -265,6 +265,8 @@ Made by `pnpm --filter @hereabouts/adapters schema` from `db/migrations`. Do not
 
 **saved_answer**: **id**= uuid, about text, body text, times_used= int4, updated_at= timestamptz
 
+**setup_quiet**: **roastery_id** →roastery, seen text, since date, letters= int2, last_letter_on? date
+
 **shelf_bag**: **id**= uuid, user_id text, order_item_id? →order_item, product_id? →product, coffee_name text, roaster_name text, roasted_on date, grams int4, cups_left numeric, runs_out_on? date, state= open/frozen/finished/given_away, would_buy_again? bool, note? text, finished_at? timestamptz, created_at= timestamptz
 
 **shipment**: **id**= uuid, order_id →orders, carrier= text, service text, label_ref? text, tracking_number? text, grams? int4, postage_cents int4, postage_paid_by customer/roastery/platform, status= buying/label/in_transit/late/delivered/returning/returned/cancelled, expected_on? date, first_scan_at? timestamptz, delivered_at? timestamptz, return_reason? text, created_at= timestamptz, label_url? text, last_news? text, last_news_at? timestamptz, settled_at? timestamptz
@@ -303,13 +305,17 @@ Made by `pnpm --filter @hereabouts/adapters schema` from `db/migrations`. Do not
 
 **tax_filing**: **id**= uuid, roastery_id →roastery, period_start date, period_end date, due_on date, sheet jsonb, filed_on? date, paid_cents? int4, confirmation? text
 
+**tax_form_rule**: **region** text, **from_year** int4, above_cents int4, payments int4, source text, checked_on date
+
 **tax_year**: **roastery_id** →roastery, **year** int2, tax_paid_cents? int4, miles? int4, home_office_sqft? int4, sent_at? timestamptz
 
 **timeline_note**: **id**= uuid, roastery_id →roastery, on_date date, about weather/price/event/holiday/broken/other, body text, every_year= bool, added_by text, created_at= timestamptz
 
+**told**: **who** text, **about** text, roastery_id? →roastery, told_on date
+
 **upload**: **id**= uuid, key text, kind problem/evidence/coffee/shop/license/receipt, sent_by text, roastery_id? →roastery, created_at= timestamptz, used_at? timestamptz
 
-**waitlist**: **id**= uuid, kind product_back/roastery_back/area_opens/region_ships/search_match/home_roaster, product_id? →product, roastery_id? →roastery, query? text, email citext, created_at= timestamptz, notified_at? timestamptz
+**waitlist**: **id**= uuid, kind product_back/roastery_back/area_opens/region_ships/search_match/home_roaster, product_id? →product, roastery_id? →roastery, query? text, email citext, created_at= timestamptz, notified_at? timestamptz, market_id? →market
 
 **weekly_review**: **roastery_id** →roastery, **week_start** date, **edition**= int2, numbers jsonb, missing= _text, prepared_at= timestamptz, opened_at? timestamptz, finished_at? timestamptz
 

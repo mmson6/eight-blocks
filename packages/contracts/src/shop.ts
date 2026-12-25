@@ -459,12 +459,14 @@ export const joinWaitlist = endpoint({
       productId: z.uuid().nullish(),
       roasteryId: z.uuid().nullish(),
       listing: z.string().max(100).nullish(),
-      /** The words, the area or the state. */
+      /** The words, the area or the state, and the city whose page they were on. */
       words: z.string().trim().max(80).nullish(),
+      market: z.string().max(60).nullish(),
     })
-    .refine((b) => b.about === "home_roaster" || b.productId || b.roasteryId || b.listing || b.words, {
-      error: "about what?",
-    }),
+    .refine(
+      (b) => b.about === "home_roaster" || b.productId || b.roasteryId || b.listing || (b.words && b.market),
+      { error: "about what?" },
+    ),
   answer: Done,
 });
 

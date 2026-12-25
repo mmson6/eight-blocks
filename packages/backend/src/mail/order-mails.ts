@@ -430,7 +430,7 @@ const findOrder: WriteMail = async (context, about) => {
 const shopNewOrderMail: WriteMail = async (context, about) => {
   const order = await oneOrder(context, about.orderId);
   if (!order || order.status === "cancelled") return [];
-  const people = await shopPeople(context.trx, order.shopId, "new_order_each", ["owner"]);
+  const people = await shopPeople(context.trx, order.shopId, "new_order_each", ["owner", "manager"]);
   const { webUrl } = context.config;
   const why =
     about.because === "ship_instead"

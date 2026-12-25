@@ -5,13 +5,13 @@ import { Button, Inline, Muted, Stack, Stepper, Text, ToolTitle } from "@hereabo
 import * as w from "@hereabouts/words";
 import { useRouter } from "next/navigation";
 import { paths } from "../paths";
-import { Grinds, Sizes, usePick } from "./pick";
+import { Grinds, Sizes, type Usual, usePick } from "./pick";
 import { whereText } from "./when-text";
 
 /** The right half of a coffee's page: when, which size, how ground, how many (Web 1.13, 1.22, 1.23). */
-export function BuyBox({ coffee }: { readonly coffee: CoffeePage }) {
+export function BuyBox({ coffee, usual }: { readonly coffee: CoffeePage; readonly usual: Usual }) {
   const router = useRouter();
-  const pick = usePick(coffee);
+  const pick = usePick(coffee, { usual });
   const { shop, roast, ready, market } = coffee;
   const { today } = market;
   const zone = shop.timeZone;

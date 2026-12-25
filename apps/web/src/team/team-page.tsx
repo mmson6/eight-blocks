@@ -290,7 +290,7 @@ const Alerts = ({
 }) => (
   <Lined as="section">
     <SmallTitle as="h2">Alerts for you</SmallTitle>
-    <AlertToggles shop={shop} alerts={alerts} choices={ALERTS} />
+    <AlertToggles shop={shop} alerts={alerts} choices={ALERTS.filter((a) => a.topic in alerts)} />
     {leads ? (
       <Muted size={14}>
         <Inline to={paths.shop(shop, "review/alerts")}>Alerts about your numbers</Inline>

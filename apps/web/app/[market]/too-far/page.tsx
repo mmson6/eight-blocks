@@ -37,7 +37,11 @@ export default async function TooFarPage({
           </P>
         </Stack>
         <TellMe
-          wish={{ about: "area_opens", words: where ?? `${far ?? "?"} miles from ${city.name}` }}
+          wish={{
+            about: "area_opens",
+            words: where ?? `${far ?? "?"} miles from ${city.name}`,
+            market,
+          }}
           button="Tell me when you open here"
           email={me?.email ?? null}
           to={`/${market}/told`}

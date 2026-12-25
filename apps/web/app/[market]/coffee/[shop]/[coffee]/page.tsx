@@ -18,6 +18,7 @@ import { cache } from "react";
 import { SitePage } from "../../../../../src/frames/site";
 import { paths } from "../../../../../src/paths";
 import { askForPage } from "../../../../../src/server/api";
+import { type Words, word } from "../../../../../src/server/order";
 import { visitor } from "../../../../../src/server/visitor";
 import { BuyBox } from "../../../../../src/shop/buy-box";
 import { Cards } from "../../../../../src/shop/cards";
@@ -28,7 +29,14 @@ import { TellMe } from "../../../../../src/shop/tell-me";
 
 interface Props {
   readonly params: Promise<{ market: string; shop: string; coffee: string }>;
+  readonly searchParams: Words;
 }
+
+/** "1" to "12", or nothing. */
+const small = (text: string | undefined, most: number): number | null => {
+  const n = Number(text);
+  return Number.isInteger(n) && n > 0 && n <= most ? n : null;
+};
 
 const load = cache(async (market: string, shop: string, coffee: string) => {
   const { place } = await visitor();
@@ -62,8 +70,13 @@ const METHODS = {
 } as const;
 
 /** One coffee (Web 1.13, 1.22, 1.23), or why it cannot be bought and what comes close (11.5). */
-export default async function CoffeeSite({ params }: Props) {
+export default async function CoffeeSite({ params, searchParams }: Props) {
   const p = await params;
+  const usual = {
+    bags: small(await word(searchParams, "bags"), 12),
+    grams: small(await word(searchParams, "grams"), 5000),
+    grind: (await word(searchParams, "grind")) ?? null,
+  };
   const c = await load(p.market, p.shop, p.coffee);
   const { me } = await visitor();
   const { today, slug: market } = c.market;
@@ -76,7 +89,7 @@ export default async function CoffeeSite({ params }: Props) {
       ) : (
         <div className="product">
           <CoffeePhoto photo={c.photos[0] ?? null} name={c.name} className="product__photo" first />
-          <BuyBox coffee={c} />
+          <BuyBox coffee={c} usual={usual} />
         </div>
       )}
       <div className="below">

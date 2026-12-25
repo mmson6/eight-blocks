@@ -29,13 +29,18 @@ const tellMeWhenMail: WriteMail = async ({ trx, config, secrets }, about) => {
   ];
 };
 
+/** This runs again when it was night the first time. The key of the email keeps it from going out twice. */
+const HELD_BACK_MS = 24 * 3_600_000;
+
 /** The pause of a shop is over. Each person who waited hears it once. */
 const roasterIsBackMail: WriteMail = async ({ trx, now, config }, about) => {
   const wait = await trx
     .selectFrom("waitlist")
     .select(["id", "email"])
     .where("id", "=", about.waitId ?? "")
-    .where("notified_at", "is", null)
+    .where((e) =>
+      e.or([e("notified_at", "is", null), e("notified_at", ">", new Date(now.getTime() - HELD_BACK_MS))]),
+    )
     .executeTakeFirst();
   const shop = (await loadShops(trx, now, [about.roasteryId ?? ""])).get(about.roasteryId ?? "");
   if (!wait || !shop?.takesOrders) return [];

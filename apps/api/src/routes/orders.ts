@@ -32,7 +32,7 @@ import {
   writeAboutOrder,
   writeToUs,
 } from "@hereabouts/contracts";
-import { cents, type MenuShop, NotFound, Refused } from "@hereabouts/core";
+import { cents, type MenuShop, Refused } from "@hereabouts/core";
 import * as w from "@hereabouts/words";
 import type { z } from "zod";
 import type { Open } from "../open";
@@ -400,9 +400,10 @@ export function orderRoutes(open: Open, app: App) {
     return done;
   });
   open(wasItAllRight, async ({ who, params, body }) => {
-    const talk = await orders.talkAbout(who, params.number);
-    if (!talk) throw new NotFound("conversation");
-    await app.wasItAllRight(who, talk.id, body.yes);
+    const about = body.report
+      ? { number: params.number, reportId: body.report }
+      : { talkId: (await orders.talkAbout(who, params.number)).id };
+    await app.wasItAllRight(who, about, body.yes, body.note ?? null);
     return done;
   });
 }
