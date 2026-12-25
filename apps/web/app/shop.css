@@ -268,6 +268,9 @@
   justify-content: space-between;
   padding: 16px 0;
 }
+.paper-page__sheet .figure {
+  line-height: 1.12;
+}
 .paper-page__sheet {
   display: flex;
   flex-direction: column;
@@ -1573,4 +1576,283 @@ label.btn {
   font-size: 34px;
   letter-spacing: -0.04em;
   line-height: 40px;
+}
+
+/* A receipt beside what we read from it (Web 17.3) */
+.receipt-paper {
+  display: flex;
+  justify-content: center;
+  padding: 20px;
+  background: var(--color-surface);
+}
+.receipt-paper img {
+  display: block;
+  max-width: 100%;
+  max-height: 640px;
+  object-fit: contain;
+}
+@media (min-width: 900px) {
+  .receipt-paper {
+    padding: 36px;
+  }
+}
+
+/* Two buttons in a line of a list: below each other on a phone, at the end of the line on a computer. */
+.buttons-end {
+  flex-direction: column;
+  align-items: stretch;
+}
+@media (min-width: 900px) {
+  .buttons-end {
+    flex-flow: row wrap;
+    justify-content: flex-end;
+    align-items: center;
+  }
+}
+
+/* The set-up of the numbers (Web 18) */
+.steps-bar {
+  display: flex;
+  gap: 6px;
+}
+.steps-bar > span {
+  flex: 1;
+  max-width: 120px;
+  height: 4px;
+  border-radius: 2px;
+  background: var(--color-border);
+}
+.steps-bar > .is-on {
+  background: var(--color-accent);
+}
+.start-steps {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  border-bottom: 1px solid var(--color-border);
+}
+.start-steps a {
+  display: flex;
+  align-items: center;
+  gap: 20px;
+  min-height: 92px;
+  padding: 12px 0;
+  border-top: 1px solid var(--color-border);
+  color: var(--color-ink);
+  text-decoration: none;
+}
+.start-steps__number {
+  flex: none;
+  width: 32px;
+  color: var(--color-ink);
+  font-size: 34px;
+  letter-spacing: -0.04em;
+  line-height: 1;
+}
+.start-steps__words {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  min-width: 0;
+}
+.start-steps__words > strong {
+  font-size: 18px;
+  font-weight: 600;
+  line-height: 26px;
+}
+.start-steps__words > small {
+  color: var(--color-ink-muted);
+  font-size: 15px;
+  line-height: 22px;
+}
+.beans > ul {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  border-bottom: 1px solid var(--color-border);
+}
+.beans__head {
+  display: none;
+}
+.beans li {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 10px 12px;
+  align-items: start;
+  padding: 16px 0;
+  border-top: 1px solid var(--color-border);
+}
+.beans__name {
+  display: flex;
+  grid-column: 1 / -1;
+  flex-direction: column;
+  font-size: 16px;
+  line-height: 24px;
+}
+.beans__name > strong {
+  font-weight: 600;
+}
+.beans__name > small {
+  color: var(--color-ink-muted);
+  font-size: 14px;
+  line-height: 20px;
+}
+.beans__sum {
+  display: flex;
+  grid-column: 1 / -1;
+  gap: 6px;
+  align-items: baseline;
+  font-size: 15px;
+  line-height: 22px;
+}
+.beans__sum > small {
+  color: var(--color-ink-muted);
+  font-size: 14px;
+}
+@media (min-width: 900px) {
+  .beans__head,
+  .beans li {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) 170px 190px 120px;
+    gap: 24px;
+  }
+  .beans__head {
+    padding-bottom: 10px;
+    color: var(--color-ink-muted);
+    font-size: 14px;
+    line-height: 20px;
+  }
+  /* The names of the fields stand above the columns. */
+  .beans li .field__label {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip-path: inset(50%);
+  }
+  .beans__name,
+  .beans__sum {
+    grid-column: auto;
+  }
+  .beans__name {
+    padding-top: 2px;
+  }
+  .beans__sum {
+    flex-direction: column;
+    gap: 0;
+    align-items: flex-start;
+    padding-top: 4px;
+    font-size: 17px;
+  }
+}
+.blend-part {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) 96px 44px;
+  gap: 12px;
+  align-items: end;
+}
+
+/* A name at the left, a number at the right (Web 18.4, 18.8). */
+.amount-rows {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  border-bottom: 1px solid var(--color-border);
+}
+.amount-rows > li {
+  display: flex;
+  gap: 16px;
+  align-items: center;
+  justify-content: space-between;
+  min-height: 76px;
+  padding: 12px 0;
+  border-top: 1px solid var(--color-border);
+}
+.amount-rows__words {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+}
+.amount-rows__words > strong {
+  font-size: 17px;
+  font-weight: 600;
+  line-height: 24px;
+}
+.amount-rows__words > small {
+  color: var(--color-ink-muted);
+  font-size: 14px;
+  line-height: 20px;
+}
+.amount-rows__field {
+  flex: none;
+  width: 120px;
+}
+.amount-rows__field input {
+  text-align: right;
+}
+.lined-toggle {
+  border-top: 1px solid var(--color-border);
+  border-bottom: 1px solid var(--color-border);
+}
+@media (min-width: 900px) {
+  .amount-rows__field {
+    width: 160px;
+  }
+  .amount-rows__words > small {
+    font-size: 15px;
+    line-height: 22px;
+  }
+}
+
+/* Names in a file, and what they are for us (Web 18.7). */
+.file-names {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  border-bottom: 1px solid var(--color-border);
+}
+.file-names > li {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  padding: 12px 0;
+  border-top: 1px solid var(--color-border);
+}
+.file-names__name {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+  overflow-wrap: anywhere;
+  font-size: 16px;
+  line-height: 24px;
+}
+.file-names__name > strong {
+  font-weight: 600;
+}
+.file-names__name > small {
+  color: var(--color-ink-muted);
+  font-size: 14px;
+  line-height: 20px;
+}
+.file-known > summary {
+  min-height: 44px;
+  padding: 10px 0;
+  color: var(--color-accent);
+  font-size: 16px;
+  font-weight: 600;
+  cursor: pointer;
+}
+.file-known + .file-known {
+  margin-top: -20px;
+}
+@media (min-width: 900px) {
+  .file-known + .file-known {
+    margin-top: -32px;
+  }
+  .file-names > li {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) 360px;
+    gap: 24px;
+    align-items: center;
+  }
 }

@@ -134,6 +134,8 @@ export function makeNumbersPaying(deps: PayingDeps) {
             lotId: lotNamed(at, g.name),
           })),
           match: r.status === "waiting" ? receiptMatch(at, words) : null,
+          /** The payment it is attached to. */
+          of: paymentOf(at, r.id),
         };
       }),
     /** "Yes, attach it" */
@@ -459,6 +461,11 @@ export function makeNumbersPaying(deps: PayingDeps) {
   };
 }
 export type NumbersPaying = ReturnType<typeof makeNumbersPaying>;
+
+function paymentOf(at: OpenNumbers, receiptId: string) {
+  const e = at.desk.expenses.find((x) => x.receiptId === receiptId);
+  return e ? { id: e.id, paidTo: e.paidTo, on: e.paidOn, cents: e.amount } : null;
+}
 
 /** "Guji Hambela G1 Natural" on an invoice is the lot "Ethiopia Guji Hambela". Null: a new one. */
 function lotNamed(at: OpenNumbers, name: string): string | null {

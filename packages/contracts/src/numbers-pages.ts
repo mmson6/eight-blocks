@@ -30,6 +30,10 @@ export const CostKind = z.enum([
 ]);
 export type CostKind = z.infer<typeof CostKind>;
 
+/** The same, with what nobody types: card fees and commission, and postage that the shop paid itself. */
+export const PaidFor = z.enum([...CostKind.options, "fees", "postage_own"]);
+export type PaidFor = z.infer<typeof PaidFor>;
+
 export const NoteAbout = z.enum(["weather", "price", "event", "holiday", "broken", "other"]);
 export type NoteAbout = z.infer<typeof NoteAbout>;
 
@@ -1540,61 +1544,13 @@ export const CostsPage = z.object({
   usual: Cents.nullable(),
   stands: z.array(
     z.object({
-      category: z.enum([
-        "sales_tax",
-        "income_tax",
-        "license",
-        "other",
-        "green",
-        "bags_labels",
-        "postage",
-        "rent",
-        "wages",
-        "power_gas",
-        "repairs",
-        "software",
-        "phone_internet",
-        "cleaning",
-        "accountant",
-        "insurance",
-        "equipment",
-        "marketing",
-        "loan_interest",
-        "loan_payback",
-        "owner_pay",
-        "fees",
-        "postage_own",
-      ]),
+      category: PaidFor,
       cents: Cents,
     }),
   ),
   kinds: z.array(
     z.object({
-      category: z.enum([
-        "sales_tax",
-        "income_tax",
-        "license",
-        "other",
-        "green",
-        "bags_labels",
-        "postage",
-        "rent",
-        "wages",
-        "power_gas",
-        "repairs",
-        "software",
-        "phone_internet",
-        "cleaning",
-        "accountant",
-        "insurance",
-        "equipment",
-        "marketing",
-        "loan_interest",
-        "loan_payback",
-        "owner_pay",
-        "fees",
-        "postage_own",
-      ]),
+      category: PaidFor,
       cents: Cents,
       usual: Cents.nullable(),
     }),
@@ -1892,6 +1848,14 @@ export const YearPage = z.object({
 });
 export type YearPage = z.infer<typeof YearPage>;
 
+/** A table for a file. `money` stands in cents, `cost` is a kind of cost, `place` a place they sell at. */
+export const FolderTable = z.object({
+  file: z.string(),
+  columns: z.array(z.object({ name: z.string(), as: z.enum(["text", "number", "money", "cost", "place"]) })),
+  rows: z.array(z.array(z.union([z.string(), z.number(), z.null()]))),
+});
+export type FolderTable = z.infer<typeof FolderTable>;
+
 export const StartPage = z.object({
   started: z.boolean(),
   done: z.boolean(),
@@ -2161,6 +2125,8 @@ export const RegularLook = z.object({
 });
 export type RegularLook = z.infer<typeof RegularLook>;
 
+const PaymentBrief = z.object({ id: z.string(), paidTo: z.string(), on: Day, cents: Cents });
+
 export const ReceiptPage = z.object({
   id: z.string(),
   key: z.string(),
@@ -2185,13 +2151,9 @@ export const ReceiptPage = z.object({
       lotId: z.string().nullable(),
     }),
   ),
-  match: z
-    .object({
-      id: z.string(),
-      paidTo: z.string(),
-      on: Day,
-      cents: Cents,
-    })
-    .nullable(),
+  /** A payment that looks like it and has no receipt. */
+  match: PaymentBrief.nullable(),
+  /** The payment it is attached to. */
+  of: PaymentBrief.nullable(),
 });
 export type ReceiptPage = z.infer<typeof ReceiptPage>;

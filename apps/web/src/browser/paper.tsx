@@ -30,12 +30,20 @@ export function Paper({
   label,
   paper,
   onChange,
+  note = "A photo or a PDF. Only we see it.",
+  busy = "Sending…",
+  main,
 }: {
   /** Where the file goes, `pathOf(sendShopPaper, …)`. */
   readonly to: string;
   readonly label: string;
   readonly paper: SentPaper | null;
   readonly onChange: (paper: SentPaper | null) => void;
+  /** What it may be, and who sees it. */
+  readonly note?: string;
+  readonly busy?: string;
+  /** The one thing a page is there for. */
+  readonly main?: boolean;
 }) {
   const [sending, setSending] = useState(false);
   const [wrong, setWrong] = useState("");
@@ -70,12 +78,12 @@ export function Paper({
         </div>
       ) : null}
       <label
-        className="btn btn--second btn--small"
+        className={main ? "btn" : "btn btn--second btn--small"}
         style={{ alignSelf: "flex-start" }}
         aria-busy={sending || undefined}
       >
         <Icon name="cam" size={18} />
-        {sending ? "Sending…" : paper ? "Choose another file" : label}
+        {sending ? busy : paper ? "Choose another file" : label}
         <input
           type="file"
           accept="image/jpeg,image/png,image/webp,image/heic,application/pdf"
@@ -91,7 +99,7 @@ export function Paper({
           {wrong}
         </Text>
       ) : (
-        <Muted size={14}>A photo or a PDF. Only we see it.</Muted>
+        <Muted size={14}>{note}</Muted>
       )}
     </div>
   );

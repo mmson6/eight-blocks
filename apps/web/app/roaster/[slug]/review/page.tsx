@@ -1,11 +1,12 @@
 import { getSharedWeek, getWeek, listReaders } from "@hereabouts/contracts";
-import { ButtonLink, IconButton, Inline, Muted, Note, Stack } from "@hereabouts/ui";
+import { ButtonLink, Inline, Muted, Note, Stack } from "@hereabouts/ui";
 import * as w from "@hereabouts/words";
 import type { Metadata } from "next";
 import { redirect } from "next/navigation";
 import { ShopPage } from "../../../../src/frames/shop";
 import { BeforeFirst } from "../../../../src/numbers/before-first";
 import { Share } from "../../../../src/numbers/share";
+import { Turn } from "../../../../src/numbers/turn";
 import { WeekView, weekWithYear } from "../../../../src/numbers/week-view";
 import { paths } from "../../../../src/paths";
 import { askForPage } from "../../../../src/server/api";
@@ -61,15 +62,7 @@ export default async function Page({
     );
   }
   const people = leads(work) ? (await askForPage(listReaders, { params: { shop: slug } }, here)).people : [];
-  const turn = (to: string | null, label: string, icon: "back" | "next") => (
-    <IconButton
-      icon={icon}
-      label={label}
-      look="round"
-      disabled={to === null}
-      {...(to === null ? {} : { to: paths.shop(slug, "review", { week: to }) })}
-    />
-  );
+  const at = (to: string | null) => (to === null ? null : paths.shop(slug, "review", { week: to }));
   return (
     <ShopPage
       work={work}
@@ -79,8 +72,8 @@ export default async function Page({
       sub={`${weekWithYear(p.from, p.until)}${p.complete ? "" : ", not complete"}`}
       actions={
         <>
-          {turn(p.older, "The week before", "back")}
-          {turn(p.newer, "The week after", "next")}
+          <Turn way="back" label="The week before" to={at(p.older)} />
+          <Turn way="next" label="The week after" to={at(p.newer)} />
           {people.length > 0 ? <Share shop={slug} what="week" of={p.from} people={people} /> : null}
         </>
       }

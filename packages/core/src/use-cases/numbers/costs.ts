@@ -179,6 +179,8 @@ export async function regularPage(at: OpenNumbers) {
       week: shopCostsFor([{ name: r.name, amountCents: amount, every: r.every }], 7),
     };
   });
+  // The largest first: that is where a look is worth the time.
+  rows.sort((x, y) => y.week - x.week || (x.name < y.name ? -1 : 1));
   const total = shopCostsFor(
     rows.map((r) => ({ name: r.name, amountCents: r.cents, every: r.every })),
     7,
@@ -319,7 +321,9 @@ export async function salesTaxPage(at: OpenNumbers, from: PlainDate | null = nul
     state: shop.region,
     town: shop.town,
     sheet: { ...tax.sheet },
-    resale: tax.buyers.resale,
+    resale: tax.filed
+      ? cents(Math.max(0, tax.sheet.comesOff - tax.sheet.groceriesTax - tax.sheet.generalTax))
+      : tax.buyers.resale,
     drinkers: tax.buyers.taxed,
     groceryRates: rates,
     /** The rate changed in the middle: from this day on it was the last one. */

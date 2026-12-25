@@ -42,21 +42,24 @@ export function TeamPage({
   team,
   today,
   owner,
+  leads,
 }: {
   readonly shop: string;
   readonly team: Team;
   readonly today: string;
   readonly owner: boolean;
+  /** Whoever leads the shop also hears about its numbers. */
+  readonly leads: boolean;
 }) {
   if (!owner) {
     return (
       <div className="narrow-tool">
-        <Alerts shop={shop} alerts={team.alerts} />
+        <Alerts shop={shop} alerts={team.alerts} leads={leads} />
       </div>
     );
   }
   return (
-    <Split width={360} gap={[32, 40]} side={<Alerts shop={shop} alerts={team.alerts} />}>
+    <Split width={360} gap={[32, 40]} side={<Alerts shop={shop} alerts={team.alerts} leads={leads} />}>
       <Stack gap={20}>
         {team.stillRight ? (
           <Note kind="look" title="Is this still right?">
@@ -276,9 +279,22 @@ const ALERTS: readonly AlertChoice[] = [
   { topic: "pickup_waiting", name: "Pickup waiting 3 days", sub: "So you can call or ship" },
 ];
 
-const Alerts = ({ shop, alerts }: { readonly shop: string; readonly alerts: Team["alerts"] }) => (
+const Alerts = ({
+  shop,
+  alerts,
+  leads,
+}: {
+  readonly shop: string;
+  readonly alerts: Team["alerts"];
+  readonly leads: boolean;
+}) => (
   <Lined as="section">
     <SmallTitle as="h2">Alerts for you</SmallTitle>
     <AlertToggles shop={shop} alerts={alerts} choices={ALERTS} />
+    {leads ? (
+      <Muted size={14}>
+        <Inline to={paths.shop(shop, "review/alerts")}>Alerts about your numbers</Inline>
+      </Muted>
+    ) : null}
   </Lined>
 );

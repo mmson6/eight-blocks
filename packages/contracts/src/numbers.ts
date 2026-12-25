@@ -18,6 +18,7 @@ import {
   ExpensePage,
   FilePage,
   FirstAnswer,
+  FolderTable,
   GoalPage,
   GreenOrderPage,
   GreenPage,
@@ -884,6 +885,24 @@ export const getYear = endpoint({
   query: z.object({ year: z.coerce.number().int().min(2020).max(2100).optional() }),
   answer: YearPage,
 });
+export const getYearFolder = endpoint({
+  id: "getYearFolder",
+  method: "GET",
+  path: "/v1/roaster/:shop/numbers/year/:year/folder",
+  door: "numbers",
+  what: "The tables of the folder for the accountant.",
+  params: shop.extend({ year: z.coerce.number().int().min(2020).max(2100) }),
+  answer: z.object({ year: z.number(), shop: z.string(), until: Day, tables: z.array(FolderTable) }),
+});
+export const getEverything = endpoint({
+  id: "getEverything",
+  method: "GET",
+  path: "/v1/roaster/:shop/numbers/everything",
+  door: "numbers",
+  what: "All a shop has typed, sent, or sold here, as tables. It is theirs, also when they leave.",
+  params: shop,
+  answer: z.object({ shop: z.string(), on: Day, tables: z.array(FolderTable) }),
+});
 export const saveYear = endpoint({
   id: "saveYear",
   method: "PUT",
@@ -1174,6 +1193,7 @@ export const NameMeans = z.discriminatedUnion("as", [
   }),
   z.object({ as: z.enum(["goods", "drinks_and_food", "leave_out"]) }),
 ]);
+export type NameMeans = z.infer<typeof NameMeans>;
 export const bringFile = endpoint({
   id: "bringFile",
   method: "POST",

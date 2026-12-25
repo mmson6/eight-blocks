@@ -854,6 +854,20 @@ export async function writeBooks(db: Kysely<DB>, shop: Shop, by: string): Promis
     ["2026-07-01", "2026-09-30", "2026-10-20", 27_256, 381, "2026-10-18", "1-902-118-340"],
     ["2026-10-01", "2026-12-31", "2027-01-20", 37_551, 553, "2027-01-19", "0-117-530-912"],
   ] as const) {
+    // The whole sheet of that day: 1.75% came off for filing on time, and cafés took about a quarter of the rest.
+    const tax = Math.round(paid / 0.9825);
+    const resale = Math.round(taxed * 0.28);
+    const sheet = {
+      tookIn: taxed + tax + resale,
+      comesOff: resale + tax,
+      taxed,
+      general: 0,
+      generalTax: 0,
+      groceries: taxed,
+      groceriesTax: tax,
+      discount: tax - paid,
+      toPay: paid,
+    };
     await db
       .insertInto("tax_filing")
       .values({
@@ -861,7 +875,7 @@ export async function writeBooks(db: Kysely<DB>, shop: Shop, by: string): Promis
         period_start: day(from),
         period_end: day(until),
         due_on: day(due),
-        sheet: JSON.stringify({ taxed: taxed * 100, toPay: paid * 100 }),
+        sheet: JSON.stringify(Object.fromEntries(Object.entries(sheet).map(([k, v]) => [k, v * 100]))),
         filed_on: day(filed),
         paid_cents: paid * 100,
         confirmation: number,

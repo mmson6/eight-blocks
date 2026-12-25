@@ -96,6 +96,14 @@ export async function startControl(options: StageOptions & { readonly port: numb
       response.end(file);
       return;
     }
+    if (url.pathname === "/files/private/receipts/demo.jpg") {
+      // Every receipt of the sample shop is the same paper.
+      const file = await readFile(path.join(PICTURES, "demo/receipt.jpg")).catch(() => null);
+      const open = file && url.searchParams.has("signed");
+      response.writeHead(open ? 200 : 404, { "content-type": "image/jpeg" });
+      response.end(open ? file : undefined);
+      return;
+    }
     if (url.pathname.startsWith("/files/")) {
       const file = stage.outside.files.all.get(decodeURIComponent(url.pathname.slice("/files/".length)));
       const open = file && (!url.pathname.startsWith("/files/private/") || url.searchParams.has("signed"));

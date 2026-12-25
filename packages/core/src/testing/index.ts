@@ -17,3 +17,4 @@ export { FakePayments } from "./fake-payments";
 export { FakePayouts } from "./fake-payouts";
 export { holds } from "./holds";
 export { InMemoryFeePlans, seedLaunchFeePlans } from "./in-memory-fee-plans";
+export { roastList, shopifyOrders, squareItems } from "./sample-files";

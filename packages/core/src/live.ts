@@ -3,3 +3,4 @@
 
 export { perDay, priceChange, type RegularCost, shopCostsFor } from "./business/kept";
 export { type WhatIfBase, type WhatIfChange, type WhatIfResult, whatIf } from "./business/what-if";
+export { cents } from "./shared/money";

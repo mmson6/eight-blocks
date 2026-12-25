@@ -126,6 +126,7 @@ export * from "./use-cases/money/payouts";
 export * from "./use-cases/numbers/ahead";
 export * from "./use-cases/numbers/costs";
 export * from "./use-cases/numbers/desk";
+export * from "./use-cases/numbers/folder";
 export * from "./use-cases/numbers/green-coffee";
 export * from "./use-cases/numbers/jobs";
 export * from "./use-cases/numbers/open";

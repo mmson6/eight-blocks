@@ -14,6 +14,7 @@ import {
   costsPage,
   countPage,
   customersPage,
+  everything,
   expensePage,
   firstAnswer,
   goalPage,
@@ -41,6 +42,7 @@ import {
   weekToType,
   weighPage,
   whatIfPage,
+  yearFolder,
   yearPage,
 } from "@hereabouts/core";
 import type { Entered } from "../door";
@@ -329,6 +331,8 @@ export function numbersRoutes(open: Open, app: App) {
     return done;
   });
   open(c.getYear, (call) => look(call, (at) => yearPage(at, call.query.year ?? null)));
+  open(c.getYearFolder, (call) => look(call, (at) => yearFolder(at, call.params.year)));
+  open(c.getEverything, (call) => look(call, everything));
   open(c.saveYear, async (call) => {
     const { taxPaidCents, miles, homeOffice } = call.body;
     await paying.year(atWork(call).member, call.params.year, {

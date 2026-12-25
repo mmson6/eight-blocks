@@ -6,7 +6,6 @@ import {
   Facts,
   Halves,
   Icon,
-  IconButton,
   Inline,
   Muted,
   Note,
@@ -18,19 +17,15 @@ import * as w from "@hereabouts/words";
 import type { Metadata } from "next";
 import { ShopPage } from "../../../../../src/frames/shop";
 import { MonthNotes } from "../../../../../src/numbers/month-notes";
+import { monthRows } from "../../../../../src/numbers/month-rows";
 import { Nothing } from "../../../../../src/numbers/nothing";
 import { Share } from "../../../../../src/numbers/share";
+import { Turn } from "../../../../../src/numbers/turn";
 import { paths } from "../../../../../src/paths";
 import { askForPage } from "../../../../../src/server/api";
 import { leads, only, seesMoney, workFor } from "../../../../../src/server/work";
 
 export const metadata: Metadata = { title: "The month" };
-
-const share = (now: number, before: number): string => {
-  if (before <= 0) return "";
-  const p = Math.round((now / before - 1) * 100);
-  return p === 0 ? "Same" : `${p > 0 ? "+" : "−"}${Math.abs(p)}%`;
-};
 
 /** A month against the same one a year before, and two notes that come back (Web 15.2). */
 export default async function Page({
@@ -62,31 +57,8 @@ export default async function Page({
   const year = m.month.slice(0, 4);
   const yearBefore = String(Number(year) - 1);
   const { now, before } = m;
-  const rows: [string, number, number | null, string][] = [
-    ["Sales", now.sales, before?.sales ?? null, "$"],
-    ["Bags sold", now.bags, before?.bags ?? null, ""],
-    ["Left after bag costs", now.left, before?.left ?? null, "$"],
-    ["Costs of the shop", now.shop, before?.shop ?? null, "$"],
-    ["Repairs and other one-offs", now.oneOffs, before?.oneOffs ?? null, "once"],
-    [m.kept >= 0 ? "What you kept" : "What it cost you", now.kept, before?.kept ?? null, "$"],
-  ];
-  const show = (v: number | null, unit: string) =>
-    v === null
-      ? "No numbers yet"
-      : unit === ""
-        ? v.toLocaleString("en-US")
-        : unit === "once" && v === 0
-          ? "None"
-          : w.dollars(v);
-  const turn = (to: string | null, label: string, icon: "back" | "next") => (
-    <IconButton
-      icon={icon}
-      label={label}
-      look="round"
-      disabled={to === null}
-      {...(to === null ? {} : { to: paths.shop(slug, "review/month", { month: to }) })}
-    />
-  );
+  const rows = monthRows(m);
+  const at = (to: string | null) => (to === null ? null : paths.shop(slug, "review/month", { month: to }));
   const keptMore = before && before.kept > 0 ? Math.round((now.kept / before.kept - 1) * 100) : null;
   const soldMore = before && before.sales > 0 ? Math.round((now.sales / before.sales - 1) * 100) : null;
   return (
@@ -98,8 +70,8 @@ export default async function Page({
       sub={m.isBest ? `It is your best ${name} so far` : `${name} ${year}`}
       actions={
         <>
-          {turn(m.older, "The month before", "back")}
-          {turn(m.newer, "The month after", "next")}
+          <Turn way="back" label="The month before" to={at(m.older)} />
+          <Turn way="next" label="The month after" to={at(m.newer)} />
           <ButtonLink look="second" small to={paths.shop(slug, "review/month/print", { month: m.month })}>
             <Icon name="down" size={18} />
             PDF
@@ -170,27 +142,15 @@ export default async function Page({
                   ]
                 : []),
             ]}
-            rows={rows.map(([title, a, b, unit]) => {
-              const change =
-                b === null
-                  ? ""
-                  : unit === "once"
-                    ? a === b
-                      ? "Same"
-                      : `${a > b ? "+" : "−"}${w.dollars(Math.abs(a - b))}`
-                    : Math.abs(a - b) <= 20 && unit === "$"
-                      ? "Same"
-                      : share(a, b);
-              return {
-                key: title,
-                cells: [title, show(a, unit), ...(before ? [show(b, unit), change] : [])],
-                phone: {
-                  title,
-                  ...(before ? { sub: `${show(b, unit)} a year before`, under: change } : {}),
-                  value: show(a, unit),
-                },
-              };
-            })}
+            rows={rows.map((r) => ({
+              key: r.title,
+              cells: [r.title, r.now, ...(before ? [r.before, r.change] : [])],
+              phone: {
+                title: r.title,
+                ...(before ? { sub: `${r.before} a year before`, under: r.change } : {}),
+                value: r.now,
+              },
+            }))}
           />
           {keptMore !== null && soldMore !== null && soldMore > 0 && keptMore > soldMore ? (
             <Muted size={16}>

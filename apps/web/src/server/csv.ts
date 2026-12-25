@@ -15,10 +15,12 @@ const cell = (value: Cell): string => {
 /** Cents as a spreadsheet wants them: 284.28 */
 export const inDollars = (cents: number): number => cents / 100;
 
-/** A file that opens in Excel, Numbers and Sheets, also with names like Tomás. */
+/** A table as text that opens in Excel, Numbers and Sheets, also with names like Tomás. */
+export const csvText = (rows: readonly (readonly Cell[])[]): string =>
+  `\uFEFF${rows.map((r) => r.map(cell).join(",")).join("\r\n")}\r\n`;
+
 export function csvFile(name: string, rows: readonly (readonly Cell[])[]): Response {
-  const text = rows.map((r) => r.map(cell).join(",")).join("\r\n");
-  return new Response(`\uFEFF${text}\r\n`, {
+  return new Response(csvText(rows), {
     headers: {
       "content-type": "text/csv; charset=utf-8",
       "content-disposition": `attachment; filename="${name.replace(/[^\w.-]+/g, "-")}.csv"`,
@@ -34,7 +36,7 @@ export async function fileFor(request: Request, work: () => Promise<Response>): 
   } catch (error) {
     if (!(error instanceof ApiError)) throw error;
     if (error.code === "sign_in") {
-      const back = new URL(request.url).pathname.replace(/\/csv$/, "");
+      const back = new URL(request.url).pathname.replace(/\/(csv|folder|everything)$/, "");
       return new NextResponse(null, {
         status: 303,
         headers: { location: `/signin?next=${encodeURIComponent(back)}` },

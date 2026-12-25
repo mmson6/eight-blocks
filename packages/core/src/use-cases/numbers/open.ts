@@ -201,7 +201,8 @@ export async function openNumbers(tx: Tx, shopId: string, now: Date) {
       ...period,
       every,
       dueOn: salesTaxDueOn(period.until, rules),
-      sheet: salesTaxSheet(parts, rules),
+      // What was filed stays as it was that day, whatever is typed later.
+      sheet: { ...salesTaxSheet(parts, rules), ...(filed?.sheet as Partial<SalesTaxSheet> | undefined) },
       gaps: await gapsIn(period),
       buyers,
       parts,

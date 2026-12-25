@@ -1,8 +1,9 @@
 import { readFile } from "node:fs/promises";
 import path from "node:path";
 import { writeBooks, writeCosts, writePastOrders } from "@hereabouts/backend/testing";
-import type { BoxNews, Member, ProblemKind, ShopReason } from "@hereabouts/core";
-import { plainDate } from "@hereabouts/core";
+import type { BoxNews, CostKind, Member, ProblemKind, ShopReason } from "@hereabouts/core";
+import { cents, plainDate } from "@hereabouts/core";
+import { roastList, shopifyOrders, squareItems } from "@hereabouts/core/testing";
 import { Given } from "./given";
 
 /** What shops, the mail and we ourselves did before a test begins. The same use cases as behind the buttons. */
@@ -72,6 +73,53 @@ export class GivenShop extends Given {
     await writeCosts(db, shop, userId);
     await writeBooks(db, shop, userId);
     await writePastOrders(db, shop);
+    await this.receipt({
+      paidTo: "Roaster Parts Co.",
+      paidOn: "2027-03-23",
+      cents: 14_860,
+      category: "repairs",
+    });
+    return {};
+  }
+
+  /** A file as somebody exports it from a store, a register, or their roasting software. */
+  async file(o: {
+    kind: "shopify" | "square" | "roasts";
+    from: string;
+    until: string;
+    /** Names that no coffee of ours has, with their price. */
+    also?: readonly (readonly [string, number])[];
+  }) {
+    const text =
+      o.kind === "shopify"
+        ? shopifyOrders(o.from, o.until, o.also)
+        : o.kind === "square"
+          ? squareItems(o.from, o.until)
+          : roastList(o.from, o.until);
+    return { text };
+  }
+
+  /** What a computer reads from the next receipt, whatever is on the picture. Nothing: it cannot read it. */
+  async receipt(
+    o: {
+      paidTo?: string;
+      paidOn?: string;
+      cents?: number;
+      category?: CostKind;
+      isReceipt?: boolean;
+      green?: readonly { name: string; pounds: number; centsPerLb: number }[];
+    } = {},
+  ) {
+    this.deps.outside.receiptReader.words = {
+      paidTo: o.paidTo ?? null,
+      paidOn: o.paidOn ? plainDate(o.paidOn) : null,
+      amount: o.cents === undefined ? null : cents(o.cents),
+      orAmount: null,
+      category: o.category ?? null,
+      currency: "USD",
+      isReceipt: o.isReceipt ?? true,
+      green: (o.green ?? []).map((g) => ({ ...g, centsPerLb: cents(g.centsPerLb) })),
+    };
     return {};
   }
 
