@@ -37,7 +37,7 @@ export const problemInText = (kind: string): string => {
 
 /** The same from the side of the shop, short enough for a list (Web 14.1). */
 export const PROBLEMS_AT_SHOP: Readonly<Record<string, string>> = {
-  late: "Three days late",
+  late: "Late in the mail",
   not_here: "Delivered, but not there",
   damaged_box: "Box was damaged",
   shop_closed: "Door was closed",

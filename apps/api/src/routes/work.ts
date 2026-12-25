@@ -49,7 +49,15 @@ import {
   type WorkLine,
   writeToCustomer,
 } from "@hereabouts/contracts";
-import { type Address, cents, type Member, menuNumbers, plainDate, Refused } from "@hereabouts/core";
+import {
+  type Address,
+  cents,
+  type Member,
+  menuNumbers,
+  plainDate,
+  promisesOf,
+  Refused,
+} from "@hereabouts/core";
 import * as w from "@hereabouts/words";
 import type { Entered } from "../door";
 import type { Open } from "../open";
@@ -130,6 +138,7 @@ export function workRoutes(open: Open, app: App) {
       slug: f.shop.slug,
       name: f.shop.name,
       market: { slug: f.shop.market.slug, name: f.shop.market.name },
+      promises: promisesOf(f.shop.market),
       timeZone: f.shop.timeZone,
       status: f.shop.status,
       isPublic: f.isPublic,

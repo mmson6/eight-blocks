@@ -15,10 +15,13 @@ export function ReadyBags({
   shop,
   today,
   coffees,
+  days,
 }: {
   readonly shop: string;
   readonly today: string;
   readonly coffees: readonly CoffeeLine[];
+  /** So long after its roast a bag is sold. */
+  readonly days: number;
 }) {
   const router = useRouter();
   const some = coffees.filter((c) => c.kind === "coffee" && c.status !== "archived" && c.sizes.length > 0);
@@ -45,7 +48,7 @@ export function ReadyBags({
         error.details.why === "not_yet"
           ? "The roast is in the future. Choose the day on which they were roasted."
           : error.details.why === "too_old"
-            ? "These are older than seven days, so they cannot go on sale here."
+            ? `These are older than ${w.daysLong(days)}, so they cannot go on sale here.`
             : null,
     );
   };
@@ -53,7 +56,7 @@ export function ReadyBags({
     <Sheet title="Bags ready now" onClose={close}>
       <Stack gap={18}>
         <Muted as="p">
-          Roasted extra? Sell it today. It leaves your page by itself seven days after the roast.
+          Roasted extra? Sell it today. It leaves your page by itself {w.daysLong(days)} after the roast.
         </Muted>
         {some.length === 0 ? (
           <Muted as="p">Add a coffee with a size and a price first.</Muted>

@@ -222,7 +222,8 @@ export function makeOursProblemPages({ database, clock, secrets }: OursPageDeps)
           .innerJoin("checkout as c", "c.id", "o.checkout_id")
           .leftJoin("auth_user as u", "u.id", "c.user_id")
           .leftJoin("shop_question as q", "q.problem_report_id", "x.id")
-          .leftJoin("market as m", (j) => j.onTrue())
+          .innerJoin("roastery as s", "s.id", "o.roastery_id")
+          .innerJoin("market as m", "m.id", "s.market_id")
           .selectAll("x")
           .select([
             "c.id as checkout_id",
@@ -707,7 +708,7 @@ function workingMinutes(from: Date, until: Date, zone: string): number {
   // `answerBy` counts forward, so the number of minutes is found by halving.
   while (least < most) {
     const middleOf = Math.floor((least + most) / 2);
-    if (answerBy(from, zone, [], middleOf / 60) < until) least = middleOf + 1;
+    if (answerBy(from, zone, middleOf / 60) < until) least = middleOf + 1;
     else most = middleOf;
   }
   return least;

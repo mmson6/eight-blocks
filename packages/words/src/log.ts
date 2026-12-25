@@ -1,4 +1,16 @@
-import { count, list, monthDay, monthDayYear, percent, phoneNumber, sentence, taxPercent, usd } from "./base";
+import {
+  count,
+  list,
+  monthDay,
+  monthDayYear,
+  percent,
+  phoneNumber,
+  sentence,
+  stateName,
+  taxPercent,
+  usd,
+} from "./base";
+import { cityRuleSays } from "./cities";
 import { ratesShort } from "./shops";
 
 // What one of us did, as a sentence (Web 10.17, and the history on 10.8). The log holds a word, ids and numbers.
@@ -83,6 +95,8 @@ export function logAbout(o: {
       return "Terms and privacy";
     case "tax_rate":
       return `Sales tax, ${o.name ?? o.id.split("/").at(-1)}`;
+    case "market":
+      return o.id === "mail" ? "Days without mail" : byName;
     case "books":
       return `The books of ${monthDay(o.id)}`;
     case "answer":
@@ -256,12 +270,39 @@ export function didWhat({ what, before, after }: LogLineLike): string {
       return `new version${a.startsOn ? `, counts from ${monthDayYear(text(a.startsOn))}` : ""}`;
     case "city_added":
       return "city added";
-    case "city_changed":
-      return "rules changed";
+    case "city_changed": {
+      if (a.rule) {
+        const now = cityRuleSays(text(a.rule), Number(a.value));
+        return `“${now.name.replaceAll(/[“”]/g, "")}” was ${cityRuleSays(text(b.rule), Number(b.value)).says}, now ${now.says}`;
+      }
+      return comma(
+        a.name !== undefined && `called ${text(a.name)}`,
+        (a.city ?? a.region ?? a.postalCode) !== undefined && "another middle",
+        Array.isArray(a.shipsTo) && `ships to ${list(a.shipsTo.map((r) => stateName(text(r))))}`,
+        a.taxFiledBy !== undefined &&
+          (a.taxFiledBy === "hereabouts" ? "we file the sales tax" : "the shops file the sales tax"),
+      );
+    }
+    case "city_opened":
+      return comma(
+        "open for everybody",
+        Number(a.told) > 0 && `${count(Number(a.told), "person", "people")} told`,
+      );
+    case "terms_change":
+      if (a.takenBack) return "the change does not come, taken back";
+      return comma(`new from ${monthDay(text(a.startsOn))}`, `${count(Number(a.told ?? 0), "letter")} sent`);
     case "tax_rate":
-      return `${a.kind === "groceries" ? "coffee" : "everything else"} ${taxPercent(Number(a.rateBps ?? 0))}, from ${monthDay(text(a.validFrom))}`;
+      return a.checked
+        ? "looked up, still the same"
+        : comma(
+            `coffee ${taxPercent(Number(a.groceries ?? 0))}`,
+            `everything else ${taxPercent(Number(a.general ?? 0))}`,
+            `from ${monthDay(text(a.validFrom))}`,
+          );
     case "holidays":
-      return "days without mail typed in";
+      return a.removed
+        ? `${monthDay(text(a.removed))} has mail after all`
+        : `${count(Array.isArray(a.days) ? a.days.length : 0, "day")} without mail typed in`;
     case "switch":
       if (a.words) return `now says “${text(a.words)}”`;
       if (a.version) return `now ${text(a.version)}`;

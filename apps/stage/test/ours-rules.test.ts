@@ -100,6 +100,12 @@ describe.skipIf(!adminUrl)("our own pages, the rules", () => {
       // Ben has signed and is not open yet. He hears it, too.
       const [ben] = await mailTo(BEN, "fee_changes");
       expect(ben?.text).toContain("You have not opened yet");
+      // Each owner and manager has a line of their own, so a second try writes to nobody twice.
+      const { rows: lines } = await sql<{ n: number }>`
+        select count(*)::int as n from message_sent where template = 'fee_changes'`.execute(stage.world.db);
+      expect(lines[0]?.n).toBe(
+        (await stage.given.mails()).filter((m) => m.template === "fee_changes").length,
+      );
       const page = await mike.call(getOurFees, {});
       expect(page.plans.find((p) => p.family === "partner")).toMatchObject({
         first: 2000,

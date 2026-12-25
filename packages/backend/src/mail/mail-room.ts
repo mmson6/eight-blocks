@@ -1,4 +1,4 @@
-import { type Database, type Scoped, withActor } from "@hereabouts/adapters";
+import { type Database, noticeHours, type Scoped, withActor } from "@hereabouts/adapters";
 import {
   atLocal,
   type Clock,
@@ -83,16 +83,19 @@ export interface SendMailDeps {
   readonly lookAtNumbers: LookAtNumbers;
 }
 
-/** `market.notice_from_hour` and `notice_until_hour` hold the same numbers for everybody today. */
-const QUIET = { from: 21 * 60, until: 7 * 60 };
-
-function afterTheNight(now: Date, timeZone: string): Date | null {
+/** The night begins when the notices of the city end, and ends when they begin again (Web 10.16). */
+function afterTheNight(
+  now: Date,
+  timeZone: string,
+  hours: { readonly from: number; readonly until: number },
+): Date | null {
   const { day, minutes } = localTime(now, timeZone);
-  if (minutes >= QUIET.until && minutes < QUIET.from) return null;
-  const morning = atLocal(day, QUIET.until, timeZone);
+  const [opens, closes] = [hours.from * 60, hours.until * 60];
+  if (minutes >= opens && minutes < closes) return null;
+  const morning = atLocal(day, opens, timeZone);
   return morning > now
     ? morning
-    : atLocal(localTime(new Date(now.getTime() + 12 * 3_600_000), timeZone).day, QUIET.until, timeZone);
+    : atLocal(localTime(new Date(now.getTime() + 12 * 3_600_000), timeZone).day, opens, timeZone);
 }
 
 /**
@@ -151,7 +154,8 @@ export function makeSendMail({
 
     for (const one of outgoing) {
       if (one.atOnce) continue;
-      const waitUntil = afterTheNight(now, one.timeZone);
+      const hours = await withActor(database, system, (trx) => noticeHours(trx, one.timeZone));
+      const waitUntil = afterTheNight(now, one.timeZone, hours);
       if (waitUntil) return { waitUntil };
     }
 

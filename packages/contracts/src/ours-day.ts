@@ -38,6 +38,8 @@ export const getOurMenu = endpoint({
     can: StaffCan,
     /** The city, or "All cities". */
     place: z.string(),
+    /** We promise an answer in so many working hours. */
+    answerHours: z.number(),
     counts: z.object({
       problems: z.number(),
       messages: z.number(),

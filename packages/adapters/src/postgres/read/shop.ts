@@ -20,6 +20,7 @@ import {
   nextOpenDay,
   nextRoastOf,
   nextRoasts,
+  OUR_TIME_ZONE,
   openDaysOf,
   opensNext,
   openToday,
@@ -242,15 +243,29 @@ export function makeShopPages({ database: db, clock, fileUrl }: ReadShopDeps) {
       open({ kind: "visitor" }, async (trx) => {
         const markets = await trx
           .selectFrom("market")
-          .select(["slug", "name"])
+          .selectAll()
           .where("status", "in", ["live", "paused"])
           .orderBy("created_at")
           .execute();
         const rows = await trx.selectFrom("switch").select(["key", "enabled", "value"]).execute();
         const get = (key: string) => rows.find((r) => r.key === key);
         return {
-          markets: markets.map((m) => ({ slug: m.slug, name: m.name, city: m.name })),
+          markets: markets.map((m) => ({
+            slug: m.slug,
+            name: m.name,
+            city: m.name,
+            promises: {
+              holdDays: m.pickup_hold_days,
+              closedDays: m.shop_closed_extra_days,
+              readyDays: m.ready_sale_days,
+              lateDays: m.parcel_late_days,
+              reportDays: m.report_days,
+              shopHours: m.shop_answer_hours,
+              answerHours: m.support_answer_hours,
+            },
+          })),
           checkoutClosed: get("take_orders")?.enabled === false || get("take_payments")?.enabled === false,
+          terms: await termsNow(trx),
           banner: get("banner")?.enabled ? (get("banner")?.value ?? null) : null,
           oldestApp: get("min_app_version")?.value ?? null,
         };
@@ -988,6 +1003,22 @@ export function makeShopPages({ database: db, clock, fileUrl }: ReadShopDeps) {
         return c ? [{ coffee: card(c), boughtOn: r.bought_on }] : [];
       })
       .slice(0, 2);
+  }
+
+  /** From when our terms count, and what comes next (Web 11.9). The first ones have no row. */
+  async function termsNow(trx: Scoped) {
+    const today = localTime(now(), OUR_TIME_ZONE).day;
+    const rows = await trx
+      .selectFrom("terms_change")
+      .select(["starts_on", "changes"])
+      .orderBy("starts_on", "desc")
+      .limit(3)
+      .execute();
+    const coming = rows.find((r) => r.starts_on > today);
+    return {
+      since: rows.find((r) => r.starts_on <= today)?.starts_on ?? null,
+      coming: coming ? { on: coming.starts_on as string, changes: coming.changes } : null,
+    };
   }
 
   /** What a first order takes off in this city, for everybody who reads about it. */

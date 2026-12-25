@@ -220,3 +220,82 @@ test("the books differ: explained, booked, and the payouts go on", async ({ page
   await page.getByRole("link", { name: "Download the file" }).click();
   expect((await file).suggestedFilename()).toBe("books-2027-04.csv");
 });
+
+test("a rule of the city: more is at once, less waits for a letter", async ({ page, given, stand, see }) => {
+  await workAsUs(page, given, stand.url, "/cities");
+  await expect(title(page)).toHaveText("Cities");
+  await see("10.16");
+  const edit = (name: string) => page.getByRole("button", { name: `Edit: ${name}` }).locator(visible);
+  const sheet = page.getByRole("dialog");
+  await edit("A bag waits for pickup").click();
+  await sheet.getByLabel("Days").fill("9");
+  await see("10.16");
+  await sheet.getByRole("button", { name: "Save" }).click();
+  await expect(sheet).toHaveCount(0);
+  await expect(page.getByText("9 days", { exact: true }).locator(visible)).toBeVisible();
+  await edit("Report a problem").click();
+  await sheet.getByLabel("Days after getting the coffee").fill("10");
+  await sheet.getByRole("button", { name: "Save" }).click();
+  await expect(sheet.getByText(/First write to everybody with an account/)).toBeVisible();
+  await sheet.getByRole("button", { name: "Close" }).click();
+  await edit("Notices that can wait").click();
+  await sheet.getByLabel("Until").fill("30");
+  await sheet.getByRole("button", { name: "Save" }).click();
+  await expect(sheet.getByText("From 15 to 23, please.")).toBeVisible();
+  await sheet.getByRole("button", { name: "Close" }).click();
+  // Every page says the new number.
+  await page.goto("/shipping-and-pickup");
+  await expect(page.getByText(/We hold your coffee for 9 days from the day it is ready/)).toBeVisible();
+});
+
+test("a letter about our terms, and both pages say so", async ({ page, given, stand, see }) => {
+  await workAsUs(page, given, stand.url, "/fees");
+  await press(page, "Something changes");
+  const sheet = page.getByRole("dialog");
+  await sheet.getByRole("button", { name: "Write to everybody" }).click();
+  await expect(sheet.getByText("Write what is different, one line for each change.")).toBeVisible();
+  await sheet.getByLabel("What is different").fill("You can report a problem for 10 days, not 14.");
+  await see("10.13");
+  await sheet.getByRole("button", { name: "Write to everybody" }).click();
+  await expect(page.getByText("They change on")).toBeVisible();
+  await page.goto("/terms");
+  await expect(page.getByText("Something changes on May 15, 2027")).toBeVisible();
+  await expect(page.getByText("You can report a problem for 10 days, not 14.")).toBeVisible();
+});
+
+test("a new city, a town with its tax, and next year without mail", async ({ page, given, stand, see }) => {
+  await workAsUs(page, given, stand.url, "/cities", "mike");
+  await press(page, "Add a city");
+  const sheet = page.getByRole("dialog");
+  await sheet.getByLabel("Name").fill("Milwaukee");
+  await sheet.getByLabel("Town in its middle").fill("Milwaukee");
+  await sheet.getByLabel("State").fill("WI");
+  await sheet.getByLabel("ZIP").fill("99999");
+  await sheet.getByLabel("Time zone").selectOption({ label: "Central" });
+  await sheet.getByRole("button", { name: "Add it" }).click();
+  await expect(sheet.getByText("We do not know this ZIP code.")).toBeVisible();
+  await sheet.getByLabel("ZIP").fill("53202");
+  await sheet.getByRole("button", { name: "Add it" }).click();
+  await expect(page.getByText("Milwaukee still needs")).toBeVisible();
+  await expect(page.getByText("The sales tax rules of its state, with a source")).toBeVisible();
+  await expect(page.getByRole("heading", { name: "The rules of Milwaukee" })).toBeVisible();
+  await see("10.16");
+
+  await press(page, "Add a town");
+  await sheet.getByLabel("Town").fill("Evanston");
+  await sheet.getByLabel("State").fill("IL");
+  await sheet.getByLabel("Coffee beans, in percent").fill("2.50");
+  await sheet.getByLabel("Everything else, in percent").fill("10.50");
+  await sheet.getByRole("button", { name: "Save the rates" }).click();
+  await expect(sheet.getByText(/Paste the address of the page of the state/)).toBeVisible();
+  await sheet.getByLabel("Where it says so").fill("https://tax.illinois.gov/rates");
+  await sheet.getByRole("button", { name: "Save the rates" }).click();
+  await expect(page.getByText("Evanston is saved. Every page counts with it now.")).toBeVisible();
+  await page.getByRole("button", { name: "Look up Chicago, IL" }).locator(visible).click();
+  await sheet.getByRole("button", { name: "It is still the same" }).click();
+  await expect(page.getByText("Chicago is still the same. That is written down for today.")).toBeVisible();
+
+  await press(page, "Fill in 2028");
+  await expect(page.getByText("2028 is empty")).toHaveCount(0);
+  await expect(page.getByRole("button", { name: "Take out Christmas, Dec 25, 2028" })).toBeVisible();
+});

@@ -1,6 +1,17 @@
 import { z } from "zod";
 import { AddressInput, BagWish, DeclineReason } from "./buying";
-import { Cents, Day, DayRange, Done, Grind, HowToGet, Moment, Photo, ShopBrief } from "./common";
+import {
+  Cents,
+  CityPromises,
+  Day,
+  DayRange,
+  Done,
+  Grind,
+  HowToGet,
+  Moment,
+  Photo,
+  ShopBrief,
+} from "./common";
 import { endpoint } from "./endpoint";
 
 // An order after it is paid (Web group 3). A page shows what stands here and never works out by itself what is possible:
@@ -152,6 +163,7 @@ export const Order = z.object({
     at: z.object({ lat: z.number(), lng: z.number() }).nullable(),
     pickupNote: z.string().nullable(),
   }),
+  promises: CityPromises,
   today: Day,
   /** The clock of the server. "Come by until 3:00 pm today" depends on it. */
   now: Moment,

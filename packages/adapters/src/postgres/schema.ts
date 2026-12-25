@@ -884,6 +884,7 @@ export interface MarketTable {
   center_city: string | null;
   center_postal_code: string | null;
   center_region: string | null;
+  added_by: string | null;
 }
 
 export interface MessagePreferenceTable {
@@ -1105,6 +1106,7 @@ export interface OrdersTable {
   tax_rate_bps: number | null;
   label_on: "roastery" | "platform" | null;
   leaves_on: PlainDate | null;
+  city_rules: ColumnType<Json, unknown, unknown>;
 }
 
 export interface OurStaffTable {
@@ -2179,6 +2181,13 @@ export interface TaxYearTable {
   sent_at: Date | null;
 }
 
+export interface TermsChangeTable {
+  starts_on: PlainDate;
+  changes: string[];
+  told_at: Date;
+  added_by: string;
+}
+
 export interface TimelineNoteTable {
   id: Generated<string>;
   roastery_id: string;
@@ -2426,6 +2435,7 @@ export interface DB {
   tax_filing: TaxFilingTable;
   tax_form_rule: TaxFormRuleTable;
   tax_year: TaxYearTable;
+  terms_change: TermsChangeTable;
   timeline_note: TimelineNoteTable;
   told: ToldTable;
   trouble: TroubleTable;

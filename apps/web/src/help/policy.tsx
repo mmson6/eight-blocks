@@ -1,19 +1,36 @@
-import { Facts, Muted, P, Split, Stack, Title, ToolTitle } from "@hereabouts/ui";
+import { Facts, Muted, Note, P, Split, Stack, Title, ToolTitle } from "@hereabouts/ui";
 import * as w from "@hereabouts/words";
 import Link from "next/link";
 import type { ReactNode } from "react";
 import { SitePage } from "../frames/site";
+import { visitor } from "../server/visitor";
 
 /** One of the four policies, with the way to the others beside it (Web 11.3, 11.9 to 11.11). */
-export function PolicyPage({ id, children }: { readonly id: w.PolicyId; readonly children: ReactNode }) {
+export async function PolicyPage({
+  id,
+  children,
+}: {
+  readonly id: w.PolicyId;
+  readonly children: ReactNode;
+}) {
+  const { terms } = await visitor();
   const title = { privacy: "Privacy policy" }[id as "privacy"] ?? w.POLICIES.find((p) => p.id === id)?.title;
   return (
     <SitePage>
       <Stack gap={[20, 28]}>
         <Stack gap={6}>
           <ToolTitle>{title}</ToolTitle>
-          <Muted as="p">Applies from {w.monthDayYear(w.POLICIES_FROM)}</Muted>
+          <Muted as="p">Applies from {w.monthDayYear(terms.since ?? w.POLICIES_FROM)}</Muted>
         </Stack>
+        {terms.coming ? (
+          <Note live={false} title={`Something changes on ${w.monthDayYear(terms.coming.on)}`}>
+            <Stack gap={4}>
+              {terms.coming.changes.map((c) => (
+                <span key={c}>{c}</span>
+              ))}
+            </Stack>
+          </Note>
+        ) : null}
         <Split
           width={260}
           gap={[28, 64]}

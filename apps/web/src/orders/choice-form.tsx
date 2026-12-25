@@ -261,7 +261,7 @@ function pageFor(o: Order, c: Choice): ChoicePage | null {
           {
             value: "pick_up",
             title: `Pick it up in ${where}, free`,
-            detail: "Within 7 days. Say your name at the counter",
+            detail: `Within ${w.count(o.promises.holdDays, "day")}. Say your name at the counter`,
           },
           ...(carrier
             ? [
@@ -282,8 +282,8 @@ function pageFor(o: Order, c: Choice): ChoicePage | null {
         ]),
         button: "Continue",
         below: isBack
-          ? `No answer by ${w.day(w.dayAt(c.answerBy, zone), o.today)}? Then it waits for you in ${where} for 7 days.`
-          : `No answer until two days after it is back? Then it waits for you in ${where} for 7 days.`,
+          ? `No answer by ${w.day(w.dayAt(c.answerBy, zone), o.today)}? Then it waits for you in ${where} for ${w.count(o.promises.holdDays, "day")}.`
+          : `No answer until two days after it is back? Then it waits for you in ${where} for ${w.count(o.promises.holdDays, "day")}.`,
       };
     }
 
@@ -324,7 +324,7 @@ function pageFor(o: Order, c: Choice): ChoicePage | null {
         ? `USPS last saw it on ${w.day(w.dayAt(o.box.newsAt, zone), o.today)}${o.box.news ? `: ${o.box.news.replace(/[.]$/, "")}` : ""}. `
         : "USPS has not told us where it is. ";
       return {
-        title: "Your box is three days late",
+        title: `Your box is ${w.daysLong(o.promises.lateDays)} late`,
         text: `${seen}We are looking for it, and you do not have to wait for that.`,
         options: only([
           {

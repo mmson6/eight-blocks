@@ -17,6 +17,7 @@ import {
 } from "@hereabouts/core";
 import { type RawBuilder, sql } from "kysely";
 import { type Scoped, withActor } from "../actor";
+import { ourAnswerHours } from "../cities";
 import type { Database } from "../database";
 import { asSystem } from "../roles";
 import { makeTx } from "../unit";
@@ -345,7 +346,11 @@ export function makeOursDayPages({ database, clock, secrets }: OursPageDeps) {
                    select 1 from prepared_shop t where t.roastery_id = l.roastery_id and t.opened_at is null)) x)::int
                 as roasteries`,
         );
-        return { place: markets.length === 1 ? (markets[0]?.name ?? "") : "All cities", counts };
+        return {
+          place: markets.length === 1 ? (markets[0]?.name ?? "") : "All cities",
+          answerHours: await ourAnswerHours(trx),
+          counts,
+        };
       }),
 
     day: () =>
@@ -779,6 +784,7 @@ export function makeOursDayPages({ database, clock, secrets }: OursPageDeps) {
     letters: (done: boolean) =>
       read(async (trx, at) => {
         const zone = await zoneOf(trx);
+        const answerHours = await ourAnswerHours(trx);
         const rows = await rowsOf(trx, sql<LetterRow>`${lettersWhere(done)} limit 60`);
         const open = await oneOf(
           trx,
@@ -788,7 +794,7 @@ export function makeOursDayPages({ database, clock, secrets }: OursPageDeps) {
           today: localTime(at, zone).day,
           timeZone: zone,
           open: open.n,
-          letters: rows.map((r) => letterLine(r, zone)),
+          letters: rows.map((r) => letterLine(r, zone, answerHours)),
         };
       }),
 
@@ -861,7 +867,7 @@ export function makeOursDayPages({ database, clock, secrets }: OursPageDeps) {
               .executeTakeFirst()
           : null;
         return {
-          ...letterLine(row, zone),
+          ...letterLine(row, zone, await ourAnswerHours(trx)),
           today: localTime(at, zone).day,
           timeZone: zone,
           customerId: row.user_id ?? (paidBy ? (paidBy.user_id ?? `guest-${paidBy.id}`) : null),
@@ -968,7 +974,7 @@ function lettersWhere(done: boolean | null): RawBuilder<LetterRow> {
     order by ${done === true ? sql`x.at desc` : sql`x.asked_at`}, x.id`;
 }
 
-const letterLine = (r: LetterRow, zone: string) => ({
+const letterLine = (r: LetterRow, zone: string, answerHours: number) => ({
   kind: r.kind,
   id: r.id,
   name: r.name ?? "",
@@ -976,6 +982,6 @@ const letterLine = (r: LetterRow, zone: string) => ({
   number: r.number,
   at: r.asked_at,
   status: r.status,
-  answerBy: r.status === "open" ? answerBy(r.asked_at, zone) : null,
+  answerBy: r.status === "open" ? answerBy(r.asked_at, zone, answerHours) : null,
 });
 export type OursDayPages = ReturnType<typeof makeOursDayPages>;

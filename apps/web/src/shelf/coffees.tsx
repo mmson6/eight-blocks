@@ -56,6 +56,7 @@ export function Coffees({
   weType,
   seesNumbers,
   openReady,
+  readyDays,
 }: {
   readonly shop: string;
   readonly today: string;
@@ -66,6 +67,8 @@ export function Coffees({
   readonly weType: boolean;
   readonly seesNumbers: boolean;
   readonly openReady: boolean;
+  /** A ready bag is sold so many days after its roast. */
+  readonly readyDays: number;
 }) {
   const router = useRouter();
   const [chosen, setChosen] = useState<readonly string[]>([]);
@@ -236,7 +239,7 @@ export function Coffees({
         </Stack>
       ) : null}
       {leads ? <OnPhone>{more}</OnPhone> : null}
-      {openReady ? <ReadyBags shop={shop} today={today} coffees={coffees} /> : null}
+      {openReady ? <ReadyBags shop={shop} today={today} coffees={coffees} days={readyDays} /> : null}
     </Stack>
   );
 }

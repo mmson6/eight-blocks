@@ -1,6 +1,6 @@
 import { loadMenu, loadShops } from "@hereabouts/adapters";
 import { localTime, stopToken } from "@hereabouts/core";
-import { roasterIsBack, tellMeWhen } from "@hereabouts/emails";
+import { cityOpens, roasterIsBack, tellMeWhen } from "@hereabouts/emails";
 import type { WriteMail } from "./mail-room";
 
 const tellMeWhenMail: WriteMail = async ({ trx, config, secrets }, about) => {
@@ -64,7 +64,55 @@ const roasterIsBackMail: WriteMail = async ({ trx, now, config }, about) => {
   ];
 };
 
+/** A city opened, and somebody had asked to hear so. */
+const cityOpensMail: WriteMail = async ({ trx, config }, { waitId, market }) => {
+  const wait = await trx
+    .selectFrom("waitlist")
+    .select(["id", "email"])
+    .where("id", "=", waitId ?? "")
+    .executeTakeFirst();
+  const city = await trx
+    .selectFrom("market")
+    .select((e) => [
+      "id",
+      "slug",
+      "name",
+      "timezone",
+      e
+        .selectFrom("listing as l")
+        .select((x) => x.fn.countAll<number>().as("n"))
+        .whereRef("l.market_id", "=", "market.id")
+        .where("l.status", "in", ["public_info", "roastery_confirmed", "orderable"])
+        .as("roasters"),
+      e
+        .selectFrom("roastery as r")
+        .select((x) => x.fn.countAll<number>().as("n"))
+        .whereRef("r.market_id", "=", "market.id")
+        .where("r.takes_orders", "=", true)
+        .as("open"),
+    ])
+    .where("id", "=", market ?? "")
+    .where("status", "=", "live")
+    .executeTakeFirst();
+  if (!wait || !city) return [];
+  return [
+    {
+      to: wait.email,
+      key: `city_opens:${wait.id}`,
+      timeZone: city.timezone,
+      stop: { topic: "tell_me_when" },
+      mail: cityOpens({
+        city: city.name,
+        roasters: Number(city.roasters ?? 0),
+        open: Number(city.open ?? 0),
+        url: `${config.webUrl}/${city.slug}`,
+      }),
+    },
+  ];
+};
+
 export const askedMails = {
   tell_me_when: tellMeWhenMail,
   roaster_is_back: roasterIsBackMail,
+  city_opens: cityOpensMail,
 } satisfies Record<string, WriteMail>;

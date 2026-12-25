@@ -92,6 +92,7 @@ export interface ClaimToCheck {
   readonly person: string;
   readonly email: string;
   readonly says: "owner" | "works_there";
+  readonly ownerDays: number;
   readonly method:
     | "email_code"
     | "phone_code"
@@ -322,9 +323,11 @@ export function makeOursListingPages({ database, clock, secrets }: OursPageDeps)
             number: string | null;
             file_key: string | null;
             status: "pending" | "waiting_owner";
+            owner_days: number;
           }>`
             select c.id, coalesce(nullif(c.person_name, ''), u.name, '') as person, u.email, c.says, c.method, c.created_at, c.call_at,
-              c.proof_held_at, q.id as request, q.answer, c.word, c.evidence_url as number, c.file_key, c.status
+              c.proof_held_at, q.id as request, q.answer, c.word, c.evidence_url as number, c.file_key, c.status,
+              (select m.claim_owner_days from listing y join market m on m.id = y.market_id where y.id = c.listing_id) as owner_days
             from listing_claim c left join auth_user u on u.id = c.user_id left join access_request q on q.claim_id = c.id
             where c.listing_id = ${l.id}::uuid and c.status in ('pending', 'waiting_owner')
             order by c.created_at`,
@@ -441,6 +444,7 @@ export function makeOursListingPages({ database, clock, secrets }: OursPageDeps)
               person: c.person,
               email: c.email ?? "",
               says: c.says,
+              ownerDays: c.owner_days,
               method: c.method,
               startedAt: c.created_at,
               provedAt: c.proof_held_at,

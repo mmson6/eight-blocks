@@ -32,7 +32,7 @@ import {
   writeAboutOrder,
   writeToUs,
 } from "@hereabouts/contracts";
-import { cents, type MenuShop, Refused } from "@hereabouts/core";
+import { cents, type MenuShop, promisesOf, Refused } from "@hereabouts/core";
 import * as w from "@hereabouts/words";
 import type { z } from "zod";
 import type { Open } from "../open";
@@ -75,6 +75,7 @@ export function orderView(app: App, page: OrderOnPage): Order {
     status: order.status,
     get: order.fulfillment,
     shop: shopOnOrder(shop),
+    promises: promisesOf(shop.market),
     today: page.today,
     now: iso(app.clock.now()),
     allowed: page.allowed.filter((a): a is Step => STEPS.includes(a)),

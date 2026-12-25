@@ -34,6 +34,7 @@ import { moneyRoutes } from "./routes/money";
 import { numbersRoutes } from "./routes/numbers";
 import { opsRoutes } from "./routes/ops";
 import { orderRoutes } from "./routes/orders";
+import { oursCityRoutes } from "./routes/ours-cities";
 import { oursDayRoutes } from "./routes/ours-day";
 import { oursHouseRoutes } from "./routes/ours-house";
 import { oursListingRoutes } from "./routes/ours-listings";
@@ -220,6 +221,7 @@ export async function buildServer({ app, close, logger }: BuildServerOptions) {
   oursRuleRoutes(open, app);
   oursHouseRoutes(open, app);
   oursMoneyRoutes(open, app);
+  oursCityRoutes(open, app);
   preparedRoutes(open, app);
 
   server.get("/openapi.json", { schema: { hide: true } }, () => server.swagger());

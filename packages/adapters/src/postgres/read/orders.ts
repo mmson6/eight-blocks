@@ -35,6 +35,7 @@ import {
   planOf,
   postageShown,
   type ReportStatus,
+  SECOND_LOOK_HOURS,
   type Secrets,
   TASTE_INSTEAD,
   type Tx,
@@ -43,6 +44,7 @@ import {
 } from "@hereabouts/core";
 import { sql } from "kysely";
 import { type Scoped, withActor } from "../actor";
+import { ourAnswerHours } from "../cities";
 import type { Database } from "../database";
 import { loadMenu } from "../menu";
 import { asSystem } from "../roles";
@@ -622,7 +624,9 @@ async function choiceOnPage(tx: Tx, order: OrderRecord, c: OpenChoice, today: Pl
     ...c,
     refundCents: back.amount,
     holdUntil:
-      c.kind === "shop_closed" ? holdLonger(order.holdUntil ?? today, 2, openDaysOf(order.shop)) : null,
+      c.kind === "shop_closed"
+        ? holdLonger(order.holdUntil ?? today, order.shop.market.closedExtraDays, openDaysOf(order.shop))
+        : null,
     roastOn: plan?.roast.roastOn ?? (c.offers.roastOn ? plainDate(c.offers.roastOn) : null),
     pickupFrom: plan?.roast.pickupFrom ?? (c.offers.pickupFrom ? new Date(c.offers.pickupFrom) : null),
     arrives: plan
@@ -674,8 +678,9 @@ async function reportOnPage(trx: Scoped, order: OrderRecord, id: string, now: Da
     byItself: r.decided_by === "rule",
     answer: r.answer,
     amountCents: refund?.amountCents ?? r.amount_cents,
-    // Four working hours, and two working days for the second look (Web 3.16).
-    answerBy: waits ? answerBy(asked, zone, [], r.status === "second_look" ? 16 : undefined) : null,
+    answerBy: waits
+      ? answerBy(asked, zone, r.status === "second_look" ? SECOND_LOOK_HOURS : order.shop.market.answerHours)
+      : null,
     shopAnswersBy: r.status === "waits_for_shop" ? r.shop_answer_by : null,
     shopAnswer: r.shop_answer,
     mayAskAgain: r.status === "declined" && r.second_look_at === null,
@@ -727,8 +732,9 @@ async function talksOnPage(trx: Scoped, ids: readonly string[], now: Date) {
     .selectFrom("support_thread as t")
     .leftJoin("orders as o", "o.id", "t.order_id")
     .leftJoin("roastery as r", (j) => j.on(sql<boolean>`r.id = coalesce(t.roastery_id, o.roastery_id)`))
+    .leftJoin("market as m", "m.id", "r.market_id")
     .selectAll("t")
-    .select(["o.number", "r.name as shop", "r.timezone"])
+    .select(["o.number", "r.name as shop", "r.timezone", "m.support_answer_hours as answer_hours"])
     .select((e) =>
       e
         .selectFrom("order_item as i")
@@ -746,6 +752,7 @@ async function talksOnPage(trx: Scoped, ids: readonly string[], now: Date) {
     .where("thread_id", "in", [...ids])
     .orderBy("id")
     .execute();
+  const ours = await ourAnswerHours(trx);
   return ids.flatMap((id) => {
     const t = rows.find((x) => x.id === id);
     if (!t) return [];
@@ -766,7 +773,7 @@ async function talksOnPage(trx: Scoped, ids: readonly string[], now: Date) {
         startedAt: t.created_at,
         solvedAt: t.solved_at,
         wasAllRight: t.was_all_right,
-        answerBy: t.status === "open" ? answerBy(lastAsked, zone) : null,
+        answerBy: t.status === "open" ? answerBy(lastAsked, zone, t.answer_hours ?? ours) : null,
       },
     ];
   });

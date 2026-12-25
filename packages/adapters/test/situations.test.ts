@@ -826,7 +826,7 @@ describe.skipIf(!adminUrl)("situations", () => {
         sql`insert into message_sent (dedupe_key, template, channel, recipient) values ('ready:HB-1-A:email', 'ready', 'email', 'a@example.com')`,
       );
     await send();
-    await expect(send()).rejects.toThrow(/dedupe_key/);
+    await expect(send()).rejects.toThrow(/message_sent_once/);
   });
 
   describe("everything that may happen only once", () => {
@@ -962,7 +962,7 @@ describe.skipIf(!adminUrl)("situations", () => {
       ],
       [
         "a message",
-        /dedupe_key/,
+        /message_sent_once/,
         () => sql`insert into message_sent (dedupe_key, template, channel, recipient)
                   values ('roasted:HB-1-A:email', 'roasted', 'email', 'a@example.com')`,
       ],

@@ -5,6 +5,7 @@ import {
   cents,
   NotFound,
   type PricedOrder,
+  promisedOn,
   type Secrets,
 } from "@hereabouts/core";
 import { sql } from "kysely";
@@ -104,6 +105,7 @@ export function checkoutStore(trx: Scoped, secrets: Secrets): Checkouts {
             tax_cents: o.tax,
             tax_rate_bps: o.taxRateBps,
             tax_filed_by: o.shop.market.taxFiledBy,
+            city_rules: JSON.stringify(promisedOn(o.shop.market)),
             total_cents: o.total,
             acquisition: o.acquisition,
             order_seq: o.orderSeq,

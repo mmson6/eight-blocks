@@ -4,6 +4,7 @@ import type { Metadata } from "next";
 import { OursPage } from "../../../src/frames/ours";
 import { AgreementPanel } from "../../../src/ours/rules/agreement";
 import { FeeNotes, PlanTable } from "../../../src/ours/rules/fees";
+import { TermsPanel } from "../../../src/ours/rules/terms";
 import { TryAnOrder } from "../../../src/ours/rules/try-order";
 import { paths } from "../../../src/paths";
 import { askOurs, ourMenu } from "../../../src/server/ours";
@@ -30,6 +31,7 @@ export default async function Page() {
           <PlanTable page={page} mayAll={mayAll} />
           <FeeNotes page={page} />
           <AgreementPanel page={page} mayAll={mayAll} />
+          <TermsPanel page={page} mayAll={mayAll} />
         </Stack>
       </Split>
     </OursPage>

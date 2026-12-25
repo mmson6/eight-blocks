@@ -1,5 +1,5 @@
 import { z } from "zod";
-import { Cents, Day, DayRange, Done, HowToGet, Moment, Photo } from "./common";
+import { Cents, CityPromises, Day, DayRange, Done, HowToGet, Moment, Photo } from "./common";
 import { endpoint } from "./endpoint";
 import { OrderStatus, ProblemKind, ReportStatus, TalkLine } from "./orders";
 
@@ -27,6 +27,7 @@ export const Work = z.object({
   slug: z.string(),
   name: z.string(),
   market: z.object({ slug: z.string(), name: z.string() }),
+  promises: CityPromises,
   timeZone: z.string(),
   status: z.enum(["page_only", "onboarding", "active", "paused", "offboarded"]),
   /** false: one of us typed it in, and the owner has not said yes to it yet (Web 6.20). */

@@ -13,7 +13,7 @@ export default async function ShippingPage() {
   const { shipsTo } = await ask(howItWorks, { query: { market: market.slug } });
   return (
     <PolicyPage id="shipping-and-pickup">
-      <PolicyParts parts={w.shippingAndPickup(shipsTo)} />
+      <PolicyParts parts={w.shippingAndPickup(market.promises, shipsTo)} />
     </PolicyPage>
   );
 }

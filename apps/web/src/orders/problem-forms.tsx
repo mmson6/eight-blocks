@@ -87,7 +87,7 @@ export function useReport(o: Order) {
       (error) => {
         if (error.code !== "too_late") return null;
         return error.details.why === "report_days"
-          ? "It is more than 14 days ago, so we cannot do it by itself. Write to us, and a person looks at it."
+          ? `It is more than ${w.count(Number(error.details.days), "day")} ago, so we cannot do it by itself. Write to us, and a person looks at it.`
           : "This does not fit the order any more. Open it again to see how it stands.";
       },
     );
@@ -642,7 +642,7 @@ export function Counter({ order: o, first }: { readonly order: Order; readonly f
           {
             value: "given_to_someone_else" as const,
             title: "It says “picked up”, but that was not me",
-            detail: `${shop} has 24 hours to answer. If they do not, you get a new bag`,
+            detail: `${shop} has ${w.count(o.promises.shopHours, "hour")} to answer. If they do not, you get a new bag`,
           },
         ]
       : []),

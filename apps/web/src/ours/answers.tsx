@@ -31,7 +31,14 @@ const gist = (body: string): string => {
 };
 
 /** Answers that are ready to send (Web 10.26). */
-export function Answers({ answers }: { readonly answers: readonly SavedAnswer[] }) {
+export function Answers({
+  answers,
+  answerHours,
+}: {
+  readonly answers: readonly SavedAnswer[];
+  /** What our pages promise. */
+  readonly answerHours: number;
+}) {
   const [draft, setDraft] = useState<Draft | null>(null);
   const edit = (a: SavedAnswer) => (
     <Button key="e" look="second" small aria-label={`Edit: ${a.about}`} onClick={() => setDraft(a)}>
@@ -75,7 +82,7 @@ export function Answers({ answers }: { readonly answers: readonly SavedAnswer[] 
             rows={[
               ["Safety", "Your phone rings, always. No ready answer: call them"],
               ["Someone stands at a counter", "The roastery answers on its own screen"],
-              ["Everything else", "Within 4 working hours, as our pages promise"],
+              ["Everything else", `Within ${w.workingHours(answerHours)}, as our pages promise`],
             ]}
           />
         </Stack>

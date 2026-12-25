@@ -151,7 +151,7 @@ export async function longerHold(tx: Tx, order: OrderRecord, by: By, now: Date):
     event: "hold_extended",
     at: now,
     by,
-    change: { holdUntil: holdLonger(until, 2, openDaysOf(order.shop)) },
+    change: { holdUntil: holdLonger(until, order.shop.market.closedExtraDays, openDaysOf(order.shop)) },
   });
   await tx.outbox.add({
     kind: "email",

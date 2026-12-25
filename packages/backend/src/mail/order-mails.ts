@@ -45,6 +45,7 @@ export function inMail(o: OrderForMail, { photo, config }: MailContext): OrderIn
     name: o.name,
     code: o.code,
     url: `${config.webUrl}/orders/${o.number}`,
+    promises: o.promises,
     best: o.bags[0]?.best ?? null,
   };
 }

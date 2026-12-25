@@ -5,13 +5,16 @@ import type { Metadata } from "next";
 import { OursPage } from "../../../../src/frames/ours";
 import { QualityPage, qualityTitle } from "../../../../src/ours/quality";
 import { paths } from "../../../../src/paths";
-import { askOurs } from "../../../../src/server/ours";
+import { askOurs, ourMenu } from "../../../../src/server/ours";
 
 export const metadata: Metadata = { title: "Problems, the whole picture" };
 
 /** Web 10.24 */
 export default async function Page() {
-  const q = await askOurs(getOurQuality, {}, paths.admin("problems/quality"));
+  const [q, { answerHours }] = await Promise.all([
+    askOurs(getOurQuality, {}, paths.admin("problems/quality")),
+    ourMenu(),
+  ]);
   return (
     <OursPage
       on="Problems"
@@ -29,7 +32,7 @@ export default async function Page() {
         </>
       }
     >
-      <QualityPage quality={q} />
+      <QualityPage quality={q} answerHours={answerHours} />
     </OursPage>
   );
 }

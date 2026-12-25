@@ -211,6 +211,8 @@ export async function loadShops(
       "m.currency",
       "m.shipping_regions",
       "m.pickup_hold_days",
+      "m.shop_closed_extra_days",
+      "m.support_answer_hours",
       "m.ready_sale_days",
       "m.tax_filed_by",
       "m.shop_answer_hours",
@@ -270,6 +272,7 @@ export async function loadShops(
           currency: r.currency,
           shipsTo: r.shipping_regions,
           holdDays: r.pickup_hold_days,
+          closedExtraDays: r.shop_closed_extra_days,
           readySaleDays: r.ready_sale_days,
           taxFiledBy: r.tax_filed_by,
           shopAnswerHours: r.shop_answer_hours,
@@ -278,6 +281,7 @@ export async function loadShops(
           autoApproveCents: r.auto_approve_cents,
           personFromReports: r.person_from_reports,
           batchFromReports: r.batch_from_reports,
+          answerHours: r.support_answer_hours,
         },
         neighborhood:
           r.neighborhood_slug && r.neighborhood_name

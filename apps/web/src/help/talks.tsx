@@ -10,7 +10,14 @@ import { Bubbles } from "../orders/talk";
 import { paths } from "../paths";
 
 /** What we talked about (Web 3.35, without an order). New lines appear by themselves while the page is open. */
-export function Talks({ first }: { readonly first: readonly Talk[] }) {
+export function Talks({
+  first,
+  answerHours,
+}: {
+  readonly first: readonly Talk[];
+  /** A rule of the city. */
+  readonly answerHours: number;
+}) {
   const [talks, setTalks] = useState(first);
   const load = useCallback(async () => {
     try {
@@ -34,7 +41,8 @@ export function Talks({ first }: { readonly first: readonly Talk[] }) {
         <ToolTitle>Talking with us</ToolTitle>
         {newest ? null : (
           <P size={17}>
-            You have not written to us yet. A person answers within 4 working hours, 9 to 5, Monday to Friday.
+            You have not written to us yet. A person answers within {w.workingHours(answerHours)}, 9 to 5,
+            Monday to Friday.
           </P>
         )}
       </Stack>

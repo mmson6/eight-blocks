@@ -63,7 +63,8 @@ export function ReportPage({
       <Page>
         <Top small={about} title="One photo, please">
           With it we can sort this out in the same minute. Without one we close it after a week, and you can
-          tell us again until {r.kind === "old_date" ? "then" : "the 14 days are over"}.
+          tell us again until{" "}
+          {r.kind === "old_date" ? "then" : `the ${w.count(o.promises.reportDays, "day")} are over`}.
         </Top>
         <PhotoForReport order={o} report={r} />
       </Page>

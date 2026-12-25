@@ -65,6 +65,7 @@ export type CommissionQuoteResponse = z.infer<typeof CommissionQuoteResponse>;
 export * from "./catalog";
 export * from "./joining";
 export * from "./orders";
+export * from "./ours-cities";
 export * from "./ours-day";
 export * from "./ours-house";
 export * from "./ours-listings";

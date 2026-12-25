@@ -148,8 +148,8 @@ export function ProblemList({ order: o, item }: { readonly order: Order; readonl
         />
       </ul>
       <Muted as="p">
-        We sort this out, not the roaster. Tell us within 14 days of getting your coffee. If it could make
-        someone ill, there is no deadline.
+        We sort this out, not the roaster. Tell us within {w.count(o.promises.reportDays, "day")} of getting
+        your coffee. If it could make someone ill, there is no deadline.
       </Muted>
     </Stack>
   );

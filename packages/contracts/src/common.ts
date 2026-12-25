@@ -41,3 +41,22 @@ export type ShopBrief = z.infer<typeof ShopBrief>;
 
 export const Done = z.object({ ok: z.literal(true) });
 export const done = { ok: true } as const;
+
+/** What a city promises. The numbers are its rules (Web 10.16), so no page types them by itself. */
+export const CityPromises = z.object({
+  /** A bag waits so many days for pickup. */
+  holdDays: z.number(),
+  /** The shop was closed, or the bag was not ready: so many more days on which it is open. */
+  closedDays: z.number(),
+  /** A ready bag is sold so many days after its roast. */
+  readyDays: z.number(),
+  /** A box counts as lost so many days after the last day we had promised. */
+  lateDays: z.number(),
+  /** So many days after getting it somebody can report a problem. */
+  reportDays: z.number(),
+  /** A shop answers a question in so many hours. */
+  shopHours: z.number(),
+  /** One of us answers in so many working hours. */
+  answerHours: z.number(),
+});
+export type CityPromises = z.infer<typeof CityPromises>;

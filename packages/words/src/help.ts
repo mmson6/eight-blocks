@@ -1,4 +1,4 @@
-import { list, stateName } from "./base";
+import { count, list, numberWord, stateName } from "./base";
 
 // What the help pages say (Web 11.1, 11.2). Short questions, answers that somebody can act on.
 
@@ -7,7 +7,24 @@ export interface Answer {
   readonly say: string;
 }
 
-export const HELP: readonly { readonly title: string; readonly answers: readonly Answer[] }[] = [
+/** The rules of the city that stand on pages (Web 10.16, `CityPromises` in the contracts). */
+export interface Promises {
+  readonly holdDays: number;
+  readonly closedDays: number;
+  readonly readyDays: number;
+  readonly lateDays: number;
+  readonly reportDays: number;
+  readonly shopHours: number;
+  readonly answerHours: number;
+}
+/** "4 working hours" */
+export const workingHours = (n: number): string => count(n, "working hour");
+/** "two more days" */
+export const moreDays = (n: number): string => (n === 1 ? "one more day" : `${numberWord(n)} more days`);
+
+export const help = (
+  p: Promises,
+): readonly { readonly title: string; readonly answers: readonly Answer[] }[] => [
   {
     title: "Freshness",
     answers: [
@@ -17,7 +34,7 @@ export const HELP: readonly { readonly title: string; readonly answers: readonly
       },
       {
         ask: "What does “Ready” mean?",
-        say: "It was roasted within the last 7 days and is in the shop now.",
+        say: `It was roasted within the last ${count(p.readyDays, "day")} and is in the shop now.`,
       },
     ],
   },
@@ -30,11 +47,11 @@ export const HELP: readonly { readonly title: string; readonly answers: readonly
       },
       {
         ask: "What if I cannot come in time?",
-        say: "The roaster holds it for 7 days. After that the order closes without a refund, but the bag waits 7 more days. Come by, or have it shipped once for the postage.",
+        say: `The roaster holds it for ${count(p.holdDays, "day")}. After that the order closes without a refund, but the bag waits 7 more days. Come by, or have it shipped once for the postage.`,
       },
       {
         ask: "The shop was closed, or it was not ready",
-        say: "Open the order and tell us. You choose: two more days, free shipping, or your money back.",
+        say: `Open the order and tell us. You choose: ${moreDays(p.closedDays)}, free shipping, or your money back.`,
       },
     ],
   },
@@ -47,7 +64,7 @@ export const HELP: readonly { readonly title: string; readonly answers: readonly
       },
       {
         ask: "Something is wrong with my coffee",
-        say: "Open the order and tap “Something is wrong” within 14 days. Wrong, missing, damaged, or late: we send a new bag or refund you.",
+        say: `Open the order and tap “Something is wrong” within ${count(p.reportDays, "day")}. Wrong, missing, damaged, or late: we send a new bag or refund you.`,
       },
       {
         ask: "I bought without an account",

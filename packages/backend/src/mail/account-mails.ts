@@ -1,5 +1,14 @@
-import { copyToken, emailBackToken, localTime, OUR_TIME_ZONE, plainDate } from "@hereabouts/core";
-import { accountDeleted, copyOfData, emailChanged, newSignIn, welcome } from "@hereabouts/emails";
+import { makeTx } from "@hereabouts/adapters";
+import { copyToken, emailBackToken, localTime, OUR_TIME_ZONE, plainDate, SYSTEM } from "@hereabouts/core";
+import {
+  accountDeleted,
+  copyOfData,
+  emailChanged,
+  newSignIn,
+  termsChange,
+  termsStay,
+  welcome,
+} from "@hereabouts/emails";
 import * as w from "@hereabouts/words";
 import type { MailContext, WriteMail } from "./mail-room";
 
@@ -11,7 +20,7 @@ async function personOf({ trx }: MailContext, userId: string) {
     .executeTakeFirst();
   const market = await trx
     .selectFrom("market")
-    .select(["slug", "timezone"])
+    .select(["id", "slug", "timezone"])
     .where("status", "in", ["live", "paused"])
     .orderBy("created_at")
     .limit(1)
@@ -22,12 +31,10 @@ async function personOf({ trx }: MailContext, userId: string) {
 const welcomeMail: WriteMail = async (context, about) => {
   const person = await personOf(context, about.userId ?? "");
   if (!person) return [];
-  const rule = await context.trx
-    .selectFrom("promo_rule")
-    .select("amount_cents")
-    .where("kind", "=", "first_order_at_roastery")
-    .where("active", "=", true)
-    .executeTakeFirst();
+  const { shopping } = makeTx(context.trx, SYSTEM, context.clock, context.secrets);
+  const rule = (await shopping.isOff("first_order_discount"))
+    ? null
+    : (await shopping.discountRules([person.market.id], context.now)).get(person.market.id);
   return [
     {
       to: person.email,
@@ -38,7 +45,7 @@ const welcomeMail: WriteMail = async (context, about) => {
       mail: welcome({
         photo: `${context.config.webUrl}/pictures/trio.jpg`,
         coffeeUrl: `${context.config.webUrl}/${person.market.slug}/coffee`,
-        firstOrderCents: rule?.amount_cents ?? null,
+        firstOrderCents: rule?.amount ?? null,
       }),
     },
   ];
@@ -131,10 +138,58 @@ const accountDeletedMail: WriteMail = async (context, about) =>
       ]
     : [];
 
+/** 30 days before our terms change. Nobody can switch this one off, because the law wants everybody to hear it. */
+const termsChangeMail: WriteMail = async (context, { userId, startsOn }) => {
+  const person = await personOf(context, userId ?? "");
+  const row = await context.trx
+    .selectFrom("terms_change")
+    .select(["starts_on", "changes"])
+    .where("starts_on", "=", plainDate(startsOn ?? ""))
+    .executeTakeFirst();
+  // Taken back before this one left. Then there is nothing to say.
+  if (!person || !row) return [];
+  return [
+    {
+      to: person.email,
+      key: `terms_change:${row.starts_on}`,
+      timeZone: person.market.timezone,
+      mail: termsChange({
+        startsOn: row.starts_on,
+        changes: row.changes,
+        termsUrl: `${context.config.webUrl}/terms`,
+        accountUrl: `${context.config.webUrl}/account/details`,
+      }),
+    },
+  ];
+};
+
+/** Only for whoever had the first letter. */
+const termsStayMail: WriteMail = async (context, { userId, startsOn }) => {
+  const person = await personOf(context, userId ?? "");
+  if (!person) return [];
+  const heard = await context.trx
+    .selectFrom("message_sent")
+    .select("id")
+    .where("dedupe_key", "=", `terms_change:${startsOn}`)
+    .where("recipient", "=", person.email)
+    .executeTakeFirst();
+  if (!heard) return [];
+  return [
+    {
+      to: person.email,
+      key: `terms_stay:${startsOn}:${localTime(context.now, OUR_TIME_ZONE).day}`,
+      timeZone: person.market.timezone,
+      mail: termsStay({ startsOn: startsOn ?? "" }),
+    },
+  ];
+};
+
 export const accountMails = {
   welcome: welcomeMail,
   new_sign_in: newSignInMail,
   email_changed: emailChangedMail,
   copy_of_data: copyOfDataMail,
   account_deleted: accountDeletedMail,
+  terms_change: termsChangeMail,
+  terms_stay: termsStayMail,
 } satisfies Record<string, WriteMail>;

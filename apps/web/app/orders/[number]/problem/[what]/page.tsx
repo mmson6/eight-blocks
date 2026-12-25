@@ -192,7 +192,7 @@ function NotThereYet({ order: o }: { readonly order: Order }) {
     <Stack gap={[24, 36]}>
       <Top small={nameOf(o)} title={left ? "It is still on its way" : "It has not left yet"}>
         {left
-          ? `USPS has the box${due ? ` and plans it for ${w.day(due, o.today)}` : ""}. If it is three days late, we ask you what you want: your money back, a new bag, or wait. You do not have to watch it.`
+          ? `USPS has the box${due ? ` and plans it for ${w.day(due, o.today)}` : ""}. If it is ${w.daysLong(o.promises.lateDays)} late, we ask you what you want: your money back, a new bag, or wait. You do not have to watch it.`
           : `${o.shop.name} gives it to the mail${o.roastOn ? ` after the roast on ${w.day(o.roastOn, o.today)}` : " soon"}. We email you the moment it leaves.`}
       </Top>
       <div className="row row--wrap" style={{ gap: 12 }}>

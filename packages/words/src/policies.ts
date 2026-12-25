@@ -1,7 +1,9 @@
-import { list, stateName } from "./base";
+import { count, daysLong, list, sentence, stateName } from "./base";
+import { moreDays, type Promises, workingHours } from "./help";
 
 // The four policies (Web 11.3, 11.9 to 11.11). The numbers are promises: how long we keep something is KEEP_DAYS in core
-// (use-cases/care/tidy.ts), and packages/backend/src/policies.test.ts compares the two. A change is written to everybody with
+// (use-cases/care/tidy.ts), and packages/backend/src/policies.test.ts compares the two. What a city decides by itself comes
+// from its rules (Web 10.16). A change is written to everybody with
 // an account 30 days before (docs/FLOWS.md, part 7). The lawyer reads these pages before the opening.
 
 /** The day from which these texts count. */
@@ -23,13 +25,13 @@ export interface PolicyPart {
 }
 
 /** What happened, and what somebody gets. The rule behind each line is `decideProblem` and docs/FLOWS.md, part 4. */
-export const REFUNDS: readonly (readonly [what: string, get: string])[] = [
+export const refunds = (p: Promises): readonly (readonly [what: string, get: string])[] => [
   ["You cancel before the order-by time", "Full refund"],
   ["You cancel after it", "No refund"],
   ["You cancel a bag that was ready when you bought it", "Full refund, until the roastery has set it aside"],
   ["Wrong coffee or grind, a bag missing or torn", "New bag or refund, your choice"],
   ["Roasted earlier than promised, burnt, or stale", "New bag or refund, your choice"],
-  ["Three days late, lost, or damaged in the mail", "New bag or refund, your choice"],
+  [`${sentence(daysLong(p.lateDays))} late, lost, or damaged in the mail`, "New bag or refund, your choice"],
   [
     "The roast moves to another day",
     "The new day, or a full refund. If it moves twice, we need your yes, or your money goes back",
@@ -37,7 +39,7 @@ export const REFUNDS: readonly (readonly [what: string, get: string])[] = [
   ["The roaster cannot make it, or is a day late", "Full refund"],
   [
     "The shop was closed during its own hours, or your bag was not ready",
-    "Two more days, free shipping, or your money back",
+    `${sentence(moreDays(p.closedDays))}, free shipping, or your money back`,
   ],
   ["Nobody can find your bag, or somebody else took it", "New bag or refund, your choice"],
   [
@@ -47,16 +49,16 @@ export const REFUNDS: readonly (readonly [what: string, get: string])[] = [
   ["It could make someone ill", "Full refund at once, and we stop that roast"],
   ["You do not like the taste", "Refund of the bag, once per customer"],
   [
-    "Not picked up within 7 days",
+    `Not picked up within ${count(p.holdDays, "day")}`,
     "No refund. It is yours for 7 more days: come by, or we ship it once at your cost",
   ],
 ];
 export const REFUNDS_FIRST =
   "Coffee is food roasted for you, so we do not take it back. When something goes wrong we fix it first and work out whose fault it was later.";
-export const REFUNDS_LAST =
-  "Report a problem from your order page within 14 days of getting your coffee. If it could make someone ill, there is no deadline. Money back is what you paid for that bag, tax included. If nothing in the box was good, the postage comes back too. It goes to the card you paid with, in 5 to 10 days.";
+export const refundsLast = (p: Promises): string =>
+  `Report a problem from your order page within ${count(p.reportDays, "day")} of getting your coffee. If it could make someone ill, there is no deadline. Money back is what you paid for that bag, tax included. If nothing in the box was good, the postage comes back too. It goes to the card you paid with, in 5 to 10 days.`;
 
-export const TERMS: readonly PolicyPart[] = [
+export const terms = (p: Promises): readonly PolicyPart[] => [
   {
     title: "Who sells the coffee",
     text: [
@@ -86,7 +88,7 @@ export const TERMS: readonly PolicyPart[] = [
   {
     title: "When things go wrong",
     text: [
-      "Tell us within 14 days. We decide within 4 working hours for most reports, and you can ask us to look again.",
+      `Tell us within ${count(p.reportDays, "day")}. We decide within ${workingHours(p.answerHours)} for most reports, and you can ask us to look again.`,
     ],
   },
   {
@@ -227,17 +229,17 @@ export const PRIVACY: readonly PolicyPart[] = [
   },
 ];
 
-export const shippingAndPickup = (states: readonly string[]): readonly PolicyPart[] => [
+export const shippingAndPickup = (p: Promises, states: readonly string[]): readonly PolicyPart[] => [
   {
     title: "Pickup",
     text: [
-      "Free at every roastery that offers it. Give your name at the counter. We hold your coffee for 7 days from the day it is ready.",
+      `Free at every roastery that offers it. Give your name at the counter. We hold your coffee for ${count(p.holdDays, "day")} from the day it is ready.`,
     ],
   },
   {
     title: "If you miss it",
     text: [
-      "After 7 days there is no refund. The roastery keeps the bag for 7 more days: come by, or have it shipped to you once if you pay the postage.",
+      `After ${count(p.holdDays, "day")} there is no refund. The roastery keeps the bag for 7 more days: come by, or have it shipped to you once if you pay the postage.`,
     ],
   },
   {
@@ -249,7 +251,7 @@ export const shippingAndPickup = (states: readonly string[]): readonly PolicyPar
   {
     title: "Late, lost, or damaged",
     text: [
-      "A box that is three days late counts as lost. You choose: a new bag, or your money back with the postage.",
+      `A box that is ${daysLong(p.lateDays)} late counts as lost. You choose: a new bag, or your money back with the postage.`,
     ],
   },
   {

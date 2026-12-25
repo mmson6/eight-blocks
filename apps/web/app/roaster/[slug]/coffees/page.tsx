@@ -71,6 +71,7 @@ export default async function Page({ params, searchParams }: ShopParams & { read
         weType={work.weType}
         seesNumbers={shelf.seesNumbers}
         openReady={add === "ready"}
+        readyDays={work.promises.readyDays}
       />
     </ShopPage>
   );

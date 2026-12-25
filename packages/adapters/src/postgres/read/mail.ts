@@ -7,6 +7,9 @@ import {
   hearsAtFirst,
   localTime,
   type PlainDate,
+  type PromisedRules,
+  promisesOf,
+  withPromised,
 } from "@hereabouts/core";
 import type { Scoped } from "../actor";
 import { loadShops } from "../menu";
@@ -68,6 +71,8 @@ export interface OrderForMail {
   readonly shipCents: number | null;
   /** After so many days a box counts as late. */
   readonly lateDays: number;
+  /** The rules of its city that stand on pages. */
+  readonly promises: ReturnType<typeof promisesOf>;
 }
 
 export async function ordersForMail(
@@ -131,7 +136,8 @@ export async function ordersForMail(
   const shops = await loadShops(trx, now, [...new Set(rows.map((r) => r.roastery_id))]);
 
   return rows.flatMap((o) => {
-    const shop = shops.get(o.roastery_id);
+    const known = shops.get(o.roastery_id);
+    const shop = known && withPromised(known, o.city_rules as Partial<PromisedRules> | null);
     if (!shop) return [];
     const bags = items.filter((i) => i.order_id === o.id);
     return [
@@ -190,6 +196,7 @@ export async function ordersForMail(
               ?.price ?? null)
           : null,
         lateDays: shop.market.parcelLateDays,
+        promises: promisesOf(shop.market),
       },
     ];
   });

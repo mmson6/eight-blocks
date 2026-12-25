@@ -314,6 +314,8 @@ export function longDayAndHint(on: Day, today: Day): string {
 }
 
 const NUMBERS = ["zero", "one", "two", "three", "four", "five", "six", "seven", "eight", "nine", "ten"];
+/** "two days", "a day", "14 days" */
+export const daysLong = (n: number): string => (n === 1 ? "a day" : `${numberWord(n)} days`);
 /** "two", "three", and "11" from there on. */
 export const numberWord = (n: number): string => NUMBERS[n] ?? String(n);
 

@@ -63,6 +63,8 @@ export interface MenuMarket {
   readonly currency: string;
   readonly shipsTo: readonly string[];
   readonly holdDays: number;
+  /** The shop was closed, or the bag was not ready: so many more days on which it is open. */
+  readonly closedExtraDays: number;
   readonly readySaleDays: number;
   readonly taxFiledBy: TaxFiler;
   /** So long a shop has to answer before the customer decides. */
@@ -74,7 +76,41 @@ export interface MenuMarket {
   readonly autoApproveCents: number;
   readonly personFromReports: number;
   readonly batchFromReports: number;
+  /** In so many working hours one of us answers. */
+  readonly answerHours: number;
 }
+
+/**
+ * What a customer was promised on the day of the order. It is frozen with the order (`orders.city_rules`), so another number
+ * of the city counts for the next one.
+ */
+export type PromisedRules = Pick<
+  MenuMarket,
+  "holdDays" | "closedExtraDays" | "parcelLateDays" | "reportDays" | "shopAnswerHours"
+>;
+export const promisedOn = (m: MenuMarket): PromisedRules => ({
+  holdDays: m.holdDays,
+  closedExtraDays: m.closedExtraDays,
+  parcelLateDays: m.parcelLateDays,
+  reportDays: m.reportDays,
+  shopAnswerHours: m.shopAnswerHours,
+});
+/** The shop of an order, with the rules that counted when it was placed. */
+export const withPromised = <S extends { readonly market: MenuMarket }>(
+  shop: S,
+  rules: Partial<PromisedRules> | null,
+): S => ({ ...shop, market: { ...shop.market, ...rules } });
+
+/** Those that customers and shops read on their pages and in our emails. */
+export const promisesOf = (m: MenuMarket) => ({
+  holdDays: m.holdDays,
+  closedDays: m.closedExtraDays,
+  readyDays: m.readySaleDays,
+  lateDays: m.parcelLateDays,
+  reportDays: m.reportDays,
+  shopHours: m.shopAnswerHours,
+  answerHours: m.answerHours,
+});
 
 export interface MenuSize {
   readonly variantId: string;

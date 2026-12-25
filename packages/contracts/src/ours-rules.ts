@@ -58,6 +58,12 @@ export const getOurFees = endpoint({
         missing: z.array(z.object({ slug: z.string(), name: z.string() })),
       })
       .nullable(),
+    /** Our terms and our privacy page: what we have told everybody with an account. */
+    terms: z.object({
+      since: Day.nullable(),
+      coming: z.object({ on: Day, changes: z.array(z.string()) }).nullable(),
+      accounts: z.number(),
+    }),
     /** To try an order with. */
     shops: z.array(z.object({ slug: z.string(), name: z.string() })),
   }),

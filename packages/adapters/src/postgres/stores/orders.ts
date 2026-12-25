@@ -10,6 +10,8 @@ import {
   type OrderStatus,
   type Orders,
   type PlainDate,
+  type PromisedRules,
+  withPromised,
 } from "@hereabouts/core";
 import { sql } from "kysely";
 import type { Scoped } from "../actor";
@@ -88,7 +90,7 @@ export async function loadOrders(trx: Scoped, now: Date, ids: readonly string[])
         id: o.id,
         number: o.number,
         checkoutId: o.checkout_id,
-        shop,
+        shop: withPromised(shop, o.city_rules as Partial<PromisedRules> | null),
         person: { userId: o.user_id, email: o.guest_email ?? o.user_email },
         status: o.status,
         statusSince: o.status_since,
@@ -402,7 +404,7 @@ export function orderStore(trx: Scoped, now: () => Date): Orders {
           insert into orders (checkout_id, roastery_id, user_id, number, part, status, placed_at, fulfillment,
                               pickup_code, pickup_name, ship_to, shipping_address_hash, roast_id, roast_date,
                               change_until, arrives_from, arrives_until, leaves_on, subtotal_cents, total_cents, acquisition,
-                              order_seq, fee_bps, fee_cents, fee_snapshot, tax_filed_by, replaces_order_id,
+                              order_seq, fee_bps, fee_cents, fee_snapshot, tax_filed_by, city_rules, replaces_order_id,
                               replaces_report_id, replaces_stop_id, new_bag_on, created_at, updated_at)
           select o.checkout_id, o.roastery_id, o.user_id, ${bag.number},
                  (select max(x.part) + 1 from orders x where x.checkout_id = o.checkout_id
@@ -410,7 +412,7 @@ export function orderStore(trx: Scoped, now: () => Date): Orders {
                  'placed', ${bag.at}, ${like.fulfillment}, o.pickup_code, ${like.pickupName},
                  ${like.shipTo ? JSON.stringify(like.shipTo) : null}::jsonb, o.shipping_address_hash,
                  ${bag.roast.id}, ${bag.roast.roastOn}, ${bag.roast.orderBy}, ${bag.arrives?.from ?? null},
-                 ${bag.arrives?.until ?? null}, ${bag.leavesOn}, 0, 0, o.acquisition, o.order_seq, 0, 0, '{}'::jsonb, o.tax_filed_by,
+                 ${bag.arrives?.until ?? null}, ${bag.leavesOn}, 0, 0, o.acquisition, o.order_seq, 0, 0, '{}'::jsonb, o.tax_filed_by, o.city_rules,
                  o.id, ${"reportId" in bag.because ? bag.because.reportId : null},
                  ${"stopId" in bag.because ? bag.because.stopId : null}, ${bag.on}, ${bag.at}, ${bag.at}
           from orders o where o.id = ${paid.id}

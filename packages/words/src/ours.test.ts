@@ -34,6 +34,95 @@ describe("the log", () => {
   });
 });
 
+describe("the rules of a city", () => {
+  const rules = {
+    nearbyMiles: 40,
+    readySaleDays: 7,
+    holdDays: 7,
+    closedExtraDays: 1,
+    parcelLateDays: 3,
+    reportDays: 14,
+    autoApproveCents: 0,
+    personFromReports: 3,
+    answerHours: 1,
+    noticeFrom: 7,
+    noticeUntil: 21,
+    partnerPlaces: 10,
+    partnerMonths: 6,
+    claimOwnerDays: 1,
+    claimProtectedDays: 7,
+    bankDays: 14,
+    shopAnswerHours: 24,
+    batchFromReports: 2,
+  };
+  const says = (lines: readonly w.CityRuleLine[]) => lines.map((l) => l.says(rules));
+
+  it("read like sentences, also for one", () => {
+    expect(says(w.CITY_RULES_FOR_CUSTOMERS)).toEqual([
+      "40 miles",
+      "Up to 7 days after its roast",
+      "7 days",
+      "One more day",
+      "Three days late",
+      "Within 14 days",
+      "Never",
+      "From the 3rd report in 90 days",
+      "Within 1 working hour",
+      "7 am to 9 pm",
+    ]);
+    expect(says(w.CITY_RULES_FOR_SHOPS)).toEqual([
+      "The first ten, for 6 months each",
+      "The owner has a day to answer",
+      "For 7 days after a claim",
+      "14 days after the first order",
+      "24 hours",
+      "From the 2nd report about a roast",
+    ]);
+  });
+
+  it("stand in the log with both numbers", () => {
+    const changed = (rule: string, before: number, after: number) =>
+      w.didWhat({
+        what: "city_changed",
+        before: { rule, value: before },
+        after: { rule, value: after },
+      });
+    expect(changed("reportDays", 14, 21)).toBe("“Report a problem” was within 14 days, now within 21 days");
+    expect(changed("noticeFrom", 7, 10)).toBe("“Notices that can wait” was from 7 am, now from 10 am");
+    expect(changed("partnerPlaces", 10, 12)).toBe("“Early partners” was 10 places, now 12 places");
+  });
+
+  it("change what the policies promise", () => {
+    const p = {
+      holdDays: 9,
+      closedDays: 3,
+      readyDays: 7,
+      lateDays: 1,
+      reportDays: 21,
+      shopHours: 24,
+      answerHours: 8,
+    };
+    const all = JSON.stringify([
+      w.refunds(p),
+      w.refundsLast(p),
+      w.terms(p),
+      w.shippingAndPickup(p, ["IL"]),
+      w.help(p),
+    ]);
+    for (const text of [
+      "Not picked up within 9 days",
+      "Three more days, free shipping",
+      "within 21 days of getting your coffee",
+      "We decide within 8 working hours",
+      "A box that is a day late counts as lost",
+      "The roaster holds it for 9 days",
+    ]) {
+      expect(all).toContain(text);
+    }
+    expect(all).not.toMatch(/14 days|within 7 days/);
+  });
+});
+
 describe("ready answers", () => {
   it("carry the name, the order and the day", () => {
     expect(

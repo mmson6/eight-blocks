@@ -44,7 +44,14 @@ function planWords({ paid: p }: OurQuality): string {
 }
 
 /** Problems, the whole picture (Web 10.24). */
-export function QualityPage({ quality: q }: { readonly quality: OurQuality }) {
+export function QualityPage({
+  quality: q,
+  answerHours,
+}: {
+  readonly quality: OurQuality;
+  /** What our pages promise. */
+  readonly answerHours: number;
+}) {
   const since = q.paid.since ? `Since ${w.monthDayYear(q.paid.since)}` : "So far";
   const all = w.count(q.paid.problems, "problem");
   const payers = [
@@ -69,7 +76,7 @@ export function QualityPage({ quality: q }: { readonly quality: OurQuality }) {
           {
             name: "First answer",
             value: q.firstAnswerMinutes === null ? "None yet" : minutes(q.firstAnswerMinutes),
-            sub: "Promised: 4 working hours",
+            sub: `Promised: ${w.workingHours(answerHours)}`,
           },
         ]}
       />

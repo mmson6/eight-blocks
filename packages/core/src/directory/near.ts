@@ -6,7 +6,7 @@ export interface Place {
   readonly lng: number;
 }
 
-const EARTH_MILES = 3958.8;
+export const EARTH_MILES = 3958.8;
 const rad = (degrees: number): number => (degrees * Math.PI) / 180;
 
 /** Miles in a straight line. Roads are longer, so a page says "0.8 mi" and never "you drive 3 minutes". */

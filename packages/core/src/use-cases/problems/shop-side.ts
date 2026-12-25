@@ -144,7 +144,7 @@ async function backOnTheShelf(tx: Tx, order: OrderRecord, now: Date): Promise<vo
       event: "hold_extended",
       at: now,
       by: { kind: "system" },
-      change: { holdUntil: holdLonger(order.holdUntil ?? today, 2, open) },
+      change: { holdUntil: holdLonger(order.holdUntil ?? today, order.shop.market.closedExtraDays, open) },
     });
     return;
   }

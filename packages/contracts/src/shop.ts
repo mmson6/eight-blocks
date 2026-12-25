@@ -1,5 +1,5 @@
 import { z } from "zod";
-import { Cents, Day, DayRange, Done, Moment, OpenWindow, Photo, Taste } from "./common";
+import { Cents, CityPromises, Day, DayRange, Done, Moment, OpenWindow, Photo, Taste } from "./common";
 import { endpoint } from "./endpoint";
 
 // Finding coffee and roasteries, without an account (Web group 1).
@@ -568,16 +568,25 @@ export const shopStatus = endpoint({
   door: "everybody",
   what: "What every page needs: which cities there are, and whether something is switched off.",
   answer: z.object({
-    markets: z.array(z.object({ slug: z.string(), name: z.string(), city: z.string() })),
+    markets: z.array(
+      z.object({ slug: z.string(), name: z.string(), city: z.string(), promises: CityPromises }),
+    ),
     /** Besides a code by email. */
     signInWith: z.array(z.enum(["apple", "google"])),
     checkoutClosed: z.boolean(),
     /** Who we are: on every policy, and next to "Report a concern". */
     company: z.object({ address: z.string(), phone: z.string(), email: z.string() }),
+    /** The terms count since this day. null: since the first one. And what comes, if we have written to everybody. */
+    terms: z.object({
+      since: Day.nullable(),
+      coming: z.object({ on: Day, changes: z.array(z.string()) }).nullable(),
+    }),
     banner: z.string().nullable(),
     oldestApp: z.string().nullable(),
   }),
 });
+
+export type ShopStatus = z.infer<typeof shopStatus.answer>;
 
 export const StopTopic = z.enum([
   "roast_days",

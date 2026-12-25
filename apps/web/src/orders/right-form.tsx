@@ -89,7 +89,7 @@ export function RightForm({
           Send
         </Button>
         <Muted size={14} as="p">
-          A person reads every “not really”, and answers within 4 working hours.
+          A person reads every “not really”, and answers within {w.workingHours(o.promises.answerHours)}.
         </Muted>
       </Stack>
     </div>

@@ -32,10 +32,16 @@ export function oursRuleRoutes(open: Open, app: App) {
 
   // ---- 10.13 ----
   open(getOurFees, async () => {
-    const { agreement, ...page } = await pages.fees();
+    const [{ agreement, ...rest }, t] = await Promise.all([pages.fees(), app.pages.oursCities.terms()]);
+    const terms = {
+      since: t.lastBegun,
+      coming: t.coming && { on: t.coming.startsOn, changes: [...t.coming.changes] },
+      accounts: t.accounts,
+    };
+    const page = { ...rest, terms };
     if (!agreement) return { ...page, agreement };
-    const { fileKey, ...rest } = agreement;
-    return { ...page, agreement: { ...rest, url: await app.files.link(fileKey) } };
+    const { fileKey, ...signed } = agreement;
+    return { ...page, agreement: { ...signed, url: await app.files.link(fileKey) } };
   });
   open(addFeePlan, (call) => fees.add(oneOfUs(call), call.body));
   open(changeFeePlan, (call) =>

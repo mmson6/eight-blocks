@@ -33,6 +33,8 @@ export interface OrderInMail {
   readonly name: string;
   readonly code: string;
   readonly url: string;
+  /** The rules of its city. */
+  readonly promises: w.Promises;
   /** When the first coffee in it tastes best. */
   readonly best?: { readonly from: string; readonly until: string } | null;
 }
@@ -211,7 +213,7 @@ export function pickedUp(o: OrderInMail, d: { readonly at: string; readonly notM
         text: `${o.shop} handed over ${w.list(o.bags.map((b) => `${b.name}, ${b.size}${b.quantity > 1 ? ` × ${b.quantity}` : ""}`))}, on ${w.day(w.dayAt(d.at, o.timeZone), o.today)}. Enjoy it.`,
       },
       { button: "That was not me", to: d.notMeUrl, quiet: true },
-      { small: "Tell us within 14 days and we look into it." },
+      { small: `Tell us within ${w.count(o.promises.reportDays, "day")} and we look into it.` },
     ],
   };
 }
@@ -314,14 +316,14 @@ export function delivered(
   };
 }
 
-/** 5.47. With `choose` it is three days late, and they decide. */
+/** 5.47. With `choose` it is so late that it counts as lost, and they decide. */
 export function boxLate(
   o: OrderInMail,
   d: { readonly on: string | null; readonly chooseFrom: string; readonly choose: boolean },
 ): Mail {
   if (d.choose) {
     return {
-      subject: `Your ${names(o)} ${isAre(o)} three days late`,
+      subject: `Your ${names(o)} ${isAre(o)} ${w.daysLong(o.promises.lateDays)} late`,
       blocks: [
         { title: "You do not have to wait any longer." },
         {

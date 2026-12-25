@@ -1,7 +1,7 @@
 import { choiceOptions, whenSilent } from "../../orders/choices";
 import type { UnitOfWork } from "../../ports/unit-of-work";
 import { firstOrderDiscount } from "../../pricing/first-order";
-import { ANSWER_HOURS, answerBy } from "../../problems/answer-by";
+import { answerBy } from "../../problems/answer-by";
 import { decideProblem, HANDLING, type Payer, type ProblemKind, type Remedy } from "../../problems/handling";
 import { OFF, type Off, type Tip, tipsFor } from "../../problems/tips";
 import type { Clock } from "../../shared/clock";
@@ -567,7 +567,7 @@ export const makeLookAtProblem =
         },
         best: coffee && about.item?.roastedOn ? bestDays(coffee, about.item.roastedOn) : null,
         tasteRefundOn: seen.tasteRefundOn,
-        personAnswersBy: person ? answerBy(now, order.shop.timeZone, [], ANSWER_HOURS) : null,
+        personAnswersBy: person ? answerBy(now, order.shop.timeZone, order.shop.market.answerHours) : null,
       };
     });
 

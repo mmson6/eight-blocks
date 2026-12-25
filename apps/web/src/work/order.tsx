@@ -257,7 +257,7 @@ function Where({
             cannot_make:
               "They pick the next roast, another coffee, or the money. Without an answer the money goes back.",
             returned: "The box is on its way back to you. They say whether it goes out again.",
-            shop_closed: "They stood before a closed door. They pick two more days, a box, or the money.",
+            shop_closed: `They stood before a closed door. They pick ${w.moreDays(work.promises.closedDays)}, a box, or the money.`,
             not_ready: "They wait, or take the money back.",
             late: "The box is late. They pick the money, a new bag, or to wait.",
           }[o.asks.kind]

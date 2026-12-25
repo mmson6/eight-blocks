@@ -14,11 +14,11 @@ describe("answerBy", () => {
     ["on Friday at four", "2027-04-16T16:00:00-05:00", "2027-04-19T12:00:00-05:00"],
     ["on Saturday", "2027-04-17T10:00:00-05:00", "2027-04-19T13:00:00-05:00"],
   ])("%s", (_, asked, promised) => {
-    expect(answerBy(at(asked), CHICAGO)).toEqual(at(promised));
+    expect(answerBy(at(asked), CHICAGO, 4)).toEqual(at(promised));
   });
   it("does not count a holiday", () => {
     const memorialDay = [plainDate("2027-05-31")];
-    expect(answerBy(at("2027-05-28T16:30:00-05:00"), CHICAGO, memorialDay)).toEqual(
+    expect(answerBy(at("2027-05-28T16:30:00-05:00"), CHICAGO, 4, memorialDay)).toEqual(
       at("2027-06-01T12:30:00-05:00"),
     );
   });

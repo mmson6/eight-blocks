@@ -150,6 +150,8 @@ export const getOurListing = endpoint({
         person: z.string(),
         email: z.string(),
         says: z.enum(["owner", "works_there"]),
+        /** The owner of the page has so many days to answer. */
+        ownerDays: z.number(),
         method: z
           .enum([
             "email_code",

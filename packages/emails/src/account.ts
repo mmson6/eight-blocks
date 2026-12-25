@@ -119,3 +119,33 @@ export function newSignIn(d: {
     ],
   };
 }
+
+/** 5.27, with other words. 30 days before our terms or our privacy page change, to everybody with an account. */
+export const termsChange = (d: {
+  readonly startsOn: string;
+  readonly changes: readonly string[];
+  readonly termsUrl: string;
+  readonly accountUrl: string;
+}): Mail => ({
+  subject: `Our terms change on ${w.monthDay(d.startsOn)}`,
+  blocks: [
+    { title: d.changes.length === 1 ? "One thing is different." : "This is different." },
+    ...d.changes.map((text) => ({ text: d.changes.length === 1 ? text : `• ${text}` })),
+    { text: "What you have ordered keeps the terms of its day. You do not have to do anything." },
+    { button: "Read our terms", to: d.termsUrl },
+    { small: `Not for you? You can [close your account](${d.accountUrl}) at any time.` },
+  ],
+  why: "You get this because you have an account.",
+});
+
+/** We took the change back before its first day. */
+export const termsStay = (d: { readonly startsOn: string }): Mail => ({
+  subject: "Our terms stay as they are",
+  blocks: [
+    { title: "Nothing changes." },
+    {
+      text: `We wrote to you about new terms from ${w.monthDay(d.startsOn)}. We took them back, so everything stays as it is.`,
+    },
+  ],
+  why: "You get this because you have an account.",
+});

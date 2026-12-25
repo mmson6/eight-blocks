@@ -1,4 +1,4 @@
-import { NotFound, type Shops, type TestOrders, type Who } from "@hereabouts/core";
+import { NotFound, promisedOn, type Shops, type TestOrders, type Who } from "@hereabouts/core";
 import { sql } from "kysely";
 import type { Scoped } from "../actor";
 import { asSystem } from "../roles";
@@ -174,6 +174,7 @@ export function testOrderStore(trx: Scoped, who: Who, secrets: { code(length: nu
             fee_cents: 0,
             fee_snapshot: JSON.stringify({ rateBps: 0, cardFeeCents: 0, test: true }),
             tax_filed_by: shop.market.taxFiledBy,
+            city_rules: JSON.stringify(promisedOn(shop.market)),
             is_test: true,
             placed_at: at,
             created_at: at,

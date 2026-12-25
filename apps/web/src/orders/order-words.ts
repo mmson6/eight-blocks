@@ -170,14 +170,14 @@ export function starOf(o: Order): Star {
           state: `Not picked up by ${held}`,
           title: `It is still yours until ${w.monthDay(kept)}`,
           day: kept,
-          text: `${shop} held it for 7 days, so there is no refund. The bag is still there: come by, or have it shipped once.`,
+          text: `${shop} held it for ${w.count(o.promises.holdDays, "day")}, so there is no refund. The bag is still there: come by, or have it shipped once.`,
         };
       }
       return {
         state: `Not picked up by ${held}`,
         title: "The bag is gone",
         day: null,
-        text: `${shop} held it for 7 days and kept it for one more week. Coffee does not keep, so it was given away.`,
+        text: `${shop} held it for ${w.count(o.promises.holdDays, "day")} and kept it for one more week. Coffee does not keep, so it was given away.`,
       };
     }
 

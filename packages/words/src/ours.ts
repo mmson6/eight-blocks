@@ -533,7 +533,7 @@ export const SHOP_ANSWERS: Readonly<Record<string, string>> = {
   mixed_up: "“We mixed them up”",
   still_here: "“The bag is still here”",
   was_here: "“It was them, I remember”",
-  no_answer: "No answer in 24 hours",
+  no_answer: "No answer in time",
 };
 
 /** What a bank says was wrong, in the words of its customer. */

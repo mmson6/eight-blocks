@@ -3,4 +3,6 @@
 
 export { perDay, priceChange, type RegularCost, shopCostsFor } from "./business/kept";
 export { type WhatIfBase, type WhatIfChange, type WhatIfResult, whatIf } from "./business/what-if";
+export { type MailHolidayName, usualMailHolidays } from "./orders/mail-holidays";
 export { cents } from "./shared/money";
+export { TIME_ZONES } from "./shared/us";

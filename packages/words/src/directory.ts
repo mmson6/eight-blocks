@@ -1,4 +1,4 @@
-import { count, monthName, sentence, usd } from "./base";
+import { count, daysLong, monthName, sentence, usd } from "./base";
 
 // The desk behind the directory (Web 10.9 to 10.12): what a listing needs, how somebody proved that it is theirs, and the
 // email that one of us sends to a roastery from their own inbox.
@@ -38,6 +38,8 @@ export interface ClaimLike {
   /** "Fri, Apr 16, 8:00 am" */
   readonly visit: string | null;
   readonly isOurs: boolean;
+  /** The owner of the page has so many days to say no. */
+  readonly ownerDays: number;
 }
 /** "Morgan Lee says this is theirs" */
 export const claimTitle = (c: ClaimLike): string =>
@@ -52,7 +54,7 @@ export function claimSays(c: ClaimLike): string {
         : "";
   if (!c.isOurs) {
     return c.ownerSaid === "nothing"
-      ? "We asked the owner of the page, who has three days to answer."
+      ? `We asked the owner of the page, who has ${daysLong(c.ownerDays)} to answer.`
       : `${owner}They have not proved it yet. There is nothing to do for us.`;
   }
   const digits = c.word?.replace(/\D/g, "") ?? "";

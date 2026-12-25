@@ -99,7 +99,7 @@ export function OrderTalk({ order: o, first }: { readonly order: Order; readonly
       <Top small={`${o.number}, ${coffeesOf(o.items)}`} title={title}>
         {talk
           ? null
-          : `A person answers within 4 working hours, Monday to Friday, 9:00 am to 5:00 pm. ${shop} does not read this unless we ask them.`}
+          : `A person answers within ${w.workingHours(o.promises.answerHours)}, Monday to Friday, 9:00 am to 5:00 pm. ${shop} does not read this unless we ask them.`}
       </Top>
       {talk && talk.lines.length > 0 ? <Bubbles talk={talk} /> : null}
       {talk?.solvedAt ? (

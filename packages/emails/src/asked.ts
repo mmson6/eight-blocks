@@ -76,3 +76,24 @@ export function roasteryOpened(d: {
       : "You asked us to tell you. This is the only email about them, unless you follow them.",
   };
 }
+
+/** 5.9. Somebody was too far away, and now we open where they are. Once. */
+export const cityOpens = (d: {
+  readonly city: string;
+  readonly roasters: number;
+  readonly open: number;
+  readonly url: string;
+}): Mail => ({
+  subject: `We are in ${d.city} now`,
+  blocks: [
+    { title: `You can look at ${w.count(d.roasters, "roaster")} near you.` },
+    {
+      text:
+        d.open === 0
+          ? "Nobody takes orders here yet. Each page says how to reach them, and you can ask to hear when they start."
+          : `${w.sentence(w.numberWord(d.open))} of them ${d.open === 1 ? "takes" : "take"} orders here, roasted after you order.`,
+    },
+    { button: `See ${d.city}`, to: d.url },
+  ],
+  why: "You asked us to tell you when we open where you are. This is the only email about it.",
+});
