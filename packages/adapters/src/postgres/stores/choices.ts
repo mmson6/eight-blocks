@@ -45,12 +45,12 @@ export function choiceStore(trx: Scoped): Choices {
       asSystem(trx, async () => {
         const c = await trx
           .selectFrom("order_choice")
-          .select(["kind", "chosen_at"])
+          .select(["kind", "chosen_at", "options"])
           .where("order_id", "=", orderId)
           .orderBy("created_at", "desc")
           .limit(1)
           .executeTakeFirst();
-        return c ? { kind: c.kind, answeredAt: c.chosen_at } : null;
+        return c ? { kind: c.kind, answeredAt: c.chosen_at, offers: offersOf(c.options) } : null;
       }),
 
     answer: (id, option, at) =>
@@ -77,7 +77,10 @@ export function choiceStore(trx: Scoped): Choices {
       asSystem(trx, async () => {
         await trx
           .updateTable("order_choice")
-          .set({ options: JSON.stringify({ options: o.options, offers: o.offers }) })
+          .set({
+            options: JSON.stringify({ options: o.options, offers: o.offers }),
+            ...(o.answerBy ? { answer_by: o.answerBy } : {}),
+          })
           .where("id", "=", id)
           .where("chosen", "is", null)
           .execute();
@@ -97,6 +100,9 @@ export function choiceStore(trx: Scoped): Choices {
       }),
   };
 }
+
+const offersOf = (options: unknown): Record<string, string> =>
+  (options as { offers?: Record<string, string> }).offers ?? {};
 
 export function openChoice(c: {
   readonly id: string;

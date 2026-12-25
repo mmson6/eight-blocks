@@ -18,7 +18,11 @@ export const paths = {
   signIn: (next?: string) => withQuery("/signin", { next }),
   account: "/account",
   orders: "/orders",
-  order: (number: string) => `/orders/${number}`,
+  order: (number: string, page = "", query: Readonly<Record<string, string | undefined>> = {}) =>
+    withQuery(`/orders/${number}${page ? `/${page}` : ""}`, query),
+  findOrder: "/orders/find",
+  stopped: (id: string) => `/stopped/${id}`,
+  talk: "/help/talk",
   following: "/account/following",
   how: "/how-it-works",
   forRoasteries: "/for-roasteries",

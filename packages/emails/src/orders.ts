@@ -532,6 +532,8 @@ export function orderChanged(
         ? w.days(o.arrives.from, o.arrives.until)
         : "Soon";
   const ships = d.what.includes("ship");
+  /** The box is still on its way back to the shop. */
+  const later = d.what.includes("later");
   const again = d.what.includes("next_roast") || d.what.includes("swap");
   return {
     subject: ships
@@ -547,7 +549,9 @@ export function orderChanged(
           ["Grind", [...new Set(o.bags.map((b) => w.sentence(w.grind(b.grind))))].join(", ")],
           ...(again && o.roastOn ? ([["Roasts", w.day(o.roastOn, o.today)]] as const) : []),
           ...(o.get === "pickup" ? ([["Name", o.name]] as const) : []),
-          [to, day],
+          ...(later
+            ? ([["Leaves", "The day the box is back at the shop"]] as const)
+            : ([[to, day]] as const)),
           ...(d.postageCents === null ? [] : ([["Postage", w.usd(d.postageCents)]] as const)),
         ],
       },

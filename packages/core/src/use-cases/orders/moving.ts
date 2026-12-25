@@ -10,6 +10,7 @@ import { addDays, type PlainDate } from "../../shared/plain-date";
 import { NotFound, Refused } from "../../shared/refused";
 import { boxPrice, forLists, type MenuCoffee, openDaysOf } from "../menu";
 import type { By, OrderRecord, Tx } from "../tx";
+import type { OpenChoice } from "./choose";
 import { may } from "./may";
 import { giveMoneyBack } from "./money-back";
 
@@ -58,6 +59,67 @@ export async function becomeParcel(
     email: "shop_new_order",
     about: { orderId: order.id, because: "ship_instead" },
   });
+}
+
+/** What the customer chose while the box was still on its way back. It happens the day it is there. */
+export interface ReturnPlan {
+  readonly option: "pick_up" | "ship";
+  readonly shipTo: Address | null;
+  /** They paid the postage. Otherwise the mail was at fault, and the label is on us. */
+  readonly paid: boolean;
+}
+export const planInOffers = (plan: ReturnPlan): Record<string, string> => ({
+  planned: plan.option,
+  ...(plan.shipTo ? { shipTo: JSON.stringify(plan.shipTo) } : {}),
+  ...(plan.paid ? { paid: "yes" } : {}),
+});
+export function planFromOffers(offers: Readonly<Record<string, string>>): ReturnPlan | null {
+  if (offers.planned !== "pick_up" && offers.planned !== "ship") return null;
+  return {
+    option: offers.planned,
+    shipTo: offers.shipTo ? (JSON.parse(offers.shipTo) as Address) : null,
+    paid: offers.paid === "yes",
+  };
+}
+/** The box is on its way back to the shop, and nobody can touch it yet. */
+export const isComingBack = (order: Pick<OrderRecord, "status" | "cameBack">): boolean =>
+  order.status === "shipped" && !order.cameBack;
+
+/** Written down now, done the day the box is back (`boxNews`). */
+export async function planReturn(
+  tx: Tx,
+  order: OrderRecord,
+  choice: Pick<OpenChoice, "id" | "options" | "offers">,
+  plan: ReturnPlan,
+  by: By,
+  now: Date,
+): Promise<void> {
+  await tx.choices.change(choice.id, {
+    options: choice.options,
+    offers: { ...choice.offers, ...planInOffers(plan) },
+  });
+  await tx.choices.answer(choice.id, plan.option, now);
+  await tx.orders.note(
+    order.id,
+    "changed",
+    now,
+    by,
+    plan.option === "ship" ? "send_again" : "pickup_instead",
+  );
+}
+
+/** The box that came back waits at the shop like any pickup. */
+export async function waitAtTheShop(tx: Tx, order: OrderRecord, by: By, now: Date): Promise<void> {
+  const to = may(order, "pickup_instead", by.kind === "system" ? "clock" : "customer", now);
+  await tx.orders.step(order, {
+    to,
+    event: "changed",
+    at: now,
+    by,
+    note: "pickup_instead",
+    change: { fulfillment: "pickup", shipTo: null, arrives: null },
+  });
+  await tx.boxes.close(order.id);
 }
 
 /** When it is in the shop already, the next working day. Otherwise when its roast leaves. */

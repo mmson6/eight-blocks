@@ -8,7 +8,15 @@ import type { By, OrderRecord, Tx } from "../tx";
 import { byCustomer, type OrderDeps, plainAddress, refuseUnclear } from "./customer";
 import { may } from "./may";
 import { endWithMoneyBack, giveMoneyBack, type RefundReason } from "./money-back";
-import { becomeParcel, longerHold, moveTo, swapItems } from "./moving";
+import {
+  becomeParcel,
+  isComingBack,
+  longerHold,
+  moveTo,
+  planReturn,
+  swapItems,
+  waitAtTheShop,
+} from "./moving";
 
 // A question was open, and somebody answers it: the customer, or the clock when nobody did.
 
@@ -152,18 +160,12 @@ export async function applyChoice(
     }
 
     case "pick_up":
-      if (choice.kind === "returned") {
-        may(order, "pickup_instead", silent ? "clock" : "customer", now);
-        await tx.orders.step(order, {
-          to: order.status,
-          event: "changed",
-          at: now,
-          by,
-          note: "pickup_instead",
-          change: { fulfillment: "pickup", shipTo: null, arrives: null },
-        });
-        await tx.boxes.close(order.id);
-      } else {
+      if (choice.kind === "returned" && isComingBack(order)) {
+        await planReturn(tx, order, choice, { option: "pick_up", shipTo: null, paid: false }, by, now);
+        return;
+      }
+      if (choice.kind === "returned") await waitAtTheShop(tx, order, by, now);
+      else {
         await longerHold(tx, order, by, now);
       }
       await tx.choices.answer(choice.id, option, now);
@@ -176,6 +178,10 @@ export async function applyChoice(
       const address = o.address ?? order.shipTo;
       if (!address) throw new Refused("invalid_request", { field: "address" });
       const back = choice.kind === "returned";
+      if (back && isComingBack(order)) {
+        await planReturn(tx, order, choice, { option: "ship", shipTo: address, paid: false }, by, now);
+        return;
+      }
       await becomeParcel(
         tx,
         order,

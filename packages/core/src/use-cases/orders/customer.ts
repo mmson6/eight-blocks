@@ -16,7 +16,7 @@ import { addressOf, boxPrice } from "../menu";
 import type { By, OrderRecord, Tx } from "../tx";
 import { may } from "./may";
 import { endWithMoneyBack, giveMoneyBack } from "./money-back";
-import { becomeParcel, type PostageBecause } from "./moving";
+import { becomeParcel, isComingBack, type PostageBecause, planReturn } from "./moving";
 
 // What a customer does with an order that is paid: cancel, change, have it shipped after all.
 
@@ -196,9 +196,15 @@ export function makePayPostage({
   readonly settlePostage: (paymentId: string) => Promise<void>;
 }) {
   return async (who: Who, input: PayPostageInput): Promise<PostageAnswer> => {
-    const order = await unit.run(who, (tx) => tx.orders.get({ number: input.number }));
-    const because: PostageBecause = order.cameBack ? "send_again" : "ship_instead";
-    may(order, because, "customer", clock.now());
+    /** Is it possible, and why? A box on its way back can be paid for already. */
+    const look = async (tx: Tx) => {
+      const order = await tx.orders.get({ number: input.number });
+      const early = isComingBack(order) && (await tx.choices.openOf(order.id))?.kind === "returned";
+      const because: PostageBecause = order.cameBack || early ? "send_again" : "ship_instead";
+      if (!early) may(order, because, "customer", clock.now());
+      return { order, because };
+    };
+    const { order } = await unit.run(who, look);
     const shown = postageShown(order);
     if (shown === null) throw new Refused("does_not_ship_there", { region: input.address.region });
     if (!order.shop.market.shipsTo.includes(input.address.region.toUpperCase())) {
@@ -216,9 +222,14 @@ export function makePayPostage({
     // Our row first. Its id is the key, so pressing twice pays once.
     const { id } = await unit.run(who, async (tx) => {
       const now = clock.now();
-      const again = await tx.orders.get({ number: input.number });
-      may(again, because, "customer", now);
-      return tx.postage.open({ orderId: again.id, because, shipTo: to, amount, at: now });
+      const again = await look(tx);
+      return tx.postage.open({
+        orderId: again.order.id,
+        because: again.because,
+        shipTo: to,
+        amount,
+        at: now,
+      });
     });
     const state = await payments.pay({
       key: `postage_${id}_${input.cardToken}`,
@@ -263,6 +274,17 @@ export function makeSettlePostage({
       const order = await tx.orders.get({ id: p.orderId });
       const about = { roasteryId: order.shop.id, checkoutId: order.checkoutId, orderId: order.id, at: now };
       await tx.books.write(postagePaid(p.amount), about);
+      const open = await tx.choices.openOf(order.id);
+      if (p.because === "send_again" && isComingBack(order) && open?.kind === "returned") {
+        const plan = { option: "ship", shipTo: p.shipTo, paid: true } as const;
+        await planReturn(tx, order, open, plan, { kind: "system" }, now);
+        await tx.outbox.add({
+          kind: "email",
+          email: "order_changed",
+          about: { orderId: order.id, what: "ship,later", at: now.toISOString() },
+        });
+        return;
+      }
       try {
         await becomeParcel(tx, order, p.because, p.shipTo, { kind: "system" }, now);
       } catch (error) {

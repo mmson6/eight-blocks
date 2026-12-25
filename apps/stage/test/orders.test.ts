@@ -361,6 +361,64 @@ describe.skipIf(!adminUrl)("an order", () => {
     expect(await page(browser, number)).toMatchObject({ status: "shipped" });
   });
 
+  it("the box is still on its way back, and the answer is there already", async () => {
+    const { email, browser } = await stage.customer();
+    const sent = async () => {
+      const { number } = await stage.given.order({
+        email,
+        lines: [{ coffee: PINK }],
+        ship: ["cedar-and-sons"],
+      });
+      await stage.given.until({ number, status: "shipped" });
+      await stage.given.box({ number, what: "returning", note: "The address is not complete" });
+      return number;
+    };
+
+    // They pay the postage before the box is at the shop. It goes out again the day it is there.
+    const first = await sent();
+    expect(await page(browser, first)).toMatchObject({
+      shipInstead: { cents: 550, leavesOn: null, arrives: null },
+      planned: null,
+    });
+    const address = { ...PALMER, street: "1500 N Wells St", unit: "Apt 4", postalCode: "60610" };
+    expect(
+      await browser.call(payPostage, {
+        params: { number: first },
+        body: { address, cardToken: CARD, totalCents: 550 },
+      }),
+    ).toEqual({ status: "paid" });
+    await stage.settle();
+    expect(await page(browser, first)).toMatchObject({ status: "shipped", choice: null, planned: "ship" });
+    // Time passes, and nothing happens before the box is there.
+    await stage.given.clock({ days: 3 });
+    expect(await page(browser, first)).toMatchObject({ status: "shipped", planned: "ship" });
+    await stage.given.box({ number: first, what: "returned" });
+    expect(await page(browser, first)).toMatchObject({
+      status: "roasted",
+      get: "shipping",
+      shipTo: { street: "1500 N Wells St", unit: "Apt 4" },
+      planned: null,
+    });
+    await stage.given.until({ number: first, status: "shipped" });
+    expect(await page(browser, first)).toMatchObject({ status: "shipped" });
+
+    // Or they come and get it.
+    const second = await sent();
+    await browser.call(answerChoice, { params: { number: second }, body: { option: "pick_up" } });
+    expect(await page(browser, second)).toMatchObject({ status: "shipped", planned: "pick_up" });
+    await stage.given.box({ number: second, what: "returned" });
+    expect(await page(browser, second)).toMatchObject({ status: "roasted", get: "pickup" });
+
+    // Nobody answers: the two days begin when the box is there.
+    const third = await sent();
+    await stage.given.clock({ days: 4 });
+    expect(await page(browser, third)).toMatchObject({ status: "shipped", choice: { kind: "returned" } });
+    await stage.given.box({ number: third, what: "returned" });
+    expect(await page(browser, third)).toMatchObject({ status: "roasted", choice: { kind: "returned" } });
+    await stage.given.clock({ days: 3 });
+    expect(await page(browser, third)).toMatchObject({ status: "roasted", get: "pickup", choice: null });
+  });
+
   it("the box is three days late: a new bag, and we ask the mail for the money", async () => {
     const { email, browser } = await stage.customer();
     const { number } = await stage.given.order({

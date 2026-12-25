@@ -153,6 +153,8 @@ export const Order = z.object({
     pickupNote: z.string().nullable(),
   }),
   today: Day,
+  /** The clock of the server. "Come by until 3:00 pm today" depends on it. */
+  now: Moment,
   allowed: z.array(CustomerStep),
   placedAt: Moment,
   roastOn: Day.nullable(),
@@ -210,7 +212,16 @@ export const Order = z.object({
   newBags: z.array(z.object({ number: z.string(), roastOn: Day.nullable() })),
   replaces: z.string().nullable(),
   /** What it would cost to have it mailed after all. */
-  shipInstead: z.object({ cents: Cents, leavesOn: Day, arrives: DayRange }).nullable(),
+  shipInstead: z
+    .object({
+      cents: Cents,
+      /** null: the box is still on its way back, and leaves again the day it is there. */
+      leavesOn: Day.nullable(),
+      arrives: DayRange.nullable(),
+    })
+    .nullable(),
+  /** Chosen for a box that is on its way back. It happens the day it is at the shop. */
+  planned: z.enum(["pick_up", "ship"]).nullable(),
   stops: z.array(
     z.object({
       id: z.string(),
@@ -259,6 +270,8 @@ export const OrderBrief = z.object({
   totalCents: Cents,
   /** A question waits for an answer. */
   asks: z.boolean(),
+  /** The same coffees again, as far as they can be bought now. */
+  again: z.array(BagWish),
   isNewBag: z.boolean(),
   isTest: z.boolean(),
 });

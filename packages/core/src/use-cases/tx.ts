@@ -352,7 +352,11 @@ export interface Choices {
   /** Kinds this order was asked about before. */
   asked(orderId: string): Promise<ChoiceKind[]>;
   openOf(orderId: string): Promise<OpenChoice | null>;
-  last(orderId: string): Promise<{ readonly kind: ChoiceKind; readonly answeredAt: Date | null } | null>;
+  last(orderId: string): Promise<{
+    readonly kind: ChoiceKind;
+    readonly answeredAt: Date | null;
+    readonly offers: Readonly<Record<string, string>>;
+  } | null>;
   answer(id: string, option: ChoiceOption, at: Date): Promise<void>;
   /** If a question is open, it ends with this. "outdated": something else happened first. */
   close(orderId: string, how: ChoiceOption | "outdated", at: Date): Promise<void>;
@@ -363,6 +367,8 @@ export interface Choices {
     o: {
       readonly options: readonly ChoiceOption[];
       readonly offers: Readonly<Record<string, string>>;
+      /** They get more time. */
+      readonly answerBy?: Date;
     },
   ): Promise<void>;
 }

@@ -27,22 +27,18 @@ import { Totals } from "../bag/totals";
 import { askApi, wentWrong } from "../browser/api";
 import { paths } from "../paths";
 import { CoffeePhoto } from "../shop/picture";
-import { appearance, type Elements, loadStripe, type StripeScript } from "./stripe";
+import {
+  AddressFields,
+  type AddressFieldsHandle,
+  asInput,
+  missingInAddress,
+  noAddress,
+  type TypedAddress,
+} from "./address-fields";
+import { AddressNote, type Spelled } from "./address-note";
+import { CardFields, whyDeclined } from "./card-fields";
+import type { Elements, StripeScript } from "./stripe";
 
-interface Address {
-  readonly street: string;
-  readonly unit: string;
-  readonly city: string;
-  readonly region: string;
-  readonly postalCode: string;
-}
-interface Spelled {
-  readonly street: string;
-  readonly unit: string | null;
-  readonly city: string;
-  readonly region: string;
-  readonly postalCode: string;
-}
 type Trouble =
   | { readonly kind: "declined"; readonly because: string; readonly triesLeft: number }
   | { readonly kind: "total"; readonly total: number; readonly why: string }
@@ -51,13 +47,6 @@ type Trouble =
   | { readonly kind: "address"; readonly says: string; readonly spelled?: Spelled | undefined }
   | { readonly kind: "no_ship"; readonly region: string }
   | { readonly kind: "other"; readonly text: string };
-
-const DECLINED: Readonly<Record<string, string>> = {
-  not_enough: "Your bank says there is not enough on this card.",
-  ran_out: "This card has ended. Please use another one.",
-  wrong_numbers: "The security code does not fit this card. Please type it again.",
-  ask_the_bank: "Your bank declined this card. Try another card or call the number on the back.",
-};
 
 const REGIONS: Readonly<Record<string, string>> = {
   IL: "Illinois",
@@ -81,19 +70,12 @@ export function Checkout({
   const [email, setEmail] = useState(me?.email ?? "");
   const [askedEmail, setAskedEmail] = useState<string | null>(null);
   const [name, setName] = useState(me?.name ?? "");
-  const [address, setAddress] = useState<Address>({
-    street: "",
-    unit: "",
-    city: "",
-    region: "IL",
-    postalCode: "",
-  });
+  const [address, setAddress] = useState(noAddress());
   const [overruled, setOverruled] = useState(false);
   const [wrong, setWrong] = useState<Readonly<Record<string, string>>>({});
   const [trouble, setTrouble] = useState<Trouble | null>(null);
   const [busy, setBusy] = useState(false);
   const [bank, setBank] = useState<{ secret: string; checkoutId: string } | null>(null);
-  const [unitOpen, setUnitOpen] = useState(false);
   // What the checkout said last: with the exact postage and without a discount that does not apply.
   const [exact, setExact] = useState<Bag | null>(null);
   const { wish, change, bag: checked } = useCheckedBag(first, me ? null : askedEmail);
@@ -101,7 +83,7 @@ export function Checkout({
   const checkoutId = useRef<string | null>(null);
   const cards = useRef<{ stripe: StripeScript; elements: Elements } | null>(null);
   const alertRef = useRef<HTMLDivElement>(null);
-  const unitRef = useRef<HTMLDivElement>(null);
+  const fields = useRef<AddressFieldsHandle>(null);
 
   const orders = bag.shops.flatMap((s) => s.orders.map((o) => ({ ...o, shop: s.shop })));
   const boxes = bag.shops.filter((s) => s.get === "shipping");
@@ -128,16 +110,11 @@ export function Checkout({
       missing.email = "Type your email, like name@example.com.";
     if (!name.trim())
       missing.name = pickups.length > 0 ? "Type the name you will give at the counter." : "Type your name.";
-    if (boxes.length > 0) {
-      if (address.street.trim().length < 3) missing.street = "Type the street and number.";
-      if (!address.city.trim()) missing.city = "Type the city.";
-      if (!/^[A-Za-z]{2}$/.test(address.region.trim())) missing.region = "Two letters, like IL.";
-      if (!/^\d{5}(-\d{4})?$/.test(address.postalCode.trim())) missing.postalCode = "Five numbers.";
-    }
+    if (boxes.length > 0) Object.assign(missing, missingInAddress(address));
     return missing;
   }
 
-  async function press(over = overruled, use: Address = address) {
+  async function press(over = overruled, use: TypedAddress = address) {
     if (busy) return;
     const missing = whatIsMissing();
     setWrong(missing);
@@ -164,18 +141,7 @@ export function Checkout({
             shops: wish.shops.map((s) => ({ ...s })),
             email: me ? null : email.trim(),
             name: name.trim(),
-            address:
-              boxes.length === 0
-                ? null
-                : {
-                    recipient: name.trim(),
-                    street: use.street.trim(),
-                    unit: use.unit.trim() || null,
-                    city: use.city.trim(),
-                    region: use.region.trim().toUpperCase(),
-                    postalCode: use.postalCode.trim(),
-                    overruled: over,
-                  },
+            address: boxes.length === 0 ? null : { ...asInput(use, name), overruled: over },
             insteadOf: checkoutId.current,
           },
         },
@@ -292,17 +258,6 @@ export function Checkout({
   }, []);
 
   const totals = <Totals orders={orders} total={total} label="Total" />;
-  const field = (key: keyof Address) => ({
-    name: key,
-    value: address[key],
-    wrong: wrong[key],
-    onChange: (e: { target: { value: string } }) => {
-      setAddress((a) => ({ ...a, [key]: e.target.value }));
-      setOverruled(false);
-      setExact(null);
-    },
-  });
-
   return (
     <Split
       width={400}
@@ -344,13 +299,12 @@ export function Checkout({
                   void press(false, next);
                 }}
                 onAddUnit={() => {
-                  setUnitOpen(true);
                   setTrouble(null);
-                  setTimeout(() => unitRef.current?.querySelector("input")?.focus(), 50);
+                  fields.current?.focus("unit");
                 }}
                 onChangeAddress={() => {
                   setTrouble(null);
-                  document.querySelector<HTMLInputElement>('[name="street"]')?.focus();
+                  fields.current?.focus("street");
                 }}
                 onPickup={() => {
                   for (const s of boxes) {
@@ -429,28 +383,16 @@ export function Checkout({
             <Stack gap={12} as="section">
               <Title>Ship to</Title>
               <Muted size={14}>For your order from {w.list(boxes.map((s) => s.shop.name))}</Muted>
-              <Field label="Street address" autoComplete="address-line1" {...field("street")} />
-              {unitOpen || address.unit ? (
-                <div ref={unitRef}>
-                  <Field
-                    label="Apartment, suite, floor"
-                    optional
-                    autoComplete="address-line2"
-                    {...field("unit")}
-                  />
-                </div>
-              ) : (
-                <div>
-                  <button type="button" className="link" onClick={() => setUnitOpen(true)}>
-                    Add an apartment number
-                  </button>
-                </div>
-              )}
-              <div className="city-row">
-                <Field label="City" autoComplete="address-level2" {...field("city")} />
-                <Field label="State" autoComplete="address-level1" maxLength={2} {...field("region")} />
-                <Field label="ZIP" autoComplete="postal-code" inputMode="numeric" {...field("postalCode")} />
-              </div>
+              <AddressFields
+                ref={fields}
+                value={address}
+                wrong={wrong}
+                onChange={(next) => {
+                  setAddress(next);
+                  setOverruled(false);
+                  setExact(null);
+                }}
+              />
             </Stack>
           ) : null}
           <Stack gap={12} as="section">
@@ -567,64 +509,6 @@ function OrderLines({ bag }: { readonly bag: Bag }) {
   );
 }
 
-function CardFields({
-  payment,
-  total,
-  onReady,
-}: {
-  readonly payment: { readonly browserKey: string; readonly scriptUrl: string };
-  readonly total: number;
-  readonly onReady: (stripe: StripeScript, elements: Elements) => void;
-}) {
-  const place = useRef<HTMLDivElement>(null);
-  const made = useRef<Elements | null>(null);
-  const [state, setState] = useState<"loading" | "ready" | "failed">("loading");
-  const [round, setRound] = useState(0);
-  // biome-ignore lint/correctness/useExhaustiveDependencies: the fields are made once, the amount is told below
-  useEffect(() => {
-    let gone = false;
-    setState("loading");
-    loadStripe(payment.scriptUrl, payment.browserKey).then(
-      (stripe) => {
-        if (gone || !place.current) return;
-        const elements = stripe.elements({
-          mode: "payment",
-          amount: Math.max(total, 50),
-          currency: "usd",
-          appearance,
-        });
-        const card = elements.create("payment", { layout: "tabs" });
-        card.mount(place.current);
-        card.on("ready", () => {
-          if (!gone) setState("ready");
-        });
-        made.current = elements;
-        onReady(stripe, elements);
-      },
-      () => !gone && setState("failed"),
-    );
-    return () => {
-      gone = true;
-    };
-  }, [round]);
-  useEffect(() => made.current?.update({ amount: Math.max(total, 50) }), [total]);
-  return (
-    <>
-      <div ref={place} aria-busy={state === "loading"} style={{ minHeight: state === "failed" ? 0 : 172 }} />
-      {state === "failed" ? (
-        <Note kind="bad" title="The card fields did not load">
-          <span>Check your connection. Nothing you typed is lost.</span>
-          <div style={{ paddingTop: 8 }}>
-            <Button look="second" small onClick={() => setRound((n) => n + 1)}>
-              Try again
-            </Button>
-          </div>
-        </Note>
-      ) : null}
-    </>
-  );
-}
-
 function TroubleNote({
   trouble: t,
   bag,
@@ -662,7 +546,7 @@ function TroubleNote({
           <span>
             {t.because === "bank_check"
               ? "Your bank could not confirm that it is you."
-              : (DECLINED[t.because] ?? DECLINED.ask_the_bank)}
+              : whyDeclined(t.because)}
           </span>
           {t.triesLeft <= 0 ? (
             <span>That was the last try with this payment. Please wait a few minutes.</span>
@@ -724,48 +608,16 @@ function TroubleNote({
       );
     }
     case "address":
-      switch (t.says) {
-        case "unit_missing":
-          return (
-            <Note kind="look" title="Is the apartment missing?">
-              <span>
-                USPS knows this address, but it has several apartments. Without the number the box may come
-                back.
-              </span>
-              {buttons(second("Add the apartment", onAddUnit), second("It is a house, use it", onUseAddress))}
-            </Note>
-          );
-        case "did_you_mean":
-          return (
-            <Note kind="look" title="Is this your address?">
-              <span>
-                Did you mean{" "}
-                {t.spelled
-                  ? `${t.spelled.street}${t.spelled.unit ? `, ${t.spelled.unit}` : ""}, ${t.spelled.city}, ${t.spelled.region} ${t.spelled.postalCode}`
-                  : "another address"}
-                ?
-              </span>
-              {buttons(
-                t.spelled && second("Yes", () => t.spelled && onTakeSpelling(t.spelled)),
-                second("No, keep mine", onUseAddress),
-              )}
-            </Note>
-          );
-        case "number_unknown":
-          return (
-            <Note kind="look" title="USPS does not know this number">
-              <span>Please look at the street and the number once more.</span>
-              {buttons(second("Change it", onChangeAddress), second("It is right, use it", onUseAddress))}
-            </Note>
-          );
-        default:
-          return (
-            <Note kind="look" title="USPS does not know this address">
-              <span>A box sent there may come back, and sending it again costs the postage.</span>
-              {buttons(second("Change it", onChangeAddress), second("It is right, use it", onUseAddress))}
-            </Note>
-          );
-      }
+      return (
+        <AddressNote
+          says={t.says}
+          spelled={t.spelled}
+          onUse={onUseAddress}
+          onTake={onTakeSpelling}
+          onAddUnit={onAddUnit}
+          onChange={onChangeAddress}
+        />
+      );
     case "other":
       return (
         <Note kind="bad" title="That did not work">

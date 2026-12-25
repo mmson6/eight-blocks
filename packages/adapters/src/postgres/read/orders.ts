@@ -8,6 +8,7 @@ import {
   cents,
   type FlavorFamily,
   holdLonger,
+  isComingBack,
   KEEP_AFTER_HOLD_DAYS,
   leavesNext,
   localTime,
@@ -28,6 +29,7 @@ import {
   type PlainDate,
   type ProblemKind,
   plainDate,
+  planFromOffers,
   planOf,
   postageShown,
   type ReportStatus,
@@ -122,9 +124,10 @@ export interface OrderOnPage {
   readonly replaces: string | null;
   readonly shipInstead: {
     readonly cents: number;
-    readonly leavesOn: PlainDate;
-    readonly arrives: Days;
+    readonly leavesOn: PlainDate | null;
+    readonly arrives: Days | null;
   } | null;
+  readonly planned: "pick_up" | "ship" | null;
   readonly stops: readonly {
     readonly id: string;
     readonly kind: "quality" | "safety";
@@ -215,6 +218,7 @@ export function makeOrderPages({ database, clock, secrets }: ReadDeps) {
                 today: localTime(now, order.shop.timeZone).day,
                 coffee: menu.find((c) => c.id === first?.productId) ?? null,
                 asks: asks.has(id),
+                again: onceMore(order, menu),
               },
             ];
           };
@@ -485,12 +489,18 @@ async function onPage(trx: Scoped, tx: Tx, order: OrderRecord, now: Date): Promi
   const roastedOn = order.items.find((i) => i.roastedOn !== null)?.roastedOn ?? order.roastOn;
   // Empty when its bag was stopped before it left the shop, and a new one goes out instead.
   const gotItAt = row.fulfilled_at;
-  const mayShip = allowed.includes("ship_instead") || allowed.includes("send_again");
-  const postage = mayShip ? postageShown(order) : null;
-  const leavesOn = leavesNext(order, today);
-  const shipInstead =
-    postage === null ? null : { cents: postage, leavesOn, arrives: await arrivesAt(tx, order, leavesOn) };
   const open = await tx.choices.openOf(id);
+  const back = isComingBack(order);
+  const mayShip =
+    allowed.includes("ship_instead") || allowed.includes("send_again") || (back && open?.kind === "returned");
+  const postage = mayShip ? postageShown(order) : null;
+  const leavesOn = back ? null : leavesNext(order, today);
+  const shipInstead =
+    postage === null
+      ? null
+      : { cents: postage, leavesOn, arrives: leavesOn && (await arrivesAt(tx, order, leavesOn)) };
+  const last = back && !open ? await tx.choices.last(id) : null;
+  const planned = last?.kind === "returned" ? (planFromOffers(last.offers)?.option ?? null) : null;
   const asked =
     daysAgo(gotItAt, zone, today) >= ASK_AFTER_DAYS && order.status === "fulfilled" && !order.isTest;
 
@@ -556,6 +566,7 @@ async function onPage(trx: Scoped, tx: Tx, order: OrderRecord, now: Date): Promi
       .map((o) => ({ number: o.number, roastOn: o.roast_date })),
     replaces: row.first_number,
     shipInstead,
+    planned,
     stops: stops.map((s) => ({
       id: s.id,
       kind: s.kind,
@@ -612,7 +623,11 @@ async function choiceOnPage(tx: Tx, order: OrderRecord, c: OpenChoice, today: Pl
       c.kind === "shop_closed" ? holdLonger(order.holdUntil ?? today, 2, openDaysOf(order.shop)) : null,
     roastOn: plan?.roast.roastOn ?? (c.offers.roastOn ? plainDate(c.offers.roastOn) : null),
     pickupFrom: plan?.roast.pickupFrom ?? (c.offers.pickupFrom ? new Date(c.offers.pickupFrom) : null),
-    arrives: plan ? plan.arrives : ships ? await arrivesAt(tx, order, leavesNext(order, today)) : null,
+    arrives: plan
+      ? plan.arrives
+      : ships && !isComingBack(order)
+        ? await arrivesAt(tx, order, leavesNext(order, today))
+        : null,
   };
 }
 

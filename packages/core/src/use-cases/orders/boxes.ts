@@ -14,7 +14,7 @@ import { addressOf } from "../menu";
 import type { Tx } from "../tx";
 import { askCustomer } from "./clock";
 import { may } from "./may";
-import { eveningOf } from "./moving";
+import { becomeParcel, eveningOf, planFromOffers, waitAtTheShop } from "./moving";
 import { type Member, orderAt } from "./shop";
 
 // Boxes: a label is bought, the mail scans it, brings it, or brings it back.
@@ -228,12 +228,36 @@ export const makeBoxNews =
             at: news.at,
             by: system,
           });
+          await goOnAfterReturn(tx, order.id, now);
           return;
         }
         case "other":
           return;
       }
     });
+
+/** The box is at the shop again. What the customer chose on the way happens now. Otherwise they have two more days. */
+async function goOnAfterReturn(tx: Tx, orderId: string, now: Date): Promise<void> {
+  const order = await tx.orders.get({ id: orderId });
+  const open = await tx.choices.openOf(orderId);
+  if (open?.kind === "returned") {
+    const inTwoDays = localTime(new Date(now.getTime() + 2 * 86_400_000), order.shop.timeZone).day;
+    await tx.choices.change(open.id, {
+      options: open.options,
+      offers: open.offers,
+      answerBy: eveningOf(inTwoDays, order.shop.timeZone),
+    });
+    return;
+  }
+  const last = await tx.choices.last(orderId);
+  const plan = last?.kind === "returned" ? planFromOffers(last.offers) : null;
+  if (!plan) return;
+  if (plan.option === "pick_up" || !plan.shipTo) await waitAtTheShop(tx, order, { kind: "system" }, now);
+  else {
+    const labelOn = plan.paid ? null : "platform";
+    await becomeParcel(tx, order, "send_again", plan.shipTo, { kind: "system" }, now, labelOn);
+  }
+}
 
 /** Only then the customer pays no second postage. What the mail writes is a list of short sentences. */
 const faultOfTheMail = (note: string | null): boolean =>

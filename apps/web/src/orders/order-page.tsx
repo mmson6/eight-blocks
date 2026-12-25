@@ -1,0 +1,595 @@
+import type { Order } from "@hereabouts/contracts";
+import {
+  ButtonLink,
+  type Fact,
+  Facts,
+  Figure,
+  Icon,
+  Inline,
+  Muted,
+  Note,
+  P,
+  Panel,
+  SmallTitle,
+  Split,
+  Stack,
+  Text,
+  Timeline,
+  Title,
+  ToolTitle,
+} from "@hereabouts/ui";
+import * as w from "@hereabouts/words";
+import type { ReactNode } from "react";
+import { Totals } from "../bag/totals";
+import { paths } from "../paths";
+import { PlaceMap } from "../shop/map";
+import { CoffeePhoto } from "../shop/picture";
+import { BuyAgain, CancelOrder, ShopIsClosed } from "./act";
+import { ChoiceForm, MovedButtons, WaitButtons } from "./choice-form";
+import { directionsTo, type Star, starOf, stepsOf, streetOf, toCard } from "./order-words";
+import { nameOf, OrderCrumbs, Top } from "./top";
+
+/** One order (Web 3.1 to 3.4, 3.40 to 3.43). If something waits for an answer, the page is that question. */
+export function OrderPage({
+  order: o,
+  answer,
+  cancel,
+}: {
+  readonly order: Order;
+  /** Chosen already in an email. Nothing happens before they press here. */
+  readonly answer?: string | undefined;
+  readonly cancel?: boolean;
+}) {
+  const over = o.status === "cancelled" || o.status === "refunded";
+  if (over) return <MoneyBack order={o} />;
+  const question = o.choice && o.choice.kind !== "moved" && o.choice.kind !== "not_ready";
+  if (question) {
+    return (
+      <div className="narrow">
+        <ChoiceForm order={o} answer={answer} />
+      </div>
+    );
+  }
+  return (
+    <Stack gap={[10, 20]}>
+      <OrderCrumbs order={o} />
+      <Stack gap={[40, 72]}>
+        <Stack gap={[24, 32]}>
+          <Notes order={o} />
+          {o.choice?.kind === "moved" ? (
+            <Moved order={o} answer={answer} />
+          ) : (
+            <StarPart order={o} star={starOf(o)}>
+              {o.choice ? <WaitButtons order={o} /> : <Buttons order={o} cancel={cancel ?? false} />}
+            </StarPart>
+          )}
+        </Stack>
+        <Timeline steps={stepsOf(o)} across />
+        <Split
+          width={380}
+          gap={[36, 88]}
+          side={
+            <Stack gap={16}>
+              {o.get === "pickup" && o.shop.at && !o.gotItAt ? (
+                <PlaceMap
+                  className="map--order"
+                  label={`Map: ${o.shop.name}`}
+                  zoomButtons={false}
+                  pins={[
+                    { id: o.shop.id, at: o.shop.at, name: o.shop.name, label: w.shortShop(o.shop.name) },
+                  ]}
+                />
+              ) : null}
+              <Payment order={o} />
+            </Stack>
+          }
+        >
+          <Stack gap={[24, 40]}>
+            <YourCoffee order={o} />
+            <Below order={o} />
+          </Stack>
+        </Split>
+      </Stack>
+    </Stack>
+  );
+}
+
+/** The day is the hero of every order page. */
+export function StarPart({
+  order: o,
+  star,
+  children,
+}: {
+  readonly order: Order;
+  readonly star: Star;
+  readonly children?: ReactNode;
+}) {
+  const photo = o.items.find((i) => i.photo)?.photo ?? null;
+  return (
+    <section className="star">
+      <div className="star__words">
+        <Stack gap={[4, 8]}>
+          <Text strong tone="accent" size={[16, 17]} as="p">
+            {star.state}
+          </Text>
+          <ToolTitle>{star.title}</ToolTitle>
+        </Stack>
+        {star.day ? (
+          <span aria-hidden="true">
+            <Figure size={[150, 250]}>{w.dayNumber(star.day)}</Figure>
+          </span>
+        ) : null}
+        <Stack gap={[18, 22]}>
+          {star.text ? (
+            <P size={[16, 18]} style={{ maxWidth: 520 }}>
+              {star.text}
+            </P>
+          ) : null}
+          <div className="star__buttons">{children}</div>
+        </Stack>
+      </div>
+      <CoffeePhoto photo={photo} name={o.items[0]?.name ?? ""} className="star__photo" first />
+    </section>
+  );
+}
+
+function Buttons({ order: o, cancel }: { readonly order: Order; readonly cancel: boolean }) {
+  const page = (name: string, query = {}) => paths.order(o.number, name, query);
+  const shipFor = o.shipInstead ? w.usd(o.shipInstead.cents) : "";
+  const mayShip = o.allowed.includes("ship_instead") && o.shipInstead !== null;
+  const directions = (look: "main" | "second") => (
+    <ButtonLink to={directionsTo(o.shop)} look={look} outside className="grow-phone">
+      Directions
+    </ButtonLink>
+  );
+  if (o.late !== "on_time") {
+    return (
+      <ButtonLink to={page("talk")} look="second">
+        Ask us
+      </ButtonLink>
+    );
+  }
+  switch (o.status) {
+    case "placed":
+    case "scheduled":
+      return (
+        <>
+          {o.allowed.includes("change") ? (
+            <ButtonLink to={page("change")} look="second">
+              Change this order
+            </ButtonLink>
+          ) : null}
+          <CancelOrder order={o} open={cancel} />
+          {o.replaces ? null : (
+            <ButtonLink to={page("receipt")} look="second">
+              Receipt
+            </ButtonLink>
+          )}
+        </>
+      );
+    case "roasted":
+      return o.get === "pickup" ? (
+        <>
+          <ButtonLink to={page("code")} look="second">
+            A friend picks it up
+          </ButtonLink>
+          {mayShip ? (
+            <ButtonLink to={page("ship")} look="second">
+              Ship it instead, {shipFor}
+            </ButtonLink>
+          ) : null}
+        </>
+      ) : (
+        <BuyAgain again={o.again} look="second" />
+      );
+    case "ready":
+      return (
+        <>
+          {directions("main")}
+          <ButtonLink to={page("code")} look="second" className="grow-phone">
+            Show my code
+          </ButtonLink>
+        </>
+      );
+    case "shipped":
+      return (
+        <>
+          {o.box?.tracking ? (
+            <ButtonLink to={w.tracking(o.box.tracking)} outside className="grow-phone">
+              Track with USPS <Icon name="out" size={18} />
+            </ButtonLink>
+          ) : null}
+          <BuyAgain again={o.again} look="second" grow />
+        </>
+      );
+    case "fulfilled":
+      return (
+        <>
+          <BuyAgain again={o.again} grow={o.get === "shipping"} />
+          {o.gotItAt ? (
+            o.get === "shipping" ? (
+              <ButtonLink to={page("problem/missing")} look="second" className="grow-phone">
+                It is not here
+              </ButtonLink>
+            ) : (
+              <ButtonLink to={page("problem/counter", { what: "given_to_someone_else" })} look="second">
+                That was not me
+              </ButtonLink>
+            )
+          ) : null}
+        </>
+      );
+    case "expired":
+      return o.keptUntil && o.keptUntil >= o.today ? (
+        <>
+          {mayShip ? <ButtonLink to={page("ship")}>Ship it to me, {shipFor}</ButtonLink> : null}
+          {directions(mayShip ? "second" : "main")}
+        </>
+      ) : (
+        <BuyAgain again={o.again} />
+      );
+    default:
+      return null;
+  }
+}
+
+/** What somebody has to know before anything else on this page. */
+function Notes({ order: o }: { readonly order: Order }) {
+  const open = o.problems.filter((p) => !["approved", "closed", "declined"].includes(p.status));
+  const stops = o.stops.filter((s) => s.choice === null || s.kind === "safety");
+  const newBag = o.newBags.at(-1);
+  if (!o.isTest && !o.replaces && !newBag && open.length === 0 && stops.length === 0) return null;
+  return (
+    <Stack gap={12}>
+      {o.isTest ? (
+        <Note kind="look" title="This is a test order" live={false}>
+          Nothing was paid, and no number counts it. It disappears after a day.
+        </Note>
+      ) : null}
+      {stops.map((s) => (
+        <Note
+          key={s.id}
+          kind={s.kind === "safety" ? "bad" : "look"}
+          title={
+            s.kind === "safety"
+              ? `Please do not drink your ${s.coffee}`
+              : `Your ${s.coffee} did not turn out right`
+          }
+          live={false}
+        >
+          <span>
+            It is about the bags roasted {w.day(s.roastedOn, o.today)}.{" "}
+            <Inline to={paths.order(o.number, `stopped/${s.id}`)}>
+              {s.kind === "safety" ? "Read what to do" : "Choose a new bag or your money back"}
+            </Inline>
+          </span>
+        </Note>
+      ))}
+      {newBag ? (
+        <Note title="A new bag is on its way" icon="bag" live={false}>
+          <Inline to={paths.order(newBag.number)}>
+            {newBag.number}
+            {newBag.roastOn ? `, roasts ${w.day(newBag.roastOn, o.today)}` : ""}
+          </Inline>
+        </Note>
+      ) : null}
+      {o.replaces ? (
+        <Note title="This is your new bag" icon="bag" live={false}>
+          <span>
+            There is nothing to pay. It is for <Inline to={paths.order(o.replaces)}>{o.replaces}</Inline>.
+          </span>
+        </Note>
+      ) : null}
+      {open.map((p) => (
+        <Note
+          key={p.id}
+          title={p.status === "waits_for_photo" ? "We still need a photo" : "We are looking at your report"}
+          icon="mail"
+          live={false}
+        >
+          <Inline to={paths.order(o.number, `report/${p.id}`)}>{w.problem(p.kind)}</Inline>
+        </Note>
+      ))}
+    </Stack>
+  );
+}
+
+function YourCoffee({ order: o }: { readonly order: Order }) {
+  const { today } = o;
+  const zone = o.shop.timeZone;
+  const one = o.items.length === 1 ? o.items[0] : undefined;
+  const sizeOf = (i: Order["items"][number]) =>
+    `${i.quantity > 1 ? `${w.count(i.quantity, "bag")} of ${i.size}` : i.size}, ${w.grind(i.grind)}`;
+  const hours = w.openingHours(o.shop.hours);
+  const rows: Fact[] = [
+    ...(one
+      ? ([
+          ["Coffee", one.name],
+          ["Size", sizeOf(one)],
+          one.best ? ["Tastes best", `${w.monthDay(one.best.from)} to ${w.monthDay(one.best.until)}`] : null,
+        ] satisfies Fact[])
+      : o.items.map(
+          (i): Fact => [
+            i.name,
+            <>
+              {sizeOf(i)}
+              {i.best ? (
+                <>
+                  <br />
+                  Best {w.monthDay(i.best.from)} to {w.monthDay(i.best.until)}
+                </>
+              ) : null}
+            </>,
+          ],
+        )),
+    o.get === "pickup"
+      ? [
+          o.gotItAt ? "Picked up at" : "Pick up at",
+          <>
+            {streetOf(o.shop)}
+            {o.gotItAt
+              ? null
+              : hours.map((h) => (
+                  <span key={h}>
+                    <br />
+                    {h}
+                  </span>
+                ))}
+            {!o.gotItAt && o.shop.pickupNote ? (
+              <>
+                <br />
+                {o.shop.pickupNote}
+              </>
+            ) : null}
+          </>,
+        ]
+      : null,
+    o.get === "shipping" && o.shipTo && !o.gotItAt
+      ? [
+          "Ship to",
+          <>
+            {o.shipTo.recipient}
+            <br />
+            {[o.shipTo.street, o.shipTo.unit].filter(Boolean).join(", ")}, {o.shipTo.city}{" "}
+            {o.shipTo.postalCode}
+          </>,
+        ]
+      : null,
+    o.allowed.includes("cancel") && o.changeUntil
+      ? ["Cancel until", w.dayAndTime(o.changeUntil, zone, today)]
+      : null,
+    o.status === "ready" && o.holdUntil ? ["Held until", w.day(o.holdUntil, today)] : null,
+    o.late !== "on_time" && o.chooseFrom && !o.choice
+      ? [
+          "If it takes longer",
+          `From ${w.deadline(o.chooseFrom, zone, today)}, you choose: wait, or all your money back`,
+        ]
+      : null,
+    ["Order", o.number],
+  ];
+  return (
+    <Stack gap={18} as="section">
+      <Title>Your coffee</Title>
+      <Facts rows={rows} />
+    </Stack>
+  );
+}
+
+/** Below the facts: when something is not as it should be. */
+function Below({ order: o }: { readonly order: Order }) {
+  if (o.isTest) return null;
+  const waits = ["placed", "scheduled"].includes(o.status) && o.late === "on_time";
+  const asks = o.askAbout ? (
+    <Panel>
+      <Stack gap={12}>
+        <SmallTitle as="h2">One question</SmallTitle>
+        <P>Would you buy it again? One tap. The roaster sees totals only, never who.</P>
+        <div>
+          <ButtonLink to={paths.order(o.number, "again")} look="second">
+            Answer
+          </ButtonLink>
+        </div>
+      </Stack>
+    </Panel>
+  ) : null;
+  return (
+    <>
+      {asks}
+      <div className="row row--wrap" style={{ gap: 10 }}>
+        {waits ? (
+          <ButtonLink to={paths.order(o.number, "talk")} look="second">
+            I have a question
+          </ButtonLink>
+        ) : (
+          <ButtonLink
+            to={o.status === "expired" ? paths.order(o.number, "talk") : paths.order(o.number, "problem")}
+            look="second"
+          >
+            {o.status === "expired" ? "Something went wrong" : "Something is wrong"}
+          </ButtonLink>
+        )}
+        {o.status === "ready" ? <ShopIsClosed order={o} /> : null}
+        {o.talkId && !waits ? (
+          <ButtonLink to={paths.order(o.number, "talk")} look="second">
+            Our conversation
+          </ButtonLink>
+        ) : null}
+        {waits || o.replaces ? null : (
+          <ButtonLink to={paths.order(o.number, "receipt")} look="second">
+            Receipt
+          </ButtonLink>
+        )}
+      </div>
+    </>
+  );
+}
+
+function Payment({ order: o }: { readonly order: Order }) {
+  const { money, payment } = o;
+  if (o.replaces) {
+    return (
+      <Panel>
+        <Stack gap={8}>
+          <SmallTitle as="h2">Payment</SmallTitle>
+          <P>Nothing to pay. It is a new bag for one that went wrong.</P>
+        </Stack>
+      </Panel>
+    );
+  }
+  const back = o.refunds.reduce((n, r) => n + r.amountCents, 0);
+  return (
+    <Panel>
+      <Stack gap={12}>
+        <SmallTitle as="h2">Payment</SmallTitle>
+        <Totals
+          orders={[
+            {
+              shop: o.shop,
+              get: o.get,
+              coffeeCents: money.coffeeCents,
+              discountCents: money.discountCents,
+              shippingCents: money.shippingCents,
+              taxCents: money.taxCents,
+            },
+          ]}
+          total={money.totalCents}
+          label="Paid"
+        />
+        {back > 0 ? (
+          <Text as="p" size={15}>
+            {w.usd(back)} {o.refunds.every((r) => r.statementBy < o.today) ? "went back" : "goes back"}{" "}
+            {toCard(payment.card)}
+          </Text>
+        ) : null}
+        <Muted as="p" size={13}>
+          {payment.withShops.length > 0
+            ? `Part of one payment of ${w.usd(payment.totalCents)}${payment.card ? ` on ${payment.card}` : ""}`
+            : payment.card
+              ? `Paid with ${payment.card}`
+              : ""}
+        </Muted>
+      </Stack>
+    </Panel>
+  );
+}
+
+/** The shop moved its roast (Web 3.19). Saying nothing is a "yes", but only once. */
+function Moved({ order: o, answer }: { readonly order: Order; readonly answer?: string | undefined }) {
+  const c = o.choice;
+  if (!c) return null;
+  const zone = o.shop.timeZone;
+  const shop = w.shortShop(o.shop.name);
+  const day = c.roastOn ?? o.roastOn ?? o.today;
+  const names = w.list(o.items.map((i) => i.name));
+  const ready =
+    o.get === "pickup"
+      ? c.pickupFrom
+        ? `Your ${names} is ready ${w.dayAndTime(c.pickupFrom, zone, o.today)}.`
+        : ""
+      : o.arrives
+        ? `Your ${names} arrives ${w.days(o.arrives.from, o.arrives.until)}.`
+        : "";
+  const second = c.withoutAnswer === "refund";
+  const until = w.dayAndTime(c.answerBy, zone, o.today);
+  return (
+    <Stack gap={[28, 48]}>
+      <StarPart
+        order={o}
+        star={{
+          state: `New date from ${shop}`,
+          title: `Now roasts ${w.longDay(day)}`,
+          day,
+          text: [
+            c.shopSays,
+            ready,
+            second ? "It moved for the second time, so please tell us." : "You do not have to do anything.",
+          ]
+            .filter(Boolean)
+            .join(" "),
+        }}
+      >
+        <MovedButtons order={o} answer={answer} />
+      </StarPart>
+      <Muted as="p">
+        {second
+          ? `We need your yes until ${until}. Without it your money goes back by itself.`
+          : `You can still take the refund until ${until}. If the day moves a second time, we need your yes. Without it your money goes back by itself.`}
+      </Muted>
+    </Stack>
+  );
+}
+
+/** "Where is my refund?" (Web 3.22) */
+function MoneyBack({ order: o }: { readonly order: Order }) {
+  const zone = o.shop.timeZone;
+  const back = o.refunds.filter((r) => r.status !== "failed");
+  const total = back.reduce((n, r) => n + r.amountCents, 0);
+  const last = back.at(-1);
+  const failed = o.refunds.find((r) => r.status === "failed");
+  if (!last) {
+    return (
+      <div className="narrow">
+        <Stack gap={[28, 44]}>
+          <Top small={nameOf(o)} title="This order was cancelled">
+            {o.replaces
+              ? `It was a new bag for ${o.replaces}. The money for the first one goes back to your card.`
+              : failed
+                ? "Your bank sent the money back to us. We write to you today and pay it another way."
+                : "There is nothing to pay."}
+          </Top>
+          <div className="row row--wrap" style={{ gap: 12 }}>
+            <ButtonLink to={o.replaces ? paths.order(o.replaces) : paths.orders} full="phone">
+              {o.replaces ? "Open the first order" : "Back to my orders"}
+            </ButtonLink>
+          </div>
+        </Stack>
+      </div>
+    );
+  }
+  // The bank has it at once. On the statement it stands days later, and we never see that day.
+  const arrived = last.statementBy < o.today;
+  const sent = last.status !== "waiting";
+  const at = (m: string) => w.dayAndTime(m, zone, o.today);
+  const by = w.day(last.statementBy, o.today);
+  const mine = last.reason === "cancelled" || last.reason === "customer_cancelled";
+  return (
+    <div className="narrow">
+      <Stack gap={[28, 44]}>
+        <Top
+          small={nameOf(o)}
+          title={arrived ? `${w.usd(total)} went back` : `${w.usd(total)} is on its way back`}
+        >
+          {w.sentence(toCard(o.payment.card))}.
+        </Top>
+        <Timeline
+          steps={[
+            { name: mine ? "You cancelled" : "The order ended", detail: at(last.at), state: "done" },
+            {
+              name: "We sent it to your bank",
+              detail: sent ? at(last.at) : "In a few minutes",
+              state: sent ? "done" : "next",
+            },
+            {
+              name: "On your statement",
+              detail: arrived ? `Since ${by}, at the latest` : `By ${by}. Your bank decides the day`,
+              state: arrived ? "done" : sent ? "next" : "later",
+            },
+          ]}
+        />
+        <P>Is the card closed? The money still goes to that bank, and they pass it on to you.</P>
+        <div className="row row--wrap" style={{ gap: 12 }}>
+          {o.isGuest ? (
+            <BuyAgain again={o.again} label="Order something else" />
+          ) : (
+            <ButtonLink to={paths.orders} full="phone">
+              Back to my orders
+            </ButtonLink>
+          )}
+          <ButtonLink to={paths.order(o.number, "problem/payment")} look="second" full="phone">
+            {arrived ? "It is not there" : `It is after ${w.longDay(last.statementBy).split(", ")[1]}`}
+          </ButtonLink>
+        </div>
+      </Stack>
+    </div>
+  );
+}

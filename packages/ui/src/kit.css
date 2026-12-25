@@ -1170,6 +1170,9 @@ body:has(dialog[open]) {
   border: 0;
   min-width: 0;
 }
+.plain-fieldset > legend {
+  padding: 0 0 8px;
+}
 
 .sheet__x {
   margin: -6px -10px 0 0;

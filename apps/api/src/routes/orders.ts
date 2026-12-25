@@ -76,6 +76,7 @@ export function orderView(app: App, page: OrderOnPage): Order {
     get: order.fulfillment,
     shop: shopOnOrder(shop),
     today: page.today,
+    now: iso(app.clock.now()),
     allowed: page.allowed.filter((a): a is Step => STEPS.includes(a)),
     placedAt: iso(order.placedAt ?? app.clock.now()),
     roastOn: order.roastOn,
@@ -154,9 +155,10 @@ export function orderView(app: App, page: OrderOnPage): Order {
     newBags: [...page.newBags],
     replaces: page.replaces,
     shipInstead: page.shipInstead,
+    planned: page.planned,
     stops: [...page.stops],
     talkId: page.talkId,
-    again: page.again.map((a) => ({ ...a, grind: a.grind as "whole_bean", saw: a.saw && { ...a.saw } })),
+    again: againView(page.again),
     askAbout: page.askAbout,
     isGuest: payment.isGuest,
     isTest: order.isTest,
@@ -164,7 +166,10 @@ export function orderView(app: App, page: OrderOnPage): Order {
 }
 
 type Listed = Awaited<ReturnType<App["pages"]["orders"]["list"]>>["now"][number];
-const briefView = (app: App, { order, today, coffee, asks }: Listed): OrderBrief => ({
+const againView = (wishes: OrderOnPage["again"]): Order["again"] =>
+  wishes.map((a) => ({ ...a, grind: a.grind as "whole_bean", saw: a.saw && { ...a.saw } }));
+
+const briefView = (app: App, { order, today, coffee, asks, again }: Listed): OrderBrief => ({
   number: order.number,
   status: order.status,
   get: order.fulfillment,
@@ -183,6 +188,7 @@ const briefView = (app: App, { order, today, coffee, asks }: Listed): OrderBrief
   photo: photoOf(app, coffee),
   totalCents: order.total,
   asks,
+  again: againView(again),
   isNewBag: order.isNewBag ?? false,
   isTest: order.isTest,
 });

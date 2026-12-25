@@ -12,6 +12,7 @@ import { opensNext } from "../price-bag";
 import type { OrderRecord, Tx } from "../tx";
 import { applyChoice } from "./choose";
 import { may } from "./may";
+import { isComingBack } from "./moving";
 
 // What happens to orders without anybody pressing a button (docs/JOBS_AND_MESSAGES.md, part 2). Every job asks "is
 // this still so?" in the transaction in which it changes something, so it can run late or twice.
@@ -190,6 +191,12 @@ export const makeCloseChoices =
         const order = await tx.orders.get({ id: orderId });
         const open = await tx.choices.openOf(orderId);
         if (!open || open.answerBy > now) return;
+        if (open.kind === "returned" && isComingBack(order)) {
+          // The two days begin when the box is at the shop (`goOnAfterReturn`).
+          const answerBy = new Date(now.getTime() + 86_400_000);
+          await tx.choices.change(open.id, { options: open.options, offers: open.offers, answerBy });
+          return;
+        }
         try {
           await applyChoice(tx, order, open, open.withoutAnswer, { by: system, now, address: null });
         } catch (error) {

@@ -11,6 +11,8 @@ export interface SentMail {
   readonly html: string;
   readonly text: string;
 }
+/** The customer of the designs. */
+export const DANA = "dana@example.com";
 type Body = Readonly<Record<string, unknown>>;
 
 /** What a test can ask of the world before and between the pages (apps/stage/src/given.ts). */
@@ -46,6 +48,27 @@ export class Given {
       )
       .toBe(true);
     return found as SentMail;
+  }
+  /** An order that is placed and paid. A coffee is "blue-door/ethiopia-guji-hambela". */
+  async order(o: {
+    readonly email?: string;
+    readonly name?: string;
+    readonly lines: readonly {
+      readonly coffee: string;
+      readonly size?: string;
+      readonly grind?: string;
+      readonly quantity?: number;
+    }[];
+    readonly ship?: readonly string[];
+  }): Promise<{ number: string; orders: { number: string; slug: string }[]; checkoutId: string }> {
+    return this.ask("order", { email: DANA, ...o });
+  }
+  /** It goes as far as it is said, at the hours of its shop. */
+  until(
+    number: string,
+    status: "roasted" | "ready" | "handed_over" | "label" | "shipped" | "delivered" | "expired",
+  ) {
+    return this.ask("until", { number, status });
   }
   async signedIn(context: BrowserContext, url: string, who: { email?: string; name?: string } = {}) {
     const { person, cookies } = await this.ask<{

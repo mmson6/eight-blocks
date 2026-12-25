@@ -151,6 +151,42 @@ export function openingHours(hours: readonly OpenWindow[]): string[] {
   return lines;
 }
 
+/** Minutes after midnight on the clock of a place. */
+const minutesAt = (at: Date | string, timeZone: string): number => {
+  const [hour = "0", minute = "0"] = new Intl.DateTimeFormat("en-GB", {
+    timeZone,
+    hour: "2-digit",
+    minute: "2-digit",
+  })
+    .format(new Date(at))
+    .split(":");
+  return Number(hour) * 60 + Number(minute);
+};
+
+export interface OpenNext {
+  readonly day: Day;
+  readonly opens: number;
+  readonly closes: number;
+  /** The door is open at this moment. */
+  readonly now: boolean;
+}
+/** When somebody can walk in: now, later today, or the next day it opens. null: no hours are known. */
+export function openNext(hours: readonly OpenWindow[], at: Date | string, timeZone: string): OpenNext | null {
+  const minute = minutesAt(at, timeZone);
+  let on = dayAt(at, timeZone);
+  for (let ahead = 0; ahead < 8; ahead++) {
+    const weekday = utc(on).getUTCDay();
+    const window = hours
+      .filter((h) => h.weekday === weekday && (ahead > 0 || h.closes > minute))
+      .sort((a, b) => a.opens - b.opens)[0];
+    if (window) {
+      return { ...window, day: on, now: ahead === 0 && window.opens <= minute };
+    }
+    on = nextDay(on);
+  }
+  return null;
+}
+
 const grouped = (whole: number): string => String(whole).replace(/\B(?=(\d{3})+$)/g, ",");
 
 /** "$19.33", "−$3.00". Every amount a customer pays or gets back. */
