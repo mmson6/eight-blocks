@@ -309,7 +309,7 @@ describe.skipIf(!adminUrl)("buying", () => {
     const far = await start({ region: "IN", city: "Gary", postalCode: "46402" });
     expect([far.code, far.details]).toEqual([
       "does_not_ship_there",
-      { region: "IN", roasteryIds: [cedar.id] },
+      { region: "IN", shipsTo: ["IL"], roasteryIds: [cedar.id] },
     ]);
   });
 
