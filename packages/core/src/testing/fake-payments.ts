@@ -23,6 +23,7 @@ interface Payment {
   state: State;
   because?: PaymentState["declinedBecause"];
   card: CardSeen;
+  keptCard?: string;
   refunded: number;
   readonly tries: PaymentTry[];
 }
@@ -36,6 +37,8 @@ const CARDS: Readonly<Record<string, { state: State; because?: PaymentState["dec
   "4000002500003155": { state: "bank_asks" },
   "4000000000000077": { state: "working" },
 };
+/** It works while its owner is here, and never when they are away. */
+export const FAILS_LATER = "4000000000000341";
 /** This card takes the payment, and no refund ever arrives on it. */
 const CLOSED_CARD = "4000000000005126";
 
@@ -92,10 +95,52 @@ export class FakePayments implements PaymentGateway {
     if (rule.state === "paid" || rule.state === "declined") this.tried(payment, rule.state === "paid");
     this.payments.set(payment.id, payment);
     this.answers.set(p.key, payment.id);
-    if (rule.state === "paid" && p.customer && p.cardToken.endsWith("_keep"))
+    if (rule.state === "paid" && p.customer && (p.keepForLater || p.cardToken.endsWith("_keep"))) {
       this.cards?.keep(p.customer, numberOf(p.cardToken));
+      payment.keptCard = `pm_${numberOf(p.cardToken)}`;
+    }
     if (payment.state === "paid") this.tell({ kind: "payment", paymentId: payment.id });
     return this.state(payment.id);
+  }
+
+  async setAside(p: Parameters<PaymentGateway["setAside"]>[0]): Promise<PaymentState> {
+    this.answer();
+    const before = this.answers.get(p.key);
+    if (before) return this.state(before);
+    const number = numberOf(p.card);
+    const rule = CARDS[number];
+    // A bank that wants to ask somebody who is not there says no.
+    const no = number === FAILS_LATER || (rule !== undefined && rule.state !== "working");
+    const payment: Payment = {
+      id: `pi_${++this.count}`,
+      about: p.about,
+      amount: p.amount,
+      state: no ? "declined" : "set_aside",
+      ...(no ? { because: rule?.because ?? ("ask_the_bank" as const) } : {}),
+      card: cardOf(p.card),
+      keptCard: p.card,
+      refunded: 0,
+      tries: [],
+    };
+    if (no) this.tried(payment, false);
+    this.payments.set(payment.id, payment);
+    this.answers.set(p.key, payment.id);
+    return this.state(payment.id);
+  }
+
+  async take(paymentId: string): Promise<PaymentState> {
+    this.answer();
+    const p = this.payments.get(paymentId);
+    if (p?.state === "set_aside") {
+      p.state = "paid";
+      this.tried(p, true);
+      this.tell({ kind: "payment", paymentId });
+    }
+    return this.state(paymentId);
+  }
+  /** What banks keep ready now. */
+  get setAsideNow(): readonly { readonly id: string; readonly amount: Cents }[] {
+    return [...this.payments.values()].filter((p) => p.state === "set_aside");
   }
 
   async state(paymentId: string): Promise<PaymentState> {
@@ -107,6 +152,7 @@ export class FakePayments implements PaymentGateway {
       about: p.about,
       status: p.state,
       card: p.card,
+      ...(p.keptCard ? { keptCard: p.keptCard } : {}),
       ...(p.state === "bank_asks" ? { browserSecret: `${p.id}_secret` } : {}),
       ...(p.state === "declined" && p.because ? { declinedBecause: p.because } : {}),
     };

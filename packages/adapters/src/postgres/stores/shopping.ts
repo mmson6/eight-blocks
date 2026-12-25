@@ -15,7 +15,7 @@ import { asSystem } from "../roles";
 
 export function shoppingStore(trx: Scoped, now: () => Date): Shopping {
   return {
-    menu: (variantIds) => asSystem(trx, () => loadMenu(trx, now(), { variantIds })),
+    menu: (variantIds, o) => asSystem(trx, () => loadMenu(trx, now(), { variantIds, ...o })),
     shops: (roasteryIds) =>
       asSystem(trx, async () => [...(await loadShops(trx, now(), roasteryIds)).values()]),
     menuOf: (roasteryId) =>

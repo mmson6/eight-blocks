@@ -31,6 +31,7 @@ import { ourPointsStore, pointsStore } from "./stores/points";
 import { preparedStore } from "./stores/prepared";
 import { problemStore, stopStore } from "./stores/problems";
 import { postageStore, refundStore } from "./stores/refunds";
+import { regularStore } from "./stores/regulars";
 import { roastStore } from "./stores/roasts";
 import { noticeStore, setupStore } from "./stores/setups";
 import { shopNewsStore } from "./stores/shop-news";
@@ -74,6 +75,7 @@ export function makeTx(trx: Scoped, who: Who, clock: Clock, secrets: Secrets): T
     shops: shopStore(trx, who),
     tests: testOrderStore(trx, who, secrets),
     points: pointsStore(trx),
+    regulars: regularStore(trx),
     refunds: refundStore(trx),
     postage: postageStore(trx),
     roasts: roastStore(trx, now),

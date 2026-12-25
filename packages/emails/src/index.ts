@@ -6,5 +6,6 @@ export * from "./numbers";
 export * from "./orders";
 export * from "./points";
 export * from "./problems";
+export * from "./regular";
 export * from "./render";
 export * from "./shops";

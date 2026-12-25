@@ -29,7 +29,27 @@ export interface PaymentGateway {
     readonly again?: string;
     /** The customer at the payment company who keeps this card. */
     readonly customer?: string;
+    /** Keep the card whatever they ticked, for payments while they are not here. They said yes to that on the page. */
+    readonly keepForLater?: boolean;
   }): Promise<PaymentState>;
+
+  /**
+   * Asks the bank of a kept card to keep this amount ready. Its owner is not here, so a bank that wants to ask them says no.
+   * Nothing is charged before `take`, and nothing at all after `giveUp`. A bank keeps it for almost five days at least. The
+   * same `key` again gives the first answer.
+   */
+  setAside(payment: {
+    readonly key: string;
+    readonly amount: Cents;
+    readonly currency: string;
+    readonly customer: string;
+    /** The id of the card, from `SavedCards`. */
+    readonly card: string;
+    readonly about: PaymentAbout;
+    readonly description: string;
+  }): Promise<PaymentState>;
+  /** Now it is charged. Asked twice it is charged once. */
+  take(paymentId: string): Promise<PaymentState>;
 
   /** How a payment stands now. We ask instead of trusting the order in which news arrives. */
   state(paymentId: string): Promise<PaymentState>;
@@ -37,7 +57,7 @@ export interface PaymentGateway {
   /** Every time somebody tried to charge the card for this payment, the first one first (Web 3.33). */
   tries(paymentId: string): Promise<readonly PaymentTry[]>;
 
-  /** Nobody finished it. `was_paid`: it was paid after all, a moment ago. */
+  /** Nobody finished it, or nobody wants it any more. `was_paid`: it was paid after all, a moment ago. */
   giveUp(paymentId: string): Promise<"done" | "was_paid">;
 
   /** Money back to the card. The key is the id of our row in `refund`. */
@@ -103,13 +123,15 @@ export interface PaymentState {
   readonly paymentId: string;
   /** What we tied to it when it was made. News can arrive before our own row knows the payment. */
   readonly about: PaymentAbout;
-  /** `working`: the other side is not done. We say so, and never "it failed". */
-  readonly status: "paid" | "bank_asks" | "declined" | "working";
+  /** `working`: the other side is not done. We say so, and never "it failed". `set_aside`: the bank keeps it ready. */
+  readonly status: "paid" | "bank_asks" | "declined" | "working" | "set_aside";
   /** Opens the bank's question in the browser. */
   readonly browserSecret?: string;
   /** Only a reason that we may show: too little money, ran out, wrong numbers. */
   readonly declinedBecause?: DeclineReason;
   readonly card?: CardSeen;
+  /** The id of the card in `SavedCards`, when it is kept for later payments. */
+  readonly keptCard?: string;
 }
 
 export interface PaymentTry {

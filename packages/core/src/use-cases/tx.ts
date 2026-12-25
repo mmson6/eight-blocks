@@ -11,6 +11,7 @@ import type { TaxRate } from "../pricing/tax-rate";
 import type { Acquisition, PricingData } from "../pricing/types";
 import type { CarrierClaim } from "../problems/carrier-claim";
 import type { Payer, ProblemKind } from "../problems/handling";
+import type { EveryWeeks } from "../regular/rhythm";
 import type { Cents } from "../shared/money";
 import type { PlainDate } from "../shared/plain-date";
 import type { Who } from "../shared/who";
@@ -53,6 +54,7 @@ import type { PricedOrder, ShopWish } from "./price-bag";
 import type { NewReport, ReportRecord, ReportStatus } from "./problems/report";
 import type { ShopAnswer } from "./problems/shop-side";
 import type { NewStop, StopRecord } from "./problems/stops";
+import type { Regulars } from "./regular/book";
 import type { Catalog } from "./shop/coffees";
 import type { Days } from "./shop/days";
 import type { Goods } from "./shop/goods";
@@ -80,6 +82,8 @@ export interface Tx {
   readonly shops: Shops;
   readonly tests: TestOrders;
   readonly points: PointsBook;
+  /** The same coffee every two weeks (`use-cases/regular`). */
+  readonly regulars: Regulars;
   readonly refunds: Refunds;
   readonly postage: PostagePayments;
   readonly roasts: Roasts;
@@ -152,7 +156,8 @@ export interface SeenBefore {
 }
 
 export interface Shopping {
-  menu(variantIds: readonly string[]): Promise<MenuCoffee[]>;
+  /** `withoutRegular`: the place that this regular order keeps in a roast counts as free. */
+  menu(variantIds: readonly string[], o?: { readonly withoutRegular?: string }): Promise<MenuCoffee[]>;
   shops(roasteryIds: readonly string[]): Promise<MenuShop[]>;
   /** Everything one shop has, also what is not for sale. */
   menuOf(roasteryId: string): Promise<MenuCoffee[]>;
@@ -209,7 +214,20 @@ export interface CheckoutWish {
   readonly postage: Readonly<Record<string, number>>;
   /** "Use 184P" (Web 12.2). As many as there are, and as the coffee costs. */
   readonly usePoints?: boolean;
+  /** "Send it regularly" (Web 12.6). When this is paid it begins. `terms`: the words and numbers they said yes to. */
+  readonly regular?: { readonly everyWeeks: EveryWeeks; readonly terms: RegularTerms };
 }
+
+/** What stands beside the button that begins a regular order (docs/FLOWS.md, part 8). */
+export interface RegularOffer {
+  readonly everyWeeks: EveryWeeks;
+  readonly get: "pickup" | "shipping";
+  readonly quantity: number;
+  /** One bag, and the box if there is one. Before tax. */
+  readonly unitCents: number;
+  readonly shippingCents: number;
+}
+export type RegularTerms = RegularOffer & { readonly text: string };
 
 /** By shop: whether the customer came through its printed code or its link. */
 export type CameFrom = Readonly<Record<string, "roastery_qr" | "roastery_link">>;
@@ -717,6 +735,8 @@ export type Message =
   | { readonly kind: "postage"; readonly about: { readonly shopId: string } }
   /** Our answer to a bank (Web 10.5). */
   | { readonly kind: "dispute"; readonly about: { readonly disputeId: string } }
+  /** Nobody wants what the bank keeps ready for a regular order. */
+  | { readonly kind: "let_go"; readonly about: { readonly paymentId: string } }
   /** Somebody deleted their account. Their cards at the payment company go, too. */
   | { readonly kind: "forget_cards"; readonly about: { readonly holder: string } }
   /** Somebody wrote to a shop's address for invoices (Web 17.3). */

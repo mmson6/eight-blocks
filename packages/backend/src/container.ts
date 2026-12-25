@@ -154,6 +154,7 @@ import {
   makeReadLabel,
   makeReceiptAgain,
   makeRefundByHand,
+  makeRegularTurns,
   makeRemindPickups,
   makeRemindUs,
   makeRemoveMember,
@@ -212,6 +213,7 @@ import {
   makeTellOrdersOfTheDay,
   makeTellPeopleInTheMorning,
   makeTellShops,
+  makeTheirRegulars,
   makeTickStopStep,
   makeTidyTestOrders,
   makeTidyUp,
@@ -228,6 +230,7 @@ import {
   type PhoneCaller,
   type Pictures,
   type ReceiptReader,
+  type RegularOffer,
   type SavedCards,
   type Secrets,
   type Sheets,
@@ -235,6 +238,7 @@ import {
   type TheirStore,
   type WebPages,
 } from "@hereabouts/core";
+import { regularTerms } from "@hereabouts/words";
 import { type AwilixContainer, asFunction, asValue, createContainer, InjectionMode } from "awilix";
 import type { Config } from "./config";
 import { makeLimits } from "./limits";
@@ -337,6 +341,10 @@ const parts = {
 
   // Points
   pointsJobs: makePointsJobs,
+  /** The words beside the button that begins a regular order stand in one place, also for the server that keeps them. */
+  saysRegular: () => (offer: RegularOffer) => regularTerms(offer),
+  regularTurns: makeRegularTurns,
+  regulars: makeTheirRegulars,
 
   // Buying
   quoteCommission: makeQuoteCommission,

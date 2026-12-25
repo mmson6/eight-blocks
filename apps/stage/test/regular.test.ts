@@ -1,0 +1,552 @@
+import {
+  changeRegular,
+  deleteAccount,
+  deleteAddress,
+  getOrder,
+  getRegularChoices,
+  getRegularOrder,
+  keepCard,
+  keepTurn,
+  listAddresses,
+  listCards,
+  listRegularOrders,
+  lookAtRegular,
+  lookAtRegularChange,
+  openCardFields,
+  pauseRegular,
+  pay,
+  payRegularWith,
+  removeCard,
+  resumeRegular,
+  skipTurn,
+  startCheckout,
+  stopRegular,
+} from "@hereabouts/contracts";
+import { sql } from "kysely";
+import { afterEach, beforeEach, describe, expect, it } from "vitest";
+import { adminUrl, type Browser, type StageForTest, startStage } from "./harness";
+
+// The same coffee every two weeks (docs/FLOWS.md, situation 37; Web 12.6 and 12.7, 5.49 to 5.51), over HTTP and on a real
+// database. Today is Thursday, April 15, 2027, 9:12 am. Cedar & Sons roasts on Fridays, and orders close on Thursday, 6:00 pm.
+
+const PINK = "cedar-and-sons/colombia-pink-bourbon";
+const TARRAZU = "cedar-and-sons/costa-rica-tarrazu";
+const VISA = "4242424242426411";
+const OTHER = "4242424242424242";
+const FAILS_LATER = "4000000000000341";
+const PALMER = {
+  recipient: "Dana Kim",
+  street: "2718 W Palmer St",
+  unit: "Apt 2",
+  city: "Chicago",
+  region: "IL",
+  postalCode: "60647",
+  overruled: false,
+  keep: false,
+};
+/** Eight in the morning of the day before orders close, and that evening. In Chicago it is five hours earlier. */
+const TELL = "2027-04-28T13:01:00Z";
+const CLOSE = "2027-04-29T23:01:00Z";
+
+describe.skipIf(!adminUrl)("regular orders", () => {
+  let stage: StageForTest;
+  beforeEach(async () => {
+    stage = await startStage();
+  });
+  afterEach(async () => {
+    expect(stage.problems).toEqual([]);
+    await stage.close();
+  });
+
+  const sizeOf = async (coffee: string) => {
+    const [shop = "", slug = ""] = coffee.split("/");
+    return stage.world.db
+      .selectFrom("product_variant as v")
+      .innerJoin("product as p", "p.id", "v.product_id")
+      .innerJoin("roastery as r", "r.id", "p.roastery_id")
+      .select(["v.id", "p.id as product", "r.id as shop"])
+      .where("r.slug", "=", shop)
+      .where("p.slug", "=", slug)
+      .where("v.size_label", "=", "12 oz")
+      .executeTakeFirstOrThrow();
+  };
+  /** "Start" on 12.6 and the checkout after it: two bags of Pink Bourbon, shipped, every two weeks. */
+  const begin = async (
+    b: Browser,
+    o: { every?: 1 | 2 | 4; card?: string; ship?: boolean; coffee?: string; quantity?: number } = {},
+  ) => {
+    const v = await sizeOf(o.coffee ?? PINK);
+    // The page asks for the card fields first, and with that the person has a number at the payment company.
+    await b.call(openCardFields, { query: { kept: "1" } });
+    const started = await b.call(startCheckout, {
+      body: {
+        lines: [{ variantId: v.id, grind: "drip", quantity: o.quantity ?? 2, from: "roast", saw: null }],
+        shops: [{ roasteryId: v.shop, get: o.ship === false ? "pickup" : "shipping" }],
+        name: "Dana Kim",
+        address: o.ship === false ? null : PALMER,
+        everyWeeks: o.every ?? 2,
+      },
+    });
+    const answer = await b.call(pay, {
+      params: { id: started.checkoutId },
+      body: { cardToken: `card_${o.card ?? VISA}`, totalCents: started.bag.totalCents },
+    });
+    await stage.settle();
+    const { regular } = await b.call(listRegularOrders, {});
+    return { answer, started, id: regular[0]?.id ?? "", v };
+  };
+  const page = (b: Browser, id: string) => b.call(getRegularOrder, { params: { id } });
+  const at = (to: string) => stage.given.clock({ to });
+  const orders = async (email: string) =>
+    (
+      await sql<{ number: string; status: string; total: number; roast_date: string }>`
+        select o.number, o.status, o.total_cents as total, o.roast_date::text
+        from orders o join auth_user u on u.id = o.user_id
+        where u.email = ${email} and o.status <> 'draft' order by o.created_at`.execute(stage.world.db)
+    ).rows;
+  const mail = async (email: string, template: string) => {
+    const found = (await stage.given.mails({ to: email })).find((m) => m.template === template);
+    if (!found) throw new Error(`No ${template}`);
+    return found;
+  };
+
+  it("shows the days and the price before anybody says yes", async () => {
+    const v = await sizeOf(PINK);
+    const look = await stage
+      .browser()
+      .call(lookAtRegular, { query: { variantId: v.id, quantity: 2, get: "shipping" } });
+    expect(look).toMatchObject({
+      coffee: { name: "Colombia Pink Bourbon", shop: { slug: "cedar-and-sons" } },
+      rhythms: [1, 2, 4],
+      everyWeeks: 2,
+      first: { on: "2027-04-16", orderBy: "2027-04-15T23:00:00.000Z" },
+      after: ["2027-04-30", "2027-05-14"],
+      unitCents: 2100,
+      shippingCents: 550,
+      eachCents: 4750,
+    });
+    const weekly = await stage
+      .browser()
+      .call(lookAtRegular, { query: { variantId: v.id, everyWeeks: 1, get: "pickup" } });
+    expect(weekly).toMatchObject({ after: ["2027-04-23", "2027-04-30"], shippingCents: 0, eachCents: 2100 });
+  });
+
+  it("begins with an order that is paid now, and says in writing what was agreed", async () => {
+    const { email, browser } = await stage.customer();
+    const { answer, id } = await begin(browser);
+    expect(answer).toEqual({ status: "paid" });
+    expect(await orders(email)).toMatchObject([{ status: "placed", roast_date: "2027-04-16" }]);
+    expect(await page(browser, id)).toMatchObject({
+      coffee: { name: "Colombia Pink Bourbon" },
+      grind: "drip",
+      quantity: 2,
+      everyWeeks: 2,
+      get: "shipping",
+      address: { street: "2718 W Palmer St" },
+      eachCents: 4750,
+      card: { brand: "visa", last4: "6411" },
+      state: "active",
+      turns: [
+        {
+          day: "2027-04-30",
+          on: "2027-04-30",
+          state: "planned",
+          changeUntil: "2027-04-29T23:00:00.000Z",
+          totalCents: null,
+        },
+        { day: "2027-05-14", state: "planned", changeUntil: null },
+        { day: "2027-05-28", state: "planned" },
+      ],
+    });
+    // The card and the address are kept, because the next ones need them.
+    expect((await browser.call(listCards, {})).cards).toMatchObject([{ last4: "6411" }]);
+    expect((await browser.call(listAddresses, {})).addresses).toHaveLength(1);
+    const { subject, text } = await mail(email, "regular_started");
+    expect(subject).toBe("Colombia Pink Bourbon, every two weeks");
+    expect(text).toContain(
+      "$47.50 plus tax, charged to this card every two weeks when orders for that roast close.",
+    );
+    expect(text).toContain("It goes on until you stop.");
+    expect(text).toContain("Fri, Apr 30 and Fri, May 14");
+  });
+
+  it("needs an account, one coffee, and a roast", async () => {
+    const v = await sizeOf(PINK);
+    const body = {
+      lines: [{ variantId: v.id, grind: "drip" as const, quantity: 1, from: "roast" as const, saw: null }],
+      shops: [{ roasteryId: v.shop, get: "pickup" as const }],
+      name: "Sam",
+      email: "sam@example.com",
+      address: null,
+      everyWeeks: 2 as const,
+    };
+    expect(await stage.browser().ask(startCheckout, { body })).toMatchObject({ code: "sign_in" });
+    const { browser } = await stage.customer();
+    const two = { ...body, lines: [...body.lines, ...body.lines] };
+    expect(await browser.ask(startCheckout, { body: two })).toMatchObject({ code: "invalid_request" });
+  });
+
+  it("says it the day before, keeps the money ready, and charges when orders close", async () => {
+    const { email, browser } = await stage.customer();
+    const { id } = await begin(browser);
+    const { payments } = stage.outside;
+    await at("2027-04-28T12:50:00Z");
+    expect(payments.setAsideNow).toHaveLength(0);
+    await at(TELL);
+    const soon = await mail(email, "regular_soon");
+    expect(soon.subject).toBe("Your Colombia Pink Bourbon roasts on Friday");
+    expect(soon.text).toContain("$48.13 on Thursday evening.");
+    expect(soon.text).toContain("We charge Visa ending 6411 on Thu, Apr 29 at 6:00 pm.");
+    expect(payments.setAsideNow.map((p) => p.amount)).toEqual([4813]);
+    expect((await page(browser, id)).turns[0]).toMatchObject({ state: "set_aside", totalCents: 4813 });
+    // The shop sees no order yet, and nothing has moved in the books.
+    expect(await orders(email)).toHaveLength(1);
+
+    await at(CLOSE);
+    expect(payments.setAsideNow).toHaveLength(0);
+    const all = await orders(email);
+    expect(all).toMatchObject([{}, { status: "scheduled", total: 4813, roast_date: "2027-04-30" }]);
+    expect(await stage.books(all[1]?.number ?? "")).toMatchObject({ stripe_clearing: 4813 });
+    expect((await stage.mailsTo(email)).filter((m) => m === "receipt")).toHaveLength(2);
+    // The next one is planned.
+    expect((await page(browser, id)).turns.map((t) => t.day)).toEqual([
+      "2027-05-14",
+      "2027-05-28",
+      "2027-06-11",
+    ]);
+    // It is on the list that the shop gets when orders close.
+    const theo = await stage.given.mails({ to: "theo@cedarandsons.example" });
+    expect(theo.filter((m) => m.template === "before_roast").length).toBeGreaterThan(0);
+    // And it is a second order for the shop, not a first one.
+    const second = await browser.call(getOrder, { params: { number: all[1]?.number ?? "" } });
+    expect(second.money.discountCents).toBe(0);
+  });
+
+  it("skips one and brings it back, also after the bank was asked", async () => {
+    const { email, browser } = await stage.customer();
+    const { id } = await begin(browser);
+    const skip = (day: string) => browser.call(skipTurn, { params: { id, day } });
+    const keep = (day: string) => browser.call(keepTurn, { params: { id, day } });
+    await skip("2027-05-28");
+    expect((await page(browser, id)).turns.map((t) => [t.day, t.state])).toEqual([
+      ["2027-04-30", "planned"],
+      ["2027-05-14", "planned"],
+      ["2027-05-28", "skipped"],
+    ]);
+    await at(TELL);
+    await skip("2027-04-30");
+    await stage.settle();
+    expect(stage.outside.payments.setAsideNow).toHaveLength(0);
+    expect((await page(browser, id)).turns.map((t) => [t.day, t.state])).toEqual([
+      ["2027-04-30", "skipped"],
+      ["2027-05-14", "planned"],
+      ["2027-05-28", "skipped"],
+    ]);
+    await keep("2027-04-30");
+    await stage.settle();
+    expect((await page(browser, id)).turns[0]).toMatchObject({ day: "2027-04-30", state: "planned" });
+    await stage.given.clock({ minutes: 2 });
+    expect((await page(browser, id)).turns[0]).toMatchObject({ day: "2027-04-30", state: "set_aside" });
+    expect((await stage.mailsTo(email)).filter((m) => m === "regular_soon")).toHaveLength(2);
+    await at(CLOSE);
+    // It is an order now, so there is nothing to bring back.
+    await keep("2027-04-30");
+    expect(await orders(email)).toHaveLength(2);
+    // May 28 stays skipped: from May 14 it goes on to June 11.
+    await at("2027-05-12T13:01:00Z");
+    await at("2027-05-13T23:01:00Z");
+    expect(await orders(email)).toHaveLength(3);
+    expect((await page(browser, id)).turns.map((t) => [t.day, t.state]).slice(0, 2)).toEqual([
+      ["2027-05-28", "skipped"],
+      ["2027-06-11", "planned"],
+    ]);
+  });
+
+  it("asks for another card when the bank says no, and the coffee keeps its place", async () => {
+    const { email, browser } = await stage.customer();
+    const { id } = await begin(browser, { card: FAILS_LATER });
+    await at(TELL);
+    const no = await mail(email, "regular_no_card");
+    expect(no.text).toContain("Your bank said no to $48.13.");
+    expect(no.text).toContain("until Thu, Apr 29, 6:00 pm");
+    expect((await page(browser, id)).turns[0]).toMatchObject({ state: "card_failed", totalCents: 4813 });
+    const kept = await browser.call(keepCard, { body: { cardToken: `card_${OTHER}` } });
+    expect(kept).toEqual({ status: "kept", cardId: `pm_${OTHER}` });
+    expect(await browser.call(payRegularWith, { params: { id }, body: { cardId: `pm_${OTHER}` } })).toEqual({
+      bank: "set_aside",
+    });
+    expect(await page(browser, id)).toMatchObject({
+      card: { last4: "4242" },
+      turns: [{ state: "set_aside" }, {}, {}],
+    });
+    await at(CLOSE);
+    expect(await orders(email)).toHaveLength(2);
+    expect(await browser.call(keepCard, { body: { cardToken: "card_4000000000000002" } })).toMatchObject({
+      status: "declined",
+    });
+  });
+
+  it("charges nothing without a card that works, and after three times it waits", async () => {
+    const { email, browser } = await stage.customer();
+    const { id } = await begin(browser, { card: FAILS_LATER, every: 1 });
+    for (const day of ["2027-04-22", "2027-04-29", "2027-05-06"]) {
+      const eve = new Date(`${day}T13:01:00Z`);
+      await at(new Date(eve.getTime() - 86_400_000).toISOString());
+      await at(`${day}T23:01:00Z`);
+    }
+    expect(await orders(email)).toHaveLength(1);
+    const mails = (await stage.mailsTo(email)).filter((m) => m.startsWith("regular_"));
+    expect(mails).toEqual([
+      "regular_started",
+      "regular_no_card",
+      "regular_skipped",
+      "regular_no_card",
+      "regular_skipped",
+      "regular_no_card",
+      "regular_skipped",
+    ]);
+    expect((await mail(email, "regular_skipped")).subject).toBe("Colombia Pink Bourbon waits for a card");
+    expect(await page(browser, id)).toMatchObject({
+      state: "paused",
+      paused: { because: "card" },
+      turns: [],
+    });
+    await browser.call(keepCard, { body: { cardToken: `card_${OTHER}` } });
+    await browser.call(payRegularWith, { params: { id }, body: { cardId: `pm_${OTHER}` } });
+    expect(await page(browser, id)).toMatchObject({
+      state: "active",
+      turns: [{ day: "2027-05-14" }, {}, {}],
+    });
+  });
+
+  it("changes to another coffee, grind and rhythm, and says the price first", async () => {
+    const { browser } = await stage.customer();
+    const { id } = await begin(browser);
+    const [address] = (await browser.call(listAddresses, {})).addresses;
+    const { coffees } = await browser.call(getRegularChoices, { params: { id } });
+    const other = coffees.find((c) => c.name === "Costa Rica Tarrazú");
+    expect(coffees.length).toBeGreaterThan(2);
+    const wish = {
+      variantId: other?.sizes[0]?.variantId ?? "",
+      grind: "espresso",
+      quantity: 1,
+      everyWeeks: 1 as const,
+      get: "shipping" as const,
+      addressId: address?.id ?? null,
+    };
+    const { eachCents } = await browser.call(lookAtRegularChange, { params: { id }, body: wish });
+    const wrong = { params: { id }, body: { ...wish, eachCents: eachCents - 100 } };
+    expect(await browser.ask(changeRegular, wrong)).toMatchObject({
+      code: "total_changed",
+      details: { eachCents },
+    });
+    expect(await browser.call(changeRegular, { params: { id }, body: { ...wish, eachCents } })).toEqual({
+      bank: "nothing",
+    });
+    expect(await page(browser, id)).toMatchObject({
+      coffee: { name: "Costa Rica Tarrazú" },
+      grind: "espresso",
+      quantity: 1,
+      everyWeeks: 1,
+      eachCents,
+      // The next one stays on its day, and from there it is every week.
+      turns: [{ day: "2027-04-30" }, { day: "2027-05-07" }, { day: "2027-05-14" }],
+    });
+    // Changed after the bank was asked: it is asked again, for the new amount.
+    await at(TELL);
+    const pickup = { ...wish, get: "pickup" as const, addressId: null };
+    const now = await browser.call(lookAtRegularChange, { params: { id }, body: pickup });
+    expect(
+      await browser.call(changeRegular, { params: { id }, body: { ...pickup, eachCents: now.eachCents } }),
+    ).toEqual({ bank: "set_aside" });
+    await stage.settle();
+    expect(stage.outside.payments.setAsideNow).toHaveLength(1);
+    expect(eachCents - now.eachCents).toBeGreaterThan(0);
+  });
+
+  it("takes a higher price only after it was said once", async () => {
+    const { email, browser } = await stage.customer();
+    const { id, v } = await begin(browser);
+    const price = (cents: number) =>
+      stage.world.db
+        .updateTable("product_variant")
+        .set({ price_cents: cents })
+        .where("id", "=", v.id)
+        .execute();
+    await price(2300);
+    await at(TELL);
+    expect((await mail(email, "regular_soon")).text).toContain("From the next one on it is $51.50 plus tax");
+    expect((await page(browser, id)).turns[0]?.totalCents).toBe(4813);
+    await at(CLOSE);
+    await at("2027-05-12T13:01:00Z");
+    expect((await page(browser, id)).turns[0]?.totalCents).toBeGreaterThan(5150);
+    expect((await mail(email, "regular_soon")).text).not.toContain("From the next one on");
+    // A lower one counts at once.
+    await at("2027-05-13T23:01:00Z");
+    await price(1900);
+    await at("2027-05-26T13:01:00Z");
+    expect((await page(browser, id)).turns[0]?.totalCents).toBeLessThan(4813);
+  });
+
+  it("pauses, goes on by itself, and stops with one more tap", async () => {
+    const { email, browser } = await stage.customer();
+    const { id } = await begin(browser);
+    await browser.call(pauseRegular, { params: { id }, body: { weeks: 4 } });
+    expect(await page(browser, id)).toMatchObject({
+      state: "paused",
+      paused: { because: "customer", until: "2027-05-28" },
+      turns: [],
+    });
+    await at("2027-05-20T18:00:00Z");
+    expect(await orders(email)).toHaveLength(1);
+    await at("2027-05-24T13:11:00Z");
+    expect((await mail(email, "regular_goes_on")).text).toContain(
+      "It goes on with the roast on Fri, May 28.",
+    );
+    expect(await page(browser, id)).toMatchObject({
+      state: "active",
+      turns: [{ day: "2027-05-28" }, {}, {}],
+    });
+
+    await browser.call(pauseRegular, { params: { id }, body: { weeks: null } });
+    await at("2027-07-01T18:00:00Z");
+    expect((await page(browser, id)).state).toBe("paused");
+    await browser.call(resumeRegular, { params: { id } });
+    expect((await page(browser, id)).turns[0]?.day).toBe("2027-07-09");
+
+    await at("2027-07-07T13:01:00Z");
+    expect(stage.outside.payments.setAsideNow).toHaveLength(1);
+    await browser.call(stopRegular, { params: { id } });
+    await stage.settle();
+    expect(stage.outside.payments.setAsideNow).toHaveLength(0);
+    expect((await browser.call(listRegularOrders, {})).regular).toEqual([]);
+    expect((await mail(email, "regular_stopped")).text).toContain("Stopped. No more charges.");
+    await at("2027-07-08T23:05:00Z");
+    expect(await orders(email)).toHaveLength(1);
+  });
+
+  it("follows a roast that moves, skips a break, and waits when the coffee is gone", async () => {
+    const { email, browser } = await stage.customer();
+    const { id, v } = await begin(browser);
+    // The shop has a day off on Friday, April 30, and roasts on Saturday instead.
+    await sql`update roast set roast_on = '2027-05-01', cutoff_at = '2027-04-30T23:00:00Z',
+        pickup_from = '2027-05-02T15:00:00Z', boxes_leave_at = '2027-05-02T22:00:00Z'
+      where roastery_id = ${v.shop} and roast_on = '2027-04-30'`.execute(stage.world.db);
+    await stage.given.clock({ minutes: 11 });
+    expect((await page(browser, id)).turns[0]).toMatchObject({ day: "2027-04-30", on: "2027-05-01" });
+    await at("2027-04-29T13:01:00Z");
+    await at("2027-04-30T23:01:00Z");
+    expect((await orders(email)).map((o) => o.roast_date)).toEqual(["2027-04-16", "2027-05-01"]);
+
+    // Sold out for now: this one is skipped, and nothing is swapped.
+    await sql`update product set sale_state = 'sold_out' where id = ${v.product}`.execute(stage.world.db);
+    await at("2027-05-12T13:01:00Z");
+    expect((await mail(email, "regular_skipped")).text).toContain("We never swap a coffee without asking");
+    expect((await page(browser, id)).turns[0]?.day).toBe("2027-05-28");
+
+    // Over for the season: it waits until they pick another one.
+    await sql`update product set sale_state = 'season_over' where id = ${v.product}`.execute(stage.world.db);
+    await at("2027-05-26T13:01:00Z");
+    expect((await mail(email, "regular_waits")).subject).toBe("Colombia Pink Bourbon is over");
+    expect(await page(browser, id)).toMatchObject({
+      state: "paused",
+      paused: { because: "coffee_gone" },
+      notNow: "gone",
+    });
+    const { coffees } = await browser.call(getRegularChoices, { params: { id } });
+    expect(coffees.map((c) => c.name)).not.toContain("Colombia Pink Bourbon");
+    const [address] = (await browser.call(listAddresses, {})).addresses;
+    const body = {
+      variantId: (await sizeOf(TARRAZU)).id,
+      grind: "drip",
+      quantity: 1,
+      everyWeeks: 2 as const,
+      get: "shipping" as const,
+      addressId: address?.id ?? null,
+    };
+    const { eachCents } = await browser.call(lookAtRegularChange, { params: { id }, body });
+    await browser.call(changeRegular, { params: { id }, body: { ...body, eachCents } });
+    expect((await page(browser, id)).state).toBe("active");
+  });
+
+  it("keeps its place in a roast that fills up", async () => {
+    const { browser } = await stage.customer();
+    const { v } = await begin(browser);
+    await sql`update roast set max_bags = 2 where roastery_id = ${v.shop} and roast_on = '2027-04-30'`.execute(
+      stage.world.db,
+    );
+    const look = await stage.browser().call(lookAtRegular, { query: { variantId: v.id, get: "pickup" } });
+    // Both places of April 30 belong to Dana. For somebody new the closest roast is another one.
+    expect(look.after[0]).not.toBe("2027-04-30");
+    await at(TELL);
+    await at(CLOSE);
+    expect(
+      (
+        await sql<{
+          n: number;
+        }>`select count(*)::int as n from order_choice where kind = 'cannot_make'`.execute(stage.world.db)
+      ).rows[0]?.n,
+    ).toBe(0);
+  });
+
+  it("belongs to one person, and what it needs cannot be thrown away", async () => {
+    const { browser } = await stage.customer();
+    const { id } = await begin(browser);
+    const other = (await stage.customer("Sam Lee")).browser;
+    expect(await other.ask(getRegularOrder, { params: { id } })).toMatchObject({ code: "not_found" });
+    expect(await other.ask(stopRegular, { params: { id } })).toMatchObject({ code: "not_found" });
+    const [address] = (await browser.call(listAddresses, {})).addresses;
+    expect(await browser.ask(deleteAddress, { params: { id: address?.id ?? "" } })).toMatchObject({
+      details: { why: "regular" },
+    });
+    expect(await browser.ask(removeCard, { params: { id: `pm_${VISA}` } })).toMatchObject({
+      details: { why: "regular" },
+    });
+    // The same again would be a mistake.
+    const v = await sizeOf(PINK);
+    const again = {
+      body: {
+        lines: [{ variantId: v.id, grind: "drip" as const, quantity: 1, from: "roast" as const, saw: null }],
+        shops: [{ roasteryId: v.shop, get: "shipping" as const }],
+        name: "Dana Kim",
+        address: PALMER,
+        everyWeeks: 2 as const,
+      },
+    };
+    expect(await browser.ask(startCheckout, again)).toMatchObject({
+      details: { why: "goes_on_already", regularId: id },
+    });
+  });
+
+  it("ends with the account, and the bank lets go", async () => {
+    const { browser } = await stage.customer();
+    await begin(browser, { ship: false });
+    await at(TELL);
+    expect(stage.outside.payments.setAsideNow).toHaveLength(1);
+    await browser.call(deleteAccount, { body: { because: null } });
+    await stage.settle();
+    expect(stage.outside.payments.setAsideNow).toHaveLength(0);
+    await at(CLOSE);
+    expect((await sql`select 1 from subscription`.execute(stage.world.db)).rows).toEqual([]);
+  });
+
+  it("asks the bank again when it was silent, and never twice", async () => {
+    const { email, browser } = await stage.customer();
+    const { id } = await begin(browser);
+    await stage.given.silent({ who: "payments", on: true });
+    await at(TELL);
+    expect((await page(browser, id)).turns[0]?.state).toBe("planned");
+    await stage.given.silent({ who: "payments", on: false });
+    await stage.given.clock({ minutes: 6 });
+    expect((await page(browser, id)).turns[0]?.state).toBe("set_aside");
+    expect(stage.outside.payments.setAsideNow).toHaveLength(1);
+    // Silent again when orders close: a few minutes later is still in time.
+    await stage.given.silent({ who: "payments", on: true });
+    await at(CLOSE);
+    expect(await orders(email)).toHaveLength(1);
+    await stage.given.silent({ who: "payments", on: false });
+    await stage.given.clock({ minutes: 6 });
+    expect(await orders(email)).toHaveLength(2);
+    stage.problems.length = 0;
+  });
+});

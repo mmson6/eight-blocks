@@ -291,9 +291,9 @@ Made by `pnpm --filter @hereabouts/adapters schema` from `db/migrations`. Do not
 
 **stripe_day**: **day** date, lines int4, fees_cents int4, to_bank_cents int8, differences= jsonb, checked_at timestamptz, settled_at? timestamptz, settled_by? text, note? text
 
-**subscription**: **id**= uuid, user_id text, roastery_id →roastery, product_variant_id →product_variant, quantity int4, grind= text, every_weeks int4, fulfillment pickup/shipping, address_id? →saved_address, payment_method_ref text, status= active/paused/stopped, paused_until? date, agreed_terms jsonb, agreed_at= timestamptz, stopped_at? timestamptz
+**subscription**: **id**= uuid, user_id text, roastery_id →roastery, product_variant_id →product_variant, quantity int4, grind= text, every_weeks int4, fulfillment pickup/shipping, address_id? →saved_address, payment_method_ref text, status= active/paused/stopped, paused_until? date, agreed_terms jsonb, agreed_at= timestamptz, stopped_at? timestamptz, name text, card_brand text, card_last4 text, anchor_on date, unit_cents int4, shipping_cents= int4, paused_because? customer/card/coffee_gone, stopped_because? customer/us/shop_left/coffee_gone
 
-**subscription_turn**: **id**= uuid, subscription_id →subscription, roast_on date, charge_at timestamptz, status= planned/skipped/charged/card_failed/sold_out, told_at? timestamptz, order_id? →orders
+**subscription_turn**: **id**= uuid, subscription_id →subscription, roast_on? date, charge_at? timestamptz, status= planned/set_aside/card_failed/charged/skipped, told_at? timestamptz, order_id? →orders, planned_on date, roast_id? →roast, tell_at? timestamptz, checkout_id? →checkout, round= int4, because? customer/card/sold_out/no_roast/roast_full/shop_away/too_late/paused/stopped
 
 **supplier**: **id**= uuid, roastery_id →roastery, name text, contact? text, email? citext, lead_days= int2, pay_when= on_order/on_arrival/net_15/net_30, created_at= timestamptz
 

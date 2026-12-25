@@ -135,7 +135,9 @@ export function accountRoutes(open: Open, app: App) {
     return done;
   });
   open(openCardFields, async (call) => ({
-    browserSecret: (await self.openCardFields(signedIn(call).userId))?.browserSecret ?? null,
+    browserSecret:
+      (await self.openCardFields(signedIn(call).userId, { offerToKeep: call.query.kept !== "1" }))
+        ?.browserSecret ?? null,
   }));
 
   // Emails and roasters

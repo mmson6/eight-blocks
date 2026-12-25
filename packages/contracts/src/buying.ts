@@ -165,6 +165,8 @@ export const startCheckout = endpoint({
     }).nullable(),
     /** "Use 184P" (12.2). Without an account it means nothing. */
     usePoints: z.boolean().default(false),
+    /** "Send it regularly" (12.6): one coffee from a roast, and this is the first of many. Needs an account. */
+    everyWeeks: z.union([z.literal(1), z.literal(2), z.literal(4)]).nullish(),
     /** An earlier checkout of this browser that this one replaces. */
     insteadOf: z.uuid().nullish(),
   }),

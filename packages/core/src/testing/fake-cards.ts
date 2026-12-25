@@ -1,5 +1,13 @@
 import { HelperSilent } from "../ports/helper-silent";
-import type { SavedCard, SavedCards } from "../ports/saved-cards";
+import type { DeclineReason } from "../ports/payment-gateway";
+import type { CardAdded, SavedCard, SavedCards } from "../ports/saved-cards";
+
+/** Cards whose bank says no before anything is charged. */
+const NEVER_KEPT: Readonly<Record<string, DeclineReason>> = {
+  "4000000000000002": "ask_the_bank",
+  "4000000000000069": "ran_out",
+  "4000000000000127": "wrong_numbers",
+};
 
 /**
  * Cards that people keep, in memory. The word for the browser names them, so the fake card fields (apps/stage) can show
@@ -19,10 +27,18 @@ export class FakeCards implements SavedCards {
     this.holders.set(holder, new Map());
     return holder;
   }
-  async openFields(holder: string): Promise<{ browserSecret: string }> {
+  async openFields(holder: string, o: { readonly offerToKeep: boolean }): Promise<{ browserSecret: string }> {
     this.answer();
     const numbers = [...this.of(holder).keys()].map((id) => id.replace("pm_", ""));
-    return { browserSecret: ["cards", holder, ...numbers].join("_") };
+    return { browserSecret: [o.offerToKeep ? "cards" : "kept", holder, ...numbers].join("_") };
+  }
+  async add(o: { holder: string; cardToken: string }): Promise<CardAdded> {
+    this.answer();
+    const number = o.cardToken.replace(/\D/g, "");
+    const because = NEVER_KEPT[number];
+    if (because) return { status: "declined", because };
+    this.keep(o.holder, number);
+    return { status: "kept", card: `pm_${number}` };
   }
   async list(holder: string): Promise<readonly SavedCard[]> {
     this.answer();

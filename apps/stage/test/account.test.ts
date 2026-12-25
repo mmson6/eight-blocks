@@ -245,7 +245,7 @@ describe.skipIf(!adminUrl)("an account", () => {
   it("keeps a card only when somebody ticks the box, and only for them", async () => {
     const { browser } = await stage.customer();
     expect((await browser.call(listCards, {})).cards).toEqual([]);
-    expect((await browser.call(openCardFields, {})).browserSecret).toBe("cards_cus1");
+    expect((await browser.call(openCardFields, { query: {} })).browserSecret).toBe("cards_cus1");
     await buy(browser, { card: "card_4242424242426411" });
     expect((await browser.call(listCards, {})).cards).toEqual([]);
     await buy(browser, { card: "card_4242424242426412_keep" });
@@ -261,7 +261,7 @@ describe.skipIf(!adminUrl)("an account", () => {
 
     // Without an answer from the payment company the card fields still open, empty.
     stage.outside.savedCards.silent = true;
-    expect((await browser.call(openCardFields, {})).browserSecret).toBeNull();
+    expect((await browser.call(openCardFields, { query: {} })).browserSecret).toBeNull();
     stage.outside.savedCards.silent = false;
   });
 

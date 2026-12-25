@@ -77,7 +77,7 @@ export function DiscountForm({
   const when = (day: string) =>
     day.slice(0, 4) === p.today.slice(0, 4) ? w.monthDay(day) : w.monthDayYear(day);
   return (
-    <Stack gap={16}>
+    <Stack gap={16} as="section" aria-label="First order at a roaster">
       <Row gap={14} wrap>
         <Title>First order at a roaster</Title>
         {p.isSwitchedOff ? (

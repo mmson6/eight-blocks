@@ -94,22 +94,53 @@ export function makeStripePayments(settings: StripeSettings): PaymentGateway {
               description: p.description.slice(0, 500),
               metadata: about,
               ...(p.customer ? { customer: p.customer } : {}),
+              ...(p.keepForLater ? { setup_future_usage: "off_session" } : {}),
             },
             { idempotencyKey: p.key },
           );
         });
         return stateOf(intent);
       } catch (error) {
-        if (error instanceof Stripe.errors.StripeCardError && error.payment_intent) {
-          return {
-            paymentId: error.payment_intent.id,
-            about: p.about,
-            status: "declined",
-            declinedBecause: reasonOf(error.decline_code, error.code),
-          };
-        }
-        throw error;
+        return declined(error, p.about);
       }
+    },
+
+    // https://docs.stripe.com/payments/place-a-hold-on-a-payment-method
+    async setAside(p) {
+      try {
+        return stateOf(
+          await ask(() =>
+            stripe.paymentIntents.create(
+              {
+                amount: p.amount,
+                currency: p.currency.toLowerCase(),
+                customer: p.customer,
+                payment_method: p.card,
+                allowed_payment_method_types: ["card"],
+                capture_method: "manual",
+                off_session: true,
+                confirm: true,
+                description: p.description.slice(0, 500),
+                metadata: p.about as Record<string, string>,
+              },
+              { idempotencyKey: p.key },
+            ),
+          ),
+        );
+      } catch (error) {
+        return declined(error, p.about);
+      }
+    },
+    async take(paymentId) {
+      try {
+        await ask(() =>
+          stripe.paymentIntents.capture(paymentId, undefined, { idempotencyKey: `take:${paymentId}` }),
+        );
+      } catch (error) {
+        // It was taken a moment ago, or the bank has let it go. How it stands now says which.
+        if (!(error instanceof Stripe.errors.StripeInvalidRequestError)) throw error;
+      }
+      return state(paymentId);
     },
 
     state,
@@ -299,15 +330,36 @@ const cardOf = (
   last4: card?.last4 ?? "0000",
 });
 
-const reasonOf = (...codes: (string | null | undefined)[]): DeclineReason =>
+/** The bank said no, and Stripe tells us which payment it was. Everything else is a mistake of ours. */
+function declined(error: unknown, about: PaymentAbout): PaymentState {
+  if (error instanceof Stripe.errors.StripeCardError && error.payment_intent) {
+    return {
+      paymentId: error.payment_intent.id,
+      about,
+      status: "declined",
+      declinedBecause: reasonOf(error.decline_code, error.code),
+    };
+  }
+  throw error;
+}
+
+export const reasonOf = (...codes: (string | null | undefined)[]): DeclineReason =>
   codes.map((c) => (c ? REASONS[c] : undefined)).find((r) => r !== undefined) ?? "ask_the_bank";
 
 function stateOf(intent: Stripe.PaymentIntent): PaymentState {
   const about = intent.metadata as unknown as PaymentAbout;
   const charge = typeof intent.latest_charge === "string" ? null : intent.latest_charge;
   const card = charge?.payment_method_details?.card;
-  const base = { paymentId: intent.id, about, ...(card ? { card: cardOf(card) } : {}) };
+  const kept = intent.setup_future_usage === "off_session" || intent.capture_method === "manual";
+  const base = {
+    paymentId: intent.id,
+    about,
+    ...(card ? { card: cardOf(card) } : {}),
+    ...(kept && intent.payment_method ? { keptCard: idOf(intent.payment_method) } : {}),
+  };
   switch (intent.status) {
+    case "requires_capture":
+      return { ...base, status: "set_aside" };
     case "succeeded":
       return { ...base, status: "paid" };
     case "requires_action":
@@ -328,7 +380,7 @@ function stateOf(intent: Stripe.PaymentIntent): PaymentState {
   }
 }
 
-const idOf = (x: string | { id: string } | null | undefined): string =>
+export const idOf = (x: string | { id: string } | null | undefined): string =>
   typeof x === "string" ? x : (x?.id ?? "");
 
 function newsOf(event: Stripe.Event): PaymentNews {

@@ -1,5 +1,5 @@
 import { orWithout } from "../../ports/helper-silent";
-import type { SavedCard, SavedCards } from "../../ports/saved-cards";
+import type { CardAdded, SavedCard, SavedCards } from "../../ports/saved-cards";
 import type { Secrets } from "../../ports/secrets";
 import type { ShippingLabels } from "../../ports/shipping-labels";
 import type { UnitOfWork } from "../../ports/unit-of-work";
@@ -154,22 +154,40 @@ export function makeMe({ unit, clock, secrets, labels, savedCards }: MeDeps) {
         });
       });
     },
-    deleteAddress: (userId: string, id: string): Promise<void> =>
-      unit.run(own(userId), (tx) => tx.accounts.deleteAddress(userId, id)),
+    deleteAddress: async (userId: string, id: string): Promise<void> => {
+      const isUsed = await unit.run(SYSTEM, (tx) => tx.regulars.uses(userId, { address: id }));
+      if (isUsed) throw new Refused("invalid_request", { why: "regular" });
+      await unit.run(own(userId), (tx) => tx.accounts.deleteAddress(userId, id));
+    },
 
     // ---- Cards ----------------------------------------------------------------------------------
 
     /** Before somebody pays: the card fields show the cards they keep, and offer to keep a new one. */
-    async openCardFields(userId: string): Promise<{ readonly browserSecret: string } | null> {
+    async openCardFields(
+      userId: string,
+      o: { readonly offerToKeep: boolean } = { offerToKeep: true },
+    ): Promise<{ readonly browserSecret: string } | null> {
       // Paying works without it, so a silent payment company only costs the shortcut.
-      return orWithout(async () => savedCards.openFields(await holderOf(userId)), null);
+      return orWithout(async () => savedCards.openFields(await holderOf(userId), o), null);
+    },
+    /** A card for later, without buying anything now (Web 4.4, and "Use another" on 12.7). */
+    async addCard(
+      userId: string,
+      o: { readonly key: string; readonly cardToken: string; readonly returnUrl: string },
+    ): Promise<CardAdded> {
+      return savedCards.add({ ...o, holder: await holderOf(userId) });
     },
     async cards(userId: string): Promise<readonly SavedCard[]> {
       const holder = await unit.run(SYSTEM, (tx) => tx.accounts.cardHolder(userId));
       return holder ? savedCards.list(holder) : [];
     },
     async removeCard(userId: string, card: string): Promise<void> {
-      const holder = await unit.run(SYSTEM, (tx) => tx.accounts.cardHolder(userId));
+      const holder = await unit.run(SYSTEM, async (tx) => {
+        // It would only be noticed when the next one is charged.
+        if (await tx.regulars.uses(userId, { card }))
+          throw new Refused("invalid_request", { why: "regular" });
+        return tx.accounts.cardHolder(userId);
+      });
       if (!holder || !(await savedCards.remove(holder, card))) throw new NotFound("card");
     },
 

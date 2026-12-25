@@ -23,7 +23,18 @@ export const dailyAt =
 
 /** What happens without anybody pressing a button (docs/JOBS_AND_MESSAGES.md, part 2). */
 export const JOBS: readonly JobSpec[] = [
-  { name: "close_roasts", next: everyMinutes(1), run: (app) => app.closeRoasts() },
+  {
+    name: "close_roasts",
+    next: everyMinutes(1),
+    run: async (app) => {
+      // Regular orders are charged when orders close, and they belong on the shop's list of this roast.
+      await app.regularTurns.chargeDue();
+      await app.closeRoasts();
+    },
+  },
+  // A roast that was moved, one that was called off, and the roasts of the next weeks.
+  { name: "regular_orders_plan", next: everyMinutes(10), run: (app) => app.regularTurns.plan() },
+  { name: "regular_orders", next: everyMinutes(1), run: (app) => app.regularTurns.tell() },
   {
     name: "payments_nobody_finished",
     next: everyMinutes(5),
@@ -144,6 +155,9 @@ export function makeWorker(app: App, log: WorkerLog): Worker {
         return null;
       case "remove_files":
         await app.files.remove((about.keys ?? "").split(" ").filter(Boolean));
+        return null;
+      case "let_go":
+        await app.regularTurns.letGo(about.paymentId ?? "");
         return null;
       case "forget_cards":
         await app.goodbye.forgetCards(about.holder ?? "");

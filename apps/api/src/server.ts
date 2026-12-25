@@ -44,6 +44,7 @@ import { oursRuleRoutes } from "./routes/ours-rules";
 import { oursShopRoutes } from "./routes/ours-shops";
 import { placeRoutes } from "./routes/place";
 import { preparedRoutes } from "./routes/prepared";
+import { regularRoutes } from "./routes/regular";
 import { shelfRoutes } from "./routes/shelf";
 import { teamRoutes } from "./routes/team";
 import { workRoutes } from "./routes/work";
@@ -206,6 +207,7 @@ export async function buildServer({ app, close, logger }: BuildServerOptions) {
   findingRoutes(open, app);
   accountRoutes(open, app);
   buyingRoutes(open, app);
+  regularRoutes(open, app);
   orderRoutes(open, app);
   workRoutes(open, app);
   shelfRoutes(open, app);

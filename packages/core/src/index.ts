@@ -108,6 +108,7 @@ export * from "./problems/handling";
 export * from "./problems/new-bag";
 export * from "./problems/proof";
 export * from "./problems/tips";
+export * from "./regular/rhythm";
 export type { Clock } from "./shared/clock";
 export { atLocal, localTime } from "./shared/local-time";
 export {
@@ -215,6 +216,14 @@ export {
   type QuoteCommissionInput,
   type QuoteCommissionResult,
 } from "./use-cases/quote-commission";
+export * from "./use-cases/regular/book";
+export {
+  type ComingTurn,
+  makeTheirRegulars,
+  type RegularWish,
+  type TheirRegulars,
+} from "./use-cases/regular/theirs";
+export { makeRegularTurns, type RegularTurns, type Told } from "./use-cases/regular/turns";
 export * from "./use-cases/running-out";
 export * from "./use-cases/send-picture";
 export * from "./use-cases/shop/coffees";

@@ -4,6 +4,7 @@ import type { UnitOfWork } from "../../ports/unit-of-work";
 import type { Clock } from "../../shared/clock";
 import { NotFound, Refused } from "../../shared/refused";
 import { SYSTEM } from "../../shared/who";
+import { endAll } from "../regular/theirs";
 import type { Tx } from "../tx";
 import type { LeftBecause } from "./accounts";
 
@@ -65,6 +66,8 @@ export function makeGoodbye({ unit, clock, secrets, savedCards }: GoodbyeDeps) {
         await tx.points.lock(userId);
         const points = await tx.points.free(userId);
         if (points !== 0) await tx.points.add({ userId, points: -points, because: "expire", at });
+        // What the bank keeps ready for the next box is let go.
+        await endAll(tx, userId, "customer", at);
         await tx.accounts.forget({ userId, email: person.email, emailHash, at });
         if (holder) await tx.outbox.add({ kind: "forget_cards", about: { holder } });
         if (!waits) await sayGoodbye(tx, { id, email: person.email }, at);

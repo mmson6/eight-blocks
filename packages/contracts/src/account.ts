@@ -254,6 +254,8 @@ export const openCardFields = endpoint({
   path: "/v1/shop/me/card-fields",
   door: "signed_in",
   what: "Lets the card fields of the checkout show the cards somebody keeps. null: they work without it.",
+  /** Without the box "Save for next time": the page itself says that this card is kept. */
+  query: z.object({ kept: z.literal("1").optional() }),
   answer: z.object({ browserSecret: z.string().nullable() }),
 });
 

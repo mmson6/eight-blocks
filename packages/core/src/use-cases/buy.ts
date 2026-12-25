@@ -1,20 +1,33 @@
 import { orderPaid, shopGets } from "../books/entries";
 import { CHOICES, whenSilent } from "../orders/choices";
 import { applyAction } from "../orders/transitions";
-import { orWithout } from "../ports/helper-silent";
+import { HelperSilent, orWithout } from "../ports/helper-silent";
 import type { PaymentGateway, PaymentState } from "../ports/payment-gateway";
 import type { Secrets } from "../ports/secrets";
 import type { Address, ShippingLabels } from "../ports/shipping-labels";
 import type { UnitOfWork } from "../ports/unit-of-work";
+import type { EveryWeeks } from "../regular/rhythm";
 import type { Clock } from "../shared/clock";
 import { localTime } from "../shared/local-time";
 import { cents } from "../shared/money";
 import { Refused } from "../shared/refused";
 import { SYSTEM } from "../shared/who";
 import { addressKey, learnFrom } from "./account/learn";
-import { addressOf } from "./menu";
+import { closeOne } from "./close-checkout";
+import { addressOf, type MenuCoffee } from "./menu";
 import { type HistoryAt, type PricedBag, type PricedOrder, priceBag, type ShopWish } from "./price-bag";
-import type { CameFrom, CheckoutRecord, CheckoutWish, OrderRecord, Person, SeenBefore, Tx } from "./tx";
+import { beginRegular } from "./regular/begin";
+import { planNext } from "./regular/plan";
+import type {
+  CameFrom,
+  CheckoutRecord,
+  CheckoutWish,
+  OrderRecord,
+  Person,
+  RegularOffer,
+  SeenBefore,
+  Tx,
+} from "./tx";
 
 // From the bag to a paid order (docs/FLOWS.md, part 2). The browser is never believed: the server prices the
 // bag when it opens, when the checkout starts, and once more before the card is charged. Only what Stripe
@@ -36,14 +49,18 @@ interface Looked {
   readonly usePoints?: boolean;
 }
 
-/** Everything `priceBag` wants to know, read in one go. */
-async function price(
+/**
+ * Everything `priceBag` wants to know, read in one go. `turn`: of a regular order. Its price and its roast are agreed already,
+ * and the discount of a first order was for the first one.
+ */
+export async function price(
   tx: Tx,
   now: Date,
   wish: { readonly lines: CheckoutWish["lines"]; readonly shops: readonly ShopWish[] },
   seen: Looked,
+  turn?: { readonly menu: readonly MenuCoffee[] },
 ): Promise<PricedBag> {
-  const menu = await tx.shopping.menu(wish.lines.map((l) => l.variantId));
+  const menu = turn?.menu ?? (await tx.shopping.menu(wish.lines.map((l) => l.variantId)));
   const shops = [...new Map(menu.map((c) => [c.shop.id, c.shop])).values()];
   const shopIds = shops.map((s) => s.id);
   const known = await tx.shopping.history(shopIds, seen.person, {
@@ -52,7 +69,7 @@ async function price(
     ...(seen.without ? { without: seen.without } : {}),
   });
   const plans = await tx.shopping.plans(shopIds);
-  const noDiscount = await tx.shopping.isOff("first_order_discount");
+  const noDiscount = turn !== undefined || (await tx.shopping.isOff("first_order_discount"));
   const rules = await tx.shopping.discountRules([...new Set(shops.map((s) => s.market.id))], now);
   const market = shops[0]?.market;
   const { userId } = seen.person;
@@ -109,6 +126,8 @@ export function makeLookAtBag({
 export interface StartCheckoutInput extends LookAtBagInput {
   readonly name: string;
   readonly address: CheckoutWish["address"];
+  /** "Send it regularly" (Web 12.6): this is the first one, and it goes on every so many weeks. */
+  readonly everyWeeks?: EveryWeeks | null;
   /** The customer went back and started again: the first checkout is closed. */
   readonly insteadOf: string | null;
 }
@@ -125,14 +144,29 @@ export interface StartCheckoutDeps {
   readonly clock: Clock;
   readonly labels: ShippingLabels;
   readonly secrets: Secrets;
+  /** The sentence beside the button that begins a regular order. We keep it with the yes. */
+  readonly saysRegular: (offer: RegularOffer) => string;
 }
 
-export function makeStartCheckout({ unit, clock, labels, secrets }: StartCheckoutDeps): StartCheckout {
+export function makeStartCheckout({
+  unit,
+  clock,
+  labels,
+  secrets,
+  saysRegular,
+}: StartCheckoutDeps): StartCheckout {
   return async (input) => {
     const now = clock.now();
     const { person, cameFrom, lines, shops, name, address } = input;
     const usePoints = input.usePoints === true && person.userId !== null;
     if (!person.userId && !person.email) throw new Refused("invalid_request", { field: "email" });
+    const everyWeeks = input.everyWeeks ?? null;
+    if (everyWeeks) {
+      // Whoever wants to change or stop it later needs a door of their own.
+      if (!person.userId) throw new Refused("sign_in");
+      if (lines.length !== 1 || lines[0]?.from !== "roast")
+        throw new Refused("invalid_request", { field: "lines" });
+    }
 
     const first = await unit.run(SYSTEM, (tx) => price(tx, now, { lines, shops }, { person, cameFrom }));
     refuseWhatCannotBeBought(first);
@@ -145,18 +179,68 @@ export function makeStartCheckout({ unit, clock, labels, secrets }: StartCheckou
     }
 
     const addressHash = address ? addressKey(secrets, address) : null;
-    const wish: CheckoutWish = { lines, shops, name, address, cameFrom, postage, usePoints };
+    const wish: CheckoutWish = {
+      lines,
+      shops,
+      name,
+      // The next boxes go there, too.
+      address: address && everyWeeks ? { ...address, keep: true } : address,
+      cameFrom,
+      postage,
+      usePoints,
+    };
     return unit.run(SYSTEM, async (tx) => {
       if (await tx.shopping.isOff("take_orders")) throw new Refused("closed_for_a_moment");
       if (await tx.shopping.isStopped(person)) throw new Refused("not_yours", { why: "account_stopped" });
+      if (everyWeeks && person.userId) await refuseTwin(tx, secrets, person.userId, wish);
       if (input.insteadOf) await closeOne(tx, input.insteadOf, now);
       const bag = await price(tx, now, wish, { person, cameFrom, addressHash, postage, usePoints });
       const currency = bag.orders[0]?.shop.market.currency ?? "USD";
-      const { id } = await tx.checkouts.start({ person, currency, wish, at: now });
-      await tx.checkouts.writeDrafts(id, bag.orders, wish, addressHash);
+      const full = everyWeeks ? { ...wish, regular: agreedTo(bag, everyWeeks, saysRegular) } : wish;
+      const { id } = await tx.checkouts.start({ person, currency, wish: full, at: now });
+      await tx.checkouts.writeDrafts(id, bag.orders, full, addressHash);
       return { checkoutId: id, bag };
     });
   };
+}
+
+/** What every further one costs, and the words that say so. */
+function agreedTo(
+  bag: PricedBag,
+  everyWeeks: EveryWeeks,
+  says: (offer: RegularOffer) => string,
+): NonNullable<CheckoutWish["regular"]> {
+  const [order] = bag.orders;
+  const [line] = bag.lines;
+  const offer: RegularOffer = {
+    everyWeeks,
+    get: order?.get ?? "pickup",
+    quantity: line?.quantity ?? 1,
+    unitCents: line?.price ?? 0,
+    shippingCents: order?.shipping ?? 0,
+  };
+  return { everyWeeks, terms: { ...offer, text: says(offer) } };
+}
+
+/** Two of the same would be a mistake. Two bags each time are a quantity of two. */
+async function refuseTwin(
+  tx: Tx,
+  secrets: Pick<Secrets, "fingerprint">,
+  userId: string,
+  { lines, shops, address }: CheckoutWish,
+): Promise<void> {
+  const [line] = lines;
+  const get = shops[0]?.get ?? "pickup";
+  if (!line) return;
+  const addressId =
+    get === "shipping" && address
+      ? ((await tx.accounts.addresses(userId)).find(
+          (a) => addressKey(secrets, a) === addressKey(secrets, address),
+        )?.id ?? "")
+      : null;
+  if (addressId === "") return;
+  const id = await tx.regulars.twin({ userId, variantId: line.variantId, grind: line.grind, get, addressId });
+  if (id) throw new Refused("invalid_request", { why: "goes_on_already", regularId: id });
 }
 
 function refuseWhatCannotBeBought(bag: PricedBag): void {
@@ -287,6 +371,8 @@ export function makePay({ unit, clock, payments, secrets, settlePayment }: PayDe
     if ("status" in looked) return looked;
 
     const { checkout, bag, holder } = looked;
+    // Without its number there the card cannot be kept, and then there would be no second time.
+    if (checkout.wish.regular && !holder) throw new HelperSilent("Stripe");
     const state = await payments.pay({
       key: `${checkoutId}:${cardToken}`,
       amount: bag.total,
@@ -297,6 +383,7 @@ export function makePay({ unit, clock, payments, secrets, settlePayment }: PayDe
       description: bag.orders.map((o) => o.shop.name).join(", "),
       ...(checkout.paymentId ? { again: checkout.paymentId } : {}),
       ...(holder ? { customer: holder } : {}),
+      ...(checkout.wish.regular ? { keepForLater: true } : {}),
     });
     const declines = checkout.declines + (state.status === "declined" ? 1 : 0);
     await unit.run(SYSTEM, (tx) =>
@@ -321,6 +408,7 @@ async function answerTo(state: PaymentState, declines: number, settle: SettlePay
         triesLeft: Math.max(0, MOST_DECLINES - declines),
       };
     case "working":
+    case "set_aside":
       return { status: "working" };
   }
 }
@@ -381,11 +469,27 @@ export function makeSettlePayment({ unit, clock, secrets, payments }: SettleDeps
       if (checkout.paymentId === null) await tx.checkouts.setPayment(checkoutId, { paymentId });
       const now = clock.now();
       const orders = await tx.orders.ofCheckout(checkoutId);
+      const [first] = orders;
       await tx.shopping.lockRoasts(orders.flatMap((o) => (o.roastId ? [o.roastId] : [])));
+      // A turn of a regular order kept its place in the roast. From now on its order has it.
+      const turn = await tx.regulars.turnOf(checkoutId);
+      if (turn && first) await tx.regulars.saveTurn(turn.turnId, { status: "charged", orderId: first.id });
       for (const order of orders) await place(tx, order, paymentId, now);
       await tx.checkouts.rememberWhoBrought(checkoutId, now);
       await tx.checkouts.setStatus(checkoutId, "paid", now);
       await learnFrom(tx, secrets, checkout, now);
+      if (turn) {
+        const regular = await tx.regulars.get(turn.regularId);
+        if (regular) await planNext(tx, regular, now);
+      } else if (checkout.wish.regular && first && state.keptCard && state.card) {
+        const { brand, last4 } = state.card;
+        await beginRegular(tx, secrets, {
+          checkout,
+          order: first,
+          card: { id: state.keptCard, brand, last4 },
+          now,
+        });
+      }
       await tx.outbox.add({ kind: "email", email: "receipt", about: { checkoutId } });
     });
   };
@@ -463,12 +567,4 @@ export function makeCloseUnfinished({
     }
     return closed;
   };
-}
-
-/** The $3.00 can be used again. The drafts stay until the nightly tidying up, because nobody sees them. */
-async function closeOne(tx: Tx, checkoutId: string, now: Date): Promise<void> {
-  const checkout = await tx.checkouts.get(checkoutId);
-  if (checkout.status !== "open") return;
-  await tx.checkouts.giveBackDiscounts(checkoutId, now);
-  await tx.checkouts.setStatus(checkoutId, "expired", now);
 }

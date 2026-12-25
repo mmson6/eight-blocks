@@ -19,6 +19,8 @@ export interface MenuFilter {
   readonly variantIds?: readonly string[];
   /** Also drafts and archived coffees, for the team's own pages. */
   readonly everything?: boolean;
+  /** The place that this regular order keeps in a roast counts as free. */
+  readonly withoutRegular?: string;
 }
 
 export const minutesOf = (time: string): number => Number(time.slice(0, 2)) * 60 + Number(time.slice(3, 5));
@@ -88,7 +90,7 @@ export async function loadMenu(trx: Scoped, now: Date, filter: MenuFilter): Prom
     .orderBy("sort_order")
     .orderBy("price_cents")
     .execute();
-  const roasts = await openRoasts(trx, now, ids);
+  const roasts = await openRoasts(trx, now, ids, filter.withoutRegular ?? null);
   const sets = coffees.filter((c) => c.kind === "set").map((c) => c.id);
   const parts =
     sets.length === 0
@@ -331,6 +333,7 @@ async function openRoasts(
   trx: Scoped,
   now: Date,
   productIds: readonly string[],
+  withoutRegular: string | null,
 ): Promise<ReadonlyMap<string, OpenRoast[]>> {
   const { rows } = await sql<{
     product_id: string;
@@ -353,11 +356,22 @@ async function openRoasts(
             end
     ),
     taken as (
-      select i.roast_id, v.product_id, sum(i.quantity)::int as bags
-      from orders o
-      join order_item i on i.order_id = o.id
-      join product_variant v on v.id = i.product_variant_id
-      where i.roast_id in (select id from these) and o.status in ('placed', 'scheduled') and not o.is_test
+      select roast_id, product_id, sum(quantity)::int as bags
+      from (
+        select i.roast_id, v.product_id, i.quantity
+        from orders o
+        join order_item i on i.order_id = o.id
+        join product_variant v on v.id = i.product_variant_id
+        where i.roast_id in (select id from these) and o.status in ('placed', 'scheduled') and not o.is_test
+        union all
+        -- Whoever gets it regularly keeps a place in the roast before it is charged.
+        select t.roast_id, v.product_id, s.quantity
+        from subscription_turn t
+        join subscription s on s.id = t.subscription_id and s.status = 'active'
+        join product_variant v on v.id = s.product_variant_id
+        where t.roast_id in (select id from these) and t.status in ('planned', 'set_aside', 'card_failed')
+          and s.id is distinct from ${withoutRegular}::uuid
+      ) all_bags
       group by 1, 2
     )
     select t.product_id, t.id, t.roast_on, t.cutoff_at, t.pickup_from, t.boxes_leave_at,

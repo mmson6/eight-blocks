@@ -99,6 +99,7 @@ export function buyingRoutes(open: Open, app: App) {
       name: body.name,
       address: body.address,
       usePoints: body.usePoints,
+      everyWeeks: body.everyWeeks ?? null,
       insteadOf: body.insteadOf && mine.includes(body.insteadOf) ? body.insteadOf : null,
     });
     // This browser may see and pay this checkout, also without an account.

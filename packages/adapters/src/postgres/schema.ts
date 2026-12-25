@@ -2062,16 +2062,40 @@ export interface SubscriptionTable {
   agreed_terms: JsonColumn;
   agreed_at: Generated<Date>;
   stopped_at: Date | null;
+  name: string;
+  card_brand: string;
+  card_last4: string;
+  anchor_on: PlainDate;
+  unit_cents: number;
+  shipping_cents: Generated<number>;
+  paused_because: "customer" | "card" | "coffee_gone" | null;
+  stopped_because: "customer" | "us" | "shop_left" | "coffee_gone" | null;
 }
 
 export interface SubscriptionTurnTable {
   id: Generated<string>;
   subscription_id: string;
-  roast_on: PlainDate;
-  charge_at: Date;
-  status: Generated<"planned" | "skipped" | "charged" | "card_failed" | "sold_out">;
+  roast_on: PlainDate | null;
+  charge_at: Date | null;
+  status: Generated<"planned" | "set_aside" | "card_failed" | "charged" | "skipped">;
   told_at: Date | null;
   order_id: string | null;
+  planned_on: PlainDate;
+  roast_id: string | null;
+  tell_at: Date | null;
+  checkout_id: string | null;
+  round: Generated<number>;
+  because:
+    | "customer"
+    | "card"
+    | "sold_out"
+    | "no_roast"
+    | "roast_full"
+    | "shop_away"
+    | "too_late"
+    | "paused"
+    | "stopped"
+    | null;
 }
 
 export interface SupplierTable {

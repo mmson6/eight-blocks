@@ -273,6 +273,17 @@ export function checkoutStore(trx: Scoped, secrets: Secrets): Checkouts {
         .select(["id", "stripe_payment_intent_id"])
         .where("status", "=", "open")
         .where("created_at", "<", before)
+        // The one of a regular order waits until orders close.
+        .where((e) =>
+          e.not(
+            e.exists(
+              e
+                .selectFrom("subscription_turn as t")
+                .select("t.id")
+                .whereRef("t.checkout_id", "=", "checkout.id"),
+            ),
+          ),
+        )
         .orderBy("created_at")
         .limit(100)
         .execute();

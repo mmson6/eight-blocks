@@ -109,14 +109,15 @@ test("the discount on a first order: another amount, then off", async ({ page, g
   await workAsUs(page, given, stand.url, "/discounts");
   await expect(page.getByText(/^\$3\.00 off since/)).toBeVisible();
   await see("10.14");
+  const rule = page.getByRole("region", { name: "First order at a roaster" });
   await page.getByLabel("Amount off").fill("4");
   // Another amount is another start. The first possible day stands there.
   await expect(page.getByLabel("Starts")).toHaveValue("2027-04-15");
   await page.getByLabel("Ends (optional)").fill("2027-04-10");
-  await press(page, "Save");
+  await rule.getByRole("button", { name: "Save" }).click();
   await expect(page.getByText("It would end before it starts.")).toBeVisible();
   await page.getByLabel("Ends (optional)").fill("2027-05-31");
-  await press(page, "Save");
+  await rule.getByRole("button", { name: "Save" }).click();
   await expect(
     page.getByText("$4.00 off since Apr 15, until May 31. We pay it, not the roaster."),
   ).toBeVisible();

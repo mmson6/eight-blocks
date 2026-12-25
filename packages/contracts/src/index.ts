@@ -11,6 +11,7 @@ export * from "./errors";
 export * from "./numbers";
 export * from "./numbers-pages";
 export * from "./prepared";
+export * from "./regular";
 export * from "./shop";
 export * from "./taste";
 
