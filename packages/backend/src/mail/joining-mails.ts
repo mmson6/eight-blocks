@@ -442,8 +442,8 @@ const licenseEnds: WriteMail = async (context, about) => {
     TEAM,
     `license_ends:${s.id}:${until}:${today}`,
     mails.licenseEnds({
-      on: w.day(until, today),
-      nextDay: w.day(addDays(until, 1), today),
+      on: w.monthDay(until),
+      nextDay: w.monthDay(addDays(until, 1)),
       url: page(context, s.slug, "/open/business"),
     }),
   );
@@ -486,7 +486,7 @@ const ordersHeld: WriteMail = async (context, about) => {
     `orders_held:${s.id}:${because}:${today}`,
     mails.ordersHeld({
       because,
-      licenseEnded: until ? w.day(until, today) : null,
+      licenseEnded: until ? w.monthDay(until) : null,
       url: page(context, s.slug, to),
     }),
   );

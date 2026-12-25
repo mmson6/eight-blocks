@@ -172,6 +172,34 @@ export class GivenUs extends GivenShop {
     return {};
   }
 
+  /** The license of this shop holds until this day. */
+  async license({ shop, until }: { shop: string; until: string }) {
+    await this.deps.world.run(sql`
+      update roastery_license set valid_until = ${until} where roastery_id = ${await this.shopId(shop)}`);
+    return {};
+  }
+
+  /** Today's fees of this shop end at midnight before this day. */
+  async feesUntil({ shop, until }: { shop: string; until: string }) {
+    await this.deps.world.run(sql`
+      update roastery_fee_assignment f set told_at = '2027-01-01', ends_at = ${until}::date::timestamp at time zone r.timezone
+      from roastery r where r.id = f.roastery_id and r.slug = ${shop}`);
+    return {};
+  }
+
+  /** Whoever paid for this order went to their bank. */
+  async dispute({ number }: { number: string }) {
+    const c = await this.deps.world.db
+      .selectFrom("checkout as c")
+      .innerJoin("orders as o", "o.checkout_id", "c.id")
+      .select("c.stripe_payment_intent_id")
+      .where("o.number", "=", number)
+      .executeTakeFirstOrThrow();
+    const id = this.deps.outside.payments.disputed(c.stripe_payment_intent_id ?? "", { answerDays: 7 });
+    await this.deps.settle();
+    return { id };
+  }
+
   /** The money is at the bank. */
   async payoutArrives({ id }: { id: string }) {
     this.deps.outside.payouts.arrives(id);

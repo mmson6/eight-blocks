@@ -1,9 +1,11 @@
+import { everyLinkLeads, openLink } from "../src/letters";
 import { DOOR, open, press, title, workAs } from "../src/shop";
 import { expect, type Given, type Page, test } from "../src/test";
 
 // From nothing to the first answer (Web 18.1 to 18.12): three short steps, a file, and what happens on a Monday. It is
 // Thursday, April 15, 2027.
 
+const ANA = "ana@bluedoorroasters.example";
 const field = (page: Page, name: string | RegExp) => page.getByLabel(name).filter({ visible: true }).first();
 const send = async (
   page: Page,
@@ -19,7 +21,7 @@ const send = async (
     .setInputFiles({ name: `${kind}.csv`, mimeType: "text/csv", buffer: Buffer.from(text) });
 };
 
-test("three steps, and the first answer", async ({ page, given, stand, see }) => {
+test("three steps, and the first answer", async ({ page, given, stand, see, seeMail }) => {
   await workAs(page, given, stand.url, "ana", "/review");
   await expect(title(page)).toHaveText("Know what you really keep, in five minutes");
   await see("18.1");
@@ -72,6 +74,47 @@ test("three steps, and the first answer", async ({ page, given, stand, see }) =>
   // It is done, and every step can be opened again.
   await page.goto(`${DOOR}/review/start`);
   await expect(title(page)).toHaveText("Your numbers are set up");
+  // And it comes by email, once, to whoever may read it.
+  await given.clock({ minutes: 20 });
+  const mail = await seeMail("5.70", ANA, "week_ready");
+  await everyLinkLeads(page, mail);
+  await openLink(page, mail, "Weigh one batch, make it exact");
+  await expect(page).toHaveURL(new RegExp(`${DOOR}/roasts/weigh$`));
+});
+
+test("the last day for the sales tax, and the month that is over", async ({
+  page,
+  given,
+  stand,
+  seeMail,
+}) => {
+  await given.ask("business");
+  await workAs(page, given, stand.url, "ana", "/review");
+  await given.clock({ to: "2027-04-20T14:12:00Z" });
+  const tax = await seeMail("5.76", ANA, "tax_date");
+  expect(tax.subject).toMatch(/^Sales tax is due today, \$\d+$/);
+  await everyLinkLeads(page, tax);
+  await openLink(page, tax, "I filed it");
+  await expect(title(page)).toBeVisible();
+
+  // Every week of April is typed. On the first Monday of May the whole month is there.
+  for (const [week, now] of [
+    ["2027-04-12", "2027-04-20T14:20:00Z"],
+    ["2027-04-19", "2027-04-26T11:00:00Z"],
+    ["2027-04-26", "2027-05-03T11:00:00Z"],
+  ] as const) {
+    await given.clock({ to: now });
+    const saved = await page.request.put(`${stand.url}/v1/roaster/blue-door/numbers/typed-week/${week}`, {
+      headers: { origin: stand.url },
+      data: { places: { counter: 150_000, website: 90_000, wholesale: 80_000 }, sure: true },
+    });
+    expect(saved.status()).toBe(200);
+  }
+  await given.clock({ to: "2027-05-03T12:10:00Z" });
+  const month = await seeMail("5.62", ANA, "month_ready");
+  await everyLinkLeads(page, month);
+  await openLink(page, month, "Open April");
+  await expect(title(page)).toContainText("April");
 });
 
 test("a blend, whose parts are one hundred percent", async ({ page, given, stand, see }) => {
@@ -161,7 +204,7 @@ test("Monday: a number is missing, and one that looks like a slip", async ({
 }) => {
   await given.ask("business");
   await given.clock({ to: "2027-04-19T12:05:00Z" });
-  await seeMail("5.71", "ana@bluedoorroasters.example", "number_missing");
+  await seeMail("5.71", ANA, "number_missing");
   await workAs(page, given, stand.url, "ana", "/review");
   await expect(
     page
@@ -184,7 +227,7 @@ test("Monday: a number is missing, and one that looks like a slip", async ({
   await press(page, "Save and see my week");
   await expect(title(page)).toHaveText(/^You kept \$[\d,]+ last week$/);
   await given.clock({ minutes: 10 });
-  await seeMail("5.59", "ana@bluedoorroasters.example", "week_ready");
+  await seeMail("5.59", ANA, "week_ready");
 });
 
 test("drinks help to pay the rent", async ({ page, given, stand, see }) => {
@@ -198,7 +241,7 @@ test("drinks help to pay the rent", async ({ page, given, stand, see }) => {
   await expect(page.getByText("Drinks and food").filter({ visible: true }).first()).toBeVisible();
 });
 
-test("where the numbers come from, and whom we tell", async ({ page, given, stand, see }) => {
+test("where the numbers come from, and whom we tell", async ({ page, given, stand, see, seeMail }) => {
   await given.ask("business");
   await workAs(page, given, stand.url, "ana", "/review/sources");
   await see("18.6");
@@ -213,7 +256,9 @@ test("where the numbers come from, and whom we tell", async ({ page, given, stan
   const look = page.getByRole("switch", { name: /^Let one of us look/ });
   await look.click();
   await expect(page.getByText(/We can look until 9:00 pm today/)).toBeVisible();
-  expect((await given.mail("ana@bluedoorroasters.example", "you_let_us_look")).text).toContain("9:00 pm");
+  const told = await seeMail("5.72", ANA, "you_let_us_look");
+  expect(told.text).toContain("9:00 pm");
+  await everyLinkLeads(page, told);
 
   const waiting = page.waitForEvent("download");
   await page.getByRole("link", { name: "Download everything" }).click();

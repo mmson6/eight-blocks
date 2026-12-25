@@ -175,6 +175,7 @@ test("at the counter: they cannot find the bag, and then they do", async ({ page
     timeout: 15_000,
   });
   await expect(page.getByText("Solved in three minutes")).toBeVisible();
+  await seeMail("5.66", DANA, "bag_found");
   await see("3.35");
   await page.getByRole("button", { name: "Yes" }).click();
   await expect(page.getByText("Thank you. Good to know.")).toBeVisible();
