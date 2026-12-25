@@ -1,0 +1,82 @@
+import type { App } from "./container";
+
+export interface JobSpec {
+  readonly name: string;
+  /** When it is due again, after it ran at this moment. */
+  readonly next: (now: Date) => Date;
+  readonly run: (app: App) => Promise<unknown>;
+}
+
+export const everyMinutes =
+  (minutes: number) =>
+  (now: Date): Date =>
+    new Date(now.getTime() + minutes * 60_000);
+
+/** What happens without anybody pressing a button (docs/JOBS_AND_MESSAGES.md, part 2). */
+export const JOBS: readonly JobSpec[] = [
+  { name: "payments_nobody_finished", next: everyMinutes(5), run: (app) => app.closeUnfinished() },
+];
+
+export interface Worker {
+  /** Sends what is due. Returns how many rows it worked on. */
+  sendWhatWaits(): Promise<number>;
+  /** Runs the jobs that are due, and returns their names. */
+  runJobs(): Promise<string[]>;
+}
+
+export interface WorkerLog {
+  error(what: string, error: unknown): void;
+}
+
+export function makeWorker(app: App, log: WorkerLog): Worker {
+  const { outboxQueue, jobBoard, clock } = app;
+
+  async function handle(kind: string, payload: Readonly<Record<string, unknown>>): Promise<Date | null> {
+    const about = (payload.about ?? {}) as Record<string, string>;
+    switch (kind) {
+      case "email": {
+        const result = await app.sendMail(String(payload.email), about);
+        return result === "sent" ? null : result.waitUntil;
+      }
+      default:
+        throw new Error(`Nobody handles a message of the kind "${kind}"`);
+    }
+  }
+
+  return {
+    async sendWhatWaits() {
+      const waiting = await outboxQueue.take(clock.now(), 20);
+      for (const message of waiting) {
+        try {
+          const later = await handle(message.kind, message.payload);
+          if (later) await outboxQueue.later(message.id, later);
+          else await outboxQueue.done(message.id, clock.now());
+        } catch (error) {
+          log.error(`message ${message.id} (${message.kind})`, error);
+          const text = error instanceof Error ? error.message : String(error);
+          const next = await outboxQueue.failed(message, text, clock.now());
+          if (next === "stuck") log.error(`message ${message.id} is stuck`, error);
+        }
+      }
+      return waiting.length;
+    },
+
+    async runJobs() {
+      const ran: string[] = [];
+      for (const job of JOBS) {
+        if (!(await jobBoard.take(job.name, clock.now()))) continue;
+        let failed: string | null = null;
+        try {
+          await job.run(app);
+        } catch (error) {
+          log.error(`job ${job.name}`, error);
+          failed = error instanceof Error ? error.message : String(error);
+        }
+        const now = clock.now();
+        await jobBoard.done(job.name, now, failed === null ? job.next(now) : everyMinutes(5)(now), failed);
+        ran.push(job.name);
+      }
+      return ran;
+    },
+  };
+}

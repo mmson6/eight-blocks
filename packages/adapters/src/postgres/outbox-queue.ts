@@ -1,0 +1,113 @@
+import { sql } from "kysely";
+import { withActor } from "./actor";
+import type { Database } from "./database";
+
+export interface Waiting {
+  readonly id: number;
+  readonly kind: string;
+  readonly payload: Readonly<Record<string, unknown>>;
+  readonly attempts: number;
+  readonly createdAt: Date;
+}
+
+/** If a service does not answer, again after so many minutes. Then the message is stuck, and we get an alarm. */
+export const TRY_AGAIN_AFTER_MINUTES = [1, 5, 30, 120, 720] as const;
+
+/** The outbox as a queue. Several workers can take from it at the same time and never get the same row. */
+export function makeOutboxQueue(db: Database) {
+  const system = { kind: "system" } as const;
+  return {
+    /** Takes rows that are due. Until they are done they are due again later, so a worker that dies loses nothing. */
+    take: (now: Date, most: number): Promise<Waiting[]> =>
+      withActor(db, system, async (trx) => {
+        const { rows } = await sql<{
+          id: number;
+          kind: string;
+          payload: Record<string, unknown>;
+          attempts: number;
+          created_at: Date;
+        }>`
+          update outbox set attempts = attempts + 1, available_at = ${now}::timestamptz + interval '5 minutes'
+          where id in (
+            select id from outbox
+            where delivered_at is null and available_at <= ${now} and attempts <= ${TRY_AGAIN_AFTER_MINUTES.length}
+            order by available_at, id limit ${most} for update skip locked)
+          returning id, kind, payload, attempts, created_at`.execute(trx);
+        return rows
+          .sort((a, b) => a.id - b.id)
+          .map((r) => ({
+            id: r.id,
+            kind: r.kind,
+            payload: r.payload,
+            attempts: r.attempts,
+            createdAt: r.created_at,
+          }));
+      }),
+
+    done: (id: number, now: Date): Promise<void> =>
+      withActor(db, system, async (trx) => {
+        await trx
+          .updateTable("outbox")
+          .set({ delivered_at: now, last_error: null })
+          .where("id", "=", id)
+          .execute();
+      }),
+
+    /** Not now: quiet hours, or ten minutes in which a tap can be undone. It does not count as a try. */
+    later: (id: number, at: Date): Promise<void> =>
+      withActor(db, system, async (trx) => {
+        await trx
+          .updateTable("outbox")
+          .set((e) => ({ available_at: at, attempts: e("attempts", "-", 1) }))
+          .where("id", "=", id)
+          .execute();
+      }),
+
+    failed: (message: Waiting, error: string, now: Date): Promise<"again" | "stuck"> =>
+      withActor(db, system, async (trx) => {
+        const wait = TRY_AGAIN_AFTER_MINUTES[message.attempts - 1];
+        await trx
+          .updateTable("outbox")
+          .set({
+            last_error: error.slice(0, 500),
+            available_at: new Date(now.getTime() + (wait ?? 0) * 60_000),
+          })
+          .where("id", "=", message.id)
+          .execute();
+        return wait === undefined ? "stuck" : "again";
+      }),
+  };
+}
+export type OutboxQueue = ReturnType<typeof makeOutboxQueue>;
+
+/** Timed work: which jobs are due, and one worker for each at a time. */
+export function makeJobBoard(db: Database) {
+  const system = { kind: "system" } as const;
+  return {
+    /** True: it is due, and this worker has it for the next ten minutes. */
+    take: (name: string, now: Date): Promise<boolean> =>
+      withActor(db, system, async (trx) => {
+        const { rows } = await sql<{ name: string }>`
+          insert into job (name, due_at, taken_until) values (${name}, ${now}, ${now}::timestamptz + interval '10 minutes')
+          on conflict (name) do update set taken_until = excluded.taken_until
+          where job.due_at <= ${now} and (job.taken_until is null or job.taken_until < ${now})
+          returning name`.execute(trx);
+        return rows.length > 0;
+      }),
+    done: (name: string, now: Date, nextAt: Date, error: string | null): Promise<void> =>
+      withActor(db, system, async (trx) => {
+        await trx
+          .updateTable("job")
+          .set((e) => ({
+            due_at: nextAt,
+            taken_until: null,
+            last_error: error,
+            failures: error === null ? 0 : e("failures", "+", 1),
+            ...(error === null ? { last_run_at: now } : {}),
+          }))
+          .where("name", "=", name)
+          .execute();
+      }),
+  };
+}
+export type JobBoard = ReturnType<typeof makeJobBoard>;

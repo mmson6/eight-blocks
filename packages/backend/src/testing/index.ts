@@ -1,0 +1,35 @@
+import { createDatabase, makePostgresFeePlanReader, systemSecrets } from "@hereabouts/adapters";
+import { FakeClock, FakeLabels, FakeMailbox, FakePayments } from "@hereabouts/testing";
+import { loadConfig } from "../config";
+import type { Outside } from "../container";
+import { DESIGN_DAY } from "./samples";
+
+export * from "./samples";
+export * from "./world";
+
+export interface FakeOutside extends Outside {
+  readonly clock: FakeClock;
+  readonly payments: FakePayments;
+  readonly labels: FakeLabels;
+  readonly mailbox: FakeMailbox;
+}
+
+/** Everything outside is a working fake, except the database. It is always a real one. */
+export function fakeOutside(o: {
+  readonly databaseUrl: string;
+  readonly env?: Readonly<Record<string, string>>;
+  readonly signInPlugins?: Outside["signInPlugins"];
+}): FakeOutside {
+  const database = createDatabase(o.databaseUrl);
+  return {
+    config: loadConfig({ NODE_ENV: "test", LOG_LEVEL: "silent", ...o.env, DATABASE_URL: o.databaseUrl }),
+    clock: new FakeClock(DESIGN_DAY),
+    secrets: systemSecrets,
+    database,
+    feePlans: makePostgresFeePlanReader(database),
+    payments: new FakePayments(),
+    labels: new FakeLabels(),
+    mailbox: new FakeMailbox(),
+    signInPlugins: o.signInPlugins,
+  };
+}

@@ -297,6 +297,8 @@ export interface CheckoutTable {
   paid_at: Date | null;
   number: Generated<number>;
   wish: ColumnType<Json | null, unknown, unknown>;
+  card_brand: string | null;
+  card_last4: string | null;
   declines: Generated<number>;
 }
 

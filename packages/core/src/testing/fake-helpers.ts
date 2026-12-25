@@ -35,7 +35,7 @@ export class FakeMailbox implements EmailSender {
  */
 export class FakeLabels implements ShippingLabels {
   silent = false;
-  /** What a box costs today, up to one pound and above. */
+  /** What a box costs today, up to two pounds and above. */
   prices = { light: 550, heavy: 890 };
   readonly bought: (LabelBought & { key: string; to: Address; cancelled: boolean })[] = [];
   readonly collections: { on: PlainDate; refs: readonly string[] }[] = [];
@@ -56,7 +56,7 @@ export class FakeLabels implements ShippingLabels {
 
   async price({ grams }: { grams: number }) {
     this.answer();
-    return { price: cents(grams <= 454 ? this.prices.light : this.prices.heavy), daysMin: 2, daysMax: 3 };
+    return { price: cents(grams <= 907 ? this.prices.light : this.prices.heavy), daysMin: 2, daysMax: 3 };
   }
 
   async buy(box: Parameters<ShippingLabels["buy"]>[0]): Promise<LabelBought> {

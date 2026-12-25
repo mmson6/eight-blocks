@@ -53,7 +53,7 @@ Made by `pnpm --filter @hereabouts/adapters schema` from `db/migrations`. Do not
 
 **carrier_pickup**: **id**= uuid, roastery_id →roastery, carrier= text, on_date date, boxes int4, confirmation? text, asked_by text, cancelled_at? timestamptz, created_at= timestamptz
 
-**checkout**: **id**= uuid, user_id? text, guest_email? citext, status= open/paid/failed/expired, stripe_payment_intent_id? text, card_fingerprint? text, currency= bpchar, total_cents= int4, created_at= timestamptz, paid_at? timestamptz, number= int8, wish? jsonb, declines= int4
+**checkout**: **id**= uuid, user_id? text, guest_email? citext, status= open/paid/failed/expired, stripe_payment_intent_id? text, card_fingerprint? text, currency= bpchar, total_cents= int4, created_at= timestamptz, paid_at? timestamptz, number= int8, wish? jsonb, card_brand? text, card_last4? text, declines= int4
 
 **closure**: **id**= uuid, roastery_id →roastery, starts_on date, ends_on date, reason? text, created_at= timestamptz
 

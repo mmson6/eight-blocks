@@ -1,23 +1,20 @@
+import type { App } from "@hereabouts/backend";
 import { HealthResponse, ReadyResponse } from "@hereabouts/contracts";
-import type { FastifyPluginAsyncZod } from "fastify-type-provider-zod";
+import type { FastifyInstance } from "fastify";
 
-export const healthRoutes: FastifyPluginAsyncZod = async (app) => {
-  const { checkDatabase } = app.diContainer.cradle;
-
+export function opsRoutes(server: FastifyInstance, app: App) {
   // "Is the process alive?" Never touches the database.
-  app.get("/healthz", { schema: { tags: ["ops"], response: { 200: HealthResponse } } }, async () => ({
+  server.get("/healthz", { schema: { tags: ["ops"], response: { 200: HealthResponse } } }, async () => ({
     status: "ok" as const,
   }));
 
   // "Can it serve requests?" The host stops sending traffic while this returns 503.
-  app.get(
+  server.get(
     "/readyz",
     { schema: { tags: ["ops"], response: { 200: ReadyResponse, 503: ReadyResponse } } },
     async (_request, reply) => {
-      if (await checkDatabase()) {
-        return { status: "ok" as const, database: "ok" as const };
-      }
+      if (await app.checkDatabase()) return { status: "ok" as const, database: "ok" as const };
       return reply.code(503).send({ status: "unavailable", database: "down" });
     },
   );
-};
+}

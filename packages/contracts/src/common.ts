@@ -1,0 +1,41 @@
+import { z } from "zod";
+
+/** A calendar day at the shop: "2027-04-15". */
+export const Day = z.iso.date();
+/** A moment, in UTC: "2027-04-20T23:00:00.000Z". Pages show it on the shop's clock. */
+export const Moment = z.iso.datetime();
+/** Money is a whole number of cents. */
+export const Cents = z.number().int();
+
+export const Photo = z.object({ url: z.string(), alt: z.string() });
+export type Photo = z.infer<typeof Photo>;
+
+export const Grind = z.enum(["whole_bean", "drip", "espresso", "french_press"]);
+export const HowToGet = z.enum(["pickup", "shipping"]);
+export const Taste = z.enum(["fruity_bright", "chocolate_nutty", "bold_dark"]);
+
+/** Minutes after midnight. */
+export const OpenWindow = z.object({
+  weekday: z.number().int().min(0).max(6),
+  opens: z.number().int(),
+  closes: z.number().int(),
+});
+
+export const DayRange = z.object({ from: Day, until: Day });
+
+/** A shop as it stands next to a coffee or an order. */
+export const ShopBrief = z.object({
+  id: z.string(),
+  slug: z.string(),
+  name: z.string(),
+  market: z.string(),
+  neighborhood: z.string().nullable(),
+  street: z.string().nullable(),
+  town: z.string().nullable(),
+  timeZone: z.string(),
+  hours: z.array(OpenWindow),
+});
+export type ShopBrief = z.infer<typeof ShopBrief>;
+
+export const Done = z.object({ ok: z.literal(true) });
+export const done = { ok: true } as const;

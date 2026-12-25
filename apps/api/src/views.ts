@@ -1,0 +1,96 @@
+import type { App } from "@hereabouts/backend";
+import type { Bag, Photo, ShopBrief } from "@hereabouts/contracts";
+import { localTime, type MenuCoffee, type MenuShop, type PricedBag } from "@hereabouts/core";
+
+// From what the code knows to what a page may see. Fees, room in a roast and card fingerprints stop here.
+
+export const iso = (at: Date): string => at.toISOString();
+export const isoOrNull = (at: Date | null): string | null => at?.toISOString() ?? null;
+
+export const photoOf = (app: App, coffee: Pick<MenuCoffee, "photos"> | null): Photo | null => {
+  const first = coffee?.photos[0];
+  return first ? { url: `${app.config.filesUrl}/${first.key}`, alt: first.alt } : null;
+};
+
+export const shopBrief = (shop: MenuShop): ShopBrief => ({
+  id: shop.id,
+  slug: shop.slug,
+  name: shop.name,
+  market: shop.market.slug,
+  neighborhood: shop.neighborhood?.name ?? null,
+  street: shop.street,
+  town: shop.town,
+  timeZone: shop.timeZone,
+  hours: [...shop.hours],
+});
+
+export function bagView(app: App, bag: PricedBag): Bag {
+  const now = app.clock.now();
+  const shops = [...new Map(bag.orders.map((o) => [o.shop.id, o.shop])).values()];
+  const zone = shops[0]?.timeZone ?? bag.lines.find((l) => l.coffee)?.coffee?.shop.timeZone ?? "UTC";
+  const sum = (pick: (o: PricedBag["orders"][number]) => number) =>
+    bag.orders.reduce((n, o) => n + pick(o), 0);
+  const coffeeCents = sum((o) => o.coffee);
+  const discountCents = sum((o) => o.discount);
+  const shippingCents = sum((o) => o.shipping);
+  const taxCents = sum((o) => o.tax);
+  return {
+    today: localTime(now, zone).day,
+    lines: bag.lines.map((l) => ({
+      variantId: l.wish.variantId,
+      name: l.coffee?.name ?? "",
+      coffeeSlug: l.coffee?.slug ?? null,
+      shopId: l.coffee?.shop.id ?? null,
+      size: l.size?.label ?? "",
+      grams: l.size?.grams ?? null,
+      grind: l.grind,
+      grinds: [...(l.size?.grinds ?? [])],
+      quantity: l.quantity,
+      from: l.wish.from,
+      priceCents: l.price,
+      photo: photoOf(app, l.coffee),
+      day: l.take === null ? null : l.take.from === "shelf" ? l.take.roastedOn : l.take.roast.roastOn,
+      problem: l.problem,
+      instead: l.instead?.roastOn ?? null,
+      changed: [...l.changed],
+    })),
+    shops: shops.map((shop) => {
+      const orders = bag.orders.filter((o) => o.shop.id === shop.id);
+      const days = new Set(
+        orders.flatMap((o) => o.lines.map((l) => (l.take.from === "shelf" ? "" : l.take.roast.roastOn))),
+      );
+      return {
+        shop: shopBrief(shop),
+        offers: [
+          ...(shop.pickup ? (["pickup"] as const) : []),
+          ...(shop.ships ? (["shipping"] as const) : []),
+        ],
+        get: orders[0]?.get ?? "pickup",
+        trips: orders.length > 1 ? ("two" as const) : ("one" as const),
+        twoDates: days.size > 1,
+        orders: orders.map((o) => ({
+          part: o.part,
+          get: o.get,
+          variantIds: o.lines.map((l) => l.wish.variantId),
+          roastOn: o.roastOn,
+          orderBy: isoOrNull(o.trip.changeUntil),
+          pickupFrom: isoOrNull(o.pickupFrom),
+          leavesOn: o.leavesOn,
+          arrives: o.arrives,
+          coffeeCents: o.coffee,
+          discountCents: o.discount,
+          shippingCents: o.shipping,
+          untilFreeShippingCents: o.untilFreeShipping,
+          taxCents: o.tax,
+          totalCents: o.total,
+        })),
+      };
+    }),
+    coffeeCents,
+    discountCents,
+    shippingCents,
+    taxCents,
+    beforeTaxCents: coffeeCents - discountCents + shippingCents,
+    totalCents: bag.total,
+  };
+}

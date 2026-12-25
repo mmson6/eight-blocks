@@ -17,7 +17,8 @@
     "@hereabouts/core": "workspace:*",
     "better-auth": "1.7.32",
     "kysely": "^0.29.10",
-    "pg": "^8.23.1"
+    "pg": "^8.23.1",
+    "stripe": "23.4.0"
   },
   "devDependencies": {
     "@hereabouts/testing": "workspace:*",

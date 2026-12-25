@@ -9,7 +9,7 @@ import type { UnitOfWork } from "../ports/unit-of-work";
 import type { Clock } from "../shared/clock";
 import { localTime } from "../shared/local-time";
 import { cents } from "../shared/money";
-import { NotFound, Refused } from "../shared/refused";
+import { Refused } from "../shared/refused";
 import { SYSTEM } from "../shared/who";
 import type { MenuCoffee } from "./menu";
 import { type HistoryAt, type PricedBag, type PricedOrder, priceBag, type ShopWish } from "./price-bag";
@@ -267,7 +267,7 @@ export function makePay({ unit, clock, payments, secrets, settlePayment }: PayDe
           addressHash,
         });
         if (redeemed === "done") {
-          await tx.checkouts.setPayment(checkoutId, { card: card.fingerprint });
+          await tx.checkouts.setPayment(checkoutId, { card });
           return { checkout, bag };
         }
         // The other window was faster: priced again, now without the discount.
@@ -360,12 +360,13 @@ export interface SettleDeps {
 export function makeSettlePayment({ unit, clock, payments }: SettleDeps): SettlePayment {
   return async (paymentId) => {
     const state = await payments.state(paymentId);
-    if (state.status !== "paid") return;
+    const { about } = state;
+    if (state.status !== "paid" || !("checkoutId" in about)) return;
     await unit.run(SYSTEM, async (tx) => {
-      const checkoutId = await tx.checkouts.byPayment(paymentId);
-      if (!checkoutId) throw new NotFound("payment");
+      const { checkoutId } = about;
       const checkout = await tx.checkouts.get(checkoutId);
       if (checkout.status === "paid") return;
+      if (checkout.paymentId === null) await tx.checkouts.setPayment(checkoutId, { paymentId });
       const now = clock.now();
       const orders = await tx.orders.ofCheckout(checkoutId);
       await tx.shopping.lockRoasts(orders.flatMap((o) => (o.roastId ? [o.roastId] : [])));

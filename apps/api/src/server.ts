@@ -1,0 +1,162 @@
+import cookie from "@fastify/cookie";
+import swagger from "@fastify/swagger";
+import type { App } from "@hereabouts/backend";
+import { codeForStatus, ERROR_STATUS, type ErrorCode, type ErrorResponse } from "@hereabouts/contracts";
+import { HelperSilent, PricingConfigError, Refused, type RefusedCode } from "@hereabouts/core";
+import Fastify, {
+  type FastifyBaseLogger,
+  type FastifyError,
+  type FastifyReply,
+  type FastifyRequest,
+} from "fastify";
+import {
+  hasZodFastifySchemaValidationErrors,
+  jsonSchemaTransform,
+  serializerCompiler,
+  validatorCompiler,
+} from "fastify-type-provider-zod";
+import { headersOf } from "./door";
+import { type Opened, opener } from "./open";
+import { buyingRoutes } from "./routes/buying";
+import { machineRoutes } from "./routes/machines";
+import { opsRoutes } from "./routes/ops";
+
+export interface BuildServerOptions {
+  readonly app: App;
+  readonly close: () => Promise<void>;
+  readonly logger?: { readonly level: string; readonly stream?: { write(line: string): void } };
+}
+
+// A code of core without an HTTP status does not compile.
+const statusOf = (code: RefusedCode): number => (ERROR_STATUS satisfies Record<RefusedCode, number>)[code];
+
+/**
+ * What a log line may hold. A log is kept for 30 days and read by people and tools, so it never holds
+ * who somebody is or a key that opens something: no address with its values (links in our emails end in
+ * a token), no IP address, no cookie, and no values a database puts into its errors.
+ * The same goes for error reports to another company, once we send them (ARCHITECTURE.md, "Logs").
+ */
+const logSerializers = {
+  req: (request: FastifyRequest) => ({
+    method: request.method,
+    route: request.routeOptions?.url ?? "no such route",
+  }),
+  err: (error: Error & { code?: unknown }) => ({
+    type: error.name,
+    message: error.message,
+    stack: error.stack ?? "",
+    code: error.code,
+  }),
+};
+
+/** Builds the HTTP server without starting it, so tests can call it in-process. */
+export async function buildServer({ app, close, logger }: BuildServerOptions) {
+  const server = Fastify({
+    logger: logger ? { ...logger, serializers: logSerializers } : false,
+    trustProxy: true,
+    // An address nobody can read never reaches the handlers below, so it gets our shape of answer here.
+    // The address itself is not repeated: it may hold a key.
+    frameworkErrors: (error, _request, reply) => {
+      const status = error.statusCode ?? 400;
+      (reply as FastifyReply).code(status).send(body(codeForStatus(status), "This address cannot be read"));
+    },
+  });
+
+  // Zod schemas from packages/contracts validate requests and shape responses.
+  server.setValidatorCompiler(validatorCompiler);
+  server.setSerializerCompiler(serializerCompiler);
+
+  await server.register(cookie, { secret: app.config.authSecret });
+  await server.register(swagger, {
+    openapi: { info: { title: "Hereabouts API", version: "1.0.0" } },
+    transform: jsonSchemaTransform,
+  });
+
+  // A page of somebody else cannot press our buttons: a browser says where a request comes from.
+  server.addHook("onRequest", async (request) => {
+    const { origin } = request.headers;
+    if (request.method === "GET" || request.method === "HEAD" || !origin) return;
+    if (origin !== app.config.webUrl && origin !== `${request.protocol}://${request.host}`) {
+      throw new Refused("not_yours", { why: "origin" });
+    }
+  });
+
+  server.setErrorHandler((error: FastifyError, request, reply) => {
+    if (hasZodFastifySchemaValidationErrors(error)) {
+      const fields = error.validation.map((v) => v.instancePath.replace(/^\//, "").replaceAll("/", "."));
+      const first = error.validation[0];
+      const where = fields[0] ? `${fields[0]}: ` : "";
+      return reply
+        .code(400)
+        .send(body("invalid_request", `${where}${first?.message ?? error.message}`, { fields }));
+    }
+    if (error instanceof Refused) {
+      return reply.code(statusOf(error.code)).send(body(error.code, error.message, error.details));
+    }
+    if (error instanceof HelperSilent) {
+      logError(request.log, error);
+      return reply.code(503).send(body("helper_silent", error.message, { helper: error.helper }));
+    }
+    if (error instanceof PricingConfigError) {
+      logError(request.log, error);
+      return reply.code(500).send(body("pricing_config", "Fee plans are misconfigured"));
+    }
+    if (typeof error.statusCode === "number" && error.statusCode < 500) {
+      return reply.code(error.statusCode).send(body(codeForStatus(error.statusCode), error.message));
+    }
+    logError(request.log, error);
+    return reply.code(500).send(body("internal", "Something went wrong"));
+  });
+  server.setNotFoundHandler((_request, reply) => reply.code(404).send(body("not_found", "No such route")));
+
+  // Signing in belongs to its library. It gets the request as it came.
+  await server.register(async (auth) => {
+    auth.removeAllContentTypeParsers();
+    auth.addContentTypeParser("*", { parseAs: "string" }, (_request, text, done) => done(null, text));
+    auth.route({
+      method: ["GET", "POST"],
+      url: "/v1/auth/*",
+      schema: { hide: true },
+      handler: async (request, reply) => {
+        const answer = await app.signIn.handle(
+          new Request(new URL(request.url, app.config.webUrl), {
+            method: request.method,
+            headers: headersOf(request),
+            ...(request.method === "POST" ? { body: (request.body as string | undefined) ?? "" } : {}),
+          }),
+        );
+        reply.code(answer.status);
+        answer.headers.forEach((value, name) => {
+          if (name !== "set-cookie") reply.header(name, value);
+        });
+        for (const one of answer.headers.getSetCookie()) reply.header("set-cookie", one);
+        return reply.send(answer.body ? Buffer.from(await answer.arrayBuffer()) : null);
+      },
+    });
+  });
+
+  const opened: Opened = [];
+  const open = opener(server, app, opened);
+  opsRoutes(server, app);
+  await server.register(async (raw) => {
+    // The signature of a message covers it as it came, letter by letter.
+    raw.removeAllContentTypeParsers();
+    raw.addContentTypeParser("*", { parseAs: "string" }, (_request, text, done) => done(null, text));
+    machineRoutes(opener(raw, app, opened), app);
+  });
+  buyingRoutes(open, app);
+
+  server.get("/openapi.json", { schema: { hide: true } }, () => server.swagger());
+  server.addHook("onClose", close);
+
+  return Object.assign(server, { opened });
+}
+export type Server = Awaited<ReturnType<typeof buildServer>>;
+
+function body(code: ErrorCode, message: string, details?: Readonly<Record<string, unknown>>): ErrorResponse {
+  return { error: { code, message, ...(details && Object.keys(details).length > 0 ? { details } : {}) } };
+}
+
+function logError(log: FastifyBaseLogger, error: Error) {
+  log.error({ err: error }, error.message);
+}

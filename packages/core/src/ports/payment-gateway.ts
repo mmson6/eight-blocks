@@ -4,6 +4,8 @@ import type { Cents } from "../shared/money";
 export interface PaymentGateway {
   /** For the card fields on the page. Not a secret. */
   readonly browserKey: string;
+  /** The script that draws the card fields. It comes from them, so no card number ever touches our pages. */
+  readonly scriptUrl: string;
 
   /**
    * Looks at the card before anything is charged. `fingerprint` is the same for the same card, whoever
@@ -18,7 +20,7 @@ export interface PaymentGateway {
     readonly currency: string;
     readonly cardToken: string;
     /** Ties the payment to our row, so its news finds the way back. */
-    readonly about: { readonly checkoutId: string } | { readonly postagePaymentId: string };
+    readonly about: PaymentAbout;
     /** Where the bank sends the browser after its question. */
     readonly returnUrl: string;
     readonly description: string;
@@ -51,8 +53,13 @@ export interface CardSeen {
   readonly last4: string;
 }
 
+/** Our row that a payment belongs to. */
+export type PaymentAbout = { readonly checkoutId: string } | { readonly postagePaymentId: string };
+
 export interface PaymentState {
   readonly paymentId: string;
+  /** What we tied to it when it was made. News can arrive before our own row knows the payment. */
+  readonly about: PaymentAbout;
   /** `working`: the other side is not done. We say so, and never "it failed". */
   readonly status: "paid" | "bank_asks" | "declined" | "working";
   /** Opens the bank's question in the browser. */

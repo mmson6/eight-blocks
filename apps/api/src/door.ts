@@ -1,0 +1,101 @@
+import type { Role, SignedIn } from "@hereabouts/adapters";
+import type { App } from "@hereabouts/backend";
+import type { Door } from "@hereabouts/contracts";
+import { NotFound, Refused, VISITOR, type Who } from "@hereabouts/core";
+import type { FastifyRequest } from "fastify";
+
+/** Who came in, and as what. */
+export interface Entered {
+  readonly who: Who;
+  /** The person with an account, if there is one. */
+  readonly me: SignedIn | null;
+  /** Only behind the doors of a shop. */
+  readonly shop: { readonly id: string; readonly role: Role } | null;
+  /** Only behind our own doors. */
+  readonly us: { readonly can: "everything" | "answer_customers"; readonly email: string } | null;
+}
+
+export const GUEST_COOKIE = "hb_guest";
+
+/** The payments this browser made without an account. The cookie is signed, so nobody can write one. */
+export function guestCheckouts(request: FastifyRequest): string[] {
+  const raw = request.cookies[GUEST_COOKIE];
+  const read = raw ? request.unsignCookie(raw) : null;
+  return read?.valid && read.value ? read.value.split(".").filter(Boolean) : [];
+}
+
+export function headersOf(request: FastifyRequest): Headers {
+  const headers = new Headers();
+  for (const [name, value] of Object.entries(request.headers)) {
+    if (value !== undefined) headers.set(name, Array.isArray(value) ? value.join(", ") : value);
+  }
+  return headers;
+}
+
+const SHOP_ROLES: Readonly<Partial<Record<Door, readonly Role[]>>> = {
+  staff: ["owner", "manager", "staff"],
+  manager: ["owner", "manager"],
+  owner: ["owner"],
+  numbers: ["owner", "manager", "accountant"],
+};
+
+/**
+ * Every door asks who is there, and lets nobody in by accident: an endpoint names its door, and a name this
+ * function does not know is closed. The database asks once more by itself (row-level security).
+ */
+export async function enter(app: App, door: Door, request: FastifyRequest): Promise<Entered> {
+  const params = (request.params ?? {}) as Record<string, string | undefined>;
+  if (door === "machine") return { who: { kind: "system" }, me: null, shop: null, us: null };
+
+  const me = await app.signIn.whoIs(headersOf(request));
+  const asMyself: Who = me ? { kind: "user", userId: me.userId } : VISITOR;
+
+  switch (door) {
+    case "everybody":
+      return { who: asMyself, me, shop: null, us: null };
+
+    case "signed_in":
+      if (!me) throw new Refused("sign_in");
+      return { who: asMyself, me, shop: null, us: null };
+
+    case "customer": {
+      // A guest is known by the payment. Somebody who signed in later may still have one in this browser.
+      const mine = guestCheckouts(request);
+      const wanted = params.number
+        ? await app.people.checkoutOf(params.number, mine)
+        : params.id && mine.includes(params.id)
+          ? params.id
+          : null;
+      if (wanted) return { who: { kind: "guest", checkoutId: wanted }, me, shop: null, us: null };
+      if (!me) throw new Refused("sign_in");
+      return { who: asMyself, me, shop: null, us: null };
+    }
+
+    case "staff":
+    case "manager":
+    case "owner":
+    case "numbers": {
+      if (!me) throw new Refused("sign_in");
+      const at = params.shop ? await app.people.workAt(me.userId, params.shop) : null;
+      // Somebody else's shop looks like one that does not exist.
+      if (!at) throw new NotFound("roastery");
+      if (!SHOP_ROLES[door]?.includes(at.role)) throw new Refused("not_yours", { needs: door });
+      return { who: asMyself, me, shop: at, us: null };
+    }
+
+    case "us":
+    case "us_everything": {
+      const staff = me ? await app.people.ourStaff(me.email) : null;
+      // Who is not one of us does not even learn that there is a door.
+      if (!me || !staff) throw new NotFound("page");
+      if (door === "us_everything" && staff.can !== "everything")
+        throw new Refused("not_yours", { needs: door });
+      return { who: { kind: "system" }, me, shop: null, us: { can: staff.can, email: me.email } };
+    }
+
+    default: {
+      const unknown: never = door;
+      throw new Error(`No such door: ${String(unknown)}`);
+    }
+  }
+}

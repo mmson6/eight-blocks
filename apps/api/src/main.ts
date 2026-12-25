@@ -1,28 +1,8 @@
-import { buildApp } from "./app";
-import { loadConfig } from "./config";
-import { buildContainer, productionAdapters } from "./container";
+import { loadConfig, wire } from "@hereabouts/backend";
+import { productionOutside } from "@hereabouts/backend/production";
+import { run } from "./run";
 
+// The API as it runs on the internet. Tests and the end-to-end server start the same code with fakes outside
+// (apps/e2e/server.ts), and no fake is ever part of this file.
 const config = loadConfig();
-const adapters = productionAdapters(config);
-const container = buildContainer(config, adapters);
-const app = await buildApp({ container, adapters, logger: { level: config.logLevel } });
-
-for (const signal of ["SIGINT", "SIGTERM"] as const) {
-  process.once(signal, () => {
-    app.log.info(`${signal} received, closing`);
-    app.close().then(
-      () => process.exit(0),
-      (error) => {
-        app.log.error(error);
-        process.exit(1);
-      },
-    );
-  });
-}
-
-try {
-  await app.listen({ host: config.host, port: config.port });
-} catch (error) {
-  app.log.error(error);
-  process.exit(1);
-}
+await run(wire(productionOutside(config)), config);

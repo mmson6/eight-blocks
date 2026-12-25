@@ -1,0 +1,49 @@
+import { withActor } from "./actor";
+import type { Database } from "./database";
+
+export type Role = "owner" | "manager" | "staff" | "accountant";
+
+/** Who works where. Asked at every door of a shop, before the database asks once more by itself. */
+export function makePeople(db: Database) {
+  return {
+    /** The shop with this id or address name, if this person works there. */
+    workAt: (userId: string, shop: string): Promise<{ readonly id: string; readonly role: Role } | null> =>
+      withActor(db, { kind: "user", userId }, async (trx) => {
+        const isId = /^[0-9a-f]{8}-/i.test(shop);
+        const row = await trx
+          .selectFrom("roastery_member as m")
+          .innerJoin("roastery as r", "r.id", "m.roastery_id")
+          .select(["r.id", "m.role"])
+          .where("m.user_id", "=", userId)
+          .where(isId ? "r.id" : "r.slug", "=", shop)
+          .executeTakeFirst();
+        return row ?? null;
+      }),
+
+    /** One of our own people, and what they may do (Web 10.17). */
+    ourStaff: (email: string): Promise<{ readonly can: "everything" | "answer_customers" } | null> =>
+      withActor(db, { kind: "system" }, async (trx) => {
+        const row = await trx
+          .selectFrom("our_staff")
+          .select("can")
+          .where("email", "=", email)
+          .where("removed_at", "is", null)
+          .executeTakeFirst();
+        return row ?? null;
+      }),
+
+    /** Which of these payments a guest's browser knows holds the order with this number. */
+    checkoutOf: (number: string, among: readonly string[]): Promise<string | null> =>
+      withActor(db, { kind: "system" }, async (trx) => {
+        if (among.length === 0) return null;
+        const row = await trx
+          .selectFrom("orders")
+          .select("checkout_id")
+          .where("number", "=", number)
+          .where("checkout_id", "in", [...among])
+          .executeTakeFirst();
+        return row?.checkout_id ?? null;
+      }),
+  };
+}
+export type People = ReturnType<typeof makePeople>;

@@ -1,6 +1,7 @@
 import type { Entry } from "../books/entries";
 import type { ChoiceKind, ChoiceOption } from "../orders/choices";
 import type { OrderEventKind, OrderNow, OrderStatus } from "../orders/transitions";
+import type { CardSeen } from "../ports/payment-gateway";
 import type { Address } from "../ports/shipping-labels";
 import type { CardRate } from "../pricing/card-fee";
 import type { DiscountRule } from "../pricing/first-order";
@@ -105,7 +106,6 @@ export interface Checkouts {
   }): Promise<{ readonly id: string }>;
   /** Locks it until the transaction ends. */
   get(id: string): Promise<CheckoutRecord>;
-  byPayment(paymentId: string): Promise<string | null>;
   /** Throws away the drafts of this checkout and writes these. */
   writeDrafts(
     id: string,
@@ -124,7 +124,7 @@ export interface Checkouts {
     id: string,
     change: {
       readonly paymentId?: string;
-      readonly card?: string | null;
+      readonly card?: CardSeen;
       readonly declines?: number;
     },
   ): Promise<void>;

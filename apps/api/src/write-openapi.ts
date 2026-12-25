@@ -1,18 +1,16 @@
 import { writeFile } from "node:fs/promises";
 import path from "node:path";
-import { buildApp } from "./app";
-import { loadConfig } from "./config";
-import { buildContainer, productionAdapters } from "./container";
+import { wire } from "@hereabouts/backend";
+import { fakeOutside } from "@hereabouts/backend/testing";
+import { buildServer } from "./server";
 
-// Writes apps/api/openapi.json from the route schemas. No database connection is opened:
-// the pool only connects on first query, and building the document runs none.
-const config = loadConfig({ ...process.env, DATABASE_URL: process.env.DATABASE_URL ?? "postgres://unused" });
-const adapters = productionAdapters(config);
-const app = await buildApp({ container: buildContainer(config, adapters), adapters });
-await app.ready();
+// Writes apps/api/openapi.json from the endpoints. No connection is opened: the pool connects on the first
+// query, and building the document runs none.
+const { app, close } = wire(fakeOutside({ databaseUrl: "postgres://unused" }));
+const server = await buildServer({ app, close });
+await server.ready();
 
 const target = path.resolve(import.meta.dirname, "../openapi.json");
-await writeFile(target, `${JSON.stringify(app.swagger(), null, 2)}\n`);
-await app.close();
-
+await writeFile(target, `${JSON.stringify(server.swagger(), null, 2)}\n`);
+await server.close();
 console.log(`wrote ${target}`);

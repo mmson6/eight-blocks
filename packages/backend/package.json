@@ -4,7 +4,9 @@
   "private": true,
   "type": "module",
   "exports": {
-    ".": "./src/index.ts"
+    ".": "./src/index.ts",
+    "./testing": "./src/testing/index.ts",
+    "./production": "./src/production.ts"
   },
   "scripts": {
     "typecheck": "tsc --noEmit",
@@ -14,11 +16,14 @@
     "@hereabouts/adapters": "workspace:*",
     "@hereabouts/contracts": "workspace:*",
     "@hereabouts/core": "workspace:*",
+    "@hereabouts/emails": "workspace:*",
+    "@hereabouts/testing": "workspace:*",
+    "@hereabouts/words": "workspace:*",
     "awilix": "^14.0.2",
+    "kysely": "^0.29.10",
     "zod": "catalog:"
   },
   "devDependencies": {
-    "@hereabouts/testing": "workspace:*",
     "@types/node": "catalog:",
     "typescript": "catalog:",
     "vitest": "catalog:"

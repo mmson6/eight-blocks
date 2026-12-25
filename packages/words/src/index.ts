@@ -1,0 +1,216 @@
+// How we write dates, times, amounts and the words that come from a list (docs/DESIGN.md, "How we write dates,
+// times and amounts"). Pages and emails use this and nothing else, so everything is written the same way.
+
+/** A calendar day, "2027-04-15". */
+type Day = string;
+
+const utc = (day: Day): Date => new Date(`${day}T00:00:00Z`);
+const inUtc = (options: Intl.DateTimeFormatOptions) =>
+  new Intl.DateTimeFormat("en-US", { timeZone: "UTC", ...options });
+
+const SHORT = inUtc({ weekday: "short", month: "short", day: "numeric" });
+const SHORT_WITH_YEAR = inUtc({ weekday: "short", month: "short", day: "numeric", year: "numeric" });
+const LONG = inUtc({ weekday: "long", month: "long", day: "numeric" });
+const MONTH_DAY = inUtc({ month: "short", day: "numeric" });
+const MONTH_DAY_YEAR = inUtc({ month: "short", day: "numeric", year: "numeric" });
+const WEEKDAY = inUtc({ weekday: "long" });
+const MONTH = inUtc({ month: "long" });
+const MONTH_YEAR = inUtc({ month: "long", year: "numeric" });
+
+const yearOf = (day: Day): string => day.slice(0, 4);
+
+/** "Thu, Apr 15". With the year only when it is another one than today's: "Thu, Jan 13, 2028". */
+export const day = (on: Day, today?: Day): string =>
+  (today && yearOf(on) !== yearOf(today) ? SHORT_WITH_YEAR : SHORT).format(utc(on));
+
+/** "Thu, Apr 15, 2027", for receipts and papers. */
+export const dayWithYear = (on: Day): string => SHORT_WITH_YEAR.format(utc(on));
+/** "Tuesday, April 20" */
+export const longDay = (on: Day): string => LONG.format(utc(on));
+/** "Apr 20" */
+export const monthDay = (on: Day): string => MONTH_DAY.format(utc(on));
+/** "Apr 20, 2027" */
+export const monthDayYear = (on: Day): string => MONTH_DAY_YEAR.format(utc(on));
+/** "Tuesday" */
+export const weekdayName = (on: Day): string => WEEKDAY.format(utc(on));
+/** "April", or "April 2026" when it is not this year. */
+export const monthName = (on: Day, today?: Day): string =>
+  (today && yearOf(on) !== yearOf(today) ? MONTH_YEAR : MONTH).format(utc(on));
+/** "20", for the big number of a page */
+export const dayNumber = (on: Day): string => String(Number(on.slice(8, 10)));
+
+const nextDay = (on: Day): Day => new Date(utc(on).getTime() + 86_400_000).toISOString().slice(0, 10);
+
+/** "today", "tomorrow", "Tuesday" within a week, otherwise "Tue, May 4". */
+export function when(on: Day, today: Day): string {
+  if (on === today) return "today";
+  if (on === nextDay(today)) return "tomorrow";
+  const ahead = (utc(on).getTime() - utc(today).getTime()) / 86_400_000;
+  return ahead > 0 && ahead < 7 ? weekdayName(on) : day(on, today);
+}
+
+/** "Friday, tomorrow" or "Tuesday, April 20": the day with a hint, for the line under a big number. */
+export function dayAndHint(on: Day, today: Day): string {
+  if (on === today) return `${weekdayName(on)}, today`;
+  if (on === nextDay(today)) return `${weekdayName(on)}, tomorrow`;
+  return longDay(on);
+}
+
+/** "Apr 19 to 20", "Apr 30 to May 2", "Apr 19" */
+export function days(from: Day, until: Day): string {
+  if (from === until) return monthDay(from);
+  return from.slice(0, 7) === until.slice(0, 7)
+    ? `${monthDay(from)} to ${dayNumber(until)}`
+    : `${monthDay(from)} to ${monthDay(until)}`;
+}
+
+/** "Mon, Apr 19 to Tue, Apr 20" */
+export const daysInFull = (from: Day, until: Day): string =>
+  from === until ? day(from) : `${day(from)} to ${day(until)}`;
+
+/** The day on the wall calendar of a place. */
+export function dayAt(at: Date | string, timeZone: string): Day {
+  const parts = new Intl.DateTimeFormat("en-CA", {
+    timeZone,
+    year: "numeric",
+    month: "2-digit",
+    day: "2-digit",
+  }).formatToParts(new Date(at));
+  const get = (type: string) => parts.find((p) => p.type === type)?.value ?? "";
+  return `${get("year")}-${get("month")}-${get("day")}`;
+}
+
+/** "10:00 am" */
+export const time = (at: Date | string, timeZone: string): string =>
+  new Intl.DateTimeFormat("en-US", { timeZone, hour: "numeric", minute: "2-digit" })
+    .format(new Date(at))
+    .replace(/\s/g, " ")
+    .replace("AM", "am")
+    .replace("PM", "pm");
+
+/** "Wed, Apr 21, 10:00 am" */
+export const dayAndTime = (at: Date | string, timeZone: string, today?: Day): string =>
+  `${day(dayAt(at, timeZone), today)}, ${time(at, timeZone)}`;
+
+/** "6:00 pm today", "Mon, 6:00 pm" within a week, otherwise "Mon, May 3, 6:00 pm". */
+export function deadline(at: Date | string, timeZone: string, today: Day): string {
+  const on = dayAt(at, timeZone);
+  if (on === today) return `${time(at, timeZone)} today`;
+  const ahead = (utc(on).getTime() - utc(today).getTime()) / 86_400_000;
+  return ahead > 0 && ahead < 7
+    ? `${weekdayName(on).slice(0, 3)}, ${time(at, timeZone)}`
+    : dayAndTime(at, timeZone, today);
+}
+
+/** Minutes after midnight as "8:00 am". */
+export function clock(minutes: number): string {
+  const hour = Math.floor(minutes / 60) % 24;
+  const rest = String(minutes % 60).padStart(2, "0");
+  return `${hour % 12 === 0 ? 12 : hour % 12}:${rest} ${hour < 12 ? "am" : "pm"}`;
+}
+
+const WEEK = ["Sun", "Mon", "Tue", "Wed", "Thu", "Fri", "Sat"] as const;
+export const weekdayShort = (weekday: number): string => WEEK[weekday] ?? "";
+export const weekdayLong = (weekday: number): string =>
+  ["Sunday", "Monday", "Tuesday", "Wednesday", "Thursday", "Friday", "Saturday"][weekday] ?? "";
+
+export interface OpenWindow {
+  readonly weekday: number;
+  readonly opens: number;
+  readonly closes: number;
+}
+
+/** ["Wed to Fri, 7:00 am to 4:00 pm", "Sat and Sun, 8:00 am to 3:00 pm"]. The week starts on Monday. */
+export function openingHours(hours: readonly OpenWindow[]): string[] {
+  const texts = new Map<number, string>();
+  for (const h of [...hours].sort((a, b) => a.opens - b.opens)) {
+    const text = `${clock(h.opens)} to ${clock(h.closes)}`;
+    const before = texts.get(h.weekday);
+    texts.set(h.weekday, before ? `${before} and ${text}` : text);
+  }
+  const lines: string[] = [];
+  let run: number[] = [];
+  const close = () => {
+    const first = run[0];
+    const last = run.at(-1);
+    if (first === undefined || last === undefined) return;
+    const names =
+      run.length === 1
+        ? weekdayShort(first)
+        : `${weekdayShort(first)} ${run.length === 2 ? "and" : "to"} ${weekdayShort(last)}`;
+    lines.push(`${run.length === 7 ? "Every day" : names}, ${texts.get(first)}`);
+    run = [];
+  };
+  for (const weekday of [1, 2, 3, 4, 5, 6, 0]) {
+    const text = texts.get(weekday);
+    const last = run.at(-1);
+    if (text === undefined || (last !== undefined && texts.get(last) !== text)) close();
+    if (text !== undefined) run.push(weekday);
+  }
+  close();
+  return lines;
+}
+
+const grouped = (whole: number): string => String(whole).replace(/\B(?=(\d{3})+$)/g, ",");
+
+/** "$19.33", "−$3.00". Every amount a customer pays or gets back. */
+export function usd(cents: number): string {
+  const abs = Math.abs(cents);
+  return `${cents < 0 ? "−" : ""}$${grouped(Math.floor(abs / 100))}.${String(abs % 100).padStart(2, "0")}`;
+}
+/** "$22", or "$22.50" if it has cents. The price of a coffee. */
+export const price = (cents: number): string =>
+  cents % 100 === 0 ? `${cents < 0 ? "−" : ""}$${grouped(Math.abs(cents) / 100)}` : usd(cents);
+/** "$1,007". An owner's week or month. Lists that add up come from `dollarsThatAddUp` in core. */
+export const dollars = (amount: number): string =>
+  `${amount < 0 ? "−" : ""}$${grouped(Math.abs(Math.round(amount)))}`;
+
+/** 250 → "2.5%", 1000 → "10%", 125 → "1.25%" */
+export const percent = (bps: number): string => `${Number((bps / 100).toFixed(2))}%`;
+
+/** "1 bag", "3 bags" */
+export const count = (n: number, one: string, many = `${one}s`): string =>
+  `${grouped(n)} ${n === 1 ? one : many}`;
+
+/** "a", "a and b", "a, b and c" */
+export function list(words: readonly string[], and = "and"): string {
+  if (words.length < 2) return words[0] ?? "";
+  return `${words.slice(0, -1).join(", ")} ${and} ${words.at(-1)}`;
+}
+
+/** "Jasmine, peach, black tea": the first letter large, the rest as it is. */
+export const sentence = (text: string): string => text.charAt(0).toUpperCase() + text.slice(1);
+
+/** "0.8 mi", "12 mi" */
+export const miles = (m: number): string =>
+  m < 9.95 ? `${Math.max(0.1, Math.round(m * 10) / 10).toFixed(1)} mi` : `${Math.round(m)} mi`;
+
+/** Pounds and ounces from grams, as they stand on a bag: "12 oz", "2 lb". */
+export function weight(grams: number): string {
+  const ounces = grams / 28.349523125;
+  const pounds = ounces / 16;
+  return pounds >= 0.95 ? `${Number(pounds.toFixed(1))} lb` : `${Math.round(ounces)} oz`;
+}
+
+export const GRINDS = {
+  whole_bean: "whole bean",
+  drip: "drip",
+  espresso: "espresso",
+  french_press: "French press",
+} as const;
+export const grind = (key: string): string => GRINDS[key as keyof typeof GRINDS] ?? key;
+
+export const TASTES = {
+  fruity_bright: "Fruity and bright",
+  chocolate_nutty: "Chocolate and nutty",
+  bold_dark: "Bold and dark",
+} as const;
+export const taste = (key: string): string => TASTES[key as keyof typeof TASTES] ?? key;
+
+/** "Dana K." for the shop's lists: enough to call out, no more than needed. */
+export function shortName(name: string): string {
+  const parts = name.trim().split(/\s+/);
+  const last = parts.length > 1 ? parts.at(-1) : undefined;
+  return last ? `${parts[0]} ${last.charAt(0)}.` : (parts[0] ?? "");
+}
+export const firstName = (name: string): string => name.trim().split(/\s+/)[0] ?? "";

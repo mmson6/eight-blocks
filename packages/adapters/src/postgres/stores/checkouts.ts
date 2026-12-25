@@ -58,15 +58,6 @@ export function checkoutStore(trx: Scoped, secrets: Secrets): Checkouts {
       } satisfies CheckoutRecord;
     },
 
-    async byPayment(paymentId) {
-      const row = await trx
-        .selectFrom("checkout")
-        .select("id")
-        .where("stripe_payment_intent_id", "=", paymentId)
-        .executeTakeFirst();
-      return row?.id ?? null;
-    },
-
     async writeDrafts(id, orders, wish, addressHash) {
       const drafts = trx
         .selectFrom("orders")
@@ -203,7 +194,13 @@ export function checkoutStore(trx: Scoped, secrets: Secrets): Checkouts {
         .updateTable("checkout")
         .set({
           ...(change.paymentId === undefined ? {} : { stripe_payment_intent_id: change.paymentId }),
-          ...(change.card === undefined ? {} : { card_fingerprint: change.card }),
+          ...(change.card === undefined
+            ? {}
+            : {
+                card_fingerprint: change.card.fingerprint,
+                card_brand: change.card.brand,
+                card_last4: change.card.last4,
+              }),
           ...(change.declines === undefined ? {} : { declines: change.declines }),
         })
         .where("id", "=", id)

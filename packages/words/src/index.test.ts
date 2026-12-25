@@ -1,0 +1,90 @@
+import { describe, expect, it } from "vitest";
+import * as w from "./index";
+
+const chicago = "America/Chicago";
+const today = "2027-04-15"; // a Thursday
+
+describe("dates and times, as in DESIGN.md", () => {
+  it("days", () => {
+    expect(w.day(today)).toBe("Thu, Apr 15");
+    expect(w.day("2028-01-13", today)).toBe("Thu, Jan 13, 2028");
+    expect(w.longDay("2027-04-20")).toBe("Tuesday, April 20");
+    expect(w.dayNumber("2027-04-02")).toBe("2");
+    expect(w.when("2027-04-16", today)).toBe("tomorrow");
+    expect(w.when("2027-04-20", today)).toBe("Tuesday");
+    expect(w.when("2027-04-22", today)).toBe("Thu, Apr 22");
+    expect(w.dayAndHint("2027-04-16", today)).toBe("Friday, tomorrow");
+  });
+
+  it("some days in a row", () => {
+    expect(w.days("2027-04-19", "2027-04-20")).toBe("Apr 19 to 20");
+    expect(w.days("2027-04-30", "2027-05-02")).toBe("Apr 30 to May 2");
+    expect(w.daysInFull("2027-04-19", "2027-04-20")).toBe("Mon, Apr 19 to Tue, Apr 20");
+  });
+
+  it("moments at the shop, not at the server", () => {
+    const at = "2027-04-21T15:00:00Z";
+    expect(w.time(at, chicago)).toBe("10:00 am");
+    expect(w.dayAndTime(at, chicago)).toBe("Wed, Apr 21, 10:00 am");
+    expect(w.deadline("2027-04-19T23:00:00Z", chicago, today)).toBe("Mon, 6:00 pm");
+    expect(w.deadline("2027-04-15T23:00:00Z", chicago, today)).toBe("6:00 pm today");
+    expect(w.deadline("2027-05-03T23:00:00Z", chicago, today)).toBe("Mon, May 3, 6:00 pm");
+    expect(w.dayAt("2027-04-16T02:00:00Z", chicago)).toBe(today);
+    expect(w.clock(0)).toBe("12:00 am");
+    expect(w.clock(12 * 60 + 5)).toBe("12:05 pm");
+  });
+
+  it("opening hours in as few words as possible", () => {
+    const open = (days: number[], opens: number, closes: number) =>
+      days.map((weekday) => ({ weekday, opens: opens * 60, closes: closes * 60 }));
+    expect(w.openingHours(open([0, 3, 4, 5, 6], 8, 15))).toEqual(["Wed to Sun, 8:00 am to 3:00 pm"]);
+    expect(w.openingHours([...open([1, 2, 3, 4, 5], 7, 16), ...open([6, 0], 8, 15)])).toEqual([
+      "Mon to Fri, 7:00 am to 4:00 pm",
+      "Sat and Sun, 8:00 am to 3:00 pm",
+    ]);
+    expect(w.openingHours(open([0, 1, 2, 3, 4, 5, 6], 8, 15))).toEqual(["Every day, 8:00 am to 3:00 pm"]);
+    expect(w.openingHours([...open([1, 3], 8, 12), ...open([1], 14, 18)])).toEqual([
+      "Mon, 8:00 am to 12:00 pm and 2:00 pm to 6:00 pm",
+      "Wed, 8:00 am to 12:00 pm",
+    ]);
+    expect(w.openingHours([])).toEqual([]);
+  });
+});
+
+describe("amounts and lists", () => {
+  it("money", () => {
+    expect(w.usd(1933)).toBe("$19.33");
+    expect(w.usd(-300)).toBe("−$3.00");
+    expect(w.usd(123_456_7)).toBe("$12,345.67");
+    expect(w.price(2200)).toBe("$22");
+    expect(w.price(2250)).toBe("$22.50");
+    expect(w.dollars(1007.13)).toBe("$1,007");
+    expect(w.dollars(-88)).toBe("−$88");
+    expect(w.percent(150)).toBe("1.5%");
+  });
+
+  it("counts, lists and names", () => {
+    expect(w.count(1, "bag")).toBe("1 bag");
+    expect(w.count(1200, "bag")).toBe("1,200 bags");
+    expect(w.list(["a"])).toBe("a");
+    expect(w.list(["a", "b", "c"])).toBe("a, b and c");
+    expect(w.shortName("Dana Kim")).toBe("Dana K.");
+    expect(w.shortName("Prince")).toBe("Prince");
+    expect(w.firstName(" Dana Kim ")).toBe("Dana");
+    expect(w.sentence("jasmine, peach")).toBe("Jasmine, peach");
+  });
+
+  it("weights and distances", () => {
+    expect(w.weight(340)).toBe("12 oz");
+    expect(w.weight(907)).toBe("2 lb");
+    expect(w.weight(2268)).toBe("5 lb");
+    expect(w.miles(0.02)).toBe("0.1 mi");
+    expect(w.miles(12.3)).toBe("12 mi");
+  });
+
+  it("words from a list, and a key we do not know stays readable", () => {
+    expect(w.grind("french_press")).toBe("French press");
+    expect(w.grind("turkish")).toBe("turkish");
+    expect(w.taste("bold_dark")).toBe("Bold and dark");
+  });
+});

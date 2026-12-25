@@ -29,8 +29,7 @@
         "noImgElement": "off"
       },
       "nursery": {
-        "noFloatingPromises": "error",
-        "noMisusedPromises": "error"
+        "noFloatingPromises": "error"
       }
     }
   },

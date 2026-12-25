@@ -1,0 +1,82 @@
+import { createHash } from "node:crypto";
+import type { App } from "@hereabouts/backend";
+import { type AnswerOf, type EndpointSpec, ErrorResponse } from "@hereabouts/contracts";
+import { Refused } from "@hereabouts/core";
+import type { FastifyInstance, FastifyReply, FastifyRequest } from "fastify";
+import type { z } from "zod";
+import { type Entered, enter } from "./door";
+
+type Parsed<E, K extends string> = E extends { readonly [P in K]: infer S extends z.ZodType }
+  ? z.output<S>
+  : undefined;
+
+export interface Call<E extends EndpointSpec> extends Entered {
+  readonly params: Parsed<E, "params">;
+  readonly query: Parsed<E, "query">;
+  readonly body: Parsed<E, "body">;
+  readonly request: FastifyRequest;
+  readonly reply: FastifyReply;
+}
+
+/** Every endpoint that is open. The tests send a stranger to each of them. */
+export type Opened = EndpointSpec[];
+
+/**
+ * Opens one endpoint. What comes in is checked with its schema, the door is watched, what goes out holds only what
+ * the schema names. A call that creates something is done once for each `Idempotency-Key`.
+ */
+export function opener(server: FastifyInstance, app: App, opened: Opened) {
+  return function open<const E extends EndpointSpec>(
+    spec: E,
+    handle: (call: Call<E>) => Promise<AnswerOf<E>>,
+  ) {
+    opened.push(spec);
+    server.route({
+      method: spec.method,
+      url: spec.path,
+      schema: {
+        operationId: spec.id,
+        summary: spec.what,
+        tags: [spec.path.split("/")[2] ?? "ops"],
+        ...(spec.params ? { params: spec.params } : {}),
+        ...(spec.query ? { querystring: spec.query } : {}),
+        ...(spec.body ? { body: spec.body } : {}),
+        response: { 200: spec.answer, "4xx": ErrorResponse, "5xx": ErrorResponse },
+      },
+      handler: async (request, reply) => {
+        const entered = await enter(app, spec.door, request);
+        const call = {
+          ...entered,
+          params: request.params,
+          query: request.query,
+          body: request.body,
+          request,
+          reply,
+        } as unknown as Call<E>;
+        if (!spec.once) return handle(call);
+
+        const key = request.headers["idempotency-key"];
+        if (typeof key !== "string" || key.length < 8 || key.length > 200) {
+          throw new Refused("invalid_request", { field: "idempotency-key" });
+        }
+        const actor = entered.me?.userId ?? request.cookies.hb_browser ?? "guest";
+        const hash = createHash("sha256")
+          .update(JSON.stringify([spec.id, request.params ?? null, request.body ?? null]))
+          .digest("hex");
+        const begun = await app.onceStore.begin(key, actor, hash, app.clock.now());
+        if (begun.state === "done") return begun.answer as AnswerOf<E>;
+        if (begun.state === "busy") throw new Refused("changed_meanwhile", { why: "still_working" });
+        if (begun.state === "other") throw new Refused("invalid_request", { field: "idempotency-key" });
+        try {
+          const answer = await handle(call);
+          await app.onceStore.finish(key, answer);
+          return answer;
+        } catch (error) {
+          await app.onceStore.forget(key);
+          throw error;
+        }
+      },
+    });
+  };
+}
+export type Open = ReturnType<typeof opener>;

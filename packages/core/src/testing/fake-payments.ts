@@ -2,6 +2,7 @@ import { HelperSilent } from "../ports/helper-silent";
 import {
   type CardSeen,
   NotSigned,
+  type PaymentAbout,
   type PaymentGateway,
   type PaymentNews,
   type PaymentState,
@@ -11,7 +12,7 @@ import type { Cents } from "../shared/money";
 type State = PaymentState["status"];
 interface Payment {
   readonly id: string;
-  about: Readonly<Record<string, string>>;
+  about: PaymentAbout;
   amount: Cents;
   state: State;
   because?: PaymentState["declinedBecause"];
@@ -37,6 +38,7 @@ const CLOSED_CARD = "4000000000005126";
  */
 export class FakePayments implements PaymentGateway {
   readonly browserKey = "pk_test_fake";
+  scriptUrl = "/test/stripe.js";
   /** It does not answer. */
   silent = false;
   onNews: (news: PaymentNews) => void | Promise<void> = () => {};
@@ -61,7 +63,7 @@ export class FakePayments implements PaymentGateway {
       return this.state(existing.id);
     const payment: Payment = existing ?? {
       id: `pi_${++this.count}`,
-      about: p.about as Record<string, string>,
+      about: p.about,
       amount: p.amount,
       state: rule.state,
       card,
@@ -83,6 +85,7 @@ export class FakePayments implements PaymentGateway {
     if (!p) throw new Error(`No payment ${paymentId}`);
     return {
       paymentId: p.id,
+      about: p.about,
       status: p.state,
       card: p.card,
       ...(p.state === "bank_asks" ? { browserSecret: `${p.id}_secret` } : {}),
@@ -112,7 +115,7 @@ export class FakePayments implements PaymentGateway {
     const before = this.refunds.find((x) => x.key === r.key);
     if (before) return { id: before.id, status: "sent" as const };
     const p = this.payments.get(r.paymentId);
-    if (!p || p.state !== "paid") throw new Error(`Payment ${r.paymentId} cannot be refunded`);
+    if (p?.state !== "paid") throw new Error(`Payment ${r.paymentId} cannot be refunded`);
     if (p.refunded + r.amount > p.amount)
       throw new Error("Refund is greater than what is left of the payment");
     p.refunded += r.amount;

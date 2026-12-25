@@ -77,7 +77,13 @@ export function makeSignIn(settings: SignInSettings, events: SignInEvents) {
     },
     session: {
       modelName: "auth_session",
-      fields: { userId: "user_id", expiresAt: "expires_at", ipAddress: "ip_address", userAgent: "user_agent", ...times },
+      fields: {
+        userId: "user_id",
+        expiresAt: "expires_at",
+        ipAddress: "ip_address",
+        userAgent: "user_agent",
+        ...times,
+      },
       expiresIn: 90 * DAY,
       updateAge: DAY,
     },

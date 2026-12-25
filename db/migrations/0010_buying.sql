@@ -10,6 +10,9 @@ alter table checkout
   -- What the customer asked for: sizes, pickup or box, name, address. The server prices it again before the
   -- card is charged. Emptied when the checkout is paid or over, because the orders hold what counts.
   add column wish      jsonb,
+  -- "Paid with Visa ending 6411"
+  add column card_brand  text,
+  add column card_last4  text check (card_last4 ~ '^[0-9]{4}$'),
   -- Cards that were refused. After five of them we stop (docs/JOBS_AND_MESSAGES.md, part 6).
   add column declines  integer not null default 0 check (declines >= 0);
 

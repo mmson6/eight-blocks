@@ -1,0 +1,301 @@
+import { createDatabase, type Database, type DB, openRoastsAhead, type Scoped } from "@hereabouts/adapters";
+import type { Clock } from "@hereabouts/core";
+import type { Insertable } from "kysely";
+import { NEIGHBORHOODS, type SampleShop } from "./samples";
+
+export interface PersonInWorld {
+  readonly id: string;
+  readonly email: string;
+  readonly name: string;
+}
+
+export interface ShopInWorld {
+  readonly id: string;
+  readonly slug: string;
+  readonly name: string;
+  readonly listingId: string;
+  /** By the key of the sample: the coffee, and its sizes by label. */
+  readonly coffees: Readonly<
+    Record<string, { readonly id: string; readonly slug: string; readonly sizes: Record<string, string> }>
+  >;
+}
+
+const slugOf = (name: string): string =>
+  name
+    .normalize("NFD")
+    .replace(/\p{M}/gu, "")
+    .toLowerCase()
+    .replace(/[^a-z0-9]+/g, "-")
+    .replace(/^-|-$/g, "");
+
+/**
+ * Makes shops, coffees and people for a test, written as the owner of the tables, the way a seed is. What a
+ * person would do on a page (order, hand over, claim) a test does through the API instead.
+ */
+export class World {
+  readonly db: Database;
+  private count = 0;
+
+  constructor(
+    ownerUrl: string,
+    private readonly clock: Clock,
+  ) {
+    this.db = createDatabase(ownerUrl, { connections: 2 });
+  }
+
+  close(): Promise<void> {
+    return this.db.destroy();
+  }
+
+  async market(slug = "chicago") {
+    return this.db.selectFrom("market").selectAll().where("slug", "=", slug).executeTakeFirstOrThrow();
+  }
+
+  /** The city areas, once. */
+  async areas(): Promise<ReadonlyMap<string, string>> {
+    const market = await this.market();
+    await this.db
+      .insertInto("neighborhood")
+      .values(
+        NEIGHBORHOODS.map((n) => ({
+          market_id: market.id,
+          slug: n.slug,
+          name: n.name,
+          kind: "city_area" as const,
+          center_lat: n.at[0],
+          center_lng: n.at[1],
+        })),
+      )
+      .onConflict((c) => c.doNothing())
+      .execute();
+    const rows = await this.db.selectFrom("neighborhood").select(["id", "slug"]).execute();
+    const bySlug = new Map(rows.map((r) => [r.slug, r.id]));
+    await this.db
+      .insertInto("postal_area")
+      .values(
+        NEIGHBORHOODS.map((n) => ({
+          postal_code: n.zip,
+          city: "Chicago",
+          region: "IL",
+          lat: n.at[0],
+          lng: n.at[1],
+          neighborhood_id: bySlug.get(n.slug) ?? null,
+        })),
+      )
+      .onConflict((c) => c.doNothing())
+      .execute();
+    return bySlug;
+  }
+
+  async person(o: { readonly email?: string; readonly name?: string } = {}): Promise<PersonInWorld> {
+    const n = ++this.count;
+    const person = {
+      id: `user_${n}_${Math.random().toString(36).slice(2, 8)}`,
+      email: o.email ?? `person${n}@example.com`,
+      name: o.name ?? `Person ${n}`,
+    };
+    await this.db
+      .insertInto("auth_user")
+      .values({ ...person, email_verified: true })
+      .execute();
+    return person;
+  }
+
+  async member(shop: ShopInWorld, person: PersonInWorld, role: "owner" | "manager" | "staff" | "accountant") {
+    await this.db
+      .insertInto("roastery_member")
+      .values({ roastery_id: shop.id, user_id: person.id, role })
+      .execute();
+  }
+
+  /** An open shop with its coffees, hours and roast days, like the samples of the designs. */
+  async shop(
+    sample: SampleShop,
+    o: {
+      readonly plan?: "standard" | "partner" | "friend_trial";
+      readonly change?: Partial<Insertable<DB["roastery"]>>;
+      /** For a second copy of the same sample. */
+      readonly as?: string;
+    } = {},
+  ): Promise<ShopInWorld> {
+    const market = await this.market();
+    const areas = await this.areas();
+    const slug = o.as ?? sample.slug;
+    const roastery = await this.db
+      .insertInto("roastery")
+      .values({
+        market_id: market.id,
+        timezone: market.timezone,
+        slug,
+        name: sample.name,
+        legal_name: sample.legalName,
+        legal_address: `${sample.street}, Chicago, IL ${sample.postalCode}`,
+        story: sample.story,
+        link_name: o.as ? slugOf(o.as).replaceAll("-", "") : sample.linkName,
+        pickup_enabled: true,
+        ships: true,
+        free_shipping_threshold_cents: sample.freeShippingFrom,
+        status: "onboarding",
+        payouts_enabled: true,
+        accepts_orders: true,
+        stripe_account_id: `acct_${slug}`,
+        claimed_at: this.clock.now(),
+        ...o.change,
+      })
+      .returning("id")
+      .executeTakeFirstOrThrow();
+    const listing = await this.db
+      .insertInto("listing")
+      .values({
+        market_id: market.id,
+        slug,
+        name: sample.name,
+        status: "orderable",
+        roastery_id: roastery.id,
+        street: sample.street,
+        city: "Chicago",
+        region: "IL",
+        postal_code: sample.postalCode,
+        lat: sample.at[0],
+        lng: sample.at[1],
+        phone: sample.phone,
+        neighborhood_id: areas.get(sample.neighborhood) ?? null,
+      })
+      .returning("id")
+      .executeTakeFirstOrThrow();
+    await this.db
+      .insertInto("pickup_window")
+      .values(
+        sample.hours.map((h) => ({
+          roastery_id: roastery.id,
+          weekday: h.weekday,
+          opens_local: h.opens,
+          closes_local: h.closes,
+        })),
+      )
+      .execute();
+    await this.db
+      .insertInto("shipping_estimate")
+      .values(
+        (
+          [
+            [907, 550],
+            [2268, 890],
+            [4536, 1240],
+          ] as const
+        ).map(([up_to_grams, price_cents]) => ({
+          roastery_id: roastery.id,
+          up_to_grams,
+          price_cents,
+          days_min: 2,
+          days_max: 3,
+          looked_up_on: "2027-04-11" as DB["shipping_estimate"]["looked_up_on"],
+        })),
+      )
+      .execute();
+    if (o.plan && o.plan !== "standard") {
+      const plan = await this.db
+        .selectFrom("fee_plan")
+        .select("id")
+        .where("code", "=", o.plan)
+        .executeTakeFirstOrThrow();
+      await this.db
+        .insertInto("roastery_fee_assignment")
+        .values({
+          roastery_id: roastery.id,
+          fee_plan_id: plan.id,
+          starts_at: new Date("2027-01-01T00:00:00Z"),
+        })
+        .execute();
+    }
+
+    const rhythms = new Map<number, string>();
+    for (const r of sample.roasts) {
+      const row = await this.db
+        .insertInto("roast_schedule")
+        .values({
+          roastery_id: roastery.id,
+          weekday: r.weekday,
+          cutoff_local: r.closes,
+          cutoff_days_before: r.daysBefore,
+          pickup_days_after: r.pickupAfter,
+          pickup_from_local: r.pickupFrom,
+          boxes_leave_days_after: r.boxesAfter,
+          max_bags: r.maxBags ?? null,
+        })
+        .returning("id")
+        .executeTakeFirstOrThrow();
+      rhythms.set(r.weekday, row.id);
+    }
+
+    const coffees: Record<string, { id: string; slug: string; sizes: Record<string, string> }> = {};
+    for (const [i, c] of sample.coffees.entries()) {
+      const product = await this.db
+        .insertInto("product")
+        .values({
+          roastery_id: roastery.id,
+          slug: slugOf(c.name),
+          name: c.name,
+          status: "published",
+          flavor_family: c.taste,
+          roast_level: c.roast,
+          tasting_notes: [...c.notes],
+          origin: c.origin ?? null,
+          producer: c.producer ?? null,
+          process: c.process ?? null,
+          variety: c.variety ?? null,
+          grown_at: c.grownAt ?? null,
+          is_decaf: c.decaf ?? false,
+          best_from_day: c.best?.[0] ?? null,
+          best_until_day: c.best?.[1] ?? null,
+          sort_order: i,
+        })
+        .returning(["id", "slug"])
+        .executeTakeFirstOrThrow();
+      const sizes: Record<string, string> = {};
+      const wanted = [
+        { label: "12 oz", grams: 340, cents: c.cents },
+        ...(c.twoPounds ? [{ label: "2 lb", grams: 907, cents: c.twoPounds }] : []),
+      ];
+      for (const [n, s] of wanted.entries()) {
+        const row = await this.db
+          .insertInto("product_variant")
+          .values({
+            product_id: product.id,
+            size_label: s.label,
+            grams: s.grams,
+            price_cents: s.cents,
+            grinds: ["whole_bean", "drip", "espresso", "french_press"],
+            sort_order: n,
+            ...(c.ready && n === 0
+              ? {
+                  ready_quantity: c.ready.bags,
+                  ready_roasted_on: c.ready.on as DB["shipping_estimate"]["looked_up_on"],
+                }
+              : {}),
+          })
+          .returning("id")
+          .executeTakeFirstOrThrow();
+        sizes[s.label] = row.id;
+      }
+      await this.db
+        .insertInto("product_photo")
+        .values({ product_id: product.id, file_key: `demo/${c.key}.jpg`, alt: `Bag of ${c.name}` })
+        .execute();
+      const on = c.days.flatMap((d) => rhythms.get(d) ?? []);
+      if (on.length > 0) {
+        await this.db
+          .insertInto("product_roast_day")
+          .values(on.map((roast_schedule_id) => ({ product_id: product.id, roast_schedule_id })))
+          .execute();
+      }
+      coffees[c.key] = { ...product, sizes };
+    }
+
+    await this.db.updateTable("roastery").set({ status: "active" }).where("id", "=", roastery.id).execute();
+    await this.db
+      .transaction()
+      .execute((trx) => openRoastsAhead(trx as Scoped, this.clock.now(), roastery.id));
+    return { id: roastery.id, slug, name: sample.name, listingId: listing.id, coffees };
+  }
+}
