@@ -1,6 +1,10 @@
 export { type Actor, type Scoped, withActor } from "./postgres/actor";
-export { createDatabase, type Database, pingDatabase } from "./postgres/database";
+export { type CreateDatabaseOptions, createDatabase, type Database, pingDatabase } from "./postgres/database";
 export { makePostgresFeePlanReader } from "./postgres/fee-plan-reader";
+export { loadMenu, loadShops, type MenuFilter } from "./postgres/menu";
 export { type MigrateOptions, type MigrateResult, migrate } from "./postgres/migrate";
+export { asSystem } from "./postgres/roles";
 export type { DB } from "./postgres/schema";
+export { makePostgresUnit, type UnitDeps } from "./postgres/unit";
+export { systemSecrets } from "./secrets";
 export { systemClock } from "./system-clock";

@@ -1,0 +1,443 @@
+import { orderPaid, shopGets } from "../books/entries";
+import { CHOICES, whenSilent } from "../orders/choices";
+import { applyAction } from "../orders/transitions";
+import { orWithout } from "../ports/helper-silent";
+import type { PaymentGateway, PaymentState } from "../ports/payment-gateway";
+import type { Secrets } from "../ports/secrets";
+import type { Address, ShippingLabels } from "../ports/shipping-labels";
+import type { UnitOfWork } from "../ports/unit-of-work";
+import type { Clock } from "../shared/clock";
+import { localTime } from "../shared/local-time";
+import { cents } from "../shared/money";
+import { NotFound, Refused } from "../shared/refused";
+import { SYSTEM } from "../shared/who";
+import type { MenuCoffee } from "./menu";
+import { type HistoryAt, type PricedBag, type PricedOrder, priceBag, type ShopWish } from "./price-bag";
+import type { CameFrom, CheckoutRecord, CheckoutWish, OrderRecord, Person, SeenBefore, Tx } from "./tx";
+
+// From the bag to a paid order (docs/FLOWS.md, part 2). The browser is never believed: the server prices the
+// bag when it opens, when the checkout starts, and once more before the card is charged. Only what Stripe
+// itself tells our server makes a checkout paid.
+
+/** Cards that were refused for one checkout (docs/JOBS_AND_MESSAGES.md, part 6). */
+const MOST_DECLINES = 5;
+/** A checkout that nobody finishes is closed after this many minutes. */
+export const UNFINISHED_AFTER_MINUTES = 30;
+
+interface Looked {
+  readonly person: Person;
+  readonly cameFrom: CameFrom;
+  readonly card?: string | null;
+  readonly addressHash?: string | null;
+  /** This checkout does not count as an earlier one. */
+  readonly without?: string;
+  readonly postage?: Readonly<Record<string, number>>;
+}
+
+/** Everything `priceBag` wants to know, read in one go. */
+async function price(
+  tx: Tx,
+  now: Date,
+  wish: { readonly lines: CheckoutWish["lines"]; readonly shops: readonly ShopWish[] },
+  seen: Looked,
+): Promise<PricedBag> {
+  const menu = await tx.shopping.menu(wish.lines.map((l) => l.variantId));
+  const shops = [...new Map(menu.map((c) => [c.shop.id, c.shop])).values()];
+  const shopIds = shops.map((s) => s.id);
+  const known = await tx.shopping.history(shopIds, seen.person, {
+    card: seen.card ?? null,
+    addressHash: seen.addressHash ?? null,
+    ...(seen.without ? { without: seen.without } : {}),
+  });
+  const plans = await tx.shopping.plans(shopIds);
+  const noDiscount = await tx.shopping.isOff("first_order_discount");
+  const rules = await tx.shopping.discountRules([...new Set(shops.map((s) => s.market.id))], now);
+  const market = shops[0]?.market;
+  const cardRate = market ? await tx.shopping.cardRate(market.id) : { rateBps: 0, fixed: cents(0) };
+  return priceBag(wish.lines, wish.shops, {
+    now,
+    menu,
+    history: (id) => historyAt(known.get(id), seen.cameFrom[id] !== undefined),
+    plans: (id) => plans.get(id) ?? { plans: [], assignments: [] },
+    discountFor: (shop) => (noDiscount ? null : (rules.get(shop.market.id) ?? null)),
+    taxRates: await tx.shopping.taxRates([...new Set(shops.map((s) => s.region))]),
+    cardRate,
+    mailHolidays: await tx.shopping.mailHolidays(localTime(now, shops[0]?.timeZone ?? "UTC").day),
+    exactPostage: new Map(Object.entries(seen.postage ?? {}).map(([id, amount]) => [id, cents(amount)])),
+  });
+}
+
+/** Who brought them is decided once. Until then a shop's own link or code in this browser counts. */
+function historyAt(known: SeenBefore | undefined, cameThroughTheShop: boolean): HistoryAt {
+  return {
+    acquisition: known?.broughtBy ?? (cameThroughTheShop ? "roastery" : "platform"),
+    orderSeq: known?.ordered ? "repeat" : "first",
+    hadDiscount: known?.hadDiscount ?? false,
+  };
+}
+
+export interface LookAtBagInput {
+  readonly person: Person;
+  readonly cameFrom: CameFrom;
+  readonly lines: CheckoutWish["lines"];
+  readonly shops: readonly ShopWish[];
+}
+
+export type LookAtBag = (input: LookAtBagInput) => Promise<PricedBag>;
+
+export function makeLookAtBag({
+  unit,
+  clock,
+}: {
+  readonly unit: UnitOfWork<Tx>;
+  readonly clock: Clock;
+}): LookAtBag {
+  return ({ lines, shops, ...seen }) =>
+    unit.run(SYSTEM, (tx) => price(tx, clock.now(), { lines, shops }, seen));
+}
+
+export interface StartCheckoutInput extends LookAtBagInput {
+  readonly name: string;
+  readonly address: CheckoutWish["address"];
+  /** The customer went back and started again: the first checkout is closed. */
+  readonly insteadOf: string | null;
+}
+
+export interface CheckoutStarted {
+  readonly checkoutId: string;
+  readonly bag: PricedBag;
+}
+
+export type StartCheckout = (input: StartCheckoutInput) => Promise<CheckoutStarted>;
+
+export interface StartCheckoutDeps {
+  readonly unit: UnitOfWork<Tx>;
+  readonly clock: Clock;
+  readonly labels: ShippingLabels;
+  readonly secrets: Secrets;
+}
+
+export function makeStartCheckout({ unit, clock, labels, secrets }: StartCheckoutDeps): StartCheckout {
+  return async (input) => {
+    const now = clock.now();
+    const { person, cameFrom, lines, shops, name, address } = input;
+    if (!person.userId && !person.email) throw new Refused("invalid_request", { field: "email" });
+
+    const first = await unit.run(SYSTEM, (tx) => price(tx, now, { lines, shops }, { person, cameFrom }));
+    refuseWhatCannotBeBought(first);
+    const boxes = first.orders.filter((o) => o.get === "shipping");
+    let postage: Record<string, number> = {};
+    if (boxes.length > 0) {
+      if (!address) throw new Refused("invalid_request", { field: "address" });
+      await refuseBadAddress(labels, address, boxes);
+      postage = await askForPostage(labels, address, boxes);
+    }
+
+    const addressHash = address ? addressKey(secrets, address) : null;
+    const wish: CheckoutWish = { lines, shops, name, address, cameFrom, postage };
+    return unit.run(SYSTEM, async (tx) => {
+      if (await tx.shopping.isOff("take_orders")) throw new Refused("closed_for_a_moment");
+      if (await tx.shopping.isStopped(person)) throw new Refused("not_yours", { why: "account_stopped" });
+      if (input.insteadOf) await closeOne(tx, input.insteadOf, now);
+      const bag = await price(tx, now, wish, { person, cameFrom, addressHash, postage });
+      const currency = bag.orders[0]?.shop.market.currency ?? "USD";
+      const { id } = await tx.checkouts.start({ person, currency, wish, at: now });
+      await tx.checkouts.writeDrafts(id, bag.orders, wish, addressHash);
+      return { checkoutId: id, bag };
+    });
+  };
+}
+
+/** The same address, however it was typed: "2718 W. Palmer St" and "2718 w palmer st". */
+export const addressKey = (secrets: Secrets, a: Address): string =>
+  secrets.fingerprint(
+    [a.street, a.unit ?? "", a.city, a.region, a.postalCode.slice(0, 5)]
+      .map((part) => part.toLowerCase().replace(/[^a-z0-9]+/g, ""))
+      .join("|"),
+  );
+
+function refuseWhatCannotBeBought(bag: PricedBag): void {
+  if (bag.lines.length === 0) throw new Refused("invalid_request", { field: "lines" });
+  const stuck = bag.lines.find((l) => l.problem !== null);
+  if (!stuck) return;
+  throw new Refused(stuck.problem === "shop_paused" ? "shop_paused" : "sold_out", {
+    variantId: stuck.wish.variantId,
+    problem: stuck.problem,
+  });
+}
+
+async function refuseBadAddress(
+  labels: ShippingLabels,
+  address: NonNullable<CheckoutWish["address"]>,
+  boxes: readonly PricedOrder[],
+): Promise<void> {
+  const notThere = boxes.filter((o) => !o.shop.market.shipsTo.includes(address.region.toUpperCase()));
+  if (notThere.length > 0) {
+    throw new Refused("does_not_ship_there", {
+      region: address.region.toUpperCase(),
+      roasteryIds: notThere.map((o) => o.shop.id),
+    });
+  }
+  if (address.overruled) return;
+  const answer = await orWithout(() => labels.checkAddress(address), { says: "nothing" } as const);
+  if (answer.says !== "fine" && answer.says !== "nothing") {
+    throw new Refused("address_unclear", { ...answer });
+  }
+}
+
+/** The exact price of each label. If the service is silent, the price on the page counts. */
+async function askForPostage(
+  labels: ShippingLabels,
+  to: Address,
+  boxes: readonly PricedOrder[],
+): Promise<Record<string, number>> {
+  const prices: Record<string, number> = {};
+  for (const box of boxes) {
+    const answer = await orWithout(
+      () => labels.price({ from: addressOf(box.shop), to, grams: box.grams }),
+      null,
+    );
+    if (answer) prices[box.shop.id] = answer.price;
+  }
+  return prices;
+}
+
+export const addressOf = (shop: MenuCoffee["shop"]): Address => ({
+  recipient: shop.name,
+  street: shop.street ?? "",
+  unit: null,
+  city: shop.town ?? "",
+  region: shop.region,
+  postalCode: shop.postalCode ?? "",
+});
+
+export interface PayInput {
+  readonly checkoutId: string;
+  /** What the card fields gave us. The numbers themselves never reach our server. */
+  readonly cardToken: string;
+  /** The amount on the button. A higher one is never charged without asking. */
+  readonly total: number;
+  readonly returnUrl: string;
+}
+
+export type PayAnswer =
+  | { readonly status: "paid" | "working" }
+  | { readonly status: "bank_asks"; readonly browserSecret: string }
+  | { readonly status: "declined"; readonly because: string; readonly triesLeft: number }
+  /** Nothing was charged. The bag as it is now, and what is different. */
+  | { readonly status: "changed"; readonly why: "roast" | "total" | "sold_out"; readonly bag: PricedBag };
+
+export type Pay = (input: PayInput) => Promise<PayAnswer>;
+
+export interface PayDeps {
+  readonly unit: UnitOfWork<Tx>;
+  readonly clock: Clock;
+  readonly payments: PaymentGateway;
+  readonly secrets: Secrets;
+  readonly settlePayment: SettlePayment;
+}
+
+export function makePay({ unit, clock, payments, secrets, settlePayment }: PayDeps): Pay {
+  return async ({ checkoutId, cardToken, total, returnUrl }) => {
+    const card = await payments.look(cardToken);
+    const now = clock.now();
+
+    type Ready = { readonly checkout: CheckoutRecord; readonly bag: PricedBag };
+    const looked = await unit.run(SYSTEM, async (tx): Promise<Ready | PayAnswer> => {
+      const checkout = await tx.checkouts.get(checkoutId);
+      if (checkout.status === "paid") return { status: "paid" };
+      if (checkout.status !== "open") throw new Refused("code_ended", { what: "checkout" });
+      if (checkout.declines >= MOST_DECLINES) throw new Refused("too_often");
+      if (await tx.shopping.isOff("take_payments")) throw new Refused("closed_for_a_moment");
+      if (await tx.shopping.isStopped(checkout.person)) {
+        throw new Refused("not_yours", { why: "account_stopped" });
+      }
+
+      const drafts = await tx.orders.ofCheckout(checkoutId);
+      await tx.shopping.lockRoasts(drafts.flatMap((o) => (o.roastId ? [o.roastId] : [])));
+      const { wish } = checkout;
+      const addressHash = wish.address ? addressKey(secrets, wish.address) : null;
+      const seen = { ...checkout, ...wish, addressHash, card: card.fingerprint, without: checkoutId };
+      let bag = await price(tx, now, wish, seen);
+      const changed = whatChanged(drafts, bag, total);
+      if (!changed) {
+        await tx.checkouts.writeDrafts(checkoutId, bag.orders, wish, addressHash);
+        const redeemed = await tx.checkouts.redeem(checkoutId, checkout.person, {
+          card: card.fingerprint,
+          addressHash,
+        });
+        if (redeemed === "done") {
+          await tx.checkouts.setPayment(checkoutId, { card: card.fingerprint });
+          return { checkout, bag };
+        }
+        // The other window was faster: priced again, now without the discount.
+        bag = await price(tx, now, wish, seen);
+      }
+      await tx.checkouts.writeDrafts(checkoutId, bag.orders, wishAsItIsNow(wish, bag), addressHash);
+      return { status: "changed", why: changed ?? "total", bag };
+    });
+    if ("status" in looked) return looked;
+
+    const { checkout, bag } = looked;
+    const state = await payments.pay({
+      key: `${checkoutId}:${cardToken}`,
+      amount: bag.total,
+      currency: checkout.currency,
+      cardToken,
+      about: { checkoutId },
+      returnUrl,
+      description: bag.orders.map((o) => o.shop.name).join(", "),
+      ...(checkout.paymentId ? { again: checkout.paymentId } : {}),
+    });
+    const declines = checkout.declines + (state.status === "declined" ? 1 : 0);
+    await unit.run(SYSTEM, (tx) =>
+      tx.checkouts.setPayment(checkoutId, { paymentId: state.paymentId, declines }),
+    );
+    return answerTo(state, declines, settlePayment);
+  };
+}
+
+async function answerTo(state: PaymentState, declines: number, settle: SettlePayment): Promise<PayAnswer> {
+  switch (state.status) {
+    case "paid":
+      // The same way as the message from Stripe. Whichever comes first does the work, the other finds it done.
+      await settle(state.paymentId);
+      return { status: "paid" };
+    case "bank_asks":
+      return { status: "bank_asks", browserSecret: state.browserSecret ?? "" };
+    case "declined":
+      return {
+        status: "declined",
+        because: state.declinedBecause ?? "ask_the_bank",
+        triesLeft: Math.max(0, MOST_DECLINES - declines),
+      };
+    case "working":
+      return { status: "working" };
+  }
+}
+
+/** Is it still what stood on the page? A lower total is simply charged, a higher one is asked about. */
+function whatChanged(
+  drafts: readonly OrderRecord[],
+  bag: PricedBag,
+  total: number,
+): "roast" | "total" | "sold_out" | null {
+  if (bag.lines.some((l) => l.problem !== null || l.changed.some((c) => c.what === "fewer")))
+    return "sold_out";
+  if (bag.orders.length !== drafts.length) return "roast";
+  const sameDays = bag.orders.every((o) =>
+    drafts.some((d) => d.shop.id === o.shop.id && d.roastOn === o.roastOn && d.coffee >= 0),
+  );
+  if (!sameDays) return "roast";
+  return bag.total > total ? "total" : null;
+}
+
+/** From now on the customer has seen the new dates and prices. */
+function wishAsItIsNow(wish: CheckoutWish, bag: PricedBag): CheckoutWish {
+  return {
+    ...wish,
+    lines: bag.lines.map((l) => ({
+      ...l.wish,
+      grind: l.grind,
+      quantity: l.quantity,
+      saw: {
+        priceCents: l.price,
+        day: l.take === null ? null : l.take.from === "shelf" ? l.take.roastedOn : l.take.roast.roastOn,
+      },
+    })),
+  };
+}
+
+/** Asks Stripe how a payment stands, and writes down what follows from it. Any number of times. */
+export type SettlePayment = (paymentId: string) => Promise<void>;
+
+export interface SettleDeps {
+  readonly unit: UnitOfWork<Tx>;
+  readonly clock: Clock;
+  readonly payments: Pick<PaymentGateway, "state">;
+}
+
+export function makeSettlePayment({ unit, clock, payments }: SettleDeps): SettlePayment {
+  return async (paymentId) => {
+    const state = await payments.state(paymentId);
+    if (state.status !== "paid") return;
+    await unit.run(SYSTEM, async (tx) => {
+      const checkoutId = await tx.checkouts.byPayment(paymentId);
+      if (!checkoutId) throw new NotFound("payment");
+      const checkout = await tx.checkouts.get(checkoutId);
+      if (checkout.status === "paid") return;
+      const now = clock.now();
+      const orders = await tx.orders.ofCheckout(checkoutId);
+      await tx.shopping.lockRoasts(orders.flatMap((o) => (o.roastId ? [o.roastId] : [])));
+      for (const order of orders) await place(tx, order, now);
+      await tx.checkouts.rememberWhoBrought(checkoutId, now);
+      await tx.checkouts.setStatus(checkoutId, "paid", now);
+      await tx.outbox.add({ kind: "email", email: "receipt", about: { checkoutId } });
+    });
+  };
+}
+
+async function place(tx: Tx, draft: OrderRecord, now: Date): Promise<void> {
+  const to = applyAction(draft, "pay", "clock", now);
+  await tx.orders.step(draft, { to, event: "placed", at: now, by: { kind: "system" } });
+  const order: OrderRecord = { ...draft, status: to, statusSince: now, placedAt: now };
+  await tx.orders.owe(order, shopGets(order));
+  await tx.books.write(orderPaid(order), {
+    roasteryId: order.shop.id,
+    checkoutId: order.checkoutId,
+    orderId: order.id,
+    at: now,
+  });
+  await tx.outbox.add({ kind: "email", email: "shop_new_order", about: { orderId: order.id } });
+
+  // Two people paid in the same moment for the last bag. The money is in, so the customer decides.
+  const bagsAreThere = await tx.orders.takeFromShelf(order);
+  if (!bagsAreThere || (await tx.orders.hasNoRoom(order))) {
+    await tx.choices.open(order, {
+      kind: "cannot_make",
+      options: CHOICES.cannot_make.options,
+      withoutAnswer: whenSilent("cannot_make"),
+      answerBy: new Date(now.getTime() + 24 * 3_600_000),
+      at: now,
+    });
+    await tx.outbox.add({ kind: "email", email: "cannot_make", about: { orderId: order.id } });
+  }
+}
+
+/** Every few minutes: checkouts that nobody finished. Stripe is asked first, in case it was paid after all. */
+export type CloseUnfinished = () => Promise<number>;
+
+export function makeCloseUnfinished({
+  unit,
+  clock,
+  payments,
+  settlePayment,
+}: {
+  readonly unit: UnitOfWork<Tx>;
+  readonly clock: Clock;
+  readonly payments: Pick<PaymentGateway, "giveUp">;
+  readonly settlePayment: SettlePayment;
+}): CloseUnfinished {
+  return async () => {
+    const before = new Date(clock.now().getTime() - UNFINISHED_AFTER_MINUTES * 60_000);
+    const old = await unit.run(SYSTEM, (tx) => tx.checkouts.unfinished(before));
+    let closed = 0;
+    for (const { id, paymentId } of old) {
+      if (paymentId && (await payments.giveUp(paymentId)) === "was_paid") {
+        await settlePayment(paymentId);
+        continue;
+      }
+      await unit.run(SYSTEM, (tx) => closeOne(tx, id, clock.now()));
+      closed += 1;
+    }
+    return closed;
+  };
+}
+
+/** The $3.00 can be used again. The drafts stay until the nightly tidying up, because nobody sees them. */
+async function closeOne(tx: Tx, checkoutId: string, now: Date): Promise<void> {
+  const checkout = await tx.checkouts.get(checkoutId);
+  if (checkout.status !== "open") return;
+  await tx.checkouts.giveBackDiscounts(checkoutId, now);
+  await tx.checkouts.setStatus(checkoutId, "expired", now);
+}

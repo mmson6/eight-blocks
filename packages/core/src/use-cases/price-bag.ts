@@ -1,0 +1,254 @@
+import { type Arrival, arrival } from "../orders/arrival";
+import { type LineNow, lineNow, type Take, type Trip, tripsOf, type Wish } from "../orders/bag";
+import { nextOpenDay } from "../orders/hold";
+import { type CardRate, cardFees } from "../pricing/card-fee";
+import { commissionCents, commissionFor } from "../pricing/commission";
+import { type DiscountRule, firstOrderDiscount } from "../pricing/first-order";
+import { orderTax } from "../pricing/order-tax";
+import { boxOf } from "../pricing/parcel";
+import { postageFor } from "../pricing/postage";
+import { type TaxRate, taxRateOn } from "../pricing/tax-rate";
+import type { Acquisition, FeeQuote, OrderSeq, PricingData } from "../pricing/types";
+import { atLocal, localTime } from "../shared/local-time";
+import { type Cents, cents } from "../shared/money";
+import { addDays, nextWorkday, type PlainDate } from "../shared/plain-date";
+import { boxPrice, type MenuCoffee, type MenuShop, type MenuSize, onSaleNow, openDaysOf } from "./menu";
+
+// From the bag in a browser to orders with every amount in them. Pure: the same function prices the bag page,
+// the checkout and the last look before paying, so the three can only differ when something has changed.
+
+/** One line of the bag with what is true about it now. */
+export interface BagLine extends LineNow {
+  readonly wish: Wish;
+  readonly coffee: MenuCoffee | null;
+  readonly size: MenuSize | null;
+}
+
+export interface ShopWish {
+  readonly roasteryId: string;
+  readonly get: "pickup" | "shipping";
+  readonly trips: "one" | "two";
+}
+
+/** What we know about this customer at one shop. */
+export interface HistoryAt {
+  readonly acquisition: Acquisition;
+  readonly orderSeq: OrderSeq;
+  readonly hadDiscount: boolean;
+}
+
+export interface PriceFacts {
+  readonly now: Date;
+  readonly menu: readonly MenuCoffee[];
+  readonly history: (roasteryId: string) => HistoryAt;
+  readonly plans: (roasteryId: string) => PricingData;
+  readonly discountFor: (shop: MenuShop) => DiscountRule | null;
+  readonly taxRates: readonly TaxRate[];
+  readonly cardRate: CardRate;
+  readonly mailHolidays: readonly PlainDate[];
+  /** What the label service says with the address in hand, by shop. Before that: the price on the page. */
+  readonly exactPostage?: ReadonlyMap<string, Cents>;
+}
+
+export interface PricedOrder {
+  readonly shop: MenuShop;
+  /** 1, or 2 for the second of two trips. */
+  readonly part: number;
+  readonly lines: readonly (BagLine & { readonly take: Take })[];
+  readonly get: "pickup" | "shipping";
+  readonly trip: Trip<BagLine & { readonly take: Take }>;
+  readonly roastOn: PlainDate | null;
+  /** When it can be picked up. null for a box. */
+  readonly pickupFrom: Date | null;
+  /** When the box leaves the shop, and when it arrives. */
+  readonly leavesOn: PlainDate | null;
+  readonly arrives: Arrival | null;
+  readonly coffee: Cents;
+  readonly discount: Cents;
+  readonly shipping: Cents;
+  /** Free from here on for the customer. What is missing until then, or null if the shop has no such rule. */
+  readonly untilFreeShipping: Cents | null;
+  readonly tax: Cents;
+  readonly taxRateBps: number;
+  readonly total: Cents;
+  readonly acquisition: Acquisition;
+  readonly orderSeq: OrderSeq;
+  readonly fee: FeeQuote;
+  readonly commission: Cents;
+  readonly cardFee: Cents;
+  readonly grams: number;
+}
+
+export interface PricedBag {
+  readonly lines: readonly BagLine[];
+  readonly orders: readonly PricedOrder[];
+  readonly total: Cents;
+}
+
+/** Every line, looked at again. Lines of the same roast and the same shelf share the room that is left. */
+export function lookAtBag(wishes: readonly Wish[], menu: readonly MenuCoffee[], now: Date): BagLine[] {
+  const wanted = new Map<string, number>();
+  return wishes.map((wish) => {
+    const coffee = menu.find((c) => c.sizes.some((s) => s.variantId === wish.variantId)) ?? null;
+    const size = coffee?.sizes.find((s) => s.variantId === wish.variantId) ?? null;
+    if (!coffee || !size) {
+      const price = cents(wish.saw?.priceCents ?? 0);
+      return {
+        wish,
+        coffee,
+        size,
+        price,
+        grind: wish.grind,
+        quantity: wish.quantity,
+        take: null,
+        problem: "gone",
+        instead: null,
+        changed: [],
+      };
+    }
+    // Two lines with the same size share its shelf. Every coffee of a roast shares the room in it.
+    const shelf = `shelf:${size.variantId}`;
+    const also = new Map(coffee.roasts.map((r) => [r.id, wanted.get(r.id) ?? 0]));
+    also.set("shelf", wanted.get(shelf) ?? 0);
+    const line = lineNow(wish, onSaleNow(coffee, size), now, also);
+    const key = line.take === null ? null : line.take.from === "shelf" ? shelf : line.take.roast.id;
+    if (key) wanted.set(key, (wanted.get(key) ?? 0) + line.quantity);
+    return { wish, coffee, size, ...line };
+  });
+}
+
+export function priceBag(
+  wishes: readonly Wish[],
+  choices: readonly ShopWish[],
+  facts: PriceFacts,
+): PricedBag {
+  const lines = lookAtBag(wishes, facts.menu, facts.now);
+  const buyable = lines.filter(
+    (l): l is BagLine & { take: Take; coffee: MenuCoffee } => l.take !== null && l.coffee !== null,
+  );
+  const shops = [...new Map(buyable.map((l) => [l.coffee.shop.id, l.coffee.shop])).values()];
+
+  const orders = shops.flatMap((shop) => {
+    const choice = choices.find((c) => c.roasteryId === shop.id);
+    const get = howToGetIt(shop, choice?.get);
+    const mine = buyable.filter((l) => l.coffee.shop.id === shop.id);
+    const trips = tripsOf(mine, get === "shipping" ? "one" : (choice?.trips ?? "one"));
+    return trips.map((trip, i) => priceOrder(shop, get, trip, i + 1, facts));
+  });
+
+  const fees = cardFees(
+    facts.cardRate,
+    orders.map((o) => o.total),
+  );
+  return {
+    lines,
+    orders: orders.map((o, i) => ({ ...o, cardFee: fees[i] ?? cents(0) })),
+    total: cents(orders.reduce((sum, o) => sum + o.total, 0)),
+  };
+}
+
+/** What the customer chose, if the shop offers it. */
+export const howToGetIt = (shop: MenuShop, wanted?: "pickup" | "shipping"): "pickup" | "shipping" => {
+  if (wanted === "shipping" && shop.ships) return "shipping";
+  if (wanted === "pickup" && shop.pickup) return "pickup";
+  return shop.pickup ? "pickup" : "shipping";
+};
+
+function priceOrder(
+  shop: MenuShop,
+  get: "pickup" | "shipping",
+  trip: PricedOrder["trip"],
+  part: number,
+  facts: PriceFacts,
+): PricedOrder {
+  const { now } = facts;
+  const coffee = cents(trip.lines.reduce((sum, l) => sum + l.price * l.quantity, 0));
+  const known = facts.history(shop.id);
+  // Two trips are one purchase: only the first of them can be a first order.
+  const orderSeq: OrderSeq = part === 1 ? known.orderSeq : "repeat";
+  const fee = commissionFor(facts.plans(shop.id), { acquisition: known.acquisition, orderSeq, at: now });
+  const commission = commissionCents(fee, coffee);
+  const discount = firstOrderDiscount(facts.discountFor(shop), {
+    coffee,
+    fee: commission,
+    acquisition: known.acquisition,
+    orderSeq,
+    hadItBefore: known.hadDiscount,
+  });
+
+  const grams = boxOf(trip.lines.map((l) => ({ grams: l.size?.grams ?? 340, quantity: l.quantity }))).grams;
+  const box = get === "shipping" ? boxPrice(shop, grams) : null;
+  const free = shop.freeShippingFrom !== null && coffee >= shop.freeShippingFrom;
+  const exact = facts.exactPostage?.get(shop.id);
+  const shipping =
+    box === null || free
+      ? cents(0)
+      : exact === undefined
+        ? box.price
+        : postageFor(box.price, exact).customerPays;
+
+  const today = localTime(now, shop.timeZone).day;
+  const taxRateBps =
+    taxRateOn(facts.taxRates, { region: shop.region, town: shop.town ?? "" }, "groceries", today) ?? 0;
+  const tax = orderTax({
+    coffee,
+    paidByUs: discount,
+    shipping,
+    pickupOffered: shop.pickup,
+    filedBy: shop.market.taxFiledBy,
+    rateBps: taxRateBps,
+  });
+  const leavesOn = get === "shipping" ? leaves(shop, trip.roast?.boxesLeaveAt ?? null, today, facts) : null;
+
+  return {
+    shop,
+    part,
+    lines: trip.lines,
+    get,
+    trip,
+    roastOn: trip.roast?.roastOn ?? null,
+    pickupFrom: get === "pickup" ? (trip.roast?.pickupFrom ?? opensNext(shop, now)) : null,
+    leavesOn,
+    arrives:
+      leavesOn && box ? arrival(leavesOn, { min: box.daysMin, max: box.daysMax }, facts.mailHolidays) : null,
+    coffee,
+    discount,
+    shipping,
+    untilFreeShipping:
+      get === "shipping" && shop.freeShippingFrom !== null
+        ? cents(Math.max(0, shop.freeShippingFrom - coffee))
+        : null,
+    tax,
+    taxRateBps,
+    total: cents(coffee - discount + shipping + tax),
+    acquisition: known.acquisition,
+    orderSeq,
+    fee,
+    commission,
+    cardFee: cents(0),
+    grams,
+  };
+}
+
+/** The day a box leaves. Bags that are ready go out on the next day on which somebody is in the shop. */
+function leaves(shop: MenuShop, at: Date | null, today: PlainDate, facts: PriceFacts): PlainDate {
+  if (at) return localTime(at, shop.timeZone).day;
+  const tomorrow = addDays(today, 1);
+  const open = openDaysOf(shop);
+  return open.weekdays.length > 0 ? nextOpenDay(tomorrow, open) : nextWorkday(tomorrow, facts.mailHolidays);
+}
+
+/** Now, if the door is open. Otherwise when it opens next. */
+export function opensNext(shop: MenuShop, now: Date): Date {
+  const { day, minutes } = localTime(now, shop.timeZone);
+  const open = openDaysOf(shop);
+  if (open.weekdays.length === 0) return now;
+  for (let on = nextOpenDay(day, open); ; on = nextOpenDay(addDays(on, 1), open)) {
+    const weekdayOf = new Date(`${on}T00:00:00Z`).getUTCDay();
+    const hours = shop.hours.filter((h) => h.weekday === weekdayOf).sort((a, b) => a.opens - b.opens);
+    for (const h of hours) {
+      if (on > day || minutes < h.opens) return atLocal(on, h.opens, shop.timeZone);
+      if (minutes < h.closes) return now;
+    }
+  }
+}

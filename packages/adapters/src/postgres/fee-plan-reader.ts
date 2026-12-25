@@ -1,5 +1,5 @@
-import type { FeePlan, FeePlanReader, FeeRule } from "@hereabouts/core";
-import { withActor } from "./actor";
+import type { FeePlan, FeePlanReader, FeeRule, PricingData } from "@hereabouts/core";
+import { type Scoped, withActor } from "./actor";
 import type { Database } from "./database";
 
 /**
@@ -9,41 +9,41 @@ import type { Database } from "./database";
  */
 export function makePostgresFeePlanReader(db: Database): FeePlanReader {
   return {
-    loadPricingData(roasteryId) {
-      return withActor(db, { kind: "system" }, async (trx) => {
-        const planRows = await trx.selectFrom("fee_plan").select(["id", "code"]).execute();
-        const ruleRows = await trx
-          .selectFrom("fee_rule")
-          .select(["id", "fee_plan_id", "acquisition", "order_seq", "rate_bps"])
-          .execute();
-        const assignmentRows = await trx
-          .selectFrom("roastery_fee_assignment")
-          .select(["fee_plan_id", "starts_at", "ends_at"])
-          .where("roastery_id", "=", roasteryId)
-          .execute();
+    loadPricingData: (roasteryId) =>
+      withActor(db, { kind: "system" }, (trx) => readPricingData(trx, roasteryId)),
+  };
+}
 
-        const rulesByPlan = new Map<string, FeeRule[]>();
-        for (const r of ruleRows) {
-          const list = rulesByPlan.get(r.fee_plan_id) ?? [];
-          list.push({ id: r.id, acquisition: r.acquisition, orderSeq: r.order_seq, rateBps: r.rate_bps });
-          rulesByPlan.set(r.fee_plan_id, list);
-        }
+export async function readPricingData(trx: Scoped, roasteryId: string): Promise<PricingData> {
+  const planRows = await trx.selectFrom("fee_plan").select(["id", "code"]).execute();
+  const ruleRows = await trx
+    .selectFrom("fee_rule")
+    .select(["id", "fee_plan_id", "acquisition", "order_seq", "rate_bps"])
+    .execute();
+  const assignmentRows = await trx
+    .selectFrom("roastery_fee_assignment")
+    .select(["fee_plan_id", "starts_at", "ends_at"])
+    .where("roastery_id", "=", roasteryId)
+    .execute();
 
-        const plans: FeePlan[] = planRows.map((p) => ({
-          id: p.id,
-          code: p.code,
-          rules: rulesByPlan.get(p.id) ?? [],
-        }));
+  const rulesByPlan = new Map<string, FeeRule[]>();
+  for (const r of ruleRows) {
+    const list = rulesByPlan.get(r.fee_plan_id) ?? [];
+    list.push({ id: r.id, acquisition: r.acquisition, orderSeq: r.order_seq, rateBps: r.rate_bps });
+    rulesByPlan.set(r.fee_plan_id, list);
+  }
 
-        return {
-          plans,
-          assignments: assignmentRows.map((a) => ({
-            feePlanId: a.fee_plan_id,
-            startsAt: a.starts_at,
-            endsAt: a.ends_at,
-          })),
-        };
-      });
-    },
+  const plans: FeePlan[] = planRows.map((p) => ({
+    id: p.id,
+    code: p.code,
+    rules: rulesByPlan.get(p.id) ?? [],
+  }));
+  return {
+    plans,
+    assignments: assignmentRows.map((a) => ({
+      feePlanId: a.fee_plan_id,
+      startsAt: a.starts_at,
+      endsAt: a.ends_at,
+    })),
   };
 }

@@ -1,0 +1,44 @@
+import type { Clock, Secrets, Tx, UnitOfWork, Who } from "@hereabouts/core";
+import { type Scoped, withActor } from "./actor";
+import type { Database } from "./database";
+import { asSystem } from "./roles";
+import { bookStore, outboxStore } from "./stores/books";
+import { checkoutStore } from "./stores/checkouts";
+import { choiceStore } from "./stores/choices";
+import { orderStore } from "./stores/orders";
+import { shoppingStore } from "./stores/shopping";
+
+export interface UnitDeps {
+  readonly database: Database;
+  readonly clock: Clock;
+  readonly secrets: Secrets;
+}
+
+/** One use case, one transaction, for one person. */
+export function makePostgresUnit({ database, clock, secrets }: UnitDeps): UnitOfWork<Tx> {
+  return {
+    run: (who, work) => withActor(database, who, (trx) => work(makeTx(trx, who, clock, secrets))),
+  };
+}
+
+export function makeTx(trx: Scoped, who: Who, clock: Clock, secrets: Secrets): Tx {
+  const now = () => clock.now();
+  return {
+    who,
+    once: (key) =>
+      asSystem(trx, async () => {
+        const done = await trx
+          .insertInto("idempotency_key")
+          .values({ key, actor: who.kind, request_hash: "", created_at: now() })
+          .onConflict((c) => c.doNothing())
+          .executeTakeFirst();
+        return done.numInsertedOrUpdatedRows === 1n;
+      }),
+    shopping: shoppingStore(trx, now),
+    checkouts: checkoutStore(trx, secrets),
+    orders: orderStore(trx, now),
+    choices: choiceStore(trx),
+    books: bookStore(trx),
+    outbox: outboxStore(trx, now),
+  };
+}

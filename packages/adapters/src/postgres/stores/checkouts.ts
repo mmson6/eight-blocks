@@ -1,0 +1,265 @@
+import {
+  type CheckoutRecord,
+  type Checkouts,
+  type CheckoutWish,
+  cents,
+  NotFound,
+  type PricedOrder,
+  type Secrets,
+} from "@hereabouts/core";
+import { sql } from "kysely";
+import type { Scoped } from "../actor";
+
+const UNIQUE_VIOLATION = "23505";
+
+/** Only for `hb_system`: a checkout is written by the server and never by the person who pays. */
+export function checkoutStore(trx: Scoped, secrets: Secrets): Checkouts {
+  return {
+    async start({ person, currency, wish, at }) {
+      return trx
+        .insertInto("checkout")
+        .values({
+          user_id: person.userId,
+          guest_email: person.userId === null ? person.email : null,
+          currency,
+          wish: JSON.stringify(wish),
+          created_at: at,
+        })
+        .returning("id")
+        .executeTakeFirstOrThrow();
+    },
+
+    async get(id) {
+      const row = await trx
+        .selectFrom("checkout")
+        .selectAll()
+        .where("id", "=", id)
+        .forUpdate()
+        .executeTakeFirst();
+      if (!row) throw new NotFound("checkout");
+      const user =
+        row.user_id === null
+          ? null
+          : await trx
+              .selectFrom("auth_user")
+              .select("email")
+              .where("id", "=", row.user_id)
+              .executeTakeFirst();
+      return {
+        id: row.id,
+        status: row.status,
+        person: { userId: row.user_id, email: row.guest_email ?? user?.email ?? null },
+        paymentId: row.stripe_payment_intent_id,
+        total: cents(row.total_cents),
+        currency: row.currency,
+        declines: row.declines,
+        createdAt: row.created_at,
+        wish: row.wish as unknown as CheckoutWish,
+      } satisfies CheckoutRecord;
+    },
+
+    async byPayment(paymentId) {
+      const row = await trx
+        .selectFrom("checkout")
+        .select("id")
+        .where("stripe_payment_intent_id", "=", paymentId)
+        .executeTakeFirst();
+      return row?.id ?? null;
+    },
+
+    async writeDrafts(id, orders, wish, addressHash) {
+      const drafts = trx
+        .selectFrom("orders")
+        .select("id")
+        .where("checkout_id", "=", id)
+        .where("status", "=", "draft");
+      await trx.deleteFrom("promo_redemption").where("order_id", "in", drafts).execute();
+      await trx.deleteFrom("order_item").where("order_id", "in", drafts).execute();
+      await trx.deleteFrom("orders").where("checkout_id", "=", id).where("status", "=", "draft").execute();
+
+      const { number, user_id } = await trx
+        .updateTable("checkout")
+        .set({ wish: JSON.stringify(wish), total_cents: orders.reduce((sum, o) => sum + o.total, 0) })
+        .where("id", "=", id)
+        .returning(["number", "user_id"])
+        .executeTakeFirstOrThrow();
+
+      for (const [i, o] of orders.entries()) {
+        const letter = orders.length > 1 ? `-${String.fromCharCode(65 + i)}` : "";
+        const row = await trx
+          .insertInto("orders")
+          .values({
+            checkout_id: id,
+            user_id,
+            roastery_id: o.shop.id,
+            number: `HB-${number}${letter}`,
+            fulfillment: o.get,
+            part: o.part,
+            roast_id: o.trip.roast?.id ?? null,
+            roast_date: o.roastOn,
+            change_until: o.trip.changeUntil,
+            pickup_code: secrets.code(4),
+            pickup_name: wish.name,
+            ship_to:
+              o.get === "shipping" && wish.address ? JSON.stringify(withoutOverruled(wish.address)) : null,
+            shipping_address_hash: o.get === "shipping" ? addressHash : null,
+            arrives_from: o.arrives?.from ?? null,
+            arrives_until: o.arrives?.until ?? null,
+            subtotal_cents: o.coffee,
+            discount_cents: o.discount,
+            shipping_cents: o.shipping,
+            tax_cents: o.tax,
+            tax_rate_bps: o.taxRateBps,
+            tax_filed_by: o.shop.market.taxFiledBy,
+            total_cents: o.total,
+            acquisition: o.acquisition,
+            order_seq: o.orderSeq,
+            fee_bps: o.fee.rateBps,
+            fee_cents: o.commission,
+            fee_snapshot: JSON.stringify({ ...o.fee, cardFeeCents: o.cardFee }),
+          })
+          .returning("id")
+          .executeTakeFirstOrThrow();
+        await trx
+          .insertInto("order_item")
+          .values(
+            o.lines.map((l) => ({
+              order_id: row.id,
+              product_variant_id: l.wish.variantId,
+              name_snapshot: l.coffee?.name ?? "",
+              size_snapshot: l.size?.label ?? "",
+              grams: l.size?.grams ?? null,
+              grind: l.grind,
+              unit_price_cents: l.price,
+              quantity: l.quantity,
+              roasted_on: l.take.from === "shelf" ? l.take.roastedOn : null,
+              roast_id: l.take.from === "roast" ? l.take.roast.id : null,
+            })),
+          )
+          .execute();
+      }
+    },
+
+    async redeem(id, person, seen) {
+      const orders = await trx
+        .selectFrom("orders as o")
+        .where("o.checkout_id", "=", id)
+        .where("o.discount_cents", ">", 0)
+        .select(["o.id", "o.roastery_id", "o.discount_cents", "o.shipping_address_hash"])
+        .execute();
+      if (orders.length === 0) return "done";
+      const rule = await trx
+        .selectFrom("promo_rule")
+        .select("id")
+        .where("kind", "=", "first_order_at_roastery")
+        .where("active", "=", true)
+        .orderBy("starts_at", "desc")
+        .executeTakeFirstOrThrow();
+      // Pressing "Pay" again with another card writes the same rows again.
+      await trx
+        .deleteFrom("promo_redemption")
+        .where(
+          "order_id",
+          "in",
+          orders.map((o) => o.id),
+        )
+        .execute();
+      await sql`savepoint redeem`.execute(trx);
+      try {
+        await trx
+          .insertInto("promo_redemption")
+          .values(
+            orders.map((o) => ({
+              promo_rule_id: rule.id,
+              order_id: o.id,
+              roastery_id: o.roastery_id,
+              user_id: person.userId,
+              email: person.email,
+              card_fingerprint: seen.card,
+              shipping_address_hash: o.shipping_address_hash,
+              amount_cents: o.discount_cents,
+            })),
+          )
+          .execute();
+        return "done";
+      } catch (error) {
+        if ((error as { code?: string }).code !== UNIQUE_VIOLATION) throw error;
+        await sql`rollback to savepoint redeem`.execute(trx);
+        return "somebody_was_faster";
+      }
+    },
+
+    async giveBackDiscounts(id, at) {
+      await trx
+        .updateTable("promo_redemption")
+        .set({ given_back_at: at })
+        .where("given_back_at", "is", null)
+        .where("order_id", "in", trx.selectFrom("orders").select("id").where("checkout_id", "=", id))
+        .execute();
+    },
+
+    async setPayment(id, change) {
+      await trx
+        .updateTable("checkout")
+        .set({
+          ...(change.paymentId === undefined ? {} : { stripe_payment_intent_id: change.paymentId }),
+          ...(change.card === undefined ? {} : { card_fingerprint: change.card }),
+          ...(change.declines === undefined ? {} : { declines: change.declines }),
+        })
+        .where("id", "=", id)
+        .execute();
+    },
+
+    async setStatus(id, status, at) {
+      await trx
+        .updateTable("checkout")
+        .set({
+          status,
+          ...(status === "paid" ? { paid_at: at } : {}),
+          ...(status === "open" ? {} : { wish: null }),
+        })
+        .where("id", "=", id)
+        .execute();
+    },
+
+    async unfinished(before) {
+      const rows = await trx
+        .selectFrom("checkout")
+        .select(["id", "stripe_payment_intent_id"])
+        .where("status", "=", "open")
+        .where("created_at", "<", before)
+        .orderBy("created_at")
+        .limit(100)
+        .execute();
+      return rows.map((r) => ({ id: r.id, paymentId: r.stripe_payment_intent_id }));
+    },
+
+    async rememberWhoBrought(checkoutId, at) {
+      // "platform" is written down too, so a code scanned later does not change who brought this customer.
+      await sql`
+        insert into customer_roastery_link (roastery_id, user_id, email, source, first_touch_at, locked_at)
+        select distinct on (o.roastery_id) o.roastery_id, c.user_id, c.guest_email,
+               case when o.acquisition = 'platform' then 'platform'
+                    else coalesce(c.wish #>> array['cameFrom', o.roastery_id::text], 'roastery_link') end,
+               ${at}::timestamptz, ${at}::timestamptz
+        from orders o join checkout c on c.id = o.checkout_id
+        where o.checkout_id = ${checkoutId} and not o.is_test
+          and not exists (select 1 from customer_roastery_link l where l.roastery_id = o.roastery_id
+                          and (l.user_id = c.user_id or (l.user_id is null and l.email = c.guest_email)))
+        on conflict do nothing`.execute(trx);
+      await sql`
+        update customer_roastery_link l set locked_at = ${at}::timestamptz
+        from orders o join checkout c on c.id = o.checkout_id
+        where o.checkout_id = ${checkoutId} and l.roastery_id = o.roastery_id and l.locked_at is null
+          and (l.user_id = c.user_id or (l.user_id is null and l.email = c.guest_email))`.execute(trx);
+    },
+  };
+}
+
+function withoutOverruled(address: NonNullable<CheckoutWish["address"]>) {
+  const { overruled: _, ...rest } = address;
+  return rest;
+}
+
+/** For tests and pages: what stands on the orders of one checkout. */
+export type DraftOrder = PricedOrder;

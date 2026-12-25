@@ -44,6 +44,35 @@ export type OrderAction =
   | "refund"
   | "refund_part";
 
+/** The history of an order (`order_event.kind`). A test compares it with the database. */
+export type OrderEventKind =
+  | "placed"
+  | "scheduled"
+  | "changed"
+  | "moved"
+  | "roasted"
+  | "ready"
+  | "hold_extended"
+  | "handed_over"
+  | "label_printed"
+  | "label_cancelled"
+  | "shipped"
+  | "late"
+  | "returned"
+  | "reshipped"
+  | "delivered"
+  | "expired"
+  | "cancelled"
+  | "refunded"
+  | "problem_reported"
+  | "problem_decided"
+  | "customer_notified"
+  | "undone"
+  | "shop_asked"
+  | "shop_answered"
+  | "batch_stopped"
+  | "batch_choice";
+
 interface Rule {
   readonly action: OrderAction;
   readonly from: readonly OrderStatus[];

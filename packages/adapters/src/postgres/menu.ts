@@ -299,11 +299,11 @@ async function openRoasts(
             end
     ),
     taken as (
-      select o.roast_id, v.product_id, sum(i.quantity)::int as bags
+      select i.roast_id, v.product_id, sum(i.quantity)::int as bags
       from orders o
-      join order_item i on i.order_id = o.id and i.roasted_on is null
+      join order_item i on i.order_id = o.id
       join product_variant v on v.id = i.product_variant_id
-      where o.roast_id in (select id from these) and o.status in ('placed', 'scheduled') and not o.is_test
+      where i.roast_id in (select id from these) and o.status in ('placed', 'scheduled') and not o.is_test
       group by 1, 2
     )
     select t.product_id, t.id, t.roast_on, t.cutoff_at, t.pickup_from, t.boxes_leave_at,

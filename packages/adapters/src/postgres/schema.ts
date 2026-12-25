@@ -295,6 +295,9 @@ export interface CheckoutTable {
   total_cents: Generated<number>;
   created_at: Generated<Date>;
   paid_at: Date | null;
+  number: Generated<number>;
+  wish: ColumnType<Json | null, unknown, unknown>;
+  declines: Generated<number>;
 }
 
 export interface ClosureTable {
@@ -787,6 +790,8 @@ export interface MarketTable {
   batch_from_reports: Generated<number>;
   shop_answer_hours: Generated<number>;
   tax_filed_by: Generated<"roastery" | "hereabouts">;
+  card_rate_bps: Generated<number>;
+  card_fixed_cents: Generated<number>;
 }
 
 export interface MessagePreferenceTable {
@@ -929,6 +934,9 @@ export interface OrderItemTable {
   quantity: number;
   roasted_on: PlainDate | null;
   grind: Generated<string>;
+  roast_id: string | null;
+  size_snapshot: Generated<string>;
+  grams: number | null;
 }
 
 export interface OrderTransferTable {
@@ -937,7 +945,6 @@ export interface OrderTransferTable {
   payout_id: string | null;
   amount_cents: number;
   card_fee_cents: number;
-  stripe_transfer_id: string | null;
   released_at: Date | null;
   created_at: Generated<Date>;
 }
@@ -1097,6 +1104,7 @@ export interface PayoutTable {
   arrives_on: PlainDate | null;
   created_at: Generated<Date>;
   kind: Generated<"sales" | "sales_tax">;
+  stripe_transfer_id: string | null;
 }
 
 export interface PickupWindowTable {

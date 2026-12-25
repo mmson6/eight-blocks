@@ -1,0 +1,26 @@
+{
+  "name": "@hereabouts/backend",
+  "version": "0.0.0",
+  "private": true,
+  "type": "module",
+  "exports": {
+    ".": "./src/index.ts"
+  },
+  "scripts": {
+    "typecheck": "tsc --noEmit",
+    "test": "vitest run"
+  },
+  "dependencies": {
+    "@hereabouts/adapters": "workspace:*",
+    "@hereabouts/contracts": "workspace:*",
+    "@hereabouts/core": "workspace:*",
+    "awilix": "^14.0.2",
+    "zod": "catalog:"
+  },
+  "devDependencies": {
+    "@hereabouts/testing": "workspace:*",
+    "@types/node": "catalog:",
+    "typescript": "catalog:",
+    "vitest": "catalog:"
+  }
+}

@@ -22,11 +22,17 @@ export interface PaymentGateway {
     /** Where the bank sends the browser after its question. */
     readonly returnUrl: string;
     readonly description: string;
+    /** The payment of an earlier try with another card. It is used again, so nobody can be charged twice. */
+    readonly again?: string;
+    /** The customer at the payment company who keeps this card. */
     readonly customer?: string;
   }): Promise<PaymentState>;
 
   /** How a payment stands now. We ask instead of trusting the order in which news arrives. */
   state(paymentId: string): Promise<PaymentState>;
+
+  /** Nobody finished it. `was_paid`: it was paid after all, a moment ago. */
+  giveUp(paymentId: string): Promise<"done" | "was_paid">;
 
   /** Money back to the card. The key is the id of our row in `refund`. */
   refund(refund: {
@@ -84,15 +90,4 @@ export type PaymentNews = { readonly eventId: string } & (
 
 export class NotSigned extends Error {
   override readonly name = "NotSigned";
-}
-
-/** Another company's computer does not answer. Nothing has happened, or we do not know yet. */
-export class HelperSilent extends Error {
-  override readonly name = "HelperSilent";
-  constructor(
-    readonly helper: string,
-    options?: ErrorOptions,
-  ) {
-    super(`${helper} does not answer`, options);
-  }
 }

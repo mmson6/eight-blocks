@@ -1,0 +1,122 @@
+import type { Email, EmailSender } from "../ports/email-sender";
+import { HelperSilent } from "../ports/helper-silent";
+import type { Secrets } from "../ports/secrets";
+import type { Address, AddressAnswer, BoxNews, LabelBought, ShippingLabels } from "../ports/shipping-labels";
+import { cents } from "../shared/money";
+import { type PlainDate, plainDate } from "../shared/plain-date";
+
+export interface SentEmail extends Email {
+  readonly id: string;
+  readonly key: string;
+}
+
+/** Every email that went out, in order. */
+export class FakeMailbox implements EmailSender {
+  silent = false;
+  readonly sent: SentEmail[] = [];
+
+  async send(email: Email, key: string) {
+    if (this.silent) throw new HelperSilent("Resend");
+    const before = this.sent.find((e) => e.key === key);
+    if (before) return { id: before.id };
+    const id = `mail_${this.sent.length + 1}`;
+    this.sent.push({ ...email, id, key });
+    return { id };
+  }
+
+  to(address: string): SentEmail[] {
+    return this.sent.filter((e) => e.to === address);
+  }
+}
+
+/**
+ * The mail in memory. Some addresses answer like the real service does:
+ * number 2718 without an apartment, number 2817, ZIP 60600, and any "Nowhere St".
+ */
+export class FakeLabels implements ShippingLabels {
+  silent = false;
+  /** What a box costs today, up to one pound and above. */
+  prices = { light: 550, heavy: 890 };
+  readonly bought: (LabelBought & { key: string; to: Address; cancelled: boolean })[] = [];
+  readonly collections: { on: PlainDate; refs: readonly string[] }[] = [];
+  private count = 0;
+
+  async checkAddress(address: Address): Promise<AddressAnswer> {
+    this.answer();
+    const street = address.street.toLowerCase();
+    if (/nowhere/.test(street)) return { says: "unknown" };
+    if (/^2817\b/.test(street)) return { says: "number_unknown" };
+    if (address.postalCode.startsWith("60600")) {
+      return { says: "did_you_mean", spelled: { ...address, postalCode: "60647" } };
+    }
+    if (/^2718\b/.test(street) && !address.unit && !/\b(apt|unit|#)/.test(street))
+      return { says: "unit_missing" };
+    return { says: "fine", spelled: address };
+  }
+
+  async price({ grams }: { grams: number }) {
+    this.answer();
+    return { price: cents(grams <= 454 ? this.prices.light : this.prices.heavy), daysMin: 2, daysMax: 3 };
+  }
+
+  async buy(box: Parameters<ShippingLabels["buy"]>[0]): Promise<LabelBought> {
+    this.answer();
+    const before = this.bought.find((b) => b.key === box.key);
+    if (before) return before;
+    const n = ++this.count;
+    const label = {
+      key: box.key,
+      to: box.to,
+      cancelled: false,
+      ref: `shp_${n}`,
+      trackingNumber: `94001000000000000${String(n).padStart(5, "0")}`,
+      price: (await this.price(box)).price,
+      expectedOn: null,
+      url: `/test/labels/shp_${n}`,
+    };
+    this.bought.push(label);
+    return label;
+  }
+
+  async cancel(ref: string) {
+    this.answer();
+    const label = this.bought.find((b) => b.ref === ref);
+    if (label) label.cancelled = true;
+  }
+
+  async askToCollect(ask: Parameters<ShippingLabels["askToCollect"]>[0]) {
+    this.answer();
+    this.collections.push({ on: ask.on, refs: ask.refs });
+    return { confirmation: `WTC${String(++this.count).padStart(8, "0")}` };
+  }
+
+  async readNews(body: string, signature: string): Promise<BoxNews> {
+    if (signature !== "fake") throw new Error("This did not come from the label service");
+    const news = JSON.parse(body) as BoxNews & { at: string; expectedOn: string | null };
+    return {
+      ...news,
+      at: new Date(news.at),
+      expectedOn: news.expectedOn ? plainDate(news.expectedOn) : null,
+    };
+  }
+
+  private answer() {
+    if (this.silent) throw new HelperSilent("EasyPost");
+  }
+}
+
+/** Counts instead of throwing dice, so a test can say which code it expects. */
+export class FakeSecrets implements Secrets {
+  private count = 0;
+  token() {
+    return `token-${String(++this.count).padStart(4, "0")}`;
+  }
+  code(digits: number) {
+    return String(++this.count)
+      .padStart(digits, "0")
+      .slice(-digits);
+  }
+  fingerprint(text: string) {
+    return `fingerprint of ${text}`;
+  }
+}

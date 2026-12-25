@@ -1,0 +1,150 @@
+import { HelperSilent } from "../ports/helper-silent";
+import {
+  type CardSeen,
+  NotSigned,
+  type PaymentGateway,
+  type PaymentNews,
+  type PaymentState,
+} from "../ports/payment-gateway";
+import type { Cents } from "../shared/money";
+
+type State = PaymentState["status"];
+interface Payment {
+  readonly id: string;
+  about: Readonly<Record<string, string>>;
+  amount: Cents;
+  state: State;
+  because?: PaymentState["declinedBecause"];
+  card: CardSeen;
+  refunded: number;
+}
+
+/** The test cards of Stripe, by their number. Every other number is a good card. */
+const CARDS: Readonly<Record<string, { state: State; because?: PaymentState["declinedBecause"] }>> = {
+  "4000000000000002": { state: "declined", because: "ask_the_bank" },
+  "4000000000009995": { state: "declined", because: "not_enough" },
+  "4000000000000069": { state: "declined", because: "ran_out" },
+  "4000000000000127": { state: "declined", because: "wrong_numbers" },
+  "4000002500003155": { state: "bank_asks" },
+  "4000000000000077": { state: "working" },
+};
+/** This card takes the payment, and no refund ever arrives on it. */
+const CLOSED_CARD = "4000000000005126";
+
+/**
+ * A payment company in memory. The fake card fields (apps/e2e) turn a number into the token `card_4242…`.
+ * News go to `onNews`, like the messages Stripe sends to our server.
+ */
+export class FakePayments implements PaymentGateway {
+  readonly browserKey = "pk_test_fake";
+  /** It does not answer. */
+  silent = false;
+  onNews: (news: PaymentNews) => void | Promise<void> = () => {};
+  readonly refunds: { id: string; key: string; paymentId: string; amount: Cents }[] = [];
+  private readonly payments = new Map<string, Payment>();
+  private readonly answers = new Map<string, string>();
+  private count = 0;
+
+  async look(cardToken: string): Promise<CardSeen> {
+    this.answer();
+    return cardOf(cardToken);
+  }
+
+  async pay(p: Parameters<PaymentGateway["pay"]>[0]): Promise<PaymentState> {
+    this.answer();
+    const before = this.answers.get(p.key);
+    if (before) return this.state(before);
+    const card = cardOf(p.cardToken);
+    const rule = CARDS[numberOf(p.cardToken)] ?? { state: "paid" };
+    const existing = p.again ? this.payments.get(p.again) : undefined;
+    if (existing && (existing.state === "paid" || existing.state === "working"))
+      return this.state(existing.id);
+    const payment: Payment = existing ?? {
+      id: `pi_${++this.count}`,
+      about: p.about as Record<string, string>,
+      amount: p.amount,
+      state: rule.state,
+      card,
+      refunded: 0,
+    };
+    payment.amount = p.amount;
+    payment.card = card;
+    payment.state = rule.state;
+    if (rule.because) payment.because = rule.because;
+    this.payments.set(payment.id, payment);
+    this.answers.set(p.key, payment.id);
+    if (payment.state === "paid") this.tell({ kind: "payment", paymentId: payment.id });
+    return this.state(payment.id);
+  }
+
+  async state(paymentId: string): Promise<PaymentState> {
+    this.answer();
+    const p = this.payments.get(paymentId);
+    if (!p) throw new Error(`No payment ${paymentId}`);
+    return {
+      paymentId: p.id,
+      status: p.state,
+      card: p.card,
+      ...(p.state === "bank_asks" ? { browserSecret: `${p.id}_secret` } : {}),
+      ...(p.state === "declined" && p.because ? { declinedBecause: p.because } : {}),
+    };
+  }
+
+  /** The customer answers the bank's question, or a slow payment gets through. */
+  finish(paymentId: string, how: "paid" | "declined"): void {
+    const p = this.payments.get(paymentId);
+    if (!p) throw new Error(`No payment ${paymentId}`);
+    p.state = how;
+    if (how === "declined") p.because = "ask_the_bank";
+    this.tell({ kind: "payment", paymentId });
+  }
+
+  async giveUp(paymentId: string): Promise<"done" | "was_paid"> {
+    this.answer();
+    const p = this.payments.get(paymentId);
+    if (p?.state === "paid") return "was_paid";
+    if (p) p.state = "declined";
+    return "done";
+  }
+
+  async refund(r: Parameters<PaymentGateway["refund"]>[0]) {
+    this.answer();
+    const before = this.refunds.find((x) => x.key === r.key);
+    if (before) return { id: before.id, status: "sent" as const };
+    const p = this.payments.get(r.paymentId);
+    if (!p || p.state !== "paid") throw new Error(`Payment ${r.paymentId} cannot be refunded`);
+    if (p.refunded + r.amount > p.amount)
+      throw new Error("Refund is greater than what is left of the payment");
+    p.refunded += r.amount;
+    const id = `re_${++this.count}`;
+    this.refunds.push({ id, ...r });
+    const arrives = p.card.last4 !== CLOSED_CARD.slice(-4);
+    this.tell({ kind: "refund", refundId: id, status: arrives ? "arrived" : "failed" });
+    return { id, status: "sent" as const };
+  }
+
+  async readNews(body: string, signature: string): Promise<PaymentNews> {
+    if (signature !== "fake") throw new NotSigned("This did not come from the payment company");
+    return JSON.parse(body, (key, value) => (key === "respondBy" ? new Date(value) : value)) as PaymentNews;
+  }
+
+  /** What the payment company would send to our server. */
+  tell(news: WithoutId<PaymentNews>): PaymentNews {
+    const full = { eventId: `evt_${++this.count}`, ...news } as PaymentNews;
+    void this.onNews(full);
+    return full;
+  }
+
+  private answer() {
+    if (this.silent) throw new HelperSilent("Stripe");
+  }
+}
+
+type WithoutId<T> = T extends unknown ? Omit<T, "eventId"> : never;
+
+const numberOf = (token: string): string => token.replace(/\D/g, "");
+
+function cardOf(token: string): CardSeen {
+  const number = numberOf(token);
+  return { fingerprint: `fp_${number}`, brand: "visa", last4: number.slice(-4).padStart(4, "0") };
+}

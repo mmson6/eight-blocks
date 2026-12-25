@@ -26,7 +26,10 @@ export * from "./orders/roast-days";
 export * from "./orders/transitions";
 export * from "./ports/email-sender";
 export type { FeePlanReader } from "./ports/fee-plan-reader";
+export { HelperSilent, orWithout } from "./ports/helper-silent";
 export * from "./ports/payment-gateway";
+export type { Secrets } from "./ports/secrets";
+export * from "./ports/shipping-labels";
 export type { UnitOfWork } from "./ports/unit-of-work";
 export { type CardRate, cardFees } from "./pricing/card-fee";
 export { type CommissionInput, commissionCents, commissionFor, rateIn } from "./pricing/commission";
@@ -73,9 +76,12 @@ export {
   plainDate,
   weekday,
 } from "./shared/plain-date";
+export { ChangedMeanwhile, NotFound, Refused, type RefusedCode } from "./shared/refused";
 export { SYSTEM, VISITOR, type Who } from "./shared/who";
 export * from "./shelf/at-home";
+export * from "./use-cases/buy";
 export * from "./use-cases/menu";
+export * from "./use-cases/price-bag";
 export {
   makeQuoteCommission,
   type QuoteCommission,
@@ -83,3 +89,4 @@ export {
   type QuoteCommissionInput,
   type QuoteCommissionResult,
 } from "./use-cases/quote-commission";
+export * from "./use-cases/tx";

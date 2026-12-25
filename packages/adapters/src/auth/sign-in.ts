@@ -1,0 +1,182 @@
+import { passkey } from "@better-auth/passkey";
+import { type BetterAuthPlugin, betterAuth } from "better-auth";
+import { emailOTP } from "better-auth/plugins/email-otp";
+import { PostgresDialect } from "kysely";
+import pg from "pg";
+
+/** Somebody with an account, as far as a request shows it. */
+export interface SignedIn {
+  readonly userId: string;
+  readonly email: string;
+  readonly name: string;
+  readonly sessionId: string;
+  /** They used a passkey, Apple or Google, or typed a code a moment ago. */
+  readonly signedInAt: Date;
+}
+
+export interface SignIn {
+  /** Everything under /v1/auth: codes, Google, Apple, passkeys, signing out. */
+  handle(request: Request): Promise<Response>;
+  /** Who sends this request, or null. */
+  whoIs(headers: Headers): Promise<SignedIn | null>;
+  close(): Promise<void>;
+}
+
+export interface SignInSettings {
+  readonly databaseUrl: string;
+  /** The website. Cookies belong to it, and it passes /v1 on to the API. */
+  readonly webUrl: string;
+  readonly secret: string;
+  readonly google?: { readonly clientId: string; readonly clientSecret: string } | undefined;
+  readonly apple?: { readonly clientId: string; readonly clientSecret: string } | undefined;
+  /** Only for tests, for example a helper that signs people in without an email. */
+  readonly plugins?: readonly BetterAuthPlugin[];
+}
+
+export interface SignInEvents {
+  /** Six numbers for this address. The answer to the person is the same whether an account exists or not. */
+  sendCode(to: string, code: string): Promise<void>;
+  /** The first sign-in with this address. It is confirmed, so orders made with it belong to this person. */
+  joined(person: { readonly userId: string; readonly email: string }): Promise<void>;
+  /** Somebody signed in. A device we do not know gets a mail (Web 5.25). */
+  signedIn(o: { readonly userId: string; readonly userAgent: string; readonly at: Date }): Promise<void>;
+}
+
+const MINUTE = 60;
+const DAY = 86_400;
+
+/**
+ * Signing in with a code by email, Google, Apple or a passkey (docs/FLOWS.md, situations 3 and 4). There are no
+ * passwords. The library keeps its own tables (migration 0009) and reaches them with its own connections.
+ */
+export function makeSignIn(settings: SignInSettings, events: SignInEvents) {
+  const pool = new pg.Pool({ connectionString: settings.databaseUrl, max: 4 });
+  pool.on("error", (error) => console.error("[sign-in] idle connection error:", error.message));
+  const site = new URL(settings.webUrl);
+  const secure = site.protocol === "https:";
+  const times = { createdAt: "created_at", updatedAt: "updated_at" } as const;
+
+  const auth = betterAuth({
+    appName: "Hereabouts",
+    baseURL: settings.webUrl,
+    basePath: "/v1/auth",
+    secret: settings.secret,
+    trustedOrigins: [settings.webUrl],
+    telemetry: { enabled: false },
+    logger: { level: "error" },
+    database: { dialect: new PostgresDialect({ pool }), type: "postgres" },
+    advanced: {
+      cookiePrefix: "hb",
+      useSecureCookies: secure,
+      database: { validateSchema: false },
+      ipAddress: { ipAddressHeaders: ["x-forwarded-for"] },
+    },
+    user: {
+      modelName: "auth_user",
+      fields: { emailVerified: "email_verified", ...times },
+    },
+    session: {
+      modelName: "auth_session",
+      fields: { userId: "user_id", expiresAt: "expires_at", ipAddress: "ip_address", userAgent: "user_agent", ...times },
+      expiresIn: 90 * DAY,
+      updateAge: DAY,
+    },
+    account: {
+      modelName: "auth_account",
+      fields: {
+        accountId: "account_id",
+        providerId: "provider_id",
+        userId: "user_id",
+        accessToken: "access_token",
+        refreshToken: "refresh_token",
+        idToken: "id_token",
+        accessTokenExpiresAt: "access_token_expires_at",
+        refreshTokenExpiresAt: "refresh_token_expires_at",
+        ...times,
+      },
+      // Google and Apple confirm the address, so it is the same person as the one with the code.
+      accountLinking: { enabled: true, trustedProviders: ["google", "apple"] },
+    },
+    verification: { modelName: "auth_verification", fields: { expiresAt: "expires_at", ...times } },
+    rateLimit: {
+      enabled: true,
+      storage: "database",
+      modelName: "auth_rate_limit",
+      fields: { lastRequest: "last_request" },
+      window: MINUTE,
+      max: 60,
+      customRules: {
+        "/email-otp/send-verification-otp": { window: 60 * MINUTE, max: 20 },
+        "/sign-in/email-otp": { window: 10 * MINUTE, max: 30 },
+      },
+    },
+    socialProviders: {
+      ...(settings.google ? { google: settings.google } : {}),
+      ...(settings.apple ? { apple: settings.apple } : {}),
+    },
+    plugins: [
+      emailOTP({
+        otpLength: 6,
+        expiresIn: 10 * MINUTE,
+        allowedAttempts: 5,
+        storeOTP: "hashed",
+        sendVerificationOTP: ({ email, otp }) => events.sendCode(email, otp),
+      }),
+      passkey({
+        rpID: site.hostname,
+        rpName: "Hereabouts",
+        origin: site.origin,
+        schema: {
+          passkey: {
+            modelName: "auth_passkey",
+            fields: {
+              publicKey: "public_key",
+              userId: "user_id",
+              credentialID: "credential_id",
+              deviceType: "device_type",
+              backedUp: "backed_up",
+              createdAt: "created_at",
+            },
+          },
+        },
+      }),
+      ...(settings.plugins ?? []),
+    ],
+    databaseHooks: {
+      user: {
+        create: {
+          after: async (user) => {
+            if (user.emailVerified) await events.joined({ userId: user.id, email: user.email });
+          },
+        },
+      },
+      session: {
+        create: {
+          after: (session) =>
+            events.signedIn({
+              userId: session.userId,
+              userAgent: session.userAgent ?? "",
+              at: session.createdAt,
+            }),
+        },
+      },
+    },
+  });
+
+  const signIn: SignIn = {
+    handle: (request) => auth.handler(request),
+    async whoIs(headers) {
+      const found = await auth.api.getSession({ headers });
+      if (!found) return null;
+      return {
+        userId: found.user.id,
+        email: found.user.email,
+        name: found.user.name,
+        sessionId: found.session.id,
+        signedInAt: found.session.createdAt,
+      };
+    },
+    close: () => pool.end(),
+  };
+  return Object.assign(signIn, { auth });
+}
