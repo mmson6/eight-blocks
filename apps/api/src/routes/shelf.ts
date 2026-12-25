@@ -40,18 +40,24 @@ import {
   wouldLike,
 } from "@hereabouts/contracts";
 import {
+  bagKeeps,
+  type CoffeeInNumbers,
   type CoffeeRecord,
   cents,
   type ManyChange as Many,
   type ManyLine,
+  type OpenNumbers,
   plainDate,
+  priceLook,
   type RecipeRecord,
   Refused,
   type RhythmRecord,
   type StoreDifference,
+  shelfNumbers,
   sizeLabel,
 } from "@hereabouts/core";
 import * as w from "@hereabouts/words";
+import type { Entered } from "../door";
 import type { Open } from "../open";
 import { iso, isoOrNull } from "../views";
 import { atWork } from "./work";
@@ -61,7 +67,7 @@ import { atWork } from "./work";
 const toFahrenheit = (celsius: number): number => Math.round(celsius * 1.8 + 32);
 const toCelsius = (fahrenheit: number): number => Math.round((fahrenheit - 32) / 0.18) / 10;
 
-const sizesOf = ({ coffee, keeps }: CoffeeOnShelf): SizeOfCoffee[] =>
+const sizesOf = ({ coffee }: CoffeeOnShelf, numbers: CoffeeInNumbers | null): SizeOfCoffee[] =>
   coffee.sizes.map((s) => ({
     id: s.id,
     label: s.label,
@@ -70,7 +76,7 @@ const sizesOf = ({ coffee, keeps }: CoffeeOnShelf): SizeOfCoffee[] =>
     grinds: [...s.grinds],
     available: s.available,
     ready: s.ready,
-    keeps: keeps.get(s.id) ?? null,
+    keeps: numbers?.keeps.get(s.id) ?? null,
   }));
 
 const dayBrief = (r: RhythmRecord) => ({ id: r.id, weekday: r.weekday, everyWeeks: r.everyWeeks });
@@ -146,7 +152,16 @@ export function shelfRoutes(open: Open, app: App) {
   const photo = (p: { readonly key: string; readonly alt: string } | null) =>
     p && { url: `${app.config.filesUrl}/${p.key}`, alt: p.alt };
 
-  const lineOf = (o: CoffeeOnShelf): CoffeeLine => ({
+  /** What the numbers say about each coffee. Null: not theirs to see. */
+  const numbersFor = <T>(
+    call: Pick<Entered, "me" | "shop">,
+    page: (at: OpenNumbers) => T,
+  ): Promise<T> | null => {
+    const { at } = atWork(call);
+    return at.role === "staff" ? null : app.lookAtNumbers({ who: at.who, shopId: at.shopId }, page);
+  };
+
+  const lineOf = (o: CoffeeOnShelf, numbers: CoffeeInNumbers | null): CoffeeLine => ({
     id: o.coffee.id,
     name: o.coffee.name,
     kind: o.coffee.kind,
@@ -156,13 +171,14 @@ export function shelfRoutes(open: Open, app: App) {
     taste: o.coffee.taste,
     notes: [...o.coffee.notes],
     days: [...o.coffee.weekdays],
-    sizes: sizesOf(o),
+    sizes: sizesOf(o, numbers),
     missing: [...o.missing],
     warnings: [...o.warnings],
     ordered: o.ordered,
+    greenEndsOn: numbers?.greenEndsOn ?? null,
   });
 
-  const sheetOf = (o: CoffeeOnPage): CoffeeSheet => {
+  const sheetOf = (o: CoffeeOnPage, numbers: CoffeeInNumbers | null): CoffeeSheet => {
     const { coffee: c } = o;
     return {
       ...fieldsOf(c),
@@ -173,7 +189,7 @@ export function shelfRoutes(open: Open, app: App) {
       saleState: c.saleState,
       organicPaper: c.organicPaper,
       days: [...c.days],
-      sizes: sizesOf(o),
+      sizes: sizesOf(o, numbers),
       photos: o.photos.map((p) => ({
         id: p.id,
         url: `${app.config.filesUrl}/${p.key}`,
@@ -182,15 +198,15 @@ export function shelfRoutes(open: Open, app: App) {
       })),
       recipes: o.recipes.map(recipeView),
       madeOf:
-        o.lots?.map((l) => ({
+        numbers?.lots.map((l) => ({
           lotId: l.id,
           name: l.name,
-          lot: l.lotCode,
+          lot: l.code,
           shareBps: l.shareBps,
-          centsPerLb: l.priceNow,
+          centsPerLb: l.centsPerLb,
           lbInShop: l.onHandLb,
         })) ?? null,
-      lossBps: o.lossBps,
+      lossBps: numbers && numbers.lots.length > 0 ? numbers.lossBps : null,
       set: c.parts.map((p) => ({ coffee: p.coffeeId, name: p.name, grams: p.grams })),
       missing: [...o.missing],
       warnings: [...o.warnings],
@@ -203,16 +219,22 @@ export function shelfRoutes(open: Open, app: App) {
   };
 
   open(listShopCoffees, async (call) => {
-    const s = await shelf.shelf(atWork(call).at);
+    const [s, numbers] = await Promise.all([shelf.shelf(atWork(call).at), numbersFor(call, shelfNumbers)]);
     return {
-      coffees: s.coffees.map(lineOf),
+      coffees: s.coffees.map((c) => lineOf(c, numbers?.get(c.coffee.id) ?? null)),
       days: s.rhythms.map(dayBrief),
       storeChanges: s.storeChanges,
-      seesNumbers: s.seesNumbers,
+      seesNumbers: [...(numbers?.values() ?? [])].some((n) => [...n.keeps.values()].some((k) => k !== null)),
       readsLabels: app.labelReader.works,
     };
   });
-  open(getShopCoffee, async (call) => sheetOf(await shelf.coffee(atWork(call).at, call.params.id)));
+  open(getShopCoffee, async (call) => {
+    const [page, numbers] = await Promise.all([
+      shelf.coffee(atWork(call).at, call.params.id),
+      numbersFor(call, shelfNumbers),
+    ]);
+    return sheetOf(page, numbers?.get(call.params.id) ?? null);
+  });
 
   open(addCoffee, async (call) => {
     const b = call.body;
@@ -281,10 +303,9 @@ export function shelfRoutes(open: Open, app: App) {
     listed(await app.deleteSize(atWork(call).member, call.params.id, call.params.size)),
   );
   open(whatItKeeps, async (call) => ({
-    keeps: await shelf.keeps(atWork(call).at, call.params.id, {
-      grams: call.query.grams,
-      price: cents(call.query.cents),
-    }),
+    keeps: await numbersFor(call, (at) =>
+      bagKeeps(at, call.params.id, { grams: call.query.grams, price: cents(call.query.cents) }),
+    ),
   }));
   open(saveRecipe, async (call) => {
     const { sameRoastToo, waterF, ...r } = call.body;
@@ -342,15 +363,17 @@ export function shelfRoutes(open: Open, app: App) {
     const lines = before.lines.filter((l) => l.price !== null);
     const prices =
       change.what === "price"
-        ? await shelf.priceLook(
-            at,
-            lines.flatMap((l) => (l.price ? [{ id: l.id, ...l.price }] : [])),
+        ? await numbersFor(call, (numbers) =>
+            priceLook(
+              numbers,
+              lines.flatMap((l) => (l.price ? [{ id: l.id, ...l.price }] : [])),
+            ),
           )
-        : new Map();
+        : null;
     if (!look) await app.changeMany(member, ids, many, false);
     return {
       lines: before.lines.map((l) => {
-        const p = prices.get(l.id);
+        const p = prices?.get(l.id);
         return {
           id: l.id,
           name: l.name,
@@ -367,12 +390,12 @@ export function shelfRoutes(open: Open, app: App) {
 
   open(lookAtSet, async (call) => {
     const { items, cents: price } = call.body;
-    const look = await shelf.setLook(
-      atWork(call).at,
-      items.map((i) => ({ coffeeId: i.coffee, grams: i.grams })),
-      price ? cents(price) : null,
-    );
-    return { oneByOneCents: look.oneByOne, leavesCents: look.leaves, days: look.days };
+    const parts = items.map((i) => ({ coffeeId: i.coffee, grams: i.grams }));
+    const [look, keeps] = await Promise.all([
+      shelf.setLook(atWork(call).at, parts),
+      price ? numbersFor(call, (at) => bagKeeps(at, parts, { price: cents(price) })) : null,
+    ]);
+    return { oneByOneCents: look.oneByOne, leavesCents: keeps?.again ?? null, days: look.days };
   });
   open(saveSet, async (call) => {
     const b = call.body;

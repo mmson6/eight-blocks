@@ -7,7 +7,6 @@ import {
   lookAtCoffee,
   type Missing,
   NotFound,
-  priceChange,
   type RecipeRecord,
   type RhythmRecord,
   type StoreChangeRecord,
@@ -23,11 +22,10 @@ import { bagsOrdered, catalogStore, loadCoffees } from "../stores/catalog";
 import { loadRhythms } from "../stores/days";
 import { ownStoreStore } from "../stores/imports";
 import { mustWorkAt } from "../stores/shops";
-import { type KeepsOnPage, keptFrom, type LotRow, loadCosts, type ShopCosts } from "./costs";
 import type { At, WorkPageDeps } from "./work";
 
-// The shelf of a shop, for its team (Web 8.1 to 8.3, 8.11 to 8.17, 8.20 to 8.22). Read as the person themselves, so
-// what a bag leaves comes back only for whoever may see the numbers.
+// The shelf of a shop, for its team (Web 8.1 to 8.3, 8.11 to 8.17, 8.20 to 8.22). What a bag leaves is not in here: the
+// numbers say it, to whoever may see them (core, `use-cases/numbers/shelf.ts`).
 
 export interface CoffeeOnShelf {
   readonly coffee: CoffeeRecord;
@@ -35,8 +33,6 @@ export interface CoffeeOnShelf {
   readonly missing: readonly Missing[];
   readonly warnings: readonly Warning[];
   readonly ordered: number;
-  /** By size. null: a number is missing, or it is not theirs to see. */
-  readonly keeps: ReadonlyMap<string, KeepsOnPage | null>;
 }
 export interface CoffeeOnPage extends CoffeeOnShelf {
   readonly photos: readonly {
@@ -46,8 +42,6 @@ export interface CoffeeOnPage extends CoffeeOnShelf {
     readonly turnedAway: "text_in_picture" | "not_yours" | "too_small" | "not_coffee" | null;
   }[];
   readonly recipes: readonly RecipeRecord[];
-  readonly lots: readonly LotRow[] | null;
-  readonly lossBps: number | null;
   readonly sold: { readonly bags: number; readonly people: number };
   readonly changedAt: Date;
   readonly changedBy: string | null;
@@ -62,7 +56,6 @@ export interface GoodOnPage {
   readonly photo: string | null;
 }
 
-const seesNumbers = (at: At): boolean => at.role !== "staff";
 const mainSizeOf = (c: CoffeeRecord) => c.sizes.find((s) => s.available) ?? c.sizes[0] ?? null;
 
 export function makeShelfPages({ database, clock }: WorkPageDeps) {
@@ -71,17 +64,6 @@ export function makeShelfPages({ database, clock }: WorkPageDeps) {
       await mustWorkAt(trx, at.who, at.shopId);
       return work(trx, clock.now());
     });
-
-  const costsFor = (
-    trx: Scoped,
-    now: Date,
-    at: At,
-    coffees: readonly CoffeeRecord[],
-  ): Promise<ShopCosts | null> =>
-    seesNumbers(at) ? loadCosts(trx, now, at.shopId, coffees) : Promise.resolve(null);
-
-  const keepsOf = (costs: ShopCosts | null, c: CoffeeRecord): Map<string, KeepsOnPage | null> =>
-    new Map(c.sizes.map((s) => [s.id, costs && keptFrom(costs, c, s)]));
 
   /** Bags that are too old to sell are off the page, and nobody has to take them off. */
   async function fresh(
@@ -106,7 +88,6 @@ export function makeShelfPages({ database, clock }: WorkPageDeps) {
     shelf: (at: At) =>
       read(at, async (trx, now) => {
         const all = await everything(trx, now, at);
-        const costs = await costsFor(trx, now, at, all);
         const ids = all.map((c) => c.id);
         const photos = await photosOf(trx, ids);
         const ordered = await bagsOrdered(trx, ids);
@@ -119,12 +100,10 @@ export function makeShelfPages({ database, clock }: WorkPageDeps) {
               photo: photos.find((p) => p.coffeeId === c.id && p.turnedAway === null) ?? null,
               ...lookAtCoffee(c, all),
               ordered: ordered.get(c.id) ?? 0,
-              keeps: keepsOf(costs, c),
             }),
           ),
           rhythms: await loadRhythms(trx, at.shopId),
           storeChanges: changes,
-          seesNumbers: costs !== null && all.some((c) => c.sizes.some((s) => keptFrom(costs, c, s) !== null)),
         };
       }),
 
@@ -133,7 +112,6 @@ export function makeShelfPages({ database, clock }: WorkPageDeps) {
         const all = await everything(trx, now, at);
         const c = all.find((x) => x.id === id);
         if (!c) throw new NotFound("coffee");
-        const costs = await costsFor(trx, now, at, all);
         const photos = await photosOf(trx, [id]);
         const row = await trx
           .selectFrom("product")
@@ -160,17 +138,13 @@ export function makeShelfPages({ database, clock }: WorkPageDeps) {
             .executeTakeFirst();
           return { bags: Number(n?.bags ?? 0), people: Number(n?.people ?? 0), by: name?.name ?? null };
         });
-        const cost = costs?.coffees.get(id);
         return {
           coffee: c,
           photo: photos.find((p) => p.turnedAway === null) ?? null,
           photos,
           ...lookAtCoffee(c, all),
           ordered: (await bagsOrdered(trx, [id])).get(id) ?? 0,
-          keeps: keepsOf(costs, c),
           recipes: await catalogStore(trx).recipes(id),
-          lots: cost?.lots ?? null,
-          lossBps: cost && cost.lots.length > 0 ? cost.lossBps : null,
           sold: { bags: sold.bags, people: sold.people },
           changedAt: row.updated_at,
           changedBy: sold.by,
@@ -178,91 +152,25 @@ export function makeShelfPages({ database, clock }: WorkPageDeps) {
         };
       }),
 
-    /** While the owner types a price: what a bag of this weight leaves. */
-    keeps: (at: At, id: string, size: { readonly grams: number; readonly price: Cents }) =>
-      read(at, async (trx, now) => {
-        const all = await everything(trx, now, at);
-        const c = all.find((x) => x.id === id);
-        if (!c) throw new NotFound("coffee");
-        const costs = await costsFor(trx, now, at, all);
-        if (!costs) return null;
-        const same = c.sizes.find((s) => s.grams === size.grams);
-        const near = [...c.sizes].sort(
-          (a, b) => Math.abs(a.grams - size.grams) - Math.abs(b.grams - size.grams),
-        )[0];
-        return keptFrom(costs, c, { id: same?.id ?? null, ...size }, near?.id ?? null);
-      }),
-
-    /** What a new price does to each of them, at the counter (Web 8.16). */
-    priceLook: (
-      at: At,
-      lines: readonly {
-        readonly id: string;
-        readonly grams: number;
-        readonly now: Cents;
-        readonly after: Cents;
-      }[],
-    ) =>
-      read(at, async (trx, now) => {
-        const all = await everything(trx, now, at);
-        const costs = await costsFor(trx, now, at, all);
-        return new Map(
-          lines.map((l) => {
-            const c = all.find((x) => x.id === l.id);
-            const size = c?.sizes.find((s) => s.grams === l.grams);
-            if (!c || !size || !costs) return [l.id, null];
-            const before = keptFrom(costs, c, { ...size, price: l.now })?.counter;
-            const then = keptFrom(costs, c, { ...size, price: l.after })?.counter;
-            if (before === undefined || then === undefined) return [l.id, null];
-            return [
-              l.id,
-              {
-                before,
-                then,
-                canLose: then > before && before > 0 ? priceChange(before, then, 100).canLose : null,
-              },
-            ];
-          }),
-        );
-      }),
-
-    /** What a set would cost one by one, what it leaves, and on which days all of it is roasted (Web 8.21). */
-    setLook: (
-      at: At,
-      items: readonly { readonly coffeeId: string; readonly grams: number }[],
-      price: Cents | null,
-    ) =>
+    /** What a set would cost one by one, and on which days all of it is roasted (Web 8.21). */
+    setLook: (at: At, items: readonly { readonly coffeeId: string; readonly grams: number }[]) =>
       read(at, async (trx, now) => {
         const all = await everything(trx, now, at);
         const parts = items.flatMap((i) => {
           const c = all.find((x) => x.id === i.coffeeId && x.kind === "coffee");
           return c ? [{ c, grams: i.grams }] : [];
         });
-        const costs = await costsFor(trx, now, at, all);
         // Six ounces of a coffee that is sold by twelve costs half of it.
         const oneByOne = parts.map(({ c, grams }) => {
           const near = c.sizes.find((s) => s.grams === grams) ?? mainSizeOf(c);
           return near ? (near.price * grams) / near.grams : null;
         });
-        const left =
-          costs && price
-            ? keptFrom(
-                costs,
-                {
-                  id: "",
-                  kind: "set",
-                  parts: parts.map((p) => ({ coffeeId: p.c.id, name: p.c.name, grams: p.grams })),
-                },
-                { id: null, grams: 0, price },
-              )
-            : null;
         const days = sharedDays(parts.map((p) => p.c));
         const rhythms = await loadRhythms(trx, at.shopId);
         return {
           oneByOne: oneByOne.some((x) => x === null)
             ? null
             : cents(Math.round(oneByOne.reduce<number>((n, x) => n + (x ?? 0), 0))),
-          leaves: left?.again ?? null,
           days: rhythms.filter((r) => days.includes(r.id)).map((r) => r.weekday),
         };
       }),

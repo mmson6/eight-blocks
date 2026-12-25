@@ -241,6 +241,11 @@ function Monday() {
           ]}
         />
         <Text strong>Free with your page, also if you sell nothing here.</Text>
+        <Row>
+          <ButtonLink look="second" to={paths.example}>
+            See an example
+          </ButtonLink>
+        </Row>
       </Stack>
     </Split>
   );

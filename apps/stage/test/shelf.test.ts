@@ -109,8 +109,9 @@ describe.skipIf(!adminUrl)("the shelf of a shop", () => {
     await stage.given.costs();
     const seen = await ana.call(listShopCoffees, { params });
     expect(seen.seesNumbers).toBe(true);
-    // 22.00 − 6.38 beans − 0.68 bag − 0.72 card = 14.22 at the counter.
-    expect(seen.coffees[0]?.sizes[0]?.keeps).toEqual({ counter: 1422, again: 1180, first: 960 });
+    // 22.00 − 6.38 beans − 0.68 bag − 0.69 card = 14.25 at the counter. The 15 cents of a card are for a whole payment,
+    // and that is 1.3 bags until their own orders say it.
+    expect(seen.coffees[0]?.sizes[0]?.keeps).toEqual({ counter: 1425, again: 1187, first: 967 });
     const id = await idOf(ana, "Guji");
     const sheet = await ana.call(getShopCoffee, { params: { shop, id } });
     expect(sheet).toMatchObject({
@@ -120,7 +121,7 @@ describe.skipIf(!adminUrl)("the shelf of a shop", () => {
       recipes: [{ method: "v60", waterF: 203, steps: [{ at: 0, toGrams: 45 }, {}, {}, { at: 165 }] }],
     });
     expect(await ana.call(whatItKeeps, { params: { shop, id }, query: { grams: 340, cents: 2300 } })).toEqual(
-      { keeps: { counter: 1519, again: 1267, first: 1037 } },
+      { keeps: { counter: 1522, again: 1274, first: 1044 } },
     );
 
     const staff = await jamie.call(listShopCoffees, { params });
@@ -344,8 +345,8 @@ describe.skipIf(!adminUrl)("the shelf of a shop", () => {
           name: "Ethiopia Guji Hambela",
           now: "$22.00",
           after: "$23.00",
-          keepsNow: 1422,
-          keepsThen: 1519,
+          keepsNow: 1425,
+          keepsThen: 1522,
           canLose: 6,
         },
         { name: "Brazil Cerrado", now: "$17.00", after: "$18.00" },

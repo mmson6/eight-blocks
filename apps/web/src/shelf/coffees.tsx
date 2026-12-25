@@ -173,7 +173,14 @@ export function Coffees({
                     <span className="stack">
                       <span>{c.name}</span>
                       <Muted size={14}>
-                        {[daysShort(c.days), size ? w.price(size.cents) : null, stand.words.toLowerCase()]
+                        {[
+                          daysShort(c.days),
+                          size ? w.price(size.cents) : null,
+                          size?.keeps ? `you keep ${w.usd(size.keeps.again)}` : null,
+                          size?.keeps && stand.tone === "good"
+                            ? null
+                            : stand.words.charAt(0).toLowerCase() + stand.words.slice(1),
+                        ]
                           .filter(Boolean)
                           .join(", ")}
                       </Muted>

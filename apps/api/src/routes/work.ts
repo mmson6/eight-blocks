@@ -14,6 +14,7 @@ import {
   fromShelf,
   getQuality,
   getRoast,
+  getShopMenu,
   getShopOrder,
   getShopProblem,
   getShopStop,
@@ -48,7 +49,7 @@ import {
   type WorkLine,
   writeToCustomer,
 } from "@hereabouts/contracts";
-import { type Address, cents, type Member, plainDate, Refused } from "@hereabouts/core";
+import { type Address, cents, type Member, menuNumbers, plainDate, Refused } from "@hereabouts/core";
 import * as w from "@hereabouts/words";
 import type { Entered } from "../door";
 import type { Open } from "../open";
@@ -139,6 +140,29 @@ export function workRoutes(open: Open, app: App) {
     };
   });
 
+  open(getShopMenu, async (call) => {
+    const { at } = atWork(call);
+    const money = mayMoney(at);
+    const [t, tools, payouts, numbers] = await Promise.all([
+      at.role === "accountant" ? null : work.today(at),
+      app.pages.shopTools.menu(at),
+      money ? app.pages.money.list(at, null) : null,
+      money ? app.lookAtNumbers({ who: at.who, shopId: at.shopId }, menuNumbers) : null,
+    ]);
+    const roast = t?.roast ?? t?.next ?? null;
+    return {
+      ...tools,
+      day: t && {
+        pickups: t.pickups.length,
+        toShip: t.toShip.length,
+        toDo: new Set([...t.late, ...t.toSetAside, ...t.toShip, ...t.pickups].map((l) => l.order.number))
+          .size,
+        roast: roast && { on: roast.on, grams: roast.grams, batches: roast.batches },
+      },
+      payout: payouts && payouts.next.amount > 0 ? { on: payouts.next.on, cents: payouts.next.amount } : null,
+      numbers,
+    };
+  });
   open(getToday, async (call) => {
     const { at } = atWork(call);
     const t = await work.today(at);

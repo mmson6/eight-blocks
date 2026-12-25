@@ -104,6 +104,7 @@ export default async function Page({ params }: ShopParams) {
 
 const MEANTIME = [
   ["Print the counter card", "The people you know order through it at 0%", "links"],
+  ["Put in what your beans cost", "And know what each bag leaves you", "review/start"],
   ["Connect your bank", "Or do it later, there are two weeks after the first order", "open/bank"],
   ["Look at your steps again", "You can still change everything", "open"],
 ] as const;

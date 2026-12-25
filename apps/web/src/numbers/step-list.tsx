@@ -17,12 +17,15 @@ export function StepList({
   steps,
   answered,
   mayAnswer,
+  mayOpen = true,
 }: {
   readonly shop: string;
   readonly today: string;
   readonly steps: readonly NumbersStep[];
   readonly answered: readonly NumbersStep[];
   readonly mayAnswer: boolean;
+  /** Somebody who sees only the review reads what is to do, without buttons to pages that stay closed for them. */
+  readonly mayOpen?: boolean;
 }) {
   const router = useRouter();
   const { busy, wrong, run } = useCall();
@@ -66,14 +69,16 @@ export function StepList({
           </Todo>
         ) : (
           <Todo key={key} title={words.title} text={words.text}>
-            <ButtonLink
-              look="second"
-              small
-              to={`${paths.shop(shop)}${words.to}`}
-              label={`${words.button}: ${words.title}`}
-            >
-              {words.button}
-            </ButtonLink>
+            {mayOpen ? (
+              <ButtonLink
+                look="second"
+                small
+                to={`${paths.shop(shop)}${words.to}`}
+                label={`${words.button}: ${words.title}`}
+              >
+                {words.button}
+              </ButtonLink>
+            ) : null}
             {mayAnswer ? (
               <button
                 type="button"

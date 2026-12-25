@@ -354,7 +354,7 @@ export function makeNumbersTyping(deps: NumbersDeps) {
         });
         await tx.outbox.add({
           kind: "alarm",
-          about: { what: "to_check", why: "a_shop_let_us_look", shopId: m.shopId },
+          about: { what: "to_check", of: "numbers", id: m.shopId, until: until.toISOString() },
         });
         return { until };
       }),

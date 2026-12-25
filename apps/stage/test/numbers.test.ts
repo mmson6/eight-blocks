@@ -16,9 +16,11 @@ import {
   getRegulars,
   getSales,
   getSharedWeek,
+  getShopMenu,
   getWeek,
   getYearFolder,
   listReaders,
+  listShopCoffees,
   makeCalendar,
   readCalendar,
   setBalance,
@@ -145,6 +147,32 @@ describe.skipIf(!adminUrl)("a year of numbers, read", () => {
     const inDollars = march?.map((x) => (typeof x === "number" ? Math.round(x / 100) : x));
     expect(inDollars).toContain(m.now.sales);
     expect(inDollars).toContain(m.now.kept);
+  });
+
+  it("says the same about a bag on the shelf, on its page, and in the menu", async () => {
+    const { coffees } = await ana.call(getBags, { params });
+    const shelf = await ana.call(listShopCoffees, { params });
+    expect(coffees.length).toBe(6);
+    for (const c of coffees) {
+      const left = Object.fromEntries(c.ways.map((w) => [w.way, w.left]));
+      expect(shelf.coffees.find((x) => x.id === c.id)?.sizes[0]?.keeps).toEqual({
+        counter: left.counter,
+        again: left.here_again,
+        first: left.here_first,
+      });
+    }
+    expect(shelf.coffees.filter((c) => c.greenEndsOn).map((c) => [c.name, c.greenEndsOn])).toEqual([
+      ["Rwanda Nyamasheke", "2027-04-28"],
+    ]);
+    const { page: w } = await ana.call(getWeek, { params, query: {} });
+    const menu = await ana.call(getShopMenu, { params });
+    expect(menu).toMatchObject({
+      coffees: 6,
+      team: 3,
+      numbers: { kept: w?.kept, ahead: "Order Guji by Monday", tax: { dueOn: "2027-04-20" } },
+    });
+    const staff = await (await stage.team("jamie")).call(getShopMenu, { params });
+    expect(staff).toMatchObject({ numbers: null, payout: null, day: { toDo: 0 } });
   });
 
   it("gives the accountant every number and not one name", async () => {

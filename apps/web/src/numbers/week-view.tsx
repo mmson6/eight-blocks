@@ -322,6 +322,7 @@ export function WeekView({
       steps={p.steps}
       answered={p.answered}
       mayAnswer={sees === "changes"}
+      mayOpen={sees !== "review_only"}
     />
   );
   const went = (

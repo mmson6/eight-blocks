@@ -70,6 +70,8 @@ export const CoffeeLine = z.object({
   warnings: z.array(CoffeeWarning),
   /** Bags in roasts that are not done. */
   ordered: z.number(),
+  /** The importer has no more of its green, and this is the last day it lasts. Only for whoever may see the numbers. */
+  greenEndsOn: Day.nullable(),
 });
 export type CoffeeLine = z.infer<typeof CoffeeLine>;
 

@@ -286,10 +286,14 @@ export function openBook(facts: Facts) {
       cents: facts.wholesale.packaging,
     });
   }
-  /** Bag, valve and label: of this size, else of the one that is nearest, else the usual. */
+  /** Bag, valve and label: of this size, else of the one that is nearest, else the usual. A set has one for each part. */
   const packagingOf = (coffeeId: string | null, grams: number): Cents => {
-    const own = coffees.get(coffeeId ?? "")?.sizes.find((s) => Math.abs(s.grams - grams) <= 2)?.packaging;
+    const coffee = coffees.get(coffeeId ?? "");
+    const own = coffee?.sizes.find((s) => Math.abs(s.grams - grams) <= 2)?.packaging;
     if (own !== null && own !== undefined) return own;
+    if (coffee && coffee.parts.length > 0) {
+      return cents(coffee.parts.reduce((n, p) => n + packagingOf(p.coffeeId, p.grams), 0));
+    }
     const near = [...typedPackaging].sort(
       (a, b) => Math.abs(Math.log(a.grams / grams)) - Math.abs(Math.log(b.grams / grams)),
     )[0];
@@ -675,9 +679,12 @@ export function openBook(facts: Facts) {
     );
   };
 
-  /** One bag of a coffee at a place, part by part (Web 15.5, 15.6). Null: no price of green, or no such size. */
+  /**
+   * One bag of a coffee at a place, part by part (Web 15.5, 15.6), or a set of these coffees that is not saved yet.
+   * Null: no price of green, or no such size.
+   */
   const bagAt = (
-    coffeeId: string,
+    of: string | readonly { readonly coffeeId: string; readonly grams: number }[],
     o: {
       readonly place: SalesPlace;
       readonly grams?: number;
@@ -687,15 +694,20 @@ export function openBook(facts: Facts) {
       readonly on?: PlainDate;
     },
   ): BagResult | null => {
-    const coffee = coffees.get(coffeeId);
+    const coffee = typeof of === "string" ? coffees.get(of) : undefined;
     const smallest = [...(coffee?.sizes ?? [])].sort((a, b) => a.grams - b.grams)[0];
     const size = o.grams ? coffee?.sizes.find((s) => s.grams === o.grams) : smallest;
-    const grams = o.grams ?? size?.grams;
+    const grams = o.grams ?? size?.grams ?? 0;
     const price = o.price ?? size?.price;
-    if (!coffee || !grams || !price || price <= 0) return null;
+    const parts = typeof of === "string" ? [{ coffeeId: of, grams }] : of;
+    if (!price || price <= 0 || parts.length === 0 || parts.some((p) => p.grams <= 0)) return null;
     const on = o.on ?? today;
-    const beans = beansIn(coffeeId, grams, on);
-    if (!beans) return null;
+    let beans = 0;
+    for (const p of parts) {
+      const one = beansIn(p.coffeeId, p.grams, on);
+      if (!one) return null;
+      beans += one.cents;
+    }
     const until = lastWeek > on ? on : addDays(lastWeek, 6);
     const card =
       o.card ?? (o.place === "wholesale" ? null : o.place === "hereabouts" ? null : facts.rates[o.place]);
@@ -704,8 +716,8 @@ export function openBook(facts: Facts) {
     const share = mailedShare("", until);
     return leftOf({
       priceCents: price,
-      beansCents: cents(Math.round(beans.cents)),
-      packagingCents: packagingOf(coffeeId, grams),
+      beansCents: cents(Math.round(beans)),
+      packagingCents: cents(parts.reduce((n, p) => n + packagingOf(p.coffeeId, p.grams), 0)),
       cardRateBps: card?.rateBps ?? 0,
       cardFixedCents: cents(Math.round((card?.fixed ?? 0) / per)),
       commissionBps: o.commissionBps ?? 0,

@@ -22,7 +22,7 @@ export const makeRingAlarm =
   async (about: Readonly<Record<string, string>>): Promise<void> => {
     const words = await wordsFor(database, about);
     await alarm.ring({
-      key: `${about.what}:${about.of ?? ""}${about.reportId ?? about.stopId ?? about.refundId ?? about.checkoutId ?? about.id ?? ""}`,
+      key: `${about.what}:${about.of ?? ""}${about.reportId ?? about.stopId ?? about.refundId ?? about.checkoutId ?? about.id ?? ""}${about.until ?? ""}`,
       title: words.title,
       text: words.text,
       url: `${config.webUrl}/admin${words.path}`,
@@ -31,12 +31,18 @@ export const makeRingAlarm =
   };
 
 /** What waits for one of us, and where it stands (Web 10.1). */
-const TO_CHECK: Readonly<Record<string, readonly [string, string]>> = {
+const PROMISED = "We promised an answer within one working day.";
+const TO_CHECK: Readonly<Record<string, readonly [title: string, path: string, text?: string]>> = {
   claim: ["Somebody claims a page", "/listings"],
   license: ["A license to look at", "/roasteries"],
   opening: ["A shop wants to open", "/roasteries"],
   suggestion: ["A roastery we do not have", "/listings"],
   listing_report: ["Something on a page is wrong", "/listings"],
+  numbers: [
+    "A shop asks for help with its numbers",
+    "/roasteries",
+    "We may look until nine tonight, and every page we open is written down for them.",
+  ],
 };
 
 async function wordsFor(database: Database, about: Readonly<Record<string, string>>): Promise<Words> {
@@ -75,8 +81,8 @@ async function wordsFor(database: Database, about: Readonly<Record<string, strin
         loud: false,
       };
     case "to_check": {
-      const [title, path] = TO_CHECK[about.of ?? ""] ?? ["Something waits for a look", ""];
-      return { title, text: "We promised an answer within one working day.", path, loud: false };
+      const [title, path, text = PROMISED] = TO_CHECK[about.of ?? ""] ?? ["Something waits for a look", ""];
+      return { title, text, path, loud: false };
     }
     case "not_my_order":
       return {

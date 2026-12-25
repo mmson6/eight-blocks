@@ -224,6 +224,42 @@ export const getToday = endpoint({
   answer: Today,
 });
 
+export const getShopMenu = endpoint({
+  id: "getShopMenu",
+  method: "GET",
+  path: "/v1/roaster/:shop/menu",
+  door: "member",
+  what: "What stands under each line of the menu on a phone. What somebody may not see is null.",
+  params: shop,
+  answer: z.object({
+    day: z
+      .object({
+        pickups: z.number(),
+        toShip: z.number(),
+        /** Orders that somebody has to do something about today. */
+        toDo: z.number(),
+        roast: z.object({ on: Day, grams: z.number(), batches: z.number().nullable() }).nullable(),
+      })
+      .nullable(),
+    coffees: z.number(),
+    roastDays: z.array(z.number()),
+    pickup: z.boolean(),
+    ships: z.boolean(),
+    /** In the last thirty days. */
+    scans: z.number(),
+    team: z.number(),
+    payout: z.object({ on: Day, cents: Cents }).nullable(),
+    numbers: z
+      .object({
+        kept: Cents.nullable(),
+        ahead: z.string().nullable(),
+        paid: z.object({ month: z.string(), cents: Cents }).nullable(),
+        tax: z.object({ cents: Cents, dueOn: Day }).nullable(),
+      })
+      .nullable(),
+  }),
+});
+
 export const getRoast = endpoint({
   id: "getRoast",
   method: "GET",

@@ -1,0 +1,247 @@
+{
+  "from": "2027-04-05",
+  "until": "2027-04-11",
+  "isLast": true,
+  "older": "2027-03-29",
+  "newer": null,
+  "title": "You kept $1,008 last week",
+  "weeksSoFar": 67,
+  "kept": 100820,
+  "keptBps": 2932,
+  "sales": 343900,
+  "complete": true,
+  "about": false,
+  "missing": [],
+  "bars": [
+    {
+      "from": "2027-01-11",
+      "until": "2027-01-17",
+      "sales": 293700,
+      "kept": 57623,
+      "keptBps": 1962,
+      "complete": true
+    },
+    {
+      "from": "2027-01-18",
+      "until": "2027-01-24",
+      "sales": 294600,
+      "kept": 45155,
+      "keptBps": 1533,
+      "complete": true
+    },
+    {
+      "from": "2027-01-25",
+      "until": "2027-01-31",
+      "sales": 293800,
+      "kept": 59184,
+      "keptBps": 2014,
+      "complete": true
+    },
+    {
+      "from": "2027-02-01",
+      "until": "2027-02-07",
+      "sales": 309500,
+      "kept": 71464,
+      "keptBps": 2309,
+      "complete": true
+    },
+    {
+      "from": "2027-02-08",
+      "until": "2027-02-14",
+      "sales": 314000,
+      "kept": 75660,
+      "keptBps": 2410,
+      "complete": true
+    },
+    {
+      "from": "2027-02-15",
+      "until": "2027-02-21",
+      "sales": 344100,
+      "kept": 95588,
+      "keptBps": 2778,
+      "complete": true
+    },
+    {
+      "from": "2027-02-22",
+      "until": "2027-02-28",
+      "sales": 314200,
+      "kept": 82155,
+      "keptBps": 2615,
+      "complete": true
+    },
+    {
+      "from": "2027-03-01",
+      "until": "2027-03-07",
+      "sales": 330100,
+      "kept": 93141,
+      "keptBps": 2822,
+      "complete": true
+    },
+    {
+      "from": "2027-03-08",
+      "until": "2027-03-14",
+      "sales": 341600,
+      "kept": 99068,
+      "keptBps": 2900,
+      "complete": true
+    },
+    {
+      "from": "2027-03-15",
+      "until": "2027-03-21",
+      "sales": 322200,
+      "kept": 88529,
+      "keptBps": 2748,
+      "complete": true
+    },
+    {
+      "from": "2027-03-22",
+      "until": "2027-03-28",
+      "sales": 320300,
+      "kept": 72492,
+      "keptBps": 2263,
+      "complete": true
+    },
+    {
+      "from": "2027-03-29",
+      "until": "2027-04-04",
+      "sales": 348600,
+      "kept": 104578,
+      "keptBps": 3000,
+      "complete": true
+    },
+    {
+      "from": "2027-04-05",
+      "until": "2027-04-11",
+      "sales": 343900,
+      "kept": 100820,
+      "keptBps": 2932,
+      "complete": true
+    }
+  ],
+  "average": 92046,
+  "changed": {
+    "dollars": -38,
+    "parts": [
+      {
+        "what": "hereabouts",
+        "dollars": 60
+      },
+      {
+        "what": "wholesale",
+        "dollars": 24
+      },
+      {
+        "what": "website",
+        "dollars": -49
+      },
+      {
+        "what": "counter",
+        "dollars": -73
+      }
+    ]
+  },
+  "notes": [
+    {
+      "id": "7f64d10e-8d29-4559-a73d-61dc3479d350",
+      "on": "2027-04-10",
+      "about": "weather",
+      "body": "Rain all Saturday. The market next door did not open.",
+      "everyYear": false
+    }
+  ],
+  "steps": [
+    {
+      "kind": "order_green",
+      "supplierId": "d146ad20-bc75-4f1b-b27d-4dd7c5289b97",
+      "supplier": "Lakefront Coffee Traders",
+      "lots": [
+        {
+          "id": "c10a27fc-fee6-423d-8ef2-624d3b53c40c",
+          "name": "Guji",
+          "bags": 3
+        }
+      ],
+      "runsOutOn": "2027-05-08",
+      "leadDays": 12,
+      "cents": 146520,
+      "about": "d146ad20-bc75-4f1b-b27d-4dd7c5289b97",
+      "due": "2027-04-19",
+      "worthCents": null
+    },
+    {
+      "from": "2027-01-01",
+      "until": "2027-03-31",
+      "cents": 45700,
+      "gaps": 2,
+      "kind": "sales_tax",
+      "about": "2027-01-01",
+      "due": "2027-04-20",
+      "worthCents": null
+    },
+    {
+      "kind": "page_date",
+      "coffeeId": "037c21df-0372-46ff-8e51-87a77bbad311",
+      "name": "Rwanda",
+      "pageSays": "2027-05-30",
+      "endsOn": "2027-04-28",
+      "about": "037c21df-0372-46ff-8e51-87a77bbad311",
+      "due": "2027-04-28",
+      "worthCents": null
+    }
+  ],
+  "answered": [],
+  "went": [
+    {
+      "what": "sales",
+      "dollars": 3439
+    },
+    {
+      "what": "beans",
+      "dollars": 1065
+    },
+    {
+      "what": "packaging",
+      "dollars": 100
+    },
+    {
+      "what": "fees",
+      "dollars": 112
+    },
+    {
+      "what": "postage",
+      "dollars": 54
+    },
+    {
+      "what": "shop",
+      "dollars": 1100
+    },
+    {
+      "what": "kept",
+      "dollars": 1008
+    }
+  ],
+  "bags": 121,
+  "wholesaleBags": 13,
+  "greenLb": 200,
+  "drinksSales": 0,
+  "drinksCostBps": 3000,
+  "oneOffs": [],
+  "paid": {
+    "upTo": [8235, 43280, 60272, 110369, 137886, 177090, 210824],
+    "need": 110006,
+    "day": 3
+  },
+  "yearBefore": 52780,
+  "best": {
+    "from": "2026-12-07",
+    "until": "2026-12-13",
+    "kept": 146551
+  },
+  "goal": {
+    "cents": 120000,
+    "by": "2027-09-30"
+  },
+  "loss": null,
+  "aside": 25205,
+  "saidBefore": null
+}

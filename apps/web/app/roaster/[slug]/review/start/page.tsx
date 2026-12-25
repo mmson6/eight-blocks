@@ -5,6 +5,7 @@ import {
   Facts,
   Halves,
   Icon,
+  Inline,
   Muted,
   Panel,
   Row,
@@ -108,7 +109,10 @@ export default async function Page({ params }: ShopParams) {
                   strong: i === EXAMPLE.length - 1,
                 }))}
               />
-              <Muted size={14}>An example. Yours starts with one bar and grows every Monday.</Muted>
+              <Muted size={14}>
+                An example. Yours starts with one bar and grows every Monday.{" "}
+                <Inline to={paths.example}>See the whole page</Inline>
+              </Muted>
             </Stack>
           </Panel>
         </Halves>
