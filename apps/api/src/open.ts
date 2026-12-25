@@ -53,7 +53,7 @@ export function opener(server: FastifyInstance, app: App, opened: Opened) {
       },
       handler: async (request, reply) => {
         await watchTheLimits(app, spec, request);
-        const entered = await enter(app, spec.door, request);
+        const entered = await enter(app, spec, request);
         const call = {
           ...entered,
           params: request.params,

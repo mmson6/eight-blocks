@@ -207,6 +207,8 @@ export const dollars = (amount: number): string =>
 
 /** 250 → "2.5%", 1000 → "10%", 125 → "1.25%" */
 export const percent = (bps: number): string => `${Number((bps / 100).toFixed(2))}%`;
+/** "1.50%": what a town or a state takes. Always with two places, the way the tax office writes it. */
+export const taxPercent = (bps: number): string => `${(bps / 100).toFixed(2)}%`;
 /** "7.3%": a share that was worked out, not one that was agreed. */
 export const percentShort = (bps: number): string => `${Number((bps / 100).toFixed(1))}%`;
 

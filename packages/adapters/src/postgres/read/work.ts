@@ -48,7 +48,8 @@ export interface WorkPageDeps {
   readonly secrets: Secrets;
 }
 export interface At {
-  readonly who: Who & { readonly kind: "user" };
+  /** support: one of us, while an owner lets us look. */
+  readonly who: Who & { readonly kind: "user" | "support" };
   readonly shopId: string;
   readonly role: Role;
 }
@@ -333,12 +334,16 @@ export function makeWorkPages({ database, clock, secrets }: WorkPageDeps) {
     frame: (at: At) =>
       withActor(database, at.who, async (trx) => {
         const now = clock.now();
-        const member = await trx
-          .selectFrom("roastery_member")
-          .select(["role", "sees_review"])
-          .where("roastery_id", "=", at.shopId)
-          .where("user_id", "=", at.who.userId)
-          .executeTakeFirst();
+        const userId = at.who.kind === "user" ? at.who.userId : null;
+        const member =
+          userId === null
+            ? { role: at.role, sees_review: true }
+            : await trx
+                .selectFrom("roastery_member")
+                .select(["role", "sees_review"])
+                .where("roastery_id", "=", at.shopId)
+                .where("user_id", "=", userId)
+                .executeTakeFirst();
         if (!member) throw new NotFound("roastery");
         return asSystem(trx, async () => {
           const shop = await shopOf(trx, now, at.shopId);
@@ -366,7 +371,7 @@ export function makeWorkPages({ database, clock, secrets }: WorkPageDeps) {
           const shops = await trx
             .selectFrom("roastery_member")
             .select((e) => e.fn.countAll<number>().as("n"))
-            .where("user_id", "=", at.who.userId)
+            .where("user_id", "=", userId ?? "")
             .executeTakeFirstOrThrow();
           return {
             shop,
@@ -385,7 +390,7 @@ export function makeWorkPages({ database, clock, secrets }: WorkPageDeps) {
         });
       }),
 
-    mine: (who: At["who"]) =>
+    mine: (who: Who & { readonly kind: "user" }) =>
       withActor(database, who, async (trx) => {
         const rows = await trx
           .selectFrom("roastery_member as m")

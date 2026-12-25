@@ -1,0 +1,83 @@
+import { clock, day, list, monthDay, monthDayYear, percent, sentence, weekdayLong } from "./base";
+
+// The shops as we see them (Web 10.7, 10.8).
+
+export const SHOP_STATES: Readonly<Record<string, string>> = {
+  waiting: "Waiting",
+  open: "Open",
+  held: "Stopped",
+  paused: "Paused",
+  leaving: "Leaving",
+  setting_up: "Getting ready",
+  page_only: "Only a page",
+  left: "Left",
+};
+/** Why a shop takes no new orders, in two or three words. */
+export const HELD_WHY: Readonly<Record<string, string>> = {
+  license_ran_out: "License ran out",
+  agreement_missing: "New agreement not signed",
+  details_unconfirmed: "No answer to our yearly question",
+  bank_missing: "No bank yet",
+  us: "Stopped by us",
+};
+export const PAPER_KINDS: Readonly<Record<string, string>> = {
+  retail_food: "Retail food license",
+  wholesale_food: "Wholesale license",
+  renewal_receipt: "Receipt for the renewal",
+  organic: "Organic certificate",
+};
+/** What a shop still needs before customers can order. The last two are ours to do. */
+export const MISSING_TO_OPEN: Readonly<Record<string, string>> = {
+  license: "a license that holds on that day",
+  tax_account: "its account at the tax office",
+  phone: "a phone number for customers",
+  agreement: "the signed agreement",
+  coffee: "a coffee on sale",
+  pickup_or_shipping: "pickup or shipping",
+  tax_rate: "the sales tax of its town",
+  our_look: "our look",
+};
+export const missingInWords = (missing: readonly string[]): string =>
+  list(missing.map((m) => MISSING_TO_OPEN[m] ?? m));
+
+/** "Monday, orders until Sunday 6:00 pm" */
+export const roastDayInWords = (d: {
+  readonly weekday: number;
+  readonly everyWeeks: number;
+  readonly closes: { readonly daysBefore: number; readonly at: number };
+}): string => {
+  const closesOn = weekdayLong((((d.weekday - d.closes.daysBefore) % 7) + 7) % 7);
+  return `${d.everyWeeks === 2 ? "Every other " : ""}${weekdayLong(d.weekday)}, orders until ${closesOn} ${clock(d.closes.at)}`;
+};
+
+/** "20 / 10 / 0": a first order, every one after, and their own customers. */
+export const ratesShort = (p: {
+  readonly first: number;
+  readonly repeat: number;
+  readonly own: number;
+}): string => [p.first, p.repeat, p.own].map((bps) => percent(bps).replace("%", "")).join(" / ");
+
+/** What counts now and what comes after it, in one or two sentences. */
+export function planSays(
+  p: {
+    readonly name: string;
+    readonly from: string | null;
+    readonly until: string | null;
+    readonly next: { readonly on: string; readonly name: string } | null;
+  } | null,
+  o: { readonly isOpen: boolean; readonly signedBy: string | null; readonly today: string },
+): string {
+  if (!p) return "It has not signed yet. What it reads before it signs is the plan of today.";
+  const when = (on: string) => (on.slice(0, 4) === o.today.slice(0, 4) ? monthDay(on) : monthDayYear(on));
+  const first = o.isOpen
+    ? `Now: ${p.name}${p.until ? `, until ${when(p.until)}` : ""}.`
+    : `${o.signedBy ? o.signedBy.split(" ")[0] : "The owner"} signed this: ${p.name}${
+        p.from && p.until ? `, ${when(p.from)} to ${when(p.until)}` : ""
+      }.`;
+  const then = p.next ? ` From ${when(p.next.on)}: ${p.next.name}. The owner hears it 30 days before.` : "";
+  return `${first}${then}`;
+}
+
+export const onTime = (bps: number | null): string =>
+  bps === null ? "" : percent(Math.round(bps / 100) * 100);
+export const leavesOn = (on: string, today: string): string => sentence(`until ${day(on, today)}`);

@@ -48,6 +48,8 @@ export const Work = z.object({
   me: z.object({ name: z.string(), email: z.string() }),
   /** They work in several shops. */
   others: z.boolean(),
+  /** One of us looks at the numbers, because an owner allows it until then. Nothing can be changed. */
+  lookingUntil: Moment.nullable(),
 });
 export type Work = z.infer<typeof Work>;
 

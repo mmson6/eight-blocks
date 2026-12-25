@@ -65,7 +65,7 @@ export function numbersRoutes(open: Open, app: App) {
   const { numbersTyping: typing, numbersGreen: green, numbersPaying: paying, numbersSending: sending } = app;
   /** One page, read as the person who asks. */
   const look = <T>(
-    call: Pick<Entered, "me" | "shop">,
+    call: Pick<Entered, "me" | "shop" | "who">,
     page: (at: OpenNumbers) => Promise<T> | T,
     far?: FarBack,
   ): Promise<T> => {

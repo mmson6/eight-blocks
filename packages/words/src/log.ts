@@ -1,0 +1,203 @@
+import { count, list, monthDay, monthDayYear, percent, phoneNumber, sentence, taxPercent, usd } from "./base";
+
+// What one of us did, as a sentence (Web 10.17, and the history on 10.8). The log holds a word, ids and numbers.
+
+export interface LogLineLike {
+  readonly what: string;
+  readonly before: Readonly<Record<string, unknown>> | null;
+  readonly after: Readonly<Record<string, unknown>> | null;
+}
+
+const PLANS: Readonly<Record<string, string>> = {
+  partner: "Early partner",
+  standard: "Standard",
+  friend_trial: "Trial, free",
+};
+export const planInWords = (code: unknown): string =>
+  PLANS[String(code)] ?? sentence(String(code).replaceAll("_", " "));
+const WHO_CAN: Readonly<Record<string, string>> = {
+  everything: "may do everything",
+  answer_customers: "answers customers",
+};
+/** The fields of a listing, in the words of its form. */
+const FIELDS: Readonly<Record<string, string>> = {
+  name: "name",
+  street: "street",
+  town: "town",
+  postalCode: "ZIP code",
+  area: "part of the city",
+  phone: "phone",
+  website: "website",
+  instagram: "Instagram",
+  contactEmail: "public email",
+  hours: "hours",
+  prices: "prices",
+  freeShippingFrom: "free shipping",
+  sellsOnline: "what it sells online",
+  pickup: "pickup",
+  roastNote: "roast days",
+  sourceNote: "our source",
+  ourNote: "our note",
+};
+const text = (value: unknown): string => (value === null || value === undefined ? "" : String(value));
+const cents = (value: unknown): string => (typeof value === "number" ? usd(value) : "");
+const comma = (...parts: readonly (string | null | undefined | false)[]): string =>
+  parts.filter(Boolean).join(", ");
+const until = (day: unknown): string => (day ? ` until ${monthDayYear(text(day))}` : "");
+
+/** "fee plan set to Early partner, Apr 19 to Oct 18". It follows the name of what it is about, so it begins small. */
+export function didWhat({ what, before, after }: LogLineLike): string {
+  const a = after ?? {};
+  const b = before ?? {};
+  switch (what) {
+    case "opening_yes":
+      return "we said yes, it opens on its day";
+    case "opening_no":
+      return "something has to change before it opens";
+    case "license_yes":
+      return `license checked${a.validUntil ? `, holds${until(a.validUntil)}` : ""}`;
+    case "license_no":
+      return "license not taken";
+    case "plan_set":
+      return `fee plan set to ${comma(
+        planInWords(a.plan),
+        a.from ? `from ${monthDay(text(a.from))}${a.until ? ` to ${monthDay(text(a.until))}` : ""}` : null,
+      )}`;
+    case "orders_held":
+      return "new orders stopped";
+    case "orders_released":
+      return "new orders again";
+    case "shop_closed":
+      return a.atOnce ? "ended at once" : `we gave notice, last day ${monthDay(text(a.lastOrderOn))}`;
+    case "shop_stays":
+      return "we took our notice back";
+    case "shop_back":
+      return "came back, with its page";
+    case "page_freed":
+      return "page taken back, it is nobody’s again";
+    case "looked_at_numbers":
+      return "looked at its numbers";
+    case "prepared":
+      return "typed in after a visit";
+
+    case "listing_added":
+      if (typeof a.added === "number") return `${count(a.added, "listing")} brought in from a file`;
+      return a.putBack ? "listing put back" : `listing added${a.isChecked === false ? " as a draft" : ""}`;
+    case "listing_changed": {
+      if ("photo" in a) return a.photo ? "photo added" : "photo taken away";
+      const changed = Object.keys(a).filter((k) => k !== "checkedOn");
+      const compared = a.checkedOn ? "compared with its website" : null;
+      if (changed.length === 0) return compared ?? "saved";
+      return comma(`changed ${list(changed.map((k) => FIELDS[k] ?? k))}`, compared);
+    }
+    case "listing_removed":
+      return "listing taken down";
+    case "contacted":
+      return (
+        {
+          email: "we wrote an email",
+          call: "we called",
+          visit: "we came by",
+          instagram: "we wrote on Instagram",
+        }[text(a.how)] ?? "contacted"
+      );
+    case "claim_yes":
+      return comma("claim approved", text(a.person));
+    case "claim_no":
+      return comma("claim refused", text(a.person));
+    case "change_yes":
+    case "change_no": {
+      const [field = "", value] = Object.entries(a)[0] ?? [];
+      const shown = field === "phone" ? phoneNumber(text(value)) : text(value);
+      return `new ${field === "phone" ? "phone number" : field} ${what === "change_yes" ? "checked" : "not taken"}: ${shown}`;
+    }
+    case "suggestion_yes":
+      return "somebody missed it, and it was there already";
+    case "suggestion_no":
+      return "not taken into the directory";
+    case "report_done":
+      return "a report about its page settled";
+    case "concern_done":
+      return "a concern settled";
+
+    case "refunded":
+      return comma("refunded", cents(a.cents));
+    case "report_decided":
+      return "a problem decided";
+    case "disagreement_settled":
+      return a.shopWasRight ? comma("the shop was right", cents(a.cents)) : "the shop was not right";
+    case "called":
+      return "a call noted";
+    case "batch_told":
+      return "told everybody who has a bag of the roast";
+    case "batch_reopened":
+      return "roast back on sale";
+    case "batch_closed":
+      return "stopped roast closed";
+    case "dispute_answered":
+      return comma("answered the bank", cents(a.cents));
+    case "dispute_accepted":
+      return comma("accepted what the bank says", cents(a.cents));
+    case "dispute_cost":
+      return a.on === "roastery"
+        ? comma("the shop carries the lost case", cents(a.cents))
+        : "we carry the lost case";
+    case "box_claimed":
+      return comma("claimed from USPS", cents(a.cents));
+    case "box_answered":
+      return a.cents ? comma("USPS paid", cents(a.cents)) : "USPS said no";
+    case "points":
+      return `${text(a.points)} points given`;
+    case "accounts_joined":
+      return "two accounts joined";
+    case "signed_out":
+      return "signed out everywhere";
+    case "data_sent":
+      return "a copy of their data sent";
+    case "account_deleted":
+      return "account deleted";
+    case "account_stopped":
+      return "account stopped";
+    case "account_resumed":
+      return "account may order again";
+
+    case "plan_added":
+      return `new plan, ${comma(
+        `${percent(Number(a.first ?? 0))} on a first order`,
+        `${percent(Number(a.repeat ?? 0))} on repeat orders`,
+        `${percent(Number(a.own ?? 0))} on their own customers`,
+      )}`;
+    case "plan_changed":
+      return a.name ? `renamed to ${text(a.name)}` : "changed";
+    case "discount":
+      if (typeof a.active === "boolean" && Object.keys(a).length === 1)
+        return a.active ? "turned on" : "turned off";
+      return `changed${a.amountCents ? ` to ${cents(a.amountCents)}` : ""}`;
+    case "points_rules":
+      return "rules changed";
+    case "agreement_added":
+      return `new version${a.startsOn ? `, counts from ${monthDayYear(text(a.startsOn))}` : ""}`;
+    case "city_added":
+      return "city added";
+    case "city_changed":
+      return "rules changed";
+    case "tax_rate":
+      return `${a.kind === "groceries" ? "coffee" : "everything else"} ${taxPercent(Number(a.rateBps ?? 0))}, from ${monthDay(text(a.validFrom))}`;
+    case "holidays":
+      return "days without mail typed in";
+    case "switch":
+      return a.on ? "switched on" : "switched off";
+    case "staff_added":
+      return comma("added", WHO_CAN[text(a.can)]);
+    case "staff_changed":
+      return a.can && a.can !== b.can ? (WHO_CAN[text(a.can)] ?? "changed") : "changed";
+    case "staff_removed":
+      return "taken off the list";
+    case "passkey":
+      return a.forgotten ? "passkey forgotten" : a.added ? "passkey added" : "passkey removed";
+    case "answer_saved":
+      return a.deleted ? "ready answer deleted" : `ready answer saved${a.about ? `: ${text(a.about)}` : ""}`;
+    default:
+      return what.replaceAll("_", " ");
+  }
+}

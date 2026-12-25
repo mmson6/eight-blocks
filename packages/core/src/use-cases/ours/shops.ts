@@ -83,6 +83,23 @@ export function firstDayForPlan(
   }, today);
 }
 
+/** One of us opened a page of numbers. Written down once a day for each page (docs/NUMBERS.md, part 5). */
+export const makeNoteLook =
+  ({ unit, clock }: OurShopsDeps) =>
+  (us: Us, shopId: string, page: string): Promise<void> =>
+    unit.run(SYSTEM, async (tx) => {
+      const at = clock.now();
+      if (!(await tx.once(`look:${us.email}:${shopId}:${page}:${at.toISOString().slice(0, 10)}`))) return;
+      const { slug } = await tx.setups.get(shopId);
+      await tx.ourLog.write({
+        by: us.email,
+        what: "looked_at_numbers",
+        about: { kind: "roastery", id: slug },
+        after: { page },
+        at,
+      });
+    });
+
 export function makeOurShops({ unit, clock }: OurShopsDeps) {
   const shop = async (tx: Tx, slug: string): Promise<SetupRecord> => {
     const id = await tx.ourShops.idOf(slug);

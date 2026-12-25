@@ -1,17 +1,23 @@
+import * as contracts from "@hereabouts/contracts";
 import {
   answerShopOpening,
   claimForPerson,
   decidePaper,
   doForShop,
+  type EndpointSpec,
   endWithShop,
   findRoastery,
   getLeaving,
   getOurShop,
   getRoaster,
+  getWeek,
   getWork,
   holdShop,
+  type InputOf,
+  letUsLook,
   listOurShops,
   releaseShop,
+  setBalance,
   setShopPlan,
   startClaim,
   takeNoticeBack,
@@ -352,6 +358,37 @@ describe.skipIf(!adminUrl)("our own pages, the shops", () => {
       .where(sql`slug like 'halsted%'`, "=", true)
       .execute();
     expect(rows).toHaveLength(2);
+  });
+
+  it("reads the owner's own pages while the owner allows it, and changes nothing", async () => {
+    const ana = await stage.team("ana");
+    const mike = await stage.us();
+    const door = { params: { shop: "blue-door" } };
+    expect((await mike.ask(getWork, door)).status).toBe(404);
+    const { until } = await ana.call(letUsLook, { ...door, body: { yes: true } });
+    expect((await one(mike, "blue-door")).lookUntil).toBe(until);
+    expect(await mike.call(getWork, door)).toMatchObject({ role: "accountant", lookingUntil: until });
+    expect((await ana.call(getWork, door)).lookingUntil).toBeNull();
+    // Every page that needs only the shop, the same as the owner sees it.
+    const pages = (Object.values(contracts) as EndpointSpec[]).filter(
+      (e) => e?.method === "GET" && e.door === "numbers" && /^\/[^:]*:shop[^:]*$/.test(e.path),
+    );
+    expect(pages.length).toBeGreaterThan(25);
+    for (const page of pages) {
+      const input = { ...door, query: {} } as InputOf<typeof page>;
+      const [theirs, ours] = [await ana.ask(page, input), await mike.ask(page, input)];
+      expect([page.id, ours.status]).toEqual([page.id, page.id === "getEverything" ? 404 : theirs.status]);
+    }
+    const typed = await mike.ask(setBalance, { ...door, body: { cents: 100_000 } });
+    expect(typed.status).toBe(404);
+    // A stranger, and one of us without a passkey of today, see nothing.
+    expect((await (await stage.customer()).browser.ask(getWeek, { ...door, query: {} })).status).toBe(404);
+    // Each page once a day, with the name of who looked.
+    const looks = (await one(mike, "blue-door")).history;
+    expect(looks[0]).toMatchObject({ what: "looked_at_numbers", by: "Mike Son" });
+    expect(await log()).toHaveLength(pages.length - 1);
+    await ana.call(letUsLook, { ...door, body: { yes: false } });
+    expect((await mike.ask(getWeek, { ...door, query: {} })).status).toBe(404);
   });
 
   const visitorSees = async (shop: string) =>

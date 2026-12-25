@@ -154,7 +154,7 @@ export function shelfRoutes(open: Open, app: App) {
 
   /** What the numbers say about each coffee. Null: not theirs to see. */
   const numbersFor = <T>(
-    call: Pick<Entered, "me" | "shop">,
+    call: Pick<Entered, "me" | "shop" | "who">,
     page: (at: OpenNumbers) => T,
   ): Promise<T> | null => {
     const { at } = atWork(call);

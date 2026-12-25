@@ -44,6 +44,22 @@ export function makePeople(db: Database) {
         return row ? { name: row.name, can: row.can, hasPasskey: row.passkey_since !== null } : null;
       }),
 
+    /** A shop whose owner lets us look at its numbers right now (Web 18.6). */
+    letsUsLook: (shop: string, now: Date): Promise<{ readonly id: string; readonly until: Date } | null> =>
+      withActor(db, { kind: "system" }, async (trx) => {
+        const row = await trx
+          .selectFrom("support_access as s")
+          .innerJoin("roastery as r", "r.id", "s.roastery_id")
+          .select(["r.id", "s.until_at"])
+          .where(/^[0-9a-f]{8}-/i.test(shop) ? "r.id" : "r.slug", "=", shop)
+          .where("s.revoked_at", "is", null)
+          .where("s.until_at", ">", now)
+          .orderBy("s.until_at", "desc")
+          .limit(1)
+          .executeTakeFirst();
+        return row ? { id: row.id, until: row.until_at } : null;
+      }),
+
     /** hereabouts.coffee/bluedoor. Only shops that are here have such an address. */
     shopByLink: (
       name: string,

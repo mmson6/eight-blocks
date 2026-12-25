@@ -1,6 +1,6 @@
 import type { Role, SignedIn } from "@hereabouts/adapters";
 import type { App } from "@hereabouts/backend";
-import type { Door } from "@hereabouts/contracts";
+import type { Door, EndpointSpec } from "@hereabouts/contracts";
 import { NotFound, Refused, VISITOR, type Who } from "@hereabouts/core";
 import type { FastifyRequest } from "fastify";
 
@@ -11,6 +11,8 @@ export interface Entered {
   readonly me: SignedIn | null;
   /** Only behind the doors of a shop. */
   readonly shop: { readonly id: string; readonly role: Role } | null;
+  /** One of us reads the numbers of a shop, while its owner allows it. Nothing can be changed. */
+  readonly lookingUntil?: Date;
   /** Only behind our own doors. */
   readonly us: {
     readonly can: "everything" | "answer_customers";
@@ -49,11 +51,34 @@ const PASSKEY_HOURS = 12;
 export const passkeyIsFresh = (me: SignedIn, now: Date): boolean =>
   me.withPasskeyAt !== null && now.getTime() - me.withPasskeyAt.getTime() < PASSKEY_HOURS * 3_600_000;
 
+/** One of us, at a shop whose owner lets us look until tonight. Each page that we open is written down. */
+async function lookIn(app: App, me: SignedIn, shop: string, call: string): Promise<Entered | null> {
+  // To look is not to take along.
+  if (call === "getEverything") return null;
+  const now = app.clock.now();
+  const staff = await app.people.ourStaff(me.email);
+  if (!staff || !passkeyIsFresh(me, now)) return null;
+  const open = await app.people.letsUsLook(shop, now);
+  if (!open) return null;
+  if (call !== "getWork") await app.noteLook({ email: me.email }, open.id, call);
+  return {
+    who: { kind: "support", roasteryId: open.id },
+    me,
+    shop: { id: open.id, role: "accountant" },
+    lookingUntil: open.until,
+    us: { can: staff.can, email: me.email, name: staff.name },
+  };
+}
+
 /**
  * Every door asks who is there, and lets nobody in by accident: an endpoint names its door, and a name this
  * function does not know is closed. The database asks once more by itself (row-level security).
  */
-export async function enter(app: App, door: Door, request: FastifyRequest): Promise<Entered> {
+export async function enter(
+  app: App,
+  { door, id: call }: Pick<EndpointSpec, "door" | "id">,
+  request: FastifyRequest,
+): Promise<Entered> {
   const params = (request.params ?? {}) as Record<string, string | undefined>;
   if (door === "machine") return { who: { kind: "system" }, me: null, shop: null, us: null };
 
@@ -88,6 +113,10 @@ export async function enter(app: App, door: Door, request: FastifyRequest): Prom
     case "numbers": {
       if (!me) throw new Refused("sign_in");
       const at = params.shop ? await app.people.workAt(me.userId, params.shop) : null;
+      if (!at && params.shop && request.method === "GET" && (door === "numbers" || call === "getWork")) {
+        const looking = await lookIn(app, me, params.shop, call);
+        if (looking) return looking;
+      }
       // Somebody else's shop looks like one that does not exist.
       if (!at) throw new NotFound("roastery");
       if (!SHOP_ROLES[door]?.includes(at.role)) throw new Refused("not_yours", { needs: door });

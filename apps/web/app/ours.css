@@ -12,6 +12,27 @@
   outline-color: var(--color-on-ink);
 }
 
+/* One of us, on a page of an owner who lets us look (Web 18.6). */
+.looking {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px 24px;
+  margin: 0 0 24px;
+  padding: 14px 18px;
+  color: var(--color-on-ink);
+  background: var(--color-ink);
+  border-radius: 10px;
+  font-size: 15px;
+}
+.looking a {
+  color: inherit;
+  font-weight: 600;
+  text-decoration: underline;
+  text-underline-offset: 3px;
+}
+
 /* The menu on a phone */
 .our-menu nav > ul + ul {
   margin-top: 16px;

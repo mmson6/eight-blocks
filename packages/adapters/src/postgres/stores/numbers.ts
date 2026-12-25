@@ -201,7 +201,8 @@ export function numberStore(trx: Scoped, who: Who, now: () => Date): Numbers {
     },
 
     async roastsAhead(shopId, from) {
-      if (who.kind !== "numbers") await mustWorkAt(trx, who, shopId, "member");
+      if (who.kind !== "numbers")
+        await mustWorkAt(trx, who, shopId, who.kind === "support" ? "numbers" : "member");
       // Which coffees are in a roast and how heavy they are says nothing about anybody's money.
       return asSystem(trx, async () => {
         const roasts = await trx
