@@ -256,7 +256,7 @@ export function makeOursDayPages({ database, clock, secrets }: OursPageDeps) {
       )),
       ...(await some(
         "page_change",
-        sql`select l.slug as ref, l.name, x.field as what, x.created_at as since
+        sql`select l.slug as ref, l.name, x.field as what, x.already_live::int as count, x.created_at as since
             from page_change x join listing l on l.id = x.listing_id
             where x.status = 'waiting' order by x.created_at`,
       )),

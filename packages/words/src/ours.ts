@@ -181,7 +181,7 @@ export function need(n: NeedLike, now: Date): NeedInWords {
     case "page_change":
       return {
         title: `${n.name}: another ${n.what === "phone" ? "phone number" : n.what}`,
-        sub: line("the page is new, so we look first", waits),
+        sub: line(n.count ? "it is on the page already" : "the page is new, so we look first", waits),
         button: "Check",
       };
     case "removal":

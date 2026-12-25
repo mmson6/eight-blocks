@@ -6,7 +6,9 @@ const here = (to: string) => path.resolve(import.meta.dirname, "../..", to);
 
 /** One stage and one website for each worker, so tests that run at the same time never meet. */
 export async function openStand(worker: number) {
-  const [api, web] = [4300 + worker, 3300 + worker];
+  // Two runs on one computer, for example in two copies of the repository, stay apart with E2E_PORTS=20.
+  const from = Number(process.env.E2E_PORTS ?? 0) + worker;
+  const [api, web] = [4300 + from, 3300 + from];
   const url = `http://localhost:${web}`;
   const logs = here("../test-results/logs");
   mkdirSync(logs, { recursive: true });
