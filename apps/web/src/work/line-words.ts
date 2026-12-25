@@ -1,0 +1,79 @@
+import type { WorkLine } from "@hereabouts/contracts";
+import * as w from "@hereabouts/words";
+
+/** Where an order stands, from the side of the shop: a word and how loud it is. */
+export function standOf(
+  o: Pick<
+    WorkLine,
+    "status" | "get" | "roastOn" | "label" | "cameBack" | "asks" | "stopped" | "isNewBag" | "isTest"
+  >,
+  today: string,
+): { readonly words: string; readonly tone?: "look" | "good" | "bad" } {
+  if (o.stopped) return { words: "Do not hand it over", tone: "bad" };
+  if (o.cameBack) return { words: "The box came back", tone: "look" };
+  if (o.asks) return { words: "Waits for their answer", tone: "look" };
+  switch (o.status) {
+    case "placed":
+    case "scheduled":
+      if (o.roastOn === null) return { words: o.get === "pickup" ? "Set it aside" : "To ship", tone: "look" };
+      return o.roastOn <= today
+        ? { words: "Roasting today", tone: "look" }
+        : { words: `In ${w.day(o.roastOn, today)} roast`, tone: "good" };
+    case "roasted":
+      return o.get === "pickup"
+        ? { words: "Set it aside", tone: "look" }
+        : { words: o.label ? "Label printed" : "Ready to ship" };
+    case "ready":
+      return { words: "Waiting for pickup" };
+    case "shipped":
+      return { words: "On its way" };
+    case "fulfilled":
+      return { words: o.get === "pickup" ? "Picked up" : "Delivered" };
+    case "expired":
+      return { words: "Nobody came" };
+    case "cancelled":
+      return { words: "Cancelled" };
+    case "refunded":
+      return { words: "Money went back" };
+    default:
+      return { words: "" };
+  }
+}
+
+/** "Ethiopia Guji Hambela, 12 oz · for Tue, Apr 20 · pickup" becomes a sentence with commas. */
+export const whatFor = (o: WorkLine, today: string): string =>
+  [
+    o.coffees,
+    o.roastOn ? `for ${w.day(o.roastOn, today)}` : null,
+    o.get === "pickup" ? "pickup" : `ship to ${o.town ?? "them"}`,
+  ]
+    .filter(Boolean)
+    .join(", ");
+
+/** "2 bags, roasted Tue, Apr 13, waiting 1 day" */
+export function onTheShelf(o: WorkLine, today: string, timeZone: string): string {
+  const waited = o.readyAt ? daysBetween(w.dayAt(o.readyAt, timeZone), today) : 0;
+  return [
+    w.count(o.bags, "bag"),
+    o.roastedOn ? `roasted ${w.day(o.roastedOn, today)}` : null,
+    o.get === "shipping" && o.town ? `to ${o.town}` : null,
+    o.get === "pickup" && waited > 0 ? `waiting ${w.count(waited, "day")}` : null,
+  ]
+    .filter(Boolean)
+    .join(", ");
+}
+
+export const daysBetween = (from: string, to: string): number =>
+  Math.round((Date.parse(`${to}T00:00:00Z`) - Date.parse(`${from}T00:00:00Z`)) / 86_400_000);
+export const plusDays = (day: string, n: number): string =>
+  new Date(Date.parse(`${day}T00:00:00Z`) + n * 86_400_000).toISOString().slice(0, 10);
+
+/** Why a shop cannot keep a day. The customer reads it like this. */
+export const SHOP_REASONS = [
+  { value: "green_late", label: "The green coffee did not arrive in time" },
+  { value: "repair", label: "The roaster needs a repair" },
+  { value: "bad_batch", label: "This batch did not turn out well" },
+  { value: "illness", label: "We are ill" },
+  { value: "other", label: "Something else" },
+] as const;
+export type ShopReason = (typeof SHOP_REASONS)[number]["value"];

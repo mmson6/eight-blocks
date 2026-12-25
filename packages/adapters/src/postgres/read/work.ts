@@ -97,6 +97,9 @@ export interface PlannedCoffee {
 }
 
 const GRAMS_PER_POUND = 453.59237;
+/** One more on a plus button is one more of the smallest bag they sell. */
+const smallestBag = (c: MenuCoffee): number =>
+  Math.min(...c.sizes.flatMap((s) => (s.grams ? [s.grams] : [])), 454);
 const NOTHING: Places = { website: 0, wholesale: 0, shelf: 0 };
 const OPEN: readonly OrderStatus[] = ["placed", "scheduled", "roasted", "ready"];
 const PAGE = 20;
@@ -266,7 +269,7 @@ export function makeWorkPages({ database, clock, secrets }: WorkPageDeps) {
             .filter((m) => m.product_id === c.id)
             .map((m) => ({ name: m.name, shareBps: m.share_bps })),
           roasted: mine.length > 0 && mine.every((i) => i.roasted_on !== null),
-          stepGrams: Math.min(...c.sizes.flatMap((s) => (s.grams ? [s.grams] : [])), 454),
+          stepGrams: smallestBag(c),
         };
       });
       return { coffees: coffees.sort((a, b) => b.grams - a.grams || a.name.localeCompare(b.name)), machine };
@@ -341,6 +344,16 @@ export function makeWorkPages({ database, clock, secrets }: WorkPageDeps) {
             .where("roastery_id", "=", at.shopId)
             .where("answer", "is", null)
             .executeTakeFirstOrThrow();
+          const license =
+            r.held_because === "license_ran_out"
+              ? await trx
+                  .selectFrom("roastery_license")
+                  .select((e) => e.fn.max("valid_until").as("end"))
+                  .where("roastery_id", "=", at.shopId)
+                  .where("status", "=", "approved")
+                  .where("kind", "=", "retail_food")
+                  .executeTakeFirst()
+              : null;
           const shops = await trx
             .selectFrom("roastery_member")
             .select((e) => e.fn.countAll<number>().as("n"))
@@ -349,6 +362,7 @@ export function makeWorkPages({ database, clock, secrets }: WorkPageDeps) {
           return {
             shop,
             heldBecause: r.held_because,
+            licenseEnded: (license?.end ?? null) as PlainDate | null,
             pausedAt: r.paused_at,
             pauseNote: r.pause_reason,
             role: member.role,
@@ -451,11 +465,19 @@ export function makeWorkPages({ database, clock, secrets }: WorkPageDeps) {
           .where("status", "!=", "draft")
           .limit(1)
           .executeTakeFirst();
+        const counter = await asSystem(trx, () =>
+          trx
+            .selectFrom("roastery")
+            .select("pickup_proof")
+            .where("id", "=", at.shopId)
+            .executeTakeFirstOrThrow(),
+        );
         const real = all.filter((l) => !l.order.isTest);
         const shelf = (l: LineOnPage) => l.order.roastId === null && ["placed"].includes(l.order.status);
         return {
           today,
           fresh: ever === undefined,
+          needsCode: counter.pickup_proof === "code",
           testOrder: all.find((l) => l.order.isTest)?.order.number ?? (await lastTest(trx, at.shopId)),
           late,
           questions: questions.map((q) => ({
@@ -535,8 +557,13 @@ export function makeWorkPages({ database, clock, secrets }: WorkPageDeps) {
         );
         const undoUntil = r.roasted_at ? new Date(r.roasted_at.getTime() + UNDO_MINUTES * 60_000) : null;
         const later = around.filter((x) => x.roast_on > r.roast_on);
+        const planned = new Set(brief.plan.map((c) => c.id));
+        const others = await asSystem(trx, () => loadMenu(trx, now, { roasteryIds: [at.shopId] }));
         return {
           ...brief,
+          addable: others
+            .filter((c) => c.kind === "coffee" && !planned.has(c.id))
+            .map((c) => ({ id: c.id, name: c.name, stepGrams: smallestBag(c) })),
           today,
           pickupFrom: r.pickup_from,
           roastedAt: r.roasted_at,
@@ -956,6 +983,14 @@ async function orderOnPage(trx: Scoped, at: At, line: LineOnPage, now: Date, clo
     everything: true,
   });
 
+  const bounced = await trx
+    .selectFrom("message_sent")
+    .select("id")
+    .where("order_id", "=", order.id)
+    .where("bounced_at", "is not", null)
+    .limit(1)
+    .executeTakeFirst();
+
   const allowed = allowedActions(order, "roastery", now);
   const can = allowed.flatMap((a) => SHOP_STEPS[a] ?? []);
   const closed = order.changeUntil === null || order.changeUntil <= now;
@@ -988,6 +1023,7 @@ async function orderOnPage(trx: Scoped, at: At, line: LineOnPage, now: Date, clo
     name: row.pickup_name ?? (row.ship_to as { recipient?: string } | null)?.recipient ?? "",
     can,
     needsCode: row.pickup_proof === "code",
+    emailFails: bounced !== undefined,
     undoUntil:
       order.status === "fulfilled" && order.fulfillment === "pickup" && allowed.includes("undo_hand_over")
         ? new Date(order.statusSince.getTime() + UNDO_MINUTES * 60_000)

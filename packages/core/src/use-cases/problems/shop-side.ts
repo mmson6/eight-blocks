@@ -7,11 +7,12 @@ import { NotFound, Refused } from "../../shared/refused";
 import { SYSTEM, type Who } from "../../shared/who";
 import { openDaysOf } from "../menu";
 import { may } from "../orders/may";
+import { givePostageBack } from "../orders/money-back";
 import type { Member } from "../orders/shop";
 import { sayInTalk } from "../talk";
 import type { By, OrderRecord, Tx } from "../tx";
 import { type ReportDeps, type ReportRecord, reportAndOrder } from "./report";
-import { newBagOrMoney } from "./solve";
+import { askTheMail, moneyFor, newBagOrMoney } from "./solve";
 
 // What a shop says to a problem (Web 7.13, 7.15, 14.2). The customer's answer never waits for it, except in the two cases
 // in which only the shop can know: "they could not find my bag", and "that was not me".
@@ -194,4 +195,74 @@ export const makeDisagree =
       if (note.length < 3) throw new Refused("invalid_request", { field: "note" });
       const photos = await tx.uploads.use(o.uploads, "evidence", now);
       await tx.problems.shopSays(reportId, { agrees: false, note, photos, at: now });
+    });
+
+/**
+ * A box came back, and the bags in it are damaged (Web 7.20). The customer gets new ones from us, and the postage back if
+ * they paid for sending it again. The shop was paid for the first bags, and we ask the mail for the money.
+ */
+export const makeBoxDamaged =
+  ({ unit, clock }: ReportDeps) =>
+  (m: Member, number: string): Promise<{ readonly solvedWith: "new_bag" | "refund" }> =>
+    unit.run(whoIs(m), async (tx) => {
+      const now = clock.now();
+      const order = await tx.orders.get({ number });
+      if (order.shop.id !== m.shopId) throw new NotFound("order");
+      // Also after they said what should happen with it: the new label may not be printed yet.
+      const box = await tx.boxes.last(order.id);
+      if (box?.status !== "returned" || !["roasted", "ready"].includes(order.status)) {
+        throw new Refused("too_late");
+      }
+      const by: By = { kind: "roastery_member", userId: m.userId };
+      const affected = { item: null, bags: order.items.reduce((n, i) => n + i.quantity, 0) };
+      const { amount } = await moneyFor(tx, order, affected, "damaged_box");
+      const { id: reportId } = await tx.problems.add({
+        order,
+        ...affected,
+        kind: "damaged_box",
+        wants: "new_bag",
+        amount,
+        note: null,
+        photos: [],
+        answers: {},
+        status: "approved",
+        decidedBy: "rule",
+        costOn: "platform",
+        phone: null,
+        by,
+        at: now,
+      });
+      await tx.orders.note(order.id, "problem_reported", now, by, "damaged_box");
+      await askTheMail(tx, order, "damaged", now);
+      const done = await newBagOrMoney(tx, {
+        order,
+        reportId,
+        kind: "damaged_box",
+        affected,
+        wants: "new_bag",
+        pays: "platform",
+        by,
+        signed: "rule",
+        now,
+      });
+      await tx.orders.note(order.id, "problem_decided", now, { kind: "system" }, done.with);
+      if (done.with === "new_bag") {
+        await givePostageBack(tx, order, { reason: "problem", by: "rule", now, reportId });
+        // These bags stay in the shop. The new ones are an order of their own, so this one is over.
+        await tx.orders.step(order, {
+          to: may(order, "replace", "us", now),
+          event: "problem_decided",
+          at: now,
+          by: { kind: "system" },
+          note: "replaced",
+        });
+        await tx.orders.release(order.id, now);
+        await tx.choices.close(order.id, "outdated", now);
+      }
+      await tx.outbox.add({
+        kind: "email",
+        email: done.with === "new_bag" ? "problem_solved" : "refund",
+        about: { orderId: order.id, reportId },
+      });
+      return { solvedWith: done.with };
     });

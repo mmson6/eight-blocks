@@ -17,6 +17,10 @@ const send = (response: ServerResponse, status: number, body: unknown) => {
   response.end(JSON.stringify(body));
 };
 
+/** A label that nobody can mail: the real one is a picture of the same size. */
+const paperLabel = (name: string): string =>
+  `<svg xmlns="http://www.w3.org/2000/svg" width="1200" height="1800" viewBox="0 0 400 600"><rect width="400" height="600" fill="#fff"/><rect x="10" y="10" width="380" height="580" fill="none" stroke="#000" stroke-width="3"/><text x="200" y="290" font-family="sans-serif" font-size="28" text-anchor="middle">Not a real label</text><text x="200" y="330" font-family="monospace" font-size="18" text-anchor="middle">${name.replace(/[^\w-]/g, "")}</text></svg>`;
+
 /**
  * One address for the server under test and for the test's own wishes. `POST /test/reset` puts a fresh world behind
  * it, so the tests share nothing, and the website in front of it never notices.
@@ -39,6 +43,11 @@ export async function startControl(options: StageOptions & { readonly port: numb
     if (url.pathname === "/test/stripe.js") {
       response.writeHead(200, { "content-type": "text/javascript" });
       response.end(CARD_FIELDS);
+      return;
+    }
+    if (url.pathname.startsWith("/test/labels/")) {
+      response.writeHead(200, { "content-type": "image/svg+xml" });
+      response.end(paperLabel(path.basename(url.pathname)));
       return;
     }
     if (url.pathname === "/test/reset") {

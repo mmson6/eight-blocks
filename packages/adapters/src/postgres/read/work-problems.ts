@@ -33,6 +33,8 @@ export interface ProblemPageDeps {
 
 /** Kinds that a shop sees one by one. */
 const SEEN = (Object.keys(HANDLING) as ProblemKind[]).filter((k) => HANDLING[k].roasterySees === "all");
+/** The customer is not done telling it: a tip to try first, a photo that is missing. */
+const NOT_YET = ["tip_given", "waits_for_photo"] as const;
 const MONTHS = 6;
 const NOBODY = "00000000-0000-0000-0000-000000000000";
 
@@ -83,7 +85,7 @@ export function makeWorkProblemPages({ database, clock }: ProblemPageDeps) {
       .where("o.roastery_id", "=", shopId)
       .where("r.reason", "in", SEEN)
       .where("r.created_at", ">=", since)
-      .where("r.status", "!=", "tip_given")
+      .where("r.status", "not in", [...NOT_YET])
       .orderBy("r.created_at", "desc");
 
   /** What one report cost the shop: the refund it carries, and the label of the new bag. */
@@ -249,6 +251,7 @@ export function makeWorkProblemPages({ database, clock }: ProblemPageDeps) {
             .where("r.id", "=", id)
             .where("o.roastery_id", "=", at.shopId)
             .where("r.reason", "in", SEEN)
+            .where("r.status", "not in", [...NOT_YET])
             .executeTakeFirst();
           if (!r) throw new NotFound("problem");
           const [order] = await loadOrders(trx, now, [r.order_id]);

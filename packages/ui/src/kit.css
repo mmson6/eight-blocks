@@ -1198,3 +1198,85 @@ body:has(dialog[open]) {
   text-align: left;
   cursor: pointer;
 }
+
+/* ---- Lists of a shop ------------------------------------------------------------------------ */
+
+.rows > li {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  min-height: 72px;
+  padding: 10px 0;
+  border-bottom: 1px solid var(--color-border);
+}
+.rows__words {
+  flex: 1;
+  min-width: 0;
+  min-height: 46px;
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+  color: var(--color-ink);
+}
+a.rows__words:hover .t--strong {
+  text-decoration: underline;
+  text-underline-offset: 4px;
+}
+.rows--lined {
+  border-top: 1px solid var(--color-border);
+}
+.tiles {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 24px 20px;
+}
+.tiles > div {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  min-width: 0;
+  padding-top: 14px;
+  border-top: 1px solid var(--color-ink);
+}
+.tiles dt {
+  font-size: 14px;
+  line-height: 20px;
+  color: var(--color-ink-muted);
+}
+.tiles .amount {
+  font-size: 28px;
+  line-height: 32px;
+}
+.tiles__sub {
+  font-size: 14px;
+  line-height: 20px;
+  color: var(--color-ink-muted);
+}
+.halves {
+  display: grid;
+  gap: var(--g);
+}
+.halves > * {
+  min-width: 0;
+}
+@media (min-width: 900px) {
+  .tiles {
+    grid-template-columns: repeat(var(--n, 4), minmax(0, 1fr));
+    gap: 32px;
+  }
+  .tiles > div {
+    padding-top: 18px;
+  }
+  .tiles .amount {
+    font-size: 34px;
+    line-height: 38px;
+  }
+}
+@media (min-width: 1100px) {
+  .halves {
+    grid-template-columns: minmax(0, var(--first, 1fr)) minmax(0, 1fr);
+    gap: var(--g-c, var(--g));
+    align-items: start;
+  }
+}

@@ -1,0 +1,347 @@
+import type { PlanCoffee, RoastPlan, Work } from "@hereabouts/contracts";
+import {
+  ButtonLink,
+  Figure,
+  Icon,
+  Legend,
+  Line,
+  Lines,
+  Muted,
+  Note,
+  OnPhone,
+  P,
+  Panel,
+  placeColor,
+  Row,
+  SegBar,
+  SmallTitle,
+  Split,
+  Stack,
+  Table,
+  Text,
+  TextLink,
+  Tips,
+  Title,
+} from "@hereabouts/ui";
+import * as w from "@hereabouts/words";
+import Link from "next/link";
+import { paths } from "../paths";
+import { ChangeAmounts } from "./amounts";
+import { packed } from "./pack-lines";
+import { AllRoasted, PackList, UndoRoasted } from "./roasted";
+
+export const PLACES = [
+  { key: "here", name: "Hereabouts", color: placeColor.hereabouts },
+  { key: "website", name: "Your website", color: placeColor.website },
+  { key: "wholesale", name: "Wholesale", color: placeColor.wholesale },
+  { key: "shelf", name: "For the shelf", color: placeColor.counter },
+] as const;
+
+const gramsFor = (c: PlanCoffee, place: (typeof PLACES)[number]["key"]): number =>
+  place === "here" ? c.hereGrams : c.extra[place];
+
+/** "Today, Apr 15" for a button of the day chooser. */
+const dayName = (on: string, today: string) =>
+  on === today
+    ? { phone: "Today", computer: `Today, ${w.monthDay(on)}` }
+    : { phone: w.day(on, today), computer: `${w.weekdayName(on)}, ${w.monthDay(on)}` };
+
+export const planTitle = (plan: RoastPlan, today: string) => {
+  const when = plan.on === today ? "Today" : w.day(plan.on, today);
+  return (
+    <>
+      <span className="on-phone">Roast plan</span>
+      <span className="on-computer">
+        {plan.grams === 0
+          ? `${when}: nothing to roast yet`
+          : `${when}: ${w.pounds(plan.grams)}${plan.batches ? ` in ${w.count(plan.batches, "batch", "batches")}` : ""}`}
+      </span>
+    </>
+  );
+};
+export const planSub = (plan: RoastPlan, work: Work): string =>
+  `${w.longDay(plan.on).replace(/, (\w{3})\w* /, ", $1 ")}. Orders ${plan.status === "open" ? "close" : "closed"} ${w.dayAndTime(plan.orderBy, work.timeZone, work.today).replace(/, \w{3} \d+,/, ",")}`;
+
+/** How much of each coffee, then what to pack (Web 7.3). After the roast, what to do with it (7.5). */
+export function RoastPlanPage({
+  work,
+  plan,
+  ask,
+}: {
+  readonly work: Work;
+  readonly plan: RoastPlan;
+  /** An email asked "Did you roast today?", and they said yes there. */
+  readonly ask?: boolean;
+}) {
+  const to = (page: string, query = {}) => paths.shop(work.slug, page, query);
+  const lead = work.role === "owner" || work.role === "manager";
+  const done = plan.status === "roasted";
+  const mayRoast = !done && plan.on <= work.today;
+  const bags = plan.pack.reduce((n, p) => n + p.quantity, 0);
+  const somethingRoasted = plan.toSetAside.length + plan.toShip.length > 0;
+  return (
+    <Stack gap={[22, 36]}>
+      <DayChooser work={work} plan={plan} />
+      {plan.movedFrom ? (
+        <Note live={false} title={`Moved here from ${w.day(plan.movedFrom, work.today)}`}>
+          <span>Everybody in it knows the new day.</span>
+        </Note>
+      ) : null}
+      {done && plan.roastedAt ? (
+        <Note title={`Roasted at ${w.time(plan.roastedAt, work.timeZone)}`}>
+          {plan.undoUntil ? (
+            <>
+              <span>
+                {w.count(plan.orders, "customer")} {plan.orders === 1 ? "hears" : "hear"} it at{" "}
+                {w.time(plan.undoUntil, work.timeZone)}. Until then you can undo it.
+              </span>
+              <div className="note__act">
+                <UndoRoasted shop={work.slug} id={plan.id} />
+              </div>
+            </>
+          ) : (
+            <span>
+              {plan.orders === 1 ? "Your customer has" : `${w.count(plan.orders, "customer")} have`} been
+              told.
+            </span>
+          )}
+        </Note>
+      ) : null}
+      {somethingRoasted ? <PackList shop={work.slug} plan={plan} /> : null}
+      <Split
+        width={340}
+        gap={[28, 56]}
+        side={
+          <Stack gap={16}>
+            {mayRoast ? (
+              <Panel as="section">
+                <Stack gap={12}>
+                  <SmallTitle as="h2">When everything is out of the roaster</SmallTitle>
+                  <P size={15}>
+                    {plan.orders === 0
+                      ? "No order from here waits for it. Press the button, and the bags for your shelf count as roasted today."
+                      : `We email the ${w.count(plan.orders, "customer")} here ten minutes later and move their orders to “ready to pack”.`}
+                  </P>
+                  <AllRoasted shop={work.slug} plan={plan} open={ask ?? false} />
+                  {plan.coffees.length > 1 && plan.orders > 0 ? (
+                    <ButtonLink look="second" full to={to(`roasts/${plan.on}/some`)}>
+                      Only some coffees
+                    </ButtonLink>
+                  ) : null}
+                  {lead && plan.orders > 0 ? (
+                    <TextLink to={to(`roasts/${plan.on}/move`)}>Not today</TextLink>
+                  ) : null}
+                </Stack>
+              </Panel>
+            ) : null}
+            <Stack gap={6}>
+              <SmallTitle as="h2">Where the amounts come from</SmallTitle>
+              <Muted as="p">
+                Orders here, your own website, standing wholesale orders, and what usually leaves the shelf
+                until the next roast.
+              </Muted>
+              {work.role === "staff" ? null : (
+                <span>
+                  <TextLink to={to("ahead/roasting")}>How much to roast</TextLink>
+                </span>
+              )}
+              {lead && !done && !mayRoast && plan.orders > 0 ? (
+                <span>
+                  <TextLink to={to(`roasts/${plan.on}/move`)}>Move this roast</TextLink>
+                </span>
+              ) : null}
+            </Stack>
+          </Stack>
+        }
+      >
+        <Stack gap={[12, 16]}>
+          <OnPhone>
+            <Row between align="baseline">
+              <Title>Roast</Title>
+              <Figure size={26}>{w.pounds(plan.grams)}</Figure>
+            </Row>
+          </OnPhone>
+          {plan.coffees.length === 0 ? (
+            <Text as="p" tone="muted">
+              Nobody has ordered for this roast yet. You can add your own bags now, and orders from here join
+              them.
+            </Text>
+          ) : (
+            <>
+              <Tips>
+                <ul className="roast-cards">
+                  {plan.coffees.map((c) => (
+                    <RoastCard key={c.id} coffee={c} plan={plan} work={work} />
+                  ))}
+                </ul>
+              </Tips>
+              <Legend items={PLACES.map((p) => ({ name: p.name, color: p.color }))} />
+            </>
+          )}
+          <Row gap={10} wrap>
+            {done ? null : <ChangeAmounts shop={work.slug} plan={plan} today={work.today} />}
+            <ButtonLink look="second" small to={to("roast-log")}>
+              Roast log
+            </ButtonLink>
+          </Row>
+          {plan.machine || !lead ? null : (
+            <Muted as="p">
+              Tell us how much your roaster takes, and we work out the batches.{" "}
+              <TextLink to={to("machine")}>Your roaster</TextLink>
+            </Muted>
+          )}
+        </Stack>
+      </Split>
+      {bags > 0 && !somethingRoasted ? (
+        <Stack gap={14} as="section">
+          <Row between gap={16} wrap>
+            <Stack gap={2}>
+              <Title>Then pack for Hereabouts</Title>
+              <Muted>
+                {w.count(bags, "bag")}, {w.count(plan.orders, "order")}
+              </Muted>
+            </Stack>
+            <Row gap={8}>
+              <ButtonLink look="second" small to={to("stickers", { roast: plan.on })}>
+                Stickers
+              </ButtonLink>
+              <ButtonLink look="second" small to={to(`roasts/${plan.on}/pack`)}>
+                <Icon name="print" size={18} />
+                Print
+              </ButtonLink>
+            </Row>
+          </Row>
+          <PackTable plan={plan} />
+        </Stack>
+      ) : null}
+    </Stack>
+  );
+}
+
+function DayChooser({ work, plan }: { readonly work: Work; readonly plan: RoastPlan }) {
+  const at = plan.days.findIndex((d) => d.on === plan.on);
+  const from = Math.max(0, Math.min(at, plan.days.length - 3));
+  const days = plan.days.slice(from, from + 3);
+  if (days.length < 2) return null;
+  return (
+    <nav aria-label="Roast days" className="segments segments--links">
+      {days.map((d) => {
+        const name = dayName(d.on, work.today);
+        return (
+          <Link
+            key={d.on}
+            href={paths.shop(work.slug, `roasts/${d.on}`)}
+            aria-current={d.on === plan.on ? "page" : undefined}
+          >
+            <span className="on-phone">{name.phone}</span>
+            <span className="on-computer">{name.computer}</span>
+          </Link>
+        );
+      })}
+    </nav>
+  );
+}
+
+function RoastCard({
+  coffee: c,
+  plan,
+  work,
+}: {
+  readonly coffee: PlanCoffee;
+  readonly plan: RoastPlan;
+  readonly work: Work;
+}) {
+  const each = c.batches?.eachGrams ?? 0;
+  const mix =
+    c.madeOf.length > 1 && each > 0
+      ? `Each batch: ${w.list(c.madeOf.map((m) => `${w.pounds((each * m.shareBps) / 10_000, 1)} ${m.name}`))}`
+      : c.madeOf.length > 1
+        ? w.list(c.madeOf.map((m) => `${w.percent(m.shareBps)} ${m.name}`))
+        : "One coffee, nothing to mix";
+  return (
+    <li>
+      <Row between align="top" gap={16}>
+        <Stack gap={2}>
+          <Text strong size={[18, 20]}>
+            {c.name}
+          </Text>
+          <Muted>{mix}</Muted>
+        </Stack>
+        <Stack className="t--right" style={{ flex: "none" }}>
+          <Figure size={[24, 30]}>
+            {c.batches && c.batches.count > 0
+              ? `${c.batches.count} × ${w.pounds(each, 1)}`
+              : w.pounds(c.greenGrams, 1)}
+          </Figure>
+          <Muted size={14}>green to weigh</Muted>
+        </Stack>
+      </Row>
+      <SegBar
+        label={c.name}
+        height={30}
+        width={350}
+        of="of this coffee"
+        parts={PLACES.map((p) => ({
+          name: p.name,
+          value: gramsFor(c, p.key),
+          color: p.color,
+          text: w.poundsShort(gramsFor(c, p.key)),
+        }))}
+      />
+      <Row between gap={16}>
+        <Muted>
+          {w.pounds(c.grams)} roasted
+          {c.batches && c.batches.extraGrams > 200 ? `, ${w.pounds(c.batches.extraGrams)} left over` : ""}
+        </Muted>
+        {plan.on <= work.today ? (
+          <ButtonLink
+            look="second"
+            small
+            to={paths.shop(work.slug, "roast-log/new", { coffee: c.id, roast: plan.on })}
+            label={`Weigh a batch, ${c.name}`}
+          >
+            Weigh a batch
+          </ButtonLink>
+        ) : null}
+      </Row>
+    </li>
+  );
+}
+
+const ways = (row: ReturnType<typeof packed>[number]): string =>
+  [row.pickup ? `${row.pickup} pickup` : null, row.ship ? `${row.ship} ship` : null]
+    .filter(Boolean)
+    .join(", ");
+
+function PackTable({ plan }: { readonly plan: RoastPlan }) {
+  const rows = packed(plan.pack);
+  return (
+    <>
+      <OnPhone>
+        <Lines label="What to pack">
+          {rows.map((r) => (
+            <Line
+              key={r.key}
+              title={`${r.name} × ${r.bags}`}
+              sub={w.sentence(
+                [r.whole ? `${r.whole} whole bean` : null, r.ground || null].filter(Boolean).join(", "),
+              )}
+            />
+          ))}
+        </Lines>
+      </OnPhone>
+      <div className="on-computer">
+        <Table
+          caption="What to pack"
+          columns={[
+            { name: "Pack", width: "34%" },
+            { name: "Whole bean", width: "18%" },
+            { name: "Ground", width: "26%" },
+            { name: "For" },
+          ]}
+          rows={rows.map((r) => ({ key: r.key, cells: [r.name, r.whole || "", r.ground, ways(r)] }))}
+        />
+      </div>
+    </>
+  );
+}

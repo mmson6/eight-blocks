@@ -316,6 +316,8 @@ export const makeMarkReady =
 
 export interface HandOver {
   readonly proof: "name" | "code" | "qr";
+  /** No code at hand, but a photo ID with the name of the order (Web 7.11). */
+  readonly idSeen?: boolean;
   /** What the customer showed. */
   readonly code: string | null;
   /** A tap without a signal carries its own time. */
@@ -339,7 +341,7 @@ export const makeHandOver =
         throw new Refused("too_late", { why: "batch_stopped" });
       }
       if (o.code !== null && !(await tx.orders.codeIs(order.id, o.code))) throw new Refused("code_wrong");
-      if (o.code === null && (await tx.orders.needsCode(order.id)))
+      if (o.code === null && !o.idSeen && (await tx.orders.needsCode(order.id)))
         throw new Refused("code_wrong", { needs: "code" });
       const to = may(order, "hand_over", "roastery", now);
       await tx.orders.step(order, {
@@ -348,6 +350,7 @@ export const makeHandOver =
         at,
         by: byMember(m),
         proof: o.proof,
+        ...(o.idSeen ? { note: "Photo ID" } : {}),
         change: { fulfilledAt: at },
       });
       if (!order.isTest) await tx.orders.release(order.id, at);

@@ -31,6 +31,8 @@ export const Work = z.object({
   status: z.enum(["page_only", "onboarding", "active", "paused", "offboarded"]),
   takesOrders: z.boolean(),
   heldBecause: HeldBecause.nullable(),
+  /** Only when that is the reason. */
+  licenseEnded: Day.nullable(),
   pausedUntil: Day.nullable(),
   pausedAt: Moment.nullable(),
   pauseNote: z.string().nullable(),
@@ -163,6 +165,8 @@ export const RoastPlan = RoastBrief.extend({
   undoUntil: Moment.nullable(),
   movedFrom: Day.nullable(),
   coffees: z.array(PlanCoffee),
+  /** Coffees on their page that nobody has put into this roast. */
+  addable: z.array(z.object({ id: z.string(), name: z.string(), stepGrams: z.number() })),
   /** One line for each bag to pack. */
   pack: z.array(PackLine),
   /** Orders of it that are roasted and wait to be set aside. */
@@ -182,6 +186,8 @@ export const Today = z.object({
   /** The very first one has not come yet (7.2). */
   fresh: z.boolean(),
   testOrder: z.string().nullable(),
+  /** The shop asks for the pickup code every time. */
+  needsCode: z.boolean(),
   late: z.array(WorkLine.extend({ what: z.enum(["roast", "ready", "box"]), since: Moment })),
   questions: z.array(z.object({ id: z.string(), name: z.string(), kind: ProblemKind, answerBy: Moment })),
   roast: RoastBrief.extend({
@@ -441,6 +447,8 @@ export const ShopOrder = z.object({
       grams: z.number(),
     })
     .nullable(),
+  /** What we wrote to the customer came back: say it at the counter. */
+  emailFails: z.boolean(),
   /** We asked the customer something. */
   asks: z
     .object({
@@ -494,6 +502,8 @@ export const handOver = endpoint({
   body: z.object({
     proof: z.enum(["name", "code", "qr"]),
     code: z.string().trim().max(8).nullish(),
+    /** The shop asks for the code, and they showed a photo ID with the name instead. */
+    idSeen: z.boolean().default(false),
     at: Moment.nullish(),
   }),
   answer: Done,
@@ -533,6 +543,16 @@ export const writeToCustomer = endpoint({
   params: byNumber,
   body: z.object({ body: z.string().trim().min(2).max(1000) }),
   answer: Done,
+});
+
+export const boxDamaged = endpoint({
+  id: "boxDamaged",
+  method: "POST",
+  path: "/v1/roaster/:shop/orders/:number/box-damaged",
+  door: "staff",
+  what: "The box came back, and the bags in it are damaged. We pay for new ones.",
+  params: byNumber,
+  answer: z.object({ solvedWith: z.enum(["new_bag", "refund"]) }),
 });
 
 export const fromShelf = endpoint({

@@ -1,13 +1,21 @@
 "use client";
 
-import { lookAgain, type Order, type Report, reportProblem, turnedUp } from "@hereabouts/contracts";
+import {
+  lookAgain,
+  type Order,
+  pathOf,
+  type Report,
+  reportProblem,
+  sendPhoto,
+  turnedUp,
+} from "@hereabouts/contracts";
 import { Button, Muted, Stack, TextArea } from "@hereabouts/ui";
 import { useRouter } from "next/navigation";
 import { useState } from "react";
 import { askApi } from "../browser/api";
+import { Photos, type SentPhoto } from "../browser/photos";
+import { useCall, Wrong } from "../browser/use-call";
 import { paths } from "../paths";
-import { useCall, Wrong } from "./act";
-import { Photos, type SentPhoto } from "./photos";
 
 /** "It turned up" (Web 3.26). */
 export function TurnedUp({ order: o, id }: { readonly order: Order; readonly id: string }) {
@@ -43,7 +51,7 @@ export function PhotoForReport({ order: o, report: r }: { readonly order: Order;
   return (
     <Stack gap={16}>
       <Photos
-        number={o.number}
+        to={pathOf(sendPhoto, { params: { number: o.number } })}
         label="Add a photo"
         help="The label with the roast date is the most useful one."
         photos={photos}
@@ -103,7 +111,7 @@ export function LookAgain({ order: o, id }: { readonly order: Order; readonly id
         onChange={(e) => setNote(e.target.value)}
       />
       <Photos
-        number={o.number}
+        to={pathOf(sendPhoto, { params: { number: o.number } })}
         label="A photo helps"
         photos={photos}
         onChange={setPhotos}

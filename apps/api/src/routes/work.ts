@@ -5,6 +5,7 @@ import {
   agreeWithProblem,
   answerShopQuestion,
   askToCollect,
+  boxDamaged,
   cancelLabel,
   cancelRoast,
   cannotMake,
@@ -124,6 +125,7 @@ export function workRoutes(open: Open, app: App) {
       status: f.shop.status,
       takesOrders: f.shop.takesOrders,
       heldBecause: f.heldBecause,
+      licenseEnded: f.licenseEnded,
       pausedUntil: f.shop.pausedUntil,
       pausedAt: isoOrNull(f.pausedAt),
       pauseNote: f.pauseNote,
@@ -142,6 +144,7 @@ export function workRoutes(open: Open, app: App) {
     const t = await work.today(at);
     return {
       fresh: t.fresh,
+      needsCode: t.needsCode,
       testOrder: t.testOrder,
       late: t.late.map((l) => ({ ...lineView(l), what: l.what, since: iso(l.since) })),
       questions: t.questions.map((q) => ({
@@ -190,6 +193,7 @@ export function workRoutes(open: Open, app: App) {
         get: p.order.fulfillment,
         roasted: p.roasted,
       })),
+      addable: r.addable,
       toSetAside: r.toSetAside,
       toShip: r.toShip,
       machine: r.machine,
@@ -330,6 +334,7 @@ export function workRoutes(open: Open, app: App) {
         email: own ? order.person.email : null,
       },
       box: o.box && { ...o.box, printedAt: isoOrNull(o.box.printedAt) },
+      emailFails: o.emailFails,
       asks: o.choice && { kind: o.choice.kind, answerBy: iso(o.choice.answerBy), chosen: o.choice.chosen },
       next: o.next && { on: o.next.on, pickupFrom: iso(o.next.pickupFrom) },
       totalCents: order.total,
@@ -358,10 +363,11 @@ export function workRoutes(open: Open, app: App) {
     return { ready, not };
   });
   open(handOver, async (call) => {
-    const { proof, code, at } = call.body;
+    const { proof, code, idSeen, at } = call.body;
     await app.handOver(atWork(call).member, call.params.number, {
       proof,
       code: code || null,
+      idSeen,
       at: at ? new Date(at) : null,
     });
     return done;
@@ -382,6 +388,7 @@ export function workRoutes(open: Open, app: App) {
     await app.shopWrites(atWork(call).member, call.params.number, call.body.body);
     return done;
   });
+  open(boxDamaged, (call) => app.boxDamaged(atWork(call).member, call.params.number));
   open(fromShelf, async (call) => {
     await app.fromShelf(atWork(call).member, call.params.number);
     return done;

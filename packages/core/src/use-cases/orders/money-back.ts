@@ -108,42 +108,56 @@ export async function giveMoneyBack(tx: Tx, o: MoneyBack): Promise<GivenBack> {
         }),
         { roasteryId: paid.shop.id, checkoutId: paid.checkoutId, orderId: paid.id, at: now },
       );
+      await tx.outbox.add({ kind: "refund", about: { refundId: id } });
     }
   }
 
-  // Postage that was paid later, for a box that went out after all, is a payment of its own.
   if (postageToo) {
-    for (const p of await tx.postage.paidFor(paid.id)) {
-      if (p.left <= 0) continue;
-      const parts = { coffee: cents(0), ours: cents(0), tax: cents(0), shipping: p.left, amount: p.left };
-      const { id } = await tx.refunds.add({
-        orderId: paid.id,
-        parts,
-        reason: o.reason,
-        undoesSale: false,
-        commissionBack: cents(0),
-        cardFeeBack: cents(0),
-        statementBy,
-        by: o.by,
-        at: now,
-        reportId: o.reportId ?? null,
-        postagePaymentId: p.id,
-        look: o.look ?? 1,
-      });
-      ids.push(id);
-      amount += p.left;
-      await tx.books.write(
-        refundPaid({
-          ...parts,
-          taxFiledBy: paid.taxFiledBy,
-          undone: null,
-          postageIsSpent: await tx.boxes.hasLabel(paid.id),
-        }),
-        { roasteryId: paid.shop.id, checkoutId: paid.checkoutId, orderId: paid.id, at: now },
-      );
-    }
+    const later = await givePostageBack(tx, paid, o);
+    amount += later.amount;
+    ids.push(...later.refundIds);
   }
-  for (const refundId of ids) await tx.outbox.add({ kind: "refund", about: { refundId } });
+  return { refundIds: ids, amount: cents(amount) };
+}
+
+/** Postage that was paid later, for a box that went out after all, is a payment of its own. */
+export async function givePostageBack(
+  tx: Tx,
+  paid: OrderRecord,
+  o: Pick<MoneyBack, "reason" | "by" | "now" | "reportId" | "look">,
+): Promise<GivenBack> {
+  const ids: string[] = [];
+  let amount = 0;
+  for (const p of await tx.postage.paidFor(paid.id)) {
+    if (p.left <= 0) continue;
+    const parts = { coffee: cents(0), ours: cents(0), tax: cents(0), shipping: p.left, amount: p.left };
+    const { id } = await tx.refunds.add({
+      orderId: paid.id,
+      parts,
+      reason: o.reason,
+      undoesSale: false,
+      commissionBack: cents(0),
+      cardFeeBack: cents(0),
+      statementBy: statementDay(o.now, paid.shop.timeZone),
+      by: o.by,
+      at: o.now,
+      reportId: o.reportId ?? null,
+      postagePaymentId: p.id,
+      look: o.look ?? 1,
+    });
+    ids.push(id);
+    amount += p.left;
+    await tx.books.write(
+      refundPaid({
+        ...parts,
+        taxFiledBy: paid.taxFiledBy,
+        undone: null,
+        postageIsSpent: await tx.boxes.hasLabel(paid.id),
+      }),
+      { roasteryId: paid.shop.id, checkoutId: paid.checkoutId, orderId: paid.id, at: o.now },
+    );
+    await tx.outbox.add({ kind: "refund", about: { refundId: id } });
+  }
   return { refundIds: ids, amount: cents(amount) };
 }
 

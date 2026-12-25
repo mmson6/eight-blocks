@@ -12,7 +12,7 @@ import { Button, Field, Muted, Note, Stack, Text } from "@hereabouts/ui";
 import * as w from "@hereabouts/words";
 import { type FormEvent, useCallback, useEffect, useRef, useState } from "react";
 import { askApi } from "../browser/api";
-import { useCall, Wrong } from "./act";
+import { useCall, Wrong } from "../browser/use-call";
 import { coffeesOf } from "./order-words";
 import { Top } from "./top";
 

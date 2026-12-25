@@ -4,8 +4,8 @@ import { findOrder } from "@hereabouts/contracts";
 import { Button, ButtonLink, Field, P, Stack, TextLink, ToolTitle } from "@hereabouts/ui";
 import { type FormEvent, useState } from "react";
 import { askApi } from "../browser/api";
+import { useCall } from "../browser/use-call";
 import { paths } from "../paths";
-import { useCall } from "./act";
 
 /** Without an account: an email with a link (Web 3.17, 3.27, 3.28). */
 export function FindOrder({ old }: { readonly old: boolean }) {

@@ -1,9 +1,9 @@
 "use client";
 
-import { ApiError, pathOf, sendPhoto } from "@hereabouts/contracts";
+import { ApiError } from "@hereabouts/contracts";
 import { Icon, Muted, Stack, Text } from "@hereabouts/ui";
 import { useId, useState } from "react";
-import { wentWrong } from "../browser/api";
+import { wentWrong } from "./api";
 
 export interface SentPhoto {
   readonly id: string;
@@ -29,9 +29,10 @@ async function smaller(file: File): Promise<Blob> {
   }
 }
 
-async function send(number: string, file: File): Promise<SentPhoto> {
+/** One picture to an address of our API. The file itself is the body. */
+export async function sendPicture(to: string, file: File): Promise<SentPhoto> {
   const body = await smaller(file);
-  const answer = await fetch(pathOf(sendPhoto, { params: { number } }), {
+  const answer = await fetch(to, {
     method: "POST",
     headers: { "content-type": body.type || "image/jpeg" },
     body,
@@ -45,14 +46,15 @@ async function send(number: string, file: File): Promise<SentPhoto> {
 
 /** "Add a photo". Each one goes up at once, so "Send" is quick at the end (docs/WORDS.md, part 6). */
 export function Photos({
-  number,
+  to,
   label,
   help,
   photos,
   onChange,
   onBusy,
 }: {
-  readonly number: string;
+  /** Where a picture goes, `pathOf(sendPhoto, …)`. */
+  readonly to: string;
   readonly label: string;
   readonly help?: string;
   readonly photos: readonly SentPhoto[];
@@ -72,7 +74,7 @@ export function Photos({
     let all = photos;
     for (const file of chosen) {
       try {
-        all = [...all, await send(number, file)];
+        all = [...all, await sendPicture(to, file)];
         onChange(all);
       } catch (error) {
         setWrong(

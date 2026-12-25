@@ -7,7 +7,9 @@ import {
   type Order,
   type ProblemKind,
   type ProblemPage,
+  pathOf,
   reportProblem,
+  sendPhoto,
 } from "@hereabouts/contracts";
 import {
   Button,
@@ -34,10 +36,10 @@ import * as w from "@hereabouts/words";
 import { useRouter } from "next/navigation";
 import { type ReactNode, useState } from "react";
 import { askApi } from "../browser/api";
+import { Photos, type SentPhoto } from "../browser/photos";
+import { useCall, Wrong } from "../browser/use-call";
 import { paths } from "../paths";
-import { useCall, Wrong } from "./act";
 import { toCard } from "./order-words";
-import { Photos, type SentPhoto } from "./photos";
 import { nameOf, Top } from "./top";
 
 type Item = Order["items"][number];
@@ -189,7 +191,7 @@ export function BagProblem({
       />
       {page.photo === "no" ? null : (
         <Photos
-          number={o.number}
+          to={pathOf(sendPhoto, { params: { number: o.number } })}
           label={page.photo === "needed" ? "Add a photo" : "A photo helps"}
           help={photoHelp}
           photos={photos}
@@ -449,7 +451,7 @@ export function Beans({
       {strange ? null : (
         <>
           <Photos
-            number={o.number}
+            to={pathOf(sendPhoto, { params: { number: o.number } })}
             label="A photo helps"
             help="Beans on a white plate, near a window."
             photos={photos}
@@ -571,7 +573,7 @@ export function Safety({ order: o, item }: { readonly order: Order; readonly ite
         onChange={(e) => setNote(e.target.value)}
       />
       <Photos
-        number={o.number}
+        to={pathOf(sendPhoto, { params: { number: o.number } })}
         label="A photo helps"
         help="Of the bag, its label, and what you found. Send it later if you have none now."
         photos={photos}

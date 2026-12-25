@@ -228,6 +228,14 @@ export function weight(grams: number): string {
   return pounds >= 0.95 ? `${Number(pounds.toFixed(1))} lb` : `${Math.round(ounces)} oz`;
 }
 
+const GRAMS_PER_POUND = 453.59237;
+/** "57.50 lb", in a shop that weighs. `digits`: "23.4 lb" of green on the scale. */
+export const pounds = (grams: number, digits = 2): string =>
+  `${grouped(Math.floor(Number((grams / GRAMS_PER_POUND).toFixed(digits))))}${(grams / GRAMS_PER_POUND).toFixed(digits).replace(/^\d+/, "")} lb`;
+/** "7.5 lb", "30 lb", where space is short. */
+export const poundsShort = (grams: number): string => `${Number((grams / GRAMS_PER_POUND).toFixed(2))} lb`;
+export const toGrams = (lb: number): number => Math.round(lb * GRAMS_PER_POUND);
+
 export const GRINDS = {
   whole_bean: "whole bean",
   drip: "drip",

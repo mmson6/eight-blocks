@@ -1,0 +1,60 @@
+import { listBoxes } from "@hereabouts/contracts";
+import { ButtonLink, P, Stack } from "@hereabouts/ui";
+import * as w from "@hereabouts/words";
+import type { Metadata } from "next";
+import { ShopPage } from "../../../../src/frames/shop";
+import { paths } from "../../../../src/paths";
+import { askForPage } from "../../../../src/server/api";
+import { type ShopParams, workFor } from "../../../../src/server/work";
+import { LabelsPage } from "../../../../src/work/labels";
+
+export const metadata: Metadata = { title: "Shipping labels" };
+
+/** Labels for everything that leaves today (Web 7.12). */
+export default async function Page({ params }: ShopParams) {
+  const { slug } = await params;
+  const [work, page] = await Promise.all([
+    workFor(slug, "labels"),
+    askForPage(listBoxes, { params: { shop: slug } }, paths.shop(slug, "labels")),
+  ]);
+  const open = page.boxes.filter((b) => b.status !== "label");
+  const printed = page.boxes.length - open.length;
+  const days = [...new Set(open.flatMap((b) => (b.roastedOn ? [b.roastedOn] : [])))].sort();
+  return (
+    <ShopPage
+      work={work}
+      on="Today"
+      back=""
+      title="Ship today"
+      sub={
+        open.length > 0
+          ? `${w.count(open.length, "box", "boxes")}${days.length > 0 ? `, roasted ${w.list(days.map(w.monthDay))}` : ""}`
+          : undefined
+      }
+      actions={
+        printed > 0 ? (
+          <ButtonLink look="second" small to={paths.shop(slug, "labels/printed")}>
+            {w.count(printed, "label")} printed
+          </ButtonLink>
+        ) : null
+      }
+    >
+      {open.length > 0 ? (
+        <LabelsPage shop={slug} today={work.today} boxes={open} collect={page.collect} />
+      ) : (
+        <Stack gap={18} className="narrow-tool">
+          <P>
+            {printed > 0
+              ? "Every box has its label. They leave this page when USPS scans them."
+              : "No box waits for a label. When a roast is done, its boxes stand here."}
+          </P>
+          <div>
+            <ButtonLink look="second" to={paths.shop(slug)}>
+              Back to today
+            </ButtonLink>
+          </div>
+        </Stack>
+      )}
+    </ShopPage>
+  );
+}

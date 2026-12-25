@@ -1,0 +1,106 @@
+import { getShopStop } from "@hereabouts/contracts";
+import { Facts, Halves, Muted, Note, Stack, TextLink, Tiles, Title } from "@hereabouts/ui";
+import * as w from "@hereabouts/words";
+import type { Metadata } from "next";
+import { ShopPage } from "../../../../../../src/frames/shop";
+import { paths } from "../../../../../../src/paths";
+import { askForPage } from "../../../../../../src/server/api";
+import type { ProblemParams } from "../../../../../../src/server/shop-problem";
+import { workFor } from "../../../../../../src/server/work";
+import { ReopenBatch } from "../../../../../../src/work/buttons";
+import { StopSteps } from "../../../../../../src/work/stop-steps";
+
+export const metadata: Metadata = { title: "A stopped batch" };
+
+/** Who has read it, what they chose, what is left to do (Web 14.4). */
+export default async function Page({ params }: ProblemParams) {
+  const { slug, id } = await params;
+  const page = `problems/stopped/${id}`;
+  const [work, stop] = await Promise.all([
+    workFor(slug, page),
+    askForPage(getShopStop, { params: { shop: slug, id } }, paths.shop(slug, page)),
+  ]);
+  const at = (moment: string) => w.dayAndTime(moment, work.timeZone, work.today);
+  const by = { roastery: "You", us: "We did", rule: "A report of a customer" }[stop.stoppedBy];
+  return (
+    <ShopPage
+      work={work}
+      on="Problems"
+      back="problems"
+      title={
+        stop.people === 0
+          ? "It is off sale"
+          : stop.toldAt
+            ? `${w.count(stop.people, "person", "people")} told`
+            : `We write to ${w.count(stop.people, "person", "people")}`
+      }
+      sub={`${stop.coffee}, roasted ${w.day(stop.roastedOn, work.today)}. Stopped ${at(stop.stoppedAt)}.`}
+    >
+      {stop.reopenedAt ? (
+        <Note kind="calm" title="This coffee is on sale again">
+          <span>You opened it {at(stop.reopenedAt)}. Whoever was told keeps the new bag or the money.</span>
+        </Note>
+      ) : stop.kind === "safety" ? (
+        <Note kind="bad" title="Nobody should drink it" live={false}>
+          <span>
+            We call you today. Only we can open this coffee again, once we know what happened. The health
+            department should hear of it too, and we help with that.
+          </span>
+        </Note>
+      ) : null}
+      <Tiles
+        tiles={[
+          {
+            name: "Read it",
+            value: `${stop.read} of ${stop.people}`,
+            sub: stop.read < stop.people ? "We write again tomorrow" : "Everybody knows",
+          },
+          { name: "Want a new bag", value: String(stop.newBags), sub: "In your next roast" },
+          {
+            name: "Want their money",
+            value: String(stop.refunds),
+            sub: stop.refundCents ? `${w.usd(stop.refundCents)} refunded` : "Nothing refunded yet",
+          },
+          {
+            name: "No answer yet",
+            value: String(stop.undecided),
+            sub:
+              stop.undecided > 0 && stop.chooseBy
+                ? `${stop.undecided === 1 ? "Gets" : "Get"} a refund on ${w.monthDay(stop.chooseBy)}`
+                : "Nobody waits",
+          },
+        ]}
+      />
+      <Halves>
+        <StopSteps shop={slug} stop={stop} today={work.today} timeZone={work.timeZone} name={work.name} />
+        <Stack gap={[8, 12]} as="section">
+          <Title>What happened</Title>
+          <Facts
+            rows={[
+              ["Batch", `${stop.coffee}, ${w.day(stop.roastedOn, work.today)}`],
+              ["Noticed by", by],
+              [
+                "Reports before that",
+                stop.reportsBefore === 0 ? "None" : w.count(stop.reportsBefore, "report"),
+              ],
+              ["We told people", `“${stop.message}”`],
+            ]}
+            sentences
+          />
+          <Muted as="p">
+            Weigh each batch, and one that loses too much shows the same hour. Switch on the alert “a batch
+            lost more than usual”, and next time you know before the first bag is sold.
+          </Muted>
+          <div>
+            <TextLink to={paths.shop(slug, "alerts")}>Alerts</TextLink>
+          </div>
+        </Stack>
+      </Halves>
+      {stop.reopenedAt || stop.kind === "safety" ? null : (
+        <div>
+          <ReopenBatch shop={slug} id={stop.id} />
+        </div>
+      )}
+    </ShopPage>
+  );
+}

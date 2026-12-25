@@ -6,9 +6,9 @@ import * as w from "@hereabouts/words";
 import { useRouter } from "next/navigation";
 import { useState } from "react";
 import { askApi } from "../browser/api";
+import { useCall, Wrong } from "../browser/use-call";
 import { paths } from "../paths";
 import { CoffeePhoto } from "../shop/picture";
-import { useCall, Wrong } from "./act";
 import { Top } from "./top";
 
 const OFFS = ["too_sour", "too_bitter", "too_light", "too_dark", "tasted_old"] as const;

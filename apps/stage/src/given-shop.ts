@@ -1,4 +1,4 @@
-import type { BoxNews, Member, ShopReason } from "@hereabouts/core";
+import type { BoxNews, Member, ProblemKind, ShopReason } from "@hereabouts/core";
 import { plainDate } from "@hereabouts/core";
 import { Given } from "./given";
 
@@ -161,6 +161,41 @@ export class GivenShop extends Given {
     });
     await this.deps.settle();
     return {};
+  }
+
+  /** The customer of an order says that something is wrong. */
+  async report({
+    number,
+    kind,
+    wants,
+    note,
+    answers,
+  }: {
+    number: string;
+    kind: ProblemKind;
+    wants?: "new_bag" | "refund";
+    note?: string;
+    answers?: Record<string, string>;
+  }) {
+    const o = await this.deps.world.db
+      .selectFrom("orders as o")
+      .innerJoin("checkout as c", "c.id", "o.checkout_id")
+      .select("c.user_id")
+      .where("o.number", "=", number)
+      .executeTakeFirstOrThrow();
+    const who = o.user_id ? ({ kind: "user", userId: o.user_id } as const) : ({ kind: "system" } as const);
+    const answer = await this.deps.app.reportProblem(who, number, {
+      kind,
+      itemId: null,
+      bags: 1,
+      wants: wants ?? null,
+      note: note ?? null,
+      uploads: [],
+      answers: answers ?? {},
+      phone: null,
+    });
+    await this.deps.settle();
+    return answer;
   }
 
   async handOver({ number }: { number: string }) {

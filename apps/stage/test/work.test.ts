@@ -3,6 +3,7 @@ import {
   agreeWithProblem,
   answerShopQuestion,
   askToCollect,
+  boxDamaged,
   cancelLabel,
   cannotMake,
   disagreeWithProblem,
@@ -434,5 +435,53 @@ describe.skipIf(!adminUrl)("a day in the shop", () => {
     expect((await jamie.call(listShopProblems, { params })).stops).toHaveLength(1);
     await jamie.call(reopenBatch, { params: { shop, id: stopId } });
     expect((await jamie.call(getShopStop, { params: { shop, id: stopId } })).reopenedAt).not.toBeNull();
+  });
+
+  it("a box came back with damaged bags: we buy new ones, and the shop keeps its money", async () => {
+    const { email, browser } = await stage.customer();
+    const { number } = await buy(email, "Lee Park", RWANDA, { ship: [shop] });
+    const jamie = await team("jamie");
+    const damaged = { params: { shop, number } };
+    await stage.given.until({ number, status: "shipped" });
+    expect((await jamie.ask(boxDamaged, damaged)).code).toBe("too_late");
+    await stage.given.box({ number, what: "returning", note: "Address not complete" });
+    await stage.given.box({ number, what: "returned" });
+    const before = await stage.books(number);
+    expect(await jamie.call(boxDamaged, damaged)).toEqual({ solvedWith: "new_bag" });
+    expect((await jamie.ask(boxDamaged, damaged)).code).toBe("too_late");
+    expect(await jamie.call(getShopOrder, { params: { shop, number } })).toMatchObject({
+      status: "fulfilled",
+      asks: null,
+      newBags: [`${number}-B`],
+      problems: [{ kind: "damaged_box", status: "approved" }],
+    });
+    // The shop keeps the money for the first bags, and we buy the new ones at its full price.
+    expect(await stage.books(number)).toEqual({
+      ...before,
+      refund_expense: 2300,
+      roastery_payable: (before.roastery_payable ?? 0) - 2300,
+    });
+    const mia = await team("mia");
+    expect((await mia.call(getShopOrder, { params: { shop, number: `${number}-B` } })).money).toMatchObject({
+      because: "new_bag",
+      receiveCents: 2300,
+    });
+    await stage.settle();
+    expect(await stage.mailsTo(email)).toContain("problem_solved");
+    expect((await browser.call(getOrder, { params: { number: `${number}-B` } })).status).toBe("placed");
+  });
+
+  it("asks for the code, and takes a photo ID instead", async () => {
+    const { number } = await buy("dana@example.com", "Dana Kim");
+    await stage.given.until({ number, status: "ready" });
+    await stage.given.change({ table: "roastery", where: { slug: shop }, set: { pickup_proof: "code" } });
+    const jamie = await team("jamie");
+    expect((await jamie.call(getToday, { params })).needsCode).toBe(true);
+    const give = (body: Record<string, unknown>) =>
+      jamie.ask(handOver, { params: { shop, number }, body: { proof: "name", ...body } });
+    expect((await give({})).code).toBe("code_wrong");
+    expect((await give({ idSeen: true })).status).toBe(200);
+    const done = await jamie.call(getShopOrder, { params: { shop, number } });
+    expect(done.history.at(-1)).toMatchObject({ what: "handed_over", proof: "name", note: "Photo ID" });
   });
 });

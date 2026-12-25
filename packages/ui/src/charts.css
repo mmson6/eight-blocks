@@ -1,0 +1,395 @@
+/* Charts for the numbers of a shop. Blue is what stays with the owner, warm gray is what goes out. */
+
+.chart {
+  width: 100%;
+  overflow: visible;
+}
+.chart svg,
+.spark {
+  display: block;
+  overflow: visible;
+}
+.chart__words {
+  font-family: var(--font-body);
+  font-size: 13px;
+  fill: var(--color-ink-muted);
+  font-variant-numeric: tabular-nums;
+}
+.chart__words--strong {
+  font-weight: 600;
+  fill: var(--color-ink);
+}
+.chart__words--halo {
+  paint-order: stroke;
+  stroke: #fff;
+  stroke-width: 5px;
+  stroke-linejoin: round;
+}
+.chart__at line {
+  opacity: 0;
+}
+@media (hover: hover) {
+  .chart__at:hover line {
+    opacity: 1;
+  }
+}
+.tips {
+  position: relative;
+}
+.tip {
+  position: absolute;
+  z-index: 8;
+  transform: translateY(-110%);
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  max-width: 280px;
+  padding: 10px 14px;
+  background: var(--color-ink);
+  color: #fff;
+  font-size: 14px;
+  line-height: 20px;
+  white-space: nowrap;
+  pointer-events: none;
+}
+.tip__name {
+  font-weight: 600;
+}
+.tip i {
+  display: inline-block;
+  width: 10px;
+  height: 10px;
+  margin-right: 8px;
+  border-radius: 2px;
+}
+.figure-box {
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+  min-width: 0;
+}
+.figure-box figcaption {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 16px;
+}
+.figure-box figcaption .t {
+  font-size: 14px;
+  line-height: 20px;
+}
+.figure-box__switch {
+  flex: none;
+  min-height: 44px;
+  margin: -8px -8px -8px 0;
+  padding: 0 8px;
+  border: 0;
+  background: none;
+  color: var(--color-accent);
+  font-size: 14px;
+  font-weight: 600;
+  cursor: pointer;
+}
+.figure-box__note {
+  font-size: 14px;
+  line-height: 20px;
+}
+.title--chart {
+  font-size: 20px;
+  line-height: 26px;
+  letter-spacing: -0.025em;
+  font-weight: 500;
+  text-wrap: balance;
+}
+.legend {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px 22px;
+  font-size: 14px;
+  line-height: 20px;
+  color: var(--color-ink-muted);
+}
+.legend li {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+}
+.legend strong {
+  color: var(--color-ink);
+}
+.legend__mark {
+  flex: none;
+  width: 12px;
+  height: 12px;
+  border-radius: 3px;
+}
+.legend__mark--line {
+  width: 18px;
+  height: 2px;
+  border-radius: 1px;
+}
+.segbar {
+  display: flex;
+  gap: 2px;
+}
+.segbar > span {
+  min-width: 2px;
+  display: flex;
+  align-items: center;
+  padding-left: 9px;
+  border-radius: 4px;
+  overflow: hidden;
+  font-size: 14px;
+  line-height: 18px;
+  font-weight: 600;
+  white-space: nowrap;
+}
+.segbar > span:empty {
+  padding: 0;
+}
+.mark {
+  position: absolute;
+  top: -5px;
+  bottom: -5px;
+  width: 2px;
+  background: var(--color-ink);
+  outline: 2px solid #fff;
+}
+.hbars > li,
+.falls > li,
+.runway li {
+  display: grid;
+  grid-template-columns: 1fr auto;
+  gap: 8px 16px;
+  align-items: center;
+  padding: 14px 0;
+  border-top: 1px solid var(--color-border);
+}
+.hbars__name {
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+}
+.hbars__name strong {
+  line-height: 22px;
+}
+.hbars__name small {
+  font-size: 14px;
+  line-height: 20px;
+  color: var(--color-ink-muted);
+}
+.hbars__bar,
+.falls__bar {
+  position: relative;
+  grid-column: 1 / -1;
+  grid-row: 2;
+  height: 16px;
+}
+.hbars__bar > span:first-child {
+  position: absolute;
+  inset: 0 auto 0 0;
+  border-radius: 0 4px 4px 0;
+}
+.hbars__value {
+  font-size: 17px;
+  font-weight: 600;
+  text-align: right;
+}
+.falls > li {
+  padding: 12px 0;
+}
+.falls > .falls__sum {
+  border-top-color: var(--color-ink);
+}
+.falls__bar > span {
+  position: absolute;
+  top: 0;
+  bottom: 0;
+  border-radius: 0 4px 4px 0;
+}
+.falls__bar > .falls__out,
+.falls__bar > .falls__missing {
+  border-radius: 4px 0 0 4px;
+}
+.falls__bar > .falls__missing {
+  border: 2px dashed var(--color-accent);
+}
+.falls__bar > .falls__zero {
+  top: -6px;
+  bottom: -6px;
+  width: 1px;
+  border-radius: 0;
+  background: var(--color-ink);
+}
+.falls__value {
+  font-size: 17px;
+  text-align: right;
+}
+.falls .hbars__name strong {
+  font-weight: 500;
+}
+.falls__sum .hbars__name strong,
+.falls__sum .falls__value {
+  font-weight: 600;
+}
+.falls__sum .falls__value {
+  font-size: 20px;
+}
+.meter {
+  position: relative;
+  border-radius: 6px;
+}
+.meter > span:first-child {
+  position: absolute;
+  inset: 0 auto 0 0;
+  border-radius: 6px;
+}
+.heat {
+  width: 100%;
+  border-collapse: separate;
+  border-spacing: 2px;
+  table-layout: fixed;
+  font-variant-numeric: tabular-nums;
+}
+.heat thead td,
+.heat tbody th {
+  width: var(--name);
+}
+.heat thead th {
+  padding: 0 2px 6px;
+  font-size: 12px;
+  line-height: 18px;
+  font-weight: 400;
+  text-align: left;
+  color: var(--color-ink-muted);
+}
+.heat tbody th {
+  padding-right: 8px;
+  font-size: 14px;
+  line-height: 20px;
+  font-weight: 600;
+  text-align: left;
+}
+.heat tbody td {
+  height: var(--h);
+  padding: 0 6px;
+  border-radius: 3px;
+  font-size: 14px;
+  font-weight: 600;
+}
+.heat .heat__none {
+  background: var(--color-surface);
+  color: var(--color-ink-muted);
+  font-weight: 400;
+}
+.heat--center thead th,
+.heat--center tbody td {
+  text-align: center;
+}
+.runway__head {
+  display: none;
+}
+.runway__days {
+  position: relative;
+  height: 20px;
+}
+.runway__days > span {
+  position: absolute;
+  font-size: 13px;
+  line-height: 20px;
+  color: var(--color-ink-muted);
+}
+.runway__bar {
+  position: relative;
+  grid-column: 1 / -1;
+  grid-row: 2;
+  height: 24px;
+}
+.runway__week {
+  position: absolute;
+  top: 0;
+  bottom: 0;
+  width: 1px;
+  background: var(--color-surface-alt);
+}
+.runway__fill {
+  position: absolute;
+  left: 0;
+  top: 6px;
+  height: 14px;
+  border-radius: 0 4px 4px 0;
+}
+.runway__bar > .mark {
+  top: 1px;
+  bottom: -1px;
+}
+.runway__text {
+  text-align: right;
+  font-size: 15px;
+  font-weight: 600;
+}
+@media (min-width: 900px) {
+  .title--chart {
+    font-size: 24px;
+    line-height: 31px;
+  }
+  .figure-box {
+    gap: 18px;
+  }
+  .figure-box figcaption .t {
+    font-size: 15px;
+    line-height: 22px;
+  }
+  .hbars > li {
+    grid-template-columns: var(--name) 1fr var(--value);
+    gap: 20px;
+    padding: 13px 0;
+  }
+  .falls > li {
+    grid-template-columns: 250px 1fr 110px;
+    gap: 24px;
+    padding: 11px 0;
+  }
+  .hbars__bar,
+  .falls__bar,
+  .runway__bar {
+    grid-column: auto;
+    grid-row: auto;
+  }
+  .falls__bar {
+    height: 22px;
+  }
+  .heat thead td,
+  .heat tbody th {
+    width: var(--name-c, var(--name));
+  }
+  .heat thead th {
+    font-size: 14px;
+  }
+  .heat tbody td {
+    padding: 0 12px;
+    font-size: 16px;
+  }
+  .heat tbody th {
+    font-size: 15px;
+  }
+  .runway__head,
+  .runway li {
+    display: grid;
+    grid-template-columns: 230px 1fr 150px;
+    gap: 24px;
+  }
+  .runway li {
+    padding: 9px 0;
+  }
+  .runway__bar {
+    height: 34px;
+  }
+  .runway__fill {
+    top: 10px;
+  }
+  .runway__bar > .mark {
+    top: 4px;
+    bottom: 4px;
+  }
+}

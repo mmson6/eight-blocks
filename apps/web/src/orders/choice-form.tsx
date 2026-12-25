@@ -6,8 +6,8 @@ import * as w from "@hereabouts/words";
 import { useRouter } from "next/navigation";
 import { type ReactNode, useState } from "react";
 import { askApi } from "../browser/api";
+import { useCall, Wrong } from "../browser/use-call";
 import { paths } from "../paths";
-import { useCall, Wrong } from "./act";
 import { toCard } from "./order-words";
 import { nameOf, Top } from "./top";
 
