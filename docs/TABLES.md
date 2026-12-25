@@ -121,7 +121,7 @@ Made by `pnpm --filter @hereabouts/adapters schema` from `db/migrations`. Do not
 
 **journal_entry**: **id**= uuid, kind text, checkout_id? →checkout, order_id? →orders, memo? text, occurred_at= timestamptz, created_at= timestamptz, ref? text
 
-**listing**: **id**= uuid, slug text, name text, status= public_info/roastery_confirmed/orderable/removed, roastery_id? →roastery, website_url? text, street? text, city? text, region text, postal_code? text, lat? float8, lng? float8, neighborhood_id? →neighborhood, hours? jsonb, sells_online? bool, pickup_offered? bool, free_shipping_threshold_cents? int4, price_low_cents? int4, price_high_cents? int4, roast_note? text, contact_email? citext, verified_on? date, verified_by? auto/desk/roastery, source_note? text, created_at= timestamptz, updated_at= timestamptz, market_id →market, phone? text, instagram? text
+**listing**: **id**= uuid, slug text, name text, status= draft/public_info/roastery_confirmed/orderable/removed, roastery_id? →roastery, website_url? text, street? text, city? text, region text, postal_code? text, lat? float8, lng? float8, neighborhood_id? →neighborhood, hours? jsonb, sells_online? bool, pickup_offered? bool, free_shipping_threshold_cents? int4, price_low_cents? int4, price_high_cents? int4, roast_note? text, contact_email? citext, verified_on? date, verified_by? auto/desk/roastery, source_note? text, created_at= timestamptz, updated_at= timestamptz, market_id →market, phone? text, instagram? text, removed_at? timestamptz, removed_by? text, removed_because? text, our_note? text
 
 **listing_claim**: **id**= uuid, listing_id →listing, user_id text, status= pending/waiting_owner/approved/rejected/expired, evidence_url? text, created_at= timestamptz, decided_at? timestamptz, method? email_code/phone_code/email_link/in_person/website_word/instagram/license, code_hash? text, code_expires_at? timestamptz, code_tries= int2, disputes_owner= bool, decided_note? text, says= owner/works_there, word? text, call_at? timestamptz, settled_by? text, license_id? →roastery_license, file_key? text, sent_to? text, person_name? text, proof_held_at? timestamptz, sends= int2, last_sent_at? timestamptz
 
@@ -135,7 +135,7 @@ Made by `pnpm --filter @hereabouts/adapters schema` from `db/migrations`. Do not
 
 **listing_report**: **id**= uuid, listing_id →listing, kind facts/closed_for_good/does_not_roast/old_price/remove_my_page, body? text, email? citext, created_at= timestamptz, handled_at? timestamptz, outcome? text, handled_by? text, answer? text
 
-**listing_suggestion**: **id**= uuid, name text, address text, web? text, person_name text, email citext, created_at= timestamptz, handled_at? timestamptz, listing_id? →listing, answer? text
+**listing_suggestion**: **id**= uuid, name text, address text, web? text, person_name text, email citext, created_at= timestamptz, handled_at? timestamptz, listing_id? →listing, answer? text, handled_by? text
 
 **market**: **id**= uuid, slug text, name text, status= planned/live/paused, timezone text, country= bpchar, currency= bpchar, center_lat float8, center_lng float8, shipping_regions= _text, created_at= timestamptz, pickup_hold_days= int4, shop_closed_extra_days= int4, report_days= int4, auto_approve_cents= int4, parcel_late_days= int4, nearby_miles= int4, support_answer_hours= int4, ready_sale_days= int4, partner_places= int4, partner_months= int4, notice_from_hour= int4, notice_until_hour= int4, claim_owner_days= int4, claim_protected_days= int4, bank_days= int4, person_from_reports= int4, batch_from_reports= int4, shop_answer_hours= int4, tax_filed_by= roastery/hereabouts, card_rate_bps= int4, card_fixed_cents= int4, center_city? text, center_postal_code? text, center_region? text
 
@@ -177,7 +177,7 @@ Made by `pnpm --filter @hereabouts/adapters schema` from `db/migrations`. Do not
 
 **ownership_transfer**: **id**= uuid, roastery_id →roastery, from_user text, to_email citext, token_hash text, expires_at timestamptz, accepted_at? timestamptz, cancelled_at? timestamptz, created_at= timestamptz, confirmed_at? timestamptz
 
-**page_change**: **id**= uuid, listing_id →listing, field name/address/phone, old_value jsonb, new_value jsonb, asked_by text, already_live= bool, status= waiting/approved/refused, decided_at? timestamptz, answer? text, created_at= timestamptz
+**page_change**: **id**= uuid, listing_id →listing, field name/address/phone, old_value jsonb, new_value jsonb, asked_by text, already_live= bool, status= waiting/approved/refused, decided_at? timestamptz, answer? text, created_at= timestamptz, decided_by? text
 
 **payee_memory**: **roastery_id** →roastery, **paid_to** citext, category text
 

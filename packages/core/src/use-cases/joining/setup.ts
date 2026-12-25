@@ -346,13 +346,19 @@ export const makeAnswerOpening =
   ): Promise<void> =>
     unit.run(SYSTEM, async (tx) => {
       if (!o.yes && !o.whatToChange?.trim()) throw new Refused("invalid_request", { why: "what_to_change" });
-      if (!(await tx.setups.answerOpening(shopId, { ...o, by: us.email, at: clock.now() }))) {
-        throw new Refused("too_late");
-      }
+      const at = clock.now();
+      if (!(await tx.setups.answerOpening(shopId, { ...o, by: us.email, at }))) throw new Refused("too_late");
       await tx.outbox.add({
         kind: "email",
         email: o.yes ? "opening_is_set" : "not_open_yet",
         about: { roasteryId: shopId },
+      });
+      await tx.ourLog.write({
+        by: us.email,
+        what: o.yes ? "opening_yes" : "opening_no",
+        about: { kind: "roastery", id: (await tx.setups.get(shopId)).slug },
+        because: o.whatToChange,
+        at,
       });
     });
 
@@ -363,7 +369,7 @@ export const makeAnswerOpening =
 export const makeDecidePaper =
   ({ unit, clock }: SetupDeps) =>
   (
-    _us: { readonly email: string },
+    us: { readonly email: string },
     id: string,
     o: {
       readonly yes: boolean;
@@ -377,11 +383,19 @@ export const makeDecidePaper =
       if (!o.yes && !o.note?.trim()) throw new Refused("invalid_request", { why: "note" });
       const shopId = await tx.setups.decidePaper(id, { ...o, at });
       if (!shopId) throw new Refused("too_late");
+      const s = await tx.setups.get(shopId);
+      await tx.ourLog.write({
+        by: us.email,
+        what: o.yes ? "license_yes" : "license_no",
+        about: { kind: "roastery", id: s.slug },
+        after: { kind: o.kind, validUntil: o.validUntil },
+        because: o.note,
+        at,
+      });
       if (!o.yes) {
         await tx.outbox.add({ kind: "email", email: "license_refused", about: { paperId: id } });
         return;
       }
-      const s = await tx.setups.get(shopId);
       const { approved, validUntil } = licenseOf(s.papers);
       const today = localTime(at, s.timeZone).day;
       if (s.heldBecause === "license_ran_out" && approved && (validUntil === null || validUntil >= today)) {

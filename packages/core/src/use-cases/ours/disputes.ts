@@ -79,9 +79,7 @@ export interface OurDisputes {
   ): Promise<void>;
   accepted(id: string, o: { readonly by: string; readonly at: Date }): Promise<void>;
   /** What is to be sent: our answer, or that we accept it. */
-  toSend(
-    id: string,
-  ): Promise<{
+  toSend(id: string): Promise<{
     readonly stripeId: string;
     readonly proof: DisputeProof | null;
     readonly isOpen: boolean;

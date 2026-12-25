@@ -100,7 +100,7 @@ export function claimStore(trx: Scoped): Claims {
           .selectFrom("listing")
           .select(["id", "roastery_id"])
           .where("slug", "=", o.listingSlug)
-          .where("status", "!=", "removed")
+          .where("status", "not in", ["draft", "removed"])
           .executeTakeFirst();
         if (!listing) throw new NotFound("listing");
         const mine = await read(

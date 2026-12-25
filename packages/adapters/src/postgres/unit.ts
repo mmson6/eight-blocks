@@ -19,6 +19,7 @@ import { numberStore } from "./stores/numbers";
 import { orderStore } from "./stores/orders";
 import { closingStore, disputeStore, switchStore } from "./stores/our-books";
 import { ourBoxStore, ourDisputeStore, ourProblemStore } from "./stores/our-decisions";
+import { ourListingStore } from "./stores/our-listings";
 import { ourCustomerStore, ourLetterStore, ourLogStore, ourStaffStore } from "./stores/ours";
 import { payoutStore } from "./stores/payouts";
 import { goodStore, placeStore } from "./stores/places";
@@ -96,12 +97,13 @@ export function makeTx(trx: Scoped, who: Who, clock: Clock, secrets: Secrets): T
     tidying: tidyStore(trx),
     claims: claimStore(trx),
     setups: setupStore(trx, who),
-    notices: noticeStore(trx, who),
+    notices: noticeStore(trx, who, now),
     numbers: numberStore(trx, who, now),
     ourLog: ourLogStore(trx),
     ourStaff: ourStaffStore(trx),
     ourCustomers: ourCustomerStore(trx),
     ourLetters: ourLetterStore(trx),
+    ourListings: ourListingStore(trx),
     ourProblems: ourProblemStore(trx),
     ourDisputes: ourDisputeStore(trx),
     ourBoxes: ourBoxStore(trx),

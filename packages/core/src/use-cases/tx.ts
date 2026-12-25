@@ -36,6 +36,7 @@ import type { PostageBecause, RoastRecord } from "./orders/moving";
 import type { OurBoxes } from "./ours/boxes";
 import type { OurDisputes } from "./ours/disputes";
 import type { OurLetters } from "./ours/letters";
+import type { OurListings } from "./ours/listings";
 import type { OurLog } from "./ours/log";
 import type { OurCustomers } from "./ours/people";
 import type { OurProblems } from "./ours/problems";
@@ -115,6 +116,7 @@ export interface Tx {
   readonly ourStaff: OurStaff;
   readonly ourCustomers: OurCustomers;
   readonly ourLetters: OurLetters;
+  readonly ourListings: OurListings;
   readonly ourProblems: OurProblems;
   readonly ourDisputes: OurDisputes;
   readonly ourBoxes: OurBoxes;
@@ -689,8 +691,9 @@ export type Message =
   | { readonly kind: "remove_files"; readonly about: { readonly keys: string } }
   /** A shop begins to ship, or it moved. What does a box cost from there? */
   | { readonly kind: "postage"; readonly about: { readonly shopId: string } }
-  /** Somebody deleted their account. Their cards at the payment company go, too. */
+  /** Our answer to a bank (Web 10.5). */
   | { readonly kind: "dispute"; readonly about: { readonly disputeId: string } }
+  /** Somebody deleted their account. Their cards at the payment company go, too. */
   | { readonly kind: "forget_cards"; readonly about: { readonly holder: string } }
   /** Somebody wrote to a shop's address for invoices (Web 17.3). */
   | { readonly kind: "letter"; readonly about: { readonly letterId: string; readonly shopId: string } }
@@ -699,6 +702,8 @@ export type Message =
       readonly about: Readonly<Record<"letterId" | "paperId" | "shopId", string>>;
     }
   | { readonly kind: "their_picture"; readonly about: { readonly coffeeId: string; readonly url: string } }
+  /** Where a listing from our own list is on the map (Web 10.9). */
+  | { readonly kind: "map_point"; readonly about: { readonly listing: string } }
   | { readonly kind: "alarm"; readonly about: Readonly<Record<string, string>> };
 
 export interface Problems {

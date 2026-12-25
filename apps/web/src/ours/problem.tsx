@@ -26,6 +26,15 @@ export const problemTitle = (p: OurProblem): string => {
   return `${p.customer.name || "Somebody"}: ${what.charAt(0).toLowerCase()}${what.slice(1)}`;
 };
 
+/** What can be wrong with every bag of a roast, and not only with this one. */
+const ABOUT_THE_ROAST: readonly OurProblem["kind"][] = [
+  "old_date",
+  "burnt_or_stale",
+  "bad_smell_or_mold",
+  "foreign_object",
+  "felt_ill",
+];
+
 /** One problem that a person decides, or did (Web 10.6). */
 export function ProblemPage({ problem: p }: { readonly problem: OurProblem }) {
   const at = (moment: string) => w.lately(moment, p.timeZone, p.today);
@@ -83,7 +92,9 @@ export function ProblemPage({ problem: p }: { readonly problem: OurProblem }) {
           </Stack>
         ) : null}
         {needsUs ? <Decide key={p.stand} problem={p} /> : null}
-        {p.coffee?.roastedOn && !p.stopId ? <StopRoast problem={p} /> : null}
+        {p.coffee?.roastedOn && !p.stopId && ABOUT_THE_ROAST.includes(p.kind) ? (
+          <StopRoast problem={p} />
+        ) : null}
       </Stack>
     </Split>
   );

@@ -23,6 +23,16 @@ export interface MenuFilter {
 
 export const minutesOf = (time: string): number => Number(time.slice(0, 2)) * 60 + Number(time.slice(3, 5));
 
+/** Hours of a listing without a shop are kept as [{ weekday, opens: "08:00", closes: "15:00" }]. */
+export function listingHours(raw: unknown): { weekday: number; opens: number; closes: number }[] {
+  if (!Array.isArray(raw)) return [];
+  return raw.flatMap((h) =>
+    h && typeof h.weekday === "number" && typeof h.opens === "string" && typeof h.closes === "string"
+      ? [{ weekday: h.weekday, opens: minutesOf(h.opens), closes: minutesOf(h.closes) }]
+      : [],
+  );
+}
+
 /**
  * Reads what the shops sell now, in five queries. It runs as `hb_system`, because how much room a roast has
  * is worked out from other people's orders. The API passes on that a roast is full, never how full it is.

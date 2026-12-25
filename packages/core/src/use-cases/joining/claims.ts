@@ -464,10 +464,18 @@ export const makeDecideClaim =
       if (!yes) {
         await tx.claims.close(id, "rejected", { at, by: us.email, ...(note ? { note } : {}) });
         await tx.outbox.add({ kind: "email", email: "claim_refused", about: { claimId: id } });
-        return;
+      } else {
+        await tx.claims.proofHolds(id, us.email, at);
+        await settle(tx, { ...claim, proofHeldAt: at }, at, us.email);
       }
-      await tx.claims.proofHolds(id, us.email, at);
-      await settle(tx, { ...claim, proofHeldAt: at }, at, us.email);
+      await tx.ourLog.write({
+        by: us.email,
+        what: yes ? "claim_yes" : "claim_no",
+        about: { kind: "listing", id: claim.listing.slug },
+        after: { person: claim.personName, says: claim.says, method: claim.method },
+        because: note,
+        at,
+      });
     });
 
 /** "Yes, as staff", "Yes, as an owner", "I do not know this person" (Web 6.22). */

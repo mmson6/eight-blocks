@@ -530,3 +530,72 @@ export const goodbye = (d: {
       : []),
   ],
 });
+
+/** Somebody did not find their roastery and told us (Web 6.13). Now it has a page. With the look of 5.20. */
+export const suggestionIsThere = (d: {
+  readonly shop: string;
+  readonly pageUrl: string;
+  /** null: somebody has claimed it already. */
+  readonly claimUrl: string | null;
+}): Mail => ({
+  subject: `${d.shop} has a page on Hereabouts`,
+  blocks: [
+    { title: `${d.shop} is there.` },
+    {
+      text: `You told us that it was missing. We looked, and now it has a page.${
+        d.claimUrl
+          ? " Is it yours? Claim it, and you decide what stands there. Take orders, or only keep the page."
+          : ""
+      }`,
+    },
+    ...(d.claimUrl ? [{ button: "Claim it", to: d.claimUrl }] : []),
+    { button: "See the page", to: d.pageUrl, quiet: d.claimUrl !== null },
+  ],
+});
+
+/** The same, and it does not belong here. Our own words say why. */
+export const suggestionIsNot = (d: { readonly shop: string; readonly answer: string }): Mail => ({
+  subject: `About ${d.shop}`,
+  blocks: [
+    { title: "We could not add it." },
+    { text: d.answer },
+    { small: "Just answer this email if something is not right." },
+  ],
+});
+
+/** We looked at a new name, address or phone (Web 8.7, 8.8). With the look of 5.20 and 5.43. */
+export function changeAnswered(d: {
+  readonly field: "name" | "address" | "phone";
+  readonly yes: boolean;
+  readonly before: string;
+  readonly after: string;
+  readonly answer: string | null;
+  readonly url: string;
+}): Mail {
+  const thing = d.field === "phone" ? "phone number" : d.field;
+  return d.yes
+    ? {
+        subject: `Your new ${thing} is on your page`,
+        blocks: [
+          { title: `Your new ${thing} is there.` },
+          { text: `Everybody sees it now: ${d.after}.` },
+          ...(d.answer ? [{ text: d.answer }] : []),
+          { button: "Look at it", to: d.url },
+        ],
+      }
+    : {
+        subject: `We could not take your new ${thing}`,
+        blocks: [
+          { title: `Your ${thing} stays as it was.` },
+          ...(d.answer ? [{ text: d.answer }] : []),
+          {
+            facts: [
+              ["On your page", d.before || "Nothing"],
+              ["You wanted", d.after || "Nothing"],
+            ],
+          },
+          { text: "Change it again when it is right, and we look at it the same day." },
+          { button: "Open my page", to: d.url },
+        ],
+      };
+}

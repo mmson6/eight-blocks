@@ -681,6 +681,91 @@ const goodbye: WriteMail = async (context, about) => {
   );
 };
 
+/** Whoever told us about a roastery hears that it is there, once anybody can see it, or why it is not. */
+const suggestionAnswered: WriteMail = async (context, about) => {
+  const s = await context.trx
+    .selectFrom("listing_suggestion as s")
+    .leftJoin("listing as l", "l.id", "s.listing_id")
+    .leftJoin("market as m", "m.id", "l.market_id")
+    .select([
+      "s.id",
+      "s.name",
+      "s.email",
+      "s.answer",
+      "l.slug",
+      "l.name as listed",
+      "l.status",
+      "l.roastery_id",
+    ])
+    .select(["m.slug as market"])
+    .where("s.id", "=", about.suggestionId ?? "")
+    .where("s.handled_at", "is not", null)
+    .executeTakeFirst();
+  if (!s) return [];
+  const to = { to: s.email, key: `suggestion_answered:${s.id}`, timeZone: OUR_TIME_ZONE };
+  if (!s.slug) return [{ ...to, mail: mails.suggestionIsNot({ shop: s.name, answer: s.answer ?? "" }) }];
+  if (s.status === "draft" || s.status === "removed") return [];
+  const { webUrl } = context.config;
+  return [
+    {
+      ...to,
+      mail: mails.suggestionIsThere({
+        shop: s.listed ?? s.name,
+        pageUrl: `${webUrl}/${s.market}/roasters/${s.slug}`,
+        claimUrl: s.roastery_id ? null : `${webUrl}/claim/${s.slug}`,
+      }),
+    },
+  ];
+};
+
+const changeAnswered: WriteMail = async (context, about) => {
+  const c = await context.trx
+    .selectFrom("page_change as c")
+    .innerJoin("listing as l", "l.id", "c.listing_id")
+    .innerJoin("roastery as r", "r.id", "l.roastery_id")
+    .select(["c.id", "c.field", "c.old_value", "c.new_value", "c.status", "c.answer"])
+    .select(["r.id as shop", "r.slug", "r.timezone"])
+    .where("c.id", "=", about.changeId ?? "")
+    .where("c.status", "!=", "waiting")
+    .executeTakeFirst();
+  if (!c) return [];
+  const text = (value: unknown): string =>
+    c.field === "phone" && value ? w.phoneNumber(String(value)) : String(value ?? "");
+  return toTeam(
+    context,
+    { id: c.shop, timeZone: c.timezone },
+    TEAM,
+    `change_answered:${c.id}`,
+    mails.changeAnswered({
+      field: c.field,
+      yes: c.status === "approved",
+      before: text(c.old_value),
+      after: text(c.new_value),
+      answer: c.answer,
+      url: page(context, c.slug, c.field === "address" ? "/pickup" : "/page"),
+    }),
+  );
+};
+
+/** The page is gone. It goes to whoever asked for it, and to nobody else. */
+const pageRemoved: WriteMail = async (context, about) => {
+  const l = await context.trx
+    .selectFrom("listing")
+    .select(["id", "name", "removed_at"])
+    .where("id", "=", about.listingId ?? "")
+    .where("status", "=", "removed")
+    .executeTakeFirst();
+  if (!l?.removed_at || !about.to) return [];
+  return [
+    {
+      to: about.to,
+      key: `page_removed:${l.id}:${l.removed_at.toISOString()}`,
+      timeZone: OUR_TIME_ZONE,
+      mail: mails.pageRemoved({ shop: l.name }),
+    },
+  ];
+};
+
 export const joiningMails = {
   claim_code: claimCode,
   page_is_yours: pageIsYours,
@@ -705,4 +790,7 @@ export const joiningMails = {
   payout_failed: payoutFailed,
   notice_given: noticeGiven,
   goodbye,
+  suggestion_answered: suggestionAnswered,
+  change_answered: changeAnswered,
+  page_removed: pageRemoved,
 };

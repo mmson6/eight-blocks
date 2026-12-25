@@ -17,8 +17,16 @@ export {
   roastToTell,
   TELL_BEFORE_EACH,
 } from "./directory/followers";
+export { type Hours, readHours } from "./directory/hours-text";
 export { type FoodPaper, type FoodPaperKind, licenseOf, RECEIPT_DAYS } from "./directory/license";
 export * from "./directory/link-name";
+export {
+  type FoundListing,
+  phoneOf,
+  readListingFile,
+  sameRoastery,
+  websiteOf,
+} from "./directory/listing-file";
 export * from "./directory/near";
 export * from "./directory/opening";
 export * from "./directory/setup-steps";
@@ -167,6 +175,7 @@ export * from "./use-cases/orders/shop";
 export * from "./use-cases/ours/boxes";
 export * from "./use-cases/ours/disputes";
 export * from "./use-cases/ours/letters";
+export * from "./use-cases/ours/listings";
 export * from "./use-cases/ours/log";
 export * from "./use-cases/ours/people";
 export * from "./use-cases/ours/problems";

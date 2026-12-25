@@ -21,6 +21,7 @@ export type OurAct =
   | "claim_no"
   | "change_yes"
   | "change_no"
+  | "contacted"
   | "report_done"
   | "suggestion_yes"
   | "suggestion_no"

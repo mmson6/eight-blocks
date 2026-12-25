@@ -696,7 +696,7 @@ export interface ListingTable {
   id: Generated<string>;
   slug: string;
   name: string;
-  status: Generated<"public_info" | "roastery_confirmed" | "orderable" | "removed">;
+  status: Generated<"draft" | "public_info" | "roastery_confirmed" | "orderable" | "removed">;
   roastery_id: string | null;
   website_url: string | null;
   street: string | null;
@@ -722,6 +722,10 @@ export interface ListingTable {
   market_id: string;
   phone: string | null;
   instagram: string | null;
+  removed_at: Date | null;
+  removed_by: string | null;
+  removed_because: string | null;
+  our_note: string | null;
 }
 
 export interface ListingClaimTable {
@@ -830,6 +834,7 @@ export interface ListingSuggestionTable {
   handled_at: Date | null;
   listing_id: string | null;
   answer: string | null;
+  handled_by: string | null;
 }
 
 export interface MarketTable {
@@ -1167,6 +1172,7 @@ export interface PageChangeTable {
   decided_at: Date | null;
   answer: string | null;
   created_at: Generated<Date>;
+  decided_by: string | null;
 }
 
 export interface PayeeMemoryTable {

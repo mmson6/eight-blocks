@@ -79,7 +79,7 @@ export function makeJoiningPages({ database, clock, secrets }: WorkPageDeps) {
           select l.slug, m.slug as market, l.name, l.street, l.city, l.region, l.postal_code, l.website_url,
                  l.roastery_id is not null as has_owner
           from listing l join market m on m.id = l.market_id
-          where l.status <> 'removed'
+          where l.status not in ('draft', 'removed')
             and ${sql.join(
               words.map(
                 (word) =>
@@ -166,7 +166,7 @@ export function makeJoiningPages({ database, clock, secrets }: WorkPageDeps) {
           from listing l
           join market m on m.id = l.market_id
           left join roastery r on r.id = l.roastery_id
-          where l.slug = ${slug} and l.status <> 'removed'`.execute(trx);
+          where l.slug = ${slug} and l.status not in ('draft', 'removed')`.execute(trx);
         const l = rows[0];
         if (!l) throw new NotFound("listing");
         const tx = makeTx(trx, { kind: "system" }, clock, secrets);

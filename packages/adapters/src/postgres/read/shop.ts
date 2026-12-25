@@ -35,7 +35,7 @@ import {
 import { sql } from "kysely";
 import { type Scoped, withActor } from "../actor";
 import type { Database } from "../database";
-import { loadMenu, loadShops, minutesOf } from "../menu";
+import { listingHours, loadMenu, loadShops, minutesOf } from "../menu";
 import { asSystem } from "../roles";
 import { stepsFrom } from "../stores/catalog";
 import { shoppingStore } from "../stores/shopping";
@@ -162,7 +162,7 @@ export function makeShopPages({ database: db, clock, fileUrl }: ReadShopDeps) {
       .leftJoin("roastery as r", "r.id", "l.roastery_id")
       .leftJoin("neighborhood as n", "n.id", "l.neighborhood_id")
       .where("l.market_id", "=", market.id)
-      .where("l.status", "!=", "removed")
+      .where("l.status", "not in", ["draft", "removed"])
       .select((e) => [
         "l.id",
         "l.slug",
@@ -613,7 +613,7 @@ export function makeShopPages({ database: db, clock, fileUrl }: ReadShopDeps) {
           .leftJoin("neighborhood as n", "n.id", "l.neighborhood_id")
           .innerJoin("market as m", "m.id", "l.market_id")
           .where("l.slug", "=", slug)
-          .where("l.status", "!=", "removed")
+          .where("l.status", "not in", ["draft", "removed"])
           .select([
             "l.id",
             "l.slug",
@@ -691,7 +691,7 @@ export function makeShopPages({ database: db, clock, fileUrl }: ReadShopDeps) {
           instagram: shop || kept ? l.instagram : null,
           confirmedOn: kept && day(kept.since, market.timezone),
           photos: photos.map((p) => ({ url: photoUrl(p.url), alt: l.name })),
-          hours: shop ? [...shop.hours] : (kept?.hours ?? publicHours(l.hours)),
+          hours: shop ? [...shop.hours] : (kept?.hours ?? listingHours(l.hours)),
           closedDays: shop ? await closuresOf(trx, shop, day(now(), shop.timeZone)) : [],
           roastDays: shop ? await roastDaysOf(trx, shop.id) : [],
           pickup: shop ? shop.pickup : l.pickup_offered === true,
@@ -1116,7 +1116,6 @@ const plain = (text: string): string =>
     .replace(/[^a-z0-9]+/g, " ")
     .trim();
 
-/** Hours of a listing are kept as [{ weekday, opens: "08:00", closes: "15:00" }]. */
 /** What the owner of a page without orders has written there. Nobody else sees that the shop is getting ready. */
 async function keptPage(trx: Scoped, roasteryId: string) {
   return asSystem(trx, async () => {
@@ -1144,13 +1143,4 @@ async function keptPage(trx: Scoped, roasteryId: string) {
       })),
     };
   });
-}
-
-function publicHours(raw: unknown): { weekday: number; opens: number; closes: number }[] {
-  if (!Array.isArray(raw)) return [];
-  return raw.flatMap((h) =>
-    h && typeof h.weekday === "number" && typeof h.opens === "string" && typeof h.closes === "string"
-      ? [{ weekday: h.weekday, opens: minutesOf(h.opens), closes: minutesOf(h.closes) }]
-      : [],
-  );
 }

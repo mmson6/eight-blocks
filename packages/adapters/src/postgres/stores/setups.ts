@@ -410,7 +410,7 @@ async function begin(trx: Scoped, shopId: string): Promise<void> {
     .execute();
 }
 
-export function noticeStore(trx: Scoped, who: Who): Notices {
+export function noticeStore(trx: Scoped, who: Who, now: () => Date): Notices {
   const recordOf = (r: {
     readonly roastery_id: string;
     readonly timezone: string;
@@ -521,7 +521,16 @@ export function noticeStore(trx: Scoped, who: Who): Notices {
           .execute();
         await trx
           .updateTable("listing")
-          .set({ status: o.removePage ? "removed" : "public_info" })
+          .set(
+            o.removePage
+              ? {
+                  status: "removed",
+                  removed_at: now(),
+                  removed_by: "owner",
+                  removed_because: "They stopped selling here and wanted no page.",
+                }
+              : { status: "public_info" },
+          )
           .where("roastery_id", "=", o.shopId)
           .execute();
         // A page without its shop shows facts only, so the pictures of the shop go.

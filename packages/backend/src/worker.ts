@@ -119,6 +119,9 @@ export function makeWorker(app: App, log: WorkerLog): Worker {
       case "their_picture":
         await app.fetchTheirPicture(about.coffeeId ?? "", about.url ?? "");
         return null;
+      case "map_point":
+        await app.ourListings.findPoint(about.listing ?? "");
+        return null;
       case "letter":
         await app.letters.open(about.letterId ?? "", about.shopId ?? "");
         return null;
