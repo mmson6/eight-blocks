@@ -72,11 +72,14 @@ test("everybody has their own alerts, and nobody but an owner the team", async (
   stand,
   see,
 }) => {
-  await workAs(page, given, stand.url, "jamie", "/team");
+  await workAs(page, given, stand.url, "mia", "/team");
   await expect(title(page)).toHaveText("Alerts");
   await expect(page.getByText("Ana Reyes")).toHaveCount(0);
   const each = page.getByRole("switch", { name: "New orders" });
   const daily = page.getByRole("switch", { name: "One email a day instead" });
+  // The owner's phone rings for each order. A manager asks for it.
+  await expect(each).not.toBeChecked();
+  await each.click();
   await expect(each).toBeChecked();
   await daily.click();
   await expect(each).not.toBeChecked();
@@ -84,6 +87,12 @@ test("everybody has their own alerts, and nobody but an owner the team", async (
   await page.reload();
   await expect(daily).toBeChecked();
   await expect(each).not.toBeChecked();
+
+  // These emails say what the shop gets for an order, so staff is not asked.
+  await workAs(page, given, stand.url, "jamie", "/team");
+  await expect(page.getByRole("switch", { name: "Sound in the browser" })).toBeChecked();
+  await expect(each).toHaveCount(0);
+  await expect(daily).toHaveCount(0);
 });
 
 test("an open screen hears a new order", async ({ page, given, stand, small }) => {
