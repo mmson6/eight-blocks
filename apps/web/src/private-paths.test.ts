@@ -1,5 +1,5 @@
 import { readdirSync } from "node:fs";
-import { OUR_PATHS } from "@hereabouts/core";
+import { OUR_PATHS } from "@hereabouts/core/live";
 import { describe, expect, it } from "vitest";
 import { isPrivate, PRIVATE, PUBLIC } from "./private-paths";
 
