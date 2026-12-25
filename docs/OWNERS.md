@@ -2,12 +2,13 @@
 
 Written 2026-12-24. The rules live in code and are tested: `packages/core/src/directory/claims.ts` (who gets a page), `packages/core/src/catalog/publish.ts` (what a coffee needs), migration `0007_owner_tools.sql` (what the database refuses). Page numbers are those of the design file “Hereabouts for roasteries”. Lines marked **(proposed)** wait for the product owner.
 
-## 1. Four states of a page
+## 1. The states of a page
 
 | State | In the database | What the public sees | What the owner can do |
 | --- | --- | --- | --- |
 | Nobody claimed it | `listing.status = public_info`, no `roastery_id` | Facts only, with the date we checked | Claim it (6.3) |
 | Claimed, no orders | `listing.status = roastery_confirmed`, `roastery.status = page_only` | Their hours, photos, story, price range | Everything about the page, and all the numbers tools. No license, no agreement, no bank (6.19) |
+| We typed it in | `listing.status = prepared`, `roastery.status = onboarding` | What stood there before | Look through it, and sign (6.20) |
 | Getting ready | `roastery.status = onboarding` | The same page | The seven steps (6.5) |
 | Taking orders | `listing.status = orderable`, `roastery.status = active` | A shop | Everything |
 
@@ -45,15 +46,35 @@ A claim makes the `roastery` row at once. That is why the numbers work before an
 
 For 7 days (`market.claim_protected_days`) **(proposed)** a new name, address or phone number waits for our look. The trigger `listing_waits_for_us` refuses the change; the screen writes a `page_change` instead. We look within one working day, and the owner hears that it is on the page, or why not. Hours and photos change at once.
 
-### We visited (10.23, 6.20)
+### We visited (10.23, 5.56, 6.20)
 
-We type the shop in as drafts: page, coffees, roast days, pickup, license. The owner gets one email with one button. The button proves the address, so the page is theirs. They look at each line, change it, and sign. **We never sign for anybody, and we cannot open their bank or numbers.** Table `prepared_shop`.
+We sit at their counter with a phone and type the shop in: page and photos, coffees, roast days, pickup, license, tax number. It starts on the page of a listing (10.10, “Prepare their shop”).
+
+- **A copy, not the page.** What we type stands on a second row of `listing` with the status `prepared`, and a `roastery` without an owner hangs on it. So the pages of an owner work for us as they are, with a dark line above them, and nobody outside sees any of it. The public page stays as it was until the owner says yes.
+- **What does not open for us:** the signature, the bank, the numbers, their own customers, the short address, and their own store. Each call that may be used while we type says so in its contract (`weType`), and every other one answers as if the shop did not exist. The database asks the same question again (`app_roastery_ids`).
+- **One email with one button** (5.56). The button proves the address. Somebody new comes in with the first press, without a code. Somebody who has an account types a code as always, because their orders and cards hang on it. Another address makes the older button useless.
+- **From the first press on it is closed for us.** The owner looks at each line, changes what is wrong, and signs with their own name, all on one page (6.20): one press makes the page public, keeps the signature and asks for the opening. Or “Only keep my page, no orders”. Then the page is public and nothing is signed.
+- **Nobody wants it:** “Delete it now” stands in the email and “I do not want it” on the page. Without an answer everything we typed is gone 14 days after the email (`PREPARED_DAYS`), with its photos. It stands with what we told them (10.10), so nobody types it in again next month.
+- Somebody who proves in another way that the page is theirs (6.4) gets what we typed, too.
+
+Table `prepared_shop`. Tests: `apps/stage/test/ours-prepared.test.ts`.
 
 ### Not theirs, or not wanted
 
 - “Something on this page is wrong” (6.23): anybody, no account. Fixed within two working days.
 - “This is my roastery, and I want the page removed”: taken down the same day, then we check who asked.
 - Roasting at home (6.24): not yet. A shared licensed kitchen counts.
+
+### Our desk behind the directory (10.9 to 10.12)
+
+- A new listing is a `draft`: not public. It is public when one of us ticks “I compared it with their website today”. The day stands on the page. After 180 days we look again (`CHECK_AGAIN_DAYS`) **(proposed)**.
+- It needs a name, a town, a ZIP code, and a website or a phone number. The same website or the same name is refused, unless we say “this is another one”.
+- A listing with an owner is not ours to edit. We decide only what they asked for: a new name, address or phone number (`page_change`). Yes writes what waited. No puts the old one back, if the new one was live already.
+- “Remove my page”: down at once, before we check who asked. The name stays on a private list, so a file of ours does not bring it back. Not while a claim waits. Putting it back makes a draft of it.
+- Photos: only ones we took, or that they gave us, with a note who said yes and when. Eight at most. Never one from their website.
+- Our own list (CSV) comes in as drafts only, once, and the points on the map are looked up afterwards.
+- Whoever told us about a roastery hears it when its page is public, or why not.
+- Activity (10.11) counts each person once a day. Most asked for stands first, then most viewed. Whoever pressed “Stop these emails” gets no draft from us (10.12).
 
 ## 3. From the page to the first order (6.5 to 6.9, 6.21)
 
@@ -102,6 +123,21 @@ In all four cases the page stays, paid orders go on, and money waits at Stripe. 
 **A test order** (7.2, 7.22). Before the first real one the owner goes through an order from both sides, and so can whoever stands at the counter. It costs nothing and counts nowhere. How: `FLOWS.md`, part 2.
 
 **Whom to call first** (10.11, 10.12). Pages that have not joined. The one most people asked to hear from stands first, then the one most people looked at. `listing_contact` holds each email, call and visit with its day, so nobody hears the same thing twice. We send no sales email from here: the operator copies the text into his own mailbox.
+
+**A coffee that waits for a roast day** (`putOnSale`). Most people type their coffees first. Before the shop opens, a coffee that lacked only the day goes on sale with the first day it is chosen for. The first day of a shop starts with all its coffees chosen.
+
+### What we decide about a shop (10.7, 10.8)
+
+- **Its papers.** One of us compares the license once and types until when it holds. “Not this one” sends our words.
+- **Our yes before it opens.** Refused while anything is missing: a license that holds on that day, the tax rate of its town, a phone number, a coffee, a way to get it. “Something has to change” sends our words, and the owner sends it to us again.
+- **Its fees** (`setPlan`, `firstDayForPlan`). A cheaper plan can begin any day, and after its last day comes back what counted before. A dearer one begins 30 days after our letter at the earliest. Before the shop opens only something that is not dearer than what the owner signed. Whoever gave notice, or got ours, keeps the plan of that day until the last order, unless the new one is cheaper.
+- **We stop new orders** (`held_because = 'us'`): at once, with words that the owner reads in an email and on Today. Paid orders go on. “Let orders go on” asks the rules once more (`holdsNow`).
+- **We end the work**: 30 days after our letter, the same as the other way round. At once only if somebody could be hurt, or a name or a license was not true. Only we take our notice back.
+- **The page of somebody who should not have it**: if it never sold anything, it is nobody’s again. The team is out, and the page shows public facts.
+- **They come back**: their page and coffees are still there, and they sign again.
+- **Looking at their numbers**: only while the owner allows it (18.6), until that evening. We read the owner’s own pages, change nothing, and each page is written down once a day.
+
+Each step stands in the log with the name of who did it. A helper (`answer_customers`) looks at papers and openings and can stop orders; fees, ends and pages need “everything”.
 
 ## 4. A coffee
 

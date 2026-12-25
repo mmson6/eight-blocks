@@ -48,6 +48,7 @@ Written 2026-12-24, brought up to the code on 2026-12-25. What happens without a
 | A set-up that stopped halfway | Daily | Nothing was changed on the page, the coffees or the papers for 3 days: one friendly email. Once more after 10 days, then never again **(proposed)** | The shop: 5.39 | One key for each shop and round |
 | Bank disputes | Every morning, for `bank_dispute.respond_by` | A bank that hears nothing by its date gives the money to its customer. Our answer is still not sent 3 days before, and on the last day: an alarm | We, by email, on the last day by phone | It only reads |
 | Tidy up | Daily | Deletes what has reached its last day (`KEEP_DAYS`, core). Each kind in a transaction of its own, so one that fails does not keep the others. See part 5 | Nobody | Deleting twice is deleting once |
+| Shops nobody wanted | Daily | What we typed in after a visit (10.23) and nobody opened within 14 days of our email (`PREPARED_DAYS`) is deleted, with its photos and its license. The page in the directory stays as it is | Nobody. It stands on 10.10 | It is gone |
 | Accounts that asked to be deleted | Daily | Most of it went the minute they asked (part 5). What is left are the name, email and address on orders that were still open. They go when the last order is over and its 14 days have passed | The customer: 5.23 | `account_deletion.done_at` |
 
 ### At a fixed hour (in the time zone of the roastery)
@@ -165,7 +166,7 @@ All of them are emails first. A notice on the phone comes with the app, and only
 | 5.19 | Code to claim a page | Somebody claims the page. Only to an address that was public before | No | – |
 | 5.55 | Your page is yours | The proof holds, the page is theirs | No | – |
 | 5.54 | To the owner: someone asks for your page | Somebody else asks for a page that has an owner | No | – |
-| 5.56 | Prepared after a visit | We typed the shop in after a visit | Yes, in the email. Then we delete what we typed | – |
+| 5.56 | Prepared after a visit | We typed the shop in after a visit, and press “Send it”. Again when we send it once more | “Delete it now” is in it. Then what we typed is gone at once | – |
 | 5.39 | Finish setting up | 3 days after the last step, and once more after 10 days. Then never again **(proposed)**. If only the day is missing, it says so | Stops by itself | – |
 | 5.43 | Something to fix before you open | We looked, and something has to change. Or something was missing on the opening day | No | – |
 | 5.20 | Your page is approved | The shop opens, with the fees it signed and their last day. With other words as soon as we have looked and said yes: the day it opens | No | – |
@@ -174,7 +175,7 @@ All of them are emails first. A notice on the phone comes with the app, and only
 | 5.74 | Someone joined the team | Somebody joined the team. Goes to the owners | No | – |
 | 5.75 | The roastery changes hands | The roastery gets a new owner. Goes to the old one, who confirms | No | – |
 | 5.72 | You let us look | An owner let us look at the numbers. Goes to all owners | No | – |
-| 5.40 | Listing removed | The page was taken down because they asked | No | – |
+| 5.40 | Listing removed | The page was taken down because they asked. Goes to whoever asked, or to the address we typed | No | – |
 
 ### To an owner: orders and money
 
@@ -192,9 +193,9 @@ All of them are emails first. A notice on the phone comes with the app, and only
 | 5.77 | To the roastery: your money is waiting | Money waits and there is no bank yet: first Friday, and a week later | No | – |
 | 5.32 | Card dispute | A customer went to the bank. The shop has nothing to do | No | – |
 | 5.26 | License runs out soon | 30 days and 7 days before the food license ends | No | – |
-| 5.33 | License ran out, orders paused | The day after it ended. With other words: the yearly question has no answer, or the new agreement is not signed | No | – |
+| 5.33 | License ran out, orders paused | The day after it ended. With other words: the yearly question has no answer, the new agreement is not signed, or we stopped them ourselves (10.8), with our reason | No | – |
 | 5.80 | To the roastery: is this still right? | The first Monday of January. Again after 10 days without an answer | No | – |
-| 5.27 | Trial ending | 30 days before a trial or the time as an early partner ends. With other words: a fee goes up, or the agreement changes, with what is different | No | – |
+| 5.27 | Trial ending | 30 days before a trial or the time as an early partner ends. With other words: a fee goes up or down (10.8), or the agreement changes, with what is different | No | – |
 | 5.31 | Tax form ready | The first working day of February, if the law wants a form | No | – |
 | 5.69 | Your own store changed | The own store changed. In the morning, only when something changed | Yes, with the nightly look | – |
 
@@ -250,6 +251,10 @@ All of them are emails first. A notice on the phone comes with the app, and only
 | Your license: we need another one | 5.43 | We could not read it, or it is not the right one | No |
 | Your opening is set | 5.20 | We looked and said yes, before the day | No |
 | You gave notice, and goodbye | 5.40 | The owner stops selling here (9.6), and again when the last payout is on its way | No |
+| New orders again | 5.20 | We let them go on (10.8) | No |
+| We stop working together, and we do not after all | 5.40 | We gave notice (10.8), with our reason and every date. And once more if we take it back | No |
+| Your page is not yours any more | 5.40 | Somebody had a page who should not, and it never sold anything (10.8). Goes to everybody of the team | No |
+| To somebody who told us about a roastery | 5.18 | Its page is public, or why it is not (6.13, 10.9) | Sent once |
 | The roastery has a new owner | 5.74 | The hand-over is done. Goes to both | No |
 | Look at this | 5.59 | An owner sends one page of the numbers to somebody of the team | No |
 
@@ -305,7 +310,7 @@ The lawyer reads this table together with the privacy policy (11.10). Every line
 | Orders, refunds, payouts, ledger | 7 years. The accountant confirms the number | Name and address are taken out, amounts stay |
 | That we asked, and what came back (`order_choice`, `details_check`, `roastery_agreement`) | As long as the order. For a shop: while it sells, and 3 years more. It is our proof | Deleted |
 | Who said “Stop” (`email_off`) | For good. Not the address, only a fingerprint of it | Stays |
-| What we typed in for a shop that did not want it (`prepared_shop`) | 14 days after our email | Deleted |
+| What we typed in for a shop that did not want it (`prepared_shop`) | Until they say no, 14 days after our email at most | Deleted, with its files |
 | Drafts of a checkout nobody paid | 30 days | Deleted |
 | Test orders | 1 day | Deleted |
 | Codes for signing in and claiming, and the key in a receipt’s link | Until they run out | Deleted the same night |

@@ -97,7 +97,7 @@ Every other answer has the shape `{ error: { code, message } }`. The codes stand
 | `GET /claims/search?q=` | Find my roastery, also one that has an owner | 6.3, 6.13, 6.24 |  |
 | `POST /claims`<br>`POST /claims/{id}/code, /call, /word, /license` | Prove it is yours. The call answers with the next step from `nextClaimStep` | 6.4, 6.12, 6.16, 6.17, 6.10, 6.11 |  |
 | `GET /claims/{id}` | Where the claim stands | 6.14, 6.18, 6.10 |  |
-| `GET, POST /prepared/{token}` | What we typed for them: right, or change it, then sign | 6.20 |  |
+| `GET /v1/shop/prepared/{link}, POST …/no`<br>`POST /v1/auth/sign-in/button`<br>`POST /v1/me/prepared/{link}`<br>`GET /prepared, POST /prepared/lines/{line}, /page, /opening, /no` | What we typed for them. The button lets somebody new in, the first press makes it theirs. Then line by line: right, or change it, and one press that signs and opens, or keeps only the page | 6.20 |  |
 
 ## The roastery: page, coffees, roast days: `/v1/roaster/{roasteryId}`
 
@@ -175,7 +175,7 @@ Every other answer has the shape `{ error: { code, message } }`. The codes stand
 | `POST /customers/{id}/points, /join, /sign-out, /export, /delete, /stop, /resume` | One account: points by hand, two accounts into one, sign out everywhere, the data or its end, a stop. Each asks why, and the log keeps it | 10.20 |  |
 | `/reports, /disputes` | Decide, or send the proof | 10.5, 10.6 |  |
 | `/quality, /batch-stops, /carrier-claims, /answers` | The whole picture, a dangerous batch, lost boxes, ready answers | 10.24, 10.25, 10.27, 10.26 |  |
-| `/prepared-shops` | Type a shop in for its owner, who checks and signs | 10.23 |  |
+| `POST /prepared, GET, PUT /prepared/{shop}`<br>`POST /prepared/{shop}/send, /forget` | Type a shop in for its owner, who checks and signs. The typing itself goes through the owner’s own calls, those with `weType` in their contract | 10.23 |  |
 | `/roasteries, /listings, /claims`<br>`POST /roasteries/{id}/opening/answer, /hold, /release, /notice` | Say yes or what to change, plan, our own pause, and the 30 days’ notice when we stop working with a shop | 10.7, 10.8, 10.9, 10.10 |  |
 | `/listing-activity`<br>`POST /listings/{id}/contacts` | Who to call next (most asked for first, then most viewed), and when we last wrote, called or came by | 10.11, 10.12 |  |
 | `/fee-plans, /promos, /points-policy, each with /simulate`<br>`POST /agreement-versions` | Settings with a try-out and a first day. A higher fee or a new agreement writes to the shops first, and starts 30 days later at the earliest (`firstDayOf`) | 10.13, 10.14 |  |

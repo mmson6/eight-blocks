@@ -619,7 +619,7 @@ Two minutes, on the phone at the counter.
 The first ten roasteries will mostly join like this.
 
 - **Website:** 10.23 Prepare a shop for an owner → 5.56 Prepared after a visit → 6.20 We prepared it, you check it → 6.21 We look once, then you are open → 5.20 Your page is approved
-- **Rule:** The email button proves the address. The owner checks each line and signs. We never sign for anybody.
+- **Rule:** We type on a copy, so nothing is public before their yes. The email button proves the address: somebody new comes in with it at once, somebody with an account types a code. The owner checks each line, and one press signs and asks for the opening. We never sign for anybody. Nobody opened it in 14 days, or they say no: it is deleted.
 
 #### 49. Goes on to take orders
 
