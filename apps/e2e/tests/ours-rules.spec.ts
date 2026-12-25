@@ -184,3 +184,39 @@ test("a bad day: no new orders, and a line on every page", async ({ page, given,
   await page.getByRole("switch", { name: "Take new orders" }).click();
   await expect(page.getByRole("switch", { name: "Take new orders" })).toBeChecked();
 });
+
+test("the books differ: explained, booked, and the payouts go on", async ({ page, given, stand, see }) => {
+  const { number } = await given.order({
+    email: "dana@example.com",
+    ship: ["cedar-and-sons"],
+    lines: [
+      { coffee: "blue-door/ethiopia-guji-hambela" },
+      { coffee: "cedar-and-sons/colombia-pink-bourbon" },
+    ],
+  });
+  await given.ask("booksDiffer", { day: "2027-04-14" });
+  await workAsUs(page, given, stand.url, "/money");
+  await expect(page.getByText("Our books and Stripe differ, so no payout leaves")).toBeVisible();
+  await expect(page.getByText(/Blue Door Roasters \$16\.\d\d, ours \$1\.40/).locator(visible)).toBeVisible();
+  await see("10.15");
+  await page.getByRole("button", { name: "Explain it, Wed, Apr 14" }).click();
+  const sheet = page.getByRole("dialog");
+  await sheet.getByLabel("Book $5.00 as our own cost").check();
+  await sheet.getByLabel("What was it?").fill("Mike gave $5 back at Stripe by hand");
+  await sheet.getByRole("button", { name: "It is explained" }).click();
+  await expect(page.getByText("Explained. Payouts go on.")).toBeVisible();
+  await expect(page.getByText("Books balance")).toBeVisible();
+  await expect(page.getByText("Put right", { exact: true }).locator(visible)).toBeVisible();
+
+  await page.getByLabel("Order number").fill(number.toLowerCase());
+  await press(page, "Find");
+  await expect(title(page)).toHaveText("Money");
+  await expect(page.getByRole("heading", { name: `Everything about ${number}` })).toBeVisible();
+  await expect(page.getByText("Put right", { exact: true })).toHaveCount(0);
+  await see("10.15");
+
+  await press(page, "Export for the accountant");
+  const file = page.waitForEvent("download");
+  await page.getByRole("link", { name: "Download the file" }).click();
+  expect((await file).suggestedFilename()).toBe("books-2027-04.csv");
+});

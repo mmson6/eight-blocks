@@ -256,6 +256,18 @@ export class GivenUs extends GivenShop {
     return {};
   }
 
+  /** On this day Stripe has something that our books do not know, so the payouts stopped by themselves. */
+  async booksDiffer({ day, cents = -500 }: { day: string; cents?: number }) {
+    const at = this.deps.outside.clock.now();
+    const differences = [{ what: "refund", ref: "re_by_hand", theirs: cents, ours: null }];
+    await this.deps.world.run(sql`
+      insert into stripe_day (day, lines, fees_cents, to_bank_cents, differences, checked_at)
+      values (${day}, 1, 0, 0, ${JSON.stringify(differences)}, ${at})`);
+    await this.deps.world.run(sql`
+      update switch set enabled = false, changed_by = 'the books', changed_at = ${at} where key = 'send_payouts'`);
+    return {};
+  }
+
   /** How often this shop sends its sales tax form. */
   async taxForm({ shop, every }: { shop: string; every: "month" | "quarter" | "year" }) {
     await this.deps.world.run(sql`

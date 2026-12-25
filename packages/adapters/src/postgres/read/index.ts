@@ -9,6 +9,7 @@ import { makeOrderPages } from "./orders";
 import { makeOursDayPages } from "./ours-day";
 import { makeOursHousePages } from "./ours-house";
 import { makeOursListingPages } from "./ours-listings";
+import { makeOursMoneyPages } from "./ours-money";
 import { makeOursProblemPages } from "./ours-problems";
 import { makeOursRulePages } from "./ours-rules";
 import { makeOursShopPages } from "./ours-shops";
@@ -51,6 +52,7 @@ export function makePages({ database, clock, secrets, config }: PageDeps) {
     oursShops: makeOursShopPages({ database, clock, secrets }),
     oursRules: makeOursRulePages({ database, clock, secrets }),
     oursHouse: makeOursHousePages({ database, clock, secrets }),
+    oursMoney: makeOursMoneyPages({ database, clock, secrets }),
     prepared: makePreparedPages({ database, clock, secrets }),
   };
 }
