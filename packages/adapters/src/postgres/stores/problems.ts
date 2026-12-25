@@ -366,7 +366,13 @@ export function stopStore(trx: Scoped): Stops {
           .innerJoin("product_variant as v", "v.id", "i.product_variant_id")
           .innerJoin("orders as o", "o.id", "i.order_id")
           .select((e) => ["o.id", e.fn.sum<number>("i.quantity").as("bags")])
-          .where("v.product_id", "=", productId)
+          // Also whoever has it in a set.
+          .where((e) =>
+            e.or([
+              e("v.product_id", "=", productId),
+              sql<boolean>`i.made_of @> ${JSON.stringify([{ product_id: productId }])}::jsonb`,
+            ]),
+          )
           .where("i.roasted_on", "=", roastedOn)
           .where("o.is_test", "=", false)
           .where("o.status", "in", [

@@ -19,6 +19,16 @@ import { bookStore } from "./books";
 
 const CHECK_VIOLATION = "23514";
 
+/** `[{product_id, name, grams}]`: the coffees of a set, as it was when it was sold. */
+export const partsFrom = (json: unknown): OrderItem["madeOf"] =>
+  Array.isArray(json)
+    ? (json as { product_id: string; name: string; grams: number }[]).map((p) => ({
+        productId: p.product_id,
+        name: p.name,
+        grams: p.grams,
+      }))
+    : [];
+
 /** The person decides which orders they may see. What stands in them is then read by our own code. */
 export async function loadOrders(trx: Scoped, now: Date, ids: readonly string[]): Promise<OrderRecord[]> {
   if (ids.length === 0) return [];
@@ -126,6 +136,7 @@ export async function loadOrders(trx: Scoped, now: Date, ids: readonly string[])
               quantity: i.quantity,
               price: cents(i.unit_price_cents),
               roastedOn: i.roasted_on,
+              madeOf: partsFrom(i.made_of),
             }),
           ),
       };

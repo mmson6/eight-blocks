@@ -19,7 +19,7 @@ import { type Scoped, withActor } from "../actor";
 import type { Database } from "../database";
 import { loadMenu, loadShops } from "../menu";
 import { asSystem } from "../roles";
-import { loadOrders } from "../stores/orders";
+import { loadOrders, partsFrom } from "../stores/orders";
 import { mustWorkAt } from "../stores/shops";
 import { type At, costOnShop, firstNamesOf } from "./work";
 
@@ -470,12 +470,13 @@ export function makeWorkProblemPages({ database, clock }: ProblemPageDeps) {
           const today = localTime(now, shop.timeZone).day;
           const from = addDays(today, -35);
           const menu = await loadMenu(trx, now, { roasteryIds: [at.shopId], everything: true });
-          const sold = await trx
+          const lines = await trx
             .selectFrom("order_item as i")
             .innerJoin("orders as o", "o.id", "i.order_id")
             .innerJoin("product_variant as v", "v.id", "i.product_variant_id")
             .select([
               "v.product_id",
+              "i.made_of",
               "i.roasted_on",
               "i.quantity",
               "i.unit_price_cents",
@@ -488,6 +489,11 @@ export function makeWorkProblemPages({ database, clock }: ProblemPageDeps) {
             .where("o.status", "not in", ["draft", "cancelled", "refunded"])
             .where("i.roasted_on", ">=", from)
             .execute();
+          // Whoever has a coffee in a set has it too.
+          const sold = lines.flatMap((l) => {
+            const parts = partsFrom(l.made_of);
+            return parts.length === 0 ? [l] : parts.map((p) => ({ ...l, product_id: p.productId }));
+          });
           const key = (product: string, day: string) => `${product} ${day}`;
           const found = new Map<string, { product: string; roastedOn: PlainDate; bags: number }>();
           const add = (product: string, day: PlainDate, bags: number) => {

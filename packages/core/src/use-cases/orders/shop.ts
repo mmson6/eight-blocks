@@ -9,6 +9,7 @@ import { NotFound, Refused } from "../../shared/refused";
 import type { Who } from "../../shared/who";
 import { openDaysOf } from "../menu";
 import type { By, OrderRecord, Tx } from "../tx";
+import { coffeesIn } from "./in-a-set";
 import { may } from "./may";
 import { arrivesAt, eveningOf, moveTo, offersFor, timesOn } from "./moving";
 
@@ -67,7 +68,10 @@ export const makeRoasted =
       let left = 0;
       for (const order of orders) {
         const waiting = order.items.filter((i) => i.roastedOn === null);
-        const now_ = waiting.filter((i) => productIds === null || productIds.includes(i.productId));
+        // A set is roasted when all of it is.
+        const now_ = waiting.filter(
+          (i) => productIds === null || coffeesIn(i).every((id) => productIds.includes(id)),
+        );
         for (const item of now_) await tx.orders.changeItem(item.id, { roastedOn: today });
         if (now_.length < waiting.length || waiting.length === 0) {
           left += 1;
@@ -256,7 +260,9 @@ export const makeCancelRoast =
       let asked = 0;
       for (const order of orders) {
         const items = order.items.filter(
-          (i) => i.roastedOn === null && (o.productIds === null || o.productIds.includes(i.productId)),
+          (i) =>
+            i.roastedOn === null &&
+            (o.productIds === null || coffeesIn(i).some((id) => o.productIds?.includes(id))),
         );
         if (items.length === 0) continue;
         await askWhatInstead(

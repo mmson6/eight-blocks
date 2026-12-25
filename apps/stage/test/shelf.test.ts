@@ -12,14 +12,17 @@ import {
   finishImport,
   getCoffee,
   getImport,
+  getRoast,
   getRoaster,
   getShopCoffee,
   getShopOrder,
+  getStickers,
   getStore,
   importFromStore,
   listGoods,
   listShopCoffees,
   lookAtSet,
+  markRoasted,
   saveGood,
   saveRecipe,
   saveSet,
@@ -30,6 +33,7 @@ import {
   setReadyBags,
   setStore,
   sortCoffees,
+  stopBatch,
   whatItKeeps,
   wouldLike,
 } from "@hereabouts/contracts";
@@ -401,6 +405,72 @@ describe.skipIf(!adminUrl)("the shelf of a shop", () => {
         body: { ...body, items: [...items, { coffee: house, grams: 170 }] },
       }),
     ).toMatchObject({ status: "draft", missing: ["roast_day"] });
+  });
+
+  it("roasts a set coffee by coffee, and tells whoever has one of them in it", async () => {
+    const [ana, jamie] = [await team("ana"), await team("jamie")];
+    const ids = [await idOf(ana, "Guji"), await idOf(ana, "Rwanda")];
+    await ana.call(saveSet, {
+      params,
+      body: {
+        name: "The Tuesday Two",
+        items: ids.map((coffee) => ({ coffee, grams: 170 })),
+        cents: 2100,
+        publish: true,
+      },
+    });
+    expect((await page("the-tuesday-two")).body).toMatchObject({
+      set: [{ name: "Ethiopia Guji Hambela", grams: 170 }, { name: "Rwanda Nyamasheke" }],
+      // The bags in it, until the set has a picture of its own.
+      photos: [{ alt: "Bag of Ethiopia Guji Hambela" }, { alt: "Bag of Rwanda Nyamasheke" }],
+    });
+    const { number } = await stage.given.order({
+      email: "dana@example.com",
+      name: "Dana Kim",
+      lines: [{ coffee: "blue-door/the-tuesday-two", size: "2 × 6 oz", quantity: 2 }],
+    });
+    // The owner changes the set. Dana still gets what she bought.
+    await ana.call(saveSet, {
+      params,
+      body: {
+        id: await idOf(ana, "Tuesday Two"),
+        name: "The Tuesday Two",
+        items: [ids[0] ?? "", await idOf(ana, "Marcala")].map((coffee) => ({ coffee, grams: 170 })),
+        cents: 2100,
+        publish: true,
+      },
+    });
+    const on = "2027-04-20";
+    const plan = await jamie.call(getRoast, { params: { shop, on } });
+    expect(plan.coffees.map((c) => [c.name, c.bags, c.hereGrams])).toEqual([
+      ["Ethiopia Guji Hambela", 2, 340],
+      ["Rwanda Nyamasheke", 2, 340],
+    ]);
+    const { stickers } = await jamie.call(getStickers, { params, query: { roast: on } });
+    expect(stickers.map((s) => [s.coffee, s.size])).toEqual([
+      ["Ethiopia Guji Hambela", "6 oz"],
+      ["Rwanda Nyamasheke", "6 oz"],
+      ["Ethiopia Guji Hambela", "6 oz"],
+      ["Rwanda Nyamasheke", "6 oz"],
+    ]);
+
+    await stage.given.clock({ to: "2027-04-20T15:00:00Z" });
+    const roast = (products: string[]) =>
+      jamie.call(markRoasted, { params: { shop, id: plan.id }, body: { products } });
+    expect(await roast([ids[0] ?? ""])).toEqual({ orders: 0 });
+    expect(await roast(ids)).toEqual({ orders: 1 });
+    // The Rwanda was not right. Dana has it in her set.
+    const body = {
+      product: ids[1] ?? "",
+      roastedOn: on,
+      kind: "quality" as const,
+      message: "It tastes of smoke.",
+    };
+    expect(await ana.call(stopBatch, { params, body })).toMatchObject({ people: 1 });
+    expect((await ana.call(getShopOrder, { params: { shop, number } })).items[0]?.stopped).toBe(true);
+    // And a coffee that is gone takes its sets with it.
+    await ana.call(setCoffeeState, { params: { shop, id: ids[0] ?? "" }, body: { state: "sold_out" } });
+    expect((await page("the-tuesday-two")).body).toMatchObject({ problem: "sold_out" });
   });
 
   it("shows other things and sells none of them", async () => {

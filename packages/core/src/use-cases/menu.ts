@@ -90,6 +90,13 @@ export interface MenuCoffee {
   readonly slug: string;
   readonly name: string;
   readonly kind: "coffee" | "set";
+  /** The coffees of a set. */
+  readonly parts: readonly {
+    readonly coffeeId: string;
+    readonly slug: string;
+    readonly name: string;
+    readonly grams: number;
+  }[];
   readonly shop: MenuShop;
   readonly status: "draft" | "published" | "archived";
   readonly saleState: "on_sale" | "sold_out" | "season_over";

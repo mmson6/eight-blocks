@@ -209,6 +209,8 @@ export const getCoffee = endpoint({
     ingredients: z.string().nullable(),
     allergens: z.string().nullable(),
     photos: z.array(Photo),
+    /** What is in a set. Empty for a coffee. */
+    set: z.array(z.object({ slug: z.string(), name: z.string(), grams: z.number() })),
     sizes: z.array(CoffeeSize),
     /** Why it cannot be bought. null: it can. */
     problem: z.enum(["gone", "sold_out", "season_over", "shop_away"]).nullable(),

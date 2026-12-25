@@ -231,6 +231,8 @@ export interface OrderItem {
   readonly price: Cents;
   /** The day its bag was roasted, once we know it. */
   readonly roastedOn: PlainDate | null;
+  /** The coffees of a set, as it was when it was sold. Empty for a coffee. */
+  readonly madeOf: readonly { readonly productId: string; readonly name: string; readonly grams: number }[];
 }
 
 /** Who moved an order, for its history. */

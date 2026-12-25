@@ -7,6 +7,7 @@ import {
   boxOf,
   boxPrice,
   type Clock,
+  coffeesIn,
   KEEP_AFTER_HOLD_DAYS,
   LOSS_OF_LEVEL_BPS,
   localTime,
@@ -24,6 +25,7 @@ import {
   postageShown,
   type ReportStatus,
   type Secrets,
+  sizeLabel,
   UNDO_MINUTES,
   type Who,
 } from "@hereabouts/core";
@@ -33,7 +35,7 @@ import type { Database } from "../database";
 import { loadMenu, loadShops } from "../menu";
 import type { Role } from "../people";
 import { asSystem } from "../roles";
-import { loadOrders } from "../stores/orders";
+import { loadOrders, partsFrom } from "../stores/orders";
 import { mustWorkAt } from "../stores/shops";
 import { makeTx } from "../unit";
 
@@ -201,11 +203,11 @@ export function makeWorkPages({ database, clock, secrets }: WorkPageDeps) {
       .orderBy("m.share_bps", "desc")
       .execute();
     return asSystem(trx, async () => {
-      const items = await trx
+      const sold = await trx
         .selectFrom("order_item as i")
         .innerJoin("orders as o", "o.id", "i.order_id")
         .innerJoin("product_variant as v", "v.id", "i.product_variant_id")
-        .select(["v.product_id", "i.order_id", "i.quantity", "i.grams", "i.roasted_on"])
+        .select(["v.product_id", "i.order_id", "i.quantity", "i.grams", "i.roasted_on", "i.made_of"])
         .where("i.roast_id", "=", roastId)
         .where("o.status", "in", [
           "placed",
@@ -218,6 +220,13 @@ export function makeWorkPages({ database, clock, secrets }: WorkPageDeps) {
         ])
         .where("o.is_test", "=", false)
         .execute();
+      // Nobody roasts a set. The plan says how much of each coffee in it.
+      const items = sold.flatMap((i) => {
+        const parts = partsFrom(i.made_of);
+        return parts.length === 0
+          ? [i]
+          : parts.map((p) => ({ ...i, product_id: p.productId, grams: p.grams }));
+      });
       const before = await trx
         .selectFrom("roast as r")
         .innerJoin("roast as me", (j) => j.on("me.id", "=", roastId))
@@ -626,7 +635,13 @@ export function makeWorkPages({ database, clock, secrets }: WorkPageDeps) {
         );
         return asSystem(trx, async () => {
           const menu = await loadMenu(trx, now, {
-            productIds: [...new Set(orders.flatMap((o) => o.items.map((i) => i.productId)))],
+            productIds: [
+              ...new Set(
+                orders.flatMap((o) =>
+                  o.items.flatMap((i) => [i.productId, ...i.madeOf.map((p) => p.productId)]),
+                ),
+              ),
+            ],
             everything: true,
           });
           return {
@@ -634,15 +649,30 @@ export function makeWorkPages({ database, clock, secrets }: WorkPageDeps) {
             on: wish.roast ?? orders[0]?.roastOn ?? null,
             bags: orders.flatMap((order) =>
               order.items.flatMap((item) => {
-                const coffee = menu.find((c) => c.id === item.productId) ?? null;
                 const day = item.roastedOn ?? order.roastOn;
-                return Array.from({ length: item.quantity }, () => ({
-                  order,
-                  item,
-                  coffee,
-                  roastedOn: day,
-                  best: coffee && day ? bestDays(coffee, day) : null,
-                }));
+                // Each bag of a set has a sticker of its own.
+                const bags =
+                  item.madeOf.length === 0
+                    ? [item]
+                    : item.madeOf.map((p) => ({
+                        ...item,
+                        productId: p.productId,
+                        name: p.name,
+                        size: sizeLabel(p.grams),
+                        grams: p.grams,
+                      }));
+                return Array.from({ length: item.quantity }, () =>
+                  bags.map((bag) => {
+                    const coffee = menu.find((c) => c.id === bag.productId) ?? null;
+                    return {
+                      order,
+                      item: bag,
+                      coffee,
+                      roastedOn: day,
+                      best: coffee && day ? bestDays(coffee, day) : null,
+                    };
+                  }),
+                ).flat();
               }),
             ),
           };
@@ -1040,7 +1070,7 @@ async function orderOnPage(trx: Scoped, at: At, line: LineOnPage, now: Date, clo
     items: order.items.map((i) => ({
       item: i,
       coffee: menu.find((c) => c.id === i.productId) ?? null,
-      stopped: stopped.some((s) => s.product_id === i.productId && s.roasted_on === i.roastedOn),
+      stopped: stopped.some((s) => coffeesIn(i).includes(s.product_id) && s.roasted_on === i.roastedOn),
     })),
     history: events.map((e) => ({
       what: e.kind,

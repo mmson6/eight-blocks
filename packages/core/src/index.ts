@@ -104,6 +104,7 @@ export * from "./use-cases/orders/boxes";
 export * from "./use-cases/orders/choose";
 export * from "./use-cases/orders/clock";
 export * from "./use-cases/orders/customer";
+export { coffeesIn } from "./use-cases/orders/in-a-set";
 export * from "./use-cases/orders/money-back";
 export * from "./use-cases/orders/more";
 export * from "./use-cases/orders/moving";

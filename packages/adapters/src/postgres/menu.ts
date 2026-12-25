@@ -78,14 +78,27 @@ export async function loadMenu(trx: Scoped, now: Date, filter: MenuFilter): Prom
     .orderBy("sort_order")
     .orderBy("price_cents")
     .execute();
+  const roasts = await openRoasts(trx, now, ids);
+  const sets = coffees.filter((c) => c.kind === "set").map((c) => c.id);
+  const parts =
+    sets.length === 0
+      ? []
+      : await trx
+          .selectFrom("product_set_item as i")
+          .innerJoin("product as p", "p.id", "i.product_id")
+          .select(["i.set_id", "i.grams", "p.id", "p.slug", "p.name", "p.status", "p.sale_state"])
+          .where("i.set_id", "in", sets)
+          .orderBy("i.sort_order")
+          .execute();
   const photos = await trx
     .selectFrom("product_photo")
     .select(["product_id", "file_key", "alt"])
-    .where("product_id", "in", ids)
+    .where("product_id", "in", [...new Set([...ids, ...parts.map((p) => p.id)])])
     .where("status", "=", "ready")
     .orderBy("sort_order")
     .execute();
-  const roasts = await openRoasts(trx, now, ids);
+  const photosOf = (id: string) =>
+    photos.filter((p) => p.product_id === id).map((p) => ({ key: p.file_key, alt: p.alt }));
 
   return coffees.map((c): MenuCoffee => {
     const shop = shops.get(c.roastery_id);
@@ -103,7 +116,15 @@ export async function loadMenu(trx: Scoped, now: Date, filter: MenuFilter): Prom
       kind: c.kind,
       shop,
       status: c.status,
-      saleState: c.sale_state,
+      // A set can be had as long as all of its coffees can.
+      saleState:
+        c.sale_state === "on_sale" &&
+        parts.some((p) => p.set_id === c.id && (p.status !== "published" || p.sale_state !== "on_sale"))
+          ? "sold_out"
+          : c.sale_state,
+      parts: parts
+        .filter((p) => p.set_id === c.id)
+        .map((p) => ({ coffeeId: p.id, slug: p.slug, name: p.name, grams: p.grams })),
       taste: c.flavor_family,
       roastLevel: c.roast_level,
       notes: c.tasting_notes,
@@ -123,7 +144,10 @@ export async function loadMenu(trx: Scoped, now: Date, filter: MenuFilter): Prom
           ? { from: c.best_from_day, until: c.best_until_day }
           : null,
       place: c.sort_order,
-      photos: photos.filter((p) => p.product_id === c.id).map((p) => ({ key: p.file_key, alt: p.alt })),
+      // A set without a picture of its own shows its bags.
+      photos: photosOf(c.id).length
+        ? photosOf(c.id)
+        : parts.filter((p) => p.set_id === c.id).flatMap((p) => photosOf(p.id).slice(0, 1)),
       sizes: sizes
         .filter((s) => s.product_id === c.id)
         .map(

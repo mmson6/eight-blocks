@@ -6,6 +6,7 @@ import {
   bestDays,
   type Clock,
   cents,
+  coffeesIn,
   type FlavorFamily,
   holdLonger,
   isComingBack,
@@ -309,7 +310,7 @@ export function makeOrderPages({ database, clock, secrets }: ReadDeps) {
             .where("read_at", "is", null)
             .execute();
           const bad = order.items.filter(
-            (i) => i.productId === row.product_id && i.roastedOn === row.roasted_on,
+            (i) => coffeesIn(i).includes(row.product_id) && i.roastedOn === row.roasted_on,
           );
           const coffee = cents(bad.reduce((n, i) => n + i.price * i.quantity, 0));
           const back = await moneyForCoffee(tx, order, coffee, bad.length === order.items.length);
@@ -528,7 +529,7 @@ async function onPage(trx: Scoped, tx: Tx, order: OrderRecord, now: Date): Promi
         coffee,
         grinds: coffee?.sizes.find((s) => s.variantId === i.variantId)?.grinds ?? [i.grind],
         best: coffee && from ? bestDays(coffee, from) : null,
-        stopped: stops.some((s) => s.product_id === i.productId && s.roasted_on === i.roastedOn),
+        stopped: stops.some((s) => coffeesIn(i).includes(s.product_id) && s.roasted_on === i.roastedOn),
       };
     }),
     payment: {

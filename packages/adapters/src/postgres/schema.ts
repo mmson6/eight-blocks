@@ -940,6 +940,7 @@ export interface OrderItemTable {
   roast_id: string | null;
   size_snapshot: Generated<string>;
   grams: number | null;
+  made_of: ColumnType<Json | null, unknown, unknown>;
 }
 
 export interface OrderTransferTable {

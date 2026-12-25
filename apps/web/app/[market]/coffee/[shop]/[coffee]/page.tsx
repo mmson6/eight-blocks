@@ -44,7 +44,7 @@ export async function generateMetadata({ params }: Props): Promise<Metadata> {
   const c = await load(p.market, p.shop, p.coffee);
   return {
     title: `${c.name} from ${c.shop.name}`,
-    description: `${w.sentence(c.notes.join(", "))}. ${c.roast ? `The next roast is ${w.longDay(c.roast.on)}.` : ""} Pick up at ${c.shop.name} or have it shipped.`,
+    description: `${c.set.length > 0 ? `${w.list(c.set.map((s) => s.name))} in one box.` : `${w.sentence(c.notes.join(", "))}.`} ${c.roast ? `The next roast is ${w.longDay(c.roast.on)}.` : ""} Pick up at ${c.shop.name} or have it shipped.`,
     alternates: { canonical: paths.coffee(c.market.slug, c.shop.slug, c.slug) },
     ...(c.photos[0] ? { openGraph: { images: [c.photos[0].url] } } : {}),
     ...(c.problem === "gone" ? { robots: { index: false } } : {}),
@@ -108,8 +108,19 @@ function About({ coffee: c }: { readonly coffee: CoffeePage }) {
       className="grid"
       style={{ "--cols": 1, "--cols-c": brew ? 2 : 1, "--g": "56px", "--g-c": "80px" } as React.CSSProperties}
     >
-      <Section title="About this coffee">
+      <Section title={c.set.length > 0 ? "What is in it" : "About this coffee"}>
         {c.description ? <P size={17}>{c.description}</P> : null}
+        {c.set.length > 0 ? (
+          <Stack gap={8}>
+            {c.set.map((s) => (
+              <Text key={s.slug} size={17}>
+                {w.weight(s.grams)}{" "}
+                <TextLink to={paths.coffee(c.market.slug, c.shop.slug, s.slug)}>{s.name}</TextLink>
+              </Text>
+            ))}
+            <Muted>All from one roast, in one box.</Muted>
+          </Stack>
+        ) : null}
         <Facts
           rows={[
             c.taste ? ["Taste", w.taste(c.taste)] : null,

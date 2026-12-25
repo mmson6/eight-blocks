@@ -397,6 +397,7 @@ export function makeShopPages({ database: db, clock, fileUrl }: ReadShopDeps) {
           ingredients: c.ingredients,
           allergens: c.allergens,
           photos: c.photos.map((p) => ({ url: fileUrl(p.key), alt: p.alt })),
+          set: c.parts.map(({ slug, name, grams }) => ({ slug, name, grams })),
           sizes: c.sizes
             .filter((s) => s.available || s.shelf !== null)
             .map((s) => ({

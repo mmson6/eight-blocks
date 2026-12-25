@@ -6,6 +6,7 @@ import { NotFound, Refused } from "../../shared/refused";
 import { SYSTEM, type Who } from "../../shared/who";
 import type { MenuShop } from "../menu";
 import { byCustomer } from "../orders/customer";
+import { coffeesIn } from "../orders/in-a-set";
 import { may } from "../orders/may";
 import { endWithMoneyBack, giveMoneyBack } from "../orders/money-back";
 import type { Member } from "../orders/shop";
@@ -145,7 +146,7 @@ export const makeReopenBatch =
 
 /** The bags of this order that are from the stopped roast. */
 export const stoppedItems = (order: OrderRecord, stop: StopRecord): OrderItem[] =>
-  order.items.filter((i) => i.productId === stop.productId && i.roastedOn === stop.roastedOn);
+  order.items.filter((i) => coffeesIn(i).includes(stop.productId) && i.roastedOn === stop.roastedOn);
 
 /** "Send me a new one instead", or the money (Web 3.34). */
 export const makeChooseAfterStop =
