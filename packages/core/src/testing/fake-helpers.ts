@@ -68,7 +68,12 @@ export class FakeLabels implements ShippingLabels {
 
   async price({ grams }: { grams: number }) {
     this.answer();
-    return { price: cents(grams <= 907 ? this.prices.light : this.prices.heavy), daysMin: 2, daysMax: 3 };
+    const { light, heavy } = this.prices;
+    return {
+      price: cents(grams <= 907 ? light : grams <= 2268 ? heavy : heavy + 350),
+      daysMin: 2,
+      daysMax: 3,
+    };
   }
 
   async buy(box: Parameters<ShippingLabels["buy"]>[0]): Promise<LabelBought> {

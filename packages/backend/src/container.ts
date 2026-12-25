@@ -129,11 +129,13 @@ import {
   makePayPostage,
   makePlaceTestOrder,
   makePlanPayouts,
+  makePostagePrices,
   makePrintLabels,
   makeQuoteCommission,
   makeReadLabel,
   makeReceiptAgain,
   makeRemindPickups,
+  makeRemindUs,
   makeRemoveMember,
   makeRemoveTestOrder,
   makeReopenBatch,
@@ -191,6 +193,7 @@ import {
   makeTellShops,
   makeTickStopStep,
   makeTidyTestOrders,
+  makeTidyUp,
   makeTidyUploads,
   makeTurnedUp,
   makeTypeClaimCode,
@@ -217,6 +220,7 @@ import { makeSendMail } from "./mail/mail-room";
 import { makeSendRegularNote } from "./mail/regular-note";
 import { makeRingAlarm } from "./ring-alarm";
 import { makeSignInEvents } from "./sign-in-events";
+import { makeNoteSilence, makeWatch, makeWorkerRuns } from "./watch";
 
 /**
  * What stands outside of our code: the clock, the database, the companies we lean on. Production hands in the real
@@ -491,6 +495,14 @@ const parts = {
   tellShops: makeTellShops,
   tellListings: makeTellListings,
   mailCameBack: makeMailCameBack,
+
+  // What keeps the place in order
+  postagePrices: makePostagePrices,
+  remindUs: makeRemindUs,
+  tidyUp: makeTidyUp,
+  noteSilence: makeNoteSilence,
+  watch: makeWatch,
+  workerRuns: makeWorkerRuns,
 
   // What the worker needs
   outboxQueue: ({ database }: Pick<Outside, "database">) => makeOutboxQueue(database),

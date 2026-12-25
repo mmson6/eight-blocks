@@ -42,7 +42,16 @@ export const JOBS: readonly JobSpec[] = [
   { name: "reports_that_wait", next: everyMinutes(60), run: (app) => app.closeQuietReports() },
   { name: "pauses", next: everyMinutes(10), run: (app) => app.pauses() },
   { name: "test_orders", next: everyMinutes(60), run: (app) => app.tidyTestOrders() },
-  { name: "tidy_up", next: everyMinutes(24 * 60), run: (app) => app.tidyUploads() },
+  {
+    name: "tidy_up",
+    next: dailyAt(9, 50),
+    run: async (app) => {
+      await app.tidyUploads();
+      await app.tidyUp();
+    },
+  },
+  { name: "what_a_box_costs", next: dailyAt(8, 10), run: (app) => app.postagePrices.weekly() },
+  { name: "what_we_have_to_do", next: dailyAt(14, 20), run: (app) => app.remindUs() },
   { name: "roasts_ahead", next: dailyAt(8, 40), run: (app) => app.openRoastsAhead() },
   { name: "their_own_stores", next: dailyAt(7, 10), run: (app) => app.lookAtStores() },
   // Eight o'clock is another moment in each city.
@@ -67,6 +76,8 @@ export const JOBS: readonly JobSpec[] = [
   { name: "our_books_and_theirs", next: dailyAt(10, 0), run: (app) => app.closeDays() },
   { name: "disputes_at_banks", next: dailyAt(14, 10), run: (app) => app.askAboutDisputes() },
   { name: "files_nobody_opened", next: dailyAt(9, 40), run: (app) => app.numbersJobs.tidy() },
+  // The last one, so every other job of this round has had its turn. Who watches this one stands outside: `getWorker`.
+  { name: "are_we_well", next: everyMinutes(5), run: (app) => app.watch(JOBS.slice(0, -1)) },
 ];
 
 export interface Worker {
@@ -115,6 +126,9 @@ export function makeWorker(app: App, log: WorkerLog): Worker {
           shopId: about.shopId ?? "",
         });
         return null;
+      case "postage":
+        await app.postagePrices.ofShop(about.shopId ?? "");
+        return null;
       case "remove_files":
         await app.files.remove((about.keys ?? "").split(" ").filter(Boolean));
         return null;
@@ -150,6 +164,7 @@ export function makeWorker(app: App, log: WorkerLog): Worker {
           else await outboxQueue.done(message.id, clock.now());
         } catch (error) {
           log.error(`message ${message.id} (${message.kind})`, error);
+          await app.noteSilence(error);
           const text = error instanceof Error ? error.message : String(error);
           const next = await outboxQueue.failed(message, text, clock.now());
           if (next === "stuck") log.error(`message ${message.id} is stuck`, error);
@@ -167,6 +182,7 @@ export function makeWorker(app: App, log: WorkerLog): Worker {
           await job.run(app);
         } catch (error) {
           log.error(`job ${job.name}`, error);
+          await app.noteSilence(error);
           failed = error instanceof Error ? error.message : String(error);
         }
         const now = clock.now();

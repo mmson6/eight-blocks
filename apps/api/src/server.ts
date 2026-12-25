@@ -140,6 +140,7 @@ export async function buildServer({ app, close, logger }: BuildServerOptions) {
     }
     if (error instanceof HelperSilent) {
       logError(request.log, error);
+      void app.noteSilence(error);
       return reply.code(503).send(body("helper_silent", error.message, { helper: error.helper }));
     }
     if (error instanceof PricingConfigError) {

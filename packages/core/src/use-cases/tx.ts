@@ -16,6 +16,9 @@ import type { PlainDate } from "../shared/plain-date";
 import type { Who } from "../shared/who";
 import type { Accounts } from "./account/accounts";
 import type { Asks } from "./asks";
+import type { PostagePrices } from "./care/postage";
+import type { Tidying } from "./care/tidy";
+import type { Reminders } from "./care/us";
 import type { Guests } from "./guest";
 import type { Claims } from "./joining/claims";
 import type { Notices } from "./joining/leaving";
@@ -88,6 +91,10 @@ export interface Tx {
   readonly closing: Closing;
   readonly disputes: Disputes;
   readonly switches: Switches;
+  /** What keeps the place in order by itself (`use-cases/care`). */
+  readonly postagePrices: PostagePrices;
+  readonly reminders: Reminders;
+  readonly tidying: Tidying;
   /** From a page to a shop, and away again (`use-cases/joining`). */
   readonly claims: Claims;
   readonly setups: Setups;
@@ -652,6 +659,8 @@ export type Message =
   /** We ring a shop that somebody claims (Web 6.16). */
   | { readonly kind: "call"; readonly about: { readonly claimId: string; readonly round: string } }
   | { readonly kind: "remove_files"; readonly about: { readonly keys: string } }
+  /** A shop begins to ship, or it moved. What does a box cost from there? */
+  | { readonly kind: "postage"; readonly about: { readonly shopId: string } }
   /** Somebody deleted their account. Their cards at the payment company go, too. */
   | { readonly kind: "forget_cards"; readonly about: { readonly holder: string } }
   /** Somebody wrote to a shop's address for invoices (Web 17.3). */

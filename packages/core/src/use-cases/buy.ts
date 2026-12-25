@@ -425,6 +425,12 @@ export function makeCloseUnfinished({
     for (const { id, paymentId } of old) {
       if (paymentId && (await payments.giveUp(paymentId)) === "was_paid") {
         await settlePayment(paymentId);
+        // After half an hour their message should have been here. One of us looks why it was not.
+        const hour = clock.now().toISOString().slice(0, 13);
+        await unit.run(SYSTEM, async (tx) => {
+          if (await tx.once(`no_news:${hour}`))
+            await tx.outbox.add({ kind: "alarm", about: { what: "no_news", hour } });
+        });
         continue;
       }
       await unit.run(SYSTEM, (tx) => closeOne(tx, id, clock.now()));

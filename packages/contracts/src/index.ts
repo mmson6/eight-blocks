@@ -35,6 +35,10 @@ export const ReadyResponse = z.object({
 });
 export type ReadyResponse = z.infer<typeof ReadyResponse>;
 
+/** For a monitor outside. When it says "silent", emails, refunds and payouts wait. */
+export const WorkerResponse = z.object({ status: z.enum(["ok", "silent"]) });
+export type WorkerResponse = z.infer<typeof WorkerResponse>;
+
 export const CommissionQuoteQuery = z.object({
   roasteryId: z.uuid(),
   acquisition: Acquisition,

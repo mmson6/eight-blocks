@@ -754,6 +754,13 @@ export interface ListingContactTable {
   created_at: Generated<Date>;
 }
 
+export interface ListingDayTable {
+  listing_id: string;
+  day: PlainDate;
+  kind: string;
+  people: number;
+}
+
 export interface ListingEventTable {
   id: GeneratedAlways<number>;
   listing_id: string;
@@ -841,6 +848,9 @@ export interface MarketTable {
   tax_filed_by: Generated<"roastery" | "hereabouts">;
   card_rate_bps: Generated<number>;
   card_fixed_cents: Generated<number>;
+  center_city: string | null;
+  center_postal_code: string | null;
+  center_region: string | null;
 }
 
 export interface MessagePreferenceTable {
@@ -2141,6 +2151,12 @@ export interface ToldTable {
   told_on: PlainDate;
 }
 
+export interface TroubleTable {
+  id: GeneratedAlways<number>;
+  what: string;
+  at: Generated<Date>;
+}
+
 export interface UploadTable {
   id: Generated<string>;
   key: string;
@@ -2268,6 +2284,7 @@ export interface DB {
   listing: ListingTable;
   listing_claim: ListingClaimTable;
   listing_contact: ListingContactTable;
+  listing_day: ListingDayTable;
   listing_event: ListingEventTable;
   listing_photo: ListingPhotoTable;
   listing_report: ListingReportTable;
@@ -2363,6 +2380,7 @@ export interface DB {
   tax_year: TaxYearTable;
   timeline_note: TimelineNoteTable;
   told: ToldTable;
+  trouble: TroubleTable;
   upload: UploadTable;
   waitlist: WaitlistTable;
   weekly_review: WeeklyReviewTable;

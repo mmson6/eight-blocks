@@ -113,6 +113,9 @@ export function makeSavePlace({ unit, clock, geocoder }: PlaceDeps) {
       if (pickup && hours.length === 0) throw new Refused("invalid_request", { field: "hours", why: "none" });
       await tx.places.save(m.shopId, rest);
       if (set.hours) await hoursChanged(tx, m.shopId, now);
+      // What a box costs from here is asked at once, so the pages can say it.
+      if (ships && (!shop.ships || moved))
+        await tx.outbox.add({ kind: "postage", about: { shopId: m.shopId } });
       if (!moved) return { waits: false };
       if (inFirstWeek(page, now)) {
         await tx.places.askGuarded(page, "address", oneLine(page.address), oneLine(address), m.userId);

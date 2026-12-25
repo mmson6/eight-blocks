@@ -5,6 +5,12 @@ const BOX_GRAMS = 150;
 const GRAMS_PER_OUNCE = 28.349523125;
 
 /**
+ * For these weights a shop has a price on its pages (`shipping_estimate`): one, two, three, five, ten and twenty pounds.
+ * The mail charges by the pound, so each is the last full gram below it.
+ */
+export const ESTIMATED_GRAMS = [453, 907, 1360, 2267, 4535, 9071] as const;
+
+/**
  * What a box weighs, for the price a customer sees (`shipping_estimate.up_to_grams`) and for the label.
  * The carrier weighs every box and bills us what the label left out, so we round up to the next ounce.
  */

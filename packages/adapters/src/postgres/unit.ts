@@ -6,6 +6,7 @@ import { accountStore } from "./stores/accounts";
 import { askStore } from "./stores/asks";
 import { bookStore, outboxStore } from "./stores/books";
 import { boxStore } from "./stores/boxes";
+import { postagePriceStore, reminderStore, tidyStore } from "./stores/care";
 import { catalogStore } from "./stores/catalog";
 import { checkoutStore } from "./stores/checkouts";
 import { choiceStore } from "./stores/choices";
@@ -86,6 +87,9 @@ export function makeTx(trx: Scoped, who: Who, clock: Clock, secrets: Secrets): T
     closing: closingStore(trx),
     disputes: disputeStore(trx),
     switches: switchStore(trx),
+    postagePrices: postagePriceStore(trx),
+    reminders: reminderStore(trx),
+    tidying: tidyStore(trx),
     claims: claimStore(trx),
     setups: setupStore(trx, who),
     notices: noticeStore(trx, who),

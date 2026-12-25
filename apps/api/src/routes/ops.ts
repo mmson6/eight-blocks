@@ -1,5 +1,5 @@
 import type { App } from "@hereabouts/backend";
-import { HealthResponse, ReadyResponse } from "@hereabouts/contracts";
+import { HealthResponse, ReadyResponse, WorkerResponse } from "@hereabouts/contracts";
 import type { FastifyInstance } from "fastify";
 
 export function opsRoutes(server: FastifyInstance, app: App) {
@@ -16,5 +16,13 @@ export function opsRoutes(server: FastifyInstance, app: App) {
       if (await app.checkDatabase()) return { status: "ok" as const, database: "ok" as const };
       return reply.code(503).send({ status: "unavailable", database: "down" });
     },
+  );
+
+  // "Does the worker run?" It watches everything else, so somebody outside has to watch it.
+  server.get(
+    "/workerz",
+    { schema: { tags: ["ops"], response: { 200: WorkerResponse, 503: WorkerResponse } } },
+    async (_request, reply) =>
+      (await app.workerRuns()) ? { status: "ok" as const } : reply.code(503).send({ status: "silent" }),
   );
 }

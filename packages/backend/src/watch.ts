@@ -1,0 +1,149 @@
+import { type Database, withActor } from "@hereabouts/adapters";
+import { type Clock, HelperSilent } from "@hereabouts/core";
+import { sql } from "kysely";
+import type { JobSpec } from "./worker";
+
+// What wakes us up when the machine itself is ill (docs/JOBS_AND_MESSAGES.md, part 4). It looks at the queue, at the
+// jobs, and at how often a company that we lean on was silent.
+
+export interface WatchDeps {
+  readonly database: Database;
+  readonly clock: Clock;
+}
+
+const system = { kind: "system" } as const;
+const MINUTE = 60_000;
+
+/** More than so many silences of one company in ten minutes. */
+const SILENCES = 3;
+/** An email that is due waits at most so long. */
+const EMAIL_MINUTES = 15;
+
+/** Writes down that a company did not answer. Never makes the failure itself worse. */
+export const makeNoteSilence =
+  ({ database, clock }: WatchDeps) =>
+  async (error: unknown): Promise<void> => {
+    const silent = error instanceof HelperSilent ? error : error instanceof Error ? error.cause : null;
+    if (!(silent instanceof HelperSilent)) return;
+    try {
+      await withActor(database, system, (trx) =>
+        trx.insertInto("trouble").values({ what: silent.helper, at: clock.now() }).execute(),
+      );
+    } catch {
+      // The database is ill, too. Then the site does not answer from outside, and that alarm rings.
+    }
+  };
+
+/** The watch itself ran in the last quarter of an hour. */
+export const makeWorkerRuns =
+  ({ database, clock }: WatchDeps) =>
+  async (): Promise<boolean> => {
+    const row = await withActor(database, system, (trx) =>
+      trx.selectFrom("job").select("last_run_at").where("name", "=", "are_we_well").executeTakeFirst(),
+    );
+    return Boolean(row?.last_run_at && clock.now().getTime() - row.last_run_at.getTime() < 15 * MINUTE);
+  };
+
+interface Trouble {
+  readonly key: string;
+  readonly about: Readonly<Record<string, string>>;
+}
+
+export function makeWatch({ database, clock }: WatchDeps) {
+  const at = () => clock.now();
+  const hour = (d: Date) => d.toISOString().slice(0, 13);
+
+  /** A job is silent for twice its usual time, or fails again and again. */
+  async function silentJobs(jobs: readonly JobSpec[], now: Date): Promise<Trouble[]> {
+    const rows = await withActor(database, system, (trx) =>
+      trx.selectFrom("job").select(["name", "due_at", "last_run_at", "failures"]).execute(),
+    );
+    return jobs.flatMap((job) => {
+      const row = rows.find((r) => r.name === job.name);
+      // It has never run: the worker has only just started.
+      if (!row) return [];
+      const from = row.last_run_at ?? row.due_at;
+      const usual = job.next(from).getTime() - from.getTime();
+      const silent = now.getTime() - from.getTime() > 2 * usual + 10 * MINUTE;
+      return silent || row.failures >= SILENCES
+        ? [
+            {
+              key: `silent_job:${job.name}:${now.toISOString().slice(0, 10)}`,
+              about: { what: "silent_job", job: job.name },
+            },
+          ]
+        : [];
+    });
+  }
+
+  async function queue(now: Date): Promise<Trouble[]> {
+    const { rows } = await withActor(database, system, (trx) =>
+      sql<{ id: string; kind: string; stuck: boolean; email: boolean }>`
+        select id::text, kind, attempts > 5 and available_at <= ${now} as stuck,
+               kind = 'email' and attempts <= 5 as email
+        from outbox
+        where delivered_at is null and kind <> 'alarm'
+          and ((attempts > 5 and available_at <= ${now})
+            or (kind = 'email' and attempts <= 1 and available_at < ${new Date(now.getTime() - EMAIL_MINUTES * MINUTE)}))
+        order by id limit 200`.execute(trx),
+    );
+    const late = rows.filter((r) => r.email && !r.stuck);
+    return [
+      ...rows
+        .filter((r) => r.stuck)
+        .map((r) => ({ key: `stuck:${r.id}`, about: { what: "stuck", id: r.id, kind: r.kind } })),
+      ...(late.length > 0
+        ? [
+            {
+              key: `emails_wait:${hour(now)}`,
+              about: { what: "emails_wait", many: String(late.length), hour: hour(now) },
+            },
+          ]
+        : []),
+    ];
+  }
+
+  async function silences(now: Date): Promise<Trouble[]> {
+    const rows = await withActor(database, system, (trx) =>
+      trx
+        .selectFrom("trouble")
+        .select((e) => ["what", e.fn.countAll<number>().as("n")])
+        .where("at", ">", new Date(now.getTime() - 10 * MINUTE))
+        .groupBy("what")
+        .execute(),
+    );
+    return rows
+      .filter((r) => Number(r.n) > SILENCES)
+      .map((r) => ({
+        key: `helper_silent:${r.what}:${hour(now)}`,
+        about: { what: "helper_silent", helper: r.what, hour: hour(now) },
+      }));
+  }
+
+  return async (jobs: readonly JobSpec[]): Promise<number> => {
+    const now = at();
+    const found = [...(await silentJobs(jobs, now)), ...(await queue(now)), ...(await silences(now))];
+    let told = 0;
+    for (const t of found) {
+      told += await withActor(database, system, async (trx) => {
+        const first = await trx
+          .insertInto("idempotency_key")
+          .values({ key: t.key, actor: "system", request_hash: "", created_at: now })
+          .onConflict((c) => c.doNothing())
+          .executeTakeFirst();
+        if (first.numInsertedOrUpdatedRows !== 1n) return 0;
+        await trx
+          .insertInto("outbox")
+          .values({
+            kind: "alarm",
+            payload: JSON.stringify({ about: t.about }),
+            available_at: now,
+            created_at: now,
+          })
+          .execute();
+        return 1;
+      });
+    }
+    return told;
+  };
+}

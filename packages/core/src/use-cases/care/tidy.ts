@@ -1,0 +1,107 @@
+import type { Secrets } from "../../ports/secrets";
+import { SYSTEM } from "../../shared/who";
+import type { TellingDeps } from "../telling/once-a-day";
+
+// What has reached its last day goes, every night. The table of docs/JOBS_AND_MESSAGES.md, part 5, with the same numbers:
+// the policy promises them to everybody (Web 11.10).
+
+const DAY = 1;
+const MONTH = 30.4375;
+const YEAR = 12 * MONTH;
+
+/** After so many days. */
+export const KEEP_DAYS = {
+  /** Orders lose the name, the address and the card. The amounts stay. */
+  names_on_orders: 7 * YEAR,
+  /** Licenses, agreements and yearly answers of a shop that left. */
+  papers_of_shops: 3 * YEAR,
+  checkouts_nobody_paid: 30 * DAY,
+  codes: 0,
+  /** Once the one email went out. It can wait for the morning, so not at once. */
+  told_when: 2 * DAY,
+  tell_me_when: 24 * MONTH,
+  shop_news: 24 * MONTH,
+  call_keys: 30 * DAY,
+  /** "This was said already." Longer than anything we say once a year. */
+  once_keys: 400 * DAY,
+  messages: 90 * DAY,
+  problem_photos: 12 * MONTH,
+  safety_photos: 7 * YEAR,
+  questions: 24 * MONTH,
+  page_views: 13 * MONTH,
+  sign_ins: 90 * DAY,
+  card_codes: 24 * MONTH,
+  /** The database itself looks at the date here. */
+  what_we_did: 3 * YEAR,
+  what_they_heard: 24 * MONTH,
+  trouble: 30 * DAY,
+  /** Links, invitations and requests to come in, once they are over. */
+  invitations: 90 * DAY,
+  /** Of a page that nobody got: the name and the address. */
+  claims: 90 * DAY,
+} as const;
+export type Tidied = keyof typeof KEEP_DAYS;
+
+export interface Tidying {
+  /** Everything of this kind that ended before this moment. Files are named, so they can go too. */
+  tidy(
+    what: Tidied,
+    before: Date,
+    at: Date,
+  ): Promise<{ readonly rows: number; readonly files: readonly string[] }>;
+  /** Who follows a shop with only an email. */
+  followsByEmail(): Promise<{ readonly email: string; readonly shopId: string }[]>;
+  dropFollows(some: readonly { readonly email: string; readonly shopId: string }[]): Promise<void>;
+  /** Whoever has an account now follows with it. Shops that left are followed by nobody. */
+  moveFollows(): Promise<number>;
+}
+
+/** So many files in one message to the worker. */
+const FILES_AT_ONCE = 50;
+
+export const makeTidyUp =
+  ({ unit, clock, secrets }: TellingDeps & { readonly secrets: Pick<Secrets, "fingerprint"> }) =>
+  async (): Promise<Readonly<Partial<Record<Tidied, number>>>> => {
+    const at = clock.now();
+    const done: Partial<Record<Tidied, number>> = {};
+    // Each kind in a transaction of its own. If one fails, the others are still done.
+    const failed: { readonly what: Tidied; readonly error: unknown }[] = [];
+    for (const [what, days] of Object.entries(KEEP_DAYS) as [Tidied, number][]) {
+      try {
+        await unit.run(SYSTEM, async (tx) => {
+          const before = new Date(at.getTime() - days * 86_400_000);
+          const { rows, files } = await tx.tidying.tidy(what, before, at);
+          for (let i = 0; i < files.length; i += FILES_AT_ONCE) {
+            const keys = files.slice(i, i + FILES_AT_ONCE).join(" ");
+            await tx.outbox.add({ kind: "remove_files", about: { keys } });
+          }
+          if (rows > 0) done[what] = rows;
+        });
+      } catch (error) {
+        failed.push({ what, error });
+      }
+    }
+    await unit.run(SYSTEM, async (tx) => {
+      await tx.tidying.moveFollows();
+      const follows = await tx.tidying.followsByEmail();
+      const hashOf = (email: string) => secrets.fingerprint(email.toLowerCase());
+      const stops = await tx.telling.stops([...new Set(follows.map((f) => hashOf(f.email)))]);
+      await tx.tidying.dropFollows(
+        follows.filter((f) =>
+          stops.some(
+            (s) =>
+              s.who === hashOf(f.email) &&
+              (s.topic === "everything" ||
+                (s.topic === "roast_days" && (s.shopId === null || s.shopId === f.shopId))),
+          ),
+        ),
+      );
+    });
+    if (failed.length > 0) {
+      throw new AggregateError(
+        failed.map((f) => f.error),
+        `Not tidied: ${failed.map((f) => `${f.what} (${f.error instanceof Error ? f.error.message : f.error})`).join("; ")}`,
+      );
+    }
+    return done;
+  };

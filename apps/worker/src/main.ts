@@ -1,17 +1,31 @@
-// Background worker. PLACEHOLDER for M0: it starts, stays up, and shuts down cleanly so the
-// deploy pipeline has something to run. It does no work yet.
-//
-// M1 adds: pg-boss, the outbox relay (outbox table → queue), and the first consumers
-// (receipt email, roastery new-order alert). See docs/ARCHITECTURE.md, "Notifications".
+import { loadConfig, makeWorker, wire } from "@hereabouts/backend";
+import { productionOutside } from "@hereabouts/backend/production";
+import { keepGoing } from "./keep-going";
+import { makeLog } from "./log";
 
-const startedAt = new Date().toISOString();
-console.log(`[worker] started ${startedAt}. No jobs are registered yet.`);
+// Everything that happens without anybody waiting for it: emails, refunds, labels, payouts, and the jobs of
+// docs/JOBS_AND_MESSAGES.md. Two of these can run at the same time, and nothing is done twice.
+const log = makeLog();
+const config = loadConfig();
+const { app, close } = wire(productionOutside(config));
+const going = keepGoing(makeWorker(app, log), log);
+log.info("started");
 
-const keepAlive = setInterval(() => {}, 60_000);
-
+let isStopping = false;
 for (const signal of ["SIGINT", "SIGTERM"] as const) {
   process.once(signal, () => {
-    console.log(`[worker] ${signal} received, stopping`);
-    clearInterval(keepAlive);
+    if (isStopping) return;
+    isStopping = true;
+    log.info(`${signal} received, finishing`);
+    going
+      .stop()
+      .then(close)
+      .then(
+        () => process.exit(0),
+        (error) => {
+          log.error("closing", error);
+          process.exit(1);
+        },
+      );
   });
 }

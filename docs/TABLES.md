@@ -125,6 +125,8 @@ Made by `pnpm --filter @hereabouts/adapters schema` from `db/migrations`. Do not
 
 **listing_contact**: **id**= uuid, listing_id →listing, how email/call/visit/instagram, on_date date, note? text, by_whom text, created_at= timestamptz
 
+**listing_day**: **listing_id** →listing, **day** date, **kind** text, people int4
+
 **listing_event**: **id**= int8, listing_id →listing, market_id →market, kind view/outbound_click/notify_request/claim_started/nearby_roastery_click/directions_click/qr_scan/link_open, occurred_at= timestamptz, visitor_key? text, referrer_host? text, utm_source? text, target_roastery_id? →roastery
 
 **listing_photo**: **id**= uuid, listing_id →listing, url text, source own/permission/roastery_upload, license_note? text, sort_order= int4, created_at= timestamptz
@@ -133,7 +135,7 @@ Made by `pnpm --filter @hereabouts/adapters schema` from `db/migrations`. Do not
 
 **listing_suggestion**: **id**= uuid, name text, address text, web? text, person_name text, email citext, created_at= timestamptz, handled_at? timestamptz, listing_id? →listing, answer? text
 
-**market**: **id**= uuid, slug text, name text, status= planned/live/paused, timezone text, country= bpchar, currency= bpchar, center_lat float8, center_lng float8, shipping_regions= _text, created_at= timestamptz, pickup_hold_days= int4, shop_closed_extra_days= int4, report_days= int4, auto_approve_cents= int4, parcel_late_days= int4, nearby_miles= int4, support_answer_hours= int4, ready_sale_days= int4, partner_places= int4, partner_months= int4, notice_from_hour= int4, notice_until_hour= int4, claim_owner_days= int4, claim_protected_days= int4, bank_days= int4, person_from_reports= int4, batch_from_reports= int4, shop_answer_hours= int4, tax_filed_by= roastery/hereabouts, card_rate_bps= int4, card_fixed_cents= int4
+**market**: **id**= uuid, slug text, name text, status= planned/live/paused, timezone text, country= bpchar, currency= bpchar, center_lat float8, center_lng float8, shipping_regions= _text, created_at= timestamptz, pickup_hold_days= int4, shop_closed_extra_days= int4, report_days= int4, auto_approve_cents= int4, parcel_late_days= int4, nearby_miles= int4, support_answer_hours= int4, ready_sale_days= int4, partner_places= int4, partner_months= int4, notice_from_hour= int4, notice_until_hour= int4, claim_owner_days= int4, claim_protected_days= int4, bank_days= int4, person_from_reports= int4, batch_from_reports= int4, shop_answer_hours= int4, tax_filed_by= roastery/hereabouts, card_rate_bps= int4, card_fixed_cents= int4, center_city? text, center_postal_code? text, center_region? text
 
 **message_preference**: **user_id** text, **channel** email/push, **topic** roast_days/new_coffee/openings/one_question/runs_out/at_its_best/offers, enabled bool, updated_at= timestamptz
 
@@ -314,6 +316,8 @@ Made by `pnpm --filter @hereabouts/adapters schema` from `db/migrations`. Do not
 **timeline_note**: **id**= uuid, roastery_id →roastery, on_date date, about weather/price/event/holiday/broken/other, body text, every_year= bool, added_by text, created_at= timestamptz
 
 **told**: **who** text, **about** text, roastery_id? →roastery, told_on date
+
+**trouble**: **id**= int8, what text, at= timestamptz
 
 **upload**: **id**= uuid, key text, kind problem/evidence/coffee/shop/license/receipt, sent_by text, roastery_id? →roastery, created_at= timestamptz, used_at? timestamptz
 

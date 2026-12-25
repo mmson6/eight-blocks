@@ -1,0 +1,316 @@
+import {
+  cents,
+  type PostagePrices,
+  type Reminders,
+  type TaxRate,
+  type Tidied,
+  type Tidying,
+} from "@hereabouts/core";
+import { type RawBuilder, sql } from "kysely";
+import type { Scoped } from "../actor";
+import { asSystem } from "../roles";
+import { forgetCheckouts } from "./forget";
+
+export function postagePriceStore(trx: Scoped): PostagePrices {
+  return {
+    toAsk: (before) =>
+      asSystem(trx, async () => {
+        const { rows } = await sql<{ id: string }>`
+          select r.id from roastery r
+          where r.ships and r.status in ('onboarding', 'active', 'paused')
+            and not exists (select 1 from shipping_estimate e where e.roastery_id = r.id and e.looked_up_on > ${before})
+          order by r.created_at`.execute(trx);
+        return rows.map((r) => r.id);
+      }),
+
+    shop: (shopId) =>
+      asSystem(trx, async () => {
+        const r = await trx
+          .selectFrom("roastery as r")
+          .innerJoin("market as m", "m.id", "r.market_id")
+          .innerJoin("listing as l", "l.roastery_id", "r.id")
+          .select([
+            "r.name",
+            "r.ships",
+            "l.street",
+            "l.city",
+            "l.region",
+            "l.postal_code",
+            "m.center_city",
+            "m.center_region",
+            "m.center_postal_code",
+          ])
+          .where("r.id", "=", shopId)
+          .executeTakeFirst();
+        if (!r?.ships || !r.street || !r.city || !r.postal_code || !r.center_postal_code) return null;
+        const known = await trx
+          .selectFrom("shipping_estimate")
+          .select(["up_to_grams", "price_cents", "days_min", "days_max"])
+          .where("roastery_id", "=", shopId)
+          .orderBy("up_to_grams")
+          .execute();
+        return {
+          shopId,
+          from: {
+            recipient: r.name,
+            street: r.street,
+            unit: null,
+            city: r.city,
+            region: r.region,
+            postalCode: r.postal_code,
+          },
+          to: {
+            recipient: "Hereabouts",
+            // Only the ZIP counts for the price.
+            street: "1 Main St",
+            unit: null,
+            city: r.center_city ?? "",
+            region: r.center_region ?? r.region,
+            postalCode: r.center_postal_code,
+          },
+          known: known.map((k) => ({
+            upToGrams: k.up_to_grams,
+            cents: k.price_cents,
+            daysMin: k.days_min,
+            daysMax: k.days_max,
+          })),
+        };
+      }),
+
+    save: (shopId, prices, on) =>
+      asSystem(trx, async () => {
+        await trx.deleteFrom("shipping_estimate").where("roastery_id", "=", shopId).execute();
+        await trx
+          .insertInto("shipping_estimate")
+          .values(
+            prices.map((p) => ({
+              roastery_id: shopId,
+              up_to_grams: p.upToGrams,
+              price_cents: p.cents,
+              days_min: p.daysMin,
+              days_max: p.daysMax,
+              looked_up_on: on,
+            })),
+          )
+          .execute();
+      }),
+  };
+}
+
+export function reminderStore(trx: Scoped): Reminders {
+  return {
+    claimsToSend: (on) =>
+      asSystem(trx, async () => {
+        const rows = await trx
+          .selectFrom("carrier_claim")
+          .select(["id", "can_send_from as from", "send_until as until"])
+          .where("sent_at", "is", null)
+          .where("can_send_from", "<=", on)
+          .where("send_until", ">=", on)
+          .execute();
+        return rows;
+      }),
+
+    towns: () =>
+      asSystem(trx, async () => {
+        const { rows: open } = await sql<{ region: string; town: string }>`
+          select distinct l.region, l.city as town
+          from roastery r join listing l on l.roastery_id = r.id
+          where r.status in ('onboarding', 'active', 'paused') and l.city is not null`.execute(trx);
+        const rates = await trx.selectFrom("sales_tax_rate").selectAll().execute();
+        return {
+          open,
+          rates: rates.map(
+            (r): TaxRate => ({
+              region: r.region,
+              town: r.town,
+              kind: r.kind,
+              rateBps: r.rate_bps,
+              validFrom: r.valid_from,
+              checkedOn: r.checked_on,
+            }),
+          ),
+        };
+      }),
+
+    soldByState: (from, until) =>
+      asSystem(trx, async () => {
+        const { rows } = await sql<{ region: string; sold: number; line: number }>`
+          select l.region, sum(o.subtotal_cents + o.shipping_cents)::bigint as sold, t.line
+          from orders o
+          join listing l on l.roastery_id = o.roastery_id
+          join lateral (select marketplace_from_cents as line from sales_tax_rule s
+                        where s.region = l.region and s.valid_from <= ${until} order by s.valid_from desc limit 1) t on true
+          where not o.is_test and o.status not in ('draft', 'cancelled') and o.replaces_order_id is null
+            and o.placed_at >= ${from} and o.placed_at < ${until}
+          group by 1, 3`.execute(trx);
+        return rows.map((r) => ({ region: r.region, sold: cents(Number(r.sold)), line: cents(r.line) }));
+      }),
+
+    lastHoliday: () =>
+      asSystem(trx, async () => {
+        const row = await trx
+          .selectFrom("carrier_holiday")
+          .select("on_date")
+          .orderBy("on_date", "desc")
+          .limit(1)
+          .executeTakeFirst();
+        return row?.on_date ?? null;
+      }),
+  };
+}
+
+const NONE = { rows: 0, files: [] };
+
+export function tidyStore(trx: Scoped): Tidying {
+  const run = async (...queries: RawBuilder<unknown>[]) => {
+    let rows = 0;
+    for (const q of queries) rows += Number((await q.execute(trx)).numAffectedRows ?? 0);
+    return { rows, files: [] as string[] };
+  };
+  /** Rows that name files. The names come back, so the files can go. */
+  const withFiles = async (q: RawBuilder<{ files: string[] | null }>) => {
+    const { rows } = await q.execute(trx);
+    return { rows: rows.length, files: rows.flatMap((r) => (r.files ?? []).filter(Boolean)) };
+  };
+  const photos = (before: Date, isSafety: boolean) =>
+    withFiles(sql`
+      with old as (
+        select id, photo_keys || roastery_photo_keys || second_photo_keys as files from problem_report
+        where coalesce(decided_at, created_at) < ${before} and status in ('approved', 'declined', 'closed')
+          and (reason in ('bad_smell_or_mold', 'foreign_object', 'felt_ill')) = ${isSafety}
+          and cardinality(photo_keys || roastery_photo_keys || second_photo_keys) > 0 limit 500)
+      update problem_report p set photo_keys = '{}', roastery_photo_keys = '{}', second_photo_keys = '{}'
+      from old where p.id = old.id returning old.files`);
+  /** A shop that left, once this day is over for it. */
+  const left = (before: Date) => sql`(
+    select r.id from roastery r join roastery_notice n on n.roastery_id = r.id
+    where r.status = 'offboarded' and n.withdrawn_at is null and n.last_order_on < ${before})`;
+
+  const TIDY: Readonly<
+    Record<Tidied, (before: Date, at: Date) => Promise<{ rows: number; files: readonly string[] }>>
+  > = {
+    names_on_orders: async (before, at) => {
+      const { rows } = await sql<{ id: string }>`
+        select id from checkout where paid_at < ${before} and forgotten_at is null order by paid_at limit 500`.execute(
+        trx,
+      );
+      await forgetCheckouts(
+        trx,
+        rows.map((r) => r.id),
+        at,
+      );
+      return { ...NONE, rows: rows.length };
+    },
+    papers_of_shops: async (before) => {
+      const papers = await withFiles(sql`
+        delete from roastery_license where roastery_id in ${left(before)} returning array[file_key] as files`);
+      const rest = await run(
+        sql`delete from details_check where roastery_id in ${left(before)}`,
+        sql`delete from roastery_agreement where roastery_id in ${left(before)}`,
+      );
+      return { rows: papers.rows + rest.rows, files: papers.files };
+    },
+    checkouts_nobody_paid: async (before) => {
+      const old = sql`(select id from checkout where status <> 'paid' and created_at < ${before})`;
+      return run(
+        sql`delete from promo_redemption where order_id in
+              (select id from orders where status = 'draft' and checkout_id in ${old})`,
+        sql`delete from orders where status = 'draft' and checkout_id in ${old}`,
+        sql`delete from checkout c where c.id in ${old} and not exists (select 1 from orders o where o.checkout_id = c.id)`,
+      );
+    },
+    codes: (before) =>
+      run(
+        sql`delete from auth_verification where expires_at < ${before}`,
+        sql`update listing_claim set code_hash = null where code_hash is not null and code_expires_at < ${before}`,
+        sql`delete from order_access_token where expires_at < ${before}`,
+      ),
+    told_when: (before) =>
+      run(
+        sql`delete from waitlist where notified_at < ${before}`,
+        sql`delete from notify_request where notified_at < ${before}`,
+      ),
+    tell_me_when: (before) =>
+      run(
+        sql`delete from waitlist where created_at < ${before}`,
+        sql`delete from notify_request where created_at < ${before}`,
+      ),
+    shop_news: (before) => run(sql`delete from announcement where sent_at < ${before}`),
+    call_keys: (before) =>
+      run(sql`delete from idempotency_key where request_hash <> '' and created_at < ${before}`),
+    once_keys: (before) =>
+      run(sql`delete from idempotency_key where request_hash = '' and created_at < ${before}`),
+    messages: (before) =>
+      run(
+        sql`delete from outbox where delivered_at < ${before}`,
+        sql`delete from message_sent where created_at < ${before}`,
+      ),
+    problem_photos: (before) => photos(before, false),
+    safety_photos: (before) => photos(before, true),
+    questions: (before) => run(sql`delete from support_thread where last_line_at < ${before}`),
+    page_views: (before) =>
+      run(
+        sql`insert into listing_day (listing_id, day, kind, people)
+            select e.listing_id, (e.occurred_at at time zone m.timezone)::date, e.kind,
+                   count(distinct coalesce(e.visitor_key, e.id::text))
+            from listing_event e join market m on m.id = e.market_id
+            where e.occurred_at < ${before} group by 1, 2, 3
+            on conflict (listing_id, day, kind) do update set people = listing_day.people + excluded.people`,
+        sql`delete from listing_event where occurred_at < ${before}`,
+      ),
+    sign_ins: (before) => run(sql`delete from auth_session where expires_at < ${before}`),
+    card_codes: (before) =>
+      run(sql`update promo_redemption set card_fingerprint = null, shipping_address_hash = null
+              where created_at < ${before} and (card_fingerprint is not null or shipping_address_hash is not null)`),
+    what_we_did: async () => {
+      const { rows } = await sql<{ gone: number }>`select forget_old_log() as gone`.execute(trx);
+      return { rows: rows[0]?.gone ?? 0, files: [] };
+    },
+    what_they_heard: (before) => run(sql`delete from told where told_on < ${before}`),
+    trouble: (before) => run(sql`delete from trouble where at < ${before}`),
+    invitations: (before) =>
+      run(
+        sql`delete from staff_invite where coalesce(accepted_at, expires_at) < ${before}`,
+        sql`delete from ownership_transfer where coalesce(accepted_at, cancelled_at, expires_at) < ${before}`,
+        sql`delete from access_request where coalesce(answered_at, answer_by) < ${before}`,
+      ),
+    claims: (before) =>
+      run(sql`update listing_claim set person_name = null, sent_to = null
+              where status in ('rejected', 'expired') and coalesce(decided_at, created_at) < ${before}
+                and (person_name is not null or sent_to is not null)`),
+  };
+
+  return {
+    tidy: (what, before, at) => asSystem(trx, () => TIDY[what](before, at)),
+
+    followsByEmail: () =>
+      asSystem(trx, async () => {
+        const rows = await trx.selectFrom("email_follow").select(["email", "roastery_id"]).execute();
+        return rows.map((r) => ({ email: r.email, shopId: r.roastery_id }));
+      }),
+
+    dropFollows: (some) =>
+      asSystem(trx, async () => {
+        for (const f of some) {
+          await trx
+            .deleteFrom("email_follow")
+            .where("email", "=", f.email)
+            .where("roastery_id", "=", f.shopId)
+            .execute();
+        }
+      }),
+
+    moveFollows: () =>
+      asSystem(trx, async () => {
+        const { rows } = await run(
+          sql`insert into roastery_follow (user_id, roastery_id, new_coffee, created_at)
+              select u.id, e.roastery_id, false, e.created_at from email_follow e join auth_user u on lower(u.email) = lower(e.email::text)
+              on conflict do nothing`,
+          sql`delete from email_follow e where exists (select 1 from auth_user u where lower(u.email) = lower(e.email::text))
+                 or exists (select 1 from roastery r where r.id = e.roastery_id and r.status = 'offboarded')`,
+        );
+        return rows;
+      }),
+  };
+}
