@@ -1,0 +1,242 @@
+# Hereabouts: product brief
+
+Status: decisions as of 2026-12-24. Items marked **open** or **(proposed)** are not decided. The details of three subjects are in their own files: `OWNERS.md` (claiming a page, coffees, roast days, team), `PROBLEMS.md` (every report and who pays), `NUMBERS.md` (sales, costs, tax, planning).
+
+## What it is
+
+Hereabouts is a marketplace for local coffee roasteries, starting in Chicagoland. A customer finds roasteries near them, orders beans with the roast date on every bag (roasted after the order comes in, or roasted within the last few days and ready now), and picks them up or has them shipped. One account and one payment work across every roastery.
+
+Hereabouts never touches the coffee. Each roastery roasts, packs, and hands over or ships its own orders.
+
+## Who it is for
+
+- **Customers:** people who buy whole-bean coffee and want it fresh from a roaster nearby.
+- **Roasteries:** small independent roasters. Some have no online store; about half of Chicagoland roasters already run their own Shopify store. For those, Hereabouts is one more sales channel, not a replacement. It is also the place where they see what the whole business kept, from every place they sell. That is the reason to open it on a day without an order.
+
+## Principles
+
+1. Say exactly when. Every screen shows real computed dates, for example "Roasts Thu Nov 12 · Pickup from Fri 10am".
+2. Rates and rules are data. Fees, discounts, and points are rows in tables that the operator edits in the admin screen. No rate is hard-coded.
+3. A roastery's own customers cost it nothing. We charge only for customers we bring.
+4. Quiet interface. No pop-ups, badges, or promo banners. Guest checkout with just an email.
+5. Only facts about roasteries that have not joined. Never present a non-partner as a partner.
+6. The owner's numbers belong to the owner. We cannot see them, and fees never depend on them.
+7. Every number says where it comes from, and a missing number is called missing. We never fill a gap.
+8. The customer is helped first. Who pays is settled afterwards.
+
+## Glossary
+
+| Term | Meaning |
+| --- | --- |
+| Market | A metro area we operate in. Chicagoland is the first. Every listing, roastery, and neighborhood belongs to one. |
+| Listing | A roastery's page in the directory. Every Chicagoland roastery has one, joined or not. |
+| Claim | The owner proves that a listing is theirs. From then on they edit it. It costs nothing and needs no agreement. |
+| Page without orders | A claimed listing whose owner does not sell here yet, or never. |
+| Roastery | A listing that has joined and can take orders. |
+| Checkout | One payment by one customer. Can include several roasteries. |
+| Order | The part of a checkout that belongs to one roastery. Pickup or shipping, fee, refund, and payout all live on the order. |
+| Acquisition | Who brought this customer to this roastery: `platform` or `roastery`. Set once per (customer, roastery) pair at first touch and never changed. |
+| First order / repeat | The customer's first order at that roastery, or any later one. |
+| All-in cost | Commission plus card processing fee, as the roastery experiences it. |
+| Batch | One load of the roasting machine. Two batches make one roast day. |
+| Loss | The weight that leaves as water while roasting, in percent. |
+| Left per bag | What stays from one bag after beans, bag, label, card fee and commission. Accountants say contribution margin. |
+| The shop | Costs that come whether or not a bag is sold: rent, wages, insurance. Accountants say fixed costs. |
+| Kept | Everything left per bag, added up, minus the shop. Before the owner's own pay and income tax. |
+
+## Business rules
+
+### Fees
+
+Commission depends on acquisition and on whether it is the first order at that roastery. Card processing (2.9% + $0.30) is borne by the roastery on top of commission.
+
+| Plan | Platform-acquired, first order | Platform-acquired, repeat | Roastery-acquired | Used for |
+| --- | --- | --- | --- | --- |
+| `standard` | 25% | 10% | 0% | Default |
+| `partner` | 20% | 10% | 0% | Early partner roasteries: the first 10, for 6 months each **(proposed)**. The agreement says so before the shop signs, and it goes back to `standard` by itself |
+| `friend_trial` | 0% | 0% | 0% | The first partner roastery during the trial period |
+
+On a $22 bag under `standard`, the roastery receives $15.56 on a platform-acquired first order, $18.86 on a repeat, and $21.06 on its own customer. An early partner receives $16.66 on a first order. Quote these all-in numbers to roasteries, not the bare percentages.
+
+**What commission is charged on.** The item subtotal at list price. The first-order discount does not lower it, because the platform pays for the discount. Shipping and sales tax are not part of it: shipping is the roastery's postage cost passed through, and tax is not the roastery's money. Example: a $22 bag shipped for $5.50 with the $3 discount pays commission on $22.00, not on $19.00 and not on $27.50. (Decided: the discount part on 2026-11-11, shipping and tax on 2026-11-12.)
+
+### First-order discount
+
+- $3.00 off, shown as an instant line in the cart, on a customer's first order at a roastery.
+- Applies only when the platform earns the first-order fee on that order. Never on roastery-acquired (0%) orders.
+- Funded by the platform. The roastery is paid on the list price.
+- Capped at the platform's fee on that order. Once per customer per roastery.
+- Not a first order if the account, the card, or the shipping address has ordered from that roastery before. A new email plus a new card plus pickup can slip through; we accept that at $3 an order.
+
+### Points
+
+- 1 point per $1 spent. 50 points = $1 (a 2% return).
+- "Spent" means the item amount after discounts, without shipping or tax, rounded down to whole points. Example: items $64.00 with a $3.00 discount earn 61P. (Decided 2026-11-12.) Shown as points with dollars beside them: "22P · $0.44".
+- No points on orders where the platform's fee is 0%.
+- Points are earned on discounted orders. They expire 12 months after the customer's last activity.
+- The schema ships in v1. The customer-facing points wallet ships in v1.1.
+
+### Sales tax (2026-12-23, details in `NUMBERS.md` section 6)
+
+- The price on a page is without tax. The exact tax shows on the payment step, on its own line.
+- The rate is the one of the shop's town, and neighbors differ: 1.5% in Chicago, 2.5% in Evanston. We look a town up before its first shop opens, and again on every June 1 and December 1.
+- While everything sold through us in Illinois is under $100,000 in twelve months, each shop files the tax for its own orders here. We set it aside and send it before it is due. From the limit on we file. The switch is a setting on the market.
+- Our $3.00 and points do not lower the tax while the shop files, because we pay them back to the shop. A $22 bag with $3.00 off costs $19.00 plus 33¢.
+- Postage is not taxed where people can also pick up. A shop that only ships is taxed on it.
+- We read these four rules in the state's own texts. The accountant confirms them before the first sale.
+
+### Attribution
+
+- A customer who arrives through a roastery's QR code or link is roastery-acquired for that roastery, permanently.
+- It is recorded at the first order, or earlier if the customer enters their email in the "tell me when you roast" box on the QR landing page.
+- QR codes always open the web, never an app-install page.
+
+### Checkout and fulfillment
+
+- Multi-roastery cart, one payment. The cart is grouped by roastery. The customer chooses pickup or shipping per roastery.
+- Shipping is charged per roastery and paid by the customer, unless that roastery's free-shipping threshold is met; then the roastery pays.
+- The shipping price is the carrier's label rate, calculated by Hereabouts. Before the address is known a page shows what a box costs to the middle of the market. With the address the customer pays the exact price if it is lower, and never more than the page said **(proposed)**. A roastery cannot set its own shipping charge. This is what makes it safe to leave shipping out of the commission.
+- Launch area: pickup, plus USPS shipping within Illinois. Where a market's roasteries may ship is a setting on the market, not code.
+- In the bag, tax reads "Added at payment". The exact amount appears on the payment step. (Decided 2026-11-12.)
+- Guest checkout needs only an email. The order is complete without verifying it. Opening the "view order" link in the receipt verifies the email. An unverified email grants no access to orders or saved cards.
+
+### Two ways to sell a coffee (decided 2026-11-12)
+
+- **Roast to order.** The page says "Roasts Tue, Nov 17 · order by Mon 6:00 pm".
+- **Ready stock.** Bags already roasted. The page says "Roasted Tue, Nov 10 · ready now". The roastery enters how many bags and the roast date.
+- A bag may be sold as ready stock only for a set number of days after roasting. The number is a setting per market (starting proposal: 7 days). After that the bags drop off the page by themselves.
+- The roast date is always shown, in both cases. No coffee is ever sold without one.
+- The home page promise is freshness and a date, not the order of events: "Fresh coffee from roasters near you."
+
+### Next roasts and schedules (decided 2026-12-23)
+
+- "Next roasts" shows three at most: the closest three for a new visitor, or the roasteries a customer follows or bought from. One row is open, a button shows the other two.
+- The full schedule is on each roastery's own page. No page shows every roastery's week.
+
+### When something does not go as planned
+
+Every situation and its pages are in `FLOWS.md`, every message and timed job in `JOBS_AND_MESSAGES.md`. The 23 things a customer can report, what happens first, and who pays are in `PROBLEMS.md`. New rules from 2026-12-23, all **(proposed)**:
+
+- Shop closed during its own hours, or a bag that was not ready although we had said so: two more days, free shipping, or all the money back. The customer chooses, the roastery pays.
+- Box came back: wrong address, the customer pays new postage. A USPS mistake is on us, and the customer can have the money back instead. No answer within two days: it waits at the shop like any pickup.
+- Two dates at one roastery: one trip on the later date (default), or two trips as two orders. The $3.00 and the first-order fee count once.
+- An order can be changed until its order-by time: grind, name, pickup or shipping. A bag that was ready when it was sold: until the shop has set it aside.
+- Nobody came for a bag: after 7 days the order closes, there is no refund, and the roastery is paid. The bag waits 7 more days. The customer can come, or have it shipped once for the postage. Then it belongs to the shop.
+- The shop forgot to press “All roasted” or “Ready”: we ask at 6:00 pm on the roast day and when pickup starts. The customer's page says that it is not ready yet. A day later the customer can take the money back.
+- The shop closes while a bag waits: the bag waits as many days longer.
+- Points arrive when the customer has the coffee. A refund takes them back.
+- A person decides reports over $25, or the third in 90 days.
+- The roastery can undo "All roasted" and "Hand over" for 10 minutes.
+- "Near" is 40 miles in a straight line. Questions are answered within 4 working hours, Monday to Friday, 9 to 5.
+- "Tastes burnt or stale": one report about a roast is on us. From the second report about the same roast, the roastery pays.
+- The bag cannot be found, or somebody else took it: the shop has 24 hours to answer. No answer means the customer is right.
+- Mold, something in the bag, or somebody ill: the batch leaves the shop by itself, a phone rings day and night, and no deadline counts.
+- A new bag for one that went wrong is an order of its own that costs nothing, so it is on the roast plan, gets a label, and can be followed. If the mistake was not the shop's, we buy the second bag from it at its full price.
+- After a safety stop the money goes back the next day by itself. Until then one tap makes it a new bag.
+- A roastery can stop a batch itself. Everybody who bought it gets a new bag or their money. The roastery pays, we take no commission.
+- Boxes the mail lost or damaged: the customer is helped at once, and we ask USPS for the money (lost: day 15 to 60). USPS pays nothing for a box it marked delivered.
+- Money back is what the customer paid for that bag, tax included. If nothing in the box was good, the postage comes back too. The $3.00 we had paid comes back to us.
+- Somebody would not buy a coffee again: one more tap says why (too sour, too bitter, too light, too dark, tasted old). The roastery sees totals only, from five answers on.
+
+### Browsing by taste
+
+- Every published coffee has one flavor family, chosen by the roastery: fruity and bright, chocolate and nutty, or bold and dark. Customers filter by it from day one.
+- v1.1: a three-question quiz saves a taste profile and adds a "For your taste" row for signed-in customers.
+- Later: ratings of coffees a customer bought refine the suggestions.
+
+### Pickup (decided 2026-11-12)
+
+- Default: the customer gives their name; staff tap "Hand over" on that order. No code to type.
+- The customer's order page still shows a short code and a QR code. They are the fallback when two customers share a name, and a roastery can choose to require the code for every pickup.
+- The moment an order is handed over, the customer gets an email: "Picked up at 10:42 am. Not you? Tell us." Who tapped, when, and how it was confirmed are recorded and cannot be edited.
+- That record and the unanswered email are our evidence if a customer disputes the charge with their bank. It is weaker evidence than a code the customer presented; a roastery that sees disputes can switch to requiring the code.
+
+### Who stands first
+
+- Coffees: what is ready now, the freshest roast first; then the next roast; then the closest roaster; then the roaster's own order of the menu. Roasters: the closest first. On the page of a neighborhood those that take orders here come first, because one can buy there today (1.10).
+- Quality can cost a place, from version 1.1 on. A shop that misses a goal of its scorecard two months in a row (13.3) stands behind all others until its numbers recover. After three months new customers do not see it. For the first ten shops the product owner calls instead.
+- Nobody can pay for a better place, and a shop that pays us more does not stand higher. Customers read it on 11.1, shops on 6.1 and in the agreement (6.7).
+- Short lists such as “Three for you” show one coffee from each roaster.
+- The rule is code with a test (`catalog/in-order.ts`). A change to it is written to all shops 30 days before, like a change of the agreement.
+
+### Directory
+
+- Lists the 123 Chicagoland roasteries with a known place (127 were found in research). Joined ones can be ordered from. Others link to their own site.
+- Non-joined listings show facts only: name, address, hours, how they sell, a price range with the date checked, and a link to their site (tagged `utm_source=hereabouts`).
+- Photos only if we took them, the roastery gave permission, or the roastery uploaded them. No copied descriptions, logos, or per-product listings.
+- No rankings and no "best" claims. A listing is removed the same day if the roastery asks.
+- "Tell me when I can buy here" collects an email per listing. Those people are emailed when the roastery joins.
+- A roastery can claim its listing, edit it, and then turn on ordering from the same screen. See “Claiming a page”.
+- Clicking a non-joined roastery anywhere on Hereabouts opens its listing page on Hereabouts, never its site directly. The listing page keeps one link to the roastery's own site. Above that link sits "Order today from roasters nearby", showing joined roasteries.
+- Every view, outbound click, notify request, claim start, and click to a nearby joined roastery is stored as a raw event with its time and source. Nothing is thrown away or only counted. These numbers are the opening line of every sales conversation ("we sent you 37 visitors last month") and feed the monthly email to each listed roastery.
+
+### Claiming a page (2026-12-23, details in `OWNERS.md`)
+
+- Seven ways to prove it. A code to the email or the phone number that the shop shows in public takes a few minutes and needs nobody from us. Word on their website, Instagram, a visit, or a license also work.
+- The page is theirs in that moment, without a license, an agreement or a bank account. The license is asked when they want to take orders **(proposed)**.
+- Somebody already has the page: that person hears first and has 3 days to answer **(proposed)**. If they disagree, only the license settles it, and a person looks.
+- In the first 7 days a new name, address or phone number waits for our look **(proposed)**. Hours and photos change at once.
+- We can type a shop in after a visit. The owner checks each line and signs. We never sign for anybody.
+- Two brakes against misuse are in the database, not only on the screen: nobody can read the hash of a code, and the fields of a protected page cannot be changed.
+
+### Coffees and other goods (2026-12-23, details in `OWNERS.md`)
+
+- A coffee needs four things to go on sale: a name, a taste, a price, and a roast day or bags that are ready. Two more only when they apply: the ingredients if something was added, the certificate if it says organic. Everything else is optional.
+- Coffee sets are one product made of others. Mugs and other things can be shown on the page and are paid at the shop's counter. We do not sell them **(proposed)**. This keeps “no equipment for sale” true.
+- A price change counts for new orders. A coffee that was ever sold can be archived, not deleted.
+- A roast that moves: the customer takes the new day or the money. No answer means yes the first time, and the money back the second time. For orders by internet that is the law (`FLOWS.md`, part 1).
+- Staff can mark a coffee as sold out and add ready bags. Prices, photos and roast days are for the owner and managers **(proposed)**.
+
+### The numbers (2026-12-23, details in `NUMBERS.md`)
+
+- What the whole business kept, every Monday, from the counter, their website, wholesale and Hereabouts together, with at most three things to do.
+- Sales, costs with receipts, sales tax ready to file, and a folder for the accountant come with the opening. Planning (how much to roast, when to order green, will the money be enough, what if) follows in 1.1, because it needs weeks of numbers first.
+- Free, also for a roastery that sells nothing here **(proposed)**.
+- We cannot see the numbers. An owner can open them for us until that evening.
+- We add up and remind. We do not file taxes and do not give tax advice.
+
+### Catalog import
+
+- A roastery can paste its Shopify store address or upload a file from Shopify, Square, Squarespace, Wix, WooCommerce, or a spreadsheet. Coffee products come in as drafts; equipment and merchandise are skipped and listed.
+- The roastery reviews and publishes. After that it manages its catalog on Hereabouts directly. If it wants, we show each morning what changed in its own store. Nothing is taken over without a yes, and stock never.
+- Only run an import the roastery itself started.
+- Pushing our orders into a roastery's Shopify admin is **not planned**: Shopify's app review rules do not clearly allow it.
+
+### Notifications
+
+- Every message, when it goes out and whether it can be switched off: `JOBS_AND_MESSAGES.md`.
+- Email first. SMS is behind a flag until the business is registered for SMS sending, which needs the company and policy pages to exist.
+- Before a roast, followers hear once: at 8:00 am on the last day to order. From a shop with more than two roast days a week they hear once a week, before the roast with a coffee they have bought (`roastToTell`). At least twelve of the 123 roasteries on our list say that they roast to order or every weekday. Before a regular order is charged: at 8:00 am the day before.
+- Every email carries our postal address. Every one that sells something stops with one tap, without signing in, for good (4.12).
+- “Would you buy it again?” comes once for each person and coffee, not after each order.
+- Nothing between 9 pm and 7 am, and at most one message a day besides a customer's own orders. One exception: “Please do not drink this one” goes out at once, day or night.
+
+### Other
+
+- No equipment or consumables for sale. A roastery may show mugs and other things on its page; people pay for them at its counter.
+- Roastery terms include an anti-circumvention clause (no inserts steering our customers to the roastery's own site; no off-platform marketing to contacts gained through us). Wording needs a lawyer.
+- Only roasteries with a licensed commercial facility.
+- Next to every coffee stand the name, address and phone number of the seller, and “Report a concern”, which also has a phone number.
+- Once a year, in January, each shop says that its name, address, bank and tax number are still right. Without an answer in 20 days new orders wait. The law asks this of marketplaces for bigger sellers; we ask everybody.
+- **When we change a rule:** a higher fee, a new agreement and new terms start 30 days after everybody was told **(proposed)**. Orders that exist keep the old rule. What the law asks and where it is kept: `FLOWS.md`, parts 7 and 8.
+
+## Launch
+
+- One launch: directory and ordering go public together.
+- First partner: a friend's roastery, used as the test shop. The friend is a partner roastery, not a co-founder.
+- Private beta target: 20 real orders at the first partner with no manual fixes.
+
+## Not in v1
+
+B2B and wholesale, mobile apps, subscriptions, the points wallet UI, stamp cards, equipment shop. For owners: planning and green coffee stock (1.1), income tax (1.1), Shopify orders, Square and the bank by themselves (1.2). A roastery with several shops has one pickup place here for now, the one people pass most **(proposed)**. The numbers count all its shops together.
+
+## Open
+
+- Final trademark clearance and domain for the name. The company will be Hereabouts LLC, its own entity (decided 2026-11-12); a second business would get its own LLC.
+- Map tiles and geocoding provider.
+- Everything marked **(proposed)** above. The list with the other choice for each is in the guide for owners, tab Decisions, with a copy in `blueprint.md`.
+- Who answers customers on weekdays between 9 and 5. The pages promise 4 working hours.
+- Accountant: confirm the four tax rules above, that coffee beans count as groceries, whether Chicago's restaurant tax touches them, and the sales tax sheet (17.5) line by line before anybody files with it.
+- Who has to report unsafe food to the FDA or the city, and the wording for a stopped batch (lawyer).
+- Whether the table “What the law asks” (`FLOWS.md`, part 8) is complete, and whether we count as the seller of a shipped order under the FTC's rule (lawyer).
+- One payment covering several roasteries has one fixed card fee (30¢). How it is shared between them. Proposal: by each order's share of the total.

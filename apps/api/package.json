@@ -1,0 +1,31 @@
+{
+  "name": "@hereabouts/api",
+  "version": "0.0.0",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "dev": "tsx watch --env-file-if-exists=../../.env src/main.ts",
+    "start": "tsx src/main.ts",
+    "typecheck": "tsc --noEmit",
+    "test": "vitest run",
+    "openapi": "tsx src/write-openapi.ts"
+  },
+  "dependencies": {
+    "@fastify/awilix": "^8.3.2",
+    "@fastify/swagger": "^9.9.3",
+    "@hereabouts/adapters": "workspace:*",
+    "@hereabouts/contracts": "workspace:*",
+    "@hereabouts/core": "workspace:*",
+    "awilix": "^13.0.5",
+    "fastify": "^5.12.8",
+    "fastify-type-provider-zod": "^7.0.0",
+    "tsx": "catalog:",
+    "zod": "catalog:"
+  },
+  "devDependencies": {
+    "@hereabouts/testing": "workspace:*",
+    "@types/node": "catalog:",
+    "typescript": "catalog:",
+    "vitest": "catalog:"
+  }
+}

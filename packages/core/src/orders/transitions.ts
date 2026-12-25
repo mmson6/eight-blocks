@@ -1,0 +1,229 @@
+// What may happen to an order, who may do it, and when. This table is the rule; docs/FLOWS.md
+// explains it. Screens ask "allowedActions" and never decide for themselves.
+
+export type OrderStatus =
+  | "draft" // made at checkout, not paid. No roastery sees it and no number counts it
+  | "placed" // paid, waiting for its roast to close
+  | "scheduled" // orders for the roast are closed, it will be roasted
+  | "roasted"
+  | "ready" // on the shelf for pickup
+  | "shipped" // the carrier scanned it
+  | "fulfilled" // picked up or delivered
+  | "expired" // nobody came in time. The roastery is paid; it can still go in the mail once
+  | "cancelled" // money back before roasting
+  | "refunded"; // money back later
+
+/**
+ * `us`: our people, and what our own rules decide for them, such as a refund after a choice.
+ * `clock`: timed jobs, and what Stripe and the carrier tell us.
+ */
+export type Actor = "customer" | "roastery" | "us" | "clock";
+export type Fulfillment = "pickup" | "shipping";
+
+export type OrderAction =
+  | "pay"
+  | "change"
+  | "cancel"
+  | "close_roast"
+  | "roast"
+  | "undo_roast"
+  | "move_roast"
+  | "cannot_make"
+  | "from_shelf"
+  | "mark_ready"
+  | "extend_hold"
+  | "hand_over"
+  | "undo_hand_over"
+  | "expire_hold"
+  | "ship_instead"
+  | "scan"
+  | "return_to_roastery"
+  | "send_again"
+  | "pickup_instead"
+  | "deliver"
+  | "refund"
+  | "refund_part";
+
+interface Rule {
+  readonly action: OrderAction;
+  readonly from: readonly OrderStatus[];
+  readonly to: OrderStatus | "same";
+  readonly by: readonly Actor[];
+  readonly only?: Fulfillment;
+  /** Allowed only before this moment. A bag that was roasted before it was sold has no such moment. */
+  readonly before?: "changeUntil";
+  /** true: only while the coffee waits for a roast. false: only a bag that was roasted before it was sold. */
+  readonly needsRoast?: boolean;
+  /** Only when the carrier has brought the box back to the shop. */
+  readonly cameBack?: true;
+  /** Only a new bag for one that went wrong (docs/FLOWS.md, "A new bag"). */
+  readonly newBag?: true;
+  /** Allowed only this many minutes after the step it undoes. */
+  readonly undoMinutes?: number;
+  /** Allowed only this many days after the status began. */
+  readonly withinDays?: number;
+}
+
+export const UNDO_MINUTES = 10;
+/**
+ * After the hold the shop keeps the bag this much longer. The customer can still come for it, or have
+ * it mailed once. Then the shop may do with it what it wants.
+ */
+export const KEEP_AFTER_HOLD_DAYS = 7;
+
+/** Paid and not over. */
+const LIVE = ["placed", "scheduled", "roasted", "ready"] as const;
+
+export const RULES: readonly Rule[] = [
+  // Only Stripe's webhook says that money came in, never a browser.
+  { action: "pay", from: ["draft"], to: "placed", by: ["clock"] },
+  { action: "change", from: ["placed"], to: "same", by: ["customer", "us"], before: "changeUntil" },
+  { action: "cancel", from: ["placed"], to: "cancelled", by: ["customer", "us"], before: "changeUntil" },
+  { action: "close_roast", from: ["placed"], to: "scheduled", by: ["clock"], needsRoast: true },
+  { action: "roast", from: ["placed", "scheduled"], to: "roasted", by: ["roastery"], needsRoast: true },
+  { action: "undo_roast", from: ["roasted"], to: "scheduled", by: ["roastery"], undoMinutes: UNDO_MINUTES },
+  {
+    action: "move_roast",
+    from: ["placed", "scheduled"],
+    to: "placed",
+    by: ["roastery", "us"],
+    needsRoast: true,
+  },
+  { action: "cannot_make", from: ["placed", "scheduled"], to: "same", by: ["roastery", "us"] },
+  // The shop has a good one on the shelf, so the customer need not wait for the roast. From here on the
+  // bag is like one that was roasted before it was sold: `changeUntil` is null.
+  {
+    action: "from_shelf",
+    from: ["placed", "scheduled"],
+    to: "placed",
+    by: ["roastery", "us"],
+    needsRoast: true,
+    newBag: true,
+  },
+  {
+    action: "mark_ready",
+    from: ["placed"],
+    to: "ready",
+    by: ["roastery"],
+    only: "pickup",
+    needsRoast: false,
+  },
+  { action: "mark_ready", from: ["roasted"], to: "ready", by: ["roastery"], only: "pickup" },
+  { action: "extend_hold", from: ["ready"], to: "same", by: ["customer", "us"], only: "pickup" },
+  // The bag is in the customer's hands. That is true whatever was pressed before, and also when they
+  // come a few days after the hold and it is still there. The money is released once, never twice.
+  {
+    action: "hand_over",
+    from: ["placed"],
+    to: "fulfilled",
+    by: ["roastery"],
+    only: "pickup",
+    needsRoast: false,
+  },
+  {
+    action: "hand_over",
+    from: ["scheduled", "roasted", "ready"],
+    to: "fulfilled",
+    by: ["roastery"],
+    only: "pickup",
+  },
+  {
+    action: "hand_over",
+    from: ["expired"],
+    to: "fulfilled",
+    by: ["roastery"],
+    only: "pickup",
+    withinDays: KEEP_AFTER_HOLD_DAYS,
+  },
+  {
+    action: "undo_hand_over",
+    from: ["fulfilled"],
+    to: "ready",
+    by: ["roastery"],
+    only: "pickup",
+    undoMinutes: UNDO_MINUTES,
+  },
+  { action: "expire_hold", from: ["ready"], to: "expired", by: ["clock"], only: "pickup" },
+  // The order becomes a parcel and keeps its status. So it can happen once.
+  { action: "ship_instead", from: LIVE, to: "same", by: ["customer", "us"], only: "pickup" },
+  {
+    action: "ship_instead",
+    from: ["expired"],
+    to: "same",
+    by: ["customer", "us"],
+    only: "pickup",
+    withinDays: KEEP_AFTER_HOLD_DAYS,
+  },
+  // The carrier has the box. That is true whatever was pressed before: a bag that was ready never
+  // saw a roast, and somebody may have forgotten "All roasted".
+  { action: "scan", from: [...LIVE, "expired"], to: "shipped", by: ["clock"], only: "shipping" },
+  { action: "return_to_roastery", from: ["shipped"], to: "roasted", by: ["clock"], only: "shipping" },
+  // The box is at the shop again (Web 3.20). It goes out once more, or it waits there like any pickup:
+  // then the shop marks it ready and the seven days start. Without an answer in time it waits there.
+  {
+    action: "send_again",
+    from: ["roasted"],
+    to: "same",
+    by: ["customer", "us"],
+    only: "shipping",
+    cameBack: true,
+  },
+  {
+    action: "pickup_instead",
+    from: ["roasted"],
+    to: "same",
+    by: ["customer", "us", "clock"],
+    only: "shipping",
+    cameBack: true,
+  },
+  { action: "deliver", from: ["shipped"], to: "fulfilled", by: ["clock"], only: "shipping" },
+  // All of it: the order is over. Some of the bags: the rest goes on as before.
+  { action: "refund", from: [...LIVE, "shipped", "fulfilled", "expired"], to: "refunded", by: ["us"] },
+  { action: "refund_part", from: [...LIVE, "shipped", "fulfilled", "expired"], to: "same", by: ["us"] },
+];
+
+export interface OrderNow {
+  readonly status: OrderStatus;
+  readonly fulfillment: Fulfillment;
+  /** The order-by time of its roast. null: the bag was roasted before it was sold. */
+  readonly changeUntil: Date | null;
+  /** The last thing the carrier did was to bring the box back to the shop. */
+  readonly cameBack?: boolean;
+  /** It replaces a bag that went wrong. Nothing was paid for it. */
+  readonly isNewBag?: boolean;
+  /** When the current status began. Undo is measured from here. */
+  readonly statusSince: Date;
+}
+
+const allows = (rule: Rule, order: OrderNow, actor: Actor, now: Date): boolean =>
+  rule.by.includes(actor) &&
+  rule.from.includes(order.status) &&
+  (rule.only === undefined || rule.only === order.fulfillment) &&
+  // Without an order-by time the status alone decides: until the shop has put the bag aside.
+  (rule.before === undefined || order.changeUntil === null || now < order.changeUntil) &&
+  (rule.needsRoast === undefined || rule.needsRoast === (order.changeUntil !== null)) &&
+  (rule.cameBack === undefined || order.cameBack === true) &&
+  (rule.newBag === undefined || order.isNewBag === true) &&
+  (rule.undoMinutes === undefined ||
+    now.getTime() - order.statusSince.getTime() <= rule.undoMinutes * 60_000) &&
+  (rule.withinDays === undefined ||
+    now.getTime() - order.statusSince.getTime() <= rule.withinDays * 86_400_000);
+
+/** What this actor may do right now. The API sends this list; screens show only these buttons. */
+export function allowedActions(order: OrderNow, actor: Actor, now: Date): OrderAction[] {
+  return RULES.filter((rule) => allows(rule, order, actor, now)).map((rule) => rule.action);
+}
+
+export class ActionNotAllowed extends Error {
+  readonly code = "order_action_not_allowed";
+  constructor(action: OrderAction, status: OrderStatus) {
+    super(`"${action}" is not possible while the order is "${status}"`);
+  }
+}
+
+/** The status after the action, or an error if it may not happen. */
+export function applyAction(order: OrderNow, action: OrderAction, actor: Actor, now: Date): OrderStatus {
+  const rule = RULES.find((r) => r.action === action && allows(r, order, actor, now));
+  if (!rule) throw new ActionNotAllowed(action, order.status);
+  return rule.to === "same" ? order.status : rule.to;
+}

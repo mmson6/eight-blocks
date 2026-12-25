@@ -1,0 +1,50 @@
+import { z } from "zod";
+
+// Request and response shapes shared by the API and its clients.
+// The API validates with these; the OpenAPI document is generated from them.
+
+export * from "./errors";
+
+export const Acquisition = z.enum(["platform", "roastery"]);
+export const OrderSeq = z.enum(["first", "repeat"]);
+
+export const ErrorResponse = z.object({
+  error: z.object({
+    /** One of ERROR_STATUS. A string here, because an old app has to live with a new code. */
+    code: z.string(),
+    message: z.string(),
+  }),
+});
+export type ErrorResponse = z.infer<typeof ErrorResponse>;
+
+export const HealthResponse = z.object({ status: z.literal("ok") });
+export type HealthResponse = z.infer<typeof HealthResponse>;
+
+export const ReadyResponse = z.object({
+  status: z.enum(["ok", "unavailable"]),
+  database: z.enum(["ok", "down"]),
+});
+export type ReadyResponse = z.infer<typeof ReadyResponse>;
+
+export const CommissionQuoteQuery = z.object({
+  roasteryId: z.uuid(),
+  acquisition: Acquisition,
+  orderSeq: OrderSeq,
+  /** Item subtotal at list price, in cents. Optional: without it only the rate comes back. */
+  itemSubtotalCents: z.coerce.number().int().min(0).max(10_000_000).optional(),
+  /** ISO 8601 time with offset. Defaults to now. */
+  at: z.iso.datetime({ offset: true }).optional(),
+});
+export type CommissionQuoteQuery = z.infer<typeof CommissionQuoteQuery>;
+
+export const CommissionQuoteResponse = z.object({
+  planCode: z.string(),
+  acquisition: Acquisition,
+  orderSeq: OrderSeq,
+  /** Basis points: 2500 means 25%. */
+  rateBps: z.number().int(),
+  at: z.iso.datetime(),
+  itemSubtotalCents: z.number().int().nullable(),
+  commissionCents: z.number().int().nullable(),
+});
+export type CommissionQuoteResponse = z.infer<typeof CommissionQuoteResponse>;

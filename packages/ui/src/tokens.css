@@ -1,0 +1,40 @@
+/*
+ * Design tokens. The values come from docs/DESIGN.md; change them there first.
+ * src/tokens.test.ts fails if this file and src/tokens.ts drift apart.
+ */
+:root {
+  --color-bg: #ffffff;
+  --color-surface: #f5f3ef;
+  --color-surface-alt: #ece9e3;
+  --color-border: #e3e0da;
+  --color-border-strong: #b9b4aa;
+  --color-ink: #1e2226;
+  --color-ink-muted: #5b6168;
+  --color-accent: #2f6fb5;
+  --color-accent-hover: #245a96;
+  --color-on-accent: #ffffff;
+  --color-error: #a8321f;
+  --color-error-tint: #fbeeeb;
+  --color-warning: #7a4e00;
+  --color-warning-tint: #fbf3e0;
+
+  --font-body: "Instrument Sans Variable", "Instrument Sans", system-ui, sans-serif;
+  --tracking-title: -0.05em;
+
+  /* Base unit 4px. */
+  --space-1: 4px;
+  --space-2: 8px;
+  --space-3: 12px;
+  --space-4: 16px;
+  --space-5: 20px;
+  --space-6: 24px;
+  --space-8: 32px;
+  --space-10: 40px;
+  --space-12: 48px;
+  --space-16: 64px;
+  --gutter: 20px;
+
+  --radius-pill: 26px;
+  --button-height: 52px;
+  --touch-target: 44px;
+}

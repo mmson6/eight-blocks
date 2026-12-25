@@ -1,0 +1,102 @@
+@import "@hereabouts/ui/tokens.css";
+@import "@hereabouts/ui/components.css";
+
+*,
+*::before,
+*::after {
+  box-sizing: border-box;
+}
+
+html {
+  -webkit-text-size-adjust: 100%;
+}
+
+body {
+  margin: 0;
+  background: var(--color-bg);
+  color: var(--color-ink);
+  font: 400 16px / 1.5 var(--font-body);
+  -webkit-font-smoothing: antialiased;
+}
+
+h1,
+h2,
+h3 {
+  margin: 0;
+  font-weight: 400;
+  letter-spacing: var(--tracking-title);
+  line-height: 1.04;
+}
+
+p {
+  margin: 0;
+}
+
+a {
+  color: var(--color-accent);
+}
+
+/* Page shell: 20px gutters on phones, a readable column on wide screens. */
+.shell {
+  max-width: 1120px;
+  margin: 0 auto;
+  padding: 0 var(--gutter);
+}
+
+.site-header {
+  display: flex;
+  align-items: center;
+  min-height: 72px;
+  border-bottom: 1px solid var(--color-border);
+}
+
+.site-header img {
+  display: block;
+  height: 28px;
+  width: auto;
+}
+
+.hello {
+  display: grid;
+  gap: var(--space-6);
+  padding: var(--space-16) 0;
+  max-width: 640px;
+}
+
+.hello h1 {
+  font-size: clamp(36px, 7vw, 56px);
+}
+
+.hello .lede {
+  color: var(--color-ink-muted);
+  font-size: 18px;
+}
+
+.status {
+  display: grid;
+  gap: var(--space-3);
+  margin: 0;
+  padding: var(--space-5);
+  background: var(--color-surface);
+}
+
+.status div {
+  display: flex;
+  justify-content: space-between;
+  gap: var(--space-4);
+}
+
+.status dt {
+  color: var(--color-ink-muted);
+}
+
+.status dd {
+  margin: 0;
+  font-weight: 600;
+}
+
+.actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-3);
+}

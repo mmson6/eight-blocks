@@ -1,0 +1,141 @@
+# Words for the cases nobody drew
+
+Written 2026-12-24. Some pages can say several things, and the designs show one of them. Here are the others, in the same voice: what happened, what it means for you, one button. They all fit in the place where the drawn sentence stands. The product owner may change every word.
+
+Other lists of this kind stand where they belong: the reasons of a shop and the choices of a customer in `FLOWS.md`, the 23 reports and the tip before a refund in `PROBLEMS.md`, the titles of the numbers pages in `NUMBERS.md`, what each email says in another case in `JOBS_AND_MESSAGES.md`.
+
+## 1. Is this address right? (2.3, 2.10, App 4.14, 4.15, 4.27)
+
+| USPS says | The page says | Buttons |
+| --- | --- | --- |
+| It is complete | Nothing. The label takes the spelling of USPS, the page keeps the customer's | |
+| The apartment is missing | “Is the apartment missing? USPS knows this address, but it has several apartments.” Drawn | Add the apartment. It is a house, use it |
+| The street exists, the number does not | “USPS does not know number 2817 on W Palmer St. Please look at it once more.” | Change it. It is right, use it |
+| The street and the ZIP do not fit | “Did you mean 2718 W Palmer St, Chicago, IL 60647?” | Yes. No, keep mine |
+| It knows nothing like it | “USPS does not know this address. A box sent there may come back, and sending it again costs the postage.” | Change it. It is right, use it |
+| Another state | “We do not ship to Indiana yet. Our roasters ship within Illinois. You can still pick up at any of them.” Drawn | Change address. Pick up |
+| A PO box | Nothing. USPS delivers there | |
+| Nothing, because the service is down | Nothing. The address is checked again before the label is bought (`FLOWS.md`, part 6) | |
+
+A customer can always overrule the check. If the box then comes back, the new postage is theirs, and the page has said so.
+
+## 2. The total changed (2.5, App 4.19)
+
+Only a higher total stops the payment and asks. A lower one is simply shown.
+
+| Why | The page says |
+| --- | --- |
+| The card, the address or the account had the $3.00 before | “This card has ordered from Blue Door Roasters before, so the $3.00 first-order discount does not apply.” Drawn. Or “this address”, “your account” |
+| The shop changed a price while the page was open | “Blue Door changed the price of Guji from $22.00 to $23.00.” |
+| The tax is another one at this address. Only once we file it ourselves: until then the shop's town counts, and an address changes nothing | “Sales tax in Evanston is 2.50%, so it is $1.53, not $0.92.” |
+| The points were used somewhere else | “Your 184 points were used in another order a moment ago.” |
+
+Postage never makes a total higher: the customer pays the lower of the two prices (`postageFor`).
+
+## 3. Things changed while your bag waited (2.9, App 4.25)
+
+| What | The line says | Button |
+| --- | --- | --- |
+| Sold out | “Sold out. Next roast Thu, Apr 22.” Drawn | Switch to Apr 22 |
+| The roast is closed or moved | “New date. Now roasts Tue, Apr 27.” Drawn | |
+| Another price | “Now $23.00. It was $22.00.” | |
+| The coffee left the menu | “Blue Door took it off the menu.” | The closest in taste (`closeInTaste`) |
+| The size or the grind is gone | “The 2 lb bag is gone. There is 12 oz for $22.00.” | Take 12 oz |
+| The shop takes a break | “Blue Door takes orders again on Thu, Jun 3.” | Tell me then |
+| It does not ship any more | “Blue Door does not ship right now.” | Pick it up |
+
+## 4. The payment did not go through (2.4, App 4.18, 12.7, App 7.9)
+
+Nothing has been charged, and the bag is still there: that always comes first. Then the reason, if Stripe names one we may pass on ([list](https://docs.stripe.com/declines/codes)).
+
+| Stripe's code | The page says |
+| --- | --- |
+| `incorrect_cvc`, `incorrect_zip`, `incorrect_number` | “The security code does not fit this card. Please type it again.” The field is marked |
+| `expired_card` | “This card has ended. Please use another one.” |
+| `insufficient_funds` | “Your bank says there is not enough on this card.” |
+| The bank's own check was not passed or was closed (2.11, App 4.28) | “Your bank could not confirm that it is you.” |
+| Everything else, also `lost_card`, `stolen_card` and `fraudulent` | “Your bank declined this card. Try another card or call the number on the back.” Drawn. Stripe asks that nobody is told more in these three cases. The change log keeps the code, for the person who answers |
+
+## 5. We could not confirm it (6.11, 7.23)
+
+| What we see | We write |
+| --- | --- |
+| Cut off or not sharp | “The photo is cut off at the bottom, so we cannot see the date.” Drawn |
+| It has ended | “This license ended on Jan 15, 2027. Send the new one, and we check it the same day.” |
+| Another name | “The license says Halsted Coffee Inc. Your page says Halsted Street Coffee LLC. Which one is right?” |
+| Another address | “The license is for 1801 N Halsted St. Do you roast there or at 2200?” |
+| Another paper | “This is the general business license. We need the one for food.” With a picture of what it looks like |
+| Wholesale only | “This license is for wholesale. People at home buy from you here, and that counts as retail. In Chicago the Retail Food Establishment license covers both.” |
+| The receipt of a renewal | “Thank you. Your old license counts here until Jan 30. Send the new one when it comes.” |
+| A shared kitchen | “You roast in a shared kitchen. Send us the license in your own name. In Chicago it is called Shared Kitchen User license.” |
+| A home kitchen | Page 6.24, “Not yet, sorry” |
+
+## 6. We cannot read this file (8.23, 8.24, 18.7)
+
+| What came | The page says |
+| --- | --- |
+| A PDF or a picture | “This is a PDF. We need the numbers as CSV or Excel.” With the way to it in that shop system |
+| Over 20 MB | “This file is over 20 MB. Take fewer months.” |
+| No column with dates or prices | “We found no dates. Which column is it?” It goes on at 8.24 |
+| No coffee in it | “57 lines, and no coffee among them. Is it the right file?” |
+| Nothing new | “All 30 orders were here already. Nothing is counted twice.” |
+| A week that was typed by hand | “You typed $881 for this week. The file says $897. Take the file?” Only one of them can count |
+| It ends in the middle of the week | The week stays “at least”, as on 18.11 |
+
+## 7. A photo of a receipt (17.3)
+
+| What we read | The page says |
+| --- | --- |
+| No amount | “We cannot read the amount. Type it in, the photo stays.” |
+| Two amounts that could be the total | “Is it $148.60 or $133.50?” |
+| Another currency | “This is in euros. How many dollars left your bank?” |
+| No receipt | “This looks like a bank statement. We need the bill itself.” |
+| A payment that is there already | “This looks like a payment you typed.” Drawn |
+
+## 8. What a coffee still needs (8.2, 8.5, 8.12, `missingToPublish` and `warningsFor`)
+
+| Code | The page says | |
+| --- | --- | --- |
+| `name` | “Give it a name.” | It waits |
+| `taste` | “Pick one of three tastes. Customers filter by it.” | It waits |
+| `price` | “Set a price for one size.” | It waits |
+| `roast_day` | “Without a day or a ready bag it cannot go on sale.” Drawn | It waits |
+| `ingredients` | “A flavor was added. Write down what is in it: the law wants the list on the page.” | It waits |
+| `organic_certificate` | “It says organic. Add the certificate, or take the word out.” | It waits |
+| `no_photo` | “No photo yet. Until then customers see a bag in your color.” | It can go on sale |
+| `unusual_price` | “$2.20 for 12 oz? Your other coffees are about $20.” | It can go on sale |
+| `leads_elsewhere` | “There is a web address in your text. Please take it out: people we bring should not be sent to another store.” | It can go on sale, and we look at it |
+
+## 9. Nobody said where they are (1.27, App 10.7)
+
+Everybody's first visit is like this. The home page is drawn (1.27). On all other pages:
+
+| With an area | Without one |
+| --- | --- |
+| “Coffee near Logan Square” (1.3) | “Coffee in Chicagoland” |
+| “The three closest roasters who take orders here.” (1.1) | “The next three in the whole city.” |
+| “Nearest to Logan Square first” (1.8) | “The next roast first” |
+| “Logan Square, 0.8 mi” | “Logan Square” |
+| “Within 5 miles” (1.7) | The button is there. The first tap asks for the area (1.19) |
+| “16 min walk” (App 5.6) | The address only |
+| “Next roasts near you” (App 2.5) | “Next roasts in Chicagoland” |
+| “No roaster near Logan Square sells one this week.” (1.18) | “No roaster in Chicagoland sells one this week.” |
+
+## 10. A roaster who roasts almost every day
+
+The drawn shops roast once or twice a week. At least twelve on our list say “roasted to order” or roast every weekday. The same pages, with these words:
+
+| Page | One or two roast days | Three or more |
+| --- | --- | --- |
+| Next roasts, home (1.1, App 2.5) | One line for each roaster, with its next roast | The same: never two lines for one roaster |
+| The schedule on the roastery's page (1.11, App 3.12) | Every day of the next two weeks | “Roasts Monday to Friday. Order by 6:00 pm, and it is roasted the next day.” Then the next two days, and a button for the rest |
+| Follow (1.12, App 3.13) | “One email on Monday and Wednesday” | “One email a week, before a roast with a coffee you know” |
+| Coffee (1.13) | “Roasts Tuesday, April 20” | “Roasts tomorrow, Friday, April 16” |
+| Orders close in the morning | “Order by Mon, Apr 19, 6:00 pm” | “Order by 8:00 am, and it is roasted today” |
+
+## 11. The short address, the first time (8.9)
+
+| When | The page says | Buttons |
+| --- | --- | --- |
+| Nobody has chosen it yet | “This will be your address on cards and bags: hereabouts.coffee/bluedoor. You choose it once, because it gets printed.” | Take it. Choose another |
+| It is taken, or one of our words | “That one is not free. How about bluedoorchicago?” | Take it. Choose another |

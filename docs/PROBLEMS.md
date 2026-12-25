@@ -1,0 +1,136 @@
+# Problems: every way an order can go wrong
+
+Written 2026-12-24. The table is made from `packages/core/src/problems/handling.ts` (`HANDLING`), which is the truth and is tested. The product owner still has to confirm the lines marked **(proposed)** in `FLOWS.md`, part 4. Page numbers are those of the website design and of “Hereabouts for roasteries”.
+
+One rule stands above the others: **the customer is helped first, and who pays is settled afterwards.** A customer never argues with a roastery, and never waits for USPS.
+
+## 1. The 23 kinds
+
+| Where | What the customer says | What happens first | What we offer | Who pays | Photo | Too late after | Does the roastery see it? | Page |
+| --- | --- | --- | --- | --- | --- | --- | --- | --- |
+| Delivery | It is late `late` | Solved at once | new bag or refund | We do, and we claim it from USPS. If USPS never had the box: the roastery | No | 14 days | Yes | 3.37 |
+|  | USPS says delivered, but it is not here `not_here` | We look it up or ask the shop first | new bag or refund | We do. USPS does not pay for a box it marked delivered | No | 14 days | Yes | 3.23 |
+|  | The box was damaged `damaged_box` | Solved at once | new bag or refund | We do, and we claim it from USPS | Needed | 14 days | Yes | 3.12 |
+|  | The box came back: the address was wrong `came_back_address` | Solved at once | send it again or more days | The customer, new postage only | No | 14 days | Yes | 3.20 |
+|  | The box came back: a USPS mistake `came_back_carrier` | Solved at once | send it again or more days or refund | We do. USPS pays only for a box that is lost or damaged | No | 14 days | Yes | 3.20 |
+| Pickup | The door was closed during the shop’s own hours `shop_closed` | Solved at once | more days or send it again or refund | The roastery | No | 14 days | Yes | 3.21 |
+|  | My order was not ready `not_ready` | Solved at once | more days or send it again or refund | The roastery | No | 14 days | Yes | 3.21 |
+|  | They could not find my bag `not_found` | We look it up or ask the shop first | more days or send it again or new bag or refund | The roastery | No | 14 days | Yes | 3.32 |
+|  | It says picked up, but that was not me `given_to_someone_else` | We look it up or ask the shop first | new bag or refund | The roastery | No | 14 days | Yes | 3.32 |
+| The bag | Wrong coffee `wrong_coffee` | Solved at once | new bag or refund | The roastery | Needed | 14 days | Yes | 3.12 |
+|  | Wrong grind `wrong_grind` | Solved at once | new bag or refund | The roastery | Needed | 14 days | Yes | 3.12 |
+|  | A bag is missing `missing_bag` | Solved at once | new bag or refund | The roastery | Helps | 14 days | Yes | 3.12 |
+|  | Too little coffee in it `too_little` | Solved at once | new bag or refund | The roastery | Needed | 14 days | Yes | 3.12 |
+|  | Torn, leaking, or badly closed `torn_bag` | Solved at once | new bag or refund | The roastery | Needed | 14 days | Yes | 3.12 |
+| The beans | The roast date is older than promised `old_date` | Solved at once | new bag or refund | The roastery | Needed | 14 days | Yes | 3.12 |
+|  | It tastes burnt or stale `burnt_or_stale` | Solved at once | new bag or refund | We do. From the second report about the same roast: the roastery | Helps | 14 days | Yes | 3.29 |
+|  | It smells of mold `bad_smell_or_mold` | A phone rings, day and night | new bag or refund | The roastery | Needed | Never | Yes | 3.31 |
+|  | Something is in the bag `foreign_object` | A phone rings, day and night | new bag or refund | The roastery | Needed | Never | Yes | 3.31 |
+| Taste | I do not like how it tastes `not_my_taste` | A tip first, then the refund | refund | We do | No | 14 days | Only as a total | 3.24 |
+| Health | Someone felt ill `felt_ill` | A phone rings, day and night | refund | We do | No | Never | Yes | 3.31 |
+| Payment | Charged twice `charged_twice` | We look it up or ask the shop first | refund | We do | No | Never | No | 3.33 |
+|  | My refund has not arrived `refund_missing` | We look it up or ask the shop first | an answer | Nobody | No | Never | No | 3.33 |
+|  | My $3 off is missing `discount_missing` | Solved at once | refund | We do | No | 14 days | No | 3.33 |
+
+The database holds the same list (`problem_report.reason`, migration 0008), and a test fails when the two differ.
+
+**Whoever did nothing wrong can have the money back.** A test holds this for every kind. Two have no refund: a wrong address, which the customer typed, and a refund that is on its way already.
+
+**One page answers two reports.** “The door was closed” and “It was not ready” are told on 3.32, and both lead to 3.21 with the same three choices.
+
+## 2. After “Send”: `decideProblem`
+
+In this order:
+
+1. **Safety first.** Mold, something in the bag, or somebody ill: the batch leaves the shop by itself, a phone rings, and nothing waits for a photo, a limit or a deadline (3.31, 10.25).
+2. More than 14 days after it arrived: too late, with a way to write to us.
+3. Taste was refunded once already: no, with a coffee that may suit better (5.42).
+4. A photo is needed and missing: we ask for it (`waits_for_photo`). After 7 days without one the report is closed, and can be sent again until the 14 days are over **(proposed)**.
+5. Over $25 (`market.auto_approve_cents`), the third report in 90 days (`market.person_from_reports`), or something is wrong with the new bag too: a person decides (3.26, 10.6).
+6. Everything else is solved in the same minute (3.13).
+
+**Payment.** Nobody has to know which of the three it is: 3.33 looks up all of them at once, the payments, the refunds, and whether the $3.00 came off. If it was missing, it goes back in the same minute.
+
+**A box that never left.** A late box without a single scan by USPS did not get lost, it was never sent. Then the roastery pays (`neverScanned`).
+
+**Two people, one roast.** `problem_report.product_id` and `roasted_on` are copied from the order, so counting is one lookup. From the second report about the beans (`market.batch_from_reports`) it is the batch: the roastery pays, and its email (5.15) says that two people said the same about this roast and leads to “Stop a batch” (14.3).
+
+**What a new bag is.** An order of its own that costs nothing, so it is on the shop's roast plan by itself: FLOWS.md, “A new bag for one that went wrong”.
+
+**What “money back” includes.** What the customer paid for that bag, tax included. If nothing in the box was good (lost, late, the only bag, a safety stop), the postage too. For taste, the bag only, and the reason also counts as an answer to “would you buy it again?” (`taste_answer`), so the shop sees it in its totals. The $3.00 or the points we had paid come back to us, not to the customer; points they had used go back to them.
+
+**The tip before the refund** (3.30, App 5.40). Only one of the five answers is drawn. A tip is given once, and it never costs the refund.
+
+| “What was off?” | The tip | After the refund we show, from their roasters | And the bag? |
+| --- | --- | --- | --- |
+| Too sour | Grind one or two steps finer. Water just off the boil, not below 195°F. If its best day has not come: wait for it | “Rounder”: chocolate and nutty | Keep it, or give it to someone who likes it bright |
+| Too bitter | Grind one or two steps coarser. Let the water stand for a minute, about 200°F. Stop at the time of the recipe | “Less bitter”: fruity and bright | … who likes it dark |
+| Too light | One gram more coffee for each 15 g. One step finer | “Fuller”: bold and dark, chocolate and nutty | … who likes it light |
+| Too dark | None, because a dark roast stays dark. Straight to the refund | “Lighter”: fruity and bright | … who likes it dark |
+| Tastes old | None. This is not taste: it goes on as “burnt or stale” (3.29), so it does not use up the one refund for taste | | |
+
+If a tip does not fit how they brew (nobody can grind finer when the bag came ground), it is left out. With nothing left to say, the page goes straight to the refund.
+
+## 3. Asking the shop (14.2, 5.57)
+
+“They could not find my bag” and “that was not me” make a `shop_question` and set the report to `waits_for_shop`. The shop sees it on Today and in Problems. While the customer stands at the counter, the screen refreshes every few seconds.
+
+| Answer | What happens |
+| --- | --- |
+| We mixed them up | New bag from the next roast, or the money back. The roastery pays |
+| The bag is still here | The order goes back to ready for two more days, or we mail it for free. The customer is told (5.66) |
+| It was them, I remember | A person decides, and asks the customer once more |
+| No answer in 24 hours (`market.shop_answer_hours`) | The customer is believed: new bag, or the money back. A clock job writes `no_answer` |
+
+## 4. Stopping a batch (14.3, 14.4, 10.25, 3.34)
+
+- The roastery stops it for **quality**; a safety report stops it by itself as **safety**. Table `batch_stop`, one row for each person in `batch_stop_order`.
+- Ready bags of that roast date go to zero in the same transaction, and the coffee cannot be ordered from it.
+- Everybody who bought it here gets one email, and a second one the next day if they did not open it. They choose a new bag or their money. After `choose_by` whoever said nothing gets the refund: seven days after a quality stop, one day after a safety stop. Not at once, because a refund that has left cannot be called back, and some want a new bag.
+- We take no commission on these orders. The roastery pays the refund or the bag, and our commission on the first bag goes back to it (`refund.fee_back_cents`, or with the new bag: FLOWS.md, “A new bag for one that went wrong”).
+- Cafés come first: they pour the coffee all day. The page lists what went to whom and says “call them”.
+- For their own website the roastery gets the text and the list. For the counter, a sign to print.
+- Bags carry the roast date, not a batch number. With several batches on one day the roastery stops the whole day, unless it knows which bags a batch went into.
+- A quality stop is known to its buyers. A safety stop is public (`bought_or_unsafe` policy) and has its own page (3.36), for bags that were bought at the counter or given away. It stands at the top of the roastery's page for 30 days.
+- What is left to do stands on the page: shelf, cafés, own website, sign, what happened. The team ticks it off, each in their own name (`batch_stop_step`).
+- Reopening is one tap and is logged.
+
+The law, so nobody is surprised: a roastery that is registered with the FDA as a food facility has to report a food that could seriously harm somebody within 24 hours ([21 U.S.C. 350f](https://codes.findlaw.com/us/title-21-food-and-drugs/21-usc-sect-350f/), [FDA](https://www.fda.gov/reportable-food-registry)). For a shop that sells over its own counter the city health department is the place to call. Who has to register is a question for the lawyer. We help with the message either way (14.3). Our agreement asks for product liability insurance.
+
+## 5. When the roastery disagrees (7.13, 7.15)
+
+“That is right” closes it (`roastery_agreed_at`). “I disagree” comes with a few words and a photo, for example of the pack list. It has until 14 days after the decision. A person reads both sides. The customer's answer does not change; only who pays can. A customer may ask once more too (3.16).
+
+## 6. Boxes the mail lost (10.27)
+
+`carrier_claim` is made with the report. USPS wants: a search from day 7, a claim for a lost box from day 15 to day 60, for a damaged one at once and until day 60, with proof of what was in it. It pays up to $100 for each label, the postage of a lost box too, and nothing for a box it marked delivered or for coffee that only got old on the way ([USPS manual 609](https://pe.usps.com/cpim/ftp/manuals/DMM300/609.pdf), 1.4, 4.3 and 5.4). The customer never waits for this.
+
+## 7. What the pattern says (14.5)
+
+One kind of mistake gives the title from three cases in six months on, if it is at least four of ten. Under that the title is “Nothing stands out”. Each kind has one piece of advice, and the page shows it only if the shop does not do it already.
+
+| What went wrong | What we suggest | Where |
+| --- | --- | --- |
+| Wrong grind | Print the grind on the sticker | 7.21 |
+| Wrong coffee, or a bag is missing | Pack from the pack list, one order at a time | 7.5 |
+| Bag leaked or torn | Look at the last box of bags: is it from one delivery? | 17.1 |
+| Tasted burnt, or old | Switch on the alert “a batch lost more than usual”, and weigh each batch | 18.9, 16.10 |
+| Somebody else took it | Ask for the last name, or switch to the code | 8.7 |
+| Door closed, or not ready | Check the hours on your page. Say ready only when it stands on the shelf | 8.7 |
+| Late in the mail | Print the labels on the day of the roast | 7.19 |
+
+## 8. What a roastery can never see
+
+- Who did not like a coffee. It gets `app_taste_totals`, and only from five answers on.
+- Anything about a customer's card or refund.
+- An email address or a street, except on a label it prints.
+
+## 9. Promises on the pages, and who keeps them
+
+| Promise | Where | Kept by |
+| --- | --- | --- |
+| Solved right away | 3.13 | The rule, without a person |
+| An answer in 4 working hours | 3.26, 11.2 | The product owner. **Open:** who answers on weekdays between 9 and 5 |
+| Safety: a call the same day | 3.31 | The phone alarm, day and night |
+| “We ask Blue Door right now” | 3.32 | The shop's screen, sound on (9.4) |
+| Second look in 2 working days | 3.16 | The product owner |

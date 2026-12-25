@@ -1,0 +1,322 @@
+# Jobs and messages
+
+Written 2026-12-24. What happens without anybody pressing a button, and every message we send. Numbers like 5.45 are pages of the website designs. All 80 emails of the design are in part 3, and the script that writes this file stops when one of them has no trigger. Lines marked **(proposed)** wait for the product owner.
+
+## 1. Rules for every job
+
+1. A job can run late, twice, or after a restart, and nothing goes wrong. It asks “is this still so?” inside the transaction in which it changes something.
+2. A job never decides by itself. It asks a function in `packages/core`: `applyAction`, `overdue`, `decideProblem`, `mayTakeOrders`, `missingToOpen`, `whoFiles`.
+3. Times are those of the roastery (`roastery.timezone`). Deadlines are stored as a moment, not as “7 days”, so a change of a setting never shortens a promise somebody already has.
+4. pg-boss starts the jobs. Each one writes a line when it is done. If a job is silent for twice its usual time, we get an alarm.
+5. A job that finds more than 50 rows where it usually finds a few stops and asks us, for example after a wrong date **(proposed)**.
+
+## 2. The jobs
+
+### Every few seconds to every hour
+
+| Job | When | What it does | Who hears it | Why twice does no harm |
+| --- | --- | --- | --- | --- |
+| Send what waits | Every 5 seconds | Takes rows of `outbox` that are due and sends them. If a service does not answer, it tries again after 1 minute, 5 minutes, 30 minutes, 2 hours and 12 hours. Then the row counts as stuck, and we get an alarm. Also things that wait on purpose: “Just roasted” and the points of an order go out after the 10 minutes in which a tap can be undone, and a call with a claim code comes when the owner wanted it (`listing_claim.call_at`) | The message itself | `message_sent.dedupe_key` is unique: the same message to the same person cannot be written twice |
+| Close a roast | Every minute, for roasts whose order-by time is over | Orders become `scheduled`, the next roast opens. Ready bags are not part of it | The shop: 5.35, if the roast has orders from here | Only orders that are still `placed` change |
+| Payments nobody finished | Every 5 minutes | A checkout that was started 30 minutes ago and is not paid is cancelled at Stripe and becomes `expired`. The $3.00 can be used again (`promo_redemption.given_back_at`). An open `postage_payment` becomes `failed`, so it can be tried again. The bag on the phone stays as it is **(proposed: 30 minutes)** | Nobody | Only rows that are still `open` change. If Stripe says that it was paid after all, the webhook wins |
+| Did the shop press? | Every 10 minutes | Asks `overdue` (core) for every open order. 6:00 pm on the roast day without “All roasted”: ask the shop. The promised hour is over without “Ready” or a first scan: ask again, and the order page says so. 24 hours later the customer chooses: wait, or all the money back **(proposed)** | The shop: 5.79. The customer sees 3.43, and after 24 hours gets 5.38 with these two choices. We see it on 10.1 | Each question has its own key: roast and round |
+| End of a hold | Every 10 minutes, after closing time on the last day (`holdUntil`, always an open day) | `ready` becomes `expired`, the money is released. The bag waits 7 more days. Nothing has to run after that: the rule counts the days itself | The shop: 5.78 | Only orders that are still `ready` change. Money is released once (`order_transfer.released_at`) |
+| Open choices of customers | Every 10 minutes, for `order_choice.answer_by` | No answer means what `whenSilent` (core) says: a moved roast is fine; a coffee that cannot be made is refunded; a box that came back waits at the shop; two more days after a closed door. A late box or bag is asked about once more after 4 days **(proposed)**. The second time the money goes back. For a roast that moves twice that is the law ([16 CFR 435.2](https://www.law.cornell.edu/cfr/text/16/435.2)) | The email of the step that follows | Writes `chosen` only where it is empty |
+| Open questions to a shop | Every 10 minutes, for `shop_question.answer_by` | No answer in 24 hours means the customer is right (`no_answer`) | The customer: 5.22. The shop: 5.15 | Writes `answer` only where it is empty |
+| Somebody asks for a page that has an owner | Every hour, for claims that wait | The owner did not answer in 3 days. “I work there” ends with a no. “I am the owner” goes to one of us, with the license (`nextClaimStep`) | Who asked, and we on 10.10 | Only claims that still wait |
+| Where the boxes are | When the carrier tells us, and once an hour for boxes without news | First scan, late, delivered, on its way back. A box that is three days late opens a choice. A label without a scan on the next morning is a case for “Did the shop press?” | 5.7, 5.46, 5.47, 5.48 | `applyAction` refuses a step that already happened |
+| Pauses | At 8:00 am | `roastery.paused_until` is today: orders are on again, and everybody who pressed “Tell me when they are back” hears it. A pause without a last day: we remind the owners after 3 days (`paused_at`) | Customers who asked: 5.9. The shop: 5.29 once more | Only shops that are still paused change |
+| Reports that wait | Every hour | No photo after 7 days, or no answer to our question: closed, and the customer can send it again until the 14 days are over **(proposed)**. A report that waits for one of us for more than 4 working hours: an alarm | We | Only open reports change |
+
+### Every night (between 1:00 and 5:00 am in the time zone of the market)
+
+| Job | When | What it does | Who hears it | Why twice does no harm |
+| --- | --- | --- | --- | --- |
+| May each shop stay open? | Daily | `mayTakeOrders` (core): license (`licenseOf`: the one for retail, and 30 days more with the receipt of its renewal), agreement, the yearly question, bank. Sets `roastery.held_because`, or takes it away | The shop: 5.26 30 days and 7 days before, 5.33 on the day after, 5.77 on the first Friday with money waiting and a week later | Works out the state new each time |
+| Open the shops of today | Daily, and at the hour the owner chose | `missingToOpen` (core) is asked once more. If something is missing, the shop stays closed and hears why. In one transaction it writes the fee plan that the owner signed, from this day until its last one (`lastDayOf`), and opens the shop. The database refuses a dearer plan (`opens_on_signed_plan`) | The shop: 5.20, or 5.43 if something is missing. Everybody who asked: 5.9 | `notify_request.notified_at` |
+| Old ready bags | Daily | Ready bags leave the shop when the roast is older than `market.ready_sale_days` | Nobody, it shows on 8.3 | Sets a number to zero |
+| Their own stores | Daily, if switched on | Reads the public product list and writes the differences to `store_change`. After three nights without an answer it stops and says so on 8.20 | The shop: 5.69, only when something changed | One open row for each difference |
+| Our books against Stripe | Daily | Adds up `posting` for each account and compares it with Stripe’s list of the day before. A difference stops the payouts by themselves | We, at once, by phone | It only reads |
+| The tax rates of the towns | Daily, from June 1 and from December 1 on | Lists every town with an open shop that nobody has looked up since that day (`townsToLookUp`, core). One of us looks it up at the state and types it on 10.16: the same rate, or a new one with its first day. From that day on every page counts with it. A shop whose town changes reads it as one of its three things, because its register has to know it too | We, by email. If a town is still open five days before July 1 or January 1: an alarm | It only reads |
+| What a box costs | Sunday nights | Asks the label service for each shop and each weight, to the middle of its market: price and days (`shipping_estimate`). If it is silent, last week’s rows stay. In December it reminds us of next year’s holidays of the mail (`carrier_holiday`) | We, if a price moved by more than $1 | Writes the same rows again |
+| Numbers of the shops | Daily, as `hb_numbers` | Green that has to be ordered, days when the bank gets low, tax dates 10 days before and on the last day | 5.60, 5.64, 5.61, 5.76 | One key for each lot, day or period |
+| A set-up that stopped halfway | Daily | Nothing was changed on the page, the coffees or the papers for 3 days: one friendly email. Once more after 10 days, then never again **(proposed)** | The shop: 5.39 | One key for each shop and round |
+| Bank disputes | Daily, for `bank_dispute.respond_by` | A bank that hears nothing by its date gives the money to its customer. Our answer is still not sent 3 days before, and on the last day: an alarm | We, by email, on the last day by phone | It only reads |
+| Tidy up | Daily | Deletes what has reached its last day. See part 5 | Nobody | Deleting twice is deleting once |
+| Accounts that asked to be deleted | Daily | Most of it went the minute they asked (part 5). What is left are the name, email and address on orders that were still open. They go when the last order is over and its 14 days have passed | The customer: 5.23 | `account_deletion.done_at` |
+
+### At a fixed hour (in the time zone of the roastery)
+
+| Job | When | What it does | Who hears it | Why twice does no harm |
+| --- | --- | --- | --- | --- |
+| Tell the followers | 8:00 am on the last day to order. If orders close before noon, the morning before (`dayToTell`) | `roastToTell` (core): before each roast of a shop with one or two roast days, once a week from a shop with more. Many roast every weekday, and five emails a week is how people leave. Who follows this roastery, with an account or with only an email (`email_follow`, 1.12), has not switched it off and has not ordered from this roast yet | The customer: 5.10 | One key for each person and roast |
+| Stopped roasts | 8:00 am | Who did not open the email gets it once more, the next day. After `batch_stop.choose_by` whoever said nothing gets the money back: seven days after a quality stop, the next day after a safety stop | The customer: 5.73 or 5.58 again, then 5.8 | Writes `choice` only where it is empty (`chosen_by = 'time'`) |
+| Who waits for a coffee | 8:00 am | A coffee that is new at a roaster they follow (`product.published_at`), back, or what they had searched for. A roaster that opened today near them | The customer: 5.18, 5.9. Several in one email | `waitlist.notified_at`, and one key for each person and coffee |
+| What the shelf says (App 1.0) | 8:00 am | First yesterday’s cups come off, the oldest roast first (`afterADay`, with the pace from `daysPerBag`), and each bag gets its last day again (`whenGone`, `shelf_bag.runs_out_on`). Then “Runs out in about 3 days”, only if nothing else is at home or on its way and a roast can arrive in time (`sayItRunsOut`). “At its best from today”. Not for a bag that is finished, frozen or given away | The customer, on the phone only | One key for each bag and notice |
+| Pickup reminders | 8:00 am on day 5 and on the last day | Only for bags that are still `ready` | 5.6, 5.36. The shop sees “waiting 3 days” if it wants to | One key for each order and day |
+| One question | 8:00 am, 7 days after the customer got the coffee. 7 days after a new bag arrived or a refund went out | “Would you buy it again?” once for each person and coffee, the first time they have it. Whoever buys it again has answered. Somebody who reported a problem gets the other question instead, after the answer. Not after a stopped batch | 5.11, 5.67 | One key for each person and coffee, and for each report |
+| One email a day for shops | 6:15 pm | For owners who do not want an email for each order | 5.12, with all orders of the day | One key for each shop and day |
+| The week | Monday 7:00 am, as `hb_numbers` | Writes `weekly_review`. If a place has no number yet, it asks for it, and the review is written the moment the number is saved | 5.59, the first time 5.70, or 5.71 | One review for each week and edition |
+| The month | First Monday of the month, 7:00 am | The same for the month before | 5.62 | One for each month |
+
+### On a fixed day
+
+| Job | When | What it does | Who hears it | Why twice does no harm |
+| --- | --- | --- | --- | --- |
+| Payouts | Friday morning, for what was handed over or scanned from Monday to Sunday of the week before | Closes the statement, sends the money. A payout is never below zero: what is still owed waits for the next one | 5.13. If the bank sends it back: 5.34 | `payout_once`: one for each shop, kind and period |
+| Sales tax we set aside | The second Friday after a tax period, so before the 20th | A payout of its own (`payout.kind = 'sales_tax'`) | Same email, with the period | The same rule |
+| How many looked | The 1st of the month | Views, clicks and questions of the month before, for listings with a public address that did not say stop (`email_off`) | 5.14 | One for each listing and month |
+| The $100,000 line | The 1st of the month | Adds up everything sold through us in the state in twelve months. From $80,000 on we hear about it, because the tax then changes hands **(proposed)** | We | It only reads |
+| A trial or the time as an early partner ends, a fee goes up, or the agreement changes | 30 days before the first day | 5.27: the new rates, or what is different in the agreement, the first day, and that the old rate stays until the last order for whoever gives notice before it. An earlier day is refused by `firstDayOf` (core) and by the database. A new agreement is signed on 6.7; without that new orders wait from its first day | The shop | One for each shop and first day |
+| Is this still right? | The first Monday of January, and daily for the ones without an answer | Asks every shop that takes orders about its name, address, phone, email, tax number, bank and license (`details_check`, 9.9). No answer in 10 days: once more. No answer in 10 more: new orders wait (`detailsStep`). The law asks this of marketplaces for shops with 200 orders and $5,000 in a year ([15 U.S.C. 45f](https://www.law.cornell.edu/uscode/text/15/45f)). We ask everybody, before the tax forms are made | The shop: 5.80, then 5.33 with other words | One row for each shop and year |
+| Yearly tax form | January | Stripe makes the 1099-K where the law asks for one, and we put the yearly statement beside it | 5.31 | One for each year |
+| Lost boxes | Daily look at `carrier_claim` | From day 15 the claim can be sent, until day 60. We hear when it can be sent, and 10 days before it is too late | We, on 10.27 | `sent_at` |
+| Can we restore? | First Monday of each quarter | Restores the backup into an empty database and compares ten sums. By hand at first | We | It touches no real data |
+
+### Later versions
+
+| Job | When | What it does | Who hears it | Why twice does no harm |
+| --- | --- | --- | --- | --- |
+| Regular orders (1.1) | 8:00 am the day before the order-by time, and at the order-by time | Says what will be charged, then charges. One that was paused asks 3 days before it starts again. A card that does not work keeps the bag until the order-by time of the roast. A coffee that is sold out is skipped, never replaced | 5.50, 5.51 | `subscription_turn`: one for each regular order and roast |
+| Connected registers, stores and banks (1.2) | Every hour | Brings the orders and payments since the last time. After a day without an answer it says so on 18.6 | The shop, on the page | `imported_order`: the same number cannot come in twice |
+| Points end (1.1) | Daily | 12 months after the last order. We write 30 days before | 5.52 | One key for each date |
+| Gifts without an address (1.2) | At `gift.answer_by`, when orders for the roast close. And on `gift.give_up_at`, 14 days after paying | The bag moves to the next roast, and we ask once more. After 14 days the giver gets all the money back | The friend: 5.53. The giver: 5.8 | `gift.answered_at` |
+
+## 3. Every message
+
+All of them are emails first. A notice on the phone comes with the app, and only the ones named in the last column (App 0.8).
+
+### To a customer: signing in and the account
+
+| Page | Message | When | Can it be switched off? | On the phone |
+| --- | --- | --- | --- | --- |
+| 5.1 | Sign-in code | Somebody asks for a code. Always answered the same way, with or without an account | No | – |
+| 5.28 | Welcome | The first sign-in | Sent once. “Stop” is in it | – |
+| 5.25 | New sign-in | A sign-in from a new device | No | – |
+| 5.44 | Email changed | The email was changed. Goes to the old address, with 7 days to take it back | No | – |
+| 5.30 | Find my order | Somebody looks for an order with this email | No | – |
+| 5.23 | Account deleted | The account is gone. The last email we send | No | – |
+
+### To a customer: an order
+
+| Page | Message | When | Can it be switched off? | On the phone |
+| --- | --- | --- | --- | --- |
+| 5.2 | Receipt | Stripe says that the money is there. With order-by times and the link to the order | No | – |
+| 5.45 | Order changed | Grind, name, pickup or shipping was changed. Also when a pickup is shipped after all, with the postage. Also when the shop closes for some days or changes its hours while a bag waits: the new last day | No | – |
+| 5.37 | Friend picks up | Somebody else will pick it up. Goes to the friend | No | – |
+| 5.16 | Order cancelled | Cancelled in time | No | – |
+| 5.38 | Roast moved | The roast moves. With other words: the shop is a day late and did not answer. The second time: “Say yes by Tuesday evening, or your money goes back” | No, it asks something | “New date from the roaster” |
+| 5.17 | The roaster cannot make it | The shop cannot make it | No, it asks something | “The roaster cannot make it” |
+| 5.3 | Just roasted | 10 minutes after “All roasted”, so an undo comes first | No | “Roasted this morning” |
+| 5.4 | Ready for pickup | “Ready” was pressed. Again after a longer hold, and after an undone hand-over with the words “That was a wrong tap” | No | “Ready to pick up” |
+| 5.6 | Still waiting for you | Day 5 of the hold, 8:00 am | No | – |
+| 5.36 | Last day for pickup | Last day, 8:00 am | No | “Last day to pick up” |
+| 5.5 | Picked up, not you? | “Hand over” was pressed | No | “Picked up” |
+| 5.7 | Shipped | First scan by the carrier | No | “On its way” |
+| 5.47 | The box is late | The carrier moved the day | No | “Late” |
+| 5.46 | Delivered | The carrier says delivered | No | “Delivered” |
+| 5.48 | The box came back | The carrier sends it back | No, it asks something | “Your box is going back” |
+| 5.8 | Refund | A refund went out, all or part. Also if it could not be paid back to the card: we write how we do it instead | No | – |
+
+### To a customer: a problem
+
+| Page | Message | When | Can it be switched off? | On the phone |
+| --- | --- | --- | --- | --- |
+| 5.41 | We got your report | A report waits for a person | No | – |
+| 5.22 | Problem sorted | The report is solved | No | “An answer from us” |
+| 5.66 | Your bag was found | The shop found the bag | No | “An answer from us” |
+| 5.42 | We said no | We say no, with a way to ask again | No | “An answer from us” |
+| 5.67 | One question after a problem | 7 days after a new bag arrived or a refund went out | Sent once | – |
+| 5.58 | Please do not drink it | A batch is stopped for safety. At once, day or night. Again the next day if it was not opened. The money goes back the next day, unless they take a new bag | No | “Please do not drink this one” |
+| 5.73 | From the roaster: this batch was not right | A batch is stopped for quality. Again the next day if it was not opened | No, it asks something | “An answer from us” |
+
+### To a customer: only because they asked
+
+| Page | Message | When | Can it be switched off? | On the phone |
+| --- | --- | --- | --- | --- |
+| 5.10 | Roast day, for followers | 8:00 am on the last day to order, for a roaster they follow | Yes: Roast days | “A roaster you follow roasts tomorrow” |
+| 5.11 | Would you buy it again? | 7 days after they first had a coffee. Once for each coffee | Yes: One question | – |
+| 5.18 | Back in stock | A coffee is back that they asked about | Sent once. “Stop” is in it | – |
+| 5.24 | Tell me when they open | They pressed “Tell me when” for a page without orders. Says what will come, with a button to forget it | Sent once | – |
+| 5.9 | A roastery you asked about opened | That roastery opens | Sent once. “Stop” is in it | – |
+
+### To a customer: later versions
+
+| Page | Message | When | Can it be switched off? | On the phone |
+| --- | --- | --- | --- | --- |
+| 5.52 | Points run out soon | 30 days before points end | Yes, in the email | – |
+| 5.49 | Regular order started | A regular order starts. With price, rhythm and how to stop, as the law asks | No | – |
+| 5.50 | Before a regular charge | 8:00 am the day before each charge | No | “A regular order is about to charge” |
+| 5.51 | The card did not work | The card did not work. The bag is kept until the order-by time | No | – |
+| 5.68 | From the roaster, to a regular | A roaster writes to a regular who did not come back. At most once in 90 days, and never after a “no” | Yes, in the email | – |
+| 5.53 | Somebody sent you coffee | Somebody sends coffee. Goes to the person who gets it | No | – |
+
+### To an owner: the page and the opening
+
+| Page | Message | When | Can it be switched off? | On the phone |
+| --- | --- | --- | --- | --- |
+| 5.19 | Code to claim a page | Somebody claims the page. Only to an address that was public before | No | – |
+| 5.55 | Your page is yours | The proof holds, the page is theirs | No | – |
+| 5.54 | To the owner: someone asks for your page | Somebody else asks for a page that has an owner | No | – |
+| 5.56 | Prepared after a visit | We typed the shop in after a visit | Yes, in the email. Then we delete what we typed | – |
+| 5.39 | Finish setting up | 3 days after the last step, and once more after 10 days. Then never again **(proposed)** | Stops by itself | – |
+| 5.43 | Something to fix before you open | We looked, and something has to change. Or something was missing on the opening day | No | – |
+| 5.20 | Your page is approved | The shop opens, with the fees it signed and their last day. With other words as soon as we have looked and said yes: the day it opens | No | – |
+| 5.21 | Staff invite | An owner invites somebody. Works for 7 days, “Send again” makes a new one | No | – |
+| 5.65 | To the accountant: you are invited | The same, for an accountant | No | – |
+| 5.74 | Someone joined the team | Somebody joined the team. Goes to the owners | No | – |
+| 5.75 | The roastery changes hands | The roastery gets a new owner. Goes to the old one, who confirms | No | – |
+| 5.72 | You let us look | An owner let us look at the numbers. Goes to all owners | No | – |
+| 5.40 | Listing removed | The page was taken down because they asked | No | – |
+
+### To an owner: orders and money
+
+| Page | Message | When | Can it be switched off? | On the phone |
+| --- | --- | --- | --- | --- |
+| 5.12 | To the roastery: new order | An order is paid. Again when a pickup is shipped after all, or when a new bag goes out that we pay for, with the words “New bag, we pay you its price” | Yes: each one, one email a day, or none | – |
+| 5.35 | Before a roast | A roast closes and has orders from here | No | – |
+| 5.79 | To the roastery: did you roast today? | 6:00 pm on the roast day without “All roasted”. Again when pickup starts, or the morning after a box should have left, with the words “Is it ready?” or “Did it leave?” | No | – |
+| 5.78 | To the roastery: nobody came for a bag | A hold ended | No | – |
+| 5.15 | To the roastery: a problem was reported | A customer reported something that concerns the shop | Yes: Problems. The page shows it anyway | – |
+| 5.57 | To the roastery: please answer | We need an answer in 24 hours | No | – |
+| 5.29 | Orders paused | They paused their orders. To all owners. Once more after 3 days, if the pause has no last day | No | – |
+| 5.13 | To the roastery: weekly payout | A payout is on its way | No | – |
+| 5.34 | Payout failed | The bank sent it back | No | – |
+| 5.77 | To the roastery: your money is waiting | Money waits and there is no bank yet: first Friday, and a week later | No | – |
+| 5.32 | Card dispute | A customer went to the bank | No | – |
+| 5.26 | License runs out soon | 30 days and 7 days before the food license ends | No | – |
+| 5.33 | License ran out, orders paused | The day after it ended. With other words: the yearly question has no answer, or the new agreement is not signed | No | – |
+| 5.80 | To the roastery: is this still right? | The first Monday of January. Again after 10 days without an answer | No | – |
+| 5.27 | Trial ending | 30 days before a trial or the time as an early partner ends. With other words: a fee goes up, or the agreement changes, with what is different | No | – |
+| 5.31 | Tax form ready | January, if there is a form | No | – |
+| 5.69 | Your own store changed | The own store changed. In the morning, only when something changed | Yes, with the nightly look | – |
+
+### To an owner: the numbers
+
+| Page | Message | When | Can it be switched off? | On the phone |
+| --- | --- | --- | --- | --- |
+| 5.59 | Every Monday: your week | Monday 7:00 am, when everything is in | Yes: Monday review | – |
+| 5.70 | Your first review | The first Monday | Sent once | – |
+| 5.71 | A number is missing | Monday 7:00 am, when a place has no number | Yes: Monday review | – |
+| 5.62 | Your month | First Monday of the month | Yes: Monday review | – |
+| 5.61 | A tax date is near | 10 days before a tax date | Yes: Tax dates | – |
+| 5.76 | Sales tax, one more time | On the last day, only if nothing is marked as filed | Yes: Tax dates | – |
+| 5.60 | Time to order green | A green coffee has to be ordered within 7 days (1.1) | Yes: Order green | – |
+| 5.63 | A batch lost too much | A batch lost much more than usual, in the same hour (1.1) | Yes: Batch loss | – |
+| 5.64 | The bank gets low | A day in the next 6 weeks falls under the owner’s limit (1.1) | Yes: Bank gets low | – |
+
+### To a roastery that has not joined
+
+| Page | Message | When | Can it be switched off? | On the phone |
+| --- | --- | --- | --- | --- |
+| 5.14 | To a listed roastery: monthly report | The 1st of the month: how many people looked | Yes, in the email. Also “remove my page” | – |
+
+**Messages without a page of their own.** They use the page of another one with other words.
+
+| Message | Looks like | When | Can it be switched off? |
+| --- | --- | --- | --- |
+| A new coffee at a roaster you follow | 5.18 | 8:00 am, the morning after it goes on sale. Several coffees in one email | Yes: New coffee |
+| A new roaster near you | 5.9 | 8:00 am on the first day, within the miles of the market | Yes: Openings near you |
+| They take orders again | 5.9 | 8:00 am on the day a pause ends, or when the owner turns orders on | Sent once |
+| Is it ready? Did it leave? | 5.79 | The promised hour is over | No |
+| The shop is late and did not answer | 5.38 | 24 hours after the promised hour | No |
+| The hold is longer, because the shop closes | 5.45 | When the owner saves the days off | No |
+| Sales tax is on its way to you | 5.13 | With the payout of the tax | No |
+| The payment did not work after all, nothing was charged, the bag is still there | 5.30 | Stripe says “failed” after the page was closed (2.12) | No |
+| A coffee you searched for is here now | 5.18 | Somebody adds it (1.18) | Sent once |
+| The last roast of a coffee | 5.10 | 8:00 am on the last day to order it, to followers (16.4) | Yes: Roast days |
+| A line from the shop about your order | 5.68 | The shop writes (7.14). Answers go through us | No |
+| News from a shop, to its followers (1.1) | 5.18 | The owner sends it (13.2), two in 30 days at most (`two_a_month`) | Yes: New coffee |
+| The receipt once more | 5.2 | Somebody asks for it (2.7, 3.5) | No |
+| Is this address right? | 5.45 | The address check was silent while somebody paid, and later found a mistake (FLOWS.md, part 6) | No, it asks something |
+| Our answer to a question | 5.41 | We write back (10.21) | No |
+| A copy of your data is ready | 5.30 | Within an hour. The link works for 7 days | No |
+| To somebody who asked to join: the owner said no, or nothing | 5.42 | At once, or after 3 days (6.22) | No |
+| To the new owner of a roastery: sign, and connect your bank | 5.21 | The old owner confirmed (5.75) | No |
+| Your new name or address is on the page, or not | 5.20, 5.43 | We looked at the change (8.8) | No |
+| Our terms or our privacy page change (11.9, 11.10) | 5.27 | 30 days before, to everybody with an account, with what is different | No |
+| We read your side of a problem again | 5.15 | Within 2 working days (7.15) | No |
+
+**Only on the phone** (App 1.0): “Runs out in about 3 days”, “At its best from today”, and at most twice a month “New coffee, points and offers”, which is off until somebody turns it on (App 0.8). “Remind me at 5:00 pm” and “Remind me Monday” are set on the phone itself. No server has to know.
+
+**Rules for every message**
+
+- Nothing goes out between 9 pm and 7 am (`market.notice_from_hour`, `notice_until_hour`). It waits until 7:00. Three kinds do not wait: an answer to something the person did in this minute (code, receipt, changed, cancelled), a safety stop, and an alarm to us.
+- Besides the news about their own orders a customer gets at most one message a day. If two are due, the one with the nearer date goes first. The other waits a day, and is dropped if its date has passed.
+- A message says what is true when it is sent, not when it was planned: the worker reads the order again. “Ready” is not sent for a bag that was picked up in the meantime.
+- Every message that asks something has its answer as a button, and says what happens without an answer.
+- One message does not wait in the outbox: the one to a quiet regular (15.8, 5.68, 1.1). The shop's own addresses are closed to our code, and who said “stop” is closed to the shop. So it leaves in the request itself, in the owner's name, and only after the database allowed it: a yes from this person, no stop, and nothing in the last 90 days (`regular_may_hear`). If the mail service does not answer, nothing is written and the page says so.
+- An email that comes back (`message_sent.bounced_at`) is not tried again. For an order, the note “Their email does not work” stands on 7.8 and 10.3, so somebody can say it at the counter. A guest can correct the address right after paying (2.7) **(proposed: for 30 minutes, from the same browser)**.
+- **Every message carries our postal address, and every one that sells something carries “Stop these emails”.** One tap, no account, no signing in, no question (4.12). It holds for good: the worker asks `email_off` before it sends, and only the person can take it back. The “Unsubscribe” button of Gmail and others does the same (`List-Unsubscribe`). The link never runs out. So wants the law, for mail to businesses too ([FTC](https://www.ftc.gov/business-guidance/resources/can-spam-act-compliance-guide-business)). Selling are: 5.9, 5.10, 5.11, 5.14, 5.18, 5.28, 5.52, 5.56, 5.68, and what looks like them.
+- “Stop” on the monthly report of a shop that has not joined also ends our sales emails to it: the button “Draft email” goes away (10.11).
+- An owner's amounts are never in the outbox. The Monday review is put together when it is sent.
+
+## 4. What wakes us up
+
+| Alarm | How | Within |
+| --- | --- | --- |
+| Something unsafe was reported (10.25) | The phone rings, day and night, and rings again after 5 minutes | At once |
+| Payments fail: more than 3 in 10 minutes, or no webhook for an hour in the daytime | Phone, daytime | 15 minutes |
+| The site or the API does not answer from outside | The phone rings, day and night | 5 minutes |
+| Labels fail: more than 3 in 10 minutes. An email waits longer than 15 minutes | Phone, daytime | 15 minutes |
+| Our books and Stripe differ | Phone, daytime. Payouts have already stopped | The same day |
+| A message is stuck, or a job is silent | Email, and a line on 10.1 | An hour |
+| A shop is late with an order | A line on 10.1 | The same day |
+| A bank dispute has to be answered within 3 days | Email. On the last day by phone | The same day |
+| A question or a report waits more than 4 working hours | Email | The same day |
+| A claim, a license or an opening waits for one working day | A line on 10.1 | The next working day |
+| Sales near $100,000 in twelve months | Email | A month |
+
+The numbers in the first column are a start **(proposed)**. After the first month they are set to what is usual.
+
+## 5. What we keep, and for how long (proposed)
+
+The lawyer reads this table together with the privacy policy (11.10). Every line here is in the policy, in plain words.
+
+| What | Kept | Then |
+| --- | --- | --- |
+| Orders, refunds, payouts, ledger | 7 years. The accountant confirms the number | Name and address are taken out, amounts stay |
+| That we asked, and what came back (`order_choice`, `details_check`, `roastery_agreement`) | As long as the order. For a shop: while it sells, and 3 years more. It is our proof | Deleted |
+| Who said “Stop” (`email_off`) | For good. Not the address, only a fingerprint of it | Stays |
+| What we typed in for a shop that did not want it (`prepared_shop`) | 14 days after our email | Deleted |
+| Drafts of a checkout nobody paid | 30 days | Deleted |
+| Test orders | 1 day | Deleted |
+| Codes for signing in and claiming | Until they run out | Deleted the same night |
+| “Tell me when” (`waitlist`, `notify_request`) | Until the one email went out or somebody pressed “Stop”, 24 months at most | Deleted |
+| Following with only an email (`email_follow`) | Until “Stop”, until they make an account, or until the shop leaves | Deleted |
+| News and messages of a shop (`announcement`, `regular_message`, 1.1) | 24 months. The limits of 30 and 90 days count them | Deleted |
+| The address of a friend who got a gift (1.2) | 90 days after the box arrived | Taken out of the order, except the state and the ZIP |
+| Keys that keep a call from counting twice (`idempotency_key`) | 30 days | Deleted |
+| Messages waiting and sent (`outbox`, `message_sent`) | 90 days | Deleted. That one was sent stays in the history of the order |
+| Photos of a problem | 12 months after it is solved. A safety report: 7 years | Deleted |
+| Questions to us | 24 months | Deleted |
+| Who looked at a listing (`listing_event`) | 13 months, with a key that changes every day | Added up by day |
+| License files | While the shop sells, and 3 years more | Deleted |
+| Receipts and costs of an owner | 7 years (`receipt.keep_until`), or until the owner deletes them | Deleted |
+| A deleted account | Gone at once: sign-ins, taste, shelf, notes, follows, points, saved cards and addresses. If an order is still open, its name, email and address stay until 14 days after the last one, so that it arrives and a problem can be solved | Then they go too, and 5.23 is the last email. Order amounts stay, without a name |
+| The phone number for a safety call (`problem_report.call_phone`, 3.31) | Until we have called | Taken out: the database refuses to close the report while it is there |
+| A sign-in: device and city (Better Auth) | While it lasts, and 90 days more. 5.25 compares a new one with them | Deleted |
+| The code made from a card and an address (`promo_redemption`) | 24 months after the order | Taken out. The first-order discount then goes by the account only |
+| The phone that gets our notices (`device`) | Until somebody signs out there, or 60 days without use | Deleted |
+| The customers a shop told us about (`own_customer`) | While the shop sells here, or until it deletes them | Deleted |
+| What our servers write down: logs and error reports | 30 days, and never with a name, an email, an address or a key (ARCHITECTURE.md, “Logs and error reports”) | Deleted |
+| What we did in the admin pages (`audit_log`) | 3 years | Deleted |
+
+## 6. Limits against misuse (proposed)
+
+Counted by address on the network, by email and by account. Over the limit the answer is “Please wait a few minutes”, never a hint whether an account exists.
+
+| What | Limit |
+| --- | --- |
+| Ask for a sign-in code | 5 an hour for one email, 20 an hour from one address |
+| Type a code | 5 tries for one code |
+| Ask for a claim code by email or phone | 3 a day for one listing, 5 a day for one person. Phone calls only from 8 am to 8 pm |
+| Look for an order without an account | 5 an hour. The answer is always “If there is one, we sent it” |
+| Pay: cards that were refused | 5 for one checkout, 10 an hour from one address. Then Stripe's own check |
+| “Tell me when”, following, waitlists | 20 a day from one address. The first email says what will come, and has a button to forget it |
+| The receipt once more, a gift to a friend's email | 3 a day for one payment, 5 a day for one account |
+| Report a problem on a page, report a concern | 5 a day from one address. By phone: no limit |
+| “Stop these emails” | None. It always works |
+| Photos and files | 10 MB each, 6 for a report, only pictures and PDF, looked through before anybody opens them |
+| An import of coffees | 3 an hour for one shop, 500 products each |
+| Everything else | 300 calls a minute from one address, 60 that change something |
