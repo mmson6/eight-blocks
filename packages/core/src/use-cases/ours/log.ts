@@ -28,6 +28,8 @@ export type OurAct =
   // Orders and people
   | "refunded"
   | "report_decided"
+  | "disagreement_settled"
+  | "called"
   | "batch_told"
   | "batch_reopened"
   | "batch_closed"

@@ -88,6 +88,8 @@ const recordOf = (d: Selectable<DB["bank_dispute"]>): DisputeRecord => ({
   amount: d.amount_cents,
   moved: d.moved_cents,
   respondBy: d.respond_by,
+  answeredAt: d.answered_at,
+  costOn: d.cost_on,
 });
 
 export function disputeStore(trx: Scoped): Disputes {
@@ -176,6 +178,7 @@ export function disputeStore(trx: Scoped): Disputes {
           .selectFrom("bank_dispute")
           .selectAll()
           .where("status", "=", "open")
+          .where("answered_at", "is", null)
           .where("respond_by", "<=", moment)
           .orderBy("respond_by")
           .execute();

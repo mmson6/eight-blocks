@@ -8,10 +8,12 @@ import {
   NotFound,
   type OrderRecord,
   OUR_TIME_ZONE,
+  type PlainDate,
   type ProblemKind,
   payoutDay,
   type ReportStatus,
   type Secrets,
+  townsToLookUp,
 } from "@hereabouts/core";
 import { type RawBuilder, sql } from "kysely";
 import { type Scoped, withActor } from "../actor";
@@ -72,7 +74,7 @@ const NOT_OVER = sql`('open', 'second_look', 'calling', 'waits_for_shop', 'waits
 
 /** A paid order with its promise, and when the promise was kept: ready on the shelf, or with the mail. */
 export const PROMISES = sql`(
-  select o.id, o.roastery_id, o.number, o.status, o.placed_at,
+  select o.id, o.roastery_id, o.number, o.status, o.fulfillment, o.placed_at,
          case when o.fulfillment = 'pickup' then rr.pickup_from
               else (o.leaves_on + 1)::timestamp at time zone r.timezone end as due,
          e.at as kept_at,
@@ -221,7 +223,7 @@ export function makeOursDayPages({ database, clock, secrets }: OursPageDeps) {
       )),
       ...(await some(
         "late_order",
-        sql`select p.number as ref, r.name, p.number, p.status as what, p.due as since, p.kept_at as until,
+        sql`select p.number as ref, r.name, p.number, p.fulfillment as what, p.due as since, p.kept_at as until,
               r.timezone as "timeZone"
             from ${PROMISES} p join roastery r on r.id = p.roastery_id
             where p.due < ${at} and p.due > ${new Date(at.getTime() - 14 * DAY)}
@@ -285,6 +287,12 @@ export function makeOursDayPages({ database, clock, secrets }: OursPageDeps) {
             from carrier_claim where sent_at is null and can_send_from <= ${today} and send_until >= ${today}
             having count(*) > 0`,
       )),
+      ...(await townsNobodyLookedUp(trx, today)).map((what) => ({
+        ...empty,
+        kind: "tax_towns" as const,
+        ref: "cities",
+        what,
+      })),
       ...(await some(
         "look",
         sql`select r.slug as ref, r.name, a.granted_at as since, a.until_at as until, r.timezone as "timeZone"
@@ -292,6 +300,13 @@ export function makeOursDayPages({ database, clock, secrets }: OursPageDeps) {
             where a.revoked_at is null and a.until_at > ${at} order by a.granted_at`,
       )),
     ];
+  }
+
+  /** One line for all of them: "Chicago and Evanston". Without a rate a shop there cannot open or file. */
+  async function townsNobodyLookedUp(trx: Scoped, today: PlainDate): Promise<string[]> {
+    const { open, rates } = await makeTx(trx, { kind: "system" }, clock, secrets).reminders.towns();
+    const towns = townsToLookUp(rates, open, today).map((t) => t.town);
+    return towns.length > 0 ? [towns.sort().join(", ")] : [];
   }
 
   return {

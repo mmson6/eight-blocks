@@ -14,6 +14,11 @@ export const color = {
   errorTint: "#FBEEEB",
   warning: "#7A4E00",
   warningTint: "#FBF3E0",
+  // On the dark side of our own pages.
+  onInk: "#FFFFFF",
+  onInkMuted: "#A9B0B7",
+  onInkLine: "#3A4047",
+  onInkAccent: "#8DBBEE",
 } as const;
 
 /** A place a roastery sells at keeps its color in every chart, and the color means nothing else. */

@@ -1,4 +1,4 @@
-import type { Entry } from "../books/entries";
+import type { Entry, EntryKind } from "../books/entries";
 import type { OpenRoast } from "../orders/bag";
 import type { ChoiceKind, ChoiceOption } from "../orders/choices";
 import type { OrderEventKind, OrderNow, OrderStatus } from "../orders/transitions";
@@ -33,9 +33,12 @@ import type { OpenChoice } from "./orders/choose";
 import type { RefundReason } from "./orders/money-back";
 import type { NotAgainBecause } from "./orders/more";
 import type { PostageBecause, RoastRecord } from "./orders/moving";
+import type { OurBoxes } from "./ours/boxes";
+import type { OurDisputes } from "./ours/disputes";
 import type { OurLetters } from "./ours/letters";
 import type { OurLog } from "./ours/log";
 import type { OurCustomers } from "./ours/people";
+import type { OurProblems } from "./ours/problems";
 import type { OurStaff } from "./ours/staff";
 import type { PricedOrder, ShopWish } from "./price-bag";
 import type { NewReport, ReportRecord, ReportStatus } from "./problems/report";
@@ -112,6 +115,9 @@ export interface Tx {
   readonly ourStaff: OurStaff;
   readonly ourCustomers: OurCustomers;
   readonly ourLetters: OurLetters;
+  readonly ourProblems: OurProblems;
+  readonly ourDisputes: OurDisputes;
+  readonly ourBoxes: OurBoxes;
   readonly outbox: Outbox;
 }
 
@@ -261,7 +267,12 @@ export interface OrderRecord extends OrderNow {
   readonly isTest: boolean;
   readonly placedAt: Date | null;
   readonly releasedAt: Date | null;
-  readonly newBag: { readonly forOrderId: string; readonly on: "roastery" | "platform" } | null;
+  readonly newBag: {
+    readonly forOrderId: string;
+    readonly on: "roastery" | "platform";
+    /** null: it came after a stopped roast. */
+    readonly reportId: string | null;
+  } | null;
   /** Who pays its next label. null: whoever paid the postage, or a shop that ships for free. */
   readonly labelOn: "roastery" | "platform" | null;
   readonly items: readonly OrderItem[];
@@ -637,6 +648,12 @@ export interface Books {
       readonly at: Date;
     },
   ): Promise<void>;
+  /** What was booked about one thing at the payment company, or for one order. The oldest first. */
+  entries(o: {
+    readonly ref?: string;
+    readonly orderId?: string;
+    readonly kinds: readonly EntryKind[];
+  }): Promise<Entry[]>;
 }
 
 /** What one of us, or a rule, turns off on a bad day (Web 10.22). */
@@ -673,6 +690,7 @@ export type Message =
   /** A shop begins to ship, or it moved. What does a box cost from there? */
   | { readonly kind: "postage"; readonly about: { readonly shopId: string } }
   /** Somebody deleted their account. Their cards at the payment company go, too. */
+  | { readonly kind: "dispute"; readonly about: { readonly disputeId: string } }
   | { readonly kind: "forget_cards"; readonly about: { readonly holder: string } }
   /** Somebody wrote to a shop's address for invoices (Web 17.3). */
   | { readonly kind: "letter"; readonly about: { readonly letterId: string; readonly shopId: string } }

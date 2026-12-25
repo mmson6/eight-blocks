@@ -208,6 +208,8 @@ export interface BatchStopTable {
   authority_told_at: Date | null;
   reopened_at: Date | null;
   closed_by: string | null;
+  closed_at: Date | null;
+  cause: string | null;
 }
 
 export interface BatchStopOrderTable {
@@ -1363,6 +1365,8 @@ export interface ProblemReportTable {
   shop_settled_at: Date | null;
   shop_was_right: boolean | null;
   shop_settled_text: string | null;
+  shop_settled_by: string | null;
+  shop_settled_cents: number | null;
 }
 
 export interface ProductTable {

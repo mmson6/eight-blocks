@@ -75,7 +75,7 @@ export const OurNeed = z.object({
   /** Of a shop, a listing or a person. */
   name: z.string().nullable(),
   number: z.string().nullable(),
-  /** The kind of problem, the field, the step that is late. */
+  /** The kind of problem, the field of a page, "pickup" or "shipping". */
   what: z.string().nullable(),
   cents: Cents.nullable(),
   count: z.number().nullable(),
@@ -93,6 +93,7 @@ export const getOurDay = endpoint({
   door: "us",
   what: "How the day goes, and what needs one of us.",
   answer: z.object({
+    now: Moment,
     today: Day,
     timeZone: z.string(),
     orders: z.object({ today: z.number(), week: z.number() }),
@@ -449,7 +450,13 @@ export const listLetters = endpoint({
   door: "us",
   what: "What people wrote to us, the one that waits longest first. `done`: what is answered, the newest first.",
   query: z.object({ done: z.enum(["1"]).optional() }),
-  answer: z.object({ today: Day, timeZone: z.string(), open: z.number(), letters: z.array(Letter) }),
+  answer: z.object({
+    now: Moment,
+    today: Day,
+    timeZone: z.string(),
+    open: z.number(),
+    letters: z.array(Letter),
+  }),
 });
 export type Letters = z.infer<typeof listLetters.answer>;
 

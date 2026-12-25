@@ -328,6 +328,8 @@ export const makeReportProblem =
           const reportId = await write("approved");
           await solved(reportId, wants === "refund" ? "refund" : "new_bag");
           if (kind === "damaged_box") await askTheMail(tx, order, "damaged", now);
+          // A box that the mail never saw is not lost there. It never left the shop.
+          if (kind === "late" && decision.pays === "platform") await askTheMail(tx, order, "lost", now);
           await tellShop(reportId);
           return { reportId, next: "solved" };
         }

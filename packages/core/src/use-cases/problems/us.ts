@@ -1,4 +1,4 @@
-import type { Payer } from "../../problems/handling";
+import { HANDLING, type Payer } from "../../problems/handling";
 import { Refused } from "../../shared/refused";
 import { SYSTEM } from "../../shared/who";
 import type { By } from "../tx";
@@ -25,7 +25,16 @@ export const makeDecideReport =
       const answer = o.answer?.trim() || null;
       if (o.does === "no" && !answer) throw new Refused("invalid_request", { field: "answer" });
       const status = o.does === "no" ? "declined" : "approved";
-      await tx.problems.decide(reportId, { status, by, costOn: o.pays, answer, at: now });
+      // Taste, and anything about a card, is ours. A shop does not even hear of it.
+      const pays = HANDLING[report.kind].roasterySees === "all" ? o.pays : "platform";
+      await tx.problems.decide(reportId, { status, by, costOn: pays, answer, at: now });
+      await tx.ourLog.write({
+        by,
+        what: "report_decided",
+        about: { kind: "order", id: order.number },
+        after: { does: o.does, kind: report.kind, ...(o.does === "no" ? {} : { pays }) },
+        at: now,
+      });
       const system: By = { kind: "system" };
       const mail = (email: string) =>
         tx.outbox.add({
@@ -49,7 +58,7 @@ export const makeDecideReport =
         kind: report.kind,
         affected,
         wants: o.does,
-        pays: o.pays,
+        pays,
         by: system,
         signed: by,
         look: report.secondLookAt ? 2 : 1,

@@ -4,8 +4,8 @@ import type { AnswerOf, listRoasters } from "@hereabouts/contracts";
 import { ButtonLink, cx, Muted, SearchBox, Stack, Text, ToolTitle } from "@hereabouts/ui";
 import * as w from "@hereabouts/words";
 import Link from "next/link";
-import { useRouter } from "next/navigation";
-import { useEffect, useState } from "react";
+import { useState } from "react";
+import { useTyped } from "../browser/use-typed";
 import { paths } from "../paths";
 import { PlaceMap } from "./map";
 import { RoasterRows } from "./rows";
@@ -30,22 +30,14 @@ export function RoasterList({
   /** On a phone: the map instead of the list. */
   readonly onMap: boolean;
 }) {
-  const router = useRouter();
   const { slug: market, today, name: city } = page.market;
-  const [typed, setTyped] = useState(filter.q ?? "");
   const [chosen, setChosen] = useState<string | null>(
     () => page.pins.find((p) => p.open)?.slug ?? page.pins[0]?.slug ?? null,
   );
   const go = (change: Filter & { readonly show?: string; readonly view?: string | undefined }) =>
     paths.roasters(market, { ...filter, view: onMap ? "map" : undefined, ...change });
 
-  // biome-ignore lint/correctness/useExhaustiveDependencies: only what is typed starts a search
-  useEffect(() => {
-    const words = typed.trim();
-    if (words === (filter.q ?? "")) return;
-    const wait = setTimeout(() => router.replace(go({ q: words || undefined }), { scroll: false }), 250);
-    return () => clearTimeout(wait);
-  }, [typed]);
+  const { typed, setTyped } = useTyped(filter.q ?? "", (words) => go({ q: words || undefined }));
 
   const chips: [string, boolean, Filter][] = [
     ["All", !filter.open && !filter.pickup, { open: undefined, pickup: undefined }],

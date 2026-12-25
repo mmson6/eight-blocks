@@ -1,4 +1,11 @@
-import { ACCOUNTS_OF_A_SHOP, type Account, type Books, type Outbox } from "@hereabouts/core";
+import {
+  ACCOUNTS_OF_A_SHOP,
+  type Account,
+  type Books,
+  cents,
+  type EntryKind,
+  type Outbox,
+} from "@hereabouts/core";
 import { sql } from "kysely";
 import type { Scoped } from "../actor";
 import { asSystem } from "../roles";
@@ -61,6 +68,22 @@ export function bookStore(trx: Scoped): Books {
           });
         }
         await trx.insertInto("posting").values(lines).execute();
+      }),
+
+    entries: ({ ref, orderId, kinds }) =>
+      asSystem(trx, async () => {
+        if (!ref && !orderId) throw new Error("Entries of what?");
+        const { rows } = await sql<{ kind: EntryKind; lines: { account: Account; amount: number }[] }>`
+          select j.kind, json_agg(json_build_object('account', a.code, 'amount', p.amount_cents) order by p.id) as lines
+          from journal_entry j join posting p on p.journal_entry_id = j.id join account a on a.id = p.account_id
+          where j.kind = any (${[...kinds]})
+            and (${ref ?? null}::text is null or j.ref = ${ref ?? null})
+            and (${orderId ?? null}::uuid is null or j.order_id = ${orderId ?? null}::uuid)
+          group by j.id order by j.occurred_at, j.id`.execute(trx);
+        return rows.map((r) => ({
+          kind: r.kind,
+          lines: r.lines.map((l) => ({ account: l.account, amount: cents(l.amount) })),
+        }));
       }),
   };
 }

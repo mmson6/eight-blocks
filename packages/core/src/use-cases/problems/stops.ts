@@ -63,7 +63,7 @@ export async function stopBatch(tx: Tx, o: NewStop): Promise<StopRecord> {
   return o.by === "rule" ? stop : tellPeople(tx, stop, o.shop, o.message, o.now);
 }
 
-async function tellPeople(
+export async function tellPeople(
   tx: Tx,
   stop: StopRecord,
   shop: MenuShop,
@@ -117,30 +117,16 @@ export const makeStopBatch =
       return { stopId: stop.id, people: (await tx.stops.undecided(stop.id)).length };
     });
 
-/** "Tell 3 people now" (Web 10.25). Who of us pressed it stands in the change log, which the API writes. */
-export const makeTellPeople =
-  ({ unit, clock }: StopDeps) =>
-  (stopId: string, message: string): Promise<void> =>
-    unit.run(SYSTEM, async (tx) => {
-      const now = clock.now();
-      const stop = await tx.stops.get(stopId);
-      if (stop.reopenedAt) throw new Refused("too_late");
-      if (message.trim().length < 3) throw new Refused("invalid_request", { field: "message" });
-      const [shop] = await tx.shopping.shops([stop.shopId]);
-      if (!shop) throw new NotFound("roastery");
-      await tellPeople(tx, stop, shop, message.trim(), now);
-    });
-
-/** "This coffee is fine again" (Web 14.4), or "It was a mistake" (10.25). Bags do not come back by themselves. */
+/** "This coffee is fine again" (Web 14.4). Bags do not come back by themselves. */
 export const makeReopenBatch =
   ({ unit, clock }: StopDeps) =>
-  (who: Who, shopId: string | null, stopId: string): Promise<void> =>
+  (who: Who, shopId: string, stopId: string): Promise<void> =>
     unit.run(who, async (tx) => {
       const stop = await tx.stops.get(stopId);
-      if (shopId !== null && stop.shopId !== shopId) throw new NotFound("stop");
+      if (stop.shopId !== shopId) throw new NotFound("stop");
       if (stop.reopenedAt) return;
-      // Only we can open what nobody should drink.
-      if (shopId !== null && stop.kind === "safety") throw new Refused("not_yours", { why: "safety" });
+      // Only we can open what nobody should drink (`makeOurStops`).
+      if (stop.kind === "safety") throw new Refused("not_yours", { why: "safety" });
       await tx.stops.reopen(stopId, clock.now());
     });
 

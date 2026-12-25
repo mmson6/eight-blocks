@@ -120,7 +120,9 @@ export async function loadOrders(trx: Scoped, now: Date, ids: readonly string[])
         placedAt: o.placed_at,
         releasedAt: o.released_at,
         newBag:
-          o.replaces_order_id && o.new_bag_on ? { forOrderId: o.replaces_order_id, on: o.new_bag_on } : null,
+          o.replaces_order_id && o.new_bag_on
+            ? { forOrderId: o.replaces_order_id, on: o.new_bag_on, reportId: o.replaces_report_id }
+            : null,
         labelOn: o.label_on,
         items: items
           .filter((i) => i.order_id === o.id)

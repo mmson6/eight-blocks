@@ -207,6 +207,8 @@ export const dollars = (amount: number): string =>
 
 /** 250 → "2.5%", 1000 → "10%", 125 → "1.25%" */
 export const percent = (bps: number): string => `${Number((bps / 100).toFixed(2))}%`;
+/** "7.3%": a share that was worked out, not one that was agreed. */
+export const percentShort = (bps: number): string => `${Number((bps / 100).toFixed(1))}%`;
 
 /** "1 bag", "3 bags" */
 export const count = (n: number, one: string, many = `${one}s`): string =>

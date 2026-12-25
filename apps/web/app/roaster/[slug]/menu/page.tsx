@@ -33,9 +33,7 @@ export default async function Page({ params }: ShopParams) {
                   value={line.count ? <strong className="t--accent">{line.count}</strong> : undefined}
                 />
               ))}
-              {group.name === "You" ? (
-                <Line title="Help" sub="Write to us, or call" to={paths.shop(slug, "help")} />
-              ) : null}
+              {group.name === "You" ? <Line title="Help" sub="Write to us, or call" to={paths.help} /> : null}
               {group.name === "You" && work.others ? (
                 <Line title="Another shop" sub="You work in more than one" to="/roaster" />
               ) : null}

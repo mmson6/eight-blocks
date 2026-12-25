@@ -17,6 +17,10 @@ export interface DisputeRecord {
   readonly amount: number;
   readonly moved: number;
   readonly respondBy: Date | null;
+  /** One of us has answered it, or accepted it. */
+  readonly answeredAt: Date | null;
+  /** After a lost one: who carries it. null: nobody has said. */
+  readonly costOn: "roastery" | "platform" | null;
 }
 
 export interface Disputes {
@@ -35,7 +39,7 @@ export interface Disputes {
   }): Promise<DisputeRecord>;
   /** What the bank says now. */
   now(id: string, state: DisputeState, at: Date): Promise<void>;
-  /** Open ones that the bank wants to hear about before this moment. */
+  /** Open ones that nobody has answered, and that the bank wants to hear about before this moment. */
   dueBefore(moment: Date): Promise<DisputeRecord[]>;
 }
 
@@ -76,7 +80,12 @@ export const makeDisputeNews =
             about: { orderId, disputeId: dispute.id },
           });
         }
-      } else if (before.status !== state.status && (state.status === "won" || state.status === "lost")) {
+      } else if (
+        // What we accepted ourselves is no news.
+        before.status !== "accepted" &&
+        before.status !== state.status &&
+        (state.status === "won" || state.status === "lost")
+      ) {
         await tx.outbox.add({
           kind: "alarm",
           about: { what: "dispute_over", id: dispute.id, how: state.status },

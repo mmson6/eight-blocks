@@ -64,6 +64,8 @@ export async function giveMoneyBack(tx: Tx, o: MoneyBack): Promise<GivenBack> {
   const postageToo = o.postageToo && (!o.order.newBag || coffee === left);
   const today = localTime(now, paid.shop.timeZone).day;
   const statementBy = addDays(today, BANK_DAYS);
+  // Somebody did not want the new bag after all. Its money still belongs to the report that brought it.
+  const reportId = o.reportId ?? o.order.newBag?.reportId ?? null;
   const ids: string[] = [];
   let amount = 0;
 
@@ -93,7 +95,7 @@ export async function giveMoneyBack(tx: Tx, o: MoneyBack): Promise<GivenBack> {
         statementBy,
         by: o.by,
         at: now,
-        reportId: o.reportId ?? null,
+        reportId,
         postagePaymentId: null,
         look: o.look ?? 1,
       });

@@ -52,7 +52,7 @@ export async function AccountPage({
               <small>Your shop</small>
             </Link>
           ))}
-          {me.us ? <Link href={paths.admin}>Admin</Link> : null}
+          {me.us ? <Link href={paths.admin()}>Admin</Link> : null}
           <SignOutLine />
         </nav>
         <div className="account__main">

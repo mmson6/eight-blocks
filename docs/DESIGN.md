@@ -29,6 +29,7 @@ White ground, one blue, lots of space, large photographs, few words. The benchma
 | `color.on-accent` | `#FFFFFF` | Text on accent |
 | `color.error`, `color.error-tint` | `#A8321F`, `#FBEEEB` | Something failed |
 | `color.warning`, `color.warning-tint` | `#7A4E00`, `#FBF3E0` | Something needs a look |
+| `color.on-ink`, `-muted`, `-line`, `-accent` | `#FFFFFF`, `#A9B0B7`, `#3A4047`, `#8DBBEE` | Words, quiet words, lines and counts on the dark side of our own pages. Nowhere else |
 
 Contrast is tested in `packages/ui`: white on the accent is 5.17:1, and accent, ink, muted, error and warning text pass 4.5:1 on white and on the surface color.
 

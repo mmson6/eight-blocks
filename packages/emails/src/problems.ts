@@ -314,6 +314,39 @@ export function shopProblem(
   };
 }
 
+/** 5.82. After "I disagree": one of us has read both sides. */
+export function bothSidesRead(
+  o: OrderInMail,
+  d: {
+    readonly shopWasRight: boolean;
+    readonly text: string;
+    /** What comes back to the shop. */
+    readonly backCents: number;
+    /** The next day on which money leaves. */
+    readonly payoutOn: string;
+    readonly customerGot: "new_bag" | "refund" | null;
+    readonly url: string;
+  },
+): Mail {
+  const who = w.firstName(o.name);
+  const keeps = d.customerGot
+    ? ` ${who} keeps the ${d.customerGot === "new_bag" ? "new bag" : "money"} either way.`
+    : "";
+  return {
+    subject: d.shopWasRight ? `You were right about ${o.number}` : `${o.number}: we stay with our decision`,
+    blocks: [
+      { title: d.shopWasRight ? "You were right." : "We stay with our decision." },
+      { text: `We read both sides of ${o.number} again. ${d.text}` },
+      {
+        text: d.shopWasRight
+          ? `${d.backCents > 0 ? `${w.usd(d.backCents)} goes back to you with the payout of ${w.day(d.payoutOn, o.today)}.` : "It costs you nothing."}${keeps}`
+          : `What we took stays as it is.${keeps}`,
+      },
+      { button: "See it", to: d.url },
+    ],
+  };
+}
+
 /** 5.57 */
 export function shopQuestion(
   o: OrderInMail,

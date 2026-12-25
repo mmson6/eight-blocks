@@ -333,7 +333,11 @@ describe.skipIf(!adminUrl)("a problem", () => {
     // The bag that is still in the shop does not leave it.
     await expect(stage.given.handOver({ number: waiting.number })).rejects.toThrow();
 
-    await stage.app.tellPeople(stop.id, "Something went wrong in this batch. Please do not drink it.");
+    await stage.app.ourStops.tell(
+      { email: "mike@hereabouts.example" },
+      stop.id,
+      "Something went wrong in this batch. Please do not drink it.",
+    );
     await stage.settle();
     expect(await stage.mailsTo(lee.email)).toContain("do_not_drink");
     expect(await stage.browser().call(getStop, { params: { id: stop.id } })).toMatchObject({ people: 2 });

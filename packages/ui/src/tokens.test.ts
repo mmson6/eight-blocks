@@ -30,6 +30,12 @@ describe("design tokens", () => {
     }
   });
 
+  it("text on the dark side of our own pages passes 4.5:1", () => {
+    for (const text of [color.onInk, color.onInkMuted, color.onInkAccent]) {
+      expect(contrastRatio(text, color.ink), text).toBeGreaterThanOrEqual(4.5);
+    }
+  });
+
   // A colored bar is not text: 3:1 against the page is the rule for something that carries meaning.
   it("the four places can be seen on white", () => {
     for (const [place, hex] of Object.entries(placeColor)) {

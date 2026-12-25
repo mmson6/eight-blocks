@@ -15,6 +15,21 @@ export class GivenUs extends GivenShop {
     return r.id;
   }
 
+  /** Somebody new on our staff list, without a passkey yet. */
+  async hired({ email, name }: { email: string; name: string }) {
+    await this.deps.world.db
+      .insertInto("our_staff")
+      .values({
+        email,
+        name,
+        can: "answer_customers",
+        added_by: US.email,
+        added_at: this.deps.outside.clock.now(),
+      })
+      .execute();
+    return {};
+  }
+
   /** We looked at the newest license of a shop. */
   async paper({
     shop,

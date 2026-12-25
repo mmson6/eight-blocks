@@ -74,7 +74,11 @@ export class Given {
   ) {
     return this.ask("until", { number, status });
   }
-  async signedIn(context: BrowserContext, url: string, who: { email?: string; name?: string } = {}) {
+  async signedIn(
+    context: BrowserContext,
+    url: string,
+    who: { email?: string; name?: string; passkey?: boolean } = {},
+  ) {
     const { person, cookies } = await this.ask<{
       person: { id: string; email: string; name: string };
       cookies: { name: string; value: string }[];

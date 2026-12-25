@@ -7,6 +7,7 @@ import { makeMoneyPages } from "./money";
 import { makeNumbersPages } from "./numbers";
 import { makeOrderPages } from "./orders";
 import { makeOursDayPages } from "./ours-day";
+import { makeOursProblemPages } from "./ours-problems";
 import { makeShelfPages } from "./shelf";
 import { makeShopPages } from "./shop";
 import { makeShopToolPages } from "./shop-tools";
@@ -40,6 +41,7 @@ export function makePages({ database, clock, secrets, config }: PageDeps) {
     joining: makeJoiningPages({ database, clock, secrets }),
     numbers: makeNumbersPages({ database }),
     ours: makeOursDayPages({ database, clock, secrets }),
+    oursProblems: makeOursProblemPages({ database, clock, secrets }),
   };
 }
 export type Pages = ReturnType<typeof makePages>;

@@ -67,6 +67,46 @@ const shopProblem: WriteMail = async (context, about) => {
   }));
 };
 
+/** One of us has read both sides after a shop did not agree. */
+const bothSidesRead: WriteMail = async (context, about) => {
+  const { trx, now } = context;
+  const order = await oneOrder(context, about.orderId);
+  const r = await trx
+    .selectFrom("problem_report")
+    .select(["id", "shop_was_right", "shop_settled_text", "shop_settled_cents", "wants"])
+    .where("id", "=", about.reportId ?? "")
+    .where("shop_settled_at", "is not", null)
+    .executeTakeFirst();
+  if (!order || !r) return [];
+  const bag = await trx
+    .selectFrom("orders")
+    .select("id")
+    .where("replaces_report_id", "=", r.id)
+    .where("status", "!=", "cancelled")
+    .executeTakeFirst();
+  const back = await trx
+    .selectFrom("refund")
+    .select("id")
+    .where("problem_report_id", "=", r.id)
+    .where("status", "!=", "failed")
+    .executeTakeFirst();
+  const people = await shopPeople(trx, order.shopId, "problem", TEAM);
+  return people.map((p) => ({
+    to: p.email,
+    key: `both_sides_read:${r.id}`,
+    orderId: order.id,
+    timeZone: order.timeZone,
+    mail: mails.bothSidesRead(inMail(order, context), {
+      shopWasRight: r.shop_was_right === true,
+      text: r.shop_settled_text ?? "",
+      backCents: r.shop_settled_cents ?? 0,
+      payoutOn: payoutDay(localTime(now, order.timeZone).day),
+      customerGot: bag ? "new_bag" : back ? "refund" : null,
+      url: shopUrl(context, order.shopSlug, `/problems/${r.id}`),
+    }),
+  }));
+};
+
 const shopQuestion: WriteMail = async (context, about) => {
   const { trx } = context;
   const q = await trx
@@ -265,6 +305,7 @@ export const shopMails = {
   store_changed: storeChanged,
   orders_paused: ordersPaused,
   shop_problem: shopProblem,
+  both_sides_read: bothSidesRead,
   shop_question: shopQuestion,
   nobody_came: nobodyCame,
   did_you_roast: didYouRoast,

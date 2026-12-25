@@ -101,7 +101,7 @@ describe.skipIf(!adminUrl)("our own pages, the day", () => {
     expect(day.needs).toMatchObject([
       { kind: "report", number, what: "missing_bag", count: 1 },
       // Dana’s box is roasted since Friday, and the mail has not seen it.
-      { kind: "late_order", name: "Cedar & Sons Coffee", what: "roasted" },
+      { kind: "late_order", name: "Cedar & Sons Coffee", what: "shipping" },
     ]);
     expect(day.late).toEqual({ late: 1, of: 3 });
     expect(day.running.payouts.on).toBe(true);
@@ -317,17 +317,17 @@ describe.skipIf(!adminUrl)("our own pages, the day", () => {
     ]);
     const talk = { kind: "talk" as const, id: letters[0]?.id ?? "" };
     const ready = await jamie.call(saveAnswer, {
-      body: { about: "Where is my order?", body: "It is ready on Wednesday." },
+      body: { about: "Can I come earlier?", body: "It is ready on Wednesday." },
     });
     const opened = await jamie.call(getLetter, { params: talk });
     expect(opened.knows).toMatchObject([{ number, shop: "Blue Door Roasters", status: "placed" }]);
-    expect(opened.answers).toHaveLength(1);
+    expect(opened.answers.map((a) => a.about)).toContain("Can I come earlier?");
     await jamie.call(answerLetter, {
       params: { id: talk.id },
       body: { body: "Hi Dana, it is ready on Wednesday from 10:00 am.", from: ready.id },
     });
     expect(await stage.mailsTo(dana.email)).toContain("our_answer");
-    expect((await jamie.call(listAnswers, {})).answers).toMatchObject([{ used: 1 }]);
+    expect((await jamie.call(listAnswers, {})).answers[0]).toMatchObject({ id: ready.id, used: 1 });
     expect((await jamie.ask(saveAnswer, { body: { about: "Where is my order?", body: "Twice" } })).code).toBe(
       "changed_meanwhile",
     );

@@ -66,6 +66,9 @@ function coffeeOf(order: OrderRecord, bags: HandRefund["bags"]): Cents {
 async function look(tx: Tx, order: OrderRecord, o: HandRefund): Promise<HandRefundLook> {
   // A new bag was free. The money is at the first order.
   if (order.newBag) throw new Refused("too_late", { why: "was_free" });
+  // The bank took the money already, or is about to decide. Twice would be too much.
+  if (await tx.ourDisputes.isWithBank(order.checkoutId))
+    throw new Refused("too_late", { why: "with_the_bank" });
   const m = MEANING[o.why];
   const before = await tx.refunds.given(order.id);
   const left = order.coffee - before.coffee;

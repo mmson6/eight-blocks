@@ -101,6 +101,9 @@ export function makeWorker(app: App, log: WorkerLog): Worker {
         const result = await app.sendMail(String(payload.email), about);
         return result === "sent" ? null : result.waitUntil;
       }
+      case "dispute":
+        await app.sendDispute(about.disputeId ?? "");
+        return null;
       case "refund":
         await app.sendRefund(about.refundId ?? "");
         return null;

@@ -59,6 +59,7 @@ export function oursDayRoutes(open: Open, app: App) {
     // In development and on the stage a stand-in answers for each of them.
     const real = config.env === "production";
     return {
+      now: iso(app.clock.now()),
       today: d.today,
       timeZone: d.timeZone,
       orders: d.orders,
@@ -209,7 +210,7 @@ export function oursDayRoutes(open: Open, app: App) {
   });
   open(listLetters, async ({ query }) => {
     const found = await ours.letters(query.done === "1");
-    return { ...found, letters: found.letters.map(letter) };
+    return { ...found, now: iso(app.clock.now()), letters: found.letters.map(letter) };
   });
   open(getLetter, async ({ params }) => {
     const l = await ours.letter(params.kind, params.id);

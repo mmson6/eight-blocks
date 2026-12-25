@@ -15,10 +15,10 @@ import {
   Table,
 } from "@hereabouts/ui";
 import Link from "next/link";
-import { useRouter } from "next/navigation";
-import { useEffect, useRef, useState } from "react";
+import { useState } from "react";
 import { askApi } from "../browser/api";
 import { useCall, Wrong } from "../browser/use-call";
+import { useTyped } from "../browser/use-typed";
 import { paths } from "../paths";
 import { standOf } from "./line-words";
 
@@ -49,18 +49,9 @@ export function OrdersPage({
   readonly first: readonly WorkLine[];
   readonly next: string | null;
 }) {
-  const router = useRouter();
-  const [typed, setTyped] = useState(q);
-  const asked = useRef(q);
-  useEffect(() => {
-    const words = typed.trim();
-    if (words === asked.current) return;
-    const wait = setTimeout(() => {
-      asked.current = words;
-      router.replace(paths.shop(shop, "orders", words ? { q: words } : { show }), { scroll: false });
-    }, 250);
-    return () => clearTimeout(wait);
-  }, [typed, shop, show, router]);
+  const { typed, setTyped, clear } = useTyped(q, (words) =>
+    paths.shop(shop, "orders", words ? { q: words } : { show }),
+  );
 
   // What was loaded after the first page. A new list starts without it.
   const [more, setMore] = useState<{
@@ -93,7 +84,7 @@ export function OrdersPage({
             href={paths.shop(shop, "orders", kind === "open" ? {} : { show: kind })}
             aria-current={!q && kind === show ? "page" : undefined}
             className={`btn btn--small ${!q && kind === show ? "btn--chosen" : "btn--chip"}`}
-            onClick={() => setTyped("")}
+            onClick={clear}
           >
             {name}
             {counts[kind] === undefined ? "" : ` · ${counts[kind]}`}

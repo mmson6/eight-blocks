@@ -364,11 +364,14 @@ export class GivenShop extends Given {
     wants,
     note,
     answers,
+    phone,
     bags = 1,
   }: {
     number: string;
     kind: ProblemKind;
     wants?: "new_bag" | "refund";
+    /** Needed when nobody should drink it: one of us calls. */
+    phone?: string;
     bags?: number;
     note?: string;
     answers?: Record<string, string>;
@@ -388,7 +391,7 @@ export class GivenShop extends Given {
       note: note ?? null,
       uploads: [],
       answers: answers ?? {},
-      phone: null,
+      phone: phone ?? null,
     });
     await this.deps.settle();
     return answer;

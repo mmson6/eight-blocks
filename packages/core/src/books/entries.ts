@@ -198,6 +198,42 @@ export function disputeOnShop(
   };
 }
 
+/** What a refund took from a shop, and what we had given up for it. */
+const TAKEN_FROM_THE_SHOP: readonly Account[] = [
+  "roastery_payable",
+  "sales_tax_for_shops",
+  "sales_tax_payable",
+  "commission_revenue",
+  "processing_fees",
+];
+
+/**
+ * One of us read both sides, and the shop was right (docs/PROBLEMS.md, part 5). What the refunds and labels of this
+ * problem took from it comes back, our commission stays with us, and we carry the rest. The customer notices nothing.
+ */
+export function onUsInstead(taken: readonly Entry[]): Entry {
+  const sums: Partial<Record<Account, number>> = {};
+  const add = (account: Account, amount: number) => {
+    sums[account] = (sums[account] ?? 0) + amount;
+  };
+  for (const { kind, lines } of taken) {
+    for (const l of lines) {
+      if (!TAKEN_FROM_THE_SHOP.includes(l.account)) continue;
+      add(l.account, -l.amount);
+      add(kind === "refund" ? "refund_expense" : "postage_difference", l.amount);
+    }
+  }
+  return entry("correction", sums);
+}
+
+/** A new bag that the shop had given for free. Now we buy it from the shop, at its full price. */
+export const newBagOnUs = (price: Cents, commissionBack: Cents): Entry =>
+  entry("correction", {
+    refund_expense: price,
+    commission_revenue: -commissionBack,
+    roastery_payable: commissionBack - price,
+  });
+
 /** Our own money, from the payment company to our bank. */
 export const wentToOurBank = (amount: Cents): Entry =>
   entry("to_our_bank", { our_bank: amount, stripe_clearing: -amount });
