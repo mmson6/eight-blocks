@@ -1,3 +1,4 @@
+import { createHmac } from "node:crypto";
 import { NotSigned } from "@hereabouts/core";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { makeResendLetters } from "./resend-letters";
@@ -31,6 +32,35 @@ describe("a message from the mail company", () => {
     await no(box(), EXAMPLE.body, { ...EXAMPLE, id: "msg_other" });
     await no(box(EXAMPLE.secret, 301), EXAMPLE.body);
     await no(box(), EXAMPLE.body, { ...EXAMPLE, at: "soon" });
+  });
+});
+
+describe("what it is about", () => {
+  const news = (event: unknown) => {
+    const body = JSON.stringify(event);
+    const secret = Buffer.from(EXAMPLE.secret.replace("whsec_", ""), "base64");
+    const signed = createHmac("sha256", secret)
+      .update(`${EXAMPLE.id}.${EXAMPLE.at}.${body}`)
+      .digest("base64");
+    return box().readNews(body, { ...EXAMPLE, signature: `v1,${signed}` });
+  };
+  const data = { email_id: "56761188", to: ["Blue Door <blue-door@costs.example>"] };
+  it("knows a letter, also a hidden copy", async () => {
+    expect(
+      await news({ type: "email.received", data: { ...data, received_for: ["x@costs.example"] } }),
+    ).toEqual({
+      kind: "letter",
+      id: "56761188",
+      to: ["blue-door@costs.example", "x@costs.example"],
+    });
+  });
+  it("knows an email that came back, and does not give up on a full mailbox", async () => {
+    const bounced = (type: string) => news({ type: "email.bounced", data: { ...data, bounce: { type } } });
+    expect(await bounced("Permanent")).toEqual({ kind: "came_back", ref: "56761188" });
+    expect(await bounced("Temporary")).toBeNull();
+    expect(await news({ type: "email.suppressed", data })).toEqual({ kind: "came_back", ref: "56761188" });
+    expect(await news({ type: "email.complained", data })).toEqual({ kind: "spam", ref: "56761188" });
+    expect(await news({ type: "email.opened", data })).toBeNull();
   });
 });
 

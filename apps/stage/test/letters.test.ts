@@ -61,15 +61,19 @@ describe.skipIf(!adminUrl)("an invoice by email", () => {
   it("is taken once, whoever tells us how often", async () => {
     const { id } = await stage.given.letter();
     await stage.given.letter({ id });
-    expect(await news({ id, to: ["blue-door@costs.hereabouts.example"] })).toMatchObject({ statusCode: 200 });
+    expect(await news({ kind: "letter", id, to: ["blue-door@costs.hereabouts.example"] })).toMatchObject({
+      statusCode: 200,
+    });
     await stage.settle();
     expect(await receipts()).toHaveLength(1);
   });
 
   it("is taken only from the mail company, and only for a shop that is one", async () => {
     const { id } = await stage.given.letter({ to: "nobody@somewhere.example" });
-    expect((await news({ id, to: ["blue-door@costs.hereabouts.example"] }, "wrong")).statusCode).toBe(403);
-    expect((await news({ type: "something else" })).statusCode).toBe(200);
+    expect(
+      (await news({ kind: "letter", id, to: ["blue-door@costs.hereabouts.example"] }, "wrong")).statusCode,
+    ).toBe(403);
+    expect((await news(null)).statusCode).toBe(200);
     for (const to of ["halsted-street-coffee", "no-such-shop", "'; drop table receipt; --"])
       await stage.given.letter({ to });
     expect(await receipts()).toEqual([]);

@@ -182,6 +182,32 @@ export function feeChanges(d: {
   };
 }
 
+/** 5.32. The bank asks us, and the shop has nothing to do. */
+export function cardDispute(d: {
+  readonly number: string;
+  /** What the bank wants to know: did they get it, or something else. */
+  readonly asksIfTheyGotIt: boolean;
+  readonly get: "pickup" | "shipping";
+  readonly url: string;
+}): Mail {
+  const proof =
+    d.get === "pickup" ? "the time and the name of the pickup" : "what the mail says about the box";
+  return {
+    subject: "A customer disputed a payment with their bank",
+    blocks: [
+      { title: "A payment is disputed." },
+      {
+        text: `${
+          d.asksIfTheyGotIt
+            ? `The bank asks for proof that order ${d.number} ${d.get === "pickup" ? "was picked up" : "arrived"}.`
+            : `The bank asks about the payment for order ${d.number}.`
+        } We send them ${proof}. You do not need to do anything, and your payout does not change.`,
+      },
+      { button: "See the order", to: d.url, quiet: true },
+    ],
+  };
+}
+
 /** 5.31 */
 export function taxFormReady(d: { readonly year: number; readonly url: string }): Mail {
   return {

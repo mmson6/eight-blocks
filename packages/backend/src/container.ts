@@ -35,6 +35,7 @@ import {
   makeAnswerQuestion,
   makeAnswerStoreChange,
   makeAnswerTalk,
+  makeAskAboutDisputes,
   makeAskAboutLateBoxes,
   makeAskDetails,
   makeAskToBeTold,
@@ -63,6 +64,7 @@ import {
   makeClaimForPerson,
   makeCloseChoices,
   makeCloseClaims,
+  makeCloseDays,
   makeCloseQuietReports,
   makeCloseRoasts,
   makeCloseShopQuestions,
@@ -78,6 +80,7 @@ import {
   makeDeleteRecipe,
   makeDeleteSize,
   makeDisagree,
+  makeDisputeNews,
   makeEndHolds,
   makeFetchTheirPicture,
   makeFindOrders,
@@ -105,6 +108,7 @@ import {
   makeLookAtStores,
   makeLookAtWelcome,
   makeLookForWord,
+  makeMailCameBack,
   makeMarkReady,
   makeMe,
   makeMoveRoast,
@@ -392,6 +396,11 @@ const parts = {
   payoutNews: makePayoutNews,
   shopAccountNews: makeShopAccountNews,
 
+  // Our own money: the books against theirs, and disputes at banks
+  closeDays: makeCloseDays,
+  disputeNews: makeDisputeNews,
+  askAboutDisputes: makeAskAboutDisputes,
+
   // The owner's numbers
   lookAtNumbers: lookWith,
   numbersTyping: makeNumbersTyping,
@@ -481,6 +490,7 @@ const parts = {
   tellOrdersOfTheDay: makeTellOrdersOfTheDay,
   tellShops: makeTellShops,
   tellListings: makeTellListings,
+  mailCameBack: makeMailCameBack,
 
   // What the worker needs
   outboxQueue: ({ database }: Pick<Outside, "database">) => makeOutboxQueue(database),

@@ -14,16 +14,20 @@ export interface Letter {
   }[];
 }
 
-/** Mail that comes in (Resend). A message says only that a letter is there. The letter is fetched later. */
+/** What the mail company tells us. */
+export type MailNews =
+  /** Only that a letter is there. It is fetched later. */
+  | { readonly kind: "letter"; readonly id: string; readonly to: readonly string[] }
+  /** An email of ours did not arrive, or somebody called it spam. `ref` is what the company gave us for it. */
+  | { readonly kind: "came_back" | "spam"; readonly ref: string };
+
+/** Mail that comes in, and news about the mail that went out (Resend). */
 export interface LetterBox {
-  /**
-   * Which letter came, and to whom. Throws `NotSigned` if the message is not from the mail company. Null: it is about
-   * something else.
-   */
+  /** Throws `NotSigned` if the message is not from the mail company. Null: it is about something else. */
   readNews(
     body: string,
     signed: { readonly id: string; readonly at: string; readonly signature: string },
-  ): Promise<{ readonly id: string; readonly to: readonly string[] } | null>;
+  ): Promise<MailNews | null>;
   /** Null: it is not there any more. */
   open(letterId: string): Promise<Letter | null>;
   /** Null: gone, or larger than that. */

@@ -1,6 +1,9 @@
+import type { Movement } from "../books/movement";
 import { HelperSilent } from "../ports/helper-silent";
 import {
   type CardSeen,
+  type DisputeProof,
+  type DisputeState,
   NotSigned,
   type PaymentAbout,
   type PaymentGateway,
@@ -51,6 +54,10 @@ export class FakePayments implements PaymentGateway {
   clock: Clock | null = null;
   /** Where a card goes that somebody wants to keep: its token ends with `_keep`. */
   cards: FakeCards | null = null;
+  /** Its list of everything that moved. The payouts of the shops stand in it, too (`FakePayouts`). */
+  readonly moves: Movement[] = [];
+  readonly proofs: { readonly disputeId: string; readonly proof: DisputeProof }[] = [];
+  private readonly disputes = new Map<string, DisputeState>();
   private readonly payments = new Map<string, Payment>();
   private readonly answers = new Map<string, string>();
   private count = 0;
@@ -121,7 +128,76 @@ export class FakePayments implements PaymentGateway {
   }
 
   private tried(p: Payment, paid: boolean) {
-    p.tries.push({ at: this.clock?.now() ?? new Date(0), amount: p.amount, paid });
+    p.tries.push({ at: this.now(), amount: p.amount, paid });
+    if (paid) this.move("payment", p.id, p.amount, Math.round(p.amount * 0.029) + 30);
+  }
+
+  private now = (): Date => this.clock?.now() ?? new Date(0);
+
+  move(kind: Movement["kind"], ref: string | null, amount: number, fee = 0): void {
+    this.moves.push({ id: `txn_${++this.count}`, at: this.now(), kind, ref, amount, fee });
+  }
+
+  async movements(from: Date, until: Date): Promise<readonly Movement[]> {
+    this.answer();
+    return this.moves.filter((m) => m.at >= from && m.at < until);
+  }
+
+  /** A customer goes to their bank. The money is gone at once, with a fee. */
+  disputed(paymentId: string, o: { reason?: string; answerDays?: number } = {}): string {
+    const p = this.payments.get(paymentId);
+    if (!p) throw new Error(`No payment ${paymentId}`);
+    const disputeId = `du_${++this.count}`;
+    this.disputes.set(disputeId, {
+      disputeId,
+      paymentId,
+      amount: p.amount,
+      reason: o.reason ?? "product_not_received",
+      respondBy: new Date(this.now().getTime() + (o.answerDays ?? 7) * 86_400_000),
+      status: "open",
+      moved: -p.amount - DISPUTE_FEE,
+    });
+    this.move("dispute", disputeId, -p.amount, DISPUTE_FEE);
+    this.tell({ kind: "dispute", disputeId });
+    return disputeId;
+  }
+
+  /** The bank has decided. */
+  bankDecides(disputeId: string, status: "won" | "lost"): void {
+    // The fee for the dispute stays with them. The one for our answer comes back when we win.
+    const answered = this.proofs.some((p) => p.disputeId === disputeId);
+    const back = status === "won" ? this.disputeOf(disputeId).amount + (answered ? DISPUTE_FEE : 0) : 0;
+    this.changeDispute(disputeId, { status }, back);
+  }
+
+  private disputeOf(id: string): DisputeState {
+    const d = this.disputes.get(id);
+    if (!d) throw new Error(`No dispute ${id}`);
+    return d;
+  }
+
+  private changeDispute(id: string, change: Partial<DisputeState>, moves: number): void {
+    const d = this.disputeOf(id);
+    this.disputes.set(id, { ...d, ...change, moved: d.moved + moves });
+    if (moves !== 0) this.move("dispute", id, moves);
+    this.tell({ kind: "dispute", disputeId: id });
+  }
+
+  async dispute(disputeId: string): Promise<DisputeState> {
+    this.answer();
+    return this.disputeOf(disputeId);
+  }
+
+  async answerDispute(disputeId: string, proof: DisputeProof): Promise<void> {
+    this.answer();
+    if (this.disputeOf(disputeId).status !== "open") return;
+    this.proofs.push({ disputeId, proof });
+    this.changeDispute(disputeId, { status: "sent" }, -DISPUTE_FEE);
+  }
+
+  async acceptDispute(disputeId: string): Promise<void> {
+    this.answer();
+    if (this.disputeOf(disputeId).status === "open") this.changeDispute(disputeId, { status: "lost" }, 0);
   }
 
   async giveUp(paymentId: string): Promise<"done" | "was_paid"> {
@@ -144,13 +220,15 @@ export class FakePayments implements PaymentGateway {
     const id = `re_${++this.count}`;
     this.refunds.push({ id, ...r });
     const arrives = p.card.last4 !== CLOSED_CARD.slice(-4);
+    this.move("refund", r.key, -r.amount);
+    if (!arrives) this.move("refund_came_back", r.key, r.amount);
     this.tell({ kind: "refund", refundId: id, ourId: r.key, status: arrives ? "arrived" : "failed" });
     return { id, status: "sent" as const };
   }
 
   async readNews(body: string, signature: string): Promise<PaymentNews> {
     if (signature !== "fake") throw new NotSigned("This did not come from the payment company");
-    return JSON.parse(body, (key, value) => (key === "respondBy" ? new Date(value) : value)) as PaymentNews;
+    return JSON.parse(body) as PaymentNews;
   }
 
   /** What the payment company would send to our server. */
@@ -164,6 +242,9 @@ export class FakePayments implements PaymentGateway {
     if (this.silent) throw new HelperSilent("Stripe");
   }
 }
+
+/** For each dispute, and once more for our answer. The second one comes back when we win. */
+const DISPUTE_FEE = 1500;
 
 type WithoutId<T> = T extends unknown ? Omit<T, "eventId"> : never;
 

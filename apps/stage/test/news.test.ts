@@ -47,9 +47,9 @@ describe.skipIf(!adminUrl)("news for shops", () => {
     expect((await ana.call(getTeam, { params })).alerts).toMatchObject({ new_order_each: true });
     expect((await mia.call(getTeam, { params })).alerts).toMatchObject({ new_order_each: false });
     expect((await jamie.call(getTeam, { params })).alerts).not.toHaveProperty("new_order_each");
-    expect(
-      (await jamie.ask(setAlerts, { params, body: { alerts: { new_order_each: true } } })).status,
-    ).toBe(400);
+    expect((await jamie.ask(setAlerts, { params, body: { alerts: { new_order_each: true } } })).status).toBe(
+      400,
+    );
     await mia.call(setAlerts, { params, body: { alerts: { new_orders_daily: true } } });
 
     await buy("dana@example.com", "Dana Kim");
@@ -137,7 +137,9 @@ describe.skipIf(!adminUrl)("news for shops", () => {
         lines: [{ coffee: GUJI, size: "2 lb", quantity: 5 }],
       });
     }
-    await buy("dana@example.com", "Dana Kim", { lines: [{ coffee: "cedar-and-sons/colombia-pink-bourbon" }] });
+    await buy("dana@example.com", "Dana Kim", {
+      lines: [{ coffee: "cedar-and-sons/colombia-pink-bourbon" }],
+    });
     await stage.given.clock({ to: "2028-01-31T16:05:00Z" });
     expect(await mails(ANA, "tax_form_ready")).toEqual([]);
     await stage.given.clock({ to: "2028-02-01T16:05:00Z" });

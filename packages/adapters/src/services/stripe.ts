@@ -2,7 +2,9 @@ import {
   type CardSeen,
   cents,
   type DeclineReason,
+  type DisputeState,
   HelperSilent,
+  type Movement,
   NotSigned,
   type PaymentAbout,
   type PaymentGateway,
@@ -143,6 +145,63 @@ export function makeStripePayments(settings: StripeSettings): PaymentGateway {
         return { id: refund.id, status: refund.status === "failed" ? "failed" : "sent" };
       }),
 
+    dispute: (disputeId) =>
+      ask(async () => {
+        const d = await stripe.disputes.retrieve(disputeId);
+        return {
+          disputeId: d.id,
+          paymentId: idOf(d.payment_intent),
+          amount: cents(d.amount),
+          reason: d.reason,
+          // Zero when the bank takes no answer.
+          respondBy: d.evidence_details.due_by ? new Date(d.evidence_details.due_by * 1000) : null,
+          status: DISPUTE_STATUS[d.status] ?? "open",
+          moved: d.balance_transactions.reduce((all, t) => all + t.net, 0),
+        };
+      }),
+
+    answerDispute: (disputeId, p) =>
+      ask(async () => {
+        await stripe.disputes.update(
+          disputeId,
+          {
+            submit: true,
+            evidence: {
+              ...(p.customerName ? { customer_name: p.customerName } : {}),
+              ...(p.customerEmail ? { customer_email_address: p.customerEmail } : {}),
+              product_description: p.product,
+              ...(p.shipped
+                ? {
+                    shipping_address: p.shipped.to,
+                    shipping_carrier: p.shipped.carrier,
+                    shipping_tracking_number: p.shipped.trackingNumber,
+                    ...(p.shipped.on ? { shipping_date: p.shipped.on } : {}),
+                  }
+                : {}),
+              uncategorized_text: p.text.slice(0, 20_000),
+            },
+          },
+          { idempotencyKey: `answer:${disputeId}` },
+        );
+      }),
+
+    acceptDispute: (disputeId) =>
+      ask(async () => {
+        await stripe.disputes.close(disputeId, undefined, { idempotencyKey: `accept:${disputeId}` });
+      }),
+
+    movements: (from, until) =>
+      ask(async () => {
+        const all: Movement[] = [];
+        const list = stripe.balanceTransactions.list({
+          created: { gte: seconds(from), lt: seconds(until) },
+          limit: 100,
+          expand: ["data.source"],
+        });
+        for await (const line of list) if (!line.type.includes("reserve")) all.push(movementOf(line));
+        return all;
+      }),
+
     async readNews(body, signature) {
       // Stripe signs what it says about us, about the accounts of the shops, and its short messages with three keys.
       for (const secret of settings.webhook.split(",")) {
@@ -162,6 +221,65 @@ export function makeStripePayments(settings: StripeSettings): PaymentGateway {
       throw new NotSigned("This did not come from Stripe");
     },
   };
+}
+
+const seconds = (at: Date): number => Math.floor(at.getTime() / 1000);
+
+/** A question before a dispute (`warning_…`) wants an answer too, and takes no money yet. */
+const DISPUTE_STATUS: Readonly<Record<string, DisputeState["status"]>> = {
+  needs_response: "open",
+  warning_needs_response: "open",
+  appeal_needs_response: "open",
+  under_review: "sent",
+  warning_under_review: "sent",
+  appeal_under_review: "sent",
+  won: "won",
+  prevented: "won",
+  warning_closed: "won",
+  lost: "lost",
+};
+
+/** What a line of their list is about (https://docs.stripe.com/reports/balance-transaction-types). */
+function movementOf(line: Stripe.BalanceTransaction): Movement {
+  const about = typeof line.source === "string" ? null : line.source;
+  const base = { id: line.id, at: new Date(line.created * 1000), amount: line.amount, fee: line.fee };
+  const ours = (name: string): string | null =>
+    about && "metadata" in about ? (about.metadata?.[name] ?? null) : null;
+  switch (line.type) {
+    case "charge":
+    case "payment":
+      return {
+        ...base,
+        kind: "payment",
+        ref: about?.object === "charge" ? idOf(about.payment_intent) : null,
+      };
+    case "refund":
+      return { ...base, kind: "refund", ref: ours("refundId") };
+    case "payment_refund":
+      return { ...base, kind: line.amount > 0 ? "refund_came_back" : "refund", ref: ours("refundId") };
+    case "refund_failure":
+      return { ...base, kind: "refund_came_back", ref: ours("refundId") };
+    case "transfer":
+      return { ...base, kind: "transfer", ref: ours("payoutId") };
+    case "transfer_cancel":
+    case "transfer_failure":
+    case "transfer_refund":
+      return { ...base, kind: "transfer_back", ref: ours("payoutId") };
+    case "adjustment":
+      return about?.object === "dispute"
+        ? { ...base, kind: "dispute", ref: about.id }
+        : { ...base, kind: "other", ref: null };
+    case "stripe_fee":
+    case "stripe_fx_fee":
+    case "tax_fee":
+      return { ...base, kind: "fee", ref: null };
+    case "payout":
+    case "payout_cancel":
+    case "payout_failure":
+      return { ...base, kind: "to_our_bank", ref: null };
+    default:
+      return { ...base, kind: "other", ref: null };
+  }
 }
 
 /** A message of the new kind names a thing and says nothing about it. */
@@ -235,19 +353,10 @@ function newsOf(event: Stripe.Event): PaymentNews {
     }
     case "charge.dispute.created":
     case "charge.dispute.updated":
-    case "charge.dispute.closed": {
-      const d = event.data.object;
-      return {
-        eventId,
-        kind: "dispute",
-        disputeId: d.id,
-        paymentId: idOf(d.payment_intent),
-        amount: cents(d.amount),
-        reason: d.reason,
-        respondBy: new Date((d.evidence_details.due_by ?? event.created) * 1000),
-        status: d.status === "won" ? "won" : d.status === "lost" ? "lost" : "open",
-      };
-    }
+    case "charge.dispute.closed":
+    case "charge.dispute.funds_withdrawn":
+    case "charge.dispute.funds_reinstated":
+      return { eventId, kind: "dispute", disputeId: event.data.object.id };
     case "account.updated": {
       const a = event.data.object;
       return { eventId, kind: "account", accountId: a.id };

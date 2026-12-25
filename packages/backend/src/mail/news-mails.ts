@@ -159,6 +159,30 @@ const taxFormReady: WriteMail = async (context, about) => {
   }));
 };
 
+const cardDispute: WriteMail = async (context, about) => {
+  const { trx } = context;
+  const [order] = await ordersForMail(trx, context.now, { orderId: about.orderId ?? "" });
+  const dispute = await trx
+    .selectFrom("bank_dispute")
+    .select(["id", "reason"])
+    .where("id", "=", about.disputeId ?? "")
+    .executeTakeFirst();
+  if (!order || !dispute) return [];
+  const people = await shopPeople(trx, order.shopId, null, LEADS);
+  return people.map((p) => ({
+    to: p.email,
+    key: `card_dispute:${dispute.id}:${order.id}`,
+    orderId: order.id,
+    timeZone: order.timeZone,
+    mail: mails.cardDispute({
+      number: order.number,
+      asksIfTheyGotIt: dispute.reason === "product_not_received",
+      get: order.get,
+      url: pageOf(context, order.shopSlug, `/orders/${order.number}`),
+    }),
+  }));
+};
+
 const howManyLooked: WriteMail = async (context, about) => {
   const { trx, config } = context;
   const page = await trx
@@ -209,4 +233,5 @@ export const newsMails = {
   fee_changes: feeChanges,
   tax_form_ready: taxFormReady,
   how_many_looked: howManyLooked,
+  card_dispute: cardDispute,
 } satisfies Record<string, WriteMail>;

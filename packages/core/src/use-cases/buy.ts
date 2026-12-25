@@ -367,7 +367,7 @@ export function makeSettlePayment({ unit, clock, secrets, payments }: SettleDeps
       const now = clock.now();
       const orders = await tx.orders.ofCheckout(checkoutId);
       await tx.shopping.lockRoasts(orders.flatMap((o) => (o.roastId ? [o.roastId] : [])));
-      for (const order of orders) await place(tx, order, now);
+      for (const order of orders) await place(tx, order, paymentId, now);
       await tx.checkouts.rememberWhoBrought(checkoutId, now);
       await tx.checkouts.setStatus(checkoutId, "paid", now);
       await learnFrom(tx, secrets, checkout, now);
@@ -376,7 +376,7 @@ export function makeSettlePayment({ unit, clock, secrets, payments }: SettleDeps
   };
 }
 
-async function place(tx: Tx, draft: OrderRecord, now: Date): Promise<void> {
+async function place(tx: Tx, draft: OrderRecord, paymentId: string, now: Date): Promise<void> {
   const to = applyAction(draft, "pay", "clock", now);
   await tx.orders.step(draft, { to, event: "placed", at: now, by: { kind: "system" } });
   const order: OrderRecord = { ...draft, status: to, statusSince: now, placedAt: now };
@@ -385,6 +385,7 @@ async function place(tx: Tx, draft: OrderRecord, now: Date): Promise<void> {
     roasteryId: order.shop.id,
     checkoutId: order.checkoutId,
     orderId: order.id,
+    ref: paymentId,
     at: now,
   });
   await tx.outbox.add({ kind: "email", email: "shop_new_order", about: { orderId: order.id } });

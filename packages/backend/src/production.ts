@@ -59,10 +59,9 @@ export function productionOutside(config: Config): Outside {
     sheets: makeSheets(),
     labelReader: makeLabelReader(config.claude),
     receiptReader: makeReceiptReader(config.claude),
-    letterBox:
-      config.mail.costsDomain && config.resendWebhook
-        ? makeResendLetters({ key: resend, webhook: config.resendWebhook })
-        : noLetters,
+    letterBox: config.resendWebhook
+      ? makeResendLetters({ key: resend, webhook: config.resendWebhook })
+      : noLetters,
     phone: makePhoneCaller(config.twilio),
     webPages: makeWebPages(),
     signInPlugins: undefined,

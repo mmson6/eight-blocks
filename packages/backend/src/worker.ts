@@ -12,8 +12,8 @@ export const everyMinutes =
   (now: Date): Date =>
     new Date(now.getTime() + minutes * 60_000);
 
-/** Once a day at this hour of UTC. From seven to ten it is night everywhere in the United States. */
-export const atNight =
+/** Once a day at this hour of UTC. From seven to eleven it is night everywhere in the United States. */
+export const dailyAt =
   (hour: number, minute: number) =>
   (now: Date): Date => {
     const at = new Date(now);
@@ -43,8 +43,8 @@ export const JOBS: readonly JobSpec[] = [
   { name: "pauses", next: everyMinutes(10), run: (app) => app.pauses() },
   { name: "test_orders", next: everyMinutes(60), run: (app) => app.tidyTestOrders() },
   { name: "tidy_up", next: everyMinutes(24 * 60), run: (app) => app.tidyUploads() },
-  { name: "roasts_ahead", next: atNight(8, 40), run: (app) => app.openRoastsAhead() },
-  { name: "their_own_stores", next: atNight(7, 10), run: (app) => app.lookAtStores() },
+  { name: "roasts_ahead", next: dailyAt(8, 40), run: (app) => app.openRoastsAhead() },
+  { name: "their_own_stores", next: dailyAt(7, 10), run: (app) => app.lookAtStores() },
   // Eight o'clock is another moment in each city.
   { name: "a_word_in_the_morning", next: everyMinutes(10), run: (app) => app.tellPeopleInTheMorning() },
   { name: "news_for_shops", next: everyMinutes(10), run: (app) => app.tellShops() },
@@ -55,15 +55,18 @@ export const JOBS: readonly JobSpec[] = [
   { name: "claims", next: everyMinutes(10), run: (app) => app.closeClaims() },
   { name: "calls_to_shops", next: everyMinutes(5), run: (app) => app.ringWhenDue() },
   { name: "shops_that_open", next: everyMinutes(10), run: (app) => app.openShops() },
-  { name: "who_may_sell", next: atNight(9, 0), run: (app) => app.askWhoMaySell() },
+  { name: "who_may_sell", next: dailyAt(9, 0), run: (app) => app.askWhoMaySell() },
   { name: "is_this_still_right", next: everyMinutes(60), run: (app) => app.askDetails() },
-  { name: "shops_that_leave", next: atNight(9, 20), run: (app) => app.finishLeaving() },
+  { name: "shops_that_leave", next: dailyAt(9, 20), run: (app) => app.finishLeaving() },
   // The owner's numbers. Asked often, because it is Monday, seven o'clock, at a different moment in each time zone.
   { name: "numbers_of_the_week", next: everyMinutes(10), run: (app) => app.numbersJobs.weeks() },
   { name: "numbers_of_the_month", next: everyMinutes(30), run: (app) => app.numbersJobs.months() },
   { name: "numbers_of_the_day", next: everyMinutes(30), run: (app) => app.numbersJobs.days() },
-  { name: "people_who_left", next: atNight(9, 30), run: (app) => app.goodbye.finish() },
-  { name: "files_nobody_opened", next: atNight(9, 40), run: (app) => app.numbersJobs.tidy() },
+  { name: "people_who_left", next: dailyAt(9, 30), run: (app) => app.goodbye.finish() },
+  // Our books against the list of the payment company. A difference stops the payouts by itself.
+  { name: "our_books_and_theirs", next: dailyAt(10, 0), run: (app) => app.closeDays() },
+  { name: "disputes_at_banks", next: dailyAt(14, 10), run: (app) => app.askAboutDisputes() },
+  { name: "files_nobody_opened", next: dailyAt(9, 40), run: (app) => app.numbersJobs.tidy() },
 ];
 
 export interface Worker {
@@ -119,8 +122,7 @@ export function makeWorker(app: App, log: WorkerLog): Worker {
         await app.goodbye.forgetCards(about.holder ?? "");
         return null;
       case "alarm":
-        await app.ringAlarm(about);
-        return null;
+        return app.ringAlarm(about);
       // From the job that counts the owner's numbers. It names the shop, ids and days, and nothing else.
       case "week_ready":
       case "month_ready":

@@ -179,10 +179,15 @@ export interface BankDisputeTable {
   stripe_dispute_id: string;
   amount_cents: number;
   reason: string;
-  respond_by: Date;
+  respond_by: Date | null;
   status: Generated<"open" | "sent" | "won" | "lost" | "accepted">;
   evidence: ColumnType<Json, unknown, unknown>;
   created_at: Generated<Date>;
+  moved_cents: Generated<number>;
+  answered_at: Date | null;
+  answered_by: string | null;
+  closed_at: Date | null;
+  cost_on: "roastery" | "platform" | null;
 }
 
 export interface BatchStopTable {
@@ -669,6 +674,7 @@ export interface JournalEntryTable {
   memo: string | null;
   occurred_at: Generated<Date>;
   created_at: Generated<Date>;
+  ref: string | null;
 }
 
 export interface ListingTable {
@@ -1964,6 +1970,18 @@ export interface StripeCustomerTable {
   created_at: Generated<Date>;
 }
 
+export interface StripeDayTable {
+  day: PlainDate;
+  lines: number;
+  fees_cents: number;
+  to_bank_cents: number;
+  differences: ColumnType<Json, unknown, unknown>;
+  checked_at: Date;
+  settled_at: Date | null;
+  settled_by: string | null;
+  note: string | null;
+}
+
 export interface SubscriptionTable {
   id: Generated<string>;
   user_id: string;
@@ -2329,6 +2347,7 @@ export interface DB {
   store_change: StoreChangeTable;
   store_link: StoreLinkTable;
   stripe_customer: StripeCustomerTable;
+  stripe_day: StripeDayTable;
   subscription: SubscriptionTable;
   subscription_turn: SubscriptionTurnTable;
   supplier: SupplierTable;

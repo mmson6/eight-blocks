@@ -206,7 +206,7 @@ export const makeSendPayout =
       const at = clock.now();
       if (!(await tx.payouts.sent(p.id, answer, at))) return;
       const left = p.kind === "sales" ? payoutSent(p.amount) : taxPayoutSent(p.amount);
-      await tx.books.write(left, { roasteryId: p.shopId, payoutId: p.id, at });
+      await tx.books.write(left, { roasteryId: p.shopId, payoutId: p.id, ref: p.id, at });
       await tx.outbox.add({ kind: "email", email: "payout_sent", about: { payoutId: p.id } });
     });
   };

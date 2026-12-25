@@ -1,3 +1,4 @@
+import type { Movement } from "../books/movement";
 import type { Cents } from "../shared/money";
 
 /** The company that takes card payments, holds the money and pays the shops (Stripe). */
@@ -48,6 +49,45 @@ export interface PaymentGateway {
 
   /** Checks the signature of a message and says what it is about. Throws `NotSigned` if it is not theirs. */
   readNews(body: string, signature: string): Promise<PaymentNews>;
+
+  /** How a dispute at the customer's bank stands now. */
+  dispute(disputeId: string): Promise<DisputeState>;
+  /** Our answer. The bank takes one, and then it decides. */
+  answerDispute(disputeId: string, proof: DisputeProof): Promise<void>;
+  /** We do not answer, and the customer keeps the money. */
+  acceptDispute(disputeId: string): Promise<void>;
+
+  /** Every line of our account there between two moments, also the ones we did not ask for. */
+  movements(from: Date, until: Date): Promise<readonly Movement[]>;
+}
+
+export interface DisputeState {
+  readonly disputeId: string;
+  readonly paymentId: string;
+  readonly amount: Cents;
+  /** Their word for it: "product_not_received". */
+  readonly reason: string;
+  /** null: this bank takes no answer. */
+  readonly respondBy: Date | null;
+  /** `sent`: the bank has our answer and decides. */
+  readonly status: "open" | "sent" | "won" | "lost";
+  /** What moved in our account because of it, with their fee: below zero while they hold the money. */
+  readonly moved: number;
+}
+
+export interface DisputeProof {
+  readonly customerName: string | null;
+  readonly customerEmail: string | null;
+  /** "Ethiopia Guji Hambela, 12 oz, whole bean" */
+  readonly product: string;
+  readonly shipped: {
+    readonly to: string;
+    readonly carrier: string;
+    readonly trackingNumber: string;
+    readonly on: string | null;
+  } | null;
+  /** Everything else we know, in sentences. */
+  readonly text: string;
 }
 
 export interface CardSeen {
@@ -90,15 +130,8 @@ export type PaymentNews = { readonly eventId: string } & (
       readonly ourId: string | null;
       readonly status: "arrived" | "failed";
     }
-  | {
-      readonly kind: "dispute";
-      readonly disputeId: string;
-      readonly paymentId: string;
-      readonly amount: Cents;
-      readonly reason: string;
-      readonly respondBy: Date;
-      readonly status: "open" | "won" | "lost";
-    }
+  /** Something about a dispute is new. We ask how it stands now. */
+  | { readonly kind: "dispute"; readonly disputeId: string }
   /** Something about the account of a shop is new. We ask how it stands now. */
   | { readonly kind: "account"; readonly accountId: string }
   | {

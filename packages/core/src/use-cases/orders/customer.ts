@@ -142,6 +142,7 @@ async function postageBack(tx: Tx, order: OrderRecord, now: Date): Promise<void>
       roasteryId: order.shop.id,
       checkoutId: order.checkoutId,
       orderId: order.id,
+      ref: id,
       at: now,
     },
   );
@@ -279,7 +280,7 @@ export function makeSettlePostage({
       await tx.postage.paid(p.id, paymentId, now);
       const order = await tx.orders.get({ id: p.orderId });
       const about = { roasteryId: order.shop.id, checkoutId: order.checkoutId, orderId: order.id, at: now };
-      await tx.books.write(postagePaid(p.amount), about);
+      await tx.books.write(postagePaid(p.amount), { ...about, ref: paymentId });
       const open = await tx.choices.openOf(order.id);
       if (p.because === "send_again" && isComingBack(order) && open?.kind === "returned") {
         const plan = { option: "ship", shipTo: p.shipTo, paid: true } as const;

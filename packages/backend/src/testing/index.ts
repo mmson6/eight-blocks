@@ -72,6 +72,7 @@ export function fakeOutside(o: {
   payments.clock = clock;
   payments.cards = savedCards;
   payouts.clock = clock;
+  payouts.onTransfer = (id, amount) => payments.move("transfer", id, -amount);
   return {
     config,
     clock,

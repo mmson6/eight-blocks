@@ -106,7 +106,7 @@ export async function giveMoneyBack(tx: Tx, o: MoneyBack): Promise<GivenBack> {
           undone: fees && { commission: fees.commission, cardFee: fees.cardFee },
           postageIsSpent: await tx.boxes.hasLabel(paid.id),
         }),
-        { roasteryId: paid.shop.id, checkoutId: paid.checkoutId, orderId: paid.id, at: now },
+        { roasteryId: paid.shop.id, checkoutId: paid.checkoutId, orderId: paid.id, ref: id, at: now },
       );
       await tx.outbox.add({ kind: "refund", about: { refundId: id } });
     }
@@ -154,7 +154,7 @@ export async function givePostageBack(
         undone: null,
         postageIsSpent: await tx.boxes.hasLabel(paid.id),
       }),
-      { roasteryId: paid.shop.id, checkoutId: paid.checkoutId, orderId: paid.id, at: o.now },
+      { roasteryId: paid.shop.id, checkoutId: paid.checkoutId, orderId: paid.id, ref: id, at: o.now },
     );
     await tx.outbox.add({ kind: "refund", about: { refundId: id } });
   }
@@ -205,7 +205,7 @@ export async function giveAmountBack(
   });
   await tx.books.write(
     refundPaid({ ...parts, taxFiledBy: order.taxFiledBy, undone: null, postageIsSpent: false }),
-    { roasteryId: order.shop.id, checkoutId: order.checkoutId, orderId: order.id, at: now },
+    { roasteryId: order.shop.id, checkoutId: order.checkoutId, orderId: order.id, ref: id, at: now },
   );
   await tx.outbox.add({ kind: "refund", about: { refundId: id } });
 }

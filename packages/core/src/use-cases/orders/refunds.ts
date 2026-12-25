@@ -47,6 +47,7 @@ async function failed(tx: Tx, stripeRefundId: string, ourId: string | null, now:
   await tx.books.write(refundCameBack(refund.amount), {
     orderId: refund.orderId,
     checkoutId: refund.checkoutId,
+    ref: refund.id,
     at: now,
   });
   await tx.outbox.add({ kind: "alarm", about: { what: "refund_failed", refundId: refund.id } });

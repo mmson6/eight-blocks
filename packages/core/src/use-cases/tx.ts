@@ -21,6 +21,8 @@ import type { Claims } from "./joining/claims";
 import type { Notices } from "./joining/leaving";
 import type { Setups } from "./joining/setup";
 import type { MenuCoffee, MenuShop, MenuSize } from "./menu";
+import type { Closing } from "./money/close-days";
+import type { Disputes } from "./money/disputes";
 import type { Payouts } from "./money/payouts";
 import type { Numbers } from "./numbers/desk";
 import type { BoxRecord } from "./orders/boxes";
@@ -82,6 +84,10 @@ export interface Tx {
   readonly stores: OwnStores;
   readonly team: Team;
   readonly payouts: Payouts;
+  /** Our books against the list of the payment company, and what goes to a customer's bank. */
+  readonly closing: Closing;
+  readonly disputes: Disputes;
+  readonly switches: Switches;
   /** From a page to a shop, and away again (`use-cases/joining`). */
   readonly claims: Claims;
   readonly setups: Setups;
@@ -605,10 +611,32 @@ export interface Books {
       readonly memo?: string;
       /** The entry is this payout itself, so no later one may pay its lines again. */
       readonly payoutId?: string;
+      /**
+       * What it is about at the payment company: their payment, our refund, our payout, their dispute. Every entry that
+       * moves money there has one, and every night it is looked for in their list.
+       */
+      readonly ref?: string;
       readonly at: Date;
     },
   ): Promise<void>;
 }
+
+/** What one of us, or a rule, turns off on a bad day (Web 10.22). */
+export interface Switches {
+  set(
+    key: SwitchKey,
+    to: { readonly on: boolean; readonly by: string; readonly at: Date; readonly value?: string | null },
+  ): Promise<void>;
+}
+export type SwitchKey =
+  | "take_orders"
+  | "take_payments"
+  | "send_payouts"
+  | "send_messages"
+  | "first_order_discount"
+  | "text_messages"
+  | "min_app_version"
+  | "banner";
 
 /** A message is a row before it is an email, saved with the change it tells about. Only ids, never an amount. */
 export interface Outbox {

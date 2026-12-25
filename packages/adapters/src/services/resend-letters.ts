@@ -1,5 +1,5 @@
 import { createHmac, timingSafeEqual } from "node:crypto";
-import { HelperSilent, type Letter, type LetterBox, NotSigned } from "@hereabouts/core";
+import { HelperSilent, type Letter, type LetterBox, type MailNews, NotSigned } from "@hereabouts/core";
 
 export interface ResendLettersSettings {
   readonly key: string;
@@ -10,10 +10,11 @@ export interface ResendLettersSettings {
 /** Older than this, a message is somebody else's copy of it. */
 const MOST_SECONDS = 5 * 60;
 
-interface ReceivedEvent {
+interface MailEvent {
   readonly type: string;
   readonly data?: {
     readonly email_id?: string;
+    readonly bounce?: { readonly type?: string };
     readonly to?: readonly string[];
     readonly received_for?: readonly string[];
   };
@@ -73,11 +74,7 @@ export function makeResendLetters(
         return theirs.some((got) => got.length === wanted.length && timingSafeEqual(got, wanted));
       });
       if (!isFresh || !isTheirs) throw new NotSigned("This did not come from Resend");
-      const event = JSON.parse(body) as ReceivedEvent;
-      if (event.type !== "email.received" || !event.data?.email_id) return null;
-      // A hidden copy stands only in `received_for`.
-      const to = [...(event.data.to ?? []), ...(event.data.received_for ?? [])];
-      return { id: event.data.email_id, to: [...new Set(to.map(addressIn))] };
+      return newsIn(JSON.parse(body) as MailEvent);
     },
 
     async open(letterId): Promise<Letter | null> {
@@ -114,6 +111,27 @@ export function makeResendLetters(
       return bytes.length > most ? null : bytes;
     },
   };
+}
+
+/** https://resend.com/docs/webhooks/event-types */
+function newsIn({ type, data }: MailEvent): MailNews | null {
+  if (!data?.email_id) return null;
+  switch (type) {
+    case "email.received": {
+      // A hidden copy stands only in `received_for`.
+      const to = [...(data.to ?? []), ...(data.received_for ?? [])];
+      return { kind: "letter", id: data.email_id, to: [...new Set(to.map(addressIn))] };
+    }
+    case "email.bounced":
+      // A full mailbox is no wrong address. They try again by themselves.
+      return data.bounce?.type === "Temporary" ? null : { kind: "came_back", ref: data.email_id };
+    case "email.suppressed":
+      return { kind: "came_back", ref: data.email_id };
+    case "email.complained":
+      return { kind: "spam", ref: data.email_id };
+    default:
+      return null;
+  }
 }
 
 /** Nobody has set it up. No letter comes, and no page shows an address. */

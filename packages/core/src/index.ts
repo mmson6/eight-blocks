@@ -1,6 +1,8 @@
 // Public surface of the domain. Apps and adapters import from here, never from deep paths.
 
+export * from "./books/close-day";
 export * from "./books/entries";
+export * from "./books/movement";
 export * from "./books/payout-day";
 export * from "./business";
 export * from "./catalog/import";
@@ -34,7 +36,7 @@ export * from "./ports/files";
 export type { Geocoder } from "./ports/geocoder";
 export { HelperSilent, orWithout } from "./ports/helper-silent";
 export type { LabelReader, LabelWords } from "./ports/label-reader";
-export type { Letter, LetterBox } from "./ports/letter-box";
+export type { Letter, LetterBox, MailNews } from "./ports/letter-box";
 export * from "./ports/payment-gateway";
 export * from "./ports/payout-gateway";
 export type { PhoneCaller } from "./ports/phone-caller";
@@ -129,6 +131,8 @@ export * from "./use-cases/joining/leaving";
 export * from "./use-cases/joining/setup";
 export * from "./use-cases/lists";
 export * from "./use-cases/menu";
+export * from "./use-cases/money/close-days";
+export * from "./use-cases/money/disputes";
 export * from "./use-cases/money/payouts";
 export * from "./use-cases/numbers/ahead";
 export * from "./use-cases/numbers/costs";
@@ -177,6 +181,7 @@ export * from "./use-cases/shop/imports";
 export * from "./use-cases/shop/place";
 export * from "./use-cases/shop/team";
 export * from "./use-cases/talk";
+export * from "./use-cases/telling/came-back";
 export * from "./use-cases/telling/morning";
 export * from "./use-cases/telling/shops";
 export * from "./use-cases/tx";

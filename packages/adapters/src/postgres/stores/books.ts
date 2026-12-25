@@ -34,6 +34,11 @@ export function bookStore(trx: Scoped): Books {
     write: (entry, about) =>
       asSystem(trx, async () => {
         if (entry.lines.length === 0) return;
+        if (!about.ref && entry.lines.some((l) => l.account === "stripe_clearing")) {
+          throw new Error(
+            `"${entry.kind}" moves money at the payment company and does not say what it is about`,
+          );
+        }
         const { id } = await trx
           .insertInto("journal_entry")
           .values({
@@ -41,6 +46,7 @@ export function bookStore(trx: Scoped): Books {
             checkout_id: about.checkoutId ?? null,
             order_id: about.orderId ?? null,
             memo: about.memo ?? null,
+            ref: about.ref ?? null,
             occurred_at: about.at,
           })
           .returning("id")

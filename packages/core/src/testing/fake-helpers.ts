@@ -5,7 +5,7 @@ import { type FileStore, PRIVATE } from "../ports/files";
 import type { Geocoder } from "../ports/geocoder";
 import { HelperSilent } from "../ports/helper-silent";
 import type { LabelReader, LabelWords } from "../ports/label-reader";
-import type { Letter, LetterBox } from "../ports/letter-box";
+import type { Letter, LetterBox, MailNews } from "../ports/letter-box";
 import { NotSigned } from "../ports/payment-gateway";
 import type { PhoneCaller } from "../ports/phone-caller";
 import type { ReceiptReader } from "../ports/receipt-reader";
@@ -210,8 +210,7 @@ export class FakeLetterBox implements LetterBox {
   >();
   async readNews(body: string, signed: { readonly signature: string }) {
     if (signed.signature !== "fake") throw new NotSigned("This did not come from the mail company");
-    const news = JSON.parse(body) as { readonly id?: string; readonly to?: readonly string[] };
-    return news.id && news.to ? { id: news.id, to: news.to } : null;
+    return JSON.parse(body) as MailNews | null;
   }
   async open(id: string) {
     if (this.silent) throw new HelperSilent("Resend");

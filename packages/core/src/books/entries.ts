@@ -47,6 +47,7 @@ export type EntryKind =
   | "tax_payout"
   | "carrier_paid"
   | "dispute"
+  | "to_our_bank"
   | "correction";
 
 /** Builds an entry, leaves out lines of nothing, and refuses one that does not balance. */
@@ -177,7 +178,31 @@ export const payoutSent = (amount: Cents): Entry =>
 export const taxPayoutSent = (amount: Cents): Entry =>
   entry("tax_payout", { sales_tax_for_shops: amount, stripe_clearing: -amount });
 
-/** What Stripe took from one payment. */
+/** What the payment company took because of a dispute, or gave back when we won. Below zero: it took it. */
+export const disputeMoved = (moved: Cents): Entry =>
+  entry("dispute", { stripe_clearing: moved, dispute_costs: -moved });
+
+/**
+ * We lost, and the shop was at fault: the sale is undone as if we had paid the money back. What the bank took is
+ * booked already, so here it only finds out whose cost it is.
+ */
+export function disputeOnShop(
+  money: Omit<RefundMoney, "undone"> & { readonly undone: NonNullable<RefundMoney["undone"]> },
+): Entry {
+  const { lines } = refundPaid(money);
+  return {
+    kind: "dispute",
+    lines: lines.map((l) =>
+      l.account === "stripe_clearing" ? { ...l, account: "dispute_costs" as const } : l,
+    ),
+  };
+}
+
+/** Our own money, from the payment company to our bank. */
+export const wentToOurBank = (amount: Cents): Entry =>
+  entry("to_our_bank", { our_bank: amount, stripe_clearing: -amount });
+
+/** What Stripe took on one day. */
 export const stripeFee = (amount: Cents): Entry =>
   entry("stripe_fee", { processing_fees: amount, stripe_clearing: -amount });
 

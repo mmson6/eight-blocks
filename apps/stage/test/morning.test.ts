@@ -5,6 +5,7 @@ import {
   followByEmail,
   getOrder,
   getRoastDays,
+  getShopOrder,
   getTalk,
   joinWaitlist,
   openReceipt,
@@ -87,6 +88,33 @@ describe.skipIf(!adminUrl)("a word in the morning", () => {
     await stage.given.clock({ to: at8("2027-04-21") });
     expect(await mails("sam@example.com")).toHaveLength(1);
     expect(await mails(dana.email)).toHaveLength(1);
+  });
+
+  it("remembers an email that did not arrive, and never sells to somebody who called it spam", async () => {
+    const dana = await stage.customer();
+    await dana.browser.call(follow, { params: { shop } });
+    const { number } = await stage.given.order({ email: "typo@example.com", lines: [{ coffee: GUJI }] });
+    const news = (kind: "came_back" | "spam", ref: string) =>
+      stage.browser().raw({
+        method: "POST",
+        url: "/v1/shop/webhooks/mail",
+        body: { kind, ref },
+        headers: { "svix-id": "msg_1", "svix-timestamp": "1807799999", "svix-signature": "fake" },
+      });
+    const ana = await stage.team("ana");
+    const order = () => ana.call(getShopOrder, { params: { shop, number } });
+    expect((await order()).emailFails).toBe(false);
+    await news("came_back", (await last("typo@example.com")).id);
+    expect((await order()).emailFails).toBe(true);
+
+    await stage.given.clock({ to: at8("2027-04-19") });
+    expect(await mails(dana.email)).toHaveLength(1);
+    await news("spam", (await last(dana.email)).id);
+    await stage.given.clock({ to: at8("2027-04-21") });
+    expect(await mails(dana.email)).toHaveLength(1);
+    // About their own orders they still hear.
+    await stage.given.order({ email: dana.email, lines: [{ coffee: GUJI }] });
+    expect((await mails(dana.email)).map((m) => m.template)).toEqual(["roast_day", "receipt"]);
   });
 
   it("puts two shops into one email, and sends only one a day", async () => {

@@ -269,7 +269,7 @@ export const letterNews = endpoint({
   method: "POST",
   path: "/v1/shop/webhooks/mail",
   door: "machine",
-  what: "A letter came to an address of ours, such as an invoice for a shop. The same one twice changes nothing.",
+  what: "News of the mail company: a letter came to an address of ours, or an email of ours did not arrive. Twice is once.",
   answer: z.object({ received: z.literal(true) }),
 });
 export const stripeNews = endpoint({

@@ -184,6 +184,17 @@ export function tellingStore(trx: Scoped, now: () => Date): Telling {
           .execute();
       }),
 
+    cameBack: (ref, at) =>
+      asSystem(trx, async () => {
+        const row = await trx
+          .updateTable("message_sent")
+          .set((e) => ({ bounced_at: e.fn.coalesce("bounced_at", e.val(at)) }))
+          .where("provider_ref", "=", ref)
+          .returning("recipient")
+          .executeTakeFirst();
+        return row?.recipient || null;
+      }),
+
     waitIsOver: (ids, at) =>
       asSystem(trx, async () => {
         if (ids.length === 0) return;

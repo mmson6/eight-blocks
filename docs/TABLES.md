@@ -33,7 +33,7 @@ Made by `pnpm --filter @hereabouts/adapters schema` from `db/migrations`. Do not
 
 **bank_balance**: **roastery_id** →roastery, **on_date** date, amount_cents int4, typed_by text
 
-**bank_dispute**: **id**= uuid, checkout_id →checkout, order_id? →orders, stripe_dispute_id text, amount_cents int4, reason text, respond_by timestamptz, status= open/sent/won/lost/accepted, evidence= jsonb, created_at= timestamptz
+**bank_dispute**: **id**= uuid, checkout_id →checkout, order_id? →orders, stripe_dispute_id text, amount_cents int4, reason text, respond_by? timestamptz, status= open/sent/won/lost/accepted, evidence= jsonb, created_at= timestamptz, moved_cents= int4, answered_at? timestamptz, answered_by? text, closed_at? timestamptz, cost_on? roastery/platform
 
 **batch_stop**: **id**= uuid, roastery_id →roastery, product_id →product, roasted_on date, batch_numbers= _int2, kind quality/safety, stopped_by roastery/us/rule, actor? text, message text, stopped_at= timestamptz, told_at? timestamptz, choose_by? date, authority_told_at? timestamptz, reopened_at? timestamptz
 
@@ -117,7 +117,7 @@ Made by `pnpm --filter @hereabouts/adapters schema` from `db/migrations`. Do not
 
 **job**: **name** text, due_at= timestamptz, taken_until? timestamptz, last_run_at? timestamptz, last_error? text, failures= int4
 
-**journal_entry**: **id**= uuid, kind text, checkout_id? →checkout, order_id? →orders, memo? text, occurred_at= timestamptz, created_at= timestamptz
+**journal_entry**: **id**= uuid, kind text, checkout_id? →checkout, order_id? →orders, memo? text, occurred_at= timestamptz, created_at= timestamptz, ref? text
 
 **listing**: **id**= uuid, slug text, name text, status= public_info/roastery_confirmed/orderable/removed, roastery_id? →roastery, website_url? text, street? text, city? text, region text, postal_code? text, lat? float8, lng? float8, neighborhood_id? →neighborhood, hours? jsonb, sells_online? bool, pickup_offered? bool, free_shipping_threshold_cents? int4, price_low_cents? int4, price_high_cents? int4, roast_note? text, contact_email? citext, verified_on? date, verified_by? auto/desk/roastery, source_note? text, created_at= timestamptz, updated_at= timestamptz, market_id →market, phone? text, instagram? text
 
@@ -282,6 +282,8 @@ Made by `pnpm --filter @hereabouts/adapters schema` from `db/migrations`. Do not
 **store_link**: **roastery_id** →roastery, kind= shopify_feed, url text, looks_every_night= bool, take_price_up_to_cents? int4, last_looked_at? timestamptz, last_error? text, created_at= timestamptz, silent_nights= int4
 
 **stripe_customer**: **user_id** text, stripe_customer_id text, created_at= timestamptz
+
+**stripe_day**: **day** date, lines int4, fees_cents int4, to_bank_cents int8, differences= jsonb, checked_at timestamptz, settled_at? timestamptz, settled_by? text, note? text
 
 **subscription**: **id**= uuid, user_id text, roastery_id →roastery, product_variant_id →product_variant, quantity int4, grind= text, every_weeks int4, fulfillment pickup/shipping, address_id? →saved_address, payment_method_ref text, status= active/paused/stopped, paused_until? date, agreed_terms jsonb, agreed_at= timestamptz, stopped_at? timestamptz
 

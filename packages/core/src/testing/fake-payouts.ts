@@ -16,6 +16,8 @@ export class FakePayouts implements PayoutGateway {
   silent = false;
   clock: Clock | null = null;
   onNews: (news: PaymentNews) => void | Promise<void> = () => {};
+  /** Money for a shop leaves our account there, so it stands in the same list as the payments. */
+  onTransfer: (payoutId: string, amount: number) => void = () => {};
   readonly accounts = new Map<string, Account>();
   readonly sent: Sent[] = [];
   /** News that nobody has heard yet. Like the real ones it comes after our own answer, most of the time. */
@@ -64,6 +66,8 @@ export class FakePayouts implements PayoutGateway {
   }
 
   async send(o: MoneyToSend) {
+    this.answer();
+    if (!this.sent.some((s) => s.id === o.id)) this.onTransfer(o.id, o.amount);
     return { transferId: `tr_${o.id}`, ...(await this.sendAgain(o)) };
   }
 

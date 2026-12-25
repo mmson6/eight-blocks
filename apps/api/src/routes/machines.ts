@@ -19,6 +19,7 @@ export function machineRoutes(open: Open, app: App) {
       if (news.kind === "refund") await app.settleRefund(news);
       if (news.kind === "payout") await app.payoutNews(news);
       if (news.kind === "account") await app.shopAccountNews(news.accountId);
+      if (news.kind === "dispute") await app.disputeNews(news.disputeId);
     } catch (error) {
       if (error instanceof NotSigned) throw new Refused("not_yours", { why: "signature" });
       throw error;
@@ -30,12 +31,14 @@ export function machineRoutes(open: Open, app: App) {
     const domain = app.config.mail.costsDomain;
     const header = (name: string) => String(request.headers[name] ?? "");
     try {
-      const letter = await app.letterBox.readNews(String(request.body ?? ""), {
+      const news = await app.letterBox.readNews(String(request.body ?? ""), {
         id: header("svix-id"),
         at: header("svix-timestamp"),
         signature: header("svix-signature"),
       });
-      if (letter && domain) await app.letters.came(letter, domain);
+      if (news?.kind === "letter") {
+        if (domain) await app.letters.came(news, domain);
+      } else if (news) await app.mailCameBack(news);
     } catch (error) {
       if (error instanceof NotSigned) throw new Refused("not_yours", { why: "signature" });
       throw error;
