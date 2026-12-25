@@ -23,7 +23,9 @@ import { loadConfig } from "../config";
 import type { Outside } from "../container";
 import { DESIGN_DAY } from "./samples";
 
+export * from "./books";
 export * from "./business";
+export * from "./past-orders";
 export * from "./samples";
 export * from "./world";
 

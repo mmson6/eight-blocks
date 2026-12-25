@@ -21,6 +21,7 @@ import type { Notices } from "./joining/leaving";
 import type { Setups } from "./joining/setup";
 import type { MenuCoffee, MenuShop, MenuSize } from "./menu";
 import type { Payouts } from "./money/payouts";
+import type { Numbers } from "./numbers/desk";
 import type { BoxRecord } from "./orders/boxes";
 import type { OpenChoice } from "./orders/choose";
 import type { RefundReason } from "./orders/money-back";
@@ -76,6 +77,8 @@ export interface Tx {
   readonly claims: Claims;
   readonly setups: Setups;
   readonly notices: Notices;
+  /** The owner's numbers (`use-cases/numbers`). Our own code cannot read them. */
+  readonly numbers: Numbers;
   readonly outbox: Outbox;
 }
 

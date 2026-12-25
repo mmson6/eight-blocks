@@ -1,0 +1,556 @@
+import type { PayWhen } from "../../business/bank";
+import type { CostKind } from "../../business/costs";
+import type { Facts, OwnPlace, SoldWhat } from "../../business/facts";
+import type { DaysOff, PlanEvent } from "../../business/outlook";
+import type { PersonOfShop, Purchase } from "../../business/people";
+import type { StepAnswer, StepKind } from "../../business/steps";
+import type { SalesTaxRules } from "../../business/tax";
+import type { TaxRate } from "../../pricing/tax-rate";
+import type { Cents } from "../../shared/money";
+import type { FilesEvery } from "../../shared/period";
+import type { PlainDate } from "../../shared/plain-date";
+
+// What lies on the owner's desk: everything typed, counted and decided for the pages 15 to 18. The book is opened from
+// `Facts`; this is the rest, row by row, as the pages show and change it.
+
+export interface NumbersSetting {
+  /** Null: nobody has begun. */
+  readonly startedOn: PlainDate | null;
+  readonly startDone: boolean;
+  readonly cashFloor: Cents;
+  readonly incomeTaxBps: number | null;
+  readonly salesTaxEvery: FilesEvery | null;
+  readonly wholesaleLb: Cents | null;
+  readonly wholesaleBagLb: number;
+  readonly wholesaleBag: Cents | null;
+  readonly sellsDrinks: boolean;
+  readonly drinksCostBps: number;
+}
+export interface SupplierRow {
+  readonly id: string;
+  readonly name: string;
+  readonly contact: string | null;
+  readonly email: string | null;
+  readonly leadDays: number;
+  readonly payWhen: PayWhen;
+}
+export interface LotRow {
+  readonly id: string;
+  readonly supplierId: string | null;
+  readonly name: string;
+  readonly code: string | null;
+  readonly harvest: string | null;
+  readonly bagLb: number;
+  readonly safetyDays: number;
+  readonly isLast: boolean;
+  readonly closed: boolean;
+}
+export interface GreenBought {
+  readonly id: string;
+  readonly lotId: string;
+  readonly pounds: number;
+  readonly centsPerLb: Cents;
+  readonly orderedOn: PlainDate | null;
+  readonly expectedOn: PlainDate | null;
+  readonly arrivedOn: PlainDate | null;
+}
+export interface GreenCounted {
+  readonly lotId: string;
+  readonly on: PlainDate;
+  readonly pounds: number;
+  readonly books: number | null;
+}
+export interface BatchRow {
+  readonly id: string;
+  readonly coffeeId: string;
+  readonly on: PlainDate;
+  /** Minutes after midnight at the shop. */
+  readonly at: number;
+  readonly number: number;
+  readonly greenLb: number;
+  readonly roastedLb: number;
+  readonly note: string | null;
+  readonly fromFile: boolean;
+}
+export interface RegularRow {
+  readonly id: string;
+  readonly name: string;
+  readonly category: CostKind;
+  readonly amount: Cents;
+  readonly every: "week" | "month" | "quarter" | "year";
+  readonly nextOn: PlainDate;
+  readonly startsOn: PlainDate | null;
+  readonly endedOn: PlainDate | null;
+}
+export interface ExpenseRow {
+  readonly id: string;
+  readonly paidOn: PlainDate;
+  readonly paidTo: string;
+  readonly category: CostKind;
+  readonly amount: Cents;
+  readonly note: string | null;
+  readonly lastsYears: number | null;
+  readonly regularId: string | null;
+  readonly receiptId: string | null;
+}
+/** What a computer read from a picture. Every part can be missing. */
+export interface ReceiptWords {
+  readonly paidTo: string | null;
+  readonly paidOn: PlainDate | null;
+  readonly amount: Cents | null;
+  /** A second amount that could be the total. */
+  readonly orAmount: Cents | null;
+  readonly category: CostKind | null;
+  /** "EUR": then we ask how many dollars left the bank. */
+  readonly currency: string | null;
+  readonly isReceipt: boolean;
+  /** Pounds and price of green, when it is an invoice for it. */
+  readonly green: readonly { readonly name: string; readonly pounds: number; readonly centsPerLb: Cents }[];
+}
+export interface ReceiptRow {
+  readonly id: string;
+  readonly fileKey: string;
+  readonly cameBy: "photo" | "email" | "upload";
+  readonly from: string | null;
+  readonly words: ReceiptWords;
+  readonly on: PlainDate;
+}
+export interface FilingRow {
+  readonly from: PlainDate;
+  readonly until: PlainDate;
+  readonly dueOn: PlainDate;
+  readonly filedOn: PlainDate | null;
+  readonly paid: Cents | null;
+  readonly confirmation: string | null;
+  /** The lines as they were shown that day. */
+  readonly sheet: Readonly<Record<string, number>>;
+}
+export interface AsideRow {
+  readonly kind: "put_aside" | "paid";
+  readonly on: PlainDate;
+  readonly amount: Cents;
+  readonly forDue: PlainDate | null;
+}
+export interface BuyerRow {
+  readonly id: string;
+  readonly name: string;
+  readonly email: string | null;
+  readonly sellsItOn: boolean;
+  readonly certificate: "missing" | "asked" | "have";
+  readonly certificateFrom: PlainDate | null;
+  readonly hasPaper: boolean;
+  /** What went to them, by the first day of the period. Only for those who drink it. */
+  readonly bought: ReadonlyMap<PlainDate, Cents>;
+}
+export interface NoteRow {
+  readonly id: string;
+  readonly on: PlainDate;
+  readonly about: NoteAbout;
+  readonly body: string;
+  readonly everyYear: boolean;
+}
+export type NoteAbout = "weather" | "price" | "event" | "holiday" | "broken" | "other";
+export interface StepRow extends StepAnswer {
+  readonly week: PlainDate;
+}
+export interface FileRow {
+  readonly id: string;
+  readonly kind: "sales" | "roast_log";
+  readonly place: OwnPlace | null;
+  readonly name: string;
+  readonly on: PlainDate;
+  readonly coversUntil: PlainDate | null;
+}
+
+export interface Desk {
+  readonly setting: NumbersSetting;
+  readonly suppliers: readonly SupplierRow[];
+  readonly lots: readonly LotRow[];
+  readonly bought: readonly GreenBought[];
+  readonly counted: readonly GreenCounted[];
+  /** The newest first. */
+  readonly batches: readonly BatchRow[];
+  readonly regular: readonly RegularRow[];
+  /** The newest first. */
+  readonly expenses: readonly ExpenseRow[];
+  /** Pictures that wait for a yes. */
+  readonly receipts: readonly ReceiptRow[];
+  readonly balance: { readonly on: PlainDate; readonly amount: Cents; readonly by: string } | null;
+  readonly filings: readonly FilingRow[];
+  readonly asides: readonly AsideRow[];
+  readonly years: readonly {
+    readonly year: number;
+    readonly miles: number | null;
+    readonly homeOffice: number | null;
+    readonly taxPaid: Cents | null;
+  }[];
+  readonly buyers: readonly BuyerRow[];
+  readonly events: readonly PlanEvent[];
+  readonly notes: readonly NoteRow[];
+  readonly goal: { readonly amount: Cents; readonly by: PlainDate; readonly since: PlainDate } | null;
+  readonly monthNotes: readonly {
+    readonly month: string;
+    readonly wentWell: string | null;
+    readonly toChange: string | null;
+  }[];
+  readonly steps: readonly StepRow[];
+  /** What was typed for a place, the newest first. */
+  readonly typed: readonly {
+    readonly place: OwnPlace;
+    readonly what: SoldWhat;
+    readonly from: PlainDate;
+    readonly until: PlainDate;
+    readonly amount: Cents;
+    readonly on: PlainDate;
+  }[];
+  readonly files: readonly FileRow[];
+  /** Bags of an earlier year, counted once on its last day. */
+  readonly shelf: readonly { readonly sizeId: string; readonly on: PlainDate; readonly bags: number }[];
+}
+
+/** What the pages need to know about the shop itself. */
+export interface NumbersShop {
+  readonly id: string;
+  readonly slug: string;
+  readonly name: string;
+  readonly timeZone: string;
+  readonly address: string | null;
+  readonly town: string;
+  readonly region: string;
+  readonly openDays: readonly number[];
+  readonly daysOff: readonly DaysOff[];
+  /** Weekdays on which they roast. */
+  readonly roastDays: readonly number[];
+  readonly machine: {
+    readonly largestLb: number;
+    readonly smallestLb: number;
+    readonly batchesADay: number;
+  } | null;
+  /** From us, on their way to the bank or planned. */
+  readonly payouts: readonly {
+    readonly on: PlainDate;
+    readonly cents: Cents;
+    readonly kind: "sales" | "sales_tax";
+  }[];
+  readonly licenseEndsOn: PlainDate | null;
+  readonly taxFiledBy: "roastery" | "hereabouts";
+  readonly tax: {
+    readonly rules: SalesTaxRules;
+    readonly form: string;
+    readonly site: string;
+    readonly siteUrl: string;
+    readonly resaleForm: string;
+    readonly lines: Readonly<Record<string, string>>;
+    readonly marketplaceFrom: Cents;
+  } | null;
+  readonly taxRates: readonly TaxRate[];
+  readonly taxNote: string | null;
+  /** Coffees and sets on the page, in its order. */
+  readonly page: readonly {
+    readonly id: string;
+    readonly name: string;
+    readonly photo: string | null;
+    readonly isSet: boolean;
+    readonly until: PlainDate | null;
+  }[];
+  readonly priceChanges: readonly {
+    readonly coffeeId: string;
+    readonly grams: number;
+    readonly from: Cents;
+    readonly to: Cents;
+    readonly on: PlainDate;
+  }[];
+  readonly movedRoasts: readonly { readonly from: PlainDate; readonly to: PlainDate }[];
+  readonly mistakes: readonly { readonly problem: string; readonly count: number; readonly cents: Cents }[];
+  /** What a card costs on Hereabouts, and our commission for this shop. */
+  readonly here: {
+    readonly rateBps: number;
+    readonly fixed: Cents;
+    readonly firstBps: number;
+    readonly againBps: number;
+    readonly isPartner: boolean;
+  };
+}
+/** Somebody on the team who may read the numbers. */
+export interface Reader {
+  readonly userId: string;
+  readonly name: string;
+  readonly email: string;
+  readonly role: "owner" | "manager" | "staff" | "accountant";
+}
+
+export interface HereOrder {
+  readonly on: PlainDate;
+  readonly by: "own" | "first" | "again";
+  readonly coffee: Cents;
+  readonly commission: Cents;
+  readonly person: string;
+}
+export interface TasteTotal {
+  readonly coffeeId: string;
+  readonly answers: number;
+  readonly again: number;
+  readonly tooSour: number;
+  readonly tooBitter: number;
+  readonly tooDark: number;
+  readonly tooLight: number;
+  readonly tastedOld: number;
+}
+/** What was sold here and paid in a period: that is what a state's form asks for. */
+export interface PaidHere {
+  readonly month: string;
+  readonly coffee: Cents;
+  readonly tax: Cents;
+  readonly filedBy: "roastery" | "hereabouts";
+}
+
+export interface RoastDayAhead {
+  readonly id: string;
+  readonly on: PlainDate;
+  /** Coffees that belong to this day, with what is ordered in grams: here, and typed for their other places. */
+  readonly coffees: readonly {
+    readonly coffeeId: string;
+    readonly here: number;
+    readonly website: number;
+    readonly wholesale: number;
+    readonly shelf: number;
+  }[];
+}
+export interface ReadReview {
+  readonly week: PlainDate;
+  readonly edition: number;
+  readonly kept: Cents;
+  readonly preparedAt: Date;
+}
+
+/** Reads and writes the numbers of one shop. The database lets in only whoever may see them. */
+export interface Numbers {
+  facts(shopId: string, today: PlainDate, timeZone: string): Promise<Facts>;
+  shop(shopId: string): Promise<NumbersShop>;
+  desk(shopId: string, timeZone: string): Promise<Desk>;
+  readers(shopId: string): Promise<readonly Reader[]>;
+  people(
+    shopId: string,
+    since: PlainDate,
+    timeZone: string,
+  ): Promise<{
+    readonly purchases: readonly Purchase[];
+    readonly persons: ReadonlyMap<string, PersonOfShop>;
+  }>;
+  /** Bags over the counter by weekday and hour, all of these days together. Only from files with times. */
+  hours(
+    shopId: string,
+    from: PlainDate,
+    until: PlainDate,
+    timeZone: string,
+  ): Promise<readonly { readonly weekday: number; readonly hour: number; readonly bags: number }[]>;
+  taste(shopId: string): Promise<readonly TasteTotal[]>;
+  hereOrders(shopId: string, since: PlainDate, until: PlainDate): Promise<readonly HereOrder[]>;
+  paidHere(shopId: string, from: PlainDate, until: PlainDate): Promise<readonly PaidHere[]>;
+  /** Days on which something was sold at one of their own places. */
+  soldDays(
+    shopId: string,
+    place: OwnPlace,
+    from: PlainDate,
+    until: PlainDate,
+    timeZone: string,
+  ): Promise<readonly PlainDate[]>;
+  reviews(shopId: string): Promise<readonly ReadReview[]>;
+  /** The next roasts, and what is ordered in each. */
+  roastsAhead(shopId: string, from: PlainDate): Promise<readonly RoastDayAhead[]>;
+
+  start(shopId: string, at: Date): Promise<void>;
+  setting(shopId: string, set: Partial<Omit<NumbersSetting, "startedOn">>, at: Date): Promise<void>;
+  rate(
+    shopId: string,
+    place: "counter" | "website",
+    rate: {
+      readonly rateBps: number;
+      readonly fixed: Cents;
+      readonly box: Cents;
+      readonly freePostage: Cents;
+    },
+    at: Date,
+  ): Promise<void>;
+  loss(shopId: string, coffeeId: string, lossBps: number, from: "typed" | "weighed", at: Date): Promise<void>;
+  packaging(shopId: string, sizeId: string, amount: Cents, at: Date): Promise<void>;
+  /** One number for a place and some days. What was typed for these days before is gone. */
+  total(
+    shopId: string,
+    t: {
+      readonly place: OwnPlace;
+      readonly what: SoldWhat;
+      readonly from: PlainDate;
+      readonly until: PlainDate;
+      readonly amount: Cents;
+    },
+    by: string,
+    at: Date,
+  ): Promise<void>;
+  forgetTotals(
+    shopId: string,
+    place: OwnPlace,
+    what: SoldWhat,
+    from: PlainDate,
+    until: PlainDate,
+  ): Promise<void>;
+  balance(shopId: string, on: PlainDate, amount: Cents, by: string): Promise<void>;
+  notSold(
+    shopId: string,
+    row: {
+      readonly on: PlainDate;
+      readonly coffeeId: string | null;
+      readonly pounds: number;
+      readonly because: "tasting" | "gift" | "burnt" | "too_old" | "other";
+    },
+    by: string,
+    at: Date,
+  ): Promise<void>;
+
+  saveSupplier(
+    shopId: string,
+    s: Omit<SupplierRow, "id"> & { readonly id: string | null },
+    at: Date,
+  ): Promise<string>;
+  saveLot(
+    shopId: string,
+    lot: Omit<LotRow, "id"> & { readonly id: string | null },
+    at: Date,
+  ): Promise<string>;
+  /** What a coffee is made of. The parts are one whole. */
+  madeOf(
+    shopId: string,
+    coffeeId: string,
+    parts: readonly { readonly lotId: string; readonly shareBps: number }[],
+  ): Promise<void>;
+  buy(
+    shopId: string,
+    b: Omit<GreenBought, "id"> & { readonly id: string | null; readonly receiptId: string | null },
+    by: string,
+    at: Date,
+  ): Promise<string>;
+  forgetPurchase(shopId: string, id: string): Promise<void>;
+  count(
+    shopId: string,
+    counts: readonly { readonly lotId: string; readonly pounds: number; readonly books: number | null }[],
+    by: string,
+    at: Date,
+  ): Promise<void>;
+  countShelf(
+    shopId: string,
+    on: PlainDate,
+    counts: readonly { readonly sizeId: string; readonly bags: number }[],
+    by: string,
+  ): Promise<void>;
+  /** Null: this batch of this roast is weighed already. */
+  addBatch(
+    shopId: string,
+    b: {
+      readonly coffeeId: string;
+      readonly roastId: string | null;
+      readonly number: number;
+      readonly at: Date;
+      readonly greenLb: number;
+      readonly roastedLb: number;
+      readonly note: string | null;
+      readonly externalId: string | null;
+    },
+    by: string,
+    at: Date,
+  ): Promise<string | null>;
+  noteBatch(shopId: string, id: string, note: string): Promise<void>;
+
+  saveRegular(
+    shopId: string,
+    r: Omit<RegularRow, "id"> & { readonly id: string | null },
+    at: Date,
+  ): Promise<string>;
+  forgetRegular(shopId: string, id: string): Promise<void>;
+  saveExpense(
+    shopId: string,
+    e: Omit<ExpenseRow, "id"> & { readonly id: string | null },
+    by: string,
+    at: Date,
+  ): Promise<string>;
+  forgetExpense(shopId: string, id: string): Promise<void>;
+  payees(shopId: string): Promise<ReadonlyMap<string, CostKind>>;
+  addReceipt(
+    shopId: string,
+    r: {
+      readonly fileKey: string;
+      readonly cameBy: ReceiptRow["cameBy"];
+      readonly from: string | null;
+      readonly words: ReceiptWords;
+      readonly keepUntil: PlainDate;
+    },
+    at: Date,
+  ): Promise<string>;
+  /** Also one that is used already. */
+  receipt(
+    shopId: string,
+    id: string,
+  ): Promise<ReceiptRow & { readonly status: "waiting" | "used" | "not_a_cost" }>;
+  useReceipt(shopId: string, id: string, as: "used" | "not_a_cost"): Promise<void>;
+
+  saveBuyer(
+    shopId: string,
+    b: Omit<BuyerRow, "id" | "bought" | "hasPaper"> & {
+      readonly id: string | null;
+      readonly fileKey?: string;
+    },
+    at: Date,
+  ): Promise<string>;
+  forgetBuyer(shopId: string, id: string): Promise<void>;
+  buyerPaper(shopId: string, id: string): Promise<string | null>;
+  bought(shopId: string, buyerId: string, period: PlainDate, amount: Cents, by: string): Promise<void>;
+  file(shopId: string, f: Omit<FilingRow, "filedOn"> & { readonly filedOn: PlainDate }): Promise<void>;
+  aside(shopId: string, a: AsideRow, by: string, at: Date): Promise<void>;
+  year(
+    shopId: string,
+    year: number,
+    set: {
+      readonly miles?: number | null;
+      readonly homeOffice?: number | null;
+      readonly taxPaid?: Cents | null;
+    },
+  ): Promise<void>;
+
+  saveEvent(
+    shopId: string,
+    e: Omit<PlanEvent, "id"> & { readonly id: string | null },
+    by: string,
+    at: Date,
+  ): Promise<string>;
+  forgetEvent(shopId: string, id: string): Promise<void>;
+  saveNote(
+    shopId: string,
+    n: Omit<NoteRow, "id"> & { readonly id: string | null },
+    by: string,
+    at: Date,
+  ): Promise<string>;
+  forgetNote(shopId: string, id: string): Promise<void>;
+  setGoal(
+    shopId: string,
+    goal: { readonly amount: Cents; readonly by: PlainDate } | null,
+    at: Date,
+  ): Promise<void>;
+  monthNote(
+    shopId: string,
+    month: string,
+    note: { readonly wentWell: string | null; readonly toChange: string | null },
+    at: Date,
+  ): Promise<void>;
+  /** Null takes the answer back. */
+  answerStep(
+    shopId: string,
+    step: {
+      readonly kind: StepKind;
+      readonly about: string;
+      readonly week: PlainDate;
+      readonly due: PlainDate | null;
+    },
+    answer: { readonly as: "done" | "not_now"; readonly showAgainOn: PlainDate | null } | null,
+    at: Date,
+  ): Promise<void>;
+  openedReview(shopId: string, week: PlainDate, at: Date): Promise<void>;
+}

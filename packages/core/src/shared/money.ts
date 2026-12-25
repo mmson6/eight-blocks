@@ -69,3 +69,23 @@ export function dollarsThatAddUp(
   }
   return shown;
 }
+
+/**
+ * An amount shared out by weight, to the cent. What is left after rounding down goes to the parts that lost the most by
+ * it. With no weight at all the first part gets everything.
+ */
+export function shareOut(amount: Cents, weights: readonly number[]): Cents[] {
+  const whole = weights.reduce((n, w) => n + w, 0);
+  if (weights.length === 0) return [];
+  if (whole <= 0) return weights.map((_, i) => cents(i === 0 ? amount : 0));
+  const exact = weights.map((w) => (amount * w) / whole);
+  const parts = exact.map(Math.floor);
+  const order = exact.map((e, i) => ({ i, rest: e - Math.floor(e) })).sort((a, b) => b.rest - a.rest);
+  let left = amount - parts.reduce((n, p) => n + p, 0);
+  for (const { i } of order) {
+    if (left <= 0) break;
+    parts[i] = (parts[i] ?? 0) + 1;
+    left--;
+  }
+  return parts.map((p) => cents(p));
+}

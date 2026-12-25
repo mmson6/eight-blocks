@@ -45,6 +45,8 @@ Made by `pnpm --filter @hereabouts/adapters schema` from `db/migrations`. Do not
 
 **brew_recipe**: **product_id** →product, **method** v60/chemex/french_press/aeropress/espresso/drip/cold_brew, coffee_g numeric, water_g int4, water_c? numeric, grind? fine/medium_fine/medium/coarse, steps= jsonb, updated_at= timestamptz
 
+**business_file**: **id**= uuid, roastery_id →roastery, kind sales/roast_log, place? counter/website/wholesale, source shopify/square/squarespace/wix/woocommerce/csv, name text, sheet? jsonb, covers_from? date, covers_until? date, brought= int4, sent_by text, sent_at= timestamptz, done_at? timestamptz
+
 **calendar_feed**: **id**= uuid, roastery_id →roastery, user_id text, token_hash text, created_at= timestamptz, revoked_at? timestamptz
 
 **carrier_claim**: **id**= uuid, shipment_id →shipment, kind lost/damaged, worth_cents int4, can_send_from date, send_until date, sent_at? timestamptz, answer? paid/refused, paid_cents? int4, answered_at? timestamptz
@@ -105,7 +107,7 @@ Made by `pnpm --filter @hereabouts/adapters schema` from `db/migrations`. Do not
 
 **import_memory**: **roastery_id** →roastery, **kind** catalog/sales/roast_log, **source** text, columns= jsonb, names= jsonb, updated_at= timestamptz
 
-**imported_order**: **id**= uuid, roastery_id →roastery, place counter/website/wholesale, external_id text, sold_at timestamptz, amount_cents int4, own_customer_id? →own_customer, import_job_id? →import_job, created_at= timestamptz
+**imported_order**: **id**= uuid, roastery_id →roastery, place counter/website/wholesale, external_id text, sold_at timestamptz, amount_cents int4, own_customer_id? →own_customer, import_job_id? →import_job, created_at= timestamptz, mailed= bool, free_postage= bool, business_file_id? →business_file
 
 **imported_order_line**: **id**= int8, imported_order_id →imported_order, roastery_id →roastery, product_id? →product, name text, what= coffee/drinks_and_food/goods, grams? int4, quantity int4, amount_cents int4
 
@@ -143,7 +145,7 @@ Made by `pnpm --filter @hereabouts/adapters schema` from `db/migrations`. Do not
 
 **notify_request**: **id**= uuid, listing_id →listing, email citext, marketing_consent= bool, created_at= timestamptz, notified_at? timestamptz
 
-**numbers_setting**: **roastery_id** →roastery, started_at= timestamptz, start_done_at? timestamptz, cash_floor_cents= int4, income_tax_bps? int4, sales_tax_every? month/quarter/year, sells_drinks_too= bool, drinks_cost_bps= int4, updated_at= timestamptz
+**numbers_setting**: **roastery_id** →roastery, started_at= timestamptz, start_done_at? timestamptz, cash_floor_cents= int4, income_tax_bps? int4, sales_tax_every? month/quarter/year, sells_drinks_too= bool, drinks_cost_bps= int4, updated_at= timestamptz, wholesale_lb_cents? int4, wholesale_bag_lb= numeric, wholesale_bag_cents? int4
 
 **opening_check**: **id**= uuid, roastery_id →roastery, sent_by text, sent_at= timestamptz, opens_at timestamptz, answer? yes/change, what_to_change? text, answered_by? text, answered_at? timestamptz
 
@@ -253,9 +255,9 @@ Made by `pnpm --filter @hereabouts/adapters schema` from `db/migrations`. Do not
 
 **roastery_notice**: **roastery_id** →roastery, given_by text, given_at= timestamptz, last_order_on date, remove_listing= bool, feedback? text, withdrawn_at? timestamptz, send_files= bool
 
-**sales_tax_rate**: **id**= uuid, region text, town text, kind groceries/general, rate_bps int4, valid_from date, source_url text, checked_on date
+**sales_tax_rate**: **id**= uuid, region text, town text, kind groceries/general, rate_bps int4, valid_from date, source_url text, checked_on date, note? text
 
-**sales_tax_rule**: **id**= uuid, region text, valid_from date, due_day int2, monthly_above_cents int4, quarterly_above_cents int4, on_time_discount_bps= int4, on_time_cap_cents= int4, marketplace_from_cents int4, source_url text, checked_on date
+**sales_tax_rule**: **id**= uuid, region text, valid_from date, due_day int2, monthly_above_cents int4, quarterly_above_cents int4, on_time_discount_bps= int4, on_time_cap_cents= int4, marketplace_from_cents int4, source_url text, checked_on date, form_name= text, site_name= text, site_url= text, resale_form= text, form_lines= jsonb
 
 **sales_total**: **id**= uuid, roastery_id →roastery, place counter/website/wholesale/other, what= coffee/drinks_and_food/goods, starts_on date, ends_on date, amount_cents int4, bags? int4, typed_by text, updated_at= timestamptz
 

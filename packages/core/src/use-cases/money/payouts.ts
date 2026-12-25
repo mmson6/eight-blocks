@@ -1,18 +1,12 @@
 import { payoutSent, taxPayoutSent } from "../../books/entries";
-import {
-  type FilesEvery,
-  lastPayoutDay,
-  lastTaxPeriod,
-  leavesNow,
-  type PaidPeriod,
-  weekPaidIn,
-} from "../../books/payout-day";
+import { lastPayoutDay, lastTaxPeriod, leavesNow, type PaidPeriod, weekPaidIn } from "../../books/payout-day";
 import type { PaymentNews } from "../../ports/payment-gateway";
 import type { MoneySent, MoneyToSend, PayoutGateway } from "../../ports/payout-gateway";
 import type { UnitOfWork } from "../../ports/unit-of-work";
 import type { Clock } from "../../shared/clock";
 import { atLocal, localTime } from "../../shared/local-time";
 import type { Cents } from "../../shared/money";
+import type { FilesEvery } from "../../shared/period";
 import { addDays, type PlainDate } from "../../shared/plain-date";
 import { ChangedMeanwhile, Refused } from "../../shared/refused";
 import { SYSTEM } from "../../shared/who";

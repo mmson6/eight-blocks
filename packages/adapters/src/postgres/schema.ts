@@ -244,6 +244,22 @@ export interface BrewRecipeTable {
   updated_at: Generated<Date>;
 }
 
+export interface BusinessFileTable {
+  id: Generated<string>;
+  roastery_id: string;
+  kind: "sales" | "roast_log";
+  place: "counter" | "website" | "wholesale" | null;
+  source: "shopify" | "square" | "squarespace" | "wix" | "woocommerce" | "csv";
+  name: string;
+  sheet: ColumnType<Json | null, unknown, unknown>;
+  covers_from: PlainDate | null;
+  covers_until: PlainDate | null;
+  brought: Generated<number>;
+  sent_by: string;
+  sent_at: Generated<Date>;
+  done_at: Date | null;
+}
+
 export interface CalendarFeedTable {
   id: Generated<string>;
   roastery_id: string;
@@ -603,6 +619,9 @@ export interface ImportedOrderTable {
   own_customer_id: string | null;
   import_job_id: string | null;
   created_at: Generated<Date>;
+  mailed: Generated<boolean>;
+  free_postage: Generated<boolean>;
+  business_file_id: string | null;
 }
 
 export interface ImportedOrderLineTable {
@@ -875,6 +894,9 @@ export interface NumbersSettingTable {
   sells_drinks_too: Generated<boolean>;
   drinks_cost_bps: Generated<number>;
   updated_at: Generated<Date>;
+  wholesale_lb_cents: number | null;
+  wholesale_bag_lb: Generated<number>;
+  wholesale_bag_cents: number | null;
 }
 
 export interface OpeningCheckTable {
@@ -1766,6 +1788,7 @@ export interface SalesTaxRateTable {
   valid_from: PlainDate;
   source_url: string;
   checked_on: PlainDate;
+  note: string | null;
 }
 
 export interface SalesTaxRuleTable {
@@ -1780,6 +1803,11 @@ export interface SalesTaxRuleTable {
   marketplace_from_cents: number;
   source_url: string;
   checked_on: PlainDate;
+  form_name: Generated<string>;
+  site_name: Generated<string>;
+  site_url: Generated<string>;
+  resale_form: Generated<string>;
+  form_lines: ColumnType<Json, unknown, unknown>;
 }
 
 export interface SalesTotalTable {
@@ -2155,6 +2183,7 @@ export interface DB {
   batch_stop_step: BatchStopStepTable;
   brew_log: BrewLogTable;
   brew_recipe: BrewRecipeTable;
+  business_file: BusinessFileTable;
   calendar_feed: CalendarFeedTable;
   carrier_claim: CarrierClaimTable;
   carrier_holiday: CarrierHolidayTable;

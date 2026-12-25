@@ -19,12 +19,21 @@ const when = (day: PlainDate, today: PlainDate): string => {
 /** Under ten dollars a week came out even: the numbers are not better than that. */
 const EVEN = 1000;
 
-/** Web 15.1, 18.5, 18.11, and the subject of the email 5.59. */
-export function weekTitle(kept: Cents, complete = true): string {
-  if (!complete)
-    return kept > 0 ? `You kept at least ${usd(kept)} last week` : "Last week is not complete yet";
-  if (Math.abs(kept) < EVEN) return "Last week came out even";
-  return kept > 0 ? `You kept ${usd(kept)} last week` : `Last week cost you ${usd(kept)}`;
+/** Web 15.1, 18.5, 18.11, and the subject of the email 5.59. `isLast`: an older week says it without "last week". */
+export function weekTitle(
+  kept: Cents,
+  {
+    complete = true,
+    about = false,
+    isLast = true,
+  }: { complete?: boolean; about?: boolean; isLast?: boolean } = {},
+): string {
+  const [when, subject] = isLast ? [" last week", "Last week"] : ["", "This week"];
+  if (!complete) return kept > 0 ? `You kept at least ${usd(kept)}${when}` : `${subject} is not complete yet`;
+  if (Math.abs(kept) < EVEN) return `${subject} came out even`;
+  return kept > 0
+    ? `You kept ${about ? "about " : ""}${usd(kept)}${when}`
+    : `${subject} cost you ${about ? "about " : ""}${usd(kept)}`;
 }
 
 /** Web 15.2 and the email 5.62. */
@@ -94,3 +103,92 @@ export function bagsForShopTitle(needed: number, sold: number): string {
     ? `${needed} bags a week pay for the shop`
     : `The shop needs ${needed} bags a week, and you sell about ${Math.round(sold)}`;
 }
+
+/** A share that people say in words. */
+function partOf(share: number): string {
+  const parts = [
+    [0.9, "Nine of ten"],
+    [0.8, "Four of five"],
+    [0.75, "Three of four"],
+    [0.667, "Two of three"],
+    [0.6, "Three of five"],
+    [0.5, "Half of those"],
+    [0.4, "Two of five"],
+    [0.333, "One of three"],
+    [0.25, "One of four"],
+    [0.2, "One of five"],
+    [0.1, "One of ten"],
+  ] as const;
+  return parts.reduce((a, b) => (Math.abs(b[0] - share) < Math.abs(a[0] - share) ? b : a))[1];
+}
+/** Web 15.7. The group that comes back most gives the title. */
+export function peopleTitle(
+  curves: readonly {
+    readonly by: "card" | "website" | "hereabouts";
+    readonly points: readonly (number | null)[];
+  }[],
+): string {
+  const last = curves.flatMap((c) => {
+    const known = c.points.filter((p): p is number => p !== null);
+    const share = known.at(-1);
+    return share === undefined ? [] : [{ by: c.by, share: share / 100 }];
+  });
+  if (last.length === 0) return "Who comes back";
+  const best = last.reduce((a, b) => (b.share > a.share ? b : a));
+  const who = {
+    card: "who scan your card",
+    website: "who find your website",
+    hereabouts: "who come from Hereabouts",
+  }[best.by];
+  return `${partOf(best.share)} ${who} come back`;
+}
+
+/** Web 15.5. `left`: what a small bag of each coffee leaves. */
+export function bagTitle(left: readonly Cents[]): string {
+  if (left.length === 0) return "What each bag leaves";
+  const [low, high] = [Math.floor(Math.min(...left) / 100), Math.ceil(Math.max(...left) / 100)];
+  const say = (n: number) => (n < 0 ? `−$${-n}` : `$${n}`);
+  return low === high ? `Each bag leaves you ${say(low)}` : `Each bag leaves you ${say(low)} to ${say(high)}`;
+}
+
+/** Web 16.2. */
+export const expectTitle = (bags: number): string => `Expect about ${bags} bags next week`;
+
+/** Web 16.1: what cannot wait, and how the bank looks. */
+export function aheadTitle(
+  byDay: { readonly count: number; readonly on: PlainDate } | null,
+  tight: number,
+  today: PlainDate,
+): string {
+  const words = ["No", "One", "Two", "Three", "Four"];
+  const days = tight === 0 ? "" : tight === 1 ? "one tight day" : `${tight} tight weeks`;
+  if (!byDay)
+    return days ? `${days.charAt(0).toUpperCase()}${days.slice(1)} ahead` : "Nothing that cannot wait";
+  const things = `${words[byDay.count] ?? byDay.count} ${byDay.count === 1 ? "thing" : "things"} by ${when(byDay.on, today)}`;
+  return days ? `${things}, ${days}` : things;
+}
+
+/** Web 16.13. */
+export function seasonTitle(
+  months: readonly { readonly month: string; readonly bags: number }[],
+  average: number,
+): string {
+  const best = months.reduce((a, m) => (m.bags > a.bags ? m : a));
+  const more = average > 0 ? best.bags / average - 1 : 0;
+  const name = LONG_MONTHS[Number(best.month.slice(5, 7)) - 1] ?? "";
+  const how =
+    more >= 0.9
+      ? "about twice as much"
+      : more >= 0.5
+        ? "over half as much again"
+        : more >= 0.33
+          ? "over a third more"
+          : more >= 0.25
+            ? "a quarter more"
+            : more >= 0.18
+              ? "a fifth more"
+              : `${Math.round(more * 100)}% more`;
+  return more < 0.05 ? "Every month sells about the same" : `${name} sells ${how}`;
+}
+const LONG_MONTHS =
+  "January February March April May June July August September October November December".split(" ");

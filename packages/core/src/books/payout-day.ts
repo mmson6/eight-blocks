@@ -1,6 +1,5 @@
-import { addDays, addMonths, type PlainDate, weekday } from "../shared/plain-date";
-
-const mondayOf = (day: PlainDate): PlainDate => addDays(day, -((weekday(day) + 6) % 7));
+import { type FilesEvery, type Period, periodOf } from "../shared/period";
+import { addDays, mondayOf, type PlainDate, weekday } from "../shared/plain-date";
 
 /**
  * Money is at the bank on a Friday, for everything that was handed over or scanned from Monday to Sunday of the week
@@ -13,10 +12,6 @@ export const LEAVES_BEFORE = 2;
 /** Not before 6:00 am, so a hand-over that somebody corrects on Tuesday evening is right in it. */
 export const LEAVES_AT = 6 * 60;
 
-export interface Period {
-  readonly from: PlainDate;
-  readonly until: PlainDate;
-}
 export interface PaidPeriod extends Period {
   readonly arrives: PlainDate;
 }
@@ -40,17 +35,10 @@ export const leavesNow = (arrives: PlainDate, now: { readonly day: PlainDate; re
 export const lastPayoutDay = (lastReleasedOn: PlainDate, reportDays: number): PlainDate =>
   addDays(payoutDay(lastReleasedOn), Math.ceil(reportDays / 7) * 7);
 
-export type FilesEvery = "month" | "quarter" | "year";
-const MONTHS: Readonly<Record<FilesEvery, number>> = { month: 1, quarter: 3, year: 12 };
-
 /** The tax period that this day is in, and the Friday on which its tax comes. */
 export function taxPeriodOf(every: FilesEvery, day: PlainDate): PaidPeriod {
-  const months = MONTHS[every];
-  const month = Number(day.slice(5, 7)) - 1;
-  const first = String(month - (month % months) + 1).padStart(2, "0");
-  const from = `${day.slice(0, 4)}-${first}-01` as PlainDate;
-  const until = addDays(addMonths(from, months), -1);
-  return { from, until, arrives: taxPayoutDay(until) };
+  const period = periodOf(every, day);
+  return { ...period, arrives: taxPayoutDay(period.until) };
 }
 
 /** The tax period that ended last, for a shop that files this often. */

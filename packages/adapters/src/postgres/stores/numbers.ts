@@ -1,0 +1,845 @@
+import {
+  addDays,
+  type CostKind,
+  cents,
+  firstOfMonth,
+  localTime,
+  NotFound,
+  type Numbers,
+  type PlainDate,
+  type Who,
+} from "@hereabouts/core";
+import { type Insertable, sql, type Updateable } from "kysely";
+import type { Scoped } from "../actor";
+import { asSystem } from "../roles";
+import type { DB } from "../schema";
+import { readDesk, readNumbersShop, readPeople, readReaders, receiptOf } from "./numbers-desk";
+import { readFacts } from "./numbers-facts";
+import { mustWorkAt } from "./shops";
+
+/**
+ * The owner's numbers. Every row is read and written as the person who asks. There is no `asSystem` around any of
+ * these tables: the role of our own code has no right on them (docs/NUMBERS.md, part 5).
+ */
+export function numberStore(trx: Scoped, who: Who, now: () => Date): Numbers {
+  const one = (result: { numUpdatedRows?: bigint; numDeletedRows?: bigint }, what: string) => {
+    if ((result.numUpdatedRows ?? result.numDeletedRows ?? 0n) === 0n) throw new NotFound(what);
+  };
+  /** A row with an id is changed, one without is new. */
+  async function save<
+    T extends
+      | "supplier"
+      | "green_lot"
+      | "green_purchase"
+      | "regular_cost"
+      | "expense"
+      | "wholesale_customer"
+      | "plan_event"
+      | "timeline_note",
+  >(
+    table: T,
+    shopId: string,
+    id: string | null,
+    set: Updateable<DB[T]>,
+    first: Partial<Insertable<DB[T]>>,
+  ): Promise<string> {
+    await mustWorkAt(trx, who, shopId, "manager");
+    // All of them have these two columns, so one of them may stand for the others.
+    const same = table as "supplier";
+    if (id) {
+      const done = await trx
+        .updateTable(same)
+        .set(set as never)
+        .where("id", "=", id)
+        .where("roastery_id", "=", shopId)
+        .executeTakeFirst();
+      one(done, table);
+      return id;
+    }
+    const row = await trx
+      .insertInto(same)
+      .values({ roastery_id: shopId, ...set, ...first } as never)
+      .returning("id")
+      .executeTakeFirstOrThrow();
+    return row.id;
+  }
+  async function forget(
+    table:
+      | "green_purchase"
+      | "regular_cost"
+      | "expense"
+      | "wholesale_customer"
+      | "plan_event"
+      | "timeline_note",
+    shopId: string,
+    id: string,
+  ): Promise<void> {
+    await mustWorkAt(trx, who, shopId, "manager");
+    one(
+      await trx.deleteFrom(table).where("id", "=", id).where("roastery_id", "=", shopId).executeTakeFirst(),
+      table,
+    );
+  }
+
+  return {
+    facts: (shopId, today, timeZone) => readFacts(trx, { shopId, today, timeZone }),
+    shop: (shopId) => readNumbersShop(trx, who, shopId, now()),
+    desk: (shopId, timeZone) => readDesk(trx, shopId, timeZone, localTime(now(), timeZone).day),
+    readers: (shopId) => readReaders(trx, shopId),
+    people: (shopId, since, timeZone) => readPeople(trx, who, shopId, since, timeZone),
+
+    async hours(shopId, from, until, timeZone) {
+      const { rows } = await sql<{ weekday: number; hour: number; bags: number }>`
+        select extract(dow from o.sold_at at time zone ${timeZone})::int as weekday,
+               extract(hour from o.sold_at at time zone ${timeZone})::int as hour, sum(greatest(l.quantity, 0))::int as bags
+        from imported_order o join imported_order_line l on l.imported_order_id = o.id
+        where o.roastery_id = ${shopId} and o.place = 'counter' and l.what = 'coffee'
+          and (o.sold_at at time zone ${timeZone})::date between ${from} and ${until}
+        group by 1, 2`.execute(trx);
+      return rows;
+    },
+
+    async taste(shopId) {
+      const { rows } = await sql<{
+        product_id: string;
+        answers: number;
+        again: number;
+        too_sour: number;
+        too_bitter: number;
+        too_dark: number;
+        too_light: number;
+        tasted_old: number;
+      }>`select * from app_taste_totals(${shopId})`.execute(trx);
+      return rows.map((r) => ({
+        coffeeId: r.product_id,
+        answers: r.answers,
+        again: r.again,
+        tooSour: r.too_sour,
+        tooBitter: r.too_bitter,
+        tooDark: r.too_dark,
+        tooLight: r.too_light,
+        tastedOld: r.tasted_old,
+      }));
+    },
+
+    async hereOrders(shopId, since, until) {
+      const { rows } = await sql<{
+        on: PlainDate;
+        acquisition: "platform" | "roastery";
+        order_seq: "first" | "repeat";
+        coffee: number;
+        fee: number;
+        person: string;
+      }>`
+        select a.handed_over_on as "on", a.acquisition, a.order_seq, a.subtotal_cents as coffee,
+               coalesce(a.fee_cents, 0) as fee, p.person
+        from app_order_amounts(${shopId}, ${since}, ${until}) a
+        join app_order_people(${shopId}, ${since}) p on p.order_id = a.order_id
+        where not a.new_bag
+        order by 1, a.number`.execute(trx);
+      return rows.map((r) => ({
+        on: r.on,
+        by: r.acquisition === "roastery" ? "own" : r.order_seq === "first" ? "first" : "again",
+        coffee: cents(r.coffee),
+        commission: cents(r.fee),
+        person: r.person,
+      }));
+    },
+
+    async paidHere(shopId, from, until) {
+      const { rows } = await sql<{
+        month: string;
+        filed_by: "roastery" | "hereabouts";
+        coffee: number;
+        tax: number;
+      }>`
+        select month, filed_by, sum(coffee)::int as coffee, sum(tax)::int as tax from (
+          select to_char(a.ordered_on, 'YYYY-MM') as month, a.tax_filed_by as filed_by, a.subtotal_cents as coffee, a.tax_cents as tax
+          from app_order_amounts(${shopId}, ${from}, ${until}, 'paid') a
+          union all
+          select to_char(f.on_day, 'YYYY-MM'), f.tax_filed_by, -f.coffee_cents, -f.tax_cents
+          from app_order_refunds(${shopId}, ${from}, ${until}, 'paid') f
+        ) x group by 1, 2 order by 1`.execute(trx);
+      return rows.map((r) => ({
+        month: r.month,
+        filedBy: r.filed_by,
+        coffee: cents(r.coffee),
+        tax: cents(r.tax),
+      }));
+    },
+
+    async soldDays(shopId, place, from, until, timeZone) {
+      const { rows } = await sql<{ on: PlainDate }>`
+        select distinct (o.sold_at at time zone ${timeZone})::date as "on" from imported_order o
+        where o.roastery_id = ${shopId} and o.place = ${place}
+          and (o.sold_at at time zone ${timeZone})::date between ${from} and ${until}
+        order by 1`.execute(trx);
+      return rows.map((r) => r.on);
+    },
+
+    async reviews(shopId) {
+      const { rows } = await sql<{ week: PlainDate; edition: number; kept: number; prepared_at: Date }>`
+        select distinct on (week_start) week_start as week, edition, (numbers ->> 'kept')::int as kept, prepared_at
+        from weekly_review where roastery_id = ${shopId} order by week_start, edition desc`.execute(trx);
+      return rows.map((r) => ({
+        week: r.week,
+        edition: r.edition,
+        kept: cents(r.kept),
+        preparedAt: r.prepared_at,
+      }));
+    },
+
+    async roastsAhead(shopId, from) {
+      if (who.kind !== "numbers") await mustWorkAt(trx, who, shopId, "member");
+      // Which coffees are in a roast and how heavy they are says nothing about anybody's money.
+      return asSystem(trx, async () => {
+        const roasts = await trx
+          .selectFrom("roast")
+          .select(["id", "roast_on", "roast_schedule_id"])
+          .where("roastery_id", "=", shopId)
+          .where("roast_on", ">=", from)
+          .where("status", "<>", "cancelled")
+          .orderBy("roast_on")
+          .execute();
+        if (roasts.length === 0) return [];
+        const ids = roasts.map((r) => r.id);
+        const { rows: ordered } = await sql<{ roast_id: string; coffee: string; grams: number }>`
+          select i.roast_id, part.coffee, sum(part.grams * i.quantity)::int as grams
+          from order_item i
+          join orders o on o.id = i.order_id
+          join product_variant v on v.id = i.product_variant_id
+          cross join lateral (
+            select v.product_id::text as coffee, coalesce(i.grams, v.grams, 0) as grams where i.made_of is null
+            union all
+            select m ->> 'productId', (m ->> 'grams')::int from jsonb_array_elements(coalesce(i.made_of, '[]')) m
+          ) part
+          where i.roast_id in (${sql.join(ids)}) and o.status not in ('draft', 'cancelled', 'refunded') and not o.is_test
+          group by 1, 2`.execute(trx);
+        const extra = await trx
+          .selectFrom("roast_extra_line")
+          .select(["roast_id", "product_id", "place", "grams"])
+          .where("roast_id", "in", ids)
+          .execute();
+        const days = await trx
+          .selectFrom("product_roast_day as d")
+          .innerJoin("product as p", "p.id", "d.product_id")
+          .select(["d.product_id", "d.roast_schedule_id"])
+          .where("p.roastery_id", "=", shopId)
+          .where("p.status", "=", "published")
+          .execute();
+        const only = await trx
+          .selectFrom("roast_product")
+          .select(["roast_id", "product_id"])
+          .where("roast_id", "in", ids)
+          .execute();
+        return roasts.map((r) => {
+          const mine = new Set([
+            ...only.filter((x) => x.roast_id === r.id).map((x) => x.product_id),
+            ...(only.some((x) => x.roast_id === r.id)
+              ? []
+              : days.filter((d) => d.roast_schedule_id === r.roast_schedule_id).map((d) => d.product_id)),
+            ...ordered.filter((o) => o.roast_id === r.id).map((o) => o.coffee),
+            ...extra.filter((x) => x.roast_id === r.id).map((x) => x.product_id),
+          ]);
+          const typed = (id: string, place: string) =>
+            extra.reduce(
+              (n, x) => n + (x.roast_id === r.id && x.product_id === id && x.place === place ? x.grams : 0),
+              0,
+            );
+          return {
+            id: r.id,
+            on: r.roast_on,
+            coffees: [...mine].map((id) => ({
+              coffeeId: id,
+              here: ordered.find((o) => o.roast_id === r.id && o.coffee === id)?.grams ?? 0,
+              website: typed(id, "website"),
+              wholesale: typed(id, "wholesale"),
+              shelf: typed(id, "shelf"),
+            })),
+          };
+        });
+      });
+    },
+
+    async start(shopId, at) {
+      await mustWorkAt(trx, who, shopId, "manager");
+      await trx
+        .insertInto("numbers_setting")
+        .values({ roastery_id: shopId, started_at: at, updated_at: at })
+        .onConflict((c) => c.doNothing())
+        .execute();
+    },
+
+    async setting(shopId, set, at) {
+      await mustWorkAt(trx, who, shopId, "manager");
+      const change: Updateable<DB["numbers_setting"]> = {
+        updated_at: at,
+        ...(set.startDone ? { start_done_at: at } : {}),
+        ...(set.cashFloor === undefined ? {} : { cash_floor_cents: set.cashFloor }),
+        ...(set.incomeTaxBps === undefined ? {} : { income_tax_bps: set.incomeTaxBps }),
+        ...(set.salesTaxEvery === undefined ? {} : { sales_tax_every: set.salesTaxEvery }),
+        ...(set.wholesaleLb === undefined ? {} : { wholesale_lb_cents: set.wholesaleLb }),
+        ...(set.wholesaleBagLb === undefined ? {} : { wholesale_bag_lb: set.wholesaleBagLb }),
+        ...(set.wholesaleBag === undefined ? {} : { wholesale_bag_cents: set.wholesaleBag }),
+        ...(set.sellsDrinks === undefined ? {} : { sells_drinks_too: set.sellsDrinks }),
+        ...(set.drinksCostBps === undefined ? {} : { drinks_cost_bps: set.drinksCostBps }),
+      };
+      await trx
+        .insertInto("numbers_setting")
+        .values({ roastery_id: shopId, started_at: at, ...change } as Insertable<DB["numbers_setting"]>)
+        .onConflict((c) => c.column("roastery_id").doUpdateSet(change))
+        .execute();
+    },
+
+    async rate(shopId, place, rate, at) {
+      await mustWorkAt(trx, who, shopId, "manager");
+      const set = {
+        card_rate_bps: rate.rateBps,
+        card_fixed_cents: rate.fixed,
+        box_cents: rate.box,
+        free_postage_cents: rate.freePostage,
+        updated_at: at,
+      };
+      await trx
+        .insertInto("place_rate")
+        .values({ roastery_id: shopId, place, ...set })
+        .onConflict((c) => c.columns(["roastery_id", "place"]).doUpdateSet(set))
+        .execute();
+    },
+
+    async loss(shopId, coffeeId, lossBps, from, at) {
+      const set = { loss_bps: lossBps, comes_from: from, updated_at: at };
+      await trx
+        .insertInto("coffee_loss")
+        .values({ product_id: coffeeId, roastery_id: shopId, ...set })
+        .onConflict((c) => c.column("product_id").doUpdateSet(set))
+        .execute();
+    },
+
+    async packaging(shopId, sizeId, amount, at) {
+      await mustWorkAt(trx, who, shopId, "manager");
+      const set = { packaging_cents: amount, updated_at: at };
+      await trx
+        .insertInto("bag_cost")
+        .values({ product_variant_id: sizeId, roastery_id: shopId, ...set })
+        .onConflict((c) => c.column("product_variant_id").doUpdateSet(set))
+        .execute();
+    },
+
+    async total(shopId, t, by, at) {
+      await mustWorkAt(trx, who, shopId, "manager");
+      await cutOut(shopId, t.place, t.what, t.from, t.until);
+      await trx
+        .insertInto("sales_total")
+        .values({
+          roastery_id: shopId,
+          place: t.place,
+          what: t.what,
+          starts_on: t.from,
+          ends_on: t.until,
+          amount_cents: t.amount,
+          typed_by: by,
+          updated_at: at,
+        })
+        .execute();
+    },
+    async forgetTotals(shopId, place, what, from, until) {
+      await mustWorkAt(trx, who, shopId, "manager");
+      await cutOut(shopId, place, what, from, until);
+    },
+
+    async balance(shopId, on, amount, by) {
+      await mustWorkAt(trx, who, shopId, "manager");
+      const set = { amount_cents: amount, typed_by: by };
+      await trx
+        .insertInto("bank_balance")
+        .values({ roastery_id: shopId, on_date: on, ...set })
+        .onConflict((c) => c.columns(["roastery_id", "on_date"]).doUpdateSet(set))
+        .execute();
+    },
+
+    async notSold(shopId, row, by, at) {
+      await mustWorkAt(trx, who, shopId);
+      await trx
+        .insertInto("coffee_not_sold")
+        .values({
+          roastery_id: shopId,
+          product_id: row.coffeeId,
+          on_date: row.on,
+          pounds: row.pounds,
+          because: row.because,
+          added_by: by,
+          created_at: at,
+        })
+        .execute();
+    },
+
+    saveSupplier: (shopId, s, at) =>
+      save(
+        "supplier",
+        shopId,
+        s.id,
+        { name: s.name, contact: s.contact, email: s.email, lead_days: s.leadDays, pay_when: s.payWhen },
+        { created_at: at },
+      ),
+    saveLot: (shopId, l, at) =>
+      save(
+        "green_lot",
+        shopId,
+        l.id,
+        {
+          supplier_id: l.supplierId,
+          name: l.name,
+          lot_code: l.code,
+          harvest: l.harvest,
+          bag_lb: l.bagLb,
+          safety_days: l.safetyDays,
+          is_last: l.isLast,
+          closed_on: l.closed ? localTime(at, "UTC").day : null,
+        },
+        { created_at: at },
+      ),
+
+    async madeOf(shopId, coffeeId, parts) {
+      await mustWorkAt(trx, who, shopId, "manager");
+      await trx
+        .deleteFrom("coffee_made_of")
+        .where("product_id", "=", coffeeId)
+        .where("roastery_id", "=", shopId)
+        .execute();
+      if (parts.length === 0) return;
+      await trx
+        .insertInto("coffee_made_of")
+        .values(
+          parts.map((p) => ({
+            product_id: coffeeId,
+            green_lot_id: p.lotId,
+            roastery_id: shopId,
+            share_bps: p.shareBps,
+          })),
+        )
+        .execute();
+    },
+
+    buy: (shopId, b, by, at) =>
+      save(
+        "green_purchase",
+        shopId,
+        b.id,
+        {
+          green_lot_id: b.lotId,
+          pounds: b.pounds,
+          cents_per_lb: b.centsPerLb,
+          ordered_on: b.orderedOn,
+          expected_on: b.expectedOn,
+          arrived_on: b.arrivedOn,
+          ...(b.receiptId ? { receipt_id: b.receiptId } : {}),
+        },
+        { added_by: by, created_at: at },
+      ),
+    forgetPurchase: (shopId, id) => forget("green_purchase", shopId, id),
+
+    async count(shopId, counts, by, at) {
+      await mustWorkAt(trx, who, shopId);
+      if (counts.length === 0) return;
+      await trx
+        .insertInto("green_count")
+        .values(
+          counts.map((c) => ({
+            roastery_id: shopId,
+            green_lot_id: c.lotId,
+            counted_at: at,
+            pounds: c.pounds,
+            books_pounds: c.books,
+            counted_by: by,
+          })),
+        )
+        .execute();
+    },
+    async countShelf(shopId, on, counts, by) {
+      await mustWorkAt(trx, who, shopId);
+      for (const c of counts) {
+        await trx
+          .insertInto("roasted_count")
+          .values({
+            roastery_id: shopId,
+            product_variant_id: c.sizeId,
+            counted_on: on,
+            bags: c.bags,
+            counted_by: by,
+          })
+          .onConflict((x) =>
+            x.columns(["product_variant_id", "counted_on"]).doUpdateSet({ bags: c.bags, counted_by: by }),
+          )
+          .execute();
+      }
+    },
+
+    async addBatch(shopId, b, by, at) {
+      await mustWorkAt(trx, who, shopId);
+      const row = await trx
+        .insertInto("roast_batch")
+        .values({
+          roastery_id: shopId,
+          product_id: b.coffeeId,
+          roast_id: b.roastId,
+          batch_number: b.number,
+          roasted_at: b.at,
+          green_lb: b.greenLb,
+          roasted_lb: b.roastedLb,
+          note: b.note,
+          comes_from: b.externalId ? "file" : "typed",
+          external_id: b.externalId,
+          weighed_by: by,
+          created_at: at,
+        })
+        // The same batch of the same roast, or the same line of a file.
+        .onConflict((c) => c.doNothing())
+        .returning("id")
+        .executeTakeFirst();
+      return row?.id ?? null;
+    },
+    async noteBatch(shopId, id, note) {
+      one(
+        await trx
+          .updateTable("roast_batch")
+          .set({ note })
+          .where("id", "=", id)
+          .where("roastery_id", "=", shopId)
+          .executeTakeFirst(),
+        "batch",
+      );
+    },
+
+    saveRegular: (shopId, r, at) =>
+      save(
+        "regular_cost",
+        shopId,
+        r.id,
+        {
+          name: r.name,
+          category: r.category,
+          amount_cents: r.amount,
+          every: r.every,
+          next_on: r.nextOn,
+          starts_on: r.startsOn,
+          ended_on: r.endedOn,
+        },
+        { created_at: at },
+      ),
+    forgetRegular: (shopId, id) => forget("regular_cost", shopId, id),
+
+    async saveExpense(shopId, e, by, at) {
+      const id = await save(
+        "expense",
+        shopId,
+        e.id,
+        {
+          paid_on: e.paidOn,
+          paid_to: e.paidTo,
+          category: e.category,
+          amount_cents: e.amount,
+          note: e.note,
+          lasts_years: e.lastsYears,
+          regular_cost_id: e.regularId,
+          receipt_id: e.receiptId,
+        },
+        { added_by: by, created_at: at },
+      );
+      await trx
+        .insertInto("payee_memory")
+        .values({ roastery_id: shopId, paid_to: e.paidTo, category: e.category })
+        .onConflict((c) => c.columns(["roastery_id", "paid_to"]).doUpdateSet({ category: e.category }))
+        .execute();
+      return id;
+    },
+    forgetExpense: (shopId, id) => forget("expense", shopId, id),
+
+    async payees(shopId) {
+      const rows = await trx
+        .selectFrom("payee_memory")
+        .select(["paid_to", "category"])
+        .where("roastery_id", "=", shopId)
+        .execute();
+      return new Map(rows.map((r) => [r.paid_to.toLowerCase(), r.category as CostKind]));
+    },
+
+    async addReceipt(shopId, r, at) {
+      // An invoice that was forwarded comes in through the job, everything else through a person of the shop.
+      if (who.kind !== "numbers") await mustWorkAt(trx, who, shopId, "manager");
+      const id = crypto.randomUUID();
+      await trx
+        .insertInto("receipt")
+        .values({
+          id,
+          roastery_id: shopId,
+          file_key: r.fileKey,
+          came_by: r.cameBy,
+          from_whom: r.from,
+          was_read: JSON.stringify(r.words),
+          keep_until: r.keepUntil,
+          created_at: at,
+        })
+        .execute();
+      return id;
+    },
+    async receipt(shopId, id) {
+      const row = await trx
+        .selectFrom("receipt")
+        .selectAll()
+        .where("id", "=", id)
+        .where("roastery_id", "=", shopId)
+        .executeTakeFirst();
+      if (!row) throw new NotFound("receipt");
+      const zone = await trx
+        .selectFrom("roastery")
+        .select("timezone")
+        .where("id", "=", shopId)
+        .executeTakeFirstOrThrow();
+      return { ...receiptOf(row, zone.timezone), status: row.status };
+    },
+    async useReceipt(shopId, id, as) {
+      await mustWorkAt(trx, who, shopId, "manager");
+      one(
+        await trx
+          .updateTable("receipt")
+          .set({ status: as })
+          .where("id", "=", id)
+          .where("roastery_id", "=", shopId)
+          .executeTakeFirst(),
+        "receipt",
+      );
+    },
+
+    saveBuyer: (shopId, b, at) =>
+      save(
+        "wholesale_customer",
+        shopId,
+        b.id,
+        {
+          name: b.name,
+          email: b.email,
+          sells_it_on: b.sellsItOn,
+          resale_certificate: b.certificate,
+          certificate_from: b.certificateFrom,
+          ...(b.fileKey ? { certificate_key: b.fileKey } : {}),
+        },
+        { created_at: at },
+      ),
+    forgetBuyer: (shopId, id) => forget("wholesale_customer", shopId, id),
+    async buyerPaper(shopId, id) {
+      const row = await trx
+        .selectFrom("wholesale_customer")
+        .select("certificate_key")
+        .where("id", "=", id)
+        .where("roastery_id", "=", shopId)
+        .executeTakeFirst();
+      if (!row) throw new NotFound("buyer");
+      return row.certificate_key;
+    },
+    async bought(shopId, buyerId, period, amount, by) {
+      await mustWorkAt(trx, who, shopId, "manager");
+      const set = { amount_cents: amount, typed_by: by };
+      await trx
+        .insertInto("wholesale_taxed")
+        .values({ wholesale_customer_id: buyerId, roastery_id: shopId, period_start: period, ...set })
+        .onConflict((c) => c.columns(["wholesale_customer_id", "period_start"]).doUpdateSet(set))
+        .execute();
+    },
+    async file(shopId, f) {
+      await mustWorkAt(trx, who, shopId, "manager");
+      const set = {
+        period_end: f.until,
+        due_on: f.dueOn,
+        sheet: JSON.stringify(f.sheet),
+        filed_on: f.filedOn,
+        paid_cents: f.paid,
+        confirmation: f.confirmation,
+      };
+      await trx
+        .insertInto("tax_filing")
+        .values({ roastery_id: shopId, period_start: f.from, ...set })
+        .onConflict((c) => c.columns(["roastery_id", "period_start"]).doUpdateSet(set))
+        .execute();
+    },
+    async aside(shopId, a, by, at) {
+      await mustWorkAt(trx, who, shopId, "manager");
+      await trx
+        .insertInto("tax_aside")
+        .values({
+          roastery_id: shopId,
+          kind: a.kind,
+          on_date: a.on,
+          amount_cents: a.amount,
+          for_due_date: a.forDue,
+          added_by: by,
+          created_at: at,
+        })
+        .execute();
+    },
+    async year(shopId, year, set) {
+      await mustWorkAt(trx, who, shopId, "manager");
+      const change = {
+        ...(set.miles === undefined ? {} : { miles: set.miles }),
+        ...(set.homeOffice === undefined ? {} : { home_office_sqft: set.homeOffice }),
+        ...(set.taxPaid === undefined ? {} : { tax_paid_cents: set.taxPaid }),
+      };
+      if (Object.keys(change).length === 0) return;
+      await trx
+        .insertInto("tax_year")
+        .values({ roastery_id: shopId, year, ...change })
+        .onConflict((c) => c.columns(["roastery_id", "year"]).doUpdateSet(change))
+        .execute();
+    },
+
+    saveEvent: (shopId, e, by, at) =>
+      save(
+        "plan_event",
+        shopId,
+        e.id,
+        {
+          name: e.name,
+          starts_on: e.from,
+          ends_on: e.until,
+          again: e.again,
+          extra_bags: e.extraBags,
+          product_id: e.coffeeId,
+        },
+        { added_by: by, created_at: at },
+      ),
+    forgetEvent: (shopId, id) => forget("plan_event", shopId, id),
+    saveNote: (shopId, n, by, at) =>
+      save(
+        "timeline_note",
+        shopId,
+        n.id,
+        { on_date: n.on, about: n.about, body: n.body, every_year: n.everyYear },
+        { added_by: by, created_at: at },
+      ),
+    forgetNote: (shopId, id) => forget("timeline_note", shopId, id),
+
+    async setGoal(shopId, goal, at) {
+      await mustWorkAt(trx, who, shopId, "manager");
+      await trx
+        .updateTable("goal")
+        .set({ ended_at: at })
+        .where("roastery_id", "=", shopId)
+        .where("ended_at", "is", null)
+        .execute();
+      if (!goal) return;
+      await trx
+        .insertInto("goal")
+        .values({ roastery_id: shopId, amount_cents: goal.amount, by_date: goal.by, created_at: at })
+        .execute();
+    },
+    async monthNote(shopId, month, note, at) {
+      await mustWorkAt(trx, who, shopId, "manager");
+      const set = { went_well: note.wentWell, to_change: note.toChange, updated_at: at };
+      await trx
+        .insertInto("month_note")
+        .values({ roastery_id: shopId, month: firstOfMonth(month), ...set })
+        .onConflict((c) => c.columns(["roastery_id", "month"]).doUpdateSet(set))
+        .execute();
+    },
+
+    async answerStep(shopId, step, answer, at) {
+      await mustWorkAt(trx, who, shopId, "manager");
+      const set = {
+        answer: answer?.as ?? null,
+        answered_at: answer ? at : null,
+        show_again_on: answer?.showAgainOn ?? null,
+      };
+      await trx
+        .insertInto("review_step")
+        .values({
+          roastery_id: shopId,
+          week_start: step.week,
+          kind: step.kind,
+          about: step.about,
+          due_on: step.due,
+          detail: "{}",
+          ...set,
+        })
+        .onConflict((c) => c.columns(["roastery_id", "week_start", "kind", "about"]).doUpdateSet(set))
+        .execute();
+      // The same thing may have been answered in a week before. Taking it back takes that back, too.
+      if (!answer) {
+        await trx
+          .updateTable("review_step")
+          .set(set)
+          .where("roastery_id", "=", shopId)
+          .where("kind", "=", step.kind)
+          .where("about", "=", step.about)
+          .where("answer", "is not", null)
+          .execute();
+      }
+    },
+
+    async openedReview(shopId, week, at) {
+      await trx
+        .updateTable("weekly_review")
+        .set({ opened_at: at })
+        .where("roastery_id", "=", shopId)
+        .where("week_start", "=", week)
+        .where("opened_at", "is", null)
+        .execute();
+    },
+  };
+
+  /**
+   * Takes these days out of what was typed before. A number for a longer time keeps its other days: the amount is
+   * divided by its days, because nobody told us more.
+   */
+  async function cutOut(
+    shopId: string,
+    place: "counter" | "website" | "wholesale",
+    what: "coffee" | "drinks_and_food" | "goods",
+    from: PlainDate,
+    until: PlainDate,
+  ): Promise<void> {
+    const old = await trx
+      .selectFrom("sales_total")
+      .selectAll()
+      .where("roastery_id", "=", shopId)
+      .where("place", "=", place)
+      .where("what", "=", what)
+      .where("starts_on", "<=", until)
+      .where("ends_on", ">=", from)
+      .forUpdate()
+      .execute();
+    if (old.length === 0) return;
+    await trx
+      .deleteFrom("sales_total")
+      .where(
+        "id",
+        "in",
+        old.map((o) => o.id),
+      )
+      .execute();
+    const days = (a: PlainDate, b: PlainDate) => Math.round((Date.parse(b) - Date.parse(a)) / 86_400_000) + 1;
+    for (const o of old) {
+      const all = days(o.starts_on, o.ends_on);
+      const rest = [
+        { from: o.starts_on, until: addDays(from, -1) },
+        { from: addDays(until, 1), until: o.ends_on },
+      ].filter((r) => r.from <= r.until);
+      for (const r of rest) {
+        const share = days(r.from, r.until) / all;
+        await trx
+          .insertInto("sales_total")
+          .values({
+            roastery_id: shopId,
+            place,
+            what,
+            starts_on: r.from,
+            ends_on: r.until,
+            amount_cents: Math.round(o.amount_cents * share),
+            bags: o.bags === null ? null : Math.round(o.bags * share),
+            typed_by: o.typed_by,
+            updated_at: o.updated_at,
+          })
+          .execute();
+      }
+    }
+  }
+}

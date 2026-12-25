@@ -12,6 +12,7 @@ import { claimStore } from "./stores/claims";
 import { dayStore } from "./stores/days";
 import { guestStore } from "./stores/guests";
 import { importStore, ownStoreStore } from "./stores/imports";
+import { numberStore } from "./stores/numbers";
 import { orderStore } from "./stores/orders";
 import { payoutStore } from "./stores/payouts";
 import { goodStore, placeStore } from "./stores/places";
@@ -78,6 +79,7 @@ export function makeTx(trx: Scoped, who: Who, clock: Clock, secrets: Secrets): T
     claims: claimStore(trx),
     setups: setupStore(trx, who),
     notices: noticeStore(trx, who),
+    numbers: numberStore(trx, who, now),
     outbox: outboxStore(trx, now),
   };
 }

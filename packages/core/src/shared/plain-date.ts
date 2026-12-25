@@ -32,6 +32,14 @@ export const daysBetween = (from: PlainDate, to: PlainDate): number =>
 /** 0 is Sunday, 6 is Saturday. */
 export const weekday = (day: PlainDate): number => new Date(ms(day)).getUTCDay();
 
+/** The Monday of its week. A week of a shop runs from Monday to Sunday. */
+export const mondayOf = (day: PlainDate): PlainDate => addDays(day, -((weekday(day) + 6) % 7));
+
+/** "2027-03" */
+export const monthOf = (day: PlainDate): string => day.slice(0, 7);
+export const firstOfMonth = (month: string): PlainDate => plainDate(`${month}-01`);
+export const lastOfMonth = (month: string): PlainDate => addDays(addMonths(firstOfMonth(month), 1), -1);
+
 /** The next day that is neither a weekend nor in `holidays`; the day itself if it already is one. */
 export function nextWorkday(day: PlainDate, holidays: readonly PlainDate[] = []): PlainDate {
   let d = day;

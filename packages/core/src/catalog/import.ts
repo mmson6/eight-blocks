@@ -1,5 +1,9 @@
+import { centsOf, gramsOf, type Sheet } from "../shared/sheet";
 import type { FlavorFamily } from "./publish";
 import { tasteFromWords } from "./taste";
+
+export type { Sheet } from "../shared/sheet";
+export { centsOf, gramsOf } from "../shared/sheet";
 
 // Coffees come in from a shop's own store, or from a file of it (Web 8.4, 8.5, 8.23, 8.24). Nothing here touches the
 // database: what was found is shown first, and only then brought in, as drafts.
@@ -8,11 +12,6 @@ export type ImportSource =
   "shopify_feed" | "shopify" | "square" | "squarespace" | "wix" | "woocommerce" | "csv" | "label_photo";
 export type ColumnMeans = "name" | "size" | "price" | "description" | "taste" | "leave_out";
 
-/** A sheet: the names of its columns, and the lines. */
-export interface Sheet {
-  readonly columns: readonly string[];
-  readonly rows: readonly (readonly string[])[];
-}
 export interface FoundSize {
   readonly label: string;
   /** null: the label says no weight, such as "bag" or "lg". */
@@ -36,58 +35,6 @@ export interface Found {
   readonly unclear: readonly string[];
   readonly lines: number;
   readonly coffeeLines: number;
-}
-
-const GRAMS = { oz: 28.349523125, lb: 453.59237, g: 1, kg: 1000 } as const;
-const UNIT: Readonly<Record<string, keyof typeof GRAMS>> = {
-  oz: "oz",
-  ounce: "oz",
-  ounces: "oz",
-  lb: "lb",
-  lbs: "lb",
-  pound: "lb",
-  pounds: "lb",
-  g: "g",
-  gr: "g",
-  gram: "g",
-  grams: "g",
-  kg: "kg",
-  kilo: "kg",
-  kilos: "kg",
-};
-
-/** "12oz", "2 lb bag", "340 g", "Five pounds": what a bag weighs. null: the words do not say. */
-export function gramsOf(label: string): number | null {
-  const words: Readonly<Record<string, string>> = {
-    one: "1",
-    two: "2",
-    five: "5",
-    ten: "10",
-    twelve: "12",
-    half: "0.5",
-  };
-  const text = label.toLowerCase().replace(/\b(one|two|five|ten|twelve|half)\b/g, (w) => words[w] ?? w);
-  const hit = /(\d+(?:[.,]\d+)?|\d+\/\d+)\s*-?\s*(ounces?|oz|pounds?|lbs?|grams?|gr|g|kilos?|kg)\b/.exec(
-    text,
-  );
-  if (!hit?.[1] || !hit[2]) return null;
-  const [top, bottom] = hit[1].split("/");
-  const amount = bottom ? Number(top) / Number(bottom) : Number(hit[1].replace(",", "."));
-  const unit = UNIT[hit[2]];
-  if (!unit || !(amount > 0)) return null;
-  const grams = Math.round(amount * GRAMS[unit]);
-  return grams >= 20 && grams <= 20_000 ? grams : null;
-}
-
-/** "$22.00", "22", "1,234.50" in cents. */
-export function centsOf(text: string): number | null {
-  const clean = text
-    .replace(/[^\d.,]/g, "")
-    .replace(/,(?=\d{3}\b)/g, "")
-    .replace(",", ".");
-  if (!/^\d+(\.\d+)?$/.test(clean)) return null;
-  const cents = Math.round(Number(clean) * 100);
-  return cents > 0 && cents <= 1_000_000 ? cents : null;
 }
 
 export const plainWords = (html: string): string =>

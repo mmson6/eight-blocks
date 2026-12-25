@@ -87,10 +87,15 @@ export * from "./problems/tips";
 export type { Clock } from "./shared/clock";
 export { atLocal, localTime } from "./shared/local-time";
 export { applyRate, assertBps, type Cents, cents, dollarsThatAddUp, formatUsd } from "./shared/money";
+export * from "./shared/period";
 export {
   addDays,
   addMonths,
   daysBetween,
+  firstOfMonth,
+  lastOfMonth,
+  mondayOf,
+  monthOf,
   nextWorkday,
   type PlainDate,
   plainDate,
@@ -108,6 +113,7 @@ export * from "./use-cases/joining/setup";
 export * from "./use-cases/lists";
 export * from "./use-cases/menu";
 export * from "./use-cases/money/payouts";
+export * from "./use-cases/numbers/desk";
 export * from "./use-cases/orders/boxes";
 export * from "./use-cases/orders/choose";
 export * from "./use-cases/orders/clock";

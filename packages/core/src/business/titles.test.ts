@@ -24,8 +24,8 @@ describe("the title is the answer", () => {
     expect(weekTitle(usd(1007))).toBe("You kept $1,007 last week");
     expect(weekTitle(usd(-4))).toBe("Last week came out even");
     expect(weekTitle(usd(-212))).toBe("Last week cost you $212"); // Web 15.12
-    expect(weekTitle(usd(480), false)).toBe("You kept at least $480 last week");
-    expect(weekTitle(usd(-90), false)).toBe("Last week is not complete yet");
+    expect(weekTitle(usd(480), { complete: false })).toBe("You kept at least $480 last week");
+    expect(weekTitle(usd(-90), { complete: false })).toBe("Last week is not complete yet");
   });
   it("a month", () => {
     expect(monthTitle("March", usd(3731))).toBe("March left you $3,731");

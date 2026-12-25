@@ -100,26 +100,50 @@ export function wholesaleForTax(wholesale: Cents, buyers: readonly WholesaleBuye
 /** The form wants whole dollars: under 50 cents falls away, from 50 cents on it is one more. */
 const wholeDollars = (amount: number): Cents => cents(Math.floor((amount + 50) / 100) * 100);
 
-export function salesTaxSheet(input: SalesTaxInput, rules: SalesTaxRules): SalesTaxSheet {
-  const sold = wholeDollars(input.sold);
-  const resale = wholeDollars(input.resale);
-  const general = wholeDollars(input.general);
-  const taxed = cents(sold - resale);
-  if (taxed < 0) throw new RangeError("Sales for resale cannot be more than everything sold");
-  if (general > taxed) throw new RangeError("Drinks, food and mugs cannot be more than what is taxed");
-  const groceries = cents(taxed - general);
-  const generalTax = wholeDollars(applyRate(general, input.generalRateBps));
-  const groceriesTax = wholeDollars(applyRate(groceries, input.groceryRateBps));
-  const tax = cents(generalTax + groceriesTax);
+/**
+ * One return. A rate can change in the middle of a period, on January 1 and July 1: then each part comes with its own,
+ * and every month counts with the rate it had.
+ */
+export function salesTaxSheet(
+  input: SalesTaxInput | readonly SalesTaxInput[],
+  rules: SalesTaxRules,
+): SalesTaxSheet {
+  const byRate = new Map<string, { sold: number; resale: number; general: number; rates: SalesTaxInput }>();
+  for (const part of Array.isArray(input) ? (input as readonly SalesTaxInput[]) : [input as SalesTaxInput]) {
+    const key = `${part.groceryRateBps} ${part.generalRateBps}`;
+    const before = byRate.get(key) ?? { sold: 0, resale: 0, general: 0, rates: part };
+    byRate.set(key, {
+      sold: before.sold + part.sold,
+      resale: before.resale + part.resale,
+      general: before.general + part.general,
+      rates: part,
+    });
+  }
+  const sum = { sold: 0, resale: 0, general: 0, generalTax: 0, groceriesTax: 0 };
+  for (const part of byRate.values()) {
+    const sold = wholeDollars(part.sold);
+    const resale = wholeDollars(part.resale);
+    const general = wholeDollars(part.general);
+    if (resale > sold) throw new RangeError("Sales for resale cannot be more than everything sold");
+    if (general > sold - resale)
+      throw new RangeError("Drinks, food and mugs cannot be more than what is taxed");
+    sum.sold += sold;
+    sum.resale += resale;
+    sum.general += general;
+    sum.generalTax += wholeDollars(applyRate(general, part.rates.generalRateBps));
+    sum.groceriesTax += wholeDollars(applyRate(cents(sold - resale - general), part.rates.groceryRateBps));
+  }
+  const taxed = cents(sum.sold - sum.resale);
+  const tax = cents(sum.generalTax + sum.groceriesTax);
   const discount = wholeDollars(Math.min(applyRate(tax, rules.onTimeDiscountBps), rules.onTimeDiscountCap));
   return {
-    tookIn: cents(sold + tax),
-    comesOff: cents(resale + tax),
+    tookIn: cents(sum.sold + tax),
+    comesOff: cents(sum.resale + tax),
     taxed,
-    general,
-    generalTax,
-    groceries,
-    groceriesTax,
+    general: cents(sum.general),
+    generalTax: cents(sum.generalTax),
+    groceries: cents(taxed - sum.general),
+    groceriesTax: cents(sum.groceriesTax),
     discount,
     toPay: cents(tax - discount),
   };

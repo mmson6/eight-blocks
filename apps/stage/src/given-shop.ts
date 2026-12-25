@@ -1,6 +1,6 @@
 import { readFile } from "node:fs/promises";
 import path from "node:path";
-import { writeCosts } from "@hereabouts/backend/testing";
+import { writeBooks, writeCosts, writePastOrders } from "@hereabouts/backend/testing";
 import type { BoxNews, Member, ProblemKind, ShopReason } from "@hereabouts/core";
 import { plainDate } from "@hereabouts/core";
 import { Given } from "./given";
@@ -8,7 +8,7 @@ import { Given } from "./given";
 /** What shops, the mail and we ourselves did before a test begins. The same use cases as behind the buttons. */
 export class GivenShop extends Given {
   /** The owner of a shop, or somebody else of its team. */
-  private async member(shop: string, role = "owner"): Promise<Member> {
+  protected async member(shop: string, role = "owner"): Promise<Member> {
     const m = await this.deps.world.db
       .selectFrom("roastery_member as m")
       .innerJoin("roastery as r", "r.id", "m.roastery_id")
@@ -39,11 +39,9 @@ export class GivenShop extends Given {
     return r.id;
   }
 
-  /** What a shop pays for green, bags and cards, so its pages can say what a bag leaves. */
-  async costs({ shop = "blue-door" }: { shop?: string } = {}) {
-    const { db } = this.deps.world;
-    const { userId, shopId } = await this.member(shop);
-    const rows = await db
+  /** Coffees and sizes of a shop, by the key of the sample. */
+  protected async shelfOf(shopId: string) {
+    const rows = await this.deps.world.db
       .selectFrom("product as p")
       .innerJoin("product_variant as v", "v.product_id", "p.id")
       .innerJoin("product_photo as f", "f.product_id", "p.id")
@@ -56,7 +54,24 @@ export class GivenShop extends Given {
       coffees[key] ??= { id: r.id, sizes: {} };
       coffees[key].sizes[r.size_label] = r.size;
     }
-    await writeCosts(db, { id: shopId, coffees }, userId);
+    return coffees;
+  }
+
+  /** What a shop pays for green, bags and cards, so its pages can say what a bag leaves. */
+  async costs({ shop = "blue-door" }: { shop?: string } = {}) {
+    const { userId, shopId } = await this.member(shop);
+    await writeCosts(this.deps.world.db, { id: shopId, coffees: await this.shelfOf(shopId) }, userId);
+    return {};
+  }
+
+  /** Everything Blue Door typed, sent and counted since January 2026, and what it sold here since February. */
+  async business() {
+    const { db } = this.deps.world;
+    const { userId, shopId } = await this.member("blue-door");
+    const shop = { id: shopId, slug: "blue-door", coffees: await this.shelfOf(shopId) };
+    await writeCosts(db, shop, userId);
+    await writeBooks(db, shop, userId);
+    await writePastOrders(db, shop);
     return {};
   }
 

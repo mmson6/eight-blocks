@@ -1,14 +1,7 @@
 import { describe, expect, it } from "vitest";
+import type { FilesEvery } from "../shared/period";
 import { plainDate, weekday } from "../shared/plain-date";
-import {
-  type FilesEvery,
-  lastPayoutDay,
-  lastTaxPeriod,
-  leavesNow,
-  payoutDay,
-  taxPayoutDay,
-  weekPaidIn,
-} from "./payout-day";
+import { lastPayoutDay, lastTaxPeriod, leavesNow, payoutDay, taxPayoutDay, weekPaidIn } from "./payout-day";
 
 const d = plainDate;
 
