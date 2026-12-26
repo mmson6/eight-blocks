@@ -5,10 +5,12 @@ import {
   type OurLog,
   type OurStaff,
   type PersonWeKnow,
+  type Secrets,
 } from "@hereabouts/core";
 import { sql } from "kysely";
 import type { Scoped } from "../actor";
 import { asSystem } from "../roles";
+import { isAbout } from "../stopped";
 
 /** What we did ourselves. A line can be written and read, and nothing else. */
 export const ourLogStore = (trx: Scoped): OurLog => ({
@@ -80,13 +82,9 @@ export function ourStaffStore(trx: Scoped): OurStaff {
   };
 }
 
-export function ourCustomerStore(trx: Scoped): OurCustomers {
+export function ourCustomerStore(trx: Scoped, secrets: Pick<Secrets, "fingerprint">): OurCustomers {
   const open = (o: PersonWeKnow) =>
-    trx
-      .selectFrom("account_stop")
-      .select("id")
-      .where("lifted_at", "is", null)
-      .where((e) => e.or([e("email", "=", o.email), ...(o.userId ? [e("user_id", "=", o.userId)] : [])]));
+    trx.selectFrom("account_stop as s").select("s.id").where(isAbout(o, secrets));
   return {
     person: (id) =>
       asSystem(trx, async () => {

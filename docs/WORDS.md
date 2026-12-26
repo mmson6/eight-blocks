@@ -250,3 +250,22 @@ Nothing opens again by a button of theirs, so no page offers one. “Take orders
 | Everything is paid | “This shop is closed here.” “Everything is paid. Your numbers, statements and files stay open to you.” Button for an owner: Your numbers and files | “Everything is paid. Do you want to come back one day? Write to us.” Each step is done |
 
 The last email (5.40) leads to the files if they asked for them. A break that was planned over the last day does not end, and nobody who waits for them hears “They are back”.
+
+## 21. Leaving while something is open (4.7)
+
+What is on its way still arrives, and that is drawn. The other cases:
+
+| When | The page says |
+| --- | --- |
+| A report has no answer yet, or money is on its way back | “You have 2 orders that are not finished. Your coffee, our answers, and money that goes back to you still arrive. We keep your name, email, and address for them until 14 days after the last one. Everything else goes today.” |
+| In another window their bank asks something about a payment | Nothing. That question leads nowhere from now on, and nothing is charged |
+| Their bank is thinking about a payment, or a regular order is charged in this very moment | “Your bank is looking at a payment of yours right now. Please try again in a few minutes.” |
+
+## 22. A stopped roast, and nothing to choose (3.34, 5.58)
+
+| When | “Your money” says |
+| --- | --- |
+| They had their money for this bag before | “You have had it back already, so there is nothing to choose” |
+| They got a new bag for it before | “You got a new bag for it already, so there is nothing to choose” |
+
+Both buttons are gone. The shop that types ready bags of a roast it has stopped (8.3): “You stopped this roast. Nobody can buy a bag of it, unless you say that the coffee is fine again.”

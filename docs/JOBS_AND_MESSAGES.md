@@ -114,6 +114,7 @@ The table `job` holds these names, with when each one ran last and what went wro
 | `regular_orders_plan` | Regular orders: which roast is next |
 | `regular_orders` | Regular orders: the day before |
 | `payments_nobody_finished` | Payments nobody finished |
+| `payments_in_the_air` | Payments in the air |
 | `did_the_shop_press` | Did the shop press? |
 | `end_of_holds` | End of a hold |
 | `open_choices` | Open choices of customers |
@@ -583,6 +584,7 @@ The lawyer reads this table together with the privacy policy (11.10). Every line
 | Orders, refunds, payouts, ledger | 7 years. The accountant confirms the number | Name and address are taken out, amounts stay |
 | That we asked, and what came back (`order_choice`, `details_check`, `roastery_agreement`) | As long as the order. For a shop: while it sells, and 3 years more. It is our proof | Deleted |
 | Who said “Stop” (`email_off`) | For good. Not the address, only a fingerprint of it | Stays |
+| Whom we have stopped (`account_stop`, 10.20) | Until we let them order again. When they delete their account, only a fingerprint of the address | Deleted with the account, if it was over before |
 | What we typed in for a shop that did not want it (`prepared_shop`) | Until they say no, 14 days after our email at most | Deleted, with its files |
 | Drafts of a checkout nobody paid | 30 days | Deleted |
 | A regular order that was stopped, with the words somebody said yes to (`subscription`, 1.1) | 3 years. It is the proof of the yes | Deleted. With the account it goes at once |
@@ -594,6 +596,7 @@ The lawyer reads this table together with the privacy policy (11.10). Every line
 | The address and the email of a friend who got a gift (1.2) | 90 days after the box arrived, or after the gift was over (`gift_addresses`) | Taken out of the order, except the state and the ZIP. The name and the note stay as long as the order has a name |
 | A café or an office that never got a bag (1.2) | 24 months after it was opened or typed in (`quiet_businesses`) | Deleted, with its certificate |
 | Cafés and offices, their orders and invoices (1.2) | 7 years after the last one, once nobody orders for them any more (`old_businesses`) | Deleted. The amounts stay in our books, without a name |
+| What we wrote to a bank in a dispute (`bank_dispute.evidence`) | As long as the order has a name | Taken out. That there was one, the amount and how it ended stay |
 | Safety copies of the whole database (the history at Neon, `DEPLOY.md`, part 8) | 7 days. Set by hand at Neon, and the policy says the same number | Each change falls out of it by itself |
 | Who came through whose link (`invite_use`, 1.2) | With the payment. It holds no name | Deleted with it. When the sender deletes the account, the link is gone at once, and the friend keeps what was promised |
 | Keys that keep a call from counting twice (`idempotency_key`) | 30 days. “This was said already”: 400 days, longer than anything we say once a year | Deleted |
@@ -605,13 +608,13 @@ The lawyer reads this table together with the privacy policy (11.10). Every line
 | A claim that led nowhere: the name and where the code went | 90 days | Taken out |
 | Files of an import, as we read them | 30 days | Deleted |
 | What a shop sent as a file with its numbers and never brought in (`business_file`) | 30 days | Deleted |
-| Messages waiting and sent (`outbox`, `message_sent`) | 90 days | Deleted. That one was sent stays in the history of the order |
+| Messages waiting and sent (`outbox`, `message_sent`) | 90 days. The address goes with the account | Deleted. That one was sent stays in the history of the order |
 | Photos of a problem | 12 months after it is solved. A safety report: 7 years | Deleted |
 | Questions to us | 24 months | Deleted |
 | Who looked at a listing (`listing_event`) | 13 months, with a key that changes every day | Added up by day |
 | License files | While the shop sells, and 3 years more | Deleted |
 | Receipts and costs of an owner | 7 years (`receipt.keep_until`), or until the owner deletes them | Deleted |
-| A deleted account | Gone at once: sign-ins, taste, shelf, notes, follows, points, saved cards and addresses. If an order is still open, its name, email and address stay until 14 days after the last one, so that it arrives and a problem can be solved | Then they go too, and 5.23 is the last email. Order amounts stay, without a name |
+| A deleted account | Gone at once: sign-ins, taste, shelf, notes, follows, points, saved cards and addresses. If an order is still open, its name, email and address stay until 14 days after the last one, so that it arrives and a problem can be solved. Open is also: a report or a dispute at a bank without an answer, and money that went back in the last 14 days or did not arrive (`isNotOver`). A payment in another window ends first | Then they go too, and 5.23 is the last email. Order amounts stay, without a name |
 | The phone number for a safety call (`problem_report.call_phone`, 3.31) | Until we have called | Taken out: the database refuses to close the report while it is there |
 | A sign-in: device and city (Better Auth) | While it lasts, and 90 days more. 5.25 compares a new one with them | Deleted |
 | The code made from a card and an address (`promo_redemption`) | 24 months after the order | Taken out. The first-order discount then goes by the account only |

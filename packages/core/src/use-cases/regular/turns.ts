@@ -226,7 +226,11 @@ export function makeRegularTurns(deps: RegularDeps) {
         await planNext(tx, r, now);
         return null;
       }
-      return (await tx.checkouts.get(turn.checkoutId)).paymentId;
+      const checkout = await tx.checkouts.get(turn.checkoutId);
+      // From here on it is being paid, and whoever leaves in this second waits for the end of it.
+      if (checkout.paymentId)
+        await tx.checkouts.setPayment(checkout.id, { paying: { since: now, bankAsks: false } });
+      return checkout.paymentId;
     });
     if (!paymentId) return;
     const state = await payments.take(paymentId);

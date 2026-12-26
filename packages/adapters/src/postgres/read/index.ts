@@ -48,7 +48,7 @@ export function makePages({ database, clock, secrets, config }: PageDeps) {
     gift: (token: string) => readGift(database, secrets, token, { now: clock.now(), fileUrl }),
     notes: (userId: string) => readNotes(database, userId, { now: clock.now(), fileUrl }),
     copyOf: (userId: string) => readCopy(database, userId, clock.now()),
-    shop: makeShopPages({ database, clock, fileUrl }),
+    shop: makeShopPages({ database, clock, secrets, fileUrl }),
     orders: makeOrderPages({ database, clock, secrets }),
     work: makeWorkPages({ database, clock, secrets }),
     problems: makeWorkProblemPages({ database, clock, secrets }),

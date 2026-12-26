@@ -441,7 +441,8 @@ export const getOurStop = endpoint({
     shopDid: z.array(z.object({ step: z.string(), note: z.string().nullable(), at: Moment })),
     people: z.number(),
     bags: z.number(),
-    chose: z.object({ newBag: z.number(), refund: z.number(), open: z.number() }),
+    /** `settled`: they had their money, or a new bag, before the roast was stopped. */
+    chose: z.object({ newBag: z.number(), refund: z.number(), settled: z.number(), open: z.number() }),
     refundCents: Cents,
   }),
 });

@@ -106,9 +106,11 @@ Fourteen of the 23 reports, and every stopped roast, can end with a new bag. It 
 | From which roast? | The next one that still takes orders, also when it is full: the bag limit is for new customers (`roastForNewBag`). If the shop has a good one on the shelf, it says so on 7.13, and it goes out the same day (`from_shelf`) |
 | No roast of it within 14 days, or the coffee is gone | We offer only the money |
 | Who carries it? | The shop's mistake: the shop pays beans, bag and label, and our commission on the first bag goes back to it. Not its mistake: we buy the second bag from it, at its full price, without commission or card fee, and pay the label **(proposed)** (`newBagMoney`). If the shop disagreed and was right (7.15), `new_bag_on` changes and the next payout makes up for it |
-| The customer wants the money after all | “Cancel” until the order-by time. The money comes back from the first order, because it was paid there. The database refuses a refund on the new bag |
+| The customer wants the money after all | “Cancel” until the order-by time. The money comes back from the first order, because it was paid there (`refund.new_bag_id` says for which bag). The postage comes back once no bag of all of them is left |
 | It cannot be made, or it is late too | The same choices as for any order. “Refund” again means the first order |
 | Something is wrong with it too | A person looks, also under $25 (`secondTime`). A third bag would point at the first order as well |
+| Something else is wrong with the first order, too | **A bag is settled once**: whoever has got money or another bag for it gets nothing more for it, whatever happens to the order it was in (`openBags`, `whatIsLeft`). The box with the other coffee is lost: the money for the other coffee only. The same bag is reported for something else: a person looks |
+| It never leaves the shop, or gets lost, and the money goes back | Then it is over like any order, and nobody is told that a bag waits for them |
 | What about the first bag? | Wrong, torn or too light: keep it. Unsafe: close it and throw it away. Lost and found again: keep it |
 | Does it count? | Not as an order, a sale to a customer, a first order, points, or a line on the state's form. In the shop's week its beans count, and what the shop gets for it (`app_order_amounts`, `new_bag`) |
 | Pressed twice? | One report makes one new bag (`orders_new_bag_for_report_idx`) |

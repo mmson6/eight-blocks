@@ -164,7 +164,7 @@ the numbers (closed to hb_system)
   the review         weekly_review ──< review_step, month_note
 ```
 
-### Added while building (migrations 0009 to 0048)
+### Added while building (migrations 0009 to 0051)
 
 | Migration | What it brought |
 | --- | --- |
@@ -190,6 +190,9 @@ the numbers (closed to hb_system)
 | 0046 refunds that came back | When the bank sent a refund back, and who paid it how (`refund.other_way_how`). It counts as given in `refund_within_payment` and in the numbers of the owner |
 | 0047 what is paid stands still | `checkout.paying_since` and `bank_asks`, `wholesale_bill.paying_since`: somebody pays it right now, and their bank has not answered yet. Until then nothing in it changes. `wholesale_bill.payment_try` counts how often an invoice was owed anew, and each time has one payment |
 | 0048 two bags of one stop | The first bag and the one that came instead can both be of a roast that is stopped. The index that allowed one new bag for each payment and stop refused the second |
+| 0049 part of a new bag | `refund.new_bag_id`: whose bags the money is for, when they came in place of others. `refund.look` 0: its new bag did not come. So a new order with two coffees can be given back in two parts, and never more than its own bags |
+| 0050 somebody is really forgotten | A customer goes out of `order_event` when they leave, and no address stays in `message_sent`. Somebody of a shop always stands in `order_event` |
+| 0051 a bag is settled once | `order_item.instead_of_id` and `money_back_bags`: what its customer has got for each bag, another one or money. `batch_stop_order.choice` “settled”: they had it before the roast was stopped |
 
 **What was promised on the day of the order stays.** `orders.city_rules` keeps how long a bag is held, when a box is late, until when a problem can be reported and how long a shop has to answer. If the city changes a number, the next order has it.
 

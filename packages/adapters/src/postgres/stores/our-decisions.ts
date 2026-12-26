@@ -279,13 +279,12 @@ export function ourDisputeStore(trx: Scoped): OurDisputes {
           .where("id", "=", id)
           .executeTakeFirst();
         if (!d?.answered_at) return null;
+        if (d.status === "accepted") return { stripeId: d.stripe_dispute_id, what: "accept" };
         const proof = d.evidence as unknown as Partial<DisputeProof>;
-        return {
-          stripeId: d.stripe_dispute_id,
-          proof: proof.text ? (proof as DisputeProof) : null,
-          // Stripe had it already: the bank decides, or it is over.
-          isOpen: d.status === "open" || d.status === "accepted",
-        };
+        // Stripe had it already: the bank decides, or it is over. To give up is another word than to have nothing to say.
+        return d.status === "open" && proof.text
+          ? { stripeId: d.stripe_dispute_id, what: { proof: proof as DisputeProof } }
+          : null;
       }),
 
     costOn: (id, on) =>

@@ -578,5 +578,8 @@ describe.skipIf(!adminUrl)("an order", () => {
     expect(await browser.call(cancelOrder, { params: { number: bag.number } })).toEqual({
       refundCents: order.money.totalCents,
     });
+    const letter = (await stage.given.mails({ to: email }))[0];
+    expect(letter?.template).toBe("order_cancelled");
+    expect(letter?.text).toContain(`$${(order.money.totalCents / 100).toFixed(2)} goes back to`);
   });
 });

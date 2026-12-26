@@ -4,6 +4,8 @@ import type { UnitOfWork } from "../../ports/unit-of-work";
 import type { Clock } from "../../shared/clock";
 import { NotFound, Refused } from "../../shared/refused";
 import { SYSTEM } from "../../shared/who";
+import type { LetPaymentGo } from "../buy";
+import { closeOne } from "../close-checkout";
 import { oneByOne } from "../one-by-one";
 import { endAll } from "../regular/theirs";
 import type { Tx } from "../tx";
@@ -23,13 +25,18 @@ export interface GoodbyeDeps {
   readonly clock: Clock;
   readonly secrets: Secrets;
   readonly savedCards: SavedCards;
+  readonly letPaymentGo: LetPaymentGo;
 }
+
+/** Before this moment an order was over for good. */
+const ago = (at: Date): Date => new Date(at.getTime() - FORGET_AFTER_DAYS * DAY);
+const stillPaying = (): Refused => new Refused("changed_meanwhile", { why: "still_paying" });
 
 /** The link in the email. The file is made when somebody opens it, so nothing personal lies around meanwhile. */
 export const copyToken = (secrets: Secrets, userId: string, at: Date): string =>
   secrets.sign(`copy:${userId}:${at.getTime() + COPY_DAYS * DAY}`);
 
-export function makeGoodbye({ unit, clock, secrets, savedCards }: GoodbyeDeps) {
+export function makeGoodbye({ unit, clock, secrets, savedCards, letPaymentGo }: GoodbyeDeps) {
   return {
     /** "Send me a copy." Once a day is enough. */
     askForCopy: (userId: string): Promise<void> =>
@@ -48,21 +55,32 @@ export function makeGoodbye({ unit, clock, secrets, savedCards }: GoodbyeDeps) {
 
     lookAtLeaving: (userId: string) =>
       unit.look(SYSTEM, async (tx) => ({
-        onTheWay: await tx.accounts.ordersOnTheWay(userId),
+        ...(await tx.accounts.ordersNotOver(userId, { moneyBackSince: ago(clock.now()) })),
         owns: await tx.accounts.ownedShops(userId),
         /** Businesses that nobody else orders for. They get no more coffee. */
         endsFor: (await onlyTheirs(tx, userId)).map((c) => ({ slug: c.slug, name: c.name })),
       })),
 
     /** "Delete my account." Today, except for what an open order still needs. */
-    leave: (userId: string, because: LeftBecause | null): Promise<void> =>
-      unit.run(SYSTEM, async (tx) => {
-        const person = await tx.accounts.get(userId);
-        if (!person) throw new NotFound("account");
-        const owns = await tx.accounts.ownedShops(userId);
-        if (owns.length > 0) throw new Refused("not_yours", { why: "owns_a_shop", shops: owns });
+    async leave(userId: string, because: LeftBecause | null): Promise<void> {
+      // What they are paying for in another window ends first. If it was paid a moment ago, it is an order like the others.
+      const open = await unit.run(SYSTEM, async (tx) => {
+        await whoMayGo(tx, userId);
+        return tx.checkouts.openOf(userId);
+      });
+      for (const c of open) if (!c.isTurn && (await letPaymentGo(c)) === "working") throw stillPaying();
+
+      await unit.run(SYSTEM, async (tx) => {
+        const person = await whoMayGo(tx, userId);
         const at = clock.now();
-        const waits = (await tx.accounts.ordersOnTheWay(userId)) > 0;
+        for (const c of await tx.checkouts.openOf(userId)) {
+          // Pressed in this very moment, or a regular order whose time has come. Nobody may pay for something that is not there any more.
+          if (c.isPaying) throw stillPaying();
+          if (!c.isTurn) await closeOne(tx, c.id, at);
+        }
+        const moneyBackSince = ago(at);
+        const { onTheWay, notFinished } = await tx.accounts.ordersNotOver(userId, { moneyBackSince });
+        const waits = onTheWay + notFinished > 0;
         const holder = await tx.accounts.cardHolder(userId);
         const id = await tx.accounts.addLeaving({ userId, email: person.email, because, at });
         const emailHash = secrets.fingerprint(person.email.toLowerCase());
@@ -73,16 +91,16 @@ export function makeGoodbye({ unit, clock, secrets, savedCards }: GoodbyeDeps) {
         // What the bank keeps ready for the next box is let go.
         await endAll(tx, userId, "customer", at);
         await leaveCompanies(tx, userId, at);
-        await tx.accounts.forget({ userId, email: person.email, emailHash, at });
+        await tx.accounts.forget({ userId, email: person.email, emailHash, moneyBackSince, at });
         if (holder) await tx.outbox.add({ kind: "forget_cards", about: { holder } });
         if (!waits) await sayGoodbye(tx, { id, email: person.email }, at);
-      }),
+      });
+    },
 
     /** Every night: the last order is over, and its 14 days have passed. */
     async finish(): Promise<number> {
       const at = clock.now();
-      const over = new Date(at.getTime() - FORGET_AFTER_DAYS * DAY);
-      const done = await unit.run(SYSTEM, (tx) => tx.accounts.leaversDone(over));
+      const done = await unit.run(SYSTEM, (tx) => tx.accounts.leaversDone(ago(at)));
       return oneByOne(done, async (l) => {
         await unit.run(SYSTEM, (tx) => sayGoodbye(tx, l, at));
         return 1;
@@ -91,6 +109,15 @@ export function makeGoodbye({ unit, clock, secrets, savedCards }: GoodbyeDeps) {
 
     forgetCards: (holder: string): Promise<void> => savedCards.forget(holder),
   };
+}
+
+/** A shop always has somebody who answers for it. */
+async function whoMayGo(tx: Tx, userId: string): Promise<{ readonly email: string }> {
+  const person = await tx.accounts.get(userId);
+  if (!person) throw new NotFound("account");
+  const owns = await tx.accounts.ownedShops(userId);
+  if (owns.length > 0) throw new Refused("not_yours", { why: "owns_a_shop", shops: owns });
+  return person;
 }
 
 /** The last email we ever send them. Its address is written into the message, because it stands nowhere else any more. */

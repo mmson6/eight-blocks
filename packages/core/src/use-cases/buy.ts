@@ -669,10 +669,16 @@ export function makeFollowPayments({
   };
 }
 
-/** Every few minutes: checkouts that nobody finished. Stripe is asked first, in case it was paid after all. */
-export type CloseUnfinished = () => Promise<number>;
+/**
+ * Closes a checkout that nobody pays any more. Stripe is asked first, in case it was paid after all: then it is an order. `working`: their
+ * bank takes its time and cannot be stopped, so it stays open.
+ */
+export type LetPaymentGo = (checkout: {
+  readonly id: string;
+  readonly paymentId: string | null;
+}) => Promise<"closed" | "paid" | "working">;
 
-export function makeCloseUnfinished({
+export function makeLetPaymentGo({
   unit,
   clock,
   payments,
@@ -682,22 +688,37 @@ export function makeCloseUnfinished({
   readonly clock: Clock;
   readonly payments: Pick<PaymentGateway, "giveUp">;
   readonly settlePayment: SettlePayment;
+}): LetPaymentGo {
+  return async ({ id, paymentId }) => {
+    const is = paymentId ? await payments.giveUp(paymentId) : "done";
+    if (is === "working") return "working";
+    if (paymentId && is === "was_paid") {
+      await settlePayment(paymentId);
+      return "paid";
+    }
+    await unit.run(SYSTEM, (tx) => closeOne(tx, id, clock.now()));
+    return "closed";
+  };
+}
+
+/** Every few minutes: checkouts that nobody finished. */
+export type CloseUnfinished = () => Promise<number>;
+
+export function makeCloseUnfinished({
+  unit,
+  clock,
+  letPaymentGo,
+}: {
+  readonly unit: UnitOfWork<Tx>;
+  readonly clock: Clock;
+  readonly letPaymentGo: LetPaymentGo;
 }): CloseUnfinished {
   return async () => {
     const ago = (minutes: number) => new Date(clock.now().getTime() - minutes * 60_000);
     const old = await unit.run(SYSTEM, (tx) =>
       tx.checkouts.unfinished({ before: ago(UNFINISHED_AFTER_MINUTES), pressed: ago(PRESSED_MINUTES) }),
     );
-    return oneByOne(old, async ({ id, paymentId }) => {
-      const is = paymentId ? await payments.giveUp(paymentId) : "done";
-      // Their bank takes its time. Stripe tells us the end, and we ask again until then.
-      if (is === "working") return 0;
-      if (paymentId && is === "was_paid") {
-        await settlePayment(paymentId);
-        return 0;
-      }
-      await unit.run(SYSTEM, (tx) => closeOne(tx, id, clock.now()));
-      return 1;
-    });
+    // What still works is asked again the next time.
+    return oneByOne(old, async (checkout) => ((await letPaymentGo(checkout)) === "closed" ? 1 : 0));
   };
 }

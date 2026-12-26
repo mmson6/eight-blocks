@@ -3,6 +3,7 @@ import { localTime, mayChooseFrom, OUR_TIME_ZONE } from "@hereabouts/core";
 import * as mails from "@hereabouts/emails";
 import { type OrderInMail, receipt, shopNewOrder } from "@hereabouts/emails";
 import * as w from "@hereabouts/words";
+import { sql } from "kysely";
 import type { MailContext, WriteMail } from "./mail-room";
 
 /** The link in a receipt opens the order without signing in. It counts as "this email is mine". */
@@ -234,35 +235,48 @@ const lastDay = toCustomer(
   },
 );
 
-/** Points that came back with the money for an order, each time with its moment. */
-export const pointsBack = async ({ trx }: MailContext, orderId: string) =>
-  (
-    await trx
-      .selectFrom("points_ledger")
-      .select(["delta", "created_at"])
-      .where("order_id", "=", orderId)
-      .where("reason", "=", "give_back")
-      .execute()
-  ).map((p) => ({ points: p.delta, at: p.created_at }));
+/** Money for the bags of this very order. A new bag was free, so its money comes from the payment of the first one. */
+const refundsFor = (orderId: string) =>
+  sql`(f.new_bag_id = ${orderId} or (f.order_id = ${orderId} and f.new_bag_id is null))`;
+
+/** What has gone back for it, all in all, and the points that came back with it. */
+export async function wentBack({ trx }: MailContext, orderId: string) {
+  const { rows } = await sql<{ cents: number; points: number }>`
+    select coalesce(sum(f.amount_cents), 0)::int as cents,
+      (select coalesce(sum(l.delta), 0)::int from points_ledger l where l.reason = 'give_back'
+         and exists (select 1 from refund f where l.order_id = f.order_id and l.created_at = f.created_at and ${refundsFor(orderId)})) as points
+    from refund f where ${refundsFor(orderId)}`.execute(trx);
+  return rows[0] ?? { cents: 0, points: 0 };
+}
+
+/** What went back last. The bags, and postage that was paid later, are two rows of one minute. */
+export async function lastBack({ trx }: MailContext, orderId: string, reportId: string | null) {
+  const { rows } = await sql<{ id: string; cents: number; points: number; at: Date }>`
+    with last as (
+      select f.id, f.created_at from refund f
+      where ${refundsFor(orderId)} and (${reportId}::uuid is null or f.problem_report_id = ${reportId}::uuid)
+      order by f.created_at desc, f.id limit 1)
+    select last.id, last.created_at as at, sum(f.amount_cents)::int as cents,
+      (select coalesce(sum(l.delta), 0)::int from points_ledger l
+       where l.reason = 'give_back' and l.created_at = last.created_at and l.order_id = min(f.order_id::text)::uuid) as points
+    from last join refund f on f.created_at = last.created_at and ${refundsFor(orderId)}
+    group by last.id, last.created_at`.execute(trx);
+  return rows[0] ?? null;
+}
 
 const orderCancelled = toCustomer(
   (_, o) => `order_cancelled:${o.id}`,
   (context) => async (o, raw) => {
-    const { back } = await context.trx
-      .selectFrom("refund")
-      .select((e) => e.fn.coalesce(e.fn.sum<number>("amount_cents"), e.val(0)).as("back"))
-      .where("order_id", "=", raw.id)
-      .executeTakeFirstOrThrow();
-    const points = await pointsBack(context, raw.id);
+    const back = await wentBack(context, raw.id);
     const others = (await ordersForMail(context.trx, context.now, { checkoutId: raw.checkoutId })).filter(
       (x) => x.id !== raw.id && x.status !== "cancelled" && x.status !== "refunded",
     );
     return mails.orderCancelled(o, {
-      amountCents: Number(back),
+      amountCents: back.cents,
       card: cardName(raw),
       others: others.map((x) => x.shop),
       ordersUrl: raw.userId ? `${context.config.webUrl}/orders` : o.url,
-      points: points.reduce((n, p) => n + p.points, 0),
+      points: back.points,
     });
   },
   { atOnce: true },

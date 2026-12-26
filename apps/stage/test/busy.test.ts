@@ -1,4 +1,5 @@
 import {
+  deleteAccount,
   getLedger,
   getOrder,
   getOurDay,
@@ -50,8 +51,10 @@ describe.skipIf(!adminUrl)("a busy month", () => {
       : [];
     const about = (m?.about ?? {}) as { orderId?: string; refundId?: string };
     const number = /HB-\d+/.exec(text)?.[0] ?? null;
+    const report = /problem_report_id\)=\(([0-9a-f-]{36})/.exec(text)?.[1] ?? null;
     const payment = sql`(select c.id from checkout c where 'HB-' || c.number = ${number}
       or c.id = (select checkout_id from orders where id = ${about.orderId ?? null}::uuid)
+      or c.id = (select o.checkout_id from problem_report b join orders o on o.id = b.order_id where b.id = ${report}::uuid)
       or c.id = (select o.checkout_id from refund f join orders o on o.id = f.order_id where f.id = ${about.refundId ?? null}::uuid))`;
     const checkouts = await rows(
       sql`select id, number, status, total_cents, stripe_payment_intent_id as pi, card_last4, created_at, paid_at from checkout where id in ${payment}`,
@@ -70,9 +73,31 @@ describe.skipIf(!adminUrl)("a busy month", () => {
       from refund f join orders o on o.id = f.order_id where o.checkout_id in ${payment} order by f.created_at`),
     );
     console.table(
+      await rows(sql`select o.number, b.id, b.reason, b.status, b.wants, b.decided_by, b.amount_cents as amount, b.created_at as at, b.decided_at, b.second_look_at
+      from problem_report b join orders o on o.id = b.order_id where o.checkout_id in ${payment} order by b.created_at`),
+    );
+    console.table(
+      await rows(sql`select o.number, c.kind, c.options, c.default_option, c.chosen, c.created_at as at, c.answer_by, c.chosen_at
+      from order_choice c join orders o on o.id = c.order_id where o.checkout_id in ${payment} order by c.created_at`),
+    );
+    console.table(
       await rows(sql`select o.number, p.because, p.status, p.amount_cents as amount, p.created_at as at
       from postage_payment p join orders o on o.id = p.order_id where o.checkout_id in ${payment} order by p.created_at`),
     );
+  };
+  /** Tables of ours with a row in which this stands. */
+  const whoKnows = async (pattern: string) => {
+    const tables =
+      await rows(sql`select c.relname as name from pg_class c join pg_namespace n on n.oid = c.relnamespace
+      where n.nspname = 'public' and c.relkind in ('r', 'p') order by 1`);
+    const found: string[] = [];
+    for (const { name } of tables) {
+      const hits = await rows(
+        sql`select t::text as line from ${sql.table(String(name))} t where t::text ~* ${pattern} limit 3`,
+      );
+      found.push(...hits.map((h) => `${name}: ${String(h.line).slice(0, 300)}`));
+    }
+    return found;
   };
   /** A payment that our books do not know. */
   const tellWhatDiffers = async (text: string) => {
@@ -96,12 +121,20 @@ describe.skipIf(!adminUrl)("a busy month", () => {
       );
     }
   };
+  /** An order that somebody still waits for, and nothing in it is still to come. */
+  const nothingInIt = () =>
+    rows(sql`select o.number, o.status, (select string_agg(e.kind, ' ' order by e.id) from order_event e where e.order_id = o.id) as history
+      from orders o where o.status in ('placed', 'scheduled', 'roasted', 'ready') and not o.is_test and not exists (
+        select 1 from order_item i where i.order_id = o.id and i.quantity > i.money_back_bags
+          + coalesce((select sum(n.quantity) from order_item n where n.instead_of_id = i.id), 0))`);
   const nothingBroke = async (when: string) => {
     // The line to the payment company breaks on purpose. Everything else is a mistake of ours.
     const ours = stage.problems.filter((p) => !p.includes("HelperSilent"));
     const all = [...crowd.broke, ...ours];
-    if (process.env.BUSY_TELL && all.length > 0) await tellAbout(all.join(" "));
+    // Whatever goes wrong with the telling, what is wrong with the month matters more.
+    if (process.env.BUSY_TELL && all.length > 0) await tellAbout(all.join(" ")).catch(console.error);
     expect(all, when).toEqual([]);
+    expect(await nothingInIt(), `${when}: orders with nothing in them`).toEqual([]);
   };
 
   it("everybody presses everything at once, and every order and every cent comes to an end", {
@@ -156,10 +189,21 @@ describe.skipIf(!adminUrl)("a busy month", () => {
         and created_at < ${new Date(stage.outside.clock.now().getTime() - 32 * 86_400_000)}`),
       "drafts that nobody deletes",
     ).toEqual([]);
+    // For each bag somebody got one thing at most, money or another bag, unless one of us wanted it so.
+    expect(
+      await rows(sql`select o.number, i.name_snapshot as coffee, i.quantity, i.money_back_bags as money,
+          (select sum(n.quantity)::int from order_item n where n.instead_of_id = i.id) as again
+        from order_item i join orders o on o.id = i.order_id
+        where i.money_back_bags + coalesce((select sum(n.quantity) from order_item n where n.instead_of_id = i.id), 0) > i.quantity`),
+      "bags that were settled twice",
+    ).toEqual([]);
     // Cafés and offices: every promise went out or ended, and nobody is in the middle of paying.
     expect(
-      await rows(sql`select number, status, kind, roast_on, goes_out_on from wholesale_order
-        where status in ('asked', 'placed') order by number`),
+      await rows(sql`select o.number, o.status, o.kind, o.gets_there, o.roast_on, o.goes_out_on, o.open_until, o.created_at, o.placed_at,
+          o.asked_out_at, o.out_at, s.slug as shop, s.status as shop_is, a.status as account, r.status as roast, r.roast_on as roast_is_on
+        from wholesale_order o join roastery s on s.id = o.roastery_id join wholesale_account a on a.id = o.account_id
+        left join roast r on r.id = o.roast_id
+        where o.status in ('asked', 'placed') order by o.number`),
       "orders of businesses that never end",
     ).toEqual([]);
     expect(
@@ -238,7 +282,7 @@ describe.skipIf(!adminUrl)("a busy month", () => {
     }
     const all = (await rows(sql`select o.number, r.slug from orders o join roastery r on r.id = o.roastery_id
       where o.status <> 'draft' and not o.is_test`)) as { number: string; slug: string }[];
-    for (const w of team.filter((x) => x.isOwner)) {
+    for (const w of team.filter((x) => x.isOwner && x.shop !== crowd.gone())) {
       const params = { shop: w.shop };
       await ask(w.browser, getToday, { params });
       await ask(w.browser, getQuality, { params });
@@ -273,6 +317,34 @@ describe.skipIf(!adminUrl)("a busy month", () => {
     await ask(mike, getOurQuality, {});
     for (const month of ["2027-04", "2027-05", "2027-06"]) await ask(mike, getLedger, { query: { month } });
     await ask(mike, listPayments, { query: {} });
+
+    await crowd.lastWordOfTheBanks();
+
+    // At last everybody deletes their account. The amounts stay, except the points that nobody can use any more, and nothing says whose they were.
+    const books = () =>
+      rows(sql`select a.code, sum(p.amount_cents)::int as cents from posting p join account a on a.id = p.account_id
+        where a.code not in ('points_liability', 'promo_expense') group by 1 order by 1`);
+    const before = await books();
+    for (const p of people.filter((x) => !x.isGuest)) {
+      const gone = await ask(p.browser, deleteAccount, { body: { because: null } });
+      expect(gone.status, `${p.name} deletes the account`).toBe(200);
+    }
+    await stage.given.clock({ days: 16 });
+    await nothingBroke("everybody has left");
+    expect(await books()).toEqual(before);
+    expect(
+      await rows(sql`select d.email, d.asked_at, o.number, o.status,
+          (select string_agg(p.reason || ' ' || p.status, ', ') from problem_report p where p.order_id = o.id) as reports,
+          (select string_agg(f.reason || ' ' || f.status || ' ' || f.created_at::date || coalesce(' came back ' || f.came_back_at::date, '')
+             || coalesce(' other way ' || f.other_way_at::date, ''), ', ') from refund f where f.order_id = o.id) as refunds,
+          (select string_agg(x.status, ', ') from bank_dispute x where x.checkout_id = c.id) as disputes,
+          (select max(e.occurred_at) from order_event e where e.order_id = o.id) as last
+        from account_deletion d left join checkout c on c.guest_email = d.email left join orders o on o.checkout_id = c.id
+        where d.done_at is null`),
+      "people who left, and are not forgotten",
+    ).toEqual([]);
+    const words = people.filter((x) => !x.isGuest).flatMap((p) => [p.email.replaceAll(".", "[.]"), p.name]);
+    expect(await whoKnows(`\\m(${words.join("|")})\\M`), "tables that still know somebody").toEqual([]);
     for (const o of all) {
       const page = await ask(mike, getPayment, { params: { number: o.number } });
       expect(page.status, `${o.number} for us`).toBe(200);

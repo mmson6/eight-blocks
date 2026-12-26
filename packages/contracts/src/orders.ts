@@ -268,7 +268,8 @@ export const Order = z.object({
       kind: z.enum(["quality", "safety"]),
       coffee: z.string(),
       roastedOn: Day,
-      choice: z.enum(["new_bag", "refund"]).nullable(),
+      /** "settled": they had their money, or a new bag, before it was stopped. */
+      choice: z.enum(["new_bag", "refund", "settled"]).nullable(),
       chooseBy: Day.nullable(),
     }),
   ),
@@ -648,7 +649,8 @@ export const getMyStop = endpoint({
     refundCents: Cents,
     card: z.string().nullable(),
     newBag: z.object({ roastOn: Day, pickupFrom: Moment, arrives: DayRange.nullable() }).nullable(),
-    choice: z.enum(["new_bag", "refund"]).nullable(),
+    /** "had_…": they got it before this roast was stopped, so there is nothing to choose. */
+    choice: z.enum(["new_bag", "refund", "had_new_bag", "had_money"]).nullable(),
   }),
 });
 
@@ -661,7 +663,7 @@ export const chooseAfterStop = endpoint({
   once: true,
   params: byReport,
   body: z.object({ option: z.enum(["new_bag", "refund"]) }),
-  answer: z.object({ got: z.enum(["new_bag", "refund"]) }),
+  answer: z.object({ got: z.enum(["new_bag", "refund", "settled"]) }),
 });
 
 export const TalkLine = z.object({

@@ -4,6 +4,7 @@ import { type FakeOutside, fakeOutside, type PersonInWorld, World } from "@herea
 import { type AnswerOf, type EndpointSpec, type InputOf, pathOf } from "@hereabouts/contracts";
 import { createMigratedDatabase, ensureApiLogin } from "@hereabouts/testing";
 import { testUtils } from "better-auth/plugins";
+import { sql } from "kysely";
 import { openStage } from "../src/stage";
 
 export const adminUrl = process.env.DATABASE_URL;
@@ -101,6 +102,23 @@ export async function startStage(
     },
     /** Which emails somebody got, the first one first. */
     mailsTo: async (to: string) => (await stage.given.mails({ to })).map((m) => m.template ?? "").reverse(),
+    /** Every table of ours, row by row as text. Returns the tables that still know one of these words. */
+    async whoKnows(...words: string[]): Promise<string[]> {
+      const { rows } = await sql<{ name: string }>`
+        select c.relname as name from pg_class c join pg_namespace n on n.oid = c.relnamespace
+        where n.nspname = 'public' and c.relkind in ('r', 'p') order by 1`.execute(stage.world.db);
+      const found: string[] = [];
+      for (const { name } of rows) {
+        for (const word of words) {
+          const hit = await sql<{ n: number }>`
+            select count(*)::int as n from ${sql.table(name)} t where t::text ilike ${`%${word}%`}`.execute(
+            stage.world.db,
+          );
+          if ((hit.rows[0]?.n ?? 0) > 0) found.push(`${name}: ${word}`);
+        }
+      }
+      return found;
+    },
     /** What stands on each account for this payment, without zeros. */
     async books(number: string): Promise<Record<string, number>> {
       const rows = await stage.world.db

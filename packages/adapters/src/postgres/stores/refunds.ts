@@ -56,6 +56,7 @@ export function refundStore(trx: Scoped): Refunds {
           .selectFrom("refund")
           .select([
             sql<number>`coalesce(sum(coffee_cents), 0)::int`.as("coffee"),
+            sql<number>`coalesce(sum(coffee_cents) filter (where new_bag_id is null), 0)::int`.as("itself"),
             sql<number>`coalesce(sum(ours_cents), 0)::int`.as("ours"),
             sql<number>`coalesce(sum(tax_cents), 0)::int`.as("tax"),
             sql<number>`coalesce(sum(shipping_cents), 0)::int`.as("postage"),
@@ -68,11 +69,22 @@ export function refundStore(trx: Scoped): Refunds {
           .executeTakeFirstOrThrow();
         return {
           coffee: cents(r.coffee),
+          forItself: cents(r.itself),
           ours: cents(r.ours),
           tax: cents(r.tax),
           postage: cents(r.postage),
           undone: { coffee: cents(r.undone), commission: cents(r.commission), cardFee: cents(r.cardFee) },
         };
+      }),
+
+    givenForNewBag: (orderId) =>
+      asSystem(trx, async () => {
+        const r = await trx
+          .selectFrom("refund")
+          .select(sql<number>`coalesce(sum(coffee_cents), 0)::int`.as("coffee"))
+          .where("new_bag_id", "=", orderId)
+          .executeTakeFirstOrThrow();
+        return cents(r.coffee);
       }),
 
     add: (r) =>
@@ -96,6 +108,7 @@ export function refundStore(trx: Scoped): Refunds {
             created_by: r.by,
             created_at: r.at,
             look: r.look,
+            new_bag_id: r.newBagId ?? null,
           })
           .returning("id")
           .executeTakeFirstOrThrow(),

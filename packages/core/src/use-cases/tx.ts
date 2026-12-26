@@ -57,7 +57,7 @@ import type { Invites } from "./points/invites";
 import type { PricedOrder, ShopWish } from "./price-bag";
 import type { NewReport, ReportRecord, ReportStatus } from "./problems/report";
 import type { ShopAnswer } from "./problems/shop-side";
-import type { NewStop, StopRecord } from "./problems/stops";
+import type { AfterStop, NewStop, StopRecord } from "./problems/stops";
 import type { Standings } from "./quality/standings";
 import type { Regulars } from "./regular/book";
 import type { Catalog } from "./shop/coffees";
@@ -309,6 +309,16 @@ export interface Checkouts {
   }): Promise<{ readonly id: string; readonly paymentId: string | null }[]>;
   /** Somebody pressed "Pay" before this moment, and we never heard how it ended. */
   inTheAir(before: Date): Promise<{ readonly id: string; readonly paymentId: string | null }[]>;
+  /** What this person has begun to pay, in all their windows. Locks it until the transaction ends. */
+  openOf(userId: string): Promise<
+    {
+      readonly id: string;
+      readonly paymentId: string | null;
+      readonly isPaying: boolean;
+      /** The next one of a regular order. */
+      readonly isTurn: boolean;
+    }[]
+  >;
   /** The first order at a shop decides for good who brought this customer. */
   rememberWhoBrought(checkoutId: string, at: Date): Promise<void>;
 }
@@ -367,6 +377,10 @@ export interface OrderItem {
   readonly grams: number;
   readonly grind: string;
   readonly quantity: number;
+  /** For so many of them a new bag was made, in an order of its own. */
+  readonly replaced: number;
+  /** And so many went back as money. Whoever has got something for a bag gets nothing more for it (`openBags`). */
+  readonly moneyBack: number;
   readonly price: Cents;
   /** The day its bag was roasted, once we know it. */
   readonly roastedOn: PlainDate | null;
@@ -489,10 +503,11 @@ export interface Orders {
   numbersIn(checkoutId: string): Promise<string[]>;
   addNewBag(bag: NewBagOrder): Promise<{ readonly id: string }>;
   /** A new bag is not made after all. What the shop would have got for it. */
-  takeBackOwed(orderId: string): Promise<Cents>;
+  takeBackOwed(orderId: string, share?: { readonly part: Cents; readonly of: Cents }): Promise<Cents>;
+  /** Money went back for these bags. */
+  settledWithMoney(some: readonly { readonly item: OrderItem; readonly bags: number }[]): Promise<void>;
 }
 
-/** A question to the customer that waits for an answer (`order_choice`). One at a time for each order. */
 /** One shop, as far as its own team changes it. */
 export interface ShopState {
   readonly id: string;
@@ -588,7 +603,10 @@ export interface NewRefund {
   readonly at: Date;
   readonly reportId: string | null;
   readonly postagePaymentId: string | null;
-  readonly look: 1 | 2;
+  /** 1: decided about the report. 2: after "Ask us to look again". 0: nobody decided, its new bag did not come. */
+  readonly look: 0 | 1 | 2;
+  /** Whose bags it is for, when they came in place of others. */
+  readonly newBagId?: string | null;
 }
 export interface RefundRecord {
   readonly id: string;
@@ -604,7 +622,9 @@ export interface Refunds {
    * What went back from the first payment of this order so far. Also what the bank sent back to us, because the card is closed: we owe
    * it another way, and the next refund must not give it once more.
    */
-  given(orderId: string): Promise<GivenBefore>;
+  given(orderId: string): Promise<GivenSoFar>;
+  /** How much of it was for the bags of this new order. At list price. */
+  givenForNewBag(orderId: string): Promise<Cents>;
   add(refund: NewRefund): Promise<{ readonly id: string }>;
   get(id: string): Promise<RefundRecord>;
   sent(id: string, stripeId: string): Promise<void>;
@@ -613,6 +633,11 @@ export interface Refunds {
   failed(stripeId: string, ourId: string | null, at: Date): Promise<RefundRecord | null>;
   /** One of us has paid what came back. False: it did not come back, or somebody was faster. */
   otherWay(id: string, o: { readonly by: string; readonly how: string; readonly at: Date }): Promise<boolean>;
+}
+
+export interface GivenSoFar extends GivenBefore {
+  /** Without what was for a new bag of it. At list price. */
+  readonly forItself: Cents;
 }
 
 export interface PostagePayments {
@@ -903,23 +928,31 @@ export interface Stops {
   add(stop: NewStop): Promise<StopRecord>;
   /** Locks it. */
   get(id: string): Promise<StopRecord>;
+  /** Also the sets with this coffee in them. */
   takeOffShelf(productId: string, roastedOn: PlainDate): Promise<void>;
-  /** Paid orders with bags of this roast that are not over. */
+  /** Whether this coffee, or one in this set, was stopped for bags of this day. */
+  isStopped(productId: string, roastedOn: PlainDate): Promise<boolean>;
+  /**
+   * Paid orders with bags of this roast that are not over. `alsoRefunded`: and those whose bags left the shop before all of their money went
+   * back. `open`: bags for which nobody got anything yet.
+   */
   whoHasIt(
     productId: string,
     roastedOn: PlainDate,
-  ): Promise<{ readonly orderId: string; readonly bags: number }[]>;
+    o: { readonly alsoRefunded: boolean },
+  ): Promise<{ readonly orderId: string; readonly bags: number; readonly open: number }[]>;
   addOrder(stopId: string, orderId: string, bags: number): Promise<void>;
   told(
     id: string,
     o: { readonly message: string; readonly at: Date; readonly chooseBy: PlainDate },
   ): Promise<void>;
-  undecided(stopId: string): Promise<{ readonly orderId: string }[]>;
-  choiceOf(stopId: string, orderId: string): Promise<"new_bag" | "refund" | null>;
+  /** Everybody but the one whose report began it. */
+  toTell(stopId: string): Promise<{ readonly orderId: string }[]>;
+  choiceOf(stopId: string, orderId: string): Promise<AfterStop | null>;
   choose(
     stopId: string,
     orderId: string,
-    option: "new_bag" | "refund",
+    option: AfterStop,
     by: "customer" | "time",
     at: Date,
   ): Promise<void>;

@@ -73,7 +73,11 @@ export async function openStage({ adminUrl, webUrl, env, log, empty, between }: 
   await server.ready();
   const world = new World(database.url, outside.clock);
   const worker = makeWorker(app, {
-    error: (what, error) => problems.push(`${what}: ${error instanceof Error ? error.stack : String(error)}`),
+    error: (what, error) => {
+      // The database says which row it was.
+      const detail = error instanceof Error && "detail" in error ? ` ${error.detail}` : "";
+      problems.push(`${what}: ${error instanceof Error ? error.stack : String(error)}${detail}`);
+    },
   });
 
   // The payment company tells us over HTTP, like the real one.

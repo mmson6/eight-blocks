@@ -239,6 +239,25 @@ test("deletes the account while an order is on its way", { tag: "@s44" }, async 
   await seeMail("5.23", DANA, "account_deleted");
 });
 
+test("deletes the account while we look at a report", { tag: "@s44" }, async ({ page, given, stand }) => {
+  await given.signedIn(page.context(), stand.url, { email: DANA, name: "Dana Kim" });
+  const { number } = await given.order({
+    lines: [{ coffee: "cedar-and-sons/colombia-pink-bourbon", quantity: 2 }],
+    ship: ["cedar-and-sons"],
+  });
+  await given.until(number, "delivered");
+  await given.ask("report", { number, kind: "not_here", wants: "refund", answers: { looked: "yes" } });
+  await page.goto("/account/delete");
+  await expect(
+    page.getByText(/You have 1 order that is not finished\. Your coffee, our answers/),
+  ).toBeVisible();
+  await press(page, "Delete my account");
+  await expect(title(page)).toHaveText("Your account is deleted.");
+  // The answer still comes, and the money.
+  await given.ask("weDecide", { number, does: "refund", pays: "platform" });
+  await given.mail(DANA, "refund");
+});
+
 test("the only owner of a shop cannot leave it alone", async ({ page, given, stand }) => {
   await given.signedIn(page.context(), stand.url, TEAM.ana);
   await page.goto("/account/delete");

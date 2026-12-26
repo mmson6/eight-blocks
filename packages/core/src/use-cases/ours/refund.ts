@@ -5,7 +5,15 @@ import { type Cents, cents } from "../../shared/money";
 import { Refused } from "../../shared/refused";
 import { SYSTEM } from "../../shared/who";
 import { may } from "../orders/may";
-import { endWithMoneyBack, giveMoneyBack, type RefundReason } from "../orders/money-back";
+import {
+  endWithMoneyBack,
+  giveMoneyBack,
+  openLines,
+  priceOfBags,
+  type RefundReason,
+  type SomeBags,
+  whatIsLeft,
+} from "../orders/money-back";
 import { askTheMail, moneyForCoffee } from "../problems/solve";
 import type { OrderRecord, Tx } from "../tx";
 import type { Us } from "./log";
@@ -48,20 +56,18 @@ export interface HandRefundLook {
   readonly ours: Cents;
   readonly discountBack: Cents;
   readonly isAll: boolean;
+  readonly bags: readonly SomeBags[];
 }
 
-function coffeeOf(order: OrderRecord, bags: HandRefund["bags"]): Cents {
-  if (!bags) return order.coffee;
-  let sum = 0;
-  for (const b of bags) {
-    const item = order.items.find((i) => i.id === b.item);
-    if (!item || b.bags < 1 || b.bags > item.quantity) {
-      throw new Refused("invalid_request", { field: "bags" });
-    }
-    sum += item.price * b.bags;
-  }
-  return cents(sum);
-}
+const bagsIn = (order: OrderRecord, bags: HandRefund["bags"]): SomeBags[] =>
+  bags === null
+    ? openLines(order.items)
+    : bags.map((b) => {
+        const item = order.items.find((i) => i.id === b.item);
+        if (!item || b.bags < 1 || b.bags > item.quantity)
+          throw new Refused("invalid_request", { field: "bags" });
+        return { item, bags: b.bags };
+      });
 
 async function look(tx: Tx, order: OrderRecord, o: HandRefund): Promise<HandRefundLook> {
   // A new bag was free. The money is at the first order.
@@ -70,14 +76,10 @@ async function look(tx: Tx, order: OrderRecord, o: HandRefund): Promise<HandRefu
   if (await tx.ourDisputes.isWithBank(order.checkoutId))
     throw new Refused("too_late", { why: "with_the_bank" });
   const m = MEANING[o.why];
-  const before = await tx.refunds.given(order.id);
-  const left = order.coffee - before.coffee;
-  const { coffee, postageToo, amount } = await moneyForCoffee(
-    tx,
-    order,
-    coffeeOf(order, o.bags),
-    m.postageToo,
-  );
+  const { before, here } = await whatIsLeft(tx, order);
+  const bags = bagsIn(order, o.bags);
+  const asked = o.bags === null ? here : priceOfBags(bags);
+  const { coffee, postageToo, amount } = await moneyForCoffee(tx, order, asked, m.postageToo);
   if (coffee <= 0) throw new Refused("too_late", { why: "nothing_left" });
   const parts = refundFor(
     { coffee: order.coffee, paidByUs: order.ours, tax: order.tax, shipping: order.shipping },
@@ -103,7 +105,8 @@ async function look(tx: Tx, order: OrderRecord, o: HandRefund): Promise<HandRefu
     cardFee: fees?.cardFee ?? none,
     ours: fees ? none : parts.coffee,
     discountBack: parts.ours,
-    isAll: coffee === left,
+    isAll: coffee === here,
+    bags,
   };
 }
 
@@ -136,8 +139,9 @@ export const makeRefundByHand =
       if (seen.amount !== o.amount) throw new Refused("total_changed", { amountCents: seen.amount });
       const m = MEANING[o.why];
       const by = { kind: "system" } as const;
-      // Taste gives back the bag and not the postage, but the order is over all the same.
-      if (seen.isAll && m.postageToo) {
+      // Taste gives back the bag and not the postage. Whoever has the coffee keeps it, and an order that is still under way is over.
+      const isThere = order.status === "fulfilled" || order.status === "expired";
+      if (seen.isAll && (m.postageToo || !isThere)) {
         const inTime = o.why === "cancelled" && order.changeUntil !== null && now < order.changeUntil;
         await endWithMoneyBack(tx, order, {
           action: inTime && order.status === "placed" ? "cancel" : "refund",
@@ -145,6 +149,7 @@ export const makeRefundByHand =
           by,
           reason: m.reason,
           undoesSale: m.undoesSale,
+          postageToo: m.postageToo,
           now,
           note: o.why,
           signed: us.email,
@@ -154,6 +159,7 @@ export const makeRefundByHand =
         await giveMoneyBack(tx, {
           order,
           coffee: seen.coffee,
+          bags: seen.bags,
           postageToo: false,
           reason: m.reason,
           undoesSale: m.undoesSale,

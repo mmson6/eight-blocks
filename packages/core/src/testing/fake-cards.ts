@@ -25,7 +25,8 @@ export class FakeCards implements SavedCards {
     this.answer();
     const before = this.keys.get(key);
     if (before) return before;
-    const holder = `cus${this.holders.size + 1}`;
+    // A number is never given twice, also after somebody has left.
+    const holder = `cus${this.keys.size + 1}`;
     this.keys.set(key, holder);
     this.holders.set(holder, new Map());
     return holder;

@@ -5,6 +5,7 @@ import {
   answerBy,
   arrivesAt,
   bestDays,
+  type Cents,
   type Clock,
   cents,
   coffeesIn,
@@ -20,6 +21,7 @@ import {
   moneyForCoffee,
   NotFound,
   newBagFor,
+  newBagsFor,
   nextRoastOf,
   type OpenChoice,
   type OrderAction,
@@ -28,6 +30,7 @@ import {
   OUR_TIME_ZONE,
   type Overdue,
   openDaysOf,
+  openLines,
   overdue,
   type PlainDate,
   type ProblemKind,
@@ -35,9 +38,11 @@ import {
   planFromOffers,
   planOf,
   postageShown,
+  priceOfBags,
   type ReportStatus,
   SECOND_LOOK_HOURS,
   type Secrets,
+  stoppedItems,
   TASTE_INSTEAD,
   type Tx,
   type Who,
@@ -142,7 +147,8 @@ export interface OrderOnPage {
     readonly kind: "quality" | "safety";
     readonly coffee: string;
     readonly roastedOn: PlainDate;
-    readonly choice: "new_bag" | "refund" | null;
+    /** "settled": they had their money, or a new bag, before. */
+    readonly choice: "new_bag" | "refund" | "settled" | null;
     readonly chooseBy: PlainDate | null;
   }[];
   readonly talkId: string | null;
@@ -307,7 +313,7 @@ export function makeOrderPages({ database, clock, secrets }: ReadDeps) {
           const row = await trx
             .selectFrom("batch_stop_order as b")
             .innerJoin("batch_stop as s", "s.id", "b.batch_stop_id")
-            .select(["b.choice", "s.product_id", "s.roasted_on"])
+            .select(["b.choice", "s.product_id", "s.roasted_on", "s.stopped_at"])
             .where("b.batch_stop_id", "=", id)
             .where("b.order_id", "=", order.id)
             .where("s.told_at", "is not", null)
@@ -320,24 +326,27 @@ export function makeOrderPages({ database, clock, secrets }: ReadDeps) {
             .where("order_id", "=", order.id)
             .where("read_at", "is", null)
             .execute();
-          const bad = order.items.filter(
-            (i) => coffeesIn(i).includes(row.product_id) && i.roastedOn === row.roasted_on,
-          );
-          const coffee = cents(bad.reduce((n, i) => n + i.price * i.quantity, 0));
-          const back = await moneyForCoffee(tx, order, coffee, bad.length === order.items.length);
-          const [first] = bad;
-          const plan = first ? await newBagFor(tx, order, { item: first, bags: first.quantity }, now) : null;
+          const stopped = stoppedItems(order, { productId: row.product_id, roastedOn: row.roasted_on });
+          const bad = openLines(stopped);
+          const back = await moneyForCoffee(tx, order, priceOfBags(bad));
+          const plan = bad.length > 0 ? await newBagsFor(tx, order, bad, now) : null;
           const card = await cardOf(trx, order.checkoutId);
+          const isSettled = row.choice === "settled" || (row.choice === null && bad.length === 0);
           return {
             stop: await stopOnPage(trx, id, now),
-            refundCents: back.amount,
+            refundCents:
+              row.choice === "refund" ? await givenAfterStop(trx, order.id, row.stopped_at) : back.amount,
             card,
             newBag: plan && {
               roastOn: plan.roast.roastOn,
               pickupFrom: plan.roast.pickupFrom,
               arrives: plan.arrives,
             },
-            choice: row.choice,
+            choice: !isSettled
+              ? (row.choice as "new_bag" | "refund" | null)
+              : stopped.some((i) => i.replaced > 0)
+                ? ("had_new_bag" as const)
+                : ("had_money" as const),
           };
         });
       }),
@@ -393,17 +402,18 @@ const cardOf = async (trx: Scoped, checkoutId: string) => {
   return c?.card_last4 ? { brand: c.card_brand ?? "card", last4: c.card_last4 } : null;
 };
 
+/** For orders that were paid: everything that went back of them. For a new bag, whose money comes from there: what was for its bags. */
 const refundsOf = async (
   trx: Scoped,
   orderIds: readonly string[],
-  reportId?: string,
+  o: { readonly isNewBag?: boolean; readonly reportId?: string } = {},
 ): Promise<RefundOnPage[]> => {
   if (orderIds.length === 0) return [];
   let query = trx
     .selectFrom("refund")
     .selectAll()
-    .where("order_id", "in", [...orderIds]);
-  if (reportId) query = query.where("problem_report_id", "=", reportId);
+    .where(o.isNewBag ? "new_bag_id" : "order_id", "in", [...orderIds]);
+  if (o.reportId) query = query.where("problem_report_id", "=", o.reportId);
   const rows = await query.orderBy("created_at").execute();
   return rows.map((r) => ({
     amountCents: r.amount_cents,
@@ -573,7 +583,7 @@ async function onPage(trx: Scoped, tx: Tx, order: OrderRecord, now: Date): Promi
         }
       : null,
     choice: open && (await choiceOnPage(tx, order, open, today, now)),
-    refunds: await refundsOf(trx, order.newBag ? [] : [id]),
+    refunds: await refundsOf(trx, [id], { isNewBag: order.newBag !== null }),
     problems: reports.map((r) => ({
       id: r.id,
       kind: r.reason as ProblemKind,
@@ -628,11 +638,19 @@ function onceMore(order: OrderRecord, menu: readonly MenuCoffee[]): Wish[] {
   });
 }
 
+/** What went back for the bags of a stopped roast. */
+async function givenAfterStop(trx: Scoped, orderId: string, stoppedAt: Date): Promise<Cents> {
+  const { rows } = await sql<{ cents: number }>`
+    select coalesce(sum(f.amount_cents), 0)::int as cents from refund f
+    where (f.new_bag_id = ${orderId} or (f.new_bag_id is null and f.order_id = ${orderId}))
+      and f.reason in ('batch_stopped', 'problem') and f.created_at >= ${stoppedAt}`.execute(trx);
+  return cents(rows[0]?.cents ?? 0);
+}
+
 async function choiceOnPage(tx: Tx, order: OrderRecord, c: OpenChoice, today: PlainDate, now: Date) {
   const ids = c.offers.items?.split(",") ?? order.items.map((i) => i.id);
   const items = order.items.filter((i) => ids.includes(i.id));
-  const coffee = cents(items.reduce((n, i) => n + i.price * i.quantity, 0));
-  const back = await moneyForCoffee(tx, order, coffee, items.length === order.items.length);
+  const back = await moneyForCoffee(tx, order, priceOfBags(openLines(items)));
   const plan = c.options.includes("new_bag")
     ? await newBagFor(tx, order, { item: null, bags: 1 }, now)
     : null;
@@ -671,7 +689,7 @@ async function reportOnPage(trx: Scoped, order: OrderRecord, id: string, now: Da
     .limit(1)
     .executeTakeFirst();
   const paidId = order.newBag?.forOrderId ?? order.id;
-  const refund = (await refundsOf(trx, [paidId], id)).at(-1) ?? null;
+  const refund = (await refundsOf(trx, [paidId], { reportId: id })).at(-1) ?? null;
   const item = order.items.find((i) => i.id === r.order_item_id) ?? null;
   const answers = r.answers as unknown as Record<string, string>;
   const off = answers.off as keyof typeof TASTE_INSTEAD | undefined;

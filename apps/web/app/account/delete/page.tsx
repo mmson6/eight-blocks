@@ -11,7 +11,7 @@ export const metadata: Metadata = { title: "Delete your account", robots: { inde
 
 /** What goes today, and what an open order still needs (Web 4.7). */
 export default async function Page() {
-  const { onTheWay, owns, endsFor } = await askForPage(lookAtLeaving, {}, paths.leaving);
+  const { onTheWay, notFinished, owns, endsFor } = await askForPage(lookAtLeaving, {}, paths.leaving);
   const [shop] = owns;
   if (shop) {
     return (
@@ -42,8 +42,8 @@ export default async function Page() {
       <Stack gap={[20, 28]}>
         <ToolTitle>Delete your account?</ToolTitle>
         <P>
-          {onTheWay > 0
-            ? `You have ${w.count(onTheWay, "order")} on the way. ${onTheWay === 1 ? "It still arrives" : "They still arrive"}. We keep your name, email, and address for ${onTheWay === 1 ? "it until 14 days after" : "them until 14 days after the last one"}. Everything else goes today.`
+          {onTheWay + notFinished > 0
+            ? `${whatWaits(onTheWay, notFinished)} We keep your name, email, and address for ${onTheWay + notFinished === 1 ? "it until 14 days after" : "them until 14 days after the last one"}. Everything else goes today.`
             : "Your name, email, addresses, cards, notes, and the roasters you follow go today. Only the amounts of your orders stay in our books, without your name, because tax law wants them."}
         </P>
         {endsFor.length > 0 ? (
@@ -57,4 +57,11 @@ export default async function Page() {
       </Stack>
     </SitePage>
   );
+}
+
+/** Coffee that is on its way still arrives, and so do our answer to a report and money that goes back. */
+function whatWaits(onTheWay: number, notFinished: number): string {
+  if (notFinished === 0)
+    return `You have ${w.count(onTheWay, "order")} on the way. ${onTheWay === 1 ? "It still arrives" : "They still arrive"}.`;
+  return `You have ${w.count(onTheWay + notFinished, "order")} that ${onTheWay + notFinished === 1 ? "is" : "are"} not finished. Your coffee, our answers, and money that goes back to you still arrive.`;
 }

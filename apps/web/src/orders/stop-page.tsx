@@ -55,14 +55,17 @@ export function MyStopPage({
             : ""
       }`
     : null;
-  const money =
-    s.choice === "new_bag"
-      ? "You asked for a new bag. It is on its way"
-      : s.choice === "refund"
-        ? `${back} goes back ${card}, in 5 to 10 days`
-        : s.chooseBy
-          ? `${back} goes back ${card} on ${w.day(s.chooseBy, o.today)}, postage and all, if you choose nothing else`
-          : `${back} goes back ${card}`;
+  const SETTLED = {
+    new_bag: "You asked for a new bag. It is on its way",
+    refund: `${back} goes back ${card}, in 5 to 10 days`,
+    had_money: "You have had it back already, so there is nothing to choose",
+    had_new_bag: "You got a new bag for it already, so there is nothing to choose",
+  };
+  const money = s.choice
+    ? SETTLED[s.choice]
+    : s.chooseBy
+      ? `${back} goes back ${card} on ${w.day(s.chooseBy, o.today)}, postage and all, if you choose nothing else`
+      : `${back} goes back ${card}`;
   const rows: Fact[] = safety
     ? [
         ["Your money", money],

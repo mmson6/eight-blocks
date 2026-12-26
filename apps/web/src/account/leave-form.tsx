@@ -40,11 +40,17 @@ export function LeaveForm() {
           full
           busy={busy}
           onClick={() =>
-            void run(async () => {
-              await askApi(deleteAccount, { body: { because } });
-              // A fresh load, so nothing of this person stays in the window.
-              window.location.assign(paths.left);
-            })
+            void run(
+              async () => {
+                await askApi(deleteAccount, { body: { because } });
+                // A fresh load, so nothing of this person stays in the window.
+                window.location.assign(paths.left);
+              },
+              (error) =>
+                error.code === "changed_meanwhile"
+                  ? "Your bank is looking at a payment of yours right now. Please try again in a few minutes."
+                  : null,
+            )
           }
         >
           Delete my account

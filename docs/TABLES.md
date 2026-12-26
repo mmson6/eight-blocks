@@ -9,7 +9,7 @@ Made by `pnpm --filter @hereabouts/adapters schema` from `db/migrations`. Do not
 
 **account_deletion**: **id**= uuid, user_id? text, because? buys_elsewhere/too_many_messages/too_expensive/no_roaster_near/second_account, asked_at= timestamptz, done_at? timestamptz, email? citext
 
-**account_stop**: **id**= uuid, user_id? text, email? citext, because text, stopped_by text, stopped_at= timestamptz, lifted_at? timestamptz
+**account_stop**: **id**= uuid, user_id? text, email? citext, because text, stopped_by text, stopped_at= timestamptz, lifted_at? timestamptz, email_hash? text
 
 **agreement_version**: **version** text, starts_on date, file_key text, changes= _text, told_at? timestamptz, created_at= timestamptz
 
@@ -39,7 +39,7 @@ Made by `pnpm --filter @hereabouts/adapters schema` from `db/migrations`. Do not
 
 **batch_stop**: **id**= uuid, roastery_id →roastery, product_id →product, roasted_on date, batch_numbers= _int2, kind quality/safety, stopped_by roastery/us/rule, actor? text, message text, stopped_at= timestamptz, told_at? timestamptz, choose_by? date, authority_told_at? timestamptz, reopened_at? timestamptz, closed_by? text, closed_at? timestamptz, cause? text
 
-**batch_stop_order**: **batch_stop_id** →batch_stop, **order_id** →orders, bags int4, read_at? timestamptz, choice? new_bag/refund, chosen_by? customer/time, chosen_at? timestamptz
+**batch_stop_order**: **batch_stop_id** →batch_stop, **order_id** →orders, bags int4, read_at? timestamptz, choice? new_bag/refund/settled, chosen_by? customer/time, chosen_at? timestamptz
 
 **batch_stop_step**: **batch_stop_id** →batch_stop, roastery_id →roastery, **step** shelf/cafes/own_website/counter_sign/written_down, note? text, done_by text, done_at= timestamptz
 
@@ -157,7 +157,7 @@ Made by `pnpm --filter @hereabouts/adapters schema` from `db/migrations`. Do not
 
 **message_preference**: **user_id** text, **channel** email/push, **topic** roast_days/new_coffee/openings/one_question/runs_out/at_its_best/offers, enabled bool, updated_at= timestamptz
 
-**message_sent**: **id**= int8, dedupe_key text, template text, channel email/push/sms, recipient text, order_id? →orders, provider_ref? text, opened_at? timestamptz, bounced_at? timestamptz, created_at= timestamptz, trace?= text
+**message_sent**: **id**= int8, dedupe_key text, template text, channel email/push/sms, recipient? text, order_id? →orders, provider_ref? text, opened_at? timestamptz, bounced_at? timestamptz, created_at= timestamptz, trace?= text
 
 **mistake**: **id**= uuid, side api/worker/website/browser, place text, said text, times= int4, first_at timestamptz, last_at timestamptz, trace? text, device? text, fixed_at? timestamptz
 
@@ -177,7 +177,7 @@ Made by `pnpm --filter @hereabouts/adapters schema` from `db/migrations`. Do not
 
 **order_event**: **id**= int8, order_id →orders, kind placed/scheduled/changed/moved/roasted/ready/hold_extended/handed_over/label_printed/label_cancelled/shipped/late/returned/reshipped/delivered/expired/cancelled/refunded/problem_reported/problem_decided/customer_notified/undone/shop_asked/shop_answered/batch_stopped/batch_choice, occurred_at= timestamptz, actor_kind system/customer/roastery_member, actor_user_id? text, proof? name/code/qr, note? text
 
-**order_item**: **id**= uuid, order_id →orders, product_variant_id →product_variant, name_snapshot text, unit_price_cents int4, quantity int4, roasted_on? date, grind= text, roast_id? →roast, size_snapshot= text, grams? int4, made_of? jsonb
+**order_item**: **id**= uuid, order_id →orders, product_variant_id →product_variant, name_snapshot text, unit_price_cents int4, quantity int4, roasted_on? date, grind= text, roast_id? →roast, size_snapshot= text, grams? int4, made_of? jsonb, instead_of_id? →order_item, money_back_bags= int4
 
 **order_transfer**: **order_id** →orders, roastery_id →roastery, payout_id? →payout, amount_cents int4, card_fee_cents int4, released_at? timestamptz, created_at= timestamptz
 
@@ -237,7 +237,7 @@ Made by `pnpm --filter @hereabouts/adapters schema` from `db/migrations`. Do not
 
 **receipt**: **id**= uuid, roastery_id →roastery, file_key text, came_by photo/email/upload, from_whom? text, was_read= jsonb, status= waiting/used/not_a_cost, keep_until date, created_at= timestamptz
 
-**refund**: **id**= uuid, order_id →orders, problem_report_id? →problem_report, amount_cents int4, reason cancelled/cannot_make/moved/problem/taste/not_arrived/goodwill/batch_stopped/charged_twice/discount/became_pickup/gift_unanswered, stripe_refund_id? text, status= waiting/sent/arrived/failed, statement_by date, created_by text, created_at= timestamptz, undoes_sale bool, coffee_cents int4, ours_cents= int4, tax_cents= int4, shipping_cents= int4, postage_payment_id? →postage_payment, fee_back_cents= int4, card_fee_back_cents= int4, look= int2, came_back_at? timestamptz, other_way_at? timestamptz, other_way_by? text, other_way_how? text
+**refund**: **id**= uuid, order_id →orders, problem_report_id? →problem_report, amount_cents int4, reason cancelled/cannot_make/moved/problem/taste/not_arrived/goodwill/batch_stopped/charged_twice/discount/became_pickup/gift_unanswered, stripe_refund_id? text, status= waiting/sent/arrived/failed, statement_by date, created_by text, created_at= timestamptz, undoes_sale bool, coffee_cents int4, ours_cents= int4, tax_cents= int4, shipping_cents= int4, postage_payment_id? →postage_payment, fee_back_cents= int4, card_fee_back_cents= int4, look= int2, came_back_at? timestamptz, other_way_at? timestamptz, other_way_by? text, other_way_how? text, new_bag_id? →orders
 
 **regular_cost**: **id**= uuid, roastery_id →roastery, name text, category green/bags_labels/rent/wages/power_gas/repairs/software/phone_internet/cleaning/accountant/insurance/license/postage/equipment/marketing/other/loan_interest/loan_payback/owner_pay/sales_tax/income_tax, amount_cents int4, every week/month/quarter/year, next_on date, starts_on? date, ended_on? date, created_at= timestamptz
 

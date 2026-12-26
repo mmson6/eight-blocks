@@ -307,6 +307,7 @@ const Side = ({ stop: s }: { readonly stop: OurStop }) => (
               [
                 s.chose.newBag > 0 ? w.count(s.chose.newBag, "new bag") : null,
                 s.chose.refund > 0 ? `${s.chose.refund} money back` : null,
+                s.chose.settled > 0 ? `${s.chose.settled} had it before` : null,
                 s.chose.open > 0 ? `${s.chose.open} not yet` : null,
               ]
                 .filter(Boolean)

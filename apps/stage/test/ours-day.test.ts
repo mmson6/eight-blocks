@@ -207,6 +207,14 @@ describe.skipIf(!adminUrl)("our own pages, the day", () => {
     const after = await jamie.call(getPayment, { params: { number: b ?? "" } });
     expect(after.orders[1]).toMatchObject({ status: "placed", refundedCents: one.amountCents });
     expect(after.history.filter((h) => h.what === "refund")).toHaveLength(2);
+
+    // The rest of it, for a reason that leaves the postage. Nobody may roast it any more, because nobody pays for it.
+    const rest = await look(b ?? "", { why: "taste" });
+    expect(rest).toMatchObject({ coffeeCents: 2100, shippingCents: 0 });
+    const body = { why: "taste" as const, amountCents: rest.amountCents };
+    await jamie.call(refundByHand, { params: { number: b ?? "" }, body });
+    const over = await jamie.call(getPayment, { params: { number: b ?? "" } });
+    expect(over.orders[1]).toMatchObject({ status: "refunded" });
   });
 
   it("knows one customer, signs them out, stops the account and lets it go again", async () => {

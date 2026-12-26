@@ -9,19 +9,31 @@ import {
 import { sql } from "kysely";
 import type { Scoped } from "../actor";
 import { asSystem } from "../roles";
-import { forgetCheckouts } from "./forget";
+import { forgetCheckouts, forgetMails } from "./forget";
 
 /** Orders that somebody still waits for. */
-const ON_THE_WAY = ["placed", "scheduled", "roasted", "ready", "shipped"] as const;
+const ON_THE_WAY: readonly string[] = ["placed", "scheduled", "roasted", "ready", "shipped"];
+
+/** On the way, or over with something that is still open: a report or a bank without an answer, or money that may not be there yet. */
+const isNotOver = (moneyBackSince: Date) => sql`o.status <> 'draft' and (
+  o.status = any (${[...ON_THE_WAY]})
+  or exists (select 1 from problem_report p
+             where p.order_id = o.id and p.status not in ('tip_given', 'approved', 'declined', 'closed'))
+  or exists (select 1 from bank_dispute d where d.checkout_id = o.checkout_id and d.status in ('open', 'sent'))
+  or exists (select 1 from refund f where f.order_id = o.id
+             and (f.status = 'waiting' or f.created_at > ${moneyBackSince}
+                  -- Their bank did not take it, and nobody has sent it another way yet.
+                  or (f.came_back_at is not null and f.other_way_at is null))))`;
 
 /** Addresses are written as the person themselves. Everything else our server does for them. */
 export function accountStore(trx: Scoped): Accounts {
-  const mineOnTheWay = (userId: string) =>
-    trx
-      .selectFrom("orders")
-      .where("user_id", "=", userId)
-      .where("is_test", "=", false)
-      .where("status", "in", [...ON_THE_WAY]);
+  /** Orders of this person that still need a name and an address. */
+  const mineNotOver = async (userId: string, moneyBackSince: Date) => {
+    const { rows } = await sql<{ checkout_id: string; status: string }>`
+      select o.checkout_id, o.status from orders o
+      where o.user_id = ${userId} and not o.is_test and ${isNotOver(moneyBackSince)}`.execute(trx);
+    return rows;
+  };
 
   return {
     get: (userId) =>
@@ -349,11 +361,10 @@ export function accountStore(trx: Scoped): Accounts {
         )
         .orderBy("r.name")
         .execute(),
-    ordersOnTheWay: async (userId) => {
-      const { n } = await mineOnTheWay(userId)
-        .select((e) => e.fn.countAll<number>().as("n"))
-        .executeTakeFirstOrThrow();
-      return Number(n);
+    ordersNotOver: async (userId, { moneyBackSince }) => {
+      const open = await mineNotOver(userId, moneyBackSince);
+      const onTheWay = open.filter((o) => ON_THE_WAY.includes(o.status)).length;
+      return { onTheWay, notFinished: open.length - onTheWay };
     },
     addLeaving: async (o) => {
       const { id } = await trx
@@ -364,9 +375,8 @@ export function accountStore(trx: Scoped): Accounts {
       return id;
     },
 
-    forget: async ({ userId, email, emailHash, at }) => {
-      const open = await mineOnTheWay(userId).select("checkout_id").distinct().execute();
-      const stay = open.map((o) => o.checkout_id);
+    forget: async ({ userId, email, emailHash, moneyBackSince, at }) => {
+      const stay = [...new Set((await mineNotOver(userId, moneyBackSince)).map((o) => o.checkout_id))];
       const all = await trx.selectFrom("checkout").select("id").where("user_id", "=", userId).execute();
       await forgetCheckouts(
         trx,
@@ -376,11 +386,12 @@ export function accountStore(trx: Scoped): Accounts {
       if (stay.length > 0) {
         await trx
           .updateTable("checkout")
-          .set({ user_id: null, guest_email: email })
+          .set({ user_id: null, guest_email: email, points_held: 0 })
           .where("id", "in", stay)
           .execute();
       }
       await forgetQuestions(trx, { userId, email, keepAbout: stay });
+      await forgetMails(trx, email, stay);
 
       // What is only about them. A subscription goes before the address it is sent to.
       await trx.deleteFrom("subscription").where("user_id", "=", userId).execute();
@@ -401,6 +412,12 @@ export function accountStore(trx: Scoped): Accounts {
         await trx.deleteFrom(table).where("email", "=", email).execute();
       }
       await trx.deleteFrom("told").where("who", "=", emailHash).execute();
+      // Whom we have stopped stays stopped, or they would order again in the next minute. A stop that we took back is over.
+      const stops = sql`(user_id = ${userId} or email = ${email})`;
+      await sql`delete from account_stop where lifted_at is not null and ${stops}`.execute(trx);
+      await sql`update account_stop set user_id = null, email = null, email_hash = ${emailHash} where ${stops}`.execute(
+        trx,
+      );
       await trx.deleteFrom("customer_roastery_link").where("email", "=", email).execute();
       await trx
         .deleteFrom("staff_invite")
@@ -430,7 +447,7 @@ export function accountStore(trx: Scoped): Accounts {
         where d.done_at is null and d.email is not null and not exists (
           select 1 from checkout c join orders o on o.checkout_id = c.id
           where c.guest_email = d.email and not o.is_test and o.status <> 'draft'
-            and (o.status in ('placed', 'scheduled', 'roasted', 'ready', 'shipped')
+            and (${isNotOver(overSince)}
                  or exists (select 1 from order_event e where e.order_id = o.id and e.occurred_at > ${overSince})))
         order by d.asked_at limit 200`.execute(trx);
       return rows;
@@ -448,6 +465,8 @@ export function accountStore(trx: Scoped): Accounts {
         at,
       );
       await forgetQuestions(trx, { userId: null, email: l.email, keepAbout: [] });
+      // Whoever came back gets emails at the same address again.
+      if (!back) await forgetMails(trx, l.email, []);
       await trx
         .updateTable("account_deletion")
         .set({ done_at: at, user_id: null, email: null })

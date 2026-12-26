@@ -1,11 +1,14 @@
 import {
   answerChoice,
+  cancelOrder,
+  cannotMake,
   chooseAfterStop,
   fromShelf,
   getMyStop,
   getOrder,
   getPayments,
   getReport,
+  getShopOrder,
   getStop,
   getTalk,
   lookAgain,
@@ -24,6 +27,7 @@ import { adminUrl, type Browser, type StageForTest, startStage } from "./harness
 // hears of it. The customer never waits for the shop, except when only the shop can know.
 
 const GUJI = "blue-door/ethiopia-guji-hambela";
+const MARCALA = "blue-door/honduras-marcala";
 const RWANDA = "blue-door/rwanda-nyamasheke";
 const PINK = "cedar-and-sons/colombia-pink-bourbon";
 const ANA = "ana@bluedoorroasters.example";
@@ -385,11 +389,11 @@ describe.skipIf(!adminUrl)("a problem", () => {
     }
   });
 
-  it("a wrong bag, and the one that came instead, are both of a roast that is stopped: each gets a new one", async () => {
+  it("a good bag, and the one that came for the bad one, are both of a roast that is stopped: each gets a new one", async () => {
     const c = await stage.customer();
-    const { number } = await stage.given.order({ email: c.email, lines: [{ coffee: GUJI }] });
+    const { number } = await stage.given.order({ email: c.email, lines: [{ coffee: GUJI, quantity: 2 }] });
     await stage.given.until({ number, status: "handed_over" });
-    await report(c.browser, number, "missing_bag", { wants: "new_bag" });
+    await report(c.browser, number, "missing_bag", { bags: 1, wants: "new_bag" });
     const instead = (await page(c.browser, number)).newBags[0]?.number ?? "";
     const jamie = await stage.team("jamie");
     // One of the same roast stands on the shelf.
@@ -418,6 +422,75 @@ describe.skipIf(!adminUrl)("a problem", () => {
       });
       expect(twice.code).toBe("too_late");
     }
+    // Two bags were paid. One was missing and came again, and now two of them come once more.
+    const { rows } = await sql<{ bags: number }>`
+      select sum(i.quantity)::int as bags from order_item i join orders o on o.id = i.order_id
+      where o.replaces_order_id is not null and i.roasted_on is null`.execute(stage.world.db);
+    expect(rows).toEqual([{ bags: 2 }]);
+  });
+
+  /** The shop cannot make this coffee of an order, and its customer takes the money. */
+  const cannotMakeOne = async (c: { readonly browser: Browser }, number: string, coffee: string) => {
+    const jamie = await stage.team("jamie");
+    const at = { shop: "blue-door", number };
+    const { items } = await jamie.call(getShopOrder, { params: at });
+    const item = items.find((i) => i.name === coffee);
+    await jamie.call(cannotMake, { params: at, body: { reason: "green_late", items: [item?.id ?? ""] } });
+    await c.browser.call(answerChoice, { params: { number }, body: { option: "refund" } });
+    await stage.settle();
+  };
+  const given = async (c: { readonly browser: Browser }, number: string) =>
+    (await page(c.browser, number)).refunds.map((r) => r.amountCents);
+
+  it("a new order with two coffees, and the shop cannot make the one, and then the other: money goes back twice", async () => {
+    const c = await stage.customer();
+    const { number } = await stage.given.order({
+      email: c.email,
+      lines: [{ coffee: GUJI }, { coffee: MARCALA }],
+    });
+    await stage.given.until({ number, status: "handed_over" });
+    await report(c.browser, number, "given_to_someone_else", { wants: "new_bag" });
+    // Nobody at the shop answers, and it is so much money that one of us looks.
+    await stage.given.clock({ days: 1, minutes: 5 });
+    await stage.given.weDecide({ number, does: "new_bag", pays: "roastery", answer: "Both come again." });
+    const instead = (await page(c.browser, number)).newBags[0]?.number ?? "";
+    await cannotMakeOne(c, instead, "Ethiopia Guji Hambela");
+    expect(await given(c, number)).toHaveLength(1);
+    await cannotMakeOne(c, instead, "Honduras Marcala");
+    const back = await given(c, number);
+    expect(back).toHaveLength(2);
+    const [paid] = stage.outside.payments.moves.filter((m) => m.kind === "payment");
+    expect(back.reduce((n, x) => n + x, 0)).toBe(paid?.amount);
+    // Nothing of it is left with the shop, and nothing with us but what the card costs.
+    expect(await stage.books(number)).toEqual({});
+  });
+
+  it("the rest of a new order goes back, and a bag of the first one that was fine stays paid", async () => {
+    const c = await stage.customer();
+    const { number } = await stage.given.order({
+      email: c.email,
+      lines: [{ coffee: GUJI, grind: "whole_bean" }, { coffee: GUJI, grind: "drip" }, { coffee: MARCALA }],
+    });
+    await stage.given.until({ number, status: "handed_over" });
+    const { stopId } = await stage.given.stopBatch({
+      shop: "blue-door",
+      coffee: "ethiopia-guji-hambela",
+      roastedOn: "2027-04-20",
+      kind: "quality",
+      message: "It came out too dark, and yours may be from it.",
+    });
+    await c.browser.call(chooseAfterStop, { params: { number, id: stopId }, body: { option: "new_bag" } });
+    const instead = (await page(c.browser, number)).newBags[0]?.number ?? "";
+    await cannotMakeOne(c, instead, "Ethiopia Guji Hambela");
+    await c.browser.call(cancelOrder, { params: { number: instead } });
+    await stage.settle();
+    const refunds = await sql<{ coffee: number }>`
+      select sum(f.coffee_cents)::int as coffee from refund f join orders o on o.id = f.order_id
+      where o.number = ${number}`.execute(stage.world.db);
+    const { items } = await page(c.browser, number);
+    const dark = items.filter((i) => i.name === "Ethiopia Guji Hambela");
+    expect(dark).toHaveLength(2);
+    expect(refunds.rows[0]?.coffee).toBe(dark.reduce((n, i) => n + i.cents, 0));
   });
 
   it("the shop stops a roast that came out too dark: a new bag for one that never left", async () => {

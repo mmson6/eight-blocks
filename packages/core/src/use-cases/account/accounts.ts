@@ -117,7 +117,14 @@ export interface Accounts {
 
   /** Shops that need this person, because nobody else owns them. */
   ownedShops(userId: string): Promise<{ readonly slug: string; readonly name: string }[]>;
-  ordersOnTheWay(userId: string): Promise<number>;
+  /**
+   * Orders that still need a name and an address. `onTheWay`: the coffee is not there yet. `notFinished`: it is, but a report has no answer,
+   * or money has not come back to them, or did so in these last days.
+   */
+  ordersNotOver(
+    userId: string,
+    o: { readonly moneyBackSince: Date },
+  ): Promise<{ readonly onTheWay: number; readonly notFinished: number }>;
   addLeaving(o: {
     readonly userId: string;
     readonly email: string;
@@ -132,6 +139,7 @@ export interface Accounts {
     readonly userId: string;
     readonly email: string;
     readonly emailHash: string;
+    readonly moneyBackSince: Date;
     readonly at: Date;
   }): Promise<void>;
   /** People who left, and whose last order has been over since this moment. */

@@ -575,10 +575,18 @@ export function makeOursProblemPages({ database, clock, secrets }: OursPageDeps)
           .execute();
         const sums = await oneOf(
           trx,
-          sql<{ people: number; bags: number; newBag: number; refund: number; back: number }>`
+          sql<{
+            people: number;
+            bags: number;
+            newBag: number;
+            refund: number;
+            settled: number;
+            back: number;
+          }>`
             select count(*)::int as people, coalesce(sum(b.bags), 0)::int as bags,
               (count(*) filter (where b.choice = 'new_bag'))::int as "newBag",
               (count(*) filter (where b.choice = 'refund'))::int as refund,
+              (count(*) filter (where b.choice = 'settled'))::int as settled,
               coalesce(sum((select sum(f.amount_cents) from refund f where f.order_id = b.order_id
                             and f.reason in ('batch_stopped', 'problem') and f.created_at >= ${s.stopped_at})), 0)::int as back
             from batch_stop_order b where b.batch_stop_id = ${id}`,
@@ -609,7 +617,8 @@ export function makeOursProblemPages({ database, clock, secrets }: OursPageDeps)
           chose: {
             newBag: sums.newBag,
             refund: sums.refund,
-            open: sums.people - sums.newBag - sums.refund,
+            settled: sums.settled,
+            open: sums.people - sums.newBag - sums.refund - sums.settled,
           },
           refund: sums.back,
         };

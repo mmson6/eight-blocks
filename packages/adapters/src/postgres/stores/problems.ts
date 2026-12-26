@@ -319,6 +319,10 @@ const stopRecord = (s: Selectable<DB["batch_stop"]>): StopRecord => ({
   reopenedAt: s.reopened_at,
 });
 
+/** A line `i` of size `v` is this coffee, or a set that had it in it when it was sold. */
+const isOf = (product: unknown) => sql`(v.product_id = ${product}
+  or i.made_of @> jsonb_build_array(jsonb_build_object('product_id', ${product}::text)))`;
+
 export function stopStore(trx: Scoped): Stops {
   return {
     running: (productId, roastedOn, kind) =>
@@ -369,43 +373,40 @@ export function stopStore(trx: Scoped): Stops {
 
     takeOffShelf: (productId, roastedOn) =>
       asSystem(trx, async () => {
-        await trx
-          .updateTable("product_variant")
-          .set({ ready_quantity: 0 })
-          .where("product_id", "=", productId)
-          .where("ready_roasted_on", "=", roastedOn)
-          .execute();
+        await sql`
+          update product_variant set ready_quantity = 0
+          where ready_roasted_on = ${roastedOn}
+            and (product_id = ${productId}
+                 or product_id in (select x.set_id from product_set_item x where x.product_id = ${productId}))`.execute(
+          trx,
+        );
       }),
 
-    whoHasIt: (productId, roastedOn) =>
+    isStopped: (productId, roastedOn) =>
       asSystem(trx, async () => {
-        const rows = await trx
-          .selectFrom("order_item as i")
-          .innerJoin("product_variant as v", "v.id", "i.product_variant_id")
-          .innerJoin("orders as o", "o.id", "i.order_id")
-          .select((e) => ["o.id", e.fn.sum<number>("i.quantity").as("bags")])
-          // Also whoever has it in a set.
-          .where((e) =>
-            e.or([
-              e("v.product_id", "=", productId),
-              sql<boolean>`i.made_of @> ${JSON.stringify([{ product_id: productId }])}::jsonb`,
-            ]),
-          )
-          .where("i.roasted_on", "=", roastedOn)
-          .where("o.is_test", "=", false)
-          .where("o.status", "in", [
-            "placed",
-            "scheduled",
-            "roasted",
-            "ready",
-            "shipped",
-            "fulfilled",
-            "expired",
-          ])
-          .groupBy("o.id")
-          .orderBy("o.id")
-          .execute();
-        return rows.map((r) => ({ orderId: r.id, bags: Number(r.bags) }));
+        const { rows } = await sql<{ is: boolean }>`
+          select exists (
+            select 1 from batch_stop s where s.roasted_on = ${roastedOn} and s.reopened_at is null
+              and (s.product_id = ${productId}
+                   or s.product_id in (select x.product_id from product_set_item x where x.set_id = ${productId}))) as is`.execute(
+          trx,
+        );
+        return rows[0]?.is ?? false;
+      }),
+
+    whoHasIt: (productId, roastedOn, { alsoRefunded }) =>
+      asSystem(trx, async () => {
+        const { rows } = await sql<{ orderId: string; bags: number; open: number }>`
+          select o.id as "orderId", sum(i.quantity)::int as bags,
+            sum(greatest(0, i.quantity - i.money_back_bags - coalesce(
+              (select sum(n.quantity) from order_item n where n.instead_of_id = i.id), 0)))::int as open
+          from order_item i join product_variant v on v.id = i.product_variant_id join orders o on o.id = i.order_id
+          where i.roasted_on = ${roastedOn} and not o.is_test and ${isOf(productId)}
+            and (o.status in ('placed', 'scheduled', 'roasted', 'ready', 'shipped', 'fulfilled', 'expired')
+                 or (${alsoRefunded} and o.status = 'refunded' and exists (
+                       select 1 from order_event e where e.order_id = o.id and e.kind in ('handed_over', 'shipped'))))
+          group by o.id order by o.id`.execute(trx);
+        return rows;
       }),
 
     addOrder: (stopId, orderId, bags) =>
@@ -426,15 +427,12 @@ export function stopStore(trx: Scoped): Stops {
           .execute();
       }),
 
-    undecided: (stopId) =>
+    toTell: (stopId) =>
       asSystem(trx, async () => {
-        const rows = await trx
-          .selectFrom("batch_stop_order")
-          .select("order_id")
-          .where("batch_stop_id", "=", stopId)
-          .where("choice", "is", null)
-          .execute();
-        return rows.map((r) => ({ orderId: r.order_id }));
+        const { rows } = await sql<{ orderId: string }>`
+          select order_id as "orderId" from batch_stop_order
+          where batch_stop_id = ${stopId} and (choice is null or choice = 'settled')`.execute(trx);
+        return rows;
       }),
 
     choiceOf: (stopId, orderId) =>
@@ -508,8 +506,8 @@ export function stopStore(trx: Scoped): Stops {
           from order_item i
           join product_variant v on v.id = i.product_variant_id
           where i.order_id = ${orderId}
-            and exists (select 1 from batch_stop s where s.product_id = v.product_id
-                        and s.roasted_on = i.roasted_on and s.reopened_at is null)`.execute(trx);
+            and exists (select 1 from batch_stop s where s.roasted_on = i.roasted_on and s.reopened_at is null
+                        and ${isOf(sql.ref("s.product_id"))})`.execute(trx);
         return rows[0]?.bags ?? 0;
       }),
 

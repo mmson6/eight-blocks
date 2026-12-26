@@ -26,6 +26,8 @@ export async function forgetCheckouts(trx: Scoped, ids: readonly string[], at: D
       card_fingerprint: null,
       card_brand: null,
       card_last4: null,
+      // Only an account has points. What it paid with them stays at the order.
+      points_held: 0,
       forgotten_at: at,
     })
     .where("id", "in", [...ids])
@@ -39,6 +41,12 @@ export async function forgetCheckouts(trx: Scoped, ids: readonly string[], at: D
     .updateTable("orders")
     .set({ pickup_name: null, shipping_address_hash: null, ship_to: place("ship_to") })
     .where("id", "in", orders)
+    .execute();
+  // The bank has decided (`isNotOver` waits for it). What we wrote to it is not needed any more, and names them.
+  await trx
+    .updateTable("bank_dispute")
+    .set({ evidence: "{}" })
+    .where("checkout_id", "in", [...ids])
     .execute();
   await trx
     .updateTable("postage_payment")
@@ -73,5 +81,29 @@ export async function forgetCheckouts(trx: Scoped, ids: readonly string[], at: D
       q.selectFrom("order_item").select("id").where("order_id", "in", orders),
     )
     .execute();
-  await trx.updateTable("message_sent").set({ recipient: "" }).where("order_id", "in", orders).execute();
+  await trx.updateTable("message_sent").set({ recipient: null }).where("order_id", "in", orders).execute();
+}
+
+/** What else we wrote to somebody. News about orders that still go on keep the address, because the order does, too. */
+export async function forgetMails(trx: Scoped, email: string, keepAbout: readonly string[]): Promise<void> {
+  await trx
+    .updateTable("message_sent")
+    .set({ recipient: null })
+    .where(sql<string>`lower(recipient)`, "=", email.toLowerCase())
+    .where((e) =>
+      keepAbout.length === 0
+        ? e.lit(true)
+        : e.or([
+            e("order_id", "is", null),
+            e(
+              "order_id",
+              "not in",
+              e
+                .selectFrom("orders")
+                .select("orders.id")
+                .where("orders.checkout_id", "in", [...keepAbout]),
+            ),
+          ]),
+    )
+    .execute();
 }

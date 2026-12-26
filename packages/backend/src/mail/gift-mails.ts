@@ -3,7 +3,7 @@ import { giftOpenUntil, giftWord } from "@hereabouts/core";
 import * as mails from "@hereabouts/emails";
 import * as w from "@hereabouts/words";
 import type { MailContext, WriteMail } from "./mail-room";
-import { cardName, inMail, oneOrder, pointsBack, toCustomer } from "./order-mails";
+import { cardName, inMail, oneOrder, toCustomer, wentBack } from "./order-mails";
 
 // Coffee for somebody else (Web 12.9, 12.12, 5.53).
 
@@ -57,17 +57,12 @@ const giftShipped: WriteMail = async (context, about) => {
 const giftOver = toCustomer(
   (_, o) => `gift_over:${o.id}`,
   (context) => async (o, raw) => {
-    const { back } = await context.trx
-      .selectFrom("refund")
-      .select((e) => e.fn.coalesce(e.fn.sum<number>("amount_cents"), e.val(0)).as("back"))
-      .where("order_id", "=", raw.id)
-      .executeTakeFirstOrThrow();
-    const points = await pointsBack(context, raw.id);
+    const back = await wentBack(context, raw.id);
     return mails.giftOver(o, {
       to: w.firstName(raw.gift?.to ?? "") || "Your friend",
-      amountCents: Number(back),
+      amountCents: back.cents,
       card: cardName(raw),
-      points: points.reduce((n, p) => n + p.points, 0),
+      points: back.points,
     });
   },
 );

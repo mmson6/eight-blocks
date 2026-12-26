@@ -170,9 +170,16 @@ export function doNotDrink(
     readonly refundCents: number;
     readonly moneyOn: string;
     readonly canHaveNewBag: boolean;
+    /** They got it for this bag before, so nothing more comes and there is nothing to choose. */
+    readonly had?: "money" | "new_bag" | null;
     readonly url: string;
   },
 ): Mail {
+  const money = {
+    money: "You have had it back already",
+    new_bag: "You got a new bag for it already",
+    none: `${w.usd(d.refundCents)} goes back ${w.when(d.moneyOn, o.today)}`,
+  };
   return {
     subject: `Please do not drink your ${d.coffee}`,
     blocks: [
@@ -183,7 +190,7 @@ export function doNotDrink(
       { text: d.message },
       {
         facts: [
-          ["Your money", `${w.usd(d.refundCents)} goes back ${w.when(d.moneyOn, o.today)}`],
+          ["Your money", money[d.had ?? "none"]],
           ...(d.canHaveNewBag ? ([["Want a new bag instead?", `[Say yes here](${d.url})`]] as const) : []),
           ["Not feeling well?", "Call a doctor, then tell us"],
         ],

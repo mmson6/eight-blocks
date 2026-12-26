@@ -1,18 +1,20 @@
 import { loadMenu, makeTx, type OrderForMail } from "@hereabouts/adapters";
 import {
-  cents,
   localTime,
   type MenuCoffee,
   moneyForCoffee,
-  newBagFor,
+  newBagsFor,
   OUR_TIME_ZONE,
+  openLines,
+  priceOfBags,
   SYSTEM,
+  stoppedItems,
   TASTE_INSTEAD,
 } from "@hereabouts/core";
 import * as mails from "@hereabouts/emails";
 import * as w from "@hereabouts/words";
 import type { MailContext, Outgoing, WriteMail } from "./mail-room";
-import { cardName, forCustomer, inMail, linkTo, oneOrder, pointsBack, toCustomer } from "./order-mails";
+import { cardName, forCustomer, inMail, lastBack, linkTo, oneOrder, toCustomer } from "./order-mails";
 
 type About = Readonly<Record<string, string>>;
 
@@ -114,36 +116,19 @@ const refundMail: WriteMail = async (context, about) => {
       },
     ];
   }
-  // A new bag was free, so its money comes from the order that was paid.
-  const first = await trx
-    .selectFrom("orders")
-    .select("replaces_order_id")
-    .where("id", "=", order.id)
-    .executeTakeFirst();
-  let query = trx
-    .selectFrom("refund")
-    .selectAll()
-    .where("order_id", "=", first?.replaces_order_id ?? order.id);
-  if (about.reportId) query = query.where("problem_report_id", "=", about.reportId);
-  const rows = await query.orderBy("created_at", "desc").execute();
-  const last = rows[0];
+  const last = await lastBack(context, order.id, about.reportId ?? null);
   if (!last) return [];
-  // The bags and postage that was paid later are two rows of one minute.
-  const sameMinute = (at: Date) => Math.abs(at.getTime() - last.created_at.getTime()) < 1000;
-  const together = rows.filter((r) => sameMinute(r.created_at));
-  const points = (await pointsBack(context, last.order_id)).filter((p) => sameMinute(p.at));
-  const amount = together.reduce((n, r) => n + r.amount_cents, 0);
   const report = about.reportId ? await reportOf(context, about.reportId) : undefined;
   return [
     {
       ...base,
       key: `refund:${last.id}`,
       mail: mails.refund(o, {
-        amountCents: amount,
+        amountCents: last.cents,
         card: cardName(order),
         why: report?.answer ?? whyRefund(order, about, report?.reason ?? null),
-        on: localTime(last.created_at, order.timeZone).day,
-        points: points.reduce((n, p) => n + p.points, 0),
+        on: localTime(last.at, order.timeZone).day,
+        points: last.points,
       }),
     },
   ];
@@ -280,19 +265,14 @@ async function stoppedFor(context: MailContext, about: About, order: OrderForMai
     .where("batch_stop_id", "=", about.stopId ?? "")
     .where("order_id", "=", order.id)
     .executeTakeFirst();
-  if (!s?.choose_by || !mine || mine.choice !== null || s.reopened_at || (about.again && mine.read_at))
-    return null;
+  if (!s?.choose_by || !mine || s.reopened_at || (about.again && mine.read_at)) return null;
+  if (mine.choice !== null && mine.choice !== "settled") return null;
   const tx = makeTx(trx, SYSTEM, clock, secrets);
   const record = await tx.orders.get({ id: order.id });
-  const bad = record.items.filter((i) => i.productId === s.product_id && i.roastedOn === s.roasted_on);
-  const [first] = bad;
-  const money = await moneyForCoffee(
-    tx,
-    record,
-    cents(bad.reduce((n, i) => n + i.price * i.quantity, 0)),
-    bad.length === record.items.length,
-  );
-  const plan = first ? await newBagFor(tx, record, { item: first, bags: first.quantity }, now) : null;
+  const stopped = stoppedItems(record, { productId: s.product_id, roastedOn: s.roasted_on });
+  const bad = openLines(stopped);
+  const money = await moneyForCoffee(tx, record, priceOfBags(bad));
+  const plan = bad.length > 0 ? await newBagsFor(tx, record, bad, now) : null;
   return {
     coffee: s.coffee,
     roastedOn: s.roasted_on,
@@ -301,6 +281,9 @@ async function stoppedFor(context: MailContext, about: About, order: OrderForMai
     refundCents: money.amount as number,
     chooseBy: s.choose_by,
     canHaveNewBag: plan !== null,
+    /** They have got something for every bag of it before. */
+    had:
+      bad.length > 0 ? null : stopped.some((i) => i.replaced > 0) ? ("new_bag" as const) : ("money" as const),
     url: await linkTo(context, order, `/stopped/${s.id}`),
   };
 }
@@ -318,7 +301,8 @@ const batchNotRight = toCustomer(
   (about, o) => `batch_not_right:${about.stopId}:${o.id}:${about.again ?? "first"}`,
   (context, about) => async (o, raw) => {
     const s = await stoppedFor(context, about, raw);
-    return s && mails.batchNotRight(o, s);
+    // It is safe to drink, and they have nothing to choose.
+    return s && s.had === null ? mails.batchNotRight(o, s) : null;
   },
 );
 

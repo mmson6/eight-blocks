@@ -1,13 +1,19 @@
 import type { CHOICES, ChoiceOption } from "../../orders/choices";
 import type { Address, ShippingLabels } from "../../ports/shipping-labels";
-import { cents } from "../../shared/money";
 import { Refused } from "../../shared/refused";
 import type { Who } from "../../shared/who";
 import { newBagOrMoney, reportOfLateBox } from "../problems/solve";
 import type { By, OrderRecord, Tx } from "../tx";
 import { byCustomer, type OrderDeps, plainAddress, refuseUnclear } from "./customer";
 import { may } from "./may";
-import { endWithMoneyBack, giveMoneyBack, type RefundReason } from "./money-back";
+import {
+  endWithMoneyBack,
+  giveMoneyBack,
+  openBags,
+  openLines,
+  priceOfBags,
+  type RefundReason,
+} from "./money-back";
 import {
   becomeParcel,
   isComingBack,
@@ -100,20 +106,20 @@ export async function applyChoice(
   switch (option) {
     case "refund": {
       const items = choice.offers.items?.split(",");
-      const some = items && items.length < order.items.length;
+      // Something else of the order is still to come.
+      const some = items && order.items.some((i) => !items.includes(i.id) && openBags(i) > 0);
       // The mail was at fault, so the shop keeps its money and we pay.
       const undoesSale = choice.kind !== "late" && choice.kind !== "returned";
       const reason = WHY[choice.kind];
       const reportId =
         choice.kind === "late" ? await reportOfLateBox(tx, order, "refund", by, now) : choice.offers.reportId;
       if (some) {
-        const coffee = order.items
-          .filter((i) => items.includes(i.id))
-          .reduce((n, i) => n + i.price * i.quantity, 0);
+        const bags = openLines(order.items.filter((i) => items.includes(i.id)));
         may(order, "refund_part", "us", now);
         await giveMoneyBack(tx, {
           order,
-          coffee: cents(coffee),
+          coffee: priceOfBags(bags),
+          bags,
           postageToo: false,
           reason,
           undoesSale,

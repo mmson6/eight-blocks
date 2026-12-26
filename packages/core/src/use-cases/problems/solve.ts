@@ -12,7 +12,17 @@ import type { PlainDate } from "../../shared/plain-date";
 import { Refused } from "../../shared/refused";
 import { boxPrice } from "../menu";
 import { may } from "../orders/may";
-import { bagsOf, endWithMoneyBack, giveMoneyBack, type RefundReason } from "../orders/money-back";
+import {
+  bagsOf,
+  endWithMoneyBack,
+  giveMoneyBack,
+  openBags,
+  openLines,
+  priceOfBags,
+  type RefundReason,
+  type SomeBags,
+  whatIsLeft,
+} from "../orders/money-back";
 import type { By, OrderItem, OrderRecord, Tx } from "../tx";
 
 // How a problem ends: a new bag, or the money. A report, a stopped batch and a late box all end here, and one of us
@@ -24,12 +34,15 @@ export interface Affected {
   readonly bags: number;
 }
 
-export const priceOf = (order: OrderRecord, a: Affected): Cents =>
-  a.item ? cents(a.item.price * a.bags) : bagsOf(order);
-
-/** The order that holds the money: a new bag was free, and points at the first one. */
-const paidOrderOf = (tx: Tx, order: OrderRecord): Promise<OrderRecord> =>
-  order.newBag ? tx.orders.get({ id: order.newBag.forOrderId }) : Promise.resolve(order);
+/** Those of them for which its customer has got nothing yet. */
+export const openOf = (order: OrderRecord, a: Affected): SomeBags[] => {
+  if (!a.item) return openLines(order.items);
+  const bags = Math.min(a.bags, openBags(a.item));
+  return bags > 0 ? [{ item: a.item, bags }] : [];
+};
+/** Somebody has got money or a new bag for one of these before. */
+export const isSettled = (order: OrderRecord, a: Affected): boolean =>
+  a.item ? a.bags > openBags(a.item) : openLines(order.items).length === 0;
 
 /** For taste the bag only. Otherwise the postage too, once nothing in the box was good. */
 const postageComesBack = (kind: ProblemKind): boolean => kind !== "not_my_taste";
@@ -47,7 +60,8 @@ export const moneyFor = (
   order: OrderRecord,
   a: Affected,
   kind: ProblemKind,
-): Promise<MoneyThatWouldComeBack> => moneyForCoffee(tx, order, priceOf(order, a), postageComesBack(kind));
+): Promise<MoneyThatWouldComeBack> =>
+  moneyForCoffee(tx, order, priceOfBags(openOf(order, a)), postageComesBack(kind));
 
 /** The same for any amount of coffee, for example two of three bags. */
 export async function moneyForCoffee(
@@ -56,12 +70,10 @@ export async function moneyForCoffee(
   asked: Cents,
   postageBackToo = true,
 ): Promise<MoneyThatWouldComeBack> {
-  const paid = await paidOrderOf(tx, order);
-  const before = await tx.refunds.given(paid.id);
-  const left = paid.coffee - before.coffee;
-  const coffee = cents(Math.min(asked, left));
+  const { paid, before, here, inAll } = await whatIsLeft(tx, order);
+  const coffee = cents(Math.min(asked, here));
   if (coffee <= 0) return { coffee: cents(0), postageToo: false, amount: cents(0) };
-  const postageToo = postageBackToo && coffee === left;
+  const postageToo = postageBackToo && coffee === inAll;
   const parts = refundFor(
     { coffee: paid.coffee, paidByUs: paid.ours, tax: paid.tax, shipping: paid.shipping },
     coffee,
@@ -80,17 +92,18 @@ export interface NewBagPlan {
 }
 
 /** When a new bag could come. null: not soon enough, so only the money is offered. */
-export async function newBagFor(
+export const newBagFor = (tx: Tx, order: OrderRecord, a: Affected, now: Date): Promise<NewBagPlan | null> =>
+  newBagsFor(tx, order, openOf(order, a), now);
+
+/** The same for these bags. They come together, when the last of them is roasted. */
+export async function newBagsFor(
   tx: Tx,
   order: OrderRecord,
-  a: Affected,
+  wanted: readonly SomeBags[],
   now: Date,
 ): Promise<NewBagPlan | null> {
   // Nobody has said where it goes.
   if (order.waitsForAddress) return null;
-  const wanted = a.item
-    ? [{ item: a.item, bags: a.bags }]
-    : order.items.map((item) => ({ item, bags: item.quantity }));
   const menu = await tx.shopping.menuOf(order.shop.id);
   const today = localTime(now, order.shop.timeZone).day;
   const items = wanted.flatMap(({ item, bags }) => {
@@ -139,7 +152,7 @@ export async function makeNewBag(
   },
 ): Promise<NewBagMade> {
   const { order, plan, now } = o;
-  const paid = await paidOrderOf(tx, order);
+  const { paid } = await whatIsLeft(tx, order);
   const price = cents(plan.items.reduce((n, i) => n + i.item.price * i.bags, 0));
   // The part of our commission that belongs to these bags.
   const commission =
@@ -225,10 +238,9 @@ export async function newBagOrMoney(tx: Tx, s: Solution): Promise<Solved> {
   const back = await moneyFor(tx, order, s.affected, s.kind);
   if (back.coffee <= 0) throw new Refused("too_late", { why: "nothing_left" });
   const reason = REASON[s.kind] ?? "problem";
-  const paid = await paidOrderOf(tx, order);
-  const before = await tx.refunds.given(paid.id);
-  const all = !order.newBag && back.coffee === paid.coffee - before.coffee;
-  if (all && back.postageToo) {
+  const all = back.coffee === (await whatIsLeft(tx, order)).here;
+  // Taste gives back the bag and not the postage, and the order stays what it was. Everything else is over with its last bag.
+  if (all && postageComesBack(s.kind)) {
     const { amount } = await endWithMoneyBack(tx, order, {
       action: "refund",
       actor: "us",
@@ -247,6 +259,7 @@ export async function newBagOrMoney(tx: Tx, s: Solution): Promise<Solved> {
   const { amount } = await giveMoneyBack(tx, {
     order,
     coffee: back.coffee,
+    bags: openOf(order, s.affected),
     postageToo: back.postageToo,
     reason,
     undoesSale: shopPays,

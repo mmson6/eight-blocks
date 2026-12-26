@@ -57,6 +57,7 @@ export interface AccountStopTable {
   stopped_by: string;
   stopped_at: Generated<Date>;
   lifted_at: Date | null;
+  email_hash: string | null;
 }
 
 export interface AgreementVersionTable {
@@ -232,7 +233,7 @@ export interface BatchStopOrderTable {
   order_id: string;
   bags: number;
   read_at: Date | null;
-  choice: "new_bag" | "refund" | null;
+  choice: "new_bag" | "refund" | "settled" | null;
   chosen_by: "customer" | "time" | null;
   chosen_at: Date | null;
 }
@@ -1005,7 +1006,7 @@ export interface MessageSentTable {
   dedupe_key: string;
   template: string;
   channel: "email" | "push" | "sms";
-  recipient: string;
+  recipient: string | null;
   order_id: string | null;
   provider_ref: string | null;
   opened_at: Date | null;
@@ -1153,6 +1154,8 @@ export interface OrderItemTable {
   size_snapshot: Generated<string>;
   grams: number | null;
   made_of: ColumnType<Json | null, unknown, unknown>;
+  instead_of_id: string | null;
+  money_back_bags: Generated<number>;
 }
 
 export interface OrderTransferTable {
@@ -1675,6 +1678,7 @@ export interface RefundTable {
   other_way_at: Date | null;
   other_way_by: string | null;
   other_way_how: string | null;
+  new_bag_id: string | null;
 }
 
 export interface RegularCostTable {

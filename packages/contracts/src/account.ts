@@ -343,6 +343,8 @@ export const lookAtLeaving = endpoint({
   what: "What would still wait if somebody deleted their account now.",
   answer: z.object({
     onTheWay: z.number(),
+    /** Orders that have arrived, with a report we have not answered or money that may not be back yet. */
+    notFinished: z.number(),
     /** Shops that nobody else owns. They come first. */
     owns: z.array(z.object({ slug: z.string(), name: z.string() })),
     /** Businesses that nobody else orders coffee for. */

@@ -47,9 +47,11 @@ export function ReadyBags({
       (error: ApiError) =>
         error.details.why === "not_yet"
           ? "The roast is in the future. Choose the day on which they were roasted."
-          : error.details.why === "too_old"
-            ? `These are older than ${w.daysLong(days)}, so they cannot go on sale here.`
-            : null,
+          : error.details.why === "stopped"
+            ? "You stopped this roast. Nobody can buy a bag of it, unless you say that the coffee is fine again."
+            : error.details.why === "too_old"
+              ? `These are older than ${w.daysLong(days)}, so they cannot go on sale here.`
+              : null,
     );
   };
   return (

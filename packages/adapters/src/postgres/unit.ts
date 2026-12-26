@@ -97,7 +97,7 @@ export function makeTx(trx: Scoped, who: Who, clock: Clock, secrets: Secrets): T
         return done.numInsertedOrUpdatedRows === 1n;
       }),
     count: (key, since) => countOnce(trx, key, since),
-    shopping: shoppingStore(trx, now),
+    shopping: shoppingStore(trx, now, secrets),
     checkouts: checkoutStore(trx, secrets),
     orders: orderStore(trx, now),
     choices: choiceStore(trx),
@@ -144,7 +144,7 @@ export function makeTx(trx: Scoped, who: Who, clock: Clock, secrets: Secrets): T
     connections: connectionStore(trx, who),
     ourLog: ourLogStore(trx),
     ourStaff: ourStaffStore(trx),
-    ourCustomers: ourCustomerStore(trx),
+    ourCustomers: ourCustomerStore(trx, secrets),
     ourLetters: ourLetterStore(trx),
     ourListings: ourListingStore(trx),
     ourShops: ourShopStore(trx),

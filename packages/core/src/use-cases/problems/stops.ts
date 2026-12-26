@@ -9,10 +9,10 @@ import { oneByOne } from "../one-by-one";
 import { byCustomer } from "../orders/customer";
 import { coffeesIn } from "../orders/in-a-set";
 import { may } from "../orders/may";
-import { endWithMoneyBack, giveMoneyBack } from "../orders/money-back";
+import { endWithMoneyBack, giveMoneyBack, openBags, openLines, priceOfBags } from "../orders/money-back";
 import type { Member } from "../orders/shop";
 import type { By, OrderItem, OrderRecord, Tx } from "../tx";
-import { makeNewBag, moneyFor, newBagFor } from "./solve";
+import { makeNewBag, newBagsFor } from "./solve";
 
 // A whole roast of one coffee is not right (docs/PROBLEMS.md, part 4; Web 14.3, 14.4, 10.25, 3.34, 3.36). The bags leave
 // the shelf in the same transaction. Whoever has one chooses a new bag or the money, and silence means the money.
@@ -61,10 +61,15 @@ export async function stopBatch(tx: Tx, o: NewStop): Promise<StopRecord> {
   }
   const stop = await tx.stops.add(o);
   await tx.stops.takeOffShelf(o.productId, o.roastedOn);
-  for (const { orderId, bags } of await tx.stops.whoHasIt(o.productId, o.roastedOn)) {
+  // Nobody should drink it: that is for everybody who has a bag at home, also for somebody whose money went back long ago.
+  const who = await tx.stops.whoHasIt(o.productId, o.roastedOn, { alsoRefunded: o.kind === "safety" });
+  for (const { orderId, bags, open } of who) {
+    // It is safe to drink, and they had their money or a new bag before. So they need not hear of it.
+    if (open === 0 && o.kind === "quality") continue;
     await tx.stops.addOrder(stop.id, orderId, bags);
     await tx.orders.note(orderId, "batch_stopped", o.now, { kind: "system" }, o.kind);
     if (orderId === o.alreadySolved) await tx.stops.choose(stop.id, orderId, "refund", "customer", o.now);
+    else if (open === 0) await tx.stops.choose(stop.id, orderId, "settled", "time", o.now);
   }
   return o.by === "rule" ? stop : tellPeople(tx, stop, o.shop, o.message, o.now);
 }
@@ -79,7 +84,7 @@ export async function tellPeople(
   if (stop.toldAt) return stop;
   const chooseBy = addDays(localTime(now, shop.timeZone).day, CHOOSE_DAYS[stop.kind]);
   await tx.stops.told(stop.id, { message, at: now, chooseBy });
-  for (const { orderId } of await tx.stops.undecided(stop.id)) {
+  for (const { orderId } of await tx.stops.toTell(stop.id)) {
     await tx.outbox.add({
       kind: "email",
       email: stop.kind === "safety" ? "do_not_drink" : "batch_not_right",
@@ -128,7 +133,7 @@ export const makeStopBatch =
       if (wish.kind === "safety") {
         await tx.outbox.add({ kind: "alarm", about: { what: "safety", stopId: stop.id } });
       }
-      return { stopId: stop.id, people: (await tx.stops.undecided(stop.id)).length };
+      return { stopId: stop.id, people: (await tx.stops.toTell(stop.id)).length };
     });
 
 /** "This coffee is fine again" (Web 14.4). Bags do not come back by themselves. */
@@ -144,14 +149,20 @@ export const makeReopenBatch =
       await tx.stops.reopen(stopId, clock.now());
     });
 
+/** "settled": they had their money, or a new bag, before. */
+export type AfterStop = "new_bag" | "refund" | "settled";
+
 /** The bags of this order that are from the stopped roast. */
-export const stoppedItems = (order: OrderRecord, stop: StopRecord): OrderItem[] =>
+export const stoppedItems = (
+  order: Pick<OrderRecord, "items">,
+  stop: Pick<StopRecord, "productId" | "roastedOn">,
+): OrderItem[] =>
   order.items.filter((i) => coffeesIn(i).includes(stop.productId) && i.roastedOn === stop.roastedOn);
 
 /** "Send me a new one instead", or the money (Web 3.34). */
 export const makeChooseAfterStop =
   ({ unit, clock }: StopDeps) =>
-  (who: Who, number: string, stopId: string, option: "new_bag" | "refund"): Promise<"new_bag" | "refund"> =>
+  (who: Who, number: string, stopId: string, option: "new_bag" | "refund"): Promise<AfterStop> =>
     unit.run(who, async (tx) => {
       const order = await tx.orders.get({ number });
       return afterStop(tx, order, stopId, option, byCustomer(who), clock.now());
@@ -164,24 +175,27 @@ async function afterStop(
   option: "new_bag" | "refund",
   by: By,
   now: Date,
-): Promise<"new_bag" | "refund"> {
+): Promise<AfterStop> {
   const stop = await tx.stops.get(stopId);
   const who = by.kind === "system" ? "time" : "customer";
-  const bad = stoppedItems(order, stop);
-  if (bad.length === 0) throw new NotFound("stop");
+  const stopped = stoppedItems(order, stop);
+  if (stopped.length === 0) throw new NotFound("stop");
   if (await tx.stops.choiceOf(stopId, order.id)) throw new Refused("too_late");
-  const everything = bad.length === order.items.length;
+  const bad = openLines(stopped);
+  if (bad.length === 0) {
+    // They have told us themselves meanwhile, and got their money or a new bag for it.
+    if (by.kind !== "system") throw new Refused("too_late", { why: "nothing_left" });
+    await tx.stops.choose(stopId, order.id, "settled", "time", now);
+    return "settled";
+  }
+  /** Nothing is left of the order that somebody still waits for. */
+  const everything = order.items.every((i) => stopped.includes(i) || openBags(i) === 0);
   const inTheShop = ["placed", "roasted", "ready", "expired"].includes(order.status);
 
   if (option === "new_bag") {
-    const plans = [];
-    for (const item of bad) plans.push(await newBagFor(tx, order, { item, bags: item.quantity }, now));
-    const items = plans.flatMap((p) => p?.items ?? []);
-    const last = plans
-      .filter((p) => p !== null)
-      .sort((a, b) => (a.roast.roastOn < b.roast.roastOn ? 1 : -1))[0];
-    if (last && items.length === bad.length) {
-      await makeNewBag(tx, { order, plan: { ...last, items }, because: { stopId }, on: "roastery", now });
+    const plan = await newBagsFor(tx, order, bad, now);
+    if (plan) {
+      await makeNewBag(tx, { order, plan, because: { stopId }, on: "roastery", now });
       await tx.stops.choose(stopId, order.id, "new_bag", who, now);
       await tx.orders.note(order.id, "batch_choice", now, by, "new_bag");
       if (everything && inTheShop) {
@@ -201,10 +215,7 @@ async function afterStop(
     }
   }
 
-  let coffee = 0;
-  for (const item of bad) coffee += item.price * item.quantity;
-  const back = await moneyFor(tx, order, { item: null, bags: 1 }, "bad_smell_or_mold");
-  if (everything && back.postageToo && !order.newBag) {
+  if (everything) {
     await endWithMoneyBack(tx, order, {
       action: "refund",
       actor: "us",
@@ -218,7 +229,8 @@ async function afterStop(
     may(order, "refund_part", "us", now);
     await giveMoneyBack(tx, {
       order,
-      coffee: coffee as typeof back.coffee,
+      coffee: priceOfBags(bad),
+      bags: bad,
       postageToo: false,
       reason: "batch_stopped",
       undoesSale: true,

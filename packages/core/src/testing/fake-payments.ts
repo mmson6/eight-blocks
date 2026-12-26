@@ -175,7 +175,7 @@ export class FakePayments implements PaymentGateway {
   }
 
   async take(paymentId: string): Promise<PaymentState> {
-    this.answer();
+    await this.takeTime();
     const p = this.payments.get(paymentId);
     p?.story.push(`take, is ${p.state}`);
     if (p?.state === "set_aside") {

@@ -309,6 +309,35 @@ export function checkoutStore(trx: Scoped, secrets: Secrets): Checkouts {
         .execute();
     },
 
+    async openOf(userId) {
+      const rows = await trx
+        .selectFrom("checkout")
+        .select((e) => [
+          "id",
+          "stripe_payment_intent_id",
+          "paying_since",
+          e
+            .exists(
+              e
+                .selectFrom("subscription_turn as t")
+                .select("t.id")
+                .whereRef("t.checkout_id", "=", "checkout.id"),
+            )
+            .as("is_turn"),
+        ])
+        .where("user_id", "=", userId)
+        .where("status", "=", "open")
+        .orderBy("id")
+        .forNoKeyUpdate()
+        .execute();
+      return rows.map((r) => ({
+        id: r.id,
+        paymentId: r.stripe_payment_intent_id,
+        isPaying: r.paying_since !== null,
+        isTurn: Boolean(r.is_turn),
+      }));
+    },
+
     async rememberWhoBrought(checkoutId, at) {
       // "platform" is written down too, so a code scanned later does not change who brought this customer.
       await sql`

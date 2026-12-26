@@ -19,6 +19,7 @@ import { loadShops } from "../menu";
 import { asSystem } from "../roles";
 import { bookStore } from "./books";
 import { giftFrom } from "./gifts";
+import { stopStore } from "./problems";
 
 const CHECK_VIOLATION = "23514";
 
@@ -78,7 +79,14 @@ export async function loadOrders(trx: Scoped, now: Date, ids: readonly string[])
       .selectFrom("order_item as i")
       .innerJoin("product_variant as v", "v.id", "i.product_variant_id")
       .selectAll("i")
-      .select("v.product_id")
+      .select((e) => [
+        "v.product_id",
+        e
+          .selectFrom("order_item as n")
+          .select((x) => x.fn.coalesce(x.fn.sum<number>("n.quantity"), x.lit(0)).as("bags"))
+          .whereRef("n.instead_of_id", "=", "i.id")
+          .as("replaced"),
+      ])
       .where("i.order_id", "in", [...ids])
       .orderBy("i.name_snapshot")
       .execute();
@@ -148,6 +156,8 @@ export async function loadOrders(trx: Scoped, now: Date, ids: readonly string[])
               grams: i.grams ?? 0,
               grind: i.grind,
               quantity: i.quantity,
+              replaced: Number(i.replaced),
+              moneyBack: i.money_back_bags,
               price: cents(i.unit_price_cents),
               roastedOn: i.roasted_on,
               madeOf: partsFrom(i.made_of),
@@ -457,6 +467,7 @@ export function orderStore(trx: Scoped, now: () => Date): Orders {
               quantity: bags,
               unit_price_cents: item.price,
               roast_id: roastId,
+              instead_of_id: item.id,
             })),
           )
           .execute();
@@ -474,7 +485,7 @@ export function orderStore(trx: Scoped, now: () => Date): Orders {
         return { id };
       }),
 
-    takeBackOwed: (orderId) =>
+    takeBackOwed: (orderId, share) =>
       asSystem(trx, async () => {
         const t = await trx
           .selectFrom("order_transfer")
@@ -484,18 +495,30 @@ export function orderStore(trx: Scoped, now: () => Date): Orders {
           .forNoKeyUpdate()
           .executeTakeFirst();
         if (!t) return cents(0);
+        const isAll = !share || share.part >= share.of;
+        const back = isAll ? t.amount_cents : Math.round((t.amount_cents * share.part) / share.of);
         await trx
           .updateTable("order_transfer")
-          .set({ amount_cents: 0 })
+          .set({ amount_cents: t.amount_cents - back })
           .where("order_id", "=", orderId)
           .execute();
-        return cents(t.amount_cents);
+        return cents(back);
+      }),
+
+    settledWithMoney: (some) =>
+      asSystem(trx, async () => {
+        for (const { item, bags } of some)
+          await sql`update order_item set money_back_bags = least(quantity, money_back_bags + ${bags}::int)
+                    where id = ${item.id}`.execute(trx);
       }),
 
     takeFromShelf: (order) =>
       asSystem(trx, async () => {
+        const stops = stopStore(trx);
         for (const item of order.items) {
           if (item.roastedOn === null) continue;
+          // Stopped while they paid.
+          if (await stops.isStopped(item.productId, item.roastedOn)) return false;
           const taken = await trx
             .updateTable("product_variant")
             .set((e) => ({ ready_quantity: e("ready_quantity", "-", item.quantity) }))
@@ -510,8 +533,11 @@ export function orderStore(trx: Scoped, now: () => Date): Orders {
 
     putBackOnShelf: (order) =>
       asSystem(trx, async () => {
+        const stops = stopStore(trx);
         for (const item of order.items) {
           if (item.roastedOn === null) continue;
+          // Nobody buys a bag of a stopped roast, also not one that somebody else has cancelled.
+          if (await stops.isStopped(item.productId, item.roastedOn)) continue;
           await trx
             .updateTable("product_variant")
             .set((e) => ({ ready_quantity: e("ready_quantity", "+", item.quantity) }))

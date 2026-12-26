@@ -70,6 +70,7 @@ const stepsFor = (name: string): Readonly<Record<Exclude<Doing, "write">, Step>>
 const NO: Readonly<Record<string, string>> = {
   guest: "They have no account.",
   owns_a_shop: "They are the only owner of a shop. Somebody else has to become an owner first.",
+  still_paying: "Their bank is looking at a payment right now. Try again in a few minutes.",
   the_same: "That is the same account.",
   stopped: "It is stopped already. Load the page again.",
   not_stopped: "They can order already. Load the page again.",

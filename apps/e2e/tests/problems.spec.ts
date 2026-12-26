@@ -274,5 +274,30 @@ test("a roast came out too dark: the money back", async ({ page, given, seeMail 
   await open(page, "Choose a new bag or your money back");
   await expect(title(page)).toHaveText("Your Ethiopia Guji Hambela did not turn out right");
   await page.getByRole("button", { name: "$19.33 back" }).click();
-  await expect(page.getByText(/goes back to Visa ending \d+, in 5 to 10 days/)).toBeVisible();
+  await expect(page.getByText(/\$19\.33 goes back to Visa ending \d+, in 5 to 10 days/)).toBeVisible();
+});
+
+test("nobody should drink it, and their money for it is back already", { tag: "@s27" }, async ({
+  page,
+  given,
+  seeMail,
+}) => {
+  const { number } = await given.order(pickup);
+  await given.until(number, "handed_over");
+  await given.ask("report", { number, kind: "burnt_or_stale", wants: "refund" });
+  await given.clock({ days: 1 });
+  await given.ask("stopBatch", {
+    shop: "blue-door",
+    coffee: "ethiopia-guji-hambela",
+    roastedOn: "2027-04-20",
+    kind: "safety",
+    message: "Something went wrong in this batch, and Blue Door found out today.",
+  });
+  const mail = await seeMail("5.58", DANA, "do_not_drink");
+  expect(mail.text).toContain("You have had it back already");
+  await page.goto(`/orders/${number}`);
+  await open(page, "Read what to do");
+  await expect(title(page)).toHaveText("Please do not drink your Ethiopia Guji Hambela");
+  await expect(page.getByText("You have had it back already, so there is nothing to choose")).toBeVisible();
+  await expect(page.getByRole("button", { name: /back$|new one instead/ })).toHaveCount(0);
 });

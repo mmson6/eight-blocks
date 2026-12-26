@@ -17,7 +17,15 @@ import { giveAmountBack } from "../orders/money-back";
 import { eveningOf } from "../orders/moving";
 import { startTalk } from "../talk";
 import type { OrderItem, OrderRecord, Tx } from "../tx";
-import { type Affected, askTheMail, moneyFor, newBagFor, newBagOrMoney, type Solved } from "./solve";
+import {
+  type Affected,
+  askTheMail,
+  isSettled,
+  moneyFor,
+  newBagFor,
+  newBagOrMoney,
+  type Solved,
+} from "./solve";
 import { stopBatch } from "./stops";
 
 // A customer says that something is wrong (docs/PROBLEMS.md). The rule `decideProblem` says what happens first; here it
@@ -248,7 +256,7 @@ export const makeReportProblem =
           batchReports: seen.aboutRoast + 1,
           tasteRefundUsed: seen.tasteRefundOn !== null,
           neverScanned: order.status !== "shipped" && order.status !== "fulfilled",
-          secondTime: order.newBag !== null,
+          secondTime: order.newBag !== null || isSettled(order, affected),
         },
         {
           autoUpToCents: market.autoApproveCents,
@@ -560,7 +568,8 @@ export const makeLookAtProblem =
       const person =
         (refunds[0] ?? 0) > market.autoApproveCents ||
         seen.byCustomer + 1 >= market.personFromReports ||
-        order.newBag !== null;
+        order.newBag !== null ||
+        isSettled(order, about);
       return {
         order,
         kind,

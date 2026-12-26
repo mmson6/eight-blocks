@@ -4,7 +4,7 @@ import { localTime } from "../../shared/local-time";
 import { type Cents, cents } from "../../shared/money";
 import { addDays, type PlainDate } from "../../shared/plain-date";
 import { pointsWithRefund } from "../points/book";
-import type { By, OrderRecord, Tx } from "../tx";
+import type { By, GivenSoFar, OrderItem, OrderRecord, Tx } from "../tx";
 import { may } from "./may";
 
 /** Banks need 5 to 10 days. We tell the customer the last of them. */
@@ -25,10 +25,18 @@ export type RefundReason =
   /** Nobody said where a gift goes. */
   | "gift_unanswered";
 
+/** Some bags of one line in an order. */
+export interface SomeBags {
+  readonly item: OrderItem;
+  readonly bags: number;
+}
+
 export interface MoneyBack {
   readonly order: OrderRecord;
   /** At list price. Without it everything that has not gone back yet. */
   readonly coffee?: Cents;
+  /** Which bags it is for. Not said when it is only a difference in price. Without `coffee`: all that are open. */
+  readonly bags?: readonly SomeBags[];
   readonly postageToo: boolean;
   readonly reason: RefundReason;
   /** The sale is undone: cancelled in time, or the shop's mistake. Otherwise the shop keeps its money and we pay. */
@@ -50,25 +58,66 @@ export interface GivenBack {
 export const bagsOf = (order: OrderRecord): Cents =>
   cents(order.items.reduce((n, i) => n + i.price * i.quantity, 0));
 
+/** Bags of this line for which its customer has got nothing yet, neither money nor another bag. */
+export const openBags = (i: Pick<OrderItem, "quantity" | "replaced" | "moneyBack">): number =>
+  Math.max(0, i.quantity - i.replaced - i.moneyBack);
+
+/** The lines that still have such bags. */
+export const openLines = (items: readonly OrderItem[]): SomeBags[] =>
+  items.flatMap((item) => (openBags(item) > 0 ? [{ item, bags: openBags(item) }] : []));
+
+export const priceOfBags = (some: readonly SomeBags[]): Cents =>
+  cents(some.reduce((n, { item, bags }) => n + item.price * bags, 0));
+
+export interface Left {
+  /** The order that holds the money: a new bag was free, and points at the first one. */
+  readonly paid: OrderRecord;
+  readonly before: GivenSoFar;
+  /** At list price, of the bags in this very order. A coffee that comes again in a new bag is not among them. */
+  readonly here: Cents;
+  /** Of everything that was paid together. */
+  readonly inAll: Cents;
+}
+
+/** How much of the coffee can still go back. */
+export async function whatIsLeft(tx: Tx, order: OrderRecord): Promise<Left> {
+  const paid = order.newBag ? await tx.orders.get({ id: order.newBag.forOrderId }) : order;
+  const before = await tx.refunds.given(paid.id);
+  const inAll = Math.max(0, paid.coffee - before.coffee);
+  const given = order.newBag ? await tx.refunds.givenForNewBag(order.id) : before.forItself;
+  const replaced = order.items.reduce((n, i) => n + i.price * i.replaced, 0);
+  const all = order.newBag ? bagsOf(order) : paid.coffee;
+  return {
+    paid,
+    before,
+    here: cents(Math.min(Math.max(0, all - replaced - given), inAll)),
+    inAll: cents(inAll),
+  };
+}
+
 /**
  * Writes down that money goes back: the row in `refund`, the books, and the message to the worker that sends it to
  * Stripe. Nothing is asked of Stripe here. A new bag has no payment of its own, so its money comes from the first order.
  */
 export async function giveMoneyBack(tx: Tx, o: MoneyBack): Promise<GivenBack> {
   const { now } = o;
-  const paid = o.order.newBag ? await tx.orders.get({ id: o.order.newBag.forOrderId }) : o.order;
-  const before = await tx.refunds.given(paid.id);
-  const left = cents(paid.coffee - before.coffee);
-  // Without an amount it is everything: all of a paid order, or the bags of a new one.
-  const asked = o.coffee ?? (o.order.newBag ? bagsOf(o.order) : left);
-  const coffee = cents(Math.min(asked, left));
+  const { paid, before, here, inAll } = await whatIsLeft(tx, o.order);
+  const coffee = cents(Math.min(o.coffee ?? here, here));
   // A new bag that goes wrong too: whoever was at fault for the first one still is.
   const undoesSale = o.order.newBag ? o.order.newBag.on === "roastery" : o.undoesSale;
-  const postageToo = o.postageToo && (!o.order.newBag || coffee === left);
+  // Once nothing of it was good. Somebody who still gets a bag of it by mail has paid the postage for that one.
+  const postageToo = o.postageToo && coffee === inAll;
   const today = localTime(now, paid.shop.timeZone).day;
   const statementBy = addDays(today, BANK_DAYS);
-  // Somebody did not want the new bag after all. Its money still belongs to the report that brought it.
+  // Somebody did not want the new bag after all. Its money still belongs to the report that brought it, though nobody decided anew.
   const reportId = o.reportId ?? o.order.newBag?.reportId ?? null;
+  const look = o.reportId || !reportId ? (o.look ?? 1) : 0;
+  // What is not made is not paid for.
+  if (o.order.newBag && o.order.releasedAt === null) {
+    const of = cents(bagsOf(o.order) - (await tx.refunds.givenForNewBag(o.order.id)));
+    await unmake(tx, o.order, now, { part: coffee, of });
+  }
+  await tx.orders.settledWithMoney(o.coffee === undefined ? openLines(o.order.items) : (o.bags ?? []));
   const ids: string[] = [];
   let amount = 0;
 
@@ -97,7 +146,8 @@ export async function giveMoneyBack(tx: Tx, o: MoneyBack): Promise<GivenBack> {
         at: now,
         reportId,
         postagePaymentId: null,
-        look: o.look ?? 1,
+        look,
+        newBagId: o.order.newBag ? o.order.id : null,
       });
       ids.push(id);
       amount += parts.amount;
@@ -116,7 +166,7 @@ export async function giveMoneyBack(tx: Tx, o: MoneyBack): Promise<GivenBack> {
   }
 
   if (postageToo) {
-    const later = await givePostageBack(tx, paid, o);
+    const later = await givePostageBack(tx, paid, { ...o, newBagId: o.order.newBag ? o.order.id : null });
     amount += later.amount;
     ids.push(...later.refundIds);
   }
@@ -130,7 +180,11 @@ export async function giveMoneyBack(tx: Tx, o: MoneyBack): Promise<GivenBack> {
 export async function givePostageBack(
   tx: Tx,
   paid: OrderRecord,
-  o: Pick<MoneyBack, "reason" | "by" | "now" | "reportId" | "look"> & { readonly only?: string },
+  o: Pick<MoneyBack, "reason" | "by" | "now" | "reportId" | "look"> & {
+    readonly only?: string;
+    /** The new bag whose money it goes back with. */
+    readonly newBagId?: string | null;
+  },
 ): Promise<GivenBack> {
   const ids: string[] = [];
   let amount = 0;
@@ -150,6 +204,7 @@ export async function givePostageBack(
       reportId: o.reportId ?? null,
       postagePaymentId: p.id,
       look: o.look ?? 1,
+      newBagId: o.newBagId ?? null,
     });
     ids.push(id);
     amount += p.left;
@@ -167,9 +222,14 @@ export async function givePostageBack(
   return { refundIds: ids, amount: cents(amount) };
 }
 
-/** The new bag is not made, so the shop does not get anything for it. */
-async function unmake(tx: Tx, order: OrderRecord, now: Date): Promise<void> {
-  const owed = await tx.orders.takeBackOwed(order.id);
+/** The new bag is not made, or one of its two, so the shop does not get anything for it. */
+async function unmake(
+  tx: Tx,
+  order: OrderRecord,
+  now: Date,
+  share?: { readonly part: Cents; readonly of: Cents },
+): Promise<void> {
+  const owed = await tx.orders.takeBackOwed(order.id, share);
   if (owed === 0 || !order.newBag) return;
   const made = newBag(owed, order.newBag.on === "roastery" ? "commission_back" : "its_price");
   await tx.books.write(reversed(made, "new_bag"), {
@@ -226,6 +286,8 @@ export async function endWithMoneyBack(
     readonly by: By;
     readonly reason: RefundReason;
     readonly undoesSale: boolean;
+    /** Yes, if nobody says anything else. */
+    readonly postageToo?: boolean;
     readonly now: Date;
     readonly note?: string;
     readonly reportId?: string;
@@ -237,7 +299,7 @@ export async function endWithMoneyBack(
   const to = may(order, o.action, o.actor, o.now);
   const back = await giveMoneyBack(tx, {
     order,
-    postageToo: true,
+    postageToo: o.postageToo ?? true,
     reason: o.reason,
     undoesSale: o.undoesSale,
     by: o.signed ?? (o.by.kind === "system" ? "rule" : o.by.kind),

@@ -404,6 +404,8 @@ export const makeSetReadyBags =
           why: o.roastedOn > today ? "not_yet" : "too_old",
         });
       }
+      if (o.bags > 0 && (await tx.stops.isStopped(c.id, o.roastedOn)))
+        throw new Refused("invalid_request", { field: "roastedOn", why: "stopped" });
       await tx.catalog.setReady(o.sizeId, o.bags > 0 ? { bags: o.bags, roastedOn: o.roastedOn } : null);
       return { until };
     });

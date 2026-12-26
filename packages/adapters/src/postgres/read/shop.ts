@@ -35,6 +35,7 @@ import {
   rhythmsFor,
   roastedThisWeek,
   runsOut,
+  type Secrets,
   searchCoffees,
   tasteOfAName,
   type Who,
@@ -54,6 +55,7 @@ import { atHome, tasteAnswers, tasteOf } from "./taste";
 export interface ReadShopDeps {
   readonly database: Database;
   readonly clock: Clock;
+  readonly secrets: Secrets;
   /** Where pictures lie. */
   readonly fileUrl: (key: string) => string;
 }
@@ -87,7 +89,7 @@ const WAYS: Readonly<Record<BrewWay, readonly string[]>> = {
 const day = (at: Date, zone: string): PlainDate => localTime(at, zone).day;
 const iso = (at: Date): string => at.toISOString();
 
-export function makeShopPages({ database: db, clock, fileUrl }: ReadShopDeps) {
+export function makeShopPages({ database: db, clock, secrets, fileUrl }: ReadShopDeps) {
   const now = () => clock.now();
   const open = <T>(who: Who, work: (trx: Scoped) => Promise<T>): Promise<T> =>
     withLook(db, who, (trx) => asSystem(trx, () => work(trx)));
@@ -556,7 +558,7 @@ export function makeShopPages({ database: db, clock, fileUrl }: ReadShopDeps) {
         const readyOn = readyOf(c);
         const roast = nextRoastOf(c);
         const full = c.roasts.find((r) => r.room !== null && r.room <= 0);
-        const holidays = await shoppingStore(trx, now).mailHolidays(today);
+        const holidays = await shoppingStore(trx, now, secrets).mailHolidays(today);
         const box = boxPrice(shop, mainSize(c)?.grams ?? 340);
         const openDays = openDaysOf(shop);
         const leavesOn =
@@ -1170,7 +1172,7 @@ export function makeShopPages({ database: db, clock, fileUrl }: ReadShopDeps) {
     const { had, onItsWay } = await atHome(trx, userId, now());
     if (had.length === 0 || onItsWay) return null;
     const { bagLastsDays } = await tasteAnswers(trx, userId);
-    const holidays = await shoppingStore(trx, now).mailHolidays(today);
+    const holidays = await shoppingStore(trx, now, secrets).mailHolidays(today);
     const how = { now: now(), holidays };
     const out = runsOut({ had, answer: bagLastsDays, onItsWay, menu, today, how });
     if (!out) return null;
@@ -1226,7 +1228,7 @@ export function makeShopPages({ database: db, clock, fileUrl }: ReadShopDeps) {
 
   /** What a first order takes off in this city, for everybody who reads about it. */
   async function firstOrderIn(trx: Scoped, marketId: string): Promise<number | null> {
-    const store = shoppingStore(trx, now);
+    const store = shoppingStore(trx, now, secrets);
     if (await store.isOff("first_order_discount")) return null;
     return (await store.discountRules([marketId], now())).get(marketId)?.amount ?? null;
   }
@@ -1238,7 +1240,7 @@ export function makeShopPages({ database: db, clock, fileUrl }: ReadShopDeps) {
     email: string | null,
     shop: MenuShop,
   ): Promise<number | null> {
-    const store = shoppingStore(trx, now);
+    const store = shoppingStore(trx, now, secrets);
     if (await store.isOff("first_order_discount")) return null;
     const rule = (await store.discountRules([shop.market.id], now())).get(shop.market.id);
     if (!rule || rule.amount === null) return null;

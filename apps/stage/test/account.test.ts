@@ -1,10 +1,12 @@
 import {
   askForCopy,
+  changeOrder,
   deleteAccount,
   deleteAddress,
   follow,
   getAccount,
   getEmailTopics,
+  getOrder,
   joinWaitlist,
   listAddresses,
   listCards,
@@ -16,6 +18,7 @@ import {
   openCopy,
   pay,
   removeCard,
+  reportProblem,
   saveAddress,
   saveName,
   setEmailTopic,
@@ -28,7 +31,6 @@ import {
   unfollow,
   whoAmI,
 } from "@hereabouts/contracts";
-import { sql } from "kysely";
 import { afterEach, beforeEach, describe, expect, it } from "vitest";
 import { adminUrl, type Browser, type StageForTest, startStage } from "./harness";
 
@@ -333,23 +335,7 @@ describe.skipIf(!adminUrl)("an account", () => {
     expect((await dana.browser.ask(openCopy, { params: { token } })).status).toBe(410);
   });
 
-  /** Every table of ours, row by row as text. Returns the tables that still know one of these words. */
-  const whoKnows = async (...words: string[]) => {
-    const { rows } = await sql<{ name: string }>`
-      select c.relname as name from pg_class c join pg_namespace n on n.oid = c.relnamespace
-      where n.nspname = 'public' and c.relkind in ('r', 'p') order by 1`.execute(stage.world.db);
-    const found: string[] = [];
-    for (const { name } of rows) {
-      for (const word of words) {
-        const hit = await sql<{ n: number }>`
-          select count(*)::int as n from ${sql.table(name)} t where t::text ilike ${`%${word}%`}`.execute(
-          stage.world.db,
-        );
-        if ((hit.rows[0]?.n ?? 0) > 0) found.push(`${name}: ${word}`);
-      }
-    }
-    return found;
-  };
+  const whoKnows = (...words: string[]) => stage.whoKnows(...words);
 
   it("leaves nothing of somebody who goes, except amounts", async () => {
     const dana = await stage.customer("Dana Quimby");
@@ -362,11 +348,22 @@ describe.skipIf(!adminUrl)("an account", () => {
       .select("number")
       .where("pickup_name", "=", "Dana Quimby")
       .executeTakeFirstOrThrow();
+    // What happened to an order stays, and says who pressed.
+    const { items } = await dana.browser.call(getOrder, { params: { number } });
+    await dana.browser.call(changeOrder, {
+      params: { number },
+      body: { grinds: { [items[0]?.id ?? ""]: "espresso" } },
+    });
     await stage.given.until({ number, status: "delivered" });
     const before = await stage.books(number);
     const id = await idOf(dana.email);
     expect((await whoKnows(dana.email, "Quimby")).length).toBeGreaterThan(3);
-    expect(await dana.browser.call(lookAtLeaving, {})).toEqual({ onTheWay: 0, owns: [], endsFor: [] });
+    expect(await dana.browser.call(lookAtLeaving, {})).toEqual({
+      onTheWay: 0,
+      notFinished: 0,
+      owns: [],
+      endsFor: [],
+    });
 
     await dana.browser.call(deleteAccount, { body: { because: "too_expensive" } });
     await stage.settle();
@@ -385,6 +382,32 @@ describe.skipIf(!adminUrl)("an account", () => {
     expect(await stage.world.db.selectFrom("account_deletion").selectAll().execute()).toMatchObject([
       { user_id: null, email: null, because: "too_expensive" },
     ]);
+  });
+
+  it("forgets somebody whose order was told to two people of a shop", async () => {
+    const dana = await stage.customer("Dana Quimby");
+    const { number } = await stage.given.order({ email: dana.email, lines: [{ coffee: GUJI }] });
+    await stage.given.until({ number, status: "handed_over" });
+    await dana.browser.call(reportProblem, {
+      params: { number },
+      body: { kind: "burnt_or_stale", wants: "refund" },
+    });
+    await stage.settle();
+    const told = () =>
+      stage.world.db
+        .selectFrom("message_sent as m")
+        .innerJoin("orders as o", "o.id", "m.order_id")
+        .select(["m.dedupe_key", "m.recipient"])
+        .where("o.number", "=", number)
+        .execute();
+    // The same words went to two of the team.
+    const before = await told();
+    expect(new Set(before.map((m) => m.dedupe_key)).size).toBeLessThan(before.length);
+    await stage.given.clock({ days: 15 });
+    await dana.browser.call(deleteAccount, { body: { because: null } });
+    await stage.settle();
+    expect((await told()).filter((m) => m.recipient !== null)).toEqual([]);
+    expect(await whoKnows(dana.email, "Quimby")).toEqual([]);
   });
 
   it("lets the last order arrive first, with every email, and forgets it 14 days later", async () => {

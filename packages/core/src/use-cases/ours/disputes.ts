@@ -78,11 +78,10 @@ export interface OurDisputes {
     o: { readonly proof: DisputeProof; readonly by: string; readonly at: Date },
   ): Promise<void>;
   accepted(id: string, o: { readonly by: string; readonly at: Date }): Promise<void>;
-  /** What is to be sent: our answer, or that we accept it. */
+  /** What is to be sent: our answer, or that we accept it. Null: nothing, or they have it already. */
   toSend(id: string): Promise<{
     readonly stripeId: string;
-    readonly proof: DisputeProof | null;
-    readonly isOpen: boolean;
+    readonly what: { readonly proof: DisputeProof } | "accept";
   } | null>;
   costOn(id: string, on: "roastery" | "platform"): Promise<void>;
   /** The payment of this checkout lies with a bank, or went there for good. */
@@ -221,7 +220,7 @@ export const makeSendDispute =
   ({ unit, payments }: { readonly unit: UnitOfWork<Tx>; readonly payments: PaymentGateway }) =>
   async (id: string): Promise<void> => {
     const d = await unit.run(SYSTEM, (tx) => tx.ourDisputes.toSend(id));
-    if (!d?.isOpen) return;
-    if (d.proof) await payments.answerDispute(d.stripeId, d.proof);
-    else await payments.acceptDispute(d.stripeId);
+    if (!d) return;
+    if (d.what === "accept") await payments.acceptDispute(d.stripeId);
+    else await payments.answerDispute(d.stripeId, d.what.proof);
   };

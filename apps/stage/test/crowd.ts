@@ -65,6 +65,7 @@ import {
 } from "@hereabouts/contracts";
 import { localTime } from "@hereabouts/core";
 import { gatherCafes } from "./cafes";
+import { makeFate } from "./fate";
 import type { Answer, Browser, StageForTest } from "./harness";
 
 // Many people at once for `busy.test.ts`. Each of them looks at what the API offers and then takes any of it, also what nobody
@@ -94,7 +95,7 @@ export function diceOf(seed: number) {
   };
 }
 
-interface Person {
+export interface Person {
   readonly name: string;
   readonly email: string;
   readonly isGuest: boolean;
@@ -735,7 +736,38 @@ export async function gather(stage: StageForTest, seed: number, count: number) {
     }
   }
 
+  /** Every bank says what it thinks, and nobody goes to one any more. */
+  async function lastWordOfTheBanks(): Promise<void> {
+    const open = await db
+      .selectFrom("bank_dispute")
+      .selectAll()
+      .where("status", "in", ["open", "sent"])
+      .execute();
+    for (const d of open) {
+      if (d.status === "open") await ask(mike, acceptDispute, { params: { id: d.id } });
+      else stage.outside.payments.bankDecides(d.stripe_dispute_id, dice.of("won" as const, "lost" as const));
+    }
+    await stage.settle();
+  }
+
   const cafes = await gatherCafes(stage, { dice, ask, isFine, note });
+  const fate = makeFate(stage, {
+    dice,
+    ask,
+    isFine,
+    note,
+    mike,
+    join: (p) =>
+      people.push({
+        ...p,
+        isGuest: false,
+        card: `card_4242${String(8_000_000_000 + people.length).padStart(12, "0")}`,
+        home: { street: `${3100 + people.length} W Palmer St`, city: "Chicago", postalCode: "60647" },
+        numbers: new Set(),
+        unsure: new Set(),
+        begun: 0,
+      }),
+  });
 
   return {
     dice,
@@ -758,9 +790,12 @@ export async function gather(stage: StageForTest, seed: number, count: number) {
           await (dice.chance(0.4) ? buy(p) : goOn(p));
           await goOn(p);
           if (dice.chance(0.2)) await changeRegularOnes(p);
+          if (await fate.ofPerson(p)) people.splice(people.indexOf(p), 1);
         }),
         ...team.map(work),
         ...team.map((w) => cafes.roaster(w)),
+        ...team.map((w) => fate.ofShop(w)),
+        fate.ofUs(people),
         lineBreaks(),
         rosaReads(),
         mail(false),
@@ -770,6 +805,7 @@ export async function gather(stage: StageForTest, seed: number, count: number) {
       ]);
       await stage.settle();
     },
+    gone: fate.gone,
     /** Nobody orders any more, also not by itself. */
     async leave(): Promise<void> {
       for (const p of people.filter((x) => !x.isGuest)) {
@@ -780,6 +816,7 @@ export async function gather(stage: StageForTest, seed: number, count: number) {
       await cafes.leave();
     },
     /** Customers and shops are gone. What was promised to cafés still goes out, the mail brings what it has, and we answer. */
+    lastWordOfTheBanks,
     async withoutThem(): Promise<void> {
       for (const w of team.filter((x) => x.isOwner)) await cafes.sendOut(w);
       await cafes.pay();

@@ -4,6 +4,7 @@ import {
   type DiscountRule,
   type Person,
   type PricingData,
+  type Secrets,
   type SeenBefore,
   type Shopping,
 } from "@hereabouts/core";
@@ -12,8 +13,9 @@ import type { Scoped } from "../actor";
 import { readPricingData } from "../fee-plan-reader";
 import { loadMenu, loadShops } from "../menu";
 import { asSystem } from "../roles";
+import { isAbout } from "../stopped";
 
-export function shoppingStore(trx: Scoped, now: () => Date): Shopping {
+export function shoppingStore(trx: Scoped, now: () => Date, secrets: Pick<Secrets, "fingerprint">): Shopping {
   return {
     menu: (variantIds, o) => asSystem(trx, () => loadMenu(trx, now(), { variantIds, ...o })),
     shops: (roasteryIds) =>
@@ -138,10 +140,9 @@ export function shoppingStore(trx: Scoped, now: () => Date): Shopping {
     isStopped: (person: Person) =>
       asSystem(trx, async () => {
         const row = await trx
-          .selectFrom("account_stop")
-          .select("id")
-          .where("lifted_at", "is", null)
-          .where((e) => e.or([e("user_id", "=", person.userId), e("email", "=", person.email)]))
+          .selectFrom("account_stop as s")
+          .select("s.id")
+          .where(isAbout(person, secrets))
           .executeTakeFirst();
         return row !== undefined;
       }),

@@ -22,6 +22,7 @@ import { type Scoped, withLook } from "../actor";
 import { ourAnswerHours } from "../cities";
 import type { Database } from "../database";
 import { asSystem } from "../roles";
+import { isAbout } from "../stopped";
 import { US } from "../stores/mistakes";
 import { makeTx } from "../unit";
 import { ON_BILLS } from "./ours-businesses";
@@ -620,7 +621,14 @@ export function makeOursDayPages({ database, clock, secrets }: OursPageDeps) {
         );
         const mails = await rowsOf(
           trx,
-          sql<{ at: Date; template: string; recipient: string; number: string | null; bounced: boolean }>`
+          sql<{
+            at: Date;
+            template: string;
+            /** Null when the customer is forgotten. */
+            recipient: string | null;
+            number: string | null;
+            bounced: boolean;
+          }>`
             select m.created_at as at, m.template, m.recipient, o.number, m.bounced_at is not null as bounced
             from message_sent m join orders o on o.id = m.order_id
             where o.checkout_id = ${c.id} and m.channel = 'email' order by m.created_at, m.id`,
@@ -678,7 +686,7 @@ export function makeOursDayPages({ database, clock, secrets }: OursPageDeps) {
             at: m.at,
             what: m.bounced ? "email_bounced" : "email",
             order: m.number,
-            by: m.recipient.toLowerCase() === email ? null : m.recipient,
+            by: m.recipient?.toLowerCase() === email ? null : m.recipient,
             detail: m.template,
             cents: null,
           })),
@@ -716,7 +724,7 @@ export function makeOursDayPages({ database, clock, secrets }: OursPageDeps) {
             email: email || null,
             hasAccount: c.user_id !== null,
             ...about,
-            emailFails: mails.some((m) => m.bounced && m.recipient.toLowerCase() === email),
+            emailFails: mails.some((m) => m.bounced && m.recipient?.toLowerCase() === email),
           },
           history,
           talks,
@@ -826,15 +834,9 @@ export function makeOursDayPages({ database, clock, secrets }: OursPageDeps) {
             order by shop`,
         );
         const stop = await trx
-          .selectFrom("account_stop")
-          .select(["stopped_at", "stopped_by", "because"])
-          .where("lifted_at", "is", null)
-          .where((e) =>
-            e.or([
-              e("email", "=", person.email),
-              ...(person.userId ? [e("user_id", "=", person.userId)] : []),
-            ]),
-          )
+          .selectFrom("account_stop as s")
+          .select(["s.stopped_at", "s.stopped_by", "s.because"])
+          .where(isAbout(person, secrets))
           .executeTakeFirst();
         const worksAt = person.userId
           ? await trx
@@ -1006,8 +1008,7 @@ export function makeOursDayPages({ database, clock, secrets }: OursPageDeps) {
           count(x.id) filter (where x.created_at > ${new Date(now().getTime() - 90 * DAY)})::int as reports,
           count(x.id) filter (where x.created_at > ${new Date(now().getTime() - 90 * DAY)}
             and exists (select 1 from refund f where f.problem_report_id = x.id))::int as refunded,
-          exists (select 1 from account_stop s where s.lifted_at is null
-                  and (s.user_id = ${person.userId} or s.email = ${person.email})) as stopped
+          exists (select 1 from account_stop s where ${isAbout(person, secrets)}) as stopped
         from ${PAYMENTS} p join orders o on o.checkout_id = p.id left join problem_report x on x.order_id = o.id
         where ${isTheirs}`,
     );
