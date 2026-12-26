@@ -87,7 +87,7 @@ The usual advice is to keep browser tests [few](https://martinfowler.com/article
 | Level | Proves | With | How many | When |
 | --- | --- | --- | --- | --- |
 | Compiler and lint | Wiring, walls, no forgotten `await` | TypeScript, Biome, our own checks | | Every change |
-| Rules | Every rule and every edge | Vitest. For money also thousands of made-up orders (fast-check) | 788 | Every change |
+| Rules | Every rule and every edge | Vitest. For money also thousands of made-up orders (fast-check) | 789 | Every change |
 | Use cases | Order of steps, who may, all or nothing | Over HTTP, through the real API and a real PostgreSQL. Only the companies outside are fakes (`apps/stage`, `decisions/0007`) | 591 | Every change |
 | Adapters | SQL, constraints, who sees which row, two people at once, and what the companies send us | Vitest on a real PostgreSQL, and with their own examples | 353 | Every change |
 | A stranger at every door | Nobody gets in where nobody opened | Each call of the API as nobody, as another customer, as staff of another shop (`doors.test.ts`) | Every call | Every change |
