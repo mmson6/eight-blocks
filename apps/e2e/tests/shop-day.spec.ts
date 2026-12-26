@@ -209,6 +209,9 @@ test("labels for the boxes, and the mail collects them", { tag: "@s66" }, async 
   await expect.poll(prints).toBe(2);
   await press(page, "Cancel it, Lee P.");
   await expect(title(page)).toHaveText("Ship today");
+  // The postage that Lee has paid is there for the next label, too.
+  await expect(page.getByText("$5.50", { exact: true }).filter({ visible: true }).first()).toBeVisible();
+  await expect(page.getByText("$5.50, yours")).toHaveCount(0);
 });
 
 test("a box comes back, and the bags in it are damaged", { tag: "@s66" }, async ({

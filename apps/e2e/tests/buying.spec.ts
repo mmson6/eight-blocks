@@ -148,6 +148,25 @@ test("the line breaks, and nothing was charged: the page says so, and the bag is
   await expect(page.getByRole("heading", { level: 1 })).toContainText("Thanks, Dana.");
 });
 
+test("signed out on the phone while the checkout is open: nothing is charged, and the page says why", {
+  tag: "@s4",
+}, async ({ page, given, stand }) => {
+  await given.signedIn(page.context(), stand.url, { email: "dana@example.com", name: "Dana Kim" });
+  await addToBag(page, GUJI);
+  await page.getByRole("link", { name: "Check out" }).click();
+  await expect(page.getByLabel("Name for pickup")).toHaveValue("Dana Kim");
+  await fillCard(page);
+  await page.context().clearCookies({ name: /session/ });
+  await payButton(page).click();
+  await expect(page.getByText("You are signed out, and nothing was charged.")).toBeVisible();
+  await page.reload();
+  await page.getByLabel("Email").fill("dana@example.com");
+  await page.getByLabel("Name for pickup").fill("Dana Kim");
+  await fillCard(page);
+  await payButton(page).click();
+  await expect(page.getByRole("heading", { level: 1 })).toContainText("Thanks, Dana.");
+});
+
 test("two dates at one roaster: one trip or two", { tag: "@s9" }, async ({ page, see }) => {
   await addToBag(page, MARCALA);
   await addToBag(page, GUJI);
