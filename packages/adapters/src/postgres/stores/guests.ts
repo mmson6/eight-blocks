@@ -11,6 +11,42 @@ export function guestStore(trx: Scoped): Guests {
       .where("checkout_id", "=", checkoutId)
       .where("expires_at", ">", at)
       .execute();
+  /**
+   * The address was typed wrong, or a stranger says it is theirs. Then this payment says nothing about them: their first order is still to
+   * come, no shop knows them by it, and nobody reads that we wrote to them. What a shop itself has typed about its customers stays.
+   */
+  const unlink = async (checkoutId: string, email: string): Promise<void> => {
+    const bought = trx.selectFrom("orders").select("id").where("checkout_id", "=", checkoutId);
+    await trx
+      .updateTable("promo_redemption")
+      .set({ email: null })
+      .where("user_id", "is", null)
+      .where("email", "=", email)
+      .where("order_id", "in", bought)
+      .execute();
+    await sql`
+      delete from customer_roastery_link l using orders o
+      where o.checkout_id = ${checkoutId} and l.roastery_id = o.roastery_id and l.user_id is null
+        and l.email = ${email} and l.source <> 'roastery_list'
+        and not exists (select 1 from orders x join checkout c on c.id = x.checkout_id
+                        where x.roastery_id = l.roastery_id and c.id <> o.checkout_id and c.status = 'paid'
+                          and c.guest_email = ${email})`.execute(trx);
+    await trx
+      .updateTable("message_sent")
+      .set({ recipient: null })
+      .where(sql<string>`lower(recipient)`, "=", email.toLowerCase())
+      .where((e) => e.or([e("dedupe_key", "like", `receipt:${checkoutId}:%`), e("order_id", "in", bought)]))
+      .execute();
+  };
+  const addressOf = async (checkoutId: string): Promise<string | null> =>
+    (
+      await trx
+        .selectFrom("checkout")
+        .select("guest_email")
+        .where("id", "=", checkoutId)
+        .where("user_id", "is", null)
+        .executeTakeFirst()
+    )?.guest_email ?? null;
   return {
     async hasOrders(email) {
       const row = await trx
@@ -55,33 +91,29 @@ export function guestStore(trx: Scoped): Guests {
 
     async changeEmail(checkoutId, email, at) {
       await endLinks(checkoutId, at);
-      const before = await trx
-        .selectFrom("checkout")
-        .select("guest_email")
-        .where("id", "=", checkoutId)
-        .executeTakeFirst();
+      const before = await addressOf(checkoutId);
       await trx
         .updateTable("checkout")
         .set({ guest_email: email })
         .where("id", "=", checkoutId)
         .where("user_id", "is", null)
         .execute();
-      await trx
-        .updateTable("promo_redemption")
-        .set({ email })
-        .where("user_id", "is", null)
-        .where("order_id", "in", (q) =>
-          q.selectFrom("orders").select("id").where("checkout_id", "=", checkoutId),
-        )
-        .execute();
-      if (before?.guest_email) {
+      // The right address may have had its discount at this shop before. Then this one counts for nobody.
+      await sql`
+        update promo_redemption p set email = case when p.given_back_at is null and exists (
+            select 1 from promo_redemption x where x.roastery_id = p.roastery_id and x.email = ${email}
+              and x.given_back_at is null and x.id <> p.id) then null else ${email} end
+        where p.user_id is null and p.order_id in (select o.id from orders o where o.checkout_id = ${checkoutId})
+      `.execute(trx);
+      if (before) {
         await sql`
           update customer_roastery_link l set email = ${email}
           from orders o
           where o.checkout_id = ${checkoutId} and l.roastery_id = o.roastery_id and l.user_id is null
-            and l.email = ${before.guest_email}
+            and l.email = ${before} and l.source <> 'roastery_list'
             and not exists (select 1 from customer_roastery_link x where x.roastery_id = l.roastery_id
                             and x.user_id is null and x.email = ${email})`.execute(trx);
+        await unlink(checkoutId, before);
       }
     },
 
@@ -111,6 +143,8 @@ export function guestStore(trx: Scoped): Guests {
 
     async forgetEmail(checkoutId, at) {
       await endLinks(checkoutId, at);
+      const email = await addressOf(checkoutId);
+      if (email) await unlink(checkoutId, email);
       await trx
         .updateTable("checkout")
         .set({ guest_email: null, forgotten_at: at })
@@ -130,12 +164,20 @@ export function guestStore(trx: Scoped): Guests {
       const ids = mine.map((c) => c.id);
       if (ids.length > 0) {
         await trx.updateTable("orders").set({ user_id: userId }).where("checkout_id", "in", ids).execute();
-        await trx
-          .updateTable("promo_redemption")
-          .set({ user_id: userId })
-          .where("user_id", "is", null)
-          .where("order_id", "in", (q) => q.selectFrom("orders").select("id").where("checkout_id", "in", ids))
-          .execute();
+        // An account has the discount of a shop once. Who had it with two addresses keeps both orders, and one of them says so.
+        await sql`
+          with theirs as (
+            select p.id, p.roastery_id, p.created_at, p.given_back_at from promo_redemption p
+              join orders o on o.id = p.order_id
+            where p.user_id is null and o.checkout_id = any (${ids}))
+          update promo_redemption p set user_id = ${userId}
+          where p.id in (select t.id from theirs t where t.given_back_at is not null)
+             or p.id in (
+               select distinct on (t.roastery_id) t.id from theirs t
+               where t.given_back_at is null and not exists (
+                 select 1 from promo_redemption x where x.roastery_id = t.roastery_id and x.user_id = ${userId}
+                   and x.given_back_at is null)
+               order by t.roastery_id, t.created_at)`.execute(trx);
         await sql`
           insert into roastery_follow (user_id, roastery_id, created_at)
           select distinct ${userId}, o.roastery_id, ${at}::timestamptz from orders o

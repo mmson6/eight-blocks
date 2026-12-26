@@ -34,7 +34,7 @@ const stepsFor = (name: string): Readonly<Record<Exclude<Doing, "write">, Step>>
   },
   join: {
     title: "Join with another account",
-    text: `The other account becomes part of this one: its orders, points, shelf, follows and addresses. ${name} signs in with this one from then on. It cannot be undone.`,
+    text: `The other account becomes part of this one: its orders, points, shelf, follows and addresses. ${name} signs in with this one from then on. Cards do not come along, so a regular order of the other account waits until ${name} picks one. It cannot be undone.`,
     button: "Join them",
     danger: true,
   },

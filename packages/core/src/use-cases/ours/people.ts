@@ -4,6 +4,7 @@ import { NotFound, Refused } from "../../shared/refused";
 import { SYSTEM } from "../../shared/who";
 import type { makeGoodbye } from "../account/goodbye";
 import { endAll } from "../regular/theirs";
+import { bringAlong } from "../regular/turns";
 import type { Tx } from "../tx";
 import type { Us } from "./log";
 
@@ -111,7 +112,15 @@ export function makeOurPeople({ unit, clock, goodbye }: OurPeopleDeps) {
         // Whoever owns a shop or works at one keeps the account that the team knows.
         const owns = await tx.accounts.ownedShops(other.userId);
         if (owns.length > 0) throw new Refused("not_yours", { why: "owns_a_shop", shops: owns });
-        await tx.ourCustomers.join({ from: other.userId, to: userId, at: clock.now() });
+        const at = clock.now();
+        if ((await tx.checkouts.openOf(other.userId)).some((c) => c.isPaying))
+          throw new Refused("changed_meanwhile", { why: "still_paying" });
+        // Only one of the two numbers at the payment company stays, with its cards.
+        const holder = await tx.accounts.cardHolder(other.userId);
+        const keepsCards = (await tx.accounts.cardHolder(userId)) === null;
+        await bringAlong(tx, { from: other.userId, to: userId, keepsCards }, at);
+        await tx.ourCustomers.join({ from: other.userId, to: userId, at });
+        if (holder && !keepsCards) await tx.outbox.add({ kind: "forget_cards", about: { holder } });
         await log(tx, us, id, "accounts_joined", because);
       }),
   };

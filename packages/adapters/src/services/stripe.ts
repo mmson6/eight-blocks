@@ -160,6 +160,11 @@ export function makeStripePayments(
           ),
         );
       } catch (error) {
+        // Somebody has taken the card away over there. No bank was asked.
+        const isGone =
+          error instanceof Stripe.errors.StripeInvalidRequestError &&
+          (error.param === "payment_method" || error.param === "customer");
+        if (isGone) return null;
         return declined(error);
       }
     },

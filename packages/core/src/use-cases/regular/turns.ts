@@ -83,8 +83,12 @@ export function makeRegularTurns(deps: RegularDeps) {
       const turn = r && (await tx.regulars.openTurn(id));
       // Somebody skipped or changed it while the bank was asked.
       if (!r || turn?.checkoutId !== ask.checkoutId) {
-        await tx.outbox.add({ kind: "let_go", about: { paymentId: state.paymentId } });
+        if (state) await tx.outbox.add({ kind: "let_go", about: { paymentId: state.paymentId } });
         return "nothing";
+      }
+      if (!state) {
+        await waitFor(tx, r, turn, "card", now);
+        return "card_failed";
       }
       await tx.checkouts.setPayment(ask.checkoutId, { paymentId: state.paymentId });
       const status = state.status === "set_aside" ? "set_aside" : "card_failed";
@@ -331,11 +335,44 @@ async function noCard(tx: Tx, r: RegularOrder, turn: Turn, now: Date): Promise<v
 }
 
 /** It cannot go on by itself, so it waits and we say why. Nothing is charged while it does. */
-async function waitFor(tx: Tx, r: RegularOrder, turn: Turn, because: "card" | "coffee_gone", now: Date) {
-  await letGo(tx, turn, now);
-  await tx.regulars.dropTurn(turn.id);
+async function waitFor(
+  tx: Tx,
+  r: RegularOrder,
+  turn: Turn | null,
+  because: "card" | "coffee_gone",
+  now: Date,
+): Promise<void> {
+  if (turn) {
+    await letGo(tx, turn, now);
+    await tx.regulars.dropTurn(turn.id);
+  }
   await tx.regulars.change(r.id, { paused: { because, until: null } });
   await tx.outbox.add({ kind: "email", email: "regular_waits", about: { regularId: r.id, because } });
+}
+
+/**
+ * Two accounts of one person become one. The same coffee in both: the one that comes along ends. A card lies with the number that its account
+ * has at the payment company, and only one of the two numbers stays. So the others wait until somebody picks a card.
+ */
+export async function bringAlong(
+  tx: Tx,
+  o: { readonly from: string; readonly to: string; readonly keepsCards: boolean },
+  now: Date,
+): Promise<void> {
+  const allOfOne = async (userId: string): Promise<RegularOrder[]> => {
+    const found: RegularOrder[] = [];
+    for (const id of await tx.regulars.ofPerson(userId)) {
+      const r = await tx.regulars.get(id);
+      if (r) found.push(r);
+    }
+    return found;
+  };
+  const theirs = await allOfOne(o.to);
+  for (const r of await allOfOne(o.from)) {
+    const isSame = (t: RegularOrder) => t.variantId === r.variantId && t.grind === r.grind && t.get === r.get;
+    if (theirs.some(isSame)) await endRegular(tx, r, "us", now);
+    else if (!o.keepsCards) await waitFor(tx, r, await tx.regulars.openTurn(r.id), "card", now);
+  }
 }
 
 /** It ends, and we say so. */

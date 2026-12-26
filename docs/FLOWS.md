@@ -125,7 +125,7 @@ Fourteen of the 23 reports, and every stopped roast, can end with a new bag. It 
 6. In one transaction: orders become `placed` and get their `placed_at`, ready bags leave the shelf count, room in the roast is taken (the roast is locked while we count, so two people cannot both get the last place), points used are taken, the ledger is written, the receipt goes to the outbox.
 7. If the last bag was sold between step 3 and 6, the customer gets the “cannot make it” choice (3.15), never a silent refund.
 8. Nobody pays: the drafts stay drafts. No roastery ever saw them, and a clock job deletes them after 30 days.
-9. **The email was typed wrong.** “Not right? Correct it” stands under the thank-you of a guest (2.7, App 4.22) **(proposed: for 30 minutes, in the same browser)**. The receipt goes out again, and the first link stops working. An email that comes back is noted on the order (7.8, 10.3).
+9. **The email was typed wrong.** “Not right? Correct it” stands under the thank-you of a guest (2.7, App 4.22) **(proposed: for 30 minutes, in the same browser)**. The receipt goes out again, and the first link stops working. An email that comes back is noted on the order (7.8, 10.3). Whoever got the receipt of somebody else presses “Tell us” under it. In both cases nothing remembers the wrong address: not the order, not the conversation about it, not the shop, and not the first-order discount, which its real owner can still have. The order goes on, and without an address our answers stand on its page.
 
 **What postage costs, and when a box comes.** Before somebody types an address, a page shows the price and the days to the middle of the market (`shipping_estimate`). With the address we ask for the exact price, and the customer pays the lower of the two **(proposed)** (`postageFor`). So nothing goes up on the last page. Days are days on which mail is delivered: not Sundays, not holidays (`arrival`). “Three days late” counts from the last day we had promised.
 
@@ -295,7 +295,7 @@ Wrong code, old code, second account, signed out from somewhere else.
 
 - **App:** 1.18 Wrong code → 1.22 Code expired or too many tries → 1.23 You already have an account → 1.24 Signed out from another device → 1.15 Sign in with a passkey
 - **Website:** 4.8 Wrong or old code → 4.11 Code ran out, or too many tries → 4.10 You already have an account
-- **Rule:** “We know you already” shows only after Apple or Google confirmed the email, so nobody can test whose email has an account. Somebody with two accounts writes to us and types a code from each email. Then orders, points, addresses and regular orders move to the one that stays (10.20).
+- **Rule:** “We know you already” shows only after Apple or Google confirmed the email, so nobody can test whose email has an account. Somebody with two accounts writes to us and types a code from each email. Then orders, points, addresses and regular orders move to the one that stays (10.20). Cards lie at Stripe with the account that goes. If the one that stays has a number there of its own, the old one is deleted with its cards, money that a bank has set aside is let go, and the regular orders that came along wait until somebody picks a card (`regular_waits`). The same coffee in both goes on once.
 
 #### 5. Scans the code on the roaster’s counter
 

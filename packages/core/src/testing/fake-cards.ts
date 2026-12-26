@@ -73,6 +73,9 @@ export class FakeCards implements SavedCards {
       endsYear: 2029,
     });
   }
+  has(holder: string | undefined, card: string): boolean {
+    return holder !== undefined && this.holders.get(holder)?.has(card) === true;
+  }
   /** How many holders there are. Somebody who left is not one of them. */
   get count(): number {
     return this.holders.size;

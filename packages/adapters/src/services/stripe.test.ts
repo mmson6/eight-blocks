@@ -45,6 +45,13 @@ function smallStripe() {
   function answer(method: string, path: string, body: URLSearchParams) {
     const [, , , id, what] = path.split("/");
     if (method === "POST" && !id) {
+      if (body.get("payment_method") === "pm_gone")
+        return refuse(404, {
+          type: "invalid_request_error",
+          code: "resource_missing",
+          param: "payment_method",
+          message: "No such PaymentMethod: 'pm_gone'",
+        });
       const metadata = Object.fromEntries(
         [...body].flatMap(([k, v]) => {
           const name = /^metadata\[(\w+)\]$/.exec(k)?.[1];
@@ -55,7 +62,7 @@ function smallStripe() {
       const made: Intent = {
         id: `pi_${n}`,
         object: "payment_intent",
-        status: "requires_payment_method",
+        status: body.get("capture_method") === "manual" ? "requires_capture" : "requires_payment_method",
         amount: Number(body.get("amount")),
         metadata,
         client_secret: `pi_${n}_secret`,
@@ -218,6 +225,22 @@ describe("charging a card at Stripe", () => {
 });
 
 describe("news that never came", () => {
+  it("a kept card that is gone over there is no answer of a bank", async () => {
+    const { gateway } = smallStripe();
+    const aside = (card: string) =>
+      gateway.setAside({
+        key: card,
+        amount: cents(4813),
+        currency: "USD",
+        customer: "cus_1",
+        card,
+        about: { checkoutId: "7" },
+        description: "Cedar & Sons, regular order",
+      });
+    expect(await aside("pm_good")).toMatchObject({ status: "set_aside" });
+    expect(await aside("pm_gone")).toBeNull();
+  });
+
   it("asks Stripe which of the last day did not get through to us", async () => {
     let asked = "";
     const http = Stripe.createFetchHttpClient(async (url: string | URL | Request) => {

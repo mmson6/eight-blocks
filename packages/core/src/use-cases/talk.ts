@@ -20,7 +20,8 @@ export interface TalkRecord {
 
 export interface Talks {
   start(o: {
-    readonly person: Person;
+    /** For one that is about no order. About an order it belongs to whoever has the order, today and later. */
+    readonly person: Person | null;
     readonly orderId: string | null;
     readonly roasteryId: string | null;
     readonly about: string;
@@ -31,7 +32,7 @@ export interface Talks {
   get(id: string): Promise<TalkRecord>;
   ofReport(reportId: string): Promise<{ readonly id: string } | null>;
   /** The conversation about this order that is still open. */
-  openOf(orderId: string, person: Person): Promise<{ readonly id: string } | null>;
+  openOf(orderId: string): Promise<{ readonly id: string } | null>;
   say(
     id: string,
     line: {
@@ -51,16 +52,10 @@ export interface Talks {
   ): Promise<void>;
 }
 
-const personOf = (who: Who, order: OrderRecord | null, email: string | null): Person =>
-  who.kind === "user"
-    ? { userId: who.userId, email: null }
-    : { userId: null, email: order?.person.email ?? email };
-
 /** Somebody stands at the counter, and the shop does not find the bag. We ask it on its screen. */
 export async function startTalk(
   tx: Tx,
   o: {
-    readonly who: Who;
     readonly order: OrderRecord;
     readonly about: "not_found";
     readonly reportId: string;
@@ -68,7 +63,7 @@ export async function startTalk(
   },
 ): Promise<string> {
   const { id } = await tx.talks.start({
-    person: personOf(o.who, o.order, null),
+    person: null,
     orderId: o.order.id,
     roasteryId: o.order.shop.id,
     about: o.about,
@@ -120,18 +115,19 @@ export const makeWriteToUs =
     return unit.run(who, async (tx) => {
       const now = clock.now();
       const order = wish.orderNumber ? await tx.orders.get({ number: wish.orderNumber }) : null;
-      const person = personOf(who, order, wish.email?.trim().toLowerCase() || null);
-      if (person.userId === null && person.email === null)
+      const email = wish.email?.trim().toLowerCase() || null;
+      const person = who.kind === "user" ? { userId: who.userId, email: null } : { userId: null, email };
+      if (!order && person.userId === null && email === null)
         throw new Refused("invalid_request", { field: "email" });
       const going = wish.talkId
         ? await tx.talks.get(wish.talkId)
         : order
-          ? await tx.talks.openOf(order.id, person)
+          ? await tx.talks.openOf(order.id)
           : null;
       const { id } =
         going ??
         (await tx.talks.start({
-          person,
+          person: order ? null : person,
           orderId: order?.id ?? null,
           roasteryId: null,
           about: wish.about?.trim().slice(0, 80) || "question",
@@ -160,7 +156,7 @@ export const makeWasItAllRight =
   (who: Who, about: InTheEnd, yes: boolean, note: string | null = null): Promise<void> =>
     unit.run(who, async (tx) => {
       const now = clock.now();
-      const talkId = "talkId" in about ? about.talkId : await talkOfReport(tx, who, about, now);
+      const talkId = "talkId" in about ? about.talkId : await talkOfReport(tx, about, now);
       const talk = await tx.talks.get(talkId);
       if (talk.solvedAt === null) throw new Refused("too_late");
       await tx.talks.set(talkId, {
@@ -177,7 +173,6 @@ export const makeWasItAllRight =
 
 async function talkOfReport(
   tx: Tx,
-  who: Who,
   { number, reportId }: { readonly number: string; readonly reportId: string },
   now: Date,
 ): Promise<string> {
@@ -189,7 +184,7 @@ async function talkOfReport(
   const known = await tx.talks.ofReport(reportId);
   if (known) return known.id;
   const { id } = await tx.talks.start({
-    person: personOf(who, order, null),
+    person: null,
     orderId: order.id,
     roasteryId: null,
     about: "after_a_problem",
@@ -214,11 +209,11 @@ export const makeShopWrites =
       if (order.shop.id !== m.shopId) throw new NotFound("order");
       const body = text.trim();
       if (body.length < 2 || body.length > 1000) throw new Refused("invalid_request", { field: "body" });
-      const going = await tx.talks.openOf(order.id, order.person);
+      const going = await tx.talks.openOf(order.id);
       const { id } =
         going ??
         (await tx.talks.start({
-          person: order.person.userId ? { userId: order.person.userId, email: null } : order.person,
+          person: null,
           orderId: order.id,
           roasteryId: order.shop.id,
           about: "from_the_shop",

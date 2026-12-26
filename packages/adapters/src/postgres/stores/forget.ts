@@ -33,6 +33,8 @@ export async function forgetCheckouts(trx: Scoped, ids: readonly string[], at: D
     .where("id", "in", [...ids])
     .execute();
   if (orders.length === 0) return;
+  // What they wrote about it, too.
+  await trx.deleteFrom("support_thread").where("order_id", "in", orders).execute();
   const place = (column: string) =>
     sql<never>`case when ${sql.ref(column)} is null then null
       else jsonb_build_object('region', ${sql.ref(column)} ->> 'region',

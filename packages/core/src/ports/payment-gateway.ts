@@ -52,7 +52,7 @@ export interface PaymentGateway {
   /**
    * Asks the bank of a kept card to keep this amount ready. Its owner is not here, so a bank that wants to ask them says no.
    * Nothing is charged before `take`, and nothing at all after `giveUp`. A bank keeps it for almost five days at least. The
-   * same `key` again gives the first answer.
+   * same `key` again gives the first answer. Null: the card, or the number of its owner, is not there any more.
    */
   setAside(payment: {
     readonly key: string;
@@ -63,7 +63,7 @@ export interface PaymentGateway {
     readonly card: string;
     readonly about: PaymentAbout;
     readonly description: string;
-  }): Promise<PaymentState>;
+  }): Promise<PaymentState | null>;
   /** Now it is charged. Asked twice it is charged once. */
   take(paymentId: string): Promise<PaymentState>;
 

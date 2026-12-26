@@ -390,7 +390,7 @@ export function accountStore(trx: Scoped): Accounts {
           .where("id", "in", stay)
           .execute();
       }
-      await forgetQuestions(trx, { userId, email, keepAbout: stay });
+      await forgetQuestions(trx, { userId, email });
       await forgetMails(trx, email, stay);
 
       // What is only about them. A subscription goes before the address it is sent to.
@@ -464,7 +464,7 @@ export function accountStore(trx: Scoped): Accounts {
         left.map((c) => c.id),
         at,
       );
-      await forgetQuestions(trx, { userId: null, email: l.email, keepAbout: [] });
+      await forgetQuestions(trx, { userId: null, email: l.email });
       // Whoever came back gets emails at the same address again.
       if (!back) await forgetMails(trx, l.email, []);
       await trx
@@ -477,38 +477,14 @@ export function accountStore(trx: Scoped): Accounts {
   };
 }
 
-/** What they wrote to us. A conversation about an order that is still open goes on by email. */
+/** What they wrote to us. A conversation about an order goes with the order (`forgetCheckouts`), and with an open one it goes on by email. */
 async function forgetQuestions(
   trx: Scoped,
-  o: { readonly userId: string | null; readonly email: string; readonly keepAbout: readonly string[] },
+  o: { readonly userId: string | null; readonly email: string },
 ): Promise<void> {
-  const theirs = await trx
-    .selectFrom("support_thread as t")
-    .leftJoin("orders as o", "o.id", "t.order_id")
-    .select(["t.id", "o.checkout_id"])
-    .where((e) => e.or([e("t.email", "=", o.email), ...(o.userId ? [e("t.user_id", "=", o.userId)] : [])]))
+  await trx
+    .deleteFrom("support_thread")
+    .where("order_id", "is", null)
+    .where((e) => e.or([e("email", "=", o.email), ...(o.userId ? [e("user_id", "=", o.userId)] : [])]))
     .execute();
-  const keep = theirs.filter((t) => t.checkout_id !== null && o.keepAbout.includes(t.checkout_id));
-  const go = theirs.filter((t) => !keep.includes(t));
-  if (keep.length > 0) {
-    await trx
-      .updateTable("support_thread")
-      .set({ user_id: null, email: o.email })
-      .where(
-        "id",
-        "in",
-        keep.map((t) => t.id),
-      )
-      .execute();
-  }
-  if (go.length > 0) {
-    await trx
-      .deleteFrom("support_thread")
-      .where(
-        "id",
-        "in",
-        go.map((t) => t.id),
-      )
-      .execute();
-  }
 }

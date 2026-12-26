@@ -6,12 +6,21 @@ import { asSystem } from "../roles";
 export function talkStore(trx: Scoped): Talks {
   return {
     start: (o) =>
-      asSystem(trx, () =>
-        trx
+      asSystem(trx, async () => {
+        const order = o.orderId
+          ? await trx
+              .selectFrom("orders as o")
+              .innerJoin("checkout as c", "c.id", "o.checkout_id")
+              .select(["c.user_id as userId", "c.guest_email as email"])
+              .where("o.id", "=", o.orderId)
+              .executeTakeFirstOrThrow()
+          : null;
+        const person = order ?? o.person;
+        return trx
           .insertInto("support_thread")
           .values({
-            user_id: o.person.userId,
-            email: o.person.userId ? null : o.person.email,
+            user_id: person?.userId ?? null,
+            email: person?.userId ? null : (person?.email ?? null),
             order_id: o.orderId,
             roastery_id: o.roasteryId,
             about: o.about,
@@ -20,8 +29,8 @@ export function talkStore(trx: Scoped): Talks {
             last_line_at: o.at,
           })
           .returning("id")
-          .executeTakeFirstOrThrow(),
-      ),
+          .executeTakeFirstOrThrow();
+      }),
 
     async get(id) {
       const seen = await trx
@@ -58,16 +67,13 @@ export function talkStore(trx: Scoped): Talks {
         return t ?? null;
       }),
 
-    openOf: (orderId, person) =>
+    openOf: (orderId) =>
       asSystem(trx, async () => {
         const t = await trx
           .selectFrom("support_thread")
           .select("id")
           .where("order_id", "=", orderId)
           .where("status", "!=", "closed")
-          .where((e) =>
-            person.userId ? e("user_id", "=", person.userId) : e("email", "=", person.email ?? ""),
-          )
           .orderBy("created_at", "desc")
           .limit(1)
           .executeTakeFirst();

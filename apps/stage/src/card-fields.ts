@@ -78,7 +78,8 @@ window.Stripe = function () {
     whole.append(form);
     const typed = () => number.querySelector("input").value.replace(/\\D/g, "");
     const value = () => picked || typed();
-    const token = () => isBank ? "bank_6789" : "card_" + value() + (!picked && tick.querySelector("input").checked ? "_keep" : "");
+    const token = () => isBank ? "bank_6789"
+      : "card_" + value() + (picked ? "_kept" : tick.querySelector("input").checked ? "_keep" : "");
     const element = {
       mount(where) {
         const place = typeof where === "string" ? document.querySelector(where) : where;

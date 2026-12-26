@@ -391,7 +391,7 @@ export const makeReportProblem =
         await tx.orders.note(order.id, "shop_asked", now, { kind: "system" }, kind);
         await tx.outbox.add({ kind: "email", email: "shop_question", about: { reportId } });
         // Whoever stands at the counter reads the answer right there.
-        if (kind === "not_found") await startTalk(tx, { who, order, about: "not_found", reportId, now });
+        if (kind === "not_found") await startTalk(tx, { order, about: "not_found", reportId, now });
         else await mail("report_got", { reportId });
         return { reportId, next: "asked_shop" };
       }

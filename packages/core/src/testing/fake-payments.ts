@@ -131,6 +131,9 @@ export class FakePayments implements PaymentGateway {
     payment.story.push(`charge ${cardToken}, is ${payment.state}${this.breaks ? ", breaks" : ""}`);
     if (payment.isOver || payment.state === "paid" || payment.state === "working")
       return this.state(paymentId);
+    // Like the real one: a card that somebody keeps works only together with their number.
+    if (cardToken.endsWith("_kept") && !this.cards?.has(payment.customer, `pm_${numberOf(cardToken)}`))
+      throw new Error("Somebody keeps this card, and nobody said who pays");
     const isBank = cardToken.startsWith("bank_");
     if (isBank && !payment.withBank) throw new Error("Nobody can pay this from a bank account");
     const rule = isBank ? { state: "working" as const } : (CARDS[numberOf(cardToken)] ?? { state: "paid" });
@@ -148,10 +151,11 @@ export class FakePayments implements PaymentGateway {
     return this.state(paymentId);
   }
 
-  async setAside(p: Parameters<PaymentGateway["setAside"]>[0]): Promise<PaymentState> {
+  async setAside(p: Parameters<PaymentGateway["setAside"]>[0]): Promise<PaymentState | null> {
     this.answer();
     const before = this.answers.get(p.key);
     if (before) return this.state(before);
+    if (this.cards && !this.cards.has(p.customer, p.card)) return null;
     const number = numberOf(p.card);
     const rule = CARDS[number];
     // A bank that wants to ask somebody who is not there says no.

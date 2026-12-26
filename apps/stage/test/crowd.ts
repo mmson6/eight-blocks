@@ -64,6 +64,7 @@ import {
   undoRoasted,
 } from "@hereabouts/contracts";
 import { localTime } from "@hereabouts/core";
+import { makeAround } from "./around";
 import { gatherCafes } from "./cafes";
 import { makeFate } from "./fate";
 import type { Answer, Browser, StageForTest } from "./harness";
@@ -97,7 +98,7 @@ export function diceOf(seed: number) {
 
 export interface Person {
   readonly name: string;
-  readonly email: string;
+  email: string;
   readonly isGuest: boolean;
   readonly browser: Browser;
   readonly card: string;
@@ -109,6 +110,7 @@ export interface Person {
   begun: number;
 }
 export interface AtWork {
+  readonly email: string;
   readonly shop: string;
   readonly isOwner: boolean;
   readonly browser: Browser;
@@ -126,6 +128,12 @@ const MAY_HEAR: Readonly<Record<string, readonly string[]>> = {
   addExtraRoast: ["there_already", "day_off"],
   moveRoast: ["roasted"],
   setReadyBags: ["stopped"],
+  saveRoastDay: ["there_already"],
+  // Our terms name this number. It cannot change before they do.
+  setCityRule: ["terms"],
+  // The card pays for a regular order. And nobody loses more points than they have.
+  removeCard: ["regular"],
+  changePoints: ["points"],
 };
 
 export async function gather(stage: StageForTest, seed: number, count: number) {
@@ -142,7 +150,7 @@ export async function gather(stage: StageForTest, seed: number, count: number) {
     const answer = await b.ask(spec, input);
     note(`${spec.id} ${answer.status}${answer.code ? ` ${answer.code}` : ""}`);
     // Whatever they press was offered by an answer of the API a moment ago. It may be too late for it, and never nonsense.
-    const why = String(answer.details.why);
+    const why = String(answer.details.why ?? answer.details.field);
     const isForThem = why === "goes_on_already" || MAY_HEAR[spec.id]?.includes(why);
     const isNonsense = answer.code === "invalid_request" && !isForThem;
     // The line to the payment company breaks now and then (`lineBreaks`).
@@ -188,6 +196,7 @@ export async function gather(stage: StageForTest, seed: number, count: number) {
     .execute()) {
     const { person } = await stage.given.signedIn({ email: m.email });
     team.push({
+      email: m.email,
       shop: m.slug,
       isOwner: m.role === "owner",
       browser: await stage.browser().signIn(person),
@@ -197,14 +206,16 @@ export async function gather(stage: StageForTest, seed: number, count: number) {
   const mikeId = (await stage.world.personBy("mike@hereabouts.example"))?.id ?? "";
   /** After twelve hours our own pages ask for it again. */
   const showPasskey = () => stage.world.showedPasskey(mikeId);
-  const menu = await db
-    .selectFrom("product_variant as v")
-    .innerJoin("product as p", "p.id", "v.product_id")
-    .innerJoin("roastery as r", "r.id", "p.roastery_id")
-    .select(["v.id", "v.ready_quantity", "r.id as shopId", "r.slug as shop", "p.id as product", "p.kind"])
-    .where("p.status", "=", "published")
-    .orderBy("v.id")
-    .execute();
+  const onSale = () =>
+    db
+      .selectFrom("product_variant as v")
+      .innerJoin("product as p", "p.id", "v.product_id")
+      .innerJoin("roastery as r", "r.id", "p.roastery_id")
+      .select(["v.id", "v.ready_quantity", "r.id as shopId", "r.slug as shop", "p.id as product", "p.kind"])
+      .where("p.status", "=", "published")
+      .orderBy("v.id")
+      .execute();
+  const menu = await onSale();
 
   // ---- A customer -----------------------------------------------------------------------------------------------------
 
@@ -762,6 +773,7 @@ export async function gather(stage: StageForTest, seed: number, count: number) {
   }
 
   const cafes = await gatherCafes(stage, { dice, ask, isFine, note });
+  const around = makeAround(stage, { dice, ask, isFine, note, mike, people });
   const fate = makeFate(stage, {
     dice,
     ask,
@@ -794,6 +806,7 @@ export async function gather(stage: StageForTest, seed: number, count: number) {
     /** Everybody does something in the same moment. */
     async round(): Promise<void> {
       stage.outside.payments.takesMs = dice.upTo(12);
+      menu.splice(0, menu.length, ...(await onSale()));
       await Promise.all([
         ...cafes.buyers().map((goes) => goes()),
         ...people.map(async (p) => {
@@ -801,12 +814,16 @@ export async function gather(stage: StageForTest, seed: number, count: number) {
           await (dice.chance(0.4) ? buy(p) : goOn(p));
           await goOn(p);
           if (dice.chance(0.2)) await changeRegularOnes(p);
-          if (await fate.ofPerson(p)) people.splice(people.indexOf(p), 1);
+          await around.ofPerson(p);
+          const isGone = await fate.ofPerson(p);
+          if (isGone && people.includes(p)) people.splice(people.indexOf(p), 1);
         }),
         ...team.map(work),
         ...team.map((w) => cafes.roaster(w)),
         ...team.map((w) => fate.ofShop(w)),
+        ...team.map((w) => around.ofShop(w, team)),
         fate.ofUs(people),
+        around.ofUs(),
         lineBreaks(),
         rosaReads(),
         mail(false),
@@ -817,6 +834,7 @@ export async function gather(stage: StageForTest, seed: number, count: number) {
       await stage.settle();
     },
     gone: fate.gone,
+    formerly: around.formerly,
     /** Nobody orders any more, also not by itself. */
     async leave(): Promise<void> {
       for (const p of people.filter((x) => !x.isGuest)) {
@@ -825,6 +843,7 @@ export async function gather(stage: StageForTest, seed: number, count: number) {
           for (const { id } of mine.body.regular) await ask(p.browser, stopRegular, { params: { id } });
       }
       await cafes.leave();
+      await around.leave();
     },
     /** Customers and shops are gone. What was promised to cafés still goes out, the mail brings what it has, and we answer. */
     lastWordOfTheBanks,
