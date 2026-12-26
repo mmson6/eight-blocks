@@ -11,11 +11,13 @@ import {
   changePerson,
   changePoints,
   changeRegular,
+  confirmHandOver,
   countDayAgain,
   deleteCoffee,
   deleteSize,
   excuseDay,
   flipSwitch,
+  getAgreement,
   getNews,
   getOrder,
   getOurFees,
@@ -24,6 +26,7 @@ import {
   getRoast,
   getRoastDays,
   getTeam,
+  handOverRoastery,
   invitePerson,
   joinCustomers,
   keepCard,
@@ -38,6 +41,7 @@ import {
   lookedUpTown,
   noteCall,
   notMyOrder,
+  openBankForm,
   payRegularWith,
   placeTestOrder,
   receiptAgain,
@@ -55,6 +59,7 @@ import {
   setCoffeeState,
   setExtra,
   setOurPoints,
+  signAgreement,
   stopForReport,
   stopRoastDay,
   takeBackOurPoints,
@@ -376,6 +381,38 @@ export function makeAround(
       wentOut.set(w.shop, { email, w: them });
   }
 
+  /** The roastery is sold. The new owner signs, connects a bank, and goes on with everything that is open. */
+  let sold: string | null = null;
+  async function sell(w: AtWork): Promise<void> {
+    if (sold) return;
+    const params = { shop: w.shop };
+    const email = `new.owner.of.${w.shop}@example.com`;
+    if (!isFine(await ask(w.browser, handOverRoastery, { params, body: { email } }))) return;
+    if (!isFine(await ask(w.browser, confirmHandOver, { params }))) return;
+    sold = w.shop;
+    await stage.settle();
+    const link = await linkIn(email, "new_owner_invite", "join");
+    const browser = await stage.browser().signIn((await stage.given.signedIn({ email })).person);
+    if (!link || !isFine(await ask(browser, acceptInvite, { params: { link }, body: { name: "Lee Park" } })))
+      return;
+    note(`  ${w.shop} belongs to somebody else`);
+    w.browser = browser;
+    w.email = email;
+    const a = await ask(browser, getAgreement, { params });
+    if (isFine(a))
+      await ask(browser, signAgreement, {
+        params,
+        body: {
+          version: a.body.version,
+          plan: a.body.offer.plan,
+          name: "Lee Park",
+          title: "Owner",
+          agrees: true,
+        },
+      });
+    if (isFine(await ask(browser, openBankForm, { params }))) await stage.given.shopBank({ shop: w.shop });
+  }
+
   async function afterAStop(w: AtWork): Promise<void> {
     const params = { shop: w.shop };
     const seen = await ask(w.browser, listShopProblems, { params });
@@ -582,6 +619,7 @@ export function makeAround(
       if (dice.chance(0.03)) await week(w);
       if (dice.chance(0.04)) await tryIt(w);
       if (dice.chance(0.04)) await team(w, all);
+      if (dice.chance(0.008)) await sell(w);
     },
     async ofUs(): Promise<void> {
       await switches();

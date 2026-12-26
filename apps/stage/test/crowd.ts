@@ -111,10 +111,11 @@ export interface Person {
   begun: number;
 }
 export interface AtWork {
-  readonly email: string;
+  /** Both change when the shop is sold. */
+  email: string;
+  browser: Browser;
   readonly shop: string;
   readonly isOwner: boolean;
-  readonly browser: Browser;
 }
 
 /** Cards of the fake payment company that make trouble (core/testing/fake-payments.ts). */
