@@ -120,7 +120,11 @@ export function teamStore(trx: Scoped, who: Who): Team {
       asOwner(shopId, async () => {
         await takeBack(shopId, at)
           .where("email", "in", (q) =>
-            q.selectFrom("staff_invite").select("email").where("roastery_id", "=", shopId).where("id", "=", id),
+            q
+              .selectFrom("staff_invite")
+              .select("email")
+              .where("roastery_id", "=", shopId)
+              .where("id", "=", id),
           )
           .execute();
       }),
