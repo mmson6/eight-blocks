@@ -252,6 +252,23 @@ describe.skipIf(!adminUrl)("a bag is settled once", () => {
     expect(later.filter((m) => ["ready", "still_waiting", "last_day", "not_ready"].includes(m))).toEqual([]);
   });
 
+  it("the shop forgot to press, and they do not like it: with the money the order is over, and the shop is paid", async () => {
+    const { email, browser } = await stage.customer();
+    const { number } = await stage.given.order({ email, lines: [{ coffee: GUJI }] });
+    await stage.given.until({ number, status: "ready" });
+    const { next } = await report(browser, number, "not_my_taste", {
+      wants: "refund",
+      answers: { off: "too_sour", tip: "tried" },
+    });
+    expect(next).toBe("solved");
+    expect(await page(browser, number)).toMatchObject({ status: "fulfilled" });
+    const before = (await stage.mailsTo(email)).length;
+    await stage.given.clock({ days: 5 });
+    const later = (await stage.mailsTo(email)).slice(before);
+    expect(later.filter((m) => ["still_waiting", "last_day", "not_ready"].includes(m))).toEqual([]);
+    expect((await stage.books(number)).roastery_payable).toBeLessThan(0);
+  });
+
   it("a new bag that never leaves the shop is over when its money goes back", async () => {
     const { email, browser } = await stage.customer();
     const { number } = await stage.given.order({ email, lines: [{ coffee: GUJI }] });

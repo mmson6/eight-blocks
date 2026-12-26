@@ -12,7 +12,7 @@ import { may } from "../orders/may";
 import { endWithMoneyBack, giveMoneyBack, openBags, openLines, priceOfBags } from "../orders/money-back";
 import type { Member } from "../orders/shop";
 import type { By, OrderItem, OrderRecord, Tx } from "../tx";
-import { endIfReplaced, makeNewBag, newBagsFor } from "./solve";
+import { endIfSettled, makeNewBag, newBagsFor } from "./solve";
 
 // A whole roast of one coffee is not right (docs/PROBLEMS.md, part 4; Web 14.3, 14.4, 10.25, 3.34, 3.36). The bags leave
 // the shelf in the same transaction. Whoever has one chooses a new bag or the money, and silence means the money.
@@ -197,7 +197,7 @@ async function afterStop(
       await makeNewBag(tx, { order, plan, because: { stopId }, on: "roastery", now });
       await tx.stops.choose(stopId, order.id, "new_bag", who, now);
       await tx.orders.note(order.id, "batch_choice", now, by, "new_bag");
-      await endIfReplaced(tx, order, bad, "batch_choice", now);
+      await endIfSettled(tx, order, bad, "batch_choice", now);
       await tx.outbox.add({ kind: "email", email: "problem_solved", about: { orderId: order.id, stopId } });
       return "new_bag";
     }

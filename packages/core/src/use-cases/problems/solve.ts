@@ -197,18 +197,18 @@ export async function makeNewBag(
 const IN_THE_SHOP: readonly OrderRecord["status"][] = ["placed", "roasted", "ready", "expired"];
 
 /**
- * These bags have come again in a new order. If nothing else of the first one is still to come it is over, or somebody would go on telling
- * its customer that a bag waits for them.
+ * These bags are settled now: they come again in a new order, or somebody did not like them and has the money. If nothing else of the order
+ * is still to come it is over, or its customer would go on hearing that a bag waits for them. The shop is paid, because it did its part.
  */
-export async function endIfReplaced(
+export async function endIfSettled(
   tx: Tx,
   order: OrderRecord,
-  again: readonly SomeBags[],
+  these: readonly SomeBags[],
   event: "batch_choice" | "problem_decided",
   now: Date,
 ): Promise<void> {
-  const cameAgain = (id: string) => again.reduce((n, a) => (a.item.id === id ? n + a.bags : n), 0);
-  const isAll = openLines(order.items).every((o) => cameAgain(o.item.id) >= o.bags);
+  const settled = (id: string) => these.reduce((n, a) => (a.item.id === id ? n + a.bags : n), 0);
+  const isAll = openLines(order.items).every((o) => settled(o.item.id) >= o.bags);
   if (!isAll || !IN_THE_SHOP.includes(order.status)) return;
   await noBoxGoes(tx, order, { kind: "system" }, now);
   await tx.orders.step(order, {
@@ -216,7 +216,7 @@ export async function endIfReplaced(
     event,
     at: now,
     by: { kind: "system" },
-    note: "replaced",
+    note: "settled",
   });
   await tx.orders.release(order.id, now);
   await tx.choices.close(order.id, "outdated", now);
@@ -261,7 +261,7 @@ export async function newBagOrMoney(tx: Tx, s: Solution): Promise<Solved> {
         on: shopPays ? "roastery" : "platform",
         now: s.now,
       });
-      await endIfReplaced(tx, s.order, plan.items, "problem_decided", s.now);
+      await endIfSettled(tx, s.order, plan.items, "problem_decided", s.now);
       return { with: "new_bag", bag };
     }
   }
@@ -270,7 +270,7 @@ export async function newBagOrMoney(tx: Tx, s: Solution): Promise<Solved> {
   if (back.coffee <= 0) throw new Refused("too_late", { why: "nothing_left" });
   const reason = REASON[s.kind] ?? "problem";
   const all = back.coffee === (await whatIsLeft(tx, order)).here;
-  // Taste gives back the bag and not the postage, and the order stays what it was. Everything else is over with its last bag.
+  // Taste gives back the bag and not the postage, and the sale stays a sale. Everything else is undone with its last bag.
   if (all && postageComesBack(s.kind)) {
     const { amount } = await endWithMoneyBack(tx, order, {
       action: "refund",
@@ -287,10 +287,11 @@ export async function newBagOrMoney(tx: Tx, s: Solution): Promise<Solved> {
     return { with: "refund", amount };
   }
   may(order, "refund_part", "us", now);
+  const bags = openOf(order, s.affected);
   const { amount } = await giveMoneyBack(tx, {
     order,
     coffee: back.coffee,
-    bags: openOf(order, s.affected),
+    bags,
     postageToo: back.postageToo,
     reason,
     undoesSale: shopPays,
@@ -300,6 +301,7 @@ export async function newBagOrMoney(tx: Tx, s: Solution): Promise<Solved> {
     look: s.look ?? 1,
   });
   await tx.orders.note(order.id, "refunded", now, s.by, s.kind);
+  await endIfSettled(tx, order, bags, "problem_decided", now);
   return { with: "refund", amount };
 }
 
