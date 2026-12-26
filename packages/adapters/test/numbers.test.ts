@@ -4,6 +4,7 @@ import { type RawBuilder, sql } from "kysely";
 import pg from "pg";
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
 import { type Actor, createDatabase, type Database, migrate, withActor } from "../src";
+import { accountsFor } from "./accounts";
 
 // Who sees a roastery's numbers, and what goes wrong with orders (docs/NUMBERS.md, docs/PROBLEMS.md).
 const adminUrl = process.env.DATABASE_URL;
@@ -73,6 +74,7 @@ describe.skipIf(!adminUrl)("numbers and problems", () => {
     await migrate({ connectionString: temp.url, dir: MIGRATIONS_DIR });
     const owner = new pg.Client({ connectionString: temp.url });
     await owner.connect();
+    await accountsFor(owner, ANA, OLA, SAM, KIM, YUN, MEG, "user_new");
     const one = async (text: string, values: unknown[] = []) =>
       (await owner.query(text, values)).rows[0].id as string;
     try {

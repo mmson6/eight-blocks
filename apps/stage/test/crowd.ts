@@ -129,6 +129,8 @@ const MAY_HEAR: Readonly<Record<string, readonly string[]>> = {
   addExtraRoast: ["there_already", "day_off"],
   moveRoast: ["roasted"],
   setReadyBags: ["stopped"],
+  // Their account became part of another one, and this browser does not know it yet.
+  startCheckout: ["email"],
   saveRoastDay: ["there_already"],
   // Our terms name this number. It cannot change before they do.
   setCityRule: ["terms"],

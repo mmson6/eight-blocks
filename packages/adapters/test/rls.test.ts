@@ -3,6 +3,7 @@ import { type RawBuilder, sql } from "kysely";
 import pg from "pg";
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
 import { type Actor, createDatabase, type Database, migrate, withActor } from "../src";
+import { accountsFor } from "./accounts";
 
 // Row-level security, proven against a real PostgreSQL, connected the way the API connects
 // in production: as a login that owns nothing and may only act as hb_app or hb_system.
@@ -36,6 +37,7 @@ describe.skipIf(!adminUrl)("row-level security", () => {
     // Fixtures are written by the table owner, the way migrations and seeds are.
     const owner = new pg.Client({ connectionString: temp.url });
     await owner.connect();
+    await accountsFor(owner, ANA, BEN, OLA, SAM, YUN, "user_gus", "friend", "new_hire");
     const one = async (text: string, values: unknown[] = []) =>
       (await owner.query(text, values)).rows[0].id as string;
     try {

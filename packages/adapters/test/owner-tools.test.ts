@@ -4,6 +4,7 @@ import { type RawBuilder, sql } from "kysely";
 import pg from "pg";
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
 import { type Actor, createDatabase, type Database, migrate, withActor } from "../src";
+import { accountsFor } from "./accounts";
 
 // Claiming a page and managing coffees (docs/OWNERS.md), where the database must hold the rule.
 const adminUrl = process.env.DATABASE_URL;
@@ -31,6 +32,7 @@ describe.skipIf(!adminUrl)("owner tools", () => {
     await migrate({ connectionString: temp.url, dir: MIGRATIONS_DIR });
     const owner = new pg.Client({ connectionString: temp.url });
     await owner.connect();
+    await accountsFor(owner, OLA, SAM, KIM, YUN, MAX, "user_new", "user_tmp");
     const one = async (text: string, values: unknown[] = []) =>
       (await owner.query(text, values)).rows[0].id as string;
     try {

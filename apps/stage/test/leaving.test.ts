@@ -13,11 +13,12 @@ import {
   pay,
   payPostage,
   reportProblem,
+  saveAddress,
   startCheckout,
 } from "@hereabouts/contracts";
 import { sql } from "kysely";
 import { afterEach, beforeEach, describe, expect, it } from "vitest";
-import { adminUrl, type Browser, type StageForTest, startStage } from "./harness";
+import { type Answer, adminUrl, type Browser, type StageForTest, startStage } from "./harness";
 
 // Somebody deletes their account while something is going on (Web 4.7; docs/JOBS_AND_MESSAGES.md, part 5): a payment in another window,
 // a report without an answer, money that comes back, points they paid with. Today is Thursday, April 15, 2027, 9:12 in Chicago.
@@ -128,6 +129,42 @@ describe.skipIf(!adminUrl)("leaving in the middle of something", () => {
     expect(await stage.mailsTo(email)).toEqual(expect.arrayContaining(["receipt", "ready", "picked_up"]));
     await stage.given.clock({ days: 16 });
     expect(await stage.whoKnows(email, "Quimby")).toEqual([]);
+  });
+
+  it("another window begins something in the same moment: nothing is left that belongs to nobody", async () => {
+    const v = await sizeOf(GUJI);
+    const body = {
+      lines: [
+        { variantId: v.id, grind: "whole_bean" as const, quantity: 1, from: "roast" as const, saw: null },
+      ],
+      shops: [{ roasteryId: v.shop, get: "pickup" as const }],
+      name: "Dana Quimby",
+      address: null,
+    };
+    const home = { recipient: "Dana Quimby", street: "2718 W Palmer St", city: "Chicago", region: "IL" };
+    const heard = new Set<string>();
+    for (let n = 0; n < 12; n++) {
+      const { browser } = await stage.customer(`Dana Quimby ${n}`);
+      const window = async (ask: () => Promise<Answer<unknown>>) => {
+        await new Promise((done) => setTimeout(done, n));
+        const { status, code, details } = await ask();
+        heard.add([status, code, details.field].filter(Boolean).join(" "));
+      };
+      await Promise.all([
+        window(() => browser.ask(startCheckout, { body })),
+        window(() =>
+          browser.ask(saveAddress, {
+            body: { id: null, ...home, postalCode: "60647", overruled: true, isDefault: true },
+          }),
+        ),
+        // It begins again when the other window was faster.
+        expect(leave(browser)).resolves.toMatchObject({ status: 200 }),
+      ]);
+    }
+    // They were in time, or they are asked to sign in again. Without an account a checkout needs an email.
+    const fine = ["200", "401 sign_in", "400 invalid_request email"];
+    expect([...heard].filter((what) => !fine.includes(what))).toEqual([]);
+    expect(await stage.whoKnows("Quimby", "2718 W Palmer")).toEqual([]);
   });
 
   it("their bank is still thinking: not now, and nobody pays for something that is gone", async () => {

@@ -1,4 +1,4 @@
-import type { Clock, Secrets, Tx, UnitOfWork, Who } from "@hereabouts/core";
+import { type Clock, Refused, type Secrets, type Tx, type UnitOfWork, type Who } from "@hereabouts/core";
 import { type Scoped, withActor, withLook } from "./actor";
 import { countOnce } from "./call-counter";
 import type { Database } from "./database";
@@ -57,11 +57,19 @@ export interface UnitDeps {
 /**
  * Somebody was faster, and the database ended this one. Nothing of it was kept, and the second time it sees what the other one wrote.
  * Two changes waited for each other (40P01, 40001), or both found that something was not there yet and wrote it, and it can be there
- * only once (23505, 23P01): two people who feel ill after the same roast tell us in the same second, and it is stopped once.
+ * only once (23505, 23P01): two people who feel ill after the same roast tell us in the same second, and it is stopped once. Or somebody
+ * deletes their account, and another window of theirs begins a checkout (23503).
  */
-const COLLIDED: readonly unknown[] = ["40P01", "40001", "23505", "23P01"];
+const COLLIDED: readonly unknown[] = ["40P01", "40001", "23505", "23P01", "23503"];
 const collided = (error: unknown): boolean =>
   error instanceof Error && "code" in error && COLLIDED.includes(error.code);
+/** Whoever this is for has no account any more (migration 0054). */
+const isGone = (error: unknown): boolean =>
+  error instanceof Error &&
+  "constraint" in error &&
+  String(error.constraint).endsWith("_person") &&
+  "detail" in error &&
+  String(error.detail).includes("is not present");
 const MOST_TRIES = 5;
 /** Not both at the same moment again. */
 const aWhile = (tried: number) => new Promise((done) => setTimeout(done, Math.random() * 30 * tried));
@@ -74,6 +82,7 @@ export function makePostgresUnit({ database, clock, secrets }: UnitDeps): UnitOf
         try {
           return await withActor(database, who, (trx) => work(makeTx(trx, who, clock, secrets)));
         } catch (error) {
+          if (isGone(error) && tried > 1) throw new Refused("sign_in", {}, { cause: error });
           if (!collided(error) || tried === MOST_TRIES) throw error;
           await aWhile(tried);
         }

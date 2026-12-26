@@ -279,6 +279,14 @@ export function Checkout({
 
   function explain(error: unknown) {
     if (error instanceof ApiError) {
+      // The page was open for long, or they signed out somewhere else. It shows no field for an email.
+      if (me && (error.code === "sign_in" || (error.details as { field?: string }).field === "email")) {
+        say({
+          kind: "other",
+          text: "You are signed out, and nothing was charged. Load the page again, then sign in or go on without an account.",
+        });
+        return;
+      }
       if (error.code === "code_ended") {
         // It lay here for half an hour. Pressed once more it begins anew.
         begun.current = null;
