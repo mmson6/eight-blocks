@@ -1,4 +1,4 @@
-import { type Database, US, withActor, withLook } from "@hereabouts/adapters";
+import { type Database, isDatabaseAway, US, withActor, withLook } from "@hereabouts/adapters";
 import {
   BROWSERS_BEFORE_WE_HEAR,
   type Clock,
@@ -55,7 +55,7 @@ export const makeNoteMistake =
     where: Pick<Mistake, "side" | "place"> & { readonly trace: string },
     error: unknown,
   ): Promise<void> => {
-    if (silenceIn(error)) return;
+    if (silenceIn(error) || isDatabaseAway(error)) return;
     try {
       await ourMistakes.note({ ...where, said: saidBy(error), device: null });
     } catch {

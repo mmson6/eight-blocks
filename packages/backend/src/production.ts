@@ -1,5 +1,6 @@
 import {
   createDatabase,
+  LONGEST_MS,
   makeCensusGeocoder,
   makeEasyPostLabels,
   makeLabelReader,
@@ -27,8 +28,11 @@ import {
 import type { Config } from "./config";
 import type { Outside } from "./container";
 
-/** The real ones. Something that is missing stops the start and is named, so no order meets a gap. */
-export function productionOutside(config: Config): Outside {
+/**
+ * The real ones. Something that is missing stops the start and is named, so no order meets a gap. `waits`: somebody waits for a page, and
+ * nobody for a job, so a job may ask the database longer.
+ */
+export function productionOutside(config: Config, waits: keyof typeof LONGEST_MS): Outside {
   const { stripe, easypost, resend, r2, alarmUrl } = config;
   const missing = [
     stripe ? null : "STRIPE_SECRET_KEY, STRIPE_PUBLISHABLE_KEY, STRIPE_WEBHOOK_SECRET",
@@ -42,7 +46,7 @@ export function productionOutside(config: Config): Outside {
       `These settings are missing: ${missing.join("; ")}. docs/NEEDS_MIKE.md says where they come from`,
     );
   }
-  const database = createDatabase(config.databaseUrl);
+  const database = createDatabase(config.databaseUrl, { longestMs: LONGEST_MS[waits] });
   return {
     config,
     clock: systemClock,

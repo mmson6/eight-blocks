@@ -22,8 +22,8 @@ const send = (response: ServerResponse, status: number, body: unknown) => {
   response.end(JSON.stringify(body));
 };
 
-/** Nobody behind the website answers, or only that it broke, or nothing that a page can use. */
-const DOWN = { away: 503, broken: 500, nonsense: 200 } as const;
+/** Nobody behind the website answers, or only that it cannot, or that it broke, or nothing that a page can use. */
+const DOWN = { gone: 0, away: 503, broken: 500, nonsense: 200 } as const;
 
 /** A label that nobody can mail: the real one is a picture of the same size. */
 const paperLabel = (name: string): string =>
@@ -148,6 +148,7 @@ export async function startControl(options: StageOptions & { readonly port: numb
       return;
     }
     // What the website tells us about it still arrives, or nobody would hear that a page broke.
+    if (down === "gone") return void request.socket.destroy();
     if (down && url.pathname !== tellMistake.path) return send(response, DOWN[down], {});
     const before = stage;
     response.on("finish", () => {

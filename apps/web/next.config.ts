@@ -15,7 +15,8 @@ const config: NextConfig = {
   poweredByHeader: false,
   // A shop may send a list of its coffees of up to 20 MB (apps/api/src/server.ts). Next cuts longer bodies off without
   // a word, so its limit is above ours.
-  experimental: { proxyClientMaxBodySize: "21mb" },
+  // And it waits 30 seconds for an answer. A photo that Claude reads and a stack of labels can take longer.
+  experimental: { proxyClientMaxBodySize: "21mb", proxyTimeout: 60_000 },
   async headers() {
     return [
       {

@@ -4,7 +4,7 @@ import { APIError, createAuthEndpoint, createAuthMiddleware, getSessionFromCtx }
 import { setSessionCookie } from "better-auth/cookies";
 import { emailOTP } from "better-auth/plugins/email-otp";
 import { PostgresDialect } from "kysely";
-import pg from "pg";
+import { LONGEST_MS, openPool } from "../postgres/pool";
 import { APPLE, type AppleKey, appleSecrets } from "./apple-secret";
 
 /** Somebody with an account, as far as a request shows it. */
@@ -107,8 +107,12 @@ const signInByButton = (whose: SignInEvents["whoseButton"]) =>
  * passwords. The library keeps its own tables (migration 0009) and reaches them with its own connections.
  */
 export function makeSignIn(settings: SignInSettings, events: SignInEvents) {
-  const pool = new pg.Pool({ connectionString: settings.databaseUrl, max: 4 });
-  pool.on("error", (error) => console.error("[sign-in] idle connection error:", error.message));
+  const pool = openPool({
+    url: settings.databaseUrl,
+    connections: 4,
+    longestMs: LONGEST_MS.page,
+    onIdleError: (error) => console.error("[sign-in] idle connection error:", error.message),
+  });
   const site = new URL(settings.webUrl);
   const secure = site.protocol === "https:";
   const times = { createdAt: "created_at", updatedAt: "updated_at" } as const;

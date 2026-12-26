@@ -3,6 +3,7 @@
 // tests can use them without a circular dependency; they are re-exported here.
 
 export * from "@hereabouts/core/testing";
+export { type Line, openLine } from "./line";
 export {
   createFilledDatabase,
   createMigratedDatabase,

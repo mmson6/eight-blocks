@@ -114,6 +114,7 @@ export async function call<const E extends EndpointSpec>(
 ): Promise<AnswerOf<E>> {
   const { body } = input as { body?: unknown };
   let response: Response;
+  let text: string;
   try {
     response = await fetch(`${how.baseUrl}${pathOf(spec, input as object)}`, {
       ...how.init,
@@ -126,10 +127,11 @@ export async function call<const E extends EndpointSpec>(
       },
       ...(body === undefined ? {} : { body: JSON.stringify(body) }),
     });
+    text = await response.text();
   } catch {
+    // Nobody there, too slow, or cut off in the middle of the answer.
     throw new ApiError("no_answer", 0);
   }
-  const text = await response.text();
   let json: unknown = null;
   try {
     json = text ? JSON.parse(text) : null;

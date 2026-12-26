@@ -2,7 +2,7 @@ import { randomUUID } from "node:crypto";
 import type { IncomingMessage } from "node:http";
 import cookie from "@fastify/cookie";
 import swagger from "@fastify/swagger";
-import { APPLE, inTrace, newTrace, type Trace } from "@hereabouts/adapters";
+import { APPLE, inTrace, isDatabaseAway, newTrace, type Trace } from "@hereabouts/adapters";
 import type { App } from "@hereabouts/backend";
 import { codeForStatus, ERROR_STATUS, type ErrorCode, type ErrorResponse } from "@hereabouts/contracts";
 import {
@@ -201,6 +201,11 @@ export async function buildServer({ app, close, logger }: BuildServerOptions) {
       logError(request.log, error);
       void app.noteSilence(error);
       return reply.code(503).send(body("helper_silent", error.message, { helper: error.helper }));
+    }
+    // The website shows "not working right now" (Web 11.6), and the monitor outside rings about `/readyz`.
+    if (isDatabaseAway(error)) {
+      logError(request.log, error);
+      return reply.code(503).send(body("closed_for_a_moment", "The database does not answer"));
     }
     if (error instanceof PricingConfigError) {
       logError(request.log, error);

@@ -7,7 +7,7 @@ import { makeLog } from "./log";
 // docs/JOBS_AND_MESSAGES.md. Two of these can run at the same time, and nothing is done twice.
 const log = makeLog();
 const config = loadConfig();
-const { app, close } = wire(productionOutside(config));
+const { app, close } = wire(productionOutside(config, "job"));
 const going = keepGoing(makeWorker(app, log), log);
 log.info("started");
 

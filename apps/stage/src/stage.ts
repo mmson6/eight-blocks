@@ -37,10 +37,12 @@ export interface StageOptions {
   readonly empty?: boolean;
   /** Gets every line of the log. Without it only what went wrong is kept, in `problems`. */
   readonly log?: (line: string) => void;
+  /** Something that stands between our programs and the database, for a test that cuts the line. Gets its address, gives back another. */
+  readonly between?: (databaseUrl: string) => string;
 }
 
 /** One world of its own: a database with the three sample shops, a server, and fakes that remember everything. */
-export async function openStage({ adminUrl, webUrl, env, log, empty }: StageOptions) {
+export async function openStage({ adminUrl, webUrl, env, log, empty, between }: StageOptions) {
   const fill = async (url: string) => {
     const world = new World(url, new FakeClock(DESIGN_DAY));
     try {
@@ -52,8 +54,9 @@ export async function openStage({ adminUrl, webUrl, env, log, empty }: StageOpti
   const database = empty
     ? await createMigratedDatabase(adminUrl)
     : await createFilledDatabase(adminUrl, keyOfTheCity(), fill);
+  const apiUrl = await ensureApiLogin(adminUrl, database.url);
   const outside = fakeOutside({
-    databaseUrl: await ensureApiLogin(adminUrl, database.url),
+    databaseUrl: between ? between(apiUrl) : apiUrl,
     env: { WEB_URL: webUrl, FILES_URL: `${webUrl}/files`, ...env },
     signInPlugins: [testUtils()],
   });

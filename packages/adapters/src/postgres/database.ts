@@ -1,6 +1,7 @@
 import { Kysely, PostgresDialect, sql } from "kysely";
 import pg from "pg";
 import { countQuery } from "../trace";
+import { openPool } from "./pool";
 import type { DB } from "./schema";
 
 export type Database = Kysely<DB>;
@@ -10,6 +11,8 @@ export interface CreateDatabaseOptions {
   readonly onIdleError?: (error: Error) => void;
   /** Open at the same time. */
   readonly connections?: number;
+  /** The longest that one question may take (`LONGEST_MS`). */
+  readonly longestMs?: number;
 }
 
 const { builtins } = pg.types;
@@ -30,13 +33,14 @@ const columnTypes: pg.CustomTypesConfig = {
 } as pg.CustomTypesConfig;
 
 export function createDatabase(connectionString: string, options: CreateDatabaseOptions = {}): Database {
-  const pool = new pg.Pool({ connectionString, max: options.connections ?? 10, types: columnTypes });
-  // Without a listener, an error on an idle connection is an unhandled 'error' event and
-  // takes the whole process down. The pool replaces the broken connection by itself.
-  pool.on(
-    "error",
-    options.onIdleError ?? ((error) => console.error("[postgres] idle connection error:", error.message)),
-  );
+  const pool = openPool({
+    url: connectionString,
+    connections: options.connections ?? 10,
+    types: columnTypes,
+    onIdleError:
+      options.onIdleError ?? ((error) => console.error("[postgres] idle connection error:", error.message)),
+    ...(options.longestMs ? { longestMs: options.longestMs } : {}),
+  });
   return new Kysely<DB>({ dialect: new PostgresDialect({ pool }), log: countQuery });
 }
 

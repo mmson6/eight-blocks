@@ -1,9 +1,9 @@
-import { listRoasters, shopStatus } from "@hereabouts/contracts";
+import { listRoasters } from "@hereabouts/contracts";
 import type { Metadata } from "next";
 import { SitePage } from "../../../src/frames/site";
 import { paths } from "../../../src/paths";
-import { ask, askForPage } from "../../../src/server/api";
-import { visitor } from "../../../src/server/visitor";
+import { askForPage } from "../../../src/server/api";
+import { siteStatus, visitor } from "../../../src/server/visitor";
 import { RoasterList } from "../../../src/shop/roaster-list";
 
 interface Props {
@@ -13,7 +13,7 @@ interface Props {
 
 export async function generateMetadata({ params, searchParams }: Props): Promise<Metadata> {
   const { market } = await params;
-  const { markets } = await ask(shopStatus, {});
+  const { markets } = await siteStatus();
   const city = markets.find((m) => m.slug === market);
   return {
     title: city ? `Coffee roasters in ${city.name}` : "Local coffee roasters",

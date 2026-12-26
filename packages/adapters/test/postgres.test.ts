@@ -9,11 +9,14 @@ import {
   seedLaunchFeePlans,
   type TempDatabase,
 } from "@hereabouts/testing";
+import { sql } from "kysely";
+import pg from "pg";
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
 import {
   createDatabase,
   type Database,
   firstOfUs,
+  isDatabaseAway,
   lostPasskey,
   makePostgresFeePlanReader,
   migrate,
@@ -85,6 +88,87 @@ describe.skipIf(!adminUrl)("postgres adapters", () => {
         await probe.destroy();
         await other.drop();
       }
+    });
+  });
+
+  describe("migrate, while the site is open", () => {
+    it("lets the others through and tries again, until nobody uses the table", async () => {
+      const other = await createTempDatabase(adminUrl as string);
+      const reader = new pg.Client({ connectionString: other.url });
+      try {
+        const dir = await mkdtemp(path.join(tmpdir(), "hb-migrations-"));
+        await writeFile(path.join(dir, "0001_demo.sql"), "create table demo (id int primary key);");
+        await migrate({ connectionString: other.url, dir });
+        await writeFile(path.join(dir, "0002_note.sql"), "alter table demo add column note text;");
+
+        // Somebody reads the table and does not finish.
+        await reader.connect();
+        await reader.query("begin; select * from demo");
+        const lines: string[] = [];
+        const running = migrate({
+          connectionString: other.url,
+          dir,
+          log: (line) => {
+            lines.push(line);
+            // After the second try they are done.
+            if (lines.length === 2) void reader.query("commit");
+          },
+          patience: { lockMs: 50, pauseMs: 100 },
+        });
+        expect((await running).applied).toEqual(["0002_note.sql"]);
+        expect(lines[0]).toBe("0002_note.sql waits: somebody uses its table");
+        expect(lines.at(-1)).toBe("applied 0002_note.sql");
+      } finally {
+        await reader.end();
+        await other.drop();
+      }
+    });
+  });
+
+  describe("no wait without an end", () => {
+    it("a question that takes too long is stopped", async () => {
+      const short = createDatabase(temp.url, { longestMs: 100 });
+      try {
+        const begun = Date.now();
+        await expect(sql`select pg_sleep(5)`.execute(short)).rejects.toMatchObject({ code: "57014" });
+        expect(Date.now() - begun).toBeLessThan(3000);
+        // A slow question is a mistake of ours, and we want to hear of it.
+        const error = await sql`select pg_sleep(5)`.execute(short).catch((e: unknown) => e);
+        expect(isDatabaseAway(error)).toBe(false);
+      } finally {
+        await short.destroy();
+      }
+    });
+
+    it("so is one that waits for the rows of somebody else", async () => {
+      const short = createDatabase(temp.url, { longestMs: 100 });
+      const slow = new pg.Client({ connectionString: temp.url });
+      try {
+        await sql`create table held (id int primary key, n int)`.execute(db);
+        await sql`insert into held values (1, 0)`.execute(db);
+        await slow.connect();
+        await slow.query("begin; update held set n = 1");
+        await expect(sql`update held set n = 2`.execute(short)).rejects.toMatchObject({ code: "57014" });
+      } finally {
+        await slow.end();
+        await short.destroy();
+        await sql`drop table held`.execute(db);
+      }
+    });
+
+    it("knows a database that is not there from a question that is wrong", async () => {
+      const closed = createDatabase("postgres://nobody@127.0.0.1:1/nothing");
+      const away = await sql`select 1`.execute(closed).catch((e: unknown) => e);
+      expect(isDatabaseAway(away)).toBe(true);
+      expect(isDatabaseAway(new Error("It failed", { cause: away }))).toBe(true);
+      expect(await pingDatabase(closed)).toBe(false);
+      await closed.destroy();
+
+      const wrong = await sql`select nothing_like_it`.execute(db).catch((e: unknown) => e);
+      expect(isDatabaseAway(wrong)).toBe(false);
+      for (const code of ["57P01", "57P03", "53300", "08006"])
+        expect(isDatabaseAway(Object.assign(new Error("x"), { code })), code).toBe(true);
+      expect(isDatabaseAway("Connection terminated")).toBe(false);
     });
   });
 

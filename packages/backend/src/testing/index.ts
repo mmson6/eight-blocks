@@ -1,5 +1,6 @@
 import {
   createDatabase,
+  LONGEST_MS,
   makePictures,
   makePostgresFeePlanReader,
   makeSecrets,
@@ -61,7 +62,7 @@ export function fakeOutside(o: {
   readonly env?: Readonly<Record<string, string>>;
   readonly signInPlugins?: Outside["signInPlugins"];
 }): FakeOutside {
-  const database = createDatabase(o.databaseUrl);
+  const database = createDatabase(o.databaseUrl, { longestMs: LONGEST_MS.page });
   const config = loadConfig({
     NODE_ENV: "test",
     LOG_LEVEL: "silent",

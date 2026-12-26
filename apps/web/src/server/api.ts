@@ -16,7 +16,9 @@ class Down extends Error {
   readonly digest = DOWN;
 }
 const isDown = (error: unknown): boolean =>
-  error instanceof ApiError ? error.status === 502 || error.status === 503 : error instanceof TypeError;
+  error instanceof ApiError ? [0, 502, 503, 504].includes(error.status) : error instanceof TypeError;
+/** Nobody waits longer for a page. The API gives up on its own questions before (`LONGEST_MS` in packages/adapters). */
+const PATIENCE_MS = 20_000;
 
 /** Asks the API for this visitor: with their cookies, and saying where they are. */
 export async function ask<const E extends EndpointSpec>(spec: E, input: InputOf<E>): Promise<AnswerOf<E>> {
@@ -34,7 +36,7 @@ async function askNow<const E extends EndpointSpec>(spec: E, input: InputOf<E>):
   const cookie = jar.toString();
   return call(spec, input, {
     baseUrl: API,
-    init: { cache: "no-store" },
+    init: { cache: "no-store", signal: AbortSignal.timeout(PATIENCE_MS) },
     headers: {
       // The key says that this is the website, so the API believes it whose call this is.
       ...(process.env.WEB_KEY ? { "x-web-key": process.env.WEB_KEY } : {}),

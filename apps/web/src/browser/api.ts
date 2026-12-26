@@ -2,12 +2,16 @@
 
 import { type AnswerOf, ApiError, call, type EndpointSpec, type InputOf } from "@hereabouts/contracts";
 
+/** Longer than anything takes that we wait for: a photo that is read, forty labels. Then a button must not spin on for ever. */
+const PATIENCE_MS = 75_000;
+
 /** Asks the API from the browser, over our own address. */
 export const askApi = <const E extends EndpointSpec>(
   spec: E,
   input: InputOf<E>,
   how: { readonly key?: string } = {},
-): Promise<AnswerOf<E>> => call(spec, input, { baseUrl: "", ...how });
+): Promise<AnswerOf<E>> =>
+  call(spec, input, { baseUrl: "", init: { signal: AbortSignal.timeout(PATIENCE_MS) }, ...how });
 
 /** One sentence for everything a page has no words of its own for. */
 export function wentWrong(error: unknown): string {

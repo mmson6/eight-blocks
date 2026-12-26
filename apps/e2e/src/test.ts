@@ -34,10 +34,10 @@ export class Given {
     if (!reset.ok) throw new Error(await reset.text());
   }
   /**
-   * From now on the API behind the website does not answer, or does again. `broken`: it says that it made a mistake. `nonsense`: it
-   * answers, and the pages cannot use it.
+   * From now on the API behind the website says that it cannot answer, or does again. `gone`: nobody is there at all. `broken`: it says
+   * that it made a mistake. `nonsense`: it answers, and the pages cannot use it.
    */
-  async down(on: boolean, as: "away" | "broken" | "nonsense" = "away"): Promise<void> {
+  async down(on: boolean, as: "gone" | "away" | "broken" | "nonsense" = "away"): Promise<void> {
     await fetch(`${this.api}/test/down`, { method: "POST", body: JSON.stringify({ on, as }) });
   }
   clock(o: { to?: string; minutes?: number; days?: number }) {

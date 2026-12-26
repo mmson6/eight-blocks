@@ -38,13 +38,16 @@ export async function openCity(): Promise<Visitor> {
   return who;
 }
 
+/** Which cities there are, and what is switched off. Also asked once for each request. */
+export const siteStatus = cache((): Promise<ShopStatus> => ask(shopStatus, {}));
+
 /** Who looks at this page. Asked once for each request, however many parts of the page want to know. */
 export const visitor = cache(async (): Promise<Visitor> => {
   const [jar, here, { me }, status] = await Promise.all([
     cookies(),
     headers(),
     ask(whoAmI, {}),
-    ask(shopStatus, {}),
+    siteStatus(),
   ]);
   const said = jar.get(PLACE_COOKIE)?.value;
   const place = readPlace(said);

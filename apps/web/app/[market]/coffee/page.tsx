@@ -1,11 +1,11 @@
-import { listCoffees, shopStatus } from "@hereabouts/contracts";
+import { listCoffees } from "@hereabouts/contracts";
 import { ButtonLink, P, Stack, Text, TextLink, ToolTitle } from "@hereabouts/ui";
 import * as w from "@hereabouts/words";
 import type { Metadata } from "next";
 import { SitePage } from "../../../src/frames/site";
 import { paths } from "../../../src/paths";
-import { ask, askForPage } from "../../../src/server/api";
-import { visitor } from "../../../src/server/visitor";
+import { askForPage } from "../../../src/server/api";
+import { siteStatus, visitor } from "../../../src/server/visitor";
 import { Cards } from "../../../src/shop/cards";
 import { type Filter, FilterChips, readFilter } from "../../../src/shop/filters";
 import { tasteTitle } from "../../../src/shop/found";
@@ -31,7 +31,7 @@ const titleOf = (f: Filter, near: string | undefined, city: string): [title: str
 export async function generateMetadata({ params, searchParams }: Props): Promise<Metadata> {
   const { market } = await params;
   const query = await searchParams;
-  const { markets } = await ask(shopStatus, {});
+  const { markets } = await siteStatus();
   const city = markets.find((m) => m.slug === market)?.city ?? "local";
   // The three tastes are pages of their own. Every other filter names the list without filters as its real address
   // (ARCHITECTURE.md, "Being found").

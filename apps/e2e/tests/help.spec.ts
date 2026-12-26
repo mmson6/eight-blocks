@@ -127,9 +127,12 @@ test("a concern about a roastery reaches us, not them", { tag: "@s40" }, async (
 });
 
 test("nothing behind the website answers", { tag: ["@s41", "@s100"] }, async ({ page, see, given }) => {
-  await given.down(true);
-  await page.goto("/help");
-  await expect(page.getByRole("heading", { name: "Hereabouts is not working right now" })).toBeVisible();
+  // Nobody is there at all, or it is there and its database is not.
+  for (const as of ["gone", "away"] as const) {
+    await given.down(true, as);
+    await page.goto("/help");
+    await expect(page.getByRole("heading", { name: "Hereabouts is not working right now" })).toBeVisible();
+  }
   await expect(page.getByText("show the roaster your receipt email")).toBeVisible();
   await see("11.6");
   await given.down(false);
