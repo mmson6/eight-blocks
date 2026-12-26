@@ -50,15 +50,20 @@ export function nextRoasts(coffees: readonly InList[]): NextRoast[] {
       },
     ];
   });
-  return lines.sort((a, b) => a.orderBy.getTime() - b.orderBy.getTime());
+  return lines.sort(byTime);
 }
+/** A shop that stands behind the others does so in every list (Web 13.3). */
+const behindLast = (a: NextRoast, b: NextRoast): number =>
+  Number(a.shop.stands !== "with_others") - Number(b.shop.stands !== "with_others");
+const byTime = (a: NextRoast, b: NextRoast): number =>
+  behindLast(a, b) || a.orderBy.getTime() - b.orderBy.getTime();
 
 /** The closest lines, then again in the order of time. Without a place the next ones in the city. */
 export const closestRoasts = (lines: readonly NextRoast[], count: number): NextRoast[] =>
   [...lines]
-    .sort((a, b) => (a.miles ?? 0) - (b.miles ?? 0))
+    .sort((a, b) => behindLast(a, b) || (a.miles ?? 0) - (b.miles ?? 0))
     .slice(0, count)
-    .sort((a, b) => a.orderBy.getTime() - b.orderBy.getTime());
+    .sort(byTime);
 
 /** The hours of today that are not over yet. null: the door stays closed today. */
 export function openToday(shop: MenuShop, now: Date): { readonly from: Date; readonly until: Date } | null {

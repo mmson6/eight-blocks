@@ -31,6 +31,10 @@ export const COMES_BACK_WEEKS = [2, 4, 6, 8, 10, 12, 16, 20, 26] as const;
 /** Fewer people than this say nothing. */
 export const ENOUGH_PEOPLE = 30;
 const BACK_WITHIN_WEEKS = 8;
+/** Whoever has bought on so many days is a regular. */
+export const REGULAR_FROM = 5;
+/** "Not seen in 45 days" (Web 13.1): two bags of the usual size have run out since. */
+export const AWAY_DAYS = 45;
 /** So many days somebody stands on the list of the quiet ones. After that they have left, and a message is late. (proposed) */
 const ON_THE_LIST_DAYS = 60;
 
@@ -145,7 +149,7 @@ export function whoComesBack(
   const quiet = histories
     .flatMap((h): Quiet[] => {
       const days = [...new Set(h.list.map((p) => p.on))];
-      if (days.length < 5) return [];
+      if (days.length < REGULAR_FROM) return [];
       const gaps = days.slice(1).map((d, i) => daysBetween(days[i] as PlainDate, d));
       const every = median(gaps);
       const silent = daysBetween(h.last.on, today);

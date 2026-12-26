@@ -13,7 +13,7 @@ Made by `pnpm --filter @hereabouts/adapters schema` from `db/migrations`. Do not
 
 **agreement_version**: **version** text, starts_on date, file_key text, changes= _text, told_at? timestamptz, created_at= timestamptz
 
-**announcement**: **id**= uuid, roastery_id →roastery, about new_coffee/just_roasted/closed_days, product_id? →product, body text, written_by text, sent_at= timestamptz, sent_to? int4
+**announcement**: **id**= uuid, roastery_id →roastery, about new_coffee/just_roasted/closed_days, product_id? →product, body text, written_by text, sent_at timestamptz, sent_to= int4, goes_out_on date, went_out_at? timestamptz
 
 **audit_log**: **id**= int8, actor text, action text, target_kind text, target_id text, before? jsonb, after? jsonb, created_at= timestamptz, because? text
 
@@ -84,6 +84,8 @@ Made by `pnpm --filter @hereabouts/adapters schema` from `db/migrations`. Do not
 **email_follow**: **roastery_id** →roastery, **email** citext, created_at= timestamptz
 
 **email_off**: email_hash text, topic roast_days/new_coffee/openings/one_question/tell_me_when/offers/listing_report/from_roaster/points/everything, roastery_id? →roastery, off_at= timestamptz
+
+**excused_day**: **market_id** →market, **day** date, why storm/outage, added_by text, added_at timestamptz
 
 **expense**: **id**= uuid, roastery_id →roastery, paid_on date, paid_to text, category green/bags_labels/rent/wages/power_gas/repairs/software/phone_internet/cleaning/accountant/insurance/license/postage/equipment/marketing/other/loan_interest/loan_payback/owner_pay/sales_tax/income_tax, amount_cents int4, note? text, lasts_years? int2, regular_cost_id? →regular_cost, receipt_id? →receipt, added_by text, created_at= timestamptz
 
@@ -280,6 +282,8 @@ Made by `pnpm --filter @hereabouts/adapters schema` from `db/migrations`. Do not
 **shipping_estimate**: **roastery_id** →roastery, **up_to_grams** int4, price_cents int4, days_min int2, days_max int2, looked_up_on date
 
 **shop_question**: **id**= uuid, problem_report_id →problem_report, roastery_id →roastery, asked_at= timestamptz, answer_by timestamptz, answer? mixed_up/still_here/was_here/no_answer, note? text, answered_by? text, answered_at? timestamptz
+
+**shop_standing**: **roastery_id** →roastery, standing too_new/good/warned/behind/hidden, since date, stands= with_others/behind/hidden, counted_on date
 
 **staff_invite**: **id**= uuid, roastery_id →roastery, email citext, role owner/manager/staff/accountant, token_hash text, invited_by text, expires_at timestamptz, accepted_at? timestamptz, created_at= timestamptz
 

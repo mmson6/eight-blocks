@@ -1,3 +1,5 @@
+import { leadsElsewhere } from "../shared/leads-elsewhere";
+
 /** What a coffee needs before customers can see it, and what we point out without stopping anyone. */
 export type FlavorFamily = "fruity_bright" | "chocolate_nutty" | "bold_dark";
 
@@ -38,9 +40,6 @@ export function missingToPublish(draft: CoffeeDraft): Missing[] {
   return missing;
 }
 
-const LEADS_ELSEWHERE =
-  /https?:\/\/|www\.|\b[\w-]+\.(com|net|org|coffee|shop|store)\b|@[\w.]{3,}|\(?\d{3}\)?[ .-]\d{3}[ .-]\d{4}/i;
-
 /** Things that are usually a slip. The owner can publish anyway. */
 export function warningsFor(draft: CoffeeDraft, otherPricesPerGram: readonly number[]): Warning[] {
   const warnings: Warning[] = [];
@@ -55,6 +54,6 @@ export function warningsFor(draft: CoffeeDraft, otherPricesPerGram: readonly num
   ) {
     warnings.push("unusual_price");
   }
-  if (LEADS_ELSEWHERE.test(draft.words)) warnings.push("leads_elsewhere");
+  if (leadsElsewhere(draft.words)) warnings.push("leads_elsewhere");
   return warnings;
 }

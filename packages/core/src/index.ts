@@ -30,6 +30,7 @@ export {
 export * from "./directory/near";
 export * from "./directory/opening";
 export * from "./directory/setup-steps";
+export * from "./directory/shop-news";
 export * from "./orders/arrival";
 export * from "./orders/bag";
 export * from "./orders/choices";
@@ -108,6 +109,7 @@ export * from "./problems/handling";
 export * from "./problems/new-bag";
 export * from "./problems/proof";
 export * from "./problems/tips";
+export * from "./quality/scorecard";
 export * from "./regular/rhythm";
 export type { Clock } from "./shared/clock";
 export { atLocal, localTime } from "./shared/local-time";
@@ -188,6 +190,7 @@ export * from "./use-cases/ours/boxes";
 export * from "./use-cases/ours/cities";
 export * from "./use-cases/ours/discount";
 export * from "./use-cases/ours/disputes";
+export { makeOurExcuses } from "./use-cases/ours/excuses";
 export * from "./use-cases/ours/fees";
 export * from "./use-cases/ours/letters";
 export * from "./use-cases/ours/listings";
@@ -210,6 +213,17 @@ export * from "./use-cases/problems/solve";
 export * from "./use-cases/problems/stops";
 export * from "./use-cases/problems/us";
 export {
+  type ExcusedBecause,
+  type ExcusedDay,
+  makeStandings,
+  type OrderToScore,
+  oldestExcuse,
+  type Scorecard,
+  type Standings,
+  type StandingsUseCases,
+  scorecardOf,
+} from "./use-cases/quality/standings";
+export {
   makeQuoteCommission,
   type QuoteCommission,
   type QuoteCommissionDeps,
@@ -230,6 +244,13 @@ export * from "./use-cases/shop/coffees";
 export * from "./use-cases/shop/days";
 export * from "./use-cases/shop/goods";
 export * from "./use-cases/shop/imports";
+export {
+  makeShopWords,
+  type NewsRecord,
+  type NewsWish,
+  type ShopWords,
+  type ShopWordsUseCases,
+} from "./use-cases/shop/news";
 export * from "./use-cases/shop/place";
 export * from "./use-cases/shop/team";
 export * from "./use-cases/talk";

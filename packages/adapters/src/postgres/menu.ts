@@ -193,8 +193,10 @@ export async function loadShops(
     .innerJoin("market as m", "m.id", "r.market_id")
     .leftJoin("listing as l", "l.roastery_id", "r.id")
     .leftJoin("neighborhood as n", "n.id", "l.neighborhood_id")
+    .leftJoin("shop_standing as t", "t.roastery_id", "r.id")
     .where("r.id", "in", ids)
     .select([
+      "t.stands",
       "r.id",
       "r.slug",
       "r.name",
@@ -317,6 +319,7 @@ export async function loadShops(
             daysMin: p.days_min,
             daysMax: p.days_max,
           })),
+        stands: r.stands ?? "with_others",
       },
     ]),
   );

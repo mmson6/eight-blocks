@@ -136,10 +136,19 @@ export function makeShopPages({ database: db, clock, fileUrl }: ReadShopDeps) {
   }
   const placeName = (a: Area | null) => a && { slug: a.slug, name: a.name };
 
-  /** All coffees of a city that can be bought now. */
-  async function menuOf(trx: Scoped, market: Market, from: Place | null): Promise<InList[]> {
-    const menu = await loadMenu(trx, now(), { marketId: market.id });
-    return menu.filter(canBeBought).map((c) => forLists(c, from));
+  /**
+   * All coffees of a city that can be bought now. Those of a shop that broke its promises for three months in a row are only
+   * there for people who know it, and on its own page (`looksAt`; Web 13.3).
+   */
+  async function menuOf(
+    trx: Scoped,
+    { market, from, who, looksAt }: { market: Market; from: Place | null; who: Who; looksAt?: string },
+  ): Promise<InList[]> {
+    const menu = (await loadMenu(trx, now(), { marketId: market.id })).filter(canBeBought);
+    const isHidden = (c: MenuCoffee) => c.shop.stands === "hidden" && c.shop.id !== looksAt;
+    const known =
+      who.kind === "user" && menu.some(isHidden) ? await knownShops(trx, who.userId) : new Set<string>();
+    return menu.filter((c) => !isHidden(c) || known.has(c.shop.id)).map((c) => forLists(c, from));
   }
 
   const photo = (c: MenuCoffee) =>
@@ -348,7 +357,7 @@ export function makeShopPages({ database: db, clock, fileUrl }: ReadShopDeps) {
         const market = await marketOf(trx, q.market);
         const place = await areaOf(trx, market, q.near);
         const from = place?.at ?? null;
-        const menu = await menuOf(trx, market, from);
+        const menu = await menuOf(trx, { market, from, who });
         const today = day(now(), market.timezone);
         const all = (await listingsOf(trx, market)).map((r) => lineOf(r, menu, from));
         const mine = who.kind === "user" ? await knownShops(trx, who.userId) : new Set<string>();
@@ -382,7 +391,7 @@ export function makeShopPages({ database: db, clock, fileUrl }: ReadShopDeps) {
       open(who, async (trx) => {
         const market = await marketOf(trx, q.market);
         const place = await areaOf(trx, market, q.near);
-        const menu = await menuOf(trx, market, place?.at ?? null);
+        const menu = await menuOf(trx, { market, from: place?.at ?? null, who });
         const fits = menu.filter((c) => c.kind === "coffee" && (!q.family || c.taste === q.family));
         return { market: marketName(market), coffees: oneFromEach(fits, 3).map(card), total: fits.length };
       }),
@@ -396,7 +405,7 @@ export function makeShopPages({ database: db, clock, fileUrl }: ReadShopDeps) {
           .select("shipping_regions")
           .where("id", "=", market.id)
           .executeTakeFirstOrThrow();
-        const next = (await menuOf(trx, market, null))
+        const next = (await menuOf(trx, { market, from: null, who: { kind: "visitor" } }))
           .flatMap((c) => {
             const roast = c.kind === "coffee" ? nextRoastOf(c) : null;
             return roast ? [{ c, roast }] : [];
@@ -496,7 +505,7 @@ export function makeShopPages({ database: db, clock, fileUrl }: ReadShopDeps) {
       open(who, async (trx) => {
         const market = await marketOf(trx, q.market);
         const place = await areaOf(trx, market, q.near);
-        const menu = await menuOf(trx, market, place?.at ?? null);
+        const menu = await menuOf(trx, { market, from: place?.at ?? null, who });
         const kept = menu.filter(
           (c) =>
             (!q.taste || c.taste === q.taste) &&
@@ -547,7 +556,7 @@ export function makeShopPages({ database: db, clock, fileUrl }: ReadShopDeps) {
         const c = forLists(menuCoffee, from);
         const { shop } = c;
         const today = day(now(), shop.timeZone);
-        const menu = await menuOf(trx, market, from);
+        const menu = await menuOf(trx, { market, from, who, looksAt: shop.id });
         const others = inOrder(menu.filter((x) => x.id !== c.id));
         const here = others.filter((x) => x.shop.id === shop.id);
 
@@ -677,7 +686,7 @@ export function makeShopPages({ database: db, clock, fileUrl }: ReadShopDeps) {
         const market = await marketOf(trx, q.market);
         const place = await areaOf(trx, market, q.near);
         const from = place?.at ?? null;
-        const menu = await menuOf(trx, market, from);
+        const menu = await menuOf(trx, { market, from, who });
         const all = (await listingsOf(trx, market)).map((r) => lineOf(r, menu, from));
         const words = plain(q.q ?? "")
           .split(" ")
@@ -754,7 +763,12 @@ export function makeShopPages({ database: db, clock, fileUrl }: ReadShopDeps) {
         const market = await marketOf(trx, l.market_slug);
         const place = await areaOf(trx, market, near);
         const from = place?.at ?? null;
-        const menu = await menuOf(trx, market, from);
+        const menu = await menuOf(trx, {
+          market,
+          from,
+          who,
+          ...(l.roastery_id ? { looksAt: l.roastery_id } : {}),
+        });
         const joined = l.roastery_id !== null && ["active", "paused"].includes(l.roastery_status ?? "");
         const shop =
           joined && l.roastery_id
@@ -846,7 +860,7 @@ export function makeShopPages({ database: db, clock, fileUrl }: ReadShopDeps) {
         const market = await marketOf(trx, marketSlug);
         const area = await areaOf(trx, market, slug);
         if (!area) throw new NotFound("area");
-        const menu = await menuOf(trx, market, area.at);
+        const menu = await menuOf(trx, { market, from: area.at, who });
         const lines = (await listingsOf(trx, market)).map((r) => lineOf(r, menu, area.at));
         // In the neighborhood, or next to it.
         const here = inRoasterOrder(
@@ -947,7 +961,7 @@ export function makeShopPages({ database: db, clock, fileUrl }: ReadShopDeps) {
         const market = await marketOf(trx, q.market);
         const place = await areaOf(trx, market, q.near);
         const from = place?.at ?? null;
-        const menu = await menuOf(trx, market, from);
+        const menu = await menuOf(trx, { market, from, who });
         const lines = inRoasterOrder(
           (await listingsOf(trx, market)).map((r) => lineOf(r, menu, from)),
           from,

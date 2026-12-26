@@ -4,6 +4,7 @@ import { writeBooks, writeCosts, writePastOrders } from "@hereabouts/backend/tes
 import type { BoxNews, CostKind, Member, ProblemKind, ShopReason } from "@hereabouts/core";
 import { cents, plainDate } from "@hereabouts/core";
 import { roastList, shopifyOrders, squareItems } from "@hereabouts/core/testing";
+import { sql } from "kysely";
 import { Given } from "./given";
 
 /** What shops, the mail and we ourselves did before a test begins. The same use cases as behind the buttons. */
@@ -287,6 +288,100 @@ export class GivenShop extends Given {
     if (status === "shipped") return {};
     await this.clock({ days: 3, minutes: -120 });
     await this.box({ number, what: "delivered", note: "Left at the front door" });
+    return {};
+  }
+
+  /**
+   * Orders of the past, picked up and paid for so many days ago, so that a list of customers or a scorecard has something to
+   * count (Web 13.1, 13.3). They stand in no books, and nobody got an email. `late`: ready one day later than promised.
+   * `cancelled`: the shop could not make them. `wrong`: the grind was wrong, and the shop pays.
+   */
+  async pastOrders({
+    shop,
+    coffee,
+    daysAgo,
+    count = 1,
+    late = 0,
+    cancelled = 0,
+    wrong = 0,
+    email,
+    name = "Rae Lind",
+    cameFrom = "platform",
+  }: {
+    shop: string;
+    coffee: string;
+    daysAgo: number;
+    count?: number;
+    late?: number;
+    cancelled?: number;
+    wrong?: number;
+    /** One person for all of them. Without it each has another one. */
+    email?: string;
+    name?: string;
+    cameFrom?: "platform" | "roastery_qr" | "roastery_link" | "roastery_list";
+  }) {
+    const { world, outside } = this.deps;
+    const at = new Date(outside.clock.now().getTime() - daysAgo * 86_400_000);
+    await world.run(sql`
+      with s as (
+        select r.id as shop, v.id as variant, p.name, v.size_label, v.price_cents, r.timezone
+        from roastery r join product p on p.roastery_id = r.id and p.slug = ${coffee}
+        join lateral (select * from product_variant v where v.product_id = p.id order by v.grams limit 1) v on true
+        where r.slug = ${shop}
+      ),
+      n as (
+        select i, gen_random_uuid() as checkout, gen_random_uuid() as id, gen_random_uuid() as report
+        from generate_series(1, ${count}::int) i
+      ),
+      paid as (
+        insert into checkout (id, guest_email, status, total_cents, paid_at, created_at)
+        select n.checkout, coalesce(${email ?? null}, 'past' || n.i || '-' || left(n.id::text, 8) || '@example.com'),
+          'paid', s.price_cents, ${at}, ${at} from n, s returning id, number
+      ),
+      -- Placed at noon the day before, and set aside in the evening of the promised day.
+      made as (
+        insert into orders (id, checkout_id, roastery_id, number, status, fulfillment, subtotal_cents, total_cents, acquisition,
+          order_seq, fee_bps, fee_cents, fee_snapshot, pickup_name, placed_at, created_at, leaves_on, ready_at, fulfilled_at)
+        select n.id, n.checkout, s.shop, 'HB-' || p.number, case when n.i > ${count - cancelled}::int then 'refunded' else 'fulfilled' end,
+          'pickup', s.price_cents, s.price_cents, ${cameFrom === "platform" ? "platform" : "roastery"}, 'repeat', 0, 0, '{}',
+          ${name}, ${at}, ${at}, null,
+          case when n.i > ${count - cancelled}::int then null
+               else ${at}::timestamptz + (case when n.i <= ${late}::int then 49 else 1 end) * interval '1 hour' end,
+          case when n.i > ${count - cancelled}::int then null else ${at}::timestamptz + interval '50 hours' end
+        from n join paid p on p.id = n.checkout, s returning id
+      ),
+      items as (
+        insert into order_item (order_id, product_variant_id, name_snapshot, size_snapshot, unit_price_cents, quantity)
+        select n.id, s.variant, s.name, s.size_label, s.price_cents, 1 from n join made on made.id = n.id, s
+      ),
+      gone as (
+        insert into refund (order_id, amount_cents, reason, status, statement_by, created_by, created_at, undoes_sale, coffee_cents)
+        select n.id, s.price_cents, 'cannot_make', 'arrived', ${at}::date + 10, 'rule', ${at}, true, s.price_cents
+        from n join made on made.id = n.id, s where n.i > ${count - cancelled}::int
+      )
+      insert into problem_report (id, order_id, reason, wants, amount_cents, status, cost_on, decided_by, decided_at, created_at)
+      select n.report, n.id, 'wrong_grind', 'refund', s.price_cents, 'approved', 'roastery', 'rule', ${at}, ${at}
+      from n join made on made.id = n.id, s where n.i > ${count - cancelled - wrong}::int and n.i <= ${count - cancelled}::int`);
+    if (email && cameFrom !== "platform")
+      await world.run(sql`
+        insert into customer_roastery_link (roastery_id, email, source, first_touch_at)
+        select id, ${email}, ${cameFrom}, ${at} from roastery where slug = ${shop}
+        on conflict do nothing`);
+    return {};
+  }
+
+  /** Other shops of the same city that opened a while ago. They sell nothing. */
+  async otherShops({ count }: { count: number }) {
+    await this.deps.world.run(sql`
+      with made as (
+        insert into roastery (slug, name, status, timezone, market_id)
+        select 'other-shop-' || i, 'Other Shop ' || i, 'offboarded', m.timezone, m.id
+        from generate_series(1, ${count}::int) i, (select * from market order by created_at limit 1) m
+        returning id
+      )
+      insert into roastery_fee_assignment (roastery_id, fee_plan_id, starts_at)
+      select made.id, p.id, ${new Date(this.deps.outside.clock.now().getTime() - 200 * 86_400_000)}
+      from made, (select id from fee_plan where code = 'standard' order by starts_at limit 1) p`);
     return {};
   }
 

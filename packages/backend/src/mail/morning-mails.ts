@@ -124,6 +124,47 @@ const coffeeNews: WriteMail = async (context, about) => {
   ];
 };
 
+/** A few words of a shop to its followers (Web 13.2), or to whoever writes them, as a test. */
+const shopWords: WriteMail = async (context, about) => {
+  const { trx, now, photo } = context;
+  const news = about.newsId
+    ? await trx
+        .selectFrom("announcement")
+        .select(["id", "roastery_id", "about", "product_id", "body"])
+        .where("id", "=", about.newsId)
+        .executeTakeFirst()
+    : {
+        id: `test:${about.test}`,
+        roastery_id: about.roasteryId ?? "",
+        about: (about.about ?? "new_coffee") as keyof typeof w.NEWS_ABOUT,
+        product_id: about.coffeeId || null,
+        body: about.body ?? "",
+      };
+  const shop = news && (await loadShops(trx, now, [news.roastery_id])).get(news.roastery_id);
+  if (!news || !shop?.takesOrders) return [];
+  const [coffee] = news.product_id ? await loadMenu(trx, now, { productIds: [news.product_id] }) : [];
+  if (news.product_id && !(coffee && canBeBought(coffee))) return [];
+  const isTest = about.newsId === undefined;
+  return [
+    {
+      to: about.to ?? "",
+      key: `shop_words:${news.id}`,
+      timeZone: shop.timeZone,
+      ...(isTest
+        ? { atOnce: true as const }
+        : { stop: { topic: "new_coffee" as const, roasteryId: shop.id } }),
+      mail: mails.shopWords({
+        shop: shop.name,
+        about: news.about,
+        body: news.body,
+        coffee: coffee ? { name: coffee.name, photo: photo(coffee.photos[0]?.key ?? null) } : null,
+        url: coffee ? coffeeUrl(context, coffee) : shopUrl(context, shop),
+        isTest,
+      }),
+    },
+  ];
+};
+
 /** 5.9 for somebody who wants to hear about every new roaster. Whoever had asked for this one got it on the day. */
 const roasterNearYou: WriteMail = async (context, about) => {
   const { trx, now, clock, secrets } = context;
@@ -236,6 +277,7 @@ const wasItAllRight: WriteMail = async (context, about) => {
 export const morningMails = {
   roast_day: roastDay,
   coffee_news: coffeeNews,
+  shop_words: shopWords,
   roaster_near_you: roasterNearYou,
   buy_it_again: buyItAgain,
   was_it_all_right: wasItAllRight,

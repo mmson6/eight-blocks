@@ -318,6 +318,10 @@ export function didWhat({ what, before, after }: LogLineLike): string {
       return a.removed
         ? `${monthDay(text(a.removed))} has mail after all`
         : `${count(Array.isArray(a.days) ? a.days.length : 0, "day")} without mail typed in`;
+    case "day_excused":
+      return `${monthDay(text(a.day))} counts for no scorecard, ${a.why === "storm" ? "a storm" : "our servers were down"}`;
+    case "day_counts":
+      return `${monthDay(text(b.day))} counts for the scorecards again`;
     case "switch":
       if (a.words) return `now says “${text(a.words)}”`;
       if (a.version) return `now ${text(a.version)}`;

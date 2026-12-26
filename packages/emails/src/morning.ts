@@ -114,3 +114,27 @@ export function coffeeNews(d: { readonly today: string; readonly coffees: readon
         : `You follow ${w.list(followed)}.`,
   };
 }
+
+/** A few words of a shop to its followers (Web 13.2). It looks like 5.18, and carries the name of the shop. */
+export function shopWords(d: {
+  readonly shop: string;
+  readonly about: keyof typeof w.NEWS_ABOUT;
+  readonly body: string;
+  readonly coffee: { readonly name: string; readonly photo: string | null } | null;
+  readonly url: string;
+  /** Only to whoever wrote it. */
+  readonly isTest: boolean;
+}): Mail {
+  const title = w.newsTitle(d.about, d.shop);
+  return {
+    subject: d.isTest ? `Test: ${title}` : title,
+    from: `${d.shop} via Hereabouts`,
+    blocks: [
+      { title: `${title}.` },
+      ...(d.coffee?.photo ? [{ photo: d.coffee.photo, alt: d.coffee.name }] : []),
+      { text: d.body },
+      { button: "See it", to: d.url },
+    ],
+    why: d.isTest ? "You asked for a test. Nobody else got it." : `You follow ${d.shop}.`,
+  };
+}

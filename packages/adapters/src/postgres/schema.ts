@@ -75,8 +75,10 @@ export interface AnnouncementTable {
   product_id: string | null;
   body: string;
   written_by: string;
-  sent_at: Generated<Date>;
-  sent_to: number | null;
+  sent_at: Date;
+  sent_to: Generated<number>;
+  goes_out_on: PlainDate;
+  went_out_at: Date | null;
 }
 
 export interface AuditLogTable {
@@ -471,6 +473,14 @@ export interface EmailOffTable {
     | "everything";
   roastery_id: string | null;
   off_at: Generated<Date>;
+}
+
+export interface ExcusedDayTable {
+  market_id: string;
+  day: PlainDate;
+  why: "storm" | "outage";
+  added_by: string;
+  added_at: Date;
 }
 
 export interface ExpenseTable {
@@ -1990,6 +2000,14 @@ export interface ShopQuestionTable {
   answered_at: Date | null;
 }
 
+export interface ShopStandingTable {
+  roastery_id: string;
+  standing: "too_new" | "good" | "warned" | "behind" | "hidden";
+  since: PlainDate;
+  stands: Generated<"with_others" | "behind" | "hidden">;
+  counted_on: PlainDate;
+}
+
 export interface StaffInviteTable {
   id: Generated<string>;
   roastery_id: string;
@@ -2349,6 +2367,7 @@ export interface DB {
   email_change: EmailChangeTable;
   email_follow: EmailFollowTable;
   email_off: EmailOffTable;
+  excused_day: ExcusedDayTable;
   expense: ExpenseTable;
   feature_interest: FeatureInterestTable;
   fee_plan: FeePlanTable;
@@ -2447,6 +2466,7 @@ export interface DB {
   shipment: ShipmentTable;
   shipping_estimate: ShippingEstimateTable;
   shop_question: ShopQuestionTable;
+  shop_standing: ShopStandingTable;
   staff_invite: StaffInviteTable;
   store_change: StoreChangeTable;
   store_link: StoreLinkTable;

@@ -62,6 +62,8 @@ export type OurAct =
   | "city_opened"
   | "tax_rate"
   | "holidays"
+  | "day_excused"
+  | "day_counts"
   | "switch"
   | "books_settled"
   | "terms_change"

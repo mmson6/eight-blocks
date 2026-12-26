@@ -4,6 +4,7 @@ import {
   type Clock,
   type DisputeFacts,
   disputeCosts,
+  type ExcusedBecause,
   HANDLING,
   localTime,
   moneyFor,
@@ -12,11 +13,14 @@ import {
   newBagFor,
   type OrderRecord,
   OUR_TIME_ZONE,
+  oldestExcuse,
   type PlainDate,
   type ProblemKind,
   type ReportStatus,
   reportAndOrder,
   type Secrets,
+  type Standing,
+  type Stands,
   strengthOf,
 } from "@hereabouts/core";
 import { type RawBuilder, sql } from "kysely";
@@ -439,18 +443,35 @@ export function makeOursProblemPages({ database, clock, secrets }: OursPageDeps)
             problems: number;
             mostly: ProblemKind | null;
             tasteRefunds: number;
+            standing: Standing | null;
+            since: PlainDate | null;
+            stands: Stands | null;
           }>`
             select r.slug, r.name,
               (select count(*)::int from orders o where o.roastery_id = r.id and ${real}
                  and ${inMonth(sql`o.placed_at`)}) as orders,
               count(x.id)::int as problems, mode() within group (order by x.reason) as mostly,
-              (count(x.id) filter (where x.reason = 'not_my_taste' and x.status = 'approved'))::int as "tasteRefunds"
+              (count(x.id) filter (where x.reason = 'not_my_taste' and x.status = 'approved'))::int as "tasteRefunds",
+              t.standing, t.since, t.stands
             from roastery r
+            left join shop_standing t on t.roastery_id = r.id
             left join (problem_report x join orders xo on xo.id = x.order_id and not xo.is_test)
               on xo.roastery_id = r.id and ${problems} and ${inMonth(sql`x.created_at`)}
             where r.status in ('active', 'paused')
-            group by r.id order by problems desc, r.name`,
+            group by r.id, t.roastery_id order by problems desc, r.name`,
         );
+        const excused = await rowsOf(
+          trx,
+          sql<{ city: string; day: PlainDate; why: ExcusedBecause }>`
+            select m.slug as city, e.day, e.why from excused_day e join market m on m.id = e.market_id
+            where e.day >= ${oldestExcuse(addDays(until, 1))} order by e.day desc, m.slug`,
+        );
+        const cities = await trx
+          .selectFrom("market")
+          .select(["slug", "name"])
+          .where("status", "=", "live")
+          .orderBy("created_at")
+          .execute();
         const by = (who: (p: Payer | null) => boolean) => paid.filter((p) => who(p.pays));
         const total = (rows: typeof paid) => rows.reduce((n, p) => n + p.cents, 0);
         /** The two kinds that cost most. */
@@ -484,6 +505,8 @@ export function makeOursProblemPages({ database, clock, secrets }: OursPageDeps)
           },
           kinds: [...kinds].map(([kind, count]) => ({ kind, count })).sort((a, b) => b.count - a.count),
           shops,
+          cities,
+          excused,
           rateFrom: RATE_FROM,
         };
       }),

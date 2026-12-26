@@ -5,8 +5,10 @@ import {
   boxClaimAnswered,
   boxClaimSent,
   closeOurStop,
+  countDayAgain,
   decideReport,
   done,
+  excuseDay,
   getOurProblem,
   getOurQuality,
   getOurStop,
@@ -20,6 +22,7 @@ import {
   stopForReport,
   tellAboutStop,
 } from "@hereabouts/contracts";
+import { plainDate } from "@hereabouts/core";
 import type { Open } from "../open";
 import { iso, isoOrNull, photoOf } from "../views";
 import { oneOfUs } from "./ours-day";
@@ -175,8 +178,20 @@ export function oursProblemRoutes(open: Open, app: App) {
       paid: q.paid,
       kinds: q.kinds,
       shops: q.shops,
+      cities: q.cities,
+      excused: q.excused,
       rateFrom: q.rateFrom,
     };
+  });
+  open(excuseDay, async (call) => {
+    const { city, day } = call.params;
+    await app.ourExcuses.excuse(oneOfUs(call), { city, day: plainDate(day), ...call.body });
+    return done;
+  });
+  open(countDayAgain, async (call) => {
+    const { city, day } = call.params;
+    await app.ourExcuses.countAgain(oneOfUs(call), { city, day: plainDate(day) });
+    return done;
   });
 
   // ---- A roast that nobody should drink -------------------------------------------------------------

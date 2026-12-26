@@ -7,6 +7,7 @@ import { grouped } from "../../shared/grouped";
 import { localTime } from "../../shared/local-time";
 import { addDays, type PlainDate } from "../../shared/plain-date";
 import { canBeBought, forLists, type MenuCoffee, nextRoastOf } from "../menu";
+import { hearsNews, type NewsRecord, stopCounts } from "../shop/news";
 import type { Tx } from "../tx";
 import { onceADay, type TellingDeps } from "./once-a-day";
 
@@ -107,7 +108,8 @@ export function makeTellPeopleInTheMorning(deps: MorningDeps) {
   const hashOf = (email: string): string => deps.secrets.fingerprint(email.toLowerCase());
   return (): Promise<number> =>
     onceADay(deps, "morning", HOURS, async ({ tx, marketId, day, now }) => {
-      const chosen = oneADay(await everything(tx, marketId, day, now, hashOf), now);
+      const words = await tx.shopWords.toTell(marketId, addDays(day, 1 - FRESH_DAYS), day);
+      const chosen = oneADay(await everything(tx, { marketId, today: day, now, words }, hashOf), now);
       for (const { mail } of chosen)
         await tx.outbox.add({ kind: "email", email: mail.email, about: mail.about });
       await tx.telling.remember(
@@ -117,6 +119,11 @@ export function makeTellPeopleInTheMorning(deps: MorningDeps) {
         chosen.flatMap((n) => n.waits ?? []),
         now,
       );
+      for (const n of words) {
+        const people = chosen.filter((c) => c.kind === "shop_words" && c.mail.about.newsId === n.id).length;
+        // Also when nobody hears it: it was said, and cannot be taken back any more.
+        await tx.shopWords.wentOut(n.id, people, now);
+      }
       return chosen.length;
     });
 }
@@ -142,18 +149,24 @@ async function bookOf(tx: Tx, emails: readonly string[], hashOf: (email: string)
         .sort()
         .at(-1) ?? null,
     wants: (email, topic, shopId) =>
-      !(stops.get(hashOf(email)) ?? []).some(
-        (s) => s.topic === "everything" || (s.topic === topic && (s.shopId === null || s.shopId === shopId)),
-      ),
+      !(stops.get(hashOf(email)) ?? []).some((s) => stopCounts(s, topic, shopId)),
   };
 }
 
 /** All that anybody in this city could hear today. */
 async function everything(
   tx: Tx,
-  marketId: string,
-  today: PlainDate,
-  now: Date,
+  {
+    marketId,
+    today,
+    now,
+    words,
+  }: {
+    readonly marketId: string;
+    readonly today: PlainDate;
+    readonly now: Date;
+    readonly words: readonly NewsRecord[];
+  },
   hashOf: (email: string) => string,
 ): Promise<Told[]> {
   const { telling } = tx;
@@ -172,6 +185,7 @@ async function everything(
   );
   return [
     ...roastNews({ menu, followers, roastDays: await telling.roastDays(marketId), today, book }),
+    ...shopWords({ words, menu, followers, book }),
     ...coffeeNews({
       menu,
       followers,
@@ -251,6 +265,33 @@ function roastNews(o: {
     ];
   });
 }
+
+/** What a shop wrote to its followers (Web 13.2). It says it about its coffee, so we do not say the same again. */
+const shopWords = (o: {
+  readonly words: readonly NewsRecord[];
+  readonly menu: readonly MenuCoffee[];
+  readonly followers: readonly Follower[];
+  readonly book: Book;
+}): Told[] =>
+  o.words.flatMap((n) => {
+    const coffee = o.menu.find((c) => c.id === n.coffeeId);
+    // Sold out since it was written.
+    if (n.coffeeId && !coffee) return [];
+    return hearsNews(o.followers, n.shopId, (email, topic, shopId) => !o.book.wants(email, topic, shopId))
+      .filter((email) => !o.book.knows(email, `news:${n.id}`))
+      .map(
+        (email): Told => ({
+          email,
+          kind: "shop_words",
+          until: (coffee && nextRoastOf(coffee)?.orderBy) ?? null,
+          mail: { email: "shop_words", about: { to: email, newsId: n.id } },
+          told: [
+            { about: `news:${n.id}`, shopId: n.shopId },
+            ...(coffee ? [{ about: `coffee:${coffee.id}`, shopId: n.shopId }] : []),
+          ],
+        }),
+      );
+  });
 
 /** A coffee they waited for, one they had searched for, or a new one at a roaster they follow (Web 5.18). */
 function coffeeNews(o: {

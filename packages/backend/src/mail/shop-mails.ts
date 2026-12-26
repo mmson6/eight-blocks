@@ -1,5 +1,15 @@
-import { ownStoreStore, shopPeople } from "@hereabouts/adapters";
-import { addDays, KEEP_AFTER_HOLD_DAYS, localTime, payoutDay, type StoreDifference } from "@hereabouts/core";
+import { makeTx, ownStoreStore, shopPeople } from "@hereabouts/adapters";
+import {
+  ALL_GOALS,
+  addDays,
+  GOALS,
+  KEEP_AFTER_HOLD_DAYS,
+  localTime,
+  payoutDay,
+  type StoreDifference,
+  SYSTEM,
+  scorecardOf,
+} from "@hereabouts/core";
 import * as mails from "@hereabouts/emails";
 import * as w from "@hereabouts/words";
 import type { MailContext, WriteMail } from "./mail-room";
@@ -301,6 +311,42 @@ const storeChanged: WriteMail = async (context, about) => {
   }));
 };
 
+/** The scorecard changed something last night (Web 13.3). */
+const scorecard: WriteMail = async (context, about) => {
+  const { trx, now, clock, secrets } = context;
+  const id = about.roasteryId ?? "";
+  const { saved, card } = await scorecardOf(makeTx(trx, SYSTEM, clock, secrets), id, now);
+  const what = about.what as Parameters<typeof mails.scorecard>[0]["what"];
+  // It is good again before anybody read it.
+  if (what !== "back" && (!saved || saved.standing === "good" || saved.standing === "too_new")) return [];
+  const { goals, answerMinutes } = card.score;
+  const rows = {
+    on_time: { you: w.percent(goals.on_time.bps ?? 0), goal: w.orMore(GOALS.on_time.atLeast) },
+    cancelled: { you: w.percent(goals.cancelled.bps ?? 0), goal: w.orLess(GOALS.cancelled.atMost) },
+    mistakes: { you: w.percent(goals.mistakes.bps ?? 0), goal: w.orLess(GOALS.mistakes.atMost) },
+    answers: {
+      you: `in time ${w.percent(goals.answers.bps ?? 0)}${answerMinutes === null ? "" : `, mostly after ${w.answeredIn(answerMinutes)}`}`,
+      goal: w.orMore(GOALS.answers.atLeast),
+    },
+  };
+  const shop = await trx
+    .selectFrom("roastery")
+    .select(["slug", "timezone"])
+    .where("id", "=", id)
+    .executeTakeFirstOrThrow();
+  const people = await shopPeople(trx, id, null, TEAM);
+  return people.map((p) => ({
+    to: p.email,
+    key: `scorecard:${id}:${what}:${about.day}`,
+    timeZone: shop.timezone,
+    mail: mails.scorecard({
+      what,
+      missed: ALL_GOALS.filter((g) => !goals[g].met).map((g) => ({ name: w.GOALS[g], ...rows[g] })),
+      url: shopUrl(context, shop.slug, "/scorecard"),
+    }),
+  }));
+};
+
 export const shopMails = {
   store_changed: storeChanged,
   orders_paused: ordersPaused,
@@ -310,4 +356,5 @@ export const shopMails = {
   nobody_came: nobodyCame,
   did_you_roast: didYouRoast,
   before_roast: beforeRoast,
+  scorecard,
 } satisfies Record<string, WriteMail>;

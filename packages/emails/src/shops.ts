@@ -330,3 +330,51 @@ export function pageRemoved(d: { readonly shop: string }): Mail {
     ],
   };
 }
+
+/** How a shop stands has changed (Web 13.3). `missed`: "Orders you cancelled: 4.1%, the goal is 2.5% or less". */
+export function scorecard(d: {
+  readonly what: "warned" | "behind" | "hidden" | "back";
+  readonly missed: readonly { readonly name: string; readonly you: string; readonly goal: string }[];
+  readonly url: string;
+}): Mail {
+  const numbers = d.missed.map((m) => `${m.name}: ${m.you}. The goal is ${m.goal}.`);
+  const says = {
+    warned: {
+      subject: "One goal of your scorecard is missed",
+      title: "One goal is missed.",
+      text: "Nothing changes now. If it is still so in a month, your coffees stand behind the others in our lists until the number is back.",
+    },
+    behind: {
+      subject: "Your coffees stand behind the others for now",
+      title: "Your coffees stand behind the others for now.",
+      text: "Two months in a row a goal was missed. Everybody can still find and buy your coffees. As soon as the last 30 days meet every goal, they stand where they were, by themselves.",
+    },
+    hidden: {
+      subject: "New customers do not see your coffees for now",
+      title: "New customers do not see your coffees for now.",
+      text: "Three months in a row a goal was missed. Whoever has bought from you or follows you still sees everything, and your own page and your code work as always. As soon as the last 30 days meet every goal, everybody sees them again, by themselves.",
+    },
+    back: {
+      subject: "Your coffees stand with the others again",
+      title: "Your coffees stand with the others again.",
+      text: "The last 30 days are fine. You have nothing to do.",
+    },
+  }[d.what];
+  return {
+    subject: says.subject,
+    blocks: [
+      { title: says.title },
+      ...(d.what === "back" ? [] : numbers.map((text) => ({ text }))),
+      { text: says.text },
+      { button: "See your scorecard", to: d.url },
+      ...(d.what === "back"
+        ? []
+        : [
+            {
+              small:
+                "Did something happen that these numbers do not know? Answer this email, and one of us looks.",
+            },
+          ]),
+    ],
+  };
+}

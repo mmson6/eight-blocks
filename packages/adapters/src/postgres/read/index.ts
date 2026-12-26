@@ -2,6 +2,7 @@ import type { Clock, Secrets, Who } from "@hereabouts/core";
 import type { Database } from "../database";
 import { readCopy, readMe, readSignIns } from "./account";
 import { readCheckout } from "./checkout";
+import { makeCustomerPages } from "./customers";
 import { makeJoiningPages } from "./joining";
 import { makeMoneyPages } from "./money";
 import { makeNumbersPages } from "./numbers";
@@ -48,6 +49,7 @@ export function makePages({ database, clock, secrets, config }: PageDeps) {
     problems: makeWorkProblemPages({ database, clock, secrets }),
     shelf: makeShelfPages({ database, clock, secrets }),
     shopTools: makeShopToolPages({ database, clock, secrets }),
+    customers: makeCustomerPages({ database, clock }),
     team: makeTeamPages({ database, clock, secrets }),
     money: makeMoneyPages({ database, clock, secrets }),
     joining: makeJoiningPages({ database, clock, secrets }),

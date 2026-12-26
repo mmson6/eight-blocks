@@ -64,6 +64,8 @@ export const JOBS: readonly JobSpec[] = [
       await app.tidyUp();
     },
   },
+  // After midnight everywhere here, so yesterday is over.
+  { name: "how_shops_stand", next: dailyAt(9, 5), run: (app) => app.standings.nightly() },
   { name: "what_a_box_costs", next: dailyAt(8, 10), run: (app) => app.postagePrices.weekly() },
   { name: "what_we_have_to_do", next: dailyAt(14, 20), run: (app) => app.remindUs() },
   { name: "roasts_ahead", next: dailyAt(8, 40), run: (app) => app.openRoastsAhead() },

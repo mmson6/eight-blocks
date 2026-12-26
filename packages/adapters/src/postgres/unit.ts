@@ -35,8 +35,10 @@ import { regularStore } from "./stores/regulars";
 import { roastStore } from "./stores/roasts";
 import { noticeStore, setupStore } from "./stores/setups";
 import { shopNewsStore } from "./stores/shop-news";
+import { shopWordStore } from "./stores/shop-words";
 import { shoppingStore } from "./stores/shopping";
 import { shopStore, testOrderStore } from "./stores/shops";
+import { standingStore } from "./stores/standings";
 import { talkStore, uploadStore } from "./stores/talks";
 import { teamStore } from "./stores/team";
 import { tellingStore } from "./stores/telling";
@@ -76,6 +78,7 @@ export function makeTx(trx: Scoped, who: Who, clock: Clock, secrets: Secrets): T
     tests: testOrderStore(trx, who, secrets),
     points: pointsStore(trx),
     regulars: regularStore(trx),
+    standings: standingStore(trx, now),
     refunds: refundStore(trx),
     postage: postageStore(trx),
     roasts: roastStore(trx, now),
@@ -88,6 +91,7 @@ export function makeTx(trx: Scoped, who: Who, clock: Clock, secrets: Secrets): T
     asks: askStore(trx),
     telling: tellingStore(trx, now),
     shopNews: shopNewsStore(trx),
+    shopWords: shopWordStore(trx),
     guests: guestStore(trx),
     accounts: accountStore(trx),
     catalog: catalogStore(trx),

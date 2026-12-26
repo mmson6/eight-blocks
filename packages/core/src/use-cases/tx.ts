@@ -54,11 +54,13 @@ import type { PricedOrder, ShopWish } from "./price-bag";
 import type { NewReport, ReportRecord, ReportStatus } from "./problems/report";
 import type { ShopAnswer } from "./problems/shop-side";
 import type { NewStop, StopRecord } from "./problems/stops";
+import type { Standings } from "./quality/standings";
 import type { Regulars } from "./regular/book";
 import type { Catalog } from "./shop/coffees";
 import type { Days } from "./shop/days";
 import type { Goods } from "./shop/goods";
 import type { Imports, OwnStores } from "./shop/imports";
+import type { ShopWords } from "./shop/news";
 import type { Places } from "./shop/place";
 import type { Team } from "./shop/team";
 import type { Talks } from "./talk";
@@ -98,6 +100,8 @@ export interface Tx {
   readonly telling: Telling;
   /** What shops hear by itself besides their orders. */
   readonly shopNews: ShopNews;
+  /** A few words of a shop to its followers (Web 13.2). */
+  readonly shopWords: ShopWords;
   readonly guests: Guests;
   /** A person with an account: name, addresses, emails, and leaving (`use-cases/account`). */
   readonly accounts: Accounts;
@@ -118,6 +122,8 @@ export interface Tx {
   readonly postagePrices: PostagePrices;
   readonly reminders: Reminders;
   readonly tidying: Tidying;
+  /** How well each shop keeps its promises, and where it stands (`use-cases/quality`). */
+  readonly standings: Standings;
   /** From a page to a shop, and away again (`use-cases/joining`). */
   readonly claims: Claims;
   readonly setups: Setups;

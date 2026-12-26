@@ -1,5 +1,6 @@
 import { z } from "zod";
 import { Cents, Day, Done, HowToGet, Moment, Photo } from "./common";
+import { Standing, Stands } from "./customers";
 import { endpoint } from "./endpoint";
 import { ProblemKind, ReportStatus } from "./orders";
 
@@ -312,6 +313,28 @@ export const putDisputeOn = endpoint({
 
 // ---- The whole picture --------------------------------------------------------------------------------
 
+const ExcusedBecause = z.enum(["storm", "outage"]);
+const excusedDay = z.object({ city: z.string(), day: Day });
+export const excuseDay = endpoint({
+  id: "excuseDay",
+  method: "PUT",
+  path: "/v1/admin/quality/excused/:city/:day",
+  door: "us",
+  what: "A storm, or our servers were down: what was promised for this day counts for no shop of the city.",
+  params: excusedDay,
+  body: z.object({ why: ExcusedBecause, because: z.string().trim().min(3).max(500) }),
+  answer: Done,
+});
+export const countDayAgain = endpoint({
+  id: "countDayAgain",
+  method: "DELETE",
+  path: "/v1/admin/quality/excused/:city/:day",
+  door: "us",
+  what: "This day counts after all.",
+  params: excusedDay,
+  answer: Done,
+});
+
 export const getOurQuality = endpoint({
   id: "getOurQuality",
   method: "GET",
@@ -349,8 +372,15 @@ export const getOurQuality = endpoint({
         problems: z.number(),
         mostly: ProblemKind.nullable(),
         tasteRefunds: z.number(),
+        /** Its scorecard, as of last night (13.3). Null: it was never counted. */
+        standing: Standing.nullable(),
+        since: Day.nullable(),
+        stands: Stands.nullable(),
       }),
     ),
+    cities: z.array(z.object({ slug: z.string(), name: z.string() })),
+    /** Days that count for no scorecard. */
+    excused: z.array(z.object({ city: z.string(), day: Day, why: ExcusedBecause })),
     /** Under this many orders a rate says nothing. */
     rateFrom: z.number(),
   }),

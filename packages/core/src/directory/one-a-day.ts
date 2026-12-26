@@ -4,7 +4,7 @@
 /** What somebody could hear this morning. */
 export interface News {
   readonly email: string;
-  readonly kind: "roasts" | "coffees" | "opened" | "again" | "all_right";
+  readonly kind: "roasts" | "shop_words" | "coffees" | "opened" | "again" | "all_right";
   /** After this moment nobody can do anything with it. null: it can wait. */
   readonly until: Date | null;
 }
@@ -12,10 +12,12 @@ export interface News {
 /** Of two without a date, or with the same: what they asked for before what we ask of them. */
 const ORDER: Readonly<Record<News["kind"], number>> = {
   roasts: 0,
-  coffees: 1,
-  opened: 2,
-  all_right: 3,
-  again: 4,
+  // What a shop wrote itself, before what we say by ourselves about the same coffee.
+  shop_words: 1,
+  coffees: 2,
+  opened: 3,
+  all_right: 4,
+  again: 5,
 };
 
 const first = (a: News, b: News): number =>

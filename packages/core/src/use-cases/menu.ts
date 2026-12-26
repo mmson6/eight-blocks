@@ -7,6 +7,7 @@ import type { OnSale, OpenRoast } from "../orders/bag";
 import type { OpenDays } from "../orders/hold";
 import type { Address } from "../ports/shipping-labels";
 import type { TaxFiler } from "../pricing/order-tax";
+import type { Stands } from "../quality/scorecard";
 import type { Cents } from "../shared/money";
 import { addDays, type PlainDate } from "../shared/plain-date";
 
@@ -38,6 +39,8 @@ export interface MenuShop {
   readonly daysOff: readonly PlainDate[];
   /** What a box costs to the middle of the market, by weight, the lightest first. */
   readonly postage: readonly BoxPrice[];
+  /** Behind the others after two bad months, and only for its own customers after three (Web 13.3). */
+  readonly stands: Stands;
 }
 
 /** Minutes after midnight. */
@@ -211,6 +214,7 @@ export function forLists(coffee: MenuCoffee, from: Place | null): InList {
     readyRoastedOn: readyOf(coffee),
     nextRoastOn: nextRoastOf(coffee)?.roastOn ?? null,
     miles: from && coffee.shop.at ? milesBetween(from, coffee.shop.at) : null,
+    behind: coffee.shop.stands !== "with_others",
     roaster: coffee.shop.name,
     neighborhood: coffee.shop.neighborhood?.name ?? "",
     facts: [

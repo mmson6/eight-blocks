@@ -163,6 +163,19 @@ const ALARMS: Readonly<Record<string, WordsFor>> = {
     path: "/orders",
     how: "quiet",
   }),
+  call_the_shop: async (trx, about) => {
+    const shop = await trx
+      .selectFrom("roastery")
+      .select(["name", "slug"])
+      .where("id", "=", about.roasteryId ?? "")
+      .executeTakeFirst();
+    return {
+      title: `Call ${shop?.name ?? "a shop"}`,
+      text: `It missed a goal ${about.standing === "hidden" ? "three" : "two"} months in a row. With the first shops of a city nothing happens by itself.`,
+      path: "/problems/quality",
+      how: "quiet",
+    };
+  },
   books_differ: async (trx, about) => {
     const row = await trx
       .selectFrom("stripe_day")

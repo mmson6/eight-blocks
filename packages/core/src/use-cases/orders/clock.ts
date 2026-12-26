@@ -54,19 +54,30 @@ export const makeCloseRoasts =
   };
 
 /** When it should stand on the shelf, or have left with the mail: what the customer's page promised. */
-export function planOf(order: OrderRecord, now: Date): OrderPlan | null {
-  const zone = order.shop.timeZone;
-  const askAt = order.roastOn && order.changeUntil ? askIfRoastedAt(order.roastOn, zone) : null;
-  if (order.fulfillment === "pickup") {
-    const promisedAt = order.pickupFrom ?? (order.placedAt && shelfPromise(order.shop, order.placedAt));
-    return promisedAt ? { status: order.status, askIfRoastedAt: askAt, promisedAt } : null;
-  }
+export function promiseOf(
+  order: Pick<OrderRecord, "fulfillment" | "pickupFrom" | "placedAt" | "leavesOn" | "boxesLeaveAt">,
+  shop: MenuShop,
+  now: Date,
+): Date | null {
+  if (order.fulfillment === "pickup")
+    return order.pickupFrom ?? (order.placedAt && shelfPromise(shop, order.placedAt));
   // A box should be scanned by the morning after the day it was to leave.
+  const zone = shop.timeZone;
   const leavesOn = order.leavesOn ?? localTime(order.boxesLeaveAt ?? order.placedAt ?? now, zone).day;
-  const morning = atLocal(addDays(leavesOn, 1), 10 * 60, zone);
+  return atLocal(addDays(leavesOn, 1), 10 * 60, zone);
+}
+
+export function planOf(order: OrderRecord, now: Date): OrderPlan | null {
+  const promisedAt = promiseOf(order, order.shop, now);
+  if (!promisedAt) return null;
   // A bag that stood ready for pickup and goes in the mail after all waits like any other box.
-  const status = order.status === "ready" ? "roasted" : order.status;
-  return { status, askIfRoastedAt: askAt, promisedAt: morning };
+  const waits = order.fulfillment === "shipping" && order.status === "ready";
+  return {
+    status: waits ? "roasted" : order.status,
+    askIfRoastedAt:
+      order.roastOn && order.changeUntil ? askIfRoastedAt(order.roastOn, order.shop.timeZone) : null,
+    promisedAt,
+  };
 }
 /** A bag from the shelf is set aside within the first open hour. */
 export const shelfPromise = (shop: MenuShop, placedAt: Date): Date =>
