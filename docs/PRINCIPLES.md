@@ -112,9 +112,9 @@ The usual advice is to keep browser tests [few](https://martinfowler.com/article
 | --- | --- | --- |
 | Lines that a change adds or touches. Pages do not count here, part 4 covers them | 90%, which Google calls [a good lower threshold](https://testing.googleblog.com/2020/08/code-coverage-best-practices.html) | Not measured yet |
 | The rules in `core` | 98% of lines and 89% of branches. Many of the branches that are left are the second half of `list[0] ?? 0`, which the compiler asks for and nobody can reach | 99.2% and 90.5% |
-| Faults planted on purpose in the code for prices, tax, points, refunds and the books | 90% noticed. The rest is read | 816 of 830, 98% |
+| Faults planted on purpose in the code for prices, tax, points, refunds and the books | 90% noticed. The rest is read | 881 of 897, 98% |
 
-The last line is called mutation testing. A tool (Stryker) changes the code a little, for example `<` to `<=`, and runs the tests. On its first run 30 of 274 faults in `pricing` went unnoticed, in code with 99% coverage. One of them: a shop without a plan of its own pays the standard fee, and if the code simply took the first plan in the list instead, no test noticed. Later it found that nothing checked what points do in the books. Both are closed. The 14 that are left change nothing that anybody could see, such as which of two equal days comes first.
+The last line is called mutation testing. A tool (Stryker) changes the code a little, for example `<` to `<=`, and runs the tests. On its first run 30 of 274 faults in `pricing` went unnoticed, in code with 99% coverage. One of them: a shop without a plan of its own pays the standard fee, and if the code simply took the first plan in the list instead, no test noticed. Later it found that nothing checked what points do in the books. Both are closed. The 16 that are left change nothing that anybody could see, such as which of two equal days comes first.
 
 Made-up orders found nothing wrong. 20,000 random orders, given back bag by bag: every refund added up to the cent.
 

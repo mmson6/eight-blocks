@@ -47,5 +47,9 @@ describe("what a box measures", () => {
     expect(boxSize([5, 4, 3])).toBeNull();
     expect(boxSize([50, 20, 10])).toBeNull();
     expect(boxSize([48, 20, 10])).toEqual({ length: 48, width: 20, height: 10 });
+    // The smallest that goes, and a tenth less of each side.
+    expect(boxSize([6, 4, 0.5])).toEqual({ length: 6, width: 4, height: 0.5 });
+    expect(boxSize([5.9, 4, 0.5])).toBeNull();
+    expect(boxSize([6, 4, 0.4])).toBeNull();
   });
 });

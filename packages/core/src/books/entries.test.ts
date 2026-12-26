@@ -12,6 +12,7 @@ import {
   invoicePaid,
   invoiceTakenBack,
   labelBought,
+  labelCorrected,
   newBag,
   newBagOnUs,
   onUsInstead,
@@ -207,6 +208,15 @@ describe("the books, with the examples of ARCHITECTURE.md", () => {
       postage_difference: -50,
     });
     expect(label(550, 0, "roastery")).toEqual({ our_bank: -550, roastery_payable: 550 });
+  });
+
+  it("a box that the mail has measured: more is on us, and less comes back to us", () => {
+    const more = labelCorrected(c(140));
+    expect([more.kind, lines(more)]).toEqual([
+      "label_corrected",
+      { our_bank: -140, postage_difference: 140 },
+    ]);
+    expect(lines(labelCorrected(c(-40)))).toEqual({ our_bank: 40, postage_difference: -40 });
   });
 
   it("the small ones", () => {
