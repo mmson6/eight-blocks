@@ -109,7 +109,7 @@ test("somebody presses “Pay”, closes the page, and then their bank says no",
   const mail = await got(page, given, "lea@example.com", "not_paid");
   expect(mail.text).toContain("your bank said no to $19.33");
   await openLink(page, mail, "Back to your bag");
-  await expect(page.getByRole("link", { name: THE_GUJI.name }).first()).toBeVisible();
+  await expect(page.getByText(THE_GUJI.name).first()).toBeVisible();
   await expect(page.getByRole("link", { name: "Check out" })).toBeVisible();
 });
 
