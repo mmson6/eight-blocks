@@ -305,7 +305,7 @@ export function makeTheirRegulars({
         const r = await own(tx, userId, id);
         if (r.status !== "paused") return;
         if (r.paused?.because !== "customer")
-          throw new Refused("invalid_request", { why: r.paused?.because });
+          throw new Refused("changed_meanwhile", { why: r.paused?.because });
         await tx.regulars.change(id, { status: "active" });
         await planNext(tx, { ...r, status: "active", paused: null }, clock.now());
       }),
@@ -318,7 +318,10 @@ export function makeTheirRegulars({
       }),
   };
 
-  /** What this wish costs each time at this shop, with the exact postage to their address. Refuses what cannot be. */
+  /**
+   * What this wish costs each time at this shop, with the exact postage to their address. Refuses what cannot be: the page offers only what
+   * the shop had a moment ago.
+   */
   async function costOf(userId: string, id: string, w: RegularWish) {
     const { coffee, box } = await unit.run(SYSTEM, async (tx) => {
       const r = await own(tx, userId, id);
@@ -326,17 +329,18 @@ export function makeTheirRegulars({
       const size = found && sizeOf(found, w);
       if (!found || !size || found.shop.id !== r.shopId) throw new NotFound("coffee");
       if (whyNot(found, size) === "gone") throw new Refused("sold_out");
-      if (!size.grinds.includes(w.grind)) throw new Refused("invalid_request", { field: "grind" });
+      if (!size.grinds.includes(w.grind)) throw new Refused("changed_meanwhile", { field: "grind" });
       const { shop } = found;
       const fits = rhythmsFor(
         found.roasts,
         addDays(localTime(clock.now(), shop.timeZone).day, KNOWN_DAYS),
       ).includes(w.everyWeeks);
-      if (!fits) throw new Refused("invalid_request", { field: "everyWeeks" });
-      if (howToGetIt(shop, w.get) !== w.get) throw new Refused("invalid_request", { field: "get" });
+      if (!fits) throw new Refused("changed_meanwhile", { field: "everyWeeks" });
+      if (howToGetIt(shop, w.get) !== w.get) throw new Refused("changed_meanwhile", { field: "get" });
       if (w.get === "pickup") return { coffee: found, box: null };
+      if (!w.addressId) throw new Refused("invalid_request", { field: "address" });
       const to = (await tx.accounts.addresses(userId)).find((a) => a.id === w.addressId);
-      if (!to) throw new Refused("invalid_request", { field: "address" });
+      if (!to) throw new Refused("changed_meanwhile", { field: "address" });
       if (!shop.market.shipsTo.includes(to.region))
         throw new Refused("does_not_ship_there", { region: to.region, shipsTo: shop.market.shipsTo });
       return { coffee: found, box: { from: addressOf(shop), to, grams: (size.grams ?? 340) * w.quantity } };

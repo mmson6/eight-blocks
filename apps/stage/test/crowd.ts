@@ -154,8 +154,9 @@ export async function gather(stage: StageForTest, seed: number, count: number) {
     const why = String(answer.details.why ?? answer.details.field);
     const isForThem = why === "goes_on_already" || MAY_HEAR[spec.id]?.includes(why);
     const isNonsense = answer.code === "invalid_request" && !isForThem;
-    // The line to the payment company breaks now and then (`lineBreaks`).
-    const isBroken = answer.status >= 500 && answer.code !== "helper_silent";
+    // The line to the payment company breaks now and then (`lineBreaks`), and we switch something off.
+    const isBroken =
+      answer.status >= 500 && answer.code !== "helper_silent" && answer.code !== "closed_for_a_moment";
     if (isBroken || isNonsense || answer.code === "passkey_needed")
       broke.push(
         `${spec.id} ${answer.status} ${JSON.stringify(answer.body)} to ${JSON.stringify(input).slice(0, 600)}`,

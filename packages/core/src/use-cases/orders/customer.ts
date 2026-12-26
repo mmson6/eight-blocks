@@ -75,7 +75,8 @@ export function makeChangeOrder({ unit, clock, labels }: OrderDeps & { readonly 
         if (item.grind === grind) continue;
         const [coffee] = await tx.shopping.menu([item.variantId]);
         const size = coffee?.sizes.find((s) => s.variantId === item.variantId);
-        if (!size?.grinds.includes(grind)) throw new Refused("invalid_request", { field: "grinds" });
+        // The page offered it, and the shop does not grind it so any more.
+        if (!size?.grinds.includes(grind)) throw new Refused("changed_meanwhile", { field: "grinds" });
         await tx.orders.changeItem(item.id, { grind });
         what.push("grind");
       }

@@ -210,7 +210,7 @@ export function makeGifts({
         const menu = await tx.shopping.menu(order.items.map((i) => i.variantId));
         for (const item of order.items) {
           const size = menu.flatMap((c) => c.sizes).find((s) => s.variantId === item.variantId);
-          if (!size?.grinds.includes(wish.grind)) throw new Refused("invalid_request", { field: "grind" });
+          if (!size?.grinds.includes(wish.grind)) throw new Refused("changed_meanwhile", { field: "grind" });
           if (item.grind !== wish.grind) await tx.orders.changeItem(item.id, { grind: wish.grind });
         }
         const isFirst = order.waitsForAddress === true;
