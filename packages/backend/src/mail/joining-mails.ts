@@ -2,8 +2,8 @@ import { loadMenu, loadShops, loadTypedIn, makeTx, shopPeople } from "@hereabout
 import {
   addDays,
   atLocal,
-  CLAIM_CODE_DIGITS,
   CLAIM_CODE_MINUTES,
+  claimNumbers,
   DETAILS_ANSWER_DAYS,
   feesToSign,
   lastPayoutDay,
@@ -57,7 +57,7 @@ const claimCode: WriteMail = async (context, about) => {
   // Only the newest press writes, so the code in the inbox is always the one that works.
   if (claim.status !== "pending" || claim.method !== "email_code" || !to) return [];
   if (String(claim.sends) !== about.round) return [];
-  const code = context.secrets.code(CLAIM_CODE_DIGITS);
+  const code = claimNumbers(context.secrets, claim.id, about.round);
   await context.note((trx) =>
     makeTx(trx, { kind: "system" }, context.clock, context.secrets).claims.codeSent(claim.id, {
       hash: context.secrets.fingerprint(`${claim.id}:${code}`),
@@ -645,6 +645,21 @@ const payoutSent: WriteMail = async (context, about) => {
   );
 };
 
+const payoutLate: WriteMail = async (context, about) => {
+  const s = await setupOf(context, about.roasteryId ?? "");
+  const { from = "", until = "" } = about;
+  // It has left in the meantime. The usual letter says so.
+  const tx = makeTx(context.trx, { kind: "system" }, context.clock, context.secrets);
+  if ((await tx.payouts.waitsSince(s.id, "sales", plainDate(from))) === "gone") return [];
+  return toTeam(
+    context,
+    s,
+    TEAM,
+    `payout_late:${s.id}:${from}`,
+    mails.payoutLate({ period: w.days(from, until), url: page(context, s.slug, "/payouts") }),
+  );
+};
+
 const payoutFailed: WriteMail = async (context, about) => {
   const p = (await payoutRow(context, about.payoutId)).rows[0];
   if (p?.status !== "failed") return [];
@@ -927,6 +942,7 @@ export const joiningMails = {
   still_right: stillRight,
   payout_sent: payoutSent,
   payout_failed: payoutFailed,
+  payout_late: payoutLate,
   notice_given: noticeGiven,
   goodbye,
   suggestion_answered: suggestionAnswered,

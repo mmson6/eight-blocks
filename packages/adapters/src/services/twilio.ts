@@ -33,7 +33,7 @@ export function voiceFor(shop: string, code: string): string {
 export function makePhoneCaller(settings: TwilioSettings | null): PhoneCaller {
   return {
     ready: settings !== null,
-    async call({ key, to, code, shop }) {
+    async call({ to, code, shop }) {
       if (!settings) throw new Error("No phone service is connected");
       const number = `+1${to.replace(/\D/g, "").replace(/^1(?=\d{10}$)/, "")}`;
       const answer = await fetch(
@@ -43,7 +43,6 @@ export function makePhoneCaller(settings: TwilioSettings | null): PhoneCaller {
           headers: {
             authorization: `Basic ${Buffer.from(`${settings.account}:${settings.token}`).toString("base64")}`,
             "content-type": "application/x-www-form-urlencoded",
-            "I-Twilio-Idempotency-Token": key,
           },
           body: new URLSearchParams({
             To: number,

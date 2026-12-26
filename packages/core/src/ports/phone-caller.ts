@@ -2,11 +2,6 @@
 export interface PhoneCaller {
   /** False: no such service is connected. Then no page offers a call. */
   readonly ready: boolean;
-  /** The same `key` again does not ring twice. */
-  call(o: {
-    readonly key: string;
-    readonly to: string;
-    readonly code: string;
-    readonly shop: string;
-  }): Promise<void>;
+  /** After a silence nobody knows whether it rang. So it may ring once more, and has to say the same numbers. */
+  call(o: { readonly to: string; readonly code: string; readonly shop: string }): Promise<void>;
 }

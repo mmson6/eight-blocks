@@ -33,6 +33,8 @@ export interface SentEmail extends Email {
 /** Every email that went out, in order. */
 export class FakeMailbox implements EmailSender {
   silent = false;
+  /** The next one goes out, and the answer is lost on its way to us. */
+  loseNextAnswer = false;
   /** What our plan allows is used up until then. */
   usedUpUntil: Date | null = null;
   readonly sent: SentEmail[] = [];
@@ -41,9 +43,13 @@ export class FakeMailbox implements EmailSender {
     if (this.silent) throw new HelperSilent("Resend");
     if (this.usedUpUntil) throw new HelperSilent("Resend", { until: this.usedUpUntil });
     const before = this.sent.find((e) => e.key === key);
-    if (before) return { id: before.id };
+    if (before) return { id: before.html === email.html ? before.id : null };
     const id = `mail_${this.sent.length + 1}`;
     this.sent.push({ ...email, id, key });
+    if (this.loseNextAnswer) {
+      this.loseNextAnswer = false;
+      throw new HelperSilent("Resend");
+    }
     return { id };
   }
 
@@ -291,10 +297,15 @@ export class FakeGeocoder implements Geocoder {
 export class FakePhone implements PhoneCaller {
   ready = true;
   silent = false;
+  /** The next one rings, and nobody tells us that it did. */
+  loseNextAnswer = false;
   readonly calls: Parameters<PhoneCaller["call"]>[0][] = [];
   async call(o: Parameters<PhoneCaller["call"]>[0]) {
     if (this.silent) throw new HelperSilent("Phone");
-    if (!this.calls.some((c) => c.key === o.key)) this.calls.push(o);
+    this.calls.push(o);
+    if (!this.loseNextAnswer) return;
+    this.loseNextAnswer = false;
+    throw new HelperSilent("Phone");
   }
 }
 

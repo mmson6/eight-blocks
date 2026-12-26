@@ -459,6 +459,23 @@ export function didYouRoast(d: {
   };
 }
 
+/** The label service was silent when somebody pressed "Print", and answered later. Looks like 5.79. */
+export function labelsReady(d: { readonly count: number; readonly url: string }): Mail {
+  const one = d.count === 1;
+  return {
+    subject: one
+      ? "Your shipping label is there now"
+      : `Your ${w.numberWord(d.count)} shipping labels are there now`,
+    blocks: [
+      { title: one ? "Your label is there." : "Your labels are there." },
+      {
+        text: `USPS labels did not work when you pressed “Print”. Now they do. Put ${one ? "it on the box" : "them on the boxes"}, and drop ${one ? "it" : "them"} off or let the mail collect ${one ? "it" : "them"}.`,
+      },
+      { button: one ? "Print it" : "Print them", to: d.url },
+    ],
+  };
+}
+
 /** 5.35 */
 export function beforeRoast(d: {
   readonly on: string;

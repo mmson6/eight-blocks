@@ -228,6 +228,7 @@ import {
   makeSuggestRoastery,
   makeTakeInviteBack,
   makeTakeNoticeBack,
+  makeTellLatePayouts,
   makeTellListings,
   makeTellOrdersOfTheDay,
   makeTellPeopleInTheMorning,
@@ -497,6 +498,7 @@ const parts = {
 
   // Its money
   planPayouts: makePlanPayouts,
+  tellLatePayouts: makeTellLatePayouts,
   sendPayout: makeSendPayout,
   sendPayoutAgain: makeSendPayoutAgain,
   payoutNews: makePayoutNews,

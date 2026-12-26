@@ -42,7 +42,10 @@ export async function askAboutPaper<T>(
       },
       body: JSON.stringify({
         model,
-        max_tokens: 2000,
+        max_tokens: 4000,
+        // It thinks unless somebody says no, and that counts against the tokens above. Copying a label needs none of it
+        // (https://platform.claude.com/docs/en/build-with-claude/thinking/turn-off).
+        thinking: { type: "disabled" },
         output_config: { format: { type: "json_schema", schema } },
         messages: [
           {
@@ -65,7 +68,9 @@ export async function askAboutPaper<T>(
   } catch (error) {
     throw new HelperSilent("Claude", { cause: error });
   }
-  if (response.status === 429 || response.status >= 500) throw new HelperSilent("Claude");
+  // 402: our account there has no money left. Whoever took the photo types, and we hear that it is silent.
+  if (response.status === 402 || response.status === 429 || response.status >= 500)
+    throw new HelperSilent("Claude");
   if (!response.ok) throw new Error(`Claude refused the request: ${response.status}`);
   const answer = (await response.json()) as {
     stop_reason?: string;

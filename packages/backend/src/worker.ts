@@ -82,7 +82,11 @@ export const JOBS: readonly JobSpec[] = [
   { name: "orders_of_the_day", next: everyMinutes(5), run: (app) => app.tellOrdersOfTheDay() },
   { name: "how_many_looked", next: everyMinutes(30), run: (app) => app.tellListings() },
   // The money of the shops leaves on Wednesday mornings. Asked often, because each shop has its own clock.
-  { name: "payouts", next: everyMinutes(30), run: (app) => app.planPayouts() },
+  {
+    name: "payouts",
+    next: everyMinutes(30),
+    run: (app) => allOf(app.planPayouts, app.tellLatePayouts),
+  },
   { name: "claims", next: everyMinutes(10), run: (app) => app.closeClaims() },
   { name: "calls_to_shops", next: everyMinutes(5), run: (app) => app.ringWhenDue() },
   { name: "shops_that_open", next: everyMinutes(10), run: (app) => app.openShops() },

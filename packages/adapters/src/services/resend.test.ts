@@ -75,6 +75,13 @@ describe("one email at Resend", () => {
     await expect(talk(new Response("<html>", { status: 200 })).send()).rejects.toBeInstanceOf(HelperSilent);
   });
 
+  it("an answer got lost, and the letter is written once more with another link in it: it went out before", async () => {
+    expect(await talk(no(409, "invalid_idempotent_request")).send()).toEqual({ id: null });
+    const both = talk(no(409, "concurrent_idempotent_requests"));
+    await expect(both.send()).rejects.toBeInstanceOf(HelperSilent);
+    await expect(talk(no(409, "resource_locked")).send()).rejects.toThrow("409 resource_locked");
+  });
+
   it("a no is a mistake of ours, and says nothing about whom it was for", async () => {
     const error = await talk(no(422, "validation_error"))
       .send()

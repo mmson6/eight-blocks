@@ -325,6 +325,11 @@ export function LabelsPage({
   );
 }
 
+/** A label is there within seconds. After so many rounds the page says that something is wrong, and asks less often. */
+const ROUND_MS = 1500;
+const PATIENT_ROUNDS = 10;
+const SLOW_ROUND_MS = 15_000;
+
 /** The labels come from USPS a moment later. Then they go to the printer (Web 7.19). */
 export function LabelsPrinted({
   shop,
@@ -348,25 +353,31 @@ export function LabelsPrinted({
   const [collect, setCollect] = useState(firstCollect);
   const [only, setOnly] = useState<string | null>(null);
   const [loaded, setLoaded] = useState<readonly string[]>([]);
+  const [rounds, setRounds] = useState(0);
   const printed = useRef(!printNow);
   const asked = useRef(!collectNow || firstCollect !== null);
   const { busy, wrong, run } = useCall();
   const waiting = boxes.some((b) => b.status === "buying");
+  const isSilent = waiting && rounds >= PATIENT_ROUNDS;
   const done = boxes.filter((b) => b.status === "label" && b.labelUrl);
 
   useEffect(() => {
     if (!waiting) return;
-    const timer = window.setTimeout(async () => {
-      try {
-        const now = await askApi(listBoxes, { params: { shop } });
-        setBoxes(now.boxes.filter((b) => b.status !== "none"));
-      } catch {
-        // The next round asks again.
-        setBoxes([...boxes]);
-      }
-    }, 1500);
+    const timer = window.setTimeout(
+      async () => {
+        try {
+          const now = await askApi(listBoxes, { params: { shop } });
+          setBoxes(now.boxes.filter((b) => b.status !== "none"));
+        } catch {
+          // The next round asks again.
+          setBoxes([...boxes]);
+        }
+        setRounds((n) => n + 1);
+      },
+      isSilent ? SLOW_ROUND_MS : ROUND_MS,
+    );
     return () => window.clearTimeout(timer);
-  }, [waiting, boxes, shop]);
+  }, [waiting, isSilent, boxes, shop]);
 
   const call = () =>
     run(
@@ -405,6 +416,14 @@ export function LabelsPrinted({
   return (
     <>
       <Stack gap={28}>
+        {isSilent ? (
+          <Note kind="look" title="Labels do not work right now">
+            <span>
+              We keep trying, and email you when they are there. You can pack your boxes meanwhile, and
+              pickups go on.
+            </span>
+          </Note>
+        ) : null}
         <Table
           caption="Labels"
           columns={[
@@ -436,7 +455,7 @@ export function LabelsPrinted({
                 <Button
                   look="quiet"
                   small
-                  disabled={busy || b.status !== "label"}
+                  disabled={busy || (b.status !== "label" && !isSilent)}
                   onClick={() => takeAway(b.number)}
                   aria-label={`Cancel it, ${b.name}`}
                 >

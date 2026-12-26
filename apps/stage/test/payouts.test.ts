@@ -318,4 +318,32 @@ describe.skipIf(!adminUrl)("the money of a shop", () => {
     await stage.given.clock({ minutes: 31 });
     expect(stage.outside.payouts.sent).toHaveLength(1);
   });
+
+  it("on Friday evening nothing has left: the shop reads once that this is on us, and then that it leaves", async () => {
+    const number = await sold("Dana Kim");
+    await stage.given.until({ number, status: "handed_over" });
+    const payouts = (on: boolean) =>
+      stage.given.change({ table: "switch", where: { key: "send_payouts" }, set: { enabled: on } });
+    const letters = async (template: string) =>
+      (await stage.given.mails({ to: ANA })).filter((m) => m.template === template);
+    await payouts(false);
+    await stage.given.clock({ to: "2027-04-30T21:55:00Z" });
+    expect(await letters("payout_late")).toEqual([]);
+    await stage.given.clock({ to: "2027-04-30T22:30:00Z" });
+    const [late] = await letters("payout_late");
+    expect(late?.subject).toBe("Your payout for Apr 19 to 25 is late");
+    expect(late?.text).toContain("Your money is safe.");
+    await stage.given.clock({ to: "2027-05-01T16:00:00Z" });
+    expect(await letters("payout_late")).toHaveLength(1);
+    await payouts(true);
+    await stage.given.clock({ minutes: 31 });
+    expect(await letters("payout_sent")).toHaveLength(1);
+
+    // A week in which everything goes well, and one in which nothing was sold.
+    const next = await sold("Lee Park");
+    await stage.given.until({ number: next, status: "handed_over" });
+    for (const day of ["2027-05-07", "2027-05-14", "2027-05-21"])
+      await stage.given.clock({ to: `${day}T22:30:00Z` });
+    expect(await letters("payout_late")).toHaveLength(1);
+  });
 });

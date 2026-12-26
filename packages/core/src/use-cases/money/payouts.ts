@@ -59,6 +59,8 @@ export interface Payouts {
   /** Every shop with a bank, also one that does not sell any more. */
   shopsToPay(only?: string): Promise<ShopToPay[]>;
   has(shopId: string, kind: PayoutKind, from: PlainDate): Promise<boolean>;
+  /** Since when it waits to be sent. "gone": it has left. Null: nobody has planned one for this period. */
+  waitsSince(shopId: string, kind: PayoutKind, from: PlainDate): Promise<Date | "gone" | null>;
   /** The coffee money of orders that the customers had before this moment, or that ended before anybody had them. */
   openSales(shopId: string, before: Date): Promise<OpenLines>;
   /** The sales tax we set aside, booked before this moment. */
@@ -140,6 +142,37 @@ export const makePlanPayouts =
         async () => leavesNow(week.arrives, now) && !waitsForTheLast(shop, now) && plan("sales", week),
         async () => leavesNow(tax.arrives, now) && plan("sales_tax", tax),
       );
+    });
+  };
+
+/** Friday, 5:00 pm: what is not at the bank by now comes next week **(proposed)**. */
+const LATE_FROM = 17 * 60;
+/** One that was planned in the last hour is leaving right now. */
+const LEAVING_MS = 3_600_000;
+
+/**
+ * It is Friday evening, and the money of the week has not left: we have stopped all payouts, or the payment company is silent. Each shop
+ * reads once that this is on us (docs/FLOWS.md, part 6).
+ */
+export const makeTellLatePayouts =
+  ({ unit, clock }: Pick<Deps, "unit" | "clock">) =>
+  async (): Promise<number> => {
+    const shops = await unit.run(SYSTEM, (tx) => tx.payouts.shopsToPay());
+    return oneByOne(shops, async (shop) => {
+      const at = clock.now();
+      const now = localTime(at, shop.timeZone);
+      const week = weekPaidIn(now.day);
+      if (now.day !== week.arrives || now.minutes < LATE_FROM || waitsForTheLast(shop, now)) return 0;
+      return unit.run(SYSTEM, async (tx) => {
+        const waits = await tx.payouts.waitsSince(shop.id, "sales", week.from);
+        if (waits === "gone" || (waits && at.getTime() - waits.getTime() < LEAVING_MS)) return 0;
+        const before = atLocal(addDays(week.until, 1), 0, shop.timeZone);
+        if (!waits && (await tx.payouts.openSales(shop.id, before)).owed <= 0) return 0;
+        if (!(await tx.once(`payout_late:${shop.id}:${week.from}`))) return 0;
+        const about = { roasteryId: shop.id, from: week.from, until: week.until };
+        await tx.outbox.add({ kind: "email", email: "payout_late", about });
+        return 1;
+      });
     });
   };
 

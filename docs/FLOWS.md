@@ -206,13 +206,13 @@ We lean on a dozen services of other companies. One of them being silent must no
 | Silent | What people see | What goes on without it | What we do |
 | --- | --- | --- | --- |
 | Stripe, while somebody pays | “We cannot reach the payment service. Nothing was charged, and your bag is still here.” No answer after “Pay”: 2.12 | Everything that is paid: roasting, pickup, boxes | Alarm. The switch “Take card payments” (10.22) |
-| Stripe, for refunds and payouts | “We are sending it” in place of the day (3.22). The shop reads “Planned for Friday” (9.1) | What we decided stands | We try for a day. No payout by Friday evening: we write to the shops |
-| Labels | “Labels do not work right now. We keep trying and tell you.” (7.12) | Packing, pickup | We try until the last collection of the day. Then the box leaves the next working day, and the customer gets the new day (5.47) |
+| Stripe, for refunds and payouts | “We are sending it” in place of the day (3.22). The shop reads “Planned for Friday” (9.1) | What we decided stands | We try for a day. No payout by Friday, 5:00 pm: we write to the shops (`payout_late`) |
+| Labels | “Labels do not work right now. We keep trying, and email you when they are there.” (7.19) | Packing, pickup | We try five times in 15 hours, then an alarm. A label is bought once, also when the answer got lost. The team gets the email, and a customer whose box leaves a day later the new day (5.47) |
 | The address check | Nothing. The address is taken as it was typed | Paying | Checked ten minutes later, and again until the service answers (`lookLater`). If something is wrong with it, the customer gets the question of 2.10 by email, as long as nothing has left. An address that a friend typed is asked of the friend |
-| News about a box | “Last news: Sat, Apr 17, 6:18 am” | Everything | A box that was silent for a day is asked about, once a day. If nobody has answered for two days, no box counts as late |
-| Email | “Nothing arrived? Use Google, Apple or a passkey” (4.2) | Every order page says what the email would say | Five tries in 15 hours, then an alarm |
+| News about a box | The last news with its time: “Arrived in Chicago on Sat, Apr 17, 6:18 am.” | Everything | A box that was silent for a day is asked about, once a day. If nobody has answered for two days, no box counts as late |
+| Email | Signing in: “One of our partners does not answer right now. Please try again in a minute.” Google, Apple and a passkey stand beside it (4.1) | Every order page says what the email would say | Five tries in 15 hours, then an alarm |
 | Notices on the phone | Nothing | Every message about an order also comes by email | Nothing |
-| Phone calls with a claim code | “We cannot call right now. Take another way” (6.16) | The other ways (6.17) | Nothing |
+| Phone calls with a claim code | “Nobody picked up? Call again” and “Prove it another way” (6.16) | The other ways (6.17) | We try again. A phone that rings twice says the same six numbers |
 | Sign-in with Google or Apple | The button says so | The code by email | Nothing |
 | The map, the search for places | The list in place of the map (1.8) | “Near”: neighborhoods and ZIP codes are in our own table | Nothing |
 | Pictures | The name of the coffee on a plain bag. After a failed upload the words are still there | Ordering | Nothing |

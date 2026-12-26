@@ -419,7 +419,10 @@ describe.skipIf(!adminUrl)("situations", () => {
       const now = (change: RawBuilder<unknown>) =>
         rows(system, sql`update shipment set ${change} where order_id = ${id.wednesday}`);
       await expect(now(sql`status = 'in_transit'`)).rejects.toThrow(/shipment_has_its_label/);
-      await now(sql`label_ref = 'shp_1', status = 'label'`);
+      // The label service knows the box, and nothing is paid yet.
+      await now(sql`label_ref = 'shp_1'`);
+      await expect(now(sql`status = 'label'`)).rejects.toThrow(/shipment_has_its_label/);
+      await now(sql`tracking_number = '9400', status = 'label'`);
       await now(sql`status = 'in_transit'`);
       await rows(system, sql`delete from shipment where order_id = ${id.wednesday}`);
     });

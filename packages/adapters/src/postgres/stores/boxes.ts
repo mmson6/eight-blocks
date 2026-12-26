@@ -19,6 +19,7 @@ const record = (s: Selectable<DB["shipment"]>): BoxRecord => ({
   expectedOn: s.expected_on,
   postage: cents(s.postage_cents),
   scannedAt: s.first_scan_at,
+  askedAt: s.created_at,
 });
 
 export function boxStore(trx: Scoped): Boxes {

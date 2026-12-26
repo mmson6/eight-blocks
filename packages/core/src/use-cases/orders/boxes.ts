@@ -50,6 +50,8 @@ export interface BoxRecord {
   readonly expectedOn: PlainDate | null;
   readonly postage: Cents;
   readonly scannedAt: Date | null;
+  /** Somebody pressed "Print". */
+  readonly askedAt: Date;
 }
 
 /**
@@ -120,6 +122,9 @@ async function ownBoxes(
 const postageLeftFor = async (tx: Tx, orderId: string): Promise<Cents> =>
   (await tx.boxes.postageLeft([orderId])).get(orderId) ?? cents(0);
 
+/** Longer than this nobody waits beside the printer. */
+const LATE_LABEL_MS = 5 * 60_000;
+
 /** The price of a label, on whoever pays it. */
 async function bookLabel(
   tx: Tx,
@@ -168,6 +173,11 @@ export const makeBuyLabel =
       }
       await tx.orders.note(order.id, "label_printed", now, system);
       await bookLabel(tx, order, box, label.price, now);
+      if (now.getTime() - box.askedAt.getTime() < LATE_LABEL_MS) return;
+      // One letter for all labels of the same press. The others come in the next seconds.
+      const about = { orderId: order.id, asked: box.askedAt.toISOString() };
+      const inAMinute = new Date(now.getTime() + 60_000);
+      await tx.outbox.add({ kind: "email", email: "labels_ready", about }, inAMinute);
     });
   };
 

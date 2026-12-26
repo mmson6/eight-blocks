@@ -351,11 +351,22 @@ async function ringNow(tx: Tx, claim: ClaimRecord, at: Date): Promise<void> {
   await tx.outbox.add({ kind: "call", about: { claimId: claim.id, round: String(claim.sends + 1) } });
 }
 
-/** The worker rings. The code is made now, so nobody ever stored it. */
+/**
+ * Six numbers that nobody can guess, and the same ones for the same press. If an answer gets lost, the phone rings twice or the letter is
+ * written twice, and what they have heard or read has to stay right.
+ */
+export function claimNumbers(secrets: Pick<Secrets, "fingerprint">, claimId: string, round: string): string {
+  let n = 0;
+  for (const letter of secrets.fingerprint(`numbers:${claimId}:${round}`))
+    n = (n * 31 + letter.charCodeAt(0)) % 10 ** CLAIM_CODE_DIGITS;
+  return String(n).padStart(CLAIM_CODE_DIGITS, "0");
+}
+
+/** The worker rings. The numbers are made now, so nobody ever stored them. */
 export const makeRingShop =
   ({ unit, clock, secrets, phone }: ClaimDeps & { readonly phone: PhoneCaller }) =>
   async (id: string, round: string): Promise<void> => {
-    const code = secrets.code(CLAIM_CODE_DIGITS);
+    const code = claimNumbers(secrets, id, round);
     const claim = await unit.run(SYSTEM, async (tx) => {
       const c = await tx.claims.get(id);
       const to = c.listing.phone;
@@ -370,7 +381,7 @@ export const makeRingShop =
       return { ...c, to };
     });
     if (!claim) return;
-    await phone.call({ key: `${id}:${round}`, to: claim.to, code, shop: claim.listing.name });
+    await phone.call({ to: claim.to, code, shop: claim.listing.name });
   };
 
 /** "Call me tomorrow at 8:00 am." */

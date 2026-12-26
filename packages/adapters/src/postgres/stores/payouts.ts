@@ -130,6 +130,19 @@ export function payoutStore(trx: Scoped, who: Who): Payouts {
         return row !== undefined;
       }),
 
+    waitsSince: (shopId, kind, from) =>
+      asSystem(trx, async () => {
+        const row = await trx
+          .selectFrom("payout")
+          .select(["status", "created_at"])
+          .where("roastery_id", "=", shopId)
+          .where("kind", "=", kind)
+          .where("period_start", "=", from)
+          .executeTakeFirst();
+        if (!row) return null;
+        return row.status === "planned" ? row.created_at : "gone";
+      }),
+
     openSales: (shopId, before) =>
       asSystem(trx, () =>
         open(

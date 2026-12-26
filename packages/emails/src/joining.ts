@@ -492,6 +492,18 @@ export function payoutSent(d: {
   };
 }
 
+/** Like 5.34, but this time it is on us. */
+export const payoutLate = (d: { readonly period: string; readonly url: string }): Mail => ({
+  subject: `Your payout for ${d.period} is late`,
+  blocks: [
+    { title: "Your money is not at your bank yet, and that is on us." },
+    {
+      text: `The payout for ${d.period} should have arrived today. Either our payment company does not answer, or we have stopped all payouts while we look at something. Your money is safe. It leaves as soon as this is solved, and then you get the usual email with the day it arrives.`,
+    },
+    { button: "Look at your payouts", to: d.url },
+  ],
+});
+
 /** 5.34 */
 export const payoutFailed = (d: {
   readonly cents: number;

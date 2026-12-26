@@ -327,6 +327,46 @@ describe.skipIf(!adminUrl)("a roastery joins", () => {
     );
   });
 
+  it("an answer gets lost on its way to us: the letter that arrived stays right, and a phone that rings twice says the same", async () => {
+    const b = await ben();
+    const id = await start(b);
+    const type = (code: string) => b.ask(typeClaimCode, { params: { id }, body: { code } });
+    stage.outside.mailbox.loseNextAnswer = true;
+    await b.call(sendClaimCode, { params: { id } });
+    await stage.settle();
+    expect(stage.problems.splice(0)).toHaveLength(1);
+    const arrived = await codeIn();
+    await stage.given.clock({ minutes: 2 });
+    const letters = (await stage.given.mails({ to: SHOP_MAIL })).filter((m) => m.template === "claim_code");
+    expect(letters).toHaveLength(1);
+    // The next press has other numbers, so these end.
+    stage.outside.phone.loseNextAnswer = true;
+    await b.call(callForClaim, { params: { id }, body: {} });
+    await stage.settle();
+    expect(stage.problems.splice(0)).toHaveLength(1);
+    await stage.given.clock({ minutes: 2 });
+    const calls = await stage.given.calls();
+    expect(calls).toHaveLength(2);
+    expect(new Set(calls.map((c) => c.code)).size).toBe(1);
+    expect(calls[0]?.code).toMatch(/^\d{6}$/);
+    expect(calls[0]?.code).not.toBe(arrived);
+    expect((await type(arrived)).code).toBe("code_wrong");
+    expect((await type(calls[1]?.code ?? "")).status).toBe(200);
+    expect((await b.call(getWork, { params })).role).toBe("owner");
+  });
+
+  it("the numbers of a letter that was written twice open the page", async () => {
+    const b = await ben();
+    const id = await start(b);
+    stage.outside.mailbox.loseNextAnswer = true;
+    await b.call(sendClaimCode, { params: { id } });
+    await stage.settle();
+    expect(stage.problems.splice(0)).toHaveLength(1);
+    await stage.given.clock({ minutes: 2 });
+    await b.call(typeClaimCode, { params: { id }, body: { code: await codeIn() } });
+    expect((await b.call(getWork, { params })).role).toBe("owner");
+  });
+
   it("our word on their website", async () => {
     const b = await ben();
     const id = await start(b);

@@ -2,7 +2,7 @@ import { afterEach, describe, expect, it, vi } from "vitest";
 import { makePhoneCaller, voiceFor } from "./twilio";
 
 const settings = { account: "AC1", token: "secret", from: "+13125550100" };
-const call = { key: "claim:1", to: "(773) 555-0118", code: "482913", shop: "Halsted & Sons" };
+const call = { to: "(773) 555-0118", code: "482913", shop: "Halsted & Sons" };
 
 describe("the voice that reads a code", () => {
   afterEach(() => vi.unstubAllGlobals());
@@ -15,7 +15,7 @@ describe("the voice that reads a code", () => {
     expect(said).toMatch(/^<Response>.*<\/Response>$/);
   });
 
-  it("rings the public number once, however often we ask", async () => {
+  it("rings the public number, from ours", async () => {
     const fetch = vi.fn(async (_url: string, _o: RequestInit) => new Response("{}", { status: 201 }));
     vi.stubGlobal("fetch", fetch);
     await makePhoneCaller(settings).call(call);
@@ -23,7 +23,9 @@ describe("the voice that reads a code", () => {
     expect(url).toBe("https://api.twilio.com/2010-04-01/Accounts/AC1/Calls.json");
     const body = sent?.body as URLSearchParams;
     expect([body.get("To"), body.get("From")]).toEqual(["+17735550118", "+13125550100"]);
-    expect(new Headers(sent?.headers).get("I-Twilio-Idempotency-Token")).toBe("claim:1");
+    // "Max 4000 characters" (https://www.twilio.com/docs/voice/api/call-resource).
+    expect(voiceFor("x".repeat(100), "482913").length).toBeLessThan(4000);
+    expect([body.get("Timeout"), body.get("Twiml")]).toEqual(["40", voiceFor(call.shop, call.code)]);
   });
 
   it("comes again when they are busy, and not when they say no", async () => {

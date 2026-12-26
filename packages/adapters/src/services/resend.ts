@@ -79,6 +79,13 @@ export function makeResendMailbox(
           await pause(seconds * 1000);
           continue;
         }
+        if (response.status === 409) {
+          // The first one is still on its way through their house.
+          if (answer.name === "concurrent_idempotent_requests") throw new HelperSilent("Resend");
+          // It went out before, and we never heard so. A date or a link in it is another one by now
+          // (https://resend.com/docs/dashboard/emails/idempotency-keys).
+          if (answer.name === "invalid_idempotent_request") return { id: null };
+        }
         if (!response.ok || !answer.id) {
           // The address itself stays out of the message: it would end up in a log.
           throw new Error(`Resend refused "${email.template}": ${response.status} ${answer.name ?? ""}`);

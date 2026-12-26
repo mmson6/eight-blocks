@@ -115,6 +115,31 @@ describe.skipIf(!adminUrl)("a box", () => {
       expect(box).toMatchObject({ status: "label", tracking: labels()[0]?.trackingNumber });
     });
 
+    it("that comes late: the team reads it once, for all of one press", async () => {
+      const [one, two] = [await order("roasted"), await order("roasted")];
+      await stage.given.silent({ who: "labels", on: true });
+      const jamie = await stage.team("jamie");
+      await jamie.call(printLabels, {
+        params,
+        body: { boxes: [{ number: one.number }, { number: two.number }] },
+      });
+      await stage.settle();
+      await stage.given.clock({ minutes: 2 });
+      saidSo();
+      await stage.given.silent({ who: "labels", on: false });
+      await stage.given.clock({ minutes: 6 });
+      expect(labels()).toHaveLength(2);
+      const letters = async () =>
+        (await stage.given.mails({ to: "jamie@bluedoorroasters.example" })).filter(
+          (m) => m.template === "labels_ready",
+        );
+      expect(await letters()).toEqual([]);
+      await stage.given.clock({ minutes: 2 });
+      expect((await letters()).map((m) => m.subject)).toEqual(["Your two shipping labels are there now"]);
+      await stage.given.clock({ minutes: 60 });
+      expect(await letters()).toHaveLength(1);
+    });
+
     it("and gives it back when it was called off meanwhile and nobody knows whether it was paid", async () => {
       const { number } = await order("roasted");
       const before = await stage.books(number);

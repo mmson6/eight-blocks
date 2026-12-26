@@ -13,6 +13,6 @@ export interface Email {
 }
 
 export interface EmailSender {
-  /** The same `key` twice sends one email. */
-  send(email: Email, key: string): Promise<{ readonly id: string }>;
+  /** The same `key` twice sends one email, the first one. `id` null: it went out before, and its words were a little different. */
+  send(email: Email, key: string): Promise<{ readonly id: string | null }>;
 }

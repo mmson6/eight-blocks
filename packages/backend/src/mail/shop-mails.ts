@@ -204,6 +204,32 @@ const didYouRoast: WriteMail = async (context, about) => {
   }));
 };
 
+/** One letter for all labels that were asked for with the same press, if any of them is still to be printed. */
+const labelsReady: WriteMail = async (context, about) => {
+  const { trx } = context;
+  const one = await oneOrder(context, about.orderId);
+  if (!one) return [];
+  const labels = await trx
+    .selectFrom("shipment as s")
+    .innerJoin("orders as o", "o.id", "s.order_id")
+    .select("s.id")
+    .where("o.roastery_id", "=", one.shopId)
+    .where("s.status", "=", "label")
+    .where("s.created_at", "=", new Date(about.asked ?? 0))
+    .execute();
+  if (labels.length === 0) return [];
+  const people = await shopPeople(trx, one.shopId, null, ["owner", "manager", "staff"]);
+  return people.map((p) => ({
+    to: p.email,
+    key: `labels_ready:${one.shopId}:${about.asked}`,
+    timeZone: one.timeZone,
+    mail: mails.labelsReady({
+      count: labels.length,
+      url: shopUrl(context, one.shopSlug, "/labels/printed"),
+    }),
+  }));
+};
+
 const beforeRoast: WriteMail = async (context, about) => {
   const { trx, now } = context;
   const roast = await trx
@@ -362,6 +388,7 @@ export const shopMails = {
   shop_question: shopQuestion,
   nobody_came: nobodyCame,
   did_you_roast: didYouRoast,
+  labels_ready: labelsReady,
   before_roast: beforeRoast,
   scorecard,
 } satisfies Record<string, WriteMail>;

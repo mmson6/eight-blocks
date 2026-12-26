@@ -73,7 +73,7 @@ Written 2026-12-24, brought up to the code on 2026-12-25. What happens without a
 
 | Job | When | What it does | Who hears it | Why twice does no harm |
 | --- | --- | --- | --- | --- |
-| Payouts | Wednesday, 6:00 am at the shop, for what was handed over or scanned from Monday to Sunday of the week before. So it is at the bank on Friday | Closes the statement, sends the money. A payout is never below zero: what is still owed waits for the next one | 5.13. If the bank sends it back: 5.34 | `payout_once`: one for each shop, kind and period |
+| Payouts | Wednesday, 6:00 am at the shop, for what was handed over or scanned from Monday to Sunday of the week before. So it is at the bank on Friday | Closes the statement, sends the money. A payout is never below zero: what is still owed waits for the next one | 5.13. If the bank sends it back: 5.34. If it has not left by Friday, 5:00 pm: `payout_late` | `payout_once`: one for each shop, kind and period |
 | Sales tax we set aside | The second Friday after a tax period, so before the 20th | A payout of its own (`payout.kind = 'sales_tax'`) | Same email, with the period | The same rule |
 | How many looked | From the 1st of the month to the 15th, 8:00 am, twenty each morning. None while too many of our emails come back (part 4), and none to an address that sent one back | Views, clicks and questions of the month before, for listings with a public address that did not say stop (`email_off`). Also for a page that has an owner and takes no orders. A month in which nobody looked is no news | 5.14 | One for each listing and month |
 | The $100,000 line | The 1st of the month | Adds up everything sold through us in the state in twelve months. From $80,000 on we hear about it, because the tax then changes hands **(proposed)** | We | It only reads |
@@ -349,6 +349,8 @@ To the roaster, for owners and managers:
 | News from a shop, to its followers (1.1) | 5.18 | The owner sends it (13.2), two in 30 days at most (`two_a_month`) | Yes: New coffee |
 | The receipt once more | 5.2 | Somebody asks for it (2.7, 3.5) | No |
 | Is this address right? | 5.45 | The address check was silent while somebody typed it, and later found a mistake (FLOWS.md, part 6). Ten minutes after it was typed at the earliest, and once paid | No, it asks something |
+| Your payout is late, and that is on us | 5.34 | Friday, 5:00 pm at the shop, and the money of the week has not left: we have stopped all payouts, or Stripe is silent (FLOWS.md, part 6). Once **(proposed)** | No |
+| Your labels are there now | 5.79 | Labels did not work when somebody pressed “Print”, and came more than 5 minutes later (FLOWS.md, part 6). One letter for one press | No |
 | Our answer to a question | 5.41 | We write back (10.21) | No |
 | A copy of your data is ready | 5.30 | Within an hour. The link works for 7 days | No |
 | To somebody who asked to join: the owner said no, or nothing | 5.42 | At once, or after 3 days (6.22) | No |
@@ -482,6 +484,8 @@ To the roaster, for owners and managers:
 | Without a page of its own | What it says |
 | --- | --- |
 | `not_ready` | The promised hour is over: wait, or the money back |
+| `payout_late` | The money of the week has not left by Friday evening |
+| `labels_ready` | To the shop: the labels that did not come are there now |
 | `not_paid` | The bank said no after they had left the page. Nothing was charged |
 | `address_question` | Is this address right? To whoever typed it: the customer, or the friend who gets a gift |
 | `gift_shipped` | To the friend: it is on its way |
