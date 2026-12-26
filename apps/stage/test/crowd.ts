@@ -64,7 +64,7 @@ import {
   undoHandOver,
   undoRoasted,
 } from "@hereabouts/contracts";
-import { localTime } from "@hereabouts/core";
+import { addDays, localTime } from "@hereabouts/core";
 import { makeAround } from "./around";
 import { gatherCafes } from "./cafes";
 import { makeFate } from "./fate";
@@ -621,29 +621,63 @@ export async function gather(stage: StageForTest, seed: number, count: number) {
 
   // ---- The mail, the banks, and we ---------------------------------------------------------------------------------------
 
-  /** `all`: nobody waits any more, every box gets somewhere. */
+  /**
+   * `all`: nobody waits any more, every box gets somewhere. Before that the mail is as untidy as the real one: it says things twice, some news
+   * never reach us, a box goes with a label that was called off, and it weighs and measures.
+   */
   async function mail(all: boolean): Promise<void> {
     const boxes = await db
       .selectFrom("shipment as s")
       .innerJoin("orders as o", "o.id", "s.order_id")
-      .select(["o.number", "s.status"])
-      .where("s.status", "in", ["label", "in_transit", "late", "returning"])
+      .select(["o.number", "s.status", "o.arrives_until as until"])
+      .where("s.status", "in", [
+        "label",
+        "in_transit",
+        "late",
+        "returning",
+        ...(all ? [] : (["cancelled"] as const)),
+      ])
       .where("s.tracking_number", "is not", null)
       .orderBy("s.created_at")
       .execute();
     for (const b of all ? boxes : dice.some(boxes, 8)) {
+      const calledOff = b.status === "cancelled";
+      if (calledOff && dice.chance(0.9)) continue;
       const what =
-        b.status === "label"
-          ? ("scanned" as const)
+        b.status === "label" || calledOff
+          ? "scanned"
           : b.status === "returning"
-            ? ("returned" as const)
+            ? dice.of("returned", "returned", ...(all ? [] : ["returning" as const, "moving" as const]))
             : dice.of("delivered", "delivered", "delivered", "delivered", "late", "returning");
-      note(`the mail: ${what}`);
-      await stage.given
-        .box({ number: b.number, what: what as "scanned" })
+      const silently = !all && dice.chance(0.15);
+      note(
+        `the mail: ${what}${calledOff ? ", with a label that was called off" : ""}${silently ? ", unheard" : ""}`,
+      );
+      const wrong = (e: unknown) => {
         // "no result": the shop has cancelled this label in the same moment.
-        .catch((e) => String(e).includes("no result") || broke.push(`box ${b.number}: ${String(e)}`));
+        if (!String(e).includes("no result")) broke.push(`box ${b.number}: ${String(e)}`);
+      };
+      await stage.given
+        .box({
+          number: b.number,
+          what,
+          silently,
+          calledOff,
+          ...(what === "late" && b.until ? { expectedOn: addDays(b.until, 1 + dice.upTo(3)) } : {}),
+        })
+        .catch(wrong);
+      if (what === "scanned" || dice.chance(0.8)) continue;
+      const more = dice.of(90, 160, 160, 0, -40);
+      note(`the mail measures a box: ${more > 0 ? "more" : more < 0 ? "less" : "right after all"}`);
+      await stage.given.measured({ number: b.number, more, grams: 600 }).catch(wrong);
     }
+  }
+
+  /** What we asked for has happened, and its answer gets lost on the way to us. */
+  function answersGetLost(): void {
+    const { labels, mailbox } = stage.outside;
+    if (dice.chance(0.2)) labels.loseNextAnswer = true;
+    if (dice.chance(0.2)) mailbox.loseNextAnswer = true;
   }
 
   async function us(): Promise<void> {
@@ -835,6 +869,7 @@ export async function gather(stage: StageForTest, seed: number, count: number) {
         fate.ofUs(people),
         around.ofUs(),
         lineBreaks(),
+        answersGetLost(),
         rosaReads(),
         mail(false),
         us(),

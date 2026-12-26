@@ -572,6 +572,7 @@ const HAPPENED: Readonly<Record<string, string>> = {
   handed_over: "Handed over",
   label_printed: "Label printed",
   label_cancelled: "Label cancelled",
+  second_box: "The cancelled label was used, too",
   shipped: "USPS has it",
   late: "Late",
   returned: "The box came back",

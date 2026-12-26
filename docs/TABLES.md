@@ -175,7 +175,7 @@ Made by `pnpm --filter @hereabouts/adapters schema` from `db/migrations`. Do not
 
 **order_choice**: **id**= uuid, order_id →orders, kind moved/cannot_make/returned/shop_closed/not_ready/late, options jsonb, shop_says? text, default_option text, answer_by timestamptz, chosen? text, chosen_at? timestamptz, created_at= timestamptz
 
-**order_event**: **id**= int8, order_id →orders, kind placed/scheduled/changed/moved/roasted/ready/hold_extended/handed_over/label_printed/label_cancelled/shipped/late/returned/reshipped/delivered/expired/cancelled/refunded/problem_reported/problem_decided/customer_notified/undone/shop_asked/shop_answered/batch_stopped/batch_choice, occurred_at= timestamptz, actor_kind system/customer/roastery_member, actor_user_id? text, proof? name/code/qr, note? text
+**order_event**: **id**= int8, order_id →orders, kind placed/scheduled/changed/moved/roasted/ready/hold_extended/handed_over/label_printed/label_cancelled/second_box/shipped/late/returned/reshipped/delivered/expired/cancelled/refunded/problem_reported/problem_decided/customer_notified/undone/shop_asked/shop_answered/batch_stopped/batch_choice, occurred_at= timestamptz, actor_kind system/customer/roastery_member, actor_user_id? text, proof? name/code/qr, note? text
 
 **order_item**: **id**= uuid, order_id →orders, product_variant_id →product_variant, name_snapshot text, unit_price_cents int4, quantity int4, roasted_on? date, grind= text, roast_id? →roast, size_snapshot= text, grams? int4, made_of? jsonb, instead_of_id? →order_item, money_back_bags= int4
 
@@ -291,7 +291,7 @@ Made by `pnpm --filter @hereabouts/adapters schema` from `db/migrations`. Do not
 
 **shelf_bag**: **id**= uuid, user_id →auth_user, order_item_id? →order_item, product_id? →product, coffee_name text, roaster_name text, roasted_on date, grams int4, cups_left numeric, runs_out_on? date, state= open/frozen/finished/given_away, would_buy_again? bool, note? text, finished_at? timestamptz, created_at= timestamptz
 
-**shipment**: **id**= uuid, order_id →orders, carrier= text, service text, label_ref? text, tracking_number? text, grams? int4, postage_cents int4, postage_paid_by customer/roastery/platform, status= buying/label/in_transit/late/delivered/returning/returned/cancelled, expected_on? date, first_scan_at? timestamptz, delivered_at? timestamptz, return_reason? text, created_at= timestamptz, label_url? text, last_news? text, last_news_at? timestamptz, settled_at? timestamptz, length_in? numeric, width_in? numeric, height_in? numeric, heard_at? timestamptz
+**shipment**: **id**= uuid, order_id →orders, carrier= text, service text, label_ref? text, tracking_number? text, grams? int4, postage_cents int4, postage_paid_by customer/roastery/platform, status= buying/label/in_transit/late/delivered/returning/returned/cancelled, expected_on? date, first_scan_at? timestamptz, delivered_at? timestamptz, return_reason? text, created_at= timestamptz, label_url? text, last_news? text, last_news_at? timestamptz, settled_at? timestamptz, length_in? numeric, width_in? numeric, height_in? numeric, heard_at? timestamptz, used_anyway_at? timestamptz
 
 **shipping_estimate**: **roastery_id** →roastery, **up_to_grams** int4, price_cents int4, days_min int2, days_max int2, looked_up_on date
 

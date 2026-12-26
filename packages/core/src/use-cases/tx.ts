@@ -757,6 +757,8 @@ export interface Boxes {
   heard(id: string, means: BoxMeans, news: BoxNews): Promise<void>;
   /** It was called off, and it is on a box after all. */
   countAgain(id: string): Promise<void>;
+  /** This label was called off and used all the same, beside the one that counts. True: this is new. */
+  wentAnyway(id: string, at: Date): Promise<boolean>;
   /** The box is back and its story is over: another one follows, or the bag waits at the shop. */
   close(orderId: string): Promise<void>;
   /** Orders whose box is under way, if we have heard of it since then. */

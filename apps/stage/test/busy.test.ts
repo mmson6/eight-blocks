@@ -251,15 +251,30 @@ describe.skipIf(!adminUrl)("a busy month", () => {
           and not exists (select 1 from wholesale_credit c where c.order_id = o.id))`),
       "deliveries that nobody pays",
     ).toEqual([]);
-    // A label that was given back has cost nobody anything, and each other one is in the books once.
+    // A label that was given back has cost nobody anything, and each other one what stands on it and what the mail has measured since.
     expect(
-      await rows(sql`select o.number, s.status, a.code, count(*)::int as times, sum(p.amount_cents)::int as cents
-        from shipment s join orders o on o.id = s.order_id join journal_entry j on j.ref = s.id::text and j.kind in ('label', 'label_cancelled')
-        join posting p on p.journal_entry_id = j.id join account a on a.id = p.account_id
-        group by o.number, s.id, s.status, a.code
-        having (s.status = 'cancelled' and sum(p.amount_cents) <> 0) or (s.status <> 'cancelled' and count(*) <> 1)`),
+      await rows(sql`select o.number, s.id, s.status, s.postage_cents as price, coalesce(c.more, 0)::int as more, sum(p.amount_cents)::int as paid
+        from shipment s join orders o on o.id = s.order_id join journal_entry j on j.ref = s.id::text
+        join posting p on p.journal_entry_id = j.id join account a on a.id = p.account_id and a.code = 'our_bank'
+        left join (select shipment_id, sum(amount_cents) as more from postage_correction group by 1) c on c.shipment_id = s.id
+        group by o.number, s.id, c.more
+        having -sum(p.amount_cents) <>
+          case when s.status = 'cancelled' and s.used_anyway_at is null then 0 else s.postage_cents end + coalesce(c.more, 0)`),
       "labels that do not add up",
     ).toEqual([]);
+    // Nobody has bought two for one box, and what they gave back is what we gave back.
+    const ofOurs = await rows(
+      sql`select label_ref as ref from shipment
+        where tracking_number is not null and (status <> 'cancelled' or used_anyway_at is not null) order by 1`,
+    );
+    const { bought } = stage.outside.labels;
+    expect(
+      bought
+        .filter((l) => !l.cancelled)
+        .map((l) => l.ref)
+        .sort(),
+      "labels that are paid at the label service",
+    ).toEqual(ofOurs.map((r) => r.ref));
     // What was charged for an order is what stands on it.
     expect(
       await rows(sql`select c.number, c.total_cents, sum(o.total_cents)::int as orders from checkout c join orders o on o.checkout_id = c.id

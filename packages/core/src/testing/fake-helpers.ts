@@ -146,6 +146,16 @@ export class FakeLabels implements ShippingLabels {
     label.cancelled = true;
   }
 
+  /** The mail has seen it. Whoever has asked for the money back does not get it after all. */
+  scan(news: BoxNews) {
+    const label = this.bought.find((b) => b.trackingNumber === news.trackingNumber);
+    if (!label) return;
+    this.state.set(label.ref, news);
+    if (news.kind === "other") return;
+    this.used.add(label.ref);
+    label.cancelled = false;
+  }
+
   async look(ref: string) {
     this.answer();
     return this.state.get(ref) ?? null;

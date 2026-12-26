@@ -407,6 +407,7 @@ export class GivenShop extends Given {
     expectedOn,
     postalCode,
     silently,
+    calledOff,
   }: {
     number: string;
     what: keyof typeof THEIR_WORD;
@@ -414,19 +415,22 @@ export class GivenShop extends Given {
     expectedOn?: string;
     postalCode?: string;
     silently?: boolean;
+    /** It is about the label that was called off last. */
+    calledOff?: boolean;
   }) {
     const box = await this.deps.world.db
       .selectFrom("shipment as s")
       .innerJoin("orders as o", "o.id", "s.order_id")
-      .select(["s.tracking_number", "s.label_ref"])
+      .select("s.tracking_number")
       .where("o.number", "=", number)
-      .where("s.status", "!=", "cancelled")
+      .where("s.tracking_number", "is not", null)
+      .where("s.status", calledOff ? "=" : "!=", "cancelled")
       .orderBy("s.created_at", "desc")
       .limit(1)
       .executeTakeFirstOrThrow();
     const now = this.deps.outside.clock.now();
     const news: BoxNews = {
-      eventId: `${number}:${what}:${now.toISOString()}`,
+      eventId: `${box.tracking_number}:${what}:${now.toISOString()}`,
       kind: THEIR_WORD[what],
       trackingNumber: box.tracking_number ?? "",
       at: now,
@@ -434,8 +438,8 @@ export class GivenShop extends Given {
       note: note ?? null,
       postalCode: postalCode ?? null,
     };
-    if (silently) this.deps.outside.labels.state.set(box.label_ref ?? "", news);
-    else await this.deps.webhook("/v1/shop/webhooks/easypost", news);
+    this.deps.outside.labels.scan(news);
+    if (!silently) await this.deps.webhook("/v1/shop/webhooks/easypost", news);
     await this.deps.settle();
     return {};
   }

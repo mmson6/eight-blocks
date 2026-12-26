@@ -1118,6 +1118,7 @@ export interface OrderEventTable {
     | "handed_over"
     | "label_printed"
     | "label_cancelled"
+    | "second_box"
     | "shipped"
     | "late"
     | "returned"
@@ -2108,6 +2109,7 @@ export interface ShipmentTable {
   width_in: number | null;
   height_in: number | null;
   heard_at: Date | null;
+  used_anyway_at: Date | null;
 }
 
 export interface ShippingEstimateTable {

@@ -78,7 +78,7 @@ A port is an interface in `core` for something outside of it. Every one has a fa
 | `PhoneCaller` | Reads the numbers of a claim to the shop's public number | Twilio |
 | `Alarm` | Wakes one of us | Any pager that takes a message at an address (`ALARM_URL`) |
 | `Geocoder` | A point on the map for an address | The Census Bureau |
-| `SalesSystem` | Orders of a shop's own store or register, by themselves | Shopify, Square |
+| `SalesSystem` | Orders of a shop's own store or register, by themselves | Shopify (a key of the shop's own), Square (a yes on its page) |
 | `BankFeed` | The lines and the balance of a shop's bank account, to look at | Stripe Financial Connections |
 | `FeePlanReader` | Fee plans, and which shop has which | PostgreSQL |
 
@@ -164,7 +164,7 @@ the numbers (closed to hb_system)
   the review         weekly_review ──< review_step, month_note
 ```
 
-### Added while building (migrations 0009 to 0055)
+### Added while building (migrations 0009 to 0058)
 
 | Migration | What it brought |
 | --- | --- |
@@ -197,6 +197,9 @@ the numbers (closed to hb_system)
 | 0053 whose a conversation is | A conversation about an order belongs to whoever has the order (`checkout_propagate_user_id`): from a guest to an account, from a mistyped address to the right one, from one account to another, and it stays when a stranger takes their address away |
 | 0054 nobody who is gone | A row about a person points at their account (`…_person`). The database refuses one for an account that is gone, and an account does not go while there is one. So nothing that another window wrote in the same moment is left behind |
 | 0055 signed again | Whoever buys a roastery, or comes back with one, signs the same version of the agreement once more. `signature_that_counts`: the one of the present owner |
+| 0056 what a box measures | A label wants length, width and height since July 12, 2026. `shop_box`: what the boxes of a shop measure, for each weight. `shipment` keeps what stood on its label, and when we last heard of it (`heard_at`) |
+| 0057 what the mail measured | USPS weighs and measures again, and takes the difference. `postage_correction`: one row for each of its bills. A shop whose labels are often wrong gets a word from us |
+| 0058 two boxes | A label was called off and used all the same, beside the one that counts: nothing comes back for it, so it stands in the books again (`used_anyway_at`), and the history of the order says so (`second_box`) |
 
 **What was promised on the day of the order stays.** `orders.city_rules` keeps how long a bag is held, when a box is late, until when a problem can be reported and how long a shop has to answer. If the city changes a number, the next order has it.
 
@@ -455,7 +458,7 @@ Search costs nothing and takes months. The first customers come from counters, b
 - Sales tax from $100,000 on. At launch our own rows in `sales_tax_rate` are enough, because only the towns of the shops count while the shops file. Once we file, a box is taxed at the customer's town: then the state's rate file, or a tax service.
 - Map tiles: decided, not tried. The page draws them from `NEXT_PUBLIC_MAP_TILES_URL`, and without one it shows the pins on a plain ground. [Stadia Maps](https://stadiamaps.com/pricing/) fits best: its smallest plan for businesses is $20 a month, and it knows our pages by their address, so no key stands in them. The free tiles of OpenStreetMap [are not meant](https://operations.osmfoundation.org/policies/tiles/) for a shop.
 - The list of ZIP codes (`postal_area`): `pnpm places` loads the one of [GeoNames](https://www.geonames.org/export/zip/), and our terms carry the credit it asks for. Read the license again on the day it is loaded.
-- What only the real companies can show, before the first sale: `NEEDS_MIKE.md` lists every check in the test modes of Stripe, EasyPost, Resend, Shopify and Square.
+- What only the real companies can show, before the first sale: `NEEDS_MIKE.md` lists every check in the test modes of Stripe, EasyPost, Resend and Square, and with the first real store at Shopify.
 - Reading register files: test with real exports from the first three shops before promising a name on the page.
 
 ## Markets (added 2026-11-12)

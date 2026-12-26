@@ -187,6 +187,39 @@ describe.skipIf(!adminUrl)("a box", () => {
         postage_payable: once.postage_payable,
       });
     });
+
+    it("both of them, when two boxes went: the order follows one, and nothing comes back for the other", async () => {
+      const { number, browser } = await order("roasted");
+      const jamie = await stage.team("jamie");
+      await print(number);
+      await stage.settle();
+      const { our_bank: price = 0 } = await stage.books(number);
+      await jamie.call(cancelLabel, { params: { shop, number } });
+      await print(number);
+      await stage.settle();
+      const [first, second] = labels();
+      await stage.given.box({ number, what: "scanned" });
+      expect((await stage.books(number)).our_bank).toBe(price);
+
+      // Nobody tells us of the first one, so it is us who ask, a day later.
+      await stage.given.box({ number, what: "scanned", calledOff: true, silently: true });
+      expect((await stage.books(number)).our_bank).toBe(price);
+      await stage.given.clock({ days: 2 });
+      expect([first?.cancelled, second?.cancelled]).toEqual([false, false]);
+      expect(await page(browser, number)).toMatchObject({
+        status: "shipped",
+        box: { tracking: second?.trackingNumber },
+      });
+      expect((await stage.books(number)).our_bank).toBe(2 * price);
+      const { history } = await jamie.call(getShopOrder, { params: { shop, number } });
+      expect(history.filter((h) => h.what === "second_box")).toHaveLength(1);
+
+      // Each further scan of it says nothing new.
+      await stage.given.box({ number, what: "delivered", calledOff: true });
+      await stage.given.box({ number, what: "delivered" });
+      expect(await page(browser, number)).toMatchObject({ status: "fulfilled" });
+      expect((await stage.books(number)).our_bank).toBe(2 * price);
+    });
   });
 
   describe("that the mail has measured", () => {

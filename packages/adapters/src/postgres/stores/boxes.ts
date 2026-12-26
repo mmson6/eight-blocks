@@ -286,6 +286,18 @@ export function boxStore(trx: Scoped): Boxes {
           .execute();
       }),
 
+    wentAnyway: (id, at) =>
+      asSystem(trx, async () => {
+        const done = await trx
+          .updateTable("shipment")
+          .set({ used_anyway_at: at })
+          .where("id", "=", id)
+          .where("status", "=", "cancelled")
+          .where("used_anyway_at", "is", null)
+          .executeTakeFirst();
+        return done.numUpdatedRows === 1n;
+      }),
+
     close: (orderId) =>
       asSystem(trx, async () => {
         // It stays "returned": the next label is a new row, and "came back" means the newest one.
@@ -324,7 +336,17 @@ export function boxStore(trx: Scoped): Boxes {
         const rows = await trx
           .selectFrom("shipment")
           .select(["id", "label_ref as ref"])
-          .where("status", "in", ["label", "in_transit", "late", "returning"])
+          .where((e) =>
+            e.or([
+              e("status", "in", ["label", "in_transit", "late", "returning"]),
+              // A label that was called off before anybody had bought it cannot be on a box.
+              e.and([
+                e("status", "=", "cancelled"),
+                e("used_anyway_at", "is", null),
+                e("tracking_number", "is not", null),
+              ]),
+            ]),
+          )
           .where(sql<Date>`coalesce(heard_at, created_at)`, "<", before)
           // After two months the program stops asking. By then a person has looked at it.
           .where("created_at", ">", new Date(before.getTime() - 60 * 86_400_000))

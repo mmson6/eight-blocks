@@ -311,6 +311,7 @@ const STEPS: Readonly<Record<string, string>> = {
   handed_over: "Picked up",
   label_printed: "Label printed",
   label_cancelled: "Label cancelled",
+  second_box: "The cancelled label was used, too",
   shipped: "With USPS",
   late: "The box is late",
   returned: "The box came back",

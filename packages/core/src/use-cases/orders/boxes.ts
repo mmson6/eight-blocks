@@ -193,11 +193,15 @@ export const makeCancelLabel =
     });
   };
 
-/** The worker's part of it. */
-export const makeRefundLabel =
-  ({ labels }: Pick<BoxDeps, "labels">) =>
-  (ref: string): Promise<void> =>
-    labels.cancel(ref);
+/** The worker's part of it. If the mail has seen this label, the box went with it all the same, and nothing comes back for it. */
+export const makeRefundLabel = (deps: BoxDeps) => {
+  const heard = makeBoxNews(deps);
+  return async (ref: string): Promise<void> => {
+    const news = await deps.labels.look(ref);
+    if (news && news.kind !== "other") return heard(news);
+    await deps.labels.cancel(ref);
+  };
+};
 
 /** What the mail says about a box. The same news twice changes nothing. */
 export const makeBoxNews =
@@ -317,7 +321,10 @@ const SILENT_HOURS = 24;
 /** If nobody has answered for so long, it is the service that sleeps, and no box counts as late (FLOWS.md, part 6). */
 const UNKNOWN_HOURS = 48;
 
-/** The mail tells us by itself. What did not reach us we ask for: each box that was silent for a day, once a day. */
+/**
+ * The mail tells us by itself. What did not reach us we ask for: each box that was silent for a day, once a day. A label that was called off,
+ * too: if it was used all the same, nothing comes back for it.
+ */
 export const makeAskAboutSilentBoxes = (deps: BoxDeps) => {
   const { unit, clock, labels } = deps;
   const heard = makeBoxNews(deps);
@@ -337,7 +344,8 @@ export const makeAskAboutSilentBoxes = (deps: BoxDeps) => {
 
 /**
  * A label was called off, and the box went with it all the same. Then this one counts, its price too, and one that was printed instead goes
- * back. False: nothing has moved, or the other one is on its way.
+ * back. False: nothing has moved. Or the other one is on its way or there: then two boxes went, the order follows that one, and nothing
+ * comes back for this label.
  */
 async function wentAllTheSame(
   tx: Tx,
@@ -347,8 +355,15 @@ async function wentAllTheSame(
   now: Date,
 ): Promise<boolean> {
   if (means === "other") return false;
+  const isThere = (await tx.boxes.last(order.id))?.status === "delivered";
   const other = await tx.boxes.openOf(order.id);
-  if (other && !(await giveLabelBack(tx, order, system, now))) return false;
+  if (isThere || (other && !(await giveLabelBack(tx, order, system, now)))) {
+    if (await tx.boxes.wentAnyway(box.id, now)) {
+      await bookLabel(tx, order, box, box.postage, now);
+      await tx.orders.note(order.id, "second_box", now, system);
+    }
+    return false;
+  }
   await tx.boxes.countAgain(box.id);
   await bookLabel(tx, order, box, box.postage, now);
   return true;

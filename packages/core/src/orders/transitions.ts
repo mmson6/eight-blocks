@@ -58,6 +58,7 @@ export type OrderEventKind =
   | "handed_over"
   | "label_printed"
   | "label_cancelled"
+  | "second_box"
   | "shipped"
   | "late"
   | "returned"

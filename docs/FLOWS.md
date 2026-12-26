@@ -131,7 +131,7 @@ Fourteen of the 23 reports, and every stopped roast, can end with a new bag. It 
 
 **Postage paid later.** Some choices cost postage after the order was paid: a pickup is shipped after all, a box goes out again. That is a payment of its own (`postage_payment`), because the first one is closed. Nothing happens to the order before Stripe says that it is paid. We carry its card fee of about 46¢ **(proposed)**. If a box becomes a pickup in time, only the postage goes back (`postageBackFor`, reason `became_pickup`).
 
-**A label that nobody used** (`giveLabelBack`). “Cancel this label” (7.12) gives its price back to whoever paid it, to the cent, so the postage of the customer pays for the next label, too. It goes back by itself when the coffee is not roasted yet and no box goes any more, or none to this address: the roast had moved after the label was printed, and now somebody picks it up, types another address, or calls it off. Once it is roasted the box may lie in a mailbox without a scan, so only the shop can say it.
+**A label that nobody used** (`giveLabelBack`). “Cancel this label” (7.12) gives its price back to whoever paid it, to the cent, so the postage of the customer pays for the next label, too. It goes back by itself when the coffee is not roasted yet and no box goes any more, or none to this address: the roast had moved after the label was printed, and now somebody picks it up, types another address, or calls it off. Once it is roasted the box may lie in a mailbox without a scan, so only the shop can say it. If the mail then sees that label all the same, it counts again, and one that was printed instead goes back. If the other box is on its way already, two boxes went: the order follows that one, the first label stays paid, and the history says so (`second_box`).
 
 **Who cannot order.** Step 3 also asks whether the shop takes orders (`roastery.takes_orders`) and whether we stopped the account (`account_stop`, by user and by email, 10.20). A stopped account reads “We cannot take an order from this account. Write to us.” What it already paid goes on.
 
@@ -205,7 +205,7 @@ We lean on a dozen services of other companies. One of them being silent must no
 
 | Silent | What people see | What goes on without it | What we do |
 | --- | --- | --- | --- |
-| Stripe, while somebody pays | “We cannot reach the payment service. Nothing was charged, and your bag is still here.” No answer after “Pay”: 2.12 | Everything that is paid: roasting, pickup, boxes | Alarm. The switch “Take card payments” (10.22) |
+| Stripe, while somebody pays | “We are checking your payment”, and then “The payment did not go through. You have not been charged. Your bag is still here.” (2.12). Whoever has closed the page by then reads it in an email | Everything that is paid: roasting, pickup, boxes | Alarm. The switch “Take card payments” (10.22) |
 | Stripe, for refunds and payouts | “We are sending it” in place of the day (3.22). The shop reads “Planned for Friday” (9.1) | What we decided stands | We try for a day. No payout by Friday, 5:00 pm: we write to the shops (`payout_late`) |
 | Labels | “Labels do not work right now. We keep trying, and email you when they are there.” (7.19) | Packing, pickup | We try five times in 15 hours, then an alarm. A label is bought once, also when the answer got lost. The team gets the email, and a customer whose box leaves a day later the new day (5.47) |
 | The address check | Nothing. The address is taken as it was typed | Paying | Checked ten minutes later, and again until the service answers (`lookLater`). If something is wrong with it, the customer gets the question of 2.10 by email, as long as nothing has left. An address that a friend typed is asked of the friend |
@@ -870,7 +870,7 @@ Two minutes of typing or one file, five of reading.
 #### 86. A regular stops coming
 
 - **Website:** 15.7 Customers → 15.8 Write to a quiet regular → 5.68 From the roaster, to a regular
-- **Rule:** Only own customers who allowed it. One message, then 90 days of silence.
+- **Rule:** Only own customers who allowed it. One message, then 90 days of silence. A customer who asks what the shop knows about them gets the answer from the shop, and 15.7 forgets them with one press.
 
 #### 87. A receipt in the pocket
 
@@ -1002,8 +1002,8 @@ The rules behind these are in `NUMBERS.md`, part 3.
 
 #### 110. Connects the store or the register
 
-- **Website:** 18.6 Where your numbers come from → 18.7 What is in the file → 15.1 The review
-- **Rule:** The yes is given at Shopify or Square. It counts for twenty minutes and only for the person who asked. The first orders wait for one look of the owner, and from then on everything comes in every hour. A new name waits for one word. Two sources for one place are refused.
+- **Website:** 18.6 Where your numbers come from → 18.13 Connect your Shopify store → 18.7 What is in the file → 15.1 The review
+- **Rule:** For Shopify the shop makes a key in its own store, and we try it before we keep it. At Square the yes is given on Square's page. It counts for twenty minutes and only for the person who asked. The first orders wait for one look of the owner, and from then on everything comes in every hour. A new name waits for one word. Two sources for one place are refused.
 
 #### 111. Shows us the bank
 
