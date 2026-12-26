@@ -1,8 +1,15 @@
 import type { PulledOrder } from "../business/connected";
 import type { BankFeed, BankLine } from "../ports/bank-feed";
 import { HelperSilent } from "../ports/helper-silent";
-import { NotSigned } from "../ports/payment-gateway";
-import { type SalesSystem, type SalesSystems, SignedOut, type StoreNews } from "../ports/sales-system";
+import {
+  type KeyProblem,
+  type OpensWithKey,
+  type SalesSystem,
+  type SalesSystems,
+  type SaysYesThere,
+  SignedOut,
+  type StoreKeys,
+} from "../ports/sales-system";
 import type { Clock } from "../shared/clock";
 import { cents } from "../shared/money";
 
@@ -13,12 +20,8 @@ export interface FakeStore {
   now: "open" | "out" | "silent";
 }
 
-/**
- * A shop system or a register with stores in memory. The page on which the owner says yes stands on the stage
- * (`apps/stage/src/consent.ts`), and what comes back from there is signed with the word "fake".
- */
-export class FakeSalesSystem implements SalesSystem {
-  works = true;
+/** A shop system or a register with stores in memory. */
+abstract class FakeStores implements SalesSystem {
   clock: Clock | null = null;
   /** So many orders in one answer. */
   most = Number.POSITIVE_INFINITY;
@@ -26,12 +29,14 @@ export class FakeSalesSystem implements SalesSystem {
   readonly asked: { readonly store: string; readonly since: Date; readonly people: boolean }[] = [];
   readonly stores = new Map<string, FakeStore>();
   readonly closed: string[] = [];
+  /** The next question finds the key used up, although it says that it is good. A fresh one opens. */
+  keyEndsEarly = false;
   private keys = 0;
 
   constructor(
     readonly called: "Shopify" | "Square",
     /** The one that answers when nobody has said which. */
-    private readonly usual: string,
+    protected readonly usual: string,
   ) {}
 
   /** A store with nothing in it yet, or the one that is there. */
@@ -40,40 +45,16 @@ export class FakeSalesSystem implements SalesSystem {
     this.stores.set(externalId, here);
     return here;
   }
-
-  storeAt(typed: string): string | null {
-    if (this.called === "Square") return null;
-    const name = typed
-      .trim()
-      .toLowerCase()
-      .replace(/^https?:\/\//, "")
-      .split("/")[0];
-    if (!name) return null;
-    const store = name.includes(".") ? name : `${name}.myshopify.com`;
-    return store.endsWith(".myshopify.com") ? store : null;
-  }
-  askUrl(o: { store: string | null; state: string; backTo: string }): string {
-    const url = new URL("/test/consent", o.backTo);
-    url.search = new URLSearchParams({
-      system: this.called,
-      store: o.store ?? this.usual,
-      state: o.state,
-      back: o.backTo,
-    }).toString();
-    return url.toString();
-  }
-  async opened(query: Readonly<Record<string, string>>) {
-    if (query.hmac !== "fake" || query.error || !query.code) return null;
-    const externalId = query.shop ?? this.usual;
-    const store = this.answer(externalId);
-    return { externalId, name: store.name, keys: this.fresh() };
-  }
-  async renewed(externalId: string, keys: { readonly accessUntil: Date | null }) {
-    if (!this.clock || !keys.accessUntil || keys.accessUntil > this.clock.now()) return null;
+  async renewed(externalId: string, keys: StoreKeys, atOnce = false) {
+    if (!atOnce && (!this.clock || !keys.accessUntil || keys.accessUntil > this.clock.now())) return null;
     this.answer(externalId);
-    return this.fresh();
+    return this.fresh(keys.refresh);
   }
   async orders(o: { externalId: string; since: Date; people: boolean }) {
+    if (this.keyEndsEarly) {
+      this.keyEndsEarly = false;
+      throw new SignedOut(this.called);
+    }
     this.asked.push({ store: o.externalId, since: o.since, people: o.people });
     const { orders } = this.answer(o.externalId);
     const all = orders
@@ -94,22 +75,61 @@ export class FakeSalesSystem implements SalesSystem {
     this.answer(externalId);
     this.closed.push(externalId);
   }
-  readNews(body: string, topic: string, signature: string): StoreNews | null {
-    if (signature !== "fake") throw new NotSigned(this.called);
-    const { store, email } = JSON.parse(body) as { store: string; email: string };
-    if (topic === "shop/redact") return { kind: "forget_store", store };
-    return { kind: topic === "customers/redact" ? "forget" : "asks", store, email };
-  }
 
-  private fresh() {
+  protected fresh(refresh: string | null): StoreKeys {
     const accessUntil = this.clock ? new Date(this.clock.now().getTime() + 3_600_000) : null;
-    return { access: `key_${++this.keys}`, accessUntil, refresh: `again_${this.keys}`, refreshUntil: null };
+    return { access: `key_${++this.keys}`, accessUntil, refresh, refreshUntil: null };
   }
-  private answer(externalId: string): FakeStore {
+  protected answer(externalId: string): FakeStore {
     const store = this.store(externalId);
     if (store.now === "silent") throw new HelperSilent(this.called);
     if (store.now === "out") throw new SignedOut(this.called);
     return store;
+  }
+}
+
+/** The register. The page on which the owner says yes stands on the stage (`apps/stage/src/consent.ts`). */
+export class FakeRegister extends FakeStores implements SaysYesThere {
+  works = true;
+  /** Where the page of the stage sends people back to. */
+  backTo = "http://localhost:3100/connected/square";
+
+  askUrl(state: string): string {
+    const url = new URL("/test/consent", this.backTo);
+    url.search = new URLSearchParams({
+      system: this.called,
+      store: this.usual,
+      state,
+      back: this.backTo,
+    }).toString();
+    return url.toString();
+  }
+  async opened(query: Readonly<Record<string, string>>) {
+    if (query.error || !query.code) return null;
+    const store = this.answer(this.usual);
+    return { externalId: this.usual, name: store.name, keys: this.fresh("again") };
+  }
+}
+
+/** The store of a shop. The key "shpss_blue" with the ID "blue-app" opens it, unless `lacks` says what the owner has forgotten there. */
+export class FakeOnlineStore extends FakeStores implements OpensWithKey {
+  lacks: KeyProblem | null = null;
+
+  storeAt(typed: string): string | null {
+    const name = typed
+      .trim()
+      .toLowerCase()
+      .replace(/^https?:\/\//, "")
+      .split("/")[0];
+    if (!name) return null;
+    const store = name.includes(".") ? name : `${name}.myshopify.com`;
+    return store.endsWith(".myshopify.com") ? store : null;
+  }
+  async withKey(o: { store: string; id: string; secret: string; people: boolean }) {
+    this.answer(o.store);
+    if (o.id !== "blue-app" || o.secret !== "shpss_blue") return "wrong_key";
+    if (this.lacks && (this.lacks !== "no_names" || o.people)) return this.lacks;
+    return this.fresh(`${o.id} ${o.secret}`);
   }
 }
 
@@ -176,10 +196,10 @@ export class FakeBankFeed implements BankFeed {
 }
 
 export interface FakeSalesSystems extends SalesSystems {
-  readonly shopify: FakeSalesSystem;
-  readonly square: FakeSalesSystem;
+  readonly shopify: FakeOnlineStore;
+  readonly square: FakeRegister;
 }
 export const fakeSalesSystems = (): FakeSalesSystems => ({
-  shopify: new FakeSalesSystem("Shopify", "blue-door.myshopify.com"),
-  square: new FakeSalesSystem("Square", "Blue Door Roasters"),
+  shopify: new FakeOnlineStore("Shopify", "blue-door.myshopify.com"),
+  square: new FakeRegister("Square", "Blue Door Roasters"),
 });

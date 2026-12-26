@@ -11,7 +11,6 @@ Made by `pnpm openapi` from `packages/contracts`. Do not edit it by hand. What g
 | `POST /v1/shop/webhooks/stripe` | `stripeNews` | Another computer | News from the payment company. The same one twice, or in another order, changes nothing. |  |
 | `POST /v1/shop/webhooks/mail` | `letterNews` | Another computer | News of the mail company: a letter came to an address of ours, or an email of ours did not arrive. Twice is once. |  |
 | `POST /v1/shop/webhooks/easypost` | `boxNews` | Another computer | News about boxes from the label company. The same one twice changes nothing. |  |
-| `POST /v1/shop/webhooks/shopify` | `storeNews` | Another computer | What Shopify has to pass on about the customers of a connected store: one asks what is known, or everything goes. |  |
 | `GET /v1/shop/status` | `shopStatus` | Everybody | What every page needs: which cities there are, and whether something is switched off. |  |
 | `GET /v1/shop/addresses` | `publicAddresses` | Everybody | Every page that a search engine may show: coffees while they are on sale, roasteries, neighborhoods with one. |  |
 | `GET /v1/shop/home` | `home` | Everybody | The first page: the next roasts, what is ready, what is roasted this week, who is near. |  |
@@ -402,8 +401,11 @@ Made by `pnpm openapi` from `packages/contracts`. Do not edit it by hand. What g
 | `PUT /v1/roaster/:shop/numbers/files/:id/columns` | `setFileColumns` | Managers, owners | “Created at” is the date. An empty title: the file has no such column. |  |
 | `POST /v1/roaster/:shop/numbers/files/:id/bring` | `bringFile` | Managers, owners | Everything in it that is not here yet. The same order never counts twice. |  |
 | `DELETE /v1/roaster/:shop/numbers/files/:id` | `dropFile` | Managers, owners | Forgets a file that was not brought in. |  |
-| `POST /v1/roaster/:shop/numbers/connections` | `askToConnect` | Managers, owners | The page at Shopify or Square on which the owner lets us read their orders. Nothing is connected before they say yes there. |  |
+| `POST /v1/roaster/:shop/numbers/connections/shopify` | `connectShopify` | Managers, owners | The key of an app that the shop has made in its own Shopify account. We try it, and keep it only when it opens the orders. Else `why` says what is missing there. |  |
+| `POST /v1/roaster/:shop/numbers/connections/square` | `askSquare` | Managers, owners | The page at Square on which the owner lets us read their orders. Nothing is connected before they say yes there. |  |
 | `DELETE /v1/roaster/:shop/numbers/connections/:id` | `disconnect` | Managers, owners | We give the key back and stop reading. What came in stays. |  |
+| `POST /v1/roaster/:shop/numbers/own-customers/known` | `whatIsKnown` | Managers, owners | A customer of the shop's own store asks what is known about them. The address stands in the body, so it is in no list of addresses. |  |
+| `POST /v1/roaster/:shop/numbers/own-customers/forget` | `forgetCustomer` | Managers, owners | Name and address go at once. The sums stay, and nobody can say any more whose they were. |  |
 | `POST /v1/roaster/:shop/numbers/bank/window` | `askBank` | Managers, owners | What the page needs to open the window of their bank. We never see the name or the password for it. |  |
 | `POST /v1/roaster/:shop/numbers/bank` | `finishBank` | Managers, owners | The accounts that they have picked in it. None: they have closed it. |  |
 | `GET /v1/roaster/:shop/numbers/bank` | `getBankPage` | Owners, managers, accountant | Payments that left the bank, and nobody has said what they were for. |  |
@@ -425,7 +427,7 @@ Made by `pnpm openapi` from `packages/contracts`. Do not edit it by hand. What g
 | `POST /v1/me/claims/:id/word` | `lookForWord` | Signed in | Looks for our word on their website, right now. |  |
 | `POST /v1/me/claims/:id/person` | `claimForPerson` | Signed in | Instagram, a visit, or the license. One of us looks. |  |
 | `POST /v1/me/claims/papers` | `sendClaimPaper` | Signed in | A photo or a PDF of the license. The file itself is the body. |  |
-| `POST /v1/me/connections/:source` | `finishConnecting` | Signed in | They come back from there with an answer in the address. It counts for twenty minutes, and only for the person who asked. |  |
+| `POST /v1/me/connections/square` | `finishSquare` | Signed in | They come back from there with an answer in the address. It counts for twenty minutes, and only for the person who asked. |  |
 | `POST /v1/me/prepared/:link` | `takePreparedShop` | Signed in | The first press: the shop belongs to them. Nothing of it is public yet. |  |
 
 ## Our own pages

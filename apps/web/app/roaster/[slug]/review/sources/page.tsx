@@ -103,33 +103,19 @@ export default async function Page({
   params,
   searchParams,
 }: ShopParams & {
-  readonly searchParams: Promise<{ connected?: string; connect?: string; store?: string }>;
+  readonly searchParams: Promise<{ connected?: string }>;
 }) {
   const { slug } = await params;
-  const { connected, connect, store } = await searchParams;
+  const { connected } = await searchParams;
   const work = await workFor(slug, "review/sources");
   only(seesMoney(work));
   const p = await askForPage(
     getSources,
     { params: { shop: slug } },
-    paths.shop(slug, "review/sources", { connected, connect, store }),
+    paths.shop(slug, "review/sources", { connected }),
   );
   const fresh = p.connected.find((x) => x.source === connected);
   const changes = leads(work);
-  // Once somebody can connect something, that is the shortest way. Until then it is news of what comes.
-  const canAny = Object.values(p.canConnect).some(Boolean) || p.connected.length > 0;
-  const byThemselves = (
-    <Connected
-      shop={slug}
-      can={p.canConnect}
-      sources={p.connected}
-      wants={p.wants}
-      changes={changes}
-      timeZone={work.timeZone}
-      today={work.today}
-      first={connect === "shopify" && store ? { source: connect, store } : null}
-    />
-  );
   return (
     <ShopPage
       work={work}
@@ -189,7 +175,15 @@ export default async function Page({
             },
           }))}
         />
-        {canAny ? byThemselves : null}
+        <Connected
+          shop={slug}
+          can={p.canConnect}
+          sources={p.connected}
+          wants={p.wants}
+          changes={changes}
+          timeZone={work.timeZone}
+          today={work.today}
+        />
         <Stack gap={[8, 12]} as="section">
           <Title>One number, or the file?</Title>
           <Table
@@ -229,7 +223,6 @@ export default async function Page({
             <RatesForm shop={slug} rates={p.rates} wholesale={p.wholesale} />
           </Stack>
         ) : null}
-        {canAny ? null : byThemselves}
         {work.role === "owner" ? (
           <Stack gap={[6, 10]} as="section">
             <Title>Stuck?</Title>

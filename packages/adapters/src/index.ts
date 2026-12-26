@@ -44,7 +44,7 @@ export * from "./services/r2";
 export * from "./services/resend";
 export * from "./services/resend-letters";
 export { makeSheets } from "./services/sheets";
-export { makeShopify, type ShopifySettings } from "./services/shopify";
+export { makeShopify } from "./services/shopify";
 export { makeSquare, type SquareSettings } from "./services/square";
 export * from "./services/stripe";
 export { makeStripeBank } from "./services/stripe-bank";

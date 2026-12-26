@@ -188,13 +188,14 @@ export * from "./use-cases/numbers/in-the-menu";
 export * from "./use-cases/numbers/jobs";
 export * from "./use-cases/numbers/letters";
 export * from "./use-cases/numbers/open";
+export * from "./use-cases/numbers/own-customers";
 export * from "./use-cases/numbers/paying";
 export * from "./use-cases/numbers/review";
 export * from "./use-cases/numbers/sending";
 export * from "./use-cases/numbers/setup";
 export * from "./use-cases/numbers/shelf";
 export * from "./use-cases/numbers/steps-named";
-export * from "./use-cases/numbers/store-news";
+
 export * from "./use-cases/numbers/typing";
 export { allOf, SomeFailed, whatFailed } from "./use-cases/one-by-one";
 export { makeCheckAddressLater } from "./use-cases/orders/address-later";

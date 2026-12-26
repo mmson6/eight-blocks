@@ -89,17 +89,10 @@ export interface ConnectionBook {
   inTrouble(id: string, why: ConnectionTrouble, at: Date): Promise<boolean>;
   /** What still waits for a word goes with it. What came in stays. */
   end(id: string, at: Date): Promise<void>;
-  /** Every shop that has this store or had it. For the news about its customers. */
-  ofStore(
-    source: ConnectionSource,
-    externalId: string,
-  ): Promise<readonly { readonly id: string; readonly shopId: string; readonly isOpen: boolean }[]>;
   /** What a customer of their store wants to know: what of them is here. Null: nothing. */
   person(shopId: string, email: string, timeZone: string): Promise<PersonHere | null>;
   /** The sums stay, and nobody can say any more whose they were. */
   forgetPerson(shopId: string, email: string): Promise<void>;
-  /** Everybody whom we know only from this store. */
-  forgetPeopleOf(c: { readonly id: string; readonly shopId: string }): Promise<void>;
 
   /** The keys, closed. Only our own code asks for them, and no page. */
   keepKeys(id: string, sealed: string, at: Date): Promise<void>;

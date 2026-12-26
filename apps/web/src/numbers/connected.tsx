@@ -1,19 +1,19 @@
 "use client";
 
 import {
+  type AnswerOf,
   askBank,
-  askToConnect,
+  askSquare,
   type ConnectPage,
   disconnect,
   finishBank,
+  type getSources,
   type SourceNow,
-  type StoreSource,
 } from "@hereabouts/contracts";
 import {
   Button,
   ButtonLink,
   Check,
-  Field,
   Line,
   Lines,
   Muted,
@@ -34,8 +34,8 @@ import { paths } from "../paths";
 import { TellMeWhen } from "./sources-forms";
 
 const KINDS = ["shopify", "square", "bank"] as const satisfies readonly w.SourceKind[];
-type Can = Readonly<Record<w.SourceKind, boolean>>;
-const THEIR_PLACE: Readonly<Record<StoreSource, w.SourcePlace>> = { shopify: "website", square: "counter" };
+/** For Shopify the shop makes a key itself, so that always works. */
+type Can = AnswerOf<typeof getSources>["canConnect"];
 
 /** What the shop system, the register and the bank hand in by themselves (Web 18.6). */
 export function Connected({
@@ -46,7 +46,6 @@ export function Connected({
   changes,
   timeZone,
   today,
-  first,
 }: {
   readonly shop: string;
   readonly can: Can;
@@ -56,11 +55,9 @@ export function Connected({
   readonly changes: boolean;
   readonly timeZone: string;
   readonly today: string;
-  /** Somebody comes from the app store of Shopify, and their store is known. */
-  readonly first: { readonly source: StoreSource; readonly store: string } | null;
 }) {
   const router = useRouter();
-  const [asking, setAsking] = useState<w.SourceKind | null>(changes && first ? first.source : null);
+  const [asking, setAsking] = useState<"square" | "bank" | null>(null);
   const [ending, setEnding] = useState<SourceNow | null>(null);
   const isReading = sources.some((s) => s.lastAt === null && !s.trouble);
   useEffect(() => {
@@ -70,16 +67,11 @@ export function Connected({
     return () => clearInterval(again);
   }, [isReading, router]);
 
-  const some = KINDS.some((k) => can[k]) || sources.length > 0;
   return (
     <Stack gap={[6, 10]} as="section">
-      <Title>{some ? "Without typing" : "Soon without typing"}</Title>
-      <Muted size={16}>
-        {some
-          ? "You say yes on their page, once. We only read there, and you can stop it here at any time."
-          : "We build these after the launch. Until then a file or two minutes on Monday do the same job."}
-      </Muted>
-      <Lines className="rows--lined" label={some ? "Without typing" : "Soon without typing"}>
+      <Title>Without typing</Title>
+      <Muted size={16}>You let us in once. We only read there, and you can stop it here at any time.</Muted>
+      <Lines className="rows--lined" label="Without typing">
         {KINDS.flatMap((kind): ReactNode[] => {
           const mine = sources.filter((s) => s.source === kind);
           if (mine.length > 0)
@@ -89,16 +81,30 @@ export function Connected({
                 shop={shop}
                 source={s}
                 changes={changes}
-                canAgain={can[kind]}
+                again={
+                  kind === "shopify"
+                    ? paths.shop(shop, "review/sources/shopify")
+                    : can[kind]
+                      ? () => setAsking(kind)
+                      : null
+                }
                 timeZone={timeZone}
                 today={today}
-                onAgain={() => setAsking(kind)}
                 onEnd={() => setEnding(s)}
               />
             ));
           return [
             <Line key={kind} title={w.SOURCE_NAMES[kind]} sub={w.SOURCE_BRINGS[kind]}>
-              {!changes ? null : can[kind] ? (
+              {!changes ? null : kind === "shopify" ? (
+                <ButtonLink
+                  look="second"
+                  small
+                  to={paths.shop(shop, "review/sources/shopify")}
+                  label="Connect Shopify"
+                >
+                  Connect
+                </ButtonLink>
+              ) : can[kind] ? (
                 <Button
                   look="second"
                   small
@@ -127,12 +133,10 @@ export function Connected({
         </div>
       ) : null}
       {asking === "bank" ? <AskBank shop={shop} onClose={() => setAsking(null)} /> : null}
-      {asking === "shopify" || asking === "square" ? (
-        <AskStore
+      {asking === "square" ? (
+        <AskSquare
           shop={shop}
-          source={asking}
-          store={first?.source === asking ? first.store : storeOf(sources, asking)}
-          taken={sources.filter((s) => s.source !== asking).flatMap((s) => s.places)}
+          taken={sources.filter((s) => s.source !== "square").flatMap((s) => s.places)}
           onClose={() => setAsking(null)}
         />
       ) : null}
@@ -141,27 +145,23 @@ export function Connected({
   );
 }
 
-const storeOf = (sources: readonly SourceNow[], kind: StoreSource): string =>
-  kind === "shopify" ? (sources.find((s) => s.source === kind)?.name ?? "") : "";
-
 /** One that is connected: how it goes, and what waits for a word. */
 function Source({
   shop,
   source: s,
   changes,
-  canAgain,
+  again,
   timeZone,
   today,
-  onAgain,
   onEnd,
 }: {
   readonly shop: string;
   readonly source: SourceNow;
   readonly changes: boolean;
-  readonly canAgain: boolean;
+  /** "Connect again": a page, or what happens here. Null: we cannot offer it now. */
+  readonly again: string | (() => void) | null;
   readonly timeZone: string;
   readonly today: string;
-  readonly onAgain: () => void;
   readonly onEnd: () => void;
 }) {
   const isBank = s.source === "bank";
@@ -199,10 +199,16 @@ function Source({
       )}
       {changes ? (
         <span className="row row--wrap" style={{ gap: 8 }}>
-          {trouble && s.trouble?.why !== "silent" && canAgain ? (
-            <Button look="second" small aria-label={`Connect again: ${name}`} onClick={onAgain}>
-              Connect again
-            </Button>
+          {trouble && s.trouble?.why !== "silent" && again ? (
+            typeof again === "string" ? (
+              <ButtonLink look="second" small to={again} label={`Connect again: ${name}`}>
+                Connect again
+              </ButtonLink>
+            ) : (
+              <Button look="second" small aria-label={`Connect again: ${name}`} onClick={again}>
+                Connect again
+              </Button>
+            )
           ) : waiting > 0 ? (
             <ButtonLink
               look="second"
@@ -222,112 +228,52 @@ function Source({
   );
 }
 
-/** Which store, and what of it. Then the page of the other company opens, and everything else happens there. */
-function AskStore({
+/** What of it. Then the page of Square opens, and everything else happens there. */
+function AskSquare({
   shop,
-  source,
-  store: before,
   taken,
   onClose,
 }: {
   readonly shop: string;
-  readonly source: StoreSource;
-  readonly store: string;
   /** Another source speaks for them already. */
   readonly taken: readonly w.SourcePlace[];
   readonly onClose: () => void;
 }) {
-  const name = w.SOURCE_NAMES[source];
-  const isShopify = source === "shopify";
-  const own = THEIR_PLACE[source];
-  const other: w.SourcePlace = own === "website" ? "counter" : "website";
-  const [store, setStore] = useState(before);
   const [both, setBoth] = useState(false);
-  const [people, setPeople] = useState(false);
-  const [bad, setBad] = useState<string | null>(null);
   const { busy, wrong, run } = useCall();
-  const go = () => {
-    if (isShopify && store.trim() === "") return setBad("Type the address of your store.");
-    void run(
-      async () => {
-        const { url } = await askApi(askToConnect, {
-          params: { shop },
-          body: {
-            source,
-            store: isShopify ? store : null,
-            places: both ? [own, other] : [own],
-            people: isShopify && people,
-          },
-        });
-        window.location.assign(url);
-        // The other page needs a moment. Until then nobody presses twice.
-        await new Promise(() => {});
-      },
-      (error) => {
-        if (error.details.field !== "store") return null;
-        setBad("This is no address of a store at Shopify. It ends in myshopify.com.");
-        return " ";
-      },
-    );
-  };
+  const go = () =>
+    void run(async () => {
+      const { url } = await askApi(askSquare, {
+        params: { shop },
+        body: { places: both ? ["counter", "website"] : ["counter"] },
+      });
+      window.location.assign(url);
+      // The other page needs a moment. Until then nobody presses twice.
+      await new Promise(() => {});
+    });
   return (
-    <Sheet title={`Connect ${name}`} onClose={onClose}>
-      <form
-        onSubmit={(e) => {
-          e.preventDefault();
-          go();
-        }}
-      >
-        <Stack gap={18}>
-          <Text as="p" size={16}>
-            {isShopify
-              ? "Every hour we read your orders: the day, the coffee, how many, and what they brought. We cannot change anything in your store."
-              : "Every hour we read what your register sold: the time, the name, how many, and what it brought. We cannot change anything at Square."}
-          </Text>
-          {isShopify ? (
-            <Field
-              label="The address of your store at Shopify"
-              placeholder="blue-door.myshopify.com"
-              autoCapitalize="none"
-              autoCorrect="off"
-              spellCheck={false}
-              help="It stands in Shopify under Settings, Domains. The address on which you work there is fine, too."
-              value={store}
-              onChange={(e) => {
-                setStore(e.target.value);
-                setBad(null);
-              }}
-              wrong={bad}
-            />
-          ) : null}
-          <Stack gap={12}>
-            {taken.includes(other) ? null : (
-              <Check checked={both} onChange={(e) => setBoth(e.target.checked)}>
-                {isShopify ? "It also runs my register" : "It also runs my website"}
-              </Check>
-            )}
-            {isShopify ? (
-              <Check
-                checked={people}
-                onChange={(e) => setPeople(e.target.checked)}
-                sub="Names and email addresses. Only you see them, and we never write to anybody on our own."
-              >
-                Also show me who comes back
-              </Check>
-            ) : null}
-          </Stack>
-          {taken.includes(own) ? (
-            <Note kind="look" title={`${w.sentence(w.sourcePlaces([own]))} is connected already`}>
-              <span>One place has one source, so no sale counts twice. Disconnect the other one first.</span>
-            </Note>
-          ) : null}
-          <Wrong>{wrong}</Wrong>
-          <Button type="submit" full busy={busy} disabled={taken.includes(own)}>
-            Go to {name}
-          </Button>
-          <Muted>You say yes there and come back here.</Muted>
-        </Stack>
-      </form>
+    <Sheet title="Connect Square" onClose={onClose}>
+      <Stack gap={18}>
+        <Text as="p" size={16}>
+          Every hour we read what your register sold: the time, the name, how many, and what it brought.
+          Invoices are left out, because those are wholesale. We cannot change anything at Square.
+        </Text>
+        {taken.includes("website") ? null : (
+          <Check checked={both} onChange={(e) => setBoth(e.target.checked)}>
+            It also runs my website
+          </Check>
+        )}
+        {taken.includes("counter") ? (
+          <Note kind="look" title="Your counter is connected already">
+            <span>One place has one source, so no sale counts twice. Disconnect the other one first.</span>
+          </Note>
+        ) : null}
+        <Wrong>{wrong}</Wrong>
+        <Button full busy={busy} disabled={taken.includes("counter")} onClick={go}>
+          Go to Square
+        </Button>
+        <Muted>You say yes there and come back here.</Muted>
+      </Stack>
     </Sheet>
   );
 }
@@ -406,7 +352,7 @@ function End({
           {isBank
             ? "From then on you type your costs, or take a photo of each receipt."
             : `From then on you upload a file or type one number each week for ${w.sourcePlaces(source.places)}.`}
-          {source.source === "shopify" ? " In Shopify you can also delete our app." : ""}
+          {source.source === "shopify" ? " In Shopify you can also delete the app that you made for it." : ""}
         </Text>
         {waiting > 0 ? (
           <Text as="p" size={16}>

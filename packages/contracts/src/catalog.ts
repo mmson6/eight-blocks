@@ -583,7 +583,7 @@ export const wouldLike = endpoint({
   what: "“I would”: how many shops ask for a thing we do not have yet.",
   params: shop,
   body: z.object({
-    feature: z.enum(["shopify", "square", "bank", "sell_goods"]),
+    feature: z.enum(["square", "bank", "sell_goods"]),
     note: text(500).nullish(),
   }),
   answer: Done,

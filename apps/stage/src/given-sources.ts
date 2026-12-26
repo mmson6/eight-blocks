@@ -1,4 +1,11 @@
-import { type BankLine, cents, gramsOf, type PulledOrder, plainDate } from "@hereabouts/core";
+import {
+  type BankLine,
+  cents,
+  gramsOf,
+  type KeyProblem,
+  type PulledOrder,
+  plainDate,
+} from "@hereabouts/core";
 import { GivenWholesale } from "./given-wholesale";
 
 type Now = "open" | "out" | "silent";
@@ -28,6 +35,8 @@ export class GivenSources extends GivenWholesale {
     readonly orders?: readonly OrderWish[];
     /** So many orders fit into one answer. */
     readonly most?: number;
+    /** What the owner has not done there yet when they make the key. */
+    readonly lacks?: KeyProblem | null;
   }) {
     const { clock, salesSystems } = this.deps.outside;
     const system = salesSystems[o.source ?? "shopify"];
@@ -35,6 +44,7 @@ export class GivenSources extends GivenWholesale {
     if (o.name) store.name = o.name;
     if (o.now) store.now = o.now;
     if (o.most) system.most = o.most;
+    if (o.lacks !== undefined) salesSystems.shopify.lacks = o.lacks;
     for (const wish of o.orders ?? []) {
       const order: PulledOrder = {
         id: wish.id,
@@ -85,10 +95,9 @@ export class GivenSources extends GivenWholesale {
     return {};
   }
 
-  /** Our apps at Shopify and Square are not approved yet, or Stripe has not switched the banks on. */
+  /** We have no app at Square yet, and Stripe has not switched the banks on. */
   async cannotConnect({ all = true }: { readonly all?: boolean } = {}) {
     const { salesSystems, bankFeed } = this.deps.outside;
-    salesSystems.shopify.works = !all;
     salesSystems.square.works = !all;
     bankFeed.works = !all;
     return {};

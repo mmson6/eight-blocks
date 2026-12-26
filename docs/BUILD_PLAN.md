@@ -118,7 +118,7 @@ The formulas exist and are tested. This is screens, uploads and one nightly job.
 | Version | What | Pages | |
 | --- | --- | --- | --- |
 | 1.1 | Points, taste, regular orders, running-out reminder, customer list, news, scorecard. For owners: green coffee, batches, how much to roast, what if, cash plan, income tax, who comes back | 12.1 to 12.7, 13.1 to 13.3, 5.49 to 5.52, 16.1 to 16.12, 17.7, 15.7, 15.8, 15.10, 15.11, 5.60, 5.63, 5.64, 5.68 | Built |
-| 1.2 | Notes, gifts, invites. For owners: Shopify orders, Square and the bank by themselves, seasons | 12.8 to 12.10, 12.12, 5.53, 16.13, 17.9, 5.83, 5.84 | Built. Shopify, Square and Stripe have to approve us first |
+| 1.2 | Notes, gifts, invites. For owners: Shopify orders, Square and the bank by themselves, seasons | 12.8 to 12.10, 12.12, 5.53, 16.13, 17.9, 18.13, 5.83 | Built. Square needs an account of ours, and the bank a yes of Stripe |
 | 1.2 | Wholesale, a second city | 13.4 to 13.24, 12.11, 10.28 | Built |
 | By January 3, 2028 | The yearly question to each shop: is this still right? The law asks it of marketplaces | 5.80, 9.9 | Built |
 | App 1.0 | When about 500 people use the site each week. 258 screens for each phone. Order: sign-in and shop, orders and pickup, shelf and brewing, notices, then live order and widgets | App design | Not begun. Its calls are in `API.md` |

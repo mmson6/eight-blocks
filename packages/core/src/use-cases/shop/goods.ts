@@ -15,7 +15,7 @@ export interface GoodRecord {
   /** undefined: the picture stays as it is. */
   readonly photo?: string;
 }
-export type WishedFor = "shopify" | "square" | "bank" | "sell_goods";
+export type WishedFor = "square" | "bank" | "sell_goods";
 
 export interface Goods {
   save(shopId: string, good: GoodRecord): Promise<string>;

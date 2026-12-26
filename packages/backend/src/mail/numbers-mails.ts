@@ -1,7 +1,6 @@
 import { shopPeople } from "@hereabouts/adapters";
 import {
   type AlertTopic,
-  asPerson,
   cashPage,
   greenOrderPage,
   incomeTaxPage,
@@ -486,27 +485,6 @@ const sourceStopped: WriteMail = async (context, about) => {
   return toReaders(context, found.shop, "monday_review", found.key, found.mail);
 };
 
-const customerAsks: WriteMail = async (context, about) => {
-  const { shopId = "", ownerId = "", connectionId = "", to: email = "" } = about;
-  if (email === "") return [];
-  // Read with the rights of the owner. The names of a shop's own customers are closed to us.
-  const found = await context.numbers({ who: asPerson({ userId: ownerId, shopId }), shopId }, async (at) => ({
-    shop: shopOf(at),
-    store: (await at.tx.connections.known(connectionId)).name,
-    person: await at.tx.connections.person(shopId, email, at.shop.timeZone),
-  }));
-  if (!found) return [];
-  const day = localTime(context.now, found.shop.timeZone).day;
-  return toReaders(
-    context,
-    found.shop,
-    null,
-    `customer_asks:${connectionId}:${context.secrets.fingerprint(email)}:${day}`,
-    mails.customerAsks({ email, store: found.store, person: found.person }),
-    { roles: ["owner"] },
-  );
-};
-
 /** The names of the nightly job in the outbox, and those of our own use cases. */
 export const numbersMails: Readonly<Record<string, WriteMail>> = {
   week_ready: weekReady,
@@ -520,5 +498,4 @@ export const numbersMails: Readonly<Record<string, WriteMail>> = {
   you_let_us_look: youLetUsLook,
   no_paper_in_it: noPaperInIt,
   source_stopped: sourceStopped,
-  customer_asks: customerAsks,
 };

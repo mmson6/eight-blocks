@@ -6,7 +6,7 @@ import {
   HelperSilent,
   localTime,
   type PulledOrder,
-  type SalesSystem,
+  type SalesSystems,
   SignedOut,
   type StoreKeys,
 } from "@hereabouts/core";
@@ -45,12 +45,17 @@ export interface SquareOrder {
   readonly closed_at?: string;
   readonly source?: { readonly name?: string };
   readonly line_items?: readonly Line[];
+  /** What it was paid with. */
+  readonly tenders?: readonly { readonly created_at?: string }[];
+  readonly net_amount_due_money?: Money;
   readonly returns?: readonly { readonly return_line_items?: readonly Line[] }[];
   readonly fulfillments?: readonly { readonly type?: string }[];
   readonly total_service_charge_money?: Money;
 }
 
 const amount = (m: Money | undefined): number => m?.amount ?? 0;
+/** They have understood us, and said no. */
+class Refused extends Error {}
 
 function linesOf(lines: readonly Line[], sign: 1 | -1): FileLine[] {
   return lines.flatMap((l): FileLine[] => {
@@ -74,9 +79,20 @@ function linesOf(lines: readonly Line[], sign: 1 | -1): FileLine[] {
   });
 }
 
+/**
+ * Square closes an order when it is paid and packed. Some shops never say that they have packed it, so a paid one counts at once
+ * (developer.squareup.com/docs/orders-api/pay-for-orders). A bill to a café is no sale over the counter: its owner has it under wholesale.
+ */
+const isSale = (o: SquareOrder): boolean =>
+  !/^invoice/i.test(o.source?.name ?? "") &&
+  (o.state !== "OPEN" || (Boolean(o.tenders?.length) && o.net_amount_due_money?.amount === 0));
+
 /** One order of a register in our words. What was given back stands there as an order of its own. */
 export function pulledFromSquare(o: SquareOrder, timeZone: string): PulledOrder[] {
-  const when = localTime(new Date(o.closed_at ?? o.created_at), timeZone);
+  if (!isSale(o)) return [];
+  // The day on which it was paid, as in their own reports. Packing it later moves nothing.
+  const paidAt = o.tenders?.[0]?.created_at ?? o.closed_at ?? o.created_at;
+  const when = localTime(new Date(paidAt), timeZone);
   const place = /online|web/i.test(o.source?.name ?? "") ? ("website" as const) : ("counter" as const);
   const isMailed = o.fulfillments?.some((f) => f.type === "SHIPMENT") ?? false;
   const base = {
@@ -104,7 +120,7 @@ export function pulledFromSquare(o: SquareOrder, timeZone: string): PulledOrder[
 }
 
 /** Square, for reading what the register has sold. `null`: nobody has given us an app there yet. */
-export function makeSquare(settings: SquareSettings | null, clock: Clock): SalesSystem {
+export function makeSquare(settings: SquareSettings | null, clock: Clock): SalesSystems["square"] {
   const base = settings?.isSandbox ? "https://connect.squareupsandbox.com" : "https://connect.squareup.com";
   const ours = () => {
     if (!settings) throw new Error("Square is not set up");
@@ -130,26 +146,34 @@ export function makeSquare(settings: SquareSettings | null, clock: Clock): Sales
     if (response.status === 429 || response.status >= 500) throw new HelperSilent("Square");
     const answer = (await response.json()) as T & { errors?: readonly { readonly code: string }[] };
     if (!response.ok)
-      throw new Error(`Square refused ${path}: ${response.status} ${answer.errors?.[0]?.code ?? ""}`);
+      throw new Refused(`Square refused ${path}: ${response.status} ${answer.errors?.[0]?.code ?? ""}`);
     return answer;
   };
+  /** Null: they do not take it. A code is good for five minutes, and a key until the owner takes it back. */
   const keysFrom = async (
     wish: Readonly<Record<string, string>>,
-  ): Promise<StoreKeys & { merchant: string }> => {
+  ): Promise<(StoreKeys & { merchant: string }) | null> => {
     const { appId, appSecret } = ours();
     const a = await call<{
       access_token: string;
       expires_at: string;
       merchant_id: string;
       refresh_token: string;
-    }>("/oauth2/token", { body: { client_id: appId, client_secret: appSecret, ...wish } });
-    return {
-      access: a.access_token,
-      accessUntil: new Date(a.expires_at),
-      refresh: a.refresh_token,
-      refreshUntil: null,
-      merchant: a.merchant_id,
-    };
+    }>("/oauth2/token", { body: { client_id: appId, client_secret: appSecret, ...wish } }).catch(
+      (error: unknown) => {
+        if (error instanceof SignedOut || error instanceof Refused) return null;
+        throw error;
+      },
+    );
+    return (
+      a && {
+        access: a.access_token,
+        accessUntil: new Date(a.expires_at),
+        refresh: a.refresh_token,
+        refreshUntil: null,
+        merchant: a.merchant_id,
+      }
+    );
   };
   const places = async (access: string) =>
     (
@@ -162,9 +186,8 @@ export function makeSquare(settings: SquareSettings | null, clock: Clock): Sales
 
   return {
     works: settings !== null,
-    storeAt: () => null,
 
-    askUrl({ state }) {
+    askUrl(state) {
       // Where they send the owner back stands in the settings of our app there.
       const query = new URLSearchParams({ client_id: ours().appId, scope: SCOPES.join(" "), state });
       if (!ours().isSandbox) query.set("session", "false");
@@ -173,7 +196,9 @@ export function makeSquare(settings: SquareSettings | null, clock: Clock): Sales
 
     async opened(query) {
       if (!query.code || query.error) return null;
-      const { merchant, ...keys } = await keysFrom({ grant_type: "authorization_code", code: query.code });
+      const opened = await keysFrom({ grant_type: "authorization_code", code: query.code });
+      if (!opened) return null;
+      const { merchant, ...keys } = opened;
       const [first, ...more] = await places(keys.access);
       const name = first?.business_name ?? first?.name ?? "Square";
       return {
@@ -183,14 +208,14 @@ export function makeSquare(settings: SquareSettings | null, clock: Clock): Sales
       };
     },
 
-    async renewed(_, keys) {
-      if (keys.accessUntil && keys.accessUntil.getTime() - clock.now().getTime() > RENEW_BEFORE_MS)
-        return null;
+    async renewed(_, keys, atOnce = false) {
+      const isGood =
+        keys.accessUntil !== null && keys.accessUntil.getTime() - clock.now().getTime() > RENEW_BEFORE_MS;
+      if (isGood && !atOnce) return null;
       if (!keys.refresh) throw new SignedOut("Square");
-      const { merchant: _merchant, ...fresh } = await keysFrom({
-        grant_type: "refresh_token",
-        refresh_token: keys.refresh,
-      });
+      const renewed = await keysFrom({ grant_type: "refresh_token", refresh_token: keys.refresh });
+      if (!renewed) throw new SignedOut("Square");
+      const { merchant: _merchant, ...fresh } = renewed;
       return fresh;
     },
 
@@ -213,7 +238,7 @@ export function makeSquare(settings: SquareSettings | null, clock: Clock): Sales
                 query: {
                   filter: {
                     date_time_filter: { updated_at: { start_at: since.toISOString() } },
-                    state_filter: { states: ["COMPLETED", "CANCELED"] },
+                    state_filter: { states: ["OPEN", "COMPLETED", "CANCELED"] },
                   },
                   sort: { sort_field: "UPDATED_AT", sort_order: "ASC" },
                 },

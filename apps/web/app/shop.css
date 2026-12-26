@@ -475,6 +475,17 @@
 .test-steps__they {
   grid-column: 2;
 }
+/* What somebody has to do on a page of another company, one after the other. */
+.do-steps {
+  border-bottom: 1px solid var(--color-border);
+}
+.do-steps > li {
+  display: grid;
+  grid-template-columns: 28px minmax(0, 1fr);
+  gap: 14px;
+  padding: 18px 0;
+  border-top: 1px solid var(--color-border);
+}
 .test-steps__mark {
   width: 28px;
   height: 28px;

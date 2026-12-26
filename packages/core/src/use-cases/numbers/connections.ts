@@ -16,7 +16,7 @@ import {
 import { ASK_YEARS_FROM, type CostKind } from "../../business/costs";
 import type { BankFeed } from "../../ports/bank-feed";
 import { HelperSilent, orWithout } from "../../ports/helper-silent";
-import { type SalesSystems, SignedOut, type StoreKeys } from "../../ports/sales-system";
+import { type KeyProblem, type SalesSystems, SignedOut, type StoreKeys } from "../../ports/sales-system";
 import type { Secrets } from "../../ports/secrets";
 import { atLocal, localTime } from "../../shared/local-time";
 import { addDays } from "../../shared/plain-date";
@@ -75,15 +75,15 @@ export function makeConnections(deps: ConnectionDeps) {
     return id;
   };
 
-  /** The keys of a connection, fresh. Saved at once: with some companies the old ones end here. */
-  async function keysOf(c: Connection & { readonly source: StoreKind }): Promise<StoreKeys> {
+  /** The keys of a connection, fresh. Saved at once: with some companies the old ones end here. `atOnce`: they did not open it. */
+  async function keysOf(c: Connection & { readonly source: StoreKind }, atOnce = false): Promise<StoreKeys> {
     const sealed = await unit.look(asPerson({ userId: c.by, shopId: c.shopId }), (tx) =>
       tx.connections.keys(c.id),
     );
     const text = sealed ? secrets.unseal(sealed) : null;
     if (text === null) throw new SignedOut(c.source);
     const kept = readKeys(text);
-    const fresh = await systemOf(c.source).renewed(c.externalId, kept);
+    const fresh = await systemOf(c.source).renewed(c.externalId, kept, atOnce);
     if (!fresh) return kept;
     await unit.run(asPerson({ userId: c.by, shopId: c.shopId }), (tx) =>
       tx.connections.keepKeys(c.id, secrets.seal(writeKeys(fresh)), clock.now()),
@@ -95,18 +95,23 @@ export function makeConnections(deps: ConnectionDeps) {
   async function pullOrders(c: Connection & { readonly source: StoreKind }): Promise<void> {
     const who = asPerson({ userId: c.by, shopId: c.shopId });
     const { timeZone } = await unit.look(who, (tx) => tx.numbers.shop(c.shopId));
-    const { access } = await keysOf(c);
     const since =
       c.readingFrom ??
       (c.pulledUntil
         ? new Date(c.pulledUntil.getTime() - OVERLAP_MINUTES * MINUTE)
         : new Date(atLocal(c.startsOn, 0, timeZone)));
-    const { orders, until, more } = await systemOf(c.source).orders({
-      externalId: c.externalId,
-      access,
-      since,
-      timeZone,
-      people: c.takesPeople,
+    const read = ({ access }: StoreKeys) =>
+      systemOf(c.source).orders({
+        externalId: c.externalId,
+        access,
+        since,
+        timeZone,
+        people: c.takesPeople,
+      });
+    const { orders, until, more } = await read(await keysOf(c)).catch(async (error: unknown) => {
+      // A key can end before its time, when somebody has changed something there. Only when a fresh one does not open it, we are out.
+      if (!(error instanceof SignedOut)) throw error;
+      return read(await keysOf(c, true));
     });
     // More changes in one second than fit into one go: we would ask for the same ones for ever.
     if (more && until <= since) throw new Error(`${c.source} does not get on from ${since.toISOString()}`);
@@ -277,77 +282,64 @@ export function makeConnections(deps: ConnectionDeps) {
     });
 
   return {
-    /** Which of them can be connected at all: for the others there is "Tell me when". */
-    works: (): Readonly<Record<ConnectionSource, boolean>> => ({
-      shopify: salesSystems.shopify.works,
+    /** Which of them can be connected at all: for the others there is "Tell me when". For Shopify a shop makes a key itself. */
+    works: (): Readonly<Record<Exclude<ConnectionSource, "shopify">, boolean>> => ({
       square: salesSystems.square.works,
       bank: bankFeed.works,
     }),
 
-    /** "Connect". The answer is the page of the other company on which the owner says yes. */
-    ask: (
+    /** The key that somebody has made in their own store. It is tried before anything is kept. */
+    withKey: async (
       m: Member,
       o: {
-        readonly source: StoreKind;
-        readonly store: string | null;
+        readonly store: string;
+        readonly id: string;
+        readonly secret: string;
         readonly places: readonly ConnectedPlace[];
         readonly people: boolean;
-        readonly backTo: string;
       },
-    ): Promise<{ readonly url: string }> =>
+    ): Promise<{ readonly shop: string }> => {
+      const { shopify } = salesSystems;
+      const no = (why: KeyProblem) =>
+        new Refused("invalid_request", { field: why === "no_store" ? "store" : "key", why });
+      const store = shopify.storeAt(o.store);
+      if (store === null) throw no("no_store");
+      // Whoever may not change anything here does not get to ask there.
+      await look(m, async () => {});
+      const keys = await shopify.withKey({ store, id: o.id, secret: o.secret, people: o.people });
+      if (typeof keys === "string") throw no(keys);
+      return begin(m, "shopify", { externalId: store, name: store, keys }, o);
+    },
+
+    /** "Connect". The answer is the page of Square on which the owner says yes. */
+    ask: (m: Member, places: readonly ConnectedPlace[]): Promise<{ readonly url: string }> =>
       look(m, async () => {
-        const system = systemOf(o.source);
-        if (!system.works) throw new NotFound("source");
-        const store = system.storeAt(o.store ?? "");
-        if (o.source === "shopify" && store === null)
-          throw new Refused("invalid_request", { field: "store" });
-        const places = o.places.length > 0 ? o.places : [USUAL[o.source]];
+        const { square } = salesSystems;
+        if (!square.works) throw new NotFound("source");
         const until = clock.now().getTime() + ANSWER_WITHIN_MS;
-        const state = secrets.sign(
-          ["connect", o.source, m.shopId, m.userId, places.join("+"), o.people ? "people" : "", until].join(
-            " ",
+        return {
+          url: square.askUrl(
+            secrets.sign(["connect", m.shopId, m.userId, places.join("+"), until].join(" ")),
           ),
-        );
-        return { url: system.askUrl({ store, state, backTo: o.backTo }) };
+        };
       }),
 
-    /** The owner comes back from the other company. */
+    /** The owner comes back from there. */
     finish: async (
       userId: string,
-      source: StoreKind,
       query: Readonly<Record<string, string>>,
-      backTo: string,
     ): Promise<{ readonly shop: string }> => {
-      const [what, of, shopId = "", asked, places = "", people, until] = (
+      const [what, shopId = "", asked, places = "", until] = (
         secrets.readSigned(query.state ?? "") ?? ""
       ).split(" ");
       // The one who has asked comes back, and nobody else, and not with a link from last week.
-      if (what !== "connect" || of !== source || asked !== userId) throw new NotFound("link");
+      if (what !== "connect" || asked !== userId) throw new NotFound("link");
       if (Number(until) < clock.now().getTime()) throw new Refused("code_ended");
-      const opened = await systemOf(source).opened(query, backTo);
+      const opened = await salesSystems.square.opened(query);
       if (!opened) throw new Refused("invalid_request", { why: "said_no" });
-      return change({ userId, shopId }, async (at) => {
-        const wanted = places.split("+") as ConnectedPlace[];
-        const covered = at.desk.files
-          .filter((f) => f.kind === "sales" && wanted.some((p) => p === f.place) && f.coversUntil !== null)
-          .flatMap((f) => (f.coversUntil ? [f.coversUntil] : []))
-          .sort()
-          .at(-1);
-        await open(
-          at.tx,
-          {
-            shopId,
-            source,
-            externalId: opened.externalId,
-            name: opened.name,
-            places: wanted,
-            takesPeople: people === "people",
-            startsOn: speaksFrom(at.today, covered ?? null),
-            by: userId,
-          },
-          secrets.seal(writeKeys(opened.keys)),
-        );
-        return { shop: at.shop.slug };
+      return begin({ userId, shopId }, "square", opened, {
+        places: places.split("+") as ConnectedPlace[],
+        people: false,
       });
     },
 
@@ -447,6 +439,38 @@ export function makeConnections(deps: ConnectionDeps) {
         };
       }),
   };
+
+  /** From the day on that no file covers yet. */
+  function begin(
+    m: Member,
+    source: StoreKind,
+    opened: { readonly externalId: string; readonly name: string; readonly keys: StoreKeys },
+    wish: { readonly places: readonly ConnectedPlace[]; readonly people: boolean },
+  ): Promise<{ readonly shop: string }> {
+    const places = wish.places.length > 0 ? wish.places : [USUAL[source]];
+    return change(m, async (at) => {
+      const covered = at.desk.files
+        .filter((f) => f.kind === "sales" && places.some((p) => p === f.place) && f.coversUntil !== null)
+        .flatMap((f) => (f.coversUntil ? [f.coversUntil] : []))
+        .sort()
+        .at(-1);
+      await open(
+        at.tx,
+        {
+          shopId: m.shopId,
+          source,
+          externalId: opened.externalId,
+          name: opened.name,
+          places,
+          takesPeople: wish.people,
+          startsOn: speaksFrom(at.today, covered ?? null),
+          by: m.userId,
+        },
+        secrets.seal(writeKeys(opened.keys)),
+      );
+      return { shop: at.shop.slug };
+    });
+  }
 
   async function giveBack(
     c: Connection,

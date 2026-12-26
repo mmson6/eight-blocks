@@ -46,9 +46,7 @@ export const Env = z.object({
   TWILIO_ACCOUNT_SID: text,
   TWILIO_AUTH_TOKEN: text,
   TWILIO_FROM: text,
-  /** The apps of ours at Shopify and Square, through which a shop hands in its own orders. */
-  SHOPIFY_CLIENT_ID: text,
-  SHOPIFY_CLIENT_SECRET: text,
+  /** Our app at Square, through which a shop hands in what its register sold. For Shopify each shop makes a key of its own. */
   SQUARE_APP_ID: text,
   SQUARE_APP_SECRET: text,
   SQUARE_SANDBOX: z.enum(["yes", "no"]).default("no"),
@@ -102,8 +100,7 @@ export interface Config {
   readonly claude: { readonly key: string; readonly model: string } | null;
   /** Without it, nobody can prove a page with a call (Web 6.16). */
   readonly twilio: { readonly account: string; readonly token: string; readonly from: string } | null;
-  /** Without them a shop brings its own orders as a file (Web 18.6). */
-  readonly shopify: { readonly clientId: string; readonly clientSecret: string } | null;
+  /** Without it a shop brings the sales of its register as a file (Web 18.6). */
   readonly square: {
     readonly appId: string;
     readonly appSecret: string;
@@ -187,7 +184,6 @@ export function loadConfig(source: NodeJS.ProcessEnv = process.env): Config {
       env.TWILIO_ACCOUNT_SID && env.TWILIO_AUTH_TOKEN && env.TWILIO_FROM
         ? { account: env.TWILIO_ACCOUNT_SID, token: env.TWILIO_AUTH_TOKEN, from: env.TWILIO_FROM }
         : null,
-    shopify: both(env.SHOPIFY_CLIENT_ID, env.SHOPIFY_CLIENT_SECRET, oauth),
     square: both(env.SQUARE_APP_ID, env.SQUARE_APP_SECRET, (appId, appSecret) => ({
       appId,
       appSecret,

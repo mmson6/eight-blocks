@@ -7,25 +7,26 @@ import { isoOrNull } from "../views";
 import { signedIn } from "./account";
 import { atWork } from "./work";
 
-/** Shop systems, registers and banks that hand in the numbers of a shop by themselves (Web 18.6, 17.9). */
+/** Shop systems, registers and banks that hand in the numbers of a shop by themselves (Web 18.6, 18.9, 17.9). */
 export function connectionRoutes(open: Open, app: App) {
-  const { connections } = app;
-  /** Fixed in the settings of our apps at Shopify and Square, so it never depends on what a page says. */
-  const backTo = (source: c.StoreSource) => `${app.config.webUrl}/connected/${source}`;
+  const { connections, ownCustomers } = app;
 
-  open(c.askToConnect, (call) =>
-    connections.ask(atWork(call).member, { ...call.body, backTo: backTo(call.body.source) }),
-  );
-  open(c.finishConnecting, (call) =>
-    connections.finish(
-      signedIn(call).userId,
-      call.params.source,
-      call.body.query,
-      backTo(call.params.source),
-    ),
-  );
+  open(c.connectShopify, async (call) => {
+    await connections.withKey(atWork(call).member, call.body);
+    return done;
+  });
+  open(c.askSquare, (call) => connections.ask(atWork(call).member, call.body.places));
+  open(c.finishSquare, (call) => connections.finish(signedIn(call).userId, call.body.query));
   open(c.disconnect, async (call) => {
     await connections.end(atWork(call).member, call.params.id);
+    return done;
+  });
+
+  open(c.whatIsKnown, async (call) => ({
+    person: await ownCustomers.known(atWork(call).member, call.body.email),
+  }));
+  open(c.forgetCustomer, async (call) => {
+    await ownCustomers.forget(atWork(call).member, call.body.email);
     return done;
   });
 

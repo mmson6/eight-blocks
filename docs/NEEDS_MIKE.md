@@ -63,7 +63,8 @@ These can wait. Until each is there, its button is not on the site:
 | [Claude API](https://platform.claude.com) | Reads a photo of a bag or a receipt, so nobody types | `ANTHROPIC_API_KEY`. A few cents a day |
 | [Twilio](https://www.twilio.com) | Calls a shop to prove that a page is theirs | `TWILIO_…`. Three other ways to prove it work without |
 | [Apple Developer](https://developer.apple.com/programs/) | “Continue with Apple”. $99 a year, and the app needs it later anyway | `APPLE_…`, from the Services ID and the `.p8` file |
-| Shopify, Square, bank accounts | A shop's other sales come in by themselves | Part 8 |
+| [Square](https://developer.squareup.com) | What a shop's register sold comes in by itself. Its manual asks for no approval | One free app. Back to `https://hereabouts.coffee/connected/square`. `SQUARE_APP_ID`, `SQUARE_APP_SECRET` |
+| Bank accounts | A shop's costs find themselves | Part 8 |
 
 ## 3. The test site, and trying the real companies
 
@@ -84,8 +85,10 @@ These can wait. Until each is there, its button is not on the site:
 | 7 | Pay with `4000 0000 0000 0259`: the customer goes to the bank against us. Send an answer | The case stands on our problems page with its last day. Stripe takes $15, and $15 more for the answer |
 | 8 | A shop connects its bank (Connect's test data), sells something, hands it over, and Wednesday comes | One payout, to the cent like the statement. The sales tax goes by itself, before the 20th of the month after |
 | 9 | `BANK_ACCOUNTS=yes` in the sandbox: a shop shows us its test bank | Money that left the account is a cost, money that came in is not. The other way round is the one thing Stripe's manual does not say |
-| 10 | Buy a label in EasyPost's test mode, cancel it (EasyPost says “refund”), buy another one and print it. Then send yourself one real letter-size box once the real key is there: test labels do not travel | It prints on a 4×6 label printer and on paper, and its tracking number stands on the order |
+| 10 | In EasyPost's test mode: print one label and cancel it within a minute (later their test does not give money back). Print three at once and press “Ask USPS to collect them” | EasyPost lists one refund, and one pickup for three boxes. The labels print on a 4×6 label printer and on paper |
+| 10b | Once the real key is there: send one real box to yourself, and type a size that is too small. Test labels do not travel, and nobody measures them | Its tracking moves the order to “On its way” and “Delivered”. Some days later USPS takes a little more, and our books say “USPS measured a box” |
 | 11 | Send a PDF to `blue-door@costs.…` | It waits on the page of costs |
+| 12 | With the first real shop: connect its Shopify store (18.13) and its Square register, and let one week come in | The week is the same as in their own reports there, to the dollar. If not, tell me which day differs |
 
 ## 4. Decide six things
 
@@ -150,7 +153,7 @@ Take these lists along. The pages are written, and each answers one question of 
 - [ ] **What the law asks, and where it is kept**: `FLOWS.md`, part 8. Is that list complete?
 - [ ] **When we may stop a shop at once**, and whether we may send a bill to one that has left
 - [ ] **Wholesale**: terms of payment, late bills, the certificate for resale
-- [ ] **Connected stores, registers and banks** (18.6): we read a shop's other sales in its name. Is our sentence before the yes enough?
+- [ ] **Connected stores, registers and banks** (18.6): we read a shop's other sales in its name, and for Shopify with a key that the shop has made. That makes us its service provider, who may use the orders only to show the shop its own numbers. Does our agreement say so, and is our sentence before the yes enough?
 - [ ] **A license for wholesale only**: we do not open such a shop, because a bag to somebody's home is a retail sale ([Illinois](https://dph.illinois.gov/topics-services/food-safety/manufactured-food.html), [Chicago](https://chicago.gov/content/city/en/sites/chicago-business-licensing/home/wholesalefood.html)). Right?
 
 ## 7. Fill it
@@ -164,15 +167,15 @@ Take these lists along. The pages are written, and each answers one question of 
 - [ ] **Two more shops** that say yes. No code can answer whether roasters want this. Three conversations can
 - [ ] **Instagram** `@hereabouts.coffee`, before somebody else takes it
 
-## 8. Approvals that take weeks
+## 8. An approval that takes weeks
 
 | | What | What they want | Then |
 | --- | --- | --- | --- |
 | [ ] | **Stripe Financial Connections**, to look at a shop's bank account | A registration in the dashboard, in real mode | `BANK_ACCOUNTS=yes`, and the button appears |
-| [ ] | **Shopify**: a public app that many stores can use ([how](https://shopify.dev/docs/apps/launch/distribution)) | A partner account, a one-time fee, a review of the app, “protected customer data”. Back to `https://hereabouts.coffee/connected/shopify`, three privacy webhooks to `/v1/shop/webhooks/shopify` | `SHOPIFY_…` |
-| [ ] | **Square**: an app for the register | A developer account. Back to `https://hereabouts.coffee/connected/square` | `SQUARE_…`, `SQUARE_SANDBOX=no` |
 
-Until then a shop uploads a file or types one number a week, and nothing on the site speaks of it.
+Until then a shop types its costs or takes a photo of a receipt, and the page offers “Tell me when”.
+
+**Shopify needs nothing from you any more.** I had planned an app in Shopify's App Store. Then I read their rules word by word: they want no marketplaces there without an approval, and the way our page asked for a store is forbidden. So a shop now makes a key in its own Shopify account, five steps on our page, about five minutes (`decisions/0026`). Do it once together with your friend's shop, if they are on Shopify. You will see where people get stuck.
 
 ## 9. The opening
 

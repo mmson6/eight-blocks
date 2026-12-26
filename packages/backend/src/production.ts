@@ -70,7 +70,7 @@ export function productionOutside(config: Config, waits: keyof typeof LONGEST_MS
       ? makeResendLetters({ key: resend, webhook: config.resendWebhook })
       : noLetters,
     salesSystems: {
-      shopify: makeShopify(config.shopify, systemClock),
+      shopify: makeShopify(systemClock),
       square: makeSquare(config.square, systemClock),
     },
     bankFeed: makeStripeBank(config.bankAccounts ? stripe : null, systemClock),

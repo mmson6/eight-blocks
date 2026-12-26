@@ -179,7 +179,6 @@ export const PAGES = [
   { id: "5.81", name: "There was no invoice in your email" },
   { id: "5.82", name: "To the roastery: we read both sides" },
   { id: "5.83", name: "To the owner: a source has stopped" },
-  { id: "5.84", name: "To the owner: a customer asks what you know" },
   { id: "6.1", name: "For roasteries" },
   { id: "6.2", name: "Earnings calculator" },
   { id: "6.3", name: "Find your roastery" },
@@ -391,6 +390,7 @@ export const PAGES = [
   { id: "18.10", name: "Before the first review" },
   { id: "18.11", name: "When a number is missing" },
   { id: "18.12", name: "If you also sell drinks" },
+  { id: "18.13", name: "Connect your Shopify store" },
 ] as const satisfies readonly {
   readonly id: string;
   readonly name: string;

@@ -96,7 +96,7 @@ Shown dollars always add up: `dollarsThatAddUp` rounds a list so that its parts 
 | Source | At launch | Later |
 | --- | --- | --- |
 | Hereabouts | Our own orders, live | |
-| Their website | A file (Shopify, Squarespace, Wix, WooCommerce) or one typed number | 1.2, built: Shopify orders by themselves, through a public app that Shopify has to approve |
+| Their website | A file (Shopify, Squarespace, Wix, WooCommerce) or one typed number | 1.2, built: Shopify orders by themselves, with a key that the shop makes in its own store (`decisions/0026`) |
 | Counter | The register's file, or one typed number a week | 1.2, built: Square |
 | Wholesale | One typed number a week | 1.2, built: what cafés order here counts by itself (`WHOLESALE.md`), and only the rest is typed |
 | Drinks and food | One typed number a week, only for shops that sell them | |
@@ -117,20 +117,24 @@ If a number is twice or half of the usual, the page asks once before it saves (1
 
 ### By themselves (1.2, `business/connected.ts`)
 
-An owner or manager connects Shopify, Square or a bank on 18.6. They say yes on the page of the other company, or sign in at their bank in a window of Stripe. We only read, and nothing of ours can change anything there.
+An owner or manager connects Shopify, Square or a bank on 18.6. For Shopify the shop makes a key in its own store, five steps on 18.13. At Square they say yes on Square's page, and at their bank they sign in, in a window of Stripe. We only read, and nothing of ours can change anything there.
+
+- **The key for Shopify** is the ID and the secret of an app that belongs to the shop. We try it before we keep it, and the page says what is missing: another account, not installed, a wrong key, no `read_orders`, or the one more yes that Shopify wants for customer data (`KeyProblem`).
 
 - **Which day it begins.** On the day after the last one that a file covers. Without a file it begins with the first whole week of the last 60 days, because Shopify shows no more to a new app. Older weeks come in as a file.
 - **The first look.** The first orders of a source wait as a whole in the page of a file (18.7), where the owner sees what we take each name for. After that yes everything comes in by itself. Whoever has brought a file from there before has looked already.
 - **A new name.** An order with a name that nobody has explained waits as a whole, and the source speaks only until the day before it. So a week is never complete with a hole in it. It says “1 order waits for one word” on 18.6 and 18.8.
 - **One place, one source.** Two of them for the counter would count each sale twice, so the second one is refused.
 - **An order that changed** is counted anew: a refund, a bag taken off, a cancelled order. An order that a file has brought stays as the owner has seen it. Shopify orders have the number that stands in the file, so none counts twice.
-- **What an order is worth.** Without tax and postage, with discounts taken off. Shopify: the price of a bag after discounts, and what is left of the order after refunds. Square: the total of a line less its tax. What came back at the register is an order of its own with a minus.
-- **Who bought** comes along only when the owner has ticked it.
+- **What an order is worth.** Without tax and postage, with discounts taken off. Shopify: the price of a bag after discounts, and what is left of the order after refunds. A tip and postage that went back are neither coffee nor a refund of it. Square: the total of a line less its tax. What came back at the register is an order of its own with a minus.
+- **Which day.** Shopify: when it was ordered. Square: when it was paid. An order that is paid and not packed yet counts at once, because Square closes it only after that, and some shops never say so.
+- **An invoice from Square** is left out **(proposed)**. It goes to a café, and the owner has that under wholesale.
+- **Who bought** comes along only when the owner has ticked it. A customer who asks what the shop knows about them, or wants to be forgotten, asks the shop: 15.7 shows it and forgets it (`ownCustomers`). Name and address go at once, and the sums stay.
 - **The bank.** Only what is booked counts, and only what left. We look first whether it is here already: a cost with the same amount, paid up to 3 days after or 7 days before, or a regular cost that was due within a week and costs about the same. Else the owner says once what it was for (17.9), and that counts for everybody with the same name in the line of the bank, back and forth. A check has no name, so each one is asked.
 - **Not a cost** is the bill of a credit card and money that moves to another account. What was bought with the card is the cost, so the card can be connected, too.
 - **How much is in the bank** is the sum of all connected accounts. A card holds nothing. As long as one of them does not say it, we write nothing.
 - **It is read in the name of the person who pressed “Connect”.** If they leave the team, it stops and the owners get an email. Our own code can see that a source exists and whether it answers, and no number of it (`connection`, migration 0038). The keys to the other company lie in a table of their own, closed with a key that is not in the database.
-- **Trouble.** No answer: we ask again every hour, and the page says so. They do not let us in any more: one email (5.83), and “Connect again” brings everything since then.
+- **Trouble.** No answer: we ask again every hour, and the page says so. A key ended before its time: we ask for a fresh one and try once more. They do not let us in any more: one email (5.83), and “Connect again” brings everything since then.
 - **“Disconnect”** gives the key back. What came in stays.
 
 ## 4. The rhythm
@@ -280,7 +284,7 @@ Also checked on 2026-12-23: Form ST-1 is due on the 20th; monthly above $200 a m
 | --- | --- |
 | 1.0 | Set-up, left per bag, the Monday review, month, sales, costs with photos, drinks as one line, sales tax sheet, Hereabouts numbers, problems and their pattern, accountant's access |
 | 1.1 | Green stock, counts, batches, how much to roast, what if, cash plan, income tax, customers who come back |
-| 1.2 | Shopify, Square and bank by themselves, seasons (needs a year), wholesale invoices. All of it is built; Shopify, Square and Stripe have to approve us before the button “Connect” appears |
+| 1.2 | Shopify, Square and bank by themselves, seasons (needs a year), wholesale invoices. All of it is built. Shopify works from the first day. For Square we need an account there, and for the bank a yes of Stripe, before the button “Connect” appears |
 
 ## 9. Tests that must stay green
 

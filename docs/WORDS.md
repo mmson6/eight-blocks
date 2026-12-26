@@ -202,13 +202,15 @@ A share is rounded, but never over its goal: 94.96% stays 94.96%, because “95%
 
 | When | The page says | Button |
 | --- | --- | --- |
-| Shopify, Square or the bank have not approved us yet | “We build these after the launch. Until then a file or two minutes on Monday do the same job.” | |
+| We have no account at Square yet, or Stripe has not switched the banks on | Only the name and what it brings | Tell me when |
 | The other company does not answer | “Shopify does not answer. Since Thu, Apr 15, 9:00 am. We ask again every hour, and nothing is lost.” | |
-| It does not let us in any more | “Shopify does not let us in any more. Somebody took us out there, or the sign-in has run out. Connect it again, and what is missing comes in.” | Connect again |
+| It does not let us in any more | “Shopify does not let us in any more. Somebody took the app out of your store, or it has a new secret. Connect it again, and what is missing comes in.” Square: “Somebody took us out there, or the sign-in has run out.” | Connect again |
 | The bank wants a new sign-in | “Your bank wants you to sign in again. Banks ask for this from time to time. Then what is missing comes in.” | Connect again |
-| Whoever connected it has left the team | “Whoever connected Shopify is not on the team any more. So we do not read there now. Connect it with your own sign-in, and what is missing comes in.” | Connect again |
+| Whoever connected it has left the team | “Whoever connected Shopify is not on the team any more. So we do not read there now. Connect it yourself, and what is missing comes in.” | Connect again |
 | Another source hands in the same place already | “Your website is connected already.” | |
-| The address is no store | “This is no address of a store at Shopify. It ends in myshopify.com.” | |
+| The key does not open the store (18.13) | “It does not open yet”, and one of the sentences of `KEY_PROBLEMS`: another account, not installed, a wrong key, it may not read orders, one more yes for customer data, no names | Connect my store |
+| The address is no store | “We find no store at this address. It ends in myshopify.com.” | |
+| A customer asks, and nothing is known (15.7) | “You know nothing about omar@example.com from there. That is your answer.” | |
 | No account was ticked at the bank | “You did not pick an account, so nothing is connected.” | |
 
 ## 17. Cafés and offices (group 13, version 1.2)

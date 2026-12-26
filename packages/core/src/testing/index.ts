@@ -20,7 +20,8 @@ export { FakePayouts } from "./fake-payouts";
 export {
   type FakeAccount,
   FakeBankFeed,
-  FakeSalesSystem,
+  FakeOnlineStore,
+  FakeRegister,
   type FakeSalesSystems,
   type FakeStore,
   fakeSalesSystems,

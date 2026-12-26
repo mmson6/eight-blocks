@@ -13,26 +13,10 @@ export class SignedOut extends Error {
   override readonly name = "SignedOut";
 }
 
-/**
- * A shop system or a register that a roaster uses for its own sales, and that tells us about them after its owner has said yes
- * there. We only ever read.
- */
+/** A shop system or a register that a roaster uses for its own sales, and that tells us about them. We only ever read. */
 export interface SalesSystem {
-  /** False: nobody has given us an account with this company yet. */
-  readonly works: boolean;
-  /** Do they ask for the address of the store first? Then this makes it whole. Null: that is no store of theirs. */
-  storeAt(typed: string): string | null;
-  /** The page of the other company on which the owner says yes. */
-  askUrl(o: { readonly store: string | null; readonly state: string; readonly backTo: string }): string;
-  /**
-   * What came back in the address, turned into keys. Null: the other company did not write this, or the owner said no there.
-   */
-  opened(
-    query: Readonly<Record<string, string>>,
-    backTo: string,
-  ): Promise<{ readonly externalId: string; readonly name: string; readonly keys: StoreKeys } | null>;
-  /** Null: they are good for a while yet. */
-  renewed(externalId: string, keys: StoreKeys): Promise<StoreKeys | null>;
+  /** Null: they are good for a while yet. `atOnce`: they are not, whatever stands on them. */
+  renewed(externalId: string, keys: StoreKeys, atOnce?: boolean): Promise<StoreKeys | null>;
   /** Every order that changed since then, oldest change first. `until`: from there we go on next time. */
   orders(o: {
     readonly externalId: string;
@@ -51,18 +35,39 @@ export interface SalesSystem {
   close(externalId: string, keys: StoreKeys): Promise<void>;
 }
 
+/** The owner says yes on a page of the other company, and comes back from there. */
+export interface SaysYesThere {
+  /** False: nobody has given us an account with this company yet. */
+  readonly works: boolean;
+  askUrl(state: string): string;
+  /** What came back in the address, turned into keys. Null: the owner said no, or it is no answer of theirs. */
+  opened(
+    query: Readonly<Record<string, string>>,
+  ): Promise<{ readonly externalId: string; readonly name: string; readonly keys: StoreKeys } | null>;
+}
+
 /**
- * What a shop system passes on because the law gives it to the customers of a store: one asks what is known about them, or wants to
- * be forgotten, or the store has thrown our app out and every name from there goes.
+ * Why a key that an owner has made does not open the store. no_store: nothing is at this address. other_account: the key was made in
+ * another account than the one of the store. not_installed, wrong_key, may_not_read: as they say. not_allowed: orders hold names of
+ * customers, and for those the owner has to say yes once more. no_names: they may be read, but without names.
  */
-export type StoreNews =
-  | { readonly kind: "asks" | "forget"; readonly store: string; readonly email: string }
-  | { readonly kind: "forget_store"; readonly store: string };
+export type KeyProblem =
+  "no_store" | "other_account" | "not_installed" | "wrong_key" | "may_not_read" | "not_allowed" | "no_names";
+
+/** The owner makes a key in the store and gives it to us. Nobody has to approve us for that. */
+export interface OpensWithKey {
+  /** "blue-door", or the address of the page on which they work. Null: that is no store of theirs. */
+  storeAt(typed: string): string | null;
+  /** Tries the key before anything is kept. */
+  withKey(o: {
+    readonly store: string;
+    readonly id: string;
+    readonly secret: string;
+    readonly people: boolean;
+  }): Promise<StoreKeys | KeyProblem>;
+}
 
 export interface SalesSystems {
-  readonly shopify: SalesSystem & {
-    /** Throws `NotSigned` if it did not come from them. Null: nothing that is for us. */
-    readNews(body: string, topic: string, signature: string): StoreNews | null;
-  };
-  readonly square: SalesSystem;
+  readonly shopify: SalesSystem & OpensWithKey;
+  readonly square: SalesSystem & SaysYesThere;
 }

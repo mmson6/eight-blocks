@@ -2,8 +2,8 @@ import { everyLinkLeads, openLink } from "../src/letters";
 import { DOOR, press, title, workAs } from "../src/shop";
 import { expect, type Given, type Page, test } from "../src/test";
 
-// Shopify, Square and the bank hand in the numbers by themselves (Web 18.6, 17.9). The page of the other company and the window
-// of the bank stand on the stage. It is Thursday, April 15, 2027.
+// Shopify, Square and the bank hand in the numbers by themselves (Web 18.6, 18.13, 17.9). For Shopify a shop makes a key itself. The page
+// of Square and the window of the bank stand on the stage. It is Thursday, April 15, 2027.
 
 const ANA = "ana@bluedoorroasters.example";
 const SOURCES = "/review/sources";
@@ -11,12 +11,24 @@ const order = (id: string, on: string, ...lines: [string, number, number][]) => 
 const store = (given: Given, wish: Readonly<Record<string, unknown>>) => given.ask("theirOrders", wish);
 const shown = (page: Page, text: string | RegExp) => page.getByText(text).filter({ visible: true }).first();
 
-/** "Connect", the address, and the yes on their page. */
-async function connectShopify(page: Page, answer: "Allow" | "Cancel" = "Allow") {
-  await press(page, "Connect Shopify");
+/** The key that the shop has made in its store. */
+async function connectShopify(page: Page, o: { readonly people?: boolean; readonly secret?: string } = {}) {
+  await page.getByRole("link", { name: "Connect Shopify" }).click();
+  await expect(title(page)).toHaveText("Connect your Shopify store");
+  await typeKey(page, o);
+}
+async function typeKey(page: Page, o: { readonly people?: boolean; readonly secret?: string } = {}) {
   await page.getByLabel("The address of your store at Shopify").fill("blue-door");
-  await press(page, "Go to Shopify");
-  await expect(page.getByRole("heading", { name: "This is not the real Shopify" })).toBeVisible();
+  await page.getByLabel("Client ID").fill("blue-app");
+  await page.getByLabel("Client secret").fill(o.secret ?? "shpss_blue");
+  if (o.people) await page.getByLabel(/^Also show me who comes back/).check();
+  await press(page, "Connect my store");
+}
+/** "Connect", and the yes on the page of Square. */
+async function connectSquare(page: Page, answer: "Allow" | "Cancel" = "Allow") {
+  await press(page, "Connect Square");
+  await press(page, "Go to Square");
+  await expect(page.getByRole("heading", { name: "This is not the real Square" })).toBeVisible();
   await page.getByRole("link", { name: answer }).click();
 }
 
@@ -33,15 +45,7 @@ test("a store is looked at once, and then everything comes in by itself", { tag:
     ],
   });
   await workAs(page, given, stand.url, "ana", SOURCES);
-  await press(page, "Connect Shopify");
-  await press(page, "Go to Shopify");
-  await expect(page.getByText("Type the address of your store.")).toBeVisible();
-  await page.getByLabel("The address of your store at Shopify").fill("bluedoorroasters.com");
-  await press(page, "Go to Shopify");
-  await expect(page.getByText(/^This is no address of a store at Shopify/)).toBeVisible();
   await see("18.6");
-  await press(page, "Close");
-
   await connectShopify(page);
   await expect(page).toHaveURL(new RegExp(`${DOOR}${SOURCES}\\?connected=shopify$`));
   await expect(page.getByText("Shopify is connected")).toBeVisible();
@@ -79,15 +83,48 @@ test("a store is looked at once, and then everything comes in by itself", { tag:
   await expect(shown(page, "Live")).toBeVisible();
 });
 
-test("a no at Shopify, a link of somebody else, and one that is too old", async ({
+test("the key is made step by step, and the page says what is missing there", { tag: "@s110" }, async ({
+  page,
+  given,
+  stand,
+  see,
+}) => {
+  await workAs(page, given, stand.url, "ana", "/review/sources/shopify");
+  await expect(page.getByRole("link", { name: "Open the Dev Dashboard" })).toHaveAttribute(
+    "href",
+    "https://dev.shopify.com/dashboard/",
+  );
+  await see("18.13");
+  await press(page, "Connect my store");
+  await expect(page.getByText("Type the address of your store.")).toBeVisible();
+  await expect(page.getByText("Copy it from “Settings” there.")).toBeVisible();
+  await page.getByLabel("The address of your store at Shopify").fill("bluedoorroasters.com");
+  await page.getByLabel("Client ID").fill("blue-app");
+  await page.getByLabel("Client secret").fill("shpss_blue");
+  await press(page, "Connect my store");
+  await expect(page.getByText(/^We find no store at this address/)).toBeVisible();
+
+  await typeKey(page, { secret: "shpss_red" });
+  await expect(page.getByText(/^Shopify does not know this key/)).toBeVisible();
+  await store(given, { lacks: "not_allowed" });
+  await typeKey(page);
+  await expect(page.getByText("It does not open yet")).toBeVisible();
+  await expect(page.getByText(/^Orders belong to people, so Shopify wants one more yes/)).toBeVisible();
+  await see("18.13");
+  await store(given, { lacks: null });
+  await press(page, "Connect my store");
+  await expect(page.getByText("Shopify is connected")).toBeVisible();
+});
+
+test("a no at Square, a link of somebody else, and one that is too old", async ({
   page,
   given,
   stand,
   see,
 }) => {
   await workAs(page, given, stand.url, "ana", SOURCES);
-  await connectShopify(page, "Cancel");
-  await expect(title(page)).toHaveText("Shopify said no");
+  await connectSquare(page, "Cancel");
+  await expect(title(page)).toHaveText("Square said no");
   await see("18.6");
   const link = page.url().replace("error=access_denied", "code=ok");
   await page.getByRole("link", { name: "Back to your shop" }).click();
@@ -102,18 +139,9 @@ test("a no at Shopify, a link of somebody else, and one that is too old", async 
   await workAs(page, given, stand.url, "theo", "");
   await page.goto(link);
   await expect(title(page)).toHaveText("This page belongs to somebody else");
-});
-
-test("somebody who comes from Shopify's app store finds the address typed in", async ({
-  page,
-  given,
-  stand,
-}) => {
-  await workAs(page, given, stand.url, "ana", "");
-  await page.goto("/connected/shopify?shop=blue-door.myshopify.com&hmac=fake&timestamp=1");
-  await expect(page.getByLabel("The address of your store at Shopify")).toHaveValue(
-    "blue-door.myshopify.com",
-  );
+  // Without an answer of Square in it there is nothing to finish.
+  await page.goto("/connected/square");
+  await expect(page).toHaveURL(/\/for-roasteries$/);
 });
 
 test("it stops, one email says so, and connecting again brings what is missing", { tag: "@s112" }, async ({
@@ -143,12 +171,11 @@ test("it stops, one email says so, and connecting again brings what is missing",
   await see("18.6");
 
   await store(given, { now: "open" });
-  await press(page, "Connect again: Shopify, blue-door.myshopify.com");
+  await page.getByRole("link", { name: "Connect again: Shopify, blue-door.myshopify.com" }).click();
   await expect(page.getByLabel("The address of your store at Shopify")).toHaveValue(
     "blue-door.myshopify.com",
   );
-  await press(page, "Go to Shopify");
-  await page.getByRole("link", { name: "Allow" }).click();
+  await typeKey(page);
   await expect(shown(page, "Live")).toBeVisible({ timeout: 20_000 });
   await page.goto(`${DOOR}/review/week`);
   await expect(shown(page, "$54")).toBeVisible();
@@ -157,7 +184,7 @@ test("it stops, one email says so, and connecting again brings what is missing",
   await press(page, "Disconnect Shopify, blue-door.myshopify.com");
   await expect(page.getByText(/^We stop reading there, and our key is gone/)).toBeVisible();
   await press(page, "Disconnect");
-  await expect(page.getByRole("button", { name: "Connect Shopify" })).toBeVisible();
+  await expect(page.getByRole("link", { name: "Connect Shopify" })).toBeVisible();
 });
 
 test("the register brings its sales, and one place has one source", async ({ page, given, stand }) => {
@@ -171,9 +198,9 @@ test("the register brings its sales, and one place has one source", async ({ pag
   await press(page, "Go to Square");
   await page.getByRole("link", { name: "Allow" }).click();
   await expect(page.getByText("Square is connected")).toBeVisible();
-  await press(page, "Connect Shopify");
+  await page.getByRole("link", { name: "Connect Shopify" }).click();
   await expect(page.getByText("Your website is connected already")).toBeVisible();
-  await expect(page.getByRole("button", { name: "Go to Shopify" })).toBeDisabled();
+  await expect(page.getByRole("button", { name: "Connect my store" })).toHaveCount(0);
 });
 
 test("the bank: what was this for, once for each payee", { tag: "@s111" }, async ({
@@ -233,11 +260,11 @@ test("the bank: what was this for, once for each payee", { tag: "@s111" }, async
   await see("17.9");
 });
 
-test("a customer of the store asks what is known, and the owner gets it to answer them", async ({
+test("a customer of the store asks what is known, and wants to be forgotten", async ({
   page,
   given,
   stand,
-  seeMail,
+  see,
 }) => {
   await store(given, {
     orders: [
@@ -246,40 +273,42 @@ test("a customer of the store asks what is known, and the owner gets it to answe
         email: "omar@example.com",
         person: "Omar Haddad",
       },
+      {
+        ...order("#2", "2027-04-07", ["House Espresso - 12 oz", 1, 1800]),
+        email: "dana@example.com",
+        person: "Dana Kim",
+      },
     ],
   });
   await workAs(page, given, stand.url, "ana", SOURCES);
-  await press(page, "Connect Shopify");
-  await page.getByLabel("The address of your store at Shopify").fill("blue-door");
-  await page.getByLabel(/^Also show me who comes back/).check();
-  await press(page, "Go to Shopify");
-  await page.getByRole("link", { name: "Allow" }).click();
-  await page.getByRole("link", { name: /^1 order to look at/ }).click({ timeout: 20_000 });
-  await press(page, "Add 1 order");
+  await connectShopify(page, { people: true });
+  await page.getByRole("link", { name: /^2 orders to look at/ }).click({ timeout: 20_000 });
+  await press(page, "Add 2 orders");
   await expect(title(page)).toHaveText(/last week$/);
-  const told = await fetch(`${stand.api}/v1/shop/webhooks/shopify`, {
-    method: "POST",
-    headers: {
-      "content-type": "application/json",
-      "x-shopify-topic": "customers/data_request",
-      "x-shopify-hmac-sha256": "fake",
-    },
-    body: JSON.stringify({ store: "blue-door.myshopify.com", email: "omar@example.com" }),
-  });
-  expect(told.status).toBe(200);
-  const mail = await seeMail("5.84", ANA, "customer_asks");
-  expect(mail.text).toContain("Omar Haddad");
-  expect(mail.text).toContain("1, on Tue, Apr 6, 2027");
+
+  await page.goto(`${DOOR}/review/customers`);
+  await press(page, "Look");
+  await expect(page.getByText("Type the email address of the customer.")).toBeVisible();
+  await page.getByLabel("Their email address").fill("omar@example.com");
+  await press(page, "Look");
+  await expect(shown(page, "Omar Haddad")).toBeVisible();
+  await expect(shown(page, "1, on Tue, Apr 6, 2027")).toBeVisible();
+  await see("15.7");
+  await press(page, "Forget this customer");
+  await expect(page.getByText(/^Forgotten. Your sums stay/)).toBeVisible();
+  await press(page, "Look");
+  await expect(page.getByText(/^You know nothing about omar@example.com from there/)).toBeVisible();
 });
 
-test("before Shopify and Square have said yes to us, one can only ask to be told", async ({
+test("before Square and the banks have let us in, one can only ask to be told", async ({
   page,
   given,
   stand,
 }) => {
   await given.ask("cannotConnect");
   await workAs(page, given, stand.url, "ana", SOURCES);
-  await expect(page.getByRole("heading", { name: "Soon without typing" })).toBeVisible();
-  await press(page, "Tell me when: Shopify");
+  // A key of Shopify is made by the shop itself, so nobody has to wait for that.
+  await expect(page.getByRole("link", { name: "Connect Shopify" })).toBeVisible();
+  await press(page, "Tell me when: Square");
   await expect(page.getByText("We will tell you")).toBeVisible();
 });

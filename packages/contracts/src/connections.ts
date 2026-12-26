@@ -8,36 +8,45 @@ import { CostKind } from "./numbers-pages";
 
 const shop = z.object({ shop: z.string().max(80) });
 const byId = shop.extend({ id: z.uuid() });
-export const StoreSource = z.enum(["shopify", "square"]);
-export type StoreSource = z.infer<typeof StoreSource>;
+const places = z
+  .array(z.enum(["counter", "website"]))
+  .min(1)
+  .max(2);
 
-export const askToConnect = endpoint({
-  id: "askToConnect",
+export const connectShopify = endpoint({
+  id: "connectShopify",
   method: "POST",
-  path: "/v1/roaster/:shop/numbers/connections",
+  path: "/v1/roaster/:shop/numbers/connections/shopify",
   door: "manager",
-  what: "The page at Shopify or Square on which the owner lets us read their orders. Nothing is connected before they say yes there.",
+  what: "The key of an app that the shop has made in its own Shopify account. We try it, and keep it only when it opens the orders. Else `why` says what is missing there.",
   params: shop,
   body: z.object({
-    source: StoreSource,
-    /** "blue-door.myshopify.com", or how people write it. Only Shopify asks for it. */
-    store: z.string().trim().max(300).nullable(),
-    places: z
-      .array(z.enum(["counter", "website"]))
-      .min(1)
-      .max(2),
+    /** "blue-door.myshopify.com", or how people write it. */
+    store: z.string().trim().min(1).max(300),
+    id: z.string().trim().min(1).max(200),
+    secret: z.string().trim().min(1).max(200),
+    places,
     /** Also who bought, to see who comes back. */
     people: z.boolean(),
   }),
+  answer: Done,
+});
+export const askSquare = endpoint({
+  id: "askSquare",
+  method: "POST",
+  path: "/v1/roaster/:shop/numbers/connections/square",
+  door: "manager",
+  what: "The page at Square on which the owner lets us read their orders. Nothing is connected before they say yes there.",
+  params: shop,
+  body: z.object({ places }),
   answer: z.object({ url: z.string() }),
 });
-export const finishConnecting = endpoint({
-  id: "finishConnecting",
+export const finishSquare = endpoint({
+  id: "finishSquare",
   method: "POST",
-  path: "/v1/me/connections/:source",
+  path: "/v1/me/connections/square",
   door: "signed_in",
   what: "They come back from there with an answer in the address. It counts for twenty minutes, and only for the person who asked.",
-  params: z.object({ source: StoreSource }),
   body: z.object({
     query: z.record(z.string().max(60), z.string().max(3000)).refine((q) => Object.keys(q).length <= 20),
   }),
@@ -123,11 +132,36 @@ export const explainPayment = endpoint({
   }),
 });
 
-export const storeNews = endpoint({
-  id: "storeNews",
+const person = z.object({ email: z.string().trim().toLowerCase().max(200) });
+export const whatIsKnown = endpoint({
+  id: "whatIsKnown",
   method: "POST",
-  path: "/v1/shop/webhooks/shopify",
-  door: "machine",
-  what: "What Shopify has to pass on about the customers of a connected store: one asks what is known, or everything goes.",
-  answer: z.object({ received: z.literal(true) }),
+  path: "/v1/roaster/:shop/numbers/own-customers/known",
+  door: "manager",
+  what: "A customer of the shop's own store asks what is known about them. The address stands in the body, so it is in no list of addresses.",
+  params: shop,
+  body: person,
+  answer: z.object({
+    person: z
+      .object({
+        name: z.string().nullable(),
+        email: z.string(),
+        firstOn: Day.nullable(),
+        lastOn: Day.nullable(),
+        orders: z.number(),
+        cents: Cents,
+        bought: z.array(z.string()),
+      })
+      .nullable(),
+  }),
+});
+export const forgetCustomer = endpoint({
+  id: "forgetCustomer",
+  method: "POST",
+  path: "/v1/roaster/:shop/numbers/own-customers/forget",
+  door: "manager",
+  what: "Name and address go at once. The sums stay, and nobody can say any more whose they were.",
+  params: shop,
+  body: person,
+  answer: Done,
 });

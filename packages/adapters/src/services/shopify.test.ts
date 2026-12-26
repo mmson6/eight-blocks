@@ -1,21 +1,20 @@
-import { createHmac } from "node:crypto";
 import type { StoreKeys } from "@hereabouts/core";
 import { FakeClock } from "@hereabouts/core/testing";
 import { afterEach, describe, expect, it, vi } from "vitest";
-import { isFromShopify, makeShopify, pulledFrom, type ShopifyOrder } from "./shopify";
+import { makeShopify, pulledFrom, type ShopifyOrder } from "./shopify";
 
 const NOW = "2027-04-15T14:12:00Z";
 const CHICAGO = "America/Chicago";
 const STORE = "blue-door.myshopify.com";
-const settings = { clientId: "app-1", clientSecret: "shh" };
 const pause = vi.fn(async () => {});
-const shopify = () => makeShopify(settings, new FakeClock(NOW), pause);
+const shopify = () => makeShopify(new FakeClock(NOW), pause);
 
 const money = (dollars: number) => ({ shopMoney: { amount: dollars.toFixed(2) } });
 type Line = ShopifyOrder["lineItems"]["nodes"][number];
 const line = (title: string, dollars: number, o: Partial<Line> = {}): Line => ({
   title,
   variantTitle: null,
+  vendor: "Blue Door",
   quantity: 1,
   currentQuantity: o.quantity ?? 1,
   isGiftCard: false,
@@ -23,6 +22,11 @@ const line = (title: string, dollars: number, o: Partial<Line> = {}): Line => ({
   discountedUnitPriceAfterAllDiscountsSet: money(dollars),
   ...o,
 });
+const sum = (lines: readonly Line[], count: "quantity" | "currentQuantity") =>
+  lines.reduce(
+    (n, l) => n + Number(l.discountedUnitPriceAfterAllDiscountsSet.shopMoney.amount) * l[count],
+    0,
+  );
 const order = (lines: readonly Line[], o: Partial<ShopifyOrder> = {}): ShopifyOrder => ({
   name: "#1001",
   createdAt: "2027-04-13T02:30:00Z",
@@ -32,40 +36,31 @@ const order = (lines: readonly Line[], o: Partial<ShopifyOrder> = {}): ShopifyOr
   displayFinancialStatus: "PAID",
   sourceName: "web",
   taxesIncluded: false,
-  currentSubtotalPriceSet: money(
-    lines.reduce(
-      (n, l) => n + Number(l.discountedUnitPriceAfterAllDiscountsSet.shopMoney.amount) * l.quantity,
-      0,
-    ),
-  ),
+  subtotalPriceSet: money(sum(lines, "quantity")),
+  currentSubtotalPriceSet: money(sum(lines, "currentQuantity")),
+  totalTaxSet: money(0),
   currentTotalTaxSet: money(0),
+  currentShippingPriceSet: money(8.1),
   totalRefundedSet: money(0),
-  totalShippingPriceSet: money(8.1),
+  totalRefundedShippingSet: money(0),
   shippingLine: { title: "USPS Ground Advantage" },
   email: "Dana@Example.com",
   customerAcceptsMarketing: true,
   billingAddress: { name: "Dana Reyes" },
-  lineItems: { nodes: lines },
+  lineItems: { pageInfo: { hasNextPage: false }, nodes: lines },
   ...o,
 });
 
-const signed = (query: Readonly<Record<string, string>>) => ({
-  ...query,
-  hmac: createHmac("sha256", settings.clientSecret)
-    .update(
-      Object.keys(query)
-        .sort()
-        .map((k) => `${k}=${query[k]}`)
-        .join("&"),
-    )
-    .digest("hex"),
-});
 const json = (body: unknown, status = 200) => new Response(JSON.stringify(body), { status });
+const page = (text: string, status: number) => new Response(`<html><body>${text}</body></html>`, { status });
+const TOKEN = { access_token: "a1", scope: "read_orders", expires_in: 86_399 };
 /** What was sent, and what comes back, in this order. The last answer stays. */
 function answers(...list: readonly (() => Response)[]) {
-  const calls: { url: string; body: Record<string, never>; headers: Headers }[] = [];
+  const calls: { url: string; body: Record<string, unknown>; headers: Headers }[] = [];
   vi.stubGlobal("fetch", async (url: string, o: RequestInit) => {
-    calls.push({ url, body: JSON.parse(String(o.body)), headers: new Headers(o.headers) });
+    const body =
+      o.body instanceof URLSearchParams ? Object.fromEntries(o.body) : JSON.parse(String(o.body ?? "{}"));
+    calls.push({ url, body, headers: new Headers(o.headers) });
     return (list[calls.length - 1] ?? list.at(-1))?.();
   });
   return calls;
@@ -89,105 +84,108 @@ describe("the address of a store", () => {
   ])("%s", (typed, store) => expect(shopify().storeAt(typed)).toBe(store));
 });
 
-describe("the yes of the owner", () => {
-  it("asks for reading orders, and for nothing else", () => {
-    const url = new URL(
-      shopify().askUrl({ store: STORE, state: "s 1", backTo: "https://hereabouts.coffee/back" }),
-    );
-    expect(url.origin + url.pathname).toBe(`https://${STORE}/admin/oauth/authorize`);
-    expect(Object.fromEntries(url.searchParams)).toEqual({
-      client_id: "app-1",
-      scope: "read_orders",
-      redirect_uri: "https://hereabouts.coffee/back",
-      state: "s 1",
-    });
-  });
+describe("the key that a shop has made", () => {
+  const key = { store: STORE, id: "app-1", secret: "shpss_1", people: false };
+  const one = () => json({ data: { orders: { nodes: [{ name: "#1" }] } } });
 
-  it("knows an address that Shopify wrote, and one that somebody changed", () => {
-    const query = signed({ code: "c", shop: STORE, state: "s", timestamp: "1" });
-    expect(isFromShopify(query, "shh")).toBe(true);
-    expect(isFromShopify({ ...query, shop: "other.myshopify.com" }, "shh")).toBe(false);
-    expect(isFromShopify({ ...query, hmac: "" }, "shh")).toBe(false);
-    expect(isFromShopify(query, "another")).toBe(false);
-  });
-
-  it("turns the code into keys that run out", async () => {
-    const calls = answers(() =>
-      json({
-        access_token: "a1",
-        scope: "read_orders",
-        expires_in: 3600,
-        refresh_token: "r1",
-        refresh_token_expires_in: 7_776_000,
-      }),
-    );
-    const opened = await shopify().opened(signed({ code: "c", shop: STORE, state: "s", timestamp: "1" }), "");
-    expect(opened).toEqual({
-      externalId: STORE,
-      name: STORE,
-      keys: {
-        access: "a1",
-        accessUntil: new Date("2027-04-15T15:12:00Z"),
-        refresh: "r1",
-        refreshUntil: new Date("2027-07-14T14:12:00Z"),
-      },
+  it("is changed for one that is good for a day, and tried at once", async () => {
+    const calls = answers(() => json(TOKEN), one);
+    expect(await shopify().withKey(key)).toEqual({
+      access: "a1",
+      accessUntil: new Date("2027-04-16T14:11:59Z"),
+      refresh: "app-1 shpss_1",
+      refreshUntil: null,
     });
     expect(calls[0]).toMatchObject({
       url: `https://${STORE}/admin/oauth/access_token`,
-      body: { client_id: "app-1", client_secret: "shh", code: "c", expiring: "1" },
+      body: { grant_type: "client_credentials", client_id: "app-1", client_secret: "shpss_1" },
     });
+    expect(calls[1]?.url).toBe(`https://${STORE}/admin/api/2026-10/graphql.json`);
+    expect(calls[1]?.headers.get("x-shopify-access-token")).toBe("a1");
+    expect(String(calls[1]?.body.query)).not.toContain("email");
   });
 
-  it("asks nobody when the address is not theirs, or the owner said no", async () => {
-    const calls = answers(() => json({}));
-    expect(await shopify().opened({ code: "c", shop: STORE, hmac: "00" }, "")).toBeNull();
-    expect(await shopify().opened(signed({ code: "c", shop: "evil.example.com" }), "")).toBeNull();
-    expect(await shopify().opened(signed({ shop: STORE, error: "access_denied" }), "")).toBeNull();
-    expect(calls).toHaveLength(0);
+  it.each([
+    [
+      "other_account",
+      () => page("Oauth error shop_not_permitted: Client credentials cannot be performed on this shop.", 400),
+    ],
+    ["not_installed", () => json({ error: "app_not_installed" }, 400)],
+    [
+      "wrong_key",
+      () => page("Oauth error application_cannot_be_found: Could not find Shopify API application", 400),
+    ],
+    ["wrong_key", () => json({ error: "invalid_client" }, 401)],
+    ["no_store", () => page("Not Found", 404)],
+    ["no_store", () => page("Sorry, this shop is currently unavailable.", 200)],
+    ["may_not_read", () => json({ ...TOKEN, scope: "read_products" })],
+  ] as const)("says what is missing: %s", async (why, answer) => {
+    answers(answer, one);
+    expect(await shopify().withKey(key)).toBe(why);
   });
 
-  it("does not take a yes to less than the orders", async () => {
-    answers(() => json({ access_token: "a1", scope: "read_products" }));
-    expect(await shopify().opened(signed({ code: "c", shop: STORE }), "")).toBeNull();
+  it("wants one more yes for orders, and another one for names", async () => {
+    const no = (message: string, data: unknown) => () => json({ data, errors: [{ message }] });
+    answers(() => json(TOKEN), no("This app is not approved to access the Order object.", null));
+    expect(await shopify().withKey(key)).toBe("not_allowed");
+    answers(() => json(TOKEN), no("This app is not approved to access the Order object.", { orders: null }));
+    expect(await shopify().withKey(key)).toBe("not_allowed");
+    const nameless = no("This app is not approved to use the email field.", {
+      orders: { nodes: [{ name: "#1", email: null }] },
+    });
+    answers(() => json(TOKEN), nameless);
+    expect(await shopify().withKey({ ...key, people: true })).toBe("no_names");
+    answers(
+      () => json(TOKEN),
+      () => json({}, 403),
+    );
+    expect(await shopify().withKey(key)).toBe("may_not_read");
+  });
+
+  it("does not blame the owner when Shopify is silent, or says something we do not know", async () => {
+    answers(() => json({}, 502));
+    await expect(shopify().withKey(key)).rejects.toMatchObject({ name: "HelperSilent" });
+    answers(
+      () => json(TOKEN),
+      () => json({ errors: [{ message: "Field 'x' does not exist" }] }),
+    );
+    await expect(shopify().withKey(key)).rejects.toThrow("Shopify refused the first order: Field 'x'");
   });
 });
 
-describe("keys that run out", () => {
-  const keys = (until: string | null, refresh: string | null = "r1"): StoreKeys => ({
+describe("a day later", () => {
+  const keys = (until: string | null): StoreKeys => ({
     access: "a1",
     accessUntil: until ? new Date(until) : null,
-    refresh,
+    refresh: "app-1 shpss_1",
     refreshUntil: null,
   });
 
-  it("are good for a while, or for good", async () => {
-    const calls = answers(() => json({}));
+  it("the same key opens again, ten minutes before the day is over", async () => {
+    const calls = answers(() => json({ ...TOKEN, access_token: "a2" }));
     expect(await shopify().renewed(STORE, keys("2027-04-15T15:00:00Z"))).toBeNull();
-    expect(await shopify().renewed(STORE, keys(null))).toBeNull();
     expect(calls).toHaveLength(0);
-  });
-  it("are changed ten minutes before", async () => {
-    const calls = answers(() =>
-      json({ access_token: "a2", scope: "read_orders", expires_in: 3600, refresh_token: "r2" }),
-    );
     expect(await shopify().renewed(STORE, keys("2027-04-15T14:20:00Z"))).toMatchObject({
       access: "a2",
-      refresh: "r2",
+      refresh: "app-1 shpss_1",
     });
-    expect(calls[0]?.body).toMatchObject({ grant_type: "refresh_token", refresh_token: "r1" });
+    expect(calls[0]?.body).toMatchObject({ client_id: "app-1", client_secret: "shpss_1" });
   });
-  it("and when Shopify does not take the old ones, we are out", async () => {
-    answers(() => json({ error: "invalid_grant" }, 400));
-    await expect(shopify().renewed(STORE, keys("2027-04-15T14:00:00Z"))).rejects.toMatchObject({
-      name: "SignedOut",
+  it("and before that when it did not open", async () => {
+    answers(() => json({ ...TOKEN, access_token: "a2" }));
+    expect(await shopify().renewed(STORE, keys("2027-04-16T14:00:00Z"), true)).toMatchObject({
+      access: "a2",
     });
-    await expect(shopify().renewed(STORE, keys("2027-04-15T14:00:00Z", null))).rejects.toMatchObject({
-      name: "SignedOut",
-    });
+  });
+  it("and when Shopify does not take it any more, we are out", async () => {
+    answers(() => json({ error: "app_not_installed" }, 400));
+    await expect(shopify().renewed(STORE, keys(null))).rejects.toMatchObject({ name: "SignedOut" });
   });
 });
 
 describe("one order in our words", () => {
+  const left = (o: ShopifyOrder) => pulledFrom(o, CHICAGO).lines.map((l) => l.cents);
+
   it("has the day and the minute of the shop, and the names of their own file", () => {
     const bags = [
       line("Guji Hambela", 19.8, { variantTitle: "12 oz", quantity: 2 }),
@@ -213,30 +211,70 @@ describe("one order in our words", () => {
 
   it("a bag that came back lowers the money, and it was made all the same", () => {
     const o = order([line("Guji", 20, { quantity: 2, currentQuantity: 1 })], {
-      currentSubtotalPriceSet: money(20),
+      totalTaxSet: money(3.5),
+      currentTotalTaxSet: money(1.75),
       totalRefundedSet: money(21.75),
     });
     expect(pulledFrom(o, CHICAGO).lines).toMatchObject([{ quantity: 2, cents: 2000 }]);
   });
   it("money back without a bag is taken off, too, from all of them", () => {
     const o = order([line("Guji", 20), line("House", 15)], { totalRefundedSet: money(5) });
-    expect(pulledFrom(o, CHICAGO).lines.map((l) => l.cents)).toEqual([1714, 1286]);
+    expect(left(o)).toEqual([1714, 1286]);
+  });
+  it("a bag that came back and money for the other one are both taken off", () => {
+    const o = order([line("Guji", 20, { quantity: 2, currentQuantity: 1 })], { totalRefundedSet: money(25) });
+    expect(left(o)).toEqual([1500]);
+  });
+  it("postage that went back has nothing to do with the coffee", () => {
+    const o = order([line("Guji", 20)], {
+      currentShippingPriceSet: money(0),
+      totalRefundedShippingSet: money(8.1),
+      totalRefundedSet: money(8.1),
+    });
+    expect(left(o)).toEqual([2000]);
+  });
+  it("a bag that was taken off before anybody paid is no money back", () => {
+    const o = order([line("Guji", 20, { quantity: 2, currentQuantity: 1 })]);
+    expect(left(o)).toEqual([2000]);
   });
   it("a rounded price for each bag is no refund, and does not hide one", () => {
     const bags = [line("Guji", 5.67, { quantity: 3 })];
-    const sold = { currentSubtotalPriceSet: money(17) };
-    expect(pulledFrom(order(bags, sold), CHICAGO).lines[0]?.cents).toBe(1700);
-    const back = order(bags, { ...sold, totalRefundedSet: money(5) });
-    expect(pulledFrom(back, CHICAGO).lines[0]?.cents).toBe(1200);
+    const sold = { subtotalPriceSet: money(17), currentSubtotalPriceSet: money(17) };
+    expect(left(order(bags, sold))).toEqual([1700]);
+    expect(left(order(bags, { ...sold, totalRefundedSet: money(5) }))).toEqual([1200]);
   });
   it("tax inside of the price is not ours to count, and a gift card is no coffee", () => {
     const o = order([line("Guji", 21.63), line("Gift card", 25, { isGiftCard: true })], {
       taxesIncluded: true,
-      currentSubtotalPriceSet: money(46.63),
+      totalTaxSet: money(1.63),
       currentTotalTaxSet: money(1.63),
     });
     expect(pulledFrom(o, CHICAGO).lines).toMatchObject([{ name: "Guji", cents: 2000 }]);
     expect(pulledFrom(order([line("Gift card", 25, { isGiftCard: true })]), CHICAGO).isGone).toBe(true);
+  });
+  it("a tip is not coffee, whether their sum holds it or not, and a thing of that name is one", () => {
+    const tip = line("Tip", 3, { vendor: null, requiresShipping: false });
+    const bags = [line("Cortado", 4.5, { requiresShipping: false }), tip];
+    for (const whole of [4.5, 7.5]) {
+      const o = order(bags, { subtotalPriceSet: money(whole), currentSubtotalPriceSet: money(whole) });
+      expect(pulledFrom(o, CHICAGO).lines, String(whole)).toMatchObject([{ name: "Cortado", cents: 450 }]);
+    }
+    expect(left(order([line("Tip", 12)]))).toEqual([1200]);
+    const back = order([bags[0] as Line, { ...tip, currentQuantity: 0 }], {
+      subtotalPriceSet: money(4.5),
+      currentSubtotalPriceSet: money(4.5),
+      totalRefundedSet: money(3),
+    });
+    expect(left(back)).toEqual([450]);
+  });
+  it("more things than one answer holds: the sum of the order counts", () => {
+    const o = order([line("Guji", 20), line("House", 20)], {
+      subtotalPriceSet: money(100),
+      currentSubtotalPriceSet: money(100),
+    });
+    expect(left({ ...o, lineItems: { ...o.lineItems, pageInfo: { hasNextPage: true } } })).toEqual([
+      5000, 5000,
+    ]);
   });
   it("is gone when it was a test, cancelled, or never paid", () => {
     const one = [line("Guji", 20)];
@@ -260,7 +298,7 @@ describe("one order in our words", () => {
     expect(pulledFrom(order(one, { shippingLine: { title: "Pickup at the shop" } }), CHICAGO).mailed).toBe(
       false,
     );
-    expect(pulledFrom(order(one, { totalShippingPriceSet: money(0) }), CHICAGO)).toMatchObject({
+    expect(pulledFrom(order(one, { currentShippingPriceSet: money(0) }), CHICAGO)).toMatchObject({
       mailed: true,
       freePostage: true,
     });
@@ -284,7 +322,7 @@ describe("the orders since the last time", () => {
     timeZone: CHICAGO,
     people: true,
   };
-  const page = (names: readonly string[], next: string | null, updatedAt = "2027-04-15T13:00:00Z") =>
+  const some = (names: readonly string[], next: string | null, updatedAt = "2027-04-15T13:00:00Z") =>
     json({
       data: {
         orders: {
@@ -296,8 +334,8 @@ describe("the orders since the last time", () => {
 
   it("come page by page, from the first change on", async () => {
     const calls = answers(
-      () => page(["#1", "#2"], "c1"),
-      () => page(["#3"], null),
+      () => some(["#1", "#2"], "c1"),
+      () => some(["#3"], null),
     );
     const got = await shopify().orders(ask);
     expect(got.orders.map((o) => o.id)).toEqual(["#1", "#2", "#3"]);
@@ -310,15 +348,15 @@ describe("the orders since the last time", () => {
     ]);
   });
   it("ask for names only when the owner wants to know who comes back", async () => {
-    const calls = answers(() => page([], null));
+    const calls = answers(() => some([], null));
     await shopify().orders({ ...ask, people: false });
     await shopify().orders(ask);
     expect(calls.map((c) => String(c.body.query).includes("email"))).toEqual([false, true]);
   });
-  it("come without names as long as Shopify does not let us see them", async () => {
+  it("come without names when somebody has taken back the yes to them", async () => {
     const calls = answers(
       () => json({ data: null, errors: [{ message: "no", extensions: { code: "ACCESS_DENIED" } }] }),
-      () => page(["#1"], null),
+      () => some(["#1"], null),
     );
     expect((await shopify().orders(ask)).orders).toHaveLength(1);
     expect(String(calls[1]?.body.query)).not.toContain("email");
@@ -332,14 +370,14 @@ describe("the orders since the last time", () => {
             cost: { requestedQueryCost: 800, throttleStatus: { currentlyAvailable: 300, restoreRate: 100 } },
           },
         }),
-      () => page(["#1"], null),
+      () => some(["#1"], null),
     );
     expect((await shopify().orders(ask)).orders).toHaveLength(1);
     expect(pause).toHaveBeenCalledWith(5000);
   });
   it("go on from where a long reading stopped", async () => {
     let n = 0;
-    answers(() => page([`#${++n}`], `c${n}`, `2027-04-15T13:${String(n % 60).padStart(2, "0")}:00Z`));
+    answers(() => some([`#${++n}`], `c${n}`, `2027-04-15T13:${String(n % 60).padStart(2, "0")}:00Z`));
     const got = await shopify().orders(ask);
     expect([got.orders.length, got.more]).toEqual([80, true]);
     expect(got.until).toEqual(new Date("2027-04-15T13:20:00Z"));
@@ -348,7 +386,9 @@ describe("the orders since the last time", () => {
     for (const [status, name] of [
       [401, "SignedOut"],
       [403, "SignedOut"],
+      [404, "SignedOut"],
       [402, "HelperSilent"],
+      [423, "HelperSilent"],
       [429, "HelperSilent"],
       [502, "HelperSilent"],
     ] as const) {
@@ -356,36 +396,6 @@ describe("the orders since the last time", () => {
       await expect(shopify().orders(ask), String(status)).rejects.toMatchObject({ name });
     }
     answers(() => json({ data: null, errors: [{ message: "x", extensions: { code: "BAD" } }] }));
-    await expect(shopify().orders(ask)).rejects.toThrow("Shopify refused the orders: BAD");
-  });
-});
-
-describe("what Shopify passes on about customers", () => {
-  const body = JSON.stringify({ shop_domain: STORE, customer: { id: 1, email: "Dana@Example.com" } });
-  const hand = (text: string) => createHmac("sha256", "shh").update(text).digest("base64");
-
-  it("somebody asks, wants to be forgotten, or the whole store does", () => {
-    const { readNews } = shopify();
-    const about = { store: STORE, email: "dana@example.com" };
-    expect(readNews(body, "customers/data_request", hand(body))).toEqual({ kind: "asks", ...about });
-    expect(readNews(body, "customers/redact", hand(body))).toEqual({ kind: "forget", ...about });
-    expect(readNews(body, "shop/redact", hand(body))).toEqual({ kind: "forget_store", store: STORE });
-  });
-  it("is nothing for us without an address, or about something else", () => {
-    const nobody = JSON.stringify({ shop_domain: STORE, customer: { id: 1 } });
-    expect(shopify().readNews(nobody, "customers/redact", hand(nobody))).toBeNull();
-    expect(shopify().readNews(body, "orders/create", hand(body))).toBeNull();
-  });
-  it("does not listen to anybody else", () => {
-    for (const signature of ["", "fake", hand(`${body} `)])
-      expect(() => shopify().readNews(body, "customers/redact", signature)).toThrow(
-        expect.objectContaining({ name: "NotSigned" }),
-      );
-  });
-});
-
-describe("without an app of ours", () => {
-  it("nothing works, and the page says so before", () => {
-    expect(makeShopify(null, new FakeClock(NOW)).works).toBe(false);
+    await expect(shopify().orders(ask)).rejects.toThrow("Shopify refused the orders: BAD x");
   });
 });

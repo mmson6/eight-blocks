@@ -425,57 +425,6 @@ export function sourceStopped(d: {
   };
 }
 
-/** 5.84. A customer of the shop's own store asks what is known about them. Shopify passes it on, and we to the owner. */
-export function customerAsks(d: {
-  readonly email: string;
-  readonly store: string;
-  readonly person: {
-    readonly name: string | null;
-    readonly firstOn: string | null;
-    readonly lastOn: string | null;
-    readonly orders: number;
-    readonly cents: number;
-    readonly bought: readonly string[];
-  } | null;
-}): Mail {
-  const p = d.person;
-  return {
-    subject: "A customer of your store asks what you know about them",
-    blocks: [
-      { title: "Somebody wants to know what you know." },
-      {
-        text: `${d.email} has asked ${d.store} which data you have about them, and Shopify has passed it on to us. ${
-          p
-            ? "This is everything about them that came from your store into your numbers. Copy it into your answer."
-            : "In your numbers there is nothing about them, so your answer only needs what Shopify itself shows you."
-        }`,
-      },
-      ...(p
-        ? [
-            {
-              facts: [
-                ["Email", d.email],
-                ["Name", p.name ?? "None"],
-                [
-                  "Orders",
-                  p.firstOn && p.lastOn
-                    ? `${p.orders}, ${p.firstOn === p.lastOn ? `on ${w.dayWithYear(p.firstOn)}` : `from ${w.dayWithYear(p.firstOn)} to ${w.dayWithYear(p.lastOn)}`}`
-                    : "None",
-                ],
-                ["Together", w.usd(p.cents)],
-                ...(p.bought.length > 0 ? [["Bought", p.bought.join(", ")] as Fact] : []),
-              ],
-            } satisfies Block,
-          ]
-        : []),
-      {
-        small:
-          "Shopify asks for an answer within 30 days. The answer comes from you, because it is your store.",
-      },
-    ],
-  };
-}
-
 /** 5.68. From the roaster, to a regular who allowed it. */
 export function fromTheRoaster(d: {
   readonly shop: string;

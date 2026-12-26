@@ -73,6 +73,8 @@ You own your words, pictures and names. You let us show them to sell your coffee
 
 Your costs, your tax, and what you sell elsewhere belong to you. We can see them only if you let us, for a time you choose. We never use them to set your fees and never give them to another roastery. You can take everything of yours as files at any time.
 
+If you connect your online store, your register or your bank, we only read there, only for you, and only to show you your own numbers. Who bought in your store comes along only if you ask for it, and nobody but you and your managers sees it. You can end it at any time, and then our key is gone.
+
 ## 11. Once a year
 
 In January we ask you whether your name, address, phone, bank and tax number are still right. The law wants this from marketplaces. If you do not answer in 20 days, new orders wait until you do.

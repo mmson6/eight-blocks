@@ -83,6 +83,7 @@ export function fakeOutside(o: {
   const salesSystems = fakeSalesSystems();
   salesSystems.shopify.clock = clock;
   salesSystems.square.clock = clock;
+  salesSystems.square.backTo = `${config.webUrl}/connected/square`;
   payouts.onTransfer = (id, amount) => payments.move("transfer", id, -amount);
   return {
     config,

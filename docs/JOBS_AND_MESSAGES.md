@@ -1,6 +1,6 @@
 # Jobs and messages
 
-Written 2026-12-24, brought up to the code on 2026-12-25. What happens without anybody pressing a button, and every message we send. Numbers like 5.45 are pages of the website designs. All 80 emails of the design are in part 3. Emails 5.81 to 5.84 came with the code. What each one is called in the code stands at the end of part 3. Lines marked **(proposed)** wait for the product owner. The jobs stand in `packages/backend/src/worker.ts` (`JOBS`), the emails in `packages/backend/src/mail`, the alarms in `ring-alarm.ts`.
+Written 2026-12-24, brought up to the code on 2026-12-25. What happens without anybody pressing a button, and every message we send. Numbers like 5.45 are pages of the website designs. All 80 emails of the design are in part 3. Emails 5.81 to 5.83 came with the code. What each one is called in the code stands at the end of part 3. Lines marked **(proposed)** wait for the product owner. The jobs stand in `packages/backend/src/worker.ts` (`JOBS`), the emails in `packages/backend/src/mail`, the alarms in `ring-alarm.ts`.
 
 ## 1. Rules for every job
 
@@ -95,7 +95,6 @@ Written 2026-12-24, brought up to the code on 2026-12-25. What happens without a
 | Regular orders: the charge (1.1, in `close_roasts`) | At the order-by time, before the list of the shop is closed | Charges what was set aside, and it becomes an order. If Stripe is silent it tries for two hours, and only the list of this roast stays open so long. After that the list closes without it, the turn is skipped, and the money goes back to its owner untouched | 5.2, like every order | A turn is charged once: the order hangs on it (`subscription_turn_order_idx`) |
 | Money that nobody wants any more (1.1, message `let_go`) | At once | A turn was skipped, changed or stopped after the bank had set the money aside: it is free again | Nobody | Stripe answers the same again |
 | Connected registers, stores and banks (1.2, `connected_sources`) | Every 10 minutes, each source once an hour. Right after “Connect” at once (message `pull`) | Brings the orders and payments since the last time (`NUMBERS.md`, part 3). No answer: again an hour later, and 18.6 says so. A shop that has left us: the keys go back | The shop, on 18.6, 17.1 and 18.8. The owners by 5.83 when we are not let in any more | `connection.pulled_at` lets one ask at a time. `imported_order` and `bank_line`: the same number cannot come in twice |
-| What Shopify passes on about customers (1.2, `storeNews`) | When Shopify tells us | A customer asks what is known about them: the owner gets it (5.84). A customer or the whole store wants to be forgotten: names and addresses go at once, the sums stay | The owner, for a question | To forget somebody twice changes nothing |
 | Points arrive (1.1) | Every minute | Orders that somebody has had for ten minutes: the points of the bags that were not refunded. And for a friend with the first coffee: those of both (1.2). A friend without an account gets them the minute after the first sign-in, up to a year later | Nobody, it stands on 12.1 | `orders.points_arrived_at`, `invite_use.sender_got_at` and `friend_got_at` |
 | Points end (1.1) | Daily | 12 months after the last order. We write 30 days before | 5.52 | One key for each date |
 | Points in the books (1.1) | Every night | What all points out there are worth, as a debt | Nobody | Only the difference is booked |
@@ -323,7 +322,6 @@ To the roaster, for owners and managers:
 | 5.81 | There was no invoice in your email | Somebody of the team wrote to the shop’s address for invoices, and no PDF or photo was in it. A stranger hears nothing | No, it answers them. Once a day | – |
 | 5.64 | The bank gets low | A day in the next 6 weeks falls under the owner’s limit (1.1) | Yes: Bank gets low | – |
 | 5.83 | A source has stopped | Shopify, Square or the bank does not let us in any more, or whoever connected it left the team (1.2). Once, not every hour | Yes: Monday review | – |
-| 5.84 | A customer of your store asks what you know about them | Shopify passes it on (1.2). Everything about this person that came from the store, for the owner’s answer. Only to owners | No | – |
 
 ### To a roastery that has not joined
 
@@ -480,7 +478,6 @@ To the roaster, for owners and managers:
 | 5.81 | There was no invoice in your email | `no_paper_in_it` |
 | 5.82 | To the roastery: we read both sides | `both_sides_read` |
 | 5.83 | To the owner: a source has stopped | `source_stopped` |
-| 5.84 | To the owner: a customer asks what you know | `customer_asks` |
 
 | Without a page of its own | What it says |
 | --- | --- |

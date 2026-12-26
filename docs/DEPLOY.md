@@ -142,11 +142,10 @@ Put the records into the domain. At Cloudflare with the **grey** cloud (“DNS o
 | Stripe, thin events | the same | `v2.core.account…` for the accounts of the shops |
 | EasyPost | `/v1/shop/webhooks/easypost` | Trackers, and boxes that USPS weighed (`shipment.invoice`), with a secret |
 | Resend | `/v1/shop/webhooks/mail` | `email.received`, `email.bounced`, `email.suppressed`, `email.complained` |
-| Shopify | `/v1/shop/webhooks/shopify` | The three privacy webhooks of the app |
 
 Stripe gives each of its three a secret. `STRIPE_WEBHOOK_SECRET` holds all three with commas between them.
 
-Where somebody comes back to: Google `/v1/auth/callback/google`, Apple `/v1/auth/callback/apple`, Shopify `/connected/shopify`, Square `/connected/square`, each with the address of the site in front.
+Where somebody comes back to: Google `/v1/auth/callback/google`, Apple `/v1/auth/callback/apple`, Square `/connected/square`, each with the address of the site in front.
 
 **Apple Pay** shows only on a domain that is [registered at Stripe](https://docs.stripe.com/payments/payment-methods/pmd-registration): the main address, and staging in the sandbox.
 

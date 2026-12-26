@@ -1,13 +1,14 @@
 import {
-  type AnswerOf,
   askBank,
-  askToConnect,
+  askSquare,
   bringFile,
+  connectShopify,
   disconnect,
   dropFile,
   explainPayment,
   finishBank,
-  finishConnecting,
+  finishSquare,
+  forgetCustomer,
   getBankPage,
   getCost,
   getCosts,
@@ -18,8 +19,8 @@ import {
   listOwnCustomers,
   type NameMeans,
   removePerson,
-  type StoreSource,
   saveCost,
+  whatIsKnown,
 } from "@hereabouts/contracts";
 import { afterEach, beforeEach, describe, expect, it } from "vitest";
 import { adminUrl, type Browser, type StageForTest, startStage } from "./harness";
@@ -60,39 +61,46 @@ describe.skipIf(!adminUrl)("numbers that come in by themselves", () => {
   };
   const place = async (name: string, week = LAST_WEEK) =>
     (await ana.call(getHow, { params, query: { week } })).places.find((p) => p.place === name);
-  /** "Connect", and the yes on the page of the other company. `how`: what comes back in the address. */
-  const connect = async (
-    source: StoreSource,
-    o: {
-      readonly places?: readonly ("counter" | "website")[];
-      readonly people?: boolean;
+  interface How {
+    readonly places?: readonly ("counter" | "website")[];
+    readonly people?: boolean;
+    readonly by?: Browser;
+  }
+  /** The key of an app that the shop has made in its store. */
+  const withKey = (
+    o: How & { readonly store?: string; readonly id?: string; readonly secret?: string } = {},
+  ) =>
+    (o.by ?? ana).ask(connectShopify, {
+      params,
+      body: {
+        store: o.store ?? "Blue-Door",
+        id: o.id ?? "blue-app",
+        secret: o.secret ?? "shpss_blue",
+        places: [...(o.places ?? (["website"] as const))],
+        people: o.people ?? false,
+      },
+    });
+  /** "Connect", and the yes on the page of Square. `how`: what comes back in the address. */
+  const throughSquare = async (
+    o: How & {
       readonly how?: Readonly<Record<string, string>>;
-      readonly by?: Browser;
       readonly backBy?: Browser;
       readonly wait?: string;
     } = {},
   ) => {
     const by = o.by ?? ana;
-    const asked = await by.ask(askToConnect, {
+    const asked = await by.ask(askSquare, {
       params,
-      body: {
-        source,
-        store: source === "shopify" ? "Blue-Door" : null,
-        places: [...(o.places ?? [source === "shopify" ? "website" : "counter"])],
-        people: o.people ?? false,
-      },
+      body: { places: [...(o.places ?? (["counter"] as const))] },
     });
     if (asked.status !== 200) return asked;
-    const there = new URL((asked.body as AnswerOf<typeof askToConnect>).url);
+    const there = new URL((asked.body as { url: string }).url);
     if (o.wait) stage.outside.clock.set(o.wait);
-    const query = {
-      ...(o.how ?? { code: "ok" }),
-      shop: there.searchParams.get("store") ?? "",
-      state: there.searchParams.get("state") ?? "",
-      hmac: "fake",
-    };
-    return (o.backBy ?? by).ask(finishConnecting, { params: { source }, body: { query } });
+    const query = { ...(o.how ?? { code: "ok" }), state: there.searchParams.get("state") ?? "" };
+    return (o.backBy ?? by).ask(finishSquare, { body: { query } });
   };
+  const connect = (source: "shopify" | "square", o: How = {}) =>
+    source === "shopify" ? withKey(o) : throughSquare(o);
   const lookOnce = async (names: Record<string, NameMeans> = {}) => {
     const fileId = (await only()).waits[0]?.fileId ?? "";
     return ana.call(bringFile, { params: { ...params, id: fileId }, body: { names, people: false } });
@@ -117,10 +125,9 @@ describe.skipIf(!adminUrl)("numbers that come in by themselves", () => {
     it("is looked at once, and then everything comes in by itself", async () => {
       expect(await sources()).toMatchObject({
         connected: [],
-        canConnect: { shopify: true, square: true, bank: true },
+        canConnect: { square: true, bank: true },
       });
-      const { status, body } = await connect("shopify");
-      expect([status, body]).toEqual([200, { shop: "blue-door" }]);
+      expect((await connect("shopify")).status).toBe(200);
       expect(await only()).toMatchObject({
         source: "shopify",
         name: STORE,
@@ -316,29 +323,62 @@ describe.skipIf(!adminUrl)("numbers that come in by themselves", () => {
     });
   });
 
-  describe("a yes that is none", () => {
+  describe("a key that does not open the store", () => {
+    it.each([["other_account"], ["not_installed"], ["may_not_read"], ["not_allowed"]] as const)(
+      "says what is missing there: %s",
+      async (lacks) => {
+        await stage.given.theirOrders({ lacks });
+        const no = await withKey();
+        expect([no.status, no.code, no.details]).toEqual([
+          400,
+          "invalid_request",
+          { field: "key", why: lacks },
+        ]);
+        expect((await sources()).connected).toEqual([]);
+        await stage.given.theirOrders({ lacks: null });
+        expect((await withKey()).status).toBe(200);
+      },
+    );
+    it("names of customers need one more yes, and without them it opens", async () => {
+      await stage.given.theirOrders({ lacks: "no_names" });
+      expect((await withKey({ people: true })).details).toEqual({ field: "key", why: "no_names" });
+      expect((await withKey()).status).toBe(200);
+    });
+    it("a wrong one, and an address that is no store of theirs", async () => {
+      expect((await withKey({ secret: "shpss_red" })).details).toEqual({ field: "key", why: "wrong_key" });
+      expect((await withKey({ store: "bluedoorroasters.com" })).details).toEqual({
+        field: "store",
+        why: "no_store",
+      });
+    });
+    it("nobody is blamed when Shopify is silent, and nothing is kept", async () => {
+      await stage.given.theirOrders({ now: "silent" });
+      expect((await withKey()).code).toBe("helper_silent");
+      expect((await sources()).connected).toEqual([]);
+      stage.problems.splice(0);
+    });
+  });
+
+  describe("a yes at Square that is none", () => {
     it("says no there, comes back too late, or is somebody else", async () => {
-      const no = await connect("shopify", { how: { error: "access_denied" } });
+      const no = await throughSquare({ how: { error: "access_denied" } });
       expect([no.code, no.details]).toEqual(["invalid_request", { why: "said_no" }]);
-      const late = await connect("shopify", { wait: "2027-04-15T14:33:00Z" });
+      const late = await throughSquare({ wait: "2027-04-15T14:33:00Z" });
       expect(late.code).toBe("code_ended");
-      const other = await connect("shopify", { backBy: await stage.team("theo") });
+      const other = await throughSquare({ backBy: await stage.team("theo") });
       expect(other.status).toBe(404);
       expect((await sources()).connected).toEqual([]);
     });
-    it("an address that is no store of theirs", async () => {
-      const wrong = await ana.ask(askToConnect, {
-        params,
-        body: { source: "shopify", store: "bluedoorroasters.com", places: ["website"], people: false },
-      });
-      expect([wrong.code, wrong.details]).toEqual(["invalid_request", { field: "store" }]);
-    });
     it("staff and an accountant cannot, and nobody can as long as we have no app there", async () => {
-      expect((await connect("shopify", { by: await stage.team("jamie") })).status).toBe(403);
+      const jamie = await stage.team("jamie");
+      expect((await throughSquare({ by: jamie })).status).toBe(403);
+      expect((await withKey({ by: jamie })).status).toBe(403);
       await stage.given.cannotConnect();
-      expect((await sources()).canConnect).toEqual({ shopify: false, square: false, bank: false });
-      expect((await connect("shopify")).status).toBe(404);
+      expect((await sources()).canConnect).toEqual({ square: false, bank: false });
+      expect((await throughSquare()).status).toBe(404);
       expect((await ana.ask(askBank, { params })).status).toBe(404);
+      // For Shopify nobody has to approve us.
+      expect((await withKey()).status).toBe(200);
     });
   });
 
@@ -400,6 +440,15 @@ describe.skipIf(!adminUrl)("numbers that come in by themselves", () => {
       expect(await place("website")).toMatchObject({ cents: 5400 });
     });
 
+    it("a key that ends before its time is changed for a fresh one, and nobody hears of it", async () => {
+      stage.outside.salesSystems.shopify.keyEndsEarly = true;
+      await stage.given.theirOrders({ orders: [order("#2", "2027-04-08", [HOUSE, 1, 1800])] });
+      await at("2027-04-15T15:12:00Z");
+      expect((await only()).trouble).toBeNull();
+      expect(await place("website")).toMatchObject({ cents: 5400 });
+      expect(await mailed()).toBe(0);
+    });
+
     it("silence is no reason for an email, only for a word on the page", async () => {
       await stage.given.theirOrders({ now: "silent" });
       await at("2027-04-15T15:12:00Z");
@@ -456,8 +505,10 @@ describe.skipIf(!adminUrl)("numbers that come in by themselves", () => {
     await connect("shopify");
     const [row] = await stage.world.db.selectFrom("connection_key").select("sealed").execute();
     expect(row?.sealed).toMatch(/^[\w-]{60,}$/);
-    expect(row?.sealed).not.toContain("key_1");
-    expect(stage.app.secrets.unseal(row?.sealed ?? "")).toContain("key_1");
+    expect(row?.sealed).not.toContain("shpss_blue");
+    expect(stage.app.secrets.unseal(row?.sealed ?? "")).toContain("shpss_blue");
+    await stage.settle();
+    expect(await stage.whoKnows("shpss_blue")).toEqual([]);
   });
 
   it("a shop that has left us gives everything back", async () => {
@@ -474,14 +525,8 @@ describe.skipIf(!adminUrl)("numbers that come in by themselves", () => {
     expect(rows.every((r) => r.ended_at !== null)).toBe(true);
   });
 
-  describe("what Shopify passes on about customers", () => {
-    const tell = (topic: string, news: object, signature = "fake") =>
-      stage.browser().raw({
-        method: "POST",
-        url: "/v1/shop/webhooks/shopify",
-        body: { store: STORE, ...news },
-        headers: { "x-shopify-topic": topic, "x-shopify-hmac-sha256": signature },
-      });
+  describe("a customer of their own store", () => {
+    const DANA = "dana@example.com";
     beforeEach(async () => {
       const dana = { email: "dana@example.com", person: "Dana Kim" };
       await stage.given.theirOrders({
@@ -497,50 +542,46 @@ describe.skipIf(!adminUrl)("numbers that come in by themselves", () => {
     });
     const people = async () => (await ana.call(listOwnCustomers, { params })).people.map((p) => p.email);
 
-    it("one asks what is known: the owner gets it, to answer them", async () => {
-      expect((await tell("customers/data_request", { email: "dana@example.com" })).statusCode).toBe(200);
-      await stage.settle();
-      const [mail] = (await stage.given.mails({ to: ANA })).filter((m) => m.template === "customer_asks");
-      expect(mail?.subject).toBe("A customer of your store asks what you know about them");
-      expect(mail?.text).toContain("2, from Tue, Mar 2, 2027 to Thu, Apr 8, 2027");
-      expect(mail?.text).toContain("$58.00");
-      expect(mail?.text).toContain(`${GUJI}, ${HOUSE}`);
-      expect(await stage.mailsTo(MIA)).not.toContain("customer_asks");
-      // Their address does not stay in our list of things to do.
-      const rows = await stage.world.db.selectFrom("outbox").select("payload").execute();
-      expect(JSON.stringify(rows)).not.toContain("dana@example.com");
+    it("asks what is known: the owner looks, and answers them", async () => {
+      const { person } = await ana.call(whatIsKnown, { params, body: { email: " Dana@Example.com " } });
+      expect(person).toEqual({
+        name: "Dana Kim",
+        email: DANA,
+        firstOn: "2027-03-02",
+        lastOn: "2027-04-08",
+        orders: 2,
+        cents: 5800,
+        bought: [GUJI, HOUSE],
+      });
+      expect(
+        (await ana.call(whatIsKnown, { params, body: { email: "nobody@example.com" } })).person,
+      ).toBeNull();
+      for (const [who, status] of [
+        ["jamie", 403],
+        ["theo", 404],
+      ] as const) {
+        const other = await stage.team(who);
+        expect((await other.ask(whatIsKnown, { params, body: { email: DANA } })).status, who).toBe(status);
+        expect((await other.ask(forgetCustomer, { params, body: { email: DANA } })).status, who).toBe(status);
+      }
     });
-    it("one wants to be forgotten: the name goes, the sums stay", async () => {
+    it("wants to be forgotten: the name goes, the sums stay", async () => {
       const before = await place("website");
-      expect((await tell("customers/redact", { email: "dana@example.com" })).statusCode).toBe(200);
+      await ana.call(forgetCustomer, { params, body: { email: DANA } });
       expect(await people()).toEqual(["omar@example.com"]);
       expect(await place("website")).toEqual(before);
     });
-    it("a name in an order that still waits goes, too", async () => {
+    it("and so does the name in an order that still waits", async () => {
       await stage.given.theirOrders({
         orders: [
-          {
-            ...order("#4", "2027-04-10", ["Something new", 1, 900]),
-            email: "dana@example.com",
-            person: "Dana Kim",
-          },
+          { ...order("#4", "2027-04-10", ["Something new", 1, 900]), email: DANA, person: "Dana Kim" },
         ],
       });
       await at("2027-04-15T15:12:00Z");
-      await tell("customers/redact", { email: "dana@example.com" });
+      await ana.call(forgetCustomer, { params, body: { email: DANA } });
       const rows = await stage.world.db.selectFrom("business_file").select("sheet").execute();
       expect(JSON.stringify(rows)).toContain("Something new");
       expect(JSON.stringify(rows)).not.toMatch(/dana/i);
-    });
-    it("the store has thrown our app out: everybody from there goes, and the connection ends", async () => {
-      expect((await tell("shop/redact", {})).statusCode).toBe(200);
-      expect(await people()).toEqual([]);
-      expect((await sources()).connected).toEqual([]);
-      expect(await place("website")).toMatchObject({ cents: 4400 });
-    });
-    it("nobody else can say that", async () => {
-      expect((await tell("customers/redact", { email: "dana@example.com" }, "wrong")).statusCode).toBe(401);
-      expect(await people()).toHaveLength(2);
     });
   });
 

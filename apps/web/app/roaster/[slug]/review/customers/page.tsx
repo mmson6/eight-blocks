@@ -17,6 +17,7 @@ import {
 import * as w from "@hereabouts/words";
 import type { Metadata } from "next";
 import { ShopPage } from "../../../../../src/frames/shop";
+import { CustomerAsks } from "../../../../../src/numbers/customer-asks";
 import { Nothing } from "../../../../../src/numbers/nothing";
 import { paths } from "../../../../../src/paths";
 import { askForPage } from "../../../../../src/server/api";
@@ -254,6 +255,7 @@ export default async function Page({ params }: { readonly params: Promise<{ slug
             buys there, too.
           </Muted>
         )}
+        {manages && c.hasFile ? <CustomerAsks shop={slug} /> : null}
       </Stack>
     </ShopPage>
   );

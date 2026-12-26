@@ -1,53 +1,51 @@
-import { createHmac, timingSafeEqual } from "node:crypto";
 import {
   type Clock,
   cents,
   type FileLine,
   gramsOf,
   HelperSilent,
+  type KeyProblem,
   localTime,
-  NotSigned,
   type PulledOrder,
   type SalesSystems,
   SignedOut,
   type StoreKeys,
-  type StoreNews,
   shareOut,
 } from "@hereabouts/core";
 
-export interface ShopifySettings {
-  /** Of our app in the Partner account. */
-  readonly clientId: string;
-  readonly clientSecret: string;
-}
+// A shop makes an app of its own in its Shopify account and gives us the key of it (docs/decisions/0026). It lets us read the orders
+// of this one store, and Shopify has to approve nobody for that.
 
 /** https://shopify.dev/docs/api/admin-graphql, the newest version when this was written. Each one lives for a year. */
 const VERSION = "2026-10";
-/** Orders of the last 60 days, and nothing that could change one. */
-const SCOPE = "read_orders";
 const STORE = /^[a-z0-9][a-z0-9-]*\.myshopify\.com$/;
-/** One question may cost 1,000 points there, and an order with its lines costs about 70. */
-const AT_ONCE = 12;
+/** One question may cost 1,000 points there, and an order with its lines costs about 80. */
+const AT_ONCE = 10;
 /** So many answers in one go. A store with more goes on with the next message. */
 const MOST_ANSWERS = 80;
 const TEN_MINUTES = 600_000;
 
 const MONEY = "{ shopMoney { amount } }";
+const PEOPLE = "email customerAcceptsMarketing billingAddress { name }";
 const orderQuery = (people: boolean) => `
   query Orders($after: String, $since: String!) {
     orders(first: ${AT_ONCE}, after: $after, query: $since, sortKey: UPDATED_AT) {
       pageInfo { hasNextPage endCursor }
       nodes {
         name createdAt updatedAt cancelledAt test displayFinancialStatus sourceName taxesIncluded
+        subtotalPriceSet ${MONEY}
         currentSubtotalPriceSet ${MONEY}
+        totalTaxSet ${MONEY}
         currentTotalTaxSet ${MONEY}
+        currentShippingPriceSet ${MONEY}
         totalRefundedSet ${MONEY}
-        totalShippingPriceSet ${MONEY}
+        totalRefundedShippingSet ${MONEY}
         shippingLine { title }
-        ${people ? "email customerAcceptsMarketing billingAddress { name }" : ""}
+        ${people ? PEOPLE : ""}
         lineItems(first: 20) {
+          pageInfo { hasNextPage }
           nodes {
-            title variantTitle quantity currentQuantity isGiftCard requiresShipping
+            title variantTitle vendor quantity currentQuantity isGiftCard requiresShipping
             discountedUnitPriceAfterAllDiscountsSet ${MONEY}
           }
         }
@@ -58,6 +56,17 @@ const orderQuery = (people: boolean) => `
 interface Money {
   readonly shopMoney: { readonly amount: string };
 }
+interface OrderLine {
+  readonly title: string;
+  readonly variantTitle: string | null;
+  readonly vendor: string | null;
+  readonly quantity: number;
+  /** Without what came back or was taken off. */
+  readonly currentQuantity: number;
+  readonly isGiftCard: boolean;
+  readonly requiresShipping: boolean;
+  readonly discountedUnitPriceAfterAllDiscountsSet: Money;
+}
 export interface ShopifyOrder {
   readonly name: string;
   readonly createdAt: string;
@@ -67,24 +76,20 @@ export interface ShopifyOrder {
   readonly displayFinancialStatus: string | null;
   readonly sourceName: string | null;
   readonly taxesIncluded: boolean;
+  readonly subtotalPriceSet: Money | null;
   readonly currentSubtotalPriceSet: Money;
+  readonly totalTaxSet: Money | null;
   readonly currentTotalTaxSet: Money | null;
+  readonly currentShippingPriceSet: Money | null;
   readonly totalRefundedSet: Money | null;
-  readonly totalShippingPriceSet: Money | null;
+  readonly totalRefundedShippingSet: Money | null;
   readonly shippingLine: { readonly title: string } | null;
   readonly email?: string | null;
   readonly customerAcceptsMarketing?: boolean;
   readonly billingAddress?: { readonly name: string | null } | null;
   readonly lineItems: {
-    readonly nodes: readonly {
-      readonly title: string;
-      readonly variantTitle: string | null;
-      readonly quantity: number;
-      readonly currentQuantity: number;
-      readonly isGiftCard: boolean;
-      readonly requiresShipping: boolean;
-      readonly discountedUnitPriceAfterAllDiscountsSet: Money;
-    }[];
+    readonly pageInfo: { readonly hasNextPage: boolean };
+    readonly nodes: readonly OrderLine[];
   };
 }
 interface Answer {
@@ -92,7 +97,7 @@ interface Answer {
     readonly orders: {
       readonly pageInfo: { readonly hasNextPage: boolean; readonly endCursor: string | null };
       readonly nodes: readonly ShopifyOrder[];
-    };
+    } | null;
   } | null;
   readonly errors?: readonly { readonly message: string; readonly extensions?: { readonly code?: string } }[];
   readonly extensions?: {
@@ -104,14 +109,46 @@ interface Answer {
 }
 
 const centsOf = (m: Money | null | undefined): number => Math.round(Number(m?.shopMoney.amount ?? 0) * 100);
+const unit = (l: OrderLine): number => centsOf(l.discountedUnitPriceAfterAllDiscountsSet);
+const sumOf = (lines: readonly OrderLine[], count: "quantity" | "currentQuantity"): number =>
+  lines.reduce((n, l) => n + unit(l) * l[count], 0);
+/** They have no mark for it. A thing somebody sells under this name has a maker (community.shopify.dev/t/14425). */
+const isTip = (l: OrderLine): boolean => !l.vendor && !l.requiresShipping && /^tips?$/i.test(l.title.trim());
 const PAID = new Set(["PAID", "PARTIALLY_PAID", "PARTIALLY_REFUNDED", "REFUNDED"]);
 const PICKS_UP = /pick\s?-?up|local|in[- ]store/i;
 
+/** What stays of an order for the things in it: without tax, postage, tips and gift cards, and after everything that was given back. */
+function leftOf(o: ShopifyOrder): number {
+  const { nodes, pageInfo } = o.lineItems;
+  const sold = nodes.filter((l) => !l.isGiftCard && !isTip(l));
+  const whole = centsOf(o.currentSubtotalPriceSet);
+  const taxNow = centsOf(o.currentTotalTaxSet);
+  // A gift card is money for later, and nobody has sold coffee with it.
+  const things =
+    whole -
+    sumOf(
+      nodes.filter((l) => l.isGiftCard),
+      "currentQuantity",
+    );
+  // The things cannot have brought more than what stands on them. What is over is tax or a tip. A price for each bag is rounded, so
+  // a cent for each says nothing.
+  const listed = sumOf(sold, "currentQuantity");
+  const isMore = !pageInfo.hasNextPage && things > listed + sold.reduce((n, l) => n + l.currentQuantity, 0);
+  const now = (isMore ? listed : things) - (o.taxesIncluded ? taxNow : 0);
+  // Money back for a bag, the postage or the tax stands in their sums. Money back without a reason ("sorry, here are $5") does not.
+  const back = (before: Money | null, after: number) => Math.max(0, centsOf(before) - after);
+  const tips = nodes.filter(isTip);
+  const known =
+    back(o.subtotalPriceSet, whole) +
+    centsOf(o.totalRefundedShippingSet) +
+    (o.taxesIncluded ? 0 : back(o.totalTaxSet, taxNow)) +
+    (sumOf(tips, "quantity") - sumOf(tips, "currentQuantity"));
+  return Math.max(0, now - Math.max(0, centsOf(o.totalRefundedSet) - known));
+}
+
 /** One order in our words: without tax and postage, and with a refund taken off the money and not off the bags. */
 export function pulledFrom(o: ShopifyOrder, timeZone: string): PulledOrder {
-  const unit = (l: ShopifyOrder["lineItems"]["nodes"][number]) =>
-    centsOf(l.discountedUnitPriceAfterAllDiscountsSet);
-  const sold = o.lineItems.nodes.filter((l) => !l.isGiftCard && l.quantity > 0);
+  const sold = o.lineItems.nodes.filter((l) => !l.isGiftCard && !isTip(l) && l.quantity > 0);
   const lines = sold.map((l): FileLine => {
     const variant = l.variantTitle && !/^default title$/i.test(l.variantTitle) ? l.variantTitle : "";
     return {
@@ -124,16 +161,7 @@ export function pulledFrom(o: ShopifyOrder, timeZone: string): PulledOrder {
     };
   });
   const listed = lines.reduce((n, l) => n + l.cents, 0);
-  // A gift card is money for later, and nobody has sold coffee with it.
-  const cards = o.lineItems.nodes
-    .filter((l) => l.isGiftCard)
-    .reduce((n, l) => n + unit(l) * l.currentQuantity, 0);
-  const tax = o.taxesIncluded ? centsOf(o.currentTotalTaxSet) : 0;
-  const now = Math.max(0, centsOf(o.currentSubtotalPriceSet) - tax - cards);
-  // Money back for a bag lowers the subtotal. Money back without one ("sorry, here are $5") does not, and is taken off here. A price
-  // for each bag is rounded, so a cent for each says nothing.
-  const isBack = listed - now > lines.reduce((n, l) => n + l.quantity, 0);
-  const left = isBack ? now : Math.max(0, now - centsOf(o.totalRefundedSet));
+  const left = leftOf(o);
   const parts =
     left === listed || listed === 0
       ? lines.map((l) => l.cents)
@@ -157,82 +185,77 @@ export function pulledFrom(o: ShopifyOrder, timeZone: string): PulledOrder {
     person: o.billingAddress?.name?.trim().slice(0, 120) || null,
     mayWrite: o.customerAcceptsMarketing === true,
     mailed,
-    freePostage: mailed && centsOf(o.totalShippingPriceSet) === 0,
+    freePostage: mailed && centsOf(o.currentShippingPriceSet) === 0,
     lines: lines.map((l, i) => ({ ...l, cents: cents(parts[i] ?? 0) })),
   };
 }
 
-/** Did Shopify write this address? The hash covers everything in it but itself. */
-export function isFromShopify(query: Readonly<Record<string, string>>, secret: string): boolean {
-  const { hmac = "", ...rest } = query;
-  const text = Object.entries(rest)
-    .sort(([a], [b]) => (a < b ? -1 : 1))
-    .map(([k, v]) => `${k}=${v}`)
-    .join("&");
-  const [given, right] = [Buffer.from(hmac, "hex"), createHmac("sha256", secret).update(text).digest()];
-  return given.length === right.length && timingSafeEqual(given, right);
-}
+/** Why they give nothing for this key. Their words: https://shopify.dev/docs/apps/build/authentication-authorization/client-credentials-grant */
+const problemIn = (text: string): KeyProblem =>
+  text.includes("shop_not_permitted")
+    ? "other_account"
+    : text.includes("app_not_installed")
+      ? "not_installed"
+      : "wrong_key";
 
-/** Shopify, for reading the orders of one store. `null`: nobody has given us an app there yet. */
+/** Shopify, for reading the orders of one store with a key that its owner has made. */
 export function makeShopify(
-  settings: ShopifySettings | null,
   clock: Clock,
   pause = (ms: number) => new Promise<void>((done) => setTimeout(done, ms)),
 ): SalesSystems["shopify"] {
-  const ours = () => {
-    if (!settings) throw new Error("Shopify is not set up");
-    return { client_id: settings.clientId, client_secret: settings.clientSecret };
-  };
-  const post = async (url: string, body: unknown, headers: Readonly<Record<string, string>> = {}) => {
+  const post = async (url: string, o: Pick<RequestInit, "body" | "headers">): Promise<Response> => {
     let response: Response;
     try {
-      response = await fetch(url, {
-        method: "POST",
-        signal: AbortSignal.timeout(20_000),
-        headers: { "content-type": "application/json", accept: "application/json", ...headers },
-        body: JSON.stringify(body),
-      });
+      response = await fetch(url, { method: "POST", signal: AbortSignal.timeout(20_000), ...o });
     } catch (error) {
       throw new HelperSilent("Shopify", { cause: error });
     }
-    if (response.status === 401 || response.status === 403) throw new SignedOut("Shopify");
+    const { status } = response;
     // 402: the store has not paid Shopify, 423: it is locked. Both can end.
-    if (
-      response.status === 402 ||
-      response.status === 423 ||
-      response.status === 429 ||
-      response.status >= 500
-    )
+    if (status === 402 || status === 423 || status === 429 || status >= 500)
       throw new HelperSilent("Shopify");
     return response;
   };
-  const keysFrom = async (
-    store: string,
-    wish: Readonly<Record<string, string>>,
-  ): Promise<StoreKeys | null> => {
-    const response = await post(`https://${store}/admin/oauth/access_token`, { ...ours(), ...wish });
-    if (!response.ok) return null;
-    const a = (await response.json()) as {
-      access_token?: string;
-      expires_in?: number;
-      refresh_token?: string;
-      refresh_token_expires_in?: number;
-      scope?: string;
-    };
-    if (!a.access_token || !(a.scope ?? "").split(",").includes(SCOPE)) return null;
-    const after = (seconds: number | undefined) =>
-      seconds ? new Date(clock.now().getTime() + seconds * 1000) : null;
+
+  /** What the key of their app gives us for the next 24 hours. */
+  const enter = async (store: string, id: string, secret: string): Promise<StoreKeys | KeyProblem> => {
+    const response = await post(`https://${store}/admin/oauth/access_token`, {
+      headers: { accept: "application/json" },
+      body: new URLSearchParams({ grant_type: "client_credentials", client_id: id, client_secret: secret }),
+    });
+    if (response.status === 404) return "no_store";
+    const text = await response.text();
+    if (!response.ok) return problemIn(text);
+    // A store that is no more answers with a page for people.
+    if (!text.trimStart().startsWith("{")) return "no_store";
+    const a = JSON.parse(text) as { access_token?: string; expires_in?: number; scope?: string };
+    const may = (a.scope ?? "").split(/[\s,]+/);
+    if (!a.access_token || !(may.includes("read_orders") || may.includes("write_orders")))
+      return "may_not_read";
     return {
       access: a.access_token,
-      accessUntil: after(a.expires_in),
-      refresh: a.refresh_token ?? null,
-      refreshUntil: after(a.refresh_token_expires_in),
+      accessUntil: new Date(clock.now().getTime() + (a.expires_in ?? 0) * 1000),
+      refresh: `${id} ${secret}`,
+      refreshUntil: null,
     };
   };
 
-  return {
-    works: settings !== null,
+  const question = async (store: string, access: string, query: string, variables = {}): Promise<Answer> => {
+    const response = await post(`https://${store}/admin/api/${VERSION}/graphql.json`, {
+      headers: {
+        accept: "application/json",
+        "content-type": "application/json",
+        "X-Shopify-Access-Token": access,
+      },
+      body: JSON.stringify({ query, variables }),
+    });
+    if ([401, 403, 404].includes(response.status)) throw new SignedOut("Shopify");
+    return (await response.json()) as Answer;
+  };
+  const refused = (answer: Answer): string =>
+    (answer.errors ?? []).map((e) => `${e.extensions?.code ?? ""} ${e.message}`.trim()).join("; ");
 
+  return {
     storeAt(typed) {
       const text = typed
         .trim()
@@ -244,29 +267,38 @@ export function makeShopify(
       return STORE.test(store) ? store : null;
     },
 
-    askUrl({ store, state, backTo }) {
-      const query = new URLSearchParams({
-        client_id: ours().client_id,
-        scope: SCOPE,
-        redirect_uri: backTo,
-        state,
-      });
-      return `https://${store}/admin/oauth/authorize?${query}`;
+    async withKey({ store, id, secret, people }) {
+      const keys = await enter(store, id, secret);
+      if (typeof keys === "string") return keys;
+      let answer: Answer;
+      try {
+        answer = await question(
+          store,
+          keys.access,
+          `{ orders(first: 1) { nodes { name ${people ? PEOPLE : ""} } } }`,
+        );
+      } catch (error) {
+        if (error instanceof SignedOut) return "may_not_read";
+        throw error;
+      }
+      // Orders belong to a person, so they want one more yes for them, and another one for names and addresses:
+      // https://shopify.dev/docs/apps/launch/protected-customer-data
+      const why = refused(answer);
+      if (people && answer.data?.orders && /not approved to use/i.test(why)) return "no_names";
+      if (!answer.data?.orders) {
+        if (/not approved|ACCESS_DENIED/i.test(why)) return "not_allowed";
+        throw new Error(`Shopify refused the first order: ${why || "no reason"}`);
+      }
+      return keys;
     },
 
-    async opened(query) {
-      const { shop = "", code } = query;
-      if (!code || !STORE.test(shop) || !isFromShopify(query, ours().client_secret)) return null;
-      const keys = await keysFrom(shop, { code, expiring: "1" });
-      return keys && { externalId: shop, name: shop, keys };
-    },
-
-    async renewed(store, keys) {
-      if (keys.accessUntil === null || keys.accessUntil.getTime() - clock.now().getTime() > TEN_MINUTES)
-        return null;
-      if (!keys.refresh) throw new SignedOut("Shopify");
-      const fresh = await keysFrom(store, { grant_type: "refresh_token", refresh_token: keys.refresh });
-      if (!fresh) throw new SignedOut("Shopify");
+    async renewed(store, keys, atOnce = false) {
+      const isGood =
+        keys.accessUntil !== null && keys.accessUntil.getTime() - clock.now().getTime() > TEN_MINUTES;
+      if (isGood && !atOnce) return null;
+      const [id = "", secret = ""] = (keys.refresh ?? "").split(" ");
+      const fresh = await enter(store, id, secret);
+      if (typeof fresh === "string") throw new SignedOut(`Shopify: ${fresh}`);
       return fresh;
     },
 
@@ -277,15 +309,10 @@ export function makeShopify(
       let withPeople = people;
       let reached = since;
       for (let n = 0; n < MOST_ANSWERS; n++) {
-        const response = await post(
-          `https://${store}/admin/api/${VERSION}/graphql.json`,
-          {
-            query: orderQuery(withPeople),
-            variables: { after, since: `updated_at:>='${since.toISOString()}'` },
-          },
-          { "X-Shopify-Access-Token": access },
-        );
-        const answer = (await response.json()) as Answer;
+        const answer = await question(store, access, orderQuery(withPeople), {
+          after,
+          since: `updated_at:>='${since.toISOString()}'`,
+        });
         const codes = (answer.errors ?? []).map((e) => e.extensions?.code);
         if (codes.includes("THROTTLED")) {
           const { cost } = answer.extensions ?? {};
@@ -294,13 +321,16 @@ export function makeShopify(
           await pause(Math.min(20, wait) * 1000);
           continue;
         }
-        if (codes.includes("ACCESS_DENIED") && withPeople) {
-          // Shopify has not let us see names and addresses yet. The orders come without them.
-          withPeople = false;
-          continue;
+        const found = answer.data?.orders;
+        if (!found) {
+          // The owner has taken back the yes to names. The orders come without them.
+          if (withPeople) {
+            withPeople = false;
+            continue;
+          }
+          throw new Error(`Shopify refused the orders: ${refused(answer) || "no reason"}`);
         }
-        if (!answer.data) throw new Error(`Shopify refused the orders: ${codes.join(", ") || "no reason"}`);
-        const { nodes, pageInfo } = answer.data.orders;
+        const { nodes, pageInfo } = found;
         orders.push(...nodes.map((o) => pulledFrom(o, timeZone)));
         if (!pageInfo.hasNextPage || !pageInfo.endCursor) return { orders, until: began, more: false };
         after = pageInfo.endCursor;
@@ -312,22 +342,7 @@ export function makeShopify(
       return { orders, until: reached, more: true };
     },
 
-    // https://shopify.dev/docs/apps/build/compliance/privacy-law-compliance
-    readNews(body, topic, signature) {
-      const right = createHmac("sha256", ours().client_secret).update(body).digest();
-      const given = Buffer.from(signature, "base64");
-      if (given.length !== right.length || !timingSafeEqual(given, right)) throw new NotSigned("Shopify");
-      const { shop_domain: store = "", customer } = JSON.parse(body) as {
-        shop_domain?: string;
-        customer?: { email?: string | null };
-      };
-      if (topic === "shop/redact") return { kind: "forget_store", store };
-      const kind = { "customers/data_request": "asks", "customers/redact": "forget" }[topic];
-      const email = customer?.email?.trim().toLowerCase();
-      return kind && email ? ({ kind, store, email } as StoreNews) : null;
-    },
-
-    // An app cannot take itself out of a store. Its owner does that in Shopify, and our key runs out within the hour.
+    // The app belongs to the shop, so we cannot take it out of there. We forget the key, and what it gave us ends within a day.
     close: async () => {},
   };
 }

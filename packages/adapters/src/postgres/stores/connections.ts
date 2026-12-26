@@ -189,16 +189,6 @@ export function connectionStore(trx: Scoped, who: Who): ConnectionBook {
           .execute();
     },
 
-    ofStore: async (source, externalId) =>
-      (
-        await trx
-          .selectFrom("connection")
-          .select(["id", "roastery_id", "ended_at"])
-          .where("source", "=", source)
-          .where("external_id", "=", externalId)
-          .orderBy("connected_at")
-          .execute()
-      ).map((r) => ({ id: r.id, shopId: r.roastery_id, isOpen: r.ended_at === null })),
     async person(shopId, email, timeZone) {
       const { rows } = await sql<{
         name: string | null;
@@ -257,19 +247,6 @@ export function connectionStore(trx: Scoped, who: Who): ConnectionBook {
           .execute();
       }
     },
-    async forgetPeopleOf(c) {
-      await mustWorkAt(trx, who, c.shopId, "manager");
-      const from = (is: "=" | "is distinct from") => sql<boolean>`exists (
-        select 1 from imported_order o left join business_file f on f.id = o.business_file_id
-        where o.own_customer_id = own_customer.id and f.connection_id ${sql.raw(is)} ${c.id})`;
-      await trx
-        .deleteFrom("own_customer")
-        .where("roastery_id", "=", c.shopId)
-        .where(from("="))
-        .where((e) => e.not(from("is distinct from")))
-        .execute();
-    },
-
     keepKeys: (id, sealed, at) =>
       asSystem(trx, async () => {
         await trx

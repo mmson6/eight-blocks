@@ -48,7 +48,7 @@ afterEach(() => vi.unstubAllGlobals());
 
 describe("the yes of the owner", () => {
   it("asks for the orders and the name of the shop, and always for the sign-in", () => {
-    const url = new URL(square().askUrl({ store: null, state: "s", backTo: "https://hereabouts.coffee/x" }));
+    const url = new URL(square().askUrl("s"));
     expect(url.origin + url.pathname).toBe("https://connect.squareup.com/oauth2/authorize");
     expect(Object.fromEntries(url.searchParams)).toEqual({
       client_id: "sq-1",
@@ -57,7 +57,7 @@ describe("the yes of the owner", () => {
       session: "false",
     });
     const practice = makeSquare({ ...settings, isSandbox: true }, new FakeClock(NOW));
-    expect(practice.askUrl({ store: null, state: "s", backTo: "" })).toMatch(
+    expect(practice.askUrl("s")).toMatch(
       /^https:\/\/connect\.squareupsandbox\.com\/oauth2\/authorize\?(?!.*session)/,
     );
   });
@@ -73,7 +73,7 @@ describe("the yes of the owner", () => {
             ],
           }),
     );
-    expect(await square().opened({ code: "c", state: "s" }, "")).toEqual({
+    expect(await square().opened({ code: "c", state: "s" })).toEqual({
       externalId: "M1",
       name: "Blue Door Roasters, 2 places",
       keys: {
@@ -93,8 +93,16 @@ describe("the yes of the owner", () => {
   });
   it("asks nobody after a no", async () => {
     const calls = answers(() => json({}));
-    expect(await square().opened({ error: "access_denied", state: "s" }, "")).toBeNull();
+    expect(await square().opened({ error: "access_denied", state: "s" })).toBeNull();
     expect(calls).toHaveLength(0);
+  });
+  it("is worth nothing after five minutes, and a silent Square is no no", async () => {
+    for (const status of [400, 401, 404]) {
+      answers(() => json({ errors: [{ code: "UNAUTHORIZED" }] }, status));
+      expect(await square().opened({ code: "old", state: "s" }), String(status)).toBeNull();
+    }
+    answers(() => json({}, 503));
+    await expect(square().opened({ code: "c" })).rejects.toMatchObject({ name: "HelperSilent" });
   });
 });
 
@@ -126,6 +134,14 @@ describe("keys", () => {
     await expect(square().renewed("M1", keys("2027-04-16T14:12:00Z"))).rejects.toMatchObject({
       name: "SignedOut",
     });
+    answers(() => json({ errors: [{ code: "INVALID_REQUEST" }] }, 400));
+    await expect(square().renewed("M1", keys("2027-04-16T14:12:00Z"))).rejects.toMatchObject({
+      name: "SignedOut",
+    });
+  });
+  it("that did not open are changed at once, whatever stands on them", async () => {
+    answers(() => json({ ...TOKEN, access_token: "a2" }));
+    expect(await square().renewed("M1", keys("2027-05-14T14:12:00Z"), true)).toMatchObject({ access: "a2" });
   });
 });
 
@@ -180,6 +196,29 @@ describe("one order of the register in our words", () => {
     ]);
     expect(pulledFromSquare(order({ state: "CANCELED" }), CHICAGO)[0]?.isGone).toBe(true);
   });
+  it("a paid one that nobody has packed counts, on the day it was paid", () => {
+    const { closed_at: _, ...open } = order({
+      state: "OPEN",
+      created_at: "2027-04-12T22:58:00Z",
+      tenders: [{ created_at: "2027-04-12T23:01:00Z" }],
+      net_amount_due_money: { amount: 0 },
+      fulfillments: [{ type: "PICKUP" }],
+    });
+    expect(pulledFromSquare(open, CHICAGO)).toMatchObject([{ on: "2027-04-12", minutes: 18 * 60 + 1 }]);
+    // Picked up two days later: it is the same sale on the same day.
+    const packed = { ...open, state: "COMPLETED", closed_at: "2027-04-14T15:00:00Z" };
+    expect(pulledFromSquare(packed, CHICAGO)).toEqual(pulledFromSquare(open, CHICAGO));
+  });
+  it("a tab that is still open, or paid in part, is no sale yet", () => {
+    const tab = { state: "OPEN" } as const;
+    expect(pulledFromSquare(order(tab), CHICAGO)).toEqual([]);
+    expect(pulledFromSquare(order({ ...tab, net_amount_due_money: { amount: 0 } }), CHICAGO)).toEqual([]);
+    const half = { ...tab, tenders: [{}], net_amount_due_money: { amount: 200 } };
+    expect(pulledFromSquare(order(half), CHICAGO)).toEqual([]);
+  });
+  it("a bill to a café is wholesale, and not over the counter", () => {
+    expect(pulledFromSquare(order({ source: { name: "Invoices" } }), CHICAGO)).toEqual([]);
+  });
   it("a gift card alone is no sale", () => {
     const o = order({ line_items: [line("Gift card", 2500, { item_type: "GIFT_CARD" })] });
     expect(pulledFromSquare(o, CHICAGO)).toEqual([]);
@@ -214,7 +253,7 @@ describe("the orders since the last time", () => {
     expect(asked[0]?.body.query).toEqual({
       filter: {
         date_time_filter: { updated_at: { start_at: "2027-04-15T12:00:00.000Z" } },
-        state_filter: { states: ["COMPLETED", "CANCELED"] },
+        state_filter: { states: ["OPEN", "COMPLETED", "CANCELED"] },
       },
       sort: { sort_field: "UPDATED_AT", sort_order: "ASC" },
     });

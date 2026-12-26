@@ -1094,7 +1094,8 @@ export const getSources = endpoint({
   answer: ConnectPage.extend({
     costsAddress: z.string().nullable(),
     /** Which of them can be connected at all by now. */
-    canConnect: z.object({ shopify: z.boolean(), square: z.boolean(), bank: z.boolean() }),
+    /** For Shopify a shop makes a key itself. For these two somebody has to let us in first. */
+    canConnect: z.object({ square: z.boolean(), bank: z.boolean() }),
   }),
 });
 export const saveRates = endpoint({

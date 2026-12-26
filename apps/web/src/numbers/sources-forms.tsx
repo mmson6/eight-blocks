@@ -187,7 +187,7 @@ export function TellMeWhen({
   asked,
 }: {
   readonly shop: string;
-  readonly feature: "shopify" | "square" | "bank";
+  readonly feature: "square" | "bank";
   readonly name: string;
   readonly asked: boolean;
 }) {
