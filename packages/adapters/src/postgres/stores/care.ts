@@ -50,8 +50,19 @@ export function postagePriceStore(trx: Scoped): PostagePrices {
           .where("roastery_id", "=", shopId)
           .orderBy("up_to_grams")
           .execute();
+        const boxes = await trx
+          .selectFrom("shop_box")
+          .select([
+            "up_to_grams as upToGrams",
+            "length_in as length",
+            "width_in as width",
+            "height_in as height",
+          ])
+          .where("roastery_id", "=", shopId)
+          .execute();
         return {
           shopId,
+          boxes,
           from: {
             recipient: r.name,
             street: r.street,

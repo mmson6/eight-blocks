@@ -700,6 +700,16 @@ export const BoxToShip = z.object({
 });
 export type BoxToShip = z.infer<typeof BoxToShip>;
 
+const Inches = z.number().min(0.1).max(108);
+/** The outside of a box for so much coffee, in inches. */
+const BoxMeasure = z.object({
+  upToGrams: z.number().int(),
+  length: Inches,
+  width: Inches,
+  height: Inches,
+});
+export type BoxMeasure = z.infer<typeof BoxMeasure>;
+
 export const listBoxes = endpoint({
   id: "listBoxes",
   method: "GET",
@@ -709,6 +719,8 @@ export const listBoxes = endpoint({
   params: shop,
   answer: z.object({
     boxes: z.array(BoxToShip),
+    /** One box for each weight, the smallest first. `isOurs`: nobody has measured it yet, so it is what we guess. */
+    sizes: z.array(BoxMeasure.extend({ isOurs: z.boolean() })),
     /** The mail comes for them on this day. */
     collect: z.object({ on: Day, boxes: z.number() }).nullable(),
   }),
@@ -726,6 +738,8 @@ export const printLabels = endpoint({
       .array(z.object({ number: z.string().max(20), grams: z.number().int().min(20).max(30_000).nullish() }))
       .min(1)
       .max(100),
+    /** Only the boxes that somebody measured just now. They stay for the next time. */
+    sizes: z.array(BoxMeasure).max(10).optional(),
   }),
   answer: Done,
 });

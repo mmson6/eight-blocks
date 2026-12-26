@@ -2091,6 +2091,10 @@ export interface ShipmentTable {
   last_news: string | null;
   last_news_at: Date | null;
   settled_at: Date | null;
+  length_in: number | null;
+  width_in: number | null;
+  height_in: number | null;
+  heard_at: Date | null;
 }
 
 export interface ShippingEstimateTable {
@@ -2100,6 +2104,16 @@ export interface ShippingEstimateTable {
   days_min: number;
   days_max: number;
   looked_up_on: PlainDate;
+}
+
+export interface ShopBoxTable {
+  roastery_id: string;
+  up_to_grams: number;
+  length_in: number;
+  width_in: number;
+  height_in: number;
+  typed_by: string | null;
+  typed_at: Date;
 }
 
 export interface ShopQuestionTable {
@@ -2741,6 +2755,7 @@ export interface DB {
   shelf_bag: ShelfBagTable;
   shipment: ShipmentTable;
   shipping_estimate: ShippingEstimateTable;
+  shop_box: ShopBoxTable;
   shop_question: ShopQuestionTable;
   shop_standing: ShopStandingTable;
   staff_invite: StaffInviteTable;

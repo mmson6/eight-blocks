@@ -7,6 +7,17 @@ import { roastList, shopifyOrders, squareItems } from "@hereabouts/core/testing"
 import { sql } from "kysely";
 import { Given } from "./given";
 
+/** What happened to a box, and the word the mail has for it. It says neither "late" nor "it is back". */
+const THEIR_WORD = {
+  scanned: "moving",
+  moving: "moving",
+  late: "moving",
+  delivered: "delivered",
+  returning: "returning",
+  returned: "delivered",
+  other: "other",
+} as const satisfies Record<string, BoxNews["kind"]>;
+
 /** What shops, the mail and we ourselves did before a test begins. The same use cases as behind the buttons. */
 export class GivenShop extends Given {
   /** The owner of a shop, or somebody else of its team. */
@@ -385,36 +396,46 @@ export class GivenShop extends Given {
     return {};
   }
 
-  /** News of the mail about the newest box of an order, over the same door the real ones use. */
+  /**
+   * News of the mail about the newest box of an order, over the same door the real ones use. `silently`: they never reach us, and only who
+   * asks hears them.
+   */
   async box({
     number,
     what,
     note,
     expectedOn,
+    postalCode,
+    silently,
   }: {
     number: string;
-    what: BoxNews["kind"];
+    what: keyof typeof THEIR_WORD;
     note?: string;
     expectedOn?: string;
+    postalCode?: string;
+    silently?: boolean;
   }) {
     const box = await this.deps.world.db
       .selectFrom("shipment as s")
       .innerJoin("orders as o", "o.id", "s.order_id")
-      .select("s.tracking_number")
+      .select(["s.tracking_number", "s.label_ref"])
       .where("o.number", "=", number)
       .where("s.status", "!=", "cancelled")
       .orderBy("s.created_at", "desc")
       .limit(1)
       .executeTakeFirstOrThrow();
-    const at = this.deps.outside.clock.now().toISOString();
-    await this.deps.webhook("/v1/shop/webhooks/easypost", {
-      eventId: `${number}:${what}:${at}`,
-      kind: what,
-      trackingNumber: box.tracking_number,
-      at,
-      expectedOn: expectedOn ?? null,
+    const now = this.deps.outside.clock.now();
+    const news: BoxNews = {
+      eventId: `${number}:${what}:${now.toISOString()}`,
+      kind: THEIR_WORD[what],
+      trackingNumber: box.tracking_number ?? "",
+      at: now,
+      expectedOn: expectedOn ? plainDate(expectedOn) : null,
       note: note ?? null,
-    });
+      postalCode: postalCode ?? null,
+    };
+    if (silently) this.deps.outside.labels.state.set(box.label_ref ?? "", news);
+    else await this.deps.webhook("/v1/shop/webhooks/easypost", news);
     await this.deps.settle();
     return {};
   }

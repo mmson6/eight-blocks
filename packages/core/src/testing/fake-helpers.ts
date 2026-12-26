@@ -10,7 +10,15 @@ import { NotSigned } from "../ports/payment-gateway";
 import type { PhoneCaller } from "../ports/phone-caller";
 import type { ReceiptReader } from "../ports/receipt-reader";
 import type { Secrets } from "../ports/secrets";
-import type { Address, AddressAnswer, BoxNews, LabelBought, ShippingLabels } from "../ports/shipping-labels";
+import type {
+  Address,
+  AddressAnswer,
+  BoxNews,
+  BoxToSend,
+  LabelBought,
+  ShippingLabels,
+  SignedNews,
+} from "../ports/shipping-labels";
 import type { TheirStore } from "../ports/their-store";
 import type { WebPages } from "../ports/web-pages";
 import { cents } from "../shared/money";
@@ -44,16 +52,26 @@ export class FakeMailbox implements EmailSender {
   }
 }
 
+/** A box as the label service knows it, bought or not. */
+type KnownBox = BoxToSend & { readonly ref: string; readonly reference: string };
+
 /**
  * The mail in memory. Some addresses answer like the real service does:
  * number 2718 without an apartment, number 2817, ZIP 60600, and any "Nowhere St".
  */
 export class FakeLabels implements ShippingLabels {
   silent = false;
+  /** The next label is bought, and the answer is lost on its way to us. */
+  loseNextAnswer = false;
   /** What a box costs today, up to two pounds and above. */
   prices = { light: 550, heavy: 890 };
-  readonly bought: (LabelBought & { key: string; to: Address; cancelled: boolean })[] = [];
-  readonly collections: { on: PlainDate; refs: readonly string[] }[] = [];
+  readonly known: KnownBox[] = [];
+  readonly bought: (LabelBought & KnownBox & { cancelled: boolean })[] = [];
+  /** Labels that somebody has used. The mail gives nothing back for them. */
+  readonly used = new Set<string>();
+  /** What they would say about a label, if somebody asks. */
+  readonly state = new Map<string, BoxNews>();
+  readonly collections: { key: string; on: PlainDate; refs: readonly string[]; confirmation: string }[] = [];
   private count = 0;
 
   async checkAddress(address: Address): Promise<AddressAnswer> {
@@ -69,8 +87,11 @@ export class FakeLabels implements ShippingLabels {
     return { says: "fine", spelled: address };
   }
 
-  async price({ grams }: { grams: number }) {
+  async price({ parcel: { grams, size } }: BoxToSend) {
     this.answer();
+    // The mail measures, too: without a size, or with one that cannot be, there is no price.
+    const { length, width, height } = size;
+    if (!(length >= width && width >= height && height > 0)) throw new Error("A box has three sides");
     const { light, heavy } = this.prices;
     return {
       price: cents(grams <= 907 ? light : grams <= 2268 ? heavy : heavy + 350),
@@ -79,38 +100,59 @@ export class FakeLabels implements ShippingLabels {
     };
   }
 
-  async buy(box: Parameters<ShippingLabels["buy"]>[0]): Promise<LabelBought> {
+  async prepare(box: BoxToSend & { readonly reference: string }): Promise<string> {
     this.answer();
-    const before = this.bought.find((b) => b.key === box.key);
-    if (before) return before;
-    const n = ++this.count;
-    const label = {
-      key: box.key,
-      to: box.to,
-      cancelled: false,
-      ref: `shp_${n}`,
-      trackingNumber: `94001000000000000${String(n).padStart(5, "0")}`,
-      price: (await this.price(box)).price,
-      expectedOn: null,
-      url: `/test/labels/shp_${n}`,
-    };
-    this.bought.push(label);
+    const ref = `shp_${this.known.length + 1}`;
+    this.known.push({ ...box, ref });
+    return ref;
+  }
+
+  async buy(ref: string): Promise<LabelBought> {
+    this.answer();
+    const box = this.known.find((k) => k.ref === ref);
+    if (!box) throw new Error(`Nobody knows ${ref}`);
+    let label = this.bought.find((b) => b.ref === ref);
+    if (!label) {
+      label = {
+        ...box,
+        cancelled: false,
+        trackingNumber: `94001000000000000${String(++this.count).padStart(5, "0")}`,
+        price: (await this.price(box)).price,
+        expectedOn: null,
+        url: `/test/labels/${ref}`,
+      };
+      this.bought.push(label);
+    }
+    if (this.loseNextAnswer) {
+      this.loseNextAnswer = false;
+      throw new HelperSilent("EasyPost");
+    }
     return label;
   }
 
   async cancel(ref: string) {
     this.answer();
     const label = this.bought.find((b) => b.ref === ref);
-    if (label) label.cancelled = true;
+    if (!label || label.cancelled) return;
+    if (this.used.has(ref)) throw new Error(`Nothing comes back for ${ref}`);
+    label.cancelled = true;
+  }
+
+  async look(ref: string) {
+    this.answer();
+    return this.state.get(ref) ?? null;
   }
 
   async askToCollect(ask: Parameters<ShippingLabels["askToCollect"]>[0]) {
     this.answer();
-    this.collections.push({ on: ask.on, refs: ask.refs });
-    return { confirmation: `WTC${String(++this.count).padStart(8, "0")}` };
+    const before = this.collections.find((c) => c.key === ask.key);
+    if (before) return { confirmation: before.confirmation };
+    const confirmation = `WTC${String(++this.count).padStart(8, "0")}`;
+    this.collections.push({ key: ask.key, on: ask.on, refs: ask.refs, confirmation });
+    return { confirmation };
   }
 
-  async readNews(body: string, signature: string): Promise<BoxNews> {
+  async readNews(body: string, { signature }: SignedNews): Promise<BoxNews> {
     if (signature !== "fake") throw new NotSigned("This did not come from the label service");
     const news = JSON.parse(body) as BoxNews & { at: string; expectedOn: string | null };
     return {

@@ -1,6 +1,13 @@
 "use client";
 
-import { askToCollect, type BoxToShip, cancelLabel, listBoxes, printLabels } from "@hereabouts/contracts";
+import {
+  type AnswerOf,
+  askToCollect,
+  type BoxToShip,
+  cancelLabel,
+  listBoxes,
+  printLabels,
+} from "@hereabouts/contracts";
 import {
   Button,
   ButtonLink,
@@ -63,22 +70,69 @@ const GiftBoxes = ({
   </Note>
 );
 
+type Size = AnswerOf<typeof listBoxes>["sizes"][number];
+const SIDES = ["length", "width", "height"] as const;
+type Sides = Readonly<Record<(typeof SIDES)[number], string>>;
+const numberIn = (text: string): number => Number(text.trim().replace(",", "."));
+const pounds = (s: Size): string => `up to ${Math.round(s.upToGrams / 453.592)} lb`;
+
+/** What the boxes measure that go out now, one line for each weight. The mail wants to know, and measures them, too. */
+const BoxSizes = ({
+  sizes,
+  sidesOf,
+  onType,
+}: {
+  readonly sizes: readonly Size[];
+  readonly sidesOf: (s: Size) => Sides;
+  readonly onType: (s: Size, sides: Sides) => void;
+}) => (
+  <Stack gap={10}>
+    <Stack gap={2}>
+      <strong>{sizes.length === 1 ? "Your box" : "Your boxes"}, in inches</strong>
+      <Muted>
+        {sizes.some((s) => s.isOurs)
+          ? "We guessed. Please measure yours once, on the outside, because USPS measures them, too."
+          : "On the outside, as you typed it the last time."}
+      </Muted>
+    </Stack>
+    {sizes.map((s) => (
+      <div key={s.upToGrams} className="box-size">
+        <span>{w.sentence(pounds(s))}</span>
+        <span className="box-size__sides">
+          {SIDES.map((side) => (
+            <input
+              key={side}
+              aria-label={`${w.sentence(side)} of a box ${pounds(s)}, in inches`}
+              inputMode="decimal"
+              value={sidesOf(s)[side]}
+              onChange={(e) => onType(s, { ...sidesOf(s), [side]: e.target.value })}
+            />
+          ))}
+        </span>
+      </div>
+    ))}
+  </Stack>
+);
+
 /** Boxes that go out today, with the weight we worked out (Web 7.12). */
 export function LabelsPage({
   shop,
   today,
   boxes,
+  sizes,
   collect,
 }: {
   readonly shop: string;
   readonly today: string;
   readonly boxes: readonly BoxToShip[];
+  readonly sizes: readonly Size[];
   readonly collect: Collect;
 }) {
   const router = useRouter();
   const open = boxes.filter((b) => b.status !== "label");
   const [left, setLeft] = useState<readonly string[]>([]);
   const [weights, setWeights] = useState<Readonly<Record<string, string>>>({});
+  const [measured, setMeasured] = useState<Readonly<Record<number, Sides>>>({});
   const [fetch, setFetch] = useState(false);
   const [test, setTest] = useState(false);
   const { busy, wrong, setWrong, run } = useCall();
@@ -86,6 +140,15 @@ export function LabelsPage({
   const gifts = open.filter((b) => b.isGift).length;
   const ounces = (b: BoxToShip): string => weights[b.number] ?? String(b.ounces);
   const sum = chosen.filter((b) => b.paidBy === "customer").reduce((n, b) => n + b.cents, 0);
+  // Untouched it stays the weight of the bags, which we know to the gram. And never a gram more than somebody typed: 16 oz is one pound,
+  // and above it the mail wants the price of two.
+  const gramsOf = (b: BoxToShip): number =>
+    weights[b.number] === undefined ? b.grams : Math.floor(numberIn(ounces(b)) * GRAMS_PER_OUNCE);
+  const usedSizes = sizes.filter((s, n) =>
+    chosen.some((b) => gramsOf(b) <= s.upToGrams && gramsOf(b) > (sizes[n - 1]?.upToGrams ?? 0)),
+  );
+  const sidesOf = (s: Size): Sides =>
+    measured[s.upToGrams] ?? { length: `${s.length}`, width: `${s.width}`, height: `${s.height}` };
 
   const tick = (b: BoxToShip) => (
     <Check
@@ -115,19 +178,29 @@ export function LabelsPage({
   );
 
   const print = () => {
-    const parsed = chosen.map((b) => ({ b, oz: Number(ounces(b).replace(",", ".")) }));
-    const bad = parsed.find((p) => !Number.isFinite(p.oz) || p.oz < 1 || p.oz > 1050);
-    if (bad) return setWrong(`What does the box for ${bad.b.name} weigh, in ounces?`);
+    const bad = chosen.find((b) => {
+      const oz = numberIn(ounces(b));
+      return !Number.isFinite(oz) || oz < 1 || oz > 1050;
+    });
+    if (bad) return setWrong(`What does the box for ${bad.name} weigh, in ounces?`);
+    const typed = usedSizes
+      .filter((s) => measured[s.upToGrams])
+      .map((s) => {
+        const { length, width, height } = sidesOf(s);
+        return {
+          s,
+          sides: { length: numberIn(length), width: numberIn(width), height: numberIn(height) },
+        };
+      });
+    const flat = typed.find(({ sides }) => !Object.values(sides).every((side) => side > 0 && side <= 108));
+    if (flat) return setWrong(`How long, wide and high is your box ${pounds(flat.s)}, in inches?`);
     void run(
       async () => {
         await askApi(printLabels, {
           params: { shop },
           body: {
-            boxes: parsed.map(({ b, oz }) => ({
-              number: b.number,
-              // Untouched it stays the weight of the bags, which we know to the gram.
-              grams: weights[b.number] === undefined ? b.grams : Math.round(oz * GRAMS_PER_OUNCE),
-            })),
+            boxes: chosen.map((b) => ({ number: b.number, grams: gramsOf(b) })),
+            sizes: typed.map(({ s, sides }) => ({ upToGrams: s.upToGrams, ...sides })),
           },
         });
         router.push(paths.shop(shop, "labels/printed", { now: "1", ...(fetch ? { collect: "1" } : {}) }));
@@ -135,7 +208,9 @@ export function LabelsPage({
       (error) =>
         error.code === "helper_silent"
           ? "USPS does not answer right now. Please try again in a minute."
-          : null,
+          : error.details.field === "size"
+            ? "USPS does not take a box of this size. Please measure it once more."
+            : null,
     );
   };
   const printTest = () => {
@@ -175,9 +250,23 @@ export function LabelsPage({
         />
         <Split
           width={380}
+          sideFirst
           side={
             <Panel>
-              <Stack gap={10}>
+              <Stack gap={14}>
+                {usedSizes.length > 0 ? (
+                  <>
+                    <BoxSizes
+                      sizes={usedSizes}
+                      sidesOf={sidesOf}
+                      onType={(s, sides) => {
+                        setMeasured({ ...measured, [s.upToGrams]: sides });
+                        setWrong("");
+                      }}
+                    />
+                    <Rule />
+                  </>
+                ) : null}
                 {collect ? (
                   <Stack gap={2}>
                     <strong>The mail comes for them</strong>

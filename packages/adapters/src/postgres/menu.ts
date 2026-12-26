@@ -279,6 +279,7 @@ async function readShops(
     .where("roastery_id", "in", ids)
     .orderBy("up_to_grams")
     .execute();
+  const boxes = await trx.selectFrom("shop_box").selectAll().where("roastery_id", "in", ids).execute();
 
   return new Map(
     rows.map((r): [string, MenuShop] => [
@@ -342,6 +343,14 @@ async function readShops(
             price: cents(p.price_cents),
             daysMin: p.days_min,
             daysMax: p.days_max,
+          })),
+        boxes: boxes
+          .filter((b) => b.roastery_id === r.id)
+          .map((b) => ({
+            upToGrams: b.up_to_grams,
+            length: b.length_in,
+            width: b.width_in,
+            height: b.height_in,
           })),
         stands: r.stands ?? "with_others",
       },

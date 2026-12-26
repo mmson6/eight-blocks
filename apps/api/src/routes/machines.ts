@@ -54,11 +54,13 @@ export function machineRoutes(open: Open, app: App) {
 
   open(boxNews, async ({ request }) => {
     try {
-      const news = await app.labels.readNews(
-        String(request.body ?? ""),
-        String(request.headers["x-hmac-signature"] ?? ""),
-      );
-      await app.boxNews(news);
+      const header = (name: string) => String(request.headers[name] ?? "");
+      const newer = header("x-hmac-signature-v2");
+      const news = await app.labels.readNews(String(request.body ?? ""), {
+        signature: header("x-hmac-signature"),
+        newer: newer ? { signature: newer, at: header("x-timestamp"), path: header("x-path") } : null,
+      });
+      if (news) await app.boxNews(news);
     } catch (error) {
       if (error instanceof NotSigned) throw new Refused("not_yours", { why: "signature" });
       throw error;

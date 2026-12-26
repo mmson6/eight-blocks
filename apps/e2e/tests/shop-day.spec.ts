@@ -196,7 +196,14 @@ test("labels for the boxes, and the mail collects them", { tag: "@s66" }, async 
   const prints = await countPrints(page);
   await workAs(page, given, stand.url, "jamie", "/labels");
   await expect(title(page)).toHaveText("Ship today");
+  await expect(page.getByText(/^We guessed\. Please measure yours once/)).toBeVisible();
   await page.getByLabel(`Weight of ${number} in ounces`).filter({ visible: true }).fill("16");
+  // 16 oz is one pound, so it stays the same box. It is a small one here.
+  for (const [side, inches] of Object.entries({ Length: "9", Width: "6", Height: "0" }))
+    await page.getByLabel(`${side} of a box up to 1 lb, in inches`).fill(inches);
+  await press(page, "Print 1 label");
+  await expect(page.getByText("How long, wide and high is your box up to 1 lb, in inches?")).toBeVisible();
+  await page.getByLabel("Height of a box up to 1 lb, in inches").fill("3.5");
   await page.getByRole("switch", { name: "Ask the mail carrier to collect" }).click();
   await see("7.12");
   await press(page, "Print 1 label");
@@ -212,6 +219,8 @@ test("labels for the boxes, and the mail collects them", { tag: "@s66" }, async 
   // The postage that Lee has paid is there for the next label, too.
   await expect(page.getByText("$5.50", { exact: true }).filter({ visible: true }).first()).toBeVisible();
   await expect(page.getByText("$5.50, yours")).toHaveCount(0);
+  await expect(page.getByText("On the outside, as you typed it the last time.")).toBeVisible();
+  await expect(page.getByLabel("Height of a box up to 1 lb, in inches")).toHaveValue("3.5");
 });
 
 test("a box comes back, and the bags in it are damaged", { tag: "@s66" }, async ({

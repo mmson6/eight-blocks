@@ -148,7 +148,13 @@ export class Given {
     }[];
     /** Shops that ship. All others hand it over. */
     readonly ship?: readonly string[];
-    readonly address?: { readonly street: string; readonly city?: string; readonly postalCode?: string };
+    readonly address?: {
+      readonly street: string;
+      readonly city?: string;
+      readonly postalCode?: string;
+      /** "It is right, use it". So the mail is not asked, unless this is false. */
+      readonly overruled?: boolean;
+    };
     readonly card?: string;
     /** Through the shop's own code or link. */
     readonly own?: boolean;
@@ -212,7 +218,7 @@ export class Given {
               city: o.address?.city ?? "Chicago",
               region: "IL",
               postalCode: o.address?.postalCode ?? "60647",
-              overruled: true,
+              overruled: o.address?.overruled ?? true,
             }
           : null,
       usePoints: o.usePoints ?? false,

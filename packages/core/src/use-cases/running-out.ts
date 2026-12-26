@@ -1,4 +1,5 @@
 import { arrival } from "../orders/arrival";
+import { boxOf } from "../pricing/parcel";
 import { localTime } from "../shared/local-time";
 import type { PlainDate } from "../shared/plain-date";
 import { cupsIn, daysPerBag, leftAtHome, sayItRunsOut, whenGone } from "../shelf/at-home";
@@ -53,7 +54,7 @@ export function comesOn(
     const at = ready ? opensNext(shop, now) : (roast?.pickupFrom ?? now);
     return { on: localTime(at, shop.timeZone).day, get };
   }
-  const box = boxPrice(shop, mainSize(c)?.grams ?? 340);
+  const box = boxPrice(shop, boxOf([{ grams: mainSize(c)?.grams ?? 340, quantity: 1 }]).grams);
   if (!box) return null;
   const leavesOn = leaves(shop, ready ? null : (roast?.boxesLeaveAt ?? null), today, {
     mailHolidays: holidays,

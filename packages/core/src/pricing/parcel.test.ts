@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { boxOf } from "./parcel";
+import { boxOf, boxSize, ESTIMATED_GRAMS, sizeFor, USUAL_BOXES } from "./parcel";
 
 describe("boxOf", () => {
   it("weighs one 12 oz bag as 14 ounces, as on the page for labels (Web 7.12)", () => {
@@ -18,5 +18,34 @@ describe("boxOf", () => {
   });
   it("sends no empty box", () => {
     expect(() => boxOf([])).toThrow("An empty box is not sent");
+  });
+});
+
+describe("what a box measures", () => {
+  it("has a usual size for each weight with a price, and one for all above", () => {
+    expect(USUAL_BOXES.map((b) => b.upToGrams).slice(0, -1)).toEqual([...ESTIMATED_GRAMS]);
+    expect(sizeFor([], 395)).toEqual({ length: 10, width: 7, height: 3 });
+    expect(sizeFor([], 453)).toEqual(sizeFor([], 395));
+    expect(sizeFor([], 750)).toEqual({ length: 12, width: 9, height: 4 });
+    expect(sizeFor([], 60_000)).toEqual({ length: 18, width: 14, height: 12 });
+  });
+  it("stays below a cubic foot up to 20 pounds, because above it the mail charges for the space", () => {
+    const small = USUAL_BOXES.slice(0, -1);
+    expect(small.filter((b) => b.length * b.width * b.height > 1728)).toEqual([]);
+    expect(USUAL_BOXES.map((b) => boxSize([b.length, b.width, b.height]))).not.toContain(null);
+  });
+  it("takes the box of the shop, and only for the weight it was typed for", () => {
+    const own = [{ upToGrams: 907, length: 9, width: 9, height: 5 }];
+    expect(sizeFor(own, 750)).toEqual({ length: 9, width: 9, height: 5 });
+    expect(sizeFor(own, 395)).toEqual({ length: 10, width: 7, height: 3 });
+  });
+  it("puts the longest side first, to a tenth of an inch", () => {
+    expect(boxSize([4, 12.04, 9.25])).toEqual({ length: 12, width: 9.3, height: 4 });
+  });
+  it("knows a box that does not go", () => {
+    expect(boxSize([12, 9, 0])).toBeNull();
+    expect(boxSize([5, 4, 3])).toBeNull();
+    expect(boxSize([50, 20, 10])).toBeNull();
+    expect(boxSize([48, 20, 10])).toEqual({ length: 48, width: 20, height: 10 });
   });
 });

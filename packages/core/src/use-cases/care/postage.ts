@@ -1,7 +1,7 @@
 import { orWithout } from "../../ports/helper-silent";
 import type { Address, ShippingLabels } from "../../ports/shipping-labels";
 import type { UnitOfWork } from "../../ports/unit-of-work";
-import { ESTIMATED_GRAMS } from "../../pricing/parcel";
+import { ESTIMATED_GRAMS, type OwnBox, sizeFor } from "../../pricing/parcel";
 import type { Clock } from "../../shared/clock";
 import { addDays, type PlainDate, plainDate } from "../../shared/plain-date";
 import { SYSTEM } from "../../shared/who";
@@ -23,6 +23,8 @@ export interface ShopThatShips {
   /** The middle of its market. */
   readonly to: Address;
   readonly known: readonly PostagePrice[];
+  /** The boxes it has measured. */
+  readonly boxes: readonly OwnBox[];
 }
 
 export interface PostagePrices {
@@ -51,7 +53,8 @@ export function makePostagePrices({ unit, clock, labels }: PostageDeps) {
     if (!shop) return null;
     const prices: PostagePrice[] = [];
     for (const grams of ESTIMATED_GRAMS) {
-      const { price, daysMin, daysMax } = await labels.price({ from: shop.from, to: shop.to, grams });
+      const parcel = { grams, size: sizeFor(shop.boxes, grams) };
+      const { price, daysMin, daysMax } = await labels.price({ from: shop.from, to: shop.to, parcel });
       prices.push({ upToGrams: grams, cents: price, daysMin, daysMax });
     }
     await unit.run(SYSTEM, (tx) => tx.postagePrices.save(shopId, prices, utcToday(clock)));

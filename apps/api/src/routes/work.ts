@@ -485,9 +485,10 @@ export function workRoutes(open: Open, app: App) {
 
   open(listBoxes, async (call) => {
     const { at } = atWork(call);
-    const { boxes, collect } = await work.boxes(at);
+    const { boxes, sizes, collect } = await work.boxes(at);
     return {
       collect,
+      sizes,
       boxes: boxes.map((b) => ({
         number: b.order.number,
         name: nameOn(b.order),
@@ -512,6 +513,7 @@ export function workRoutes(open: Open, app: App) {
     await app.printLabels(
       atWork(call).member,
       call.body.boxes.map((b) => ({ number: b.number, grams: b.grams ?? null })),
+      call.body.sizes,
     );
     return done;
   });

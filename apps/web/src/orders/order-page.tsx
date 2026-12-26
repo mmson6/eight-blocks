@@ -41,12 +41,16 @@ export function OrderPage({
   readonly cancel?: boolean;
 }) {
   const over = o.status === "cancelled" || o.status === "refunded";
-  if (over) return <MoneyBack order={o} />;
   const question = o.choice && o.choice.kind !== "moved" && o.choice.kind !== "not_ready";
-  if (question) {
+  if (over || question) {
+    // The money may be back, and the bag still stands in their kitchen.
+    const danger = o.stops.filter((s) => s.kind === "safety");
     return (
       <div className="narrow">
-        <ChoiceForm order={o} answer={answer} />
+        <Stack gap={[24, 32]}>
+          {danger.length > 0 ? <Stops order={o} stops={danger} /> : null}
+          {over ? <MoneyBack order={o} /> : <ChoiceForm order={o} answer={answer} />}
+        </Stack>
       </div>
     );
   }
@@ -245,6 +249,31 @@ function Buttons({ order: o, cancel }: { readonly order: Order; readonly cancel:
   }
 }
 
+/** A batch did not turn out right, or nobody should drink it. */
+const Stops = ({ order: o, stops }: { readonly order: Order; readonly stops: Order["stops"] }) => (
+  <Stack gap={12}>
+    {stops.map((s) => (
+      <Note
+        key={s.id}
+        kind={s.kind === "safety" ? "bad" : "look"}
+        title={
+          s.kind === "safety"
+            ? `Please do not drink your ${s.coffee}`
+            : `Your ${s.coffee} did not turn out right`
+        }
+        live={false}
+      >
+        <span>
+          It is about the bags roasted {w.day(s.roastedOn, o.today)}.{" "}
+          <Inline to={paths.order(o.number, `stopped/${s.id}`)}>
+            {s.kind === "safety" ? "Read what to do" : "Choose a new bag or your money back"}
+          </Inline>
+        </span>
+      </Note>
+    ))}
+  </Stack>
+);
+
 /** What somebody has to know before anything else on this page. */
 function Notes({ order: o }: { readonly order: Order }) {
   const open = o.problems.filter((p) => !["approved", "closed", "declined"].includes(p.status));
@@ -259,25 +288,7 @@ function Notes({ order: o }: { readonly order: Order }) {
           Nothing was paid, and no number counts it. It disappears after a day.
         </Note>
       ) : null}
-      {stops.map((s) => (
-        <Note
-          key={s.id}
-          kind={s.kind === "safety" ? "bad" : "look"}
-          title={
-            s.kind === "safety"
-              ? `Please do not drink your ${s.coffee}`
-              : `Your ${s.coffee} did not turn out right`
-          }
-          live={false}
-        >
-          <span>
-            It is about the bags roasted {w.day(s.roastedOn, o.today)}.{" "}
-            <Inline to={paths.order(o.number, `stopped/${s.id}`)}>
-              {s.kind === "safety" ? "Read what to do" : "Choose a new bag or your money back"}
-            </Inline>
-          </span>
-        </Note>
-      ))}
+      {stops.length > 0 ? <Stops order={o} stops={stops} /> : null}
       {lost ? (
         <Note kind="look" title={`Our email to ${friendOf(lost)} came back`} icon="mail" live={false}>
           {lost.email} does not work. Write to another address, or tell us yourself where it goes.
@@ -579,22 +590,20 @@ function MoneyBack({ order: o }: { readonly order: Order }) {
   const closed = closedCard(o);
   if (!last) {
     return (
-      <div className="narrow">
-        <Stack gap={[28, 44]}>
-          <Top small={nameOf(o)} title="This order was cancelled">
-            {o.replaces
-              ? `It was a new bag for ${o.replaces}. The money for the first one goes back to your card.`
-              : closed.length > 0
-                ? closed.join(" ")
-                : "There is nothing to pay."}
-          </Top>
-          <div className="row row--wrap" style={{ gap: 12 }}>
-            <ButtonLink to={o.replaces ? paths.order(o.replaces) : paths.orders} full="phone">
-              {o.replaces ? "Open the first order" : "Back to my orders"}
-            </ButtonLink>
-          </div>
-        </Stack>
-      </div>
+      <Stack gap={[28, 44]}>
+        <Top small={nameOf(o)} title="This order was cancelled">
+          {o.replaces
+            ? `It was a new bag for ${o.replaces}. The money for the first one goes back to your card.`
+            : closed.length > 0
+              ? closed.join(" ")
+              : "There is nothing to pay."}
+        </Top>
+        <div className="row row--wrap" style={{ gap: 12 }}>
+          <ButtonLink to={o.replaces ? paths.order(o.replaces) : paths.orders} full="phone">
+            {o.replaces ? "Open the first order" : "Back to my orders"}
+          </ButtonLink>
+        </div>
+      </Stack>
     );
   }
   // The bank has it at once. On the statement it stands days later, and we never see that day.
@@ -604,55 +613,53 @@ function MoneyBack({ order: o }: { readonly order: Order }) {
   const by = w.day(last.statementBy, o.today);
   const mine = last.reason === "cancelled" || last.reason === "customer_cancelled";
   return (
-    <div className="narrow">
-      <Stack gap={[28, 44]}>
-        <Top
-          small={nameOf(o)}
-          title={arrived ? `${w.usd(total)} went back` : `${w.usd(total)} is on its way back`}
-        >
-          {w.sentence(toCard(o.payment.card))}.
-        </Top>
-        <Timeline
-          steps={[
-            {
-              name: mine
-                ? "You cancelled"
-                : last.reason === "gift_unanswered" && o.gift
-                  ? `${friendOf(o.gift)} did not answer`
-                  : "The order ended",
-              detail: at(last.at),
-              state: "done",
-            },
-            {
-              name: "We sent it to your bank",
-              detail: sent ? at(last.at) : "In a few minutes",
-              state: sent ? "done" : "next",
-            },
-            {
-              name: "On your statement",
-              detail: arrived ? `Since ${by}, at the latest` : `By ${by}. Your bank decides the day`,
-              state: arrived ? "done" : sent ? "next" : "later",
-            },
-          ]}
-        />
-        {closed.length > 0 ? (
-          closed.map((line) => <P key={line}>{line}</P>)
+    <Stack gap={[28, 44]}>
+      <Top
+        small={nameOf(o)}
+        title={arrived ? `${w.usd(total)} went back` : `${w.usd(total)} is on its way back`}
+      >
+        {w.sentence(toCard(o.payment.card))}.
+      </Top>
+      <Timeline
+        steps={[
+          {
+            name: mine
+              ? "You cancelled"
+              : last.reason === "gift_unanswered" && o.gift
+                ? `${friendOf(o.gift)} did not answer`
+                : "The order ended",
+            detail: at(last.at),
+            state: "done",
+          },
+          {
+            name: "We sent it to your bank",
+            detail: sent ? at(last.at) : "In a few minutes",
+            state: sent ? "done" : "next",
+          },
+          {
+            name: "On your statement",
+            detail: arrived ? `Since ${by}, at the latest` : `By ${by}. Your bank decides the day`,
+            state: arrived ? "done" : sent ? "next" : "later",
+          },
+        ]}
+      />
+      {closed.length > 0 ? (
+        closed.map((line) => <P key={line}>{line}</P>)
+      ) : (
+        <P>Is the card closed? The money still goes to that bank, and they pass it on to you.</P>
+      )}
+      <div className="row row--wrap" style={{ gap: 12 }}>
+        {o.isGuest ? (
+          <BuyAgain again={o.again} label="Order something else" />
         ) : (
-          <P>Is the card closed? The money still goes to that bank, and they pass it on to you.</P>
-        )}
-        <div className="row row--wrap" style={{ gap: 12 }}>
-          {o.isGuest ? (
-            <BuyAgain again={o.again} label="Order something else" />
-          ) : (
-            <ButtonLink to={paths.orders} full="phone">
-              Back to my orders
-            </ButtonLink>
-          )}
-          <ButtonLink to={paths.order(o.number, "problem/payment")} look="second" full="phone">
-            {arrived ? "It is not there" : `It is after ${w.longDay(last.statementBy).split(", ")[1]}`}
+          <ButtonLink to={paths.orders} full="phone">
+            Back to my orders
           </ButtonLink>
-        </div>
-      </Stack>
-    </div>
+        )}
+        <ButtonLink to={paths.order(o.number, "problem/payment")} look="second" full="phone">
+          {arrived ? "It is not there" : `It is after ${w.longDay(last.statementBy).split(", ")[1]}`}
+        </ButtonLink>
+      </div>
+    </Stack>
   );
 }

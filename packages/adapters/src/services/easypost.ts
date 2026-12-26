@@ -3,12 +3,15 @@ import {
   type Address,
   type AddressAnswer,
   type BoxNews,
+  type BoxToSend,
   cents,
   HelperSilent,
   type LabelBought,
   NotSigned,
+  orWithout,
   plainDate,
   type ShippingLabels,
+  type SignedNews,
 } from "@hereabouts/core";
 
 export interface EasyPostSettings {
@@ -23,37 +26,84 @@ interface Rate {
   readonly rate: string;
   readonly est_delivery_days: number | null;
 }
+interface Scan {
+  readonly message?: string | null;
+  readonly status?: string | null;
+  readonly datetime?: string | null;
+  readonly tracking_location?: { readonly zip?: string | null } | null;
+}
+interface Tracker {
+  readonly id: string;
+  readonly tracking_code: string;
+  readonly status: string;
+  readonly est_delivery_date?: string | null;
+  readonly carrier_detail?: { readonly est_delivery_date_local?: string | null } | null;
+  readonly tracking_details?: readonly Scan[];
+}
 interface Shipment {
   readonly id: string;
   readonly rates: readonly Rate[];
   readonly tracking_code: string | null;
   readonly selected_rate: Rate | null;
   readonly postage_label: { readonly label_url: string } | null;
-  readonly tracker: { readonly est_delivery_date: string | null } | null;
+  readonly refund_status: string | null;
+  readonly tracker: Tracker | null;
 }
 interface EasyPostAddress {
-  readonly name?: string;
   readonly street1: string;
   readonly street2?: string | null;
   readonly city: string;
   readonly state: string;
   readonly zip: string;
   readonly verifications?: {
-    readonly delivery?: { readonly success: boolean; readonly errors: readonly { readonly code: string }[] };
+    readonly delivery?: {
+      readonly success: boolean;
+      /** Their guide says that some are plain sentences. */
+      readonly errors: readonly ({ readonly code: string } | string)[];
+    };
   };
+}
+interface Pickup {
+  readonly id: string;
+  readonly confirmation: string | null;
+  readonly pickup_rates: readonly { readonly carrier: string; readonly service: string }[];
+}
+interface Batch {
+  readonly id: string;
+  readonly state: string;
+}
+type Method = "GET" | "POST";
+
+/** EasyPost said no, and this is its word for it. */
+class Declined extends Error {
+  constructor(
+    readonly status: number,
+    readonly code: string,
+    path: string,
+  ) {
+    super(`EasyPost said ${status} ${code} to ${path}`);
+  }
 }
 
 const GRAMS_PER_OUNCE = 28.349523125;
+/** What a page of ours calls "USPS Ground Advantage". */
+const SERVICE = "GroundAdvantage";
+/** How long and how often we look whether they have put several boxes together. */
+const BATCH_LOOKS = 20;
+const BATCH_PAUSE_MS = 500;
+/** News that were signed longer ago than this could be a copy that somebody sends again. */
+const OLDEST_NEWS_MINUTES = 5;
 
-/** EasyPost, over its HTTP API (https://docs.easypost.com). Only labels of the mail (USPS). */
+/**
+ * EasyPost, over its HTTP API (https://docs.easypost.com). Only labels of the mail (USPS).
+ *
+ * They know no key that makes a call safe to repeat, and ask to look before a purchase is tried again
+ * (https://docs.easypost.com/docs/shipments). So whatever costs money here looks first.
+ */
 export function makeEasyPostLabels({ key, webhook }: EasyPostSettings): ShippingLabels {
-  async function ask<T>(
-    method: "GET" | "POST",
-    path: string,
-    body?: unknown,
-    idempotencyKey?: string,
-  ): Promise<T> {
+  async function ask<T>(method: Method, path: string, body?: unknown): Promise<T> {
     let response: Response;
+    let answer: T & { error?: { code?: string } };
     try {
       response = await fetch(`https://api.easypost.com/v2${path}`, {
         method,
@@ -61,113 +111,140 @@ export function makeEasyPostLabels({ key, webhook }: EasyPostSettings): Shipping
         headers: {
           authorization: `Basic ${Buffer.from(`${key}:`).toString("base64")}`,
           "content-type": "application/json",
-          ...(idempotencyKey ? { "idempotency-key": idempotencyKey } : {}),
         },
         ...(body === undefined ? {} : { body: JSON.stringify(body) }),
       });
+      if (response.status === 429 || response.status >= 500) throw new HelperSilent("EasyPost");
+      answer = (await response.json()) as typeof answer;
     } catch (error) {
+      if (error instanceof HelperSilent) throw error;
       throw new HelperSilent("EasyPost", { cause: error });
     }
-    if (response.status === 429 || response.status >= 500) throw new HelperSilent("EasyPost");
-    const answer = (await response.json()) as T & { error?: { code?: string } };
-    if (!response.ok)
-      throw new Error(`EasyPost said ${response.status} ${answer.error?.code ?? ""} to ${path}`);
+    if (!response.ok) throw new Declined(response.status, answer.error?.code ?? "", path);
     return answer;
   }
 
-  const shipment = (
-    box: { from: Address; to: Address; grams: number; reference?: string },
-    idempotencyKey?: string,
-  ) =>
-    ask<Shipment>(
-      "POST",
-      "/shipments",
-      {
-        shipment: {
-          from_address: theirs(box.from),
-          to_address: theirs(box.to),
-          parcel: { weight: Math.ceil((box.grams / GRAMS_PER_OUNCE) * 10) / 10 },
-          ...(box.reference ? { reference: box.reference, options: { print_custom_1: box.reference } } : {}),
-        },
+  const makeShipment = (box: BoxToSend, reference?: string) =>
+    ask<Shipment>("POST", "/shipments", {
+      shipment: {
+        from_address: theirs(box.from),
+        to_address: theirs(box.to),
+        // Since July 12, 2026 there is no price without a size (https://docs.easypost.com/carriers/usps-guide).
+        parcel: { weight: Math.ceil((box.parcel.grams / GRAMS_PER_OUNCE) * 10) / 10, ...box.parcel.size },
+        ...(reference ? { reference, options: { print_custom_1: reference } } : {}),
       },
-      idempotencyKey,
+    });
+
+  /** One shipment, or several put together. They do that in the background. */
+  async function whatToCollect(refs: readonly string[]) {
+    const [first, ...others] = refs;
+    if (!first) throw new RangeError("There is nothing to collect");
+    if (others.length === 0) return { shipment: { id: first } };
+    let batch = await ask<Batch>("POST", "/batches", { batch: { shipments: refs.map((id) => ({ id })) } });
+    for (let looks = 0; batch.state === "creating"; looks++) {
+      if (looks === BATCH_LOOKS) throw new HelperSilent("EasyPost");
+      await new Promise((resolve) => setTimeout(resolve, BATCH_PAUSE_MS));
+      batch = await ask<Batch>("GET", `/batches/${batch.id}`);
+    }
+    if (batch.state === "creation_failed")
+      throw new Error(`EasyPost cannot put ${refs.length} boxes together`);
+    return { batch: { id: batch.id } };
+  }
+
+  /** What was asked for with this key before. Null: nothing. */
+  const pickupOf = async (reference: string): Promise<Pickup | null> => {
+    try {
+      return await ask<Pickup>("GET", `/pickups/${reference}`);
+    } catch (error) {
+      if (error instanceof Declined && error.status === 404) return null;
+      throw error;
+    }
+  };
+
+  const checkAddress = async (address: Address): Promise<AddressAnswer> =>
+    answerOf(
+      address,
+      await ask<EasyPostAddress>("POST", "/addresses", { address: theirs(address), verify: true }),
     );
 
   return {
-    async checkAddress(address) {
-      const answer = await ask<EasyPostAddress>("POST", "/addresses", {
-        address: { ...theirs(address), verify: true },
-      });
-      return answerOf(address, answer);
-    },
+    checkAddress,
 
     async price(box) {
-      const best = cheapest(await shipment(box));
-      const days = best.est_delivery_days ?? 3;
-      return { price: money(best.rate), daysMin: Math.max(1, days), daysMax: days + 1 };
+      const rate = groundOf(await makeShipment(box));
+      if (!rate) throw new HelperSilent("EasyPost");
+      const days = rate.est_delivery_days ?? 3;
+      return { price: money(rate.rate), daysMin: Math.max(1, days), daysMax: days + 1 };
     },
 
-    async buy(box) {
-      const made = await shipment(box, `${box.key}:make`);
-      const best = cheapest(made);
-      const bought = await ask<Shipment>(
-        "POST",
-        `/shipments/${made.id}/buy`,
-        { rate: { id: best.id } },
-        `${box.key}:buy`,
-      );
-      if (!bought.tracking_code || !bought.postage_label) throw new HelperSilent("EasyPost");
-      const expected = bought.tracker?.est_delivery_date?.slice(0, 10);
+    async prepare({ reference, ...box }) {
+      // The label takes the spelling of the mail. The page keeps what the customer typed.
+      const known = await orWithout(() => checkAddress(box.to), null);
+      const to = known?.says === "fine" ? known.spelled : box.to;
+      return (await makeShipment({ ...box, to }, reference)).id;
+    },
+
+    async buy(ref) {
+      const known = await ask<Shipment>("GET", `/shipments/${ref}`);
+      const rate = groundOf(known);
+      if (!rate) throw new Error("EasyPost has no Ground Advantage for this box");
+      const bought = known.postage_label
+        ? known
+        : await ask<Shipment>("POST", `/shipments/${ref}/buy`, { rate: { id: rate.id } });
+      if (!bought.tracking_code || !bought.postage_label || !bought.selected_rate)
+        throw new HelperSilent("EasyPost");
       return {
         ref: bought.id,
         trackingNumber: bought.tracking_code,
-        price: money(bought.selected_rate?.rate ?? best.rate),
-        expectedOn: expected ? plainDate(expected) : null,
+        price: money(bought.selected_rate.rate),
+        expectedOn: bought.tracker ? dayOf(bought.tracker) : null,
         url: bought.postage_label.label_url,
       } satisfies LabelBought;
     },
 
     async cancel(ref) {
-      await ask("POST", `/shipments/${ref}/refund`);
+      const known = await ask<Shipment>("GET", `/shipments/${ref}`);
+      if (!known.postage_label || comesBack(known)) return;
+      const asked = await ask<Shipment>("POST", `/shipments/${ref}/refund`);
+      // "Rejected" can be a label that is too new. The same question is allowed again, so this is tried later.
+      if (!comesBack(asked))
+        throw new Error(`EasyPost gives nothing back for ${ref}: ${asked.refund_status}`);
+    },
+
+    async look(ref) {
+      const { tracker } = await ask<Shipment>("GET", `/shipments/${ref}`);
+      if (!tracker) return null;
+      const at = tracker.tracking_details?.at(-1)?.datetime ?? "";
+      return newsOf(`${tracker.id}:${tracker.status}:${dayOf(tracker) ?? ""}:${at}`, tracker);
     },
 
     async askToCollect(a) {
-      const pickup = await ask<{ id: string; pickup_rates: readonly { carrier: string; service: string }[] }>(
-        "POST",
-        "/pickups",
-        {
+      const pickup =
+        (await pickupOf(a.key)) ??
+        (await ask<Pickup>("POST", "/pickups", {
           pickup: {
-            address: theirs(a.from),
-            shipment: a.refs[0] ? { id: a.refs[0] } : undefined,
+            reference: a.key,
+            address: { ...theirs(a.from), phone: a.phone },
+            ...(await whatToCollect(a.refs)),
             min_datetime: `${a.on} 08:00:00`,
             max_datetime: `${a.on} 18:00:00`,
-            instructions: `${a.refs.length} boxes at the counter`,
+            instructions: `${a.refs.length} ${a.refs.length === 1 ? "box" : "boxes"} at the counter`,
           },
-        },
-        `${a.key}:make`,
-      );
-      const rate = pickup.pickup_rates.find((r) => r.carrier === "USPS") ?? pickup.pickup_rates[0];
+        }));
+      if (pickup.confirmation) return { confirmation: pickup.confirmation };
+      const rate = pickup.pickup_rates.find((r) => r.carrier === "USPS");
       if (!rate) throw new HelperSilent("EasyPost");
-      const done = await ask<{ confirmation: string }>(
-        "POST",
-        `/pickups/${pickup.id}/buy`,
-        rate,
-        `${a.key}:buy`,
-      );
+      const { carrier, service } = rate;
+      const done = await ask<Pickup>("POST", `/pickups/${pickup.id}/buy`, { carrier, service });
+      if (!done.confirmation) throw new HelperSilent("EasyPost");
       return { confirmation: done.confirmation };
     },
 
-    async readNews(body, signature) {
-      // They sign the text with the secret of the webhook, after "hmac-sha256-hex=".
-      const secret = webhook.normalize("NFKD");
-      const wanted = Buffer.from(
-        `hmac-sha256-hex=${createHmac("sha256", secret).update(body).digest("hex")}`,
-      );
-      const got = Buffer.from(signature);
-      if (wanted.length !== got.length || !timingSafeEqual(wanted, got)) {
-        throw new NotSigned("This did not come from EasyPost");
-      }
-      return newsOf(JSON.parse(body) as TrackerEvent);
+    async readNews(body, signed) {
+      if (!isTheirs(body, signed, webhook)) throw new NotSigned("This did not come from EasyPost");
+      const event = JSON.parse(body) as { id: string; description: string; result?: Tracker };
+      if (!event.description.startsWith("tracker.") || !event.result) return null;
+      return newsOf(event.id, event.result);
     },
   };
 }
@@ -184,22 +261,25 @@ const theirs = (a: Address) => ({
 
 const money = (dollars: string) => cents(Math.round(Number(dollars) * 100));
 
-function cheapest(shipment: Shipment): Rate {
-  const usps = shipment.rates.filter((r) => r.carrier === "USPS");
-  const best = [...usps].sort((a, b) => Number(a.rate) - Number(b.rate))[0];
-  if (!best) throw new HelperSilent("EasyPost");
-  return best;
-}
+const groundOf = (shipment: Shipment): Rate | null =>
+  shipment.rates.find((r) => r.carrier === "USPS" && r.service === SERVICE) ?? null;
+
+/** The money for this label is on its way back, or there already. */
+const comesBack = (s: Shipment): boolean => s.refund_status === "submitted" || s.refund_status === "refunded";
 
 const letters = (text: string | null | undefined): string =>
   (text ?? "").toLowerCase().replace(/[^a-z0-9]/g, "");
 
 function answerOf(typed: Address, answer: EasyPostAddress): AddressAnswer {
   const delivery = answer.verifications?.delivery;
-  const codes = delivery?.errors.map((e) => e.code) ?? [];
-  if (codes.some((c) => /SECONDARY|UNIT|APARTMENT/i.test(c))) return { says: "unit_missing" };
+  if (!delivery) throw new HelperSilent("EasyPost");
+  const codes = delivery.errors.map((e) => (typeof e === "string" ? e : e.code));
+  // The checker is the one that does not answer, and nothing is wrong with the address.
+  if (codes.some((c) => /UNAVAILABLE|UNANSWERABLE|TIMED_OUT/i.test(c))) throw new HelperSilent("EasyPost");
+  // An apartment that somebody typed and the mail has not on its list is no reason to ask.
+  if (!typed.unit && codes.some((c) => /SECONDARY_INFORMATION/i.test(c))) return { says: "unit_missing" };
   if (codes.some((c) => /HOUSE_NUMBER/i.test(c))) return { says: "number_unknown" };
-  if (!delivery?.success) return { says: "unknown" };
+  if (!delivery.success) return { says: "unknown" };
   const spelled: Address = {
     recipient: typed.recipient,
     street: answer.street1,
@@ -213,16 +293,6 @@ function answerOf(typed: Address, answer: EasyPostAddress): AddressAnswer {
   return otherPlace ? { says: "did_you_mean", spelled } : { says: "fine", spelled };
 }
 
-interface TrackerEvent {
-  readonly id: string;
-  readonly result?: {
-    readonly tracking_code?: string;
-    readonly status?: string;
-    readonly est_delivery_date?: string | null;
-    readonly tracking_details?: readonly { readonly message?: string; readonly datetime?: string }[];
-  };
-}
-
 const KINDS: Readonly<Record<string, BoxNews["kind"]>> = {
   in_transit: "moving",
   out_for_delivery: "moving",
@@ -231,15 +301,39 @@ const KINDS: Readonly<Record<string, BoxNews["kind"]>> = {
   return_to_sender: "returning",
 };
 
-function newsOf(event: TrackerEvent): BoxNews {
-  const last = event.result?.tracking_details?.at(-1);
-  const expected = event.result?.est_delivery_date?.slice(0, 10);
+const dayOf = (t: Tracker) => {
+  const day = t.carrier_detail?.est_delivery_date_local ?? t.est_delivery_date;
+  return day ? plainDate(day.slice(0, 10)) : null;
+};
+
+/** Their list of scans is not always in order, so the state is what stands above it, and the words are those of the scan that belongs to it. */
+function newsOf(eventId: string, t: Tracker): BoxNews {
+  const scans = t.tracking_details ?? [];
+  const scan = scans.findLast((s) => s.status === t.status) ?? scans.at(-1);
   return {
-    eventId: event.id,
-    trackingNumber: event.result?.tracking_code ?? "",
-    at: last?.datetime ? new Date(last.datetime) : new Date(),
-    expectedOn: expected ? plainDate(expected) : null,
-    kind: KINDS[event.result?.status ?? ""] ?? "other",
-    note: last?.message ?? null,
+    eventId,
+    trackingNumber: t.tracking_code,
+    at: scan?.datetime ? new Date(scan.datetime) : new Date(),
+    expectedOn: dayOf(t),
+    kind: KINDS[t.status] ?? "other",
+    note: scan?.message ?? null,
+    postalCode: scan?.tracking_location?.zip ?? null,
   };
+}
+
+/**
+ * They sign with the secret of the webhook. The newer way covers the time, "POST", the path and the text
+ * (https://support.easypost.com/hc/en-us/articles/39826034964237-Webhook-HMAC-Validation), the older one only the text.
+ */
+function isTheirs(body: string, signed: SignedNews, webhook: string): boolean {
+  const matches = (text: string, signature: string): boolean => {
+    const digest = createHmac("sha256", webhook.normalize("NFKD")).update(text, "utf8").digest("hex");
+    const wanted = Buffer.from(`hmac-sha256-hex=${digest}`);
+    const got = Buffer.from(signature.toLowerCase());
+    return wanted.length === got.length && timingSafeEqual(wanted, got);
+  };
+  if (!signed.newer) return matches(body, signed.signature);
+  const { signature, at, path } = signed.newer;
+  const minutes = Math.abs(Date.now() - Date.parse(at)) / 60_000;
+  return minutes <= OLDEST_NEWS_MINUTES && matches(`${at}POST${path}${body}`, signature);
 }

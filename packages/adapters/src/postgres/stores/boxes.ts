@@ -1,4 +1,4 @@
-import { type Boxes, type BoxRecord, cents, NotFound } from "@hereabouts/core";
+import { type Boxes, type BoxRecord, cents, NotFound, sizeFor } from "@hereabouts/core";
 import { type Selectable, sql } from "kysely";
 import type { Scoped } from "../actor";
 import { asSystem } from "../roles";
@@ -9,6 +9,10 @@ const record = (s: Selectable<DB["shipment"]>): BoxRecord => ({
   orderId: s.order_id,
   status: s.status,
   grams: s.grams ?? 0,
+  size:
+    s.length_in && s.width_in && s.height_in
+      ? { length: s.length_in, width: s.width_in, height: s.height_in }
+      : sizeFor([], s.grams ?? 0),
   paidBy: s.postage_paid_by,
   labelRef: s.label_ref,
   tracking: s.tracking_number,
@@ -37,6 +41,9 @@ export function boxStore(trx: Scoped): Boxes {
             order_id: o.orderId,
             service: "ground_advantage",
             grams: o.grams,
+            length_in: o.size.length,
+            width_in: o.size.width,
+            height_in: o.size.height,
             postage_cents: 0,
             postage_paid_by: o.paidBy,
             created_at: o.at,
@@ -44,6 +51,38 @@ export function boxStore(trx: Scoped): Boxes {
           .returning("id")
           .executeTakeFirstOrThrow(),
       ),
+
+    sizesOf: (roasteryId) =>
+      asSystem(trx, async () => {
+        const rows = await trx
+          .selectFrom("shop_box")
+          .select([
+            "up_to_grams as upToGrams",
+            "length_in as length",
+            "width_in as width",
+            "height_in as height",
+          ])
+          .where("roastery_id", "=", roasteryId)
+          .orderBy("up_to_grams")
+          .execute();
+        return rows;
+      }),
+
+    keepSize: ({ shopId, box, by, at }) =>
+      asSystem(trx, async () => {
+        const measured = {
+          length_in: box.length,
+          width_in: box.width,
+          height_in: box.height,
+          typed_by: by,
+          typed_at: at,
+        };
+        await trx
+          .insertInto("shop_box")
+          .values({ roastery_id: shopId, up_to_grams: box.upToGrams, ...measured })
+          .onConflict((c) => c.columns(["roastery_id", "up_to_grams"]).doUpdateSet(measured))
+          .execute();
+      }),
 
     get: (id) =>
       asSystem(trx, async () => {
@@ -101,8 +140,7 @@ export function boxStore(trx: Scoped): Boxes {
           .selectFrom("shipment")
           .select("id")
           .where("order_id", "=", orderId)
-          .where("label_ref", "is not", null)
-          .where("status", "!=", "cancelled")
+          .where("status", "not in", ["buying", "cancelled"])
           .executeTakeFirst();
         return s !== undefined;
       }),
@@ -124,6 +162,17 @@ export function boxStore(trx: Scoped): Boxes {
           )::int as left
           from orders o where o.id = any (${[...orderIds]}::uuid[])`.execute(trx);
         return new Map(rows.map((r) => [r.id, cents(r.left)]));
+      }),
+
+    prepared: (id, ref) =>
+      asSystem(trx, async () => {
+        const row = await trx
+          .updateTable("shipment")
+          .set({ label_ref: sql`coalesce(label_ref, ${ref})` })
+          .where("id", "=", id)
+          .returning("label_ref")
+          .executeTakeFirstOrThrow();
+        return row.label_ref ?? ref;
       }),
 
     bought: (id, label) =>
@@ -155,39 +204,47 @@ export function boxStore(trx: Scoped): Boxes {
         return done.numUpdatedRows === 1n;
       }),
 
-    heard: (id, news) =>
+    heard: (id, means, news) =>
       asSystem(trx, async () => {
         const status = {
-          scanned: "in_transit",
           moving: "in_transit",
           late: "late",
           delivered: "delivered",
           returning: "returning",
           returned: "returned",
           other: null,
-        }[news.kind] as BoxRecord["status"] | null;
-        // News do not always come in the order in which things happened. A box that is there is not on its way again.
-        const isBack = status === "in_transit" || status === "late";
+        }[means] as BoxRecord["status"] | null;
         await trx
           .updateTable("shipment")
           .set((e) => ({
+            // Two pieces of news can come at the same moment. A box that is there is not on its way again.
             ...(status
               ? {
-                  status: isBack
-                    ? sql<
-                        BoxRecord["status"]
-                      >`case when status in ('delivered', 'returned') then status else ${status} end`
-                    : status,
+                  status: sql<
+                    BoxRecord["status"]
+                  >`case when status in ('delivered', 'returned') then status else ${status} end`,
+                  first_scan_at: e.fn.coalesce("first_scan_at", e.val(news.at)),
                 }
               : {}),
             ...(news.expectedOn ? { expected_on: news.expectedOn } : {}),
-            ...(status === null ? {} : { first_scan_at: e.fn.coalesce("first_scan_at", e.val(news.at)) }),
-            ...(news.kind === "delivered" ? { delivered_at: news.at } : {}),
-            ...(news.kind === "returning" ? { return_reason: news.note } : {}),
+            ...(means === "delivered" ? { delivered_at: news.at } : {}),
+            ...(means === "returning" && news.kind === "returning"
+              ? { return_reason: e.fn.coalesce("return_reason", e.val(news.note)) }
+              : {}),
             last_news: news.note,
             last_news_at: news.at,
           }))
           .where("id", "=", id)
+          .execute();
+      }),
+
+    countAgain: (id) =>
+      asSystem(trx, async () => {
+        await trx
+          .updateTable("shipment")
+          .set({ status: "label" })
+          .where("id", "=", id)
+          .where("status", "=", "cancelled")
           .execute();
       }),
 
@@ -203,16 +260,44 @@ export function boxStore(trx: Scoped): Boxes {
           .execute();
       }),
 
-    onTheWay: () =>
+    onTheWay: (heardSince) =>
       asSystem(trx, async () => {
         const rows = await trx
-          .selectFrom("orders")
-          .select("id")
-          .where("status", "=", "shipped")
-          .where("is_test", "=", false)
-          .orderBy("arrives_until")
+          .selectFrom("orders as o")
+          .select("o.id")
+          .where("o.status", "=", "shipped")
+          .where("o.is_test", "=", false)
+          .where((e) =>
+            e.exists(
+              e
+                .selectFrom("shipment as s")
+                .select("s.id")
+                .whereRef("s.order_id", "=", "o.id")
+                .where(sql<Date>`coalesce(s.heard_at, s.created_at)`, ">", heardSince),
+            ),
+          )
+          .orderBy("o.arrives_until")
           .execute();
         return rows.map((r) => r.id);
+      }),
+
+    silentSince: (before) =>
+      asSystem(trx, async () => {
+        const rows = await trx
+          .selectFrom("shipment")
+          .select(["id", "label_ref as ref"])
+          .where("status", "in", ["label", "in_transit", "late", "returning"])
+          .where(sql<Date>`coalesce(heard_at, created_at)`, "<", before)
+          // After two months the program stops asking. By then a person has looked at it.
+          .where("created_at", ">", new Date(before.getTime() - 60 * 86_400_000))
+          .orderBy("created_at")
+          .execute();
+        return rows.flatMap((r) => (r.ref ? [{ id: r.id, ref: r.ref }] : []));
+      }),
+
+    heardOf: (id, at) =>
+      asSystem(trx, async () => {
+        await trx.updateTable("shipment").set({ heard_at: at }).where("id", "=", id).execute();
       }),
 
     printedAt: (roasteryId) =>

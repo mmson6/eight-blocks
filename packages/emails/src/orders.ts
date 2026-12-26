@@ -657,6 +657,19 @@ export function friendPicksUp(o: OrderInMail): Mail {
 }
 
 /** 5.30. One button for each payment. */
+export function notPaid(d: { readonly cents: number; readonly bagUrl: string }): Mail {
+  return {
+    subject: "Your order did not go through",
+    blocks: [
+      { title: "Nothing was charged." },
+      {
+        text: `You pressed “Pay”, and your bank said no to ${w.usd(d.cents)}. So there is no order, and nobody roasts anything for you yet. Your bag is still there, on the phone or computer where you filled it.`,
+      },
+      { button: "Back to your bag", to: d.bagUrl },
+    ],
+  };
+}
+
 export function findOrder(d: {
   readonly payments: readonly {
     readonly number: string;

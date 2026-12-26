@@ -442,7 +442,18 @@
   gap: 6px;
   white-space: nowrap;
 }
-.ounces input {
+.box-size {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+}
+.box-size__sides {
+  display: flex;
+  gap: 8px;
+}
+.ounces input,
+.box-size input {
   width: 58px;
   height: 48px;
   padding: 0 10px;

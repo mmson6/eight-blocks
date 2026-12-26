@@ -208,8 +208,8 @@ We lean on a dozen services of other companies. One of them being silent must no
 | Stripe, while somebody pays | “We cannot reach the payment service. Nothing was charged, and your bag is still here.” No answer after “Pay”: 2.12 | Everything that is paid: roasting, pickup, boxes | Alarm. The switch “Take card payments” (10.22) |
 | Stripe, for refunds and payouts | “We are sending it” in place of the day (3.22). The shop reads “Planned for Friday” (9.1) | What we decided stands | We try for a day. No payout by Friday evening: we write to the shops |
 | Labels | “Labels do not work right now. We keep trying and tell you.” (7.12) | Packing, pickup | We try until the last collection of the day. Then the box leaves the next working day, and the customer gets the new day (5.47) |
-| The address check | Nothing. The address is taken as it was typed | Paying | Checked before the label is bought. If something is wrong with it, the customer gets the question of 2.10 by email |
-| News about a box | “Last news: Sat, Apr 17, 6:18 am” | Everything | While the service is silent no box counts as late |
+| The address check | Nothing. The address is taken as it was typed | Paying | Checked ten minutes later, and again until the service answers (`lookLater`). If something is wrong with it, the customer gets the question of 2.10 by email, as long as nothing has left. An address that a friend typed is asked of the friend |
+| News about a box | “Last news: Sat, Apr 17, 6:18 am” | Everything | A box that was silent for a day is asked about, once a day. If nobody has answered for two days, no box counts as late |
 | Email | “Nothing arrived? Use Google, Apple or a passkey” (4.2) | Every order page says what the email would say | Five tries in 15 hours, then an alarm |
 | Notices on the phone | Nothing | Every message about an order also comes by email | Nothing |
 | Phone calls with a claim code | “We cannot call right now. Take another way” (6.16) | The other ways (6.17) | Nothing |

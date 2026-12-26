@@ -168,6 +168,7 @@ export function makeAskToCollect({
       const { confirmation } = await labels.askToCollect({
         key: ask.id,
         from: addressOf(ask.shop),
+        phone: ask.shop.phone,
         on: ask.on,
         refs: ask.refs,
       });

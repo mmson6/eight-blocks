@@ -51,7 +51,7 @@ export function giftAsk(
 }
 
 /** Whoever reads this has never given us their email. */
-const whyYou = (from: string): string =>
+export const whyYou = (from: string): string =>
   `${from} gave us your email for this gift. We write to you about it, and about nothing else.`;
 
 /** 5.7, to the friend. */

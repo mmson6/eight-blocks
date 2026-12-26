@@ -78,7 +78,15 @@ export { type DiscountRule, firstOrderDiscount } from "./pricing/first-order";
 export { type BroughtRates, FIRST_OF_BROUGHT_BPS, type Kept, keptOf, monthHere } from "./pricing/keep";
 export { lastDayOf, type Offer, type OfferRules, planToOffer } from "./pricing/offer";
 export { type OrderTaxInput, orderTax, type TaxFiler, taxedAmount } from "./pricing/order-tax";
-export { boxOf } from "./pricing/parcel";
+export {
+  type BoxSize,
+  boxOf,
+  boxSize,
+  type OwnBox,
+  type Parcel,
+  sizeFor,
+  USUAL_BOXES,
+} from "./pricing/parcel";
 export { type Postage, postageFor } from "./pricing/postage";
 export {
   type FeesBack,
@@ -189,6 +197,7 @@ export * from "./use-cases/numbers/steps-named";
 export * from "./use-cases/numbers/store-news";
 export * from "./use-cases/numbers/typing";
 export { allOf, SomeFailed, whatFailed } from "./use-cases/one-by-one";
+export { makeCheckAddressLater } from "./use-cases/orders/address-later";
 export * from "./use-cases/orders/boxes";
 export * from "./use-cases/orders/choose";
 export * from "./use-cases/orders/clock";

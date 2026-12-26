@@ -1,4 +1,5 @@
 export * from "./account";
+export * from "./address";
 export * from "./asked";
 export * from "./gifts";
 export * from "./joining";

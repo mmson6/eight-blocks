@@ -7,6 +7,7 @@ import type { OnSale, OpenRoast } from "../orders/bag";
 import type { OpenDays } from "../orders/hold";
 import type { Address } from "../ports/shipping-labels";
 import type { TaxFiler } from "../pricing/order-tax";
+import { type OwnBox, type Parcel, sizeFor } from "../pricing/parcel";
 import type { Stands } from "../quality/scorecard";
 import type { Cents } from "../shared/money";
 import { addDays, type PlainDate } from "../shared/plain-date";
@@ -39,6 +40,8 @@ export interface MenuShop {
   readonly daysOff: readonly PlainDate[];
   /** What a box costs to the middle of the market, by weight, the lightest first. */
   readonly postage: readonly BoxPrice[];
+  /** The boxes it has measured. For the others there is a usual size. */
+  readonly boxes: readonly OwnBox[];
   /** Behind the others after two bad months, and only for its own customers after three (Web 13.3). */
   readonly stands: Stands;
 }
@@ -267,6 +270,12 @@ export const bestDays = (
 /** What a box of this weight costs. A heavier one than the last row costs what the last row says. */
 export const boxPrice = (shop: MenuShop, grams: number): BoxPrice | null =>
   shop.postage.find((p) => grams <= p.upToGrams) ?? shop.postage.at(-1) ?? null;
+
+/** What the label service has to know about a box of this shop with so much in it. */
+export const parcelOf = (shop: Pick<MenuShop, "boxes">, grams: number): Parcel => ({
+  grams,
+  size: sizeFor(shop.boxes, grams),
+});
 
 /** Where a box of this shop starts. */
 export const addressOf = (shop: MenuShop): Address => ({

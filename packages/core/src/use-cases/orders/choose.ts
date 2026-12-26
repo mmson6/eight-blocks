@@ -4,6 +4,7 @@ import { Refused } from "../../shared/refused";
 import type { Who } from "../../shared/who";
 import { newBagOrMoney, reportOfLateBox } from "../problems/solve";
 import type { By, OrderRecord, Tx } from "../tx";
+import { lookLater } from "./address-later";
 import { byCustomer, type OrderDeps, plainAddress, refuseUnclear } from "./customer";
 import { may } from "./may";
 import {
@@ -35,13 +36,14 @@ export interface ChoiceAnswer {
 /** The customer decides how it goes on (docs/FLOWS.md, "When the customer chooses"). */
 export function makeAnswerChoice({ unit, clock, labels }: OrderDeps & { readonly labels: ShippingLabels }) {
   return async (who: Who, number: string, answer: ChoiceAnswer): Promise<void> => {
-    if (answer.address) await refuseUnclear(labels, answer.address);
+    const nobodyLooked = answer.address ? await refuseUnclear(labels, answer.address) : false;
     await unit.run(who, async (tx) => {
       const order = await tx.orders.get({ number });
       const open = await tx.choices.openOf(order.id);
       if (!open) throw new Refused("too_late");
       // The page was open for a while, and the shop has asked something else since then.
       if (!open.options.includes(answer.option)) throw new Refused("changed_meanwhile", { kind: open.kind });
+      if (nobodyLooked) await lookLater(tx, { orderId: order.id }, clock.now());
       await applyChoice(tx, order, open, answer.option, {
         by: byCustomer(who),
         now: clock.now(),

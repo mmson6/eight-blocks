@@ -151,6 +151,33 @@ describe.skipIf(!adminUrl)("paying once", () => {
     expect(charged()).toEqual([total]);
   });
 
+  it("they had closed the page by then: a letter says that nothing was charged, unless they have paid meanwhile", async () => {
+    const lost = async () => {
+      const { id, total } = await begin();
+      stage.outside.payments.breaks = true;
+      await press(id, total, NO_MONEY);
+      stage.outside.payments.breaks = false;
+      stage.problems.length = 0;
+      await stage.given.clock({ minutes: 3 });
+      return { id, total };
+    };
+    const letters = async () =>
+      (await stage.given.mails({ to: "dana@example.com" })).filter((m) => m.template === "not_paid");
+    const first = await lost();
+    await stage.given.clock({ minutes: 5 });
+    expect(await letters()).toEqual([]);
+    await stage.given.clock({ minutes: 6 });
+    const [letter] = await letters();
+    expect(letter?.subject).toBe("Your order did not go through");
+    expect(letter?.text).toContain(`your bank said no to $${(first.total / 100).toFixed(2)}`);
+
+    const second = await lost();
+    expect((await press(second.id, second.total, GOOD)).body).toEqual({ status: "paid" });
+    await stage.given.clock({ minutes: 20 });
+    // The first letter stays the only one.
+    expect(await letters()).toHaveLength(1);
+  });
+
   it("the payment company is silent before any card is asked: they can press again at once", async () => {
     const { id, total } = await begin();
     await stage.given.silent({ who: "payments", on: true });

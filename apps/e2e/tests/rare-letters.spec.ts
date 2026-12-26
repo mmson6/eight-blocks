@@ -149,7 +149,7 @@ test("a business hears that nobody should drink a roast, and that its order come
   await given.ask("change", {
     table: "roast",
     where: { roast_on: "2027-04-22" },
-    set: { status: "cancelled" },
+    set: { status: "cancelled", off_because: "called_off" },
   });
   await given.clock({ minutes: 11 });
   await got(page, given, SAM, "business_moved");

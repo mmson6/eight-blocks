@@ -484,6 +484,41 @@ const findOrder: WriteMail = async (context, about) => {
   ];
 };
 
+/** They pressed "Pay" and closed the page, and then their bank said no. Whoever has paid since then does not have to hear it. */
+const notPaid: WriteMail = async ({ trx, config }, about) => {
+  const checkouts = () =>
+    trx
+      .selectFrom("checkout as c")
+      .leftJoin("auth_user as u", "u.id", "c.user_id")
+      .select((e) => [
+        "c.status",
+        "c.total_cents",
+        "c.created_at",
+        e.fn.coalesce("u.email", "c.guest_email").as("to"),
+      ]);
+  const c = await checkouts()
+    .where("c.id", "=", about.checkoutId ?? "")
+    .executeTakeFirst();
+  if (!c?.to || c.status === "paid") return [];
+  const { to } = c;
+  const paidSince = await checkouts()
+    .where("c.status", "=", "paid")
+    .where("c.created_at", ">", c.created_at)
+    .where((e) => e.or([e("c.guest_email", "=", to), e("u.email", "=", to)]))
+    .limit(1)
+    .executeTakeFirst();
+  if (paidSince) return [];
+  return [
+    {
+      to,
+      key: `not_paid:${about.checkoutId}`,
+      atOnce: true,
+      timeZone: OUR_TIME_ZONE,
+      mail: mails.notPaid({ cents: c.total_cents, bagUrl: `${config.webUrl}/bag` }),
+    },
+  ];
+};
+
 const shopNewOrderMail: WriteMail = async (context, about) => {
   const order = await oneOrder(context, about.orderId);
   if (!order || order.status === "cancelled") return [];
@@ -528,4 +563,5 @@ export const orderMails = {
   box_back: boxBack,
   friend_picks_up: friendPicksUp,
   find_order: findOrder,
+  not_paid: notPaid,
 } satisfies Record<string, WriteMail>;

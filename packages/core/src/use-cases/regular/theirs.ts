@@ -9,12 +9,12 @@ import { type Cents, cents } from "../../shared/money";
 import { addDays, type PlainDate } from "../../shared/plain-date";
 import { ChangedMeanwhile, NotFound, Refused } from "../../shared/refused";
 import { SYSTEM } from "../../shared/who";
-import { addressOf, type MenuCoffee, nextRoastOf } from "../menu";
+import { addressOf, type MenuCoffee, nextRoastOf, parcelOf } from "../menu";
 import { howToGetIt } from "../price-bag";
 import type { RegularOffer, Tx } from "../tx";
 import type { RegularOrder, Turn } from "./book";
 import { askAnew, coffeeOf, letGo, planNext, skipTurn } from "./plan";
-import { sizeOf, whyNot } from "./terms";
+import { sizeOf, weightOf, whyNot } from "./terms";
 import { costNow, endRegular, type RegularTurns, type Told } from "./turns";
 
 // What somebody does with their regular orders (Web 12.6 and 12.7). Each of these works until orders for the roast close.
@@ -343,7 +343,10 @@ export function makeTheirRegulars({
       if (!to) throw new Refused("changed_meanwhile", { field: "address" });
       if (!shop.market.shipsTo.includes(to.region))
         throw new Refused("does_not_ship_there", { region: to.region, shipsTo: shop.market.shipsTo });
-      return { coffee: found, box: { from: addressOf(shop), to, grams: (size.grams ?? 340) * w.quantity } };
+      return {
+        coffee: found,
+        box: { from: addressOf(shop), to, parcel: parcelOf(shop, weightOf(found, w)) },
+      };
     });
     const exact = box ? ((await orWithout(() => labels.price(box), null))?.price ?? null) : null;
     const { unit: one, shipping } = costNow(coffee, w, exact);

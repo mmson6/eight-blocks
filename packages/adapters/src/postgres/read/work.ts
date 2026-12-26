@@ -30,6 +30,7 @@ import {
   type Secrets,
   sizeLabel,
   UNDO_MINUTES,
+  USUAL_BOXES,
   type Who,
 } from "@hereabouts/core";
 import { sql } from "kysely";
@@ -1043,7 +1044,12 @@ export function makeWorkPages({ database, clock, secrets }: WorkPageDeps) {
             .limit(1)
             .executeTakeFirst();
           const left = await tx.boxes.postageLeft(mine.map(({ order }) => order.id));
+          const measured = await tx.boxes.sizesOf(at.shopId);
           return {
+            sizes: USUAL_BOXES.map((usual) => {
+              const own = measured.find((b) => b.upToGrams === usual.upToGrams);
+              return { ...(own ?? usual), isOurs: !own };
+            }),
             collect: collect ? { on: collect.on_date, boxes: collect.boxes } : null,
             boxes: mine.map(({ order }) => {
               const box = boxes.find((b) => b.order_id === order.id) ?? null;

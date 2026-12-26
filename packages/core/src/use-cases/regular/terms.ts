@@ -1,3 +1,4 @@
+import { boxOf } from "../../pricing/parcel";
 import type { MenuCoffee, MenuSize } from "../menu";
 import type { RegularOrder } from "./book";
 
@@ -12,3 +13,7 @@ export function whyNot(coffee: MenuCoffee, size: MenuSize | undefined): NotNow {
 
 export const sizeOf = (coffee: MenuCoffee, r: Pick<RegularOrder, "variantId">): MenuSize | undefined =>
   coffee.sizes.find((s) => s.variantId === r.variantId);
+
+/** What the box of one turn weighs, in grams. */
+export const weightOf = (coffee: MenuCoffee, r: Pick<RegularOrder, "variantId" | "quantity">): number =>
+  boxOf([{ grams: sizeOf(coffee, r)?.grams ?? 340, quantity: r.quantity }]).grams;

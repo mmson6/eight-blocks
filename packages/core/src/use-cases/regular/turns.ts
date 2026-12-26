@@ -9,12 +9,12 @@ import { type Cents, cents } from "../../shared/money";
 import { SYSTEM } from "../../shared/who";
 import { addressKey } from "../account/learn";
 import { price, type SettlePayment } from "../buy";
-import { addressOf, boxPrice, type MenuCoffee } from "../menu";
+import { addressOf, boxPrice, type MenuCoffee, parcelOf } from "../menu";
 import { allOf, oneByOne } from "../one-by-one";
 import type { CheckoutWish, Tx } from "../tx";
 import type { RegularOrder, Turn } from "./book";
 import { coffeeOf, letGo, planNext, skipTurn } from "./plan";
-import { sizeOf, whyNot } from "./terms";
+import { sizeOf, weightOf, whyNot } from "./terms";
 
 // What the clock does with regular orders (docs/JOBS_AND_MESSAGES.md). The day before orders close, at eight, we say what will be
 // charged and ask the bank to keep it ready. When orders close it is charged, and becomes an order like every other one.
@@ -55,8 +55,9 @@ export function makeRegularTurns(deps: RegularDeps) {
       if (r?.get !== "shipping" || !r.addressId) return null;
       const coffee = await coffeeOf(tx, r);
       const to = (await tx.accounts.addresses(r.person.userId)).find((a) => a.id === r.addressId);
-      const grams = (sizeOf(coffee, r)?.grams ?? 340) * r.quantity;
-      return to ? { from: addressOf(coffee.shop), to, grams } : null;
+      return to
+        ? { from: addressOf(coffee.shop), to, parcel: parcelOf(coffee.shop, weightOf(coffee, r)) }
+        : null;
     });
     if (!box) return null;
     return (await orWithout(() => labels.price(box), null))?.price ?? null;
@@ -311,7 +312,7 @@ export function costNow(
   if (r.get === "pickup") return { unit, shipping: cents(0) };
   const free = coffee.shop.freeShippingFrom;
   if (free !== null && unit * r.quantity >= free) return { unit, shipping: cents(0) };
-  const page = boxPrice(coffee.shop, (size?.grams ?? 340) * r.quantity)?.price ?? cents(0);
+  const page = boxPrice(coffee.shop, weightOf(coffee, r))?.price ?? cents(0);
   return { unit, shipping: exact !== null && exact < page ? exact : page };
 }
 

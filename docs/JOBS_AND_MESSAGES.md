@@ -342,13 +342,13 @@ To the roaster, for owners and managers:
 | The shop is late and did not answer | 5.38 | 24 hours after the promised hour | No |
 | The hold is longer, because the shop closes | 5.45 | When the owner saves the days off | No |
 | Sales tax is on its way to you | 5.13 | With the payout of the tax | No |
-| The payment did not work after all, nothing was charged, the bag is still there | 5.30 | Stripe says “failed” after the page was closed (2.12) | No |
+| The payment did not work after all, nothing was charged, the bag is still there | 5.30 | Their bank said no after “Pay” had given no answer (2.12). Ten minutes later, because the page may still be open, and only if they have not paid by then | No |
 | A coffee you searched for is here now | 5.18 | Somebody adds it (1.18) | Sent once |
 | The last roast of a coffee (8.2, 16.4) | 5.10 | No email of its own: the one about that roast says it, and the coffee stands first in it. A shop with more than two roast days writes once a week, and then about this roast (`isLastRoastOf`) | Yes: Roast days |
 | A line from the shop about your order | 5.68 | The shop writes (7.14). Answers go through us | No |
 | News from a shop, to its followers (1.1) | 5.18 | The owner sends it (13.2), two in 30 days at most (`two_a_month`) | Yes: New coffee |
 | The receipt once more | 5.2 | Somebody asks for it (2.7, 3.5) | No |
-| Is this address right? | 5.45 | The address check was silent while somebody paid, and later found a mistake (FLOWS.md, part 6) | No, it asks something |
+| Is this address right? | 5.45 | The address check was silent while somebody typed it, and later found a mistake (FLOWS.md, part 6). Ten minutes after it was typed at the earliest, and once paid | No, it asks something |
 | Our answer to a question | 5.41 | We write back (10.21) | No |
 | A copy of your data is ready | 5.30 | Within an hour. The link works for 7 days | No |
 | To somebody who asked to join: the owner said no, or nothing | 5.42 | At once, or after 3 days (6.22) | No |
@@ -482,8 +482,10 @@ To the roaster, for owners and managers:
 | Without a page of its own | What it says |
 | --- | --- |
 | `not_ready` | The promised hour is over: wait, or the money back |
-| `gift_shipped` | To the giver: it is on its way |
-| `gift_over` | To the friend: it does not come any more |
+| `not_paid` | The bank said no after they had left the page. Nothing was charged |
+| `address_question` | Is this address right? To whoever typed it: the customer, or the friend who gets a gift |
+| `gift_shipped` | To the friend: it is on its way |
+| `gift_over` | To the giver: the friend did not answer, and the money is back |
 | `gift_unreachable` | To the giver: our email to the friend came back |
 | `our_answer` | We answered on their page (10.21) |
 | `letter_answered` | Our answer to somebody without an account: a letter, or something wrong on a page (10.21, 10.10) |

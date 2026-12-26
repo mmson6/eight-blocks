@@ -1,11 +1,13 @@
 import type { Account, Entry, EntryKind } from "../books/entries";
 import type { OpenRoast } from "../orders/bag";
+import type { BoxMeans } from "../orders/box-news";
 import type { ChoiceKind, ChoiceOption } from "../orders/choices";
 import type { OrderEventKind, OrderNow, OrderStatus } from "../orders/transitions";
 import type { CardSeen } from "../ports/payment-gateway";
 import type { Address, BoxNews, LabelBought } from "../ports/shipping-labels";
 import type { CardRate } from "../pricing/card-fee";
 import type { DiscountRule } from "../pricing/first-order";
+import type { BoxSize, OwnBox } from "../pricing/parcel";
 import type { GivenBefore, RefundParts } from "../pricing/refund";
 import type { TaxRate } from "../pricing/tax-rate";
 import type { Acquisition, PricingData } from "../pricing/types";
@@ -716,9 +718,18 @@ export interface Boxes {
   add(o: {
     readonly orderId: string;
     readonly grams: number;
+    readonly size: BoxSize;
     readonly paidBy: BoxRecord["paidBy"];
     readonly at: Date;
   }): Promise<{ readonly id: string }>;
+  /** The boxes a shop has measured. */
+  sizesOf(roasteryId: string): Promise<OwnBox[]>;
+  keepSize(o: {
+    readonly shopId: string;
+    readonly box: OwnBox;
+    readonly by: string;
+    readonly at: Date;
+  }): Promise<void>;
   get(id: string): Promise<BoxRecord>;
   /** A box that is bought, on its way, or coming back. */
   openOf(orderId: string): Promise<BoxRecord | null>;
@@ -731,14 +742,23 @@ export interface Boxes {
   hasLabel(orderId: string): Promise<boolean>;
   /** What the customer paid for postage and no label has used yet. */
   postageLeft(orderIds: readonly string[]): Promise<ReadonlyMap<string, Cents>>;
+  /** The label service knows the box by this number. If two asked at once, the first number counts: it is the answer. */
+  prepared(id: string, ref: string): Promise<string>;
   /** False: it was called off meanwhile, or it is there already. */
   bought(id: string, label: LabelBought, at: Date): Promise<boolean>;
   /** False: the mail has it already. */
   cancelled(id: string): Promise<boolean>;
-  heard(id: string, news: BoxNews): Promise<void>;
+  heard(id: string, means: BoxMeans, news: BoxNews): Promise<void>;
+  /** It was called off, and it is on a box after all. */
+  countAgain(id: string): Promise<void>;
   /** The box is back and its story is over: another one follows, or the bag waits at the shop. */
   close(orderId: string): Promise<void>;
-  onTheWay(): Promise<string[]>;
+  /** Orders whose box is under way, if we have heard of it since then. */
+  onTheWay(heardSince: Date): Promise<string[]>;
+  /** Boxes with a label that we have not heard of since then. */
+  silentSince(before: Date): Promise<{ readonly id: string; readonly ref: string }[]>;
+  /** We know how it stands. */
+  heardOf(id: string, at: Date): Promise<void>;
   /** Labels of this shop that the mail has not scanned yet. */
   printedAt(roasteryId: string): Promise<{ readonly id: string; readonly labelRef: string }[]>;
   /** The mail is asked once for each day. Asking again gives the same row. */
@@ -812,6 +832,8 @@ export type Message =
   | { readonly kind: "label"; readonly about: { readonly shipmentId: string } }
   /** Nobody uses it. The label service gives its price back. */
   | { readonly kind: "label_back"; readonly about: { readonly ref: string } }
+  /** The mail was silent when an address was typed. About an order, or about a checkout that is not paid yet. */
+  | { readonly kind: "check_address"; readonly about: Readonly<Record<string, string>> }
   | { readonly kind: "payout"; readonly about: { readonly payoutId: string } }
   /** We ring a shop that somebody claims (Web 6.16). */
   | { readonly kind: "call"; readonly about: { readonly claimId: string; readonly round: string } }

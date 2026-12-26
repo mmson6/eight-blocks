@@ -12,9 +12,10 @@ import { type Cents, cents } from "../../shared/money";
 import { addDays } from "../../shared/plain-date";
 import { Refused } from "../../shared/refused";
 import { SYSTEM, type Who } from "../../shared/who";
-import { addressOf, boxPrice } from "../menu";
+import { addressOf, boxPrice, parcelOf } from "../menu";
 import { oneByOne } from "../one-by-one";
 import type { By, OrderRecord, Tx } from "../tx";
+import { lookLater } from "./address-later";
 import { noBoxGoes } from "./label-back";
 import { may } from "./may";
 import { endWithMoneyBack, givePostageBack } from "./money-back";
@@ -60,7 +61,7 @@ export interface OrderWish {
 /** Grind, name, address, or pickup instead of a box, before the order-by time (Web 3.18). */
 export function makeChangeOrder({ unit, clock, labels }: OrderDeps & { readonly labels: ShippingLabels }) {
   return async (who: Who, number: string, wish: OrderWish): Promise<void> => {
-    if (wish.address) await refuseUnclear(labels, wish.address);
+    const nobodyLooked = wish.address ? await refuseUnclear(labels, wish.address) : false;
     await unit.run(who, async (tx) => {
       const now = clock.now();
       const order = await tx.orders.get({ number });
@@ -115,6 +116,7 @@ export function makeChangeOrder({ unit, clock, labels }: OrderDeps & { readonly 
           ...(toPickup ? { fulfillment: "pickup" as const, shipTo: null, arrives: null } : {}),
         },
       });
+      if (newAddress && nobodyLooked) await lookLater(tx, { orderId: order.id }, now);
       // They know where the friend lives after all. The link in the letter ends.
       if (newAddress && order.gift)
         await tx.gifts.answered(order.id, { by: "giver", to: newAddress.recipient, at: now });
@@ -167,17 +169,21 @@ async function postageBack(tx: Tx, order: OrderRecord, now: Date): Promise<void>
   await tx.outbox.add({ kind: "refund", about: { refundId: id } });
 }
 
-/** What the mail says about an address. The customer can overrule it, and the page has said what follows. */
+/**
+ * What the mail says about an address. The customer can overrule it, and the page has said what follows. True: nobody has looked at it,
+ * because the mail was silent. Then somebody does later (`lookLater`).
+ */
 export async function refuseUnclear(
   labels: Pick<ShippingLabels, "checkAddress">,
   address: Address & { readonly overruled: boolean },
-): Promise<void> {
-  if (address.overruled) return;
+): Promise<boolean> {
+  if (address.overruled) return false;
   const answer = await orWithout(() => labels.checkAddress(plainAddress(address)), {
     says: "nothing",
   } as const);
   if (answer.says !== "fine" && answer.says !== "nothing")
     throw new Refused("address_unclear", { ...answer });
+  return answer.says === "nothing";
 }
 
 // ---- Postage that is paid later --------------------------------------------------------------------
@@ -253,12 +259,10 @@ export function makePayPostage({
         shipsTo: order.shop.market.shipsTo,
       });
     }
-    await refuseUnclear(labels, input.address);
+    const nobodyLooked = await refuseUnclear(labels, input.address);
     const to = plainAddress(input.address);
-    const exact = await orWithout(
-      () => labels.price({ from: addressOf(order.shop), to, grams: boxOf(order.items).grams }),
-      null,
-    );
+    const parcel = parcelOf(order.shop, boxOf(order.items).grams);
+    const exact = await orWithout(() => labels.price({ from: addressOf(order.shop), to, parcel }), null);
     const amount = exact ? postageFor(shown, exact.price).customerPays : shown;
     if (amount > input.total) throw new Refused("total_changed", { totalCents: amount });
     const isIn = await endEarlier(order.id);
@@ -268,6 +272,7 @@ export function makePayPostage({
     const { id } = await unit.run(who, async (tx) => {
       const now = clock.now();
       const again = await look(tx);
+      if (nobodyLooked) await lookLater(tx, { orderId: again.order.id }, now);
       return tx.postage.open({
         orderId: again.order.id,
         because: again.because,

@@ -48,7 +48,12 @@ export const JOBS: readonly JobSpec[] = [
   { name: "questions_to_shops", next: everyMinutes(10), run: (app) => app.closeShopQuestions() },
   { name: "pickup_reminders", next: everyMinutes(15), run: (app) => app.remindPickups() },
   { name: "stopped_roasts", next: everyMinutes(30), run: (app) => app.followUpStops() },
-  { name: "late_boxes", next: everyMinutes(60), run: (app) => app.askAboutLateBoxes() },
+  // First what did not reach us, then who has waited too long for a box.
+  {
+    name: "late_boxes",
+    next: everyMinutes(60),
+    run: (app) => allOf(app.askAboutSilentBoxes, app.askAboutLateBoxes),
+  },
   { name: "reports_that_wait", next: everyMinutes(60), run: (app) => app.closeQuietReports() },
   // Nobody said where a gift goes: after fourteen days the giver has the money back.
   { name: "gifts_unanswered", next: everyMinutes(10), run: (app) => app.gifts.giveUp() },
@@ -147,6 +152,8 @@ export function makeWorker(app: App, log: WorkerLog): Worker {
       case "label_back":
         await app.refundLabel(about.ref ?? "");
         return null;
+      case "check_address":
+        return app.checkAddressLater(about);
       case "payout":
         await app.sendPayout(about.payoutId ?? "");
         return null;

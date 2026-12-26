@@ -14,8 +14,10 @@ import { Refused } from "../shared/refused";
 import { SYSTEM } from "../shared/who";
 import { addressKey, doorOf, learnFrom } from "./account/learn";
 import { closeOne } from "./close-checkout";
-import { addressOf, type MenuCoffee } from "./menu";
+import { addressOf, type MenuCoffee, parcelOf } from "./menu";
 import { oneByOne } from "./one-by-one";
+import { lookLater } from "./orders/address-later";
+import { refuseUnclear } from "./orders/customer";
 import { beginGift, type GiftWish, readGift } from "./orders/gifts";
 import { keepInvite } from "./points/invites";
 import { type HistoryAt, type PricedBag, type PricedOrder, priceBag, type ShopWish } from "./price-bag";
@@ -200,10 +202,11 @@ export function makeStartCheckout({
     if (gift && boxes.length !== first.orders.length)
       throw new Refused("does_not_ship_there", { region: address?.region.toUpperCase() ?? null });
     let postage: Record<string, number> = {};
+    let nobodyLooked = false;
     // Whoever asks the friend pays the postage that stands on the page. It is never more than that later.
     if (boxes.length > 0 && !gift?.ask) {
       if (!address) throw new Refused("invalid_request", { field: "address" });
-      await refuseBadAddress(labels, address, boxes);
+      nobodyLooked = await refuseBadAddress(labels, address, boxes);
       postage = await askForPostage(labels, address, boxes);
     }
 
@@ -233,6 +236,7 @@ export function makeStartCheckout({
       const full = everyWeeks ? { ...wish, regular: agreedTo(bag, everyWeeks, saysRegular) } : wish;
       const { id } = await tx.checkouts.start({ person, currency, wish: full, at: now });
       await tx.checkouts.writeDrafts(id, bag.orders, full, addressHash);
+      if (nobodyLooked) await lookLater(tx, { checkoutId: id }, now);
       return { checkoutId: id, bag, replaced: replaced !== null };
     });
   };
@@ -287,11 +291,12 @@ function refuseWhatCannotBeBought(bag: PricedBag): void {
   });
 }
 
+/** True: nobody has looked at it, because the mail was silent. */
 async function refuseBadAddress(
   labels: ShippingLabels,
   address: NonNullable<CheckoutWish["address"]>,
   boxes: readonly PricedOrder[],
-): Promise<void> {
+): Promise<boolean> {
   const notThere = boxes.filter((o) => !o.shop.market.shipsTo.includes(address.region.toUpperCase()));
   if (notThere.length > 0) {
     throw new Refused("does_not_ship_there", {
@@ -300,11 +305,7 @@ async function refuseBadAddress(
       roasteryIds: notThere.map((o) => o.shop.id),
     });
   }
-  if (address.overruled) return;
-  const answer = await orWithout(() => labels.checkAddress(address), { says: "nothing" } as const);
-  if (answer.says !== "fine" && answer.says !== "nothing") {
-    throw new Refused("address_unclear", { ...answer });
-  }
+  return refuseUnclear(labels, address);
 }
 
 /** The exact price of each label. If the service is silent, the price on the page counts. */
@@ -316,7 +317,7 @@ async function askForPostage(
   const prices: Record<string, number> = {};
   for (const box of boxes) {
     const answer = await orWithout(
-      () => labels.price({ from: addressOf(box.shop), to, grams: box.grams }),
+      () => labels.price({ from: addressOf(box.shop), to, parcel: parcelOf(box.shop, box.grams) }),
       null,
     );
     if (answer) prices[box.shop.id] = answer.price;
@@ -558,8 +559,9 @@ export function makeSettlePayment({ unit, clock, secrets, payments }: SettleDeps
       // They did not get past the question of their bank. Their page hears it now (Web 2.12), and not only from `followPayments`.
       await unit.run(SYSTEM, async (tx) => {
         const { status, paymentId: known, paying } = await tx.checkouts.get(checkoutId);
-        if (status === "open" && known === paymentId && paying?.bankAsks)
-          await tx.checkouts.setPayment(checkoutId, { paying: null });
+        if (status !== "open" || known !== paymentId || !paying?.bankAsks) return;
+        await tx.checkouts.setPayment(checkoutId, { paying: null });
+        await sayItLater(tx, checkoutId, clock.now());
       });
     }
     if (state.status !== "paid") return;
@@ -597,6 +599,16 @@ export function makeSettlePayment({ unit, clock, secrets, payments }: SettleDeps
     });
   };
 }
+
+/** So long they may look at the page and take another card. */
+const PAGE_MAY_BE_OPEN_MS = 10 * 60_000;
+
+/** Their bank said no after they had left the page, maybe. Whoever has not paid by then reads that nothing was charged. */
+const sayItLater = (tx: Tx, checkoutId: string, now: Date): Promise<void> =>
+  tx.outbox.add(
+    { kind: "email", email: "not_paid", about: { checkoutId } },
+    new Date(now.getTime() + PAGE_MAY_BE_OPEN_MS),
+  );
 
 async function place(tx: Tx, draft: OrderRecord, paymentId: string, now: Date): Promise<void> {
   const to = applyAction(draft, "pay", "clock", now);
@@ -663,6 +675,7 @@ export function makeFollowPayments({
         const checkout = await tx.checkouts.get(id);
         if (checkout.status !== "open" || !checkout.paying || checkout.paying.since >= before) return 0;
         await tx.checkouts.setPayment(id, { paying: null });
+        if (paymentId) await sayItLater(tx, id, clock.now());
         return 1;
       });
     });

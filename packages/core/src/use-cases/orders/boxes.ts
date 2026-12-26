@@ -1,9 +1,10 @@
 import { labelBought } from "../../books/entries";
 import { mayChooseFrom } from "../../orders/arrival";
+import { type BoxMeans, whatItMeans } from "../../orders/box-news";
 import { choiceOptions } from "../../orders/choices";
 import type { BoxNews, ShippingLabels } from "../../ports/shipping-labels";
 import type { UnitOfWork } from "../../ports/unit-of-work";
-import { boxOf } from "../../pricing/parcel";
+import { type BoxSize, boxOf, boxSize, type OwnBox, sizeFor, USUAL_BOXES } from "../../pricing/parcel";
 import type { Clock } from "../../shared/clock";
 import { localTime } from "../../shared/local-time";
 import { type Cents, cents } from "../../shared/money";
@@ -12,7 +13,7 @@ import { Refused } from "../../shared/refused";
 import { SYSTEM } from "../../shared/who";
 import { addressOf } from "../menu";
 import { oneByOne } from "../one-by-one";
-import type { Tx } from "../tx";
+import type { OrderRecord, Tx } from "../tx";
 import { askCustomer } from "./clock";
 import { aboutLabel, giveLabelBack } from "./label-back";
 import { may } from "./may";
@@ -41,7 +42,9 @@ export interface BoxRecord {
     | "returned"
     | "cancelled";
   readonly grams: number;
+  readonly size: BoxSize;
   readonly paidBy: "customer" | "roastery" | "platform";
+  /** Their number for this box. It is there before the label is bought. */
   readonly labelRef: string | null;
   readonly tracking: string | null;
   readonly expectedOn: PlainDate | null;
@@ -51,16 +54,18 @@ export interface BoxRecord {
 
 /**
  * "Print 3 labels" (Web 7.12). The rows come first, so two taps never buy two labels, and when the label service is
- * silent we know what to ask for again. `grams`: the shop weighed the box.
+ * silent we know what to ask for again. `grams`: the shop weighed the box. `measured`: the boxes it takes, if it typed something.
  */
 export const makePrintLabels =
   ({ unit, clock }: Omit<BoxDeps, "labels">) =>
   (
     m: Member,
     boxes: readonly { readonly number: string; readonly grams: number | null }[],
+    measured: readonly OwnBox[] = [],
   ): Promise<{ readonly boxIds: readonly string[] }> =>
     unit.run({ kind: "user", userId: m.userId }, async (tx) => {
       const now = clock.now();
+      const own = await ownBoxes(tx, m, measured, now);
       const ids: string[] = [];
       for (const { number, grams } of boxes) {
         const order = await orderAt(tx, m, number);
@@ -79,9 +84,11 @@ export const makePrintLabels =
           continue;
         }
         const paid = await postageLeftFor(tx, order.id);
+        const weight = grams ?? boxOf(order.items).grams;
         const { id } = await tx.boxes.add({
           orderId: order.id,
-          grams: grams ?? boxOf(order.items).grams,
+          grams: weight,
+          size: sizeFor(own, weight),
           paidBy: paid > 0 ? "customer" : (order.labelOn ?? order.newBag?.on ?? "roastery"),
           at: now,
         });
@@ -91,11 +98,45 @@ export const makePrintLabels =
       return { boxIds: ids };
     });
 
+/** The boxes of this shop. What it types now stays for the next time, and what such a box costs is asked again. */
+async function ownBoxes(
+  tx: Tx,
+  m: Member,
+  measured: readonly OwnBox[],
+  now: Date,
+): Promise<readonly OwnBox[]> {
+  for (const { upToGrams, length, width, height } of measured) {
+    const size = boxSize([length, width, height]);
+    if (!size || !USUAL_BOXES.some((b) => b.upToGrams === upToGrams)) {
+      throw new Refused("invalid_request", { field: "size", upToGrams });
+    }
+    await tx.boxes.keepSize({ shopId: m.shopId, box: { upToGrams, ...size }, by: m.userId, at: now });
+  }
+  if (measured.length > 0) await tx.outbox.add({ kind: "postage", about: { shopId: m.shopId } });
+  return tx.boxes.sizesOf(m.shopId);
+}
+
 /** What the customer has paid for the next label of this order. */
 const postageLeftFor = async (tx: Tx, orderId: string): Promise<Cents> =>
   (await tx.boxes.postageLeft([orderId])).get(orderId) ?? cents(0);
 
-/** The worker's part. If the service is silent, the row stays "buying" and it is asked again with the same key. */
+/** The price of a label, on whoever pays it. */
+async function bookLabel(
+  tx: Tx,
+  order: OrderRecord,
+  box: Pick<BoxRecord, "id" | "paidBy">,
+  price: Cents,
+  now: Date,
+): Promise<void> {
+  const paidByCustomer = box.paidBy === "customer" ? await postageLeftFor(tx, order.id) : cents(0);
+  const restIsOn = box.paidBy === "roastery" ? "roastery" : "platform";
+  await tx.books.write(labelBought({ price, paidByCustomer, restIsOn }), aboutLabel(order, box.id, now));
+}
+
+/**
+ * The worker's part. First the service hears about the box, and we keep its number. Only then the label is bought, by that number: if the
+ * line breaks in between, the next try asks for the same one, and nobody buys two.
+ */
 export const makeBuyLabel =
   ({ unit, clock, labels }: BoxDeps) =>
   async (boxId: string): Promise<void> => {
@@ -103,17 +144,22 @@ export const makeBuyLabel =
       const b = await tx.boxes.get(boxId);
       return { box: b, order: await tx.orders.get({ id: b.orderId }) };
     });
+    // It was called off while we asked for it, and then our program stopped. Whether it is paid only they know.
+    if (box.status === "cancelled" && box.labelRef && !box.tracking) return labels.cancel(box.labelRef);
     if (box.status !== "buying" || !order.shipTo) return;
-    const label = await labels.buy({
-      key: box.id,
-      from: addressOf(order.shop),
-      to: order.shipTo,
-      grams: box.grams,
-      reference: order.number,
-    });
+    let ref = box.labelRef;
+    if (!ref) {
+      const theirs = await labels.prepare({
+        from: addressOf(order.shop),
+        to: order.shipTo,
+        parcel: { grams: box.grams, size: box.size },
+        reference: order.number,
+      });
+      ref = await unit.run(SYSTEM, (tx) => tx.boxes.prepared(box.id, theirs));
+    }
+    const label = await labels.buy(ref);
     await unit.run(SYSTEM, async (tx) => {
       const now = clock.now();
-      const paidByCustomer = await postageLeftFor(tx, order.id);
       if (!(await tx.boxes.bought(box.id, label, now))) {
         // Nobody wants it any more. It was called off while the service was asked.
         const is = await tx.boxes.get(box.id);
@@ -121,14 +167,7 @@ export const makeBuyLabel =
         return;
       }
       await tx.orders.note(order.id, "label_printed", now, system);
-      await tx.books.write(
-        labelBought({
-          price: label.price,
-          paidByCustomer: box.paidBy === "customer" ? paidByCustomer : cents(0),
-          restIsOn: box.paidBy === "roastery" ? "roastery" : "platform",
-        }),
-        aboutLabel(order, box.id, now),
-      );
+      await bookLabel(tx, order, box, label.price, now);
     });
   };
 
@@ -157,20 +196,32 @@ export const makeBoxNews =
     unit.run(SYSTEM, async (tx) => {
       if (!(await tx.once(`box:${news.eventId}`))) return;
       const box = await tx.boxes.byTracking(news.trackingNumber);
-      if (!box) return;
+      // At its end nothing new comes. A box that came back is with the shop, and another label may be on it by now.
+      if (!box || box.status === "delivered" || box.status === "returned") return;
       const now = clock.now();
       const order = await tx.orders.get({ id: box.orderId });
       const mail = (email: string, about: Record<string, string> = {}) =>
         tx.outbox.add({ kind: "email", email, about: { orderId: order.id, boxId: box.id, ...about } });
-      await tx.boxes.heard(box.id, news);
+      const means = whatItMeans(
+        news,
+        { isReturning: box.status === "returning", expectedOn: box.expectedOn },
+        {
+          promisedUntil: order.arrives?.until ?? null,
+          from: order.shop.postalCode,
+          to: order.shipTo?.postalCode ?? null,
+        },
+      );
+      if (box.status === "cancelled" && !(await wentAllTheSame(tx, order, box, means, now))) return;
+      await tx.boxes.heard(box.id, means, news);
+      await tx.boxes.heardOf(box.id, now);
 
       // The money went back while the box was in a mailbox, or they pick it up by now. It travels all the same, so the history says where it
       // is, and nothing else happens.
       if (order.status === "cancelled" || order.status === "refunded" || order.fulfillment === "pickup") {
         const event =
-          news.kind === "delivered" || news.kind === "returned"
-            ? news.kind
-            : news.kind !== "other" && box.scannedAt === null
+          means === "delivered" || means === "returned"
+            ? means
+            : means !== "other" && box.scannedAt === null
               ? "shipped"
               : null;
         if (event) await tx.orders.note(order.id, event, news.at, system);
@@ -188,16 +239,17 @@ export const makeBoxNews =
         if (order.gift?.answeredBy === "friend") await mail("gift_shipped");
       };
 
-      switch (news.kind) {
-        case "scanned":
+      switch (means) {
         case "moving":
           await scanned();
           return;
         case "late": {
           await scanned();
-          if (news.expectedOn && order.arrives && news.expectedOn > order.arrives.until) {
-            await tx.orders.note(order.id, "late", now, system, news.expectedOn);
-            await mail("box_late", { on: news.expectedOn });
+          // Every scan names the new day again. We say it once.
+          const day = news.expectedOn ?? box.expectedOn;
+          if (day && (await tx.once(`box_late:${box.id}:${day}`))) {
+            await tx.orders.note(order.id, "late", now, system, day);
+            await mail("box_late", { on: day });
           }
           return;
         }
@@ -218,6 +270,8 @@ export const makeBoxNews =
           return;
         }
         case "returning": {
+          // Each scan on the way back says it again. They were asked, and may have answered by now.
+          if (box.status === "returning") return;
           await scanned();
           const again = await tx.orders.get({ id: order.id });
           if (again.status !== "shipped" || (await tx.choices.openOf(order.id))) return;
@@ -247,6 +301,48 @@ export const makeBoxNews =
           return;
       }
     });
+
+/** So long a box may be silent before we ask how it stands. */
+const SILENT_HOURS = 24;
+/** If nobody has answered for so long, it is the service that sleeps, and no box counts as late (FLOWS.md, part 6). */
+const UNKNOWN_HOURS = 48;
+
+/** The mail tells us by itself. What did not reach us we ask for: each box that was silent for a day, once a day. */
+export const makeAskAboutSilentBoxes = (deps: BoxDeps) => {
+  const { unit, clock, labels } = deps;
+  const heard = makeBoxNews(deps);
+  return async (): Promise<number> => {
+    const now = clock.now();
+    const since = new Date(now.getTime() - SILENT_HOURS * 3_600_000);
+    const silent = await unit.run(SYSTEM, (tx) => tx.boxes.silentSince(since));
+    return oneByOne(silent, async ({ id, ref }) => {
+      const news = await labels.look(ref);
+      await unit.run(SYSTEM, (tx) => tx.boxes.heardOf(id, now));
+      if (!news) return 0;
+      await heard(news);
+      return 1;
+    });
+  };
+};
+
+/**
+ * A label was called off, and the box went with it all the same. Then this one counts, its price too, and one that was printed instead goes
+ * back. False: nothing has moved, or the other one is on its way.
+ */
+async function wentAllTheSame(
+  tx: Tx,
+  order: OrderRecord,
+  box: BoxRecord,
+  means: BoxMeans,
+  now: Date,
+): Promise<boolean> {
+  if (means === "other") return false;
+  const other = await tx.boxes.openOf(order.id);
+  if (other && !(await giveLabelBack(tx, order, system, now))) return false;
+  await tx.boxes.countAgain(box.id);
+  await bookLabel(tx, order, box, box.postage, now);
+  return true;
+}
 
 /** The box is at the shop again. What the customer chose on the way happens now. Otherwise they have two more days. */
 async function goOnAfterReturn(tx: Tx, orderId: string, now: Date): Promise<void> {
@@ -282,7 +378,8 @@ export const makeAskAboutLateBoxes =
   ({ unit, clock }: Omit<BoxDeps, "labels">) =>
   async (): Promise<number> => {
     const now = clock.now();
-    const moving = await unit.run(SYSTEM, (tx) => tx.boxes.onTheWay());
+    const known = new Date(now.getTime() - UNKNOWN_HOURS * 3_600_000);
+    const moving = await unit.run(SYSTEM, (tx) => tx.boxes.onTheWay(known));
     return oneByOne(moving, (orderId) =>
       unit.run(SYSTEM, async (tx) => {
         const order = await tx.orders.get({ id: orderId });

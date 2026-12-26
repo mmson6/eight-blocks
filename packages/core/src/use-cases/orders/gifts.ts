@@ -7,6 +7,7 @@ import { NotFound, Refused } from "../../shared/refused";
 import { SYSTEM, type Who } from "../../shared/who";
 import { oneByOne } from "../one-by-one";
 import type { By, CheckoutRecord, OrderRecord, Tx } from "../tx";
+import { lookLater } from "./address-later";
 import { plainAddress, refuseUnclear } from "./customer";
 import { may } from "./may";
 import { endWithMoneyBack } from "./money-back";
@@ -195,7 +196,7 @@ export function makeGifts({
       const region = wish.address.region.toUpperCase();
       if (!shop.market.shipsTo.includes(region))
         throw new Refused("does_not_ship_there", { region, shipsTo: shop.market.shipsTo });
-      await refuseUnclear(labels, wish.address);
+      const nobodyLooked = await refuseUnclear(labels, wish.address);
 
       await unit.run(SYSTEM, async (tx) => {
         const now = clock.now();
@@ -226,6 +227,7 @@ export function makeGifts({
           },
         });
         await tx.gifts.answered(order.id, { by: "friend", to: name, at: now });
+        if (nobodyLooked) await lookLater(tx, { orderId: order.id }, now);
         if (isFirst)
           await tx.outbox.add({
             kind: "email",

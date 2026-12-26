@@ -129,10 +129,11 @@ describe.skipIf(!adminUrl)("a label that nobody uses", () => {
     await stage.app.boxNews({
       eventId: "evt_late",
       trackingNumber: labels()[0]?.trackingNumber ?? "",
-      kind: "scanned",
+      kind: "moving",
       at: stage.outside.clock.now(),
       expectedOn: null,
       note: null,
+      postalCode: null,
     });
     expect((await one.browser.call(getOrder, { params: { number: one.number } })).status).toBe("placed");
     const { history } = await ana.call(getShopOrder, { params: { shop, number: one.number } });

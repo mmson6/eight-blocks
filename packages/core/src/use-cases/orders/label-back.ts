@@ -20,7 +20,7 @@ export async function giveLabelBack(tx: Tx, order: OrderRecord, by: By, now: Dat
   if (!(await tx.boxes.cancelled(open.id))) return false;
   await tx.orders.note(order.id, "label_cancelled", now, by);
   // While it is being bought, the worker finds the row cancelled and gives it back itself.
-  if (!open.labelRef) return true;
+  if (open.status === "buying" || !open.labelRef) return true;
   for (const written of await tx.books.entries({ ref: open.id, kinds: ["label"] }))
     await tx.books.write(reversed(written, "label_cancelled"), aboutLabel(order, open.id, now));
   await tx.outbox.add({ kind: "label_back", about: { ref: open.labelRef } });

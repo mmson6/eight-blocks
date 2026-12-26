@@ -8,7 +8,7 @@ import { cardName, inMail, oneOrder, toCustomer, wentBack } from "./order-mails"
 // Coffee for somebody else (Web 12.9, 12.12, 5.53).
 
 /** The page of the friend. The link is signed and names no person. Another letter ends it. */
-const friendUrl = ({ secrets, config }: MailContext, order: OrderForMail): string =>
+export const friendUrl = ({ secrets, config }: MailContext, order: OrderForMail): string =>
   `${config.webUrl}/gift/${secrets.sign(giftWord(order.id, order.gift?.asked?.letter ?? 0))}`;
 
 const giftAsk: WriteMail = async (context, about) => {
