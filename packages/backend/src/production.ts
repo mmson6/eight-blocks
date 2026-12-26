@@ -12,6 +12,9 @@ import {
   makeResendMailbox,
   makeSecrets,
   makeSheets,
+  makeShopify,
+  makeSquare,
+  makeStripeBank,
   makeStripeCards,
   makeStripePayments,
   makeStripePayouts,
@@ -62,6 +65,11 @@ export function productionOutside(config: Config): Outside {
     letterBox: config.resendWebhook
       ? makeResendLetters({ key: resend, webhook: config.resendWebhook })
       : noLetters,
+    salesSystems: {
+      shopify: makeShopify(config.shopify, systemClock),
+      square: makeSquare(config.square, systemClock),
+    },
+    bankFeed: makeStripeBank(config.bankAccounts ? stripe : null, systemClock),
     phone: makePhoneCaller(config.twilio),
     webPages: makeWebPages(),
     signInPlugins: undefined,

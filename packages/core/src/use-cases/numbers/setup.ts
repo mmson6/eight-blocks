@@ -4,6 +4,7 @@ import { OWN_PLACES, type OwnPlace } from "../../business/facts";
 import { shopCostsFor } from "../../business/kept";
 import { type Cents, cents } from "../../shared/money";
 import { addDays, type PlainDate } from "../../shared/plain-date";
+import { type ConnectedNow, connectionsOf } from "./connected-pages";
 import type { ExpenseRow } from "./desk";
 import { isShopCost, type OpenNumbers, regularNow } from "./open";
 
@@ -134,8 +135,9 @@ const howAt = (at: OpenNumbers, place: OwnPlace, from: PlainDate, until: PlainDa
 };
 
 /** A week in a few numbers (Web 18.4 and 18.8). */
-export function weekToType(at: OpenNumbers, monday: PlainDate = at.book.lastWeek) {
+export async function weekToType(at: OpenNumbers, monday: PlainDate = at.book.lastWeek) {
   const { book, desk, today } = at;
+  const connected = await connectionsOf(at);
   const until = addDays(monday, 6);
   const before = addDays(monday, -7);
   const n = book.week(monday);
@@ -161,6 +163,7 @@ export function weekToType(at: OpenNumbers, monday: PlainDate = at.book.lastWeek
         before: previous.places.find((p) => p.place === place && p.how !== "missing")?.sales ?? null,
         usual: usual.get(place) ?? null,
         sendsFiles: desk.files.some((f) => f.kind === "sales" && f.place === place),
+        ...connectedAt(connected, place),
       };
     }).sort((a, b) => ORDER.indexOf(a.place) - ORDER.indexOf(b.place)),
     here: n.places.find((p) => p.place === "hereabouts")?.sales ?? cents(0),
@@ -182,6 +185,15 @@ export function weekToType(at: OpenNumbers, monday: PlainDate = at.book.lastWeek
     shop: cents(n.shop + n.oneOffs),
   };
 }
+/** What hands in the numbers of this place by itself, and the orders in it that wait for a word. */
+const connectedAt = (all: readonly ConnectedNow[], place: OwnPlace) => {
+  const c = all.find((x) => x.places.some((p) => p === place));
+  const w = c?.waits.find((x) => x.place === place);
+  return {
+    connected: c?.source === "shopify" || c?.source === "square" ? c.source : null,
+    waits: w?.fileId ? { fileId: w.fileId, count: w.count } : null,
+  };
+};
 const ORDER: readonly OwnPlace[] = ["counter", "website", "wholesale"];
 
 /** The average of the last four weeks that a place has a number for. Null: fewer than three. */
@@ -209,6 +221,7 @@ const withoutReceipt = (list: readonly ExpenseRow[], today: PlainDate): number =
 /** Where the numbers come from (Web 18.6). */
 export async function connectPage(at: OpenNumbers) {
   const { book, desk, today, tx, shop } = at;
+  const connected = await connectionsOf(at);
   const { rates, wholesale } = book.facts;
   const lastOf = (place: OwnPlace): PlainDate | null => {
     const days = [
@@ -227,11 +240,13 @@ export async function connectPage(at: OpenNumbers) {
       /** The day we heard about it, and the last day it covers. */
       on: (isFile ? file?.on : typed?.on) ?? null,
       until: lastOf(place),
+      ...connectedAt(connected, place),
     };
   });
   const letIn = await tx.numbers.letIn(shop.id);
   return {
     places: rows,
+    connected,
     sellsHere: book.sellsAt("hereabouts"),
     costs: {
       on: desk.expenses.find((e) => e.paidOn <= today)?.paidOn ?? null,

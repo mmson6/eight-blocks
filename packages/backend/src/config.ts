@@ -46,6 +46,14 @@ export const Env = z.object({
   TWILIO_ACCOUNT_SID: text,
   TWILIO_AUTH_TOKEN: text,
   TWILIO_FROM: text,
+  /** The apps of ours at Shopify and Square, through which a shop hands in its own orders. */
+  SHOPIFY_CLIENT_ID: text,
+  SHOPIFY_CLIENT_SECRET: text,
+  SQUARE_APP_ID: text,
+  SQUARE_APP_SECRET: text,
+  SQUARE_SANDBOX: z.enum(["yes", "no"]).default("no"),
+  /** "yes" once Stripe lets us look at bank accounts (Financial Connections). */
+  BANK_ACCOUNTS: z.enum(["yes", "no"]).default("no"),
   GOOGLE_CLIENT_ID: text,
   GOOGLE_CLIENT_SECRET: text,
   APPLE_CLIENT_ID: text,
@@ -91,6 +99,14 @@ export interface Config {
   readonly claude: { readonly key: string; readonly model: string } | null;
   /** Without it, nobody can prove a page with a call (Web 6.16). */
   readonly twilio: { readonly account: string; readonly token: string; readonly from: string } | null;
+  /** Without them a shop brings its own orders as a file (Web 18.6). */
+  readonly shopify: { readonly clientId: string; readonly clientSecret: string } | null;
+  readonly square: {
+    readonly appId: string;
+    readonly appSecret: string;
+    readonly isSandbox: boolean;
+  } | null;
+  readonly bankAccounts: boolean;
   readonly google: { readonly clientId: string; readonly clientSecret: string } | null;
   readonly apple: { readonly clientId: string; readonly clientSecret: string } | null;
 }
@@ -163,6 +179,13 @@ export function loadConfig(source: NodeJS.ProcessEnv = process.env): Config {
       env.TWILIO_ACCOUNT_SID && env.TWILIO_AUTH_TOKEN && env.TWILIO_FROM
         ? { account: env.TWILIO_ACCOUNT_SID, token: env.TWILIO_AUTH_TOKEN, from: env.TWILIO_FROM }
         : null,
+    shopify: both(env.SHOPIFY_CLIENT_ID, env.SHOPIFY_CLIENT_SECRET, oauth),
+    square: both(env.SQUARE_APP_ID, env.SQUARE_APP_SECRET, (appId, appSecret) => ({
+      appId,
+      appSecret,
+      isSandbox: env.SQUARE_SANDBOX === "yes",
+    })),
+    bankAccounts: env.BANK_ACCOUNTS === "yes",
     google: both(env.GOOGLE_CLIENT_ID, env.GOOGLE_CLIENT_SECRET, oauth),
     apple: both(env.APPLE_CLIENT_ID, env.APPLE_CLIENT_SECRET, oauth),
   };

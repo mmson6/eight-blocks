@@ -23,6 +23,7 @@ export const OUR_PATHS = [
   "claims",
   "coffee",
   "coffees",
+  "connected",
   "contact",
   "events",
   "faq",

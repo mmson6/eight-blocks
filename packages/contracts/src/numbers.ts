@@ -1091,7 +1091,11 @@ export const getSources = endpoint({
   door: "numbers",
   what: "Where the numbers come from, and what a sale costs at each place.",
   params: shop,
-  answer: ConnectPage.extend({ costsAddress: z.string().nullable() }),
+  answer: ConnectPage.extend({
+    costsAddress: z.string().nullable(),
+    /** Which of them can be connected at all by now. */
+    canConnect: z.object({ shopify: z.boolean(), square: z.boolean(), bank: z.boolean() }),
+  }),
 });
 export const saveRates = endpoint({
   id: "saveRates",

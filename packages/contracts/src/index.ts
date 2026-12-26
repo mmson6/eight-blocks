@@ -6,6 +6,7 @@ import { z } from "zod";
 export * from "./account";
 export * from "./buying";
 export * from "./common";
+export * from "./connections";
 export * from "./endpoint";
 export * from "./errors";
 export * from "./friends";

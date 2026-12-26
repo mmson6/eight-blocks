@@ -12,6 +12,7 @@ import { catalogStore } from "./stores/catalog";
 import { checkoutStore } from "./stores/checkouts";
 import { choiceStore } from "./stores/choices";
 import { claimStore } from "./stores/claims";
+import { connectionStore } from "./stores/connections";
 import { dayStore } from "./stores/days";
 import { giftStore } from "./stores/gifts";
 import { guestStore } from "./stores/guests";
@@ -131,6 +132,7 @@ export function makeTx(trx: Scoped, who: Who, clock: Clock, secrets: Secrets): T
     setups: setupStore(trx, who, now),
     notices: noticeStore(trx, who, now),
     numbers: numberStore(trx, who, now),
+    connections: connectionStore(trx, who),
     ourLog: ourLogStore(trx),
     ourStaff: ourStaffStore(trx),
     ourCustomers: ourCustomerStore(trx),

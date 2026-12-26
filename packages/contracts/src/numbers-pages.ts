@@ -1575,6 +1575,8 @@ export const CostsPage = z.object({
     }),
   ),
   withoutReceipt: z.number(),
+  /** Payments from the bank that nobody has explained yet. */
+  bankWaits: z.number(),
   waiting: z.array(
     z.object({
       id: z.string(),
@@ -1966,6 +1968,11 @@ export const ShopCostsPage = z.object({
 });
 export type ShopCostsPage = z.infer<typeof ShopCostsPage>;
 
+/** What hands in the numbers of a place by itself, and the orders in it that wait for a word. */
+const HandedIn = {
+  connected: z.enum(["shopify", "square"]).nullable(),
+  waits: z.object({ fileId: z.string(), count: z.number() }).nullable(),
+};
 export const WeekToType = z.object({
   from: Day,
   until: Day,
@@ -1981,6 +1988,7 @@ export const WeekToType = z.object({
       before: Cents.nullable(),
       usual: Cents.nullable(),
       sendsFiles: z.boolean(),
+      ...HandedIn,
     }),
   ),
   here: Cents,
@@ -2008,6 +2016,27 @@ export const WeekToType = z.object({
 });
 export type WeekToType = z.infer<typeof WeekToType>;
 
+/** A shop system, a register or a bank that hands in its numbers by itself. */
+export const SourceNow = z.object({
+  id: z.string(),
+  source: z.enum(["shopify", "square", "bank"]),
+  name: z.string(),
+  places: z.array(z.enum(["counter", "website"])),
+  startsOn: Day,
+  /** When it answered last. Null: the first reading is not through yet. */
+  lastAt: z.iso.datetime().nullable(),
+  trouble: z.object({ why: z.enum(["silent", "signed_out", "left"]), since: z.iso.datetime() }).nullable(),
+  /** Orders or payments that need a word of the owner. A bank has no place and no file. */
+  waits: z.array(
+    z.object({
+      place: z.enum(["counter", "website"]).nullable(),
+      fileId: z.string().nullable(),
+      count: z.number(),
+    }),
+  ),
+});
+export type SourceNow = z.infer<typeof SourceNow>;
+
 export const ConnectPage = z.object({
   places: z.array(
     z.object({
@@ -2016,8 +2045,10 @@ export const ConnectPage = z.object({
       /** The day we heard about it, and the last day it covers. */
       on: Day.nullable(),
       until: Day.nullable(),
+      ...HandedIn,
     }),
   ),
+  connected: z.array(SourceNow),
   sellsHere: z.boolean(),
   costs: z.object({
     on: Day.nullable(),
@@ -2059,6 +2090,8 @@ export const AlertsAbout = z.object({
 });
 export type AlertsAbout = z.infer<typeof AlertsAbout>;
 
+/** It came from a connected store, by itself. `isFirst`: then the owner looks once at how we read it. */
+const FromStore = z.object({ isFirst: z.boolean() }).nullable();
 export const FilePage = z.union([
   z.object({
     look: z.null(),
@@ -2070,6 +2103,7 @@ export const FilePage = z.union([
     on: Day,
     done: z.boolean(),
     brought: z.number(),
+    connected: FromStore,
   }),
   z.object({
     look: z.object({
@@ -2103,6 +2137,7 @@ export const FilePage = z.union([
       names: z.array(
         z.object({
           key: z.string(),
+          name: z.string(),
           means: z.union([
             z.object({
               as: z.literal("coffee"),
@@ -2142,6 +2177,7 @@ export const FilePage = z.union([
     on: Day,
     done: z.boolean(),
     brought: z.number(),
+    connected: FromStore,
   }),
 ]);
 export type FilePage = z.infer<typeof FilePage>;

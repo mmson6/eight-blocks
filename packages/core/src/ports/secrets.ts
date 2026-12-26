@@ -10,4 +10,8 @@ export interface Secrets {
   sign(text: string): string;
   /** null: we did not write this. */
   readSigned(signed: string): string | null;
+  /** Closed, so that a copy of the database opens nothing: for keys to somebody else's computer. */
+  seal(text: string): string;
+  /** null: it was closed with another key, or somebody has changed it. */
+  unseal(sealed: string): string | null;
 }

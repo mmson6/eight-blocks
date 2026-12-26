@@ -142,6 +142,12 @@ export class FakeSecrets implements Secrets {
   readSigned(signed: string) {
     return signed.startsWith("signed:") ? decodeURIComponent(signed.slice(7)) : null;
   }
+  seal(text: string) {
+    return `sealed:${encodeURIComponent(text)}`;
+  }
+  unseal(sealed: string) {
+    return sealed.startsWith("sealed:") ? decodeURIComponent(sealed.slice(7)) : null;
+  }
 }
 
 /** Files in memory. A private one opens at an address that says so, and never at the public one. */

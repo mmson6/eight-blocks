@@ -82,8 +82,11 @@ test("the first page knows what somebody likes, and when a bag runs out", async 
   ).toBeVisible();
   // Nothing answered is nothing remembered.
   await page.getByRole("link", { name: "Change my answers" }).click();
+  await expect(title(page)).toHaveText("How do you make coffee?");
   await press(page, "Skip");
+  await expect(title(page)).toHaveText("What do you like in a cup?");
   await press(page, "Skip");
+  await expect(title(page)).toHaveText("How long does a bag last you?");
   await press(page, "Skip");
   await expect(title(page)).toHaveText("Coffee in Chicagoland");
   await page.goto("/account");

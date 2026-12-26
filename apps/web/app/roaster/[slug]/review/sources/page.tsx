@@ -1,10 +1,11 @@
 import { type ConnectPage, getSources, type OwnPlace } from "@hereabouts/contracts";
-import { ButtonLink, Icon, Line, Lines, Muted, P, Stack, State, Table, Title } from "@hereabouts/ui";
+import { ButtonLink, Icon, Muted, Note, P, Stack, State, Table, Title } from "@hereabouts/ui";
 import * as w from "@hereabouts/words";
 import type { Metadata } from "next";
 import type { ReactNode } from "react";
 import { ShopPage } from "../../../../../src/frames/shop";
-import { LetUsLook, RatesForm, TellMeWhen } from "../../../../../src/numbers/sources-forms";
+import { Connected } from "../../../../../src/numbers/connected";
+import { LetUsLook, RatesForm } from "../../../../../src/numbers/sources-forms";
 import { paths } from "../../../../../src/paths";
 import { askForPage } from "../../../../../src/server/api";
 import { leads, only, type ShopParams, seesMoney, workFor } from "../../../../../src/server/work";
@@ -16,16 +17,6 @@ const BRINGS: Readonly<Record<OwnPlace, readonly [name: string, brings: string]>
   counter: ["Counter", "The file from your register, or just its total"],
   wholesale: ["Wholesale", "What went out, paid or not"],
 };
-const SOON = [
-  ["shopify", "Shopify", "Orders come in by themselves, every hour"],
-  ["square", "Square", "Counter sales, hour by hour"],
-  [
-    "bank",
-    "Your bank",
-    "Costs find themselves, and you only say what they were for. We can look, never move money.",
-  ],
-] as const;
-
 interface Source {
   readonly name: string;
   readonly brings: string;
@@ -55,11 +46,24 @@ function sourcesOf(p: ConnectPage, shop: string, changes: boolean): Source[] {
       : []),
     ...p.places.map((x): Source => {
       const [name, brings] = BRINGS[x.place];
+      const until = x.until ? `Until ${w.day(x.until)}` : "";
+      if (x.connected)
+        return {
+          name,
+          brings: `Orders from ${w.SOURCE_NAMES[x.connected]}, by themselves`,
+          now: x.waits ? (
+            <State tone="look">{w.count(x.waits.count, "order")} to look at</State>
+          ) : (
+            <State tone="good">Live</State>
+          ),
+          last: until,
+          action: x.waits ? button(paths.shop(shop, `review/files/${x.waits.fileId}`), "Look", name) : null,
+        };
       return {
         name,
         brings,
         now: <State>{x.how === "file" ? "File" : x.how === "typed" ? "Typed" : "Nothing yet"}</State>,
-        last: x.until ? `Until ${w.day(x.until)}` : "",
+        last: until,
         action:
           x.place === "wholesale" || x.how === "typed"
             ? button(paths.shop(shop, "review/week"), "Type it", name)
@@ -95,12 +99,37 @@ function sourcesOf(p: ConnectPage, shop: string, changes: boolean): Source[] {
 }
 
 /** Where the numbers come from, and what a sale costs at each place (Web 18.6). */
-export default async function Page({ params }: ShopParams) {
+export default async function Page({
+  params,
+  searchParams,
+}: ShopParams & {
+  readonly searchParams: Promise<{ connected?: string; connect?: string; store?: string }>;
+}) {
   const { slug } = await params;
+  const { connected, connect, store } = await searchParams;
   const work = await workFor(slug, "review/sources");
   only(seesMoney(work));
-  const p = await askForPage(getSources, { params: { shop: slug } }, paths.shop(slug, "review/sources"));
+  const p = await askForPage(
+    getSources,
+    { params: { shop: slug } },
+    paths.shop(slug, "review/sources", { connected, connect, store }),
+  );
+  const fresh = p.connected.find((x) => x.source === connected);
   const changes = leads(work);
+  // Once somebody can connect something, that is the shortest way. Until then it is news of what comes.
+  const canAny = Object.values(p.canConnect).some(Boolean) || p.connected.length > 0;
+  const byThemselves = (
+    <Connected
+      shop={slug}
+      can={p.canConnect}
+      sources={p.connected}
+      wants={p.wants}
+      changes={changes}
+      timeZone={work.timeZone}
+      today={work.today}
+      first={connect === "shopify" && store ? { source: connect, store } : null}
+    />
+  );
   return (
     <ShopPage
       work={work}
@@ -124,6 +153,17 @@ export default async function Page({ params }: ShopParams) {
       }
     >
       <Stack gap={[40, 60]}>
+        {fresh && !fresh.trouble ? (
+          <Note icon="check" title={`${w.SOURCE_NAMES[fresh.source]} is connected`}>
+            <span>
+              {fresh.lastAt === null
+                ? "We are reading what is there. Then you look once at how we read it, and the rest comes in by itself."
+                : fresh.waits.length > 0
+                  ? "Look once at how we read it. From then on everything comes in by itself."
+                  : "From now on everything comes in by itself, every hour."}
+            </span>
+          </Note>
+        ) : null}
         <Table
           caption="Where your numbers come from"
           columns={[
@@ -149,6 +189,7 @@ export default async function Page({ params }: ShopParams) {
             },
           }))}
         />
+        {canAny ? byThemselves : null}
         <Stack gap={[8, 12]} as="section">
           <Title>One number, or the file?</Title>
           <Table
@@ -188,21 +229,7 @@ export default async function Page({ params }: ShopParams) {
             <RatesForm shop={slug} rates={p.rates} wholesale={p.wholesale} />
           </Stack>
         ) : null}
-        <Stack gap={[6, 10]} as="section">
-          <Title>Soon without typing</Title>
-          <Muted size={16}>
-            We build these after the launch. Until then a file or two minutes on Monday do the same job.
-          </Muted>
-          <Lines className="rows--lined" label="Soon without typing">
-            {SOON.map(([feature, name, text]) => (
-              <Line key={feature} title={name} sub={text}>
-                {changes ? (
-                  <TellMeWhen shop={slug} feature={feature} name={name} asked={p.wants.includes(feature)} />
-                ) : null}
-              </Line>
-            ))}
-          </Lines>
-        </Stack>
+        {canAny ? null : byThemselves}
         {work.role === "owner" ? (
           <Stack gap={[6, 10]} as="section">
             <Title>Stuck?</Title>

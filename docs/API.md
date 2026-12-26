@@ -59,6 +59,7 @@ Every other answer has the shape `{ error: { code, message } }`. The codes stand
 | `POST /checkouts/{id}/confirm` | Checks card and address for the discount again, then hands over to Stripe | 2.4, 2.11 | 4.18, 4.28, 4.16, 4.17 |
 | `GET /checkouts/{id}` | What happened to this payment | 2.12, 2.7 | 4.29, 4.21, 4.22 |
 | `POST /checkouts/{id}/email` | The receipt goes out again. If a guest typed the wrong address, to the right one, and the first link stops | 2.7, 3.5 | 4.22 |
+| `POST /webhooks/shopify` | What the law gives to customers of a connected store: one asks what is known, one wants to be forgotten, or the whole store does |  |  |
 | `POST /webhooks/stripe` | Paid, failed, refunded, a refund that came back, disputed. The only place that marks a checkout or later postage paid. The same event twice, or in another order, changes nothing (FLOWS.md, part 2) |  |  |
 
 ## Orders: `/v1/shop`
@@ -173,6 +174,7 @@ Every other answer has the shape `{ error: { code, message } }`. The codes stand
 | `/wholesale-buyers`<br>`PUT /wholesale-buyers/{id}/taxed/{period}` | Who buys wholesale, who sells it on, whose resale certificate is here and how long it counts, and what went to an office (`wholesaleForTax`) | 17.5 |  |
 | `GET /tax/income`<br>`POST /tax/income/aside`<br>`GET /tax/years/{year}/folder` | Money put aside, and the folder for the accountant | 17.7, 17.8 |  |
 | `/sources, /sales-totals, POST /sales-files, PUT /sales-files/{id}/columns` | Where the numbers come from: typed, or a file. A typed total can be coffee, drinks and food, or goods. “We were closed” is a typed zero | 18.6, 18.8, 18.7, 18.11, 17.5 |  |
+| `POST, DELETE /connections`<br>`POST /v1/me/connections/{source}`<br>`POST /bank/window`, `GET, POST /bank`<br>`PUT /bank/payments/{id}` | Shopify, Square and the bank by themselves: the page of the other company, the way back from there, the window of the bank, and what a payment was for | 18.6, 17.9 |  |
 | `GET, PUT /places/{place}/rates`<br>`PUT /drinks` | What a sale costs at their own register and website (card fee, box, postage). What milk, cups and pastries take of each dollar | 18.6, 18.12 |  |
 | `/coffee-not-sold` | Bags nobody paid for: tastings, gifts, burnt, too old | 18.8, 18.11 |  |
 | `/alerts`<br>`POST, DELETE /support-access` | What to tell whom; letting us look for a day | 18.9, 9.4, 18.6 |  |

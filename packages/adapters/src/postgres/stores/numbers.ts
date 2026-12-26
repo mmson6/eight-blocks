@@ -1,9 +1,9 @@
 import {
-  addDays,
   ChangedMeanwhile,
   type CostKind,
   cents,
   type FileMemory,
+  type FileOrder,
   firstOfMonth,
   localTime,
   NotFound,
@@ -17,9 +17,11 @@ import { type Insertable, sql, type Updateable } from "kysely";
 import type { Scoped } from "../actor";
 import { asSystem } from "../roles";
 import type { DB } from "../schema";
+import { customersOf } from "./connections";
 import { readDesk, readNumbersShop, readPeople, readReaders, receiptOf } from "./numbers-desk";
 import { readFacts } from "./numbers-facts";
 import { mustWorkAt } from "./shops";
+import { cutOutTyped } from "./typed-days";
 
 function* inParts<T>(list: readonly T[], size: number): Generator<readonly T[]> {
   for (let i = 0; i < list.length; i += size) yield list.slice(i, i + size);
@@ -381,7 +383,7 @@ export function numberStore(trx: Scoped, who: Who, now: () => Date): Numbers {
 
     async total(shopId, t, by, at) {
       await mustWorkAt(trx, who, shopId, "manager");
-      await cutOut(shopId, t.place, t.what, t.from, t.until);
+      await cutOutTyped(trx, shopId, t.place, t.what, t.from, t.until);
       await trx
         .insertInto("sales_total")
         .values({
@@ -398,7 +400,7 @@ export function numberStore(trx: Scoped, who: Who, now: () => Date): Numbers {
     },
     async forgetTotals(shopId, place, what, from, until) {
       await mustWorkAt(trx, who, shopId, "manager");
-      await cutOut(shopId, place, what, from, until);
+      await cutOutTyped(trx, shopId, place, what, from, until);
     },
 
     async balance(shopId, on, amount, by) {
@@ -879,12 +881,17 @@ export function numberStore(trx: Scoped, who: Who, now: () => Date): Numbers {
           "f.sheet",
           "f.sent_at",
           "f.brought",
+          "f.connection_id",
           "r.timezone",
         ])
         .where("f.id", "=", id)
         .where("f.roastery_id", "=", shopId)
         .executeTakeFirst();
       if (!row) throw new NotFound("file");
+      const pulled =
+        row.connection_id && row.sheet
+          ? { connectionId: row.connection_id, orders: (row.sheet as { orders?: FileOrder[] }).orders ?? [] }
+          : null;
       return {
         id: row.id,
         kind: row.kind,
@@ -892,8 +899,9 @@ export function numberStore(trx: Scoped, who: Who, now: () => Date): Numbers {
         source: row.source,
         name: row.name,
         on: localTime(row.sent_at, row.timezone).day,
-        sheet: row.sheet as unknown as Sheet | null,
+        sheet: pulled ? { columns: [], rows: [] } : (row.sheet as unknown as Sheet | null),
         brought: row.brought,
+        pulled,
       };
     },
     async dropFile(shopId, id) {
@@ -956,31 +964,7 @@ export function numberStore(trx: Scoped, who: Who, now: () => Date): Numbers {
     },
     async bringOrders(shopId, fileId, place, orders, at) {
       await mustWorkAt(trx, who, shopId, "manager");
-      const people = new Map<string, string>();
-      const persons = new Map(orders.flatMap((o) => (o.person ? [[o.person.email, o.person] as const] : [])));
-      for (const some of inParts([...persons.values()], 1000)) {
-        const rows = await trx
-          .insertInto("own_customer")
-          .values(
-            some.map((p) => ({
-              roastery_id: shopId,
-              email: p.email,
-              name: p.name,
-              may_write: p.mayWrite,
-              created_at: at,
-            })),
-          )
-          .onConflict((c) =>
-            c.columns(["roastery_id", "email"]).doUpdateSet((e) => ({
-              name: sql`coalesce(${e.ref("excluded.name")}, own_customer.name)`,
-              // What the newest file says about them counts, also when they said no.
-              may_write: e.ref("excluded.may_write"),
-            })),
-          )
-          .returning(["id", "email"])
-          .execute();
-        for (const r of rows) people.set(r.email.toLowerCase(), r.id);
-      }
+      const people = await customersOf(trx, shopId, orders, at);
       let brought = 0;
       for (const some of inParts(orders, 1000)) {
         const rows = await trx
@@ -1039,7 +1023,7 @@ export function numberStore(trx: Scoped, who: Who, now: () => Date): Numbers {
       if (!row) throw new ChangedMeanwhile("file");
       if (row.kind !== "sales" || !row.place || !o.from || !o.until) return;
       // One day has one number. The file knows more than what was typed, but only about what is in it.
-      for (const what of o.about) await cutOut(shopId, row.place, what, o.from, o.until);
+      for (const what of o.about) await cutOutTyped(trx, shopId, row.place, what, o.from, o.until);
     },
 
     async started() {
@@ -1096,6 +1080,8 @@ export function numberStore(trx: Scoped, who: Who, now: () => Date): Numbers {
       const done = await trx
         .deleteFrom("business_file")
         .where("done_at", "is", null)
+        // What a connected store has handed in comes only once. It waits as long as it has to.
+        .where("connection_id", "is", null)
         .where("sent_at", "<", before)
         .executeTakeFirst();
       return Number(done.numDeletedRows);
@@ -1228,61 +1214,4 @@ export function numberStore(trx: Scoped, who: Who, now: () => Date): Numbers {
       return rows[0] ? { shopId: rows[0].roastery_id, userId: rows[0].user_id } : null;
     },
   };
-
-  /**
-   * Takes these days out of what was typed before. A number for a longer time keeps its other days: the amount is
-   * divided by its days, because nobody told us more.
-   */
-  async function cutOut(
-    shopId: string,
-    place: "counter" | "website" | "wholesale",
-    what: "coffee" | "drinks_and_food" | "goods",
-    from: PlainDate,
-    until: PlainDate,
-  ): Promise<void> {
-    const old = await trx
-      .selectFrom("sales_total")
-      .selectAll()
-      .where("roastery_id", "=", shopId)
-      .where("place", "=", place)
-      .where("what", "=", what)
-      .where("starts_on", "<=", until)
-      .where("ends_on", ">=", from)
-      .forUpdate()
-      .execute();
-    if (old.length === 0) return;
-    await trx
-      .deleteFrom("sales_total")
-      .where(
-        "id",
-        "in",
-        old.map((o) => o.id),
-      )
-      .execute();
-    const days = (a: PlainDate, b: PlainDate) => Math.round((Date.parse(b) - Date.parse(a)) / 86_400_000) + 1;
-    for (const o of old) {
-      const all = days(o.starts_on, o.ends_on);
-      const rest = [
-        { from: o.starts_on, until: addDays(from, -1) },
-        { from: addDays(until, 1), until: o.ends_on },
-      ].filter((r) => r.from <= r.until);
-      for (const r of rest) {
-        const share = days(r.from, r.until) / all;
-        await trx
-          .insertInto("sales_total")
-          .values({
-            roastery_id: shopId,
-            place,
-            what,
-            starts_on: r.from,
-            ends_on: r.until,
-            amount_cents: Math.round(o.amount_cents * share),
-            bags: o.bags === null ? null : Math.round(o.bags * share),
-            typed_by: o.typed_by,
-            updated_at: o.updated_at,
-          })
-          .execute();
-      }
-    }
-  }
 }

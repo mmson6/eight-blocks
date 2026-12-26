@@ -94,6 +94,8 @@ export const JOBS: readonly JobSpec[] = [
   { name: "numbers_of_the_week", next: everyMinutes(10), run: (app) => app.numbersJobs.weeks() },
   { name: "numbers_of_the_month", next: everyMinutes(30), run: (app) => app.numbersJobs.months() },
   { name: "numbers_of_the_day", next: everyMinutes(30), run: (app) => app.numbersJobs.days() },
+  // Stores, registers and banks that hand in their numbers by themselves.
+  { name: "connected_sources", next: everyMinutes(10), run: (app) => app.connections.pullAll() },
   { name: "people_who_left", next: dailyAt(9, 30), run: (app) => app.goodbye.finish() },
   // What all points are worth is a debt of ours. It stands in the books before they are closed.
   { name: "points_in_the_books", next: dailyAt(9, 55), run: (app) => app.pointsJobs.count() },
@@ -157,6 +159,9 @@ export function makeWorker(app: App, log: WorkerLog): Worker {
           shopId: about.shopId ?? "",
         });
         return null;
+      case "pull":
+        await app.connections.pullNow(about.connectionId ?? "");
+        return null;
       case "postage":
         await app.postagePrices.ofShop(about.shopId ?? "");
         return null;
@@ -178,7 +183,8 @@ export function makeWorker(app: App, log: WorkerLog): Worker {
       case "order_green":
       case "tax_date":
       case "batch_loss":
-      case "cash_low": {
+      case "cash_low":
+      case "source_stopped": {
         const { roastery_id: shopId, ...days } = payload as Record<string, string>;
         const result = await app.sendMail(kind, { ...days, shopId: shopId ?? "" });
         return result === "sent" ? null : result.waitUntil;

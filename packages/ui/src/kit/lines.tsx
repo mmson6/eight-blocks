@@ -23,6 +23,7 @@ export function Line({
   to,
   value,
   children,
+  below,
 }: {
   readonly title: ReactNode;
   readonly sub?: ReactNode;
@@ -31,6 +32,8 @@ export function Line({
   readonly value?: ReactNode;
   /** The button at the right. */
   readonly children?: ReactNode;
+  /** There is more than one button. On a phone they stand below the words. */
+  readonly below?: boolean;
 }) {
   const words = (
     <>
@@ -43,7 +46,7 @@ export function Line({
     </>
   );
   return (
-    <li>
+    <li className={below ? "rows__below" : undefined}>
       {to ? (
         <Link href={to} className="rows__words">
           {words}

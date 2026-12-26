@@ -296,7 +296,7 @@ Every situation and its pages are in `FLOWS.md`, every message and timed job in 
 
 ## Not in v1
 
-B2B and wholesale, mobile apps, subscriptions, the points wallet UI, stamp cards, equipment shop. For owners: planning and green coffee stock (1.1), income tax (1.1), Shopify orders, Square and the bank by themselves (1.2). A roastery with several shops has one pickup place here for now, the one people pass most **(proposed)**. The numbers count all its shops together.
+The mobile app, stamp cards, and an equipment shop. Everything that was planned for 1.1 and 1.2 is built: regular orders, points, taste, gifts, invites, notes, wholesale, and for owners the plan, green coffee, income tax, seasons, and numbers that come in by themselves. A roastery with several shops has one pickup place here for now, the one people pass most **(proposed)**. The numbers count all its shops together.
 
 ## Open
 

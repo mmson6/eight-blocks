@@ -19,7 +19,9 @@ const numbers: Actor = { kind: "numbers" };
 const user = (userId: string): Actor => ({ kind: "user", userId });
 
 const NUMBER_TABLES = [
+  "bank_line",
   "business_file",
+  "connection",
   "numbers_setting",
   "place_rate",
   "coffee_not_sold",
@@ -315,7 +317,41 @@ describe.skipIf(!adminUrl)("numbers and problems", () => {
       }
       await expect(rows(numbers, sql`select guest_email from checkout`)).rejects.toThrow(/permission denied/);
       await expect(rows(numbers, sql`select email from own_customer`)).rejects.toThrow(/permission denied/);
+      // The lines of a file from a store have names in them. That one waits is all the job has to know.
+      expect(await rows(numbers, sql`select id, place from business_file`)).toBeDefined();
+      await expect(rows(numbers, sql`select sheet from business_file`)).rejects.toThrow(/permission denied/);
+      await expect(rows(numbers, sql`select description from bank_line`)).rejects.toThrow(
+        /permission denied/,
+      );
       await expect(rows(numbers, sql`update expense set amount_cents = 1`)).rejects.toThrow(
+        /permission denied/,
+      );
+    });
+
+    it("a store is connected by an owner, and its key is for nobody who signs in", async () => {
+      const connect = (who: string, by: string) =>
+        rows(
+          user(who),
+          sql<{
+            id: string;
+          }>`insert into connection (roastery_id, source, external_id, name, places, starts_on, connected_by, connected_at)
+              values (${id.x}, 'shopify', ${`${who}.example`}, 'x', '{website}', '2027-04-01', ${by}, now()) returning id`,
+        );
+      await expect(connect(SAM, SAM)).rejects.toThrow(/row-level security/);
+      // Everything is read with the rights of this person, so nobody signs for somebody else.
+      await expect(connect(OLA, SAM)).rejects.toThrow(/row-level security/);
+      const [row] = await connect(OLA, OLA);
+      await rows(system, sql`insert into connection_key values (${row?.id}, 'closed', now())`);
+      for (const actor of [user(OLA), numbers])
+        await expect(rows(actor, sql`select sealed from connection_key`)).rejects.toThrow(
+          /permission denied/,
+        );
+      expect(await rows(user(KIM), sql`select id from connection`)).toHaveLength(1);
+      expect(await rows(user(SAM), sql`select id from connection`)).toHaveLength(0);
+      expect(await rows(user(YUN), sql`select id from connection`)).toHaveLength(0);
+      // The job writes down that one is silent, and changes nothing else.
+      await rows(numbers, sql`update connection set trouble = 'silent', trouble_since = now()`);
+      await expect(rows(numbers, sql`update connection set takes_people = true`)).rejects.toThrow(
         /permission denied/,
       );
     });

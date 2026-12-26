@@ -3,6 +3,7 @@ import { createServer, type IncomingMessage, type ServerResponse } from "node:ht
 import path from "node:path";
 import { BANK_FORM } from "./bank-form";
 import { CARD_FIELDS } from "./card-fields";
+import { consentPage } from "./consent";
 import { openStage, type Stage, type StageOptions } from "./stage";
 
 const PICTURES = path.resolve(import.meta.dirname, "../../../assets");
@@ -57,6 +58,15 @@ export async function startControl(options: StageOptions & { readonly port: numb
       const { secret, last4 } = await read(request);
       stage.outside.payouts.connect(String(secret).replace(/_secret$/, ""), String(last4));
       await stage.settle();
+      return send(response, 200, {});
+    }
+    if (url.pathname === "/test/consent") {
+      response.writeHead(200, { "content-type": "text/html; charset=utf-8" });
+      response.end(consentPage(url.searchParams));
+      return;
+    }
+    if (url.pathname === "/test/bank-account") {
+      stage.outside.bankFeed.signedIn(String((await read(request)).secret));
       return send(response, 200, {});
     }
     if (url.pathname.startsWith("/test/labels/")) {

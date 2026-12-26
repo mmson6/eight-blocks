@@ -170,6 +170,8 @@ async function fits(page: Page): Promise<void> {
 }
 
 async function noBarrier(page: Page): Promise<void> {
+  // The title of a page can come a moment after its first lines.
+  await expect.poll(() => page.title(), `${page.url()} has a title`).not.toBe("");
   const { violations } = await new AxeBuilder({ page })
     .withTags(["wcag2a", "wcag2aa", "wcag21a", "wcag21aa", "wcag22aa"])
     .analyze();

@@ -71,6 +71,8 @@ A port is an interface in `core` for something outside of it. Two exist today. E
 | `Alarm` | Makes a phone ring for a safety report, day and night | Open | M4 |
 | `ReceiptReader` | Amount, date and name from a photo or a forwarded invoice | Open | M6 |
 | `SalesFileReader` | Files from a register or an online store | Our own | M6 |
+| `SalesSystem` | Orders of a shop's own store or register, by themselves | Shopify, Square | 1.2, exists |
+| `BankFeed` | The lines and the balance of a shop's bank account, to look at | Stripe Financial Connections | 1.2, exists |
 | `Geocoder` | A point on the map for an address | Open | M7 |
 | `SmsSender` | Text messages | Twilio | After the registration. Until then it sends nothing |
 | `TaxCalculator` | Tax at the customer's town | Open | When we file ourselves. Until then `orderTax` with the rows of `sales_tax_rate` |

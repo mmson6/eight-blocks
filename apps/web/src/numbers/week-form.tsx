@@ -166,14 +166,25 @@ export function WeekForm({
                 color={place.color}
                 name={place.name}
                 help={
-                  x.fromFile ? (
-                    "From your file"
+                  x.waits ? (
+                    <>
+                      {w.count(x.waits.count, "order")}
+                      {x.connected ? ` from ${w.SOURCE_NAMES[x.connected]}` : ""}{" "}
+                      {x.waits.count === 1 ? "waits" : "wait"} for one word.{" "}
+                      <Inline to={paths.shop(shop, `review/files/${x.waits.fileId}`)}>Say it now</Inline>
+                    </>
+                  ) : x.fromFile ? (
+                    x.connected ? (
+                      `From ${w.SOURCE_NAMES[x.connected]}, by itself`
+                    ) : (
+                      "From your file"
+                    )
                   ) : first || x.before === null ? (
                     place.help
                   ) : (
                     <>
                       The week before {w.whole(x.before)}.{" "}
-                      {x.place === "wholesale" ? null : (
+                      {x.place === "wholesale" || x.connected ? null : (
                         <Inline to={paths.shop(shop, "review/files/new", { place: x.place })}>
                           Upload the file instead
                         </Inline>

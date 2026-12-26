@@ -100,21 +100,39 @@ export function numberMissing(d: {
     readonly place: string;
     readonly lastDay: string | null;
     readonly sendsFiles: boolean;
+    /** Orders of a connected store wait for a word. Then nothing has to be typed for this place. */
+    readonly waitsUrl: string | null;
   }[];
   readonly fileUrl: string;
   readonly typeUrl: string;
 }): Mail {
-  const [one] = d.places;
-  const what = w.list(d.places.map((p) => w.placeSales(p.place)));
+  const waits = d.places.flatMap((p) => (p.waitsUrl ? [{ place: p.place, url: p.waitsUrl }] : []));
+  const rest = d.places.filter((p) => p.waitsUrl === null);
+  const placeOf = (place: string) => (place === "counter" ? "your counter" : "your website");
+  const looks = waits.map((x): Block => ({ button: `Look at ${placeOf(x.place)}`, to: x.url }));
+  if (rest.length === 0) {
+    return {
+      subject: "One look, and your week is complete",
+      blocks: [
+        { title: "One look?" },
+        {
+          text: `Orders from ${w.list(waits.map((x) => placeOf(x.place)))} wait for one word from you: a name in them is new to us. Then your Monday review is complete.`,
+        },
+        ...looks,
+      ],
+    };
+  }
+  const [one] = rest;
+  const what = w.list(rest.map((p) => w.placeSales(p.place)));
   const until =
-    d.places.length === 1 && one?.lastDay
+    rest.length === 1 && one?.lastDay
       ? one.sendsFiles
         ? `The last file ends on ${w.monthDay(one.lastDay)}, so`
         : `The last number is for the time until ${w.monthDay(one.lastDay)}, so`
       : "Without them";
-  const isFile = d.places.some((p) => p.sendsFiles);
+  const isFile = rest.some((p) => p.sendsFiles);
   return {
-    subject: `${w.sentence(what)} ${d.places.length === 1 && one?.place === "wholesale" ? "is" : "are"} missing`,
+    subject: `${w.sentence(what)} ${rest.length === 1 && one?.place === "wholesale" ? "is" : "are"} missing`,
     blocks: [
       { title: "Two minutes?" },
       {
@@ -122,6 +140,14 @@ export function numberMissing(d: {
       },
       ...(isFile ? [{ button: "Upload the file", to: d.fileUrl } satisfies Block] : []),
       { button: "Type one number", to: d.typeUrl, ...(isFile ? { quiet: true } : {}) },
+      ...(waits.length > 0
+        ? [
+            {
+              text: `Orders from ${w.list(waits.map((x) => placeOf(x.place)))} wait for one word from you, too.`,
+            } satisfies Block,
+            ...looks,
+          ]
+        : []),
     ],
   };
 }
@@ -367,6 +393,85 @@ export function noPaperInIt(d: { readonly shop: string; readonly url: string }):
         text: `You sent an email to the costs of ${d.shop}, and it had no paper in it. Some shops write the receipt into the email itself. Then save it as a PDF, or take a picture of it.`,
       },
       { button: "Send the paper", to: d.url },
+    ],
+  };
+}
+
+/** 5.83. A shop system, a register or a bank that handed in its numbers by itself, and does not any more. */
+export function sourceStopped(d: {
+  readonly source: w.SourceKind;
+  readonly why: w.SourceTrouble;
+  readonly places: readonly w.SourcePlace[];
+  readonly since: Date;
+  readonly timeZone: string;
+  readonly today: string;
+  readonly url: string;
+}): Mail {
+  const said = w.sourceTrouble(d.source, d.why, { at: d.since, timeZone: d.timeZone, today: d.today });
+  const missing =
+    d.source === "bank"
+      ? "Until then new payments do not come in by themselves."
+      : `Until then the sales of ${w.sourcePlaces(d.places)} are missing in your Monday review.`;
+  return {
+    subject: said.title,
+    blocks: [
+      { title: `${said.title}.` },
+      { text: `${said.text} ${missing}` },
+      { button: "Connect it again", to: d.url },
+      ...(d.source === "bank"
+        ? []
+        : [{ small: "Or upload a file, or type one number. Both still work." } satisfies Block]),
+    ],
+  };
+}
+
+/** 5.84. A customer of the shop's own store asks what is known about them. Shopify passes it on, and we to the owner. */
+export function customerAsks(d: {
+  readonly email: string;
+  readonly store: string;
+  readonly person: {
+    readonly name: string | null;
+    readonly firstOn: string | null;
+    readonly lastOn: string | null;
+    readonly orders: number;
+    readonly cents: number;
+    readonly bought: readonly string[];
+  } | null;
+}): Mail {
+  const p = d.person;
+  return {
+    subject: "A customer of your store asks what you know about them",
+    blocks: [
+      { title: "Somebody wants to know what you know." },
+      {
+        text: `${d.email} has asked ${d.store} which data you have about them, and Shopify has passed it on to us. ${
+          p
+            ? "This is everything about them that came from your store into your numbers. Copy it into your answer."
+            : "In your numbers there is nothing about them, so your answer only needs what Shopify itself shows you."
+        }`,
+      },
+      ...(p
+        ? [
+            {
+              facts: [
+                ["Email", d.email],
+                ["Name", p.name ?? "None"],
+                [
+                  "Orders",
+                  p.firstOn && p.lastOn
+                    ? `${p.orders}, ${p.firstOn === p.lastOn ? `on ${w.dayWithYear(p.firstOn)}` : `from ${w.dayWithYear(p.firstOn)} to ${w.dayWithYear(p.lastOn)}`}`
+                    : "None",
+                ],
+                ["Together", w.usd(p.cents)],
+                ...(p.bought.length > 0 ? [["Bought", p.bought.join(", ")] as Fact] : []),
+              ],
+            } satisfies Block,
+          ]
+        : []),
+      {
+        small:
+          "Shopify asks for an answer within 30 days. The answer comes from you, because it is your store.",
+      },
     ],
   };
 }

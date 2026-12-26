@@ -7,6 +7,7 @@ import {
   arrivedPage,
   backTo,
   bagsPage,
+  bankWaits,
   beansPage,
   cashPage,
   cents,
@@ -233,7 +234,12 @@ export function numbersRoutes(open: Open, app: App) {
 
   // ---- costs
 
-  open(c.getCosts, (call) => look(call, (at) => costsPage(at, call.query.month ?? null)));
+  open(c.getCosts, (call) =>
+    look(call, async (at) => ({
+      ...costsPage(at, call.query.month ?? null),
+      bankWaits: await bankWaits(at),
+    })),
+  );
   open(c.getCost, (call) => look(call, (at) => expensePage(at, call.params.id)));
   open(c.saveCost, (call) => {
     const { cents: amount, interestCents, paidOn, every, ...e } = call.body;
@@ -418,11 +424,20 @@ export function numbersRoutes(open: Open, app: App) {
   });
   open(c.getSources, async (call) => {
     const { costsDomain } = app.config.mail;
-    const { letInUntil, ...s } = await look(call, async (at) => ({
+    const { letInUntil, connected, ...s } = await look(call, async (at) => ({
       ...(await connectPage(at)),
       costsAddress: costsDomain ? `${at.shop.slug}@${costsDomain}` : null,
     }));
-    return { ...s, letInUntil: isoOrNull(letInUntil) };
+    return {
+      ...s,
+      connected: connected.map((x) => ({
+        ...x,
+        lastAt: isoOrNull(x.lastAt),
+        trouble: x.trouble && { why: x.trouble.why, since: x.trouble.since.toISOString() },
+      })),
+      canConnect: app.connections.works(),
+      letInUntil: isoOrNull(letInUntil),
+    };
   });
   open(c.saveRates, async (call) => {
     const { counter, website, box, freePostage, wholesale } = call.body;

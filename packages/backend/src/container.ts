@@ -13,6 +13,7 @@ import {
 } from "@hereabouts/adapters";
 import {
   type Alarm,
+  type BankFeed,
   type Clock,
   type EmailSender,
   type FeePlanReader,
@@ -73,6 +74,7 @@ import {
   makeCloseUnfinishedPostage,
   makeCompanies,
   makeConfirmHandOver,
+  makeConnections,
   makeDecideClaim,
   makeDecidePaper,
   makeDecideReport,
@@ -214,6 +216,7 @@ import {
   makeStopBatch,
   makeStopRoastDay,
   makeStops,
+  makeStoreNews,
   makeSuggestRoastery,
   makeTakeInviteBack,
   makeTakeNoticeBack,
@@ -244,6 +247,7 @@ import {
   type Pictures,
   type ReceiptReader,
   type RegularOffer,
+  type SalesSystems,
   type SavedCards,
   type Secrets,
   type Sheets,
@@ -285,6 +289,8 @@ export interface Outside {
   readonly labelReader: LabelReader;
   readonly receiptReader: ReceiptReader;
   readonly letterBox: LetterBox;
+  readonly salesSystems: SalesSystems;
+  readonly bankFeed: BankFeed;
   readonly phone: PhoneCaller;
   readonly webPages: WebPages;
   /** Only the tests add something here. */
@@ -496,6 +502,8 @@ const parts = {
   numbersPaying: makeNumbersPaying,
   numbersSending: makeNumbersSending,
   numbersJobs: makeNumbersJobs,
+  connections: makeConnections,
+  storeNews: makeStoreNews,
   letters: makeLetters,
   sendRegularNote: makeSendRegularNote,
 

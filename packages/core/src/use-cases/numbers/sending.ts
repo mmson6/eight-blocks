@@ -1,3 +1,4 @@
+import { salesOf } from "../../business/connected";
 import type { OwnPlace } from "../../business/facts";
 import { guessRoastColumns, NEEDED_OF_A_ROAST, ROAST_COLUMNS, readRoasts } from "../../business/roast-file";
 import {
@@ -16,7 +17,6 @@ import {
 import { HelperSilent } from "../../ports/helper-silent";
 import type { Secrets } from "../../ports/secrets";
 import type { Sheets } from "../../ports/sheets";
-import { atLocal } from "../../shared/local-time";
 import { cents } from "../../shared/money";
 import { addDays, mondayOf, type PlainDate } from "../../shared/plain-date";
 import { ChangedMeanwhile, NotFound, Refused } from "../../shared/refused";
@@ -26,6 +26,8 @@ import type { Member } from "../orders/shop";
 import { asPerson } from "../shop/coffees";
 import { LARGEST_SHEET } from "../shop/imports";
 import { aheadPage } from "./ahead";
+import { bringPulled, broughtOrder } from "./brought";
+import type { ConnectedPlace, StoreKind } from "./connection-book";
 import type { BroughtOrder, BusinessFile } from "./desk";
 import { batchAt, learnLosses } from "./green-coffee";
 import { type NumbersDeps, type OpenNumbers, openNumbers } from "./open";
@@ -91,8 +93,13 @@ export function makeNumbersSending(deps: SendingDeps) {
     if (!file.sheet) return { file, sheet: null } as const;
     const { sheet } = file;
     const memory = await at.tx.numbers.fileMemory(at.shop.id, file.kind, file.source);
-    const columns = columnsOf(file, sheet, memory.columns);
     const coffees = knownCoffees(at);
+    if (file.pulled) {
+      const sales = salesOf(file.pulled.orders);
+      const names = namesOf(sales, coffees, memory.names);
+      return { file, sheet, memory, columns: {} as Columns, coffees, sales, names } as const;
+    }
+    const columns = columnsOf(file, sheet, memory.columns);
     if (file.kind === "sales") {
       const sales = readSales(sheet, columns, { timeZone: at.shop.timeZone, sentOn: file.on });
       return {
@@ -180,6 +187,16 @@ export function makeNumbersSending(deps: SendingDeps) {
           on: file.on,
           done: read.sheet === null,
           brought: file.brought,
+          /** It came from a connected store, by itself. `isFirst`: then the owner looks once at how we read it. */
+          connected: file.pulled
+            ? {
+                isFirst: !(await at.tx.connections.isKnown(
+                  m.shopId,
+                  file.source as StoreKind,
+                  file.place as ConnectedPlace,
+                )),
+              }
+            : null,
         };
         if (read.sheet === null) return { ...base, look: null };
         const { sheet, columns, names, coffees } = read;
@@ -201,6 +218,12 @@ export function makeNumbersSending(deps: SendingDeps) {
         const fresh = "sales" in read ? read.sales.orders.filter((o) => !here.has(o.id)) : [];
         const from = "sales" in read ? read.sales.from : (read.batches[0]?.on ?? null);
         const until = "sales" in read ? read.sales.until : (read.batches.at(-1)?.on ?? null);
+        const written = new Map(
+          ("sales" in read
+            ? read.sales.orders.flatMap((o) => o.lines.map((l) => l.name))
+            : read.batches.map((b) => b.coffee)
+          ).map((name) => [nameKey(name), name] as const),
+        );
         const isTyped =
           file.kind === "sales" && from !== null && until !== null
             ? at.desk.typed.some(
@@ -214,9 +237,11 @@ export function makeNumbersSending(deps: SendingDeps) {
             titles: [...sheet.columns],
             meanings,
             missing: [
-              ...(file.kind === "sales"
-                ? missingSalesColumns(columns)
-                : NEEDED_OF_A_ROAST.filter((n) => columns[n] === undefined)),
+              ...(file.pulled
+                ? []
+                : file.kind === "sales"
+                  ? missingSalesColumns(columns)
+                  : NEEDED_OF_A_ROAST.filter((n) => columns[n] === undefined)),
             ] as string[],
             found: ids.length,
             fresh: ids.filter((x) => !here.has(x)).length,
@@ -227,13 +252,14 @@ export function makeNumbersSending(deps: SendingDeps) {
             cents: cents(fresh.reduce((n, o) => n + o.lines.reduce((a, l) => a + l.cents, 0), 0)),
             open: names.open.map((n) => ({ ...n })),
             /** What we took each name for. An owner sees a wrong one at once. */
-            names: [...names.known].map(([key, means]) => ({ key, means })),
+            names: [...names.known].map(([key, means]) => ({ key, name: written.get(key) ?? key, means })),
             coffees: coffees.map((c) => ({
               id: c.id,
               name: c.name,
               sizes: (at.book.coffee(c.id)?.sizes ?? []).map((s) => ({ grams: s.grams, label: s.label })),
             })),
-            hasPeople: "sales" in read && read.sales.orders.some((o) => o.email !== null),
+            // For a connected store that was said when it was connected.
+            hasPeople: !file.pulled && "sales" in read && read.sales.orders.some((o) => o.email !== null),
             hasTimes: "sales" in read && read.sales.orders.some((o) => o.minutes !== null),
             replacesTyped: isTyped,
           },
@@ -323,39 +349,20 @@ export function makeNumbersSending(deps: SendingDeps) {
         }
 
         const { sales } = read;
-        const orders: BroughtOrder[] = sales.orders.flatMap((order) => {
-          if (order.on > today) return [];
-          const lines = order.lines.flatMap((l) => {
-            const what = means.get(nameKey(l.name));
-            if (!what || what.as === "leave_out") return [];
-            return [
-              {
-                coffeeId: what.as === "coffee" ? what.coffeeId : null,
-                name: l.name,
-                what: what.as,
-                grams: what.as === "coffee" ? (what.grams ?? l.grams) : null,
-                quantity: l.quantity,
-                cents: l.cents,
-              },
-            ];
+        const { timeZone } = shop;
+        const c = file.pulled ? await tx.connections.known(file.pulled.connectionId) : null;
+        const people = c ? c.takesPeople : o.people;
+        const orders: BroughtOrder[] = sales.orders.flatMap(
+          (order) => broughtOrder(order, means, { timeZone, today, people }) ?? [],
+        );
+        if (c) {
+          // Now that every name means something, the store goes on by itself.
+          await tx.numbers.dropFile(m.shopId, id);
+          const done = await bringPulled(at, c, file.place as ConnectedPlace, orders, {
+            more: c.pulledUntil === null || c.readingFrom !== null,
           });
-          if (lines.length === 0) return [];
-          return [
-            {
-              id: order.id,
-              // Without a time it stands at midnight, and the page about the hours leaves it out.
-              at: atLocal(order.on, order.minutes ?? 0, shop.timeZone),
-              cents: cents(lines.reduce((n, l) => n + l.cents, 0)),
-              person:
-                o.people && order.email
-                  ? { email: order.email, name: order.person, mayWrite: order.mayWrite }
-                  : null,
-              mailed: order.mailed,
-              freePostage: order.freePostage,
-              lines,
-            },
-          ];
-        });
+          return { brought: done, week: at.book.lastWeek };
+        }
         const brought = await tx.numbers.bringOrders(m.shopId, id, file.place as OwnPlace, orders, now);
         const inFile = new Set(orders.flatMap((x) => x.lines.map((l) => l.what)));
         await tx.numbers.finishFile(
@@ -378,7 +385,12 @@ export function makeNumbersSending(deps: SendingDeps) {
         return { brought, week: newest < at.book.lastWeek ? newest : at.book.lastWeek };
       }),
     dropFile: (m: Member, id: string): Promise<void> =>
-      change(m, ({ tx }) => tx.numbers.dropFile(m.shopId, id)),
+      change(m, async ({ tx }) => {
+        const { pulled } = await tx.numbers.openFile(m.shopId, id);
+        // They come from a connected store and would never come again.
+        if (pulled) throw new Refused("not_yours", { why: "connected" });
+        await tx.numbers.dropFile(m.shopId, id);
+      }),
 
     // ---- one message to a regular who went quiet
 

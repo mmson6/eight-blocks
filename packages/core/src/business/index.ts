@@ -2,6 +2,7 @@ export * from "./bag";
 export * from "./bank";
 export * from "./book";
 export * from "./cash";
+export * from "./connected";
 export * from "./costs";
 export * from "./facts";
 export * from "./find-steps";

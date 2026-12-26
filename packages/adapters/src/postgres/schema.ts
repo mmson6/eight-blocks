@@ -194,6 +194,19 @@ export interface BankDisputeTable {
   cost_on: "roastery" | "platform" | null;
 }
 
+export interface BankLineTable {
+  id: Generated<string>;
+  roastery_id: string;
+  connection_id: string;
+  external_id: string;
+  left_on: PlainDate;
+  amount_cents: number;
+  description: string;
+  status: Generated<"waits" | "known" | "a_cost" | "not_a_cost">;
+  expense_id: string | null;
+  created_at: Date;
+}
+
 export interface BatchStopTable {
   id: Generated<string>;
   roastery_id: string;
@@ -271,6 +284,7 @@ export interface BusinessFileTable {
   sent_by: string;
   sent_at: Generated<Date>;
   done_at: Date | null;
+  connection_id: string | null;
 }
 
 export interface CalendarFeedTable {
@@ -427,6 +441,32 @@ export interface ConcernReportTable {
   handled_by: string | null;
   outcome: string | null;
   answer: string | null;
+}
+
+export interface ConnectionTable {
+  id: Generated<string>;
+  roastery_id: string;
+  source: "shopify" | "square" | "bank";
+  external_id: string;
+  name: string;
+  places: Generated<string[]>;
+  takes_people: Generated<boolean>;
+  starts_on: PlainDate;
+  pulled_until: Date | null;
+  reading_from: Date | null;
+  pulled_at: Date | null;
+  balance_cents: number | null;
+  trouble: "silent" | "signed_out" | "left" | null;
+  trouble_since: Date | null;
+  connected_by: string;
+  connected_at: Date;
+  ended_at: Date | null;
+}
+
+export interface ConnectionKeyTable {
+  connection_id: string;
+  sealed: string;
+  saved_at: Date;
 }
 
 export interface CounterItemTable {
@@ -683,7 +723,7 @@ export interface ImportJobTable {
 
 export interface ImportMemoryTable {
   roastery_id: string;
-  kind: "catalog" | "sales" | "roast_log";
+  kind: "catalog" | "sales" | "roast_log" | "bank";
   source: string;
   columns: ColumnType<Json, unknown, unknown>;
   names: ColumnType<Json, unknown, unknown>;
@@ -2561,6 +2601,7 @@ export interface DB {
   bag_cost: BagCostTable;
   bank_balance: BankBalanceTable;
   bank_dispute: BankDisputeTable;
+  bank_line: BankLineTable;
   batch_stop: BatchStopTable;
   batch_stop_order: BatchStopOrderTable;
   batch_stop_step: BatchStopStepTable;
@@ -2581,6 +2622,8 @@ export interface DB {
   company_invite: CompanyInviteTable;
   company_member: CompanyMemberTable;
   concern_report: ConcernReportTable;
+  connection: ConnectionTable;
+  connection_key: ConnectionKeyTable;
   counter_item: CounterItemTable;
   customer_profile: CustomerProfileTable;
   customer_roastery_link: CustomerRoasteryLinkTable;

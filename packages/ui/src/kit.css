@@ -1331,6 +1331,15 @@ body:has(dialog[open]) {
   justify-content: center;
   color: var(--color-ink);
 }
+/* Two buttons do not fit beside the words on a phone. They go below. */
+@media (max-width: 899.98px) {
+  .rows__below {
+    flex-wrap: wrap;
+  }
+  .rows__below > .rows__words {
+    flex-basis: 100%;
+  }
+}
 a.rows__words:hover .t--strong {
   text-decoration: underline;
   text-underline-offset: 4px;

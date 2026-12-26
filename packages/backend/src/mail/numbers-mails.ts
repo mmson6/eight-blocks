@@ -1,6 +1,7 @@
 import { shopPeople } from "@hereabouts/adapters";
 import {
   type AlertTopic,
+  asPerson,
   cashPage,
   greenOrderPage,
   incomeTaxPage,
@@ -174,13 +175,15 @@ const weekReady: WriteMail = async (context, about) => {
 
 const numberMissing: WriteMail = async (context, about) => {
   const week = plainDate(about.week ?? "");
-  const found = await look(context, about, (at) => {
+  const found = await look(context, about, async (at) => {
     const n = at.book.week(week);
     if (n.missing.length === 0 || week !== at.book.lastWeek) return null;
+    const waiting = await at.tx.connections.waitingFiles(at.shop.id);
     return {
       shop: shopOf(at),
       places: n.missing.map((place) => {
         const file = at.desk.files.find((f) => f.kind === "sales" && f.place === place);
+        const waits = waiting.find((x) => x.place === place);
         const covered = at.book.facts.covered.filter((c) => c.place === place).map((c) => c.until);
         const typed = at.desk.typed
           .filter((t) => t.place === place && t.what === "coffee")
@@ -189,6 +192,7 @@ const numberMissing: WriteMail = async (context, about) => {
           place,
           lastDay: [...covered, ...typed].sort().at(-1) ?? null,
           sendsFiles: file !== undefined,
+          waitsUrl: waits ? pageOf(context, at, `/review/files/${waits.fileId}`) : null,
         };
       }),
       fileUrl: pageOf(context, at, "/review/files/new"),
@@ -459,6 +463,50 @@ const noPaperInIt: WriteMail = async (context, about) => {
   ];
 };
 
+const sourceStopped: WriteMail = async (context, about) => {
+  const found = await look(context, about, async (at) => {
+    const c = await at.tx.connections.get(about.connection_id ?? "");
+    // It works again, or somebody has disconnected it.
+    if (!c?.trouble || c.trouble.why === "silent") return null;
+    return {
+      shop: shopOf(at),
+      key: `source_stopped:${c.id}:${c.trouble.since.toISOString()}`,
+      mail: mails.sourceStopped({
+        source: c.source,
+        why: c.trouble.why,
+        places: c.places,
+        since: c.trouble.since,
+        timeZone: at.shop.timeZone,
+        today: at.today,
+        url: pageOf(context, at, "/review/sources"),
+      }),
+    };
+  });
+  if (!found) return [];
+  return toReaders(context, found.shop, "monday_review", found.key, found.mail);
+};
+
+const customerAsks: WriteMail = async (context, about) => {
+  const { shopId = "", ownerId = "", connectionId = "", to: email = "" } = about;
+  if (email === "") return [];
+  // Read with the rights of the owner. The names of a shop's own customers are closed to us.
+  const found = await context.numbers({ who: asPerson({ userId: ownerId, shopId }), shopId }, async (at) => ({
+    shop: shopOf(at),
+    store: (await at.tx.connections.known(connectionId)).name,
+    person: await at.tx.connections.person(shopId, email, at.shop.timeZone),
+  }));
+  if (!found) return [];
+  const day = localTime(context.now, found.shop.timeZone).day;
+  return toReaders(
+    context,
+    found.shop,
+    null,
+    `customer_asks:${connectionId}:${context.secrets.fingerprint(email)}:${day}`,
+    mails.customerAsks({ email, store: found.store, person: found.person }),
+    { roles: ["owner"] },
+  );
+};
+
 /** The names of the nightly job in the outbox, and those of our own use cases. */
 export const numbersMails: Readonly<Record<string, WriteMail>> = {
   week_ready: weekReady,
@@ -472,4 +520,6 @@ export const numbersMails: Readonly<Record<string, WriteMail>> = {
   look_at_this: lookAtThis,
   you_let_us_look: youLetUsLook,
   no_paper_in_it: noPaperInIt,
+  source_stopped: sourceStopped,
+  customer_asks: customerAsks,
 };

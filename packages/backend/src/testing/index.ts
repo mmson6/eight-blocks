@@ -7,6 +7,7 @@ import {
 } from "@hereabouts/adapters";
 import {
   FakeAlarm,
+  FakeBankFeed,
   FakeCards,
   FakeClock,
   FakeFiles,
@@ -19,8 +20,10 @@ import {
   FakePayouts,
   FakePhone,
   FakeReceiptReader,
+  type FakeSalesSystems,
   FakeTheirStore,
   FakeWebPages,
+  fakeSalesSystems,
 } from "@hereabouts/testing";
 import { loadConfig } from "../config";
 import type { Outside } from "../container";
@@ -48,6 +51,8 @@ export interface FakeOutside extends Outside {
   readonly labelReader: FakeLabelReader;
   readonly receiptReader: FakeReceiptReader;
   readonly letterBox: FakeLetterBox;
+  readonly salesSystems: FakeSalesSystems;
+  readonly bankFeed: FakeBankFeed;
 }
 
 /** Everything outside is a working fake, except the database. It is always a real one. */
@@ -74,6 +79,9 @@ export function fakeOutside(o: {
   payments.clock = clock;
   payments.cards = savedCards;
   payouts.clock = clock;
+  const salesSystems = fakeSalesSystems();
+  salesSystems.shopify.clock = clock;
+  salesSystems.square.clock = clock;
   payouts.onTransfer = (id, amount) => payments.move("transfer", id, -amount);
   return {
     config,
@@ -95,6 +103,8 @@ export function fakeOutside(o: {
     labelReader: new FakeLabelReader(),
     receiptReader: new FakeReceiptReader(),
     letterBox: new FakeLetterBox(),
+    salesSystems,
+    bankFeed: new FakeBankFeed(),
     payouts,
     phone: new FakePhone(),
     webPages: new FakeWebPages(),

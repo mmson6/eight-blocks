@@ -989,3 +989,22 @@ The rules behind these are in `WHOLESALE.md`.
 
 - **Website:** 13.22 Business details → 13.16 One account → 17.5 Sales tax
 - **Rule:** No sales tax, but only while the roaster holds the resale certificate and has typed its day. It counts for three years. Until then the tax is on the invoice.
+
+### Numbers that come in by themselves (version 1.2)
+
+The rules behind these are in `NUMBERS.md`, part 3.
+
+#### 110. Connects the store or the register
+
+- **Website:** 18.6 Where your numbers come from → 18.7 What is in the file → 15.1 The review
+- **Rule:** The yes is given at Shopify or Square. It counts for twenty minutes and only for the person who asked. The first orders wait for one look of the owner, and from then on everything comes in every hour. A new name waits for one word. Two sources for one place are refused.
+
+#### 111. Shows us the bank
+
+- **Website:** 18.6 Where your numbers come from → 17.9 What was this for? → 17.1 Where the money went
+- **Rule:** We can look and never move money. What stands among the costs already is found and not counted twice. Each payee is asked once.
+
+#### 112. A source stops
+
+- **Website:** 5.83 A source has stopped → 18.6 Where your numbers come from
+- **Rule:** One email, and the week says what is missing. “Connect again” brings everything since then. “Disconnect” gives the key back, and what came in stays.

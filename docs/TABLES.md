@@ -35,6 +35,8 @@ Made by `pnpm --filter @hereabouts/adapters schema` from `db/migrations`. Do not
 
 **bank_dispute**: **id**= uuid, checkout_id →checkout, order_id? →orders, stripe_dispute_id text, amount_cents int4, reason text, respond_by? timestamptz, status= open/sent/won/lost/accepted, evidence= jsonb, created_at= timestamptz, moved_cents= int4, answered_at? timestamptz, answered_by? text, closed_at? timestamptz, cost_on? roastery/platform
 
+**bank_line**: **id**= uuid, roastery_id →roastery, connection_id →connection, external_id text, left_on date, amount_cents int4, description text, status= waits/known/a_cost/not_a_cost, expense_id? →expense, created_at timestamptz
+
 **batch_stop**: **id**= uuid, roastery_id →roastery, product_id →product, roasted_on date, batch_numbers= _int2, kind quality/safety, stopped_by roastery/us/rule, actor? text, message text, stopped_at= timestamptz, told_at? timestamptz, choose_by? date, authority_told_at? timestamptz, reopened_at? timestamptz, closed_by? text, closed_at? timestamptz, cause? text
 
 **batch_stop_order**: **batch_stop_id** →batch_stop, **order_id** →orders, bags int4, read_at? timestamptz, choice? new_bag/refund, chosen_by? customer/time, chosen_at? timestamptz
@@ -45,7 +47,7 @@ Made by `pnpm --filter @hereabouts/adapters schema` from `db/migrations`. Do not
 
 **brew_recipe**: **product_id** →product, **method** v60/chemex/french_press/aeropress/espresso/drip/cold_brew, coffee_g numeric, water_g int4, water_c? numeric, grind? fine/medium_fine/medium/coarse, steps= jsonb, updated_at= timestamptz
 
-**business_file**: **id**= uuid, roastery_id →roastery, kind sales/roast_log, place? counter/website/wholesale, source shopify/square/squarespace/wix/woocommerce/csv, name text, sheet? jsonb, covers_from? date, covers_until? date, brought= int4, sent_by text, sent_at= timestamptz, done_at? timestamptz
+**business_file**: **id**= uuid, roastery_id →roastery, kind sales/roast_log, place? counter/website/wholesale, source shopify/square/squarespace/wix/woocommerce/csv, name text, sheet? jsonb, covers_from? date, covers_until? date, brought= int4, sent_by text, sent_at= timestamptz, done_at? timestamptz, connection_id? →connection
 
 **calendar_feed**: **id**= uuid, roastery_id →roastery, user_id text, token_hash text, created_at= timestamptz, revoked_at? timestamptz
 
@@ -74,6 +76,10 @@ Made by `pnpm --filter @hereabouts/adapters schema` from `db/migrations`. Do not
 **company_member**: **company_id** →company, **user_id** →auth_user, joined_at timestamptz
 
 **concern_report**: **id**= uuid, roastery_id →roastery, kind food_safety/false_date/identity/other, body text, email? citext, came_by= page/phone, handled_at? timestamptz, created_at= timestamptz, handled_by? text, outcome? text, answer? text
+
+**connection**: **id**= uuid, roastery_id →roastery, source shopify/square/bank, external_id text, name text, places= _text, takes_people= bool, starts_on date, pulled_until? timestamptz, reading_from? timestamptz, pulled_at? timestamptz, balance_cents? int4, trouble? silent/signed_out/left, trouble_since? timestamptz, connected_by text, connected_at timestamptz, ended_at? timestamptz
+
+**connection_key**: **connection_id** →connection, sealed text, saved_at timestamptz
 
 **counter_item**: **id**= uuid, roastery_id →roastery, name text, price_cents int4, is_from= bool, photo_key? text, shown= bool, sort_order= int4, created_at= timestamptz
 
@@ -115,7 +121,7 @@ Made by `pnpm --filter @hereabouts/adapters schema` from `db/migrations`. Do not
 
 **import_job**: **id**= uuid, roastery_id →roastery, source shopify_feed/shopify/square/squarespace/wix/woocommerce/csv/label_photo, source_url? text, status= queued/running/done/failed, created_count= int4, skipped_count= int4, error? text, created_by text, created_at= timestamptz, finished_at? timestamptz, kind= catalog/sales/roast_log, file_key? text, unclear= jsonb
 
-**import_memory**: **roastery_id** →roastery, **kind** catalog/sales/roast_log, **source** text, columns= jsonb, names= jsonb, updated_at= timestamptz
+**import_memory**: **roastery_id** →roastery, **kind** catalog/sales/roast_log/bank, **source** text, columns= jsonb, names= jsonb, updated_at= timestamptz
 
 **imported_order**: **id**= uuid, roastery_id →roastery, place counter/website/wholesale, external_id text, sold_at timestamptz, amount_cents int4, own_customer_id? →own_customer, import_job_id? →import_job, created_at= timestamptz, mailed= bool, free_postage= bool, business_file_id? →business_file
 

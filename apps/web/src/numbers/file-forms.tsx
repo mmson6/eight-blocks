@@ -12,6 +12,7 @@ import {
 } from "@hereabouts/contracts";
 import {
   Button,
+  ButtonLink,
   Check,
   Facts,
   Icon,
@@ -188,6 +189,7 @@ export function LookAtFile({
   kind,
   look,
   known,
+  connected,
   back,
 }: {
   readonly shop: string;
@@ -196,6 +198,8 @@ export function LookAtFile({
   readonly look: Look;
   /** We know this store by its columns, so nobody has to check them. */
   readonly known: boolean;
+  /** It came from a connected store. Then there are no columns, and nothing can be thrown away. */
+  readonly connected: FilePage["connected"];
   readonly back: string;
 }) {
   const router = useRouter();
@@ -281,20 +285,28 @@ export function LookAtFile({
         <Note
           icon="check"
           title={
-            look.fresh === look.found
-              ? `All ${thing(look.found)} are new`
-              : look.fresh === 0
-                ? `All ${thing(look.found)} were here already`
-                : `${look.fresh} ${look.fresh === 1 ? "is" : "are"} new, ${look.found - look.fresh} ${look.found - look.fresh === 1 ? "was" : "were"} already here`
+            connected
+              ? connected.isFirst
+                ? "Look once. Then the rest comes in by itself"
+                : "Say what it is, and they come in"
+              : look.fresh === look.found
+                ? `All ${thing(look.found)} are new`
+                : look.fresh === 0
+                  ? `All ${thing(look.found)} were here already`
+                  : `${look.fresh} ${look.fresh === 1 ? "is" : "are"} new, ${look.found - look.fresh} ${look.found - look.fresh === 1 ? "was" : "were"} already here`
           }
         >
           <span>
-            We compare {isRoast ? "their numbers" : "order numbers"}, so uploading twice never counts twice.
+            {connected
+              ? connected.isFirst
+                ? "Below you see what we take each name for. Nothing of it counts yet."
+                : "An order with a name that we do not know waits as a whole. We remember what you say."
+              : `We compare ${isRoast ? "their numbers" : "order numbers"}, so uploading twice never counts twice.`}
             {look.skipped > 0
               ? ` ${w.count(look.skipped, "line")} ${look.skipped === 1 ? "is" : "are"} left out: ${isRoast ? "a weight is missing" : "cancelled, not paid, or empty"}.`
               : ""}
             {look.replacesTyped
-              ? " You typed a number for some of these days. The file takes its place."
+              ? ` You typed a number for some of these days. ${connected ? "What comes from there" : "The file"} takes its place.`
               : ""}
           </span>
         </Note>
@@ -349,7 +361,7 @@ export function LookAtFile({
           <Muted>We remember it for next time.</Muted>
         </Stack>
       ) : null}
-      {known && isReady ? (
+      {connected ? null : known && isReady ? (
         <details className="file-known">
           <summary>How we read your file</summary>
           {columns}
@@ -361,16 +373,16 @@ export function LookAtFile({
         </Stack>
       )}
       {look.names.length > 0 ? (
-        <details className="file-known">
+        <details className="file-known" open={connected?.isFirst}>
           <summary>What we took {look.names.length === 1 ? "the other name" : "the other names"} for</summary>
           <ul className="file-names">
             {look.names.map((n) => (
               <li key={n.key}>
                 <span className="file-names__name">
-                  <strong>“{n.key}”</strong>
+                  <strong>“{n.name}”</strong>
                 </span>
                 <NameSelect
-                  name={n.key}
+                  name={n.name}
                   look={look}
                   isRoast={isRoast}
                   needsSize={false}
@@ -400,18 +412,24 @@ export function LookAtFile({
               Add {thing(look.fresh)}
             </Button>
           ) : null}
-          <Button
-            look="second"
-            busy={busy}
-            onClick={() =>
-              void run(async () => {
-                await askApi(dropFile, { params: { shop, id } });
-                router.push(back);
-              })
-            }
-          >
-            {look.fresh > 0 ? "Cancel" : "Close"}
-          </Button>
+          {connected ? (
+            <ButtonLink look="second" to={back}>
+              Not now
+            </ButtonLink>
+          ) : (
+            <Button
+              look="second"
+              busy={busy}
+              onClick={() =>
+                void run(async () => {
+                  await askApi(dropFile, { params: { shop, id } });
+                  router.push(back);
+                })
+              }
+            >
+              {look.fresh > 0 ? "Cancel" : "Close"}
+            </Button>
+          )}
         </Row>
       </Stack>
     </Stack>

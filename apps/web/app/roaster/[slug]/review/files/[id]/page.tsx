@@ -44,9 +44,19 @@ export default async function Page({ params }: { readonly params: Promise<{ slug
       work={work}
       on={isRoast ? "Roast plan" : "Review"}
       back={back}
-      title={look.missing.length > 0 ? "One more thing about your file" : `${thing(look.found)} found`}
+      title={
+        f.connected && !f.connected.isFirst
+          ? `${thing(look.found)} ${look.found === 1 ? "waits" : "wait"} for one word`
+          : look.missing.length > 0
+            ? "One more thing about your file"
+            : `${thing(look.found)} found`
+      }
       sub={[
-        isRoast || f.source === "csv" ? f.name : `${f.name} from ${SOURCE[f.source]}`,
+        f.connected
+          ? `From ${SOURCE[f.source]}, by themselves`
+          : isRoast || f.source === "csv"
+            ? f.name
+            : `${f.name} from ${SOURCE[f.source]}`,
         time,
         isRoast || look.cents === 0 ? "" : w.usd(look.cents),
       ]
@@ -59,6 +69,7 @@ export default async function Page({ params }: { readonly params: Promise<{ slug
         kind={f.kind}
         look={look}
         known={!isRoast && f.source !== "csv"}
+        connected={f.connected}
         back={paths.shop(slug, back)}
       />
     </ShopPage>

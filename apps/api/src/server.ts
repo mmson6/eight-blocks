@@ -27,6 +27,7 @@ import { headersOf } from "./door";
 import { type Opened, opener } from "./open";
 import { accountRoutes } from "./routes/account";
 import { buyingRoutes } from "./routes/buying";
+import { connectionRoutes } from "./routes/connections";
 import { customerRoutes } from "./routes/customers";
 import { findingRoutes } from "./routes/finding";
 import { friendRoutes } from "./routes/friends";
@@ -222,6 +223,7 @@ export async function buildServer({ app, close, logger }: BuildServerOptions) {
   moneyRoutes(open, app);
   joiningRoutes(open, app);
   numbersRoutes(open, app);
+  connectionRoutes(open, app);
   oursDayRoutes(open, app);
   oursProblemRoutes(open, app);
   oursListingRoutes(open, app);

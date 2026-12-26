@@ -24,6 +24,11 @@ export interface StripeScript {
     /** When a card was kept and not charged. */
     readonly setupIntent?: { readonly payment_method?: string | { readonly id: string } | null };
   }>;
+  /** Opens the window of a bank, in which somebody picks accounts to show us (Web 18.6). */
+  collectFinancialConnectionsAccounts(o: { clientSecret: string }): Promise<{
+    readonly financialConnectionsSession?: { readonly accounts: readonly unknown[] };
+    readonly error?: { readonly message?: string };
+  }>;
 }
 declare global {
   interface Window {
@@ -33,7 +38,7 @@ declare global {
 
 let loading: Promise<StripeScript> | null = null;
 
-/** Loaded once, and only on pages where somebody pays. */
+/** Loaded once, and only on pages where somebody pays or shows us an account at their bank. */
 export function loadStripe(scriptUrl: string, key: string): Promise<StripeScript> {
   loading ??= new Promise<StripeScript>((resolve, reject) => {
     const script = document.createElement("script");

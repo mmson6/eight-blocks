@@ -11,6 +11,7 @@ import {
   Line,
   Lines,
   Muted,
+  Note,
   OUT,
   P,
   Row,
@@ -184,6 +185,20 @@ export default async function Page({
       }
     >
       <Stack gap={[44, 68]}>
+        {p.bankWaits > 0 ? (
+          <Note
+            kind="look"
+            live={false}
+            title={`${w.sentence(w.numberWord(p.bankWaits))} ${p.bankWaits === 1 ? "payment" : "payments"} from your bank`}
+          >
+            <span>
+              {changes
+                ? "Say once what each payee is for. "
+                : "The owner has not said yet what they were for. "}
+              <Inline to={to("costs/bank")}>{changes ? "What was this for?" : "Look at them"}</Inline>
+            </span>
+          </Note>
+        ) : null}
         {p.waiting.length > 0 ? (
           <Stack gap={12} as="section">
             <Title>

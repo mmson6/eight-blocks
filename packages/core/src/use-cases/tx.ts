@@ -28,6 +28,7 @@ import type { MenuCoffee, MenuShop, MenuSize } from "./menu";
 import type { Closing } from "./money/close-days";
 import type { Disputes } from "./money/disputes";
 import type { Payouts } from "./money/payouts";
+import type { ConnectionBook } from "./numbers/connection-book";
 import type { Numbers } from "./numbers/desk";
 import type { BoxRecord } from "./orders/boxes";
 import type { OpenChoice } from "./orders/choose";
@@ -135,6 +136,8 @@ export interface Tx {
   readonly notices: Notices;
   /** The owner's numbers (`use-cases/numbers`). Our own code cannot read them. */
   readonly numbers: Numbers;
+  /** Its connected store, register and bank, and what they left here. */
+  readonly connections: ConnectionBook;
   /** What we do ourselves (`use-cases/ours`). */
   readonly ourLog: OurLog;
   readonly ourStaff: OurStaff;
@@ -770,6 +773,8 @@ export type Message =
   | { readonly kind: "their_picture"; readonly about: { readonly coffeeId: string; readonly url: string } }
   /** Where a listing from our own list is on the map (Web 10.9). */
   | { readonly kind: "map_point"; readonly about: { readonly listing: string } }
+  /** A shop has just connected its store, its register or its bank (Web 18.6). */
+  | { readonly kind: "pull"; readonly about: { readonly connectionId: string; readonly shopId: string } }
   | { readonly kind: "alarm"; readonly about: Readonly<Record<string, string>> };
 
 export interface Problems {

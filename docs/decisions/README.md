@@ -25,3 +25,4 @@ One page for each choice that is hard to undo: what, why, what else we looked at
 | [0019](0019-money-set-aside-the-day-before.md) | Regular orders: the money is set aside the day before |
 | [0020](0020-businesses-are-a-part-of-their-own.md) | Businesses that buy 5 lb bags are a part of their own |
 | [0021](0021-a-look-can-change-nothing.md) | A look can change nothing, and a change can begin again |
+| [0022](0022-numbers-that-come-in-by-themselves.md) | Shopify, Square and the bank hand in the numbers by themselves |

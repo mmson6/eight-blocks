@@ -3,7 +3,7 @@ import type { CostKind } from "../../business/costs";
 import type { Facts, OwnPlace, SoldWhat } from "../../business/facts";
 import type { DaysOff, PlanEvent } from "../../business/outlook";
 import type { PersonOfShop, Purchase } from "../../business/people";
-import type { NameMeans, SalesSource } from "../../business/sales-file";
+import type { FileOrder, NameMeans, SalesSource } from "../../business/sales-file";
 import type { StepAnswer, StepKind } from "../../business/steps";
 import type { SalesTaxRules } from "../../business/tax";
 import type { TaxRate } from "../../pricing/tax-rate";
@@ -253,6 +253,8 @@ export interface BusinessFile {
   /** Null: it is done, and its lines are gone. */
   readonly sheet: Sheet | null;
   readonly brought: number;
+  /** Not a file at all: orders from a connected store with names that nobody has explained yet (Web 18.6). */
+  readonly pulled: { readonly connectionId: string; readonly orders: readonly FileOrder[] } | null;
 }
 /** What the shop said about a file last time. */
 export interface FileMemory {
@@ -308,7 +310,14 @@ export interface OwnCustomerLine {
 }
 /** What the job tells the worker (docs/JOBS_AND_MESSAGES.md, part 3). */
 export type NumbersNews =
-  "week_ready" | "month_ready" | "number_missing" | "order_green" | "tax_date" | "batch_loss" | "cash_low";
+  | "week_ready"
+  | "month_ready"
+  | "number_missing"
+  | "order_green"
+  | "tax_date"
+  | "batch_loss"
+  | "cash_low"
+  | "source_stopped";
 
 /** What the pages need to know about the shop itself. */
 export interface NumbersShop {

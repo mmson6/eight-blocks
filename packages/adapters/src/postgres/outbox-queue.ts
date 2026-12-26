@@ -23,6 +23,7 @@ export const MAIL_KINDS = [
   "tax_date",
   "batch_loss",
   "cash_low",
+  "source_stopped",
 ] as const;
 
 /** The outbox as a queue. Several workers can take from it at the same time and never get the same row. */

@@ -1,5 +1,5 @@
 import type { App } from "@hereabouts/backend";
-import { boxNews, letterNews, stripeNews } from "@hereabouts/contracts";
+import { boxNews, letterNews, storeNews, stripeNews } from "@hereabouts/contracts";
 import { NotSigned, Refused } from "@hereabouts/core";
 import type { Open } from "../open";
 
@@ -61,6 +61,23 @@ export function machineRoutes(open: Open, app: App) {
       await app.boxNews(news);
     } catch (error) {
       if (error instanceof NotSigned) throw new Refused("not_yours", { why: "signature" });
+      throw error;
+    }
+    return { received: true as const };
+  });
+
+  open(storeNews, async ({ request }) => {
+    const header = (name: string) => String(request.headers[name] ?? "");
+    try {
+      const news = app.salesSystems.shopify.readNews(
+        String(request.body ?? ""),
+        header("x-shopify-topic"),
+        header("x-shopify-hmac-sha256"),
+      );
+      if (news) await app.storeNews(news);
+    } catch (error) {
+      // They try it with a wrong signature themselves, and want a 401.
+      if (error instanceof NotSigned) throw new Refused("sign_in", { why: "signature" });
       throw error;
     }
     return { received: true as const };

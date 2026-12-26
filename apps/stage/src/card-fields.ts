@@ -105,6 +105,27 @@ window.Stripe = function () {
       const { error } = await elements.submit();
       return error ? { error } : { confirmationToken: { id: elements.token() } };
     },
+    // The window in which somebody signs in at their bank and picks an account, only to look at.
+    collectFinancialConnectionsAccounts({ clientSecret }) {
+      return new Promise((resolve) => {
+        const dialog = document.createElement("dialog");
+        dialog.setAttribute("aria-label", "Your bank");
+        dialog.innerHTML = "<p>Not a real bank. First Bank, Business Checking, ending 4412</p><button>Connect this account</button> <button>Close</button>";
+        document.body.append(dialog);
+        const [yes, no] = dialog.querySelectorAll("button");
+        const end = (accounts) => {
+          dialog.close();
+          dialog.remove();
+          resolve({ financialConnectionsSession: { accounts } });
+        };
+        yes.onclick = async () => {
+          await fetch("/test/bank-account", { method: "POST", body: JSON.stringify({ secret: clientSecret }) });
+          end([{ id: "bank_1" }]);
+        };
+        no.onclick = () => end([]);
+        dialog.showModal();
+      });
+    },
     handleNextAction({ clientSecret }) {
       const payment = clientSecret.replace(/_secret$/, "");
       return new Promise((resolve) => {

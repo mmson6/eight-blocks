@@ -204,6 +204,7 @@ export const PRIVACY: readonly PolicyPart[] = [
     title: "If a roastery knows you already",
     text: [
       "It can give us the emails of its own customers, so that it pays us nothing for their orders. We use that list for nothing else, and we write to you for the roastery only if you told it that it may.",
+      "It can also let us read the orders of its own store, so that it sees who comes back. Then your name, your email and what you bought there stand in its numbers, which only the roastery opens. Ask the roastery what is there, or to delete it, and it goes from our side at once.",
     ],
   },
   {
@@ -218,6 +219,7 @@ export const PRIVACY: readonly PolicyPart[] = [
     title: "If you run a roastery",
     text: [
       "Your costs, your sales elsewhere and your taxes are closed to us. We see them only while you let us look, and you see what we opened.",
+      "If you connect your store, your register or your bank, we read there once an hour what you have allowed, and change nothing. You sign in on their page, so your password never reaches us, and what your bank shows comes through Stripe. You can stop it at any time. What came in stays yours.",
       "Stripe checks who you are and pays you. When you send a photo of a bag or of a receipt, a computer at Anthropic reads it for us, and nothing counts before you say that it is right.",
     ],
   },
