@@ -1,12 +1,18 @@
 import {
   addDaysOff,
+  addExtraRoast,
   deleteAccount,
+  deleteDaysOff,
   doForCustomer,
   getMyInvite,
+  getPlace,
+  getRoastDays,
   giveNotice,
   holdShop,
   openInvite,
   releaseShop,
+  savePlace,
+  saveRoastDay,
   saveSize,
   setOurDiscount,
   setShopPlan,
@@ -68,11 +74,54 @@ export function makeFate(
     });
   }
 
+  /** New opening hours, another roast day, a roast more, or open after all. */
+  async function days(w: AtWork): Promise<void> {
+    const params = { shop: w.shop };
+    if (dice.chance(0.4)) {
+      const place = await ask(w.browser, getPlace, { params });
+      if (!isFine(place)) return;
+      const { note: words, freeFromCents } = place.body;
+      const hours = place.body.hours.map((h) => ({ ...h }));
+      const one = dice.one(hours);
+      if (one && dice.chance(0.5)) one.opens += one.opens % 60 === 0 ? 30 : -30;
+      await ask(w.browser, savePlace, { params, body: { hours, note: words, freeFromCents } });
+      return;
+    }
+    const plan = await ask(w.browser, getRoastDays, { params });
+    if (!isFine(plan)) return;
+    const [off] = plan.body.daysOff;
+    const one = dice.one(plan.body.days);
+    const times = one && {
+      closesDaysBefore: one.closes.daysBefore,
+      closesAt: dice.of(12 * 60, 18 * 60),
+      pickupDaysAfter: one.pickup.daysAfter,
+      pickupAt: one.pickup.at,
+      maxBags: dice.of(30, 60, 100),
+      coffees: one.coffees.map((c) => c.id),
+    };
+    if (off && dice.chance(0.5)) await ask(w.browser, deleteDaysOff, { params: { ...params, id: off.id } });
+    else if (one && times && dice.chance(0.7))
+      await ask(w.browser, saveRoastDay, {
+        params,
+        body: {
+          ...times,
+          id: one.id,
+          weekday: one.weekday,
+          everyWeeks: one.everyWeeks,
+          boxesDaysAfter: one.boxes.daysAfter,
+          boxesAt: one.boxes.at,
+        },
+      });
+    else if (times)
+      await ask(w.browser, addExtraRoast, { params, body: { ...times, on: day(5 + dice.upTo(9)) } });
+  }
+
   return {
     /** For an owner, in their round. */
     async ofShop(w: AtWork): Promise<void> {
       if (!w.isOwner) return;
       if (dice.chance(0.12)) await price(w);
+      if (dice.chance(0.12)) await days(w);
       if (dice.chance(0.03))
         await ask(w.browser, addDaysOff, {
           params: { shop: w.shop },

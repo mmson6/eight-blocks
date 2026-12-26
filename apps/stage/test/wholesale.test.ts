@@ -19,6 +19,8 @@ import {
   getBusinessOrder,
   getCompany,
   getOrderSheet,
+  getPlace,
+  getRoast,
   getWholesaleBill,
   getWholesaleOrder,
   getWholesalePrices,
@@ -40,10 +42,12 @@ import {
   priceSheet,
   removeColleague,
   saidBillSent,
+  savePlace,
   saveWholesaleOffer,
   saveWholesalePrices,
   sendCertificate,
   setBusinessRegular,
+  setExtra,
   setWholesaleBill,
   suggestForEvent,
   takeOffWholesale,
@@ -804,6 +808,31 @@ describe.skipIf(!adminUrl)("businesses that buy coffee", () => {
       const moved = await mail(SAM, "business_moved");
       expect(moved.subject).toBe("Your coffee from Blue Door comes Fri, Apr 30");
       expect(moved.text).toContain("planned for Fri, Apr 23");
+    });
+
+    it("hears nothing when the roaster only changes the opening hours, and what the shop typed for itself stays", async () => {
+      const sam = await office();
+      const number = (await order(sam, { [HOUSE]: 1 })).orders[0]?.number ?? "";
+      const ana = await stage.team("ana");
+      const roast = () => ana.call(getRoast, { params: { ...shop, on: "2027-04-22" } });
+      const before = await roast();
+      const house = before.coffees.find((c) => c.name === "House Espresso");
+      await ana.call(setExtra, {
+        params: { ...shop, id: before.id },
+        body: { product: house?.id ?? "", website: 2268 },
+      });
+      const place = await ana.call(getPlace, { params: shop });
+      await ana.call(savePlace, {
+        params: shop,
+        body: { hours: place.hours, note: "Ring the bell.", freeFromCents: null },
+      });
+      await stage.given.clock({ minutes: 11 });
+      expect(await look(sam, number)).toMatchObject({ roastOn: "2027-04-22", goesOutOn: "2027-04-23" });
+      expect(await stage.mailsTo(SAM)).not.toContain("business_moved");
+      const after = await roast();
+      expect(after.id).toBe(before.id);
+      expect(after.coffees.find((c) => c.name === "House Espresso")?.extra).toMatchObject({ website: 2268 });
+      expect(after.businessGrams).toBe(2268);
     });
   });
 

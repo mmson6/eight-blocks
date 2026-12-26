@@ -315,6 +315,20 @@ describe.skipIf(!adminUrl)("days, place and page of a shop", () => {
     expect(await GUJI_ON()).toContain("2027-04-28");
   });
 
+  it("a roast whose orders have closed stays, whatever changes on its day", async () => {
+    const ana = await team("ana");
+    // Thursday morning. Nobody has ordered from here, and the shop roasts for its own counter.
+    await stage.given.clock({ to: "2027-04-22T14:00:00Z" });
+    const now = () => ana.call(getRoast, { params: { shop, on: "2027-04-22" } });
+    const { id } = await now();
+    const place = await ana.call(getPlace, { params });
+    await ana.call(savePlace, {
+      params,
+      body: { hours: place.hours, note: "Ring the bell.", freeFromCents: null },
+    });
+    expect(await now()).toMatchObject({ id, status: "closed" });
+  });
+
   it("nothing can move into a roast that is done", async () => {
     await buy("Dana Kim");
     const ana = await team("ana");

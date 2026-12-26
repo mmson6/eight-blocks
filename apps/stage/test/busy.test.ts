@@ -189,6 +189,17 @@ describe.skipIf(!adminUrl)("a busy month", () => {
         and created_at < ${new Date(stage.outside.clock.now().getTime() - 32 * 86_400_000)}`),
       "drafts that nobody deletes",
     ).toEqual([]);
+    // Every day in the plan of a shop has its roast, unless the shop itself took it away.
+    expect(
+      await rows(sql`select s.slug, d.day::date::text as on, r.status, r.off_because
+        from roast_schedule x join roastery s on s.id = x.roastery_id
+        cross join generate_series(${stage.outside.clock.now()}::date + 7, ${stage.outside.clock.now()}::date + 24, interval '1 day') as d (day)
+        left join roast r on r.roastery_id = s.id and r.roast_on = d.day::date
+        where s.status in ('active', 'paused') and x.every_weeks = 1 and extract(dow from d.day) = x.weekday
+          and not exists (select 1 from closure c where c.roastery_id = s.id and d.day::date between c.starts_on and c.ends_on)
+          and (r.id is null or r.off_because = 'not_planned')`),
+      "days without their roast",
+    ).toEqual([]);
     // For each bag somebody got one thing at most, money or another bag, unless one of us wanted it so.
     expect(
       await rows(sql`select o.number, i.name_snapshot as coffee, i.quantity, i.money_back_bags as money,
@@ -345,6 +356,7 @@ describe.skipIf(!adminUrl)("a busy month", () => {
     ).toEqual([]);
     const words = people.filter((x) => !x.isGuest).flatMap((p) => [p.email.replaceAll(".", "[.]"), p.name]);
     expect(await whoKnows(`\\m(${words.join("|")})\\M`), "tables that still know somebody").toEqual([]);
+    await crowd.showPasskey();
     for (const o of all) {
       const page = await ask(mike, getPayment, { params: { number: o.number } });
       expect(page.status, `${o.number} for us`).toBe(200);

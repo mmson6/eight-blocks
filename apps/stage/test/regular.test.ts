@@ -8,6 +8,7 @@ import {
   getCoffee,
   getCustomer,
   getOrder,
+  getPlace,
   getRegularChoices,
   getRegularOrder,
   getRoast,
@@ -26,6 +27,7 @@ import {
   payRegularWith,
   removeCard,
   resumeRegular,
+  savePlace,
   skipTurn,
   startCheckout,
   stopRegular,
@@ -663,6 +665,26 @@ describe.skipIf(!adminUrl)("regular orders", () => {
     expect(stage.outside.payments.setAsideNow).toHaveLength(0);
     await at(CLOSE);
     expect((await sql`select 1 from subscription`.execute(stage.world.db)).rows).toEqual([]);
+  });
+
+  it("the shop changes its hours after the bank was asked: nothing changes, and nobody hears it twice", async () => {
+    const { email, browser } = await stage.customer();
+    const { id } = await begin(browser);
+    await at(TELL);
+    const heard = (await stage.mailsTo(email)).length;
+    const theo = await stage.team("theo");
+    const params = { shop: "cedar-and-sons" };
+    const place = await theo.call(getPlace, { params });
+    await theo.call(savePlace, {
+      params,
+      body: { hours: place.hours, note: "Ring the bell.", freeFromCents: place.freeFromCents },
+    });
+    await stage.given.clock({ minutes: 20 });
+    expect(await stage.mailsTo(email)).toHaveLength(heard);
+    expect(stage.outside.payments.setAsideNow).toHaveLength(1);
+    expect((await page(browser, id)).turns[0]).toMatchObject({ state: "set_aside", on: "2027-04-30" });
+    await at(CLOSE);
+    expect(await orders(email)).toHaveLength(2);
   });
 
   it("asks the bank again when it was silent, and never twice", async () => {

@@ -161,35 +161,14 @@ export function dayStore(trx: Scoped, who: Who, now: () => Date): Days {
       return loadPlanned(trx, shopId, from);
     },
 
-    drop: (ids) =>
+    unplan: (ids) =>
       asSystem(trx, async () => {
         if (ids.length === 0) return;
-        // An order that nobody finished may still point at it. Then the roast stays and is only closed.
-        const used = await trx
-          .selectFrom("orders")
-          .select("roast_id")
-          .where("roast_id", "in", [...ids])
-          .union(
-            trx
-              .selectFrom("order_item")
-              .select("roast_id")
-              .where("roast_id", "in", [...ids]),
-          )
+        await trx
+          .updateTable("roast")
+          .set({ status: "cancelled", off_because: "not_planned" })
+          .where("id", "in", [...ids])
           .execute();
-        const stays = new Set(used.map((u) => u.roast_id));
-        const goes = ids.filter((id) => !stays.has(id));
-        if (goes.length > 0) await trx.deleteFrom("roast").where("id", "in", goes).execute();
-        if (stays.size > 0) {
-          await trx
-            .updateTable("roast")
-            .set({ status: "cancelled", off_because: "not_planned" })
-            .where(
-              "id",
-              "in",
-              [...stays].filter((id) => id !== null),
-            )
-            .execute();
-        }
       }),
 
     async openAhead(shopId) {

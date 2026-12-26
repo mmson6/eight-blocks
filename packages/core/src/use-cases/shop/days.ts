@@ -53,8 +53,11 @@ export interface Days {
   deleteRhythm(id: string): Promise<void>;
   /** Roasts from this day on that are not done, with what is ordered in them. */
   planned(shopId: string, from: PlainDate): Promise<readonly PlannedRoast[]>;
-  /** Takes roasts without an order out of the calendar. */
-  drop(ids: readonly string[]): Promise<void>;
+  /**
+   * Takes roasts without an order out of the calendar. The rows stay: orders of cafés, regular orders and the shop's own bags hang on
+   * them, and if the plan has their day (`openAhead`) they are there again, with all of that.
+   */
+  unplan(ids: readonly string[]): Promise<void>;
   /** Turns the rhythms into real days, some weeks ahead. */
   openAhead(shopId: string): Promise<void>;
   addExtra(
@@ -84,13 +87,16 @@ async function shopAt(tx: Tx, id: string): Promise<MenuShop> {
   return shop;
 }
 
-/** Empty roasts are made anew with the times of now. Extra ones have times of their own, and those that have moved, too. */
+/**
+ * Empty roasts get the times of now. Extra ones have times of their own, and those that have moved, too. A roast whose orders have closed is
+ * being weighed out, and nothing about it changes any more.
+ */
 async function again(tx: Tx, shop: MenuShop, now: Date): Promise<void> {
   const today = localTime(now, shop.timeZone).day;
   const empty = (await tx.days.planned(shop.id, today)).filter(
-    (r) => r.orders === 0 && !r.isExtra && !r.hasMoved,
+    (r) => r.orders === 0 && !r.isExtra && !r.hasMoved && r.orderBy > now,
   );
-  await tx.days.drop(empty.map((r) => r.id));
+  await tx.days.unplan(empty.map((r) => r.id));
   await tx.days.openAhead(shop.id);
 }
 
@@ -161,7 +167,7 @@ export const makeStopRoastDay =
       const mine = (await tx.days.planned(m.shopId, today)).filter((r) => r.rhythmId === id);
       const full = mine.find((r) => r.orders > 0);
       if (full) throw new Refused("too_late", { why: "has_orders", on: full.on, orders: full.orders });
-      await tx.days.drop(mine.map((r) => r.id));
+      await tx.days.unplan(mine.map((r) => r.id));
       await tx.days.deleteRhythm(id);
       return { offPage: await takeOffPage(tx, m, now) };
     });
@@ -314,7 +320,7 @@ export const makeAddDaysOff =
         throw new Refused("too_late", { why: "has_orders", roasts: full.map((r) => r.on) });
       }
       const waiting = await tx.days.waitingPast(m.shopId, off.from);
-      await tx.days.drop(touched.map((r) => r.id));
+      await tx.days.unplan(touched.map((r) => r.id));
       const id = await tx.days.addOff(m.shopId, off);
       const longer = daysBetween(off.from < today ? today : off.from, off.until) + 1;
       const open = openDaysOf(await shopAt(tx, m.shopId));
