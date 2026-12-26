@@ -42,11 +42,11 @@ export async function startControl(options: StageOptions & { readonly port: numb
     for (const m of stage.outside.mailbox.sent) mailed.add(m.template);
   };
 
-  async function startAgain(): Promise<void> {
+  async function startAgain(empty = false): Promise<void> {
     const old = stage;
     noteMails();
     down = false;
-    stage = await openStage(options);
+    stage = await openStage({ ...options, empty });
     const done = old.close().finally(() => closing.delete(done));
     closing.add(done);
   }
@@ -91,7 +91,7 @@ export async function startControl(options: StageOptions & { readonly port: numb
       return;
     }
     if (url.pathname === "/test/reset") {
-      await startAgain();
+      await startAgain(url.searchParams.has("empty"));
       return send(response, 200, {});
     }
     if (await demoPage(stage, request, response, url, startAgain)) return;

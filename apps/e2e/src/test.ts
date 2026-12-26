@@ -28,6 +28,11 @@ export class Given {
     if (!response.ok) throw new Error(`given.${what}: ${answer.error}`);
     return answer;
   }
+  /** The first day of a new installation: nobody is there, and no city is open. */
+  async nothing(): Promise<void> {
+    const reset = await fetch(`${this.api}/test/reset?empty=1`, { method: "POST" });
+    if (!reset.ok) throw new Error(await reset.text());
+  }
   /** From now on the API behind the website does not answer, or does again. */
   async down(on: boolean): Promise<void> {
     await fetch(`${this.api}/test/down`, { method: "POST", body: JSON.stringify({ on }) });

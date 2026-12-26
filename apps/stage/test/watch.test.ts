@@ -62,6 +62,11 @@ describe.skipIf(!adminUrl)("what we can see", () => {
     expect(lines.filter((l) => l.trace === word).map((l) => l.msg)).toEqual(["answered"]);
   });
 
+  it("the host and the monitor ask every few seconds, and fill no log", async () => {
+    for (const url of ["/healthz", "/readyz", "/workerz"]) await stage.browser().raw({ method: "GET", url });
+    expect(lines.filter((l) => l.msg === "answered")).toEqual([]);
+  });
+
   it("nobody can write into our log with it", async () => {
     const long = `x${"y".repeat(500)}`;
     for (const word of ['"},{"level":60', long, "short"]) {

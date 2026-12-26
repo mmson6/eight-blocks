@@ -5,7 +5,7 @@ import { Calculator } from "../../../src/claim/calculator";
 import { SitePage } from "../../../src/frames/site";
 import { paths } from "../../../src/paths";
 import { ask } from "../../../src/server/api";
-import { visitor } from "../../../src/server/visitor";
+import { openCity } from "../../../src/server/visitor";
 
 export const metadata: Metadata = {
   title: "What would you keep?",
@@ -14,7 +14,7 @@ export const metadata: Metadata = {
 
 /** Web 6.2 */
 export default async function Page() {
-  const { market } = await visitor();
+  const { market } = await openCity();
   const fees = await ask(lookAtFees, { query: { market: market.slug } });
   return (
     <SitePage>

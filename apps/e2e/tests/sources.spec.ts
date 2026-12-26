@@ -193,7 +193,11 @@ test("the bank: what was this for, once for each payee", { tag: "@s111" }, async
   await workAs(page, given, stand.url, "ana", SOURCES);
   await press(page, "Connect your bank");
   await press(page, "Open the window of your bank");
-  await page.getByRole("dialog", { name: "Your bank" }).getByRole("button", { name: "Close" }).click();
+  // Only the window of the bank: "Connect your bank" above it has a button "Close", too.
+  await page
+    .getByRole("dialog", { name: "Your bank", exact: true })
+    .getByRole("button", { name: "Close" })
+    .click();
   await expect(page.getByText("You did not pick an account, so nothing is connected.")).toBeVisible();
   await press(page, "Open the window of your bank");
   await page.getByRole("button", { name: "Connect this account" }).click();

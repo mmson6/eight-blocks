@@ -7,7 +7,7 @@ import { BAG_COOKIE, readBag } from "../../src/bag/cookie";
 import { SitePage } from "../../src/frames/site";
 import { paths } from "../../src/paths";
 import { ask } from "../../src/server/api";
-import { visitor } from "../../src/server/visitor";
+import { openCity } from "../../src/server/visitor";
 import { CoffeeLine } from "../../src/shop/cards";
 
 export const metadata: Metadata = { title: "Your bag", robots: { index: false } };
@@ -15,7 +15,7 @@ export const metadata: Metadata = { title: "Your bag", robots: { index: false } 
 /** The bag (Web 2.1), with nothing in it (2.2), and with something that changed (2.9). */
 export default async function BagSite() {
   const raw = (await cookies()).get(BAG_COOKIE)?.value ?? "";
-  const { market, place } = await visitor();
+  const { market, place } = await openCity();
   const wish = readBag(raw);
   const bag: Bag | null =
     wish.lines.length > 0

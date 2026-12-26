@@ -19,7 +19,7 @@ Status: v4, 2026-12-26, brought to what the code is. Why something is the way it
 | Files | Cloudflare R2: one bucket for photos, one that opens only with a link that runs out |
 | Reading paper | Claude API: bag labels, receipts, invoices. Without a key the pages offer only typing |
 | Tests | Vitest 5 on a real PostgreSQL, fast-check and Stryker for money, Playwright with axe |
-| Hosting | Vercel (web), Fly.io (api, worker), Neon (Postgres) |
+| Hosting | Fly.io (web, api, worker), Neon (Postgres), Cloudflare R2 (files). `DEPLOY.md`, `decisions/0023` |
 
 Not used: tRPC, ts-rest (archived), Drizzle, Testcontainers. By which principles we write the code, and why: `PRINCIPLES.md`.
 
@@ -430,7 +430,7 @@ Chicago is a row in `market`, not an assumption in the code. `listing`, `roaster
 
 Opening a second city is data: insert a `market` row, load its neighborhoods and listings, set it `live`. What does not come for free and must be handled when it happens: sales tax rules for that state and shipping rules across state lines. Page 10.16 counts what is still missing.
 
-What a visitor sees of it (Web 12.11): the first word of an address says the city, then the cookie `hb_place`, then our first city (`apps/web/src/server/visitor.ts`). A planned city is ours alone. “Say that Milwaukee opens soon” (10.16) sets `market.announced_at`: it stands on `/cities` as “Opening soon”, people can ask to hear when, and nothing of it can be opened. The way to `/cities` appears only when there is something to choose (`moreCities`).
+What a visitor sees of it (Web 12.11): the first word of an address says the city, then the cookie `hb_place`, then our first city (`apps/web/src/server/visitor.ts`). A planned city is ours alone. Before the first one opens, everybody sees one page that says so (`WORDS.md`, part 19), and one of us can already sign in and get the city ready: `apps/e2e/tests/day-one.spec.ts` walks from an empty database to an open city. “Say that Milwaukee opens soon” (10.16) sets `market.announced_at`: it stands on `/cities` as “Opening soon”, people can ask to hear when, and nothing of it can be opened. The way to `/cities` appears only when there is something to choose (`moreCities`).
 
 Rules that keep this true:
 

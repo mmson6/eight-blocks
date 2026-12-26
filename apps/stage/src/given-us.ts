@@ -1,3 +1,4 @@
+import { firstOfUs } from "@hereabouts/adapters";
 import { cents, plainDate } from "@hereabouts/core";
 import { sql } from "kysely";
 import { GivenShop } from "./given-shop";
@@ -216,6 +217,11 @@ export class GivenUs extends GivenShop {
     await this.deps.world.run(sql`
       update roastery_license set valid_until = ${until} where roastery_id = ${await this.shopId(shop)}`);
     return {};
+  }
+
+  /** `pnpm first-of-us`, on the day the site goes online. */
+  async firstOfUs(who: { email: string; name: string }) {
+    return { is: await firstOfUs(this.deps.world.db, who, this.deps.outside.clock.now()) };
   }
 
   /** This shop opened then: its fees began at that moment. */

@@ -24,7 +24,7 @@ import type { Metadata } from "next";
 import { SitePage } from "../../src/frames/site";
 import { paths } from "../../src/paths";
 import { ask } from "../../src/server/api";
-import { visitor } from "../../src/server/visitor";
+import { openCity } from "../../src/server/visitor";
 
 export const metadata: Metadata = {
   title: "For roasteries",
@@ -34,7 +34,7 @@ export const metadata: Metadata = {
 
 /** What an owner wants to know before anything else, with the fees as they are today (Web 6.1). */
 export default async function Page() {
-  const { market } = await visitor();
+  const { market } = await openCity();
   const fees = await ask(lookAtFees, { query: { market: market.slug } });
   return (
     <SitePage>

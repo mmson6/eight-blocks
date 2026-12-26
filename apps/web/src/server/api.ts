@@ -4,6 +4,7 @@ import { cookies, headers } from "next/headers";
 import { notFound, redirect } from "next/navigation";
 import { DOWN } from "../down";
 import { paths } from "../paths";
+import { VISITOR, visitorAddress } from "../visitor-address";
 
 const API = process.env.API_URL ?? "http://127.0.0.1:4000";
 
@@ -40,7 +41,7 @@ async function askNow<const E extends EndpointSpec>(spec: E, input: InputOf<E>):
       ...(cookie ? { cookie } : {}),
       "x-request-id": from.get("x-request-id") ?? "",
       "user-agent": from.get("user-agent") ?? "",
-      "x-forwarded-for": from.get("x-forwarded-for") ?? "",
+      [VISITOR]: visitorAddress(from),
       "x-forwarded-proto": from.get("x-forwarded-proto") ?? "http",
       "x-forwarded-host": from.get("x-forwarded-host") ?? from.get("host") ?? "",
     },

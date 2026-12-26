@@ -481,7 +481,7 @@ describe.skipIf(!adminUrl)("our own pages, the directory", () => {
   it("says whom to call next, and what we told them before", async () => {
     const slug = "kedzie-roasting-works";
     const seen = (listing: string, kind: "view" | "outbound_click" | "nearby_roastery_click", who: string) =>
-      visitor().with({ "x-forwarded-for": who }).call(listingSeen, { params: { listing }, body: { kind } });
+      visitor().with({ "x-visitor-address": who }).call(listingSeen, { params: { listing }, body: { kind } });
     await stage.given.clock({ to: "2027-04-28T15:00:00Z" });
     for (const who of ["10.0.0.1", "10.0.0.2", "10.0.0.3"]) await seen(HALSTED, "view", who);
     for (const who of ["10.0.0.1", "10.0.0.2"]) await seen(slug, "view", who);

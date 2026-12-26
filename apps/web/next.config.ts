@@ -1,6 +1,13 @@
+import path from "node:path";
 import type { NextConfig } from "next";
 
 const config: NextConfig = {
+  // A folder with a small server in it and only the packages that it needs. It runs in the browser tests and on the internet
+  // (scripts/pack.mjs, Dockerfile).
+  output: "standalone",
+  outputFileTracingRoot: path.join(import.meta.dirname, "../.."),
+  // The name of this release. Whoever still has a page of the last one gets the next page whole, with its own scripts.
+  ...(process.env.RELEASE ? { deploymentId: process.env.RELEASE } : {}),
   // Workspace packages ship TypeScript source; Next compiles them with the app.
   transpilePackages: ["@hereabouts/ui", "@hereabouts/contracts", "@hereabouts/core", "@hereabouts/words"],
   // Types are checked by `pnpm typecheck` in CI, once, for the whole workspace.

@@ -3,7 +3,7 @@ import type { Metadata } from "next";
 import { FindRoastery } from "../../src/claim/find";
 import { SitePage } from "../../src/frames/site";
 import { ask } from "../../src/server/api";
-import { visitor } from "../../src/server/visitor";
+import { openCity } from "../../src/server/visitor";
 
 export const metadata: Metadata = { title: "Find your roastery" };
 
@@ -11,7 +11,7 @@ export const metadata: Metadata = { title: "Find your roastery" };
 export default async function Page({ searchParams }: { readonly searchParams: Promise<{ q?: string }> }) {
   const q = ((await searchParams).q ?? "").trim().slice(0, 80);
   const [{ market }, { found }] = await Promise.all([
-    visitor(),
+    openCity(),
     q.length < 2 ? { found: [] } : ask(findRoastery, { query: { q } }),
   ]);
   return (

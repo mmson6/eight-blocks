@@ -4,7 +4,13 @@ import path from "node:path";
 import { buildServer } from "@hereabouts/api/server";
 import { makeWorker, wire } from "@hereabouts/backend";
 import { DESIGN_DAY, fakeOutside, SAMPLE_CITY, World } from "@hereabouts/backend/testing";
-import { createFilledDatabase, ensureApiLogin, FakeClock, MIGRATIONS_DIR } from "@hereabouts/testing";
+import {
+  createFilledDatabase,
+  createMigratedDatabase,
+  ensureApiLogin,
+  FakeClock,
+  MIGRATIONS_DIR,
+} from "@hereabouts/testing";
 import { testUtils } from "better-auth/plugins";
 import { GivenSources } from "./given-sources";
 
@@ -27,20 +33,25 @@ export interface StageOptions {
   readonly webUrl: string;
   /** Other settings than usual. */
   readonly env?: NodeJS.ProcessEnv;
+  /** What a new installation has: the migrations and nothing else. No shop, no person, no open city. */
+  readonly empty?: boolean;
   /** Gets every line of the log. Without it only what went wrong is kept, in `problems`. */
   readonly log?: (line: string) => void;
 }
 
 /** One world of its own: a database with the three sample shops, a server, and fakes that remember everything. */
-export async function openStage({ adminUrl, webUrl, env, log }: StageOptions) {
-  const database = await createFilledDatabase(adminUrl, keyOfTheCity(), async (url) => {
+export async function openStage({ adminUrl, webUrl, env, log, empty }: StageOptions) {
+  const fill = async (url: string) => {
     const world = new World(url, new FakeClock(DESIGN_DAY));
     try {
       await world.city(SAMPLE_CITY);
     } finally {
       await world.close();
     }
-  });
+  };
+  const database = empty
+    ? await createMigratedDatabase(adminUrl)
+    : await createFilledDatabase(adminUrl, keyOfTheCity(), fill);
   const outside = fakeOutside({
     databaseUrl: await ensureApiLogin(adminUrl, database.url),
     env: { WEB_URL: webUrl, FILES_URL: `${webUrl}/files`, ...env },

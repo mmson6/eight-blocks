@@ -2,14 +2,14 @@ import { Facts, Inline, P, SmallTitle, Stack, ToolTitle } from "@hereabouts/ui";
 import type { Metadata } from "next";
 import { SitePage } from "../../../src/frames/site";
 import { paths } from "../../../src/paths";
-import { visitor } from "../../../src/server/visitor";
+import { openCity } from "../../../src/server/visitor";
 import { TellMe } from "../../../src/shop/tell-me";
 
 export const metadata: Metadata = { title: "Roasting at home" };
 
 /** Web 6.24 */
 export default async function Page() {
-  const { me, market } = await visitor();
+  const { me, market } = await openCity();
   return (
     <SitePage max={620}>
       <Stack gap={[24, 36]}>

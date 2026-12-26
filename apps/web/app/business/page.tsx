@@ -7,7 +7,7 @@ import { BarePage, SitePage } from "../../src/frames/site";
 import { paths } from "../../src/paths";
 import { ask } from "../../src/server/api";
 import { type Words, word } from "../../src/server/order";
-import { visitor } from "../../src/server/visitor";
+import { openCity } from "../../src/server/visitor";
 
 export const metadata: Metadata = {
   title: "Coffee for offices and cafés",
@@ -17,7 +17,7 @@ export const metadata: Metadata = {
 /** Opening a business account (Web 13.9). Whoever has one goes there, or picks one. */
 export default async function Page({ searchParams }: { readonly searchParams: Words }) {
   const [{ me, market }, by, all, fresh] = await Promise.all([
-    visitor(),
+    openCity(),
     word(searchParams, "with"),
     word(searchParams, "all"),
     word(searchParams, "new"),

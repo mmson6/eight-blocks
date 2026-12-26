@@ -2,9 +2,11 @@ import { type NextRequest, NextResponse } from "next/server";
 import { contentPolicy } from "./src/content-policy";
 import { CITY_HEADER } from "./src/place/cookie";
 import { isPrivate } from "./src/private-paths";
+import { VISITOR, visitorAddress } from "./src/visitor-address";
 
 const API = process.env.API_URL ?? "http://127.0.0.1:4000";
-const FOR_THE_API = /^\/(v1|files|test)\//;
+/** The last two are for the monitor outside: they say whether the database and the worker are well (docs/DEPLOY.md). */
+const FOR_THE_API = /^\/((v1|files|test)\/|(readyz|workerz)$)/;
 /**
  * "Unsubscribe" in a mail program. It sends a POST to this address by itself. A program that opens it as a page instead finds the
  * page (RFC 8058).
@@ -13,8 +15,7 @@ const STOP = /^\/v1\/shop\/stop\/([^/]+)$/;
 
 /**
  * The browser knows one address only: the website passes calls to the API on. So the cookies stay ours, and no page of
- * another site can call us in somebody's name. The key tells the API that it is the website, and the host has written
- * into `x-forwarded-for` whose call it is.
+ * another site can call us in somebody's name. The key tells the API that it is the website, so it believes whose call this is.
  *
  * A page that belongs to somebody tells search engines so in its header, and so does every page of a test site
  * (ARCHITECTURE.md, "Being found").
@@ -45,6 +46,7 @@ export function proxy(request: NextRequest) {
   }
   const headers = new Headers(request.headers);
   headers.delete("x-web-key");
+  headers.set(VISITOR, visitorAddress(request.headers));
   headers.set("x-request-id", word);
   if (process.env.WEB_KEY) headers.set("x-web-key", process.env.WEB_KEY);
   return NextResponse.rewrite(new URL(`${pathname}${search}`, API), { request: { headers } });

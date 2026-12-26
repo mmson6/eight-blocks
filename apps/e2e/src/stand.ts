@@ -22,7 +22,10 @@ export async function openStand(worker: number) {
     });
   };
   const stage = run("stage", here("stage"), ["tsx", "src/main.ts"], { PORT: String(api), WEB_URL: url });
-  const site = run("web", here("web"), ["next", "start", "--port", String(web)], {
+  // The same small server that runs on the internet (Dockerfile).
+  const site = run("web", here("web"), ["node", ".next/standalone/apps/web/server.js"], {
+    PORT: String(web),
+    HOSTNAME: "0.0.0.0",
     API_URL: `http://127.0.0.1:${api}`,
     WEB_URL: url,
     // Like the one website that everybody may find.

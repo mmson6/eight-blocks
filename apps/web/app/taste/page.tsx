@@ -3,7 +3,7 @@ import type { Metadata } from "next";
 import { SitePage } from "../../src/frames/site";
 import { paths } from "../../src/paths";
 import { ask } from "../../src/server/api";
-import { visitor } from "../../src/server/visitor";
+import { openCity } from "../../src/server/visitor";
 import { answersInAddress, readAnswers } from "../../src/taste/answers";
 import { Quiz } from "../../src/taste/quiz";
 
@@ -20,7 +20,7 @@ export default async function Page({
   readonly searchParams: Promise<Record<string, string | string[] | undefined>>;
 }) {
   const q = await searchParams;
-  const { me, market } = await visitor();
+  const { me, market } = await openCity();
   const step = q.q === "2" ? 2 : q.q === "3" ? 3 : 1;
   const answers = step === 1 && me ? (await ask(getTaste, {})).answers : readAnswers(q);
   const back =

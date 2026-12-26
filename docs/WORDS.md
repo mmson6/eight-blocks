@@ -231,3 +231,11 @@ A share is rounded, but never over its goal: 94.96% stays 94.96%, because “95%
 ## 18. A roast to stop that nobody has from here (14.3)
 
 The email about a batch that lost too much (5.63) leads to this page with the roast already chosen. If no order from here is from it: “Nobody has this roast from here, so there is no one we could write to. If bags of it left another way, call whoever got them.” Button: Choose another roast. If nothing was roasted for orders at all: “Nothing was roasted for orders from here in the last weeks, so there is nothing to stop.”
+
+## 19. Before the first city opens
+
+A new installation has no open city. There is one page with the picture of the first page, the policies, “How it works”, help, and a way to sign in. Everything that sells something leads to that one page, and the menu does not name it.
+
+- Title: “Fresh coffee from Chicago roasters, soon.”
+- Text: “Every bag shows the day it was roasted, or the day it will be. We are getting ready, and nothing can be ordered yet.”
+- Only once one of us has pressed “Say that Chicagoland opens soon” (10.16): a field for an email and “Tell me when Chicagoland opens”. After it: “We will tell you.” On the day it opens they get the email of 5.9.

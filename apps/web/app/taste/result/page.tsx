@@ -7,7 +7,7 @@ import { redirect } from "next/navigation";
 import { SitePage } from "../../../src/frames/site";
 import { paths } from "../../../src/paths";
 import { ask } from "../../../src/server/api";
-import { visitor } from "../../../src/server/visitor";
+import { openCity } from "../../../src/server/visitor";
 import { CoffeePhoto } from "../../../src/shop/picture";
 import { AddButton } from "../../../src/shop/quick-add";
 import { whenText } from "../../../src/shop/when-text";
@@ -22,7 +22,7 @@ export default async function Page({
 }: {
   readonly searchParams: Promise<Record<string, string | string[] | undefined>>;
 }) {
-  const { me, market, place } = await visitor();
+  const { me, market, place } = await openCity();
   const fresh = readAnswers(await searchParams);
   const waits = saysSomething(fresh);
   const answers = waits ? fresh : me ? (await ask(getTaste, {})).answers : fresh;

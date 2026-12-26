@@ -14,3 +14,10 @@ catalog:
 allowBuilds:
   esbuild: true
   sharp: true
+
+# The sign-in library can also live inside a website, and brings Next and React for that. Ours lives in the API.
+overrides:
+  "better-auth>next": "-"
+  "better-auth>react": "-"
+  "better-auth>react-dom": "-"
+  "better-auth>vitest": "-"

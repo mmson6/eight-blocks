@@ -35,7 +35,7 @@ export function Header({
   /** On a phone an arrow before the logo: to the page above this one. */
   readonly back?: string | undefined;
 }) {
-  const { me, market } = who;
+  const { me, market, isOpen } = who;
   return (
     <>
       {who.banner ? <div className="banner">{who.banner}</div> : null}
@@ -50,13 +50,17 @@ export function Header({
           <Logo />
         </span>
         <nav aria-label="Main" className="head__nav">
-          <NavLink to={paths.roasters(market.slug)} on={on === "Roasters"}>
-            Roasters
-          </NavLink>
-          <NavLink to={paths.coffees(market.slug)} on={on === "Coffee"}>
-            Coffee
-          </NavLink>
-          {me ? (
+          {isOpen ? (
+            <>
+              <NavLink to={paths.roasters(market.slug)} on={on === "Roasters"}>
+                Roasters
+              </NavLink>
+              <NavLink to={paths.coffees(market.slug)} on={on === "Coffee"}>
+                Coffee
+              </NavLink>
+            </>
+          ) : null}
+          {me && isOpen ? (
             <NavLink to={paths.orders} on={on === "Orders"}>
               Orders
             </NavLink>
@@ -67,22 +71,26 @@ export function Header({
           )}
         </nav>
         <div className="head__side">
-          <span className="on-computer">
-            <PlaceButton market={market} place={who.place} className="head__link btn-bare">
-              <span>
-                <Icon name="pin" size={18} stroke={1.6} />
-                {who.place?.name ?? market.name}
+          {isOpen ? (
+            <>
+              <span className="on-computer">
+                <PlaceButton market={market} place={who.place} className="head__link btn-bare">
+                  <span>
+                    <Icon name="pin" size={18} stroke={1.6} />
+                    {who.place?.name ?? market.name}
+                  </span>
+                </PlaceButton>
               </span>
-            </PlaceButton>
-          </span>
-          <Link className="icon-btn" href={paths.search(market.slug)} aria-label="Search">
-            <Icon name="search" size={22} />
-          </Link>
-          <BagButton first={who.bags} />
-          <span className="on-phone">
-            <PhoneMenu me={me} market={market} place={who.place} />
-          </span>
-          <span className="on-computer">
+              <Link className="icon-btn" href={paths.search(market.slug)} aria-label="Search">
+                <Icon name="search" size={22} />
+              </Link>
+              <BagButton first={who.bags} />
+              <span className="on-phone">
+                <PhoneMenu me={me} market={market} place={who.place} />
+              </span>
+            </>
+          ) : null}
+          <span className={isOpen ? "on-computer" : undefined}>
             {me ? (
               <Link href={paths.account} aria-label="Your account" className="head__me">
                 {(me.name || me.email).charAt(0).toUpperCase()}
@@ -102,14 +110,21 @@ export function Header({
 export const Footer = ({
   market,
   moreCities = false,
+  isOpen = true,
 }: {
   readonly market: { readonly name: string };
   /** There is another one to choose. */
   readonly moreCities?: boolean;
+  /** Before the first city opens there is nothing to sell or to buy yet. */
+  readonly isOpen?: boolean;
 }) => (
   <footer className="foot">
-    <Link href={paths.forRoasteries}>For roasteries</Link>
-    <Link href={paths.business()}>For offices</Link>
+    {isOpen ? (
+      <>
+        <Link href={paths.forRoasteries}>For roasteries</Link>
+        <Link href={paths.business()}>For offices</Link>
+      </>
+    ) : null}
     <Link href={paths.how}>How it works</Link>
     <Link href={paths.help}>Help</Link>
     <Link href={paths.terms}>Terms</Link>
@@ -159,7 +174,7 @@ export async function SitePage({
           <Wrap {...(max ? { max } : {})}>{children}</Wrap>
         </main>
       )}
-      <Footer market={who.market} moreCities={who.moreCities} />
+      <Footer market={who.market} moreCities={who.moreCities} isOpen={who.isOpen} />
       {bagBar ? <BagBar first={who.bags} /> : null}
     </>
   );
@@ -180,7 +195,7 @@ export async function BarePage({ max, children }: { readonly max?: number; reado
       >
         <div>{children}</div>
       </main>
-      <Footer market={who.market} moreCities={who.moreCities} />
+      <Footer market={who.market} moreCities={who.moreCities} isOpen={who.isOpen} />
     </>
   );
 }

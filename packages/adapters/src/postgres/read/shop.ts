@@ -39,11 +39,12 @@ import {
   tasteOfAName,
   type Who,
 } from "@hereabouts/core";
-import { sql } from "kysely";
+import { type Selectable, sql } from "kysely";
 import { type Scoped, withLook } from "../actor";
 import type { Database } from "../database";
 import { listingHours, loadMenu, loadShops, minutesOf } from "../menu";
 import { asSystem } from "../roles";
+import type { DB } from "../schema";
 import { stepsFrom } from "../stores/catalog";
 import { shoppingStore } from "../stores/shopping";
 import { atHome, tasteAnswers, tasteOf } from "./taste";
@@ -93,10 +94,17 @@ export function makeShopPages({ database: db, clock, fileUrl }: ReadShopDeps) {
 
   // ---- What several pages need ------------------------------------------------------------------
 
-  async function marketOf(trx: Scoped, slug: string | undefined): Promise<Market> {
-    let query = trx.selectFrom("market").selectAll().where("status", "in", ["live", "paused"]);
-    if (slug) query = query.where("slug", "=", slug);
-    const m = await query.orderBy("created_at").limit(1).executeTakeFirst();
+  async function marketOf(
+    trx: Scoped,
+    slug: string | undefined,
+    /** How we work can be read before the first city opens. */
+    alsoBefore = false,
+  ): Promise<Market> {
+    const all = await trx.selectFrom("market").selectAll().orderBy("created_at").execute();
+    const open = all.filter((x) => x.status !== "planned");
+    const m = (open.length === 0 && alsoBefore ? all.slice(0, 1) : open).find(
+      (x) => !slug || x.slug === slug,
+    );
     if (!m) throw new NotFound("market");
     return {
       id: m.id,
@@ -273,30 +281,14 @@ export function makeShopPages({ database: db, clock, fileUrl }: ReadShopDeps) {
   return {
     status: () =>
       open({ kind: "visitor" }, async (trx) => {
-        const markets = await trx
-          .selectFrom("market")
-          .selectAll()
-          .where("status", "in", ["live", "paused"])
-          .orderBy("created_at")
-          .execute();
+        const all = await trx.selectFrom("market").selectAll().orderBy("created_at").execute();
+        const markets = all.filter((m) => m.status !== "planned");
         const rows = await trx.selectFrom("switch").select(["key", "enabled", "value"]).execute();
         const get = (key: string) => rows.find((r) => r.key === key);
         return {
           moreCities: await moreCities(trx),
-          markets: markets.map((m) => ({
-            slug: m.slug,
-            name: m.name,
-            city: m.center_city ?? m.name,
-            promises: {
-              holdDays: m.pickup_hold_days,
-              closedDays: m.shop_closed_extra_days,
-              readyDays: m.ready_sale_days,
-              lateDays: m.parcel_late_days,
-              reportDays: m.report_days,
-              shopHours: m.shop_answer_hours,
-              answerHours: m.support_answer_hours,
-            },
-          })),
+          markets: markets.map(inShort),
+          first: markets.length === 0 && all[0] ? inShort(all[0]) : null,
           checkoutClosed: get("take_orders")?.enabled === false || get("take_payments")?.enabled === false,
           terms: await termsNow(trx),
           banner: get("banner")?.enabled ? (get("banner")?.value ?? null) : null,
@@ -400,7 +392,7 @@ export function makeShopPages({ database: db, clock, fileUrl }: ReadShopDeps) {
     /** "How it works" with one real bag: the next roast that takes orders (Web 11.1). */
     how: (slug: string | undefined) =>
       open({ kind: "visitor" }, async (trx) => {
-        const market = await marketOf(trx, slug);
+        const market = await marketOf(trx, slug, true);
         const { shipping_regions } = await trx
           .selectFrom("market")
           .select("shipping_regions")
@@ -1359,6 +1351,21 @@ export function makeShopPages({ database: db, clock, fileUrl }: ReadShopDeps) {
 }
 
 /** "Tarrazú" is found by "tarrazu". */
+const inShort = (m: Selectable<DB["market"]>) => ({
+  slug: m.slug,
+  name: m.name,
+  city: m.center_city ?? m.name,
+  promises: {
+    holdDays: m.pickup_hold_days,
+    closedDays: m.shop_closed_extra_days,
+    readyDays: m.ready_sale_days,
+    lateDays: m.parcel_late_days,
+    reportDays: m.report_days,
+    shopHours: m.shop_answer_hours,
+    answerHours: m.support_answer_hours,
+  },
+});
+
 /** There is something to choose: a second city is open, or opens soon (Web 12.11). */
 async function moreCities(trx: Scoped): Promise<boolean> {
   const { n } = await trx

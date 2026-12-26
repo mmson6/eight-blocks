@@ -197,7 +197,9 @@ export function ourCityStore(trx: Scoped): OurCities {
           )
           update waitlist w set notified_at = ${at}
           where w.kind = 'area_opens' and w.notified_at is null
-            and exists (select 1 from near n where w.query = n.place or w.query = n.postal_code)
+            and (exists (select 1 from near n where w.query = n.place or w.query = n.postal_code)
+              -- "Tell me when this city opens" asks for its middle, and works without our list of ZIP codes.
+              or w.query = (select lower(center_city || ', ' || center_region) from market where id = ${id}))
           returning w.id`.execute(trx);
         return rows.map((r) => r.id);
       }),

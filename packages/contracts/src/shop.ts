@@ -647,6 +647,13 @@ export const publicAddresses = endpoint({
   }),
 });
 
+const CityInShort = z.object({
+  slug: z.string(),
+  name: z.string(),
+  city: z.string(),
+  promises: CityPromises,
+});
+
 export const shopStatus = endpoint({
   id: "shopStatus",
   method: "GET",
@@ -654,9 +661,12 @@ export const shopStatus = endpoint({
   door: "everybody",
   what: "What every page needs: which cities there are, and whether something is switched off.",
   answer: z.object({
-    markets: z.array(
-      z.object({ slug: z.string(), name: z.string(), city: z.string(), promises: CityPromises }),
-    ),
+    markets: z.array(CityInShort),
+    /**
+     * While no city is open yet: the one that opens first. Our policies and signing in need its promises, and nothing of it can be
+     * opened. Otherwise null.
+     */
+    first: CityInShort.nullable(),
     /** There is something to choose: a second city is open, or opens soon. */
     moreCities: z.boolean(),
     /** Besides a code by email. */

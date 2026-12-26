@@ -14,7 +14,7 @@ const firstOf = (value: string | string[] | undefined): string =>
 export function addressOf(config: App["config"], request: FastifyRequest): string {
   const isOurWebsite = config.webKey === null || request.headers["x-web-key"] === config.webKey;
   const said = isOurWebsite
-    ? firstOf(request.headers["x-forwarded-for"])
+    ? firstOf(request.headers["x-visitor-address"])
     : config.clientAddressHeader
       ? firstOf(request.headers[config.clientAddressHeader])
       : "";

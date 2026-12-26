@@ -1,0 +1,50 @@
+# The API and the worker: one image, two kinds of machines (docs/DEPLOY.md). NOT YET RUN on Fly.io.
+# Nobody on the internet reaches this app. The website passes the calls on, over the private network.
+app = "hereabouts-api"
+# Beside the database: Neon in aws-us-east-1, which is the same place.
+primary_region = "iad"
+# A machine that has to go finishes what is in its hands: a label that is being bought, an email.
+kill_signal = "SIGTERM"
+kill_timeout = 60
+
+[build]
+  dockerfile = "Dockerfile"
+  build-target = "api"
+
+[env]
+  HOST = "0.0.0.0"
+  PORT = "4000"
+
+[processes]
+  api = "node --import tsx src/main.ts"
+  worker = "node --import tsx ../worker/src/main.ts"
+
+[http_service]
+  processes = ["api"]
+  internal_port = 4000
+  # The private network has no HTTPS of its own. It is encrypted anyway.
+  force_https = false
+  auto_stop_machines = "stop"
+  auto_start_machines = true
+  min_machines_running = 1
+
+  [http_service.concurrency]
+    type = "requests"
+    soft_limit = 20
+    hard_limit = 60
+
+  [[http_service.checks]]
+    method = "GET"
+    path = "/readyz"
+    grace_period = "20s"
+    interval = "15s"
+    timeout = "5s"
+
+[[restart]]
+  policy = "always"
+  processes = ["worker"]
+
+[[vm]]
+  size = "shared-cpu-1x"
+  memory = "512mb"
+  processes = ["api", "worker"]

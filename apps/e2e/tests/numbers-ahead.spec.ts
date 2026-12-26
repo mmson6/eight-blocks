@@ -114,7 +114,7 @@ test("staff count the shelf and weigh a batch, and see no money", { tag: "@s85" 
   await expect(first(page, "The scale was off.")).toBeVisible();
 
   // The other way out of the email knows which roast it is about, or an owner would stop another one.
-  await openLink(page, mail, "Stop it now");
+  await openLink(page, mail, "Stop this batch");
   await expect(title(page)).toHaveText("Stop a batch");
   await expect(page).toHaveURL(/roasted=2027-04-15/);
   await expect(page.getByText(/^Nobody has this roast from here/)).toBeVisible();

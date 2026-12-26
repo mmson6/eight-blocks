@@ -5,6 +5,7 @@ import type { Metadata } from "next";
 import Link from "next/link";
 import { SitePage } from "../src/frames/site";
 import { paths } from "../src/paths";
+import { OpensSoon } from "../src/place/opens-soon";
 import { PlaceButton } from "../src/place/place-button";
 import { RegularLines } from "../src/regular/regular-lines";
 import { ask } from "../src/server/api";
@@ -25,7 +26,8 @@ export async function generateMetadata(): Promise<Metadata> {
 
 /** The first page (Web 1.27 before we know where, 1.1 with a place, 1.2 for somebody who was here before). */
 export default async function HomePage() {
-  const { place, market, me } = await visitor();
+  const { place, market, me, isOpen } = await visitor();
+  if (!isOpen) return <OpensSoon />;
   const [page, regular] = await Promise.all([
     ask(home, { query: { market: market.slug, near: place?.slug } }),
     me ? ask(listRegularOrders, {}) : null,

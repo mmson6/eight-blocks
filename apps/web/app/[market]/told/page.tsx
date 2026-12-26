@@ -1,6 +1,7 @@
 import { getRoaster, home } from "@hereabouts/contracts";
 import { P, Section, Stack, ToolTitle } from "@hereabouts/ui";
 import type { Metadata } from "next";
+import { notFound } from "next/navigation";
 import { SitePage } from "../../../src/frames/site";
 import { paths } from "../../../src/paths";
 import { ask, askForPage } from "../../../src/server/api";
@@ -20,8 +21,10 @@ export default async function ToldPage({
 }) {
   const { market } = await params;
   const { roaster } = await searchParams;
-  const { place } = await visitor();
-  const page = await ask(home, { query: { market, near: place?.slug } });
+  const { place, isOpen, market: ours } = await visitor();
+  if (!isOpen && market !== ours.slug) notFound();
+  // Before the first city opens there is nothing to order today.
+  const page = isOpen ? await ask(home, { query: { market, near: place?.slug } }) : null;
   const shop = roaster
     ? await askForPage(
         getRoaster,
@@ -29,7 +32,7 @@ export default async function ToldPage({
         `/${market}/told`,
       )
     : null;
-  const { today } = page.market;
+  const today = page?.market.today ?? "";
   return (
     <SitePage>
       <Stack gap={[40, 72]}>
@@ -45,7 +48,7 @@ export default async function ToldPage({
           <Section title="Order today nearby">
             <RoasterRows roasters={shop.nearby} market={market} today={today} />
           </Section>
-        ) : page.week.length > 0 ? (
+        ) : page && page.week.length > 0 ? (
           <Section title="Order today nearby" more={{ label: "See all", to: paths.coffees(market) }}>
             <Cards coffees={page.week.slice(0, 3)} market={market} today={today} cols={3} slide />
           </Section>

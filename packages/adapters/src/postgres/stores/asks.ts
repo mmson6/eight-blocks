@@ -66,7 +66,8 @@ export function askStore(trx: Scoped): Asks {
                 .selectFrom("market")
                 .select("id")
                 .where("slug", "=", wish.market)
-                .where("status", "!=", "planned")
+                // Before the first city opens, people already ask to hear when.
+                .where((e) => e.or([e("status", "!=", "planned"), e("announced_at", "is not", null)]))
                 .executeTakeFirst()
             : null;
         if (market === undefined) throw new NotFound("market");

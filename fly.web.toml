@@ -1,0 +1,37 @@
+# The website (docs/DEPLOY.md). NOT YET RUN on Fly.io.
+app = "hereabouts"
+primary_region = "iad"
+kill_signal = "SIGTERM"
+kill_timeout = 30
+
+[build]
+  dockerfile = "Dockerfile"
+  build-target = "web"
+
+[env]
+  # Fly writes who calls into this header, over whatever a visitor has put there.
+  CLIENT_ADDRESS_HEADER = "fly-client-ip"
+
+[http_service]
+  internal_port = 3000
+  force_https = true
+  auto_stop_machines = "stop"
+  auto_start_machines = true
+  min_machines_running = 1
+
+  [http_service.concurrency]
+    type = "requests"
+    soft_limit = 20
+    hard_limit = 60
+
+  # A page that asks nobody. If the database is ill, the website stays up and says so itself.
+  [[http_service.checks]]
+    method = "GET"
+    path = "/robots.txt"
+    grace_period = "15s"
+    interval = "15s"
+    timeout = "5s"
+
+[[vm]]
+  size = "shared-cpu-1x"
+  memory = "512mb"

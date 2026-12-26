@@ -26,7 +26,7 @@ import {
 } from "@hereabouts/ui";
 import * as w from "@hereabouts/words";
 import { useRouter } from "next/navigation";
-import { type ReactNode, useEffect, useState } from "react";
+import { type ReactNode, useEffect, useRef, useState } from "react";
 import { askApi } from "../browser/api";
 import { useCall, Wrong } from "../browser/use-call";
 import { loadStripe } from "../checkout/stripe";
@@ -338,10 +338,19 @@ function AskBank({ shop, onClose }: { readonly shop: string; readonly onClose: (
   const { busy, wrong, setWrong, run } = useCall();
   // A dialog of ours would lie over the window of the bank.
   const [isOpen, setOpen] = useState(false);
+  // Whoever closes this while the window is still on its way does not want it any more.
+  const isHere = useRef(true);
+  useEffect(() => {
+    isHere.current = true;
+    return () => {
+      isHere.current = false;
+    };
+  }, []);
   const open = () =>
     void run(async () => {
       const { browserKey, scriptUrl, browserSecret, pass } = await askApi(askBank, { params: { shop } });
       const stripe = await loadStripe(scriptUrl, browserKey);
+      if (!isHere.current) return;
       setOpen(true);
       try {
         const { error } = await stripe.collectFinancialConnectionsAccounts({ clientSecret: browserSecret });

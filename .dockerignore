@@ -1,0 +1,20 @@
+# What an image does not need, and what must never be in one.
+**/node_modules
+**/.next
+**/.turbo
+**/dist
+**/coverage
+**/*.tsbuildinfo
+**/test
+**/*.test.ts
+**/.env
+**/.env.*
+.git
+.github
+apps/e2e
+apps/stage
+assets
+data
+docs
+test-results
+playwright-report

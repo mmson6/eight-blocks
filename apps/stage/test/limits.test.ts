@@ -33,7 +33,7 @@ describe.skipIf(!adminUrl)("limits against misuse", () => {
   });
   /** A browser at one address on the network, behind our website. */
   const at = (address: string): Browser =>
-    stage.browser().with({ "x-forwarded-for": address, "x-web-key": "our-website" });
+    stage.browser().with({ "x-visitor-address": address, "x-web-key": "our-website" });
   const codes = async (times: number, ask: (n: number) => Promise<{ code: string | undefined }>) => {
     const all: (string | undefined)[] = [];
     for (let n = 1; n <= times; n++) all.push((await ask(n)).code);
@@ -48,7 +48,7 @@ describe.skipIf(!adminUrl)("limits against misuse", () => {
     // Somebody else goes on as if nothing had happened.
     expect((await find(at("203.0.113.8"))).code).toBeUndefined();
     // A caller who is not our website cannot choose whose calls they are.
-    const liar = (n: number) => stage.browser().with({ "x-forwarded-for": `198.51.100.${n}` });
+    const liar = (n: number) => stage.browser().with({ "x-visitor-address": `198.51.100.${n}` });
     expect(await codes(6, (n) => find(liar(n)))).toEqual([...passed(5), "too_often"]);
     await stage.given.clock({ minutes: 60 });
     expect((await find(one)).code).toBeUndefined();

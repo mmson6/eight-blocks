@@ -115,7 +115,7 @@ describe.skipIf(!adminUrl)("the server", () => {
   it("the log keeps which call and how it went, and nobody's name, address or key", async () => {
     lines.length = 0;
     const { browser, email } = await stage.customer("Dana Kimsecret");
-    const from = { "x-forwarded-for": "203.0.113.9", authorization: "Bearer s3cret-token" };
+    const from = { "x-visitor-address": "203.0.113.9", authorization: "Bearer s3cret-token" };
     browser.with(from);
     await browser.call(saveAddress, { body: PALMER });
     expect((await browser.ask(openReceipt, { params: { token: "s3cret-link-in-an-email" } })).status).toBe(
