@@ -31,7 +31,7 @@ export function makeOnceStore(db: Database) {
           .selectFrom("idempotency_key")
           .selectAll()
           .where("key", "=", key)
-          .forUpdate()
+          .forNoKeyUpdate()
           .executeTakeFirst();
         if (!row) return { state: "busy" };
         if (row.actor !== actor || row.request_hash !== hash) return { state: "other" };

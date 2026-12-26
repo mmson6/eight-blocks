@@ -16,7 +16,7 @@ export function ourDiscountStore(trx: Scoped): OurDiscounts {
           .where("active", "=", true)
           .where((e) => e.or([e("ends_at", "is", null), e("ends_at", ">", now)]))
           .orderBy("starts_at")
-          .forUpdate()
+          .forNoKeyUpdate()
           .execute();
         return rows.map((r) => ({
           id: r.id,

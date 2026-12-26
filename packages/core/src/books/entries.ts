@@ -51,6 +51,7 @@ export type EntryKind =
   | "to_our_bank"
   | "invoice_paid"
   | "points_counted"
+  | "price_difference"
   | "correction";
 
 /** Builds an entry, leaves out lines of nothing, and refuses one that does not balance. */
@@ -241,6 +242,13 @@ export function onUsInstead(taken: readonly Entry[]): Entry {
   }
   return entry("correction", sums);
 }
+
+/**
+ * The coffee could not be made, and the customer took a similar one that costs more. The shop gets its price, and we pay the
+ * difference like a discount. It belongs to the price of the order.
+ */
+export const priceDifference = (amount: Cents): Entry =>
+  entry("price_difference", { promo_expense: amount, roastery_payable: -amount });
 
 /** A new bag that the shop had given for free. Now we buy it from the shop, at its full price. */
 export const newBagOnUs = (price: Cents, commissionBack: Cents): Entry =>

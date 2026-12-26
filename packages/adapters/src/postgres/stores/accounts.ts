@@ -30,7 +30,7 @@ export function accountStore(trx: Scoped): Accounts {
           .selectFrom("auth_user")
           .select(["name", "email"])
           .where("id", "=", userId)
-          .forUpdate()
+          .forNoKeyUpdate()
           .executeTakeFirst();
         return u ?? null;
       }),
@@ -77,7 +77,7 @@ export function accountStore(trx: Scoped): Accounts {
         .selectFrom("email_change")
         .selectAll()
         .where("token_hash", "=", tokenHash)
-        .forUpdate()
+        .forNoKeyUpdate()
         .executeTakeFirst();
       return c
         ? {

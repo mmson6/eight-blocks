@@ -235,7 +235,7 @@ A slow phone, two open windows, a customer who cancels while the shop presses a 
 | A report | One open report for each bag and reason |
 | A regular order | One for each coffee, grind and address (`subscription_once_idx`). One turn at a time waits for its day (`subscription_turn_open_idx`), and an order belongs to one turn |
 | The last ready bag | `ready_quantity` cannot go below zero |
-| The last place in a roast | Not in the database: the server locks the roast (`for update`) while it counts. If it is full after all, the customer gets the “cannot make it” choice |
+| The last place in a roast | Not in the database: the server locks the roast (`for no key update`) while it counts. If it is full after all, the customer gets the “cannot make it” choice |
 | A batch on the scale | One batch 2 of a coffee in each roast |
 | A stopped roast | One running `batch_stop` for each coffee, day and kind |
 | A page | `listing_keeps_its_roastery` |
@@ -245,9 +245,11 @@ A slow phone, two open windows, a customer who cancels while the shop presses a 
 
 The locks need PostgreSQL's normal level, `read committed`: the one who waited then sees what the other one wrote. With `repeatable read` it would not.
 
+**A lock keeps changes of the same row apart, and nothing else.** Stores lock with `for no key update` (`forNoKeyUpdate()`). The stronger `for update` would also stop everybody who only writes a line that belongs to this row, such as a step in the history of an order. It is for rows that are about to be deleted.
+
 **Looking holds nobody up.** `UnitOfWork` has two doors. `run` is for a change: its queries lock the rows that they are about to change. `look` is for a page or an email: the transaction is `read only`, so the database refuses every change, and a plugin takes the locks out of the same queries (`without-locks.ts`). A page waits for nobody, and nobody waits for a page. All readers in `packages/adapters/src/postgres/read` and the mail room go through `withLook`. Four things that begin with a `GET` do change something and say so where they are written: a page that notes that it was read (3.34), the first look at one's own invite link, a payment that we ask the payment company about, and the log line when one of us opens a shop's numbers.
 
-**Two changes that wait for each other.** If one holds row A and wants B while the other holds B and wants A, PostgreSQL ends one of them after a second. `run` then begins it again from the start, three times at most (`side-by-side.test.ts`). That is safe because nothing of it was kept, and because a use case calls nobody outside while it runs. It should stay rare, so whoever changes something of a business holds the business first, and then the order, the account or the invoice (`hold` in `stores/wholesale.ts`).
+**Two changes that wait for each other, or that both write what can be there only once.** If one holds row A and wants B while the other holds B and wants A, PostgreSQL ends one of them after a second. And if two look, find nothing, and both write it, a unique index ends the later one. `run` then begins it again from the start, three times at most (`side-by-side.test.ts`). The second time it sees what the other one wrote, and gives the answer for that. That is safe because nothing of it was kept, and because a use case calls nobody outside while it runs. It should stay rare, so whoever changes something of a business holds the business first, and then the order, the account or the invoice (`hold` in `stores/wholesale.ts`).
 
 ### The books
 

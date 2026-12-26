@@ -111,13 +111,21 @@ const NEXT: Readonly<Record<ReportStatus, ReportNext>> = {
   closed: "fine",
 };
 
+/** The bag exists, and somebody may have it in their hands. A shop can forget to press "Hand over". */
+const MAY_BE_IN_HAND: readonly OrderRecord["status"][] = [
+  "roasted",
+  "ready",
+  "shipped",
+  "fulfilled",
+  "expired",
+];
+
 /** Does this report make sense for an order in this state? */
 export function canReport(order: OrderRecord, kind: ProblemKind, now: Date): boolean {
   const { status, fulfillment } = order;
   if (status === "draft" || order.isTest) return false;
   const safety = HANDLING[kind].first === "call";
   if (status === "cancelled" || status === "refunded") return safety || HANDLING[kind].group === "payment";
-  const waitsForRoast = order.changeUntil !== null && (status === "placed" || status === "scheduled");
   switch (kind) {
     case "late":
       return fulfillment === "shipping" && status === "shipped" && isLate(order, now);
@@ -139,8 +147,9 @@ export function canReport(order: OrderRecord, kind: ProblemKind, now: Date): boo
     case "refund_missing":
     case "discount_missing":
       return true;
+    // About the bag or the coffee in it. A gift without an address, and a bag that nobody has set aside yet, were in no hands.
     default:
-      return !waitsForRoast;
+      return MAY_BE_IN_HAND.includes(status);
   }
 }
 
@@ -583,6 +592,9 @@ export const makeLookAgain =
       const now = clock.now();
       const report = await tx.problems.get(reportId);
       if (report.status !== "declined" || report.secondLookAt !== null) throw new Refused("too_late");
+      // They have told us the same once more in the meantime, and somebody reads that one.
+      if (await tx.problems.openLike(report.orderId, report.itemId, report.kind))
+        throw new Refused("too_late", { why: "told_again" });
       const note = o.note.trim();
       if (note.length < 3) throw new Refused("invalid_request", { field: "note" });
       const photos = await tx.uploads.use(o.uploads, "problem", now);

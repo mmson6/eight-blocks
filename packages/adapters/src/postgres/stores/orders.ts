@@ -2,7 +2,6 @@ import {
   type Address,
   ChangedMeanwhile,
   cents,
-  entry,
   localTime,
   NotFound,
   type OrderItem,
@@ -11,6 +10,7 @@ import {
   type Orders,
   type PlainDate,
   type PromisedRules,
+  priceDifference,
   withPromised,
 } from "@hereabouts/core";
 import { sql } from "kysely";
@@ -168,7 +168,7 @@ export function orderStore(trx: Scoped, now: () => Date): Orders {
       const found = await visible.executeTakeFirst();
       if (!found) throw new NotFound("order");
       await asSystem(trx, () =>
-        trx.selectFrom("orders").select("id").where("id", "=", found.id).forUpdate().execute(),
+        trx.selectFrom("orders").select("id").where("id", "=", found.id).forNoKeyUpdate().execute(),
       );
       const [order] = await load([found.id]);
       if (!order) throw new NotFound("order");
@@ -288,16 +288,12 @@ export function orderStore(trx: Scoped, now: () => Date): Orders {
           .set((e) => ({ amount_cents: e("amount_cents", "+", amount) }))
           .where("order_id", "=", order.id)
           .execute();
-        await bookStore(trx).write(
-          entry("correction", { promo_expense: amount, roastery_payable: -amount }),
-          {
-            roasteryId: order.shop.id,
-            checkoutId: order.checkoutId,
-            orderId: order.id,
-            memo: "a similar coffee that costs more",
-            at,
-          },
-        );
+        await bookStore(trx).write(priceDifference(amount), {
+          roasteryId: order.shop.id,
+          checkoutId: order.checkoutId,
+          orderId: order.id,
+          at,
+        });
       }),
 
     codeIs: (orderId, typed) =>
@@ -485,7 +481,7 @@ export function orderStore(trx: Scoped, now: () => Date): Orders {
           .select("amount_cents")
           .where("order_id", "=", orderId)
           .where("released_at", "is", null)
-          .forUpdate()
+          .forNoKeyUpdate()
           .executeTakeFirst();
         if (!t) return cents(0);
         await trx

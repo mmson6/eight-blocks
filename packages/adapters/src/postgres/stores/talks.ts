@@ -35,7 +35,7 @@ export function talkStore(trx: Scoped): Talks {
           .selectFrom("support_thread")
           .selectAll()
           .where("id", "=", id)
-          .forUpdate()
+          .forNoKeyUpdate()
           .executeTakeFirstOrThrow();
         return {
           id: t.id,

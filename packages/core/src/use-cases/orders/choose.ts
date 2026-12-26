@@ -34,7 +34,8 @@ export function makeAnswerChoice({ unit, clock, labels }: OrderDeps & { readonly
       const order = await tx.orders.get({ number });
       const open = await tx.choices.openOf(order.id);
       if (!open) throw new Refused("too_late");
-      if (!open.options.includes(answer.option)) throw new Refused("invalid_request", { field: "option" });
+      // The page was open for a while, and the shop has asked something else since then.
+      if (!open.options.includes(answer.option)) throw new Refused("changed_meanwhile", { kind: open.kind });
       await applyChoice(tx, order, open, answer.option, {
         by: byCustomer(who),
         now: clock.now(),

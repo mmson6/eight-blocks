@@ -6,7 +6,7 @@ import type { CardSeen } from "../ports/payment-gateway";
 import type { Address, BoxNews, LabelBought } from "../ports/shipping-labels";
 import type { CardRate } from "../pricing/card-fee";
 import type { DiscountRule } from "../pricing/first-order";
-import type { RefundParts } from "../pricing/refund";
+import type { GivenBefore, RefundParts } from "../pricing/refund";
 import type { TaxRate } from "../pricing/tax-rate";
 import type { Acquisition, PricingData } from "../pricing/types";
 import type { CarrierClaim } from "../problems/carrier-claim";
@@ -590,7 +590,7 @@ export interface Refunds {
    * What went back from the first payment of this order so far. Also what the bank sent back to us, because the card is closed: we owe
    * it another way, and the next refund must not give it once more.
    */
-  given(orderId: string): Promise<{ readonly coffee: Cents; readonly postage: Cents }>;
+  given(orderId: string): Promise<GivenBefore>;
   add(refund: NewRefund): Promise<{ readonly id: string }>;
   get(id: string): Promise<RefundRecord>;
   sent(id: string, stripeId: string): Promise<void>;
@@ -848,6 +848,8 @@ export interface Problems {
     id: string,
     o: { readonly note: string; readonly photos: readonly string[]; readonly at: Date },
   ): Promise<void>;
+  /** This report has brought money in this look, or a new bag. */
+  hasGiven(id: string, look: 1 | 2): Promise<boolean>;
   close(id: string, why: "turned_up" | "no_answer", at: Date): Promise<void>;
   quietSince(since: Date): Promise<string[]>;
   askShop(o: {

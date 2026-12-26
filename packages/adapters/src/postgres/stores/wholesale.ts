@@ -243,7 +243,7 @@ export function wholesaleStore(trx: Scoped, now: () => Date): WholesaleBook {
   ): Promise<R | undefined> {
     const seen = await find();
     if (!seen) return undefined;
-    await trx.selectFrom("company").select("id").where("id", "=", seen.company_id).forUpdate().execute();
+    await trx.selectFrom("company").select("id").where("id", "=", seen.company_id).forNoKeyUpdate().execute();
     // As it is now: it can have changed while we waited, and two companies can have become one.
     const now = await find();
     return now && now.company_id !== seen.company_id ? hold(find) : now;
@@ -321,7 +321,7 @@ export function wholesaleStore(trx: Scoped, now: () => Date): WholesaleBook {
 
     company: (ref, member) =>
       asSystem(trx, async () => {
-        let query = trx.selectFrom("company as c").selectAll("c").forUpdate();
+        let query = trx.selectFrom("company as c").selectAll("c").forNoKeyUpdate();
         query = "id" in ref ? query.where("c.id", "=", ref.id) : query.where("c.slug", "=", ref.slug);
         if (member !== undefined)
           query = query.where((e) =>

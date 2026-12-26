@@ -1,4 +1,5 @@
 import {
+  answerChoice,
   getBank,
   getPayouts,
   getPayoutYear,
@@ -56,6 +57,22 @@ describe.skipIf(!adminUrl)("the money of a shop", () => {
       where a.code = 'roastery_payable' and r.slug = ${shop}`.execute(stage.world.db);
     return rows[0]?.owed ?? 0;
   };
+
+  it("a similar coffee that costs more: the statement has it in the price, and once", async () => {
+    const { email, browser } = await stage.customer();
+    const { number } = await stage.given.order({ email, lines: [{ coffee: GUJI }] });
+    await stage.given.cannotMake({ number });
+    await browser.call(answerChoice, { params: { number }, body: { option: "swap" } });
+    await stage.given.until({ number, status: "handed_over" });
+    await stage.given.clock({ to: "2027-05-05T11:30:00Z" });
+    const ana = await as("ana");
+    const { payouts } = await ana.call(getPayouts, { params, query: {} });
+    const s = await ana.call(getStatement, { params: { ...params, id: payouts[0]?.id ?? "" } });
+    expect(s.orders).toMatchObject([{ number, coffee: "Rwanda Nyamasheke, 12 oz", coffeeCents: 2300 }]);
+    expect(s.others).toEqual([]);
+    expect(s.orders[0]?.cents).toBe(payouts[0]?.cents);
+    expect(payouts[0]?.otherCents).toBe(0);
+  });
 
   it("a week leaves on Wednesday morning, and the statement is the deposit to the cent", async () => {
     const first = await sold("Dana Kim");

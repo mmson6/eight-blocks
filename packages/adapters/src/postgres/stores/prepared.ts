@@ -43,7 +43,7 @@ export function preparedStore(trx: Scoped, who: Who): PreparedShops {
       select r.id, r.slug, r.name, r.timezone, p.listing_id, p.prepared_by, p.visited_on::text, p.sent_to::text,
              p.person_name, p.message, p.sent_at, p.opened_at, p.finished_at
       from prepared_shop p join roastery r on r.id = p.roastery_id
-      where ${where} for update of p`.execute(trx);
+      where ${where} for no key update of p`.execute(trx);
     const p = rows[0];
     return p
       ? {
@@ -187,7 +187,7 @@ export function preparedStore(trx: Scoped, who: Who): PreparedShops {
           .selectAll()
           .where("roastery_id", "=", shopId)
           .where("status", "=", "prepared")
-          .forUpdate()
+          .forNoKeyUpdate()
           .executeTakeFirstOrThrow();
         const { listing_id: pageId } = await trx
           .updateTable("prepared_shop")

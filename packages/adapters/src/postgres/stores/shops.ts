@@ -38,7 +38,7 @@ export function shopStore(trx: Scoped, who: Who): Shops {
           .selectFrom("roastery")
           .select(["id", "name", "status", "timezone"])
           .where("id", "=", id)
-          .forUpdate()
+          .forNoKeyUpdate()
           .executeTakeFirst();
         if (!r) throw new NotFound("roastery");
         return { id: r.id, name: r.name, status: r.status, timeZone: r.timezone };

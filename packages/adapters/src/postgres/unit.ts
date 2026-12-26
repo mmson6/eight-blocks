@@ -54,9 +54,14 @@ export interface UnitDeps {
   readonly secrets: Secrets;
 }
 
-/** Two changes waited for each other, and the database ended this one. Nothing of it was kept. */
+/**
+ * Somebody was faster, and the database ended this one. Nothing of it was kept, and the second time it sees what the other one wrote.
+ * Two changes waited for each other (40P01, 40001), or both found that something was not there yet and wrote it, and it can be there
+ * only once (23505, 23P01): two people who feel ill after the same roast tell us in the same second, and it is stopped once.
+ */
+const COLLIDED: readonly unknown[] = ["40P01", "40001", "23505", "23P01"];
 const collided = (error: unknown): boolean =>
-  error instanceof Error && "code" in error && (error.code === "40P01" || error.code === "40001");
+  error instanceof Error && "code" in error && COLLIDED.includes(error.code);
 const MOST_TRIES = 3;
 
 /** One use case, one transaction, for one person. */

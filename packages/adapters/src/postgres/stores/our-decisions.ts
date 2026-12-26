@@ -24,7 +24,7 @@ export function ourProblemStore(trx: Scoped): OurProblems {
           .selectFrom("problem_report")
           .select("shop_settled_at")
           .where("id", "=", reportId)
-          .forUpdate()
+          .forNoKeyUpdate()
           .executeTakeFirst();
         if (!report) throw new NotFound("report");
         const refunds = await trx
@@ -317,7 +317,7 @@ export function ourBoxStore(trx: Scoped): OurBoxes {
           .selectAll("c")
           .select(["o.id as order_id", "o.number", "o.checkout_id"])
           .where("c.id", "=", id)
-          .forUpdate("c")
+          .forNoKeyUpdate("c")
           .executeTakeFirst();
         if (!c) throw new NotFound("claim");
         return {

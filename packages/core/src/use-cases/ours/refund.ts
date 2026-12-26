@@ -82,13 +82,13 @@ async function look(tx: Tx, order: OrderRecord, o: HandRefund): Promise<HandRefu
   const parts = refundFor(
     { coffee: order.coffee, paidByUs: order.ours, tax: order.tax, shipping: order.shipping },
     coffee,
-    { postageToo, coffeeBefore: before.coffee, postageBefore: before.postage },
+    { postageToo, before },
   );
   const fees = m.undoesSale
     ? feesBackFor(
         { coffee: order.coffee, commission: order.commission, cardFee: order.cardFee },
         coffee,
-        before.coffee,
+        before,
       )
     : null;
   const none = cents(0);

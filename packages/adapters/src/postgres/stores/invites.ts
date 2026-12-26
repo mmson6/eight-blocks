@@ -156,7 +156,7 @@ export function inviteStore(trx: Scoped): Invites {
             "w.user_id as sender",
           ])
           .where("i.checkout_id", "=", checkoutId)
-          .forUpdate("i")
+          .forNoKeyUpdate("i")
           .executeTakeFirst();
         return row
           ? {

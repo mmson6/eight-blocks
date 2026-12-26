@@ -25,7 +25,7 @@ export function roastStore(trx: Scoped, now: () => Date): Roasts {
           .selectFrom("roast")
           .selectAll()
           .where("id", "=", id)
-          .forUpdate()
+          .forNoKeyUpdate()
           .executeTakeFirst();
         if (!r) throw new NotFound("roast");
         return record(r);
@@ -47,7 +47,7 @@ export function roastStore(trx: Scoped, now: () => Date): Roasts {
           .where("roastery_id", "=", roasteryId)
           .where("roast_on", "=", day)
           .where("status", "in", ["open", "closed"])
-          .forUpdate()
+          .forNoKeyUpdate()
           .executeTakeFirst();
         return r ? record(r) : null;
       }),

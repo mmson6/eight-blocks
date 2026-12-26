@@ -114,7 +114,7 @@ export function ourListingStore(trx: Scoped): OurListings {
               .as("claimed"),
           )
           .where("l.slug", "=", slug)
-          .forUpdate("l")
+          .forNoKeyUpdate("l")
           .executeTakeFirst();
         if (!l) return null;
         return {
@@ -331,7 +331,7 @@ export function ourListingStore(trx: Scoped): OurListings {
           ])
           .where("c.id", "=", id)
           .where("c.status", "=", "waiting")
-          .forUpdate("c")
+          .forNoKeyUpdate("c")
           .executeTakeFirst();
         return c
           ? ({
@@ -391,7 +391,7 @@ export function ourListingStore(trx: Scoped): OurListings {
           .selectFrom("listing_suggestion")
           .select(["id", "name", "handled_at"])
           .where("id", "=", id)
-          .forUpdate()
+          .forNoKeyUpdate()
           .executeTakeFirst();
         return s ? { id: s.id, name: s.name, isOpen: s.handled_at === null } : null;
       }),

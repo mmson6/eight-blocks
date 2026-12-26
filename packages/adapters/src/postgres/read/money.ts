@@ -251,7 +251,9 @@ export function makeMoneyPages({ database, clock }: WorkPageDeps) {
           from posting l
           join journal_entry j on j.id = l.journal_entry_id
           left join orders o on o.id = j.order_id
-          where l.payout_id = ${id}::uuid and j.kind not in ('order_paid', 'payout', 'tax_payout')
+          -- A dearer coffee instead of theirs is in the price of the order.
+          where l.payout_id = ${id}::uuid
+            and j.kind not in ('order_paid', 'price_difference', 'payout', 'tax_payout')
           order by j.occurred_at, j.id`.execute(trx);
         const dayOf = (moment: Date) => localTime(moment, shop.timezone).day;
         const sum = (pick: (r: (typeof rows)[number]) => number) => rows.reduce((all, r) => all + pick(r), 0);

@@ -126,14 +126,20 @@ export function LookAgain({ order: o, id }: { readonly order: Order; readonly id
             onClick={() => {
               if (note.trim().length < 3)
                 return setWrong("Please write what we should know. One sentence is enough.");
-              void run(async () => {
-                await askApi(lookAgain, {
-                  params: { number: o.number, id },
-                  body: { note: note.trim(), photos: photos.map((p) => p.id) },
-                });
-                router.push(paths.order(o.number, `report/${id}`));
-                router.refresh();
-              });
+              void run(
+                async () => {
+                  await askApi(lookAgain, {
+                    params: { number: o.number, id },
+                    body: { note: note.trim(), photos: photos.map((p) => p.id) },
+                  });
+                  router.push(paths.order(o.number, `report/${id}`));
+                  router.refresh();
+                },
+                (error) =>
+                  error.details.why === "told_again"
+                    ? "You have told us the same once more, and a person reads that one now."
+                    : null,
+              );
             }}
           >
             Send

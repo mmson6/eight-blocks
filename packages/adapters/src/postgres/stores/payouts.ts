@@ -28,7 +28,7 @@ export function payoutStore(trx: Scoped, who: Who): Payouts {
       join journal_entry j on j.id = p.journal_entry_id
       where a.code = ${account} and a.roastery_id = ${shopId}::uuid and p.payout_id is null and ${which}
       order by p.id
-      for update of p`.execute(trx);
+      for no key update of p`.execute(trx);
     // A credit is what we owe them, and stands in the books with a minus.
     return { ids: rows.map((r) => r.id), owed: cents(0 - rows.reduce((sum, r) => sum + r.amount, 0)) };
   }
@@ -221,7 +221,7 @@ export function payoutStore(trx: Scoped, who: Who): Payouts {
           .selectFrom("payout")
           .select(["status", "tries"])
           .where("id", "=", id)
-          .forUpdate()
+          .forNoKeyUpdate()
           .executeTakeFirst();
         if (!row || attempt < row.tries) return "known";
         if (row.status === "planned" || attempt > row.tries) return "too_early";
@@ -241,7 +241,7 @@ export function payoutStore(trx: Scoped, who: Who): Payouts {
           .selectFrom("roastery")
           .select(["id", "payouts_enabled"])
           .where("stripe_account_id", "=", accountId)
-          .forUpdate()
+          .forNoKeyUpdate()
           .executeTakeFirst();
         if (!before) return null;
         await trx

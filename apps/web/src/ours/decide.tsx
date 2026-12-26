@@ -51,13 +51,20 @@ export function Decide({ problem: p }: { readonly problem: OurProblem }) {
           ? "It is decided already. Load the page again."
           : error.details.why === "nothing_left"
             ? "All of this order went back already."
-            : null,
+            : error.details.why === "given_already"
+              ? "This has been paid already. Load the page again."
+              : null,
     );
   };
   const givesSomething = does === "refund" || does === "new_bag";
   return (
     <form onSubmit={send} noValidate className="stack" style={{ gap: 22 }}>
       <Title>Decision</Title>
+      {could.givenCents > 0 ? (
+        <Text as="p">
+          {w.usd(could.givenCents)} went back the minute {name} told us, so what is left is an answer.
+        </Text>
+      ) : null}
       <Choices
         name="does"
         legend="Decision"

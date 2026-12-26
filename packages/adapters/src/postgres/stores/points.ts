@@ -149,7 +149,7 @@ export function ourPointsStore(trx: Scoped): OurPoints {
           .selectFrom("points_policy")
           .selectAll()
           .orderBy("effective_from")
-          .forUpdate()
+          .forNoKeyUpdate()
           .execute();
         const current = rows.filter((r) => r.effective_from <= now).at(-1) ?? rows[0];
         const coming = rows.filter((r) => r.effective_from > now && r !== current);

@@ -42,40 +42,41 @@ describe.skipIf(!adminUrl)("a busy month", () => {
 
   const rows = async (query: ReturnType<typeof sql>) =>
     (await query.execute(stage.world.db)).rows as Record<string, unknown>[];
+  /** Everything about the payment that an error is about. */
+  const tellAbout = async (text: string) => {
+    const message = /message (\d+) \(/.exec(text)?.[1];
+    const [m] = message
+      ? await rows(sql`select payload->'about' as about from outbox where id = ${message}`)
+      : [];
+    const about = (m?.about ?? {}) as { orderId?: string; refundId?: string };
+    const number = /HB-\d+/.exec(text)?.[0] ?? null;
+    const payment = sql`(select c.id from checkout c where 'HB-' || c.number = ${number}
+      or c.id = (select checkout_id from orders where id = ${about.orderId ?? null}::uuid)
+      or c.id = (select o.checkout_id from refund f join orders o on o.id = f.order_id where f.id = ${about.refundId ?? null}::uuid))`;
+    console.table(
+      await rows(
+        sql`select number, status, total_cents, stripe_payment_intent_id as pi, card_last4 from checkout where id in ${payment}`,
+      ),
+    );
+    console.table(
+      await rows(sql`select o.number, o.status, o.fulfillment as get, o.subtotal_cents as coffee, o.discount_cents as off, o.points_cents as points, o.shipping_cents as post,
+        o.tax_cents as tax, o.total_cents as total, o.fee_cents as fee, o.is_gift as gift, o.waits_for_address as waits,
+        (select string_agg(e.kind || coalesce('(' || e.note || ')', ''), ' ' order by e.id) from order_event e where e.order_id = o.id) as history
+      from orders o where o.checkout_id in ${payment} order by o.number`),
+    );
+    console.table(
+      await rows(sql`select o.number, f.id, f.amount_cents as amount, f.coffee_cents as coffee, f.ours_cents as ours, f.tax_cents as tax, f.shipping_cents as post, f.reason, f.status,
+        f.created_by as by, f.undoes_sale as undoes, f.look, f.postage_payment_id is not null as later, f.created_at as at
+      from refund f join orders o on o.id = f.order_id where o.checkout_id in ${payment} order by f.created_at`),
+    );
+    console.table(
+      await rows(sql`select o.number, p.because, p.status, p.amount_cents as amount, p.created_at as at
+      from postage_payment p join orders o on o.id = p.order_id where o.checkout_id in ${payment} order by p.created_at`),
+    );
+  };
   const nothingBroke = async (when: string) => {
     const all = [...crowd.broke, ...stage.problems];
-    if (process.env.BUSY_TELL && all.length > 0) {
-      const id = /message (\d+) \(/.exec(all.join(" "))?.[1];
-      if (id) {
-        const [m] = await rows(sql`select * from outbox where id = ${id}`);
-        console.log(m);
-        const refundId = (m?.payload as { about?: { refundId?: string } } | undefined)?.about?.refundId;
-        if (refundId) {
-          const about = sql`(select o.checkout_id from refund r join orders o on o.id = r.order_id where r.id = ${refundId})`;
-          console.table(
-            await rows(
-              sql`select number, status, total_cents, stripe_payment_intent_id as pi, card_last4 from checkout where id = ${about}`,
-            ),
-          );
-          console.table(
-            await rows(sql`select o.number, o.status, o.fulfillment, o.total_cents, o.subtotal_cents, o.shipping_cents, o.tax_cents, o.discount_cents, o.points_cents, o.is_gift,
-            (select string_agg(e.kind || coalesce('(' || e.note || ')', ''), ' ' order by e.id) from order_event e where e.order_id = o.id) as history from orders o where o.checkout_id = ${about}`),
-          );
-          console.table(
-            await rows(sql`select r.id = ${refundId} as this, o.number, r.amount_cents, r.coffee_cents, r.shipping_cents, r.tax_cents, r.ours_cents, r.reason, r.status, r.created_by, r.stripe_refund_id, r.postage_payment_id, r.undoes_sale, r.created_at, r.look, r.problem_report_id
-            from refund r join orders o on o.id = r.order_id where o.checkout_id = ${about} order by r.created_at`),
-          );
-          console.table(
-            await rows(
-              sql`select o.number, p.id, p.status, p.amount_cents, p.stripe_payment_intent_id, p.because, p.created_at, p.paid_at from postage_payment p join orders o on o.id = p.order_id where o.checkout_id = ${about}`,
-            ),
-          );
-          console.log(
-            stage.outside.payments.refunds.filter((r) => r.key === refundId || all.length > 0).slice(-12),
-          );
-        }
-      }
-    }
+    if (process.env.BUSY_TELL && all.length > 0) await tellAbout(all.join(" "));
     expect(all, when).toEqual([]);
   };
 
@@ -190,9 +191,20 @@ describe.skipIf(!adminUrl)("a busy month", () => {
         const statement = (await ask(w.browser, getStatement, { params: { ...params, id: p.id } })).body;
         // The total is the deposit, to the cent, and the lines make the total.
         const lines = [...statement.orders, ...statement.others].reduce((n, l) => n + l.cents, 0);
-        expect(lines + statement.taxCents, `the statement of ${w.shop} until ${p.until}`).toBe(p.cents);
+        if (process.env.BUSY_TELL && lines !== p.cents) {
+          console.table(
+            await rows(sql`select o.number, j.kind, -l.amount_cents::int as line, o.subtotal_cents - o.fee_cents - t.card_fee_cents as shown,
+                o.subtotal_cents as price, o.fee_cents as fee, t.card_fee_cents as card, t.amount_cents as transfer, o.discount_cents, o.points_cents,
+                (select string_agg(e.kind || coalesce('(' || e.note || ')', ''), ' ' order by e.id) from order_event e where e.order_id = o.id) as history
+              from posting l join journal_entry j on j.id = l.journal_entry_id left join orders o on o.id = j.order_id
+              left join order_transfer t on t.order_id = o.id where l.payout_id = ${p.id}::uuid order by o.number, j.occurred_at`),
+          );
+          console.table(statement.others);
+        }
+        expect(lines, `the statement of ${w.shop} until ${p.until}`).toBe(p.cents);
       }
     }
+    await crowd.showPasskey();
     await ask(mike, getOurDay, {});
     await ask(mike, getOurMoney, { query: {} });
     await ask(mike, getOurQuality, {});

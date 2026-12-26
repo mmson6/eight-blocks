@@ -37,7 +37,7 @@ begin
   -- The lock lets a second refund of this order wait until the first one is written.
   select o.subtotal_cents as coffee, o.discount_cents + o.points_cents as ours, o.tax_cents as tax,
          o.shipping_cents as shipping
-    into paid from orders o where o.id = new.order_id for update;
+    into paid from orders o where o.id = new.order_id for no key update;
   if new.postage_payment_id is not null then
     select 0 as coffee, 0 as ours, 0 as tax, p.amount_cents as shipping into paid
       from postage_payment p

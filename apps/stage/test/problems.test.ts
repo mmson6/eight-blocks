@@ -351,6 +351,38 @@ describe.skipIf(!adminUrl)("a problem", () => {
     });
   });
 
+  it("four people feel ill after the same roast and tell us in the same second: all are heard, and it stops once", async () => {
+    const all = [];
+    for (const name of ["Mei Chen", "Lee Park", "Rae Lind", "Omar Farouk"]) {
+      const c = await stage.customer(name);
+      const { number } = await stage.given.order({ email: c.email, lines: [{ coffee: GUJI }] });
+      all.push({ ...c, number });
+    }
+    await stage.given.roasted({ shop: "blue-door", on: "2027-04-20" });
+    for (const c of all) await stage.given.until({ number: c.number, status: "handed_over" });
+    const told = await Promise.all(
+      all.map((c) => report(c.browser, c.number, "felt_ill", { phone: "7735550118" })),
+    );
+    expect(told.map((t) => t.next)).toEqual(["calling", "calling", "calling", "calling"]);
+    await stage.settle();
+    const { db } = stage.world;
+    const [stop, ...more] = await db.selectFrom("batch_stop").selectAll().execute();
+    expect(more).toEqual([]);
+    const theirs = await db.selectFrom("batch_stop_order").select(["choice"]).execute();
+    expect(theirs).toEqual(all.map(() => ({ choice: "refund" })));
+    // We write to everybody who has it. These four know, and their money is back once.
+    await stage.app.ourStops.tell(
+      { email: "mike@hereabouts.example" },
+      stop?.id ?? "",
+      "Please do not drink it.",
+    );
+    await stage.given.clock({ days: 2 });
+    for (const c of all) {
+      expect(await stage.mailsTo(c.email)).not.toContain("do_not_drink");
+      expect((await page(c.browser, c.number)).refunds).toHaveLength(1);
+    }
+  });
+
   it("the shop stops a roast that came out too dark: a new bag for one that never left", async () => {
     const c = await stage.customer();
     const { number } = await stage.given.order({ email: c.email, lines: [{ coffee: GUJI }] });
@@ -393,6 +425,25 @@ describe.skipIf(!adminUrl)("a problem", () => {
       discounts: [{ shop: "Blue Door Roasters", cents: 300, state: "taken_off" }],
     });
     expect((await report(c.browser, number, "discount_missing")).next).toBe("fine");
+  });
+
+  it("we said no, and they tell us the same again: one of us reads that, so there is nothing to look at twice", async () => {
+    const c = await stage.customer();
+    const { number } = await stage.given.order({ email: c.email, lines: [{ coffee: GUJI }] });
+    const first = await report(c.browser, number, "charged_twice", { note: "Twice!" });
+    await stage.given.weDecide({ number, does: "no", answer: "It is a hold. It disappears by Monday." });
+    await stage.given.clock({ minutes: 1 });
+    const again = await report(c.browser, number, "charged_twice", { note: "It is still there." });
+    expect(again.reportId).not.toBe(first.reportId);
+    const look = { params: { number, id: first.reportId }, body: { note: "Please look again." } };
+    expect(await c.browser.ask(lookAgain, look)).toMatchObject({
+      status: 409,
+      code: "too_late",
+      details: { why: "told_again" },
+    });
+    await stage.given.clock({ minutes: 1 });
+    await stage.given.weDecide({ number, does: "no", answer: "It is gone now, isn't it?" });
+    expect((await c.browser.ask(lookAgain, look)).status).toBe(200);
   });
 
   it("comes too late after 14 days, but never when somebody could get ill", async () => {

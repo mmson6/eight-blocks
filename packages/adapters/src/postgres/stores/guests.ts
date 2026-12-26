@@ -30,7 +30,7 @@ export function guestStore(trx: Scoped): Guests {
         .select(["user_id", "guest_email", "paid_at"])
         .where("id", "=", checkoutId)
         .where("status", "=", "paid")
-        .forUpdate()
+        .forNoKeyUpdate()
         .executeTakeFirst();
       if (!c) return null;
       const sent = await trx

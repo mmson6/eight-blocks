@@ -40,6 +40,7 @@ export const ENTRIES: Readonly<Record<string, string>> = {
   dispute: "Dispute at a bank",
   to_our_bank: "To our own bank",
   points_counted: "What all points are worth",
+  price_difference: "A similar coffee that costs more",
   correction: "Put right",
 };
 

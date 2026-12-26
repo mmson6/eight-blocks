@@ -184,13 +184,13 @@ export function makeOurDisputes({ unit, clock }: OurDisputeDeps) {
             ...refundFor(
               { coffee: order.coffee, paidByUs: order.ours, tax: order.tax, shipping: order.shipping },
               coffee,
-              { postageToo: true, coffeeBefore: before.coffee, postageBefore: before.postage },
+              { postageToo: true, before },
             ),
             taxFiledBy: order.taxFiledBy,
             undone: feesBackFor(
               { coffee: order.coffee, commission: order.commission, cardFee: order.cardFee },
               coffee,
-              before.coffee,
+              before,
             ),
             postageIsSpent: await tx.boxes.hasLabel(order.id),
           });

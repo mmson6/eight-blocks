@@ -28,6 +28,10 @@ export const makeDecideReport =
       const gives = o.does === "new_bag" || o.does === "refund" ? o.does : null;
       if (gives && !HANDLING[report.kind].remedies.includes(gives))
         throw new Refused("invalid_request", { field: "does" });
+      // When nobody should drink it, the money goes back before anybody has called.
+      const look = report.secondLookAt ? 2 : 1;
+      if (gives && (await tx.problems.hasGiven(reportId, look)))
+        throw new Refused("too_late", { why: "given_already" });
       const status = o.does === "no" ? "declined" : "approved";
       // Taste, and anything about a card, is ours. A shop does not even hear of it.
       const pays = HANDLING[report.kind].roasterySees === "all" ? o.pays : "platform";
@@ -65,7 +69,7 @@ export const makeDecideReport =
         pays,
         by: system,
         signed: by,
-        look: report.secondLookAt ? 2 : 1,
+        look,
         now,
       });
       await tx.orders.note(order.id, "problem_decided", now, system, done.with);

@@ -274,7 +274,8 @@ export function makeOursProblemPages({ database, clock, secrets }: OursPageDeps)
           ? await loadMenu(trx, at, { productIds: [affected.item.productId], everything: true })
           : [];
         const isOpen = ["open", "second_look", "calling", "waits_for_customer"].includes(row.status);
-        const could = isOpen ? await whatCouldHappen(tx, order, affected, kind, at) : null;
+        const hasGiven = await tx.problems.hasGiven(id, row.second_look_at ? 2 : 1);
+        const could = isOpen && !hasGiven ? await whatCouldHappen(tx, order, affected, kind, at) : null;
         const [stop] = affected.item?.roastedOn
           ? await rowsOf(
               trx,
@@ -341,6 +342,8 @@ export function makeOursProblemPages({ database, clock, secrets }: OursPageDeps)
           could: {
             refund: could?.refund ?? null,
             newBag: could?.newBag ?? null,
+            /** Money that went back before anybody of us had read it. */
+            given: isOpen && hasGiven ? (await outcomeOf(trx, id)).cents : 0,
             pays: h.pays === "roastery" ? ("roastery" as const) : ("platform" as const),
             canBeShop: h.roasterySees === "all",
           },

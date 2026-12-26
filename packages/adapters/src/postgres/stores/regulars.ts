@@ -53,7 +53,7 @@ const turnOf = (t: Selectable<SubscriptionTurnTable>): Turn => ({
 /** Regular orders. Only our server writes them, because each of these rows is a promise about money. */
 export function regularStore(trx: Scoped): Regulars {
   const row = (id: string, userId?: string) => {
-    let query = trx.selectFrom("subscription as s").selectAll("s").where("s.id", "=", id).forUpdate();
+    let query = trx.selectFrom("subscription as s").selectAll("s").where("s.id", "=", id).forNoKeyUpdate();
     if (userId) query = query.where("s.user_id", "=", userId);
     return query.executeTakeFirst();
   };

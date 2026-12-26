@@ -69,7 +69,7 @@ export function closingStore(trx: Scoped): Closing {
           .where("settled_at", "is", null)
           .where(sql<boolean>`differences <> '[]'::jsonb`)
           .orderBy("day")
-          .forUpdate()
+          .forNoKeyUpdate()
           .execute();
         return rows.map((r) => ({
           day: plainDate(r.day),
@@ -149,7 +149,7 @@ export function disputeStore(trx: Scoped): Disputes {
           .selectFrom("bank_dispute")
           .selectAll()
           .where("stripe_dispute_id", "=", stripeId)
-          .forUpdate()
+          .forNoKeyUpdate()
           .executeTakeFirst();
         return row ? recordOf(row) : null;
       }),
@@ -160,7 +160,7 @@ export function disputeStore(trx: Scoped): Disputes {
           .selectFrom("bank_dispute")
           .selectAll()
           .where("id", "=", id)
-          .forUpdate()
+          .forNoKeyUpdate()
           .executeTakeFirst();
         if (!row) throw new NotFound("dispute");
         return recordOf(row);

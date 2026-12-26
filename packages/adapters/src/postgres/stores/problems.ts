@@ -72,7 +72,7 @@ export function problemStore(trx: Scoped): Problems {
           .where(sql<boolean>`order_item_id is not distinct from ${itemId}::uuid`)
           .where("reason", "=", kind)
           .where("status", "not in", ["approved", "declined", "closed"])
-          .forUpdate()
+          .forNoKeyUpdate()
           .executeTakeFirst();
         return r ? { id: r.id, status: r.status, photos: r.photo_keys } : null;
       }),
@@ -145,7 +145,7 @@ export function problemStore(trx: Scoped): Problems {
             .selectFrom("problem_report")
             .selectAll()
             .where("id", "=", id)
-            .forUpdate()
+            .forNoKeyUpdate()
             .executeTakeFirstOrThrow(),
         ),
       );
@@ -181,6 +181,24 @@ export function problemStore(trx: Scoped): Problems {
           })
           .where("id", "=", id)
           .execute();
+      }),
+
+    hasGiven: (id, look) =>
+      asSystem(trx, async () => {
+        const money = await trx
+          .selectFrom("refund")
+          .select("id")
+          .where("problem_report_id", "=", id)
+          .where("look", "=", look)
+          .executeTakeFirst();
+        if (money) return true;
+        const bag = await trx
+          .selectFrom("orders")
+          .select("id")
+          .where("replaces_report_id", "=", id)
+          .where("status", "!=", "cancelled")
+          .executeTakeFirst();
+        return bag !== undefined;
       }),
 
     close: (id, why) =>
@@ -343,7 +361,7 @@ export function stopStore(trx: Scoped): Stops {
           .selectFrom("batch_stop")
           .selectAll()
           .where("id", "=", id)
-          .forUpdate()
+          .forNoKeyUpdate()
           .executeTakeFirst();
         if (!s) throw new NotFound("stop");
         return stopRecord(s);
@@ -426,7 +444,7 @@ export function stopStore(trx: Scoped): Stops {
           .select("choice")
           .where("batch_stop_id", "=", stopId)
           .where("order_id", "=", orderId)
-          .forUpdate()
+          .forNoKeyUpdate()
           .executeTakeFirst();
         return r?.choice ?? null;
       }),

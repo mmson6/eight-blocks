@@ -36,7 +36,7 @@ export function checkoutStore(trx: Scoped, secrets: Secrets): Checkouts {
         .selectFrom("checkout")
         .selectAll()
         .where("id", "=", id)
-        .forUpdate()
+        .forNoKeyUpdate()
         .executeTakeFirst();
       if (!row) throw new NotFound("checkout");
       const user =

@@ -67,7 +67,7 @@ export function ourCityStore(trx: Scoped): OurCities {
           .selectFrom("market")
           .selectAll()
           .where("slug", "=", slug)
-          .forUpdate()
+          .forNoKeyUpdate()
           .executeTakeFirst();
         return m ? cityOf(m) : null;
       }),

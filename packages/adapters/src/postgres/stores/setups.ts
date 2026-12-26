@@ -55,7 +55,7 @@ export function setupStore(trx: Scoped, who: Who, now: () => Date): Setups {
           join market m on m.id = r.market_id
           join listing l on l.roastery_id = r.id
           where r.id = ${shopId}::uuid
-          for update of r`.execute(trx);
+          for no key update of r`.execute(trx);
         const r = rows[0];
         if (!r) throw new NotFound("roastery");
         const papers = await trx

@@ -160,7 +160,7 @@ export function shoppingStore(trx: Scoped, now: () => Date): Shopping {
           .select("id")
           .where("id", "in", [...roastIds])
           .orderBy("id")
-          .forUpdate()
+          .forNoKeyUpdate()
           .execute();
       }),
   };

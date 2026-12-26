@@ -21,7 +21,7 @@ export async function cutOutTyped(
     .where("what", "=", what)
     .where("starts_on", "<=", until)
     .where("ends_on", ">=", from)
-    .forUpdate()
+    .forNoKeyUpdate()
     .execute();
   if (old.length === 0) return;
   await trx

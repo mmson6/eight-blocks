@@ -74,16 +74,12 @@ export async function giveMoneyBack(tx: Tx, o: MoneyBack): Promise<GivenBack> {
 
   if (coffee > 0) {
     const whole = { coffee: paid.coffee, paidByUs: paid.ours, tax: paid.tax, shipping: paid.shipping };
-    const parts = refundFor(whole, coffee, {
-      postageToo,
-      coffeeBefore: before.coffee,
-      postageBefore: before.postage,
-    });
+    const parts = refundFor(whole, coffee, { postageToo, before });
     const fees = undoesSale
       ? feesBackFor(
           { coffee: paid.coffee, commission: paid.commission, cardFee: paid.cardFee },
           coffee,
-          before.coffee,
+          before,
         )
       : null;
     const pointsWorth = await pointsWithRefund(tx, paid, { coffee, before: before.coffee }, now);

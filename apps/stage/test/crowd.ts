@@ -127,7 +127,9 @@ export async function gather(stage: StageForTest, seed: number, count: number) {
     const answer = await b.ask(spec, input);
     note(`${spec.id} ${answer.status}${answer.code ? ` ${answer.code}` : ""}`);
     // Whatever they press was offered by an answer of the API a moment ago. It may be too late for it, and never nonsense.
-    if (answer.status >= 500 || answer.code === "invalid_request" || answer.code === "passkey_needed")
+    // Two regular orders of the same coffee are the exception: the page asks whether they want more of it instead.
+    const isNonsense = answer.code === "invalid_request" && answer.details.why !== "goes_on_already";
+    if (answer.status >= 500 || isNonsense || answer.code === "passkey_needed")
       broke.push(
         `${spec.id} ${answer.status} ${JSON.stringify(answer.body)} to ${JSON.stringify(input).slice(0, 600)}`,
       );
@@ -174,6 +176,8 @@ export async function gather(stage: StageForTest, seed: number, count: number) {
   }
   const mike = await stage.us();
   const mikeId = (await stage.world.personBy("mike@hereabouts.example"))?.id ?? "";
+  /** After twelve hours our own pages ask for it again. */
+  const showPasskey = () => stage.world.showedPasskey(mikeId);
   const menu = await db
     .selectFrom("product_variant as v")
     .innerJoin("product as p", "p.id", "v.product_id")
@@ -263,7 +267,14 @@ export async function gather(stage: StageForTest, seed: number, count: number) {
     const address = { recipient: p.name, region: "IL", ...p.home, overruled: true };
     if (o.choice && dice.chance(0.7)) {
       const option = dice.one(o.choice.options);
-      if (option)
+      // Their address was wrong, so the second box costs them postage.
+      const costs = option === "ship" && o.choice.kind !== "shop_closed" && o.choice.fault !== "carrier";
+      if (costs && o.shipInstead)
+        await ask(p.browser, payPostage, {
+          params,
+          body: { address, cardToken: p.card, totalCents: o.shipInstead.cents },
+        });
+      else if (option && !costs)
         await ask(p.browser, answerChoice, {
           params,
           body: { option, ...(option === "ship" ? { address } : {}) },
@@ -571,7 +582,7 @@ export async function gather(stage: StageForTest, seed: number, count: number) {
   }
 
   async function us(): Promise<void> {
-    await stage.world.showedPasskey(mikeId);
+    await showPasskey();
     const seen = await ask(mike, listOurProblems, { query: {} });
     if (!isFine(seen)) return;
     for (const p of dice.some(seen.body.problems, 6)) {
@@ -684,6 +695,7 @@ export async function gather(stage: StageForTest, seed: number, count: number) {
     people,
     team,
     mike,
+    showPasskey,
     heard,
     broke,
     ask,

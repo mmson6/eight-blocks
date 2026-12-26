@@ -132,7 +132,7 @@ async function postageBack(tx: Tx, order: OrderRecord, now: Date): Promise<void>
   const before = await tx.refunds.given(order.id);
   const parts = postageBackFor(
     { coffee: order.coffee, paidByUs: order.ours, tax: order.tax, shipping: order.shipping },
-    before.postage,
+    before,
   );
   if (parts.amount === 0) return;
   const { id } = await tx.refunds.add({

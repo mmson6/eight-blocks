@@ -52,7 +52,12 @@ export interface NewStop {
 /** Off the shelf at once. The rule does not write to people by itself: a phone rings, and one of us does (Web 10.25). */
 export async function stopBatch(tx: Tx, o: NewStop): Promise<StopRecord> {
   const running = await tx.stops.running(o.productId, o.roastedOn, o.kind);
-  if (running) return running;
+  if (running) {
+    // Somebody else with a bag of it has told us, and their money goes back with their own report. So they have nothing to choose.
+    if (o.alreadySolved && !(await tx.stops.choiceOf(running.id, o.alreadySolved)))
+      await tx.stops.choose(running.id, o.alreadySolved, "refund", "customer", o.now);
+    return running;
+  }
   const stop = await tx.stops.add(o);
   await tx.stops.takeOffShelf(o.productId, o.roastedOn);
   for (const { orderId, bags } of await tx.stops.whoHasIt(o.productId, o.roastedOn)) {

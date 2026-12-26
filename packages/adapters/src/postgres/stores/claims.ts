@@ -51,7 +51,7 @@ export function claimStore(trx: Scoped): Claims {
       left join access_request q on q.claim_id = c.id
       where ${where}
       order by c.created_at desc limit 1
-      for update of c`.execute(trx);
+      for no key update of c`.execute(trx);
     const r = rows[0];
     if (!r) return null;
     return {

@@ -65,7 +65,7 @@ export async function moneyForCoffee(
   const parts = refundFor(
     { coffee: paid.coffee, paidByUs: paid.ours, tax: paid.tax, shipping: paid.shipping },
     coffee,
-    { postageToo, coffeeBefore: before.coffee, postageBefore: before.postage },
+    { postageToo, before },
   );
   const later = postageToo ? (await tx.postage.paidFor(paid.id)).reduce((n, p) => n + p.left, 0) : 0;
   return { coffee, postageToo, amount: cents(parts.amount + later) };
@@ -86,6 +86,8 @@ export async function newBagFor(
   a: Affected,
   now: Date,
 ): Promise<NewBagPlan | null> {
+  // Nobody has said where it goes.
+  if (order.waitsForAddress) return null;
   const wanted = a.item
     ? [{ item: a.item, bags: a.bags }]
     : order.items.map((item) => ({ item, bags: item.quantity }));

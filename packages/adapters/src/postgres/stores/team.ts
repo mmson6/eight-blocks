@@ -49,7 +49,7 @@ export function teamStore(trx: Scoped, who: Who): Team {
           .selectAll()
           .where("roastery_id", "=", shopId)
           .where("user_id", "=", userId)
-          .forUpdate()
+          .forNoKeyUpdate()
           .executeTakeFirst();
         return m
           ? { userId, role: m.role, seesReview: m.sees_review, answersCustomers: m.answers_customers }
@@ -138,7 +138,7 @@ export function teamStore(trx: Scoped, who: Who): Team {
               from staff_invite i
               join roastery r on r.id = i.roastery_id
               left join auth_user u on u.id = i.invited_by
-              where i.id = ${id}::uuid for update of i`
+              where i.id = ${id}::uuid for no key update of i`
           : sql<WelcomeRow>`
               select t.id, r.id as shop, r.slug, r.name, t.to_email::text as email, 'owner' as role, t.from_user as by_id,
                      u.name as by_name, t.expires_at, t.accepted_at is not null as used,
@@ -146,7 +146,7 @@ export function teamStore(trx: Scoped, who: Who): Team {
               from ownership_transfer t
               join roastery r on r.id = t.roastery_id
               left join auth_user u on u.id = t.from_user
-              where t.id = ${id}::uuid for update of t`
+              where t.id = ${id}::uuid for no key update of t`
         ).execute(trx);
         const w = rows[0];
         if (!w) return null;
@@ -252,7 +252,7 @@ export function teamStore(trx: Scoped, who: Who): Team {
           .where("accepted_at", "is", null)
           .where("cancelled_at", "is", null)
           .orderBy("created_at", "desc")
-          .forUpdate()
+          .forNoKeyUpdate()
           .executeTakeFirst();
         return t ? { id: t.id, from: t.from_user, to: t.to_email } : null;
       }),
@@ -297,7 +297,7 @@ export function teamStore(trx: Scoped, who: Who): Team {
           .select(["q.id", "q.roastery_id", "q.claim_id", "c.user_id", "q.email", "q.says", "q.answered_at"])
           .where("q.id", "=", id)
           .where("q.roastery_id", "=", shopId)
-          .forUpdate("q")
+          .forNoKeyUpdate("q")
           .executeTakeFirst();
         return r
           ? ({

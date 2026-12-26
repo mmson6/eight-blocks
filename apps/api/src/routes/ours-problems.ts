@@ -81,6 +81,7 @@ export function oursProblemRoutes(open: Open, app: App) {
       could: {
         refundCents: could.refund,
         newBag: could.newBag && { ...could.newBag, pickupFrom: isoOrNull(could.newBag.pickupFrom) },
+        givenCents: could.given,
         pays: could.pays,
         canBeShop: could.canBeShop,
       },

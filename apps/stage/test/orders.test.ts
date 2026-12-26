@@ -358,6 +358,38 @@ describe.skipIf(!adminUrl)("an order", () => {
     });
   });
 
+  it("a cheaper coffee, then a dearer one, then no coffee: all that was paid comes back, to the cent", async () => {
+    const { email, browser } = await stage.customer();
+    // Another coffee of the shop costs less than theirs at first, and then more.
+    const priceOfRwanda = (cents: number) =>
+      stage.world.db
+        .updateTable("product_variant")
+        .set({ price_cents: cents })
+        .where("size_label", "=", "12 oz")
+        .where("product_id", "in", (e) =>
+          e.selectFrom("product").select("id").where("slug", "=", "rwanda-nyamasheke"),
+        )
+        .execute();
+    await priceOfRwanda(1900);
+    const { number } = await stage.given.order({ email, lines: [{ coffee: GUJI }, { coffee: RWANDA }] });
+    const params = { number };
+    const { money } = await page(browser, number);
+    for (const cents of [1700, 2900]) {
+      await priceOfRwanda(cents);
+      await stage.given.cannotMake({ number });
+      const { choice } = await page(browser, number);
+      if (choice?.options.includes("swap"))
+        await browser.call(answerChoice, { params, body: { option: "swap" } });
+    }
+    const seen = await page(browser, number);
+    if (seen.choice) await browser.call(answerChoice, { params, body: { option: "refund" } });
+    else await browser.call(cancelOrder, { params });
+    await stage.settle();
+    const { refunds } = await page(browser, number);
+    expect(refunds.reduce((sum, r) => sum + r.amountCents, 0)).toBe(money.totalCents);
+    expect(await stage.books(number)).toEqual({});
+  });
+
   it("the shop cannot make one of two coffees: the rest goes on", async () => {
     const { email, browser } = await stage.customer();
     const { number } = await stage.given.order({ email, lines: [{ coffee: GUJI }, { coffee: RWANDA }] });

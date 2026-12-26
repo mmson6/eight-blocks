@@ -45,7 +45,7 @@ export function ourStaffStore(trx: Scoped): OurStaff {
   return {
     get: (email) =>
       asSystem(trx, async () => {
-        const r = await rows().where("email", "=", email).forUpdate().executeTakeFirst();
+        const r = await rows().where("email", "=", email).forNoKeyUpdate().executeTakeFirst();
         return r ? toMember(r) : null;
       }),
     all: () => asSystem(trx, async () => (await rows().orderBy("added_at").execute()).map(toMember)),

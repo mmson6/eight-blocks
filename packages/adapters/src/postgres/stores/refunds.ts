@@ -56,12 +56,23 @@ export function refundStore(trx: Scoped): Refunds {
           .selectFrom("refund")
           .select([
             sql<number>`coalesce(sum(coffee_cents), 0)::int`.as("coffee"),
+            sql<number>`coalesce(sum(ours_cents), 0)::int`.as("ours"),
+            sql<number>`coalesce(sum(tax_cents), 0)::int`.as("tax"),
             sql<number>`coalesce(sum(shipping_cents), 0)::int`.as("postage"),
+            sql<number>`coalesce(sum(coffee_cents) filter (where undoes_sale), 0)::int`.as("undone"),
+            sql<number>`coalesce(sum(fee_back_cents), 0)::int`.as("commission"),
+            sql<number>`coalesce(sum(card_fee_back_cents), 0)::int`.as("cardFee"),
           ])
           .where("order_id", "=", orderId)
           .where("postage_payment_id", "is", null)
           .executeTakeFirstOrThrow();
-        return { coffee: cents(r.coffee), postage: cents(r.postage) };
+        return {
+          coffee: cents(r.coffee),
+          ours: cents(r.ours),
+          tax: cents(r.tax),
+          postage: cents(r.postage),
+          undone: { coffee: cents(r.undone), commission: cents(r.commission), cardFee: cents(r.cardFee) },
+        };
       }),
 
     add: (r) =>
@@ -182,7 +193,7 @@ export function postageStore(trx: Scoped): PostagePayments {
           .selectFrom("postage_payment")
           .selectAll()
           .where("id", "=", id)
-          .forUpdate()
+          .forNoKeyUpdate()
           .executeTakeFirst();
         if (!p) throw new NotFound("postage payment");
         return {

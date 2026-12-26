@@ -6,6 +6,7 @@ import {
   closeOurStop,
   decideReport,
   disagreeWithProblem,
+  getOrder,
   getOurProblem,
   getOurQuality,
   getOurStop,
@@ -17,6 +18,7 @@ import {
   noteCall,
   putDisputeOn,
   reopenOurStop,
+  reportProblem,
   settleDisagreement,
   tellAboutStop,
 } from "@hereabouts/contracts";
@@ -120,6 +122,43 @@ describe.skipIf(!adminUrl)("our own pages, problems", () => {
     expect(await log()).toEqual([
       ["report_decided", { does: "refund", kind: "missing_bag", pays: "roastery" }],
     ]);
+  });
+
+  it("mold in one of two bags: its money went back at once, so after the call only the answer is left", async () => {
+    const { email, browser } = await stage.customer("Rae Lind");
+    const { number } = await stage.given.order({ email, lines: [{ coffee: GUJI, quantity: 2 }] });
+    await stage.given.until({ number, status: "handed_over" });
+    const { reportId } = await browser.call(reportProblem, {
+      params: { number },
+      body: {
+        kind: "bad_smell_or_mold",
+        bags: 1,
+        note: "It smells of mold.",
+        phone: "(773) 555-0118",
+        photos: [],
+        answers: { ill: "no" },
+      },
+    });
+    const jamie = await stage.us("jamie");
+    const params = { id: reportId };
+    const { stand, could } = await jamie.call(getOurProblem, { params });
+    expect(stand).toBe("call");
+    expect(could).toMatchObject({ refundCents: null, newBag: null });
+    expect(could.givenCents).toBeGreaterThan(0);
+    for (const does of ["refund", "new_bag"] as const)
+      expect((await jamie.ask(decideReport, { params, body: { does, pays: "roastery" } })).details.why).toBe(
+        "given_already",
+      );
+    await jamie.call(decideReport, {
+      params,
+      body: { does: "answered", pays: "roastery", answer: "We have called you. Please throw it away." },
+    });
+    await stage.settle();
+    expect((await jamie.call(getOurProblem, { params })).decided).toMatchObject({
+      with: "refund",
+      cents: could.givenCents,
+    });
+    expect((await browser.call(getOrder, { params: { number } })).refunds).toHaveLength(1);
   });
 
   it("never charges a shop for taste, whatever one of us presses", async () => {

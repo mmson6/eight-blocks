@@ -155,6 +155,8 @@ export const getOurProblem = endpoint({
           arrives: z.object({ from: Day, until: Day }).nullable(),
         })
         .nullable(),
+      /** So much went back when they told us, before anybody of us had read it. */
+      givenCents: Cents,
       /** Who pays by the rule. */
       pays: z.enum(["roastery", "platform"]),
       /** For taste and cards it is always us. */
