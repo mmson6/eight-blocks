@@ -360,6 +360,20 @@ export function boxStore(trx: Scoped): Boxes {
         await trx.updateTable("shipment").set({ heard_at: at }).where("id", "=", id).execute();
       }),
 
+    neverUsed: (before) =>
+      asSystem(trx, async () => {
+        const rows = await trx
+          .selectFrom("shipment as s")
+          .innerJoin("orders as o", "o.id", "s.order_id")
+          .select("o.id")
+          .where("s.status", "=", "label")
+          .where("s.first_scan_at", "is", null)
+          .where("s.created_at", "<", before)
+          .where("o.status", "in", ["cancelled", "refunded", "fulfilled"])
+          .execute();
+        return rows.map((r) => r.id);
+      }),
+
     printedAt: (roasteryId) =>
       asSystem(trx, async () => {
         const rows = await trx

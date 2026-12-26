@@ -321,6 +321,8 @@ export async function gather(stage: StageForTest, seed: number, count: number) {
     if (!number) return;
     const seen = await ask(p.browser, getOrder, { params: { number } });
     if (!isFine(seen)) {
+      // We have made one of two accounts in this very moment. Whoever sat at the other one is signed out.
+      if (seen.status === 401 && !p.isGuest && !(await stage.world.personBy(p.email))) return;
       broke.push(`${p.name} cannot see ${number}: ${seen.status}`);
       return;
     }

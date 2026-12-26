@@ -767,6 +767,8 @@ export interface Boxes {
   silentSince(before: Date): Promise<{ readonly id: string; readonly ref: string }[]>;
   /** We know how it stands. */
   heardOf(id: string, at: Date): Promise<void>;
+  /** Orders that are over, with a label from before then that the mail has never seen. */
+  neverUsed(before: Date): Promise<string[]>;
   /** Labels of this shop that the mail has not scanned yet. */
   printedAt(roasteryId: string): Promise<{ readonly id: string; readonly labelRef: string }[]>;
   /** The mail is asked once for each day. Asking again gives the same row. */

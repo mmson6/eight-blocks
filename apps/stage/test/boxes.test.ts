@@ -5,7 +5,9 @@ import {
   getOrder,
   getShopOrder,
   listBoxes,
+  lookAtHandRefund,
   printLabels,
+  refundByHand,
 } from "@hereabouts/contracts";
 import { afterEach, beforeEach, describe, expect, it } from "vitest";
 import { adminUrl, type Browser, type StageForTest, startStage } from "./harness";
@@ -220,6 +222,26 @@ describe.skipIf(!adminUrl)("a box", () => {
       expect(await page(browser, number)).toMatchObject({ status: "fulfilled" });
       expect((await stage.books(number)).our_bank).toBe(2 * price);
     });
+  });
+
+  it("a label that nobody has used goes back after three weeks, once its order is over", async () => {
+    const [over, open] = [await order("roasted"), await order("roasted")];
+    const jamie = await stage.team("jamie");
+    const mike = await stage.us();
+    for (const { number } of [over, open])
+      await jamie.call(printLabels, { params, body: { boxes: [{ number }] } });
+    await stage.settle();
+    const why = "shop_mistake" as const;
+    const about = { params: { number: over.number }, body: { why } };
+    const { amountCents } = await mike.call(lookAtHandRefund, about);
+    await mike.call(refundByHand, { ...about, body: { why, amountCents } });
+    await stage.given.box({ number: open.number, what: "scanned" });
+    // The box may lie in a mailbox, and only the shop would know.
+    await stage.given.clock({ days: 20 });
+    expect(labels().map((l) => l.cancelled)).toEqual([false, false]);
+    await stage.given.clock({ days: 2 });
+    expect(labels().map((l) => l.cancelled)).toEqual([true, false]);
+    expect((await stage.books(over.number)).our_bank ?? 0).toBe(0);
   });
 
   describe("that the mail has measured", () => {

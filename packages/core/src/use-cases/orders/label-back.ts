@@ -1,4 +1,7 @@
 import { reversed } from "../../books/entries";
+import type { UnitOfWork } from "../../ports/unit-of-work";
+import type { Clock } from "../../shared/clock";
+import { oneByOne } from "../one-by-one";
 import type { By, OrderRecord, Tx } from "../tx";
 
 /** For every line in the books about one label. */
@@ -35,3 +38,22 @@ export async function noBoxGoes(tx: Tx, order: OrderRecord, by: By, now: Date): 
   if (order.fulfillment === "shipping" && (order.status === "placed" || order.status === "scheduled"))
     await giveLabelBack(tx, order, by, now);
 }
+
+/**
+ * USPS gives money back for a label until 30 days after it was printed (https://docs.easypost.com/docs/shipments/shipping-refund). After
+ * three weeks without a scan no box lies in a mailbox any more.
+ */
+const NEVER_USED_DAYS = 21;
+
+/** Labels that nobody has used, of orders that are over: the shop forgot to press "Cancel this label". */
+export const makeGiveBackOldLabels =
+  ({ unit, clock }: { readonly unit: UnitOfWork<Tx>; readonly clock: Clock }) =>
+  async (): Promise<number> => {
+    const now = clock.now();
+    const before = new Date(now.getTime() - NEVER_USED_DAYS * 86_400_000);
+    const by = { kind: "system" } as const;
+    const old = await unit.run(by, (tx) => tx.boxes.neverUsed(before));
+    return oneByOne(old, (id) =>
+      unit.run(by, async (tx) => ((await giveLabelBack(tx, await tx.orders.get({ id }), by, now)) ? 1 : 0)),
+    );
+  };

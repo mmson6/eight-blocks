@@ -50,3 +50,6 @@ Not there:
 - What Next calls `reset` on its error page shows the answer that failed once more. Only a new load asks again (`app/error.tsx`).
 - A switch that counts at once must not use `useCall`: that one drops a second press while the first is on its way. `useAtOnce` keeps them in a line.
 - A call that must happen once goes through `useCall` and takes the key that `run` hands it. A key made on the spot (`crypto.randomUUID()`) is another one for the next press, and then an order whose answer got lost is ordered twice.
+- An adapter from memory is a guess. The first one for EasyPost was one, and half of it was wrong: a lost answer would have bought two labels. Open the company's page for each call, and write its address beside the code.
+- A company says what is possible in its manual, and what is allowed in the rules of its store. Shopify's manual had everything for our button, and its rules forbade it (`decisions/0026`).
+- The busy month (`busy.test.ts`) finds what nobody would think of testing. When it fails, its seed plays the same month again: `BUSY_SEED=311 BUSY_ROUNDS=40 BUSY_PEOPLE=14 BUSY_TELL=1`.

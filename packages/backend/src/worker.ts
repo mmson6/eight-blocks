@@ -52,7 +52,7 @@ export const JOBS: readonly JobSpec[] = [
   {
     name: "late_boxes",
     next: everyMinutes(60),
-    run: (app) => allOf(app.askAboutSilentBoxes, app.askAboutLateBoxes),
+    run: (app) => allOf(app.askAboutSilentBoxes, app.askAboutLateBoxes, app.giveBackOldLabels),
   },
   { name: "reports_that_wait", next: everyMinutes(60), run: (app) => app.closeQuietReports() },
   // Nobody said where a gift goes: after fourteen days the giver has the money back.

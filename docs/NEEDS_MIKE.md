@@ -194,7 +194,7 @@ The software does most of it and reminds you. This is what is left for a person.
 
 **Each week.** On Monday open “How it goes” (`/admin/numbers`): eight weeks of orders and five shares, each with the mark where good begins, and what to do about a warning. Before Wednesday, when the money of the shops leaves, look at `/admin/money`: it has to say “Books balance”. And talk to one roastery that has not joined (`/admin/activity`: the ones that people ask for stand first).
 
-**Each month.** Look that the sales tax we set aside has gone to the shops before the 20th. Send the month to your bookkeeper with “Export for the accountant”.
+**Each month.** Look that the sales tax we set aside has gone to the shops before the 20th. Send the month to your bookkeeper with “Export for the accountant”. On GitHub two pull requests come by themselves, “Packages” and “Workflows”: small updates of the tools we build with. Green: press “Merge”. Red, or a mail that a package has a hole: send it to me.
 
 | In the year | What | Who does it |
 | --- | --- | --- |
@@ -204,6 +204,7 @@ The software does most of it and reminds you. This is what is left for a person.
 | April 30, November 30, December 31 | Food licenses end: in McHenry, in DuPage, in most other suburbs. In December many new papers come at once | The software writes to the shops 30 days before. You look at each paper |
 | Before May 1 | Money that nobody has taken for three years goes to the state ([Illinois](https://www.ilga.gov/ftp/JCAR/AdminCode/074/074007600C04200R.html)). For money of 2027 that is 2031 at the earliest | You, with the accountant |
 | June 1 and December 1 | Look up the sales tax of each town that has a shop | You. Two minutes for each town |
+| September | The other companies change their calls. Shopify keeps a version for one year, and ours is from October 2026. Ask me to look at all of them, and at the large updates of our tools | You ask, I do it |
 | December | Type the days without mail for the next year (`/admin/cities`, “Days without mail”) | You. Five minutes |
 | Before the first day of the month in which the LLC was founded | Yearly report of the company, $75. More than 60 days late costs $100 more ([BizReport](https://www.bizreport.com/annual-report-illinois)) | You, online |
 | Once a year | Insurance, web address, PO box, and later Apple ($99) | You |

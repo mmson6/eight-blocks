@@ -1,0 +1,34 @@
+# NOT YET RUN on GitHub. Once a month one pull request with every small update of our packages, and one for the tools of the workflows. The
+# tests say whether it can go in. Large steps (a new first number) are done by hand, with the notes of the package beside it.
+# https://docs.github.com/en/code-security/dependabot/working-with-dependabot/dependabot-options-reference
+version: 2
+updates:
+  - package-ecosystem: npm
+    directory: /
+    schedule:
+      interval: monthly
+    groups:
+      small-steps:
+        patterns: ["*"]
+        update-types: [minor, patch]
+    ignore:
+      - dependency-name: "*"
+        update-types: ["version-update:semver-major"]
+    # A bad release is usually found within days. Holes that are known do not wait: every-week looks for them.
+    cooldown:
+      default-days: 7
+    open-pull-requests-limit: 1
+    commit-message:
+      prefix: Packages
+  - package-ecosystem: github-actions
+    directory: /
+    schedule:
+      interval: monthly
+    groups:
+      tools:
+        patterns: ["*"]
+    cooldown:
+      default-days: 7
+    open-pull-requests-limit: 1
+    commit-message:
+      prefix: Workflows
