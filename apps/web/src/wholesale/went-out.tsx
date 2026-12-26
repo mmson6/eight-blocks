@@ -1,0 +1,125 @@
+"use client";
+
+import { wholesaleNotOut, wholesaleWentOut } from "@hereabouts/contracts";
+import { Button, Field, Row, Sheet, Stack } from "@hereabouts/ui";
+import { useRouter } from "next/navigation";
+import { type FormEvent, useState } from "react";
+import { askApi } from "../browser/api";
+import { useCall, Wrong } from "../browser/use-call";
+import { paths } from "../paths";
+
+const WORDS = { delivery: "It went out", shipping: "It is shipped", pickup: "They have it" } as const;
+
+/** Bags for a business leave the shop. From then on they stand on its invoice. */
+export function WentOut({
+  shop,
+  order: o,
+  look = "second",
+}: {
+  readonly shop: string;
+  readonly order: {
+    readonly number: string;
+    readonly company: string;
+    readonly getsThere: keyof typeof WORDS;
+  };
+  readonly look?: "main" | "second";
+}) {
+  const router = useRouter();
+  const { busy, wrong, run } = useCall();
+  const [open, setOpen] = useState(false);
+  const [tracking, setTracking] = useState("");
+  const send = () =>
+    void run(
+      async () => {
+        await askApi(wholesaleWentOut, {
+          params: { shop },
+          body: { numbers: [o.number], tracking: tracking.trim() || null },
+        });
+        setOpen(false);
+        router.push(paths.shop(shop, `wholesale/orders/${o.number}`));
+        router.refresh();
+      },
+      (error) =>
+        error.code === "too_late"
+          ? (error.details as { why?: string }).why === "not_roasted"
+            ? "Its roast is still to come."
+            : "This order has changed. Load the page again."
+          : null,
+    );
+  const press = () => (o.getsThere === "shipping" ? setOpen(true) : send());
+  return (
+    <>
+      <Button
+        look={look}
+        small={look === "second"}
+        busy={busy && !open}
+        onClick={press}
+        aria-label={`${WORDS[o.getsThere]}: ${o.company}`}
+      >
+        {WORDS[o.getsThere]}
+      </Button>
+      {open ? null : <Wrong>{wrong}</Wrong>}
+      {open ? (
+        <Sheet title={`Shipped to ${o.company}`} onClose={() => setOpen(false)} width={460}>
+          <form
+            noValidate
+            onSubmit={(event: FormEvent) => {
+              event.preventDefault();
+              send();
+            }}
+          >
+            <Stack gap={16}>
+              <Field
+                label="USPS tracking number"
+                optional
+                maxLength={60}
+                value={tracking}
+                onChange={(e) => setTracking(e.target.value)}
+                help="It stands in the email to them."
+              />
+              <Wrong>{wrong}</Wrong>
+              <Row gap={10} wrap>
+                <Button type="submit" busy={busy}>
+                  It is shipped
+                </Button>
+                <Button look="second" onClick={() => setOpen(false)}>
+                  Not yet
+                </Button>
+              </Row>
+            </Stack>
+          </form>
+        </Sheet>
+      ) : null}
+    </>
+  );
+}
+
+/** Ten minutes, and nobody has heard of it. */
+export function TakeBack({ shop, number }: { readonly shop: string; readonly number: string }) {
+  const router = useRouter();
+  const { busy, wrong, run } = useCall();
+  return (
+    <Stack gap={6}>
+      <div>
+        <Button
+          look="second"
+          small
+          busy={busy}
+          onClick={() =>
+            void run(
+              async () => {
+                await askApi(wholesaleNotOut, { params: { shop, number } });
+                router.refresh();
+              },
+              (error) =>
+                error.code === "too_late" ? "Ten minutes are over, and they have an email about it." : null,
+            )
+          }
+        >
+          Take it back
+        </Button>
+      </div>
+      <Wrong>{wrong}</Wrong>
+    </Stack>
+  );
+}

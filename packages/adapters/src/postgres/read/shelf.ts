@@ -15,7 +15,7 @@ import {
   type Warning,
 } from "@hereabouts/core";
 import { sql } from "kysely";
-import { type Scoped, withActor } from "../actor";
+import { type Scoped, withLook } from "../actor";
 import { loadShops } from "../menu";
 import { asSystem } from "../roles";
 import { bagsOrdered, catalogStore, loadCoffees } from "../stores/catalog";
@@ -60,7 +60,7 @@ const mainSizeOf = (c: CoffeeRecord) => c.sizes.find((s) => s.available) ?? c.si
 
 export function makeShelfPages({ database, clock }: WorkPageDeps) {
   const read = <T>(at: At, work: (trx: Scoped, now: Date) => Promise<T>): Promise<T> =>
-    withActor(database, at.who, async (trx) => {
+    withLook(database, at.who, async (trx) => {
       await mustWorkAt(trx, at.who, at.shopId);
       return work(trx, clock.now());
     });

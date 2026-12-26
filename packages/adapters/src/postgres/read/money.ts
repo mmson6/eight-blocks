@@ -12,7 +12,7 @@ import {
   weekPaidIn,
 } from "@hereabouts/core";
 import { sql } from "kysely";
-import { type Scoped, withActor } from "../actor";
+import { type Scoped, withLook } from "../actor";
 import { customersPaid } from "../customers-paid";
 import { asSystem } from "../roles";
 import { mustWorkAt } from "../stores/shops";
@@ -78,7 +78,7 @@ interface ShopRow {
 export function makeMoneyPages({ database, clock }: WorkPageDeps) {
   /** Owner, manager and accountant. The books themselves are read with our own rights, and only for this shop. */
   const read = <T>(at: At, work: (trx: Scoped, shop: ShopRow, now: Date) => Promise<T>): Promise<T> =>
-    withActor(database, at.who, async (trx) => {
+    withLook(database, at.who, async (trx) => {
       await mustWorkAt(trx, at.who, at.shopId, "numbers");
       return asSystem(trx, async () => {
         const { rows } = await sql<ShopRow>`

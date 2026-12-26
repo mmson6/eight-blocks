@@ -1,4 +1,4 @@
-import { type Database, withActor } from "@hereabouts/adapters";
+import { type Database, withActor, withLook } from "@hereabouts/adapters";
 import { type Clock, HelperSilent } from "@hereabouts/core";
 import { sql } from "kysely";
 import type { JobSpec } from "./worker";
@@ -38,7 +38,7 @@ export const makeNoteSilence =
 export const makeWorkerRuns =
   ({ database, clock }: WatchDeps) =>
   async (): Promise<boolean> => {
-    const row = await withActor(database, system, (trx) =>
+    const row = await withLook(database, system, (trx) =>
       trx.selectFrom("job").select("last_run_at").where("name", "=", "are_we_well").executeTakeFirst(),
     );
     return Boolean(row?.last_run_at && clock.now().getTime() - row.last_run_at.getTime() < 15 * MINUTE);
@@ -55,7 +55,7 @@ export function makeWatch({ database, clock }: WatchDeps) {
 
   /** A job is silent for twice its usual time, or fails again and again. */
   async function silentJobs(jobs: readonly JobSpec[], now: Date): Promise<Trouble[]> {
-    const rows = await withActor(database, system, (trx) =>
+    const rows = await withLook(database, system, (trx) =>
       trx.selectFrom("job").select(["name", "due_at", "last_run_at", "failures"]).execute(),
     );
     return jobs.flatMap((job) => {
@@ -77,7 +77,7 @@ export function makeWatch({ database, clock }: WatchDeps) {
   }
 
   async function queue(now: Date): Promise<Trouble[]> {
-    const { rows } = await withActor(database, system, (trx) =>
+    const { rows } = await withLook(database, system, (trx) =>
       sql<{ id: string; kind: string; stuck: boolean; email: boolean }>`
         select id::text, kind, attempts > 5 and available_at <= ${now} as stuck,
                kind = 'email' and attempts <= 5 as email
@@ -105,7 +105,7 @@ export function makeWatch({ database, clock }: WatchDeps) {
   }
 
   async function silences(now: Date): Promise<Trouble[]> {
-    const rows = await withActor(database, system, (trx) =>
+    const rows = await withLook(database, system, (trx) =>
       trx
         .selectFrom("trouble")
         .select((e) => ["what", e.fn.countAll<number>().as("n")])

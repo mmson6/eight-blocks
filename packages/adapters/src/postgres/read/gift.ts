@@ -7,7 +7,7 @@ import {
   readGiftWord,
   type Secrets,
 } from "@hereabouts/core";
-import { withActor } from "../actor";
+import { withLook } from "../actor";
 import type { Database } from "../database";
 import { loadMenu } from "../menu";
 import { asSystem } from "../roles";
@@ -26,7 +26,7 @@ export const readGift = (
   token: string,
   { now, fileUrl }: { readonly now: Date; readonly fileUrl: (key: string) => string },
 ) =>
-  withActor(db, { kind: "system" }, (trx) =>
+  withLook(db, { kind: "system" }, (trx) =>
     asSystem(trx, async () => {
       const link = readGiftWord(secrets, token);
       const [order] = link ? await loadOrders(trx, now, [link.orderId]) : [];

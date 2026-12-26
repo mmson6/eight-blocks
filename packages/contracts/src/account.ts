@@ -30,6 +30,8 @@ export const whoAmI = endpoint({
             role: z.enum(["owner", "manager", "staff", "accountant"]),
           }),
         ),
+        /** Offices and cafés that this person orders for (13.8). */
+        businesses: z.array(z.object({ slug: z.string(), name: z.string() })),
         /** One of us. */
         us: z.boolean(),
       })

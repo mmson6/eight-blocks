@@ -11,7 +11,7 @@ import type { Member } from "../orders/shop";
 import { receiptMatch } from "./costs";
 import type { BuyerRow, ReceiptWords } from "./desk";
 import type { NumbersDeps, OpenNumbers } from "./open";
-import { changing } from "./typing";
+import { changing, looking } from "./typing";
 
 // What the shop paid, its receipts, and the two kinds of tax (Web 17.1 to 17.8).
 
@@ -61,6 +61,7 @@ const nextTime = (every: RegularTyped["every"], on: PlainDate): PlainDate =>
 
 export function makeNumbersPaying(deps: PayingDeps) {
   const change = changing(deps);
+  const look = looking(deps);
 
   /** What a computer reads from a paper, with what we know: this payee was always a repair. */
   const wordsOn = async (key: string): Promise<ReceiptWords> => {
@@ -107,7 +108,7 @@ export function makeNumbersPaying(deps: PayingDeps) {
 
     /** What was read, and the payment it may belong to. */
     lookAtReceipt: (m: Member, id: string) =>
-      change(m, async (at) => {
+      look(m, async (at) => {
         const r = await at.tx.numbers.receipt(m.shopId, id);
         const { words } = r;
         const isOdd =

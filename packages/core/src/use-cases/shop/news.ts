@@ -97,7 +97,7 @@ export function makeShopWords({ unit, clock, secrets }: NewsDeps) {
   return {
     /** Everything on 13.2. */
     page: (shopId: string) =>
-      unit.run(SYSTEM, async (tx) => {
+      unit.look(SYSTEM, async (tx) => {
         const now = clock.now();
         const shop = await shopOf(tx, shopId);
         const all = await tx.shopWords.ofShop(shopId);

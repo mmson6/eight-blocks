@@ -109,6 +109,7 @@ export const Footer = ({
 }) => (
   <footer className="foot">
     <Link href={paths.forRoasteries}>For roasteries</Link>
+    <Link href={paths.business()}>For offices</Link>
     <Link href={paths.how}>How it works</Link>
     <Link href={paths.help}>Help</Link>
     <Link href={paths.terms}>Terms</Link>

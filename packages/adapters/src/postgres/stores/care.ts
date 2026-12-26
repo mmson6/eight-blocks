@@ -137,13 +137,20 @@ export function reminderStore(trx: Scoped): Reminders {
     soldByState: (from, until) =>
       asSystem(trx, async () => {
         const { rows } = await sql<{ region: string; sold: number; line: number }>`
-          select l.region, sum(o.subtotal_cents + o.shipping_cents)::bigint as sold, t.line
-          from orders o
+          with sold as (
+            select o.roastery_id, o.subtotal_cents + o.shipping_cents as amount from orders o
+            where not o.is_test and o.status not in ('draft', 'cancelled') and o.replaces_order_id is null
+              and o.placed_at >= ${from} and o.placed_at < ${until}
+            union all
+            -- An office that pays us buys through us, too. Whoever pays the roaster does not, and a café sells it on.
+            select o.roastery_id, o.coffee_cents from wholesale_order o join wholesale_bill b on b.id = o.bill_id
+            where o.status = 'out' and b.roastery_id is null and o.tax_bps > 0
+              and o.out_at >= ${from} and o.out_at < ${until})
+          select l.region, sum(o.amount)::bigint as sold, t.line
+          from sold o
           join listing l on l.roastery_id = o.roastery_id
           join lateral (select marketplace_from_cents as line from sales_tax_rule s
                         where s.region = l.region and s.valid_from <= ${until} order by s.valid_from desc limit 1) t on true
-          where not o.is_test and o.status not in ('draft', 'cancelled') and o.replaces_order_id is null
-            and o.placed_at >= ${from} and o.placed_at < ${until}
           group by 1, 3`.execute(trx);
         return rows.map((r) => ({ region: r.region, sold: cents(Number(r.sold)), line: cents(r.line) }));
       }),
@@ -187,6 +194,28 @@ export function tidyStore(trx: Scoped): Tidying {
   const left = (before: Date) => sql`(
     select r.id from roastery r join roastery_notice n on n.roastery_id = r.id
     where r.status = 'offboarded' and n.withdrawn_at is null and n.last_order_on < ${before})`;
+
+  /** Businesses with everything that hangs on them. The amounts stay in our books, without a name. */
+  const forgetCompanies = async (which: RawBuilder<unknown>) => {
+    const { rows } = await sql<{ id: string }>`
+      select c.id from company c where ${which} limit 200 for update of c`.execute(trx);
+    if (rows.length === 0) return NONE;
+    const ids = sql`any (${rows.map((r) => r.id)}::uuid[])`;
+    const papers = await withFiles(sql`
+      select array[c.certificate_key] || array(
+        select a.certificate_key from wholesale_account a where a.company_id = c.id) as files
+      from company c where c.id = ${ids}`);
+    await run(
+      sql`delete from wholesale_credit where company_id = ${ids}`,
+      sql`delete from wholesale_order where company_id = ${ids}`,
+      sql`delete from wholesale_bill_part where bill_id in (select id from wholesale_bill where company_id = ${ids})`,
+      sql`delete from wholesale_bill where company_id = ${ids}`,
+      sql`delete from wholesale_regular where company_id = ${ids}`,
+      sql`delete from wholesale_account where company_id = ${ids}`,
+      sql`delete from company where id = ${ids}`,
+    );
+    return { rows: rows.length, files: [...new Set(papers.files)] };
+  };
 
   const TIDY: Readonly<
     Record<Tidied, (before: Date, at: Date) => Promise<{ rows: number; files: readonly string[] }>>
@@ -282,6 +311,9 @@ export function tidyStore(trx: Scoped): Tidying {
         sql`delete from staff_invite where coalesce(accepted_at, expires_at) < ${before}`,
         sql`delete from ownership_transfer where coalesce(accepted_at, cancelled_at, expires_at) < ${before}`,
         sql`delete from access_request where coalesce(answered_at, answer_by) < ${before}`,
+        // A café that a roaster has typed in keeps its link for as long as nobody has used it.
+        sql`delete from company_invite
+            where coalesce(accepted_at, case when from_shop is null then made_at end) < ${before}`,
       ),
     claims: (before) =>
       run(sql`update listing_claim set person_name = null, sent_to = null
@@ -299,6 +331,19 @@ export function tidyStore(trx: Scoped): Tidying {
             where ship_to ->> 'street' <> '' and id in ${over}`,
       );
     },
+    quiet_businesses: (before) =>
+      forgetCompanies(sql`c.created_at < ${before}
+        and not exists (select 1 from wholesale_order o where o.company_id = c.id
+                        and (o.status in ('placed', 'out') or o.created_at >= ${before}))
+        and not exists (select 1 from wholesale_bill b where b.company_id = c.id)
+        and not exists (select 1 from wholesale_regular r where r.company_id = c.id and r.status <> 'stopped')`),
+    old_businesses: (before) =>
+      forgetCompanies(sql`c.created_at < ${before}
+        and not exists (select 1 from company_member m where m.company_id = c.id)
+        and not exists (select 1 from wholesale_order o where o.company_id = c.id and o.created_at >= ${before})
+        and not exists (select 1 from wholesale_bill b where b.company_id = c.id
+                        and (b.status in ('due', 'on_its_way') or coalesce(b.paid_at, b.created_at) >= ${before}))
+        and not exists (select 1 from wholesale_regular r where r.company_id = c.id and r.status <> 'stopped')`),
   };
 
   return {

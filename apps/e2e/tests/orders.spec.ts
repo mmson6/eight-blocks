@@ -147,7 +147,8 @@ test("ready, the code, a friend, and picked up", async ({ page, given, see, seeM
   await page.getByRole("button", { name: "Too light" }).click();
   await see("3.38");
   await page.getByRole("button", { name: "Send" }).click();
-  await expect(page).toHaveURL("/");
+  // Whoever has an account sees it among what they have tried.
+  await expect(page).toHaveURL("/account/notes");
   await page.goto(`/orders/${number}`);
   await expect(page.getByRole("link", { name: "Answer" })).toHaveCount(0);
 });

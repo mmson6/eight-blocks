@@ -8,6 +8,7 @@ import {
   boxPrice,
   type Clock,
   coffeesIn,
+  type GetsThere,
   KEEP_AFTER_HOLD_DAYS,
   LOSS_OF_LEVEL_BPS,
   localTime,
@@ -31,7 +32,7 @@ import {
   type Who,
 } from "@hereabouts/core";
 import { sql } from "kysely";
-import { type Scoped, withActor } from "../actor";
+import { type Scoped, withLook } from "../actor";
 import type { Database } from "../database";
 import { loadMenu, loadShops } from "../menu";
 import type { Role } from "../people";
@@ -72,6 +73,7 @@ export interface RoastOnPage {
   readonly orders: number;
   readonly bags: number;
   readonly hereGrams: number;
+  readonly businessGrams: number;
   readonly grams: number;
   readonly batches: number | null;
 }
@@ -79,6 +81,16 @@ export interface Places {
   readonly website: number;
   readonly wholesale: number;
   readonly shelf: number;
+}
+/** 5 lb bags for a café or an office, as somebody packs them (Web 13.6). */
+export interface BusinessBags {
+  readonly number: string;
+  readonly company: string;
+  readonly lines: { name: string; bags: number }[];
+  readonly grind: string;
+  readonly getsThere: GetsThere;
+  readonly goesOutOn: PlainDate | null;
+  readonly isOut: boolean;
 }
 export interface PlannedCoffee {
   readonly id: string;
@@ -117,7 +129,7 @@ const PAGE = 20;
 export function makeWorkPages({ database, clock, secrets }: WorkPageDeps) {
   /** As the person, after the database said that they work there. */
   const read = <T>(at: At, work: (trx: Scoped, now: Date) => Promise<T>): Promise<T> =>
-    withActor(database, at.who, async (trx) => {
+    withLook(database, at.who, async (trx) => {
       await mustWorkAt(trx, at.who, at.shopId);
       return work(trx, clock.now());
     });
@@ -340,6 +352,55 @@ export function makeWorkPages({ database, clock, secrets }: WorkPageDeps) {
     });
   }
 
+  /** The bags of cafés and offices: those of one roast, or everything that should leave by a day. */
+  async function businessBags(
+    trx: Scoped,
+    shopId: string,
+    which: { readonly roastId: string } | { readonly leavesBy: PlainDate },
+  ): Promise<BusinessBags[]> {
+    const rows = await trx
+      .selectFrom("wholesale_order as o")
+      .innerJoin("company as c", "c.id", "o.company_id")
+      .select([
+        "o.id",
+        "o.number",
+        "c.name as company",
+        "o.grind",
+        "o.gets_there",
+        "o.goes_out_on",
+        "o.status",
+      ])
+      .where("o.roastery_id", "=", shopId)
+      .where((e) =>
+        "roastId" in which
+          ? e.and([e("o.roast_id", "=", which.roastId), e("o.status", "in", ["placed", "out"])])
+          : e.and([
+              e("o.status", "=", "placed"),
+              e("o.goes_out_on", "<=", which.leavesBy),
+              e("o.roast_on", "<=", which.leavesBy),
+            ]),
+      )
+      .orderBy("o.goes_out_on")
+      .orderBy("c.name")
+      .orderBy("o.number")
+      .execute();
+    const all = await trx
+      .selectFrom("wholesale_order_line")
+      .select(["order_id", "name", "bags"])
+      .where("order_id", "in", rows.length > 0 ? rows.map((r) => r.id) : [NOBODY])
+      .orderBy("id")
+      .execute();
+    return rows.map((r) => ({
+      number: r.number,
+      company: r.company,
+      lines: all.filter((l) => l.order_id === r.id).map((l) => ({ name: l.name, bags: l.bags })),
+      grind: r.grind,
+      getsThere: r.gets_there,
+      goesOutOn: r.goes_out_on,
+      isOut: r.status === "out",
+    }));
+  }
+
   async function briefOf(
     trx: Scoped,
     now: Date,
@@ -366,6 +427,7 @@ export function makeWorkPages({ database, clock, secrets }: WorkPageDeps) {
       orders: Number(orders.n),
       bags: coffees.reduce((n, c) => n + c.bags, 0),
       hereGrams: coffees.reduce((n, c) => n + c.hereGrams, 0),
+      businessGrams: coffees.reduce((n, c) => n + c.businessGrams, 0),
       grams: coffees.reduce((n, c) => n + c.grams, 0),
       batches: machine ? coffees.reduce((n, c) => n + (c.batches?.count ?? 0), 0) : null,
       plan: coffees,
@@ -387,7 +449,7 @@ export function makeWorkPages({ database, clock, secrets }: WorkPageDeps) {
   return {
     /** The frame around every page of the shop. */
     frame: (at: At) =>
-      withActor(database, at.who, async (trx) => {
+      withLook(database, at.who, async (trx) => {
         const now = clock.now();
         const userId = at.who.kind === "user" ? at.who.userId : null;
         const member =
@@ -413,6 +475,13 @@ export function makeWorkPages({ database, clock, secrets }: WorkPageDeps) {
             .where("roastery_id", "=", at.shopId)
             .where("answer", "is", null)
             .executeTakeFirstOrThrow();
+          const { rows: supplies } = await sql<{ on: boolean; asks: number }>`
+            select exists (select 1 from wholesale_shop where roastery_id = ${at.shopId}::uuid) as on,
+              (select count(*)::int from wholesale_account a where a.roastery_id = ${at.shopId}::uuid
+                 and (a.status = 'asked' or exists (select 1 from wholesale_order o
+                                                    where o.account_id = a.id and o.status = 'asked'))) as asks`.execute(
+            trx,
+          );
           const typed = await trx
             .selectFrom("listing")
             .select("id")
@@ -447,13 +516,14 @@ export function makeWorkPages({ database, clock, secrets }: WorkPageDeps) {
             today: localTime(now, shop.timeZone).day,
             now,
             waiting: Number(open.n),
+            wholesale: supplies[0] ?? { on: false, asks: 0 },
             others: Number(shops.n) > 1,
           };
         });
       }),
 
     mine: (who: Who & { readonly kind: "user" }) =>
-      withActor(database, who, async (trx) => {
+      withLook(database, who, async (trx) => {
         const rows = await trx
           .selectFrom("roastery_member as m")
           .innerJoin("roastery as r", "r.id", "m.roastery_id")
@@ -543,6 +613,16 @@ export function makeWorkPages({ database, clock, secrets }: WorkPageDeps) {
           .orderBy("placed_at", "desc")
           .limit(1)
           .executeTakeFirst();
+        // Bags for a café are an order, too, also when nobody has bought in the shop yet.
+        const forBusiness = await asSystem(trx, () =>
+          trx
+            .selectFrom("wholesale_order")
+            .select("id")
+            .where("roastery_id", "=", at.shopId)
+            .where("status", "in", ["placed", "out"])
+            .limit(1)
+            .executeTakeFirst(),
+        );
         const bell = await asSystem(trx, () =>
           trx
             .selectFrom("roastery_alert")
@@ -563,7 +643,7 @@ export function makeWorkPages({ database, clock, secrets }: WorkPageDeps) {
         const shelf = (l: LineOnPage) => l.order.roastId === null && ["placed"].includes(l.order.status);
         return {
           today,
-          fresh: newest === undefined,
+          fresh: !newest && !forBusiness,
           newest: newest?.number ?? null,
           sound: bell?.enabled ?? true,
           needsCode: counter.pickup_proof === "code",
@@ -588,6 +668,7 @@ export function makeWorkPages({ database, clock, secrets }: WorkPageDeps) {
                   addDays(localTime(l.order.statusSince, shop.timeZone).day, KEEP_AFTER_HOLD_DAYS) >= today)),
           ),
           toShip: real.filter((l) => isToShip(l) && !l.order.cameBack),
+          forBusinesses: await asSystem(trx, () => businessBags(trx, at.shopId, { leavesBy: today })),
           cameBack: real.filter((l) => l.order.cameBack === true),
           fresher: real
             .filter((l) => l.order.status === "placed" && (l.order.placedAt ?? now) >= yesterday && !shelf(l))
@@ -682,6 +763,7 @@ export function makeWorkPages({ database, clock, secrets }: WorkPageDeps) {
               })),
           ),
           next: later[0]?.roast_on ?? null,
+          businesses: await asSystem(trx, () => businessBags(trx, at.shopId, { roastId: r.id })),
           movedBefore: Number(movedBefore.n),
           regular,
           gifts,

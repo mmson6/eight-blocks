@@ -21,7 +21,7 @@ import {
   whatIsMissing,
 } from "@hereabouts/core";
 import { sql } from "kysely";
-import { type Scoped, withActor } from "../actor";
+import { type Scoped, withLook } from "../actor";
 import { loadShops } from "../menu";
 import { asSystem } from "../roles";
 import { loadPlanned, loadRhythms } from "../stores/days";
@@ -45,13 +45,13 @@ export interface ClaimOnPage {
 
 export function makeJoiningPages({ database, clock, secrets }: WorkPageDeps) {
   const system = <T>(work: (trx: Scoped, now: Date) => Promise<T>): Promise<T> =>
-    withActor(database, { kind: "system" }, (trx) => work(trx, clock.now()));
+    withLook(database, { kind: "system" }, (trx) => work(trx, clock.now()));
   const read = <T>(
     at: At,
     role: "manager" | "owner",
     work: (trx: Scoped, now: Date) => Promise<T>,
   ): Promise<T> =>
-    withActor(database, at.who, async (trx) => {
+    withLook(database, at.who, async (trx) => {
       await mustWorkAt(trx, at.who, at.shopId, role);
       return asSystem(trx, () => work(trx, clock.now()));
     });

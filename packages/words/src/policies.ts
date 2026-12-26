@@ -98,6 +98,15 @@ export const terms = (p: Promises): readonly PolicyPart[] => [
     ],
   },
   {
+    title: "Cafés and offices",
+    text: [
+      "Whoever opens an account for a business says that they may order and pay for it. A roastery looks at a new business once and may say no. After that an order counts when you place it, and you can change it or call it off until orders for its roast close.",
+      "What goes out stands on an invoice. If the invoice comes from us, it is due on the first of the next month, for all roasteries together. If it comes from a roastery, you pay the roastery, and its days count. When an invoice of ours is two weeks late, new orders wait until it is paid.",
+      "If something is wrong with a delivery, tell the roastery. It takes the money off your invoice. The refunds on the page “Refunds” are for people who buy for themselves.",
+      "If you say that you sell the coffee on, the resale certificate you send has to be true. Without one, sales tax is on your invoice.",
+    ],
+  },
+  {
     title: "Your account",
     text: [
       "You can buy without one. A regular order needs one. If you have one, you can close it at any time from your account page.",
@@ -198,6 +207,14 @@ export const PRIVACY: readonly PolicyPart[] = [
     ],
   },
   {
+    title: "If you order for a café or an office",
+    text: [
+      "The business has an account of its own: its name, address and phone number, what it orders, its invoices, and its resale certificate if it sells the coffee on. Everybody who orders for it sees all of that, and each roastery that it buys from sees its own part, with the email for orders and invoices.",
+      "If you leave, or delete your account, the business stays with its orders and invoices, because the roasteries need them for their taxes.",
+      "If a roastery has written you down as its customer, we use your address for your orders and invoices, and for nothing else.",
+    ],
+  },
+  {
     title: "If you run a roastery",
     text: [
       "Your costs, your sales elsewhere and your taxes are closed to us. We see them only while you let us look, and you see what we opened.",
@@ -235,6 +252,8 @@ export const PRIVACY: readonly PolicyPart[] = [
         "That you said “Stop these emails”",
         "For good, with a code instead of your address. Otherwise we would forget it",
       ],
+      ["For cafés and offices: orders and invoices", "7 years after the last one, because of tax law"],
+      ["For cafés and offices: an account that never got a bag", "2 years"],
       ["For roasteries: license, agreement, yearly answers", "While you sell here, and 3 years more"],
       ["For roasteries: receipts", "7 years, or until you delete them"],
       ["For roasteries: the list of your own customers", "While you sell here, or until you delete it"],

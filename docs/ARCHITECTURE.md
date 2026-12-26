@@ -190,7 +190,13 @@ A slow phone, two open windows, a customer who cancels while the shop presses a 
 | “Tell me when”, a message | `waitlist_open_idx`, `message_sent.dedupe_key` |
 | “Stop these emails”, the yearly question | `email_off_once_idx`, one `details_check` for each shop and year |
 
+| Bags for a business, its invoice | One open invoice of a month for each business and roaster (`wholesale_bill_collects_idx`), one turn that waits for each regular order (`wholesale_order_turn_idx`) |
+
 The locks need PostgreSQL's normal level, `read committed`: the one who waited then sees what the other one wrote. With `repeatable read` it would not.
+
+**Looking holds nobody up.** `UnitOfWork` has two doors. `run` is for a change: its queries lock the rows that they are about to change. `look` is for a page or an email: the transaction is `read only`, so the database refuses every change, and a plugin takes the locks out of the same queries (`without-locks.ts`). A page waits for nobody, and nobody waits for a page. All readers in `packages/adapters/src/postgres/read` and the mail room go through `withLook`. Four things that begin with a `GET` do change something and say so where they are written: a page that notes that it was read (3.34), the first look at one's own invite link, a payment that we ask the payment company about, and the log line when one of us opens a shop's numbers.
+
+**Two changes that wait for each other.** If one holds row A and wants B while the other holds B and wants A, PostgreSQL ends one of them after a second. `run` then begins it again from the start, three times at most (`side-by-side.test.ts`). That is safe because nothing of it was kept, and because a use case calls nobody outside while it runs. It should stay rare, so whoever changes something of a business holds the business first, and then the order, the account or the invoice (`hold` in `stores/wholesale.ts`).
 
 ### The books
 
@@ -267,6 +273,15 @@ A regular order (`subscription`) is a wish with a yes to it. Each of its turns (
 5. Whatever is changed after step 3 lets the money go (message `let_go`) and asks anew, with the next round of the turn as its key.
 
 Why the day before, and what else we looked at: `decisions/0019`.
+
+### 5b. Businesses that buy 5 lb bags (version 1.2)
+
+The rules are in `WHOLESALE.md`. It has its own tables (`company`, `wholesale_*`, migration 0037), its own part of the API and its own use cases (`use-cases/wholesale`), because almost nothing of an order in the shop fits: nobody pays before the roast, one invoice collects many orders, and the buyer is several people. What it shares are the roasts, the coffees, the tax (`orderTax`), the ledger, the payouts and the messages.
+
+1. `placeBusinessOrder` makes one `wholesale_order` for each roaster and roast (`planOrders`). A first one is `asked`, every other one `placed`.
+2. `wholesaleWentOut` moves it to `out`, freezes our share, and puts it on a `wholesale_bill`: ours for the month (`roastery_id` empty) or one of the roaster.
+3. `business_bills` sends the invoices of a month that is over. `payBusinessBill` makes one payment at Stripe for ours, by card or bank transfer. The webhook books it: each roaster's part (`wholesale_bill_part`) is owed to it like the money of an order and leaves with the next payout.
+4. What a roaster collects itself is in no ledger of ours. It is counted in its numbers all the same.
 
 ### 6. Guest email verification
 
@@ -392,7 +407,7 @@ Row-level security (RLS) means the database itself decides which rows a query ma
 - Three group roles, defined in `0003_row_level_security.sql` and `0008_numbers_and_problems.sql`. `hb_app` acts for a visitor, a customer, or a roastery team member. `hb_system` is our own trusted code: checkout, payment webhooks, the worker, admin tools. `hb_numbers` is the nightly job that prepares an owner's review: it reads amounts and dates and no name, address or email.
 - **`hb_system` has no right on any table that holds an owner's numbers.** So no admin page and no support tool can show them by mistake. A test compares the list of tables with the list of rights.
 - One of us can look at one roastery's numbers as the actor `support`, only while an owner's permission runs (`support_access`, until that evening; the database refuses more than a day), and can change nothing.
-- The API logs in as a role that owns nothing and inherits nothing. Every unit of work goes through `withActor(db, actor, work)` in `packages/adapters/src/postgres/actor.ts`, which opens a transaction, switches to one of the three roles, and states who the actor is. A query outside it fails with "permission denied".
+- The API logs in as a role that owns nothing and inherits nothing. Every unit of work goes through `withActor(db, actor, work)` in `packages/adapters/src/postgres/actor.ts` (or `withLook`, which can change nothing), which opens a transaction, switches to one of the three roles, and states who the actor is. A query outside it fails with "permission denied".
 - The settings are transaction-local, so they cannot leak between requests on pooled connections, and they work behind a transaction-mode pooler.
 - Columns that must never leave the server (a listing's contact email, the card fingerprint, a roastery's payment-account id, the hash of a claim code) are not granted to `hb_app` at all.
 - Roastery staff may move an order along but cannot write its amounts or fees. Only `hb_system` can. Coffees, prices and roast days are for owners and managers; an accountant reads the numbers and nothing else.

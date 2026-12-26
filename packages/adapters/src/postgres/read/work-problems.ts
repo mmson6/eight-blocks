@@ -15,7 +15,7 @@ import {
   type Secrets,
 } from "@hereabouts/core";
 import { sql } from "kysely";
-import { type Scoped, withActor } from "../actor";
+import { type Scoped, withLook } from "../actor";
 import type { Database } from "../database";
 import { loadMenu, loadShops } from "../menu";
 import { asSystem } from "../roles";
@@ -40,7 +40,7 @@ const NOBODY = "00000000-0000-0000-0000-000000000000";
 
 export function makeWorkProblemPages({ database, clock }: ProblemPageDeps) {
   const read = <T>(at: At, work: (trx: Scoped, now: Date) => Promise<T>): Promise<T> =>
-    withActor(database, at.who, async (trx) => {
+    withLook(database, at.who, async (trx) => {
       await mustWorkAt(trx, at.who, at.shopId);
       return work(trx, clock.now());
     });

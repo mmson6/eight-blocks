@@ -26,6 +26,7 @@ import {
 import * as w from "@hereabouts/words";
 import Link from "next/link";
 import { paths } from "../paths";
+import { BusinessLine } from "../wholesale/business-line";
 import { ChangeAmounts } from "./amounts";
 import { packed } from "./pack-lines";
 import { AllRoasted, PackList, UndoRoasted } from "./roasted";
@@ -38,7 +39,8 @@ export const PLACES = [
 ] as const;
 
 const gramsFor = (c: PlanCoffee, place: (typeof PLACES)[number]["key"]): number =>
-  place === "here" ? c.hereGrams : c.extra[place];
+  // What cafés and offices order here is wholesale, too. The rest of it the shop types in.
+  place === "here" ? c.hereGrams : c.extra[place] + (place === "wholesale" ? c.businessGrams : 0);
 
 /** "Today, Apr 15" for a button of the day chooser. */
 const dayName = (on: string, today: string) =>
@@ -79,6 +81,7 @@ export function RoastPlanPage({
   const mayRoast = !done && plan.on <= work.today;
   const bags = plan.pack.reduce((n, p) => n + p.quantity, 0);
   const somethingRoasted = plan.toSetAside.length + plan.toShip.length > 0;
+  const waits = plan.orders + plan.businesses.length > 0;
   return (
     <Stack gap={[22, 36]}>
       <DayChooser work={work} plan={plan} />
@@ -119,7 +122,9 @@ export function RoastPlanPage({
                   <SmallTitle as="h2">When everything is out of the roaster</SmallTitle>
                   <P size={15}>
                     {plan.orders === 0
-                      ? "No order from here waits for it. Press the button, and the bags for your shelf count as roasted today."
+                      ? plan.businesses.length > 0
+                        ? "Only cafés and offices wait for it. Press the button, then pack their bags below."
+                        : "No order from here waits for it. Press the button, and the bags for your shelf count as roasted today."
                       : `We email the ${w.count(plan.orders, "customer")} here ten minutes later and move their orders to “ready to pack”.`}
                   </P>
                   <AllRoasted shop={work.slug} plan={plan} open={ask ?? false} />
@@ -128,16 +133,14 @@ export function RoastPlanPage({
                       Only some coffees
                     </ButtonLink>
                   ) : null}
-                  {lead && plan.orders > 0 ? (
-                    <TextLink to={to(`roasts/${plan.on}/move`)}>Not today</TextLink>
-                  ) : null}
+                  {lead && waits ? <TextLink to={to(`roasts/${plan.on}/move`)}>Not today</TextLink> : null}
                 </Stack>
               </Panel>
             ) : null}
             <Stack gap={6}>
               <SmallTitle as="h2">Where the amounts come from</SmallTitle>
               <Muted as="p">
-                Orders here, your own website, standing wholesale orders, and what usually leaves the shelf
+                Orders here, your own website, what cafés and offices take, and what usually leaves the shelf
                 until the next roast.
               </Muted>
               {work.role === "staff" ? null : (
@@ -145,7 +148,7 @@ export function RoastPlanPage({
                   <TextLink to={to("ahead/roasting")}>How much to roast</TextLink>
                 </span>
               )}
-              {lead && !done && !mayRoast && plan.orders > 0 ? (
+              {lead && !done && !mayRoast && waits ? (
                 <span>
                   <TextLink to={to(`roasts/${plan.on}/move`)}>Move this roast</TextLink>
                 </span>
@@ -232,6 +235,32 @@ export function RoastPlanPage({
           <PackTable plan={plan} />
         </Stack>
       ) : null}
+      {plan.businesses.length > 0 ? <ForBusinesses work={work} plan={plan} /> : null}
+    </Stack>
+  );
+}
+
+/** 5 lb bags for cafés and offices (Web 13.6), one line for each of them. */
+function ForBusinesses({ work, plan }: { readonly work: Work; readonly plan: RoastPlan }) {
+  const to = (page: string, query = {}) => paths.shop(work.slug, page, query);
+  return (
+    <Stack gap={14} as="section">
+      <Row between gap={16} wrap>
+        <Stack gap={2}>
+          <Title>For cafés and offices</Title>
+          <Muted>
+            {w.pounds(plan.businessGrams)}, {w.count(plan.businesses.length, "order")}
+          </Muted>
+        </Stack>
+        <ButtonLink look="second" small to={to("wholesale/week", { from: plan.on })}>
+          The whole week
+        </ButtonLink>
+      </Row>
+      <Lines label="For cafés and offices" className="rows--lined">
+        {plan.businesses.map((b) => (
+          <BusinessLine key={b.number} shop={work.slug} bags={b} today={work.today} />
+        ))}
+      </Lines>
     </Stack>
   );
 }
@@ -311,7 +340,7 @@ function RoastCard({
           {w.pounds(c.grams)} roasted
           {c.batches && c.batches.extraGrams > 200 ? `, ${w.pounds(c.batches.extraGrams)} left over` : ""}
         </Muted>
-        {plan.on <= work.today ? (
+        {plan.on <= work.today && !c.isBlend ? (
           <ButtonLink
             look="second"
             small

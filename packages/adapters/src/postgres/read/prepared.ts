@@ -21,7 +21,7 @@ import {
   whatIsMissing,
 } from "@hereabouts/core";
 import { sql } from "kysely";
-import { type Scoped, withActor } from "../actor";
+import { type Scoped, withLook } from "../actor";
 import type { Database } from "../database";
 import { loadShops } from "../menu";
 import { asSystem } from "../roles";
@@ -210,7 +210,7 @@ export async function loadTypedIn(
 
 export function makePreparedPages({ database, clock, secrets }: PreparedPageDeps) {
   const read = <T>(work: (trx: Scoped) => Promise<T>): Promise<T> =>
-    withActor(database, { kind: "system" }, (trx) => asSystem(trx, () => work(trx)));
+    withLook(database, { kind: "system" }, (trx) => asSystem(trx, () => work(trx)));
   const typedIn = (trx: Scoped, shopId: string) => loadTypedIn(trx, { clock, secrets }, shopId);
 
   return {

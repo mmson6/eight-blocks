@@ -248,8 +248,9 @@ export const acceptCompanyInvite = endpoint({
   method: "POST",
   path: "/v1/wholesale/invitations/:token",
   door: "signed_in",
-  what: "Whoever holds the link and is signed in orders for this company from now on. The link works once.",
+  what: "Whoever holds the link and is signed in orders for this company from now on. The link works once. `into`: it is the same business as one they order for already, so both become one.",
   params: z.object({ token: z.string().min(10).max(300) }),
+  body: z.object({ into: z.string().min(1).max(80).nullable().default(null) }),
   answer: z.object({ slug: z.string() }),
 });
 
@@ -706,6 +707,7 @@ export const addBusinessAccount = endpoint({
   what: "“Add an account”: a business that buys there already. It costs the shop nothing, and gets an invitation by email.",
   once: true,
   params: shop,
+  limit: { most: 60, per: "day" },
   body: CompanyInput.omit({ overruled: true })
     .extend(Terms.shape)
     .extend({
@@ -824,6 +826,8 @@ export const getWholesalePrices = endpoint({
   params: shop,
   answer: z.object({
     today: Day,
+    /** For the list on paper. */
+    contact: z.object({ address: z.string().nullable(), phone: z.string().nullable() }),
     offer: Offer.nullable(),
     rows: z.array(WholesaleRow),
     accounts: z.array(z.object({ id: z.string(), name: z.string() })),

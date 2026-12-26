@@ -86,7 +86,7 @@ export function makeTheirRegulars({
       readonly everyWeeks: EveryWeeks | null;
       readonly get: "pickup" | "shipping" | null;
     }) =>
-      unit.run(SYSTEM, async (tx) => {
+      unit.look(SYSTEM, async (tx) => {
         const now = clock.now();
         const [coffee] = await tx.shopping.menu([o.variantId]);
         const size = coffee && sizeOf(coffee, o);
@@ -116,7 +116,7 @@ export function makeTheirRegulars({
 
     /** Everything on 12.7. */
     page: (userId: string, id: string) =>
-      unit.run(SYSTEM, async (tx) => {
+      unit.look(SYSTEM, async (tx) => {
         const r = await own(tx, userId, id);
         const now = clock.now();
         const coffee = await coffeeOf(tx, r);
@@ -138,7 +138,7 @@ export function makeTheirRegulars({
 
     /** What it can be changed to. Another roaster is another regular order. */
     choices: (userId: string, id: string) =>
-      unit.run(SYSTEM, async (tx) => {
+      unit.look(SYSTEM, async (tx) => {
         const r = await own(tx, userId, id);
         const menu = (await tx.shopping.menuOf(r.shopId)).filter((c) => c.status === "published");
         const [shop] = await tx.shopping.shops([r.shopId]);
@@ -160,7 +160,7 @@ export function makeTheirRegulars({
 
     /** All of a person that go on or wait. */
     list: (userId: string) =>
-      unit.run(SYSTEM, async (tx) => {
+      unit.look(SYSTEM, async (tx) => {
         const now = clock.now();
         const all = [];
         for (const id of await tx.regulars.ofPerson(userId)) {

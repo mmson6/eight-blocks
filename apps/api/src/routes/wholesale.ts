@@ -241,7 +241,9 @@ export function wholesaleRoutes(open: Open, app: App) {
     const { company, ...rest } = await companies.lookAtInvite(params.token);
     return { ...rest, company: company.name, slug: company.slug };
   });
-  open(c.acceptCompanyInvite, (call) => companies.accept(signedIn(call).userId, call.params.token));
+  open(c.acceptCompanyInvite, (call) =>
+    companies.accept(signedIn(call).userId, call.params.token, call.body.into),
+  );
 
   open(c.listSuppliers, async (call) => {
     const { suppliers } = await pages.roasters(signedIn(call).userId, call.params.company);
@@ -597,6 +599,7 @@ export function wholesaleRoutes(open: Open, app: App) {
     const p = await pages.prices(atWork(call).at.shopId);
     return {
       today: p.today,
+      contact: { address: shopAddress(p.shop), phone: p.shop.phone },
       offer: p.offer,
       rows: p.rows.map((r) => ({
         id: r.id,

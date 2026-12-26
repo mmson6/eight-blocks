@@ -109,7 +109,7 @@ export function makeInvites({ unit, clock }: { readonly unit: UnitOfWork<Tx>; re
 
     /** What stands on the page of a link. Null: it leads nowhere any more. */
     look: (word: string, person: Person): Promise<InviteSeen | null> =>
-      unit.run(SYSTEM, async (tx) => {
+      unit.look(SYSTEM, async (tx) => {
         const sender = await tx.invites.sender(word.toLowerCase());
         const policy = await tx.points.policy(clock.now());
         if (!sender || policy.forAFriend === 0) return null;

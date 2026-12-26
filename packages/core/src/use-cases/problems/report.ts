@@ -527,7 +527,7 @@ export interface ProblemPage {
 export const makeLookAtProblem =
   ({ unit, clock }: ReportDeps) =>
   (who: Who, number: string, kind: ProblemKind, itemId: string | null): Promise<ProblemPage> =>
-    unit.run(who, async (tx) => {
+    unit.look(who, async (tx) => {
       const now = clock.now();
       const order = await tx.orders.get({ number });
       const about = affectedBy(order, { kind, itemId, bags: 1 });

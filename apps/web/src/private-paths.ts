@@ -24,6 +24,7 @@ export const PRIVATE = [
   "stopped",
 ] as const;
 export const PUBLIC = [
+  "business",
   "cities",
   "for-roasteries",
   "help",
@@ -36,9 +37,9 @@ export const PUBLIC = [
   "terms",
 ] as const;
 
-/** What somebody wrote to us stands below the help pages. */
-const PRIVATE_BELOW = ["/help/talk"];
+/** What somebody wrote to us stands below the help pages, and what a business orders below the page that opens an account. */
+const PRIVATE_BELOW = ["/help/talk", "/business/"];
 
 export const isPrivate = (pathname: string): boolean =>
   (PRIVATE as readonly string[]).includes(pathname.split("/")[1] ?? "") ||
-  PRIVATE_BELOW.some((p) => pathname === p || pathname.startsWith(`${p}/`));
+  PRIVATE_BELOW.some((p) => pathname === p || pathname.startsWith(p.endsWith("/") ? p : `${p}/`));

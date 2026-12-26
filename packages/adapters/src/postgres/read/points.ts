@@ -1,6 +1,6 @@
 import { localTime, type PlainDate, pointsEndOn, worthOf } from "@hereabouts/core";
 import { sql } from "kysely";
-import { type Scoped, withActor } from "../actor";
+import { type Scoped, withLook } from "../actor";
 import type { Database } from "../database";
 import { pointsStore } from "../stores/points";
 
@@ -75,7 +75,7 @@ export const readPoints = (
   userId: string,
   o: { readonly now: Date; readonly timeZone: string },
 ): Promise<PointsPage> =>
-  withActor(db, { kind: "system" }, async (trx) => {
+  withLook(db, { kind: "system" }, async (trx) => {
     const store = pointsStore(trx);
     const policy = await store.policy(o.now);
     const { now, coming } = await pointsNow(trx, userId, o.now);

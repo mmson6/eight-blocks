@@ -43,7 +43,7 @@ export function makeWholesaleClock({ unit, clock }: WholesaleClockDeps) {
     /** Every ten minutes. */
     async plan(): Promise<void> {
       const wrong: unknown[] = [];
-      const due = await unit.run(SYSTEM, (tx) => tx.wholesale.due(clock.now()));
+      const due = await unit.look(SYSTEM, (tx) => tx.wholesale.due(clock.now()));
       await each(due.roastChanged, wrong, withOrder(followRoast));
       await each(due.unanswered, wrong, withOrder(waitedTooLong));
       await each(due.toTell, wrong, withOrder(tellBefore));

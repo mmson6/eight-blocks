@@ -1,4 +1,4 @@
-import { type Database, withActor } from "@hereabouts/adapters";
+import { type Database, withLook } from "@hereabouts/adapters";
 import { type EmailSender, type RegularNote, type Secrets, stopToken } from "@hereabouts/core";
 import { fromTheRoaster, render } from "@hereabouts/emails";
 import type { Config } from "../config";
@@ -23,7 +23,7 @@ export function makeSendRegularNote({
     const { usual } = note;
     // Where the coffee stands is public. Everything else came with the note.
     const coffee = usual
-      ? await withActor(database, { kind: "system" }, (trx) =>
+      ? await withLook(database, { kind: "system" }, (trx) =>
           trx
             .selectFrom("product as p")
             .innerJoin("roastery as r", "r.id", "p.roastery_id")

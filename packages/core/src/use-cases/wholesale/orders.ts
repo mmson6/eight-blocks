@@ -279,7 +279,7 @@ export function makeWholesaleOrders({ unit, clock }: WholesaleDeps) {
       /** Without a day or people there is no plan yet. */
       o: { readonly on: PlainDate | null; readonly people: number; readonly shopId?: string },
     ) =>
-      unit.run(SYSTEM, async (tx) => {
+      unit.look(SYSTEM, async (tx) => {
         const now = clock.now();
         const company = await companyOf(tx, userId, slug);
         const suppliers = (await suppliersOf(tx, company)).filter((s) => s.way !== null && s.list.length > 0);

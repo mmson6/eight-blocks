@@ -29,7 +29,10 @@ export function ChangeAmounts({
   const router = useRouter();
   const [open, setOpen] = useState(false);
   const all = [
-    ...plan.coffees.map((c) => ({ id: c.id, name: c.name, stepGrams: c.stepGrams })),
+    // A blend for one café comes only with its orders.
+    ...plan.coffees
+      .filter((c) => !c.isBlend)
+      .map((c) => ({ id: c.id, name: c.name, stepGrams: c.stepGrams })),
     ...plan.addable,
   ];
   const [chosen, setChosen] = useState(all[0]?.id ?? "");
@@ -39,7 +42,8 @@ export function ChangeAmounts({
   const { busy, wrong, run } = useCall();
   const step = all.find((c) => c.id === chosen)?.stepGrams ?? 340;
   const here = coffee?.hereGrams ?? 0;
-  const together = here + extra.website + extra.wholesale + extra.shelf;
+  const businesses = coffee?.businessGrams ?? 0;
+  const together = here + businesses + extra.website + extra.wholesale + extra.shelf;
   const green = together / (1 - (coffee?.lossBps ?? 1500) / 10_000);
   const largest = plan.machine ? w.toGrams(plan.machine.largestLb) : null;
   const batches = largest ? Math.max(together > 0 ? 1 : 0, Math.ceil(green / largest - 1e-6)) : null;
@@ -91,6 +95,17 @@ export function ChangeAmounts({
                 {w.pounds(here)}
               </Text>
             </li>
+            {businesses > 0 ? (
+              <li>
+                <Stack className="grow">
+                  <strong>Cafés and offices here</strong>
+                  <Muted size={14}>Ordered in 5 lb bags, so do not add them below</Muted>
+                </Stack>
+                <Text strong className="num" style={{ paddingRight: 20 }}>
+                  {w.pounds(businesses)}
+                </Text>
+              </li>
+            ) : null}
             {PLACES.map((p) => {
               const last = coffee?.lastTime?.[p.key] ?? 0;
               return (

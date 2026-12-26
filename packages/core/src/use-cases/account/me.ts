@@ -82,7 +82,7 @@ export function makeMe({ unit, clock, secrets, labels, savedCards }: MeDeps) {
       }),
 
     lookAtEmailChange: (token: string) =>
-      unit.run(SYSTEM, async (tx) => {
+      unit.look(SYSTEM, async (tx) => {
         const c = await tx.accounts.emailChange(secrets.fingerprint(token));
         if (!c) throw new NotFound("link");
         const state = c.undoneAt
@@ -123,7 +123,7 @@ export function makeMe({ unit, clock, secrets, labels, savedCards }: MeDeps) {
 
     // ---- Addresses ------------------------------------------------------------------------------
 
-    addresses: (userId: string) => unit.run(own(userId), (tx) => tx.accounts.addresses(userId)),
+    addresses: (userId: string) => unit.look(own(userId), (tx) => tx.accounts.addresses(userId)),
 
     /** Asked at the mail first, like in the checkout. The first one is the one they use. */
     async saveAddress(
@@ -178,7 +178,7 @@ export function makeMe({ unit, clock, secrets, labels, savedCards }: MeDeps) {
       return savedCards.add({ ...o, holder: await holderOf(userId) });
     },
     async cards(userId: string): Promise<readonly SavedCard[]> {
-      const holder = await unit.run(SYSTEM, (tx) => tx.accounts.cardHolder(userId));
+      const holder = await unit.look(SYSTEM, (tx) => tx.accounts.cardHolder(userId));
       return holder ? savedCards.list(holder) : [];
     },
     async removeCard(userId: string, card: string): Promise<void> {
@@ -194,7 +194,7 @@ export function makeMe({ unit, clock, secrets, labels, savedCards }: MeDeps) {
     // ---- Emails ---------------------------------------------------------------------------------
 
     emailTopics: (userId: string, email: string) =>
-      unit.run(SYSTEM, (tx) => tx.accounts.emailTopics(userId, hashOf(email))),
+      unit.look(SYSTEM, (tx) => tx.accounts.emailTopics(userId, hashOf(email))),
     setEmailTopic: (userId: string, email: string, topic: EmailTopic, on: boolean): Promise<void> =>
       unit.run(SYSTEM, (tx) => tx.accounts.setEmailTopic(userId, hashOf(email), topic, on, clock.now())),
   };

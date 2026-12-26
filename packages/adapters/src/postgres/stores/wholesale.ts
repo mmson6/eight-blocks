@@ -233,6 +233,20 @@ export function wholesaleStore(trx: Scoped, now: () => Date): WholesaleBook {
       lines: lines.filter((l) => l.regular_id === r.id).map((l) => ({ rowId: l.coffee_id, bags: l.bags })),
     }));
   };
+  /**
+   * Accounts, orders, regular orders and bills belong to a company, and whoever changes one of them holds the company first. So two
+   * changes for the same business come one after the other, and never wait for each other in a circle.
+   */
+  async function hold<R extends { readonly company_id: string }>(
+    find: () => Promise<R | undefined>,
+  ): Promise<R | undefined> {
+    const seen = await find();
+    if (!seen) return undefined;
+    await trx.selectFrom("company").select("id").where("id", "=", seen.company_id).forUpdate().execute();
+    // As it is now: it can have changed while we waited, and two companies can have become one.
+    const now = await find();
+    return now && now.company_id !== seen.company_id ? hold(find) : now;
+  }
   /** "fullerton-studio", and "fullerton-studio-2" for the next one of this name. */
   async function freeSlug(name: string): Promise<string> {
     const base = slugOf(name, "business");
@@ -436,12 +450,9 @@ export function wholesaleStore(trx: Scoped, now: () => Date): WholesaleBook {
       }),
     invitation: (id) =>
       asSystem(trx, async () => {
-        const row = await trx
-          .selectFrom("company_invite")
-          .selectAll()
-          .where("id", "=", id)
-          .forUpdate()
-          .executeTakeFirst();
+        const row = await hold(() =>
+          trx.selectFrom("company_invite").selectAll().where("id", "=", id).executeTakeFirst(),
+        );
         return row ? inviteFrom(row) : null;
       }),
     invitations: (companyId) =>
@@ -454,6 +465,44 @@ export function wholesaleStore(trx: Scoped, now: () => Date): WholesaleBook {
           .orderBy("made_at")
           .execute();
         return rows.map(inviteFrom);
+      }),
+    join: (from, to) =>
+      asSystem(trx, async () => {
+        // A month of which both have a bill that still grows becomes one bill.
+        const { rows: pairs } = await sql<{ old: string; into: string }>`
+          select a.id as old, b.id as "into" from wholesale_bill a
+          join wholesale_bill b on b.company_id = ${to}::uuid and b.status = 'open' and b.month = a.month
+            and b.roastery_id is not distinct from a.roastery_id
+          where a.company_id = ${from}::uuid and a.status = 'open'`.execute(trx);
+        for (const { old, into } of pairs) {
+          await trx
+            .updateTable("wholesale_order")
+            .set({ bill_id: into })
+            .where("bill_id", "=", old)
+            .execute();
+          await trx
+            .updateTable("wholesale_credit")
+            .set({ bill_id: into })
+            .where("bill_id", "=", old)
+            .execute();
+          await trx.deleteFrom("wholesale_bill").where("id", "=", old).execute();
+        }
+        for (const table of [
+          "wholesale_order",
+          "wholesale_regular",
+          "wholesale_credit",
+          "wholesale_bill",
+          "wholesale_account",
+        ] as const)
+          await trx.updateTable(table).set({ company_id: to }).where("company_id", "=", from).execute();
+        // The link in their email still leads somewhere.
+        await trx
+          .updateTable("company_invite")
+          .set({ company_id: to })
+          .where("company_id", "=", from)
+          .where("accepted_at", "is not", null)
+          .execute();
+        await trx.deleteFrom("company").where("id", "=", from).execute();
       }),
     acceptInvite: (id, at) =>
       asSystem(trx, async () => {
@@ -609,12 +658,12 @@ export function wholesaleStore(trx: Scoped, now: () => Date): WholesaleBook {
 
     account: (ref) =>
       asSystem(trx, async () => {
-        let query = trx.selectFrom("wholesale_account").selectAll().forUpdate();
-        query =
+        const all = trx.selectFrom("wholesale_account").selectAll();
+        const query =
           "id" in ref
-            ? query.where("id", "=", ref.id)
-            : query.where("roastery_id", "=", ref.shopId).where("company_id", "=", ref.companyId);
-        const row = await query.executeTakeFirst();
+            ? all.where("id", "=", ref.id)
+            : all.where("roastery_id", "=", ref.shopId).where("company_id", "=", ref.companyId);
+        const row = await hold(() => query.executeTakeFirst());
         return row ? accountFrom(row) : null;
       }),
     accounts: (of) =>
@@ -675,9 +724,9 @@ export function wholesaleStore(trx: Scoped, now: () => Date): WholesaleBook {
 
     order: (ref) =>
       asSystem(trx, async () => {
-        let query = trx.selectFrom("wholesale_order").selectAll().forUpdate();
-        query = "id" in ref ? query.where("id", "=", ref.id) : query.where("number", "=", ref.number);
-        const row = await query.executeTakeFirst();
+        const all = trx.selectFrom("wholesale_order").selectAll();
+        const query = "id" in ref ? all.where("id", "=", ref.id) : all.where("number", "=", ref.number);
+        const row = await hold(() => query.executeTakeFirst());
         return row ? ((await withLines([row]))[0] ?? null) : null;
       }),
     orders: (o) =>
@@ -789,12 +838,9 @@ export function wholesaleStore(trx: Scoped, now: () => Date): WholesaleBook {
 
     regular: (id) =>
       asSystem(trx, async () => {
-        const row = await trx
-          .selectFrom("wholesale_regular")
-          .selectAll()
-          .where("id", "=", id)
-          .forUpdate()
-          .executeTakeFirst();
+        const row = await hold(() =>
+          trx.selectFrom("wholesale_regular").selectAll().where("id", "=", id).executeTakeFirst(),
+        );
         return row ? ((await regularsFrom([row]))[0] ?? null) : null;
       }),
     regulars: (of) =>
@@ -876,14 +922,14 @@ export function wholesaleStore(trx: Scoped, now: () => Date): WholesaleBook {
 
     bill: (ref) =>
       asSystem(trx, async () => {
-        let query = trx.selectFrom("wholesale_bill").selectAll().forUpdate();
-        query =
+        const all = trx.selectFrom("wholesale_bill").selectAll();
+        const query =
           "id" in ref
-            ? query.where("id", "=", ref.id)
+            ? all.where("id", "=", ref.id)
             : "number" in ref
-              ? query.where("number", "=", ref.number)
-              : query.where("payment_id", "=", ref.paymentId);
-        const row = await query.executeTakeFirst();
+              ? all.where("number", "=", ref.number)
+              : all.where("payment_id", "=", ref.paymentId);
+        const row = await hold(() => query.executeTakeFirst());
         return row ? billFrom(row) : null;
       }),
     collecting: (o) =>

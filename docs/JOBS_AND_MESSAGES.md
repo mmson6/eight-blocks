@@ -97,6 +97,9 @@ Written 2026-12-24, brought up to the code on 2026-12-25. What happens without a
 | Points in the books (1.1) | Every night | What all points out there are worth, as a debt | Nobody | Only the difference is booked |
 | Gifts without an address (1.2) | In `close_roasts`, when orders for the roast close. And every 10 minutes (`gifts_unanswered`) for `gift.give_up_at`, 14 days after paying | The bag moves to the next roast, and we ask once more. No such roast, or the 14 days are over: the giver gets all the money back | The friend: 5.53. The giver: “Min did not answer, so your money is back” | `orders.waits_for_address`, `gift.asked_again_at` |
 
+| Businesses: the next bags (1.2, `business_orders`) | Every 10 minutes | Finds the roast for the next turn of a regular order, again when a roast was moved or called off. A first order that nobody answered moves to the next roast when orders close, and ends after 7 days. From 8:00 am the day before orders close the company hears what comes, and the price stands from then on (`WHOLESALE.md`) | The company: “comes as always”, “moved”, “called off”, “no answer”. The roaster: once more, that somebody waits | `wholesale_order_turn_idx`: one turn that waits for each regular order. `told_at` is written once |
+| Businesses: invoices (1.2, `business_bills`) | Every hour, from 8:00 am on | On the first of a month the invoices of the month before go out. 3 and 10 days after the due day we remind. 14 days after it nothing new can be ordered while one of ours is open | The company. We, after 14 days | An invoice leaves the state “open” once. `reminders` counts what we have sent |
+
 ## 3. Every message
 
 All of them are emails first. A notice on the phone comes with the app, and only the ones named in the last column (App 0.8).
@@ -175,6 +178,33 @@ All of them are emails first. A notice on the phone comes with the app, and only
 | like 5.45 | Min said where your gift goes | The first answer of the friend. Goes to the giver, without the street | No | – |
 | like 5.45 | Our email to Min came back | The letter to the friend did not arrive. Goes to the giver, who gives us another email or the address | No | – |
 | like 5.8 | Min did not answer, so your money is back | 14 days without an answer, or no roast is left | No | – |
+
+### To a business that buys 5 lb bags (1.2)
+
+They go to the email of the company, also when nobody of it has an account. All of them are about its own orders and invoices, so none can be switched off. None has a drawing; they use the page of 5.2 with other words (`packages/emails/src/wholesale.ts`).
+
+| Message | When |
+| --- | --- |
+| Blue Door takes your orders here now, or: Sam wants you to order for Fullerton Studio (`business_invite`) | A roaster types a café in, or a colleague is asked. At once |
+| Ordered, changed, or written down after a call (`business_ordered`) | They placed or changed an order, or the roaster typed one in. At once |
+| Blue Door says yes, or no (`business_account`) | The roaster answers a new business, closes its account, or opens it again |
+| Yes, yes with other bags, no, or no answer (`business_answer`) | An event, a sample, or a first order that nobody answered for 7 days |
+| Another day (`business_moved`) | The roast was moved, or the order went into the next one |
+| It does not come (`business_called_off`) | The roaster calls it off, or nothing of it can be roasted any more |
+| It is on its way (`business_out`) | Ten minutes after “It went out”, so a tap can be undone |
+| Your regular order is next (`business_soon`) | 8:00 am the day before orders close, with the price |
+| It did not come this time, and it has stopped (`business_skipped`, `business_stopped`) | No roast fits a turn, or the roaster closed the account |
+| Something came off (`business_taken_off`) | The roaster takes money off for a delivery |
+| Your invoice, a reminder, it is paid, or the bank said no (`business_bill`) | The first of the month, 3 and 10 days late, when the roaster asks for it, and when the money is there |
+
+To the roaster, for owners and managers:
+
+| Message | When | Can it be switched off? |
+| --- | --- | --- |
+| Somebody wants to buy from you (`wholesale_asked`) | A new business orders, asks for an event, or for a sample. Once more when orders close without an answer | No, somebody waits |
+| They do not need it any more (`wholesale_not_any_more`) | An event or a sample was called off | No |
+| A resale certificate to look at (`wholesale_certificate`) | A café has sent one | No |
+| They say it is paid (`wholesale_money`) | A business pressed “I sent it” | No |
 
 ### To an owner: the page and the opening
 
@@ -323,6 +353,9 @@ All of them go to the address in `ALARM_URL`, a pager service that rings a phone
 | “Call Cedar & Sons Coffee”: one of the first ten shops of a city is two months under a goal of its scorecard (1.1) | Quiet |
 | A dispute that nobody has answered, three days before the bank’s date. On the last day: daytime | Quiet |
 
+| “A business has not paid for two weeks”: an invoice of ours. It cannot order until it is paid, so one of us calls first (1.2) | Daytime |
+| “A bank took back the money for an invoice”: a transfer that was returned, or a card that is disputed (1.2) | Quiet |
+
 ## 5. What we keep, and for how long (proposed)
 
 The lawyer reads this table together with the privacy policy (11.10). Every line here is in the policy, in plain words.
@@ -341,6 +374,8 @@ The lawyer reads this table together with the privacy policy (11.10). Every line
 | Following with only an email (`email_follow`) | Until “Stop”, until they make an account, or until the shop leaves | Deleted |
 | News and messages of a shop (`announcement`, `regular_message`, 1.1) | 24 months. The limits of 30 and 90 days count them | Deleted |
 | The address and the email of a friend who got a gift (1.2) | 90 days after the box arrived, or after the gift was over (`gift_addresses`) | Taken out of the order, except the state and the ZIP. The name and the note stay as long as the order has a name |
+| A café or an office that never got a bag (1.2) | 24 months after it was opened or typed in (`quiet_businesses`) | Deleted, with its certificate |
+| Cafés and offices, their orders and invoices (1.2) | 7 years after the last one, once nobody orders for them any more (`old_businesses`) | Deleted. The amounts stay in our books, without a name |
 | Who came through whose link (`invite_use`, 1.2) | With the payment. It holds no name | Deleted with it. When the sender deletes the account, the link is gone at once, and the friend keeps what was promised |
 | Keys that keep a call from counting twice (`idempotency_key`) | 30 days. “This was said already”: 400 days, longer than anything we say once a year | Deleted |
 | What somebody has heard (`told`), so nobody hears it twice | 24 months. Not the address, only a fingerprint of it | Deleted |
@@ -386,4 +421,7 @@ Counted by address on the network, by email and by account. Over the limit the a
 | Photos and files | 10 MB each, 6 for a report, only pictures and PDF, looked through before anybody opens them |
 | An import of coffees | 3 an hour for one shop, 500 products each |
 | Invoices by email | 10 papers from one letter, 40 a day for one shop. The rest is not taken |
+| Businesses that one person orders for (1.2) | 10 |
+| Colleagues asked to order for a business (1.2) | 20 a day, 20 people in one business |
+| Cafés that a shop types in (1.2) | 60 a day |
 | Everything else | 300 calls a minute from one address, 60 that change something |

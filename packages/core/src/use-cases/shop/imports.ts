@@ -227,7 +227,7 @@ const isKnown = (c: FoundCoffee, here: readonly CoffeeRecord[]): boolean =>
 type Look = Pick<ImportDeps, "unit" | "files">;
 
 async function lookAt({ unit, files }: Look, m: Member, id: string): Promise<LookedAtImport> {
-  const { job, memory, here, days } = await unit.run(asPerson(m), async (tx) => {
+  const { job, memory, here, days } = await unit.look(asPerson(m), async (tx) => {
     const found = await tx.imports.get(m.shopId, id);
     return {
       job: found,

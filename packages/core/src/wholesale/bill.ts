@@ -28,8 +28,11 @@ interface InList {
   readonly dueOn: PlainDate;
   readonly paidAt: Date | null;
 }
-const PLACE: Readonly<Record<BillStatus, number>> = { due: 1, on_its_way: 2, open: 3, paid: 4, void: 5 };
-/** What somebody has to do something about comes first: late ones, then due ones. Paid ones are last, the newest of them first. */
+const PLACE: Readonly<Record<BillStatus, number>> = { on_its_way: 1, due: 2, open: 3, paid: 4, void: 5 };
+/**
+ * What somebody has to do something about comes first: late ones, then money that should arrive now, then due ones. Paid ones are
+ * last, the newest of them first.
+ */
 export function byNeed(today: PlainDate): (a: InList, b: InList) => number {
   const place = (b: InList) => (daysLate(b, today) > 0 ? 0 : PLACE[b.status]);
   return (a, b) => {

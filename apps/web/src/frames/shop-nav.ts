@@ -22,7 +22,8 @@ export type ShopEntry =
   | "Alerts"
   | "Customers"
   | "Announce"
-  | "Scorecard";
+  | "Scorecard"
+  | "Wholesale";
 
 export interface MenuGroup {
   readonly name: "Work" | "Shop" | "Business" | "People" | "You";
@@ -51,6 +52,7 @@ const PAGE: Record<Exclude<ShopEntry, "Problems">, string> = {
   Customers: "customers",
   Announce: "news",
   Scorecard: "scorecard",
+  Wholesale: "wholesale",
 };
 const group = (
   name: MenuGroup["name"],
@@ -63,7 +65,11 @@ const group = (
 export function menuOf(work: Work): readonly MenuGroup[] {
   const { role } = work;
   const numbers = ["Review", "Plan ahead", "Costs", "Tax"] as const;
-  if (role === "accountant") return [group("Business", [...numbers, "Payouts"])];
+  if (role === "accountant") {
+    const books = group("Business", [...numbers, "Payouts"]);
+    const invoices = { name: "Wholesale" as const, to: "wholesale/invoices" };
+    return [{ ...books, lines: [...books.lines, ...(work.wholesale.on ? [invoices] : [])] }];
+  }
   const lead = role !== "staff";
   const business = lead ? numbers : work.seesReview ? (["Review"] as const) : [];
   const you = group("You", [role === "owner" ? "Team" : "Alerts"]);
@@ -100,7 +106,22 @@ export function menuOf(work: Work): readonly MenuGroup[] {
       ...(lead ? (["Your page", "Roast days", "Pickup and shipping", "QR and links"] as const) : []),
     ]),
     group("Business", [...business, lead && "Payouts"]),
-    group("People", lead ? ["Customers", "Announce", "Scorecard"] : []),
+    {
+      name: "People",
+      lines: [
+        ...group("People", lead ? ["Customers", "Announce", "Scorecard"] : []).lines,
+        // Whoever only works there packs the bags. The rest of it is for whoever leads.
+        ...(lead || work.wholesale.on
+          ? [
+              {
+                name: "Wholesale" as const,
+                to: lead ? "wholesale" : "wholesale/week",
+                ...(lead && work.wholesale.asks > 0 ? { count: work.wholesale.asks } : {}),
+              },
+            ]
+          : []),
+      ],
+    },
     you,
   ]);
 }

@@ -13,7 +13,7 @@ import {
   type TeamRole,
 } from "@hereabouts/core";
 import { sql } from "kysely";
-import { type Scoped, withActor } from "../actor";
+import { type Scoped, withLook } from "../actor";
 import { asSystem } from "../roles";
 import { mustWorkAt } from "../stores/shops";
 import { makeTx } from "../unit";
@@ -43,7 +43,7 @@ export function makeTeamPages({ database, clock, secrets }: WorkPageDeps) {
     role: "member" | "manager" | "owner",
     work: (trx: Scoped, now: Date, zone: string) => Promise<T>,
   ): Promise<T> =>
-    withActor(database, at.who, async (trx) => {
+    withLook(database, at.who, async (trx) => {
       await mustWorkAt(trx, at.who, at.shopId, role);
       return asSystem(trx, async () => {
         const shop = await trx

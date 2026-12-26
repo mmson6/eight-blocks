@@ -116,7 +116,11 @@ export function businessOrdered(
           ]
         : []),
       ...texts(...new Set(orders.map(until))),
-      { button: c.joined ? "See the order" : "Open your account", to: c.url, quiet: true },
+      {
+        button: c.joined ? (orders.length > 1 ? "See the orders" : "See the order") : "Open your account",
+        to: c.url,
+        quiet: true,
+      },
     ],
     why: why(c.name),
   };

@@ -1,5 +1,5 @@
 import type { FeePlan, FeePlanReader, FeeRule, PricingData } from "@hereabouts/core";
-import { type Scoped, withActor } from "./actor";
+import { type Scoped, withLook } from "./actor";
 import type { Database } from "./database";
 
 /**
@@ -10,7 +10,7 @@ import type { Database } from "./database";
 export function makePostgresFeePlanReader(db: Database): FeePlanReader {
   return {
     loadPricingData: (roasteryId) =>
-      withActor(db, { kind: "system" }, (trx) => readPricingData(trx, roasteryId)),
+      withLook(db, { kind: "system" }, (trx) => readPricingData(trx, roasteryId)),
   };
 }
 

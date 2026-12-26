@@ -46,11 +46,14 @@ export function AddressFields({
   value,
   wrong,
   onChange,
+  addUnit = "Add an apartment number",
   ref,
 }: {
   readonly value: TypedAddress;
   readonly wrong: Readonly<Record<string, string>>;
   readonly onChange: (next: TypedAddress) => void;
+  /** An office has a suite. */
+  readonly addUnit?: string;
   readonly ref?: Ref<AddressFieldsHandle>;
 }) {
   const [unitOpen, setUnitOpen] = useState(false);
@@ -75,7 +78,7 @@ export function AddressFields({
       ) : (
         <div>
           <button type="button" className="link" onClick={() => setUnitOpen(true)}>
-            Add an apartment number
+            {addUnit}
           </button>
         </div>
       )}

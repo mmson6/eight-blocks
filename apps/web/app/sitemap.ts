@@ -11,6 +11,7 @@ const ALWAYS = [
   paths.how,
   paths.help,
   "/for-roasteries",
+  "/business",
   "/refunds",
   "/terms",
   "/privacy",

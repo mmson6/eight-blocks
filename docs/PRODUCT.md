@@ -104,6 +104,13 @@ On a $22 bag under `standard`, the roastery receives $15.56 on a platform-acquir
 - No answer: the next roast, one more letter, and after 14 days all the money back. The rules are in `FLOWS.md`, situation 38.
 - The page after the box arrived leads to the roaster. The friend is new there: a gift makes nobody a customer.
 
+### Businesses: 5 lb bags for cafés and offices (version 1.2, details in `WHOLESALE.md`)
+
+- A business opens one account and orders 5 lb bags from any roaster near it that offers them. The first order at a roaster asks for its yes; after that an order is an order. Regular orders come every 1, 2 or 4 weeks, with an email the day before orders close.
+- A business that the roaster brought along costs it **nothing, for good**, and pays the roaster the way it does today. One that found the roaster here costs **10% of the coffee in the first 12 months, then 5% (proposed)**, and pays us once a month, one invoice for all its roasters. We pass each part on when the money is there. The roaster carries the risk of an invoice that is never paid.
+- An office drinks the coffee and pays sales tax. A café sells it on and pays none, while the roaster holds its resale certificate.
+- What cafés and offices order here is counted in the owner's numbers by itself.
+
 ### Sales tax (2026-12-23, details in `NUMBERS.md` section 6)
 
 - The price on a page is without tax. The exact tax shows on the payment step, on its own line.

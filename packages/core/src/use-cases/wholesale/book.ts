@@ -276,11 +276,16 @@ export interface WholesaleBook {
   /** Everything these roasters have, also what is not in the shop. */
   menu(shopIds: readonly string[]): Promise<MenuCoffee[]>;
 
-  /** Locks it. With `member`: null also when it is somebody else's. */
+  /**
+   * Holds it: whoever changes something of a company comes after whoever does so now. With `member`: null also when it is somebody
+   * else's.
+   */
   company(ref: { readonly id: string } | { readonly slug: string }, member?: string): Promise<Company | null>;
   companiesOf(userId: string): Promise<Company[]>;
   addCompany(c: NewCompany, at: Date): Promise<Company>;
   saveCompany(id: string, change: Partial<Omit<Company, "id" | "slug" | "marketId">>): Promise<void>;
+  /** Two rows were one business. Everything of the first one belongs to the second one, and the first one is gone. */
+  join(from: string, to: string): Promise<void>;
   people(companyId: string): Promise<CompanyPerson[]>;
   addPerson(companyId: string, userId: string, at: Date): Promise<void>;
   removePerson(companyId: string, userId: string): Promise<void>;
@@ -312,7 +317,7 @@ export interface WholesaleBook {
     readonly price: Cents | null;
   }): Promise<void>;
 
-  /** Locks it. */
+  /** Holds its company. */
   account(
     ref: { readonly id: string } | { readonly shopId: string; readonly companyId: string },
   ): Promise<WholesaleAccount | null>;
@@ -325,7 +330,7 @@ export interface WholesaleBook {
     },
   ): Promise<void>;
 
-  /** Locks it. */
+  /** Holds its company. */
   order(ref: { readonly id: string } | { readonly number: string }): Promise<WholesaleOrder | null>;
   orders(o: {
     readonly shopId?: string;
@@ -346,7 +351,7 @@ export interface WholesaleBook {
   addOrder(o: NewWholesaleOrder): Promise<{ readonly id: string; readonly number: string }>;
   saveOrder(id: string, change: WholesaleOrderChange): Promise<void>;
 
-  /** Locks it. */
+  /** Holds its company. */
   regular(id: string): Promise<WholesaleRegular | null>;
   regulars(of: { readonly shopId: string } | { readonly companyId: string }): Promise<WholesaleRegular[]>;
   addRegular(r: Omit<WholesaleRegular, "id" | "status" | "pausedUntil">, at: Date): Promise<string>;
@@ -361,7 +366,7 @@ export interface WholesaleBook {
   /** A turn that nobody has been told about yet is planned again from the start. */
   dropTurn(orderId: string): Promise<void>;
 
-  /** Locks it. */
+  /** Holds its company. */
   bill(
     ref: { readonly id: string } | { readonly number: string } | { readonly paymentId: string },
   ): Promise<WholesaleBill | null>;

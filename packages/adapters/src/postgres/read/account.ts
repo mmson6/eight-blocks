@@ -1,5 +1,5 @@
 import { type FolderTable, localTime, OUR_TIME_ZONE, type Who } from "@hereabouts/core";
-import { type Scoped, withActor } from "../actor";
+import { type Scoped, withLook } from "../actor";
 import type { Database } from "../database";
 import { asSystem } from "../roles";
 import { pointsNow } from "./points";
@@ -7,7 +7,7 @@ import { tasteAnswers } from "./taste";
 
 /** What the top of every page says about the person who is signed in. */
 export const readMe = (db: Database, who: Who & { readonly kind: "user" }, email: string, at: Date) =>
-  withActor(db, who, (trx) =>
+  withLook(db, who, (trx) =>
     asSystem(trx, async () => {
       const orders = await trx
         .selectFrom("orders")
@@ -28,6 +28,13 @@ export const readMe = (db: Database, who: Who & { readonly kind: "user" }, email
         .where("m.user_id", "=", who.userId)
         .orderBy("r.name")
         .execute();
+      const businesses = await trx
+        .selectFrom("company_member as m")
+        .innerJoin("company as c", "c.id", "m.company_id")
+        .select(["c.slug", "c.name"])
+        .where("m.user_id", "=", who.userId)
+        .orderBy("c.name")
+        .execute();
       const us = await trx
         .selectFrom("our_staff")
         .select("email")
@@ -41,6 +48,7 @@ export const readMe = (db: Database, who: Who & { readonly kind: "user" }, email
         points: have.now,
         pointsWorth: have.worth,
         shops,
+        businesses,
         us: us !== undefined,
       };
     }),
@@ -48,7 +56,7 @@ export const readMe = (db: Database, who: Who & { readonly kind: "user" }, email
 
 /** How and where they are signed in. What a browser says about itself is put into words by whoever shows it. */
 export const readSignIns = (db: Database, userId: string) =>
-  withActor(db, { kind: "system" }, async (trx) => {
+  withLook(db, { kind: "system" }, async (trx) => {
     const ways = await trx
       .selectFrom("auth_account")
       .select("provider_id")
@@ -78,7 +86,7 @@ const columns = (...all: readonly (readonly [string, "text" | "number" | "money"
 
 /** Everything we know about one person, as tables (Web 4.3, "A copy of your data"). */
 export const readCopy = (db: Database, userId: string, now: Date) =>
-  withActor(db, { kind: "system" }, async (trx): Promise<{ on: string; tables: FolderTable[] }> => {
+  withLook(db, { kind: "system" }, async (trx): Promise<{ on: string; tables: FolderTable[] }> => {
     const market = await trx.selectFrom("market").select("timezone").orderBy("created_at").executeTakeFirst();
     const zone = market?.timezone ?? OUR_TIME_ZONE;
     const day = (at: Date | null) => at && localTime(at, zone).day;

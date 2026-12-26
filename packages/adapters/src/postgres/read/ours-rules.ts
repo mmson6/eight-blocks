@@ -15,7 +15,7 @@ import {
   worthOf,
 } from "@hereabouts/core";
 import { sql } from "kysely";
-import { type Scoped, withActor } from "../actor";
+import { type Scoped, withLook } from "../actor";
 import { readPricingData } from "../fee-plan-reader";
 import { asSystem } from "../roles";
 import { makeTx } from "../unit";
@@ -31,7 +31,7 @@ const ratesOf = (p: FeePlan): Rates => ({
 
 export function makeOursRulePages({ database, clock, secrets }: OursPageDeps) {
   const read = <T>(work: (trx: Scoped, at: Date) => Promise<T>): Promise<T> =>
-    withActor(database, { kind: "system" }, (trx) => asSystem(trx, () => work(trx, clock.now())));
+    withLook(database, { kind: "system" }, (trx) => asSystem(trx, () => work(trx, clock.now())));
   const dayOf = (at: Date): PlainDate => localTime(at, OUR_TIME_ZONE).day;
 
   return {

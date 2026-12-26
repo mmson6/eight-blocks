@@ -201,7 +201,7 @@ export function makeStandings({ unit, clock }: { readonly unit: UnitOfWork<Tx>; 
     },
     /** The page of the shop, as of yesterday evening. */
     scorecard: (shopId: string): Promise<Scorecard> =>
-      unit.run(SYSTEM, async (tx) => (await scorecardOf(tx, shopId, clock.now())).card),
+      unit.look(SYSTEM, async (tx) => (await scorecardOf(tx, shopId, clock.now())).card),
   };
 }
 export type StandingsUseCases = ReturnType<typeof makeStandings>;

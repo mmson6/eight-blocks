@@ -1,4 +1,4 @@
-import { withActor } from "../actor";
+import { withLook } from "../actor";
 import type { At, WorkPageDeps } from "./work";
 
 // The review for somebody on the team who may see it and nothing else (docs/NUMBERS.md, part 5). They read what was
@@ -7,7 +7,7 @@ import type { At, WorkPageDeps } from "./work";
 export function makeNumbersPages({ database }: Pick<WorkPageDeps, "database">) {
   return {
     sharedWeek: (at: At) =>
-      withActor(database, at.who, async (trx) => {
+      withLook(database, at.who, async (trx) => {
         const row = await trx
           .selectFrom("weekly_review as w")
           .innerJoin("roastery as r", "r.id", "w.roastery_id")

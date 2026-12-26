@@ -15,7 +15,7 @@ import {
   weekday,
 } from "@hereabouts/core";
 import { sql } from "kysely";
-import { type Scoped, withActor } from "../actor";
+import { type Scoped, withLook } from "../actor";
 import { loadShops } from "../menu";
 import { asSystem } from "../roles";
 import { dayStore, loadPlanned, loadRhythms } from "../stores/days";
@@ -70,7 +70,7 @@ async function seenLastMonth(trx: Scoped, listingId: string, today: PlainDate, z
 
 export function makeShopToolPages({ database, clock, secrets }: WorkPageDeps) {
   const read = <T>(at: At, work: (trx: Scoped, now: Date) => Promise<T>): Promise<T> =>
-    withActor(database, at.who, async (trx) => {
+    withLook(database, at.who, async (trx) => {
       await mustWorkAt(trx, at.who, at.shopId);
       return work(trx, clock.now());
     });

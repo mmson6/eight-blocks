@@ -8,7 +8,7 @@ import {
   stopsOrders,
 } from "@hereabouts/core";
 import { sql } from "kysely";
-import { withActor } from "../actor";
+import { withLook } from "../actor";
 import { asSystem } from "../roles";
 import type { OursPageDeps } from "./ours-day";
 
@@ -23,7 +23,7 @@ export const ON_BILLS = sql`(
 export function makeOursBusinessPages({ database, clock }: OursPageDeps) {
   return {
     list: () =>
-      withActor(database, { kind: "system" }, (trx) =>
+      withLook(database, { kind: "system" }, (trx) =>
         asSystem(trx, async () => {
           const at = clock.now();
           const today = localTime(at, OUR_TIME_ZONE).day;

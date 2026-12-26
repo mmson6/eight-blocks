@@ -409,7 +409,7 @@ export function makeWholesaleBills({ unit, clock, payments }: BillDeps) {
 
     /** Every hour: the bills of a month that is over go out, and late ones are reminded of. */
     async hourly(): Promise<void> {
-      const waiting = await unit.run(SYSTEM, (tx) => tx.wholesale.bills({ statuses: ["open", "due"] }));
+      const waiting = await unit.look(SYSTEM, (tx) => tx.wholesale.bills({ statuses: ["open", "due"] }));
       for (const { id } of waiting) {
         await unit.run(SYSTEM, async (tx) => {
           const now = clock.now();

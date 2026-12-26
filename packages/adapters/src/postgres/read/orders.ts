@@ -44,7 +44,7 @@ import {
   type Wish,
 } from "@hereabouts/core";
 import { sql } from "kysely";
-import { type Scoped, withActor } from "../actor";
+import { type Scoped, withActor, withLook } from "../actor";
 import { ourAnswerHours } from "../cities";
 import type { Database } from "../database";
 import { loadMenu } from "../menu";
@@ -154,6 +154,9 @@ const ASK_AFTER_DAYS = 7;
 export function makeOrderPages({ database, clock, secrets }: ReadDeps) {
   /** Runs for the person who asks, with the same functions a use case has. */
   const read = <T>(who: Who, work: (trx: Scoped, tx: Tx, now: Date) => Promise<T>): Promise<T> =>
+    withLook(database, who, (trx) => work(trx, makeTx(trx, who, clock, secrets), clock.now()));
+  /** For the page that writes down that somebody has read it. */
+  const readAndNote = <T>(who: Who, work: (trx: Scoped, tx: Tx, now: Date) => Promise<T>): Promise<T> =>
     withActor(database, who, (trx) => work(trx, makeTx(trx, who, clock, secrets), clock.now()));
 
   async function mine(trx: Scoped, number: string, now: Date): Promise<OrderRecord> {
@@ -296,7 +299,7 @@ export function makeOrderPages({ database, clock, secrets }: ReadDeps) {
       }),
 
     myStop: (who: Who, number: string, id: string) =>
-      read(who, async (trx, tx, now) => {
+      readAndNote(who, async (trx, tx, now) => {
         const order = await mine(trx, number, now);
         return asSystem(trx, async () => {
           const row = await trx

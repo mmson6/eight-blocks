@@ -8,6 +8,7 @@ Hereabouts is a marketplace for local coffee roasteries. Read these before chang
 - `docs/PROBLEMS.md`: the 23 things that go wrong with an order, what happens first, who pays
 - `docs/NUMBERS.md`: the owner's numbers: formulas, sources, who can see them
 - `docs/JOBS_AND_MESSAGES.md`: every timed job, every message with its trigger, alarms, what we keep and for how long, limits against misuse
+- `docs/WHOLESALE.md`: cafés and offices that buy 5 lb bags: accounts, orders, invoices, the certificate
 - `docs/WORDS.md`: what a page says in the cases that are not drawn
 - `docs/API.md`: every server call and the pages that need it
 - `docs/PRINCIPLES.md`: by which principles the code is written, tested and changed, and what stops us (proposed, waiting for the product owner)
@@ -28,7 +29,7 @@ Hereabouts is a marketplace for local coffee roasteries. Read these before chang
 9. **Schema changes are new migration files.** Never edit a migration that has run on staging.
 10. **Non-joined listings show facts only.** No code path may copy photos, descriptions, or product lists from a roastery's site unless a roastery member started the import.
 
-11. **Every database call goes through `withActor`.** Pick the narrowest actor that works. A new table enables row-level security and declares its policies in the same migration.
+11. **Every database call goes through `withActor`, and one that only reads through `withLook`** (in a use case: `unit.run` and `unit.look`). Pick the narrowest actor that works. What runs in `unit.run` can begin again from the start, so it remembers nothing outside of itself. A new table enables row-level security and declares its policies in the same migration.
 12. **An order is a `draft` until Stripe's webhook says it is paid.** No roastery sees a draft and no number counts it. A test order (`is_test`) is in no number either.
 13. **An order changes only through `applyAction`** in `packages/core/src/orders/transitions.ts`. The API sends `allowedActions`; no screen works out by itself what is possible. Whether something is late is answered by `overdue`.
 14. **An owner's numbers are closed to us.** Tables of migration 0008 that hold them are used only by the actors `user`, `support` and `numbers`. Never give `hb_system` a right on them, never log an amount, never put one into the outbox.
@@ -37,7 +38,8 @@ Hereabouts is a marketplace for local coffee roasteries. Read these before chang
 17. **A regular order charges somebody who is not there.** What it costs comes from `priceOfTurn`, which roast it is from `roastFor`, the words of the yes from `regularTerms`, and they are kept with it. Money is set aside the day before and taken when orders close, only by `regularTurns`. A page that changes it sends the amount that stood on the button.
 18. **Somebody else drinks a gift.** `orders.is_gift` keeps it out of taste, “Running low” and the giver's notes. The street that a friend typed goes to the box and to nobody else: pages for the giver go through `addressForGiver`, names on the lists of a shop through `nameForShop`, and whether a customer is known through `doorOf`.
 19. **No email that sells something without `email_off`.** Ask it before sending, and put the postal address and “Stop these emails” under it.
-20. **Nothing names a city.** No Chicago or Illinois constants. Place-bound data hangs off `market`; times use the roastery's time zone.
+20. **A business buys by other rules than a person.** What it pays us comes from `wholesaleRate`, whether tax is on it from `paysNoTax`, when it is due from `dueOn`, which roasts fit from `planOrders`. An order stands on an invoice when it has gone out, never before. Whoever changes something of a business holds the business first (`hold`).
+21. **Nothing names a city.** No Chicago or Illinois constants. Place-bound data hangs off `market`; times use the roastery's time zone.
 
 ## Definition of done for a slice
 

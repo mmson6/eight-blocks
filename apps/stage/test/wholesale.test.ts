@@ -33,6 +33,7 @@ import {
   lookAtCompanyInvite,
   lookAtStart,
   openCompany,
+  pathOf,
   payBusinessBill,
   placeBusinessOrder,
   priceSheet,
@@ -40,6 +41,7 @@ import {
   saidBillSent,
   saveWholesaleOffer,
   saveWholesalePrices,
+  sendCertificate,
   setBusinessRegular,
   setWholesaleBill,
   suggestForEvent,
@@ -197,13 +199,13 @@ describe.skipIf(!adminUrl)("businesses that buy coffee", () => {
         shop: null,
         state: "open",
       });
-      expect(await kai.call(acceptCompanyInvite, { params: { token } })).toEqual({
+      expect(await kai.call(acceptCompanyInvite, { params: { token }, body: {} })).toEqual({
         slug: "fullerton-studio",
       });
       // Whoever is in already gets in again. Nobody else does.
-      await kai.call(acceptCompanyInvite, { params: { token } });
+      await kai.call(acceptCompanyInvite, { params: { token }, body: {} });
       const leo = (await stage.customer("Leo")).browser;
-      expect((await leo.ask(acceptCompanyInvite, { params: { token } })).code).toBe("code_ended");
+      expect((await leo.ask(acceptCompanyInvite, { params: { token }, body: {} })).code).toBe("code_ended");
 
       const { people } = await sam.call(getCompany, { params: studio });
       const kaiIs = people.find((p) => !p.isYou);
@@ -218,6 +220,54 @@ describe.skipIf(!adminUrl)("businesses that buy coffee", () => {
         query: { what: "person" },
       });
       expect([last.code, last.details.why]).toEqual(["not_yours", "last_one"]);
+    });
+    it("becomes one business when two roasters have typed in the same café", async () => {
+      const EMAIL = "orders@cornertable.example";
+      await stage.given.suppliers();
+      const typed = (at: string) =>
+        stage.given.ownAccount({
+          shop: at,
+          name: "Corner Table Cafe",
+          email: EMAIL,
+          pays: "here",
+          certificateFrom: "2026-08-01",
+        });
+      const [ours, theirs] = [await typed("blue-door"), await typed("cedar-and-sons")];
+      const on = "2027-04-09";
+      await stage.given.delivered({ account: ours.id, on, lines: { [HOUSE]: 1 } });
+      const cedar = { account: theirs.id, shop: "cedar-and-sons", on, lines: { "Peru San Ignacio": 1 } };
+      await stage.given.delivered(cedar);
+      const tokens = (await stage.given.mails({ to: EMAIL }))
+        .filter((m) => m.template === "business_invite")
+        .map((m) => /\/business\/join\/([^\s"<)]+)/.exec(m.text)?.[1] ?? "");
+      const cafe = await signIn(EMAIL);
+      const [last = "", first = ""] = tokens;
+      const { slug } = await cafe.call(acceptCompanyInvite, { params: { token: first }, body: {} });
+      // Nobody can put it into a business that is not theirs.
+      const wrong = await cafe.ask(acceptCompanyInvite, {
+        params: { token: last },
+        body: { into: "nobody" },
+      });
+      expect(wrong.status).toBe(404);
+      const params = { token: last };
+      expect(await cafe.call(acceptCompanyInvite, { params, body: { into: slug } })).toEqual({ slug });
+
+      expect((await cafe.call(listCompanies, {})).companies).toEqual([{ slug, name: "Corner Table Cafe" }]);
+      const page = await cafe.call(getCompany, { params: { company: slug } });
+      expect(page.accounts.map((a) => [a.shop.slug, a.status])).toEqual([
+        ["blue-door", "open"],
+        ["cedar-and-sons", "open"],
+      ]);
+      // One invoice for both of them, as for everybody.
+      const { bills } = await cafe.call(listBusinessBills, { params: { company: slug } });
+      expect(bills).toMatchObject([
+        { month: "2027-04", totalCents: 12_300, shops: ["Blue Door Roasters", "Cedar & Sons Coffee"] },
+      ]);
+      const theo = await stage.team("theo");
+      const { accounts } = await theo.call(listBusinessAccounts, { params: { shop: "cedar-and-sons" } });
+      expect(accounts).toMatchObject([{ id: theirs.id, name: "Corner Table Cafe", owesCents: 6100 }]);
+      // The link still leads whoever is in to the one that is left.
+      expect(await cafe.call(acceptCompanyInvite, { params, body: {} })).toEqual({ slug });
     });
   });
 
@@ -623,7 +673,7 @@ describe.skipIf(!adminUrl)("businesses that buy coffee", () => {
       const invited = await mail("orders@cornertable.example", "business_invite");
       const token = /\/business\/join\/([^\s"<)]+)/.exec(invited.text)?.[1] ?? "";
       const cafe = await signIn("orders@cornertable.example");
-      const { slug } = await cafe.call(acceptCompanyInvite, { params: { token } });
+      const { slug } = await cafe.call(acceptCompanyInvite, { params: { token }, body: {} });
       expect((await cafe.call(getOrderSheet, { params: { company: slug } })).running).toHaveLength(1);
     });
 
@@ -854,7 +904,7 @@ describe.skipIf(!adminUrl)("businesses that buy coffee", () => {
       const invited = await mail("hello@oaktable.example", "business_invite");
       const token = /\/business\/join\/([^\s"<)]+)/.exec(invited.text)?.[1] ?? "";
       const oak = await signIn("hello@oaktable.example");
-      const { slug } = await oak.call(acceptCompanyInvite, { params: { token } });
+      const { slug } = await oak.call(acceptCompanyInvite, { params: { token }, body: {} });
       const { bills } = await oak.call(listBusinessBills, { params: { company: slug } });
       const params = { company: slug, number: bills[0]?.number ?? "" };
       const page = await oak.call(getBusinessBill, { params });
@@ -937,6 +987,49 @@ describe.skipIf(!adminUrl)("businesses that buy coffee", () => {
       expect(await taxNow()).toBe(93);
     });
 
+    it("waits for the paper: a café sends it, and each roaster looks at it before the tax falls away", async () => {
+      await stage.given.suppliers();
+      const wish = { email: SAM, name: "Fullerton Studio", at: ["blue-door"] };
+      await stage.given.company(wish);
+      const sam = await signIn(SAM);
+      const send = (text: string) =>
+        sam.send(pathOf(sendCertificate, { params: studio }), Buffer.from(text), "application/pdf");
+      expect((await send("%PDF-1.4 the certificate of a studio")).statusCode).toBe(200);
+      const mine = await sam.call(getCompany, { params: studio });
+      // Whoever sends it says that they sell the coffee on.
+      expect(mine).toMatchObject({ details: { sellsItOn: true }, resaleForm: "Form CRT-61" });
+      expect(mine.certificate?.sentAt).toBe("2027-04-15T14:12:00.000Z");
+      expect(mine.accounts[0]?.certificate).toEqual({ until: null, counts: false });
+      expect((await mail(ANA, "wholesale_certificate")).text).toContain("Fullerton Studio");
+
+      const ana = await stage.team("ana");
+      const { accounts } = await ana.call(listBusinessAccounts, { params: shop });
+      expect(accounts[0]?.newCertificate).toBe(true);
+      const id = accounts[0]?.id ?? "";
+      const look = async () => (await ana.call(getBusinessAccount, { params: { ...shop, id } })).certificate;
+      expect(await look()).toMatchObject({
+        isNew: true,
+        counts: false,
+        url: expect.stringContaining(".pdf"),
+      });
+      await ana.call(changeBusinessAccount, {
+        params: { ...shop, id },
+        body: { pays: "here", certificateFrom: "2027-04-02", note: null },
+      });
+      expect(await look()).toMatchObject({ isNew: false, counts: true, until: "2030-04-02" });
+      expect((await sam.call(getCompany, { params: studio })).accounts[0]?.certificate).toEqual({
+        until: "2030-04-02",
+        counts: true,
+      });
+      // A new one is looked at anew. Until then the old one still counts.
+      expect((await send("%PDF-1.4 a newer one")).statusCode).toBe(200);
+      expect(await look()).toMatchObject({ isNew: true, counts: true });
+      // Nobody else can send one for them.
+      const leo = (await stage.customer("Leo")).browser;
+      const url = pathOf(sendCertificate, { params: studio });
+      expect((await leo.send(url, Buffer.from("%PDF-1.4 mine"), "application/pdf")).statusCode).toBe(404);
+    });
+
     it("is there again when the company says that it drinks the coffee itself", async () => {
       await stage.given.suppliers();
       const { id } = await stage.given.ownAccount({
@@ -947,7 +1040,7 @@ describe.skipIf(!adminUrl)("businesses that buy coffee", () => {
       const invited = await mail("orders@cornertable.example", "business_invite");
       const token = /\/business\/join\/([^\s"<)]+)/.exec(invited.text)?.[1] ?? "";
       const cafe = await signIn("orders@cornertable.example");
-      const { slug } = await cafe.call(acceptCompanyInvite, { params: { token } });
+      const { slug } = await cafe.call(acceptCompanyInvite, { params: { token }, body: {} });
       const { details } = await cafe.call(getCompany, { params: { company: slug } });
       await cafe.call(changeCompany, {
         params: { company: slug },

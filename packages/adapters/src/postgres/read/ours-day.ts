@@ -17,7 +17,7 @@ import {
   townsToLookUp,
 } from "@hereabouts/core";
 import { type RawBuilder, sql } from "kysely";
-import { type Scoped, withActor } from "../actor";
+import { type Scoped, withLook } from "../actor";
 import { ourAnswerHours } from "../cities";
 import type { Database } from "../database";
 import { asSystem } from "../roles";
@@ -155,7 +155,7 @@ const like = (q: string): string => `%${q.replace(/[\\%_]/g, (c) => `\\${c}`)}%`
 export function makeOursDayPages({ database, clock, secrets }: OursPageDeps) {
   const now = () => clock.now();
   const read = <T>(work: (trx: Scoped, at: Date) => Promise<T>): Promise<T> =>
-    withActor(database, { kind: "system" }, (trx) => asSystem(trx, () => work(trx, now())));
+    withLook(database, { kind: "system" }, (trx) => asSystem(trx, () => work(trx, now())));
   const rowsOf = async <T>(trx: Scoped, query: RawBuilder<T>): Promise<T[]> =>
     (await query.execute(trx)).rows;
   const oneOf = async <T>(trx: Scoped, query: RawBuilder<T>): Promise<T> =>

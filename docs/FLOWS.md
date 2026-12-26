@@ -185,7 +185,7 @@ A report over $25, or a third one in 90 days, waits for a person before money mo
 
 ## 5. Settings, not code
 
-Columns of `market` (migrations 0005, 0007, 0008), so changing one is not a release: `pickup_hold_days` 7, `shop_closed_extra_days` 2, `report_days` 14, `ready_sale_days` 7, `parcel_late_days` 3, `auto_approve_cents` 2500, `nearby_miles` 40, `support_answer_hours` 4, `shop_answer_hours` 24, `person_from_reports` 3, `batch_from_reports` 2, `claim_owner_days` 3, `claim_protected_days` 7, `bank_days` 14, `partner_places` 10, `partner_months` 6, `notice_from_hour` 7 and `notice_until_hour` 21. One of us changes them on 10.16, city by city. Cities in one time zone share the hours of their notices. Fees, discounts and points have their own tables with a start date. A few numbers are in code on purpose. A screen, a job and a message all depend on the 10 undo minutes, and on the 7 days in which a bag nobody came for still waits. The law gives the 30 days for a silent delay and the 10 days for the yearly question. We promise the 30 days before a higher fee in the agreement.
+Columns of `market` (migrations 0005, 0007, 0008), so changing one is not a release: `pickup_hold_days` 7, `shop_closed_extra_days` 2, `report_days` 14, `ready_sale_days` 7, `parcel_late_days` 3, `auto_approve_cents` 2500, `nearby_miles` 40, `support_answer_hours` 4, `shop_answer_hours` 24, `person_from_reports` 3, `batch_from_reports` 2, `claim_owner_days` 3, `claim_protected_days` 7, `bank_days` 14, `partner_places` 10, `partner_months` 6, `notice_from_hour` 7 and `notice_until_hour` 21, and for businesses `wholesale_first_bps` 1000, `wholesale_later_bps` 500 and `wholesale_first_months` 12. One of us changes them on 10.16, city by city. Cities in one time zone share the hours of their notices. Fees, discounts and points have their own tables with a start date. A few numbers are in code on purpose. A screen, a job and a message all depend on the 10 undo minutes, and on the 7 days in which a bag nobody came for still waits. The law gives the 30 days for a silent delay and the 10 days for the yearly question. We promise the 30 days before a higher fee in the agreement.
 
 **The shop closes while bags wait** (8.10). Days off, new hours or a new address: whoever has a bag there gets one email, and the hold gets as many days longer as the shop is closed.
 
@@ -940,3 +940,52 @@ Whom to call first.
 
 - **Website:** 10.22 Switches for a bad day → 11.6 We are down → 10.17 Staff access and change log
 - **Rule:** Orders, payments, payouts and messages can each be stopped alone. Pickups go on.
+
+### Cafés and offices (version 1.2)
+
+The rules behind these are in `WHOLESALE.md`.
+
+#### 101. An office wants coffee
+
+- **Website:** 13.9 Wholesale buyer: sign up → 4.1 Sign in → 13.11 Order sheet → 13.10 Roasters and prices → 13.8 Buyer menu, on a phone
+- **Rule:** Name, address, how many people. The page suggests how much. What was typed waits in this tab while somebody signs in. The account of the business is open at once.
+
+#### 102. Its first order at a roaster
+
+- **Website:** 13.11 Order sheet → 13.20 One order → 13.4 Accounts → 13.16 One account
+- **Rule:** It asks for the roaster's yes, once. No answer until orders close: the next roast, and one more email to the roaster. No answer for 7 days: it ends, and nothing is owed. After a yes an order is an order.
+
+#### 103. The same bags every two weeks
+
+- **Website:** 13.24 A regular order, new or changed → 13.12 Regular orders → 13.20 One order
+- **Rule:** The next one is an order from the start. The day before orders close an email says what comes and what it costs. Skip, change, pause and stop until orders close. No roast fits: that turn does not come, and we say so.
+
+#### 104. Coffee for an event
+
+- **Website:** 13.13 Event order → 13.18 One order, for the shop → 13.20 One order
+- **Rule:** Two cups a guest, and one bag without caffeine from the second on. The roaster hears of it a week before the roast, and answers yes, no, or yes with other bags.
+
+#### 105. A roaster brings its cafés along
+
+- **Website:** 13.15 How a shop supplies businesses → 13.5 Price list → 13.17 Add an account → 13.23 Asked to join a business → 13.16 One account
+- **Rule:** 0%, for good. The café pays the roaster as today. If nobody of it ever signs in, the roaster types its orders in, and every email still comes. The same café typed in by two roasters becomes one business when somebody of it says so.
+
+#### 106. The bags leave
+
+- **Website:** 7.1 Today → 7.3 Roast plan → 13.6 Regular orders by week → 13.18 One order, for the shop
+- **Rule:** “It went out” puts it on an invoice. Ten minutes long it can be taken back. A bag was wrong: the roaster takes money off, from this invoice or from the next one.
+
+#### 107. The invoice
+
+- **Website:** 13.14 Invoices → 13.21 One invoice → 13.7 Invoices of a shop → 13.19 One invoice, for the shop → 9.1 Payouts
+- **Rule:** Ours comes on the first of the month, one for all roasters, and is paid by card or bank transfer. The roaster's own is paid to the roaster: “I sent it”, then “It arrived”. We pass on what was paid, less our share and the fee.
+
+#### 108. Nobody pays
+
+- **Website:** 13.7 Invoices of a shop → 10.28 Businesses that buy coffee → 10.1 Overview
+- **Rule:** We remind after 3 and 10 days. An invoice of ours that is 14 days late stops new orders, and one of us calls. We do not pay the roaster for a business that does not pay. The bank takes a payment back: the invoice is open again, and so is the part of each roaster.
+
+#### 109. Sells the coffee on
+
+- **Website:** 13.22 Business details → 13.16 One account → 17.5 Sales tax
+- **Rule:** No sales tax, but only while the roaster holds the resale certificate and has typed its day. It counts for three years. Until then the tax is on the invoice.

@@ -49,7 +49,7 @@ export function makeCompanies({ unit, clock, secrets, geocoder, labels }: Compan
       () => geocoder.find(`${a.street}, ${a.city}, ${a.region} ${a.postalCode}`),
       null,
     );
-    return found ?? unit.run(SYSTEM, (tx) => tx.wholesale.placeOf(a.postalCode));
+    return found ?? unit.look(SYSTEM, (tx) => tx.wholesale.placeOf(a.postalCode));
   }
   const checked = (wish: CompanyWish) =>
     refuseUnclear(labels, { recipient: wish.name, ...wish.address, overruled: wish.overruled });
@@ -63,7 +63,7 @@ export function makeCompanies({ unit, clock, secrets, geocoder, labels }: Compan
   };
 
   return {
-    mine: (userId: string): Promise<Company[]> => unit.run(SYSTEM, (tx) => tx.wholesale.companiesOf(userId)),
+    mine: (userId: string): Promise<Company[]> => unit.look(SYSTEM, (tx) => tx.wholesale.companiesOf(userId)),
 
     /** "A good start for 12 people", with what is near by (Web 13.9). For everybody. */
     start: (
@@ -77,7 +77,7 @@ export function makeCompanies({ unit, clock, secrets, geocoder, labels }: Compan
       /** What this state calls the paper of whoever sells the coffee on. */
       readonly resale: { readonly region: string; readonly form: string } | null;
     }> =>
-      unit.run(SYSTEM, async (tx) => {
+      unit.look(SYSTEM, async (tx) => {
         const city = await tx.wholesale.marketOf(market);
         if (!city) throw new NotFound("city");
         const { timeZone } = await tx.wholesale.settings(city.id);
@@ -141,7 +141,7 @@ export function makeCompanies({ unit, clock, secrets, geocoder, labels }: Compan
     /** Business details. An order that can still be changed goes to the new address. */
     async change(userId: string, slug: string, wish: CompanyWish): Promise<void> {
       const typed = typedCompany(wish);
-      const before = await unit.run(SYSTEM, (tx) => companyOf(tx, userId, slug));
+      const before = await unit.look(SYSTEM, (tx) => companyOf(tx, userId, slug));
       const moved = !same(before.address, typed.address);
       if (moved) await checked(wish);
       const at = moved ? await placeOf(typed.address) : before.at;
@@ -162,7 +162,8 @@ export function makeCompanies({ unit, clock, secrets, geocoder, labels }: Compan
 
     /** The paper with which the state believes that they sell the coffee on. Each of their roasters looks at it. */
     sendCertificate: (userId: string, slug: string, fileId: string): Promise<void> =>
-      unit.run(SYSTEM, async (tx) => {
+      // As this person: a file belongs to whoever sent it.
+      unit.run({ kind: "user", userId }, async (tx) => {
         const now = clock.now();
         const company = await companyOf(tx, userId, slug);
         const [key] = await tx.uploads.use([fileId], "certificate", now);
@@ -219,7 +220,7 @@ export function makeCompanies({ unit, clock, secrets, geocoder, labels }: Compan
       }),
 
     lookAtInvite: (token: string) =>
-      unit.run(SYSTEM, async (tx) => {
+      unit.look(SYSTEM, async (tx) => {
         const { invite, company } = await invitation(tx, token);
         const shop = invite.fromShop ? (await tx.shopping.shops([invite.fromShop]))[0] : null;
         const by = shop
@@ -233,14 +234,30 @@ export function makeCompanies({ unit, clock, secrets, geocoder, labels }: Compan
           state: invite.acceptedAt ? ("accepted" as const) : ("open" as const),
         };
       }),
-    /** Whoever holds the link in the email and is signed in. The first one who does it gets in, and the link is used up. */
-    accept: (userId: string, token: string): Promise<{ readonly slug: string }> =>
+    /**
+     * Whoever holds the link in the email and is signed in. The first one who does it gets in, and the link is used up. A café that
+     * two roasters have typed in is one business: `into` is the one that this person orders for already.
+     */
+    accept: (userId: string, token: string, into: string | null): Promise<{ readonly slug: string }> =>
       unit.run(SYSTEM, async (tx) => {
         const now = clock.now();
         const { invite, company } = await invitation(tx, token);
-        const isIn = (await tx.wholesale.people(company.id)).some((p) => p.userId === userId);
-        if (!isIn) {
+        const people = await tx.wholesale.people(company.id);
+        if (!people.some((p) => p.userId === userId)) {
           if (invite.acceptedAt) throw new Refused("code_ended");
+          if (into !== null) {
+            const theirs = await companyOf(tx, userId, into);
+            // Only one that a roaster typed in, and in which nobody is.
+            if (!invite.fromShop || people.length > 0 || theirs.marketId !== company.marketId)
+              throw new Refused("not_yours", { why: "another_business" });
+            const known = await tx.wholesale.accounts({ companyId: theirs.id });
+            const here = await tx.wholesale.accounts({ companyId: company.id });
+            if (here.some((a) => known.some((k) => k.shopId === a.shopId)))
+              throw new Refused("not_yours", { why: "has_account" });
+            await tx.wholesale.acceptInvite(invite.id, now);
+            await tx.wholesale.join(company.id, theirs.id);
+            return { slug: theirs.slug };
+          }
           await tx.wholesale.addPerson(company.id, userId, now);
           await tx.wholesale.acceptInvite(invite.id, now);
         }

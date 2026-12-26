@@ -199,7 +199,7 @@ export default async function Page({
                 mayChange={changes}
               />
             )}
-            <OrderHere shop={slug} business={p.business} />
+            <OrderHere shop={slug} business={p.business} lead={changes} />
             <Muted>
               A café sells your coffee on and pays no tax to you, if you hold its resale certificate,{" "}
               {p.form.resale}. Without that paper the state can ask you for the tax, and every three years it

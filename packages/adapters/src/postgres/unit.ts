@@ -1,5 +1,5 @@
 import type { Clock, Secrets, Tx, UnitOfWork, Who } from "@hereabouts/core";
-import { type Scoped, withActor } from "./actor";
+import { type Scoped, withActor, withLook } from "./actor";
 import { countOnce } from "./call-counter";
 import type { Database } from "./database";
 import { asSystem } from "./roles";
@@ -52,10 +52,24 @@ export interface UnitDeps {
   readonly secrets: Secrets;
 }
 
+/** Two changes waited for each other, and the database ended this one. Nothing of it was kept. */
+const collided = (error: unknown): boolean =>
+  error instanceof Error && "code" in error && (error.code === "40P01" || error.code === "40001");
+const MOST_TRIES = 3;
+
 /** One use case, one transaction, for one person. */
 export function makePostgresUnit({ database, clock, secrets }: UnitDeps): UnitOfWork<Tx> {
   return {
-    run: (who, work) => withActor(database, who, (trx) => work(makeTx(trx, who, clock, secrets))),
+    run: async (who, work) => {
+      for (let tried = 1; ; tried++) {
+        try {
+          return await withActor(database, who, (trx) => work(makeTx(trx, who, clock, secrets)));
+        } catch (error) {
+          if (!collided(error) || tried === MOST_TRIES) throw error;
+        }
+      }
+    },
+    look: (who, work) => withLook(database, who, (trx) => work(makeTx(trx, who, clock, secrets))),
   };
 }
 

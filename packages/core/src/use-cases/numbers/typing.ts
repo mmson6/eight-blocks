@@ -27,6 +27,11 @@ export const changing =
   ({ unit, clock }: NumbersDeps) =>
   <T>(m: Member, work: (at: OpenNumbers) => Promise<T>): Promise<T> =>
     unit.run(asPerson(m), async (tx) => work(await openNumbers(tx, m.shopId, clock.now())));
+/** The same for a page on which something can be changed. */
+export const looking =
+  ({ unit, clock }: NumbersDeps) =>
+  <T>(m: Member, work: (at: OpenNumbers) => Promise<T>): Promise<T> =>
+    unit.look(asPerson(m), async (tx) => work(await openNumbers(tx, m.shopId, clock.now())));
 
 export interface WeekTyped {
   readonly week: PlainDate;

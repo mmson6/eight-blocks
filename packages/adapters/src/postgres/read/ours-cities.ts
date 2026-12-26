@@ -9,7 +9,7 @@ import {
   townsToLookUp,
 } from "@hereabouts/core";
 import { sql } from "kysely";
-import { type Scoped, withActor } from "../actor";
+import { type Scoped, withLook } from "../actor";
 import { asSystem } from "../roles";
 import { cityOf } from "../stores/our-cities";
 import { makeTx } from "../unit";
@@ -19,7 +19,7 @@ import type { OursPageDeps } from "./ours-day";
 
 export function makeOursCityPages({ database, clock, secrets }: OursPageDeps) {
   const read = <T>(work: (trx: Scoped, at: Date) => Promise<T>): Promise<T> =>
-    withActor(database, { kind: "system" }, (trx) => asSystem(trx, () => work(trx, clock.now())));
+    withLook(database, { kind: "system" }, (trx) => asSystem(trx, () => work(trx, clock.now())));
 
   return {
     cities: () =>

@@ -9,19 +9,21 @@ import type { MailContext, WriteMail } from "./mail-room";
 const LINK_DAYS = 180;
 
 export async function orderLink(
-  { trx, secrets, config, now }: MailContext,
+  { note, secrets, config, now }: MailContext,
   checkoutId: string,
   days = LINK_DAYS,
 ): Promise<string> {
   const token = secrets.token();
-  await trx
-    .insertInto("order_access_token")
-    .values({
-      checkout_id: checkoutId,
-      token_hash: secrets.fingerprint(token),
-      expires_at: new Date(now.getTime() + days * 86_400_000),
-    })
-    .execute();
+  await note((trx) =>
+    trx
+      .insertInto("order_access_token")
+      .values({
+        checkout_id: checkoutId,
+        token_hash: secrets.fingerprint(token),
+        expires_at: new Date(now.getTime() + days * 86_400_000),
+      })
+      .execute(),
+  );
   return `${config.webUrl}/receipt/${token}`;
 }
 

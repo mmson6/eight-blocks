@@ -25,7 +25,7 @@ export const makeGiftDays =
     readonly variantId: string;
     readonly quantity: number;
   }): Promise<{ readonly shop: MenuShop; readonly days: readonly GiftDay[] }> =>
-    unit.run(SYSTEM, async (tx) => {
+    unit.look(SYSTEM, async (tx) => {
       const line = { ...o, grind: "whole_bean", from: "roast" as const, saw: null };
       const nobody = { person: { userId: null, email: null }, cameFrom: {} };
       const prices = await pricesFor(tx, clock.now(), { lines: [line] }, nobody);

@@ -139,9 +139,9 @@ describe("a bill", () => {
     expect(all.sort(byNeed(plainDate("2027-04-15"))).map((b) => b.name)).toEqual([
       "a week late",
       "a day late",
+      "on its way",
       "due today",
       "due in May",
-      "on its way",
       "grows",
       "paid last",
       "paid long ago",

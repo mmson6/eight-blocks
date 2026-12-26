@@ -1,4 +1,4 @@
-import { type Database, type SignInEvents, withActor } from "@hereabouts/adapters";
+import { type Database, type SignInEvents, withLook } from "@hereabouts/adapters";
 import type {
   Clock,
   EmailSender,
@@ -87,7 +87,7 @@ export function makeSignInEvents(deps: SignInEventDeps): SignInEvents {
 
     /** The address is confirmed by now. A device we have not seen gets a mail, but not the very first one. */
     async signedIn({ userId, userAgent, at }) {
-      const { email, others } = await withActor(database, system, async (trx) => {
+      const { email, others } = await withLook(database, system, async (trx) => {
         const user = await trx
           .selectFrom("auth_user")
           .select("email")

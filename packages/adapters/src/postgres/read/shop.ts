@@ -40,7 +40,7 @@ import {
   type Who,
 } from "@hereabouts/core";
 import { sql } from "kysely";
-import { type Scoped, withActor } from "../actor";
+import { type Scoped, withLook } from "../actor";
 import type { Database } from "../database";
 import { listingHours, loadMenu, loadShops, minutesOf } from "../menu";
 import { asSystem } from "../roles";
@@ -89,7 +89,7 @@ const iso = (at: Date): string => at.toISOString();
 export function makeShopPages({ database: db, clock, fileUrl }: ReadShopDeps) {
   const now = () => clock.now();
   const open = <T>(who: Who, work: (trx: Scoped) => Promise<T>): Promise<T> =>
-    withActor(db, who, (trx) => asSystem(trx, () => work(trx)));
+    withLook(db, who, (trx) => asSystem(trx, () => work(trx)));
 
   // ---- What several pages need ------------------------------------------------------------------
 

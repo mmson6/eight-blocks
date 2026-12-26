@@ -58,11 +58,13 @@ const claimCode: WriteMail = async (context, about) => {
   if (claim.status !== "pending" || claim.method !== "email_code" || !to) return [];
   if (String(claim.sends) !== about.round) return [];
   const code = context.secrets.code(CLAIM_CODE_DIGITS);
-  await makeTx(context.trx, { kind: "system" }, context.clock, context.secrets).claims.codeSent(claim.id, {
-    hash: context.secrets.fingerprint(`${claim.id}:${code}`),
-    until: new Date(context.now.getTime() + CLAIM_CODE_MINUTES * 60_000),
-    to,
-  });
+  await context.note((trx) =>
+    makeTx(trx, { kind: "system" }, context.clock, context.secrets).claims.codeSent(claim.id, {
+      hash: context.secrets.fingerprint(`${claim.id}:${code}`),
+      until: new Date(context.now.getTime() + CLAIM_CODE_MINUTES * 60_000),
+      to,
+    }),
+  );
   return [
     {
       to,
@@ -388,7 +390,7 @@ const shopIsOpen: WriteMail = async (context, about) => {
 
 /** 5.9: everybody who pressed "Tell me when they open". */
 const tellWhoAsked: WriteMail = async (context, about) => {
-  const { trx, now, config } = context;
+  const { trx, note, now, config } = context;
   const id = about.roasteryId ?? "";
   const shop = (await loadShops(trx, now, [id])).get(id);
   if (!shop?.takesOrders) return [];
@@ -403,15 +405,17 @@ const tellWhoAsked: WriteMail = async (context, about) => {
     )
     .execute();
   if (asked.length === 0) return [];
-  await trx
-    .updateTable("notify_request")
-    .set({ notified_at: now })
-    .where(
-      "id",
-      "in",
-      asked.map((a) => a.id),
-    )
-    .execute();
+  await note((w) =>
+    w
+      .updateTable("notify_request")
+      .set({ notified_at: now })
+      .where(
+        "id",
+        "in",
+        asked.map((a) => a.id),
+      )
+      .execute(),
+  );
   const menu = await loadMenu(trx, now, { roasteryIds: [id] });
   const [next] = menu.flatMap((c) => c.roasts).sort((a, b) => a.roastOn.localeCompare(b.roastOn));
   const tx = makeTx(trx, { kind: "system" }, context.clock, context.secrets);

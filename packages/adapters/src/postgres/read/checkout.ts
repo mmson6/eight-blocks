@@ -1,5 +1,5 @@
 import { localTime, type MenuShop, NotFound, type PlainDate, type Who } from "@hereabouts/core";
-import { type Scoped, withActor } from "../actor";
+import { type Scoped, withLook } from "../actor";
 import type { Database } from "../database";
 import { loadShops } from "../menu";
 import { asSystem } from "../roles";
@@ -48,7 +48,7 @@ export interface CheckoutForPage {
 
 /** One payment, for the person who made it (Web 2.7, 2.12). */
 export const readCheckout = (db: Database, who: Who, id: string, now: Date): Promise<CheckoutForPage> =>
-  withActor(db, who, async (trx) => {
+  withLook(db, who, async (trx) => {
     const visible = await trx.selectFrom("checkout").select("id").where("id", "=", id).executeTakeFirst();
     if (!visible) throw new NotFound("checkout");
     return asSystem(trx, () => load(trx, id, now));

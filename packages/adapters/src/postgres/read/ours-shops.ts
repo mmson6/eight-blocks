@@ -18,7 +18,7 @@ import {
   whatIsMissing,
 } from "@hereabouts/core";
 import { type RawBuilder, sql } from "kysely";
-import { type Scoped, withActor } from "../actor";
+import { type Scoped, withLook } from "../actor";
 import { asSystem } from "../roles";
 import { loadRhythms } from "../stores/days";
 import { makeTx } from "../unit";
@@ -55,7 +55,7 @@ const IN_LIST: Readonly<Record<ShopsShown, readonly ShopState[]>> = {
 
 export function makeOursShopPages({ database, clock, secrets }: OursPageDeps) {
   const read = <T>(work: (trx: Scoped, at: Date) => Promise<T>): Promise<T> =>
-    withActor(database, { kind: "system" }, (trx) => asSystem(trx, () => work(trx, clock.now())));
+    withLook(database, { kind: "system" }, (trx) => asSystem(trx, () => work(trx, clock.now())));
   const rowsOf = async <T>(trx: Scoped, query: RawBuilder<T>): Promise<T[]> =>
     (await query.execute(trx)).rows;
 

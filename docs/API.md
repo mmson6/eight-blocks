@@ -200,6 +200,32 @@ Every other answer has the shape `{ error: { code, message } }`. The codes stand
 | `GET, POST /staff, PUT, DELETE /staff/{email}, POST /staff/{email}/forget-passkey, GET /log` | Our own people, and who changed what | 10.17 |  |
 | `GET /switches, PUT /switches/{key}, PUT /banner, PUT /oldest-app` | What is off on a bad day, by whom and why, one line on every page, and the oldest app that may order | 10.22 |  |
 
-## Later
+## Businesses: `/v1/wholesale` (version 1.2)
 
-Wholesale (website group 13) gets its own part, `/v1/wholesale/{companyId}`, and its own tables. Nothing here depends on it.
+What a café or an office does (`WHOLESALE.md`). Everybody who orders for a business may call all of it; for a stranger there is no such business.
+
+| Call | What for | Website |
+| --- | --- | --- |
+| `GET /start` | Before an account: a good start for so many people, from which price, and what the state calls the resale certificate | 13.9 |
+| `GET, POST /companies` | The businesses somebody orders for, and a new one | 13.8, 13.9 |
+| `GET, PUT /{company}, POST /{company}/certificate`<br>`POST, DELETE /{company}/people` | Name, address, at the door, grind, the certificate, who else may order | 13.22 |
+| `GET, POST /invitations/{token}` | The link in the email of a roaster or a colleague. `into`: it is the business they order for already | 13.23 |
+| `GET /{company}/roasters, POST /{company}/samples` | Roasters nearby with prices, how the bags get there, one free sample | 13.10 |
+| `GET /{company}/sheet, POST /{company}/price, POST /{company}/orders` | The order sheet, what it costs with tax, and the button with that amount | 13.11 |
+| `GET, PUT, DELETE /{company}/orders/{number}` | One order: look, other bags, call it off or skip it | 13.20 |
+| `GET, POST /{company}/event` | What we suggest for so many guests on a day, and asking the roaster | 13.13 |
+| `GET, POST /{company}/regular, PUT, POST /{company}/regular/{id}` | The same bags again and again: begin, change, pause, go on, stop | 13.12, 13.24 |
+| `GET /{company}/invoices, GET /{company}/invoices/{number}`<br>`POST …/pay, POST …/sent` | Invoices. Ours is paid here, by card or bank transfer. One of a roaster: “I sent it” | 13.14, 13.21 |
+
+And what the roaster does with it, `/v1/roaster/{shop}/wholesale`:
+
+| Call | What for | Website |
+| --- | --- | --- |
+| `GET, PUT /` | Its accounts and who waits for an answer. How it supplies businesses, and the yes to what we take | 13.4, 13.15 |
+| `GET, PUT /prices, POST /coffees, DELETE /coffees/{id}` | Price list, prices of one account, a blend for one account | 13.5 |
+| `POST /accounts, GET, PUT /accounts/{id}`<br>`POST …/answer, …/state, …/orders` | An account it brings along, one account, yes or no, closed or open again, an order that came by phone | 13.16, 13.17 |
+| `GET /week, GET /orders/{number}`<br>`POST …/answer, …/call-off, …/take-off` | What goes to businesses, day by day. Yes to an event or a sample, “We cannot make it”, money off | 13.6, 13.18 |
+| `POST /out, POST /orders/{number}/not-out` | “It went out”, and back within ten minutes | 7.1, 7.3, 13.18 |
+| `GET /invoices, GET, POST /invoices/{number}` | Its invoices and its part of ours. A reminder, “It arrived”, “It did not arrive” | 13.7, 13.19 |
+
+`GET /v1/admin/businesses` is what one of us sees: who has not paid, and whom to call (10.28).

@@ -6,7 +6,11 @@ import type { ShopEntry } from "./shop-nav";
 type Menu = AnswerOf<typeof getShopMenu>;
 
 /** What stands under a line of the menu (Web 9.5): the one thing somebody opens it for. */
-export function underLine(entry: ShopEntry, m: Menu, work: Pick<Work, "today" | "waiting">): string | null {
+export function underLine(
+  entry: ShopEntry,
+  m: Menu,
+  work: Pick<Work, "role" | "today" | "waiting" | "wholesale">,
+): string | null {
   const n = m.numbers;
   switch (entry) {
     case "Today": {
@@ -75,6 +79,14 @@ export function underLine(entry: ShopEntry, m: Menu, work: Pick<Work, "today" | 
       return m.people ? w.count(m.people.readers, "follower") : null;
     case "Scorecard":
       return m.people ? w.STANDINGS[m.people.standing] : null;
+    case "Wholesale":
+      if (work.role === "staff") return "What cafés and offices get this week";
+      if (work.role === "accountant") return "Invoices of cafés and offices";
+      return !work.wholesale.on
+        ? "Cafés and offices, 5 lb bags"
+        : work.wholesale.asks > 0
+          ? `${w.count(work.wholesale.asks, "business", "businesses")} ${work.wholesale.asks === 1 ? "waits" : "wait"} for your answer`
+          : "Accounts, prices, and invoices";
     case "Turn on orders":
       return "Free to set up";
   }

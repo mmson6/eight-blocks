@@ -103,6 +103,7 @@ const briefView = (r: RoastOnPage): RoastBrief => ({
   orders: r.orders,
   bags: r.bags,
   hereGrams: r.hereGrams,
+  businessGrams: r.businessGrams,
   grams: r.grams,
   batches: r.batches,
 });
@@ -161,6 +162,8 @@ export function workRoutes(open: Open, app: App) {
       others: f.others,
       lookingUntil: isoOrNull(call.lookingUntil ?? null),
       weType: call.weType === true,
+      // An accountant answers nobody.
+      wholesale: f.role === "accountant" ? { ...f.wholesale, asks: 0 } : f.wholesale,
     };
   });
 
@@ -218,6 +221,7 @@ export function workRoutes(open: Open, app: App) {
       toSetAside: t.toSetAside.map(lineView),
       pickups: t.pickups.map(lineView),
       toShip: t.toShip.map(lineView),
+      forBusinesses: t.forBusinesses,
       cameBack: t.cameBack.map(lineView),
       fresher: t.fresher.map(lineView),
       next: t.next && briefView(t.next),
@@ -248,6 +252,7 @@ export function workRoutes(open: Open, app: App) {
         roasted: p.roasted,
       })),
       addable: r.addable,
+      businesses: r.businesses,
       regular: r.regular,
       gifts: r.gifts,
       toSetAside: r.toSetAside,

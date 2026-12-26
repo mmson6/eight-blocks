@@ -191,7 +191,7 @@ export interface WelcomeSeen {
 export const makeLookAtWelcome =
   ({ unit, clock, secrets }: WithSecrets) =>
   (link: string): Promise<WelcomeSeen> =>
-    unit.run(SYSTEM, async (tx) => {
+    unit.look(SYSTEM, async (tx) => {
       const w = await readWelcome(tx, secrets, link);
       const over = w.expiresAt <= clock.now() || w.state === "cancelled" || w.state === "not_confirmed";
       return {

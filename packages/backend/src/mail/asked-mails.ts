@@ -33,7 +33,7 @@ const tellMeWhenMail: WriteMail = async ({ trx, config, secrets }, about) => {
 const HELD_BACK_MS = 24 * 3_600_000;
 
 /** The pause of a shop is over. Each person who waited hears it once. */
-const roasterIsBackMail: WriteMail = async ({ trx, now, config }, about) => {
+const roasterIsBackMail: WriteMail = async ({ trx, note, now, config }, about) => {
   const wait = await trx
     .selectFrom("waitlist")
     .select(["id", "email"])
@@ -44,7 +44,7 @@ const roasterIsBackMail: WriteMail = async ({ trx, now, config }, about) => {
     .executeTakeFirst();
   const shop = (await loadShops(trx, now, [about.roasteryId ?? ""])).get(about.roasteryId ?? "");
   if (!wait || !shop?.takesOrders) return [];
-  await trx.updateTable("waitlist").set({ notified_at: now }).where("id", "=", wait.id).execute();
+  await note((w) => w.updateTable("waitlist").set({ notified_at: now }).where("id", "=", wait.id).execute());
   const menu = await loadMenu(trx, now, { roasteryIds: [shop.id] });
   const next = menu.flatMap((c) => c.roasts).sort((a, b) => a.roastOn.localeCompare(b.roastOn))[0];
   return [

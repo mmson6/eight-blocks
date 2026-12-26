@@ -22,6 +22,7 @@ import {
 import * as w from "@hereabouts/words";
 import type { ReactNode } from "react";
 import { paths } from "../paths";
+import { BusinessLine } from "../wholesale/business-line";
 import { PlaceTest, TakeOrdersAgain } from "./buttons";
 import { type BagsToHandOver, HandOver } from "./hand-over";
 import { onTheShelf, whatFor } from "./line-words";
@@ -61,7 +62,9 @@ export function TodayPage({ work, today: t }: { readonly work: Work; readonly to
   const to = (page: string, query = {}) => paths.shop(work.slug, page, query);
   const order = (o: WorkLine) => to(`orders/${o.number}`);
   const nothing =
-    !t.roast && t.pickups.length + t.toShip.length + t.toSetAside.length + t.fresher.length === 0;
+    !t.roast &&
+    t.pickups.length + t.toShip.length + t.toSetAside.length + t.forBusinesses.length + t.fresher.length ===
+      0;
   const calm = nothing && t.late.length === 0 && t.questions.length === 0;
   return (
     <Stack gap={[28, 40]}>
@@ -167,6 +170,18 @@ export function TodayPage({ work, today: t }: { readonly work: Work; readonly to
                       {o.label ? "Label printed" : "Print label"}
                     </ButtonLink>
                   </Line>
+                ))}
+              </Lines>
+            </Part>
+          ) : null}
+          {t.forBusinesses.length > 0 ? (
+            <Part
+              title="For cafés and offices"
+              more={<Muted>{w.count(t.forBusinesses.length, "order")}</Muted>}
+            >
+              <Lines label="For cafés and offices">
+                {t.forBusinesses.map((b) => (
+                  <BusinessLine key={b.number} shop={work.slug} bags={b} today={work.today} />
                 ))}
               </Lines>
             </Part>
@@ -370,8 +385,10 @@ function RoastNow({ work, roast: r }: { readonly work: Work; readonly roast: Non
             {r.orders === 0
               ? r.grams === 0
                 ? "Nobody ordered for it here. Your own bags can still go in."
-                : "No order from here is in it. All of it is yours."
-              : `${w.pounds(r.hereGrams)} of it for ${w.count(r.orders, "order")} here.${r.grams > r.hereGrams ? " The rest is for your own orders and the shelf." : ""}`}
+                : r.businessGrams > 0
+                  ? `${w.pounds(r.businessGrams)} of it for cafés and offices.`
+                  : "No order from here is in it. All of it is yours."
+              : `${w.pounds(r.hereGrams)} of it for ${w.count(r.orders, "order")} here.${r.grams > r.hereGrams ? ` The rest is for ${r.businessGrams > 0 ? "cafés and offices, " : ""}your own orders and the shelf.` : ""}`}
           </Text>
         </Stack>
         <Lines label={done ? "Roasted today" : "Roast today"}>
@@ -405,9 +422,11 @@ function NextRoast({ work, next }: { readonly work: Work; readonly next: NonNull
           <SmallTitle as="h2">{w.longDay(next.on).replace(/(\w+), (\w{3})\w* /, "$1, $2 ")}</SmallTitle>
         </Stack>
         <Text size={15}>
-          {next.bags === 0
+          {next.grams === 0
             ? "No bags yet. "
-            : `${w.count(next.bags, "bag")} so far, ${w.pounds(next.grams)}. `}
+            : next.bags === 0
+              ? `${w.pounds(next.grams)} so far. `
+              : `${w.count(next.bags, "bag")} so far, ${w.pounds(next.grams)}. `}
           {next.status === "open" ? "Orders close " : "Orders closed "}
           <strong>{w.dayAndTime(next.orderBy, work.timeZone, work.today)}</strong>.
         </Text>

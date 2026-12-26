@@ -56,6 +56,8 @@ export const Work = z.object({
   lookingUntil: Moment.nullable(),
   /** One of us types this shop in for its owner. Nothing of it is public (Web 10.23). */
   weType: z.boolean(),
+  /** Does it supply businesses, and how many of them wait for an answer (Web 13.4)? */
+  wholesale: z.object({ on: z.boolean(), asks: z.number() }),
 });
 export type Work = z.infer<typeof Work>;
 
@@ -122,6 +124,19 @@ export const WorkLine = z.object({
 });
 export type WorkLine = z.infer<typeof WorkLine>;
 
+/** 5 lb bags for a café or an office (13.6), as somebody packs them. */
+export const BusinessBags = z.object({
+  number: z.string(),
+  company: z.string(),
+  lines: z.array(z.object({ name: z.string(), bags: z.number() })),
+  grind: z.string(),
+  getsThere: z.enum(["delivery", "shipping", "pickup"]),
+  goesOutOn: Day.nullable(),
+  /** It left the shop. */
+  isOut: z.boolean(),
+});
+export type BusinessBags = z.infer<typeof BusinessBags>;
+
 export const RoastBrief = z.object({
   id: z.string(),
   on: Day,
@@ -131,6 +146,8 @@ export const RoastBrief = z.object({
   bags: z.number(),
   /** For orders from here. */
   hereGrams: z.number(),
+  /** For businesses that order here. */
+  businessGrams: z.number(),
   /** With their own bags. */
   grams: z.number(),
   /** null: we do not know their roaster. */
@@ -186,6 +203,8 @@ export const RoastPlan = RoastBrief.extend({
   addable: z.array(z.object({ id: z.string(), name: z.string(), stepGrams: z.number() })),
   /** One line for each bag to pack. */
   pack: z.array(PackLine),
+  /** What cafés and offices get of it. */
+  businesses: z.array(BusinessBags),
   /** Orders of it that are roasted and wait to be set aside. */
   toSetAside: z.array(z.string()),
   toShip: z.array(z.string()),
@@ -224,6 +243,8 @@ export const Today = z.object({
   toSetAside: z.array(WorkLine),
   pickups: z.array(WorkLine),
   toShip: z.array(WorkLine),
+  /** Roasted, and it leaves for a café or an office today, or should have left already. */
+  forBusinesses: z.array(BusinessBags),
   cameBack: z.array(WorkLine),
   /** Since yesterday. */
   fresher: z.array(WorkLine),

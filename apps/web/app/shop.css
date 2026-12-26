@@ -1947,3 +1947,103 @@ label.btn {
     align-items: center;
   }
 }
+
+/* Buying for an office or a café (Web 13.8 to 13.14). */
+.shop__name--long {
+  display: block;
+  overflow: hidden;
+  max-width: calc(100vw - 130px);
+  line-height: 44px;
+  text-overflow: ellipsis;
+}
+.regular-card {
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+}
+.sheet-sum {
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+}
+@media (min-width: 900px) {
+  .regular-card,
+  .sheet-sum {
+    flex-direction: row;
+    align-items: center;
+    justify-content: space-between;
+    gap: 32px;
+  }
+  .regular-card > :last-child,
+  .sheet-sum > :last-child {
+    flex: none;
+  }
+}
+.invoice-paper__head {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  gap: 24px 48px;
+}
+.invoice-paper .table td,
+.invoice-paper .table th {
+  vertical-align: top;
+}
+
+/* A week of wholesale (Web 13.6): days beside each other on a computer, below each other on a phone. */
+.week-days {
+  display: flex;
+  flex-direction: column;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.week-days > li {
+  padding: 14px 0;
+  border-top: 1px solid var(--color-border);
+}
+.week-days h2 {
+  margin: 0 0 8px;
+  font-size: 15px;
+  font-weight: 600;
+  line-height: 22px;
+}
+.week-days ul {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.week-card {
+  display: flex;
+  flex-direction: column;
+  min-height: 44px;
+  padding: 12px;
+  background: var(--color-surface);
+  color: var(--color-ink);
+  font-size: 14px;
+  line-height: 20px;
+}
+.week-card > span {
+  color: var(--color-ink-muted);
+}
+.week-card > .week-card__out {
+  color: var(--color-accent);
+  font-weight: 600;
+}
+.week-card:hover > strong {
+  text-decoration: underline;
+}
+@media (min-width: 900px) {
+  .week-days {
+    display: grid;
+    grid-template-columns: repeat(var(--n), minmax(0, 1fr));
+    gap: 12px;
+  }
+  .week-days > li {
+    min-height: 200px;
+    border-top: 1px solid var(--color-ink);
+  }
+}

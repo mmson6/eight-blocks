@@ -1012,6 +1012,9 @@ strong {
 .table tbody th {
   font-weight: 600;
 }
+.table tbody th .t--muted {
+  font-weight: 400;
+}
 .table tfoot td,
 .table tfoot th {
   border-bottom: 0;

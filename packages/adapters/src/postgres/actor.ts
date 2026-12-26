@@ -2,6 +2,7 @@ import type { Who } from "@hereabouts/core";
 import { sql, type Transaction } from "kysely";
 import type { Database } from "./database";
 import type { DB } from "./schema";
+import { withoutLocks } from "./without-locks";
 
 /** For whom a piece of database work is done. See `Who` in core. */
 export type Actor = Who;
@@ -33,6 +34,23 @@ export const isId = (text: string): boolean => UUID.test(text);
  * fails with "permission denied" instead of silently seeing everything.
  */
 export function withActor<T>(db: Database, actor: Actor, work: (trx: Scoped) => Promise<T>): Promise<T> {
+  return begin(db, actor, work, "read write");
+}
+
+/**
+ * The same, only to look: the database refuses every change, and no row is locked. A page waits for nobody, and nobody waits for
+ * a page.
+ */
+export function withLook<T>(db: Database, actor: Actor, work: (trx: Scoped) => Promise<T>): Promise<T> {
+  return begin(db, actor, (trx) => work(trx.withPlugin(withoutLocks)), "read only");
+}
+
+function begin<T>(
+  db: Database,
+  actor: Actor,
+  work: (trx: Scoped) => Promise<T>,
+  access: "read write" | "read only",
+): Promise<T> {
   const role = ROLE[actor.kind];
   const userId = actor.kind === "user" ? actor.userId : "";
   const checkoutId = actor.kind === "guest" ? actor.checkoutId : "";
@@ -48,13 +66,16 @@ export function withActor<T>(db: Database, actor: Actor, work: (trx: Scoped) => 
     throw new Error("A support actor needs a roastery id");
   }
 
-  return db.transaction().execute(async (trx) => {
-    await sql`
+  return db
+    .transaction()
+    .setAccessMode(access)
+    .execute(async (trx) => {
+      await sql`
       select set_config('role', ${role}, true),
              set_config('app.user_id', ${userId}, true),
              set_config('app.checkout_id', ${checkoutId}, true),
              set_config('app.support_roastery_id', ${supportId}, true)
     `.execute(trx);
-    return work(trx);
-  });
+      return work(trx);
+    });
 }

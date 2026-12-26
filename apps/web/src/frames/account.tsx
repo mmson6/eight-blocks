@@ -59,6 +59,12 @@ export async function AccountPage({
               <small>Your shop</small>
             </Link>
           ))}
+          {me.businesses.map((b) => (
+            <Link key={b.slug} href={paths.business(b.slug, "order")}>
+              {b.name}
+              <small>Your business</small>
+            </Link>
+          ))}
           {me.us ? <Link href={paths.admin()}>Admin</Link> : null}
           <SignOutLine />
         </nav>

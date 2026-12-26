@@ -12,7 +12,7 @@ import {
   sentence,
   stateName,
   weekdayLong,
-  weekdays,
+  weekdayShort,
 } from "./base";
 
 type Day = string;
@@ -111,7 +111,7 @@ export function closesSays(
   const at = clock(closes.minutes);
   const [only, more] = roasts;
   if (only !== undefined && more === undefined)
-    return `${weekdays([(only - closes.daysBefore + 7) % 7])}, ${at}`;
+    return `${weekdayShort((only - closes.daysBefore + 7) % 7)}, ${at}`;
   if (closes.daysBefore === 0) return `Same day, ${at}`;
   return closes.daysBefore === 1 ? `Day before, ${at}` : `${closes.daysBefore} days before, ${at}`;
 }
@@ -176,6 +176,29 @@ export function businessOrderState(o: {
   if (o.status === "out" && o.outAt) return wentOutSays(o.getsThere, o.outAt, o.timeZone, o.today);
   return o.goesOutOn ? sentence(leavesSays(o.getsThere, o.goesOutOn, o.today)) : "Ordered";
 }
+
+/** The same for the roaster: "Goes out Fri, Apr 23", "Delivered Fri, Apr 9". */
+export function shopOrderState(o: {
+  readonly status: string;
+  readonly getsThere: string;
+  readonly goesOutOn: Day | null;
+  readonly outAt: string | null;
+  readonly timeZone: string;
+  readonly today: Day;
+}): string {
+  if (o.status === "asked") return "Waits for your answer";
+  if (o.status === "declined") return "You said no";
+  if (o.status === "cancelled") return "Called off";
+  if (o.status === "out" && o.outAt) return wentOutSays(o.getsThere, o.outAt, o.timeZone, o.today);
+  if (!o.goesOutOn) return "Waits for a roast";
+  return `${o.getsThere === "pickup" ? "Ready" : "Goes out"} ${day(o.goesOutOn, o.today)}`;
+}
+/** How bags for a business get there, for the roaster. */
+export const GETS_THERE: Readonly<Record<string, string>> = {
+  delivery: "You bring it",
+  shipping: "You ship it",
+  pickup: "They pick it up",
+};
 
 export const ORDER_KINDS: Readonly<Record<string, string>> = {
   order: "Order",

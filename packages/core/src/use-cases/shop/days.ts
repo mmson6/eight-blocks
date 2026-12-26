@@ -216,7 +216,7 @@ export interface MoveLook {
 export const makeLookAtMove =
   ({ unit, clock }: ShopToolDeps) =>
   (m: Member, roastId: string, on: PlainDate | null): Promise<MoveLook> =>
-    unit.run(asPerson(m), async (tx) => {
+    unit.look(asPerson(m), async (tx) => {
       const now = clock.now();
       const shop = await shopAt(tx, m.shopId);
       const today = localTime(now, shop.timeZone).day;
@@ -272,7 +272,7 @@ export const makeLookAtDaysOff =
     readonly waiting: number;
     readonly next: PlainDate | null;
   }> =>
-    unit.run(asPerson(m), async (tx) => {
+    unit.look(asPerson(m), async (tx) => {
       const shop = await shopAt(tx, m.shopId);
       const today = localTime(clock.now(), shop.timeZone).day;
       const planned = await tx.days.planned(m.shopId, today);

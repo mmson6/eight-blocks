@@ -1,0 +1,99 @@
+import type { WholesaleBillPage, Work } from "@hereabouts/contracts";
+import { Money, Muted, Note, Panel, SmallTitle, Split, Stack } from "@hereabouts/ui";
+import * as w from "@hereabouts/words";
+import { BillLines } from "../business/one-bill";
+import { leads } from "../server/work";
+import { BillButton } from "./bill-steps";
+
+/** One invoice as the shop sees it: only its own coffee, and what arrives of it. */
+export function ShopBill({ work, bill: b }: { readonly work: Work; readonly bill: WholesaleBillPage }) {
+  const step = (what: "remind" | "arrived" | "not_arrived", look: "main" | "second" = "second") => (
+    <BillButton shop={work.slug} number={b.number} what={what} name={b.company} look={look} />
+  );
+  const lead = leads(work);
+  const paid = b.paidAt ? w.day(w.dayAt(b.paidAt, b.timeZone), b.today) : null;
+  return (
+    <Split
+      width={340}
+      gap={[28, 56]}
+      side={
+        <Panel>
+          {b.payHere ? (
+            <Stack gap={10}>
+              <SmallTitle as="h2">They pay us, we pay you</SmallTitle>
+              {b.gets ? (
+                <Money
+                  rows={[
+                    { label: "Coffee", value: w.usd(b.coffeeCents) },
+                    { label: "Our commission", value: `−${w.usd(b.gets.feeCents)}` },
+                    { label: "Card or bank fee", value: `−${w.usd(b.gets.cardFeeCents)}` },
+                    { label: "You get", value: w.usd(b.gets.amountCents), kind: "total" as const },
+                  ]}
+                />
+              ) : (
+                <Muted as="p">
+                  Your part comes with the payout after they have paid. If they never pay, nothing comes, so
+                  tell us when you hear something.
+                </Muted>
+              )}
+              <Muted size={14}>The sales tax is kept apart, like the tax of every order here.</Muted>
+            </Stack>
+          ) : (
+            <Stack gap={12}>
+              <SmallTitle as="h2">They pay you</SmallTitle>
+              <Muted as="p">
+                {b.howToPay ?? "Say how, under “How you supply them”, and it stands on every invoice."}
+              </Muted>
+              {!lead ? null : b.status === "paid" ? (
+                b.paidWith === "outside" ? (
+                  step("not_arrived")
+                ) : null
+              ) : (
+                <Stack gap={10}>
+                  {step("arrived", "main")}
+                  {b.status === "on_its_way" ? step("not_arrived") : null}
+                  {b.mayRemind ? step("remind") : null}
+                </Stack>
+              )}
+            </Stack>
+          )}
+        </Panel>
+      }
+    >
+      <Stack gap={[20, 26]}>
+        {paid ? (
+          <Note kind="calm" title={`Paid ${paid}`} live={false} />
+        ) : b.status === "on_its_way" ? (
+          <Note
+            kind="info"
+            icon="clock"
+            title={b.payHere ? "A bank transfer runs" : "They say it is sent"}
+            live={false}
+          >
+            <span>
+              {b.payHere
+                ? "It takes about four workdays."
+                : "Look at your bank or your mail. When it is there, press “It arrived”."}
+            </span>
+          </Note>
+        ) : b.late > 0 ? (
+          <Note kind="bad" title={`${w.count(b.late, "day")} late`} live={false}>
+            <span>
+              It was due {w.day(b.dueOn, b.today)}.{" "}
+              {b.remindedAt
+                ? `The last reminder went out ${w.day(w.dayAt(b.remindedAt, b.timeZone), b.today)}.`
+                : "Nobody has reminded them yet."}
+            </span>
+          </Note>
+        ) : (
+          <Muted as="p" size={16}>
+            {b.status === "open"
+              ? `It still grows this month, and is due ${w.day(b.dueOn, b.today)}.`
+              : `Due ${w.day(b.dueOn, b.today)}`}
+          </Muted>
+        )}
+        <BillLines bill={b} today={b.today} withShop={false} />
+      </Stack>
+    </Split>
+  );
+}

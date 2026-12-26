@@ -29,7 +29,7 @@ import { aheadPage } from "./ahead";
 import type { BroughtOrder, BusinessFile } from "./desk";
 import { batchAt, learnLosses } from "./green-coffee";
 import { type NumbersDeps, type OpenNumbers, openNumbers } from "./open";
-import { changing } from "./typing";
+import { changing, looking } from "./typing";
 
 // Files that come in (Web 18.7, 16.9), and what goes out: one message to a regular (15.8), "look at this" to somebody
 // who may read it anyway, and the dates for a calendar.
@@ -83,6 +83,7 @@ const knownCoffees = (at: OpenNumbers): KnownCoffee[] =>
 
 export function makeNumbersSending(deps: SendingDeps) {
   const change = changing(deps);
+  const look = looking(deps);
 
   /** Reads a file again with everything that is known by now. Nothing of it is saved half. */
   const readFile = async (at: OpenNumbers, id: string) => {
@@ -167,7 +168,7 @@ export function makeNumbersSending(deps: SendingDeps) {
 
     /** What is in it, before anything counts (Web 18.7). */
     lookAtFile: (m: Member, id: string) =>
-      change(m, async (at) => {
+      look(m, async (at) => {
         const read = await readFile(at, id);
         const { file } = read;
         const base = {
@@ -382,7 +383,7 @@ export function makeNumbersSending(deps: SendingDeps) {
     // ---- one message to a regular who went quiet
 
     lookAtRegular: (m: Member, person: string) =>
-      change(m, async (at) => {
+      look(m, async (at) => {
         const q = (await at.people()).quiet.find((x) => x.person === person);
         if (!q?.name) throw new NotFound("regular");
         const me = (await at.tx.numbers.readers(m.shopId)).find((r) => r.userId === m.userId);
@@ -450,8 +451,7 @@ export function makeNumbersSending(deps: SendingDeps) {
     },
 
     /** The shop's own list, to take away. */
-    ownCustomers: (m: Member) =>
-      change(m, ({ tx, shop }) => tx.numbers.ownCustomers(m.shopId, shop.timeZone)),
+    ownCustomers: (m: Member) => look(m, ({ tx, shop }) => tx.numbers.ownCustomers(m.shopId, shop.timeZone)),
 
     // ---- to somebody who may read it anyway
 
@@ -471,7 +471,7 @@ export function makeNumbersSending(deps: SendingDeps) {
       }),
     /** Who can be sent something: everybody else who reads the numbers. */
     shareWith: (m: Member) =>
-      change(m, async (at) =>
+      look(m, async (at) =>
         (await at.tx.numbers.readers(m.shopId))
           .filter((r) => r.userId !== m.userId && r.role !== "staff")
           .map((r) => ({ id: r.userId, name: r.name, role: r.role })),
@@ -487,11 +487,11 @@ export function makeNumbersSending(deps: SendingDeps) {
     },
     /** What a calendar program reads. It looks with the rights of the person who asked for the address. */
     calendarDays: async (token: string) => {
-      const found = await deps.unit.run(VISITOR, (tx) =>
+      const found = await deps.unit.look(VISITOR, (tx) =>
         tx.numbers.calendarOf(deps.secrets.fingerprint(token)),
       );
       if (!found) throw new NotFound("calendar");
-      return deps.unit.run({ kind: "user", userId: found.userId }, async (tx) => {
+      return deps.unit.look({ kind: "user", userId: found.userId }, async (tx) => {
         const at = await openNumbers(tx, found.shopId, deps.clock.now());
         const page = await aheadPage(at);
         const seen = new Set<string>();

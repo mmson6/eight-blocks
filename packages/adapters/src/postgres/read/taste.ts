@@ -14,7 +14,7 @@ import {
   yourTaste,
 } from "@hereabouts/core";
 import { sql } from "kysely";
-import { type Scoped, withActor } from "../actor";
+import { type Scoped, withLook } from "../actor";
 import type { Database } from "../database";
 import { asSystem } from "../roles";
 
@@ -105,7 +105,7 @@ export async function tasteOf(trx: Scoped, userId: string, now: Date) {
 }
 
 export const readTaste = (db: Database, userId: string, now: Date) =>
-  withActor(db, { kind: "user", userId }, (trx) => asSystem(trx, () => tasteOf(trx, userId, now)));
+  withLook(db, { kind: "user", userId }, (trx) => asSystem(trx, () => tasteOf(trx, userId, now)));
 
 /** For "runs out around": what came into the house, and whether something is on its way. */
 export async function atHome(trx: Scoped, userId: string, now: Date) {
@@ -143,7 +143,7 @@ export const readNotes = (
   userId: string,
   { now, fileUrl }: { readonly now: Date; readonly fileUrl: (key: string) => string },
 ) =>
-  withActor(db, { kind: "user", userId }, (trx) =>
+  withLook(db, { kind: "user", userId }, (trx) =>
     asSystem(trx, async () => {
       const { rows } = await sql<{
         product_id: string;

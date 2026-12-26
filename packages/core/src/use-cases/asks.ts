@@ -184,7 +184,7 @@ export function makeStops({ unit, clock, secrets }: AskDeps) {
   });
   return {
     look: (token: string): Promise<StopState> =>
-      unit.run(VISITOR, (tx) => state(tx, readStop(secrets, token))),
+      unit.look(VISITOR, (tx) => state(tx, readStop(secrets, token))),
     stop: (
       token: string,
       o: { readonly all: boolean; readonly topic: StopTopic | null },

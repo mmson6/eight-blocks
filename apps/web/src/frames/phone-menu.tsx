@@ -67,6 +67,17 @@ export function PhoneMenu({ me, market, place }: Props) {
                 <small>Your shop</small>
               </Link>
             ))}
+            {me?.businesses.map((b) => (
+              <Link
+                key={b.slug}
+                className="menu__line"
+                href={paths.business(b.slug, "order")}
+                onClick={() => ref.current?.close()}
+              >
+                {b.name}
+                <small>Your business</small>
+              </Link>
+            ))}
             <button
               type="button"
               className="menu__line btn-bare"

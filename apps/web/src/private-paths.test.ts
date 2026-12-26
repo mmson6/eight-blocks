@@ -21,7 +21,15 @@ describe("the first word of an address", () => {
   });
 
   it("decides whether search engines may show the page", () => {
-    expect(["/admin", "/orders/HB-1042", "/roaster/blue-door", "/help/talk"].every(isPrivate)).toBe(true);
-    expect(["/", "/chicago/coffee", "/help", "/bluedoor", "/orders-of-the-day"].some(isPrivate)).toBe(false);
+    const theirs = [
+      "/admin",
+      "/orders/HB-1042",
+      "/roaster/blue-door",
+      "/help/talk",
+      "/business/fullerton-studio/order",
+    ];
+    expect(theirs.filter((p) => !isPrivate(p))).toEqual([]);
+    const everybodys = ["/", "/chicago/coffee", "/help", "/bluedoor", "/orders-of-the-day", "/business"];
+    expect(everybodys.filter(isPrivate)).toEqual([]);
   });
 });

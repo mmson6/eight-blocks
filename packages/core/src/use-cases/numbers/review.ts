@@ -37,7 +37,7 @@ import { namedStep } from "./steps-named";
 export const lookWith =
   ({ unit, clock }: NumbersDeps) =>
   <T>(f: NumbersFor, page: (at: OpenNumbers) => Promise<T> | T, far?: FarBack): Promise<T> =>
-    unit.run(f.who, async (tx) => page(await openNumbers(tx, f.shopId, clock.now(), far)));
+    unit.look(f.who, async (tx) => page(await openNumbers(tx, f.shopId, clock.now(), far)));
 
 const whole = (amount: Cents): number => Math.round(amount / 100);
 const sinceOf = (desk: Desk, w: PeriodNumbers) => desk.notes.filter((n) => n.on >= w.from && n.on <= w.until);

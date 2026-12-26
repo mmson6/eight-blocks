@@ -105,9 +105,12 @@ function AskFor({
 export function OrderHere({
   shop,
   business,
+  lead,
 }: {
   readonly shop: string;
   readonly business: TaxSheet["business"];
+  /** Only an owner and a manager open an account. */
+  readonly lead: boolean;
 }) {
   if (business.length === 0) return null;
   return (
@@ -115,7 +118,7 @@ export function OrderHere({
       {business.map((b) => (
         <Line
           key={`${b.id} ${b.sellsItOn}`}
-          to={paths.shop(shop, `wholesale/accounts/${b.id}`)}
+          {...(lead ? { to: paths.shop(shop, `wholesale/accounts/${b.id}`) } : {})}
           title={b.name}
           sub={
             b.sellsItOn

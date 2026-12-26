@@ -1,5 +1,5 @@
 import type { Database, Scoped } from "@hereabouts/adapters";
-import { withActor } from "@hereabouts/adapters";
+import { withLook } from "@hereabouts/adapters";
 import { type Alarm, atLocal, type Clock, localTime } from "@hereabouts/core";
 import * as w from "@hereabouts/words";
 import type { Config } from "./config";
@@ -29,7 +29,7 @@ const DAY = { from: 8 * 60, until: 21 * 60 };
 export const makeRingAlarm =
   ({ alarm, config, database, clock }: RingDeps) =>
   async (about: About): Promise<Date | null> => {
-    const { words, zone } = await withActor(database, { kind: "system" }, async (trx) => ({
+    const { words, zone } = await withLook(database, { kind: "system" }, async (trx) => ({
       words: await (ALARMS[about.what ?? ""] ?? unknown)(trx, about),
       // We live where we began.
       zone: await trx

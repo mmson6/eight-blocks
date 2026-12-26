@@ -58,7 +58,7 @@ const JUST_OUT_DAYS = 7;
 
 export function makeWholesalePages({ unit, clock }: WholesalePageDeps) {
   const look = <T>(work: (tx: Tx, now: Date) => Promise<T>): Promise<T> =>
-    unit.run(SYSTEM, (tx) => work(tx, clock.now()));
+    unit.look(SYSTEM, (tx) => work(tx, clock.now()));
   const shopsOf = async (tx: Tx, ids: readonly string[]): Promise<Map<string, MenuShop>> =>
     new Map((await tx.shopping.shops([...new Set(ids)])).map((s) => [s.id, s]));
   const zoneOf = async (tx: Tx, company: Company): Promise<string> =>
@@ -83,7 +83,7 @@ export function makeWholesalePages({ unit, clock }: WholesalePageDeps) {
       orders: mine(orders),
       credits: mine(credits),
       parts: shown,
-      shops: [...shops.values()],
+      shops: [...shops.values()].sort((a, b) => a.name.localeCompare(b.name)),
       total: shown.reduce((n, p) => (n + p.coffee + p.tax) as Cents, 0 as Cents),
       late: daysLate(bill, localTime(now, await zoneOf(tx, company)).day),
     };

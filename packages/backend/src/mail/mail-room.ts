@@ -1,4 +1,4 @@
-import { type Database, noticeHours, type Scoped, withActor } from "@hereabouts/adapters";
+import { type Database, noticeHours, type Scoped, withActor, withLook } from "@hereabouts/adapters";
 import {
   atLocal,
   type Clock,
@@ -45,7 +45,10 @@ export interface Outgoing {
 }
 
 export interface MailContext {
+  /** Only to look. Several emails are written at once, and none of them holds up the page of a customer. */
   readonly trx: Scoped;
+  /** For the few that write something down before they leave: a code, or who has been told. */
+  readonly note: <T>(work: (trx: Scoped) => Promise<T>) => Promise<T>;
   readonly now: Date;
   readonly clock: Clock;
   readonly config: Config;
@@ -121,7 +124,7 @@ export function makeSendMail({
   const look = { webUrl: config.webUrl, postalAddress: config.postalAddress };
   const system = { kind: "system" } as const;
   const isStopped = (email: string, topic: StopTopic, roasteryId: string | null) =>
-    withActor(database, system, async (trx) => {
+    withLook(database, system, async (trx) => {
       const row = await trx
         .selectFrom("email_off")
         .select("topic")
@@ -145,10 +148,11 @@ export function makeSendMail({
     const write = MAILS[name];
     if (!write) throw new Error(`No email is called "${name}"`);
     const now = clock.now();
-    const outgoing = await withActor(database, system, (trx) =>
+    const outgoing = await withLook(database, system, (trx) =>
       write(
         {
           trx,
+          note: (work) => withActor(database, system, work),
           now,
           clock,
           config,
@@ -162,13 +166,13 @@ export function makeSendMail({
 
     for (const one of outgoing) {
       if (one.atOnce) continue;
-      const hours = await withActor(database, system, (trx) => noticeHours(trx, one.timeZone));
+      const hours = await withLook(database, system, (trx) => noticeHours(trx, one.timeZone));
       const waitUntil = afterTheNight(now, one.timeZone, hours);
       if (waitUntil) return { waitUntil };
     }
 
     for (const one of outgoing) {
-      const sentBefore = await withActor(database, system, (trx) =>
+      const sentBefore = await withLook(database, system, (trx) =>
         trx
           .selectFrom("message_sent")
           .select("id")

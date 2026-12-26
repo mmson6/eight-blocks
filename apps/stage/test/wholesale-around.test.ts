@@ -4,6 +4,7 @@ import {
   getCash,
   getOurDay,
   getOurMenu,
+  getOurMoney,
   getPayouts,
   getPayoutYear,
   getRoast,
@@ -58,6 +59,8 @@ describe.skipIf(!adminUrl)("around the businesses of a shop", () => {
     if (!found) throw new Error(`No ${template} to ${to}`);
     return found;
   };
+  const rows = async <T>(query: ReturnType<typeof sql<T>>): Promise<T[]> =>
+    (await query.execute(stage.world.db)).rows;
   /** Fullerton Studio, an office that found Blue Door here. */
   const office = async () => {
     await stage.given.suppliers();
@@ -120,12 +123,13 @@ describe.skipIf(!adminUrl)("around the businesses of a shop", () => {
       const { bills } = await ana.call(listWholesaleBills, { params: shop });
       expect(bills.map((b) => [b.company, b.totalCents, b.dueOn, b.status, b.late]).slice(0, 3)).toEqual([
         ["Corner Table Cafe", 42_600, "2027-04-11", "due", 4],
+        ["Oak Table Cafe", 12_000, "2027-04-17", "on_its_way", 0],
         ["Corner Table Cafe", 42_600, "2027-04-18", "due", 0],
-        ["Oak Table Cafe", 13_300, "2027-04-22", "due", 0],
       ]);
       expect(bills.map((b) => b.status)).toEqual([
-        ...Array.from({ length: 7 }, () => "due"),
+        "due",
         "on_its_way",
+        ...Array.from({ length: 6 }, () => "due"),
         "open",
         "paid",
       ]);
@@ -349,6 +353,23 @@ describe.skipIf(!adminUrl)("around the businesses of a shop", () => {
       expect(stage.outside.alarm.rang.some((a) => a.key.includes("unpaid_bill"))).toBe(true);
     });
 
+    it("counts toward the line of the state what an office buys through us, and not what a café sells on", async () => {
+      const account = await office();
+      const mike = await stage.us();
+      const sold = async () => (await mike.call(getOurMoney, { query: {} })).states[0]?.soldCents;
+      expect(await sold()).toBe(0);
+      await stage.given.delivered({ account, on: "2027-04-09", lines: { [HOUSE]: 1 } });
+      expect(await sold()).toBe(6200);
+      // Corner Table pays the roaster, and sells the coffee on.
+      const { id } = await stage.given.ownAccount({
+        name: "Corner Table Cafe",
+        email: "orders@cornertable.example",
+        certificateFrom: "2026-08-01",
+      });
+      await stage.given.delivered({ account: id, on: "2027-04-09", lines: { [HOUSE]: 5 } });
+      expect(await sold()).toBe(6200);
+    });
+
     it("changes what we take in a city, for accounts that open after the shop has said yes to it", async () => {
       await stage.given.suppliers();
       const mike = await stage.us();
@@ -362,6 +383,39 @@ describe.skipIf(!adminUrl)("around the businesses of a shop", () => {
       expect(page.ratesNow).toEqual({ firstBps: 800, laterBps: 500, firstMonths: 12 });
       // Until then the shop keeps what it has said yes to.
       expect(page.offer?.rates).toEqual({ firstBps: 1000, laterBps: 500, firstMonths: 12 });
+    });
+  });
+
+  describe("is forgotten", () => {
+    it("after two years if it never got a bag, and seven years after its last invoice if nobody is left", async () => {
+      const account = await office();
+      await stage.given.delivered({ account, on: "2027-04-09", lines: { [HOUSE]: 1 } });
+      await stage.given.company({ email: "lee@example.com", name: "Nobody Drinks Here" });
+      const { id } = await stage.given.ownAccount({
+        name: "Corner Table Cafe",
+        email: "orders@cornertable.example",
+      });
+      await stage.given.delivered({ account: id, on: "2027-04-09", lines: { [HOUSE]: 5 } });
+      await stage.world.run(
+        sql`update wholesale_bill set status = 'paid', issued_on = coalesce(issued_on, '2027-04-15'), paid_with = 'outside', paid_at = '2027-04-15T15:00:00Z'`,
+      );
+      await stage.world.run(sql`
+        update company set certificate_key = 'private/crt.pdf', certificate_sent_at = '2027-04-15T15:00:00Z'
+        where slug = 'corner-table-cafe'`);
+      const names = async () =>
+        (await rows(sql<{ name: string }>`select name from company order by name`)).map((c) => c.name);
+      await at("2029-04-10T10:00:00Z");
+      expect(await names()).toEqual(["Corner Table Cafe", "Fullerton Studio", "Nobody Drinks Here"]);
+      await at("2029-04-20T10:00:00Z");
+      expect(await names()).toEqual(["Corner Table Cafe", "Fullerton Studio"]);
+      await at("2034-04-20T10:00:00Z");
+      // Sam still orders for the studio.
+      expect(await names()).toEqual(["Fullerton Studio"]);
+      const gone = await rows(sql<{ n: number }>`
+        select count(*)::int as n from outbox where kind = 'remove_files' and payload ->> 'about' like '%private/crt.pdf%'`);
+      expect(gone).toEqual([{ n: 1 }]);
+      const kept = await rows(sql<{ n: number }>`select count(*)::int as n from wholesale_order`);
+      expect(kept).toEqual([{ n: 1 }]);
     });
   });
 });

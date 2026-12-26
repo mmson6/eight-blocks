@@ -29,6 +29,8 @@ describe("the privacy policy", () => {
     ["The code made from a card and an address", "card_codes"],
     ["Who opened a page of a roastery", "page_views"],
     ["How often something was asked for, against misuse", "counts"],
+    ["For cafés and offices: orders and invoices", "old_businesses"],
+    ["For cafés and offices: an account that never got a bag", "quiet_businesses"],
     ["For roasteries: license, agreement, yearly answers", "papers_of_shops"],
   ] as const)("promises what the nightly job does: %s", (what, kind) => {
     expect(said(what)).toBeCloseTo(KEEP_DAYS[kind], 5);

@@ -46,7 +46,7 @@ export function makeGoodbye({ unit, clock, secrets, savedCards }: GoodbyeDeps) {
     },
 
     lookAtLeaving: (userId: string) =>
-      unit.run(SYSTEM, async (tx) => ({
+      unit.look(SYSTEM, async (tx) => ({
         onTheWay: await tx.accounts.ordersOnTheWay(userId),
         owns: await tx.accounts.ownedShops(userId),
         /** Businesses that nobody else orders for. They get no more coffee. */

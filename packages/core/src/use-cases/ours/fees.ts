@@ -309,7 +309,7 @@ export function makeOurFees({ unit, clock, files }: OurFeesDeps) {
       readonly price: Cents;
       readonly on: PlainDate;
     }): Promise<TriedOrder> =>
-      unit.run(SYSTEM, async (tx) => {
+      unit.look(SYSTEM, async (tx) => {
         const id = await tx.ourShops.idOf(o.shopSlug);
         const [shop] = id ? await tx.shopping.shops([id]) : [];
         const data = id && (await tx.shopping.plans([id])).get(id);
