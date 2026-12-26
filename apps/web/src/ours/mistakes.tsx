@@ -72,8 +72,8 @@ export function MistakeList({ page: p }: { readonly page: MistakesPage }) {
         )}
         <Wrong>{wrong}</Wrong>
         <Muted as="p" size={14}>
-          The word at the end of a line finds everything else about it in the log of our servers. If something
-          comes back after you called it fixed, you hear of it again.
+          The word at the end of a line finds everything else about it in the log of our servers, which goes
+          back one week. If something comes back after you called it fixed, you hear of it again.
         </Muted>
       </Stack>
       {fixed.length > 0 ? (

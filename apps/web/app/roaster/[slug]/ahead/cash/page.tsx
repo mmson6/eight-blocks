@@ -141,7 +141,7 @@ export default async function Page({
         <Stack gap={24}>
           <P style={{ maxWidth: 640 }}>
             It starts with one number: what is in the bank today. From it, from your regular costs, and from
-            what you usually sell, we work out each of the next days. We never connect to your bank.
+            what you usually sell, we work out each of the next days.
           </P>
           {leads(work) ? (
             <FirstBalance shop={slug} floor={p.floor} />
