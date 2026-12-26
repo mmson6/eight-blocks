@@ -116,8 +116,8 @@ export interface Worker {
 }
 
 export interface WorkerLog {
-  /** `trace`: the word of the request that it began with (docs/PRINCIPLES.md, part 5). */
-  error(what: string, error: unknown, trace: string): void;
+  /** `trace`: the word of the request that it began with (docs/PRINCIPLES.md, part 5). None: nobody asked for it. */
+  error(what: string, error: unknown, trace?: string): void;
 }
 
 export function makeWorker(app: App, log: WorkerLog): Worker {
