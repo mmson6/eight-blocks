@@ -60,7 +60,6 @@ Every other answer has the shape `{ error: { code, message } }`. The codes stand
 | `POST /checkouts/{id}/confirm` | Checks card and address for the discount again, then hands over to Stripe | 2.4, 2.11 | 4.18, 4.28, 4.16, 4.17 |
 | `GET /checkouts/{id}` | What happened to this payment | 2.12, 2.7 | 4.29, 4.21, 4.22 |
 | `POST /checkouts/{id}/email` | The receipt goes out again. If a guest typed the wrong address, to the right one, and the first link stops | 2.7, 3.5 | 4.22 |
-| `POST /webhooks/shopify` | What the law gives to customers of a connected store: one asks what is known, one wants to be forgotten, or the whole store does |  |  |
 | `POST /webhooks/stripe` | Paid, failed, refunded, a refund that came back, disputed. The only place that marks a checkout or later postage paid. The same event twice, or in another order, changes nothing (FLOWS.md, part 2) |  |  |
 
 ## Orders: `/v1/shop`
