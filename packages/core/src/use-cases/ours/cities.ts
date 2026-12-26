@@ -55,6 +55,8 @@ export interface City {
   readonly slug: string;
   readonly name: string;
   readonly status: "planned" | "live" | "paused";
+  /** Everybody reads "Opening soon", and can ask to hear when (Web 12.11). */
+  readonly isAnnounced: boolean;
   readonly timeZone: string;
   readonly center: CityCenter | null;
   readonly shipsTo: readonly string[];
@@ -87,6 +89,7 @@ export interface OurCities {
       readonly shipsTo?: readonly string[];
       readonly taxFiledBy?: "roastery" | "hereabouts";
       readonly status?: "live";
+      readonly announcedAt?: Date | null;
     },
   ): Promise<void>;
   setRule(id: string, rule: CityRule, value: number): Promise<void>;
@@ -281,6 +284,17 @@ export function makeOurCities({ unit, clock }: OurCitiesDeps) {
 
     lacks: (slug: string): Promise<readonly CityLacks[]> =>
       unit.run(SYSTEM, async (tx) => missing(tx, await known(tx, slug))),
+
+    /** "Milwaukee, opening soon" (Web 12.11). Nothing of it can be opened yet, and it can be taken back. */
+    announce: (us: Us, slug: string, on: boolean): Promise<void> =>
+      unit.run(SYSTEM, async (tx) => {
+        const city = await known(tx, slug);
+        if (city.status !== "planned") throw new Refused("changed_meanwhile");
+        if (on && !city.center) throw new Refused("invalid_request", { why: "lacks", lacks: ["middle"] });
+        if (city.isAnnounced === on) return;
+        await tx.ourCities.change(city.id, { announcedAt: on ? clock.now() : null });
+        await write(tx, us, "city_announced", { kind: "market", id: slug }, { after: { on } });
+      }),
 
     /** Everybody can see it from now on, and whoever waited for it hears so. */
     open: (us: Us, slug: string): Promise<{ readonly told: number }> =>

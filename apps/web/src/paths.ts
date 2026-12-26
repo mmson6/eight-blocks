@@ -2,6 +2,8 @@
 
 export const paths = {
   home: "/",
+  /** "Where are you?", once there is a second city (Web 12.11). */
+  cities: "/cities",
   coffees: (market: string, filter: Readonly<Record<string, string | undefined>> = {}) =>
     withQuery(`/${market}/coffee`, filter),
   coffee: (market: string, shop: string, coffee: string) => `/${market}/coffee/${shop}/${coffee}`,

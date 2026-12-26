@@ -99,7 +99,14 @@ export function Header({
   );
 }
 
-export const Footer = ({ market }: { readonly market: { readonly name: string } }) => (
+export const Footer = ({
+  market,
+  moreCities = false,
+}: {
+  readonly market: { readonly name: string };
+  /** There is another one to choose. */
+  readonly moreCities?: boolean;
+}) => (
   <footer className="foot">
     <Link href={paths.forRoasteries}>For roasteries</Link>
     <Link href={paths.how}>How it works</Link>
@@ -107,7 +114,13 @@ export const Footer = ({ market }: { readonly market: { readonly name: string } 
     <Link href={paths.terms}>Terms</Link>
     <Link href={paths.privacy}>Privacy</Link>
     <Link href={paths.refunds}>Refunds</Link>
-    <span>{market.name}</span>
+    {moreCities ? (
+      <Link href={paths.cities} aria-label={`${market.name}, choose another city`}>
+        {market.name}
+      </Link>
+    ) : (
+      <span>{market.name}</span>
+    )}
   </footer>
 );
 
@@ -145,7 +158,7 @@ export async function SitePage({
           <Wrap {...(max ? { max } : {})}>{children}</Wrap>
         </main>
       )}
-      <Footer market={who.market} />
+      <Footer market={who.market} moreCities={who.moreCities} />
       {bagBar ? <BagBar first={who.bags} /> : null}
     </>
   );
@@ -166,7 +179,7 @@ export async function BarePage({ max, children }: { readonly max?: number; reado
       >
         <div>{children}</div>
       </main>
-      <Footer market={who.market} />
+      <Footer market={who.market} moreCities={who.moreCities} />
     </>
   );
 }

@@ -99,7 +99,8 @@
 .foot a:hover {
   color: var(--color-ink);
 }
-.foot > span {
+/* The city stands at the end, and leads to the others once there are some. */
+.foot > :last-child {
   width: 100%;
   padding-top: 8px;
 }
@@ -211,7 +212,7 @@
     padding: 34px 64px 42px;
     font-size: 16px;
   }
-  .foot > span {
+  .foot > :last-child {
     width: auto;
     margin-left: auto;
     padding-top: 0;

@@ -10,6 +10,7 @@ import {
   howItWorks,
   joinWaitlist,
   listAreas,
+  listCities,
   listCoffees,
   listingSeen,
   listRoasters,
@@ -72,6 +73,7 @@ export function findingRoutes(open: Open, app: App) {
     pages.roaster(who, params.shop, query.near, me?.email ?? null),
   );
   open(getArea, async ({ who, params, query }) => pages.area(who, query.market, params.area));
+  open(listCities, async ({ query }) => pages.cities(query.q));
   open(listAreas, async ({ query }) => pages.areas(query.market, query.q));
   open(search, async ({ who, query }) => pages.search(who, query));
 

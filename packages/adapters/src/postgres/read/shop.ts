@@ -282,6 +282,7 @@ export function makeShopPages({ database: db, clock, fileUrl }: ReadShopDeps) {
         const rows = await trx.selectFrom("switch").select(["key", "enabled", "value"]).execute();
         const get = (key: string) => rows.find((r) => r.key === key);
         return {
+          moreCities: await moreCities(trx),
           markets: markets.map((m) => ({
             slug: m.slug,
             name: m.name,
@@ -897,6 +898,79 @@ export function makeShopPages({ database: db, clock, fileUrl }: ReadShopDeps) {
         };
       }),
 
+    /** The cities that somebody can choose, and which one is near a town or a ZIP code (Web 12.11). */
+    cities: (typed: string | undefined) =>
+      open({ kind: "visitor" }, (trx) =>
+        asSystem(trx, async () => {
+          const { rows } = await sql<{
+            slug: string;
+            name: string;
+            status: "planned" | "live" | "paused";
+            middle: string;
+            lat: number;
+            lng: number;
+            nearby_miles: number;
+            roasters: number;
+            take_orders: number;
+          }>`
+            select m.slug, m.name, m.status, concat_ws(', ', coalesce(m.center_city, m.name), m.center_region) as middle,
+              m.center_lat::float8 as lat, m.center_lng::float8 as lng, m.nearby_miles,
+              (select count(*)::int from listing l where l.market_id = m.id
+                 and l.status in ('public_info', 'roastery_confirmed', 'orderable')) as roasters,
+              (select count(*)::int from roastery r where r.market_id = m.id and r.takes_orders) as take_orders
+            from market m
+            where m.status in ('live', 'paused') or m.announced_at is not null
+            order by m.status = 'planned', m.created_at`.execute(trx);
+          const cities = rows.map((m) => ({
+            slug: m.slug,
+            name: m.name,
+            isOpen: m.status !== "planned",
+            middle: m.middle,
+            center: { lat: m.lat, lng: m.lng },
+            nearbyMiles: m.nearby_miles,
+            roasters: m.roasters,
+            takeOrders: m.take_orders,
+          }));
+          const words = plain(typed ?? "");
+          if (words.length < 2) return { cities, found: null };
+          // A ZIP code, one of our neighborhoods, or a town: the first one that fits.
+          const { rows: places } = await sql<{
+            name: string;
+            lat: number;
+            lng: number;
+            slug: string | null;
+            area: string | null;
+          }>`
+            (select p.city || ', ' || p.region as name, p.lat::float8, p.lng::float8, n.slug, n.name as area, 0 as rank
+             from postal_area p left join neighborhood n on n.id = p.neighborhood_id where p.postal_code = ${words})
+            union all
+            (select n.name, n.center_lat::float8, n.center_lng::float8, n.slug, n.name, 1
+             from neighborhood n where n.center_lat is not null and lower(n.name) like ${`${words}%`} order by n.name limit 1)
+            union all
+            (select p.city || ', ' || p.region, avg(p.lat)::float8, avg(p.lng)::float8, null, null, 2
+             from postal_area p where lower(p.city) like ${`${words}%`} or lower(p.city || ' ' || p.region) = ${words}
+             group by p.city, p.region order by length(p.city), count(*) desc limit 1)
+            order by rank limit 1`.execute(trx);
+          const [place] = places;
+          if (!place) return { cities, found: null };
+          const at = { lat: place.lat, lng: place.lng };
+          const far = cities
+            .map((c) => ({ c, miles: milesBetween(c.center, at) }))
+            .sort((a, b) => a.miles - b.miles);
+          const near = far.find((x) => x.miles <= x.c.nearbyMiles);
+          return {
+            cities,
+            found: {
+              name: place.name,
+              at,
+              city: near?.c.slug ?? null,
+              area: place.slug && place.area ? { slug: place.slug, name: place.area } : null,
+              miles: Math.round(far.find((x) => x.c.isOpen)?.miles ?? 0),
+            },
+          };
+        }),
+      ),
+
     areas: (marketSlug: string, typed: string | undefined) =>
       open({ kind: "visitor" }, async (trx) => {
         const market = await marketOf(trx, marketSlug);
@@ -951,6 +1025,7 @@ export function makeShopPages({ database: db, clock, fileUrl }: ReadShopDeps) {
             zip && found.length === 0
               ? { name: `${zip.city}, ${zip.region}`, at: { lat: zip.lat, lng: zip.lng }, miles }
               : null,
+          moreCities: await moreCities(trx),
         };
       }),
 
@@ -1284,6 +1359,16 @@ export function makeShopPages({ database: db, clock, fileUrl }: ReadShopDeps) {
 }
 
 /** "Tarrazú" is found by "tarrazu". */
+/** There is something to choose: a second city is open, or opens soon (Web 12.11). */
+async function moreCities(trx: Scoped): Promise<boolean> {
+  const { n } = await trx
+    .selectFrom("market")
+    .select((e) => e.fn.countAll<number>().as("n"))
+    .where((e) => e.or([e("status", "in", ["live", "paused"]), e("announced_at", "is not", null)]))
+    .executeTakeFirstOrThrow();
+  return Number(n) > 1;
+}
+
 const plain = (text: string): string =>
   text
     .normalize("NFD")

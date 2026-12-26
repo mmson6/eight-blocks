@@ -2,22 +2,15 @@
 
 import { type AnswerOf, listAreas } from "@hereabouts/contracts";
 import { Button, Icon, Muted, SearchBox, Sheet, Text } from "@hereabouts/ui";
+import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useCallback, useEffect, useRef, useState } from "react";
 import { askApi, wentWrong } from "../browser/api";
+import { paths } from "../paths";
 import { PLACE_COOKIE, type PlaceChoice, writePlace, YEAR } from "./cookie";
+import { milesTo } from "./miles";
 
 type Found = AnswerOf<typeof listAreas>;
-
-const EARTH = 3958.8;
-const rad = (d: number) => (d * Math.PI) / 180;
-/** Worked out here, on the device, so the position never leaves it. */
-function milesTo(a: { lat: number; lng: number }, b: { lat: number; lng: number }): number {
-  const h =
-    Math.sin(rad(b.lat - a.lat) / 2) ** 2 +
-    Math.cos(rad(a.lat)) * Math.cos(rad(b.lat)) * Math.sin(rad(b.lng - a.lng) / 2) ** 2;
-  return 2 * EARTH * Math.asin(Math.min(1, Math.sqrt(h)));
-}
 
 export function PlaceSheet({
   market,
@@ -171,6 +164,14 @@ export function PlaceSheet({
           <Muted>We use it to show the closest roasters. It stays on your phone or computer.</Muted>
         )}
       </div>
+      {found?.moreCities ? (
+        <Text as="p">
+          Not in {market.name}?{" "}
+          <Link className="inline" href={paths.cities} onClick={onClose}>
+            Choose another city
+          </Link>
+        </Text>
+      ) : null}
     </Sheet>
   );
 }

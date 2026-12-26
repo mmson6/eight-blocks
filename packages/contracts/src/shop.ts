@@ -424,6 +424,8 @@ export const listAreas = endpoint({
     ),
     /** A ZIP or town that we know is too far away. */
     far: z.object({ name: z.string(), at: PlacePoint, miles: z.number() }).nullable(),
+    /** Another city is open, or opens soon (12.11). */
+    moreCities: z.boolean(),
   }),
 });
 
@@ -590,6 +592,43 @@ export const howItWorks = endpoint({
 });
 export type HowItWorks = z.infer<typeof howItWorks.answer>;
 
+export const listCities = endpoint({
+  id: "listCities",
+  method: "GET",
+  path: "/v1/shop/cities",
+  door: "everybody",
+  what: "Every city that is open, and those that open soon. `q`: a town or a ZIP code, and which of them is the closest.",
+  query: z.object({ q: z.string().trim().max(60).optional() }),
+  answer: z.object({
+    cities: z.array(
+      z.object({
+        slug: z.string(),
+        name: z.string(),
+        isOpen: z.boolean(),
+        /** The town in its middle, "Milwaukee, WI". Whoever waits for it is found by that. */
+        middle: z.string(),
+        center: PlacePoint,
+        nearbyMiles: z.number(),
+        roasters: z.number(),
+        takeOrders: z.number(),
+      }),
+    ),
+    /** What `q` stands for. `city`: the one whose roasters are near. null: none of them. */
+    found: z
+      .object({
+        name: z.string(),
+        at: PlacePoint,
+        city: z.string().nullable(),
+        /** A neighborhood of ours, so the closest roasters stand first. */
+        area: PlaceName.nullable(),
+        /** To the middle of the closest open city. */
+        miles: z.number(),
+      })
+      .nullable(),
+  }),
+});
+export type Cities = z.infer<typeof listCities.answer>;
+
 export const publicAddresses = endpoint({
   id: "publicAddresses",
   method: "GET",
@@ -618,6 +657,8 @@ export const shopStatus = endpoint({
     markets: z.array(
       z.object({ slug: z.string(), name: z.string(), city: z.string(), promises: CityPromises }),
     ),
+    /** There is something to choose: a second city is open, or opens soon. */
+    moreCities: z.boolean(),
     /** Besides a code by email. */
     signInWith: z.array(z.enum(["apple", "google"])),
     checkoutClosed: z.boolean(),

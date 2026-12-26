@@ -44,6 +44,7 @@ export const cityOf = (m: MarketRow): City => ({
   slug: m.slug,
   name: m.name,
   status: m.status,
+  isAnnounced: m.announced_at !== null,
   timeZone: m.timezone,
   center:
     m.center_city && m.center_region && m.center_postal_code
@@ -113,6 +114,7 @@ export function ourCityStore(trx: Scoped): OurCities {
             ...(o.shipsTo === undefined ? {} : { shipping_regions: [...o.shipsTo] }),
             ...(o.taxFiledBy === undefined ? {} : { tax_filed_by: o.taxFiledBy }),
             ...(o.status === undefined ? {} : { status: o.status }),
+            ...(o.announcedAt === undefined ? {} : { announced_at: o.announcedAt }),
           })
           .where("id", "=", id)
           .execute();

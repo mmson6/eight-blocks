@@ -96,6 +96,7 @@ export function makeOursCityPages({ database, clock, secrets }: OursPageDeps) {
               slug: city.slug,
               name: city.name,
               status: city.status,
+              isAnnounced: city.isAnnounced,
               timeZone: city.timeZone,
               center: city.center,
               shipsTo: [...city.shipsTo],

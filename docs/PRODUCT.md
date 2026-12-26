@@ -213,6 +213,13 @@ Every situation and its pages are in `FLOWS.md`, every message and timed job in 
 - “Send me a test” goes to nobody but the person who presses it.
 - **The scorecard (13.3)** is between the shop and us. `PROBLEMS.md`, part 8.
 
+### A second city (Web 12.11)
+
+- Nothing about it shows while there is one city. With a second one, open or announced, the name of the city at the end of every page and the sheet “Where are you?” lead to `/cities`.
+- A town or a ZIP code picks the closest city, and so does the device, whose position never leaves it. Too far from all of them: “Tell me when you open here”.
+- “Opening soon” is something we say ourselves (10.16). Whoever asks to hear gets one email on the day it opens.
+- A bag can hold coffee from two cities. Each shop still ships only where its own city allows.
+
 ### Directory
 
 - Lists the 123 Chicagoland roasteries with a known place (127 were found in research). Joined ones can be ordered from. Others link to their own site.

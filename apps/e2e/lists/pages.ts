@@ -306,7 +306,7 @@ export const PAGES = [
   { id: "12.8", name: "My coffee notes" },
   { id: "12.9", name: "Send as a gift" },
   { id: "12.10", name: "Invite a friend" },
-  { id: "12.11", name: "Choose your city", later: true },
+  { id: "12.11", name: "Choose your city" },
   { id: "12.12", name: "The person who gets the gift" },
   { id: "13.1", name: "Customers" },
   { id: "13.2", name: "Announce to followers" },

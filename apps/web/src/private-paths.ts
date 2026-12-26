@@ -24,6 +24,7 @@ export const PRIVATE = [
   "stopped",
 ] as const;
 export const PUBLIC = [
+  "cities",
   "for-roasteries",
   "help",
   "how-it-works",

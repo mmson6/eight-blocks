@@ -375,7 +375,9 @@ Search costs nothing and takes months. The first customers come from counters, b
 
 Chicago is a row in `market`, not an assumption in the code. `listing`, `roastery`, and `neighborhood` each carry `market_id`. A market has its own time zone, map center, currency, and the list of states its roasteries may ship to.
 
-Opening a second city is data: insert a `market` row, load its neighborhoods and listings, set it `live`. What does not come for free and must be handled when it happens: sales tax rules for that state, shipping rules across state lines, and a market picker in the web app.
+Opening a second city is data: insert a `market` row, load its neighborhoods and listings, set it `live`. What does not come for free and must be handled when it happens: sales tax rules for that state and shipping rules across state lines. Page 10.16 counts what is still missing.
+
+What a visitor sees of it (Web 12.11): the first word of an address says the city, then the cookie `hb_place`, then our first city (`apps/web/src/server/visitor.ts`). A planned city is ours alone. “Say that Milwaukee opens soon” (10.16) sets `market.announced_at`: it stands on `/cities` as “Opening soon”, people can ask to hear when, and nothing of it can be opened. The way to `/cities` appears only when there is something to choose (`moreCities`).
 
 Rules that keep this true:
 

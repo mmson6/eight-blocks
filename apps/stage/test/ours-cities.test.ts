@@ -1,6 +1,7 @@
 import {
   addCity,
   addMailHolidays,
+  announceCity,
   announceTerms,
   changeCity,
   getCities,
@@ -8,6 +9,9 @@ import {
   getOurFees,
   getOurLog,
   joinWaitlist,
+  listAreas,
+  listCities,
+  listCoffees,
   lookedUpTown,
   openCity,
   removeMailHoliday,
@@ -173,6 +177,62 @@ describe.skipIf(!adminUrl)("our own pages, the cities", () => {
         "milwaukee",
       ]);
       expect((await mike.ask(openCity, { params })).code).toBe("changed_meanwhile");
+    });
+
+    it("is announced before it opens, and people find the city that is near them", async () => {
+      const mike = await stage.us();
+      const somebody = stage.browser();
+      const cities = (q?: string) => somebody.call(listCities, { query: q ? { q } : {} });
+      expect(await cities()).toMatchObject({
+        cities: [
+          { slug: "chicago", name: "Chicagoland", isOpen: true, middle: "Chicago, IL", takeOrders: 3 },
+        ],
+        found: null,
+      });
+      await mike.call(addCity, { body: milwaukee });
+      const params = { slug: "milwaukee" };
+      // Ours alone, until we say it.
+      expect((await cities()).cities).toHaveLength(1);
+      expect((await somebody.call(shopStatus, {})).moreCities).toBe(false);
+      expect((await (await stage.us("jamie")).ask(announceCity, { params, body: { on: true } })).status).toBe(
+        403,
+      );
+      await mike.call(announceCity, { params, body: { on: true } });
+      expect((await cities()).cities.map((c) => [c.slug, c.isOpen])).toEqual([
+        ["chicago", true],
+        ["milwaukee", false],
+      ]);
+      expect(await somebody.call(shopStatus, {})).toMatchObject({
+        moreCities: true,
+        markets: [{ slug: "chicago" }],
+      });
+      expect((await somebody.call(listAreas, { query: { market: "chicago" } })).moreCities).toBe(true);
+      // Nothing of it opens before its day.
+      expect((await somebody.ask(listCoffees, { query: { market: "milwaukee" } })).status).toBe(404);
+
+      expect((await cities("60647")).found).toMatchObject({ name: "Chicago, IL", city: "chicago" });
+      expect((await cities("logan sq")).found).toMatchObject({
+        city: "chicago",
+        area: { slug: "logan-square", name: "Logan Square" },
+      });
+      expect((await cities("53202")).found).toMatchObject({
+        name: "Milwaukee, WI",
+        city: "milwaukee",
+        area: null,
+      });
+      expect((await cities("nowhere at all")).found).toBeNull();
+
+      await mike.call(announceCity, { params, body: { on: false } });
+      expect((await somebody.call(shopStatus, {})).moreCities).toBe(false);
+      const { lines } = await mike.call(getOurLog, { query: {} });
+      expect(lines.map((l) => l.what).slice(0, 3)).toEqual([
+        "city_announced",
+        "city_announced",
+        "city_added",
+      ]);
+      expect((await mike.ask(announceCity, { params: CHICAGO, body: { on: true } })).code).toBe(
+        "changed_meanwhile",
+      );
     });
 
     it("moves its middle, and the shops ask again what a box costs", async () => {

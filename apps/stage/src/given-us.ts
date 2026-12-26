@@ -30,6 +30,30 @@ export class GivenUs extends GivenShop {
     return {};
   }
 
+  /** Milwaukee, with two roasters on its map: we say that it opens soon, or it is open. */
+  async secondCity({ state }: { state: "soon" | "open" }) {
+    const { app, world } = this.deps;
+    const { slug } = await app.ourCities.add(US, {
+      name: "Milwaukee",
+      timeZone: "America/Chicago",
+      center: { city: "Milwaukee", region: "WI", postalCode: "53202" },
+    });
+    await world.run(sql`
+      insert into listing (market_id, slug, name, city, region, lat, lng, status)
+      select m.id, x.slug, x.name, 'Milwaukee', 'WI', x.lat, x.lng, 'public_info'
+      from market m, (values ('lakeside-roasters', 'Lakeside Roasters', 43.05, -87.9),
+                             ('third-ward-coffee', 'Third Ward Coffee', 43.03, -87.91)) x (slug, name, lat, lng)
+      where m.slug = ${slug}`);
+    await world.run(sql`
+      insert into sales_tax_rule (region, valid_from, due_day, monthly_above_cents, quarterly_above_cents,
+                                  marketplace_from_cents, source_url, checked_on)
+      values ('WI', '2027-01-01', 20, 20000, 5000, 10000000, 'https://www.revenue.wi.gov', '2027-04-01')`);
+    if (state === "open") await app.ourCities.open(US, slug);
+    else await app.ourCities.announce(US, slug, true);
+    await this.deps.settle();
+    return { slug };
+  }
+
   /** We looked at the newest license of a shop. */
   async paper({
     shop,

@@ -1,4 +1,5 @@
 import { type NextRequest, NextResponse } from "next/server";
+import { CITY_HEADER } from "./src/place/cookie";
 import { isPrivate } from "./src/private-paths";
 
 const API = process.env.API_URL ?? "http://127.0.0.1:4000";
@@ -15,7 +16,9 @@ const FOR_THE_API = /^\/(v1|files|test)\//;
 export function proxy(request: NextRequest) {
   const { pathname, search } = request.nextUrl;
   if (!FOR_THE_API.test(pathname)) {
-    const answer = NextResponse.next();
+    const inside = new Headers(request.headers);
+    inside.set(CITY_HEADER, pathname.split("/")[1] ?? "");
+    const answer = NextResponse.next({ request: { headers: inside } });
     if (process.env.PUBLIC_SITE !== "yes" || isPrivate(pathname)) {
       answer.headers.set("x-robots-tag", "noindex, nofollow");
     }

@@ -55,6 +55,8 @@ export const getCities = endpoint({
         slug: z.string(),
         name: z.string(),
         status: z.enum(["planned", "live", "paused"]),
+        /** Everybody reads "Opening soon" (12.11). */
+        isAnnounced: z.boolean(),
         timeZone: z.string(),
         center: Center.nullable(),
         shipsTo: z.array(z.string()),
@@ -118,6 +120,16 @@ export const setCityRule = endpoint({
   what: "One number. It counts for everything that begins from now on. Orders keep the rules of their day.",
   params: Slug.extend({ rule: CityRule }),
   body: z.object({ value: z.number().int().min(0).max(100_000) }),
+  answer: Done,
+});
+export const announceCity = endpoint({
+  id: "announceCity",
+  method: "PUT",
+  path: "/v1/admin/cities/:slug/soon",
+  door: "us_everything",
+  what: "“Opening soon” on the page where people choose their city, or not any more.",
+  params: Slug,
+  body: z.object({ on: z.boolean() }),
   answer: Done,
 });
 export const openCity = endpoint({

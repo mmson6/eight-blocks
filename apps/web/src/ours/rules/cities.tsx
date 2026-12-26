@@ -2,6 +2,7 @@
 
 import {
   addCity,
+  announceCity,
   type CityRule,
   changeCity,
   type OurCitiesPage,
@@ -68,6 +69,11 @@ export function CityTable({ page: p, mayAll }: { readonly page: OurCitiesPage; r
       },
       (error) => (error.details.why === "lacks" ? "Something is still missing. Load the page again." : null),
     );
+  const announce = (c: City) =>
+    void run(async () => {
+      await askApi(announceCity, { params: { slug: c.slug }, body: { on: !c.isAnnounced } });
+      router.refresh();
+    });
   const planned = p.cities.filter((c) => c.status === "planned");
   return (
     <Stack gap={18}>
@@ -142,12 +148,20 @@ export function CityTable({ page: p, mayAll }: { readonly page: OurCitiesPage; r
             ) : (
               <span>Then everybody can see it, and whoever waited for it gets one email.</span>
             )}
-            {mayAll && c.lacks.length === 0 ? (
-              <div>
-                <Button small busy={busy} onClick={() => goLive(c)}>
-                  Open {c.name}
-                </Button>
-              </div>
+            {c.isAnnounced ? <span>Everybody reads “Opening soon”, and can ask to hear when.</span> : null}
+            {mayAll ? (
+              <Row gap={10} wrap>
+                {c.lacks.length === 0 ? (
+                  <Button small busy={busy} onClick={() => goLive(c)}>
+                    Open {c.name}
+                  </Button>
+                ) : null}
+                {c.center ? (
+                  <Button small look="second" busy={busy} onClick={() => announce(c)}>
+                    {c.isAnnounced ? `Do not show ${c.name} yet` : `Say that ${c.name} opens soon`}
+                  </Button>
+                ) : null}
+              </Row>
             ) : null}
           </Stack>
         </Note>

@@ -59,6 +59,7 @@ export type OurAct =
   | "agreement_added"
   | "city_added"
   | "city_changed"
+  | "city_announced"
   | "city_opened"
   | "tax_rate"
   | "holidays"

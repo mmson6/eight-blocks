@@ -2,6 +2,7 @@ import type { App } from "@hereabouts/backend";
 import {
   addCity,
   addMailHolidays,
+  announceCity,
   announceTerms,
   changeCity,
   done,
@@ -28,6 +29,10 @@ export function oursCityRoutes(open: Open, app: App) {
   });
   open(setCityRule, async (call) => {
     await cities.setRule(oneOfUs(call), call.params.slug, call.params.rule, call.body.value);
+    return done;
+  });
+  open(announceCity, async (call) => {
+    await cities.announce(oneOfUs(call), call.params.slug, call.body.on);
     return done;
   });
   open(openCity, (call) => cities.open(oneOfUs(call), call.params.slug));

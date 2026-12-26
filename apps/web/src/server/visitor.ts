@@ -1,9 +1,9 @@
 import "server-only";
 import { type CityPromises, type Me, type ShopStatus, shopStatus, whoAmI } from "@hereabouts/contracts";
-import { cookies } from "next/headers";
+import { cookies, headers } from "next/headers";
 import { cache } from "react";
 import { BAG_COOKIE, bagsIn, readBag } from "../bag/cookie";
-import { PLACE_COOKIE, type PlaceChoice, readPlace } from "../place/cookie";
+import { CITY_HEADER, PLACE_COOKIE, type PlaceChoice, readCity, readPlace } from "../place/cookie";
 import { ask } from "./api";
 
 export interface Visitor {
@@ -16,6 +16,8 @@ export interface Visitor {
     readonly city: string;
     readonly promises: CityPromises;
   };
+  /** There is a second city to choose (Web 12.11). */
+  readonly moreCities: boolean;
   /** From when our terms count, and what comes next. */
   readonly terms: ShopStatus["terms"];
   readonly banner: string | null;
@@ -28,15 +30,24 @@ export interface Visitor {
 
 /** Who looks at this page. Asked once for each request, however many parts of the page want to know. */
 export const visitor = cache(async (): Promise<Visitor> => {
-  const [jar, { me }, status] = await Promise.all([cookies(), ask(whoAmI, {}), ask(shopStatus, {})]);
-  const place = readPlace(jar.get(PLACE_COOKIE)?.value);
-  const market = status.markets.find((m) => m.slug === place?.market) ?? status.markets[0];
+  const [jar, here, { me }, status] = await Promise.all([
+    cookies(),
+    headers(),
+    ask(whoAmI, {}),
+    ask(shopStatus, {}),
+  ]);
+  const said = jar.get(PLACE_COOKIE)?.value;
+  const place = readPlace(said);
+  // The city whose page is open, the one they chose, or our first one.
+  const known = (slug: string | null) => status.markets.find((m) => m.slug === slug);
+  const market = known(here.get(CITY_HEADER)) ?? known(readCity(said)) ?? status.markets[0];
   if (!market) throw new Error("No city is open");
   return {
     me,
     place: place && place.market === market.slug ? place : null,
     bags: bagsIn(readBag(jar.get(BAG_COOKIE)?.value)),
     market,
+    moreCities: status.moreCities,
     terms: status.terms,
     banner: status.banner,
     closed: status.checkoutClosed,

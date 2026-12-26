@@ -33,6 +33,7 @@ Every other answer has the shape `{ error: { code, message } }`. The codes stand
 
 | Call | What for | Website | App |
 | --- | --- | --- | --- |
+| `GET /cities, /cities?q=` | Every city that is open or opens soon, with its roasters, and which one is near a town or a ZIP code | 12.11 |  |
 | `GET /areas, /areas?q=` | Find a neighborhood or ZIP by its name. Answers “none” outside the 40 miles. Without a question: the middle of every one, so the device finds the closest itself and never sends its position | 1.19, 1.25 | 1.7, 1.21 |
 | `GET /home` | Next roasts (three), ready bags, this week. Personal when signed in | 1.27, 1.1, 1.2 | 2.1, 2.2, 2.3, 2.4, 2.5, 2.6 |
 | `GET /coffees` | List with filters `ready`, `week`, `taste`, `miles`, `decaf`, cursor paging. The order is always `inOrder` | 1.3, 1.4, 1.5, 1.6, 1.7 | 3.1, 3.3, 3.4, 3.5 |

@@ -902,6 +902,7 @@ export interface MarketTable {
   center_postal_code: string | null;
   center_region: string | null;
   added_by: string | null;
+  announced_at: Date | null;
 }
 
 export interface MessagePreferenceTable {

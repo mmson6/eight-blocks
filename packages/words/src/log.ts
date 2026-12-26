@@ -286,6 +286,8 @@ export function didWhat({ what, before, after }: LogLineLike): string {
       return `new version${a.startsOn ? `, counts from ${monthDayYear(text(a.startsOn))}` : ""}`;
     case "city_added":
       return "city added";
+    case "city_announced":
+      return a.on ? "everybody reads “Opening soon”" : "no longer announced";
     case "city_changed": {
       if (a.rule) {
         const now = cityRuleSays(text(a.rule), Number(a.value));
