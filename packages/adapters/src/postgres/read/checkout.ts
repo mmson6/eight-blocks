@@ -9,6 +9,7 @@ export interface CheckoutForPage {
   readonly id: string;
   readonly number: string;
   readonly status: "open" | "paid" | "failed" | "expired";
+  readonly paying: boolean;
   readonly userId: string | null;
   readonly email: string | null;
   readonly paidAt: Date | null;
@@ -62,6 +63,7 @@ async function load(trx: Scoped, id: string, now: Date): Promise<CheckoutForPage
       "c.id",
       "c.number",
       "c.status",
+      "c.paying_since",
       "c.user_id",
       "c.guest_email",
       "c.paid_at",
@@ -117,6 +119,7 @@ async function load(trx: Scoped, id: string, now: Date): Promise<CheckoutForPage
     id: c.id,
     number: `HB-${c.number}`,
     status: c.status,
+    paying: c.paying_since !== null,
     userId: c.user_id,
     email: c.guest_email ?? c.email,
     paidAt: c.paid_at,

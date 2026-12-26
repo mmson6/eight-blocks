@@ -201,7 +201,10 @@ export interface WholesaleBill {
   readonly issuedOn: PlainDate | null;
   readonly dueOn: PlainDate;
   readonly paymentId: string | null;
+  /** How often it was owed anew: a payment was given up, or a bank took the money back. Each time has one payment. */
   readonly paymentTry: number;
+  /** Somebody pays it right now. It stands still until that has an end. */
+  readonly payingSince: Date | null;
   readonly onItsWayAt: Date | null;
   readonly paidAt: Date | null;
   readonly paidWith: "card" | "bank" | "outside" | null;
@@ -285,6 +288,13 @@ export interface WholesaleBook {
    */
   company(ref: { readonly id: string } | { readonly slug: string }, member?: string): Promise<Company | null>;
   companiesOf(userId: string): Promise<Company[]>;
+  /**
+   * Holds several of them at once: those of these orders, of a roaster, or of a person. Always in the same order, so two shops that
+   * supply the same offices never wait for each other in a circle. One alone is held by reading something of it.
+   */
+  holdAll(
+    of: { readonly orders: readonly string[] } | { readonly shopId: string } | { readonly userId: string },
+  ): Promise<void>;
   addCompany(c: NewCompany, at: Date): Promise<Company>;
   saveCompany(id: string, change: Partial<Omit<Company, "id" | "slug" | "marketId">>): Promise<void>;
   /** Two rows were one business. Everything of the first one belongs to the second one, and the first one is gone. */
@@ -391,6 +401,8 @@ export interface WholesaleBook {
   saveBill(id: string, change: WholesaleBillChange): Promise<void>;
   /** Nothing was ever on it. */
   dropBill(id: string): Promise<void>;
+  /** Somebody began to pay before this moment, and we never heard how it ended. */
+  halfPaid(before: Date): Promise<{ readonly id: string; readonly paymentId: string | null }[]>;
   bills(o: {
     readonly companyId?: string;
     /** Bills of this roaster, and ours with something of it on them. */

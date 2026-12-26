@@ -52,6 +52,7 @@ export function checkoutStore(trx: Scoped, secrets: Secrets): Checkouts {
         status: row.status,
         person: { userId: row.user_id, email: row.guest_email ?? user?.email ?? null },
         paymentId: row.stripe_payment_intent_id,
+        paying: row.paying_since && { since: row.paying_since, bankAsks: row.bank_asks },
         total: cents(row.total_cents),
         currency: row.currency,
         declines: row.declines,
@@ -252,6 +253,9 @@ export function checkoutStore(trx: Scoped, secrets: Secrets): Checkouts {
                 card_last4: change.card.last4,
               }),
           ...(change.declines === undefined ? {} : { declines: change.declines }),
+          ...(change.paying === undefined
+            ? {}
+            : { paying_since: change.paying?.since ?? null, bank_asks: change.paying?.bankAsks ?? false }),
         })
         .where("id", "=", id)
         .execute();
@@ -262,19 +266,21 @@ export function checkoutStore(trx: Scoped, secrets: Secrets): Checkouts {
         .updateTable("checkout")
         .set({
           status,
-          ...(status === "paid" ? { paid_at: at } : {}),
-          ...(status === "open" ? {} : { wish: null }),
+          paying_since: null,
+          bank_asks: false,
+          ...(status === "paid" ? { paid_at: at, wish: null } : {}),
         })
         .where("id", "=", id)
         .execute();
     },
 
-    async unfinished(before) {
+    async unfinished({ before, pressed }) {
       const rows = await trx
         .selectFrom("checkout")
         .select(["id", "stripe_payment_intent_id"])
         .where("status", "=", "open")
         .where("created_at", "<", before)
+        .where((e) => e.or([e("paying_since", "is", null), e("paying_since", "<", pressed)]))
         // The one of a regular order waits until orders close.
         .where((e) =>
           e.not(
@@ -290,6 +296,17 @@ export function checkoutStore(trx: Scoped, secrets: Secrets): Checkouts {
         .limit(100)
         .execute();
       return rows.map((r) => ({ id: r.id, paymentId: r.stripe_payment_intent_id }));
+    },
+
+    async inTheAir(before) {
+      return trx
+        .selectFrom("checkout")
+        .select(["id", "stripe_payment_intent_id as paymentId"])
+        .where("status", "=", "open")
+        .where("paying_since", "<", before)
+        .orderBy("paying_since")
+        .limit(100)
+        .execute();
     },
 
     async rememberWhoBrought(checkoutId, at) {

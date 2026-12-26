@@ -89,9 +89,10 @@ export class Given {
     return {};
   }
 
-  /** A company we lean on does not answer. */
-  async silent({ who, on }: { who: "payments" | "labels" | "mail"; on: boolean }) {
+  /** A company we lean on does not answer. `their_answer`: it charges the card, and the line breaks before we hear of it. */
+  async silent({ who, on }: { who: "payments" | "their_answer" | "labels" | "mail"; on: boolean }) {
     const { payments, savedCards, labels, mailbox } = this.deps.outside;
+    if (who === "their_answer") payments.breaks = on;
     if (who === "payments") {
       payments.silent = on;
       savedCards.silent = on;

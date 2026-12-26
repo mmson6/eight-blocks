@@ -207,11 +207,19 @@ export interface CheckoutRecord {
   readonly status: "open" | "paid" | "failed" | "expired";
   readonly person: Person;
   readonly paymentId: string | null;
+  /** Somebody has pressed "Pay", and we do not know the end yet. What is in it stands still until then. */
+  readonly paying: Paying | null;
   readonly total: Cents;
   readonly currency: string;
   readonly declines: number;
   readonly createdAt: Date;
+  /** Kept until it is paid. */
   readonly wish: CheckoutWish;
+}
+export interface Paying {
+  readonly since: Date;
+  /** Their bank asks them something, and has not told us what they said. */
+  readonly bankAsks: boolean;
 }
 
 /** What the customer asked for. Kept with the checkout, so it can be priced again before paying. */
@@ -290,11 +298,17 @@ export interface Checkouts {
       readonly paymentId?: string;
       readonly card?: CardSeen;
       readonly declines?: number;
+      readonly paying?: Paying | null;
     },
   ): Promise<void>;
   setStatus(id: string, status: CheckoutRecord["status"], at: Date): Promise<void>;
-  /** Started before this moment and still not paid. */
-  unfinished(before: Date): Promise<{ readonly id: string; readonly paymentId: string | null }[]>;
+  /** Started before this moment and still not paid, and nobody has pressed "Pay" since `pressed`. */
+  unfinished(o: {
+    readonly before: Date;
+    readonly pressed: Date;
+  }): Promise<{ readonly id: string; readonly paymentId: string | null }[]>;
+  /** Somebody pressed "Pay" before this moment, and we never heard how it ended. */
+  inTheAir(before: Date): Promise<{ readonly id: string; readonly paymentId: string | null }[]>;
   /** The first order at a shop decides for good who brought this customer. */
   rememberWhoBrought(checkoutId: string, at: Date): Promise<void>;
 }
@@ -619,7 +633,9 @@ export interface PostagePayments {
     readonly status: "open" | "paid" | "failed";
   }>;
   /** The one that is not paid and not over. */
-  openOf(orderId: string): Promise<{ readonly id: string; readonly paymentId: string | null } | null>;
+  openOf(
+    orderId: string,
+  ): Promise<{ readonly id: string; readonly paymentId: string | null; readonly since: Date } | null>;
   setPayment(id: string, paymentId: string): Promise<void>;
   paid(id: string, paymentId: string, at: Date): Promise<void>;
   failed(id: string): Promise<void>;

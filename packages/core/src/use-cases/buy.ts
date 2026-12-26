@@ -2,7 +2,7 @@ import { orderPaid, shopGets } from "../books/entries";
 import { CHOICES, whenSilent } from "../orders/choices";
 import { applyAction } from "../orders/transitions";
 import { HelperSilent, orWithout } from "../ports/helper-silent";
-import type { PaymentGateway, PaymentState } from "../ports/payment-gateway";
+import { AT_THE_BANK_MS, type PaymentGateway, type PaymentState } from "../ports/payment-gateway";
 import type { Secrets } from "../ports/secrets";
 import type { Address, ShippingLabels } from "../ports/shipping-labels";
 import type { UnitOfWork } from "../ports/unit-of-work";
@@ -26,6 +26,7 @@ import type {
   CheckoutRecord,
   CheckoutWish,
   OrderRecord,
+  Paying,
   Person,
   RegularOffer,
   SeenBefore,
@@ -40,6 +41,8 @@ import type {
 const MOST_DECLINES = 5;
 /** A checkout that nobody finishes is closed after this many minutes. */
 export const UNFINISHED_AFTER_MINUTES = 30;
+/** Whoever has pressed "Pay" has so much time in front of their bank's question. */
+const PRESSED_MINUTES = 10;
 
 interface Looked {
   readonly person: Person;
@@ -221,13 +224,16 @@ export function makeStartCheckout({
       if (await tx.shopping.isOff("take_orders")) throw new Refused("closed_for_a_moment");
       if (await tx.shopping.isStopped(person)) throw new Refused("not_yours", { why: "account_stopped" });
       if (everyWeeks && person.userId) await refuseTwin(tx, secrets, person.userId, wish);
-      const replaced = input.insteadOf !== null && (await closeOne(tx, input.insteadOf, now));
+      const replaced = input.insteadOf ? await closeOne(tx, input.insteadOf, now) : null;
+      // A window of their bank may still be open for it.
+      if (replaced?.paymentId)
+        await tx.outbox.add({ kind: "let_go", about: { paymentId: replaced.paymentId } });
       const bag = await price(tx, now, wish, { person, cameFrom, addressHash, postage, usePoints });
       const currency = bag.orders[0]?.shop.market.currency ?? "USD";
       const full = everyWeeks ? { ...wish, regular: agreedTo(bag, everyWeeks, saysRegular) } : wish;
       const { id } = await tx.checkouts.start({ person, currency, wish: full, at: now });
       await tx.checkouts.writeDrafts(id, bag.orders, full, addressHash);
-      return { checkoutId: id, bag, replaced };
+      return { checkoutId: id, bag, replaced: replaced !== null };
     });
   };
 }
@@ -347,9 +353,31 @@ export interface PayDeps {
 }
 
 export function makePay({ unit, clock, payments, secrets, settlePayment }: PayDeps): Pay {
+  /**
+   * An earlier press on the same checkout. Its payment has to be over before the bag is priced once more: what somebody is paying for
+   * right now stands still. Null: it is over, and nothing was charged.
+   */
+  async function earlier({ paymentId, paying }: CheckoutRecord): Promise<PayAnswer | null> {
+    if (paying && !paying.bankAsks && clock.now().getTime() - paying.since.getTime() < AT_THE_BANK_MS)
+      return { status: "working" };
+    // Without a payment no card was asked.
+    if (!paymentId) return null;
+    const { status } = await payments.state(paymentId);
+    // The window of their bank is still open somewhere. From now on it leads nowhere.
+    const is = status === "bank_asks" ? await payments.giveUp(paymentId) : status;
+    if (is === "working") return { status: "working" };
+    if (is !== "paid" && is !== "was_paid") return null;
+    await settlePayment(paymentId);
+    return { status: "paid" };
+  }
+
   return async ({ checkoutId, cardToken, total, returnUrl }) => {
     const card = await payments.look(cardToken);
-    const now = clock.now();
+    const before = await unit.run(SYSTEM, (tx) => tx.checkouts.get(checkoutId));
+    if (before.status === "open") {
+      const answer = await earlier(before);
+      if (answer) return answer;
+    }
 
     type Ready = {
       readonly checkout: CheckoutRecord;
@@ -358,9 +386,12 @@ export function makePay({ unit, clock, payments, secrets, settlePayment }: PayDe
       readonly holder: string | null;
     };
     const looked = await unit.run(SYSTEM, async (tx): Promise<Ready | PayAnswer> => {
+      const now = clock.now();
       const checkout = await tx.checkouts.get(checkoutId);
       if (checkout.status === "paid") return { status: "paid" };
       if (checkout.status !== "open") throw new Refused("code_ended", { what: "checkout" });
+      // Another window was faster by a moment.
+      if (checkout.paying && !isSamePress(checkout.paying, before.paying)) return { status: "working" };
       if (checkout.declines >= MOST_DECLINES) throw new Refused("too_often");
       if (await tx.shopping.isOff("take_payments")) throw new Refused("closed_for_a_moment");
       if (await tx.shopping.isStopped(checkout.person)) {
@@ -386,40 +417,72 @@ export function makePay({ unit, clock, payments, secrets, settlePayment }: PayDe
             checkoutId,
             bag.orders.reduce((n, o) => n + o.points.points, 0),
           );
-          await tx.checkouts.setPayment(checkoutId, { card });
           const { userId } = checkout.person;
-          return { checkout, bag, holder: userId ? await tx.accounts.cardHolder(userId) : null };
+          const holder = userId ? await tx.accounts.cardHolder(userId) : null;
+          // Without its number there the card cannot be kept, and then there would be no second time.
+          if (wish.regular && !holder) throw new HelperSilent("Stripe");
+          await tx.checkouts.setPayment(checkoutId, { card, paying: { since: now, bankAsks: false } });
+          return { checkout, bag, holder };
         }
         // The other window was faster: priced again, now without the discount.
         bag = await price(tx, now, wish, seen);
       }
       await tx.checkouts.writeDrafts(checkoutId, bag.orders, wishAsItIsNow(wish, bag), addressHash);
+      await tx.checkouts.setPayment(checkoutId, { paying: null });
       return { status: "changed", why: changed ?? "total", bag };
     });
     if ("status" in looked) return looked;
 
     const { checkout, bag, holder } = looked;
-    // Without its number there the card cannot be kept, and then there would be no second time.
-    if (checkout.wish.regular && !holder) throw new HelperSilent("Stripe");
-    const state = await payments.pay({
+    const paymentId = await payments
+      .begin({
+        one: `checkout:${checkoutId}`,
+        amount: bag.total,
+        currency: checkout.currency,
+        about: { checkoutId },
+        description: bag.orders.map((o) => o.shop.name).join(", "),
+        ...(checkout.paymentId ? { again: checkout.paymentId } : {}),
+        ...(holder ? { customer: holder } : {}),
+        ...(checkout.wish.regular ? { keepForLater: true } : {}),
+      })
+      .catch(async (error: unknown) => {
+        // No card was asked, so they can press again at once.
+        await unit.run(SYSTEM, (tx) => tx.checkouts.setPayment(checkoutId, { paying: null }));
+        throw error;
+      });
+    const { status } = await unit.run(SYSTEM, async (tx) => {
+      const now = await tx.checkouts.get(checkoutId);
+      if (now.status === "open") await tx.checkouts.setPayment(checkoutId, { paymentId });
+      return now;
+    });
+    // Closed or paid while we asked for a payment. No card was asked.
+    if (status === "paid") return { status: "paid" };
+    if (status !== "open") throw new Refused("code_ended", { what: "checkout" });
+    const state = await payments.charge(paymentId, {
       key: `${checkoutId}:${cardToken}`,
-      amount: bag.total,
-      currency: checkout.currency,
       cardToken,
-      about: { checkoutId },
       returnUrl,
-      description: bag.orders.map((o) => o.shop.name).join(", "),
-      ...(checkout.paymentId ? { again: checkout.paymentId } : {}),
-      ...(holder ? { customer: holder } : {}),
-      ...(checkout.wish.regular ? { keepForLater: true } : {}),
     });
     const declines = checkout.declines + (state.status === "declined" ? 1 : 0);
-    await unit.run(SYSTEM, (tx) =>
-      tx.checkouts.setPayment(checkoutId, { paymentId: state.paymentId, declines }),
-    );
+    // Paid is what `settlePayment` writes. A bank that asks or thinks is not done.
+    if (state.status !== "paid")
+      await unit.run(SYSTEM, async (tx) => {
+        // Their news can be faster than their answer.
+        if ((await tx.checkouts.get(checkoutId)).status !== "open") return;
+        await tx.checkouts.setPayment(checkoutId, {
+          declines,
+          paying:
+            state.status === "declined"
+              ? null
+              : { since: clock.now(), bankAsks: state.status === "bank_asks" },
+        });
+      });
     return answerTo(state, declines, settlePayment);
   };
 }
+
+const isSamePress = (a: Paying, b: Paying | null): boolean =>
+  a.since.getTime() === b?.since.getTime() && a.bankAsks === b.bankAsks;
 
 async function answerTo(state: PaymentState, declines: number, settle: SettlePayment): Promise<PayAnswer> {
   switch (state.status) {
@@ -489,12 +552,22 @@ export function makeSettlePayment({ unit, clock, secrets, payments }: SettleDeps
   return async (paymentId) => {
     const state = await payments.state(paymentId);
     const { about } = state;
-    if (state.status !== "paid" || !("checkoutId" in about)) return;
+    if (!("checkoutId" in about)) return;
+    const { checkoutId } = about;
+    if (state.status === "declined") {
+      // They did not get past the question of their bank. Their page hears it now (Web 2.12), and not only from `followPayments`.
+      await unit.run(SYSTEM, async (tx) => {
+        const { status, paymentId: known, paying } = await tx.checkouts.get(checkoutId);
+        if (status === "open" && known === paymentId && paying?.bankAsks)
+          await tx.checkouts.setPayment(checkoutId, { paying: null });
+      });
+    }
+    if (state.status !== "paid") return;
     await unit.run(SYSTEM, async (tx) => {
-      const { checkoutId } = about;
       const checkout = await tx.checkouts.get(checkoutId);
       if (checkout.status === "paid") return;
-      if (checkout.paymentId === null) await tx.checkouts.setPayment(checkoutId, { paymentId });
+      // The one that was paid. Money that goes back goes back to it.
+      if (checkout.paymentId !== paymentId) await tx.checkouts.setPayment(checkoutId, { paymentId });
       const now = clock.now();
       const orders = await tx.orders.ofCheckout(checkoutId);
       const [first] = orders;
@@ -563,6 +636,39 @@ async function place(tx: Tx, draft: OrderRecord, paymentId: string, now: Date): 
   }
 }
 
+/**
+ * Every minute: somebody pressed "Pay", and we never heard how it ended, because a line broke or a server stopped. Their page says that we
+ * are looking (Web 2.12), and here we do.
+ */
+export function makeFollowPayments({
+  unit,
+  clock,
+  payments,
+  settlePayment,
+}: {
+  readonly unit: UnitOfWork<Tx>;
+  readonly clock: Clock;
+  readonly payments: Pick<PaymentGateway, "state">;
+  readonly settlePayment: SettlePayment;
+}): () => Promise<number> {
+  return async () => {
+    const before = new Date(clock.now().getTime() - AT_THE_BANK_MS);
+    const open = await unit.run(SYSTEM, (tx) => tx.checkouts.inTheAir(before));
+    return oneByOne(open, async ({ id, paymentId }) => {
+      // Without a payment no card was asked.
+      const status = paymentId ? (await payments.state(paymentId)).status : "declined";
+      if (paymentId && status === "paid") await settlePayment(paymentId);
+      if (status !== "declined") return 0;
+      return unit.run(SYSTEM, async (tx) => {
+        const checkout = await tx.checkouts.get(id);
+        if (checkout.status !== "open" || !checkout.paying || checkout.paying.since >= before) return 0;
+        await tx.checkouts.setPayment(id, { paying: null });
+        return 1;
+      });
+    });
+  };
+}
+
 /** Every few minutes: checkouts that nobody finished. Stripe is asked first, in case it was paid after all. */
 export type CloseUnfinished = () => Promise<number>;
 
@@ -578,20 +684,16 @@ export function makeCloseUnfinished({
   readonly settlePayment: SettlePayment;
 }): CloseUnfinished {
   return async () => {
-    const before = new Date(clock.now().getTime() - UNFINISHED_AFTER_MINUTES * 60_000);
-    const old = await unit.run(SYSTEM, (tx) => tx.checkouts.unfinished(before));
+    const ago = (minutes: number) => new Date(clock.now().getTime() - minutes * 60_000);
+    const old = await unit.run(SYSTEM, (tx) =>
+      tx.checkouts.unfinished({ before: ago(UNFINISHED_AFTER_MINUTES), pressed: ago(PRESSED_MINUTES) }),
+    );
     return oneByOne(old, async ({ id, paymentId }) => {
       const is = paymentId ? await payments.giveUp(paymentId) : "done";
       // Their bank takes its time. Stripe tells us the end, and we ask again until then.
       if (is === "working") return 0;
       if (paymentId && is === "was_paid") {
         await settlePayment(paymentId);
-        // After half an hour their message should have been here. One of us looks why it was not.
-        const hour = clock.now().toISOString().slice(0, 13);
-        await unit.run(SYSTEM, async (tx) => {
-          if (await tx.once(`no_news:${hour}`))
-            await tx.outbox.add({ kind: "alarm", about: { what: "no_news", hour } });
-        });
         return 0;
       }
       await unit.run(SYSTEM, (tx) => closeOne(tx, id, clock.now()));

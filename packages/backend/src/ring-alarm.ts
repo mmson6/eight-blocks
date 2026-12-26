@@ -217,9 +217,9 @@ const ALARMS: Readonly<Record<string, WordsFor>> = {
     path: "/problems",
     how: "daytime",
   }),
-  no_news: () => ({
+  no_news: (_trx, about) => ({
     title: "Stripe’s news do not arrive",
-    text: "A payment was paid, and we heard it only because we asked. Look at the webhook in the Stripe dashboard.",
+    text: `${about.many === "1" ? "One message" : `${about.many ?? "Some"} messages`} of the last day did not reach us. A customer who goes to the bank is told to us that way, and it has a last day. Look at the webhooks in the Stripe dashboard.`,
     path: "/money",
     how: "daytime",
   }),

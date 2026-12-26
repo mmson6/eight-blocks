@@ -254,6 +254,8 @@ export const Checkout = z.object({
   id: z.string(),
   number: z.string(),
   status: z.enum(["open", "paid", "failed", "expired"]),
+  /** Somebody has pressed "Pay", and their bank has not answered yet. Open and not this: no card was charged (2.12). */
+  paying: z.boolean(),
   today: Day,
   /** "Thanks, Dana." */
   firstName: z.string(),

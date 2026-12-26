@@ -379,7 +379,7 @@ export function businessTakenOff(
       ...texts(
         `${shop} takes it off order ${o.number}: “${d.because}”`,
         d.next
-          ? `Its invoice is paid already, so it comes off the next one with coffee from ${shop}.`
+          ? `Its invoice is closed already, so it comes off the next one with coffee from ${shop}.`
           : `It is off ${d.bill ? `invoice ${d.bill}` : "your invoice"} already.`,
       ),
       { button: "See your invoices", to: c.url, quiet: true },

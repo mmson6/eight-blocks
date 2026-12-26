@@ -163,6 +163,7 @@ const billFrom = (b: Selectable<WholesaleBillTable>): WholesaleBill => ({
   dueOn: b.due_on,
   paymentId: b.payment_id,
   paymentTry: b.payment_try,
+  payingSince: b.paying_since,
   onItsWayAt: b.on_its_way_at,
   paidAt: b.paid_at,
   paidWith: b.paid_with,
@@ -335,6 +336,16 @@ export function wholesaleStore(trx: Scoped, now: () => Date): WholesaleBook {
           );
         const c = await query.executeTakeFirst();
         return c ? companyFrom(c) : null;
+      }),
+    holdAll: (of) =>
+      asSystem(trx, async () => {
+        const which =
+          "orders" in of
+            ? sql`select company_id from wholesale_order where number = any (${[...of.orders]})`
+            : "shopId" in of
+              ? sql`select company_id from wholesale_account where roastery_id = ${of.shopId}`
+              : sql`select company_id from company_member where user_id = ${of.userId}`;
+        await sql`select id from company where id in (${which}) order by id for no key update`.execute(trx);
       }),
     companiesOf: (userId) =>
       asSystem(trx, async () => {
@@ -988,6 +999,7 @@ export function wholesaleStore(trx: Scoped, now: () => Date): WholesaleBook {
           due_on: b.dueOn,
           payment_id: b.paymentId,
           payment_try: b.paymentTry,
+          paying_since: b.payingSince,
           on_its_way_at: b.onItsWayAt,
           paid_at: b.paidAt,
           paid_with: b.paidWith,
@@ -1001,6 +1013,16 @@ export function wholesaleStore(trx: Scoped, now: () => Date): WholesaleBook {
       asSystem(trx, async () => {
         await trx.deleteFrom("wholesale_bill").where("id", "=", id).execute();
       }),
+    halfPaid: (before) =>
+      asSystem(trx, () =>
+        trx
+          .selectFrom("wholesale_bill")
+          .select(["id", "payment_id as paymentId"])
+          .where("status", "=", "due")
+          .where("paying_since", "<", before)
+          .orderBy("paying_since")
+          .execute(),
+      ),
     bills: (o) =>
       asSystem(trx, async () => {
         let query = trx.selectFrom("wholesale_bill as b").selectAll("b");

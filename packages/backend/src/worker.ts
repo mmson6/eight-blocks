@@ -35,10 +35,12 @@ export const JOBS: readonly JobSpec[] = [
   // A roast that was moved, one that was called off, and the roasts of the next weeks.
   { name: "regular_orders_plan", next: everyMinutes(10), run: (app) => app.regularTurns.plan() },
   { name: "regular_orders", next: everyMinutes(1), run: (app) => app.regularTurns.tell() },
+  // Somebody pressed "Pay", and no answer came. Their page is looking, too (Web 2.12).
+  { name: "payments_in_the_air", next: everyMinutes(1), run: (app) => app.followPayments() },
   {
     name: "payments_nobody_finished",
     next: everyMinutes(5),
-    run: (app) => allOf(app.closeUnfinished, app.closeUnfinishedPostage),
+    run: (app) => allOf(app.closeUnfinished, app.closeUnfinishedPostage, app.wholesaleBills.closeHalfPaid),
   },
   { name: "did_the_shop_press", next: everyMinutes(10), run: (app) => app.askWhoForgot() },
   { name: "end_of_holds", next: everyMinutes(10), run: (app) => app.endHolds() },
@@ -95,6 +97,7 @@ export const JOBS: readonly JobSpec[] = [
   { name: "points_in_the_books", next: dailyAt(9, 55), run: (app) => app.pointsJobs.count() },
   // Our books against the list of the payment company. A difference stops the payouts by itself.
   { name: "our_books_and_theirs", next: dailyAt(10, 0), run: (app) => app.closeDays() },
+  { name: "news_of_stripe", next: everyMinutes(60), run: (app) => app.askForLostNews() },
   { name: "disputes_at_banks", next: dailyAt(14, 10), run: (app) => app.askAboutDisputes() },
   { name: "files_nobody_opened", next: dailyAt(9, 40), run: (app) => app.numbersJobs.tidy() },
   // The last one, so every other job of this round has had its turn. Who watches this one stands outside: `getWorker`.

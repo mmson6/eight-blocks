@@ -39,6 +39,7 @@ import {
   makeAskAboutDisputes,
   makeAskAboutLateBoxes,
   makeAskDetails,
+  makeAskForLostNews,
   makeAskToBeTold,
   makeAskToCollect,
   makeAskToOpen,
@@ -92,6 +93,7 @@ import {
   makeFinishLeaving,
   makeFollow,
   makeFollowByEmail,
+  makeFollowPayments,
   makeFollowUpStops,
   makeFromShelf,
   makeGiftDays,
@@ -387,6 +389,7 @@ const parts = {
   settlePayment: makeSettlePayment,
   pay: makePay,
   closeUnfinished: makeCloseUnfinished,
+  followPayments: makeFollowPayments,
   receiptAgain: makeReceiptAgain,
   openReceipt: makeOpenReceipt,
   notMyOrder: makeNotMyOrder,
@@ -495,6 +498,7 @@ const parts = {
 
   // Our own money: the books against theirs, and disputes at banks
   closeDays: makeCloseDays,
+  askForLostNews: makeAskForLostNews,
   disputeNews: makeDisputeNews,
   askAboutDisputes: makeAskAboutDisputes,
 

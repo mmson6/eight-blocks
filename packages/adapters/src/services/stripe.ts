@@ -53,9 +53,17 @@ const REASONS: Readonly<Record<string, DeclineReason>> = {
  * the discount, and then create and confirm the payment here
  * (https://docs.stripe.com/payments/finalize-payments-on-the-server).
  */
-export function makeStripePayments(settings: StripeSettings): PaymentGateway {
+export function makeStripePayments(
+  settings: StripeSettings,
+  httpClient?: InstanceType<typeof Stripe.HttpClient>,
+): PaymentGateway {
   // Two tries more by itself, with the same key. A person waits at most 30 seconds (docs/FLOWS.md, part 6).
-  const stripe = new Stripe(settings.secret, { maxNetworkRetries: 2, timeout: 30_000, telemetry: false });
+  const stripe = new Stripe(settings.secret, {
+    maxNetworkRetries: 2,
+    timeout: 30_000,
+    telemetry: false,
+    ...(httpClient ? { httpClient } : {}),
+  });
 
   const ask = askStripe;
   const state = async (paymentId: string): Promise<PaymentState> =>
@@ -71,25 +79,17 @@ export function makeStripePayments(settings: StripeSettings): PaymentGateway {
         return cardOf(token.payment_method_preview?.card);
       }),
 
-    async pay(p) {
-      const confirm = {
-        confirmation_token: p.cardToken,
-        return_url: p.returnUrl,
-        use_stripe_sdk: true,
-      } as const;
+    // One PaymentIntent for one thing, made with a key that says what the thing is, and confirmed once for each card that somebody
+    // tries (https://docs.stripe.com/payments/payment-intents). Two windows get the same one, and only one of them can pay it.
+    async begin(p) {
       const about = p.about as Record<string, string>;
-      try {
-        const intent = await ask(async () => {
-          if (p.again) {
-            await stripe.paymentIntents.update(p.again, { amount: p.amount, metadata: about });
-            return stripe.paymentIntents.confirm(p.again, confirm, { idempotencyKey: p.key });
-          }
-          return stripe.paymentIntents.create(
+      const make = async (after: string): Promise<string> => {
+        const key = [p.one, after, p.amount, p.customer ?? "nobody"].join(":");
+        const intent = await ask(() =>
+          stripe.paymentIntents.create(
             {
-              ...confirm,
               amount: p.amount,
               currency: p.currency.toLowerCase(),
-              confirm: true,
               // Which ways to pay a customer sees is a setting at Stripe. Only a bill can be paid from a bank account, and only one
               // that the bank confirms at once, so nobody waits days for two small deposits.
               ...(p.withBank
@@ -103,12 +103,37 @@ export function makeStripePayments(settings: StripeSettings): PaymentGateway {
               ...(p.customer ? { customer: p.customer } : {}),
               ...(p.keepForLater ? { setup_future_usage: "off_session" } : {}),
             },
-            { idempotencyKey: p.key },
-          );
-        });
+            { idempotencyKey: key },
+          ),
+        );
+        return intent.id;
+      };
+      const { again } = p;
+      if (!again) return make("first");
+      try {
+        await ask(() => stripe.paymentIntents.update(again, { amount: p.amount, metadata: about }));
+        return again;
+      } catch (error) {
+        if (!isOtherState(error)) throw error;
+        // It is paid, or a bank is at it, and `charge` will say so. If it has ended, another one takes its place.
+        const now = await ask(() => stripe.paymentIntents.retrieve(again));
+        return now.status === "canceled" ? make(again) : again;
+      }
+    },
+    async charge(paymentId, card) {
+      try {
+        const intent = await ask(() =>
+          stripe.paymentIntents.confirm(
+            paymentId,
+            { confirmation_token: card.cardToken, return_url: card.returnUrl, use_stripe_sdk: true },
+            { idempotencyKey: card.key },
+          ),
+        );
         return stateOf(intent);
       } catch (error) {
-        return declined(error, p.about);
+        // The other window was faster.
+        if (isOtherState(error)) return state(paymentId);
+        return declined(error);
       }
     },
 
@@ -135,7 +160,7 @@ export function makeStripePayments(settings: StripeSettings): PaymentGateway {
           ),
         );
       } catch (error) {
-        return declined(error, p.about);
+        return declined(error);
       }
     },
     async take(paymentId) {
@@ -151,6 +176,18 @@ export function makeStripePayments(settings: StripeSettings): PaymentGateway {
     },
 
     state,
+
+    // https://docs.stripe.com/api/events/list
+    undelivered: (before) =>
+      ask(async () => {
+        const until = Math.floor(before.getTime() / 1000);
+        const list = await stripe.events.list({
+          delivery_success: false,
+          created: { gte: until - 86_400, lte: until },
+          limit: 100,
+        });
+        return list.data.length;
+      }),
 
     tries: (paymentId) =>
       ask(async () => {
@@ -339,11 +376,16 @@ const cardOf = (
 });
 
 /** The bank said no, and Stripe tells us which payment it was. Everything else is a mistake of ours. */
-function declined(error: unknown, about: PaymentAbout): PaymentState {
+/** It is paid, or over: what we asked for is not possible any more. */
+const isOtherState = (error: unknown): boolean =>
+  error instanceof Stripe.errors.StripeInvalidRequestError &&
+  error.code === "payment_intent_unexpected_state";
+
+function declined(error: unknown): PaymentState {
   if (error instanceof Stripe.errors.StripeCardError && error.payment_intent) {
     return {
       paymentId: error.payment_intent.id,
-      about,
+      about: error.payment_intent.metadata as unknown as PaymentAbout,
       status: "declined",
       declinedBecause: reasonOf(error.decline_code, error.code),
     };

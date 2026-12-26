@@ -1,6 +1,6 @@
 import { postagePaid, refundPaid } from "../../books/entries";
 import { orWithout } from "../../ports/helper-silent";
-import type { PaymentGateway } from "../../ports/payment-gateway";
+import { AT_THE_BANK_MS, type PaymentGateway } from "../../ports/payment-gateway";
 import type { Address, ShippingLabels } from "../../ports/shipping-labels";
 import type { UnitOfWork } from "../../ports/unit-of-work";
 import { boxOf } from "../../pricing/parcel";
@@ -207,7 +207,7 @@ export function makePayPostage({
   settlePostage,
 }: OrderDeps & {
   readonly labels: ShippingLabels;
-  readonly payments: Pick<PaymentGateway, "pay" | "giveUp">;
+  readonly payments: Pick<PaymentGateway, "begin" | "charge" | "giveUp">;
   readonly settlePostage: (paymentId: string) => Promise<void>;
 }) {
   /**
@@ -216,10 +216,13 @@ export function makePayPostage({
    */
   const endEarlier = async (orderId: string): Promise<PostageAnswer | null> => {
     const earlier = await unit.run(SYSTEM, (tx) => tx.postage.openOf(orderId));
-    if (!earlier?.paymentId) return null;
-    const is = await payments.giveUp(earlier.paymentId);
+    if (!earlier) return null;
+    // Another window has pressed a moment ago, and has not come to the card yet.
+    const isNew = clock.now().getTime() - earlier.since.getTime() < AT_THE_BANK_MS;
+    if (!earlier.paymentId && isNew) return { status: "working" };
+    const is = earlier.paymentId ? await payments.giveUp(earlier.paymentId) : "done";
     if (is === "working") return { status: "working" };
-    if (is === "was_paid") {
+    if (earlier.paymentId && is === "was_paid") {
       await settlePostage(earlier.paymentId);
       return { status: "paid" };
     }
@@ -269,17 +272,26 @@ export function makePayPostage({
     });
     const holder =
       who.kind === "user" ? await unit.run(SYSTEM, (tx) => tx.accounts.cardHolder(who.userId)) : null;
-    const state = await payments.pay({
+    const paymentId = await payments
+      .begin({
+        one: `postage:${id}`,
+        amount,
+        currency: order.shop.market.currency,
+        about: { postagePaymentId: id },
+        description: `Postage for ${order.number}`,
+        ...(holder ? { customer: holder } : {}),
+      })
+      .catch(async (error: unknown) => {
+        // No card was asked, so they can press again at once.
+        await unit.run(SYSTEM, (tx) => tx.postage.failed(id));
+        throw error;
+      });
+    await unit.run(SYSTEM, (tx) => tx.postage.setPayment(id, paymentId));
+    const state = await payments.charge(paymentId, {
       key: `postage_${id}_${input.cardToken}`,
-      amount,
-      currency: order.shop.market.currency,
       cardToken: input.cardToken,
-      about: { postagePaymentId: id },
       returnUrl: input.returnUrl,
-      description: `Postage for ${order.number}`,
-      ...(holder ? { customer: holder } : {}),
     });
-    await unit.run(SYSTEM, (tx) => tx.postage.setPayment(id, state.paymentId));
     switch (state.status) {
       case "paid":
         await settlePostage(state.paymentId);

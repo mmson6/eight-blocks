@@ -112,7 +112,11 @@ export function TakeBack({ shop, number }: { readonly shop: string; readonly num
                 router.refresh();
               },
               (error) =>
-                error.code === "too_late" ? "Ten minutes are over, and they have an email about it." : null,
+                error.code !== "too_late"
+                  ? null
+                  : error.details.why === "is_paid"
+                    ? "They are paying the invoice with it right now, so it has to stay on it."
+                    : "Ten minutes are over, and they have an email about it.",
             )
           }
         >

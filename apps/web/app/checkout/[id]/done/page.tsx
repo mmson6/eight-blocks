@@ -21,7 +21,11 @@ export default async function DonePage({ params }: { readonly params: Promise<{ 
   }
   return (
     <BarePage>
-      <CheckingPayment id={id} status={checkout.status} totalCents={checkout.totalCents} />
+      <CheckingPayment
+        id={id}
+        stands={checkout.status === "open" && checkout.paying ? "nobody_knows" : "not_paid"}
+        totalCents={checkout.totalCents}
+      />
     </BarePage>
   );
 }

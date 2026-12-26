@@ -22,7 +22,7 @@ import { tellCompany, words } from "./steps";
 export interface BillDeps {
   readonly unit: UnitOfWork<Tx>;
   readonly clock: Clock;
-  readonly payments: Pick<PaymentGateway, "pay" | "state">;
+  readonly payments: Pick<PaymentGateway, "begin" | "charge" | "state" | "giveUp">;
 }
 
 export type BillAnswer =
@@ -30,9 +30,16 @@ export type BillAnswer =
   | { readonly status: "bank_asks"; readonly browserSecret: string }
   | { readonly status: "declined"; readonly because: string };
 
+/** Somebody went to their bank and never came back. */
+const HALF_PAID_MINUTES = 30;
+
 /** For so long "It went out" can be taken back, and until then no email about it leaves. */
 export const UNDO_OUT_MINUTES = 10;
 const later = (at: Date, minutes: number): Date => new Date(at.getTime() + minutes * 60_000);
+
+/** Nobody has paid it, and nobody is doing so right now. */
+const mayChange = (bill: WholesaleBill): boolean =>
+  (bill.status === "open" || bill.status === "due") && bill.payingSince === null;
 
 type Sum = Pick<WholesaleOrder, "shopId" | "coffee" | "tax" | "fee">;
 /** What stands on a bill, for each roaster: what went out, less what was taken off. Never below zero. */
@@ -130,18 +137,24 @@ export function makeWholesaleBills({ unit, clock, payments }: BillDeps) {
       if (!bill || bill.status === "paid" || bill.status === "void") return;
       // Another try is running already.
       if (bill.paymentId !== null && bill.paymentId !== paymentId) return;
+      // It has paid this bill once, and then a bank took the money back. The payment company still calls it paid.
+      if ((await tx.books.entries({ ref: paymentId, kinds: ["invoice_paid"] })).length > 0) return;
       if (state.status === "working") {
         if (bill.status === "on_its_way") return;
         await tx.wholesale.saveBill(bill.id, {
           ...(await issued(tx, bill, now)),
           status: "on_its_way",
           paymentId,
+          payingSince: null,
           onItsWayAt: now,
         });
         return;
       }
-      if (state.status === "declined" && bill.status === "on_its_way") {
-        await tx.wholesale.saveBill(bill.id, { status: "due", onItsWayAt: null });
+      if (state.status === "declined") {
+        // Whoever stands in front of the page reads it there. Days later only an email reaches them.
+        const wasOnItsWay = bill.status === "on_its_way";
+        await tx.wholesale.saveBill(bill.id, { status: "due", payingSince: null, onItsWayAt: null });
+        if (!wasOnItsWay) return;
         await tellCompany(tx, "business_bill", {
           billId: bill.id,
           what: "failed",
@@ -166,6 +179,7 @@ export function makeWholesaleBills({ unit, clock, payments }: BillDeps) {
         ...(await issued(tx, bill, now)),
         status: "paid",
         paymentId,
+        payingSince: null,
         paidAt: now,
         paidWith,
       });
@@ -193,6 +207,7 @@ export function makeWholesaleBills({ unit, clock, payments }: BillDeps) {
       unit.run(SYSTEM, async (tx) => {
         const now = clock.now();
         const today = localTime(now, await zoneOf(tx, m.shopId)).day;
+        await tx.wholesale.holdAll({ orders: numbers });
         for (const number of new Set(numbers)) {
           const order = await mine(tx, m, number);
           if (order.status === "out") continue;
@@ -230,7 +245,7 @@ export function makeWholesaleBills({ unit, clock, payments }: BillDeps) {
         if (order.status !== "out" || !order.outAt || now > later(order.outAt, UNDO_OUT_MINUTES))
           throw new Refused("too_late");
         const bill = order.billId ? await tx.wholesale.bill({ id: order.billId }) : null;
-        if (bill && bill.status !== "open" && bill.status !== "due") throw new Refused("too_late");
+        if (bill && !mayChange(bill)) throw new Refused("too_late", { why: "is_paid" });
         if (order.regularId) {
           // The next turn was planned when this one left. Only one of them can wait.
           const { open } = await tx.wholesale.turns(order.regularId);
@@ -266,7 +281,7 @@ export function makeWholesaleBills({ unit, clock, payments }: BillDeps) {
         if (o.coffee < 1 || before + o.coffee > order.coffee)
           throw new Refused("invalid_request", { field: "coffee", mostCents: order.coffee - before });
         const bill = order.billId ? await tx.wholesale.bill({ id: order.billId }) : null;
-        const isOpen = bill !== null && (bill.status === "open" || bill.status === "due");
+        const isOpen = bill !== null && mayChange(bill);
         await tx.wholesale.addCredit({
           orderId: order.id,
           shopId: order.shopId,
@@ -309,28 +324,45 @@ export function makeWholesaleBills({ unit, clock, payments }: BillDeps) {
         const { total } = await billNow(tx, bill);
         if (total !== o.total) throw new Refused("total_changed", { totalCents: total });
         if (total === 0) throw new Refused("too_late", { why: "nothing" });
-        const paymentTry = bill.paymentTry + 1;
-        // Closed now, so nothing is added while the bank thinks.
+        // Closed now, so nothing is added and nothing comes off while the bank thinks.
         await tx.wholesale.saveBill(bill.id, {
           ...(await issued(tx, bill, now)),
           status: "due",
-          paymentTry,
+          payingSince: now,
         });
         const { currency } = await tx.wholesale.settings(company.marketId);
-        return { bill, total, paymentTry, currency };
+        return { bill, total, currency };
       });
-      const state = await payments.pay({
-        key: `bill_${asked.bill.id}_${asked.paymentTry}_${o.cardToken}`,
-        amount: asked.total,
-        currency: asked.currency,
+      // Two of them can press at the same moment. It is one payment.
+      const one = `bill:${asked.bill.id}:${asked.bill.paymentTry}`;
+      const paymentId = await payments
+        .begin({
+          one,
+          amount: asked.total,
+          currency: asked.currency,
+          about: { billId: asked.bill.id },
+          description: `Invoice ${asked.bill.number}`,
+          withBank: true,
+          ...(asked.bill.paymentId ? { again: asked.bill.paymentId } : {}),
+        })
+        .catch(async (error: unknown) => {
+          // No card was asked, and nobody pays it right now.
+          await unit.run(SYSTEM, (tx) => tx.wholesale.saveBill(asked.bill.id, { payingSince: null }));
+          throw error;
+        });
+      const status = await unit.run(SYSTEM, async (tx) => {
+        const bill = await tx.wholesale.bill({ id: asked.bill.id });
+        if (bill?.status === "due") await tx.wholesale.saveBill(bill.id, { paymentId });
+        return bill?.status ?? "void";
+      });
+      // A colleague was faster. No card was asked.
+      if (status === "paid" || status === "on_its_way") return { status };
+      if (status !== "due") throw new Refused("too_late", { why: status });
+      const state = await payments.charge(paymentId, {
+        key: `${one}:${o.cardToken}`,
         cardToken: o.cardToken,
-        about: { billId: asked.bill.id },
         returnUrl: o.returnUrl,
-        description: `Invoice ${asked.bill.number}`,
-        withBank: true,
-        ...(asked.bill.paymentId ? { again: asked.bill.paymentId } : {}),
       });
-      await unit.run(SYSTEM, (tx) => tx.wholesale.saveBill(asked.bill.id, { paymentId: state.paymentId }));
       switch (state.status) {
         case "paid":
           await settle(state.paymentId);
@@ -338,6 +370,7 @@ export function makeWholesaleBills({ unit, clock, payments }: BillDeps) {
         case "bank_asks":
           return { status: "bank_asks", browserSecret: state.browserSecret ?? "" };
         case "declined":
+          await settle(state.paymentId);
           return { status: "declined", because: state.declinedBecause ?? "ask_the_bank" };
         default:
           await settle(state.paymentId);
@@ -345,6 +378,26 @@ export function makeWholesaleBills({ unit, clock, payments }: BillDeps) {
       }
     },
     settle,
+
+    /** Every five minutes: somebody went to their bank and never came back. The payment ends, and the bill can change again. */
+    async closeHalfPaid(): Promise<number> {
+      const before = new Date(clock.now().getTime() - HALF_PAID_MINUTES * 60_000);
+      const open = await unit.run(SYSTEM, (tx) => tx.wholesale.halfPaid(before));
+      return oneByOne(open, async ({ id, paymentId }) => {
+        // Paid after all, or their bank is at it: `settle` knows what follows from that.
+        if (paymentId && (await payments.giveUp(paymentId)) !== "done") await settle(paymentId);
+        await unit.run(SYSTEM, async (tx) => {
+          const bill = await tx.wholesale.bill({ id });
+          if (bill?.status !== "due" || !bill.payingSince || bill.payingSince >= before) return;
+          await tx.wholesale.saveBill(id, {
+            payingSince: null,
+            paymentId: null,
+            paymentTry: bill.paymentTry + 1,
+          });
+        });
+        return 1;
+      });
+    },
 
     /** They say that the money has left for the roaster. The roaster looks at its bank. */
     saysSent: (userId: string, slug: string, number: string): Promise<void> =>
@@ -492,6 +545,7 @@ export async function billDisputed(
     paidWith: null,
     onItsWayAt: null,
     paymentId: null,
+    paymentTry: bill.paymentTry + 1,
   });
   await tellCompany(tx, "business_bill", { billId: bill.id, what: "failed", at: at.toISOString() });
   return true;

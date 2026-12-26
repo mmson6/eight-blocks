@@ -103,6 +103,7 @@ The list of a day shows what cafés and offices get, on **Today**, in the roast 
 - Ten minutes long it can be taken back, and nobody has heard of it. After that the business gets the email.
 - **Nobody pressed it** **(proposed)**. Until somebody does, it stands on no invoice. So at 10:00 am on the next day the owners and managers get one email with all of these, and they stay on Today. We never put something on an invoice by ourselves, because nobody but the shop knows. The next turn of a regular order is planned meanwhile, as if it had gone out.
 - Something was wrong: the roaster takes money off, with words that stand on the invoice. The sales tax and our share go along. If the invoice is paid already, it comes off the next one.
+- **Somebody is paying it right now** **(proposed)**. From the press on “Pay” until their bank has answered the invoice stands still, so nobody pays for something else than what stands on it: what comes off now comes off the next one, and an order on it cannot be taken back. Whoever leaves in front of the bank's question has half an hour. After that the payment has ended, and the invoice can change again. Two colleagues who press at the same moment make one payment.
 
 ## 9. Three ways to pay
 

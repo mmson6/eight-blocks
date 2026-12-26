@@ -53,11 +53,11 @@ describe.skipIf(!adminUrl)("a busy month", () => {
     const payment = sql`(select c.id from checkout c where 'HB-' || c.number = ${number}
       or c.id = (select checkout_id from orders where id = ${about.orderId ?? null}::uuid)
       or c.id = (select o.checkout_id from refund f join orders o on o.id = f.order_id where f.id = ${about.refundId ?? null}::uuid))`;
-    console.table(
-      await rows(
-        sql`select number, status, total_cents, stripe_payment_intent_id as pi, card_last4 from checkout where id in ${payment}`,
-      ),
+    const checkouts = await rows(
+      sql`select id, number, status, total_cents, stripe_payment_intent_id as pi, card_last4, created_at, paid_at from checkout where id in ${payment}`,
     );
+    console.table(checkouts);
+    for (const { id } of checkouts) console.log(stage.outside.payments.storiesOf(String(id)).join("\n"));
     console.table(
       await rows(sql`select o.number, o.status, o.fulfillment as get, o.subtotal_cents as coffee, o.discount_cents as off, o.points_cents as points, o.shipping_cents as post,
         o.tax_cents as tax, o.total_cents as total, o.fee_cents as fee, o.is_gift as gift, o.waits_for_address as waits,
@@ -74,8 +74,32 @@ describe.skipIf(!adminUrl)("a busy month", () => {
       from postage_payment p join orders o on o.id = p.order_id where o.checkout_id in ${payment} order by p.created_at`),
     );
   };
+  /** A payment that our books do not know. */
+  const tellWhatDiffers = async (text: string) => {
+    for (const [ref] of text.matchAll(/pi_\d+/g)) {
+      const about = (await stage.outside.payments.state(ref)).about as Record<string, string>;
+      console.log(ref, about, await stage.outside.payments.tries(ref));
+      console.table(
+        await rows(sql`select c.id, c.number, c.status, c.stripe_payment_intent_id as pi, c.total_cents as total, c.created_at as at, c.paid_at,
+            (select count(*) from orders o where o.checkout_id = c.id)::int as orders
+          from checkout c where c.id = ${about.checkoutId ?? null}::uuid`),
+      );
+      console.table(
+        await rows(sql`select t.id, t.status, t.because, t.planned_on, t.roast_on, t.charge_at, t.checkout_id, t.order_id, s.status as regular
+          from subscription_turn t join subscription s on s.id = t.subscription_id
+          where s.id in (select x.subscription_id from subscription_turn x where x.id = ${about.turnId ?? null}::uuid)
+          order by t.planned_on`),
+      );
+      console.table(
+        await rows(sql`select p.*, o.number, o.status as order_is from postage_payment p join orders o on o.id = p.order_id
+          where p.id = ${about.postagePaymentId ?? null}::uuid or p.stripe_payment_intent_id = ${ref}`),
+      );
+    }
+  };
   const nothingBroke = async (when: string) => {
-    const all = [...crowd.broke, ...stage.problems];
+    // The line to the payment company breaks on purpose. Everything else is a mistake of ours.
+    const ours = stage.problems.filter((p) => !p.includes("HelperSilent"));
+    const all = [...crowd.broke, ...ours];
     if (process.env.BUSY_TELL && all.length > 0) await tellAbout(all.join(" "));
     expect(all, when).toEqual([]);
   };
@@ -92,6 +116,7 @@ describe.skipIf(!adminUrl)("a busy month", () => {
       await stage.given.clock({ minutes: 60 * (1 + dice.upTo(8)) + dice.upTo(60) });
       await nothingBroke(`the hours after round ${n}`);
     }
+    await crowd.leave();
     for (let day = 1; day <= QUIET_DAYS; day++) {
       await crowd.withoutThem();
       await stage.given.clock({ days: 1 });
@@ -99,12 +124,9 @@ describe.skipIf(!adminUrl)("a busy month", () => {
     }
     const alarms = (await stage.given.alarms()).map((a) => a.key);
     if (process.env.BUSY_TELL) {
-      console.log(
-        [...crowd.heard]
-          .sort()
-          .map(([w, n]) => `${String(n).padStart(5)} ${w}`)
-          .join("\n"),
-      );
+      const heard = [...crowd.heard].sort().map(([w, n]) => `${String(n).padStart(5)} ${w}`);
+      // Not through the console: that is hidden when everything went well.
+      process.stdout.write(`${heard.join("\n")}\n`);
       console.log(alarms.join("\n"));
       console.table(
         await rows(sql`select a.code, r.slug, sum(p.amount_cents)::int as cents from posting p join account a on a.id = p.account_id
@@ -113,16 +135,17 @@ describe.skipIf(!adminUrl)("a busy month", () => {
     }
 
     // Our books say the same as the payment company, day by day, and nobody stopped the payouts.
-    expect(await rows(sql`select day, differences from stripe_day where differences <> '[]'::jsonb`)).toEqual(
-      [],
-    );
+    const differ = await rows(sql`select day, differences from stripe_day where differences <> '[]'::jsonb`);
+    if (process.env.BUSY_TELL) await tellWhatDiffers(JSON.stringify(differ));
+    expect(differ).toEqual([]);
     // These would say that something of ours did not work. All others are news.
     const ours = /^(books_differ|no_news|mistakes?|jobs?|worker|silent|plan_used_up|mail_comes_back)/;
     expect(alarms.filter((k) => ours.test(k))).toEqual([]);
 
     // Every order is over.
     expect(
-      await rows(sql`select o.number, o.status, o.fulfillment, o.is_gift, o.waits_for_address, o.replaces_order_id is not null as new_bag,
+      await rows(sql`select o.number, o.status, o.placed_at, o.roast_date, o.fulfillment, o.is_gift, o.waits_for_address,
+          o.replaces_order_id is not null as new_bag,
           (select string_agg(e.kind, ' ' order by e.id) from order_event e where e.order_id = o.id) as history
         from orders o where o.status not in ('draft', 'fulfilled', 'expired', 'cancelled', 'refunded') and not o.is_test
         order by o.number`),
@@ -133,6 +156,46 @@ describe.skipIf(!adminUrl)("a busy month", () => {
         and created_at < ${new Date(stage.outside.clock.now().getTime() - 32 * 86_400_000)}`),
       "drafts that nobody deletes",
     ).toEqual([]);
+    // Cafés and offices: every promise went out or ended, and nobody is in the middle of paying.
+    expect(
+      await rows(sql`select number, status, kind, roast_on, goes_out_on from wholesale_order
+        where status in ('asked', 'placed') order by number`),
+      "orders of businesses that never end",
+    ).toEqual([]);
+    expect(
+      await rows(sql`select 'checkout' as what, id from checkout where paying_since is not null
+        union all select 'invoice', id from wholesale_bill where paying_since is not null or status = 'on_its_way' and roastery_id is null`),
+      "payments in the air",
+    ).toEqual([]);
+    // An invoice that is paid here was paid with exactly what stands on it, and each delivery stands on one invoice.
+    expect(
+      await rows(sql`
+        with stands as (
+          select b.id, b.number, b.payment_id,
+            (select coalesce(sum(o.coffee_cents + o.tax_cents), 0) from wholesale_order o where o.bill_id = b.id)
+            - (select coalesce(sum(c.coffee_cents + c.tax_cents), 0) from wholesale_credit c where c.bill_id = b.id) as cents
+          from wholesale_bill b where b.status = 'paid' and b.roastery_id is null)
+        select s.number, s.cents::int, (select coalesce(sum(p.amount_cents), 0)::int from posting p
+            join journal_entry j on j.id = p.journal_entry_id join account a on a.id = p.account_id
+          where j.kind = 'invoice_paid' and j.ref = s.payment_id and a.code = 'stripe_clearing') as paid
+        from stands s where s.cents <> (select coalesce(sum(p.amount_cents), 0) from posting p
+            join journal_entry j on j.id = p.journal_entry_id join account a on a.id = p.account_id
+          where j.kind = 'invoice_paid' and j.ref = s.payment_id and a.code = 'stripe_clearing')`),
+      "invoices that were not paid with what stands on them",
+    ).toEqual([]);
+    expect(
+      await rows(sql`select o.number from wholesale_order o left join wholesale_bill b on b.id = o.bill_id
+        where o.status = 'out' and o.kind <> 'sample' and o.coffee_cents > 0 and (b.id is null or b.status = 'void'
+          and not exists (select 1 from wholesale_credit c where c.order_id = o.id))`),
+      "deliveries that nobody pays",
+    ).toEqual([]);
+    // What was charged for an order is what stands on it.
+    expect(
+      await rows(sql`select c.number, c.total_cents, sum(o.total_cents)::int as orders from checkout c join orders o on o.checkout_id = c.id
+        where c.status = 'paid' and o.replaces_order_id is null group by c.id having sum(o.total_cents) <> c.total_cents`),
+      "checkouts that do not add up",
+    ).toEqual([]);
+
     // Nothing waits: no refund, no message, no question, no payment.
     expect(
       await rows(sql`select o.number, r.status, r.amount_cents, r.reason from refund r join orders o on o.id = r.order_id

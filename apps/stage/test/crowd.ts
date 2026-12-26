@@ -64,6 +64,7 @@ import {
   undoRoasted,
 } from "@hereabouts/contracts";
 import { localTime } from "@hereabouts/core";
+import { gatherCafes } from "./cafes";
 import type { Answer, Browser, StageForTest } from "./harness";
 
 // Many people at once for `busy.test.ts`. Each of them looks at what the API offers and then takes any of it, also what nobody
@@ -102,9 +103,11 @@ interface Person {
   readonly home: { readonly street: string; readonly city: string; readonly postalCode: string };
   /** Orders that they have paid. */
   readonly numbers: Set<string>;
+  /** Their bank asked them something, and they have not answered. */
+  readonly unsure: Set<string>;
   begun: number;
 }
-interface AtWork {
+export interface AtWork {
   readonly shop: string;
   readonly isOwner: boolean;
   readonly browser: Browser;
@@ -112,6 +115,7 @@ interface AtWork {
 
 /** Cards of the fake payment company that make trouble (core/testing/fake-payments.ts). */
 const CLOSED_LATER = "card_4000000000005126";
+const BANK_ASKS = "card_4000002500003155";
 
 export async function gather(stage: StageForTest, seed: number, count: number) {
   const dice = diceOf(seed);
@@ -129,7 +133,9 @@ export async function gather(stage: StageForTest, seed: number, count: number) {
     // Whatever they press was offered by an answer of the API a moment ago. It may be too late for it, and never nonsense.
     // Two regular orders of the same coffee are the exception: the page asks whether they want more of it instead.
     const isNonsense = answer.code === "invalid_request" && answer.details.why !== "goes_on_already";
-    if (answer.status >= 500 || isNonsense || answer.code === "passkey_needed")
+    // The line to the payment company breaks now and then (`lineBreaks`).
+    const isBroken = answer.status >= 500 && answer.code !== "helper_silent";
+    if (isBroken || isNonsense || answer.code === "passkey_needed")
       broke.push(
         `${spec.id} ${answer.status} ${JSON.stringify(answer.body)} to ${JSON.stringify(input).slice(0, 600)}`,
       );
@@ -155,6 +161,7 @@ export async function gather(stage: StageForTest, seed: number, count: number) {
       card: n === 5 ? CLOSED_LATER : `card_4242${String(7_000_000_000 + n).padStart(12, "0")}`,
       home: { street: `${2700 + n} W Palmer St`, city: "Chicago", postalCode: "60647" },
       numbers: new Set(),
+      unsure: new Set(),
       begun: 0,
     });
   }
@@ -239,17 +246,42 @@ export async function gather(stage: StageForTest, seed: number, count: number) {
     const params = { id: started.body.checkoutId };
     let totalCents = started.body.bag.totalCents;
     for (let tries = 1; tries <= 3; tries++) {
-      const press = () => ask(p.browser, pay, { params, body: { cardToken: p.card, totalCents } });
-      // Somebody presses twice, because nothing seems to happen.
-      const answers = await Promise.all(dice.chance(0.2) ? [press(), press()] : [press()]);
+      const press = (cardToken: string) => ask(p.browser, pay, { params, body: { cardToken, totalCents } });
+      const cards = [dice.chance(0.15) ? BANK_ASKS : p.card];
+      // Somebody presses twice, because nothing seems to happen, or in another window with another card.
+      if (dice.chance(0.25)) cards.push(dice.of(p.card, BANK_ASKS, "card_4000000000009995"));
+      const answers = await Promise.all(cards.map(press));
       for (const a of answers) if (isFine(a)) note(`  the payment is ${a.body.status}`);
       const changed = answers.map((a) => a.body).find((b) => "status" in b && b.status === "changed");
       if (!changed || !("bag" in changed)) break;
       totalCents = changed.bag.totalCents;
     }
     const after = await ask(p.browser, getCheckout, { params });
-    if (isFine(after) && after.body.status === "paid")
-      for (const o of after.body.orders) p.numbers.add(o.number);
+    if (!isFine(after)) return;
+    if (after.body.status === "paid") for (const o of after.body.orders) p.numbers.add(o.number);
+    else p.unsure.add(params.id);
+  }
+
+  /** They answered their bank, or the line broke. What became of it? */
+  async function lookAgainAtPayments(p: Person): Promise<void> {
+    for (const id of [...p.unsure]) {
+      const seen = await ask(p.browser, getCheckout, { params: { id } });
+      if (!isFine(seen)) {
+        p.unsure.delete(id);
+        continue;
+      }
+      if (seen.body.status === "open") {
+        // Another card, while the window of their bank is still open somewhere.
+        if (dice.chance(0.3))
+          await ask(p.browser, pay, {
+            params: { id },
+            body: { cardToken: p.card, totalCents: seen.body.totalCents },
+          });
+        continue;
+      }
+      p.unsure.delete(id);
+      if (seen.body.status === "paid") for (const o of seen.body.orders) p.numbers.add(o.number);
+    }
   }
 
   /** Something that is possible with an order of theirs right now. */
@@ -665,9 +697,22 @@ export async function gather(stage: StageForTest, seed: number, count: number) {
     }
   }
 
+  /** The line to the payment company breaks for a moment. Whoever is paying then hears nothing, and neither do we. */
+  async function lineBreaks(): Promise<void> {
+    if (!dice.chance(0.15)) return;
+    const { payments } = stage.outside;
+    await new Promise((done) => setTimeout(done, dice.upTo(200)));
+    payments.breaks = true;
+    await new Promise((done) => setTimeout(done, 5 + dice.upTo(30)));
+    payments.breaks = false;
+  }
+
   const asked = new Set<string>();
   async function banks(): Promise<void> {
     const { payments } = stage.outside;
+    for (const id of payments.waiting())
+      if (dice.chance(0.4))
+        payments.finish(id, dice.of("paid" as const, "paid" as const, "declined" as const));
     if (dice.chance(0.12)) {
       const paid = await db
         .selectFrom("checkout")
@@ -690,8 +735,12 @@ export async function gather(stage: StageForTest, seed: number, count: number) {
     }
   }
 
+  const cafes = await gatherCafes(stage, { dice, ask, isFine, note });
+
   return {
     dice,
+    isFine,
+    note,
     people,
     team,
     mike,
@@ -701,13 +750,18 @@ export async function gather(stage: StageForTest, seed: number, count: number) {
     ask,
     /** Everybody does something in the same moment. */
     async round(): Promise<void> {
+      stage.outside.payments.takesMs = dice.upTo(12);
       await Promise.all([
+        ...cafes.buyers().map((goes) => goes()),
         ...people.map(async (p) => {
+          await lookAgainAtPayments(p);
           await (dice.chance(0.4) ? buy(p) : goOn(p));
           await goOn(p);
           if (dice.chance(0.2)) await changeRegularOnes(p);
         }),
         ...team.map(work),
+        ...team.map((w) => cafes.roaster(w)),
+        lineBreaks(),
         rosaReads(),
         mail(false),
         us(),
@@ -716,8 +770,19 @@ export async function gather(stage: StageForTest, seed: number, count: number) {
       ]);
       await stage.settle();
     },
-    /** Customers and shops are gone. The mail brings what it has, and we answer what waits for us. */
+    /** Nobody orders any more, also not by itself. */
+    async leave(): Promise<void> {
+      for (const p of people.filter((x) => !x.isGuest)) {
+        const mine = await ask(p.browser, listRegularOrders, {});
+        if (isFine(mine))
+          for (const { id } of mine.body.regular) await ask(p.browser, stopRegular, { params: { id } });
+      }
+      await cafes.leave();
+    },
+    /** Customers and shops are gone. What was promised to cafés still goes out, the mail brings what it has, and we answer. */
     async withoutThem(): Promise<void> {
+      for (const w of team.filter((x) => x.isOwner)) await cafes.sendOut(w);
+      await cafes.pay();
       await mail(true);
       await us();
       await banks();

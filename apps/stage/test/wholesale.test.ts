@@ -896,7 +896,71 @@ describe.skipIf(!adminUrl)("businesses that buy coffee", () => {
       expect(stage.outside.alarm.rang.map((a) => a.title)).toContain(
         "A bank took back the money for an invoice",
       );
+      // Their news about the old payment comes once more. It has paid this invoice once, and not twice.
+      stage.outside.payments.tell({ kind: "payment", paymentId: "pi_1" });
+      await stage.settle();
+      expect((await sam.call(listBusinessBills, { params: studio })).bills[0]?.status).toBe("due");
       expect((await pay(sam, number, total, "card_4242424242424242")).body).toEqual({ status: "paid" });
+      expect(stage.outside.payments.moves.filter((m) => m.kind === "payment")).toHaveLength(2);
+    });
+
+    it("two colleagues pay it in the same second, each with a card: it is one payment", async () => {
+      const { sam, number, total } = await billed();
+      await sam.call(inviteColleague, { params: studio, body: { email: "kai@fullertonstudio.example" } });
+      const letter = await mail("kai@fullertonstudio.example", "business_invite");
+      const token = /\/business\/join\/([^\s"<)]+)/.exec(letter.text)?.[1] ?? "";
+      const kai = await signIn("kai@fullertonstudio.example");
+      await kai.call(acceptCompanyInvite, { params: { token }, body: {} });
+      // Stripe takes its time, so the second one presses before the first one is done.
+      stage.outside.payments.takesMs = 60;
+      const answers = await Promise.all([
+        pay(sam, number, total, "card_4242424242424242"),
+        pay(kai, number, total, "card_5555555555554444"),
+      ]);
+      stage.outside.payments.takesMs = 0;
+      expect(answers.map((a) => a.body)).toEqual([{ status: "paid" }, { status: "paid" }]);
+      expect(stage.outside.payments.moves.filter((m) => m.kind === "payment")).toHaveLength(1);
+      expect((await ledger(["invoice_paid"])).stripe_clearing).toBe(total);
+    });
+
+    it("stands still while a bank asks: what comes off now comes off the next one", async () => {
+      const { sam, number, total } = await billed();
+      const ana = await stage.team("ana");
+      const asked = await pay(sam, number, total, "card_4000002500003155");
+      expect(asked.body).toMatchObject({ status: "bank_asks" });
+      const page = await sam.call(getBusinessBill, { params: { ...studio, number } });
+      const delivery = page.items.find((i) => i.shop === "Blue Door Roasters")?.order ?? "";
+      await ana.call(takeOffWholesale, {
+        params: { ...shop, number: delivery },
+        body: { coffeeCents: 1000, words: "Two pounds were missing." },
+      });
+      expect((await mail(SAM, "business_taken_off")).text).toContain("comes off the next one");
+      const same = await sam.call(getBusinessBill, { params: { ...studio, number } });
+      expect(same).toMatchObject({ totalCents: total, credits: [] });
+      stage.outside.payments.finish("pi_1", "paid");
+      await stage.settle();
+      expect(await sam.call(getBusinessBill, { params: { ...studio, number } })).toMatchObject({
+        status: "paid",
+        totalCents: total,
+      });
+      expect((await ledger(["invoice_paid"])).stripe_clearing).toBe(total);
+    });
+
+    it("can change again when they never came back from their bank, and is paid later with another card", async () => {
+      const { sam, number, total } = await billed();
+      const ana = await stage.team("ana");
+      await pay(sam, number, total, "card_4000002500003155");
+      await stage.given.clock({ minutes: 40 });
+      const page = await sam.call(getBusinessBill, { params: { ...studio, number } });
+      const delivery = page.items.find((i) => i.shop === "Blue Door Roasters")?.order ?? "";
+      await ana.call(takeOffWholesale, {
+        params: { ...shop, number: delivery },
+        body: { coffeeCents: 1000, words: "Two pounds were missing." },
+      });
+      const { totalCents } = await sam.call(getBusinessBill, { params: { ...studio, number } });
+      expect(totalCents).toBe(total - 1015);
+      expect((await pay(sam, number, totalCents, "card_4242424242424242")).body).toEqual({ status: "paid" });
+      expect((await ledger(["invoice_paid"])).stripe_clearing).toBe(totalCents);
     });
 
     it("goes out on the first of the month, is reminded of, and stops new orders after two weeks", async () => {

@@ -107,6 +107,47 @@ test("a slow payment is checked until it is there", { tag: "@s13" }, async ({ pa
   await expect(page.getByRole("heading", { level: 1 })).toContainText("Thanks, Dana.");
 });
 
+test("the line breaks while the card is charged: nobody pays twice, and the order is there", {
+  tag: "@s13",
+}, async ({ page, given }) => {
+  await addToBag(page, GUJI);
+  await page.getByRole("link", { name: "Check out" }).click();
+  await page.getByLabel("Email").fill("dana@example.com");
+  await page.getByLabel("Name for pickup").fill("Dana Kim");
+  await fillCard(page);
+  await given.ask("silent", { who: "their_answer", on: true });
+  await payButton(page).click();
+  await expect(page.getByRole("heading", { name: "We are checking your payment" })).toBeVisible();
+  await expect(page.getByText("Please do not pay again.")).toBeVisible();
+  await given.ask("silent", { who: "their_answer", on: false });
+  await given.ask("clock", { minutes: 3 });
+  await expect(page.getByRole("heading", { level: 1 })).toContainText("Thanks, Dana.");
+});
+
+test("the line breaks, and nothing was charged: the page says so, and the bag is still there", {
+  tag: "@s13",
+}, async ({ page, given, see }) => {
+  await addToBag(page, GUJI);
+  await page.getByRole("link", { name: "Check out" }).click();
+  await page.getByLabel("Email").fill("dana@example.com");
+  await page.getByLabel("Name for pickup").fill("Dana Kim");
+  await fillCard(page, "4000000000009995");
+  await given.ask("silent", { who: "their_answer", on: true });
+  await payButton(page).click();
+  await expect(page.getByRole("heading", { name: "We are checking your payment" })).toBeVisible();
+  await given.ask("silent", { who: "their_answer", on: false });
+  await given.ask("clock", { minutes: 3 });
+  await expect(page.getByRole("heading", { name: "The payment did not go through" })).toBeVisible();
+  await expect(page.getByText("You have not been charged. Your bag is still here.")).toBeVisible();
+  await see("2.12");
+  await page.getByRole("link", { name: "Try again" }).click();
+  await page.getByLabel("Email").fill("dana@example.com");
+  await page.getByLabel("Name for pickup").fill("Dana Kim");
+  await fillCard(page);
+  await payButton(page).click();
+  await expect(page.getByRole("heading", { level: 1 })).toContainText("Thanks, Dana.");
+});
+
 test("two dates at one roaster: one trip or two", { tag: "@s9" }, async ({ page, see }) => {
   await addToBag(page, MARCALA);
   await addToBag(page, GUJI);

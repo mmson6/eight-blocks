@@ -59,7 +59,7 @@ Made by `pnpm --filter @hereabouts/adapters schema` from `db/migrations`. Do not
 
 **carrier_pickup**: **id**= uuid, roastery_id →roastery, carrier= text, on_date date, boxes int4, confirmation? text, asked_by text, cancelled_at? timestamptz, created_at= timestamptz
 
-**checkout**: **id**= uuid, user_id? text, guest_email? citext, status= open/paid/failed/expired, stripe_payment_intent_id? text, card_fingerprint? text, currency= bpchar, total_cents= int4, created_at= timestamptz, paid_at? timestamptz, number= int8, wish? jsonb, card_brand? text, card_last4? text, declines= int4, forgotten_at? timestamptz, points_held= int4
+**checkout**: **id**= uuid, user_id? text, guest_email? citext, status= open/paid/failed/expired, stripe_payment_intent_id? text, card_fingerprint? text, currency= bpchar, total_cents= int4, created_at= timestamptz, paid_at? timestamptz, number= int8, wish? jsonb, card_brand? text, card_last4? text, declines= int4, forgotten_at? timestamptz, points_held= int4, paying_since? timestamptz, bank_asks= bool
 
 **closure**: **id**= uuid, roastery_id →roastery, starts_on date, ends_on date, reason? text, created_at= timestamptz
 
@@ -349,7 +349,7 @@ Made by `pnpm --filter @hereabouts/adapters schema` from `db/migrations`. Do not
 
 **wholesale_account**: **id**= uuid, roastery_id →roastery, company_id →company, status asked/open/declined/closed, brought_by roastery/hereabouts, pays here/month/delivery, pay_days? int4, first_bps int4, later_bps int4, first_until? date, certificate_from? date, certificate_key? text, note? text, asked_words? text, asked_at timestamptz, opened_at? timestamptz, ended_at? timestamptz
 
-**wholesale_bill**: **id**= uuid, number= text, company_id →company, roastery_id? →roastery, month? text, status open/due/on_its_way/paid/void, issued_on? date, due_on date, payment_id? text, payment_try= int4, on_its_way_at? timestamptz, paid_at? timestamptz, paid_with? card/bank/outside, reminded_at? timestamptz, reminders= int4, created_at timestamptz
+**wholesale_bill**: **id**= uuid, number= text, company_id →company, roastery_id? →roastery, month? text, status open/due/on_its_way/paid/void, issued_on? date, due_on date, payment_id? text, payment_try= int4, on_its_way_at? timestamptz, paid_at? timestamptz, paid_with? card/bank/outside, reminded_at? timestamptz, reminders= int4, created_at timestamptz, paying_since? timestamptz
 
 **wholesale_bill_part**: **bill_id** →wholesale_bill, **roastery_id** →roastery, coffee_cents int4, tax_cents int4, fee_cents int4, card_fee_cents int4
 

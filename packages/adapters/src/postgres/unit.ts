@@ -62,7 +62,9 @@ export interface UnitDeps {
 const COLLIDED: readonly unknown[] = ["40P01", "40001", "23505", "23P01"];
 const collided = (error: unknown): boolean =>
   error instanceof Error && "code" in error && COLLIDED.includes(error.code);
-const MOST_TRIES = 3;
+const MOST_TRIES = 5;
+/** Not both at the same moment again. */
+const aWhile = (tried: number) => new Promise((done) => setTimeout(done, Math.random() * 30 * tried));
 
 /** One use case, one transaction, for one person. */
 export function makePostgresUnit({ database, clock, secrets }: UnitDeps): UnitOfWork<Tx> {
@@ -73,6 +75,7 @@ export function makePostgresUnit({ database, clock, secrets }: UnitDeps): UnitOf
           return await withActor(database, who, (trx) => work(makeTx(trx, who, clock, secrets)));
         } catch (error) {
           if (!collided(error) || tried === MOST_TRIES) throw error;
+          await aWhile(tried);
         }
       }
     },

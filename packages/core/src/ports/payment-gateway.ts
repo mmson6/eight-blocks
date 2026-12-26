@@ -1,6 +1,9 @@
 import type { Movement } from "../books/movement";
 import type { Cents } from "../shared/money";
 
+/** We wait three times 30 seconds for an answer. After that it got lost, and we have to ask how the payment stands. */
+export const AT_THE_BANK_MS = 100_000;
+
 /** The company that takes card payments, holds the money and pays the shops (Stripe). */
 export interface PaymentGateway {
   /** For the card fields on the page. Not a secret. */
@@ -14,18 +17,19 @@ export interface PaymentGateway {
    */
   look(cardToken: string): Promise<CardSeen>;
 
-  /** Charges the card once. The same `key` again gives the first answer. */
-  pay(payment: {
-    readonly key: string;
+  /**
+   * The payment for one thing, before any card is asked. Its id is written down first, so there is never a charge that we do not know
+   * of. `one` names the thing: the same words again are the same payment, from however many windows somebody presses, and nobody can be
+   * charged twice for it. When it is owed once more, the words are others.
+   */
+  begin(payment: {
+    readonly one: string;
     readonly amount: Cents;
     readonly currency: string;
-    readonly cardToken: string;
     /** Ties the payment to our row, so its news finds the way back. */
     readonly about: PaymentAbout;
-    /** Where the bank sends the browser after its question. */
-    readonly returnUrl: string;
     readonly description: string;
-    /** The payment of an earlier try with another card. It is used again, so nobody can be charged twice. */
+    /** The payment of an earlier try. It is used again, with the amount of today. If it has ended, another one takes its place. */
     readonly again?: string;
     /** The customer at the payment company who keeps this card. */
     readonly customer?: string;
@@ -33,7 +37,17 @@ export interface PaymentGateway {
     readonly keepForLater?: boolean;
     /** A transfer from their bank is fine, too. It takes some days, and until then the answer is `working`. */
     readonly withBank?: boolean;
-  }): Promise<PaymentState>;
+  }): Promise<string>;
+  /** Charges it to this card. The same `key` again gives the first answer. If it is paid or over already, the answer says so. */
+  charge(
+    paymentId: string,
+    card: {
+      readonly key: string;
+      readonly cardToken: string;
+      /** Where the bank sends the browser after its question. */
+      readonly returnUrl: string;
+    },
+  ): Promise<PaymentState>;
 
   /**
    * Asks the bank of a kept card to keep this amount ready. Its owner is not here, so a bank that wants to ask them says no.
@@ -52,6 +66,9 @@ export interface PaymentGateway {
   }): Promise<PaymentState>;
   /** Now it is charged. Asked twice it is charged once. */
   take(paymentId: string): Promise<PaymentState>;
+
+  /** So much news for us that is older than this moment has not arrived. Of the last day, and a hundred at most. */
+  undelivered(before: Date): Promise<number>;
 
   /** How a payment stands now. We ask instead of trusting the order in which news arrives. */
   state(paymentId: string): Promise<PaymentState>;

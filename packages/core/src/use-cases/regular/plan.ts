@@ -21,11 +21,8 @@ export async function coffeeOf(tx: Tx, r: RegularOrder): Promise<MenuCoffee> {
 /** Nothing is charged for this turn as it stood. The bank lets the money go, and the checkout is closed. */
 export async function letGo(tx: Tx, turn: Turn, now: Date): Promise<void> {
   if (!turn.checkoutId) return;
-  const checkout = await tx.checkouts.get(turn.checkoutId);
-  await closeOne(tx, turn.checkoutId, now);
-  if (checkout.paymentId) {
-    await tx.outbox.add({ kind: "let_go", about: { paymentId: checkout.paymentId } });
-  }
+  const closed = await closeOne(tx, turn.checkoutId, now);
+  if (closed?.paymentId) await tx.outbox.add({ kind: "let_go", about: { paymentId: closed.paymentId } });
 }
 
 /** The bank is asked anew for this turn: other coffee, other card, other day. */

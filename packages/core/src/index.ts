@@ -166,6 +166,7 @@ export * from "./use-cases/lists";
 export * from "./use-cases/menu";
 export * from "./use-cases/money/close-days";
 export * from "./use-cases/money/disputes";
+export { makeAskForLostNews } from "./use-cases/money/lost-news";
 export * from "./use-cases/money/payouts";
 export * from "./use-cases/numbers/ahead";
 export * from "./use-cases/numbers/connected-pages";

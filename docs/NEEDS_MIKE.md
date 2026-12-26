@@ -75,7 +75,7 @@ These can wait. Until each is there, its button is not on the site:
 
 | # | Try this in the sandbox | It should |
 | --- | --- | --- |
-| 1 | Buy with `4242 4242 4242 4242`, with `4000 0025 0000 3155` (the bank asks first), and with `4000 0000 0000 9995` (no money on it) | Paid; paid after a second window; a clear no, and the bag is still there |
+| 1 | Buy with `4242 4242 4242 4242`, with `4000 0025 0000 3155` (the bank asks first), and with `4000 0000 0000 9995` (no money on it). Then `3155` once more: close the bank's window and pay with `4242` in the same checkout | Paid; paid after a second window; a clear no, and the bag is still there. The last one is paid with the second card, and Stripe shows one payment for it, not two |
 | 2 | The same with Link, Apple Pay on an iPhone and Google Pay on an Android phone | Paid. The browser's console names no blocked address |
 | 3 | “Send it regularly”, every week, and look again in a week: at 8 in the morning of the day before orders close the money is set aside, and taken when they close | An email the day before with the amount, and at Stripe one payment that was held first and then taken. The card was not asked again |
 | 4 | Give that regular order another card: `4000 0000 0000 0341`. It can be saved, and every payment with it fails | The email “Your bank said no”, and another card can be given |

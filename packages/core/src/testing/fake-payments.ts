@@ -26,9 +26,18 @@ interface Payment {
   keptCard?: string;
   /** From a bank account: it takes some days. */
   isBank?: boolean;
+  /** Given up. Nobody can pay it any more. */
+  isOver?: boolean;
+  readonly customer?: string;
+  readonly keepForLater?: boolean;
+  readonly withBank?: boolean;
   refunded: number;
   readonly tries: PaymentTry[];
+  /** What happened to it, for whoever looks for a mistake. */
+  readonly story: string[];
 }
+
+const NO_CARD: CardSeen = { fingerprint: null, brand: "", last4: "" };
 
 /** The test cards of Stripe, by their number. Every other number is a good card. */
 const CARDS: Readonly<Record<string, { state: State; because?: PaymentState["declinedBecause"] }>> = {
@@ -53,6 +62,12 @@ export class FakePayments implements PaymentGateway {
   scriptUrl = "/test/stripe.js";
   /** It does not answer. */
   silent = false;
+  /** A card is asked, and the line breaks before we hear what it said. Its news does not come either. */
+  breaks = false;
+  /** News that did not reach us. */
+  lost = 0;
+  /** So many milliseconds until it does what it was asked to. */
+  takesMs = 0;
   onNews: (news: PaymentNews) => void | Promise<void> = () => {};
   readonly refunds: { id: string; key: string; paymentId: string; amount: Cents }[] = [];
   /** Whose time stands on a try. */
@@ -65,6 +80,8 @@ export class FakePayments implements PaymentGateway {
   private readonly disputes = new Map<string, DisputeState>();
   private readonly payments = new Map<string, Payment>();
   private readonly answers = new Map<string, string>();
+  /** What is paid, and its payment. */
+  private readonly ones = new Map<string, string>();
   private count = 0;
 
   async look(cardToken: string): Promise<CardSeen> {
@@ -72,40 +89,63 @@ export class FakePayments implements PaymentGateway {
     return cardOf(cardToken);
   }
 
-  async pay(p: Parameters<PaymentGateway["pay"]>[0]): Promise<PaymentState> {
-    this.answer();
-    const before = this.answers.get(p.key);
-    if (before) return this.state(before);
-    const card = cardOf(p.cardToken);
-    const isBank = p.cardToken.startsWith("bank_");
-    if (isBank && !p.withBank) throw new Error("Nobody can pay this from a bank account");
-    const rule = isBank ? { state: "working" as const } : (CARDS[numberOf(p.cardToken)] ?? { state: "paid" });
-    const existing = p.again ? this.payments.get(p.again) : undefined;
-    if (existing && (existing.state === "paid" || existing.state === "working"))
-      return this.state(existing.id);
-    const payment: Payment = existing ?? {
-      id: `pi_${++this.count}`,
+  async begin(p: Parameters<PaymentGateway["begin"]>[0]): Promise<string> {
+    await this.takeTime();
+    // Like the real one: another payment takes the place of one that has ended, and it is the same one for every window.
+    const before = p.again ? this.payments.get(p.again) : undefined;
+    const one = before?.isOver ? `${p.one}:${before.id}` : p.one;
+    const known = before && !before.isOver ? before : this.payments.get(this.ones.get(one) ?? "");
+    if (known) {
+      known.story.push(`begin again ${p.amount}, is ${known.state}`);
+      if (!known.isOver && known.state !== "paid" && known.state !== "working") known.amount = p.amount;
+      return known.id;
+    }
+    const id = `pi_${++this.count}`;
+    const payment: Payment = {
+      id,
       about: p.about,
       amount: p.amount,
-      state: rule.state,
-      card,
+      state: "declined",
+      card: NO_CARD,
       refunded: 0,
       tries: [],
+      story: [`begin ${p.amount}`],
+      ...(p.customer ? { customer: p.customer } : {}),
+      ...(p.keepForLater ? { keepForLater: true } : {}),
+      ...(p.withBank ? { withBank: true } : {}),
     };
-    payment.amount = p.amount;
-    payment.card = card;
+    this.payments.set(id, payment);
+    this.ones.set(one, id);
+    return id;
+  }
+
+  async charge(
+    paymentId: string,
+    { key, cardToken }: Parameters<PaymentGateway["charge"]>[1],
+  ): Promise<PaymentState> {
+    await this.takeTime();
+    if (this.answers.has(key)) return this.state(paymentId);
+    this.answers.set(key, paymentId);
+    const payment = this.payments.get(paymentId);
+    if (!payment) throw new Error(`No payment ${paymentId}`);
+    payment.story.push(`charge ${cardToken}, is ${payment.state}${this.breaks ? ", breaks" : ""}`);
+    if (payment.isOver || payment.state === "paid" || payment.state === "working")
+      return this.state(paymentId);
+    const isBank = cardToken.startsWith("bank_");
+    if (isBank && !payment.withBank) throw new Error("Nobody can pay this from a bank account");
+    const rule = isBank ? { state: "working" as const } : (CARDS[numberOf(cardToken)] ?? { state: "paid" });
+    payment.card = cardOf(cardToken);
     payment.isBank = isBank;
     payment.state = rule.state;
     if ("because" in rule && rule.because) payment.because = rule.because;
     if (rule.state === "paid" || rule.state === "declined") this.tried(payment, rule.state === "paid");
-    this.payments.set(payment.id, payment);
-    this.answers.set(p.key, payment.id);
-    if (rule.state === "paid" && p.customer && (p.keepForLater || p.cardToken.endsWith("_keep"))) {
-      this.cards?.keep(p.customer, numberOf(p.cardToken));
-      payment.keptCard = `pm_${numberOf(p.cardToken)}`;
+    if (rule.state === "paid" && payment.customer && (payment.keepForLater || cardToken.endsWith("_keep"))) {
+      this.cards?.keep(payment.customer, numberOf(cardToken));
+      payment.keptCard = `pm_${numberOf(cardToken)}`;
     }
-    if (payment.state === "paid") this.tell({ kind: "payment", paymentId: payment.id });
-    return this.state(payment.id);
+    if (this.breaks) throw new HelperSilent("Stripe");
+    if (payment.state === "paid") this.tell({ kind: "payment", paymentId });
+    return this.state(paymentId);
   }
 
   async setAside(p: Parameters<PaymentGateway["setAside"]>[0]): Promise<PaymentState> {
@@ -126,6 +166,7 @@ export class FakePayments implements PaymentGateway {
       keptCard: p.card,
       refunded: 0,
       tries: [],
+      story: [`set aside ${p.amount}`],
     };
     if (no) this.tried(payment, false);
     this.payments.set(payment.id, payment);
@@ -136,6 +177,7 @@ export class FakePayments implements PaymentGateway {
   async take(paymentId: string): Promise<PaymentState> {
     this.answer();
     const p = this.payments.get(paymentId);
+    p?.story.push(`take, is ${p.state}`);
     if (p?.state === "set_aside") {
       p.state = "paid";
       this.tried(p, true);
@@ -146,6 +188,11 @@ export class FakePayments implements PaymentGateway {
   /** What banks keep ready now. */
   get setAsideNow(): readonly { readonly id: string; readonly amount: Cents }[] {
     return [...this.payments.values()].filter((p) => p.state === "set_aside");
+  }
+
+  async undelivered(): Promise<number> {
+    this.answer();
+    return this.lost;
   }
 
   async state(paymentId: string): Promise<PaymentState> {
@@ -164,12 +211,30 @@ export class FakePayments implements PaymentGateway {
     };
   }
 
+  /** Every payment for one thing, and what happened to it. */
+  storiesOf(about: string): readonly string[] {
+    return [...this.payments.values()]
+      .filter((p) => Object.values(p.about).includes(about))
+      .map((p) => `${p.id}: ${p.story.join("; ")}`);
+  }
+
+  /** Their bank has asked something, or thinks. */
+  waiting(): readonly string[] {
+    return [...this.payments.values()]
+      .filter((p) => !p.isOver && (p.state === "bank_asks" || p.state === "working"))
+      .map((p) => p.id);
+  }
+
   /** The customer answers the bank's question, or a slow payment gets through. */
   finish(paymentId: string, how: "paid" | "declined"): void {
     const p = this.payments.get(paymentId);
     if (!p) throw new Error(`No payment ${paymentId}`);
+    p.story.push(`finish ${how}, is ${p.state}`);
+    if (p.isOver) return;
     p.state = how;
     if (how === "declined") p.because = "ask_the_bank";
+    // Whoever tries once more has a new token from the page. Ours is the same for the same card.
+    for (const [key, id] of this.answers) if (id === paymentId) this.answers.delete(key);
     this.tried(p, how === "paid");
     this.tell({ kind: "payment", paymentId });
   }
@@ -256,9 +321,13 @@ export class FakePayments implements PaymentGateway {
   async giveUp(paymentId: string): Promise<"done" | "was_paid" | "working"> {
     this.answer();
     const p = this.payments.get(paymentId);
+    p?.story.push(`give up, is ${p.state}`);
     if (p?.state === "paid") return "was_paid";
     if (p?.state === "working") return "working";
-    if (p) p.state = "declined";
+    if (p) {
+      p.state = "declined";
+      p.isOver = true;
+    }
     return "done";
   }
 
@@ -267,6 +336,7 @@ export class FakePayments implements PaymentGateway {
     const before = this.refunds.find((x) => x.key === r.key);
     if (before) return { id: before.id, status: "sent" as const };
     const p = this.payments.get(r.paymentId);
+    p?.story.push(`refund ${r.amount}, is ${p.state}`);
     if (p?.state !== "paid") throw new Error(`Payment ${r.paymentId} cannot be refunded`);
     if (p.refunded + r.amount > p.amount)
       throw new Error("Refund is greater than what is left of the payment");
@@ -294,6 +364,10 @@ export class FakePayments implements PaymentGateway {
 
   private answer() {
     if (this.silent) throw new HelperSilent("Stripe");
+  }
+  private async takeTime() {
+    this.answer();
+    if (this.takesMs > 0) await new Promise((done) => setTimeout(done, this.takesMs));
   }
 }
 

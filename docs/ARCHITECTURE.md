@@ -164,7 +164,7 @@ the numbers (closed to hb_system)
   the review         weekly_review ──< review_step, month_note
 ```
 
-### Added while building (migrations 0009 to 0046)
+### Added while building (migrations 0009 to 0048)
 
 | Migration | What it brought |
 | --- | --- |
@@ -188,6 +188,8 @@ the numbers (closed to hb_system)
 | 0044 our mistakes | `mistake`: one row for each fault of our own programs, however often it comes, without whom it hit |
 | 0045 postage paid twice | A pickup may be mailed after all, become a pickup again and be mailed once more. The index that refused the second payment after the card was charged is gone |
 | 0046 refunds that came back | When the bank sent a refund back, and who paid it how (`refund.other_way_how`). It counts as given in `refund_within_payment` and in the numbers of the owner |
+| 0047 what is paid stands still | `checkout.paying_since` and `bank_asks`, `wholesale_bill.paying_since`: somebody pays it right now, and their bank has not answered yet. Until then nothing in it changes. `wholesale_bill.payment_try` counts how often an invoice was owed anew, and each time has one payment |
+| 0048 two bags of one stop | The first bag and the one that came instead can both be of a roast that is stopped. The index that allowed one new bag for each payment and stop refused the second |
 
 **What was promised on the day of the order stays.** `orders.city_rules` keeps how long a bag is held, when a box is late, until when a problem can be reported and how long a shop has to answer. If the city changes a number, the next order has it.
 
@@ -283,9 +285,10 @@ The same bag was ground wrong. Dana takes her money: `stripe_clearing` −19.33,
 
 1. Client sends the cart. The API groups lines by roastery and builds one draft order each.
 2. For each order: resolve acquisition and first/repeat, compute shipping and tax (`orderTax`), call `commissionFor`, then evaluate promotions.
-3. Create the `checkout` and its `orders`, and one PaymentIntent for the total.
-4. Stripe may send an event twice, and not in order ([Stripe](https://docs.stripe.com/webhooks)). The id of each event goes into `idempotency_key` in the same transaction as its work, and the state is read from Stripe, not from the order of the events.
-5. On the payment-succeeded webhook: mark the checkout paid and orders `placed` (until then they are `draft`), write ledger entries, enqueue outbox events (receipt email, roastery new-order alert).
+3. Create the `checkout` and its `orders`, and one PaymentIntent for the total. **One thing has one PaymentIntent**: it is made with a key that names the thing (`checkout:…`, `postage:…`, `bill:…`), and then confirmed once for each card that somebody tries ([Stripe](https://docs.stripe.com/payments/payment-intents)). Two windows with two cards at the same moment get the same one, and Stripe lets only one of them pay it. A payment that has ended gets a successor, never a twin.
+4. The id of the PaymentIntent is written down before a card is asked, so there is never a charge that we do not know of. `checkout.paying_since` says that the bank has not answered yet. Until then nothing in the checkout changes, and a job looks after a minute what became of it (`makeFollowPayments`).
+5. Stripe may send an event twice, and not in order ([Stripe](https://docs.stripe.com/webhooks)). An event only makes us ask how the payment stands now, and what was done already is not done again. Whether their events reach us at all is asked every hour (`makeAskForLostNews`).
+6. On the payment-succeeded webhook: mark the checkout paid and orders `placed` (until then they are `draft`), write ledger entries, enqueue outbox events (receipt email, roastery new-order alert).
 
 ### 2. Acquisition
 
@@ -417,6 +420,7 @@ Search costs nothing and takes months. The first customers come from counters, b
 - Rules in milliseconds, each on its own (`packages/core`). Money math and the pricing policy get table-driven tests, and thousands of made-up orders.
 - Use cases over HTTP, through the real API and a real PostgreSQL, with fakes only for the companies outside (`apps/stage`, `decisions/0007`). One temporary database for each test, copied from a template in a tenth of a second.
 - Who may see and change which row, and two people at once: `packages/adapters/test`.
+- Everybody at once: a crowd that throws dice lives through a month, and at the end every order is over and every cent is where it belongs (`apps/stage/test/busy.test.ts`).
 - Levels, fakes, limits and browsers: `PRINCIPLES.md`, parts 3 and 4.
 - End to end in Playwright, with fakes for Stripe, email and labels: every situation of `FLOWS.md` that has website pages. These come first, because most of the product hangs on them:
   1. Guest buys one bag for pickup.

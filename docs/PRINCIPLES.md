@@ -91,6 +91,7 @@ The usual advice is to keep browser tests [few](https://martinfowler.com/article
 | Use cases | Order of steps, who may, all or nothing | Over HTTP, through the real API and a real PostgreSQL. Only the companies outside are fakes (`apps/stage`, `decisions/0007`) | NUMBER_STAGE | Every change |
 | Adapters | SQL, constraints, who sees which row, two people at once, and what the companies send us | Vitest on a real PostgreSQL, and with their own examples | NUMBER_ADAPTERS | Every change |
 | A stranger at every door | Nobody gets in where nobody opened | Each call of the API as nobody, as another customer, as staff of another shop (`doors.test.ts`) | Every call | Every change |
+| A busy month | That orders, invoices and money still come to a right end when everybody presses at once | A crowd that throws dice: customers, shops, cafés, banks, the mail and we, against the real API and a real PostgreSQL (`busy.test.ts`) | One month on every change. More of them, and larger ones, by hand | Every change |
 | The kit | Each piece in each state, contrast, keyboard | Playwright on `/gallery` | Every piece. A test compares the page with the kit | Every change |
 | Situations | The real website, API and database, as a person sees them | Playwright, on three screens | NUMBER_E2E on each screen, for all 109 situations with website pages | Every change |
 | Outside services | That Stripe, Resend and EasyPost still behave like our fakes | Their test modes | Not yet: it needs our accounts (`NEEDS_MIKE.md`) | Every week, then |
@@ -116,6 +117,8 @@ The usual advice is to keep browser tests [few](https://martinfowler.com/article
 The last line is called mutation testing. A tool (Stryker) changes the code a little, for example `<` to `<=`, and runs the tests. On its first run 30 of 274 faults in `pricing` went unnoticed, in code with 99% coverage. One of them: a shop without a plan of its own pays the standard fee, and if the code simply took the first plan in the list instead, no test noticed. Later it found that nothing checked what points do in the books. Both are closed. The 14 that are left change nothing that anybody could see, such as which of two equal days comes first.
 
 Made-up orders found nothing wrong. 20,000 random orders, given back bag by bag: every refund added up to the cent.
+
+**The crowd found the most.** Every other test asks one question that somebody thought of. In `busy.test.ts` twelve customers, five shops, four cafés, the banks, the mail and one of us press what the API offers, at the same moment and also in the wrong moment. Then everybody goes home, a hundred days pass, and it has to be true that every order is over, every refund has arrived, no money of a shop lies around, each statement adds up, and our books say the same as Stripe's list to the cent. Its first runs found more than a dozen mistakes that all other tests had missed. The worst one: somebody pressed “Pay” in two windows while the last bag was sold to another customer, and the card was charged $83.66 for an order of $60.90. A run is repeated with its number, though not to the letter, because the database decides who comes first: `BUSY_SEED=31 BUSY_ROUNDS=60 BUSY_PEOPLE=20 BUSY_TELL=1 pnpm vitest run test/busy.test.ts` in `apps/stage`.
 
 ## 4. In a real browser: Playwright
 

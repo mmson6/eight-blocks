@@ -165,6 +165,7 @@ export function buyingRoutes(open: Open, app: App) {
       id: c.id,
       number: c.number,
       status: c.status,
+      paying: c.paying,
       today: c.today,
       firstName: w.firstName(c.name),
       email: c.email,

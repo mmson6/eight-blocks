@@ -210,11 +210,12 @@ export function postageStore(trx: Scoped): PostagePayments {
       asSystem(trx, async () => {
         const p = await trx
           .selectFrom("postage_payment")
-          .select(["id", "stripe_payment_intent_id"])
+          .select(["id", "stripe_payment_intent_id as paymentId", "created_at as since"])
           .where("order_id", "=", orderId)
           .where("status", "=", "open")
+          .orderBy("created_at", "desc")
           .executeTakeFirst();
-        return p ? { id: p.id, paymentId: p.stripe_payment_intent_id } : null;
+        return p ?? null;
       }),
 
     setPayment: (id, paymentId) =>

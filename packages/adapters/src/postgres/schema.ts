@@ -352,6 +352,8 @@ export interface CheckoutTable {
   declines: Generated<number>;
   forgotten_at: Date | null;
   points_held: Generated<number>;
+  paying_since: Date | null;
+  bank_asks: Generated<boolean>;
 }
 
 export interface ClosureTable {
@@ -2438,6 +2440,7 @@ export interface WholesaleBillTable {
   reminded_at: Date | null;
   reminders: Generated<number>;
   created_at: Date;
+  paying_since: Date | null;
 }
 
 export interface WholesaleBillPartTable {

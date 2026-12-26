@@ -17,6 +17,7 @@ export async function onlyTheirs(tx: Tx, userId: string): Promise<Company[]> {
  * which somebody of the company gets in again.
  */
 export async function leaveCompanies(tx: Tx, userId: string, at: Date): Promise<void> {
+  await tx.wholesale.holdAll({ userId });
   for (const company of await onlyTheirs(tx, userId)) {
     for (const r of await tx.wholesale.regulars({ companyId: company.id }))
       await tx.wholesale.saveRegular(r.id, { status: "stopped", pausedUntil: null, stoppedAt: at });
@@ -40,6 +41,7 @@ export async function leaveCompanies(tx: Tx, userId: string, at: Date): Promise<
  * delivery that does not come. What is placed still goes out, and open invoices stay open.
  */
 export async function closeBusinesses(tx: Tx, shopId: string, now: Date): Promise<void> {
+  await tx.wholesale.holdAll({ shopId });
   for (const account of await tx.wholesale.accounts({ shopId })) {
     if (account.status === "asked") await declineAccount(tx, account, null, now);
     if (account.status === "open") await closeAccount(tx, account, now);

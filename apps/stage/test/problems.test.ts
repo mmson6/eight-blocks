@@ -1,6 +1,7 @@
 import {
   answerChoice,
   chooseAfterStop,
+  fromShelf,
   getMyStop,
   getOrder,
   getPayments,
@@ -15,6 +16,7 @@ import {
   sendPhoto,
   wasItAllRight,
 } from "@hereabouts/contracts";
+import { sql } from "kysely";
 import { afterEach, beforeEach, describe, expect, it } from "vitest";
 import { adminUrl, type Browser, type StageForTest, startStage } from "./harness";
 
@@ -380,6 +382,41 @@ describe.skipIf(!adminUrl)("a problem", () => {
     for (const c of all) {
       expect(await stage.mailsTo(c.email)).not.toContain("do_not_drink");
       expect((await page(c.browser, c.number)).refunds).toHaveLength(1);
+    }
+  });
+
+  it("a wrong bag, and the one that came instead, are both of a roast that is stopped: each gets a new one", async () => {
+    const c = await stage.customer();
+    const { number } = await stage.given.order({ email: c.email, lines: [{ coffee: GUJI }] });
+    await stage.given.until({ number, status: "handed_over" });
+    await report(c.browser, number, "missing_bag", { wants: "new_bag" });
+    const instead = (await page(c.browser, number)).newBags[0]?.number ?? "";
+    const jamie = await stage.team("jamie");
+    // One of the same roast stands on the shelf.
+    await stage.world.run(sql`
+      update product_variant v set ready_quantity = 2, ready_roasted_on = '2027-04-20' from product p
+      where p.id = v.product_id and p.slug = 'ethiopia-guji-hambela' and v.size_label = '12 oz'`);
+    await jamie.call(fromShelf, { params: { shop: "blue-door", number: instead } });
+    const { stopId, people } = await stage.given.stopBatch({
+      shop: "blue-door",
+      coffee: "ethiopia-guji-hambela",
+      roastedOn: "2027-04-20",
+      kind: "quality",
+      message: "It came out too dark, and yours may be from it.",
+    });
+    // One letter for each order.
+    expect(people).toBe(2);
+    for (const n of [number, instead]) {
+      const { got } = await c.browser.call(chooseAfterStop, {
+        params: { number: n, id: stopId },
+        body: { option: "new_bag" },
+      });
+      expect(got).toBe("new_bag");
+      const twice = await c.browser.ask(chooseAfterStop, {
+        params: { number: n, id: stopId },
+        body: { option: "new_bag" },
+      });
+      expect(twice.code).toBe("too_late");
     }
   });
 
