@@ -19,6 +19,7 @@
     "places": "pnpm --filter @hereabouts/adapters run places",
     "ten-sums": "pnpm --filter @hereabouts/adapters run ten-sums",
     "release": "node scripts/release.mjs",
+    "rename": "node scripts/rename.mjs",
     "load": "node scripts/load.mjs",
     "openapi": "pnpm --filter @hereabouts/api run openapi",
     "api:check": "node scripts/check-api-changes.mjs",
