@@ -193,17 +193,22 @@ export async function gatherCafes(
 
   async function payBills(b: Buyer): Promise<void> {
     const params = { company: b.company };
-    const [boss, second] = b.people;
+    let [boss, second] = b.people;
     if (!boss) return;
-    const list = await ask(boss, listBusinessBills, { params });
+    let list = await ask(boss, listBusinessBills, { params });
+    if (!isFine(list) && second) {
+      [boss, second] = [second, undefined];
+      list = await ask(boss, listBusinessBills, { params });
+    }
     if (!isFine(list)) return;
+    const first = boss;
     for (const bill of list.body.bills.filter((x) => x.status === "open" || x.status === "due")) {
       if (!dice.chance(0.25)) continue;
       const at = { ...params, number: bill.number };
-      const page = await ask(boss, getBusinessBill, { params: at });
+      const page = await ask(first, getBusinessBill, { params: at });
       if (!isFine(page) || page.body.totalCents === 0) continue;
       if (!page.body.payHere) {
-        if (page.body.status === "due") await ask(boss, saidBillSent, { params: at });
+        if (page.body.status === "due") await ask(first, saidBillSent, { params: at });
         continue;
       }
       const { totalCents } = page.body;
@@ -216,7 +221,7 @@ export async function gatherCafes(
         ? `bank_${n}`
         : dice.of(`card_4242424242${n}`, "card_4000002500003155", "card_4000000000009995");
       await Promise.all([
-        press(boss, token),
+        press(first, token),
         ...(second && dice.chance(0.4) ? [press(second, `card_5555555555${n}`)] : []),
       ]);
     }
@@ -428,13 +433,14 @@ export async function gatherCafes(
     },
     /** Nobody orders any more. */
     async leave(): Promise<void> {
-      for (const { company, people } of buyers) {
-        const [browser] = people;
-        const page = browser && (await ask(browser, listBusinessRegulars, { params: { company } }));
-        if (!page || !isFine(page)) continue;
-        for (const r of page.body.regular)
-          await ask(browser, setBusinessRegular, { params: { company, id: r.id }, body: { to: "stop" } });
-      }
+      // Somebody of them may not work there any more.
+      for (const { company, people } of buyers)
+        for (const browser of people) {
+          const page = await ask(browser, listBusinessRegulars, { params: { company } });
+          if (!isFine(page)) continue;
+          for (const r of page.body.regular)
+            await ask(browser, setBusinessRegular, { params: { company, id: r.id }, body: { to: "stop" } });
+        }
     },
   };
 }
