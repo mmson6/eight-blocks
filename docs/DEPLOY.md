@@ -86,7 +86,7 @@ The commands say `staging`. For the real site take the names without it (`releas
    grant hb_auth to hb_api with inherit true;
    ```
 
-   `DATABASE_URL` is the same address with `hb_api` and this password. A test runs exactly these lines (`packages/adapters/test/host.test.ts`).
+   `DATABASE_URL` is the same address with `hb_api` and this password. Not the one with `-pooler`: our programs keep their own connections and tell each how long a question may take, which a pooler does not pass on. A test runs exactly these lines (`packages/adapters/test/host.test.ts`).
 
 ### 3.2 The files
 

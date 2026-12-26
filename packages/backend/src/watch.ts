@@ -1,12 +1,15 @@
-import { type Database, isDatabaseAway, US, withActor, withLook } from "@hereabouts/adapters";
+import { type Database, isDatabaseAway, makeTx, US, withActor, withLook } from "@hereabouts/adapters";
 import {
   BROWSERS_BEFORE_WE_HEAR,
   type Clock,
   HelperSilent,
+  MAIL_HEALTH_DAYS,
   MISTAKES_THAT_RING,
   type Mistake,
   type makeOurMistakes,
+  type Secrets,
   saidBy,
+  tooManyCameBack,
 } from "@hereabouts/core";
 import { sql } from "kysely";
 import type { JobSpec } from "./worker";
@@ -28,7 +31,7 @@ const SILENCES = 3;
 const EMAIL_MINUTES = 15;
 
 /** A company did not answer, and that is why something stopped. */
-const silenceIn = (error: unknown): HelperSilent | null => {
+export const silenceIn = (error: unknown): HelperSilent | null => {
   const why = error instanceof HelperSilent ? error : error instanceof Error ? error.cause : null;
   return why instanceof HelperSilent ? why : null;
 };
@@ -39,9 +42,20 @@ export const makeNoteSilence =
   async (error: unknown): Promise<void> => {
     const silent = silenceIn(error);
     if (!silent) return;
+    const at = clock.now();
     try {
+      if (silent.until) {
+        // It works, and our plan is used up. That is not silence, and we hear of it once a day.
+        const { helper, until } = silent;
+        const day = at.toISOString().slice(0, 10);
+        await tellOnce(database, at, {
+          key: `plan_used_up:${helper}:${day}`,
+          about: { what: "plan_used_up", helper, until: until.toISOString() },
+        });
+        return;
+      }
       await withActor(database, system, (trx) =>
-        trx.insertInto("trouble").values({ what: silent.helper, at: clock.now() }).execute(),
+        trx.insertInto("trouble").values({ what: silent.helper, at }).execute(),
       );
     } catch {
       // The database is ill, too. Then the site does not answer from outside, and that alarm rings.
@@ -78,7 +92,23 @@ interface Trouble {
   readonly about: Readonly<Record<string, string>>;
 }
 
-export function makeWatch({ database, clock }: WatchDeps) {
+/** One alarm for one key, however often it is found. True: this was the first time. */
+const tellOnce = (database: Database, now: Date, { key, about }: Trouble): Promise<boolean> =>
+  withActor(database, system, async (trx) => {
+    const first = await trx
+      .insertInto("idempotency_key")
+      .values({ key, actor: "system", request_hash: "", created_at: now })
+      .onConflict((c) => c.doNothing())
+      .executeTakeFirst();
+    if (first.numInsertedOrUpdatedRows !== 1n) return false;
+    await trx
+      .insertInto("outbox")
+      .values({ kind: "alarm", payload: JSON.stringify({ about }), available_at: now, created_at: now })
+      .execute();
+    return true;
+  });
+
+export function makeWatch({ database, clock, secrets }: WatchDeps & { readonly secrets: Secrets }) {
   const at = () => clock.now();
   const hour = (d: Date) => d.toISOString().slice(0, 13);
 
@@ -185,6 +215,23 @@ export function makeWatch({ database, clock }: WatchDeps) {
     ];
   }
 
+  /** Resend stops an account that writes to many addresses that do not exist, and then nobody gets a receipt or a code. */
+  async function letters(now: Date): Promise<Trouble[]> {
+    const health = await withLook(database, system, (trx) =>
+      makeTx(trx, system, clock, secrets).telling.howMailGoes(
+        new Date(now.getTime() - MAIL_HEALTH_DAYS * 24 * 60 * MINUTE),
+      ),
+    );
+    return tooManyCameBack(health)
+      ? [
+          {
+            key: `mail_comes_back:${now.toISOString().slice(0, 10)}`,
+            about: { what: "mail_comes_back", sent: String(health.sent), bounced: String(health.bounced) },
+          },
+        ]
+      : [];
+  }
+
   return async (jobs: readonly JobSpec[]): Promise<number> => {
     const now = at();
     const found = [
@@ -192,28 +239,10 @@ export function makeWatch({ database, clock }: WatchDeps) {
       ...(await queue(now)),
       ...(await silences(now)),
       ...(await mistakes(now)),
+      ...(await letters(now)),
     ];
     let told = 0;
-    for (const t of found) {
-      told += await withActor(database, system, async (trx) => {
-        const first = await trx
-          .insertInto("idempotency_key")
-          .values({ key: t.key, actor: "system", request_hash: "", created_at: now })
-          .onConflict((c) => c.doNothing())
-          .executeTakeFirst();
-        if (first.numInsertedOrUpdatedRows !== 1n) return 0;
-        await trx
-          .insertInto("outbox")
-          .values({
-            kind: "alarm",
-            payload: JSON.stringify({ about: t.about }),
-            available_at: now,
-            created_at: now,
-          })
-          .execute();
-        return 1;
-      });
-    }
+    for (const t of found) told += (await tellOnce(database, now, t)) ? 1 : 0;
     return told;
   };
 }

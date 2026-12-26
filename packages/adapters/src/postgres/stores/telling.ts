@@ -197,6 +197,17 @@ export function tellingStore(trx: Scoped, now: () => Date): Telling {
         return row?.recipient ? { to: row.recipient, template: row.template, orderId: row.order_id } : null;
       }),
 
+    howMailGoes: (since) =>
+      asSystem(trx, async () => {
+        const row = await trx
+          .selectFrom("message_sent")
+          .select((e) => [e.fn.countAll<number>().as("sent"), e.fn.count<number>("bounced_at").as("bounced")])
+          .where("channel", "=", "email")
+          .where("created_at", ">", since)
+          .executeTakeFirst();
+        return { sent: Number(row?.sent ?? 0), bounced: Number(row?.bounced ?? 0) };
+      }),
+
     waitIsOver: (ids, at) =>
       asSystem(trx, async () => {
         if (ids.length === 0) return;

@@ -4,6 +4,21 @@ import { SYSTEM } from "../../shared/who";
 import { maskEmail } from "../asks";
 import type { TellingDeps } from "./once-a-day";
 
+export interface MailHealth {
+  readonly sent: number;
+  /** How many of them did not arrive. */
+  readonly bounced: number;
+}
+/** So many days we look back. */
+export const MAIL_HEALTH_DAYS = 7;
+/** A handful can always be wrong. */
+const A_HANDFUL = 3;
+/** Resend stops an account above 4%, and then nobody gets a receipt or a code to sign in. We stop what can wait at half of it. */
+const TOO_MANY = 0.02;
+
+export const tooManyCameBack = ({ sent, bounced }: MailHealth): boolean =>
+  bounced >= A_HANDFUL && bounced > sent * TOO_MANY;
+
 /**
  * An email of ours did not arrive: the note stands at the order, so somebody can say it at the counter (Web 7.8, 10.3).
  * Whoever calls it spam gets nothing any more that they could switch off themselves. News about an order still go out.

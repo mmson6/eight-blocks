@@ -165,6 +165,8 @@ export function shopNewsStore(trx: Scoped): ShopNews {
           left join roastery r on r.id = l.roastery_id
           where l.market_id = ${marketId}::uuid and l.status in ('public_info', 'roastery_confirmed')
             and l.contact_email is not null and (r.id is null or r.status = 'page_only')
+            and not exists (select 1 from message_sent m
+                            where m.bounced_at is not null and lower(m.recipient) = lower(l.contact_email::text))
             and exists (select 1 from listing_event e where e.listing_id = l.id and e.kind = 'view'
                         and e.occurred_at >= ${atLocal(from, 0, zone)} and e.occurred_at < ${atLocal(until, 0, zone)})
           order by l.created_at`.execute(trx);

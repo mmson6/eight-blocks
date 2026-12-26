@@ -84,7 +84,21 @@ A port is an interface in `core` for something outside of it. Every one has a fa
 
 Two more come when they are needed: text messages, once our registration is through, and tax at the customer's town, once we file ourselves.
 
-**When a company does not answer**, its adapter throws `HelperSilent`, and `FLOWS.md`, part 6, says what people see. Nothing of ours is written before the call and nothing is lost after it: the row stands first (`refund` waiting, `shipment` buying), then we call with the id of the row as the key, then we write the answer. The outbox tries again after 1, 5, 30 minutes and so on, and rings after the last time.
+**When a company does not answer**, its adapter throws `HelperSilent`, and `FLOWS.md`, part 6, says what people see. Nothing of ours is written before the call and nothing is lost after it: the row stands first (`refund` waiting, `shipment` buying), then we call with the id of the row as the key, then we write the answer. The outbox tries again after 1, 5, 30 minutes and so on, and rings after the last time. If it answers that we ask too fast, we wait the second that it names and go on. If it says that our plan is used up (`HelperSilent.until`), that is no try: it is asked every quarter of an hour, and one of us hears.
+
+**When the database does not answer.** It starts again now and then, and a line can break. `packages/adapters/src/postgres/pool.ts` holds what follows from that:
+
+| What waits | At most | Then |
+| --- | --- | --- |
+| For a connection | 5 s | `isDatabaseAway`: the API answers 503, and the website shows “Hereabouts is not working right now” (11.6). It is no mistake of ours, so it stands on no list. The monitor outside rings about `/readyz` |
+| One question of a page, with the time that it waits for rows of somebody else | 15 s | It is stopped, and it is a mistake of ours (10.30) |
+| One question of a job | 5 minutes | The same |
+| A transaction in which nothing happens | 1 minute | The database ends it, so nobody waits for its rows |
+| The website for the API | 20 s | The page 11.6 |
+| A button for the website | 75 s | “We cannot reach our server.” The next press has the same key, so nothing happens twice |
+| A migration for a table that is in use | 3 s, twenty times | It lets the others through and tries again. After the last time the release stops, and the old one goes on |
+
+A connection that breaks in the middle of a change fails that one call, and everything it had written is undone. `apps/stage/test/database-away.test.ts` cuts the line to see it.
 
 Database tests read `DATABASE_URL`, create a temporary database each, and skip when it is not set.
 

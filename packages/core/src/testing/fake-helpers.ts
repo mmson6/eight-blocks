@@ -25,10 +25,13 @@ export interface SentEmail extends Email {
 /** Every email that went out, in order. */
 export class FakeMailbox implements EmailSender {
   silent = false;
+  /** What our plan allows is used up until then. */
+  usedUpUntil: Date | null = null;
   readonly sent: SentEmail[] = [];
 
   async send(email: Email, key: string) {
     if (this.silent) throw new HelperSilent("Resend");
+    if (this.usedUpUntil) throw new HelperSilent("Resend", { until: this.usedUpUntil });
     const before = this.sent.find((e) => e.key === key);
     if (before) return { id: before.id };
     const id = `mail_${this.sent.length + 1}`;

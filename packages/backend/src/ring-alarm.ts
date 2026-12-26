@@ -256,6 +256,18 @@ const ALARMS: Readonly<Record<string, WordsFor>> = {
     path: "",
     how: "daytime",
   }),
+  plan_used_up: (_trx, about) => ({
+    title: `Our plan at ${about.helper ?? "a company"} is used up`,
+    text: "Nothing goes out for the rest of the day there: no receipt, no code to sign in. Take the next plan, and what waits goes out within a quarter of an hour.",
+    path: "/switches",
+    how: "daytime",
+  }),
+  mail_comes_back: (_trx, about) => ({
+    title: "Too many emails come back",
+    text: `${about.bounced} of ${about.sent} in a week. From 4% on Resend stops all of our emails, the codes to sign in too. The monthly reports to roasteries wait until it is better. Take the addresses that do not work out of the directory.`,
+    path: "/listings",
+    how: "daytime",
+  }),
   stuck: (_trx, about) => ({
     title: "A message is stuck",
     text: `Number ${about.id} (${about.kind}). We tried six times in 15 hours.`,

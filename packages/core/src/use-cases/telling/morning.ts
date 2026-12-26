@@ -9,6 +9,7 @@ import { addDays, type PlainDate } from "../../shared/plain-date";
 import { canBeBought, forLists, isLastRoastOf, type MenuCoffee, nextRoastOf } from "../menu";
 import { hearsNews, type NewsRecord, stopCounts } from "../shop/news";
 import type { Tx } from "../tx";
+import type { MailHealth } from "./came-back";
 import { onceADay, type TellingDeps } from "./once-a-day";
 
 // Eight o'clock in the morning: roasts of the roasters somebody follows, a coffee they waited for, a new roaster, and
@@ -92,6 +93,8 @@ export interface Telling {
     ref: string,
     at: Date,
   ): Promise<{ readonly to: string; readonly template: string; readonly orderId: string | null } | null>;
+  /** Emails since then, and how many of them did not arrive. */
+  howMailGoes(since: Date): Promise<MailHealth>;
   /** They got the one email they had asked for. */
   waitIsOver(ids: readonly string[], at: Date): Promise<void>;
 }

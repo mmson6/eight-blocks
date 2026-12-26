@@ -3,6 +3,7 @@ import { NOTICE_DAYS } from "../../pricing/fee-change";
 import { atLocal, localTime } from "../../shared/local-time";
 import { addDays, addMonths, daysBetween, type PlainDate, plainDate, weekday } from "../../shared/plain-date";
 import { SYSTEM } from "../../shared/who";
+import { MAIL_HEALTH_DAYS, tooManyCameBack } from "./came-back";
 import { onceADay, type TellingDeps } from "./once-a-day";
 
 // What shops hear by itself besides their orders: one email a day instead of one for each order, a set-up that stopped
@@ -180,20 +181,28 @@ async function tellAboutForms(
   return shops.length;
 }
 
-/** The 1st of the month: "37 people looked at your page in March" (Web 5.14). Nobody hears about a zero. */
+/** These addresses stood on websites, and some are old. So a few each morning, and somebody can stop before too many come back. */
+export const REPORTS_A_DAY = 20;
+/** After the middle of the month nobody wants to read about the last one. */
+const REPORTS_UNTIL = 15;
+
+/** From the 1st of the month on: "37 people looked at your page in March" (Web 5.14). Nobody hears about a zero. */
 export function makeTellListings(deps: TellingDeps) {
   return (): Promise<number> =>
-    onceADay(deps, "listings", { from: 8, until: 14 }, async ({ tx, marketId, day }) => {
-      if (!day.endsWith("-01")) return 0;
-      const from = addMonths(day, -1);
-      const listings = await tx.shopNews.lookedAt(marketId, from, day);
-      for (const listingId of listings) {
-        await tx.outbox.add({
-          kind: "email",
-          email: "how_many_looked",
-          about: { listingId, month: from.slice(0, 7) },
-        });
+    onceADay(deps, "listings", { from: 8, until: 14 }, async ({ tx, marketId, day, now }) => {
+      if (Number(day.slice(8)) > REPORTS_UNTIL) return 0;
+      const weekAgo = new Date(now.getTime() - MAIL_HEALTH_DAYS * 86_400_000);
+      if (tooManyCameBack(await tx.telling.howMailGoes(weekAgo))) return 0;
+      const first = plainDate(`${day.slice(0, 7)}-01`);
+      const from = addMonths(first, -1);
+      const month = from.slice(0, 7);
+      let sent = 0;
+      for (const listingId of await tx.shopNews.lookedAt(marketId, from, first)) {
+        if (sent === REPORTS_A_DAY) break;
+        if (!(await tx.once(`how_many_looked:${listingId}:${month}`))) continue;
+        await tx.outbox.add({ kind: "email", email: "how_many_looked", about: { listingId, month } });
+        sent += 1;
       }
-      return listings.length;
+      return sent;
     });
 }

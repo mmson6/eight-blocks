@@ -1,5 +1,6 @@
 import { inTrace, newTrace } from "@hereabouts/adapters";
 import type { App } from "./container";
+import { silenceIn } from "./watch";
 
 export interface JobSpec {
   readonly name: string;
@@ -216,6 +217,13 @@ export function makeWorker(app: App, log: WorkerLog): Worker {
         } catch (error) {
           log.error(`message ${message.id} (${message.kind})`, error, trace);
           await app.noteSilence(error);
+          // Our plan there is used up. That is no try, so nothing gets stuck, and somebody may take a larger plan any minute.
+          const until = silenceIn(error)?.until;
+          if (until) {
+            const soon = clock.now().getTime() + 15 * 60_000;
+            await outboxQueue.later(message.id, new Date(Math.min(until.getTime(), soon)));
+            continue;
+          }
           await app.noteMistake({ side: "worker", place: placeOf(message), trace }, error);
           const text = error instanceof Error ? error.message : String(error);
           const next = await outboxQueue.failed(message, text, clock.now());
