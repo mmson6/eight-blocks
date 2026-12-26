@@ -4,7 +4,7 @@ import { type EmailTopic, setEmailTopic } from "@hereabouts/contracts";
 import { Toggle } from "@hereabouts/ui";
 import { useState } from "react";
 import { askApi } from "../browser/api";
-import { useCall, Wrong } from "../browser/use-call";
+import { useAtOnce, Wrong } from "../browser/use-call";
 
 const TOPICS: readonly (readonly [EmailTopic, title: string, sub: string])[] = [
   [
@@ -20,17 +20,16 @@ const TOPICS: readonly (readonly [EmailTopic, title: string, sub: string])[] = [
 /** Each switch counts at once (Web 4.5). */
 export function EmailTopics({ topics }: { readonly topics: Readonly<Record<EmailTopic, boolean>> }) {
   const [on, setOn] = useState(topics);
-  const { wrong, run } = useCall();
+  const { wrong, save } = useAtOnce();
   const turn = (topic: EmailTopic, to: boolean) => {
-    setOn({ ...on, [topic]: to });
-    void run(async () => {
-      try {
+    const show = (is: boolean) => setOn((now) => ({ ...now, [topic]: is }));
+    show(to);
+    save(
+      async () => {
         await askApi(setEmailTopic, { params: { topic }, body: { on: to } });
-      } catch (error) {
-        setOn((now) => ({ ...now, [topic]: !to }));
-        throw error;
-      }
-    });
+      },
+      () => show(!to),
+    );
   };
   return (
     <div className="stack lined-toggles">

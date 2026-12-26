@@ -150,7 +150,7 @@ the numbers (closed to hb_system)
   the review         weekly_review ──< review_step, month_note
 ```
 
-### Added while building (migrations 0009 to 0042)
+### Added while building (migrations 0009 to 0043)
 
 | Migration | What it brought |
 | --- | --- |
@@ -170,6 +170,7 @@ the numbers (closed to hb_system)
 | 0040 an invite stays | `staff_invite.taken_back_at`: an invite that was taken back still counts for the limit of a day, and its link says that it has ended |
 | 0041 the owner of the tables | The login that owns the tables may work as `hb_system`, also where it is no superuser |
 | 0042 two tables less | `outbound_click_daily` and `wholesale_invoice`, which nothing ever filled |
+| 0043 did it go out | `wholesale_order.asked_out_at`: the shop was asked once whether a promised delivery went out, and from then on that turn holds up no other |
 
 **What was promised on the day of the order stays.** `orders.city_rules` keeps how long a bag is held, when a box is late, until when a problem can be reported and how long a shop has to answer. If the city changes a number, the next order has it.
 

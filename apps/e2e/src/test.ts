@@ -33,9 +33,9 @@ export class Given {
     const reset = await fetch(`${this.api}/test/reset?empty=1`, { method: "POST" });
     if (!reset.ok) throw new Error(await reset.text());
   }
-  /** From now on the API behind the website does not answer, or does again. */
-  async down(on: boolean): Promise<void> {
-    await fetch(`${this.api}/test/down`, { method: "POST", body: JSON.stringify({ on }) });
+  /** From now on the API behind the website does not answer, or does again. `broken`: it answers, with a mistake of ours. */
+  async down(on: boolean, broken = false): Promise<void> {
+    await fetch(`${this.api}/test/down`, { method: "POST", body: JSON.stringify({ on, broken }) });
   }
   clock(o: { to?: string; minutes?: number; days?: number }) {
     return this.ask("clock", o);

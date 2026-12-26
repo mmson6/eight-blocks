@@ -148,8 +148,15 @@ test("which emails, which roasters", { tag: "@s33" }, async ({ page, given, stan
   await page.goto("/account/emails");
   const openings = page.getByRole("switch", { name: "Openings near you" });
   await expect(openings).not.toBeChecked();
+  // On a slow line the second switch is pressed while the first is still on its way. Both count.
+  await page.route("**/v1/shop/me/emails/*", async (route) => {
+    await new Promise((later) => setTimeout(later, 400));
+    await route.continue();
+  });
+  const saved = page.waitForResponse((r) => r.url().endsWith("/emails/roast_days"));
   await openings.click();
   await page.getByRole("switch", { name: "Roast days" }).click();
+  await saved;
   await page.reload();
   await expect(openings).toBeChecked();
   await expect(page.getByRole("switch", { name: "Roast days" })).not.toBeChecked();

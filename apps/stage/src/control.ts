@@ -31,8 +31,8 @@ const paperLabel = (name: string): string =>
  */
 export async function startControl(options: StageOptions & { readonly port: number }) {
   let stage: Stage = await openStage(options);
-  /** Nobody behind the website answers. */
-  let down = false;
+  /** Nobody behind the website answers (503), or every answer is a mistake of ours (500). */
+  let down: 500 | 503 | null = null;
   const closing = new Set<Promise<void>>();
   /** Which calls of the API somebody used since this process started, for the list of all calls. */
   const called = new Set<string>();
@@ -45,7 +45,7 @@ export async function startControl(options: StageOptions & { readonly port: numb
   async function startAgain(empty = false): Promise<Stage> {
     const old = stage;
     noteMails();
-    down = false;
+    down = null;
     stage = await openStage({ ...options, empty });
     const done = old.close().finally(() => closing.delete(done));
     closing.add(done);
@@ -97,7 +97,8 @@ export async function startControl(options: StageOptions & { readonly port: numb
     }
     if (await demoPage(stage, request, response, url, startAgain)) return;
     if (url.pathname === "/test/down") {
-      down = (await read(request)).on === true;
+      const { on, broken } = await read(request);
+      down = on !== true ? null : broken === true ? 500 : 503;
       return send(response, 200, {});
     }
     if (url.pathname === "/test/used") {
@@ -143,7 +144,7 @@ export async function startControl(options: StageOptions & { readonly port: numb
       response.end(open ? file.bytes : undefined);
       return;
     }
-    if (down) return send(response, 503, {});
+    if (down) return send(response, down, {});
     const before = stage;
     response.on("finish", () => {
       // What a request has put in line happens at once, as if the worker stood right behind it.

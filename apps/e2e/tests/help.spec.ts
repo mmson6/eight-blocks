@@ -136,3 +136,16 @@ test("nothing behind the website answers", { tag: ["@s41", "@s100"] }, async ({ 
   await page.getByRole("button", { name: "Try again" }).click();
   await expect(page.getByRole("heading", { level: 1, name: "Help" })).toBeVisible();
 });
+
+test("a mistake of ours, and the page that loads again", { tag: "@s41" }, async ({ page, given }) => {
+  await given.down(true, true);
+  await page.goto("/help");
+  await expect(page.getByRole("heading", { name: "This did not load." })).toBeVisible();
+  await expect(page.getByText("Your bag and your orders are safe.")).toBeVisible();
+  // Still broken: the same page, and nothing that looks like an answer.
+  await page.getByRole("button", { name: "Try again" }).click();
+  await expect(page.getByRole("heading", { name: "This did not load." })).toBeVisible();
+  await given.down(false);
+  await page.getByRole("button", { name: "Try again" }).click();
+  await expect(page.getByRole("heading", { level: 1, name: "Help" })).toBeVisible();
+});

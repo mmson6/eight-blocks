@@ -4,7 +4,7 @@ import { type AlertTopic, type AnswerOf, type getTeam, setAlerts } from "@hereab
 import { Rule, Stack, Toggle } from "@hereabouts/ui";
 import { Fragment, useState } from "react";
 import { askApi } from "../browser/api";
-import { useCall, Wrong } from "../browser/use-call";
+import { useAtOnce, Wrong } from "../browser/use-call";
 
 export interface AlertChoice {
   readonly topic: AlertTopic;
@@ -23,22 +23,24 @@ export function AlertToggles({
   readonly choices: readonly AlertChoice[];
 }) {
   const [alerts, setAll] = useState(first);
-  const { wrong, run } = useCall();
+  const { wrong, save } = useAtOnce();
   const change = (topic: AlertTopic, on: boolean) => {
-    const before = alerts;
-    const next = { ...alerts, [topic]: on };
     // One email for each order, or one a day: never both.
-    if (on && topic === "new_order_each") next.new_orders_daily = false;
-    if (on && topic === "new_orders_daily") next.new_order_each = false;
-    setAll(next);
-    void run(async () => {
-      try {
+    const other =
+      topic === "new_order_each"
+        ? "new_orders_daily"
+        : topic === "new_orders_daily"
+          ? "new_order_each"
+          : null;
+    const both = on && other ? { [topic]: true, [other]: false } : { [topic]: on };
+    const before = Object.fromEntries(Object.keys(both).map((t) => [t, alerts[t as AlertTopic] ?? false]));
+    setAll((now) => ({ ...now, ...both }));
+    save(
+      async () => {
         await askApi(setAlerts, { params: { shop }, body: { alerts: { [topic]: on } } });
-      } catch (error) {
-        setAll(before);
-        throw error;
-      }
-    });
+      },
+      () => setAll((now) => ({ ...now, ...before })),
+    );
   };
   return (
     <>

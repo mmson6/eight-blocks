@@ -37,7 +37,8 @@ Whoever does this needs an hour for the accounts, two for staging, and one more 
 | A monitor outside, [UptimeRobot](https://uptimerobot.com/pricing/) | $0 | Looks every 5 minutes, also for a business. Every minute costs $13 |
 | Alarms on your phone, [ntfy](https://ntfy.sh/) | $6 | With a name that nobody else can use |
 | Staging | $4 to $11 | Its database can stay on Neon's free plan: 100 hours of a whole computer a month, 400 of the smallest. That is 16 days without a break, so its worker stops while nobody tests (`fly scale count worker=0 --app hereabouts-api-staging`) |
-| **Together** | **about $40, later $60** | Without Stripe's fees, which come out of each payment |
+| The ground of the map, [Stadia Maps](https://stadiamaps.com/pricing/) | $0, then $20 | Its free plan is not for businesses. Until the opening the map can show a quiet pattern |
+| **Together** | **about $40, at the opening $60, later $80** | Without Stripe's fees, which come out of each payment |
 
 ## 2. Accounts and keys
 

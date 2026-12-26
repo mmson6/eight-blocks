@@ -3,14 +3,11 @@
 import { Button, ButtonLink, P, Stack, ToolTitle } from "@hereabouts/ui";
 import { DOWN } from "../src/down";
 
-/** Our mistake: one page, or everything (Web 11.6). We get an alarm, the visitor gets a way on. */
-export default function ErrorPage({
-  error,
-  reset,
-}: {
-  readonly error: Error & { readonly digest?: string };
-  readonly reset: () => void;
-}) {
+/**
+ * Our mistake: one page, or everything (Web 11.6). We get an alarm, the visitor gets a way on. "Try again" loads the whole
+ * page: what Next offers for it (`reset`) shows the answer that failed once more, without asking again.
+ */
+export default function ErrorPage({ error }: { readonly error: Error & { readonly digest?: string } }) {
   if (error.digest === DOWN) return <WeAreDown />;
   return (
     <>
@@ -28,7 +25,7 @@ export default function ErrorPage({
               That is our mistake, and we already know about it. Your bag and your orders are safe.
             </P>
           </Stack>
-          <Button full onClick={reset}>
+          <Button full onClick={loadAgain}>
             Try again
           </Button>
           <ButtonLink to="/" look="second" full>
@@ -39,6 +36,8 @@ export default function ErrorPage({
     </>
   );
 }
+
+const loadAgain = () => window.location.reload();
 
 /** The address of this page stays, so "Try again" asks for the same one. */
 function WeAreDown() {
@@ -51,7 +50,7 @@ function WeAreDown() {
         roaster your receipt email.
       </P>
       <div>
-        <Button look="second" onClick={() => window.location.reload()}>
+        <Button look="second" onClick={loadAgain}>
           Try again
         </Button>
       </div>

@@ -6,7 +6,7 @@ import * as w from "@hereabouts/words";
 import { useRouter } from "next/navigation";
 import { useState } from "react";
 import { askApi } from "../browser/api";
-import { useCall, Wrong } from "../browser/use-call";
+import { useAtOnce, useCall, Wrong } from "../browser/use-call";
 import { bpsOf, centsOf, inField, percentInField, poundsOf } from "./typed";
 
 /** "2.6% + 15¢" in one field, because that is how a bill writes it. */
@@ -235,7 +235,7 @@ export function LetUsLook({
 }) {
   const router = useRouter();
   const [on, setOn] = useState(until !== null);
-  const { wrong, run } = useCall();
+  const { wrong, save } = useAtOnce();
   return (
     <>
       <Toggle
@@ -248,15 +248,13 @@ export function LetUsLook({
         on={on}
         onChange={(yes) => {
           setOn(yes);
-          void run(async () => {
-            try {
+          save(
+            async () => {
               await askApi(letUsLook, { params: { shop }, body: { yes } });
               router.refresh();
-            } catch (error) {
-              setOn(!yes);
-              throw error;
-            }
-          });
+            },
+            () => setOn(!yes),
+          );
         }}
       />
       <Wrong>{wrong}</Wrong>

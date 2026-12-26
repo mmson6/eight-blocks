@@ -87,8 +87,10 @@ test("everybody has their own alerts, and nobody but an owner the team", async (
   await expect(each).not.toBeChecked();
   await each.click();
   await expect(each).toBeChecked();
+  const saved = page.waitForResponse((r) => r.request().postData()?.includes("new_orders_daily") === true);
   await daily.click();
   await expect(each).not.toBeChecked();
+  await saved;
   await see("9.4");
   await page.reload();
   await expect(daily).toBeChecked();

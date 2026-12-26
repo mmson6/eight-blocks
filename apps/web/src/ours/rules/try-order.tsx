@@ -3,9 +3,9 @@
 import { type OurFeesPage, type TriedOrder, tryOrder } from "@hereabouts/contracts";
 import { Field, Money, Panel, Select, SmallTitle, Stack } from "@hereabouts/ui";
 import * as w from "@hereabouts/words";
-import { useState } from "react";
-import { askApi } from "../../browser/api";
-import { useCall, Wrong } from "../../browser/use-call";
+import { useRef, useState } from "react";
+import { askApi, wentWrong } from "../../browser/api";
+import { Wrong } from "../../browser/use-call";
 import { centsOf } from "../../numbers/typed";
 
 type Who = "first" | "repeat" | "own";
@@ -32,7 +32,9 @@ export function TryAnOrder({
     on: today,
   });
   const [t, setT] = useState(first);
-  const { wrong, setWrong, run } = useCall();
+  const [wrong, setWrong] = useState("");
+  // Somebody types on while an answer is on its way. Only the answer to the last question counts.
+  const asked = useRef(0);
   const set = (some: Partial<typeof f>) => {
     const next = { ...f, ...some };
     setF(next);
@@ -41,9 +43,11 @@ export function TryAnOrder({
       return setWrong("A price from $1 to $1,000, and a day.");
     }
     setWrong("");
-    void run(async () => {
-      setT(await askApi(tryOrder, { query: { shop: next.shop, who: next.who, cents, on: next.on } }));
-    });
+    const mine = ++asked.current;
+    askApi(tryOrder, { query: { shop: next.shop, who: next.who, cents, on: next.on } }).then(
+      (answer) => mine === asked.current && setT(answer),
+      (error: unknown) => mine === asked.current && setWrong(wentWrong(error)),
+    );
   };
   return (
     <Panel>

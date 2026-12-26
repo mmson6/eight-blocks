@@ -2,7 +2,7 @@
 
 import { ApiError } from "@hereabouts/contracts";
 import { Text } from "@hereabouts/ui";
-import { type ReactNode, useState } from "react";
+import { type ReactNode, useRef, useState } from "react";
 import { wentWrong } from "./api";
 
 /** Runs one call at a time and says what went wrong. A key goes with every call that moves money. */
@@ -23,6 +23,23 @@ export function useCall() {
     setBusy(false);
   }
   return { busy, wrong, setWrong, run };
+}
+
+/**
+ * For what counts at once, like a switch. It stands on the screen before the server has it, so nothing may be dropped: a second one,
+ * pressed while the first is still on its way, waits for its turn. `undo` shows again what the server has.
+ */
+export function useAtOnce() {
+  const [wrong, setWrong] = useState("");
+  const line = useRef<Promise<void>>(Promise.resolve());
+  const save = (work: () => Promise<void>, undo: () => void): void => {
+    setWrong("");
+    line.current = line.current.then(work).catch((error: unknown) => {
+      undo();
+      setWrong(wentWrong(error));
+    });
+  };
+  return { wrong, save };
 }
 
 export const Wrong = ({ children }: { readonly children: ReactNode }) =>
