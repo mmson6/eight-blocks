@@ -247,19 +247,8 @@ export const makeBoxDamaged =
         now,
       });
       await tx.orders.note(order.id, "problem_decided", now, { kind: "system" }, done.with);
-      if (done.with === "new_bag") {
+      if (done.with === "new_bag")
         await givePostageBack(tx, order, { reason: "problem", by: "rule", now, reportId });
-        // These bags stay in the shop. The new ones are an order of their own, so this one is over.
-        await tx.orders.step(order, {
-          to: may(order, "replace", "us", now),
-          event: "problem_decided",
-          at: now,
-          by: { kind: "system" },
-          note: "replaced",
-        });
-        await tx.orders.release(order.id, now);
-        await tx.choices.close(order.id, "outdated", now);
-      }
       await tx.outbox.add({
         kind: "email",
         email: done.with === "new_bag" ? "problem_solved" : "refund",

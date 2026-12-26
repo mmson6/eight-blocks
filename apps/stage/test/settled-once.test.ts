@@ -237,6 +237,21 @@ describe.skipIf(!adminUrl)("a bag is settled once", () => {
     expect(await mine()).toMatchObject({ choice: "refund", refundCents });
   });
 
+  it("the shop forgot to press, and the bag in their hands is wrong: with the new bag the first order is over", async () => {
+    const { email, browser } = await stage.customer();
+    const { number } = await stage.given.order({ email, lines: [{ coffee: GUJI }] });
+    await stage.given.until({ number, status: "ready" });
+    const photos = [await photo(browser, number)];
+    const { next } = await report(browser, number, "wrong_grind", { wants: "new_bag", photos });
+    expect(next).toBe("solved");
+    expect(await page(browser, number)).toMatchObject({ status: "fulfilled", newBags: [{}] });
+    const before = (await stage.mailsTo(email)).length;
+    await stage.given.clock({ days: 5 });
+    // Nobody waits for a bag that is at home already.
+    const later = (await stage.mailsTo(email)).slice(before);
+    expect(later.filter((m) => ["ready", "still_waiting", "last_day", "not_ready"].includes(m))).toEqual([]);
+  });
+
   it("a new bag that never leaves the shop is over when its money goes back", async () => {
     const { email, browser } = await stage.customer();
     const { number } = await stage.given.order({ email, lines: [{ coffee: GUJI }] });

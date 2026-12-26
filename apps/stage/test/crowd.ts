@@ -132,8 +132,12 @@ export async function gather(stage: StageForTest, seed: number, count: number) {
     const answer = await b.ask(spec, input);
     note(`${spec.id} ${answer.status}${answer.code ? ` ${answer.code}` : ""}`);
     // Whatever they press was offered by an answer of the API a moment ago. It may be too late for it, and never nonsense.
-    // Two regular orders of the same coffee are the exception: the page asks whether they want more of it instead.
-    const isNonsense = answer.code === "invalid_request" && answer.details.why !== "goes_on_already";
+    // Some answers are for a person who types a day by hand: a roast is on it already, it was stopped, or it is done. And two regular orders
+    // of the same coffee are one: the page asks whether they want more of it instead.
+    const isForThem = ["goes_on_already", "there_already", "stopped", "roasted"].includes(
+      String(answer.details.why),
+    );
+    const isNonsense = answer.code === "invalid_request" && !isForThem;
     // The line to the payment company breaks now and then (`lineBreaks`).
     const isBroken = answer.status >= 500 && answer.code !== "helper_silent";
     if (isBroken || isNonsense || answer.code === "passkey_needed")

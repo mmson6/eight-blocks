@@ -192,6 +192,34 @@ export async function makeNewBag(
   return { orderId: id, number };
 }
 
+/** Its bag is with us or in their hands, and nothing of it is on the way. */
+const IN_THE_SHOP: readonly OrderRecord["status"][] = ["placed", "roasted", "ready", "expired"];
+
+/**
+ * These bags have come again in a new order. If nothing else of the first one is still to come it is over, or somebody would go on telling
+ * its customer that a bag waits for them.
+ */
+export async function endIfReplaced(
+  tx: Tx,
+  order: OrderRecord,
+  again: readonly SomeBags[],
+  event: "batch_choice" | "problem_decided",
+  now: Date,
+): Promise<void> {
+  const cameAgain = (id: string) => again.reduce((n, a) => (a.item.id === id ? n + a.bags : n), 0);
+  const isAll = openLines(order.items).every((o) => cameAgain(o.item.id) >= o.bags);
+  if (!isAll || !IN_THE_SHOP.includes(order.status)) return;
+  await tx.orders.step(order, {
+    to: may(order, "replace", "us", now),
+    event,
+    at: now,
+    by: { kind: "system" },
+    note: "replaced",
+  });
+  await tx.orders.release(order.id, now);
+  await tx.choices.close(order.id, "outdated", now);
+}
+
 export interface Solution {
   readonly order: OrderRecord;
   readonly reportId: string;
@@ -231,6 +259,7 @@ export async function newBagOrMoney(tx: Tx, s: Solution): Promise<Solved> {
         on: shopPays ? "roastery" : "platform",
         now: s.now,
       });
+      await endIfReplaced(tx, s.order, plan.items, "problem_decided", s.now);
       return { with: "new_bag", bag };
     }
   }

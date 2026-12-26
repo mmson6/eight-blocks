@@ -12,7 +12,7 @@ import { may } from "../orders/may";
 import { endWithMoneyBack, giveMoneyBack, openBags, openLines, priceOfBags } from "../orders/money-back";
 import type { Member } from "../orders/shop";
 import type { By, OrderItem, OrderRecord, Tx } from "../tx";
-import { makeNewBag, newBagsFor } from "./solve";
+import { endIfReplaced, makeNewBag, newBagsFor } from "./solve";
 
 // A whole roast of one coffee is not right (docs/PROBLEMS.md, part 4; Web 14.3, 14.4, 10.25, 3.34, 3.36). The bags leave
 // the shelf in the same transaction. Whoever has one chooses a new bag or the money, and silence means the money.
@@ -190,7 +190,6 @@ async function afterStop(
   }
   /** Nothing is left of the order that somebody still waits for. */
   const everything = order.items.every((i) => stopped.includes(i) || openBags(i) === 0);
-  const inTheShop = ["placed", "roasted", "ready", "expired"].includes(order.status);
 
   if (option === "new_bag") {
     const plan = await newBagsFor(tx, order, bad, now);
@@ -198,18 +197,7 @@ async function afterStop(
       await makeNewBag(tx, { order, plan, because: { stopId }, on: "roastery", now });
       await tx.stops.choose(stopId, order.id, "new_bag", who, now);
       await tx.orders.note(order.id, "batch_choice", now, by, "new_bag");
-      if (everything && inTheShop) {
-        // Its bag never leaves the shop. The new one is an order of its own, so this one is over.
-        await tx.orders.step(order, {
-          to: may(order, "replace", "us", now),
-          event: "batch_choice",
-          at: now,
-          by: { kind: "system" },
-          note: "replaced",
-        });
-        await tx.orders.release(order.id, now);
-        await tx.choices.close(order.id, "outdated", now);
-      }
+      await endIfReplaced(tx, order, bad, "batch_choice", now);
       await tx.outbox.add({ kind: "email", email: "problem_solved", about: { orderId: order.id, stopId } });
       return "new_bag";
     }
