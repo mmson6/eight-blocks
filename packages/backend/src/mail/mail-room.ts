@@ -23,6 +23,7 @@ import { pointsMails } from "./points-mails";
 import { problemMails } from "./problem-mails";
 import { regularMails } from "./regular-mails";
 import { shopMails } from "./shop-mails";
+import { wholesaleMails } from "./wholesale-mails";
 
 type LookAtNumbers = ReturnType<typeof lookWith>;
 
@@ -73,6 +74,7 @@ const MAILS: Readonly<Record<string, WriteMail>> = {
   ...numbersMails,
   ...pointsMails,
   ...regularMails,
+  ...wholesaleMails,
 };
 
 export type SendMail = (

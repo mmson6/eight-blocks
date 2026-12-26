@@ -1,0 +1,367 @@
+import {
+  askForCopy,
+  deleteAccount,
+  getCash,
+  getOurDay,
+  getOurMenu,
+  getPayouts,
+  getPayoutYear,
+  getRoast,
+  getSalesTax,
+  getStatement,
+  getWholesaleWeek,
+  listBusinessAccounts,
+  listBusinessBills,
+  listOurBusinesses,
+  listWholesaleBills,
+  lookAtBatch,
+  lookAtCompanyInvite,
+  lookAtLeaving,
+  markRoasted,
+  openCopy,
+  payBusinessBill,
+  placeBusinessOrder,
+  priceSheet,
+  setCityRule,
+  stopBatch,
+  typeWholesaleOrder,
+  wholesaleWentOut,
+} from "@hereabouts/contracts";
+import { sql } from "kysely";
+import { afterEach, beforeEach, describe, expect, it } from "vitest";
+import { adminUrl, type Browser, type StageForTest, startStage } from "./harness";
+
+// What businesses that buy 5 lb bags change in the rest of a shop (docs/WHOLESALE.md): its roast plan, its numbers, its payouts,
+// a stopped batch. And what one of us sees. Today is Thursday, April 15, 2027, 9:12 am.
+
+const SAM = "sam@fullertonstudio.example";
+const HOUSE = "House Espresso";
+const shop = { shop: "blue-door" };
+const studio = { company: "fullerton-studio" };
+/** 5 lb in grams. */
+const BAG = 2268;
+
+describe.skipIf(!adminUrl)("around the businesses of a shop", () => {
+  let stage: StageForTest;
+  beforeEach(async () => {
+    stage = await startStage();
+  });
+  afterEach(async () => {
+    expect(stage.problems).toEqual([]);
+    await stage.close();
+  });
+  const at = (to: string) => stage.given.clock({ to });
+  const signIn = async (email: string): Promise<Browser> =>
+    stage.browser().signIn((await stage.given.signedIn({ email })).person);
+  const mail = async (to: string, template: string) => {
+    const found = (await stage.given.mails({ to })).find((m) => m.template === template);
+    if (!found) throw new Error(`No ${template} to ${to}`);
+    return found;
+  };
+  /** Fullerton Studio, an office that found Blue Door here. */
+  const office = async () => {
+    await stage.given.suppliers();
+    await stage.given.company({ email: SAM, name: "Fullerton Studio", at: ["blue-door"] });
+    return stage.given.accountOf({ company: "fullerton-studio" });
+  };
+
+  describe("the state in the designs", () => {
+    beforeEach(async () => {
+      await stage.given.wholesale();
+    });
+
+    it("has every account with what it usually takes, how it pays, and what it owes", async () => {
+      const ana = await stage.team("ana");
+      const { accounts, asks } = await ana.call(listBusinessAccounts, { params: shop });
+      expect(accounts.map((a) => [a.name, a.status, a.broughtBy, a.pays, a.payDays, a.owesCents])).toEqual([
+        // Whoever waits for an answer stands first.
+        ["Lake Shore Books", "asked", "hereabouts", "here", null, 0],
+        ["Corner Table Cafe", "open", "roastery", "delivery", 30, 5 * 42_600],
+        ["Fullerton Studio", "open", "hereabouts", "here", null, 6293],
+        ["Oak Table Cafe", "open", "roastery", "delivery", 15, 2 * 12_000 + 13_300],
+        ["West Loop Gallery", "open", "hereabouts", "here", null, 0],
+      ]);
+      expect(accounts.map((a) => a.usual)).toEqual([
+        [],
+        [{ pounds: 35, everyWeeks: 1 }],
+        [{ pounds: 5, everyWeeks: 2 }],
+        [
+          { pounds: 10, everyWeeks: 1 },
+          { pounds: 10, everyWeeks: 1 },
+        ],
+        [],
+      ]);
+      expect(asks.map((o) => [o.company.name, o.kind])).toEqual([
+        ["Lake Shore Books", "order"],
+        ["West Loop Gallery", "event"],
+      ]);
+    });
+
+    it("shows the week of April 19 by its days, and what waits for an answer", async () => {
+      const ana = await stage.team("ana");
+      const week = await ana.call(getWholesaleWeek, { params: shop, query: {} });
+      expect(week.monday).toBe("2027-04-19");
+      expect(
+        week.orders.map((o) => [o.roastOn, o.company.name, o.lines.map((l) => `${l.bags} ${l.name}`)]),
+      ).toEqual([
+        ["2027-04-20", "Oak Table Cafe", ["1 Ethiopia Guji Hambela", "1 Honduras Marcala"]],
+        ["2027-04-22", "Corner Table Cafe", ["5 House Espresso", "2 Brazil Cerrado"]],
+        ["2027-04-22", "Fullerton Studio", ["1 House Espresso"]],
+        ["2027-04-22", "Oak Table Cafe", ["1 House Espresso", "1 Brazil Cerrado"]],
+      ]);
+      expect(week.asks.map((o) => [o.company.name, o.kind, o.event?.on ?? null])).toEqual([
+        ["Lake Shore Books", "order", null],
+        ["West Loop Gallery", "event", "2027-05-01"],
+      ]);
+    });
+
+    it("lists the invoices with the late ones first", async () => {
+      const ana = await stage.team("ana");
+      const { bills } = await ana.call(listWholesaleBills, { params: shop });
+      expect(bills.map((b) => [b.company, b.totalCents, b.dueOn, b.status, b.late]).slice(0, 3)).toEqual([
+        ["Corner Table Cafe", 42_600, "2027-04-11", "due", 4],
+        ["Corner Table Cafe", 42_600, "2027-04-18", "due", 0],
+        ["Oak Table Cafe", 13_300, "2027-04-22", "due", 0],
+      ]);
+      expect(bills.map((b) => b.status)).toEqual([
+        ...Array.from({ length: 7 }, () => "due"),
+        "on_its_way",
+        "open",
+        "paid",
+      ]);
+    });
+
+    it("puts the bags for businesses into the roast plan, and a blend of one account beside the coffees", async () => {
+      const jamie = await stage.team("jamie");
+      const plan = await jamie.call(getRoast, { params: { ...shop, on: "2027-04-22" } });
+      const of = (name: string) => plan.coffees.find((c) => c.name === name);
+      expect(of(HOUSE)).toMatchObject({ businessGrams: 7 * BAG, isBlend: false });
+      expect(of("Brazil Cerrado")).toMatchObject({ businessGrams: 3 * BAG });
+      const house = of(HOUSE);
+      expect(house?.grams).toBe(
+        (house?.hereGrams ?? 0) +
+          7 * BAG +
+          (house?.extra.website ?? 0) +
+          (house?.extra.wholesale ?? 0) +
+          (house?.extra.shelf ?? 0),
+      );
+      expect(plan.coffees.filter((c) => c.isBlend)).toEqual([]);
+
+      // Corner Table takes its own blend as well. It has its own row, and no coffee of the shop stands behind it.
+      const ana = await stage.team("ana");
+      const id = await stage.given.accountOf({ company: "corner-table-cafe" });
+      const rowId = await stage.given.row({ coffee: "Corner Table Blend" });
+      await ana.call(typeWholesaleOrder, { params: { ...shop, id }, body: { lines: [{ rowId, bags: 2 }] } });
+      const next = await jamie.call(getRoast, { params: { ...shop, on: "2027-04-20" } });
+      expect(next.coffees.filter((c) => c.isBlend)).toMatchObject([
+        { name: "Corner Table Blend", businessGrams: 2 * BAG, grams: 2 * BAG, orders: 0, bags: 0 },
+      ]);
+    });
+  });
+
+  describe("the owner's numbers", () => {
+    it("count what cafés and offices ordered here by themselves, with its tax and what is still to come", async () => {
+      await stage.given.business();
+      const account = await office();
+      await stage.given.delivered({ account, on: "2027-03-09", lines: { [HOUSE]: 2 } });
+      const cafe = await stage.given.ownAccount({
+        name: "Corner Table Cafe",
+        email: "orders@cornertable.example",
+        certificateFrom: "2026-08-01",
+      });
+      await stage.given.delivered({ account: cafe.id, on: "2027-03-23", lines: { [HOUSE]: 1 } });
+      const ana = await stage.team("ana");
+
+      const tax = await ana.call(getSalesTax, { params: shop, query: {} });
+      if (!tax.ready) throw new Error("No sales tax");
+      expect(tax.from).toBe("2027-01-01");
+      expect(tax.business).toEqual([
+        { id: cafe.id, name: "Corner Table Cafe", sellsItOn: true, endsOn: "2029-08-01", bought: 6200 },
+        { id: account, name: "Fullerton Studio", sellsItOn: false, endsOn: null, bought: 12_400 },
+      ]);
+
+      const cash = await ana.call(getCash, { params: shop });
+      if (!cash.ready) throw new Error("No bank plan");
+      expect(JSON.stringify(cash.now)).toContain("Corner Table Cafe");
+    });
+  });
+
+  describe("the payout of a shop", () => {
+    it("brings its part of a paid invoice, and the year counts what the business paid", async () => {
+      const account = await office();
+      await stage.given.delivered({ account, on: "2027-04-09", lines: { [HOUSE]: 1 } });
+      const sam = await signIn(SAM);
+      const { bills } = await sam.call(listBusinessBills, { params: studio });
+      const number = bills[0]?.number ?? "";
+      const paid = await sam.call(payBusinessBill, {
+        params: { ...studio, number },
+        body: { cardToken: "card_4242424242424242", totalCents: 6293 },
+      });
+      expect(paid).toEqual({ status: "paid" });
+      // $62.00, less 10% for us and the fee of the card: 2.9% and 30 cents of $62.93.
+      const gets = 6200 - 620 - (182 + 30);
+      const ana = await stage.team("ana");
+      expect((await ana.call(getPayouts, { params: shop, query: {} })).next).toMatchObject({ cents: gets });
+      const mike = await stage.us();
+      expect((await mike.call(getOurDay, {})).running.payouts).toMatchObject({ ready: 1, cents: gets });
+
+      await at("2027-04-21T11:05:00Z");
+      expect(stage.outside.payouts.sent).toMatchObject([{ accountId: "acct_blue-door", amount: gets }]);
+      const { payouts } = await ana.call(getPayouts, { params: shop, query: {} });
+      const s = await ana.call(getStatement, { params: { ...shop, id: payouts[0]?.id ?? "" } });
+      expect(s.others).toEqual([{ on: "2027-04-15", number, what: "invoice", cents: gets }]);
+      const year = await ana.call(getPayoutYear, { params: { ...shop, year: 2027 } });
+      expect(year.months.find((m) => m.month === "2027-04")).toMatchObject({ grossCents: 6293 });
+    });
+  });
+
+  describe("a batch that is stopped", () => {
+    it("is told to every business that has it, and the shop reads who that is", async () => {
+      await office();
+      const sam = await signIn(SAM);
+      const rowId = await stage.given.row({ coffee: HOUSE });
+      const lines = [{ rowId, bags: 1 }];
+      const { totalCents } = await sam.call(priceSheet, { params: studio, body: { lines } });
+      const placed = await sam.call(placeBusinessOrder, { params: studio, body: { lines, totalCents } });
+      const number = placed.orders[0]?.number ?? "";
+      await at("2027-04-22T19:00:00Z");
+      const jamie = await stage.team("jamie");
+      const plan = await jamie.call(getRoast, { params: { ...shop, on: "2027-04-22" } });
+      await jamie.call(markRoasted, { params: { ...shop, id: plan.id }, body: { products: null } });
+      await at("2027-04-23T16:00:00Z");
+      await jamie.call(wholesaleWentOut, { params: shop, body: { numbers: [number] } });
+      await stage.given.clock({ minutes: 11 });
+
+      const product = plan.coffees.find((c) => c.name === HOUSE)?.id ?? "";
+      const batch = await jamie.call(lookAtBatch, {
+        params: shop,
+        query: { product, roasted: "2027-04-22" },
+      });
+      expect(batch.chosen).toMatchObject({ businesses: ["Fullerton Studio"], people: 0 });
+      await jamie.call(stopBatch, {
+        params: shop,
+        body: {
+          product,
+          roastedOn: "2027-04-22",
+          kind: "safety",
+          message: "A piece of metal may be in one of the bags.",
+        },
+      });
+      const letter = await mail(SAM, "business_stopped");
+      expect(letter.text).toContain("A piece of metal may be in one of the bags.");
+    });
+  });
+
+  describe("somebody who leaves", () => {
+    it("ends the coffee of a business that nobody else orders for, and what it owes stays", async () => {
+      const account = await office();
+      await stage.given.delivered({ account, on: "2027-04-09", lines: { [HOUSE]: 1 } });
+      await stage.given.regular({
+        account,
+        everyWeeks: 2,
+        firstOn: "2027-04-22",
+        lines: { [HOUSE]: 1 },
+      });
+      const sam = await signIn(SAM);
+      await sam.call(askForCopy, {});
+      const token = /account\/copy\/([^\s"<)]+)/.exec((await mail(SAM, "copy_of_data")).text)?.[1] ?? "";
+      const copy = await sam.call(openCopy, { params: { token } });
+      expect(copy.tables.find((t) => t.file === "businesses-you-order-for")?.rows).toEqual([
+        ["Fullerton Studio", SAM, "2027-04-15", null, null],
+      ]);
+      expect((await sam.call(lookAtLeaving, {})).endsFor).toEqual([
+        { slug: "fullerton-studio", name: "Fullerton Studio" },
+      ]);
+      await sam.call(deleteAccount, { body: { because: null } });
+
+      const ana = await stage.team("ana");
+      const { accounts } = await ana.call(listBusinessAccounts, { params: shop });
+      expect(accounts).toMatchObject([{ name: "Fullerton Studio", usual: [], owesCents: 6293 }]);
+      const week = await ana.call(getWholesaleWeek, { params: shop, query: { from: "2027-04-19" } });
+      expect(week.orders).toEqual([]);
+
+      // The invoice of the month still comes, and with its link somebody of the company gets in again.
+      await at("2027-05-01T14:00:00Z");
+      const bill = await mail(SAM, "business_bill");
+      const link = /\/business\/join\/([^\s"<)]+)/.exec(bill.text)?.[1] ?? "";
+      expect(await stage.browser().call(lookAtCompanyInvite, { params: { token: link } })).toMatchObject({
+        company: "Fullerton Studio",
+        state: "open",
+      });
+    });
+
+    it("leaves a business alone that a colleague orders for", async () => {
+      await office();
+      await stage.world.run(sql`
+        insert into company_member (company_id, user_id, joined_at)
+        select c.id, u.id, now() from company c, auth_user u
+        where c.slug = 'fullerton-studio' and u.email = 'ana@bluedoorroasters.example'`);
+      const sam = await signIn(SAM);
+      expect((await sam.call(lookAtLeaving, {})).endsFor).toEqual([]);
+    });
+  });
+
+  describe("for us", () => {
+    it("is one page with who owes us and whom to call, and the overview says it after two weeks", async () => {
+      const account = await office();
+      await stage.given.delivered({ account, on: "2027-04-09", lines: { [HOUSE]: 1 } });
+      const mike = await stage.us();
+      const before = await mike.call(listOurBusinesses, {});
+      expect(before).toMatchObject({
+        month: { coffeeCents: 6200, feeCents: 620, orders: 1 },
+        // The month is not over, so nothing is due.
+        unpaid: [],
+        businesses: [
+          {
+            name: "Fullerton Studio",
+            kind: "office",
+            city: "Chicago",
+            email: SAM,
+            shops: ["Blue Door Roasters"],
+            asked: 0,
+            lastOutOn: "2027-04-09",
+            coffeeCents: 6200,
+          },
+        ],
+      });
+
+      await at("2027-05-01T14:00:00Z");
+      await at("2027-05-15T15:00:00Z");
+      const again = await stage.us();
+      const { unpaid } = await again.call(listOurBusinesses, {});
+      expect(unpaid).toMatchObject([
+        {
+          company: { name: "Fullerton Studio", email: SAM, phone: null },
+          cents: 6293,
+          dueOn: "2027-05-01",
+          daysLate: 14,
+          status: "due",
+          stopsOrders: true,
+          cameBack: false,
+          shops: [{ name: "Blue Door Roasters", cents: 6293 }],
+        },
+      ]);
+      const { needs } = await again.call(getOurDay, {});
+      expect(needs.filter((n) => n.kind === "unpaid_invoice")).toMatchObject([
+        { ref: unpaid[0]?.number, name: "Fullerton Studio", cents: 6293 },
+      ]);
+      expect((await again.call(getOurMenu, {})).counts.businesses).toBe(1);
+      expect(stage.outside.alarm.rang.some((a) => a.key.includes("unpaid_bill"))).toBe(true);
+    });
+
+    it("changes what we take in a city, for accounts that open after the shop has said yes to it", async () => {
+      await stage.given.suppliers();
+      const mike = await stage.us();
+      const rule = { slug: "chicago", rule: "wholesaleFirstBps" } as const;
+      await mike.call(setCityRule, { params: rule, body: { value: 800 } });
+      const wrong = await mike.ask(setCityRule, { params: rule, body: { value: 9000 } });
+      expect(wrong.details).toMatchObject({ least: 0, most: 3000 });
+
+      const ana = await stage.team("ana");
+      const page = await ana.call(listBusinessAccounts, { params: shop });
+      expect(page.ratesNow).toEqual({ firstBps: 800, laterBps: 500, firstMonths: 12 });
+      // Until then the shop keeps what it has said yes to.
+      expect(page.offer?.rates).toEqual({ firstBps: 1000, laterBps: 500, firstMonths: 12 });
+    });
+  });
+});

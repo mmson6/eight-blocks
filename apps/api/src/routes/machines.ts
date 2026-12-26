@@ -13,8 +13,14 @@ export function machineRoutes(open: Open, app: App) {
       );
       if (news.kind === "payment") {
         const { about } = await app.payments.state(news.paymentId);
-        // A payment for postage is one of its own, with its own row.
-        await ("postagePaymentId" in about ? app.settlePostage : app.settlePayment)(news.paymentId);
+        // A payment for postage is one of its own, with its own row, and so is one for the bill of a business.
+        const settle =
+          "postagePaymentId" in about
+            ? app.settlePostage
+            : "billId" in about
+              ? app.wholesaleBills.settle
+              : app.settlePayment;
+        await settle(news.paymentId);
       }
       if (news.kind === "refund") await app.settleRefund(news);
       if (news.kind === "payout") await app.payoutNews(news);

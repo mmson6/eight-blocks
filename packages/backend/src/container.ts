@@ -46,6 +46,7 @@ import {
   makeBoxDamaged,
   makeBoxNews,
   makeBringGuestOrders,
+  makeBusinessRegulars,
   makeBuyItAgain,
   makeBuyLabel,
   makeCancelHandOver,
@@ -70,6 +71,7 @@ import {
   makeCloseShopQuestions,
   makeCloseUnfinished,
   makeCloseUnfinishedPostage,
+  makeCompanies,
   makeConfirmHandOver,
   makeDecideClaim,
   makeDecidePaper,
@@ -229,6 +231,11 @@ import {
   makeUndoHandOver,
   makeUndoRoasted,
   makeWasItAllRight,
+  makeWholesaleAccounts,
+  makeWholesaleBills,
+  makeWholesaleClock,
+  makeWholesaleOrders,
+  makeWholesalePages,
   makeWouldLike,
   makeWriteToUs,
   type PaymentGateway,
@@ -354,6 +361,15 @@ const parts = {
   saysRegular: () => (offer: RegularOffer) => regularTerms(offer),
   regularTurns: makeRegularTurns,
   regulars: makeTheirRegulars,
+
+  // Businesses that buy 5 lb bags (docs/WHOLESALE.md)
+  companies: makeCompanies,
+  wholesaleAccounts: makeWholesaleAccounts,
+  wholesaleOrders: makeWholesaleOrders,
+  businessRegulars: makeBusinessRegulars,
+  wholesaleBills: makeWholesaleBills,
+  wholesaleClock: makeWholesaleClock,
+  wholesalePages: makeWholesalePages,
 
   // Buying
   quoteCommission: makeQuoteCommission,

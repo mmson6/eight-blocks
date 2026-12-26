@@ -121,6 +121,26 @@ export async function readFacts(trx: Scoped, { shopId, today, timeZone, far }: F
     from app_order_refunds(${shopId}, ${since}, ${until}) f
     group by 1`.execute(trx);
 
+  // ---- cafés and offices that order here, on the day it went out
+  const business = await sql<{
+    on: PlainDate;
+    product_id: string | null;
+    grams: number | null;
+    bags: string;
+    cents: string;
+  }>`
+    select ${bucket(sql`b.on_day`, dailyFrom)} as "on", b.product_id, b.grams, sum(b.bags) as bags, sum(b.cents) as cents
+    from app_wholesale_out(${shopId}, ${since}, ${until}) b
+    group by 1, 2, 3`.execute(trx);
+  const delivered = await sql<{ on: PlainDate; orders: string }>`
+    select ${bucket(sql`b.on_day`, dailyFrom)} as "on", count(distinct b.order_id) as orders
+    from app_wholesale_out(${shopId}, ${since}, ${until}) b where b.bags > 0
+    group by 1`.execute(trx);
+  const taken = await sql<{ on: PlainDate; cents: string }>`
+    select ${bucket(sql`f.on_day`, dailyFrom)} as "on", sum(f.cents) as cents
+    from app_wholesale_fees(${shopId}, ${since}, ${until}) f
+    group by 1`.execute(trx);
+
   // ---- coffees, what is in them, what a bag costs
   const coffees = await readCoffees(trx, shopId);
   const lots = await readLots(trx, shopId, timeZone);
@@ -197,16 +217,39 @@ export async function readFacts(trx: Scoped, { shopId, today, timeZone, far }: F
           ...(r.new_bag ? { isNewBag: true } : {}),
         }),
       ),
+      ...business.rows.map(
+        (r): SoldRow => ({
+          on: r.on,
+          place: "wholesale",
+          coffeeId: r.product_id,
+          grams: r.grams,
+          bags: Number(r.bags),
+          cents: cents(Number(r.cents)),
+          fromHere: true,
+        }),
+      ),
     ],
-    orders: orders.rows.map(
-      (r): OrdersRow => ({
-        on: r.on,
-        place: r.place,
-        orders: Number(r.orders),
-        mailed: Number(r.mailed),
-        freePostage: Number(r.free),
-      }),
-    ),
+    orders: [
+      ...orders.rows.map(
+        (r): OrdersRow => ({
+          on: r.on,
+          place: r.place,
+          orders: Number(r.orders),
+          mailed: Number(r.mailed),
+          freePostage: Number(r.free),
+        }),
+      ),
+      ...delivered.rows.map(
+        (r): OrdersRow => ({
+          on: r.on,
+          place: "wholesale",
+          orders: Number(r.orders),
+          mailed: 0,
+          freePostage: 0,
+        }),
+      ),
+    ],
+    businessFees: taken.rows.map((r) => ({ on: r.on, cents: cents(Number(r.cents)) })),
     here: [
       ...money.rows.map(
         (r): HereRow => ({

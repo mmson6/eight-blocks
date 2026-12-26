@@ -32,6 +32,10 @@ export const CITY_RULES = {
   bankDays: { least: 1, most: 60 },
   shopAnswerHours: { least: 4, most: 168 },
   batchFromReports: { least: 2, most: 20 },
+  // Of cafés and offices that found the shop here (docs/WHOLESALE.md). An open account keeps what it opened with.
+  wholesaleFirstBps: { least: 0, most: 3000 },
+  wholesaleLaterBps: { least: 0, most: 3000 },
+  wholesaleFirstMonths: { least: 0, most: 60 },
 } as const satisfies Record<
   string,
   { readonly least: number; readonly most: number; readonly inTerms?: "less" | "more" }

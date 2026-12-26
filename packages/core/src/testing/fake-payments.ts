@@ -24,6 +24,8 @@ interface Payment {
   because?: PaymentState["declinedBecause"];
   card: CardSeen;
   keptCard?: string;
+  /** From a bank account: it takes some days. */
+  isBank?: boolean;
   refunded: number;
   readonly tries: PaymentTry[];
 }
@@ -75,7 +77,9 @@ export class FakePayments implements PaymentGateway {
     const before = this.answers.get(p.key);
     if (before) return this.state(before);
     const card = cardOf(p.cardToken);
-    const rule = CARDS[numberOf(p.cardToken)] ?? { state: "paid" };
+    const isBank = p.cardToken.startsWith("bank_");
+    if (isBank && !p.withBank) throw new Error("Nobody can pay this from a bank account");
+    const rule = isBank ? { state: "working" as const } : (CARDS[numberOf(p.cardToken)] ?? { state: "paid" });
     const existing = p.again ? this.payments.get(p.again) : undefined;
     if (existing && (existing.state === "paid" || existing.state === "working"))
       return this.state(existing.id);
@@ -90,8 +94,9 @@ export class FakePayments implements PaymentGateway {
     };
     payment.amount = p.amount;
     payment.card = card;
+    payment.isBank = isBank;
     payment.state = rule.state;
-    if (rule.because) payment.because = rule.because;
+    if ("because" in rule && rule.because) payment.because = rule.because;
     if (rule.state === "paid" || rule.state === "declined") this.tried(payment, rule.state === "paid");
     this.payments.set(payment.id, payment);
     this.answers.set(p.key, payment.id);
@@ -152,6 +157,7 @@ export class FakePayments implements PaymentGateway {
       about: p.about,
       status: p.state,
       card: p.card,
+      paidWith: p.isBank ? "bank" : "card",
       ...(p.keptCard ? { keptCard: p.keptCard } : {}),
       ...(p.state === "bank_asks" ? { browserSecret: `${p.id}_secret` } : {}),
       ...(p.state === "declined" && p.because ? { declinedBecause: p.because } : {}),
@@ -175,7 +181,8 @@ export class FakePayments implements PaymentGateway {
 
   private tried(p: Payment, paid: boolean) {
     p.tries.push({ at: this.now(), amount: p.amount, paid });
-    if (paid) this.move("payment", p.id, p.amount, Math.round(p.amount * 0.029) + 30);
+    const fee = p.isBank ? Math.min(500, Math.round(p.amount * 0.008)) : Math.round(p.amount * 0.029) + 30;
+    if (paid) this.move("payment", p.id, p.amount, fee);
   }
 
   private now = (): Date => this.clock?.now() ?? new Date(0);

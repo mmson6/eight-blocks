@@ -1,0 +1,562 @@
+import * as w from "@hereabouts/words";
+import type { Block, Mail, MoneyInMail } from "./render";
+
+// Businesses that buy 5 lb bags (docs/WHOLESALE.md). A company reads what comes, when, what it costs and until when it can change
+// it. A roaster reads who asks. None of these sells anything, so none of them can be stopped.
+
+export interface BusinessOrderInMail {
+  readonly number: string;
+  readonly kind: string;
+  readonly lines: readonly { readonly name: string; readonly bags: number; readonly priceCents: number }[];
+  readonly coffeeCents: number;
+  readonly taxCents: number;
+  readonly roastOn: string | null;
+  readonly goesOutOn: string | null;
+  readonly getsThere: string;
+  readonly openUntil: string | null;
+  readonly event: { readonly on: string; readonly people: number | null } | null;
+  readonly words: string | null;
+  readonly shop: string;
+  readonly company: string;
+  readonly timeZone: string;
+  readonly today: string;
+  readonly url: string;
+}
+/** The company of an email and how it gets to its pages. `joined` false: nobody of it has an account here yet. */
+export interface CompanyInMail {
+  readonly name: string;
+  readonly joined: boolean;
+  /** The page of its orders, or the invitation. */
+  readonly url: string;
+}
+
+const why = (company: string): string => `You get this because ${company} orders coffee through Hereabouts.`;
+const total = (o: BusinessOrderInMail): number => o.coffeeCents + o.taxCents;
+const bagLines = (o: BusinessOrderInMail): MoneyInMail[] =>
+  o.lines.map((l) => ({
+    label: `${l.name}, ${w.bagsOf(l.bags)}`,
+    amount: l.priceCents === 0 ? "Free" : w.usd(l.priceCents * l.bags),
+  }));
+const sums = (coffeeAndTax: readonly BusinessOrderInMail[]): MoneyInMail[] => {
+  const tax = coffeeAndTax.reduce((n, o) => n + o.taxCents, 0);
+  return [
+    ...(tax > 0 ? [{ label: "Sales tax", amount: w.usd(tax) }] : []),
+    { label: "Total", amount: w.usd(coffeeAndTax.reduce((n, o) => n + total(o), 0)), kind: "total" as const },
+  ];
+};
+const leaves = (o: BusinessOrderInMail): string =>
+  o.goesOutOn
+    ? `${w.whoLeaves(w.shortShop(o.shop), o.getsThere, o.goesOutOn, o.today)}.`
+    : `${w.shortShop(o.shop)} tells you the day.`;
+const until = (o: BusinessOrderInMail): string | null =>
+  o.openUntil ? `Change it until ${w.dayAndTime(o.openUntil, o.timeZone, o.today)}.` : null;
+const texts = (...all: readonly (string | null)[]): Block[] =>
+  all.flatMap((text): Block[] => (text ? [{ text }] : []));
+
+/** A roaster has typed them in, or a colleague asks. */
+export function businessInvite(d: {
+  readonly company: string;
+  readonly shop: string | null;
+  readonly person: string | null;
+  readonly url: string;
+}): Mail {
+  return d.shop
+    ? {
+        subject: `${d.shop} takes your orders here now`,
+        blocks: [
+          { title: `Order from ${d.shop} without a call.` },
+          {
+            text: `${d.shop} has set up an account for ${d.company}. You see your prices, order in a minute, let orders repeat, and find every invoice in one place. You pay ${d.shop} as before.`,
+          },
+          { button: "Open the account", to: d.url },
+          {
+            small: `Nothing changes if you do not. ${d.shop} can still type your orders in, and invoices come by email.`,
+          },
+        ],
+        foot: `${d.shop} gave us your email for your orders. We write to you about them, and about nothing else.`,
+      }
+    : {
+        subject: `${d.person ?? "A colleague"} asks you to order coffee for ${d.company}`,
+        blocks: [
+          { title: `Order for ${d.company}.` },
+          {
+            text: `${d.person ?? "A colleague"} asks you to look after the coffee together. You see orders and invoices, and you can change them.`,
+          },
+          { button: "Join", to: d.url },
+        ],
+        foot: `${d.person ?? "A colleague"} gave us your email for this. We write to you about ${d.company}, and about nothing else.`,
+      };
+}
+
+/** "Order placed", also when a roaster typed it in, and when it was changed. */
+export function businessOrdered(
+  c: CompanyInMail,
+  orders: readonly BusinessOrderInMail[],
+  d: { readonly changed: boolean; readonly typed: boolean; readonly asks: readonly string[] },
+): Mail {
+  const [first] = orders;
+  const shops = [...new Set(orders.map((o) => w.shortShop(o.shop)))];
+  const title = d.changed
+    ? "Changed."
+    : d.typed
+      ? `${shops[0] ?? "Your roaster"} has written it down.`
+      : "Ordered.";
+  return {
+    subject: d.changed ? `Order ${first?.number ?? ""} is changed` : `Your coffee order at ${w.list(shops)}`,
+    blocks: [
+      { title },
+      ...texts(...orders.map(leaves)),
+      { money: [...orders.flatMap(bagLines), ...sums(orders)] },
+      ...(d.asks.length > 0
+        ? [
+            {
+              panel: `${w.list(d.asks)} ${d.asks.length === 1 ? "looks" : "look"} at new businesses first`,
+              text: "Usually they answer within a day. We write to you then. Nothing is owed before the coffee leaves.",
+            },
+          ]
+        : []),
+      ...texts(...new Set(orders.map(until))),
+      { button: c.joined ? "See the order" : "Open your account", to: c.url, quiet: true },
+    ],
+    why: why(c.name),
+  };
+}
+
+/** What waited for a yes: an event, a sample, or a first order. */
+export function businessAnswer(
+  c: CompanyInMail,
+  o: BusinessOrderInMail,
+  d: { readonly said: "yes" | "no" | "nothing"; readonly words: string | null },
+): Mail {
+  const shop = w.shortShop(o.shop);
+  const what =
+    o.kind === "event" ? "your event" : o.kind === "sample" ? "your free sample" : `order ${o.number}`;
+  if (d.said === "yes")
+    return {
+      subject: `${shop} says yes to ${what}`,
+      blocks: [
+        { title: "They said yes." },
+        ...texts(leaves(o), d.words && `They write: “${d.words}”`),
+        { money: [...bagLines(o), ...(o.coffeeCents > 0 ? sums([o]) : [])] },
+        ...texts(o.coffeeCents > 0 ? "It stands on your next invoice, after the coffee has left." : null),
+        { button: "See the order", to: c.url, quiet: true },
+      ],
+      why: why(c.name),
+    };
+  return {
+    subject: d.said === "no" ? `${shop} cannot do ${what}` : `${shop} did not answer about ${what}`,
+    blocks: [
+      { title: d.said === "no" ? "Not this time." : "They did not answer." },
+      ...texts(
+        d.said === "no"
+          ? `${o.shop} cannot do it.${d.words ? ` They write: “${d.words}”` : ""}`
+          : `We asked ${o.shop} and heard nothing in time. We are sorry. Another roaster can bring it.`,
+        "You owe nothing for it.",
+      ),
+      { button: "See other roasters", to: c.url },
+    ],
+    why: why(c.name),
+  };
+}
+
+/** The account at one roaster: open, declined, or over. */
+export function businessAccount(
+  c: CompanyInMail,
+  d: {
+    readonly shop: string;
+    readonly status: "open" | "declined" | "closed";
+    readonly pays: string;
+    readonly payDays: number | null;
+    readonly words: string | null;
+    /** What waited for this yes, and leaves now. */
+    readonly orders: readonly BusinessOrderInMail[];
+  },
+): Mail {
+  const shop = w.shortShop(d.shop);
+  if (d.status === "open")
+    return {
+      subject: `Your account at ${shop} is open`,
+      blocks: [
+        { title: `${shop} said yes.` },
+        ...texts(
+          d.pays === "here"
+            ? "You pay once a month, one invoice for all your roasters."
+            : d.pays === "month"
+              ? `You pay ${shop} once a month.`
+              : `You pay ${shop} ${w.howTheyPay(d.pays, d.payDays)}.`,
+          ...d.orders.map(leaves),
+        ),
+        ...(d.orders.some((o) => o.coffeeCents > 0)
+          ? [{ money: [...d.orders.flatMap(bagLines), ...sums(d.orders)] }]
+          : []),
+        { button: "Order", to: c.url },
+      ],
+      why: why(c.name),
+    };
+  return {
+    subject: d.status === "declined" ? `${shop} cannot supply you` : `Your account at ${shop} is closed`,
+    blocks: [
+      { title: d.status === "declined" ? "Not this roaster." : "This account is closed." },
+      ...texts(
+        d.status === "declined"
+          ? `${d.shop} cannot supply ${c.name} now.${d.words ? ` They write: “${d.words}”` : ""} You owe nothing.`
+          : `${d.shop} takes no new orders from ${c.name}. Regular orders there have stopped. What is on its way still comes, and open invoices stay open.`,
+      ),
+      { button: "See other roasters", to: c.url },
+    ],
+    why: why(c.name),
+  };
+}
+
+/** The roast is on another day. */
+export function businessMoved(
+  c: CompanyInMail,
+  o: BusinessOrderInMail,
+  d: { readonly was: string | null },
+): Mail {
+  const shop = w.shortShop(o.shop);
+  return {
+    subject: `Your coffee from ${shop} comes ${o.goesOutOn ? w.day(o.goesOutOn, o.today) : "on another day"}`,
+    blocks: [
+      { title: o.goesOutOn ? `${w.longDay(o.goesOutOn)} instead.` : "Another day." },
+      ...texts(
+        `${shop} moved its roast.${d.was ? ` Your coffee was planned for ${w.day(d.was, o.today)}.` : ""} ${leaves(o)}`,
+        until(o),
+      ),
+      { facts: [["Order", `${o.number}, ${w.poundsList(o.lines)}`]] },
+      { button: "See the order", to: c.url, quiet: true },
+    ],
+    why: why(c.name),
+  };
+}
+
+export function businessCalledOff(
+  c: CompanyInMail,
+  o: BusinessOrderInMail,
+  d: { readonly because: string | null; readonly byShop: boolean },
+): Mail {
+  const shop = w.shortShop(o.shop);
+  const reason = w.whyEnded(d.because);
+  return {
+    subject: `Order ${o.number} from ${shop} is called off`,
+    blocks: [
+      { title: "This coffee does not come." },
+      ...texts(
+        d.byShop ? `${o.shop} cannot make it.${reason ? ` They write: ${reason}` : ""}` : reason,
+        "You owe nothing for it.",
+        o.kind === "regular" ? "Your regular order goes on with the next roast." : null,
+      ),
+      { facts: [["Order", `${o.number}, ${w.poundsList(o.lines)}`]] },
+      { button: "Order something else", to: c.url },
+    ],
+    why: why(c.name),
+  };
+}
+
+/** "It went out." */
+export function businessOut(
+  c: CompanyInMail,
+  o: BusinessOrderInMail,
+  d: { readonly tracking: string | null; readonly bill: string | null },
+): Mail {
+  const shop = w.shortShop(o.shop);
+  const title =
+    o.getsThere === "delivery"
+      ? "It is on its way to you."
+      : o.getsThere === "shipping"
+        ? "It is in the mail."
+        : "It is picked up.";
+  return {
+    subject: `Your coffee from ${shop}: ${w.poundsAll(o.lines)}`,
+    blocks: [
+      { title },
+      ...texts(
+        `${w.poundsList(o.lines)}${o.roastOn ? `, roasted ${w.day(o.roastOn, o.today)}` : ""}.`,
+        d.tracking ? `Tracking number: ${d.tracking}` : null,
+      ),
+      ...(o.coffeeCents > 0
+        ? [{ facts: [["On your invoice", `${w.usd(total(o))}${d.bill ? `, ${d.bill}` : ""}`]] as const }]
+        : []),
+      { button: "See the order", to: c.url, quiet: true },
+      { small: `Something is wrong with it? Tell ${shop}. They take it off your invoice.` },
+    ],
+    why: why(c.name),
+  };
+}
+
+/** A whole roast is not right. Whoever sells it by the cup has to hear it first. */
+export function businessStopped(
+  c: CompanyInMail,
+  o: BusinessOrderInMail,
+  d: {
+    readonly coffee: string;
+    readonly roastedOn: string;
+    readonly safety: boolean;
+    readonly message: string;
+  },
+): Mail {
+  const shop = w.shortShop(o.shop);
+  return {
+    subject: d.safety
+      ? `Do not serve the ${d.coffee} from ${shop}`
+      : `The ${d.coffee} from ${shop} is not right`,
+    blocks: [
+      { title: d.safety ? "Please stop serving it now." : "Please put it aside." },
+      ...texts(
+        `It is about ${d.coffee} roasted ${w.day(d.roastedOn, o.today)}, in your order ${o.number}. The roast date is on the bag.`,
+        `${shop} writes: “${d.message}”`,
+        "Keep the bags, also open ones. They take it off your invoice, and you talk about new coffee with them.",
+      ),
+      { button: "See the order", to: c.url },
+    ],
+    why: why(c.name),
+  };
+}
+
+/** Eight in the morning of the day before orders close. */
+export function businessSoon(c: CompanyInMail, o: BusinessOrderInMail): Mail {
+  const shop = w.shortShop(o.shop);
+  return {
+    subject: `${w.poundsAll(o.lines)} from ${shop} ${o.goesOutOn ? w.day(o.goesOutOn, o.today) : "soon"}, as always`,
+    blocks: [
+      { title: "Your regular order is next." },
+      ...texts(`${o.roastOn ? `${shop} roasts it ${w.day(o.roastOn, o.today)}. ` : ""}${leaves(o)}`),
+      { money: [...bagLines(o), ...sums([o])] },
+      ...texts(
+        o.openUntil
+          ? `Skip it or change it until ${w.dayAndTime(o.openUntil, o.timeZone, o.today)}. Without a word it comes.`
+          : null,
+      ),
+      { button: "Skip or change", to: c.url, quiet: true },
+    ],
+    why: why(c.name),
+  };
+}
+
+export function businessSkipped(
+  c: CompanyInMail,
+  o: BusinessOrderInMail,
+  d: { readonly plannedOn: string; readonly because: string | null },
+): Mail {
+  const shop = w.shortShop(o.shop);
+  return {
+    subject: `No coffee from ${shop} around ${w.day(d.plannedOn, o.today)}`,
+    blocks: [
+      { title: "This one is left out." },
+      ...texts(
+        d.because === "sold_out"
+          ? `What is in your regular order is sold out at ${shop}.`
+          : `${shop} has no roast around ${w.longDay(d.plannedOn)}.`,
+        "Your regular order goes on after it. If you need coffee before, order it from somebody else for once.",
+      ),
+      { button: "Order", to: c.url },
+    ],
+    why: why(c.name),
+  };
+}
+
+export function businessTakenOff(
+  c: CompanyInMail,
+  o: BusinessOrderInMail,
+  d: {
+    readonly amountCents: number;
+    readonly because: string;
+    readonly next: boolean;
+    readonly bill: string | null;
+  },
+): Mail {
+  const shop = w.shortShop(o.shop);
+  return {
+    subject: `${w.usd(d.amountCents)} less for order ${o.number}`,
+    blocks: [
+      { title: `${w.usd(d.amountCents)} come off.` },
+      ...texts(
+        `${shop} takes it off order ${o.number}: “${d.because}”`,
+        d.next
+          ? `Its invoice is paid already, so it comes off the next one with coffee from ${shop}.`
+          : `It is off ${d.bill ? `invoice ${d.bill}` : "your invoice"} already.`,
+      ),
+      { button: "See your invoices", to: c.url, quiet: true },
+    ],
+    why: why(c.name),
+  };
+}
+
+export interface BillInMail {
+  readonly number: string;
+  readonly name: string;
+  readonly totalCents: number;
+  readonly taxCents: number;
+  readonly dueOn: string;
+  readonly today: string;
+  readonly late: number;
+  readonly items: readonly { readonly label: string; readonly amountCents: number }[];
+  /** Null: it is paid here. */
+  readonly shop: string | null;
+  readonly howToPay: string | null;
+}
+const billMoney = (b: BillInMail): Block => ({
+  money: [
+    ...b.items.map((i) => ({ label: i.label, amount: w.usd(i.amountCents) })),
+    ...(b.taxCents > 0 ? [{ label: "Sales tax", amount: w.usd(b.taxCents) }] : []),
+    { label: "Total", amount: w.usd(b.totalCents), kind: "total" as const },
+  ],
+});
+const payWords = (b: BillInMail): string =>
+  b.shop === null
+    ? "Pay by bank transfer or card. It takes a minute."
+    : `You pay ${b.shop} directly.${b.howToPay ? ` ${b.howToPay}` : ""}`;
+
+/** A new bill, a late one, one that is paid, and a transfer that did not get through. */
+export function businessBill(
+  c: CompanyInMail,
+  b: BillInMail,
+  d: { readonly what: "new" | "late" | "paid" | "failed"; readonly paidWith: string | null },
+): Mail {
+  const from = b.shop ? w.shortShop(b.shop) : "Hereabouts";
+  const pay: Block =
+    b.shop === null || !c.joined
+      ? { button: c.joined ? "Pay now" : "Open your account", to: c.url }
+      : { button: "See the invoice", to: c.url, quiet: true };
+  if (d.what === "paid")
+    return {
+      subject: `Invoice ${b.number} is paid. Thank you`,
+      blocks: [
+        { title: "Paid. Thank you." },
+        ...texts(
+          `${b.name}, ${w.usd(b.totalCents)}${d.paidWith === "outside" ? `. ${from} has the money.` : "."}`,
+        ),
+        { button: "See the invoice", to: c.url, quiet: true },
+      ],
+      why: why(c.name),
+    };
+  if (d.what === "failed")
+    return {
+      subject: `The transfer for invoice ${b.number} did not get through`,
+      blocks: [
+        { title: "Your bank sent it back." },
+        ...texts(
+          `${w.usd(b.totalCents)} for invoice ${b.number} did not arrive, so it is open again. Please try once more, or pay by card.`,
+        ),
+        { button: "Pay now", to: c.url },
+      ],
+      why: why(c.name),
+    };
+  const isLate = d.what === "late";
+  return {
+    subject: isLate
+      ? `Invoice ${b.number} is ${w.count(b.late, "day")} late`
+      : `Invoice ${b.number} from ${from}: ${w.usd(b.totalCents)}`,
+    blocks: [
+      {
+        title: isLate
+          ? "Did this one slip through?"
+          : `${w.usd(b.totalCents)}, due ${w.day(b.dueOn, b.today)}.`,
+      },
+      ...texts(
+        isLate
+          ? `Invoice ${b.number} was due ${w.day(b.dueOn, b.today)}. If the money is on its way already, there is nothing to do.`
+          : b.name,
+      ),
+      billMoney(b),
+      ...texts(payWords(b)),
+      pay,
+    ],
+    why: why(c.name),
+  };
+}
+
+// ---- to a roaster -----------------------------------------------------------------------------------
+
+/** Somebody waits for its yes. */
+export function wholesaleAsked(d: {
+  readonly company: string;
+  readonly kind: string;
+  readonly drinkers: number | null;
+  readonly isNew: boolean;
+  readonly again: boolean;
+  readonly order: BusinessOrderInMail | null;
+  readonly words: string | null;
+  readonly url: string;
+}): Mail {
+  const { order: o } = d;
+  const what =
+    o === null
+      ? "wants to order from you"
+      : o.kind === "event"
+        ? "asks for coffee for an event"
+        : o.kind === "sample"
+          ? "would like to taste your coffee"
+          : "wants to order from you";
+  const facts: [string, string][] = [
+    ["Who", `${d.company}. ${w.companyKind(d.kind, d.drinkers)}`],
+    ...(o ? [["What", w.poundsList(o.lines)] as [string, string]] : []),
+    ...(o?.event ? [["Event", w.eventSays(o.event, o.today)] as [string, string]] : []),
+    ...(o?.roastOn ? [["Your roast", w.day(o.roastOn, o.today)] as [string, string]] : []),
+    ...(o && o.coffeeCents > 0 ? [["You charge", w.usd(o.coffeeCents)] as [string, string]] : []),
+  ];
+  if (o?.kind === "sample") facts[1] = ["What", `${o.lines[0]?.name ?? "Coffee"}. ${w.SAMPLE_SAYS}`];
+  return {
+    subject: d.again ? `${d.company} still waits for your answer` : `${d.company} ${what}`,
+    blocks: [
+      { title: d.again ? "They still wait." : `${d.company} ${what}.` },
+      ...texts(
+        d.again
+          ? "Orders for the roast they asked for have closed, so we put it into the next one. Please say yes or no."
+          : null,
+        d.words && `They write: “${d.words}”`,
+      ),
+      { facts },
+      { button: d.isNew && o?.kind !== "sample" ? "Look at them" : "Answer", to: d.url },
+      ...(o?.openUntil
+        ? [
+            {
+              small: `For this roast you can say yes until ${w.dayAndTime(o.openUntil, o.timeZone, o.today)}.`,
+            },
+          ]
+        : []),
+    ],
+  };
+}
+
+export function wholesaleNotAnyMore(o: BusinessOrderInMail): Mail {
+  return {
+    subject: `${o.company} does not need it any more`,
+    blocks: [
+      { title: "Taken back." },
+      ...texts(
+        `${o.company} took back what it had asked for: ${w.poundsList(o.lines)}${o.event ? `, for ${w.day(o.event.on, o.today)}` : ""}. There is nothing for you to do.`,
+      ),
+      { button: "See your week", to: o.url, quiet: true },
+    ],
+  };
+}
+
+export function wholesaleCertificate(d: { readonly company: string; readonly url: string }): Mail {
+  return {
+    subject: `${d.company} sent its resale certificate`,
+    blocks: [
+      { title: "Please look at it." },
+      ...texts(
+        `${d.company} sells your coffee on. Once you say that its certificate is right, its price has no sales tax on it. Keep it: the state may ask you for it.`,
+      ),
+      { button: "Look at it", to: d.url },
+    ],
+  };
+}
+
+export function wholesaleMoney(d: {
+  readonly company: string;
+  readonly number: string;
+  readonly totalCents: number;
+  readonly url: string;
+}): Mail {
+  return {
+    subject: `${d.company} has paid invoice ${d.number}`,
+    blocks: [
+      { title: `${w.usd(d.totalCents)} are on the way to you.` },
+      ...texts(`${d.company} says so. When it is at your bank, press “It arrived”.`),
+      { button: "It arrived", to: d.url },
+    ],
+  };
+}

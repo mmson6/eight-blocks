@@ -87,7 +87,7 @@ export const getStatement = endpoint({
       z.object({
         on: Day,
         number: z.string().nullable(),
-        what: z.enum(["refund", "new_bag", "label", "label_back", "postage", "correction"]),
+        what: z.enum(["refund", "new_bag", "label", "label_back", "postage", "invoice", "correction"]),
         cents: Cents,
       }),
     ),

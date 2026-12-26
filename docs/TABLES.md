@@ -67,6 +67,12 @@ Made by `pnpm --filter @hereabouts/adapters schema` from `db/migrations`. Do not
 
 **coffee_not_sold**: **id**= uuid, roastery_id →roastery, product_id? →product, on_date date, pounds numeric, because tasting/gift/burnt/too_old/other, added_by text, created_at= timestamptz
 
+**company**: **id**= uuid, market_id →market, slug text, name text, kind office/cafe/shop/restaurant, drinkers? int4, sells_it_on bool, street text, unit? text, city text, region text, postal_code text, lat? float8, lng? float8, deliver_note? text, email citext, phone? text, grind= text, certificate_key? text, certificate_sent_at? timestamptz, created_at timestamptz
+
+**company_invite**: **id**= uuid, company_id →company, email citext, from_shop? →roastery, invited_by text, made_at timestamptz, accepted_at? timestamptz
+
+**company_member**: **company_id** →company, **user_id** →auth_user, joined_at timestamptz
+
 **concern_report**: **id**= uuid, roastery_id →roastery, kind food_safety/false_date/identity/other, body text, email? citext, came_by= page/phone, handled_at? timestamptz, created_at= timestamptz, handled_by? text, outcome? text, answer? text
 
 **counter_item**: **id**= uuid, roastery_id →roastery, name text, price_cents int4, is_from= bool, photo_key? text, shown= bool, sort_order= int4, created_at= timestamptz
@@ -141,7 +147,7 @@ Made by `pnpm --filter @hereabouts/adapters schema` from `db/migrations`. Do not
 
 **listing_suggestion**: **id**= uuid, name text, address text, web? text, person_name text, email citext, created_at= timestamptz, handled_at? timestamptz, listing_id? →listing, answer? text, handled_by? text
 
-**market**: **id**= uuid, slug text, name text, status= planned/live/paused, timezone text, country= bpchar, currency= bpchar, center_lat float8, center_lng float8, shipping_regions= _text, created_at= timestamptz, pickup_hold_days= int4, shop_closed_extra_days= int4, report_days= int4, auto_approve_cents= int4, parcel_late_days= int4, nearby_miles= int4, support_answer_hours= int4, ready_sale_days= int4, partner_places= int4, partner_months= int4, notice_from_hour= int4, notice_until_hour= int4, claim_owner_days= int4, claim_protected_days= int4, bank_days= int4, person_from_reports= int4, batch_from_reports= int4, shop_answer_hours= int4, tax_filed_by= roastery/hereabouts, card_rate_bps= int4, card_fixed_cents= int4, center_city? text, center_postal_code? text, center_region? text, added_by? text, announced_at? timestamptz
+**market**: **id**= uuid, slug text, name text, status= planned/live/paused, timezone text, country= bpchar, currency= bpchar, center_lat float8, center_lng float8, shipping_regions= _text, created_at= timestamptz, pickup_hold_days= int4, shop_closed_extra_days= int4, report_days= int4, auto_approve_cents= int4, parcel_late_days= int4, nearby_miles= int4, support_answer_hours= int4, ready_sale_days= int4, partner_places= int4, partner_months= int4, notice_from_hour= int4, notice_until_hour= int4, claim_owner_days= int4, claim_protected_days= int4, bank_days= int4, person_from_reports= int4, batch_from_reports= int4, shop_answer_hours= int4, tax_filed_by= roastery/hereabouts, card_rate_bps= int4, card_fixed_cents= int4, center_city? text, center_postal_code? text, center_region? text, added_by? text, announced_at? timestamptz, wholesale_first_bps= int4, wholesale_later_bps= int4, wholesale_first_months= int4, bank_rate_bps= int4, bank_max_cents= int4
 
 **message_preference**: **user_id** text, **channel** email/push, **topic** roast_days/new_coffee/openings/one_question/runs_out/at_its_best/offers, enabled bool, updated_at= timestamptz
 
@@ -329,14 +335,36 @@ Made by `pnpm --filter @hereabouts/adapters schema` from `db/migrations`. Do not
 
 **trouble**: **id**= int8, what text, at= timestamptz
 
-**upload**: **id**= uuid, key text, kind problem/evidence/coffee/shop/license/receipt, sent_by text, roastery_id? →roastery, created_at= timestamptz, used_at? timestamptz
+**upload**: **id**= uuid, key text, kind problem/evidence/coffee/shop/license/receipt/certificate, sent_by text, roastery_id? →roastery, created_at= timestamptz, used_at? timestamptz
 
 **waitlist**: **id**= uuid, kind product_back/roastery_back/area_opens/region_ships/search_match/home_roaster, product_id? →product, roastery_id? →roastery, query? text, email citext, created_at= timestamptz, notified_at? timestamptz, market_id? →market
 
 **weekly_review**: **roastery_id** →roastery, **week_start** date, **edition**= int2, numbers jsonb, missing= _text, prepared_at= timestamptz, opened_at? timestamptz, finished_at? timestamptz
 
+**wholesale_account**: **id**= uuid, roastery_id →roastery, company_id →company, status asked/open/declined/closed, brought_by roastery/hereabouts, pays here/month/delivery, pay_days? int4, first_bps int4, later_bps int4, first_until? date, certificate_from? date, certificate_key? text, note? text, asked_words? text, asked_at timestamptz, opened_at? timestamptz, ended_at? timestamptz
+
+**wholesale_bill**: **id**= uuid, number= text, company_id →company, roastery_id? →roastery, month? text, status open/due/on_its_way/paid/void, issued_on? date, due_on date, payment_id? text, payment_try= int4, on_its_way_at? timestamptz, paid_at? timestamptz, paid_with? card/bank/outside, reminded_at? timestamptz, reminders= int4, created_at timestamptz
+
+**wholesale_bill_part**: **bill_id** →wholesale_bill, **roastery_id** →roastery, coffee_cents int4, tax_cents int4, fee_cents int4, card_fee_cents int4
+
+**wholesale_coffee**: **id**= uuid, roastery_id →roastery, product_id? →product, name text, price_cents? int4, only_account_id? →wholesale_account, sort_order= int4, created_at timestamptz, removed_at? timestamptz
+
+**wholesale_credit**: **id**= uuid, order_id →wholesale_order, roastery_id →roastery, company_id →company, coffee_cents int4, tax_cents int4, fee_cents= int4, because text, bill_id? →wholesale_bill, given_by text, given_at timestamptz
+
 **wholesale_customer**: **id**= uuid, roastery_id →roastery, name text, email? citext, sells_it_on= bool, resale_certificate= missing/asked/have, certificate_from? date, certificate_key? text, created_at= timestamptz
 
 **wholesale_invoice**: **id**= uuid, roastery_id →roastery, wholesale_customer_id →wholesale_customer, number text, issued_on date, due_on date, amount_cents int4, paid_on? date, created_at= timestamptz
+
+**wholesale_order**: **id**= uuid, number= text, account_id →wholesale_account, roastery_id →roastery, company_id →company, kind order/regular/event/sample, status asked/placed/out/cancelled/declined, regular_id? →wholesale_regular, planned_on? date, roast_id? →roast, roast_on? date, open_until? timestamptz, gets_there delivery/shipping/pickup, goes_out_on? date, grind text, ship_to jsonb, event_on? date, people? int4, words? text, coffee_cents int4, tax_bps int4, tax_cents int4, tax_filed_by roastery/hereabouts, fee_bps int4, fee_cents= int4, placed_by? text, placed_at? timestamptz, told_at? timestamptz, out_at? timestamptz, tracking? text, ended_at? timestamptz, ended_by? company/roastery/clock, because? text, bill_id? →wholesale_bill, created_at timestamptz
+
+**wholesale_order_line**: **id**= int8, order_id →wholesale_order, coffee_id →wholesale_coffee, product_id? →product, name text, bags int4, grams int4, price_cents int4
+
+**wholesale_own_price**: **account_id** →wholesale_account, **coffee_id** →wholesale_coffee, roastery_id →roastery, price_cents int4
+
+**wholesale_regular**: **id**= uuid, account_id →wholesale_account, roastery_id →roastery, company_id →company, every_weeks int2, anchor_on date, status= active/paused/stopped, paused_until? date, created_at timestamptz, stopped_at? timestamptz
+
+**wholesale_regular_line**: **regular_id** →wholesale_regular, **coffee_id** →wholesale_coffee, bags int4
+
+**wholesale_shop**: **roastery_id** →roastery, takes_new bool, delivers_miles? int4, ships bool, pickup bool, samples bool, how_to_pay? text, first_bps int4, later_bps int4, first_months int4, agreed_by text, agreed_at timestamptz, updated_at timestamptz
 
 **wholesale_taxed**: **wholesale_customer_id** →wholesale_customer, roastery_id →roastery, **period_start** date, amount_cents int4, typed_by text

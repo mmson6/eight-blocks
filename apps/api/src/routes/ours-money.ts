@@ -1,13 +1,14 @@
 import type { App } from "@hereabouts/backend";
-import { getLedger, getOurMoney, settleBooks } from "@hereabouts/contracts";
+import { getLedger, getOurMoney, listOurBusinesses, settleBooks } from "@hereabouts/contracts";
 import type { PlainDate } from "@hereabouts/core";
 import type { Open } from "../open";
 import { iso, isoOrNull } from "../views";
 import { oneOfUs } from "./ours-day";
 
-/** Our own books (Web 10.15). */
+/** Our own books (Web 10.15), and the businesses that owe us something. */
 export function oursMoneyRoutes(open: Open, app: App) {
   const pages = app.pages.oursMoney;
+  open(listOurBusinesses, () => app.pages.oursBusinesses.list());
   type Entry = Awaited<ReturnType<typeof pages.page>>["entries"][number];
   const entry = (e: Entry) => ({ ...e, at: iso(e.at), lines: [...e.lines] });
 

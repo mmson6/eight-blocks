@@ -1780,6 +1780,16 @@ export const SalesTaxPage = z.discriminatedUnion("ready", [
         bought: Cents.nullable(),
       }),
     ),
+    /** Cafés and offices that order here (13.4): nobody has to type them. Whoever was taxed and not, stands here twice. */
+    business: z.array(
+      z.object({
+        id: z.string(),
+        name: z.string(),
+        sellsItOn: z.boolean(),
+        endsOn: Day.nullable(),
+        bought: Cents,
+      }),
+    ),
     certificateMissing: z.array(z.string()),
     amountMissing: z.array(z.string()),
     sellsWholesale: z.boolean(),

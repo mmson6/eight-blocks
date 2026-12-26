@@ -94,6 +94,7 @@ export const readCopy = (db: Database, userId: string, now: Date) =>
         await pointsTable(trx, userId, day),
         await reportTable(trx, userId, day),
         await letterTable(trx, userId, day),
+        await businessTable(trx, userId, day),
       ],
     };
   });
@@ -299,6 +300,32 @@ async function followTable(trx: Scoped, userId: string, day: DayOf): Promise<Fol
     file: "roasters-you-follow",
     columns: columns(["Roaster", "text"], ["Since", "text"]),
     rows: rows.map((f) => [f.name, day(f.created_at)]),
+  };
+}
+
+/** The businesses they order for, and what they ordered there themselves. */
+async function businessTable(trx: Scoped, userId: string, day: DayOf): Promise<FolderTable> {
+  const rows = await trx
+    .selectFrom("company_member as m")
+    .innerJoin("company as c", "c.id", "m.company_id")
+    .leftJoin("wholesale_order as o", (j) =>
+      j.onRef("o.company_id", "=", "c.id").on("o.placed_by", "=", userId),
+    )
+    .select(["c.name", "c.email", "m.joined_at", "o.number", "o.created_at"])
+    .where("m.user_id", "=", userId)
+    .orderBy("c.name")
+    .orderBy("o.created_at")
+    .execute();
+  return {
+    file: "businesses-you-order-for",
+    columns: columns(
+      ["Business", "text"],
+      ["Its email", "text"],
+      ["Since", "text"],
+      ["Your order", "text"],
+      ["Ordered on", "text"],
+    ),
+    rows: rows.map((r) => [r.name, r.email, day(r.joined_at), r.number, day(r.created_at)]),
   };
 }
 

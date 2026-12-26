@@ -80,6 +80,14 @@ export async function tellPeople(
       about: { orderId, stopId: stop.id },
     });
   }
+  // A café would sell it on by the cup, so it hears the same, and its roaster takes it off the bill.
+  for (const { id } of await tx.wholesale.withCoffee({ ...stop, roastOn: stop.roastedOn })) {
+    await tx.outbox.add({
+      kind: "email",
+      email: "business_stopped",
+      about: { orderId: id, stopId: stop.id },
+    });
+  }
   return { ...stop, message, toldAt: now, chooseBy };
 }
 

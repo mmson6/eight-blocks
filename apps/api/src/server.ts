@@ -49,6 +49,7 @@ import { preparedRoutes } from "./routes/prepared";
 import { regularRoutes } from "./routes/regular";
 import { shelfRoutes } from "./routes/shelf";
 import { teamRoutes } from "./routes/team";
+import { wholesaleRoutes } from "./routes/wholesale";
 import { workRoutes } from "./routes/work";
 
 declare module "fastify" {
@@ -211,6 +212,7 @@ export async function buildServer({ app, close, logger }: BuildServerOptions) {
   buyingRoutes(open, app);
   friendRoutes(open, app);
   regularRoutes(open, app);
+  wholesaleRoutes(open, app);
   orderRoutes(open, app);
   workRoutes(open, app);
   shelfRoutes(open, app);

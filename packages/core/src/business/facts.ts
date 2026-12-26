@@ -26,6 +26,8 @@ export interface SoldRow {
   readonly cents: Cents;
   /** For one that went wrong. Its beans count, but nobody wanted one bag more. */
   readonly isNewBag?: boolean;
+  /** A café that orders here (docs/WHOLESALE.md): we know it, and nobody has to tell us. */
+  readonly fromHere?: true;
 }
 /** The orders of one of their own places, from a file. */
 export interface OrdersRow {
@@ -128,6 +130,8 @@ export interface Facts {
   readonly sold: readonly SoldRow[];
   readonly orders: readonly OrdersRow[];
   readonly here: readonly HereRow[];
+  /** What we take of orders of cafés and offices, and what a card or a transfer costs. */
+  readonly businessFees?: readonly { readonly on: PlainDate; readonly cents: Cents }[];
   readonly typed: readonly TypedTotal[];
   readonly other: readonly OtherRow[];
   readonly covered: readonly CoveredDays[];

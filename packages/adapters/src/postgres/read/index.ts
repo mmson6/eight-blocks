@@ -8,6 +8,7 @@ import { makeJoiningPages } from "./joining";
 import { makeMoneyPages } from "./money";
 import { makeNumbersPages } from "./numbers";
 import { makeOrderPages } from "./orders";
+import { makeOursBusinessPages } from "./ours-businesses";
 import { makeOursCityPages } from "./ours-cities";
 import { makeOursDayPages } from "./ours-day";
 import { makeOursHousePages } from "./ours-house";
@@ -64,6 +65,7 @@ export function makePages({ database, clock, secrets, config }: PageDeps) {
     oursRules: makeOursRulePages({ database, clock, secrets }),
     oursHouse: makeOursHousePages({ database, clock, secrets }),
     oursMoney: makeOursMoneyPages({ database, clock, secrets }),
+    oursBusinesses: makeOursBusinessPages({ database, clock, secrets }),
     oursCities: makeOursCityPages({ database, clock, secrets }),
     prepared: makePreparedPages({ database, clock, secrets }),
   };

@@ -145,6 +145,10 @@ export const PlanCoffee = z.object({
   bags: z.number(),
   hereGrams: z.number(),
   extra: z.object({ website: z.number(), wholesale: z.number(), shelf: z.number() }),
+  /** For businesses that order here (13.6). It is in `grams`, and nobody types it. */
+  businessGrams: z.number(),
+  /** A blend for one business, which is no coffee of the shop. */
+  isBlend: z.boolean(),
   /** The same lines in the roast before this one. */
   lastTime: z.object({ website: z.number(), wholesale: z.number(), shelf: z.number() }).nullable(),
   grams: z.number(),
@@ -1016,6 +1020,8 @@ export const lookAtBatch = endpoint({
         website: z.number(),
         wholesale: z.number(),
         counter: z.number(),
+        /** Cafés and offices that ordered it here. They hear it from us. */
+        businesses: z.array(z.string()),
       })
       .nullable(),
   }),

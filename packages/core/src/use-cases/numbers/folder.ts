@@ -392,13 +392,23 @@ export async function everything(at: OpenNumbers, withNames: boolean) {
         ["Certificate", "text"],
         ["Signed on", "text"],
       ),
-      rows: desk.buyers.map((b) => [
-        b.name,
-        b.email,
-        yesNo(b.sellsItOn),
-        b.sellsItOn ? b.certificate : "not needed",
-        b.certificateFrom,
-      ]),
+      rows: [
+        ...desk.buyers.map((b) => [
+          b.name,
+          b.email,
+          yesNo(b.sellsItOn),
+          b.sellsItOn ? b.certificate : "not needed",
+          b.certificateFrom,
+        ]),
+        // Who orders here. Its papers lie with its account.
+        ...[...new Map(desk.business.months.map((m) => [m.accountId, m])).values()].map((m) => [
+          m.company,
+          null,
+          yesNo(!m.taxed),
+          m.taxed ? "not needed" : "have",
+          m.certificateFrom,
+        ]),
+      ],
     },
     {
       file: "customers",

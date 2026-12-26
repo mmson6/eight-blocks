@@ -232,6 +232,11 @@ export function numberStore(trx: Scoped, who: Who, now: () => Date): Numbers {
           .select(["roast_id", "product_id", "place", "grams"])
           .where("roast_id", "in", ids)
           .execute();
+        const { rows: business } = await sql<{ roast_id: string; coffee: string; grams: number }>`
+          select o.roast_id, l.product_id::text as coffee, sum(l.bags * l.grams)::int as grams
+          from wholesale_order_line l join wholesale_order o on o.id = l.order_id
+          where o.roast_id in (${sql.join(ids)}) and o.status in ('placed', 'out') and l.product_id is not null
+          group by 1, 2`.execute(trx);
         const days = await trx
           .selectFrom("product_roast_day as d")
           .innerJoin("product as p", "p.id", "d.product_id")
@@ -252,6 +257,7 @@ export function numberStore(trx: Scoped, who: Who, now: () => Date): Numbers {
               : days.filter((d) => d.roast_schedule_id === r.roast_schedule_id).map((d) => d.product_id)),
             ...ordered.filter((o) => o.roast_id === r.id).map((o) => o.coffee),
             ...extra.filter((x) => x.roast_id === r.id).map((x) => x.product_id),
+            ...business.filter((x) => x.roast_id === r.id).map((x) => x.coffee),
           ]);
           const typed = (id: string, place: string) =>
             extra.reduce(
@@ -265,7 +271,9 @@ export function numberStore(trx: Scoped, who: Who, now: () => Date): Numbers {
               coffeeId: id,
               here: ordered.find((o) => o.roast_id === r.id && o.coffee === id)?.grams ?? 0,
               website: typed(id, "website"),
-              wholesale: typed(id, "wholesale"),
+              wholesale:
+                typed(id, "wholesale") +
+                (business.find((x) => x.roast_id === r.id && x.coffee === id)?.grams ?? 0),
               shelf: typed(id, "shelf"),
             })),
           };

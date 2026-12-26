@@ -28,6 +28,7 @@ export async function GET(request: Request, { params }: { readonly params: Promi
         "orders.csv                       What you bought, with the name, the address and the last four numbers of the card.",
         "addresses.csv                    The addresses you keep. Your cards are kept by Stripe.",
         "roasters-you-follow.csv",
+        "businesses-you-order-for.csv  Coffee for an office or a cafe.",
         "what-you-said-about-coffees.csv  “Would you buy it again?”, and your notes.",
         "problems-you-reported.csv",
         "messages.csv                     What you wrote to us or a roaster about an order, and the answers.",

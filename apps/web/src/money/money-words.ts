@@ -18,6 +18,7 @@ export const OTHER_LINES: Readonly<Record<Statement["others"][number]["what"], s
   label: "Label you printed",
   label_back: "Label that nobody used",
   postage: "Postage a customer paid",
+  invoice: "Invoice a business paid here, less our part",
   correction: "Correction",
 };
 

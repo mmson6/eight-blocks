@@ -54,6 +54,9 @@ describe("the rules of a city", () => {
     bankDays: 14,
     shopAnswerHours: 24,
     batchFromReports: 2,
+    wholesaleFirstBps: 1000,
+    wholesaleLaterBps: 500,
+    wholesaleFirstMonths: 12,
   };
   const says = (lines: readonly w.CityRuleLine[]) => lines.map((l) => l.says(rules));
 
@@ -77,6 +80,7 @@ describe("the rules of a city", () => {
       "14 days after the first order",
       "24 hours",
       "From the 2nd report about a roast",
+      "10% in the first 12 months, then 5%",
     ]);
   });
 
@@ -90,6 +94,9 @@ describe("the rules of a city", () => {
     expect(changed("reportDays", 14, 21)).toBe("“Report a problem” was within 14 days, now within 21 days");
     expect(changed("noticeFrom", 7, 10)).toBe("“Notices that can wait” was from 7 am, now from 10 am");
     expect(changed("partnerPlaces", 10, 12)).toBe("“Early partners” was 10 places, now 12 places");
+    expect(changed("wholesaleLaterBps", 500, 750)).toBe(
+      "“A café or office that found the shop here” was 5% later, now 7.5% later",
+    );
   });
 
   it("change what the policies promise", () => {

@@ -5,6 +5,7 @@ import type { Clock } from "../../shared/clock";
 import { cents } from "../../shared/money";
 import { SYSTEM } from "../../shared/who";
 import type { Tx } from "../tx";
+import { billDisputed } from "../wholesale/bills";
 
 // A customer went to their bank (Web 10.5, 5.32). The bank takes the money back at once and asks for proof. We answer
 // once, by its date. The shop does not have to do anything, and its payout does not change.
@@ -58,7 +59,10 @@ export const makeDisputeNews =
       const at = clock.now();
       const before = await tx.disputes.byStripeId(disputeId);
       const payment = await tx.disputes.paymentOf(state.paymentId);
-      if (!payment) return;
+      if (!payment) {
+        await billDisputed(tx, disputeId, state, at);
+        return;
+      }
       const { checkoutId, orderIds } = payment;
       const dispute =
         before ??

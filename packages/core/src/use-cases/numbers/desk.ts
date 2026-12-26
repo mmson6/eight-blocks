@@ -170,6 +170,25 @@ export interface FileRow {
   readonly coversUntil: PlainDate | null;
 }
 
+export interface BusinessMonth {
+  readonly month: string;
+  readonly company: string;
+  readonly accountId: string;
+  readonly certificateFrom: PlainDate | null;
+  /** Sales tax was on it: they drink the coffee, or no certificate counted that day. */
+  readonly taxed: boolean;
+  /** We send this tax to the state, so it is nothing for the form of the shop. */
+  readonly weFile: boolean;
+  readonly amount: Cents;
+}
+export interface BusinessOwes {
+  readonly number: string;
+  readonly company: string;
+  readonly dueOn: PlainDate;
+  /** It is paid here, and comes with a payout. */
+  readonly isOurs: boolean;
+  readonly amount: Cents;
+}
 export interface Desk {
   readonly setting: NumbersSetting;
   readonly suppliers: readonly SupplierRow[];
@@ -195,6 +214,11 @@ export interface Desk {
     readonly taxPaid: Cents | null;
   }[];
   readonly buyers: readonly BuyerRow[];
+  /** Cafés and offices that order here (docs/WHOLESALE.md): what each bought in a month, and what is still owed. */
+  readonly business: {
+    readonly months: readonly BusinessMonth[];
+    readonly bills: readonly BusinessOwes[];
+  };
   readonly events: readonly PlanEvent[];
   readonly notes: readonly NoteRow[];
   readonly goal: { readonly amount: Cents; readonly by: PlainDate; readonly since: PlainDate } | null;

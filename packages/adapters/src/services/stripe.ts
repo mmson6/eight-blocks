@@ -90,7 +90,14 @@ export function makeStripePayments(settings: StripeSettings): PaymentGateway {
               amount: p.amount,
               currency: p.currency.toLowerCase(),
               confirm: true,
-              automatic_payment_methods: { enabled: true },
+              // Which ways to pay a customer sees is a setting at Stripe. Only a bill can be paid from a bank account, and only one
+              // that the bank confirms at once, so nobody waits days for two small deposits.
+              ...(p.withBank
+                ? {
+                    allowed_payment_method_types: ["card", "us_bank_account"],
+                    payment_method_options: { us_bank_account: { verification_method: "instant" } },
+                  }
+                : { automatic_payment_methods: { enabled: true } }),
               description: p.description.slice(0, 500),
               metadata: about,
               ...(p.customer ? { customer: p.customer } : {}),
@@ -355,6 +362,7 @@ function stateOf(intent: Stripe.PaymentIntent): PaymentState {
     paymentId: intent.id,
     about,
     ...(card ? { card: cardOf(card) } : {}),
+    ...(charge?.payment_method_details?.type === "us_bank_account" ? { paidWith: "bank" as const } : {}),
     ...(kept && intent.payment_method ? { keptCard: idOf(intent.payment_method) } : {}),
   };
   switch (intent.status) {
@@ -386,6 +394,7 @@ export const idOf = (x: string | { id: string } | null | undefined): string =>
 function newsOf(event: Stripe.Event): PaymentNews {
   const eventId = event.id;
   switch (event.type) {
+    case "payment_intent.processing":
     case "payment_intent.succeeded":
     case "payment_intent.payment_failed":
     case "payment_intent.canceled":

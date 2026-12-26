@@ -23,6 +23,9 @@ export const CityRule = z.enum([
   "bankDays",
   "shopAnswerHours",
   "batchFromReports",
+  "wholesaleFirstBps",
+  "wholesaleLaterBps",
+  "wholesaleFirstMonths",
 ]);
 export type CityRule = z.infer<typeof CityRule>;
 

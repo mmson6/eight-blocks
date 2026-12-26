@@ -45,6 +45,8 @@ export const getOurMenu = endpoint({
       messages: z.number(),
       listings: z.number(),
       roasteries: z.number(),
+      /** Invoices of ours that are two weeks late. */
+      businesses: z.number(),
     }),
   }),
 });
@@ -56,6 +58,7 @@ export const OurNeedKind = z.enum([
   "books",
   "dispute",
   "report",
+  "unpaid_invoice",
   "late_order",
   "claim",
   "opening",

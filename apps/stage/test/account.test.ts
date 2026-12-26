@@ -366,7 +366,7 @@ describe.skipIf(!adminUrl)("an account", () => {
     const before = await stage.books(number);
     const id = await idOf(dana.email);
     expect((await whoKnows(dana.email, "Quimby")).length).toBeGreaterThan(3);
-    expect(await dana.browser.call(lookAtLeaving, {})).toEqual({ onTheWay: 0, owns: [] });
+    expect(await dana.browser.call(lookAtLeaving, {})).toEqual({ onTheWay: 0, owns: [], endsFor: [] });
 
     await dana.browser.call(deleteAccount, { body: { because: "too_expensive" } });
     await stage.settle();

@@ -16,3 +16,4 @@ export * from "./prepared";
 export * from "./regular";
 export * from "./shops";
 export * from "./taste";
+export * from "./wholesale";

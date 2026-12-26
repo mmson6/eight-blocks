@@ -29,6 +29,8 @@ export const ERROR_STATUS = {
   code_wrong: 422,
   update_needed: 426,
   too_often: 429,
+  /** A bill of a business is late by weeks. Nothing new before it is paid. The answer carries its number. */
+  unpaid_bill: 409,
   /** A number that looks like a slip. The page asks once, and the same call with `sure` is saved. */
   are_you_sure: 409,
   pricing_config: 500,

@@ -9,6 +9,7 @@ import type { Movement, MovementKind } from "./movement";
 const THEIRS: Readonly<Partial<Record<EntryKind, MovementKind>>> = {
   order_paid: "payment",
   postage_paid: "payment",
+  invoice_paid: "payment",
   refund: "refund",
   refund_came_back: "refund_came_back",
   payout: "transfer",

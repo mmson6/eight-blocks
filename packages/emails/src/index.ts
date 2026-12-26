@@ -10,3 +10,4 @@ export * from "./problems";
 export * from "./regular";
 export * from "./render";
 export * from "./shops";
+export * from "./wholesale";

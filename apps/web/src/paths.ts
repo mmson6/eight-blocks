@@ -66,6 +66,9 @@ export const paths = {
   /** A page for the team of a shop. */
   shop: (slug: string, page = "", query: Readonly<Record<string, string | undefined>> = {}) =>
     withQuery(`/roaster/${slug}${page ? `/${page}` : ""}`, query),
+  /** Coffee for an office or a café (Web 13.8 to 13.14). Without a company: opening one. */
+  business: (company = "", page = "", query: Readonly<Record<string, string | undefined>> = {}) =>
+    withQuery(`/business${company ? `/${company}` : ""}${page ? `/${page}` : ""}`, query),
   /** One of our own pages. */
   admin: (page = "", query: Readonly<Record<string, string | undefined>> = {}) =>
     withQuery(`/admin${page ? `/${page}` : ""}`, query),

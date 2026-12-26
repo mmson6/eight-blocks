@@ -275,4 +275,40 @@ export * from "./use-cases/telling/came-back";
 export * from "./use-cases/telling/morning";
 export * from "./use-cases/telling/shops";
 export * from "./use-cases/tx";
+export {
+  type AccountDeps,
+  type CompanyTyped,
+  makeWholesaleAccounts,
+  type OfferWish,
+  type PayTerms,
+  type WholesaleAccounts,
+} from "./use-cases/wholesale/accounts";
+export {
+  type BillAnswer,
+  billNow,
+  makeWholesaleBills,
+  totalOfParts,
+  UNDO_OUT_MINUTES,
+  type WholesaleBills,
+} from "./use-cases/wholesale/bills";
+export * from "./use-cases/wholesale/book";
+export { makeWholesaleClock, type WholesaleClock } from "./use-cases/wholesale/clock";
+export {
+  type Companies,
+  type CompanyWish,
+  companyInviteWord,
+  makeCompanies,
+} from "./use-cases/wholesale/companies";
+export { makeWholesaleOrders, type WholesaleOrders } from "./use-cases/wholesale/orders";
+export { type BillWhole, makeWholesalePages, type WholesalePages } from "./use-cases/wholesale/pages";
+export {
+  type BusinessRegulars,
+  makeBusinessRegulars,
+  type RegularWish as BusinessRegularWish,
+} from "./use-cases/wholesale/regulars";
+export type { PlannedOrder, Supplier, Wanted } from "./use-cases/wholesale/sheet";
 export * from "./use-cases/work/day";
+export * from "./wholesale/bags";
+export * from "./wholesale/bill";
+export * from "./wholesale/on-its-way";
+export * from "./wholesale/terms";

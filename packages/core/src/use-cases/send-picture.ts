@@ -34,6 +34,7 @@ const PLACE: Readonly<Record<UploadKind, string>> = {
   evidence: `${PRIVATE}problems`,
   license: `${PRIVATE}licenses`,
   receipt: `${PRIVATE}receipts`,
+  certificate: `${PRIVATE}certificates`,
   coffee: "coffees",
   shop: "shops",
 };
@@ -65,7 +66,7 @@ export const makeSendPaper =
   (deps: PictureDeps) =>
   async (
     who: Who,
-    kind: "license" | "receipt",
+    kind: "license" | "receipt" | "certificate",
     bytes: Uint8Array,
     roasteryId: string | null = null,
   ): Promise<{ readonly id: string; readonly key: string; readonly url: string }> => {

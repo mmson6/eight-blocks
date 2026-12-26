@@ -31,6 +31,8 @@ export interface PaymentGateway {
     readonly customer?: string;
     /** Keep the card whatever they ticked, for payments while they are not here. They said yes to that on the page. */
     readonly keepForLater?: boolean;
+    /** A transfer from their bank is fine, too. It takes some days, and until then the answer is `working`. */
+    readonly withBank?: boolean;
   }): Promise<PaymentState>;
 
   /**
@@ -117,7 +119,11 @@ export interface CardSeen {
 }
 
 /** Our row that a payment belongs to. */
-export type PaymentAbout = { readonly checkoutId: string } | { readonly postagePaymentId: string };
+export type PaymentAbout =
+  | { readonly checkoutId: string }
+  | { readonly postagePaymentId: string }
+  /** The bill of a business (docs/WHOLESALE.md). */
+  | { readonly billId: string };
 
 export interface PaymentState {
   readonly paymentId: string;
@@ -130,6 +136,8 @@ export interface PaymentState {
   /** Only a reason that we may show: too little money, ran out, wrong numbers. */
   readonly declinedBecause?: DeclineReason;
   readonly card?: CardSeen;
+  /** Only for a payment that could be made with a bank. */
+  readonly paidWith?: "card" | "bank";
   /** The id of the card in `SavedCards`, when it is kept for later payments. */
   readonly keptCard?: string;
 }

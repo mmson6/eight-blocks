@@ -44,6 +44,7 @@ import { standingStore } from "./stores/standings";
 import { talkStore, uploadStore } from "./stores/talks";
 import { teamStore } from "./stores/team";
 import { tellingStore } from "./stores/telling";
+import { wholesaleStore } from "./stores/wholesale";
 
 export interface UnitDeps {
   readonly database: Database;
@@ -131,6 +132,7 @@ export function makeTx(trx: Scoped, who: Who, clock: Clock, secrets: Secrets): T
     ourProblems: ourProblemStore(trx),
     ourDisputes: ourDisputeStore(trx),
     ourBoxes: ourBoxStore(trx),
+    wholesale: wholesaleStore(trx, now),
     outbox: outboxStore(trx, now),
   };
 }

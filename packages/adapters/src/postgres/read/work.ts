@@ -87,6 +87,10 @@ export interface PlannedCoffee {
   readonly bags: number;
   readonly hereGrams: number;
   readonly extra: Places;
+  /** For businesses that order here, in bags of five pounds. */
+  readonly businessGrams: number;
+  /** A blend for one business. It is no coffee of the shop, so nobody can add bags of it or weigh it. */
+  readonly isBlend: boolean;
   readonly lastTime: Places | null;
   readonly grams: number;
   readonly lossBps: number;
@@ -233,6 +237,15 @@ export function makeWorkPages({ database, clock, secrets }: WorkPageDeps) {
           ? [i]
           : parts.map((p) => ({ ...i, product_id: p.productId, grams: p.grams }));
       });
+      const business = await trx
+        .selectFrom("wholesale_order_line as l")
+        .innerJoin("wholesale_order as o", "o.id", "l.order_id")
+        .select(["l.product_id", "l.coffee_id", "l.name", "l.bags", "l.grams"])
+        .where("o.roast_id", "=", roastId)
+        .where("o.status", "in", ["placed", "out"])
+        .execute();
+      const gramsOf = (rows: readonly { readonly bags: number; readonly grams: number }[]) =>
+        rows.reduce((n, l) => n + l.bags * l.grams, 0);
       const before = await trx
         .selectFrom("roast as r")
         .innerJoin("roast as me", (j) => j.on("me.id", "=", roastId))
@@ -250,19 +263,36 @@ export function makeWorkPages({ database, clock, secrets }: WorkPageDeps) {
             .where("roast_id", "=", before.id)
             .execute()
         : [];
-      const ids = [...new Set([...items.map((i) => i.product_id), ...extra.map((x) => x.product_id)])];
+      const ids = [
+        ...new Set([
+          ...items.map((i) => i.product_id),
+          ...extra.map((x) => x.product_id),
+          ...business.flatMap((l) => (l.product_id ? [l.product_id] : [])),
+        ]),
+      ];
       const menu = await loadMenu(trx, now, { productIds: ids, everything: true });
-      const coffees = menu.map((c): PlannedCoffee => {
-        const mine = items.filter((i) => i.product_id === c.id);
-        const places = placesOf(extra.filter((x) => x.product_id === c.id));
-        const hereGrams = mine.reduce((n, i) => n + (i.grams ?? 0) * i.quantity, 0);
-        const grams = hereGrams + places.website + places.wholesale + places.shelf;
-        const known = losses.find((l) => l.product_id === c.id)?.loss_bps;
-        const lossBps = known ?? LOSS_OF_LEVEL_BPS[c.roastLevel ?? "medium"];
+      const greenFor = (grams: number, lossBps: number) => {
         const greenGrams = Math.round(grams / (1 - lossBps / 10_000));
         const b = machine
           ? batchesFor(greenGrams / GRAMS_PER_POUND, machine.largestLb, machine.smallestLb)
           : null;
+        return {
+          greenGrams,
+          batches: b && {
+            count: b.count,
+            eachGrams: Math.round(b.eachLb * GRAMS_PER_POUND),
+            extraGrams: Math.round(b.extraLb * GRAMS_PER_POUND * (1 - lossBps / 10_000)),
+          },
+        };
+      };
+      const coffees = menu.map((c): PlannedCoffee => {
+        const mine = items.filter((i) => i.product_id === c.id);
+        const places = placesOf(extra.filter((x) => x.product_id === c.id));
+        const hereGrams = mine.reduce((n, i) => n + (i.grams ?? 0) * i.quantity, 0);
+        const businessGrams = gramsOf(business.filter((l) => l.product_id === c.id));
+        const grams = hereGrams + businessGrams + places.website + places.wholesale + places.shelf;
+        const known = losses.find((l) => l.product_id === c.id)?.loss_bps;
+        const lossBps = known ?? LOSS_OF_LEVEL_BPS[c.roastLevel ?? "medium"];
         return {
           id: c.id,
           name: c.name,
@@ -270,16 +300,13 @@ export function makeWorkPages({ database, clock, secrets }: WorkPageDeps) {
           bags: mine.reduce((n, i) => n + i.quantity, 0),
           hereGrams,
           extra: places,
+          businessGrams,
+          isBlend: false,
           lastTime: before ? placesOf(last.filter((x) => x.product_id === c.id)) : null,
           grams,
           lossBps,
           lossKnown: known !== undefined,
-          greenGrams,
-          batches: b && {
-            count: b.count,
-            eachGrams: Math.round(b.eachLb * GRAMS_PER_POUND),
-            extraGrams: Math.round(b.extraLb * GRAMS_PER_POUND * (1 - lossBps / 10_000)),
-          },
+          ...greenFor(grams, lossBps),
           madeOf: made
             .filter((m) => m.product_id === c.id)
             .map((m) => ({ name: m.name, shareBps: m.share_bps })),
@@ -287,6 +314,28 @@ export function makeWorkPages({ database, clock, secrets }: WorkPageDeps) {
           stepGrams: smallestBag(c),
         };
       });
+      const blends = new Map(business.filter((l) => l.product_id === null).map((l) => [l.coffee_id, l.name]));
+      for (const [id, name] of blends) {
+        const grams = gramsOf(business.filter((l) => l.coffee_id === id));
+        coffees.push({
+          id,
+          name,
+          orders: 0,
+          bags: 0,
+          hereGrams: 0,
+          extra: NOTHING,
+          businessGrams: grams,
+          isBlend: true,
+          lastTime: null,
+          grams,
+          lossBps: LOSS_OF_LEVEL_BPS.medium,
+          lossKnown: false,
+          ...greenFor(grams, LOSS_OF_LEVEL_BPS.medium),
+          madeOf: [],
+          roasted: false,
+          stepGrams: 454,
+        });
+      }
       return { coffees: coffees.sort((a, b) => b.grams - a.grams || a.name.localeCompare(b.name)), machine };
     });
   }

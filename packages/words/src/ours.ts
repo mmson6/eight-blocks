@@ -151,6 +151,16 @@ export function need(n: NeedLike, now: Date): NeedInWords {
         button: "Decide",
       };
     }
+    case "unpaid_invoice":
+      return {
+        title: `${n.name} has not paid ${n.number}`,
+        sub: line(
+          money,
+          n.since ? `due ${day(dayAt(n.since, n.timeZone), today)}` : "",
+          "they cannot order until it is paid",
+        ),
+        button: "Look",
+      };
     case "late_order": {
       const ships = n.what === "shipping";
       // A box had the whole day. Its time is the end of that day.

@@ -48,6 +48,7 @@ export type EntryKind =
   | "carrier_paid"
   | "dispute"
   | "to_our_bank"
+  | "invoice_paid"
   | "points_counted"
   | "correction";
 
@@ -250,6 +251,34 @@ export const newBagOnUs = (price: Cents, commissionBack: Cents): Entry =>
  */
 export const pointsCounted = (more: Cents): Entry =>
   entry("points_counted", { promo_expense: more, points_liability: -more });
+
+/** One roaster's part of a bill that a business paid here (docs/WHOLESALE.md). */
+export interface InvoicePart {
+  readonly coffee: Cents;
+  readonly tax: Cents;
+  /** Our commission. */
+  readonly fee: Cents;
+  readonly cardFee: Cents;
+  readonly taxFiledBy: "roastery" | "hereabouts";
+}
+export const invoicePaid = (p: InvoicePart): Entry =>
+  entry("invoice_paid", {
+    stripe_clearing: p.coffee + p.tax,
+    roastery_payable: -(p.coffee - p.fee - p.cardFee),
+    [taxAccount(p.taxFiledBy)]: -p.tax,
+    commission_revenue: -p.fee,
+    processing_fees: -p.cardFee,
+  });
+/**
+ * The bank of a business took the money back, and it is owed again. The roaster gives back what it got for it: it carries the risk
+ * that a bill is not paid. What the bank took is booked already (`disputeMoved`), so here it only finds out whose cost it is.
+ */
+export const invoiceTakenBack = (p: InvoicePart): Entry => ({
+  kind: "dispute",
+  lines: reversed(invoicePaid(p), "dispute").lines.map((l) =>
+    l.account === "stripe_clearing" ? { ...l, account: "dispute_costs" as const } : l,
+  ),
+});
 
 /** Our own money, from the payment company to our bank. */
 export const wentToOurBank = (amount: Cents): Entry =>

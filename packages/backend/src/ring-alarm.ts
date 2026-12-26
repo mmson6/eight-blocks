@@ -147,6 +147,21 @@ const ALARMS: Readonly<Record<string, WordsFor>> = {
       how: about.kind === "food_safety" ? "now" : "quiet",
     };
   },
+  unpaid_bill: (_trx, about) => ({
+    title: "A business has not paid for two weeks",
+    text: `Invoice ${about.bill ?? "?"}. It cannot order anything until it is paid. Call them before they find out.`,
+    path: "/businesses",
+    how: "daytime",
+  }),
+  bill_came_back: (_trx, about) => ({
+    title: "A bank took back the money for an invoice",
+    text:
+      about.how === "open"
+        ? `Invoice ${about.bill ?? "?"} was paid by card, and its owner disputes it. Stripe waits for an answer.`
+        : `Invoice ${about.bill ?? "?"}. It is open again, and the business has an email about it.`,
+    path: "/businesses",
+    how: "quiet",
+  }),
   refund_failed: () => ({
     title: "A refund came back",
     text: "The card is closed. Pay it another way.",

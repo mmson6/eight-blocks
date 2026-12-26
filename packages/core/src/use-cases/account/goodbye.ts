@@ -6,6 +6,7 @@ import { NotFound, Refused } from "../../shared/refused";
 import { SYSTEM } from "../../shared/who";
 import { endAll } from "../regular/theirs";
 import type { Tx } from "../tx";
+import { leaveCompanies, onlyTheirs } from "../wholesale/leaving";
 import type { LeftBecause } from "./accounts";
 
 // A copy of one's data, and leaving (Web 4.3, 4.7, 5.23; docs/JOBS_AND_MESSAGES.md, part 5).
@@ -48,6 +49,8 @@ export function makeGoodbye({ unit, clock, secrets, savedCards }: GoodbyeDeps) {
       unit.run(SYSTEM, async (tx) => ({
         onTheWay: await tx.accounts.ordersOnTheWay(userId),
         owns: await tx.accounts.ownedShops(userId),
+        /** Businesses that nobody else orders for. They get no more coffee. */
+        endsFor: (await onlyTheirs(tx, userId)).map((c) => ({ slug: c.slug, name: c.name })),
       })),
 
     /** "Delete my account." Today, except for what an open order still needs. */
@@ -68,6 +71,7 @@ export function makeGoodbye({ unit, clock, secrets, savedCards }: GoodbyeDeps) {
         if (points !== 0) await tx.points.add({ userId, points: -points, because: "expire", at });
         // What the bank keeps ready for the next box is let go.
         await endAll(tx, userId, "customer", at);
+        await leaveCompanies(tx, userId, at);
         await tx.accounts.forget({ userId, email: person.email, emailHash, at });
         if (holder) await tx.outbox.add({ kind: "forget_cards", about: { holder } });
         if (!waits) await sayGoodbye(tx, { id, email: person.email }, at);

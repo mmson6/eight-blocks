@@ -9,6 +9,7 @@ export type OurEntry =
   | "Problems"
   | "Messages"
   | "Customers"
+  | "Businesses"
   | "Roasteries"
   | "Listings"
   | "Listing activity"
@@ -27,6 +28,7 @@ export const oursMenu = ({ counts }: Pick<OurMenu, "counts">): readonly (readonl
     ["Problems", "problems", counts.problems],
     ["Messages", "messages", counts.messages],
     ["Customers", "customers"],
+    ["Businesses", "businesses", counts.businesses],
   ],
   [
     ["Roasteries", "roasteries", counts.roasteries],

@@ -36,7 +36,7 @@ export interface PayoutOnPage {
   readonly arrivesOn: PlainDate;
   readonly failed: string | null;
 }
-export type OtherLine = "refund" | "new_bag" | "label" | "label_back" | "postage" | "correction";
+export type OtherLine = "refund" | "new_bag" | "label" | "label_back" | "postage" | "invoice" | "correction";
 export interface StatementOrder {
   readonly number: string;
   readonly on: PlainDate;
@@ -60,6 +60,9 @@ const CALLED: Readonly<Record<string, OtherLine>> = {
   label_cancelled: "label_back",
   postage_paid: "postage",
   postage_back: "postage",
+  // Of a business, and one that its bank took back (docs/WHOLESALE.md).
+  invoice_paid: "invoice",
+  dispute: "invoice",
 };
 
 interface ShopRow {
@@ -243,7 +246,8 @@ export function makeMoneyPages({ database, clock }: WorkPageDeps) {
           where l.payout_id = ${id}::uuid
           order by at, o.number`.execute(trx);
         const { rows: others } = await sql<{ kind: string; at: Date; number: string | null; amount: number }>`
-          select j.kind, j.occurred_at as at, o.number, (-l.amount_cents)::int as amount
+          select j.kind, j.occurred_at as at, coalesce(o.number, case when j.order_id is null then j.memo end) as number,
+                 (-l.amount_cents)::int as amount
           from posting l
           join journal_entry j on j.id = l.journal_entry_id
           left join orders o on o.id = j.order_id
@@ -271,7 +275,11 @@ export function makeMoneyPages({ database, clock }: WorkPageDeps) {
           others: others.map((o) => ({
             on: dayOf(o.at),
             number: o.number,
-            what: CALLED[o.kind] ?? ("correction" as const),
+            // A dispute about an order is one of ours to explain, and only a bill has a number like this.
+            what:
+              o.kind === "dispute" && !o.number?.startsWith("W-")
+                ? ("correction" as const)
+                : (CALLED[o.kind] ?? ("correction" as const)),
             amount: o.amount,
           })),
           shipping: sum((r) => r.shipping),

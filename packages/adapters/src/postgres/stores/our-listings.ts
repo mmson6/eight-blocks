@@ -11,23 +11,13 @@ import { sql } from "kysely";
 import type { Scoped } from "../actor";
 import { listingHours } from "../menu";
 import { asSystem } from "../roles";
+import { slugOf } from "../slug";
 import { clockTime } from "./days";
 
 // The desk behind the directory (Web 10.9 to 10.12). Only for us: a draft, what was taken down, an address that no page
 // shows, and what we noted for ourselves.
 
 type Point = { readonly lat: number; readonly lng: number };
-
-const slugOf = (name: string): string =>
-  name
-    .normalize("NFD")
-    .replace(/\p{M}/gu, "")
-    .toLowerCase()
-    .replace(/&/g, " and ")
-    .replace(/['’]/g, "")
-    .replace(/[^a-z0-9]+/g, "-")
-    .replace(/^-+|-+$/g, "")
-    .slice(0, 60) || "roastery";
 
 /** "@bluedoor", or the whole address of the page: the name is enough. */
 const instagramName = (text: string | null): string | null =>
@@ -85,7 +75,7 @@ export function ourListingStore(trx: Scoped): OurListings {
     our_note: f.ourNote?.trim() || null,
   });
   const freeSlug = async (name: string, town: string | null): Promise<string> => {
-    const wish = slugOf(name);
+    const wish = slugOf(name, "roastery");
     const taken = new Set(
       (
         await trx
@@ -96,7 +86,7 @@ export function ourListingStore(trx: Scoped): OurListings {
       ).map((l) => l.slug),
     );
     if (!taken.has(wish)) return wish;
-    const withTown = `${wish}-${slugOf(town ?? "")}`;
+    const withTown = `${wish}-${slugOf(town ?? "", "town")}`;
     if (town && !taken.has(withTown)) return withTown;
     for (let n = 2; ; n++) if (!taken.has(`${wish}-${n}`)) return `${wish}-${n}`;
   };

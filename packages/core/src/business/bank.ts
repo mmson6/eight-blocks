@@ -57,6 +57,8 @@ export interface BankInput {
     readonly kind: "sales_tax" | "income_tax";
     readonly sure: boolean;
   }[];
+  /** Bills of cafés and offices that order here, on the day the money is likely to come. */
+  readonly bills?: readonly { readonly on: PlainDate; readonly name: string; readonly cents: Cents }[];
   /** Earlier bills for bags and labels, oldest first. */
   readonly packaging: readonly { readonly on: PlainDate; readonly cents: Cents }[];
 }
@@ -91,6 +93,13 @@ export const paidOn = (order: Pick<GreenOrder, "by" | "arrives">, when: PayWhen)
 /** What an invoice for a café waits for. */
 const CAFE_PAYS_AFTER_DAYS = 14;
 
+/** What cafés that order here got in this week. Their bills are known one by one. */
+const orderedHere = (book: Book, monday: PlainDate): number =>
+  book.facts.sold.reduce(
+    (n, r) => n + (r.fromHere && r.on >= monday && r.on < addDays(monday, 7) ? r.cents : 0),
+    0,
+  );
+
 /** Everything that comes in and goes out, day by day, from the morning on which the balance was typed. */
 export function bankItems(book: Book, outlook: Outlook | null, input: BankInput): BankItem[] {
   const { on: start } = input.balance;
@@ -101,6 +110,8 @@ export function bankItems(book: Book, outlook: Outlook | null, input: BankInput)
   };
 
   for (const p of input.payouts) add({ ...p, label: "Hereabouts payout", sure: true, kind: "payout" });
+  for (const b of input.bills ?? [])
+    add({ on: b.on, cents: b.cents, label: b.name, sure: true, kind: "wholesale" });
 
   const recent = book.completeWeeks(8);
   const usual = recent.length === 0 ? 0 : recent.reduce((n, w) => n + w.retailBags, 0) / recent.length;
@@ -147,7 +158,8 @@ export function bankItems(book: Book, outlook: Outlook | null, input: BankInput)
       const delivered = addDays(monday, -CAFE_PAYS_AFTER_DAYS);
       const known = delivered <= book.lastWeek;
       const sales = known
-        ? (book.week(delivered).places.find((p) => p.place === "wholesale")?.sales ?? 0)
+        ? (book.week(delivered).places.find((p) => p.place === "wholesale")?.sales ?? 0) -
+          orderedHere(book, delivered)
         : cafes;
       add({
         on: thursday,

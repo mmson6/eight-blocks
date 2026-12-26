@@ -13,6 +13,7 @@ import {
   payoutDay,
   type ReportStatus,
   type Secrets,
+  STOP_LATE_DAYS,
   townsToLookUp,
 } from "@hereabouts/core";
 import { type RawBuilder, sql } from "kysely";
@@ -21,6 +22,7 @@ import { ourAnswerHours } from "../cities";
 import type { Database } from "../database";
 import { asSystem } from "../roles";
 import { makeTx } from "../unit";
+import { ON_BILLS } from "./ours-businesses";
 import { pointsNow } from "./points";
 import { regularsOf } from "./regular";
 
@@ -41,6 +43,7 @@ export type NeedKind =
   | "books"
   | "dispute"
   | "report"
+  | "unpaid_invoice"
   | "late_order"
   | "claim"
   | "opening"
@@ -72,6 +75,11 @@ const WITH_US = sql`('open', 'second_look', 'calling')`;
 /** Claims that wait for one of us: a paper to compare, a message to read, a visit, or an owner who said no. */
 const CLAIM_WITH_US = sql`(c.status = 'pending'
   and (c.method in ('license', 'instagram', 'in_person') or c.proof_held_at is not null))`;
+/** Our invoices to businesses that are so late that nothing new can be ordered (docs/WHOLESALE.md). */
+const unpaidInvoices = (today: PlainDate) => sql`(
+  select b.id, b.number, b.company_id, b.due_on from wholesale_bill b
+  where b.roastery_id is null and b.status = 'due' and b.due_on <= ${addDays(today, -STOP_LATE_DAYS)}::date
+)`;
 /** Reports that are not over. */
 const NOT_OVER = sql`('open', 'second_look', 'calling', 'waits_for_shop', 'waits_for_photo', 'waits_for_customer')`;
 
@@ -225,6 +233,14 @@ export function makeOursDayPages({ database, clock, secrets }: OursPageDeps) {
             where x.status in ('open', 'second_look') order by since`,
       )),
       ...(await some(
+        "unpaid_invoice",
+        sql`select b.number as ref, b.number, c.name, m.timezone as "timeZone",
+              (b.due_on::timestamp at time zone m.timezone) as since,
+              (select sum(l.cents)::int from ${ON_BILLS} l where l.bill_id = b.id) as cents
+            from ${unpaidInvoices(today)} b join company c on c.id = b.company_id join market m on m.id = c.market_id
+            order by b.due_on`,
+      )),
+      ...(await some(
         "late_order",
         sql`select p.number as ref, r.name, p.number, p.fulfillment as what, p.due as since, p.kept_at as until,
               r.timezone as "timeZone"
@@ -319,7 +335,8 @@ export function makeOursDayPages({ database, clock, secrets }: OursPageDeps) {
 
     /** How much waits behind each line of the menu. */
     menu: () =>
-      read(async (trx) => {
+      read(async (trx, at) => {
+        const today = localTime(at, OUR_TIME_ZONE).day;
         const markets = await trx
           .selectFrom("market")
           .select("name")
@@ -328,7 +345,13 @@ export function makeOursDayPages({ database, clock, secrets }: OursPageDeps) {
           .execute();
         const counts = await oneOf(
           trx,
-          sql<{ problems: number; messages: number; listings: number; roasteries: number }>`
+          sql<{
+            problems: number;
+            messages: number;
+            listings: number;
+            roasteries: number;
+            businesses: number;
+          }>`
             select
               (select count(*) from problem_report where status in ${WITH_US})::int
                 + (select count(*) from problem_report
@@ -346,7 +369,8 @@ export function makeOursDayPages({ database, clock, secrets }: OursPageDeps) {
                  select roastery_id from opening_check where answer is null
                  union all select l.roastery_id from roastery_license l where l.status = 'pending' and not exists (
                    select 1 from prepared_shop t where t.roastery_id = l.roastery_id and t.opened_at is null)) x)::int
-                as roasteries`,
+                as roasteries,
+              (select count(*) from ${unpaidInvoices(today)} b)::int as businesses`,
         );
         return {
           place: markets.length === 1 ? (markets[0]?.name ?? "") : "All cities",
@@ -397,11 +421,13 @@ export function makeOursDayPages({ database, clock, secrets }: OursPageDeps) {
           sql<{ ready: number; cents: number }>`
             select count(*) filter (where cents > 0)::int as ready,
                    coalesce(sum(cents) filter (where cents > 0), 0)::int as cents
-            from (select t.roastery_id, sum(p.amount_cents) * -1 as cents
+            from (select a.roastery_id, sum(p.amount_cents) * -1 as cents
                   from posting p join journal_entry j on j.id = p.journal_entry_id
                   join account a on a.id = p.account_id
-                  join order_transfer t on t.order_id = j.order_id
-                  where a.code = 'roastery_payable' and p.payout_id is null and t.released_at is not null
+                  left join order_transfer t on t.order_id = j.order_id
+                  -- What belongs to no order, a paid invoice for one, goes along with the next payout.
+                  where a.code = 'roastery_payable' and p.payout_id is null
+                    and (t.released_at is not null or j.order_id is null)
                   group by 1) x`,
         );
         const off = await rowsOf(trx, sql<{ key: string }>`select key from switch where not enabled`);

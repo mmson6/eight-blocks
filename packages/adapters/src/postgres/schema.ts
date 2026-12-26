@@ -375,6 +375,46 @@ export interface CoffeeNotSoldTable {
   created_at: Generated<Date>;
 }
 
+export interface CompanyTable {
+  id: Generated<string>;
+  market_id: string;
+  slug: string;
+  name: string;
+  kind: "office" | "cafe" | "shop" | "restaurant";
+  drinkers: number | null;
+  sells_it_on: boolean;
+  street: string;
+  unit: string | null;
+  city: string;
+  region: string;
+  postal_code: string;
+  lat: number | null;
+  lng: number | null;
+  deliver_note: string | null;
+  email: string;
+  phone: string | null;
+  grind: Generated<string>;
+  certificate_key: string | null;
+  certificate_sent_at: Date | null;
+  created_at: Date;
+}
+
+export interface CompanyInviteTable {
+  id: Generated<string>;
+  company_id: string;
+  email: string;
+  from_shop: string | null;
+  invited_by: string;
+  made_at: Date;
+  accepted_at: Date | null;
+}
+
+export interface CompanyMemberTable {
+  company_id: string;
+  user_id: string;
+  joined_at: Date;
+}
+
 export interface ConcernReportTable {
   id: Generated<string>;
   roastery_id: string;
@@ -903,6 +943,11 @@ export interface MarketTable {
   center_region: string | null;
   added_by: string | null;
   announced_at: Date | null;
+  wholesale_first_bps: Generated<number>;
+  wholesale_later_bps: Generated<number>;
+  wholesale_first_months: Generated<number>;
+  bank_rate_bps: Generated<number>;
+  bank_max_cents: Generated<number>;
 }
 
 export interface MessagePreferenceTable {
@@ -2272,7 +2317,7 @@ export interface TroubleTable {
 export interface UploadTable {
   id: Generated<string>;
   key: string;
-  kind: "problem" | "evidence" | "coffee" | "shop" | "license" | "receipt";
+  kind: "problem" | "evidence" | "coffee" | "shop" | "license" | "receipt" | "certificate";
   sent_by: string;
   roastery_id: string | null;
   created_at: Generated<Date>;
@@ -2302,6 +2347,80 @@ export interface WeeklyReviewTable {
   finished_at: Date | null;
 }
 
+export interface WholesaleAccountTable {
+  id: Generated<string>;
+  roastery_id: string;
+  company_id: string;
+  status: "asked" | "open" | "declined" | "closed";
+  brought_by: "roastery" | "hereabouts";
+  pays: "here" | "month" | "delivery";
+  pay_days: number | null;
+  first_bps: number;
+  later_bps: number;
+  first_until: PlainDate | null;
+  certificate_from: PlainDate | null;
+  certificate_key: string | null;
+  note: string | null;
+  asked_words: string | null;
+  asked_at: Date;
+  opened_at: Date | null;
+  ended_at: Date | null;
+}
+
+export interface WholesaleBillTable {
+  id: Generated<string>;
+  number: Generated<string>;
+  company_id: string;
+  roastery_id: string | null;
+  month: string | null;
+  status: "open" | "due" | "on_its_way" | "paid" | "void";
+  issued_on: PlainDate | null;
+  due_on: PlainDate;
+  payment_id: string | null;
+  payment_try: Generated<number>;
+  on_its_way_at: Date | null;
+  paid_at: Date | null;
+  paid_with: "card" | "bank" | "outside" | null;
+  reminded_at: Date | null;
+  reminders: Generated<number>;
+  created_at: Date;
+}
+
+export interface WholesaleBillPartTable {
+  bill_id: string;
+  roastery_id: string;
+  coffee_cents: number;
+  tax_cents: number;
+  fee_cents: number;
+  card_fee_cents: number;
+}
+
+export interface WholesaleCoffeeTable {
+  id: Generated<string>;
+  roastery_id: string;
+  product_id: string | null;
+  name: string;
+  price_cents: number | null;
+  only_account_id: string | null;
+  sort_order: Generated<number>;
+  created_at: Date;
+  removed_at: Date | null;
+}
+
+export interface WholesaleCreditTable {
+  id: Generated<string>;
+  order_id: string;
+  roastery_id: string;
+  company_id: string;
+  coffee_cents: number;
+  tax_cents: number;
+  fee_cents: Generated<number>;
+  because: string;
+  bill_id: string | null;
+  given_by: string;
+  given_at: Date;
+}
+
 export interface WholesaleCustomerTable {
   id: Generated<string>;
   roastery_id: string;
@@ -2324,6 +2443,97 @@ export interface WholesaleInvoiceTable {
   amount_cents: number;
   paid_on: PlainDate | null;
   created_at: Generated<Date>;
+}
+
+export interface WholesaleOrderTable {
+  id: Generated<string>;
+  number: Generated<string>;
+  account_id: string;
+  roastery_id: string;
+  company_id: string;
+  kind: "order" | "regular" | "event" | "sample";
+  status: "asked" | "placed" | "out" | "cancelled" | "declined";
+  regular_id: string | null;
+  planned_on: PlainDate | null;
+  roast_id: string | null;
+  roast_on: PlainDate | null;
+  open_until: Date | null;
+  gets_there: "delivery" | "shipping" | "pickup";
+  goes_out_on: PlainDate | null;
+  grind: string;
+  ship_to: JsonColumn;
+  event_on: PlainDate | null;
+  people: number | null;
+  words: string | null;
+  coffee_cents: number;
+  tax_bps: number;
+  tax_cents: number;
+  tax_filed_by: "roastery" | "hereabouts";
+  fee_bps: number;
+  fee_cents: Generated<number>;
+  placed_by: string | null;
+  placed_at: Date | null;
+  told_at: Date | null;
+  out_at: Date | null;
+  tracking: string | null;
+  ended_at: Date | null;
+  ended_by: "company" | "roastery" | "clock" | null;
+  because: string | null;
+  bill_id: string | null;
+  created_at: Date;
+}
+
+export interface WholesaleOrderLineTable {
+  id: GeneratedAlways<number>;
+  order_id: string;
+  coffee_id: string;
+  product_id: string | null;
+  name: string;
+  bags: number;
+  grams: number;
+  price_cents: number;
+}
+
+export interface WholesaleOwnPriceTable {
+  account_id: string;
+  coffee_id: string;
+  roastery_id: string;
+  price_cents: number;
+}
+
+export interface WholesaleRegularTable {
+  id: Generated<string>;
+  account_id: string;
+  roastery_id: string;
+  company_id: string;
+  every_weeks: number;
+  anchor_on: PlainDate;
+  status: Generated<"active" | "paused" | "stopped">;
+  paused_until: PlainDate | null;
+  created_at: Date;
+  stopped_at: Date | null;
+}
+
+export interface WholesaleRegularLineTable {
+  regular_id: string;
+  coffee_id: string;
+  bags: number;
+}
+
+export interface WholesaleShopTable {
+  roastery_id: string;
+  takes_new: boolean;
+  delivers_miles: number | null;
+  ships: boolean;
+  pickup: boolean;
+  samples: boolean;
+  how_to_pay: string | null;
+  first_bps: number;
+  later_bps: number;
+  first_months: number;
+  agreed_by: string;
+  agreed_at: Date;
+  updated_at: Date;
 }
 
 export interface WholesaleTaxedTable {
@@ -2367,6 +2577,9 @@ export interface DB {
   coffee_loss: CoffeeLossTable;
   coffee_made_of: CoffeeMadeOfTable;
   coffee_not_sold: CoffeeNotSoldTable;
+  company: CompanyTable;
+  company_invite: CompanyInviteTable;
+  company_member: CompanyMemberTable;
   concern_report: ConcernReportTable;
   counter_item: CounterItemTable;
   customer_profile: CustomerProfileTable;
@@ -2501,7 +2714,18 @@ export interface DB {
   upload: UploadTable;
   waitlist: WaitlistTable;
   weekly_review: WeeklyReviewTable;
+  wholesale_account: WholesaleAccountTable;
+  wholesale_bill: WholesaleBillTable;
+  wholesale_bill_part: WholesaleBillPartTable;
+  wholesale_coffee: WholesaleCoffeeTable;
+  wholesale_credit: WholesaleCreditTable;
   wholesale_customer: WholesaleCustomerTable;
   wholesale_invoice: WholesaleInvoiceTable;
+  wholesale_order: WholesaleOrderTable;
+  wholesale_order_line: WholesaleOrderLineTable;
+  wholesale_own_price: WholesaleOwnPriceTable;
+  wholesale_regular: WholesaleRegularTable;
+  wholesale_regular_line: WholesaleRegularLineTable;
+  wholesale_shop: WholesaleShopTable;
   wholesale_taxed: WholesaleTaxedTable;
 }

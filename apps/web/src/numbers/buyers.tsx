@@ -1,7 +1,20 @@
 "use client";
 
 import { saveBuyer } from "@hereabouts/contracts";
-import { Button, ButtonLink, Muted, P, Row, Sheet, Stack, State, Table, TextArea } from "@hereabouts/ui";
+import {
+  Button,
+  ButtonLink,
+  Line,
+  Lines,
+  Muted,
+  P,
+  Row,
+  Sheet,
+  Stack,
+  State,
+  Table,
+  TextArea,
+} from "@hereabouts/ui";
 import * as w from "@hereabouts/words";
 import { useRouter } from "next/navigation";
 import { useState } from "react";
@@ -85,6 +98,34 @@ function AskFor({
         </Sheet>
       ) : null}
     </>
+  );
+}
+
+/** Whoever orders here needs no typing: what they bought and whether tax was on it stands on their bills (Web 13.4). */
+export function OrderHere({
+  shop,
+  business,
+}: {
+  readonly shop: string;
+  readonly business: TaxSheet["business"];
+}) {
+  if (business.length === 0) return null;
+  return (
+    <Lines label="They order here, so we know it">
+      {business.map((b) => (
+        <Line
+          key={`${b.id} ${b.sellsItOn}`}
+          to={paths.shop(shop, `wholesale/accounts/${b.id}`)}
+          title={b.name}
+          sub={
+            b.sellsItOn
+              ? `Sells it on, so no tax${b.endsOn ? `. Certificate until ${w.monthDayYear(b.endsOn)}` : ""}`
+              : "With sales tax on it"
+          }
+          value={w.whole(b.bought)}
+        />
+      ))}
+    </Lines>
   );
 }
 

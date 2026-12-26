@@ -71,7 +71,7 @@ export function makeOursMoneyPages({ database, clock, secrets }: OursPageDeps) {
                  coalesce(sum(ready) filter (where ready > 0), 0)::int as ready,
                  count(*) filter (where ready > 0)::int as shops
           from (select a.roastery_id, -sum(p.amount_cents) as cents,
-                       -sum(p.amount_cents) filter (where t.released_at is not null) as ready
+                       -sum(p.amount_cents) filter (where t.released_at is not null or j.order_id is null) as ready
                 from posting p join account a on a.id = p.account_id
                 join journal_entry j on j.id = p.journal_entry_id
                 left join order_transfer t on t.order_id = j.order_id

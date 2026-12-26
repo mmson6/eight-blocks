@@ -12,19 +12,11 @@ import { type Selectable, sql, type Updateable } from "kysely";
 import type { Scoped } from "../actor";
 import { asSystem } from "../roles";
 import type { DB } from "../schema";
-
-const slugOf = (name: string): string =>
-  name
-    .normalize("NFD")
-    .replace(/\p{M}/gu, "")
-    .toLowerCase()
-    .replace(/[^a-z0-9]+/g, "-")
-    .replace(/^-+|-+$/g, "")
-    .slice(0, 60) || "coffee";
+import { slugOf } from "../slug";
 
 /** Its web address. It stays when the name changes, once customers have seen it. */
 async function freeSlug(trx: Scoped, shopId: string, name: string, id: string | null): Promise<string> {
-  const wish = slugOf(name);
+  const wish = slugOf(name, "coffee");
   const rows = await trx
     .selectFrom("product")
     .select(["id", "slug"])
@@ -324,6 +316,9 @@ export function catalogStore(trx: Scoped): Catalog {
             or exists (select 1 from problem_report where product_id = ${id})
             or exists (select 1 from batch_stop where product_id = ${id})
             or exists (select 1 from roast_extra_line where product_id = ${id})
+            or exists (select 1 from wholesale_order_line where product_id = ${id})
+            or exists (select 1 from wholesale_regular_line l join wholesale_coffee w on w.id = l.coffee_id
+                       where w.product_id = ${id})
             or exists (select 1 from shelf_bag where product_id = ${id})
             or exists (select 1 from subscription s join product_variant v on v.id = s.product_variant_id
                        where v.product_id = ${id}) as history,

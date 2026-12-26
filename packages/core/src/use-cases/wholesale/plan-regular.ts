@@ -1,0 +1,110 @@
+import { daysOfRhythm, giveUpOn, roastFor } from "../../regular/rhythm";
+import { localTime } from "../../shared/local-time";
+import { cents } from "../../shared/money";
+import { addDays, type PlainDate } from "../../shared/plain-date";
+import { goesOutOn } from "../../wholesale/on-its-way";
+import type { Tx } from "../tx";
+import type { NewWholesaleOrder, WholesaleRegular } from "./book";
+import { daysOf, priced, roastsWithAll, shipToOf, suppliersOf } from "./sheet";
+import { factsFor, lineFrom, tellCompany } from "./steps";
+
+/** So many days of the rhythm we look ahead for one that has a roast. */
+const TRIES = 26;
+
+/**
+ * The next turn of a regular order is an order like every other one, and it exists as soon as its roast does. So it stands in the
+ * roast plan, and the company can change it until orders close. After that the next one is planned.
+ */
+export async function planRegular(
+  tx: Tx,
+  r: WholesaleRegular,
+  now: Date,
+  /** A pause ends on this day. */
+  notBefore: PlainDate | null = null,
+): Promise<void> {
+  if (r.status !== "active") return;
+  const { open, last, known } = await tx.wholesale.turns(r.id);
+  if (open) return;
+  const account = await tx.wholesale.account({ id: r.accountId });
+  const company = await tx.wholesale.company({ id: r.companyId });
+  if (!company || account?.status !== "open") return;
+  const [supplier] = await suppliersOf(tx, company, r.shopId);
+  if (!supplier?.way) return;
+  const { way } = supplier;
+  const { timeZone } = supplier.shop;
+  const today = localTime(now, timeZone).day;
+  // What is sold out is left out this time. If nothing is left, there is no turn.
+  const coffees = supplier.list.filter((c) => r.lines.some((l) => l.rowId === c.rowId));
+  const roasts = roastsWithAll(coffees).map((x) => ({ ...x, room: null }));
+  const facts = await factsFor(tx, company, [supplier], now);
+  const base = {
+    accountId: r.accountId,
+    shopId: r.shopId,
+    companyId: r.companyId,
+    kind: "regular" as const,
+    regularId: r.id,
+    getsThere: way,
+    grind: company.grind,
+    shipTo: shipToOf(company),
+    event: null,
+    words: null,
+    taxFiledBy: supplier.shop.market.taxFiledBy,
+    placedBy: null,
+    createdAt: now,
+  };
+
+  // Never before the day it begins with, or the day a pause ends.
+  const soonest = [today, r.anchor, notBefore ?? today].sort().at(-1) as PlainDate;
+  const from: PlainDate = last && last.plannedOn >= soonest ? addDays(last.plannedOn, 1) : soonest;
+  for (const day of daysOfRhythm(r.anchor, r.everyWeeks, from, TRIES)) {
+    if (known.includes(day)) continue;
+    const { roast } = roastFor(day, r.everyWeeks, roasts, { quantity: 1, after: last?.roastOn ?? null });
+    if (!roast) {
+      // Its shop can still add a roast that fits. After that this turn has none, and we say so.
+      if (giveUpOn(day, timeZone) > now) return;
+      const nothing: NewWholesaleOrder = {
+        ...base,
+        status: "placed",
+        plannedOn: day,
+        roastId: null,
+        roastOn: null,
+        openUntil: null,
+        goesOutOn: null,
+        lines: [],
+        coffee: cents(0),
+        taxBps: 0,
+        tax: cents(0),
+        feeBps: 0,
+        placedAt: null,
+      };
+      const { id } = await tx.wholesale.addOrder(nothing);
+      await tx.wholesale.saveOrder(id, {
+        status: "cancelled",
+        ended: { at: now, by: "clock", because: coffees.length === 0 ? "sold_out" : "no_roast" },
+      });
+      await tellCompany(tx, "business_skipped", { orderId: id });
+      continue;
+    }
+    const lines = coffees.map((c) => ({
+      ...lineFrom(c),
+      bags: r.lines.find((l) => l.rowId === c.rowId)?.bags ?? 1,
+    }));
+    const p = priced(supplier, way, roast, lines, facts);
+    await tx.wholesale.addOrder({
+      ...base,
+      status: "placed",
+      plannedOn: day,
+      roastId: roast.id,
+      roastOn: roast.roastOn,
+      openUntil: roast.orderBy,
+      goesOutOn: goesOutOn(way, daysOf(roast, timeZone)),
+      lines: p.lines,
+      coffee: p.coffee,
+      taxBps: p.taxBps,
+      tax: p.tax,
+      feeBps: p.feeBps,
+      placedAt: now,
+    });
+    return;
+  }
+}

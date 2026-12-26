@@ -57,10 +57,28 @@ window.Stripe = function () {
       whole.append(list);
       form.style.display = "none";
     }
+    // A bill can be paid from a bank account, too. The real fields let people pick their bank and sign in there.
+    let isBank = false;
+    if ((options.allowedPaymentMethodTypes || []).includes("us_bank_account")) {
+      const ways = document.createElement("fieldset");
+      ways.className = "plain-fieldset";
+      ways.innerHTML = '<legend class="sr-only">Pay with</legend>';
+      for (const [bank, text] of [[false, "Card"], [true, "US bank account"]]) {
+        const label = document.createElement("label");
+        label.className = "choice";
+        label.innerHTML = '<input type="radio" name="pay-with"><span></span>';
+        label.querySelector("span").textContent = text;
+        const input = label.querySelector("input");
+        input.checked = !bank;
+        input.onchange = () => { isBank = bank; form.style.display = bank ? "none" : ""; };
+        ways.append(label);
+      }
+      whole.append(ways);
+    }
     whole.append(form);
     const typed = () => number.querySelector("input").value.replace(/\\D/g, "");
     const value = () => picked || typed();
-    const token = () => "card_" + value() + (!picked && tick.querySelector("input").checked ? "_keep" : "");
+    const token = () => isBank ? "bank_6789" : "card_" + value() + (!picked && tick.querySelector("input").checked ? "_keep" : "");
     const element = {
       mount(where) {
         const place = typeof where === "string" ? document.querySelector(where) : where;
@@ -75,7 +93,7 @@ window.Stripe = function () {
     return {
       create: () => element, getElement: () => element, update() {}, value, token,
       async submit() {
-        return value().length < 15
+        return !isBank && value().length < 15
           ? { error: { type: "validation_error", message: "Your card number is incomplete." } }
           : {};
       },

@@ -9,6 +9,8 @@ import {
   disputeOnShop,
   type Entry,
   entry,
+  invoicePaid,
+  invoiceTakenBack,
   labelBought,
   newBag,
   newBagOnUs,
@@ -56,6 +58,29 @@ describe("the books, with the examples of ARCHITECTURE.md", () => {
 
   it("the tax waits on our own account once we file it", () => {
     expect(lines(orderPaid({ ...dana, taxFiledBy: "hereabouts" }))).toMatchObject({ sales_tax_payable: -33 });
+  });
+
+  describe("an invoice that a business pays here", () => {
+    const studio = {
+      coffee: c(6200),
+      tax: c(93),
+      fee: c(620),
+      cardFee: c(212),
+      taxFiledBy: "roastery",
+    } as const;
+    it("gives the roaster its part at once, less our commission and the fee of the card", () => {
+      expect(lines(invoicePaid(studio))).toEqual({
+        stripe_clearing: 6293,
+        roastery_payable: -5368,
+        sales_tax_for_shops: -93,
+        commission_revenue: -620,
+        processing_fees: -212,
+      });
+    });
+    it("is the roaster's loss when a bank takes the money back, and we keep nothing of it", () => {
+      const all = after(invoicePaid(studio), disputeMoved(c(-6293)), invoiceTakenBack(studio));
+      expect(all).toEqual({});
+    });
   });
 
   it("it was ground wrong, and she takes the money: everything goes back", () => {

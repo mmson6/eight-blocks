@@ -71,6 +71,10 @@ export function StopBatch({
       router.push(paths.shop(shop, `problems/stopped/${stopId}`));
     });
   };
+  const tell = [
+    ...(c.people > 0 ? [w.count(c.people, "person", "people")] : []),
+    ...(c.businesses.length > 0 ? [w.count(c.businesses.length, "business", "businesses")] : []),
+  ];
   const where: readonly (readonly [string, string, string])[] = [
     ["On your shelf", w.count(c.shelf, "bag"), "Off sale the moment you press the button"],
     [
@@ -81,7 +85,13 @@ export function StopBatch({
     ...(
       [
         ["Bought on your website", c.website, "You write to them. The text is ready to copy"],
-        ["Cafés", c.wholesale, "Call them first. They pour it all day"],
+        [
+          "Cafés",
+          c.wholesale,
+          c.businesses.length > 0
+            ? `We write to ${w.list(c.businesses)}. Call them, too: they pour it all day`
+            : "Call them first. They pour it all day",
+        ],
         ["Sold at the counter", c.counter, "Nobody knows who. Print a sign for the door"],
       ] as const
     ).flatMap(([name, grams, text]) => (grams > 0 ? [[name, w.pounds(grams), text] as const] : [])),
@@ -181,7 +191,7 @@ export function StopBatch({
         <Wrong>{wrong}</Wrong>
         <Row gap={12} wrap>
           <Button full="phone" busy={busy} onClick={stop}>
-            {c.people > 0 ? `Stop it and tell ${w.count(c.people, "person", "people")}` : "Stop it"}
+            {tell.length > 0 ? `Stop it and tell ${w.list(tell)}` : "Stop it"}
           </Button>
           <ButtonLink look="second" full="phone" to={paths.shop(shop, "problems")}>
             Not now

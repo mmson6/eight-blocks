@@ -24,6 +24,7 @@ export interface MoneyMove {
 
 export const ENTRIES: Readonly<Record<string, string>> = {
   order_paid: "Customer paid",
+  invoice_paid: "A business paid its invoice",
   postage_paid: "Customer paid postage",
   refund: "Refund",
   refund_came_back: "A refund found no card",

@@ -34,6 +34,9 @@ const COLUMNS = {
   bankDays: "bank_days",
   shopAnswerHours: "shop_answer_hours",
   batchFromReports: "batch_from_reports",
+  wholesaleFirstBps: "wholesale_first_bps",
+  wholesaleLaterBps: "wholesale_later_bps",
+  wholesaleFirstMonths: "wholesale_first_months",
 } as const satisfies Record<CityRule, keyof MarketRow>;
 
 export const rulesOf = (m: MarketRow): CityRules =>

@@ -107,7 +107,7 @@ describe.skipIf(!adminUrl)("our own pages, the day", () => {
     expect(day.running.payouts.on).toBe(true);
     const menu = await mike.call(getOurMenu, {});
     expect(menu.place).toBe("Chicagoland");
-    expect(menu.counts).toEqual({ problems: 1, messages: 0, listings: 0, roasteries: 0 });
+    expect(menu.counts).toEqual({ problems: 1, messages: 0, listings: 0, roasteries: 0, businesses: 0 });
   });
 
   it("finds a payment by number, name, email and card, and tells what happened", async () => {

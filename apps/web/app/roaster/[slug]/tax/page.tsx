@@ -16,7 +16,7 @@ import {
 import * as w from "@hereabouts/words";
 import type { Metadata } from "next";
 import { ShopPage } from "../../../../src/frames/shop";
-import { Buyers } from "../../../../src/numbers/buyers";
+import { Buyers, OrderHere } from "../../../../src/numbers/buyers";
 import { TaxEvery } from "../../../../src/numbers/tax-every";
 import { TaxGaps } from "../../../../src/numbers/tax-gaps";
 import { FILES, type TaxSheet, taxLines } from "../../../../src/numbers/tax-lines";
@@ -172,7 +172,7 @@ export default async function Page({
             tax advisers, so let your accountant look at the first one.
           </Muted>
         </Stack>
-        {!isOld && (p.sellsWholesale || p.buyers.length > 0) ? (
+        {!isOld && (p.sellsWholesale || p.buyers.length + p.business.length > 0) ? (
           <Stack gap={[8, 12]} as="section">
             <Row between wrap gap={12}>
               <Title>Who buys wholesale from you</Title>
@@ -182,7 +182,7 @@ export default async function Page({
                 </ButtonLink>
               ) : null}
             </Row>
-            {p.buyers.length === 0 ? (
+            {p.buyers.length + p.business.length === 0 ? (
               <Note kind="look" title="You sell wholesale, and we do not know to whom">
                 <span>
                   Add each café and office. Until then we count all of it as sold on, without tax, and that
@@ -199,6 +199,7 @@ export default async function Page({
                 mayChange={changes}
               />
             )}
+            <OrderHere shop={slug} business={p.business} />
             <Muted>
               A café sells your coffee on and pays no tax to you, if you hold its resale certificate,{" "}
               {p.form.resale}. Without that paper the state can ask you for the tax, and every three years it

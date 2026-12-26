@@ -343,6 +343,8 @@ export const lookAtLeaving = endpoint({
     onTheWay: z.number(),
     /** Shops that nobody else owns. They come first. */
     owns: z.array(z.object({ slug: z.string(), name: z.string() })),
+    /** Businesses that nobody else orders coffee for. */
+    endsFor: z.array(z.object({ slug: z.string(), name: z.string() })),
   }),
 });
 export const deleteAccount = endpoint({

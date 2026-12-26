@@ -39,6 +39,14 @@ describe("closing a day", () => {
     );
     expect(day).toEqual({ lines: 2, fees: 226, toOurBank: 0, differences: [] });
   });
+  it("takes the invoice of a business, one line for each roaster, for one payment", () => {
+    const day = closeDay(
+      DAY,
+      [line("payment", "pi_7", 12_485, { fee: 392 })],
+      [booked("invoice_paid", "pi_7", 6293), booked("invoice_paid", "pi_7", 6192)],
+    );
+    expect(day.differences).toEqual([]);
+  });
   it("names a payment that we never heard of, and one with another amount", () => {
     const { differences } = closeDay(
       DAY,

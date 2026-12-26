@@ -43,7 +43,7 @@ import {
 } from "../../shared/plain-date";
 import type { Who } from "../../shared/who";
 import type { Tx } from "../tx";
-import type { Desk, FarBack, NumbersShop, RegularRow } from "./desk";
+import type { BusinessMonth, BusinessOwes, Desk, FarBack, NumbersShop, RegularRow } from "./desk";
 import { seasonOf } from "./season";
 
 // Opens the numbers of one shop for one page: what is on the desk, the book, and what comes next. Each part is worked
@@ -69,6 +69,8 @@ export interface SalesTaxNow extends Period {
   /** Days on which the counter was open and nobody knows what it sold, and weeks without any number. */
   readonly gaps: readonly PlainDate[];
   readonly buyers: ReturnType<typeof wholesaleForTax>;
+  /** Who ordered here in this period, known to the cent. */
+  readonly business: ReturnType<typeof byCompany>;
   readonly parts: readonly (SalesTaxInput & { readonly month: string })[];
   /** Ours, while the shop files it. */
   readonly here: { readonly coffee: Cents; readonly tax: Cents };
@@ -116,6 +118,40 @@ const NOT_THE_SHOP: readonly CostKind[] = ["owner_pay", "loan_payback", "sales_t
 /** Rent, wages and the like: what counts a little every day. Their own pay does not. */
 export const isShopCost = (kind: CostKind): boolean => !NOT_THE_SHOP.includes(kind);
 
+/** A late bill comes in a week, we say. What is paid here comes with the payout of the week after. */
+function comesOn(bill: BusinessOwes, today: PlainDate): PlainDate {
+  const paid = bill.dueOn < today ? addDays(today, 7) : bill.dueOn;
+  return bill.isOurs ? addDays(mondayOf(paid), 11) : paid;
+}
+
+/** Each company once with what it drank, and once with what it sells on. */
+function byCompany(rows: readonly BusinessMonth[]) {
+  const all = new Map<
+    string,
+    {
+      accountId: string;
+      name: string;
+      sellsItOn: boolean;
+      certificateFrom: PlainDate | null;
+      bought: number;
+    }
+  >();
+  for (const r of rows) {
+    const key = `${r.accountId} ${r.taxed}`;
+    const before = all.get(key);
+    all.set(key, {
+      accountId: r.accountId,
+      name: r.company,
+      sellsItOn: !r.taxed,
+      certificateFrom: r.certificateFrom,
+      bought: (before?.bought ?? 0) + r.amount,
+    });
+  }
+  return [...all.values()]
+    .map((b) => ({ ...b, bought: Math.max(0, b.bought) }))
+    .sort((a, b) => a.name.localeCompare(b.name));
+}
+
 export async function openNumbers(tx: Tx, shopId: string, now: Date, far?: FarBack) {
   const shop: NumbersShop = await tx.numbers.shop(shopId);
   const today = localTime(now, shop.timeZone).day;
@@ -160,18 +196,31 @@ export async function openNumbers(tx: Tx, shopId: string, now: Date, far?: FarBa
     for (let d = period.from; d <= period.until; d = addMonths(d, 1)) months.push(monthOf(d));
     const paid = await tx.numbers.paidHere(shopId, period.from, period.until);
     const place = { region: shop.region, town: shop.town };
-    const wholesale = cents(
-      months.reduce((n, m) => n + (book.month(m).places.find((p) => p.place === "wholesale")?.sales ?? 0), 0),
-    );
+    // What we file ourselves is nothing for the form of the shop.
+    const business = desk.business.months.filter((b) => months.includes(b.month) && !b.weFile);
+    const ourOwn = (month: string): number =>
+      desk.business.months.reduce((n, b) => n + (b.month === month && b.weFile ? b.amount : 0), 0);
+    const cafesIn = (month: string): number =>
+      Math.max(
+        0,
+        (book.month(month).places.find((p) => p.place === "wholesale")?.sales ?? 0) - ourOwn(month),
+      );
+    const wholesale = cents(months.reduce((n, m) => n + cafesIn(m), 0));
+    const known = business.reduce((n, b) => n + (b.taxed ? Math.max(0, b.amount) : 0), 0);
+    const rest = Math.max(0, wholesale - known);
     const buyers = wholesaleForTax(
       wholesale,
-      desk.buyers.map((b) => ({
-        name: b.name,
-        sellsItOn: b.sellsItOn,
-        certificateFrom: b.certificate === "have" ? b.certificateFrom : null,
-        // Nobody can have drunk more than went out.
-        bought: b.bought.has(period.from) ? cents(Math.min(b.bought.get(period.from) ?? 0, wholesale)) : null,
-      })),
+      [
+        ...desk.buyers.map((b) => ({
+          name: b.name,
+          sellsItOn: b.sellsItOn,
+          certificateFrom: b.certificate === "have" ? b.certificateFrom : null,
+          // Nobody can have drunk more than went out.
+          bought: b.bought.has(period.from) ? cents(Math.min(b.bought.get(period.from) ?? 0, rest)) : null,
+        })),
+        // Who orders here is known to the cent.
+        ...byCompany(business).map((b) => ({ ...b, bought: cents(Math.min(b.bought, wholesale)) })),
+      ],
       today,
     );
     const parts = months.map((month) => {
@@ -183,7 +232,7 @@ export async function openNumbers(tx: Tx, shopId: string, now: Date, far?: FarBa
       );
       const other = book.otherIn(month);
       const general = other.drinks + other.goods;
-      const cafes = at("wholesale");
+      const cafes = cafesIn(month);
       // What went to offices is taxed. It lies in the months like all of wholesale does.
       const resale = wholesale > 0 ? Math.round((cafes * buyers.resale) / wholesale) : 0;
       const last = addDays(addMonths(`${month}-01` as PlainDate, 1), -1);
@@ -205,6 +254,7 @@ export async function openNumbers(tx: Tx, shopId: string, now: Date, far?: FarBa
       sheet: { ...salesTaxSheet(parts, rules), ...(filed?.sheet as Partial<SalesTaxSheet> | undefined) },
       gaps: await gapsIn(period),
       buyers,
+      business: byCompany(business),
       parts,
       here: {
         coffee: cents(paid.reduce((n, p) => n + (p.filedBy === "roastery" ? p.coffee : 0), 0)),
@@ -297,6 +347,11 @@ export async function openNumbers(tx: Tx, shopId: string, now: Date, far?: FarBa
       floor: desk.setting.cashFloor,
       until,
       payouts: shop.payouts.map((p) => ({ on: p.on, cents: p.cents })),
+      bills: desk.business.bills.map((b) => ({
+        on: comesOn(b, today),
+        name: `Invoice ${b.number}, ${b.company}`,
+        cents: b.amount,
+      })),
       regular: desk.regular
         .filter((r) => r.endedOn === null || r.endedOn >= today)
         .map((r): RegularDue => {

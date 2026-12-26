@@ -366,6 +366,13 @@ export async function salesTaxPage(at: OpenNumbers, from: PlainDate | null = nul
       hasPaper: b.hasPaper,
       bought: b.sellsItOn ? null : (b.bought.get(tax.from) ?? null),
     })),
+    business: tax.business.map((b) => ({
+      id: b.accountId,
+      name: b.name,
+      sellsItOn: b.sellsItOn,
+      endsOn: b.sellsItOn && b.certificateFrom ? certificateGoodUntil(b.certificateFrom) : null,
+      bought: cents(b.bought),
+    })),
     certificateMissing: [...tax.buyers.certificateMissing],
     amountMissing: typed.filter((b) => !b.bought.has(tax.from)).map((b) => b.name),
     sellsWholesale: book.sellsAt("wholesale"),

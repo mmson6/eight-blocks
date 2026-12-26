@@ -462,7 +462,7 @@ export function makeWorkProblemPages({ database, clock }: ProblemPageDeps) {
         const extra = await trx
           .selectFrom("roast_extra_line as x")
           .innerJoin("roast as r", "r.id", "x.roast_id")
-          .select(["x.product_id", "x.place", "x.grams", "r.roast_on"])
+          .select(["x.product_id", "x.place", "x.grams", "r.roast_on", "r.roasted_at"])
           .where("r.roastery_id", "=", at.shopId)
           .execute();
         return asSystem(trx, async () => {
@@ -502,6 +502,22 @@ export function makeWorkProblemPages({ database, clock }: ProblemPageDeps) {
             found.set(k, { product, roastedOn: day, bags: (before?.bags ?? 0) + bags });
           };
           for (const s of sold) if (s.roasted_on) add(s.product_id, s.roasted_on, s.quantity);
+          const wholesale = await trx
+            .selectFrom("wholesale_order as o")
+            .innerJoin("wholesale_order_line as l", "l.order_id", "o.id")
+            .innerJoin("company as c", "c.id", "o.company_id")
+            .leftJoin("roast as r", "r.id", "o.roast_id")
+            .select(["c.name as company", "l.product_id", "o.roast_on", "l.bags", "l.grams"])
+            .where("o.roastery_id", "=", at.shopId)
+            .where("o.status", "in", ["placed", "out"])
+            .where("o.roast_on", ">=", from)
+            .where((e) => e.or([e("o.status", "=", "out"), e("r.roasted_at", "is not", null)]))
+            .orderBy("c.name")
+            .execute();
+          for (const l of wholesale) if (l.product_id && l.roast_on) add(l.product_id, l.roast_on, l.bags);
+          // Bags for their website or a market count, too, when nobody bought that coffee here.
+          for (const x of extra)
+            if (x.roasted_at && x.grams > 0 && x.roast_on >= from) add(x.product_id, x.roast_on, 0);
           for (const c of menu) {
             for (const s of c.sizes) if (s.shelf) add(c.id, s.shelf.roastedOn, s.shelf.bags);
           }
@@ -524,6 +540,9 @@ export function makeWorkProblemPages({ database, clock }: ProblemPageDeps) {
           const mine = pick
             ? sold.filter((s) => s.product_id === pick.product && s.roasted_on === pick.roastedOn)
             : [];
+          const business = wholesale.filter(
+            (l) => l.product_id === pick?.product && l.roast_on === pick?.roastedOn,
+          );
           const coffee = menu.find((c) => c.id === pick?.product);
           const theirs = (place: string) =>
             extra
@@ -544,7 +563,9 @@ export function makeWorkProblemPages({ database, clock }: ProblemPageDeps) {
               people: new Set(mine.map((s) => s.user_id ?? s.checkout_id)).size,
               paid: mine.reduce((n, s) => n + s.unit_price_cents * s.quantity, 0),
               website: theirs("website"),
-              wholesale: theirs("wholesale"),
+              wholesale: theirs("wholesale") + business.reduce((n, l) => n + l.bags * l.grams, 0),
+              /** They hear it from us, too. */
+              businesses: [...new Set(business.map((l) => l.company))],
               counter: theirs("shelf"),
             },
           };

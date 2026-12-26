@@ -12,6 +12,7 @@ export const OUR_PATHS = [
   "app",
   "bag",
   "blog",
+  "business",
   "calendar",
   "careers",
   "cart",

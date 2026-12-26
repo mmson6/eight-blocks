@@ -432,13 +432,18 @@ export function openBook(facts: Facts) {
         facts.typed.some((t) => t.place === p && t.what === "coffee" && t.cents > 0),
     ]),
   );
+  /** Every café of theirs orders here, so there is nothing to ask about. */
+  const allCafesAreHere =
+    facts.sold.some((r) => r.fromHere) &&
+    !facts.sold.some((r) => r.place === "wholesale" && !r.fromHere) &&
+    ![...facts.typed, ...facts.covered].some((t) => t.place === "wholesale");
   /** Nothing for four weeks, and they told us so: that place is closed. */
   const isClosed = (place: OwnPlace, from: PlainDate): boolean => {
     const since = addDays(from, -CLOSED_AFTER_DAYS);
     return (
       gaps(place, "coffee", since, addDays(from, -1)).length === 0 &&
       !typedIn(place, "coffee", since, addDays(from, -1)).any &&
-      !within(sold, since, addDays(from, -1)).some((r) => r.place === place && r.cents !== 0)
+      !within(sold, since, addDays(from, -1)).some((r) => r.place === place && r.cents !== 0 && !r.fromHere)
     );
   };
 
@@ -492,14 +497,20 @@ export function openBook(facts: Facts) {
     const rate = place === "wholesale" ? null : facts.rates[place];
     const web = place === "website" ? facts.rates.website : null;
     const how: How =
-      gaps(place, "coffee", from, until).length > 0 && !isClosed(place, from)
-        ? "missing"
-        : typed.any
-          ? "typed"
-          : "file";
+      place === "wholesale" && allCafesAreHere
+        ? "live"
+        : gaps(place, "coffee", from, until).length > 0 && !isClosed(place, from)
+          ? "missing"
+          : typed.any
+            ? "typed"
+            : "file";
+    const taken =
+      place === "wholesale" ? (facts.businessFees ?? []).filter((f) => f.on >= from && f.on <= until) : [];
     return done(place, how, sales, mix, {
       orders: count,
-      fees: rate ? (Math.max(0, sales) * rate.rateBps) / 10_000 + count * rate.fixed : 0,
+      fees: rate
+        ? (Math.max(0, sales) * rate.rateBps) / 10_000 + count * rate.fixed
+        : taken.reduce((n, f) => n + f.cents, 0),
       postage: web ? mailed * web.box + free * web.freePostage : 0,
     });
   };

@@ -131,6 +131,22 @@ export async function readDesk(
     .orderBy("name")
     .execute();
   const taxed = (await mine("wholesale_taxed").execute(trx)).rows;
+  const months = await sql<{
+    month: string;
+    company: string;
+    account_id: string;
+    certificate_from: PlainDate | null;
+    taxed: boolean;
+    we_file: boolean;
+    cents: number;
+  }>`select * from app_wholesale_months(${shopId}) order by month, company`.execute(trx);
+  const owed = await sql<{
+    number: string;
+    company: string;
+    due_on: PlainDate;
+    ours: boolean;
+    cents: number;
+  }>`select * from app_wholesale_bills(${shopId}) order by due_on, number`.execute(trx);
   const events = await trx
     .selectFrom("plan_event")
     .selectAll()
@@ -295,6 +311,24 @@ export async function readDesk(
           .map((t) => [t.period_start, cents(t.amount_cents)] as const),
       ),
     })),
+    business: {
+      months: months.rows.map((m) => ({
+        month: m.month,
+        company: m.company,
+        accountId: m.account_id,
+        certificateFrom: m.certificate_from,
+        taxed: m.taxed,
+        weFile: m.we_file,
+        amount: cents(m.cents),
+      })),
+      bills: owed.rows.map((b) => ({
+        number: b.number,
+        company: b.company,
+        dueOn: b.due_on,
+        isOurs: b.ours,
+        amount: cents(b.cents),
+      })),
+    },
     events: events.map((e) => ({
       id: e.id,
       name: e.name,

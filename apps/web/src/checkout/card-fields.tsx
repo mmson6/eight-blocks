@@ -30,8 +30,8 @@ export function CardFields({
   /** Opens the cards that somebody keeps at Stripe. null: a guest, or Stripe did not answer. */
   readonly kept?: string | null;
   readonly total: number;
-  /** Pay now, pay now and again later without them, or only keep the card. */
-  readonly use?: "once" | "regular" | "keep";
+  /** Pay now, pay now and again later without them, only keep the card, or pay a bill, which a bank account can do, too. */
+  readonly use?: "once" | "regular" | "keep" | "bill";
   readonly onReady: (stripe: StripeScript, elements: Elements) => void;
 }) {
   const place = useRef<HTMLDivElement>(null);
@@ -47,7 +47,14 @@ export function CardFields({
         if (gone || !place.current) return;
         const elements = stripe.elements({
           ...(use === "keep" ? { mode: "setup" } : { mode: "payment", amount: Math.max(total, 50) }),
-          ...(use === "once" ? {} : { setupFutureUsage: "off_session" }),
+          ...(use === "regular" || use === "keep" ? { setupFutureUsage: "off_session" } : {}),
+          // The server asks for the same (packages/adapters/src/services/stripe.ts).
+          ...(use === "bill"
+            ? {
+                allowedPaymentMethodTypes: ["card", "us_bank_account"],
+                paymentMethodOptions: { us_bank_account: { verification_method: "instant" } },
+              }
+            : {}),
           currency: "usd",
           appearance,
           ...(kept ? { customerSessionClientSecret: kept } : {}),

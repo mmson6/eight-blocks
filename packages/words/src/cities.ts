@@ -1,4 +1,4 @@
-import { clock, count, daysLong, numberWord, ordinal, price, sentence } from "./base";
+import { clock, count, daysLong, numberWord, ordinal, percent, price, sentence } from "./base";
 import { moreDays, workingHours } from "./help";
 
 // The rules of a city as its page says them (Web 10.16). Two rows hold two numbers.
@@ -21,7 +21,10 @@ export type CityRuleName =
   | "claimProtectedDays"
   | "bankDays"
   | "shopAnswerHours"
-  | "batchFromReports";
+  | "batchFromReports"
+  | "wholesaleFirstBps"
+  | "wholesaleLaterBps"
+  | "wholesaleFirstMonths";
 type Rules = Readonly<Record<CityRuleName, number>>;
 
 export interface CityRuleLine {
@@ -155,23 +158,42 @@ export const CITY_RULES_FOR_SHOPS: readonly CityRuleLine[] = [
     asks: ["From which report about one roast"],
     help: "Until then we pay for it.",
   },
+  {
+    rules: ["wholesaleFirstBps", "wholesaleLaterBps", "wholesaleFirstMonths"],
+    name: "A café or office that found the shop here",
+    says: (r) =>
+      r.wholesaleFirstMonths === 0 || r.wholesaleFirstBps === r.wholesaleLaterBps
+        ? `${percent(r.wholesaleLaterBps)} of its coffee`
+        : `${percent(r.wholesaleFirstBps)} in the first ${count(r.wholesaleFirstMonths, "month")}, then ${percent(r.wholesaleLaterBps)}`,
+    asks: ["Percent at first", "Percent later", "Months at first"],
+    help: "It counts for accounts that open from now on, once the shop has said yes to it. One that a shop brings costs nothing.",
+  },
 ];
 
+/** Only one number of the line is known in the log. */
+const oneOfSeveral = (rule: string, value: number): string => {
+  switch (rule) {
+    case "noticeFrom":
+      return `from ${hour(value)}`;
+    case "noticeUntil":
+      return `until ${hour(value)}`;
+    case "partnerPlaces":
+      return count(value, "place");
+    case "wholesaleFirstBps":
+      return `${percent(value)} at first`;
+    case "wholesaleLaterBps":
+      return `${percent(value)} later`;
+    default:
+      return count(value, "month");
+  }
+};
 /** "Report a problem: within 14 days", for the log. */
 export function cityRuleSays(rule: string, value: number): { readonly name: string; readonly says: string } {
   const line = [...CITY_RULES_FOR_CUSTOMERS, ...CITY_RULES_FOR_SHOPS].find((l) =>
     (l.rules as readonly string[]).includes(rule),
   );
   if (!line) return { name: rule, says: String(value) };
-  // Only one number of the two is known here.
-  const says =
-    line.rules.length === 1
-      ? line.says({ [rule]: value } as Rules)
-      : rule === "noticeFrom" || rule === "noticeUntil"
-        ? `${rule === "noticeFrom" ? "from" : "until"} ${hour(value)}`
-        : rule === "partnerPlaces"
-          ? count(value, "place")
-          : count(value, "month");
+  const says = line.rules.length === 1 ? line.says({ [rule]: value } as Rules) : oneOfSeveral(rule, value);
   return { name: line.name, says: says.charAt(0).toLowerCase() + says.slice(1) };
 }
 

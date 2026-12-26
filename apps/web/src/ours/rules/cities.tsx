@@ -397,7 +397,11 @@ export function CityRulesPart({
   );
 }
 
-const isMoney = (rule: CityRule): boolean => rule === "autoApproveCents";
+/** Typed with two places after the point: dollars, or a percentage. */
+const isShare = (rule: CityRule): boolean => rule === "wholesaleFirstBps" || rule === "wholesaleLaterBps";
+const hasPoint = (rule: CityRule): boolean => rule === "autoApproveCents" || isShare(rule);
+const shown = (rule: CityRule, n: number): string =>
+  isShare(rule) ? w.percent(n) : hasPoint(rule) ? w.price(n) : String(n);
 
 function RuleSheet({
   city: c,
@@ -410,19 +414,23 @@ function RuleSheet({
 }) {
   const router = useRouter();
   const [typed, setTyped] = useState(
-    l.rules.map((r) => (isMoney(r) ? inField(c.rules[r]) : String(c.rules[r]))),
+    l.rules.map((r) =>
+      isShare(r) ? String(c.rules[r] / 100) : hasPoint(r) ? inField(c.rules[r]) : String(c.rules[r]),
+    ),
   );
   const { busy, wrong, setWrong, run } = useCall();
-  const values = l.rules.map((r, i) => (isMoney(r) ? centsOf(typed[i] ?? "") : wholeOf(typed[i] ?? "")));
+  const values = l.rules.map((r, i) => (hasPoint(r) ? centsOf(typed[i] ?? "") : wholeOf(typed[i] ?? "")));
   const isFull = values.every((v): v is number => v !== null);
   const next = isFull ? { ...c.rules, ...Object.fromEntries(l.rules.map((r, i) => [r, values[i]])) } : null;
   const save = (event: FormEvent) => {
     event.preventDefault();
     if (!isFull) return setWrong("A number, please.");
+    let asked = l.rules[0];
     void run(
       async () => {
         for (const [i, rule] of l.rules.entries()) {
           const value = values[i] ?? 0;
+          asked = rule;
           if (value !== c.rules[rule]) {
             await askApi(setCityRule, { params: { slug: c.slug, rule }, body: { value } });
           }
@@ -433,8 +441,8 @@ function RuleSheet({
       ({ details }) =>
         details.why === "terms"
           ? "Customers would get less than our terms promise. First write to everybody with an account, on the page about fees. 30 days later this number can change."
-          : details.least !== undefined
-            ? `From ${details.least} to ${details.most}, please.`
+          : details.least !== undefined && asked
+            ? `From ${shown(asked, Number(details.least))} to ${shown(asked, Number(details.most))}, please.`
             : null,
     );
   };
@@ -447,7 +455,7 @@ function RuleSheet({
               <Field
                 key={rule}
                 label={l.asks[i] ?? l.name}
-                inputMode={isMoney(rule) ? "decimal" : "numeric"}
+                inputMode={hasPoint(rule) ? "decimal" : "numeric"}
                 value={typed[i] ?? ""}
                 onChange={(e) => {
                   setTyped(typed.map((t, n) => (n === i ? e.target.value : t)));

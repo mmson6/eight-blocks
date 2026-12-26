@@ -1,0 +1,452 @@
+import { makeTx, shopPeople } from "@hereabouts/adapters";
+import {
+  type BillWhole,
+  billNow,
+  type Company,
+  companyInviteWord,
+  daysLate,
+  localTime,
+  type MenuShop,
+  SYSTEM,
+  type Tx,
+  type WholesaleOrder,
+} from "@hereabouts/core";
+import * as mails from "@hereabouts/emails";
+import * as w from "@hereabouts/words";
+import type { MailContext, Outgoing, WriteMail } from "./mail-room";
+
+// Emails about orders and bills of businesses (docs/WHOLESALE.md). Everything goes to the address that the company gave for it, also
+// when nobody of it has an account here.
+
+const TEAM = ["owner", "manager"] as const;
+const txOf = ({ trx, clock, secrets }: MailContext): Tx => makeTx(trx, SYSTEM, clock, secrets);
+
+interface Behind {
+  readonly tx: Tx;
+  readonly company: Company;
+  readonly shop: MenuShop;
+}
+interface BehindOrder extends Behind {
+  readonly order: WholesaleOrder;
+}
+
+async function behind(context: MailContext, companyId: string, shopId: string): Promise<Behind | null> {
+  const tx = txOf(context);
+  const company = await tx.wholesale.company({ id: companyId });
+  const [shop] = await tx.shopping.shops([shopId]);
+  return company && shop ? { tx, company, shop } : null;
+}
+async function orderOf(context: MailContext, id: string | undefined): Promise<BehindOrder | null> {
+  const order = id ? await txOf(context).wholesale.order({ id }) : null;
+  const b = order && (await behind(context, order.companyId, order.shopId));
+  return b && { ...b, order };
+}
+
+/** Its own page. Somebody who has never been here gets the invitation instead, which leads there. */
+async function companyFor(
+  context: MailContext,
+  tx: Tx,
+  company: Company,
+  page: string,
+): Promise<mails.CompanyInMail> {
+  const base = `${context.config.webUrl}/business`;
+  if ((await tx.wholesale.people(company.id)).length > 0)
+    return { name: company.name, joined: true, url: `${base}/${company.slug}${page}` };
+  const [invite] = await tx.wholesale.invitations(company.id);
+  return {
+    name: company.name,
+    joined: false,
+    url: invite ? `${base}/join/${context.secrets.sign(companyInviteWord(invite.id))}` : base,
+  };
+}
+
+const orderIn = (
+  { now, config }: MailContext,
+  { order: o, company, shop }: BehindOrder,
+  side: "company" | "shop" = "company",
+): mails.BusinessOrderInMail => ({
+  number: o.number,
+  kind: o.kind,
+  lines: o.lines.map((l) => ({ name: l.name, bags: l.bags, priceCents: l.price })),
+  coffeeCents: o.coffee,
+  taxCents: o.tax,
+  roastOn: o.roastOn,
+  goesOutOn: o.goesOutOn,
+  getsThere: o.getsThere,
+  openUntil: o.openUntil && o.openUntil > now ? o.openUntil.toISOString() : null,
+  event: o.event,
+  words: o.words,
+  shop: shop.name,
+  company: company.name,
+  timeZone: shop.timeZone,
+  today: localTime(now, shop.timeZone).day,
+  url:
+    side === "shop"
+      ? `${config.webUrl}/roaster/${shop.slug}/wholesale/orders/${o.number}`
+      : `${config.webUrl}/business/${company.slug}/orders/${o.number}`,
+});
+
+/** One email to the company about one of its orders. Null: it is not true any more. */
+const aboutOrder =
+  (
+    key: (o: WholesaleOrder, about: Readonly<Record<string, string>>) => string,
+    write: (
+      b: BehindOrder,
+      about: Readonly<Record<string, string>>,
+      o: { readonly company: mails.CompanyInMail; readonly order: mails.BusinessOrderInMail },
+    ) => Promise<mails.Mail | null> | mails.Mail | null,
+    o: { readonly page?: string; readonly atOnce?: true } = {},
+  ): WriteMail =>
+  async (context, about): Promise<Outgoing[]> => {
+    const b = await orderOf(context, about.orderId);
+    if (!b) return [];
+    const company = await companyFor(context, b.tx, b.company, o.page ?? `/orders/${b.order.number}`);
+    const mail = await write(b, about, { company, order: orderIn(context, b) });
+    if (!mail) return [];
+    return [
+      {
+        to: b.company.email,
+        key: key(b.order, about),
+        timeZone: b.shop.timeZone,
+        ...(o.atOnce ? { atOnce: true as const } : {}),
+        mail,
+      },
+    ];
+  };
+
+const businessInvite: WriteMail = async (context, about) => {
+  const tx = txOf(context);
+  const invite = await tx.wholesale.invitation(about.inviteId ?? "");
+  const company = invite && (await tx.wholesale.company({ id: invite.companyId }));
+  if (!invite || !company || invite.acceptedAt) return [];
+  const [shop] = invite.fromShop ? await tx.shopping.shops([invite.fromShop]) : [];
+  const by = (await tx.wholesale.people(company.id)).find((p) => p.userId === invite.invitedBy);
+  return [
+    {
+      to: invite.email,
+      key: `business_invite:${invite.id}`,
+      timeZone: (await tx.wholesale.settings(company.marketId)).timeZone,
+      atOnce: true,
+      mail: mails.businessInvite({
+        company: company.name,
+        shop: shop?.name ?? null,
+        person: by?.name ? w.firstName(by.name) : null,
+        url: `${context.config.webUrl}/business/join/${context.secrets.sign(companyInviteWord(invite.id))}`,
+      }),
+    },
+  ];
+};
+
+const businessOrdered: WriteMail = async (context, about) => {
+  const tx = txOf(context);
+  const numbers = (about.numbers ?? "").split(" ").filter(Boolean);
+  const all: BehindOrder[] = [];
+  for (const number of numbers) {
+    const order = await tx.wholesale.order({ number });
+    const b = order && (await behind(context, order.companyId, order.shopId));
+    if (b && order.status !== "cancelled" && order.status !== "declined") all.push({ ...b, order });
+  }
+  const [first] = all;
+  if (!first) return [];
+  return [
+    {
+      to: first.company.email,
+      key: `business_ordered:${numbers.join("+")}:${about.changed ?? "new"}`,
+      timeZone: first.shop.timeZone,
+      atOnce: true,
+      mail: mails.businessOrdered(
+        await companyFor(
+          context,
+          tx,
+          first.company,
+          all.length === 1 ? `/orders/${first.order.number}` : "/order",
+        ),
+        all.map((b) => orderIn(context, b)),
+        {
+          changed: about.changed !== undefined,
+          typed: first.order.placedBy === null,
+          asks: all.filter((b) => b.order.status === "asked").map((b) => w.shortShop(b.shop.name)),
+        },
+      ),
+    },
+  ];
+};
+
+const businessAccount: WriteMail = async (context, about) => {
+  const tx = txOf(context);
+  const account = await tx.wholesale.account({ id: about.accountId ?? "" });
+  const b = account && (await behind(context, account.companyId, account.shopId));
+  if (!b || account.status === "asked") return [];
+  const orders = (await tx.wholesale.orders({ accountId: account.id, statuses: ["placed"] })).filter(
+    (o) => o.kind !== "regular",
+  );
+  return [
+    {
+      to: b.company.email,
+      key: `business_account:${account.id}:${account.status}:${account.openedAt?.getTime() ?? 0}`,
+      timeZone: b.shop.timeZone,
+      mail: mails.businessAccount(
+        await companyFor(context, tx, b.company, account.status === "open" ? "/order" : "/roasters"),
+        {
+          shop: b.shop.name,
+          status: account.status,
+          pays: account.pays,
+          payDays: account.payDays,
+          words: about.words ?? null,
+          orders: account.status === "open" ? orders.map((order) => orderIn(context, { ...b, order })) : [],
+        },
+      ),
+    },
+  ];
+};
+
+const businessAnswer: WriteMail = aboutOrder(
+  (o) => `business_answer:${o.id}:${o.status}`,
+  async (b, about, { company, order }) => {
+    const { status, ended } = b.order;
+    if (status === "asked" || status === "cancelled") return null;
+    const said = status !== "declined" ? "yes" : ended?.by === "clock" ? "nothing" : "no";
+    const page =
+      said === "yes" ? company : { ...company, url: company.url.replace(/\/orders\/.*$/, "/roasters") };
+    return mails.businessAnswer(page, order, { said, words: about.words ?? null });
+  },
+);
+
+const businessOut: WriteMail = aboutOrder(
+  (o) => `business_out:${o.id}:${o.outAt?.getTime() ?? 0}`,
+  async (b, _, { company, order }) => {
+    // Taken back within ten minutes.
+    if (b.order.status !== "out") return null;
+    const bill = b.order.billId ? await b.tx.wholesale.bill({ id: b.order.billId }) : null;
+    return mails.businessOut(company, order, { tracking: b.order.tracking, bill: bill?.number ?? null });
+  },
+);
+
+/** At once, day and night: they may be serving it this minute. */
+const businessStopped: WriteMail = aboutOrder(
+  (o, about) => `business_stopped:${o.id}:${about.stopId}`,
+  async (b, about, { company, order }) => {
+    const stop = await b.tx.stops.get(about.stopId ?? "");
+    const line = b.order.lines.find((l) => l.productId === stop.productId);
+    if (!line || stop.reopenedAt) return null;
+    return mails.businessStopped(company, order, {
+      coffee: line.name,
+      roastedOn: stop.roastedOn,
+      safety: stop.kind === "safety",
+      message: stop.message,
+    });
+  },
+  { atOnce: true },
+);
+
+const businessTakenOff: WriteMail = aboutOrder(
+  (o, about) => `business_taken_off:${o.id}:${about.at}`,
+  async (b, about, { company, order }) => {
+    const credits = await b.tx.wholesale.credits({ orderId: b.order.id });
+    const credit = credits.find((k) => k.givenAt.toISOString() === about.at);
+    if (!credit) return null;
+    const bill = credit.billId ? await b.tx.wholesale.bill({ id: credit.billId }) : null;
+    return mails.businessTakenOff(company, order, {
+      amountCents: credit.coffee + credit.tax,
+      because: credit.because,
+      next: about.next === "yes",
+      bill: bill?.number ?? null,
+    });
+  },
+  { page: "/invoices" },
+);
+
+/** What stands on a bill, as an email shows it. */
+export async function billInMail(
+  context: MailContext,
+  tx: Tx,
+  bill: BillWhole["bill"],
+): Promise<mails.BillInMail | null> {
+  const company = await tx.wholesale.company({ id: bill.companyId });
+  if (!company) return null;
+  const { orders, credits, parts, total } = await billNow(tx, bill);
+  const shops = await tx.shopping.shops(parts.map((p) => p.shopId));
+  const { timeZone } = await tx.wholesale.settings(company.marketId);
+  const today = localTime(context.now, timeZone).day;
+  const [only] = shops;
+  const nameOf = (id: string) =>
+    bill.shopId === null && shops.length > 1
+      ? `, ${w.shortShop(shops.find((s) => s.id === id)?.name ?? "")}`
+      : "";
+  const offer = bill.shopId ? await tx.wholesale.offer(bill.shopId) : null;
+  return {
+    number: bill.number,
+    name: w.billName({ month: bill.month, status: "due", issuedOn: bill.issuedOn }),
+    totalCents: total,
+    taxCents: parts.reduce((n, p) => n + p.tax, 0),
+    dueOn: bill.dueOn,
+    today,
+    late: daysLate(bill, today),
+    items: [
+      ...orders.map((o) => ({
+        label: `${o.outAt ? `${w.monthDay(localTime(o.outAt, timeZone).day)}: ` : ""}${w.poundsList(o.lines)}${nameOf(o.shopId)}`,
+        amountCents: o.coffee,
+      })),
+      ...credits.map((k) => ({ label: `Taken off order ${k.number}`, amountCents: -k.coffee })),
+    ],
+    shop: bill.shopId ? (only?.name ?? "the roaster") : null,
+    howToPay: offer?.howToPay ?? null,
+  };
+}
+
+const businessBill: WriteMail = async (context, about) => {
+  const tx = txOf(context);
+  const bill = await tx.wholesale.bill({ id: about.billId ?? "" });
+  const company = bill && (await tx.wholesale.company({ id: bill.companyId }));
+  if (!bill || !company) return [];
+  const what = about.what as "new" | "late" | "paid" | "failed";
+  // Paid, or taken back, since we wanted to write.
+  if (what === "paid" ? bill.status !== "paid" : bill.status !== "due") return [];
+  const inMail = await billInMail(context, tx, bill);
+  if (!inMail) return [];
+  return [
+    {
+      to: company.email,
+      key: `business_bill:${bill.id}:${what}:${about.at ?? ""}`,
+      timeZone: (await tx.wholesale.settings(company.marketId)).timeZone,
+      mail: mails.businessBill(await companyFor(context, tx, company, `/invoices/${bill.number}`), inMail, {
+        what,
+        paidWith: bill.paidWith,
+      }),
+    },
+  ];
+};
+
+// ---- to the roaster --------------------------------------------------------------------------------
+
+async function toShop(
+  context: MailContext,
+  shop: MenuShop,
+  key: string,
+  mail: mails.Mail,
+): Promise<Outgoing[]> {
+  const people = await shopPeople(context.trx, shop.id, null, TEAM);
+  return people.map((p) => ({ to: p.email, key, timeZone: shop.timeZone, mail }));
+}
+const pageOf = ({ config }: MailContext, shop: MenuShop, page: string): string =>
+  `${config.webUrl}/roaster/${shop.slug}/wholesale${page}`;
+
+const wholesaleAsked: WriteMail = async (context, about) => {
+  const tx = txOf(context);
+  const order = about.orderId ? await tx.wholesale.order({ id: about.orderId }) : null;
+  const account = await tx.wholesale.account({ id: order?.accountId ?? about.accountId ?? "" });
+  const b = account && (await behind(context, account.companyId, account.shopId));
+  if (!b || (order ? order.status !== "asked" : account.status !== "asked")) return [];
+  const isNew = account.status !== "open";
+  return toShop(
+    context,
+    b.shop,
+    `wholesale_asked:${order?.id ?? account.id}:${order?.roastId ?? ""}`,
+    mails.wholesaleAsked({
+      company: b.company.name,
+      kind: b.company.kind,
+      drinkers: b.company.drinkers,
+      isNew,
+      again: about.again === "yes",
+      order: order && orderIn(context, { ...b, order }, "shop"),
+      words: order?.words ?? account.askedWords,
+      url:
+        isNew && order?.kind !== "sample" && order?.kind !== "event"
+          ? pageOf(context, b.shop, `/accounts/${account.id}`)
+          : pageOf(context, b.shop, `/orders/${order?.number ?? ""}`),
+    }),
+  );
+};
+
+const wholesaleNotAnyMore: WriteMail = async (context, about) => {
+  const b = await orderOf(context, about.orderId);
+  if (!b) return [];
+  return toShop(
+    context,
+    b.shop,
+    `wholesale_not_any_more:${b.order.id}`,
+    mails.wholesaleNotAnyMore({ ...orderIn(context, b, "shop"), url: pageOf(context, b.shop, "/week") }),
+  );
+};
+
+const wholesaleCertificate: WriteMail = async (context, about) => {
+  const tx = txOf(context);
+  const account = await tx.wholesale.account({ id: about.accountId ?? "" });
+  if (!account) return [];
+  const b = await behind(context, account.companyId, account.shopId);
+  if (!b?.company.certificate || b.company.certificate.key === account.certificateKey) return [];
+  return toShop(
+    context,
+    b.shop,
+    `wholesale_certificate:${account.id}:${about.at}`,
+    mails.wholesaleCertificate({
+      company: b.company.name,
+      url: pageOf(context, b.shop, `/accounts/${account.id}`),
+    }),
+  );
+};
+
+const wholesaleMoney: WriteMail = async (context, about) => {
+  const tx = txOf(context);
+  const bill = await tx.wholesale.bill({ id: about.billId ?? "" });
+  if (!bill?.shopId || bill.status !== "on_its_way") return [];
+  const b = await behind(context, bill.companyId, bill.shopId);
+  if (!b) return [];
+  const { total } = await billNow(tx, bill);
+  return toShop(
+    context,
+    b.shop,
+    `wholesale_money:${bill.id}:${about.at}`,
+    mails.wholesaleMoney({
+      company: b.company.name,
+      number: bill.number,
+      totalCents: total,
+      url: pageOf(context, b.shop, `/invoices/${bill.number}`),
+    }),
+  );
+};
+
+export const wholesaleMails = {
+  business_invite: businessInvite,
+  business_ordered: businessOrdered,
+  business_account: businessAccount,
+  business_answer: businessAnswer,
+  business_moved: aboutOrder(
+    (o, about) => `business_moved:${o.id}:${about.at}`,
+    (b, about, { company, order }) =>
+      b.order.status === "placed" ? mails.businessMoved(company, order, { was: about.was || null }) : null,
+  ),
+  business_called_off: aboutOrder(
+    (o) => `business_called_off:${o.id}`,
+    (b, _, { company, order }) =>
+      b.order.ended
+        ? mails.businessCalledOff(company, order, {
+            because: b.order.ended.because,
+            byShop: b.order.ended.by === "roastery",
+          })
+        : null,
+    { page: "/order" },
+  ),
+  business_out: businessOut,
+  business_soon: aboutOrder(
+    (o) => `business_soon:${o.id}`,
+    (b, _, { company, order }) => (b.order.status === "placed" ? mails.businessSoon(company, order) : null),
+    { page: "/regular" },
+  ),
+  business_skipped: aboutOrder(
+    (o) => `business_skipped:${o.id}`,
+    (b, _, { company, order }) =>
+      mails.businessSkipped(company, order, {
+        plannedOn: b.order.plannedOn ?? order.today,
+        because: b.order.ended?.because ?? null,
+      }),
+    { page: "/order" },
+  ),
+  business_stopped: businessStopped,
+  business_taken_off: businessTakenOff,
+  business_bill: businessBill,
+  wholesale_asked: wholesaleAsked,
+  wholesale_not_any_more: wholesaleNotAnyMore,
+  wholesale_certificate: wholesaleCertificate,
+  wholesale_money: wholesaleMoney,
+} satisfies Record<string, WriteMail>;

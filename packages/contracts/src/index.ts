@@ -15,6 +15,7 @@ export * from "./prepared";
 export * from "./regular";
 export * from "./shop";
 export * from "./taste";
+export * from "./wholesale";
 
 export const Acquisition = z.enum(["platform", "roastery"]);
 export const OrderSeq = z.enum(["first", "repeat"]);
@@ -69,6 +70,7 @@ export * from "./catalog";
 export * from "./customers";
 export * from "./joining";
 export * from "./orders";
+export * from "./ours-businesses";
 export * from "./ours-cities";
 export * from "./ours-day";
 export * from "./ours-house";

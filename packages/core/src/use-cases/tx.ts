@@ -68,6 +68,7 @@ import type { Team } from "./shop/team";
 import type { Talks } from "./talk";
 import type { Telling } from "./telling/morning";
 import type { ShopNews } from "./telling/shops";
+import type { WholesaleBook } from "./wholesale/book";
 import type { OwnProblem } from "./work/day";
 
 // What a use case can read and write, inside one transaction (ports/unit-of-work.ts). Every method does one
@@ -150,6 +151,8 @@ export interface Tx {
   readonly ourProblems: OurProblems;
   readonly ourDisputes: OurDisputes;
   readonly ourBoxes: OurBoxes;
+  /** Businesses that buy 5 lb bags (`use-cases/wholesale`). */
+  readonly wholesale: WholesaleBook;
   readonly outbox: Outbox;
 }
 
@@ -908,7 +911,7 @@ export interface Stops {
   ): Promise<void>;
 }
 
-export type UploadKind = "problem" | "evidence" | "coffee" | "shop" | "license" | "receipt";
+export type UploadKind = "problem" | "evidence" | "coffee" | "shop" | "license" | "receipt" | "certificate";
 
 /** Pictures and papers. The file is sent first and named here, and a row that nobody uses is deleted after two days. */
 export interface Uploads {
