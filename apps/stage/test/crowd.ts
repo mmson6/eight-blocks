@@ -118,6 +118,16 @@ export interface AtWork {
 const CLOSED_LATER = "card_4000000000005126";
 const BANK_ASKS = "card_4000002500003155";
 
+/**
+ * Some answers are for a person who types a day by hand: the shop is closed then, a roast is on it already, or it was stopped. Two regular
+ * orders of the same coffee are one, whatever was pressed: the page asks whether they want more of it instead ("goes_on_already").
+ */
+const MAY_HEAR: Readonly<Record<string, readonly string[]>> = {
+  addExtraRoast: ["there_already", "day_off"],
+  moveRoast: ["roasted"],
+  setReadyBags: ["stopped"],
+};
+
 export async function gather(stage: StageForTest, seed: number, count: number) {
   const dice = diceOf(seed);
   const { db } = stage.world;
@@ -132,11 +142,8 @@ export async function gather(stage: StageForTest, seed: number, count: number) {
     const answer = await b.ask(spec, input);
     note(`${spec.id} ${answer.status}${answer.code ? ` ${answer.code}` : ""}`);
     // Whatever they press was offered by an answer of the API a moment ago. It may be too late for it, and never nonsense.
-    // Some answers are for a person who types a day by hand: a roast is on it already, it was stopped, or it is done. And two regular orders
-    // of the same coffee are one: the page asks whether they want more of it instead.
-    const isForThem = ["goes_on_already", "there_already", "stopped", "roasted"].includes(
-      String(answer.details.why),
-    );
+    const why = String(answer.details.why);
+    const isForThem = why === "goes_on_already" || MAY_HEAR[spec.id]?.includes(why);
     const isNonsense = answer.code === "invalid_request" && !isForThem;
     // The line to the payment company breaks now and then (`lineBreaks`).
     const isBroken = answer.status >= 500 && answer.code !== "helper_silent";
