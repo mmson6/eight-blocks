@@ -34,6 +34,7 @@ import {
   listShopOrders,
   listShopProblems,
   lookAgain,
+  lookAtGift,
   lookAtHandRefund,
   lookAtProblem,
   markReady,
@@ -211,7 +212,8 @@ export async function gather(stage: StageForTest, seed: number, count: number) {
       .selectFrom("product_variant as v")
       .innerJoin("product as p", "p.id", "v.product_id")
       .innerJoin("roastery as r", "r.id", "p.roastery_id")
-      .select(["v.id", "v.ready_quantity", "r.id as shopId", "r.slug as shop", "p.id as product", "p.kind"])
+      .select(["v.id", "v.ready_quantity", "v.grinds", "r.id as shopId", "r.slug as shop"])
+      .select(["p.id as product", "p.kind"])
       .where("p.status", "=", "published")
       .orderBy("v.id")
       .execute();
@@ -227,7 +229,7 @@ export async function gather(stage: StageForTest, seed: number, count: number) {
     const wanted = dice.some(menu, isGift || isRegular ? 1 : 1 + dice.upTo(3));
     const lines = wanted.map((v) => ({
       variantId: v.id,
-      grind: dice.of("whole_bean" as const, "drip" as const),
+      grind: (dice.one(v.grinds) ?? "whole_bean") as "whole_bean",
       quantity: 1 + dice.upTo(3),
       from:
         !isGift && !isRegular && v.ready_quantity > 0 && dice.chance(0.5)
@@ -361,7 +363,7 @@ export async function gather(stage: StageForTest, seed: number, count: number) {
       can.push(() =>
         ask(p.browser, changeOrder, {
           params,
-          body: { grinds: { [item.id]: dice.of("whole_bean" as const, "drip" as const) } },
+          body: { grinds: { [item.id]: (dice.one(item.grinds) ?? "whole_bean") as "whole_bean" } },
         }),
       );
     if (o.allowed.includes("change") && o.get === "shipping" && !o.gift)
@@ -434,8 +436,10 @@ export async function gather(stage: StageForTest, seed: number, count: number) {
     const letter = dice.one(letters);
     const token = /\/gift\/([\w.~%-]{10,})/.exec(letter?.text ?? "")?.[1];
     if (!token) return;
+    const params = { token: decodeURIComponent(token) };
+    const seen = await ask(stage.browser(), lookAtGift, { params });
     await ask(stage.browser(), answerGift, {
-      params: { token: decodeURIComponent(token) },
+      params,
       body: {
         name: "Rosa Lind",
         address: {
@@ -446,7 +450,7 @@ export async function gather(stage: StageForTest, seed: number, count: number) {
           postalCode: "60618",
           overruled: true,
         },
-        grind: dice.of("whole_bean" as const, "drip" as const),
+        grind: ((isFine(seen) && dice.one(seen.body.coffee.grinds)) || "whole_bean") as "whole_bean",
       },
     });
   }

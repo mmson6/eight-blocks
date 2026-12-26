@@ -182,21 +182,27 @@ describe.skipIf(!adminUrl)("whose an order is", () => {
     expect((await back.call(getAccount, {})).ordersOnTheWay).toBe(2);
   });
 
-  it("pays the postage with a card that they keep, in the browser in which they bought it", async () => {
+  it("pays the postage with a card that they keep, also for what they bought as a guest in the same browser", async () => {
     const dana = await stage.customer();
-    const { number } = await buy(dana.browser);
-    await dana.browser.call(openCardFields, { query: { kept: "1" } });
-    await dana.browser.call(keepCard, { body: { cardToken: OTHER } });
-    const { shipInstead } = await dana.browser.call(getOrder, { params: { number } });
-    const answer = await dana.browser.call(payPostage, {
-      params: { number },
-      body: {
-        address: { recipient: "Dana Kim", ...PALMER, overruled: true },
-        cardToken: `${OTHER}_kept`,
-        totalCents: shipInstead?.cents ?? 0,
-      },
-    });
-    expect(answer.status).toBe("paid");
+    const browser = stage.browser();
+    const asGuest = await buy(browser, { email: "dana.at.work@example.com" });
+    await browser.signIn((await stage.given.signedIn({ email: dana.email })).person);
+    const { number } = await buy(browser);
+    await browser.call(openCardFields, { query: { kept: "1" } });
+    await browser.call(keepCard, { body: { cardToken: OTHER } });
+    for (const n of [number, asGuest.number]) {
+      const params = { number: n };
+      const { shipInstead } = await browser.call(getOrder, { params });
+      const { status } = await browser.call(payPostage, {
+        params,
+        body: {
+          address: { recipient: "Dana Kim", ...PALMER, overruled: true },
+          cardToken: `${OTHER}_kept`,
+          totalCents: shipInstead?.cents ?? 0,
+        },
+      });
+      expect(status).toBe("paid");
+    }
   });
 
   it("two accounts become one: what was said goes along", async () => {

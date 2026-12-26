@@ -101,6 +101,8 @@ export async function whatIsLeft(tx: Tx, order: OrderRecord): Promise<Left> {
  */
 export async function giveMoneyBack(tx: Tx, o: MoneyBack): Promise<GivenBack> {
   const { now } = o;
+  // Nobody has paid a test order.
+  if (o.order.isTest) return { refundIds: [], amount: cents(0) };
   const { paid, before, here, inAll } = await whatIsLeft(tx, o.order);
   const coffee = cents(Math.min(o.coffee ?? here, here));
   // A new bag that goes wrong too: whoever was at fault for the first one still is.

@@ -187,6 +187,8 @@ export function postageShown(order: Pick<OrderRecord, "shop" | "items">): Cents 
 export interface PayPostageInput {
   readonly number: string;
   readonly address: Address & { readonly overruled: boolean };
+  /** Whoever is signed in. Their kept cards pay, also for an order that they bought as a guest in the same browser. */
+  readonly payer: string | null;
   readonly cardToken: string;
   /** The amount on the button. */
   readonly total: Cents;
@@ -270,8 +272,8 @@ export function makePayPostage({
         at: now,
       });
     });
-    const holder =
-      who.kind === "user" ? await unit.run(SYSTEM, (tx) => tx.accounts.cardHolder(who.userId)) : null;
+    const { payer } = input;
+    const holder = payer ? await unit.run(SYSTEM, (tx) => tx.accounts.cardHolder(payer)) : null;
     const paymentId = await payments
       .begin({
         one: `postage:${id}`,

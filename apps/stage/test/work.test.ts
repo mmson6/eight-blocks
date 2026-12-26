@@ -5,6 +5,7 @@ import {
   askToCollect,
   boxDamaged,
   cancelLabel,
+  cancelOrder,
   cannotMake,
   disagreeWithProblem,
   fromShelf,
@@ -340,6 +341,31 @@ describe.skipIf(!adminUrl)("a day in the shop", () => {
     await ana.call(placeTestOrder, { params });
     await stage.given.clock({ days: 2 });
     expect((await ana.call(getToday, { params })).testOrder).toBeNull();
+  });
+
+  it("a test order can be called off from both sides, and no money moves", async () => {
+    const ana = await team("ana");
+    const place = async () => (await ana.call(placeTestOrder, { params })).number;
+    const own = async (number: string) => (await ana.call(getOrder, { params: { number } })).status;
+    const first = await place();
+    await ana.call(cancelOrder, { params: { number: first } });
+    expect(await own(first)).toBe("cancelled");
+    await ana.call(removeTestOrder, { params: { shop, number: first } });
+
+    // "We cannot make this one", and nobody chooses until the time is over.
+    const second = await place();
+    await ana.call(cannotMake, { params: { shop, number: second }, body: { reason: "green_late" } });
+    await stage.settle();
+    const { choice } = await ana.call(getOrder, { params: { number: second } });
+    await stage.world.db
+      .updateTable("order_choice")
+      .set({ answer_by: new Date(stage.outside.clock.now().getTime() + 60_000) })
+      .execute();
+    await stage.given.clock({ minutes: 15 });
+    expect(choice?.kind).toBe("cannot_make");
+    expect(await own(second)).toBe("refunded");
+    for (const number of [first, second]) expect(await stage.books(number)).toEqual({});
+    expect(stage.outside.payments.refunds).toEqual([]);
   });
 
   it("a problem: the shop sees it, pays or disagrees, and answers questions", async () => {

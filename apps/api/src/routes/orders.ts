@@ -266,10 +266,11 @@ export function orderRoutes(open: Open, app: App) {
   open(addressWasRight, async ({ who, params }) => ({
     right: await app.addressWasRight(who, params.number),
   }));
-  open(payPostage, async ({ who, params, body }) => {
+  open(payPostage, async ({ who, me, params, body }) => {
     const answer = await app.payPostage(who, {
       number: params.number,
       address: body.address,
+      payer: me?.userId ?? null,
       cardToken: body.cardToken,
       total: cents(body.totalCents),
       returnUrl: `${app.config.webUrl}/orders/${params.number}`,

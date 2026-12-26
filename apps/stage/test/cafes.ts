@@ -12,6 +12,7 @@ import {
   getBusinessBill,
   getBusinessOrder,
   getOrderSheet,
+  getToday,
   getWholesaleOrder,
   getWholesaleWeek,
   inviteColleague,
@@ -244,16 +245,10 @@ export async function gatherCafes(
 
   // ---- A roaster ------------------------------------------------------------------------------------------------------
 
+  /** What Today shows: also what should have left long ago. */
   async function sendOut({ shop, browser }: AtWork): Promise<void> {
-    const week = await ask(browser, getWholesaleWeek, { params: { shop }, query: {} });
-    if (!isFine(week)) return;
-    const before = new Date(new Date(`${week.body.monday}T12:00:00Z`).getTime() - 7 * 86_400_000);
-    const last = await ask(browser, getWholesaleWeek, {
-      params: { shop },
-      query: { from: before.toISOString().slice(0, 10) },
-    });
-    const all = [...week.body.orders, ...(isFine(last) ? last.body.orders : [])];
-    const due = all.filter((o) => o.status === "placed" && o.goesOutOn && o.goesOutOn <= week.body.today);
+    const today = await ask(browser, getToday, { params: { shop } });
+    const due = isFine(today) ? today.body.forBusinesses : [];
     if (due.length === 0) return;
     await ask(browser, wholesaleWentOut, {
       params: { shop },
