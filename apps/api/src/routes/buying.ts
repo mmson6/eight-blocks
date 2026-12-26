@@ -27,6 +27,7 @@ import type { Open } from "../open";
 import { bagView, isoOrNull, shopBrief } from "../views";
 
 export const FROM_COOKIE = "hb_from";
+export const INVITE_COOKIE = "hb_hi";
 const DAY = 86_400;
 
 export const personOf = (me: SignedIn | null, typed?: string | null): Person => ({
@@ -45,6 +46,13 @@ export function cameFrom(request: FastifyRequest): CameFrom {
     if (id) from[id] = how === "q" ? "roastery_qr" : "roastery_link";
   }
   return from;
+}
+
+/** The friend whose link was opened in this browser (Web 12.10). Signed as well. */
+export function invitedBy(request: FastifyRequest): string | null {
+  const raw = request.cookies[INVITE_COOKIE];
+  const read = raw ? request.unsignCookie(raw) : null;
+  return read?.valid ? read.value : null;
 }
 
 export function setOurCookie(app: App, reply: FastifyReply, name: string, value: string, days: number) {
@@ -100,6 +108,7 @@ export function buyingRoutes(open: Open, app: App) {
       address: body.address,
       usePoints: body.usePoints,
       everyWeeks: body.everyWeeks ?? null,
+      invitedBy: invitedBy(request),
       insteadOf: body.insteadOf && mine.includes(body.insteadOf) ? body.insteadOf : null,
     });
     // This browser may see and pay this checkout, also without an account.
@@ -156,6 +165,7 @@ export function buyingRoutes(open: Open, app: App) {
       hasAccount: me !== null,
       totalCents: c.totalCents,
       regular: c.regular,
+      friend: c.friend && { from: w.firstName(c.friend.name), points: c.friend.points },
       orders: c.orders.map((o) => ({
         ...o,
         shop: shopBrief(o.shop),

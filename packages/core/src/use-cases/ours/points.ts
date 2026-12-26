@@ -30,18 +30,28 @@ export interface OurPoints {
 
 const MOST_MONTHS = 60;
 const LEAST_MONTHS = 6;
+const MOST_FOR_A_FRIEND = 1000;
 const same = (a: PointsPolicy, b: PointsPolicy): boolean =>
   a.perDollar === b.perDollar &&
   a.forADollar === b.forADollar &&
   a.months === b.months &&
   a.alsoWithoutFee === b.alsoWithoutFee &&
-  a.alsoWithDiscount === b.alsoWithDiscount;
-const terms = ({ perDollar, forADollar, months, alsoWithoutFee, alsoWithDiscount }: PointsPolicy) => ({
+  a.alsoWithDiscount === b.alsoWithDiscount &&
+  a.forAFriend === b.forAFriend;
+const terms = ({
   perDollar,
   forADollar,
   months,
   alsoWithoutFee,
   alsoWithDiscount,
+  forAFriend,
+}: PointsPolicy) => ({
+  perDollar,
+  forADollar,
+  months,
+  alsoWithoutFee,
+  alsoWithDiscount,
+  forAFriend,
 });
 
 export function makeOurPoints({ unit, clock }: { readonly unit: UnitOfWork<Tx>; readonly clock: Clock }) {
@@ -63,6 +73,13 @@ export function makeOurPoints({ unit, clock }: { readonly unit: UnitOfWork<Tx>; 
         }
         if (!Number.isInteger(next.months) || next.months < LEAST_MONTHS || next.months > MOST_MONTHS) {
           throw new Refused("invalid_request", { field: "months" });
+        }
+        if (
+          !Number.isInteger(next.forAFriend) ||
+          next.forAFriend < 0 ||
+          next.forAFriend > MOST_FOR_A_FRIEND
+        ) {
+          throw new Refused("invalid_request", { field: "forAFriend" });
         }
         const [current, ...coming] = await tx.ourPoints.versions(now);
         if (!current) throw new NotFound("points_policy");

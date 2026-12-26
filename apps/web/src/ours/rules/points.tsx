@@ -33,6 +33,9 @@ const says = (r: PointsRules): string =>
     `they end after ${r.months} months without an order`,
     r.alsoWithoutFee ? "also where we earn nothing" : "none where we earn nothing",
     ...(r.alsoWithDiscount ? [] : ["none on an order with a discount"]),
+    r.forAFriend > 0
+      ? `${r.forAFriend} for each of the two when somebody brings a friend`
+      : "nobody can bring a friend",
   ].join(", ");
 
 /** What points bring, what they are worth, and when they end (Web 10.14). */
@@ -44,6 +47,7 @@ export function PointsForm({ page: p, mayAll }: { readonly page: OurPointsPage; 
     months: String(p.now.months),
     alsoWithoutFee: p.now.alsoWithoutFee,
     alsoWithDiscount: p.now.alsoWithDiscount,
+    forAFriend: String(p.now.forAFriend),
     from: "",
   });
   const [stays, setStays] = useState(false);
@@ -52,8 +56,8 @@ export function PointsForm({ page: p, mayAll }: { readonly page: OurPointsPage; 
     setF({ ...f, ...some });
     setWrong("");
   };
-  const whole = (text: string) => (/^\d{1,3}$/.test(text.trim()) ? Number(text.trim()) : null);
-  const [perDollar, months] = [whole(f.perDollar), whole(f.months)];
+  const whole = (text: string) => (/^\d{1,4}$/.test(text.trim()) ? Number(text.trim()) : null);
+  const [perDollar, months, forAFriend] = [whole(f.perDollar), whole(f.months), whole(f.forAFriend)];
   const forADollar = Number(f.forADollar) as PointsRules["forADollar"];
   /** Somebody who has points loses by it, so they hear it thirty days before. */
   const isWorse = forADollar > p.now.forADollar || (months !== null && months < p.now.months);
@@ -65,6 +69,8 @@ export function PointsForm({ page: p, mayAll }: { readonly page: OurPointsPage; 
     if (perDollar === null || perDollar > 10) return setWrong("Points for a dollar: a number up to 10.");
     if (months === null || months < 6 || months > 60)
       return setWrong("They end after 6 to 60 months without an order.");
+    if (forAFriend === null || forAFriend > 1000)
+      return setWrong("For a friend: a number up to 1000. 0 ends it.");
     if (f.from && f.from < firstDay)
       return setWrong(`The first day can be ${when(firstDay)} at the earliest.`);
     void run(
@@ -76,6 +82,7 @@ export function PointsForm({ page: p, mayAll }: { readonly page: OurPointsPage; 
             months,
             alsoWithoutFee: f.alsoWithoutFee,
             alsoWithDiscount: f.alsoWithDiscount,
+            forAFriend,
             from: f.from || null,
           },
         });
@@ -136,6 +143,13 @@ export function PointsForm({ page: p, mayAll }: { readonly page: OurPointsPage; 
                 Give points on discounted orders
               </Check>
               <Grid cols={[1, 2]} gap={14}>
+                <Field
+                  label="For bringing a friend, each of the two"
+                  inputMode="numeric"
+                  value={f.forAFriend}
+                  help="When the friend has the first coffee. 0: nobody can invite."
+                  onChange={(e) => set({ forAFriend: e.target.value })}
+                />
                 <Field
                   label="First day (optional)"
                   type="date"

@@ -98,6 +98,7 @@ import {
   makeImportFromStore,
   makeInvite,
   makeInviteAgain,
+  makeInvites,
   makeLetters,
   makeLookAgain,
   makeLookAtBag,
@@ -344,6 +345,7 @@ const parts = {
 
   // Points
   pointsJobs: makePointsJobs,
+  invites: makeInvites,
   /** The words beside the button that begins a regular order stand in one place, also for the server that keeps them. */
   saysRegular: () => (offer: RegularOffer) => regularTerms(offer),
   regularTurns: makeRegularTurns,

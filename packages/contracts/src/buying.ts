@@ -249,6 +249,8 @@ export const Checkout = z.object({
   mayCorrectEmail: z.boolean(),
   hasAccount: z.boolean(),
   regular: RegularBehind.nullable(),
+  /** They came through the link of a friend, and this first payment counts (12.10). */
+  friend: z.object({ from: z.string(), points: z.number() }).nullable(),
   orders: z.array(CheckoutOrder),
   totalCents: Cents,
 });

@@ -41,11 +41,14 @@ export interface TasteAnswer {
   readonly itemId: string;
   readonly again: boolean;
   readonly because: NotAgainBecause | null;
-  /** Only for themselves. */
+  /** Only for themselves. Null: nothing was typed, and what they wrote before stays. Empty: it goes. */
   readonly note: string | null;
 }
 
-/** "Would you buy it again?" (Web 3.14, 3.38). They can change their mind, and the newest answer counts. */
+/**
+ * "Would you buy it again?" (Web 3.14, 3.38, 12.8). They can change their mind: the newest answer counts, for every bag they had of
+ * this coffee.
+ */
 export const makeBuyItAgain =
   ({ unit, clock }: OrderDeps) =>
   (who: Who, number: string, answer: TasteAnswer): Promise<void> =>
@@ -60,7 +63,7 @@ export const makeBuyItAgain =
         item,
         again: answer.again,
         because: answer.again ? null : answer.because,
-        note: answer.note?.trim() || null,
+        note: answer.note?.trim() ?? null,
         at: clock.now(),
       });
     });

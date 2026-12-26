@@ -15,6 +15,7 @@ import { SYSTEM } from "../shared/who";
 import { addressKey, learnFrom } from "./account/learn";
 import { closeOne } from "./close-checkout";
 import { addressOf, type MenuCoffee } from "./menu";
+import { keepInvite } from "./points/invites";
 import { type HistoryAt, type PricedBag, type PricedOrder, priceBag, type ShopWish } from "./price-bag";
 import { beginRegular } from "./regular/begin";
 import { planNext } from "./regular/plan";
@@ -128,6 +129,8 @@ export interface StartCheckoutInput extends LookAtBagInput {
   readonly address: CheckoutWish["address"];
   /** "Send it regularly" (Web 12.6): this is the first one, and it goes on every so many weeks. */
   readonly everyWeeks?: EveryWeeks | null;
+  /** The word of a friend's link that was opened in this browser. */
+  readonly invitedBy?: string | null;
   /** The customer went back and started again: the first checkout is closed. */
   readonly insteadOf: string | null;
 }
@@ -188,6 +191,7 @@ export function makeStartCheckout({
       cameFrom,
       postage,
       usePoints,
+      ...(input.invitedBy ? { invitedBy: input.invitedBy } : {}),
     };
     return unit.run(SYSTEM, async (tx) => {
       if (await tx.shopping.isOff("take_orders")) throw new Refused("closed_for_a_moment");
@@ -478,6 +482,7 @@ export function makeSettlePayment({ unit, clock, secrets, payments }: SettleDeps
       await tx.checkouts.rememberWhoBrought(checkoutId, now);
       await tx.checkouts.setStatus(checkoutId, "paid", now);
       await learnFrom(tx, secrets, checkout, now);
+      await keepInvite(tx, checkout, now);
       if (turn) {
         const regular = await tx.regulars.get(turn.regularId);
         if (regular) await planNext(tx, regular, now);

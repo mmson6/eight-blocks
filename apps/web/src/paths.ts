@@ -29,6 +29,9 @@ export const paths = {
   account: "/account",
   addresses: "/account/addresses",
   points: "/account/points",
+  /** What somebody has tried (Web 12.8), and their link for friends (12.10). */
+  notes: "/account/notes",
+  invite: "/account/invite",
   /** `regular`: the regular order that it is for. Saving it leads back there. */
   address: (id?: string, regular?: string) => withQuery("/account/addresses/edit", { id, regular }),
   emails: "/account/emails",

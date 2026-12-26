@@ -155,6 +155,8 @@ export class Given {
     readonly usePoints?: boolean;
     /** "Send it regularly", by somebody with an account. */
     readonly everyWeeks?: 1 | 2 | 4;
+    /** The word of a friend's link that was opened in their browser before. */
+    readonly invitedBy?: string;
   }) {
     const { app, world, settle } = this.deps;
     const person = await world.personBy(o.email);
@@ -207,6 +209,7 @@ export class Given {
         : null,
       usePoints: o.usePoints ?? false,
       everyWeeks: o.everyWeeks ?? null,
+      invitedBy: o.invitedBy ?? null,
       insteadOf: null,
     });
     const answer = await app.pay({

@@ -19,7 +19,11 @@ export type PointsHappened =
   | "came_back"
   | "ended"
   | "from_us"
-  | "invited";
+  /** A friend of theirs has the first coffee. */
+  | "brought_a_friend"
+  /** They came through the link of a friend: on the way, and there. */
+  | "friend_waits"
+  | "came_with_a_friend";
 
 export interface PointsRow {
   readonly id: string;
@@ -111,7 +115,8 @@ export const readPoints = (
       give_back: "came_back",
       expire: "ended",
       adjust: "from_us",
-      invite: "invited",
+      invite: "brought_a_friend",
+      invited: "came_with_a_friend",
     };
     // Two shops in one payment are one line while both are on their way (Web 12.1).
     const way = new Map<string, { at: Date; shops: string[]; points: number }>();
@@ -136,19 +141,32 @@ export const readPoints = (
     const older = happened.slice(shown.length);
     const oldest = shown.at(-1);
 
+    // Whoever came through a friend's link, until they have the first coffee.
+    const { rows: friend } = await sql<{ points: number }>`
+      select i.for_friend as points from invite_use i join checkout c on c.id = i.checkout_id
+      where c.user_id = ${userId} and i.friend_got_at is null
+        and exists (select 1 from orders o where o.checkout_id = c.id
+                    and o.status in ('placed', 'scheduled', 'roasted', 'ready', 'shipped', 'fulfilled'))`.execute(
+      trx,
+    );
+    const promised = friend.reduce((n, f) => n + f.points, 0);
+
     const [mine] = now > 0 ? await store.sleeping(o.now, userId) : [];
     const end = mine ? pointsEndOn(mine.last, policy) : null;
     const isNear = end !== null && end.getTime() - o.now.getTime() < SAID_BEFORE_DAYS * 86_400_000;
     return {
       now,
       worth: now > 0 ? worthOf(now, policy) : 0,
-      coming,
+      coming: coming + promised,
       rules: { perDollar: policy.perDollar, forADollar: policy.forADollar, months: policy.months },
       endsOn: end && isNear ? day(end) : null,
       rows: [
         ...[...way.entries()].map(
           ([id, r]): PointsRow => ({ id, what: "on_the_way", on: null, shops: r.shops, points: r.points }),
         ),
+        ...(promised > 0
+          ? [{ id: "friend", what: "friend_waits" as const, on: null, shops: [], points: promised }]
+          : []),
         ...shown.map(
           (r, i): PointsRow => ({
             id: `${r.what}-${i}`,

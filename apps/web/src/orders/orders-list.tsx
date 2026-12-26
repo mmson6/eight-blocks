@@ -1,5 +1,5 @@
 import type { AnswerOf, listRegularOrders, OrderBrief } from "@hereabouts/contracts";
-import { ButtonLink, Muted, P, Stack, State, Text, Title, ToolTitle } from "@hereabouts/ui";
+import { ButtonLink, Inline, Muted, P, Stack, State, Text, Title, ToolTitle } from "@hereabouts/ui";
 import * as w from "@hereabouts/words";
 import Link from "next/link";
 import { paths, withQuery } from "../paths";
@@ -80,7 +80,14 @@ export function OrdersList({
   }
   return (
     <Stack gap={[36, 64]}>
-      <ToolTitle>Your orders</ToolTitle>
+      <Stack gap={8}>
+        <ToolTitle>Your orders</ToolTitle>
+        {earlier.length > 0 ? (
+          <Muted size={16}>
+            <Inline to={paths.notes}>What you have tried</Inline>, with your notes
+          </Muted>
+        ) : null}
+      </Stack>
       {now.length > 0 ? (
         <Stack gap={18} as="section">
           <Title>Now</Title>

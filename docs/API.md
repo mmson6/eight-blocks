@@ -93,7 +93,9 @@ Every other answer has the shape `{ error: { code, message } }`. The codes stand
 | `GET /me/regular`, `GET /me/regular/{id}`<br>`PUT, DELETE …/skipped/{day}`<br>`GET …/choices`, `POST …/look`, `PUT …`<br>`PUT …/card`<br>`PUT, DELETE …/pause`, `DELETE …` | All of them, one with its next days, skip and take after all, what it can be changed to and what that costs, another card, pause, stop. `PUT` has to name the amount that stood on the button | 12.5, 3.7, 12.7 | 7.1, 7.5, 7.6, 7.7, 7.8, 7.9, 7.11 |
 | `POST /me/cards` | Keeps a card without charging it | 4.4, 12.7 | 8.14 |
 | `/me/devices, /me/shelf, /me/brews` | App only: push, shelf, brew timer |  | 1.13, 6.1, 6.3, 6.6, 6.7, 6.8, 6.13, 6.15 |
-| `/me/gifts, /gifts/{token}, /me/invite (v1.2)` | A gift: the giver types the address, or the friend does on a page of their own. Invites | 12.9, 12.12, 12.10 | 8.10, 8.11, 8.9 |
+| `GET /me/notes` | Every coffee somebody has had, with what they think of it. Answers go to `POST /orders/{number}/again` | 12.8 | 6.16, 6.17 |
+| `GET /me/invite`<br>`GET /invites/{word}`, `POST /invites/{word}/open` | Their own link and what came of it. The link of a friend, and that this browser came through it | 12.10 | 8.9, 1.4 |
+| `/me/gifts, /gifts/{token} (v1.2)` | A gift: the giver types the address, or the friend does on a page of their own | 12.9, 12.12 | 8.10, 8.11 |
 
 ## Claiming a page: `/v1/roaster`
 

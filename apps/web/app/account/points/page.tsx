@@ -44,8 +44,12 @@ function said(r: Row): readonly [title: string, sub: string] {
       return ["Ran out", day];
     case "from_us":
       return ["From us", day];
-    case "invited":
-      return ["You invited a friend", day];
+    case "brought_a_friend":
+      return ["You brought a friend", day];
+    case "friend_waits":
+      return ["A friend sent you", "On the way, yours when you have your first coffee"];
+    case "came_with_a_friend":
+      return ["A friend sent you", day];
   }
 }
 const signed = (n: number) => (

@@ -681,11 +681,13 @@ export interface InviteCodeTable {
 }
 
 export interface InviteUseTable {
-  id: Generated<string>;
-  code: string;
-  friend_user_id: string;
-  rewarded_at: Date | null;
-  created_at: Generated<Date>;
+  checkout_id: string;
+  code: string | null;
+  for_friend: number;
+  for_sender: number;
+  made_at: Date;
+  sender_got_at: Date | null;
+  friend_got_at: Date | null;
 }
 
 export interface JobTable {
@@ -1260,7 +1262,7 @@ export interface PointsLedgerTable {
   id: Generated<string>;
   user_id: string;
   delta: number;
-  reason: "earn" | "redeem" | "expire" | "adjust" | "take_back" | "give_back" | "invite";
+  reason: "earn" | "redeem" | "expire" | "adjust" | "take_back" | "give_back" | "invite" | "invited";
   order_id: string | null;
   created_at: Generated<Date>;
   expires_at: Date | null;
@@ -1277,6 +1279,7 @@ export interface PointsPolicyTable {
   effective_from: Generated<Date>;
   decided_by: string | null;
   decided_at: Generated<Date>;
+  for_a_friend: number;
 }
 
 export interface PostagePaymentTable {

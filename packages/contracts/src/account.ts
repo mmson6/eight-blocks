@@ -113,7 +113,11 @@ export const getPoints = endpoint({
           "came_back",
           "ended",
           "from_us",
-          "invited",
+          /** A friend of theirs has the first coffee (12.10). */
+          "brought_a_friend",
+          /** They came through the link of a friend: still on the way, and there. */
+          "friend_waits",
+          "came_with_a_friend",
         ]),
         on: Day.nullable(),
         shops: z.array(z.string()),

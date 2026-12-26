@@ -81,6 +81,14 @@ export const terms = (p: Promises): readonly PolicyPart[] => [
     ],
   },
   {
+    title: "Points, and bringing a friend",
+    text: [
+      "With an account your coffee brings points. The page “Your points” says how many, what one is worth, and when they end. They take money off coffee here. They are no money: they cannot be sold, passed on or paid out. When your money goes back for a bag, its points go back too.",
+      "If they become worth less, or end sooner, we write to you 30 days before.",
+      "If somebody who has never ordered here comes through your link and has their first coffee, you both get points. How many stands on the page with your link. Points that somebody got by inviting themselves go back.",
+    ],
+  },
+  {
     title: "Your account",
     text: [
       "You can buy without one. A regular order needs one. If you have one, you can close it at any time from your account page.",
@@ -126,6 +134,7 @@ export const PRIVACY: readonly PolicyPart[] = [
     text: [
       "To sell you coffee: your name, your email, your orders, and the address you ship to.",
       "If you have an account: your neighborhood, your addresses, the roasters you follow, your taste, your shelf, and your notes.",
+      "If a friend brought you: that your first order came through their link. They see how many came, never who. You see their first name.",
       "If something goes wrong: what you write to us or to a roastery here, and your photos. A phone number only if we have to call you about something unsafe, and only until we have.",
       "To keep your account safe: when you signed in, on which device, and in which city.",
     ],
@@ -161,7 +170,7 @@ export const PRIVACY: readonly PolicyPart[] = [
   {
     title: "What stays in your browser",
     text: [
-      "That you are signed in, what is in your bag, your neighborhood, and which roastery’s card or link brought you here. That is all.",
+      "That you are signed in, what is in your bag, your neighborhood, and which roastery’s card or link brought you here, or which friend. That is all.",
       "We count how often a page is opened, with a code that changes every day. It does not say who you are. Against misuse we count in the same way how often something is asked for.",
     ],
   },

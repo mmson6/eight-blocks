@@ -74,6 +74,12 @@ export function Paid({ checkout: c }: { readonly checkout: Checkout }) {
                 We write to you when it is roasted and when it is ready. You can change or cancel an order
                 until its order-by time.
               </P>
+              {c.friend ? (
+                <P size={17} style={{ maxWidth: 520 }}>
+                  {c.friend.from || "Your friend"} and you get {w.points(c.friend.points)} each, when you have
+                  your coffee.
+                </P>
+              ) : null}
               <div style={{ paddingTop: 4 }}>
                 <ButtonLink to={paths.orders} full="phone">
                   See my orders
@@ -84,9 +90,13 @@ export function Paid({ checkout: c }: { readonly checkout: Checkout }) {
         ) : (
           <Panel>
             <Stack gap={14}>
-              <Title>Keep your orders in one place</Title>
+              <Title>
+                {c.friend ? `${c.friend.points} points wait for you` : "Keep your orders in one place"}
+              </Title>
               <P size={17} style={{ maxWidth: 520 }}>
-                Save this order to an account and buy again with one tap. We email you a code, no password.
+                {c.friend
+                  ? `${c.friend.from || "Your friend"} and you get the same, when you have your coffee. Yours need an account: we email you a code, no password.`
+                  : "Save this order to an account and buy again with one tap. We email you a code, no password."}
               </P>
               <div style={{ paddingTop: 4 }}>
                 <ButtonLink

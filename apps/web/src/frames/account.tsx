@@ -9,13 +9,16 @@ import { paths } from "../paths";
 import { visitor } from "../server/visitor";
 import { SitePage } from "./site";
 
-export type AccountTab = "Details" | "Points" | "Addresses and cards" | "Emails" | "Following";
+export type AccountTab =
+  "Details" | "Points" | "Coffee notes" | "Following" | "Addresses and cards" | "Emails" | "Bring a friend";
 const TABS: readonly (readonly [AccountTab, string])[] = [
   ["Details", paths.account],
   ["Points", paths.points],
+  ["Coffee notes", paths.notes],
+  ["Following", paths.following],
   ["Addresses and cards", paths.addresses],
   ["Emails", paths.emails],
-  ["Following", paths.following],
+  ["Bring a friend", paths.invite],
 ];
 
 /** The pages of an account: a menu beside them on a computer, and on a phone the first page is the menu. */

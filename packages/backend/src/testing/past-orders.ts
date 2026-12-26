@@ -64,9 +64,9 @@ const PAST: readonly Past[] = [
   ["2027-04-10", "Mei Chen", "own", "house house"],
 ];
 
-/** "Would you buy it again?", asked a week later. Under five answers nobody sees anything. */
+/** "Would you buy it again?", asked once, a week after the first bag. Under five people nobody sees anything. */
 const TASTE = {
-  house: { again: 7, not: ["too_dark", "too_dark"] },
+  house: { again: 6, not: ["too_dark", "too_dark"] },
   guji: { again: 8, not: ["too_light", "too_sour"] },
 } as const;
 
@@ -86,7 +86,7 @@ const NAME: Readonly<Record<SampleKey, string>> = {
 };
 
 export async function writePastOrders(db: Kysely<DB>, shop: Shop): Promise<void> {
-  const answered = { house: 0, guji: 0 };
+  const answered = { house: new Set<string>(), guji: new Set<string>() };
   for (const [i, [on, who, kind, bags, mail]] of PAST.entries()) {
     const lines = new Map<string, { key: SampleKey; size: SampleSize; quantity: number; price: number }>();
     for (const bag of bags.split(" ")) {
@@ -155,6 +155,9 @@ export async function writePastOrders(db: Kysely<DB>, shop: Shop): Promise<void>
         fee_snapshot: "{}",
         status: "fulfilled",
         placed_at: paid,
+        // On the shelf the next morning, or with the mail on its day.
+        ready_at: mail ? null : new Date(paid.getTime() + 14 * 3_600_000),
+        leaves_on: mail ? plainDate(on) : null,
         fulfilled_at: handed,
         created_at: paid,
       })
@@ -177,9 +180,16 @@ export async function writePastOrders(db: Kysely<DB>, shop: Shop): Promise<void>
         })
         .returning("id")
         .executeTakeFirstOrThrow();
-      if ((l.key === "house" || l.key === "guji") && l.size === "oz12" && on < "2027-04-08") {
-        const { again, not } = TASTE[l.key];
-        const n = answered[l.key]++;
+      const { key } = l;
+      if (
+        (key === "house" || key === "guji") &&
+        l.size === "oz12" &&
+        on < "2027-04-08" &&
+        !answered[key].has(who)
+      ) {
+        const { again, not } = TASTE[key];
+        const n = answered[key].size;
+        answered[key].add(who);
         const because = n >= again ? (not[n - again] ?? null) : null;
         if (n < again || because) {
           await db

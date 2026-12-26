@@ -19,6 +19,7 @@ const policy: PointsPolicy = {
   months: 12,
   alsoWithoutFee: false,
   alsoWithDiscount: true,
+  forAFriend: 150,
 };
 const c = cents;
 const order = (paid: number, more: { commissionBps?: number; hadDiscount?: boolean } = {}) => ({

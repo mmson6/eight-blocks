@@ -203,7 +203,7 @@ export function makeOursRulePages({ database, clock, secrets }: OursPageDeps) {
         }>`
           select (select coalesce(sum(delta), 0)::int from points_ledger) as points,
                  (select count(*)::int from (select 1 from points_ledger group by user_id having sum(delta) > 0) h) as people,
-                 coalesce(sum(l.delta) filter (where l.reason in ('earn', 'take_back', 'adjust', 'invite')), 0)::int as given,
+                 coalesce(sum(l.delta) filter (where l.reason in ('earn', 'take_back', 'adjust', 'invite', 'invited')), 0)::int as given,
                  coalesce(-sum(l.delta) filter (where l.reason in ('redeem', 'give_back')), 0)::int as used,
                  (select coalesce(sum(p.amount_cents), 0)::int from posting p
                   join account a on a.id = p.account_id join journal_entry e on e.id = p.journal_entry_id

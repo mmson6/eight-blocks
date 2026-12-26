@@ -16,7 +16,9 @@ export type PointsBecause =
   /** Of a bag whose money went back: the ones it had brought, and the ones it was paid with. */
   | "take_back"
   | "give_back"
-  | "invite";
+  /** A friend came through their link, or they came through the link of a friend. */
+  | "invite"
+  | "invited";
 
 export interface PointsBook {
   /** The rules of a moment. */

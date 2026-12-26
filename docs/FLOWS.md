@@ -517,7 +517,7 @@ The first tab picks the one thing that matters now.
 Best day, brew timer, one question.
 
 - **App:** 2.4 Today, morning with a fresh bag → 6.9 How to brew it → 6.10 Brew, get ready → 6.11 Brew, blooming → 6.12 Brew, pouring → 6.13 Brew, done → 5.28 Would you buy it again? → 5.29 Kept for next time → 5.43 Not for me: what was off? → 6.17 My note
-- **Website:** 5.11 Would you buy it again? → 3.14 Would you buy it again? → 3.38 Not really: what was off? → 12.8 My coffee notes
+- **Website:** 5.11 Would you buy it again? → 3.14 Would you buy it again? → 3.38 Not really: what was off? → 12.8 My coffee notes, where every answer and every note can be changed
 - **Rule:** “Would you buy it again?” is asked once, a week later. “Not really” gets one more tap: what was off? The roaster sees totals only, from five answers on. After a brew: sour means one step finer next time, bitter one step coarser.
 
 #### 33. Follows a roaster, or asks to be told
@@ -565,6 +565,7 @@ Version 1.2.
 
 - **App:** 3.30 Share a coffee → 9.17 A coffee sent to a friend → 8.10 Send coffee as a gift → 8.11 Write the note → 8.9 Bring a friend → 1.4 Opened from a friend’s invite
 - **Website:** 12.9 Send as a gift → 5.53 Somebody sent you coffee → 12.12 The person who gets the gift → 12.10 Invite a friend
+- **A friend’s link:** `hereabouts.coffee/hi/dana` (App 1.4). It says what both get and shows three coffees. Whoever opens their own link, or has ordered here before, reads so there, and gets a link of their own. The rules: PRODUCT.md, “Bringing a friend”.
 - **Rule:** The giver types the address, or lets the friend say where it goes and how it is ground. No answer when orders for the roast close: the bag waits for the next one, and we ask once more. No answer in 14 days: the giver gets all the money back. The note is a card in the box, and nothing in it shows a price.
 
 

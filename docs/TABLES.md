@@ -117,7 +117,7 @@ Made by `pnpm --filter @hereabouts/adapters schema` from `db/migrations`. Do not
 
 **invite_code**: **code** text, user_id text, created_at= timestamptz
 
-**invite_use**: **id**= uuid, code →invite_code, friend_user_id text, rewarded_at? timestamptz, created_at= timestamptz
+**invite_use**: **checkout_id** →checkout, code? →invite_code, for_friend int4, for_sender int4, made_at timestamptz, sender_got_at? timestamptz, friend_got_at? timestamptz
 
 **job**: **name** text, due_at= timestamptz, taken_until? timestamptz, last_run_at? timestamptz, last_error? text, failures= int4
 
@@ -193,9 +193,9 @@ Made by `pnpm --filter @hereabouts/adapters schema` from `db/migrations`. Do not
 
 **plan_event**: **id**= uuid, roastery_id →roastery, name text, starts_on date, ends_on? date, again= once/every_week/every_month/every_year, extra_bags= int4, product_id? →product, added_by text, created_at= timestamptz
 
-**points_ledger**: **id**= uuid, user_id text, delta int4, reason earn/redeem/expire/adjust/take_back/give_back/invite, order_id? →orders, created_at= timestamptz, expires_at? timestamptz, note? text
+**points_ledger**: **id**= uuid, user_id text, delta int4, reason earn/redeem/expire/adjust/take_back/give_back/invite/invited, order_id? →orders, created_at= timestamptz, expires_at? timestamptz, note? text
 
-**points_policy**: **id**= uuid, points_per_dollar_spent= int4, points_per_dollar_redeemed= int4, earn_on_zero_fee_orders= bool, earn_on_discounted_orders= bool, expiry_months= int4, effective_from= timestamptz, decided_by? text, decided_at= timestamptz
+**points_policy**: **id**= uuid, points_per_dollar_spent= int4, points_per_dollar_redeemed= int4, earn_on_zero_fee_orders= bool, earn_on_discounted_orders= bool, expiry_months= int4, effective_from= timestamptz, decided_by? text, decided_at= timestamptz, for_a_friend int4
 
 **postage_payment**: **id**= uuid, order_id →orders, because changed/ship_instead/send_again, ship_to jsonb, amount_cents int4, stripe_payment_intent_id? text, status= open/paid/failed, created_at= timestamptz, paid_at? timestamptz
 

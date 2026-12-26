@@ -809,10 +809,10 @@ describe.skipIf(!adminUrl)("numbers and problems", () => {
       expect(await rows(user(ANA), sql`select step from batch_stop_step`)).toHaveLength(0);
     });
 
-    it("the shop reads taste as totals, and only from five answers on", async () => {
+    it("the shop reads taste as totals, only from five people on, and one person is one voice", async () => {
       const items = await withActor(db, system, async (trx) => {
         const made: string[] = [];
-        for (let i = 0; i < 5; i++) {
+        for (let i = 0; i < 6; i++) {
           const r = await sql<{
             id: string;
           }>`insert into order_item (order_id, product_variant_id, name_snapshot, unit_price_cents, quantity)
@@ -821,16 +821,18 @@ describe.skipIf(!adminUrl)("numbers and problems", () => {
         }
         return made;
       });
-      const answer = (item: string | undefined, again: boolean, because: string | null) =>
+      const answer = (n: number, who: string, again: boolean, because: string | null = null) =>
         rows(
           system,
-          sql`insert into taste_answer (order_item_id, roastery_id, product_id, user_id, again, because)
-              values (${item}, ${id.x}, ${id.house}, ${ANA}, ${again}, ${because})`,
+          sql`insert into taste_answer (order_item_id, roastery_id, product_id, user_id, again, because, answered_at)
+              values (${items[n]}, ${id.x}, ${id.house}, ${who}, ${again}, ${because}, now() + ${n} * interval '1 minute')`,
         );
       const totals = sql`select answers, again, too_dark from app_taste_totals(${id.x})`;
-      for (const item of items.slice(0, 4)) await answer(item, true, null);
+      for (const [n, who] of [ANA, "user_b", "user_c", "user_d"].entries()) await answer(n, who, true);
+      // Ana again, after another bag. She is still one of four, and now she says no.
+      await answer(4, ANA, false, "too_dark");
       expect(await rows(user(OLA), totals)).toEqual([]);
-      await answer(items[4], false, "too_dark");
+      await answer(5, "user_e", true);
       expect(await rows(user(OLA), totals)).toEqual([{ answers: 5, again: 4, too_dark: 1 }]);
       expect(await rows(user(YUN), totals)).toEqual([]);
       await expect(rows(user(OLA), sql`select user_id from taste_answer`)).rejects.toThrow(

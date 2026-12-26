@@ -69,6 +69,19 @@ export const help = (
     ],
   },
   {
+    title: "Points and friends",
+    answers: [
+      {
+        ask: "What are points good for?",
+        say: "They take money off your next coffee. You get some with every order, and they are yours when you have the coffee. “Your points” in your account says what they are worth.",
+      },
+      {
+        ask: "How do I bring a friend?",
+        say: "Open “Bring a friend” in your account and send your link. When a friend who has never ordered here has the first coffee, you both get points.",
+      },
+    ],
+  },
+  {
     title: "Changes and refunds",
     answers: [
       {

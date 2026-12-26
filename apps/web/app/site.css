@@ -1279,6 +1279,22 @@
   align-items: flex-start;
   gap: 12px;
 }
+/* What somebody has tried: a small bag, their words, and a button. */
+.tried > li {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  padding: 12px 0;
+  border-top: 1px solid var(--color-border);
+}
+.tried a {
+  color: inherit;
+}
+.tried__photo {
+  flex: none;
+  width: 58px;
+  height: 72px;
+}
 .code-page {
   flex: 1;
   width: 100%;

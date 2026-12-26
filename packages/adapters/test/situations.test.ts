@@ -673,21 +673,25 @@ describe.skipIf(!adminUrl)("situations", () => {
     await expect(rows(user(OLA), sql`select email from email_follow`)).rejects.toThrow(/permission denied/);
   });
 
-  it("followers hear from a shop twice in 30 days at most, and a sent word stays", async () => {
-    const tell = (who: string, body = "First roast is Tuesday.") =>
+  it("followers hear from a shop twice in 30 days at most, and only the server writes it down", async () => {
+    const tell = (who: Actor, body = "First roast is Tuesday.") =>
       rows(
-        user(who),
-        sql`insert into announcement (roastery_id, about, body, written_by) values (${id.x}, 'just_roasted', ${body}, ${who})`,
+        who,
+        sql`insert into announcement (roastery_id, about, body, written_by, sent_at, goes_out_on)
+            values (${id.x}, 'just_roasted', ${body}, ${OLA}, now(), current_date + 1)`,
       );
-    await expect(tell(SAM)).rejects.toThrow(/row-level security/); // staff do not write to customers
-    await tell(OLA);
-    await tell(OLA);
-    await expect(tell(OLA)).rejects.toThrow(/two announcements/);
+    // It looks for web addresses and asks who follows, so a page of the shop never writes the row itself.
+    await expect(tell(user(OLA))).rejects.toThrow(/permission denied/);
+    await tell(system);
+    await tell(system);
+    await expect(tell(system)).rejects.toThrow(/two announcements/);
     await rows(system, sql`update announcement set sent_at = now() - interval '31 days'`);
-    await tell(OLA);
+    await tell(system);
     await expect(rows(user(OLA), sql`update announcement set body = 'x'`)).rejects.toThrow(
       /permission denied/,
     );
+    expect(await rows(user(OLA), sql`select body from announcement`)).toHaveLength(3);
+    expect(await rows(user(SAM), sql`select body from announcement`)).toHaveLength(0);
   });
 
   it("“stop these emails” works for everybody, once is enough, and nobody can read who stopped", async () => {

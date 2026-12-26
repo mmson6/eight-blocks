@@ -92,7 +92,7 @@ Written 2026-12-24, brought up to the code on 2026-12-25. What happens without a
 | Regular orders: the charge (1.1, in `close_roasts`) | At the order-by time, before the list of the shop is closed | Charges what was set aside, and it becomes an order. If Stripe is silent it tries for two hours. After that the turn is skipped, and the money goes back to its owner untouched | 5.2, like every order | A turn is charged once: the order hangs on it (`subscription_turn_order_idx`) |
 | Money that nobody wants any more (1.1, message `let_go`) | At once | A turn was skipped, changed or stopped after the bank had set the money aside: it is free again | Nobody | Stripe answers the same again |
 | Connected registers, stores and banks (1.2) | Every hour | Brings the orders and payments since the last time. After a day without an answer it says so on 18.6 | The shop, on the page | `imported_order`: the same number cannot come in twice |
-| Points arrive (1.1) | Every minute | Orders that somebody has had for ten minutes: the points of the bags that were not refunded | Nobody, it stands on 12.1 | `orders.points_arrived_at` |
+| Points arrive (1.1) | Every minute | Orders that somebody has had for ten minutes: the points of the bags that were not refunded. And for a friend with the first coffee: those of both (1.2). A friend without an account gets them the minute after the first sign-in, up to a year later | Nobody, it stands on 12.1 | `orders.points_arrived_at`, `invite_use.sender_got_at` and `friend_got_at` |
 | Points end (1.1) | Daily | 12 months after the last order. We write 30 days before | 5.52 | One key for each date |
 | Points in the books (1.1) | Every night | What all points out there are worth, as a debt | Nobody | Only the difference is booked |
 | Gifts without an address (1.2) | At `gift.answer_by`, when orders for the roast close. And on `gift.give_up_at`, 14 days after paying | The bag moves to the next roast, and we ask once more. After 14 days the giver gets all the money back | The friend: 5.53. The giver: 5.8 | `gift.answered_at` |
@@ -337,6 +337,7 @@ The lawyer reads this table together with the privacy policy (11.10). Every line
 | Following with only an email (`email_follow`) | Until “Stop”, until they make an account, or until the shop leaves | Deleted |
 | News and messages of a shop (`announcement`, `regular_message`, 1.1) | 24 months. The limits of 30 and 90 days count them | Deleted |
 | The address of a friend who got a gift (1.2) | 90 days after the box arrived | Taken out of the order, except the state and the ZIP |
+| Who came through whose link (`invite_use`, 1.2) | With the payment. It holds no name | Deleted with it. When the sender deletes the account, the link is gone at once, and the friend keeps what was promised |
 | Keys that keep a call from counting twice (`idempotency_key`) | 30 days. “This was said already”: 400 days, longer than anything we say once a year | Deleted |
 | What somebody has heard (`told`), so nobody hears it twice | 24 months. Not the address, only a fingerprint of it | Deleted |
 | Limits against misuse (`call_count`) | 2 days. Not the address on the network, only a fingerprint that is another one every day | Deleted |
@@ -373,6 +374,7 @@ Counted by address on the network, by email and by account. Over the limit the a
 | Pay: cards that were refused | 5 for one checkout, 10 an hour from one address. Then Stripe's own check |
 | “Tell me when”, following, waitlists | 20 a day from one address. The first email says what will come, and has a button to forget it |
 | The receipt once more, a gift to a friend's email | 3 a day for one payment, 5 a day for one account |
+| Look at the link of a friend (1.2) | 60 an hour from one address |
 | Report a problem on a page, report a concern | 5 a day from one address. By phone: no limit |
 | Write to us without an account, tell us about a roastery | 20 a day, 10 a day |
 | “Stop these emails” | None. It always works |

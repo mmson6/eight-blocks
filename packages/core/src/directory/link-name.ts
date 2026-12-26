@@ -33,6 +33,7 @@ export const OUR_PATHS = [
   "hello",
   "help",
   "hereabouts",
+  "hi",
   "home",
   "image",
   "images",

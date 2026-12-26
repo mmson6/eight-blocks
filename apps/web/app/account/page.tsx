@@ -55,6 +55,12 @@ export default async function Page({
               icon: "star",
             },
             {
+              title: "Coffee notes",
+              sub: "What you have tried, and what you thought",
+              to: paths.notes,
+              icon: "edit",
+            },
+            {
               title: "Following",
               sub: a.following > 0 ? w.count(a.following, "roaster") : "Hear before a roaster roasts",
               to: paths.following,
@@ -77,6 +83,12 @@ export default async function Page({
                   : "Only about your orders",
               to: paths.emails,
               icon: "mail",
+            },
+            {
+              title: "Bring a friend",
+              sub: "Both of you get points",
+              to: paths.invite,
+              icon: "gift",
             },
             { title: "Help", sub: "Pickup, refunds, freshness", to: paths.help, icon: "alert" },
           ]}

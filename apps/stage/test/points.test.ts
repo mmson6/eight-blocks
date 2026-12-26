@@ -32,6 +32,7 @@ const RULES = {
   months: 12,
   alsoWithoutFee: false,
   alsoWithDiscount: true,
+  forAFriend: 150,
 } as const;
 
 describe.skipIf(!adminUrl)("points", () => {

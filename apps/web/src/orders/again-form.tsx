@@ -41,10 +41,11 @@ export function AgainForm({
             item: item.id,
             again: again === "yes",
             because: again === "no" ? because : null,
+            // Nothing typed: what they wrote about an earlier bag stays.
             note: note.trim() || null,
           },
         });
-        router.push(o.isGuest ? paths.order(o.number) : home);
+        router.push(o.isGuest ? paths.order(o.number) : paths.notes);
         router.refresh();
       },
       (error) => (error.code === "too_late" ? "You have answered this one already. Thank you!" : null),

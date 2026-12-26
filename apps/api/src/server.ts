@@ -29,6 +29,7 @@ import { accountRoutes } from "./routes/account";
 import { buyingRoutes } from "./routes/buying";
 import { customerRoutes } from "./routes/customers";
 import { findingRoutes } from "./routes/finding";
+import { friendRoutes } from "./routes/friends";
 import { joiningRoutes } from "./routes/joining";
 import { machineRoutes } from "./routes/machines";
 import { moneyRoutes } from "./routes/money";
@@ -208,6 +209,7 @@ export async function buildServer({ app, close, logger }: BuildServerOptions) {
   findingRoutes(open, app);
   accountRoutes(open, app);
   buyingRoutes(open, app);
+  friendRoutes(open, app);
   regularRoutes(open, app);
   orderRoutes(open, app);
   workRoutes(open, app);

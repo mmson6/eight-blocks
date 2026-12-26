@@ -244,6 +244,8 @@ const PointsRules = z.object({
   months: z.number().int().min(6).max(60),
   alsoWithoutFee: z.boolean(),
   alsoWithDiscount: z.boolean(),
+  /** For each of the two when somebody brings a friend (12.10). 0: nobody can. */
+  forAFriend: z.number().int().min(0).max(1000),
 });
 export type PointsRules = z.infer<typeof PointsRules>;
 

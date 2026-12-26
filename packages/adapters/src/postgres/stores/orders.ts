@@ -371,17 +371,35 @@ export function orderStore(trx: Scoped, now: () => Date): Orders {
 
     tasteAnswer: (o) =>
       asSystem(trx, async () => {
-        const values = { again: o.again, because: o.because, note: o.note, answered_at: o.at };
+        const said = { again: o.again, because: o.because };
+        const { userId } = o.order.person;
         await trx
           .insertInto("taste_answer")
           .values({
             order_item_id: o.item.id,
             roastery_id: o.order.shop.id,
             product_id: o.item.productId,
-            user_id: o.order.person.userId,
-            ...values,
+            user_id: userId,
+            ...said,
+            note: o.note || null,
+            answered_at: o.at,
           })
-          .onConflict((c) => c.column("order_item_id").doUpdateSet(values))
+          .onConflict((c) =>
+            c.column("order_item_id").doUpdateSet({
+              ...said,
+              ...(o.note === null ? {} : { note: o.note || null }),
+              answered_at: o.at,
+            }),
+          )
+          .execute();
+        if (!userId) return;
+        // One person, one opinion: what they said about earlier bags of this coffee follows.
+        await trx
+          .updateTable("taste_answer")
+          .set({ ...said, ...(o.note === null ? {} : { note: null }) })
+          .where("user_id", "=", userId)
+          .where("product_id", "=", o.item.productId)
+          .where("order_item_id", "!=", o.item.id)
           .execute();
       }),
 

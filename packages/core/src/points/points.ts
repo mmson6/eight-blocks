@@ -14,6 +14,8 @@ export interface PointsPolicy {
   readonly alsoWithoutFee: boolean;
   /** Also on an order that had our discount for a first one. */
   readonly alsoWithDiscount: boolean;
+  /** For each of the two when somebody brings a friend (Web 12.10). 0: nobody can. */
+  readonly forAFriend: number;
 }
 
 /** One point is worth 1, 2, 4, 5 or 10 cents. With any other number somebody would lose half a cent somewhere. */

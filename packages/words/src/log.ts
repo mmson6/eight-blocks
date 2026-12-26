@@ -276,6 +276,7 @@ export function didWhat({ what, before, after }: LogLineLike): string {
           (a.alsoWithoutFee ? "also where we earn nothing" : "none where we earn nothing"),
         a.alsoWithDiscount !== b.alsoWithDiscount &&
           (a.alsoWithDiscount ? "also with a discount" : "none with a discount"),
+        a.forAFriend !== b.forAFriend && `${text(b.forAFriend)} for a friend becomes ${text(a.forAFriend)}`,
         `from ${monthDay(text(a.startsOn))}`,
         Number(a.told) > 0 && `${count(Number(a.told), "person", "people")} told`,
       );

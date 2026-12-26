@@ -7,6 +7,7 @@ import { cents } from "../../shared/money";
 import { SYSTEM } from "../../shared/who";
 import type { Tx } from "../tx";
 import { pointsThatArrive } from "./book";
+import { invitesArrive } from "./invites";
 
 // What happens to points without anybody pressing a button (docs/JOBS_AND_MESSAGES.md, part 2).
 
@@ -14,7 +15,10 @@ const DAY = 86_400_000;
 
 export function makePointsJobs({ unit, clock }: { readonly unit: UnitOfWork<Tx>; readonly clock: Clock }) {
   return {
-    /** Ten minutes after "Hand over", when nobody can undo it any more, and after "Delivered". */
+    /**
+     * Ten minutes after "Hand over", when nobody can undo it any more, and after "Delivered": the points of the order, and those
+     * for a friend who has the first coffee.
+     */
     async arrive(): Promise<number> {
       const now = clock.now();
       const before = new Date(now.getTime() - UNDO_MINUTES * 60_000);
@@ -31,7 +35,7 @@ export function makePointsJobs({ unit, clock }: { readonly unit: UnitOfWork<Tx>;
           await tx.points.arrived(o.orderId, now);
         });
       }
-      return orders.length;
+      return orders.length + (await invitesArrive(unit, now, before));
     },
 
     /** Once a day: points of somebody who has not ordered for a year end, and thirty days before that we write. */

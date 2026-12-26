@@ -15,6 +15,7 @@ import { claimStore } from "./stores/claims";
 import { dayStore } from "./stores/days";
 import { guestStore } from "./stores/guests";
 import { importStore, ownStoreStore } from "./stores/imports";
+import { inviteStore } from "./stores/invites";
 import { numberStore } from "./stores/numbers";
 import { orderStore } from "./stores/orders";
 import { closingStore, disputeStore, switchStore } from "./stores/our-books";
@@ -77,6 +78,7 @@ export function makeTx(trx: Scoped, who: Who, clock: Clock, secrets: Secrets): T
     shops: shopStore(trx, who),
     tests: testOrderStore(trx, who, secrets),
     points: pointsStore(trx),
+    invites: inviteStore(trx),
     regulars: regularStore(trx),
     standings: standingStore(trx, now),
     refunds: refundStore(trx),

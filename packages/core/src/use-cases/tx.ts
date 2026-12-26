@@ -50,6 +50,7 @@ import type { OurShops } from "./ours/shops";
 import type { OurStaff } from "./ours/staff";
 import type { OurTerms } from "./ours/terms";
 import type { PointsBook } from "./points/book";
+import type { Invites } from "./points/invites";
 import type { PricedOrder, ShopWish } from "./price-bag";
 import type { NewReport, ReportRecord, ReportStatus } from "./problems/report";
 import type { ShopAnswer } from "./problems/shop-side";
@@ -84,6 +85,7 @@ export interface Tx {
   readonly shops: Shops;
   readonly tests: TestOrders;
   readonly points: PointsBook;
+  readonly invites: Invites;
   /** The same coffee every two weeks (`use-cases/regular`). */
   readonly regulars: Regulars;
   readonly refunds: Refunds;
@@ -222,6 +224,8 @@ export interface CheckoutWish {
   readonly usePoints?: boolean;
   /** "Send it regularly" (Web 12.6). When this is paid it begins. `terms`: the words and numbers they said yes to. */
   readonly regular?: { readonly everyWeeks: EveryWeeks; readonly terms: RegularTerms };
+  /** The word of a friend's link that was opened in this browser (Web 12.10). */
+  readonly invitedBy?: string;
 }
 
 /** What stands beside the button that begins a regular order (docs/FLOWS.md, part 8). */

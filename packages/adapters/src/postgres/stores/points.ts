@@ -11,6 +11,7 @@ const policyOf = (row: Selectable<PointsPolicyTable>): PointsPolicy => ({
   months: row.expiry_months,
   alsoWithoutFee: row.earn_on_zero_fee_orders,
   alsoWithDiscount: row.earn_on_discounted_orders,
+  forAFriend: row.for_a_friend,
 });
 
 /** What each person has: `points_ledger` only grows, and the balance is its sum. */
@@ -120,7 +121,7 @@ export function pointsStore(trx: Scoped): PointsBook {
         const { rows } = await sql<{ user_id: string; points: number; last: Date }>`
           select h.user_id, h.points, greatest(h.last_points, o.last_order) as last
           from (select l.user_id, sum(l.delta)::int as points,
-                       max(l.created_at) filter (where l.reason in ('earn', 'adjust', 'invite')) as last_points
+                       max(l.created_at) filter (where l.reason in ('earn', 'adjust', 'invite', 'invited')) as last_points
                 from points_ledger l where (${userId ?? null}::text is null or l.user_id = ${userId ?? null})
                 group by l.user_id having sum(l.delta) > 0) h
           left join lateral (select max(o.placed_at) as last_order from orders o
@@ -169,6 +170,7 @@ export function ourPointsStore(trx: Scoped): OurPoints {
             expiry_months: o.months,
             earn_on_zero_fee_orders: o.alsoWithoutFee,
             earn_on_discounted_orders: o.alsoWithDiscount,
+            for_a_friend: o.forAFriend,
             effective_from: o.startsAt,
             decided_by: o.by,
             decided_at: o.at,

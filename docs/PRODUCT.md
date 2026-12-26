@@ -79,6 +79,22 @@ On a $22 bag under `standard`, the roastery receives $15.56 on a platform-acquir
 - A point is always worth whole cents: 100, 50, 25, 20 or 10 points for $1.
 - Each number is a row we can change on 10.14. An order keeps the numbers of its day.
 
+### Bringing a friend (version 1.2)
+
+- “Bring a friend, both get 150P” (12.10). The link is hereabouts.coffee/hi/dana: the first name and nothing more, because everybody can read it. Whoever comes second is “dana2”. A name without our letters is “friend”.
+- Both get the same, when the friend has the first coffee: ten minutes after the hand-over or the delivery, together with the points of the order. How many is `points_policy.for_a_friend` (10.14), as it was on the day of the payment. With 0 nobody can invite, and every link leads nowhere.
+- A friend is somebody new: no order before by this account, this email, this card or this address, and not the person who sent the link (`invitePoints`). An order that was paid back before anybody had the coffee does not count as one. Somebody can still trick us with a new email, a new card and a pickup; we accept that at $6 for a first order.
+- The browser remembers the link for 30 days (`INVITE_KEPT_DAYS`). The first payment counts, whatever is in it.
+- A friend without an account can make one later, up to a year: the points wait. Their thank-you page says so.
+- Twenty friends in twelve months bring points to one person (`FRIENDS_A_YEAR`) **(proposed)**. After that only the friend gets them, so a link on a page for coupons costs us half.
+- The one who sent the link sees how many came, never who. The friend sees a first name.
+
+### What I have tried (version 1.2)
+
+- One line for each coffee somebody has had (12.8), in three groups: “What do you say?”, “Would buy again”, “Not for me”. What they say counts. Without a word, money back for the taste is a no, and buying it twice is a yes (`opinionOf`).
+- A note is only for its owner. Not for the roaster, not for us in the admin pages, and it is in the copy of their data.
+- One person has one opinion about a coffee. Another mind changes it for every bag they had, also in the totals of the shop, where five bags of one person are one answer (`app_taste_totals`).
+
 ### Sales tax (2026-12-23, details in `NUMBERS.md` section 6)
 
 - The price on a page is without tax. The exact tax shows on the payment step, on its own line.
