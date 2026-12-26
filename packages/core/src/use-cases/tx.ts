@@ -632,7 +632,8 @@ export interface Roasts {
   get(id: string): Promise<RoastRecord>;
   shopOf(id: string): Promise<MenuShop>;
   on(roasteryId: string, day: PlainDate): Promise<RoastRecord | null>;
-  toClose(now: Date): Promise<string[]>;
+  /** Not those where a regular order still has to be paid, unless its orders closed before `waitsFrom`. */
+  toClose(now: Date, waitsFrom: Date): Promise<string[]>;
   set(
     id: string,
     change: {

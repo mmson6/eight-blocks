@@ -15,6 +15,7 @@ import { SYSTEM } from "../shared/who";
 import { addressKey, doorOf, learnFrom } from "./account/learn";
 import { closeOne } from "./close-checkout";
 import { addressOf, type MenuCoffee } from "./menu";
+import { oneByOne } from "./one-by-one";
 import { beginGift, type GiftWish, readGift } from "./orders/gifts";
 import { keepInvite } from "./points/invites";
 import { type HistoryAt, type PricedBag, type PricedOrder, priceBag, type ShopWish } from "./price-bag";
@@ -579,9 +580,11 @@ export function makeCloseUnfinished({
   return async () => {
     const before = new Date(clock.now().getTime() - UNFINISHED_AFTER_MINUTES * 60_000);
     const old = await unit.run(SYSTEM, (tx) => tx.checkouts.unfinished(before));
-    let closed = 0;
-    for (const { id, paymentId } of old) {
-      if (paymentId && (await payments.giveUp(paymentId)) === "was_paid") {
+    return oneByOne(old, async ({ id, paymentId }) => {
+      const is = paymentId ? await payments.giveUp(paymentId) : "done";
+      // Their bank takes its time. Stripe tells us the end, and we ask again until then.
+      if (is === "working") return 0;
+      if (paymentId && is === "was_paid") {
         await settlePayment(paymentId);
         // After half an hour their message should have been here. One of us looks why it was not.
         const hour = clock.now().toISOString().slice(0, 13);
@@ -589,11 +592,10 @@ export function makeCloseUnfinished({
           if (await tx.once(`no_news:${hour}`))
             await tx.outbox.add({ kind: "alarm", about: { what: "no_news", hour } });
         });
-        continue;
+        return 0;
       }
       await unit.run(SYSTEM, (tx) => closeOne(tx, id, clock.now()));
-      closed += 1;
-    }
-    return closed;
+      return 1;
+    });
   };
 }

@@ -6,6 +6,7 @@ import { localTime } from "../../shared/local-time";
 import { addDays, type PlainDate } from "../../shared/plain-date";
 import { Refused } from "../../shared/refused";
 import { SYSTEM } from "../../shared/who";
+import { oneByOne } from "../one-by-one";
 import type { Member } from "../orders/shop";
 import { endRegularsAt } from "../regular/turns";
 import { asPerson } from "../shop/coffees";
@@ -103,21 +104,20 @@ export const makeFinishLeaving =
   async (): Promise<number> => {
     const at = clock.now();
     const over = await unit.run(SYSTEM, (tx) => tx.notices.over());
-    let left = 0;
-    for (const n of over) {
-      if (!hasLeft(n, at)) continue;
-      await unit.run(SYSTEM, async (tx) => {
-        await tx.notices.close(n.shopId);
-        await endRegularsAt(tx, n.shopId, at);
-        await closeBusinesses(tx, n.shopId, at);
-        if (n.openOrders > 0 || !(await tx.notices.allPaid(n.shopId))) return;
-        const files = await tx.notices.leave(n, at);
-        if (files.length > 0) {
-          await tx.outbox.add({ kind: "remove_files", about: { keys: files.join(" ") } });
-        }
-        await tx.outbox.add({ kind: "email", email: "goodbye", about: { roasteryId: n.shopId } });
-        left += 1;
-      });
-    }
-    return left;
+    return oneByOne(
+      over.filter((n) => hasLeft(n, at)),
+      (n) =>
+        unit.run(SYSTEM, async (tx) => {
+          await tx.notices.close(n.shopId);
+          await endRegularsAt(tx, n.shopId, at);
+          await closeBusinesses(tx, n.shopId, at);
+          if (n.openOrders > 0 || !(await tx.notices.allPaid(n.shopId))) return 0;
+          const files = await tx.notices.leave(n, at);
+          if (files.length > 0) {
+            await tx.outbox.add({ kind: "remove_files", about: { keys: files.join(" ") } });
+          }
+          await tx.outbox.add({ kind: "email", email: "goodbye", about: { roasteryId: n.shopId } });
+          return 1;
+        }),
+    );
   };

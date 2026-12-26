@@ -7,6 +7,7 @@ import type { UnitOfWork } from "../../ports/unit-of-work";
 import type { Clock } from "../../shared/clock";
 import { localTime } from "../../shared/local-time";
 import { SYSTEM, type Who } from "../../shared/who";
+import { oneByOne } from "../one-by-one";
 import { LARGEST_FILE, openPaper, placeFor } from "../send-picture";
 import type { Tx } from "../tx";
 import { keepUntil, NOTHING_READ } from "./paying";
@@ -61,13 +62,13 @@ export function makeLetters(deps: LetterDeps) {
     /** A letter is there. It is opened later: whoever tells us waits for an answer. */
     came: async (letter: { readonly id: string; readonly to: readonly string[] }, domain: string) => {
       const slugs = new Set(letter.to.flatMap((a) => shopIn(a, domain) ?? []));
-      for (const slug of [...slugs].slice(0, 3)) {
-        await unit.run(SYSTEM, async (tx) => {
+      await oneByOne([...slugs].slice(0, 3), (slug) =>
+        unit.run(SYSTEM, async (tx) => {
           const shop = await tx.shops.withSlug(slug);
           if (!shop || !(await tx.once(`letter ${letter.id} ${shop.id}`))) return;
           await tx.outbox.add({ kind: "letter", about: { letterId: letter.id, shopId: shop.id } });
-        });
-      }
+        }),
+      );
     },
 
     /** Finds the papers in it. Each is fetched and read on its own, so one that is broken stops no other. */

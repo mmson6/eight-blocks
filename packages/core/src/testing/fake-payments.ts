@@ -253,10 +253,11 @@ export class FakePayments implements PaymentGateway {
     if (this.disputeOf(disputeId).status === "open") this.changeDispute(disputeId, { status: "lost" }, 0);
   }
 
-  async giveUp(paymentId: string): Promise<"done" | "was_paid"> {
+  async giveUp(paymentId: string): Promise<"done" | "was_paid" | "working"> {
     this.answer();
     const p = this.payments.get(paymentId);
     if (p?.state === "paid") return "was_paid";
+    if (p?.state === "working") return "working";
     if (p) p.state = "declined";
     return "done";
   }

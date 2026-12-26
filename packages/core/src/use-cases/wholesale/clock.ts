@@ -6,6 +6,7 @@ import type { PlainDate } from "../../shared/plain-date";
 import { Refused } from "../../shared/refused";
 import { SYSTEM } from "../../shared/who";
 import { goesOutOn } from "../../wholesale/on-its-way";
+import { allOf, oneByOne } from "../one-by-one";
 import type { Tx } from "../tx";
 import type { WholesaleOrder } from "./book";
 import { planRegular } from "./plan-regular";
@@ -22,16 +23,8 @@ export interface WholesaleClockDeps {
 const DAY = 86_400_000;
 
 export function makeWholesaleClock({ unit, clock }: WholesaleClockDeps) {
-  /** One after the other. One that fails does not hold up the others. */
-  async function each(
-    ids: readonly string[],
-    wrong: unknown[],
-    work: (tx: Tx, id: string, now: Date) => Promise<void>,
-  ): Promise<void> {
-    for (const id of ids) {
-      await unit.run(SYSTEM, (tx) => work(tx, id, clock.now())).catch((error: unknown) => wrong.push(error));
-    }
-  }
+  const each = (ids: readonly string[], work: (tx: Tx, id: string, now: Date) => Promise<void>) => () =>
+    oneByOne(ids, (id) => unit.run(SYSTEM, (tx) => work(tx, id, clock.now())));
   const withOrder =
     (work: (tx: Tx, order: WholesaleOrder, now: Date) => Promise<void>) =>
     async (tx: Tx, id: string, now: Date): Promise<void> => {
@@ -42,27 +35,27 @@ export function makeWholesaleClock({ unit, clock }: WholesaleClockDeps) {
   return {
     /** Every ten minutes. */
     async plan(): Promise<void> {
-      const wrong: unknown[] = [];
       const due = await unit.look(SYSTEM, (tx) => tx.wholesale.due(clock.now()));
-      await each(due.roastChanged, wrong, withOrder(followRoast));
-      await each(due.unanswered, wrong, withOrder(waitedTooLong));
-      await each(due.toTell, wrong, withOrder(tellBefore));
-      await each(due.regulars, wrong, async (tx, id, now) => {
-        const r = await tx.wholesale.regular(id);
-        if (!r) return;
-        if (r.status === "paused") {
-          // Some days before its end, so that the first roast after it still takes the order.
-          await tx.wholesale.saveRegular(id, { status: "active", pausedUntil: null });
-          await planRegular(tx, { ...r, status: "active", pausedUntil: null }, now, r.pausedUntil);
-          return;
-        }
-        await planRegular(tx, r, now);
-      });
-      for (const { shopId, orderIds } of due.forgotten)
-        await unit
-          .run(SYSTEM, (tx) => askWhetherOut(tx, shopId, orderIds, clock.now()))
-          .catch((error: unknown) => wrong.push(error));
-      if (wrong.length > 0) throw wrong[0];
+      await allOf(
+        each(due.roastChanged, withOrder(followRoast)),
+        each(due.unanswered, withOrder(waitedTooLong)),
+        each(due.toTell, withOrder(tellBefore)),
+        each(due.regulars, async (tx, id, now) => {
+          const r = await tx.wholesale.regular(id);
+          if (!r) return;
+          if (r.status === "paused") {
+            // Some days before its end, so that the first roast after it still takes the order.
+            await tx.wholesale.saveRegular(id, { status: "active", pausedUntil: null });
+            await planRegular(tx, { ...r, status: "active", pausedUntil: null }, now, r.pausedUntil);
+            return;
+          }
+          await planRegular(tx, r, now);
+        }),
+        () =>
+          oneByOne(due.forgotten, ({ shopId, orderIds }) =>
+            unit.run(SYSTEM, (tx) => askWhetherOut(tx, shopId, orderIds, clock.now())),
+          ),
+      );
     },
   };
 }

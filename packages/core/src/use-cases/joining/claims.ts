@@ -6,6 +6,7 @@ import type { WebPages } from "../../ports/web-pages";
 import type { Clock } from "../../shared/clock";
 import { NotFound, Refused } from "../../shared/refused";
 import { SYSTEM } from "../../shared/who";
+import { oneByOne } from "../one-by-one";
 import type { Member } from "../orders/shop";
 import type { PreparedRecord } from "../ours/prepared";
 import { asPerson } from "../shop/coffees";
@@ -375,16 +376,19 @@ export const makeRingShop =
 /** "Call me tomorrow at 8:00 am." */
 export const makeRingWhenDue =
   ({ unit, clock }: Omit<ClaimDeps, "secrets">) =>
-  (): Promise<number> =>
-    unit.run(SYSTEM, async (tx) => {
-      const at = clock.now();
-      const due = await tx.claims.callsDue(at);
-      for (const id of due) {
+  async (): Promise<number> => {
+    const at = clock.now();
+    const due = await unit.run(SYSTEM, (tx) => tx.claims.callsDue(at));
+    return oneByOne(due, (id) =>
+      unit.run(SYSTEM, async (tx) => {
+        // Somebody has taken another way meanwhile.
+        if (!(await tx.claims.callsDue(at)).includes(id)) return 0;
         await tx.claims.setMethod(id, { method: "phone_code", callAt: null });
         await ringNow(tx, await tx.claims.get(id), at);
-      }
-      return due.length;
-    });
+        return 1;
+      }),
+    );
+  };
 
 /** Six numbers, from the email or the call (Web 6.12, 6.16). */
 export const makeTypeClaimCode =
@@ -515,14 +519,15 @@ export const makeCloseClaims =
   async (): Promise<number> => {
     const at = clock.now();
     const due = await unit.run(SYSTEM, (tx) => tx.claims.overdue(at));
-    for (const id of due) {
-      await unit.run(SYSTEM, async (tx) => {
+    return oneByOne(due, (id) =>
+      unit.run(SYSTEM, async (tx) => {
         const claim = await tx.claims.get(id);
         if (claim.status === "waiting_owner") await settle(tx, claim, at);
         else if (claim.status === "pending") await tx.claims.close(id, "expired", { at, by: "rule" });
-      });
-    }
-    return due.length;
+        else return 0;
+        return 1;
+      }),
+    );
   };
 
 /** "Not listed?" One of us looks within a day (Web 6.13). */

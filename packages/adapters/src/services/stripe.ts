@@ -167,8 +167,9 @@ export function makeStripePayments(settings: StripeSettings): PaymentGateway {
       } catch (error) {
         if (error instanceof HelperSilent) throw error;
         // Stripe refuses to cancel what was paid or cancelled already. So we look.
-        const now = await stripe.paymentIntents.retrieve(paymentId);
+        const now = await ask(() => stripe.paymentIntents.retrieve(paymentId));
         if (now.status === "succeeded") return "was_paid";
+        if (now.status === "processing") return "working";
         if (now.status === "canceled") return "done";
         throw error;
       }

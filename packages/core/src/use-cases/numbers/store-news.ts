@@ -2,6 +2,7 @@ import type { StoreNews } from "../../ports/sales-system";
 import type { UnitOfWork } from "../../ports/unit-of-work";
 import type { Clock } from "../../shared/clock";
 import type { Who } from "../../shared/who";
+import { oneByOne } from "../one-by-one";
 import { asPerson } from "../shop/coffees";
 import type { Tx } from "../tx";
 
@@ -16,11 +17,11 @@ const US: Who = { kind: "system" };
 export function makeStoreNews({ unit, clock }: { readonly unit: UnitOfWork<Tx>; readonly clock: Clock }) {
   return async (news: StoreNews): Promise<void> => {
     const all = await unit.look(JOB, (tx) => tx.connections.ofStore("shopify", news.store));
-    for (const c of all) {
+    await oneByOne(all, async (c) => {
       const owner = await unit.look(US, async (tx) =>
         (await tx.team.members(c.shopId)).find((m) => m.role === "owner"),
       );
-      if (!owner) continue;
+      if (!owner) return;
       const who = asPerson({ userId: owner.userId, shopId: c.shopId });
       if (news.kind === "asks") {
         await unit.run(US, (tx) =>
@@ -31,7 +32,7 @@ export function makeStoreNews({ unit, clock }: { readonly unit: UnitOfWork<Tx>; 
             about: { shopId: c.shopId, ownerId: owner.userId, connectionId: c.id, to: news.email },
           }),
         );
-        continue;
+        return;
       }
       await unit.run(who, async (tx) => {
         if (news.kind === "forget") return tx.connections.forgetPerson(c.shopId, news.email);
@@ -40,7 +41,7 @@ export function makeStoreNews({ unit, clock }: { readonly unit: UnitOfWork<Tx>; 
         await tx.connections.dropKeys(c.id);
         await tx.connections.forgetPeopleOf(c);
       });
-    }
+    });
   };
 }
 export type TellStoreNews = ReturnType<typeof makeStoreNews>;

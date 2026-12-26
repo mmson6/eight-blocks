@@ -187,6 +187,7 @@ export * from "./use-cases/numbers/shelf";
 export * from "./use-cases/numbers/steps-named";
 export * from "./use-cases/numbers/store-news";
 export * from "./use-cases/numbers/typing";
+export { allOf, SomeFailed, whatFailed } from "./use-cases/one-by-one";
 export * from "./use-cases/orders/boxes";
 export * from "./use-cases/orders/choose";
 export * from "./use-cases/orders/clock";

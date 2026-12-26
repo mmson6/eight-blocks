@@ -5,6 +5,7 @@ import type { Clock } from "../../shared/clock";
 import type { Cents } from "../../shared/money";
 import { NotFound } from "../../shared/refused";
 import { SYSTEM } from "../../shared/who";
+import { oneByOne } from "../one-by-one";
 import type { CheckoutRecord, Person, Tx } from "../tx";
 
 // Bring a friend (Web 12.10). The browser of the friend remembers the word of the link. The first payment of somebody new keeps
@@ -159,10 +160,10 @@ export async function invitesArrive(unit: UnitOfWork<Tx>, now: Date, hadBefore: 
     await tx.invites.dropDead();
     return tx.invites.toCome(hadBefore, new Date(now.getTime() - YEAR));
   });
-  for (const id of waiting) {
-    await unit.run(SYSTEM, async (tx) => {
+  return oneByOne(waiting, (id) =>
+    unit.run(SYSTEM, async (tx) => {
       const use = await tx.invites.get(id);
-      if (!use) return;
+      if (!use) return 0;
       // Always in the same order, so two of them never wait for each other.
       for (const userId of [use.friend, use.sender].filter((u): u is string => u !== null).sort())
         await tx.points.lock(userId);
@@ -175,7 +176,7 @@ export async function invitesArrive(unit: UnitOfWork<Tx>, now: Date, hadBefore: 
           await tx.points.add({ userId: use.sender, points: use.forSender, because: "invite", at: now });
         await tx.invites.has(id, "sender", now);
       }
-    });
-  }
-  return waiting.length;
+      return 1;
+    }),
+  );
 }

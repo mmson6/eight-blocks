@@ -2,12 +2,14 @@ import { CHOICES, type ChoiceKind, type ChoiceOption, whenSilent } from "../../o
 import { type OrderPlan, overdue } from "../../orders/overdue";
 import { askIfRoastedAt } from "../../orders/roast-days";
 import type { UnitOfWork } from "../../ports/unit-of-work";
+import { LATEST_CHARGE_MINUTES } from "../../regular/rhythm";
 import type { Clock } from "../../shared/clock";
 import { atLocal, localTime } from "../../shared/local-time";
 import { addDays, type PlainDate } from "../../shared/plain-date";
 import { Refused } from "../../shared/refused";
 import { SYSTEM } from "../../shared/who";
 import type { MenuShop } from "../menu";
+import { oneByOne } from "../one-by-one";
 import { opensNext } from "../price-bag";
 import type { OrderRecord, Tx } from "../tx";
 import { applyChoice } from "./choose";
@@ -29,11 +31,13 @@ export const makeCloseRoasts =
   ({ unit, clock }: ClockDeps) =>
   async (): Promise<number> => {
     const now = clock.now();
-    const due = await unit.run(SYSTEM, (tx) => tx.roasts.toClose(now));
-    for (const id of due) {
-      await unit.run(SYSTEM, async (tx) => {
+    // Regular orders belong on the shop's list. If the payment company is silent, this list waits for them, and no other one does.
+    const waitsFrom = new Date(now.getTime() - LATEST_CHARGE_MINUTES * 60_000);
+    const due = await unit.run(SYSTEM, (tx) => tx.roasts.toClose(now, waitsFrom));
+    return oneByOne(due, (id) =>
+      unit.run(SYSTEM, async (tx) => {
         const roast = await tx.roasts.get(id);
-        if (roast.status !== "open" || roast.orderBy > now) return;
+        if (roast.status !== "open" || roast.orderBy > now) return 0;
         const orders = await tx.orders.ofRoast(id, ["placed"]);
         let mine = 0;
         for (const order of orders) {
@@ -53,9 +57,9 @@ export const makeCloseRoasts =
         }
         await tx.roasts.set(id, { status: "closed", roastedAt: null, roastedBy: null });
         if (mine > 0) await tx.outbox.add({ kind: "email", email: "before_roast", about: { roastId: id } });
-      });
-    }
-    return due.length;
+        return 1;
+      }),
+    );
   };
 
 /** When it should stand on the shelf, or have left with the mail: what the customer's page promised. */
@@ -96,43 +100,40 @@ export const makeAskWhoForgot =
   async (): Promise<number> => {
     const now = clock.now();
     const open = await unit.run(SYSTEM, (tx) => tx.orders.waiting(now));
-    let asked = 0;
-    for (const id of open) {
-      await unit.run(SYSTEM, async (tx) => {
+    return oneByOne(open, (id) =>
+      unit.run(SYSTEM, async (tx) => {
         const order = await tx.orders.get({ id });
         const plan = planOf(order, now);
-        if (!plan || order.isTest) return;
+        if (!plan || order.isTest) return 0;
         const hours = order.shop.market.shopAnswerHours;
         const state = overdue(plan, hours, now);
-        if (state === "on_time") return;
+        if (state === "on_time") return 0;
         const day = order.roastOn ?? localTime(order.placedAt ?? now, order.shop.timeZone).day;
         if (state === "ask_shop" || state === "late") {
           // One question for each roast and round, however many orders wait for it.
-          if (!(await tx.once(`ask:${order.shop.id}:${day}:${state}:${order.fulfillment}`))) return;
-          asked += 1;
+          if (!(await tx.once(`ask:${order.shop.id}:${day}:${state}:${order.fulfillment}`))) return 0;
           await tx.orders.note(order.id, "shop_asked", now, system, state);
           await tx.outbox.add({
             kind: "email",
             email: "did_you_roast",
             about: { shopId: order.shop.id, orderId: order.id, on: day, round: state },
           });
-          return;
+          return 1;
         }
-        if (await tx.choices.openOf(order.id)) return;
+        if (await tx.choices.openOf(order.id)) return 0;
         const before = await tx.choices.last(order.id);
         const again = before?.kind === "not_ready" && before.answeredAt !== null;
         if (again && now.getTime() - (before.answeredAt?.getTime() ?? 0) < TWICE_AFTER_DAYS * 86_400_000)
-          return;
+          return 0;
         await askCustomer(tx, order, "not_ready", now);
-        asked += 1;
         await tx.outbox.add({
           kind: "email",
           email: "not_ready",
           about: { orderId: order.id, at: now.toISOString() },
         });
-      });
-    }
-    return asked;
+        return 1;
+      }),
+    );
   };
 
 export async function askCustomer(
@@ -166,12 +167,11 @@ export const makeEndHolds =
   async (): Promise<number> => {
     const now = clock.now();
     const ids = await unit.run(SYSTEM, (tx) => tx.orders.heldUntilBefore(now));
-    let ended = 0;
-    for (const id of ids) {
-      await unit.run(SYSTEM, async (tx) => {
+    return oneByOne(ids, (id) =>
+      unit.run(SYSTEM, async (tx) => {
         const order = await tx.orders.get({ id });
         if (order.status !== "ready" || !order.holdUntil || !holdIsOver(order.shop, order.holdUntil, now))
-          return;
+          return 0;
         await tx.orders.step(order, {
           to: may(order, "expire_hold", "clock", now),
           event: "expired",
@@ -180,10 +180,9 @@ export const makeEndHolds =
         });
         if (!order.isTest) await tx.orders.release(order.id, now);
         await tx.outbox.add({ kind: "email", email: "nobody_came", about: { orderId: order.id } });
-        ended += 1;
-      });
-    }
-    return ended;
+        return 1;
+      }),
+    );
   };
 
 /** After closing time on the last day. */
@@ -201,17 +200,16 @@ export const makeCloseChoices =
   async (): Promise<number> => {
     const now = clock.now();
     const due = await unit.run(SYSTEM, (tx) => tx.choices.due(now));
-    let closed = 0;
-    for (const { orderId } of due) {
-      await unit.run(SYSTEM, async (tx) => {
+    return oneByOne(due, ({ orderId }) =>
+      unit.run(SYSTEM, async (tx) => {
         const order = await tx.orders.get({ id: orderId });
         const open = await tx.choices.openOf(orderId);
-        if (!open || open.answerBy > now) return;
+        if (!open || open.answerBy > now) return 0;
         if (open.kind === "returned" && isComingBack(order)) {
           // The two days begin when the box is at the shop (`goOnAfterReturn`).
           const answerBy = new Date(now.getTime() + 86_400_000);
           await tx.choices.change(open.id, { options: open.options, offers: open.offers, answerBy });
-          return;
+          return 0;
         }
         try {
           await applyChoice(tx, order, open, open.withoutAnswer, { by: system, now, address: null });
@@ -220,10 +218,9 @@ export const makeCloseChoices =
           if (!(error instanceof Refused)) throw error;
           await tx.choices.close(orderId, "outdated", now);
         }
-        closed += 1;
-      });
-    }
-    return closed;
+        return 1;
+      }),
+    );
   };
 
 /** Day 5 of the hold, and the last day, at 8:00 am. */
@@ -232,22 +229,20 @@ export const makeRemindPickups =
   async (): Promise<number> => {
     const now = clock.now();
     const ready = await unit.run(SYSTEM, (tx) => tx.orders.onTheShelf());
-    let sent = 0;
-    for (const o of ready) {
+    return oneByOne(ready, async (o) => {
       const { day, minutes } = localTime(now, o.timeZone);
-      if (minutes < 8 * 60 || minutes >= 20 * 60) continue;
+      if (minutes < 8 * 60 || minutes >= 20 * 60) return 0;
       const last = o.holdUntil === day;
       const fifth = !last && addDays(o.readyOn, 5) === day;
-      if (!last && !fifth) continue;
-      await unit.run(SYSTEM, async (tx) => {
-        if (!(await tx.once(`hold:${o.id}:${day}`))) return;
-        sent += 1;
+      if (!last && !fifth) return 0;
+      return unit.run(SYSTEM, async (tx) => {
+        if (!(await tx.once(`hold:${o.id}:${day}`))) return 0;
         await tx.outbox.add({
           kind: "email",
           email: last ? "last_day" : "still_waiting",
           about: { orderId: o.id },
         });
+        return 1;
       });
-    }
-    return sent;
+    });
   };

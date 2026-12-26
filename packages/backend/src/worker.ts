@@ -1,4 +1,5 @@
 import { inTrace, newTrace } from "@hereabouts/adapters";
+import { allOf, saidBy, whatFailed } from "@hereabouts/core";
 import type { App } from "./container";
 import { silenceIn } from "./watch";
 
@@ -28,11 +29,8 @@ export const JOBS: readonly JobSpec[] = [
   {
     name: "close_roasts",
     next: everyMinutes(1),
-    run: async (app) => {
-      // Regular orders are charged when orders close, and they belong on the shop's list of this roast.
-      await app.regularTurns.chargeDue();
-      await app.closeRoasts();
-    },
+    // Regular orders are charged when orders close, and they belong on the shop's list of this roast.
+    run: (app) => allOf(app.regularTurns.chargeDue, app.closeRoasts),
   },
   // A roast that was moved, one that was called off, and the roasts of the next weeks.
   { name: "regular_orders_plan", next: everyMinutes(10), run: (app) => app.regularTurns.plan() },
@@ -40,10 +38,7 @@ export const JOBS: readonly JobSpec[] = [
   {
     name: "payments_nobody_finished",
     next: everyMinutes(5),
-    run: async (app) => {
-      await app.closeUnfinished();
-      await app.closeUnfinishedPostage();
-    },
+    run: (app) => allOf(app.closeUnfinished, app.closeUnfinishedPostage),
   },
   { name: "did_the_shop_press", next: everyMinutes(10), run: (app) => app.askWhoForgot() },
   { name: "end_of_holds", next: everyMinutes(10), run: (app) => app.endHolds() },
@@ -66,10 +61,7 @@ export const JOBS: readonly JobSpec[] = [
   {
     name: "tidy_up",
     next: dailyAt(9, 50),
-    run: async (app) => {
-      await app.tidyUploads();
-      await app.tidyUp();
-    },
+    run: (app) => allOf(app.tidyUploads, app.tidyUp),
   },
   // After midnight everywhere here, so yesterday is over.
   { name: "how_shops_stand", next: dailyAt(9, 5), run: (app) => app.standings.nightly() },
@@ -242,9 +234,13 @@ export function makeWorker(app: App, log: WorkerLog): Worker {
         try {
           await inTrace(newTrace(trace), () => job.run(app));
         } catch (error) {
-          log.error(`job ${job.name}`, error, trace);
-          await app.noteSilence(error);
-          await app.noteMistake({ side: "worker", place: `job ${job.name}`, trace }, error);
+          // Forty orders can stumble over the same thing. It is one mistake.
+          const each = new Map(whatFailed(error).map((e) => [saidBy(e), e]));
+          for (const mistake of each.values()) {
+            log.error(`job ${job.name}`, mistake, trace);
+            await app.noteSilence(mistake);
+            await app.noteMistake({ side: "worker", place: `job ${job.name}`, trace }, mistake);
+          }
           failed = error instanceof Error ? error.message : String(error);
         }
         const now = clock.now();

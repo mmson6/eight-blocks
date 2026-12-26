@@ -69,6 +69,20 @@ const FORBIDDEN_CODE = {
   "packages/adapters/src/postgres": [ONE_AFTER_THE_OTHER],
 };
 
+/** A loop with a transaction in each of its turns. It stops at the first mistake, and everybody behind it waits. */
+function loopsThatStop(text) {
+  const lines = text.split("\n");
+  return lines.flatMap((line, i) => {
+    const loop = /^(\s*)for \(/.exec(line);
+    if (!loop) return [];
+    const isInside = (l) => l.trim() === "" || l.search(/\S/) > loop[1].length;
+    const rest = lines.slice(i + 1);
+    const end = rest.findIndex((l) => !isInside(l));
+    const body = [line, ...rest.slice(0, end === -1 ? rest.length : end)].join("\n");
+    return /\bunit\.(run|look)\(/.test(body) ? [i + 1] : [];
+  });
+}
+
 /** A name of our first city or state in code. Comments may name one, so they are taken out first. */
 const CITY = /\b(Chicago(?:land)?|Illinois)\b/;
 const CITY_IN = ["packages", "apps/api/src", "apps/worker/src", "apps/web/src", "apps/web/app"];
@@ -150,6 +164,14 @@ for (const folder of ["packages", "apps"]) {
         problems.push(`${rel}: only ${only} joins things together; take what you need`);
     }
   }
+}
+
+for (const file of sourceFiles(path.join(core, "use-cases"))) {
+  if (/\.test\.ts$/.test(file)) continue;
+  for (const line of loopsThatStop(readFileSync(file, "utf8")))
+    problems.push(
+      `${path.relative(root, file)}:${line}: this loop stops at the first mistake; go through the list with oneByOne`,
+    );
 }
 
 const withoutComments = (text) => text.replace(/\/\*[\s\S]*?\*\//g, "").replace(/(^|\s)\/\/.*$/gm, "");

@@ -21,6 +21,7 @@ import type { TheirStore } from "../../ports/their-store";
 import { type Cents, cents } from "../../shared/money";
 import { NotFound, Refused } from "../../shared/refused";
 import { SYSTEM } from "../../shared/who";
+import { oneByOne } from "../one-by-one";
 import type { Member } from "../orders/shop";
 import type { Tx } from "../tx";
 import {
@@ -466,8 +467,7 @@ export const makeLookAtStores =
   ({ unit, clock, theirStore }: Pick<ImportDeps, "unit" | "clock" | "theirStore">) =>
   async (): Promise<number> => {
     const stores = await unit.run(SYSTEM, (tx) => tx.stores.toLookAt());
-    let news = 0;
-    for (const store of stores) {
+    return oneByOne(stores, async (store) => {
       let answer: Awaited<ReturnType<TheirStore["products"]>>;
       try {
         answer = await theirStore.products(store.host);
@@ -475,7 +475,7 @@ export const makeLookAtStores =
         if (!(error instanceof HelperSilent)) throw error;
         answer = "no_store";
       }
-      news += await unit.run(SYSTEM, async (tx) => {
+      return unit.run(SYSTEM, async (tx) => {
         const at = clock.now();
         if (typeof answer === "string") {
           await tx.stores.looked(store.shopId, at, answer);
@@ -509,8 +509,7 @@ export const makeLookAtStores =
         }
         return fresh;
       });
-    }
-    return news;
+    });
   };
 
 /** "Take it", "Take all three", "Not now" (Web 8.20). */

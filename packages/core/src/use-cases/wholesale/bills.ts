@@ -8,6 +8,7 @@ import { monthOf, type PlainDate } from "../../shared/plain-date";
 import { NotFound, Refused } from "../../shared/refused";
 import { SYSTEM } from "../../shared/who";
 import { billFees, daysLate, dueOn, mayRemindAgain, remindNow, stopsOrders } from "../../wholesale/bill";
+import { oneByOne } from "../one-by-one";
 import type { Member } from "../orders/shop";
 import type { Tx } from "../tx";
 import type { BillPart, WholesaleAccount, WholesaleBill, WholesaleCredit, WholesaleOrder } from "./book";
@@ -410,8 +411,8 @@ export function makeWholesaleBills({ unit, clock, payments }: BillDeps) {
     /** Every hour: the bills of a month that is over go out, and late ones are reminded of. */
     async hourly(): Promise<void> {
       const waiting = await unit.look(SYSTEM, (tx) => tx.wholesale.bills({ statuses: ["open", "due"] }));
-      for (const { id } of waiting) {
-        await unit.run(SYSTEM, async (tx) => {
+      await oneByOne(waiting, ({ id }) =>
+        unit.run(SYSTEM, async (tx) => {
           const now = clock.now();
           const bill = await tx.wholesale.bill({ id });
           if (!bill) return;
@@ -441,8 +442,8 @@ export function makeWholesaleBills({ unit, clock, payments }: BillDeps) {
           if (bill.shopId === null && stopsOrders(late) && (await tx.once(`bill-stops:${id}`))) {
             await tx.outbox.add({ kind: "alarm", about: { what: "unpaid_bill", bill: bill.number } });
           }
-        });
-      }
+        }),
+      );
     },
   };
 }

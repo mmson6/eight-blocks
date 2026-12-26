@@ -5,6 +5,7 @@ import { addDays, type PlainDate } from "../../shared/plain-date";
 import { NotFound, Refused } from "../../shared/refused";
 import { SYSTEM, type Who } from "../../shared/who";
 import type { MenuShop } from "../menu";
+import { oneByOne } from "../one-by-one";
 import { byCustomer } from "../orders/customer";
 import { coffeesIn } from "../orders/in-a-set";
 import { may } from "../orders/may";
@@ -237,22 +238,23 @@ export const makeFollowUpStops =
   async (): Promise<number> => {
     const now = clock.now();
     const waiting = await unit.run(SYSTEM, (tx) => tx.stops.waiting());
-    let done = 0;
-    for (const w of waiting) {
+    return oneByOne(waiting, async (w) => {
       const { day, minutes } = localTime(now, w.timeZone);
-      if (minutes < 8 * 60) continue;
+      if (minutes < 8 * 60) return 0;
       if (day > w.chooseBy || (w.kind === "safety" && day === w.chooseBy)) {
-        await unit.run(SYSTEM, async (tx) => {
+        return unit.run(SYSTEM, async (tx) => {
           const order = await tx.orders.get({ id: w.orderId });
           try {
             await afterStop(tx, order, w.stopId, "refund", { kind: "system" }, now);
-            done += 1;
+            return 1;
           } catch (error) {
             // Chosen in the same minute, or nothing is left to give back.
             if (!(error instanceof Refused)) throw error;
+            return 0;
           }
         });
-      } else if (!w.read && day > localTime(w.toldAt, w.timeZone).day) {
+      }
+      if (!w.read && day > localTime(w.toldAt, w.timeZone).day) {
         await unit.run(SYSTEM, async (tx) => {
           if (!(await tx.once(`stop:${w.stopId}:${w.orderId}:again`))) return;
           await tx.outbox.add({
@@ -262,6 +264,6 @@ export const makeFollowUpStops =
           });
         });
       }
-    }
-    return done;
+      return 0;
+    });
   };

@@ -17,6 +17,7 @@ import { addDays, type PlainDate } from "../../shared/plain-date";
 import { NotFound } from "../../shared/refused";
 import { SYSTEM } from "../../shared/who";
 import type { MenuShop } from "../menu";
+import { oneByOne } from "../one-by-one";
 import { promiseOf } from "../orders/clock";
 import type { OrderRecord, Tx } from "../tx";
 
@@ -194,10 +195,8 @@ export function makeStandings({ unit, clock }: { readonly unit: UnitOfWork<Tx>; 
   return {
     /** Every night. Returns how many shops stand somewhere else now. */
     async nightly(): Promise<number> {
-      let changed = 0;
-      for (const id of await unit.run(SYSTEM, (tx) => tx.standings.shops()))
-        if (await unit.run(SYSTEM, (tx) => standAnew(tx, id))) changed += 1;
-      return changed;
+      const shops = await unit.run(SYSTEM, (tx) => tx.standings.shops());
+      return oneByOne(shops, async (id) => ((await unit.run(SYSTEM, (tx) => standAnew(tx, id))) ? 1 : 0));
     },
     /** The page of the shop, as of yesterday evening. */
     scorecard: (shopId: string): Promise<Scorecard> =>

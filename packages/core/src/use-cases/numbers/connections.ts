@@ -22,6 +22,7 @@ import { atLocal, localTime } from "../../shared/local-time";
 import { addDays } from "../../shared/plain-date";
 import { ChangedMeanwhile, NotFound, Refused } from "../../shared/refused";
 import type { Who } from "../../shared/who";
+import { oneByOne } from "../one-by-one";
 import type { Member } from "../orders/shop";
 import { asPerson } from "../shop/coffees";
 import type { Tx } from "../tx";
@@ -413,18 +414,11 @@ export function makeConnections(deps: ConnectionDeps) {
     pullAll: async (): Promise<number> => {
       const before = new Date(clock.now().getTime() - PULL_EVERY_MINUTES * MINUTE);
       const due = await unit.look(JOB, (tx) => tx.connections.due(before));
-      const wrong: unknown[] = [];
-      for (const d of due) {
-        try {
-          if (d.shopLeft) await endForGood(d.id);
-          else await pull(d.id, d.by, d.shopId);
-        } catch (error) {
-          wrong.push(error);
-        }
-      }
-      if (wrong.length > 0)
-        throw new AggregateError(wrong, `${wrong.length} of ${due.length} connections failed`);
-      return due.length;
+      return oneByOne(due, async (d) => {
+        if (d.shopLeft) await endForGood(d.id);
+        else await pull(d.id, d.by, d.shopId);
+        return 1;
+      });
     },
 
     // ---- what a payment was for (Web 17.9)

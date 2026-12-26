@@ -59,8 +59,11 @@ export interface PaymentGateway {
   /** Every time somebody tried to charge the card for this payment, the first one first (Web 3.33). */
   tries(paymentId: string): Promise<readonly PaymentTry[]>;
 
-  /** Nobody finished it, or nobody wants it any more. `was_paid`: it was paid after all, a moment ago. */
-  giveUp(paymentId: string): Promise<"done" | "was_paid">;
+  /**
+   * Nobody finished it, or nobody wants it any more. `was_paid`: it was paid after all, a moment ago. `working`: the bank is at it and
+   * cannot be stopped, so it is not over. Ask again later.
+   */
+  giveUp(paymentId: string): Promise<"done" | "was_paid" | "working">;
 
   /** Money back to the card. The key is the id of our row in `refund`. */
   refund(refund: {

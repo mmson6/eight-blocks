@@ -7,6 +7,7 @@ import { addDays, type PlainDate } from "../../shared/plain-date";
 import { NotFound, Refused } from "../../shared/refused";
 import { SYSTEM, type Who } from "../../shared/who";
 import { addressOf } from "../menu";
+import { oneByOne } from "../one-by-one";
 import { may } from "../orders/may";
 import { type Member, orderAt } from "../orders/shop";
 import type { Tx } from "../tx";
@@ -85,29 +86,30 @@ export const makePauses =
   async (): Promise<number> => {
     const now = clock.now();
     const paused = await unit.run(SYSTEM, (tx) => tx.shops.paused());
-    let changed = 0;
-    for (const p of paused) {
+    return oneByOne(paused, async (p) => {
       const { day, minutes } = localTime(now, p.timeZone);
       const over = p.until !== null && (p.until < day || (p.until === day && minutes >= RESUME_AT_MINUTES));
       const remind =
         p.until === null &&
         p.remindedAt === null &&
         now.getTime() - p.at.getTime() >= REMIND_PAUSED_AFTER_DAYS * 86_400_000;
-      if (!over && !remind) continue;
-      await unit.run(SYSTEM, async (tx) => {
+      if (!over && !remind) return 0;
+      return unit.run(SYSTEM, async (tx) => {
         const shop = await tx.shops.get(p.id);
-        if (shop.status !== "paused") return;
-        changed += 1;
-        if (over) return void (await resume(tx, p.id, now));
+        if (shop.status !== "paused") return 0;
+        if (over) {
+          await resume(tx, p.id, now);
+          return 1;
+        }
         await tx.shops.reminded(p.id, now);
         await tx.outbox.add({
           kind: "email",
           email: "orders_paused",
           about: { roasteryId: p.id, at: p.at.toISOString(), again: "yes" },
         });
+        return 1;
       });
-    }
-    return changed;
+    });
   };
 
 export type ExtraPlace = "website" | "wholesale" | "shelf";

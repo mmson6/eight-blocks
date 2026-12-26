@@ -11,6 +11,7 @@ import {
   refundByHand,
   sendToFriend,
 } from "@hereabouts/contracts";
+import { sql } from "kysely";
 import { afterEach, beforeEach, describe, expect, it } from "vitest";
 import { adminUrl, type Browser, type StageForTest, startStage } from "./harness";
 
@@ -190,6 +191,26 @@ describe.skipIf(!adminUrl)("an order", () => {
     expect(await browser.call(cancelOrder, { params: { number } })).toEqual({ refundCents: 1933 + 550 });
     await stage.settle();
     expect(await stage.books(number)).toEqual({});
+  });
+
+  it("a bank that takes its time with the postage gets no second question, and the box waits for its answer", async () => {
+    const { email, browser } = await stage.customer();
+    const { number } = await stage.given.order({ email, lines: [{ coffee: GUJI }] });
+    const mailIt = (cardToken: string) =>
+      browser.ask(payPostage, { params: { number }, body: { address: PALMER, cardToken, totalCents: 550 } });
+    expect((await mailIt("card_4000000000000077")).body).toEqual({ status: "working" });
+    // Somebody who waits presses once more, with another card.
+    expect((await mailIt(CARD)).body).toEqual({ status: "working" });
+    await stage.given.clock({ minutes: 45 });
+    const payments = (
+      await sql<{ id: string; status: string }>`
+        select stripe_payment_intent_id as id, status from postage_payment`.execute(stage.world.db)
+    ).rows;
+    expect(payments).toMatchObject([{ status: "open" }]);
+    expect(await page(browser, number)).toMatchObject({ get: "pickup" });
+    stage.outside.payments.finish(payments[0]?.id ?? "", "paid");
+    await stage.settle();
+    expect(await page(browser, number)).toMatchObject({ get: "shipping" });
   });
 
   it("mailed after all, picked up after all, and mailed once more: each postage is paid, and what was for nothing goes back", async () => {

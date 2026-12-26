@@ -5,6 +5,7 @@ import { addDays, daysBetween, type PlainDate, weekday } from "../../shared/plai
 import { NotFound, Refused } from "../../shared/refused";
 import { SYSTEM } from "../../shared/who";
 import { type MenuShop, openDaysOf } from "../menu";
+import { oneByOne } from "../one-by-one";
 import { may } from "../orders/may";
 import { timesOn } from "../orders/moving";
 import type { Member } from "../orders/shop";
@@ -357,6 +358,8 @@ export const makeOpenRoastsAhead =
   ({ unit }: Pick<ShopToolDeps, "unit">) =>
   async (): Promise<number> => {
     const shops = await unit.run(SYSTEM, (tx) => tx.days.shopsThatRoast());
-    for (const id of shops) await unit.run(SYSTEM, (tx) => tx.days.openAhead(id));
-    return shops.length;
+    return oneByOne(shops, async (id) => {
+      await unit.run(SYSTEM, (tx) => tx.days.openAhead(id));
+      return 1;
+    });
   };

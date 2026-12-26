@@ -684,4 +684,29 @@ describe.skipIf(!adminUrl)("regular orders", () => {
     expect(await orders(email)).toHaveLength(2);
     stage.problems.length = 0;
   });
+
+  it("keeps the list of its own roast open while the bank is silent, for two hours, and no other list", async () => {
+    const { email, browser } = await stage.customer();
+    const { id } = await begin(browser);
+    await at(TELL);
+    await stage.given.silent({ who: "payments", on: true });
+    await at(CLOSE);
+    const open = async () =>
+      (
+        await sql<{ shop: string }>`
+          select s.slug as shop from roast r join roastery s on s.id = r.roastery_id
+          where r.status = 'open' and r.cutoff_at <= ${stage.outside.clock.now()}`.execute(stage.world.db)
+      ).rows;
+    expect(await open()).toEqual([{ shop: "cedar-and-sons" }]);
+    // Nobody waits longer than that. The shop has to know what it roasts, and the money goes back to its owner untouched.
+    await stage.given.clock({ minutes: 125 });
+    expect(await open()).toEqual([]);
+    expect((await mail(email, "regular_skipped")).text).toContain("too late");
+    expect((await page(browser, id)).turns.map((t) => t.on)).not.toContain("2027-04-30");
+    await stage.given.silent({ who: "payments", on: false });
+    await stage.given.clock({ minutes: 15 });
+    expect(await orders(email)).toHaveLength(1);
+    expect(stage.outside.payments.setAsideNow).toEqual([]);
+    stage.problems.length = 0;
+  });
 });

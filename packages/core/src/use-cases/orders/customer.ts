@@ -13,6 +13,7 @@ import { addDays } from "../../shared/plain-date";
 import { Refused } from "../../shared/refused";
 import { SYSTEM, type Who } from "../../shared/who";
 import { addressOf, boxPrice } from "../menu";
+import { oneByOne } from "../one-by-one";
 import type { By, OrderRecord, Tx } from "../tx";
 import { may } from "./may";
 import { endWithMoneyBack, givePostageBack } from "./money-back";
@@ -211,17 +212,19 @@ export function makePayPostage({
 }) {
   /**
    * The bank had asked them something, they closed its window, and now they try another card. The first payment has to end before
-   * the second begins, or both go through. True: it was paid after all, a moment ago.
+   * the second begins, or both go through. An answer: it was paid after all a moment ago, or the bank is still at it.
    */
-  const endEarlier = async (orderId: string): Promise<boolean> => {
+  const endEarlier = async (orderId: string): Promise<PostageAnswer | null> => {
     const earlier = await unit.run(SYSTEM, (tx) => tx.postage.openOf(orderId));
-    if (!earlier?.paymentId) return false;
-    if ((await payments.giveUp(earlier.paymentId)) === "was_paid") {
+    if (!earlier?.paymentId) return null;
+    const is = await payments.giveUp(earlier.paymentId);
+    if (is === "working") return { status: "working" };
+    if (is === "was_paid") {
       await settlePostage(earlier.paymentId);
-      return true;
+      return { status: "paid" };
     }
     await unit.run(SYSTEM, (tx) => tx.postage.failed(earlier.id));
-    return false;
+    return null;
   };
   return async (who: Who, input: PayPostageInput): Promise<PostageAnswer> => {
     /** Is it possible, and why? A box on its way back can be paid for already. */
@@ -249,7 +252,8 @@ export function makePayPostage({
     );
     const amount = exact ? postageFor(shown, exact.price).customerPays : shown;
     if (amount > input.total) throw new Refused("total_changed", { totalCents: amount });
-    if (await endEarlier(order.id)) return { status: "paid" };
+    const isIn = await endEarlier(order.id);
+    if (isIn) return isIn;
 
     // Our row first. Its id is the key, so pressing twice pays once.
     const { id } = await unit.run(who, async (tx) => {
@@ -347,10 +351,11 @@ export const makeCloseUnfinishedPostage =
   async (): Promise<number> => {
     const before = new Date(clock.now().getTime() - UNFINISHED_MINUTES * 60_000);
     const open = await unit.run(SYSTEM, (tx) => tx.postage.unfinished(before));
-    for (const p of open) {
-      if (p.paymentId && (await payments.giveUp(p.paymentId)) === "was_paid")
-        await settlePostage(p.paymentId);
+    return oneByOne(open, async (p) => {
+      const is = p.paymentId ? await payments.giveUp(p.paymentId) : "done";
+      if (is === "working") return 0;
+      if (p.paymentId && is === "was_paid") await settlePostage(p.paymentId);
       else await unit.run(SYSTEM, (tx) => tx.postage.failed(p.id));
-    }
-    return open.length;
+      return 1;
+    });
   };

@@ -5,6 +5,7 @@ import { ESTIMATED_GRAMS } from "../../pricing/parcel";
 import type { Clock } from "../../shared/clock";
 import { addDays, type PlainDate, plainDate } from "../../shared/plain-date";
 import { SYSTEM } from "../../shared/who";
+import { allOf, oneByOne } from "../one-by-one";
 import type { Tx } from "../tx";
 
 // What a box costs before anybody has typed an address (`shipping_estimate`): once a week for each shop that ships, and
@@ -67,24 +68,25 @@ export function makePostagePrices({ unit, clock, labels }: PostageDeps) {
     async weekly(): Promise<number> {
       const today = utcToday(clock);
       const shops = await unit.run(SYSTEM, (tx) => tx.postagePrices.toAsk(addDays(today, -ASK_AFTER_DAYS)));
-      let asked = 0;
       let moved = 0;
-      for (const shopId of shops) {
-        // If the service is silent, last week's prices stay, and we ask again tomorrow night.
-        const most = await orWithout(() => ask(shopId), null);
-        if (most === null) continue;
-        asked += 1;
-        if (most > WORTH_A_WORD) moved += 1;
-      }
-      if (moved > 0) {
+      const askAll = () =>
+        oneByOne(shops, async (shopId) => {
+          // If the service is silent, last week's prices stay, and we ask again tomorrow night.
+          const most = await orWithout(() => ask(shopId), null);
+          if (most === null) return 0;
+          if (most > WORTH_A_WORD) moved += 1;
+          return 1;
+        });
+      const tellUs = async () => {
+        if (moved === 0) return;
         await unit.run(SYSTEM, (tx) =>
           tx.outbox.add({
             kind: "alarm",
             about: { what: "postage_moved", shops: String(moved), day: today },
           }),
         );
-      }
-      return asked;
+      };
+      return allOf(askAll, tellUs);
     },
   };
 }

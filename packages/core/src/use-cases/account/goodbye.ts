@@ -4,6 +4,7 @@ import type { UnitOfWork } from "../../ports/unit-of-work";
 import type { Clock } from "../../shared/clock";
 import { NotFound, Refused } from "../../shared/refused";
 import { SYSTEM } from "../../shared/who";
+import { oneByOne } from "../one-by-one";
 import { endAll } from "../regular/theirs";
 import type { Tx } from "../tx";
 import { leaveCompanies, onlyTheirs } from "../wholesale/leaving";
@@ -82,8 +83,10 @@ export function makeGoodbye({ unit, clock, secrets, savedCards }: GoodbyeDeps) {
       const at = clock.now();
       const over = new Date(at.getTime() - FORGET_AFTER_DAYS * DAY);
       const done = await unit.run(SYSTEM, (tx) => tx.accounts.leaversDone(over));
-      for (const l of done) await unit.run(SYSTEM, (tx) => sayGoodbye(tx, l, at));
-      return done.length;
+      return oneByOne(done, async (l) => {
+        await unit.run(SYSTEM, (tx) => sayGoodbye(tx, l, at));
+        return 1;
+      });
     },
 
     forgetCards: (holder: string): Promise<void> => savedCards.forget(holder),

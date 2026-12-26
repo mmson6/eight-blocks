@@ -48,6 +48,18 @@ export class World {
     return this.db.destroy();
   }
 
+  /** Nobody can change this row any more, until somebody mends it. */
+  async breakRow(table: string, id: string): Promise<() => Promise<void>> {
+    const name = sql.id(`broken_${++this.count}`);
+    await sql`create function ${name}() returns trigger language plpgsql as
+      $$ begin raise exception 'This row is broken'; end $$`.execute(this.db);
+    await sql`create trigger ${name} before update or delete on ${sql.table(table)}
+      for each row when (old.id = ${sql.lit(id)}) execute function ${name}()`.execute(this.db);
+    return async () => {
+      await sql`drop function ${name} cascade`.execute(this.db);
+    };
+  }
+
   async market(slug = "chicago") {
     return this.db.selectFrom("market").selectAll().where("slug", "=", slug).executeTakeFirstOrThrow();
   }

@@ -358,4 +358,21 @@ describe.skipIf(!adminUrl)("buying", () => {
     expect(after.discountCents).toBe(600);
     expect((await browser.call(getCheckout, { params: { id: started.checkoutId } })).status).toBe("expired");
   });
+
+  it("their bank takes its time: the checkout stays open until it has answered", async () => {
+    const browser = be.browser();
+    const { checkoutId, answer } = await buy(browser, danasBag(), guest(), "card_4000000000000077");
+    expect(answer).toEqual({ status: "working" });
+    const status = async () => (await browser.call(getCheckout, { params: { id: checkoutId } })).status;
+    be.outside.clock.set("2027-04-15T15:30:00Z");
+    await be.settle();
+    expect(await status()).toBe("open");
+    const { paymentId } = await be.world.db
+      .selectFrom("checkout")
+      .select("stripe_payment_intent_id as paymentId")
+      .where("id", "=", checkoutId)
+      .executeTakeFirstOrThrow();
+    be.outside.payments.finish(paymentId ?? "", "paid");
+    await expect.poll(status).toBe("paid");
+  });
 });

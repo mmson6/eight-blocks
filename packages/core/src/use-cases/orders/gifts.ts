@@ -5,6 +5,7 @@ import type { UnitOfWork } from "../../ports/unit-of-work";
 import type { Clock } from "../../shared/clock";
 import { NotFound, Refused } from "../../shared/refused";
 import { SYSTEM, type Who } from "../../shared/who";
+import { oneByOne } from "../one-by-one";
 import type { By, CheckoutRecord, OrderRecord, Tx } from "../tx";
 import { plainAddress, refuseUnclear } from "./customer";
 import { may } from "./may";
@@ -255,13 +256,15 @@ export function makeGifts({
     async giveUp(): Promise<number> {
       const now = clock.now();
       const over = await unit.run(SYSTEM, (tx) => tx.gifts.overdue(now));
-      for (const id of over)
-        await unit.run(SYSTEM, async (tx) => {
+      return oneByOne(over, (id) =>
+        unit.run(SYSTEM, async (tx) => {
           const order = await tx.orders.get({ id });
           const asked = order.gift?.asked;
-          if (order.waitsForAddress && asked && asked.giveUpAt <= now) await endUnanswered(tx, order, now);
-        });
-      return over.length;
+          if (!order.waitsForAddress || !asked || asked.giveUpAt > now) return 0;
+          await endUnanswered(tx, order, now);
+          return 1;
+        }),
+      );
     },
   };
 }

@@ -11,6 +11,7 @@ import type { PlainDate } from "../../shared/plain-date";
 import { ChangedMeanwhile, Refused } from "../../shared/refused";
 import { SYSTEM } from "../../shared/who";
 import { addressOf } from "../menu";
+import { oneByOne } from "../one-by-one";
 import type { Tx } from "../tx";
 import { askCustomer } from "./clock";
 import { may } from "./may";
@@ -290,26 +291,24 @@ export const makeAskAboutLateBoxes =
   async (): Promise<number> => {
     const now = clock.now();
     const moving = await unit.run(SYSTEM, (tx) => tx.boxes.onTheWay());
-    let asked = 0;
-    for (const orderId of moving) {
-      await unit.run(SYSTEM, async (tx) => {
+    return oneByOne(moving, (orderId) =>
+      unit.run(SYSTEM, async (tx) => {
         const order = await tx.orders.get({ id: orderId });
-        if (order.status !== "shipped" || !order.arrives) return;
+        if (order.status !== "shipped" || !order.arrives) return 0;
         const today = localTime(now, order.shop.timeZone).day;
-        if (today < mayChooseFrom(order.arrives, order.shop.market.parcelLateDays)) return;
-        if (await tx.choices.openOf(order.id)) return;
+        if (today < mayChooseFrom(order.arrives, order.shop.market.parcelLateDays)) return 0;
+        if (await tx.choices.openOf(order.id)) return 0;
         const before = await tx.choices.last(order.id);
-        if (before?.kind === "returned") return;
+        if (before?.kind === "returned") return 0;
         if (before?.kind === "late" && now.getTime() - (before.answeredAt?.getTime() ?? 0) < 4 * 86_400_000)
-          return;
+          return 0;
         await askCustomer(tx, order, "late", now);
         await tx.outbox.add({
           kind: "email",
           email: "box_late",
           about: { orderId: order.id, choose: "yes", at: now.toISOString() },
         });
-        asked += 1;
-      });
-    }
-    return asked;
+        return 1;
+      }),
+    );
   };

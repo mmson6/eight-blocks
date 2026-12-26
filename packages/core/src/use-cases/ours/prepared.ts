@@ -7,6 +7,7 @@ import { NotFound, Refused } from "../../shared/refused";
 import { SYSTEM } from "../../shared/who";
 import { type Claimant, takePrepared } from "../joining/claims";
 import { askToOpenIn, type SignedWith, signIn } from "../joining/setup";
+import { oneByOne } from "../one-by-one";
 import type { Member } from "../orders/shop";
 import { asPerson, throwAway } from "../shop/coffees";
 import type { Tx } from "../tx";
@@ -231,15 +232,14 @@ export function makePreparedShops({ unit, clock, secrets }: PreparedShopsDeps) {
       const due = await unit.run(SYSTEM, (tx) =>
         tx.prepared.unwanted(new Date(now.getTime() - PREPARED_DAYS * DAY)),
       );
-      for (const shopId of due) {
-        await unit.run(SYSTEM, async (tx) => {
+      return oneByOne(due, (shopId) =>
+        unit.run(SYSTEM, async (tx) => {
           const p = await tx.prepared.get(shopId);
-          if (p && stateOfPrepared(p, now) === "ended") {
-            await remove(tx, p, "No answer in 14 days, so what we had typed is deleted", "by itself");
-          }
-        });
-      }
-      return due.length;
+          if (!p || stateOfPrepared(p, now) !== "ended") return 0;
+          await remove(tx, p, "No answer in 14 days, so what we had typed is deleted", "by itself");
+          return 1;
+        }),
+      );
     },
 
     // ---- Whoever has the button --------------------------------------------------------------------------------

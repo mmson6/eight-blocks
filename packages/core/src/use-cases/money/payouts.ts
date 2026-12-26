@@ -10,6 +10,7 @@ import type { FilesEvery } from "../../shared/period";
 import { addDays, type PlainDate } from "../../shared/plain-date";
 import { ChangedMeanwhile, Refused } from "../../shared/refused";
 import { SYSTEM } from "../../shared/who";
+import { allOf, oneByOne } from "../one-by-one";
 import type { Member } from "../orders/shop";
 import { asPerson } from "../shop/coffees";
 import type { Tx } from "../tx";
@@ -110,19 +111,18 @@ export const makePlanPayouts =
     const shops = await unit.run(SYSTEM, async (tx) =>
       (await tx.shopping.isOff("send_payouts")) ? [] : tx.payouts.shopsToPay(),
     );
-    let planned = 0;
-    for (const shop of shops) {
+    return oneByOne(shops, async (shop) => {
       const at = clock.now();
       const now = localTime(at, shop.timeZone);
-      const plan = async (kind: PayoutKind, period: PaidPeriod) => {
-        await unit.run(SYSTEM, async (tx) => {
-          if (await tx.payouts.has(shop.id, kind, period.from)) return;
+      const plan = (kind: PayoutKind, period: PaidPeriod): Promise<number> =>
+        unit.run(SYSTEM, async (tx) => {
+          if (await tx.payouts.has(shop.id, kind, period.from)) return 0;
           const before = atLocal(addDays(period.until, 1), 0, shop.timeZone);
           const lines =
             kind === "sales"
               ? await tx.payouts.openSales(shop.id, before)
               : await tx.payouts.openTax(shop.id, before);
-          if (lines.owed <= 0) return;
+          if (lines.owed <= 0) return 0;
           const { id } = await tx.payouts.plan({
             shopId: shop.id,
             accountId: shop.accountId,
@@ -132,15 +132,15 @@ export const makePlanPayouts =
             at,
           });
           await tx.outbox.add({ kind: "payout", about: { payoutId: id } });
-          planned += 1;
+          return 1;
         });
-      };
       const week = weekPaidIn(now.day);
-      if (leavesNow(week.arrives, now) && !waitsForTheLast(shop, now)) await plan("sales", week);
       const tax = lastTaxPeriod(shop.filesEvery ?? "month", now.day);
-      if (leavesNow(tax.arrives, now)) await plan("sales_tax", tax);
-    }
-    return planned;
+      return allOf(
+        async () => leavesNow(week.arrives, now) && !waitsForTheLast(shop, now) && plan("sales", week),
+        async () => leavesNow(tax.arrives, now) && plan("sales_tax", tax),
+      );
+    });
   };
 
 /** The last money of a shop that leaves waits, because a customer can still report a mistake. */
@@ -240,7 +240,7 @@ export const makeShopAccountNews =
       }
       return now.canBePaid ? tx.payouts.failedOf(accountId) : [];
     });
-    for (const p of failed) await sendAgain(deps, p);
+    await oneByOne(failed, (p) => sendAgain(deps, p));
   };
 
 async function sendAgain({ unit, clock, payouts }: Deps, p: PayoutRecord): Promise<void> {

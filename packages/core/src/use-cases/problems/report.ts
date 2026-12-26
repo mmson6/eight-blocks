@@ -9,8 +9,9 @@ import { localTime } from "../../shared/local-time";
 import type { Cents } from "../../shared/money";
 import { addDays, daysBetween, type PlainDate } from "../../shared/plain-date";
 import { NotFound, Refused } from "../../shared/refused";
-import type { Who } from "../../shared/who";
+import { SYSTEM, type Who } from "../../shared/who";
 import { bestDays } from "../menu";
+import { oneByOne } from "../one-by-one";
 import { byCustomer } from "../orders/customer";
 import { giveAmountBack } from "../orders/money-back";
 import { eveningOf } from "../orders/moving";
@@ -645,9 +646,11 @@ export const makeCloseQuietReports =
   async (): Promise<number> => {
     const now = clock.now();
     const since = new Date(now.getTime() - REPORT_WAITS_DAYS * 86_400_000);
-    return unit.run({ kind: "system" }, async (tx) => {
-      const quiet = await tx.problems.quietSince(since);
-      for (const id of quiet) await tx.problems.close(id, "no_answer", now);
-      return quiet.length;
-    });
+    const quiet = await unit.run(SYSTEM, (tx) => tx.problems.quietSince(since));
+    return oneByOne(quiet, (id) =>
+      unit.run(SYSTEM, async (tx) => {
+        await tx.problems.close(id, "no_answer", now);
+        return 1;
+      }),
+    );
   };

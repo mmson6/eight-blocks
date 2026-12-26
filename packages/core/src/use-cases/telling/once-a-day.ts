@@ -3,6 +3,7 @@ import type { Clock } from "../../shared/clock";
 import { localTime } from "../../shared/local-time";
 import type { PlainDate } from "../../shared/plain-date";
 import { SYSTEM } from "../../shared/who";
+import { oneByOne } from "../one-by-one";
 import type { Tx } from "../tx";
 
 export interface TellingDeps {
@@ -35,13 +36,11 @@ export async function onceADay(
 ): Promise<number> {
   const now = clock.now();
   const markets = await unit.run(SYSTEM, (tx) => tx.telling.markets());
-  let done = 0;
-  for (const market of markets) {
+  return oneByOne(markets, async (market) => {
     const { day, minutes } = localTime(now, market.timeZone);
-    if (minutes < hours.from * 60 || minutes >= hours.until * 60) continue;
-    done += await unit.run(SYSTEM, async (tx) =>
+    if (minutes < hours.from * 60 || minutes >= hours.until * 60) return 0;
+    return unit.run(SYSTEM, async (tx) =>
       (await tx.once(`${name}:${market.id}:${day}`)) ? work({ tx, marketId: market.id, day, now }) : 0,
     );
-  }
-  return done;
+  });
 }

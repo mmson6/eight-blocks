@@ -11,6 +11,9 @@ export type EveryWeeks = (typeof EVERY_WEEKS)[number];
 /** We know the roasts of four weeks. */
 export const KNOWN_DAYS = 28;
 
+/** The payment company was silent when orders closed. After so long the roast is planned, and we skip this one. */
+export const LATEST_CHARGE_MINUTES = 120;
+
 /** The first days of the rhythm from this day on. `anchor` is any day of it. */
 export function daysOfRhythm(
   anchor: PlainDate,

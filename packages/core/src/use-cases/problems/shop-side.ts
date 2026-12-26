@@ -6,6 +6,7 @@ import { daysBetween } from "../../shared/plain-date";
 import { NotFound, Refused } from "../../shared/refused";
 import { SYSTEM, type Who } from "../../shared/who";
 import { openDaysOf } from "../menu";
+import { oneByOne } from "../one-by-one";
 import { may } from "../orders/may";
 import { givePostageBack } from "../orders/money-back";
 import type { Member } from "../orders/shop";
@@ -60,15 +61,15 @@ export const makeCloseShopQuestions =
   async (): Promise<number> => {
     const now = clock.now();
     const due = await unit.run(SYSTEM, (tx) => tx.problems.unanswered(now));
-    for (const reportId of due) {
-      await unit.run(SYSTEM, async (tx) => {
+    return oneByOne(due, (reportId) =>
+      unit.run(SYSTEM, async (tx) => {
         if (!(await tx.problems.answerShop(reportId, { answer: "no_answer", note: null, by: null, at: now })))
-          return;
+          return 0;
         const found = await reportAndOrder(tx, reportId);
         await afterTheAnswer(tx, { ...found, answer: "no_answer", note: null, now });
-      });
-    }
-    return due.length;
+        return 1;
+      }),
+    );
   };
 
 async function afterTheAnswer(

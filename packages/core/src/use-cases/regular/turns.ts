@@ -1,15 +1,16 @@
-import { orWithout } from "../../ports/helper-silent";
+import { HelperSilent, orWithout } from "../../ports/helper-silent";
 import type { PaymentGateway } from "../../ports/payment-gateway";
 import type { Secrets } from "../../ports/secrets";
 import type { ShippingLabels } from "../../ports/shipping-labels";
 import type { UnitOfWork } from "../../ports/unit-of-work";
-import { CARD_FAILS, goesOnAt, priceOfTurn } from "../../regular/rhythm";
+import { CARD_FAILS, goesOnAt, LATEST_CHARGE_MINUTES, priceOfTurn } from "../../regular/rhythm";
 import type { Clock } from "../../shared/clock";
 import { type Cents, cents } from "../../shared/money";
 import { SYSTEM } from "../../shared/who";
 import { addressKey } from "../account/learn";
 import { price, type SettlePayment } from "../buy";
 import { addressOf, boxPrice, type MenuCoffee } from "../menu";
+import { allOf, oneByOne } from "../one-by-one";
 import type { CheckoutWish, Tx } from "../tx";
 import type { RegularOrder, Turn } from "./book";
 import { coffeeOf, letGo, planNext, skipTurn } from "./plan";
@@ -26,9 +27,6 @@ export interface RegularDeps {
   readonly secrets: Pick<Secrets, "fingerprint">;
   readonly settlePayment: SettlePayment;
 }
-
-/** The payment company was silent when orders closed. After so long the roast is planned, and we skip this one. */
-const LATEST_CHARGE_MINUTES = 120;
 
 export interface Ask {
   readonly regularId: string;
@@ -244,13 +242,9 @@ export function makeRegularTurns(deps: RegularDeps) {
     });
   }
 
-  /** One of these after the other. One that fails does not hold up the others. */
-  async function each(ids: readonly string[], work: (id: string) => Promise<unknown>, wrong: unknown[]) {
-    for (const id of ids) await work(id).catch((error: unknown) => wrong.push(error));
-  }
   const inTx =
     (work: (tx: Tx, r: RegularOrder, now: Date) => Promise<unknown>) =>
-    (id: string): Promise<unknown> =>
+    (id: string): Promise<void> =>
       unit.run(SYSTEM, async (tx) => {
         const r = await tx.regulars.get(id);
         if (r) await work(tx, r, clock.now());
@@ -258,10 +252,8 @@ export function makeRegularTurns(deps: RegularDeps) {
 
   /** Before a roast closes, so that the shop's list is whole. Also asked by itself every minute. */
   async function chargeDue(): Promise<void> {
-    const wrong: unknown[] = [];
     const { charge: due } = await unit.run(SYSTEM, (tx) => tx.regulars.due(clock.now()));
-    await each(due, charge, wrong);
-    if (wrong.length > 0) throw wrong[0];
+    await oneByOne(due, charge);
   }
 
   return {
@@ -270,31 +262,31 @@ export function makeRegularTurns(deps: RegularDeps) {
     chargeDue,
     /** Every ten minutes: which roast is the next one, and pauses that end. */
     async plan(): Promise<void> {
-      const wrong: unknown[] = [];
       const due = await unit.run(SYSTEM, (tx) => tx.regulars.due(clock.now()));
-      await each(due.goOn, inTx(goOnWhenDue), wrong);
-      await each(due.plan, inTx(planNext), wrong);
-      if (wrong.length > 0) throw wrong[0];
+      await allOf(
+        () => oneByOne(due.goOn, inTx(goOnWhenDue)),
+        () => oneByOne(due.plan, inTx(planNext)),
+      );
     },
     /** Every minute: those whose card did not work until orders closed, and those of tomorrow. */
     async tell(): Promise<void> {
-      const wrong: unknown[] = [];
       const due = await unit.run(SYSTEM, (tx) => tx.regulars.due(clock.now()));
-      await each(
-        due.over,
-        inTx(async (tx, r, now) => {
-          const turn = await tx.regulars.openTurn(r.id);
-          if (turn?.status === "card_failed" && turn.chargeAt && turn.chargeAt <= now)
-            await noCard(tx, r, turn, now);
-        }),
-        wrong,
+      const withoutCard = inTx(async (tx, r, now) => {
+        const turn = await tx.regulars.openTurn(r.id);
+        if (turn?.status === "card_failed" && turn.chargeAt && turn.chargeAt <= now)
+          await noCard(tx, r, turn, now);
+      });
+      await allOf(
+        () => oneByOne(due.over, withoutCard),
+        () => oneByOne(due.tell, tell),
       );
-      await each(due.tell, tell, wrong);
-      if (wrong.length > 0) throw wrong[0];
     },
     /** The bank lets money go that nobody wants any more. */
     async letGo(paymentId: string): Promise<void> {
-      if ((await payments.giveUp(paymentId)) === "was_paid") await settlePayment(paymentId);
+      const is = await payments.giveUp(paymentId);
+      if (is === "was_paid") await settlePayment(paymentId);
+      // The queue asks again.
+      if (is === "working") throw new HelperSilent("Stripe");
     },
   };
 }

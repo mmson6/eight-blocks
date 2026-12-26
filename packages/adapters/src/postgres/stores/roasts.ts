@@ -52,13 +52,28 @@ export function roastStore(trx: Scoped, now: () => Date): Roasts {
         return r ? record(r) : null;
       }),
 
-    toClose: (at) =>
+    toClose: (at, waitsFrom) =>
       asSystem(trx, async () => {
         const rows = await trx
           .selectFrom("roast")
           .select("id")
           .where("status", "=", "open")
           .where("cutoff_at", "<=", at)
+          .where(({ or, not, exists, eb, selectFrom }) =>
+            or([
+              eb("cutoff_at", "<", waitsFrom),
+              not(
+                exists(
+                  selectFrom("subscription_turn as t")
+                    .innerJoin("subscription as s", "s.id", "t.subscription_id")
+                    .select("t.id")
+                    .whereRef("t.roast_id", "=", "roast.id")
+                    .where("t.status", "=", "set_aside")
+                    .where("s.status", "=", "active"),
+                ),
+              ),
+            ]),
+          )
           .orderBy("cutoff_at")
           .limit(200)
           .execute();

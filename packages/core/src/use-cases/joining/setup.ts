@@ -19,6 +19,7 @@ import { atLocal, localTime } from "../../shared/local-time";
 import { addDays, daysBetween, type PlainDate, weekday } from "../../shared/plain-date";
 import { NotFound, Refused } from "../../shared/refused";
 import { SYSTEM } from "../../shared/who";
+import { oneByOne } from "../one-by-one";
 import type { Member } from "../orders/shop";
 import { asPerson, throwAway } from "../shop/coffees";
 import type { Tx } from "../tx";
@@ -448,16 +449,15 @@ export const makeOpenShops =
   async (): Promise<number> => {
     const at = clock.now();
     const due = await unit.run(SYSTEM, (tx) => tx.setups.toOpen(at));
-    let opened = 0;
-    for (const id of due) {
-      await unit.run(SYSTEM, async (tx) => {
+    return oneByOne(due, (id) =>
+      unit.run(SYSTEM, async (tx) => {
         const s = await tx.setups.get(id);
         const on = localTime(at, s.timeZone).day;
         const missing = await whatIsMissing(tx, s, on);
         if (missing.length > 0) {
           await tx.setups.sendBack(id, missing.join(","), at);
           await tx.outbox.add({ kind: "email", email: "not_open_yet", about: { roasteryId: id } });
-          return;
+          return 0;
         }
         const offer = await offerFor(tx, s);
         const last = lastDayOf(offer, on);
@@ -468,16 +468,14 @@ export const makeOpenShops =
         });
         await tx.outbox.add({ kind: "email", email: "shop_is_open", about: { roasteryId: id } });
         await tx.outbox.add({ kind: "email", email: "tell_who_asked", about: { roasteryId: id } });
-        opened += 1;
-      });
-    }
-    return opened;
+        return 1;
+      }),
+    );
   };
 
 /** Days before the end of a license on which we write (Web 5.26). */
 const LICENSE_WARNINGS = [30, 7] as const;
 
-/** Every night, for every shop that sells: may it go on? (`mayTakeOrders`) */
 /** What stops new orders of this shop today. null: nothing. */
 export function holdsNow(s: SetupRecord, today: PlainDate): Exclude<HeldBecause, "us"> | null {
   const license = licenseOf(s.papers);
@@ -496,13 +494,13 @@ export function holdsNow(s: SetupRecord, today: PlainDate): Exclude<HeldBecause,
   return answer === "yes" ? null : answer;
 }
 
+/** Every night, for every shop that sells: may it go on? (`mayTakeOrders`) */
 export const makeAskWhoMaySell =
   ({ unit, clock }: SetupDeps) =>
   async (): Promise<number> => {
     const shops = await unit.run(SYSTEM, (tx) => tx.setups.selling());
-    let changed = 0;
-    for (const id of shops) {
-      changed += await unit.run(SYSTEM, async (tx) => {
+    return oneByOne(shops, (id) =>
+      unit.run(SYSTEM, async (tx) => {
         const at = clock.now();
         const s = await tx.setups.get(id);
         const today = localTime(at, s.timeZone).day;
@@ -516,9 +514,8 @@ export const makeAskWhoMaySell =
           await tx.outbox.add({ kind: "email", email: "orders_held", about: { roasteryId: id, because } });
         }
         return 1;
-      });
-    }
-    return changed;
+      }),
+    );
   };
 
 async function warnBefore(tx: Tx, s: SetupRecord, today: PlainDate): Promise<void> {
@@ -557,9 +554,8 @@ export const makeAskDetails =
   async (): Promise<number> => {
     const at = clock.now();
     const shops = await unit.run(SYSTEM, (tx) => tx.setups.selling());
-    let asked = 0;
-    for (const id of shops) {
-      asked += await unit.run(SYSTEM, async (tx) => {
+    return oneByOne(shops, (id) =>
+      unit.run(SYSTEM, async (tx) => {
         const s = await tx.setups.get(id);
         const { day, minutes } = localTime(at, s.timeZone);
         const month = day.slice(5, 7);
@@ -575,9 +571,8 @@ export const makeAskDetails =
           about: { roasteryId: id, year: String(year), round: "1" },
         });
         return 1;
-      });
-    }
-    return asked;
+      }),
+    );
   };
 
 /** "Yes, all of it is right." With their name on it. */

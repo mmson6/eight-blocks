@@ -10,6 +10,8 @@ import {
   weekday,
 } from "../../shared/plain-date";
 import type { Who } from "../../shared/who";
+import { oneByOne } from "../one-by-one";
+import type { Tx } from "../tx";
 import type { StartedShop } from "./desk";
 import { learnLosses } from "./green-coffee";
 import { type NumbersDeps, type OpenNumbers, openNumbers } from "./open";
@@ -32,29 +34,19 @@ const KEEP_FILES_DAYS = 30;
 
 export function makeNumbersJobs({ unit, clock }: NumbersDeps) {
   const shops = () => unit.run(JOB, (tx) => tx.numbers.started());
-  /** One shop after the other, each in its own transaction, so one broken shop does not stop the rest. */
-  const each = async (
+  /** `isTime`: asked in the same transaction, before the books of the shop are opened. */
+  const each = (
     list: readonly StartedShop[],
     work: (at: OpenNumbers, shop: StartedShop) => Promise<void>,
-  ): Promise<number> => {
-    const failed: unknown[] = [];
-    let done = 0;
-    for (const shop of list) {
-      try {
-        await unit.run(JOB, async (tx) => work(await openNumbers(tx, shop.id, clock.now()), shop));
-        done++;
-      } catch (error) {
-        failed.push(error);
-      }
-    }
-    if (failed.length > 0) {
-      throw new AggregateError(
-        failed,
-        `The numbers of ${failed.length} of ${list.length} shops could not be counted`,
-      );
-    }
-    return done;
-  };
+    isTime: (tx: Tx, shop: StartedShop) => Promise<boolean> = async () => true,
+  ): Promise<number> =>
+    oneByOne(list, (shop) =>
+      unit.run(JOB, async (tx) => {
+        if (!(await isTime(tx, shop))) return 0;
+        await work(await openNumbers(tx, shop.id, clock.now()), shop);
+        return 1;
+      }),
+    );
   const lastWeekOf = (today: PlainDate): PlainDate => addDays(mondayOf(today), -7);
 
   return {
@@ -115,14 +107,10 @@ export function makeNumbersJobs({ unit, clock }: NumbersDeps) {
     /** Once a day: green to order, a tax date, a day on which the bank gets low, and what the batches say. */
     days: async (): Promise<number> => {
       const now = clock.now();
-      const due: StartedShop[] = [];
-      for (const s of await shops()) {
-        const local = localTime(now, s.timeZone);
-        if (local.minutes < DAY_AT) continue;
-        const isFirst = await unit.run(JOB, (tx) => tx.once(`numbers day ${s.id} ${local.day}`));
-        if (isFirst) due.push(s);
-      }
-      return each(due, async (at, shop) => {
+      const due = (await shops()).filter((s) => localTime(now, s.timeZone).minutes >= DAY_AT);
+      const firstToday = (tx: Tx, s: StartedShop) =>
+        tx.once(`numbers day ${s.id} ${localTime(now, s.timeZone).day}`);
+      const lookAt = async (at: OpenNumbers, shop: StartedShop): Promise<void> => {
         const { tx, book, desk, today } = at;
 
         for (const o of at.orders()) {
@@ -186,7 +174,8 @@ export function makeNumbersJobs({ unit, clock }: NumbersDeps) {
             );
           }
         }
-      });
+      };
+      return each(due, lookAt, firstToday);
     },
 
     /** Files that were sent and never brought in: their lines hold amounts. And what has reached its last day. */

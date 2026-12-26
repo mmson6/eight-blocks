@@ -3,6 +3,7 @@ import { NOTICE_DAYS } from "../../pricing/fee-change";
 import { atLocal, localTime } from "../../shared/local-time";
 import { addDays, addMonths, daysBetween, type PlainDate, plainDate, weekday } from "../../shared/plain-date";
 import { SYSTEM } from "../../shared/who";
+import { oneByOne } from "../one-by-one";
 import { MAIL_HEALTH_DAYS, tooManyCameBack } from "./came-back";
 import { onceADay, type TellingDeps } from "./once-a-day";
 
@@ -60,24 +61,22 @@ export function makeTellOrdersOfTheDay({ unit, clock }: TellingDeps) {
   return async (): Promise<number> => {
     const now = clock.now();
     const shops = await unit.run(SYSTEM, (tx) => tx.shopNews.wantDaily());
-    let sent = 0;
-    for (const { shopId, timeZone } of shops) {
+    return oneByOne(shops, async ({ shopId, timeZone }) => {
       const { day, minutes } = localTime(now, timeZone);
-      if (minutes < DAILY_AT || minutes >= DAILY_UNTIL) continue;
-      await unit.run(SYSTEM, async (tx) => {
-        if (!(await tx.once(`orders_of_the_day:${shopId}:${day}`))) return;
+      if (minutes < DAILY_AT || minutes >= DAILY_UNTIL) return 0;
+      return unit.run(SYSTEM, async (tx) => {
+        if (!(await tx.once(`orders_of_the_day:${shopId}:${day}`))) return 0;
         const until = atLocal(day, DAILY_AT, timeZone);
         const from = atLocal(addDays(day, -1), DAILY_AT, timeZone);
-        if (!(await tx.shopNews.hadOrders(shopId, from, until))) return;
+        if (!(await tx.shopNews.hadOrders(shopId, from, until))) return 0;
         await tx.outbox.add({
           kind: "email",
           email: "orders_of_the_day",
           about: { roasteryId: shopId, from: from.toISOString(), until: until.toISOString() },
         });
-        sent += 1;
+        return 1;
       });
-    }
-    return sent;
+    });
   };
 }
 
