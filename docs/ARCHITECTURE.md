@@ -164,7 +164,7 @@ the numbers (closed to hb_system)
   the review         weekly_review ──< review_step, month_note
 ```
 
-### Added while building (migrations 0009 to 0051)
+### Added while building (migrations 0009 to 0052)
 
 | Migration | What it brought |
 | --- | --- |
@@ -193,6 +193,7 @@ the numbers (closed to hb_system)
 | 0049 part of a new bag | `refund.new_bag_id`: whose bags the money is for, when they came in place of others. `refund.look` 0: its new bag did not come. So a new order with two coffees can be given back in two parts, and never more than its own bags |
 | 0050 somebody is really forgotten | A customer goes out of `order_event` when they leave, and no address stays in `message_sent`. Somebody of a shop always stands in `order_event` |
 | 0051 a bag is settled once | `order_item.instead_of_id` and `money_back_bags`: what its customer has got for each bag, another one or money. `batch_stop_order.choice` “settled”: they had it before the roast was stopped |
+| 0052 a day without its roast | `roast.off_because`: why a planned roast does not happen. The plan of a shop fills a day again that was only closed for a while, and never one that the shop called off or moved |
 
 **What was promised on the day of the order stays.** `orders.city_rules` keeps how long a bag is held, when a box is late, until when a problem can be reported and how long a shop has to answer. If the city changes a number, the next order has it.
 

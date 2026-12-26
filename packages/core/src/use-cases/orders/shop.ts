@@ -131,6 +131,7 @@ export const makeMoveRoast =
       const times = timesOn(roast, to.on, shop);
       // There may be a roast on that day already. Then the bags go into that one.
       const there = await tx.roasts.on(m.shopId, to.on);
+      if (there?.status === "roasted") throw new Refused("invalid_request", { field: "on", why: "roasted" });
       const target =
         there ??
         (await tx.roasts.move(roast.id, {
@@ -157,11 +158,8 @@ export const makeMoveRoast =
         // Some coffees of it are roasted, and only the rest went into the other one (Web 7.17).
         const some =
           (await tx.orders.ofRoast(roastId, ["roasted", "ready", "shipped", "fulfilled"])).length > 0;
-        await tx.roasts.set(roast.id, {
-          status: some ? "roasted" : "cancelled",
-          roastedAt: some ? now : null,
-          roastedBy: some ? m.userId : null,
-        });
+        if (some) await tx.roasts.set(roast.id, { status: "roasted", roastedAt: now, roastedBy: m.userId });
+        else await tx.roasts.callOff(roast.id, "moved");
       }
       return { orders: orders.length };
     });
@@ -275,7 +273,7 @@ export const makeCancelRoast =
         asked += 1;
       }
       if (o.productIds === null) {
-        await tx.roasts.set(roast.id, { status: "cancelled", roastedAt: null, roastedBy: null });
+        await tx.roasts.callOff(roast.id, "called_off");
       }
       return { orders: asked };
     });

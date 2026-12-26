@@ -672,17 +672,21 @@ export interface Roasts {
   /** Locks it. */
   get(id: string): Promise<RoastRecord>;
   shopOf(id: string): Promise<MenuShop>;
+  /** The one on this day, also when it is done. Not one that is off. */
   on(roasteryId: string, day: PlainDate): Promise<RoastRecord | null>;
   /** Not those where a regular order still has to be paid, unless its orders closed before `waitsFrom`. */
   toClose(now: Date, waitsFrom: Date): Promise<string[]>;
   set(
     id: string,
     change: {
-      readonly status: RoastRecord["status"];
+      readonly status: Exclude<RoastRecord["status"], "cancelled">;
       readonly roastedAt: Date | null;
       readonly roastedBy: string | null;
     },
   ): Promise<void>;
+  /** It does not happen, and its day stays empty. "moved": its bags are in another one. */
+  callOff(id: string, because: "called_off" | "moved"): Promise<void>;
+  /** The day it leaves stays empty, too: the plan of the shop does not put another one there. */
   move(
     id: string,
     to: {

@@ -71,7 +71,12 @@ export function MoveForm({
         router.push(paths.shop(shop, `roasts/${to.on}`));
         router.refresh();
       },
-      (error) => (error.code === "changed_meanwhile" ? "This roast is done or moved already." : null),
+      (error) =>
+        error.code === "changed_meanwhile"
+          ? "This roast is done or moved already."
+          : error.details.why === "roasted"
+            ? "The roast of that day is done. Please pick another day."
+            : null,
     );
   };
   const cancel = () =>

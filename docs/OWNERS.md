@@ -189,6 +189,8 @@ Once a night we read the public product list, if the owner switched it on. Diffe
 - A change counts from the next open roast. A roast that already has orders keeps its times.
 - **Moving a whole roast** writes to everybody in it. Each person can take a full refund instead. Saying nothing means yes, but only once: whoever was moved before gets the money back unless they say yes. For orders by internet that is the law (FLOWS.md, part 1). The page says how many that would be (8.19).
 - **Cancelling a whole roast** is “cannot make it” for each order in it: the next roast, another coffee, or the money. Saying nothing means the money.
+- **The day it leaves stays empty** (`roast.off_because`). The plan says “every Tuesday”, and each night the next four weeks are filled up from it. A Tuesday whose roast was called off or moved is not filled again, only by hand: “Add a roast”, or the roast moves back. A Tuesday that was only closed for some days, or in a plan that changed, has its roast again as soon as the plan has that day. An empty roast is made anew when the hours change. One that was moved keeps its times.
+- Nothing moves into a roast that is done.
 - A coffee whose last roast day is taken away leaves the shop and says why on its page.
 
 ### When nobody presses the button

@@ -245,7 +245,7 @@ Made by `pnpm --filter @hereabouts/adapters schema` from `db/migrations`. Do not
 
 **review_step**: **id**= uuid, roastery_id →roastery, week_start date, kind order_green/sales_tax/income_tax/tax_rate/license/page_date/cash_tight/renewal/season/batch_loss/problem_pattern/quiet_regulars/raise_price/menu_order/two_pound/coffee_set/bill_jumped/make_it_exact, about= text, due_on? date, detail jsonb, worth_cents? int4, answer? done/not_now/gone, answered_at? timestamptz, show_again_on? date
 
-**roast**: **id**= uuid, roastery_id →roastery, roast_on date, cutoff_at timestamptz, pickup_from timestamptz, max_bags? int4, status= open/closed/roasted/cancelled, moved_from? date, roasted_at? timestamptz, roasted_by? text, created_at= timestamptz, roast_schedule_id? →roast_schedule, boxes_leave_at? timestamptz, is_extra= bool, move_reason? repair/illness/green_late/other, move_note? text
+**roast**: **id**= uuid, roastery_id →roastery, roast_on date, cutoff_at timestamptz, pickup_from timestamptz, max_bags? int4, status= open/closed/roasted/cancelled, moved_from? date, roasted_at? timestamptz, roasted_by? text, created_at= timestamptz, roast_schedule_id? →roast_schedule, boxes_leave_at? timestamptz, is_extra= bool, move_reason? repair/illness/green_late/other, move_note? text, off_because? called_off/moved/not_planned
 
 **roast_batch**: **id**= uuid, roastery_id →roastery, product_id →product, roast_id? →roast, batch_number= int2, roasted_at timestamptz, green_lb numeric, roasted_lb numeric, comes_from= typed/file, external_id? text, note? text, weighed_by text, created_at= timestamptz
 

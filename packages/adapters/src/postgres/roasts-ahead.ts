@@ -53,7 +53,21 @@ export async function openRoastsAhead(trx: Scoped, now: Date, roasteryId: string
         max_bags: d.maxBags,
       })),
     )
-    .onConflict((c) => c.columns(["roastery_id", "roast_on"]).doNothing())
+    // One that was not in the plan for a while is there again. One that the shop called off or moved is not.
+    .onConflict((c) =>
+      c
+        .columns(["roastery_id", "roast_on"])
+        .doUpdateSet((e) => ({
+          status: "open",
+          off_because: null,
+          roast_schedule_id: e.ref("excluded.roast_schedule_id"),
+          cutoff_at: e.ref("excluded.cutoff_at"),
+          pickup_from: e.ref("excluded.pickup_from"),
+          boxes_leave_at: e.ref("excluded.boxes_leave_at"),
+          max_bags: e.ref("excluded.max_bags"),
+        }))
+        .where("roast.off_because", "=", "not_planned"),
+    )
     .executeTakeFirst();
   return Number(made.numInsertedOrUpdatedRows ?? 0);
 }

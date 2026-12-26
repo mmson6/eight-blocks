@@ -2,6 +2,7 @@ import {
   addDaysOff,
   addExtraRoast,
   addOwnCustomers,
+  cancelOrder,
   chooseLinkName,
   deleteDaysOff,
   getLinks,
@@ -15,6 +16,7 @@ import {
   listShopCoffees,
   lookAtDaysOff,
   lookAtMove,
+  markRoasted,
   moveRoast,
   saveMachine,
   savePageOfShop,
@@ -261,6 +263,72 @@ describe.skipIf(!adminUrl)("days, place and page of a shop", () => {
     await ana.call(deleteDaysOff, { params: { shop, id: off.id } });
     expect(await daysFor("house-espresso")).toContain("2027-04-22");
     expect((await ana.ask(deleteDaysOff, { params: { shop, id: off.id } })).status).toBe(404);
+  });
+
+  it("somebody cancels, and then the hours change: the roast is still there", async () => {
+    const dana = await stage.customer();
+    const { number } = await stage.given.order({ email: dana.email, lines: [{ coffee: GUJI }] });
+    await dana.browser.call(cancelOrder, { params: { number } });
+    expect(await daysFor("ethiopia-guji-hambela")).toContain("2027-04-20");
+    const ana = await team("ana");
+    const place = await ana.call(getPlace, { params });
+    await ana.call(savePlace, {
+      params,
+      body: { hours: place.hours, note: "Ring the bell.", freeFromCents: null },
+    });
+    expect(await daysFor("ethiopia-guji-hambela")).toContain("2027-04-20");
+    // The same with a break that is taken back.
+    const off = await ana.call(addDaysOff, {
+      params,
+      body: { from: "2027-04-19", until: "2027-04-21", reason: null },
+    });
+    expect(await daysFor("ethiopia-guji-hambela")).not.toContain("2027-04-20");
+    await ana.call(deleteDaysOff, { params: { shop, id: off.id } });
+    expect(await daysFor("ethiopia-guji-hambela")).toContain("2027-04-20");
+  });
+
+  it("a roast that has moved does not come back on its old day, and a day can take another one again", async () => {
+    const ana = await team("ana");
+    const idOn = async (on: string) => (await ana.call(getRoast, { params: { shop, on } })).id;
+    const move = (id: string, on: string) =>
+      ana.ask(moveRoast, { params: { shop, id }, body: { on, reason: "repair" } });
+    const GUJI_ON = () => daysFor("ethiopia-guji-hambela");
+    // The Tuesday in twelve days goes to the Wednesday after it. Nobody has ordered in it yet.
+    const id = await idOn("2027-04-27");
+    expect((await move(id, "2027-04-28")).status).toBe(200);
+    expect(await GUJI_ON()).toEqual(expect.not.arrayContaining(["2027-04-27"]));
+    expect(await GUJI_ON()).toContain("2027-04-28");
+    // Every night the calendar is filled up, and new hours make empty roasts anew.
+    await stage.given.clock({ days: 1 });
+    const place = await ana.call(getPlace, { params });
+    await ana.call(savePlace, {
+      params,
+      body: { hours: place.hours, note: "Ring twice.", freeFromCents: null },
+    });
+    expect(await GUJI_ON()).toEqual(expect.not.arrayContaining(["2027-04-27"]));
+    expect(await GUJI_ON()).toContain("2027-04-28");
+    // The part is there earlier: back to Tuesday, and from there to Thursday, where another one roasts.
+    expect((await move(id, "2027-04-27")).status).toBe(200);
+    expect(await GUJI_ON()).toContain("2027-04-27");
+    expect(await GUJI_ON()).toEqual(expect.not.arrayContaining(["2027-04-28"]));
+    expect((await move(id, "2027-04-28")).status).toBe(200);
+    expect(await GUJI_ON()).toContain("2027-04-28");
+  });
+
+  it("nothing can move into a roast that is done", async () => {
+    await buy("Dana Kim");
+    const ana = await team("ana");
+    const { id } = await ana.call(getRoast, { params: { shop, on: "2027-04-22" } });
+    await stage.given.clock({ to: "2027-04-20T16:00:00Z" });
+    const today = await ana.call(getRoast, { params: { shop, on: "2027-04-20" } });
+    await ana.call(markRoasted, { params: { shop, id: today.id }, body: { products: null } });
+    const no = await ana.ask(moveRoast, {
+      params: { shop, id },
+      body: { on: "2027-04-20", reason: "repair" },
+    });
+    expect(no).toMatchObject({ status: 400, details: { field: "on", why: "roasted" } });
+    const look = await ana.call(lookAtMove, { params: { shop, id }, query: {} });
+    expect(look.days).not.toContain("2027-04-20");
   });
 
   it("new hours count at once, and pickup starts on a day on which somebody is there", async () => {

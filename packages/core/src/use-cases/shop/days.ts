@@ -27,6 +27,8 @@ export interface PlannedRoast {
   readonly pickupFrom: Date;
   readonly boxesLeaveAt: Date;
   readonly isExtra: boolean;
+  /** Not on the day that the plan of the shop had for it. */
+  readonly hasMoved: boolean;
   readonly orders: number;
   readonly bags: number;
   readonly boxes: number;
@@ -82,10 +84,12 @@ async function shopAt(tx: Tx, id: string): Promise<MenuShop> {
   return shop;
 }
 
-/** Empty roasts are made anew with the times of now. Extra ones have times of their own. */
+/** Empty roasts are made anew with the times of now. Extra ones have times of their own, and those that have moved, too. */
 async function again(tx: Tx, shop: MenuShop, now: Date): Promise<void> {
   const today = localTime(now, shop.timeZone).day;
-  const empty = (await tx.days.planned(shop.id, today)).filter((r) => r.orders === 0 && !r.isExtra);
+  const empty = (await tx.days.planned(shop.id, today)).filter(
+    (r) => r.orders === 0 && !r.isExtra && !r.hasMoved,
+  );
   await tx.days.drop(empty.map((r) => r.id));
   await tx.days.openAhead(shop.id);
 }
@@ -229,6 +233,8 @@ export const makeLookAtMove =
       const off = new Set(shop.daysOff);
       const near = Array.from({ length: 7 }, (_, i) => addDays(roast.on > today ? roast.on : today, i));
       const others = planned.filter((r) => r.on > roast.on).map((r) => r.on);
+      // What was roasted this morning takes no more bags.
+      if ((await tx.roasts.on(m.shopId, today))?.status === "roasted") off.add(today);
       const days = [...new Set([...others.slice(0, 3), ...near])]
         .filter((d) => d !== roast.on && d >= today && !off.has(d))
         .sort()

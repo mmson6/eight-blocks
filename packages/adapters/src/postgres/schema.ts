@@ -1776,6 +1776,7 @@ export interface RoastTable {
   is_extra: Generated<boolean>;
   move_reason: "repair" | "illness" | "green_late" | "other" | null;
   move_note: string | null;
+  off_because: "called_off" | "moved" | "not_planned" | null;
 }
 
 export interface RoastBatchTable {

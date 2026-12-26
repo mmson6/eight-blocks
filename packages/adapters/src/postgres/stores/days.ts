@@ -91,6 +91,7 @@ export function loadPlanned(trx: Scoped, shopId: string, from: string): Promise<
         pickupFrom: r.pickup_from,
         boxesLeaveAt: r.boxes_leave_at ?? r.pickup_from,
         isExtra: r.is_extra,
+        hasMoved: r.moved_from !== null,
         orders: Number(o?.orders ?? 0),
         bags: Number(o?.bags ?? 0),
         boxes: Number(o?.boxes ?? 0),
@@ -181,7 +182,7 @@ export function dayStore(trx: Scoped, who: Who, now: () => Date): Days {
         if (stays.size > 0) {
           await trx
             .updateTable("roast")
-            .set({ status: "cancelled" })
+            .set({ status: "cancelled", off_because: "not_planned" })
             .where(
               "id",
               "in",
@@ -221,6 +222,7 @@ export function dayStore(trx: Scoped, who: Who, now: () => Date): Days {
                 max_bags: r.maxBags,
                 is_extra: true,
                 status: "open",
+                off_because: null,
               })
               .where("roast.status", "=", "cancelled"),
           )

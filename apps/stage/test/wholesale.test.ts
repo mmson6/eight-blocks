@@ -797,7 +797,7 @@ describe.skipIf(!adminUrl)("businesses that buy coffee", () => {
       const sam = await office();
       const number = (await order(sam, { [HOUSE]: 1 })).orders[0]?.number ?? "";
       await stage.world.run(sql`
-        update roast r set status = 'cancelled' from roastery s
+        update roast r set status = 'cancelled', off_because = 'called_off' from roastery s
         where s.id = r.roastery_id and s.slug = 'blue-door' and r.roast_on = '2027-04-22'`);
       await stage.given.clock({ minutes: 11 });
       expect(await look(sam, number)).toMatchObject({ roastOn: "2027-04-29", goesOutOn: "2027-04-30" });

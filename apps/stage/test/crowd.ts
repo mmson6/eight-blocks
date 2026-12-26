@@ -148,7 +148,7 @@ export async function gather(stage: StageForTest, seed: number, count: number) {
 
   const people: Person[] = [];
   for (let n = 0; n < count; n++) {
-    const name = `Person ${n}`;
+    const name = `Quimby ${n}`;
     const isGuest = n % 4 === 3;
     const { email, browser } = isGuest
       ? { email: `guest${n}@example.com`, browser: stage.browser() }
