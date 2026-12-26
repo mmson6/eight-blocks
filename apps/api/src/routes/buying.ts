@@ -73,10 +73,12 @@ const wishes = (
     quantity: number;
     from: "shelf" | "roast";
     saw: { priceCents: number; day: string | null } | null;
+    notBefore?: string | null | undefined;
   }[],
 ): CheckoutWish["lines"] =>
-  lines.map((l) => ({
+  lines.map(({ notBefore, ...l }) => ({
     ...l,
+    ...(notBefore ? { notBefore: plainDate(notBefore) } : {}),
     saw: l.saw && { priceCents: l.saw.priceCents, day: l.saw.day === null ? null : plainDate(l.saw.day) },
   }));
 
@@ -109,6 +111,7 @@ export function buyingRoutes(open: Open, app: App) {
       usePoints: body.usePoints,
       everyWeeks: body.everyWeeks ?? null,
       invitedBy: invitedBy(request),
+      gift: body.gift ? { to: body.gift.to, note: body.gift.note, ask: body.gift.askEmail } : null,
       insteadOf: body.insteadOf && mine.includes(body.insteadOf) ? body.insteadOf : null,
     });
     // This browser may see and pay this checkout, also without an account.
@@ -165,6 +168,7 @@ export function buyingRoutes(open: Open, app: App) {
       hasAccount: me !== null,
       totalCents: c.totalCents,
       regular: c.regular,
+      gift: c.gift,
       friend: c.friend && { from: w.firstName(c.friend.name), points: c.friend.points },
       orders: c.orders.map((o) => ({
         ...o,

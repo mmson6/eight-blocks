@@ -5,13 +5,15 @@ import * as w from "@hereabouts/words";
 export function standOf(
   o: Pick<
     WorkLine,
-    "status" | "get" | "roastOn" | "label" | "cameBack" | "asks" | "stopped" | "isNewBag" | "isTest"
+    "status" | "get" | "roastOn" | "label" | "cameBack" | "asks" | "stopped" | "isNewBag" | "isTest" | "gift"
   >,
   today: string,
 ): { readonly words: string; readonly tone?: "look" | "good" | "bad" } {
   if (o.stopped) return { words: "Do not hand it over", tone: "bad" };
   if (o.cameBack) return { words: "The box came back", tone: "look" };
   if (o.asks) return { words: "Waits for their answer", tone: "look" };
+  if (o.gift === "waits" && o.status === "placed")
+    return { words: "A gift without an address", tone: "look" };
   switch (o.status) {
     case "placed":
     case "scheduled":

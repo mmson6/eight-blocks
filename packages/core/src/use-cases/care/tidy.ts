@@ -43,6 +43,8 @@ export const KEEP_DAYS = {
   invitations: 90 * DAY,
   /** Of a page that nobody got: the name and the address. */
   claims: 90 * DAY,
+  /** Where a gift went, once it is there. The state and the ZIP stay, because of the tax. */
+  gift_addresses: 90 * DAY,
 } as const;
 export type Tidied = keyof typeof KEEP_DAYS;
 

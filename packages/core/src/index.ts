@@ -34,6 +34,7 @@ export * from "./directory/shop-news";
 export * from "./orders/arrival";
 export * from "./orders/bag";
 export * from "./orders/choices";
+export * from "./orders/gift";
 export * from "./orders/hold";
 export * from "./orders/mail-holidays";
 export { type OrderPlan, type Overdue, overdue } from "./orders/overdue";
@@ -181,6 +182,19 @@ export * from "./use-cases/orders/boxes";
 export * from "./use-cases/orders/choose";
 export * from "./use-cases/orders/clock";
 export * from "./use-cases/orders/customer";
+export { GIFT_ROASTS, type GiftDay, makeGiftDays } from "./use-cases/orders/gift-days";
+export {
+  addressForGiver,
+  type GiftAnswer,
+  type GiftOfOrder,
+  type Gifts,
+  type GiftWish,
+  giftOpenUntil,
+  giftWord,
+  makeGifts,
+  nameForShop,
+  readGiftWord,
+} from "./use-cases/orders/gifts";
 export { coffeesIn } from "./use-cases/orders/in-a-set";
 export * from "./use-cases/orders/money-back";
 export * from "./use-cases/orders/more";

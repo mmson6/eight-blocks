@@ -52,6 +52,8 @@ export const JOBS: readonly JobSpec[] = [
   { name: "late_boxes", next: everyMinutes(60), run: (app) => app.askAboutLateBoxes() },
   { name: "reports_that_wait", next: everyMinutes(60), run: (app) => app.closeQuietReports() },
   // Ten minutes after "Hand over", when nobody can undo it any more.
+  // Nobody said where a gift goes: after fourteen days the giver has the money back.
+  { name: "gifts_unanswered", next: everyMinutes(10), run: (app) => app.gifts.giveUp() },
   { name: "points_arrive", next: everyMinutes(1), run: (app) => app.pointsJobs.arrive() },
   { name: "points_end", next: dailyAt(16, 10), run: (app) => app.pointsJobs.end() },
   { name: "pauses", next: everyMinutes(10), run: (app) => app.pauses() },

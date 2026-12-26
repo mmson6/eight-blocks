@@ -12,9 +12,10 @@ import { localTime } from "../shared/local-time";
 import { cents } from "../shared/money";
 import { Refused } from "../shared/refused";
 import { SYSTEM } from "../shared/who";
-import { addressKey, learnFrom } from "./account/learn";
+import { addressKey, doorOf, learnFrom } from "./account/learn";
 import { closeOne } from "./close-checkout";
 import { addressOf, type MenuCoffee } from "./menu";
+import { beginGift, type GiftWish, readGift } from "./orders/gifts";
 import { keepInvite } from "./points/invites";
 import { type HistoryAt, type PricedBag, type PricedOrder, priceBag, type ShopWish } from "./price-bag";
 import { beginRegular } from "./regular/begin";
@@ -61,6 +62,17 @@ export async function price(
   seen: Looked,
   turn?: { readonly menu: readonly MenuCoffee[] },
 ): Promise<PricedBag> {
+  return priceBag(wish.lines, wish.shops, await pricesFor(tx, now, wish, seen, turn));
+}
+
+/** What a price is made of. One look is enough to price the same coffees on several days. */
+export async function pricesFor(
+  tx: Tx,
+  now: Date,
+  wish: { readonly lines: CheckoutWish["lines"] },
+  seen: Looked,
+  turn?: { readonly menu: readonly MenuCoffee[] },
+): Promise<Parameters<typeof priceBag>[2]> {
   const menu = turn?.menu ?? (await tx.shopping.menu(wish.lines.map((l) => l.variantId)));
   const shops = [...new Map(menu.map((c) => [c.shop.id, c.shop])).values()];
   const shopIds = shops.map((s) => s.id);
@@ -75,7 +87,7 @@ export async function price(
   const market = shops[0]?.market;
   const { userId } = seen.person;
   const cardRate = market ? await tx.shopping.cardRate(market.id) : { rateBps: 0, fixed: cents(0) };
-  return priceBag(wish.lines, wish.shops, {
+  return {
     now,
     menu,
     history: (id) => historyAt(known.get(id), seen.cameFrom[id] !== undefined),
@@ -90,7 +102,7 @@ export async function price(
       use: userId !== null && seen.usePoints === true,
       policy: await tx.points.policy(now),
     },
-  });
+  };
 }
 
 /** Who brought them is decided once. Until then a shop's own link or code in this browser counts. */
@@ -131,6 +143,8 @@ export interface StartCheckoutInput extends LookAtBagInput {
   readonly everyWeeks?: EveryWeeks | null;
   /** The word of a friend's link that was opened in this browser. */
   readonly invitedBy?: string | null;
+  /** For somebody else (Web 12.9). With an address, or with the email of the friend who says it. */
+  readonly gift?: GiftWish | null;
   /** The customer went back and started again: the first checkout is closed. */
   readonly insteadOf: string | null;
 }
@@ -170,28 +184,35 @@ export function makeStartCheckout({
       if (lines.length !== 1 || lines[0]?.from !== "roast")
         throw new Refused("invalid_request", { field: "lines" });
     }
+    const gift = input.gift ? readGift(input.gift, address) : null;
+    if (gift && (everyWeeks || lines.length !== 1 || lines[0]?.from !== "roast"))
+      throw new Refused("invalid_request", { field: "lines" });
 
     const first = await unit.run(SYSTEM, (tx) => price(tx, now, { lines, shops }, { person, cameFrom }));
     refuseWhatCannotBeBought(first);
     const boxes = first.orders.filter((o) => o.get === "shipping");
+    if (gift && boxes.length !== first.orders.length)
+      throw new Refused("does_not_ship_there", { region: address?.region.toUpperCase() ?? null });
     let postage: Record<string, number> = {};
-    if (boxes.length > 0) {
+    // Whoever asks the friend pays the postage that stands on the page. It is never more than that later.
+    if (boxes.length > 0 && !gift?.ask) {
       if (!address) throw new Refused("invalid_request", { field: "address" });
       await refuseBadAddress(labels, address, boxes);
       postage = await askForPostage(labels, address, boxes);
     }
 
-    const addressHash = address ? addressKey(secrets, address) : null;
+    const addressHash = doorOf(secrets, { address, gift });
     const wish: CheckoutWish = {
       lines,
       shops,
       name,
-      // The next boxes go there, too.
-      address: address && everyWeeks ? { ...address, keep: true } : address,
+      // The next boxes of a regular order go there, too. The door of a friend is not one of ours to keep.
+      address: address && (everyWeeks || gift) ? { ...address, keep: everyWeeks !== null } : address,
       cameFrom,
       postage,
       usePoints,
       ...(input.invitedBy ? { invitedBy: input.invitedBy } : {}),
+      ...(gift ? { gift } : {}),
     };
     return unit.run(SYSTEM, async (tx) => {
       if (await tx.shopping.isOff("take_orders")) throw new Refused("closed_for_a_moment");
@@ -347,7 +368,7 @@ export function makePay({ unit, clock, payments, secrets, settlePayment }: PayDe
       await tx.shopping.lockRoasts(drafts.flatMap((o) => (o.roastId ? [o.roastId] : [])));
       const { wish } = checkout;
       if (wish.usePoints && checkout.person.userId) await tx.points.lock(checkout.person.userId);
-      const addressHash = wish.address ? addressKey(secrets, wish.address) : null;
+      const addressHash = doorOf(secrets, wish);
       const seen = { ...checkout, ...wish, addressHash, card: card.fingerprint, without: checkoutId };
       let bag = await price(tx, now, wish, seen);
       const changed = whatChanged(drafts, bag, total);
@@ -479,6 +500,7 @@ export function makeSettlePayment({ unit, clock, secrets, payments }: SettleDeps
       const turn = await tx.regulars.turnOf(checkoutId);
       if (turn && first) await tx.regulars.saveTurn(turn.turnId, { status: "charged", orderId: first.id });
       for (const order of orders) await place(tx, order, paymentId, now);
+      if (first) await beginGift(tx, first, checkout, now);
       await tx.checkouts.rememberWhoBrought(checkoutId, now);
       await tx.checkouts.setStatus(checkoutId, "paid", now);
       await learnFrom(tx, secrets, checkout, now);

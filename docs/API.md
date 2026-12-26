@@ -95,7 +95,9 @@ Every other answer has the shape `{ error: { code, message } }`. The codes stand
 | `/me/devices, /me/shelf, /me/brews` | App only: push, shelf, brew timer |  | 1.13, 6.1, 6.3, 6.6, 6.7, 6.8, 6.13, 6.15 |
 | `GET /me/notes` | Every coffee somebody has had, with what they think of it. Answers go to `POST /orders/{number}/again` | 12.8 | 6.16, 6.17 |
 | `GET /me/invite`<br>`GET /invites/{word}`, `POST /invites/{word}/open` | Their own link and what came of it. The link of a friend, and that this browser came through it | 12.10 | 8.9, 1.4 |
-| `/me/gifts, /gifts/{token} (v1.2)` | A gift: the giver types the address, or the friend does on a page of their own | 12.9, 12.12 | 8.10, 8.11 |
+| `GET /gift-days` | The next three roasts that a gift can be in (v1.2). The gift itself is a checkout with `gift` | 12.9 | 8.10, 8.11 |
+| `GET, PUT /gifts/{token}` | The page of whoever gets it: who sends it, and where it goes. No price. The token is signed and stands only in the newest letter (v1.2) | 12.12 |  |
+| `POST /orders/{number}/gift` | The letter to the friend once more, maybe to another email (v1.2) | 3.1 |  |
 
 ## Claiming a page: `/v1/roaster`
 
@@ -136,9 +138,10 @@ Every other answer has the shape `{ error: { code, message } }`. The codes stand
 | `GET /today` | One call for the morning screen, asked again every 15 seconds. Starts with what is late, and with the reason if new orders are paused | 7.1, 7.23 |  |
 | `GET /roasts/{id}`<br>`POST /roasts/{id}/done, /undo, /move, /cancel`<br>`/extra-lines` | The roast plan. Moving a roast writes to everyone in it. The buttons in the email “Did you roast today?” (5.79) open these pages | 7.3, 7.4, 7.17, 7.5, 8.19, 7.6 |  |
 | `GET /roasts/{id}/stickers, /orders/{number}/sticker` | One for each bag, with name and grind, or a single one | 7.21, 7.8 |  |
+| `GET /cards` | The cards for the boxes of gifts: of one order, or of all that have not left yet (v1.2) | 7.8, 7.12 |  |
 | `GET /orders`<br>`POST /orders/{number}/ready, /hand-over, /undo` | Works without a signal: taps wait in the browser and carry their own time | 7.7, 7.8, 7.10, 7.11, 7.18 |  |
 | `POST /orders/{number}/cannot-make, /message` | Tell the customer, through us | 7.9, 7.14 |  |
-| `POST /labels, /labels/{id}/cancel, /pickup-by-usps`<br>`GET /labels/{id}` | Shipping: print (with the weight, if the shop corrected it), cancel, let USPS collect, print again. The card of a gift comes out of the printer after its label (1.2) | 7.12, 7.19, 7.20 |  |
+| `POST /labels, /labels/{id}/cancel, /pickup-by-usps`<br>`GET /labels/{id}` | Shipping: print (with the weight, if the shop corrected it), cancel, let USPS collect, print again. | 7.12, 7.19, 7.20 |  |
 | `GET /problems, /problems/{id}, /quality`<br>`POST /problems` | All problems, the pattern, and one from their own counter | 14.1, 7.13, 14.5, 14.6 |  |
 | `POST /questions/{id}/answer` | “We mixed them up”, “it is still here”, “it was them, I remember”. 24 hours | 14.2 |  |
 | `POST /orders/{number}/from-shelf` | A new bag for one that went wrong: there is a good one on the shelf, so it goes out today | 7.13 |  |

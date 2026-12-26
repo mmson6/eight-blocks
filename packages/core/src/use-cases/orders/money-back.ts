@@ -21,7 +21,9 @@ export type RefundReason =
   | "batch_stopped"
   | "charged_twice"
   | "discount"
-  | "became_pickup";
+  | "became_pickup"
+  /** Nobody said where a gift goes. */
+  | "gift_unanswered";
 
 export interface MoneyBack {
   readonly order: OrderRecord;

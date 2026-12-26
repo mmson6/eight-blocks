@@ -70,7 +70,7 @@ async function bagsSince(trx: Scoped, userId: string, since: Date) {
     left join taste_answer a on a.order_item_id = i.id
     left join lateral (select sum(b.bags) as bags from problem_report b
                        where b.order_item_id = i.id and b.status = 'approved' and b.reason <> 'not_my_taste') bad on true
-    where o.user_id = ${userId} and o.status = 'fulfilled' and not o.is_test and o.fulfilled_at >= ${since}
+    where o.user_id = ${userId} and o.status = 'fulfilled' and not o.is_test and not o.is_gift and o.fulfilled_at >= ${since}
       and i.quantity > coalesce(bad.bags, 0)
     order by o.fulfilled_at desc, i.id
     limit 60`.execute(trx);
@@ -115,6 +115,7 @@ export async function atHome(trx: Scoped, userId: string, now: Date) {
     .select("id")
     .where("user_id", "=", userId)
     .where("is_test", "=", false)
+    .where("is_gift", "=", false)
     .where("status", "in", ["placed", "scheduled", "roasted", "ready", "shipped"])
     .limit(1)
     .executeTakeFirst();
@@ -176,6 +177,7 @@ export const readNotes = (
           left join lateral (select sum(b.bags) as bags from problem_report b
                              where b.order_item_id = i.id and b.status = 'approved' and b.reason <> 'not_my_taste') bad on true
           where o.user_id = ${userId} and o.status in ('fulfilled', 'refunded') and o.fulfilled_at is not null and not o.is_test
+            and not o.is_gift
             and i.quantity > coalesce(bad.bags, 0)
         )
         select h.product_id, h.number, h.item, h.name, r.id as shop_id, r.name as shop, r.slug as shop_slug, r.timezone,

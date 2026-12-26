@@ -33,9 +33,31 @@ export const directionsTo = (shop: {
   readonly town: string | null;
 }): string => w.directions([shop.name, shop.street, shop.town].filter(Boolean).join(", "));
 
+/** The first name of whoever gets it. */
+export const friendOf = (gift: { readonly to: string }): string => w.firstName(gift.to) || "your friend";
+
+/** A gift, and nobody has said where it goes (docs/FLOWS.md, situation 38). */
+function waitsForFriend(o: Order, gift: NonNullable<Order["gift"]>): Star {
+  const them = friendOf(gift);
+  const { asked } = gift;
+  const roast = o.roastOn ? w.day(o.roastOn, o.today) : "the next roast";
+  const until = asked
+    ? ` Without an answer by ${w.day(on(o, asked.giveUpAt), o.today)} you get your money back.`
+    : "";
+  return {
+    state: `A gift for ${them}`,
+    title: `We asked ${them} where it goes`,
+    day: o.roastOn,
+    text: asked
+      ? `With an answer by ${w.dayAndTime(asked.answerBy, zoneOf(o), o.today)} it goes in the roast of ${roast}. Otherwise it waits for the next one.${until}`
+      : "",
+  };
+}
+
 export function starOf(o: Order): Star {
   const { today } = o;
   const shop = w.shortShop(o.shop.name);
+  if (o.gift?.waits && o.status === "placed") return waitsForFriend(o, o.gift);
   switch (o.status) {
     case "draft":
       return { state: "Not paid", title: "This order was not paid", day: null, text: "" };
@@ -148,7 +170,7 @@ export function starOf(o: Order): Star {
           state: "Delivered",
           title: `Delivered ${when}, ${at(o, o.gotItAt)}`,
           day,
-          text: `${o.box?.news ? `${dot(o.box.news)}` : ""}${bestLine(o)}`.trim(),
+          text: `${o.box?.news ? `${dot(o.box.news)}` : ""}${o.gift ? "" : bestLine(o)}`.trim(),
         };
       }
       return {
@@ -246,6 +268,17 @@ export function stepsOf(o: Order): readonly Step[] {
   const steps: Step[] = [{ name: "Ordered", detail: day(on(o, o.placedAt)), state: "done" }];
 
   if (o.status === "cancelled" || o.status === "refunded") return steps;
+  if (o.gift?.waits)
+    return [
+      ...steps,
+      {
+        name: `${friendOf(o.gift)} says where`,
+        detail: o.gift.asked ? `By ${moment(o.gift.asked.answerBy)}` : "",
+        state: "next",
+      },
+      { name: "Roasts", detail: o.roastOn ? day(o.roastOn) : "", state: "later" },
+      { name: "Arrives", detail: "We email you", state: "later" },
+    ];
 
   const roasted = o.roastedOn !== null || !["placed", "scheduled"].includes(o.status);
   if (o.roastOn ?? o.roastedOn) {
@@ -313,6 +346,7 @@ export interface Pill {
 /** One order in the list (Web 3.7). */
 export function pillOf(o: OrderBrief): Pill {
   if (o.asks) return { text: "Please choose", tone: "look" };
+  if (o.giftWaits && o.giftFor) return { text: `Waits for ${friendOf({ to: o.giftFor })}`, tone: "look" };
   switch (o.status) {
     case "ready":
       return { text: "Ready for pickup", tone: "on" };

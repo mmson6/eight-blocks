@@ -58,6 +58,8 @@ export const makeBuyItAgain =
       if (!item) throw new Refused("invalid_request", { field: "item" });
       if (order.isTest || order.status !== "fulfilled")
         throw new Refused("too_late", { status: order.status });
+      // Somebody else drank it.
+      if (order.gift) throw new Refused("not_yours", { why: "gift" });
       await tx.orders.tasteAnswer({
         order,
         item,

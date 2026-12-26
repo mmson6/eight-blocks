@@ -11,6 +11,7 @@ import type { MenuShop } from "../menu";
 import { opensNext } from "../price-bag";
 import type { OrderRecord, Tx } from "../tx";
 import { applyChoice } from "./choose";
+import { giftWaits } from "./gifts";
 import { may } from "./may";
 import { isComingBack } from "./moving";
 
@@ -38,6 +39,10 @@ export const makeCloseRoasts =
         for (const order of orders) {
           // Bags of two roasts in one order: it closes with the later one.
           if (order.roastId !== id || (order.changeUntil && order.changeUntil > now)) continue;
+          if (order.waitsForAddress) {
+            await giftWaits(tx, order, now);
+            continue;
+          }
           await tx.orders.step(order, {
             to: may(order, "close_roast", "clock", now),
             event: "scheduled",

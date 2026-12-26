@@ -25,6 +25,8 @@ export const BagWish = z.object({
   from: z.enum(["shelf", "roast"]),
   /** What stood on the page when it went into the bag. */
   saw: z.object({ priceCents: Cents, day: Day.nullable() }).nullable(),
+  /** Not before this roast day: a gift may wait (12.9). */
+  notBefore: Day.nullish(),
 });
 export type BagWish = z.infer<typeof BagWish>;
 
@@ -157,6 +159,15 @@ export const AddressInput = z.object({
 });
 export type AddressInput = z.infer<typeof AddressInput>;
 
+/** For somebody else (12.9). Either the giver types the address, or we ask the friend. */
+export const GiftInput = z.object({
+  to: z.string().trim().min(1).max(100),
+  /** On a card in the box. */
+  note: z.string().trim().max(200).nullable().default(null),
+  /** Null: the address of the checkout is the friend's. */
+  askEmail: z.email().max(200).nullable().default(null),
+});
+
 export const startCheckout = endpoint({
   id: "startCheckout",
   method: "POST",
@@ -179,6 +190,8 @@ export const startCheckout = endpoint({
     usePoints: z.boolean().default(false),
     /** "Send it regularly" (12.6): one coffee from a roast, and this is the first of many. Needs an account. */
     everyWeeks: EveryWeeks.nullish(),
+    /** Coffee for somebody else (12.9): one coffee from a roast, in a box with a card. */
+    gift: GiftInput.nullish(),
     /** An earlier checkout of this browser that this one replaces. */
     insteadOf: z.uuid().nullish(),
   }),
@@ -251,6 +264,8 @@ export const Checkout = z.object({
   regular: RegularBehind.nullable(),
   /** They came through the link of a friend, and this first payment counts (12.10). */
   friend: z.object({ from: z.string(), points: z.number() }).nullable(),
+  /** For somebody else (12.9). `waits`: they say where it goes. */
+  gift: z.object({ to: z.string(), waits: z.boolean() }).nullable(),
   orders: z.array(CheckoutOrder),
   totalCents: Cents,
 });

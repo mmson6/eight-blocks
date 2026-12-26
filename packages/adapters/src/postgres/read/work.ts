@@ -13,6 +13,7 @@ import {
   localTime,
   type MenuCoffee,
   NotFound,
+  nameForShop,
   nextRoastOf,
   type OrderAction,
   type OrderRecord,
@@ -212,6 +213,8 @@ export function makeWorkPages({ database, clock, secrets }: WorkPageDeps) {
         .innerJoin("product_variant as v", "v.id", "i.product_variant_id")
         .select(["v.product_id", "i.order_id", "i.quantity", "i.grams", "i.roasted_on", "i.made_of"])
         .where("i.roast_id", "=", roastId)
+        // Nobody knows yet whether this bag is in it.
+        .where("o.waits_for_address", "=", false)
         .where("o.status", "in", [
           "placed",
           "scheduled",
@@ -302,6 +305,7 @@ export function makeWorkPages({ database, clock, secrets }: WorkPageDeps) {
         .select((e) => e.fn.count<number>("o.id").distinct().as("n"))
         .where("i.roast_id", "=", r.id)
         .where("o.is_test", "=", false)
+        .where("o.waits_for_address", "=", false)
         .where("o.status", "not in", ["draft", "cancelled", "refunded"])
         .executeTakeFirstOrThrow(),
     );
@@ -561,6 +565,7 @@ export function makeWorkPages({ database, clock, secrets }: WorkPageDeps) {
               .select("o.id")
               .where("o.roastery_id", "=", at.shopId)
               .where("o.status", "not in", ["draft", "cancelled", "refunded"])
+              .where("o.waits_for_address", "=", false)
               .where("o.is_test", "=", false)
               .where((e) =>
                 e.exists(
@@ -594,6 +599,7 @@ export function makeWorkPages({ database, clock, secrets }: WorkPageDeps) {
         const undoUntil = r.roasted_at ? new Date(r.roasted_at.getTime() + UNDO_MINUTES * 60_000) : null;
         const later = around.filter((x) => x.roast_on > r.roast_on);
         const regular = await asSystem(trx, () => regularBagsIn(trx, r.id));
+        const gifts = await asSystem(trx, () => giftBagsIn(trx, r.id));
         const planned = new Set(brief.plan.map((c) => c.id));
         const others = await asSystem(trx, () => loadMenu(trx, now, { roasteryIds: [at.shopId] }));
         return {
@@ -629,6 +635,7 @@ export function makeWorkPages({ database, clock, secrets }: WorkPageDeps) {
           next: later[0]?.roast_on ?? null,
           movedBefore: Number(movedBefore.n),
           regular,
+          gifts,
         };
       }),
 
@@ -642,6 +649,7 @@ export function makeWorkPages({ database, clock, secrets }: WorkPageDeps) {
           .selectFrom("orders as o")
           .select("o.id")
           .where("o.roastery_id", "=", at.shopId)
+          .where("o.waits_for_address", "=", false)
           .where("o.status", "not in", ["draft", "cancelled", "refunded"]);
         if (wish.order) query = query.where("o.number", "=", wish.order);
         else {
@@ -708,6 +716,51 @@ export function makeWorkPages({ database, clock, secrets }: WorkPageDeps) {
         });
       }),
 
+    /** The cards for the boxes of gifts. Not of one that waits for an address: somebody may still say no. */
+    giftCards: (at: At, number: string | null) =>
+      read(at, async (trx, now) => {
+        const shop = await asSystem(trx, () => shopOf(trx, now, at.shopId));
+        let query = trx
+          .selectFrom("orders as o")
+          .select("o.id")
+          .where("o.roastery_id", "=", at.shopId)
+          .where("o.is_gift", "=", true)
+          .where("o.waits_for_address", "=", false);
+        query = number
+          ? query.where("o.number", "=", number).where("o.status", "!=", "draft")
+          : query.where("o.status", "in", ["placed", "scheduled", "roasted"]);
+        const orders = await loadOrders(
+          trx,
+          now,
+          (await query.orderBy("o.roast_date").orderBy("o.placed_at").execute()).map((r) => r.id),
+        );
+        const menu = await asSystem(trx, () =>
+          loadMenu(trx, now, {
+            productIds: [...new Set(orders.flatMap((o) => o.items.map((i) => i.productId)))],
+            everything: true,
+          }),
+        );
+        return {
+          shop,
+          today: localTime(now, shop.timeZone).day,
+          cards: orders.flatMap((order) => {
+            const [item] = order.items;
+            if (!order.gift || !item) return [];
+            const day = item.roastedOn ?? order.roastOn;
+            const coffee = menu.find((c) => c.id === item.productId);
+            return [
+              {
+                order,
+                gift: order.gift,
+                item,
+                roastedOn: day,
+                best: coffee && day ? bestDays(coffee, day) : null,
+              },
+            ];
+          }),
+        };
+      }),
+
     orders: (
       at: At,
       o: {
@@ -721,14 +774,16 @@ export function makeWorkPages({ database, clock, secrets }: WorkPageDeps) {
         const today = localTime(now, shop.timeZone).day;
         const open = await trx
           .selectFrom("orders")
-          .select(["id", "number", "status", "fulfillment", "roast_date", "pickup_name", "ship_to"])
+          .select(["id", "number", "status", "fulfillment", "roast_date", "waits_for_address"])
           .where("roastery_id", "=", at.shopId)
           .where("status", "in", [...OPEN])
           .orderBy("roast_date")
           .orderBy("placed_at")
           .execute();
         const next = open.map((x) => x.roast_date).find((d) => d !== null && d > today) ?? null;
-        const waitsForRoast = (x: (typeof open)[number]) => ["placed", "scheduled"].includes(x.status);
+        // A gift without an address may move to another roast.
+        const waitsForRoast = (x: (typeof open)[number]) =>
+          ["placed", "scheduled"].includes(x.status) && !x.waits_for_address;
         const kinds = {
           open,
           today: open.filter((x) => waitsForRoast(x) && x.roast_date === today),
@@ -749,6 +804,17 @@ export function makeWorkPages({ database, clock, secrets }: WorkPageDeps) {
         let more = false;
         if (o.q || o.show === "done") {
           const words = `%${(o.q ?? "").replace(/[%_\\]/g, "\\$&")}%`;
+          // A gift that waits for an address stands on the lists with the name of whoever gets it.
+          const forThem = await asSystem(trx, () =>
+            trx
+              .selectFrom("gift as g")
+              .innerJoin("orders as x", "x.id", "g.order_id")
+              .select("x.id")
+              .where("x.roastery_id", "=", at.shopId)
+              .where("x.waits_for_address", "=", true)
+              .where("g.to_name", "ilike", words)
+              .execute(),
+          );
           let query = trx
             .selectFrom("orders")
             .select(["id", "number"])
@@ -762,6 +828,15 @@ export function makeWorkPages({ database, clock, secrets }: WorkPageDeps) {
                   e("number", "ilike", words),
                   e("pickup_name", "ilike", words),
                   e(sql<string>`ship_to ->> 'recipient'`, "ilike", words),
+                  ...(forThem.length > 0
+                    ? [
+                        e(
+                          "id",
+                          "in",
+                          forThem.map((g) => g.id),
+                        ),
+                      ]
+                    : []),
                 ]),
               )
             : query.where("status", "in", ["shipped", "fulfilled", "expired", "cancelled", "refunded"]);
@@ -891,10 +966,26 @@ const bagsIn = (trx: Scoped, roastId: string): Promise<number> =>
       .select((e) => e.fn.coalesce(e.fn.sum<number>("i.quantity"), e.lit(0)).as("n"))
       .where("i.roast_id", "=", roastId)
       .where("o.is_test", "=", false)
+      .where("o.waits_for_address", "=", false)
       .where("o.status", "not in", ["draft", "cancelled", "refunded"])
       .executeTakeFirstOrThrow();
     return Number(r.n);
   });
+
+/** Gifts that wait for an address. Their place in the roast is kept, and nobody roasts for them yet. */
+async function giftBagsIn(trx: Scoped, roastId: string): Promise<{ name: string; bags: number }[]> {
+  const rows = await trx
+    .selectFrom("order_item as i")
+    .innerJoin("orders as o", "o.id", "i.order_id")
+    .select((e) => ["i.name_snapshot as name", e.fn.sum<number>("i.quantity").as("bags")])
+    .where("i.roast_id", "=", roastId)
+    .where("o.waits_for_address", "=", true)
+    .where("o.status", "=", "placed")
+    .groupBy("i.name_snapshot")
+    .orderBy("i.name_snapshot")
+    .execute();
+  return rows.map((r) => ({ name: r.name, bags: Number(r.bags) }));
+}
 
 const lastTest = async (trx: Scoped, shopId: string): Promise<string | null> => {
   const o = await trx
@@ -962,14 +1053,7 @@ async function orderOnPage(trx: Scoped, at: At, line: LineOnPage, now: Date, clo
     .selectFrom("orders as o")
     .innerJoin("roastery as r", "r.id", "o.roastery_id")
     .leftJoin("orders as first", "first.id", "o.replaces_order_id")
-    .select([
-      "o.fulfilled_at",
-      "o.fee_bps",
-      "r.pickup_proof",
-      "first.number as first_number",
-      "o.pickup_name",
-      "o.ship_to",
-    ])
+    .select(["o.fulfilled_at", "o.fee_bps", "r.pickup_proof", "first.number as first_number"])
     .where("o.id", "=", order.id)
     .executeTakeFirstOrThrow();
   const events = await trx
@@ -1047,6 +1131,8 @@ async function orderOnPage(trx: Scoped, at: At, line: LineOnPage, now: Date, clo
     .select("id")
     .where("order_id", "=", order.id)
     .where("bounced_at", "is not", null)
+    // The letter to a friend is not the one to the customer.
+    .where("template", "not like", "gift_%")
     .limit(1)
     .executeTakeFirst();
 
@@ -1079,7 +1165,7 @@ async function orderOnPage(trx: Scoped, at: At, line: LineOnPage, now: Date, clo
     ...line,
     today,
     now,
-    name: row.pickup_name ?? (row.ship_to as { recipient?: string } | null)?.recipient ?? "",
+    name: nameForShop(order),
     can,
     needsCode: row.pickup_proof === "code",
     emailFails: bounced !== undefined,
@@ -1152,7 +1238,7 @@ async function orderOnPage(trx: Scoped, at: At, line: LineOnPage, now: Date, clo
     replaces: row.first_number,
     newBags: newBags.map((n) => n.number),
     sameName: shelf
-      .filter((s) => firstOf(s.pickup_name) === firstOf(row.pickup_name) && firstOf(s.pickup_name) !== "")
+      .filter((s) => firstOf(s.pickup_name) === firstOf(order.pickupName) && firstOf(s.pickup_name) !== "")
       .map((s) => s.pickup_name ?? ""),
     postage: postageShown(order),
   };

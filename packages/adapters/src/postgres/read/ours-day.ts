@@ -531,7 +531,8 @@ export function makeOursDayPages({ database, clock, secrets }: OursPageDeps) {
                   .filter(Boolean)
                   .join(", ")
               : null,
-            name: o.pickupName ?? ship?.recipient ?? "",
+            // A gift stands here with the name of whoever gets the box. Who paid it is the customer beside it.
+            name: o.gift?.to || o.pickupName || ship?.recipient || "",
             reports: reports
               .filter((r) => r.order_id === o.id)
               .map((r) => ({ id: r.id, kind: r.reason, status: r.status })),
@@ -628,7 +629,7 @@ export function makeOursDayPages({ database, clock, secrets }: OursPageDeps) {
           orders,
           customer: {
             id: c.user_id ?? `guest-${c.id}`,
-            name: c.user_name || orders[0]?.name || "",
+            name: c.user_name || orders[0]?.order.pickupName || orders[0]?.name || "",
             email: email || null,
             hasAccount: c.user_id !== null,
             ...about,

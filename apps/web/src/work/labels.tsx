@@ -37,6 +37,32 @@ const whoPays = (b: BoxToShip): string =>
       ? "We pay it"
       : `${w.usd(b.cents)}, yours`;
 
+/** Somebody else opens these boxes (Web 12.9). */
+const GiftBoxes = ({
+  shop,
+  count,
+  of,
+}: {
+  readonly shop: string;
+  readonly count: number;
+  readonly of: number;
+}) => (
+  <Note
+    title={
+      of === 1
+        ? "This box is a gift"
+        : count === 1
+          ? "One of these is a gift"
+          : `${w.sentence(w.numberWord(count))} of these are gifts`
+    }
+  >
+    <span>
+      A card goes in the box, and nothing with a price.{" "}
+      <Inline to={paths.shop(shop, "cards")}>Print {count === 1 ? "the card" : "the cards"}</Inline>
+    </span>
+  </Note>
+);
+
 /** Boxes that go out today, with the weight we worked out (Web 7.12). */
 export function LabelsPage({
   shop,
@@ -57,6 +83,7 @@ export function LabelsPage({
   const [test, setTest] = useState(false);
   const { busy, wrong, setWrong, run } = useCall();
   const chosen = open.filter((b) => !left.includes(b.number));
+  const gifts = open.filter((b) => b.isGift).length;
   const ounces = (b: BoxToShip): string => weights[b.number] ?? String(b.ounces);
   const sum = chosen.filter((b) => b.paidBy === "customer").reduce((n, b) => n + b.cents, 0);
 
@@ -120,6 +147,7 @@ export function LabelsPage({
   return (
     <>
       <Stack gap={24}>
+        {gifts > 0 ? <GiftBoxes shop={shop} count={gifts} of={open.length} /> : null}
         <Table
           caption="Boxes without a label"
           columns={[
@@ -132,7 +160,7 @@ export function LabelsPage({
           ]}
           rows={open.map((b) => {
             const town = `${b.name}, ${b.town}`;
-            const bag = `${b.coffees}${b.cameBack ? ", goes out again" : ""}`;
+            const bag = `${b.coffees}${b.isGift ? ", a gift" : ""}${b.cameBack ? ", goes out again" : ""}`;
             return {
               key: b.number,
               cells: [tick(b), town, bag, weigh(b), "USPS Ground Advantage", whoPays(b)],

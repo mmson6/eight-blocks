@@ -10,6 +10,19 @@ export const addressKey = (secrets: Pick<Secrets, "fingerprint">, a: AddressType
       .join("|"),
   );
 
+/**
+ * By which address a customer is known. The door of a friend says nothing about who lives there: when they order themselves, it is
+ * their first order. Two gifts to one door know each other, so nobody is new every time.
+ */
+export const doorOf = (
+  secrets: Pick<Secrets, "fingerprint">,
+  { address, gift }: { readonly address: AddressTyped | null; readonly gift?: unknown },
+): string | null => {
+  if (!address) return null;
+  const home = addressKey(secrets, address);
+  return gift ? secrets.fingerprint(`gift|${home}`) : home;
+};
+
 /** What an account learns from a paid bag, so nobody has to type it twice: their name, their roasters, an address. */
 export async function learnFrom(
   tx: Tx,

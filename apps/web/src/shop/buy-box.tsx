@@ -144,6 +144,15 @@ export function BuyBox({
             </button>
           </Muted>
         ) : null}
+        {coffee.shippingCents !== null && pick.size?.fromRoast ? (
+          <Muted as="p">
+            For somebody else?{" "}
+            <Inline to={paths.gift({ variant: pick.size.variantId, quantity: String(pick.quantity) })}>
+              Send it as a gift
+            </Inline>
+            , with your note and without a price.
+          </Muted>
+        ) : null}
         {small.length > 0 ? <Muted as="p">{small.join(" ")}</Muted> : null}
       </Stack>
     </div>

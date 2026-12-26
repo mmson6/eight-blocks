@@ -174,6 +174,8 @@ export const makeBoxNews =
         if (!order.isTest) await tx.orders.release(order.id, news.at);
         await tx.choices.close(order.id, "outdated", now);
         await mail("shipped");
+        // Their friend has told us where it goes, so they hear it as well. A surprise stays one.
+        if (order.gift?.answeredBy === "friend") await mail("gift_shipped");
       };
 
       switch (news.kind) {

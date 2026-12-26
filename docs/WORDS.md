@@ -180,3 +180,21 @@ The page always says why nothing comes, and what brings it back. Only one of the
 | Nobody reported a problem | “Nobody asked” in the row of answers, and the goal is met |
 
 A share is rounded, but never over its goal: 94.96% stays 94.96%, because “95%” would say that the goal is met.
+
+## 15. A gift that waits for its friend (12.9, 12.12, 3.1, 7.8, version 1.2)
+
+| When | It says |
+| --- | --- |
+| Paid, and Min says where it goes | “Thanks, Dana. We wrote to Min.” The order: “We asked Min where it goes. With an answer by Mon, Apr 19, 6:00 pm it goes in the roast of Tue, Apr 20. Otherwise it waits for the next one. Without an answer by Thu, Apr 29 you get your money back.” In the list: “Waits for Min” |
+| Paid, and the giver typed the address | “Thanks, Dana. It is in the next roast. Your card goes in the box, and no price. We write to you when Joon has it, and to nobody else.” |
+| The email to the friend came back | “Our email to Min came back. mni@example.com does not work. Write to another address, or tell us yourself where it goes.” |
+| Three letters today, or eight in all | “It went out several times already. Do you know the address? Then tell us yourself.” |
+| The friend has answered | Friend: “Thanks, Min. We know where it goes. It roasts Tue, Apr 20 and arrives Apr 23 to 24.” Giver, by email: “Min said where your gift goes.” The order says the city |
+| The giver typed the address after all | On the page of the friend: “It is all settled. Dana has told us where it goes. There is nothing to do.” |
+| An older link, or a wrong one | “This link does not work any more. There may be a newer email from us, and only the link in the newest one works.” |
+| The friend lives where the shop does not ship | “Blue Door Roasters ships within Illinois only. Is there a door there that works for you? If not, tell Dana, and they get their money back.” |
+| Nobody answered for 14 days, or no roast is left | Giver: “Min did not answer, so your money is back.” Friend: “This one does not come any more. Nothing was sent, and there is nothing to do. If you wonder why, ask Dana.” |
+| The shop, before the answer | “A gift that waits for an address. Please do not roast for it yet.” On the roast plan: “A gift waits for an address: 1 Ethiopia Guji Hambela. Their place is kept, and they are not in these amounts yet.” |
+| The shop, after it | “A gift from Dana Kim for Min Park. Put the card in the box, and nothing with a price.” |
+| No note was typed | The card says “Coffee for you, Min.” and the name of the giver |
+

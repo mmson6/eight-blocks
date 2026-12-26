@@ -1,6 +1,7 @@
 "use client";
 
 import {
+  askFriendAgain,
   type BagWish,
   cancelOrder,
   type Order,
@@ -30,7 +31,7 @@ import { bagNow, saveBag } from "../bag/use-bag";
 import { askApi } from "../browser/api";
 import { useCall, Wrong } from "../browser/use-call";
 import { paths } from "../paths";
-import { cardOf } from "./order-words";
+import { cardOf, friendOf } from "./order-words";
 
 /** The same coffees go into the bag, and the bag opens. */
 export function BuyAgain({
@@ -294,6 +295,69 @@ export function SendToFriend({ order: o }: { readonly order: Order }) {
               type="email"
               name="friend"
               inputMode="email"
+              value={email}
+              wrong={wrong}
+              onChange={(e) => setEmail(e.target.value)}
+            />
+            <Button type="submit" full busy={busy}>
+              Send
+            </Button>
+          </form>
+        </Sheet>
+      ) : null}
+    </>
+  );
+}
+
+/** The letter to the friend once more, maybe to another address (docs/FLOWS.md, situation 38). */
+export function AskFriend({ order: o, look }: { readonly order: Order; readonly look?: ButtonLook["look"] }) {
+  const router = useRouter();
+  const asked = o.gift?.asked;
+  const [open, setOpen] = useState(false);
+  const [email, setEmail] = useState(asked?.email ?? "");
+  const [sentTo, setSentTo] = useState("");
+  const { busy, wrong, setWrong, run } = useCall();
+  if (!o.gift || !asked) return null;
+  const them = friendOf(o.gift);
+  const send = (event: FormEvent) => {
+    event.preventDefault();
+    const to = email.trim();
+    if (!/^\S+@\S+\.\S+$/.test(to)) return setWrong("Type an email, like name@example.com.");
+    void run(
+      async () => {
+        await askApi(askFriendAgain, { params: { number: o.number }, body: { email: to } });
+        setSentTo(to);
+        setOpen(false);
+        router.refresh();
+      },
+      (error) =>
+        error.code === "too_often"
+          ? "It went out several times already. Do you know the address? Then tell us yourself."
+          : error.code === "too_late"
+            ? `${them} has said where it goes in the meantime.`
+            : null,
+    );
+  };
+  return (
+    <>
+      <Button {...(look ? { look } : {})} onClick={() => setOpen(true)}>
+        Write to {them} again
+      </Button>
+      {sentTo ? (
+        <Text as="p" role="status">
+          We wrote to {sentTo}.
+        </Text>
+      ) : null}
+      {open ? (
+        <Sheet title={`Write to ${them} again`} onClose={() => setOpen(false)}>
+          <form onSubmit={send} noValidate className="stack" style={{ gap: 16 }}>
+            <P>They get a new link. The one in the email before stops working.</P>
+            <Field
+              label="Their email"
+              type="email"
+              name="friend"
+              inputMode="email"
+              autoComplete="off"
               value={email}
               wrong={wrong}
               onChange={(e) => setEmail(e.target.value)}

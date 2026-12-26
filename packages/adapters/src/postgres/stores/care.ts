@@ -287,6 +287,18 @@ export function tidyStore(trx: Scoped): Tidying {
       run(sql`update listing_claim set person_name = null, sent_to = null
               where status in ('rejected', 'expired') and coalesce(decided_at, created_at) < ${before}
                 and (person_name is not null or sent_to is not null)`),
+    gift_addresses: async (before) => {
+      const over = sql`(select o.id from orders o where o.is_gift and coalesce(o.fulfilled_at,
+        case when o.status in ('cancelled', 'refunded', 'expired')
+             then (select max(e.occurred_at) from order_event e where e.order_id = o.id) end) < ${before})`;
+      return run(
+        sql`update gift set to_email = null, asked_at = null, give_up_at = null
+            where to_email is not null and order_id in ${over}`,
+        // The giver still opens the page of this order, so the address keeps its shape.
+        sql`update orders set ship_to = ship_to || '{"recipient": "", "street": "", "unit": null, "city": ""}'::jsonb
+            where ship_to ->> 'street' <> '' and id in ${over}`,
+      );
+    },
   };
 
   return {

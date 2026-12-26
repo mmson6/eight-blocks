@@ -66,6 +66,7 @@ export function Checkout({
   saved,
   keptCards,
   regular,
+  gift,
 }: {
   readonly first: { readonly raw: string; readonly bag: Bag };
   readonly me: { readonly name: string; readonly email: string } | null;
@@ -78,6 +79,13 @@ export function Checkout({
     readonly everyWeeks: EveryWeeks;
     readonly after: readonly string[];
     readonly coffee: string;
+  };
+  /** For somebody else (Web 12.9). With `askEmail` they say where it goes. `form`: where all of it was typed. */
+  readonly gift?: {
+    readonly to: string;
+    readonly note: string | null;
+    readonly askEmail: string | null;
+    readonly form: string;
   };
 }) {
   const router = useRouter();
@@ -99,7 +107,7 @@ export function Checkout({
     wish,
     change,
     bag: checked,
-  } = useCheckedBag(first, me ? null : askedEmail, usePoints, regular !== undefined);
+  } = useCheckedBag(first, me ? null : askedEmail, usePoints, regular !== undefined || gift !== undefined);
   const bag = exact ?? checked ?? first.bag;
   /** The checkout this browser has begun, and what was typed when it began. */
   const begun = useRef<{ readonly id: string; readonly asked: string } | null>(null);
@@ -109,12 +117,17 @@ export function Checkout({
 
   const orders = bag.shops.flatMap((s) => s.orders.map((o) => ({ ...o, shop: s.shop })));
   const boxes = bag.shops.filter((s) => s.get === "shipping");
+  /** Somebody types an address now. The friend who is asked types their own later. */
+  const needsAddress = boxes.length > 0 && !gift?.askEmail;
+  const friend = gift ? w.firstName(gift.to) : "";
   const pickups = bag.shops.filter((s) => s.get === "pickup");
   const bags = bag.lines.reduce((n, l) => n + l.quantity, 0);
   const total = bag.totalCents;
   const back = regular
     ? { change: "Back to the coffee", see: "Back to the coffee", to: regular.coffee }
-    : { change: "Change my bag", see: "See what is left", to: paths.bag };
+    : gift
+      ? { change: "Pick another day", see: "Back to the gift", to: gift.form }
+      : { change: "Change my bag", see: "See what is left", to: paths.bag };
   /** The box goes to one of the addresses they keep. */
   const kept = saved.find((a) => a.id === pick);
 
@@ -137,7 +150,7 @@ export function Checkout({
       missing.email = "Type your email, like name@example.com.";
     if (!name.trim())
       missing.name = pickups.length > 0 ? "Type the name you will give at the counter." : "Type your name.";
-    if (boxes.length > 0 && !kept) Object.assign(missing, missingInAddress(address));
+    if (needsAddress && !kept) Object.assign(missing, missingInAddress(address));
     return missing;
   }
 
@@ -164,14 +177,18 @@ export function Checkout({
       shops: wish.shops.map((s) => ({ ...s })),
       email: me ? null : email.trim(),
       name: name.trim(),
-      address:
-        boxes.length === 0
-          ? null
-          : kept
-            ? { ...asInput(typedOf(kept), kept.recipient), overruled: kept.overruled || over }
-            : { ...asInput(use, name), overruled: over, keep: me !== null && keep },
+      address: !needsAddress
+        ? null
+        : kept
+          ? { ...asInput(typedOf(kept), kept.recipient), overruled: kept.overruled || over }
+          : {
+              ...asInput(use, gift?.to ?? name),
+              overruled: over,
+              keep: me !== null && keep && gift === undefined,
+            },
       usePoints,
       everyWeeks: regular?.everyWeeks ?? null,
+      gift: gift ? { to: gift.to, note: gift.note, askEmail: gift.askEmail } : null,
     };
     const asked = JSON.stringify(body);
     try {
@@ -367,7 +384,13 @@ export function Checkout({
           <Panel>
             <Stack gap={14}>
               <Title>Your order</Title>
-              <OrderLines bag={bag} />
+              <OrderLines bag={bag} waits={gift?.askEmail != null} />
+              {gift ? (
+                <Muted size={14} as="p">
+                  For {gift.to}
+                  {gift.note ? `, with your card: “${gift.note}”` : ", with a card and no price"}
+                </Muted>
+              ) : null}
               <hr className="rule" />
               {totals}
             </Stack>
@@ -389,6 +412,7 @@ export function Checkout({
                 trouble={trouble}
                 bag={bag}
                 back={back}
+                mustShip={gift !== undefined}
                 onUseAddress={() => {
                   setOverruled(true);
                   void press(true);
@@ -432,7 +456,7 @@ export function Checkout({
               <span>{w.usd(total)}, Show</span>
             </summary>
             <Panel>
-              <OrderLines bag={bag} />
+              <OrderLines bag={bag} waits={gift?.askEmail != null} />
             </Panel>
           </details>
           <Stack gap={12} as="section">
@@ -471,19 +495,38 @@ export function Checkout({
               />
             )}
             <Field
-              label={pickups.length > 0 ? "Name for pickup" : "Name"}
+              label={pickups.length > 0 ? "Name for pickup" : gift ? "Your name" : "Name"}
               name="name"
               autoComplete="name"
               value={name}
               wrong={wrong.name}
-              {...(pickups.length > 0 ? { help: "Say this name at the counter." } : {})}
+              {...(pickups.length > 0
+                ? { help: "Say this name at the counter." }
+                : gift
+                  ? { help: `${friend} reads it on the card.` }
+                  : {})}
               onChange={(e) => setName(e.target.value)}
             />
           </Stack>
-          {boxes.length > 0 ? (
+          {gift?.askEmail ? (
             <Stack gap={12} as="section">
-              <Title>Ship to</Title>
-              <Muted size={14}>For your order from {w.list(boxes.map((s) => s.shop.name))}</Muted>
+              <Title>Where it goes</Title>
+              <Text as="p">
+                {friend} says it. We write to {gift.askEmail} once you have paid.
+              </Text>
+              <Muted size={14} as="p">
+                {w.withoutAnswer(friend)}
+              </Muted>
+            </Stack>
+          ) : null}
+          {needsAddress ? (
+            <Stack gap={12} as="section">
+              <Title>{gift ? `Where ${friend} lives` : "Ship to"}</Title>
+              <Muted size={14}>
+                {gift
+                  ? `The box is for ${gift.to}. We do not write to them, and we use the address for this box only.`
+                  : `For your order from ${w.list(boxes.map((s) => s.shop.name))}`}
+              </Muted>
               <AddressPick
                 saved={saved}
                 pick={pick}
@@ -508,7 +551,7 @@ export function Checkout({
                   />
                   {regular ? (
                     <Muted size={14}>We keep this address for the next ones.</Muted>
-                  ) : me ? (
+                  ) : me && !gift ? (
                     <Check checked={keep} onChange={(e) => setKeep(e.target.checked)}>
                       Keep this address for next time
                     </Check>
@@ -592,7 +635,14 @@ function whyMore(before: Bag, now: Bag, knowsTheCard = false): string {
   return "Something in your bag changed.";
 }
 
-function OrderLines({ bag }: { readonly bag: Bag }) {
+function OrderLines({
+  bag,
+  waits = false,
+}: {
+  readonly bag: Bag;
+  /** Nobody knows yet where it goes, so there is a day for the roast and none for the box. */
+  readonly waits?: boolean;
+}) {
   return (
     <ul className="stack" style={{ gap: 10 }}>
       {bag.lines.map((l) => {
@@ -601,15 +651,17 @@ function OrderLines({ bag }: { readonly bag: Bag }) {
         const when =
           !shop || !order
             ? null
-            : order.get === "shipping"
-              ? order.arrives
-                ? `arrives ${w.days(order.arrives.from, order.arrives.until)}`
-                : null
-              : order.pickupFrom
-                ? order.roastOn
-                  ? `pick up from ${w.day(w.dayAt(order.pickupFrom, shop.shop.timeZone), bag.today)}`
-                  : "ready now"
-                : null;
+            : waits && order.roastOn
+              ? `roasts ${w.day(order.roastOn, bag.today)}`
+              : order.get === "shipping"
+                ? order.arrives
+                  ? `arrives ${w.days(order.arrives.from, order.arrives.until)}`
+                  : null
+                : order.pickupFrom
+                  ? order.roastOn
+                    ? `pick up from ${w.day(w.dayAt(order.pickupFrom, shop.shop.timeZone), bag.today)}`
+                    : "ready now"
+                  : null;
         return (
           <li key={`${l.variantId}${l.grind}${l.from}`} className="row" style={{ gap: 12 }}>
             <CoffeePhoto photo={l.photo} name={l.name} className="tiny-photo" />
@@ -675,6 +727,7 @@ function TroubleNote({
   trouble: t,
   bag,
   back,
+  mustShip,
   onUseAddress,
   onTakeSpelling,
   onAddUnit,
@@ -686,6 +739,8 @@ function TroubleNote({
   readonly bag: Bag;
   /** Where the coffee can be picked anew. */
   readonly back: { readonly change: string; readonly see: string; readonly to: string };
+  /** A gift cannot be picked up instead. */
+  readonly mustShip: boolean;
   readonly onUseAddress: () => void;
   readonly onTakeSpelling: (s: Spelled) => void;
   readonly onAddUnit: () => void;
@@ -770,12 +825,12 @@ function TroubleNote({
         </Note>
       );
     case "no_ship": {
-      const pickup = bag.shops.some((s) => s.get === "shipping" && s.offers.includes("pickup"));
+      const pickup = !mustShip && bag.shops.some((s) => s.get === "shipping" && s.offers.includes("pickup"));
       return (
         <Note kind="look" title={`We do not ship to ${w.stateName(t.region)} yet`}>
           <span>
             {t.shipsTo.length > 0 ? `Our roasters ship within ${w.list(t.shipsTo.map(w.stateName))}. ` : ""}
-            You can still pick up at any of them.
+            {mustShip ? "Nothing has been charged." : "You can still pick up at any of them."}
           </span>
           {buttons(second("Change address", onChangeAddress), pickup && second("Pick up instead", onPickup))}
         </Note>

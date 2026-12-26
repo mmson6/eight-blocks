@@ -1,5 +1,6 @@
 import {
   addDays,
+  addressForGiver,
   allowedActions,
   answerBy,
   arrivesAt,
@@ -164,7 +165,7 @@ export function makeOrderPages({ database, clock, secrets }: ReadDeps) {
       .executeTakeFirst();
     const [order] = seen ? await loadOrders(trx, now, [seen.id]) : [];
     if (!order) throw new NotFound("order");
-    return order;
+    return { ...order, shipTo: addressForGiver(order) };
   }
 
   return {
@@ -488,7 +489,10 @@ async function onPage(trx: Scoped, tx: Tx, order: OrderRecord, now: Date): Promi
     .execute();
   const menu = await loadMenu(trx, now, { variantIds: order.items.map((i) => i.variantId) });
 
-  const allowed = allowedActions(order, "customer", now);
+  // Once the friend has said where it goes, only the friend can say it anew.
+  const allowed = allowedActions(order, "customer", now).filter(
+    (a) => a !== "change" || order.gift?.answeredBy !== "friend",
+  );
   const plan = planOf(order, now);
   const answerHours = order.shop.market.shopAnswerHours;
   const late = plan && !order.isTest ? overdue(plan, answerHours, now) : "on_time";
@@ -507,8 +511,12 @@ async function onPage(trx: Scoped, tx: Tx, order: OrderRecord, now: Date): Promi
       : { cents: postage, leavesOn, arrives: leavesOn && (await arrivesAt(tx, order, leavesOn)) };
   const last = back && !open ? await tx.choices.last(id) : null;
   const planned = last?.kind === "returned" ? (planFromOffers(last.offers)?.option ?? null) : null;
+  // Nobody asks the giver how it was.
   const asked =
-    daysAgo(gotItAt, zone, today) >= ASK_AFTER_DAYS && order.status === "fulfilled" && !order.isTest;
+    order.gift === null &&
+    daysAgo(gotItAt, zone, today) >= ASK_AFTER_DAYS &&
+    order.status === "fulfilled" &&
+    !order.isTest;
 
   return {
     order,

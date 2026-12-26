@@ -189,6 +189,13 @@ export function RoastPlanPage({
               {w.list(plan.regular.map((r) => `${r.bags} ${r.name}`))}. They are not in these amounts yet.
             </Muted>
           ) : null}
+          {plan.gifts.length > 0 ? (
+            <Muted as="p">
+              {plan.gifts.reduce((n, g) => n + g.bags, 0) === 1 ? "A gift waits" : "Gifts wait"} for an
+              address: {w.list(plan.gifts.map((g) => `${g.bags} ${g.name}`))}. Their place is kept, and they
+              are not in these amounts yet. Without an answer they move to your next roast.
+            </Muted>
+          ) : null}
           <Row gap={10} wrap>
             {done ? null : <ChangeAmounts shop={work.slug} plan={plan} today={work.today} />}
             <ButtonLink look="second" small to={to("roasts/log")}>

@@ -59,6 +59,16 @@ describe("the bag, looked at again", () => {
     expect(line.take).toMatchObject({ roast: { id: "2027-04-27" } });
   });
 
+  it("a gift waits for the roast that was picked, and never takes an earlier one", () => {
+    const later = guji.roasts[1];
+    const day = later?.roastOn ?? d("2027-04-27");
+    expect(lineNow({ ...wish, saw: null, notBefore: day }, guji, now).take).toEqual({
+      from: "roast",
+      roast: later,
+    });
+    expect(lineNow({ ...wish, saw: null, notBefore: d("2028-01-01") }, guji, now).problem).toBe("sold_out");
+  });
+
   it("no roast left: sold out", () => {
     expect(lineNow(wish, { ...guji, roasts: [] }, now)).toMatchObject({ take: null, problem: "sold_out" });
     expect(lineNow(wish, { ...guji, state: "season_over" }, now)).toMatchObject({ problem: "sold_out" });

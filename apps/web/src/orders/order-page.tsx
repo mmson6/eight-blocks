@@ -24,9 +24,9 @@ import { Totals } from "../bag/totals";
 import { paths } from "../paths";
 import { PlaceMap } from "../shop/map";
 import { CoffeePhoto } from "../shop/picture";
-import { BuyAgain, CancelOrder, ShopIsClosed } from "./act";
+import { AskFriend, BuyAgain, CancelOrder, ShopIsClosed } from "./act";
 import { ChoiceForm, MovedButtons, WaitButtons } from "./choice-form";
-import { directionsTo, type Star, starOf, stepsOf, toCard } from "./order-words";
+import { directionsTo, friendOf, type Star, starOf, stepsOf, toCard } from "./order-words";
 import { nameOf, OrderCrumbs, Top } from "./top";
 
 /** One order (Web 3.1 to 3.4, 3.40 to 3.43). If something waits for an answer, the page is that question. */
@@ -152,6 +152,18 @@ function Buttons({ order: o, cancel }: { readonly order: Order; readonly cancel:
   switch (o.status) {
     case "placed":
     case "scheduled":
+      if (o.gift?.waits)
+        return (
+          <>
+            <AskFriend order={o} look={o.gift.asked?.bounced ? "main" : "second"} />
+            {o.allowed.includes("change") ? (
+              <ButtonLink to={page("change")} look="second">
+                I know the address
+              </ButtonLink>
+            ) : null}
+            <CancelOrder order={o} open={cancel} />
+          </>
+        );
       return (
         <>
           {o.allowed.includes("change") ? (
@@ -209,7 +221,7 @@ function Buttons({ order: o, cancel }: { readonly order: Order; readonly cancel:
           {o.gotItAt ? (
             o.get === "shipping" ? (
               <ButtonLink to={page("problem/missing")} look="second" className="grow-phone">
-                It is not here
+                {o.gift ? `${friendOf(o.gift)} does not have it` : "It is not here"}
               </ButtonLink>
             ) : (
               <ButtonLink to={page("problem/counter", { what: "given_to_someone_else" })} look="second">
@@ -238,7 +250,8 @@ function Notes({ order: o }: { readonly order: Order }) {
   const open = o.problems.filter((p) => !["approved", "closed", "declined"].includes(p.status));
   const stops = o.stops.filter((s) => s.choice === null || s.kind === "safety");
   const newBag = o.newBags.at(-1);
-  if (!o.isTest && !o.replaces && !newBag && open.length === 0 && stops.length === 0) return null;
+  const lost = o.gift?.waits && o.gift.asked?.bounced ? { ...o.gift, email: o.gift.asked.email } : null;
+  if (!o.isTest && !o.replaces && !newBag && !lost && open.length === 0 && stops.length === 0) return null;
   return (
     <Stack gap={12}>
       {o.isTest ? (
@@ -265,6 +278,11 @@ function Notes({ order: o }: { readonly order: Order }) {
           </span>
         </Note>
       ))}
+      {lost ? (
+        <Note kind="look" title={`Our email to ${friendOf(lost)} came back`} icon="mail" live={false}>
+          {lost.email} does not work. Write to another address, or tell us yourself where it goes.
+        </Note>
+      ) : null}
       {newBag ? (
         <Note title="A new bag is on its way" icon="bag" live={false}>
           <Inline to={paths.order(newBag.number)}>
@@ -298,8 +316,10 @@ function YourCoffee({ order: o }: { readonly order: Order }) {
   const { today } = o;
   const zone = o.shop.timeZone;
   const one = o.items.length === 1 ? o.items[0] : undefined;
+  // Whoever gets a gift says how it is ground.
+  const ground = (i: Order["items"][number]) => (o.gift?.waits ? "" : `, ${w.grind(i.grind)}`);
   const sizeOf = (i: Order["items"][number]) =>
-    `${i.quantity > 1 ? `${w.count(i.quantity, "bag")} of ${i.size}` : i.size}, ${w.grind(i.grind)}`;
+    `${i.quantity > 1 ? `${w.count(i.quantity, "bag")} of ${i.size}` : i.size}${ground(i)}`;
   const hours = w.openingHours(o.shop.hours);
   const rows: Fact[] = [
     ...(one
@@ -350,11 +370,26 @@ function YourCoffee({ order: o }: { readonly order: Order }) {
           <>
             {o.shipTo.recipient}
             <br />
-            {[o.shipTo.street, o.shipTo.unit].filter(Boolean).join(", ")}, {o.shipTo.city}{" "}
-            {o.shipTo.postalCode}
+            {o.shipTo.street
+              ? `${[o.shipTo.street, o.shipTo.unit].filter(Boolean).join(", ")}, ${o.shipTo.city} ${o.shipTo.postalCode}`
+              : `${o.shipTo.city}, ${o.shipTo.region}`}
           </>,
         ]
       : null,
+    o.gift
+      ? [
+          "A gift",
+          <>
+            For {o.gift.to}, with your card and no price
+            {o.gift.note ? (
+              <>
+                <br />“{o.gift.note}”
+              </>
+            ) : null}
+          </>,
+        ]
+      : null,
+    o.gift?.waits && o.gift.asked ? ["We wrote to", o.gift.asked.email] : null,
     o.allowed.includes("cancel") && o.changeUntil
       ? ["Cancel until", w.dayAndTime(o.changeUntil, zone, today)]
       : null,
@@ -377,7 +412,7 @@ function YourCoffee({ order: o }: { readonly order: Order }) {
   ];
   return (
     <Stack gap={18} as="section">
-      <Title>Your coffee</Title>
+      <Title>{o.gift ? "Your gift" : "Your coffee"}</Title>
       <Facts rows={rows} />
     </Stack>
   );
@@ -573,7 +608,15 @@ function MoneyBack({ order: o }: { readonly order: Order }) {
         </Top>
         <Timeline
           steps={[
-            { name: mine ? "You cancelled" : "The order ended", detail: at(last.at), state: "done" },
+            {
+              name: mine
+                ? "You cancelled"
+                : last.reason === "gift_unanswered" && o.gift
+                  ? `${friendOf(o.gift)} did not answer`
+                  : "The order ended",
+              detail: at(last.at),
+              state: "done",
+            },
             {
               name: "We sent it to your bank",
               detail: sent ? at(last.at) : "In a few minutes",

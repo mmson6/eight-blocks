@@ -226,7 +226,8 @@ export function makeMoneyPages({ database, clock }: WorkPageDeps) {
           tax_amount: number;
         }>`
           select o.number, coalesce(t.released_at, o.placed_at) as at,
-                 coalesce(o.ship_to->>'recipient', o.pickup_name) as customer, o.acquisition, o.order_seq,
+                 case when o.is_gift then o.pickup_name
+                      else coalesce(o.ship_to->>'recipient', o.pickup_name) end as customer, o.acquisition, o.order_seq,
                  (select string_agg(i.name_snapshot || ', ' || i.size_snapshot
                                     || case when i.quantity > 1 then ' × ' || i.quantity else '' end, '; ' order by i.id)
                     from order_item i where i.order_id = o.id) as coffee,

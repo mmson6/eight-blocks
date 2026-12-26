@@ -4,6 +4,7 @@ import {
   addDays,
   boxOf,
   boxPrice,
+  type GiftOfOrder,
   hearsAtFirst,
   localTime,
   type PlainDate,
@@ -13,6 +14,7 @@ import {
 } from "@hereabouts/core";
 import type { Scoped } from "../actor";
 import { loadShops } from "../menu";
+import { giftFrom } from "../stores/gifts";
 
 /** One order with everything an email about it may say. Runs as `hb_system`. */
 export interface OrderForMail {
@@ -37,6 +39,8 @@ export interface OrderForMail {
   readonly holdUntil: PlainDate | null;
   readonly arrives: { readonly from: PlainDate; readonly until: PlainDate } | null;
   readonly shipTo: Address | null;
+  /** Somebody else drinks it. `waits`: nobody has said where it goes. */
+  readonly gift: (GiftOfOrder & { readonly waits: boolean }) | null;
   readonly street: string;
   readonly neighborhood: string | null;
   readonly hours: readonly { readonly weekday: number; readonly opens: number; readonly closes: number }[];
@@ -136,8 +140,14 @@ export async function ordersForMail(
     .orderBy("p.sort_order")
     .execute();
   const shops = await loadShops(trx, now, [...new Set(rows.map((r) => r.roastery_id))]);
+  const presents = rows.filter((o) => o.is_gift).map((o) => o.replaces_order_id ?? o.id);
+  const gifts =
+    presents.length === 0
+      ? []
+      : await trx.selectFrom("gift").selectAll().where("order_id", "in", presents).execute();
 
   return rows.flatMap((o) => {
+    const gift = gifts.find((g) => g.order_id === (o.replaces_order_id ?? o.id));
     const known = shops.get(o.roastery_id);
     const shop = known && withPromised(known, o.city_rules as Partial<PromisedRules> | null);
     if (!shop) return [];
@@ -165,6 +175,7 @@ export async function ordersForMail(
         holdUntil: o.hold_until,
         arrives: o.arrives_from && o.arrives_until ? { from: o.arrives_from, until: o.arrives_until } : null,
         shipTo: o.ship_to as unknown as Address | null,
+        gift: gift ? { ...giftFrom(gift), waits: o.waits_for_address } : null,
         street: shop.street ?? "",
         neighborhood: shop.neighborhood?.name ?? null,
         hours: shop.hours,

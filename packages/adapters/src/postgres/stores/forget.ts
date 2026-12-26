@@ -47,7 +47,7 @@ export async function forgetCheckouts(trx: Scoped, ids: readonly string[], at: D
     .execute();
   await trx
     .updateTable("gift")
-    .set({ from_name: "", to_name: "", to_email: null, message: null, token_hash: null })
+    .set({ from_name: "", to_name: "", to_email: null, message: null, asked_at: null, give_up_at: null })
     .where("order_id", "in", orders)
     .execute();
   await trx

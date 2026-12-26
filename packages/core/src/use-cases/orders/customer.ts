@@ -63,6 +63,9 @@ export function makeChangeOrder({ unit, clock, labels }: OrderDeps & { readonly 
       const now = clock.now();
       const order = await tx.orders.get({ number });
       const to = may(order, "change", "customer", now);
+      // The friend has said where it goes and how it is ground.
+      if (order.gift?.answeredBy === "friend") throw new Refused("not_yours", { why: "friend_decides" });
+      if (order.gift && wish.get === "pickup") throw new Refused("invalid_request", { field: "get" });
       const what: string[] = [];
 
       for (const [itemId, grind] of Object.entries(wish.grinds ?? {})) {
@@ -85,7 +88,12 @@ export function makeChangeOrder({ unit, clock, labels }: OrderDeps & { readonly 
       const newName = wish.name?.trim();
       if (newName && newName !== order.pickupName) what.push("name");
       const newAddress = wish.address && order.fulfillment === "shipping" && !toPickup ? wish.address : null;
-      if (newAddress) what.push("address");
+      if (newAddress) {
+        const { shipsTo } = order.shop.market;
+        const region = newAddress.region.toUpperCase();
+        if (!shipsTo.includes(region)) throw new Refused("does_not_ship_there", { region, shipsTo });
+        what.push("address");
+      }
       if (what.length === 0) return;
 
       await tx.orders.step(order, {
@@ -96,10 +104,13 @@ export function makeChangeOrder({ unit, clock, labels }: OrderDeps & { readonly 
         note: [...new Set(what)].join(","),
         change: {
           ...(newName ? { pickupName: newName } : {}),
-          ...(newAddress ? { shipTo: plainAddress(newAddress) } : {}),
+          ...(newAddress ? { shipTo: plainAddress(newAddress), waitsForAddress: false } : {}),
           ...(toPickup ? { fulfillment: "pickup" as const, shipTo: null, arrives: null } : {}),
         },
       });
+      // They know where the friend lives after all. The link in the letter ends.
+      if (newAddress && order.gift)
+        await tx.gifts.answered(order.id, { by: "giver", to: newAddress.recipient, at: now });
       await tx.outbox.add({
         kind: "email",
         email: "order_changed",

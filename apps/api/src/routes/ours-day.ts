@@ -133,6 +133,12 @@ export function oursDayRoutes(open: Open, app: App) {
           keepCents: o.commission - o.ours,
         },
         newBagFor: x.newBagFor,
+        gift: o.gift && {
+          to: o.gift.to,
+          email: o.gift.asked?.email ?? null,
+          waits: o.waitsForAddress ?? false,
+          answeredBy: o.gift.answeredBy,
+        },
         refundedCents: x.refunded,
         leftCents: x.left,
         reports: x.reports,

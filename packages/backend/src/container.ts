@@ -90,6 +90,8 @@ import {
   makeFollowByEmail,
   makeFollowUpStops,
   makeFromShelf,
+  makeGiftDays,
+  makeGifts,
   makeGiveNotice,
   makeGoodbye,
   makeHandOver,
@@ -346,6 +348,8 @@ const parts = {
   // Points
   pointsJobs: makePointsJobs,
   invites: makeInvites,
+  gifts: makeGifts,
+  giftDays: makeGiftDays,
   /** The words beside the button that begins a regular order stand in one place, also for the server that keeps them. */
   saysRegular: () => (offer: RegularOffer) => regularTerms(offer),
   regularTurns: makeRegularTurns,

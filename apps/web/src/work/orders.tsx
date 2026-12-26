@@ -107,7 +107,7 @@ export function OrdersPage({
                 <Line
                   key={o.number}
                   title={o.name}
-                  sub={`${o.coffees}, ${lower(standOf(o, today).words)}`}
+                  sub={`${o.coffees}, ${o.gift === "ready" ? "a gift, " : ""}${lower(standOf(o, today).words)}`}
                   to={to(o)}
                 >
                   <ButtonLink look="second" small to={to(o)} label={`Open ${o.number}, ${o.name}`}>
@@ -138,7 +138,7 @@ export function OrdersPage({
                     </Inline>,
                     <>
                       {o.name}
-                      {o.isTest ? " (test)" : ""}
+                      {o.isTest ? " (test)" : o.gift ? " (gift)" : ""}
                     </>,
                     o.coffees,
                     o.get === "pickup" ? "Pickup" : "Ship",

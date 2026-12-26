@@ -89,6 +89,8 @@ interface Rule {
   readonly cameBack?: true;
   /** Only a new bag for one that went wrong (docs/FLOWS.md, "A new bag"). */
   readonly newBag?: true;
+  /** Only while nobody has said where a gift goes. */
+  readonly withoutAddress?: true;
   /** Allowed only this many minutes after the step it undoes. */
   readonly undoMinutes?: number;
   /** Allowed only this many days after the status began. */
@@ -110,6 +112,8 @@ export const RULES: readonly Rule[] = [
   { action: "pay", from: ["draft"], to: "placed", by: ["clock"] },
   { action: "change", from: ["placed"], to: "same", by: ["customer", "us"], before: "changeUntil" },
   { action: "cancel", from: ["placed"], to: "cancelled", by: ["customer", "us"], before: "changeUntil" },
+  // A gift without an address is in no roast yet, so nothing is lost with it.
+  { action: "cancel", from: ["placed"], to: "cancelled", by: ["customer", "us"], withoutAddress: true },
   { action: "close_roast", from: ["placed"], to: "scheduled", by: ["clock"], needsRoast: true },
   { action: "roast", from: ["placed", "scheduled"], to: "roasted", by: ["roastery"], needsRoast: true },
   { action: "undo_roast", from: ["roasted"], to: "scheduled", by: ["roastery"], undoMinutes: UNDO_MINUTES },
@@ -226,11 +230,25 @@ export interface OrderNow {
   readonly cameBack?: boolean;
   /** It replaces a bag that went wrong. Nothing was paid for it. */
   readonly isNewBag?: boolean;
+  /** A gift, and nobody has said where it goes. Nothing is roasted and nothing leaves before that (Web 12.12). */
+  readonly waitsForAddress?: boolean;
   /** When the current status began. Undo is measured from here. */
   readonly statusSince: Date;
 }
 
+/** What can happen to an order that has no address yet. */
+const WITHOUT_ADDRESS: readonly OrderAction[] = [
+  "pay",
+  "change",
+  "cancel",
+  "move_roast",
+  "cannot_make",
+  "refund",
+  "refund_part",
+];
+
 const allows = (rule: Rule, order: OrderNow, actor: Actor, now: Date): boolean =>
+  (order.waitsForAddress !== true || WITHOUT_ADDRESS.includes(rule.action)) &&
   rule.by.includes(actor) &&
   rule.from.includes(order.status) &&
   (rule.only === undefined || rule.only === order.fulfillment) &&
@@ -239,6 +257,7 @@ const allows = (rule: Rule, order: OrderNow, actor: Actor, now: Date): boolean =
   (rule.needsRoast === undefined || rule.needsRoast === (order.changeUntil !== null)) &&
   (rule.cameBack === undefined || order.cameBack === true) &&
   (rule.newBag === undefined || order.isNewBag === true) &&
+  (rule.withoutAddress === undefined || order.waitsForAddress === true) &&
   (rule.undoMinutes === undefined ||
     now.getTime() - order.statusSince.getTime() <= rule.undoMinutes * 60_000) &&
   (rule.withinDays === undefined ||
@@ -246,7 +265,7 @@ const allows = (rule: Rule, order: OrderNow, actor: Actor, now: Date): boolean =
 
 /** What this actor may do right now. The API sends this list; screens show only these buttons. */
 export function allowedActions(order: OrderNow, actor: Actor, now: Date): OrderAction[] {
-  return RULES.filter((rule) => allows(rule, order, actor, now)).map((rule) => rule.action);
+  return [...new Set(RULES.filter((rule) => allows(rule, order, actor, now)).map((rule) => rule.action))];
 }
 
 export class ActionNotAllowed extends Error {

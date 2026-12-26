@@ -14,6 +14,7 @@ import {
 import * as w from "@hereabouts/words";
 import Link from "next/link";
 import { Totals } from "../bag/totals";
+import { GiftIsPaid } from "../gifts/gift-is-paid";
 import { paths, withQuery } from "../paths";
 import { CoffeePhoto } from "../shop/picture";
 import { BagIsPaid } from "./bag-is-paid";
@@ -25,18 +26,22 @@ export function Paid({ checkout: c }: { readonly checkout: Checkout }) {
   const orders = [...c.orders].sort((a, b) => (dayOf(a) < dayOf(b) ? -1 : 1));
   return (
     <Stack gap={[44, 88]}>
-      {/* The first one of a regular order was never in the bag. */}
-      {c.regular ? null : <BagIsPaid />}
+      {/* The first one of a regular order was never in the bag, and neither was a gift. */}
+      {c.regular ? null : c.gift ? <GiftIsPaid /> : <BagIsPaid />}
       <Stack gap={[12, 18]}>
         <PageTitle style={{ maxWidth: 1000 }}>
           {c.firstName ? `Thanks, ${c.firstName}.` : "Thank you."}{" "}
-          {roasts ? "It is in the next roast." : "It is waiting for you."}
+          {c.gift?.waits
+            ? `We wrote to ${w.firstName(c.gift.to)}.`
+            : roasts
+              ? "It is in the next roast."
+              : "It is waiting for you."}
         </PageTitle>
         {c.email ? <CorrectEmail id={c.id} email={c.email} mayCorrect={c.mayCorrectEmail} /> : null}
       </Stack>
       <div className="next-days">
         {orders.map((o) => (
-          <NextDay key={o.number} order={o} today={c.today} />
+          <NextDay key={o.number} order={o} today={c.today} gift={c.gift} />
         ))}
       </div>
       <Split
@@ -51,7 +56,23 @@ export function Paid({ checkout: c }: { readonly checkout: Checkout }) {
           </Panel>
         }
       >
-        {c.regular ? (
+        {c.gift ? (
+          <Panel>
+            <Stack gap={14}>
+              <Title>What happens next</Title>
+              <P size={17} style={{ maxWidth: 520 }}>
+                {c.gift.waits
+                  ? `${w.firstName(c.gift.to)} says where it goes and how to grind it. ${w.withoutAnswer(w.firstName(c.gift.to))}`
+                  : `Your card goes in the box, and no price. We write to you when ${w.firstName(c.gift.to)} has it, and to nobody else.`}
+              </P>
+              <div style={{ paddingTop: 4 }}>
+                <ButtonLink to={paths.order(c.orders[0]?.number ?? "")} full="phone">
+                  See the order
+                </ButtonLink>
+              </div>
+            </Stack>
+          </Panel>
+        ) : c.regular ? (
           <Panel>
             <Stack gap={14}>
               <Title>{w.sentence(w.everyWeeks(c.regular.everyWeeks))} from now on</Title>
@@ -117,7 +138,15 @@ export function Paid({ checkout: c }: { readonly checkout: Checkout }) {
 type Order = Checkout["orders"][number];
 const dayOf = (o: Order): string => o.roastOn ?? "0";
 
-function NextDay({ order: o, today }: { readonly order: Order; readonly today: string }) {
+function NextDay({
+  order: o,
+  today,
+  gift,
+}: {
+  readonly order: Order;
+  readonly today: string;
+  readonly gift: Checkout["gift"];
+}) {
   const zone = o.shop.timeZone;
   const day = o.roastOn ?? o.roastedOn ?? today;
   const hint = w.when(day, today);
@@ -125,8 +154,9 @@ function NextDay({ order: o, today }: { readonly order: Order; readonly today: s
   const title = o.roastOn
     ? `Roasts ${w.weekdayName(o.roastOn)}${near ? `, ${hint}` : ""}`
     : `Roasted ${w.weekdayName(day)}`;
-  const next =
-    o.get === "shipping"
+  const next = gift?.waits
+    ? `Once ${w.firstName(gift.to)} has said where it goes`
+    : o.get === "shipping"
       ? o.arrives
         ? `Arrives ${w.days(o.arrives.from, o.arrives.until)}`
         : "We write when it leaves"

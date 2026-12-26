@@ -117,6 +117,8 @@ export const WorkLine = z.object({
   isNewBag: z.boolean(),
   /** One bag of it must not leave the shop. */
   stopped: z.boolean(),
+  /** A card goes in the box, and no price. `waits`: nobody has said where it goes. */
+  gift: z.enum(["waits", "ready"]).nullable(),
 });
 export type WorkLine = z.infer<typeof WorkLine>;
 
@@ -192,6 +194,8 @@ export const RoastPlan = RoastBrief.extend({
   movedBefore: z.number(),
   /** Bags that regular orders add when orders close. They keep their place, and are in no amount yet. */
   regular: z.array(z.object({ name: z.string(), bags: z.number() })),
+  /** Gifts that wait for an address: in this roast if somebody says it before orders close. In no amount yet. */
+  gifts: z.array(z.object({ name: z.string(), bags: z.number() })),
 });
 export type RoastPlan = z.infer<typeof RoastPlan>;
 
@@ -384,6 +388,28 @@ export const getStickers = endpoint({
   answer: z.object({ shop: z.string(), town: z.string(), on: Day.nullable(), stickers: z.array(Sticker) }),
 });
 
+export const GiftCard = z.object({
+  number: z.string(),
+  from: z.string(),
+  to: z.string(),
+  note: z.string().nullable(),
+  coffee: z.string(),
+  roastedOn: Day.nullable(),
+  best: DayRange.nullable(),
+});
+export type GiftCard = z.infer<typeof GiftCard>;
+
+export const getGiftCards = endpoint({
+  id: "getGiftCards",
+  method: "GET",
+  path: "/v1/roaster/:shop/cards",
+  door: "staff",
+  what: "The cards that go into the boxes of gifts: of one order, or of all that have not left yet. No price.",
+  params: shop,
+  query: z.object({ order: z.string().max(20).optional() }),
+  answer: z.object({ shop: z.string(), today: Day, cards: z.array(GiftCard) }),
+});
+
 export const OrdersShown = z.enum(["open", "today", "next", "waiting", "to_ship", "done"]);
 export type OrdersShown = z.infer<typeof OrdersShown>;
 
@@ -520,6 +546,10 @@ export const ShopOrder = z.object({
   isTest: z.boolean(),
   /** They get it every so many weeks. */
   regular: EveryWeeks.nullable(),
+  /** Whose gift it is, for whom, and what stands on the card in the box (12.9). */
+  gift: z
+    .object({ from: z.string(), to: z.string(), note: z.string().nullable(), waits: z.boolean() })
+    .nullable(),
   /** It is a new bag for this order. */
   replaces: z.string().nullable(),
   newBags: z.array(z.string()),
@@ -638,6 +668,8 @@ export const BoxToShip = z.object({
   printedAt: Moment.nullable(),
   roastedOn: Day.nullable(),
   cameBack: z.boolean(),
+  /** A card goes in the box, and nothing with a price. */
+  isGift: z.boolean(),
 });
 export type BoxToShip = z.infer<typeof BoxToShip>;
 

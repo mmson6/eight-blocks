@@ -3,6 +3,7 @@ import type { Database } from "../database";
 import { readCopy, readMe, readSignIns } from "./account";
 import { readCheckout } from "./checkout";
 import { makeCustomerPages } from "./customers";
+import { readGift } from "./gift";
 import { makeJoiningPages } from "./joining";
 import { makeMoneyPages } from "./money";
 import { makeNumbersPages } from "./numbers";
@@ -42,6 +43,7 @@ export function makePages({ database, clock, secrets, config }: PageDeps) {
     points: (userId: string, timeZone: string) =>
       readPoints(database, userId, { now: clock.now(), timeZone }),
     taste: (userId: string) => readTaste(database, userId, clock.now()),
+    gift: (token: string) => readGift(database, secrets, token, { now: clock.now(), fileUrl }),
     notes: (userId: string) => readNotes(database, userId, { now: clock.now(), fileUrl }),
     copyOf: (userId: string) => readCopy(database, userId, clock.now()),
     shop: makeShopPages({ database, clock, fileUrl }),

@@ -37,6 +37,10 @@ export interface OrderInMail {
   readonly promises: w.Promises;
   /** When the first coffee in it tastes best. */
   readonly best?: { readonly from: string; readonly until: string } | null;
+  /** Where a box goes: "Evanston, IL". */
+  readonly town?: string | null;
+  /** Somebody else drinks it (Web 12.9). `to`: a first name. `waits`: they have not said where it goes. */
+  readonly gift?: { readonly to: string; readonly note: string | null; readonly waits: boolean } | null;
 }
 
 /** "12 oz, whole bean", "12 oz × 2, drip" */
@@ -48,6 +52,12 @@ const coffees = (o: OrderInMail): CoffeeInMail[] =>
 
 /** What happens next with this order, in one or two sentences. */
 export function nextSteps(o: OrderInMail): string {
+  if (o.gift?.waits && o.roastOn && o.changeUntil)
+    return `A gift for ${o.gift.to}. We asked where it goes. With an answer by ${w.deadline(o.changeUntil, o.timeZone, o.today)} it roasts ${w.day(o.roastOn, o.today)}, otherwise it waits for the next roast.`;
+  if (o.gift) return `A gift for ${o.gift.to}, with your card in the box. ${stepsOf(o)}`;
+  return stepsOf(o);
+}
+function stepsOf(o: OrderInMail): string {
   const roast = o.roastOn
     ? `Roasts ${w.day(o.roastOn, o.today)}.`
     : `Roasted ${w.day(o.roastedOn ?? o.today, o.today)}.`;
@@ -161,7 +171,10 @@ export function shopNewOrder(
             : ["Roasted", w.day(o.roastedOn ?? o.today, o.today)],
           o.get === "pickup"
             ? ["Pickup", o.pickupFrom ? `From ${w.day(w.dayAt(o.pickupFrom, o.timeZone), o.today)}` : "Today"]
-            : ["Ship to", o.address],
+            : ["Ship to", o.gift?.waits ? `${o.gift.to} says where it goes` : (o.town ?? "See the order")],
+          ...(o.gift
+            ? ([["A gift", `For ${o.gift.to}. A card goes in the box, and no price`]] as const)
+            : []),
           ["You receive", w.usd(d.receivesCents)],
         ],
       },
@@ -171,14 +184,16 @@ export function shopNewOrder(
   };
 }
 
-const names = (o: OrderInMail): string => w.list(o.bags.map((b) => b.name));
+const names = (o: OrderInMail): string =>
+  o.gift ? `gift for ${o.gift.to}` : w.list(o.bags.map((b) => b.name));
+const isMany = (o: OrderInMail): boolean => !o.gift && o.bags.length > 1;
 const shopShort = (o: OrderInMail): string => w.shortShop(o.shop);
 const picture = (o: OrderInMail) =>
   o.bags[0]?.photo ? [{ photo: o.bags[0].photo, alt: `Bag of ${o.bags[0].name}` }] : [];
 const place = (o: OrderInMail): string => `${o.shop}, ${o.address}`;
 const directionsTo = (o: OrderInMail) => ({ button: "Directions", to: w.directions(place(o)) });
 const best = (o: OrderInMail): string | null => (o.best ? w.days(o.best.from, o.best.until) : null);
-const isAre = (o: OrderInMail): string => (o.bags.length > 1 ? "are" : "is");
+const isAre = (o: OrderInMail): string => (isMany(o) ? "are" : "is");
 
 /** 5.3 */
 export function justRoasted(o: OrderInMail): Mail {
@@ -192,7 +207,7 @@ export function justRoasted(o: OrderInMail): Mail {
         ? ` It rests and is ready ${w.deadline(o.pickupFrom, o.timeZone, o.today).replace(/, (?=\d)/, " from ")}.`
         : "";
   return {
-    subject: `Your ${names(o)} ${o.bags.length > 1 ? "were" : "was"} roasted ${on === o.today ? "today" : w.day(on, o.today)}`,
+    subject: `Your ${names(o)} ${isMany(o) ? "were" : "was"} roasted ${on === o.today ? "today" : w.day(on, o.today)}`,
     blocks: [
       ...picture(o),
       { title: on === o.today ? "Roasted this morning." : "Just roasted." },
@@ -282,7 +297,7 @@ export function shipped(
       : `roasted it on ${w.day(o.roastedOn, o.today)}`
     : "packed it";
   return {
-    subject: `Your ${names(o)} ${isAre(o)} on ${o.bags.length > 1 ? "their" : "its"} way`,
+    subject: `Your ${names(o)} ${isAre(o)} on ${isMany(o) ? "their" : "its"} way`,
     blocks: [
       ...picture(o),
       { title },
@@ -300,7 +315,7 @@ export function delivered(
   const on = w.dayAt(d.at, o.timeZone);
   const wait = o.best ? Math.round((Date.parse(o.best.from) - Date.parse(on)) / 86_400_000) : 0;
   return {
-    subject: `Your ${names(o)} ${isAre(o)} at your door`,
+    subject: o.gift ? `${o.gift.to} has your gift` : `Your ${names(o)} ${isAre(o)} at your door`,
     blocks: [
       ...picture(o),
       { title: `Delivered at ${w.time(d.at, o.timeZone)}.` },
@@ -311,7 +326,7 @@ export function delivered(
             : "It is ready to brew."
         }`,
       },
-      { button: "It is not here", to: d.missingUrl, quiet: true },
+      { button: o.gift ? `${o.gift.to} does not have it` : "It is not here", to: d.missingUrl, quiet: true },
     ],
   };
 }
@@ -354,13 +369,17 @@ export function boxBack(
 ): Mail {
   const until = w.day(w.dayAt(d.answerBy, o.timeZone), o.today);
   return {
-    subject: "USPS could not deliver your coffee",
+    subject: o.gift
+      ? `USPS could not deliver your gift for ${o.gift.to}`
+      : "USPS could not deliver your coffee",
     blocks: [
       { title: "Your box is going back." },
       {
         text: d.theirMistake
           ? `USPS is sending it back to ${shopShort(o)}, and the address was not the reason. We send it again for free, or you get your money back. If we do not hear from you by ${until}, it waits for you at the shop for 7 days.`
-          : `USPS says: ${w.sentence(d.note ?? "the address is not complete")}. Maybe the apartment number is missing. Fix the address and we send it again, or pick it up for free. If we do not hear from you by ${until}, it waits for you there for 7 days.`,
+          : o.gift
+            ? `USPS says: ${w.sentence(d.note ?? "the address is not complete")}. Ask ${o.gift.to} what is missing. Then give us the whole address and we send it again, or pick it up for free. If we do not hear from you by ${until}, it waits for you there for 7 days.`
+            : `USPS says: ${w.sentence(d.note ?? "the address is not complete")}. Maybe the apartment number is missing. Fix the address and we send it again, or pick it up for free. If we do not hear from you by ${until}, it waits for you there for 7 days.`,
       },
       { button: "Choose", to: o.url },
     ],
@@ -547,19 +566,31 @@ export function orderChanged(
   /** The box is still on its way back to the shop. */
   const later = d.what.includes("later");
   const again = d.what.includes("next_roast") || d.what.includes("swap");
+  /** The friend has said where a gift goes. The street stays between them and the box. */
+  const friend = d.what.includes("gift") ? (o.gift?.to ?? "Your friend") : null;
   return {
-    subject: ships
-      ? `Your ${shopShort(o)} order comes by mail`
-      : d.what.includes("pickup")
-        ? `Your ${shopShort(o)} order is a pickup now`
-        : `Your ${shopShort(o)} order is changed`,
+    subject: friend
+      ? `${friend} said where your gift goes`
+      : ships
+        ? `Your ${shopShort(o)} order comes by mail`
+        : d.what.includes("pickup")
+          ? `Your ${shopShort(o)} order is a pickup now`
+          : `Your ${shopShort(o)} order is changed`,
     blocks: [
-      { title: ships ? "It comes to you." : again ? "The next roast has it." : "Changed." },
+      {
+        title: friend
+          ? `${friend} has answered.`
+          : ships
+            ? "It comes to you."
+            : again
+              ? "The next roast has it."
+              : "Changed.",
+      },
       {
         facts: [
           ["Coffee", o.bags.map((b) => b.name).join("\n")],
           ["Grind", [...new Set(o.bags.map((b) => w.sentence(w.grind(b.grind))))].join(", ")],
-          ...(again && o.roastOn ? ([["Roasts", w.day(o.roastOn, o.today)]] as const) : []),
+          ...((again || friend) && o.roastOn ? ([["Roasts", w.day(o.roastOn, o.today)]] as const) : []),
           ...(o.get === "pickup" ? ([["Name", o.name]] as const) : []),
           ...(later
             ? ([["Leaves", "The day the box is back at the shop"]] as const)
@@ -567,7 +598,7 @@ export function orderChanged(
           ...(d.postageCents === null ? [] : ([["Postage", w.usd(d.postageCents)]] as const)),
         ],
       },
-      ...(o.changeUntil && Date.parse(o.changeUntil) > Date.parse(`${o.today}T00:00:00Z`) && !ships
+      ...(o.changeUntil && Date.parse(o.changeUntil) > Date.parse(`${o.today}T00:00:00Z`) && !ships && !friend
         ? [{ text: `You can change it again until ${w.deadline(o.changeUntil, o.timeZone, o.today)}.` }]
         : []),
       { button: "See the order", to: o.url, quiet: true },

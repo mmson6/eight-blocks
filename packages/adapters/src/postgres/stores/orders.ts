@@ -18,6 +18,7 @@ import type { Scoped } from "../actor";
 import { loadShops } from "../menu";
 import { asSystem } from "../roles";
 import { bookStore } from "./books";
+import { giftFrom } from "./gifts";
 
 const CHECK_VIOLATION = "23514";
 
@@ -82,7 +83,14 @@ export async function loadOrders(trx: Scoped, now: Date, ids: readonly string[])
       .orderBy("i.name_snapshot")
       .execute();
     const shops = await loadShops(trx, now, [...new Set(rows.map((r) => r.roastery_id))]);
+    // A new bag is for the same person as the one that went wrong.
+    const presents = rows.filter((o) => o.is_gift).map((o) => o.replaces_order_id ?? o.id);
+    const gifts =
+      presents.length === 0
+        ? []
+        : await trx.selectFrom("gift").selectAll().where("order_id", "in", presents).execute();
     return rows.map((o): OrderRecord => {
+      const gift = gifts.find((g) => g.order_id === (o.replaces_order_id ?? o.id));
       const shop = shops.get(o.roastery_id);
       if (!shop) throw new NotFound("roastery");
       const fee = o.fee_snapshot as { cardFeeCents?: number } | null;
@@ -126,6 +134,8 @@ export async function loadOrders(trx: Scoped, now: Date, ids: readonly string[])
             ? { forOrderId: o.replaces_order_id, on: o.new_bag_on, reportId: o.replaces_report_id }
             : null,
         labelOn: o.label_on,
+        waitsForAddress: o.waits_for_address,
+        gift: gift ? giftFrom(gift) : null,
         items: items
           .filter((i) => i.order_id === o.id)
           .map(
@@ -213,6 +223,7 @@ export function orderStore(trx: Scoped, now: () => Date): Orders {
               ...(change?.fulfillment === undefined ? {} : { fulfillment: change.fulfillment }),
               ...(change?.labelOn === undefined ? {} : { label_on: change.labelOn }),
               ...(change?.leavesOn === undefined ? {} : { leaves_on: change.leavesOn }),
+              ...(change?.waitsForAddress === undefined ? {} : { waits_for_address: change.waitsForAddress }),
               ...(change?.pickupName === undefined ? {} : { pickup_name: change.pickupName }),
               ...(change?.shipTo === undefined
                 ? {}
@@ -423,7 +434,7 @@ export function orderStore(trx: Scoped, now: () => Date): Orders {
                               pickup_code, pickup_name, ship_to, shipping_address_hash, roast_id, roast_date,
                               change_until, arrives_from, arrives_until, leaves_on, subtotal_cents, total_cents, acquisition,
                               order_seq, fee_bps, fee_cents, fee_snapshot, tax_filed_by, city_rules, replaces_order_id,
-                              replaces_report_id, replaces_stop_id, new_bag_on, created_at, updated_at)
+                              replaces_report_id, replaces_stop_id, new_bag_on, is_gift, created_at, updated_at)
           select o.checkout_id, o.roastery_id, o.user_id, ${bag.number},
                  (select max(x.part) + 1 from orders x where x.checkout_id = o.checkout_id
                     and x.roastery_id = o.roastery_id),
@@ -432,7 +443,7 @@ export function orderStore(trx: Scoped, now: () => Date): Orders {
                  ${bag.roast.id}, ${bag.roast.roastOn}, ${bag.roast.orderBy}, ${bag.arrives?.from ?? null},
                  ${bag.arrives?.until ?? null}, ${bag.leavesOn}, 0, 0, o.acquisition, o.order_seq, 0, 0, '{}'::jsonb, o.tax_filed_by, o.city_rules,
                  o.id, ${"reportId" in bag.because ? bag.because.reportId : null},
-                 ${"stopId" in bag.because ? bag.because.stopId : null}, ${bag.on}, ${bag.at}, ${bag.at}
+                 ${"stopId" in bag.because ? bag.because.stopId : null}, ${bag.on}, o.is_gift, ${bag.at}, ${bag.at}
           from orders o where o.id = ${paid.id}
           returning id`.execute(trx);
         const id = rows[0]?.id;

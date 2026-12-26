@@ -3,6 +3,7 @@ export * from "./cities";
 export * from "./customers";
 export * from "./directory";
 export * from "./friends";
+export * from "./gifts";
 export * from "./help";
 export * from "./joining";
 export * from "./ledger";

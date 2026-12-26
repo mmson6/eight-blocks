@@ -67,6 +67,9 @@ export class Given {
     readonly card?: string;
     /** "Send it regularly", by somebody who has signed in once. */
     readonly everyWeeks?: 1 | 2 | 4;
+    /** For somebody else. With `ask` they say where it goes, otherwise `address` is theirs. */
+    readonly gift?: { readonly to: string; readonly note?: string; readonly ask?: string };
+    readonly address?: { readonly street: string; readonly city?: string; readonly postalCode?: string };
   }): Promise<{
     number: string;
     orders: { number: string; slug: string }[];

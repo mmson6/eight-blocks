@@ -10,7 +10,7 @@ import { asSystem } from "../roles";
  */
 const BOUGHT = sql`(
   select o.id, o.roastery_id, o.roast_id, o.status, o.is_test, o.fulfilled_at, o.replaces_order_id,
-         o.replaces_report_id, lower(coalesce(u.email, c.guest_email)) as email
+         o.replaces_report_id, o.is_gift, lower(coalesce(u.email, c.guest_email)) as email
   from orders o
   join checkout c on c.id = o.checkout_id
   left join auth_user u on u.id = c.user_id
@@ -125,7 +125,7 @@ export function tellingStore(trx: Scoped, now: () => Date): Telling {
         join product_variant v on v.id = i.product_variant_id
         join product p on p.id = v.product_id
         where r.market_id = ${marketId} and p.kind = 'coffee' and b.email is not null
-          and b.status = 'fulfilled' and not b.is_test and b.replaces_order_id is null
+          and b.status = 'fulfilled' and not b.is_test and not b.is_gift and b.replaces_order_id is null
           and (b.fulfilled_at at time zone r.timezone)::date between ${from} and ${until}
           and not exists (select 1 from problem_report x where x.order_id = b.id)
           and not exists (select 1 from batch_stop_order x where x.order_id = b.id)
@@ -135,7 +135,7 @@ export function tellingStore(trx: Scoped, now: () => Date): Telling {
             select 1 from ${BOUGHT} o join order_item oi on oi.order_id = o.id
             join product_variant ov on ov.id = oi.product_variant_id
             left join taste_answer t on t.order_item_id = oi.id
-            where o.email = b.email and ov.product_id = v.product_id
+            where o.email = b.email and ov.product_id = v.product_id and not o.is_gift
               and (o.id <> b.id or t.order_item_id is not null))
         order by b.id, p.sort_order, i.id`),
 
@@ -192,9 +192,9 @@ export function tellingStore(trx: Scoped, now: () => Date): Telling {
           .updateTable("message_sent")
           .set((e) => ({ bounced_at: e.fn.coalesce("bounced_at", e.val(at)) }))
           .where("provider_ref", "=", ref)
-          .returning("recipient")
+          .returning(["recipient", "template", "order_id"])
           .executeTakeFirst();
-        return row?.recipient || null;
+        return row?.recipient ? { to: row.recipient, template: row.template, orderId: row.order_id } : null;
       }),
 
     waitIsOver: (ids, at) =>

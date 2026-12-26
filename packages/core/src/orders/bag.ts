@@ -13,6 +13,8 @@ export interface Wish {
   readonly from: "shelf" | "roast";
   /** What stood on the page at that moment. */
   readonly saw: { readonly priceCents: number; readonly day: PlainDate | null } | null;
+  /** Not before this day: a gift may wait for a later roast (Web 12.9). Without it the next one makes it. */
+  readonly notBefore?: PlainDate;
 }
 
 export interface OpenRoast {
@@ -100,7 +102,9 @@ export function lineNow(
     sale.state === "on_sale"
       ? (sale.roasts.find(
           (r) =>
-            now < r.orderBy && (r.room === null || r.room - (alsoWanted.get(r.id) ?? 0) >= wish.quantity),
+            now < r.orderBy &&
+            (wish.notBefore === undefined || r.roastOn >= wish.notBefore) &&
+            (r.room === null || r.room - (alsoWanted.get(r.id) ?? 0) >= wish.quantity),
         ) ?? null)
       : null;
 

@@ -13,6 +13,7 @@ import { checkoutStore } from "./stores/checkouts";
 import { choiceStore } from "./stores/choices";
 import { claimStore } from "./stores/claims";
 import { dayStore } from "./stores/days";
+import { giftStore } from "./stores/gifts";
 import { guestStore } from "./stores/guests";
 import { importStore, ownStoreStore } from "./stores/imports";
 import { inviteStore } from "./stores/invites";
@@ -79,6 +80,7 @@ export function makeTx(trx: Scoped, who: Who, clock: Clock, secrets: Secrets): T
     tests: testOrderStore(trx, who, secrets),
     points: pointsStore(trx),
     invites: inviteStore(trx),
+    gifts: giftStore(trx),
     regulars: regularStore(trx),
     standings: standingStore(trx, now),
     refunds: refundStore(trx),

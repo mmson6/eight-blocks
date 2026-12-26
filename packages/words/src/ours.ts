@@ -16,6 +16,7 @@ import {
   weekdayLong,
   when,
 } from "./base";
+import { GIFT_NOTES } from "./gifts";
 import { PROBLEMS_AT_SHOP } from "./orders";
 
 // Sentences for our own pages (Web group 10). The server sends ids, kinds and numbers, never a sentence.
@@ -268,6 +269,10 @@ export const EMAILS: Readonly<Record<string, string>> = {
   both_sides_read: "“We read both sides”",
   buy_it_again: "“Would you buy it again?”",
   was_it_all_right: "“Was it all right?”",
+  gift_ask: "“You were sent coffee”",
+  gift_shipped: "“Your gift is on its way”",
+  gift_over: "“No answer, so your money is back”",
+  gift_unreachable: "“Our email to your friend came back”",
 };
 
 const STEPS: Readonly<Record<string, string>> = {
@@ -316,7 +321,7 @@ export function happened(h: HappenedLike): string {
     const to = h.by ? ` to ${h.by}` : "";
     return h.what === "email" ? `${name} sent${to}` : `${name}${to} came back. The address does not work`;
   }
-  const step = STEPS[h.what] ?? sentence(h.what.replaceAll("_", " "));
+  const step = GIFT_NOTES[h.detail ?? ""] ?? STEPS[h.what] ?? sentence(h.what.replaceAll("_", " "));
   const how = h.detail && HANDED[h.detail] ? `, ${HANDED[h.detail]}` : "";
   const about = h.what === "problem_reported" && h.detail ? `: ${inText(h.detail)}` : "";
   const who = h.by === "customer" ? " by the customer" : h.by ? ` by ${h.by}` : "";

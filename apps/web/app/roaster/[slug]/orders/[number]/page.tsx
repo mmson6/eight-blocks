@@ -28,7 +28,7 @@ export default async function Page({
       title={w.shortName(order.name)}
       sub={orderSub(order)}
       actions={
-        over ? null : (
+        over || order.gift?.waits ? null : (
           <ButtonLink look="second" small to={paths.shop(slug, "stickers", { order: order.number })}>
             <Icon name="print" size={18} />
             Print the sticker

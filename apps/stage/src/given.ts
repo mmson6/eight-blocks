@@ -1,5 +1,6 @@
 import type { App } from "@hereabouts/backend";
 import { DESIGN_DAY, type FakeOutside, type World } from "@hereabouts/backend/testing";
+import { plainDate } from "@hereabouts/core";
 import { sql } from "kysely";
 
 export interface Deps {
@@ -157,6 +158,10 @@ export class Given {
     readonly everyWeeks?: 1 | 2 | 4;
     /** The word of a friend's link that was opened in their browser before. */
     readonly invitedBy?: string;
+    /** For somebody else, shipped. With `ask` they say where it goes, otherwise `address` is theirs. */
+    readonly gift?: { readonly to: string; readonly note?: string; readonly ask?: string };
+    /** Not in a roast before this day. */
+    readonly notBefore?: string;
   }) {
     const { app, world, settle } = this.deps;
     const person = await world.personBy(o.email);
@@ -178,8 +183,9 @@ export class Given {
         variantId: found.id,
         grind: l.grind ?? "whole_bean",
         quantity: l.quantity ?? 1,
-        from: l.from ?? (found.ready_quantity > 0 ? ("shelf" as const) : ("roast" as const)),
+        from: l.from ?? (found.ready_quantity > 0 && !o.gift ? ("shelf" as const) : ("roast" as const)),
         saw: null,
+        ...(o.notBefore ? { notBefore: plainDate(o.notBefore) } : {}),
       });
     }
     const who = { userId: person?.id ?? null, email: o.email };
@@ -192,24 +198,26 @@ export class Given {
       lines,
       shops: [...shops].map(([slug, id]) => ({
         roasteryId: id,
-        get: o.ship?.includes(slug) ? ("shipping" as const) : ("pickup" as const),
+        get: o.gift || o.ship?.includes(slug) ? ("shipping" as const) : ("pickup" as const),
         trips: o.trips ?? ("one" as const),
       })),
       name: o.name ?? person?.name ?? "Dana Kim",
-      address: o.ship?.length
-        ? {
-            recipient: o.name ?? "Dana Kim",
-            street: o.address?.street ?? "2718 W Palmer St, Apt 2",
-            unit: null,
-            city: o.address?.city ?? "Chicago",
-            region: "IL",
-            postalCode: o.address?.postalCode ?? "60647",
-            overruled: true,
-          }
-        : null,
+      address:
+        (o.ship?.length || o.gift) && !o.gift?.ask
+          ? {
+              recipient: o.gift?.to ?? o.name ?? "Dana Kim",
+              street: o.address?.street ?? "2718 W Palmer St, Apt 2",
+              unit: null,
+              city: o.address?.city ?? "Chicago",
+              region: "IL",
+              postalCode: o.address?.postalCode ?? "60647",
+              overruled: true,
+            }
+          : null,
       usePoints: o.usePoints ?? false,
       everyWeeks: o.everyWeeks ?? null,
       invitedBy: o.invitedBy ?? null,
+      gift: o.gift ? { to: o.gift.to, note: o.gift.note ?? null, ask: o.gift.ask ?? null } : null,
       insteadOf: null,
     });
     const answer = await app.pay({

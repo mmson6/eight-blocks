@@ -1,4 +1,5 @@
 import { count, list, numberWord, stateName } from "./base";
+import { withoutAnswer } from "./gifts";
 
 // What the help pages say (Web 11.1, 11.2). Short questions, answers that somebody can act on.
 
@@ -65,6 +66,19 @@ export const help = (
       {
         ask: "How do I skip one, or stop?",
         say: "Open “Orders” and tap your regular order. Skip, change, pause and stop are all on that page. Stopping takes one more tap, no call and no email.",
+      },
+    ],
+  },
+  {
+    title: "Gifts",
+    answers: [
+      {
+        ask: "Can I send coffee to somebody else?",
+        say: "Yes. Tap “Send it as a gift” on the page of a coffee. It is roasted for them, and your note goes in the box on a card. No price does.",
+      },
+      {
+        ask: "I do not know their address, or how they make coffee",
+        say: `Pick “Let them say”. We write to your friend, who tells us both. ${withoutAnswer("your friend")}`,
       },
     ],
   },

@@ -13,6 +13,7 @@ import { type Mail, render } from "@hereabouts/emails";
 import type { Config } from "../config";
 import { accountMails } from "./account-mails";
 import { askedMails } from "./asked-mails";
+import { giftMails } from "./gift-mails";
 import { joiningMails } from "./joining-mails";
 import { morningMails } from "./morning-mails";
 import { newsMails } from "./news-mails";
@@ -61,6 +62,7 @@ export type WriteMail = (
 
 const MAILS: Readonly<Record<string, WriteMail>> = {
   ...orderMails,
+  ...giftMails,
   ...problemMails,
   ...shopMails,
   ...askedMails,

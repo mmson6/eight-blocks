@@ -11,6 +11,7 @@ export const PRIVATE = [
   "checkout",
   "claim",
   "email-back",
+  "gift",
   "hi",
   "join",
   "orders",

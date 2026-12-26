@@ -325,7 +325,45 @@
   font-size: 12px;
   line-height: 16px;
 }
+.gift-card {
+  display: flex;
+  flex-direction: column;
+  width: 340px;
+  max-width: 100%;
+  min-height: 400px;
+  padding: 32px 28px 24px;
+  background: #fff;
+  border: 1px solid var(--color-border);
+}
+.gift-card__note {
+  font-size: 24px;
+  line-height: 32px;
+  letter-spacing: -0.02em;
+  overflow-wrap: anywhere;
+}
+.gift-card__from {
+  flex: 1;
+  padding-top: 14px;
+  font-size: 17px;
+  line-height: 24px;
+}
+.gift-card__coffee {
+  padding-top: 18px;
+  font-size: 13px;
+  line-height: 19px;
+  color: var(--color-ink-muted);
+}
+.gift-card__logo {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  padding-top: 14px;
+  font-size: 13px;
+  line-height: 18px;
+  font-weight: 600;
+}
 .sticker-sheet,
+.card-sheet,
 .label-sheet {
   display: none;
 }
@@ -357,6 +395,30 @@
     border: 0;
     overflow: hidden;
     break-inside: avoid;
+  }
+  .card-sheet {
+    display: grid;
+  }
+  .card-sheet .gift-card {
+    width: auto;
+    max-width: none;
+    min-height: 0;
+    padding: 0.45in 0.4in 0.35in;
+    border: 0;
+    break-inside: avoid;
+    overflow: hidden;
+  }
+  .card-sheet--letter {
+    grid-template-columns: 4.25in 4.25in;
+  }
+  .card-sheet--letter .gift-card {
+    height: 5.5in;
+    outline: 1px dashed #999;
+    outline-offset: -0.5px;
+  }
+  .card-sheet--label .gift-card {
+    height: 6in;
+    break-after: page;
   }
   .sticker-sheet--letter {
     grid-template-columns: 4in 4in;

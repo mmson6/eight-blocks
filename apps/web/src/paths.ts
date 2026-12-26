@@ -25,6 +25,9 @@ export const paths = {
   /** The first one of a regular order (Web 12.6). Which coffee and how often stand in the address. */
   checkoutRegular: (query: Readonly<Record<string, string | undefined>>) =>
     withQuery("/checkout/regular", query),
+  /** Coffee for somebody else (Web 12.9). Only the coffee stands in the address, never a name. */
+  gift: (query: Readonly<Record<string, string | undefined>>) => withQuery("/gift", query),
+  checkoutGift: (query: Readonly<Record<string, string | undefined>>) => withQuery("/checkout/gift", query),
   signIn: (next?: string) => withQuery("/signin", { next }),
   account: "/account",
   addresses: "/account/addresses",

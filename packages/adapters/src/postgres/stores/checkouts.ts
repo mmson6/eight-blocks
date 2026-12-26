@@ -96,6 +96,8 @@ export function checkoutStore(trx: Scoped, secrets: Secrets): Checkouts {
             ship_to:
               o.get === "shipping" && wish.address ? JSON.stringify(withoutOverruled(wish.address)) : null,
             shipping_address_hash: o.get === "shipping" ? addressHash : null,
+            is_gift: wish.gift !== undefined,
+            waits_for_address: Boolean(wish.gift?.ask),
             arrives_from: o.arrives?.from ?? null,
             arrives_until: o.arrives?.until ?? null,
             leaves_on: o.leavesOn,

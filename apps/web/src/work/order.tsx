@@ -29,8 +29,9 @@ import { type BagsToHandOver, HandOver } from "./hand-over";
 export const orderSub = (o: ShopOrder): string =>
   [
     o.number,
-    o.get === "pickup" ? "pickup" : `ship to ${o.town ?? "them"}`,
+    o.get === "pickup" ? "pickup" : o.gift?.waits ? "no address yet" : `ship to ${o.town ?? "them"}`,
     o.isTest ? "test order" : null,
+    o.gift ? `a gift from ${w.firstName(o.gift.from)}` : null,
     o.regular ? w.everyWeeks(o.regular) : null,
     o.replaces ? `a new bag for ${o.replaces}` : null,
   ]
@@ -62,7 +63,7 @@ export function ShopOrderPage({
   readonly code?: string | undefined;
 }) {
   const to = (page: string, query = {}) => paths.shop(work.slug, page, query);
-  const first = w.firstName(o.name);
+  const first = customerOf(o);
   return (
     <Split
       width={360}
@@ -74,7 +75,7 @@ export function ShopOrderPage({
             <Stack gap={10}>
               <SmallTitle as="h2">Customer</SmallTitle>
               <Text size={15}>
-                {o.name}
+                {o.gift ? o.customer.name : o.name}
                 {o.isTest
                   ? ", you"
                   : `, ${o.customer.isNew ? "new" : "came before"}, ${o.customer.broughtBy === "platform" ? "from Hereabouts" : "yours"}`}
@@ -140,6 +141,7 @@ export function ShopOrderPage({
             </Row>
           ))}
         </Stack>
+        {o.gift && !["cancelled", "refunded"].includes(o.status) ? <TheGift work={work} order={o} /> : null}
         {o.newBags.length > 0 ? (
           <Text as="p" size={15}>
             A new bag for it:{" "}
@@ -174,6 +176,40 @@ export function ShopOrderPage({
         ) : null}
       </Stack>
     </Split>
+  );
+}
+
+/** Who gets our emails about it. A gift stands on the lists with the name of whoever drinks it. */
+const customerOf = (o: ShopOrder): string => w.firstName(o.gift ? o.customer.name : o.name);
+
+/** A gift (Web 12.9): whose it is, and what goes with it. */
+function TheGift({ work, order: o }: { readonly work: Work; readonly order: ShopOrder }) {
+  const { gift: g } = o;
+  if (!g) return null;
+  const them = w.firstName(g.to);
+  return (
+    <Panel as="section">
+      <Stack gap={12}>
+        <Stack gap={4}>
+          <SmallTitle as="h2">
+            A gift from {g.from} for {g.to}
+          </SmallTitle>
+          <Text size={15}>
+            {g.waits
+              ? `We asked ${them} where it goes. Once we know, you can print the card for the box here.`
+              : "Put the card in the box, and nothing with a price."}
+          </Text>
+          {g.note ? <Muted size={15}>“{g.note}”</Muted> : null}
+        </Stack>
+        {g.waits ? null : (
+          <div>
+            <ButtonLink look="second" small to={paths.shop(work.slug, "cards", { order: o.number })}>
+              Print the card
+            </ButtonLink>
+          </div>
+        )}
+      </Stack>
+    </Panel>
   );
 }
 
@@ -216,7 +252,7 @@ function Where({
   const to = (page: string) => paths.shop(work.slug, page);
   const day = (on: string) => w.day(on, o.today);
   const at = (moment: string) => w.dayAndTime(moment, zone, o.today);
-  const first = w.firstName(o.name);
+  const first = customerOf(o);
   const give = o.can.includes("hand_over") ? (
     <HandOver
       shop={work.slug}
@@ -267,6 +303,15 @@ function Where({
         {ready}
         {give}
       </Card>
+    );
+  }
+  if (o.gift?.waits && o.status === "placed") {
+    return (
+      <Card
+        state="A gift that waits for an address"
+        day={o.roastOn ? day(o.roastOn) : "Not in a roast yet"}
+        text={`Please do not roast for it yet. It is in this roast if ${w.firstName(o.gift.to)} says where it goes before orders close. Otherwise it moves to the next one by itself.`}
+      />
     );
   }
   switch (o.status) {
@@ -416,7 +461,7 @@ function CameBack({
   readonly label: ReactNode;
   readonly ready: ReactNode;
 }) {
-  const first = w.firstName(o.name);
+  const first = customerOf(o);
   const chosen = o.asks?.kind === "returned" ? o.asks.chosen : null;
   return (
     <Card
@@ -452,7 +497,7 @@ function CameBack({
 function Receive({ order: o }: { readonly order: ShopOrder }) {
   const m = o.money;
   if (!m) return null;
-  const first = w.firstName(o.name);
+  const first = customerOf(o);
   const commission =
     m.because === "own"
       ? "Commission, 0%, your customer"
@@ -557,7 +602,7 @@ function history(o: ShopOrder, zone: string): Step[] {
             ? `by ${h.by}`
             : "";
       return {
-        name: kind ?? HAPPENED[h.what],
+        name: kind ?? w.GIFT_NOTES[h.note ?? ""] ?? HAPPENED[h.what],
         detail: [w.dayAndTime(h.at, zone, o.today), by].filter(Boolean).join(", "),
         state: "done",
       };

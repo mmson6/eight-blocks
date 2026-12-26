@@ -228,6 +228,27 @@ export const Order = z.object({
   newBags: z.array(z.object({ number: z.string(), roastOn: Day.nullable() })),
   replaces: z.string().nullable(),
   regular: RegularBehind.nullable(),
+  /** Coffee for somebody else (12.9). The address holds no street when the friend has typed it. */
+  gift: z
+    .object({
+      to: z.string(),
+      note: z.string().nullable(),
+      /** Nobody has said yet where it goes. */
+      waits: z.boolean(),
+      answeredBy: z.enum(["friend", "giver"]).nullable(),
+      asked: z
+        .object({
+          email: z.string(),
+          /** Until then an answer still makes this roast. */
+          answerBy: Moment,
+          /** After that the money goes back. */
+          giveUpAt: Moment,
+          /** The letter came back. */
+          bounced: z.boolean(),
+        })
+        .nullable(),
+    })
+    .nullable(),
   /** What it would cost to have it mailed after all. */
   shipInstead: z
     .object({
@@ -291,6 +312,10 @@ export const OrderBrief = z.object({
   again: z.array(BagWish),
   isNewBag: z.boolean(),
   isTest: z.boolean(),
+  /** The name of whoever drinks it. */
+  giftFor: z.string().nullable(),
+  /** They have not said where it goes. */
+  giftWaits: z.boolean(),
 });
 export type OrderBrief = z.infer<typeof OrderBrief>;
 

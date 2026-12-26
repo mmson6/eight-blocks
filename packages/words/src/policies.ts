@@ -1,4 +1,5 @@
 import { count, daysLong, list, sentence, stateName } from "./base";
+import { GIFT_DAYS_IN_WORDS } from "./gifts";
 import { moreDays, type Promises, workingHours } from "./help";
 
 // The four policies (Web 11.3, 11.9 to 11.11). The numbers are promises: how long we keep something is KEEP_DAYS in core
@@ -89,6 +90,14 @@ export const terms = (p: Promises): readonly PolicyPart[] => [
     ],
   },
   {
+    title: "Gifts",
+    text: [
+      "A gift is your order. You pay for it, you can cancel it until the order-by time, and you decide if something goes wrong. No price goes in the box.",
+      `If we ask your friend where it goes and hear nothing, the bag waits for the next roast. After ${GIFT_DAYS_IN_WORDS} days your money goes back by itself.`,
+      "Please give us the email or the address of somebody only if they are glad to get your coffee. We write to them about this gift and about nothing else.",
+    ],
+  },
+  {
     title: "Your account",
     text: [
       "You can buy without one. A regular order needs one. If you have one, you can close it at any time from your account page.",
@@ -135,6 +144,8 @@ export const PRIVACY: readonly PolicyPart[] = [
       "To sell you coffee: your name, your email, your orders, and the address you ship to.",
       "If you have an account: your neighborhood, your addresses, the roasters you follow, your taste, your shelf, and your notes.",
       "If a friend brought you: that your first order came through their link. They see how many came, never who. You see their first name.",
+      "If you send a gift: the name of your friend, your note, and their email or their address. The roastery that packs it sees the names and the note.",
+      "If somebody sends you a gift: your name, your email, and the address you give us. We use them for this one box. Whoever sent it sees your city, not your street.",
       "If something goes wrong: what you write to us or to a roastery here, and your photos. A phone number only if we have to call you about something unsafe, and only until we have.",
       "To keep your account safe: when you signed in, on which device, and in which city.",
     ],
@@ -170,7 +181,7 @@ export const PRIVACY: readonly PolicyPart[] = [
   {
     title: "What stays in your browser",
     text: [
-      "That you are signed in, what is in your bag, your neighborhood, and which roastery’s card or link brought you here, or which friend. That is all.",
+      "That you are signed in, what is in your bag, your neighborhood, and which roastery’s card or link brought you here, or which friend. While you send a gift, also what you typed about it, until you have paid or closed the page. That is all.",
       "We count how often a page is opened, with a code that changes every day. It does not say who you are. Against misuse we count in the same way how often something is asked for.",
     ],
   },
@@ -208,6 +219,10 @@ export const PRIVACY: readonly PolicyPart[] = [
       ["A regular order that you stopped, and what you agreed to", "3 years. It is the proof for both of us"],
       ["That you want to hear when something is back or opens", "Until we have told you, 2 years at most"],
       ["What we have told you, so you do not hear it twice", "2 years, with a code instead of your address"],
+      [
+        "Where a gift went, and the email of your friend",
+        "90 days after it has arrived. Then only the state and the ZIP stay",
+      ],
       ["Emails that we sent", "90 days"],
       ["What you wrote to us, and our answers", "2 years"],
       ["Photos of a problem", "1 year after it is solved. 7 years if it was about food safety"],

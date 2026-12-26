@@ -198,6 +198,15 @@ export const PaymentOrder = z.object({
     keepCents: Cents,
   }),
   newBagFor: z.string().nullable(),
+  /** Somebody else drinks it (12.9). `email`: whom we asked where it goes. */
+  gift: z
+    .object({
+      to: z.string(),
+      email: z.string().nullable(),
+      waits: z.boolean(),
+      answeredBy: z.enum(["friend", "giver"]).nullable(),
+    })
+    .nullable(),
   refundedCents: Cents,
   /** What could still go back to the card. */
   leftCents: Cents,

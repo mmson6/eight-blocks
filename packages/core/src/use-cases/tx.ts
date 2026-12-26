@@ -31,6 +31,7 @@ import type { Payouts } from "./money/payouts";
 import type { Numbers } from "./numbers/desk";
 import type { BoxRecord } from "./orders/boxes";
 import type { OpenChoice } from "./orders/choose";
+import type { GiftOfOrder, Gifts, GiftWish } from "./orders/gifts";
 import type { RefundReason } from "./orders/money-back";
 import type { NotAgainBecause } from "./orders/more";
 import type { PostageBecause, RoastRecord } from "./orders/moving";
@@ -86,6 +87,7 @@ export interface Tx {
   readonly tests: TestOrders;
   readonly points: PointsBook;
   readonly invites: Invites;
+  readonly gifts: Gifts;
   /** The same coffee every two weeks (`use-cases/regular`). */
   readonly regulars: Regulars;
   readonly refunds: Refunds;
@@ -211,6 +213,8 @@ export interface CheckoutWish {
     readonly quantity: number;
     readonly from: "shelf" | "roast";
     readonly saw: { readonly priceCents: number; readonly day: PlainDate | null } | null;
+    /** A gift may wait for a later roast (Web 12.9). */
+    readonly notBefore?: PlainDate;
   }[];
   readonly shops: readonly ShopWish[];
   readonly name: string;
@@ -226,6 +230,8 @@ export interface CheckoutWish {
   readonly regular?: { readonly everyWeeks: EveryWeeks; readonly terms: RegularTerms };
   /** The word of a friend's link that was opened in this browser (Web 12.10). */
   readonly invitedBy?: string;
+  /** Coffee for somebody else (Web 12.9). */
+  readonly gift?: GiftWish;
 }
 
 /** What stands beside the button that begins a regular order (docs/FLOWS.md, part 8). */
@@ -324,6 +330,8 @@ export interface OrderRecord extends OrderNow {
   } | null;
   /** Who pays its next label. null: whoever paid the postage, or a shop that ships for free. */
   readonly labelOn: "roastery" | "platform" | null;
+  /** Somebody else drinks it (Web 12.9). The customer is still whoever paid. */
+  readonly gift: GiftOfOrder | null;
   readonly items: readonly OrderItem[];
 }
 
@@ -362,6 +370,7 @@ export interface OrderChange {
   readonly arrives?: { readonly from: PlainDate; readonly until: PlainDate } | null;
   readonly labelOn?: "roastery" | "platform" | null;
   readonly leavesOn?: PlainDate | null;
+  readonly waitsForAddress?: boolean;
 }
 
 export interface NewBagOrder {

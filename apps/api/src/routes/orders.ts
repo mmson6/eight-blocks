@@ -32,7 +32,7 @@ import {
   writeAboutOrder,
   writeToUs,
 } from "@hereabouts/contracts";
-import { cents, type MenuShop, promisesOf, Refused } from "@hereabouts/core";
+import { cents, giftOpenUntil, type MenuShop, promisesOf, Refused } from "@hereabouts/core";
 import * as w from "@hereabouts/words";
 import type { z } from "zod";
 import type { Open } from "../open";
@@ -95,6 +95,18 @@ export function orderView(app: App, page: OrderOnPage): Order {
     chooseFrom: isoOrNull(page.chooseFrom),
     pickup: order.fulfillment === "pickup" ? { name: order.pickupName ?? "", code: page.code } : null,
     shipTo: order.shipTo,
+    gift: order.gift && {
+      to: order.gift.to,
+      note: order.gift.note,
+      waits: order.waitsForAddress ?? false,
+      answeredBy: order.gift.answeredBy,
+      asked: order.gift.asked && {
+        email: order.gift.asked.email,
+        answerBy: iso(giftOpenUntil(order, order.gift.asked.giveUpAt)),
+        giveUpAt: iso(order.gift.asked.giveUpAt),
+        bounced: order.gift.asked.bounced,
+      },
+    },
     items: order.items.map((i) => {
       const more = page.items.find((x) => x.id === i.id);
       const sold = more?.coffee?.status === "published" ? more.coffee : null;
@@ -194,6 +206,8 @@ const briefView = (app: App, { order, today, coffee, asks, again }: Listed): Ord
   asks,
   again: againView(again),
   isNewBag: order.isNewBag ?? false,
+  giftFor: order.gift?.to ?? null,
+  giftWaits: order.waitsForAddress ?? false,
   isTest: order.isTest,
 });
 

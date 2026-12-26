@@ -753,14 +753,14 @@ describe.skipIf(!adminUrl)("situations", () => {
         system,
         sql`insert into gift (order_id, from_name, to_name ${sql.raw(more)}) values (${gift[0]?.id}, 'Dana', 'Min' ${values})`,
       );
-    await expect(card(", token_hash", sql`, 'h'`)).rejects.toThrow(/gift_link_is_whole/);
-    await expect(
-      card(", token_hash, answer_by, give_up_at", sql`, 'h', now(), now() + interval '14 days'`),
-    ).rejects.toThrow(/gift_link_needs_email/);
-    await card(
-      ", to_email, token_hash, answer_by, give_up_at",
-      sql`, 'min@example.com', 'h', now(), now() + interval '14 days'`,
+    const soon = sql`now() + interval '14 days'`;
+    // Whoever is asked has an email, and a day on which we stop waiting.
+    await expect(card(", asked_at, asks", sql`, now(), 1`)).rejects.toThrow(/asked_is_whole/);
+    await expect(card(", asked_at, asks, give_up_at", sql`, now(), 1, ${soon}`)).rejects.toThrow(
+      /asked_is_whole/,
     );
+    await expect(card(", answered_at", sql`, now()`)).rejects.toThrow(/an_answer_is_somebodys/);
+    await card(", to_email, asked_at, asks, give_up_at", sql`, 'min@example.com', now(), 1, ${soon}`);
     const answer = sql`update orders set waits_for_address = false where id = ${gift[0]?.id}`;
     await expect(rows(system, answer)).rejects.toThrow(/ship_to_known/);
     await rows(

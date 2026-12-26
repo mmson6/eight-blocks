@@ -138,8 +138,13 @@ function Order({ order: o, today }: { readonly order: PaymentOrder; readonly tod
           ],
           [
             o.get === "pickup" ? "Picks up" : "Ships to",
-            o.get === "pickup" ? o.name || "No name" : `${o.name}, ${o.shipTo ?? ""}`,
+            o.get === "pickup"
+              ? o.name || "No name"
+              : o.shipTo
+                ? `${o.name}, ${o.shipTo}`
+                : `${o.name}, nobody has said yet where`,
           ],
+          o.gift !== null && ["A gift", giftSays(o.gift)],
           next && [next.name, next.when || "Any time now"],
           o.tracking !== null && [
             "Tracking",
@@ -165,6 +170,16 @@ function Order({ order: o, today }: { readonly order: PaymentOrder; readonly tod
     </Stack>
   );
 }
+
+/** Whose hands typed the address, and whom we asked for it. */
+const giftSays = (g: NonNullable<PaymentOrder["gift"]>): string =>
+  g.email === null
+    ? `For ${g.to}. The customer typed the address, so ${w.firstName(g.to)} has not heard from us`
+    : g.waits
+      ? `For ${g.to}. We asked ${g.email} where it goes`
+      : g.answeredBy === "giver"
+        ? `For ${g.to}. We asked ${g.email}, and the customer typed the address after all`
+        : `For ${g.to}. We asked ${g.email}, who gave the address. The customer does not see it`;
 
 /** What happened, and then what is left to happen, the nearest first. */
 function steps(p: Payment): Step[] {

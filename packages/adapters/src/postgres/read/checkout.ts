@@ -19,6 +19,7 @@ export interface CheckoutForPage {
   readonly regular: RegularBehind | null;
   /** Whose link they came through, and what they get for it. */
   readonly friend: { readonly name: string; readonly points: number } | null;
+  readonly gift: { readonly to: string; readonly waits: boolean } | null;
   readonly orders: readonly {
     readonly number: string;
     readonly shop: MenuShop;
@@ -104,6 +105,12 @@ async function load(trx: Scoped, id: string, now: Date): Promise<CheckoutForPage
     .select(["i.for_friend as points", "s.name"])
     .where("i.checkout_id", "=", id)
     .executeTakeFirst();
+  const gift = await trx
+    .selectFrom("gift as g")
+    .innerJoin("orders as o", "o.id", "g.order_id")
+    .select(["g.to_name as to", "o.waits_for_address as waits"])
+    .where("o.checkout_id", "=", id)
+    .executeTakeFirst();
   const shops = await loadShops(trx, now, [...new Set(orders.map((o) => o.roastery_id))]);
   const first = orders[0] ? shops.get(orders[0].roastery_id) : undefined;
   return {
@@ -118,6 +125,7 @@ async function load(trx: Scoped, id: string, now: Date): Promise<CheckoutForPage
     totalCents: c.total_cents,
     regular: await regularBehind(trx, { checkoutId: id }),
     friend: friend ? { name: friend.name ?? "", points: friend.points } : null,
+    gift: gift ?? null,
     orders: orders
       .flatMap((o) => {
         const shop = shops.get(o.roastery_id);

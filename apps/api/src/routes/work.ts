@@ -12,6 +12,7 @@ import {
   disagreeWithProblem,
   done,
   fromShelf,
+  getGiftCards,
   getQuality,
   getRoast,
   getShopMenu,
@@ -54,6 +55,7 @@ import {
   cents,
   type Member,
   menuNumbers,
+  nameForShop,
   plainDate,
   promisesOf,
   Refused,
@@ -71,7 +73,7 @@ const townOf = (to: Address | null): string | null => (to ? `${to.city}, ${to.re
 const coffeesIn = (o: LineOnPage["order"]): string =>
   o.items.map((i) => `${i.name}, ${i.size}${i.quantity > 1 ? ` × ${i.quantity}` : ""}`).join("; ");
 
-const nameOn = (o: LineOnPage["order"]): string => w.shortName(o.pickupName || o.shipTo?.recipient || "");
+const nameOn = (o: LineOnPage["order"]): string => w.shortName(nameForShop(o));
 
 const lineView = (l: LineOnPage): WorkLine => ({
   number: l.order.number,
@@ -90,6 +92,7 @@ const lineView = (l: LineOnPage): WorkLine => ({
   isTest: l.order.isTest,
   isNewBag: l.order.isNewBag ?? false,
   stopped: l.stopped,
+  gift: l.order.gift ? (l.order.waitsForAddress ? "waits" : "ready") : null,
 });
 
 const briefView = (r: RoastOnPage): RoastBrief => ({
@@ -246,6 +249,7 @@ export function workRoutes(open: Open, app: App) {
       })),
       addable: r.addable,
       regular: r.regular,
+      gifts: r.gifts,
       toSetAside: r.toSetAside,
       toShip: r.toShip,
       machine: r.machine,
@@ -322,6 +326,23 @@ export function workRoutes(open: Open, app: App) {
     };
   });
 
+  open(getGiftCards, async (call) => {
+    const { shop, today, cards } = await work.giftCards(atWork(call).at, call.query.order ?? null);
+    return {
+      shop: shop.name,
+      today,
+      cards: cards.map((c) => ({
+        number: c.order.number,
+        from: c.gift.from,
+        to: c.gift.to,
+        note: c.gift.note,
+        coffee: c.item.name,
+        roastedOn: c.roastedOn,
+        best: c.best,
+      })),
+    };
+  });
+
   // ---- Orders -----------------------------------------------------------------------------------------
 
   open(listShopOrders, async (call) => {
@@ -380,7 +401,8 @@ export function workRoutes(open: Open, app: App) {
         paidOn: o.money.paidOn,
       },
       customer: {
-        name: own ? o.name : w.shortName(o.name),
+        // Whoever paid is the customer, also when somebody else drinks it.
+        name: own ? (order.pickupName ?? o.name) : w.shortName(order.pickupName ?? o.name),
         isNew: order.orderSeq === "first",
         broughtBy: order.acquisition,
         email: own ? order.person.email : null,
@@ -395,6 +417,12 @@ export function workRoutes(open: Open, app: App) {
       isTest: order.isTest,
       replaces: o.replaces,
       regular: o.regular,
+      gift: order.gift && {
+        from: order.gift.from,
+        to: order.gift.to,
+        note: order.gift.note,
+        waits: order.waitsForAddress ?? false,
+      },
       newBags: o.newBags,
       sameName: o.sameName.map(w.shortName),
     };
@@ -470,6 +498,7 @@ export function workRoutes(open: Open, app: App) {
         printedAt: b.status === "label" ? isoOrNull(b.printedAt) : null,
         roastedOn: b.order.items.find((i) => i.roastedOn !== null)?.roastedOn ?? null,
         cameBack: b.order.cameBack ?? false,
+        isGift: b.order.gift !== null,
       })),
     };
   });

@@ -102,12 +102,14 @@ describe("the rules of a city", () => {
       shopHours: 24,
       answerHours: 8,
     };
+    // How long a friend may take to answer is the same in every city.
+    const notGifts = (part: { readonly title: string }) => part.title !== "Gifts";
     const all = JSON.stringify([
       w.refunds(p),
       w.refundsLast(p),
-      w.terms(p),
+      w.terms(p).filter(notGifts),
       w.shippingAndPickup(p, ["IL"]),
-      w.help(p),
+      w.help(p).filter(notGifts),
     ]);
     for (const text of [
       "Not picked up within 9 days",

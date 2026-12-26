@@ -47,6 +47,12 @@ export function inMail(o: OrderForMail, { photo, config }: MailContext): OrderIn
     url: `${config.webUrl}/orders/${o.number}`,
     promises: o.promises,
     best: o.bags[0]?.best ?? null,
+    town: o.shipTo ? `${o.shipTo.city}, ${o.shipTo.region}` : null,
+    gift: o.gift && {
+      to: w.firstName(o.gift.to) || "your friend",
+      note: o.gift.note,
+      waits: o.gift.waits,
+    },
   };
 }
 

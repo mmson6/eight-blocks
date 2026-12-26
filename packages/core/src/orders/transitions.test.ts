@@ -178,6 +178,19 @@ describe("order transitions", () => {
     expect(applyAction(parcel, "scan", "clock", at("2027-04-29T10:00:00-05:00"))).toBe("shipped");
   });
 
+  it("a gift without an address: nothing is roasted, nothing leaves, and it can always be cancelled", () => {
+    const gift = order({ fulfillment: "shipping", waitsForAddress: true });
+    const before = at("2027-04-19T17:00:00-05:00");
+    const after = at("2027-04-19T18:01:00-05:00");
+    expect(allowedActions(gift, "customer", before)).toEqual(["change", "cancel"]);
+    expect(allowedActions(gift, "customer", after)).toEqual(["cancel"]);
+    expect(allowedActions(gift, "clock", after)).toEqual([]);
+    expect(allowedActions(gift, "roastery", after)).toEqual(["move_roast", "cannot_make"]);
+    // Once somebody has said where it goes, it is an order like every other one.
+    expect(allowedActions({ ...gift, waitsForAddress: false }, "clock", after)).toContain("close_roast");
+    expect(allowedActions({ ...gift, waitsForAddress: false }, "customer", after)).toEqual([]);
+  });
+
   it("money back for one of two bags does not end the order", () => {
     const now = at("2027-04-21T12:00:00-05:00");
     const ready = order({ status: "ready" });

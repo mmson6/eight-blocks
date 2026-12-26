@@ -88,7 +88,10 @@ export interface Telling {
   stops(who: readonly string[]): Promise<Stop[]>;
   remember(told: readonly Heard[]): Promise<void>;
   /** An email did not arrive. Whose it was, or null: not one of ours. */
-  cameBack(ref: string, at: Date): Promise<string | null>;
+  cameBack(
+    ref: string,
+    at: Date,
+  ): Promise<{ readonly to: string; readonly template: string; readonly orderId: string | null } | null>;
   /** They got the one email they had asked for. */
   waitIsOver(ids: readonly string[], at: Date): Promise<void>;
 }

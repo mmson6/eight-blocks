@@ -28,6 +28,7 @@ export function writeBag(bag: BagInBrowser): string {
       l.from === "shelf" ? "s" : "r",
       l.saw?.priceCents ?? "",
       l.saw?.day ?? "",
+      ...(l.notBefore ? [l.notBefore] : []),
     ].join("~"),
   );
   const shops = bag.shops.map((s) =>
@@ -41,14 +42,24 @@ export function readBag(raw: string | undefined): BagInBrowser {
   const [lines = "", shops = ""] = safe(raw).split("*");
   return {
     lines: lines.split("!").flatMap((text): BagWish[] => {
-      const [variantId = "", grind = "", quantity = "", from, price = "", day = ""] = text.split("~");
+      const [variantId = "", grind = "", quantity = "", from, price = "", day = "", later = ""] =
+        text.split("~");
       const count = Number(quantity);
       const ground = GRINDS[grind as keyof typeof GRINDS];
       if (!UUID.test(variantId) || !ground || !Number.isInteger(count) || count < 1 || count > 20) return [];
-      const saw = /^\d+$/.test(price)
-        ? { priceCents: Number(price), day: /^\d{4}-\d\d-\d\d$/.test(day) ? day : null }
-        : null;
-      return [{ variantId, grind: ground, quantity: count, from: from === "s" ? "shelf" : "roast", saw }];
+      const isDay = (text: string) => /^\d{4}-\d\d-\d\d$/.test(text);
+      const saw = /^\d+$/.test(price) ? { priceCents: Number(price), day: isDay(day) ? day : null } : null;
+      return [
+        {
+          variantId,
+          grind: ground,
+          quantity: count,
+          from: from === "s" ? "shelf" : "roast",
+          saw,
+          // Only a gift waits for a later roast (Web 12.9).
+          ...(isDay(later) ? { notBefore: later } : {}),
+        },
+      ];
     }),
     shops: shops.split("!").flatMap((text): ShopChoice[] => {
       const [roasteryId = "", get, trips] = text.split("~");

@@ -12,10 +12,12 @@ import {
   type AddressFieldsHandle,
   asInput,
   missingInAddress,
+  noAddress,
   type TypedAddress,
 } from "../checkout/address-fields";
 import { AddressNote, type Spelled } from "../checkout/address-note";
 import { paths } from "../paths";
+import { friendOf } from "./order-words";
 import { nameOf, Top } from "./top";
 
 export const typedFrom = (a: NonNullable<Order["shipTo"]>): TypedAddress => ({ ...a, unit: a.unit ?? "" });
@@ -28,9 +30,15 @@ export function ChangeForm({ order: o }: { readonly order: Order }) {
   const [grinds, setGrinds] = useState<Readonly<Record<string, string>>>(
     Object.fromEntries(o.items.map((i) => [i.id, i.grind])),
   );
-  const [name, setName] = useState((o.get === "pickup" ? o.pickup?.name : o.shipTo?.recipient) ?? "");
+  const [name, setName] = useState(
+    (o.get === "pickup" ? o.pickup?.name : (o.shipTo?.recipient ?? o.gift?.to)) ?? "",
+  );
   const [get, setGet] = useState<"pickup" | "shipping">(o.get);
-  const [address, setAddress] = useState<TypedAddress | null>(o.shipTo && typedFrom(o.shipTo));
+  // The giver types the address of a friend who has not answered. That ends the link we sent.
+  const waits = o.gift?.waits ?? false;
+  const [address, setAddress] = useState<TypedAddress | null>(
+    o.shipTo ? typedFrom(o.shipTo) : waits ? noAddress() : null,
+  );
   const [missing, setMissing] = useState<Readonly<Record<string, string>>>({});
   const [unclear, setUnclear] = useState<{ says: string; spelled?: Spelled | undefined } | null>(null);
   const fields = useRef<AddressFieldsHandle>(null);
@@ -46,8 +54,9 @@ export function ChangeForm({ order: o }: { readonly order: Order }) {
     );
     const other =
       use &&
-      o.shipTo &&
-      JSON.stringify(asInput(use, name)) !== JSON.stringify(asInput(typedFrom(o.shipTo), o.shipTo.recipient));
+      (!o.shipTo ||
+        JSON.stringify(asInput(use, name)) !==
+          JSON.stringify(asInput(typedFrom(o.shipTo), o.shipTo.recipient)));
     const body = {
       ...(Object.keys(changed).length > 0 ? { grinds: changed as Record<string, "drip"> } : {}),
       ...(o.get === "pickup" && name.trim() !== o.pickup?.name ? { name: name.trim() } : {}),
@@ -86,10 +95,15 @@ export function ChangeForm({ order: o }: { readonly order: Order }) {
       }}
     >
       <Stack gap={[24, 36]}>
-        <Top small={nameOf(o)} title="Change your order">
-          {o.changeUntil
-            ? `You can change it until ${w.dayAndTime(o.changeUntil, zone, o.today)}.`
-            : "You can change it until it is set aside for you."}
+        <Top
+          small={nameOf(o)}
+          title={waits && o.gift ? `Where ${friendOf(o.gift)} lives` : "Change your order"}
+        >
+          {waits && o.gift
+            ? `Type it here, and the coffee is roasted ${o.roastOn ? w.day(o.roastOn, o.today) : "next"}. The link in our email to ${friendOf(o.gift)} stops working then.`
+            : o.changeUntil
+              ? `You can change it until ${w.dayAndTime(o.changeUntil, zone, o.today)}.`
+              : "You can change it until it is set aside for you."}
         </Top>
         {unclear ? (
           <AddressNote
@@ -131,7 +145,7 @@ export function ChangeForm({ order: o }: { readonly order: Order }) {
             onChange={(e) => setName(e.target.value)}
           />
         </div>
-        {o.get === "shipping" || o.shipInstead ? (
+        {!o.gift && (o.get === "shipping" || o.shipInstead) ? (
           <Choices
             name="get"
             legend="How do you get it?"
@@ -166,7 +180,7 @@ export function ChangeForm({ order: o }: { readonly order: Order }) {
         ) : null}
         {get === "shipping" && address ? (
           <Stack gap={12} as="section">
-            <SmallTitle as="h2">Ship to</SmallTitle>
+            {waits ? null : <SmallTitle as="h2">Ship to</SmallTitle>}
             <AddressFields ref={fields} value={address} wrong={missing} onChange={setAddress} />
           </Stack>
         ) : null}

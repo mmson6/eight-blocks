@@ -95,6 +95,15 @@ On a $22 bag under `standard`, the roastery receives $15.56 on a platform-acquir
 - A note is only for its owner. Not for the roaster, not for us in the admin pages, and it is in the copy of their data.
 - One person has one opinion about a coffee. Another mind changes it for every bag they had, also in the totals of the shop, where five bags of one person are one answer (`app_taste_totals`).
 
+### Gifts (version 1.2)
+
+- “Send it as a gift” stands on the page of every coffee that has a roast and that its shop ships. One coffee, one box, one card with up to 200 letters. No price goes in the box.
+- The giver picks one of the next three roasts, and either types the address or lets the friend say where it goes and how to grind it. Whoever types nothing pays the postage that stands on the page, and it never becomes more.
+- It costs what the coffee costs, with the first-order discount and points as on every order. The points are the giver's.
+- The friend needs no account and never sees a price. The giver sees the city, never the street.
+- No answer: the next roast, one more letter, and after 14 days all the money back. The rules are in `FLOWS.md`, situation 38.
+- The page after the box arrived leads to the roaster. The friend is new there: a gift makes nobody a customer.
+
 ### Sales tax (2026-12-23, details in `NUMBERS.md` section 6)
 
 - The price on a page is without tax. The exact tax shows on the payment step, on its own line.

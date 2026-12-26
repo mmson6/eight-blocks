@@ -95,7 +95,7 @@ Written 2026-12-24, brought up to the code on 2026-12-25. What happens without a
 | Points arrive (1.1) | Every minute | Orders that somebody has had for ten minutes: the points of the bags that were not refunded. And for a friend with the first coffee: those of both (1.2). A friend without an account gets them the minute after the first sign-in, up to a year later | Nobody, it stands on 12.1 | `orders.points_arrived_at`, `invite_use.sender_got_at` and `friend_got_at` |
 | Points end (1.1) | Daily | 12 months after the last order. We write 30 days before | 5.52 | One key for each date |
 | Points in the books (1.1) | Every night | What all points out there are worth, as a debt | Nobody | Only the difference is booked |
-| Gifts without an address (1.2) | At `gift.answer_by`, when orders for the roast close. And on `gift.give_up_at`, 14 days after paying | The bag moves to the next roast, and we ask once more. After 14 days the giver gets all the money back | The friend: 5.53. The giver: 5.8 | `gift.answered_at` |
+| Gifts without an address (1.2) | In `close_roasts`, when orders for the roast close. And every 10 minutes (`gifts_unanswered`) for `gift.give_up_at`, 14 days after paying | The bag moves to the next roast, and we ask once more. No such roast, or the 14 days are over: the giver gets all the money back | The friend: 5.53. The giver: “Min did not answer, so your money is back” | `orders.waits_for_address`, `gift.asked_again_at` |
 
 ## 3. Every message
 
@@ -170,7 +170,11 @@ All of them are emails first. A notice on the phone comes with the app, and only
 | – | It goes on (`regular_goes_on`) | A pause ends: four days before its first roast | No | – |
 | – | It has stopped (`regular_stopped`) | They stopped it, the shop left, or we stopped the account | No | – |
 | 5.68 | From the roaster, to a regular | A roaster writes to a regular who did not come back. At most once in 90 days, and never after a “no” | Yes, in the email | – |
-| 5.53 | Somebody sent you coffee | Somebody sends coffee. Goes to the person who gets it | No | – |
+| 5.53 | Somebody sent you coffee | Somebody has paid a gift and lets the friend say where it goes. Goes to that person. Once more when a roast went by (“Your coffee from Dana still waits”), and when the giver presses “Write to Min again”. It says no price and not the note | No. It is about this gift and nothing else, and says so | – |
+| like 5.7 | The gift is on its way | USPS scans the box, and the friend has told us where it goes. A gift whose address the giver typed may be a surprise, so nobody hears it before | No | – |
+| like 5.45 | Min said where your gift goes | The first answer of the friend. Goes to the giver, without the street | No | – |
+| like 5.45 | Our email to Min came back | The letter to the friend did not arrive. Goes to the giver, who gives us another email or the address | No | – |
+| like 5.8 | Min did not answer, so your money is back | 14 days without an answer, or no roast is left | No | – |
 
 ### To an owner: the page and the opening
 
@@ -336,7 +340,7 @@ The lawyer reads this table together with the privacy policy (11.10). Every line
 | “Tell me when” (`waitlist`, `notify_request`) | Until the one email went out or somebody pressed “Stop”, 24 months at most | Deleted |
 | Following with only an email (`email_follow`) | Until “Stop”, until they make an account, or until the shop leaves | Deleted |
 | News and messages of a shop (`announcement`, `regular_message`, 1.1) | 24 months. The limits of 30 and 90 days count them | Deleted |
-| The address of a friend who got a gift (1.2) | 90 days after the box arrived | Taken out of the order, except the state and the ZIP |
+| The address and the email of a friend who got a gift (1.2) | 90 days after the box arrived, or after the gift was over (`gift_addresses`) | Taken out of the order, except the state and the ZIP. The name and the note stay as long as the order has a name |
 | Who came through whose link (`invite_use`, 1.2) | With the payment. It holds no name | Deleted with it. When the sender deletes the account, the link is gone at once, and the friend keeps what was promised |
 | Keys that keep a call from counting twice (`idempotency_key`) | 30 days. “This was said already”: 400 days, longer than anything we say once a year | Deleted |
 | What somebody has heard (`told`), so nobody hears it twice | 24 months. Not the address, only a fingerprint of it | Deleted |
@@ -373,7 +377,8 @@ Counted by address on the network, by email and by account. Over the limit the a
 | Look for an order without an account | 5 an hour. The answer is always “If there is one, we sent it” |
 | Pay: cards that were refused | 5 for one checkout, 10 an hour from one address. Then Stripe's own check |
 | “Tell me when”, following, waitlists | 20 a day from one address. The first email says what will come, and has a button to forget it |
-| The receipt once more, a gift to a friend's email | 3 a day for one payment, 5 a day for one account |
+| The receipt once more | 3 a day for one payment |
+| The letter to a friend who gets a gift | 3 a day for one gift, 8 in all |
 | Look at the link of a friend (1.2) | 60 an hour from one address |
 | Report a problem on a page, report a concern | 5 a day from one address. By phone: no limit |
 | Write to us without an account, tell us about a roastery | 20 a day, 10 a day |

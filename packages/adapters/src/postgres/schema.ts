@@ -552,10 +552,13 @@ export interface GiftTable {
   to_name: string;
   to_email: string | null;
   message: string | null;
-  token_hash: string | null;
-  answer_by: Date | null;
   give_up_at: Date | null;
   answered_at: Date | null;
+  asked_at: Date | null;
+  asks: Generated<number>;
+  asked_again_at: Date | null;
+  answered_by: "friend" | "giver" | null;
+  bounced_at: Date | null;
 }
 
 export interface GoalTable {
@@ -1122,6 +1125,7 @@ export interface OrdersTable {
   leaves_on: PlainDate | null;
   city_rules: ColumnType<Json, unknown, unknown>;
   points_arrived_at: Date | null;
+  is_gift: Generated<boolean>;
 }
 
 export interface OurStaffTable {
@@ -1554,7 +1558,8 @@ export interface RefundTable {
     | "batch_stopped"
     | "charged_twice"
     | "discount"
-    | "became_pickup";
+    | "became_pickup"
+    | "gift_unanswered";
   stripe_refund_id: string | null;
   status: Generated<"waiting" | "sent" | "arrived" | "failed">;
   statement_by: PlainDate;

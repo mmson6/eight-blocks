@@ -1,5 +1,5 @@
-import { KEEP_DAYS } from "@hereabouts/core";
-import { PRIVACY } from "@hereabouts/words";
+import { GIFT_DAYS, KEEP_DAYS } from "@hereabouts/core";
+import { GIFT_DAYS_IN_WORDS, PRIVACY } from "@hereabouts/words";
 import { describe, expect, it } from "vitest";
 
 // "Every line here is in the policy, in plain words" (docs/JOBS_AND_MESSAGES.md, part 5). A promise and the job that keeps
@@ -21,6 +21,7 @@ describe("the privacy policy", () => {
     ["A regular order that you stopped, and what you agreed to", "stopped_regulars"],
     ["That you want to hear when something is back or opens", "tell_me_when"],
     ["What we have told you, so you do not hear it twice", "what_they_heard"],
+    ["Where a gift went, and the email of your friend", "gift_addresses"],
     ["Emails that we sent", "messages"],
     ["What you wrote to us, and our answers", "questions"],
     ["Photos of a problem", "problem_photos"],
@@ -31,6 +32,10 @@ describe("the privacy policy", () => {
     ["For roasteries: license, agreement, yearly answers", "papers_of_shops"],
   ] as const)("promises what the nightly job does: %s", (what, kind) => {
     expect(said(what)).toBeCloseTo(KEEP_DAYS[kind], 5);
+  });
+
+  it("says how long a friend has to answer", () => {
+    expect(GIFT_DAYS_IN_WORDS).toBe(GIFT_DAYS);
   });
 
   it("promises seven years for photos about food safety", () => {

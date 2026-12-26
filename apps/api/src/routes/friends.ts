@@ -1,12 +1,22 @@
 import type { App } from "@hereabouts/backend";
-import { done, getInvite, getMyInvite, listNotes, openInvite } from "@hereabouts/contracts";
-import { INVITE_KEPT_DAYS, NotFound } from "@hereabouts/core";
+import {
+  answerGift,
+  askFriendAgain,
+  done,
+  getInvite,
+  getMyInvite,
+  giftDays,
+  listNotes,
+  lookAtGift,
+  openInvite,
+} from "@hereabouts/contracts";
+import { INVITE_KEPT_DAYS, localTime, NotFound } from "@hereabouts/core";
 import * as w from "@hereabouts/words";
 import type { Open } from "../open";
 import { signedIn } from "./account";
 import { INVITE_COOKIE, personOf, setOurCookie } from "./buying";
 
-/** What somebody has tried (Web 12.8), and bringing a friend (12.10). */
+/** What somebody has tried (Web 12.8), bringing a friend (12.10), and coffee for somebody else (12.12). */
 export function friendRoutes(open: Open, app: App) {
   open(listNotes, (call) => app.pages.notes(signedIn(call).userId));
 
@@ -33,6 +43,28 @@ export function friendRoutes(open: Open, app: App) {
     const seen = await app.invites.look(params.word, personOf(me));
     if (!seen) throw new NotFound("invite");
     if (seen.you === "new") setOurCookie(app, reply, INVITE_COOKIE, params.word, INVITE_KEPT_DAYS);
+    return done;
+  });
+
+  open(giftDays, async ({ query }) => {
+    const { shop, days } = await app.giftDays(query);
+    return {
+      shop: { id: shop.id, name: shop.name, slug: shop.slug, market: shop.market.slug },
+      timeZone: shop.timeZone,
+      today: localTime(app.clock.now(), shop.timeZone).day,
+      days: days.map((d) => ({ ...d, orderBy: d.orderBy.toISOString() })),
+    };
+  });
+  open(lookAtGift, async ({ params }) => {
+    const g = await app.pages.gift(params.token);
+    return { ...g, from: w.firstName(g.from), answerBy: g.answerBy.toISOString() };
+  });
+  open(answerGift, async ({ params, body }) => {
+    await app.gifts.answer(params.token, body);
+    return done;
+  });
+  open(askFriendAgain, async ({ who, params, body }) => {
+    await app.gifts.askAgain(who, params.number, body.email ?? null);
     return done;
   });
 }
