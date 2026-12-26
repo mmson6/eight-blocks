@@ -87,7 +87,8 @@ export interface Team {
   invites(
     shopId: string,
   ): Promise<{ readonly id: string; readonly email: string; readonly role: TeamRole }[]>;
-  takeInviteBack(shopId: string, id: string): Promise<void>;
+  /** Everything that was sent to the address of this one. "Send again" a second ago made a newer one. */
+  takeInviteBack(shopId: string, id: string, at: Date): Promise<void>;
   welcome(kind: Welcome["kind"], id: string): Promise<Welcome | null>;
   /** The invite is used up. False: somebody was faster. */
   accepted(w: Welcome, at: Date): Promise<boolean>;
@@ -174,9 +175,9 @@ export const makeInviteAgain =
   };
 
 export const makeTakeInviteBack =
-  ({ unit }: Pick<TeamDeps, "unit">) =>
+  ({ unit, clock }: TeamDeps) =>
   (m: Member, id: string): Promise<void> =>
-    unit.run(asPerson(m), (tx) => tx.team.takeInviteBack(m.shopId, id));
+    unit.run(asPerson(m), (tx) => tx.team.takeInviteBack(m.shopId, id, clock.now()));
 
 export interface WelcomeSeen {
   readonly kind: Welcome["kind"];

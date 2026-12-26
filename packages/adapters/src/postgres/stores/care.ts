@@ -308,7 +308,7 @@ export function tidyStore(trx: Scoped): Tidying {
     counts: (before) => run(sql`delete from call_count where since < ${before}`),
     invitations: (before) =>
       run(
-        sql`delete from staff_invite where coalesce(accepted_at, expires_at) < ${before}`,
+        sql`delete from staff_invite where coalesce(accepted_at, taken_back_at, expires_at) < ${before}`,
         sql`delete from ownership_transfer where coalesce(accepted_at, cancelled_at, expires_at) < ${before}`,
         sql`delete from access_request where coalesce(answered_at, answer_by) < ${before}`,
         // A café that a roaster has typed in keeps its link for as long as nobody has used it.

@@ -87,6 +87,7 @@ test("an invite is sent again and taken back, and a hand-over is stopped", { tag
   await expect(page.getByText(/The invite is on its way/)).toBeVisible();
   await press(page, "Send again to sam@example.com");
   await expect(page.getByRole("button", { name: "Sent to sam@example.com" })).toBeVisible();
+  // At once, before the page knows the new invite: that one goes, too.
   await press(page, "Take it back, the invite of sam@example.com");
   await expect(page.getByRole("button", { name: /sam@example.com$/ })).toHaveCount(0);
 

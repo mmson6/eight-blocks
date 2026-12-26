@@ -2114,6 +2114,7 @@ export interface StaffInviteTable {
   expires_at: Date;
   accepted_at: Date | null;
   created_at: Generated<Date>;
+  taken_back_at: Date | null;
 }
 
 export interface StoreChangeTable {

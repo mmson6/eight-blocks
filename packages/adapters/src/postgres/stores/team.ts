@@ -22,6 +22,15 @@ export function teamStore(trx: Scoped, who: Who): Team {
     return asSystem(trx, work);
   };
 
+  /** Whoever got it reads that it has ended. */
+  const takeBack = (shopId: string, at: Date) =>
+    trx
+      .updateTable("staff_invite")
+      .set({ taken_back_at: at })
+      .where("roastery_id", "=", shopId)
+      .where("accepted_at", "is", null)
+      .where("taken_back_at", "is", null);
+
   return {
     async roleOf(shopId, userId) {
       const row = await trx
@@ -66,12 +75,7 @@ export function teamStore(trx: Scoped, who: Who): Team {
 
     invite: (o) =>
       asOwner(o.shopId, async () => {
-        await trx
-          .deleteFrom("staff_invite")
-          .where("roastery_id", "=", o.shopId)
-          .where("email", "=", o.email)
-          .where("accepted_at", "is", null)
-          .execute();
+        await takeBack(o.shopId, o.at).where("email", "=", o.email).execute();
         const { id } = await trx
           .insertInto("staff_invite")
           .values({
@@ -107,17 +111,17 @@ export function teamStore(trx: Scoped, who: Who): Team {
           .select(["id", "email", "role"])
           .where("roastery_id", "=", shopId)
           .where("accepted_at", "is", null)
+          .where("taken_back_at", "is", null)
           .orderBy("created_at")
           .execute(),
       ),
 
-    takeInviteBack: (shopId, id) =>
+    takeInviteBack: (shopId, id, at) =>
       asOwner(shopId, async () => {
-        await trx
-          .deleteFrom("staff_invite")
-          .where("roastery_id", "=", shopId)
-          .where("id", "=", id)
-          .where("accepted_at", "is", null)
+        await takeBack(shopId, at)
+          .where("email", "in", (q) =>
+            q.selectFrom("staff_invite").select("email").where("roastery_id", "=", shopId).where("id", "=", id),
+          )
           .execute();
       }),
 
@@ -126,7 +130,7 @@ export function teamStore(trx: Scoped, who: Who): Team {
         const { rows } = await (kind === "invite"
           ? sql<WelcomeRow>`
               select i.id, r.id as shop, r.slug, r.name, i.email::text, i.role, i.invited_by as by_id, u.name as by_name,
-                     i.expires_at, i.accepted_at is not null as used, false as cancelled, true as confirmed
+                     i.expires_at, i.accepted_at is not null as used, i.taken_back_at is not null as cancelled, true as confirmed
               from staff_invite i
               join roastery r on r.id = i.roastery_id
               left join auth_user u on u.id = i.invited_by

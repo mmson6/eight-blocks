@@ -136,7 +136,8 @@ function People({
     const text = `Invited ${w.monthDay(i.sentOn)}, ${roleOf(i.role)?.name.toLowerCase()}. Works until ${w.day(i.until, today)}`;
     const again = <Invited key="again" shop={shop} id={i.id} email={i.email} />;
     return {
-      key: i.id,
+      // "Send again" makes a new one for the same address, and the button goes on saying "Sent".
+      key: i.email,
       cells: [
         <span key="mail" className="t--break">
           {i.email}

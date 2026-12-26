@@ -117,7 +117,7 @@ describe.skipIf(!adminUrl)("the team of a shop", () => {
     const again = await ana.call(invitePersonAgain, { params: { ...params, id } });
     expect(again.id).not.toBe(id);
     const link = await linkIn("sam@example.com", "team_invite");
-    expect((await stage.browser().ask(lookAtInvite, { params: { link: old } })).status).toBe(404);
+    expect((await stage.browser().call(lookAtInvite, { params: { link: old } })).state).toBe("ended");
     expect((await stage.browser().call(lookAtInvite, { params: { link } })).state).toBe("open");
     expect((await ana.call(getTeam, { params })).invites).toMatchObject([
       { email: "sam@example.com", role: "manager" },
@@ -130,10 +130,31 @@ describe.skipIf(!adminUrl)("the team of a shop", () => {
     const third = await ana.call(invitePerson, { params, body: { email: "sam@example.com", role: "staff" } });
     const newest = await linkIn("sam@example.com", "team_invite");
     await ana.call(deleteInvite, { params: { ...params, id: third.id } });
-    expect((await sam.ask(acceptInvite, { params: { link: newest }, body: {} })).status).toBe(404);
+    expect((await sam.ask(acceptInvite, { params: { link: newest }, body: {} })).code).toBe("code_ended");
     expect((await ana.ask(invitePerson, { params, body: { email: MIA, role: "staff" } })).details).toEqual({
       why: "on_the_team",
     });
+  });
+
+  it("takes the newest one back, too, and counts every invite of a day", async () => {
+    const ana = await as(ANA);
+    const body = { email: "sam@example.com", role: "staff" as const };
+    const { id } = await ana.call(invitePerson, { params, body });
+    await ana.call(invitePersonAgain, { params: { ...params, id } });
+    const link = await linkIn("sam@example.com", "team_invite");
+    // She pressed before the page knew the new one.
+    await ana.call(deleteInvite, { params: { ...params, id } });
+    expect((await ana.call(getTeam, { params })).invites).toEqual([]);
+    expect((await stage.browser().call(lookAtInvite, { params: { link } })).state).toBe("ended");
+
+    // Two are sent. Taking one back does not make room for another stranger.
+    for (let n = 3; n <= 20; n++) {
+      const next = await ana.call(invitePerson, { params, body: { ...body, email: `x${n}@example.com` } });
+      await ana.call(deleteInvite, { params: { ...params, id: next.id } });
+    }
+    expect((await ana.ask(invitePerson, { params, body })).code).toBe("too_often");
+    await stage.given.clock({ days: 1, minutes: 1 });
+    await ana.call(invitePerson, { params, body });
   });
 
   it("only an owner changes who may do what, and one owner always stays", async () => {

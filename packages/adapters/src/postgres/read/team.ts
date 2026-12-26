@@ -92,6 +92,7 @@ export function makeTeamPages({ database, clock, secrets }: WorkPageDeps) {
               .select(["id", "email", "role", "created_at", "expires_at"])
               .where("roastery_id", "=", shopId)
               .where("accepted_at", "is", null)
+              .where("taken_back_at", "is", null)
               .orderBy("created_at")
               .execute()
           : [];

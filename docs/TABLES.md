@@ -297,7 +297,7 @@ Made by `pnpm --filter @hereabouts/adapters schema` from `db/migrations`. Do not
 
 **shop_standing**: **roastery_id** →roastery, standing too_new/good/warned/behind/hidden, since date, stands= with_others/behind/hidden, counted_on date
 
-**staff_invite**: **id**= uuid, roastery_id →roastery, email citext, role owner/manager/staff/accountant, token_hash text, invited_by text, expires_at timestamptz, accepted_at? timestamptz, created_at= timestamptz
+**staff_invite**: **id**= uuid, roastery_id →roastery, email citext, role owner/manager/staff/accountant, token_hash text, invited_by text, expires_at timestamptz, accepted_at? timestamptz, created_at= timestamptz, taken_back_at? timestamptz
 
 **store_change**: **id**= uuid, roastery_id →roastery, product_id? →product, import_ref text, kind price/sold_out/back/new_coffee/gone, here? jsonb, there jsonb, status= waiting/taken/not_now/outdated, decided_by? text, decided_at? timestamptz, found_at= timestamptz
 
