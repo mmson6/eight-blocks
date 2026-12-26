@@ -22,3 +22,4 @@ One page for each choice that is hard to undo: what, why, what else we looked at
 | [0016](0016-whose-call-it-is.md) | Whose call it is |
 | [0017](0017-letters-that-come-in.md) | Letters that come in |
 | [0018](0018-points-are-a-debt.md) | Points are a debt, and a person decides to spend them |
+| [0019](0019-money-set-aside-the-day-before.md) | Regular orders: the money is set aside the day before |

@@ -18,6 +18,7 @@ describe("the privacy policy", () => {
   it.each([
     ["Orders and payments", "names_on_orders"],
     ["A checkout that you did not finish", "checkouts_nobody_paid"],
+    ["A regular order that you stopped, and what you agreed to", "stopped_regulars"],
     ["That you want to hear when something is back or opens", "tell_me_when"],
     ["What we have told you, so you do not hear it twice", "what_they_heard"],
     ["Emails that we sent", "messages"],

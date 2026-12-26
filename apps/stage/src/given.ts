@@ -10,6 +10,8 @@ export interface Deps {
   readonly settle: (first?: () => void) => Promise<void>;
   /** A message from another company, signed the way the fakes sign. */
   readonly webhook: (path: string, news: unknown) => Promise<void>;
+  /** What went wrong behind the pages. A test ends with none of it. */
+  readonly problems: string[];
 }
 interface TestContext {
   readonly test: {
@@ -79,17 +81,25 @@ export class Given {
 
   /** The bank is satisfied, or not. */
   async bank({ payment, how }: { payment: string; how: "paid" | "declined" }) {
-    this.deps.outside.payments.finish(payment, how);
+    const { payments, savedCards } = this.deps.outside;
+    if (payment.startsWith("setup_")) savedCards.bankSays(payment, how);
+    else payments.finish(payment, how);
     await this.deps.settle();
     return {};
   }
 
   /** A company we lean on does not answer. */
   async silent({ who, on }: { who: "payments" | "labels" | "mail"; on: boolean }) {
-    const { payments, labels, mailbox } = this.deps.outside;
-    if (who === "payments") payments.silent = on;
+    const { payments, savedCards, labels, mailbox } = this.deps.outside;
+    if (who === "payments") {
+      payments.silent = on;
+      savedCards.silent = on;
+    }
     if (who === "labels") labels.silent = on;
     if (who === "mail") mailbox.silent = on;
+    // It was asked for, so it is no problem.
+    const { problems } = this.deps;
+    if (!on) problems.splice(0, problems.length, ...problems.filter((p) => !p.includes("does not answer")));
     return {};
   }
 
@@ -143,6 +153,8 @@ export class Given {
     readonly trips?: "one" | "two";
     /** "Use 184P" is on. */
     readonly usePoints?: boolean;
+    /** "Send it regularly", by somebody with an account. */
+    readonly everyWeeks?: 1 | 2 | 4;
   }) {
     const { app, world, settle } = this.deps;
     const person = await world.personBy(o.email);
@@ -169,6 +181,7 @@ export class Given {
       });
     }
     const who = { userId: person?.id ?? null, email: o.email };
+    if (o.everyWeeks && person) await app.me.openCardFields(person.id, { offerToKeep: false });
     const { checkoutId, bag } = await app.startCheckout({
       person: who,
       cameFrom: o.own
@@ -193,6 +206,7 @@ export class Given {
           }
         : null,
       usePoints: o.usePoints ?? false,
+      everyWeeks: o.everyWeeks ?? null,
       insteadOf: null,
     });
     const answer = await app.pay({
@@ -210,7 +224,12 @@ export class Given {
       .where("o.checkout_id", "=", checkoutId)
       .orderBy("o.number")
       .execute();
-    return { checkoutId, orders, number: orders[0]?.number ?? "" };
+    const regular = await world.db
+      .selectFrom("subscription_turn")
+      .select("subscription_id as id")
+      .where("checkout_id", "=", checkoutId)
+      .executeTakeFirst();
+    return { checkoutId, orders, number: orders[0]?.number ?? "", regular: regular?.id ?? null };
   }
 
   /** The shop is away, until this day or without an end. */

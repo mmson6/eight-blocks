@@ -22,10 +22,11 @@ export async function ask<const E extends EndpointSpec>(spec: E, input: InputOf<
   try {
     return await askNow(spec, input);
   } catch (error) {
-    if (isDown(error)) throw new Down(`The API does not answer: ${spec.id}`, { cause: error });
-    throw error;
+    throw downOr(spec, error);
   }
 }
+const downOr = (spec: EndpointSpec, error: unknown): unknown =>
+  isDown(error) ? new Down(`The API does not answer: ${spec.id}`, { cause: error }) : error;
 
 async function askNow<const E extends EndpointSpec>(spec: E, input: InputOf<E>): Promise<AnswerOf<E>> {
   const [jar, from] = await Promise.all([cookies(), headers()]);
@@ -43,6 +44,19 @@ async function askNow<const E extends EndpointSpec>(spec: E, input: InputOf<E>):
       "x-forwarded-host": from.get("x-forwarded-host") ?? from.get("host") ?? "",
     },
   });
+}
+
+/** For what a page can do without while a partner of ours is silent, like the cards at Stripe. Then it is null. */
+export async function askOrNot<const E extends EndpointSpec>(
+  spec: E,
+  input: InputOf<E>,
+): Promise<AnswerOf<E> | null> {
+  try {
+    return await askNow(spec, input);
+  } catch (error) {
+    if (error instanceof ApiError && error.code === "helper_silent") return null;
+    throw downOr(spec, error);
+  }
 }
 
 /** The same for a page: what does not exist is the 404 page, who has to sign in goes there and comes back. */

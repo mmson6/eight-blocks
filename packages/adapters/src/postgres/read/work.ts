@@ -38,6 +38,7 @@ import { asSystem } from "../roles";
 import { loadOrders, partsFrom } from "../stores/orders";
 import { mustWorkAt } from "../stores/shops";
 import { makeTx } from "../unit";
+import { regularBagsIn, regularBehind } from "./regular";
 
 // What the pages of a shop read on a normal day (Web group 7). Every function runs for one person of the team. The
 // database says once more whether they work there, and only then our own code puts the page together.
@@ -592,6 +593,7 @@ export function makeWorkPages({ database, clock, secrets }: WorkPageDeps) {
         );
         const undoUntil = r.roasted_at ? new Date(r.roasted_at.getTime() + UNDO_MINUTES * 60_000) : null;
         const later = around.filter((x) => x.roast_on > r.roast_on);
+        const regular = await asSystem(trx, () => regularBagsIn(trx, r.id));
         const planned = new Set(brief.plan.map((c) => c.id));
         const others = await asSystem(trx, () => loadMenu(trx, now, { roasteryIds: [at.shopId] }));
         return {
@@ -626,6 +628,7 @@ export function makeWorkPages({ database, clock, secrets }: WorkPageDeps) {
           ),
           next: later[0]?.roast_on ?? null,
           movedBefore: Number(movedBefore.n),
+          regular,
         };
       }),
 
@@ -1145,6 +1148,7 @@ async function orderOnPage(trx: Scoped, at: At, line: LineOnPage, now: Date, clo
       status: p.status as ReportStatus,
     })),
     talk: talk.map((t) => ({ author: t.author, body: t.body, at: t.created_at })),
+    regular: (await regularBehind(trx, { orderId: order.id }))?.everyWeeks ?? null,
     replaces: row.first_number,
     newBags: newBags.map((n) => n.number),
     sameName: shelf

@@ -31,8 +31,12 @@ export function useCheckedBag(
   first: { readonly raw: string; readonly bag: Bag | null },
   email?: string | null,
   usePoints = false,
+  /** It is not the bag of this browser, only this one coffee (Web 12.6). */
+  isApart = false,
 ) {
-  const [wish, change] = useBag(first.raw);
+  const inBrowser = useBag(first.raw);
+  const apart = useState(() => readBag(first.raw));
+  const [wish, change] = isApart ? apart : inBrowser;
   const [checked, setChecked] = useState<{ readonly for: BagInBrowser; readonly bag: Bag | null }>(() => ({
     for: readBag(first.raw),
     bag: first.bag,

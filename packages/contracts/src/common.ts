@@ -16,6 +16,12 @@ export const Taste = z.enum(["fruity_bright", "chocolate_nutty", "bold_dark"]);
 /** What somebody likes best. `from`: what they told us, what they bought, or both. */
 export const YourTaste = z.object({ family: Taste, from: z.enum(["answers", "orders", "both"]) });
 
+/** Every week, every two or every four. */
+export const EveryWeeks = z.union([z.literal(1), z.literal(2), z.literal(4)]);
+export type EveryWeeks = z.infer<typeof EveryWeeks>;
+/** The regular order behind an order or a payment (Web 12.7). */
+export const RegularBehind = z.object({ id: z.string(), everyWeeks: EveryWeeks });
+
 /** Minutes after midnight. */
 export const OpenWindow = z.object({
   weekday: z.number().int().min(0).max(6),

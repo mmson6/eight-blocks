@@ -144,6 +144,11 @@ export function regularStore(trx: Scoped): Regulars {
             ...(c.agreed === undefined
               ? {}
               : { unit_cents: c.agreed.unit, shipping_cents: c.agreed.shipping }),
+            ...(c.terms === undefined
+              ? {}
+              : {
+                  agreed_terms: sql`${JSON.stringify(c.terms)}::jsonb || jsonb_build_object('before', agreed_terms)`,
+                }),
             ...(c.status === "active"
               ? { status: "active" as const, paused_because: null, paused_until: null }
               : {}),

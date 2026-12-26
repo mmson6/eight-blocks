@@ -50,6 +50,7 @@ import { loadMenu } from "../menu";
 import { asSystem } from "../roles";
 import { loadOrders } from "../stores/orders";
 import { makeTx } from "../unit";
+import { type RegularBehind, regularBehind } from "./regular";
 
 // What the pages of an order read (Web group 3). The person decides which orders they may see. What stands in them is
 // then put together with the same functions that decide, so a page never promises something that a button refuses.
@@ -126,6 +127,7 @@ export interface OrderOnPage {
   }[];
   readonly newBags: readonly { readonly number: string; readonly roastOn: PlainDate | null }[];
   readonly replaces: string | null;
+  readonly regular: RegularBehind | null;
   readonly shipInstead: {
     readonly cents: number;
     readonly leavesOn: PlainDate | null;
@@ -569,6 +571,7 @@ async function onPage(trx: Scoped, tx: Tx, order: OrderRecord, now: Date): Promi
       .filter((o) => o.replaces_order_id === id)
       .map((o) => ({ number: o.number, roastOn: o.roast_date })),
     replaces: row.first_number,
+    regular: await regularBehind(trx, { orderId: id }),
     shipInstead,
     planned,
     stops: stops.map((s) => ({

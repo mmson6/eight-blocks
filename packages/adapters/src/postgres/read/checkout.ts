@@ -3,6 +3,7 @@ import { type Scoped, withActor } from "../actor";
 import type { Database } from "../database";
 import { loadShops } from "../menu";
 import { asSystem } from "../roles";
+import { type RegularBehind, regularBehind } from "./regular";
 
 export interface CheckoutForPage {
   readonly id: string;
@@ -14,6 +15,8 @@ export interface CheckoutForPage {
   readonly today: PlainDate;
   readonly name: string;
   readonly totalCents: number;
+  /** It was the first one of a regular order, or one of its turns. */
+  readonly regular: RegularBehind | null;
   readonly orders: readonly {
     readonly number: string;
     readonly shop: MenuShop;
@@ -104,6 +107,7 @@ async function load(trx: Scoped, id: string, now: Date): Promise<CheckoutForPage
     today: localTime(now, first?.timeZone ?? "UTC").day,
     name: orders[0]?.pickup_name ?? "",
     totalCents: c.total_cents,
+    regular: await regularBehind(trx, { checkoutId: id }),
     orders: orders
       .flatMap((o) => {
         const shop = shops.get(o.roastery_id);

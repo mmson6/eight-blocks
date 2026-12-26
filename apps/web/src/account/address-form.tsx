@@ -15,15 +15,17 @@ import {
   type TypedAddress,
 } from "../checkout/address-fields";
 import { AddressNote, type Spelled } from "../checkout/address-note";
-import { paths } from "../paths";
 
 /** One address (Web 4.9). The mail is asked, like in the checkout, and can be overruled. */
 export function AddressForm({
   address,
+  back,
   name,
   isFirst,
 }: {
   readonly address: SavedAddress | null;
+  /** Where they came from. */
+  readonly back: string;
   readonly name: string;
   /** Nobody has to be asked whether the only address is the one to use. */
   readonly isFirst: boolean;
@@ -39,7 +41,7 @@ export function AddressForm({
   const [unclear, setUnclear] = useState<{ says: string; spelled?: Spelled | undefined } | null>(null);
   const fields = useRef<AddressFieldsHandle>(null);
   const done = () => {
-    router.push(paths.addresses);
+    router.push(back);
     router.refresh();
   };
   const save = (use: TypedAddress, overruled = false) => {
@@ -110,7 +112,7 @@ export function AddressForm({
           <Button type="submit" busy={busy}>
             Save
           </Button>
-          <ButtonLink look="second" to={paths.addresses}>
+          <ButtonLink look="second" to={back}>
             Cancel
           </ButtonLink>
           {address ? (
@@ -118,10 +120,16 @@ export function AddressForm({
               look="danger"
               busy={busy}
               onClick={() =>
-                void run(async () => {
-                  await askApi(deleteAddress, { params: { id: address.id } });
-                  done();
-                })
+                void run(
+                  async () => {
+                    await askApi(deleteAddress, { params: { id: address.id } });
+                    done();
+                  },
+                  (error) =>
+                    (error.details as { why?: string }).why === "regular"
+                      ? "A regular order goes to this address. Change it there first, then you can delete this one."
+                      : null,
+                )
               }
             >
               Delete it

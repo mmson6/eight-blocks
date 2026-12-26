@@ -178,6 +178,17 @@ export function RoastPlanPage({
               <Legend items={PLACES.map((p) => ({ name: p.name, color: p.color }))} />
             </>
           )}
+          {plan.regular.length > 0 ? (
+            <Muted as="p">
+              Regular orders add{" "}
+              {w.count(
+                plan.regular.reduce((n, r) => n + r.bags, 0),
+                "bag",
+              )}{" "}
+              when orders close {w.dayAndTime(plan.orderBy, work.timeZone, work.today)}:{" "}
+              {w.list(plan.regular.map((r) => `${r.bags} ${r.name}`))}. They are not in these amounts yet.
+            </Muted>
+          ) : null}
           <Row gap={10} wrap>
             {done ? null : <ChangeAmounts shop={work.slug} plan={plan} today={work.today} />}
             <ButtonLink look="second" small to={to("roasts/log")}>

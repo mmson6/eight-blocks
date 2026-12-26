@@ -1,8 +1,9 @@
-import type { OrderBrief } from "@hereabouts/contracts";
+import type { AnswerOf, listRegularOrders, OrderBrief } from "@hereabouts/contracts";
 import { ButtonLink, Muted, P, Stack, State, Text, Title, ToolTitle } from "@hereabouts/ui";
 import * as w from "@hereabouts/words";
 import Link from "next/link";
 import { paths, withQuery } from "../paths";
+import { RegularLines } from "../regular/regular-lines";
 import { CoffeePhoto } from "../shop/picture";
 import { BuyAgain } from "./act";
 import { coffeesOf, pillOf } from "./order-words";
@@ -47,18 +48,20 @@ function OrderRow({ order: o, now }: { readonly order: OrderBrief; readonly now?
 export function OrdersList({
   now,
   earlier,
+  regular,
   next,
   older,
   market,
 }: {
   readonly now: readonly OrderBrief[];
   readonly earlier: readonly OrderBrief[];
+  readonly regular: AnswerOf<typeof listRegularOrders>;
   readonly next: string | null;
   /** This page begins after an older order. */
   readonly older: boolean;
   readonly market: string;
 }) {
-  if (now.length + earlier.length === 0) {
+  if (now.length + earlier.length + regular.regular.length === 0) {
     return (
       <Stack gap={[36, 64]}>
         <Stack gap={14}>
@@ -88,6 +91,7 @@ export function OrdersList({
           </ul>
         </Stack>
       ) : null}
+      {older ? null : <RegularLines {...regular} />}
       {earlier.length > 0 ? (
         <Stack gap={18} as="section">
           <Title>{older ? "Older orders" : "Earlier"}</Title>

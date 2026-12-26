@@ -1,10 +1,17 @@
 import {
+  askForCopy,
   changeRegular,
   deleteAccount,
   deleteAddress,
+  doForCustomer,
+  getCheckout,
+  getCoffee,
+  getCustomer,
   getOrder,
   getRegularChoices,
   getRegularOrder,
+  getRoast,
+  getShopOrder,
   keepCard,
   keepTurn,
   listAddresses,
@@ -13,6 +20,7 @@ import {
   lookAtRegular,
   lookAtRegularChange,
   openCardFields,
+  openCopy,
   pauseRegular,
   pay,
   payRegularWith,
@@ -164,7 +172,7 @@ describe.skipIf(!adminUrl)("regular orders", () => {
     const { subject, text } = await mail(email, "regular_started");
     expect(subject).toBe("Colombia Pink Bourbon, every two weeks");
     expect(text).toContain(
-      "$47.50 plus tax, charged to this card every two weeks when orders for that roast close.",
+      "$47.50 plus tax, charged to this card every two weeks, when orders for that roast close.",
     );
     expect(text).toContain("It goes on until you stop.");
     expect(text).toContain("Fri, Apr 30 and Fri, May 14");
@@ -516,6 +524,133 @@ describe.skipIf(!adminUrl)("regular orders", () => {
     expect(await browser.ask(startCheckout, again)).toMatchObject({
       details: { why: "goes_on_already", regularId: id },
     });
+  });
+
+  it("is seen by the shop and by us, and ends when we stop the account", async () => {
+    const { email, browser } = await stage.customer();
+    const { id, started } = await begin(browser);
+    const regular = { id, everyWeeks: 2 };
+    expect(await browser.call(getCheckout, { params: { id: started.checkoutId } })).toMatchObject({
+      status: "paid",
+      regular,
+    });
+    const [{ number } = { number: "" }] = await orders(email);
+    expect(await browser.call(getOrder, { params: { number } })).toMatchObject({ regular });
+
+    // The shop sees what is certain now, and what comes when orders close.
+    const theo = await stage.team("theo");
+    const shop = "cedar-and-sons";
+    expect(await theo.call(getShopOrder, { params: { shop, number } })).toMatchObject({ regular: 2 });
+    const roast = (on: string) => theo.call(getRoast, { params: { shop, on } });
+    expect((await roast("2027-04-16")).regular).toEqual([]);
+    expect(await roast("2027-04-30")).toMatchObject({
+      regular: [{ name: "Colombia Pink Bourbon", bags: 2 }],
+      coffees: [],
+    });
+
+    const mike = await stage.us("mike");
+    const me = (await stage.world.personBy(email))?.id ?? "";
+    const customer = () => mike.call(getCustomer, { params: { id: me } });
+    expect((await customer()).regular).toEqual([
+      {
+        id,
+        coffee: "Colombia Pink Bourbon",
+        shop: "Cedar & Sons Coffee",
+        quantity: 2,
+        everyWeeks: 2,
+        paused: false,
+      },
+    ]);
+    await mike.call(doForCustomer, {
+      params: { id: me },
+      body: { what: "stop", because: "Three cards of others" },
+    });
+    await stage.settle();
+    expect((await customer()).regular).toEqual([]);
+    expect((await mail(email, "regular_stopped")).text).toContain("No more charges");
+    expect((await roast("2027-04-30")).regular).toEqual([]);
+  });
+
+  it("is in the copy of somebody's data, with the words they said yes to, also the ones before", async () => {
+    const { email, browser } = await stage.customer();
+    const { id } = await begin(browser);
+    const now = await page(browser, id);
+    const wish = {
+      variantId: now.variantId,
+      grind: now.grind,
+      quantity: 1,
+      everyWeeks: 4 as const,
+      get: "pickup" as const,
+      addressId: null,
+    };
+    await browser.call(changeRegular, { params: { id }, body: { ...wish, eachCents: 2100 } });
+    await browser.call(askForCopy, {});
+    await stage.settle();
+    const token = /account\/copy\/([\w.~-]+)/.exec((await mail(email, "copy_of_data")).text)?.[1] ?? "";
+    const { tables } = await browser.call(openCopy, { params: { token } });
+    const [row] = tables.find((t) => t.file === "regular-orders")?.rows ?? [];
+    expect(row?.slice(0, 8)).toEqual([
+      "2027-04-15",
+      "Cedar & Sons Coffee",
+      "Colombia Pink Bourbon",
+      "12 oz",
+      "drip",
+      1,
+      4,
+      2100,
+    ]);
+    expect(row?.at(-1)).toContain("$21.00 plus tax, charged to this card every four weeks");
+    const { rows } = await sql<{ terms: { at: string; before: { text: string } } }>`
+      select agreed_terms as terms from subscription where id = ${id}`.execute(stage.world.db);
+    expect(rows[0]?.terms.at).toBe("2027-04-15T14:12:00.000Z");
+    expect(rows[0]?.terms.before.text).toContain("$47.50 plus tax, charged to this card every two weeks");
+  });
+
+  it("is offered only for a coffee that is roasted often enough", async () => {
+    const coffee = async (path: string) => {
+      const [shop = "", slug = ""] = path.split("/");
+      return (await stage.browser().call(getCoffee, { params: { shop, coffee: slug }, query: {} })).regularly;
+    };
+    expect(await coffee(PINK)).toBe(true);
+    await sql`update product set sale_state = 'season_over' where slug = 'colombia-pink-bourbon'`.execute(
+      stage.world.db,
+    );
+    expect(await coffee(PINK)).toBe(false);
+    await stage.given.pause({ shop: "cedar-and-sons" });
+    expect(await coffee(TARRAZU)).toBe(false);
+  });
+
+  it("keeps a card whose bank asks first, and uses it for the next one", async () => {
+    const { browser } = await stage.customer();
+    const { id } = await begin(browser);
+    const cardToken = "card_4000002760003184";
+    const asked = await browser.call(keepCard, { body: { cardToken } });
+    expect(asked).toMatchObject({ status: "bank_asks" });
+    const pm = "pm_4000002760003184";
+    expect(await browser.ask(payRegularWith, { params: { id }, body: { cardId: pm } })).toMatchObject({
+      code: "not_found",
+    });
+    const secret = asked.status === "bank_asks" ? asked.browserSecret : "";
+    await stage.given.bank({ payment: secret.replace(/_secret$/, ""), how: "paid" });
+    await browser.call(payRegularWith, { params: { id }, body: { cardId: pm } });
+    expect((await page(browser, id)).card).toMatchObject({ id: pm, last4: "3184" });
+  });
+
+  it("goes three years after it was stopped, and not before", async () => {
+    const { browser } = await stage.customer();
+    const { id } = await begin(browser);
+    await browser.call(stopRegular, { params: { id } });
+    const there = async () =>
+      (await sql`select 1 from subscription where id = ${id}`.execute(stage.world.db)).rows.length;
+    const stoppedAgo = (years: number) =>
+      sql`update subscription set stopped_at = ${new Date(stage.outside.clock.now().getTime() - years * 365.25 * 86_400_000)}
+          where id = ${id}`.execute(stage.world.db);
+    await stoppedAgo(2.9);
+    await stage.app.tidyUp();
+    expect(await there()).toBe(1);
+    await stoppedAgo(3.1);
+    await stage.app.tidyUp();
+    expect(await there()).toBe(0);
   });
 
   it("ends with the account, and the bank lets go", async () => {

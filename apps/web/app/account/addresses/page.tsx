@@ -1,27 +1,17 @@
-import { ApiError, listAddresses, listCards } from "@hereabouts/contracts";
+import { listAddresses, listCards, paymentSettings } from "@hereabouts/contracts";
 import { ButtonLink, Icon, Line, Lines, Muted, P, SmallTitle, Stack } from "@hereabouts/ui";
 import type { Metadata } from "next";
 import { SavedCards } from "../../../src/account/saved-cards";
 import { AccountPage } from "../../../src/frames/account";
 import { paths } from "../../../src/paths";
-import { ask, askForPage } from "../../../src/server/api";
+import { ask, askForPage, askOrNot } from "../../../src/server/api";
 
 export const metadata: Metadata = { title: "Addresses and cards", robots: { index: false } };
-
-/** null: Stripe does not answer. The rest of the page does not wait for it. */
-const cardsOrNothing = async () => {
-  try {
-    return (await ask(listCards, {})).cards;
-  } catch (error) {
-    if (error instanceof ApiError && error.code === "helper_silent") return null;
-    throw error;
-  }
-};
 
 /** Where boxes go, and the cards that somebody keeps (Web 4.4). */
 export default async function Page() {
   const { addresses } = await askForPage(listAddresses, {}, paths.addresses);
-  const cards = await cardsOrNothing();
+  const [kept, payment] = await Promise.all([askOrNot(listCards, {}), ask(paymentSettings, {})]);
   return (
     <AccountPage on="Addresses and cards" here={paths.addresses} title="Addresses and cards">
       <Stack gap={14} as="section">
@@ -60,8 +50,8 @@ export default async function Page() {
       </Stack>
       <Stack gap={14} as="section">
         <SmallTitle>Cards</SmallTitle>
-        {cards ? (
-          <SavedCards cards={cards} />
+        {kept ? (
+          <SavedCards cards={kept.cards} payment={payment} />
         ) : (
           <P size={16}>
             Stripe does not answer right now, so we cannot show your cards. They are safe there.

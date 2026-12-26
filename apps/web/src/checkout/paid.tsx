@@ -25,7 +25,8 @@ export function Paid({ checkout: c }: { readonly checkout: Checkout }) {
   const orders = [...c.orders].sort((a, b) => (dayOf(a) < dayOf(b) ? -1 : 1));
   return (
     <Stack gap={[44, 88]}>
-      <BagIsPaid />
+      {/* The first one of a regular order was never in the bag. */}
+      {c.regular ? null : <BagIsPaid />}
       <Stack gap={[12, 18]}>
         <PageTitle style={{ maxWidth: 1000 }}>
           {c.firstName ? `Thanks, ${c.firstName}.` : "Thank you."}{" "}
@@ -50,7 +51,22 @@ export function Paid({ checkout: c }: { readonly checkout: Checkout }) {
           </Panel>
         }
       >
-        {c.hasAccount ? (
+        {c.regular ? (
+          <Panel>
+            <Stack gap={14}>
+              <Title>{w.sentence(w.everyWeeks(c.regular.everyWeeks))} from now on</Title>
+              <P size={17} style={{ maxWidth: 520 }}>
+                We write to you the day before each charge. Until orders for the roast close you can skip it,
+                change it or stop.
+              </P>
+              <div style={{ paddingTop: 4 }}>
+                <ButtonLink to={paths.regular(c.regular.id)} full="phone">
+                  See my regular order
+                </ButtonLink>
+              </div>
+            </Stack>
+          </Panel>
+        ) : c.hasAccount ? (
           <Panel>
             <Stack gap={14}>
               <Title>What happens next</Title>

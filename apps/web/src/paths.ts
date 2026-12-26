@@ -22,17 +22,24 @@ export const paths = {
   bag: "/bag",
   checkout: "/checkout",
   paid: (id: string) => `/checkout/${id}/done`,
+  /** The first one of a regular order (Web 12.6). Which coffee and how often stand in the address. */
+  checkoutRegular: (query: Readonly<Record<string, string | undefined>>) =>
+    withQuery("/checkout/regular", query),
   signIn: (next?: string) => withQuery("/signin", { next }),
   account: "/account",
   addresses: "/account/addresses",
   points: "/account/points",
-  address: (id?: string) => withQuery("/account/addresses/edit", { id }),
+  /** `regular`: the regular order that it is for. Saving it leads back there. */
+  address: (id?: string, regular?: string) => withQuery("/account/addresses/edit", { id, regular }),
   emails: "/account/emails",
   leaving: "/account/delete",
   left: "/account-deleted",
   orders: "/orders",
   order: (number: string, page = "", query: Readonly<Record<string, string | undefined>> = {}) =>
     withQuery(`/orders/${number}${page ? `/${page}` : ""}`, query),
+  /** A regular order (Web 12.7), and the page where it is changed. */
+  regular: (id: string, page = "", query: Readonly<Record<string, string | undefined>> = {}) =>
+    withQuery(`/orders/regular/${id}${page ? `/${page}` : ""}`, query),
   findOrder: "/orders/find",
   stopped: (id: string) => `/stopped/${id}`,
   talk: "/help/talk",

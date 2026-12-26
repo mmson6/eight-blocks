@@ -89,7 +89,9 @@ Every other answer has the shape `{ error: { code, message } }`. The codes stand
 | `GET /me/points` | Balance and its worth, on the way, the last day, history, the rules of today | 12.1 | 8.5, 8.6 |
 | `/me/threads` | Questions and answers | 11.2, 3.35 | 8.26, 8.38, 5.27 |
 | `POST /me/export, DELETE /me`<br>`POST /me/sessions/end-others` | A copy of my data; delete the account; sign out everywhere else | 4.3, 4.7 | 8.23, 8.33, 8.35, 8.36, 8.21 |
-| `/me/subscriptions (v1.1)` | Start, skip, change, pause, stop, use another card | 12.6, 12.7 | 7.3, 7.1, 7.5, 7.6, 7.7, 7.8, 7.9, 7.11 |
+| `GET /regular?variantId=` | Before anybody signs in: the rhythms, the first days, what it costs each time. It starts with `POST /checkouts` and `everyWeeks` | 12.6 | 7.3 |
+| `GET /me/regular`, `GET /me/regular/{id}`<br>`PUT, DELETE …/skipped/{day}`<br>`GET …/choices`, `POST …/look`, `PUT …`<br>`PUT …/card`<br>`PUT, DELETE …/pause`, `DELETE …` | All of them, one with its next days, skip and take after all, what it can be changed to and what that costs, another card, pause, stop. `PUT` has to name the amount that stood on the button | 12.5, 3.7, 12.7 | 7.1, 7.5, 7.6, 7.7, 7.8, 7.9, 7.11 |
+| `POST /me/cards` | Keeps a card without charging it | 4.4, 12.7 | 8.14 |
 | `/me/devices, /me/shelf, /me/brews` | App only: push, shelf, brew timer |  | 1.13, 6.1, 6.3, 6.6, 6.7, 6.8, 6.13, 6.15 |
 | `/me/gifts, /gifts/{token}, /me/invite (v1.2)` | A gift: the giver types the address, or the friend does on a page of their own. Invites | 12.9, 12.12, 12.10 | 8.10, 8.11, 8.9 |
 

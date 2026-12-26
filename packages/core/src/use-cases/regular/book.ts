@@ -80,6 +80,8 @@ export interface RegularChange
       | "agreed"
     >
   > {
+  /** They said yes to something else. What they had said yes to before stays in the record. */
+  readonly terms?: RegularTerms & { readonly at: Date };
   readonly status?: "active";
   readonly paused?: { readonly because: PausedBecause; readonly until: PlainDate | null };
   readonly stopped?: { readonly because: StoppedBecause; readonly at: Date };

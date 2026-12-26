@@ -85,7 +85,10 @@ Written 2026-12-24, brought up to the code on 2026-12-25. What happens without a
 
 | Job | When | What it does | Who hears it | Why twice does no harm |
 | --- | --- | --- | --- | --- |
-| Regular orders (1.1) | 8:00 am the day before the order-by time, and at the order-by time | Says what will be charged, then charges. One that was paused asks 3 days before it starts again. A card that does not work keeps the bag until the order-by time of the roast. A coffee that is sold out is skipped, never replaced | 5.50, 5.51 | `subscription_turn`: one for each regular order and roast |
+| Regular orders: which roast is next (1.1, `regular_orders_plan`) | Every 10 minutes | Finds the roast for the next turn, again when a roast was moved or called off. From 8:00 am two days before the day of the rhythm a turn without a roast is skipped. A pause that has an end is over 4 days before its first roast | “It did not come this time”, “It goes on” | `subscription_turn`: one for each regular order and day of its rhythm, and only one that waits (`subscription_turn_open_idx`) |
+| Regular orders: the day before (1.1, `regular_orders`) | Every minute, for 8:00 am the day before the order-by time | Works out the exact amount like a checkout, asks the bank to set it aside, and says it. A card that does not work keeps the place until the order-by time | 5.50, 5.51 | The checkout of the turn is the key at Stripe, with the round: another card or another coffee is another round |
+| Regular orders: the charge (1.1, in `close_roasts`) | At the order-by time, before the list of the shop is closed | Charges what was set aside, and it becomes an order. If Stripe is silent it tries for two hours. After that the turn is skipped, and the money goes back to its owner untouched | 5.2, like every order | A turn is charged once: the order hangs on it (`subscription_turn_order_idx`) |
+| Money that nobody wants any more (1.1, message `let_go`) | At once | A turn was skipped, changed or stopped after the bank had set the money aside: it is free again | Nobody | Stripe answers the same again |
 | Connected registers, stores and banks (1.2) | Every hour | Brings the orders and payments since the last time. After a day without an answer it says so on 18.6 | The shop, on the page | `imported_order`: the same number cannot come in twice |
 | Points arrive (1.1) | Every minute | Orders that somebody has had for ten minutes: the points of the bags that were not refunded | Nobody, it stands on 12.1 | `orders.points_arrived_at` |
 | Points end (1.1) | Daily | 12 months after the last order. We write 30 days before | 5.52 | One key for each date |
@@ -157,9 +160,13 @@ All of them are emails first. A notice on the phone comes with the app, and only
 | 5.52 | Points run out soon | 30 days before points end | Yes, in the email | – |
 | – | Your points will be worth less (`points_change`) | We decided it on 10.14, at least 30 days before. Only to somebody who has some | No | – |
 | – | Your points stay as they are (`points_stay`) | We took that back. Only to whoever had the letter | No | – |
-| 5.49 | Regular order started | A regular order starts. With price, rhythm and how to stop, as the law asks | No | – |
-| 5.50 | Before a regular charge | 8:00 am the day before each charge | No | “A regular order is about to charge” |
-| 5.51 | The card did not work | The card did not work. The bag is kept until the order-by time | No | – |
+| 5.49 | Regular order started | A regular order starts. With price, rhythm and how to stop, word for word what stood beside the button | No | – |
+| 5.50 | Before a regular charge | 8:00 am the day before each charge, with the exact amount. A higher price from the next turn on stands in it | No | “A regular order is about to charge” |
+| 5.51 | The card did not work | The bank said no the day before. The bag is kept until the order-by time | No | – |
+| – | It did not come this time (`regular_skipped`) | No card worked, sold out, no roast, a full roast, a break, or we were too late. Not when they skipped it themselves | No | – |
+| – | It waits for you (`regular_waits`) | Three turns without a card, or the coffee is over | No | – |
+| – | It goes on (`regular_goes_on`) | A pause ends: four days before its first roast | No | – |
+| – | It has stopped (`regular_stopped`) | They stopped it, the shop left, or we stopped the account | No | – |
 | 5.68 | From the roaster, to a regular | A roaster writes to a regular who did not come back. At most once in 90 days, and never after a “no” | Yes, in the email | – |
 | 5.53 | Somebody sent you coffee | Somebody sends coffee. Goes to the person who gets it | No | – |
 
@@ -319,6 +326,7 @@ The lawyer reads this table together with the privacy policy (11.10). Every line
 | Who said “Stop” (`email_off`) | For good. Not the address, only a fingerprint of it | Stays |
 | What we typed in for a shop that did not want it (`prepared_shop`) | Until they say no, 14 days after our email at most | Deleted, with its files |
 | Drafts of a checkout nobody paid | 30 days | Deleted |
+| A regular order that was stopped, with the words somebody said yes to (`subscription`, 1.1) | 3 years. It is the proof of the yes | Deleted. With the account it goes at once |
 | Test orders | 1 day | Deleted |
 | Codes for signing in and claiming, and the key in a receipt’s link | Until they run out | Deleted the same night |
 | “Tell me when” (`waitlist`, `notify_request`) | Until the one email went out or somebody pressed “Stop”, 24 months at most | Deleted |

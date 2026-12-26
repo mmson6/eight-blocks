@@ -13,6 +13,7 @@ import {
   ButtonLink,
   type ButtonLook,
   Field,
+  Inline,
   Money,
   Muted,
   P,
@@ -126,6 +127,12 @@ export function CancelOrder({ order: o, open: first }: { readonly order: Order; 
               goes back to {cardOf(o.payment.card)}.
             </Muted>
           )}
+          {o.regular ? (
+            <Muted size={14}>
+              Only this one. The next ones keep coming until you{" "}
+              <Inline to={paths.regular(o.regular.id, "", { look: "stop" })}>stop it</Inline>.
+            </Muted>
+          ) : null}
           {o.payment.withShops.length > 0 ? (
             <Muted size={14}>Your order from {w.list([...o.payment.withShops])} is not affected.</Muted>
           ) : null}

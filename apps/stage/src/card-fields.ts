@@ -13,7 +13,8 @@ window.Stripe = function () {
     box.querySelector("input").placeholder = holder;
     return box;
   };
-  // "cards_<holder>_<number>_<number>": the cards that somebody keeps, as FakeCards says them.
+  // "cards_<holder>_<number>_<number>": the cards that somebody keeps, as FakeCards says them. "kept_…": the page itself
+  // says that a card is kept, so nobody is asked.
   const makeElements = (options = {}) => {
     const secret = options.customerSessionClientSecret;
     const kept = secret ? secret.split("_").slice(2) : [];
@@ -34,7 +35,7 @@ window.Stripe = function () {
     const tick = document.createElement("label");
     tick.className = "check";
     tick.innerHTML = '<input type="checkbox" name="keep-card"><span>Save for next time</span>';
-    if (secret) form.append(tick);
+    if (secret && !secret.startsWith("kept_")) form.append(tick);
     const listeners = {};
     let picked = kept[0] || null;
     if (kept.length > 0) {
@@ -98,6 +99,8 @@ window.Stripe = function () {
           await fetch("/test/given/bank", { method: "POST", body: JSON.stringify({ payment, how }) });
           dialog.close();
           dialog.remove();
+          if (payment.startsWith("setup_") && how === "paid")
+            return resolve({ setupIntent: { payment_method: "pm_" + payment.split("_")[2] } });
           resolve(how === "paid"
             ? { paymentIntent: { id: payment, status: "succeeded" } }
             : { error: { type: "card_error", code: "payment_intent_authentication_failure" } });

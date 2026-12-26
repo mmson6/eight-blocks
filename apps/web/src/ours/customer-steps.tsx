@@ -56,7 +56,7 @@ const stepsFor = (name: string): Readonly<Record<Exclude<Doing, "write">, Step>>
   },
   stop: {
     title: "Stop this account",
-    text: `No new orders from this email. Paid ones go on, and ${name} can still write to us.`,
+    text: `No new orders from this email, and regular ones end. Paid ones go on, and ${name} can still write to us.`,
     button: "Stop it",
     danger: true,
   },

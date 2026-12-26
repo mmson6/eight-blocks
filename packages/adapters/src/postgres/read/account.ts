@@ -87,6 +87,7 @@ export const readCopy = (db: Database, userId: string, now: Date) =>
       tables: [
         await personTable(trx, userId, day),
         await orderTable(trx, userId, day),
+        await regularTable(trx, userId, day),
         await addressTable(trx, userId),
         await followTable(trx, userId, day),
         await answerTable(trx, userId, day),
@@ -202,6 +203,51 @@ async function orderTable(trx: Scoped, userId: string, day: DayOf): Promise<Fold
       to(o.ship_to),
       o.card_last4 && `${o.card_brand} ${o.card_last4}`,
       o.status,
+    ]),
+  };
+}
+
+async function regularTable(trx: Scoped, userId: string, day: DayOf): Promise<FolderTable> {
+  const rows = await trx
+    .selectFrom("subscription as s")
+    .innerJoin("roastery as r", "r.id", "s.roastery_id")
+    .innerJoin("product_variant as v", "v.id", "s.product_variant_id")
+    .innerJoin("product as p", "p.id", "v.product_id")
+    .selectAll("s")
+    .select(["r.name as shop", "p.name as coffee", "v.size_label"])
+    .where("s.user_id", "=", userId)
+    .orderBy("s.agreed_at")
+    .execute();
+  const said = (terms: unknown) => (terms as { readonly text?: string } | null)?.text ?? null;
+  return {
+    file: "regular-orders",
+    columns: columns(
+      ["Since", "text"],
+      ["Roaster", "text"],
+      ["Coffee", "text"],
+      ["Size", "text"],
+      ["Grind", "text"],
+      ["Bags", "number"],
+      ["Every so many weeks", "number"],
+      ["Price of one", "money"],
+      ["Shipping", "money"],
+      ["Card", "text"],
+      ["Where it stands", "text"],
+      ["What you agreed to", "text"],
+    ),
+    rows: rows.map((s) => [
+      day(s.agreed_at),
+      s.shop,
+      s.coffee,
+      s.size_label,
+      s.grind.replaceAll("_", " "),
+      s.quantity,
+      s.every_weeks,
+      s.unit_cents,
+      s.shipping_cents,
+      `${s.card_brand} ${s.card_last4}`,
+      s.status === "active" ? "goes on" : s.status,
+      said(s.agreed_terms),
     ]),
   };
 }

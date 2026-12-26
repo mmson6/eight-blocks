@@ -16,6 +16,8 @@ export const KEEP_DAYS = {
   /** Licenses, agreements and yearly answers of a shop that left. */
   papers_of_shops: 3 * YEAR,
   checkouts_nobody_paid: 30 * DAY,
+  /** With the words somebody said yes to. */
+  stopped_regulars: 3 * YEAR,
   codes: 0,
   /** Once the one email went out. It can wait for the morning, so not at once. */
   told_when: 2 * DAY,

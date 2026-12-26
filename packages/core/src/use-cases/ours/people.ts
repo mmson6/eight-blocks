@@ -3,6 +3,7 @@ import type { Clock } from "../../shared/clock";
 import { NotFound, Refused } from "../../shared/refused";
 import { SYSTEM } from "../../shared/who";
 import type { makeGoodbye } from "../account/goodbye";
+import { endAll } from "../regular/theirs";
 import type { Tx } from "../tx";
 import type { Us } from "./log";
 
@@ -87,6 +88,7 @@ export function makeOurPeople({ unit, clock, goodbye }: OurPeopleDeps) {
         if (!(await tx.ourCustomers.stop({ ...person, because, by: us.email, at: clock.now() }))) {
           throw new Refused("changed_meanwhile", { why: "stopped" });
         }
+        if (person.userId) await endAll(tx, person.userId, "us", clock.now());
         await log(tx, us, id, "account_stopped", because);
       }),
 

@@ -1,4 +1,4 @@
-import { type Home, home } from "@hereabouts/contracts";
+import { type Home, home, listRegularOrders } from "@hereabouts/contracts";
 import { ButtonLink, Facts, Icon, Muted, Note, P, Section, Stack, Text, Title } from "@hereabouts/ui";
 import * as w from "@hereabouts/words";
 import type { Metadata } from "next";
@@ -6,6 +6,7 @@ import Link from "next/link";
 import { SitePage } from "../src/frames/site";
 import { paths } from "../src/paths";
 import { PlaceButton } from "../src/place/place-button";
+import { RegularLines } from "../src/regular/regular-lines";
 import { ask } from "../src/server/api";
 import { visitor } from "../src/server/visitor";
 import { Cards } from "../src/shop/cards";
@@ -25,12 +26,16 @@ export async function generateMetadata(): Promise<Metadata> {
 /** The first page (Web 1.27 before we know where, 1.1 with a place, 1.2 for somebody who was here before). */
 export default async function HomePage() {
   const { place, market, me } = await visitor();
-  const page = await ask(home, { query: { market: market.slug, near: place?.slug } });
+  const [page, regular] = await Promise.all([
+    ask(home, { query: { market: market.slug, near: place?.slug } }),
+    me ? ask(listRegularOrders, {}) : null,
+  ]);
   const { today, slug } = page.market;
   const near = page.place?.name;
   const city = page.market.name;
   const { live } = page;
-  const known = live !== null || page.again.length > 0 || page.ownRoasts;
+  const known =
+    live !== null || page.again.length > 0 || page.ownRoasts || (regular?.regular.length ?? 0) > 0;
 
   return (
     <SitePage
@@ -84,6 +89,7 @@ export default async function HomePage() {
             <Cards coffees={page.taste.coffees} market={slug} today={today} slide />
           </Section>
         ) : null}
+        {regular ? <RegularLines {...regular} /> : null}
         {near ? null : (
           <section className="band">
             <Stack gap={6}>

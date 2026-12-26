@@ -241,6 +241,7 @@ export function workRoutes(open: Open, app: App) {
         roasted: p.roasted,
       })),
       addable: r.addable,
+      regular: r.regular,
       toSetAside: r.toSetAside,
       toShip: r.toShip,
       machine: r.machine,
@@ -389,6 +390,7 @@ export function workRoutes(open: Open, app: App) {
       talk: o.talk.map((t) => ({ ...t, at: iso(t.at) })),
       isTest: order.isTest,
       replaces: o.replaces,
+      regular: o.regular,
       newBags: o.newBags,
       sameName: o.sameName.map(w.shortName),
     };

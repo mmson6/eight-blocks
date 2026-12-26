@@ -76,25 +76,35 @@ export async function openStage({ adminUrl, webUrl, env, log }: StageOptions) {
     });
     if (answer.statusCode !== 200) problems.push(`${url}: ${answer.body}`);
   };
-  outside.payments.onNews = (news) => webhook("/v1/shop/webhooks/stripe", news);
-  outside.payouts.onNews = (news) => webhook("/v1/shop/webhooks/stripe", news);
+  const onTheWay = new Set<Promise<void>>();
+  const tellUs = (news: unknown): Promise<void> => {
+    const arrives = webhook("/v1/shop/webhooks/stripe", news).finally(() => onTheWay.delete(arrives));
+    onTheWay.add(arrives);
+    return arrives;
+  };
+  outside.payments.onNews = tellUs;
+  outside.payouts.onNews = tellUs;
 
   let turn: Promise<void> = Promise.resolve();
-  /** Runs the jobs that are due and sends what waits, until nothing is left. One round after the other. */
+  /**
+   * Runs the jobs that are due and sends what waits, until nothing is left and no news are on their way to us. One round after
+   * the other.
+   */
   const settle = (first?: () => void): Promise<void> => {
     turn = turn.then(async () => {
       first?.();
       await worker.runJobs();
-      for (
-        let round = 0;
-        round < 50 && (await worker.sendWhatWaits()) + (await outside.payouts.tell()) > 0;
-        round++
-      );
+      for (let round = 0; round < 50; round++) {
+        const sent = (await worker.sendWhatWaits()) + (await outside.payouts.tell());
+        const arriving = [...onTheWay];
+        await Promise.all(arriving);
+        if (sent + arriving.length === 0) break;
+      }
     });
     return turn;
   };
 
-  const given = new GivenDirectory({ app, outside, world, settle, webhook });
+  const given = new GivenDirectory({ app, outside, world, settle, webhook, problems });
   return {
     app,
     server,

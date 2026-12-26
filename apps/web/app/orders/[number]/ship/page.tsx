@@ -19,7 +19,7 @@ export default async function Page({ params }: OrderParams) {
   ]);
   if (!order.shipInstead && !order.choice?.options.includes("ship")) backToOrder(number);
   const [saved, cards] = me
-    ? await Promise.all([ask(listAddresses, {}), ask(openCardFields, {})])
+    ? await Promise.all([ask(listAddresses, {}), ask(openCardFields, { query: {} })])
     : [{ addresses: [] }, { browserSecret: null }];
   return (
     <SitePage on="Orders" back={paths.order(number)} max={620}>

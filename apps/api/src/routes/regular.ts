@@ -100,6 +100,7 @@ export function regularRoutes(open: Open, app: App) {
       coffee,
       address,
       why,
+      pauses,
       turns,
       onItsWay,
     } = await regulars.page(signedIn(call).userId, call.params.id);
@@ -129,6 +130,7 @@ export function regularRoutes(open: Open, app: App) {
         changeUntil: isoOrNull(t.changeUntil),
         totalCents: t.total,
       })),
+      pauses,
       onItsWay,
     };
   });

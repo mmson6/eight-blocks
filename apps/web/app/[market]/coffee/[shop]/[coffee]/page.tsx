@@ -93,7 +93,7 @@ export default async function CoffeeSite({ params, searchParams }: Props) {
       ) : (
         <div className="product">
           <CoffeePhoto photo={c.photos[0] ?? null} name={c.name} className="product__photo" first />
-          <BuyBox coffee={c} usual={usual} />
+          <BuyBox coffee={c} usual={usual} signedIn={me !== null} />
         </div>
       )}
       <div className="below">

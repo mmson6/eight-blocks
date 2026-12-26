@@ -1,5 +1,17 @@
 import { z } from "zod";
-import { Cents, Day, DayRange, Done, Grind, HowToGet, Moment, Photo, ShopBrief } from "./common";
+import {
+  Cents,
+  Day,
+  DayRange,
+  Done,
+  EveryWeeks,
+  Grind,
+  HowToGet,
+  Moment,
+  Photo,
+  RegularBehind,
+  ShopBrief,
+} from "./common";
 import { endpoint } from "./endpoint";
 
 // The bag, the checkout and paying (Web group 2).
@@ -166,7 +178,7 @@ export const startCheckout = endpoint({
     /** "Use 184P" (12.2). Without an account it means nothing. */
     usePoints: z.boolean().default(false),
     /** "Send it regularly" (12.6): one coffee from a roast, and this is the first of many. Needs an account. */
-    everyWeeks: z.union([z.literal(1), z.literal(2), z.literal(4)]).nullish(),
+    everyWeeks: EveryWeeks.nullish(),
     /** An earlier checkout of this browser that this one replaces. */
     insteadOf: z.uuid().nullish(),
   }),
@@ -236,6 +248,7 @@ export const Checkout = z.object({
   /** A guest may correct a mistyped address for half an hour (2.7). */
   mayCorrectEmail: z.boolean(),
   hasAccount: z.boolean(),
+  regular: RegularBehind.nullable(),
   orders: z.array(CheckoutOrder),
   totalCents: Cents,
 });

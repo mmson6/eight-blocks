@@ -263,6 +263,8 @@ export const getCoffee = endpoint({
         insteadOf: Day.nullable(),
       })
       .nullable(),
+    /** It is roasted often enough to come again and again (12.6). */
+    regularly: z.boolean(),
     shippingCents: Cents.nullable(),
     freeShippingFromCents: Cents.nullable(),
     /** This person gets the first-order discount here. */

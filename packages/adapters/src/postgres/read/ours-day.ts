@@ -22,6 +22,7 @@ import type { Database } from "../database";
 import { asSystem } from "../roles";
 import { makeTx } from "../unit";
 import { pointsNow } from "./points";
+import { regularsOf } from "./regular";
 
 // What our own pages show of the day (Web 10.1 to 10.4, 10.20, 10.21, 10.26). It reads everything except the numbers of an
 // owner: the database gives us no right to those.
@@ -778,6 +779,7 @@ export function makeOursDayPages({ database, clock, secrets }: OursPageDeps) {
           worksAt,
           orders: payments.map(paymentLine),
           ordersInAll: sums.n,
+          regular: person.userId ? await regularsOf(trx, person.userId) : [],
         };
       }),
 

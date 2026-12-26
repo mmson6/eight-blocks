@@ -1,5 +1,5 @@
 import { z } from "zod";
-import { Cents, Day, Done, Grind, HowToGet, Moment } from "./common";
+import { Cents, Day, Done, EveryWeeks, Grind, HowToGet, Moment } from "./common";
 import { endpoint } from "./endpoint";
 import { OrderStatus, ProblemKind, ReportStatus, TalkLine } from "./orders";
 
@@ -362,6 +362,17 @@ export const getCustomer = endpoint({
       }),
     ),
     ordersInAll: z.number(),
+    /** What comes again and again, as long as it is not stopped. */
+    regular: z.array(
+      z.object({
+        id: z.string(),
+        coffee: z.string(),
+        shop: z.string(),
+        quantity: z.number(),
+        everyWeeks: EveryWeeks,
+        paused: z.boolean(),
+      }),
+    ),
   }),
 });
 export type Customer = z.infer<typeof getCustomer.answer>;

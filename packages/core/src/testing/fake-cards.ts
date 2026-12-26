@@ -9,6 +9,9 @@ const NEVER_KEPT: Readonly<Record<string, DeclineReason>> = {
   "4000000000000127": "wrong_numbers",
 };
 
+/** Its bank asks its owner before the card is kept. */
+export const ASKS_TO_KEEP = "4000002760003184";
+
 /**
  * Cards that people keep, in memory. The word for the browser names them, so the fake card fields (apps/stage) can show
  * them the way Stripe's own do: `cards_<holder>_<number>_<number>`.
@@ -37,8 +40,15 @@ export class FakeCards implements SavedCards {
     const number = o.cardToken.replace(/\D/g, "");
     const because = NEVER_KEPT[number];
     if (because) return { status: "declined", because };
+    if (number === ASKS_TO_KEEP)
+      return { status: "bank_asks", browserSecret: `setup_${o.holder}_${number}_secret` };
     this.keep(o.holder, number);
     return { status: "kept", card: `pm_${number}` };
+  }
+  /** What its owner told the bank. `setup`: the secret without its end. */
+  bankSays(setup: string, how: "paid" | "declined"): void {
+    const [, holder = "", number = ""] = setup.split("_");
+    if (how === "paid") this.keep(holder, number);
   }
   async list(holder: string): Promise<readonly SavedCard[]> {
     this.answer();

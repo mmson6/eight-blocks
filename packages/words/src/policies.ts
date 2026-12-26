@@ -72,8 +72,19 @@ export const terms = (p: Promises): readonly PolicyPart[] => [
     ],
   },
   {
+    title: "Regular orders",
+    text: [
+      "One begins when you start it and pay for the first one. From then on we charge the card you picked every week, every two weeks or every four weeks, when orders for that roast close. The amount stands beside the button, and in an email the day before each charge.",
+      "It goes on until you stop. There is no smallest number and no fee for stopping. Until orders for a roast close you can skip it, change it, pause it or stop it on its own page, without writing to us.",
+      "If a price goes up, that email says so one turn before it counts, so you have time to change it or stop. A lower price counts at once.",
+      "If the coffee is sold out, the roast is called off, or your card does not work, nothing is charged for that turn, and we tell you.",
+    ],
+  },
+  {
     title: "Your account",
-    text: ["You can buy without one. If you have one, you can close it at any time from your account page."],
+    text: [
+      "You can buy without one. A regular order needs one. If you have one, you can close it at any time from your account page.",
+    ],
   },
   {
     title: "Who can buy",
@@ -124,6 +135,7 @@ export const PRIVACY: readonly PolicyPart[] = [
     text: [
       "The number goes straight to Stripe, the company that takes the payment. We never see it. We keep the last four digits, and a code made from the card and your address, so that the discount on a first order works once at each roaster. Nobody can turn the code back into them.",
       "If you let us remember a card for next time, Stripe keeps it, and you can remove it in your account.",
+      "If you order something regularly, Stripe keeps the card you picked for it, and we charge it only on the days you agreed to.",
     ],
   },
   {
@@ -184,6 +196,7 @@ export const PRIVACY: readonly PolicyPart[] = [
     rows: [
       ["Orders and payments", "7 years, because of tax law. Then without your name"],
       ["A checkout that you did not finish", "30 days"],
+      ["A regular order that you stopped, and what you agreed to", "3 years. It is the proof for both of us"],
       ["That you want to hear when something is back or opens", "Until we have told you, 2 years at most"],
       ["What we have told you, so you do not hear it twice", "2 years, with a code instead of your address"],
       ["Emails that we sent", "90 days"],

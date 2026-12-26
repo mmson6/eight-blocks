@@ -19,7 +19,11 @@ export interface StripeScript {
     readonly confirmationToken?: { readonly id: string };
     readonly error?: { readonly message?: string };
   }>;
-  handleNextAction(o: { clientSecret: string }): Promise<{ readonly error?: { readonly message?: string } }>;
+  handleNextAction(o: { clientSecret: string }): Promise<{
+    readonly error?: { readonly message?: string };
+    /** When a card was kept and not charged. */
+    readonly setupIntent?: { readonly payment_method?: string | { readonly id: string } | null };
+  }>;
 }
 declare global {
   interface Window {

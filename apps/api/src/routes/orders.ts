@@ -157,6 +157,7 @@ export function orderView(app: App, page: OrderOnPage): Order {
     problems: page.problems.map((p) => ({ ...p, at: iso(p.at) })),
     newBags: [...page.newBags],
     replaces: page.replaces,
+    regular: page.regular,
     shipInstead: page.shipInstead,
     planned: page.planned,
     stops: [...page.stops],

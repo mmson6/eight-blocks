@@ -23,12 +23,15 @@ export function CardFields({
   payment,
   total,
   kept,
+  use = "once",
   onReady,
 }: {
   readonly payment: CardSettings;
   /** Opens the cards that somebody keeps at Stripe. null: a guest, or Stripe did not answer. */
   readonly kept?: string | null;
   readonly total: number;
+  /** Pay now, pay now and again later without them, or only keep the card. */
+  readonly use?: "once" | "regular" | "keep";
   readonly onReady: (stripe: StripeScript, elements: Elements) => void;
 }) {
   const place = useRef<HTMLDivElement>(null);
@@ -43,8 +46,8 @@ export function CardFields({
       (stripe) => {
         if (gone || !place.current) return;
         const elements = stripe.elements({
-          mode: "payment",
-          amount: Math.max(total, 50),
+          ...(use === "keep" ? { mode: "setup" } : { mode: "payment", amount: Math.max(total, 50) }),
+          ...(use === "once" ? {} : { setupFutureUsage: "off_session" }),
           currency: "usd",
           appearance,
           ...(kept ? { customerSessionClientSecret: kept } : {}),
@@ -63,7 +66,9 @@ export function CardFields({
       gone = true;
     };
   }, [round]);
-  useEffect(() => made.current?.update({ amount: Math.max(total, 50) }), [total]);
+  useEffect(() => {
+    if (use !== "keep") made.current?.update({ amount: Math.max(total, 50) });
+  }, [total, use]);
   return (
     <>
       <div ref={place} aria-busy={state === "loading"} style={{ minHeight: state === "failed" ? 0 : 172 }} />

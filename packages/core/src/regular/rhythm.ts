@@ -8,6 +8,9 @@ import { addDays, daysBetween, type PlainDate } from "../shared/plain-date";
 export const EVERY_WEEKS = [1, 2, 4] as const;
 export type EveryWeeks = (typeof EVERY_WEEKS)[number];
 
+/** We know the roasts of four weeks. */
+export const KNOWN_DAYS = 28;
+
 /** The first days of the rhythm from this day on. `anchor` is any day of it. */
 export function daysOfRhythm(
   anchor: PlainDate,

@@ -66,6 +66,15 @@ function Known({ customer: c }: { readonly customer: Customer }) {
                   : ""
               }`,
         ],
+        c.regular.length > 0 && [
+          "Regular orders",
+          c.regular.map((r) => (
+            <div key={r.id}>
+              {w.count(r.quantity, "bag")} of {r.coffee}, {w.shortShop(r.shop)}, {w.everyWeeks(r.everyWeeks)}
+              {r.paused ? ", paused" : ""}
+            </div>
+          )),
+        ],
         c.points !== null && [
           "Points",
           `${w.points(c.points.now)}${c.points.coming > 0 ? `, and ${w.points(c.points.coming)} on the way` : ""}`,

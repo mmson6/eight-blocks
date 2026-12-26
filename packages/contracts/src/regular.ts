@@ -1,14 +1,12 @@
 import { z } from "zod";
 import { SavedAddress } from "./account";
 import { DeclineReason } from "./buying";
-import { Cents, Day, Done, Moment, Photo } from "./common";
+import { Cents, Day, Done, EveryWeeks, Moment, Photo } from "./common";
 import { endpoint } from "./endpoint";
 import { ShopName } from "./shop";
 
 // The same coffee again and again (Web 12.6 and 12.7, App group 7).
 
-export const EveryWeeks = z.union([z.literal(1), z.literal(2), z.literal(4)]);
-export type EveryWeeks = z.infer<typeof EveryWeeks>;
 const Get = z.enum(["pickup", "shipping"]);
 const Grind = z.string().min(1).max(30);
 const Quantity = z.number().int().min(1).max(20);
@@ -55,6 +53,7 @@ export const lookAtRegular = endpoint({
 });
 export type RegularOrderLook = z.infer<typeof lookAtRegular.answer>;
 
+const PauseWeeks = z.union([z.literal(4), z.literal(8)]);
 export const PausedBecause = z.enum(["customer", "card", "coffee_gone"]);
 const TurnState = z.enum(["planned", "set_aside", "card_failed", "skipped"]);
 
@@ -120,6 +119,8 @@ export const getRegularOrder = endpoint({
         totalCents: Cents.nullable(),
       }),
     ),
+    /** On which day it would go on after a pause of so many weeks. */
+    pauses: z.array(z.object({ weeks: PauseWeeks, until: Day })),
     /** An order of it that is on its way. */
     onItsWay: z.string().nullable(),
   }),
@@ -223,7 +224,7 @@ export const pauseRegular = endpoint({
   door: "signed_in",
   what: "Nothing is charged while it waits: one month, two, or until they turn it on.",
   params: mine,
-  body: z.object({ weeks: z.union([z.literal(4), z.literal(8)]).nullable() }),
+  body: z.object({ weeks: PauseWeeks.nullable() }),
   answer: Done,
 });
 export const resumeRegular = endpoint({

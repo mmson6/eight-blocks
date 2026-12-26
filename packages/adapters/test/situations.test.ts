@@ -929,8 +929,9 @@ describe.skipIf(!adminUrl)("situations", () => {
       [
         "a regular order",
         /subscription_once_idx/,
-        () => sql`insert into subscription (user_id, roastery_id, product_variant_id, quantity, every_weeks, fulfillment, payment_method_ref, agreed_terms)
-                  values (${ANA}, ${id.x}, ${id.lastBag}, 1, 2, 'pickup', 'pm_1', '{}')`,
+        () => sql`insert into subscription (user_id, roastery_id, product_variant_id, quantity, every_weeks, fulfillment, name,
+                    payment_method_ref, card_brand, card_last4, anchor_on, unit_cents, agreed_terms)
+                  values (${ANA}, ${id.x}, ${id.lastBag}, 1, 2, 'pickup', 'Ana', 'pm_1', 'visa', '6411', '2027-04-23', 1950, '{}')`,
       ],
       [
         "a report",

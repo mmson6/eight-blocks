@@ -10,6 +10,7 @@ import {
   HowToGet,
   Moment,
   Photo,
+  RegularBehind,
   ShopBrief,
 } from "./common";
 import { endpoint } from "./endpoint";
@@ -226,6 +227,7 @@ export const Order = z.object({
   /** New bags for this order, and the order that this new bag belongs to. */
   newBags: z.array(z.object({ number: z.string(), roastOn: Day.nullable() })),
   replaces: z.string().nullable(),
+  regular: RegularBehind.nullable(),
   /** What it would cost to have it mailed after all. */
   shipInstead: z
     .object({

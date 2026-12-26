@@ -1,6 +1,13 @@
 "use client";
 
-import { ApiError, type Bag, pay, type SavedAddress, startCheckout } from "@hereabouts/contracts";
+import {
+  ApiError,
+  type Bag,
+  type EveryWeeks,
+  pay,
+  type SavedAddress,
+  startCheckout,
+} from "@hereabouts/contracts";
 import {
   Button,
   ButtonLink,
@@ -49,6 +56,7 @@ type Trouble =
   | { readonly kind: "gone" }
   | { readonly kind: "address"; readonly says: string; readonly spelled?: Spelled | undefined }
   | { readonly kind: "no_ship"; readonly region: string; readonly shipsTo: readonly string[] }
+  | { readonly kind: "goes_on"; readonly id: string }
   | { readonly kind: "other"; readonly text: string };
 
 export function Checkout({
@@ -57,6 +65,7 @@ export function Checkout({
   payment,
   saved,
   keptCards,
+  regular,
 }: {
   readonly first: { readonly raw: string; readonly bag: Bag };
   readonly me: { readonly name: string; readonly email: string } | null;
@@ -64,6 +73,12 @@ export function Checkout({
   /** The addresses somebody keeps, the one they use first. */
   readonly saved: readonly SavedAddress[];
   readonly keptCards: string | null;
+  /** This is the first one, and it goes on (Web 12.6). `coffee`: the page they came from. */
+  readonly regular?: {
+    readonly everyWeeks: EveryWeeks;
+    readonly after: readonly string[];
+    readonly coffee: string;
+  };
 }) {
   const router = useRouter();
   const [email, setEmail] = useState(me?.email ?? "");
@@ -80,7 +95,11 @@ export function Checkout({
   // What the checkout said last: with the exact postage and without a discount that does not apply.
   const [exact, setExact] = useState<Bag | null>(null);
   const [usePoints, setUsePoints] = useState(false);
-  const { wish, change, bag: checked } = useCheckedBag(first, me ? null : askedEmail, usePoints);
+  const {
+    wish,
+    change,
+    bag: checked,
+  } = useCheckedBag(first, me ? null : askedEmail, usePoints, regular !== undefined);
   const bag = exact ?? checked ?? first.bag;
   /** The checkout this browser has begun, and what was typed when it began. */
   const begun = useRef<{ readonly id: string; readonly asked: string } | null>(null);
@@ -93,6 +112,9 @@ export function Checkout({
   const pickups = bag.shops.filter((s) => s.get === "pickup");
   const bags = bag.lines.reduce((n, l) => n + l.quantity, 0);
   const total = bag.totalCents;
+  const back = regular
+    ? { change: "Back to the coffee", see: "Back to the coffee", to: regular.coffee }
+    : { change: "Change my bag", see: "See what is left", to: paths.bag };
   /** The box goes to one of the addresses they keep. */
   const kept = saved.find((a) => a.id === pick);
 
@@ -149,6 +171,7 @@ export function Checkout({
             ? { ...asInput(typedOf(kept), kept.recipient), overruled: kept.overruled || over }
             : { ...asInput(use, name), overruled: over, keep: me !== null && keep },
       usePoints,
+      everyWeeks: regular?.everyWeeks ?? null,
     };
     const asked = JSON.stringify(body);
     try {
@@ -258,6 +281,11 @@ export function Checkout({
         say({ kind: "no_ship", region: region ?? "", shipsTo: shipsTo ?? [] });
         return;
       }
+      if ((error.details as { why?: string }).why === "goes_on_already") {
+        const { regularId } = error.details as { regularId?: string };
+        say({ kind: "goes_on", id: regularId ?? "" });
+        return;
+      }
       if (error.code === "sold_out" || error.code === "shop_paused" || error.code === "roast_closed") {
         say({ kind: "gone" });
         return;
@@ -360,6 +388,7 @@ export function Checkout({
               <TroubleNote
                 trouble={trouble}
                 bag={bag}
+                back={back}
                 onUseAddress={() => {
                   setOverruled(true);
                   void press(true);
@@ -477,7 +506,9 @@ export function Checkout({
                       setExact(null);
                     }}
                   />
-                  {me ? (
+                  {regular ? (
+                    <Muted size={14}>We keep this address for the next ones.</Muted>
+                  ) : me ? (
                     <Check checked={keep} onChange={(e) => setKeep(e.target.checked)}>
                       Keep this address for next time
                     </Check>
@@ -488,14 +519,21 @@ export function Checkout({
           ) : null}
           <Stack gap={12} as="section">
             <Title>Payment</Title>
-            <CardFields payment={payment} total={total} kept={keptCards} onReady={ready} />
+            <CardFields
+              payment={payment}
+              total={total}
+              kept={keptCards}
+              use={regular ? "regular" : "once"}
+              onReady={ready}
+            />
           </Stack>
           <div className="on-phone">
             <Panel>{totals}</Panel>
           </div>
+          {regular ? <GoesOn bag={bag} everyWeeks={regular.everyWeeks} after={regular.after} /> : null}
           <Stack gap={12}>
             <Button type="submit" full busy={busy}>
-              Pay {w.usd(total)}
+              {regular ? "Start it and pay" : "Pay"} {w.usd(total)}
             </Button>
             <Muted size={14} as="p">
               By paying you agree to the <Inline to={paths.terms}>terms</Inline> and the{" "}
@@ -600,9 +638,43 @@ function OrderLines({ bag }: { readonly bag: Bag }) {
   );
 }
 
+/** What the yes is about, beside the button that says it (docs/FLOWS.md, part 8). The server keeps the same words. */
+function GoesOn({
+  bag,
+  everyWeeks,
+  after,
+}: {
+  readonly bag: Bag;
+  readonly everyWeeks: EveryWeeks;
+  readonly after: readonly string[];
+}) {
+  const [line] = bag.lines;
+  const [shop] = bag.shops;
+  if (!line || !shop) return null;
+  const offer = {
+    everyWeeks,
+    get: shop.get,
+    quantity: line.quantity,
+    unitCents: line.priceCents,
+    shippingCents: shop.orders[0]?.shippingCents ?? 0,
+  };
+  return (
+    <Panel>
+      <Stack gap={6}>
+        <Title>After this one</Title>
+        <Text>
+          The next ones roast {w.nextDays(after, bag.today)}. {w.eachTimeIs(offer)}.
+        </Text>
+        <Text>{w.regularTerms(offer)}</Text>
+      </Stack>
+    </Panel>
+  );
+}
+
 function TroubleNote({
   trouble: t,
   bag,
+  back,
   onUseAddress,
   onTakeSpelling,
   onAddUnit,
@@ -612,6 +684,8 @@ function TroubleNote({
 }: {
   readonly trouble: Trouble;
   readonly bag: Bag;
+  /** Where the coffee can be picked anew. */
+  readonly back: { readonly change: string; readonly see: string; readonly to: string };
   readonly onUseAddress: () => void;
   readonly onTakeSpelling: (s: Spelled) => void;
   readonly onAddUnit: () => void;
@@ -677,8 +751,8 @@ function TroubleNote({
           </span>
           {buttons(
             second("Keep it", onKeepLater),
-            <ButtonLink key="bag" to={paths.bag} look="second" small>
-              Change my bag
+            <ButtonLink key="bag" to={back.to} look="second" small>
+              {back.change}
             </ButtonLink>,
           )}
         </Note>
@@ -689,8 +763,8 @@ function TroubleNote({
         <Note kind="look" title="Something in your bag is different">
           <span>Somebody was faster, or the roaster changed it. Nothing has been charged.</span>
           {buttons(
-            <ButtonLink key="bag" to={paths.bag} look="second" small>
-              See what is left
+            <ButtonLink key="bag" to={back.to} look="second" small>
+              {back.see}
             </ButtonLink>,
           )}
         </Note>
@@ -707,6 +781,17 @@ function TroubleNote({
         </Note>
       );
     }
+    case "goes_on":
+      return (
+        <Note kind="look" title="You get this coffee regularly already">
+          <span>Would you like more of it each time, or another day? Change the one you have.</span>
+          {buttons(
+            <ButtonLink key="regular" to={paths.regular(t.id)} look="second" small>
+              See it
+            </ButtonLink>,
+          )}
+        </Note>
+      );
     case "address":
       return (
         <AddressNote

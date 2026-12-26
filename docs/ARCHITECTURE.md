@@ -181,7 +181,7 @@ A slow phone, two open windows, a customer who cancels while the shop presses a 
 | Points of an order | `points_once_for_an_order_idx` |
 | A label | One for each order, until it is cancelled or the box is back |
 | A report | One open report for each bag and reason |
-| A regular order | One for each coffee, grind and address |
+| A regular order | One for each coffee, grind and address (`subscription_once_idx`). One turn at a time waits for its day (`subscription_turn_open_idx`), and an order belongs to one turn |
 | The last ready bag | `ready_quantity` cannot go below zero |
 | The last place in a roast | Not in the database: the server locks the roast (`for update`) while it counts. If it is full after all, the customer gets the “cannot make it” choice |
 | A batch on the scale | One batch 2 of a coffee in each roast |
@@ -255,6 +255,18 @@ The row in `promo_redemption` is written in this step, before the charge. Unique
 A transfer to the roastery's connected account is created when the order is fulfilled (handed over at pickup, or first carrier scan), using the checkout id as the transfer group. Payouts run weekly. Sales tax we set aside for a shop is a payout of its own, sent before the shop's return is due (`payout.kind = 'sales_tax'`). A refund is a partial refund on the PaymentIntent plus a transfer reversal if the transfer already happened. A refund can fail weeks later when the card is closed (`refund.failed`); then a person pays another way. A payout is never below zero, and what a roastery still owes waits for the next one.
 
 **What a box costs and when it comes.** Pages show both before anybody has typed an address. Once a week a job asks the label service for each shop, to the middle of its market, one row for each weight (`shipping_estimate`). What a box weighs is worked out from its bags (`boxOf`), and the shop can correct it before it prints (7.12, `shipment.grams`). The carrier weighs every box and bills the label account what a label left out, so we round up. We carry the difference, and a shop whose boxes are often heavier gets a word from us. With the address the exact price is asked, and the customer pays the lower of the two (`postageFor`). The arrival days count from `roast.boxes_leave_at` in days on which mail is delivered, so not on Sundays and not on a `carrier_holiday` (`arrival`). The order keeps what was promised (`arrives_from`, `arrives_until`), and “three days late” counts from there.
+
+### 5a. The same coffee again (version 1.1)
+
+A regular order (`subscription`) is a wish with a yes to it. Each of its turns (`subscription_turn`) becomes a checkout and an order like every other one, so fees, tax, points, refunds and payouts know nothing about it.
+
+1. `POST /checkouts` with `everyWeeks` is an ordinary checkout of one coffee. When it is paid, `settle` begins the regular order in the same transaction (`beginRegular`), with the card that Stripe kept and the words that stood beside the button.
+2. `planNext` finds the roast of the next turn (`roastFor`) and writes it into the turn, with the hour at which it is charged. From that moment its bags count as taken in the roast (`openRoasts`). It runs again whenever a roast moves, a shop takes a break, or somebody changes something.
+3. The day before, `tell` prices the turn with `priceBag` (the agreed price caps what is asked), makes its checkout, asks the bank to set the money aside (`PaymentGateway.setAside`) and writes the email.
+4. When orders close, `close_roasts` first charges these turns (`PaymentGateway.take`) and then closes the list of the shop. The webhook places the order, as always.
+5. Whatever is changed after step 3 lets the money go (message `let_go`) and asks anew, with the next round of the turn as its key.
+
+Why the day before, and what else we looked at: `decisions/0019`.
 
 ### 6. Guest email verification
 

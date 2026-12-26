@@ -56,6 +56,19 @@ export const help = (
     ],
   },
   {
+    title: "Regular orders",
+    answers: [
+      {
+        ask: "Can I get the same coffee every two weeks?",
+        say: "Yes. Tap “Send it regularly” on the page of a coffee, and pick every week, every two weeks or every four weeks. You pay for each one when orders for its roast close, and we write to you the day before.",
+      },
+      {
+        ask: "How do I skip one, or stop?",
+        say: "Open “Orders” and tap your regular order. Skip, change, pause and stop are all on that page. Stopping takes one more tap, no call and no email.",
+      },
+    ],
+  },
+  {
     title: "Changes and refunds",
     answers: [
       {

@@ -358,6 +358,14 @@ function YourCoffee({ order: o }: { readonly order: Order }) {
     o.allowed.includes("cancel") && o.changeUntil
       ? ["Cancel until", w.dayAndTime(o.changeUntil, zone, today)]
       : null,
+    o.regular
+      ? [
+          "Comes",
+          <Inline key="regular" to={paths.regular(o.regular.id)}>
+            {w.sentence(w.everyWeeks(o.regular.everyWeeks))}
+          </Inline>,
+        ]
+      : null,
     o.status === "ready" && o.holdUntil ? ["Held until", w.day(o.holdUntil, today)] : null,
     o.late !== "on_time" && o.chooseFrom && !o.choice
       ? [

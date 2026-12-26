@@ -155,6 +155,7 @@ export function buyingRoutes(open: Open, app: App) {
       mayCorrectEmail: mayCorrectEmail(c.paidAt, c.userId === null, app.clock.now()),
       hasAccount: me !== null,
       totalCents: c.totalCents,
+      regular: c.regular,
       orders: c.orders.map((o) => ({
         ...o,
         shop: shopBrief(o.shop),

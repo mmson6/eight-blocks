@@ -31,6 +31,7 @@ export const orderSub = (o: ShopOrder): string =>
     o.number,
     o.get === "pickup" ? "pickup" : `ship to ${o.town ?? "them"}`,
     o.isTest ? "test order" : null,
+    o.regular ? w.everyWeeks(o.regular) : null,
     o.replaces ? `a new bag for ${o.replaces}` : null,
   ]
     .filter(Boolean)

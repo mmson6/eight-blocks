@@ -12,6 +12,7 @@ import {
   forLists,
   type InList,
   inOrder,
+  KNOWN_DAYS,
   localTime,
   type MenuCoffee,
   type MenuShop,
@@ -31,6 +32,7 @@ import {
   type PlainDate,
   readyNow,
   readyOf,
+  rhythmsFor,
   roastedThisWeek,
   runsOut,
   searchCoffees,
@@ -635,6 +637,11 @@ export function makeShopPages({ database: db, clock, fileUrl }: ReadShopDeps) {
             best: bestDays(c, roast.roastOn),
             insteadOf: full && full.roastOn < roast.roastOn ? full.roastOn : null,
           },
+          regularly:
+            shop.takesOrders &&
+            c.saleState !== "season_over" &&
+            c.sizes.some((s) => s.available) &&
+            rhythmsFor(c.roasts, addDays(today, KNOWN_DAYS)).length > 0,
           shippingCents: shop.ships ? (box?.price ?? null) : null,
           freeShippingFromCents: shop.ships ? shop.freeShippingFrom : null,
           firstOrderCents: await firstOrderAt(trx, who, email, shop),

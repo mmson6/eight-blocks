@@ -5,11 +5,20 @@ import { Button, Inline, Muted, Stack, Stepper, Text, ToolTitle } from "@hereabo
 import * as w from "@hereabouts/words";
 import { useRouter } from "next/navigation";
 import { paths } from "../paths";
+import { SendRegularly } from "../regular/send-regularly";
 import { Grinds, Sizes, type Usual, usePick } from "./pick";
 import { whereText } from "./when-text";
 
 /** The right half of a coffee's page: when, which size, how ground, how many (Web 1.13, 1.22, 1.23). */
-export function BuyBox({ coffee, usual }: { readonly coffee: CoffeePage; readonly usual: Usual }) {
+export function BuyBox({
+  coffee,
+  usual,
+  signedIn,
+}: {
+  readonly coffee: CoffeePage;
+  readonly usual: Usual;
+  readonly signedIn: boolean;
+}) {
   const router = useRouter();
   const pick = usePick(coffee, { usual });
   const { shop, roast, ready, market } = coffee;
@@ -111,6 +120,14 @@ export function BuyBox({ coffee, usual }: { readonly coffee: CoffeePage; readonl
             Add to bag, {w.usd(pick.total)}
           </Button>
         </div>
+        {coffee.regularly && pick.size?.fromRoast ? (
+          <SendRegularly
+            variantId={pick.size.variantId}
+            grind={pick.grind}
+            quantity={pick.quantity}
+            signedIn={signedIn}
+          />
+        ) : null}
         {fromShelf && roast && pick.size?.fromRoast ? (
           <Muted as="p">
             Would you rather have it from the next roast?{" "}

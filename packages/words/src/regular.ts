@@ -38,9 +38,9 @@ export const eachCents = (o: RegularOffer): number => o.unitCents * o.quantity +
  */
 export const regularTerms = (o: RegularOffer, card = "this card"): string =>
   [
-    `${usd(eachCents(o))} plus tax, charged to ${card} ${everyWeeks(o.everyWeeks)} when orders for that roast close.`,
+    `${usd(eachCents(o))} plus tax, charged to ${card} ${everyWeeks(o.everyWeeks)}, when orders for that roast close.`,
+    "Until then you can skip it, change it or stop online.",
     "It goes on until you stop.",
-    "Skip, change or stop online any time until then.",
     "We email you the day before each charge.",
     "If the price goes up, we tell you one turn before it counts.",
   ].join(" ");

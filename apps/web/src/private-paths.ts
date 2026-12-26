@@ -29,6 +29,7 @@ export const PUBLIC = [
   "privacy",
   "refunds",
   "shipping-and-pickup",
+  "taste",
   "terms",
 ] as const;
 

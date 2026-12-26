@@ -221,6 +221,8 @@ export function tidyStore(trx: Scoped): Tidying {
         sql`delete from checkout c where c.id in ${old} and not exists (select 1 from orders o where o.checkout_id = c.id)`,
       );
     },
+    stopped_regulars: (before) =>
+      run(sql`delete from subscription where status = 'stopped' and stopped_at < ${before}`),
     codes: (before) =>
       run(
         // The sign-in library writes its times with the clock of the machine, so the machine is asked here, too.

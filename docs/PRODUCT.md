@@ -150,6 +150,18 @@ Every situation and its pages are in `FLOWS.md`, every message and timed job in 
 - Without an account the answers live in the address of the page. "Remember this" keeps them, and a link alone never changes anything.
 - "Runs out around Sat, Apr 17" (12.5): a 12 oz bag makes 18 cups, and the oldest roast goes first. How fast somebody drinks is their answer, and from three deliveries over three weeks on what really happened. We say it at most three days before, only when nothing is on its way, and only with a coffee that still comes in time: the same one, or another one they know (`runsOut`).
 
+### Regular orders (version 1.1)
+
+- One coffee, one size, one grind, every week, every two weeks or every four. “Every month” would be twelve times a year and four weeks are thirteen, so we say weeks.
+- It begins with an ordinary payment for the first one. It needs an account, because it can only be stopped by its owner.
+- The day before orders for the roast close we write the exact amount, and the bank sets it aside. It is charged when orders close. Until then: skip it, take it after all, change it, pause it, stop it, all on one page and without a letter to anybody.
+- The bags keep their place in the roast from the day the roast is known. The shop sees them on its roast plan as “Regular orders add 4 bags when orders close”.
+- A price goes down with the next charge, and up only one turn after we said it.
+- The $3.00 for a first order counts for the first one only. Points are earned each time, and used only when a person decides it, so never here.
+- Our fee is the one of every other order: the first one at a roastery is a first order, every later one a repeat.
+- No card that works, sold out, no roast, a full roast, a break: nothing is charged, and we say it. Three times in a row without a card, and it waits for its owner.
+- We stop an account: its regular orders end, and what is paid still comes.
+
 ### Pickup (decided 2026-11-12)
 
 - Default: the customer gives their name; staff tap "Hand over" on that order. No code to type.

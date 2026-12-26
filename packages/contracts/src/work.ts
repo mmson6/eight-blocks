@@ -1,5 +1,5 @@
 import { z } from "zod";
-import { Cents, CityPromises, Day, DayRange, Done, HowToGet, Moment, Photo } from "./common";
+import { Cents, CityPromises, Day, DayRange, Done, EveryWeeks, HowToGet, Moment, Photo } from "./common";
 import { endpoint } from "./endpoint";
 import { OrderStatus, ProblemKind, ReportStatus, TalkLine } from "./orders";
 
@@ -189,6 +189,8 @@ export const RoastPlan = RoastBrief.extend({
   next: Day.nullable(),
   /** How many of its customers were moved once already. */
   movedBefore: z.number(),
+  /** Bags that regular orders add when orders close. They keep their place, and are in no amount yet. */
+  regular: z.array(z.object({ name: z.string(), bags: z.number() })),
 });
 export type RoastPlan = z.infer<typeof RoastPlan>;
 
@@ -513,6 +515,8 @@ export const ShopOrder = z.object({
   problems: z.array(z.object({ id: z.string(), kind: ProblemKind, status: ReportStatus })),
   talk: z.array(TalkLine),
   isTest: z.boolean(),
+  /** They get it every so many weeks. */
+  regular: EveryWeeks.nullable(),
   /** It is a new bag for this order. */
   replaces: z.string().nullable(),
   newBags: z.array(z.string()),

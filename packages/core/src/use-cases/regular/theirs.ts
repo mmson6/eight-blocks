@@ -2,7 +2,7 @@ import { orWithout } from "../../ports/helper-silent";
 import type { SavedCards } from "../../ports/saved-cards";
 import type { ShippingLabels } from "../../ports/shipping-labels";
 import type { UnitOfWork } from "../../ports/unit-of-work";
-import { daysOfRhythm, type EveryWeeks, rhythmsFor, roastFor } from "../../regular/rhythm";
+import { daysOfRhythm, type EveryWeeks, KNOWN_DAYS, rhythmsFor, roastFor } from "../../regular/rhythm";
 import type { Clock } from "../../shared/clock";
 import { localTime } from "../../shared/local-time";
 import { type Cents, cents } from "../../shared/money";
@@ -11,7 +11,7 @@ import { ChangedMeanwhile, NotFound, Refused } from "../../shared/refused";
 import { SYSTEM } from "../../shared/who";
 import { addressOf, type MenuCoffee, nextRoastOf } from "../menu";
 import { howToGetIt } from "../price-bag";
-import type { Tx } from "../tx";
+import type { RegularOffer, Tx } from "../tx";
 import type { RegularOrder, Turn } from "./book";
 import { askAnew, coffeeOf, letGo, planNext, skipTurn } from "./plan";
 import { sizeOf, whyNot } from "./terms";
@@ -25,10 +25,12 @@ export interface TheirRegularsDeps {
   readonly labels: Pick<ShippingLabels, "price">;
   readonly savedCards: Pick<SavedCards, "list">;
   readonly regularTurns: Pick<RegularTurns, "tellOne">;
+  /** The sentence beside the button. We keep it with the yes. */
+  readonly saysRegular: (offer: RegularOffer) => string;
 }
 
-/** We know the roasts of four weeks (`WEEKS_AHEAD`). */
-const KNOWN_DAYS = 28;
+export const PAUSE_WEEKS = [4, 8] as const;
+
 /** A day further away cannot be skipped yet. */
 const SKIP_AHEAD_DAYS = 26 * 7;
 
@@ -51,7 +53,14 @@ export interface ComingTurn {
   readonly total: Cents | null;
 }
 
-export function makeTheirRegulars({ unit, clock, labels, savedCards, regularTurns }: TheirRegularsDeps) {
+export function makeTheirRegulars({
+  unit,
+  clock,
+  labels,
+  savedCards,
+  regularTurns,
+  saysRegular,
+}: TheirRegularsDeps) {
   const own = async (tx: Tx, userId: string, id: string): Promise<RegularOrder> => {
     const r = await tx.regulars.get(id, userId);
     if (!r) throw new NotFound("regular order");
@@ -114,11 +123,14 @@ export function makeTheirRegulars({ unit, clock, labels, savedCards, regularTurn
         const address = r.addressId
           ? ((await tx.accounts.addresses(userId)).find((a) => a.id === r.addressId) ?? null)
           : null;
+        const open = await tx.regulars.openTurn(id);
         return {
           regular: r,
           coffee,
           address,
           why: whyNot(coffee, sizeOf(coffee, r)),
+          /** On which day it would go on after a pause. */
+          pauses: PAUSE_WEEKS.map((weeks) => ({ weeks, until: backOn(r, open, coffee, weeks, now) })),
           turns: r.status === "active" ? await comingTurns(tx, r, coffee, now) : [],
           onItsWay: await tx.regulars.onItsWay(id),
         };
@@ -231,9 +243,17 @@ export function makeTheirRegulars({ unit, clock, labels, savedCards, regularTurn
         const open = await openUntilNow(tx, r, now);
         if (open) await askAnew(tx, open, now);
         const goesOn = r.paused?.because === "coffee_gone";
+        const offer: RegularOffer = {
+          everyWeeks: w.everyWeeks,
+          get: w.get,
+          quantity: w.quantity,
+          unitCents: cost.unit,
+          shippingCents: cost.shipping,
+        };
         await tx.regulars.change(id, {
           ...w,
           agreed: { unit: cost.unit, shipping: cost.shipping },
+          terms: { ...offer, text: saysRegular(offer), at: now },
           // Another rhythm begins with the turn that comes next.
           ...(w.everyWeeks !== r.everyWeeks && open ? { anchor: open.plannedOn } : {}),
           ...(goesOn ? { status: "active" as const } : {}),
@@ -272,10 +292,7 @@ export function makeTheirRegulars({ unit, clock, labels, savedCards, regularTurn
         const now = clock.now();
         const r = await going(tx, userId, id);
         const open = await openUntilNow(tx, r, now);
-        const today = localTime(now, (await coffeeOf(tx, r)).shop.timeZone).day;
-        const until = weeks
-          ? (daysOfRhythm(r.anchor, r.everyWeeks, addDays(open?.plannedOn ?? today, weeks * 7), 1)[0] ?? null)
-          : null;
+        const until = weeks ? backOn(r, open, await coffeeOf(tx, r), weeks, now) : null;
         if (open) {
           await letGo(tx, open, now);
           await tx.regulars.dropTurn(open.id);
@@ -330,6 +347,13 @@ export function makeTheirRegulars({ unit, clock, labels, savedCards, regularTurn
   }
 }
 export type TheirRegulars = ReturnType<typeof makeTheirRegulars>;
+
+/** The first day of the rhythm after so many weeks of pause. */
+function backOn(r: RegularOrder, open: Turn | null, coffee: MenuCoffee, weeks: number, now: Date): PlainDate {
+  const from = open?.plannedOn ?? localTime(now, coffee.shop.timeZone).day;
+  const [day] = daysOfRhythm(r.anchor, r.everyWeeks, addDays(from, weeks * 7), 1);
+  return day ?? addDays(from, weeks * 7);
+}
 
 /** The next days as they stand on the page. Far away it is the day of the rhythm, near it is the roast. */
 function comingDays(

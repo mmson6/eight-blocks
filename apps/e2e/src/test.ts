@@ -64,7 +64,15 @@ export class Given {
       readonly quantity?: number;
     }[];
     readonly ship?: readonly string[];
-  }): Promise<{ number: string; orders: { number: string; slug: string }[]; checkoutId: string }> {
+    readonly card?: string;
+    /** "Send it regularly", by somebody who has signed in once. */
+    readonly everyWeeks?: 1 | 2 | 4;
+  }): Promise<{
+    number: string;
+    orders: { number: string; slug: string }[];
+    checkoutId: string;
+    regular: string | null;
+  }> {
     return this.ask("order", { email: DANA, ...o });
   }
   /** It goes as far as it is said, at the hours of its shop. */
