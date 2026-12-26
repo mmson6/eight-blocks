@@ -159,8 +159,7 @@ export function makeWorker(app: App, log: WorkerLog): Worker {
       case "check_address":
         return app.checkAddressLater(about);
       case "payout":
-        await app.sendPayout(about.payoutId ?? "");
-        return null;
+        return app.sendPayout(about.payoutId ?? "");
       case "call":
         await app.ringShop(about.claimId ?? "", about.round ?? "");
         return null;

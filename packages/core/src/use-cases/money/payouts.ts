@@ -223,17 +223,22 @@ const toSend = (p: PayoutRecord, attempt: number): MoneyToSend => ({
   description: DESCRIPTION,
 });
 
-/** The worker does what the row says: the money first, then the answer into the row and the books. */
+/** So long a payout waits before it asks again whether we let payouts leave. */
+const ASK_AGAIN_MS = 15 * 60_000;
+
+/**
+ * The worker does what the row says: the money first, then the answer into the row and the books. A time: we have stopped the payouts after
+ * this row was written, so it waits. That is no failed try, or it would be given up after a day.
+ */
 export const makeSendPayout =
   ({ unit, clock, payouts }: Deps) =>
-  async (id: string): Promise<void> => {
+  async (id: string): Promise<Date | null> => {
     const { payout: p, off } = await unit.run(SYSTEM, async (tx) => ({
       payout: await tx.payouts.get(id),
       off: await tx.shopping.isOff("send_payouts"),
     }));
-    if (p.status !== "planned") return;
-    // We stopped the payouts after this row was written. The outbox asks again later.
-    if (off) throw new Error("Payouts are switched off");
+    if (p.status !== "planned") return null;
+    if (off) return new Date(clock.now().getTime() + ASK_AGAIN_MS);
     const answer = await payouts.send(toSend(p, p.tries));
     await unit.run(SYSTEM, async (tx) => {
       const at = clock.now();
@@ -242,6 +247,7 @@ export const makeSendPayout =
       await tx.books.write(left, { roasteryId: p.shopId, payoutId: p.id, ref: p.id, at });
       await tx.outbox.add({ kind: "email", email: "payout_sent", about: { payoutId: p.id } });
     });
+    return null;
   };
 
 /** Their news: it arrived, or the bank sent it back (Web 5.34). */

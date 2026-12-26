@@ -319,6 +319,26 @@ describe.skipIf(!adminUrl)("the money of a shop", () => {
     expect(stage.outside.payouts.sent).toHaveLength(1);
   });
 
+  it("one that was written before the switch waits as long as it takes, and nobody calls that a mistake", async () => {
+    const number = await sold("Dana Kim");
+    await stage.given.until({ number, status: "handed_over" });
+    const turn = (enabled: boolean) =>
+      stage.given.change({ table: "switch", where: { key: "send_payouts" }, set: { enabled } });
+    // The job has written it down, and one of us presses the switch before the money leaves.
+    await stage.given.clock({ to: "2027-04-28T10:55:00Z" });
+    stage.outside.clock.set(WEDNESDAY);
+    await stage.app.planPayouts();
+    await turn(false);
+    for (let day = 0; day < 3; day++) await stage.given.clock({ days: 1 });
+    expect(stage.outside.payouts.sent).toEqual([]);
+    const { rows } = await sql<{ attempts: number }>`
+      select attempts from outbox where kind = 'payout' and delivered_at is null`.execute(stage.world.db);
+    expect(rows).toEqual([{ attempts: 0 }]);
+    await turn(true);
+    await stage.given.clock({ minutes: 16 });
+    expect(stage.outside.payouts.sent).toHaveLength(1);
+  });
+
   it("on Friday evening nothing has left: the shop reads once that this is on us, and then that it leaves", async () => {
     const number = await sold("Dana Kim");
     await stage.given.until({ number, status: "handed_over" });
