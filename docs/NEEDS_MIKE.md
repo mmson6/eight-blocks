@@ -78,13 +78,13 @@ These can wait. Until each is there, its button is not on the site:
 | 1 | Buy with `4242 4242 4242 4242`, with `4000 0025 0000 3155` (the bank asks first), and with `4000 0000 0000 9995` (no money on it). Then `3155` once more: close the bank's window and pay with `4242` in the same checkout | Paid; paid after a second window; a clear no, and the bag is still there. The last one is paid with the second card, and Stripe shows one payment for it, not two |
 | 2 | The same with Link, Apple Pay on an iPhone and Google Pay on an Android phone | Paid. The browser's console names no blocked address |
 | 3 | “Send it regularly”, every week, and look again in a week: at 8 in the morning of the day before orders close the money is set aside, and taken when they close | An email the day before with the amount, and at Stripe one payment that was held first and then taken. The card was not asked again |
-| 4 | Give that regular order another card: `4000 0000 0000 0341`. It can be saved, and every payment with it fails | The email “Your bank said no”, and another card can be given |
+| 4 | Give that regular order another card: `4000 0000 0000 0341`. It can be saved, and every payment with it fails | The email “Your bank said no”, and another card can be given. Then take that card away on Stripe's own page of the customer: the regular order waits for a card, and no alarm rings |
 | 5 | A café pays its invoice from a bank account (Stripe's test bank, once “success”, once “fails later”) | “On its way”, days later paid, or the bill opens again. Stripe's fee is 0.8%, $5 at most |
 | 6 | Give back half of an order, then all of it | Both arrive, and our books show the same as Stripe the next morning (`/admin/money`: “Books balance”) |
 | 7 | Pay with `4000 0000 0000 0259`: the customer goes to the bank against us. Send an answer | The case stands on our problems page with its last day. Stripe takes $15, and $15 more for the answer |
 | 8 | A shop connects its bank (Connect's test data), sells something, hands it over, and Wednesday comes | One payout, to the cent like the statement. The sales tax goes by itself, before the 20th of the month after |
 | 9 | `BANK_ACCOUNTS=yes` in the sandbox: a shop shows us its test bank | Money that left the account is a cost, money that came in is not. The other way round is the one thing Stripe's manual does not say |
-| 10 | Buy a label in EasyPost's test mode and print it. Then send yourself one real letter-size box once the real key is there: test labels do not travel | It prints on a 4×6 label printer and on paper, and its tracking number stands on the order |
+| 10 | Buy a label in EasyPost's test mode, cancel it (EasyPost says “refund”), buy another one and print it. Then send yourself one real letter-size box once the real key is there: test labels do not travel | It prints on a 4×6 label printer and on paper, and its tracking number stands on the order |
 | 11 | Send a PDF to `blue-door@costs.…` | It waits on the page of costs |
 
 ## 4. Decide six things
@@ -219,6 +219,6 @@ After about 500 people use the site each week.
 
 ## What nobody can promise you
 
-- **That every situation is covered.** 112 of them are walked through, and each one with pages on the website has a test in a browser. Still each round of looking found something. The last one asked “and if nobody presses the button?” of the newest parts, and found a café whose regular order would have ended without a word. So real customers will find more. The rule for those: they write to us, a person decides, and the page of an order can refund or replace anything.
+- **That every situation is covered.** 112 of them are walked through, and each one with pages on the website has a test in a browser. Still each round of looking found something. The last one let a crowd that throws dice press everything at once, week after week. It found, for example, that a shop paid for the second label when it had cancelled the first, and that nobody could have sold their roastery: the new owner could not sign. So real customers will find more. The rule for those: they write to us, a person decides, and the page of an order can refund or replace anything.
 - **That the companies behave like their manuals.** That is what part 3 is for.
 - **That roasters want it.** No code can answer that. Three conversations can.
