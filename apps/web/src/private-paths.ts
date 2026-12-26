@@ -12,6 +12,7 @@ export const PRIVATE = [
   "claim",
   "connected",
   "email-back",
+  "gallery",
   "gift",
   "hi",
   "join",

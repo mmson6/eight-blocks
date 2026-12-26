@@ -14,7 +14,6 @@ import {
   listCoffees,
   listingSeen,
   listRoasters,
-  lookAtStop,
   openShopLink,
   publicAddresses,
   reportConcern,
@@ -145,7 +144,6 @@ export function findingRoutes(open: Open, app: App) {
     return done;
   });
 
-  open(lookAtStop, async ({ params }) => stopView(await app.stops.look(params.token)));
   open(stopEmails, async ({ params, query }) =>
     stopView(await app.stops.stop(params.token, { all: query.all === "1", topic: query.topic ?? null })),
   );

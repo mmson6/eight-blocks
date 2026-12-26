@@ -10,6 +10,7 @@ import {
 } from "@hereabouts/core";
 import { sql } from "kysely";
 import type { Scoped } from "./actor";
+import { speaking } from "./roles";
 
 /** Which part of the menu. Without a filter for a coffee only what can be shown in a shop comes back. */
 export interface MenuFilter {
@@ -117,10 +118,9 @@ export async function loadMenu(trx: Scoped, now: Date, filter: MenuFilter): Prom
     if (!shop) throw new Error(`Coffee ${c.id} has no shop`);
     const today = localTime(now, shop.timeZone).day;
     const oldest = addDays(today, -shop.market.readySaleDays);
+    const [lastDay = null] = [c.on_sale_until, c.season_ends_on].filter((d) => d !== null).sort();
     const sellable = (day: PlainDate) =>
-      (c.on_sale_from === null || day >= c.on_sale_from) &&
-      (c.on_sale_until === null || day <= c.on_sale_until) &&
-      (c.season_ends_on === null || day <= c.season_ends_on);
+      (c.on_sale_from === null || day >= c.on_sale_from) && (lastDay === null || day <= lastDay);
     return {
       id: c.id,
       slug: c.slug,
@@ -177,11 +177,35 @@ export async function loadMenu(trx: Scoped, now: Date, filter: MenuFilter): Prom
           }),
         ),
       roasts: (roasts.get(c.id) ?? []).filter((r) => sellable(r.roastOn)),
+      lastDay,
     };
   });
 }
 
+/** A page asks for its shop in several places. As long as nothing can change, once is enough for each role. */
+const keptShops = new WeakMap<Scoped, Map<string, MenuShop>>();
+
 export async function loadShops(
+  trx: Scoped,
+  now: Date,
+  roasteryIds: readonly string[],
+): Promise<ReadonlyMap<string, MenuShop>> {
+  const at = speaking(trx);
+  if (!at?.onlyLooks) return readShops(trx, now, roasteryIds);
+  const kept = keptShops.get(trx) ?? new Map<string, MenuShop>();
+  keptShops.set(trx, kept);
+  const { role } = at;
+  const missing = roasteryIds.filter((id) => !kept.has(`${role} ${id}`));
+  for (const [id, shop] of await readShops(trx, now, missing)) kept.set(`${role} ${id}`, shop);
+  return new Map(
+    roasteryIds.flatMap((id): [string, MenuShop][] => {
+      const shop = kept.get(`${role} ${id}`);
+      return shop ? [[id, shop]] : [];
+    }),
+  );
+}
+
+async function readShops(
   trx: Scoped,
   now: Date,
   roasteryIds: readonly string[],

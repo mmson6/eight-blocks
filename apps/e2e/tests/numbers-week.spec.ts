@@ -13,7 +13,13 @@ test.beforeEach(async ({ given }) => {
   await given.ask("business");
 });
 
-test("the week: what was kept, and three things to do", async ({ page, given, stand, see, seeMail }) => {
+test("the week: what was kept, and three things to do", { tag: "@s78" }, async ({
+  page,
+  given,
+  stand,
+  see,
+  seeMail,
+}) => {
   await workAs(page, given, stand.url, "ana", "/review");
   await expect(title(page)).toHaveText("You kept $1,008 last week");
   await expect(page.getByRole("heading", { name: "Three things for this week" })).toBeVisible();
@@ -45,7 +51,7 @@ test("the week: what was kept, and three things to do", async ({ page, given, st
   await seeMail("5.64", ANA, "cash_low");
 });
 
-test("a repair eats a week", async ({ page, given, stand, see }) => {
+test("a repair eats a week", { tag: "@s79" }, async ({ page, given, stand, see }) => {
   await workAs(page, given, stand.url, "ana", "/costs/add");
   await page.getByLabel("Amount").fill("2,400");
   await page.getByLabel("Paid on").fill("2027-04-08");
@@ -74,7 +80,12 @@ test("the month, with a look back and a print", async ({ page, given, stand, see
   expect(await prints()).toBe(1);
 });
 
-test("sales, one coffee, and a note on the line of time", async ({ page, given, stand, see }) => {
+test("sales, one coffee, and a note on the line of time", { tag: ["@s79", "@s81"] }, async ({
+  page,
+  given,
+  stand,
+  see,
+}) => {
   await workAs(page, given, stand.url, "ana", "/review/sales");
   await expect(title(page)).toHaveText("Sales are up 20% on a year ago");
   await see("15.3");
@@ -99,7 +110,7 @@ test("sales, one coffee, and a note on the line of time", async ({ page, given, 
   await see("15.4");
 });
 
-test("what a bag leaves, and where its price goes", async ({ page, given, stand, see }) => {
+test("what a bag leaves, and where its price goes", { tag: "@s80" }, async ({ page, given, stand, see }) => {
   await workAs(page, given, stand.url, "ana", "/review/bags");
   await expect(title(page)).toHaveText("Each bag leaves you $11 to $16");
   await see("15.5");
@@ -116,7 +127,12 @@ test("what a bag leaves, and where its price goes", async ({ page, given, stand,
   await page.goBack();
 });
 
-test("regulars who went quiet, and a few words to one of them", async ({ page, given, stand, see }) => {
+test("regulars who went quiet, and a few words to one of them", { tag: "@s86" }, async ({
+  page,
+  given,
+  stand,
+  see,
+}) => {
   await workAs(page, given, stand.url, "ana", "/review/customers");
   await expect(title(page)).toHaveText("Three of four who scan your card come back");
   await see("15.7");
@@ -128,7 +144,7 @@ test("regulars who went quiet, and a few words to one of them", async ({ page, g
   await expect(page.getByText(/Sent/).filter({ visible: true }).first()).toBeVisible();
 });
 
-test("how it is worked out, and a goal", async ({ page, given, stand, see }) => {
+test("how it is worked out, and a goal", { tag: ["@s79", "@s92"] }, async ({ page, given, stand, see }) => {
   await workAs(page, given, stand.url, "ana", "/review");
   await open(page, "How is this worked out?");
   await expect(title(page)).toHaveText("How “kept” is worked out");
@@ -143,7 +159,7 @@ test("how it is worked out, and a goal", async ({ page, given, stand, see }) => 
   await expect(page.getByText("You are there", { exact: true })).toBeVisible();
 });
 
-test("what Hereabouts is worth", async ({ page, given, stand, see }) => {
+test("what Hereabouts is worth", { tag: "@s51" }, async ({ page, given, stand, see }) => {
   await workAs(page, given, stand.url, "ana", "/review/hereabouts");
   await expect(title(page)).toHaveText("Hereabouts brought you $818 in four weeks");
   await see("9.3");

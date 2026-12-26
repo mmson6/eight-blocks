@@ -24,7 +24,7 @@ const more = (page: Page, coffee: string) =>
     .getByRole("group", { name: new RegExp(`^How many: ${coffee}`) })
     .getByRole("button", { name: "One more" });
 
-test("opens an account: typed first, signed in then, and one roaster says yes", async ({
+test("opens an account: typed first, signed in then, and one roaster says yes", { tag: "@s101" }, async ({
   page,
   given,
   stand,
@@ -78,7 +78,13 @@ test("opens an account: typed first, signed in then, and one roaster says yes", 
   await expect(page.getByRole("list", { name: "On its way" })).toContainText("Arrives Fri, Apr 23");
 });
 
-test("one order at two roasters, changed, and called off", async ({ page, given, stand, see, small }) => {
+test("one order at two roasters, changed, and called off", { tag: "@s102" }, async ({
+  page,
+  given,
+  stand,
+  see,
+  small,
+}) => {
   await given.ask("wholesale");
   await asSam(page, given, stand.url, "/order");
   // Only what they usually buy stands there first.
@@ -143,7 +149,7 @@ test("the same as last time, and an invoice that is too late", async ({ page, gi
   await expect(page.getByText("14 days late")).toBeVisible();
 });
 
-test("regular orders: skipped, paused, changed, a new one, and stopped", async ({
+test("regular orders: skipped, paused, changed, a new one, and stopped", { tag: "@s103" }, async ({
   page,
   given,
   stand,
@@ -209,7 +215,7 @@ test("regular orders: skipped, paused, changed, a new one, and stopped", async (
   await expect(weekly).toContainText("Next: roasts Thu, May 13");
 });
 
-test("coffee for an event: suggested, asked for, and a yes with other bags", async ({
+test("coffee for an event: suggested, asked for, and a yes with other bags", { tag: "@s104" }, async ({
   page,
   given,
   stand,
@@ -251,7 +257,12 @@ test("coffee for an event: suggested, asked for, and a yes with other bags", asy
   await expect(page.getByText("That is a while away")).toBeVisible();
 });
 
-test("roasters nearby, and one free sample from each", async ({ page, given, stand, see }) => {
+test("roasters nearby, and one free sample from each", { tag: "@s101" }, async ({
+  page,
+  given,
+  stand,
+  see,
+}) => {
   await given.ask("wholesale");
   await asSam(page, given, stand.url, "/roasters");
   await expect(shown(page, "Within 3 miles")).toBeVisible();
@@ -267,7 +278,7 @@ test("roasters nearby, and one free sample from each", async ({ page, given, sta
   await expect(page.getByRole("combobox", { name: "Roaster" })).toHaveValue("cedar-and-sons");
 });
 
-test("invoices: a card, a bank account, and one that goes to the roaster", async ({
+test("invoices: a card, a bank account, and one that goes to the roaster", { tag: "@s107" }, async ({
   page,
   given,
   stand,
@@ -303,7 +314,7 @@ test("invoices: a card, a bank account, and one that goes to the roaster", async
   await expect(page.getByText("Your bank is sending the money.")).toBeVisible();
 });
 
-test("a café signs in through its roaster's email, and says that it has paid", async ({
+test("a café signs in through its roaster's email, and says that it has paid", { tag: "@s105" }, async ({
   page,
   given,
   stand,
@@ -328,7 +339,12 @@ test("a café signs in through its roaster's email, and says that it has paid", 
   await given.mail(ANA, "wholesale_money");
 });
 
-test("business details: an address, a certificate, a colleague", async ({ page, given, stand, see }) => {
+test("business details: an address, a certificate, a colleague", { tag: "@s109" }, async ({
+  page,
+  given,
+  stand,
+  see,
+}) => {
   await given.ask("wholesale");
   await asSam(page, given, stand.url, "/details");
   await see("13.22");

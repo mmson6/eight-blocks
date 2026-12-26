@@ -7,6 +7,7 @@ import { expect, type Given, test } from "../src/test";
 /** Six in the morning on Wednesday, April 28, and an hour later the emails. */
 const MONEY_LEAVES = "2027-04-28T11:05:00Z";
 const MAILS_LEAVE = "2027-04-28T12:05:00Z";
+const ANA = "ana@bluedoorroasters.example";
 
 async function aWeek(given: Given) {
   const first = await given.order({ email: "dana@example.com", name: "Dana Kim", lines: [{ coffee: GUJI }] });
@@ -21,7 +22,7 @@ async function aWeek(given: Given) {
   return first.number;
 }
 
-test("a week is paid, and the statement explains every cent", async ({
+test("a week is paid, and the statement explains every cent", { tag: "@s70" }, async ({
   page,
   given,
   stand,
@@ -36,7 +37,7 @@ test("a week is paid, and the statement explains every cent", async ({
 
   await given.clock({ to: MONEY_LEAVES });
   await given.clock({ to: MAILS_LEAVE });
-  const mail = await seeMail("5.13", "ana@bluedoorroasters.example", "payout_sent");
+  const mail = await seeMail("5.13", ANA, "payout_sent");
   await page.reload();
   await expect(page.getByText("On its way")).toBeVisible();
   await expect(page.getByText(/Arrives Fri, Apr 30, in the account ending 2207/)).toBeVisible();
@@ -90,17 +91,24 @@ test("the year for the accountant, who sees no names and cannot send money", asy
   await expect(title(page)).toHaveText("There is no page here.");
 });
 
-test("the bank sends it back", async ({ page, given, stand, see, seeMail }) => {
+test("the bank sends it back", { tag: "@s70" }, async ({ page, given, stand, see, seeMail }) => {
   await aWeek(given);
   await given.ask("shopBank", { shop: "blue-door", last4: "0000" });
   await given.clock({ to: MONEY_LEAVES });
   await given.clock({ to: MAILS_LEAVE });
-  await seeMail("5.34", "ana@bluedoorroasters.example", "payout_failed");
+  await seeMail("5.34", ANA, "payout_failed");
   await workAs(page, given, stand.url, "ana", "/payouts");
   await expect(page.getByText(/^Your bank sent \$[\d.]+ back$/)).toBeVisible();
   await expect(page.getByText(/The bank account has been closed/)).toBeVisible();
   await see("9.1");
-  // The owner has called the bank, and presses.
+  // It leaves a second time, and the same bank says no again.
+  await press(page, "Send it again");
+  await expect
+    .poll(async () => (await given.mails(ANA)).filter((m) => m.template === "payout_failed").length)
+    .toBe(2);
+  await page.reload();
+  await expect(page.getByText(/^Your bank sent \$[\d.]+ back$/)).toBeVisible();
+  // Another account gets it by itself.
   await given.ask("shopBank", { shop: "blue-door", last4: "7741" });
   await page.reload();
   await expect(page.getByText(/in the account ending 7741/)).toBeVisible();

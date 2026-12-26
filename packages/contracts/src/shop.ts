@@ -697,15 +697,6 @@ const StopAnswer = z.object({
   /** The other kinds that can be stopped here too. */
   others: z.array(z.object({ topic: StopTopic, on: z.boolean() })),
 });
-export const lookAtStop = endpoint({
-  id: "lookAtStop",
-  method: "GET",
-  path: "/v1/shop/stop/:token",
-  door: "everybody",
-  what: 'What a link "Stop these emails" stands for.',
-  params: z.object({ token: z.string().max(400) }),
-  answer: StopAnswer,
-});
 export const stopEmails = endpoint({
   id: "stopEmails",
   method: "POST",

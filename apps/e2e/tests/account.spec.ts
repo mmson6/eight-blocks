@@ -11,7 +11,12 @@ const linkIn = (html: string, page: string): string =>
 const open = (page: Page, name: string | RegExp) =>
   page.getByRole("link", { name }).filter({ visible: true }).first().click();
 
-test("keeps an address and a card, and types neither again", async ({ page, given, stand, see }) => {
+test("keeps an address and a card, and types neither again", { tag: "@s43" }, async ({
+  page,
+  given,
+  stand,
+  see,
+}) => {
   await given.signedIn(page.context(), stand.url, { email: DANA, name: "Dana Kim" });
   await addToBag(page, PINK);
   await press(page, "Ship");
@@ -51,7 +56,12 @@ test("keeps an address and a card, and types neither again", async ({ page, give
   await expect(page.getByText(/None yet\. Tick “Save for next time”/)).toBeVisible();
 });
 
-test("somebody who was here before sees their own coffee first", async ({ page, given, stand, see }) => {
+test("somebody who was here before sees their own coffee first", { tag: "@s3" }, async ({
+  page,
+  given,
+  stand,
+  see,
+}) => {
   await given.signedIn(page.context(), stand.url, { email: DANA, name: "Dana Kim" });
   const { number } = await given.order({ lines: [{ coffee: "blue-door/ethiopia-guji-hambela" }] });
   await given.until(number, "handed_over");
@@ -62,7 +72,12 @@ test("somebody who was here before sees their own coffee first", async ({ page, 
   await see("1.2");
 });
 
-test("adds an address, and the mail asks about the apartment", async ({ page, given, stand, see }) => {
+test("adds an address, and the mail asks about the apartment", { tag: "@s43" }, async ({
+  page,
+  given,
+  stand,
+  see,
+}) => {
   await given.signedIn(page.context(), stand.url, { email: DANA, name: "Dana Kim" });
   await page.goto("/account/addresses");
   await open(page, "Add an address");
@@ -80,7 +95,7 @@ test("adds an address, and the mail asks about the apartment", async ({ page, gi
   await expect(page.getByText(/None yet\. An address you keep/)).toBeVisible();
 });
 
-test("a new name, a new email, and the old address takes it back", async ({
+test("a new name, a new email, and the old address takes it back", { tag: "@s43" }, async ({
   page,
   browser,
   given,
@@ -118,7 +133,7 @@ test("a new name, a new email, and the old address takes it back", async ({
   await expect(title(page)).toHaveText("Sign in or join");
 });
 
-test("which emails, which roasters", async ({ page, given, stand, see }) => {
+test("which emails, which roasters", { tag: "@s33" }, async ({ page, given, stand, see }) => {
   await given.signedIn(page.context(), stand.url, { email: DANA, name: "Dana Kim" });
   await page.goto("/account/following");
   await expect(page.getByText("You follow nobody yet.")).toBeVisible();
@@ -156,7 +171,13 @@ test("takes a copy of everything along", async ({ page, given, stand }) => {
   expect(bytes.includes("orders.csv")).toBe(true);
 });
 
-test("a sign-in somewhere else, and everybody is out", async ({ page, browser, given, stand, seeMail }) => {
+test("a sign-in somewhere else, and everybody is out", { tag: "@s42" }, async ({
+  page,
+  browser,
+  given,
+  stand,
+  seeMail,
+}) => {
   await given.signedIn(page.context(), stand.url, { email: DANA, name: "Dana Kim" });
   await page.goto("/account");
   await expect(page.getByRole("button", { name: "Sign out everywhere else" })).toHaveCount(0);
@@ -186,7 +207,13 @@ test("a sign-in somewhere else, and everybody is out", async ({ page, browser, g
   await context.close();
 });
 
-test("deletes the account while an order is on its way", async ({ page, given, stand, see, seeMail }) => {
+test("deletes the account while an order is on its way", { tag: "@s44" }, async ({
+  page,
+  given,
+  stand,
+  see,
+  seeMail,
+}) => {
   await given.signedIn(page.context(), stand.url, { email: DANA, name: "Dana Kim" });
   const { number } = await given.order({ lines: [{ coffee: "blue-door/ethiopia-guji-hambela" }] });
   await page.goto("/account");
@@ -212,7 +239,7 @@ test("the only owner of a shop cannot leave it alone", async ({ page, given, sta
   await expect(page.getByRole("button", { name: "Delete my account" })).toHaveCount(0);
 });
 
-test("Google knows an address that has an account here", async ({ page, see }) => {
+test("Google knows an address that has an account here", { tag: "@s4" }, async ({ page, see }) => {
   await page.goto("/signin?next=%2Forders&with=google&error=account_not_linked");
   await expect(title(page)).toHaveText("We know you already");
   await see("4.10");
@@ -222,7 +249,7 @@ test("Google knows an address that has an account here", async ({ page, see }) =
   await expect(page.getByText("Google did not sign you in")).toBeVisible();
 });
 
-test("the first-order discount went to this card before", async ({ page, given, see }) => {
+test("the first-order discount went to this card before", { tag: "@s13" }, async ({ page, given, see }) => {
   await given.order({
     email: "sam@example.com",
     name: "Sam Lee",

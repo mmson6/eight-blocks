@@ -157,7 +157,7 @@ Made by `pnpm --filter @hereabouts/adapters schema` from `db/migrations`. Do not
 
 **message_preference**: **user_id** text, **channel** email/push, **topic** roast_days/new_coffee/openings/one_question/runs_out/at_its_best/offers, enabled bool, updated_at= timestamptz
 
-**message_sent**: **id**= int8, dedupe_key text, template text, channel email/push/sms, recipient text, order_id? →orders, provider_ref? text, opened_at? timestamptz, bounced_at? timestamptz, created_at= timestamptz
+**message_sent**: **id**= int8, dedupe_key text, template text, channel email/push/sms, recipient text, order_id? →orders, provider_ref? text, opened_at? timestamptz, bounced_at? timestamptz, created_at= timestamptz, trace?= text
 
 **month_note**: **roastery_id** →roastery, **month** date, went_well? text, to_change? text, updated_at= timestamptz
 
@@ -185,7 +185,7 @@ Made by `pnpm --filter @hereabouts/adapters schema` from `db/migrations`. Do not
 
 **outbound_click_daily**: **listing_id** →listing, **day** date, clicks= int4
 
-**outbox**: **id**= int8, kind text, payload jsonb, available_at= timestamptz, delivered_at? timestamptz, attempts= int4, last_error? text, created_at= timestamptz
+**outbox**: **id**= int8, kind text, payload jsonb, available_at= timestamptz, delivered_at? timestamptz, attempts= int4, last_error? text, created_at= timestamptz, trace?= text
 
 **own_customer**: **id**= uuid, roastery_id →roastery, email citext, name? text, may_write= bool, created_at= timestamptz
 

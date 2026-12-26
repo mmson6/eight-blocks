@@ -24,7 +24,7 @@ async function byCode(page: Page, given: Given, email: string): Promise<void> {
   await page.getByLabel("Code").fill(await codeFor(given, email));
 }
 
-test("one of us signs in with a code and a passkey, and nobody else gets in", async ({
+test("one of us signs in with a code and a passkey, and nobody else gets in", { tag: "@s93" }, async ({
   page,
   given,
   see,
@@ -60,7 +60,13 @@ test("one of us signs in with a code and a passkey, and nobody else gets in", as
   expect(new URL(page.url()).pathname).toBe("/admin/customers");
 });
 
-test("the day, what waits for us, and the menu", async ({ page, given, stand, see, small }) => {
+test("the day, what waits for us, and the menu", { tag: "@s93" }, async ({
+  page,
+  given,
+  stand,
+  see,
+  small,
+}) => {
   await given.order(both);
   const { number } = await given.order({
     email: "rae@example.com",
@@ -87,7 +93,7 @@ test("the day, what waits for us, and the menu", async ({ page, given, stand, se
   await expect(title(page)).toHaveText("Orders");
 });
 
-test("a payment is found, explained, and one part of it goes back by hand", async ({
+test("a payment is found, explained, and one part of it goes back by hand", { tag: "@s98" }, async ({
   page,
   given,
   stand,
@@ -145,7 +151,7 @@ test("a payment is found, explained, and one part of it goes back by hand", asyn
   await expect(page.getByText(/\$19\.82 sent back, by jamie@/)).toBeVisible();
 });
 
-test("one customer: what we know, a stop with a reason, and a letter", async ({
+test("one customer: what we know, a stop with a reason, and a letter", { tag: "@s93" }, async ({
   page,
   given,
   stand,
@@ -183,13 +189,9 @@ test("one customer: what we know, a stop with a reason, and a letter", async ({
   expect((await given.mail(person.email, "our_answer")).text).toContain("all is well again");
 });
 
-test("what people write is answered from a ready answer, and a report about a page is settled", async ({
-  page,
-  given,
-  stand,
-  see,
-  small,
-}) => {
+test("what people write is answered from a ready answer, and a report about a page is settled", {
+  tag: "@s93",
+}, async ({ page, given, stand, see, small }) => {
   const person = await given.signedIn(page.context(), stand.url, { name: "Dana Kim" });
   await given.order({ email: person.email, lines: [{ coffee: GUJI }] });
   await page.goto("/help/talk");
@@ -225,7 +227,12 @@ test("what people write is answered from a ready answer, and a report about a pa
   expect((await given.mail("lee@example.com", "letter_answered")).text).toContain("It is right now.");
 });
 
-test("ready answers are written, changed and taken away", async ({ page, given, stand, see }) => {
+test("ready answers are written, changed and taken away", { tag: "@s96" }, async ({
+  page,
+  given,
+  stand,
+  see,
+}) => {
   await workAsUs(page, given, stand.url, "/messages/answers");
   await expect(title(page)).toHaveText("Answers, ready to send");
   await see("10.26");

@@ -17,6 +17,15 @@ const config: NextConfig = {
           { key: "X-Content-Type-Options", value: "nosniff" },
           { key: "X-Frame-Options", value: "DENY" },
           { key: "Referrer-Policy", value: "strict-origin-when-cross-origin" },
+          // Two years over HTTPS only. A browser ignores it on http://localhost.
+          { key: "Strict-Transport-Security", value: "max-age=63072000; includeSubDomains" },
+          // The camera reads a code at the counter, the place finds the closest roaster. Everything else stays off, and what
+          // Stripe needs for Apple Pay it asks for in its own frame.
+          {
+            key: "Permissions-Policy",
+            value:
+              "camera=(self), geolocation=(self), microphone=(), usb=(), serial=(), hid=(), bluetooth=(), midi=(), display-capture=(), browsing-topics=()",
+          },
         ],
       },
     ];

@@ -1,6 +1,6 @@
 # Jobs and messages
 
-Written 2026-12-24, brought up to the code on 2026-12-25. What happens without anybody pressing a button, and every message we send. Numbers like 5.45 are pages of the website designs. All 80 emails of the design are in part 3. Email 5.81 came with the code. Lines marked **(proposed)** wait for the product owner. The jobs stand in `packages/backend/src/worker.ts` (`JOBS`), the emails in `packages/backend/src/mail`, the alarms in `ring-alarm.ts`.
+Written 2026-12-24, brought up to the code on 2026-12-25. What happens without anybody pressing a button, and every message we send. Numbers like 5.45 are pages of the website designs. All 80 emails of the design are in part 3. Emails 5.81 to 5.84 came with the code. What each one is called in the code stands at the end of part 3. Lines marked **(proposed)** wait for the product owner. The jobs stand in `packages/backend/src/worker.ts` (`JOBS`), the emails in `packages/backend/src/mail`, the alarms in `ring-alarm.ts`.
 
 ## 1. Rules for every job
 
@@ -101,6 +101,60 @@ Written 2026-12-24, brought up to the code on 2026-12-25. What happens without a
 | Businesses: the next bags (1.2, `business_orders`) | Every 10 minutes | Finds the roast for the next turn of a regular order, again when a roast was moved or called off. A first order that nobody answered moves to the next roast when orders close, and ends after 7 days. From 8:00 am the day before orders close the company hears what comes, and the price stands from then on (`WHOLESALE.md`) | The company: “comes as always”, “moved”, “called off”, “no answer”. The roaster: once more, that somebody waits | `wholesale_order_turn_idx`: one turn that waits for each regular order. `told_at` is written once |
 | Businesses: invoices (1.2, `business_bills`) | Every hour, from 8:00 am on | On the first of a month the invoices of the month before go out. 3 and 10 days after the due day we remind. 14 days after it nothing new can be ordered while one of ours is open | The company. We, after 14 days | An invoice leaves the state “open” once. `reminders` counts what we have sent |
 
+### What they are called in the code
+
+The table `job` holds these names, with when each one ran last and what went wrong. A test compares this list with `JOBS`.
+
+| Name | What it does |
+| --- | --- |
+| `close_roasts` | Close a roast, and the charge of regular orders |
+| `regular_orders_plan` | Regular orders: which roast is next |
+| `regular_orders` | Regular orders: the day before |
+| `payments_nobody_finished` | Payments nobody finished |
+| `did_the_shop_press` | Did the shop press? |
+| `end_of_holds` | End of a hold |
+| `open_choices` | Open choices of customers |
+| `questions_to_shops` | Open questions to a shop |
+| `pickup_reminders` | Pickup reminders |
+| `stopped_roasts` | Stopped roasts |
+| `late_boxes` | Where the boxes are |
+| `reports_that_wait` | Reports that wait |
+| `gifts_unanswered` | Gifts without an address |
+| `business_orders` | Businesses: the next bags |
+| `business_bills` | Businesses: invoices |
+| `points_arrive` | Points arrive |
+| `points_end` | Points end |
+| `pauses` | Pauses |
+| `test_orders` | Test orders of a shop go after a day |
+| `tidy_up` | Tidy up, and old ready bags |
+| `how_shops_stand` | How shops stand |
+| `what_a_box_costs` | What a box costs |
+| `what_we_have_to_do` | Lost boxes, the tax rates of the towns, the $100,000 line, the holidays of the mail: what one of us has to do, said once |
+| `roasts_ahead` | The next four weeks of roasts exist |
+| `their_own_stores` | Their own stores |
+| `a_word_in_the_morning` | Tell the followers, who waits for a coffee, one question, news from a shop: one message for each person |
+| `news_for_shops` | A set-up that stopped, a plan that ends, the yearly tax form |
+| `orders_of_the_day` | One email a day for shops |
+| `how_many_looked` | How many looked |
+| `payouts` | Payouts, and the sales tax we set aside |
+| `claims` | Somebody asks for a page that has an owner |
+| `calls_to_shops` | The call with the numbers of a claim, when the shop opens (6.16) |
+| `shops_that_open` | Open the shops of today |
+| `who_may_sell` | May each shop stay open? |
+| `is_this_still_right` | Is this still right? |
+| `shops_that_leave` | Shops that gave notice: the last day, the last payout |
+| `shops_nobody_wanted` | Shops nobody wanted |
+| `numbers_of_the_week` | The week |
+| `numbers_of_the_month` | The month |
+| `numbers_of_the_day` | Numbers of the shops |
+| `connected_sources` | Connected registers, stores and banks |
+| `people_who_left` | Accounts that asked to be deleted |
+| `points_in_the_books` | Points in the books |
+| `our_books_and_theirs` | Our books against Stripe |
+| `disputes_at_banks` | Bank disputes |
+| `files_nobody_opened` | Files of a shop that nobody finished in 30 days, and papers whose time is over (part 5) |
+| `are_we_well` | Are we well? |
+
 ## 3. Every message
 
 All of them are emails first. A notice on the phone comes with the app, and only the ones named in the last column (App 0.8).
@@ -194,7 +248,8 @@ They go to the email of the company, also when nobody of it has an account. All 
 | It does not come (`business_called_off`) | The roaster calls it off, or nothing of it can be roasted any more |
 | It is on its way (`business_out`) | Ten minutes after “It went out”, so a tap can be undone |
 | Your regular order is next (`business_soon`) | 8:00 am the day before orders close, with the price |
-| It did not come this time, and it has stopped (`business_skipped`, `business_stopped`) | No roast fits a turn, or the roaster closed the account |
+| It did not come this time (`business_skipped`) | No roast fits a turn of the regular order, or none of its coffees is on sale |
+| Do not serve this coffee, or: it is not as it should be (`business_stopped`) | The roaster stopped a roast that is in an order of theirs, at once, with the roaster's own words. The roaster takes it off the bill |
 | Something came off (`business_taken_off`) | The roaster takes money off for a delivery |
 | Your invoice, a reminder, it is paid, or the bank said no (`business_bill`) | The first of the month, 3 and 10 days late, when the roaster asks for it, and when the money is there |
 
@@ -283,7 +338,7 @@ To the roaster, for owners and managers:
 | Sales tax is on its way to you | 5.13 | With the payout of the tax | No |
 | The payment did not work after all, nothing was charged, the bag is still there | 5.30 | Stripe says “failed” after the page was closed (2.12) | No |
 | A coffee you searched for is here now | 5.18 | Somebody adds it (1.18) | Sent once |
-| The last roast of a coffee | 5.10 | 8:00 am on the last day to order it, to followers (16.4) | Yes: Roast days |
+| The last roast of a coffee (8.2, 16.4) | 5.10 | No email of its own: the one about that roast says it, and the coffee stands first in it. A shop with more than two roast days writes once a week, and then about this roast (`isLastRoastOf`) | Yes: Roast days |
 | A line from the shop about your order | 5.68 | The shop writes (7.14). Answers go through us | No |
 | News from a shop, to its followers (1.1) | 5.18 | The owner sends it (13.2), two in 30 days at most (`two_a_month`) | Yes: New coffee |
 | The receipt once more | 5.2 | Somebody asks for it (2.7, 3.5) | No |
@@ -296,8 +351,9 @@ To the roaster, for owners and managers:
 | Our terms or our privacy page change (11.9, 11.10) | 5.27 | 30 days before, to everybody with an account, with what is different (10.13). If we take it back: once more, to whoever had the first one | No |
 | We open in your city | 5.9 | At once when a city goes live (10.16), to everybody who asked on 1.25 and whose place lies within its miles | Sent once |
 | Your scorecard: a goal is missed, your coffees stand behind the others, new customers do not see them, or all is well again (1.1) | 5.15 | The morning after it changed (13.3), to owners and managers | No |
-| We read your side of a problem again | 5.15 | Within 2 working days (7.15) | No |
+| We read both sides of a problem again | 5.82 | Within 2 working days (7.15) | No |
 | Orders of the day | 5.12 | 6:15 pm, for whoever wants one email a day | Yes |
+| Our answer to somebody without an account: a letter from the help page, or something wrong on a page | 5.41 | We write back (10.21, 10.10) | No |
 | A code for the new address | 5.1 | Somebody changes the email of their account | No |
 | To somebody who asked for a page: only the license can settle it now | 5.42 | The owner said no, or nothing (6.17) | No |
 | Your license: we need another one | 5.43 | We could not read it, or it is not the right one | No |
@@ -325,6 +381,155 @@ To the roaster, for owners and managers:
 - **Every message carries our postal address, and every one that sells something carries “Stop these emails”.** One tap, no account, no signing in, no question (4.12). It holds for good: the worker asks `email_off` before it sends, and only the person can take it back. The “Unsubscribe” button of Gmail and others does the same (`List-Unsubscribe`). The link never runs out. So wants the law, for mail to businesses too ([FTC](https://www.ftc.gov/business-guidance/resources/can-spam-act-compliance-guide-business)). Selling are: 5.9, 5.10, 5.11, 5.14, 5.18, 5.28, 5.52, 5.56, 5.68, and what looks like them.
 - “Stop” on the monthly report of a shop that has not joined also ends our sales emails to it: the button “Draft email” goes away (10.11).
 - An owner's amounts are never in the outbox. The Monday review is put together when it is sent.
+
+### What they are called in the code
+
+`message_sent.template` holds these names, so “I got no mail” is one search. A test compares both lists with the code: a new message needs its line here first.
+
+| Page | Message | Name |
+| --- | --- | --- |
+| 5.1 | Sign-in code | `sign_in_code` |
+| 5.2 | Receipt | `receipt` |
+| 5.3 | Just roasted | `just_roasted` |
+| 5.4 | Ready for pickup | `ready` |
+| 5.5 | Picked up, not you? | `picked_up` |
+| 5.6 | Still waiting for you | `still_waiting` |
+| 5.7 | Shipped | `shipped` |
+| 5.8 | Refund | `refund` |
+| 5.9 | A roastery you asked about opened | `tell_who_asked` |
+| 5.10 | Roast day, for followers | `roast_day` |
+| 5.11 | Would you buy it again? | `buy_it_again` |
+| 5.12 | To the roastery: new order | `shop_new_order` |
+| 5.13 | To the roastery: weekly payout | `payout_sent` |
+| 5.14 | To a listed roastery: monthly report | `how_many_looked` |
+| 5.15 | To the roastery: a problem was reported | `shop_problem` |
+| 5.16 | Order cancelled | `order_cancelled` |
+| 5.17 | The roaster cannot make it | `cannot_make` |
+| 5.18 | Back in stock | `coffee_news`, `shop_words` |
+| 5.19 | Code to claim a page | `claim_code` |
+| 5.20 | Your page is approved | `opening_is_set` |
+| 5.21 | Staff invite | `team_invite` |
+| 5.22 | Problem sorted | `problem_solved` |
+| 5.23 | Account deleted | `account_deleted` |
+| 5.24 | Tell me when they open | `tell_me_when` |
+| 5.25 | New sign-in | `new_sign_in` |
+| 5.26 | License runs out soon | `license_ends` |
+| 5.27 | Trial ending | `fee_changes` |
+| 5.28 | Welcome | `welcome` |
+| 5.29 | Orders paused | `orders_paused` |
+| 5.30 | Find my order | `find_order` |
+| 5.31 | Tax form ready | `tax_form_ready` |
+| 5.32 | Card dispute | `card_dispute` |
+| 5.33 | License ran out, orders paused | `orders_held` |
+| 5.34 | Payout failed | `payout_failed` |
+| 5.35 | Before a roast | `before_roast` |
+| 5.36 | Last day for pickup | `last_day` |
+| 5.37 | Friend picks up | `friend_picks_up` |
+| 5.38 | Roast moved | `roast_moved` |
+| 5.39 | Finish setting up | `steps_left` |
+| 5.40 | Listing removed | `page_removed` |
+| 5.41 | We got your report | `report_got` |
+| 5.42 | We said no | `claim_refused`, `said_no` |
+| 5.43 | Something to fix before you open | `not_open_yet` |
+| 5.44 | Email changed | `email_changed` |
+| 5.45 | Order changed | `order_changed` |
+| 5.46 | Delivered | `delivered` |
+| 5.47 | The box is late | `box_late` |
+| 5.48 | The box came back | `box_back` |
+| 5.49 | Regular order started | `regular_started` |
+| 5.50 | Before a regular charge | `regular_soon` |
+| 5.51 | The card did not work | `regular_no_card` |
+| 5.52 | Points run out soon | `points_end` |
+| 5.53 | Somebody sent you coffee | `gift_ask` |
+| 5.54 | To the owner: someone asks for your page | `someone_asks` |
+| 5.55 | Your page is yours | `page_is_yours` |
+| 5.56 | Prepared after a visit | `shop_is_prepared` |
+| 5.57 | To the roastery: please answer | `shop_question` |
+| 5.58 | Please do not drink it | `do_not_drink` |
+| 5.59 | Every Monday: your week | `week_ready` |
+| 5.60 | Time to order green | `order_green` |
+| 5.61 | A tax date is near | `tax_date` |
+| 5.62 | Your month | `month_ready` |
+| 5.63 | A batch lost too much | `batch_lost` |
+| 5.64 | The bank gets low | `cash_low` |
+| 5.65 | To the accountant: you are invited | `team_invite` |
+| 5.66 | Your bag was found | `bag_found` |
+| 5.67 | One question after a problem | `was_it_all_right` |
+| 5.68 | From the roaster, to a regular | `line_from_shop` |
+| 5.69 | Your own store changed | `store_changed` |
+| 5.70 | Your first review | `week_ready` |
+| 5.71 | A number is missing | `number_missing` |
+| 5.72 | You let us look | `you_let_us_look` |
+| 5.73 | From the roaster: this batch was not right | `batch_not_right` |
+| 5.74 | Someone joined the team | `joined_the_team` |
+| 5.75 | The roastery changes hands | `hand_over_asked` |
+| 5.76 | Sales tax, one more time | `tax_date` |
+| 5.77 | To the roastery: your money is waiting | `money_waits` |
+| 5.78 | To the roastery: nobody came for a bag | `nobody_came` |
+| 5.79 | To the roastery: did you roast today? | `did_you_roast` |
+| 5.80 | To the roastery: is this still right? | `still_right` |
+| 5.81 | There was no invoice in your email | `no_paper_in_it` |
+| 5.82 | To the roastery: we read both sides | `both_sides_read` |
+| 5.83 | To the owner: a source has stopped | `source_stopped` |
+| 5.84 | To the owner: a customer asks what you know | `customer_asks` |
+
+| Without a page of its own | What it says |
+| --- | --- |
+| `not_ready` | The promised hour is over: wait, or the money back |
+| `gift_shipped` | To the giver: it is on its way |
+| `gift_over` | To the friend: it does not come any more |
+| `gift_unreachable` | To the giver: our email to the friend came back |
+| `our_answer` | We answered on their page (10.21) |
+| `letter_answered` | Our answer to somebody without an account: a letter, or something wrong on a page (10.21, 10.10) |
+| `scorecard` | A goal is missed, or all is well again (13.3) |
+| `roaster_is_back` | They take orders again |
+| `city_opens` | We open in your city |
+| `copy_of_data` | A copy of your data is ready |
+| `terms_change` | Our terms change in 30 days |
+| `terms_stay` | They do not change after all |
+| `claim_needs_license` | Only the license can settle whose page it is |
+| `new_owner_invite` | To the new owner: sign, and connect your bank |
+| `handed_over_roastery` | The roastery has a new owner |
+| `shop_is_open` | The first morning of a shop |
+| `license_refused` | We need another license |
+| `notice_given` | You gave notice, with every date |
+| `goodbye` | The last payout is on its way |
+| `suggestion_answered` | A roastery that you told us about: its page is there, or why not |
+| `change_answered` | A new name or address is on the page, or not |
+| `notice_from_us` | We stop working together, with our reason |
+| `notice_taken_back` | We do not, after all |
+| `orders_go_on` | New orders again |
+| `page_taken_back` | The page is not yours any more |
+| `roaster_near_you` | A new roaster near you |
+| `orders_of_the_day` | Every order of the day in one email |
+| `fees_stay` | The new fee does not come |
+| `agreement_changes` | A new agreement in 30 days |
+| `agreement_stays` | It does not come after all |
+| `look_at_this` | An owner sends a page of the numbers to the team |
+| `points_change` | What a point is worth changes in 30 days |
+| `points_stay` | It does not change after all |
+| `regular_skipped` | The next one was skipped |
+| `regular_waits` | It waits, and why |
+| `regular_goes_on` | It goes on |
+| `regular_stopped` | It has stopped, and why |
+| `business_invite` | A roaster or a colleague asks you to order for a business |
+| `business_ordered` | What a roaster typed in for you, or what you ordered |
+| `business_account` | A roaster said yes, or closed the account |
+| `business_answer` | Yes or no to a first order, an event or a sample |
+| `business_moved` | Another roast day |
+| `business_called_off` | It does not come |
+| `business_out` | It is on its way |
+| `business_soon` | The regular order is in the next roast |
+| `business_skipped` | The regular order skips this one |
+| `business_stopped` | A roast in their order was stopped |
+| `business_taken_off` | Money off for bags that were wrong |
+| `business_bill` | An invoice, a reminder, or that it is paid |
+| `wholesale_asked` | To the roaster: a business wants to buy |
+| `wholesale_not_any_more` | To the roaster: they called it off |
+| `wholesale_certificate` | To the roaster: a resale certificate came |
+| `wholesale_money` | To the roaster: somebody says that it is paid |
+| `new_email_code` | A code for the new address |
+| `from_the_roaster` | The roaster writes to a quiet regular (15.8). The only one that does not wait in the outbox |
 
 ## 4. What wakes us up
 

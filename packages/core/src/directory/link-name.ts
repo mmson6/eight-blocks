@@ -28,6 +28,7 @@ export const OUR_PATHS = [
   "events",
   "faq",
   "files",
+  "gallery",
   "gift",
   "gifts",
   "guide",

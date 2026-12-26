@@ -1,6 +1,6 @@
 # API: every call, and the screens that need it
 
-Written 2026-12-24 from the designs. A list to build from, not generated code: the real contract is the OpenAPI file the API produces. Paths may change while building. The screens must not lose a call.
+Written 2026-12-24 from the designs, looked through on 2026-12-26. **The exact list is [`CALLS.md`](CALLS.md)**, made from the code, with who may call what. What goes in and out stands in `apps/api/openapi.json`. This page says which screens need a call, and is what the phone app is built from. Where an address here differs from `CALLS.md`, that one is right.
 
 House rules (see ARCHITECTURE.md): versioned under `/v1`, inside a version we only add fields. Money is cents plus currency. Times are UTC plus the roastery's time zone. Lists are paged by cursor. Anything that creates an order, a payment, a refund or a label needs an `Idempotency-Key`. Errors carry a stable code. **The server sends `allowedActions`; a screen never works out by itself what is possible.**
 
@@ -45,7 +45,7 @@ Every other answer has the shape `{ error: { code, message } }`. The codes stand
 | `POST /waitlist` | “Tell me when”: back in stock, back open, area, state, search | 1.16, 1.26, 11.5, 11.7, 1.24 | 3.23, 3.25, 1.21 |
 | `POST /roasters/{slug}/follow` | “Hear before each roast”, with only an email and no account (`email_follow`) | 1.12 |  |
 | `POST /concerns` | Report a roastery. Who calls instead is typed in by one of us (`came_by`) | 11.8, 11.12 | 3.36 |
-| `GET /stop/{token}`<br>`POST, DELETE /stop/{token}` | “Stop these emails”: what the link stands for, stop, and take it back. No sign-in, and the link never runs out. The “Unsubscribe” button of the mail program calls it too | 4.12 |  |
+| `POST, DELETE /stop/{token}` | “Stop these emails”: stop, and take it back. Opened as a page it leads to the page. No sign-in, and the link never runs out. The “Unsubscribe” button of the mail program calls it too | 4.12 |  |
 | `GET /addresses` | Every page that a search engine may show | – |  |
 | `GET /status` | Whether orders are stopped, the line on every page, the oldest app version allowed, from when our terms count and what comes next, and for each city the numbers it promises (`CityPromises`) | 11.6, 11.2, 11.9 | 10.3, 10.5 |
 

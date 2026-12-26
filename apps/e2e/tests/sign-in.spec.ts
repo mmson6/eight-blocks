@@ -2,7 +2,7 @@ import { expect, test } from "../src/test";
 
 // Situations 3 and 4 of docs/FLOWS.md: signs in or joins, and what can go wrong.
 
-test("joins with a code, and is welcomed once", async ({ page, see, seeMail, small }) => {
+test("joins with a code, and is welcomed once", { tag: "@s3" }, async ({ page, see, seeMail, small }) => {
   await page.goto("/signin");
   await see("4.1");
   await page.getByLabel("Email").fill("dana@example.com");
@@ -17,7 +17,7 @@ test("joins with a code, and is welcomed once", async ({ page, see, seeMail, sma
   await seeMail("5.28", "dana@example.com", "welcome");
 });
 
-test("a wrong code, and one that no longer works", async ({ page, see, given }) => {
+test("a wrong code, and one that no longer works", { tag: "@s4" }, async ({ page, see, given }) => {
   await page.goto("/signin");
   await page.getByLabel("Email").fill("dana@example.com");
   await page.getByRole("button", { name: "Email me a code" }).click();

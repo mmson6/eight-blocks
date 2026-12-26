@@ -11,10 +11,18 @@ export interface RoastInMail {
   readonly coffees: readonly CoffeeInMail[];
   /** How many more there are than the ones above. */
   readonly more: number;
+  /** Coffees that nobody can order after this roast. */
+  readonly last: readonly string[];
   readonly url: string;
 }
 
-const andMore = (n: number) => (n > 0 ? { note: `And ${w.count(n, "more coffee")}.` } : {});
+function under(r: RoastInMail, more: number) {
+  const words = [
+    r.last.length > 0 ? `It is the last roast of ${w.list(r.last)}.` : "",
+    more > 0 ? `And ${w.count(more, "more coffee")}.` : "",
+  ].filter(Boolean);
+  return words.length > 0 ? { note: words.join(" ") } : {};
+}
 
 /** 5.10 "Blue Door roasts tomorrow. Order by 6:00 pm today" */
 export function roastDay(d: { readonly today: string; readonly roasts: readonly RoastInMail[] }): Mail {
@@ -27,7 +35,7 @@ export function roastDay(d: { readonly today: string; readonly roasts: readonly 
       subject: `${short} roasts ${on}. Order by ${w.deadline(first.orderBy, first.timeZone, d.today)}`,
       blocks: [
         { title: `${w.sentence(on)}’s roast at ${short}` },
-        { coffees: first.coffees, ...andMore(first.more) },
+        { coffees: first.coffees, ...under(first, first.more) },
         { button: `Order for ${on}`, to: first.url },
       ],
       why: `You follow ${first.shop}.`,
@@ -43,7 +51,7 @@ export function roastDay(d: { readonly today: string; readonly roasts: readonly 
         {
           at: `${r.shop}, order by ${w.deadline(r.orderBy, r.timeZone, d.today)}`,
           coffees: r.coffees.slice(0, 3),
-          ...andMore(r.more + Math.max(0, r.coffees.length - 3)),
+          ...under(r, r.more + Math.max(0, r.coffees.length - 3)),
         },
         { button: `Order from ${w.shortShop(r.shop)}`, to: r.url },
       ]),

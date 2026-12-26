@@ -218,6 +218,13 @@ export class GivenUs extends GivenShop {
     return {};
   }
 
+  /** This shop opened then: its fees began at that moment. */
+  async openedAt({ shop, at }: { shop: string; at: string }) {
+    await this.deps.world.run(sql`
+      update roastery_fee_assignment set starts_at = ${at} where roastery_id = ${await this.shopId(shop)}`);
+    return {};
+  }
+
   /** Today's fees of this shop end at midnight before this day. */
   async feesUntil({ shop, until }: { shop: string; until: string }) {
     await this.deps.world.run(sql`

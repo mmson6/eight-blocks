@@ -9,8 +9,9 @@ export function makeLog(write: (line: string) => void = console.log) {
     write(JSON.stringify({ level, time: new Date().toISOString(), app: "worker", msg, ...more }));
   return {
     info: (msg: string) => line("info", msg),
-    error: (what: string, error: unknown) =>
+    error: (what: string, error: unknown, trace?: string) =>
       line("error", what, {
+        ...(trace ? { trace } : {}),
         err:
           error instanceof Error
             ? { type: error.name, message: error.message, stack: error.stack ?? "" }

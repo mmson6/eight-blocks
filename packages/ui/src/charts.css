@@ -9,6 +9,10 @@
   display: block;
   overflow: visible;
 }
+/* The server does not know the screen and draws for a computer. Until a phone has measured, it fits its place anyway. */
+.chart svg {
+  max-width: 100%;
+}
 .chart__words {
   font-family: var(--font-body);
   font-size: 13px;

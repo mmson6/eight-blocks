@@ -2,45 +2,77 @@ import { appendFileSync, existsSync, mkdirSync, readFileSync, rmSync } from "nod
 import path from "node:path";
 import { PAGES } from "../lists/pages";
 
-// Three lists say what a full run must have touched: every page of the designs, every email, every call of the API.
-// A page that is built and not on a list is as wrong as one that is on it and not tested (docs/PRINCIPLES.md, part 4).
+// Lists that say what a full run must have touched: every situation of docs/FLOWS.md, every page and email of the
+// designs, every email that the code can send, and every call of the API. A page that is built and not on a list is as
+// wrong as one that is on it and not tested (docs/PRINCIPLES.md, part 4).
+
+type What = "pages" | "screens" | "situations" | "calls" | "all calls" | "mails" | "all mails";
 
 const folder = path.resolve(import.meta.dirname, "../../../test-results/seen");
-const file = (what: "pages" | "routes") => path.join(folder, `${what}.txt`);
+const file = (what: What) => path.join(folder, `${what}.txt`);
 
-export function note(what: "pages" | "routes", line: string): void {
+export function note(what: What, ...lines: readonly string[]): void {
+  if (lines.length === 0) return;
   mkdirSync(folder, { recursive: true });
-  appendFileSync(file(what), `${line}\n`);
+  appendFileSync(file(what), lines.map((l) => `${l}\n`).join(""));
 }
-const seen = (what: "pages" | "routes"): Set<string> =>
+const seen = (what: What): Set<string> =>
   new Set(existsSync(file(what)) ? readFileSync(file(what), "utf8").split("\n").filter(Boolean) : []);
+
+/** Those of part 9 that have pages on the website. A test says with a tag which ones it goes through: `@s13`. */
+function situations(): { readonly number: string; readonly title: string }[] {
+  const flows = readFileSync(path.resolve(import.meta.dirname, "../../../docs/FLOWS.md"), "utf8");
+  return flows
+    .slice(flows.indexOf("\n## 9."))
+    .split(/^#### /m)
+    .slice(1)
+    .filter((part) => part.includes("**Website:**"))
+    .map((part) => /^(\d+)\. (.+)$/m.exec(part))
+    .flatMap((m) => (m?.[1] && m[2] ? [{ number: m[1], title: m[2] }] : []));
+}
+
+/** Other companies call these, so no browser does. They are tested in apps/stage. */
+const FROM_OUTSIDE = /^POST \/v1\/shop\/webhooks\//;
 
 /** After all tests. With E2E_LISTS=1 a gap fails the run, otherwise it is only told. */
 export default function checkLists(): void {
+  const screens = seen("screens");
+  const here = PAGES.filter((p) => !("only" in p) || screens.has(p.only));
   const pages = seen("pages");
-  const missing = PAGES.filter((p) => !pages.has(p.id));
+  const missing = here.filter((p) => !pages.has(p.id));
   const unknown = [...pages].filter((id) => !PAGES.some((p) => p.id === id));
-  const routes = seen("routes");
-  const called = [...routes].filter((r) => r.startsWith("called ")).map((r) => r.slice(7));
-  const never = [...routes]
-    .filter((r) => r.startsWith("open "))
-    .map((r) => r.slice(5))
-    .filter((r) => !called.includes(r));
-  rmSync(folder, { recursive: true, force: true });
+  const known = situations();
+  const untested = known.filter((s) => !seen("situations").has(s.number));
+  const strange = [...seen("situations")].filter((n) => !known.some((s) => s.number === n));
+  const gaps = (all: What, used: What) => {
+    const had = seen(used);
+    return [...seen(all)].filter((x) => !had.has(x) && !FROM_OUTSIDE.test(x));
+  };
+  const calls = gaps("all calls", "calls");
+  const mails = gaps("all mails", "mails");
+  const of = (all: What, left: readonly string[]) => {
+    const n = [...seen(all)].filter((x) => !FROM_OUTSIDE.test(x)).length;
+    return `${n - left.length} of ${n}`;
+  };
   const lines = [
-    `Pages and emails: ${PAGES.length - missing.length} of ${PAGES.length} seen.`,
+    `Situations: ${known.length - untested.length} of ${known.length} tested.`,
+    ...(strange.length > 0 ? [`No situation in FLOWS.md: ${strange.join(", ")}`] : []),
+    `Pages and emails of the designs: ${here.length - missing.length} of ${here.length} seen.`,
     ...(unknown.length > 0 ? [`On no list: ${unknown.join(", ")}`] : []),
-    `Calls: ${called.length} of ${called.length + never.length} used.`,
+    `Calls: ${of("all calls", calls)} used.`,
+    `Emails: ${of("all mails", mails)} sent.`,
   ];
+  rmSync(folder, { recursive: true, force: true });
   const strict = process.env.E2E_LISTS === "1";
   if (strict) {
     lines.push(
+      ...untested.map((s) => `Never tested: ${s.number}. ${s.title}`),
       ...missing.map((p) => `Never seen: ${p.id} ${p.name}`),
-      ...never.map((r) => `Never called: ${r}`),
+      ...calls.map((r) => `Never called: ${r}`),
+      ...mails.map((m) => `Never sent: ${m}`),
     );
   }
   console.log(`\n${lines.join("\n")}`);
-  if (strict && missing.length + unknown.length + never.length > 0) {
-    throw new Error("The lists have gaps, see above");
-  }
+  const all = [untested, strange, missing, unknown, calls, mails];
+  if (strict && all.some((x) => x.length > 0)) throw new Error("The lists have gaps, see above");
 }

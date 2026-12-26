@@ -371,6 +371,10 @@ describe.skipIf(!adminUrl)("a day in the shop", () => {
     expect(
       await theo.call(getShopOrder, { params: { ...at, number: one.newBag?.number ?? "" } }),
     ).toMatchObject({ status: "placed", roastOn: null, can: ["cannot_make", "mark_ready", "hand_over"] });
+    // Taken once, so the page offers it no more.
+    expect(await theo.call(getShopProblem, { params: { ...at, id: report.reportId } })).toMatchObject({
+      newBag: { mayTakeFromShelf: false, roastOn: null },
+    });
     await theo.call(disagreeWithProblem, {
       params: { ...at, id: report.reportId },
       body: { note: "We packed two bags." },

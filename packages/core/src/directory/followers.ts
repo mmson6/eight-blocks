@@ -18,11 +18,13 @@ export interface RoastToTell {
   /** From `dayToTell`. */
   readonly tellOn: PlainDate;
   readonly coffees: readonly string[];
+  /** One of its coffees ends with it. */
+  readonly isLastOfOne?: boolean;
 }
 
 /**
  * The roast one follower hears about this morning, or null. From a shop that roasts often it is one a week:
- * the first with a coffee this person has bought, otherwise the next one.
+ * the last one of a coffee, else the first with a coffee this person has bought, otherwise the next one.
  */
 export function roastToTell(o: {
   readonly today: PlainDate;
@@ -41,7 +43,8 @@ export function roastToTell(o: {
   if (!first) return null;
   if (o.roastDays <= TELL_BEFORE_EACH) return first.id;
   if (o.lastToldOn !== null && daysBetween(o.lastToldOn, o.today) < 7) return null;
-  const theirs = week.find((r) => r.coffees.some((c) => o.bought.includes(c)));
+  const theirs =
+    week.find((r) => r.isLastOfOne) ?? week.find((r) => r.coffees.some((c) => o.bought.includes(c)));
   if (!theirs) return first.id;
   return theirs.tellOn === o.today ? theirs.id : null;
 }

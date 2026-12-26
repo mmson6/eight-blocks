@@ -1,9 +1,11 @@
 import { readFile } from "node:fs/promises";
 import { createServer, type IncomingMessage, type ServerResponse } from "node:http";
 import path from "node:path";
+import { MAIL_NAMES } from "@hereabouts/backend";
 import { BANK_FORM } from "./bank-form";
 import { CARD_FIELDS } from "./card-fields";
 import { consentPage } from "./consent";
+import { demoPage } from "./demo-page";
 import { openStage, type Stage, type StageOptions } from "./stage";
 
 const PICTURES = path.resolve(import.meta.dirname, "../../../assets");
@@ -34,6 +36,20 @@ export async function startControl(options: StageOptions & { readonly port: numb
   const closing = new Set<Promise<void>>();
   /** Which calls of the API somebody used since this process started, for the list of all calls. */
   const called = new Set<string>();
+  /** The same for our emails. */
+  const mailed = new Set<string>();
+  const noteMails = () => {
+    for (const m of stage.outside.mailbox.sent) mailed.add(m.template);
+  };
+
+  async function startAgain(): Promise<void> {
+    const old = stage;
+    noteMails();
+    down = false;
+    stage = await openStage(options);
+    const done = old.close().finally(() => closing.delete(done));
+    closing.add(done);
+  }
 
   const server = createServer((request, response) => {
     void answer(request, response).catch((error: unknown) => {
@@ -75,21 +91,19 @@ export async function startControl(options: StageOptions & { readonly port: numb
       return;
     }
     if (url.pathname === "/test/reset") {
-      const old = stage;
-      down = false;
-      stage = await openStage(options);
-      const done = old.close().finally(() => closing.delete(done));
-      closing.add(done);
+      await startAgain();
       return send(response, 200, {});
     }
+    if (await demoPage(stage, request, response, url, startAgain)) return;
     if (url.pathname === "/test/down") {
       down = (await read(request)).on === true;
       return send(response, 200, {});
     }
-    if (url.pathname === "/test/routes") {
+    if (url.pathname === "/test/used") {
+      noteMails();
       return send(response, 200, {
-        open: stage.server.opened.map((e) => `${e.method} ${e.path}`),
-        called: [...called],
+        calls: { all: stage.server.opened.map((e) => `${e.method} ${e.path}`), used: [...called] },
+        mails: { all: MAIL_NAMES, used: [...mailed] },
       });
     }
     if (url.pathname === "/test/problems") return send(response, 200, stage.problems);

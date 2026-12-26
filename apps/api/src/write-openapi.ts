@@ -4,7 +4,7 @@ import { wire } from "@hereabouts/backend";
 import { fakeOutside } from "@hereabouts/backend/testing";
 import { buildServer } from "./server";
 
-// Writes apps/api/openapi.json from the endpoints. No connection is opened: the pool connects on the first
+// Writes apps/api/openapi.json and docs/CALLS.md from the endpoints. No connection is opened: the pool connects on the first
 // query, and building the document runs none.
 const { app, close } = wire(fakeOutside({ databaseUrl: "postgres://unused" }));
 const server = await buildServer({ app, close });
@@ -15,6 +15,7 @@ interface Document {
   components?: Record<string, unknown>;
 }
 const { paths, components, ...head } = server.swagger() as unknown as Document;
+const { opened } = server;
 await server.close();
 
 // Every call says no in the same words, so they stand here once.
@@ -39,3 +40,48 @@ const top = JSON.stringify({ ...head, components: { ...components, responses: { 
 const target = path.resolve(import.meta.dirname, "../openapi.json");
 await writeFile(target, `${top.slice(0, -2)},\n  "paths": {\n${calls.join(",\n")}\n  }\n}\n`);
 console.log(`wrote ${target}: ${calls.length} addresses`);
+
+// The same for people.
+const PARTS = [
+  { title: "Customers and visitors", start: "/v1/shop" },
+  { title: "Businesses that buy 5 lb bags", start: "/v1/wholesale" },
+  { title: "A roastery", start: "/v1/roaster" },
+  { title: "Whoever claims a page, or comes back from another company", start: "/v1/me/" },
+  { title: "Our own pages", start: "/v1/admin" },
+  { title: "Programs", start: "/" },
+];
+const WHO: Readonly<Record<(typeof opened)[number]["door"], string>> = {
+  everybody: "Everybody",
+  signed_in: "Signed in",
+  customer: "The customer, or a guest who paid",
+  staff: "Staff, managers, owners",
+  manager: "Managers, owners",
+  owner: "Owners",
+  member: "The whole team",
+  numbers: "Owners, managers, accountant",
+  us: "Us",
+  us_everything: "Us, with every right",
+  machine: "Another computer",
+};
+const partOf = (address: string) => PARTS.find((p) => address.startsWith(p.start))?.title;
+const cell = (text: string) => text.replaceAll("|", "\\|").replaceAll("\n", " ");
+const often = ({ limit }: (typeof opened)[number]) =>
+  limit === undefined
+    ? ""
+    : limit === "none"
+      ? "Always works"
+      : `${limit.most} an ${limit.per}`.replace("an day", "a day");
+const list = PARTS.map(({ title }) => {
+  const mine = opened.filter((e) => partOf(e.path) === title);
+  const rows = mine.map(
+    (e) =>
+      `| \`${e.method} ${e.path}\` | \`${e.id}\` | ${WHO[e.door]} | ${cell(e.what)}${e.once ? " **Once.**" : ""} | ${often(e)} |`,
+  );
+  return `## ${title}\n\n| Call | Name | Who | What | From one address |\n| --- | --- | --- | --- | --- |\n${rows.join("\n")}\n`;
+});
+const people = path.resolve(import.meta.dirname, "../../../docs/CALLS.md");
+await writeFile(
+  people,
+  `# Every call of the API\n\nMade by \`pnpm openapi\` from \`packages/contracts\`. Do not edit it by hand. What goes in and what comes out stands in \`apps/api/openapi.json\`, and which page needs a call in \`API.md\`.\n\n**Once**: it creates something that must exist once, so it needs an \`Idempotency-Key\`. The last column is the limit of this call, beside those that hold for everything (\`JOBS_AND_MESSAGES.md\`, part 6).\n\n${list.join("\n")}`,
+);
+console.log(`wrote ${people}: ${opened.length} calls`);

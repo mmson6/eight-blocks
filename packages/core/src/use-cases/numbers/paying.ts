@@ -161,7 +161,7 @@ export function makeNumbersPaying(deps: PayingDeps) {
       await deps.files.remove([key]);
     },
     receiptKey: (m: Member, receiptId: string): Promise<string> =>
-      deps.unit.run(
+      deps.unit.look(
         { kind: "user", userId: m.userId },
         async (tx) => (await tx.numbers.receipt(m.shopId, receiptId)).fileKey,
       ),
@@ -324,7 +324,7 @@ export function makeNumbersPaying(deps: PayingDeps) {
     deleteBuyer: (m: Member, id: string): Promise<void> =>
       change(m, ({ tx }) => tx.numbers.forgetBuyer(m.shopId, id)),
     buyerPaper: (m: Member, id: string): Promise<string | null> =>
-      deps.unit.run({ kind: "user", userId: m.userId }, (tx) => tx.numbers.buyerPaper(m.shopId, id)),
+      deps.unit.look({ kind: "user", userId: m.userId }, (tx) => tx.numbers.buyerPaper(m.shopId, id)),
     /** What went to an office in this period. They drink it, so it is taxed. */
     boughtBy: (m: Member, buyerId: string, period: PlainDate, amount: Cents): Promise<void> =>
       change(m, async (at) => {

@@ -6,7 +6,7 @@ import type { Secrets } from "../../ports/secrets";
 import { grouped } from "../../shared/grouped";
 import { localTime } from "../../shared/local-time";
 import { addDays, type PlainDate } from "../../shared/plain-date";
-import { canBeBought, forLists, type MenuCoffee, nextRoastOf } from "../menu";
+import { canBeBought, forLists, isLastRoastOf, type MenuCoffee, nextRoastOf } from "../menu";
 import { hearsNews, type NewsRecord, stopCounts } from "../shop/news";
 import type { Tx } from "../tx";
 import { onceADay, type TellingDeps } from "./once-a-day";
@@ -222,6 +222,7 @@ function roastNews(o: {
     readonly roast: OpenRoast;
     readonly tellOn: PlainDate;
     readonly coffees: string[];
+    isLastOfOne: boolean;
   }
   const openAt = new Map<string, Map<string, Open>>();
   for (const c of o.menu) {
@@ -230,12 +231,15 @@ function roastNews(o: {
     openAt.set(c.shop.id, here);
     for (const roast of c.roasts) {
       if (roast.room !== null && roast.room <= 0) continue;
+      const isLast = isLastRoastOf(c, roast.id, o.today);
       const known = here.get(roast.id);
-      if (known) known.coffees.push(c.id);
-      else {
+      if (known) {
+        known.coffees.push(c.id);
+        known.isLastOfOne ||= isLast;
+      } else {
         const closes = localTime(roast.orderBy, c.shop.timeZone);
         const tellOn = dayToTell({ on: closes.day, hour: Math.floor(closes.minutes / 60) });
-        here.set(roast.id, { roast, tellOn, coffees: [c.id] });
+        here.set(roast.id, { roast, tellOn, coffees: [c.id], isLastOfOne: isLast });
       }
     }
   }
@@ -246,7 +250,7 @@ function roastNews(o: {
       const id = roastToTell({
         today: o.today,
         roastDays: o.roastDays.get(f.shopId) ?? 0,
-        roasts: open.map((x) => ({ id: x.roast.id, tellOn: x.tellOn, coffees: x.coffees })),
+        roasts: open.map((x) => ({ ...x, id: x.roast.id })),
         bought: f.bought,
         lastToldOn: o.book.lastRoast(email, f.shopId),
       });

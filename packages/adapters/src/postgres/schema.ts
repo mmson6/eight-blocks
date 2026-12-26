@@ -1009,6 +1009,7 @@ export interface MessageSentTable {
   opened_at: Date | null;
   bounced_at: Date | null;
   created_at: Generated<Date>;
+  trace: Generated<string | null>;
 }
 
 export interface MonthNoteTable {
@@ -1239,6 +1240,7 @@ export interface OutboxTable {
   attempts: Generated<number>;
   last_error: string | null;
   created_at: Generated<Date>;
+  trace: Generated<string | null>;
 }
 
 export interface OwnCustomerTable {

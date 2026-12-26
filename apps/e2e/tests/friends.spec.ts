@@ -15,7 +15,7 @@ const had = async (given: Given, coffee: string) => {
 };
 const row = (page: Page, coffee: string) => page.getByRole("listitem").filter({ hasText: coffee });
 
-test("what I have tried: an answer, a note that only I see, and another mind", async ({
+test("what I have tried: an answer, a note that only I see, and another mind", { tag: "@s32" }, async ({
   page,
   given,
   stand,
@@ -68,7 +68,12 @@ test("what I have tried: an answer, a note that only I see, and another mind", a
   await expect(title(page)).toHaveText("Colombia Pink Bourbon");
 });
 
-test("bring a friend: the link, the first bag, and points for both", async ({ page, given, stand, see }) => {
+test("bring a friend: the link, the first bag, and points for both", { tag: "@s38" }, async ({
+  page,
+  given,
+  stand,
+  see,
+}) => {
   await signIn(page, given, stand.url);
   await page.goto("/account/invite");
   await expect(title(page)).toHaveText("Bring a friend, both get 150P");

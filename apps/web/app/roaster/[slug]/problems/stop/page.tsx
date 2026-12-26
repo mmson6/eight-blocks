@@ -36,12 +36,28 @@ export default async function Page({ params, searchParams }: ShopParams & { read
         <StopBatch shop={slug} today={work.today} look={look} />
       ) : (
         <Stack gap={18} className="narrow-tool">
-          <P>Nothing was roasted for orders from here in the last weeks, so there is nothing to stop.</P>
-          <div>
-            <ButtonLink look="second" to={paths.shop(slug, "problems")}>
-              Back to problems
-            </ButtonLink>
-          </div>
+          {look.roasts.length > 0 ? (
+            <>
+              <P>
+                Nobody has this roast from here, so there is no one we could write to. If bags of it left
+                another way, call whoever got them.
+              </P>
+              <div>
+                <ButtonLink look="second" to={paths.shop(slug, "problems/stop")}>
+                  Choose another roast
+                </ButtonLink>
+              </div>
+            </>
+          ) : (
+            <>
+              <P>Nothing was roasted for orders from here in the last weeks, so there is nothing to stop.</P>
+              <div>
+                <ButtonLink look="second" to={paths.shop(slug, "problems")}>
+                  Back to problems
+                </ButtonLink>
+              </div>
+            </>
+          )}
         </Stack>
       )}
     </ShopPage>

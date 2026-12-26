@@ -10,7 +10,7 @@ const PHOTO = path.resolve(import.meta.dirname, "../../../assets/demo/counter.jp
 const LIST = path.resolve(import.meta.dirname, "../../../data/chicagoland_roasteries_2026-11-12.csv");
 const HALSTED = "halsted-street-coffee";
 
-test("somebody says that a page is theirs, and one of us compares the license", async ({
+test("somebody says that a page is theirs, and one of us compares the license", { tag: "@s95" }, async ({
   page,
   given,
   stand,
@@ -107,7 +107,7 @@ test("one of us corrects a page, puts the day on it, and goes on to the next one
   await expect(page.getByText("Public information, checked Apr 15, 2027.")).toBeVisible();
 });
 
-test("a roastery that wants no page has none, and whoever asked hears it", async ({
+test("a roastery that wants no page has none, and whoever asked hears it", { tag: "@s54" }, async ({
   page,
   given,
   stand,
@@ -140,7 +140,12 @@ test("a roastery that wants no page has none, and whoever asked hears it", async
   ).toBeVisible();
 });
 
-test("a roastery that somebody missed gets a page, and they hear it", async ({ page, given, stand, see }) => {
+test("a roastery that somebody missed gets a page, and they hear it", { tag: "@s55" }, async ({
+  page,
+  given,
+  stand,
+  see,
+}) => {
   await given.ask("suggests", {
     name: "Milk Money Roasters",
     address: "1919 W North Ave, Chicago, IL 60622",
@@ -168,7 +173,7 @@ test("a roastery that somebody missed gets a page, and they hear it", async ({ p
   await expect(page.getByText("We have Milk Money Roasters already")).toBeVisible();
 });
 
-test("our own list comes in as drafts, and a photo says where it is from", async ({
+test("our own list comes in as drafts, and a photo says where it is from", { tag: "@s95" }, async ({
   page,
   given,
   stand,
@@ -199,7 +204,12 @@ test("our own list comes in as drafts, and a photo says where it is from", async
   await expect(page.getByRole("figure")).toHaveCount(0);
 });
 
-test("whom to call next, and an email that one of us sends", async ({ page, given, stand, see }) => {
+test("whom to call next, and an email that one of us sends", { tag: "@s94" }, async ({
+  page,
+  given,
+  stand,
+  see,
+}) => {
   const slug = "kedzie-roasting-works";
   await given.ask("looked", { listing: slug, viewed: 29, website: 8, nearby: 11, asked: 3 });
   await given.ask("looked", { listing: HALSTED, viewed: 37, website: 12 });

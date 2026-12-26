@@ -93,7 +93,7 @@ alter table import_memory add constraint import_memory_kind_check
 -- The job can say one thing more: a source does not let us in any more.
 drop policy job_insert on outbox;
 create policy job_insert on outbox for insert to hb_numbers
-  with check (kind in ('week_ready', 'month_ready', 'number_missing', 'order_green', 'tax_date', 'batch_loss', 'cash_low',
+  with check (kind in ('week_ready', 'month_ready', 'number_missing', 'order_green', 'tax_date', 'cash_low',
                        'source_stopped')
               and only_ids_and_dates(payload));
 
@@ -127,7 +127,7 @@ alter table roastery drop constraint roastery_link_name_is_free;
 alter table roastery add constraint roastery_link_name_is_free check (link_name not in (
       'about', 'account', 'admin', 'api', 'app', 'bag', 'blog', 'business', 'calendar', 'careers', 'cart',
       'checkout', 'cities', 'city', 'claim', 'claims', 'coffee', 'coffees', 'connected', 'contact', 'events',
-      'faq', 'files', 'gift', 'gifts', 'guide', 'guides', 'hello', 'help', 'hereabouts', 'hi', 'home', 'image',
+      'faq', 'files', 'gallery', 'gift', 'gifts', 'guide', 'guides', 'hello', 'help', 'hereabouts', 'hi', 'home', 'image',
       'images', 'jobs', 'join', 'learn', 'legal', 'login', 'mail', 'map', 'market', 'markets', 'new', 'news',
       'offers', 'office', 'order', 'orders', 'out', 'partners', 'pay', 'picture', 'pictures', 'points',
       'prepared', 'press', 'privacy', 'quiz', 'receipt', 'refunds', 'rewards', 'roast', 'roaster', 'roasters',

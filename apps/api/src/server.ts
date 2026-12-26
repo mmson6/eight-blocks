@@ -1,5 +1,8 @@
+import { randomUUID } from "node:crypto";
+import type { IncomingMessage } from "node:http";
 import cookie from "@fastify/cookie";
 import swagger from "@fastify/swagger";
+import { inTrace, newTrace, type Trace } from "@hereabouts/adapters";
 import type { App } from "@hereabouts/backend";
 import { codeForStatus, ERROR_STATUS, type ErrorCode, type ErrorResponse } from "@hereabouts/contracts";
 import {
@@ -15,6 +18,7 @@ import Fastify, {
   type FastifyError,
   type FastifyReply,
   type FastifyRequest,
+  LogController,
 } from "fastify";
 import {
   hasZodFastifySchemaValidationErrors,
@@ -76,10 +80,7 @@ const statusOf = (code: RefusedCode): number => (ERROR_STATUS satisfies Record<R
  * The same goes for error reports to another company, once we send them (ARCHITECTURE.md, "Logs").
  */
 const logSerializers = {
-  req: (request: FastifyRequest) => ({
-    method: request.method,
-    route: request.routeOptions?.url ?? "no such route",
-  }),
+  req: (request: FastifyRequest) => ({ method: request.method, route: routeOf(request) }),
   err: (error: Error & { code?: unknown }) => ({
     type: error.name,
     message: error.message,
@@ -88,10 +89,21 @@ const logSerializers = {
   }),
 };
 
+const routeOf = (request: FastifyRequest): string => request.routeOptions?.url ?? "no such route";
+
+/** The website names each request, so all calls for one page have one word. Whoever calls without one gets a new one. */
+const wordOf = (request: IncomingMessage): string => {
+  const said = request.headers["x-request-id"];
+  return typeof said === "string" && /^[\w-]{8,64}$/.test(said) ? said : randomUUID();
+};
+
 /** Builds the HTTP server without starting it, so tests can call it in-process. */
 export async function buildServer({ app, close, logger }: BuildServerOptions) {
   const server = Fastify({
     logger: logger ? { ...logger, serializers: logSerializers } : false,
+    // One line for each call, when it is over. It is written below.
+    logController: new LogController({ disableRequestLogging: true, requestIdLogLabel: "trace" }),
+    genReqId: wordOf,
     trustProxy: true,
     // The signed links under our emails are longer than the 100 letters that are usual.
     routerOptions: { maxParamLength: 500 },
@@ -130,6 +142,32 @@ export async function buildServer({ app, close, logger }: BuildServerOptions) {
   await server.register(swagger, {
     openapi: { info: { title: "Hereabouts API", version: "1.0.0" } },
     transform: jsonSchemaTransform,
+  });
+
+  const traces = new WeakMap<FastifyRequest, Trace>();
+  server.addHook("onRequest", (request, _reply, done) => {
+    const trace = newTrace(request.id);
+    traces.set(request, trace);
+    inTrace(trace, done);
+  });
+  server.addHook("onResponse", async (request, reply) => {
+    request.log.info(
+      {
+        method: request.method,
+        route: routeOf(request),
+        statusCode: reply.statusCode,
+        ms: Math.round(reply.elapsedTime),
+        queries: traces.get(request)?.queries,
+      },
+      "answered",
+    );
+  });
+
+  // An answer is for whoever asked. Nothing in between keeps it, and a browser never takes it for a page.
+  server.addHook("onSend", async (request, reply) => {
+    if (!reply.hasHeader("cache-control")) reply.header("cache-control", "no-store");
+    reply.header("x-content-type-options", "nosniff");
+    reply.header("x-request-id", request.id);
   });
 
   // A page of somebody else cannot press our buttons: a browser says where a request comes from.

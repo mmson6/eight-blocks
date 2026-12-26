@@ -1,5 +1,6 @@
 import { Kysely, PostgresDialect, sql } from "kysely";
 import pg from "pg";
+import { countQuery } from "../trace";
 import type { DB } from "./schema";
 
 export type Database = Kysely<DB>;
@@ -36,7 +37,7 @@ export function createDatabase(connectionString: string, options: CreateDatabase
     "error",
     options.onIdleError ?? ((error) => console.error("[postgres] idle connection error:", error.message)),
   );
-  return new Kysely<DB>({ dialect: new PostgresDialect({ pool }) });
+  return new Kysely<DB>({ dialect: new PostgresDialect({ pool }), log: countQuery });
 }
 
 /** True when the database answers a trivial query. Used by the readiness check. */

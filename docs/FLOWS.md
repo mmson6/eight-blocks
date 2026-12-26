@@ -257,7 +257,9 @@ Read on December 24, 2026. Not legal advice: the lawyer reads this table before 
 
 ## 9. Every situation, with its pages
 
-100 situations. The same lists stand at the start of the design files: customers and you in the website and the app, owners in the roastery file.
+112 situations. The first 100 stand at the start of the design files too: customers and you in the website and the app, owners in the roastery file. Cafés and offices, and numbers that come in by themselves, came with version 1.2.
+
+Each one that has pages on the website has at least one browser test. The test says so with a tag, so `playwright test --grep "@s13\b"` runs everything about situation 13, and a full run fails if a situation has no test (`apps/e2e/src/lists.ts`).
 
 ### Getting in
 

@@ -12,7 +12,7 @@ const lee = {
 };
 const ROAST_DAY = "2027-04-20T13:20:00Z";
 
-test("the morning of a roast: how much, all roasted, packed, handed over", async ({
+test("the morning of a roast: how much, all roasted, packed, handed over", { tag: ["@s65", "@s66"] }, async ({
   page,
   given,
   stand,
@@ -81,7 +81,13 @@ test("the morning of a roast: how much, all roasted, packed, handed over", async
   await expect(page.getByText("Undone").last()).toBeVisible();
 });
 
-test("only one coffee came out of the roaster", async ({ page, given, stand, see, seeMail }) => {
+test("only one coffee came out of the roaster", { tag: "@s69" }, async ({
+  page,
+  given,
+  stand,
+  see,
+  seeMail,
+}) => {
   await given.order(dana);
   const { number } = await given.order({ ...lee, ship: [] });
   await given.clock({ to: ROAST_DAY });
@@ -102,7 +108,7 @@ test("only one coffee came out of the roaster", async ({ page, given, stand, see
   await expect(page.getByText("We asked Lee what to do")).toBeVisible();
 });
 
-test("the shop asks for the code, and a tap without a signal is kept", async ({
+test("the shop asks for the code, and a tap without a signal is kept", { tag: "@s66" }, async ({
   page,
   given,
   stand,
@@ -138,7 +144,7 @@ test("the shop asks for the code, and a tap without a signal is kept", async ({
   await expect(page.getByText(/by Jamie, by name, with a photo ID/i).first()).toBeVisible();
 });
 
-test("orders, one of them, a line to the customer, and one that cannot be made", async ({
+test("orders, one of them, a line to the customer, and one that cannot be made", { tag: "@s69" }, async ({
   page,
   given,
   stand,
@@ -179,7 +185,12 @@ test("orders, one of them, a line to the customer, and one that cannot be made",
   await seeMail("5.17", DANA, "cannot_make");
 });
 
-test("labels for the boxes, and the mail collects them", async ({ page, given, stand, see }) => {
+test("labels for the boxes, and the mail collects them", { tag: "@s66" }, async ({
+  page,
+  given,
+  stand,
+  see,
+}) => {
   const { number } = await given.order(lee);
   await given.until(number, "roasted");
   const prints = await countPrints(page);
@@ -200,7 +211,13 @@ test("labels for the boxes, and the mail collects them", async ({ page, given, s
   await expect(title(page)).toHaveText("Ship today");
 });
 
-test("a box comes back, and the bags in it are damaged", async ({ page, given, stand, see, seeMail }) => {
+test("a box comes back, and the bags in it are damaged", { tag: "@s66" }, async ({
+  page,
+  given,
+  stand,
+  see,
+  seeMail,
+}) => {
   const { number } = await given.order(lee);
   await given.until(number, "shipped");
   await given.ask("box", { number, what: "returning", note: "Address not complete" });
@@ -219,7 +236,7 @@ test("a box comes back, and the bags in it are damaged", async ({ page, given, s
   await expect(page.getByText("We buy the bag from you")).toBeHidden();
 });
 
-test("a break, and back again", async ({ page, given, stand, see, seeMail }) => {
+test("a break, and back again", { tag: "@s69" }, async ({ page, given, stand, see, seeMail }) => {
   await given.order(dana);
   await workAs(page, given, stand.url, "mia");
   await open(page, "Pause new orders");
@@ -244,7 +261,12 @@ test("a break, and back again", async ({ page, given, stand, see, seeMail }) => 
   await see("7.23");
 });
 
-test("before the first order: a test order from both sides", async ({ page, given, stand, see }) => {
+test("before the first order: a test order from both sides", { tag: "@s50" }, async ({
+  page,
+  given,
+  stand,
+  see,
+}) => {
   await workAs(page, given, stand.url, "ana");
   await expect(page.getByText("No orders yet")).toBeVisible();
   await see("7.2");
@@ -269,6 +291,7 @@ test("staff sees no amount and no menu for the owner; strangers see nothing", as
   given,
   stand,
   small,
+  see,
 }) => {
   const { number } = await given.order(dana);
   await workAs(page, given, stand.url, "jamie", `/orders/${number}`);
@@ -276,6 +299,7 @@ test("staff sees no amount and no menu for the owner; strangers see nothing", as
   if (small) await page.goto(`${DOOR}/menu`);
   await expect(page.getByRole("link", { name: "Coffees" })).toBeVisible();
   await expect(page.getByRole("link", { name: "Payouts" })).toHaveCount(0);
+  if (small) await see("9.5");
   await page.goto(`${DOOR}/pause`);
   await expect(title(page)).toHaveText("There is no page here.");
   await page.context().clearCookies();

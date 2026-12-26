@@ -315,7 +315,6 @@ export type NumbersNews =
   | "number_missing"
   | "order_green"
   | "tax_date"
-  | "batch_loss"
   | "cash_low"
   | "source_stopped";
 

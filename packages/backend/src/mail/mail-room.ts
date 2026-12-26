@@ -79,6 +79,13 @@ const MAILS: Readonly<Record<string, WriteMail>> = {
   ...regularMails,
   ...wholesaleMails,
 };
+/** Every email of ours by its name. The last three are sent by somebody else: the two codes, and "Say something to them" of a shop. */
+export const MAIL_NAMES: readonly string[] = [
+  ...Object.keys(MAILS),
+  "sign_in_code",
+  "new_email_code",
+  "from_the_roaster",
+];
 
 export type SendMail = (
   name: string,

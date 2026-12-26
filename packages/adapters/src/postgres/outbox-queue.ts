@@ -8,6 +8,8 @@ export interface Waiting {
   readonly payload: Readonly<Record<string, unknown>>;
   readonly attempts: number;
   readonly createdAt: Date;
+  /** The word of the request or the job that wrote it. */
+  readonly trace: string | null;
 }
 
 /** If a service does not answer, again after so many minutes. Then the message is stuck, and we get an alarm. */
@@ -21,7 +23,6 @@ export const MAIL_KINDS = [
   "number_missing",
   "order_green",
   "tax_date",
-  "batch_loss",
   "cash_low",
   "source_stopped",
 ] as const;
@@ -39,6 +40,7 @@ export function makeOutboxQueue(db: Database) {
           payload: Record<string, unknown>;
           attempts: number;
           created_at: Date;
+          trace: string | null;
         }>`
           update outbox set attempts = attempts + 1, available_at = ${now}::timestamptz + interval '5 minutes'
           where id in (
@@ -47,7 +49,7 @@ export function makeOutboxQueue(db: Database) {
               and (kind <> all (${[...MAIL_KINDS]})
                    or not exists (select 1 from switch where key = 'send_messages' and not enabled))
             order by available_at, id limit ${most} for update skip locked)
-          returning id, kind, payload, attempts, created_at`.execute(trx);
+          returning id, kind, payload, attempts, created_at, trace`.execute(trx);
         return rows
           .sort((a, b) => a.id - b.id)
           .map((r) => ({
@@ -56,6 +58,7 @@ export function makeOutboxQueue(db: Database) {
             payload: r.payload,
             attempts: r.attempts,
             createdAt: r.created_at,
+            trace: r.trace,
           }));
       }),
 

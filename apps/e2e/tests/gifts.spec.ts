@@ -29,13 +29,9 @@ const asMin = async (page: Page, given: Given, template = "gift_ask") => {
 const asked = async (given: Given, ask = MIN) =>
   given.order({ lines: [{ coffee: GUJI }], gift: { to: "Min Park", note: NOTE, ask } });
 
-test("a gift whose friend says where it goes, from the page of the coffee to their door", async ({
-  page,
-  given,
-  stand,
-  see,
-  seeMail,
-}) => {
+test("a gift whose friend says where it goes, from the page of the coffee to their door", {
+  tag: "@s38",
+}, async ({ page, given, stand, see, seeMail }) => {
   await signIn(page, given, stand.url);
   await page.goto(COFFEE);
   await open(page, "Send it as a gift");
@@ -126,7 +122,7 @@ test("a gift whose friend says where it goes, from the page of the coffee to the
   await expect(page.getByText("For Min Park. We asked min@example.com, who gave the address.")).toBeVisible();
 });
 
-test("a surprise: the giver types the address, and nobody writes to the friend", async ({
+test("a surprise: the giver types the address, and nobody writes to the friend", { tag: "@s38" }, async ({
   page,
   given,
   see,
@@ -177,12 +173,9 @@ test("a surprise: the giver types the address, and nobody writes to the friend",
   if (!small) await see("3.4");
 });
 
-test("without an answer it waits, is asked once more, and after two weeks the money is back", async ({
-  page,
-  given,
-  stand,
-  see,
-}) => {
+test("without an answer it waits, is asked once more, and after two weeks the money is back", {
+  tag: "@s38",
+}, async ({ page, given, stand, see }) => {
   await signIn(page, given, stand.url);
   const { number } = await asked(given);
   const first = await given.mail(MIN, "gift_ask");
@@ -211,7 +204,7 @@ test("without an answer it waits, is asked once more, and after two weeks the mo
   await expect(title(page)).toHaveText("This one does not come any more");
 });
 
-test("the email to the friend comes back: another one, or the address by hand", async ({
+test("the email to the friend comes back: another one, or the address by hand", { tag: "@s38" }, async ({
   page,
   given,
   stand,

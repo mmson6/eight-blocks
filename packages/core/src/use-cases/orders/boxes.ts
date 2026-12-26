@@ -76,7 +76,7 @@ export const makePrintLabels =
           ids.push(open.id);
           continue;
         }
-        const paid = await tx.boxes.postageLeftFor(order.id);
+        const paid = await postageLeftFor(tx, order.id);
         const { id } = await tx.boxes.add({
           orderId: order.id,
           grams: grams ?? boxOf(order.items).grams,
@@ -88,6 +88,10 @@ export const makePrintLabels =
       }
       return { boxIds: ids };
     });
+
+/** What the customer has paid for the next label of this order. */
+const postageLeftFor = async (tx: Tx, orderId: string): Promise<Cents> =>
+  (await tx.boxes.postageLeft([orderId])).get(orderId) ?? cents(0);
 
 /** The worker's part. If the service is silent, the row stays "buying" and it is asked again with the same key. */
 export const makeBuyLabel =
@@ -107,7 +111,7 @@ export const makeBuyLabel =
     });
     await unit.run(SYSTEM, async (tx) => {
       const now = clock.now();
-      const paidByCustomer = await tx.boxes.postageLeftFor(order.id);
+      const paidByCustomer = await postageLeftFor(tx, order.id);
       await tx.boxes.bought(box.id, label, now);
       await tx.orders.note(order.id, "label_printed", now, system);
       await tx.books.write(
@@ -139,7 +143,7 @@ export function makeCancelLabel({ unit, clock, labels }: BoxDeps) {
       if (box.labelRef) {
         const entry = labelBought({
           price: box.postage,
-          paidByCustomer: box.paidBy === "customer" ? await tx.boxes.postageLeftFor(order.id) : cents(0),
+          paidByCustomer: box.paidBy === "customer" ? await postageLeftFor(tx, order.id) : cents(0),
           restIsOn: box.paidBy === "roastery" ? "roastery" : "platform",
         });
         await tx.books.write(reversed(entry, "label_cancelled"), {

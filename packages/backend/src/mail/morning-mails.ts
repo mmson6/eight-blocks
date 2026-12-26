@@ -3,6 +3,7 @@ import {
   canBeBought,
   forLists,
   inOrder,
+  isLastRoastOf,
   localTime,
   type MenuCoffee,
   type MenuShop,
@@ -45,6 +46,10 @@ const roastDay: WriteMail = async (context, about) => {
     const [first] = coffees;
     const roast = first?.roasts.find((r) => r.id === id);
     if (!first || !roast) return [];
+    const today = localTime(now, first.shop.timeZone).day;
+    const last = coffees.filter((c) => isLastRoastOf(c, id, today));
+    // What ends stands first, or a long list would hide it.
+    const shown = [...last, ...coffees.filter((c) => !last.includes(c))];
     return [
       {
         shop: first.shop,
@@ -53,13 +58,14 @@ const roastDay: WriteMail = async (context, about) => {
           roastOn: roast.roastOn,
           orderBy: roast.orderBy.toISOString(),
           timeZone: first.shop.timeZone,
-          coffees: coffees.slice(0, SHOWN).map((c) => ({
+          coffees: shown.slice(0, SHOWN).map((c) => ({
             name: c.name,
             detail: c.notes.join(", "),
             price: w.price(mainSize(c)?.price ?? 0),
             photo: photo(c.photos[0]?.key ?? null),
           })),
           more: Math.max(0, coffees.length - SHOWN),
+          last: last.map((c) => c.name),
           url: shopUrl(context, first.shop),
         },
       },

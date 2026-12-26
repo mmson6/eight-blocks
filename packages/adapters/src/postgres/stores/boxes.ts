@@ -107,23 +107,24 @@ export function boxStore(trx: Scoped): Boxes {
         return s !== undefined;
       }),
 
-    postageLeftFor: (orderId) =>
+    postageLeft: (orderIds) =>
       asSystem(trx, async () => {
-        const { rows } = await sql<{ left: number }>`
-          select greatest(0,
-            (select o.shipping_cents from orders o where o.id = ${orderId})
+        const { rows } = await sql<{ id: string; left: number }>`
+          select o.id, greatest(0,
+            o.shipping_cents
             + (select coalesce(sum(p.amount_cents), 0) from postage_payment p
-               where p.order_id = ${orderId} and p.status = 'paid')
+               where p.order_id = o.id and p.status = 'paid')
             - (select coalesce(sum(f.shipping_cents), 0) from refund f
-               where f.order_id = ${orderId} and f.status <> 'failed')
+               where f.order_id = o.id and f.status <> 'failed')
             - coalesce((
                 select sum(t.amount_cents) from journal_entry j
                 join posting t on t.journal_entry_id = j.id
                 join account a on a.id = t.account_id
-                where j.order_id = ${orderId} and j.kind in ('label', 'label_cancelled')
+                where j.order_id = o.id and j.kind in ('label', 'label_cancelled')
                   and a.code = 'postage_payable'), 0)
-          )::int as left`.execute(trx);
-        return cents(rows[0]?.left ?? 0);
+          )::int as left
+          from orders o where o.id = any (${[...orderIds]}::uuid[])`.execute(trx);
+        return new Map(rows.map((r) => [r.id, cents(r.left)]));
       }),
 
     bought: (id, label) =>

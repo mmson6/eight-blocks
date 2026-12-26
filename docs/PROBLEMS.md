@@ -93,17 +93,26 @@ If a tip does not fit how they brew (nobody can grind finer when the bag came gr
 - Bags carry the roast date, not a batch number. With several batches on one day the roastery stops the whole day, unless it knows which bags a batch went into.
 - A quality stop is known to its buyers. A safety stop is public (`bought_or_unsafe` policy) and has its own page (3.36), for bags that were bought at the counter or given away. It stands at the top of the roastery's page for 30 days.
 - What is left to do stands on the page: shelf, cafés, own website, sign, what happened. The team ticks it off, each in their own name (`batch_stop_step`).
-- Reopening is one tap and is logged.
+- Reopening is one tap and is logged. A safety stop is reopened only by one of us, and it cannot be closed before everybody has been told.
+- **Our side of it** (10.25). One of us can stop a roast from a report (10.6) or from here. The page counts who has opened the email, who has not and has a phone, and what each call said: customer, shop, city. A stop is closed when somebody has written down why it happened.
 
 The law, so nobody is surprised: a roastery that is registered with the FDA as a food facility has to report a food that could seriously harm somebody within 24 hours ([21 U.S.C. 350f](https://codes.findlaw.com/us/title-21-food-and-drugs/21-usc-sect-350f/), [FDA](https://www.fda.gov/reportable-food-registry)). For a shop that sells over its own counter the city health department is the place to call. Who has to register is a question for the lawyer. We help with the message either way (14.3). Our agreement asks for product liability insurance.
 
 ## 5. When the roastery disagrees (7.13, 7.15)
 
-“That is right” closes it (`roastery_agreed_at`). “I disagree” comes with a few words and a photo, for example of the pack list. It has until 14 days after the decision. A person reads both sides. The customer's answer does not change; only who pays can. A customer may ask once more too (3.16).
+“That is right” closes it (`roastery_agreed_at`). “I disagree” comes with a few words and a photo, for example of the pack list. It has until 14 days after the decision. A person reads both sides within two working days. The customer's answer does not change; only who pays can. A customer may ask once more too (3.16).
+
+**One of us decides it once** (10.6, `settleDisagreement`). If the shop was right, it gets back exactly what the books say it paid for this report: the refund or the new bag and its label, and our commission as it was. We carry it instead (`onUsInstead`, `newBagOnUs`), and the report leaves its scorecard. Either way the shop reads our words in an email (5.82), and the line in our log holds them too.
+
+**What the rule leaves to a person** (10.5, 10.6). Whoever decides sees what the rule would have said, who pays in each case, and what the customer and the shop wrote. A no needs a reason, and the customer reads it. Money by hand on any order (10.3) shows first who pays it, and is refused while the customer's bank has the payment (`with_the_bank`), because it would be paid twice.
 
 ## 6. Boxes the mail lost (10.27)
 
 `carrier_claim` is made with the report. USPS wants: a search from day 7, a claim for a lost box from day 15 to day 60, for a damaged one at once and until day 60, with proof of what was in it. It pays up to $100 for each label, the postage of a lost box too, and nothing for a box it marked delivered or for coffee that only got old on the way ([USPS manual 609](https://pe.usps.com/cpim/ftp/manuals/DMM300/609.pdf), 1.4, 4.3 and 5.4). The customer never waits for this.
+
+- **A box that is only late** gets a claim too when the customer took a new bag or the money. If the mail never scanned it, the shop still had it, and there is no claim.
+- **USPS takes claims on its website, and only from a person.** So 10.27 lists what can go today and until when, with the proof ready to copy. One of us files it, types the claim number, and later what came back (`carrier_claims` in the books). A morning job says it once when a claim can go, and once more ten days before its last day.
+- When one of us gives money back by hand and says that the mail should pay it (10.3), a claim is made, too.
 
 ## 7. What the pattern says (14.5)
 
@@ -153,6 +162,10 @@ A page promises three things: a day, a bag that is what it says, and an answer. 
 - The directory and the map show roasteries by distance, whatever the scorecard says: where a shop is does not depend on how punctual it is.
 - Only the shop and we see it. No customer reads a number or a word about it, and no other shop.
 - Taste is in no number. A roaster should never have to fear a coffee that not everybody likes.
+
+### The whole picture (10.24)
+
+Problems of the last 30 days by kind and by shop, what they cost, and who paid. We plan with 1.5% of what is sold (`PROBLEM_PLAN_BPS`), and the page says how far off that is. A rate stands there only from 20 orders on.
 
 ## 9. What a roastery can never see
 

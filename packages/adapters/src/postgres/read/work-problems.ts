@@ -1,5 +1,6 @@
 import {
   addDays,
+  allowedActions,
   type Clock,
   DISAGREE_DAYS,
   HANDLING,
@@ -21,7 +22,7 @@ import { loadMenu, loadShops } from "../menu";
 import { asSystem } from "../roles";
 import { loadOrders, partsFrom } from "../stores/orders";
 import { mustWorkAt } from "../stores/shops";
-import { type At, costOnShop, firstNamesOf } from "./work";
+import { type At, costOnShop, costsOnShop, firstNamesOf } from "./work";
 
 // Problems as the shop sees them (Web group 14, 7.13, 7.15). Taste reaches it as a total, never as a name.
 
@@ -89,20 +90,36 @@ export function makeWorkProblemPages({ database, clock }: ProblemPageDeps) {
       .orderBy("r.created_at", "desc");
 
   /** What one report cost the shop: the refund it carries, and the label of the new bag. */
-  const costOf = async (
+  /** What each of these problems cost the shop: the money that went back, and the label of a new bag. */
+  const costsOf = async (
     trx: Scoped,
-    r: { cost_on: string | null; order_id: string; id: string; new_bag_id: string | null },
-  ): Promise<number> => {
-    if (r.cost_on !== "roastery") return 0;
-    const refunds = await trx
+    all: readonly { cost_on: string | null; order_id: string; id: string; new_bag_id: string | null }[],
+  ): Promise<ReadonlyMap<string, number>> => {
+    const theirs = all.filter((r) => r.cost_on === "roastery");
+    const refunded = await trx
       .selectFrom("refund")
-      .select((e) => e.fn.coalesce(e.fn.sum<number>("amount_cents"), e.lit(0)).as("n"))
-      .where("problem_report_id", "=", r.id)
+      .select("problem_report_id as id")
+      .distinct()
+      .where("problem_report_id", "in", theirs.length > 0 ? theirs.map((r) => r.id) : [NOBODY])
       .where("status", "!=", "failed")
-      .executeTakeFirstOrThrow();
-    const label = r.new_bag_id ? await costOnShop(trx, [r.new_bag_id], ["label", "label_cancelled"]) : 0;
-    const refunded = Number(refunds.n) > 0 ? await costOnShop(trx, [r.order_id], ["refund"]) : 0;
-    return Math.max(0, label + refunded);
+      .where("amount_cents", ">", 0)
+      .execute();
+    const back = await costsOnShop(
+      trx,
+      theirs.filter((r) => refunded.some((x) => x.id === r.id)).map((r) => r.order_id),
+      ["refund"],
+    );
+    const labels = await costsOnShop(
+      trx,
+      theirs.flatMap((r) => (r.new_bag_id ? [r.new_bag_id] : [])),
+      ["label", "label_cancelled"],
+    );
+    return new Map(
+      theirs.map((r) => {
+        const refund = refunded.some((x) => x.id === r.id) ? (back.get(r.order_id) ?? 0) : 0;
+        return [r.id, Math.max(0, (labels.get(r.new_bag_id) ?? 0) + refund)];
+      }),
+    );
   };
 
   return {
@@ -159,29 +176,28 @@ export function makeWorkProblemPages({ database, clock }: ProblemPageDeps) {
             .where("s.stopped_at", ">=", new Date(now.getTime() - 45 * 86_400_000))
             .orderBy("s.stopped_at", "desc")
             .execute();
-          const problems = await Promise.all(
-            rows.map(async (r) => ({
-              id: r.id,
-              place: "hereabouts" as const,
-              on: localTime(r.created_at, shop.timeZone).day,
-              kind: r.reason as string,
-              name: r.pickup_name ?? (r.ship_to as { recipient?: string } | null)?.recipient ?? null,
-              coffee: r.name_snapshot,
-              roastedOn: r.roasted_on,
-              solvedWith: r.new_bag_id ? "new_bag" : r.status === "approved" ? "refund" : null,
-              cost: await costOf(trx, r),
-              onUs: r.cost_on === "platform" || r.cost_on === "carrier",
-              status: (r.status === "waits_for_shop"
-                ? "waits_for_shop"
-                : r.status === "declined" || r.status === "closed"
-                  ? "nothing"
-                  : r.status !== "approved"
-                    ? "waits_for_us"
-                    : r.roastery_disagreed_at && !r.shop_settled_at
-                      ? "disagreed"
-                      : "solved") as "waits_for_shop" | "waits_for_us" | "solved" | "disagreed" | "nothing",
-            })),
-          );
+          const costs = await costsOf(trx, rows);
+          const problems = rows.map((r) => ({
+            id: r.id,
+            place: "hereabouts" as const,
+            on: localTime(r.created_at, shop.timeZone).day,
+            kind: r.reason as string,
+            name: r.pickup_name ?? (r.ship_to as { recipient?: string } | null)?.recipient ?? null,
+            coffee: r.name_snapshot,
+            roastedOn: r.roasted_on,
+            solvedWith: r.new_bag_id ? "new_bag" : r.status === "approved" ? "refund" : null,
+            cost: costs.get(r.id) ?? 0,
+            onUs: r.cost_on === "platform" || r.cost_on === "carrier",
+            status: (r.status === "waits_for_shop"
+              ? "waits_for_shop"
+              : r.status === "declined" || r.status === "closed"
+                ? "nothing"
+                : r.status !== "approved"
+                  ? "waits_for_us"
+                  : r.roastery_disagreed_at && !r.shop_settled_at
+                    ? "disagreed"
+                    : "solved") as "waits_for_shop" | "waits_for_us" | "solved" | "disagreed" | "nothing",
+          }));
           const typed = own
             .filter((p) => p.happened_on >= since)
             .map((p) => ({
@@ -265,6 +281,7 @@ export function makeWorkProblemPages({ database, clock }: ProblemPageDeps) {
             .orderBy("created_at", "desc")
             .limit(1)
             .executeTakeFirst();
+          const [bag] = newBag ? await loadOrders(trx, now, [newBag.id]) : [];
           const refund = await trx
             .selectFrom("refund")
             .select((e) => e.fn.sum<number>("amount_cents").as("n"))
@@ -277,12 +294,10 @@ export function makeWorkProblemPages({ database, clock }: ProblemPageDeps) {
             : [];
           const label = newBag ? await costOnShop(trx, [newBag.id], ["label", "label_cancelled"]) : 0;
           const commissionBack = newBag ? -(await costOnShop(trx, [newBag.id], ["new_bag"])) : 0;
-          const cost = await costOf(trx, {
-            cost_on: r.cost_on,
-            order_id: r.order_id,
-            id,
-            new_bag_id: newBag?.id ?? null,
-          });
+          const costs = await costsOf(trx, [
+            { cost_on: r.cost_on, order_id: r.order_id, id, new_bag_id: newBag?.id ?? null },
+          ]);
+          const cost = costs.get(id) ?? 0;
           const decidedOn = r.decided_at ? localTime(r.decided_at, zone).day : null;
           const day = r.fulfilled_at ? localTime(r.fulfilled_at, zone).day : null;
           const handed = await trx
@@ -332,7 +347,7 @@ export function makeWorkProblemPages({ database, clock }: ProblemPageDeps) {
                   number: newBag.number,
                   roastOn: newBag.roast_date,
                   status: newBag.status,
-                  mayTakeFromShelf: newBag.status === "placed" || newBag.status === "scheduled",
+                  mayTakeFromShelf: bag ? allowedActions(bag, "roastery", now).includes("from_shelf") : false,
                 }
               : null,
             refund: Number(refund?.n ?? 0) || null,

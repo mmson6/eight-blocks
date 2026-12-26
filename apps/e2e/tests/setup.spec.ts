@@ -7,7 +7,7 @@ import { DANA, expect, test } from "../src/test";
 const PHOTO = path.resolve(import.meta.dirname, "../../web/public/pictures/cup.jpg");
 const dana = { email: DANA, name: "Dana Kim", lines: [{ coffee: GUJI }] };
 
-test("a roast day changes, and customers read it", async ({ page, given, stand, see }) => {
+test("a roast day changes, and customers read it", { tag: "@s64" }, async ({ page, given, stand, see }) => {
   await given.order(dana);
   await workAs(page, given, stand.url, "ana", "/days");
   await expect(page.getByText("Roasts Tue, Apr 20").first()).toBeVisible();
@@ -44,7 +44,7 @@ test("a roast day changes, and customers read it", async ({ page, given, stand, 
   await expect(page.getByRole("link", { name: "Add Saturday" })).toBeVisible();
 });
 
-test("a whole roast moves, and each customer gets one email", async ({
+test("a whole roast moves, and each customer gets one email", { tag: "@s64" }, async ({
   page,
   given,
   stand,
@@ -68,7 +68,12 @@ test("a whole roast moves, and each customer gets one email", async ({
   await seeMail("5.38", "lee@example.com", "roast_moved");
 });
 
-test("closed for some days, and one roast more before them", async ({ page, given, stand, see }) => {
+test("closed for some days, and one roast more before them", { tag: "@s64" }, async ({
+  page,
+  given,
+  stand,
+  see,
+}) => {
   await given.order(dana);
   await workAs(page, given, stand.url, "ana", "/days/off");
   await page.getByLabel("From", { exact: true }).fill("2027-04-19");
@@ -125,7 +130,13 @@ test("hours, words and photos of the page", async ({ page, given, stand, see }) 
   await expect(page.getByText(/Tue/).first()).toBeVisible();
 });
 
-test("the counter card, the own customers and the roaster", async ({ page, given, stand, see, context }) => {
+test("the counter card, the own customers and the roaster", { tag: "@s51" }, async ({
+  page,
+  given,
+  stand,
+  see,
+  context,
+}) => {
   const prints = await countPrints(page);
   await workAs(page, given, stand.url, "ana", "/links");
   await expect(page.getByRole("img", { name: /^A code that opens/ })).toBeVisible();

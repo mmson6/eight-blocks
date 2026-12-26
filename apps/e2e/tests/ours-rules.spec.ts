@@ -9,12 +9,9 @@ import { expect, test } from "../src/test";
 const ANA = "ana@bluedoorroasters.example";
 const visible = "visible=true";
 
-test("a higher fee for early partners, with letters and a first day, and taken back", async ({
-  page,
-  given,
-  stand,
-  see,
-}) => {
+test("a higher fee for early partners, with letters and a first day, and taken back", {
+  tag: "@s99",
+}, async ({ page, given, stand, see }) => {
   await workAsUs(page, given, stand.url, "/fees");
   await expect(title(page)).toHaveText("Fees");
   await expect(page.getByText("Early partners: 3 of 10 places")).toBeVisible();
@@ -105,7 +102,12 @@ test("a helper reads the fees and changes nothing", async ({ page, given, stand 
   await expect(page.getByRole("button", { name: "New version" })).toHaveCount(0);
 });
 
-test("the discount on a first order: another amount, then off", async ({ page, given, stand, see }) => {
+test("the discount on a first order: another amount, then off", { tag: "@s99" }, async ({
+  page,
+  given,
+  stand,
+  see,
+}) => {
   await workAsUs(page, given, stand.url, "/discounts");
   await expect(page.getByText(/^\$3\.00 off since/)).toBeVisible();
   await see("10.14");
@@ -155,7 +157,12 @@ test("somebody new gets in, and somebody else goes", async ({ page, given, stand
   await see("10.17");
 });
 
-test("a bad day: no new orders, and a line on every page", async ({ page, given, stand, see }) => {
+test("a bad day: no new orders, and a line on every page", { tag: "@s100" }, async ({
+  page,
+  given,
+  stand,
+  see,
+}) => {
   await workAsUs(page, given, stand.url, "/switches");
   await see("10.22");
   await page.getByRole("switch", { name: "Take new orders" }).click();
@@ -186,7 +193,12 @@ test("a bad day: no new orders, and a line on every page", async ({ page, given,
   await expect(page.getByRole("switch", { name: "Take new orders" })).toBeChecked();
 });
 
-test("the books differ: explained, booked, and the payouts go on", async ({ page, given, stand, see }) => {
+test("the books differ: explained, booked, and the payouts go on", { tag: "@s98" }, async ({
+  page,
+  given,
+  stand,
+  see,
+}) => {
   const { number } = await given.order({
     email: "dana@example.com",
     ship: ["cedar-and-sons"],
@@ -222,7 +234,12 @@ test("the books differ: explained, booked, and the payouts go on", async ({ page
   expect((await file).suggestedFilename()).toBe("books-2027-04.csv");
 });
 
-test("a rule of the city: more is at once, less waits for a letter", async ({ page, given, stand, see }) => {
+test("a rule of the city: more is at once, less waits for a letter", { tag: "@s99" }, async ({
+  page,
+  given,
+  stand,
+  see,
+}) => {
   await workAsUs(page, given, stand.url, "/cities");
   await expect(title(page)).toHaveText("Cities");
   await see("10.16");
@@ -249,7 +266,12 @@ test("a rule of the city: more is at once, less waits for a letter", async ({ pa
   await expect(page.getByText(/We hold your coffee for 9 days from the day it is ready/)).toBeVisible();
 });
 
-test("a letter about our terms, and both pages say so", async ({ page, given, stand, see }) => {
+test("a letter about our terms, and both pages say so", { tag: "@s99" }, async ({
+  page,
+  given,
+  stand,
+  see,
+}) => {
   await workAsUs(page, given, stand.url, "/fees");
   await press(page, "Something changes");
   const sheet = page.getByRole("dialog");
@@ -264,7 +286,12 @@ test("a letter about our terms, and both pages say so", async ({ page, given, st
   await expect(page.getByText("You can report a problem for 10 days, not 14.")).toBeVisible();
 });
 
-test("a new city, a town with its tax, and next year without mail", async ({ page, given, stand, see }) => {
+test("a new city, a town with its tax, and next year without mail", { tag: "@s99" }, async ({
+  page,
+  given,
+  stand,
+  see,
+}) => {
   await workAsUs(page, given, stand.url, "/cities", "mike");
   await press(page, "Add a city");
   const sheet = page.getByRole("dialog");

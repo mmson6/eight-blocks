@@ -268,6 +268,8 @@ export function makeOursProblemPages({ database, clock, secrets }: OursPageDeps)
             join checkout c on c.id = o.checkout_id
             where ${isTheirs} and x.id <> ${id} and x.status <> 'tip_given' order by x.created_at desc limit 5`,
         );
+        const before = new Map<string, Awaited<ReturnType<typeof outcomeOf>>["with"]>();
+        for (const e of earlier) before.set(e.id, (await outcomeOf(trx, e.id)).with);
         const [coffee] = affected.item
           ? await loadMenu(trx, at, { productIds: [affected.item.productId], everything: true })
           : [];
@@ -327,14 +329,12 @@ export function makeOursProblemPages({ database, clock, secrets }: OursPageDeps)
             spent: sums.spent,
             last90: sums.last90,
           },
-          earlier: await Promise.all(
-            earlier.map(async (e) => ({
-              id: e.id,
-              kind: e.kind,
-              on: localTime(e.at, zone).day,
-              with: (await outcomeOf(trx, e.id)).with,
-            })),
-          ),
+          earlier: earlier.map((e) => ({
+            id: e.id,
+            kind: e.kind,
+            on: localTime(e.at, zone).day,
+            with: before.get(e.id) ?? "nothing",
+          })),
           shopAnswer: row.shop_answer
             ? { answer: row.shop_answer, note: row.shop_note, at: row.shop_answered_at }
             : null,

@@ -70,7 +70,7 @@ test("who buys here, and an address only for people the shop brought", async ({
   await expect(title(page)).not.toHaveText("Customers");
 });
 
-test("a few words to followers: a test, taken back, and at eight the next morning", async ({
+test("a few words to followers: a test, taken back, and at eight the next morning", { tag: "@s33" }, async ({
   page,
   given,
   stand,
@@ -132,12 +132,9 @@ test("a few words to followers: a test, taken back, and at eight the next mornin
   await expect(title(page)).toHaveText("Ethiopia Guji Hambela");
 });
 
-test("the scorecard: twenty orders first, a missed goal, and a storm nobody answers for", async ({
-  page,
-  given,
-  stand,
-  see,
-}) => {
+test("the scorecard: twenty orders first, a missed goal, and a storm nobody answers for", {
+  tag: "@s76",
+}, async ({ page, given, stand, see }) => {
   await given.ask("pastOrders", { ...GUJI, daysAgo: 8, count: 19 });
   await workAs(page, given, stand.url, "ana", "/scorecard");
   await expect(page.getByRole("heading", { name: "Not enough orders yet" })).toBeVisible();

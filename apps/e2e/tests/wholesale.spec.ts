@@ -16,7 +16,7 @@ const shown = (page: Page, words: string | RegExp) => page.getByText(words).filt
 const act = (page: Page, role: "button" | "link", name: string | RegExp) =>
   page.getByRole(role, { name }).filter({ visible: true }).first();
 
-test("a shop begins: how the bags get there, the yes, prices, and a list on paper", async ({
+test("a shop begins: how the bags get there, the yes, prices, and a list on paper", { tag: "@s105" }, async ({
   page,
   given,
   stand,
@@ -69,7 +69,12 @@ test("a shop begins: how the bags get there, the yes, prices, and a list on pape
   await expect(page.getByText(/^Put your coffees on the list/)).toBeVisible();
 });
 
-test("accounts: one is added, asked in, and gets an order by phone", async ({ page, given, stand, see }) => {
+test("accounts: one is added, asked in, and gets an order by phone", { tag: "@s105" }, async ({
+  page,
+  given,
+  stand,
+  see,
+}) => {
   await given.ask("wholesale");
   await workAs(page, given, stand.url, "ana", "/wholesale");
   await expect(page.getByRole("list", { name: "They wait for your answer" })).toContainText(
@@ -156,7 +161,12 @@ test("a new business: no with a reason, and terms that change", async ({ page, g
   await expect(page.getByText(/It counts until Apr 1, 2030/)).toBeVisible();
 });
 
-test("prices of their own, and a blend for one account", async ({ page, given, stand, see }) => {
+test("prices of their own, and a blend for one account", { tag: "@s105" }, async ({
+  page,
+  given,
+  stand,
+  see,
+}) => {
   await given.ask("wholesale");
   await workAs(page, given, stand.url, "mia", "/wholesale/prices");
   await see("13.5");
@@ -174,7 +184,7 @@ test("prices of their own, and a blend for one account", async ({ page, given, s
   await expect(shown(page, "Oak Table No. 1")).toBeVisible();
 });
 
-test("Friday morning: what goes out, and what comes back within ten minutes", async ({
+test("Friday morning: what goes out, and what comes back within ten minutes", { tag: "@s106" }, async ({
   page,
   given,
   stand,
@@ -217,12 +227,9 @@ test("Friday morning: what goes out, and what comes back within ten minutes", as
   await everyLinkLeads(page, mail);
 });
 
-test("invoices: a reminder, money that arrived, and a bag that was wrong", async ({
-  page,
-  given,
-  stand,
-  see,
-}) => {
+test("invoices: a reminder, money that arrived, and a bag that was wrong", {
+  tag: ["@s107", "@s108"],
+}, async ({ page, given, stand, see }) => {
   const prints = await countPrints(page);
   await given.ask("wholesale");
   // Corner Table's invoice of March 12 was due on April 11.
@@ -293,7 +300,7 @@ test("an accountant reads the invoices, and nothing else of it", async ({ page, 
   }
 });
 
-test("an invoice of ours that nobody pays: we hear of it, and new orders wait", async ({
+test("an invoice of ours that nobody pays: we hear of it, and new orders wait", { tag: "@s108" }, async ({
   page,
   given,
   stand,

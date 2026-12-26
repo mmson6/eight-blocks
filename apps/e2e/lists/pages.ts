@@ -1,5 +1,5 @@
 // Every page and every email of the designs. The end-to-end tests say which of them they have seen (src/lists.ts).
-// `later`: from version 1.1 on. Made once from the design files. A new page is added here by hand.
+// `only`: it exists on one kind of screen. Made once from the design files. A new page is added here by hand.
 
 export const PAGES = [
   { id: "1.1", name: "Home, new visitor" },
@@ -21,8 +21,8 @@ export const PAGES = [
   { id: "1.17", name: "Search results" },
   { id: "1.18", name: "Search, nothing found" },
   { id: "1.19", name: "Choose your neighborhood" },
-  { id: "1.20", name: "Phone menu" },
-  { id: "1.21", name: "Phone menu, signed in" },
+  { id: "1.20", name: "Phone menu", only: "phone" },
+  { id: "1.21", name: "Phone menu, signed in", only: "phone" },
   { id: "1.22", name: "A coffee that is ready now" },
   { id: "1.23", name: "This roast is full" },
   { id: "1.24", name: "A roastery that takes a break" },
@@ -176,6 +176,8 @@ export const PAGES = [
   { id: "5.78", name: "To the roastery: nobody came for a bag" },
   { id: "5.79", name: "To the roastery: did you roast today?" },
   { id: "5.80", name: "To the roastery: is this still right?" },
+  { id: "5.81", name: "There was no invoice in your email" },
+  { id: "5.82", name: "To the roastery: we read both sides" },
   { id: "5.83", name: "To the owner: a source has stopped" },
   { id: "5.84", name: "To the owner: a customer asks what you know" },
   { id: "6.1", name: "For roasteries" },
@@ -207,7 +209,7 @@ export const PAGES = [
   { id: "7.3", name: "Roast plan" },
   { id: "7.4", name: "Change how much you roast" },
   { id: "7.5", name: "After roasting" },
-  { id: "7.6", name: "Pack list, printed" },
+  { id: "7.6", name: "Pack list, printed", only: "computer" },
   { id: "7.7", name: "Orders" },
   { id: "7.8", name: "One order" },
   { id: "7.9", name: "Cannot make an order" },
@@ -254,7 +256,7 @@ export const PAGES = [
   { id: "9.2", name: "Weekly statement" },
   { id: "9.3", name: "What Hereabouts brings you" },
   { id: "9.4", name: "Team and alerts" },
-  { id: "9.5", name: "Roastery menu, on a phone" },
+  { id: "9.5", name: "Roastery menu, on a phone", only: "phone" },
   { id: "9.6", name: "Stop selling here" },
   { id: "9.7", name: "One person on the team" },
   { id: "9.8", name: "Which shop?" },
@@ -277,7 +279,7 @@ export const PAGES = [
   { id: "10.16", name: "Cities" },
   { id: "10.17", name: "Staff access and change log" },
   { id: "10.18", name: "Admin sign-in" },
-  { id: "10.19", name: "Admin menu, on a phone" },
+  { id: "10.19", name: "Admin menu, on a phone", only: "phone" },
   { id: "10.20", name: "One customer" },
   { id: "10.21", name: "Questions from customers" },
   { id: "10.22", name: "Switches for a bad day" },
@@ -319,7 +321,7 @@ export const PAGES = [
   { id: "13.5", name: "Wholesale: price list" },
   { id: "13.6", name: "Wholesale: regular orders by week" },
   { id: "13.7", name: "Wholesale: invoices" },
-  { id: "13.8", name: "Buyer menu, on a phone" },
+  { id: "13.8", name: "Buyer menu, on a phone", only: "phone" },
   { id: "13.9", name: "Wholesale buyer: sign up" },
   { id: "13.10", name: "Wholesale buyer: roasters and prices" },
   { id: "13.11", name: "Wholesale buyer: order sheet" },
@@ -389,6 +391,10 @@ export const PAGES = [
   { id: "18.10", name: "Before the first review" },
   { id: "18.11", name: "When a number is missing" },
   { id: "18.12", name: "If you also sell drinks" },
-] as const satisfies readonly { readonly id: string; readonly name: string; readonly later?: true }[];
+] as const satisfies readonly {
+  readonly id: string;
+  readonly name: string;
+  readonly only?: "phone" | "computer";
+}[];
 
 export type PageId = (typeof PAGES)[number]["id"];

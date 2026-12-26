@@ -1,21 +1,23 @@
 # Hereabouts: architecture
 
-Status: v3, 2026-12-24. Adds the owner's side: claiming, coffees, problems and the numbers. Library versions were checked in November 2026; re-check before installing.
+Status: v4, 2026-12-26, brought to what the code is. Why something is the way it is stands in `decisions/`, one page for each.
 
 ## Stack
 
 | Concern | Choice |
 | --- | --- |
-| Monorepo | pnpm + Turborepo |
-| API | Fastify 5, fastify-type-provider-zod 7 (Zod 4), @fastify/swagger → OpenAPI → orval-generated client. REST under `/v1` |
-| DI | Awilix 13 (14 is the first job, `PRINCIPLES.md`, part 10) + @fastify/awilix 8. PROXY mode, strict, function factories, explicit registration, singletons only: who asks and the transaction are arguments |
+| Monorepo | pnpm 12 + Turborepo, TypeScript 7, Biome |
+| API | Fastify 5, REST under `/v1`. Each call is described once, in `packages/contracts` (Zod 4). The server, the website, the tests and `apps/api/openapi.json` read the same description, so nothing is generated (`decisions/0002`) |
+| DI | Awilix 14, only in `packages/backend/src/container.ts`: function factories by name, strict, singletons. Who asks and the transaction are arguments |
 | Database | PostgreSQL, Kysely, plain SQL migrations |
-| Jobs | pg-boss 12 with an outbox table |
-| Auth | Better Auth 1.7 (organization plugin for roastery staff) |
-| Web | Next.js 16, UI only. No business logic and no direct database access |
+| Jobs | Our own two tables: `outbox` for what follows a change, `job` for what happens at an hour (`decisions/0001`) |
+| Auth | Better Auth 1.7: a code by email, a passkey, Google, Apple. Who works at which shop is our own table `roastery_member` |
+| Web | Next.js 16, pages only. No rule and no database. It asks the API like an app would |
 | Payments | Stripe Connect, separate charges and transfers. The platform is the merchant of record |
 | Shipping labels | EasyPost |
-| Email / SMS | Resend / Twilio (SMS off until registration is approved) |
+| Email, calls | Resend, in and out. Twilio reads the numbers of a claim to a shop's phone. No text messages yet |
+| Files | Cloudflare R2: one bucket for photos, one that opens only with a link that runs out |
+| Reading paper | Claude API: bag labels, receipts, invoices. Without a key the pages offer only typing |
 | Tests | Vitest 5 on a real PostgreSQL, fast-check and Stryker for money, Playwright with axe |
 | Hosting | Vercel (web), Fly.io (api, worker), Neon (Postgres) |
 
@@ -26,16 +28,20 @@ Not used: tRPC, ts-rest (archived), Drizzle, Testcontainers. By which principles
 ```
 hereabouts/
   apps/
-    api/        Fastify server: routes, composition root
-    worker/     pg-boss consumers, scheduled jobs
-    web/        Next.js UI
+    api/        the HTTP server: one file of routes for each group of pages
+    worker/     timed jobs and the outbox
+    web/        Next.js: pages, frames, forms
+    stage/      the API with fakes for the outside world and a clock that can be set. Its tests go over HTTP
+    e2e/        Playwright: every situation in a browser, and the lists that say what was seen
   packages/
-    core/       domain + use cases. No framework imports
-    adapters/   Postgres repos, Stripe, EasyPost, Resend, Twilio, importers
-    contracts/  Zod schemas shared by api and clients
-    api-client/ generated from openapi.json (comes with M1)
-    ui/         design tokens and components
-    testing/    test helpers (temporary database); re-exports the fakes
+    core/       rules and use cases. No framework, no database, no clock
+    adapters/   PostgreSQL, and one file for each company outside
+    backend/    settings, the container, the mail room, the jobs: what the API and the worker share
+    contracts/  every call of the API: address, who may, what goes in, what comes out
+    emails/     every email
+    words/      sentences that more than one place says: pages, emails, the API's texts for apps
+    ui/         tokens, the kit and the charts
+    testing/    a temporary database for each test file
   db/migrations/
   docs/
 ```
@@ -44,46 +50,47 @@ Dependency rule: `apps → adapters → core`. `core` imports nothing from Fasti
 
 ## Modules in `core`
 
-`identity`, `directory` (listings, claims), `catalog` (coffees, sets, what a coffee needs), `import`, `checkout`, `orders`, `fulfillment`, `problems` (reports, questions to a shop, stopped batches, lost boxes), `pricing` (fees, promotions, points), `ledger`, `payouts`, `business` (the owner's numbers), `shelf` (the bags a customer has at home), `notifications`, `admin`.
+Twelve folders of `packages/core/src` are modules with a wall: `books` (what is written into the ledger), `business` (the owner's numbers), `catalog` (coffees, sets, taste, files of a shop), `directory` (listings, claims, places, followers), `orders` (the steps of an order, the bag, holds, delays), `points`, `pricing` (fees, discounts, tax on an order, refunds), `problems` (reports, questions to a shop, stopped roasts), `quality` (the scorecard), `regular` (regular orders), `shelf` (bags at home, setting up a shop) and `wholesale`. A module knows itself and `shared`, nothing else. `business` and `pricing` therefore cannot know each other: fees do not depend on an owner's numbers, and this is how it stays true.
 
-Written and tested so far: `pricing`, `orders`, `directory`, `catalog`, `problems`, `shelf` and `business`, as pure functions. They know no table and no clock. The design files and the clickable page run the same code.
+They are pure functions that know no table and no clock. What joins them is a **use case** in `use-cases/`: it opens a transaction (`unit.run`, or `unit.look` when it only reads), asks the rules, writes, and puts what follows into the outbox. `core/live` is the small part of the rules that also runs in the browser, for pages that answer while somebody types.
 
-`business` and `pricing` never import each other. Fees do not depend on an owner's numbers, and this is how it stays true.
-
-A modular monolith: one deployable API, modules talk through use-case functions and domain events, never through each other's tables.
+A modular monolith: one API, one worker, one database. `scripts/check-boundaries.mjs` holds the walls, on every change.
 
 ## Ports
 
-A port is an interface in `core` for something outside of it. Two exist today. Each of the others is written with the slice that needs it first, together with its fake.
+A port is an interface in `core` for something outside of it. Every one has a fake in `packages/core/src/testing`, a small working version in memory, and the stage runs the whole product with them.
 
-| Port | What it does | Behind it | Comes with |
-| --- | --- | --- | --- |
-| `Clock` | Says what time it is | The system clock | Exists |
-| `FeePlanReader` | Fee plans, and which shop has which | Postgres | Exists |
-| `Outbox` | Events and messages, written in the same transaction as the change | Postgres, pg-boss | M0 |
-| `EmailSender` | Sends one email | Resend | M0 |
-| `PaymentGateway` | Takes a payment, gives money back, says what became of it | Stripe | M1 |
-| `FileStorage` | Photos, licenses, receipts | Open | M2 |
-| `CatalogImporter` | Coffees from a Shopify address or a file | The store's public feed, our own file reader | M2 |
-| `VoiceCaller` | Reads the six numbers of a claim to the shop's public number | Open | M2, or later: until then we phone the shop ourselves |
-| `PayoutGateway` | The shop's account at Stripe (M2), transfers and the weekly payout (M5) | Stripe Connect | M2, M5 |
-| `ShippingLabels` | Checks an address and says what a box costs (M3). Labels, tracking, asking USPS to collect (M4) | EasyPost | M3, M4 |
-| `Alarm` | Makes a phone ring for a safety report, day and night | Open | M4 |
-| `ReceiptReader` | Amount, date and name from a photo or a forwarded invoice | Open | M6 |
-| `SalesFileReader` | Files from a register or an online store | Our own | M6 |
-| `SalesSystem` | Orders of a shop's own store or register, by themselves | Shopify, Square | 1.2, exists |
-| `BankFeed` | The lines and the balance of a shop's bank account, to look at | Stripe Financial Connections | 1.2, exists |
-| `Geocoder` | A point on the map for an address | Open | M7 |
-| `SmsSender` | Text messages | Twilio | After the registration. Until then it sends nothing |
-| `TaxCalculator` | Tax at the customer's town | Open | When we file ourselves. Until then `orderTax` with the rows of `sales_tax_rate` |
+| Port | What it does | Behind it |
+| --- | --- | --- |
+| `UnitOfWork` | A transaction in somebody's name, with everything a use case can ask the database (`Tx`) | PostgreSQL |
+| `Clock` | Says what time it is | The system clock |
+| `Secrets` | Chance, fingerprints, signed links, and a lock for keys that we hold for a shop | Node's crypto |
+| `EmailSender` | Sends one email | Resend |
+| `LetterBox` | Letters that come in, and what became of ours | Resend |
+| `PaymentGateway` | Takes a payment, sets money aside, gives it back, answers a bank | Stripe |
+| `SavedCards` | The cards somebody has kept | Stripe |
+| `PayoutGateway` | The account of a shop, and what we send to it | Stripe Connect |
+| `ShippingLabels` | Checks an address, says what a box costs, buys the label, tracks it, asks USPS to collect | EasyPost |
+| `FileStore`, `Pictures` | Keeps photos and papers. Makes a clean picture out of what a phone sent | Cloudflare R2, sharp |
+| `TheirStore`, `WebPages` | The public product list of a shop's own store, and its website, for the word of a claim | Their sites, never an address inside our own network |
+| `Sheets` | Opens a CSV or an Excel file | Our own reader |
+| `LabelReader`, `ReceiptReader` | Reads the label of a bag, a receipt, an invoice | Claude API |
+| `PhoneCaller` | Reads the numbers of a claim to the shop's public number | Twilio |
+| `Alarm` | Wakes one of us | Any pager that takes a message at an address (`ALARM_URL`) |
+| `Geocoder` | A point on the map for an address | The Census Bureau |
+| `SalesSystem` | Orders of a shop's own store or register, by themselves | Shopify, Square |
+| `BankFeed` | The lines and the balance of a shop's bank account, to look at | Stripe Financial Connections |
+| `FeePlanReader` | Fee plans, and which shop has which | PostgreSQL |
 
-A fake lives in `packages/core/src/testing`, so core's own tests can use it without a circular dependency, and `packages/testing` re-exports it for apps and adapters. Use-case tests run against fakes; adapter tests run against a real Postgres or the vendor's test mode.
+Two more come when they are needed: text messages, once our registration is through, and tax at the customer's town, once we file ourselves.
+
+**When a company does not answer**, its adapter throws `HelperSilent`, and `FLOWS.md`, part 6, says what people see. Nothing of ours is written before the call and nothing is lost after it: the row stands first (`refund` waiting, `shipment` buying), then we call with the id of the row as the key, then we write the answer. The outbox tries again after 1, 5, 30 minutes and so on, and rings after the last time.
 
 Database tests read `DATABASE_URL`, create a temporary database each, and skip when it is not set.
 
 ## Data model
 
-Defined in `db/migrations/0001` to `0008`, 147 tables. The core of it:
+Defined in `db/migrations`, 186 tables. `TABLES.md` lists every column and is made from them. The core of it:
 
 ```
 listing ──0..1── roastery ──< product ──< product_variant
@@ -143,6 +150,28 @@ the numbers (closed to hb_system)
   the review         weekly_review ──< review_step, month_note
 ```
 
+### Added while building (migrations 0009 to 0039)
+
+| Migration | What it brought |
+| --- | --- |
+| 0009 sign in | The tables of the sign-in library with a role of their own (`hb_auth`), and `job` |
+| 0010 to 0012 buying, after buying, a shop's day | Order numbers, `upload` for photos before anything is sent, who pays the next label, who picked a bag up |
+| 0013, 0014 tools and money of a shop | What we do when their own store is silent. `posting.payout_id`: each line of the books says which payout paid it, so the coffee and its tax can leave separately. `listing_suggestion` |
+| 0015, 0016 the numbers | `business_file`, and the moment from which one of us may look |
+| 0017 leaving | A payment stays in the books when its customer is gone |
+| 0018 the morning | `told`: what somebody has heard, by a fingerprint of the address, so nobody hears a thing twice |
+| 0019 our books and theirs | `stripe_day`, and `journal_entry.ref`: what every movement of money is called at Stripe, so both lists can be compared line by line each night |
+| 0020 to 0022 care | `trouble`, `listing_day`, `call_count`, and functions that throw old papers away without anybody of us reading them |
+| 0023 to 0030 our own pages | A session knows when a passkey proved it (`auth_session.with_passkey_at`), and our doors open for 12 hours after it. Ready answers, both sides of a problem, `prepared_shop` as a copy that is not public, a new fee as a new row of the same `fee_plan.family` with a first day, letters about our terms, `OUR_PATHS` |
+| 0031 to 0036 versions 1.1 and 1.2 for customers | Points held by an open checkout, turns of a regular order, `shop_standing`, one opinion for each person and coffee, `invite_use`, gifts, `market.announced_at` |
+| 0037 wholesale | Fourteen tables of its own (part 5b below) |
+| 0038 connections | `connection`, and its keys in a table of their own that only `hb_system` can open, `bank_line` |
+| 0039 one word | `outbox.trace` and `message_sent.trace`: the word that a tap, its messages and its emails share |
+
+**What was promised on the day of the order stays.** `orders.city_rules` keeps how long a bag is held, when a box is late, until when a problem can be reported and how long a shop has to answer. If the city changes a number, the next order has it.
+
+### Rules in the database
+
 Twenty rules live in triggers or constraints, because a screen can forget them:
 
 - `order_step_is_possible`: an order takes only the steps of `orders/transitions.ts`, and a roastery's login only those that belong to the roastery. When two people press in the same second, the later one meets the new status and is refused, so a cancelled order stays cancelled.
@@ -191,7 +220,6 @@ A slow phone, two open windows, a customer who cancels while the shop presses a 
 | A page | `listing_keeps_its_roastery` |
 | “Tell me when”, a message | `waitlist_open_idx`, `message_sent.dedupe_key` |
 | “Stop these emails”, the yearly question | `email_off_once_idx`, one `details_check` for each shop and year |
-
 | Bags for a business, its invoice | One open invoice of a month for each business and roaster (`wholesale_bill_collects_idx`), one turn that waits for each regular order (`wholesale_order_turn_idx`) |
 
 The locks need PostgreSQL's normal level, `read committed`: the one who waited then sees what the other one wrote. With `repeatable read` it would not.
@@ -306,7 +334,17 @@ A roastery member starts a job with a store address or a CSV. The Shopify adapte
 
 ### 9. Notifications
 
-Every message, when it goes out, and every timed job are listed in `JOBS_AND_MESSAGES.md`, with the limits against misuse and how long we keep what. Domain events go to the outbox, then to pg-boss, then to channel adapters. Each notification has a kind (`transactional` or `marketing`) and a channel order. SMS uses a no-op sender until registration is approved, so the same code path works before and after.
+Every message, when it goes out, and every timed job are listed in `JOBS_AND_MESSAGES.md`, with the limits against misuse and how long we keep what.
+
+- **The outbox carries ids, never words.** A use case writes `{ email: "ready", about: { orderId } }` in the transaction of the change. The mail room (`packages/backend/src/mail`) reads what is true when the message leaves, writes the email with `packages/emails`, and says nothing if it is not true any more.
+- **Once.** `message_sent.dedupe_key` is written with the email, so a worker that dies in between sends nothing twice.
+- **At night nobody is woken.** Between 9:00 pm and 7:00 am, city by city, only answers to something of that minute and dangers go out (`atOnce`).
+- **What sells something** asks `email_off` first and carries the link that stops it, also as `List-Unsubscribe`.
+- **Every timed job** is one entry of `JOBS` in `packages/backend/src/worker.ts`. A job may run twice: each asks inside its transaction whether there is still something to do.
+
+### 9a. Our own pages (group 10)
+
+Every call of ours goes through `oneOfUs`: signed in, on the list `our_staff`, and proven with a passkey in the last 12 hours. Each step for a customer or a shop asks why, and the line in `audit_log` stands in the transaction of the change, so nothing happens without it and nobody can edit it. What we type for a shop that has not signed is a `prepared_shop`, a copy that no public page reads. A listing that nobody has compared with the roastery's website yet is a `draft`.
 
 ### 10. Claiming a page
 
@@ -353,8 +391,9 @@ Search costs nothing and takes months. The first customers come from counters, b
 
 ## Testing
 
-- Use cases against fakes. Money math and the pricing policy get table-driven tests.
-- Repositories against a real PostgreSQL, one temporary database for each test file.
+- Rules in milliseconds, each on its own (`packages/core`). Money math and the pricing policy get table-driven tests, and thousands of made-up orders.
+- Use cases over HTTP, through the real API and a real PostgreSQL, with fakes only for the companies outside (`apps/stage`, `decisions/0007`). One temporary database for each test, copied from a template in a tenth of a second.
+- Who may see and change which row, and two people at once: `packages/adapters/test`.
 - Levels, fakes, limits and browsers: `PRINCIPLES.md`, parts 3 and 4.
 - End to end in Playwright, with fakes for Stripe, email and labels: every situation of `FLOWS.md` that has website pages. These come first, because most of the product hangs on them:
   1. Guest buys one bag for pickup.
@@ -380,12 +419,9 @@ Search costs nothing and takes months. The first customers come from counters, b
 ## Open technical decisions
 
 - Sales tax from $100,000 on. At launch our own rows in `sales_tax_rate` are enough, because only the towns of the shops count while the shops file. Once we file, a box is taxed at the customer's town: then the state's rate file, or a tax service.
-- Map tiles and geocoder.
-- The list of ZIP codes. [GeoNames](https://www.geonames.org/export/zip/) has one with a city and a point for each. It is free with a credit, so the credit has to stand somewhere on the site. Read the license again on the day it is loaded.
-- Image storage and resizing.
-- Stripe confirmation flow for the card-fingerprint re-check.
-- Order number format.
-- Who reads receipts from photos, and who makes the phone calls (claim code, safety alarm). Compare price, error rate, and what they keep.
+- Map tiles. The page draws them from `NEXT_PUBLIC_MAP_TILES_URL`, and without one it shows the pins on a plain ground.
+- The list of ZIP codes (`postal_area`). [GeoNames](https://www.geonames.org/export/zip/) has one with a city and a point for each. It is free with a credit, so the credit has to stand somewhere on the site. Read the license again on the day it is loaded.
+- What only the real companies can show, before the first sale: `NEEDS_MIKE.md` lists every check in the test modes of Stripe, EasyPost, Resend, Shopify and Square.
 - Reading register files: test with real exports from the first three shops before promising a name on the page.
 
 ## Markets (added 2026-11-12)
@@ -418,32 +454,46 @@ Row-level security (RLS) means the database itself decides which rows a query ma
 
 What each actor can do is spelled out as tests in `packages/adapters/test`: `rls`, `situations`, `owner-tools` and `numbers`.
 
-Production setup, once, by the database owner:
+- A fourth role, `hb_auth`, owns nothing either and sees only the tables of the sign-in library (migration 0009). The library opens its own connections and cannot switch roles, so the login holds this one all the time.
+
+Production setup, once, by the database owner, after the first migration (`DEPLOY.md`):
 
 ```sql
 create role hb_api login noinherit password '<generated>';
-grant hb_app, hb_system, hb_numbers to hb_api;
+grant hb_app, hb_system, hb_numbers to hb_api with inherit false, set true;
+grant hb_auth to hb_api with inherit true;
 ```
 
 `DATABASE_URL` uses `hb_api`. `MIGRATION_DATABASE_URL` uses the owner and is given only to the deploy step.
 
-Limits, stated plainly. RLS here guards against mistakes in our own code: a missing filter, a wrong id, an endpoint that forgot a check. It does not help if the API's database password is stolen or an attacker can run arbitrary SQL, because the same login may switch to any of the three roles. Hiding fee columns from customers is done in the API layer, not by RLS, because customers and roastery staff share the `hb_app` role. Authentication, rate limits, input validation, and secret handling are separate work (M0 and M8).
+Limits, stated plainly. RLS here guards against mistakes in our own code: a missing filter, a wrong id, an endpoint that forgot a check. It does not help if the API's database password is stolen or an attacker can run arbitrary SQL, because the same login may switch to any of the roles. Hiding fee columns from customers is done in the API layer, not by RLS, because customers and roastery staff share the `hb_app` role. Authentication, rate limits, input validation, and secret handling are separate work (M0 and M8).
 
 ### Logs and error reports (added 2026-12-24)
 
 The privacy policy (11.10) says what we keep about a person. A log is kept too, so it holds none of it.
 
-- A log line has the pattern of a route (`/v1/shop/stop/:token`), the method, the status and the time. It never has an address with its values (the links in our emails end in a key), an IP address, a cookie, or the values a database puts into its errors. `logSerializers` in `apps/api/src/app.ts` does this, and two tests try to break it. In your own log lines write ids, never a name, an email, an address or a code.
+- **One line for each call:** the pattern of the route (`/v1/shop/stop/:token`), the method, the status, how long it took, how often it asked the database, and the word that everything of this tap shares (`trace`). The website makes that word, the API passes it on to the database, the outbox keeps it, and the worker writes it beside every message it sends. So one search follows a tap to its email (`packages/adapters/src/trace.ts`).
+- It never has an address with its values (the links in our emails end in a key), an IP address, a cookie, or the values a database puts into its errors. `logSerializers` in `apps/api/src/server.ts` does this, two tests try to break it, and `apps/stage/test/watch.test.ts` reads the log of a whole day for names. In your own log lines write ids, never a name, an email, an address or a code.
 - Kept 30 days. Error reports to another company go through the same list before they leave.
 - Stripe's script is loaded on the payment pages and nowhere else. Stripe would like it on every page, because it then sees more ([Stripe](https://docs.stripe.com/disputes/prevention/advanced-fraud-detection)). But then somebody who only looks around is watched too, and the policy says the opposite. If fraud becomes a problem, change the policy first, 30 days ahead.
 - We measure an ad with a tag in its address (`utm_source`), never with a script of the company that shows it.
 - A new column about a person needs a line in `JOBS_AND_MESSAGES.md`, part 5, and one in the policy, in the same change.
 
+### Headers (added 2026-12-26)
+
+- **A page runs only our own scripts.** `apps/web/proxy.ts` makes a word for each answer, and only scripts that carry it run (`script-src 'nonce-…' 'strict-dynamic'`). The addresses it may load from, open in a frame or send to are listed in `apps/web/src/content-policy.ts`: ours, our pictures, the map, and Stripe and Link where somebody pays. No page of ours can stand in a frame of somebody else. A new service in the browser needs a line there, and the browser tests fail without it, because every breach of the rule fails a test.
+- `Strict-Transport-Security` for two years with all subdomains, `X-Content-Type-Options`, a short `Referrer-Policy`, and a `Permissions-Policy` that leaves only the camera (a photo of a receipt) and the place (“near me”) to our own pages.
+- No `Cross-Origin-Opener-Policy`: Stripe's own forms open a window and need an answer from it ([Stripe](https://docs.stripe.com/connect/get-started-connect-embedded-components)).
+- An answer of the API is never kept by a browser or a server in between (`Cache-Control: no-store`). The website keeps two things for an hour: the picture that others show beside a shared link, and the calendar of a shop’s dates (Web 16.1), that one only in the program that reads it.
+
 ## Performance (added 2026-11-12)
 
 Design choices:
 
-- Most traffic is public reading (directory, roastery pages, coffee pages). Those pages are cached at the edge and revalidated when the roastery changes something; they do not hit the database per visit.
+- Most traffic is public reading (directory, roastery pages, coffee pages). **Today no page is cached: each asks the API, and the API asks the database.** It is fast enough for that (below), and a price or a place in a roast is never old. When visits grow, the pages of the directory are the first to keep for a minute. They need an answer without the visitor's session then, which is why the API already separates what everybody sees from what only you see.
+- **The API and the database stand in the same region.** A call asks the database 10 to 100 times, one question after the other, because one transaction is one connection. At half a millisecond for each that is nothing; across the country it would be seconds.
+- A list asks as often for fifty rows as for five. `watch.test.ts` fails otherwise.
+- `withActor` and `asSystem` remember which role is on, and a shop is read once in a transaction, so a call that needs both sides does not pay for the change each time.
 - The API is stateless, so more instances can be added. Slow or external work (email, labels, imports, payouts) goes through the outbox and the worker, never inside a request. One small exception, and why, stands in `JOBS_AND_MESSAGES.md`: the message to a quiet regular (15.8).
 - Every list endpoint is paginated by key (`created_at`, `id`), never by offset.
 - Each query names its own filter. RLS is the second lock, not the first.
@@ -468,6 +518,18 @@ Measured again on 2026-12-24, after the last change of that day. One machine, wa
 
 The same queries take up to twice as long from one run to the next on this machine, so read them as “a few milliseconds”, not as exact values. The data and the queries are in `db/measure/`. Listings on the map and by name were measured on 2026-11-12 (0.3 and 2.1 ms, execution only) and have not changed.
 
-The first version of the orders policy took 300 ms for the unfiltered customer query (a full scan of `orders`); the `user_id` copy and the array form fixed it. This is a query-plan check, not a load test. A load test with concurrent users belongs to M8.
+Whole calls, measured on 2026-12-26 on this machine with two years of an owner's numbers, from the request to the answer:
+
+| Call | Questions to the database | Time |
+| --- | --- | --- |
+| The first page of the shop | 27 | 20 to 40 ms |
+| A list of coffees | 14 | 15 to 30 ms |
+| “Today” of a shop | 60 | 40 to 50 ms |
+| One roast with its orders | 67 | 50 ms |
+| The shelf of a customer | 20 | 260 ms |
+| The week, the month, sales of an owner | 30 to 105 | 230 to 350 ms |
+| All others | 6 to 33 | 11 to 50 ms |
+
+The first version of the orders policy took 300 ms for the unfiltered customer query (a full scan of `orders`); the `user_id` copy and the array form fixed it. This is a query-plan check, not a load test. A load test with many people at once has to run on the real servers (`DEPLOY.md`, step 9).
 
 Not needed yet, and where it would come from: read replicas (Neon), table partitioning for `orders` and `posting` (past tens of millions of rows), a spatial index (PostGIS) if map queries outgrow the latitude/longitude index, caching fee plans in memory.

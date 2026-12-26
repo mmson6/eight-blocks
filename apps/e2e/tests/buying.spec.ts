@@ -3,7 +3,12 @@ import { expect, test } from "../src/test";
 
 // Situations 1 to 5 of docs/FLOWS.md: a visitor finds a coffee, puts it into the bag, pays, and gets the receipt.
 
-test("a guest buys from two roasters with one payment", async ({ page, see, given, seeMail }) => {
+test("a guest buys from two roasters with one payment", { tag: ["@s1", "@s8"] }, async ({
+  page,
+  see,
+  given,
+  seeMail,
+}) => {
   await page.goto("/");
   await expect(page.getByRole("heading", { level: 1 })).toHaveText("Fresh coffee from Chicagoland roasters.");
   await see("1.27");
@@ -55,7 +60,7 @@ test("a guest buys from two roasters with one payment", async ({ page, see, give
   expect((await given.mails("dana@example.com")).filter((m) => m.template === "receipt")).toHaveLength(1);
 });
 
-test("a declined card costs nothing and loses nothing", async ({ page, see }) => {
+test("a declined card costs nothing and loses nothing", { tag: "@s13" }, async ({ page, see }) => {
   await addToBag(page, GUJI);
   await page.getByRole("link", { name: "Check out" }).click();
   await page.getByLabel("Email").fill("dana@example.com");
@@ -72,7 +77,7 @@ test("a declined card costs nothing and loses nothing", async ({ page, see }) =>
   await expect(page.getByRole("heading", { level: 1 })).toContainText("Thanks, Dana.");
 });
 
-test("the bank asks first", async ({ page, see }) => {
+test("the bank asks first", { tag: "@s13" }, async ({ page, see }) => {
   await addToBag(page, GUJI);
   await page.getByRole("link", { name: "Check out" }).click();
   await page.getByLabel("Email").fill("dana@example.com");
@@ -89,7 +94,7 @@ test("the bank asks first", async ({ page, see }) => {
   await expect(page.getByRole("heading", { level: 1 })).toContainText("Thanks, Dana.");
 });
 
-test("a slow payment is checked until it is there", async ({ page, see, given }) => {
+test("a slow payment is checked until it is there", { tag: "@s13" }, async ({ page, see, given }) => {
   await addToBag(page, GUJI);
   await page.getByRole("link", { name: "Check out" }).click();
   await page.getByLabel("Email").fill("dana@example.com");
@@ -102,7 +107,7 @@ test("a slow payment is checked until it is there", async ({ page, see, given })
   await expect(page.getByRole("heading", { level: 1 })).toContainText("Thanks, Dana.");
 });
 
-test("two dates at one roaster: one trip or two", async ({ page, see }) => {
+test("two dates at one roaster: one trip or two", { tag: "@s9" }, async ({ page, see }) => {
   await addToBag(page, MARCALA);
   await addToBag(page, GUJI);
   await page.getByRole("link", { name: "Rather come twice?" }).click();
@@ -114,7 +119,7 @@ test("two dates at one roaster: one trip or two", async ({ page, see }) => {
   await expect(page.getByText("Pick up from Wed, Apr 21, 10:00 am")).toBeVisible();
 });
 
-test("USPS asks about the apartment, and about another state", async ({ page, see }) => {
+test("USPS asks about the apartment, and about another state", { tag: "@s12" }, async ({ page, see }) => {
   await addToBag(page, PINK);
   await page.getByRole("button", { name: "Ship" }).click();
   await page.getByRole("link", { name: "Check out" }).click();
@@ -156,7 +161,7 @@ test("a mistyped email is corrected, and the first link stops", async ({ page, s
   await expect(page).toHaveURL(/old=1/);
 });
 
-test("orders close while somebody checks out", async ({ page, given, see }) => {
+test("orders close while somebody checks out", { tag: "@s13" }, async ({ page, given, see }) => {
   await addToBag(page, PINK);
   await page.getByRole("link", { name: "Check out" }).click();
   await page.getByLabel("Email").fill("dana@example.com");
@@ -172,7 +177,7 @@ test("orders close while somebody checks out", async ({ page, given, see }) => {
   await expect(page.getByRole("heading", { level: 1 })).toContainText("Thanks, Dana.");
 });
 
-test("a bag that waited says what is different", async ({ page, given, see }) => {
+test("a bag that waited says what is different", { tag: "@s11" }, async ({ page, given, see }) => {
   await addToBag(page, MARCALA);
   await addToBag(page, GUJI);
   // The orders for Tuesday are closed, and somebody else took the last ready bags.

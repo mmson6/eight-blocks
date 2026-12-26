@@ -1,3 +1,4 @@
+import { inTrace, newTrace } from "@hereabouts/adapters";
 import type { App } from "./container";
 
 export interface JobSpec {
@@ -115,7 +116,8 @@ export interface Worker {
 }
 
 export interface WorkerLog {
-  error(what: string, error: unknown): void;
+  /** `trace`: the word of the request that it began with (docs/PRINCIPLES.md, part 5). */
+  error(what: string, error: unknown, trace: string): void;
 }
 
 export function makeWorker(app: App, log: WorkerLog): Worker {
@@ -182,7 +184,6 @@ export function makeWorker(app: App, log: WorkerLog): Worker {
       case "number_missing":
       case "order_green":
       case "tax_date":
-      case "batch_loss":
       case "cash_low":
       case "source_stopped": {
         const { roastery_id: shopId, ...days } = payload as Record<string, string>;
@@ -198,16 +199,17 @@ export function makeWorker(app: App, log: WorkerLog): Worker {
     async sendWhatWaits() {
       const waiting = await outboxQueue.take(clock.now(), 20);
       for (const message of waiting) {
+        const trace = message.trace ?? `message-${message.id}`;
         try {
-          const later = await handle(message.kind, message.payload);
+          const later = await inTrace(newTrace(trace), () => handle(message.kind, message.payload));
           if (later) await outboxQueue.later(message.id, later);
           else await outboxQueue.done(message.id, clock.now());
         } catch (error) {
-          log.error(`message ${message.id} (${message.kind})`, error);
+          log.error(`message ${message.id} (${message.kind})`, error, trace);
           await app.noteSilence(error);
           const text = error instanceof Error ? error.message : String(error);
           const next = await outboxQueue.failed(message, text, clock.now());
-          if (next === "stuck") log.error(`message ${message.id} is stuck`, error);
+          if (next === "stuck") log.error(`message ${message.id} is stuck`, error, trace);
         }
       }
       return waiting.length;
@@ -218,10 +220,11 @@ export function makeWorker(app: App, log: WorkerLog): Worker {
       for (const job of JOBS) {
         if (!(await jobBoard.take(job.name, clock.now()))) continue;
         let failed: string | null = null;
+        const trace = `${job.name}-${clock.now().toISOString()}`;
         try {
-          await job.run(app);
+          await inTrace(newTrace(trace), () => job.run(app));
         } catch (error) {
-          log.error(`job ${job.name}`, error);
+          log.error(`job ${job.name}`, error, trace);
           await app.noteSilence(error);
           failed = error instanceof Error ? error.message : String(error);
         }

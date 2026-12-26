@@ -5,13 +5,9 @@ import { DANA, expect, test } from "../src/test";
 
 // Points on the pages: where they stand, paying with them, and what we decide about them (Web 12.1, 12.2, 5.52, 10.14, 10.20).
 
-test("points: on the way, used at the checkout, and back when the order is cancelled", async ({
-  page,
-  given,
-  stand,
-  see,
-  seeMail,
-}) => {
+test("points: on the way, used at the checkout, and back when the order is cancelled", {
+  tag: "@s14",
+}, async ({ page, given, stand, see, seeMail }) => {
   await given.signedIn(page.context(), stand.url, { email: DANA, name: "Dana Kim" });
   await page.goto("/account/points");
   await expect(page.getByText("You get 1P for each dollar of coffee.")).toBeVisible();
@@ -74,7 +70,7 @@ test("points: on the way, used at the checkout, and back when the order is cance
   await expect(page.getByText("Back again, Blue Door Roasters")).toBeVisible();
 });
 
-test("points run out a year after the last order, and an email says so in time", async ({
+test("points run out a year after the last order, and an email says so in time", { tag: "@s14" }, async ({
   page,
   given,
   stand,
@@ -95,7 +91,7 @@ test("points run out a year after the last order, and an email says so in time",
   await expect(title(page)).toHaveText("Done. No more emails about points");
 });
 
-test("what a point is worth: better at once, worse after a letter and thirty days", async ({
+test("what a point is worth: better at once, worse after a letter and thirty days", { tag: "@s99" }, async ({
   page,
   given,
   stand,

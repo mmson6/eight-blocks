@@ -1,3 +1,4 @@
+import { openLink } from "../src/letters";
 import { DOOR, open, press, title, workAs } from "../src/shop";
 import { expect, type Page, test } from "../src/test";
 
@@ -13,7 +14,12 @@ test.beforeEach(async ({ given }) => {
   await given.ask("business");
 });
 
-test("ten weeks at once, and how many bags to expect", async ({ page, given, stand, see }) => {
+test("ten weeks at once, and how many bags to expect", { tag: "@s84" }, async ({
+  page,
+  given,
+  stand,
+  see,
+}) => {
   await workAs(page, given, stand.url, "ana", "/ahead");
   await expect(title(page)).toHaveText("One thing by Monday, one tight day");
   await see("16.1");
@@ -45,7 +51,7 @@ test("ten weeks at once, and how many bags to expect", async ({ page, given, sta
   await expect(title(page)).toHaveText("Expect about 115 bags next week");
 });
 
-test("green: ordered, on its way, on the shelf", async ({ page, given, stand, see }) => {
+test("green: ordered, on its way, on the shelf", { tag: "@s82" }, async ({ page, given, stand, see }) => {
   await workAs(page, given, stand.url, "ana", "/ahead/green");
   await expect(title(page)).toHaveText("Order Guji by Monday");
   await see("16.4");
@@ -69,7 +75,7 @@ test("green: ordered, on its way, on the shelf", async ({ page, given, stand, se
   await see("16.6");
 });
 
-test("staff count the shelf and weigh a batch, and see no money", async ({
+test("staff count the shelf and weigh a batch, and see no money", { tag: "@s85" }, async ({
   page,
   given,
   stand,
@@ -106,9 +112,26 @@ test("staff count the shelf and weigh a batch, and see no money", async ({
   await page.getByLabel("What happened?").fill("The scale was off.");
   await press(page, "Save");
   await expect(first(page, "The scale was off.")).toBeVisible();
+
+  // The other way out of the email knows which roast it is about, or an owner would stop another one.
+  await openLink(page, mail, "Stop it now");
+  await expect(title(page)).toHaveText("Stop a batch");
+  await expect(page).toHaveURL(/roasted=2027-04-15/);
+  await expect(page.getByText(/^Nobody has this roast from here/)).toBeVisible();
+  await open(page, "Choose another roast");
+  await expect(page.getByText(/^Nobody has this roast/)).toHaveCount(0);
+
+  // An order for green without saying which one leads to the list of all.
+  await page.goto(`${DOOR}/ahead/green/order`);
+  await expect(page).toHaveURL(new RegExp(`${DOOR}/ahead/green$`));
 });
 
-test("the money until the end of June, and a tight day", async ({ page, given, stand, see }) => {
+test("the money until the end of June, and a tight day", { tag: "@s83" }, async ({
+  page,
+  given,
+  stand,
+  see,
+}) => {
   await workAs(page, given, stand.url, "ana", "/ahead/cash");
   await expect(title(page)).toHaveText("Enough, but May 1 is tight");
   await see("16.11");
@@ -122,7 +145,7 @@ test("the money until the end of June, and a tight day", async ({ page, given, s
   await expect(first(page, "$9,800")).toBeVisible();
 });
 
-test("what if, in your own browser", async ({ page, given, stand, see }) => {
+test("what if, in your own browser", { tag: "@s81" }, async ({ page, given, stand, see }) => {
   await workAs(page, given, stand.url, "ana", "/ahead/what-if");
   await expect(title(page)).toHaveText("What if?");
   await see("16.12");
@@ -137,7 +160,7 @@ test("what if, in your own browser", async ({ page, given, stand, see }) => {
   await expect(keep).toContainText("The same as now");
 });
 
-test("the seasons, and a word two weeks before", async ({ page, given, stand, see }) => {
+test("the seasons, and a word two weeks before", { tag: "@s84" }, async ({ page, given, stand, see }) => {
   await workAs(page, given, stand.url, "ana", "/ahead/seasons");
   await expect(title(page)).toHaveText("December sells over a third more");
   await see("16.13");

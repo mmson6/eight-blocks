@@ -669,7 +669,8 @@ export function Dots({
             />
             <line x1={left} x2={w} y1={y(middle)} y2={y(middle)} stroke={KEEP} strokeWidth={1} />
             {dots.map((d, i) => {
-              const late = i > dots.length * 0.7;
+              // Near the right edge the words stand before the dot, or they would leave the page.
+              const late = i > 0 && i >= (dots.length - 1) * 0.6;
               return (
                 // biome-ignore lint/suspicious/noArrayIndexKey: batches in time
                 <g key={i} {...tip(d.name, d.text, d.more)}>

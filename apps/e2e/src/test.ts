@@ -117,23 +117,35 @@ export const test = base.extend<World & { fresh: undefined }, { stand: Stand }>(
     async ({}, use, info) => {
       const stand = await openStand(info.parallelIndex);
       await use(stand);
-      const routes = (await fetch(`${stand.api}/test/routes`).then((r) => r.json())) as {
-        open: string[];
-        called: string[];
-      };
-      for (const r of routes.open) note("routes", `open ${r}`);
-      for (const r of routes.called) note("routes", `called ${r}`);
-      stand.close();
+      const { calls, mails } = (await fetch(`${stand.api}/test/used`).then((r) => r.json())) as Record<
+        "calls" | "mails",
+        { readonly all: string[]; readonly used: string[] }
+      >;
+      note("all calls", ...calls.all);
+      note("calls", ...calls.used);
+      note("all mails", ...mails.all);
+      note("mails", ...mails.used);
+      await stand.close();
     },
     { scope: "worker", timeout: 90_000 },
   ],
   baseURL: async ({ stand }, use) => use(stand.url),
   fresh: [
-    async ({ stand }, use) => {
-      await fetch(`${stand.api}/test/reset`, { method: "POST" });
+    async ({ stand, context }, use, info) => {
+      const reset = await fetch(`${stand.api}/test/reset`, { method: "POST" });
+      if (!reset.ok) throw new Error(`There is no fresh world: ${await reset.text()}`);
+      note("screens", info.project.use.isMobile ? "phone" : "computer");
+      // What a visitor would never tell us: a script that stopped, and something that our own headers did not let in.
+      const inTheBrowser: string[] = [];
+      context.on("weberror", (e) => void inTheBrowser.push(`${e.page()?.url()}: ${e.error().message}`));
+      context.on("console", (m) => {
+        if (m.type() === "error" && /Content.Security.Policy/i.test(m.text())) inTheBrowser.push(m.text());
+      });
       await use(undefined);
       const problems = (await fetch(`${stand.api}/test/problems`).then((r) => r.json())) as string[];
       expect(problems, "nothing went wrong behind the pages").toEqual([]);
+      expect(inTheBrowser, "nothing went wrong in the browser").toEqual([]);
+      if (info.status === "passed") note("situations", ...info.tags.map((t) => t.slice(2)));
     },
     { auto: true },
   ],
@@ -148,8 +160,7 @@ export const test = base.extend<World & { fresh: undefined }, { stand: Stand }>(
         const to = `${process.env.E2E_SHOTS}/${ids[0]}-${info.project.name}.jpg`;
         await page.screenshot({ path: to, type: "jpeg", quality: 80, animations: "disabled" });
       }
-      await fits(page);
-      await noBarrier(page);
+      await isSound(page);
     });
   },
   seeMail: async ({ given }, use) => {
@@ -160,6 +171,12 @@ export const test = base.extend<World & { fresh: undefined }, { stand: Stand }>(
     });
   },
 });
+
+/** It fits the screen, and nobody with a screen reader or a keyboard finds a barrier. */
+export async function isSound(page: Page): Promise<void> {
+  await fits(page);
+  await noBarrier(page);
+}
 
 /** Nothing sticks out at the side. */
 async function fits(page: Page): Promise<void> {

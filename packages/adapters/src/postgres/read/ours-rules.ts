@@ -83,28 +83,27 @@ export function makeOursRulePages({ database, clock, secrets }: OursPageDeps) {
           select slug, name from roastery where status in ('active', 'paused') order by lower(name)`.execute(
           trx,
         );
+        const families = [...new Set<string>([...PLANS_WE_OFFER, ...plans.map((p) => p.family)])];
+        const used = new Set<string>();
+        for (const family of families) if (await tx.ourFees.isUsed(family)) used.add(family);
         return {
           today,
           /** The first day of a higher fee, and of a new agreement, if the letters leave today. */
           firstDay: addDays(today, NOTICE_DAYS),
-          plans: await Promise.all(
-            // The two that a new shop reads stand first.
-            [...new Set<string>([...PLANS_WE_OFFER, ...plans.map((p) => p.family)])].map(async (family) => {
-              const mine = plans.filter((p) => p.family === family);
-              const coming = mine.find((p) => p.startsAt !== null && p.startsAt > at);
-              const isOffered = (PLANS_WE_OFFER as readonly string[]).includes(family);
-              const isUsed = await tx.ourFees.isUsed(family);
-              return {
-                family,
-                name: mine[0]?.name ?? family,
-                ...ratesOf(versionOn(plans, family, at)),
-                shops: on.get(family) ?? 0,
-                /** Its rates stay, and other ones are a new version with a first day. */
-                keepsRates: isOffered || isUsed,
-                coming: coming?.startsAt ? { on: dayOf(coming.startsAt), ...ratesOf(coming) } : null,
-              };
-            }),
-          ),
+          // The two that a new shop reads stand first.
+          plans: families.map((family) => {
+            const mine = plans.filter((p) => p.family === family);
+            const coming = mine.find((p) => p.startsAt !== null && p.startsAt > at);
+            return {
+              family,
+              name: mine[0]?.name ?? family,
+              ...ratesOf(versionOn(plans, family, at)),
+              shops: on.get(family) ?? 0,
+              /** Its rates stay, and other ones are a new version with a first day. */
+              keepsRates: used.has(family) || (PLANS_WE_OFFER as readonly string[]).includes(family),
+              coming: coming?.startsAt ? { on: dayOf(coming.startsAt), ...ratesOf(coming) } : null,
+            };
+          }),
           partners,
           agreement: newest
             ? {

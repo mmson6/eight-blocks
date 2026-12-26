@@ -9,7 +9,12 @@ const HALSTED = "halsted-street-coffee";
 const MORGAN = "morgan@example.com";
 const ANA = "ana@bluedoorroasters.example";
 
-test("a shop that waits for us: first the license, then our yes", async ({ page, given, stand, see }) => {
+test("a shop that waits for us: first the license, then our yes", { tag: "@s95" }, async ({
+  page,
+  given,
+  stand,
+  see,
+}) => {
   await given.ask("almostOpen", { listing: HALSTED, email: MORGAN, name: "Morgan Lee" });
   await workAsUs(page, given, stand.url, "/roasteries", "jamie");
   await expect(page.getByRole("link", { name: "Waiting · 1" })).toBeVisible();

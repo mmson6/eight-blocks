@@ -1,4 +1,5 @@
 import path from "node:path";
+import { openLink } from "../src/letters";
 import { countPrints, DOOR, open, press, title, workAs } from "../src/shop";
 import { expect, type Page, test } from "../src/test";
 
@@ -15,7 +16,7 @@ test.beforeEach(async ({ given }) => {
   await given.ask("business");
 });
 
-test("where the money went, and one more payment", async ({ page, given, stand, see }) => {
+test("where the money went, and one more payment", { tag: "@s87" }, async ({ page, given, stand, see }) => {
   await workAs(page, given, stand.url, "ana", "/costs?month=2027-03");
   await expect(title(page)).toHaveText("You paid $11,153 in March");
   await see("17.1");
@@ -36,7 +37,7 @@ test("where the money went, and one more payment", async ({ page, given, stand, 
   await expect(page.getByRole("link", { name: "Ace Hardware" })).toHaveCount(0);
 });
 
-test("a photo of a receipt finds its payment", async ({ page, given, stand, see }) => {
+test("a photo of a receipt finds its payment", { tag: "@s87" }, async ({ page, given, stand, see }) => {
   await given.ask("receipt", {
     paidTo: "Corner Hardware",
     paidOn: "2027-04-13",
@@ -68,7 +69,7 @@ test("a photo of a receipt finds its payment", async ({ page, given, stand, see 
   await expect(first(page, /picture|PDF/)).toBeVisible();
 });
 
-test("an invoice by email waits as a receipt", async ({ page, given, stand }) => {
+test("an invoice by email waits as a receipt", { tag: "@s87" }, async ({ page, given, stand, seeMail }) => {
   await given.ask("receipt", {
     paidTo: "Midwest Green Importers",
     paidOn: "2027-04-12",
@@ -78,9 +79,16 @@ test("an invoice by email waits as a receipt", async ({ page, given, stand }) =>
   await given.ask("letter", { papers: ["receipt", "logo"] });
   await workAs(page, given, stand.url, "ana", "/costs");
   await expect(first(page, /One receipt|A receipt|1 receipt/)).toBeVisible();
+
+  // Mia forgot the paper, and hears it at once.
+  await given.ask("letter", { from: "Mia <mia@bluedoorroasters.example>", papers: [] });
+  const mail = await seeMail("5.81", "mia@bluedoorroasters.example", "no_paper_in_it");
+  await workAs(page, given, stand.url, "mia", "/costs");
+  await openLink(page, mail, "Send the paper");
+  await expect(page.locator('input[type="file"]').first()).toBeAttached();
 });
 
-test("the rent goes up in June", async ({ page, given, stand, see }) => {
+test("the rent goes up in June", { tag: "@s87" }, async ({ page, given, stand, see }) => {
   await workAs(page, given, stand.url, "ana", "/costs/regular");
   await expect(title(page)).toHaveText("The shop costs $1,100 a week");
   await see("17.4");
@@ -99,7 +107,12 @@ test("the rent goes up in June", async ({ page, given, stand, see }) => {
   await expect(title(page)).toHaveText("The shop costs $1,109 a week");
 });
 
-test("the sales tax return: two days, the numbers, filed", async ({ page, given, stand, see }) => {
+test("the sales tax return: two days, the numbers, filed", { tag: "@s88" }, async ({
+  page,
+  given,
+  stand,
+  see,
+}) => {
   const prints = await countPrints(page);
   await workAs(page, given, stand.url, "ana", "/tax");
   await expect(title(page)).toHaveText("$457, due on Tuesday");
@@ -129,7 +142,7 @@ test("the sales tax return: two days, the numbers, filed", async ({ page, given,
   await expect(title(page)).not.toHaveText(/due on Tuesday$/);
 });
 
-test("the income tax, a little every week", async ({ page, given, stand, see }) => {
+test("the income tax, a little every week", { tag: "@s89" }, async ({ page, given, stand, see }) => {
   await workAs(page, given, stand.url, "ana", "/tax/income");
   await expect(title(page)).toHaveText("Put $252 aside this week");
   await see("17.7");
@@ -141,7 +154,7 @@ test("the income tax, a little every week", async ({ page, given, stand, see }) 
   await expect(page.getByRole("button", { name: "Change the 30%" })).toBeVisible();
 });
 
-test("one folder for the accountant", async ({ page, given, stand, see }) => {
+test("one folder for the accountant", { tag: "@s90" }, async ({ page, given, stand, see }) => {
   await workAs(page, given, stand.url, "ana", "/tax/year");
   await expect(title(page)).toHaveText("One folder for your accountant");
   await press(page, "Type them: miles and home office");

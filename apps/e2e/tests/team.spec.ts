@@ -14,7 +14,13 @@ const behind = (mail: SentMail): string => {
   return link.replaceAll("&amp;", "&");
 };
 
-test("somebody is invited, joins, may do more, and is out", async ({ page, given, stand, see, seeMail }) => {
+test("somebody is invited, joins, may do more, and is out", { tag: "@s71" }, async ({
+  page,
+  given,
+  stand,
+  see,
+  seeMail,
+}) => {
   await workAs(page, given, stand.url, "ana", "/team");
   await page.getByLabel("Email", { exact: true }).fill("mia@bluedoorroasters.example");
   await press(page, "Send an invite");
@@ -106,7 +112,13 @@ test("an open screen hears a new order", async ({ page, given, stand, small }) =
   if (!small) await expect(seen(page, /Lee P\./)).toBeVisible();
 });
 
-test("somebody asks to come in, and the owner answers", async ({ page, given, stand, see, seeMail }) => {
+test("somebody asks to come in, and the owner answers", { tag: "@s53" }, async ({
+  page,
+  given,
+  stand,
+  see,
+  seeMail,
+}) => {
   await given.ask("asks", { listing: "blue-door", email: "rob@example.com", name: "Rob Lane" });
   const mail = await seeMail("5.54", ANA, "someone_asks");
   await workAs(page, given, stand.url, "ana", "/team");
@@ -122,7 +134,13 @@ test("somebody asks to come in, and the owner answers", async ({ page, given, st
   await expect(page.getByText("You said yes, as staff.")).toBeVisible();
 });
 
-test("the roastery changes hands after two yeses", async ({ page, given, stand, see, seeMail }) => {
+test("the roastery changes hands after two yeses", { tag: "@s71" }, async ({
+  page,
+  given,
+  stand,
+  see,
+  seeMail,
+}) => {
   const lee = "lee@example.com";
   await workAs(page, given, stand.url, "ana", "/team");
   await open(page, "Hand over the roastery");
@@ -179,7 +197,7 @@ test("a shop gives notice, reads every date first, and stays after all", async (
   await expect(page.getByRole("button", { name: "Give notice" })).toBeVisible();
 });
 
-test("in January: is this still right?", async ({ page, given, stand, see, seeMail }) => {
+test("in January: is this still right?", { tag: "@s90" }, async ({ page, given, stand, see, seeMail }) => {
   await given.clock({ to: "2028-01-03T15:01:00Z" });
   const mail = await seeMail("5.80", ANA, "still_right");
   await workAs(page, given, stand.url, "mia", "/check");

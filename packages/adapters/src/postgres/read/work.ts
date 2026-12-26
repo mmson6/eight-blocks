@@ -728,6 +728,11 @@ export function makeWorkPages({ database, clock, secrets }: WorkPageDeps) {
         );
         const undoUntil = r.roasted_at ? new Date(r.roasted_at.getTime() + UNDO_MINUTES * 60_000) : null;
         const later = around.filter((x) => x.roast_on > r.roast_on);
+        const shown = around.filter((x) => x.roast_on >= today || x.id === r.id).slice(0, 8);
+        const bags = await bagsIn(
+          trx,
+          shown.map((x) => x.id),
+        );
         const regular = await asSystem(trx, () => regularBagsIn(trx, r.id));
         const gifts = await asSystem(trx, () => giftBagsIn(trx, r.id));
         const planned = new Set(brief.plan.map((c) => c.id));
@@ -751,17 +756,12 @@ export function makeWorkPages({ database, clock, secrets }: WorkPageDeps) {
             .filter((l) => l.order.fulfillment === "pickup" && l.order.status === "roasted")
             .map((l) => l.order.number),
           toShip: inIt.filter(isToShip).map((l) => l.order.number),
-          days: await Promise.all(
-            around
-              .filter((x) => x.roast_on >= today || x.id === r.id)
-              .slice(0, 8)
-              .map(async (x) => ({
-                id: x.id,
-                on: x.roast_on,
-                status: x.status,
-                bags: await bagsIn(trx, x.id),
-              })),
-          ),
+          days: shown.map((x) => ({
+            id: x.id,
+            on: x.roast_on,
+            status: x.status,
+            bags: bags.get(x.id) ?? 0,
+          })),
           next: later[0]?.roast_on ?? null,
           businesses: await asSystem(trx, () => businessBags(trx, at.shopId, { roastId: r.id })),
           movedBefore: Number(movedBefore.n),
@@ -1029,28 +1029,27 @@ export function makeWorkPages({ database, clock, secrets }: WorkPageDeps) {
             .orderBy("on_date")
             .limit(1)
             .executeTakeFirst();
+          const left = await tx.boxes.postageLeft(mine.map(({ order }) => order.id));
           return {
             collect: collect ? { on: collect.on_date, boxes: collect.boxes } : null,
-            boxes: await Promise.all(
-              mine.map(async ({ order }) => {
-                const box = boxes.find((b) => b.order_id === order.id) ?? null;
-                const { grams, ounces } = boxOf(order.items);
-                const paid = await tx.boxes.postageLeftFor(order.id);
-                return {
-                  order,
-                  grams: box?.grams ?? grams,
-                  ounces: box?.grams ? Math.ceil(box.grams / 28.349523125) : ounces,
-                  cents: paid > 0 ? paid : (boxPrice(order.shop, grams)?.price ?? 0),
-                  paidBy: (paid > 0 ? "customer" : (order.labelOn ?? order.newBag?.on ?? "roastery")) as
-                    | "customer"
-                    | "roastery"
-                    | "platform",
-                  status: (box?.status ?? "none") as "none" | "buying" | "label",
-                  labelUrl: box?.label_url ?? null,
-                  printedAt: box?.created_at ?? null,
-                };
-              }),
-            ),
+            boxes: mine.map(({ order }) => {
+              const box = boxes.find((b) => b.order_id === order.id) ?? null;
+              const { grams, ounces } = boxOf(order.items);
+              const paid = left.get(order.id) ?? 0;
+              return {
+                order,
+                grams: box?.grams ?? grams,
+                ounces: box?.grams ? Math.ceil(box.grams / 28.349523125) : ounces,
+                cents: paid > 0 ? paid : (boxPrice(order.shop, grams)?.price ?? 0),
+                paidBy: (paid > 0 ? "customer" : (order.labelOn ?? order.newBag?.on ?? "roastery")) as
+                  | "customer"
+                  | "roastery"
+                  | "platform",
+                status: (box?.status ?? "none") as "none" | "buying" | "label",
+                labelUrl: box?.label_url ?? null,
+                printedAt: box?.created_at ?? null,
+              };
+            }),
           };
         });
       }),
@@ -1089,18 +1088,19 @@ const isToShip = (l: LineOnPage): boolean =>
     l.order.status === "expired" ||
     (l.order.status === "placed" && l.order.roastId === null));
 
-const bagsIn = (trx: Scoped, roastId: string): Promise<number> =>
+const bagsIn = (trx: Scoped, roastIds: readonly string[]): Promise<ReadonlyMap<string | null, number>> =>
   asSystem(trx, async () => {
-    const r = await trx
+    const rows = await trx
       .selectFrom("order_item as i")
       .innerJoin("orders as o", "o.id", "i.order_id")
-      .select((e) => e.fn.coalesce(e.fn.sum<number>("i.quantity"), e.lit(0)).as("n"))
-      .where("i.roast_id", "=", roastId)
+      .select((e) => ["i.roast_id", e.fn.sum<number>("i.quantity").as("n")])
+      .where("i.roast_id", "in", roastIds.length > 0 ? [...roastIds] : [NOBODY])
       .where("o.is_test", "=", false)
       .where("o.waits_for_address", "=", false)
       .where("o.status", "not in", ["draft", "cancelled", "refunded"])
-      .executeTakeFirstOrThrow();
-    return Number(r.n);
+      .groupBy("i.roast_id")
+      .execute();
+    return new Map(rows.map((r) => [r.roast_id, Number(r.n)]));
   });
 
 /** Gifts that wait for an address. Their place in the roast is kept, and nobody roasts for them yet. */
@@ -1147,6 +1147,26 @@ export async function costOnShop(
     .where("j.kind", "in", [...kinds])
     .executeTakeFirstOrThrow();
   return Number(r.cents);
+}
+
+/** The same for each of them, so a list asks once. */
+export async function costsOnShop(
+  trx: Scoped,
+  orderIds: readonly string[],
+  kinds: readonly string[],
+): Promise<ReadonlyMap<string | null, number>> {
+  if (orderIds.length === 0) return new Map();
+  const rows = await trx
+    .selectFrom("posting as p")
+    .innerJoin("journal_entry as j", "j.id", "p.journal_entry_id")
+    .innerJoin("account as a", "a.id", "p.account_id")
+    .select((e) => ["j.order_id", e.fn.sum<number>("p.amount_cents").as("cents")])
+    .where("j.order_id", "in", [...orderIds])
+    .where("a.code", "=", "roastery_payable")
+    .where("j.kind", "in", [...kinds])
+    .groupBy("j.order_id")
+    .execute();
+  return new Map(rows.map((r) => [r.order_id, Number(r.cents)]));
 }
 
 const firstOf = (name: string | null): string => (name ?? "").trim().split(/\s+/)[0]?.toLowerCase() ?? "";

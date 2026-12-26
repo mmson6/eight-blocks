@@ -1,9 +1,6 @@
-import { addDays, localTime, type RoastRhythm, roastDays } from "@hereabouts/core";
+import { addDays, localTime, type RoastRhythm, roastDays, WEEKS_AHEAD } from "@hereabouts/core";
 import type { Scoped } from "./actor";
 import { loadShops, minutesOf } from "./menu";
-
-/** Customers can order this far ahead. */
-export const WEEKS_AHEAD = 4;
 
 /**
  * Turns "every Tuesday" into real Tuesdays for the next weeks (table `roast`). Asked after every change of a

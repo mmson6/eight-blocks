@@ -198,3 +198,36 @@ A share is rounded, but never over its goal: 94.96% stays 94.96%, because “95%
 | The shop, after it | “A gift from Dana Kim for Min Park. Put the card in the box, and nothing with a price.” |
 | No note was typed | The card says “Coffee for you, Min.” and the name of the giver |
 
+## 16. Numbers that come in by themselves, and do not (18.6, 18.7, 17.9, version 1.2)
+
+| When | The page says | Button |
+| --- | --- | --- |
+| Shopify, Square or the bank have not approved us yet | “We build these after the launch. Until then a file or two minutes on Monday do the same job.” | |
+| The other company does not answer | “Shopify does not answer. Since Thu, Apr 15, 9:00 am. We ask again every hour, and nothing is lost.” | |
+| It does not let us in any more | “Shopify does not let us in any more. Somebody took us out there, or the sign-in has run out. Connect it again, and what is missing comes in.” | Connect again |
+| The bank wants a new sign-in | “Your bank wants you to sign in again. Banks ask for this from time to time. Then what is missing comes in.” | Connect again |
+| Whoever connected it has left the team | “Whoever connected Shopify is not on the team any more. So we do not read there now. Connect it with your own sign-in, and what is missing comes in.” | Connect again |
+| Another source hands in the same place already | “Your website is connected already.” | |
+| The address is no store | “This is no address of a store at Shopify. It ends in myshopify.com.” | |
+| No account was ticked at the bank | “You did not pick an account, so nothing is connected.” | |
+
+## 17. Cafés and offices (group 13, version 1.2)
+
+| When | The page says |
+| --- | --- |
+| A coffee of the last order is gone | “Something is not on the list any more. One coffee of your last order is gone. The rest stands below.” |
+| Nobody brings 5 lb bags there | “No roaster brings 5 lb bags to your address yet.” |
+| An event is too close for this roaster | “Too late for Cedar & Sons. They would have to know by Thu, Apr 22, a week before the roast. Try another roaster.” |
+| An event is more than four weeks away | “That is a while away. Roast days are known four weeks ahead. Ask Cedar & Sons from Fri, May 7 on.” |
+| No roast fits the day | “No roast fits. Blue Door has no roast that is ready before that day. Try another roaster, or a later day.” |
+| They resell, and no certificate is here | “Until then sales tax is added” |
+| The certificate is here and nobody has looked | “Sent. A roaster looks at it before the tax falls away.” |
+| An order ended without words of the roaster | “The roaster did not answer in time.” “There is no roast for it.” “The coffee is sold out.” |
+| A bank transfer is on its way | Business: “Your bank is sending the money. We write to you when it is there, or if it does not get through.” Roaster: “It takes about four workdays.” |
+| They say that they have paid the roaster | Business: “You said that it is paid. Blue Door looks at its bank and says here when it is there.” Roaster: “Look at your bank or your mail. When it is there, press ‘It arrived’.” |
+| An invoice of ours is more than two weeks late | On every page of the business: “Invoice 1042 is more than two weeks late. You can order again as soon as it is paid. By card that is the same minute.” Button: Pay it |
+| An invoice is late | “6 days late. It was due Thu, May 20.” To us: “Two weeks after that day, new orders wait until it is paid.” |
+
+## 18. A roast to stop that nobody has from here (14.3)
+
+The email about a batch that lost too much (5.63) leads to this page with the roast already chosen. If no order from here is from it: “Nobody has this roast from here, so there is no one we could write to. If bags of it left another way, call whoever got them.” Button: Choose another roast. If nothing was roasted for orders at all: “Nothing was roasted for orders from here in the last weeks, so there is nothing to stop.”

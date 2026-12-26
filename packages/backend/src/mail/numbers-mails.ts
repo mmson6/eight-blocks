@@ -371,7 +371,7 @@ const batchLost: WriteMail = async (context, about) => {
         lossBps: lossOf(batch),
         usualBps: range.usualBps,
         logUrl: pageOf(context, at, `/roasts/log?coffee=${coffee.id}`),
-        stopUrl: pageOf(context, at, `/problems/stop?coffee=${coffee.id}&day=${batch.on}`),
+        stopUrl: pageOf(context, at, `/problems/stop?coffee=${coffee.id}&roasted=${batch.on}`),
       }),
     };
   });
@@ -515,7 +515,6 @@ export const numbersMails: Readonly<Record<string, WriteMail>> = {
   order_green: orderGreen,
   tax_date: taxDate,
   cash_low: bankLow,
-  batch_loss: batchLost,
   batch_lost: batchLost,
   look_at_this: lookAtThis,
   you_let_us_look: youLetUsLook,

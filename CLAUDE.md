@@ -10,20 +10,20 @@ Hereabouts is a marketplace for local coffee roasteries. Read these before chang
 - `docs/JOBS_AND_MESSAGES.md`: every timed job, every message with its trigger, alarms, what we keep and for how long, limits against misuse
 - `docs/WHOLESALE.md`: cafés and offices that buy 5 lb bags: accounts, orders, invoices, the certificate
 - `docs/WORDS.md`: what a page says in the cases that are not drawn
-- `docs/API.md`: every server call and the pages that need it
-- `docs/PRINCIPLES.md`: by which principles the code is written, tested and changed, and what stops us (proposed, waiting for the product owner)
-- `docs/ARCHITECTURE.md`: structure, data model, technical flows
+- `docs/API.md`: the pages and app screens that need a server call. The exact list, made from the code: `docs/CALLS.md`
+- `docs/PRINCIPLES.md`: by which principles the code is written, tested and changed, and what stops us
+- `docs/ARCHITECTURE.md`: structure, data model, technical flows. Every table, made from the migrations: `docs/TABLES.md`. Why something is so: `docs/decisions/`
 - `docs/DESIGN.md`: tokens, type, logo, content rules
-- `docs/BUILD_PLAN.md`: what to build next and how to tell it is done
+- `docs/BUILD_PLAN.md`: what is built and what is open. `docs/DEPLOY.md`: how it gets onto the servers. `docs/NEEDS_MIKE.md`: what only the product owner can do
 
 ## Rules
 
-1. **Dependency direction is `apps → adapters → core`.** `packages/core` never imports Fastify, Kysely, Stripe, Next, or any vendor SDK. Reach the outside world through a port.
+1. **Dependency direction is `apps → adapters → core`.** `packages/core` never imports Fastify, Kysely, Stripe, Next, or any vendor SDK. Reach the outside world through a port. The website imports `contracts`, `words`, `ui` and `@hereabouts/core/live`, nothing else.
 2. **No hard-coded rates or amounts.** Fees, discounts, and points come from `fee_plan`, `promo_rule`, and `points_policy`. If a test needs a rate, seed it.
 3. **Money is integer cents.** No floats for money. Round once, at the edge, and say how.
 4. **Every money movement is a ledger entry** whose postings sum to zero, written in the same transaction as the state change.
 5. **Checkout is the payment, order is per roastery.** Never add roastery-specific fields to `checkout`.
-6. **Snapshots are frozen.** Do not recompute a past order's fee, discount or tax from current rules.
+6. **Snapshots are frozen.** Do not recompute a past order's fee, discount or tax from current rules. What the city promised on the day of the order (`orders.city_rules`: hold days, late box, time to report) stays with it, too: read it through `withPromised`.
 7. **Time goes through `Clock`.** No `new Date()` in `core`.
 8. **Side effects go through the outbox.** Do not send email or call a vendor inside a request transaction. The row comes first (`refund` waiting, `shipment` buying), then the call with the row's id as its key, then the answer. What people see meanwhile is in `FLOWS.md`, part 6.
 9. **Schema changes are new migration files.** Never edit a migration that has run on staging.
@@ -39,13 +39,14 @@ Hereabouts is a marketplace for local coffee roasteries. Read these before chang
 18. **Somebody else drinks a gift.** `orders.is_gift` keeps it out of taste, “Running low” and the giver's notes. The street that a friend typed goes to the box and to nobody else: pages for the giver go through `addressForGiver`, names on the lists of a shop through `nameForShop`, and whether a customer is known through `doorOf`.
 19. **No email that sells something without `email_off`.** Ask it before sending, and put the postal address and “Stop these emails” under it.
 20. **A business buys by other rules than a person.** What it pays us comes from `wholesaleRate`, whether tax is on it from `paysNoTax`, when it is due from `dueOn`, which roasts fit from `planOrders`. An order stands on an invoice when it has gone out, never before. Whoever changes something of a business holds the business first (`hold`).
-21. **Nothing names a city.** No Chicago or Illinois constants. Place-bound data hangs off `market`; times use the roastery's time zone.
+21. **What comes in by itself is a guest.** A connected store, register or bank is only read, in the name of whoever connected it, and counts only after the owner has looked once and explained every name (`business/connected.ts`). One place has one source.
+22. **Nothing names a city.** No Chicago or Illinois constants. Place-bound data hangs off `market`; times use the roastery's time zone.
 
 ## Definition of done for a slice
 
-- Use-case tests against fakes, including the unhappy paths
-- Every situation of `docs/FLOWS.md` that the slice touches has its Playwright test, on a computer, an Android phone and an iPhone, and passes in CI. No page, email or route without one
-- OpenAPI regenerated; the generated client compiles
+- Use-case tests over HTTP on a real database (`apps/stage`), with fakes only for the companies outside, including the unhappy paths
+- Every situation of `docs/FLOWS.md` that the slice touches has its Playwright test, on a computer, an Android phone and an iPhone, and passes in CI. No page, email or route without one. The test carries the number of its situation as a tag (`@s13`), and `apps/e2e/src/lists.ts` fails a full run with a gap. A new piece of the kit stands on `/gallery`
+- `pnpm openapi` run: it writes `openapi.json` and `docs/CALLS.md`. After a new migration `pnpm --filter @hereabouts/adapters schema`: the types and `docs/TABLES.md`
 - UI checked with a browser screenshot at 390px and 1280px, and axe has no violations
 - No new lint or type errors
 

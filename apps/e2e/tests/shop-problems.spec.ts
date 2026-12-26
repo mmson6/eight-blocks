@@ -19,7 +19,13 @@ test.beforeEach(async ({ given }) => {
   });
 });
 
-test("a question that only the shop can answer", async ({ page, given, stand, see, seeMail }) => {
+test("a question that only the shop can answer", { tag: "@s73" }, async ({
+  page,
+  given,
+  stand,
+  see,
+  seeMail,
+}) => {
   await seeMail("5.57", "theo@cedarandsons.example", "shop_question");
   await workAs(page, given, stand.url, "theo", "/problems");
   await expect(title(page)).toHaveText("One problem needs you");
@@ -38,7 +44,12 @@ test("a question that only the shop can answer", async ({ page, given, stand, se
   await expect(title(page)).toHaveText("Nothing waits for you");
 });
 
-test("solved for the customer; the shop agrees or disagrees", async ({ page, given, stand, see }) => {
+test("solved for the customer; the shop agrees or disagrees", { tag: ["@s72", "@s74"] }, async ({
+  page,
+  given,
+  stand,
+  see,
+}) => {
   await workAs(page, given, stand.url, "theo", "/problems");
   await page
     .getByRole("link", { name: "Open: A bag was missing, Dana K." })
@@ -58,7 +69,7 @@ test("solved for the customer; the shop agrees or disagrees", async ({ page, giv
   await expect(page.getByText("You disagreed", { exact: true })).toBeVisible();
 });
 
-test("one of their own, and what the pattern says", async ({ page, given, stand, see }) => {
+test("one of their own, and what the pattern says", { tag: "@s76" }, async ({ page, given, stand, see }) => {
   await workAs(page, given, stand.url, "theo", "/problems");
   await press(page, "Add one from your own shop");
   await page.getByLabel("Where").selectOption("website");
@@ -76,7 +87,7 @@ test("one of their own, and what the pattern says", async ({ page, given, stand,
   await see("14.5");
 });
 
-test("a whole roast is stopped", async ({ page, given, stand, see, seeMail }) => {
+test("a whole roast is stopped", { tag: "@s75" }, async ({ page, given, stand, see, seeMail }) => {
   await workAs(page, given, stand.url, "theo", "/problems/stop");
   await expect(title(page)).toHaveText("Stop a batch");
   await expect(page.getByText("2 bags, 2 people")).toBeVisible();

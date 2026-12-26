@@ -27,7 +27,7 @@ async function regular(page: Page, given: Given, url: string, o: { card?: string
   return `/orders/regular/${id}`;
 }
 
-test("send it regularly: the days and the price first, then the first one is paid", async ({
+test("send it regularly: the days and the price first, then the first one is paid", { tag: "@s37" }, async ({
   page,
   given,
   stand,
@@ -109,7 +109,7 @@ test("without an account it asks to sign in first, and goes on where they were",
   await expect(page.getByText(/1 bag for \$21\.00, picked up/)).toBeVisible();
 });
 
-test("the next ones: skip, take it after all, another card, another coffee", async ({
+test("the next ones: skip, take it after all, another card, another coffee", { tag: "@s37" }, async ({
   page,
   given,
   stand,
@@ -155,13 +155,9 @@ test("the next ones: skip, take it after all, another card, another coffee", asy
   await expect(row(page, "Pick it up at Cedar & Sons Coffee")).toBeVisible();
 });
 
-test("the day before: an email with the exact amount, one is skipped from it, and one is charged", async ({
-  page,
-  given,
-  stand,
-  seeMail,
-  see,
-}) => {
+test("the day before: an email with the exact amount, one is skipped from it, and one is charged", {
+  tag: "@s37",
+}, async ({ page, given, stand, seeMail, see }) => {
   const here = await regular(page, given, stand.url);
   await given.clock({ to: DAY_BEFORE });
   const mail = await seeMail("5.50", DANA, "regular_soon");
@@ -185,13 +181,9 @@ test("the day before: an email with the exact amount, one is skipped from it, an
   expect(receipts).toHaveLength(2);
 });
 
-test("a card that does not work: another one in time, and the coffee keeps its place", async ({
-  page,
-  given,
-  stand,
-  see,
-  seeMail,
-}) => {
+test("a card that does not work: another one in time, and the coffee keeps its place", {
+  tag: "@s37",
+}, async ({ page, given, stand, see, seeMail }) => {
   const here = await regular(page, given, stand.url, { card: FAILS_LATER });
   await given.clock({ to: DAY_BEFORE });
   const mail = await seeMail("5.51", DANA, "regular_no_card");
@@ -221,7 +213,12 @@ test("a card that does not work: another one in time, and the coffee keeps its p
   await expect(row(page, "Fri, Apr 30")).toContainText("Change until");
 });
 
-test("pause it, turn it on again, and stop it with one more tap", async ({ page, given, stand, see }) => {
+test("pause it, turn it on again, and stop it with one more tap", { tag: "@s37" }, async ({
+  page,
+  given,
+  stand,
+  see,
+}) => {
   await page.goto(await regular(page, given, stand.url));
   await press(page, "Pause it");
   const pause = page.getByRole("dialog", { name: "Pause it" });

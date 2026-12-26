@@ -11,7 +11,14 @@ const at10 = (day: string) => `${day}T15:05:00Z`;
 const BEN = "ben@halsted-street.example";
 const LISTING = "halsted-street-coffee";
 
-test("the last day to order from a roaster they follow", async ({ page, given, stand, seeMail }) => {
+test("the last day to order from a roaster they follow", { tag: "@s33" }, async ({
+  page,
+  given,
+  stand,
+  seeMail,
+}) => {
+  const rwanda = { table: "product", where: { slug: "rwanda-nyamasheke" } };
+  await given.ask("change", { ...rwanda, set: { on_sale_until: "2027-04-22" } });
   await given.signedIn(page.context(), stand.url, { email: DANA, name: "Dana Kim" });
   await page.goto("/chicago/roasters/blue-door");
   await press(page, /^Follow/);
@@ -19,6 +26,7 @@ test("the last day to order from a roaster they follow", async ({ page, given, s
   await given.clock({ to: at8("2027-04-19") });
   const mail = await seeMail("5.10", DANA, "roast_day");
   expect(mail.subject).toBe("Blue Door roasts tomorrow. Order by 6:00 pm today");
+  expect(mail.text).toContain("It is the last roast of Rwanda Nyamasheke.");
   await everyLinkLeads(page, mail);
   await openLink(page, mail, "Order for tomorrow");
   await expect(title(page)).toHaveText("Blue Door Roasters");
@@ -26,7 +34,7 @@ test("the last day to order from a roaster they follow", async ({ page, given, s
   await expect(page.getByRole("button", { name: /^Stop/ }).first()).toBeVisible();
 });
 
-test("a coffee is back that somebody waited for", async ({ page, given, seeMail }) => {
+test("a coffee is back that somebody waited for", { tag: "@s33" }, async ({ page, given, seeMail }) => {
   const guji = { table: "product", where: { slug: "ethiopia-guji-hambela" } };
   await given.ask("change", { ...guji, set: { sale_state: "sold_out" } });
   await page.goto("/chicago/coffee/blue-door/ethiopia-guji-hambela");
@@ -43,7 +51,7 @@ test("a coffee is back that somebody waited for", async ({ page, given, seeMail 
   await expect(page.getByRole("button", { name: /^Add to bag/ })).toBeVisible();
 });
 
-test("a week later: would you buy it again?", async ({ page, given, stand, seeMail }) => {
+test("a week later: would you buy it again?", { tag: "@s32" }, async ({ page, given, stand, seeMail }) => {
   await given.signedIn(page.context(), stand.url, { email: DANA, name: "Dana Kim" });
   const { number } = await given.order({ lines: [{ coffee: GUJI }] });
   await given.until(number, "handed_over");
@@ -57,7 +65,7 @@ test("a week later: would you buy it again?", async ({ page, given, stand, seeMa
   await expect(page.getByRole("button", { name: "Yes" })).toHaveAttribute("aria-pressed", "true");
 });
 
-test("a week after a problem: was it all right?", async ({ page, given, seeMail }) => {
+test("a week after a problem: was it all right?", { tag: "@s25" }, async ({ page, given, seeMail }) => {
   const { number } = await given.order({ lines: [{ coffee: GUJI }] });
   await given.until(number, "handed_over");
   await given.ask("report", { number, kind: "missing_bag", wants: "refund" });
@@ -74,7 +82,12 @@ test("a week after a problem: was it all right?", async ({ page, given, seeMail 
   await expect(page.getByText("The money has not come yet.")).toBeVisible();
 });
 
-test("shops: one email for each order, or one a day", async ({ page, given, stand, seeMail }) => {
+test("shops: one email for each order, or one a day", { tag: "@s65" }, async ({
+  page,
+  given,
+  stand,
+  seeMail,
+}) => {
   await given.order({ lines: [{ coffee: GUJI }] });
   const each = await seeMail("5.12", ANA, "shop_new_order");
   await workAs(page, given, stand.url, "ana");
@@ -90,7 +103,7 @@ test("shops: one email for each order, or one a day", async ({ page, given, stan
   await expect(page).toHaveURL(new RegExp(`${DOOR}$`));
 });
 
-test("the evening before a roast, and a roast that nobody confirmed", async ({
+test("the evening before a roast, and a roast that nobody confirmed", { tag: ["@s65", "@s67"] }, async ({
   page,
   given,
   stand,
@@ -109,7 +122,7 @@ test("the evening before a roast, and a roast that nobody confirmed", async ({
   await everyLinkLeads(page, asked);
 });
 
-test("a license that runs out, and what happens without a new one", async ({
+test("a license that runs out, and what happens without a new one", { tag: "@s52" }, async ({
   page,
   given,
   stand,
@@ -141,7 +154,7 @@ test("the time as an early partner ends", async ({ page, given, stand, seeMail }
   await everyLinkLeads(page, mail);
 });
 
-test("the yearly form", async ({ page, given, stand, seeMail }) => {
+test("the yearly form", { tag: ["@s70", "@s90"] }, async ({ page, given, stand, seeMail }) => {
   for (const who of ["a", "b", "c", "d"]) {
     await given.order({ email: `${who}@example.com`, lines: [{ coffee: GUJI, size: "2 lb", quantity: 5 }] });
   }
@@ -153,7 +166,7 @@ test("the yearly form", async ({ page, given, stand, seeMail }) => {
   await expect(title(page)).toContainText("2027");
 });
 
-test("a customer went to the bank", async ({ page, given, stand, seeMail }) => {
+test("a customer went to the bank", { tag: "@s98" }, async ({ page, given, stand, seeMail }) => {
   const { number } = await given.order({ lines: [{ coffee: GUJI }] });
   await given.until(number, "handed_over");
   await given.ask("dispute", { number });
@@ -165,7 +178,7 @@ test("a customer went to the bank", async ({ page, given, stand, seeMail }) => {
   await expect(page.getByText(number).first()).toBeVisible();
 });
 
-test("a set-up that stopped halfway", async ({ page, given, stand, seeMail }) => {
+test("a set-up that stopped halfway", { tag: "@s49" }, async ({ page, given, stand, seeMail }) => {
   await given.ask("asks", { listing: LISTING, email: BEN, name: "Ben Cole", says: "owner" });
   await given.ask("claim", { listing: LISTING });
   await given.signedIn(page.context(), stand.url, { email: BEN, name: "Ben Cole" });
@@ -182,7 +195,11 @@ test("a set-up that stopped halfway", async ({ page, given, stand, seeMail }) =>
   await expect(title(page)).toBeVisible();
 });
 
-test("a listed roastery hears how many looked, until it says stop", async ({ page, given, seeMail }) => {
+test("a listed roastery hears how many looked, until it says stop", { tag: "@s47" }, async ({
+  page,
+  given,
+  seeMail,
+}) => {
   await page.goto(`/chicago/roasters/${LISTING}`);
   await expect(title(page)).toHaveText("Halsted Street Coffee");
   await expect
@@ -198,7 +215,7 @@ test("a listed roastery hears how many looked, until it says stop", async ({ pag
   await expect(page.getByRole("radio", { name: /want the page removed/ })).toBeChecked();
 });
 
-test("the accountant is invited to the books", async ({ page, given, stand, seeMail }) => {
+test("the accountant is invited to the books", { tag: "@s71" }, async ({ page, given, stand, seeMail }) => {
   await workAs(page, given, stand.url, "theo");
   await page.goto(`${CEDAR}/team`);
   await page.getByLabel("Email", { exact: true }).fill("nina@numbers.example");

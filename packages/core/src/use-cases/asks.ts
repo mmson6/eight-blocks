@@ -170,21 +170,19 @@ export interface StopState {
 const OTHERS: readonly StopTopic[] = ["roast_days", "new_coffee", "openings", "one_question"];
 
 export function makeStops({ unit, clock, secrets }: AskDeps) {
-  const state = async (tx: Tx, link: StopLink): Promise<StopState> => ({
-    topic: link.topic,
-    shop: link.roasteryId ? await tx.asks.shopName(link.roasteryId) : null,
-    email: link.shownAs,
-    stopped: await tx.asks.isStopped(link),
-    others: await Promise.all(
-      OTHERS.filter((t) => t !== link.topic).map(async (topic) => ({
-        topic,
-        on: !(await tx.asks.isStopped({ ...link, topic, roasteryId: null })),
-      })),
-    ),
-  });
+  const state = async (tx: Tx, link: StopLink): Promise<StopState> => {
+    const others: { topic: StopTopic; on: boolean }[] = [];
+    for (const topic of OTHERS.filter((t) => t !== link.topic))
+      others.push({ topic, on: !(await tx.asks.isStopped({ ...link, topic, roasteryId: null })) });
+    return {
+      topic: link.topic,
+      shop: link.roasteryId ? await tx.asks.shopName(link.roasteryId) : null,
+      email: link.shownAs,
+      stopped: await tx.asks.isStopped(link),
+      others,
+    };
+  };
   return {
-    look: (token: string): Promise<StopState> =>
-      unit.look(VISITOR, (tx) => state(tx, readStop(secrets, token))),
     stop: (
       token: string,
       o: { readonly all: boolean; readonly topic: StopTopic | null },

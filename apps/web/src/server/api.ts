@@ -38,6 +38,7 @@ async function askNow<const E extends EndpointSpec>(spec: E, input: InputOf<E>):
       // The key says that this is the website, so the API believes it whose call this is.
       ...(process.env.WEB_KEY ? { "x-web-key": process.env.WEB_KEY } : {}),
       ...(cookie ? { cookie } : {}),
+      "x-request-id": from.get("x-request-id") ?? "",
       "user-agent": from.get("user-agent") ?? "",
       "x-forwarded-for": from.get("x-forwarded-for") ?? "",
       "x-forwarded-proto": from.get("x-forwarded-proto") ?? "http",

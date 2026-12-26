@@ -52,7 +52,7 @@ Money that leaves the bank is not always a cost of that week. Each kind of cost 
 - **Coffee nobody paid for** (`coffee_not_sold`, 18.8). Tastings, gifts, a burnt batch, bags that got too old. The beans cost money too, so they have their own line.
 - **Drinks and food** (`numbers_setting.drinks_cost_bps`, 18.12). One number a week, less what milk, cups and pastries take of each dollar. Without this line a café's rent would sit on its bags alone.
 - **What a sale costs at their own places** (`place_rate`, 18.6). Asked once: card fee at the register and on the website, the box, the postage when they ship for free. We start with the usual rates: [Square](https://squareup.com/us/en/payments/our-fees) 2.6% + 15¢ in person, [Shopify](https://www.shopify.com/pricing) 2.9% + 30¢ online (both read on 2026-12-23).
-- **One typed number** (`estimateFromTotal`). A total says how many dollars came in, not which coffee went out. Beans and bags then follow the shares of the places we know, and every page says “about”. Days, hours and single coffees are never estimated: those charts need the file and are left out without it.
+- **One typed number** (`openBook`). A total says how many dollars came in, not which coffee went out. Beans and bags then follow what was usual at that place in the last eight weeks, or else what the places we know sell, and every page says “about”. Days, hours and single coffees are never estimated: those charts need the file and are left out without it.
 - **What a price change does** (`priceChange`). Not “will they stay?”, which nobody knows, but “how many can leave before it was a mistake?”.
 - **How much to roast** (`forecast`). Average of the last 8 weeks, recent weeks weigh more, × the season from last year (counted half, because one year can be luck) + what the owner adds by hand. Weeks with days off, and weeks that are not complete, are left out. It tests itself on the last 8 weeks and says how far it was off, and shows a range that holds in 8 of 10 weeks. No forecast under 4 complete weeks.
 - **When to order green** (`greenPlan`). Use a week from the forecast → the day it runs out → minus the importer's days → minus 7 spare days. States: fine, soon, now, late.
@@ -65,6 +65,25 @@ Money that leaves the bank is not always a cost of that week. Each kind of cost 
 - **What Hereabouts brings** (9.3). What was sold here, what we took, and what it left. New people × what an average customer of this shop spent in twelve months (15.7) is what they may bring in a year, shown from five new people on and always with “if they buy as often as your other customers”.
 - **Put aside** (`putAside`). A part of what was kept, set by the owner or the accountant. Never less than zero.
 - **Sales tax.** See section 6.
+
+### What we take until somebody says better
+
+Every one of these is said on the page as a guess, and gone as soon as there is a real number. **(proposed)** as a whole: an accountant should read the list once.
+
+| What | We take | Until |
+| --- | --- | --- |
+| A bag with its label | 70¢ up to 600 g, $1.00 up to 1.5 kg, $1.20 above | They type their own (18.2) |
+| Bags in one payment | 1.3 | A file says it |
+| A pound for a café | Half of what the counter takes | They type their price for a pound (18.6) |
+| A bag for a café | 5 lb | – |
+| Weight lost in the roaster | 12%, 15% or 20%, by the roast | They type it, or weigh six batches. A typed number stays, also when the scale says something else: the page shows both |
+| How exact “kept” is (`howExact`) | Beans can be off by 2 points of loss, what a typed place sold by 10%, the shop by 5% as long as no bill is in. Rounded up to steps of 5%, never under 5% | The guess is gone |
+| When cafés pay | 14 days after the bags. Orders of cafés that order here have bills, so their days are known | – |
+| When their own sales are in the bank | What the weekend took on Monday, the rest on Thursday. Our payout on Friday | They connect the bank |
+| When a regular cost is due that was typed at the start (18.3) | By the month on the first of the next one, by the week on the next Friday, by the year twelve months from now on the first (`firstDue`) | They say the day on 17.4 |
+| How much one order of green covers | 6 weeks and the 7 spare days. Lots of one importer whose last days lie within 3 days go out in one order | They type another amount |
+
+A place without a number is missing until somebody says it. After four weeks without a sale we stop to ask for it.
 
 Shown dollars always add up: `dollarsThatAddUp` rounds a list so that its parts give the total on the page. A part that also stands alone somewhere else, like the $1,100 a week for the shop, keeps its own rounding (`asIs`).
 
@@ -127,6 +146,18 @@ An owner or manager connects Shopify, Square or a bank on 18.6. They say yes on 
 | January | The folder for the accountant | 17.8, 5.65 |
 
 At most one email a week that is not urgent. Everything that can wait, waits for Monday.
+
+**How it behaves**
+
+- The Monday job runs on Monday from 7:00 am on and all of Tuesday, so an hour in which we were down skips no review.
+- A typed number is asked about once when it is twice the average of the last four weeks or more, or half of it or less, and that average is $50 or more (`looksLikeASlip`).
+- A regular cost that changes from a day on ends the old row the day before. So last year keeps its rent.
+- A payment for a loan becomes two: the interest is a cost, the rest is not.
+- “I filed it” writes down the payment and keeps the sheet as it was filed. A sale that comes in later changes the next one.
+- “Pay when it arrives” is suggested for an order of green only if it lifts the lowest day by $200 or more.
+- “Let us look” ends at 9:00 pm in the time of the shop. With less than an hour left until then it is 24 hours. One of us sees the same pages as the owner, not “Download everything”, and each page we open stands in our log once a day.
+- Staff with the switch for the review read the review as it was written on Monday, not the live numbers. Staff who count green do not see how many pounds the books expect.
+- A regular is quiet when twice the usual time is over and they were never away so long before. After 60 more days they leave the list: then they have gone, and a message is late **(proposed)**.
 
 ### The three things of the week
 

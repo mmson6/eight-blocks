@@ -1,9 +1,15 @@
 import { type NextRequest, NextResponse } from "next/server";
+import { contentPolicy } from "./src/content-policy";
 import { CITY_HEADER } from "./src/place/cookie";
 import { isPrivate } from "./src/private-paths";
 
 const API = process.env.API_URL ?? "http://127.0.0.1:4000";
 const FOR_THE_API = /^\/(v1|files|test)\//;
+/**
+ * "Unsubscribe" in a mail program. It sends a POST to this address by itself. A program that opens it as a page instead finds the
+ * page (RFC 8058).
+ */
+const STOP = /^\/v1\/shop\/stop\/([^/]+)$/;
 
 /**
  * The browser knows one address only: the website passes calls to the API on. So the cookies stay ours, and no page of
@@ -15,10 +21,23 @@ const FOR_THE_API = /^\/(v1|files|test)\//;
  */
 export function proxy(request: NextRequest) {
   const { pathname, search } = request.nextUrl;
+  // One word for everything that comes of this request, down to the email (packages/adapters/src/trace.ts).
+  const word = crypto.randomUUID();
+  const stop = request.method === "GET" ? STOP.exec(pathname) : null;
+  if (stop) {
+    const page = request.nextUrl.clone();
+    page.pathname = `/stop/${stop[1]}`;
+    return NextResponse.redirect(page);
+  }
   if (!FOR_THE_API.test(pathname)) {
     const inside = new Headers(request.headers);
     inside.set(CITY_HEADER, pathname.split("/")[1] ?? "");
+    // Next reads the word in the request and writes it on every script of the page.
+    const policy = contentPolicy(btoa(crypto.randomUUID()), process.env.NODE_ENV === "development");
+    inside.set("content-security-policy", policy);
+    inside.set("x-request-id", word);
     const answer = NextResponse.next({ request: { headers: inside } });
+    answer.headers.set("content-security-policy", policy);
     if (process.env.PUBLIC_SITE !== "yes" || isPrivate(pathname)) {
       answer.headers.set("x-robots-tag", "noindex, nofollow");
     }
@@ -26,6 +45,7 @@ export function proxy(request: NextRequest) {
   }
   const headers = new Headers(request.headers);
   headers.delete("x-web-key");
+  headers.set("x-request-id", word);
   if (process.env.WEB_KEY) headers.set("x-web-key", process.env.WEB_KEY);
   return NextResponse.rewrite(new URL(`${pathname}${search}`, API), { request: { headers } });
 }

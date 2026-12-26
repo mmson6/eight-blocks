@@ -1,7 +1,17 @@
 import { sql } from "kysely";
 import type { Scoped } from "./actor";
 
-type Role = "hb_app" | "hb_system" | "hb_numbers";
+export type Role = "hb_app" | "hb_system" | "hb_numbers";
+
+interface Speaking {
+  role: Role;
+  /** Nothing can change in it, so what was read once is still true. */
+  readonly onlyLooks: boolean;
+}
+/** As whom each open transaction speaks right now. `withActor` and `withLook` write it down when it begins. */
+const speaksAs = new WeakMap<Scoped, Speaking>();
+export const nowSpeaksAs = (trx: Scoped, at: Speaking): void => void speaksAs.set(trx, at);
+export const speaking = (trx: Scoped): Readonly<Speaking> | undefined => speaksAs.get(trx);
 
 /**
  * Some rows only our own trusted code may write: the books, the outbox, amounts. A use case that runs for a
@@ -9,12 +19,23 @@ type Role = "hb_app" | "hb_system" | "hb_numbers";
  * written with this, in the same transaction. The person stays known (`app.user_id`).
  */
 export async function asSystem<T>(trx: Scoped, work: () => Promise<T>): Promise<T> {
-  const { rows } = await sql<{ role: Role }>`
-    select current_user::text as role, set_config('role', 'hb_system', true)`.execute(trx);
-  const before = rows[0]?.role ?? "hb_app";
+  const at = speaksAs.get(trx);
+  if (!at) throw new Error("This transaction was not begun by withActor or withLook");
+  const before = at.role;
   if (before === "hb_system") return work();
-  const result = await work();
-  // After an error the transaction is over anyway, so only a good end needs the way back.
-  await sql`select set_config('role', ${before}, true)`.execute(trx);
-  return result;
+  const speak = async (role: Role) => {
+    await sql`select set_config('role', ${role}, true)`.execute(trx);
+    at.role = role;
+  };
+  await speak("hb_system");
+  try {
+    const result = await work();
+    await speak(before);
+    return result;
+  } catch (error) {
+    // A use case can catch a no of ours and go on, and then it is that person again. If the database said no, the transaction is
+    // over, and so is this.
+    await speak(before).catch(() => undefined);
+    throw error;
+  }
 }

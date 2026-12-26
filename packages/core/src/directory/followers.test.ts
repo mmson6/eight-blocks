@@ -46,6 +46,10 @@ describe("roastToTell", () => {
   it("waits for the day with a coffee they have bought", () => {
     expect(hears(5, daily, ["guji"])).toEqual(["2027-04-21", "2027-04-28"]);
   });
+  it("waits for the last roast of a coffee, which nobody can order after that", () => {
+    const friday = daily.map((r) => (r.id === "2027-04-23" ? { ...r, isLastOfOne: true } : r));
+    expect(hears(5, friday, ["guji"])).toEqual(["2027-04-23", "2027-04-30"]);
+  });
   it("does not say it again before a week has passed", () => {
     expect(hears(5, daily, [], "2027-04-19", 5, "2027-04-15")).toEqual(["2027-04-22"]);
   });

@@ -8,7 +8,12 @@ const PHOTO = path.resolve(import.meta.dirname, "../../web/public/pictures/cup.j
 const GUJI_PAGE = "/chicago/coffee/blue-door/ethiopia-guji-hambela";
 const coffee = (name: string) => new RegExp(`^(Edit|Sold out\\?) ${name}`);
 
-test("a new price and a new word are on the page at once", async ({ page, given, stand, see }) => {
+test("a new price and a new word are on the page at once", { tag: ["@s59", "@s60"] }, async ({
+  page,
+  given,
+  stand,
+  see,
+}) => {
   await given.ask("costs");
   await workAs(page, given, stand.url, "ana", "/coffees");
   await expect(title(page)).toHaveText("Coffees");
@@ -33,7 +38,7 @@ test("a new price and a new word are on the page at once", async ({ page, given,
   await expect(page.getByText(/apricot/).first()).toBeVisible();
 });
 
-test("a photo is cut to the shape of the page, and a recipe gets its steps", async ({
+test("a photo is cut to the shape of the page, and a recipe gets its steps", { tag: "@s59" }, async ({
   page,
   given,
   stand,
@@ -79,7 +84,7 @@ test("a photo is cut to the shape of the page, and a recipe gets its steps", asy
   await expect(page.getByText("Press slowly")).toBeVisible();
 });
 
-test("sold out by anybody of the team, and away for good by the owner", async ({
+test("sold out by anybody of the team, and away for good by the owner", { tag: ["@s61", "@s62"] }, async ({
   page,
   given,
   stand,
@@ -110,7 +115,7 @@ test("sold out by anybody of the team, and away for good by the owner", async ({
   await expect(page.getByRole("button", { name: "Archive" })).toBeVisible();
 });
 
-test("a new coffee from a photo of its bag", async ({ page, given, stand, see }) => {
+test("a new coffee from a photo of its bag", { tag: "@s59" }, async ({ page, given, stand, see }) => {
   await given.ask("label");
   await workAs(page, given, stand.url, "ana", "/coffees/new");
   await expect(page.getByRole("heading", { name: "Four things are enough" })).toBeVisible();
@@ -126,7 +131,7 @@ test("a new coffee from a photo of its bag", async ({ page, given, stand, see })
   await expect(page.getByRole("link", { name: /Peru La Coipa/ }).first()).toBeVisible();
 });
 
-test("one dollar more for three coffees, and bags that are left over", async ({
+test("one dollar more for three coffees, and bags that are left over", { tag: ["@s60", "@s62"] }, async ({
   page,
   given,
   stand,
@@ -168,7 +173,12 @@ test("one dollar more for three coffees, and bags that are left over", async ({
   await expect(page.getByText(/Roasted Tue, Apr 13/i).first()).toBeVisible();
 });
 
-test("a set of three, and the mug next to the coffee", async ({ page, given, stand, see }) => {
+test("a set of three, and the mug next to the coffee", { tag: "@s63" }, async ({
+  page,
+  given,
+  stand,
+  see,
+}) => {
   await workAs(page, given, stand.url, "ana", "/coffees/sets");
   await page.getByLabel("Name").fill("The Tuesday Three");
   const add = page.getByLabel("Add a coffee");

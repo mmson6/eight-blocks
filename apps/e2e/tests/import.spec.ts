@@ -16,7 +16,13 @@ const STORE = [
   { name: "Blue Door Mug", kind: "Merch", sizes: { "Default Title": "16.00" } },
 ];
 
-test("the store on the web, looked at every night", async ({ page, given, stand, see, seeMail }) => {
+test("the store on the web, looked at every night", { tag: "@s57" }, async ({
+  page,
+  given,
+  stand,
+  see,
+  seeMail,
+}) => {
   await given.ask("store", { products: STORE });
   await workAs(page, given, stand.url, "ana", "/coffees/import");
   await see("8.4");
@@ -47,7 +53,12 @@ test("the store on the web, looked at every night", async ({ page, given, stand,
   await expect(page.getByText("Nothing is different. We look again tonight.")).toBeVisible();
 });
 
-test("a spreadsheet, and a file whose columns we do not know", async ({ page, given, stand, see }) => {
+test("a spreadsheet, and a file whose columns we do not know", { tag: "@s58" }, async ({
+  page,
+  given,
+  stand,
+  see,
+}) => {
   await workAs(page, given, stand.url, "ana", "/coffees/import/file");
   await see("8.23");
   await page.locator('input[type="file"]').setInputFiles({

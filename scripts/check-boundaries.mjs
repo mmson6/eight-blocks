@@ -1,4 +1,4 @@
-// Enforces CLAUDE.md rules 1, 7 and 18 mechanically:
+// Enforces CLAUDE.md rules 1, 7 and 22 mechanically:
 //   apps → adapters → core. Core imports no framework, vendor SDK, or other workspace package,
 //   and never reads the machine clock. No code names a city: what belongs to a place hangs off `market`.
 //   Inside core every folder is a module with a wall: it knows only itself and `shared`. What joins modules is a use case.
@@ -49,6 +49,15 @@ const ONLY_IN = { awilix: "packages/backend/src/container.ts" };
 /** What may be used all the same: sums without a server, for a page that answers while somebody types. */
 const ALLOWED_IMPORTS = { "apps/web": ["@hereabouts/core/live"] };
 
+/**
+ * A transaction is one line to the database: what is asked at once waits in it all the same. And `asSystem` speaks for everything
+ * that waits, so a question of a customer could be answered as if one of us had asked.
+ */
+const ONE_AFTER_THE_OTHER = {
+  pattern: /\bPromise\.all\(/,
+  why: "asks several things at once in one transaction; ask once for all rows, or one after the other",
+};
+
 /** package folder → source patterns that must not appear outside tests. */
 const FORBIDDEN_CODE = {
   "packages/core": [
@@ -56,6 +65,8 @@ const FORBIDDEN_CODE = {
     { pattern: /\bDate\.now\(/, why: "reads the clock; take a Clock instead (rule 7)" },
     { pattern: /\bprocess\.env\b/, why: "core does not read the environment" },
   ],
+  "packages/core/src/use-cases": [ONE_AFTER_THE_OTHER],
+  "packages/adapters/src/postgres": [ONE_AFTER_THE_OTHER],
 };
 
 /** A name of our first city or state in code. Comments may name one, so they are taken out first. */
@@ -148,7 +159,7 @@ for (const folder of CITY_IN) {
     const isTestCode = /\.test\.tsx?$/.test(rel) || /\/(testing|test|demo)\//.test(rel);
     if (isTestCode || CITY_ALLOWED.includes(rel)) continue;
     const found = CITY.exec(withoutComments(readFileSync(file, "utf8")));
-    if (found) problems.push(`${rel}: names "${found[0]}"; take it from the market (rule 18)`);
+    if (found) problems.push(`${rel}: names "${found[0]}"; take it from the market (rule 22)`);
   }
 }
 

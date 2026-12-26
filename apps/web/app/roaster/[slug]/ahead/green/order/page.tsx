@@ -15,6 +15,7 @@ import {
 } from "@hereabouts/ui";
 import * as w from "@hereabouts/words";
 import type { Metadata } from "next";
+import { redirect } from "next/navigation";
 import { ShopPage } from "../../../../../../src/frames/shop";
 import { BagsOfOrder, IOrderedIt, OrderMail } from "../../../../../../src/numbers/order-green";
 import { paths } from "../../../../../../src/paths";
@@ -66,6 +67,7 @@ export default async function Page({
   const { lot, supplier, bags } = await searchParams;
   const work = await workFor(slug, "ahead/green/order");
   only(seesMoney(work));
+  if (!lot && !supplier) redirect(paths.shop(slug, "ahead/green"));
   const query = { ...(lot ? { lot } : {}), ...(supplier ? { supplier } : {}), ...(bags ? { bags } : {}) };
   const p = await askForPage(
     getGreenOrder,

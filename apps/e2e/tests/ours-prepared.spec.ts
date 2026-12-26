@@ -20,7 +20,12 @@ const behind = (mail: SentMail): string => {
 };
 const line = (page: Page, name: string) => page.getByRole("listitem").filter({ hasText: name });
 
-test("one of us types a shop in at the counter, with a phone", async ({ page, given, stand, see }) => {
+test("one of us types a shop in at the counter, with a phone", { tag: "@s94" }, async ({
+  page,
+  given,
+  stand,
+  see,
+}) => {
   await workAsUs(page, given, stand.url, `/listings/${KEDZIE}`);
   await press(page, "Prepare their shop");
   await page.getByRole("dialog").getByLabel("When were you there?").fill("2027-04-14");
@@ -79,7 +84,13 @@ test("one of us types a shop in at the counter, with a phone", async ({ page, gi
   await expect(page).toHaveURL(/\/signin/);
 });
 
-test("the owner looks at each line, changes one, and signs", async ({ page, given, stand, see, seeMail }) => {
+test("the owner looks at each line, changes one, and signs", { tag: "@s48" }, async ({
+  page,
+  given,
+  stand,
+  see,
+  seeMail,
+}) => {
   await given.ask("typedIn", { listing: KEDZIE });
   await workAsUs(page, given, stand.url, `/roasteries/${KEDZIE}/prepare`, "jamie");
   await page.getByLabel("Who is it for?").fill("Kim");
@@ -131,7 +142,7 @@ test("the owner looks at each line, changes one, and signs", async ({ page, give
   await expect(page.getByText("They want to open Mon, Apr 19.")).toBeVisible();
 });
 
-test("somebody with an account signs in first, and keeps only the page", async ({
+test("somebody with an account signs in first, and keeps only the page", { tag: "@s48" }, async ({
   page,
   given,
   stand,
@@ -161,7 +172,11 @@ test("somebody with an account signs in first, and keeps only the page", async (
   await expect(page).toHaveURL(new RegExp(`/roaster/${KEDZIE}$`));
 });
 
-test("they do not want it, and it is gone the same minute", async ({ page, given, stand }) => {
+test("they do not want it, and it is gone the same minute", { tag: "@s48" }, async ({
+  page,
+  given,
+  stand,
+}) => {
   await given.ask("typedIn", { listing: KEDZIE, to: KIM });
   const button = behind(await given.mail(KIM, "shop_is_prepared"));
   await page.goto(`${button}?no=1`);
@@ -176,4 +191,20 @@ test("they do not want it, and it is gone the same minute", async ({ page, given
   await workAsUs(page, given, stand.url, `/listings/${KEDZIE}`);
   await expect(page.getByText(/They did not want the shop that we had typed in/)).toBeVisible();
   await expect(page.getByRole("button", { name: "Prepare their shop" })).toBeVisible();
+});
+
+test("somebody began, and does not want it after all", { tag: "@s48" }, async ({ page, given }) => {
+  await given.ask("typedIn", { listing: KEDZIE, to: KIM });
+  await page.goto(behind(await given.mail(KIM, "shop_is_prepared")));
+  await press(page, "It is right: Your page");
+  await expect(line(page, "Your page").getByText("Right", { exact: true })).toBeVisible();
+  // Another day they are signed in, and come without the button.
+  await page.goto(`/roaster/${KEDZIE}/prepared`);
+  await press(page, "I do not want it");
+  await page.getByRole("dialog").getByRole("button", { name: "Delete it" }).click();
+  await expect(page.getByRole("dialog").getByText("It is deleted")).toBeVisible();
+  await page.goto(`/roaster/${KEDZIE}`);
+  await expect(title(page)).toHaveText("There is no page here.");
+  await page.goto(PAGE);
+  await expect(page.getByText("Not on Hereabouts yet")).toBeVisible();
 });

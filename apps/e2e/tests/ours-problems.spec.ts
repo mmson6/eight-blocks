@@ -12,12 +12,9 @@ const pickedUp = async (given: Given, coffee: string, quantity = 1, who = rae) =
   return number;
 };
 
-test("one of us decides what the rule left to a person, and a no needs a reason", async ({
-  page,
-  given,
-  stand,
-  see,
-}) => {
+test("one of us decides what the rule left to a person, and a no needs a reason", {
+  tag: ["@s93", "@s96"],
+}, async ({ page, given, stand, see }) => {
   const number = await pickedUp(given, PINK, 2);
   await given.ask("report", {
     number,
@@ -59,7 +56,13 @@ test("one of us decides what the rule left to a person, and a no needs a reason"
   ).toBeVisible();
 });
 
-test("a shop that disagrees and is right gets its money back", async ({ page, given, stand, see }) => {
+test("a shop that disagrees and is right gets its money back", { tag: "@s74" }, async ({
+  page,
+  given,
+  stand,
+  see,
+  seeMail,
+}) => {
   const number = await pickedUp(given, GUJI);
   await given.ask("report", { number, kind: "missing_bag", wants: "refund" });
   await workAs(page, given, stand.url, "ana", "/problems");
@@ -85,12 +88,12 @@ test("a shop that disagrees and is right gets its money back", async ({ page, gi
   await press(page, "Send and close");
   await expect(page.getByText("The roastery was right")).toBeVisible();
   await expect(page.getByText(/\$\d+\.\d\d went back to it\./)).toBeVisible();
-  const mail = await given.mail("ana@bluedoorroasters.example", "both_sides_read");
+  const mail = await seeMail("5.82", "ana@bluedoorroasters.example", "both_sides_read");
   expect(mail.subject).toBe(`You were right about ${number}`);
   expect(mail.text).toContain("Rae keeps the money either way.");
 });
 
-test("a bank gets one answer, and a lost case goes to whoever was at fault", async ({
+test("a bank gets one answer, and a lost case goes to whoever was at fault", { tag: "@s98" }, async ({
   page,
   given,
   stand,
@@ -135,7 +138,7 @@ test("a bank gets one answer, and a lost case goes to whoever was at fault", asy
   await expect(page.getByRole("button", { name: "Accept the loss" })).toBeHidden();
 });
 
-test("a roast that nobody should drink: calls, the email, the warning, and its end", async ({
+test("a roast that nobody should drink: calls, the email, the warning, and its end", { tag: "@s97" }, async ({
   page,
   given,
   stand,
@@ -209,7 +212,7 @@ test("one of us stops a roast after a report, and takes back a stop that was a m
   await expect(title(page)).toHaveText("It was a mistake");
 });
 
-test("the whole picture, and a claim to the mail", async ({ page, given, stand, see }) => {
+test("the whole picture, and a claim to the mail", { tag: "@s96" }, async ({ page, given, stand, see }) => {
   const { number } = await given.order({ ...rae, ship: ["cedar-and-sons"], lines: [{ coffee: PINK }] });
   await given.until(number, "shipped");
   await given.clock({ days: 7 });

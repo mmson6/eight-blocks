@@ -673,7 +673,7 @@ export interface Boxes {
   /** A label was bought for this order and not given back. */
   hasLabel(orderId: string): Promise<boolean>;
   /** What the customer paid for postage and no label has used yet. */
-  postageLeftFor(orderId: string): Promise<Cents>;
+  postageLeft(orderIds: readonly string[]): Promise<ReadonlyMap<string, Cents>>;
   bought(id: string, label: LabelBought, at: Date): Promise<void>;
   /** False: the mail has it already. */
   cancelled(id: string): Promise<boolean>;

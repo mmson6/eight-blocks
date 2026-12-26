@@ -3,7 +3,12 @@ import { DANA, expect, test } from "../src/test";
 
 // Three questions, and what the first page makes of the answers (Web 12.3 to 12.5).
 
-test("three questions without an account, then remembered in one", async ({ page, given, stand, see }) => {
+test("three questions without an account, then remembered in one", { tag: "@s6" }, async ({
+  page,
+  given,
+  stand,
+  see,
+}) => {
   await page.goto("/chicago/coffee");
   await page.getByRole("link", { name: "Three questions" }).click();
   await expect(title(page)).toHaveText("How do you make coffee?");
@@ -40,7 +45,7 @@ test("three questions without an account, then remembered in one", async ({ page
   ).toBeVisible();
 });
 
-test("the first page knows what somebody likes, and when a bag runs out", async ({
+test("the first page knows what somebody likes, and when a bag runs out", { tag: "@s34" }, async ({
   page,
   given,
   stand,

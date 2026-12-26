@@ -1,12 +1,6 @@
 "use client";
 
-import {
-  type AnswerOf,
-  ApiError,
-  type lookAtStop,
-  startEmailsAgain,
-  stopEmails,
-} from "@hereabouts/contracts";
+import { type AnswerOf, ApiError, startEmailsAgain, stopEmails } from "@hereabouts/contracts";
 import {
   Button,
   ButtonLink,
@@ -22,7 +16,7 @@ import {
 import { Fragment, useEffect, useRef, useState } from "react";
 import { askApi, wentWrong } from "../browser/api";
 
-type State = AnswerOf<typeof lookAtStop>;
+type State = AnswerOf<typeof stopEmails>;
 type Topic = State["topic"];
 
 /** What stops, and why they went out. */

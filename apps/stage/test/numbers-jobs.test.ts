@@ -142,7 +142,7 @@ describe.skipIf(!adminUrl)("numbers that come by themselves", () => {
     await at("2027-04-19T12:05:00Z");
     const rows = await stage.world.db.selectFrom("outbox").select(["kind", "payload"]).execute();
     const numbers = rows.filter((r) =>
-      ["week_ready", "number_missing", "order_green", "tax_date", "cash_low", "batch_loss"].includes(r.kind),
+      ["week_ready", "number_missing", "order_green", "tax_date", "cash_low"].includes(r.kind),
     );
     expect(numbers.length).toBeGreaterThan(0);
     for (const r of numbers) {

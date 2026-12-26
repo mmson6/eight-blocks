@@ -21,7 +21,12 @@ test.beforeEach(async ({ page, given, stand }) => {
   await given.signedIn(page.context(), stand.url, { email: DANA, name: "Dana Kim" });
 });
 
-test("the wrong grind: a photo, and a new bag comes", async ({ page, given, see, seeMail }) => {
+test("the wrong grind: a photo, and a new bag comes", { tag: "@s25" }, async ({
+  page,
+  given,
+  see,
+  seeMail,
+}) => {
   const { number } = await given.order(box);
   await given.until(number, "delivered");
   await page.goto(`/orders/${number}`);
@@ -44,7 +49,7 @@ test("the wrong grind: a photo, and a new bag comes", async ({ page, given, see,
   await expect(page.getByText("This is your new bag")).toBeVisible();
 });
 
-test("it says delivered, but it is not here", async ({ page, given, see, seeMail }) => {
+test("it says delivered, but it is not here", { tag: "@s24" }, async ({ page, given, see, seeMail }) => {
   const { number } = await given.order({
     ...box,
     lines: [{ coffee: PINK, grind: "drip", quantity: 2 }],
@@ -64,7 +69,12 @@ test("it says delivered, but it is not here", async ({ page, given, see, seeMail
   await expect(title(page)).toHaveText(/^Delivered/);
 });
 
-test("not their taste: a tip, a refund, and only once", async ({ page, given, see, seeMail }) => {
+test("not their taste: a tip, a refund, and only once", { tag: "@s30" }, async ({
+  page,
+  given,
+  see,
+  seeMail,
+}) => {
   const { number } = await given.order(box);
   await given.until(number, "delivered");
   await page.goto(`/orders/${number}/problem`);
@@ -101,7 +111,7 @@ test("not their taste: a tip, a refund, and only once", async ({ page, given, se
   await expect(title(page)).toHaveText("We look at it again");
 });
 
-test("something is off with the beans", async ({ page, given, see }) => {
+test("something is off with the beans", { tag: "@s26" }, async ({ page, given, see }) => {
   const { number } = await given.order(pickup);
   await given.until(number, "handed_over");
   await page.goto(`/orders/${number}/problem`);
@@ -114,7 +124,7 @@ test("something is off with the beans", async ({ page, given, see }) => {
   await expect(title(page)).toHaveText("$19.33 is on its way back");
 });
 
-test("something is in the bag: nobody else drinks it", async ({ page, given, see }) => {
+test("something is in the bag: nobody else drinks it", { tag: "@s27" }, async ({ page, given, see }) => {
   const { number } = await given.order(pickup);
   await given.order({ ...pickup, email: "other@example.com", name: "Other Person" });
   await given.until(number, "handed_over");
@@ -135,7 +145,11 @@ test("something is in the bag: nobody else drinks it", async ({ page, given, see
   expect(alarms.length).toBeGreaterThan(0);
 });
 
-test("at the counter: the door is closed, and it is shipped for free", async ({ page, given, see }) => {
+test("at the counter: the door is closed, and it is shipped for free", { tag: "@s21" }, async ({
+  page,
+  given,
+  see,
+}) => {
   const { number } = await given.order(pickup);
   await given.until(number, "ready");
   await given.clock({ to: "2027-04-21T16:00:00Z" });
@@ -153,7 +167,12 @@ test("at the counter: the door is closed, and it is shipped for free", async ({ 
   await expect(page.getByText("2718 W Palmer St, Apt 2, Chicago 60647")).toBeVisible();
 });
 
-test("at the counter: they cannot find the bag, and then they do", async ({ page, given, see, seeMail }) => {
+test("at the counter: they cannot find the bag, and then they do", { tag: "@s28" }, async ({
+  page,
+  given,
+  see,
+  seeMail,
+}) => {
   const { number } = await given.order(pickup);
   await given.until(number, "ready");
   await given.clock({ to: "2027-04-21T15:41:00Z" });
@@ -197,7 +216,7 @@ test("“picked up”, but that was not them", async ({ page, given }) => {
   await expect(title(page)).toHaveText("Sorted. A new bag is coming.");
 });
 
-test("something about the payment", async ({ page, given, see }) => {
+test("something about the payment", { tag: "@s29" }, async ({ page, given, see }) => {
   const { number } = await given.order(pickup);
   await given.until(number, "ready");
   await page.goto(`/orders/${number}/problem`);
@@ -210,7 +229,12 @@ test("something about the payment", async ({ page, given, see }) => {
   await expect(title(page)).toHaveText("A person is looking at it");
 });
 
-test("a roast is stopped: please do not drink it", async ({ page, given, see, seeMail }) => {
+test("a roast is stopped: please do not drink it", { tag: ["@s27", "@s97"] }, async ({
+  page,
+  given,
+  see,
+  seeMail,
+}) => {
   const { number } = await given.order(pickup);
   await given.until(number, "handed_over");
   await given.clock({ days: 1 });

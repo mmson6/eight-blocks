@@ -34,17 +34,8 @@ export async function createMigratedDatabase(adminUrl: string): Promise<TempData
   await withAdmin(adminUrl, async (c) => {
     await c.query("select pg_advisory_lock(7788992)");
     try {
-      const found = await c.query("select 1 from pg_database where datname = $1 and datistemplate", [
-        template,
-      ]);
-      if (found.rowCount === 1) return;
-      const old = await c.query<{ datname: string }>(
-        "select datname from pg_database where datname like 'hb\\_template\\_%'",
-      );
-      for (const { datname } of old.rows) {
-        await c.query(`alter database ${datname} is_template false`);
-        await c.query(`drop database ${datname} with (force)`);
-      }
+      if (await isThere(c, template)) return;
+      await dropUnused(c, "hb_template_");
       await c.query(`create database ${template}`);
       const inside = new pg.Client({ connectionString: urlOf(adminUrl, template) });
       await inside.connect();
@@ -54,6 +45,7 @@ export async function createMigratedDatabase(adminUrl: string): Promise<TempData
         await inside.end();
       }
       await c.query(`alter database ${template} is_template true`);
+      await isThere(c, template);
     } finally {
       await c.query("select pg_advisory_unlock(7788992)");
     }
@@ -74,27 +66,43 @@ export async function createFilledDatabase(
   await withAdmin(adminUrl, async (c) => {
     await c.query("select pg_advisory_lock(7788993)");
     try {
-      const found = await c.query("select 1 from pg_database where datname = $1 and datistemplate", [
-        template,
-      ]);
-      if (found.rowCount === 1) return;
-      const old = await c.query<{ datname: string }>(
-        "select datname from pg_database where datname like 'hb\\_filled\\_%'",
-      );
-      for (const { datname } of old.rows) {
-        await c.query(`alter database ${datname} is_template false`);
-        await c.query(`drop database ${datname} with (force)`);
-      }
+      if (await isThere(c, template)) return;
+      await dropUnused(c, "hb_filled_");
       const fresh = await createMigratedDatabase(adminUrl);
       await fill(fresh.url);
       await c.query(`create database ${template} template ${new URL(fresh.url).pathname.slice(1)}`);
       await c.query(`alter database ${template} is_template true`);
+      await isThere(c, template);
       await fresh.drop();
     } finally {
       await c.query("select pg_advisory_unlock(7788993)");
     }
   });
   return fromTemplate(adminUrl, template);
+}
+
+/** Two copies of the repository can test at the same time, with other migrations. Neither may take the other's template. */
+const UNUSED_HOURS = 6;
+
+/** Is this template there? Then it is noted that somebody uses it now. */
+async function isThere(c: pg.Client, template: string): Promise<boolean> {
+  const found = await c.query("select 1 from pg_database where datname = $1 and datistemplate", [template]);
+  if (found.rowCount !== 1) return false;
+  await c.query(`comment on database ${template} is '${new Date().toISOString()}'`);
+  return true;
+}
+
+async function dropUnused(c: pg.Client, start: string): Promise<void> {
+  const all = await c.query<{ datname: string; used: string | null }>(
+    "select datname, shobj_description(oid, 'pg_database') as used from pg_database where starts_with(datname, $1)",
+    [start],
+  );
+  const before = Date.now() - UNUSED_HOURS * 3_600_000;
+  for (const { datname, used } of all.rows) {
+    if (used && Date.parse(used) > before) continue;
+    await c.query(`alter database ${datname} is_template false`);
+    await c.query(`drop database ${datname} with (force)`);
+  }
 }
 
 function urlOf(adminUrl: string, database: string): string {

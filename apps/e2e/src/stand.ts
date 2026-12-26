@@ -27,26 +27,40 @@ export async function openStand(worker: number) {
     WEB_URL: url,
     // Like the one website that everybody may find.
     PUBLIC_SITE: "yes",
+    // Except for the page with every piece of the kit.
+    GALLERY: "yes",
   });
-  const close = () => {
-    for (const p of [site, stage]) {
-      try {
-        if (p.pid) process.kill(-p.pid, "SIGTERM");
-      } catch {
-        // It has ended by itself.
-      }
-    }
+  /** Waits until both are gone: the next worker opens its own at the same two addresses. */
+  const close = async () => {
+    await Promise.all(
+      [site, stage].map(async (p) => {
+        const gone = new Promise<void>((done) => p.once("exit", () => done()));
+        if (p.exitCode !== null || p.signalCode !== null) return;
+        send(p, "SIGTERM");
+        await Promise.race([gone, new Promise((later) => setTimeout(later, 5000))]);
+        // Whatever it started and left behind.
+        send(p, "SIGKILL");
+      }),
+    );
   };
   await Promise.all([
     answers(`http://127.0.0.1:${api}/test/problems`),
     answers(`${url}/hereabouts-logo-horizontal.svg`),
-  ]).catch((error) => {
-    close();
+  ]).catch(async (error) => {
+    await close();
     throw error;
   });
   return { url, api: `http://127.0.0.1:${api}`, close };
 }
 export type Stand = Awaited<ReturnType<typeof openStand>>;
+
+function send(p: ChildProcess, signal: "SIGTERM" | "SIGKILL"): void {
+  try {
+    if (p.pid) process.kill(-p.pid, signal);
+  } catch {
+    // It has ended by itself.
+  }
+}
 
 async function answers(url: string): Promise<void> {
   for (let i = 0; i < 240; i++) {

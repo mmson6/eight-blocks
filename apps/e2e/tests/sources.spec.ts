@@ -20,7 +20,7 @@ async function connectShopify(page: Page, answer: "Allow" | "Cancel" = "Allow") 
   await page.getByRole("link", { name: answer }).click();
 }
 
-test("a store is looked at once, and then everything comes in by itself", async ({
+test("a store is looked at once, and then everything comes in by itself", { tag: "@s110" }, async ({
   page,
   given,
   stand,
@@ -115,7 +115,7 @@ test("somebody who comes from Shopify's app store finds the address typed in", a
   );
 });
 
-test("it stops, one email says so, and connecting again brings what is missing", async ({
+test("it stops, one email says so, and connecting again brings what is missing", { tag: "@s112" }, async ({
   page,
   given,
   stand,
@@ -175,7 +175,12 @@ test("the register brings its sales, and one place has one source", async ({ pag
   await expect(page.getByRole("button", { name: "Go to Shopify" })).toBeDisabled();
 });
 
-test("the bank: what was this for, once for each payee", async ({ page, given, stand, see }) => {
+test("the bank: what was this for, once for each payee", { tag: "@s111" }, async ({
+  page,
+  given,
+  stand,
+  see,
+}) => {
   await given.ask("theirBank", {
     balance: 1_842_050,
     lines: [

@@ -21,7 +21,13 @@ const send = async (
     .setInputFiles({ name: `${kind}.csv`, mimeType: "text/csv", buffer: Buffer.from(text) });
 };
 
-test("three steps, and the first answer", async ({ page, given, stand, see, seeMail }) => {
+test("three steps, and the first answer", { tag: ["@s77", "@s91"] }, async ({
+  page,
+  given,
+  stand,
+  see,
+  seeMail,
+}) => {
   await workAs(page, given, stand.url, "ana", "/review");
   await expect(title(page)).toHaveText("Know what you really keep, in five minutes");
   await see("18.1");
@@ -82,7 +88,7 @@ test("three steps, and the first answer", async ({ page, given, stand, see, seeM
   await expect(page).toHaveURL(new RegExp(`${DOOR}/roasts/weigh$`));
 });
 
-test("the last day for the sales tax, and the month that is over", async ({
+test("the last day for the sales tax, and the month that is over", { tag: "@s88" }, async ({
   page,
   given,
   stand,
@@ -117,7 +123,7 @@ test("the last day for the sales tax, and the month that is over", async ({
   await expect(title(page)).toContainText("April");
 });
 
-test("a blend, whose parts are one hundred percent", async ({ page, given, stand, see }) => {
+test("a blend, whose parts are one hundred percent", { tag: "@s77" }, async ({ page, given, stand, see }) => {
   await workAs(page, given, stand.url, "ana", "/review/start/beans");
   await page
     .getByRole("link", { name: /^It is a blend/ })
@@ -195,7 +201,7 @@ test("a file whose columns nobody knows", async ({ page, given, stand }) => {
   await expect(page.getByRole("button", { name: "Add 1 order" })).toBeVisible();
 });
 
-test("Monday: a number is missing, and one that looks like a slip", async ({
+test("Monday: a number is missing, and one that looks like a slip", { tag: ["@s78", "@s91"] }, async ({
   page,
   given,
   stand,
@@ -230,7 +236,7 @@ test("Monday: a number is missing, and one that looks like a slip", async ({
   await seeMail("5.59", ANA, "week_ready");
 });
 
-test("drinks help to pay the rent", async ({ page, given, stand, see }) => {
+test("drinks help to pay the rent", { tag: "@s77" }, async ({ page, given, stand, see }) => {
   await given.ask("business");
   await workAs(page, given, stand.url, "ana", "/review/drinks");
   await field(page, "Drinks and food last week").fill("5120");
@@ -241,8 +247,16 @@ test("drinks help to pay the rent", async ({ page, given, stand, see }) => {
   await expect(page.getByText("Drinks and food").filter({ visible: true }).first()).toBeVisible();
 });
 
-test("where the numbers come from, and whom we tell", async ({ page, given, stand, see, seeMail }) => {
+test("where the numbers come from, and whom we tell", { tag: "@s92" }, async ({
+  page,
+  given,
+  stand,
+  see,
+  seeMail,
+}) => {
   await given.ask("business");
+  // Our apps at these companies are not approved yet, as on the first day.
+  await given.ask("cannotConnect");
   await workAs(page, given, stand.url, "ana", "/review/sources");
   await see("18.6");
   await field(page, "A card at your counter").fill("a lot");

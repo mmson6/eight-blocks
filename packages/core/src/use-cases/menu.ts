@@ -162,7 +162,18 @@ export interface MenuCoffee {
   readonly sizes: readonly MenuSize[];
   /** Roasts with this coffee that still take orders, the next one first. */
   readonly roasts: readonly OpenRoast[];
+  /** No roast after this day: the owner said until when, or the green coffee runs out (Web 8.2, 16.4). */
+  readonly lastDay: PlainDate | null;
 }
+
+/** Customers can order this far ahead, so all roasts of the next weeks are known. */
+export const WEEKS_AHEAD = 4;
+
+/** Nobody can order this coffee after that roast. */
+export const isLastRoastOf = (coffee: MenuCoffee, roastId: string, today: PlainDate): boolean =>
+  coffee.lastDay !== null &&
+  coffee.lastDay <= addDays(today, WEEKS_AHEAD * 7) &&
+  coffee.roasts.at(-1)?.id === roastId;
 
 /** The size that stands in a list: the first one that can be bought. */
 export const mainSize = (coffee: MenuCoffee): MenuSize | null =>

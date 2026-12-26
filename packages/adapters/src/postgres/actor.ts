@@ -1,6 +1,8 @@
 import type { Who } from "@hereabouts/core";
 import { sql, type Transaction } from "kysely";
+import { traceNow } from "../trace";
 import type { Database } from "./database";
+import { nowSpeaksAs, type Role } from "./roles";
 import type { DB } from "./schema";
 import { withoutLocks } from "./without-locks";
 
@@ -10,7 +12,7 @@ export type Actor = Who;
 /** A transaction that already knows its actor. Repositories take this, never the raw pool. */
 export type Scoped = Transaction<DB>;
 
-const ROLE: Readonly<Record<Actor["kind"], "hb_system" | "hb_app" | "hb_numbers">> = {
+const ROLE: Readonly<Record<Actor["kind"], Role>> = {
   system: "hb_system",
   visitor: "hb_app",
   user: "hb_app",
@@ -42,7 +44,7 @@ export function withActor<T>(db: Database, actor: Actor, work: (trx: Scoped) => 
  * a page.
  */
 export function withLook<T>(db: Database, actor: Actor, work: (trx: Scoped) => Promise<T>): Promise<T> {
-  return begin(db, actor, (trx) => work(trx.withPlugin(withoutLocks)), "read only");
+  return begin(db, actor, work, "read only");
 }
 
 function begin<T>(
@@ -74,8 +76,12 @@ function begin<T>(
       select set_config('role', ${role}, true),
              set_config('app.user_id', ${userId}, true),
              set_config('app.checkout_id', ${checkoutId}, true),
-             set_config('app.support_roastery_id', ${supportId}, true)
+             set_config('app.support_roastery_id', ${supportId}, true),
+             set_config('app.trace', ${traceNow()?.id ?? ""}, true)
     `.execute(trx);
-      return work(trx);
+      const onlyLooks = access === "read only";
+      const inside = onlyLooks ? trx.withPlugin(withoutLocks) : trx;
+      nowSpeaksAs(inside, { role, onlyLooks });
+      return work(inside);
     });
 }

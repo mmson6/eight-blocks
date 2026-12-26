@@ -27,7 +27,7 @@ async function owned(page: Page, given: Given, context: BrowserContext, url: str
 const upload = (page: Page, words: string) =>
   page.locator("label", { hasText: words }).locator("input[type=file]").setInputFiles(PHOTO);
 
-test("an owner reads what it costs, finds the page, and proves it with a code", async ({
+test("an owner reads what it costs, finds the page, and proves it with a code", { tag: "@s45" }, async ({
   page,
   given,
   see,
@@ -74,7 +74,7 @@ test("an owner reads what it costs, finds the page, and proves it with a code", 
   await seeMail("5.55", BEN.email, "page_is_yours");
 });
 
-test("a voice reads the code, and an old link leads to where things stand", async ({
+test("a voice reads the code, and an old link leads to where things stand", { tag: "@s46" }, async ({
   page,
   given,
   stand,
@@ -97,7 +97,7 @@ test("a voice reads the code, and an old link leads to where things stand", asyn
   await expect(title(page)).toHaveText(`${NAME} is yours`);
 });
 
-test("a word on the website, or the license, which one of us compares", async ({
+test("a word on the website, or the license, which one of us compares", { tag: ["@s46", "@s56"] }, async ({
   page,
   given,
   stand,
@@ -147,7 +147,12 @@ test("a word on the website, or the license, which one of us compares", async ({
   await expect(title(page)).toHaveText(`${NAME} is yours`);
 });
 
-test("somebody has the page already: the owner is asked", async ({ page, given, stand, see }) => {
+test("somebody has the page already: the owner is asked", { tag: "@s53" }, async ({
+  page,
+  given,
+  stand,
+  see,
+}) => {
   await page.goto("/claim/blue-door");
   await expect(title(page)).toHaveText("This page already has an owner");
   await given.signedIn(page.context(), stand.url, BEN);
@@ -164,7 +169,12 @@ test("somebody has the page already: the owner is asked", async ({ page, given, 
   await see("6.11");
 });
 
-test("the owner says that it is wrong: only the license counts", async ({ page, given, stand, see }) => {
+test("the owner says that it is wrong: only the license counts", { tag: "@s46" }, async ({
+  page,
+  given,
+  stand,
+  see,
+}) => {
   await given.signedIn(page.context(), stand.url, BEN);
   await page.goto("/claim/blue-door");
   await page.getByRole("radio", { name: /^I am the owner/ }).check();
@@ -181,7 +191,10 @@ test("the owner says that it is wrong: only the license counts", async ({ page, 
   await expect(title(page)).toHaveText("We asked the owner");
 });
 
-test("not listed, roasting at home, and something on a page is wrong", async ({ page, see }) => {
+test("not listed, roasting at home, and something on a page is wrong", { tag: ["@s54", "@s55"] }, async ({
+  page,
+  see,
+}) => {
   await page.goto("/claim?q=bucktown");
   await expect(page.getByText(/We found nothing for “bucktown”/)).toBeVisible();
   await open(page, /^Add it/);
@@ -212,7 +225,7 @@ test("not listed, roasting at home, and something on a page is wrong", async ({ 
   await expect(title(page)).toHaveText("Thank you");
 });
 
-test("a page without orders, kept by its roastery", async ({ page, given, stand, see }) => {
+test("a page without orders, kept by its roastery", { tag: "@s47" }, async ({ page, given, stand, see }) => {
   await owned(page, given, page.context(), stand.url);
   await open(page, "Fix my page");
   await expect(title(page)).toHaveText("Your page is live");
@@ -235,7 +248,13 @@ test("a page without orders, kept by its roastery", async ({ page, given, stand,
   await expect(page.getByText("Is this your roastery?")).toHaveCount(0);
 });
 
-test("seven steps, one look, and the shop opens by itself", async ({ page, given, stand, see, seeMail }) => {
+test("seven steps, one look, and the shop opens by itself", { tag: "@s49" }, async ({
+  page,
+  given,
+  stand,
+  see,
+  seeMail,
+}) => {
   test.setTimeout(120_000);
   await page.goto(`/chicago/roasters/${SLUG}`);
   await page.getByLabel("Email").fill("nora@example.com");
@@ -312,7 +331,13 @@ test("seven steps, one look, and the shop opens by itself", async ({ page, given
   await expect(page.getByText("Kenya Karimikui").first()).toBeVisible();
 });
 
-test("our look finds something, and the owner reads what", async ({ page, given, stand, see, seeMail }) => {
+test("our look finds something, and the owner reads what", { tag: "@s56" }, async ({
+  page,
+  given,
+  stand,
+  see,
+  seeMail,
+}) => {
   await given.ask("almostOpen", { listing: SLUG, email: SHOP_MAIL, name: BEN.name });
   await given.signedIn(page.context(), stand.url, { email: SHOP_MAIL });
   await page.goto(`${SHOP}/open/wait`);
@@ -329,7 +354,13 @@ test("our look finds something, and the owner reads what", async ({ page, given,
   await see("6.11", "6.6");
 });
 
-test("money waits, and an owner connects the bank", async ({ page, given, stand, see, seeMail }) => {
+test("money waits, and an owner connects the bank", { tag: "@s49" }, async ({
+  page,
+  given,
+  stand,
+  see,
+  seeMail,
+}) => {
   const { number } = await given.order({
     email: "dana@example.com",
     name: "Dana Kim",

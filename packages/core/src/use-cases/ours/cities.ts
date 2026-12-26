@@ -220,22 +220,25 @@ export function makeOurCities({ unit, clock }: OurCitiesDeps) {
         if (name.length < 2) throw new Refused("invalid_request", { field: "name" });
         const shipsTo = [...new Set(o.shipsTo.map((r) => r.trim().toUpperCase()))].sort();
         if (shipsTo.some((r) => !REGION.test(r))) throw new Refused("invalid_request", { field: "shipsTo" });
-        const moved = await middle(tx, o.center);
+        // Another name is no reason to look for its middle again.
+        const isThere = (["city", "region", "postalCode"] as const).every(
+          (k) => city.center?.[k] === o.center[k].trim(),
+        );
+        const moved = isThere ? null : await middle(tx, o.center);
         const before = {
           name: city.name,
           ...city.center,
           shipsTo: city.shipsTo,
           taxFiledBy: city.taxFiledBy,
         };
-        const after = { name, ...moved.center, shipsTo, taxFiledBy: o.taxFiledBy };
+        const after = { name, ...(moved?.center ?? city.center), shipsTo, taxFiledBy: o.taxFiledBy };
         const changed = (Object.keys(after) as (keyof typeof after)[]).filter(
           (k) => JSON.stringify(after[k]) !== JSON.stringify(before[k]),
         );
         if (changed.length === 0) return;
         await tx.ourCities.change(city.id, {
           name,
-          center: moved.center,
-          at: moved.at,
+          ...moved,
           shipsTo,
           taxFiledBy: o.taxFiledBy,
         });

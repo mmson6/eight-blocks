@@ -3,7 +3,11 @@ import { expect, test } from "../src/test";
 
 // Finding coffee: by place, by date, by taste, on the map, by name. And everything a visitor can ask for.
 
-test("says where they are, and the closest come first", async ({ page, see, small }) => {
+test("says where they are, and the closest come first", { tag: ["@s1", "@s6"] }, async ({
+  page,
+  see,
+  small,
+}) => {
   await page.goto("/");
   await page.getByRole("button", { name: "Type a neighborhood" }).click();
   await page.getByRole("searchbox", { name: "Neighborhood or ZIP code" }).fill("Logan");
@@ -31,7 +35,7 @@ test("says where they are, and the closest come first", async ({ page, see, smal
   await see("1.11");
 });
 
-test("too far away for now", async ({ page, see, context, stand }) => {
+test("too far away for now", { tag: "@s2" }, async ({ page, see, context, stand }) => {
   await context.grantPermissions(["geolocation"], { origin: stand.url });
   await context.setGeolocation({ latitude: 43.0506, longitude: -87.8967 });
   await page.goto("/");
@@ -52,7 +56,7 @@ test("their device finds the neighborhood", async ({ page, context, stand }) => 
   await expect(page.getByRole("heading", { name: "Next roasts near Logan Square" })).toBeVisible();
 });
 
-test("ready now, this week, by taste, with filters", async ({ page, see }) => {
+test("ready now, this week, by taste, with filters", { tag: "@s6" }, async ({ page, see }) => {
   await page.goto("/chicago/coffee");
   await page.getByRole("link", { name: "Ready now" }).click();
   await expect(page.getByRole("heading", { level: 1, name: "Ready now" })).toBeVisible();
@@ -89,7 +93,7 @@ test("adds to the bag from a list", async ({ page, see, small }) => {
   if (small) await expect(page.getByRole("link", { name: "View bag, 1 bag $52.00" })).toBeVisible();
 });
 
-test("a coffee that is ready now, or rather from the next roast", async ({ page, see }) => {
+test("a coffee that is ready now, or rather from the next roast", { tag: "@s7" }, async ({ page, see }) => {
   await page.goto("/chicago/coffee/blue-door/honduras-marcala");
   await expect(page.getByText("Roasted Tuesday, April 13")).toBeVisible();
   await expect(page.getByText("Pick up today until 3:00 pm")).toBeVisible();
@@ -98,7 +102,7 @@ test("a coffee that is ready now, or rather from the next roast", async ({ page,
   await expect(page.getByText("Roasts Tuesday, April 20")).toBeVisible();
 });
 
-test("this roast is full, so the next one is offered", async ({ page, see, given }) => {
+test("this roast is full, so the next one is offered", { tag: "@s10" }, async ({ page, see, given }) => {
   await given.ask("fullRoast", {
     shop: "blue-door",
     coffee: "ethiopia-guji-hambela",
@@ -110,7 +114,7 @@ test("this roast is full, so the next one is offered", async ({ page, see, given
   await see("1.23");
 });
 
-test("sold out for the season", async ({ page, see, given }) => {
+test("sold out for the season", { tag: "@s10" }, async ({ page, see, given }) => {
   await given.ask("change", {
     table: "product",
     where: { slug: "ethiopia-guji-hambela" },
@@ -125,7 +129,7 @@ test("sold out for the season", async ({ page, see, given }) => {
   await expect(page.getByRole("heading", { name: "We will tell you." })).toBeVisible();
 });
 
-test("a roastery takes a break", async ({ page, see, given }) => {
+test("a roastery takes a break", { tag: "@s10" }, async ({ page, see, given }) => {
   await given.ask("pause", { shop: "blue-door", until: "2027-06-03", why: "They are away for Memorial Day" });
   await page.goto("/chicago/roasters/blue-door");
   await expect(page.getByText("Back on Thursday, June 3")).toBeVisible();
@@ -135,7 +139,7 @@ test("a roastery takes a break", async ({ page, see, given }) => {
   await expect(page.getByRole("heading", { name: "We will tell you." })).toBeVisible();
 });
 
-test("a roastery that has not joined", async ({ page, see, seeMail }) => {
+test("a roastery that has not joined", { tag: ["@s10", "@s33"] }, async ({ page, see, seeMail }) => {
   await page.goto("/chicago/roasters/halsted-street-coffee");
   await expect(page.getByText("Not on Hereabouts yet")).toBeVisible();
   await expect(page.getByText("$18 to $24")).toBeVisible();
@@ -151,16 +155,20 @@ test("a roastery that has not joined", async ({ page, see, seeMail }) => {
   await see("4.12");
   await page.getByRole("button", { name: "Send them again" }).click();
   await expect(page.getByRole("heading", { level: 1 })).toContainText("They come again");
+  // Some mail programs open the address of their own "Unsubscribe" as a page.
+  await page.goto(`/v1/shop/stop/${/\/stop\/([^\s?]+)/.exec(mail.text)?.[1]}`);
+  await expect(page).toHaveURL(/^[^/]+\/\/[^/]+\/stop\//);
+  await expect(page.getByRole("heading", { level: 1 })).toContainText("Done.");
 });
 
-test("one neighborhood", async ({ page, see }) => {
+test("one neighborhood", { tag: "@s6" }, async ({ page, see }) => {
   await page.goto("/chicago/near/logan-square");
   await expect(page.getByText("Four roasters are in or next to Logan Square.")).toBeVisible();
   await expect(page.getByText("you can pick up Wednesday to Sunday")).toBeVisible();
   await see("1.10");
 });
 
-test("searches, and finds nothing but something close", async ({ page, see }) => {
+test("searches, and finds nothing but something close", { tag: "@s6" }, async ({ page, see }) => {
   await page.goto("/");
   await page.getByRole("link", { name: "Search" }).click();
   await page.getByRole("searchbox").fill("guji");
@@ -189,7 +197,11 @@ test("the phone menu", async ({ page, see, small, given, context, stand }) => {
   await see("1.21");
 });
 
-test("comes through the shop's own code, so the shop pays no fee", async ({ page, see, given }) => {
+test("comes through the shop's own code, so the shop pays no fee", { tag: "@s5" }, async ({
+  page,
+  see,
+  given,
+}) => {
   await page.goto("/bluedoor?qr");
   await expect(page.getByRole("heading", { level: 1 })).toHaveText("Order here and skip the line.");
   await see("1.12");
@@ -205,7 +217,7 @@ test("comes through the shop's own code, so the shop pays no fee", async ({ page
   );
 });
 
-test("nothing here", async ({ page, see }) => {
+test("nothing here", { tag: "@s10" }, async ({ page, see }) => {
   await page.goto("/chicago/roasters/no-such-shop");
   await expect(page.getByRole("heading", { name: "There is no page here." })).toBeVisible();
   await see("11.4");

@@ -13,8 +13,10 @@ const next = spawn("pnpm", ["dev"], {
   env: { ...process.env, API_URL: `http://127.0.0.1:${api}`, WEB_URL: `http://localhost:${web}` },
 });
 console.log(`
-Open http://localhost:${web}
-It is Thursday, April 15, 2027 there, 9:12 am in Chicago. Sign-in codes and all other emails: http://localhost:${web}/test/given/mails
+The shop:  http://localhost:${web}
+The desk:  http://localhost:${web}/test/demo   be a customer, an owner or one of us, move the clock, read the emails
+
+It is Thursday, April 15, 2027 there, 9:12 am in Chicago.
 Pay with 4242 4242 4242 4242, or see the bank say no with 4000 0000 0000 0002.
 `);
 const stop = () => {

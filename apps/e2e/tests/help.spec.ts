@@ -24,7 +24,7 @@ test("how it works, with one real bag", async ({ page, see }) => {
   await expect(page).toHaveURL(/\/chicago\/coffee\?when=ready$/);
 });
 
-test("help: a question opens, and a letter without an account is answered by email", async ({
+test("help: a question opens, and a letter without an account is answered by email", { tag: "@s40" }, async ({
   page,
   see,
   given,
@@ -52,7 +52,7 @@ test("help: a question opens, and a letter without an account is answered by ema
   expect(mail.text).toContain("Write back by answering this email.");
 });
 
-test("help, signed in: question and answer stay on one page", async ({
+test("help, signed in: question and answer stay on one page", { tag: "@s40" }, async ({
   page,
   see,
   given,
@@ -108,7 +108,7 @@ test("the four policies, one next to the other", async ({ page, see }) => {
   await see("11.11");
 });
 
-test("a concern about a roastery reaches us, not them", async ({ page, see, given }) => {
+test("a concern about a roastery reaches us, not them", { tag: "@s40" }, async ({ page, see, given }) => {
   await page.goto("/chicago/roasters/blue-door");
   await page.getByRole("link", { name: "Report a concern" }).click();
   await expect(page.getByText("About Blue Door Roasters.")).toBeVisible();
@@ -126,7 +126,7 @@ test("a concern about a roastery reaches us, not them", async ({ page, see, give
   await expect(page).toHaveURL(/\/chicago\/roasters\/blue-door$/);
 });
 
-test("nothing behind the website answers", async ({ page, see, given }) => {
+test("nothing behind the website answers", { tag: ["@s41", "@s100"] }, async ({ page, see, given }) => {
   await given.down(true);
   await page.goto("/help");
   await expect(page.getByRole("heading", { name: "Hereabouts is not working right now" })).toBeVisible();
