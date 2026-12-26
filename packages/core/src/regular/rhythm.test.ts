@@ -33,13 +33,13 @@ describe("daysOfRhythm", () => {
     // Also backwards, when the anchor lies in the future.
     expect(daysOfRhythm(d("2027-05-28"), 2, d("2027-04-20"), 2)).toEqual(["2027-04-30", "2027-05-14"]);
   });
-  it("never skips a day of its own and never starts before", () => {
+  it("never skips a day of its own and never starts before", async () => {
     const day = fc.integer({ min: 0, max: 900 }).map((n) => addDays(d("2026-01-01"), n));
-    holds([day, day, fc.constantFrom(...EVERY_WEEKS)], (anchor, from, every) => {
+    await holds([day, day, fc.constantFrom(...EVERY_WEEKS)], (anchor, from, every) => {
       const [first, second] = daysOfRhythm(anchor, every, from, 2) as [PlainDate, PlainDate];
       expect(first >= from).toBe(true);
       expect(daysBetween(from, first)).toBeLessThan(every * 7);
-      expect(daysBetween(anchor, first) % (every * 7)).toBe(0);
+      expect(Math.abs(daysBetween(anchor, first)) % (every * 7)).toBe(0);
       expect(daysBetween(first, second)).toBe(every * 7);
     });
   });

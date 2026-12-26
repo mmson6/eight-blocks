@@ -124,16 +124,18 @@ Take these lists along. The pages are written, and each answers one question of 
 
 **The accountant** (by the end of February, an hour or two). *Sales tax is what a customer pays on top and what belongs to the state. Somebody has to add it up and send it in, and the question is who.*
 
-- [ ] **Who files.** Below $100,000 a year in Illinois each shop files its own, and we hand it the tax before it is due. Above, we file for all. Is that right, and on which day does it change?
-- [ ] **How much.** 1.5% in Cook County, 1% in the other five, and 1% more where a town wants it. Is a bag of beans groceries, whole and ground?
-- [ ] **Discounts and points.** We pay them, so the tax stays on the full price. Right?
-- [ ] **Postage.** Not taxed, because people could also pick it up. Right?
+- [ ] **Who files.** A marketplace has to file once its sales in Illinois reach $100,000 in 12 months ([Illinois](https://tax.illinois.gov/research/publications/bulletins/fy-2026-12.html)). Below that each shop puts these sales on its own form ([chart](https://tax.illinois.gov/content/dam/soi/en/web/tax/research/taxinformation/sales/documents/pio-111-il-retailer-flowchart.pdf)), and we hand it the tax before it is due. Is that right, and on which day does it change?
+- [ ] **How much.** Groceries carry 1.5% in Cook County and 1% in the other five ([Illinois](https://tax.illinois.gov/research/publications/bulletins/fy-2026-34.html)), and 1% more where a town wants it ([Illinois](https://tax.illinois.gov/research/publications/bulletins/fy-2026-11.html)). Is a bag of beans groceries, whole and ground? And if a shop roasts in one town and hands over in another, which one counts?
+- [ ] **Discounts and points.** We pay them, so the tax stays on the full price ([rule](https://ilga.gov/commission/jcar/admincode/086/086001300S21250R.html)). Right?
+- [ ] **Postage.** Not taxed, because people could also pick it up ([rule](https://ilga.gov/ftp/JCAR/AdminCode/086/086001300D04150R.html)). Right?
 - [ ] **A bag that we buy again.** The mail loses one, and we buy a second one from the shop at its full price and give it away. Who owes tax on it?
 - [ ] **Points as a debt.** The books carry points that nobody has used yet as what we owe, 2 cents each. Right?
 - [ ] **Wholesale.** A café with a resale certificate pays no tax, an office does. Please read page 17.5 (the sales tax sheet) and the form for the certificate line by line
 - [ ] **The numbers for owners** (`NUMBERS.md`, “What we take until somebody says better”): does any of these guesses mislead a shop?
-- [ ] **Money that nobody takes.** After three years it goes to the state. How?
-- [ ] **Chicago's own taxes** on a “place for eating” and on rented software: do they touch us or the shops?
+- [ ] **Each shop's own tax account.** We ask for the number and do not check it. Do we have to?
+- [ ] **Money that nobody takes**, because a shop never connects a bank or a card is closed. After three years the state wants it ([law](https://ilga.gov/legislation/ilcs/documents/076510260K15-201.htm)). How?
+- [ ] **How long** do we keep orders and books? We plan seven years
+- [ ] **Chicago's own taxes**: 0.5% of what a “place for eating” sells ([City](https://chicago.gov/city/en/depts/fin/supp_info/revenue/tax_list/restaurant_tax.html)), and 15% on rented software ([EY](https://taxnews.ey.com/news/2026-0384-chicago-fy26-budget-bill-increases-various-taxes-creates-new-social-media-amusement-tax)). Do they touch us or the shops?
 - [ ] **Your own taxes** from the first month with income on
 
 **The lawyer** (ask by the end of April, texts by the end of June; $1,500 to $3,000 in our plan)
@@ -142,11 +144,14 @@ Take these lists along. The pages are written, and each answers one question of 
 - [ ] **The agreement with roasteries** (`assets/legal/agreements/2026-12-01.pdf`). Then upload the new one on `/admin/fees`. Without it no shop can open
 - [ ] **Regular orders**: Illinois wants the terms before the yes, a message with how to stop, and a way to stop online ([law](https://ilga.gov/legislation/ilcs/documents/081506010K10.htm)). A stricter bill of 2026 [did not pass](https://www.billtrack50.com/billdetail/1964438). Does something like it come back? Our pages 12.6, 12.7 and the email 5.49
 - [ ] **Points, gifts and “bring a friend”**: is a point a gift card in the eyes of the law? They run out after 12 months without an order
-- [ ] **Unsafe food**: who reports it, a small shop or we? And the words we send when a roast is stopped (5.58, 5.73)
+- [ ] **Unsafe food**: a food facility has to report it within 24 hours ([law](https://codes.findlaw.com/us/title-21-food-and-drugs/21-usc-sect-350f/)). Does that mean a small shop with a counter, or us? And the words we send when a roast is stopped (5.58, 5.73)
+- [ ] **Who sells a bag that is shipped**, in the eyes of the [shipping rule](https://www.law.cornell.edu/cfr/text/16/435.2): the roastery, or we? The software does what the rule wants in both cases
+- [ ] **What we keep about people, and for how long**: the table in `JOBS_AND_MESSAGES.md`, part 5
+- [ ] **What the law asks, and where it is kept**: `FLOWS.md`, part 8. Is that list complete?
 - [ ] **When we may stop a shop at once**, and whether we may send a bill to one that has left
 - [ ] **Wholesale**: terms of payment, late bills, the certificate for resale
 - [ ] **Connected stores, registers and banks** (18.6): we read a shop's other sales in its name. Is our sentence before the yes enough?
-- [ ] **A license for wholesale only**: we do not open such a shop, because a bag to somebody's home is retail. Right?
+- [ ] **A license for wholesale only**: we do not open such a shop, because a bag to somebody's home is a retail sale ([Illinois](https://dph.illinois.gov/topics-services/food-safety/manufactured-food.html), [Chicago](https://chicago.gov/content/city/en/sites/chicago-business-licensing/home/wholesalefood.html)). Right?
 
 ## 7. Fill it
 
@@ -178,4 +183,42 @@ Until then a shop uploads a file or types one number a week, and nothing on the 
 - [ ] `PUBLIC_SITE=yes`, the sitemap at Google and Bing, a QR card on each counter
 - [ ] “Open Chicagoland”
 
-**After that** the software reminds you: each working day of what waits for a decision, on Monday of the numbers, on June 1 and December 1 of the tax rates, and in January every shop gets the question that the law wants. The calendar for the year is in the launch checklist.
+## 10. After the opening: your day, your week, your year
+
+The software does most of it and reminds you. This is what is left for a person.
+
+**Each working day.** Open the overview (`/admin`). It shows what waits for a decision: a problem, a claim, a license, a letter. If something could make a person ill, your phone rings at any hour.
+
+**Each week.** On Monday open “How it goes” (`/admin/numbers`): eight weeks of orders and five shares, each with the mark where good begins, and what to do about a warning. Before Wednesday, when the money of the shops leaves, look at `/admin/money`: it has to say “Books balance”. And talk to one roastery that has not joined (`/admin/activity`: the ones that people ask for stand first).
+
+**Each month.** Look that the sales tax we set aside has gone to the shops before the 20th. Send the month to your bookkeeper with “Export for the accountant”.
+
+| In the year | What | Who does it |
+| --- | --- | --- |
+| First Monday of January | “Is this still right?” goes to every shop. Who has not answered after 20 days takes no new orders | The software writes. You call who is silent |
+| End of January | Each shop gets its Form 1099-K, and the tax office by the end of March ([Tax1099](https://www.tax1099.com/blog/1099-k-deadline-2027/)) | Stripe, once you have switched it on there |
+| April 15, June 15, September 15, January 15 | Your own income tax in advance, once the company earns money ([IRS](https://www.irs.gov/faqs/estimated-tax)) | You, with the accountant |
+| April 30, November 30, December 31 | Food licenses end: in McHenry, in DuPage, in most other suburbs. In December many new papers come at once | The software writes to the shops 30 days before. You look at each paper |
+| Before May 1 | Money that nobody has taken for three years goes to the state ([Illinois](https://www.ilga.gov/ftp/JCAR/AdminCode/074/074007600C04200R.html)). For money of 2027 that is 2031 at the earliest | You, with the accountant |
+| June 1 and December 1 | Look up the sales tax of each town that has a shop | You. Two minutes for each town |
+| December | Type the days without mail for the next year (`/admin/cities`, “Days without mail”) | You. Five minutes |
+| Before the first day of the month in which the LLC was founded | Yearly report of the company, $75. More than 60 days late costs $100 more ([BizReport](https://www.bizreport.com/annual-report-illinois)) | You, online |
+| Once a year | Insurance, web address, PO box, and later Apple ($99) | You |
+| Every 2 years | The city's license for a business at home, if yours needs one | You |
+| Every 3 years | The person for complaints about pictures, $6 | You |
+
+## 11. The app, later
+
+After about 500 people use the site each week.
+
+- [ ] **A D-U-N-S number**: a free number for companies that Apple asks for. Up to a week ([Apple](https://developer.apple.com/support/D-U-N-S/))
+- [ ] **Apple**, $99 a year. Join as the company, not as yourself, or your own name shows as the seller ([Apple](https://developer.apple.com/help/account/membership/program-enrollment/))
+- [ ] **Google Play**, with an account of the company. A personal one must first run a test with 12 people for 14 days ([Google](https://support.google.com/googleplay/android-developer/answer/14151465?hl=en))
+- [ ] **Two forms about privacy**, one for each. The answers stand in our privacy policy
+- [ ] Coffee is a real thing, so people pay with Apple Pay or a card, and Apple takes no share of it ([Apple](https://developer.apple.com/app-store/review/guidelines/), 3.1.3(e))
+
+## What nobody can promise you
+
+- **That every situation is covered.** 112 of them are walked through, and each one with pages on the website has a test in a browser. Still each round of looking found something. The last one asked “and if nobody presses the button?” of the newest parts, and found a café whose regular order would have ended without a word. So real customers will find more. The rule for those: they write to us, a person decides, and the page of an order can refund or replace anything.
+- **That the companies behave like their manuals.** That is what part 3 is for.
+- **That roasters want it.** No code can answer that. Three conversations can.

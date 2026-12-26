@@ -71,9 +71,9 @@ describe("paying with points", () => {
     expect(payWithPoints(100, [], policy)).toEqual([]);
     expect(payWithPoints(100, [c(0)], policy)).toEqual([{ points: 0, cents: 0 }]);
   });
-  it("never pays more than an order costs, for any bag", () => {
+  it("never pays more than an order costs, for any bag", async () => {
     const coffee = fc.integer({ min: 1, max: 12_000 });
-    holds(
+    await holds(
       [
         fc.integer({ min: 0, max: 20_000 }),
         fc.array(coffee, { minLength: 1, maxLength: 7 }),
@@ -127,8 +127,8 @@ describe("the points of a refund", () => {
     expect(pointsOfPart(0, part)).toBe(0);
     expect(pointsOfPart(5, { coffee: c(0), before: c(0), all: c(0) })).toBe(0);
   });
-  it("add up to the points of the order, however it goes back", () => {
-    holds(
+  it("add up to the points of the order, however it goes back", async () => {
+    await holds(
       [
         fc.integer({ min: 0, max: 500 }),
         fc.array(fc.integer({ min: 1, max: 5000 }), { minLength: 1, maxLength: 8 }),

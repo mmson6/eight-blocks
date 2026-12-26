@@ -288,6 +288,20 @@ Every situation and its pages are in `FLOWS.md`, every message and timed job in 
 - Once a year, in January, each shop says that its name, address, bank and tax number are still right. Without an answer in 20 days new orders wait. The law asks this of marketplaces for bigger sellers; we ask everybody.
 - **When we change a rule:** a higher fee, a new agreement and new terms start 30 days after everybody was told **(proposed)**. Orders that exist keep the old rule. What the law asks and where it is kept: `FLOWS.md`, parts 7 and 8.
 
+### The numbers of our own (10.29)
+
+One page, `/admin/numbers`, to look at once a week. It is counted from orders that went through us, and from nothing of an owner's books. With fewer than 20 of whatever is counted it shows the number and says “Too few to say”. The marks stand in one place, `packages/core/src/quality/how-it-goes.ts`.
+
+| Number | How it is counted | Good | A warning |
+| --- | --- | --- | --- |
+| Orders each week | Whole weeks, Monday to Sunday. A new bag for a broken one is no order | More than the week before | Three weeks, and not one better than the week before them |
+| They come back | People whose first order was 60 to 120 days ago: how many ordered again within 60 days | 30% or more | Under 20% |
+| Ready on time | Orders due in the last 30 days: ready, or with the mail, when the page had said so | 95% or more | Under 90% |
+| People nearby pick it up | Orders of 30 days from within 5 miles of the shop: picked up, and not shipped. Whoever picks up counts as near | Half or more | Under a quarter |
+| Regular orders that stopped | Of those that ran 30 days ago: how many have stopped since | 7% or less | More than 10% |
+| The largest shop | Its part of all orders in 90 days. Nothing while only one shop has orders | Up to 40% **(proposed)** | More than half |
+| A new customer | People who bought for the first time stand under the weeks. What was paid for ads is not in the software: divide it by them | $25 or less | More than $50 |
+
 ## Launch
 
 - One launch: directory and ordering go public together.

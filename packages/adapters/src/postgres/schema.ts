@@ -2506,6 +2506,7 @@ export interface WholesaleOrderTable {
   because: string | null;
   bill_id: string | null;
   created_at: Date;
+  asked_out_at: Date | null;
 }
 
 export interface WholesaleOrderLineTable {

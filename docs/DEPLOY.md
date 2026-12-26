@@ -223,7 +223,7 @@ Logs hold no names (`ARCHITECTURE.md`, “Logs”). Fly.io shows the last ones. 
 - [ ] A label in EasyPost's test mode, and its tracking
 - [ ] An email arrives at Gmail, Outlook and iCloud, and not in the spam folder. [mail-tester.com](https://www.mail-tester.com/) gives it 9 of 10 or more
 - [ ] An invoice sent to `blue-door@` the costs domain waits on the costs page
-- [ ] **Load.** `pnpm load https://staging.hereabouts.coffee 50 60`: 50 people for a minute. 95 of 100 pages in under 800 ms, and no error
+- [ ] **Load.** All of these people come from your one computer, and the limits against misuse would stop them. So first `fly secrets set CALL_LIMITS=off --app hereabouts-api-staging`, and `CALL_LIMITS=on` when it is over. Then `pnpm load https://staging.hereabouts.coffee 50 60`: 50 people for a minute, each a page a second. 95 of 100 pages in under 800 ms, and no error. On a computer with two small cores, with the database and the visitors on it too, it was 616 ms with 60 people
 - [ ] **Restore.** Part 8, once, with a clock beside it
 - [ ] An alarm wakes the phone at night, and the monitor writes when the worker is stopped
 - [ ] A release while somebody clicks around: nobody sees an error

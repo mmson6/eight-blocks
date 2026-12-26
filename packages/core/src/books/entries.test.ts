@@ -17,6 +17,7 @@ import {
   onUsInstead,
   orderPaid,
   payoutSent,
+  pointsCounted,
   postagePaid,
   refundCameBack,
   refundPaid,
@@ -80,6 +81,7 @@ describe("the books, with the examples of ARCHITECTURE.md", () => {
     it("is the roaster's loss when a bank takes the money back, and we keep nothing of it", () => {
       const all = after(invoicePaid(studio), disputeMoved(c(-6293)), invoiceTakenBack(studio));
       expect(all).toEqual({});
+      expect([invoicePaid(studio).kind, invoiceTakenBack(studio).kind]).toEqual(["invoice_paid", "dispute"]);
     });
   });
 
@@ -116,6 +118,47 @@ describe("the books, with the examples of ARCHITECTURE.md", () => {
       postageIsSpent: true,
     });
     expect(lines(back)).toEqual({ stripe_clearing: -2483, promo_expense: -300, refund_expense: 2783 });
+  });
+
+  // 184 points are $3.68. They were a debt of ours since the day they arrived, so using them costs nothing any more.
+  const withPoints = { ...dana, ours: c(668), pointsWorth: c(368) };
+  it("points pay a part: the debt gets smaller, and only the $3.00 are a cost of today", () => {
+    expect(lines(pointsCounted(c(368)))).toEqual({ promo_expense: 368, points_liability: -368 });
+    expect(pointsCounted(c(368)).kind).toBe("points_counted");
+    // 2200 - 668 + 33 = 1565 from the card. The shop gets the same as without points.
+    expect(lines(orderPaid(withPoints))).toEqual({
+      stripe_clearing: 1565,
+      promo_expense: 300,
+      points_liability: 368,
+      roastery_payable: -1695,
+      sales_tax_for_shops: -33,
+      commission_revenue: -440,
+      processing_fees: -65,
+    });
+    expect(after(pointsCounted(c(368)), orderPaid(withPoints)).points_liability).toBeUndefined();
+  });
+  it("money back for an order with points: she has them again, whoever pays for it", () => {
+    const part = {
+      coffee: c(2200),
+      ours: c(668),
+      pointsWorth: c(368),
+      tax: c(33),
+      shipping: c(0),
+      amount: c(1565),
+      taxFiledBy: "roastery",
+      postageIsSpent: false,
+    } as const;
+    const undone = refundPaid({ ...part, undone: { commission: c(440), cardFee: c(65) } });
+    expect(after(orderPaid(withPoints), undone)).toEqual({});
+    expect(undone.kind).toBe("refund");
+    const onUs = refundPaid({ ...part, undone: null });
+    expect(lines(onUs)).toEqual({
+      stripe_clearing: -1565,
+      promo_expense: -300,
+      points_liability: -368,
+      refund_expense: 2233,
+    });
+    expect(onUs.kind).toBe("refund");
   });
 
   it("the postage goes back from where it waits, or whoever was at fault pays it", () => {
@@ -279,9 +322,9 @@ describe("the books, with the examples of ARCHITECTURE.md", () => {
     expect(() => entry("correction", { our_bank: 100, dispute_costs: -99 })).toThrow("off by 1");
   });
 
-  it("balances for any order and any refund", () => {
+  it("balances for any order and any refund", async () => {
     const amount = (max: number) => fc.integer({ min: 0, max });
-    holds(
+    await holds(
       [
         amount(50_000),
         amount(2_000),

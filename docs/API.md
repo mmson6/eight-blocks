@@ -184,6 +184,7 @@ Every other answer has the shape `{ error: { code, message } }`. The codes stand
 | Call | What for | Website | App |
 | --- | --- | --- | --- |
 | `GET /overview` | What needs you today | 10.1 |  |
+| `GET /how-it-goes` | Whether Hereabouts works: orders and new people of eight weeks, and five shares with the marks where good begins and where a warning does. Of all cities or of one | 10.29 |  |
 | `/orders, /customers, /threads` | Find, answer, refund | 10.2, 10.3, 10.4, 10.20, 10.21 |  |
 | `POST /customers/{id}/points, /join, /sign-out, /export, /delete, /stop, /resume` | One account: points by hand, two accounts into one, sign out everywhere, the data or its end, a stop. Each asks why, and the log keeps it | 10.20 |  |
 | `/reports, /disputes` | Decide, or send the proof | 10.5, 10.6 |  |

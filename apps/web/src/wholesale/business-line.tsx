@@ -14,9 +14,12 @@ export function BusinessLine({
   readonly bags: BusinessBags;
   readonly today: string;
 }) {
-  const way = b.goesOutOn
-    ? `${w.GETS_THERE[b.getsThere]} ${b.getsThere === "pickup" ? "from " : ""}${w.when(b.goesOutOn, today)}`
-    : w.GETS_THERE[b.getsThere];
+  const isLate = !b.isOut && b.goesOutOn !== null && b.goesOutOn < today;
+  const way = isLate
+    ? `Was due ${w.when(b.goesOutOn ?? today, today)}. Did it go out?`
+    : b.goesOutOn
+      ? `${w.GETS_THERE[b.getsThere]} ${b.getsThere === "pickup" ? "from " : ""}${w.when(b.goesOutOn, today)}`
+      : w.GETS_THERE[b.getsThere];
   return (
     <Line
       to={paths.shop(shop, `wholesale/orders/${b.number}`)}

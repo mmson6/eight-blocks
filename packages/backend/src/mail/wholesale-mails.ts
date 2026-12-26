@@ -406,6 +406,29 @@ const wholesaleMoney: WriteMail = async (context, about) => {
   );
 };
 
+const wholesaleForgotten: WriteMail = async (context, about) => {
+  const tx = txOf(context);
+  const shopId = about.roasteryId ?? "";
+  const waiting = (await tx.wholesale.orders({ shopId, statuses: ["placed"] })).filter(
+    (o) => o.askedOutAt !== null,
+  );
+  const known = (await Promise.all(waiting.map((o) => orderOf(context, o.id)))).flatMap((b) =>
+    b ? [b] : [],
+  );
+  const [first] = known;
+  // Somebody has pressed it meanwhile.
+  if (!first) return [];
+  return toShop(
+    context,
+    first.shop,
+    `wholesale_forgotten:${shopId}:${about.at}`,
+    mails.wholesaleForgotten({
+      orders: known.map((b) => orderIn(context, b, "shop")),
+      url: `${context.config.webUrl}/roaster/${first.shop.slug}`,
+    }),
+  );
+};
+
 export const wholesaleMails = {
   business_invite: businessInvite,
   business_ordered: businessOrdered,
@@ -449,4 +472,5 @@ export const wholesaleMails = {
   wholesale_not_any_more: wholesaleNotAnyMore,
   wholesale_certificate: wholesaleCertificate,
   wholesale_money: wholesaleMoney,
+  wholesale_forgotten: wholesaleForgotten,
 } satisfies Record<string, WriteMail>;

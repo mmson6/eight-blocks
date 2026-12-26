@@ -558,6 +558,32 @@ describe.skipIf(!adminUrl)("businesses that buy coffee", () => {
       expect(running).toEqual([]);
     });
 
+    it("goes on when nobody pressed “It went out”, and the shop is asked once", async () => {
+      const sam = await office();
+      await begin(sam);
+      const first = (await mine(sam))?.next?.number ?? "";
+      // It was due on Friday. That evening nobody is asked yet.
+      await at("2027-04-24T14:30:00Z");
+      expect(await stage.mailsTo(ANA)).not.toContain("wholesale_forgotten");
+      expect((await mine(sam))?.next).toMatchObject({ number: first });
+      await at("2027-04-24T15:05:00Z");
+      const asked = await mail(ANA, "wholesale_forgotten");
+      expect(asked.subject).toBe("Did the coffee for Fullerton Studio go out?");
+      expect(asked.text).toContain("5 lb House Espresso. Fri, Apr 23");
+      expect(asked.text).toContain("Until somebody does, it stands on no invoice");
+      await stage.given.clock({ minutes: 11 });
+      expect((await mine(sam))?.next).toMatchObject({ roastOn: "2027-05-06", status: "placed" });
+
+      // Days later somebody presses it after all. It stands on the invoice, and nothing is planned twice.
+      await at("2027-04-28T15:00:00Z");
+      const ana = await stage.team("ana");
+      expect((await out(ana, [first])).status).toBe(200);
+      await stage.given.clock({ minutes: 11 });
+      expect(await look(sam, first)).toMatchObject({ status: "out" });
+      expect((await mine(sam))?.next).toMatchObject({ roastOn: "2027-05-06", status: "placed" });
+      expect((await stage.mailsTo(ANA)).filter((t) => t === "wholesale_forgotten")).toHaveLength(1);
+    });
+
     it("leaves out a turn that falls into a break of the roaster, and says so in time", async () => {
       const sam = await office();
       await begin(sam);

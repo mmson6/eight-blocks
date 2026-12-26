@@ -99,7 +99,7 @@ Written 2026-12-24, brought up to the code on 2026-12-25. What happens without a
 | Points in the books (1.1) | Every night | What all points out there are worth, as a debt | Nobody | Only the difference is booked |
 | Gifts without an address (1.2) | In `close_roasts`, when orders for the roast close. And every 10 minutes (`gifts_unanswered`) for `gift.give_up_at`, 14 days after paying | The bag moves to the next roast, and we ask once more. No such roast, or the 14 days are over: the giver gets all the money back | The friend: 5.53. The giver: “Min did not answer, so your money is back” | `orders.waits_for_address`, `gift.asked_again_at` |
 
-| Businesses: the next bags (1.2, `business_orders`) | Every 10 minutes | Finds the roast for the next turn of a regular order, again when a roast was moved or called off. A first order that nobody answered moves to the next roast when orders close, and ends after 7 days. From 8:00 am the day before orders close the company hears what comes, and the price stands from then on (`WHOLESALE.md`) | The company: “comes as always”, “moved”, “called off”, “no answer”. The roaster: once more, that somebody waits | `wholesale_order_turn_idx`: one turn that waits for each regular order. `told_at` is written once |
+| Businesses: the next bags (1.2, `business_orders`) | Every 10 minutes | Finds the roast for the next turn of a regular order, again when a roast was moved or called off. A first order that nobody answered moves to the next roast when orders close, and ends after 7 days. From 8:00 am the day before orders close the company hears what comes, and the price stands from then on (`WHOLESALE.md`) | The company: “comes as always”, “moved”, “called off”, “no answer”. The roaster: once more, that somebody waits, and on the morning after, whether it went out | `wholesale_order_turn_idx`: one turn that waits for each regular order. `told_at` is written once |
 | Businesses: invoices (1.2, `business_bills`) | Every hour, from 8:00 am on | On the first of a month the invoices of the month before go out. 3 and 10 days after the due day we remind. 14 days after it nothing new can be ordered while one of ours is open | The company. We, after 14 days | An invoice leaves the state “open” once. `reminders` counts what we have sent |
 
 ### What they are called in the code
@@ -262,6 +262,7 @@ To the roaster, for owners and managers:
 | They do not need it any more (`wholesale_not_any_more`) | An event or a sample was called off | No |
 | A resale certificate to look at (`wholesale_certificate`) | A café has sent one | No |
 | They say it is paid (`wholesale_money`) | A business pressed “I sent it” | No |
+| Did it go out? (`wholesale_forgotten`) **(proposed)** | 10:00 am on the day after the coffee of a business should have left, and nobody pressed “It went out”. Once for each order, all of a shop in one email | No, it is about their money |
 
 ### To an owner: the page and the opening
 
@@ -529,6 +530,7 @@ To the roaster, for owners and managers:
 | `wholesale_not_any_more` | To the roaster: they called it off |
 | `wholesale_certificate` | To the roaster: a resale certificate came |
 | `wholesale_money` | To the roaster: somebody says that it is paid |
+| `wholesale_forgotten` | To the roaster: did it go out? |
 | `new_email_code` | A code for the new address |
 | `from_the_roaster` | The roaster writes to a quiet regular (15.8). The only one that does not wait in the outbox |
 
@@ -612,7 +614,7 @@ The lawyer reads this table together with the privacy policy (11.10). Every line
 
 ## 6. Limits against misuse (proposed)
 
-Counted by address on the network, by email and by account. Over the limit the answer is “Please wait a few minutes”, never a hint whether an account exists. The limit of a call stands with the call (`limit` in `packages/contracts`). The website says whose call it passes on, and proves with a key that it is the website (`WEB_KEY`); from anybody else we take only the address that the host has seen.
+Counted by address on the network, by email and by account. Over the limit the answer is “Please wait a few minutes”, never a hint whether an account exists. The limit of a call stands with the call (`limit` in `packages/contracts`). The website says whose call it passes on, and proves with a key that it is the website (`WEB_KEY`); from anybody else we take only the address that the host has seen. A home with the newer kind of address (IPv6) has billions of them, so its first half counts as one (`oneVisitor`).
 
 | What | Limit |
 | --- | --- |

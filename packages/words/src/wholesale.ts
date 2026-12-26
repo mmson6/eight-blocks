@@ -175,7 +175,10 @@ export function businessOrderState(o: {
   if (o.status === "declined") return "They said no";
   if (o.status === "cancelled") return "Called off";
   if (o.status === "out" && o.outAt) return wentOutSays(o.getsThere, o.outAt, o.timeZone, o.today);
-  return o.goesOutOn ? sentence(leavesSays(o.getsThere, o.goesOutOn, o.today)) : "Ordered";
+  if (!o.goesOutOn) return "Ordered";
+  // Nobody at the roaster has said that it left. Maybe it did.
+  if (o.goesOutOn < o.today) return `Was due ${day(o.goesOutOn, o.today)}`;
+  return sentence(leavesSays(o.getsThere, o.goesOutOn, o.today));
 }
 
 /** The same for the roaster: "Goes out Fri, Apr 23", "Delivered Fri, Apr 9". */
@@ -192,6 +195,7 @@ export function shopOrderState(o: {
   if (o.status === "cancelled") return "Called off";
   if (o.status === "out" && o.outAt) return wentOutSays(o.getsThere, o.outAt, o.timeZone, o.today);
   if (!o.goesOutOn) return "Waits for a roast";
+  if (o.goesOutOn < o.today) return `Was due ${day(o.goesOutOn, o.today)}`;
   return `${o.getsThere === "pickup" ? "Ready" : "Goes out"} ${day(o.goesOutOn, o.today)}`;
 }
 /** How bags for a business get there, for the roaster. */

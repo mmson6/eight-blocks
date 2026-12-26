@@ -58,11 +58,28 @@ export function makeWholesaleClock({ unit, clock }: WholesaleClockDeps) {
         }
         await planRegular(tx, r, now);
       });
+      for (const { shopId, orderIds } of due.forgotten)
+        await unit
+          .run(SYSTEM, (tx) => askWhetherOut(tx, shopId, orderIds, clock.now()))
+          .catch((error: unknown) => wrong.push(error));
       if (wrong.length > 0) throw wrong[0];
     },
   };
 }
 export type WholesaleClock = ReturnType<typeof makeWholesaleClock>;
+
+/** The bags of a day were promised, and nobody has said that they left. Without that word nothing stands on an invoice. */
+async function askWhetherOut(tx: Tx, shopId: string, orderIds: readonly string[], now: Date): Promise<void> {
+  const still = await tx.wholesale.orders({ shopId, statuses: ["placed"] });
+  const asked = still.filter((o) => orderIds.includes(o.id) && o.askedOutAt === null);
+  if (asked.length === 0) return;
+  for (const order of asked) await tx.wholesale.saveOrder(order.id, { askedOutAt: now });
+  await tx.outbox.add({
+    kind: "email",
+    email: "wholesale_forgotten",
+    about: { roasteryId: shopId, at: now.toISOString() },
+  });
+}
 
 /** The roast of an order is on another day, or there is none any more. The order goes along, or into the next one that fits. */
 async function followRoast(tx: Tx, order: WholesaleOrder, now: Date): Promise<void> {

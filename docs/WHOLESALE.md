@@ -101,6 +101,7 @@ A business says the day and how many people come. We suggest: **two cups for eac
 The list of a day shows what cafés and offices get, on **Today**, in the roast plan and in the week. Staff may press "It went out" (or "It is shipped", "They have it"). From that moment the order stands on an invoice, and never before.
 
 - Ten minutes long it can be taken back, and nobody has heard of it. After that the business gets the email.
+- **Nobody pressed it** **(proposed)**. Until somebody does, it stands on no invoice. So at 10:00 am on the next day the owners and managers get one email with all of these, and they stay on Today. We never put something on an invoice by ourselves, because nobody but the shop knows. The next turn of a regular order is planned meanwhile, as if it had gone out.
 - Something was wrong: the roaster takes money off, with words that stand on the invoice. The sales tax and our share go along. If the invoice is paid already, it comes off the next one.
 
 ## 9. Three ways to pay

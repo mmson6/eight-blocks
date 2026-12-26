@@ -161,14 +161,14 @@ describe("the scorecard", () => {
     expect(standsAt("too_new", 50)).toBe("with_others");
   });
 
-  it("never gets worse when an order more goes right", () => {
+  it("never gets worse when an order more goes right", async () => {
     const some = fc.record({
       orders: fc.integer({ min: COUNTS_FROM, max: 300 }),
       late: fc.integer({ min: 0, max: 10 }),
       cancelled: fc.integer({ min: 0, max: 10 }),
       mistakes: fc.integer({ min: 0, max: 10 }),
     });
-    holds([some], (o) => {
+    await holds([some], (o) => {
       const a = scoreOf(period("2027-04-07", o), NOW, NONE);
       const b = scoreOf(period("2027-04-07", { ...o, orders: o.orders + 1 }), NOW, NONE);
       for (const g of ALL_GOALS) if (a.goals[g].met) expect(b.goals[g].met).toBe(true);

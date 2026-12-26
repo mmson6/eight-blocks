@@ -135,6 +135,8 @@ export interface WholesaleOrder {
   readonly placedBy: string | null;
   readonly placedAt: Date | null;
   readonly toldAt: Date | null;
+  /** The day it should have gone out is over, and we asked the shop whether it did. It holds up no other turn from then on. */
+  readonly askedOutAt: Date | null;
   readonly outAt: Date | null;
   readonly tracking: string | null;
   readonly ended: { readonly at: Date; readonly by: EndedBy; readonly because: string | null } | null;
@@ -144,7 +146,7 @@ export interface WholesaleOrder {
 export type EndedBy = "company" | "roastery" | "clock";
 export type NewWholesaleOrder = Omit<
   WholesaleOrder,
-  "id" | "number" | "fee" | "toldAt" | "outAt" | "tracking" | "ended" | "billId"
+  "id" | "number" | "fee" | "toldAt" | "askedOutAt" | "outAt" | "tracking" | "ended" | "billId"
 >;
 export type WholesaleOrderChange = Partial<
   Pick<
@@ -163,6 +165,7 @@ export type WholesaleOrderChange = Partial<
     | "fee"
     | "placedAt"
     | "toldAt"
+    | "askedOutAt"
     | "outAt"
     | "tracking"
     | "ended"
@@ -419,5 +422,7 @@ export interface WholesaleBook {
     readonly unanswered: readonly string[];
     /** Regular ones that close within a day or so, and nobody has told the company. */
     readonly toTell: readonly string[];
+    /** They should have gone out by yesterday, nobody pressed it, and it is ten o'clock at their shop. The oldest first. */
+    readonly forgotten: readonly { readonly shopId: string; readonly orderIds: readonly string[] }[];
   }>;
 }

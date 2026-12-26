@@ -50,6 +50,10 @@ describe.skipIf(!adminUrl)("limits against misuse", () => {
     // A caller who is not our website cannot choose whose calls they are.
     const liar = (n: number) => stage.browser().with({ "x-visitor-address": `198.51.100.${n}` });
     expect(await codes(6, (n) => find(liar(n)))).toEqual([...passed(5), "too_often"]);
+    // A home with the newer kind of address has billions of them. It is one visitor all the same.
+    const home = (n: number) => at(`2001:db8:85a3:8d3::${n}`);
+    expect(await codes(6, (n) => find(home(n)))).toEqual([...passed(5), "too_often"]);
+    expect((await find(at("2001:db8:85a3:8d4::1"))).code).toBeUndefined();
     await stage.given.clock({ minutes: 60 });
     expect((await find(one)).code).toBeUndefined();
     // The address itself is nowhere.

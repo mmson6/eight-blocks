@@ -5,6 +5,7 @@ import type { OurMenu } from "@hereabouts/contracts";
 
 export type OurEntry =
   | "Overview"
+  | "How it goes"
   | "Orders"
   | "Problems"
   | "Messages"
@@ -24,6 +25,7 @@ type Line = readonly [name: OurEntry, to: string, count?: number];
 export const oursMenu = ({ counts }: Pick<OurMenu, "counts">): readonly (readonly Line[])[] => [
   [
     ["Overview", ""],
+    ["How it goes", "numbers"],
     ["Orders", "orders"],
     ["Problems", "problems", counts.problems],
     ["Messages", "messages", counts.messages],

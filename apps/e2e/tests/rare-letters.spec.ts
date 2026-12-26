@@ -155,6 +155,20 @@ test("a business hears that nobody should drink a roast, and that its order come
   await got(page, given, SAM, "business_moved");
 });
 
+test("a shop forgets to say that the coffee of its cafés went out", async ({ page, given, stand }) => {
+  await given.ask("wholesale");
+  await given.clock({ to: "2027-04-24T15:05:00Z" });
+  await workAs(page, given, stand.url, "ana");
+  const mail = await got(page, given, ANA, "wholesale_forgotten");
+  expect(mail.subject).toMatch(/^Did the coffee for \d businesses go out\?$/);
+  await openLink(page, mail, "Say it now");
+  const list = page.getByRole("list", { name: "For cafés and offices" });
+  await expect(list.getByText(/Was due Fri, Apr 23\. Did it go out\?/).first()).toBeVisible();
+  const corner = list.getByRole("listitem").filter({ hasText: "Corner Table Cafe" });
+  await corner.getByRole("button", { name: /^It went out/ }).click();
+  await expect(corner).toHaveCount(0);
+});
+
 test("a regular order of a business swaps nothing when its coffee is gone", async ({
   page,
   given,

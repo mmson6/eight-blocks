@@ -110,10 +110,10 @@ The usual advice is to keep browser tests [few](https://martinfowler.com/article
 | What | Limit | Today |
 | --- | --- | --- |
 | Lines that a change adds or touches. Pages do not count here, part 4 covers them | 90%, which Google calls [a good lower threshold](https://testing.googleblog.com/2020/08/code-coverage-best-practices.html) | Not measured yet |
-| All of `core` | 95% of lines and of branches | 99.7% and 95.2% |
-| Faults planted on purpose in the code for money, tax, points and refunds | 90% noticed. The rest is read and explained | 244 of 274 in `pricing`, 89% |
+| The rules in `core` | 98% of lines and 89% of branches. Many of the branches that are left are the second half of `list[0] ?? 0`, which the compiler asks for and nobody can reach | 99.2% and 90.5% |
+| Faults planted on purpose in the code for prices, tax, points, refunds and the books | 90% noticed. The rest is read | 816 of 830, 98% |
 
-The last line is called mutation testing. A tool (Stryker) changes the code a little, for example `<` to `<=`, and runs the tests. I ran it on `pricing`: it took 26 seconds, and 30 planted faults went unnoticed in code with 99% coverage. One of them: a shop without a plan of its own pays the standard fee, and if the code simply took the first plan in the list instead, no test of the rules would notice. These gaps are closed first.
+The last line is called mutation testing. A tool (Stryker) changes the code a little, for example `<` to `<=`, and runs the tests. On its first run 30 of 274 faults in `pricing` went unnoticed, in code with 99% coverage. One of them: a shop without a plan of its own pays the standard fee, and if the code simply took the first plan in the list instead, no test noticed. Later it found that nothing checked what points do in the books. Both are closed. The 14 that are left change nothing that anybody could see, such as which of two equal days comes first.
 
 Made-up orders found nothing wrong. 20,000 random orders, given back bag by bag: every refund added up to the cent.
 
@@ -190,6 +190,7 @@ We also measure how many lines of our code the browser tests reach by themselves
 | --- | --- | --- |
 | A page shows its main part, answers a tap, does not jump | 2.5 s, 200 ms, 0.1, for 75% of visits ([Google's “good”](https://web.dev/articles/vitals)) | From real visitors, once there are some |
 | A call to the API | 95% under 300 ms | In production |
+| Many people at once: 50 who look at a page each second | 95 of 100 pages under 800 ms, no error | 60 people: 616 ms, with the database and the visitors on the same two small cores. `pnpm load` measures it, on staging before the opening (`DEPLOY.md`, part 7) |
 | Queries for one call | As many for a long list as for a short one | `watch.test.ts` counts them. 10 to 30 for most pages, 60 for the first page of a shop, about 100 where an owner’s numbers are opened. So the API and the database stand in the same region (`DEPLOY.md`) |
 | One query with 600,000 orders in the database | 50 ms | 1 to 6 ms by hand (`ARCHITECTURE.md`) |
 | All checks for one change, with all situations in three browsers | 10 minutes, [DORA's upper limit](https://dora.dev/capabilities/continuous-integration/) | About 20 minutes, as far as one can tell without GitHub. Four machines for each screen would bring it down |

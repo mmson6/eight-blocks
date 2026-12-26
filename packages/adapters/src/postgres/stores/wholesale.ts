@@ -144,6 +144,7 @@ const orderFrom = (
   placedBy: o.placed_by,
   placedAt: o.placed_at,
   toldAt: o.told_at,
+  askedOutAt: o.asked_out_at,
   outAt: o.out_at,
   tracking: o.tracking,
   ended: o.ended_at && o.ended_by && { at: o.ended_at, by: o.ended_by, because: o.because },
@@ -819,6 +820,7 @@ export function wholesaleStore(trx: Scoped, now: () => Date): WholesaleBook {
           fee_cents: o.fee,
           placed_at: o.placedAt,
           told_at: o.toldAt,
+          asked_out_at: o.askedOutAt,
           out_at: o.outAt,
           tracking: o.tracking,
           bill_id: o.billId,
@@ -900,8 +902,11 @@ export function wholesaleStore(trx: Scoped, now: () => Date): WholesaleBook {
           .orderBy("planned_on", "desc")
           .limit(60)
           .execute();
-        const open = rows.find((r) => r.status === "placed");
-        const last = rows.find((r) => r.status === "out");
+        // One that nobody has said a word about is over like one that went out.
+        const isOver = (r: (typeof rows)[number]) =>
+          r.status === "out" || (r.status === "placed" && r.asked_out_at !== null);
+        const open = rows.find((r) => r.status === "placed" && !isOver(r));
+        const last = rows.find(isOver);
         return {
           open: open ? ((await withLines([open]))[0] ?? null) : null,
           last: last?.planned_on ? { plannedOn: last.planned_on, roastOn: last.roast_on } : null,
@@ -1134,7 +1139,8 @@ export function wholesaleStore(trx: Scoped, now: () => Date): WholesaleBook {
           regulars: await ids(sql`
             select r.id from wholesale_regular r
             where (r.status = 'active' and not exists (
-                     select 1 from wholesale_order o where o.regular_id = r.id and o.status = 'placed'))
+                     select 1 from wholesale_order o
+                     where o.regular_id = r.id and o.status = 'placed' and o.asked_out_at is null))
                or (r.status = 'paused' and r.paused_until <= ${addDays(today, 4)}::date)
             order by r.created_at`),
           roastChanged: await ids(sql`
@@ -1150,6 +1156,15 @@ export function wholesaleStore(trx: Scoped, now: () => Date): WholesaleBook {
             where o.status = 'placed' and o.kind = 'regular' and o.told_at is null
               and o.open_until > ${at} and o.open_until <= ${new Date(at.getTime() + 40 * 3_600_000)}
             order by o.open_until`),
+          forgotten: (
+            await sql<{ shopId: string; orderIds: string[] }>`
+              select o.roastery_id as "shopId", array_agg(o.id::text order by o.goes_out_on, o.created_at) as "orderIds"
+              from wholesale_order o join roastery r on r.id = o.roastery_id
+              where o.status = 'placed' and o.asked_out_at is null
+                and o.goes_out_on < (${at}::timestamptz at time zone r.timezone)::date
+                and (${at}::timestamptz at time zone r.timezone)::time >= '10:00'
+              group by o.roastery_id`.execute(trx)
+          ).rows,
         };
       }),
   };

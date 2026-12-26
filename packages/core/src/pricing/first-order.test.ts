@@ -59,13 +59,16 @@ describe("the card fee of one payment", () => {
     expect(() => cardFees(rate, [cents(-1)])).toThrow(RangeError);
   });
 
-  it("always adds up to the fee of the whole payment", () => {
-    holds([fc.array(fc.integer({ min: 0, max: 200_000 }), { minLength: 1, maxLength: 8 })], (totals) => {
-      const parts = cardFees(rate, totals as Cents[]);
-      const all = totals.reduce((a, b) => a + b, 0);
-      const whole = all === 0 ? 0 : Math.floor((all * 290 + 300_000) / 10_000 + 0.5);
-      expect(parts.reduce<number>((a, b) => a + b, 0)).toBe(whole);
-      expect(Math.min(...parts)).toBeGreaterThanOrEqual(0);
-    });
+  it("always adds up to the fee of the whole payment", async () => {
+    await holds(
+      [fc.array(fc.integer({ min: 0, max: 200_000 }), { minLength: 1, maxLength: 8 })],
+      (totals) => {
+        const parts = cardFees(rate, totals as Cents[]);
+        const all = totals.reduce((a, b) => a + b, 0);
+        const whole = all === 0 ? 0 : Math.floor((all * 290 + 300_000) / 10_000 + 0.5);
+        expect(parts.reduce<number>((a, b) => a + b, 0)).toBe(whole);
+        expect(Math.min(...parts)).toBeGreaterThanOrEqual(0);
+      },
+    );
   });
 });

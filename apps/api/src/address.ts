@@ -1,6 +1,6 @@
 import type { App } from "@hereabouts/backend";
 import type { EndpointSpec } from "@hereabouts/contracts";
-import { Refused } from "@hereabouts/core";
+import { oneVisitor, Refused } from "@hereabouts/core";
 import type { FastifyRequest } from "fastify";
 
 /** The first of a list, "203.0.113.7, 70.41.3.18". */
@@ -9,7 +9,8 @@ const firstOf = (value: string | string[] | undefined): string =>
 
 /**
  * Whose computer it is on the network. The website passes on the calls of its visitors and says whose they are, and we
- * believe it because it knows our key. Of everybody else we take what the host saw, never what they say themselves.
+ * believe it because it knows our key. Of everybody else we take what the host saw, never what they say themselves. Of a new
+ * address only the half that belongs to the whole home (`oneVisitor`).
  */
 export function addressOf(config: App["config"], request: FastifyRequest): string {
   const isOurWebsite = config.webKey === null || request.headers["x-web-key"] === config.webKey;
@@ -18,7 +19,7 @@ export function addressOf(config: App["config"], request: FastifyRequest): strin
     : config.clientAddressHeader
       ? firstOf(request.headers[config.clientAddressHeader])
       : "";
-  return said || request.socket.remoteAddress || "unknown";
+  return oneVisitor(said || request.socket.remoteAddress || "unknown");
 }
 
 /** "Please wait a few minutes" (docs/JOBS_AND_MESSAGES.md, part 6). */

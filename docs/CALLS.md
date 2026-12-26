@@ -525,6 +525,7 @@ Made by `pnpm openapi` from `packages/contracts`. Do not edit it by hand. What g
 | `PUT /v1/admin/banner` | `setBanner` | Us, with every right | One line at the top of every page of the shop. null: it goes. |  |
 | `PUT /v1/admin/oldest-app` | `setOldestApp` | Us, with every right | Apps that are older are asked to update before they order. |  |
 | `GET /v1/admin/businesses` | `listOurBusinesses` | Us | Cafés and offices that buy here, and the invoices of ours that they have not paid. |  |
+| `GET /v1/admin/how-it-goes` | `getHowItGoes` | Us | The numbers that say whether Hereabouts works: orders and new people week by week, and five shares with their marks. |  |
 | `GET /v1/admin/money` | `getOurMoney` | Us | What we hold, what goes out, what is ours, the entries, and whether the payment company says the same. |  |
 | `POST /v1/admin/money/days/:day/settle` | `settleBooks` | Us, with every right | One of us found out why a day differs. When no day is open any more, the payouts go on. |  |
 | `GET /v1/admin/ledger` | `getLedger` | Us | Every entry of one month, for the accountant. |  |

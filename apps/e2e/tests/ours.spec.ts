@@ -254,3 +254,29 @@ test("ready answers are written, changed and taken away", { tag: "@s96" }, async
   await expect(sheet).toBeHidden();
   await expect(line).toBeHidden();
 });
+
+test("how it goes: eight weeks, five shares, and what to do about them", async ({
+  page,
+  given,
+  stand,
+  small,
+}) => {
+  await given.order({ lines: [{ coffee: "blue-door/ethiopia-guji-hambela" }] });
+  await given.order({
+    email: "ben@example.com",
+    lines: [{ coffee: "cedar-and-sons/colombia-pink-bourbon" }],
+  });
+  // They stand in a whole week once the next one has begun.
+  await given.clock({ to: "2027-04-19T14:00:00Z" });
+  await workAsUs(page, given, stand.url, small ? "/menu" : "");
+  await page.getByRole("link", { name: "How it goes" }).click();
+  await expect(title(page)).toHaveText("How it goes");
+  const chart = page.getByRole("figure").filter({ hasText: "Orders each week" });
+  await expect(chart.getByText("With so few orders nobody can say whether it grows.")).toBeVisible();
+  await expect(chart.getByText("Last week 2 people bought for the first time.")).toBeVisible();
+  await chart.getByRole("button", { name: "Table" }).click();
+  await expect(chart.getByRole("row", { name: /^Apr 12 to 18/ })).toContainText("2");
+  const shares = page.getByRole("list", { name: "Five more to look at" });
+  await expect(shares.getByRole("listitem")).toHaveCount(5);
+  await expect(shares.getByText(/had 1 of 2 orders in 90 days/)).toBeVisible();
+});

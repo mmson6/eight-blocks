@@ -551,6 +551,36 @@ export function wholesaleCertificate(d: { readonly company: string; readonly url
   };
 }
 
+/** The day is over on which these should have gone out, and nobody pressed it. */
+export function wholesaleForgotten(d: {
+  readonly orders: readonly BusinessOrderInMail[];
+  readonly url: string;
+}): Mail {
+  const [one] = d.orders;
+  const alone = d.orders.length === 1 ? one : undefined;
+  return {
+    subject: alone
+      ? `Did the coffee for ${alone.company} go out?`
+      : `Did the coffee for ${d.orders.length} businesses go out?`,
+    blocks: [
+      { title: alone ? "Did it go out?" : "Did they go out?" },
+      {
+        facts: d.orders.map((o): [string, string] => [
+          o.company,
+          `${w.poundsList(o.lines)}. ${o.goesOutOn ? w.day(o.goesOutOn, o.today) : ""}`,
+        ]),
+      },
+      ...texts(
+        `Nobody has pressed “It went out”. Until somebody does, ${alone ? "it stands" : "they stand"} on no invoice, and nobody pays you for ${alone ? "it" : "them"}.`,
+      ),
+      { button: "Say it now", to: d.url },
+      {
+        small: `${alone ? "It" : "One"} never left? Open ${alone ? "the order" : "its order"} and call it off, so they know.`,
+      },
+    ],
+  };
+}
+
 export function wholesaleMoney(d: {
   readonly company: string;
   readonly number: string;

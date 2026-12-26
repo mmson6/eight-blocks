@@ -113,6 +113,7 @@ export * from "./problems/handling";
 export * from "./problems/new-bag";
 export * from "./problems/proof";
 export * from "./problems/tips";
+export * from "./quality/how-it-goes";
 export * from "./quality/scorecard";
 export * from "./regular/rhythm";
 export type { Clock } from "./shared/clock";
@@ -126,6 +127,7 @@ export {
   formatUsd,
   shareOut,
 } from "./shared/money";
+export { oneVisitor } from "./shared/network-address";
 export * from "./shared/period";
 export {
   addDays,

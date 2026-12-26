@@ -19,8 +19,8 @@ describe("the word of a link", () => {
     expect(inviteWord("", none)).toBe("friend");
     expect(inviteWord("J", none)).toBe("friend");
   });
-  it("can always stand in an address", () => {
-    holds([fc.string(), fc.array(fc.string())], (name, taken) => {
+  it("can always stand in an address", async () => {
+    await holds([fc.string(), fc.array(fc.string())], (name, taken) => {
       expect(inviteWord(name, (w) => taken.includes(w))).toMatch(/^[a-z][a-z0-9]{1,29}$/);
     });
   });
