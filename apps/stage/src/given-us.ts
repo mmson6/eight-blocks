@@ -1,4 +1,5 @@
-import { firstOfUs } from "@hereabouts/adapters";
+import { firstOfUs, loadPlaces } from "@hereabouts/adapters";
+import { NEIGHBORHOODS } from "@hereabouts/backend/testing";
 import { cents, plainDate } from "@hereabouts/core";
 import { sql } from "kysely";
 import { GivenShop } from "./given-shop";
@@ -222,6 +223,25 @@ export class GivenUs extends GivenShop {
   /** `pnpm first-of-us`, on the day the site goes online. */
   async firstOfUs(who: { email: string; name: string }) {
     return { is: await firstOfUs(this.deps.world.db, who, this.deps.outside.clock.now()) };
+  }
+
+  /** `pnpm places`, with the few ZIP codes of our samples. */
+  async places() {
+    return loadPlaces(this.deps.world.db, {
+      city: "chicago",
+      codes: NEIGHBORHOODS.map((n) => ({
+        code: n.zip,
+        town: "town" in n ? n.town : "Chicago",
+        region: "IL",
+        lat: n.at[0],
+        lng: n.at[1],
+      })),
+      places: NEIGHBORHOODS.map((n) => ({
+        name: n.name,
+        kind: "town" in n ? ("suburb" as const) : ("city_area" as const),
+        codes: [n.zip],
+      })),
+    });
   }
 
   /** This shop opened then: its fees began at that moment. */

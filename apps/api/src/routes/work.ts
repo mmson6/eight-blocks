@@ -153,6 +153,7 @@ export function workRoutes(open: Open, app: App) {
       pausedUntil: f.shop.pausedUntil,
       pausedAt: isoOrNull(f.pausedAt),
       pauseNote: f.pauseNote,
+      leaving: f.leaving,
       today: f.today,
       now: iso(f.now),
       role: f.role,

@@ -23,6 +23,7 @@ import {
   type PlainDate,
   type ProblemKind,
   payoutDay,
+  plainDate,
   planOf,
   postageShown,
   type ReportStatus,
@@ -466,7 +467,7 @@ export function makeWorkPages({ database, clock, secrets }: WorkPageDeps) {
           const shop = await shopOf(trx, now, at.shopId);
           const r = await trx
             .selectFrom("roastery")
-            .select(["held_because", "held_note", "paused_at", "pause_reason"])
+            .select(["held_because", "held_note", "paused_at", "pause_reason", "accepts_orders"])
             .where("id", "=", at.shopId)
             .executeTakeFirstOrThrow();
           const open = await trx
@@ -487,6 +488,12 @@ export function makeWorkPages({ database, clock, secrets }: WorkPageDeps) {
             .select("id")
             .where("roastery_id", "=", at.shopId)
             .where("status", "=", "prepared")
+            .executeTakeFirst();
+          const notice = await trx
+            .selectFrom("roastery_notice")
+            .select("last_order_on")
+            .where("roastery_id", "=", at.shopId)
+            .where("withdrawn_at", "is", null)
             .executeTakeFirst();
           const license =
             r.held_because === "license_ran_out"
@@ -511,6 +518,12 @@ export function makeWorkPages({ database, clock, secrets }: WorkPageDeps) {
             licenseEnded: (license?.end ?? null) as PlainDate | null,
             pausedAt: r.paused_at,
             pauseNote: r.pause_reason,
+            leaving: notice
+              ? {
+                  lastOrderOn: plainDate(notice.last_order_on),
+                  isOver: !r.accepts_orders || shop.status === "offboarded",
+                }
+              : null,
             role: member.role,
             seesReview: member.sees_review,
             today: localTime(now, shop.timeZone).day,

@@ -113,6 +113,8 @@ export interface Regulars {
   change(id: string, change: RegularChange): Promise<void>;
   /** All of a person that are not stopped. */
   ofPerson(userId: string): Promise<string[]>;
+  /** All of a shop that are not stopped. */
+  atShop(shopId: string): Promise<string[]>;
   /** One of theirs goes to this address, or is paid with this card. */
   uses(userId: string, what: { readonly address: string } | { readonly card: string }): Promise<boolean>;
 

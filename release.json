@@ -1,0 +1,12 @@
+{
+  "staging": {
+    "api": "hereabouts-api-staging",
+    "web": "hereabouts-staging",
+    "url": "https://staging.hereabouts.coffee"
+  },
+  "production": {
+    "api": "hereabouts-api",
+    "web": "hereabouts",
+    "url": "https://hereabouts.coffee"
+  }
+}

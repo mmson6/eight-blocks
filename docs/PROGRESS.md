@@ -1,22 +1,30 @@
 # Progress
 
-Read this first at the start of each round. It says where the code stands and what comes next. `BUILD_PLAN.md` has the milestones, this file the state.
+For whoever opens this code next, a person or a tool. `BUILD_PLAN.md` has the milestones, `NEEDS_MIKE.md` what only the product owner can do. This page says where the code stands and how to go on.
 
-Mike's order of December 25, 2026: build everything except the mobile app, without stopping for his confirmation, check and fix again and again, and leave what only he can do for the end (`NEEDS_MIKE.md`).
+## Where it stands, December 26, 2026
 
-## How to start
+Built and tried here, on one machine without internet accounts:
 
-```bash
-. /home/claude/env.sh              # DATABASE_URL and no telemetry; also goes to the repository
-pg_ctlcluster 16 main start        # if the database is down
-pnpm lint && pnpm typecheck && pnpm test
-```
+- Every page of the website, for customers, roasteries, businesses and ourselves. Every timed job, every email, every call.
+- Versions 1.1 and 1.2: points, taste, regular orders, gifts, invitations, wholesale, a second city, the numbers of an owner with Shopify, Square and the bank.
+- The way online: a database on a login without special rights, image folders for the API and the website, a rehearsal of the first day from an empty database to an open city.
 
-- pnpm 12 has to be installed for real (`npm i -g pnpm@12.30.1`). The copy that pnpm 10 downloads by itself cannot be started by turbo.
-- After a new migration: `pnpm --filter @hereabouts/adapters schema` writes the table types and `docs/TABLES.md`.
-- The designs: `S=/tmp/claude-0/s/594556516696/scratchpad`. `python3 $S/src.py 2.1 2.3` prints the design source of pages by number, `python3 $S/pg.py out.jpg 420 M 2.1 2.3` puts their pictures side by side (`D` for computer).
+Not there:
 
-## How the code is built
+- **The mobile app.** Its calls are in `API.md`, its screens in the designs.
+- **Anything with a real company behind it.** Stripe, EasyPost, Resend, Shopify, Square, Google and Apple were never called from here. Each adapter follows their documents and is tested with their own examples.
+- **GitHub, Docker, Fly.io, Neon.** The workflows, the `Dockerfile` and the two `fly.*.toml` were written by their documents and never ran there. Safari's engine and Firefox run first on GitHub.
+
+## How to go on
+
+1. Read `CLAUDE.md`. Its rules are short, and the tests hold most of them.
+2. `pnpm demo` shows the whole product with a clock that can be moved. Its desk is `/test/demo`.
+3. A change starts with its situation in `FLOWS.md` and a test that fails. Then the rule in `packages/core`, the use case, the SQL in `packages/adapters/src/postgres/stores`, the call in `packages/contracts`, the page.
+4. Before a commit: `pnpm lint && pnpm typecheck && pnpm test`, `pnpm openapi` if a call changed, `pnpm --filter @hereabouts/adapters schema` after a migration, and the browser test of the situation on one screen.
+5. Before a release: all three screens, `pnpm e2e`. The run fails if a situation, a page, an email or a call has no test.
+
+## Where things are
 
 | Where | What |
 | --- | --- |
@@ -26,32 +34,16 @@ pnpm lint && pnpm typecheck && pnpm test
 | `packages/core/src/testing` | Working fakes of the ports |
 | `packages/adapters/src/postgres/stores` | The SQL behind `Tx`. `asSystem` for rows that only our own code may write |
 | `packages/adapters/src/postgres/menu.ts` | What shops sell now. Lists, coffee page, bag and checkout all read this |
-| `packages/adapters/src/auth` | Signing in (Better Auth), own tables, own role `hb_auth` |
-| `packages/contracts` | `endpoint({...})`: one description for check, types, OpenAPI, client (`call`) and the stranger test |
-| `packages/backend` | Awilix container, config, worker jobs, emails. Used by `apps/api` and `apps/worker` |
+| `packages/adapters/src/<company>` | One folder for each company outside |
+| `packages/contracts` | `endpoint({...})`: one description for check, types, OpenAPI, client and the stranger test |
+| `packages/backend` | Awilix container, settings, jobs, emails. Used by `apps/api` and `apps/worker` |
+| `apps/web/src/frames` | The frames of the pages: site, bare, shop, ours |
+| `apps/web/src/server` | How a page asks the API, and who is asking |
+| `apps/stage/src/given*.ts` | What a test can make: a shop, an order, a week, a letter |
 
-## Done
+## What was learned on the way
 
-- [x] Git, newest tools, walls between modules, import circles, forgotten awaits
-- [x] Table types from the database, fast test databases
-- [x] Migrations 0009 (sign-in, jobs), 0010 (buying)
-- [x] Rules: roast days, bag, card fee, first-order discount, books, pricing of a whole bag
-- [x] Buying as use cases, with fakes for payments, email, labels
-
-## Now
-
-- [ ] `packages/backend`, API server with doors, buying over HTTP with tests on a real database
-
-## Next
-
-1. UI kit from the designs, page frames, first pages, Playwright with fakes and a settable clock, the three lists
-2. All customer pages, then orders and problems, the roastery, numbers, admin, later versions
-3. Checks still open from `PRINCIPLES.md` part 10: coverage and mutation limits (28 gaps in pricing), breaking-change check, gallery page, `docs/decisions`
-
-## Decisions made while building (each gets a page in `docs/decisions`)
-
-- No pg-boss: our own `outbox` and a `job` table, so that jobs read the clock they are handed and tests can set it.
-- No generated client (orval): the client is made from the same `endpoint` objects.
-- One transfer to a shop for each payout (`payout.stripe_transfer_id`), not one for each order.
-- Card check before paying: Stripe confirmation token, its preview has the card's fingerprint, then the server creates and confirms the payment.
-- The card fee rate is a setting of the market.
+- Two browser runs at once on a small machine make each other fail. One at a time.
+- A test that types into a field before the page is ready loses the letters. `open(page, …)` and `press` wait for it.
+- A new city, a new shop, an empty list: the first day of everything was where the faults were. `day-one.spec.ts` walks through it.
+- `pnpm` in an image wants to install before it runs a script. The images start `node` directly.

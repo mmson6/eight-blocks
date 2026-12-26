@@ -355,6 +355,14 @@ export async function endRegular(
   await tx.outbox.add({ kind: "email", email: "regular_stopped", about: { regularId: r.id } });
 }
 
+/** The last day of a shop is over (Web 9.6). Nobody waits for a roast that does not come, and what the bank set aside goes back. */
+export async function endRegularsAt(tx: Tx, shopId: string, now: Date): Promise<void> {
+  for (const id of await tx.regulars.atShop(shopId)) {
+    const r = await tx.regulars.get(id);
+    if (r) await endRegular(tx, r, "shop_left", now);
+  }
+}
+
 /** A pause is over in a few days: it goes on, and we say so in time to pause it longer. */
 async function goOnWhenDue(tx: Tx, r: RegularOrder, now: Date): Promise<void> {
   if (r.status !== "paused" || !r.paused?.until) return;

@@ -1,10 +1,18 @@
+export { APPLE } from "./auth/apple-secret";
 export * from "./auth/sign-in";
 export { type Actor, type Scoped, withActor, withLook } from "./postgres/actor";
 export { type CallCounter, makeCallCounter } from "./postgres/call-counter";
 export { noticeHours, ourAnswerHours } from "./postgres/cities";
 export { type CreateDatabaseOptions, createDatabase, type Database, pingDatabase } from "./postgres/database";
 export { makePostgresFeePlanReader } from "./postgres/fee-plan-reader";
-export { firstOfUs } from "./postgres/first-of-us";
+export { firstOfUs, lostPasskey } from "./postgres/first-of-us";
+export {
+  loadPlaces,
+  type NamedPlace,
+  namedPlaces,
+  type PostalArea,
+  postalAreas,
+} from "./postgres/load-places";
 export { loadMenu, loadShops, type MenuFilter } from "./postgres/menu";
 export { type MigrateOptions, type MigrateResult, migrate } from "./postgres/migrate";
 export * from "./postgres/once-store";
@@ -22,6 +30,7 @@ export { openRoastsAhead } from "./postgres/roasts-ahead";
 export { asSystem } from "./postgres/roles";
 export type { DB } from "./postgres/schema";
 export { ownStoreStore } from "./postgres/stores/imports";
+export { type Sum, tenSums } from "./postgres/ten-sums";
 export { makePostgresUnit, makeTx, type UnitDeps } from "./postgres/unit";
 export { makeSecrets } from "./secrets";
 export * from "./services/alarm";

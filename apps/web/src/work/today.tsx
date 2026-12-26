@@ -66,6 +66,9 @@ export function TodayPage({ work, today: t }: { readonly work: Work; readonly to
     t.pickups.length + t.toShip.length + t.toSetAside.length + t.forBusinesses.length + t.fresher.length ===
       0;
   const calm = nothing && t.late.length === 0 && t.questions.length === 0;
+  // Its roast days may go on for its own bags, but here nobody orders for them any more.
+  const hasClosed = work.leaving?.isOver === true;
+  const next = hasClosed && t.next?.orders === 0 ? null : t.next;
   return (
     <Stack gap={[28, 40]}>
       <Live />
@@ -77,7 +80,7 @@ export function TodayPage({ work, today: t }: { readonly work: Work; readonly to
         side={
           <Stack gap={16}>
             <OnComputer>{t.roast ? <RoastNow work={work} roast={t.roast} /> : null}</OnComputer>
-            {t.next ? <NextRoast work={work} next={t.next} /> : null}
+            {next ? <NextRoast work={work} next={next} /> : null}
           </Stack>
         }
       >
@@ -220,11 +223,13 @@ export function TodayPage({ work, today: t }: { readonly work: Work; readonly to
             <Stack gap={10}>
               <Title>Nothing waits for you</Title>
               <P>
-                {t.next
-                  ? `${w.count(t.next.orders, "order")} so far for ${w.day(t.next.on, work.today)}. We write to you when the roast closes.`
-                  : "No roast is planned. Set your roast days, and customers can order for them."}
+                {next
+                  ? `${w.count(next.orders, "order")} so far for ${w.day(next.on, work.today)}. We write to you when the roast closes.`
+                  : hasClosed
+                    ? "Every order from here is done."
+                    : "No roast is planned. Set your roast days, and customers can order for them."}
               </P>
-              {t.next ? null : <TextLink to={to("days")}>Roast days</TextLink>}
+              {next || hasClosed ? null : <TextLink to={to("days")}>Roast days</TextLink>}
             </Stack>
           ) : null}
         </Stack>
@@ -303,38 +308,60 @@ function Urgent({ work, today: t }: { readonly work: Work; readonly today: Today
   );
 }
 
+/** Somebody gave notice, and the last day is over (Web 9.6). Nothing opens again, so no button says so. */
+function Closed({ work, on }: { readonly work: Work; readonly on: string }) {
+  const isDone = work.status === "offboarded";
+  return (
+    <Note kind="look" title={isDone ? "This shop is closed here" : "New orders have ended"} live={false}>
+      <span>
+        {isDone
+          ? "Everything is paid. Your numbers, statements and files stay open to you."
+          : `${w.day(on, work.today)} was the last day. What is paid goes on, and then your last money comes.`}
+      </span>
+      {work.role === "owner" ? (
+        <div className="note__act">
+          <ButtonLink look="second" small to={paths.shop(work.slug, isDone ? "review/sources" : "leave")}>
+            {isDone ? "Your numbers and files" : "What comes next"}
+          </ButtonLink>
+        </div>
+      ) : null}
+    </Note>
+  );
+}
+
 /** Why new orders wait, and the one button that ends it (Web 7.23). */
 export function Held({ work }: { readonly work: Work }) {
   if (work.takesOrders || work.status === "page_only" || work.status === "onboarding") return null;
+  if (work.leaving?.isOver) return <Closed work={work} on={work.leaving.lastOrderOn} />;
   const since = work.pausedAt ? ` since ${w.when(w.dayAt(work.pausedAt, work.timeZone), work.today)}` : "";
   const to = (page: string) => paths.shop(work.slug, page);
   const because = {
     license_ran_out: {
       text: `Your food license ${work.licenseEnded ? `ended on ${w.day(work.licenseEnded, work.today)}` : "has ended"}. Send the new one, or the receipt for its renewal, and orders open again the same day.`,
       button: "Send the license",
-      page: "open/business",
+      page: to("open/business"),
     },
     agreement_missing: {
       text: "The new agreement counts from today, and nobody has signed it yet. Read it and sign, and orders open again at once.",
       button: "Read the agreement",
-      page: "open/agreement",
+      page: to("open/agreement"),
     },
     details_unconfirmed: {
       text: "Once a year we ask whether your name, address, bank and license are still right. One tap, and orders open again.",
       button: "Look at them",
-      page: "check",
+      page: to("check"),
     },
     bank_missing: {
       text: "Your money waits, and there is no bank account to send it to. Connect one, and orders open again.",
       button: "Connect a bank",
-      page: "open/bank",
+      page: to("open/bank"),
     },
     us: {
       text: work.heldNote
         ? `We stopped them: “${work.heldNote}” What is paid goes on.`
         : "We stopped them. Our email says why, and what has to happen first.",
       button: "Write to us",
-      page: "help",
+      page: paths.help,
     },
   } as const;
   const held = work.heldBecause ? because[work.heldBecause] : null;
@@ -362,7 +389,7 @@ export function Held({ work }: { readonly work: Work }) {
     <Note kind="look" title={`New orders are paused${since}`}>
       <span>{held.text}</span>
       <div className="note__act">
-        <ButtonLink to={to(held.page)}>{held.button}</ButtonLink>
+        <ButtonLink to={held.page}>{held.button}</ButtonLink>
       </div>
     </Note>
   );

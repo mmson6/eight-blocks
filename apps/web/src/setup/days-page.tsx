@@ -77,7 +77,7 @@ export function RoastDays({
               pickupFrom={w.dayAndTime(d.seen.pickupFrom, timeZone, today)}
             />
           ) : null}
-          {work.status === "active" || work.status === "paused" ? (
+          {(work.status === "active" || work.status === "paused") && !work.leaving?.isOver ? (
             <Lined>
               <Stack gap={8}>
                 <Toggle

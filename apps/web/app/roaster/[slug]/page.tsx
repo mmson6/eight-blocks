@@ -36,16 +36,18 @@ export default async function Page({ params }: ShopParams) {
     );
   }
   const today = await askForPage(getToday, { params: { shop: slug } }, paths.shop(slug));
+  // Whoever never had an order and leaves again needs no first steps.
+  const isFirstDay = today.fresh && !work.leaving?.isOver;
   const title = w.longDay(work.today).replace(/, (\w{3})\w* /, ", $1 ");
   return (
     <ShopPage
       work={work}
       on="Today"
       title={title}
-      actions={today.fresh ? <ShopState work={work} /> : <PauseButton work={work} />}
+      actions={isFirstDay ? <ShopState work={work} /> : <PauseButton work={work} />}
     >
       <NewOrders newest={today.newest} sound={today.sound} />
-      {today.fresh ? <FirstDay work={work} today={today} /> : <TodayPage work={work} today={today} />}
+      {isFirstDay ? <FirstDay work={work} today={today} /> : <TodayPage work={work} today={today} />}
     </ShopPage>
   );
 }

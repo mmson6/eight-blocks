@@ -181,6 +181,18 @@ export function regularStore(trx: Scoped): Regulars {
         return rows.map((r) => r.id);
       }),
 
+    atShop: (shopId) =>
+      asSystem(trx, async () => {
+        const rows = await trx
+          .selectFrom("subscription")
+          .select("id")
+          .where("roastery_id", "=", shopId)
+          .where("status", "!=", "stopped")
+          .orderBy("agreed_at")
+          .execute();
+        return rows.map((r) => r.id);
+      }),
+
     uses: (userId, what) =>
       asSystem(trx, async () => {
         const query = trx

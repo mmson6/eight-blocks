@@ -37,12 +37,14 @@ export function ourListingStore(trx: Scoped): OurListings {
           .where("postal_code", "=", postalCode.slice(0, 5))
           .executeTakeFirst()
       : undefined;
-  const areaId = async (slug: string | null): Promise<string | null> => {
+  /** Two cities may each have a "Downtown". */
+  const areaId = async (slug: string | null, marketId: string): Promise<string | null> => {
     if (!slug) return null;
     const area = await trx
       .selectFrom("neighborhood")
       .select("id")
       .where("slug", "=", slug)
+      .where("market_id", "=", marketId)
       .executeTakeFirst();
     if (!area) throw new NotFound("area");
     return area.id;
@@ -174,7 +176,7 @@ export function ourListingStore(trx: Scoped): OurListings {
             region: place?.region ?? market.center_region ?? "",
             lat: point?.lat ?? null,
             lng: point?.lng ?? null,
-            neighborhood_id: (await areaId(facts.area)) ?? place?.neighborhood_id ?? null,
+            neighborhood_id: (await areaId(facts.area, market.id)) ?? place?.neighborhood_id ?? null,
             verified_on: checkedOn,
             verified_by: checkedOn ? "desk" : null,
             created_at: now,
@@ -188,6 +190,11 @@ export function ourListingStore(trx: Scoped): OurListings {
       asSystem(trx, async () => {
         const place = await placeOf(facts.postalCode);
         const point: Point | undefined | null = at ?? place;
+        const { market_id: marketId } = await trx
+          .selectFrom("listing")
+          .select("market_id")
+          .where("id", "=", id)
+          .executeTakeFirstOrThrow();
         await trx
           .updateTable("listing")
           .set({
@@ -195,7 +202,7 @@ export function ourListingStore(trx: Scoped): OurListings {
             city: facts.town?.trim() || place?.city || null,
             ...(place ? { region: place.region } : {}),
             ...(at === undefined ? {} : { lat: point?.lat ?? null, lng: point?.lng ?? null }),
-            neighborhood_id: (await areaId(facts.area)) ?? place?.neighborhood_id ?? null,
+            neighborhood_id: (await areaId(facts.area, marketId)) ?? place?.neighborhood_id ?? null,
             ...(checkedOn
               ? {
                   verified_on: checkedOn,

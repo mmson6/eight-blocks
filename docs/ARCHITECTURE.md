@@ -90,14 +90,14 @@ Database tests read `DATABASE_URL`, create a temporary database each, and skip w
 
 ## Data model
 
-Defined in `db/migrations`, 186 tables. `TABLES.md` lists every column and is made from them. The core of it:
+Defined in `db/migrations`, 184 tables. `TABLES.md` lists every column and is made from them. The core of it:
 
 ```
 listing ──0..1── roastery ──< product ──< product_variant
    │                │
    │                ├──< roast_schedule, pickup_window, roastery_member
    │                └──< roastery_fee_assignment >── fee_plan ──< fee_rule
-   ├──< listing_photo, notify_request, outbound_click_daily, listing_claim
+   ├──< listing_photo, notify_request, listing_claim
    └── neighborhood
 
 checkout ──< orders ──< order_item
@@ -141,7 +141,7 @@ own_problem, taste_answer, saved_answer
 
 the numbers (closed to hb_system)
   what things cost   supplier, green_lot, coffee_made_of, coffee_loss, bag_cost, regular_cost, place_rate
-  what came in       sales_total, imported_order ──< imported_order_line, wholesale_invoice
+  what came in       sales_total, imported_order ──< imported_order_line
                      wholesale_customer ──< wholesale_taxed
   what went out      expense >── receipt, payee_memory, green_purchase
   the roaster        roast_batch, green_count, roasted_count, coffee_not_sold
@@ -150,7 +150,7 @@ the numbers (closed to hb_system)
   the review         weekly_review ──< review_step, month_note
 ```
 
-### Added while building (migrations 0009 to 0039)
+### Added while building (migrations 0009 to 0042)
 
 | Migration | What it brought |
 | --- | --- |
@@ -167,6 +167,9 @@ the numbers (closed to hb_system)
 | 0037 wholesale | Fourteen tables of its own (part 5b below) |
 | 0038 connections | `connection`, and its keys in a table of their own that only `hb_system` can open, `bank_line` |
 | 0039 one word | `outbox.trace` and `message_sent.trace`: the word that a tap, its messages and its emails share |
+| 0040 an invite stays | `staff_invite.taken_back_at`: an invite that was taken back still counts for the limit of a day, and its link says that it has ended |
+| 0041 the owner of the tables | The login that owns the tables may work as `hb_system`, also where it is no superuser |
+| 0042 two tables less | `outbound_click_daily` and `wholesale_invoice`, which nothing ever filled |
 
 **What was promised on the day of the order stays.** `orders.city_rules` keeps how long a bag is held, when a box is late, until when a problem can be reported and how long a shop has to answer. If the city changes a number, the next order has it.
 
@@ -419,8 +422,8 @@ Search costs nothing and takes months. The first customers come from counters, b
 ## Open technical decisions
 
 - Sales tax from $100,000 on. At launch our own rows in `sales_tax_rate` are enough, because only the towns of the shops count while the shops file. Once we file, a box is taxed at the customer's town: then the state's rate file, or a tax service.
-- Map tiles. The page draws them from `NEXT_PUBLIC_MAP_TILES_URL`, and without one it shows the pins on a plain ground.
-- The list of ZIP codes (`postal_area`). [GeoNames](https://www.geonames.org/export/zip/) has one with a city and a point for each. It is free with a credit, so the credit has to stand somewhere on the site. Read the license again on the day it is loaded.
+- Map tiles: decided, not tried. The page draws them from `NEXT_PUBLIC_MAP_TILES_URL`, and without one it shows the pins on a plain ground. [Stadia Maps](https://stadiamaps.com/pricing/) fits best: its smallest plan for businesses is $20 a month, and it knows our pages by their address, so no key stands in them. The free tiles of OpenStreetMap [are not meant](https://operations.osmfoundation.org/policies/tiles/) for a shop.
+- The list of ZIP codes (`postal_area`): `pnpm places` loads the one of [GeoNames](https://www.geonames.org/export/zip/), and our terms carry the credit it asks for. Read the license again on the day it is loaded.
 - What only the real companies can show, before the first sale: `NEEDS_MIKE.md` lists every check in the test modes of Stripe, EasyPost, Resend, Shopify and Square.
 - Reading register files: test with real exports from the first three shops before promising a name on the page.
 

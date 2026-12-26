@@ -1,0 +1,48 @@
+# NOT YET RUN on GitHub. One release (docs/DEPLOY.md, part 5). What is on `main` and green goes to staging by itself, the real site
+# only when somebody presses the button.
+name: Release
+
+on:
+  workflow_run:
+    workflows: [CI]
+    types: [completed]
+    branches: [main]
+  workflow_dispatch:
+    inputs:
+      where:
+        description: Where to
+        type: choice
+        options: [staging, production]
+        default: staging
+
+permissions:
+  contents: read
+
+# One after the other: two releases at once would change the same database.
+concurrency:
+  group: release
+  cancel-in-progress: false
+
+jobs:
+  release:
+    # Until there are servers, the first press of the button is what starts it (docs/DEPLOY.md, part 4).
+    if: >-
+      vars.RELEASES == 'on' &&
+      (github.event_name == 'workflow_dispatch' ||
+        (github.event.workflow_run.conclusion == 'success' && github.event.workflow_run.event == 'push'))
+    runs-on: ubuntu-24.04
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          ref: ${{ github.event.workflow_run.head_sha || github.sha }}
+      - uses: ./.github/actions/ready
+      - uses: superfly/flyctl-actions/setup-flyctl@ed8efb33836e8b2096c7fd3ba1c8afe303ebbff1 # 1.6
+      - run: pnpm release "$WHERE"
+        env:
+          WHERE: ${{ inputs.where || 'staging' }}
+          FLY_API_TOKEN: ${{ secrets.FLY_API_TOKEN }}
+          MIGRATION_DATABASE_URL_STAGING: ${{ secrets.MIGRATION_DATABASE_URL_STAGING }}
+          MIGRATION_DATABASE_URL_PRODUCTION: ${{ secrets.MIGRATION_DATABASE_URL_PRODUCTION }}
+          NEXT_PUBLIC_MAP_TILES_URL: ${{ vars.NEXT_PUBLIC_MAP_TILES_URL }}
+          NEXT_PUBLIC_MAP_CREDIT: ${{ vars.NEXT_PUBLIC_MAP_CREDIT }}

@@ -233,6 +233,8 @@ export const getLeaving = endpoint({
     lastOut: Day,
     lastPayout: Day,
     removePage: z.boolean(),
+    /** The last orders are out, the last money went, and the page shows public facts again or is gone. */
+    isDone: z.boolean(),
   }),
 });
 export const giveNotice = endpoint({

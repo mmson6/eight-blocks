@@ -350,7 +350,9 @@ export function businessSkipped(
       ...texts(
         d.because === "sold_out"
           ? `What is in your regular order is sold out at ${shop}.`
-          : `${shop} has no roast around ${w.longDay(d.plannedOn)}.`,
+          : d.because === "shop_away"
+            ? `${shop} takes no orders at the moment, and does not roast for you around ${w.longDay(d.plannedOn)}.`
+            : `${shop} has no roast around ${w.longDay(d.plannedOn)}.`,
         "Your regular order goes on after it. If you need coffee before, order it from somebody else for once.",
       ),
       { button: "Order", to: c.url },

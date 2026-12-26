@@ -1,0 +1,12 @@
+name: Ready to work
+description: pnpm, Node and every package of the repository. The versions stand in package.json and .nvmrc.
+runs:
+  using: composite
+  steps:
+    - uses: pnpm/action-setup@v6
+    - uses: actions/setup-node@v7
+      with:
+        node-version-file: .nvmrc
+        cache: pnpm
+    - run: pnpm install --frozen-lockfile
+      shell: bash

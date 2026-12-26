@@ -12,6 +12,9 @@ const FOR_THE_API = /^\/((v1|files|test)\/|(readyz|workerz)$)/;
  * page (RFC 8058).
  */
 const STOP = /^\/v1\/shop\/stop\/([^/]+)$/;
+/** Our one address. The host asks for `/robots.txt` under another name, to see whether we are well (fly.web.toml). */
+const OURS = process.env.WEB_URL ? new URL(process.env.WEB_URL) : null;
+const ASKED_BY_THE_HOST = "/robots.txt";
 
 /**
  * The browser knows one address only: the website passes calls to the API on. So the cookies stay ours, and no page of
@@ -24,6 +27,15 @@ export function proxy(request: NextRequest) {
   const { pathname, search } = request.nextUrl;
   // One word for everything that comes of this request, down to the email (packages/adapters/src/trace.ts).
   const word = crypto.randomUUID();
+  // `www.` and the address that our host gave us lead to the real one: nobody signs in twice, and a search engine knows one page.
+  const isElsewhere = OURS !== null && request.headers.get("host") !== OURS.host;
+  if (
+    isElsewhere &&
+    request.method === "GET" &&
+    pathname !== ASKED_BY_THE_HOST &&
+    !FOR_THE_API.test(pathname)
+  )
+    return NextResponse.redirect(new URL(`${pathname}${search}`, OURS), 308);
   const stop = request.method === "GET" ? STOP.exec(pathname) : null;
   if (stop) {
     const page = request.nextUrl.clone();

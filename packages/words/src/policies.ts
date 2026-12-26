@@ -135,6 +135,12 @@ export const terms = (p: Promises): readonly PolicyPart[] => [
     ],
   },
   {
+    title: "What others gave us",
+    text: [
+      "Our list of ZIP codes and their towns comes from GeoNames (geonames.org), under the license CC BY 4.0. Whoever drew the map stands on the map.",
+    ],
+  },
+  {
     title: "If we change these terms",
     text: [
       "We write to everybody with an account 30 days before, and say what is different. What you ordered before keeps the old terms.",
@@ -250,6 +256,10 @@ export const PRIVACY: readonly PolicyPart[] = [
       ["Who opened a page of a roastery", "13 months, without saying who"],
       ["How often something was asked for, against misuse", "2 days"],
       ["What our servers write down", "30 days, without your name, email or address"],
+      [
+        "Safety copies of our database, in case something breaks",
+        "7 days. What you delete is gone from them after that",
+      ],
       [
         "That you said “Stop these emails”",
         "For good, with a code instead of your address. Otherwise we would forget it",

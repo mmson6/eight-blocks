@@ -203,7 +203,7 @@ export function makeTeamPages({ database, clock, secrets }: WorkPageDeps) {
         const market = await trx
           .selectFrom("market as m")
           .innerJoin("roastery as r", "r.market_id", "m.id")
-          .select("m.report_days")
+          .select(["m.report_days", "r.status"])
           .where("r.id", "=", shopId)
           .executeTakeFirstOrThrow();
         const given = n ? localTime(n.given_at, zone).day : localTime(now, zone).day;
@@ -220,6 +220,7 @@ export function makeTeamPages({ database, clock, secrets }: WorkPageDeps) {
           fromUs: n?.by_us ? (n.because ?? "") : null,
           ...leavingDates(given, out, market.report_days, named),
           removePage: n?.remove_listing ?? false,
+          isDone: market.status === "offboarded",
         };
       }),
 

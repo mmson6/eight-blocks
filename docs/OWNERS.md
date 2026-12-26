@@ -220,7 +220,7 @@ The database holds this, not only the screens: `app_roastery_ids('staff' | 'mana
 
 One email can open several shops, mostly an accountant's. After signing in it chooses one (9.8), and every page shows only that one.
 
-**Everything of theirs, as files.** An owner can take it all at any time (18.6): coffees with their pictures, roast days, orders, their own customers, statements, costs and receipts, green, batches, typed sales and notes. Whoever stops selling here gets customers, orders and statements by email after the last payout (9.6). Customers we brought are in the orders with their first name, as on the pages, and without an address.
+**Everything of theirs, as files.** An owner can take it all at any time (18.6): coffees with their pictures, roast days, orders, their own customers, statements, costs and receipts, green, batches, typed sales and notes. Whoever stops selling here and asks for it (9.6) gets the way to it in the last email (5.40). The page stays open to its owners, and only the shop is closed. Customers we brought are in the orders with their first name, as on the pages, and without an address.
 
 ## 7. Tests that must stay green
 

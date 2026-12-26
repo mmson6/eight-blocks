@@ -155,6 +155,7 @@ export const bankFeeSays = (b: { readonly rateBps: number; readonly mostCents: n
 const ENDED: Readonly<Record<string, string>> = {
   no_answer: "The roaster did not answer in time.",
   no_roast: "There is no roast for it.",
+  shop_away: "The roaster takes a break.",
   sold_out: "The coffee is sold out.",
 };
 export const whyEnded = (because: string | null): string | null =>

@@ -42,13 +42,14 @@ export async function startControl(options: StageOptions & { readonly port: numb
     for (const m of stage.outside.mailbox.sent) mailed.add(m.template);
   };
 
-  async function startAgain(empty = false): Promise<void> {
+  async function startAgain(empty = false): Promise<Stage> {
     const old = stage;
     noteMails();
     down = false;
     stage = await openStage({ ...options, empty });
     const done = old.close().finally(() => closing.delete(done));
     closing.add(done);
+    return stage;
   }
 
   const server = createServer((request, response) => {

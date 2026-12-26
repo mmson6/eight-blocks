@@ -532,7 +532,7 @@ export const noticeGiven = (d: {
   ],
 });
 
-/** The last one, with everything of theirs. */
+/** The last one. `files`: the page where they take everything of theirs with them, if they asked for it. */
 export const goodbye = (d: {
   readonly shop: string;
   readonly files: string | null;
@@ -551,7 +551,7 @@ export const goodbye = (d: {
     ...(d.files
       ? [
           {
-            text: "Your customers, orders, and statements are in one file. Keep it: the link works for 30 days.",
+            text: "Your customers, orders, statements and numbers wait for you as files. Sign in with this email, as always.",
           },
           { button: "Download everything", to: d.files } as const,
         ]

@@ -10,7 +10,7 @@ import { Tabs } from "./tabs";
 /** "Taking orders", and why not. */
 export function ShopState({ work }: { readonly work: Work }) {
   if (work.status === "page_only" || work.status === "onboarding") return <State>Page only</State>;
-  if (work.status === "offboarded") return <State>Closed here</State>;
+  if (work.status === "offboarded" || work.leaving?.isOver) return <State>Closed here</State>;
   return work.takesOrders ? (
     <State tone="good">Taking orders</State>
   ) : (

@@ -2,7 +2,7 @@ import { randomUUID } from "node:crypto";
 import type { IncomingMessage } from "node:http";
 import cookie from "@fastify/cookie";
 import swagger from "@fastify/swagger";
-import { inTrace, newTrace, type Trace } from "@hereabouts/adapters";
+import { APPLE, inTrace, newTrace, type Trace } from "@hereabouts/adapters";
 import type { App } from "@hereabouts/backend";
 import { codeForStatus, ERROR_STATUS, type ErrorCode, type ErrorResponse } from "@hereabouts/contracts";
 import {
@@ -170,10 +170,12 @@ export async function buildServer({ app, close, logger }: BuildServerOptions) {
     reply.header("x-request-id", request.id);
   });
 
-  // A page of somebody else cannot press our buttons: a browser says where a request comes from.
+  // A page of somebody else cannot press our buttons: a browser says where a request comes from. Only Apple sends people back
+  // with a form, and the library then looks whether we have sent them there.
   server.addHook("onRequest", async (request) => {
     const { origin } = request.headers;
     if (request.method === "GET" || request.method === "HEAD" || !origin) return;
+    if (origin === APPLE && request.url.split("?")[0] === "/v1/auth/callback/apple") return;
     if (origin !== app.config.webUrl && origin !== `${request.protocol}://${request.host}`) {
       throw new Refused("not_yours", { why: "origin" });
     }

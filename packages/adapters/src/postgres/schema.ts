@@ -1225,12 +1225,6 @@ export interface OurStaffTable {
   removed_at: Date | null;
 }
 
-export interface OutboundClickDailyTable {
-  listing_id: string;
-  day: PlainDate;
-  clicks: Generated<number>;
-}
-
 export interface OutboxTable {
   id: GeneratedAlways<number>;
   kind: string;
@@ -2476,18 +2470,6 @@ export interface WholesaleCustomerTable {
   created_at: Generated<Date>;
 }
 
-export interface WholesaleInvoiceTable {
-  id: Generated<string>;
-  roastery_id: string;
-  wholesale_customer_id: string;
-  number: string;
-  issued_on: PlainDate;
-  due_on: PlainDate;
-  amount_cents: number;
-  paid_on: PlainDate | null;
-  created_at: Generated<Date>;
-}
-
 export interface WholesaleOrderTable {
   id: Generated<string>;
   number: Generated<string>;
@@ -2678,7 +2660,6 @@ export interface DB {
   order_transfer: OrderTransferTable;
   orders: OrdersTable;
   our_staff: OurStaffTable;
-  outbound_click_daily: OutboundClickDailyTable;
   outbox: OutboxTable;
   own_customer: OwnCustomerTable;
   own_problem: OwnProblemTable;
@@ -2766,7 +2747,6 @@ export interface DB {
   wholesale_coffee: WholesaleCoffeeTable;
   wholesale_credit: WholesaleCreditTable;
   wholesale_customer: WholesaleCustomerTable;
-  wholesale_invoice: WholesaleInvoiceTable;
   wholesale_order: WholesaleOrderTable;
   wholesale_order_line: WholesaleOrderLineTable;
   wholesale_own_price: WholesaleOwnPriceTable;

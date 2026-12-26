@@ -1,18 +1,34 @@
+import { milesBetween } from "../../directory/near";
 import type { UnitOfWork } from "../../ports/unit-of-work";
 import type { Clock } from "../../shared/clock";
 import { type Cents, cents } from "../../shared/money";
 import type { PlainDate } from "../../shared/plain-date";
 import { NotFound, Refused } from "../../shared/refused";
 import { SYSTEM } from "../../shared/who";
+import { type Ways, wayTo } from "../../wholesale/on-its-way";
 import type { Pays } from "../../wholesale/terms";
+import type { MenuShop } from "../menu";
 import type { Member } from "../orders/shop";
 import type { Tx } from "../tx";
 import type { CompanyAddress, CompanyKind, PriceRow, ShopOffer, WholesaleAccount } from "./book";
 import { todayFor } from "./sheet";
-import { endOrder, openAccount, tellCompany, words } from "./steps";
+import { closeAccount, declineAccount, openAccount, tellCompany, words } from "./steps";
 
 // What a roaster decides about its businesses (Web 13.4, 13.5): how it supplies them, who gets an account, how each of them pays,
 // and what five pounds cost.
+
+/** Open accounts whose bags got there until now and would not any more. Their regular orders would end without a word. */
+async function whoCannotGetIt(tx: Tx, shop: MenuShop, before: Ways, after: Ways): Promise<string[]> {
+  const who: string[] = [];
+  for (const account of await tx.wholesale.accounts({ shopId: shop.id })) {
+    if (account.status !== "open") continue;
+    const company = await tx.wholesale.company({ id: account.companyId });
+    if (!company) continue;
+    const miles = shop.at && company.at ? milesBetween(company.at, shop.at) : null;
+    if (wayTo(before, miles) !== null && wayTo(after, miles) === null) who.push(company.name);
+  }
+  return who;
+}
 
 export interface AccountDeps {
   readonly unit: UnitOfWork<Tx>;
@@ -105,6 +121,11 @@ export function makeWholesaleAccounts({ unit, clock }: AccountDeps) {
           sawRates.laterBps === laterBps &&
           sawRates.firstMonths === firstMonths;
         if (!before && !saysYes) throw new Refused("changed_meanwhile", { why: "rates" });
+        if (before) {
+          const who = await whoCannotGetIt(tx, shop, before, wish);
+          if (who.length > 0)
+            throw new Refused("invalid_request", { field: "ways", why: "somebody", who: who.join(", ") });
+        }
         await tx.wholesale.saveOffer(
           {
             shopId: m.shopId,
@@ -178,11 +199,7 @@ export function makeWholesaleAccounts({ unit, clock }: AccountDeps) {
           await tellCompany(tx, "business_account", { accountId: id });
           return;
         }
-        const said = words(o.no, 500);
-        await tx.wholesale.saveAccount(id, { status: "declined", endedAt: now });
-        for (const order of await tx.wholesale.orders({ accountId: id, statuses: ["asked"] }))
-          await endOrder(tx, order, { by: "roastery", because: said, now });
-        await tellCompany(tx, "business_account", { accountId: id, ...(said ? { words: said } : {}) });
+        await declineAccount(tx, account, words(o.no, 500), now);
       }),
 
     /** How they pay from the next bill on, the certificate they hold, and a note that only the shop reads. */
@@ -213,18 +230,9 @@ export function makeWholesaleAccounts({ unit, clock }: AccountDeps) {
     /** No new orders, and nothing regular any more. What is placed still goes out, and what is owed is still owed. */
     close: (m: Member, id: string): Promise<void> =>
       unit.run(SYSTEM, async (tx) => {
-        const now = clock.now();
         const account = await mine(tx, m, id);
         if (account.status !== "open") throw new Refused("too_late", { why: account.status });
-        await tx.wholesale.saveAccount(id, { status: "closed", endedAt: now });
-        for (const r of await tx.wholesale.regulars({ companyId: account.companyId })) {
-          if (r.accountId !== id) continue;
-          await tx.wholesale.saveRegular(r.id, { status: "stopped", pausedUntil: null, stoppedAt: now });
-          const { open } = await tx.wholesale.turns(r.id);
-          if (open?.openUntil && open.openUntil > now)
-            await endOrder(tx, open, { by: "roastery", because: null, now });
-        }
-        await tellCompany(tx, "business_account", { accountId: id });
+        await closeAccount(tx, account, clock.now());
       }),
     openAgain: (m: Member, id: string): Promise<void> =>
       unit.run(SYSTEM, async (tx) => {

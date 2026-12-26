@@ -183,8 +183,6 @@ Made by `pnpm --filter @hereabouts/adapters schema` from `db/migrations`. Do not
 
 **our_staff**: **email** citext, name text, can everything/answer_customers, passkey_since? timestamptz, added_by text, added_at= timestamptz, removed_at? timestamptz
 
-**outbound_click_daily**: **listing_id** →listing, **day** date, clicks= int4
-
 **outbox**: **id**= int8, kind text, payload jsonb, available_at= timestamptz, delivered_at? timestamptz, attempts= int4, last_error? text, created_at= timestamptz, trace?= text
 
 **own_customer**: **id**= uuid, roastery_id →roastery, email citext, name? text, may_write= bool, created_at= timestamptz
@@ -358,8 +356,6 @@ Made by `pnpm --filter @hereabouts/adapters schema` from `db/migrations`. Do not
 **wholesale_credit**: **id**= uuid, order_id →wholesale_order, roastery_id →roastery, company_id →company, coffee_cents int4, tax_cents int4, fee_cents= int4, because text, bill_id? →wholesale_bill, given_by text, given_at timestamptz
 
 **wholesale_customer**: **id**= uuid, roastery_id →roastery, name text, email? citext, sells_it_on= bool, resale_certificate= missing/asked/have, certificate_from? date, certificate_key? text, created_at= timestamptz
-
-**wholesale_invoice**: **id**= uuid, roastery_id →roastery, wholesale_customer_id →wholesale_customer, number text, issued_on date, due_on date, amount_cents int4, paid_on? date, created_at= timestamptz
 
 **wholesale_order**: **id**= uuid, number= text, account_id →wholesale_account, roastery_id →roastery, company_id →company, kind order/regular/event/sample, status asked/placed/out/cancelled/declined, regular_id? →wholesale_regular, planned_on? date, roast_id? →roast, roast_on? date, open_until? timestamptz, gets_there delivery/shipping/pickup, goes_out_on? date, grind text, ship_to jsonb, event_on? date, people? int4, words? text, coffee_cents int4, tax_bps int4, tax_cents int4, tax_filed_by roastery/hereabouts, fee_bps int4, fee_cents= int4, placed_by? text, placed_at? timestamptz, told_at? timestamptz, out_at? timestamptz, tracking? text, ended_at? timestamptz, ended_by? company/roastery/clock, because? text, bill_id? →wholesale_bill, created_at timestamptz
 

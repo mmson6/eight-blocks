@@ -492,7 +492,8 @@ export interface Shops {
     id: string,
     o: { readonly at: Date; readonly until: PlainDate | null; readonly note: string | null },
   ): Promise<void>;
-  resume(id: string): Promise<void>;
+  /** "never": it has left, or gave notice and its last day for new orders is over. Then nothing opens again. */
+  resume(id: string): Promise<"now" | "already" | "never">;
   paused(): Promise<
     {
       readonly id: string;

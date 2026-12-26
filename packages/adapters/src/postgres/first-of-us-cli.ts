@@ -16,7 +16,7 @@ try {
   const done = await firstOfUs(database, { email, name: name.join(" ") }, new Date());
   console.log(
     done === "added"
-      ? `${email} may do everything. Sign in at /admin with a code by email, then set up your passkey.`
+      ? `${email} may do everything. Sign in at /admin/signin with a code by email, then make your passkey.`
       : "Somebody may do everything already. Add people on the page “Staff and log”.",
   );
 } catch (error) {

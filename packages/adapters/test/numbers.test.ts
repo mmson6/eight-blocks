@@ -40,7 +40,6 @@ const NUMBER_TABLES = [
   "imported_order_line",
   "wholesale_customer",
   "wholesale_taxed",
-  "wholesale_invoice",
   "regular_message",
   "receipt",
   "regular_cost",

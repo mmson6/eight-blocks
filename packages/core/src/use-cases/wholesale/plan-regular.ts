@@ -28,13 +28,15 @@ export async function planRegular(
   const account = await tx.wholesale.account({ id: r.accountId });
   const company = await tx.wholesale.company({ id: r.companyId });
   if (!company || account?.status !== "open") return;
-  const [supplier] = await suppliersOf(tx, company, r.shopId);
+  const [supplier] = await suppliersOf(tx, company, r.shopId, { alsoAway: true });
   if (!supplier?.way) return;
   const { way } = supplier;
+  // On a break nothing of it can be ordered. A turn that falls into it is left out, and the company hears it in time.
+  const isAway = !supplier.shop.takesOrders;
   const { timeZone } = supplier.shop;
   const today = localTime(now, timeZone).day;
   // What is sold out is left out this time. If nothing is left, there is no turn.
-  const coffees = supplier.list.filter((c) => r.lines.some((l) => l.rowId === c.rowId));
+  const coffees = isAway ? [] : supplier.list.filter((c) => r.lines.some((l) => l.rowId === c.rowId));
   const roasts = roastsWithAll(coffees).map((x) => ({ ...x, room: null }));
   const facts = await factsFor(tx, company, [supplier], now);
   const base = {
@@ -80,7 +82,11 @@ export async function planRegular(
       const { id } = await tx.wholesale.addOrder(nothing);
       await tx.wholesale.saveOrder(id, {
         status: "cancelled",
-        ended: { at: now, by: "clock", because: coffees.length === 0 ? "sold_out" : "no_roast" },
+        ended: {
+          at: now,
+          by: "clock",
+          because: isAway ? "shop_away" : coffees.length === 0 ? "sold_out" : "no_roast",
+        },
       });
       await tellCompany(tx, "business_skipped", { orderId: id });
       continue;

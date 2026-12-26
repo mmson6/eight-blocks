@@ -34,6 +34,7 @@ import {
   lookAtStart,
   openCompany,
   pathOf,
+  pauseShop,
   payBusinessBill,
   placeBusinessOrder,
   priceSheet,
@@ -557,6 +558,28 @@ describe.skipIf(!adminUrl)("businesses that buy coffee", () => {
       expect(running).toEqual([]);
     });
 
+    it("leaves out a turn that falls into a break of the roaster, and says so in time", async () => {
+      const sam = await office();
+      await begin(sam);
+      const first = (await mine(sam))?.next?.number ?? "";
+      const ana = await stage.team("ana");
+      await at(FRIDAY);
+      await ana.call(pauseShop, { params: shop, body: { until: "2027-05-10", note: null } });
+      // What was ordered before still goes out. Its next turn, on May 6, falls into the break.
+      expect((await out(ana, [first])).status).toBe(200);
+      expect(await mine(sam)).toMatchObject({ next: null });
+      await at("2027-05-03T14:00:00Z");
+      expect(await stage.mailsTo(SAM)).not.toContain("business_skipped");
+      await at("2027-05-04T14:00:00Z");
+      const left = await mail(SAM, "business_skipped");
+      expect(left.subject).toBe("No coffee from Blue Door around Thu, May 6");
+      expect(left.text).toContain("Blue Door takes no orders at the moment");
+      await at("2027-05-10T14:00:00Z");
+      await stage.given.clock({ minutes: 11 });
+      expect((await mine(sam))?.next).toMatchObject({ roastOn: "2027-05-20", status: "placed" });
+      expect((await stage.mailsTo(SAM)).filter((t) => t === "business_skipped")).toHaveLength(1);
+    });
+
     it("needs a roaster that has said yes, and coffees of one roast", async () => {
       const sam = await office([]);
       expect((await sam.call(listBusinessRegulars, { params: studio })).roasters).toEqual([]);
@@ -605,6 +628,19 @@ describe.skipIf(!adminUrl)("businesses that buy coffee", () => {
       );
       await ana.call(saveWholesaleOffer, { params: shop, body: { ...offer, agreesTo: RATES } });
       expect((await ana.call(listBusinessAccounts, { params: shop })).offer).toMatchObject({ rates: RATES });
+    });
+
+    it("cannot take away the only way to somebody who has an account", async () => {
+      await stage.given.suppliers();
+      await stage.given.company({ email: SAM, name: "Fullerton Studio", zip: "60614", at: ["blue-door"] });
+      const ana = await stage.team("ana");
+      const one = { ...offer, deliversMiles: 1, pickup: false, agreesTo: null };
+      const no = await ana.ask(saveWholesaleOffer, { params: shop, body: one });
+      expect([no.code, no.details]).toEqual([
+        "invalid_request",
+        { field: "ways", why: "somebody", who: "Fullerton Studio" },
+      ]);
+      await ana.call(saveWholesaleOffer, { params: shop, body: { ...one, pickup: true } });
     });
 
     it("keeps a price list, prices of one account, and a blend that nobody else sees", async () => {

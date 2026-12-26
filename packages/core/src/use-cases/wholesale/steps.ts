@@ -4,6 +4,7 @@ import { addMonths } from "../../shared/plain-date";
 import { NotFound, Refused } from "../../shared/refused";
 import { BAG_GRAMS } from "../../wholesale/bags";
 import type { Pays } from "../../wholesale/terms";
+import { hasLeft } from "../joining/notice";
 import type { Tx } from "../tx";
 import type { Company, EndedBy, WholesaleAccount, WholesaleLine, WholesaleOrder } from "./book";
 import {
@@ -65,6 +66,35 @@ export async function endOrder(
   });
 }
 
+/** The roaster says no to a business that asked, or cannot answer any more. */
+export async function declineAccount(
+  tx: Tx,
+  account: WholesaleAccount,
+  said: string | null,
+  now: Date,
+): Promise<void> {
+  await tx.wholesale.saveAccount(account.id, { status: "declined", endedAt: now });
+  for (const order of await tx.wholesale.orders({ accountId: account.id, statuses: ["asked"] }))
+    await endOrder(tx, order, { by: "roastery", because: said, now });
+  await tellCompany(tx, "business_account", { accountId: account.id, ...(said ? { words: said } : {}) });
+}
+
+/** No new orders, and nothing regular any more. What is placed still goes out, and what is owed is still owed. */
+export async function closeAccount(tx: Tx, account: WholesaleAccount, now: Date): Promise<void> {
+  await tx.wholesale.saveAccount(account.id, { status: "closed", endedAt: now });
+  for (const r of await tx.wholesale.regulars({ companyId: account.companyId })) {
+    if (r.accountId !== account.id) continue;
+    await tx.wholesale.saveRegular(r.id, { status: "stopped", pausedUntil: null, stoppedAt: now });
+    const { open } = await tx.wholesale.turns(r.id);
+    if (open?.openUntil && open.openUntil > now)
+      await endOrder(tx, open, { by: "roastery", because: null, now });
+  }
+  // An event or a sample that nobody has said yes to.
+  for (const order of await tx.wholesale.orders({ accountId: account.id, statuses: ["asked"] }))
+    await endOrder(tx, order, { by: "roastery", because: null, now });
+  await tellCompany(tx, "business_account", { accountId: account.id });
+}
+
 /** One bag of a coffee on the list. */
 export const lineFrom = (c: Supplier["list"][number]): WholesaleLine => ({
   rowId: c.rowId,
@@ -90,6 +120,8 @@ export async function openAccount(
   if (!company || !offer) throw new NotFound("account");
   if (account.broughtBy === "hereabouts" && terms.pays !== "here")
     throw new Refused("invalid_request", { field: "pays" });
+  const notice = await tx.notices.open(account.shopId);
+  if (notice && hasLeft(notice, now)) throw new Refused("too_late", { why: "left" });
   const today = await todayFor(tx, company, now);
   await tx.wholesale.saveAccount(account.id, {
     status: "open",

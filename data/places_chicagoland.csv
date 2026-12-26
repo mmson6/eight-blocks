@@ -1,0 +1,97 @@
+name,kind,zip_codes
+Loop,city_area,60601 60602 60603 60604 60606
+South Loop,city_area,60605
+West Loop,city_area,60607 60661
+Near West Side,city_area,60612
+Pilsen,city_area,60608
+Back of the Yards,city_area,60609
+Chinatown,city_area,60616
+Old Town,city_area,60610
+Streeterville,city_area,60611
+River North,city_area,60654
+Lincoln Park,city_area,60614
+Lakeview,city_area,60613 60657
+Avondale,city_area,60618
+Uptown,city_area,60640
+Edgewater,city_area,60660
+Rogers Park,city_area,60626
+West Ridge,city_area,60645 60659
+Lincoln Square,city_area,60625
+Forest Glen,city_area,60646
+Jefferson Park,city_area,60630
+Norwood Park,city_area,60631 60656
+Irving Park,city_area,60641
+Portage Park,city_area,60634
+Belmont Cragin,city_area,60639
+Logan Square,city_area,60647
+Wicker Park,city_area,60622
+Noble Square,city_area,60642
+Humboldt Park,city_area,60651
+Garfield Park,city_area,60624
+Austin,city_area,60644
+Little Village,city_area,60623
+Brighton Park,city_area,60632
+Chicago Lawn,city_area,60629
+Garfield Ridge,city_area,60638
+Ashburn,city_area,60652
+Beverly,city_area,60643
+Mount Greenwood,city_area,60655
+Englewood,city_area,60621 60636
+Auburn Gresham,city_area,60620
+Bronzeville,city_area,60653
+Hyde Park,city_area,60615
+Woodlawn,city_area,60637
+South Shore,city_area,60649
+Chatham,city_area,60619
+Roseland,city_area,60628
+South Chicago,city_area,60617
+Hegewisch,city_area,60633
+Addison,suburb,
+Arlington Heights,suburb,
+Aurora,suburb,
+Bensenville,suburb,
+Berwyn,suburb,
+Big Rock,suburb,
+Brookfield,suburb,
+Burbank,suburb,
+Chicago Heights,suburb,
+Cortland,suburb,
+Crete,suburb,
+Crystal Lake,suburb,
+Deerfield,suburb,
+Downers Grove,suburb,
+East Dundee,suburb,
+Elgin,suburb,
+Elmhurst,suburb,
+Evanston,suburb,
+Forest Park,suburb,
+Geneva,suburb,
+Hampshire,suburb,
+Highland Park,suburb,
+Hinsdale,suburb,
+Libertyville,suburb,
+Lockport,suburb,
+Lombard,suburb,
+McHenry,suburb,
+Medinah,suburb,
+Mokena,suburb,
+Naperville,suburb,
+New Lenox,suburb,
+North Chicago,suburb,
+Oak Brook,suburb,
+Oak Park,suburb,
+Oswego,suburb,
+Plainfield,suburb,
+Riverside,suburb,
+Roselle,suburb,
+Skokie,suburb,
+Spring Grove,suburb,
+St. Charles,suburb,
+Sycamore,suburb,
+Tinley Park,suburb,
+Warrenville,suburb,
+West Chicago,suburb,
+Western Springs,suburb,
+Wheaton,suburb,
+Wilmette,suburb,
+Zion,suburb,

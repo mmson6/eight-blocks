@@ -60,7 +60,7 @@ export const BusinessOrder = z.object({
   ended: z
     .object({
       by: z.enum(["company", "roastery", "clock"]),
-      /** Words of the roaster, or one of ours: "no_answer", "no_roast", "sold_out". */
+      /** Words of the roaster, or one of ours: "no_answer", "no_roast", "sold_out", "shop_away". */
       because: z.string().nullable(),
     })
     .nullable(),

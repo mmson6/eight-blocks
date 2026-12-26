@@ -239,3 +239,14 @@ A new installation has no open city. There is one page with the picture of the f
 - Title: “Fresh coffee from Chicago roasters, soon.”
 - Text: “Every bag shows the day it was roasted, or the day it will be. We are getting ready, and nothing can be ordered yet.”
 - Only once one of us has pressed “Say that Chicagoland opens soon” (10.16): a field for an email and “Tell me when Chicagoland opens”. After it: “We will tell you.” On the day it opens they get the email of 5.9.
+
+## 20. A shop that has left (7.1, 9.6)
+
+Nothing opens again by a button of theirs, so no page offers one. “Take orders again” (7.23) and the switch on 8.6 are gone.
+
+| When | Today (7.1) | Stop selling here (9.6) |
+| --- | --- | --- |
+| The last day for new orders is over | “New orders have ended.” “Sat, May 15 was the last day. What is paid goes on, and then your last money comes.” Button for an owner: What comes next | “New orders have ended. We finish what is paid, and then your last money comes.” |
+| Everything is paid | “This shop is closed here.” “Everything is paid. Your numbers, statements and files stay open to you.” Button for an owner: Your numbers and files | “Everything is paid. Do you want to come back one day? Write to us.” Each step is done |
+
+The last email (5.40) leads to the files if they asked for them. A break that was planned over the last day does not end, and nobody who waits for them hears “They are back”.

@@ -42,6 +42,8 @@ export const Work = z.object({
   pausedUntil: Day.nullable(),
   pausedAt: Moment.nullable(),
   pauseNote: z.string().nullable(),
+  /** Somebody gave notice: the last day for new orders, and whether it is over (Web 9.6). */
+  leaving: z.object({ lastOrderOn: Day, isOver: z.boolean() }).nullable(),
   today: Day,
   now: Moment,
   role: Role,

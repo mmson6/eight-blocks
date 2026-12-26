@@ -7,6 +7,10 @@ on:
     branches: [main]
   pull_request:
 
+# It reads the code and changes nothing.
+permissions:
+  contents: read
+
 concurrency:
   group: ci-${{ github.ref }}
   cancel-in-progress: true
@@ -19,16 +23,11 @@ env:
 jobs:
   # What needs nothing but the code: style, walls between modules, types, the document of the API, the rules.
   code:
-    runs-on: ubuntu-latest
+    runs-on: ubuntu-24.04
     timeout-minutes: 10
     steps:
-      - uses: actions/checkout@v4
-      - uses: pnpm/action-setup@v4
-      - uses: actions/setup-node@v4
-        with:
-          node-version-file: .nvmrc
-          cache: pnpm
-      - run: pnpm install --frozen-lockfile
+      - uses: actions/checkout@v7
+      - uses: ./.github/actions/ready
       - run: pnpm lint
       - run: pnpm typecheck
       - name: The rules, and how much of them the tests reach
@@ -43,9 +42,22 @@ jobs:
   # Everything below the browser, on a real database.
   tests:
     needs: code
-    runs-on: ubuntu-latest
-    timeout-minutes: 20
+    runs-on: ubuntu-24.04
+    timeout-minutes: 30
     services:
+      # A whole one for the test that works like at a host (packages/adapters/test/host.test.ts).
+      empty:
+        image: postgres:16
+        env:
+          POSTGRES_USER: hereabouts
+          POSTGRES_PASSWORD: hereabouts
+        ports:
+          - 5433:5432
+        options: >-
+          --health-cmd "pg_isready -U hereabouts"
+          --health-interval 5s
+          --health-timeout 3s
+          --health-retries 10
       postgres: &postgres
         image: postgres:16
         env:
@@ -60,20 +72,17 @@ jobs:
           --health-timeout 3s
           --health-retries 10
     steps:
-      - uses: actions/checkout@v4
-      - uses: pnpm/action-setup@v4
-      - uses: actions/setup-node@v4
-        with:
-          node-version-file: .nvmrc
-          cache: pnpm
-      - run: pnpm install --frozen-lockfile
+      - uses: actions/checkout@v7
+      - uses: ./.github/actions/ready
       - run: pnpm test
+        env:
+          EMPTY_CLUSTER_URL: postgres://hereabouts:hereabouts@localhost:5433/postgres
       - run: pnpm db:migrate
 
   # Every situation of docs/FLOWS.md in a real browser, on each screen at the same time.
   browser:
     needs: code
-    runs-on: ubuntu-latest
+    runs-on: ubuntu-24.04
     timeout-minutes: 40
     strategy:
       fail-fast: false
@@ -82,13 +91,8 @@ jobs:
     services:
       postgres: *postgres
     steps:
-      - uses: actions/checkout@v4
-      - uses: pnpm/action-setup@v4
-      - uses: actions/setup-node@v4
-        with:
-          node-version-file: .nvmrc
-          cache: pnpm
-      - run: pnpm install --frozen-lockfile
+      - uses: actions/checkout@v7
+      - uses: ./.github/actions/ready
       - run: pnpm --filter @hereabouts/e2e exec playwright install --with-deps ${{ matrix.screen == 'iphone' && 'webkit' || 'chromium' }}
       - run: pnpm --filter @hereabouts/web build
       # It is also checked that every situation has a test, and that every page, email and call of the API was used.
@@ -96,11 +100,9 @@ jobs:
         env:
           E2E_WORKERS: 2
           E2E_LISTS: "1"
-      - uses: actions/upload-artifact@v4
+      - uses: actions/upload-artifact@v7
         if: failure()
         with:
           name: what-went-wrong-${{ matrix.screen }}
-          path: |
-            playwright-report
-            test-results
+          path: test-results
           retention-days: 7

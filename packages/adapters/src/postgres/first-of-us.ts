@@ -3,6 +3,7 @@ import { sql } from "kysely";
 import { withActor } from "./actor";
 import type { Database } from "./database";
 import { asSystem } from "./roles";
+import { ourLogStore, ourStaffStore } from "./stores/ours";
 
 /**
  * Puts the first of our own people on the list, so somebody can open our own pages (Web 10.17, 10.18). Only while nobody is on
@@ -49,4 +50,29 @@ export async function firstOfUs(
       return "added";
     }),
   );
+}
+
+/**
+ * "My phone is gone", and there is nobody else who could press the button on "Staff and log" (Web 10.17). Whoever has the login of
+ * the owner may do this: with it they could change every table anyway. Everything that person is signed in on is signed out.
+ */
+export function lostPasskey(
+  database: Database,
+  email: string,
+  at: Date,
+): Promise<"forgotten" | "not_on_the_list"> {
+  const theirs = email.trim().toLowerCase();
+  return withActor(database, SYSTEM, async (trx) => {
+    const staff = ourStaffStore(trx);
+    if (!(await staff.get(theirs))) return "not_on_the_list";
+    await staff.forgetPasskeys(theirs);
+    await ourLogStore(trx).write({
+      by: "lost-passkey",
+      what: "passkey",
+      about: { kind: "staff", id: theirs },
+      after: { forgotten: true },
+      at,
+    });
+    return "forgotten";
+  });
 }

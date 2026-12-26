@@ -78,6 +78,17 @@ test("every public page can be found, with a title, one address, and a picture t
   }
 });
 
+test("another name of our server leads to the one address", async ({ stand }) => {
+  const other = stand.url.replace("localhost", "127.0.0.1");
+  const answer = await fetch(`${other}/chicago/coffee?ready=1`, { redirect: "manual" });
+  expect(answer.status).toBe(308);
+  expect(answer.headers.get("location")).toBe(`${stand.url}/chicago/coffee?ready=1`);
+  // The host looks at this one under a name of its own, and wants an answer there.
+  expect((await fetch(`${other}/robots.txt`, { redirect: "manual" })).status).toBe(200);
+  // What a company sends us is taken where it arrives.
+  expect((await fetch(`${other}/v1/shop/status`, { redirect: "manual" })).status).toBe(200);
+});
+
 test("a list with filters names the list without them, and stays out", async ({ page }) => {
   for (const path of [
     "/chicago/coffee?when=ready",

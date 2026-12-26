@@ -93,7 +93,7 @@ The usual advice is to keep browser tests [few](https://martinfowler.com/article
 | A stranger at every door | Nobody gets in where nobody opened | Each call of the API as nobody, as another customer, as staff of another shop (`doors.test.ts`) | Every call | Every change |
 | The kit | Each piece in each state, contrast, keyboard | Playwright on `/gallery` | Every piece. A test compares the page with the kit | Every change |
 | Situations | The real website, API and database, as a person sees them | Playwright, on three screens | NUMBER_E2E on each screen, for all 109 situations with website pages | Every change |
-| Outside services | That Stripe, Resend and EasyPost still behave like our fakes | Their test modes | Not yet: it needs our accounts (`NEEDS_MIKE.md`) | Every night, then |
+| Outside services | That Stripe, Resend and EasyPost still behave like our fakes | Their test modes | Not yet: it needs our accounts (`NEEDS_MIKE.md`) | Every week, then |
 
 **The rules**
 
@@ -137,7 +137,7 @@ We also measure how many lines of our code the browser tests reach by themselves
 | Computer (`Desktop Chrome`) | Chromium, also the engine of Edge | Every change, all situations |
 | Android phone (`Pixel 7`) | Chromium | Every change, all situations |
 | iPhone (`iPhone 15`) | WebKit, the engine of Safari | Every change, all situations |
-| Firefox, and Safari's engine on a computer | Firefox, WebKit | Every night, all situations |
+| Firefox, and Safari's engine on a computer | Firefox, WebKit | Every Monday, all situations |
 | Safari's engine on a real Mac | WebKit on macOS, [the closest to Safari](https://playwright.dev/docs/browsers) | Before each release. A Mac minute costs [ten times](https://docs.github.com/en/billing/reference/actions-runner-pricing) a Linux minute |
 
 **The rules**
@@ -206,7 +206,7 @@ We also measure how many lines of our code the browser tests reach by themselves
 ## 8. How a change travels
 
 1. One change does one thing and lives for a day or two. `main` could go live at any time.
-2. CI runs lint and types, then the fast tests, then the database, then the browsers. The first red one stops it. GitHub's free plan has [2,000 minutes](https://docs.github.com/en/billing/reference/product-usage-included) a month.
+2. CI runs lint and types, then the fast tests, then the database, then the browsers. The first red one stops it. One full run takes about 110 minutes of machine time, and GitHub's free plan has [$12 of it](https://docs.github.com/en/billing/concepts/product-billing/github-actions) a month, about 2,000 minutes. So changes are pushed together, a few times a week, and tried here before.
 3. A page that is not finished hides behind a switch, a row in the database. The switch has a last day.
 4. The database changes [in two steps](https://www.prisma.io/dataguide/types/relational/expand-and-contract-pattern): first add the new, move the data and use it, later remove the old. Old and new code work at the same time, so nothing has to stand still. A migration that has run is never edited.
 5. A decision that is hard to undo gets [one page](https://www.martinfowler.com/bliki/ArchitectureDecisionRecord.html) in `docs/decisions`: what, why, what else we looked at. It is never rewritten, only replaced by a newer one.

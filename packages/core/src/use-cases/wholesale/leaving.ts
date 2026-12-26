@@ -1,6 +1,6 @@
 import type { Tx } from "../tx";
 import type { Company } from "./book";
-import { endOrder } from "./steps";
+import { closeAccount, declineAccount, endOrder } from "./steps";
 
 /** The companies that nobody else orders for. */
 export async function onlyTheirs(tx: Tx, userId: string): Promise<Company[]> {
@@ -33,4 +33,15 @@ export async function leaveCompanies(tx: Tx, userId: string, at: Date): Promise<
   }
   for (const company of await tx.wholesale.companiesOf(userId))
     await tx.wholesale.removePerson(company.id, userId);
+}
+
+/**
+ * A roaster stops selling here, and its last day for new orders is over (Web 9.6). Every business hears it, so nobody waits for a
+ * delivery that does not come. What is placed still goes out, and open invoices stay open.
+ */
+export async function closeBusinesses(tx: Tx, shopId: string, now: Date): Promise<void> {
+  for (const account of await tx.wholesale.accounts({ shopId })) {
+    if (account.status === "asked") await declineAccount(tx, account, null, now);
+    if (account.status === "open") await closeAccount(tx, account, now);
+  }
 }

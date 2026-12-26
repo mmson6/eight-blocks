@@ -1,10 +1,14 @@
 # NOT YET RUN on GitHub. What takes too long for every change.
-name: Every night
+name: Every week
 
 on:
   schedule:
-    - cron: "17 8 * * *"
+    # Monday, before anybody works. Each run takes about two hours of machine time, and a month has 2,000 free minutes.
+    - cron: "17 8 * * 1"
   workflow_dispatch:
+
+permissions:
+  contents: read
 
 env:
   DATABASE_URL: postgres://hereabouts:hereabouts@localhost:5432/hereabouts
@@ -12,21 +16,16 @@ env:
 jobs:
   # Faults planted in the code for money. At least nine of ten have to be noticed by a test.
   faults:
-    runs-on: ubuntu-latest
+    runs-on: ubuntu-24.04
     timeout-minutes: 30
     steps:
-      - uses: actions/checkout@v4
-      - uses: pnpm/action-setup@v4
-      - uses: actions/setup-node@v4
-        with:
-          node-version-file: .nvmrc
-          cache: pnpm
-      - run: pnpm install --frozen-lockfile
+      - uses: actions/checkout@v7
+      - uses: ./.github/actions/ready
       - run: pnpm --filter @hereabouts/core faults
 
   # All situations once more, in Firefox and in Safari's engine on a computer.
   other-browsers:
-    runs-on: ubuntu-latest
+    runs-on: ubuntu-24.04
     timeout-minutes: 45
     strategy:
       fail-fast: false
@@ -47,20 +46,15 @@ jobs:
           --health-timeout 3s
           --health-retries 10
     steps:
-      - uses: actions/checkout@v4
-      - uses: pnpm/action-setup@v4
-      - uses: actions/setup-node@v4
-        with:
-          node-version-file: .nvmrc
-          cache: pnpm
-      - run: pnpm install --frozen-lockfile
+      - uses: actions/checkout@v7
+      - uses: ./.github/actions/ready
       - run: pnpm --filter @hereabouts/e2e exec playwright install --with-deps ${{ matrix.browser }}
       - run: pnpm --filter @hereabouts/web build
       - run: pnpm --filter @hereabouts/e2e exec playwright test --project=${{ matrix.browser }}
         env:
-          E2E_NIGHTLY: "1"
+          E2E_WEEKLY: "1"
           E2E_WORKERS: 2
-      - uses: actions/upload-artifact@v4
+      - uses: actions/upload-artifact@v7
         if: failure()
         with:
           name: what-went-wrong-${{ matrix.browser }}

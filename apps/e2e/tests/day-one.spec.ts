@@ -73,6 +73,7 @@ test("from nothing to an open city: the first of us, the list, and the people wh
   browserName,
   browser,
   stand,
+  small,
 }) => {
   test.skip(browserName !== "chromium", "only Chromium lends a test a device for passkeys");
   test.setTimeout(120_000);
@@ -94,7 +95,8 @@ test("from nothing to an open city: the first of us, the list, and the people wh
   await expect(title(page)).toHaveText("Thursday, April 15");
   await isSound(page);
 
-  // Every page of ours opens although there is nothing on it.
+  // Every page of ours opens although there is nothing on it. On a phone the menu is a page of its own.
+  if (small) await page.goto("/admin/menu");
   const menu = await page
     .getByRole("link")
     .evaluateAll((all) =>
@@ -109,13 +111,21 @@ test("from nothing to an open city: the first of us, the list, and the people wh
   await press(page, "Say that Chicagoland opens soon");
   await expect(page.getByText("Everybody reads “Opening soon”, and can ask to hear when.")).toBeVisible();
 
-  const somebodyElse = await browser.newContext({ baseURL: stand.url });
+  const { viewport, isMobile, hasTouch, userAgent } = test.info().project.use;
+  const somebodyElse = await browser.newContext({
+    baseURL: stand.url,
+    ...(viewport ? { viewport } : {}),
+    ...(isMobile ? { isMobile, hasTouch: hasTouch ?? true } : {}),
+    ...(userAgent ? { userAgent } : {}),
+  });
   const visitor = await somebodyElse.newPage();
   await visitor.goto("/");
   await visitor.getByLabel("Email").fill("wim@example.com");
   await press(visitor, "Tell me when Chicagoland opens");
   await expect(title(visitor)).toHaveText("We will tell you.");
 
+  // `pnpm places`, before the list comes in, so each page knows its part of the city.
+  await given.ask("places");
   await page.goto("/admin/listings/import");
   await page.locator("input[type=file]").setInputFiles(LIST);
   await press(page, "Bring in 123 listings");
@@ -141,6 +151,9 @@ test("from nothing to an open city: the first of us, the list, and the people wh
   await openLink(visitor, news, "See Chicagoland");
   await visitor.goto("/");
   await expect(title(visitor)).toHaveText("Fresh coffee from Chicagoland roasters.");
+  await isSound(visitor);
+  await visitor.goto("/chicago/near/logan-square");
+  await expect(title(visitor)).toBeVisible();
   await isSound(visitor);
   await visitor.goto("/chicago/roasters");
   await expect(visitor.getByText(name).filter({ visible: true }).first()).toBeVisible();

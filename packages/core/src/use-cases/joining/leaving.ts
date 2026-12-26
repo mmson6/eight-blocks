@@ -7,8 +7,11 @@ import { addDays, type PlainDate } from "../../shared/plain-date";
 import { Refused } from "../../shared/refused";
 import { SYSTEM } from "../../shared/who";
 import type { Member } from "../orders/shop";
+import { endRegularsAt } from "../regular/turns";
 import { asPerson } from "../shop/coffees";
 import type { Tx } from "../tx";
+import { closeBusinesses } from "../wholesale/leaving";
+import { hasLeft } from "./notice";
 
 // "Stop selling here" (Web 9.6): 30 days' notice, no fee. Orders end on the day it says, paid ones are finished, and the
 // last money comes two weeks later than usual (docs/FLOWS.md, "When a shop leaves").
@@ -90,7 +93,7 @@ export const makeTakeNoticeBack =
       const notice = await tx.notices.open(m.shopId);
       if (!notice) return;
       if (notice.fromUs !== null) throw new Refused("not_yours", { why: "from_us" });
-      if (localTime(clock.now(), notice.timeZone).day > notice.lastOrderOn) throw new Refused("too_late");
+      if (hasLeft(notice, clock.now())) throw new Refused("too_late");
       await tx.notices.takeBack(m.shopId, clock.now());
     });
 
@@ -102,9 +105,11 @@ export const makeFinishLeaving =
     const over = await unit.run(SYSTEM, (tx) => tx.notices.over());
     let left = 0;
     for (const n of over) {
-      if (localTime(at, n.timeZone).day <= n.lastOrderOn) continue;
+      if (!hasLeft(n, at)) continue;
       await unit.run(SYSTEM, async (tx) => {
         await tx.notices.close(n.shopId);
+        await endRegularsAt(tx, n.shopId, at);
+        await closeBusinesses(tx, n.shopId, at);
         if (n.openOrders > 0 || !(await tx.notices.allPaid(n.shopId))) return;
         const files = await tx.notices.leave(n, at);
         if (files.length > 0) {

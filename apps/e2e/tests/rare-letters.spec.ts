@@ -1,6 +1,6 @@
 import { everyLinkLeads, openLink } from "../src/letters";
 import { workAsUs } from "../src/ours";
-import { DOOR, PINK, press, title, workAs } from "../src/shop";
+import { DOOR, open, PINK, press, title, workAs } from "../src/shop";
 import { DANA, expect, type Given, type Page, type SentMail, test } from "../src/test";
 
 // Emails that somebody gets once in a year, or never. Each is brought about here, and everything in it leads somewhere
@@ -102,13 +102,30 @@ test("a shop that has left hears the last word from us", async ({ page, given, s
   await press(page, "Yes, give notice");
   await expect(page.getByText("You gave notice on Thu, Apr 15")).toBeVisible();
   await given.until(number, "handed_over");
-  for (const to of ["2027-05-16", "2027-05-28", "2027-05-29", "2027-06-09", "2027-06-10"])
+  await given.clock({ to: "2027-05-15T15:00:00Z" });
+  const last = await given.order({ lines: [{ coffee: "blue-door/ethiopia-guji-hambela" }] });
+  await given.clock({ to: "2027-05-16T15:00:00Z" });
+  await page.goto(DOOR);
+  await expect(page.getByText("New orders have ended")).toBeVisible();
+  await expect(page.getByText("Sat, May 15 was the last day.")).toBeVisible();
+  await expect(page.getByRole("button", { name: "Take orders again" })).toHaveCount(0);
+  await open(page, "What comes next");
+  await expect(title(page)).toHaveText("Stop selling here");
+  await expect(page.getByText("We finish what is paid, and then your last money comes.")).toBeVisible();
+
+  await given.until(last.number, "handed_over");
+  for (const to of ["2027-06-09", "2027-06-10", "2027-06-16", "2027-06-17", "2027-07-14", "2027-07-15"])
     await given.clock({ to: `${to}T15:00:00Z` });
   const mail = await got(page, given, ANA, "goodbye");
-  expect(mail.text.length).toBeGreaterThan(100);
   // Their numbers and statements stay theirs. Only the shop is closed.
+  await openLink(page, mail, "Download everything");
+  await expect(title(page)).toHaveText("Where your numbers come from");
+  await expect(page.getByRole("link", { name: "Download everything" })).toBeVisible();
   await page.goto(DOOR);
-  await expect(page.getByText("Closed here").filter({ visible: true }).first()).toBeVisible();
+  await expect(page.getByText("This shop is closed here")).toBeVisible();
+  await expect(page.getByRole("button", { name: "Take orders again" })).toHaveCount(0);
+  await page.goto(`${DOOR}/leave`);
+  await expect(page.getByText("Everything is paid. Do you want to come back one day?")).toBeVisible();
 });
 
 test("a business hears that nobody should drink a roast, and that its order comes another day", async ({

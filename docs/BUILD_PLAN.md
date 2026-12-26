@@ -11,16 +11,16 @@ A page that needs something that is in none of `FLOWS.md`, `OWNERS.md`, `PROBLEM
 - [x] Monorepo, lint, type-check, composition root, one use case end to end
 - [x] Migrations 0001 to 0008: tables for every page of version 1.0, for the owner's side and the numbers, and for the app, points, regular orders and gifts, with row-level security
 - [x] Tested rules in `packages/core`: order steps, what happens when a shop forgets one, tax on an order, what a refund is made of, who gets a page, when a shop may open and stay open, what a coffee needs, what happens with each of 23 problems, and every formula of the numbers
-- [x] `FLOWS.md`, `OWNERS.md`, `PROBLEMS.md`, `NUMBERS.md` (the rules), `JOBS_AND_MESSAGES.md` (45 timed jobs, 80 emails), `WORDS.md` (what a page says in the cases that are not drawn) and `API.md` (every call and the pages that need it)
+- [x] `FLOWS.md`, `OWNERS.md`, `PROBLEMS.md`, `NUMBERS.md` (the rules), `JOBS_AND_MESSAGES.md` (every timed job, every email), `WORDS.md` (what a page says in the cases that are not drawn) and `API.md` (every call and the pages that need it)
 - [ ] The rules marked **(proposed)**, confirmed by the product owner
 
 ## M0 · Foundation (week 1, by Jan 10)
 
-- [ ] Private GitHub repository, first green CI run, preview deploys for web, staging for api and worker. The workflows and the files for the servers are written
+- [ ] Private GitHub repository, first green CI run, staging at Fly.io and Neon. The workflows, the files for the servers and the script that puts a commit online are written (`DEPLOY.md`)
 - [x] The checks, before the first page: `PRINCIPLES.md`, part 10. Newest pnpm, TypeScript and Awilix, a complete container, walls between modules, limits for coverage and planted faults, Playwright with three browsers and a start file with fakes
 - [ ] Migrations applied on staging, with `hb_api` in the four group roles
 - [x] Better Auth: email code, Google, Apple. Pages 4.1, 4.2, 4.8, 4.10, 4.11, 5.1, 5.25, 5.28, 10.18
-- [x] The first 12 components in `packages/ui` (2 exist), each with its states: loading, at work, not right, saved, not saved (`DESIGN.md`, website 0.6)
+- [x] The kit in `packages/ui`, each piece with its states: loading, at work, not right, saved, not saved (`DESIGN.md`, website 0.6). All of it stands on `/gallery`
 - [x] The worker sends every email
 - [ ] SPF, DKIM and DMARC set for the domain
 - **Done when:** a signed-in page is live on staging and CI is green.

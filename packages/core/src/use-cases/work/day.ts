@@ -61,13 +61,14 @@ export const makeResumeShop =
   ({ unit, clock }: WorkDeps) =>
   (m: Member): Promise<void> =>
     unit.run(asMember(m), async (tx) => {
-      const shop = await tx.shops.get(m.shopId);
-      if (shop.status !== "paused") return;
-      await resume(tx, m.shopId, clock.now());
+      await tx.shops.get(m.shopId);
+      if ((await resume(tx, m.shopId, clock.now())) === "never")
+        throw new Refused("too_late", { why: "left" });
     });
 
-async function resume(tx: Tx, shopId: string, now: Date): Promise<void> {
-  await tx.shops.resume(shopId);
+async function resume(tx: Tx, shopId: string, now: Date): Promise<"now" | "already" | "never"> {
+  const done = await tx.shops.resume(shopId);
+  if (done !== "now") return done;
   for (const wait of await tx.asks.whoWaitsFor({ about: "roastery_back", roasteryId: shopId })) {
     await tx.outbox.add({
       kind: "email",
@@ -75,6 +76,7 @@ async function resume(tx: Tx, shopId: string, now: Date): Promise<void> {
       about: { waitId: wait.id, roasteryId: shopId, at: now.toISOString() },
     });
   }
+  return done;
 }
 
 /** Every ten minutes: pauses whose day has come, and owners who may have forgotten one. */
@@ -96,7 +98,7 @@ export const makePauses =
         const shop = await tx.shops.get(p.id);
         if (shop.status !== "paused") return;
         changed += 1;
-        if (over) return resume(tx, p.id, now);
+        if (over) return void (await resume(tx, p.id, now));
         await tx.shops.reminded(p.id, now);
         await tx.outbox.add({
           kind: "email",

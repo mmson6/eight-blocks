@@ -68,17 +68,31 @@ export function LeaveForm({
       width={320}
       gap={[28, 64]}
       side={
-        <Lined className="lined--stack">
-          <SmallTitle as="h2">Only need a break?</SmallTitle>
-          <Muted as="p" size={16}>
-            Pause new orders instead. Everything stays as it is.
-          </Muted>
-          <div>
-            <ButtonLink look="second" small to={paths.shop(shop, "pause")}>
-              Pause
-            </ButtonLink>
-          </div>
-        </Lined>
+        over ? (
+          <Lined className="lined--stack">
+            <SmallTitle as="h2">Your numbers and files</SmallTitle>
+            <Muted as="p" size={16}>
+              Everything of yours stays open to you, and you can take it all with you.
+            </Muted>
+            <div>
+              <ButtonLink look="second" small to={paths.shop(shop, "review/sources")}>
+                Open them
+              </ButtonLink>
+            </div>
+          </Lined>
+        ) : (
+          <Lined className="lined--stack">
+            <SmallTitle as="h2">Only need a break?</SmallTitle>
+            <Muted as="p" size={16}>
+              Pause new orders instead. Everything stays as it is.
+            </Muted>
+            <div>
+              <ButtonLink look="second" small to={paths.shop(shop, "pause")}>
+                Pause
+              </ButtonLink>
+            </div>
+          </Lined>
+        )
       }
     >
       <Stack gap={22}>
@@ -99,9 +113,12 @@ export function LeaveForm({
         ) : givenOn ? (
           <Note kind="look" title={`You gave notice on ${day(givenOn)}`}>
             <span>
-              {over
-                ? "New orders have ended. We finish what is paid, and then your last money comes."
-                : "Your page takes orders until the last day. You can change your mind until then."}
+              {leaving.isDone
+                ? "Everything is paid. Do you want to come back one day? "
+                : over
+                  ? "New orders have ended. We finish what is paid, and then your last money comes."
+                  : "Your page takes orders until the last day. You can change your mind until then."}
+              {leaving.isDone ? <Inline to={paths.help}>Write to us.</Inline> : null}
             </span>
           </Note>
         ) : (
@@ -119,19 +136,23 @@ export function LeaveForm({
             {
               name: "Your last orders go out",
               detail: `By ${day(leaving.lastOut)}`,
-              state: over ? "next" : "later",
+              state: leaving.isDone ? "done" : over ? "next" : "later",
             },
             {
               name: "Last payout and statement",
               detail: `${day(leaving.lastPayout)}. Two weeks later than usual, because a customer can still report a problem`,
-              state: "later",
+              state: leaving.isDone ? "done" : "later",
             },
             gone
-              ? { name: "Your page goes away", detail: "Nobody finds it any more", state: "later" }
+              ? {
+                  name: "Your page goes away",
+                  detail: "Nobody finds it any more",
+                  state: leaving.isDone ? "done" : "later",
+                }
               : {
                   name: "Your page goes back to public facts",
                   detail: "Name, address, hours. No photos, no coffees",
-                  state: "later",
+                  state: leaving.isDone ? "done" : "later",
                 },
           ]}
         />

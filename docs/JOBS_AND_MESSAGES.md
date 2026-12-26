@@ -30,6 +30,7 @@ Written 2026-12-24, brought up to the code on 2026-12-25. What happens without a
 | Are we well? | Every 5 minutes | Looks at the queue, the jobs, and how often a company we lean on was silent (`trouble`). See part 4 | We | One key for each thing and hour |
 | Where the boxes are | When the carrier tells us, and once an hour for boxes without news | First scan, late, delivered, on its way back. A box that is three days late opens a choice. A label without a scan on the next morning is a case for “Did the shop press?” | 5.7, 5.46, 5.47, 5.48 | `applyAction` refuses a step that already happened |
 | Pauses | At 8:00 am | `roastery.paused_until` is today: orders are on again, and everybody who pressed “Tell me when they are back” hears it. A pause without a last day: we remind the owners after 3 days (`paused_at`) | Customers who asked: 5.9. The shop: 5.29 once more | Only shops that are still paused change |
+| A shop that gave notice (`shops_that_leave`, `finishLeaving`) | Nightly | The night after its last day new orders end, also those of a break that would have ended later. Each regular order there ends, and what the bank had set aside goes back. Each business account closes. Once every order is out, every invoice of ours to a business is paid and its money has gone: the page shows public facts again or goes away, and its pictures are deleted | Its regular customers: `regular_stopped`. Its businesses: `business_account`. The owners at the end: 5.40 | Looks only at shops that are not done, and what has ended does not end again |
 | An invoice by email | When the mail company tells us (`letterNews`) | A letter to the shop’s address for invoices (17.3). Each PDF and photo in it is kept, read, and waits on the costs page for a yes. Logos in the text and other files are left out. Nothing in a letter is ever done, because anybody can write to that address | 5.81, only to somebody of the team who forgot the paper | One key for each letter, and one for each paper in it |
 | Reports that wait | Every hour | No photo after 7 days, or no answer to our question: closed, and the customer can send it again until the 14 days are over **(proposed)**. A report that waits for one of us for more than 4 working hours: an alarm | We | Only open reports change |
 
@@ -242,13 +243,13 @@ They go to the email of the company, also when nobody of it has an account. All 
 | --- | --- |
 | Blue Door takes your orders here now, or: Sam wants you to order for Fullerton Studio (`business_invite`) | A roaster types a café in, or a colleague is asked. At once |
 | Ordered, changed, or written down after a call (`business_ordered`) | They placed or changed an order, or the roaster typed one in. At once |
-| Blue Door says yes, or no (`business_account`) | The roaster answers a new business, closes its account, or opens it again |
+| Blue Door says yes, or no (`business_account`) | The roaster answers a new business, closes its account, opens it again, or has stopped selling here |
 | Yes, yes with other bags, no, or no answer (`business_answer`) | An event, a sample, or a first order that nobody answered for 7 days |
 | Another day (`business_moved`) | The roast was moved, or the order went into the next one |
 | It does not come (`business_called_off`) | The roaster calls it off, or nothing of it can be roasted any more |
 | It is on its way (`business_out`) | Ten minutes after “It went out”, so a tap can be undone |
 | Your regular order is next (`business_soon`) | 8:00 am the day before orders close, with the price |
-| It did not come this time (`business_skipped`) | No roast fits a turn of the regular order, or none of its coffees is on sale |
+| It did not come this time (`business_skipped`) | No roast fits a turn of the regular order, none of its coffees is on sale, or the roaster takes a break |
 | Do not serve this coffee, or: it is not as it should be (`business_stopped`) | The roaster stopped a roast that is in an order of theirs, at once, with the roaster's own words. The roaster takes it off the bill |
 | Something came off (`business_taken_off`) | The roaster takes money off for a delivery |
 | Your invoice, a reminder, it is paid, or the bank said no (`business_bill`) | The first of the month, 3 and 10 days late, when the roaster asks for it, and when the money is there |
@@ -358,7 +359,7 @@ To the roaster, for owners and managers:
 | To somebody who asked for a page: only the license can settle it now | 5.42 | The owner said no, or nothing (6.17) | No |
 | Your license: we need another one | 5.43 | We could not read it, or it is not the right one | No |
 | Your opening is set | 5.20 | We looked and said yes, before the day | No |
-| You gave notice, and goodbye | 5.40 | The owner stops selling here (9.6), and again when the last payout is on its way | No |
+| You gave notice, and goodbye | 5.40 | The owner stops selling here (9.6), and again when the last payout is on its way, then with the way to their files if they asked for them | No |
 | New orders again | 5.20 | We let them go on (10.8) | No |
 | We stop working together, and we do not after all | 5.40 | We gave notice (10.8), with our reason and every date. And once more if we take it back | No |
 | Your page is not yours any more | 5.40 | Somebody had a page who should not, and it never sold anything (10.8). Goes to everybody of the team | No |
@@ -584,6 +585,7 @@ The lawyer reads this table together with the privacy policy (11.10). Every line
 | The address and the email of a friend who got a gift (1.2) | 90 days after the box arrived, or after the gift was over (`gift_addresses`) | Taken out of the order, except the state and the ZIP. The name and the note stay as long as the order has a name |
 | A café or an office that never got a bag (1.2) | 24 months after it was opened or typed in (`quiet_businesses`) | Deleted, with its certificate |
 | Cafés and offices, their orders and invoices (1.2) | 7 years after the last one, once nobody orders for them any more (`old_businesses`) | Deleted. The amounts stay in our books, without a name |
+| Safety copies of the whole database (the history at Neon, `DEPLOY.md`, part 8) | 7 days. Set by hand at Neon, and the policy says the same number | Each change falls out of it by itself |
 | Who came through whose link (`invite_use`, 1.2) | With the payment. It holds no name | Deleted with it. When the sender deletes the account, the link is gone at once, and the friend keeps what was promised |
 | Keys that keep a call from counting twice (`idempotency_key`) | 30 days. “This was said already”: 400 days, longer than anything we say once a year | Deleted |
 | What somebody has heard (`told`), so nobody hears it twice | 24 months. Not the address, only a fingerprint of it | Deleted |

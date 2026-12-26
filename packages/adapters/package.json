@@ -11,7 +11,10 @@
     "test": "vitest run",
     "migrate": "tsx src/postgres/migrate-cli.ts",
     "first-of-us": "tsx src/postgres/first-of-us-cli.ts",
-    "schema": "tsx src/postgres/generate-schema-cli.ts && biome check --write src/postgres/schema.ts"
+    "lost-passkey": "tsx src/postgres/lost-passkey-cli.ts",
+    "schema": "tsx src/postgres/generate-schema-cli.ts && biome check --write src/postgres/schema.ts",
+    "ten-sums": "tsx src/postgres/ten-sums-cli.ts",
+    "places": "tsx src/postgres/load-places-cli.ts"
   },
   "dependencies": {
     "@better-auth/passkey": "1.7.32",

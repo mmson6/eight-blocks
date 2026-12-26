@@ -6,6 +6,7 @@ import {
   askToOpen,
   callForClaim,
   claimForPerson,
+  closeBusinessAccount,
   findRoastery,
   getAgreement,
   getClaim,
@@ -18,10 +19,14 @@ import {
   getWork,
   giveNotice,
   joinWaitlist,
+  listBusinessBills,
   listingSeen,
   lookAtFees,
   lookForWord,
   pathOf,
+  pauseShop,
+  payBusinessBill,
+  resumeShop,
   saveBusiness,
   savePageOfShop,
   savePlace,
@@ -600,22 +605,127 @@ describe.skipIf(!adminUrl)("a roastery joins", () => {
     });
     await stage.given.until({ number, status: "handed_over" });
     await stage.given.clock({ to: "2027-05-15T15:00:00Z" });
-    expect((await ana.call(getWork, door)).takesOrders).toBe(true);
+    const last = await stage.given.order({
+      email: "lee@example.com",
+      lines: [{ coffee: "blue-door/ethiopia-guji-hambela" }],
+    });
+    const lastOrderOn = "2027-05-15";
+    expect(await ana.call(getWork, door)).toMatchObject({
+      takesOrders: true,
+      leaving: { lastOrderOn, isOver: false },
+    });
     await stage.given.clock({ to: "2027-05-16T15:00:00Z" });
-    expect((await ana.call(getWork, door)).takesOrders).toBe(false);
+    expect(await ana.call(getWork, door)).toMatchObject({
+      status: "active",
+      takesOrders: false,
+      leaving: { lastOrderOn, isOver: true },
+    });
+    expect((await ana.call(getLeaving, door)).isDone).toBe(false);
+    await stage.given.until({ number: last.number, status: "handed_over" });
     await stage.given.clock({ to: "2027-05-28T15:00:00Z" });
     await stage.given.clock({ days: 1 });
     expect(stage.outside.payouts.sent.length).toBeGreaterThan(0);
     // The sales tax of May is the last thing we keep for them.
     await stage.given.clock({ to: "2027-06-09T15:00:00Z" });
     await stage.given.clock({ days: 1 });
-    expect(await stage.mailsTo(ANA)).toContain("goodbye");
+    const goodbye = (await stage.given.mails({ to: ANA })).find((m) => m.template === "goodbye");
+    // They asked for their files, and the page where they take them with them stays open to them.
+    expect(goodbye?.html).toContain("/roaster/blue-door/review/sources");
+    expect((await ana.call(getLeaving, door)).isDone).toBe(true);
+    expect((await ana.call(getWork, door)).status).toBe("offboarded");
     const page = await stage.browser().call(getRoaster, { params: { shop: "blue-door" }, query: {} });
     expect(page).toMatchObject({ kind: "listing", street: expect.any(String) });
     // What the shop made itself is gone: we show facts only.
     expect(page.photos).toEqual([]);
     expect(page.story).toBeNull();
   }, 60_000);
+
+  it("a break does not end once the shop has left", async () => {
+    const ana = await as(ANA);
+    await ana.call(giveNotice, { ...door, body: { removePage: true, sendFiles: false, feedback: null } });
+    await stage.given.clock({ to: "2027-05-14T15:00:00Z" });
+    // Somebody has paid for the roast of the week after, so the shop is not done yet when the break would end.
+    await stage.given.order({
+      email: "lee@example.com",
+      lines: [{ coffee: "blue-door/ethiopia-guji-hambela" }],
+    });
+    await ana.call(pauseShop, { ...door, body: { until: "2027-05-20", note: null } });
+    const { id: roasteryId } = await ana.call(getWork, door);
+    await stage
+      .browser()
+      .call(joinWaitlist, { body: { about: "roastery_back", roasteryId, email: "waits@example.com" } });
+    await stage.given.clock({ to: "2027-05-16T15:00:00Z" });
+    expect((await ana.ask(resumeShop, door)).details).toEqual({ why: "left" });
+    await stage.given.clock({ to: "2027-05-20T15:00:00Z" });
+    expect(await ana.call(getWork, door)).toMatchObject({ status: "paused", takesOrders: false });
+    // Nobody hears that it is back, and nobody asks the owner whether they forgot the break.
+    expect(await stage.mailsTo("waits@example.com")).toEqual([]);
+    expect((await stage.mailsTo(ANA)).filter((t) => t === "orders_paused")).toHaveLength(1);
+  }, 60_000);
+
+  it("whoever gets its coffee again and again hears that it has left, and an open invoice keeps the end open", async () => {
+    const SAM = "sam@fullertonstudio.example";
+    await stage.given.suppliers({ shops: ["blue-door"] });
+    const { slug } = await stage.given.company({ email: SAM, name: "Fullerton Studio", at: ["blue-door"] });
+    const account = await stage.given.accountOf({ company: slug });
+    const lines = { "House Espresso": 1 };
+    await stage.given.delivered({ account, on: "2027-04-09", lines });
+    // Its next bag would come from a roast in the week after the shop has left.
+    await stage.given.regular({ account, everyWeeks: 4, firstOn: "2027-05-27", lines });
+    await stage.given.company({ email: "june@lakeshorebooks.example", name: "Lake Shore Books" });
+    await stage.given.signedIn({ email: "dana@example.com", name: "Dana Kim" });
+    const { number } = await stage.given.order({
+      email: "dana@example.com",
+      name: "Dana Kim",
+      lines: [{ coffee: "blue-door/ethiopia-guji-hambela" }],
+      everyWeeks: 4,
+    });
+    const ana = await as(ANA);
+    await ana.call(giveNotice, { ...door, body: { removePage: false, sendFiles: true, feedback: null } });
+    await stage.given.clock({ to: "2027-05-15T15:00:00Z" });
+    expect(await stage.mailsTo(SAM)).not.toContain("business_account");
+    expect(await stage.mailsTo("dana@example.com")).not.toContain("regular_stopped");
+
+    await stage.given.clock({ to: "2027-05-16T15:00:00Z" });
+    const last = async (to: string, template: string) =>
+      (await stage.given.mails({ to })).find((m) => m.template === template);
+    expect((await last("dana@example.com", "regular_stopped"))?.text).toContain(
+      "does not sell here any more",
+    );
+    expect((await last(SAM, "business_account"))?.subject).toBe("Your account at Blue Door is closed");
+    const { rows: left } = await sql<{ what: string }>`
+      select 'regular' as what from subscription where status <> 'stopped'
+      union all select 'regular of a business' from wholesale_regular where status <> 'stopped'
+      union all select 'account' from wholesale_account where status in ('asked', 'open')
+      union all select 'order of a business' from wholesale_order where status in ('asked', 'placed')`.execute(
+      stage.world.db,
+    );
+    expect(left).toEqual([]);
+
+    const again = await ana.ask(closeBusinessAccount, {
+      params: { shop: "blue-door", id: account },
+      body: { to: "open" },
+    });
+    expect(again.details).toEqual({ why: "left" });
+
+    // The coffee is in Dana's hands and paid. What is left is the invoice of April.
+    await stage.given.until({ number, status: "handed_over" });
+    for (const to of ["2027-06-10", "2027-06-17"]) await stage.given.clock({ to: `${to}T15:00:00Z` });
+    expect((await ana.call(getLeaving, door)).isDone).toBe(false);
+    const sam = await as(SAM);
+    const { bills } = await sam.call(listBusinessBills, { params: { company: slug } });
+    await sam.call(payBusinessBill, {
+      params: { company: slug, number: bills[0]?.number ?? "" },
+      body: { cardToken: "card_4242424242424242", totalCents: bills[0]?.totalCents ?? 0 },
+    });
+    await stage.given.clock({ to: "2027-06-18T15:00:00Z" });
+    // Paid by Sam. Our part of it for the shop goes out with the payout of the week.
+    expect((await ana.call(getLeaving, door)).isDone).toBe(false);
+    for (const to of ["2027-06-23", "2027-06-24", "2027-07-15", "2027-07-16"])
+      await stage.given.clock({ to: `${to}T15:00:00Z` });
+    expect((await ana.call(getLeaving, door)).isDone).toBe(true);
+    expect(await stage.mailsTo(ANA)).toContain("goodbye");
+  }, 90_000);
 
   it("a roastery we do not know: one of us looks", async () => {
     await stage.browser().call(suggestRoastery, {

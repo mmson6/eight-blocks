@@ -63,7 +63,9 @@ function page(stage: Stage): string {
 <div class="row">${button("clock", "how", "hour", "An hour later")}${button("clock", "how", "morning", "Tomorrow, 8:05 am")}${button("clock", "how", "week", "A week later")}</div>
 <h2>Something to look at</h2><div class="row">${(Object.keys(FILLS) as (keyof typeof FILLS)[])
     .map((what) => button("fill", "what", what, FILLS[what]))
-    .join("")}${button("again", "yes", "1", "Start from the beginning")}</div>
+    .join("")}${button("again", "how", "samples", "Start from the beginning")}</div>
+<p style="margin-top:16px">Or see the site on the day it goes online: no shop, no customer, no open city. Then be Mike, and open it.</p>
+<div class="row">${button("again", "how", "nothing", "The very first day")}</div>
 <h2>Emails</h2><p>Sign-in codes come here too. The newest first.</p><ul>${
     mails.length === 0
       ? "<li>None yet</li>"
@@ -97,7 +99,7 @@ export async function demoPage(
   request: IncomingMessage,
   response: ServerResponse,
   url: URL,
-  startAgain: () => Promise<void>,
+  startAgain: (empty?: boolean) => Promise<Stage>,
 ): Promise<boolean> {
   if (url.pathname !== "/test/demo" && !url.pathname.startsWith("/test/demo/")) return false;
   const html = (body: string) => {
@@ -151,7 +153,12 @@ export async function demoPage(
       await fill(stage, asked.get("what") ?? "");
       break;
     case "again":
-      await startAgain();
+      if (asked.get("how") === "nothing") {
+        // The day the site goes online: the migrations, the first of us, and where the ZIP codes lie.
+        const fresh = await startAgain(true);
+        await fresh.given.firstOfUs(PEOPLE.us);
+        await fresh.given.places();
+      } else await startAgain();
       break;
   }
   response.writeHead(303, headers);

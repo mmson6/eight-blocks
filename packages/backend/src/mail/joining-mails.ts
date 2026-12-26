@@ -765,8 +765,15 @@ const pageTakenBack: WriteMail = async (_context, about) =>
     : [];
 
 const goodbye: WriteMail = async (context, about) => {
-  const { rows } = await sql<{ id: string; name: string; timezone: string; removed: boolean }>`
-    select r.id, r.name, r.timezone, n.remove_listing as removed from roastery r
+  const { rows } = await sql<{
+    id: string;
+    slug: string;
+    name: string;
+    timezone: string;
+    removed: boolean;
+    files: boolean;
+  }>`
+    select r.id, r.slug, r.name, r.timezone, n.remove_listing as removed, n.send_files as files from roastery r
     join roastery_notice n on n.roastery_id = r.id where r.id = ${about.roasteryId ?? null}::uuid`.execute(
     context.trx,
   );
@@ -777,7 +784,11 @@ const goodbye: WriteMail = async (context, about) => {
     { id: s.id, timeZone: s.timezone },
     OWNERS,
     `goodbye:${s.id}`,
-    mails.goodbye({ shop: s.name, files: null, removed: s.removed }),
+    mails.goodbye({
+      shop: s.name,
+      files: s.files ? page(context, s.slug, "/review/sources") : null,
+      removed: s.removed,
+    }),
   );
 };
 

@@ -8,7 +8,7 @@ Read [`CLAUDE.md`](CLAUDE.md) before changing anything. It names the documents a
 
 ## Look at it
 
-Needs Node 22 or newer, pnpm 12 and PostgreSQL 16 or newer.
+Needs Node 26, pnpm 12 and PostgreSQL 16.
 
 ```sh
 npm i -g pnpm@12.30.1
@@ -35,10 +35,12 @@ pnpm dev                                               # api :4000, web :3000, w
 | `pnpm typecheck`                            | Types in every package                                                                                        |
 | `pnpm test`                                 | Rules, use cases over HTTP, the database. What needs a database is skipped without `DATABASE_URL`             |
 | `pnpm e2e`                                  | Builds the website and goes through every situation in a browser: `--project=computer`, `android` or `iphone` |
-| `pnpm openapi`                              | Writes `apps/api/openapi.json` from `packages/contracts`. CI fails if it is not up to date                    |
+| `pnpm openapi`                              | Writes `apps/api/openapi.json` and `docs/CALLS.md` from `packages/contracts`. CI fails if they are old        |
 | `pnpm --filter @hereabouts/adapters schema` | After a new migration: the table types and `docs/TABLES.md`                                                   |
 | `pnpm --filter @hereabouts/core coverage`   | How much of the rules the tests reach, with a limit                                                           |
 | `pnpm --filter @hereabouts/core faults`     | Plants faults in the code for money and counts how many a test notices                                        |
+
+On a real installation ([`docs/DEPLOY.md`](docs/DEPLOY.md)): `pnpm release staging` puts a commit online, `pnpm first-of-us` lets the first of us in, `pnpm places` loads ZIP codes and neighborhoods, `pnpm load` sends visitors who only look, and `pnpm ten-sums` compares two databases.
 
 ## Where things are
 

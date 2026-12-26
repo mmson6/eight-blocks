@@ -508,7 +508,15 @@ export function noticeStore(trx: Scoped, who: Who, now: () => Date): Notices {
           select n.roastery_id, r.timezone, n.given_at, n.last_order_on::text, n.remove_listing, n.by_us,
                  n.because, r.status,
                  (select count(*)::int from orders o where o.roastery_id = r.id and not o.is_test
-                    and o.status in ('placed', 'scheduled', 'roasted', 'ready', 'shipped')) as open_orders
+                    and o.status in ('placed', 'scheduled', 'roasted', 'ready', 'shipped'))
+                 -- Of a business: what has not gone out, and what stands on an invoice of ours that nobody has paid yet.
+                 + (select count(*)::int from wholesale_order o
+                    join wholesale_account a on a.id = o.account_id
+                    left join wholesale_bill b on b.id = o.bill_id
+                    where o.roastery_id = r.id
+                      and (o.status in ('asked', 'placed')
+                           or (o.status = 'out' and o.coffee_cents > 0 and a.pays = 'here'
+                               and coalesce(b.status, 'open') not in ('paid', 'void')))) as open_orders
           from roastery_notice n join roastery r on r.id = n.roastery_id
           where n.withdrawn_at is null and r.status <> 'offboarded'
             and n.last_order_on < (now() + interval '100 years')::date`.execute(trx);

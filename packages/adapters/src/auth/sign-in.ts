@@ -5,6 +5,7 @@ import { setSessionCookie } from "better-auth/cookies";
 import { emailOTP } from "better-auth/plugins/email-otp";
 import { PostgresDialect } from "kysely";
 import pg from "pg";
+import { APPLE, type AppleKey, appleSecrets } from "./apple-secret";
 
 /** Somebody with an account, as far as a request shows it. */
 export interface SignedIn {
@@ -32,7 +33,7 @@ export interface SignInSettings {
   readonly webUrl: string;
   readonly secret: string;
   readonly google?: { readonly clientId: string; readonly clientSecret: string } | undefined;
-  readonly apple?: { readonly clientId: string; readonly clientSecret: string } | undefined;
+  readonly apple?: AppleKey | undefined;
   /** What time it is for our own rules. The library goes by the clock of the machine. */
   readonly now: () => Date;
   /** Only for tests, for example a helper that signs people in without an email. */
@@ -111,13 +112,17 @@ export function makeSignIn(settings: SignInSettings, events: SignInEvents) {
   const site = new URL(settings.webUrl);
   const secure = site.protocol === "https:";
   const times = { createdAt: "created_at", updatedAt: "updated_at" } as const;
+  const appleSecret = settings.apple ? appleSecrets(settings.apple, () => new Date()) : null;
 
   const auth = betterAuth({
     appName: "Hereabouts",
     baseURL: settings.webUrl,
     basePath: "/v1/auth",
     secret: settings.secret,
-    trustedOrigins: [settings.webUrl],
+    // Apple sends people back with a form of its own.
+    trustedOrigins: [settings.webUrl, ...(appleSecret ? [APPLE] : [])],
+    // They came back without what we gave them, for example because the browser forgot it: they begin again.
+    onAPIError: { errorURL: `${settings.webUrl}/signin` },
     telemetry: { enabled: false },
     logger: { level: "error" },
     database: { dialect: new PostgresDialect({ pool }), type: "postgres" },
@@ -185,7 +190,17 @@ export function makeSignIn(settings: SignInSettings, events: SignInEvents) {
     },
     socialProviders: {
       ...(settings.google ? { google: settings.google } : {}),
-      ...(settings.apple ? { apple: settings.apple } : {}),
+      ...(settings.apple && appleSecret
+        ? {
+            apple: {
+              clientId: settings.apple.clientId,
+              // Asked for each time it is needed.
+              get clientSecret() {
+                return appleSecret();
+              },
+            },
+          }
+        : {}),
     },
     plugins: [
       emailOTP({

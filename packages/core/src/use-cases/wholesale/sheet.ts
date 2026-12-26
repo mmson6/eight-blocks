@@ -77,8 +77,16 @@ export function listFor(
     });
 }
 
-/** Everybody a company can order from, or one of them. The ones it knows come first, then the closest. */
-export async function suppliersOf(tx: Tx, company: Company, only?: string): Promise<Supplier[]> {
+/**
+ * Everybody a company can order from, or one of them. The ones it knows come first, then the closest. A shop on a break is not
+ * among them, unless somebody asks for it.
+ */
+export async function suppliersOf(
+  tx: Tx,
+  company: Company,
+  only?: string,
+  o: { readonly alsoAway: boolean } = { alsoAway: false },
+): Promise<Supplier[]> {
   const accounts = await tx.wholesale.accounts({ companyId: company.id });
   const known = new Map(accounts.map((a) => [a.shopId, a]));
   const offers: ShopOffer[] = [];
@@ -93,7 +101,7 @@ export async function suppliersOf(tx: Tx, company: Company, only?: string): Prom
     const { status } = known.get(o.shopId) ?? { status: "asked" as const };
     return status !== "declined" && status !== "closed";
   });
-  return readSuppliers(tx, company, theirs, known);
+  return readSuppliers(tx, company, theirs, known, o.alsoAway);
 }
 
 async function readSuppliers(
@@ -101,10 +109,13 @@ async function readSuppliers(
   company: Company,
   offers: readonly ShopOffer[],
   known: ReadonlyMap<string, WholesaleAccount>,
+  alsoAway: boolean,
 ): Promise<Supplier[]> {
   if (offers.length === 0) return [];
   const ids = offers.map((o) => o.shopId);
-  const shops = (await tx.shopping.shops(ids)).filter((s) => SELLS.includes(s.status) && s.takesOrders);
+  const shops = (await tx.shopping.shops(ids)).filter(
+    (s) => SELLS.includes(s.status) && (s.takesOrders || alsoAway),
+  );
   const menu = await tx.wholesale.menu(ids);
   const rows = await tx.wholesale.rows(ids);
   const own = await tx.wholesale.ownPrices([...known.values()].map((a) => a.id));

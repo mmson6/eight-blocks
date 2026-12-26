@@ -57,7 +57,10 @@ export const Env = z.object({
   GOOGLE_CLIENT_ID: text,
   GOOGLE_CLIENT_SECRET: text,
   APPLE_CLIENT_ID: text,
-  APPLE_CLIENT_SECRET: text,
+  APPLE_TEAM_ID: text,
+  APPLE_KEY_ID: text,
+  /** The text of the .p8 file, its lines with \n between them. */
+  APPLE_PRIVATE_KEY: text,
 });
 
 export interface Config {
@@ -108,7 +111,12 @@ export interface Config {
   } | null;
   readonly bankAccounts: boolean;
   readonly google: { readonly clientId: string; readonly clientSecret: string } | null;
-  readonly apple: { readonly clientId: string; readonly clientSecret: string } | null;
+  readonly apple: {
+    readonly clientId: string;
+    readonly teamId: string;
+    readonly keyId: string;
+    readonly privateKey: string;
+  } | null;
 }
 
 const both = <T>(
@@ -187,6 +195,14 @@ export function loadConfig(source: NodeJS.ProcessEnv = process.env): Config {
     })),
     bankAccounts: env.BANK_ACCOUNTS === "yes",
     google: both(env.GOOGLE_CLIENT_ID, env.GOOGLE_CLIENT_SECRET, oauth),
-    apple: both(env.APPLE_CLIENT_ID, env.APPLE_CLIENT_SECRET, oauth),
+    apple:
+      env.APPLE_CLIENT_ID && env.APPLE_TEAM_ID && env.APPLE_KEY_ID && env.APPLE_PRIVATE_KEY
+        ? {
+            clientId: env.APPLE_CLIENT_ID,
+            teamId: env.APPLE_TEAM_ID,
+            keyId: env.APPLE_KEY_ID,
+            privateKey: env.APPLE_PRIVATE_KEY,
+          }
+        : null,
   };
 }

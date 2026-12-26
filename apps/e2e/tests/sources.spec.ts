@@ -74,6 +74,7 @@ test("a store is looked at once, and then everything comes in by itself", { tag:
   await expect(title(page)).toHaveText("1 order waits for one word");
   await page.getByLabel("Easter box").selectOption({ label: "Coffee, but none of these" });
   await press(page, "Add 1 order");
+  await expect(title(page)).toHaveText(/last week$/);
   await page.goto(`${DOOR}${SOURCES}`);
   await expect(shown(page, "Live")).toBeVisible();
 });

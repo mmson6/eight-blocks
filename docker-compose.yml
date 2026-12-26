@@ -1,6 +1,5 @@
 # Local PostgreSQL for development. Matches DATABASE_URL in .env.example.
-# NOT VERIFIED in the environment this skeleton was written in (no Docker daemon there);
-# the tests were run against a plain local PostgreSQL 16 instead.
+# NOT YET RUN: there was no Docker where this was written. Everything was tried with a PostgreSQL 16 of its own.
 services:
   postgres:
     image: postgres:16

@@ -65,8 +65,15 @@ export function shopStore(trx: Scoped, who: Who): Shops {
 
     async resume(id) {
       await mustWorkAt(trx, who, id, "manager");
-      await asSystem(trx, () =>
-        trx
+      return asSystem(trx, async () => {
+        const shop = await trx
+          .selectFrom("roastery")
+          .select(["status", "accepts_orders"])
+          .where("id", "=", id)
+          .executeTakeFirst();
+        if (!shop?.accepts_orders) return "never";
+        if (shop.status !== "paused") return "already";
+        await trx
           .updateTable("roastery")
           .set({
             status: "active",
@@ -76,9 +83,9 @@ export function shopStore(trx: Scoped, who: Who): Shops {
             pause_reminded_at: null,
           })
           .where("id", "=", id)
-          .where("status", "=", "paused")
-          .execute(),
-      );
+          .execute();
+        return "now";
+      });
     },
 
     paused: () =>
@@ -87,6 +94,8 @@ export function shopStore(trx: Scoped, who: Who): Shops {
           .selectFrom("roastery")
           .select(["id", "timezone", "paused_at", "paused_until", "pause_reminded_at"])
           .where("status", "=", "paused")
+          // One that is leaving stays closed, and we do not ask it whether it forgot.
+          .where("accepts_orders", "=", true)
           .execute();
         return rows.flatMap((r) =>
           r.paused_at

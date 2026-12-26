@@ -9,7 +9,7 @@ December 2026. Accepted.
 **What else we looked at.**
 
 - *OpenTelemetry.* It draws each step of each call, needs a place to send that to, and a library in every program. The word is already in the form it would use, so it can come later.
-- *A list of allowed addresses for scripts instead of a word.* Google [showed](https://research.google/pubs/csp-is-dead-long-live-csp-on-the-insecurity-of-whitelists-and-the-future-of-content-security-policy/) that such lists can nearly always be walked around.
+- *A list of allowed addresses for scripts instead of a word.* Google [counted](https://research.google/pubs/pub45542/) such lists on the internet: three of four let an attacker walk around them.
 
 **What follows.**
 

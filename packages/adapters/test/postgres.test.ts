@@ -14,6 +14,7 @@ import {
   createDatabase,
   type Database,
   firstOfUs,
+  lostPasskey,
   makePostgresFeePlanReader,
   migrate,
   pingDatabase,
@@ -158,6 +159,34 @@ describe.skipIf(!adminUrl)("postgres adapters", () => {
     const log = await db.selectFrom("audit_log").select(["actor", "action", "target_id"]).execute();
     expect(log).toEqual([
       { actor: "first-of-us", action: "staff_added", target_id: "mike@hereabouts.example" },
+    ]);
+  });
+
+  it("forgets the passkey of one of our own people when nobody else can", async () => {
+    const at = new Date("2027-01-04T15:00:00Z");
+    await firstOfUs(db, { email: "mike@hereabouts.example", name: "Mike" }, at);
+    await db.updateTable("our_staff").set({ passkey_since: at }).execute();
+    await db
+      .insertInto("auth_user")
+      .values({ id: "mike", name: "Mike", email: "mike@hereabouts.example", email_verified: true })
+      .execute();
+    await db
+      .insertInto("auth_passkey")
+      .values({
+        id: "key",
+        user_id: "mike",
+        public_key: "k",
+        credential_id: "c",
+        counter: 0,
+        device_type: "singleDevice",
+        backed_up: false,
+      })
+      .execute();
+    expect(await lostPasskey(db, "eve@example.com", at)).toBe("not_on_the_list");
+    expect(await lostPasskey(db, "Mike@hereabouts.example", at)).toBe("forgotten");
+    expect(await db.selectFrom("auth_passkey").selectAll().execute()).toEqual([]);
+    expect(await db.selectFrom("our_staff").select("passkey_since").execute()).toEqual([
+      { passkey_since: null },
     ]);
   });
 
