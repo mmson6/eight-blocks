@@ -324,12 +324,16 @@ export function tidyStore(trx: Scoped): Tidying {
       const over = sql`(select o.id from orders o where o.is_gift and coalesce(o.fulfilled_at,
         case when o.status in ('cancelled', 'refunded', 'expired')
              then (select max(e.occurred_at) from order_event e where e.order_id = o.id) end) < ${before})`;
+      // The giver still opens the page of this order, so the address keeps its shape.
+      const blank = sql`ship_to || '{"recipient": "", "street": "", "unit": null, "city": ""}'::jsonb`;
       return run(
         sql`update gift set to_email = null, asked_at = null, give_up_at = null
             where to_email is not null and order_id in ${over}`,
-        // The giver still opens the page of this order, so the address keeps its shape.
-        sql`update orders set ship_to = ship_to || '{"recipient": "", "street": "", "unit": null, "city": ""}'::jsonb
-            where ship_to ->> 'street' <> '' and id in ${over}`,
+        sql`update orders set ship_to = ${blank} where ship_to ->> 'street' <> '' and id in ${over}`,
+        // The box came back, and went out once more: maybe to another address.
+        sql`update postage_payment set ship_to = ${blank} where ship_to ->> 'street' <> '' and order_id in ${over}`,
+        sql`update order_choice set options = options #- '{offers,shipTo}'
+            where options #> '{offers,shipTo}' is not null and order_id in ${over}`,
       );
     },
     quiet_businesses: (before) =>

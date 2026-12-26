@@ -354,7 +354,9 @@ describe.skipIf(!adminUrl)("a busy month", () => {
         where d.done_at is null`),
       "people who left, and are not forgotten",
     ).toEqual([]);
-    const words = people.filter((x) => !x.isGuest).flatMap((p) => [p.email.replaceAll(".", "[.]"), p.name]);
+    const words = people
+      .filter((x) => !x.isGuest)
+      .flatMap((p) => [p.email.replaceAll(".", "[.]"), p.name, p.home.street]);
     expect(await whoKnows(`\\m(${words.join("|")})\\M`), "tables that still know somebody").toEqual([]);
     await crowd.showPasskey();
     for (const o of all) {

@@ -5,11 +5,13 @@ import {
   findCustomers,
   getCheckout,
   getCustomer,
+  getOrder,
   listDisputes,
   listRegularOrders,
   lookAtLeaving,
   openCardFields,
   pay,
+  payPostage,
   reportProblem,
   startCheckout,
 } from "@hereabouts/contracts";
@@ -181,6 +183,40 @@ describe.skipIf(!adminUrl)("leaving in the middle of something", () => {
   const until = async (is: () => Promise<boolean>) => {
     for (let i = 0; i < 200 && !(await is()); i++) await new Promise((done) => setTimeout(done, 10));
   };
+
+  it("a box came back and went out to another address: both are forgotten", async () => {
+    const { email, browser } = await stage.customer("Dana Quimby");
+    const { number } = await stage.given.order({
+      email,
+      name: "Dana Quimby",
+      lines: [{ coffee: PINK }],
+      ship: ["cedar-and-sons"],
+      address: { street: "1200 W Addison St", postalCode: "60613" },
+    });
+    await stage.given.until({ number, status: "shipped" });
+    await stage.given.box({ number, what: "returning", note: "The address is not complete" });
+    const { shipInstead } = await browser.call(getOrder, { params: { number } });
+    const address = {
+      recipient: "Dana Quimby",
+      street: "1500 N Wells St",
+      unit: "Apt 4",
+      city: "Chicago",
+      region: "IL",
+      postalCode: "60610",
+    };
+    await browser.call(payPostage, {
+      params: { number },
+      body: { address, cardToken: GOOD, totalCents: shipInstead?.cents ?? 0 },
+    });
+    await stage.settle();
+    await stage.given.box({ number, what: "returned" });
+    await stage.given.until({ number, status: "delivered" });
+    expect((await stage.whoKnows("1500 N Wells", "1200 W Addison")).length).toBeGreaterThan(1);
+    await stage.given.clock({ days: 1 });
+    expect((await leave(browser)).status).toBe(200);
+    await stage.settle();
+    expect(await stage.whoKnows(email, "Quimby", "1500 N Wells", "1200 W Addison")).toEqual([]);
+  });
 
   it("a report has no answer yet: the answer still comes, and the money", async () => {
     const { email, browser } = await stage.customer("Dana Quimby");
