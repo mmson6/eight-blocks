@@ -213,6 +213,7 @@ After 7 days the order closes and the shop is paid. It keeps the bag for 7 more 
 | The agreement, the yearly question | yes | reads it | no | no |
 | Numbers, costs, tax, payouts | yes | yes | only the Monday review, if switched on | look only |
 | Customers' names on orders | yes | yes | yes | no |
+| The list of customers, news to followers, the scorecard (13.1 to 13.3) | yes | yes | no | no |
 | Team, leaving, handing over, letting us look | yes | no | no | no |
 
 The database holds this, not only the screens: `app_roastery_ids('staff' | 'manager' | 'owner' | 'numbers' | 'review' | 'member')`, and the trigger `staff_only_marks_stock` for the two tables where staff may change one column and not another. A roastery always has at least one owner (`roastery_keeps_an_owner`), so a hand-over is one transaction: add the new one, remove the old one.

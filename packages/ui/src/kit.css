@@ -1059,6 +1059,10 @@ strong {
   .table--cards td:empty {
     display: none;
   }
+  /* The last one, when nothing stands beside it. */
+  .table--cards td:last-child:nth-child(even) {
+    grid-column: 1 / -1;
+  }
   .table__name {
     display: block;
     padding-bottom: 2px;
@@ -1068,7 +1072,12 @@ strong {
   }
 }
 /* A number and the words after it. */
-.table .right + :not(.right) {
+@media (min-width: 900px) {
+  .table--cards .right + :not(.right) {
+    padding-left: 16px;
+  }
+}
+.table:not(.table--cards) .right + :not(.right) {
   padding-left: 16px;
 }
 .table tr > :last-child {

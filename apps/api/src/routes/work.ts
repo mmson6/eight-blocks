@@ -164,11 +164,14 @@ export function workRoutes(open: Open, app: App) {
   open(getShopMenu, async (call) => {
     const { at } = atWork(call);
     const money = mayMoney(at);
-    const [t, tools, payouts, numbers] = await Promise.all([
+    const leads = at.role === "owner" || at.role === "manager";
+    const [t, tools, payouts, numbers, crowd, news] = await Promise.all([
       at.role === "accountant" ? null : work.today(at),
       app.pages.shopTools.menu(at),
       money ? app.pages.money.list(at, null) : null,
       money ? app.lookAtNumbers({ who: at.who, shopId: at.shopId }, menuNumbers) : null,
+      leads && !at.isUs ? app.pages.customers.inShort(at) : null,
+      leads && !at.isUs ? app.shopWords.page(at.shopId) : null,
     ]);
     const roast = t?.roast ?? t?.next ?? null;
     return {
@@ -181,6 +184,7 @@ export function workRoutes(open: Open, app: App) {
         roast: roast && { on: roast.on, grams: roast.grams, batches: roast.batches },
       },
       payout: payouts && payouts.next.amount > 0 ? { on: payouts.next.on, cents: payouts.next.amount } : null,
+      people: crowd && news && { ...crowd, readers: news.readers },
       numbers,
     };
   });

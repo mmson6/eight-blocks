@@ -139,3 +139,44 @@ The drawn shops roast once or twice a week. At least twelve on our list say “r
 | --- | --- | --- |
 | Nobody has chosen it yet | “This will be your address on cards and bags: hereabouts.coffee/bluedoor. You choose it once, because it gets printed.” | Take it. Choose another |
 | It is taken, or one of our words | “That one is not free. How about bluedoorchicago?” | Take it. Choose another |
+
+## 12. A regular order that does not come right now (12.7, version 1.1)
+
+The page always says why nothing comes, and what brings it back. Only one of these stands there at a time.
+
+| When | The page says | Button |
+| --- | --- | --- |
+| They paused it, with an end | “Paused until Fri, May 14. Nothing is charged before that. We write to you when it goes on.” | Turn it on now |
+| They paused it, without an end | “Paused until you turn it on. Nothing is charged before that.” | Turn it on now |
+| Three turns without a card that works | “It waits for a card that works. No card worked three times in a row, so we do not try again until you pick one.” | Use another card |
+| The coffee is over | “Blue Door does not have this coffee any more. Nothing is charged. Pick another one, and it goes on.” | Pick another coffee |
+| Sold out | “Sold out right now. When Blue Door roasts it again, it goes on by itself.” | None |
+| The shop takes a break | “Blue Door takes a break. When they are back, it goes on by itself.” | None |
+| Stopped | “It has stopped. Nothing more is charged. You can start it again on the page of the coffee.” | See the coffee |
+| The bank said no the day before | At the line of that roast: “Visa ending 6411 did not work. Use another one until Thu, Apr 29, 6:00 pm” | Use another |
+| Orders for the roast closed while the page was open | “Orders for this roast have closed, so this one is on its way to you. Load the page again.” | None |
+
+## 13. News to followers that cannot go out (13.2, version 1.1)
+
+| When | The page says |
+| --- | --- |
+| Nobody follows the shop yet | “Nobody would get it yet. It goes to people who follow you and want news. They follow you on your page, or with your code by the register.” The button waits, a test can be sent |
+| Two in 30 days | “You wrote twice in 30 days. The next one can go out after Sat, May 15, 9:12 am.” |
+| No coffee is on sale | “No coffee can be bought right now. Put one on sale first, or write about closed days.” |
+| A web address, an email or a phone number in the text | “Leave out web addresses, emails and phone numbers. The button leads to your page here.” |
+| The shop takes a break | “Turn your orders on first, so somebody can buy it.” |
+| “Take it back” a minute too late | “It went out a moment ago, so it cannot be taken back.” |
+
+## 14. The scorecard (13.3, version 1.1)
+
+| When | It says |
+| --- | --- |
+| Fewer than 20 orders | “Not enough orders yet. 19 orders so far. Everything counts from 20 orders on.” The four numbers stand below, without red |
+| No order was due | “No order was due in these days.” |
+| All goals are met | “In good standing. 97% ready on time, over 33 orders.” |
+| A goal is missed | “One month under a goal.” For one of the first ten shops: “Nothing changes by itself. One of us calls you.” Later: “Nothing has changed yet. If it is still so in a month, your coffees stand behind the others until the number is back.” |
+| Two months | “Two months under a goal. Your coffees stand behind the others in our lists until every goal of the last 30 days is met.” |
+| Three months | “Three months under a goal. Only people who have bought from you or follow you see your coffees in our lists, until every goal of the last 30 days is met. Your own page works as always.” |
+| Nobody reported a problem | “Nobody asked” in the row of answers, and the goal is met |
+
+A share is rounded, but never over its goal: 94.96% stays 94.96%, because “95%” would say that the goal is met.

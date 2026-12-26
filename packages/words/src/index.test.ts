@@ -63,6 +63,16 @@ describe("amounts and lists", () => {
     expect(w.percent(150)).toBe("1.5%");
   });
 
+  it("rounds what a shop reached, but never over its goal", () => {
+    expect(w.reached(9688, 9500, "more")).toBe("97%");
+    expect(w.reached(9496, 9500, "more")).toBe("94.96%");
+    expect(w.reached(9460, 9500, "more")).toBe("94.6%");
+    expect(w.reached(8636, 9500, "more")).toBe("86%");
+    expect(w.reached(714, 250, "less")).toBe("7.1%");
+    expect(w.reached(253, 250, "less")).toBe("2.53%");
+    expect(w.reached(0, 250, "less")).toBe("0%");
+  });
+
   it("counts, lists and names", () => {
     expect(w.count(1, "bag")).toBe("1 bag");
     expect(w.count(1200, "bag")).toBe("1,200 bags");

@@ -172,10 +172,21 @@ Every situation and its pages are in `FLOWS.md`, every message and timed job in 
 ### Who stands first
 
 - Coffees: what is ready now, the freshest roast first; then the next roast; then the closest roaster; then the roaster's own order of the menu. Roasters: the closest first. On the page of a neighborhood those that take orders here come first, because one can buy there today (1.10).
-- Quality can cost a place, from version 1.1 on. A shop that misses a goal of its scorecard two months in a row (13.3) stands behind all others until its numbers recover. After three months new customers do not see it. For the first ten shops the product owner calls instead.
+- Quality can cost a place, from version 1.1 on. A shop that misses a goal of its scorecard two months in a row (13.3) stands behind all others until its numbers recover. After three months new customers do not see it. For the first ten shops the product owner calls instead. The four goals, what counts and what does not: `PROBLEMS.md`, part 8.
 - Nobody can pay for a better place, and a shop that pays us more does not stand higher. Customers read it on 11.1, shops on 6.1 and in the agreement (6.7).
 - Short lists such as “Three for you” show one coffee from each roaster.
 - The rule is code with a test (`catalog/in-order.ts`). A change to it is written to all shops 30 days before, like a change of the agreement.
+
+### A shop and its people (version 1.1)
+
+- **Customers (13.1).** Owners and managers see everybody who bought, whoever came most often first: name, where they came from, how often, when last, what they usually buy. An email address stands there only for people the shop brought itself (its code, its link, its list); everybody else gets “Message through us”, a line about their last order. The file “Download yours” holds only the shop's own people.
+- One person is one line: an account and a guest with the same email are the same person. An order that was cancelled or paid back, a test order and a new bag after a problem do not count.
+- A regular has bought on five different days (`REGULAR_FROM`). Four bags on one day make nobody a regular. “Not seen in 45 days” is about the last order (`AWAY_DAYS`).
+- **News to followers (13.2).** A few words, 400 letters at most, about a new coffee, a fresh roast or closed days. Two in 30 days, so people keep reading them. It goes out at 8:00 the next morning, inside the rule “one message a day”: whoever hears about a roast that morning gets it a day later, for up to seven days. Until it goes out it can be taken back.
+- It goes to followers with an account who have “New coffee” switched on. Whoever left only an email asked for roast days and for nothing else.
+- No web address, email or phone number in it (`leadsElsewhere`): the button leads to the coffee here. A coffee that is sold out by the next morning is not announced. And we do not tell the same coffee a second time in our own words.
+- “Send me a test” goes to nobody but the person who presses it.
+- **The scorecard (13.3)** is between the shop and us. `PROBLEMS.md`, part 8.
 
 ### Directory
 

@@ -320,13 +320,22 @@ const scorecard: WriteMail = async (context, about) => {
   // It is good again before anybody read it.
   if (what !== "back" && (!saved || saved.standing === "good" || saved.standing === "too_new")) return [];
   const { goals, answerMinutes } = card.score;
+  const least = (goal: "on_time" | "answers") => ({
+    you: w.reached(goals[goal].bps ?? 0, GOALS[goal].atLeast, "more"),
+    goal: w.orMore(GOALS[goal].atLeast),
+  });
+  const most = (goal: "cancelled" | "mistakes") => ({
+    you: w.reached(goals[goal].bps ?? 0, GOALS[goal].atMost, "less"),
+    goal: w.orLess(GOALS[goal].atMost),
+  });
+  const inTime = least("answers");
   const rows = {
-    on_time: { you: w.percent(goals.on_time.bps ?? 0), goal: w.orMore(GOALS.on_time.atLeast) },
-    cancelled: { you: w.percent(goals.cancelled.bps ?? 0), goal: w.orLess(GOALS.cancelled.atMost) },
-    mistakes: { you: w.percent(goals.mistakes.bps ?? 0), goal: w.orLess(GOALS.mistakes.atMost) },
+    on_time: least("on_time"),
+    cancelled: most("cancelled"),
+    mistakes: most("mistakes"),
     answers: {
-      you: `in time ${w.percent(goals.answers.bps ?? 0)}${answerMinutes === null ? "" : `, mostly after ${w.answeredIn(answerMinutes)}`}`,
-      goal: w.orMore(GOALS.answers.atLeast),
+      ...inTime,
+      you: `in time ${inTime.you}${answerMinutes === null ? "" : `, mostly after ${w.answeredIn(answerMinutes)}`}`,
     },
   };
   const shop = await trx

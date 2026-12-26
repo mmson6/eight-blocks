@@ -338,10 +338,11 @@ export function scorecard(d: {
   readonly url: string;
 }): Mail {
   const numbers = d.missed.map((m) => `${m.name}: ${m.you}. The goal is ${m.goal}.`);
+  const several = d.missed.length > 1 ? `${w.sentence(w.numberWord(d.missed.length))} goals` : null;
   const says = {
     warned: {
-      subject: "One goal of your scorecard is missed",
-      title: "One goal is missed.",
+      subject: several ? `${several} of your scorecard are missed` : "One goal of your scorecard is missed",
+      title: several ? `${several} are missed.` : "One goal is missed.",
       text: "Nothing changes now. If it is still so in a month, your coffees stand behind the others in our lists until the number is back.",
     },
     behind: {

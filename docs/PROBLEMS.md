@@ -119,13 +119,48 @@ One kind of mistake gives the title from three cases in six months on, if it is 
 | Door closed, or not ready | Check the hours on your page. Say ready only when it stands on the shelf | 8.7 |
 | Late in the mail | Print the labels on the day of the roast | 7.19 |
 
-## 8. What a roastery can never see
+## 8. The scorecard (13.3, 10.24, version 1.1)
+
+A page promises three things: a day, a bag that is what it says, and an answer. The scorecard counts how often a shop kept them. `scoreOf`, `standingOf`, `nextStanding` and `standsAt` in `packages/core/src/quality/scorecard.ts` decide everything; `scorecardOf` reads which orders there were.
+
+**Four numbers of the last 30 days, until yesterday evening**
+
+| What we count | Goal | What is in it |
+| --- | --- | --- |
+| Ready or shipped by the promised date | 95% or more | An order counts on its promised day: the day of the pickup hour, for a bag from the shelf within the first open hour, for a box the morning after it should leave (that is when the first scan has to be there) |
+| Orders the shop cancelled | 2.5% or less | “We cannot make it”, a moved roast after which the customer took the money, a stopped batch. An order the customer cancelled is in no number at all |
+| Problems that were the shop's mistake | 2% or less | Reports that were approved and that the shop pays for. Not taste, not the mail, not a case where the shop disagreed and was right. “It was not ready” about an order that already counts as late does not count twice |
+| First answer to a problem | 9 of 10 times within the time we give (24 hours) | Every question of 7.13 and 14.2. A question that still has time is not in it |
+
+**So that it is fair**
+
+- It counts from 20 orders in 30 days on (`COUNTS_FROM`). Before that the page says how many there were, and nothing follows.
+- One alone never counts against a shop, however few orders it had: one late order of 20 is 5%, and that says nothing about a shop.
+- A storm, or our own servers were down: one of us leaves the day out on 10.24, for a whole city, with a reason that goes into the log. From 90 days back until 7 days ahead, because a storm is in the news before it comes. The scorecards change the next night, the page at once.
+
+**What follows**
+
+| It says | When | What happens |
+| --- | --- | --- |
+| Not enough orders yet | Fewer than 20 orders | Nothing |
+| In good standing | Every goal is met | Nothing |
+| One month under a goal | A goal of the last 30 days is missed | One email to the owners and managers, with the number and the goal |
+| Two months under a goal | The 30 days before were under a goal too | Its coffees stand behind all others in every list of coffees and of next roasts. The email says so |
+| Three months under a goal | And the 30 days before those | Only people who follow the shop or have bought there see its coffees in our lists. Its own page, its code and its short address work as always. The email says so |
+
+- Whoever stands behind stays there until all goals of the last 30 days are met, or there are too few orders to say anything. The 30 days move on every night, and without this a shop would come and go. Back again is an email too.
+- **The first ten shops of a city** (`FIRST_SHOPS`): nothing happens by itself. We get a quiet alarm “Call Cedar & Sons Coffee”, with the goals it misses, and the page says “One of us calls you”.
+- The directory and the map show roasteries by distance, whatever the scorecard says: where a shop is does not depend on how punctual it is.
+- Only the shop and we see it. No customer reads a number or a word about it, and no other shop.
+- Taste is in no number. A roaster should never have to fear a coffee that not everybody likes.
+
+## 9. What a roastery can never see
 
 - Who did not like a coffee. It gets `app_taste_totals`, and only from five answers on.
 - Anything about a customer's card or refund.
 - An email address or a street, except on a label it prints.
 
-## 9. Promises on the pages, and who keeps them
+## 10. Promises on the pages, and who keeps them
 
 | Promise | Where | Kept by |
 | --- | --- | --- |

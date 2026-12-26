@@ -274,7 +274,7 @@ describe.skipIf(!adminUrl)("a shop and its customers", () => {
     const to = "ana@bluedoorroasters.example";
     const got = await mail(to, "scorecard");
     expect(got.subject).toBe("One goal of your scorecard is missed");
-    expect(got.text).toContain("Orders you cancelled: 7.14%. The goal is 2.5% or less.");
+    expect(got.text).toContain("Orders you cancelled: 7.1%. The goal is 2.5% or less.");
     await stage.given.clock({ to: "2027-04-17T13:06:00Z" });
     expect((await templates(to)).filter((t) => t === "scorecard")).toHaveLength(1);
   });

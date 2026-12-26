@@ -69,6 +69,12 @@ export function underLine(entry: ShopEntry, m: Menu, work: Pick<Work, "today" | 
       return w.count(m.team, "person", "people");
     case "Alerts":
       return "What you hear about";
+    case "Customers":
+      return m.people ? (m.people.customers === 0 ? "Nobody yet" : `${m.people.customers} so far`) : null;
+    case "Announce":
+      return m.people ? w.count(m.people.readers, "follower") : null;
+    case "Scorecard":
+      return m.people ? w.STANDINGS[m.people.standing] : null;
     case "Turn on orders":
       return "Free to set up";
   }

@@ -40,13 +40,25 @@ export type GoalName = keyof typeof GOALS;
 /** "95% or more", "2.5% or less" */
 export const orMore = (bps: number): string => `${percent(bps)} or more`;
 export const orLess = (bps: number): string => `${percent(bps)} or less`;
+/**
+ * What a shop reached: "97%", "8.3%". With more places when a round number would say that a missed goal is met, or the other
+ * way round: 94.96% is not "95%".
+ */
+export function reached(bps: number, goal: number, better: "more" | "less"): string {
+  const met = (n: number) => (better === "more" ? n >= goal : n <= goal);
+  for (const step of bps >= 1000 ? [100, 10] : [10]) {
+    const round = Math.round(bps / step) * step;
+    if (met(round) === met(bps)) return percent(round);
+  }
+  return percent(bps);
+}
 /** "9 of 10 times" */
 export const ofTenTimes = (bps: number): string => `${Math.round(bps / 1000)} of 10 times`;
 
 export const STANDINGS = {
   too_new: "Not enough orders yet",
   good: "In good standing",
-  warned: "One goal is missed",
+  warned: "One month under a goal",
   behind: "Two months under a goal",
   hidden: "Three months under a goal",
 } as const;

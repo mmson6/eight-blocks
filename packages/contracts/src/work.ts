@@ -1,5 +1,6 @@
 import { z } from "zod";
 import { Cents, CityPromises, Day, DayRange, Done, EveryWeeks, HowToGet, Moment, Photo } from "./common";
+import { Standing } from "./customers";
 import { endpoint } from "./endpoint";
 import { OrderStatus, ProblemKind, ReportStatus, TalkLine } from "./orders";
 
@@ -261,6 +262,8 @@ export const getShopMenu = endpoint({
     scans: z.number(),
     team: z.number(),
     payout: z.object({ on: Day, cents: Cents }).nullable(),
+    /** For whoever leads the shop: who bought, who would read its news, and how it stood last night. */
+    people: z.object({ customers: z.number(), readers: z.number(), standing: Standing }).nullable(),
     numbers: z
       .object({
         kept: Cents.nullable(),

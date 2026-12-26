@@ -143,7 +143,7 @@ Every other answer has the shape `{ error: { code, message } }`. The codes stand
 | `POST /problems/{id}/agree, /disagree` | “That is right”, or a second look by a person, with a photo | 7.13, 7.15 |  |
 | `POST /batch-stops, /batch-stops/{id}/reopen`<br>`GET /batch-stops/{id}`<br>`PUT /batch-stops/{id}/steps/{step}` | Take one roast off sale, tell the people who bought it, tick off what is left to do | 14.3, 14.4 |  |
 | `/team, /invites, /access-requests, /handover`<br>`POST /notice` | People, who asks to get in, selling the roastery, leaving. Notice given before a higher fee starts keeps the old one until the last order | 9.4, 9.7, 6.22, 6.15, 9.6 |  |
-| `GET /customers (v1.1)`<br>`GET, POST /news, /news/test (v1.1)`<br>`GET /scorecard (v1.1)` | Who bought, with an address only for people the shop brought; a few words to followers, two in 30 days at most; four goals, counted from 20 orders on | 13.1, 13.2, 13.3 |  |
+| `GET /customers`, `/customers/yours`<br>`GET, POST /news`, `POST /news/test`, `DELETE /news/{id}`<br>`GET /scorecard` | Who bought, with an address only for people the shop brought, and the file of those; a few words to followers, two in 30 days at most, to be taken back until they go out; four goals, counted from 20 orders on. All of it only for owners and managers | 13.1, 13.2, 13.3 |  |
 | `GET /payouts, /statements/{week}` | Owner, manager and accountant | 9.1, 9.2 |  |
 | `GET /export` | Everything of this shop as one file, for an owner. Put together while they wait and in their name, because our own code cannot read their numbers. Nothing of it stays with us | 18.6 |  |
 
@@ -179,7 +179,7 @@ Every other answer has the shape `{ error: { code, message } }`. The codes stand
 | `/orders, /customers, /threads` | Find, answer, refund | 10.2, 10.3, 10.4, 10.20, 10.21 |  |
 | `POST /customers/{id}/points, /join, /sign-out, /export, /delete, /stop, /resume` | One account: points by hand, two accounts into one, sign out everywhere, the data or its end, a stop. Each asks why, and the log keeps it | 10.20 |  |
 | `/reports, /disputes` | Decide, or send the proof | 10.5, 10.6 |  |
-| `/quality, /batch-stops, /carrier-claims, /answers` | The whole picture, a dangerous batch, lost boxes, ready answers | 10.24, 10.25, 10.27, 10.26 |  |
+| `/quality, /batch-stops, /carrier-claims, /answers`<br>`PUT, DELETE /quality/excused/{city}/{day}` | The whole picture with the scorecard of each shop, a dangerous batch, lost boxes, ready answers. A day that is in no scorecard: a storm, or our own servers were down | 10.24, 10.25, 10.27, 10.26 |  |
 | `POST /prepared, GET, PUT /prepared/{shop}`<br>`POST /prepared/{shop}/send, /forget` | Type a shop in for its owner, who checks and signs. The typing itself goes through the owner’s own calls, those with `weType` in their contract | 10.23 |  |
 | `/roasteries, /listings, /claims`<br>`POST /roasteries/{id}/opening/answer, /hold, /release, /notice` | Say yes or what to change, plan, our own pause, and the 30 days’ notice when we stop working with a shop | 10.7, 10.8, 10.9, 10.10 |  |
 | `/listing-activity`<br>`POST /listings/{id}/contacts` | Who to call next (most asked for first, then most viewed), and when we last wrote, called or came by | 10.11, 10.12 |  |

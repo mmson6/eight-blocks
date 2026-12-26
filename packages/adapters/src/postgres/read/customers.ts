@@ -5,6 +5,7 @@ import {
   localTime,
   type PlainDate,
   REGULAR_FROM,
+  type Standing,
 } from "@hereabouts/core";
 import { type RawBuilder, sql } from "kysely";
 import { type Scoped, withActor } from "../actor";
@@ -133,6 +134,16 @@ export function makeCustomerPages({ database, clock }: Pick<WorkPageDeps, "datab
           customers: found.slice(0, PER_PAGE),
           next: found.length > PER_PAGE ? q.from + PER_PAGE : null,
         };
+      }),
+
+    /** For the menu (Web 9.5). */
+    inShort: (at: At) =>
+      read(at, async (trx, zone) => {
+        const { rows } = await sql<{ n: number }>`
+          with ${peopleOf(at.shopId, zone)} select count(*)::int as n from people`.execute(trx);
+        const { rows: stood } = await sql<{ standing: Standing }>`
+          select standing from shop_standing where roastery_id = ${at.shopId}`.execute(trx);
+        return { customers: rows[0]?.n ?? 0, standing: stood[0]?.standing ?? ("too_new" as const) };
       }),
 
     /** Everybody the shop brought, for its own file. */

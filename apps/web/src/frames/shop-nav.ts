@@ -19,10 +19,13 @@ export type ShopEntry =
   | "Tax"
   | "Payouts"
   | "Team"
-  | "Alerts";
+  | "Alerts"
+  | "Customers"
+  | "Announce"
+  | "Scorecard";
 
 export interface MenuGroup {
-  readonly name: "Work" | "Shop" | "Business" | "You";
+  readonly name: "Work" | "Shop" | "Business" | "People" | "You";
   /** `to` is inside the shop: "" is Today. */
   readonly lines: readonly { readonly name: ShopEntry; readonly to: string; readonly count?: number }[];
 }
@@ -45,6 +48,9 @@ const PAGE: Record<Exclude<ShopEntry, "Problems">, string> = {
   Team: "team",
   // The same page. Whoever is not an owner finds only their own alerts there.
   Alerts: "team",
+  Customers: "customers",
+  Announce: "news",
+  Scorecard: "scorecard",
 };
 const group = (
   name: MenuGroup["name"],
@@ -94,6 +100,7 @@ export function menuOf(work: Work): readonly MenuGroup[] {
       ...(lead ? (["Your page", "Roast days", "Pickup and shipping", "QR and links"] as const) : []),
     ]),
     group("Business", [...business, lead && "Payouts"]),
+    group("People", lead ? ["Customers", "Announce", "Scorecard"] : []),
     you,
   ]);
 }

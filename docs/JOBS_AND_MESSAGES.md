@@ -85,6 +85,8 @@ Written 2026-12-24, brought up to the code on 2026-12-25. What happens without a
 
 | Job | When | What it does | Who hears it | Why twice does no harm |
 | --- | --- | --- | --- | --- |
+| News from a shop (1.1, `shop_words` in “one message a day”) | 8:00 am in the city, for what was written until then | To every follower with an account who wants news of new coffees and did not get it yet, for 7 days (`announcement.goes_out_on`). Sold out since: it is not sent | 5.18 with the words of the shop | `told`: one row for each person and piece of news |
+| How shops stand (1.1, `how_shops_stand`) | 9:05 UTC every night | Counts the last 90 days of every shop anew and writes how it stands (`shop_standing`; `PROBLEMS.md`, part 8) | The shop, when a goal is missed, when it stands behind or is hidden, and when that is over. We, for one of the first ten shops | `counted_on`: one count a night. An email only when something changed |
 | Regular orders: which roast is next (1.1, `regular_orders_plan`) | Every 10 minutes | Finds the roast for the next turn, again when a roast was moved or called off. From 8:00 am two days before the day of the rhythm a turn without a roast is skipped. A pause that has an end is over 4 days before its first roast | “It did not come this time”, “It goes on” | `subscription_turn`: one for each regular order and day of its rhythm, and only one that waits (`subscription_turn_open_idx`) |
 | Regular orders: the day before (1.1, `regular_orders`) | Every minute, for 8:00 am the day before the order-by time | Works out the exact amount like a checkout, asks the bank to set it aside, and says it. A card that does not work keeps the place until the order-by time | 5.50, 5.51 | The checkout of the turn is the key at Stripe, with the round: another card or another coffee is another round |
 | Regular orders: the charge (1.1, in `close_roasts`) | At the order-by time, before the list of the shop is closed | Charges what was set aside, and it becomes an order. If Stripe is silent it tries for two hours. After that the turn is skipped, and the money goes back to its owner untouched | 5.2, like every order | A turn is charged once: the order hangs on it (`subscription_turn_order_idx`) |
@@ -256,6 +258,7 @@ All of them are emails first. A notice on the phone comes with the app, and only
 | Your new name or address is on the page, or not | 5.20, 5.43 | We looked at the change (8.8) | No |
 | Our terms or our privacy page change (11.9, 11.10) | 5.27 | 30 days before, to everybody with an account, with what is different (10.13). If we take it back: once more, to whoever had the first one | No |
 | We open in your city | 5.9 | At once when a city goes live (10.16), to everybody who asked on 1.25 and whose place lies within its miles | Sent once |
+| Your scorecard: a goal is missed, your coffees stand behind the others, new customers do not see them, or all is well again (1.1) | 5.15 | The morning after it changed (13.3), to owners and managers | No |
 | We read your side of a problem again | 5.15 | Within 2 working days (7.15) | No |
 | Orders of the day | 5.12 | 6:15 pm, for whoever wants one email a day | Yes |
 | A code for the new address | 5.1 | Somebody changes the email of their account | No |
@@ -313,6 +316,7 @@ All of them go to the address in `ALARM_URL`, a pager service that rings a phone
 | A concern about a roastery. Food safety: now | Quiet |
 | Stripe’s news do not arrive: a payment was paid, and we only know because we asked | Daytime |
 | Nobody looked up the sales tax of a town. From five days before the new rates on: daytime | Quiet |
+| “Call Cedar & Sons Coffee”: one of the first ten shops of a city is two months under a goal of its scorecard (1.1) | Quiet |
 | A dispute that nobody has answered, three days before the bank’s date. On the last day: daytime | Quiet |
 
 ## 5. What we keep, and for how long (proposed)
