@@ -3,7 +3,7 @@ name: Every week
 
 on:
   schedule:
-    # Monday, before anybody works. Each run takes about two hours of machine time, and a month has 2,000 free minutes.
+    # Monday, before anybody works. Each run takes about two and a half hours of machine time, and a month has 2,000 free minutes.
     - cron: "17 8 * * 1"
   workflow_dispatch:
 
@@ -22,6 +22,39 @@ jobs:
       - uses: actions/checkout@v7
       - uses: ./.github/actions/ready
       - run: pnpm --filter @hereabouts/core faults
+
+  # A busy month, with other dice each week. The one of every change always throws the same.
+  crowd:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 40
+    strategy:
+      fail-fast: false
+      matrix:
+        table: [1, 2, 3]
+    services:
+      postgres:
+        image: postgres:16
+        env:
+          POSTGRES_USER: hereabouts
+          POSTGRES_PASSWORD: hereabouts
+          POSTGRES_DB: hereabouts
+        ports:
+          - 5432:5432
+        options: >-
+          --health-cmd "pg_isready -U hereabouts"
+          --health-interval 5s
+          --health-timeout 3s
+          --health-retries 10
+    steps:
+      - uses: actions/checkout@v7
+      - uses: ./.github/actions/ready
+      # The number stands in the log. With it the same month can be played again.
+      - run: pnpm --filter @hereabouts/stage exec vitest run test/busy.test.ts
+        env:
+          BUSY_SEED: ${{ github.run_number }}${{ matrix.table }}
+          BUSY_ROUNDS: 40
+          BUSY_PEOPLE: 14
+          BUSY_TELL: "1"
 
   # All situations once more, in Firefox and in Safari's engine on a computer.
   other-browsers:
