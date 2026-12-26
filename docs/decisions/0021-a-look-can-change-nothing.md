@@ -12,6 +12,8 @@ December 2026. Accepted, after a browser test had shown a deadlock.
 - The database holds the promise, not our care: in a read-only transaction a forgotten change or lock is an error, and a test finds it.
 - To begin again is safe here, because a use case keeps nothing outside of its transaction and calls nobody while it runs (rule 8 in `CLAUDE.md`).
 
+**Later: one state of things.** A page asks ten questions, and between two of them somebody else is done. A test order was taken away while its page was read, and the page broke. So a look is also `repeatable read`: PostgreSQL answers all of it as things stood at the first question. That costs nothing, because a transaction that only reads never has to begin again for it.
+
 **What else we looked at.**
 
 - *A higher level of isolation for everything* (`serializable`). It ends more transactions, also ones that would have been fine, and each needs a second try.

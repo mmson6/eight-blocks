@@ -4,6 +4,8 @@ import {
   deleteAccount,
   deleteDaysOff,
   doForCustomer,
+  doForShop,
+  endWithShop,
   getMyInvite,
   getPlace,
   getRoastDays,
@@ -17,6 +19,7 @@ import {
   setOurDiscount,
   setShopPlan,
   stopOurDiscount,
+  takeNoticeBack,
 } from "@hereabouts/contracts";
 import { localTime } from "@hereabouts/core";
 import type { AtWork, Crowd, Person } from "./crowd";
@@ -48,6 +51,8 @@ export function makeFate(
     localTime(new Date(stage.outside.clock.now().getTime() + in_ * 86_400_000), "America/Chicago").day;
   let friends = 0;
   let hasLeft: string | null = null;
+  /** We ended it, not the shop. */
+  let isOurs = false;
   let held: string | null = null;
 
   async function price(w: AtWork): Promise<void> {
@@ -127,8 +132,22 @@ export function makeFate(
           params: { shop: w.shop },
           body: { from: day(9), until: day(9 + dice.upTo(3)), reason: "Coffee fair" },
         });
-      if (hasLeft === null && dice.chance(0.02)) {
+      if (hasLeft === w.shop && dice.chance(0.04)) {
+        // They stay after all, or we take our own letter back.
+        const params = { shop: w.shop };
+        const stays = await (isOurs
+          ? ask(mike, doForShop, {
+              params: { slug: w.shop },
+              body: { what: "notice_back", because: "They have a new license." },
+            })
+          : ask(w.browser, takeNoticeBack, { params }));
+        if (isFine(stays)) {
+          note(`  ${w.shop} stays after all`);
+          hasLeft = null;
+        }
+      } else if (hasLeft === null && dice.chance(0.02)) {
         hasLeft = w.shop;
+        isOurs = false;
         const gone = await ask(w.browser, giveNotice, {
           params: { shop: w.shop },
           body: { removePage: dice.chance(0.5), sendFiles: false },
@@ -173,6 +192,17 @@ export function makeFate(
                 until: null,
               },
             }));
+      if (hasLeft === null && dice.chance(0.012)) {
+        hasLeft = dice.of("blue-door", "cedar-and-sons", "north-branch");
+        isOurs = true;
+        const atOnce = dice.chance(0.4);
+        const gone = await ask(mike, endWithShop, {
+          params: { slug: hasLeft },
+          body: { because: "They sell what they do not roast.", atOnce },
+        });
+        if (isFine(gone))
+          note(`  we end it with ${hasLeft} ${atOnce ? "at once" : `after ${gone.body.lastOrderOn}`}`);
+      }
       if (dice.chance(0.02))
         await ask(mike, setShopPlan, {
           params: { slug: dice.of("blue-door", "cedar-and-sons", "north-branch") },

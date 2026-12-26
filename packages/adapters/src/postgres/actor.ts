@@ -41,7 +41,8 @@ export function withActor<T>(db: Database, actor: Actor, work: (trx: Scoped) => 
 
 /**
  * The same, only to look: the database refuses every change, and no row is locked. A page waits for nobody, and nobody waits for
- * a page.
+ * a page. All of its questions are answered as things stood at the first one ("repeatable read"), so an order that is deleted meanwhile is
+ * whole on the page, and a total fits the lines under it.
  */
 export function withLook<T>(db: Database, actor: Actor, work: (trx: Scoped) => Promise<T>): Promise<T> {
   return begin(db, actor, work, "read only");
@@ -70,6 +71,7 @@ function begin<T>(
 
   return db
     .transaction()
+    .setIsolationLevel(access === "read only" ? "repeatable read" : "read committed")
     .setAccessMode(access)
     .execute(async (trx) => {
       await sql`

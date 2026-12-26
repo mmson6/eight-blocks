@@ -1,5 +1,6 @@
 import {
   acceptCompanyInvite,
+  addWholesaleCoffee,
   answerBusinessAccount,
   answerWholesaleOrder,
   askForEvent,
@@ -7,13 +8,19 @@ import {
   beginBusinessRegular,
   callOffWholesaleOrder,
   cancelBusinessOrder,
+  changeBusinessAccount,
   changeBusinessOrder,
   changeBusinessRegular,
+  changeCompany,
+  closeBusinessAccount,
+  getBusinessAccount,
   getBusinessBill,
   getBusinessOrder,
+  getCompany,
   getOrderSheet,
   getToday,
   getWholesaleOrder,
+  getWholesalePrices,
   getWholesaleWeek,
   inviteColleague,
   listBusinessAccounts,
@@ -24,11 +31,15 @@ import {
   payBusinessBill,
   placeBusinessOrder,
   priceSheet,
+  removeColleague,
+  removeWholesaleCoffee,
   saidBillSent,
+  saveWholesalePrices,
   setBusinessRegular,
   setWholesaleBill,
   suggestForEvent,
   takeOffWholesale,
+  typeWholesaleOrder,
   wholesaleNotOut,
   wholesaleWentOut,
 } from "@hereabouts/contracts";
@@ -240,6 +251,7 @@ export async function gatherCafes(
     if (dice.chance(0.35)) await thinkAgain(b, browser);
     if (dice.chance(0.15)) await regular(b, browser);
     if (dice.chance(0.05)) await somethingElse(b, browser);
+    if (dice.chance(0.04)) await theirBusiness(b, browser);
     await payBills(b);
   }
 
@@ -308,6 +320,98 @@ export async function gatherCafes(
     if (what) await ask(browser, setWholesaleBill, { params: { shop, number: mine.number }, body: { what } });
   }
 
+  /** Another price, a coffee more or less on the list, an order by phone, another way to pay, or an account that is closed for a while. */
+  async function arrange({ shop, browser }: AtWork): Promise<void> {
+    const params = { shop };
+    const page = await ask(browser, getWholesalePrices, { params });
+    if (!isFine(page) || !page.body.offer) return;
+    const { rows, accounts, more } = page.body;
+    const row = dice.one(rows);
+    const account = dice.one(accounts);
+    const other = dice.one(more);
+    const cents = 5000 + 250 * dice.upTo(12);
+    await dice.of<() => Promise<unknown>>(
+      async () =>
+        row &&
+        ask(browser, saveWholesalePrices, {
+          params,
+          body: {
+            prices: [
+              { rowId: row.id, accountId: null, priceCents: cents },
+              ...(account
+                ? [{ rowId: row.id, accountId: account.id, priceCents: dice.of(null, cents - 500) }]
+                : []),
+            ],
+          },
+        }),
+      async () =>
+        other &&
+        ask(browser, addWholesaleCoffee, {
+          params,
+          body: { what: "coffee", coffeeId: other.id, priceCents: cents },
+        }),
+      async () =>
+        row && rows.length > 1 && ask(browser, removeWholesaleCoffee, { params: { ...params, id: row.id } }),
+      async () =>
+        row &&
+        account &&
+        ask(browser, typeWholesaleOrder, {
+          params: { ...params, id: account.id },
+          body: { lines: [{ rowId: row.id, bags: 1 + dice.upTo(3) }] },
+        }),
+      async () => {
+        if (!account) return;
+        const at = { params: { ...params, id: account.id } };
+        const seen = await ask(browser, getBusinessAccount, at);
+        if (!isFine(seen)) return;
+        const { broughtBy, certificate, note: words } = seen.body;
+        await ask(browser, changeBusinessAccount, {
+          ...at,
+          body: {
+            ...(broughtBy === "hereabouts"
+              ? { pays: "here" as const, payDays: null }
+              : dice.of(
+                  { pays: "here" as const, payDays: null },
+                  { pays: "month" as const, payDays: null },
+                  { pays: "delivery" as const, payDays: 14 },
+                )),
+            certificateFrom: dice.of(null, certificate.from, "2027-01-04"),
+            note: words,
+          },
+        });
+      },
+      async () => {
+        if (!account || !dice.chance(0.4)) return;
+        const at = { params: { ...params, id: account.id } };
+        const closed = await ask(browser, closeBusinessAccount, { ...at, body: { to: "closed" } });
+        if (isFine(closed) && dice.chance(0.8))
+          await ask(browser, closeBusinessAccount, { ...at, body: { to: "open" } });
+      },
+    )();
+  }
+
+  /** They have moved, or somebody does not work there any more. */
+  async function theirBusiness(b: Buyer, browser: Browser): Promise<void> {
+    const params = { company: b.company };
+    const page = await ask(browser, getCompany, { params });
+    if (!isFine(page)) return;
+    const { details, people } = page.body;
+    const other = people.find((x) => !x.isYou);
+    if (other && dice.chance(0.2)) {
+      await ask(browser, removeColleague, { params: { ...params, id: other.id }, query: { what: "person" } });
+      return;
+    }
+    await ask(browser, changeCompany, {
+      params,
+      body: {
+        ...details,
+        grind: dice.of("whole_bean", "drip"),
+        address: { ...details.address, street: `${2400 + dice.upTo(90)} N Damen Ave` },
+        overruled: true,
+      },
+    });
+  }
+
   return {
     buyers: () => buyers.map((b) => () => buyer(b)),
     async roaster(w: AtWork): Promise<void> {
@@ -315,6 +419,7 @@ export async function gatherCafes(
       await atTheDesk(w);
       if (dice.chance(0.4)) await atTheDesk(w);
       if (w.isOwner && dice.chance(0.3)) await owner(w);
+      if (w.isOwner && dice.chance(0.15)) await arrange(w);
     },
     sendOut,
     /** What is left to pay. */

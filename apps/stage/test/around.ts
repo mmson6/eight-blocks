@@ -1,17 +1,22 @@
 import {
   acceptInvite,
+  addCoffee,
   addressWasRight,
   boxClaimAnswered,
   boxClaimSent,
   buyItAgain,
+  changeCoffee,
   changeFeePlan,
   changeMany,
   changePerson,
   changePoints,
   changeRegular,
   countDayAgain,
+  deleteCoffee,
+  deleteSize,
   excuseDay,
   flipSwitch,
+  getNews,
   getOrder,
   getOurFees,
   getOurPoints,
@@ -44,6 +49,7 @@ import {
   roastTestOrder,
   saveRoastDay,
   saveSet,
+  sendNews,
   sendToFriend,
   setCityRule,
   setCoffeeState,
@@ -54,6 +60,7 @@ import {
   takeBackOurPoints,
   takeEmailBack,
   takeFeeBack,
+  takeNewsBack,
   tellAboutStop,
   tickStopStep,
   wasItAllRight,
@@ -236,6 +243,39 @@ export function makeAround(
         change({ what: "price", how: dice.of("add", "take_off"), cents: 50 + 50 * dice.upTo(4), grams: 340 }),
       () => change({ what: "days", days: dice.some(days, 1 + dice.upTo(days.length)).map((d) => d.id) }),
       () => change({ what: "on_sale", on: dice.chance(0.7) }),
+      () =>
+        ask(w.browser, addCoffee, {
+          params,
+          body: {
+            name: `New ${dice.upTo(10_000)}`,
+            taste: "bold_dark",
+            cents: 1800 + 100 * dice.upTo(9),
+            days: days.map((d) => d.id),
+            publish: true,
+          },
+        }),
+      () => ask(w.browser, deleteCoffee, { params: { ...params, id: one.id } }),
+      async () => {
+        const size = dice.one(one.sizes);
+        if (size && one.sizes.length > 1)
+          await ask(w.browser, deleteSize, { params: { ...params, id: one.id, size: size.id } });
+      },
+      () =>
+        ask(w.browser, changeCoffee, {
+          params: { ...params, id: one.id },
+          body: { maxBags: dice.of(null, 4, 20), days: dice.some(days, 1).map((d) => d.id) },
+        }),
+      async () => {
+        const about = {
+          about: "just_roasted" as const,
+          coffeeId: one.id,
+          body: "It came out of the roaster well.",
+        };
+        const sent = await ask(w.browser, sendNews, { params, body: about });
+        const page = isFine(sent) && dice.chance(0.3) ? await ask(w.browser, getNews, { params }) : null;
+        const next = page && isFine(page) ? page.body.news.find((x) => x.waits) : null;
+        if (next) await ask(w.browser, takeNewsBack, { params: { ...params, id: next.id } });
+      },
       () => change({ what: "grinds", grinds: ["whole_bean", dice.of("drip" as const, "espresso" as const)] }),
       () =>
         ask(w.browser, setCoffeeState, {
