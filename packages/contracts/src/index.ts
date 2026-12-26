@@ -10,6 +10,7 @@ export * from "./connections";
 export * from "./endpoint";
 export * from "./errors";
 export * from "./friends";
+export * from "./mistakes";
 export * from "./numbers";
 export * from "./numbers-pages";
 export * from "./prepared";

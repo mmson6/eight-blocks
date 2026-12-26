@@ -73,6 +73,7 @@ export function oursDayRoutes(open: Open, app: App) {
         labels: works(!real || config.easypost !== null, "EasyPost"),
         emails: { works: works(!d.off.includes("send_messages"), "Resend"), ...d.mail },
         phone: works(!real || config.twilio !== null, "Twilio"),
+        mistakes: d.mistakes,
         payouts: { on: !d.off.includes("send_payouts"), ...d.payouts },
       },
     };

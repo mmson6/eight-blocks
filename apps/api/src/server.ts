@@ -37,6 +37,7 @@ import { findingRoutes } from "./routes/finding";
 import { friendRoutes } from "./routes/friends";
 import { joiningRoutes } from "./routes/joining";
 import { machineRoutes } from "./routes/machines";
+import { mistakeRoutes } from "./routes/mistakes";
 import { moneyRoutes } from "./routes/money";
 import { numbersRoutes } from "./routes/numbers";
 import { opsRoutes } from "./routes/ops";
@@ -181,6 +182,9 @@ export async function buildServer({ app, close, logger }: BuildServerOptions) {
     }
   });
 
+  /** "We already know about it", says the page (Web 10.30). The answer does not wait for this. */
+  const noteMistake = (request: FastifyRequest, error: Error, route = routeOf(request)) =>
+    void app.noteMistake({ side: "api", place: `${request.method} ${route}`, trace: request.id }, error);
   server.setErrorHandler((error: FastifyError, request, reply) => {
     if (hasZodFastifySchemaValidationErrors(error)) {
       const fields = error.validation.map((v) => v.instancePath.replace(/^\//, "").replaceAll("/", "."));
@@ -200,12 +204,14 @@ export async function buildServer({ app, close, logger }: BuildServerOptions) {
     }
     if (error instanceof PricingConfigError) {
       logError(request.log, error);
+      noteMistake(request, error);
       return reply.code(500).send(body("pricing_config", "Fee plans are misconfigured"));
     }
     if (typeof error.statusCode === "number" && error.statusCode < 500) {
       return reply.code(error.statusCode).send(body(codeForStatus(error.statusCode), error.message));
     }
     logError(request.log, error);
+    noteMistake(request, error);
     return reply.code(500).send(body("internal", "Something went wrong"));
   });
   server.setNotFoundHandler((_request, reply) => reply.code(404).send(body("not_found", "No such route")));
@@ -230,6 +236,9 @@ export async function buildServer({ app, close, logger }: BuildServerOptions) {
           }),
         );
         reply.code(answer.status);
+        // The library catches what goes wrong in it. Its addresses are plain words.
+        if (answer.status >= 500)
+          noteMistake(request, new Error(`The sign-in answered ${answer.status}`), request.url.split("?")[0]);
         answer.headers.forEach((value, name) => {
           if (name !== "set-cookie") reply.header(name, value);
         });
@@ -270,6 +279,7 @@ export async function buildServer({ app, close, logger }: BuildServerOptions) {
   oursShopRoutes(open, app);
   oursRuleRoutes(open, app);
   oursHouseRoutes(open, app);
+  mistakeRoutes(open, app);
   oursMoneyRoutes(open, app);
   oursCityRoutes(open, app);
   preparedRoutes(open, app);

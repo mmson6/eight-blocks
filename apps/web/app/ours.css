@@ -51,6 +51,11 @@
   color: var(--color-accent);
 }
 
+/* The words of a program, which know no spaces. */
+.long-words {
+  overflow-wrap: anywhere;
+}
+
 /* What somebody wrote to us, and what one of us chose. */
 .letter-text {
   white-space: pre-line;

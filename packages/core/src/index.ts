@@ -118,6 +118,7 @@ export * from "./quality/scorecard";
 export * from "./regular/rhythm";
 export type { Clock } from "./shared/clock";
 export { atLocal, localTime } from "./shared/local-time";
+export { type MistakeSide, patternOf, saidBy, withoutValues } from "./shared/mistake";
 export {
   applyRate,
   assertBps,
@@ -219,6 +220,7 @@ export * from "./use-cases/ours/fees";
 export * from "./use-cases/ours/letters";
 export * from "./use-cases/ours/listings";
 export * from "./use-cases/ours/log";
+export * from "./use-cases/ours/mistakes";
 export * from "./use-cases/ours/people";
 export * from "./use-cases/ours/points";
 export * from "./use-cases/ours/prepared";

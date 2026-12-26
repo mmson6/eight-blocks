@@ -140,6 +140,7 @@ import {
   makeOurFees,
   makeOurLetters,
   makeOurListings,
+  makeOurMistakes,
   makeOurPeople,
   makeOurPoints,
   makeOurShops,
@@ -263,7 +264,7 @@ import { makeSendMail } from "./mail/mail-room";
 import { makeSendRegularNote } from "./mail/regular-note";
 import { makeRingAlarm } from "./ring-alarm";
 import { makeSignInEvents } from "./sign-in-events";
-import { makeNoteSilence, makeWatch, makeWorkerRuns } from "./watch";
+import { makeNoteMistake, makeNoteSilence, makeWatch, makeWorkerRuns } from "./watch";
 
 /**
  * What stands outside of our code: the clock, the database, the companies we lean on. Production hands in the real
@@ -594,6 +595,8 @@ const parts = {
   shopWords: makeShopWords,
   tidyUp: makeTidyUp,
   noteSilence: makeNoteSilence,
+  ourMistakes: makeOurMistakes,
+  noteMistake: makeNoteMistake,
   watch: makeWatch,
   workerRuns: makeWorkerRuns,
 

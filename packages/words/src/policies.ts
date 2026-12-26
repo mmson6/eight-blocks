@@ -255,7 +255,10 @@ export const PRIVACY: readonly PolicyPart[] = [
       ["The code made from a card and an address", "2 years"],
       ["Who opened a page of a roastery", "13 months, without saying who"],
       ["How often something was asked for, against misuse", "2 days"],
-      ["What our servers write down", "30 days, without your name, email or address"],
+      [
+        "What our servers write down, also when a page of ours breaks",
+        "30 days, without your name, email or address",
+      ],
       [
         "Safety copies of our database, in case something breaks",
         "7 days. What you delete is gone from them after that",

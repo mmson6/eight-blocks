@@ -90,7 +90,7 @@ Database tests read `DATABASE_URL`, create a temporary database each, and skip w
 
 ## Data model
 
-Defined in `db/migrations`, 184 tables. `TABLES.md` lists every column and is made from them. The core of it:
+Defined in `db/migrations`, 185 tables. `TABLES.md` lists every column and is made from them. The core of it:
 
 ```
 listing ──0..1── roastery ──< product ──< product_variant
@@ -150,7 +150,7 @@ the numbers (closed to hb_system)
   the review         weekly_review ──< review_step, month_note
 ```
 
-### Added while building (migrations 0009 to 0043)
+### Added while building (migrations 0009 to 0044)
 
 | Migration | What it brought |
 | --- | --- |
@@ -171,6 +171,7 @@ the numbers (closed to hb_system)
 | 0041 the owner of the tables | The login that owns the tables may work as `hb_system`, also where it is no superuser |
 | 0042 two tables less | `outbound_click_daily` and `wholesale_invoice`, which nothing ever filled |
 | 0043 did it go out | `wholesale_order.asked_out_at`: the shop was asked once whether a promised delivery went out, and from then on that turn holds up no other |
+| 0044 our mistakes | `mistake`: one row for each fault of our own programs, however often it comes, without whom it hit |
 
 **What was promised on the day of the order stays.** `orders.city_rules` keeps how long a bag is held, when a box is late, until when a problem can be reported and how long a shop has to answer. If the city changes a number, the next order has it.
 
@@ -478,7 +479,8 @@ The privacy policy (11.10) says what we keep about a person. A log is kept too, 
 
 - **One line for each call:** the pattern of the route (`/v1/shop/stop/:token`), the method, the status, how long it took, how often it asked the database, and the word that everything of this tap shares (`trace`). The website makes that word, the API passes it on to the database, the outbox keeps it, and the worker writes it beside every message it sends. So one search follows a tap to its email (`packages/adapters/src/trace.ts`).
 - It never has an address with its values (the links in our emails end in a key), an IP address, a cookie, or the values a database puts into its errors. `logSerializers` in `apps/api/src/server.ts` does this, two tests try to break it, and `apps/stage/test/watch.test.ts` reads the log of a whole day for names. In your own log lines write ids, never a name, an email, an address or a code.
-- Kept 30 days. Error reports to another company go through the same list before they leave.
+- Fly.io keeps the log for 7 days, and the policy promises 30 at most. No error report goes to another company.
+- **What breaks is also a row** (`mistake`, page 10.30, `decisions/0025`). The API, the worker, the server of the website (`instrumentation.ts`) and the browser (`watch-mistakes.tsx`) tell it, and `packages/core/src/shared/mistake.ts` takes out of its words what could belong to somebody before it is kept. So “we already know about it” is true.
 - Stripe's script is loaded on the payment pages and nowhere else. Stripe would like it on every page, because it then sees more ([Stripe](https://docs.stripe.com/disputes/prevention/advanced-fraud-detection)). But then somebody who only looks around is watched too, and the policy says the opposite. If fraud becomes a problem, change the policy first, 30 days ahead.
 - We measure an ad with a tag in its address (`utm_source`), never with a script of the company that shows it.
 - A new column about a person needs a line in `JOBS_AND_MESSAGES.md`, part 5, and one in the policy, in the same change.

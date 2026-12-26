@@ -44,6 +44,7 @@ Every other answer has the shape `{ error: { code, message } }`. The codes stand
 | `GET /search?q=` | Coffees, roasters, closest in taste (`searchCoffees`, `closeInTaste`) | 1.17, 1.18 | 3.26, 3.28, 3.29 |
 | `POST /waitlist` | “Tell me when”: back in stock, back open, area, state, search | 1.16, 1.26, 11.5, 11.7, 1.24 | 3.23, 3.25, 1.21 |
 | `POST /roasters/{slug}/follow` | “Hear before each roast”, with only an email and no account (`email_follow`) | 1.12 |  |
+| `POST /mistakes` | A page of ours broke. The website and the browser tell us by themselves: the pattern of the page and what the program said | Every page |  |
 | `POST /concerns` | Report a roastery. Who calls instead is typed in by one of us (`came_by`) | 11.8, 11.12 | 3.36 |
 | `POST, DELETE /stop/{token}` | “Stop these emails”: stop, and take it back. Opened as a page it leads to the page. No sign-in, and the link never runs out. The “Unsubscribe” button of the mail program calls it too | 4.12 |  |
 | `GET /addresses` | Every page that a search engine may show | – |  |
@@ -184,6 +185,7 @@ Every other answer has the shape `{ error: { code, message } }`. The codes stand
 | Call | What for | Website | App |
 | --- | --- | --- | --- |
 | `GET /overview` | What needs you today | 10.1 |  |
+| `GET /mistakes, POST /mistakes/{id}/fixed` | What our own programs could not do in 30 days: where, what they said, how often, and the word to look for in the log | 10.30 |  |
 | `GET /how-it-goes` | Whether Hereabouts works: orders and new people of eight weeks, and five shares with the marks where good begins and where a warning does. Of all cities or of one | 10.29 |  |
 | `/orders, /customers, /threads` | Find, answer, refund | 10.2, 10.3, 10.4, 10.20, 10.21 |  |
 | `POST /customers/{id}/points, /join, /sign-out, /export, /delete, /stop, /resume` | One account: points by hand, two accounts into one, sign out everywhere, the data or its end, a stop. Each asks why, and the log keeps it | 10.20 |  |

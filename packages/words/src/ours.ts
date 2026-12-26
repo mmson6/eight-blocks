@@ -7,6 +7,7 @@ import {
   firstName,
   list,
   longDay,
+  numberWord,
   ordinal,
   percent,
   sentence,
@@ -135,6 +136,15 @@ export function need(n: NeedLike, now: Date): NeedInWords {
       return {
         title: "Our books and Stripe differ",
         sub: `${count(n.count ?? 0, "line")}. The payouts have stopped until one of us has looked`,
+        button: "Look",
+      };
+    case "mistakes":
+      return {
+        title:
+          n.count === 1
+            ? "Something of ours broke"
+            : `${sentence(numberWord(n.count ?? 0))} things of ours broke`,
+        sub: line(n.what ?? "", n.since ? `first ${howLong(n.since, now)} ago` : ""),
         button: "Look",
       };
     case "dispute":

@@ -47,3 +47,5 @@ Not there:
 - A test that types into a field before the page is ready loses the letters. `open(page, …)` and `press` wait for it.
 - A new city, a new shop, an empty list: the first day of everything was where the faults were. `day-one.spec.ts` walks through it.
 - `pnpm` in an image wants to install before it runs a script. The images start `node` directly.
+- What Next calls `reset` on its error page shows the answer that failed once more. Only a new load asks again (`app/error.tsx`).
+- A switch that counts at once must not use `useCall`: that one drops a second press while the first is on its way. `useAtOnce` keeps them in a line.

@@ -2,6 +2,7 @@ import { readFile } from "node:fs/promises";
 import { createServer, type IncomingMessage, type ServerResponse } from "node:http";
 import path from "node:path";
 import { MAIL_NAMES } from "@hereabouts/backend";
+import { tellMistake } from "@hereabouts/contracts";
 import { BANK_FORM } from "./bank-form";
 import { CARD_FIELDS } from "./card-fields";
 import { consentPage } from "./consent";
@@ -21,6 +22,9 @@ const send = (response: ServerResponse, status: number, body: unknown) => {
   response.end(JSON.stringify(body));
 };
 
+/** Nobody behind the website answers, or only that it broke, or nothing that a page can use. */
+const DOWN = { away: 503, broken: 500, nonsense: 200 } as const;
+
 /** A label that nobody can mail: the real one is a picture of the same size. */
 const paperLabel = (name: string): string =>
   `<svg xmlns="http://www.w3.org/2000/svg" width="1200" height="1800" viewBox="0 0 400 600"><rect width="400" height="600" fill="#fff"/><rect x="10" y="10" width="380" height="580" fill="none" stroke="#000" stroke-width="3"/><text x="200" y="290" font-family="sans-serif" font-size="28" text-anchor="middle">Not a real label</text><text x="200" y="330" font-family="monospace" font-size="18" text-anchor="middle">${name.replace(/[^\w-]/g, "")}</text></svg>`;
@@ -31,8 +35,7 @@ const paperLabel = (name: string): string =>
  */
 export async function startControl(options: StageOptions & { readonly port: number }) {
   let stage: Stage = await openStage(options);
-  /** Nobody behind the website answers (503), or every answer is a mistake of ours (500). */
-  let down: 500 | 503 | null = null;
+  let down: keyof typeof DOWN | null = null;
   const closing = new Set<Promise<void>>();
   /** Which calls of the API somebody used since this process started, for the list of all calls. */
   const called = new Set<string>();
@@ -97,8 +100,8 @@ export async function startControl(options: StageOptions & { readonly port: numb
     }
     if (await demoPage(stage, request, response, url, startAgain)) return;
     if (url.pathname === "/test/down") {
-      const { on, broken } = await read(request);
-      down = on !== true ? null : broken === true ? 500 : 503;
+      const { on, as = "away" } = await read(request);
+      down = on === true ? (as as keyof typeof DOWN) : null;
       return send(response, 200, {});
     }
     if (url.pathname === "/test/used") {
@@ -144,7 +147,8 @@ export async function startControl(options: StageOptions & { readonly port: numb
       response.end(open ? file.bytes : undefined);
       return;
     }
-    if (down) return send(response, down, {});
+    // What the website tells us about it still arrives, or nobody would hear that a page broke.
+    if (down && url.pathname !== tellMistake.path) return send(response, DOWN[down], {});
     const before = stage;
     response.on("finish", () => {
       // What a request has put in line happens at once, as if the worker stood right behind it.

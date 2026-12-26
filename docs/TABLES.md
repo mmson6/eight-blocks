@@ -159,6 +159,8 @@ Made by `pnpm --filter @hereabouts/adapters schema` from `db/migrations`. Do not
 
 **message_sent**: **id**= int8, dedupe_key text, template text, channel email/push/sms, recipient text, order_id? →orders, provider_ref? text, opened_at? timestamptz, bounced_at? timestamptz, created_at= timestamptz, trace?= text
 
+**mistake**: **id**= uuid, side api/worker/website/browser, place text, said text, times= int4, first_at timestamptz, last_at timestamptz, trace? text, device? text, fixed_at? timestamptz
+
 **month_note**: **roastery_id** →roastery, **month** date, went_well? text, to_change? text, updated_at= timestamptz
 
 **neighborhood**: **id**= uuid, slug text, name text, kind city_area/suburb, created_at= timestamptz, market_id →market, center_lat? float8, center_lng? float8

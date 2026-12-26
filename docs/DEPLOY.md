@@ -207,14 +207,15 @@ fly deploy   --app hereabouts     --config fly.web.toml --image registry.fly.io/
 
 | What you see | Where to look |
 | --- | --- |
-| “We will be right back” on every page | `/readyz`. If it says `down`: Neon. If it does not answer: `fly logs --app hereabouts-api` |
+| “Hereabouts is not working right now” on every page | `/readyz`. If it says `down`: Neon. If it does not answer: `fly logs --app hereabouts-api` |
+| “This did not load” on one page, or an alarm that something of ours broke | `/admin/mistakes`: which page, what the program said, and the word to look for in the log. If a release went out just before, take it back first (part 5) |
 | Somebody did not get an email | `/admin`, the customer, “Emails”. Or the word of their request (`x-request-id`): it stands in the log of the API, in `outbox.trace` and in `message_sent.trace` |
 | Payouts stand still | `/admin/money`. Our books and Stripe differed in the night, and the page says where |
 | An alarm that a job is silent | `fly logs --app hereabouts-api`, the lines of the worker: the name of the job stands beside the error. The table `job` has its last run and how often it failed |
 | Too many people | `fly scale count 3 --app hereabouts`, `fly scale vm shared-cpu-2x --app hereabouts-api`. Then the database: a larger computer at Neon |
 | New orders have to stop now | `/admin/switches`, “Take new orders”. Pickups go on |
 
-Logs hold no names (`ARCHITECTURE.md`, “Logs”). Fly.io shows the last ones. To keep them for 30 days, send them to a log service, and only to one in the privacy policy's list.
+Logs hold no names (`ARCHITECTURE.md`, “Logs”). Fly.io [keeps them for 7 days](https://docs.fly.io/monitoring/search-logs) and searches them: open the app there, “Search logs in Grafana”, and type the word of a request. That is free while they call it a beta. `fly logs` shows only the last ones. Our policy says 30 days at most, so whoever sends them on to a log service sets that number there, and the service has to stand in the policy.
 
 ## 7. What has to be tried on staging, before the first real order
 

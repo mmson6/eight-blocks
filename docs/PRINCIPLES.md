@@ -17,7 +17,7 @@ A principle that nothing checks is gone after the first busy week. So each one h
 | 9 | **Closed until somebody opens it** (least privilege) | The database shows each person only their rows. The API asks again | Tests as a stranger for every table and every route | Works |
 | 10 | **Measured before it is made faster** | Budgets for pages, calls and queries (part 6) | A test that a list asks the database as often for many rows as for a few. Each line of the log says how long a call took and how often it asked | Works. Numbers from real visitors come with them |
 | 11 | **Small steps that could go live any day** | One change does one thing. The database grows first and shrinks later | All checks in under 10 minutes | The workflows are written. They have never run, because the repository is not on GitHub yet |
-| 12 | **We can see what happened** | One word from the tap to the email. No personal data in a log | A test on the log lines, one on the word, alarms on what matters | Works |
+| 12 | **We can see what happened** | One word from the tap to the email. What breaks is on a list (10.30), and rings. No personal data in a log or on that list | A test on the log lines, one on the word, one on what an error may say, alarms on what matters | Works |
 
 ## 1. How the code is cut
 

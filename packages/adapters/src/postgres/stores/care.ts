@@ -305,6 +305,7 @@ export function tidyStore(trx: Scoped): Tidying {
     },
     what_they_heard: (before) => run(sql`delete from told where told_on < ${before}`),
     trouble: (before) => run(sql`delete from trouble where at < ${before}`),
+    mistakes: (before) => run(sql`delete from mistake where last_at < ${before}`),
     counts: (before) => run(sql`delete from call_count where since < ${before}`),
     invitations: (before) =>
       run(

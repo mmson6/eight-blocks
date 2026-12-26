@@ -302,6 +302,10 @@ One page, `/admin/numbers`, to look at once a week. It is counted from orders th
 | The largest shop | Its part of all orders in 90 days. Nothing while only one shop has orders | Up to 40% **(proposed)** | More than half |
 | A new customer | People who bought for the first time stand under the weeks. What was paid for ads is not in the software: divide it by them | $25 or less | More than $50 |
 
+### What broke (10.30)
+
+One page, `/admin/mistakes`: what our own programs could not do in the last 30 days, the open ones first. Each line says where it was, what the program said, how often, and the word that finds the rest in the log. We hear of each once, and again if it comes back after one of us called it fixed (`JOBS_AND_MESSAGES.md`, part 4). It never says whom it hit. The visitor read “This did not load. That is our mistake, and we already know about it”, with a button that loads the page again.
+
 ## Launch
 
 - One launch: directory and ordering go public together.

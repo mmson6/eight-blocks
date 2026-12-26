@@ -1,6 +1,7 @@
 "use client";
 
 import { Button, ButtonLink, P, Stack, ToolTitle } from "@hereabouts/ui";
+import { useTellMistake } from "../src/browser/watch-mistakes";
 import { DOWN } from "../src/down";
 
 /**
@@ -8,6 +9,8 @@ import { DOWN } from "../src/down";
  * page: what Next offers for it (`reset`) shows the answer that failed once more, without asking again.
  */
 export default function ErrorPage({ error }: { readonly error: Error & { readonly digest?: string } }) {
+  // With a digest it broke on the server, which has told us itself (instrumentation.ts).
+  useTellMistake(error.digest ? null : error);
   if (error.digest === DOWN) return <WeAreDown />;
   return (
     <>

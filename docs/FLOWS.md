@@ -592,8 +592,8 @@ Version 1.2.
 #### 41. No signal, or we are down
 
 - **App:** 10.1 No signal → 5.7 At the counter → 5.8 Code, if they ask → 10.2 No signal, shop → 10.3 We are down → 10.4 Something did not load → 10.6 Loading → 10.5 Update needed
-- **Website:** 11.6 We are down
-- **Rule:** Name, code, orders, shelf and brew guides are kept on the phone. A pickup never depends on a signal.
+- **Website:** 11.6 We are down → 10.1 Overview → 10.30 What broke
+- **Rule:** Name, code, orders, shelf and brew guides are kept on the phone. A pickup never depends on a signal. If only one page breaks, it says so and loads again on a tap, and we hear of it within five minutes, without whom it hit.
 
 #### 42. New phone, lost phone, notices off
 

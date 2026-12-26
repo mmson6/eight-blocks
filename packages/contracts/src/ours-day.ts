@@ -56,6 +56,7 @@ export const OurNeedKind = z.enum([
   "batch",
   "call",
   "books",
+  "mistakes",
   "dispute",
   "report",
   "unpaid_invoice",
@@ -112,6 +113,8 @@ export const getOurDay = endpoint({
       labels: Works,
       emails: z.object({ works: Works, sent: z.number(), bounced: z.number() }),
       phone: Works,
+      /** What our own programs could not do, and nobody has called fixed yet. */
+      mistakes: z.number(),
       payouts: z.object({ on: z.boolean(), ready: z.number(), cents: Cents, day: Day }),
     }),
   }),

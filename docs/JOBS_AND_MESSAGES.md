@@ -27,7 +27,7 @@ Written 2026-12-24, brought up to the code on 2026-12-25. What happens without a
 | Somebody asks for a page that has an owner | Every hour, for claims that wait | The owner did not answer in 3 days. “I work there” ends with a no. “I am the owner” goes to one of us, with the license (`nextClaimStep`) | Who asked, and we on 10.10 | Only claims that still wait |
 | An email that came back | When the mail company tells us (`mailCameBack`) | The note “Their email does not work” stands at the order (7.8, 10.3), so somebody can say it at the counter. A full mailbox is not one of these. Whoever calls an email spam gets nothing any more that they could switch off themselves. News about an order still go out | Nobody | `message_sent.bounced_at` is written once |
 | A dispute at a bank | When Stripe tells us (`disputeNews`). We ask how it stands, so the order of the news does not matter | The bank takes the money back at once, with a fee. Both are booked from Stripe’s own list | The shop: 5.32. We, as something to look at. Again when the bank has decided | One row for each dispute, and only the difference is booked |
-| Are we well? | Every 5 minutes | Looks at the queue, the jobs, and how often a company we lean on was silent (`trouble`). See part 4 | We | One key for each thing and hour |
+| Are we well? | Every 5 minutes | Looks at the queue, the jobs, how often a company we lean on was silent (`trouble`), and what our own programs could not do (`mistake`, 10.30). See part 4 | We | One key for each thing and hour |
 | Where the boxes are | When the carrier tells us, and once an hour for boxes without news | First scan, late, delivered, on its way back. A box that is three days late opens a choice. A label without a scan on the next morning is a case for “Did the shop press?” | 5.7, 5.46, 5.47, 5.48 | `applyAction` refuses a step that already happened |
 | Pauses | At 8:00 am | `roastery.paused_until` is today: orders are on again, and everybody who pressed “Tell me when they are back” hears it. A pause without a last day: we remind the owners after 3 days (`paused_at`) | Customers who asked: 5.9. The shop: 5.29 once more | Only shops that are still paused change |
 | A shop that gave notice (`shops_that_leave`, `finishLeaving`) | Nightly | The night after its last day new orders end, also those of a break that would have ended later. Each regular order there ends, and what the bank had set aside goes back. Each business account closes. Once every order is out, every invoice of ours to a business is paid and its money has gone: the page shows public facts again or goes away, and its pictures are deleted | Its regular customers: `regular_stopped`. Its businesses: `business_account`. The owners at the end: 5.40 | Looks only at shops that are not done, and what has ended does not end again |
@@ -544,6 +544,8 @@ To the roaster, for owners and managers:
 | Labels fail: more than 3 in 10 minutes. An email waits longer than 15 minutes | Phone, daytime | 15 minutes |
 | Our books and Stripe differ | Phone, daytime. Payouts have already stopped | The same day |
 | More than three times in ten minutes a company we lean on did not answer: payments, labels, email, sign-in | Phone, daytime | 15 minutes |
+| Something of ours broke: a page, a call, a job or an email stopped where it should not. From a browser: once three of them say the same | Message, and a line on 10.1. Once for each fault, and again if it comes back after one of us called it fixed (10.30) | 5 minutes |
+| More than ten of those in ten minutes | Phone, daytime | 5 minutes |
 | A message is stuck, or a job is silent | Email, and a line on 10.1 | An hour |
 | A shop is late with an order | A line on 10.1 | The same day |
 | A bank dispute has to be answered within 3 days | Email. On the last day by phone | The same day |
@@ -593,6 +595,7 @@ The lawyer reads this table together with the privacy policy (11.10). Every line
 | What somebody has heard (`told`), so nobody hears it twice | 24 months. Not the address, only a fingerprint of it | Deleted |
 | Limits against misuse (`call_count`) | 2 days. Not the address on the network, only a fingerprint that is another one every day | Deleted |
 | How often a company did not answer (`trouble`) | 30 days | Deleted |
+| What our own programs could not do (`mistake`): the pattern of the page, what the program said, the kind of browser. Never whom it hit | 30 days after the last time | Deleted |
 | Invitations, hand-overs and requests to come in | 90 days after they are over | Deleted |
 | A claim that led nowhere: the name and where the code went | 90 days | Taken out |
 | Files of an import, as we read them | 30 days | Deleted |
@@ -629,6 +632,7 @@ Counted by address on the network, by email and by account. Over the limit the a
 | Look at the link of a friend (1.2) | 60 an hour from one address |
 | Report a problem on a page, report a concern | 5 a day from one address. By phone: no limit |
 | Write to us without an account, tell us about a roastery | 20 a day, 10 a day |
+| Tell us that a page broke (the browser does it by itself) | 10 a day from one address, fewer than it takes to ring our phone |
 | “Stop these emails” | None. It always works |
 | Photos and files | 10 MB each, 6 for a report, only pictures and PDF, looked through before anybody opens them |
 | An import of coffees | 3 an hour for one shop, 500 products each |

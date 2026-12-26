@@ -1,10 +1,18 @@
-import { type Database, withActor, withLook } from "@hereabouts/adapters";
-import { type Clock, HelperSilent } from "@hereabouts/core";
+import { type Database, US, withActor, withLook } from "@hereabouts/adapters";
+import {
+  BROWSERS_BEFORE_WE_HEAR,
+  type Clock,
+  HelperSilent,
+  MISTAKES_THAT_RING,
+  type Mistake,
+  type makeOurMistakes,
+  saidBy,
+} from "@hereabouts/core";
 import { sql } from "kysely";
 import type { JobSpec } from "./worker";
 
 // What wakes us up when the machine itself is ill (docs/JOBS_AND_MESSAGES.md, part 4). It looks at the queue, at the
-// jobs, and at how often a company that we lean on was silent.
+// jobs, at how often a company that we lean on was silent, and at the mistakes of our own programs.
 
 export interface WatchDeps {
   readonly database: Database;
@@ -19,18 +27,39 @@ const SILENCES = 3;
 /** An email that is due waits at most so long. */
 const EMAIL_MINUTES = 15;
 
+/** A company did not answer, and that is why something stopped. */
+const silenceIn = (error: unknown): HelperSilent | null => {
+  const why = error instanceof HelperSilent ? error : error instanceof Error ? error.cause : null;
+  return why instanceof HelperSilent ? why : null;
+};
+
 /** Writes down that a company did not answer. Never makes the failure itself worse. */
 export const makeNoteSilence =
   ({ database, clock }: WatchDeps) =>
   async (error: unknown): Promise<void> => {
-    const silent = error instanceof HelperSilent ? error : error instanceof Error ? error.cause : null;
-    if (!(silent instanceof HelperSilent)) return;
+    const silent = silenceIn(error);
+    if (!silent) return;
     try {
       await withActor(database, system, (trx) =>
         trx.insertInto("trouble").values({ what: silent.helper, at: clock.now() }).execute(),
       );
     } catch {
       // The database is ill, too. Then the site does not answer from outside, and that alarm rings.
+    }
+  };
+
+/** Writes down that a program of ours stopped where it should not (Web 10.30). Never makes the failure itself worse. */
+export const makeNoteMistake =
+  ({ ourMistakes }: { readonly ourMistakes: Pick<ReturnType<typeof makeOurMistakes>, "note"> }) =>
+  async (
+    where: Pick<Mistake, "side" | "place"> & { readonly trace: string },
+    error: unknown,
+  ): Promise<void> => {
+    if (silenceIn(error)) return;
+    try {
+      await ourMistakes.note({ ...where, said: saidBy(error), device: null });
+    } catch {
+      // The database is ill, too: see above.
     }
   };
 
@@ -110,6 +139,7 @@ export function makeWatch({ database, clock }: WatchDeps) {
         .selectFrom("trouble")
         .select((e) => ["what", e.fn.countAll<number>().as("n")])
         .where("at", ">", new Date(now.getTime() - 10 * MINUTE))
+        .where("what", "!=", US)
         .groupBy("what")
         .execute(),
     );
@@ -121,9 +151,48 @@ export function makeWatch({ database, clock }: WatchDeps) {
       }));
   }
 
+  /** Each mistake of ours once, and once more when it comes back after somebody called it fixed. Many at once ring. */
+  async function mistakes(now: Date): Promise<Trouble[]> {
+    const { rows, many } = await withLook(database, system, async (trx) => ({
+      rows: await trx
+        .selectFrom("mistake")
+        .select(["id", "first_at"])
+        .where("fixed_at", "is", null)
+        .where((e) => e.or([e("side", "!=", "browser"), e("times", ">=", BROWSERS_BEFORE_WE_HEAR)]))
+        .orderBy("first_at")
+        .execute(),
+      many: await trx
+        .selectFrom("trouble")
+        .select((e) => e.fn.countAll<number>().as("n"))
+        .where("what", "=", US)
+        .where("at", ">", new Date(now.getTime() - 10 * MINUTE))
+        .executeTakeFirst(),
+    }));
+    const n = Number(many?.n ?? 0);
+    return [
+      ...rows.map((r) => ({
+        key: `mistake:${r.id}:${r.first_at.toISOString()}`,
+        about: { what: "mistake", id: r.id, since: r.first_at.toISOString() },
+      })),
+      ...(n > MISTAKES_THAT_RING
+        ? [
+            {
+              key: `mistakes_often:${hour(now)}`,
+              about: { what: "mistakes_often", many: String(n), hour: hour(now) },
+            },
+          ]
+        : []),
+    ];
+  }
+
   return async (jobs: readonly JobSpec[]): Promise<number> => {
     const now = at();
-    const found = [...(await silentJobs(jobs, now)), ...(await queue(now)), ...(await silences(now))];
+    const found = [
+      ...(await silentJobs(jobs, now)),
+      ...(await queue(now)),
+      ...(await silences(now)),
+      ...(await mistakes(now)),
+    ];
     let told = 0;
     for (const t of found) {
       told += await withActor(database, system, async (trx) => {

@@ -5,5 +5,6 @@ export { perDay, priceChange, type RegularCost, shopCostsFor } from "./business/
 export { type WhatIfBase, type WhatIfChange, type WhatIfResult, whatIf } from "./business/what-if";
 export { OUR_PATHS } from "./directory/link-name";
 export { type MailHolidayName, usualMailHolidays } from "./orders/mail-holidays";
+export { patternOf, saidBy } from "./shared/mistake";
 export { cents } from "./shared/money";
 export { TIME_ZONES } from "./shared/us";

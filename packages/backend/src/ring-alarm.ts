@@ -229,6 +229,27 @@ const ALARMS: Readonly<Record<string, WordsFor>> = {
     path: "",
     how: "daytime",
   }),
+  mistake: async (trx, about) => {
+    const m = await trx
+      .selectFrom("mistake")
+      .select(["place", "said", "times"])
+      .where("id", "=", about.id ?? "")
+      .executeTakeFirst();
+    return {
+      title: "Something of ours broke",
+      text: m
+        ? `${m.place}. ${m.said}${m.times > 1 ? `. ${w.count(m.times, "time")} so far` : ""}`
+        : "It is not there any more.",
+      path: "/mistakes",
+      how: "quiet",
+    };
+  },
+  mistakes_often: (_trx, about) => ({
+    title: "Our own pages break again and again",
+    text: `${w.count(Number(about.many ?? 0), "time")} in ten minutes. If a release went out just now, take it back (DEPLOY.md, part 5).`,
+    path: "/mistakes",
+    how: "daytime",
+  }),
   emails_wait: (_trx, about) => ({
     title: "Emails wait",
     text: `${w.count(Number(about.many ?? 0), "email")} should have left more than 15 minutes ago. Does the worker run?`,

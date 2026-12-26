@@ -44,6 +44,7 @@ import type { OurFees } from "./ours/fees";
 import type { OurLetters } from "./ours/letters";
 import type { OurListings } from "./ours/listings";
 import type { OurLog } from "./ours/log";
+import type { OurMistakes } from "./ours/mistakes";
 import type { OurCustomers } from "./ours/people";
 import type { OurPoints } from "./ours/points";
 import type { PreparedShops } from "./ours/prepared";
@@ -154,6 +155,8 @@ export interface Tx {
   readonly ourProblems: OurProblems;
   readonly ourDisputes: OurDisputes;
   readonly ourBoxes: OurBoxes;
+  /** What our own programs could not do (Web 10.30). */
+  readonly mistakes: OurMistakes;
   /** Businesses that buy 5 lb bags (`use-cases/wholesale`). */
   readonly wholesale: WholesaleBook;
   readonly outbox: Outbox;

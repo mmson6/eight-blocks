@@ -3,6 +3,7 @@ import {
   allowedActions,
   answerBy,
   atLocal,
+  BROWSERS_BEFORE_WE_HEAR,
   type Clock,
   localTime,
   NotFound,
@@ -21,6 +22,7 @@ import { type Scoped, withLook } from "../actor";
 import { ourAnswerHours } from "../cities";
 import type { Database } from "../database";
 import { asSystem } from "../roles";
+import { US } from "../stores/mistakes";
 import { makeTx } from "../unit";
 import { ON_BILLS } from "./ours-businesses";
 import { pointsNow } from "./points";
@@ -41,6 +43,7 @@ export type NeedKind =
   | "batch"
   | "call"
   | "books"
+  | "mistakes"
   | "dispute"
   | "report"
   | "unpaid_invoice"
@@ -213,6 +216,14 @@ export function makeOursDayPages({ database, clock, secrets }: OursPageDeps) {
         "books",
         sql`select to_char(day, 'YYYY-MM-DD') as ref, jsonb_array_length(differences) as count, checked_at as since
             from stripe_day where jsonb_array_length(differences) > 0 and settled_at is null order by day`,
+      )),
+      // One line for all of them.
+      ...(await some(
+        "mistakes",
+        sql`select 'mistakes' as ref, count(*)::int as count, min(first_at) as since,
+              (array_agg(place order by last_at desc))[1] as what
+            from mistake where fixed_at is null and (side <> 'browser' or times >= ${BROWSERS_BEFORE_WE_HEAR})
+            having count(*) > 0`,
       )),
       ...(await some(
         "dispute",
@@ -414,7 +425,12 @@ export function makeOursDayPages({ database, clock, secrets }: OursPageDeps) {
         const silent = await rowsOf(
           trx,
           sql<{ what: string }>`
-            select what from trouble where at > ${new Date(at.getTime() - 600_000)} group by what having count(*) > 3`,
+            select what from trouble where at > ${new Date(at.getTime() - 600_000)} and what <> ${US}
+            group by what having count(*) > 3`,
+        );
+        const broken = await oneOf(
+          trx,
+          sql<{ n: number }>`select count(*)::int as n from mistake where fixed_at is null`,
         );
         const payouts = await oneOf(
           trx,
@@ -444,6 +460,7 @@ export function makeOursDayPages({ database, clock, secrets }: OursPageDeps) {
           needs: await needsOf(trx, at, zone),
           mail,
           silent: silent.map((s) => s.what),
+          mistakes: broken.n,
           off: off.map((s) => s.key),
           payouts: { ...payouts, day: payoutDay(addDays(today, -7)) },
         };

@@ -18,6 +18,7 @@ import { giftStore } from "./stores/gifts";
 import { guestStore } from "./stores/guests";
 import { importStore, ownStoreStore } from "./stores/imports";
 import { inviteStore } from "./stores/invites";
+import { mistakeStore } from "./stores/mistakes";
 import { numberStore } from "./stores/numbers";
 import { orderStore } from "./stores/orders";
 import { closingStore, disputeStore, switchStore } from "./stores/our-books";
@@ -148,6 +149,7 @@ export function makeTx(trx: Scoped, who: Who, clock: Clock, secrets: Secrets): T
     ourProblems: ourProblemStore(trx),
     ourDisputes: ourDisputeStore(trx),
     ourBoxes: ourBoxStore(trx),
+    mistakes: mistakeStore(trx),
     wholesale: wholesaleStore(trx, now),
     outbox: outboxStore(trx, now),
   };

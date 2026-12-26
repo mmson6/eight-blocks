@@ -30,6 +30,7 @@ export { openRoastsAhead } from "./postgres/roasts-ahead";
 export { asSystem } from "./postgres/roles";
 export type { DB } from "./postgres/schema";
 export { ownStoreStore } from "./postgres/stores/imports";
+export { US } from "./postgres/stores/mistakes";
 export { type Sum, tenSums } from "./postgres/ten-sums";
 export { makePostgresUnit, makeTx, type UnitDeps } from "./postgres/unit";
 export { makeSecrets } from "./secrets";

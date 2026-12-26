@@ -2,6 +2,7 @@ import { getOurDay, type OurDay, type OurNeed } from "@hereabouts/contracts";
 import {
   ButtonLink,
   Facts,
+  Inline,
   Line,
   Lined,
   Lines,
@@ -91,6 +92,12 @@ const Running = ({ day: { running: r, today } }: { readonly day: OurDay }) => (
         ],
         ["Labels", WORKS[r.labels]],
         ["Calls with a code", WORKS[r.phone]],
+        [
+          "Our own pages",
+          <Inline key="mistakes" to={paths.admin("mistakes")}>
+            {r.mistakes === 0 ? "Nothing broke" : `${w.count(r.mistakes, "thing")} broke`}
+          </Inline>,
+        ],
         [
           r.payouts.on ? `Payouts for ${w.day(r.payouts.day, today)}` : "Payouts",
           r.payouts.on ? `${r.payouts.ready} ready, ${w.usd(r.payouts.cents)}` : "Stopped",

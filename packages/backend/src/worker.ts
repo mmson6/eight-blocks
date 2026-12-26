@@ -120,6 +120,15 @@ export interface WorkerLog {
   error(what: string, error: unknown, trace?: string): void;
 }
 
+/** `email picked_up`: which of our many emails it is. Everything else in a message is about somebody. */
+const placeOf = ({
+  kind,
+  payload,
+}: {
+  readonly kind: string;
+  readonly payload: Readonly<Record<string, unknown>>;
+}) => (kind === "email" ? `email ${payload.email}` : `message ${kind}`);
+
 export function makeWorker(app: App, log: WorkerLog): Worker {
   const { outboxQueue, jobBoard, clock } = app;
 
@@ -207,6 +216,7 @@ export function makeWorker(app: App, log: WorkerLog): Worker {
         } catch (error) {
           log.error(`message ${message.id} (${message.kind})`, error, trace);
           await app.noteSilence(error);
+          await app.noteMistake({ side: "worker", place: placeOf(message), trace }, error);
           const text = error instanceof Error ? error.message : String(error);
           const next = await outboxQueue.failed(message, text, clock.now());
           if (next === "stuck") log.error(`message ${message.id} is stuck`, error, trace);
@@ -226,6 +236,7 @@ export function makeWorker(app: App, log: WorkerLog): Worker {
         } catch (error) {
           log.error(`job ${job.name}`, error, trace);
           await app.noteSilence(error);
+          await app.noteMistake({ side: "worker", place: `job ${job.name}`, trace }, error);
           failed = error instanceof Error ? error.message : String(error);
         }
         const now = clock.now();

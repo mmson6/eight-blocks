@@ -1012,6 +1012,19 @@ export interface MessageSentTable {
   trace: Generated<string | null>;
 }
 
+export interface MistakeTable {
+  id: Generated<string>;
+  side: "api" | "worker" | "website" | "browser";
+  place: string;
+  said: string;
+  times: Generated<number>;
+  first_at: Date;
+  last_at: Date;
+  trace: string | null;
+  device: string | null;
+  fixed_at: Date | null;
+}
+
 export interface MonthNoteTable {
   roastery_id: string;
   month: PlainDate;
@@ -2649,6 +2662,7 @@ export interface DB {
   market: MarketTable;
   message_preference: MessagePreferenceTable;
   message_sent: MessageSentTable;
+  mistake: MistakeTable;
   month_note: MonthNoteTable;
   neighborhood: NeighborhoodTable;
   notify_request: NotifyRequestTable;

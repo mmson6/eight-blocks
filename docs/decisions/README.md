@@ -28,3 +28,4 @@ One page for each choice that is hard to undo: what, why, what else we looked at
 | [0022](0022-numbers-that-come-in-by-themselves.md) | Shopify, Square and the bank hand in the numbers by themselves |
 | [0023](0023-everything-in-one-place.md) | Website, API and database in one place, and only the website is on the internet |
 | [0024](0024-one-word-and-closed-headers.md) | One word from the tap to the email, and pages that run only our scripts |
+| [0025](0025-our-own-list-of-mistakes.md) | Our own list of what broke |

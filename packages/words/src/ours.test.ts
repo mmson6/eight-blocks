@@ -324,3 +324,30 @@ describe("the answer to a bank", () => {
     expect(w.worthAnswering(1500 / (6400 + 1500))).toContain("about 2 of 10");
   });
 });
+
+describe("what broke at our own place", () => {
+  const now = new Date("2027-04-15T14:12:00.000Z");
+  const mistakes = (count: number) =>
+    w.need(
+      {
+        kind: "mistakes",
+        name: null,
+        number: null,
+        what: "POST /v1/shop/checkout",
+        cents: null,
+        count,
+        since: "2027-04-15T12:12:00.000Z",
+        until: null,
+        timeZone,
+      },
+      now,
+    );
+  it("is one line, however many there are", () => {
+    expect(mistakes(1)).toEqual({
+      title: "Something of ours broke",
+      sub: "POST /v1/shop/checkout, first 2 hours ago",
+      button: "Look",
+    });
+    expect(mistakes(3).title).toBe("Three things of ours broke");
+  });
+});

@@ -187,7 +187,7 @@ Until then a shop uploads a file or types one number a week, and nothing on the 
 
 The software does most of it and reminds you. This is what is left for a person.
 
-**Each working day.** Open the overview (`/admin`). It shows what waits for a decision: a problem, a claim, a license, a letter. If something could make a person ill, your phone rings at any hour.
+**Each working day.** Open the overview (`/admin`). It shows what waits for a decision: a problem, a claim, a license, a letter, and what broke in our own programs (send me such a line as it stands there). If something could make a person ill, your phone rings at any hour.
 
 **Each week.** On Monday open “How it goes” (`/admin/numbers`): eight weeks of orders and five shares, each with the mark where good begins, and what to do about a warning. Before Wednesday, when the money of the shops leaves, look at `/admin/money`: it has to say “Books balance”. And talk to one roastery that has not joined (`/admin/activity`: the ones that people ask for stand first).
 
