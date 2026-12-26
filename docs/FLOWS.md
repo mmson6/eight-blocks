@@ -51,7 +51,7 @@ Rules for building it:
 
 1. Screens show the buttons in `allowedActions`. No screen works out a rule by itself.
 2. A step, its ledger entries and its message are written in one database transaction. The message goes to `outbox`; the worker sends it.
-3. The same tap twice gives the same answer once. Every call that changes money carries an idempotency key.
+3. The same tap twice gives the same answer once. Every call that changes money carries an idempotency key. When the answer got lost, the next press carries the same key again, so it gets that answer and nothing happens twice.
 4. A roastery's tap made without a signal carries the time of the tap. If the order changed since, the server refuses and the screen says what happened.
 5. The clock steps are jobs that can run late or twice without harm: each asks “is this order still in that state?” first. All of them, and every message with its trigger, are in `JOBS_AND_MESSAGES.md`.
 6. The money of an order is released once, whatever happens later: a bag that is handed over on day 9, or mailed on day 10, was already paid on day 7.

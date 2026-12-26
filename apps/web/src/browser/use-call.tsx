@@ -5,17 +5,42 @@ import { Text } from "@hereabouts/ui";
 import { type ReactNode, useRef, useState } from "react";
 import { wentWrong } from "./api";
 
-/** Runs one call at a time and says what went wrong. A key goes with every call that moves money. */
+/** Nobody answered, or the server broke in the middle of it, or it is still at work: it may be done, and it may not. */
+const isOpen = (error: unknown): boolean =>
+  !(error instanceof ApiError) ||
+  error.status === 0 ||
+  error.status >= 500 ||
+  error.details.why === "still_working";
+/** The same key with something else in it. */
+const isAnotherWish = (error: unknown): boolean =>
+  error instanceof ApiError && error.code === "invalid_request" && error.details.field === "idempotency-key";
+
+/**
+ * Runs one call at a time and says what went wrong. Each press has a key, and the server does one key once. When the answer got lost,
+ * the next press has the same key again: it gets that answer, and nobody pays, refunds or orders twice.
+ */
 export function useCall() {
   const [busy, setBusy] = useState(false);
   const [wrong, setWrong] = useState("");
+  const lost = useRef<string | null>(null);
   async function run(work: (key: string) => Promise<void>, says?: (error: ApiError) => string | null) {
     if (busy) return;
     setBusy(true);
     setWrong("");
+    const before = lost.current;
+    let key = before ?? crypto.randomUUID();
+    lost.current = null;
     try {
-      await work(crypto.randomUUID());
+      try {
+        await work(key);
+      } catch (error) {
+        // They have changed something since, so this is another wish.
+        if (!before || !isAnotherWish(error)) throw error;
+        key = crypto.randomUUID();
+        await work(key);
+      }
     } catch (error) {
+      if (isOpen(error)) lost.current = key;
       setWrong((error instanceof ApiError && says?.(error)) || wentWrong(error));
       setBusy(false);
       return;

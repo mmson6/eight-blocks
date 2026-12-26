@@ -34,7 +34,8 @@ export function AskWhy({
   readonly onClose: () => void;
   /** What is missing in the other fields, in one sentence. */
   readonly check?: () => string | null;
-  readonly send: (because: string) => Promise<void>;
+  /** `key`: for a call that must happen once. */
+  readonly send: (because: string, key: string) => Promise<void>;
   readonly says?: (error: ApiError) => string | null;
   /** Other fields, above the reason. */
   readonly children?: ReactNode;
@@ -46,8 +47,8 @@ export function AskWhy({
     const missing = check?.() ?? null;
     if (missing) return setWrong(missing);
     if (because.trim().length < 3) return setWrong(long ? "Write what they read." : "Say why, in one line.");
-    void run(async () => {
-      await send(because.trim());
+    void run(async (key) => {
+      await send(because.trim(), key);
       onClose();
     }, says);
   };

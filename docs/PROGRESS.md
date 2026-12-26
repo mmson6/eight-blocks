@@ -49,3 +49,4 @@ Not there:
 - `pnpm` in an image wants to install before it runs a script. The images start `node` directly.
 - What Next calls `reset` on its error page shows the answer that failed once more. Only a new load asks again (`app/error.tsx`).
 - A switch that counts at once must not use `useCall`: that one drops a second press while the first is on its way. `useAtOnce` keeps them in a line.
+- A call that must happen once goes through `useCall` and takes the key that `run` hands it. A key made on the spot (`crypto.randomUUID()`) is another one for the next press, and then an order whose answer got lost is ordered twice.

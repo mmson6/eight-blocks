@@ -145,14 +145,10 @@ function WhySheet({
         if (doing === "join" && !email.includes("@")) return "Which address does the other account have?";
         return doing === "points" && many === 0 ? "How many points? A whole number, like 50 or -50." : null;
       }}
-      send={async (because) => {
+      send={async (because, key) => {
         if (doing === "join") await askApi(joinCustomers, { params, body: { email: email.trim(), because } });
         else if (doing === "points")
-          await askApi(
-            changePoints,
-            { params, body: { points: many, because } },
-            { key: crypto.randomUUID() },
-          );
+          await askApi(changePoints, { params, body: { points: many, because } }, { key });
         else if (doing === "delete") await askApi(deleteCustomer, { params, body: { because } });
         else await askApi(doForCustomer, { params, body: { what: doing, because } });
         if (doing === "delete") router.push(paths.admin("customers"));

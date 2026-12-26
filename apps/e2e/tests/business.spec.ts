@@ -133,6 +133,29 @@ test("one order at two roasters, changed, and called off", { tag: "@s102" }, asy
   await expect(page.getByRole("button", { name: "Change the bags" })).toHaveCount(0);
 });
 
+test("the answer gets lost, and the second press orders nothing twice", async ({ page, given, stand }) => {
+  await given.ask("wholesale");
+  await asSam(page, given, stand.url, "/order");
+  const before = (await given.mails(SAM)).filter((m) => m.template === "business_ordered").length;
+  // The order arrives, and the way back breaks: a tunnel, an elevator.
+  let lost = 0;
+  await page.route("**/v1/wholesale/*/orders", async (route) => {
+    if (route.request().method() !== "POST" || ++lost > 1) return route.continue();
+    await route.fetch();
+    await route.abort();
+  });
+  await press(page, "Same as last time");
+  await press(page, "Place order, $62.93");
+  await expect(page.getByText("We cannot reach our server.")).toBeVisible();
+  await press(page, "Place order, $62.93");
+  const note = page.getByRole("status").filter({ hasText: /is in|are in/ });
+  await expect(note.getByRole("link")).toHaveCount(1);
+  expect(lost).toBe(2);
+  await given.mail(SAM, "business_ordered");
+  const after = (await given.mails(SAM)).filter((m) => m.template === "business_ordered").length;
+  expect(after - before).toBe(1);
+});
+
 test("the same as last time, and an invoice that is too late", async ({ page, given, stand }) => {
   await given.ask("wholesale");
   await asSam(page, given, stand.url, "/order");
