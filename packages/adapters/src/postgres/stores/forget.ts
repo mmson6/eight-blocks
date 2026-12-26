@@ -55,6 +55,8 @@ export async function forgetCheckouts(trx: Scoped, ids: readonly string[], at: D
     .set({ ship_to: place("ship_to") })
     .where("order_id", "in", orders)
     .execute();
+  // Behind this address lies the label itself, with their name and their street on it.
+  await trx.updateTable("shipment").set({ label_url: null }).where("order_id", "in", orders).execute();
   // Where a box that came back should go the second time.
   await trx
     .updateTable("order_choice")

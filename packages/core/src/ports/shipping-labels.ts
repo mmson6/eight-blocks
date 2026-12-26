@@ -1,5 +1,5 @@
 import type { BoxWord } from "../orders/box-news";
-import type { Parcel } from "../pricing/parcel";
+import type { BoxSize, Parcel } from "../pricing/parcel";
 import type { Cents } from "../shared/money";
 import type { PlainDate } from "../shared/plain-date";
 
@@ -45,6 +45,22 @@ export interface BoxNews {
   readonly postalCode: string | null;
 }
 
+/** The mail has weighed and measured a box, and it is not what its label said. */
+export interface BoxMeasured {
+  readonly kind: "measured";
+  readonly eventId: string;
+  /** Their number for the bill about it. It can get another sum later. */
+  readonly billId: string;
+  /** Their number for the box. */
+  readonly ref: string;
+  /** What the label costs more than it did. Below zero: less. */
+  readonly more: Cents;
+  /** The word of the mail for it, such as "Weight". */
+  readonly because: string;
+  readonly grams: number | null;
+  readonly size: BoxSize | null;
+}
+
 /** What proves that news come from the label company. */
 export interface SignedNews {
   readonly signature: string;
@@ -82,5 +98,5 @@ export interface ShippingLabels {
     readonly refs: readonly string[];
   }): Promise<{ readonly confirmation: string }>;
   /** Checks that the text came from them, and reads it. Null: it is not about a box. */
-  readNews(body: string, signed: SignedNews): Promise<BoxNews | null>;
+  readNews(body: string, signed: SignedNews): Promise<BoxNews | BoxMeasured | null>;
 }

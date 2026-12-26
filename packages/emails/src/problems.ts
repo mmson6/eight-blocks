@@ -476,6 +476,28 @@ export function labelsReady(d: { readonly count: number; readonly url: string })
   };
 }
 
+/** To the shop: its boxes are often heavier or bigger than their labels say. */
+export function boxesMeasured(d: {
+  readonly count: number;
+  /** The newest of them. */
+  readonly boxes: readonly { readonly number: string; readonly label: string; readonly found: string }[];
+  readonly cents: number;
+  readonly days: number;
+  readonly url: string;
+}): Mail {
+  return {
+    subject: `USPS measured ${w.count(d.count, "box", "boxes")} of yours`,
+    blocks: [
+      { title: "Your boxes are heavier or bigger than their labels say." },
+      { facts: d.boxes.map((b) => [b.number, `Label: ${b.label}. USPS: ${b.found}`] as const) },
+      {
+        text: `USPS took ${w.usd(d.cents)} more for them in the last ${d.days} days, and we paid it. Please weigh one box when it is packed, and measure it on the outside. The page for labels remembers what you type.`,
+      },
+      { button: "Open shipping labels", to: d.url },
+    ],
+  };
+}
+
 /** 5.35 */
 export function beforeRoast(d: {
   readonly on: string;

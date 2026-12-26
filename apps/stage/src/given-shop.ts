@@ -1,7 +1,7 @@
 import { readFile } from "node:fs/promises";
 import path from "node:path";
 import { writeBooks, writeCosts, writePastOrders } from "@hereabouts/backend/testing";
-import type { BoxNews, CostKind, Member, ProblemKind, ShopReason } from "@hereabouts/core";
+import type { BoxMeasured, BoxNews, CostKind, Member, ProblemKind, ShopReason } from "@hereabouts/core";
 import { cents, plainDate } from "@hereabouts/core";
 import { roastList, shopifyOrders, squareItems } from "@hereabouts/core/testing";
 import { sql } from "kysely";
@@ -436,6 +436,44 @@ export class GivenShop extends Given {
     };
     if (silently) this.deps.outside.labels.state.set(box.label_ref ?? "", news);
     else await this.deps.webhook("/v1/shop/webhooks/easypost", news);
+    await this.deps.settle();
+    return {};
+  }
+
+  /** The mail weighed and measured the box of an order. `bill`: its bill about it from before gets another sum. */
+  async measured({
+    number,
+    more,
+    grams,
+    size,
+    bill,
+  }: {
+    number: string;
+    more: number;
+    grams?: number;
+    size?: { length: number; width: number; height: number };
+    bill?: string;
+  }) {
+    const box = await this.deps.world.db
+      .selectFrom("shipment as s")
+      .innerJoin("orders as o", "o.id", "s.order_id")
+      .select("s.label_ref")
+      .where("o.number", "=", number)
+      .where("s.label_ref", "is not", null)
+      .orderBy("s.created_at", "desc")
+      .limit(1)
+      .executeTakeFirstOrThrow();
+    const news: BoxMeasured = {
+      kind: "measured",
+      eventId: `${number}:measured:${more}`,
+      billId: bill ?? `bill_${number}`,
+      ref: box.label_ref ?? "",
+      more: cents(more),
+      because: size ? "Dimensions" : "Weight",
+      grams: grams ?? null,
+      size: size ?? null,
+    };
+    await this.deps.webhook("/v1/shop/webhooks/easypost", news);
     await this.deps.settle();
     return {};
   }

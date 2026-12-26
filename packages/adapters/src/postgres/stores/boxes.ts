@@ -23,7 +23,7 @@ const record = (s: Selectable<DB["shipment"]>): BoxRecord => ({
 });
 
 export function boxStore(trx: Scoped): Boxes {
-  const one = async (column: "id" | "tracking_number", value: string) => {
+  const one = async (column: "id" | "tracking_number" | "label_ref", value: string) => {
     const s = await trx
       .selectFrom("shipment")
       .selectAll()
@@ -134,6 +134,43 @@ export function boxStore(trx: Scoped): Boxes {
       }),
 
     byTracking: (trackingNumber) => asSystem(trx, () => one("tracking_number", trackingNumber)),
+    byRef: (ref) => asSystem(trx, () => one("label_ref", ref)),
+
+    corrected: (boxId, shopId, news, at) =>
+      asSystem(trx, async () => {
+        const before = await trx
+          .selectFrom("postage_correction")
+          .select("amount_cents")
+          .where("id", "=", news.billId)
+          .forUpdate()
+          .executeTakeFirst();
+        const found = {
+          amount_cents: news.more,
+          because: news.because,
+          grams: news.grams,
+          length_in: news.size?.length ?? null,
+          width_in: news.size?.width ?? null,
+          height_in: news.size?.height ?? null,
+        };
+        await trx
+          .insertInto("postage_correction")
+          .values({ id: news.billId, shipment_id: boxId, roastery_id: shopId, created_at: at, ...found })
+          .onConflict((c) => c.column("id").doUpdateSet(found))
+          .execute();
+        return before?.amount_cents ?? 0;
+      }),
+
+    correctedSince: (shopId, since) =>
+      asSystem(trx, async () => {
+        const { n } = await trx
+          .selectFrom("postage_correction")
+          .select((e) => e.fn.count<number>("shipment_id").distinct().as("n"))
+          .where("roastery_id", "=", shopId)
+          .where("amount_cents", ">", 0)
+          .where("created_at", ">", since)
+          .executeTakeFirstOrThrow();
+        return Number(n);
+      }),
 
     hasLabel: (orderId) =>
       asSystem(trx, async () => {

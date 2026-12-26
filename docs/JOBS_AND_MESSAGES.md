@@ -350,6 +350,7 @@ To the roaster, for owners and managers:
 | The receipt once more | 5.2 | Somebody asks for it (2.7, 3.5) | No |
 | Is this address right? | 5.45 | The address check was silent while somebody typed it, and later found a mistake (FLOWS.md, part 6). Ten minutes after it was typed at the earliest, and once paid | No, it asks something |
 | Your payout is late, and that is on us | 5.34 | Friday, 5:00 pm at the shop, and the money of the week has not left: we have stopped all payouts, or Stripe is silent (FLOWS.md, part 6). Once **(proposed)** | No |
+| USPS measured your boxes | 5.15 | The third label within 30 days that cost more than it said, because the box was heavier or bigger. We carry the difference. Once in a month at most **(proposed)** | No |
 | Your labels are there now | 5.79 | Labels did not work when somebody pressed “Print”, and came more than 5 minutes later (FLOWS.md, part 6). One letter for one press | No |
 | Our answer to a question | 5.41 | We write back (10.21) | No |
 | A copy of your data is ready | 5.30 | Within an hour. The link works for 7 days | No |
@@ -485,6 +486,7 @@ To the roaster, for owners and managers:
 | --- | --- |
 | `not_ready` | The promised hour is over: wait, or the money back |
 | `payout_late` | The money of the week has not left by Friday evening |
+| `boxes_measured` | To the shop: its boxes are often heavier or bigger than their labels say |
 | `labels_ready` | To the shop: the labels that did not come are there now |
 | `not_paid` | The bank said no after they had left the page. Nothing was charged |
 | `address_question` | Is this address right? To whoever typed it: the customer, or the friend who gets a gift |
@@ -587,7 +589,7 @@ The lawyer reads this table together with the privacy policy (11.10). Every line
 
 | What | Kept | Then |
 | --- | --- | --- |
-| Orders, refunds, payouts, ledger | 7 years. The accountant confirms the number | Name and address are taken out, amounts stay |
+| Orders, refunds, payouts, ledger | 7 years. The accountant confirms the number | Name and address are taken out, and the link to the picture of the label. Amounts stay |
 | That we asked, and what came back (`order_choice`, `details_check`, `roastery_agreement`) | As long as the order. For a shop: while it sells, and 3 years more. It is our proof | Deleted |
 | Who said “Stop” (`email_off`) | For good. Not the address, only a fingerprint of it | Stays |
 | Whom we have stopped (`account_stop`, 10.20) | Until we let them order again. When they delete their account, only a fingerprint of the address | Deleted with the account, if it was over before |

@@ -4,7 +4,7 @@ import type { BoxMeans } from "../orders/box-news";
 import type { ChoiceKind, ChoiceOption } from "../orders/choices";
 import type { OrderEventKind, OrderNow, OrderStatus } from "../orders/transitions";
 import type { CardSeen } from "../ports/payment-gateway";
-import type { Address, BoxNews, LabelBought } from "../ports/shipping-labels";
+import type { Address, BoxMeasured, BoxNews, LabelBought } from "../ports/shipping-labels";
 import type { CardRate } from "../pricing/card-fee";
 import type { DiscountRule } from "../pricing/first-order";
 import type { BoxSize, OwnBox } from "../pricing/parcel";
@@ -734,6 +734,12 @@ export interface Boxes {
   /** A box that is bought, on its way, or coming back. */
   openOf(orderId: string): Promise<BoxRecord | null>;
   byTracking(trackingNumber: string): Promise<BoxRecord | null>;
+  /** By the number of the label service. */
+  byRef(ref: string): Promise<BoxRecord | null>;
+  /** Writes down what the mail measured. Returns what the same bill said before: nothing, if it is new. */
+  corrected(boxId: string, shopId: string, news: BoxMeasured, at: Date): Promise<number>;
+  /** How many labels of this shop cost more than they said, since then. */
+  correctedSince(shopId: string, since: Date): Promise<number>;
   /** The newest one, whatever became of it. */
   last(orderId: string): Promise<BoxRecord | null>;
   /** We ask the mail for the money. Twice for one box is once. */

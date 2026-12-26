@@ -1,6 +1,7 @@
 import { everyLinkLeads, openLink } from "../src/letters";
 import { workAsUs } from "../src/ours";
-import { DOOR, open, PINK, press, title, workAs } from "../src/shop";
+import { DOOR, GUJI, open, PINK, press, title, workAs } from "../src/shop";
+import { addToBag, fillCard, payButton, GUJI as THE_GUJI } from "../src/shopping";
 import { DANA, expect, type Given, type Page, type SentMail, test } from "../src/test";
 
 // Emails that somebody gets once in a year, or never. Each is brought about here, and everything in it leads somewhere
@@ -68,6 +69,91 @@ test("a roaster is back, and a new one opens nearby", async ({ page, given, stan
   expect((await got(page, given, "lea@example.com", "roaster_is_back")).subject).toContain("Blue Door");
   const near = await got(page, given, DANA, "roaster_near_you");
   expect(near.subject).toBe("New near you: North Branch Roasting");
+});
+
+test("nobody could look at an address when it was typed: the question comes by email", async ({
+  page,
+  given,
+  stand,
+}) => {
+  await given.signedIn(page.context(), stand.url, { email: DANA, name: "Dana Kim" });
+  await given.ask("silent", { who: "labels", on: true });
+  await given.order({
+    lines: [{ coffee: GUJI }],
+    ship: ["blue-door"],
+    address: { street: "2718 W Palmer St", overruled: false },
+  });
+  await given.ask("silent", { who: "labels", on: false });
+  await given.clock({ minutes: 11 });
+  const mail = await got(page, given, DANA, "address_question");
+  expect(mail.text).toContain("Is the apartment missing?");
+  await openLink(page, mail, "Look at the address");
+  await page.getByLabel("Street address").fill("2718 W Palmer St, Apt 2");
+  await press(page, "Save");
+  await expect(page.getByText("2718 W Palmer St, Apt 2")).toBeVisible();
+});
+
+test("somebody presses “Pay”, closes the page, and then their bank says no", async ({ page, given }) => {
+  await addToBag(page, THE_GUJI);
+  await page.getByRole("link", { name: "Check out" }).click();
+  await page.getByLabel("Email").fill("lea@example.com");
+  await page.getByLabel("Name for pickup").fill("Lea Novak");
+  await fillCard(page, "4000000000009995");
+  await given.ask("silent", { who: "their_answer", on: true });
+  await payButton(page).click();
+  await expect(page.getByRole("heading", { name: "We are checking your payment" })).toBeVisible();
+  await page.goto("/how-it-works");
+  await given.ask("silent", { who: "their_answer", on: false });
+  await given.clock({ minutes: 3 });
+  await given.clock({ minutes: 11 });
+  const mail = await got(page, given, "lea@example.com", "not_paid");
+  expect(mail.text).toContain("your bank said no to $19.33");
+  await openLink(page, mail, "Back to your bag");
+  await expect(page.getByRole("link", { name: THE_GUJI.name }).first()).toBeVisible();
+  await expect(page.getByRole("link", { name: "Check out" })).toBeVisible();
+});
+
+test("the mail measured three boxes, and they were bigger than their labels say", async ({
+  page,
+  given,
+  stand,
+}) => {
+  const numbers: string[] = [];
+  for (const name of ["lee", "max", "ina"]) {
+    const { number } = await given.order({
+      email: `${name}@example.com`,
+      lines: [{ coffee: GUJI }],
+      ship: ["blue-door"],
+    });
+    numbers.push(number);
+  }
+  for (const number of numbers) await given.until(number, "shipped");
+  await given.clock({ to: "2027-04-22T15:00:00Z" });
+  for (const number of numbers) {
+    const size = { length: 12, width: 10, height: 6 };
+    await given.ask("measured", { number, more: 90, size });
+  }
+  await workAs(page, given, stand.url, "ana");
+  const mail = await got(page, given, ANA, "boxes_measured");
+  expect(mail.text).toContain("Label: 14 oz, 10 × 7 × 3 in. USPS: 12 × 10 × 6 in");
+  await openLink(page, mail, "Open shipping labels");
+  await expect(title(page)).toHaveText("Ship today");
+});
+
+test("the money of a week has not left by Friday evening", async ({ page, given, stand }) => {
+  const { number } = await given.order({ lines: [{ coffee: GUJI }] });
+  await given.until(number, "handed_over");
+  await given.ask("change", {
+    table: "switch",
+    where: { key: "send_payouts" },
+    set: { enabled: false },
+  });
+  await given.clock({ to: "2027-04-30T22:30:00Z" });
+  await workAs(page, given, stand.url, "ana");
+  const mail = await got(page, given, ANA, "payout_late");
+  expect(mail.subject).toBe("Your payout for Apr 19 to 25 is late");
+  await openLink(page, mail, "Look at your payouts");
+  await expect(title(page)).toHaveText("Payouts");
 });
 
 test("two people say that they are the owner, and only the license can settle it", async ({

@@ -13,6 +13,7 @@ import type { Secrets } from "../ports/secrets";
 import type {
   Address,
   AddressAnswer,
+  BoxMeasured,
   BoxNews,
   BoxToSend,
   LabelBought,
@@ -125,7 +126,8 @@ export class FakeLabels implements ShippingLabels {
         trackingNumber: `94001000000000000${String(++this.count).padStart(5, "0")}`,
         price: (await this.price(box)).price,
         expectedOn: null,
-        url: `/test/labels/${ref}`,
+        // Like the real one, it shows whose box it is. So a test finds out who still knows it.
+        url: `/test/labels/${ref}#${box.to.recipient}, ${box.to.street}`,
       };
       this.bought.push(label);
     }
@@ -158,9 +160,10 @@ export class FakeLabels implements ShippingLabels {
     return { confirmation };
   }
 
-  async readNews(body: string, { signature }: SignedNews): Promise<BoxNews> {
+  async readNews(body: string, { signature }: SignedNews): Promise<BoxNews | BoxMeasured> {
     if (signature !== "fake") throw new NotSigned("This did not come from the label service");
-    const news = JSON.parse(body) as BoxNews & { at: string; expectedOn: string | null };
+    const news = JSON.parse(body) as BoxMeasured | (BoxNews & { at: string; expectedOn: string | null });
+    if (news.kind === "measured") return news;
     return {
       ...news,
       at: new Date(news.at),

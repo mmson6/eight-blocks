@@ -47,6 +47,7 @@ import {
   makeAskWhoForgot,
   makeAskWhoMaySell,
   makeBoxDamaged,
+  makeBoxMeasured,
   makeBoxNews,
   makeBringGuestOrders,
   makeBusinessRegulars,
@@ -429,6 +430,7 @@ const parts = {
   refundLabel: makeRefundLabel,
   buyLabel: makeBuyLabel,
   boxNews: makeBoxNews,
+  boxMeasured: makeBoxMeasured,
 
   // The day of a shop
   setExtra: makeSetExtra,

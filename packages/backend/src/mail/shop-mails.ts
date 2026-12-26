@@ -5,6 +5,7 @@ import {
   GOALS,
   KEEP_AFTER_HOLD_DAYS,
   localTime,
+  OFTEN_WRONG,
   payoutDay,
   type StoreDifference,
   SYSTEM,
@@ -230,6 +231,49 @@ const labelsReady: WriteMail = async (context, about) => {
   }));
 };
 
+const BOXES_IN_A_LETTER = 5;
+const boxesMeasured: WriteMail = async (context, about) => {
+  const { trx, now } = context;
+  const shop = await trx
+    .selectFrom("roastery")
+    .select(["id", "slug", "timezone"])
+    .where("id", "=", about.shopId ?? "")
+    .executeTakeFirst();
+  if (!shop) return [];
+  const sizeOf = (l: number | null, w: number | null, h: number | null) =>
+    l && w && h ? { length: l, width: w, height: h } : null;
+  const rows = await trx
+    .selectFrom("postage_correction as c")
+    .innerJoin("shipment as s", "s.id", "c.shipment_id")
+    .innerJoin("orders as o", "o.id", "s.order_id")
+    .select(["o.number", "c.amount_cents", "c.grams as found_grams", "s.grams"])
+    .select(["c.length_in as found_length", "c.width_in as found_width", "c.height_in as found_height"])
+    .select(["s.length_in", "s.width_in", "s.height_in"])
+    .where("c.roastery_id", "=", shop.id)
+    .where("c.amount_cents", ">", 0)
+    .where("c.created_at", ">", new Date(now.getTime() - OFTEN_WRONG.days * 86_400_000))
+    .orderBy("c.created_at", "desc")
+    .execute();
+  if (rows.length < OFTEN_WRONG.boxes) return [];
+  const people = await shopPeople(trx, shop.id, null, ["owner", "manager", "staff"]);
+  return people.map((p) => ({
+    to: p.email,
+    key: `boxes_measured:${shop.id}:${about.at}`,
+    timeZone: shop.timezone,
+    mail: mails.boxesMeasured({
+      count: rows.length,
+      boxes: rows.slice(0, BOXES_IN_A_LETTER).map((r) => ({
+        number: r.number,
+        label: w.parcel(r.grams, sizeOf(r.length_in, r.width_in, r.height_in)),
+        found: w.parcel(r.found_grams, sizeOf(r.found_length, r.found_width, r.found_height)),
+      })),
+      cents: rows.reduce((n, r) => n + r.amount_cents, 0),
+      days: OFTEN_WRONG.days,
+      url: shopUrl(context, shop.slug, "/labels"),
+    }),
+  }));
+};
+
 const beforeRoast: WriteMail = async (context, about) => {
   const { trx, now } = context;
   const roast = await trx
@@ -389,6 +433,7 @@ export const shopMails = {
   nobody_came: nobodyCame,
   did_you_roast: didYouRoast,
   labels_ready: labelsReady,
+  boxes_measured: boxesMeasured,
   before_roast: beforeRoast,
   scorecard,
 } satisfies Record<string, WriteMail>;

@@ -43,6 +43,7 @@ export type EntryKind =
   | "postage_back"
   | "label"
   | "label_cancelled"
+  | "label_corrected"
   | "stripe_fee"
   | "payout"
   | "tax_payout"
@@ -187,6 +188,10 @@ export function labelBought(o: {
     roastery_payable: o.restIsOn === "roastery" ? rest : 0,
   });
 }
+
+/** The mail found another weight or size than the label said, and we carry the difference. Below zero: it was less. */
+export const labelCorrected = (more: Cents): Entry =>
+  entry("label_corrected", { our_bank: -more, postage_difference: more });
 
 /** Money leaves for the shop's bank. */
 export const payoutSent = (amount: Cents): Entry =>

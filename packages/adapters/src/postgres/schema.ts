@@ -1386,6 +1386,19 @@ export interface PointsPolicyTable {
   for_a_friend: number;
 }
 
+export interface PostageCorrectionTable {
+  id: string;
+  shipment_id: string;
+  roastery_id: string;
+  amount_cents: number;
+  because: string;
+  grams: number | null;
+  length_in: number | null;
+  width_in: number | null;
+  height_in: number | null;
+  created_at: Date;
+}
+
 export interface PostagePaymentTable {
   id: Generated<string>;
   order_id: string;
@@ -2713,6 +2726,7 @@ export interface DB {
   plan_event: PlanEventTable;
   points_ledger: PointsLedgerTable;
   points_policy: PointsPolicyTable;
+  postage_correction: PostageCorrectionTable;
   postage_payment: PostagePaymentTable;
   postal_area: PostalAreaTable;
   posting: PostingTable;

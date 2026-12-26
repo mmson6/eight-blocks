@@ -244,6 +244,18 @@ export function weight(grams: number): string {
   return pounds >= 0.95 ? `${Number(pounds.toFixed(1))} lb` : `${Math.round(ounces)} oz`;
 }
 
+/** A box as it stands on the page for labels: "14 oz, 10 × 7 × 3 in". What nobody knows is left out. */
+export const parcel = (
+  grams: number | null,
+  size: { readonly length: number; readonly width: number; readonly height: number } | null,
+): string =>
+  [
+    grams === null ? "" : `${Math.ceil(grams / 28.349523125 - 1e-9)} oz`,
+    size ? `${size.length} × ${size.width} × ${size.height} in` : "",
+  ]
+    .filter(Boolean)
+    .join(", ");
+
 const GRAMS_PER_POUND = 453.59237;
 /** "57.50 lb", in a shop that weighs. `digits`: "23.4 lb" of green on the scale. */
 export const pounds = (grams: number, digits = 2): string =>

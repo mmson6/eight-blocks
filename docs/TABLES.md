@@ -209,6 +209,8 @@ Made by `pnpm --filter @hereabouts/adapters schema` from `db/migrations`. Do not
 
 **points_policy**: **id**= uuid, points_per_dollar_spent= int4, points_per_dollar_redeemed= int4, earn_on_zero_fee_orders= bool, earn_on_discounted_orders= bool, expiry_months= int4, effective_from= timestamptz, decided_by? text, decided_at= timestamptz, for_a_friend int4
 
+**postage_correction**: **id** text, shipment_id →shipment, roastery_id →roastery, amount_cents int4, because text, grams? int4, length_in? numeric, width_in? numeric, height_in? numeric, created_at timestamptz
+
 **postage_payment**: **id**= uuid, order_id →orders, because changed/ship_instead/send_again, ship_to jsonb, amount_cents int4, stripe_payment_intent_id? text, status= open/paid/failed, created_at= timestamptz, paid_at? timestamptz
 
 **postal_area**: **country**= bpchar, **postal_code** text, city text, region text, lat float8, lng float8, neighborhood_id? →neighborhood

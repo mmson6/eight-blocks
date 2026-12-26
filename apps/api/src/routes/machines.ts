@@ -60,7 +60,8 @@ export function machineRoutes(open: Open, app: App) {
         signature: header("x-hmac-signature"),
         newer: newer ? { signature: newer, at: header("x-timestamp"), path: header("x-path") } : null,
       });
-      if (news) await app.boxNews(news);
+      if (news?.kind === "measured") await app.boxMeasured(news);
+      else if (news) await app.boxNews(news);
     } catch (error) {
       if (error instanceof NotSigned) throw new Refused("not_yours", { why: "signature" });
       throw error;

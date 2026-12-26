@@ -216,6 +216,7 @@ export {
   readGiftWord,
 } from "./use-cases/orders/gifts";
 export { coffeesIn } from "./use-cases/orders/in-a-set";
+export { makeBoxMeasured, OFTEN_WRONG } from "./use-cases/orders/measured";
 export * from "./use-cases/orders/money-back";
 export * from "./use-cases/orders/more";
 export * from "./use-cases/orders/moving";

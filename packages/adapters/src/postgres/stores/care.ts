@@ -346,6 +346,7 @@ export function tidyStore(trx: Scoped): Tidying {
         sql`update postage_payment set ship_to = ${blank} where ship_to ->> 'street' <> '' and order_id in ${over}`,
         sql`update order_choice set options = options #- '{offers,shipTo}'
             where options #> '{offers,shipTo}' is not null and order_id in ${over}`,
+        sql`update shipment set label_url = null where label_url is not null and order_id in ${over}`,
       );
     },
     quiet_businesses: (before) =>

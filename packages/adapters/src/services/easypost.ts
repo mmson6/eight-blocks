@@ -2,8 +2,10 @@ import { createHmac, timingSafeEqual } from "node:crypto";
 import {
   type Address,
   type AddressAnswer,
+  type BoxMeasured,
   type BoxNews,
   type BoxToSend,
+  boxSize,
   cents,
   HelperSilent,
   type LabelBought,
@@ -73,6 +75,23 @@ interface Batch {
   readonly state: string;
 }
 type Method = "GET" | "POST";
+
+/** A box that cost more than its label said, or less. Their guide shows one, with every amount as text in dollars. */
+interface ShipmentInvoice {
+  readonly id: string;
+  readonly shipment_id: string;
+  readonly initially_paid_amount: string;
+  readonly total_cost: string;
+  readonly adjustment_reason?: string | null;
+  readonly captured_details?: {
+    readonly parcel?: {
+      readonly weight?: number | null;
+      readonly length?: number | null;
+      readonly width?: number | null;
+      readonly height?: number | null;
+    } | null;
+  } | null;
+}
 
 /** EasyPost said no, and this is its word for it. */
 class Declined extends Error {
@@ -242,9 +261,15 @@ export function makeEasyPostLabels({ key, webhook }: EasyPostSettings): Shipping
 
     async readNews(body, signed) {
       if (!isTheirs(body, signed, webhook)) throw new NotSigned("This did not come from EasyPost");
-      const event = JSON.parse(body) as { id: string; description: string; result?: Tracker };
-      if (!event.description.startsWith("tracker.") || !event.result) return null;
-      return newsOf(event.id, event.result);
+      const { id, description, result } = JSON.parse(body) as {
+        id: string;
+        description: string;
+        result?: unknown;
+      };
+      if (!result) return null;
+      if (description.startsWith("tracker.")) return newsOf(id, result as Tracker);
+      if (description.startsWith("shipment.invoice.")) return measuredIn(id, result as ShipmentInvoice);
+      return null;
     },
   };
 }
@@ -318,6 +343,21 @@ function newsOf(eventId: string, t: Tracker): BoxNews {
     kind: KINDS[t.status] ?? "other",
     note: scan?.message ?? null,
     postalCode: scan?.tracking_location?.zip ?? null,
+  };
+}
+
+/** https://support.easypost.com/hc/en-us/articles/360044651451-Shipment-Invoices-Adjustments-to-your-original-label-costs */
+function measuredIn(eventId: string, bill: ShipmentInvoice): BoxMeasured {
+  const { weight, length, width, height } = bill.captured_details?.parcel ?? {};
+  return {
+    kind: "measured",
+    eventId,
+    billId: bill.id,
+    ref: bill.shipment_id,
+    more: cents(money(bill.total_cost) - money(bill.initially_paid_amount)),
+    because: bill.adjustment_reason ?? "",
+    grams: weight ? Math.round(weight * GRAMS_PER_OUNCE) : null,
+    size: length && width && height ? boxSize([length, width, height]) : null,
   };
 }
 

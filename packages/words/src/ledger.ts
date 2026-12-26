@@ -33,6 +33,7 @@ export const ENTRIES: Readonly<Record<string, string>> = {
   postage_back: "Postage given back",
   label: "Label bought",
   label_cancelled: "Label given back",
+  label_corrected: "USPS measured a box",
   stripe_fee: "Stripe’s fees of the day",
   payout: "Payout",
   tax_payout: "Sales tax to the shop",

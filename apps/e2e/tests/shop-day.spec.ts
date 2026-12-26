@@ -1,3 +1,4 @@
+import { everyLinkLeads, openLink } from "../src/letters";
 import { countPrints, DOOR, GUJI, open, press, RWANDA, TEAM, title, workAs } from "../src/shop";
 import { DANA, expect, test } from "../src/test";
 
@@ -221,6 +222,28 @@ test("labels for the boxes, and the mail collects them", { tag: "@s66" }, async 
   await expect(page.getByText("$5.50, yours")).toHaveCount(0);
   await expect(page.getByText("On the outside, as you typed it the last time.")).toBeVisible();
   await expect(page.getByLabel("Height of a box up to 1 lb, in inches")).toHaveValue("3.5");
+});
+
+test("labels do not come: the page says so, and a letter says when they are there", { tag: "@s66" }, async ({
+  page,
+  given,
+  stand,
+}) => {
+  const { number } = await given.order(lee);
+  await given.until(number, "roasted");
+  await workAs(page, given, stand.url, "jamie", "/labels");
+  await given.ask("silent", { who: "labels", on: true });
+  await press(page, "Print 1 label");
+  await expect(title(page)).toHaveText("1 label printed");
+  await expect(page.getByText("Labels do not work right now")).toBeVisible({ timeout: 30_000 });
+  await given.ask("silent", { who: "labels", on: false });
+  await given.clock({ minutes: 6 });
+  await given.clock({ minutes: 2 });
+  const mail = await given.mail("jamie@bluedoorroasters.example", "labels_ready");
+  await everyLinkLeads(page, mail);
+  await openLink(page, mail, "Print it");
+  await expect(page.getByText(/^Printed \d/)).toBeVisible();
+  await expect(page.getByRole("button", { name: "Print again, Lee P." })).toBeEnabled();
 });
 
 test("a box comes back, and the bags in it are damaged", { tag: "@s66" }, async ({

@@ -189,6 +189,49 @@ describe.skipIf(!adminUrl)("a box", () => {
     });
   });
 
+  describe("that the mail has measured", () => {
+    const shipped = () => order("shipped");
+    const books = async (number: string) => {
+      const { our_bank, postage_difference = 0 } = await stage.books(number);
+      return { our_bank, postage_difference };
+    };
+    const letters = async () =>
+      (await stage.given.mails({ to: "ana@bluedoorroasters.example" })).filter(
+        (m) => m.template === "boxes_measured",
+      );
+
+    it("costs us the difference, once, and a complaint that was right gives it back", async () => {
+      const { number } = await shipped();
+      const before = await stage.books(number);
+      await stage.given.measured({ number, more: 160, grams: 600 });
+      await stage.given.measured({ number, more: 160, grams: 600 });
+      expect(await books(number)).toEqual({
+        our_bank: (before.our_bank ?? 0) - 160,
+        postage_difference: (before.postage_difference ?? 0) + 160,
+      });
+      // What the shop gets does not change.
+      expect((await stage.books(number)).roastery_payable).toBe(before.roastery_payable);
+      await stage.given.measured({ number, more: 0, grams: 600 });
+      expect(await stage.books(number)).toEqual(before);
+      expect(await letters()).toEqual([]);
+    });
+
+    it("the third time in a month the shop hears of it, and not again in that month", async () => {
+      const orders = [await shipped(), await shipped(), await shipped(), await shipped()];
+      const size = { length: 12, width: 10, height: 6 };
+      await stage.given.clock({ to: "2027-04-22T15:00:00Z" });
+      for (const [n, { number }] of orders.entries()) {
+        await stage.given.measured(n === 0 ? { number, more: 160, grams: 600 } : { number, more: 90, size });
+        expect(await letters()).toHaveLength(n < 2 ? 0 : 1);
+      }
+      const [letter] = await letters();
+      expect(letter?.subject).toBe("USPS measured 3 boxes of yours");
+      expect(letter?.text).toContain("Label: 14 oz, 10 × 7 × 3 in. USPS: 22 oz");
+      expect(letter?.text).toContain("USPS: 12 × 10 × 6 in");
+      expect(letter?.text).toContain("USPS took $3.40 more for them in the last 30 days, and we paid it.");
+    });
+  });
+
   describe("on its way", () => {
     it("is late when its day is after the last one we promised, and we say each new day once", async () => {
       const { number, email, browser } = await order("shipped");

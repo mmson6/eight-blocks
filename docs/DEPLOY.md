@@ -140,7 +140,7 @@ Put the records into the domain. At Cloudflare with the **grey** cloud (“DNS o
 | Stripe, “your account” | `/v1/shop/webhooks/stripe` | `payment_intent.succeeded`, `.payment_failed`, `.canceled`, `.processing`; `charge.dispute.created`, `.updated`, `.closed`, `.funds_withdrawn`, `.funds_reinstated`; `refund.updated`, `refund.failed` |
 | Stripe, “connected accounts” | the same | `account.updated`, `payout.paid`, `payout.failed` |
 | Stripe, thin events | the same | `v2.core.account…` for the accounts of the shops |
-| EasyPost | `/v1/shop/webhooks/easypost` | Trackers and refunds, with a secret |
+| EasyPost | `/v1/shop/webhooks/easypost` | Trackers, and boxes that USPS weighed (`shipment.invoice`), with a secret |
 | Resend | `/v1/shop/webhooks/mail` | `email.received`, `email.bounced`, `email.suppressed`, `email.complained` |
 | Shopify | `/v1/shop/webhooks/shopify` | The three privacy webhooks of the app |
 

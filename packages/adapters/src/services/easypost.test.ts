@@ -379,6 +379,40 @@ describe("news about a box", () => {
     const body = event({ id: "rfnd_1", tracking_code: "94001", status: "refunded" }, "refund.successful");
     expect(await labels.readNews(body, old(body))).toBeNull();
   });
+  it("tells what a box really weighed, and what that costs more", async () => {
+    // The amounts and weights of the example in their guide.
+    const bill = {
+      id: "ppshp_1",
+      object: "ShipmentInvoice",
+      shipment_id: "shp_1",
+      initially_paid_amount: "4.83000",
+      adjustment_reason: "Weight",
+      adjustment_amount: "1.60000",
+      total_cost: "6.43000",
+      captured_details: { parcel: { length: null, width: null, height: null, weight: 12.48 } },
+    };
+    const read = (o: object, what = "shipment.invoice.created") => {
+      const body = event({ ...bill, ...o }, what);
+      return labels.readNews(body, old(body));
+    };
+    expect(await read({})).toEqual({
+      kind: "measured",
+      eventId: "evt_1",
+      billId: "ppshp_1",
+      ref: "shp_1",
+      more: 160,
+      because: "Weight",
+      grams: 354,
+      size: null,
+    });
+    // After a complaint the same bill costs less, and a lighter box gives something back.
+    expect(await read({ total_cost: "4.83000" }, "shipment.invoice.updated")).toMatchObject({ more: 0 });
+    expect(await read({ total_cost: "4.10000" })).toMatchObject({ more: -73 });
+    const parcel = { length: 4.1, width: 12, height: 9.04, weight: 14 };
+    expect(await read({ captured_details: { parcel } })).toMatchObject({
+      size: { length: 12, width: 9, height: 4.1 },
+    });
+  });
   it("comes from them, signed in the older or in the newer way", async () => {
     vi.useFakeTimers({ now: new Date("2027-04-19T18:41:00Z") });
     const body = event(tracker("delivered"));
