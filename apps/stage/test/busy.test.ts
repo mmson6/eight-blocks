@@ -112,6 +112,14 @@ describe.skipIf(!adminUrl)("a busy month", () => {
       );
     }
 
+    // Our books say the same as the payment company, day by day, and nobody stopped the payouts.
+    expect(await rows(sql`select day, differences from stripe_day where differences <> '[]'::jsonb`)).toEqual(
+      [],
+    );
+    // These would say that something of ours did not work. All others are news.
+    const ours = /^(books_differ|no_news|mistakes?|jobs?|worker|silent|plan_used_up|mail_comes_back)/;
+    expect(alarms.filter((k) => ours.test(k))).toEqual([]);
+
     // Every order is over.
     expect(
       await rows(sql`select o.number, o.status, o.fulfillment, o.is_gift, o.waits_for_address, o.replaces_order_id is not null as new_bag,
@@ -155,14 +163,6 @@ describe.skipIf(!adminUrl)("a busy month", () => {
         group by 1, 2 having sum(p.amount_cents) < 0`),
       "money of a shop that is in no payout",
     ).toEqual([]);
-
-    // Our books say the same as the payment company, day by day, and nobody stopped the payouts.
-    expect(await rows(sql`select day, differences from stripe_day where differences <> '[]'::jsonb`)).toEqual(
-      [],
-    );
-    // These would say that something of ours did not work. All others are news.
-    const ours = /^(books_differ|no_news|mistakes?|jobs?|worker|silent|plan_used_up|mail_comes_back)/;
-    expect(alarms.filter((k) => ours.test(k))).toEqual([]);
 
     // Every page opens, whatever has happened to an order: for whoever bought it, for the shop, and for us.
     for (const p of people) {

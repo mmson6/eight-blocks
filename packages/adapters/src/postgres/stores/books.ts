@@ -22,19 +22,24 @@ export function bookStore(trx: Scoped): Books {
       return row.id;
     }
     if (!roasteryId) throw new Error(`"${code}" belongs to a roastery`);
-    // The first entry of a shop opens its own page in the books.
-    const { rows } = await sql<{ id: string }>`
-      with made as (
-        insert into account (code, name, kind, roastery_id)
-        select a.code, a.name, a.kind, ${roasteryId}::uuid from account a where a.code = ${code} and a.roastery_id is null
-        on conflict do nothing returning id)
-      select id from made
-      union all
-      select id from account where code = ${code} and roastery_id = ${roasteryId}::uuid
-      limit 1`.execute(trx);
-    const id = rows[0]?.id;
-    if (!id) throw new Error(`No account "${code}" for roastery ${roasteryId}`);
-    return id;
+    const find = () =>
+      trx
+        .selectFrom("account")
+        .select("id")
+        .where("code", "=", code)
+        .where("roastery_id", "=", roasteryId)
+        .executeTakeFirst();
+    const there = await find();
+    if (there) return there.id;
+    // The first entry of a shop opens its own page in the books. Its first two customers can pay in the same second, so this looks
+    // again in a query of its own: one query sees only what was there when it began.
+    await sql`
+      insert into account (code, name, kind, roastery_id)
+      select a.code, a.name, a.kind, ${roasteryId}::uuid from account a where a.code = ${code} and a.roastery_id is null
+      on conflict do nothing`.execute(trx);
+    const made = await find();
+    if (!made) throw new Error(`No account "${code}" for roastery ${roasteryId}`);
+    return made.id;
   }
 
   return {
