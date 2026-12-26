@@ -109,9 +109,7 @@ export function ourFeeStore(trx: Scoped): OurFees {
                          where n.roastery_id = r.id and n.withdrawn_at is null) as leaves
           from roastery r
           left join lateral (
-            select p.family from roastery_agreement x join fee_plan p on p.id = x.fee_plan_id
-            where x.roastery_id = r.id and x.signed_at > coalesce(r.left_at, '-infinity')
-            order by x.signed_at desc limit 1) g on true
+            select p.family from signature_that_counts(r.id) x join fee_plan p on p.id = x.fee_plan_id) g on true
           where r.status in ('active', 'paused') or (r.status = 'onboarding' and g.family is not null)
           order by r.created_at`.execute(trx);
         return rows.map((r) => ({
@@ -170,8 +168,7 @@ export function ourFeeStore(trx: Scoped): OurFees {
         const { rows } = await sql<{ id: string }>`
           select r.id from roastery r
           where r.status in ('active', 'paused', 'onboarding')
-            and exists (select 1 from roastery_agreement g
-                        where g.roastery_id = r.id and g.signed_at > coalesce(r.left_at, '-infinity'))
+            and exists (select 1 from signature_that_counts(r.id))
           order by r.created_at`.execute(trx);
         return rows.map((r) => r.id);
       }),

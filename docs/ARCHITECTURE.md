@@ -164,7 +164,7 @@ the numbers (closed to hb_system)
   the review         weekly_review ──< review_step, month_note
 ```
 
-### Added while building (migrations 0009 to 0054)
+### Added while building (migrations 0009 to 0055)
 
 | Migration | What it brought |
 | --- | --- |
@@ -196,6 +196,7 @@ the numbers (closed to hb_system)
 | 0052 a day without its roast | `roast.off_because`: why a planned roast does not happen. The plan of a shop fills a day again that was only closed for a while, and never one that the shop called off or moved |
 | 0053 whose a conversation is | A conversation about an order belongs to whoever has the order (`checkout_propagate_user_id`): from a guest to an account, from a mistyped address to the right one, from one account to another, and it stays when a stranger takes their address away |
 | 0054 nobody who is gone | A row about a person points at their account (`…_person`). The database refuses one for an account that is gone, and an account does not go while there is one. So nothing that another window wrote in the same moment is left behind |
+| 0055 signed again | Whoever buys a roastery, or comes back with one, signs the same version of the agreement once more. `signature_that_counts`: the one of the present owner |
 
 **What was promised on the day of the order stays.** `orders.city_rules` keeps how long a bag is held, when a box is late, until when a problem can be reported and how long a shop has to answer. If the city changes a number, the next order has it.
 

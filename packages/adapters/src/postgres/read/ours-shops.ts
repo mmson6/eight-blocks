@@ -117,9 +117,8 @@ export function makeOursShopPages({ database, clock, secrets }: OursPageDeps) {
               where a.roastery_id = r.id and a.starts_at <= ${at} and (a.ends_at is null or a.ends_at > ${at})
               order by a.starts_at desc limit 1) f on true
             left join lateral (
-              select p.code, p.name from roastery_agreement x join fee_plan p on p.id = x.fee_plan_id
-              where x.roastery_id = r.id and x.signed_at > coalesce(r.left_at, '-infinity')
-              order by x.signed_at desc limit 1) g on true
+              select p.code, p.name from signature_that_counts(r.id) x
+              join fee_plan p on p.id = x.fee_plan_id) g on true
             cross join (select code, name from fee_plan where family = 'standard' and starts_at is null) s
             order by array_position(array['waiting', 'held'], ${STATE}) nulls last, lower(r.name), r.slug`,
         );

@@ -73,13 +73,7 @@ export function setupStore(trx: Scoped, who: Who, now: () => Date): Setups {
           months: number | null;
         }>`
           select g.version, g.signed_at, p.code, g.fee_plan_months as months
-          from roastery_agreement g join fee_plan p on p.id = g.fee_plan_id
-          where g.roastery_id = ${shopId}::uuid
-            and g.signed_at > coalesce((select max(t.accepted_at) from ownership_transfer t
-                                        where t.roastery_id = ${shopId}::uuid), '-infinity')
-            -- Whoever left and came back signs again.
-            and g.signed_at > coalesce((select left_at from roastery where id = ${shopId}::uuid), '-infinity')
-          order by g.signed_at desc limit 1`.execute(trx);
+          from signature_that_counts(${shopId}::uuid) g join fee_plan p on p.id = g.fee_plan_id`.execute(trx);
         const { rows: plan } = await sql<{ code: string }>`
           select p.code from roastery_fee_assignment a
           join fee_plan p on p.id = a.fee_plan_id join roastery r on r.id = a.roastery_id

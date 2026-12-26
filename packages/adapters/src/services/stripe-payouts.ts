@@ -52,7 +52,7 @@ export function makeStripePayouts(settings: Pick<StripeSettings, "secret">): Pay
             defaults: {
               responsibilities: { fees_collector: "application", losses_collector: "application" },
             },
-            metadata: { roasteryId: shop.key },
+            metadata: { roasteryId: shop.shopId },
           },
           { idempotencyKey: `account:${shop.key}` },
         ),

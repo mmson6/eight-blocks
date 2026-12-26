@@ -74,9 +74,7 @@ export function makeOursRulePages({ database, clock, secrets }: OursPageDeps) {
           .execute();
         const { rows: signed } = await sql<{ slug: string; name: string; version: string }>`
           select r.slug, r.name, g.version from roastery r
-          join lateral (select x.version from roastery_agreement x
-                        where x.roastery_id = r.id and x.signed_at > coalesce(r.left_at, '-infinity')
-                        order by x.signed_at desc limit 1) g on true
+          join lateral signature_that_counts(r.id) g on true
           where r.status in ('active', 'paused', 'onboarding') order by lower(r.name)`.execute(trx);
         const newest = agreements[0];
         const { rows: names } = await sql<{ slug: string; name: string }>`

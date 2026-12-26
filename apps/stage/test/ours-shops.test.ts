@@ -7,6 +7,7 @@ import {
   type EndpointSpec,
   endWithShop,
   findRoastery,
+  getAgreement,
   getLeaving,
   getOurShop,
   getRoaster,
@@ -19,6 +20,7 @@ import {
   releaseShop,
   setBalance,
   setShopPlan,
+  signAgreement,
   startClaim,
   takeNoticeBack,
 } from "@hereabouts/contracts";
@@ -315,6 +317,14 @@ describe.skipIf(!adminUrl)("our own pages, the shops", () => {
     const back = await one(later, "blue-door");
     expect(back).toMatchObject({ status: "page_only", agreement: null, plan: null, notice: null });
     expect((await ana.call(getWork, door)).status).toBe("page_only");
+    // It is the version that she had signed the first time.
+    const a = await ana.call(getAgreement, door);
+    expect(a.signed).toBeNull();
+    await ana.call(signAgreement, {
+      ...door,
+      body: { version: a.version, plan: a.offer.plan, name: "Ana Reyes", title: "Owner", agrees: true },
+    });
+    expect((await ana.call(getAgreement, door)).signed).toMatchObject({ version: a.version });
   });
 
   it("takes a page back that somebody should not have, and the right owner claims it", async () => {

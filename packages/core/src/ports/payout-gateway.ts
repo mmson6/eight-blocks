@@ -12,6 +12,7 @@ export interface PayoutGateway {
   /** Opens an account. The same `key` again gives the same account. */
   open(shop: {
     readonly key: string;
+    readonly shopId: string;
     readonly name: string;
     readonly email: string;
     readonly country: string;

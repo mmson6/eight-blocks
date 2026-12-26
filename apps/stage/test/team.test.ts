@@ -15,14 +15,17 @@ import {
   getPayouts,
   getTeam,
   getToday,
+  getWork,
   handOverRoastery,
   invitePerson,
   invitePersonAgain,
   lookAtInvite,
+  openBankForm,
   pathOf,
   removePerson,
   sendClaimPaper,
   setAlerts,
+  signAgreement,
   startClaim,
 } from "@hereabouts/contracts";
 import { afterEach, beforeEach, describe, expect, it } from "vitest";
@@ -250,6 +253,23 @@ describe.skipIf(!adminUrl)("the team of a shop", () => {
     expect(await newOwner.call(getBank, { params })).toMatchObject({ ready: false, last4: null });
     expect(await stage.mailsTo(lee)).toContain("handed_over_roastery");
     expect(await stage.mailsTo(ANA)).toContain("handed_over_roastery");
+
+    // The same version that Ana had signed, and a press too many. Then a bank of her own.
+    const a = await newOwner.call(getAgreement, { params });
+    const body = {
+      version: a.version,
+      plan: a.offer.plan,
+      name: "Lee Park",
+      title: "Owner",
+      agrees: true as const,
+    };
+    for (let n = 0; n < 2; n++) await newOwner.call(signAgreement, { params, body });
+    expect((await newOwner.call(getAgreement, { params })).signed).toMatchObject({ name: "Lee Park" });
+    expect(await newOwner.call(getWork, { params })).toMatchObject({ takesOrders: true, heldBecause: null });
+    const { secret } = await newOwner.call(openBankForm, { params });
+    expect(secret).not.toContain("acct_blue-door");
+    await stage.given.shopBank({ shop, last4: "9911" });
+    expect(await newOwner.call(getBank, { params })).toMatchObject({ ready: true, last4: "9911" });
   });
 
   it("a hand-over can be taken back until the other one has said yes", async () => {

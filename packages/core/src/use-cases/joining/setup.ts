@@ -275,14 +275,16 @@ export async function signIn(tx: Tx, m: Member, o: SignedWith, at: Date): Promis
     // Somebody else was the tenth partner a minute ago, or a new version came. They read it again.
     throw new Refused("changed_meanwhile");
   }
-  await tx.setups.sign(m.shopId, {
-    version: o.version,
-    by: m.userId,
-    name: o.name.trim(),
-    title: o.title.trim(),
-    offer,
-    at,
-  });
+  // Pressed twice: the first one counts.
+  if (s.agreement?.version !== o.version)
+    await tx.setups.sign(m.shopId, {
+      version: o.version,
+      by: m.userId,
+      name: o.name.trim(),
+      title: o.title.trim(),
+      offer,
+      at,
+    });
   if (s.status === "page_only") await tx.setups.begin(m.shopId);
   if (s.heldBecause === "agreement_missing") await tx.setups.hold(m.shopId, null);
 }
@@ -303,8 +305,10 @@ export const makeOpenBankForm =
     }));
     let { accountId } = shop.bank;
     if (!accountId) {
+      // Whoever buys the roastery gets an account of their own, also in the week in which the one before opened theirs.
       const opened = await payouts.open({
-        key: shop.id,
+        key: `${shop.id}:${m.userId}`,
+        shopId: shop.id,
         name: shop.legalName ?? shop.name,
         email,
         country: shop.market.country,
