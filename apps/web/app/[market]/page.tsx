@@ -17,6 +17,7 @@ import { notFound, redirect } from "next/navigation";
 import { cache } from "react";
 import { BagBar } from "../../src/bag/bag-bar";
 import { BagButton } from "../../src/bag/bag-button";
+import { LogoPicture } from "../../src/frames/logo";
 import { paths } from "../../src/paths";
 import { ask, askForPage } from "../../src/server/api";
 import { visitor } from "../../src/server/visitor";
@@ -105,7 +106,7 @@ export default async function ShortAddress({ params, searchParams }: Props) {
           </Split>
         </Panel>
         <Muted size={14} align="center" as="p" className="powered">
-          Orders by <img src="/hereabouts-logo-horizontal.svg" alt="Hereabouts" height={18} width={98} />
+          Orders by <LogoPicture height={18} />
         </Muted>
         <Muted size={14} align="center" as="p">
           Sold by {[r.seller.legalName ?? r.name, r.seller.address].filter(Boolean).join(", ")}.{" "}

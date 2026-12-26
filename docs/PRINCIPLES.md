@@ -155,7 +155,8 @@ We also measure how many lines of our code the browser tests reach by themselves
 4. **The clock can be set.** “Nobody pressed All roasted by 6:00 pm” is tested in seconds.
 5. **Signing in once.** The session comes from [a helper of Better Auth](https://better-auth.com/docs/plugins/test-utils) that stays out of production. The situations about signing in use the real one.
 6. **Every page a test opens** is also checked with axe and for anything that runs off a 390-pixel screen. Axe finds [about 57%](https://www.deque.com/blog/deque-stakes-claim-as-undisputed-leader-in-automated-accessibility-testing-coverage-with-new-report/) of accessibility problems by its maker's own count, so somebody also goes through with the keyboard and a screen reader before opening.
-7. **When a test fails in CI,** it leaves a recording of every step.
+7. **Nothing is missing on it.** Every link on such a page leads to a page, every picture, font and script is there, and the browser has nothing to complain about. In an email the same, asked for by somebody without our cookies, the way a mail program looks at links before anybody has pressed one. The day this check came it found a dead link on the page of a stopped roast, and that no email had a logo.
+8. **When a test fails in CI,** it leaves a recording of every step.
 
 **How so many stay fast and steady**
 

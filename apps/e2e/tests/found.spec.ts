@@ -131,6 +131,11 @@ test("the list for search engines holds what is on sale, and nothing else", asyn
   expect(has(before, "/chicago/roasters/halsted-street-coffee")).toBe(true);
   expect(has(before, "/chicago/near/logan-square")).toBe(true);
   expect(before.some((l) => /admin|orders|roaster\/|bag/.test(l))).toBe(false);
+  // Each of them is a page that wants to be found.
+  for (const address of before.map((l) => l.replace("<loc>", ""))) {
+    const answer = await page.request.get(address);
+    expect([answer.status(), answer.headers()["x-robots-tag"]], address).toEqual([200, undefined]);
+  }
   await given.ask("change", {
     table: "product",
     where: { slug: "ethiopia-guji-hambela" },
@@ -142,4 +147,19 @@ test("the list for search engines holds what is on sale, and nothing else", asyn
   const robots = await (await page.request.get("/robots.txt")).text();
   expect(robots).toContain("/sitemap.xml");
   expect(robots).toContain("Disallow: /v1/");
+});
+
+test("a browser, a phone and an email find our mark", async ({ page }) => {
+  await page.goto("/");
+  const named = await page
+    .locator('link[rel="icon"], link[rel="apple-touch-icon"]')
+    .evaluateAll((all) => all.map((l) => (l as HTMLLinkElement).href));
+  expect(named).toHaveLength(3);
+  for (const address of [...named, "/email-logo.png"]) {
+    const answer = await page.request.get(address);
+    expect([answer.status(), answer.headers()["content-type"]?.split("+")[0]], address).toEqual([
+      200,
+      address.includes(".svg") ? "image/svg" : "image/png",
+    ]);
+  }
 });

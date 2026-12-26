@@ -5,3 +5,5 @@ They never go to production: real shops bring their own photos. The pictures in 
 same way and stand on the website until there are real ones from the first visits.
 
 `receipt.jpg` is drawn, not photographed: the invoice of a company that does not exist, for the page “Check what we read”.
+
+`license.jpg` is drawn, too, and says on itself that it is a sample. No city has given it out.

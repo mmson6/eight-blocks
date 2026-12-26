@@ -3,6 +3,7 @@
 import { listingSeen } from "@hereabouts/contracts";
 import { type ReactNode, useEffect, useRef } from "react";
 import { askApi } from "../browser/api";
+import { sentByUs } from "./sent-by-us";
 
 type Kind = "view" | "outbound_click" | "directions_click" | "nearby_roastery_click";
 const tell = (slug: string, kind: Kind, from?: string) =>
@@ -33,7 +34,7 @@ export const OutLink = ({
 }) => (
   <a
     className="link"
-    href={to}
+    href={sentByUs(to)}
     rel="noopener"
     style={{ fontSize: 16 }}
     onClick={() => void tell(slug, "outbound_click")}

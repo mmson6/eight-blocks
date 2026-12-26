@@ -3,6 +3,7 @@ import { Muted, P, Stack, ToolTitle, Wrap } from "@hereabouts/ui";
 import Link from "next/link";
 import type { ReactNode } from "react";
 import { paths } from "../paths";
+import { LogoPicture } from "./logo";
 import { OursBand } from "./ours-band";
 import { ShopPage } from "./shop";
 
@@ -45,7 +46,7 @@ export function SetupPage({
               className="head__logo"
               aria-label="Hereabouts, all steps"
             >
-              <img src="/hereabouts-logo-horizontal.svg" alt="" width={141} height={26} />
+              <LogoPicture alt="" />
             </Link>
             <Muted>{work.name}</Muted>
           </div>

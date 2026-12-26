@@ -1,7 +1,7 @@
 import "server-only";
-import { readFile } from "node:fs/promises";
-import { join } from "node:path";
 import { ImageResponse } from "next/og";
+import { logoWidth } from "../frames/logo";
+import { asset, drawing, shown } from "../server/our-files";
 import { SITE } from "../server/public-site";
 
 // The picture of a link that somebody sends to a friend (App 9.17, ARCHITECTURE.md, "Being found"). 1200 by 630: the bag, the
@@ -12,17 +12,12 @@ const INK = "#1E2226";
 const MUTED = "#5E656C";
 const BLUE = "#2F6FB5";
 
-// Each names its folder. With the folder left open, all our source would travel to the server, too.
-const asset = (name: string) => readFile(join(process.cwd(), "assets", name));
-const shown = (name: string) => readFile(join(process.cwd(), "public", name));
 let parts: Promise<readonly [regular: Buffer, bold: Buffer, logo: string]> | null = null;
 const ours = () => {
   parts ??= Promise.all([
     asset("InstrumentSans-Regular.woff"),
     asset("InstrumentSans-SemiBold.woff"),
-    shown("hereabouts-logo-horizontal.svg").then(
-      (svg) => `data:image/svg+xml;base64,${svg.toString("base64")}`,
-    ),
+    drawing("hereabouts-logo-horizontal.svg"),
   ]);
   return parts;
 };
@@ -65,7 +60,7 @@ export async function sharedPicture(p: SharedPicture): Promise<Response> {
           padding: "56px 60px",
         }}
       >
-        <img src={logo} alt="" width={216} height={40} />
+        <img src={logo} alt="" width={logoWidth(40)} height={40} />
         <div style={{ display: "flex", flexDirection: "column" }}>
           <div
             style={{ fontSize: long ? 54 : 66, lineHeight: 1.08, letterSpacing: "-0.02em", fontWeight: 600 }}

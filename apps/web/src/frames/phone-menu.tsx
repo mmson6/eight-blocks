@@ -10,6 +10,7 @@ import { SignOut } from "../account/sign-out";
 import { paths } from "../paths";
 import type { PlaceChoice } from "../place/cookie";
 import { PlaceSheet } from "../place/place-sheet";
+import { LogoPicture } from "./logo";
 
 interface Props {
   readonly me: Me | null;
@@ -44,7 +45,7 @@ export function PhoneMenu({ me, market, place }: Props) {
       <dialog ref={ref} className="menu" aria-label="Menu">
         <div className="head" style={{ paddingRight: 12 }}>
           <Link href="/" className="head__logo" onClick={() => ref.current?.close()}>
-            <img src="/hereabouts-logo-horizontal.svg" alt="Hereabouts" width={130} height={24} />
+            <LogoPicture height={24} />
           </Link>
           <IconButton icon="x" label="Close menu" onClick={() => ref.current?.close()} />
         </div>

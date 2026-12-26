@@ -28,6 +28,7 @@ export const PRIVATE = [
 export const PUBLIC = [
   "business",
   "cities",
+  "email-logo.png",
   "for-roasteries",
   "help",
   "how-it-works",

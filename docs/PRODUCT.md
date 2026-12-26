@@ -235,7 +235,7 @@ Every situation and its pages are in `FLOWS.md`, every message and timed job in 
 - No rankings and no "best" claims. A listing is removed the same day if the roastery asks.
 - "Tell me when I can buy here" collects an email per listing. Those people are emailed when the roastery joins.
 - A roastery can claim its listing, edit it, and then turn on ordering from the same screen. See “Claiming a page”.
-- Clicking a non-joined roastery anywhere on Hereabouts opens its listing page on Hereabouts, never its site directly. The listing page keeps one link to the roastery's own site. Above that link sits "Order today from roasters nearby", showing joined roasteries.
+- Clicking a non-joined roastery anywhere on Hereabouts opens its listing page on Hereabouts, never its site directly. The listing page keeps one link to the roastery's own site, and right after it comes “Order today nearby” with roasteries that sell here (1.15).
 - Every view, outbound click, notify request, claim start, and click to a nearby joined roastery is stored as a raw event with its time and source. Nothing is thrown away or only counted. These numbers are the opening line of every sales conversation ("we sent you 37 visitors last month") and feed the monthly email to each listed roastery.
 
 ### Claiming a page (2026-12-23, details in `OWNERS.md`)

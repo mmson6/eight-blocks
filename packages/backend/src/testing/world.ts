@@ -232,7 +232,7 @@ export class World {
         roastery_id: shopId,
         kind: "retail_food",
         number: "2894410",
-        file_key: "private/licenses/demo.pdf",
+        file_key: "private/licenses/demo.jpg",
         valid_until: "2029-05-31" as never,
         status: "approved",
         decided_at: new Date("2026-12-29T16:00:00Z"),

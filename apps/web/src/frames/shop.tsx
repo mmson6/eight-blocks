@@ -3,6 +3,7 @@ import { cx, IconButton, Muted, State, ToolTitle } from "@hereabouts/ui";
 import Link from "next/link";
 import type { ReactNode } from "react";
 import { paths } from "../paths";
+import { LogoPicture } from "./logo";
 import { OursBand } from "./ours-band";
 import { menuOf, type ShopEntry, tabsOf } from "./shop-nav";
 import { Tabs } from "./tabs";
@@ -57,7 +58,7 @@ export function ShopPage({
       </header>
       <aside className="shop__side">
         <Link href={paths.shop(work.slug)} className="head__logo">
-          <img src="/hereabouts-logo-horizontal.svg" alt="Hereabouts" width={141} height={26} />
+          <LogoPicture />
         </Link>
         <div className="stack" style={{ gap: 4 }}>
           <strong>{work.name}</strong>

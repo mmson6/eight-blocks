@@ -3,6 +3,7 @@ import { ButtonLink, IconButton, Muted, Note, ToolTitle } from "@hereabouts/ui";
 import Link from "next/link";
 import type { ReactNode } from "react";
 import { paths } from "../paths";
+import { LogoPicture } from "./logo";
 
 export type BusinessEntry =
   "Order" | "Regular orders" | "Event order" | "Roasters" | "Invoices" | "Business details";
@@ -55,7 +56,7 @@ export function BusinessPage({
       </header>
       <aside className="shop__side">
         <Link href={paths.home} className="head__logo">
-          <img src="/hereabouts-logo-horizontal.svg" alt="Hereabouts" width={141} height={26} />
+          <LogoPicture />
         </Link>
         <div className="stack" style={{ gap: 4 }}>
           <strong>{name}</strong>

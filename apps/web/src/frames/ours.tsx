@@ -4,6 +4,7 @@ import Link from "next/link";
 import type { ReactNode } from "react";
 import { paths } from "../paths";
 import { ourMenu } from "../server/ours";
+import { LogoPicture } from "./logo";
 import { type OurEntry, oursMenu } from "./ours-nav";
 
 export const OurLines = ({ menu, on }: { readonly menu: OurMenu; readonly on?: OurEntry | undefined }) => (
@@ -57,7 +58,7 @@ export async function OursPage({
       </header>
       <aside className="shop__side">
         <Link href={paths.admin()} className="head__logo">
-          <img src="/hereabouts-logo-horizontal-white.svg" alt="Hereabouts" width={141} height={26} />
+          <LogoPicture onDark />
         </Link>
         <span>Admin, {menu.place}</span>
         <OurLines menu={menu} on={on} />

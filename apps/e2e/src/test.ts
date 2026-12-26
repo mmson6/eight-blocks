@@ -1,5 +1,12 @@
 import AxeBuilder from "@axe-core/playwright";
-import { type BrowserContext, test as base, expect, type Locator, type Page } from "@playwright/test";
+import {
+  type APIRequestContext,
+  type BrowserContext,
+  test as base,
+  expect,
+  type Locator,
+  type Page,
+} from "@playwright/test";
 import type { PageId } from "../lists/pages";
 import { note } from "./lists";
 import { openStand, type Stand } from "./stand";
@@ -112,6 +119,13 @@ export class Given {
   }
 }
 
+const PARTS_OF_A_PAGE = new Set(["image", "font", "script", "stylesheet", "media"]);
+/**
+ * An answer that says no is often right, and what it means for the page is what each test looks at. And 441 is React's number
+ * for a page that broke on the server, which stands among the problems behind the pages.
+ */
+const SAYS_NOTHING_NEW = /^Failed to load resource|React error #441;/;
+
 interface World {
   readonly given: Given;
   /**
@@ -152,7 +166,12 @@ export const test = base.extend<World & { fresh: undefined }, { stand: Stand }>(
       const inTheBrowser: string[] = [];
       context.on("weberror", (e) => void inTheBrowser.push(`${e.page()?.url()}: ${e.error().message}`));
       context.on("console", (m) => {
-        if (m.type() === "error" && /Content.Security.Policy/i.test(m.text())) inTheBrowser.push(m.text());
+        if (m.type() === "error" && !SAYS_NOTHING_NEW.test(m.text())) inTheBrowser.push(m.text());
+      });
+      // A picture, a font or a script that is not there leaves a hole, and nothing else says so.
+      context.on("response", (r) => {
+        if (r.status() >= 400 && PARTS_OF_A_PAGE.has(r.request().resourceType()))
+          inTheBrowser.push(`${r.status()} ${r.url()}`);
       });
       await use(undefined);
       const problems = (await fetch(`${stand.api}/test/problems`).then((r) => r.json())) as string[];
@@ -164,7 +183,7 @@ export const test = base.extend<World & { fresh: undefined }, { stand: Stand }>(
   ],
   given: async ({ stand }, use) => use(new Given(stand.api)),
   small: async ({ isMobile }, use) => use(Boolean(isMobile)),
-  see: async ({ page }, use, info) => {
+  see: async ({ page, playwright, stand }, use, info) => {
     await use(async (...ids) => {
       for (const id of ids) note("pages", id);
       await page.waitForLoadState("load");
@@ -174,16 +193,60 @@ export const test = base.extend<World & { fresh: undefined }, { stand: Stand }>(
         await page.screenshot({ path: to, type: "jpeg", quality: 80, animations: "disabled" });
       }
       await isSound(page);
+      // Somebody with the same rights, so that nothing of it comes back into this browser.
+      const same = await playwright.request.newContext({
+        baseURL: stand.url,
+        storageState: await page.context().storageState(),
+      });
+      await linksLead(same, page, stand.url);
+      await same.dispose();
     });
   },
-  seeMail: async ({ given }, use) => {
+  seeMail: async ({ given, playwright, stand }, use) => {
+    // Some mail programs look at every link before anybody has pressed one. It has our address and none of our cookies.
+    const program = await playwright.request.newContext({ baseURL: stand.url });
     await use(async (id, to, template) => {
       const mail = await given.mail(to, template);
       note("pages", id);
+      await leadsSomewhere(program, mail);
       return mail;
     });
+    await program.dispose();
   },
 });
+
+/** The addresses that have led somewhere, so that each is asked for once. */
+const LEADS = new Set<string>();
+
+/** Every link on a page leads to a page. Nothing happens because somebody only looked. */
+async function linksLead(same: APIRequestContext, page: Page, ours: string): Promise<void> {
+  const all = await page.evaluate(() =>
+    [...document.querySelectorAll<HTMLAnchorElement>("a[href]")].map((a) => a.href),
+  );
+  const whole = (address: string) => address.split("#")[0] ?? "";
+  const wrong: string[] = [];
+  for (const to of new Set(all.map(whole))) {
+    if (!to.startsWith(`${ours}/`) || to === whole(page.url()) || LEADS.has(new URL(to).pathname)) continue;
+    const answer = await same.get(to);
+    if (answer.ok()) LEADS.add(new URL(to).pathname);
+    else wrong.push(`${answer.status()} ${to}`);
+  }
+  expect(wrong, `every link on ${page.url()} leads somewhere`).toEqual([]);
+}
+
+/** Every picture of an email is there, and every link leads to a page. Nothing happens because somebody only looked. */
+async function leadsSomewhere(program: APIRequestContext, mail: SentMail): Promise<void> {
+  const wrong: string[] = [];
+  for (const [, kind, address] of mail.html.matchAll(/\b(src|href)="([^"]+)"/g)) {
+    const to = (address ?? "").replaceAll("&amp;", "&");
+    if (!to.startsWith("http") || new URL(to).hostname !== "localhost") continue;
+    const answer = await program.get(to);
+    const type = answer.headers()["content-type"] ?? "";
+    if (!answer.ok() || (kind === "src" && !type.startsWith("image/")))
+      wrong.push(`${answer.status()} ${to}`);
+  }
+  expect(wrong, `everything in the email "${mail.subject}" is there`).toEqual([]);
+}
 
 /** It fits the screen, and nobody with a screen reader or a keyboard finds a barrier. */
 export async function isSound(page: Page): Promise<void> {

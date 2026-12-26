@@ -153,6 +153,11 @@ test("a roastery that has not joined", { tag: ["@s10", "@s33"] }, async ({ page,
   await page.goto("/chicago/roasters/halsted-street-coffee");
   await expect(page.getByText("Not on Hereabouts yet")).toBeVisible();
   await expect(page.getByText("$18 to $24")).toBeVisible();
+  // Their own numbers show that somebody came from us.
+  await expect(page.getByRole("link", { name: "Go to their website" })).toHaveAttribute(
+    "href",
+    "https://halsted-street.example/?utm_source=hereabouts",
+  );
   await see("1.15");
   await page.getByLabel("Email").fill("lea@example.com");
   await page.getByRole("button", { name: "Tell me" }).click();

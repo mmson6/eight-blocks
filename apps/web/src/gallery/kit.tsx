@@ -19,7 +19,6 @@ import {
   Line,
   Lined,
   Lines,
-  LogoMark,
   type Look,
   Money,
   Muted,
@@ -56,6 +55,7 @@ import {
   Wrap,
 } from "@hereabouts/ui";
 import { type ReactNode, useState } from "react";
+import { LogoPicture } from "../frames/logo";
 
 const LOOKS: readonly Look[] = ["main", "second", "ink", "quiet", "danger", "chip", "chosen"];
 const GUJI = { url: "/pictures/cup.jpg", alt: "A cup of coffee from above" };
@@ -99,9 +99,8 @@ export function Words() {
           </Figure>
           <Amount size={32}>$45.00</Amount>
         </Row>
-        <Row gap={10}>
-          <LogoMark size={28} />
-          <LogoMark size={28} title="hereabouts" />
+        <Row>
+          <LogoPicture height={28} />
         </Row>
       </Piece>
       <Piece name="States and notes">

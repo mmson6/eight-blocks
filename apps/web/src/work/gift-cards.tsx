@@ -1,9 +1,10 @@
 "use client";
 
 import type { AnswerOf, GiftCard, getGiftCards } from "@hereabouts/contracts";
-import { Button, Choices, Icon, LogoMark, Muted, Panel, Row, Split, Stack } from "@hereabouts/ui";
+import { Button, Choices, Icon, Muted, Panel, Row, Split, Stack } from "@hereabouts/ui";
 import * as w from "@hereabouts/words";
 import { useState } from "react";
+import { LogoPicture } from "../frames/logo";
 
 function Card({ card: c, shop }: { readonly card: GiftCard; readonly shop: string }) {
   return (
@@ -15,7 +16,7 @@ function Card({ card: c, shop }: { readonly card: GiftCard; readonly shop: strin
         {c.best ? ` It tastes best ${w.monthDay(c.best.from)} to ${w.monthDay(c.best.until)}.` : ""}
       </p>
       <p className="gift-card__logo">
-        <LogoMark size={14} /> hereabouts
+        <LogoPicture height={15} />
       </p>
     </div>
   );

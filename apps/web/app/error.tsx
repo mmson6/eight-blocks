@@ -3,6 +3,7 @@
 import { Button, ButtonLink, P, Stack, ToolTitle } from "@hereabouts/ui";
 import { useTellMistake } from "../src/browser/watch-mistakes";
 import { DOWN } from "../src/down";
+import { LogoPicture } from "../src/frames/logo";
 
 /**
  * Our mistake: one page, or everything (Web 11.6). We get an alarm, the visitor gets a way on. "Try again" loads the whole
@@ -17,7 +18,7 @@ export default function ErrorPage({ error }: { readonly error: Error & { readonl
       <header className="head bare-head">
         {/* A full load: whatever broke starts fresh. */}
         <a href="/" className="head__logo">
-          <img src="/hereabouts-logo-horizontal.svg" alt="Hereabouts" width={141} height={26} />
+          <LogoPicture />
         </a>
       </header>
       <main id="main" className="bare">
@@ -46,7 +47,7 @@ const loadAgain = () => window.location.reload();
 function WeAreDown() {
   return (
     <main id="main" className="down">
-      <img src="/hereabouts-logo-horizontal.svg" alt="Hereabouts" width={152} height={28} />
+      <LogoPicture height={28} />
       <ToolTitle>Hereabouts is not working right now</ToolTitle>
       <P>
         We know and are fixing it. If you already ordered, your order is safe. For a pickup today, show the

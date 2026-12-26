@@ -6,7 +6,7 @@ import { ShopPage } from "../../../../../../src/frames/shop";
 import { paths } from "../../../../../../src/paths";
 import { askForPage } from "../../../../../../src/server/api";
 import type { ProblemParams } from "../../../../../../src/server/shop-problem";
-import { workFor } from "../../../../../../src/server/work";
+import { seesMoney, workFor } from "../../../../../../src/server/work";
 import { ReopenBatch } from "../../../../../../src/work/buttons";
 import { StopSteps } from "../../../../../../src/work/stop-steps";
 
@@ -88,12 +88,16 @@ export default async function Page({ params }: ProblemParams) {
             sentences
           />
           <Muted as="p">
-            Weigh each batch, and one that loses too much shows the same hour. Switch on the alert “a batch
-            lost more than usual”, and next time you know before the first bag is sold.
+            Weigh each batch, and one that loses too much shows the same hour.
+            {seesMoney(work)
+              ? " Switch on the alert “a batch lost more than usual”, and next time you know before the first bag is sold."
+              : null}
           </Muted>
-          <div>
-            <TextLink to={paths.shop(slug, "alerts")}>Alerts</TextLink>
-          </div>
+          {seesMoney(work) ? (
+            <div>
+              <TextLink to={paths.shop(slug, "review/alerts")}>Alerts</TextLink>
+            </div>
+          ) : null}
         </Stack>
       </Halves>
       {stop.reopenedAt || stop.kind === "safety" ? null : (

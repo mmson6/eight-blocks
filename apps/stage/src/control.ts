@@ -132,9 +132,10 @@ export async function startControl(options: StageOptions & { readonly port: numb
       response.end(file);
       return;
     }
-    if (url.pathname === "/files/private/receipts/demo.jpg") {
-      // Every receipt of the sample shop is the same paper.
-      const file = await readFile(path.join(PICTURES, "demo/receipt.jpg")).catch(() => null);
+    const paper = /^\/files\/private\/(receipt|license)s\/demo\.jpg$/.exec(url.pathname)?.[1];
+    if (paper) {
+      // Every receipt of the sample shop is the same paper, and so is every license.
+      const file = await readFile(path.join(PICTURES, `demo/${paper}.jpg`)).catch(() => null);
       const open = file && url.searchParams.has("signed");
       response.writeHead(open ? 200 : 404, { "content-type": "image/jpeg" });
       response.end(open ? file : undefined);

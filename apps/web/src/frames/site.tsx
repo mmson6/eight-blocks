@@ -6,14 +6,14 @@ import { BagButton } from "../bag/bag-button";
 import { paths } from "../paths";
 import { PlaceButton } from "../place/place-button";
 import { type Visitor, visitor } from "../server/visitor";
+import { LogoPicture } from "./logo";
 import { PhoneMenu } from "./phone-menu";
 
 export type Tab = "Roasters" | "Coffee" | "Orders" | "How it works";
 
-/** The wordmark is outlined artwork. Never type it in a font (docs/DESIGN.md). */
 export const Logo = () => (
   <Link href="/" className="head__logo">
-    <img src="/hereabouts-logo-horizontal.svg" alt="Hereabouts" width={141} height={26} />
+    <LogoPicture />
   </Link>
 );
 
