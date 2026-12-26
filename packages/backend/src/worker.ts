@@ -144,6 +144,9 @@ export function makeWorker(app: App, log: WorkerLog): Worker {
       case "label":
         await app.buyLabel(about.shipmentId ?? "");
         return null;
+      case "label_back":
+        await app.refundLabel(about.ref ?? "");
+        return null;
       case "payout":
         await app.sendPayout(about.payoutId ?? "");
         return null;

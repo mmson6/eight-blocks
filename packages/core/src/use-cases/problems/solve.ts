@@ -11,6 +11,7 @@ import { type Cents, cents } from "../../shared/money";
 import type { PlainDate } from "../../shared/plain-date";
 import { Refused } from "../../shared/refused";
 import { boxPrice } from "../menu";
+import { noBoxGoes } from "../orders/label-back";
 import { may } from "../orders/may";
 import {
   bagsOf,
@@ -209,6 +210,7 @@ export async function endIfReplaced(
   const cameAgain = (id: string) => again.reduce((n, a) => (a.item.id === id ? n + a.bags : n), 0);
   const isAll = openLines(order.items).every((o) => cameAgain(o.item.id) >= o.bags);
   if (!isAll || !IN_THE_SHOP.includes(order.status)) return;
+  await noBoxGoes(tx, order, { kind: "system" }, now);
   await tx.orders.step(order, {
     to: may(order, "replace", "us", now),
     event,

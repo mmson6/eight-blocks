@@ -166,6 +166,7 @@ import {
   makeReadLabel,
   makeReceiptAgain,
   makeRefundByHand,
+  makeRefundLabel,
   makeRefundOtherWay,
   makeRegularTurns,
   makeRemindPickups,
@@ -422,6 +423,7 @@ const parts = {
   fromShelf: makeFromShelf,
   printLabels: makePrintLabels,
   cancelLabel: makeCancelLabel,
+  refundLabel: makeRefundLabel,
   buyLabel: makeBuyLabel,
   boxNews: makeBoxNews,
 

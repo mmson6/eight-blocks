@@ -1,4 +1,4 @@
-import { labelBought, reversed } from "../../books/entries";
+import { labelBought } from "../../books/entries";
 import { mayChooseFrom } from "../../orders/arrival";
 import { choiceOptions } from "../../orders/choices";
 import type { BoxNews, ShippingLabels } from "../../ports/shipping-labels";
@@ -8,12 +8,13 @@ import type { Clock } from "../../shared/clock";
 import { localTime } from "../../shared/local-time";
 import { type Cents, cents } from "../../shared/money";
 import type { PlainDate } from "../../shared/plain-date";
-import { ChangedMeanwhile, Refused } from "../../shared/refused";
+import { Refused } from "../../shared/refused";
 import { SYSTEM } from "../../shared/who";
 import { addressOf } from "../menu";
 import { oneByOne } from "../one-by-one";
 import type { Tx } from "../tx";
 import { askCustomer } from "./clock";
+import { aboutLabel, giveLabelBack } from "./label-back";
 import { may } from "./may";
 import { becomeParcel, eveningOf, planFromOffers, waitAtTheShop } from "./moving";
 import { type Member, orderAt } from "./shop";
@@ -113,7 +114,12 @@ export const makeBuyLabel =
     await unit.run(SYSTEM, async (tx) => {
       const now = clock.now();
       const paidByCustomer = await postageLeftFor(tx, order.id);
-      await tx.boxes.bought(box.id, label, now);
+      if (!(await tx.boxes.bought(box.id, label, now))) {
+        // Nobody wants it any more. It was called off while the service was asked.
+        const is = await tx.boxes.get(box.id);
+        if (is.status === "cancelled") await tx.outbox.add({ kind: "label_back", about: { ref: label.ref } });
+        return;
+      }
       await tx.orders.note(order.id, "label_printed", now, system);
       await tx.books.write(
         labelBought({
@@ -121,42 +127,28 @@ export const makeBuyLabel =
           paidByCustomer: box.paidBy === "customer" ? paidByCustomer : cents(0),
           restIsOn: box.paidBy === "roastery" ? "roastery" : "platform",
         }),
-        { roasteryId: order.shop.id, orderId: order.id, checkoutId: order.checkoutId, at: now },
+        aboutLabel(order, box.id, now),
       );
     });
   };
 
-/** A label that was not used gives its price back. */
-export function makeCancelLabel({ unit, clock, labels }: BoxDeps) {
-  return async (m: Member, number: string): Promise<void> => {
-    const { box } = await unit.run({ kind: "user", userId: m.userId }, async (tx) => {
-      const order = await orderAt(tx, m, number);
-      const open = await tx.boxes.openOf(order.id);
-      if (!open || (open.status !== "label" && open.status !== "buying")) throw new Refused("too_late");
-      return { box: open };
-    });
-    if (box.labelRef) await labels.cancel(box.labelRef);
+/** "Cancel this label", by the shop. */
+export const makeCancelLabel =
+  ({ unit, clock }: Omit<BoxDeps, "labels">) =>
+  async (m: Member, number: string): Promise<void> => {
+    const { id } = await unit.look({ kind: "user", userId: m.userId }, (tx) => orderAt(tx, m, number));
     await unit.run(SYSTEM, async (tx) => {
-      const now = clock.now();
-      const order = await tx.orders.get({ id: box.orderId });
-      if (!(await tx.boxes.cancelled(box.id))) throw new ChangedMeanwhile(number);
-      await tx.orders.note(order.id, "label_cancelled", now, { kind: "roastery_member", userId: m.userId });
-      if (box.labelRef) {
-        const entry = labelBought({
-          price: box.postage,
-          paidByCustomer: box.paidBy === "customer" ? await postageLeftFor(tx, order.id) : cents(0),
-          restIsOn: box.paidBy === "roastery" ? "roastery" : "platform",
-        });
-        await tx.books.write(reversed(entry, "label_cancelled"), {
-          roasteryId: order.shop.id,
-          orderId: order.id,
-          checkoutId: order.checkoutId,
-          at: now,
-        });
-      }
+      const order = await tx.orders.get({ id });
+      const by = { kind: "roastery_member", userId: m.userId } as const;
+      if (!(await giveLabelBack(tx, order, by, clock.now()))) throw new Refused("too_late");
     });
   };
-}
+
+/** The worker's part of it. */
+export const makeRefundLabel =
+  ({ labels }: Pick<BoxDeps, "labels">) =>
+  (ref: string): Promise<void> =>
+    labels.cancel(ref);
 
 /** What the mail says about a box. The same news twice changes nothing. */
 export const makeBoxNews =
@@ -172,9 +164,9 @@ export const makeBoxNews =
         tx.outbox.add({ kind: "email", email, about: { orderId: order.id, boxId: box.id, ...about } });
       await tx.boxes.heard(box.id, news);
 
-      // The money went back while the box was in a mailbox. It travels all the same, so the history says where it is, and nothing else
-      // happens.
-      if (order.status === "cancelled" || order.status === "refunded") {
+      // The money went back while the box was in a mailbox, or they pick it up by now. It travels all the same, so the history says where it
+      // is, and nothing else happens.
+      if (order.status === "cancelled" || order.status === "refunded" || order.fulfillment === "pickup") {
         const event =
           news.kind === "delivered" || news.kind === "returned"
             ? news.kind

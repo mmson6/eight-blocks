@@ -128,7 +128,7 @@ export function boxStore(trx: Scoped): Boxes {
 
     bought: (id, label) =>
       asSystem(trx, async () => {
-        await trx
+        const done = await trx
           .updateTable("shipment")
           .set({
             status: "label",
@@ -140,7 +140,8 @@ export function boxStore(trx: Scoped): Boxes {
           })
           .where("id", "=", id)
           .where("status", "=", "buying")
-          .execute();
+          .executeTakeFirst();
+        return done.numUpdatedRows === 1n;
       }),
 
     cancelled: (id) =>

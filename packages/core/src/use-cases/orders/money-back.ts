@@ -5,6 +5,7 @@ import { type Cents, cents } from "../../shared/money";
 import { addDays, type PlainDate } from "../../shared/plain-date";
 import { pointsWithRefund } from "../points/book";
 import type { By, GivenSoFar, OrderItem, OrderRecord, Tx } from "../tx";
+import { noBoxGoes } from "./label-back";
 import { may } from "./may";
 
 /** Banks need 5 to 10 days. We tell the customer the last of them. */
@@ -299,6 +300,7 @@ export async function endWithMoneyBack(
   },
 ): Promise<GivenBack> {
   const to = may(order, o.action, o.actor, o.now);
+  await noBoxGoes(tx, order, o.by, o.now);
   const back = await giveMoneyBack(tx, {
     order,
     postageToo: o.postageToo ?? true,

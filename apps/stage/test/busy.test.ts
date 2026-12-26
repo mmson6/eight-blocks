@@ -251,6 +251,15 @@ describe.skipIf(!adminUrl)("a busy month", () => {
           and not exists (select 1 from wholesale_credit c where c.order_id = o.id))`),
       "deliveries that nobody pays",
     ).toEqual([]);
+    // A label that was given back has cost nobody anything, and each other one is in the books once.
+    expect(
+      await rows(sql`select o.number, s.status, a.code, count(*)::int as times, sum(p.amount_cents)::int as cents
+        from shipment s join orders o on o.id = s.order_id join journal_entry j on j.ref = s.id::text and j.kind in ('label', 'label_cancelled')
+        join posting p on p.journal_entry_id = j.id join account a on a.id = p.account_id
+        group by o.number, s.id, s.status, a.code
+        having (s.status = 'cancelled' and sum(p.amount_cents) <> 0) or (s.status <> 'cancelled' and count(*) <> 1)`),
+      "labels that do not add up",
+    ).toEqual([]);
     // What was charged for an order is what stands on it.
     expect(
       await rows(sql`select c.number, c.total_cents, sum(o.total_cents)::int as orders from checkout c join orders o on o.checkout_id = c.id

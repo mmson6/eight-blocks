@@ -15,6 +15,7 @@ import { SYSTEM, type Who } from "../../shared/who";
 import { addressOf, boxPrice } from "../menu";
 import { oneByOne } from "../one-by-one";
 import type { By, OrderRecord, Tx } from "../tx";
+import { noBoxGoes } from "./label-back";
 import { may } from "./may";
 import { endWithMoneyBack, givePostageBack } from "./money-back";
 import { becomeParcel, isComingBack, type PostageBecause, planReturn } from "./moving";
@@ -82,6 +83,9 @@ export function makeChangeOrder({ unit, clock, labels }: OrderDeps & { readonly 
       }
 
       const toPickup = wish.get === "pickup" && order.fulfillment === "shipping";
+      const newAddress = wish.address && order.fulfillment === "shipping" && !toPickup ? wish.address : null;
+      // Its roast had moved, so it can be changed again, and the shop had printed a label for the old address.
+      if (toPickup || newAddress) await noBoxGoes(tx, order, byCustomer(who), now);
       if (toPickup) {
         if (!order.shop.pickup) throw new Refused("invalid_request", { field: "get" });
         await postageBack(tx, order, now);
@@ -91,7 +95,6 @@ export function makeChangeOrder({ unit, clock, labels }: OrderDeps & { readonly 
       }
       const newName = wish.name?.trim();
       if (newName && newName !== order.pickupName) what.push("name");
-      const newAddress = wish.address && order.fulfillment === "shipping" && !toPickup ? wish.address : null;
       if (newAddress) {
         const { shipsTo } = order.shop.market;
         const region = newAddress.region.toUpperCase();

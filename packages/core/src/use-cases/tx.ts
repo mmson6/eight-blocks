@@ -731,7 +731,8 @@ export interface Boxes {
   hasLabel(orderId: string): Promise<boolean>;
   /** What the customer paid for postage and no label has used yet. */
   postageLeft(orderIds: readonly string[]): Promise<ReadonlyMap<string, Cents>>;
-  bought(id: string, label: LabelBought, at: Date): Promise<void>;
+  /** False: it was called off meanwhile, or it is there already. */
+  bought(id: string, label: LabelBought, at: Date): Promise<boolean>;
   /** False: the mail has it already. */
   cancelled(id: string): Promise<boolean>;
   heard(id: string, news: BoxNews): Promise<void>;
@@ -809,6 +810,8 @@ export type Message =
   | { readonly kind: "email"; readonly email: string; readonly about: Readonly<Record<string, string>> }
   | { readonly kind: "refund"; readonly about: { readonly refundId: string } }
   | { readonly kind: "label"; readonly about: { readonly shipmentId: string } }
+  /** Nobody uses it. The label service gives its price back. */
+  | { readonly kind: "label_back"; readonly about: { readonly ref: string } }
   | { readonly kind: "payout"; readonly about: { readonly payoutId: string } }
   /** We ring a shop that somebody claims (Web 6.16). */
   | { readonly kind: "call"; readonly about: { readonly claimId: string; readonly round: string } }
