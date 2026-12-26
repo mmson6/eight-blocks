@@ -114,8 +114,7 @@ export function boxStore(trx: Scoped): Boxes {
             o.shipping_cents
             + (select coalesce(sum(p.amount_cents), 0) from postage_payment p
                where p.order_id = o.id and p.status = 'paid')
-            - (select coalesce(sum(f.shipping_cents), 0) from refund f
-               where f.order_id = o.id and f.status <> 'failed')
+            - (select coalesce(sum(f.shipping_cents), 0) from refund f where f.order_id = o.id)
             - coalesce((
                 select sum(t.amount_cents) from journal_entry j
                 join posting t on t.journal_entry_id = j.id
@@ -166,10 +165,20 @@ export function boxStore(trx: Scoped): Boxes {
           returned: "returned",
           other: null,
         }[news.kind] as BoxRecord["status"] | null;
+        // News do not always come in the order in which things happened. A box that is there is not on its way again.
+        const isBack = status === "in_transit" || status === "late";
         await trx
           .updateTable("shipment")
           .set((e) => ({
-            ...(status ? { status } : {}),
+            ...(status
+              ? {
+                  status: isBack
+                    ? sql<
+                        BoxRecord["status"]
+                      >`case when status in ('delivered', 'returned') then status else ${status} end`
+                    : status,
+                }
+              : {}),
             ...(news.expectedOn ? { expected_on: news.expectedOn } : {}),
             ...(status === null ? {} : { first_scan_at: e.fn.coalesce("first_scan_at", e.val(news.at)) }),
             ...(news.kind === "delivered" ? { delivered_at: news.at } : {}),

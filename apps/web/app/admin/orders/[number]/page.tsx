@@ -20,6 +20,7 @@ import {
 import * as w from "@hereabouts/words";
 import type { Metadata } from "next";
 import { OursPage } from "../../../../src/frames/ours";
+import { RefundBack } from "../../../../src/ours/refund-back";
 import { RefundButton } from "../../../../src/ours/refund-sheet";
 import { paths } from "../../../../src/paths";
 import { askOurs } from "../../../../src/server/ours";
@@ -51,6 +52,15 @@ export default async function Page({ params }: Params) {
               </Inline>
             </Note>
           ) : null}
+          {p.cameBack.map((r) => (
+            <RefundBack
+              key={r.id}
+              refund={r}
+              many={p.orders.length > 1}
+              timeZone={p.timeZone}
+              today={p.today}
+            />
+          ))}
           <Sums payment={p} />
           {p.orders.map((o) => (
             <Order key={o.number} order={o} today={p.today} />

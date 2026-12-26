@@ -586,14 +586,19 @@ export interface RefundRecord {
   readonly paymentId: string | null;
 }
 export interface Refunds {
-  /** What went back from the first payment of this order so far. */
+  /**
+   * What went back from the first payment of this order so far. Also what the bank sent back to us, because the card is closed: we owe
+   * it another way, and the next refund must not give it once more.
+   */
   given(orderId: string): Promise<{ readonly coffee: Cents; readonly postage: Cents }>;
   add(refund: NewRefund): Promise<{ readonly id: string }>;
   get(id: string): Promise<RefundRecord>;
   sent(id: string, stripeId: string): Promise<void>;
   arrived(stripeId: string, ourId: string | null): Promise<void>;
   /** null: we had heard it before. */
-  failed(stripeId: string, ourId: string | null): Promise<RefundRecord | null>;
+  failed(stripeId: string, ourId: string | null, at: Date): Promise<RefundRecord | null>;
+  /** One of us has paid what came back. False: it did not come back, or somebody was faster. */
+  otherWay(id: string, o: { readonly by: string; readonly how: string; readonly at: Date }): Promise<boolean>;
 }
 
 export interface PostagePayments {
@@ -613,6 +618,8 @@ export interface PostagePayments {
     readonly amount: Cents;
     readonly status: "open" | "paid" | "failed";
   }>;
+  /** The one that is not paid and not over. */
+  openOf(orderId: string): Promise<{ readonly id: string; readonly paymentId: string | null } | null>;
   setPayment(id: string, paymentId: string): Promise<void>;
   paid(id: string, paymentId: string, at: Date): Promise<void>;
   failed(id: string): Promise<void>;

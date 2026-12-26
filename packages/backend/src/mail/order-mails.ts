@@ -252,7 +252,6 @@ const orderCancelled = toCustomer(
       .selectFrom("refund")
       .select((e) => e.fn.coalesce(e.fn.sum<number>("amount_cents"), e.val(0)).as("back"))
       .where("order_id", "=", raw.id)
-      .where("status", "!=", "failed")
       .executeTakeFirstOrThrow();
     const points = await pointsBack(context, raw.id);
     const others = (await ordersForMail(context.trx, context.now, { checkoutId: raw.checkoutId })).filter(
@@ -340,7 +339,20 @@ const orderChanged = toCustomer(
           .orderBy("paid_at", "desc")
           .executeTakeFirst()
       : undefined;
-    return mails.orderChanged(o, { what, postageCents: paid?.amount_cents ?? null });
+    const back = what.includes("pickup")
+      ? await context.trx
+          .selectFrom("refund")
+          .select((e) => e.fn.coalesce(e.fn.sum<number>("amount_cents"), e.lit(0)).as("cents"))
+          .where("order_id", "=", raw.id)
+          .where("reason", "=", "became_pickup")
+          .where("created_at", "=", new Date(about.at ?? 0))
+          .executeTakeFirst()
+      : undefined;
+    return mails.orderChanged(o, {
+      what,
+      postageCents: paid?.amount_cents ?? null,
+      backCents: Number(back?.cents ?? 0),
+    });
   },
   { atOnce: true },
 );

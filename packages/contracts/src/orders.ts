@@ -131,6 +131,8 @@ export const Refund = z.object({
   at: Moment,
   /** On the statement by this day. */
   statementBy: Day,
+  /** It came back, and one of us has paid it like this: "Check 1042, mailed today". */
+  otherWay: z.object({ at: Moment, how: z.string() }).nullable(),
 });
 export type Refund = z.infer<typeof Refund>;
 

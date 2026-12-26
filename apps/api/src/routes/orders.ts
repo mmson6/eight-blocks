@@ -58,6 +58,7 @@ const refundView = (r: OrderOnPage["refunds"][number]): Refund => ({
   reason: r.reason,
   at: iso(r.at),
   statementBy: r.statementBy,
+  otherWay: r.otherWay && { at: iso(r.otherWay.at), how: r.otherWay.how },
 });
 
 const shopOnOrder = (shop: MenuShop) => ({

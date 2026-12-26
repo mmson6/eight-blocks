@@ -92,6 +92,17 @@ describe.skipIf(!adminUrl)("our own pages, problems", () => {
     expect((await jamie.ask(decideReport, { params, body: { does: "no", pays: "platform" } })).status).toBe(
       400,
     );
+    // The page does not offer coffee for a question about the card, and neither does the server.
+    const { reportId: aboutTheCard } = await stage.given.report({
+      number,
+      kind: "charged_twice",
+      note: "Twice!",
+    });
+    const nonsense = await jamie.ask(decideReport, {
+      params: { id: aboutTheCard },
+      body: { does: "new_bag", pays: "platform" },
+    });
+    expect(nonsense.code).toBe("invalid_request");
     const decide = () => jamie.ask(decideReport, { params, body: { does: "refund", pays: "roastery" } });
     expect((await decide()).status).toBe(200);
     expect((await decide()).code).toBe("changed_meanwhile");

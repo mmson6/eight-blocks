@@ -21,6 +21,7 @@ export function needPath(n: Pick<OurNeed, "kind" | "ref">): string {
     case "unpaid_invoice":
       return paths.admin("businesses");
     case "late_order":
+    case "refund_back":
       return paths.admin(`orders/${n.ref}`);
     case "claim":
     case "page_change":

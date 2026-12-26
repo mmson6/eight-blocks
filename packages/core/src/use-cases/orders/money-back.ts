@@ -127,16 +127,19 @@ export async function giveMoneyBack(tx: Tx, o: MoneyBack): Promise<GivenBack> {
   return { refundIds: ids, amount: cents(amount) };
 }
 
-/** Postage that was paid later, for a box that went out after all, is a payment of its own. */
+/**
+ * Postage that was paid later, for a box that went out after all, is a payment of its own. `only`: this payment and no other,
+ * because it was for nothing.
+ */
 export async function givePostageBack(
   tx: Tx,
   paid: OrderRecord,
-  o: Pick<MoneyBack, "reason" | "by" | "now" | "reportId" | "look">,
+  o: Pick<MoneyBack, "reason" | "by" | "now" | "reportId" | "look"> & { readonly only?: string },
 ): Promise<GivenBack> {
   const ids: string[] = [];
   let amount = 0;
   for (const p of await tx.postage.paidFor(paid.id)) {
-    if (p.left <= 0) continue;
+    if (p.left <= 0 || (o.only !== undefined && o.only !== p.id)) continue;
     const parts = { coffee: cents(0), ours: cents(0), tax: cents(0), shipping: p.left, amount: p.left };
     const { id } = await tx.refunds.add({
       orderId: paid.id,

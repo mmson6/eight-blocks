@@ -70,6 +70,8 @@ export interface Days {
 export interface RefundOnPage {
   readonly amountCents: number;
   readonly status: "waiting" | "sent" | "arrived" | "failed";
+  /** One of us has paid what came back. */
+  readonly otherWay: { readonly at: Date; readonly how: string } | null;
   readonly reason: string;
   readonly at: Date;
   readonly statementBy: PlainDate;
@@ -409,6 +411,7 @@ const refundsOf = async (
     reason: r.reason,
     at: r.created_at,
     statementBy: r.statement_by,
+    otherWay: r.other_way_at && r.other_way_how ? { at: r.other_way_at, how: r.other_way_how } : null,
   }));
 };
 

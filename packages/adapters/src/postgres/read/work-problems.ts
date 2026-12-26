@@ -101,7 +101,6 @@ export function makeWorkProblemPages({ database, clock }: ProblemPageDeps) {
       .select("problem_report_id as id")
       .distinct()
       .where("problem_report_id", "in", theirs.length > 0 ? theirs.map((r) => r.id) : [NOBODY])
-      .where("status", "!=", "failed")
       .where("amount_cents", ">", 0)
       .execute();
     const back = await costsOnShop(
@@ -222,7 +221,6 @@ export function makeWorkProblemPages({ database, clock }: ProblemPageDeps) {
             .where("o.roastery_id", "=", at.shopId)
             .where("f.created_at", ">=", start)
             .where("r.cost_on", "in", ["platform", "carrier"])
-            .where("f.status", "!=", "failed")
             .executeTakeFirstOrThrow();
           const bagsByUs = await costOnShop(
             trx,
@@ -286,7 +284,6 @@ export function makeWorkProblemPages({ database, clock }: ProblemPageDeps) {
             .selectFrom("refund")
             .select((e) => e.fn.sum<number>("amount_cents").as("n"))
             .where("problem_report_id", "=", id)
-            .where("status", "!=", "failed")
             .executeTakeFirst();
           const item = order.items.find((i) => i.id === r.order_item_id) ?? null;
           const [coffee] = item

@@ -33,6 +33,7 @@ export type OurAct =
   | "concern_done"
   // Orders and people
   | "refunded"
+  | "refund_other_way"
   | "report_decided"
   | "disagreement_settled"
   | "called"

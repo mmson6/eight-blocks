@@ -396,12 +396,33 @@ export function refund(
     readonly on: string;
     /** The card is closed: we pay it another way. */
     readonly cameBack?: boolean;
+    /** And one of us has done that: "Check 1042, mailed today". */
+    readonly otherWay?: string;
     /** Points the coffee was paid with. */
     readonly points?: number;
   },
 ): Mail {
   const amount = w.usd(d.amountCents);
   const points = d.points ?? 0;
+  if (d.otherWay) {
+    return {
+      subject: `We paid your ${amount} another way`,
+      blocks: [
+        { title: `${amount} is on its way.` },
+        {
+          text: `The bank of ${d.card ?? "your card"} had sent it back to us, so we paid it another way.`,
+        },
+        {
+          facts: [
+            ["Order", o.number],
+            ["How", d.otherWay],
+            ["Date", w.dayWithYear(d.on)],
+          ],
+        },
+        { button: "See the order", to: o.url, quiet: true },
+      ],
+    };
+  }
   if (d.cameBack) {
     return {
       subject: `Your ${amount} did not reach the card`,
@@ -551,7 +572,12 @@ export function notReady(o: OrderInMail, d: { readonly answerBy: string; readonl
 /** 5.45. `what` says what is different: the grind, the name, or how it gets to them. */
 export function orderChanged(
   o: OrderInMail,
-  d: { readonly what: readonly string[]; readonly postageCents: number | null },
+  d: {
+    readonly what: readonly string[];
+    readonly postageCents: number | null;
+    /** A box became a pickup, and this goes back to the card. */
+    readonly backCents?: number;
+  },
 ): Mail {
   const to = o.get === "pickup" ? "Pick up" : "Arrives";
   const day =
@@ -596,6 +622,7 @@ export function orderChanged(
             ? ([["Leaves", "The day the box is back at the shop"]] as const)
             : ([[to, day]] as const)),
           ...(d.postageCents === null ? [] : ([["Postage", w.usd(d.postageCents)]] as const)),
+          ...(d.backCents ? ([["Postage", `${w.usd(d.backCents)} goes back to your card`]] as const) : []),
         ],
       },
       ...(o.changeUntil && Date.parse(o.changeUntil) > Date.parse(`${o.today}T00:00:00Z`) && !ships && !friend

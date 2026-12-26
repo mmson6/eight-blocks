@@ -33,6 +33,17 @@ export const directionsTo = (shop: {
   readonly town: string | null;
 }): string => w.directions([shop.name, shop.street, shop.town].filter(Boolean).join(", "));
 
+/** Refunds that the bank sent back, because the card is closed, and how each still gets to them. A sentence or two for each. */
+export const closedCard = (o: Pick<Order, "refunds" | "shop">): string[] =>
+  o.refunds.filter((r) => r.status === "failed").map((r) => refundCameBack(r, o.shop.timeZone));
+export const refundCameBack = (
+  r: Pick<Order["refunds"][number], "amountCents" | "otherWay">,
+  timeZone: string,
+): string =>
+  r.otherWay
+    ? `The card is closed, so we paid ${w.usd(r.amountCents)} another way on ${w.monthDay(w.dayAt(r.otherWay.at, timeZone))}: ${r.otherWay.how}${/[.!?]$/.test(r.otherWay.how) ? "" : "."}`
+    : `The card is closed, so ${w.usd(r.amountCents)} came back to us. It is still yours: answer our email and tell us how you want it.`;
+
 /** The first name of whoever gets it. */
 export const friendOf = (gift: { readonly to: string }): string => w.firstName(gift.to) || "your friend";
 
@@ -205,7 +216,7 @@ export function starOf(o: Order): Star {
 
     case "cancelled":
     case "refunded": {
-      const back = o.refunds.reduce((n, r) => n + r.amountCents, 0);
+      const back = o.refunds.filter((r) => r.status !== "failed").reduce((n, r) => n + r.amountCents, 0);
       return {
         state: o.status === "cancelled" ? "Cancelled" : "Refunded",
         title: back > 0 ? `${w.usd(back)} is on its way back` : "This order was cancelled",

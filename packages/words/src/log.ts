@@ -196,6 +196,8 @@ export function didWhat({ what, before, after }: LogLineLike): string {
 
     case "refunded":
       return comma("refunded", cents(a.cents));
+    case "refund_other_way":
+      return comma("paid another way", cents(a.cents));
     case "report_decided":
       return "a problem decided";
     case "disagreement_settled":

@@ -15,7 +15,7 @@ import { SYSTEM, type Who } from "../../shared/who";
 import { addressOf, boxPrice } from "../menu";
 import type { By, OrderRecord, Tx } from "../tx";
 import { may } from "./may";
-import { endWithMoneyBack, giveMoneyBack } from "./money-back";
+import { endWithMoneyBack, givePostageBack } from "./money-back";
 import { becomeParcel, isComingBack, type PostageBecause, planReturn } from "./moving";
 
 // What a customer does with an order that is paid: cancel, change, have it shipped after all.
@@ -83,6 +83,8 @@ export function makeChangeOrder({ unit, clock, labels }: OrderDeps & { readonly 
       if (toPickup) {
         if (!order.shop.pickup) throw new Refused("invalid_request", { field: "get" });
         await postageBack(tx, order, now);
+        // It was a pickup before, and they had paid for the box later.
+        await givePostageBack(tx, order, { reason: "became_pickup", by: "customer", now });
         what.push("pickup");
       }
       const newName = wish.name?.trim();
@@ -204,9 +206,23 @@ export function makePayPostage({
   settlePostage,
 }: OrderDeps & {
   readonly labels: ShippingLabels;
-  readonly payments: Pick<PaymentGateway, "pay">;
+  readonly payments: Pick<PaymentGateway, "pay" | "giveUp">;
   readonly settlePostage: (paymentId: string) => Promise<void>;
 }) {
+  /**
+   * The bank had asked them something, they closed its window, and now they try another card. The first payment has to end before
+   * the second begins, or both go through. True: it was paid after all, a moment ago.
+   */
+  const endEarlier = async (orderId: string): Promise<boolean> => {
+    const earlier = await unit.run(SYSTEM, (tx) => tx.postage.openOf(orderId));
+    if (!earlier?.paymentId) return false;
+    if ((await payments.giveUp(earlier.paymentId)) === "was_paid") {
+      await settlePostage(earlier.paymentId);
+      return true;
+    }
+    await unit.run(SYSTEM, (tx) => tx.postage.failed(earlier.id));
+    return false;
+  };
   return async (who: Who, input: PayPostageInput): Promise<PostageAnswer> => {
     /** Is it possible, and why? A box on its way back can be paid for already. */
     const look = async (tx: Tx) => {
@@ -233,6 +249,7 @@ export function makePayPostage({
     );
     const amount = exact ? postageFor(shown, exact.price).customerPays : shown;
     if (amount > input.total) throw new Refused("total_changed", { totalCents: amount });
+    if (await endEarlier(order.id)) return { status: "paid" };
 
     // Our row first. Its id is the key, so pressing twice pays once.
     const { id } = await unit.run(who, async (tx) => {
@@ -307,16 +324,8 @@ export function makeSettlePostage({
         await becomeParcel(tx, order, p.because, p.shipTo, { kind: "system" }, now);
       } catch (error) {
         if (!(error instanceof Refused)) throw error;
-        // Handed over in the same minute. The postage goes back.
-        await giveMoneyBack(tx, {
-          order,
-          coffee: cents(0),
-          postageToo: true,
-          reason: "became_pickup",
-          undoesSale: false,
-          by: "rule",
-          now,
-        });
+        // Handed over in the same minute, or paid in another window, too. This one was for nothing.
+        await givePostageBack(tx, order, { reason: "became_pickup", by: "rule", now, only: p.id });
       }
     });
   };

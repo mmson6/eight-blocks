@@ -1669,6 +1669,10 @@ export interface RefundTable {
   fee_back_cents: Generated<number>;
   card_fee_back_cents: Generated<number>;
   look: Generated<number>;
+  came_back_at: Date | null;
+  other_way_at: Date | null;
+  other_way_by: string | null;
+  other_way_how: string | null;
 }
 
 export interface RegularCostTable {

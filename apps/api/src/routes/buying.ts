@@ -28,6 +28,8 @@ import { bagView, isoOrNull, shopBrief } from "../views";
 
 export const FROM_COOKIE = "hb_from";
 export const INVITE_COOKIE = "hb_hi";
+/** So many payments a browser remembers without an account. For an older one there is the link in the receipt. */
+const MOST_KEPT = 16;
 const DAY = 86_400;
 
 export const personOf = (me: SignedIn | null, typed?: string | null): Person => ({
@@ -101,7 +103,7 @@ export function buyingRoutes(open: Open, app: App) {
 
   open(startCheckout, async ({ body, me, request, reply }) => {
     const mine = guestCheckouts(request);
-    const { checkoutId, bag } = await app.startCheckout({
+    const { checkoutId, bag, replaced } = await app.startCheckout({
       person: personOf(me, body.email),
       cameFrom: cameFrom(request),
       lines: wishes(body.lines),
@@ -114,8 +116,10 @@ export function buyingRoutes(open: Open, app: App) {
       gift: body.gift ? { to: body.gift.to, note: body.gift.note, ask: body.gift.askEmail } : null,
       insteadOf: body.insteadOf && mine.includes(body.insteadOf) ? body.insteadOf : null,
     });
-    // This browser may see and pay this checkout, also without an account.
-    setOurCookie(app, reply, GUEST_COOKIE, [checkoutId, ...mine].slice(0, 8).join("."), 30);
+    // This browser may see and pay this checkout, also without an account. The one that it replaces is over, and each change on the
+    // page begins a new one: they would push out what was paid last week.
+    const others = replaced ? mine.filter((id) => id !== body.insteadOf) : mine;
+    setOurCookie(app, reply, GUEST_COOKIE, [checkoutId, ...others].slice(0, MOST_KEPT).join("."), 30);
     return { checkoutId, bag: bagView(app, bag) };
   });
 
@@ -126,7 +130,7 @@ export function buyingRoutes(open: Open, app: App) {
   open(openReceipt, async ({ params, request, reply }) => {
     const opened = await app.openReceipt(params.token);
     const others = guestCheckouts(request).filter((id) => id !== opened.checkoutId);
-    setOurCookie(app, reply, GUEST_COOKIE, [opened.checkoutId, ...others].slice(0, 8).join("."), 30);
+    setOurCookie(app, reply, GUEST_COOKIE, [opened.checkoutId, ...others].slice(0, MOST_KEPT).join("."), 30);
     return { checkoutId: opened.checkoutId, numbers: [...opened.numbers] };
   });
   open(notMyOrder, async ({ params }) => {

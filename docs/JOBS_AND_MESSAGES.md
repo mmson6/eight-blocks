@@ -176,7 +176,7 @@ All of them are emails first. A notice on the phone comes with the app, and only
 | Page | Message | When | Can it be switched off? | On the phone |
 | --- | --- | --- | --- | --- |
 | 5.2 | Receipt | Stripe says that the money is there. With order-by times and the link to the order | No | – |
-| 5.45 | Order changed | Grind, name, pickup or shipping was changed. Also when a pickup is shipped after all, with the postage. Also when the shop closes for some days or changes its hours while a bag waits: the new last day | No | – |
+| 5.45 | Order changed | Grind, name, pickup or shipping was changed. Also when a pickup is shipped after all, with the postage, or a box becomes a pickup, with the postage that goes back. Also when the shop closes for some days or changes its hours while a bag waits: the new last day | No | – |
 | 5.37 | Friend picks up | Somebody else will pick it up. Goes to the friend | No | – |
 | 5.16 | Order cancelled | Cancelled in time | No | – |
 | 5.38 | Roast moved | The roast moves. With other words: the shop is a day late and did not answer. The second time: “Say yes by Tuesday evening, or your money goes back” | No, it asks something | “New date from the roaster” |
@@ -190,7 +190,7 @@ All of them are emails first. A notice on the phone comes with the app, and only
 | 5.47 | The box is late | The carrier moved the day | No | “Late” |
 | 5.46 | Delivered | The carrier says delivered | No | “Delivered” |
 | 5.48 | The box came back | The carrier sends it back | No, it asks something | “Your box is going back” |
-| 5.8 | Refund | A refund went out, all or part. Also if it could not be paid back to the card: we write how we do it instead | No | – |
+| 5.8 | Refund | A refund went out, all or part. Also if it could not be paid back to the card: we ask how they want it instead. And once more when one of us has paid it another way, with how | No | – |
 
 ### To a customer: a problem
 

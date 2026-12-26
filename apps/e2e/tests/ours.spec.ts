@@ -93,6 +93,53 @@ test("the day, what waits for us, and the menu", { tag: "@s93" }, async ({
   await expect(title(page)).toHaveText("Orders");
 });
 
+test("a refund finds no card, and one of us pays it another way", { tag: ["@s16", "@s98"] }, async ({
+  page,
+  given,
+  stand,
+  see,
+}) => {
+  const { number } = await given.order({
+    email: DANA,
+    name: "Dana Kim",
+    lines: [{ coffee: GUJI }],
+    card: "4000000000005126",
+  });
+  await given.signedIn(page.context(), stand.url, { email: DANA, name: "Dana Kim" });
+  await page.goto(`/orders/${number}`);
+  await page.getByRole("button", { name: "Cancel" }).click();
+  await page.getByRole("button", { name: "Cancel and refund $19.33" }).click();
+  await expect(page.getByText("is still yours", { exact: false })).toBeVisible();
+  expect((await given.mail(DANA, "refund")).subject).toBe("Your $19.33 did not reach the card");
+
+  await workAsUs(page, given, stand.url, "", "jamie");
+  await expect(page.getByText(`$19.33 for ${number} came back to us`)).toBeVisible();
+  await see("10.1");
+  await page
+    .locator("li, tr")
+    .filter({ hasText: "came back to us" })
+    .getByRole("link", { name: "Open" })
+    .click();
+  await expect(title(page)).toHaveText(number);
+  await press(page, "It is paid");
+  await expect(page.getByText("Write how you paid it.", { exact: false })).toBeVisible();
+  await page.getByLabel("How you paid it").fill("Check 1042, mailed today");
+  await press(page, "It is paid");
+  await expect(
+    page.getByText(/\$19\.33 paid another way, by jamie@.*: Check 1042, mailed today/),
+  ).toBeVisible();
+  await expect(page.getByLabel("How you paid it")).toBeHidden();
+  await see("10.3");
+  expect((await given.mail(DANA, "refund")).text).toContain("Check 1042, mailed today");
+
+  await given.signedIn(page.context(), stand.url, { email: DANA, name: "Dana Kim" });
+  await page.goto(`/orders/${number}`);
+  await expect(
+    page.getByText("we paid $19.33 another way on Apr 15: Check 1042, mailed today."),
+  ).toBeVisible();
+  await see("3.22");
+});
+
 test("a payment is found, explained, and one part of it goes back by hand", { tag: "@s98" }, async ({
   page,
   given,

@@ -273,6 +273,26 @@ describe.skipIf(!adminUrl)("buying", () => {
     expect(entries).toHaveLength(2);
   });
 
+  it("a guest changes the next bag twenty times, and still sees what they paid before", async () => {
+    const browser = be.browser();
+    const paid = await buy(browser);
+    let insteadOf: string | null = null;
+    for (let n = 0; n < 20; n++) {
+      const next: { readonly checkoutId: string } = await browser.call(startCheckout, {
+        body: { ...danasBag(), ...guest(), insteadOf },
+      });
+      insteadOf = next.checkoutId;
+    }
+    const seen = await browser.call(getCheckout, { params: { id: paid.checkoutId } });
+    expect(seen.status).toBe("paid");
+    // Only what is over makes room. What was paid stays, also when the page names it as the one before.
+    const { checkoutId } = await browser.call(startCheckout, {
+      body: { ...danasBag(), ...guest(), insteadOf: paid.checkoutId },
+    });
+    expect(checkoutId).not.toBe(paid.checkoutId);
+    expect((await browser.call(getCheckout, { params: { id: paid.checkoutId } })).status).toBe("paid");
+  });
+
   it("the last ready bags go to who pays first. The other one chooses", async () => {
     const shelf = { from: "shelf" as const, quantity: 3 };
     const bag = {

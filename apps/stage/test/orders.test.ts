@@ -4,8 +4,11 @@ import {
   cancelOrder,
   changeOrder,
   getOrder,
+  getPayment,
   listOrders,
+  lookAtHandRefund,
   payPostage,
+  refundByHand,
   sendToFriend,
 } from "@hereabouts/contracts";
 import { afterEach, beforeEach, describe, expect, it } from "vitest";
@@ -139,6 +142,29 @@ describe.skipIf(!adminUrl)("an order", () => {
     expect(await stage.mailsTo(email)).toEqual(["receipt", "just_roasted", "shipped", "delivered"]);
   });
 
+  it("the money goes back while the box is in a mailbox: the mail is heard, and the order stays over", async () => {
+    const { email, browser } = await stage.customer();
+    const { number } = await stage.given.order({
+      email,
+      lines: [{ coffee: PINK }],
+      ship: ["cedar-and-sons"],
+    });
+    await stage.given.until({ number, status: "label" });
+    const mike = await stage.us();
+    const why = "shop_mistake" as const;
+    const { amountCents } = await mike.call(lookAtHandRefund, { params: { number }, body: { why } });
+    await mike.call(refundByHand, { params: { number }, body: { why, amountCents } });
+    await stage.given.clock({ minutes: 60 });
+    // The news about its way comes after the last one.
+    for (const what of ["scanned", "delivered", "moving"] as const) await stage.given.box({ number, what });
+    expect(await page(browser, number)).toMatchObject({ status: "refunded", box: { status: "delivered" } });
+    expect(await stage.mailsTo(email)).not.toContain("shipped");
+    const { history } = await mike.call(getPayment, { params: { number } });
+    const steps = history.map((h) => h.what);
+    expect(steps.slice(steps.indexOf("refund"))).toEqual(expect.arrayContaining(["shipped", "delivered"]));
+    expect(steps.filter((s) => s === "shipped")).toHaveLength(1);
+  });
+
   it("goes in the mail after all, for the postage", async () => {
     const { email, browser } = await stage.customer();
     const { number } = await stage.given.order({ email, lines: [{ coffee: GUJI }] });
@@ -162,6 +188,56 @@ describe.skipIf(!adminUrl)("an order", () => {
     });
     // Both payments come back when it is cancelled.
     expect(await browser.call(cancelOrder, { params: { number } })).toEqual({ refundCents: 1933 + 550 });
+    await stage.settle();
+    expect(await stage.books(number)).toEqual({});
+  });
+
+  it("mailed after all, picked up after all, and mailed once more: each postage is paid, and what was for nothing goes back", async () => {
+    const { email, browser } = await stage.customer();
+    const { number } = await stage.given.order({ email, lines: [{ coffee: GUJI }] });
+    const mailIt = (cardToken = CARD) =>
+      browser.ask(payPostage, { params: { number }, body: { address: PALMER, cardToken, totalCents: 550 } });
+    expect((await mailIt()).body).toEqual({ status: "paid" });
+    await stage.given.clock({ minutes: 5 });
+    await browser.call(changeOrder, { params: { number }, body: { get: "pickup" } });
+    await stage.settle();
+    expect(await page(browser, number)).toMatchObject({
+      get: "pickup",
+      refunds: [{ amountCents: 550, reason: "became_pickup" }],
+    });
+    const [mail] = await stage.given.mails({ to: email });
+    expect(mail?.text).toContain("$5.50 goes back to your card");
+
+    // The bank asks something. They close its window and take another card, so the first payment has to end.
+    await stage.given.clock({ minutes: 5 });
+    const asked = await mailIt("card_4000002500003155");
+    expect(asked.body).toMatchObject({ status: "bank_asks" });
+    expect((await mailIt()).body).toEqual({ status: "paid" });
+    await stage.settle();
+    expect(await page(browser, number)).toMatchObject({ get: "shipping", status: "placed" });
+    expect(await browser.call(cancelOrder, { params: { number } })).toEqual({ refundCents: 1933 + 550 });
+    await stage.settle();
+    expect(await stage.books(number)).toEqual({});
+  });
+
+  it("two windows pay the postage at the same moment, and it is paid once", async () => {
+    const { email, browser } = await stage.customer();
+    const { number } = await stage.given.order({ email, lines: [{ coffee: GUJI }] });
+    const windows = Array.from({ length: 4 }, (_, n) =>
+      browser.ask(
+        payPostage,
+        { params: { number }, body: { address: PALMER, cardToken: CARD, totalCents: 550 } },
+        `window-${n}-of-${number}`,
+      ),
+    );
+    const answers = await Promise.all(windows);
+    expect(answers.filter((a) => a.status >= 500)).toEqual([]);
+    await stage.settle();
+    const order = await page(browser, number);
+    expect(order).toMatchObject({ get: "shipping", status: "placed" });
+    // Whatever went through too often is on its way back, and one postage stays for the label.
+    expect((await stage.books(number)).postage_payable).toBe(-550);
+    await browser.call(cancelOrder, { params: { number } });
     await stage.settle();
     expect(await stage.books(number)).toEqual({});
   });

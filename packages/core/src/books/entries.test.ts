@@ -20,6 +20,7 @@ import {
   pointsCounted,
   postagePaid,
   refundCameBack,
+  refundOtherWay,
   refundPaid,
   reversed,
   stripeFee,
@@ -213,6 +214,7 @@ describe("the books, with the examples of ARCHITECTURE.md", () => {
     expect(lines(taxPayoutSent(c(300)))).toEqual({ sales_tax_for_shops: 300, stripe_clearing: -300 });
     expect(lines(stripeFee(c(226)))).toEqual({ processing_fees: 226, stripe_clearing: -226 });
     expect(lines(refundCameBack(c(1933)))).toEqual({ stripe_clearing: 1933, owed_to_customers: -1933 });
+    expect(lines(refundOtherWay(c(1933)))).toEqual({ owed_to_customers: 1933, our_bank: -1933 });
     expect(lines(carrierPaid(c(4263)))).toEqual({ our_bank: 4263, carrier_claims: -4263 });
   });
 
@@ -235,6 +237,7 @@ describe("the books, with the examples of ARCHITECTURE.md", () => {
         orderPaid(dana),
         refundPaid(money),
         refundCameBack(one),
+        refundOtherWay(one),
         newBag(one, "its_price"),
         postagePaid(one),
         labelBought({ price: one, paidByCustomer: one, restIsOn: "platform" }),
@@ -252,6 +255,7 @@ describe("the books, with the examples of ARCHITECTURE.md", () => {
       "order_paid",
       "refund",
       "refund_came_back",
+      "refund_other_way",
       "new_bag",
       "postage_paid",
       "label",

@@ -152,6 +152,8 @@ export interface StartCheckoutInput extends LookAtBagInput {
 export interface CheckoutStarted {
   readonly checkoutId: string;
   readonly bag: PricedBag;
+  /** The one before is over. False: there was none, or it was paid after all. */
+  readonly replaced: boolean;
 }
 
 export type StartCheckout = (input: StartCheckoutInput) => Promise<CheckoutStarted>;
@@ -218,13 +220,13 @@ export function makeStartCheckout({
       if (await tx.shopping.isOff("take_orders")) throw new Refused("closed_for_a_moment");
       if (await tx.shopping.isStopped(person)) throw new Refused("not_yours", { why: "account_stopped" });
       if (everyWeeks && person.userId) await refuseTwin(tx, secrets, person.userId, wish);
-      if (input.insteadOf) await closeOne(tx, input.insteadOf, now);
+      const replaced = input.insteadOf !== null && (await closeOne(tx, input.insteadOf, now));
       const bag = await price(tx, now, wish, { person, cameFrom, addressHash, postage, usePoints });
       const currency = bag.orders[0]?.shop.market.currency ?? "USD";
       const full = everyWeeks ? { ...wish, regular: agreedTo(bag, everyWeeks, saysRegular) } : wish;
       const { id } = await tx.checkouts.start({ person, currency, wish: full, at: now });
       await tx.checkouts.writeDrafts(id, bag.orders, full, addressHash);
-      return { checkoutId: id, bag };
+      return { checkoutId: id, bag, replaced };
     });
   };
 }

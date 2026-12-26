@@ -28,6 +28,7 @@ export const ENTRIES: Readonly<Record<string, string>> = {
   postage_paid: "Customer paid postage",
   refund: "Refund",
   refund_came_back: "A refund found no card",
+  refund_other_way: "And we paid it another way",
   new_bag: "New bag",
   postage_back: "Postage given back",
   label: "Label bought",

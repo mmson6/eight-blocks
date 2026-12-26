@@ -61,7 +61,6 @@ const giftOver = toCustomer(
       .selectFrom("refund")
       .select((e) => e.fn.coalesce(e.fn.sum<number>("amount_cents"), e.val(0)).as("back"))
       .where("order_id", "=", raw.id)
-      .where("status", "!=", "failed")
       .executeTakeFirstOrThrow();
     const points = await pointsBack(context, raw.id);
     return mails.giftOver(o, {

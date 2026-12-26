@@ -42,7 +42,6 @@ const shopProblem: WriteMail = async (context, about) => {
     .selectFrom("refund")
     .select("amount_cents")
     .where("problem_report_id", "=", r.id)
-    .where("status", "!=", "failed")
     .executeTakeFirst();
   const box = await trx
     .selectFrom("shipment")
@@ -98,7 +97,6 @@ const bothSidesRead: WriteMail = async (context, about) => {
     .selectFrom("refund")
     .select("id")
     .where("problem_report_id", "=", r.id)
-    .where("status", "!=", "failed")
     .executeTakeFirst();
   const people = await shopPeople(trx, order.shopId, "problem", TEAM);
   return people.map((p) => ({

@@ -24,6 +24,10 @@ export const makeDecideReport =
       }
       const answer = o.answer?.trim() || null;
       if (o.does === "no" && !answer) throw new Refused("invalid_request", { field: "answer" });
+      // The page offers only what fits the kind: a question about the card is not solved with coffee.
+      const gives = o.does === "new_bag" || o.does === "refund" ? o.does : null;
+      if (gives && !HANDLING[report.kind].remedies.includes(gives))
+        throw new Refused("invalid_request", { field: "does" });
       const status = o.does === "no" ? "declined" : "approved";
       // Taste, and anything about a card, is ours. A shop does not even hear of it.
       const pays = HANDLING[report.kind].roasterySees === "all" ? o.pays : "platform";

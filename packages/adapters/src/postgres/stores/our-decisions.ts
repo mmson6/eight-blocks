@@ -179,7 +179,7 @@ export function ourDisputeStore(trx: Scoped): OurDisputes {
             array(select i.quantity || ' ' || i.name_snapshot || ', ' || i.size_snapshot || ', ' || replace(i.grind, '_', ' ')
                   from order_item i where i.order_id = o.id order by i.id) as bags,
             coalesce((select sum(f.amount_cents) from refund f
-                      where f.order_id = o.id and f.status <> 'failed'), 0)::int as refunded,
+                      where f.order_id = o.id and (f.status <> 'failed' or f.other_way_at is not null)), 0)::int as refunded,
             (select concat_ws(', ', l.street, l.city) from listing l where l.roastery_id = r.id limit 1) as "pickupAt",
             h.occurred_at as "handedOverAt", h.proof as "handedOverHow",
             (select nullif(u.name, '') from auth_user u where u.id = h.actor_user_id) as "handedOverBy",

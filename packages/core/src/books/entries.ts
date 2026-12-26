@@ -37,6 +37,7 @@ export type EntryKind =
   | "order_paid"
   | "refund"
   | "refund_came_back"
+  | "refund_other_way"
   | "new_bag"
   | "postage_paid"
   | "postage_back"
@@ -150,6 +151,10 @@ export function refundPaid(r: RefundMoney): Entry {
 /** A refund whose card is closed: the money is at Stripe again, and it still belongs to the customer. */
 export const refundCameBack = (amount: Cents): Entry =>
   entry("refund_came_back", { stripe_clearing: amount, owed_to_customers: -amount });
+
+/** And one of us has paid it from our own bank, by check for example. */
+export const refundOtherWay = (amount: Cents): Entry =>
+  entry("refund_other_way", { owed_to_customers: amount, our_bank: -amount });
 
 /** `newBagMoney` says what the shop gets and why. */
 export const newBag = (shopGetsCents: Cents, because: "its_price" | "commission_back"): Entry =>

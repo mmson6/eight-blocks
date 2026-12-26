@@ -1,4 +1,16 @@
-import { getLedger, getOurLog, getOurMoney, getSwitches, settleBooks } from "@hereabouts/contracts";
+import {
+  cancelOrder,
+  changeOrder,
+  getLedger,
+  getOrder,
+  getOurDay,
+  getOurLog,
+  getOurMoney,
+  getPayment,
+  getSwitches,
+  refundOtherWay,
+  settleBooks,
+} from "@hereabouts/contracts";
 import { sql } from "kysely";
 import { afterEach, beforeEach, describe, expect, it } from "vitest";
 import { adminUrl, type StageForTest, startStage } from "./harness";
@@ -90,6 +102,63 @@ describe.skipIf(!adminUrl)("our own pages, the money", () => {
     const shops = new Set(lines.filter((l) => l.account === "roastery_payable").map((l) => l.shop));
     expect([...shops].sort()).toEqual(["Blue Door Roasters", "Cedar & Sons Coffee"]);
     expect((await mike.call(getLedger, { query: { month: "2027-03" } })).entries).toEqual([]);
+  });
+
+  it("a refund finds no card: it waits for one of us, is paid another way, and is given only once", async () => {
+    const { email, browser } = await stage.customer();
+    const { number } = await stage.given.order({
+      email,
+      ship: ["cedar-and-sons"],
+      lines: [{ coffee: PINK }],
+      card: "4000000000005126",
+    });
+    const params = { number };
+    // The postage goes back, and the bank sends it to us. Then all the rest, which is not the postage once more.
+    await browser.call(changeOrder, { params, body: { get: "pickup" } });
+    await stage.settle();
+    const paid = (await browser.call(getOrder, { params })).money.totalCents;
+    expect(await browser.call(cancelOrder, { params })).toEqual({ refundCents: paid - 550 });
+    await stage.settle();
+    const seen = await browser.call(getOrder, { params });
+    expect(seen.refunds.map((r) => [r.amountCents, r.status, r.otherWay])).toEqual([
+      [550, "failed", null],
+      [paid - 550, "failed", null],
+    ]);
+    expect(await balance("owed_to_customers")).toBe(paid);
+    const [mail] = await stage.given.mails({ to: email });
+    expect(mail?.text).toContain("tell us how you want it");
+
+    const mike = await stage.us();
+    const needs = async () => (await mike.call(getOurDay, {})).needs.filter((n) => n.kind === "refund_back");
+    expect(await needs()).toMatchObject([{ ref: number, number, cents: paid }]);
+    const page = await mike.call(getPayment, { params });
+    expect(page.cameBack.map((r) => [r.order, r.cents])).toEqual([
+      [number, 550],
+      [number, paid - 550],
+    ]);
+    expect(page.orders[0]).toMatchObject({ refundedCents: paid, leftCents: 0 });
+    for (const [n, r] of page.cameBack.entries()) {
+      const pay = { params: { id: r.id }, body: { how: `Check ${1042 + n}, mailed today` } };
+      expect((await browser.ask(refundOtherWay, pay)).status).toBe(404);
+      await mike.call(refundOtherWay, pay);
+      // Somebody else had the page open, too.
+      expect((await mike.ask(refundOtherWay, pay)).code).toBe("too_late");
+    }
+    expect(await needs()).toEqual([]);
+    expect(await balance("owed_to_customers")).toBe(0);
+    expect(await balance("our_bank")).toBe(paid);
+    expect((await mike.call(getPayment, { params })).cameBack).toEqual([]);
+    await stage.settle();
+    const told = (await stage.given.mails({ to: email })).filter((m) => m.subject.includes("another way"));
+    expect(told.map((m) => m.text.match(/Check \d+, mailed today/)?.[0]).sort()).toEqual([
+      "Check 1042, mailed today",
+      "Check 1043, mailed today",
+    ]);
+    expect((await browser.call(getOrder, { params })).refunds[0]?.otherWay?.how).toBe(
+      "Check 1042, mailed today",
+    );
+    const { lines } = await mike.call(getOurLog, { query: {} });
+    expect(lines.filter((l) => l.what === "refund_other_way")).toHaveLength(2);
   });
 
   it("explains a day that differs, books it, and lets the payouts go on", async () => {

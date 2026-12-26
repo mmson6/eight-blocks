@@ -20,6 +20,7 @@ import {
   listPayments,
   lookAtHandRefund,
   refundByHand,
+  refundOtherWay,
   saveAnswer,
   writeToPerson,
 } from "@hereabouts/contracts";
@@ -100,6 +101,7 @@ export function oursDayRoutes(open: Open, app: App) {
       paidAt: iso(p.paidAt),
       totalCents: p.total,
       history: p.history.map((h) => ({ ...h, at: iso(h.at) })),
+      cameBack: p.cameBack.map((r) => ({ ...r, at: iso(r.at) })),
       orders: p.orders.map(({ order: o, ...x }) => ({
         number: o.number,
         shop: { slug: o.shop.slug, name: o.shop.name },
@@ -159,6 +161,10 @@ export function oursDayRoutes(open: Open, app: App) {
       oursCents: l.ours,
       discountBackCents: l.discountBack,
     };
+  });
+  open(refundOtherWay, async (call) => {
+    await app.refundOtherWay(oneOfUs(call), call.params.id, call.body.how);
+    return { ok: true as const };
   });
   open(refundByHand, async (call) => {
     const { params, body } = call;

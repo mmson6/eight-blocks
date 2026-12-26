@@ -164,7 +164,7 @@ the numbers (closed to hb_system)
   the review         weekly_review ──< review_step, month_note
 ```
 
-### Added while building (migrations 0009 to 0044)
+### Added while building (migrations 0009 to 0046)
 
 | Migration | What it brought |
 | --- | --- |
@@ -186,6 +186,8 @@ the numbers (closed to hb_system)
 | 0042 two tables less | `outbound_click_daily` and `wholesale_invoice`, which nothing ever filled |
 | 0043 did it go out | `wholesale_order.asked_out_at`: the shop was asked once whether a promised delivery went out, and from then on that turn holds up no other |
 | 0044 our mistakes | `mistake`: one row for each fault of our own programs, however often it comes, without whom it hit |
+| 0045 postage paid twice | A pickup may be mailed after all, become a pickup again and be mailed once more. The index that refused the second payment after the card was charged is gone |
+| 0046 refunds that came back | When the bank sent a refund back, and who paid it how (`refund.other_way_how`). It counts as given in `refund_within_payment` and in the numbers of the owner |
 
 **What was promised on the day of the order stays.** `orders.city_rules` keeps how long a bag is held, when a box is late, until when a problem can be reported and how long a shop has to answer. If the city changes a number, the next order has it.
 
@@ -225,7 +227,7 @@ A slow phone, two open windows, a customer who cancels while the shop presses a 
 | A refund | `refund_within_payment` locks the order while it adds up. `refund_once_for_a_report_idx`: a rule and one of us can decide a report in the same second, and it is paid once |
 | A new bag for a report | `orders_new_bag_for_report_idx` |
 | The roastery's money for an order, a week's payout | `order_transfer` has one row for each order, `payout_once` one for each shop, week and kind |
-| Postage that is paid later | One open `postage_payment` for each order, and a pickup can be shipped after all, once |
+| Postage that is paid later | One open `postage_payment` for each order. Who begins again with another card ends the first try at Stripe (`giveUp`). If two payments go through after all, the second one goes back in the same transaction: money that has come in is written down, never refused |
 | The $3.00 | Unique indexes on `promo_redemption` for account, email, card and address |
 | Points used | `points_are_there` lets one purchase of a person wait for the other |
 | Points of an order | `points_once_for_an_order_idx` |
@@ -254,7 +256,7 @@ Every movement of money is one `journal_entry` whose `posting` rows sum to zero.
 | Account | What stands on it |
 | --- | --- |
 | `stripe_clearing` | Money at Stripe |
-| `our_bank` | Money that Stripe has paid out to us |
+| `our_bank` | Money that Stripe has paid out to us, less the refunds that one of us paid by hand |
 | `roastery_payable` | What we owe the roasteries |
 | `sales_tax_for_shops` | Tax we set aside for the shops, while they file |
 | `sales_tax_payable` | Tax we owe the state, once we file |

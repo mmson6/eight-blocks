@@ -438,6 +438,12 @@ describe.skipIf(!adminUrl)("numbers and problems", () => {
       };
       expect(await undone(KIM, "2027-04-01", "2027-04-30", "paid")).toEqual([day]);
       expect(await undone(YUN, "2027-04-01", "2027-04-30", "paid")).toEqual([]);
+      // The card is closed, and we pay the customer another way. The sale is undone all the same.
+      await rows(
+        system,
+        sql`update refund set status = 'failed', came_back_at = '2027-04-09' where order_id = ${id.order}`,
+      );
+      expect(await undone(KIM, "2027-04-01", "2027-04-30", "paid")).toEqual([day]);
       await rows(system, sql`delete from refund where order_id = ${id.order}`);
     });
 

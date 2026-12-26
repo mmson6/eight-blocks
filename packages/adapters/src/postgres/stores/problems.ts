@@ -53,7 +53,7 @@ export function problemStore(trx: Scoped): Problems {
                 and r.reason = any (${BEANS}) and r.status not in ('declined', 'closed')
                 and r.id is distinct from ${without}::uuid) as roast,
             (select max(f.created_at) from refund f
-              where f.order_id in (select id from theirs) and f.reason = 'taste' and f.status <> 'failed') as taste
+              where f.order_id in (select id from theirs) and f.reason = 'taste') as taste
         `.execute(trx);
         const r = rows[0];
         return {

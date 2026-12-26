@@ -121,7 +121,7 @@ export function makeOursProblemPages({ database, clock, secrets }: OursPageDeps)
     const back = await oneOf(
       trx,
       sql<{ cents: number }>`select coalesce(sum(amount_cents), 0)::int as cents from refund
-        where problem_report_id = ${reportId} and status <> 'failed'`,
+        where problem_report_id = ${reportId}`,
     );
     return {
       with: (bag ? "new_bag" : back.cents > 0 ? "refund" : "nothing") as "new_bag" | "refund" | "nothing",
@@ -254,7 +254,7 @@ export function makeOursProblemPages({ database, clock, secrets }: OursPageDeps)
           sql<{ orders: number; spent: number; last90: number }>`
             select count(distinct c.id)::int as orders,
               coalesce(sum(o.total_cents - coalesce((select sum(f.amount_cents) from refund f
-                where f.order_id = o.id and f.status <> 'failed'), 0)), 0)::int as spent,
+                where f.order_id = o.id), 0)), 0)::int as spent,
               (select count(*)::int from problem_report y join orders yo on yo.id = y.order_id
                  join checkout c on c.id = yo.checkout_id
                where ${isTheirs} and y.status <> 'tip_given' and y.created_at > ${new Date(at.getTime() - 90 * DAY)}) as last90
@@ -420,7 +420,7 @@ export function makeOursProblemPages({ database, clock, secrets }: OursPageDeps)
           sql<{ kind: ProblemKind; pays: Payer | null; cents: number; n: number }>`
             select x.reason as kind, x.cost_on as pays, count(*)::int as n,
               sum(coalesce((select sum(f.amount_cents) from refund f
-                            where f.problem_report_id = x.id and f.status <> 'failed'), 0)
+                            where f.problem_report_id = x.id), 0)
                 + coalesce((select sum(i.unit_price_cents * i.quantity) from orders b
                               join order_item i on i.order_id = b.id
                             where b.replaces_report_id = x.id and b.status not in ('cancelled', 'refunded')), 0))::int as cents
@@ -577,8 +577,7 @@ export function makeOursProblemPages({ database, clock, secrets }: OursPageDeps)
               (count(*) filter (where b.choice = 'new_bag'))::int as "newBag",
               (count(*) filter (where b.choice = 'refund'))::int as refund,
               coalesce(sum((select sum(f.amount_cents) from refund f where f.order_id = b.order_id
-                            and f.reason in ('batch_stopped', 'problem') and f.created_at >= ${s.stopped_at}
-                            and f.status <> 'failed')), 0)::int as back
+                            and f.reason in ('batch_stopped', 'problem') and f.created_at >= ${s.stopped_at})), 0)::int as back
             from batch_stop_order b where b.batch_stop_id = ${id}`,
         );
         return {

@@ -438,6 +438,7 @@ Made by `pnpm openapi` from `packages/contracts`. Do not edit it by hand. What g
 | `GET /v1/admin/orders` | `listPayments` | Us | Payments, the ones with a problem first, then the newest. Finds a number, a name, an email, the last four of a card. |  |
 | `GET /v1/admin/orders/:number` | `getPayment` | Us | One payment with all its orders, who paid it, and what happened. Also by the number of one of its orders. |  |
 | `POST /v1/admin/orders/:number/refund/look` | `lookAtHandRefund` | Us | What would go back, and who pays which part. Changes nothing. |  |
+| `POST /v1/admin/refunds/:id/paid` | `refundOtherWay` | Us | A refund came back because the card is closed, and one of us has paid it another way. The customer reads how. **Once.** |  |
 | `POST /v1/admin/orders/:number/refund` | `refundByHand` | Us | The money goes back. The customer gets an email, and the log keeps who did it and why. **Once.** |  |
 | `GET /v1/admin/customers` | `findCustomers` | Us | People by name, email or order. Without a word the ones who bought last. |  |
 | `GET /v1/admin/customers/:id` | `getCustomer` | Us | One person: what we know, what they bought, and what we may do. |  |

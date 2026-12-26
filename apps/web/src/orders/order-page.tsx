@@ -26,7 +26,7 @@ import { PlaceMap } from "../shop/map";
 import { CoffeePhoto } from "../shop/picture";
 import { AskFriend, BuyAgain, CancelOrder, ShopIsClosed } from "./act";
 import { ChoiceForm, MovedButtons, WaitButtons } from "./choice-form";
-import { directionsTo, friendOf, type Star, starOf, stepsOf, toCard } from "./order-words";
+import { closedCard, directionsTo, friendOf, type Star, starOf, stepsOf, toCard } from "./order-words";
 import { nameOf, OrderCrumbs, Top } from "./top";
 
 /** One order (Web 3.1 to 3.4, 3.40 to 3.43). If something waits for an answer, the page is that question. */
@@ -479,7 +479,8 @@ function Payment({ order: o }: { readonly order: Order }) {
       </Panel>
     );
   }
-  const back = o.refunds.reduce((n, r) => n + r.amountCents, 0);
+  const toTheCard = o.refunds.filter((r) => r.status !== "failed");
+  const back = toTheCard.reduce((n, r) => n + r.amountCents, 0);
   return (
     <Panel>
       <Stack gap={12}>
@@ -502,10 +503,15 @@ function Payment({ order: o }: { readonly order: Order }) {
         />
         {back > 0 ? (
           <Text as="p" size={15}>
-            {w.usd(back)} {o.refunds.every((r) => r.statementBy < o.today) ? "went back" : "goes back"}{" "}
+            {w.usd(back)} {toTheCard.every((r) => r.statementBy < o.today) ? "went back" : "goes back"}{" "}
             {toCard(payment.card)}
           </Text>
         ) : null}
+        {closedCard(o).map((line) => (
+          <Text key={line} as="p" size={15}>
+            {line}
+          </Text>
+        ))}
         <Muted as="p" size={13}>
           {payment.withShops.length > 0
             ? `Part of one payment of ${w.usd(payment.totalCents)}${payment.card ? ` on ${payment.card}` : ""}`
@@ -570,7 +576,7 @@ function MoneyBack({ order: o }: { readonly order: Order }) {
   const back = o.refunds.filter((r) => r.status !== "failed");
   const total = back.reduce((n, r) => n + r.amountCents, 0);
   const last = back.at(-1);
-  const failed = o.refunds.find((r) => r.status === "failed");
+  const closed = closedCard(o);
   if (!last) {
     return (
       <div className="narrow">
@@ -578,8 +584,8 @@ function MoneyBack({ order: o }: { readonly order: Order }) {
           <Top small={nameOf(o)} title="This order was cancelled">
             {o.replaces
               ? `It was a new bag for ${o.replaces}. The money for the first one goes back to your card.`
-              : failed
-                ? "Your bank sent the money back to us. We write to you today and pay it another way."
+              : closed.length > 0
+                ? closed.join(" ")
                 : "There is nothing to pay."}
           </Top>
           <div className="row row--wrap" style={{ gap: 12 }}>
@@ -629,7 +635,11 @@ function MoneyBack({ order: o }: { readonly order: Order }) {
             },
           ]}
         />
-        <P>Is the card closed? The money still goes to that bank, and they pass it on to you.</P>
+        {closed.length > 0 ? (
+          closed.map((line) => <P key={line}>{line}</P>)
+        ) : (
+          <P>Is the card closed? The money still goes to that bank, and they pass it on to you.</P>
+        )}
         <div className="row row--wrap" style={{ gap: 12 }}>
           {o.isGuest ? (
             <BuyAgain again={o.again} label="Order something else" />

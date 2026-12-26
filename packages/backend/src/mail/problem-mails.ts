@@ -84,6 +84,21 @@ const refundMail: WriteMail = async (context, about) => {
     timeZone: order.timeZone,
     atOnce: true as const,
   };
+  if (byRow?.other_way_at && byRow.other_way_how && about.paid) {
+    return [
+      {
+        ...base,
+        key: `refund_other_way:${byRow.id}`,
+        mail: mails.refund(o, {
+          amountCents: byRow.amount_cents,
+          card: cardName(order),
+          why: "",
+          on: localTime(byRow.other_way_at, order.timeZone).day,
+          otherWay: byRow.other_way_how,
+        }),
+      },
+    ];
+  }
   if (byRow && about.failed) {
     return [
       {
@@ -108,8 +123,7 @@ const refundMail: WriteMail = async (context, about) => {
   let query = trx
     .selectFrom("refund")
     .selectAll()
-    .where("order_id", "=", first?.replaces_order_id ?? order.id)
-    .where("status", "!=", "failed");
+    .where("order_id", "=", first?.replaces_order_id ?? order.id);
   if (about.reportId) query = query.where("problem_report_id", "=", about.reportId);
   const rows = await query.orderBy("created_at", "desc").execute();
   const last = rows[0];

@@ -153,6 +153,12 @@ export function need(n: NeedLike, now: Date): NeedInWords {
         sub: line(money, until ? `send proof by ${until}` : waits),
         button: "Decide",
       };
+    case "refund_back":
+      return {
+        title: `${money} for ${n.number} came back to us`,
+        sub: line("the card is closed. Pay it another way", waits),
+        button: "Open",
+      };
     case "report": {
       const again = (n.count ?? 1) > 1 ? `, the ${ordinal(n.count ?? 1)} one from this customer` : "";
       return {
@@ -336,6 +342,9 @@ export interface HappenedLike {
 export function happened(h: HappenedLike): string {
   if (h.what === "paid") return `Paid ${usd(h.cents ?? 0)}${h.detail ? ` with ${cardInText(h.detail)}` : ""}`;
   if (h.what === "refund") return `${usd(h.cents ?? 0)} sent back${h.by ? `, by ${h.by}` : ""}`;
+  if (h.what === "refund_back") return `${usd(h.cents ?? 0)} came back to us. The card is closed`;
+  if (h.what === "refund_other_way")
+    return `${usd(h.cents ?? 0)} paid another way${h.by ? `, by ${h.by}` : ""}: ${h.detail ?? ""}`;
   if (h.what === "email" || h.what === "email_bounced") {
     const name = EMAILS[h.detail ?? ""] ?? `Email “${(h.detail ?? "").replaceAll("_", " ")}”`;
     const to = h.by ? ` to ${h.by}` : "";

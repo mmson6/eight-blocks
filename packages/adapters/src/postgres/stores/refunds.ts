@@ -1,5 +1,6 @@
 import {
   type Address,
+  ChangedMeanwhile,
   cents,
   NotFound,
   type PostageBecause,
@@ -59,8 +60,6 @@ export function refundStore(trx: Scoped): Refunds {
           ])
           .where("order_id", "=", orderId)
           .where("postage_payment_id", "is", null)
-          .where("status", "!=", "failed")
-          .where("reason", "!=", "charged_twice")
           .executeTakeFirstOrThrow();
         return { coffee: cents(r.coffee), postage: cents(r.postage) };
       }),
@@ -120,15 +119,27 @@ export function refundStore(trx: Scoped): Refunds {
           .execute();
       }),
 
-    failed: (stripeId, ourId) =>
+    failed: (stripeId, ourId, at) =>
       asSystem(trx, async () => {
         const done = await trx
           .updateTable("refund")
-          .set({ status: "failed", stripe_refund_id: stripeId })
+          .set({ status: "failed", stripe_refund_id: stripeId, came_back_at: at })
           .where((e) => named(e, stripeId, ourId))
           .where("status", "!=", "failed")
           .executeTakeFirst();
         return done.numUpdatedRows === 1n ? read("stripe_refund_id", stripeId) : null;
+      }),
+
+    otherWay: (id, { by, how, at }) =>
+      asSystem(trx, async () => {
+        const done = await trx
+          .updateTable("refund")
+          .set({ other_way_at: at, other_way_by: by, other_way_how: how })
+          .where("id", "=", id)
+          .where("status", "=", "failed")
+          .where("other_way_at", "is", null)
+          .executeTakeFirst();
+        return done.numUpdatedRows === 1n;
       }),
   };
 }
@@ -145,6 +156,13 @@ export function postageStore(trx: Scoped): PostagePayments {
           .where("status", "=", "open")
           .where("stripe_payment_intent_id", "is", null)
           .execute();
+        const other = await trx
+          .selectFrom("postage_payment")
+          .select("id")
+          .where("order_id", "=", o.orderId)
+          .where("status", "=", "open")
+          .executeTakeFirst();
+        if (other) throw new ChangedMeanwhile("Somebody is paying the postage in another window, and it");
         return trx
           .insertInto("postage_payment")
           .values({
@@ -175,6 +193,17 @@ export function postageStore(trx: Scoped): PostagePayments {
           amount: cents(p.amount_cents),
           status: p.status,
         };
+      }),
+
+    openOf: (orderId) =>
+      asSystem(trx, async () => {
+        const p = await trx
+          .selectFrom("postage_payment")
+          .select(["id", "stripe_payment_intent_id"])
+          .where("order_id", "=", orderId)
+          .where("status", "=", "open")
+          .executeTakeFirst();
+        return p ? { id: p.id, paymentId: p.stripe_payment_intent_id } : null;
       }),
 
     setPayment: (id, paymentId) =>
@@ -228,7 +257,6 @@ export function postageStore(trx: Scoped): PostagePayments {
               .selectFrom("refund as f")
               .select(sql<number>`coalesce(sum(f.shipping_cents), 0)::int`.as("back"))
               .whereRef("f.postage_payment_id", "=", "p.id")
-              .where("f.status", "!=", "failed")
               .as("back"),
           ])
           .where("p.order_id", "=", orderId)

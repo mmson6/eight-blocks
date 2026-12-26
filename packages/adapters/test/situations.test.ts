@@ -195,14 +195,19 @@ describe.skipIf(!adminUrl)("situations", () => {
     await back(id.wednesday, 1100, 17);
     await expect(back(id.wednesday, 1, 0)).rejects.toThrow(/more than what was paid/);
     await expect(back(id.wednesday, 0, 0, "problem", 550)).rejects.toThrow(/more than what was paid/);
-    // A refund that did not arrive does not count, so the money can go another way.
-    await rows(
-      system,
-      sql`update refund set status = 'failed' where order_id = ${id.wednesday} and coffee_cents = 1100`,
+    // One that came back, because the card is closed, counts as well: we owe it another way, and the card must not get it once more.
+    const that = sql`order_id = ${id.wednesday} and coffee_cents = 1100`;
+    await expect(rows(system, sql`update refund set status = 'failed' where ${that}`)).rejects.toThrow(
+      /refund_came_back/,
     );
-    await back(id.wednesday, 1100, 17);
-    // Charged twice is about the second charge, not about the coffee.
-    await back(id.wednesday, 2100, 32, "charged_twice");
+    await rows(system, sql`update refund set status = 'failed', came_back_at = now() where ${that}`);
+    await expect(back(id.wednesday, 1100, 17)).rejects.toThrow(/more than what was paid/);
+    // Whoever paid it says how, or it is not paid.
+    await expect(rows(system, sql`update refund set other_way_at = now() where ${that}`)).rejects.toThrow(
+      /refund_other_way/,
+    );
+    // "Charged twice" is a refund like any other. A payment has one charge, so there is no second one that could go back.
+    await expect(back(id.wednesday, 2100, 32, "charged_twice")).rejects.toThrow(/more than what was paid/);
     await rows(system, sql`delete from refund where order_id = ${id.wednesday}`);
   });
 
@@ -521,15 +526,14 @@ describe.skipIf(!adminUrl)("situations", () => {
       await rows(system, sql`delete from promo_redemption`);
     });
 
-    it("postage is paid once", async () => {
+    it("postage is paid in one window at a time, and money that has come in is written down, always", async () => {
       const pay = sql`insert into postage_payment (order_id, because, ship_to, amount_cents)
                       values (${id.wednesday}, 'ship_instead', '{}', 550)`;
       expect(await twice(pay)).toBe(1);
-      await rows(system, sql`update postage_payment set status = 'paid', paid_at = now()`);
+      const paid = sql`update postage_payment set status = 'paid', paid_at = now() where status = 'open'`;
+      await rows(system, paid);
       await rows(system, pay);
-      await expect(
-        rows(system, sql`update postage_payment set status = 'paid', paid_at = now() where status = 'open'`),
-      ).rejects.toThrow(/postage_payment_ship_once_idx/);
+      await rows(system, paid);
       await rows(system, sql`delete from postage_payment`);
     });
 

@@ -58,6 +58,7 @@ export const OurNeedKind = z.enum([
   "books",
   "mistakes",
   "dispute",
+  "refund_back",
   "report",
   "unpaid_invoice",
   "late_order",
@@ -263,9 +264,23 @@ export const getPayment = endpoint({
     dispute: z
       .object({ id: z.string(), status: z.enum(["open", "sent", "won", "lost", "accepted"]) })
       .nullable(),
+    /** Refunds whose card is closed. The customer still has a right to them, and nobody has paid them yet. */
+    cameBack: z.array(z.object({ id: z.string(), order: z.string(), cents: Cents, at: Moment })),
   }),
 });
 export type Payment = z.infer<typeof getPayment.answer>;
+
+export const refundOtherWay = endpoint({
+  id: "refundOtherWay",
+  method: "POST",
+  path: "/v1/admin/refunds/:id/paid",
+  door: "us",
+  what: "A refund came back because the card is closed, and one of us has paid it another way. The customer reads how.",
+  once: true,
+  params: z.object({ id: z.uuid() }),
+  body: z.object({ how: z.string().trim().min(3).max(200) }),
+  answer: Done,
+});
 
 export const HandRefundWhy = z.enum(["shop_mistake", "carrier", "cancelled", "taste", "other"]);
 export type HandRefundWhy = z.infer<typeof HandRefundWhy>;

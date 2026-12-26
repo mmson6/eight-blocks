@@ -171,6 +171,19 @@ export const makeBoxNews =
         tx.outbox.add({ kind: "email", email, about: { orderId: order.id, boxId: box.id, ...about } });
       await tx.boxes.heard(box.id, news);
 
+      // The money went back while the box was in a mailbox. It travels all the same, so the history says where it is, and nothing else
+      // happens.
+      if (order.status === "cancelled" || order.status === "refunded") {
+        const event =
+          news.kind === "delivered" || news.kind === "returned"
+            ? news.kind
+            : news.kind !== "other" && box.scannedAt === null
+              ? "shipped"
+              : null;
+        if (event) await tx.orders.note(order.id, event, news.at, system);
+        return;
+      }
+
       const scanned = async () => {
         if (order.status === "shipped" || order.status === "fulfilled") return;
         const to = may(order, "scan", "clock", now);

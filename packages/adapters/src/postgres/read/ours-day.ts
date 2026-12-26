@@ -45,6 +45,7 @@ export type NeedKind =
   | "books"
   | "mistakes"
   | "dispute"
+  | "refund_back"
   | "report"
   | "unpaid_invoice"
   | "late_order"
@@ -231,6 +232,14 @@ export function makeOursDayPages({ database, clock, secrets }: OursPageDeps) {
               d.created_at as since, d.respond_by as until
             from bank_dispute d join checkout c on c.id = d.checkout_id
             where d.status = 'open' order by d.respond_by nulls last`,
+      )),
+      // Money of a customer that lies with us.
+      ...(await some(
+        "refund_back",
+        sql`select 'HB-' || c.number as ref, 'HB-' || c.number as number, sum(f.amount_cents)::int as cents,
+              min(f.came_back_at) as since
+            from refund f join orders o on o.id = f.order_id join checkout c on c.id = o.checkout_id
+            where f.status = 'failed' and f.other_way_at is null group by c.number order by since`,
       )),
       ...(await some(
         "report",
@@ -532,13 +541,23 @@ export function makeOursDayPages({ database, clock, secrets }: OursPageDeps) {
         );
         const refunds = await trx
           .selectFrom("refund")
-          .select(["order_id", "amount_cents", "reason", "status", "created_at", "created_by"])
+          .select([
+            "id",
+            "order_id",
+            "amount_cents",
+            "reason",
+            "created_at",
+            "created_by",
+            "came_back_at",
+            "other_way_at",
+            "other_way_by",
+            "other_way_how",
+          ])
           .where(
             "order_id",
             "in",
             ids.map((o) => o.id),
           )
-          .where("status", "!=", "failed")
           .orderBy("created_at")
           .execute();
         const reports = await trx
@@ -607,6 +626,8 @@ export function makeOursDayPages({ database, clock, secrets }: OursPageDeps) {
             where o.checkout_id = ${c.id} and m.channel = 'email' order by m.created_at, m.id`,
         );
         const email = (c.user_email ?? c.guest_email ?? "").toLowerCase();
+        const numberOf = (orderId: string) =>
+          orders.find((o) => o.order.id === orderId)?.order.number ?? null;
         const history = [
           {
             at: c.paid_at,
@@ -629,11 +650,30 @@ export function makeOursDayPages({ database, clock, secrets }: OursPageDeps) {
           ...refunds.map((r) => ({
             at: r.created_at,
             what: "refund",
-            order: orders.find((o) => o.order.id === r.order_id)?.order.number ?? null,
+            order: numberOf(r.order_id),
             by: r.created_by.includes("@") ? r.created_by : null,
             detail: r.reason,
             cents: r.amount_cents,
           })),
+          ...refunds.flatMap((r) => {
+            const about = { order: numberOf(r.order_id), cents: r.amount_cents };
+            return [
+              ...(r.came_back_at
+                ? [{ ...about, at: r.came_back_at, what: "refund_back", by: null, detail: null }]
+                : []),
+              ...(r.other_way_at
+                ? [
+                    {
+                      ...about,
+                      at: r.other_way_at,
+                      what: "refund_other_way",
+                      by: r.other_way_by,
+                      detail: r.other_way_how,
+                    },
+                  ]
+                : []),
+            ];
+          }),
           ...mails.map((m) => ({
             at: m.at,
             what: m.bounced ? "email_bounced" : "email",
@@ -681,6 +721,18 @@ export function makeOursDayPages({ database, clock, secrets }: OursPageDeps) {
           history,
           talks,
           dispute: dispute ?? null,
+          cameBack: refunds.flatMap((r) =>
+            r.came_back_at && !r.other_way_at
+              ? [
+                  {
+                    id: r.id,
+                    order: numberOf(r.order_id) ?? "",
+                    cents: r.amount_cents,
+                    at: r.came_back_at,
+                  },
+                ]
+              : [],
+          ),
         };
       }),
 
@@ -753,7 +805,7 @@ export function makeOursDayPages({ database, clock, secrets }: OursPageDeps) {
           trx,
           sql<{ cents: number }>`
             select coalesce(sum(f.amount_cents), 0)::int as cents from refund f join orders o on o.id = f.order_id
-            join ${PAYMENTS} p on p.id = o.checkout_id where ${isTheirs} and f.status <> 'failed'`,
+            join ${PAYMENTS} p on p.id = o.checkout_id where ${isTheirs}`,
         );
         const ways = person.userId
           ? await rowsOf(
@@ -953,7 +1005,7 @@ export function makeOursDayPages({ database, clock, secrets }: OursPageDeps) {
         select count(distinct p.id)::int as orders, min(p.paid_at) as first,
           count(x.id) filter (where x.created_at > ${new Date(now().getTime() - 90 * DAY)})::int as reports,
           count(x.id) filter (where x.created_at > ${new Date(now().getTime() - 90 * DAY)}
-            and exists (select 1 from refund f where f.problem_report_id = x.id and f.status <> 'failed'))::int as refunded,
+            and exists (select 1 from refund f where f.problem_report_id = x.id))::int as refunded,
           exists (select 1 from account_stop s where s.lifted_at is null
                   and (s.user_id = ${person.userId} or s.email = ${person.email})) as stopped
         from ${PAYMENTS} p join orders o on o.checkout_id = p.id left join problem_report x on x.order_id = o.id
