@@ -137,6 +137,8 @@ const MAY_HEAR: Readonly<Record<string, readonly string[]>> = {
   // The card pays for a regular order. And nobody loses more points than they have.
   removeCard: ["regular"],
   changePoints: ["points"],
+  // Other rates for this town begin on that day already.
+  lookedUpTown: ["from"],
 };
 
 export async function gather(stage: StageForTest, seed: number, count: number) {
