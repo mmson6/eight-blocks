@@ -4,6 +4,7 @@ import { followByEmail, openShopLink } from "@hereabouts/contracts";
 import { Button, Field, Stack, Text } from "@hereabouts/ui";
 import { type FormEvent, useEffect, useRef, useState } from "react";
 import { askApi, wentWrong } from "../browser/api";
+import { untilHeard } from "../browser/until-heard";
 
 /** Tells the server that this browser came through the shop's own code, so its orders cost the shop no fee. */
 export function RememberShop({ name, how }: { readonly name: string; readonly how: "qr" | "link" }) {
@@ -11,7 +12,7 @@ export function RememberShop({ name, how }: { readonly name: string; readonly ho
   useEffect(() => {
     if (done.current) return;
     done.current = true;
-    askApi(openShopLink, { params: { name }, body: { how } }).catch(() => undefined);
+    void untilHeard(() => askApi(openShopLink, { params: { name }, body: { how } }));
   }, [name, how]);
   return null;
 }

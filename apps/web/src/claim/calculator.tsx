@@ -5,6 +5,7 @@ import { Figure, Money, Muted, Panel, Slider, Split, Stack, Text } from "@hereab
 import * as w from "@hereabouts/words";
 import { useEffect, useRef, useState } from "react";
 import { askApi } from "../browser/api";
+import { Wrong } from "../browser/use-call";
 
 interface Mine {
   /** Dollars */
@@ -23,6 +24,7 @@ const WAIT_MS = 60;
 export function Calculator({ market, fees: first }: { readonly market: string; readonly fees: Fees }) {
   const [mine, setMine] = useState(FIRST);
   const [fees, setFees] = useState(first);
+  const [wrong, setWrong] = useState(false);
   const newest = useRef(0);
   const { price, orders, own } = mine;
 
@@ -34,7 +36,9 @@ export function Calculator({ market, fees: first }: { readonly market: string; r
         () => null,
       );
       // Only the answer to the last movement counts.
-      if (answer && newest.current === turn) setFees(answer);
+      if (newest.current !== turn) return;
+      setWrong(!answer);
+      if (answer) setFees(answer);
     }, WAIT_MS);
     return () => clearTimeout(timer);
   }, [market, price, orders, own]);
@@ -52,6 +56,11 @@ export function Calculator({ market, fees: first }: { readonly market: string; r
       gap={[24, 64]}
       side={
         <div aria-live="polite" className="stack" style={{ gap: 14 }}>
+          <Wrong>
+            {wrong
+              ? "We cannot reach our server, so these numbers do not fit your sliders. Move one and we try again."
+              : ""}
+          </Wrong>
           <Panel>
             <ul className="rows">
               {kinds.map(([name, count, cents]) => (

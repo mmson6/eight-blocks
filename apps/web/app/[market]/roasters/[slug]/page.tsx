@@ -30,6 +30,7 @@ import { FollowButton } from "../../../../src/shop/follow-button";
 import { roasterSays, roasterTitle } from "../../../../src/shop/found";
 import { GoesNearby, ListingSeen, OutLink } from "../../../../src/shop/listing-seen";
 import { PlaceMap } from "../../../../src/shop/map";
+import { RememberShop } from "../../../../src/shop/own-link";
 import { RoasterRows, RoastRow } from "../../../../src/shop/rows";
 import { Seller } from "../../../../src/shop/seller";
 import { RoasterData } from "../../../../src/shop/structured-data";
@@ -38,6 +39,7 @@ import { whereText } from "../../../../src/shop/when-text";
 
 interface Props {
   readonly params: Promise<{ market: string; slug: string }>;
+  readonly searchParams: Promise<{ readonly by?: string | string[]; readonly qr?: string | string[] }>;
 }
 const load = cache(async (market: string, slug: string) => {
   const { place } = await visitor();
@@ -60,8 +62,9 @@ export async function generateMetadata({ params }: Props): Promise<Metadata> {
 }
 
 /** The page of a roastery that is here (Web 1.11, 1.24), or of one that has not joined (1.15). */
-export default async function RoasterSite({ params }: Props) {
+export default async function RoasterSite({ params, searchParams }: Props) {
   const p = await params;
+  const { by, qr } = await searchParams;
   const r = await load(p.market, p.slug);
   const { me } = await visitor();
   const photo = r.photos[0];
@@ -90,6 +93,7 @@ export default async function RoasterSite({ params }: Props) {
           }
         : {})}
     >
+      {typeof by === "string" ? <RememberShop name={by} how={qr ? "qr" : "link"} /> : null}
       {r.away ? <Away roaster={r} email={me?.email ?? null} /> : <Shop roaster={r} />}
       <RoasterData roaster={r} />
     </SitePage>

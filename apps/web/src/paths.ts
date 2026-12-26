@@ -9,7 +9,12 @@ export const paths = {
   coffee: (market: string, shop: string, coffee: string) => `/${market}/coffee/${shop}/${coffee}`,
   roasters: (market: string, filter: Readonly<Record<string, string | undefined>> = {}) =>
     withQuery(`/${market}/roasters`, filter),
-  roaster: (market: string, shop: string) => `/${market}/roasters/${shop}`,
+  /** `by`: the short address of the shop that led here, while the shop is on a break. */
+  roaster: (
+    market: string,
+    shop: string,
+    came: { readonly by?: string; readonly qr?: "1" | undefined } = {},
+  ) => withQuery(`/${market}/roasters/${shop}`, came),
   concern: (market: string, shop: string) => `/${market}/roasters/${shop}/concern`,
   wrong: (market: string, shop: string) => `/${market}/roasters/${shop}/wrong`,
   area: (market: string, area: string) => `/${market}/near/${area}`,

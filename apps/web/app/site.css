@@ -1817,6 +1817,7 @@
   }
   .account__side button {
     color: var(--color-ink-muted);
+    text-align: left;
   }
 }
 .lined-toggles > .toggle + .toggle {

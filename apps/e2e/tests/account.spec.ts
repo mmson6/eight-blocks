@@ -275,3 +275,18 @@ test("the first-order discount went to this card before", { tag: "@s13" }, async
   await payButton(page).click();
   await expect(title(page)).toContainText("Thanks, Dana.");
 });
+
+test("signs out, and hears it when that did not work", { tag: "@s42" }, async ({ page, given, stand }) => {
+  await given.signedIn(page.context(), stand.url, { email: DANA, name: "Dana Kim" });
+  await page.goto("/account");
+  // On a computer that is not theirs, nobody may believe that they are out when they are not.
+  await page.route("**/v1/auth/sign-out", (route) => route.abort());
+  await press(page, "Sign out");
+  const again = page.getByRole("button", { name: "You are still signed in. Try again" });
+  await expect(again).toBeVisible();
+  await page.unroute("**/v1/auth/sign-out");
+  await again.click();
+  await expect(page).toHaveURL(`${stand.url}/`);
+  await page.goto("/account");
+  await expect(page).toHaveURL(/\/signin/);
+});

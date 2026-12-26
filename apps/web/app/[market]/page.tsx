@@ -58,10 +58,11 @@ export default async function ShortAddress({ params, searchParams }: Props) {
     { params: { shop: found.slug }, query: { near: who.place?.slug } },
     `/${name}`,
   );
-  if (r.away) redirect(paths.roaster(found.market, found.slug));
   const { today, slug: market } = r.market;
   const photo = r.photos[0];
   const fromCode = (await searchParams).qr !== undefined;
+  // On a break there is nothing to order, but whoever came through their code stays their own customer.
+  if (r.away) redirect(paths.roaster(found.market, found.slug, { by: name, qr: fromCode ? "1" : undefined }));
   const how =
     r.roastDays.length >= 3
       ? "One email a week, before a roast with a coffee you know"

@@ -137,6 +137,16 @@ test("a roastery takes a break", { tag: "@s10" }, async ({ page, see, given }) =
   await page.getByLabel("Email").fill("lea@example.com");
   await page.getByRole("button", { name: "Tell me when they are back" }).click();
   await expect(page.getByRole("heading", { name: "We will tell you." })).toBeVisible();
+
+  // Their code leads there, too. Whoever came through it is their own customer, also once they are back.
+  const heard = page.waitForResponse((r) => r.url().endsWith("/links/bluedoor") && r.ok());
+  await page.goto("/bluedoor?qr");
+  await expect(page.getByText("Back on Thursday, June 3")).toBeVisible();
+  await heard;
+  await given.clock({ to: "2027-06-04T15:00:00Z" });
+  await addToBag(page, GUJI);
+  await expect(page.getByText("$22.00").first()).toBeVisible();
+  await expect(page.getByText("First order here")).toBeHidden();
 });
 
 test("a roastery that has not joined", { tag: ["@s10", "@s33"] }, async ({ page, see, seeMail }) => {
@@ -202,9 +212,16 @@ test("comes through the shop's own code, so the shop pays no fee", { tag: "@s5" 
   see,
   given,
 }) => {
+  // A weak signal at the counter: we say it until it is heard, or their customer would cost the shop a fee.
+  let tries = 0;
+  await page.route("**/v1/shop/links/bluedoor", (route) =>
+    ++tries === 1 ? route.abort() : route.continue(),
+  );
+  const heard = page.waitForResponse((r) => r.url().endsWith("/links/bluedoor") && r.ok());
   await page.goto("/bluedoor?qr");
   await expect(page.getByRole("heading", { level: 1 })).toHaveText("Order here and skip the line.");
   await see("1.12");
+  await heard;
   await page.getByLabel("Email").fill("lea@example.com");
   await page.getByRole("button", { name: "Email me" }).click();
   await expect(page.getByText("Done. You hear from them before the next roast.")).toBeVisible();

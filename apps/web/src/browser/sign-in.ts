@@ -22,8 +22,14 @@ export async function auth<T = unknown>(path: string, body?: unknown): Promise<T
   return json as T;
 }
 
+/** Throws if they are still signed in: the computer may not be theirs, so they have to hear it. */
 export async function signOut(to: string): Promise<void> {
-  await auth("/sign-out", {}).catch(() => undefined);
+  await auth("/sign-out", {}).catch((error: unknown) => {
+    // Nobody was signed in any more.
+    const isOut =
+      error instanceof ApiError && (error.status === 401 || error.status === 403 || error.status === 404);
+    if (!isOut) throw error;
+  });
   // A fresh load, so nothing of the last person stays in this window.
   window.location.assign(to);
 }

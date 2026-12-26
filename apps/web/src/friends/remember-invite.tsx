@@ -3,6 +3,7 @@
 import { openInvite } from "@hereabouts/contracts";
 import { useEffect, useRef } from "react";
 import { askApi } from "../browser/api";
+import { untilHeard } from "../browser/until-heard";
 
 /** This browser remembers whose link was opened, until the first payment. */
 export function RememberInvite({ word }: { readonly word: string }) {
@@ -10,7 +11,7 @@ export function RememberInvite({ word }: { readonly word: string }) {
   useEffect(() => {
     if (done.current) return;
     done.current = true;
-    askApi(openInvite, { params: { word } }).catch(() => undefined);
+    void untilHeard(() => askApi(openInvite, { params: { word } }));
   }, [word]);
   return null;
 }

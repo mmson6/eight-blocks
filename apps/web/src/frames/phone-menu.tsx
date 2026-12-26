@@ -1,12 +1,12 @@
 "use client";
 
 import type { Me } from "@hereabouts/contracts";
-import { Button, ButtonLink, IconButton } from "@hereabouts/ui";
+import { ButtonLink, IconButton } from "@hereabouts/ui";
 import * as w from "@hereabouts/words";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { useEffect, useRef, useState } from "react";
-import { signOut } from "../browser/sign-in";
+import { SignOut } from "../account/sign-out";
 import { paths } from "../paths";
 import type { PlaceChoice } from "../place/cookie";
 import { PlaceSheet } from "../place/place-sheet";
@@ -93,9 +93,7 @@ export function PhoneMenu({ me, market, place }: Props) {
           </nav>
           <div className="stack" style={{ marginTop: "auto", gap: 12 }}>
             {me ? (
-              <Button look="second" full onClick={() => void signOut("/")}>
-                Sign out
-              </Button>
+              <SignOut full />
             ) : (
               <>
                 <ButtonLink to={paths.signIn(path)} full>

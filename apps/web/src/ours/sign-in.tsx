@@ -3,10 +3,11 @@
 import { Button, Field, Muted, P, Stack, Text, ToolTitle } from "@hereabouts/ui";
 import { useRouter } from "next/navigation";
 import { type FormEvent, useState } from "react";
+import { SignOut } from "../account/sign-out";
+import { SignOutLine } from "../account/sign-out-line";
 import { useEmailCode } from "../account/use-email-code";
 import { wentWrong } from "../browser/api";
 import { makePasskey, passkeyWords, showPasskey } from "../browser/passkey";
-import { signOut } from "../browser/sign-in";
 import { Wrong } from "../browser/use-call";
 import { paths } from "../paths";
 
@@ -112,9 +113,9 @@ const NotOnTheList = ({ email }: { readonly email: string }) => (
         log”.
       </P>
     </Stack>
-    <Button full look="second" onClick={() => void signOut(paths.admin("signin"))}>
+    <SignOut full to={paths.admin("signin")}>
       Use another address
-    </Button>
+    </SignOut>
   </Stack>
 );
 
@@ -160,9 +161,7 @@ function ByPasskey({
           Lost the device? Somebody else of us can let you make a new one, under “Staff and log”.
         </Muted>
       )}
-      <button type="button" className="link" onClick={() => void signOut(paths.admin("signin"))}>
-        Sign out
-      </button>
+      <SignOutLine className="link" to={paths.admin("signin")} />
     </Stack>
   );
 }

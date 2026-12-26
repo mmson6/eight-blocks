@@ -35,6 +35,7 @@ export function FindRoastery({
   const [q, setQ] = useState(first);
   const [found, setFound] = useState<Found>(foundFirst);
   const [asked, setAsked] = useState(first);
+  const [wrong, setWrong] = useState("");
   const newest = useRef(first);
 
   useEffect(() => {
@@ -47,7 +48,9 @@ export function FindRoastery({
           ? { found: [] }
           : await askApi(findRoastery, { query: { q: words } }).catch(() => null);
       // An answer to older words comes too late.
-      if (!answer || newest.current !== words) return;
+      if (newest.current !== words) return;
+      setWrong(answer ? "" : "We cannot reach our server. Change a letter and we look again.");
+      if (!answer) return;
       setFound(answer.found);
       setAsked(words);
       window.history.replaceState(null, "", paths.claim("", "", { q: words }));
@@ -70,6 +73,7 @@ export function FindRoastery({
           maxLength={80}
           value={q}
           onChange={(e) => setQ(e.target.value)}
+          wrong={wrong}
         />
       </form>
       <div aria-live="polite" className="stack" style={{ gap: 20 }}>

@@ -44,6 +44,13 @@ test("an owner reads what it costs, finds the page, and proves it with a code", 
   await expect(page.getByText("$1,685")).toBeVisible();
   await expect(page.getByText("0.0%")).toBeVisible();
   await see("6.2");
+  // Numbers beside sliders that they do not fit would be a promise that nobody made.
+  await page.route("**/v1/shop/fees*", (route) => route.abort());
+  await page.getByLabel("Already your customers").press("Home");
+  await expect(page.getByText("these numbers do not fit your sliders")).toBeVisible();
+  await page.unroute("**/v1/shop/fees*");
+  await page.getByLabel("Already your customers").press("End");
+  await expect(page.getByText("these numbers do not fit your sliders")).toBeHidden();
   await open(page, "Find my roastery");
   await page.getByLabel("Roastery name").fill("halsted");
   await expect(page.getByRole("heading", { name: NAME })).toBeVisible();
