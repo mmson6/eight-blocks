@@ -104,9 +104,14 @@ export function pointsStore(trx: Scoped): PointsBook {
                            where r.order_id = o.id and r.reason not in ('discount', 'goodwill')), 0)::int as refunded
           from orders o
           where o.status = 'fulfilled' and o.points_earned > 0 and o.points_arrived_at is null and not o.is_test
-            and o.fulfilled_at <= ${hadBefore}
+            and (o.fulfilled_at <= ${hadBefore}
+                 -- Its bag never left the shop, and another one came for it. Then that one is what they have.
+                 or (o.fulfilled_at is null and not exists (
+                       select 1 from orders n where n.replaces_order_id = o.id
+                         and (n.status in ('placed', 'scheduled', 'roasted', 'ready', 'shipped')
+                              or n.fulfilled_at > ${hadBefore}))))
             and exists (select 1 from auth_user u where u.id = o.user_id)
-          order by o.fulfilled_at limit 500`.execute(trx);
+          order by coalesce(o.fulfilled_at, o.placed_at) limit 500`.execute(trx);
         return rows.map((r) => ({
           orderId: r.id,
           userId: r.user_id,

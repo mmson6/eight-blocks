@@ -1,6 +1,7 @@
 import {
   cancelOrder,
   changePoints,
+  chooseAfterStop,
   deleteAccount,
   getCheckout,
   getCustomer,
@@ -200,6 +201,29 @@ describe.skipIf(!adminUrl)("points", () => {
     const guest = await stage.browser().call(lookAtBag, { body: await bagOf(GUJI, true) });
     expect(guest.points).toBeNull();
     expect(guest.shops[0]?.orders[0]?.pointsCents).toBe(0);
+  });
+
+  it("come with the new bag when the first one never left the shop", async () => {
+    const { email, browser } = await stage.customer();
+    const { number } = await stage.given.order({ email, lines: [{ coffee: GUJI }] });
+    const { coming } = await points(browser);
+    expect(coming).toBeGreaterThan(0);
+    await stage.given.until({ number, status: "ready" });
+    const { stopId } = await stage.given.stopBatch({
+      shop: "blue-door",
+      coffee: "ethiopia-guji-hambela",
+      roastedOn: "2027-04-20",
+      kind: "quality",
+      message: "It came out too dark.",
+    });
+    await browser.call(chooseAfterStop, { params: { number, id: stopId }, body: { option: "new_bag" } });
+    await stage.given.clock({ minutes: 30 });
+    // Nobody has the coffee yet.
+    expect(await points(browser)).toMatchObject({ now: 0, coming });
+    const { newBags } = await browser.call(getOrder, { params: { number } });
+    await stage.given.until({ number: newBags[0]?.number ?? "", status: "handed_over" });
+    await stage.given.clock({ minutes: 11 });
+    expect(await points(browser)).toMatchObject({ now: coming, coming: 0 });
   });
 
   it("go back with the bag that went back, both the used ones and the new ones", async () => {

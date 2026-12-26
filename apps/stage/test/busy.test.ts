@@ -200,6 +200,13 @@ describe.skipIf(!adminUrl)("a busy month", () => {
           and (r.id is null or r.off_because = 'not_planned')`),
       "days without their roast",
     ).toEqual([]);
+    // Points that somebody reads about as "on the way" arrive, or there were none left to come.
+    expect(
+      await rows(sql`select o.number, o.status, o.points_earned, o.fulfilled_at from orders o
+        where o.status = 'fulfilled' and o.points_earned > 0 and o.points_arrived_at is null and not o.is_test
+          and exists (select 1 from auth_user u where u.id = o.user_id)`),
+      "points that never arrive",
+    ).toEqual([]);
     // For each bag somebody got one thing at most, money or another bag, unless one of us wanted it so.
     expect(
       await rows(sql`select o.number, i.name_snapshot as coffee, i.quantity, i.money_back_bags as money,

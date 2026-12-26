@@ -322,7 +322,8 @@ export function tidyStore(trx: Scoped): Tidying {
                 and (person_name is not null or sent_to is not null)`),
     gift_addresses: async (before) => {
       const over = sql`(select o.id from orders o where o.is_gift and coalesce(o.fulfilled_at,
-        case when o.status in ('cancelled', 'refunded', 'expired')
+        -- Also one whose bags all came again in a new order: nobody ever had it.
+        case when o.status in ('cancelled', 'refunded', 'expired', 'fulfilled')
              then (select max(e.occurred_at) from order_event e where e.order_id = o.id) end) < ${before})`;
       // The giver still opens the page of this order, so the address keeps its shape.
       const blank = sql`ship_to || '{"recipient": "", "street": "", "unit": null, "city": ""}'::jsonb`;
