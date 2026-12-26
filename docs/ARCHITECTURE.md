@@ -506,6 +506,10 @@ The privacy policy (11.10) says what we keep about a person. A log is kept too, 
 - No `Cross-Origin-Opener-Policy`: Stripe's own forms open a window and need an answer from it ([Stripe](https://docs.stripe.com/connect/get-started-connect-embedded-components)).
 - An answer of the API is never kept by a browser or a server in between (`Cache-Control: no-store`). The website keeps two things for an hour: the picture that others show beside a shared link, and the calendar of a shop’s dates (Web 16.1), that one only in the program that reads it.
 
+### A page in another language (added 2026-12-26)
+
+We write English only, and many people in a big city let their browser translate a page. Then a browser takes our texts out of the page and puts its own there, and React goes on writing into the ones that nobody sees ([React, issue 11538](https://github.com/facebook/react/issues/11538)). A button said “Add to bag, $22.00” for a bag of $52.00, and that is worse than a page that breaks. `apps/web/src/browser/translated.ts` leads React to the text that stands there now, for the way of Chrome and for the way of Safari. `translated.spec.ts` buys on such a page. What breaks there is not told as a mistake of ours (10.30).
+
 ## Performance (added 2026-11-12)
 
 Design choices:

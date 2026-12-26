@@ -12,13 +12,15 @@ const INK = "#1E2226";
 const MUTED = "#5E656C";
 const BLUE = "#2F6FB5";
 
-const file = (path: string) => readFile(join(process.cwd(), path));
+// Each names its folder. With the folder left open, all our source would travel to the server, too.
+const asset = (name: string) => readFile(join(process.cwd(), "assets", name));
+const shown = (name: string) => readFile(join(process.cwd(), "public", name));
 let parts: Promise<readonly [regular: Buffer, bold: Buffer, logo: string]> | null = null;
 const ours = () => {
   parts ??= Promise.all([
-    file("assets/InstrumentSans-Regular.woff"),
-    file("assets/InstrumentSans-SemiBold.woff"),
-    file("public/hereabouts-logo-horizontal.svg").then(
+    asset("InstrumentSans-Regular.woff"),
+    asset("InstrumentSans-SemiBold.woff"),
+    shown("hereabouts-logo-horizontal.svg").then(
       (svg) => `data:image/svg+xml;base64,${svg.toString("base64")}`,
     ),
   ]);
@@ -30,7 +32,7 @@ async function photoOf(url: string | null): Promise<string | null> {
   if (!url) return null;
   // One of our own pictures.
   if (/^\/pictures\/[a-z]+\.jpg$/.test(url)) {
-    return `data:image/jpeg;base64,${(await file(`public${url}`)).toString("base64")}`;
+    return `data:image/jpeg;base64,${(await shown(url)).toString("base64")}`;
   }
   const from = /^https?:/.test(url) ? url : `${process.env.API_URL ?? SITE}${url}`;
   const answer = await fetch(from, { signal: AbortSignal.timeout(4000) }).catch(() => null);

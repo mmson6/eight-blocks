@@ -5,6 +5,7 @@ import { patternOf, saidBy } from "@hereabouts/core/live";
 import { useParams, usePathname } from "next/navigation";
 import { useEffect } from "react";
 import { askApi } from "./api";
+import { followTranslations, isTranslated } from "./translated";
 import { isOurMistake } from "./whose-mistake";
 
 /** What is broken breaks again and again. So many we tell from one visit, and each only once. */
@@ -13,7 +14,8 @@ const told = new Set<string>();
 
 /** Tells us that a script of ours stopped: on which page, and what it said. Nothing about the visitor (Web 10.30). */
 function tell(error: unknown, place: string): void {
-  if (!isOurMistake(error, window.location.origin)) return;
+  // What breaks on a page that somebody else has changed says nothing about ours.
+  if (!isOurMistake(error, window.location.origin) || isTranslated()) return;
   const said = saidBy(error);
   if (told.size >= MOST || told.has(said)) return;
   told.add(said);
@@ -31,6 +33,9 @@ export function useTellMistake(error: unknown): void {
   const place = usePlace();
   useEffect(() => tell(error, place), [error, place]);
 }
+
+// Before React touches the page, so nothing of it is lost.
+if (typeof window !== "undefined") followTranslations();
 
 /** Hears what stops behind a button, on every page. */
 export function WatchMistakes() {
