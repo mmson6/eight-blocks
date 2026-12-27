@@ -134,7 +134,7 @@ export function makeSignIn(settings: SignInSettings, events: SignInEvents) {
     logger: { level: "error" },
     database: { dialect: new PostgresDialect({ pool }), type: "postgres" },
     advanced: {
-      cookiePrefix: "hb",
+      cookiePrefix: "eb",
       useSecureCookies: secure,
       database: { validateSchema: false },
       ipAddress: { ipAddressHeaders: ["x-forwarded-for"] },

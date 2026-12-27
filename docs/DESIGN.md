@@ -126,7 +126,7 @@ The same on every page. Drawn on page 0.6 of the website design, and for the app
 
 ## Logo
 
-A coffee cup seen from above that also reads as a "you are here" marker: a ring, a filled center, and a handle. One color.
+A square mug seen from above: one city block, with the coffee as a dot in the middle, and a handle. One color. Mike chose it on December 27, 2026 (A of six, https://claude.ai/artifact/YYnxToxARGi2Mp2ii6X8Ka#page-logo8).
 
 | File | Use |
 | --- | --- |
@@ -140,9 +140,8 @@ A coffee cup seen from above that also reads as a "you are here" marker: a ring,
 
 On the website the logo stands in one place, `apps/web/src/frames/logo.tsx`. What cannot show an SVG gets a picture of it, made while the website is built (`apps/web/src/server/our-mark.tsx`): the head of every email, the first screen of a phone, an older browser.
 
-Mark geometry, in a 96-unit box shifted 3 units left: ring center (42, 48), radius 30, stroke 8; center disc radius 16; handle path `M72 38h8a10 10 0 0 1 0 20h-8`, stroke 8, round caps. The small version uses stroke 11 and disc radius 14.
+Mark geometry, in a 96-unit box shifted 3 units left: square from (12, 18), 60 by 60, corner radius 12, stroke 8; center disc at (42, 48), radius 16; handle path `M74 38h6a10 10 0 0 1 0 20h-6`, stroke 8. The small version uses stroke 11 and disc radius 14.
 
-- The mark was drawn for an earlier name and stays until Mike has chosen a logo for this one (`NEEDS_MIKE.md`, part 2).
 - The wordmark is outlined from Bricolage Grotesque Bold, lowercase, tracking −0.02em. It is artwork. Do not retype it in any font.
 - Keep clear space around the logo equal to the radius of the center disc.
 - Do not recolor the mark outside blue, ink, and white. Do not add effects.

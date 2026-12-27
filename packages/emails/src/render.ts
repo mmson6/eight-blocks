@@ -244,7 +244,7 @@ export function render(mail: Mail, look: Look): { readonly html: string; readonl
   return {
     html: `<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="color-scheme" content="light"><title>${safe(mail.subject)}</title></head><body style="margin:0;padding:0;background:#FFFFFF"><main>${table(
       `<tr><td align="center" style="padding:28px 16px 32px">${table(
-        `${row(`<img src="${safe(look.webUrl)}/email-logo.png" alt="Eight Blocks" width="135" height="24" style="display:block;border:0">`, 24)}${body}<tr><td style="border-top:1px solid ${C.line};padding:18px 0 0;${FONT};font-size:13px;line-height:21px;color:${C.muted}">${foot.map(inline).join("<br>")}</td></tr>`,
+        `${row(`<img src="${safe(look.webUrl)}/email-logo.png" alt="Eight Blocks" width="133" height="24" style="display:block;border:0">`, 24)}${body}<tr><td style="border-top:1px solid ${C.line};padding:18px 0 0;${FONT};font-size:13px;line-height:21px;color:${C.muted}">${foot.map(inline).join("<br>")}</td></tr>`,
         "max-width:536px;margin:0 auto",
       )}</td></tr>`,
     )}</main></body></html>`,

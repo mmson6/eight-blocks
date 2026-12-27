@@ -49,10 +49,11 @@ test("leaves everything else alone", () => {
 test("a name of two words can change again", () => {
   const there = renamer(mill, pier);
   const on = renamer(pier, lane);
-  const text = "a Sawmill order SM-1042, newFromSawmill, 'sawmill', hello@sawmill.coffee, SAWMILL, sm_app";
+  const text =
+    "a Sawmill order SM-1042, newFromSawmill, 'sawmill', hello@sawmill.coffee, SAWMILL, sm_app, prefix: \"sm\"";
   assert.equal(
     on(there(text)),
-    "a Tin Lane order TL-1042, newFromTinLane, 'tinlane', hello@tinlane.example, TIN LANE, tl_app",
+    "a Tin Lane order TL-1042, newFromTinLane, 'tinlane', hello@tinlane.example, TIN LANE, tl_app, prefix: \"tl\"",
   );
 });
 

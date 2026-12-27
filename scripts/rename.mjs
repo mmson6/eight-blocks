@@ -57,7 +57,7 @@ export function renamer(from, to) {
   ].map(([find, by, pattern]) => [new RegExp(pattern ? find : literal(find), "g"), by]);
   const letters = [
     [new RegExp(`\\b${was.letters}\\b`, "g"), is.letters],
-    [new RegExp(`\\b${was.small}(?=[_-])`, "g"), is.small],
+    [new RegExp(`\\b${was.small}(?=[_-])|(?<=")${was.small}(?=")`, "g"), is.small],
   ];
   return (text, { isLockFile = false } = {}) => {
     let done = text;
