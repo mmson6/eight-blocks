@@ -142,6 +142,7 @@ export function workRoutes(open: Open, app: App) {
       slug: f.shop.slug,
       name: f.shop.name,
       market: { slug: f.shop.market.slug, name: f.shop.market.name },
+      region: f.shop.region,
       promises: promisesOf(f.shop.market),
       timeZone: f.shop.timeZone,
       status: f.shop.status,

@@ -184,8 +184,8 @@ export function FileForm({ shop }: { readonly shop: string }) {
   );
 }
 
-/** docs/WORDS.md, part 6. */
-export function fileWords(error: ApiError): string | null {
+/** docs/WORDS.md, part 6. `tooLarge`: what they can do about it. */
+export function fileWords(error: ApiError, tooLarge = "This file is over 20 MB."): string | null {
   switch (error.details.why) {
     case "a_pdf":
       return "This is a PDF. We need the numbers as CSV or Excel. Your shop system can export them.";
@@ -196,7 +196,7 @@ export function fileWords(error: ApiError): string | null {
     case "not_a_sheet":
       return "We cannot read this file. We need CSV or Excel, with the names of the columns in the first line.";
     default:
-      return error.status === 413 || error.details.why === "too_large" ? "This file is over 20 MB." : null;
+      return error.status === 413 || error.details.why === "too_large" ? tooLarge : null;
   }
 }
 

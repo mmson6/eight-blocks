@@ -37,7 +37,7 @@ export function ChangeForm({ order: o }: { readonly order: Order }) {
   // The giver types the address of a friend who has not answered. That ends the link we sent.
   const waits = o.gift?.waits ?? false;
   const [address, setAddress] = useState<TypedAddress | null>(
-    o.shipTo ? typedFrom(o.shipTo) : waits ? noAddress() : null,
+    o.shipTo ? typedFrom(o.shipTo) : waits ? noAddress(o.shop.region) : null,
   );
   const [missing, setMissing] = useState<Readonly<Record<string, string>>>({});
   const [unclear, setUnclear] = useState<{ says: string; spelled?: Spelled | undefined } | null>(null);

@@ -177,7 +177,7 @@ function WrongOnPage({ report: r, clock }: { readonly report: Of<"reports">; rea
         <Text>
           {wantsItGone
             ? "Take it down today, below. Then find out whether it was theirs to ask."
-            : "Compare it with their website, change it below, and save."}
+            : `Compare it with their website, change it below, and save.${r.email ? " Then press “It is right now”, and they read it in an email." : ""}`}
         </Text>
         <Row gap={10} wrap>
           {wantsItGone ? null : (

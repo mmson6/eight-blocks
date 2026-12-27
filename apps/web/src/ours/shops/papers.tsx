@@ -111,6 +111,7 @@ function PaperToCheck({ paper: x }: { readonly paper: Paper }) {
           label="What they read"
           help="Say what does not match, or what we cannot read."
           long
+          ready={w.paperDoesNotFit(kind)}
           button="Send the no"
           onClose={() => setSaysNo(false)}
           send={async (note) => {

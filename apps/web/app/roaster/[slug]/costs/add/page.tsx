@@ -50,6 +50,7 @@ export default async function Page({
       }
       regular={[...rows, ...own].map((r) => ({ id: r.id, name: r.name, category: r.category }))}
       noPhoto={receipt !== null}
+      onPaper={receipt?.foreign ?? null}
     />
   );
   return (

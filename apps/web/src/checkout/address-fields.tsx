@@ -10,7 +10,8 @@ export interface TypedAddress {
   readonly region: string;
   readonly postalCode: string;
 }
-export const noAddress = (region = "IL"): TypedAddress => ({
+/** An empty one. It begins with the state of the shop or of the city. */
+export const noAddress = (region: string): TypedAddress => ({
   street: "",
   unit: "",
   city: "",

@@ -1,7 +1,7 @@
 "use client";
 
 import type { ApiError } from "@hereabouts/contracts";
-import { Button, Field, P, Row, Sheet, TextArea } from "@hereabouts/ui";
+import { Button, Field, P, Row, Select, Sheet, TextArea } from "@hereabouts/ui";
 import { type FormEvent, type ReactNode, useState } from "react";
 import { useCall, Wrong } from "../browser/use-call";
 
@@ -21,6 +21,7 @@ export function AskWhy({
   check,
   send,
   says,
+  ready,
   children,
 }: {
   readonly title: string;
@@ -37,6 +38,8 @@ export function AskWhy({
   /** `key`: for a call that must happen once. */
   readonly send: (because: string, key: string) => Promise<void>;
   readonly says?: (error: ApiError) => string | null;
+  /** What it often is, and the words for it. One of us picks one and changes it. */
+  readonly ready?: readonly { readonly when: string; readonly text: string }[];
   /** Other fields, above the reason. */
   readonly children?: ReactNode;
 }) {
@@ -63,6 +66,17 @@ export function AskWhy({
       <form onSubmit={submit} noValidate className="stack" style={{ gap: 20 }}>
         <P>{text}</P>
         {children}
+        {ready ? (
+          <Select
+            label="What is it?"
+            value={String(ready.findIndex((r) => r.text === because))}
+            onChange={(e) => setBecause(ready[Number(e.target.value)]?.text ?? "")}
+            options={[
+              { value: "-1", label: "Something else" },
+              ...ready.map((r, i) => ({ value: String(i), label: r.when })),
+            ]}
+          />
+        ) : null}
         {long ? <TextArea {...field} rows={4} maxLength={1000} /> : <Field {...field} maxLength={500} />}
         <Wrong>{wrong}</Wrong>
         <Row gap={10} wrap>

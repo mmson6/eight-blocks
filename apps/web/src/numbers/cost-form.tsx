@@ -75,6 +75,7 @@ export function CostForm({
   cost,
   regular,
   noPhoto,
+  onPaper = null,
 }: {
   readonly shop: string;
   readonly today: string;
@@ -82,6 +83,8 @@ export function CostForm({
   readonly regular: readonly RegularBrief[];
   /** There is a receipt already. */
   readonly noPhoto?: boolean;
+  /** The receipt is not in dollars, so nothing is filled in. */
+  readonly onPaper?: { readonly currency: string; readonly amount: number | null } | null;
 }) {
   const router = useRouter();
   const billOf = (kind: CostKind | "") => regular.find((r) => r.category === kind)?.id;
@@ -185,6 +188,11 @@ export function CostForm({
             placeholder="$148.60"
             value={amount}
             onChange={(e) => setAmount(e.target.value)}
+            help={
+              onPaper
+                ? `${onPaper.amount === null ? `The paper is in ${onPaper.currency}` : `The paper says ${w.inMoneyOf(onPaper.currency, onPaper.amount)}`}. How many dollars left your bank?`
+                : undefined
+            }
             wrong={show("amount")}
           />
           <Field

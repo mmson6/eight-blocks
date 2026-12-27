@@ -28,6 +28,8 @@ export const Work = z.object({
   slug: z.string(),
   name: z.string(),
   market: z.object({ slug: z.string(), name: z.string() }),
+  /** "IL" */
+  region: z.string(),
   promises: CityPromises,
   timeZone: z.string(),
   status: z.enum(["page_only", "onboarding", "active", "paused", "offboarded"]),

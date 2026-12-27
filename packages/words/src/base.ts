@@ -191,6 +191,9 @@ export function usd(cents: number): string {
   const abs = Math.abs(cents);
   return `${cents < 0 ? "−" : ""}$${grouped(Math.floor(abs / 100))}.${String(abs % 100).padStart(2, "0")}`;
 }
+/** "148.60 EUR". What stands on a paper that is not in dollars. */
+export const inMoneyOf = (currency: string, amount: number): string =>
+  `${grouped(Math.floor(amount / 100))}.${String(amount % 100).padStart(2, "0")} ${currency}`;
 /** "$22", or "$22.50" if it has cents. The price of a coffee. */
 export const price = (cents: number): string =>
   cents % 100 === 0 ? `${cents < 0 ? "−" : ""}$${grouped(Math.abs(cents) / 100)}` : usd(cents);

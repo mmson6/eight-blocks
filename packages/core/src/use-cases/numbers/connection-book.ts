@@ -23,6 +23,8 @@ export interface Connection {
   readonly places: readonly ConnectedPlace[];
   readonly takesPeople: boolean;
   readonly startsOn: PlainDate;
+  /** When somebody connected it, or connected it again after it had stopped. */
+  readonly connectedAt: Date;
   /** Everything until then is here. Null: the first reading is not through yet. */
   readonly pulledUntil: Date | null;
   /** A long reading goes on from here. */
@@ -31,7 +33,10 @@ export interface Connection {
   /** Everything is read and written with this person's rights. */
   readonly by: string;
 }
-export type NewConnection = Omit<Connection, "id" | "pulledUntil" | "readingFrom" | "trouble">;
+export type NewConnection = Omit<
+  Connection,
+  "id" | "connectedAt" | "pulledUntil" | "readingFrom" | "trouble"
+>;
 export interface DueConnection {
   readonly id: string;
   readonly shopId: string;

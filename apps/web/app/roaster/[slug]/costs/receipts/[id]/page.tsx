@@ -62,6 +62,17 @@ export default async function Page({
               <span>We may be wrong. You can still add it to the costs and type the rest.</span>
             </Note>
           ) : null}
+          {waits && r.foreign ? (
+            <Note kind="look" title="This is not in dollars">
+              <span>
+                The paper says{" "}
+                {r.foreign.amount === null
+                  ? r.foreign.currency
+                  : w.inMoneyOf(r.foreign.currency, r.foreign.amount)}
+                . When you add it, type how many dollars left your bank.
+              </span>
+            </Note>
+          ) : null}
           {r.wasRead ? (
             <Facts
               rows={[
@@ -69,13 +80,21 @@ export default async function Page({
                 ["Paid on", r.paidOn ? w.monthDayYear(r.paidOn) : "Not readable"],
                 [
                   "Amount",
-                  r.cents === null
-                    ? "Not readable"
-                    : `${w.usd(r.cents)}${r.currency && r.currency !== "USD" ? ` (${r.currency})` : ""}`,
+                  r.foreign?.amount
+                    ? w.inMoneyOf(r.foreign.currency, r.foreign.amount)
+                    : r.cents === null
+                      ? "Not readable"
+                      : w.usd(r.cents),
                 ],
                 r.orCents !== null && ["Or", `${w.usd(r.orCents)}. Two sums stand on it`],
                 r.category !== null && ["For", w.costName(r.category)],
-                ...r.green.map((g) => [g.name, `${g.pounds} lb at ${w.usd(g.centsPerLb)} a pound`] as const),
+                ...r.green.map(
+                  (g) =>
+                    [
+                      g.name,
+                      `${g.pounds} lb${g.centsPerLb === null ? "" : ` at ${w.usd(g.centsPerLb)} a pound`}`,
+                    ] as const,
+                ),
               ]}
             />
           ) : waits ? (

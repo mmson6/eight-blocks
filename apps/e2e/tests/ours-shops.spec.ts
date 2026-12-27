@@ -48,7 +48,12 @@ test("something has to change before a shop opens, and the owner reads exactly t
   await workAsUs(page, given, stand.url, `/roasteries/${HALSTED}`);
   await press(page, "Not this one");
   const sheet = page.getByRole("dialog");
-  await sheet.getByLabel("What they read").fill("The address on it is another one.");
+  // The words for what it often is are there. One of us only puts in what stands on this paper.
+  await sheet.getByLabel("What is it?").selectOption({ label: "It is for another address" });
+  const words = sheet.getByLabel("What they read");
+  await expect(words).toHaveValue(/^The license is for another address than your page\./);
+  await words.fill("The address on it is another one.");
+  await expect(sheet.getByLabel("What is it?")).toHaveValue("-1");
   await sheet.getByRole("button", { name: "Send the no" }).click();
   await expect(page.getByText("We told them: “The address on it is another one.”")).toBeVisible();
   await press(page, "Ask for a change");

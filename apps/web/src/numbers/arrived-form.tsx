@@ -32,7 +32,9 @@ export interface FromInvoice {
   readonly on: string | null;
   readonly name: string;
   readonly pounds: number;
-  readonly centsPerLb: number;
+  /** Empty, if the paper is not in dollars. */
+  readonly centsPerLb: number | null;
+  readonly currency: string | null;
   /** The page for the next coffee on the same paper. */
   readonly next: string | null;
 }
@@ -199,6 +201,7 @@ export function ArrivedForm({
             placeholder="$7.40"
             value={f.price}
             onChange={(e) => set({ price: e.target.value })}
+            help={invoice?.currency ? `The paper is in ${invoice.currency}. Type it in dollars.` : undefined}
             wrong={show("price")}
           />
           <Field

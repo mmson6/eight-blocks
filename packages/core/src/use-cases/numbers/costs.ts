@@ -128,7 +128,7 @@ export function costsPage(at: OpenNumbers, key: string | null = null) {
     waiting: desk.receipts.map((r) => ({
       id: r.id,
       from: r.from ?? r.words.paidTo,
-      cents: r.words.amount,
+      cents: r.words.currency === null ? r.words.amount : null,
       on: r.on,
       cameBy: r.cameBy,
     })),

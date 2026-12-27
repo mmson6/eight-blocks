@@ -379,6 +379,8 @@ const talkMail =
     ];
   };
 
+const PAGE_IS_RIGHT = "We looked at it, and the page is right now. Thank you for telling us.";
+
 /** What we answer to a report about a page, or to a concern about a shop. Only if they left an email. */
 const letterAnswered: WriteMail = async ({ trx }, about) => {
   const row =
@@ -386,22 +388,34 @@ const letterAnswered: WriteMail = async ({ trx }, about) => {
       ? await trx
           .selectFrom("concern_report as x")
           .innerJoin("roastery as r", "r.id", "x.roastery_id")
-          .select(["x.id", "x.email", "x.answer", "r.name"])
+          .select(["x.id", "x.email", "x.answer as body", "r.name"])
           .where("x.id", "=", about.id ?? "")
           .executeTakeFirst()
       : await trx
           .selectFrom("listing_report as x")
           .innerJoin("listing as l", "l.id", "x.listing_id")
-          .select(["x.id", "x.email", "x.answer", "l.name"])
+          .select((e) => [
+            "x.id",
+            "x.email",
+            "l.name",
+            // A wish that a page goes is answered in our own words, or by taking it down.
+            e
+              .case()
+              .when("x.kind", "=", "remove_my_page")
+              .then(e.ref("x.answer"))
+              .else(e.fn.coalesce("x.answer", e.val(PAGE_IS_RIGHT)))
+              .end()
+              .as("body"),
+          ])
           .where("x.id", "=", about.id ?? "")
           .executeTakeFirst();
-  if (!row?.email || !row.answer) return [];
+  if (!row?.email || !row.body) return [];
   return [
     {
       to: row.email,
       key: `letter_answered:${row.id}`,
       timeZone: OUR_TIME_ZONE,
-      mail: mails.ourAnswer({ body: row.answer, url: null, about: row.name }),
+      mail: mails.ourAnswer({ body: row.body, url: null, about: row.name }),
     },
   ];
 };

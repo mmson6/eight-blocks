@@ -107,7 +107,10 @@ export function makeOurLetters({ unit, clock }: OurLettersDeps) {
         if (!(await tx.ourLetters.finish(kind, id, { outcome: o.outcome, answer, by: us.email, at }))) {
           throw new Refused("changed_meanwhile");
         }
-        if (answer) await tx.outbox.add({ kind: "email", email: "letter_answered", about: { kind, id } });
+        // Whoever tells us about a page was promised to hear when it is done, also without a word of ours.
+        if (answer || kind === "listing") {
+          await tx.outbox.add({ kind: "email", email: "letter_answered", about: { kind, id } });
+        }
         await tx.ourLog.write({
           by: us.email,
           what: kind === "listing" ? "report_done" : "concern_done",

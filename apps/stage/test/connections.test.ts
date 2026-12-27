@@ -435,8 +435,14 @@ describe.skipIf(!adminUrl)("numbers that come in by themselves", () => {
 
       await stage.given.theirOrders({ now: "open" });
       await connect("shopify");
+      // What is missing is still on its way, so nobody reads “Live” yet.
+      expect(await only()).toMatchObject({
+        trouble: null,
+        isReading: true,
+        lastAt: "2027-04-15T14:12:00.000Z",
+      });
       await stage.settle();
-      expect(await only()).toMatchObject({ trouble: null, waits: [] });
+      expect(await only()).toMatchObject({ trouble: null, isReading: false, waits: [] });
       expect(await place("website")).toMatchObject({ cents: 5400 });
     });
 

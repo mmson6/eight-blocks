@@ -92,7 +92,7 @@ export function OpenForm({
             : null),
     );
   };
-  const a = useAddress(noAddress(first.resale?.region ?? "IL"), send);
+  const a = useAddress(noAddress(first.resale?.region ?? ""), send);
 
   // Back from signing in: everything stands there again.
   const { setAddress } = a;

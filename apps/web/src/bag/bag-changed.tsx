@@ -1,28 +1,51 @@
 "use client";
 
 import type { Bag, BagLine } from "@hereabouts/contracts";
-import { Button, Muted, P, Panel, Stack, State, Text, ToolTitle } from "@hereabouts/ui";
+import { Button, ButtonLink, Muted, P, Panel, Stack, State, Text, ToolTitle } from "@hereabouts/ui";
 import * as w from "@hereabouts/words";
+import { paths } from "../paths";
 import { CoffeePhoto } from "../shop/picture";
 import type { BagInBrowser } from "./cookie";
 
+interface Says {
+  readonly state: string;
+  readonly text: string;
+  /** It goes on with something else, right here. */
+  readonly takes?: string;
+  /** The page of the coffee knows more: what comes closest, or "Tell me when". */
+  readonly looks?: string;
+}
+
 /** One sentence and at most one button for each thing (docs/WORDS.md, part 3). */
-function says(l: BagLine, today: string): { state: string; text: string; to?: string } {
+function says(l: BagLine, today: string): Says {
+  const shop = l.seller ? w.shortShop(l.seller.name) : "The roaster";
   switch (l.problem) {
     case "sold_out":
       return l.instead
         ? {
             state: "Sold out",
             text: `Next roast ${w.day(l.instead, today)}`,
-            to: `Switch to ${w.monthDay(l.instead)}`,
+            takes: `Switch to ${w.monthDay(l.instead)}`,
           }
-        : { state: "Sold out", text: "No roast is planned yet" };
+        : { state: "Sold out", text: "No roast is planned yet", looks: "Tell me when" };
     case "gone":
-      return { state: "Gone", text: "It is off the menu" };
+      return { state: "Gone", text: `${shop} took it off the menu`, looks: "See what comes closest" };
     case "size_gone":
-      return { state: "Size gone", text: "This size is gone" };
+      return l.otherSize
+        ? {
+            state: "Size gone",
+            text: `The ${l.size} bag is gone. There is ${l.otherSize.size} for ${w.usd(l.otherSize.priceCents)}`,
+            takes: `Take ${l.otherSize.size}`,
+          }
+        : { state: "Size gone", text: `The ${l.size} bag is gone`, looks: "See the coffee" };
     case "shop_paused":
-      return { state: "On a break", text: "They take no orders right now" };
+      return {
+        state: "On a break",
+        text: l.seller?.backOn
+          ? `${shop} takes orders again on ${w.day(l.seller.backOn, today)}`
+          : `${shop} takes no orders right now`,
+        looks: "Tell me when",
+      };
     default:
       break;
   }
@@ -53,6 +76,7 @@ const COUNT = ["", "One thing", "Two things", "Three things", "Four things", "Fi
 export function BagChanged({
   bag,
   change,
+  market,
 }: {
   readonly bag: Bag;
   readonly change: (next: (bag: BagInBrowser) => BagInBrowser) => void;
@@ -73,6 +97,7 @@ export function BagChanged({
         if (l === also && l.instead) {
           return [{ ...wish, from: "roast" as const, saw: { priceCents: l.priceCents, day: l.instead } }];
         }
+        if (l === also && l.otherSize) return [{ ...wish, variantId: l.otherSize.variantId, saw: null }];
         if (l.problem !== null) return also ? [wish] : [];
         return [
           {
@@ -104,10 +129,14 @@ export function BagChanged({
                 </Text>
                 <Muted>{say.text}</Muted>
               </Stack>
-              {say.to ? (
+              {say.takes ? (
                 <Button look="second" small onClick={() => accept(l)}>
-                  {say.to}
+                  {say.takes}
                 </Button>
+              ) : say.looks && l.seller && l.coffeeSlug ? (
+                <ButtonLink look="second" small to={paths.coffee(market, l.seller.slug, l.coffeeSlug)}>
+                  {say.looks}
+                </ButtonLink>
               ) : null}
             </li>
           );

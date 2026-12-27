@@ -111,6 +111,8 @@ export function makeNumbersPaying(deps: PayingDeps) {
       look(m, async (at) => {
         const r = await at.tx.numbers.receipt(m.shopId, id);
         const { words } = r;
+        // Euros are never taken for dollars: not in the form, not when we look for its payment, not for a pound of green.
+        const inDollars = words.currency === null;
         const isOdd =
           words.paidOn !== null && (words.paidOn > at.today || words.paidOn < addMonths(at.today, -18));
         return {
@@ -125,17 +127,17 @@ export function makeNumbersPaying(deps: PayingDeps) {
           wasRead: words.paidTo !== null || words.amount !== null,
           paidTo: words.paidTo,
           paidOn: isOdd ? null : words.paidOn,
-          cents: words.amount,
-          orCents: words.orAmount,
+          cents: inDollars ? words.amount : null,
+          orCents: inDollars ? words.orAmount : null,
+          foreign: words.currency === null ? null : { currency: words.currency, amount: words.amount },
           category: words.category,
-          currency: words.currency,
           green: words.green.map((g) => ({
             name: g.name,
             pounds: g.pounds,
-            centsPerLb: g.centsPerLb,
+            centsPerLb: inDollars ? g.centsPerLb : null,
             lotId: lotNamed(at, g.name),
           })),
-          match: r.status === "waiting" ? receiptMatch(at, words) : null,
+          match: r.status === "waiting" && inDollars ? receiptMatch(at, words) : null,
           /** The payment it is attached to. */
           of: paymentOf(at, r.id),
         };

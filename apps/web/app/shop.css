@@ -2064,3 +2064,8 @@ label.btn {
     border-top: 1px solid var(--color-ink);
   }
 }
+
+/* A warning over the page of a coffee. The picture goes to the edge of a phone, so the air comes from here. */
+.before-all {
+  padding-block: 16px;
+}

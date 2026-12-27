@@ -50,7 +50,7 @@ export function ShipForm({
 
   const [pick, setPick] = useState(o.shipTo ? ANOTHER : (saved[0]?.id ?? ANOTHER));
   const [name, setName] = useState(o.shipTo?.recipient ?? o.pickup?.name ?? "");
-  const [typed, setTyped] = useState<TypedAddress>(o.shipTo ? typedFrom(o.shipTo) : noAddress());
+  const [typed, setTyped] = useState<TypedAddress>(o.shipTo ? typedFrom(o.shipTo) : noAddress(o.shop.region));
   const [missing, setMissing] = useState<Readonly<Record<string, string>>>({});
   const [unclear, setUnclear] = useState<{ says: string; spelled?: Spelled | undefined } | null>(null);
   const [declined, setDeclined] = useState("");

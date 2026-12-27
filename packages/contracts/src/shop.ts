@@ -654,6 +654,8 @@ const CityInShort = z.object({
   slug: z.string(),
   name: z.string(),
   city: z.string(),
+  /** "IL" */
+  region: z.string(),
   promises: CityPromises,
 });
 

@@ -167,6 +167,13 @@ test("it stops, one email says so, and connecting again brings what is missing",
   expect(mail.subject).toBe("Shopify does not let us in any more");
   await openLink(page, mail, "Connect it again");
   await expect(shown(page, "Stopped")).toBeVisible();
+  // Not only in its own line: nothing on the page calls it live.
+  const website = page
+    .locator("tr, li")
+    .filter({ hasText: "Your website" })
+    .filter({ visible: true })
+    .first();
+  await expect(website).toContainText("Stopped");
   await see("18.6");
 
   await store(given, { now: "open" });
@@ -175,7 +182,8 @@ test("it stops, one email says so, and connecting again brings what is missing",
     "blue-door.myshopify.com",
   );
   await typeKey(page);
-  await expect(shown(page, "Live")).toBeVisible({ timeout: 20_000 });
+  // Live again once everything that was missing is here.
+  await expect(website).toContainText("Live", { timeout: 20_000 });
   await page.goto(`${DOOR}/review/week`);
   await expect(shown(page, "$54")).toBeVisible();
 

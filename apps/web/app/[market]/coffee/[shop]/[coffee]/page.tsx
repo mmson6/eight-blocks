@@ -90,7 +90,7 @@ export default async function CoffeeSite({ params, searchParams }: Props) {
   return (
     <SitePage on="Coffee" wide>
       {c.warnings.length > 0 ? (
-        <Wrap>
+        <Wrap className="before-all">
           <Warnings warnings={c.warnings} today={today} />
         </Wrap>
       ) : null}

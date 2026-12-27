@@ -21,12 +21,15 @@ export function AddressForm({
   address,
   back,
   name,
+  region,
   isFirst,
 }: {
   readonly address: SavedAddress | null;
   /** Where they came from. */
   readonly back: string;
   readonly name: string;
+  /** The state in which a new one begins. */
+  readonly region: string;
   /** Nobody has to be asked whether the only address is the one to use. */
   readonly isFirst: boolean;
 }) {
@@ -34,7 +37,7 @@ export function AddressForm({
   const { busy, wrong, run } = useCall();
   const [recipient, setRecipient] = useState(address?.recipient ?? name);
   const [typed, setTyped] = useState<TypedAddress>(
-    address ? { ...address, unit: address.unit ?? "" } : noAddress(),
+    address ? { ...address, unit: address.unit ?? "" } : noAddress(region),
   );
   const [isDefault, setDefault] = useState(address?.isDefault ?? false);
   const [missing, setMissing] = useState<Readonly<Record<string, string>>>({});

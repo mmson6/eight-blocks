@@ -69,6 +69,31 @@ test("a photo of a receipt finds its payment", { tag: "@s87" }, async ({ page, g
   await expect(first(page, /picture|PDF/)).toBeVisible();
 });
 
+test("a paper in euros: nothing is filled in as dollars", { tag: "@s87" }, async ({ page, given, stand }) => {
+  await given.ask("receipt", {
+    paidTo: "Importatori Verdi",
+    paidOn: "2027-04-13",
+    cents: 91_080,
+    currency: "EUR",
+    category: "green",
+    green: [{ name: "Colombia Huila", pounds: 132, centsPerLb: 690 }],
+  });
+  await workAs(page, given, stand.url, "ana", "/costs/receipt");
+  await page.locator('input[type="file"]').setInputFiles(RECEIPT);
+  await expect(page.getByText("This is not in dollars")).toBeVisible();
+  await expect(first(page, "The paper says 910.80 EUR.")).toBeVisible();
+  const paper = new URL(page.url()).pathname;
+  await open(page, "The green arrived");
+  await expect(page.getByLabel("Pounds")).toHaveValue("132");
+  await expect(page.getByLabel("A pound")).toHaveValue("");
+  await expect(page.getByText("The paper is in EUR. Type it in dollars.")).toBeVisible();
+  await page.goto(paper);
+  await open(page, "Add it to the costs");
+  await expect(page.getByLabel("Paid to")).toHaveValue("Importatori Verdi");
+  await expect(page.getByLabel("Amount")).toHaveValue("");
+  await expect(page.getByText("The paper says 910.80 EUR. How many dollars left your bank?")).toBeVisible();
+});
+
 test("an invoice by email waits as a receipt", { tag: "@s87" }, async ({ page, given, stand, seeMail }) => {
   await given.ask("receipt", {
     paidTo: "Midwest Green Importers",

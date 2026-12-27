@@ -52,6 +52,8 @@ export const BagLine = z.object({
   name: z.string(),
   coffeeSlug: z.string().nullable(),
   shopId: z.string().nullable(),
+  /** Who sells it, also when it cannot be bought right now. `backOn`: they take orders again on that day. */
+  seller: z.object({ name: z.string(), slug: z.string(), backOn: Day.nullable() }).nullable(),
   size: z.string(),
   grams: z.number().nullable(),
   grind: z.string(),
@@ -65,6 +67,8 @@ export const BagLine = z.object({
   problem: z.enum(["gone", "size_gone", "sold_out", "shop_paused"]).nullable(),
   /** Sold out on the shelf, but this roast makes it. */
   instead: Day.nullable(),
+  /** This size is gone, and this one can be bought: the closest in weight. */
+  otherSize: z.object({ variantId: z.string(), size: z.string(), priceCents: Cents }).nullable(),
   changed: z.array(Changed),
 });
 export type BagLine = z.infer<typeof BagLine>;

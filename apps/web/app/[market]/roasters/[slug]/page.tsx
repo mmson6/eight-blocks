@@ -120,8 +120,26 @@ const roastDaysText = (r: RoasterPage): string => {
 function Shop({ roaster: r }: { readonly roaster: RoasterPage }) {
   const { today, slug: market } = r.market;
   const short = w.shortShop(r.name);
+  // Whoever roasts nearly every day would fill the page. The next two stand there, the others behind a button.
   const many = r.roastDays.length >= 3;
   const plan = many ? r.plan.slice(0, 2) : r.plan;
+  const others = r.plan.slice(plan.length);
+  const roastRow = (line: RoasterPage["plan"][number]) => (
+    <RoastRow
+      key={line.orderBy + line.on}
+      small
+      to={
+        line.coffees[0] ? paths.coffee(market, r.slug, line.coffees[0].slug) : paths.roaster(market, r.slug)
+      }
+      on={line.on}
+      orderBy={line.orderBy}
+      timeZone={r.timeZone}
+      today={today}
+      title={w.count(line.coffees.length, "coffee")}
+      coffees={line.coffees.map((c) => c.name)}
+      photos={line.coffees.flatMap((c) => c.photo ?? []).slice(0, 2)}
+    />
+  );
   const firstReady = r.ready[0];
   return (
     <Stack gap={[48, 96]}>
@@ -211,26 +229,16 @@ function Shop({ roaster: r }: { readonly roaster: RoasterPage }) {
               : `Every ${roastDaysText(r)}. Order before the time shown and your coffee goes in that roast.`
           }
         >
-          <div>
-            {plan.map((line) => (
-              <RoastRow
-                key={line.orderBy + line.on}
-                small
-                to={
-                  line.coffees[0]
-                    ? paths.coffee(market, r.slug, line.coffees[0].slug)
-                    : paths.roaster(market, r.slug)
-                }
-                on={line.on}
-                orderBy={line.orderBy}
-                timeZone={r.timeZone}
-                today={today}
-                title={w.count(line.coffees.length, "coffee")}
-                coffees={line.coffees.map((c) => c.name)}
-                photos={line.coffees.flatMap((c) => c.photo ?? []).slice(0, 2)}
-              />
-            ))}
-          </div>
+          <div>{plan.map(roastRow)}</div>
+          {others.length > 0 ? (
+            <details className="fold">
+              <summary>
+                {others.length === 1 ? "One more" : `${w.sentence(w.numberWord(others.length))} more`} until{" "}
+                {w.monthDay(others.at(-1)?.on ?? today)}
+              </summary>
+              <div>{others.map(roastRow)}</div>
+            </details>
+          ) : null}
         </Section>
       ) : null}
       {r.counterItems.length > 0 ? (

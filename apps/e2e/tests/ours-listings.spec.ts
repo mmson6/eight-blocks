@@ -74,6 +74,12 @@ test("one of us corrects a page, puts the day on it, and goes on to the next one
     body: "They close at three now.",
     email: "lou@example.com",
   });
+  await given.ask("pageIsWrong", {
+    listing: "kedzie-roasting-works",
+    kind: "old_price",
+    body: "A bag is $21 now.",
+    email: "kim@example.com",
+  });
   await workAsUs(page, given, stand.url, "/listings/kedzie-roasting-works");
   await expect(page.getByText("“They close at three now.”")).toBeVisible();
   await see("10.10");
@@ -93,6 +99,11 @@ test("one of us corrects a page, puts the day on it, and goes on to the next one
   await expect(hours).toHaveValue("Mon to Fri, 7:00 am to 3:00 pm\nSat, 8:00 am to 2:00 pm");
   await expect(page.getByLabel("Phone")).toHaveValue("(773) 555-0190");
 
+  // One tap, and they hear it. Or we write a line of our own.
+  const price = page.locator(".note").filter({ hasText: "“A bag is $21 now.”" });
+  await price.getByRole("button", { name: "It is right now" }).click();
+  await expect(price).toBeHidden();
+  expect((await given.mail("kim@example.com", "letter_answered")).text).toContain("the page is right now");
   await press(page, "Answer them too");
   const sheet = page.getByRole("dialog");
   await sheet.getByLabel("What they read").fill("Thank you. It is right now.");

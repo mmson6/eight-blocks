@@ -228,6 +228,30 @@ describe.skipIf(!adminUrl)("a year of numbers, changed", () => {
     expect((await ana.call(getSources, { params })).costs.waiting).toBe(0);
   });
 
+  it("never takes euros on a paper for dollars", async () => {
+    // The repair of March cost $148.60, and this paper says 148.60 of something else.
+    await stage.given.receipt({
+      paidTo: "Importatori Verdi",
+      paidOn: "2027-03-09",
+      cents: 14_860,
+      currency: "EUR",
+      green: [{ name: "Guji Hambela", pounds: 132, centsPerLb: 690 }],
+    });
+    const { id } = await receipt();
+    const r = await ana.call(getReceipt, { params: { ...params, id } });
+    expect(r).toMatchObject({
+      wasRead: true,
+      cents: null,
+      orCents: null,
+      foreign: { currency: "EUR", amount: 14_860 },
+      match: null,
+      green: [{ pounds: 132, centsPerLb: null }],
+    });
+    const { waiting } = await ana.call(getCosts, { params, query: {} });
+    expect(waiting.find((w) => w.id === id)).toMatchObject({ from: "Importatori Verdi", cents: null });
+    await ana.call(receiptIsNoCost, { params: { ...params, id } });
+  });
+
   it("orders green, waits for it, puts it on the shelf, and the bags cost what it cost", async () => {
     const guji = await green("Guji");
     expect(guji).toMatchObject({ onHandLb: 92, orderBy: "2027-04-19", bags: 3 });

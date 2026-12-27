@@ -224,6 +224,7 @@ test("a business hears that nobody should drink a roast, and that its order come
   // Nothing was wrong. They have put the bags aside, so they hear it.
   await page.goto("/chicago/roasters/blue-door");
   await open(page, "What to do if you have one");
+  await page.waitForURL(/\/stopped\//);
   await workAsUs(page, given, stand.url, `/problems/batch/${new URL(page.url()).pathname.split("/").at(-1)}`);
   await press(page, "Nothing was wrong, put it back on sale");
   const sheet = page.getByRole("dialog");

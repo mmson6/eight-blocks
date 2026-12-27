@@ -40,6 +40,8 @@ export const ShopBrief = z.object({
   neighborhood: z.string().nullable(),
   street: z.string().nullable(),
   town: z.string().nullable(),
+  /** "IL". A new address of a customer begins with it. */
+  region: z.string(),
   /** The street, and the town unless it is the city itself. */
   address: z.string(),
   timeZone: z.string(),

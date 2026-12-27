@@ -20,6 +20,7 @@ export const shopBrief = (shop: MenuShop): ShopBrief => ({
   neighborhood: shop.neighborhood?.name ?? null,
   street: shop.street,
   town: shop.town,
+  region: shop.region,
   address: [shop.street, shop.town === shop.market.city ? null : shop.town].filter(Boolean).join(", "),
   timeZone: shop.timeZone,
   hours: [...shop.hours],
@@ -43,6 +44,11 @@ export function bagView(app: App, bag: PricedBag): Bag {
       name: l.coffee?.name ?? "",
       coffeeSlug: l.coffee?.slug ?? null,
       shopId: l.coffee?.shop.id ?? null,
+      seller: l.coffee && {
+        name: l.coffee.shop.name,
+        slug: l.coffee.shop.slug,
+        backOn: l.coffee.shop.takesOrders ? null : l.coffee.shop.pausedUntil,
+      },
       size: l.size?.label ?? "",
       grams: l.size?.grams ?? null,
       grind: l.grind,
@@ -54,6 +60,11 @@ export function bagView(app: App, bag: PricedBag): Bag {
       day: l.take === null ? null : l.take.from === "shelf" ? l.take.roastedOn : l.take.roast.roastOn,
       problem: l.problem,
       instead: l.instead?.roastOn ?? null,
+      otherSize: l.otherSize && {
+        variantId: l.otherSize.variantId,
+        size: l.otherSize.label,
+        priceCents: l.otherSize.price,
+      },
       changed: [...l.changed],
     })),
     shops: shops.map((shop) => {

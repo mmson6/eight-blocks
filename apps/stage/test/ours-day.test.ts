@@ -349,8 +349,26 @@ describe.skipIf(!adminUrl)("our own pages, the day", () => {
     expect((await settle()).status).toBe(200);
     expect((await settle()).code).toBe("changed_meanwhile");
     expect(await stage.mailsTo("lee@example.com")).toEqual(["letter_answered"]);
+
+    // Their page said that they hear when it is done, so they do, also when nobody typed a word.
+    const tells = async (kind: "old_price" | "remove_my_page", email: string) => {
+      await stage.browser().call(reportListing, {
+        params: { listing: "halsted-street-coffee" },
+        body: { kind, body: null, email },
+      });
+      const { rows } = await sql<{ id: string }>`
+        select id from listing_report where email = ${email}`.execute(stage.world.db);
+      await jamie.call(finishLetter, {
+        params: { kind: "listing", id: rows[0]?.id ?? "" },
+        body: { outcome: "Settled" },
+      });
+      return stage.mailsTo(email);
+    };
+    expect(await tells("old_price", "kim@example.com")).toEqual(["letter_answered"]);
+    // Whoever wanted the page gone does not read that it is right.
+    expect(await tells("remove_my_page", "sam@example.com")).toEqual([]);
     expect((await jamie.call(listLetters, { query: {} })).open).toBe(0);
-    expect((await jamie.call(listLetters, { query: { done: "1" } })).letters).toHaveLength(2);
+    expect((await jamie.call(listLetters, { query: { done: "1" } })).letters).toHaveLength(3);
 
     // We write first.
     const { people } = await jamie.call(findCustomers, { query: { q: dana.email } });

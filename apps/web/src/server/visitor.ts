@@ -1,5 +1,5 @@
 import "server-only";
-import { type CityPromises, type Me, type ShopStatus, shopStatus, whoAmI } from "@hereabouts/contracts";
+import { type Me, type ShopStatus, shopStatus, whoAmI } from "@hereabouts/contracts";
 import { cookies, headers } from "next/headers";
 import { redirect } from "next/navigation";
 import { cache } from "react";
@@ -11,12 +11,7 @@ export interface Visitor {
   readonly me: Me | null;
   readonly place: PlaceChoice | null;
   readonly bags: number;
-  readonly market: {
-    readonly slug: string;
-    readonly name: string;
-    readonly city: string;
-    readonly promises: CityPromises;
-  };
+  readonly market: ShopStatus["markets"][number];
   /** False before the first city opens. Then `market` is the one that comes, for the policies and for signing in. */
   readonly isOpen: boolean;
   /** There is a second city to choose (Web 12.11). */

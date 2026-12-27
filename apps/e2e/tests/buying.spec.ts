@@ -252,3 +252,33 @@ test("a bag that waited says what is different", { tag: "@s11" }, async ({ page,
   await page.getByRole("button", { name: /^Keep/ }).first().click();
   await expect(page.getByRole("heading", { level: 1 })).toHaveText("Your bag");
 });
+
+test("what cannot be bought any more has a way on", { tag: "@s11" }, async ({ page, given }) => {
+  await addToBag(page, GUJI, { size: "2 lb" });
+  await given.ask("change", {
+    table: "product_variant",
+    where: { size_label: "2 lb" },
+    set: { available: false },
+  });
+  await page.goto("/bag");
+  await expect(page.getByText("The 2 lb bag is gone. There is 12 oz for $22.00")).toBeVisible();
+  await page.getByRole("button", { name: "Take 12 oz" }).click();
+  await expect(page.getByRole("heading", { level: 1 })).toHaveText("Your bag");
+
+  await given.ask("pause", { shop: "blue-door", until: "2027-06-03", why: "They are away for Memorial Day" });
+  await page.goto("/bag");
+  await expect(page.getByText("Blue Door takes orders again on Thu, Jun 3")).toBeVisible();
+  await page.getByRole("link", { name: "Tell me when" }).click();
+  await expect(page.getByRole("heading", { level: 1 })).toContainText("Guji");
+  await expect(page.getByRole("button", { name: /^Tell me/ })).toBeVisible();
+
+  await given.ask("change", {
+    table: "product",
+    where: { slug: "ethiopia-guji-hambela" },
+    set: { status: "archived" },
+  });
+  await page.goto("/bag");
+  await expect(page.getByText("Blue Door took it off the menu")).toBeVisible();
+  await page.getByRole("link", { name: "See what comes closest" }).click();
+  await expect(page.getByText(/what comes closest/)).toBeVisible();
+});

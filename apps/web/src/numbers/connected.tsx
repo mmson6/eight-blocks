@@ -20,7 +20,6 @@ import {
   Note,
   Sheet,
   Stack,
-  State,
   Text,
   Title,
 } from "@hereabouts/ui";
@@ -31,6 +30,7 @@ import { askApi } from "../browser/api";
 import { useCall, Wrong } from "../browser/use-call";
 import { loadStripe } from "../checkout/stripe";
 import { paths } from "../paths";
+import { SourceState } from "./source-state";
 import { TellMeWhen } from "./sources-forms";
 
 const KINDS = ["shopify", "square", "bank"] as const satisfies readonly w.SourceKind[];
@@ -59,10 +59,10 @@ export function Connected({
   const router = useRouter();
   const [asking, setAsking] = useState<"square" | "bank" | null>(null);
   const [ending, setEnding] = useState<SourceNow | null>(null);
-  const isReading = sources.some((s) => s.lastAt === null && !s.trouble);
+  const isReading = sources.some((s) => s.isReading && !s.trouble);
   useEffect(() => {
     if (!isReading) return;
-    // The first reading takes a minute. Then the page says what it has found.
+    // A reading takes a minute. Then the page says what it has found.
     const again = setInterval(() => router.refresh(), 3000);
     return () => clearInterval(again);
   }, [isReading, router]);
@@ -185,18 +185,12 @@ function Source({
       sub={
         trouble
           ? `${trouble.title}. ${trouble.text}`
-          : s.lastAt === null
-            ? `We are reading ${isBank ? "the last sixty days" : `everything since ${w.day(s.startsOn, today)}`}. This takes a minute.`
+          : s.isReading
+            ? `We are reading ${s.lastAt !== null ? "what came in meanwhile" : isBank ? "the last sixty days" : `everything since ${w.day(s.startsOn, today)}`}. This takes a minute.`
             : `${about} ${last}`
       }
     >
-      {trouble ? (
-        <State tone="look">{s.trouble?.why === "silent" ? "No answer" : "Stopped"}</State>
-      ) : s.lastAt === null ? (
-        <State>Reading</State>
-      ) : waiting > 0 ? null : (
-        <State tone="good">Live</State>
-      )}
+      {waiting > 0 && !trouble && !s.isReading ? null : <SourceState source={s} />}
       {changes ? (
         <span className="row row--wrap" style={{ gap: 8 }}>
           {trouble && s.trouble?.why !== "silent" && again ? (

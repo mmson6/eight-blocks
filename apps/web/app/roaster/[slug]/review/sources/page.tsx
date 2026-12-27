@@ -5,6 +5,7 @@ import type { Metadata } from "next";
 import type { ReactNode } from "react";
 import { ShopPage } from "../../../../../src/frames/shop";
 import { Connected } from "../../../../../src/numbers/connected";
+import { SourceState } from "../../../../../src/numbers/source-state";
 import { LetUsLook, RatesForm } from "../../../../../src/numbers/sources-forms";
 import { paths } from "../../../../../src/paths";
 import { askForPage } from "../../../../../src/server/api";
@@ -47,15 +48,16 @@ function sourcesOf(p: ConnectPage, shop: string, changes: boolean): Source[] {
     ...p.places.map((x): Source => {
       const [name, brings] = BRINGS[x.place];
       const until = x.until ? `Until ${w.day(x.until)}` : "";
+      const by = p.connected.find((c) => c.places.some((place) => place === x.place));
       if (x.connected)
         return {
           name,
           brings: `Orders from ${w.SOURCE_NAMES[x.connected]}, by themselves`,
           now: x.waits ? (
             <State tone="look">{w.count(x.waits.count, "order")} to look at</State>
-          ) : (
-            <State tone="good">Live</State>
-          ),
+          ) : by ? (
+            <SourceState source={by} />
+          ) : null,
           last: until,
           action: x.waits ? button(paths.shop(shop, `review/files/${x.waits.fileId}`), "Look", name) : null,
         };
@@ -142,8 +144,10 @@ export default async function Page({
         {fresh && !fresh.trouble ? (
           <Note icon="check" title={`${w.SOURCE_NAMES[fresh.source]} is connected`}>
             <span>
-              {fresh.lastAt === null
-                ? "We are reading what is there. Then you look once at how we read it, and the rest comes in by itself."
+              {fresh.isReading
+                ? fresh.lastAt === null
+                  ? "We are reading what is there. Then you look once at how we read it, and the rest comes in by itself."
+                  : "We are reading what came in meanwhile. This takes a minute."
                 : fresh.waits.length > 0
                   ? "Look once at how we read it. From then on everything comes in by itself."
                   : "From now on everything comes in by itself, every hour."}

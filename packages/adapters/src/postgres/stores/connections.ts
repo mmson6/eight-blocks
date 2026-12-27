@@ -34,6 +34,7 @@ const connectionOf = (r: Selectable<DB["connection"]>): Connection => ({
   places: r.places as Connection["places"],
   takesPeople: r.takes_people,
   startsOn: r.starts_on,
+  connectedAt: r.connected_at,
   pulledUntil: r.pulled_until,
   readingFrom: r.reading_from,
   trouble: r.trouble && r.trouble_since ? { why: r.trouble, since: r.trouble_since } : null,
@@ -77,6 +78,7 @@ export function connectionStore(trx: Scoped, who: Who): ConnectionBook {
         places: [...c.places],
         takes_people: c.takesPeople,
         connected_by: c.by,
+        connected_at: at,
         trouble: null,
         trouble_since: null,
       };
@@ -105,7 +107,6 @@ export function connectionStore(trx: Scoped, who: Who): ConnectionBook {
           source: c.source,
           external_id: c.externalId,
           starts_on: c.startsOn,
-          connected_at: at,
           ...set,
         })
         .onConflict((o) =>

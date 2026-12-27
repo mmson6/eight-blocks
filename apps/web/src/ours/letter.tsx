@@ -192,7 +192,11 @@ function Settle({ letter: l }: { readonly letter: OpenLetter }) {
         <TextArea
           label="Your answer"
           optional
-          help={`Goes to ${l.email}.`}
+          help={
+            kind === "listing"
+              ? `Goes to ${l.email}. Without one they read that the page is right now.`
+              : `Goes to ${l.email}.`
+          }
           rows={5}
           maxLength={4000}
           value={answer}

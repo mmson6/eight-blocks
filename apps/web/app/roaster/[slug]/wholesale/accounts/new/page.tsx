@@ -18,7 +18,7 @@ export default async function Page({ params }: ShopParams) {
       title="Add an account"
       sub="Somebody who buys from you already. It costs you nothing"
     >
-      <AddAccount shop={slug} name={work.name} today={work.today} />
+      <AddAccount shop={slug} name={work.name} region={work.region} today={work.today} />
     </ShopPage>
   );
 }

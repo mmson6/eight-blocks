@@ -1386,6 +1386,7 @@ const inShort = (m: Selectable<DB["market"]>) => ({
   slug: m.slug,
   name: m.name,
   city: m.center_city ?? m.name,
+  region: m.center_region ?? m.shipping_regions[0] ?? "",
   promises: {
     holdDays: m.pickup_hold_days,
     closedDays: m.shop_closed_extra_days,

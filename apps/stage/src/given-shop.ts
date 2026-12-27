@@ -119,6 +119,8 @@ export class GivenShop extends Given {
       cents?: number;
       category?: CostKind;
       isReceipt?: boolean;
+      /** "EUR". Nothing: dollars. */
+      currency?: string;
       green?: readonly { name: string; pounds: number; centsPerLb: number }[];
     } = {},
   ) {
@@ -128,7 +130,7 @@ export class GivenShop extends Given {
       amount: o.cents === undefined ? null : cents(o.cents),
       orAmount: null,
       category: o.category ?? null,
-      currency: "USD",
+      currency: o.currency ?? null,
       isReceipt: o.isReceipt ?? true,
       green: (o.green ?? []).map((g) => ({ ...g, centsPerLb: cents(g.centsPerLb) })),
     };
@@ -247,6 +249,32 @@ export class GivenShop extends Given {
     await this.clock({ to: at ?? `${on}T15:20:00Z` });
     await this.deps.app.roasted(await this.member(shop), await this.roastOn(shop, on), null);
     await this.clock({ minutes: 11 });
+    return {};
+  }
+
+  /** A shop that roasts more often: all of its coffees on these weekdays, too. Orders close at 6:00 pm the day before. */
+  async roastsOn({ shop = "blue-door", weekdays }: { shop?: string; weekdays: readonly number[] }) {
+    const member = await this.member(shop);
+    const coffees = await this.deps.world.db
+      .selectFrom("product")
+      .select("id")
+      .where("roastery_id", "=", member.shopId)
+      .where("kind", "=", "coffee")
+      .where("status", "=", "published")
+      .execute();
+    for (const weekday of weekdays) {
+      await this.deps.app.saveRoastDay(member, {
+        id: null,
+        weekday,
+        everyWeeks: 1,
+        closes: { daysBefore: 1, at: 18 * 60 },
+        pickup: { daysAfter: 1, at: 10 * 60 },
+        boxesLeave: { daysAfter: 1, at: null },
+        maxBags: null,
+        coffees: coffees.map((c) => c.id),
+      });
+    }
+    await this.deps.settle();
     return {};
   }
 

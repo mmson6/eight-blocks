@@ -2023,6 +2023,8 @@ export const SourceNow = z.object({
   startsOn: Day,
   /** When it answered last. Null: the first reading is not through yet. */
   lastAt: z.iso.datetime().nullable(),
+  /** It was connected, or connected again, and what is missing has not come in yet. */
+  isReading: z.boolean(),
   trouble: z.object({ why: z.enum(["silent", "signed_out", "left"]), since: z.iso.datetime() }).nullable(),
   /** Orders or payments that need a word of the owner. A bank has no place and no file. */
   waits: z.array(
@@ -2211,13 +2213,15 @@ export const ReceiptPage = z.object({
   paidOn: Day.nullable(),
   cents: Cents.nullable(),
   orCents: Cents.nullable(),
+  /** The paper is not in dollars. Then `cents` is empty, and the owner types how many dollars left the bank. */
+  foreign: z.object({ currency: z.string(), amount: Cents.nullable() }).nullable(),
   category: CostKind.nullable(),
-  currency: z.string().nullable(),
   green: z.array(
     z.object({
       name: z.string(),
       pounds: z.number(),
-      centsPerLb: Cents,
+      /** Empty, if the paper is not in dollars. */
+      centsPerLb: Cents.nullable(),
       lotId: z.string().nullable(),
     }),
   ),

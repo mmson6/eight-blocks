@@ -29,6 +29,8 @@ export interface BagLine extends LineNow {
   readonly wish: Wish;
   readonly coffee: MenuCoffee | null;
   readonly size: MenuSize | null;
+  /** This size is gone, and this one can be bought. */
+  readonly otherSize: MenuSize | null;
 }
 
 export interface ShopWish {
@@ -104,6 +106,16 @@ export interface PricedBag {
     | null;
 }
 
+/** The closest in weight that can still be bought. Of two that are as close, the larger one. */
+function closestSize(coffee: MenuCoffee, gone: MenuSize, wish: Wish, now: Date): MenuSize | null {
+  const away = (s: MenuSize) => Math.abs((s.grams ?? 0) - (gone.grams ?? 0));
+  return (
+    coffee.sizes
+      .filter((s) => s !== gone && lineNow({ ...wish, quantity: 1 }, onSaleNow(coffee, s), now).take !== null)
+      .sort((a, b) => away(a) - away(b) || (b.grams ?? 0) - (a.grams ?? 0))[0] ?? null
+  );
+}
+
 /** Every line, looked at again. Lines of the same roast and the same shelf share the room that is left. */
 export function lookAtBag(wishes: readonly Wish[], menu: readonly MenuCoffee[], now: Date): BagLine[] {
   const wanted = new Map<string, number>();
@@ -122,6 +134,7 @@ export function lookAtBag(wishes: readonly Wish[], menu: readonly MenuCoffee[], 
         take: null,
         problem: "gone",
         instead: null,
+        otherSize: null,
         changed: [],
       };
     }
@@ -132,7 +145,8 @@ export function lookAtBag(wishes: readonly Wish[], menu: readonly MenuCoffee[], 
     const line = lineNow(wish, onSaleNow(coffee, size), now, also);
     const key = line.take === null ? null : line.take.from === "shelf" ? shelf : line.take.roast.id;
     if (key) wanted.set(key, (wanted.get(key) ?? 0) + line.quantity);
-    return { wish, coffee, size, ...line };
+    const otherSize = line.problem === "size_gone" ? closestSize(coffee, size, wish, now) : null;
+    return { wish, coffee, size, otherSize, ...line };
   });
 }
 

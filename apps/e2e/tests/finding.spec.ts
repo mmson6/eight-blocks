@@ -114,6 +114,25 @@ test("this roast is full, so the next one is offered", { tag: "@s10" }, async ({
   await see("1.23");
 });
 
+test("a roaster who roasts almost every day: the next two, and the others behind a button", async ({
+  page,
+  given,
+}) => {
+  // Tuesday and Thursday are there already.
+  await given.ask("roastsOn", { weekdays: [1, 3, 5] });
+  await page.goto("/chicago/roasters/blue-door");
+  await expect(page.getByText(/^Roasts Monday to Friday\. Order before the time shown/)).toBeVisible();
+  const schedule = page.locator("section").filter({ hasText: "Roast schedule" }).last();
+  // Today is Thursday, and the orders for today have closed.
+  await expect(schedule.getByRole("link").filter({ visible: true })).toHaveCount(2);
+  await schedule.getByText(/^\w+ more until Apr 2\d$/).click();
+  await expect(schedule.getByRole("link").filter({ hasText: "Thursday, April 22" })).toBeVisible();
+  expect(await schedule.getByRole("link").filter({ visible: true }).count()).toBeGreaterThan(6);
+  // Nobody wants an email before each of five roasts a week.
+  await page.goto("/bluedoor");
+  await expect(page.getByText("One email a week, before a roast with a coffee you know")).toBeVisible();
+});
+
 test("sold out for the season", { tag: "@s10" }, async ({ page, see, given }) => {
   await given.ask("change", {
     table: "product",

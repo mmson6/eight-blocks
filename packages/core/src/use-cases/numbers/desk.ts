@@ -101,7 +101,7 @@ export interface ExpenseRow {
   readonly regularId: string | null;
   readonly receiptId: string | null;
 }
-/** What a computer read from a picture. Every part can be missing. */
+/** What a computer read from a picture. Every part can be missing. The sums are in the money of the paper: see `currency`. */
 export interface ReceiptWords {
   readonly paidTo: string | null;
   readonly paidOn: PlainDate | null;
@@ -109,7 +109,7 @@ export interface ReceiptWords {
   /** A second amount that could be the total. */
   readonly orAmount: Cents | null;
   readonly category: CostKind | null;
-  /** "EUR": then we ask how many dollars left the bank. */
+  /** Null: dollars. "EUR": no sum on it is a number of dollars, so we ask how many left the bank. */
   readonly currency: string | null;
   readonly isReceipt: boolean;
   /** Pounds and price of green, when it is an invoice for it. */

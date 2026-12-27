@@ -55,7 +55,8 @@ Rules for building it:
 4. A roastery's tap made without a signal carries the time of the tap. If the order changed since, the server refuses and the screen says what happened.
 5. The clock steps are jobs that can run late or twice without harm: each asks “is this order still in that state?” first. All of them, and every message with its trigger, are in `JOBS_AND_MESSAGES.md`.
 6. The money of an order is released once, whatever happens later: a bag that is handed over on day 9, or mailed on day 10, was already paid on day 7.
-7. Two people press in the same second: the customer cancels, the shop sets the bag aside. The database takes the first and refuses the second (`order_step_is_possible`). The API answers with the new status, and the screen says what happened.
+7. What is left in an order and comes from a stopped roast never leaves the shop: no “Ready”, no “Hand over”, no label (`mayLeaveTheShop`). Its owner chooses on 3.34 instead.
+8. Two people press in the same second: the customer cancels, the shop sets the bag aside. The database takes the first and refuses the second (`order_step_is_possible`). The API answers with the new status, and the screen says what happened.
 
 ### When the shop forgets to press
 

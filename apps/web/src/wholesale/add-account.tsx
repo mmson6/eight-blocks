@@ -33,10 +33,13 @@ const GRINDS = Object.entries(w.GRINDS).map(([value, label]) => ({ value, label:
 export function AddAccount({
   shop,
   name: ourName,
+  region,
   today,
 }: {
   readonly shop: string;
   readonly name: string;
+  /** Most of their cafés are in the same state. */
+  readonly region: string;
   readonly today: string;
 }) {
   const router = useRouter();
@@ -93,7 +96,7 @@ export function AddAccount({
       (error) => a.says(error),
     );
   };
-  const a = useAddress(noAddress(), send);
+  const a = useAddress(noAddress(region), send);
   return (
     <Split
       width={320}

@@ -19,7 +19,7 @@ export default async function Page({
   const { id, regular } = await searchParams;
   const back =
     regular && /^[0-9a-f-]{36}$/.test(regular) ? paths.regular(regular, "change") : paths.addresses;
-  const [{ addresses }, { me }] = await Promise.all([
+  const [{ addresses }, { me, market }] = await Promise.all([
     askForPage(listAddresses, {}, paths.address(id, regular)),
     visitor(),
   ]);
@@ -33,6 +33,7 @@ export default async function Page({
           address={address}
           back={back}
           name={me?.name ?? ""}
+          region={market.region}
           isFirst={addresses.filter((a) => a.id !== id).length === 0}
         />
       </Stack>

@@ -47,6 +47,7 @@ test("two cities: the ZIP code, the device, and a town that is far from both", a
   page,
   given,
   see,
+  stand,
   context,
 }) => {
   await given.ask("secondCity", { state: "open" });
@@ -56,6 +57,11 @@ test("two cities: the ZIP code, the device, and a town that is far from both", a
   await press(page, "Show me coffee");
   await expect(title(page)).toHaveText("Fresh coffee from Milwaukee roasters.");
   await expect(footer(page).getByRole("link", { name: /^Milwaukee/ })).toBeVisible();
+
+  // A new address begins in their state, and not in the one of our first city.
+  await given.signedIn(context, stand.url, { email: "maya@example.com", name: "Maya Reed" });
+  await page.goto("/account/addresses/edit");
+  await expect(page.getByLabel("State")).toHaveValue("WI");
 
   // The address of a page says which city it is about, whatever somebody chose before.
   await page.goto("/chicago/roasters");

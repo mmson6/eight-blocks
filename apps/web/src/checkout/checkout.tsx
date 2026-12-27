@@ -93,7 +93,7 @@ export function Checkout({
   const [askedEmail, setAskedEmail] = useState<string | null>(null);
   const [name, setName] = useState(me?.name ?? "");
   const [pick, setPick] = useState(saved[0]?.id ?? ANOTHER);
-  const [address, setAddress] = useState(noAddress());
+  const [address, setAddress] = useState(noAddress(first.bag.shops[0]?.shop.region ?? ""));
   const [keep, setKeep] = useState(true);
   const [overruled, setOverruled] = useState(false);
   const [wrong, setWrong] = useState<Readonly<Record<string, string>>>({});

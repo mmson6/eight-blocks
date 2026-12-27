@@ -36,6 +36,7 @@ export default async function Page({
           name: read.name,
           pounds: read.pounds,
           centsPerLb: read.centsPerLb,
+          currency: receipt.foreign?.currency ?? null,
           next:
             n + 1 < receipt.green.length
               ? paths.shop(slug, "ahead/green/arrived", { receipt: receipt.id, line: String(n + 1) })

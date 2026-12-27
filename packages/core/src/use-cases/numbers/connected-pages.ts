@@ -21,6 +21,8 @@ export async function connectionsOf(at: OpenNumbers) {
     startsOn: c.startsOn,
     /** When it answered last. Null: the first reading is not through yet. */
     lastAt: c.pulledUntil,
+    /** After connecting, and after connecting again: what is missing has not come in yet. */
+    isReading: c.pulledUntil === null || c.readingFrom !== null || c.pulledUntil < c.connectedAt,
     trouble: c.trouble,
     /** Orders or payments that need a word of the owner. A bank has no place and no file. */
     waits:

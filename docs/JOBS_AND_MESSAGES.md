@@ -99,7 +99,6 @@ Written 2026-12-24, brought up to the code on 2026-12-25. What happens without a
 | Points end (1.1) | Daily | 12 months after the last order. We write 30 days before | 5.52 | One key for each date |
 | Points in the books (1.1) | Every night | What all points out there are worth, as a debt | Nobody | Only the difference is booked |
 | Gifts without an address (1.2) | In `close_roasts`, when orders for the roast close. And every 10 minutes (`gifts_unanswered`) for `gift.give_up_at`, 14 days after paying | The bag moves to the next roast, and we ask once more. No such roast, or the 14 days are over: the giver gets all the money back | The friend: 5.53. The giver: “Min did not answer, so your money is back” | `orders.waits_for_address`, `gift.asked_again_at` |
-
 | Businesses: the next bags (1.2, `business_orders`) | Every 10 minutes | Finds the roast for the next turn of a regular order, again when a roast was moved or called off. A first order that nobody answered moves to the next roast when orders close, and ends after 7 days. From 8:00 am the day before orders close the company hears what comes, and the price stands from then on. A month before a resale certificate runs out both sides hear it (`WHOLESALE.md`) | The company: “comes as always”, “moved”, “called off”, “no answer”, the certificate. The roaster: once more, that somebody waits, on the morning after, whether it went out, and the certificate | `wholesale_order_turn_idx`: one turn that waits for each regular order. `told_at` is written once |
 | Businesses: invoices (1.2, `business_bills`) | Every hour, from 8:00 am on | On the first of a month the invoices of the month before go out. 3 and 10 days after the due day we remind. 14 days after it nothing new can be ordered while one of ours is open | The company. We, after 14 days | An invoice leaves the state “open” once. `reminders` counts what we have sent |
 
@@ -496,7 +495,7 @@ To the roaster, for owners and managers:
 | `gift_over` | To the giver: the friend did not answer, and the money is back |
 | `gift_unreachable` | To the giver: our email to the friend came back |
 | `our_answer` | We answered on their page (10.21) |
-| `letter_answered` | Our answer to somebody without an account: a letter, or something wrong on a page (10.21, 10.10) |
+| `letter_answered` | Our answer to somebody without an account: a letter, or something wrong on a page (10.21, 10.10). Whoever told us about a page hears in any case when it is done: 6.23 says so |
 | `scorecard` | A goal is missed, or all is well again (13.3) |
 | `roaster_is_back` | They take orders again |
 | `city_opens` | We open in your city |
@@ -586,7 +585,6 @@ All of them go to the address in `ALARM_URL`, a pager service that rings a phone
 | Nobody looked up the sales tax of a town. From five days before the new rates on: daytime | Quiet |
 | “Call Cedar & Sons Coffee”: one of the first ten shops of a city is two months under a goal of its scorecard (1.1) | Quiet |
 | A dispute that nobody has answered, three days before the bank’s date. On the last day: daytime | Quiet |
-
 | “A business has not paid for two weeks”: an invoice of ours. It cannot order until it is paid, so one of us calls first (1.2) | Daytime |
 | “A bank took back the money for an invoice”: a transfer that was returned, or a card that is disputed (1.2) | Quiet |
 

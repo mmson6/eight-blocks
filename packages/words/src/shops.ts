@@ -27,6 +27,39 @@ export const PAPER_KINDS: Readonly<Record<string, string>> = {
   renewal_receipt: "Receipt for the renewal",
   organic: "Organic certificate",
 };
+/**
+ * A paper that does not fit, and what we write then (docs/WORDS.md, part 5). One of us picks one on 10.8 and puts in what stands on this
+ * paper. The first two fit a certificate, too.
+ */
+const DOES_NOT_FIT = [
+  {
+    when: "It is cut off or not sharp",
+    text: "The photo is cut off or not sharp, so we cannot read all of it. Please send it once more, with all four corners in the picture.",
+  },
+  { when: "It has ended", text: "This one has ended. Send the new one, and we check it the same day." },
+  {
+    when: "It has another name",
+    text: "The license has another name than your page. Which one is right? Change the name here, or send the license that goes with it.",
+  },
+  {
+    when: "It is for another address",
+    text: "The license is for another address than your page. Where do you roast? We need the one for that place.",
+  },
+  {
+    when: "It is another kind of license",
+    text: "This is another kind of license. We need the one for food.",
+  },
+  {
+    when: "It is for wholesale alone",
+    text: "This license is for wholesale. People at home buy from you here, and that counts as retail. Please send the one for retail food.",
+  },
+  {
+    when: "It is the one of a shared kitchen",
+    text: "This is the license of the kitchen in which you roast. Please send the one in your own name.",
+  },
+] as const;
+export const paperDoesNotFit = (kind: string) =>
+  kind === "organic" ? DOES_NOT_FIT.slice(0, 2) : DOES_NOT_FIT;
 /** What a shop still needs before customers can order. The last two are ours to do. */
 export const MISSING_TO_OPEN: Readonly<Record<string, string>> = {
   license: "a license that holds on that day",
