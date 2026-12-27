@@ -10,7 +10,7 @@ import {
   plainDate,
   taxPeriodOf,
   weekPaidIn,
-} from "@hereabouts/core";
+} from "@eightblocks/core";
 import { sql } from "kysely";
 import { type Scoped, withLook } from "../actor";
 import { customersPaid } from "../customers-paid";
@@ -72,7 +72,7 @@ interface ShopRow {
   readonly bank_last4: string | null;
   readonly payouts_enabled: boolean;
   readonly every: FilesEvery | null;
-  readonly filed_by: "roastery" | "hereabouts";
+  readonly filed_by: "roastery" | "eightblocks";
 }
 
 export function makeMoneyPages({ database, clock }: WorkPageDeps) {

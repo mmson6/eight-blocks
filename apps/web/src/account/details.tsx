@@ -1,8 +1,8 @@
 "use client";
 
-import { ApiError, askForCopy, saveName, signOutElsewhere } from "@hereabouts/contracts";
-import { Button, Facts, Field, Grid, Muted, P, Row, SmallTitle, Stack, Text } from "@hereabouts/ui";
-import * as w from "@hereabouts/words";
+import { ApiError, askForCopy, saveName, signOutElsewhere } from "@eightblocks/contracts";
+import { Button, Facts, Field, Grid, Muted, P, Row, SmallTitle, Stack, Text } from "@eightblocks/ui";
+import * as w from "@eightblocks/words";
 import { useRouter } from "next/navigation";
 import { useEffect, useRef, useState } from "react";
 import { askApi } from "../browser/api";

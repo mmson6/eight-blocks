@@ -1,8 +1,8 @@
 "use client";
 
-import { doForShop, endWithShop, holdShop, type OurShopPage, releaseShop } from "@hereabouts/contracts";
-import { Button, Check, Panel, SmallTitle, Stack } from "@hereabouts/ui";
-import * as w from "@hereabouts/words";
+import { doForShop, endWithShop, holdShop, type OurShopPage, releaseShop } from "@eightblocks/contracts";
+import { Button, Check, Panel, SmallTitle, Stack } from "@eightblocks/ui";
+import * as w from "@eightblocks/words";
 import { useRouter } from "next/navigation";
 import { useState } from "react";
 import { askApi } from "../../browser/api";

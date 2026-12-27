@@ -1,5 +1,5 @@
-import type { AgendaItem, GreenOrder, GreenOrderLine, PlannedEvent } from "@hereabouts/contracts";
-import * as w from "@hereabouts/words";
+import type { AgendaItem, GreenOrder, GreenOrderLine, PlannedEvent } from "@eightblocks/contracts";
+import * as w from "@eightblocks/words";
 import { paths } from "../paths";
 
 // What the plan says about a day, in one place for the strip, the list and the green page.

@@ -1,5 +1,5 @@
-import { Icon, type IconName, Muted, P, Stack, ToolTitle } from "@hereabouts/ui";
-import * as w from "@hereabouts/words";
+import { Icon, type IconName, Muted, P, Stack, ToolTitle } from "@eightblocks/ui";
+import * as w from "@eightblocks/words";
 import Link from "next/link";
 import { redirect } from "next/navigation";
 import type { ReactNode } from "react";

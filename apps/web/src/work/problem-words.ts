@@ -1,5 +1,5 @@
-import type { AnswerOf, getShopProblem, ShopProblem } from "@hereabouts/contracts";
-import * as w from "@hereabouts/words";
+import type { AnswerOf, getShopProblem, ShopProblem } from "@eightblocks/contracts";
+import * as w from "@eightblocks/words";
 
 export type ProblemAnswer = AnswerOf<typeof getShopProblem>;
 
@@ -7,7 +7,7 @@ export const kindWords = (kind: string): string =>
   w.PROBLEMS_AT_SHOP[kind] ?? (kind === "other" ? "Something else" : w.problem(kind));
 
 export const PLACE_WORDS = {
-  hereabouts: "Hereabouts",
+  eightblocks: "Eight Blocks",
   counter: "Counter",
   website: "Your website",
   wholesale: "Wholesale",

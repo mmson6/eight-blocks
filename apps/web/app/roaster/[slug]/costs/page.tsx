@@ -1,4 +1,4 @@
-import { type CostsPage, getCosts, type OfADollar } from "@hereabouts/contracts";
+import { type CostsPage, getCosts, type OfADollar } from "@eightblocks/contracts";
 import {
   ButtonLink,
   ChartBox,
@@ -22,8 +22,8 @@ import {
   Text,
   TextLink,
   Title,
-} from "@hereabouts/ui";
-import * as w from "@hereabouts/words";
+} from "@eightblocks/ui";
+import * as w from "@eightblocks/words";
 import type { Metadata } from "next";
 import { ShopPage } from "../../../../src/frames/shop";
 import { Turn } from "../../../../src/numbers/turn";

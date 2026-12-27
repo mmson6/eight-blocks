@@ -3,7 +3,7 @@ import type { Scoped } from "../actor";
 
 /**
  * Orders lose everything that says whose they were. Amounts, coffees and days stay, because the books and the tax office
- * need them, and of an address the state and the ZIP (docs/JOBS_AND_MESSAGES.md, part 5). Only for `hb_system`.
+ * need them, and of an address the state and the ZIP (docs/JOBS_AND_MESSAGES.md, part 5). Only for `eb_system`.
  */
 export async function forgetCheckouts(trx: Scoped, ids: readonly string[], at: Date): Promise<void> {
   if (ids.length === 0) return;

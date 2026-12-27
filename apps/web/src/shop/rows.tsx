@@ -1,6 +1,6 @@
-import type { RoasterLine, RoastLine } from "@hereabouts/contracts";
-import { Icon } from "@hereabouts/ui";
-import * as w from "@hereabouts/words";
+import type { RoasterLine, RoastLine } from "@eightblocks/contracts";
+import { Icon } from "@eightblocks/ui";
+import * as w from "@eightblocks/words";
 import Link from "next/link";
 import type { CSSProperties } from "react";
 import { paths } from "../paths";
@@ -106,7 +106,7 @@ const statusOf = (r: RoasterLine, today: string): string => {
       : `${w.price(r.prices.from)} to ${w.price(r.prices.until)} a bag`
     : r.sellsOnline === false
       ? "Cafe only, no online store"
-      : "Not on Hereabouts yet";
+      : "Not on Eight Blocks yet";
   return r.checkedOn ? `${prices}, checked ${w.monthDay(r.checkedOn)}` : prices;
 };
 

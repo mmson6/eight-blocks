@@ -48,7 +48,7 @@ import {
   WARNING_DAYS,
   type Who,
   type Wish,
-} from "@hereabouts/core";
+} from "@eightblocks/core";
 import { sql } from "kysely";
 import { type Scoped, withActor, withLook } from "../actor";
 import { ourAnswerHours } from "../cities";
@@ -574,7 +574,7 @@ async function onPage(trx: Scoped, tx: Tx, order: OrderRecord, now: Date): Promi
     }),
     payment: {
       checkoutId: order.checkoutId,
-      number: `HB-${row.number}`,
+      number: `EB-${row.number}`,
       totalCents: row.total_cents,
       card: row.card_last4 ? { brand: row.card_brand ?? "card", last4: row.card_last4 } : null,
       withShops: [

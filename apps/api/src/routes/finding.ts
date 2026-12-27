@@ -1,4 +1,4 @@
-import type { App } from "@hereabouts/backend";
+import type { App } from "@eightblocks/backend";
 import {
   done,
   findShopLink,
@@ -23,8 +23,8 @@ import {
   startEmailsAgain,
   stopEmails,
   tasteMatches,
-} from "@hereabouts/contracts";
-import { NotFound, Refused, type StopState, type WaitFor } from "@hereabouts/core";
+} from "@eightblocks/contracts";
+import { NotFound, Refused, type StopState, type WaitFor } from "@eightblocks/core";
 import type { FastifyRequest } from "fastify";
 import { addressOf } from "../address";
 import type { Open } from "../open";

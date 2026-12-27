@@ -1,7 +1,7 @@
 "use client";
 
-import type { WhatIfBase, WhatIfNow } from "@hereabouts/contracts";
-import { whatIf } from "@hereabouts/core/live";
+import type { WhatIfBase, WhatIfNow } from "@eightblocks/contracts";
+import { whatIf } from "@eightblocks/core/live";
 import {
   Button,
   ButtonLink,
@@ -16,8 +16,8 @@ import {
   Split,
   Stack,
   Title,
-} from "@hereabouts/ui";
-import * as w from "@hereabouts/words";
+} from "@eightblocks/ui";
+import * as w from "@eightblocks/words";
 import { useState } from "react";
 import { paths } from "../paths";
 

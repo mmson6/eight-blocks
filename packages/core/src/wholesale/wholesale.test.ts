@@ -89,9 +89,9 @@ describe("what we take", () => {
     expect(wholesaleRate("roastery", rates, day("2027-05-01"))).toBe(0);
   });
   it("goes down after the first months", () => {
-    expect(wholesaleRate("hereabouts", rates, day("2028-04-14"))).toBe(1000);
-    expect(wholesaleRate("hereabouts", rates, day("2028-04-15"))).toBe(500);
-    expect(wholesaleRate("hereabouts", { ...rates, firstUntil: null }, day("2030-01-01"))).toBe(1000);
+    expect(wholesaleRate("eightblocks", rates, day("2028-04-14"))).toBe(1000);
+    expect(wholesaleRate("eightblocks", rates, day("2028-04-15"))).toBe(500);
+    expect(wholesaleRate("eightblocks", { ...rates, firstUntil: null }, day("2030-01-01"))).toBe(1000);
   });
 });
 

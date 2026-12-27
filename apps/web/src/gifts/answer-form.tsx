@@ -1,8 +1,8 @@
 "use client";
 
-import { answerGift, type BagWish, type GiftPage } from "@hereabouts/contracts";
-import { Button, Field, Muted, Select, Stack } from "@hereabouts/ui";
-import * as w from "@hereabouts/words";
+import { answerGift, type BagWish, type GiftPage } from "@eightblocks/contracts";
+import { Button, Field, Muted, Select, Stack } from "@eightblocks/ui";
+import * as w from "@eightblocks/words";
 import { useRouter } from "next/navigation";
 import { type FormEvent, useRef, useState } from "react";
 import { askApi } from "../browser/api";

@@ -238,7 +238,7 @@ test("pause it, turn it on again, and stop it with one more tap", { tag: "@s37" 
   await press(page, "Stop it");
   const stop = page.getByRole("dialog", { name: "Stop it for good?" });
   await expect(
-    stop.getByText(/^Nothing more is charged after this\. Your order HB-\d+ still comes\.$/),
+    stop.getByText(/^Nothing more is charged after this\. Your order EB-\d+ still comes\.$/),
   ).toBeVisible();
   await stop.getByRole("button", { name: "Stop it" }).click();
   await expect(title(page)).toHaveText("Every two weeks, stopped");

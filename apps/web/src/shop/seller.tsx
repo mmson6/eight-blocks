@@ -1,6 +1,6 @@
-import type { CoffeePage } from "@hereabouts/contracts";
-import { Muted, Stack, TextLink } from "@hereabouts/ui";
-import * as w from "@hereabouts/words";
+import type { CoffeePage } from "@eightblocks/contracts";
+import { Muted, Stack, TextLink } from "@eightblocks/ui";
+import * as w from "@eightblocks/words";
 
 /** Who sells it, as the law wants it on the page, and the way to say that something is wrong. */
 export function Seller({

@@ -1,4 +1,4 @@
-import { getWholesalePrices } from "@hereabouts/contracts";
+import { getWholesalePrices } from "@eightblocks/contracts";
 import type { Metadata } from "next";
 import { redirect } from "next/navigation";
 import { ShopPage } from "../../../../../src/frames/shop";

@@ -21,7 +21,7 @@ import {
   removePerson,
   saveCost,
   whatIsKnown,
-} from "@hereabouts/contracts";
+} from "@eightblocks/contracts";
 import { afterEach, beforeEach, describe, expect, it } from "vitest";
 import { adminUrl, type Browser, type StageForTest, startStage } from "./harness";
 
@@ -605,7 +605,7 @@ describe.skipIf(!adminUrl)("numbers that come in by themselves", () => {
         lines: [
           ["t1", "2027-04-12", -45_120, "ROYAL COFFEE INC ACH DEBIT 041227 000931"],
           ["t2", "2027-04-13", -8_900, "ULINE *SHIP SUPPLIES 800-295-5510"],
-          ["t3", "2027-04-13", 120_000, "HEREABOUTS PAYOUT"],
+          ["t3", "2027-04-13", 120_000, "EIGHT BLOCKS PAYOUT"],
           ["t4", "2027-03-30", -39_900, "ROYAL COFFEE INC ACH DEBIT 033027 000877"],
           ["t5", "2027-04-14", -31_000, "CHASE CREDIT CRD AUTOPAY 0414"],
         ],

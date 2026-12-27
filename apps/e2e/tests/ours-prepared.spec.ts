@@ -206,5 +206,5 @@ test("somebody began, and does not want it after all", { tag: "@s48" }, async ({
   await page.goto(`/roaster/${KEDZIE}`);
   await expect(title(page)).toHaveText("There is no page here.");
   await page.goto(PAGE);
-  await expect(page.getByText("Not on Hereabouts yet")).toBeVisible();
+  await expect(page.getByText("Not on Eight Blocks yet")).toBeVisible();
 });

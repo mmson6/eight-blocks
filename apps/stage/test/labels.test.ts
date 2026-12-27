@@ -8,7 +8,7 @@ import {
   listBoxes,
   moveRoast,
   printLabels,
-} from "@hereabouts/contracts";
+} from "@eightblocks/contracts";
 import { afterEach, beforeEach, describe, expect, it } from "vitest";
 import { adminUrl, type StageForTest, startStage } from "./harness";
 
@@ -65,7 +65,7 @@ describe.skipIf(!adminUrl)("a label that nobody uses", () => {
     expect(labels().map((l) => l.cancelled)).toEqual([true, true, false]);
     // What the shop gets has not changed.
     expect(once.roastery_payable).toBe(before.roastery_payable);
-    const late = await (await stage.team("jamie")).ask(cancelLabel, { params: { shop, number: "HB-1" } });
+    const late = await (await stage.team("jamie")).ask(cancelLabel, { params: { shop, number: "EB-1" } });
     expect(late.status).toBe(404);
   });
 

@@ -1,4 +1,4 @@
-import { getScorecard } from "@hereabouts/contracts";
+import { getScorecard } from "@eightblocks/contracts";
 import type { Metadata } from "next";
 import { ScorecardOfShop } from "../../../../src/customers/scorecard";
 import { ShopPage } from "../../../../src/frames/shop";

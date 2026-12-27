@@ -1,8 +1,8 @@
 "use client";
 
-import { answerStep, type RegularPage } from "@hereabouts/contracts";
-import { Button } from "@hereabouts/ui";
-import * as w from "@hereabouts/words";
+import { answerStep, type RegularPage } from "@eightblocks/contracts";
+import { Button } from "@eightblocks/ui";
+import * as w from "@eightblocks/words";
 import { useRouter } from "next/navigation";
 import { askApi } from "../browser/api";
 import { useCall, Wrong } from "../browser/use-call";

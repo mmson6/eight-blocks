@@ -1,8 +1,8 @@
 "use client";
 
-import { buyItAgain, type Note } from "@hereabouts/contracts";
-import { Button, Muted, Row, Segments, Sheet, Stack, Text, TextArea, Title } from "@hereabouts/ui";
-import * as w from "@hereabouts/words";
+import { buyItAgain, type Note } from "@eightblocks/contracts";
+import { Button, Muted, Row, Segments, Sheet, Stack, Text, TextArea, Title } from "@eightblocks/ui";
+import * as w from "@eightblocks/words";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useState } from "react";

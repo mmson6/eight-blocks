@@ -1,7 +1,7 @@
 "use client";
 
-import { pauseShop } from "@hereabouts/contracts";
-import { Button, ButtonLink, Choices, Field, Row, Stack } from "@hereabouts/ui";
+import { pauseShop } from "@eightblocks/contracts";
+import { Button, ButtonLink, Choices, Field, Row, Stack } from "@eightblocks/ui";
 import { useRouter } from "next/navigation";
 import { useState } from "react";
 import { askApi } from "../browser/api";

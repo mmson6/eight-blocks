@@ -1,4 +1,4 @@
-import { ApiError, getTalk } from "@hereabouts/contracts";
+import { ApiError, getTalk } from "@eightblocks/contracts";
 import type { Metadata } from "next";
 import { SitePage } from "../../../../src/frames/site";
 import { OrderTalk } from "../../../../src/orders/talk";

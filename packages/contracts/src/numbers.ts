@@ -206,9 +206,9 @@ export const writeToRegular = endpoint({
 export const getHere = endpoint({
   id: "getHere",
   method: "GET",
-  path: "/v1/roaster/:shop/numbers/hereabouts",
+  path: "/v1/roaster/:shop/numbers/eightblocks",
   door: "numbers",
-  what: "What Hereabouts brought in four weeks, and what it cost.",
+  what: "What Eight Blocks brought in four weeks, and what it cost.",
   params: shop,
   answer: HerePage,
 });

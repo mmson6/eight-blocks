@@ -7,8 +7,8 @@ alter table posting add column payout_id uuid references payout (id);
 create index posting_open_idx on posting (account_id) where payout_id is null;
 create index posting_payout_idx on posting (payout_id) where payout_id is not null;
 -- The books are written once. This mark is the only thing that is ever added to a line, and it stays.
-grant update (payout_id) on posting to hb_system;
-create policy system_pays on posting for update to hb_system using (true) with check (true);
+grant update (payout_id) on posting to eb_system;
+create policy system_pays on posting for update to eb_system using (true) with check (true);
 create function a_line_is_paid_once() returns trigger language plpgsql as $$
 begin
   raise exception 'This line of the books is paid already' using errcode = 'check_violation';
@@ -35,7 +35,7 @@ create function files_sales_tax_every(shop uuid) returns text
   set search_path = public, pg_temp
   as $$ select s.sales_tax_every from numbers_setting s where s.roastery_id = shop $$;
 revoke all on function files_sales_tax_every(uuid) from public;
-grant execute on function files_sales_tax_every(uuid) to hb_system;
+grant execute on function files_sales_tax_every(uuid) to eb_system;
 
 -- "You both get an email. Nothing changes until both say yes" (Web 9.7, 5.75). `accepted_at` is the yes of the new owner.
 alter table ownership_transfer add column confirmed_at timestamptz;
@@ -95,8 +95,8 @@ create table listing_suggestion (
 );
 create index listing_suggestion_open_idx on listing_suggestion (created_at) where handled_at is null;
 alter table listing_suggestion enable row level security;
-grant select, insert, update, delete on listing_suggestion to hb_system;
-create policy system_all on listing_suggestion for all to hb_system using (true) with check (true);
+grant select, insert, update, delete on listing_suggestion to eb_system;
+create policy system_all on listing_suggestion for all to eb_system using (true) with check (true);
 
 -- A claim says which paper came with it (Web 6.17, 6.11), and what the public contact was when we wrote or called.
 alter table listing_claim
@@ -109,7 +109,7 @@ alter table listing_claim
   -- How many codes and calls went out, so that nobody lets us ring a shop all day.
   add column sends         smallint not null default 0,
   add column last_sent_at  timestamptz;
-grant select (person_name, proof_held_at, sends, last_sent_at) on listing_claim to hb_app;
+grant select (person_name, proof_held_at, sends, last_sent_at) on listing_claim to eb_app;
 
 -- The team's calls go through our server, which checks the owner first.
-grant select (payouts_enabled, bank_last4) on roastery to hb_numbers;
+grant select (payouts_enabled, bank_last4) on roastery to eb_numbers;

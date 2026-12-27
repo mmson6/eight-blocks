@@ -23,7 +23,7 @@ export const whole = (cents: number): string => dollars(Math.round(cents / 100))
 export const roughly = (cents: number): string => dollars(Math.round(cents / 1000) * 10);
 
 export const PLACE_NAMES = {
-  hereabouts: "Hereabouts",
+  eightblocks: "Eight Blocks",
   website: "Your website",
   counter: "Counter",
   wholesale: "Wholesale",

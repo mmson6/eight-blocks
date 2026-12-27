@@ -1,4 +1,4 @@
-import type { App } from "@hereabouts/backend";
+import type { App } from "@eightblocks/backend";
 import {
   answerShopOpening,
   decidePaper,
@@ -10,8 +10,8 @@ import {
   listOurShops,
   releaseShop,
   setShopPlan,
-} from "@hereabouts/contracts";
-import { NotFound, type PlainDate } from "@hereabouts/core";
+} from "@eightblocks/contracts";
+import { NotFound, type PlainDate } from "@eightblocks/core";
 import type { Open } from "../open";
 import { iso, isoOrNull } from "../views";
 import { oneOfUs } from "./ours-day";

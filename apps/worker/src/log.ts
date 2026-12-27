@@ -1,4 +1,4 @@
-import type { WorkerLog } from "@hereabouts/backend";
+import type { WorkerLog } from "@eightblocks/backend";
 
 /**
  * One line of JSON for each thing, like the API writes them. A log is kept for 30 days and read by people and tools, so

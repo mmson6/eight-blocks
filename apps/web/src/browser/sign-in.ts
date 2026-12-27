@@ -1,6 +1,6 @@
 "use client";
 
-import { ApiError } from "@hereabouts/contracts";
+import { ApiError } from "@eightblocks/contracts";
 
 /** Better Auth answers under /v1/auth. We need few of its calls, so no client library comes with them. */
 export async function auth<T = unknown>(path: string, body?: unknown): Promise<T> {

@@ -1,5 +1,5 @@
-import * as mails from "@hereabouts/emails";
-import * as w from "@hereabouts/words";
+import * as mails from "@eightblocks/emails";
+import * as w from "@eightblocks/words";
 import { friendUrl } from "./gift-mails";
 import type { WriteMail } from "./mail-room";
 import { inMail, linkTo, oneOrder } from "./order-mails";

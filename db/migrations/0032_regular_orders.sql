@@ -60,7 +60,7 @@ create index subscription_turn_due_idx on subscription_turn (coalesce(charge_at,
 
 -- The person sees their own ones, without the number of the card at the payment company.
 grant select (name, card_brand, card_last4, anchor_on, unit_cents, shipping_cents, paused_because, stopped_because)
-  on subscription to hb_app;
+  on subscription to eb_app;
 
 -- Two accounts become one (0023). Now with what happens to their regular orders.
 create or replace function join_accounts(p_from text, p_to text) returns void

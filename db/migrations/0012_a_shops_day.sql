@@ -16,7 +16,7 @@ alter table problem_report
   add column shop_settled_at   timestamptz,
   add column shop_was_right    boolean,
   add column shop_settled_text text;
-grant select (shop_settled_at, shop_was_right, shop_settled_text) on problem_report to hb_app;
+grant select (shop_settled_at, shop_was_right, shop_settled_text) on problem_report to eb_app;
 
 -- History cannot be deleted by our code, and that stays so. Only an order that never counted may go (Web 7.22).
 create function remove_test_order(which uuid) returns void
@@ -37,4 +37,4 @@ begin
   delete from checkout where id = which;
 end $$;
 revoke all on function remove_test_order(uuid) from public;
-grant execute on function remove_test_order(uuid) to hb_system;
+grant execute on function remove_test_order(uuid) to eb_system;

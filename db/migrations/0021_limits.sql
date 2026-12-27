@@ -10,5 +10,5 @@ create table call_count (
 );
 create index call_count_old_idx on call_count (since);
 alter table call_count enable row level security;
-grant select, insert, update, delete on call_count to hb_system;
-create policy system_all on call_count for all to hb_system using (true) with check (true);
+grant select, insert, update, delete on call_count to eb_system;
+create policy system_all on call_count for all to eb_system using (true) with check (true);

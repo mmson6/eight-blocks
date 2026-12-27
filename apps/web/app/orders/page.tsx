@@ -1,4 +1,4 @@
-import { listOrders, listRegularOrders } from "@hereabouts/contracts";
+import { listOrders, listRegularOrders } from "@eightblocks/contracts";
 import type { Metadata } from "next";
 import { SitePage } from "../../src/frames/site";
 import { OrdersList } from "../../src/orders/orders-list";

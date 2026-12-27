@@ -1,4 +1,4 @@
-import { ApiError, findShopLink, getRoaster } from "@hereabouts/contracts";
+import { ApiError, findShopLink, getRoaster } from "@eightblocks/contracts";
 import {
   Muted,
   OnComputer,
@@ -10,8 +10,8 @@ import {
   Stack,
   Title,
   ToolTitle,
-} from "@hereabouts/ui";
-import * as w from "@hereabouts/words";
+} from "@eightblocks/ui";
+import * as w from "@eightblocks/words";
 import type { Metadata } from "next";
 import { notFound, redirect } from "next/navigation";
 import { cache } from "react";
@@ -29,7 +29,7 @@ interface Props {
   readonly searchParams: Promise<Record<string, string | string[] | undefined>>;
 }
 
-/** hereabouts.coffee/bluedoor: a word that is no city of ours is the short address of a shop. */
+/** eightblocks.market/bluedoor: a word that is no city of ours is the short address of a shop. */
 const shopOf = cache(async (name: string) => {
   try {
     return await ask(findShopLink, { params: { name } });

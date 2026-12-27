@@ -1,7 +1,7 @@
 "use client";
 
-import { Button, Choices, Field, Grid, Muted, P, Stack, Text, ToolTitle } from "@hereabouts/ui";
-import * as w from "@hereabouts/words";
+import { Button, Choices, Field, Grid, Muted, P, Stack, Text, ToolTitle } from "@eightblocks/ui";
+import * as w from "@eightblocks/words";
 import { type FormEvent, useEffect, useRef, useState } from "react";
 import { isEmail, useEmailCode } from "../account/use-email-code";
 import { Wrong } from "../browser/use-call";

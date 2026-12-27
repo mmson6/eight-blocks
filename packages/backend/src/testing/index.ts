@@ -5,7 +5,7 @@ import {
   makePostgresFeePlanReader,
   makeSecrets,
   makeSheets,
-} from "@hereabouts/adapters";
+} from "@eightblocks/adapters";
 import {
   FakeAlarm,
   FakeBankFeed,
@@ -25,7 +25,7 @@ import {
   FakeTheirStore,
   FakeWebPages,
   fakeSalesSystems,
-} from "@hereabouts/testing";
+} from "@eightblocks/testing";
 import { loadConfig } from "../config";
 import type { Outside } from "../container";
 import { DESIGN_DAY } from "./samples";
@@ -66,7 +66,7 @@ export function fakeOutside(o: {
   const config = loadConfig({
     NODE_ENV: "test",
     LOG_LEVEL: "silent",
-    MAIL_COSTS_DOMAIN: "costs.hereabouts.example",
+    MAIL_COSTS_DOMAIN: "costs.eightblocks.example",
     RESEND_WEBHOOK_SECRET: "fake",
     // In a test everybody sits at one computer, and an hour takes no time. `limits.test.ts` turns them on.
     CALL_LIMITS: "off",

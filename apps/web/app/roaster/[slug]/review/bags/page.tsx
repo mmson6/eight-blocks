@@ -1,4 +1,4 @@
-import { getBags } from "@hereabouts/contracts";
+import { getBags } from "@eightblocks/contracts";
 import {
   ButtonLink,
   ChartBox,
@@ -12,8 +12,8 @@ import {
   Stack,
   TextLink,
   Title,
-} from "@hereabouts/ui";
-import * as w from "@hereabouts/words";
+} from "@eightblocks/ui";
+import * as w from "@eightblocks/words";
 import type { Metadata } from "next";
 import { ShopPage } from "../../../../../src/frames/shop";
 import { BagsLeave } from "../../../../../src/numbers/bags-view";
@@ -92,7 +92,7 @@ export default async function Page({ params }: { readonly params: Promise<{ slug
             columns={[
               "Counter",
               "Your website",
-              "Hereabouts, again",
+              "Eight Blocks, again",
               ...(b.sellsWholesale ? [`Wholesale, ${b.wholesaleBagLb} lb`] : []),
             ]}
             short={["Counter", "Website", "Here", ...(b.sellsWholesale ? ["Wholesale"] : [])]}
@@ -102,7 +102,7 @@ export default async function Page({ params }: { readonly params: Promise<{ slug
               cells: [
                 c.perPound.counter,
                 c.perPound.website,
-                c.perPound.hereabouts,
+                c.perPound.eightblocks,
                 ...(b.sellsWholesale ? [c.perPound.wholesale] : []),
               ].map((v) => ({
                 value: v,

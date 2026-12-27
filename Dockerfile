@@ -18,7 +18,7 @@ COPY apps/api apps/api
 COPY apps/worker apps/worker
 COPY packages packages
 COPY db/migrations db/migrations
-RUN pnpm install --prod --frozen-lockfile --filter "@hereabouts/api..." --filter "@hereabouts/worker..."
+RUN pnpm install --prod --frozen-lockfile --filter "@eightblocks/api..." --filter "@eightblocks/worker..."
 
 FROM node:26-slim AS api
 ENV NODE_ENV=production
@@ -39,7 +39,7 @@ ARG NEXT_PUBLIC_MAP_CREDIT
 COPY tsconfig.base.json ./
 COPY apps/web apps/web
 COPY packages packages
-RUN pnpm install --frozen-lockfile --filter "@hereabouts/web..."
+RUN pnpm install --frozen-lockfile --filter "@eightblocks/web..."
 RUN cd apps/web && pnpm build
 
 FROM node:26-slim AS web

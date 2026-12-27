@@ -1,6 +1,6 @@
 "use client";
 
-import { SearchBox } from "@hereabouts/ui";
+import { SearchBox } from "@eightblocks/ui";
 import { useTyped } from "../browser/use-typed";
 import { paths } from "../paths";
 

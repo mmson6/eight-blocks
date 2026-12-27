@@ -7,7 +7,7 @@ export const CAME_FROM = {
   qr: "You, QR code",
   link: "You, your link",
   list: "You, uploaded list",
-  hereabouts: "Hereabouts",
+  eightblocks: "Eight Blocks",
 } as const;
 
 // ---- News (13.2) ---------------------------------------------------------------------------------
@@ -62,7 +62,7 @@ export const STANDINGS = {
   hidden: "Three months under a goal",
 } as const;
 
-/** "The wrong grind in HB-1011 and a missing bag in HB-1015" */
+/** "The wrong grind in EB-1011 and a missing bag in EB-1015" */
 export const mistakesSay = (all: readonly { readonly order: string; readonly kind: string }[]): string =>
   sentence(list(all.map((m) => `${lower(PROBLEMS_AT_SHOP[m.kind] ?? "a problem")} in ${m.order}`)));
 const lower = (text: string): string => text.charAt(0).toLowerCase() + text.slice(1);

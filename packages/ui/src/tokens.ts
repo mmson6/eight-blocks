@@ -23,7 +23,7 @@ export const color = {
 
 /** A place a roastery sells at keeps its color in every chart, and the color means nothing else. */
 export const placeColor = {
-  hereabouts: "#2F6FB5",
+  eightblocks: "#2F6FB5",
   website: "#C96A3A",
   counter: "#2E9E8A",
   wholesale: "#B98A12",

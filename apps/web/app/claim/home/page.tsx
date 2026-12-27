@@ -1,4 +1,4 @@
-import { Facts, Inline, P, SmallTitle, Stack, ToolTitle } from "@hereabouts/ui";
+import { Facts, Inline, P, SmallTitle, Stack, ToolTitle } from "@eightblocks/ui";
 import type { Metadata } from "next";
 import { SitePage } from "../../../src/frames/site";
 import { paths } from "../../../src/paths";

@@ -1,5 +1,5 @@
-import { listBoxes } from "@hereabouts/contracts";
-import * as w from "@hereabouts/words";
+import { listBoxes } from "@eightblocks/contracts";
+import * as w from "@eightblocks/words";
 import type { Metadata } from "next";
 import { redirect } from "next/navigation";
 import { ShopPage } from "../../../../../src/frames/shop";

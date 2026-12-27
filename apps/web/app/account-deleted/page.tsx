@@ -1,4 +1,4 @@
-import { ButtonLink, P, Stack, ToolTitle } from "@hereabouts/ui";
+import { ButtonLink, P, Stack, ToolTitle } from "@eightblocks/ui";
 import type { Metadata } from "next";
 import { BarePage } from "../../src/frames/site";
 import { paths } from "../../src/paths";

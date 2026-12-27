@@ -42,7 +42,7 @@ import {
   typeWholesaleOrder,
   wholesaleNotOut,
   wholesaleWentOut,
-} from "@hereabouts/contracts";
+} from "@eightblocks/contracts";
 import type { AtWork, Crowd } from "./crowd";
 import type { Browser, StageForTest } from "./harness";
 
@@ -373,7 +373,7 @@ export async function gatherCafes(
         await ask(browser, changeBusinessAccount, {
           ...at,
           body: {
-            ...(broughtBy === "hereabouts"
+            ...(broughtBy === "eightblocks"
               ? { pays: "here" as const, payDays: null }
               : dice.of(
                   { pays: "here" as const, payDays: null },

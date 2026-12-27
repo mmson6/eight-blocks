@@ -8,7 +8,7 @@ import {
   type ReceiptReader,
   type ReceiptWords,
   TREATMENT,
-} from "@hereabouts/core";
+} from "@eightblocks/core";
 
 export interface ClaudeSettings {
   readonly key: string;

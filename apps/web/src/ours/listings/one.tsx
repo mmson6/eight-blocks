@@ -1,4 +1,4 @@
-import type { OurListingPage } from "@hereabouts/contracts";
+import type { OurListingPage } from "@eightblocks/contracts";
 import {
   ButtonLink,
   Facts,
@@ -10,8 +10,8 @@ import {
   Split,
   Stack,
   Text,
-} from "@hereabouts/ui";
-import * as w from "@hereabouts/words";
+} from "@eightblocks/ui";
+import * as w from "@eightblocks/words";
 import { paths } from "../../paths";
 import { PlaceMap } from "../../shop/map";
 import { ListingAsks } from "./asks";

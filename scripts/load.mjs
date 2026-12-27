@@ -1,4 +1,4 @@
-// pnpm load https://staging.hereabouts.coffee 50 60
+// pnpm load https://staging.eightblocks.market 50 60
 //
 // So many people look around for so many seconds, each a page a second, like somebody who is looking for coffee: the first page,
 // a list, a coffee from it, the roasters, one of them. Then it says how long they waited. It only looks and never buys, and it
@@ -22,7 +22,7 @@ export async function walkAround(site, people, seconds, { pause = 1000 } = {}) {
   const look = async (to) => {
     const began = performance.now();
     try {
-      const answer = await fetch(`${site}${to}`, { headers: { "user-agent": "hereabouts-load-test" } });
+      const answer = await fetch(`${site}${to}`, { headers: { "user-agent": "eightblocks-load-test" } });
       const text = await answer.text();
       times.push(performance.now() - began);
       if (!answer.ok) wrong.push(`${answer.status} ${to}`);
@@ -56,7 +56,7 @@ export async function walkAround(site, people, seconds, { pause = 1000 } = {}) {
 if (import.meta.url === pathToFileURL(process.argv[1] ?? "").href) {
   const [site = "", people = "50", seconds = "60"] = process.argv.slice(2);
   if (!/^https?:\/\//.test(site)) {
-    console.error("Usage: pnpm load https://staging.hereabouts.coffee 50 60");
+    console.error("Usage: pnpm load https://staging.eightblocks.market 50 60");
     process.exit(1);
   }
   const { times, wrong } = await walkAround(site.replace(/\/$/, ""), Number(people), Number(seconds));

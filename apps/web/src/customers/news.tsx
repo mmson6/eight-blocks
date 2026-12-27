@@ -7,7 +7,7 @@ import {
   sendNews,
   takeNewsBack,
   testNews,
-} from "@hereabouts/contracts";
+} from "@eightblocks/contracts";
 import {
   Button,
   Line,
@@ -23,8 +23,8 @@ import {
   Text,
   TextArea,
   Title,
-} from "@hereabouts/ui";
-import * as w from "@hereabouts/words";
+} from "@eightblocks/ui";
+import * as w from "@eightblocks/words";
 import { useRouter } from "next/navigation";
 import { useState } from "react";
 import { askApi } from "../browser/api";

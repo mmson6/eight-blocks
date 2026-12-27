@@ -1,6 +1,6 @@
 "use client";
 
-import { ApiError } from "@hereabouts/contracts";
+import { ApiError } from "@eightblocks/contracts";
 import { useState } from "react";
 import { wentWrong } from "../browser/api";
 import { auth } from "../browser/sign-in";

@@ -1,6 +1,6 @@
 "use client";
 
-import { listingSeen } from "@hereabouts/contracts";
+import { listingSeen } from "@eightblocks/contracts";
 import { type ReactNode, useEffect, useRef } from "react";
 import { askApi } from "../browser/api";
 import { sentByUs } from "./sent-by-us";

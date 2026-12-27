@@ -6,14 +6,14 @@ import {
   NotFound,
   promisedOn,
   type Secrets,
-} from "@hereabouts/core";
+} from "@eightblocks/core";
 import { sql } from "kysely";
 import type { Scoped } from "../actor";
 import { asSystem } from "../roles";
 
 const UNIQUE_VIOLATION = "23505";
 
-/** Only for `hb_system`: a checkout is written by the server and never by the person who pays. */
+/** Only for `eb_system`: a checkout is written by the server and never by the person who pays. */
 export function checkoutStore(trx: Scoped, secrets: Secrets): Checkouts {
   return {
     async start({ person, currency, wish, at }) {
@@ -85,7 +85,7 @@ export function checkoutStore(trx: Scoped, secrets: Secrets): Checkouts {
             checkout_id: id,
             user_id,
             roastery_id: o.shop.id,
-            number: `HB-${number}${letter}`,
+            number: `EB-${number}${letter}`,
             fulfillment: o.get,
             part: o.part,
             roast_id: o.trip.roast?.id ?? null,

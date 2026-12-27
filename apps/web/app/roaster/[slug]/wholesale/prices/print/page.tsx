@@ -1,6 +1,6 @@
-import { getWholesalePrices } from "@hereabouts/contracts";
-import { Muted, Stack, Text } from "@hereabouts/ui";
-import * as w from "@hereabouts/words";
+import { getWholesalePrices } from "@eightblocks/contracts";
+import { Muted, Stack, Text } from "@eightblocks/ui";
+import * as w from "@eightblocks/words";
 import type { Metadata } from "next";
 import { redirect } from "next/navigation";
 import { paths } from "../../../../../../src/paths";

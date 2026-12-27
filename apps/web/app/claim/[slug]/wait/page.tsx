@@ -1,5 +1,5 @@
-import { ButtonLink, P, Stack, type Step, Timeline, ToolTitle } from "@hereabouts/ui";
-import * as w from "@hereabouts/words";
+import { ButtonLink, P, Stack, type Step, Timeline, ToolTitle } from "@eightblocks/ui";
+import * as w from "@eightblocks/words";
 import type { Metadata } from "next";
 import { redirect } from "next/navigation";
 import type { ReactNode } from "react";

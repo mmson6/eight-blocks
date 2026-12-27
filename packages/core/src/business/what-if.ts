@@ -3,7 +3,7 @@
 
 /** An average week of the last eight, in cents and bags. */
 export interface WhatIfBase {
-  /** Bags at the counter, on the website and on Hereabouts, and how many of them are small ones. */
+  /** Bags at the counter, on the website and on Eight Blocks, and how many of them are small ones. */
   readonly bags: number;
   readonly smallBags: number;
   /** What these bags left, and what wholesale left. */

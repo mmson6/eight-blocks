@@ -3,8 +3,8 @@ import { expect, type Given, type Page } from "./test";
 
 /** The people on our own staff list. */
 export const US = {
-  mike: { email: "mike@hereabouts.example", name: "Mike Son" },
-  jamie: { email: "jamie@hereabouts.example", name: "Jamie Cole" },
+  mike: { email: "mike@eightblocks.example", name: "Mike Son" },
+  jamie: { email: "jamie@eightblocks.example", name: "Jamie Cole" },
 } as const;
 
 /** This page of ours, as this one of us, who has shown their passkey today. */

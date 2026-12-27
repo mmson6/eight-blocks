@@ -1,4 +1,4 @@
-import { type EndpointSpec, startClaim } from "@hereabouts/contracts";
+import { type EndpointSpec, startClaim } from "@eightblocks/contracts";
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
 import { anyInput } from "./any-input";
 import { type Answer, adminUrl, type Browser, type StageForTest, startStage } from "./harness";
@@ -122,7 +122,7 @@ describe.skipIf(!adminUrl)("a stranger at every door", () => {
   });
 
   it("one of us without the passkey, and one who only answers customers", async () => {
-    const { person } = await stage.given.signedIn({ email: "jamie@hereabouts.example" });
+    const { person } = await stage.given.signedIn({ email: "jamie@eightblocks.example" });
     const without = await stage.browser().signIn(person);
     await hears(without, behind(OUR_DOORS), (a) => a.code === "passkey_needed");
     const jamie = await stage.us("jamie");

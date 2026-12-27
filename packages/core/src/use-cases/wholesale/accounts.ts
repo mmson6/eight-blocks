@@ -212,7 +212,7 @@ export function makeWholesaleAccounts({ unit, clock }: AccountDeps) {
       unit.run(SYSTEM, async (tx) => {
         const account = await mine(tx, m, id);
         const terms = checkTerms(o);
-        if (account.broughtBy === "hereabouts" && terms.pays !== "here")
+        if (account.broughtBy === "eightblocks" && terms.pays !== "here")
           throw new Refused("invalid_request", { field: "pays" });
         const company = await tx.wholesale.company({ id: account.companyId });
         if (!company) throw new NotFound("company");

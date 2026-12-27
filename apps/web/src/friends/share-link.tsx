@@ -1,6 +1,6 @@
 "use client";
 
-import { Button } from "@hereabouts/ui";
+import { Button } from "@eightblocks/ui";
 import { useState } from "react";
 
 /** Opens what the phone shares with. Where there is no such thing, the link is copied, and the button says so. */

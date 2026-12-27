@@ -1,6 +1,6 @@
-import type { App } from "@hereabouts/backend";
-import type { Bag, Photo, ShopBrief } from "@hereabouts/contracts";
-import { localTime, type MenuCoffee, type MenuShop, type PricedBag } from "@hereabouts/core";
+import type { App } from "@eightblocks/backend";
+import type { Bag, Photo, ShopBrief } from "@eightblocks/contracts";
+import { localTime, type MenuCoffee, type MenuShop, type PricedBag } from "@eightblocks/core";
 
 // From what the code knows to what a page may see. Fees, room in a roast and card fingerprints stop here.
 

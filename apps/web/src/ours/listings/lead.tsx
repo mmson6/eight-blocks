@@ -1,6 +1,6 @@
 "use client";
 
-import { type Fees, noteContact, type OurLead } from "@hereabouts/contracts";
+import { type Fees, noteContact, type OurLead } from "@eightblocks/contracts";
 import {
   Button,
   Facts,
@@ -14,8 +14,8 @@ import {
   Split,
   Stack,
   TextArea,
-} from "@hereabouts/ui";
-import * as w from "@hereabouts/words";
+} from "@eightblocks/ui";
+import * as w from "@eightblocks/words";
 import { useRouter } from "next/navigation";
 import { useState } from "react";
 import { askApi } from "../../browser/api";
@@ -92,8 +92,8 @@ export function LeadPage({ lead: l, fees }: { readonly lead: OurLead; readonly f
             </Button>
           </div>
           <Muted size={14}>
-            You send it from your own inbox. Hereabouts does not send sales email. “Mark as sent” writes down
-            the day, so nobody hears the same thing twice. Leave the last two lines in: the law wants an
+            You send it from your own inbox. Eight Blocks does not send sales email. “Mark as sent” writes
+            down the day, so nobody hears the same thing twice. Leave the last two lines in: the law wants an
             address and a way to say no.
           </Muted>
         </Stack>

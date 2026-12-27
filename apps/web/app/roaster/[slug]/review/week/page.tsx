@@ -1,6 +1,6 @@
-import { getTypedWeek } from "@hereabouts/contracts";
-import { Inline, Muted, Panel, SmallTitle, Split, Stack } from "@hereabouts/ui";
-import * as w from "@hereabouts/words";
+import { getTypedWeek } from "@eightblocks/contracts";
+import { Inline, Muted, Panel, SmallTitle, Split, Stack } from "@eightblocks/ui";
+import * as w from "@eightblocks/words";
 import type { Metadata } from "next";
 import { ShopPage } from "../../../../../src/frames/shop";
 import { WeekForm } from "../../../../../src/numbers/week-form";
@@ -34,7 +34,7 @@ export default async function Page({
       on="Review"
       back="review"
       title={week.isLast ? "Last week, in a few numbers" : `${name}, in a few numbers`}
-      sub={week.isLast ? `${name}. Hereabouts is already in.` : "Hereabouts is already in."}
+      sub={week.isLast ? `${name}. Eight Blocks is already in.` : "Eight Blocks is already in."}
     >
       <Split
         width={340}

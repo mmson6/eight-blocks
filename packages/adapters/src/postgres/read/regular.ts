@@ -1,4 +1,4 @@
-import type { EveryWeeks } from "@hereabouts/core";
+import type { EveryWeeks } from "@eightblocks/core";
 import type { Scoped } from "../actor";
 
 export interface RegularBehind {

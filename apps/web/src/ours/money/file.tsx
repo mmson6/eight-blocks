@@ -1,7 +1,7 @@
 "use client";
 
-import { Button, Icon, Muted, Select, Sheet, Stack } from "@hereabouts/ui";
-import * as w from "@hereabouts/words";
+import { Button, Icon, Muted, Select, Sheet, Stack } from "@eightblocks/ui";
+import * as w from "@eightblocks/words";
 import { useState } from "react";
 import { paths } from "../../paths";
 

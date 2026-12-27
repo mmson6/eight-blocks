@@ -1,8 +1,8 @@
 "use client";
 
-import { type OurFeesPage, type TriedOrder, tryOrder } from "@hereabouts/contracts";
-import { Field, Money, Panel, Select, SmallTitle, Stack } from "@hereabouts/ui";
-import * as w from "@hereabouts/words";
+import { type OurFeesPage, type TriedOrder, tryOrder } from "@eightblocks/contracts";
+import { Field, Money, Panel, Select, SmallTitle, Stack } from "@eightblocks/ui";
+import * as w from "@eightblocks/words";
 import { useRef, useState } from "react";
 import { askApi, wentWrong } from "../../browser/api";
 import { Wrong } from "../../browser/use-call";

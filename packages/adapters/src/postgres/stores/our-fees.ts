@@ -1,4 +1,4 @@
-import { type FeeRule, type NamedPlan, type OurFees, plainDate, type Rates } from "@hereabouts/core";
+import { type FeeRule, type NamedPlan, type OurFees, plainDate, type Rates } from "@eightblocks/core";
 import { sql } from "kysely";
 import type { Scoped } from "../actor";
 import { asSystem } from "../roles";

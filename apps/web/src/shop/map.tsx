@@ -1,6 +1,6 @@
 "use client";
 
-import { IconButton } from "@hereabouts/ui";
+import { IconButton } from "@eightblocks/ui";
 import { type PointerEvent, type ReactNode, useCallback, useEffect, useRef, useState } from "react";
 
 export interface Point {

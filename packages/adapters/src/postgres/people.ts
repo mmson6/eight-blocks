@@ -72,7 +72,7 @@ export function makePeople(db: Database) {
         return row ? { id: row.id, until: row.until_at } : null;
       }),
 
-    /** hereabouts.coffee/bluedoor. Only shops that are here have such an address. */
+    /** eightblocks.market/bluedoor. Only shops that are here have such an address. */
     shopByLink: (
       name: string,
     ): Promise<{ readonly id: string; readonly slug: string; readonly market: string } | null> =>

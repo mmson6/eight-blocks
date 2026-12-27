@@ -1,8 +1,8 @@
 "use client";
 
-import { type ApiError, connectShopify } from "@hereabouts/contracts";
-import { Button, Check, Field, Grid, Muted, Note, Stack, Text } from "@hereabouts/ui";
-import * as w from "@hereabouts/words";
+import { type ApiError, connectShopify } from "@eightblocks/contracts";
+import { Button, Check, Field, Grid, Muted, Note, Stack, Text } from "@eightblocks/ui";
+import * as w from "@eightblocks/words";
 import { useRouter } from "next/navigation";
 import { type ReactNode, useState } from "react";
 import { askApi } from "../browser/api";
@@ -21,7 +21,7 @@ const STEPS: readonly { readonly do: string; readonly how: ReactNode }[] = [
   },
   {
     do: "Press “Create app”, then “Start from Dev Dashboard”",
-    how: "Name it Hereabouts, and press “Create”.",
+    how: "Name it Eight Blocks, and press “Create”.",
   },
   {
     do: "Type read_orders under “Scopes”",

@@ -1,8 +1,8 @@
 "use client";
 
-import { cannotMake, type ShopOrder } from "@hereabouts/contracts";
-import { Button, Facts, Muted, Select, Sheet, Stack, TextArea } from "@hereabouts/ui";
-import * as w from "@hereabouts/words";
+import { cannotMake, type ShopOrder } from "@eightblocks/contracts";
+import { Button, Facts, Muted, Select, Sheet, Stack, TextArea } from "@eightblocks/ui";
+import * as w from "@eightblocks/words";
 import { useRouter } from "next/navigation";
 import { useState } from "react";
 import { askApi } from "../browser/api";

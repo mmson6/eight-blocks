@@ -1,7 +1,7 @@
 "use client";
 
-import { findOrder } from "@hereabouts/contracts";
-import { Button, ButtonLink, Field, P, Stack, TextLink, ToolTitle } from "@hereabouts/ui";
+import { findOrder } from "@eightblocks/contracts";
+import { Button, ButtonLink, Field, P, Stack, TextLink, ToolTitle } from "@eightblocks/ui";
 import { type FormEvent, useState } from "react";
 import { askApi } from "../browser/api";
 import { useCall } from "../browser/use-call";

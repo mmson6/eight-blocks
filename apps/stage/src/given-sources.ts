@@ -5,7 +5,7 @@ import {
   type KeyProblem,
   type PulledOrder,
   plainDate,
-} from "@hereabouts/core";
+} from "@eightblocks/core";
 import { GivenWholesale } from "./given-wholesale";
 
 type Now = "open" | "out" | "silent";

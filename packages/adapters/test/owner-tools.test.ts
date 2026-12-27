@@ -1,5 +1,5 @@
-import { OUR_PATHS } from "@hereabouts/core";
-import { createTempDatabase, ensureApiLogin, MIGRATIONS_DIR, type TempDatabase } from "@hereabouts/testing";
+import { OUR_PATHS } from "@eightblocks/core";
+import { createTempDatabase, ensureApiLogin, MIGRATIONS_DIR, type TempDatabase } from "@eightblocks/testing";
 import { type RawBuilder, sql } from "kysely";
 import pg from "pg";
 import { afterAll, beforeAll, describe, expect, it } from "vitest";

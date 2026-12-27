@@ -130,7 +130,7 @@ Every other answer has the shape `{ error: { code, message } }`. The codes stand
 | `PUT /ready-stock` | Bags that are already roasted | 8.3 |  |
 | `/roast-days, /closures, /pickup, /machine` | Roast days, days off, hours, shipping, the roaster | 8.6, 8.18, 8.10, 8.7, 8.25 |  |
 | `POST /pause, /resume` | Stop new orders for a while | 7.16 |  |
-| `/qr, /customers/import` | Their short address (`roastery.link_name`, hereabouts.coffee/bluedoor), the QR code of it, and customers they already have | 8.9 |  |
+| `/qr, /customers/import` | Their short address (`roastery.link_name`, eightblocks.market/bluedoor), the QR code of it, and customers they already have | 8.9 |  |
 | `POST /interest` | “Tell me when” and “I would”: how many shops ask for a thing we do not have yet (`feature_interest`) | 18.6, 8.22 |  |
 
 ## The roastery: a day: `/v1/roaster/{roasteryId}`
@@ -161,7 +161,7 @@ Every other answer has the shape `{ error: { code, message } }`. The codes stand
 | `GET, PUT /start` | Beans, the shop, last week. Three pages, five minutes | 18.1, 18.2, 18.3, 18.4, 18.5, 18.10 |  |
 | `GET /weeks/{monday}`<br>`POST /weeks/{monday}/send`<br>`POST /weeks/{monday}/steps/{id}` | The Monday review; a mail about it to somebody on the team who may see it; “done”, “not now” or “remind me in June” for a thing it says | 15.1, 15.12, 18.11, 15.9, 17.4 |  |
 | `GET, PUT /months/{month}`<br>`POST /months/{month}/send` | A month with its two notes, as a page or a PDF, and a mail about it to the accountant | 15.2 |  |
-| `GET /sales, /coffees/{id}, /hereabouts` | By place, week, hour and coffee. CSV with `Accept: text/csv` | 15.3, 15.4, 9.3 |  |
+| `GET /sales, /coffees/{id}, /eightblocks` | By place, week, hour and coffee. CSV with `Accept: text/csv` | 15.3, 15.4, 9.3 |  |
 | `GET /left-per-bag` | What each bag leaves, by place, and how many pay for the shop | 15.5, 15.6 |  |
 | `GET /customers`<br>`POST /customers/{id}/message` | Who comes back, who went quiet, one message. It leaves in the request itself, in the owner’s name, and the database refuses it without a yes, after a stop, and twice in 90 days | 15.7, 15.8 |  |
 | `/goal, /notes, /events` | The goal, the timeline, what only the owner knows | 15.10, 15.11, 16.3 |  |
@@ -186,7 +186,7 @@ Every other answer has the shape `{ error: { code, message } }`. The codes stand
 | --- | --- | --- | --- |
 | `GET /overview` | What needs you today | 10.1 |  |
 | `GET /mistakes, POST /mistakes/{id}/fixed` | What our own programs could not do in 30 days: where, what they said, how often, and the word to look for in the log | 10.30 |  |
-| `GET /how-it-goes` | Whether Hereabouts works: orders and new people of eight weeks, and five shares with the marks where good begins and where a warning does. Of all cities or of one | 10.29 |  |
+| `GET /how-it-goes` | Whether Eight Blocks works: orders and new people of eight weeks, and five shares with the marks where good begins and where a warning does. Of all cities or of one | 10.29 |  |
 | `/orders, /customers, /threads` | Find, answer, refund | 10.2, 10.3, 10.4, 10.20, 10.21 |  |
 | `POST /customers/{id}/points, /join, /sign-out, /export, /delete, /stop, /resume` | One account: points by hand, two accounts into one, sign out everywhere, the data or its end, a stop. Each asks why, and the log keeps it | 10.20 |  |
 | `/reports, /disputes` | Decide, or send the proof | 10.5, 10.6 |  |

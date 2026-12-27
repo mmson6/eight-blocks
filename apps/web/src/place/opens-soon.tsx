@@ -1,5 +1,5 @@
-import { listCities } from "@hereabouts/contracts";
-import { P } from "@hereabouts/ui";
+import { listCities } from "@eightblocks/contracts";
+import { P } from "@eightblocks/ui";
 import { SitePage } from "../frames/site";
 import { ask } from "../server/api";
 import { visitor } from "../server/visitor";

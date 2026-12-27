@@ -7,7 +7,7 @@ import {
   NotFound,
   type RecipeRecord,
   type SizeRecord,
-} from "@hereabouts/core";
+} from "@eightblocks/core";
 import { type Selectable, sql, type Updateable } from "kysely";
 import type { Scoped } from "../actor";
 import { asSystem } from "../roles";

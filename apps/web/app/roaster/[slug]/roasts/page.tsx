@@ -1,5 +1,5 @@
-import { ApiError, getRoast } from "@hereabouts/contracts";
-import { ButtonLink, P, Stack } from "@hereabouts/ui";
+import { ApiError, getRoast } from "@eightblocks/contracts";
+import { ButtonLink, P, Stack } from "@eightblocks/ui";
 import type { Metadata } from "next";
 import { redirect } from "next/navigation";
 import { ShopPage } from "../../../../src/frames/shop";

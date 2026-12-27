@@ -1,6 +1,6 @@
-import { getSalesTax } from "@hereabouts/contracts";
-import { Figure, Stack, Table, Text } from "@hereabouts/ui";
-import * as w from "@hereabouts/words";
+import { getSalesTax } from "@eightblocks/contracts";
+import { Figure, Stack, Table, Text } from "@eightblocks/ui";
+import * as w from "@eightblocks/words";
 import type { Metadata } from "next";
 import { notFound } from "next/navigation";
 import { taxLines } from "../../../../../src/numbers/tax-lines";
@@ -80,7 +80,7 @@ export default async function Page({
         />
       ) : null}
       <Text as="p" size={14}>
-        Made with Hereabouts from the sales of this shop. We are not tax advisers.
+        Made with Eight Blocks from the sales of this shop. We are not tax advisers.
       </Text>
     </PaperPage>
   );

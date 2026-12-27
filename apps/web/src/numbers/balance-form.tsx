@@ -1,7 +1,7 @@
 "use client";
 
-import { saveNumbersSetting, setBalance } from "@hereabouts/contracts";
-import { Button, Field, Row, Sheet, Stack, Toggle } from "@hereabouts/ui";
+import { saveNumbersSetting, setBalance } from "@eightblocks/contracts";
+import { Button, Field, Row, Sheet, Stack, Toggle } from "@eightblocks/ui";
 import { useRouter } from "next/navigation";
 import { useState, useTransition } from "react";
 import { askApi } from "../browser/api";

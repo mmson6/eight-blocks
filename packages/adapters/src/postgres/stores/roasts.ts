@@ -1,4 +1,4 @@
-import { NotFound, type PlainDate, plainDate, type RoastRecord, type Roasts } from "@hereabouts/core";
+import { NotFound, type PlainDate, plainDate, type RoastRecord, type Roasts } from "@eightblocks/core";
 import { type Selectable, sql } from "kysely";
 import type { Scoped } from "../actor";
 import { loadShops } from "../menu";

@@ -1,4 +1,4 @@
-import type { Order } from "@hereabouts/contracts";
+import type { Order } from "@eightblocks/contracts";
 import {
   ButtonLink,
   type Fact,
@@ -17,8 +17,8 @@ import {
   Timeline,
   Title,
   ToolTitle,
-} from "@hereabouts/ui";
-import * as w from "@hereabouts/words";
+} from "@eightblocks/ui";
+import * as w from "@eightblocks/words";
 import type { ReactNode } from "react";
 import { Totals } from "../bag/totals";
 import { LookSoon } from "../browser/look-soon";

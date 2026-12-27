@@ -1,6 +1,6 @@
-import { getOurDiscount, getOurPoints } from "@hereabouts/contracts";
-import { Money, Panel, SmallTitle, Split, Stack } from "@hereabouts/ui";
-import * as w from "@hereabouts/words";
+import { getOurDiscount, getOurPoints } from "@eightblocks/contracts";
+import { Money, Panel, SmallTitle, Split, Stack } from "@eightblocks/ui";
+import * as w from "@eightblocks/words";
 import type { Metadata } from "next";
 import { OursPage } from "../../../src/frames/ours";
 import { DiscountForm } from "../../../src/ours/rules/discount";

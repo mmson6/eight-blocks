@@ -1,5 +1,5 @@
-import type { ClaimOnPage } from "@hereabouts/adapters";
-import type { App } from "@hereabouts/backend";
+import type { ClaimOnPage } from "@eightblocks/adapters";
+import type { App } from "@eightblocks/backend";
 import {
   askToOpen,
   type Claim,
@@ -24,7 +24,7 @@ import {
   startClaim,
   suggestRoastery,
   typeClaimCode,
-} from "@hereabouts/contracts";
+} from "@eightblocks/contracts";
 import {
   type Claimant,
   cents,
@@ -33,8 +33,8 @@ import {
   plainDate,
   Refused,
   type ClaimSeen as Seen,
-} from "@hereabouts/core";
-import * as w from "@hereabouts/words";
+} from "@eightblocks/core";
+import * as w from "@eightblocks/words";
 import type { Entered } from "../door";
 import type { Open } from "../open";
 import { iso, isoOrNull } from "../views";

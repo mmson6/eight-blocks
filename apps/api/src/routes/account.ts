@@ -1,4 +1,4 @@
-import { type App, deviceName } from "@hereabouts/backend";
+import { type App, deviceName } from "@eightblocks/backend";
 import {
   askForCopy,
   deleteAccount,
@@ -27,8 +27,8 @@ import {
   takeEmailBack,
   unfollow,
   whoAmI,
-} from "@hereabouts/contracts";
-import { OUR_TIME_ZONE, Refused, type SavedAddress } from "@hereabouts/core";
+} from "@eightblocks/contracts";
+import { OUR_TIME_ZONE, Refused, type SavedAddress } from "@eightblocks/core";
 import type { Entered } from "../door";
 import type { Open } from "../open";
 

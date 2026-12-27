@@ -1,4 +1,4 @@
-import { getOurDay, type OurDay, type OurNeed } from "@hereabouts/contracts";
+import { getOurDay, type OurDay, type OurNeed } from "@eightblocks/contracts";
 import {
   ButtonLink,
   Facts,
@@ -12,8 +12,8 @@ import {
   Stack,
   Tiles,
   Title,
-} from "@hereabouts/ui";
-import * as w from "@hereabouts/words";
+} from "@eightblocks/ui";
+import * as w from "@eightblocks/words";
 import type { Metadata } from "next";
 import { OursPage } from "../../src/frames/ours";
 import { needPath } from "../../src/ours/need-path";

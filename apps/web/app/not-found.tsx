@@ -1,4 +1,4 @@
-import { ButtonLink, P, Stack, ToolTitle } from "@hereabouts/ui";
+import { ButtonLink, P, Stack, ToolTitle } from "@eightblocks/ui";
 import { SitePage } from "../src/frames/site";
 import { paths } from "../src/paths";
 import { visitor } from "../src/server/visitor";

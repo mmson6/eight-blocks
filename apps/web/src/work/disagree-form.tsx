@@ -1,7 +1,7 @@
 "use client";
 
-import { disagreeWithProblem, pathOf, sendShopPhoto } from "@hereabouts/contracts";
-import { Button, Stack, TextArea } from "@hereabouts/ui";
+import { disagreeWithProblem, pathOf, sendShopPhoto } from "@eightblocks/contracts";
+import { Button, Stack, TextArea } from "@eightblocks/ui";
 import { useRouter } from "next/navigation";
 import { useState } from "react";
 import { askApi } from "../browser/api";

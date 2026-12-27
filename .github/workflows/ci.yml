@@ -16,7 +16,7 @@ concurrency:
   cancel-in-progress: true
 
 env:
-  DATABASE_URL: postgres://hereabouts:hereabouts@localhost:5432/hereabouts
+  DATABASE_URL: postgres://eightblocks:eightblocks@localhost:5432/eightblocks
   TURBO_TELEMETRY_DISABLED: 1
   NEXT_TELEMETRY_DISABLED: 1
 
@@ -31,7 +31,7 @@ jobs:
       - run: pnpm lint
       - run: pnpm typecheck
       - name: The rules, and how much of them the tests reach
-        run: pnpm --filter @hereabouts/core coverage
+        run: pnpm --filter @eightblocks/core coverage
       - name: The tools of this repository
         run: pnpm test:scripts
       - name: The document of the API is up to date
@@ -50,25 +50,25 @@ jobs:
       empty:
         image: postgres:16
         env:
-          POSTGRES_USER: hereabouts
-          POSTGRES_PASSWORD: hereabouts
+          POSTGRES_USER: eightblocks
+          POSTGRES_PASSWORD: eightblocks
         ports:
           - 5433:5432
         options: >-
-          --health-cmd "pg_isready -U hereabouts"
+          --health-cmd "pg_isready -U eightblocks"
           --health-interval 5s
           --health-timeout 3s
           --health-retries 10
       postgres: &postgres
         image: postgres:16
         env:
-          POSTGRES_USER: hereabouts
-          POSTGRES_PASSWORD: hereabouts
-          POSTGRES_DB: hereabouts
+          POSTGRES_USER: eightblocks
+          POSTGRES_PASSWORD: eightblocks
+          POSTGRES_DB: eightblocks
         ports:
           - 5432:5432
         options: >-
-          --health-cmd "pg_isready -U hereabouts"
+          --health-cmd "pg_isready -U eightblocks"
           --health-interval 5s
           --health-timeout 3s
           --health-retries 10
@@ -77,7 +77,7 @@ jobs:
       - uses: ./.github/actions/ready
       - run: pnpm test
         env:
-          EMPTY_CLUSTER_URL: postgres://hereabouts:hereabouts@localhost:5433/postgres
+          EMPTY_CLUSTER_URL: postgres://eightblocks:eightblocks@localhost:5433/postgres
       - run: pnpm db:migrate
 
   # Every situation of docs/FLOWS.md in a real browser, on each screen at the same time.
@@ -94,10 +94,10 @@ jobs:
     steps:
       - uses: actions/checkout@v7
       - uses: ./.github/actions/ready
-      - run: pnpm --filter @hereabouts/e2e exec playwright install --with-deps ${{ matrix.screen == 'iphone' && 'webkit' || 'chromium' }}
-      - run: pnpm --filter @hereabouts/web build
+      - run: pnpm --filter @eightblocks/e2e exec playwright install --with-deps ${{ matrix.screen == 'iphone' && 'webkit' || 'chromium' }}
+      - run: pnpm --filter @eightblocks/web build
       # It is also checked that every situation has a test, and that every page, email and call of the API was used.
-      - run: pnpm --filter @hereabouts/e2e exec playwright test --project=${{ matrix.screen }}
+      - run: pnpm --filter @eightblocks/e2e exec playwright test --project=${{ matrix.screen }}
         env:
           E2E_WORKERS: 2
           E2E_LISTS: "1"

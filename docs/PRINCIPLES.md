@@ -1,4 +1,4 @@
-# Hereabouts: design principles for the code
+# Eight Blocks: design principles for the code
 
 Status: in force since December 25, 2026, brought to the code on December 26. `ARCHITECTURE.md` says what the system is made of. This file says by which principles we write it, and what stops us when we break one.
 

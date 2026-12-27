@@ -1,6 +1,6 @@
-import type { WholesaleBills, Work } from "@hereabouts/contracts";
-import { ButtonLink, Inline, Muted, Stack, State, Table } from "@hereabouts/ui";
-import * as w from "@hereabouts/words";
+import type { WholesaleBills, Work } from "@eightblocks/contracts";
+import { ButtonLink, Inline, Muted, Stack, State, Table } from "@eightblocks/ui";
+import * as w from "@eightblocks/words";
 import { billTone } from "../business/bill-tone";
 import { paths } from "../paths";
 import { leads } from "../server/work";

@@ -1,7 +1,7 @@
 "use client";
 
-import { ApiError } from "@hereabouts/contracts";
-import { Icon, Muted, Stack, Text } from "@hereabouts/ui";
+import { ApiError } from "@eightblocks/contracts";
+import { Icon, Muted, Stack, Text } from "@eightblocks/ui";
 import { useId, useState } from "react";
 import { wentWrong } from "./api";
 

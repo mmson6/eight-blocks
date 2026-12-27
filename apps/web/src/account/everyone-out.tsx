@@ -1,7 +1,7 @@
 "use client";
 
-import { signEveryoneOut } from "@hereabouts/contracts";
-import { Button, ButtonLink, P, Stack, ToolTitle } from "@hereabouts/ui";
+import { signEveryoneOut } from "@eightblocks/contracts";
+import { Button, ButtonLink, P, Stack, ToolTitle } from "@eightblocks/ui";
 import { useState } from "react";
 import { askApi } from "../browser/api";
 import { useCall, Wrong } from "../browser/use-call";

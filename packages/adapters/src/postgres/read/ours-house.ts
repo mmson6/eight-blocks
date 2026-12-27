@@ -1,4 +1,4 @@
-import { type LogKind, localTime, OUR_TIME_ZONE, type OurSwitch } from "@hereabouts/core";
+import { type LogKind, localTime, OUR_TIME_ZONE, type OurSwitch } from "@eightblocks/core";
 import { sql } from "kysely";
 import { type Scoped, withLook } from "../actor";
 import { asSystem } from "../roles";

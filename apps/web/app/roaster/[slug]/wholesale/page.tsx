@@ -1,5 +1,5 @@
-import { listBusinessAccounts } from "@hereabouts/contracts";
-import { ButtonLink, Icon } from "@hereabouts/ui";
+import { listBusinessAccounts } from "@eightblocks/contracts";
+import { ButtonLink, Icon } from "@eightblocks/ui";
 import type { Metadata } from "next";
 import { ShopPage } from "../../../../src/frames/shop";
 import { paths } from "../../../../src/paths";

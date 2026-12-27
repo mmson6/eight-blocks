@@ -1,5 +1,5 @@
 -- 0001_init.sql
--- Hereabouts core schema. PostgreSQL 16+.
+-- Eight Blocks core schema. PostgreSQL 16+.
 -- Money is integer cents. Times are timestamptz. Ids are uuid.
 -- Auth tables (user, session, account, verification) come from Better Auth's own
 -- migration and are not defined here. We reference its user id as text.

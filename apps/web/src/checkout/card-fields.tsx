@@ -1,6 +1,6 @@
 "use client";
 
-import { Button, Note } from "@hereabouts/ui";
+import { Button, Note } from "@eightblocks/ui";
 import { useEffect, useRef, useState } from "react";
 import { appearance, type Elements, loadStripe, type StripeScript } from "./stripe";
 

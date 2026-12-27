@@ -1,4 +1,4 @@
-import { getSalesTax } from "@hereabouts/contracts";
+import { getSalesTax } from "@eightblocks/contracts";
 import {
   ButtonLink,
   Facts,
@@ -12,8 +12,8 @@ import {
   Table,
   TextLink,
   Title,
-} from "@hereabouts/ui";
-import * as w from "@hereabouts/words";
+} from "@eightblocks/ui";
+import * as w from "@eightblocks/words";
 import type { Metadata } from "next";
 import { ShopPage } from "../../../../src/frames/shop";
 import { Buyers, OrderHere } from "../../../../src/numbers/buyers";
@@ -37,9 +37,9 @@ function OrdersHere({ p, shop }: { readonly p: TaxSheet; readonly shop: string }
   const state = w.stateName(p.state);
   return (
     <Stack gap={10} as="section">
-      <Title>And the orders on Hereabouts?</Title>
+      <Title>And the orders on Eight Blocks?</Title>
       <P style={{ maxWidth: 820 }}>
-        {p.filedBy === "hereabouts"
+        {p.filedBy === "eightblocks"
           ? `We file the tax for them, so they are not in this sheet. In ${state} that begins when everything sold here, all shops together, reaches ${w.whole(p.marketplaceFrom)} in twelve months.`
           : `They are in line ${p.form.lines.tookIn ?? 1}. In ${state} the shop files the tax for them until everything sold here, all shops together, reaches ${w.whole(p.marketplaceFrom)} in twelve months.${
               p.here.tax > 0

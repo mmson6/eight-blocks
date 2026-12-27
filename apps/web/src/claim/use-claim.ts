@@ -6,7 +6,7 @@ import {
   callForClaim,
   sendClaimCode,
   startClaim,
-} from "@hereabouts/contracts";
+} from "@eightblocks/contracts";
 import { useRouter } from "next/navigation";
 import { askApi } from "../browser/api";
 import { useCall } from "../browser/use-call";

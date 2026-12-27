@@ -1,4 +1,4 @@
-import { getBusinessOrder } from "@hereabouts/contracts";
+import { getBusinessOrder } from "@eightblocks/contracts";
 import type { Metadata } from "next";
 import { OrderOfBusiness } from "../../../../../src/business/one-order";
 import { BusinessPage } from "../../../../../src/frames/business";

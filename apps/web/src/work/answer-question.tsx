@@ -1,7 +1,7 @@
 "use client";
 
-import { answerShopQuestion } from "@hereabouts/contracts";
-import { Button, Choices, Stack, TextArea } from "@hereabouts/ui";
+import { answerShopQuestion } from "@eightblocks/contracts";
+import { Button, Choices, Stack, TextArea } from "@eightblocks/ui";
 import { useRouter } from "next/navigation";
 import { useState } from "react";
 import { askApi } from "../browser/api";

@@ -1,5 +1,5 @@
-import type { RoastRhythm } from "@hereabouts/contracts";
-import * as w from "@hereabouts/words";
+import type { RoastRhythm } from "@eightblocks/contracts";
+import * as w from "@eightblocks/words";
 import { plusDays } from "../work/line-words";
 
 export const WEEK = [1, 2, 3, 4, 5, 6, 0] as const;

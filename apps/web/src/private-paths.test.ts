@@ -1,5 +1,5 @@
 import { readdirSync } from "node:fs";
-import { OUR_PATHS } from "@hereabouts/core/live";
+import { OUR_PATHS } from "@eightblocks/core/live";
 import { describe, expect, it } from "vitest";
 import { isPrivate, PRIVATE, PUBLIC } from "./private-paths";
 
@@ -23,7 +23,7 @@ describe("the first word of an address", () => {
   it("decides whether search engines may show the page", () => {
     const theirs = [
       "/admin",
-      "/orders/HB-1042",
+      "/orders/EB-1042",
       "/roaster/blue-door",
       "/help/talk",
       "/business/fullerton-studio/order",

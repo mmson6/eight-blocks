@@ -37,19 +37,19 @@ create table connection (
 create unique index connection_once_idx on connection (roastery_id, source, external_id) where ended_at is null;
 create index connection_runs_idx on connection (pulled_at) where ended_at is null;
 alter table connection enable row level security;
-grant select, insert, update on connection to hb_app;
-create policy numbers_read on connection for select to hb_app
+grant select, insert, update on connection to eb_app;
+create policy numbers_read on connection for select to eb_app
   using (roastery_id = any ((select app_roastery_ids('numbers'))::uuid[]));
-create policy manager_write on connection for insert to hb_app
+create policy manager_write on connection for insert to eb_app
   with check (connected_by = (select app_user_id()) and roastery_id = any ((select app_roastery_ids('manager'))::uuid[]));
-create policy manager_change on connection for update to hb_app
+create policy manager_change on connection for update to eb_app
   using (roastery_id = any ((select app_roastery_ids('manager'))::uuid[]))
   with check (roastery_id = any ((select app_roastery_ids('manager'))::uuid[]));
 -- The job looks for the ones that are due, and writes down why one does not work.
-grant select on connection to hb_numbers;
-grant update (trouble, trouble_since, pulled_at, ended_at) on connection to hb_numbers;
-create policy job_read on connection for select to hb_numbers using (true);
-create policy job_notes on connection for update to hb_numbers using (true) with check (true);
+grant select on connection to eb_numbers;
+grant update (trouble, trouble_since, pulled_at, ended_at) on connection to eb_numbers;
+create policy job_read on connection for select to eb_numbers using (true);
+create policy job_notes on connection for update to eb_numbers using (true) with check (true);
 
 -- The keys to the other side, closed with a key of ours that is not in the database. They say nothing about money, so our own
 -- code holds them, and no person ever reads them.
@@ -59,8 +59,8 @@ create table connection_key (
   saved_at       timestamptz not null
 );
 alter table connection_key enable row level security;
-grant select, insert, update, delete on connection_key to hb_system;
-create policy system_all on connection_key for all to hb_system using (true) with check (true);
+grant select, insert, update, delete on connection_key to eb_system;
+create policy system_all on connection_key for all to eb_system using (true) with check (true);
 
 -- ---------------------------------------------------------------------------
 -- 2. What it brings
@@ -72,18 +72,18 @@ create unique index business_file_of_a_connection_idx on business_file (connecti
 create unique index business_file_waits_idx on business_file (connection_id, place) where done_at is null;
 
 -- The lines of a file can hold names of customers. The nightly job needs to know that a file is there, and not what is in it.
-revoke select on business_file from hb_numbers;
+revoke select on business_file from eb_numbers;
 grant select (id, roastery_id, kind, place, source, name, covers_from, covers_until, brought, sent_at, done_at, connection_id)
-  on business_file to hb_numbers;
+  on business_file to eb_numbers;
 
 -- Whoever sends a file is written down. Any other manager may answer what is in it, and finish it.
 drop policy manager_write on business_file;
-create policy manager_sends on business_file for insert to hb_app
+create policy manager_sends on business_file for insert to eb_app
   with check (sent_by = (select app_user_id()) and roastery_id = any ((select app_roastery_ids('manager'))::uuid[]));
-create policy manager_change on business_file for update to hb_app
+create policy manager_change on business_file for update to eb_app
   using (roastery_id = any ((select app_roastery_ids('manager'))::uuid[]))
   with check (roastery_id = any ((select app_roastery_ids('manager'))::uuid[]));
-create policy manager_drop on business_file for delete to hb_app
+create policy manager_drop on business_file for delete to eb_app
   using (roastery_id = any ((select app_roastery_ids('manager'))::uuid[]));
 
 alter table import_memory drop constraint import_memory_kind_check;
@@ -92,7 +92,7 @@ alter table import_memory add constraint import_memory_kind_check
 
 -- The job can say one thing more: a source does not let us in any more.
 drop policy job_insert on outbox;
-create policy job_insert on outbox for insert to hb_numbers
+create policy job_insert on outbox for insert to eb_numbers
   with check (kind in ('week_ready', 'month_ready', 'number_missing', 'order_green', 'tax_date', 'cash_low',
                        'source_stopped')
               and only_ids_and_dates(payload));
@@ -115,10 +115,10 @@ create table bank_line (
 create index bank_line_waits_idx on bank_line (roastery_id, left_on desc) where status = 'waits';
 create unique index bank_line_expense_idx on bank_line (expense_id) where expense_id is not null;
 alter table bank_line enable row level security;
-grant select, insert, update, delete on bank_line to hb_app;
-create policy numbers_read on bank_line for select to hb_app
+grant select, insert, update, delete on bank_line to eb_app;
+create policy numbers_read on bank_line for select to eb_app
   using (roastery_id = any ((select app_roastery_ids('numbers'))::uuid[]));
-create policy manager_write on bank_line for all to hb_app
+create policy manager_write on bank_line for all to eb_app
   using (roastery_id = any ((select app_roastery_ids('manager'))::uuid[]))
   with check (roastery_id = any ((select app_roastery_ids('manager'))::uuid[]));
 
@@ -127,7 +127,7 @@ alter table roastery drop constraint roastery_link_name_is_free;
 alter table roastery add constraint roastery_link_name_is_free check (link_name not in (
       'about', 'account', 'admin', 'api', 'app', 'bag', 'blog', 'business', 'calendar', 'careers', 'cart',
       'checkout', 'cities', 'city', 'claim', 'claims', 'coffee', 'coffees', 'connected', 'contact', 'events',
-      'faq', 'files', 'gallery', 'gift', 'gifts', 'guide', 'guides', 'hello', 'help', 'hereabouts', 'hi', 'home', 'image',
+      'faq', 'files', 'gallery', 'gift', 'gifts', 'guide', 'guides', 'hello', 'help', 'eightblocks', 'hi', 'home', 'image',
       'images', 'jobs', 'join', 'learn', 'legal', 'login', 'mail', 'map', 'market', 'markets', 'new', 'news',
       'offers', 'office', 'order', 'orders', 'out', 'partners', 'pay', 'picture', 'pictures', 'points',
       'prepared', 'press', 'privacy', 'quiz', 'receipt', 'refunds', 'rewards', 'roast', 'roaster', 'roasters',

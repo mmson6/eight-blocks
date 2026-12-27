@@ -10,7 +10,7 @@ import {
   type PlainDate,
   plainDate,
   sameRoastery,
-} from "@hereabouts/core";
+} from "@eightblocks/core";
 import { type RawBuilder, sql } from "kysely";
 import { type Scoped, withLook } from "../actor";
 import { listingHours } from "../menu";

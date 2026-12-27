@@ -1,8 +1,8 @@
 "use client";
 
-import { type GreenOrderPage, greenOrdered } from "@hereabouts/contracts";
-import { Button, ButtonLink, Field, Muted, Row, SmallTitle, Stack, Stepper, TextArea } from "@hereabouts/ui";
-import * as w from "@hereabouts/words";
+import { type GreenOrderPage, greenOrdered } from "@eightblocks/contracts";
+import { Button, ButtonLink, Field, Muted, Row, SmallTitle, Stack, Stepper, TextArea } from "@eightblocks/ui";
+import * as w from "@eightblocks/words";
 import { useRouter } from "next/navigation";
 import { useState, useTransition } from "react";
 import { askApi } from "../browser/api";

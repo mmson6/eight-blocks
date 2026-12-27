@@ -1,7 +1,7 @@
 "use client";
 
-import { sendPayoutAgain } from "@hereabouts/contracts";
-import { Button } from "@hereabouts/ui";
+import { sendPayoutAgain } from "@eightblocks/contracts";
+import { Button } from "@eightblocks/ui";
 import { useRouter } from "next/navigation";
 import { askApi } from "../browser/api";
 import { useCall, Wrong } from "../browser/use-call";

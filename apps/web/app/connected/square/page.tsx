@@ -1,5 +1,5 @@
-import { ApiError, finishSquare } from "@hereabouts/contracts";
-import { ButtonLink, P, Row, Stack, ToolTitle } from "@hereabouts/ui";
+import { ApiError, finishSquare } from "@eightblocks/contracts";
+import { ButtonLink, P, Row, Stack, ToolTitle } from "@eightblocks/ui";
 import type { Metadata } from "next";
 import { redirect } from "next/navigation";
 import { BarePage } from "../../../src/frames/site";

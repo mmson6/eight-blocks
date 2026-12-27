@@ -1,5 +1,5 @@
-import { Facts, Muted, Note, P, Split, Stack, Title, ToolTitle } from "@hereabouts/ui";
-import * as w from "@hereabouts/words";
+import { Facts, Muted, Note, P, Split, Stack, Title, ToolTitle } from "@eightblocks/ui";
+import * as w from "@eightblocks/words";
 import Link from "next/link";
 import type { ReactNode } from "react";
 import { SitePage } from "../frames/site";

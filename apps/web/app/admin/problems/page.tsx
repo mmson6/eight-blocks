@@ -1,5 +1,5 @@
-import { listDisputes, listOurProblems } from "@hereabouts/contracts";
-import { ButtonLink, Muted, Stack, Title } from "@hereabouts/ui";
+import { listDisputes, listOurProblems } from "@eightblocks/contracts";
+import { ButtonLink, Muted, Stack, Title } from "@eightblocks/ui";
 import type { Metadata } from "next";
 import { OursPage } from "../../../src/frames/ours";
 import { DisputeCard, NoDisputes } from "../../../src/ours/disputes";

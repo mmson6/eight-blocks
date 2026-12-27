@@ -1,7 +1,7 @@
 "use client";
 
-import { type ShopOrder, writeToCustomer } from "@hereabouts/contracts";
-import { Button, ButtonLink, Chips, Row, Stack, TextArea } from "@hereabouts/ui";
+import { type ShopOrder, writeToCustomer } from "@eightblocks/contracts";
+import { Button, ButtonLink, Chips, Row, Stack, TextArea } from "@eightblocks/ui";
 import { useRouter } from "next/navigation";
 import { useState } from "react";
 import { askApi } from "../browser/api";

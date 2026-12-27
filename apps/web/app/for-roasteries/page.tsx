@@ -1,4 +1,4 @@
-import { type Fees, lookAtFees } from "@hereabouts/contracts";
+import { type Fees, lookAtFees } from "@eightblocks/contracts";
 import {
   ButtonLink,
   ChartBox,
@@ -18,8 +18,8 @@ import {
   Table,
   Text,
   Title,
-} from "@hereabouts/ui";
-import * as w from "@hereabouts/words";
+} from "@eightblocks/ui";
+import * as w from "@eightblocks/words";
 import type { Metadata } from "next";
 import { SitePage } from "../../src/frames/site";
 import { paths } from "../../src/paths";
@@ -54,8 +54,8 @@ export default async function Page() {
           <Stack gap={20}>
             <PageTitle>Your regulars cost you nothing. You pay for the people we bring.</PageTitle>
             <P size={[16, 18]}>
-              Hereabouts sells your coffee to people nearby, pays you every Friday, and shows you every Monday
-              what your whole business kept. Keep your own store. This is one more place to sell.
+              Eight Blocks sells your coffee to people nearby, pays you every Friday, and shows you every
+              Monday what your whole business kept. Keep your own store. This is one more place to sell.
             </P>
             <Row gap={10} wrap>
               <ButtonLink to={paths.claim()}>Find my roastery</ButtonLink>
@@ -228,8 +228,8 @@ function Monday() {
         <Stack gap={6}>
           <Title>Every Monday you know what you kept</Title>
           <P size={[16, 18]}>
-            Not only from what you sold here. Your counter, your own website, cafés, and Hereabouts together,
-            after beans, bags, fees, rent, and wages.
+            Not only from what you sold here. Your counter, your own website, cafés, and Eight Blocks
+            together, after beans, bags, fees, rent, and wages.
           </P>
         </Stack>
         <Facts

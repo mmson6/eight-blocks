@@ -9,7 +9,7 @@ import {
   type OurBoxes,
   type OurDisputes,
   type OurProblems,
-} from "@hereabouts/core";
+} from "@eightblocks/core";
 import { sql } from "kysely";
 import type { Scoped } from "../actor";
 import { asSystem } from "../roles";
@@ -236,7 +236,7 @@ export function ourDisputeStore(trx: Scoped): OurDisputes {
           }),
         );
         return {
-          number: `HB-${c.number}`,
+          number: `EB-${c.number}`,
           paidAt: c.paid_at,
           total: cents(c.total_cents),
           card: c.card_last4 ? `${c.card_brand ?? "card"} ${c.card_last4}` : null,

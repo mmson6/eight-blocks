@@ -2,7 +2,7 @@
 
 December 2026. Accepted. The promise stands on page 18.1.
 
-**What.** Tables with an owner’s costs, sales elsewhere, cash and taxes belong to three actors: the person at work, `support` while the owner lets us look, and `numbers`, which only counts. `hb_system`, the role of all our other code, has no right on them. No amount goes into a log, an alarm or the outbox. The Monday review is put together in the moment in which it is sent.
+**What.** Tables with an owner’s costs, sales elsewhere, cash and taxes belong to three actors: the person at work, `support` while the owner lets us look, and `numbers`, which only counts. `eb_system`, the role of all our other code, has no right on them. No amount goes into a log, an alarm or the outbox. The Monday review is put together in the moment in which it is sent.
 
 **Why.** An owner types in what no platform should know: what they pay for green coffee, what they earn, when the bank gets low. A promise that the database keeps is worth more than one that our discipline keeps.
 

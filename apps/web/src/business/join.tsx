@@ -1,7 +1,7 @@
 "use client";
 
-import { acceptCompanyInvite } from "@hereabouts/contracts";
-import { Button, Choices, Muted, Stack } from "@hereabouts/ui";
+import { acceptCompanyInvite } from "@eightblocks/contracts";
+import { Button, Choices, Muted, Stack } from "@eightblocks/ui";
 import { useRouter } from "next/navigation";
 import { useState } from "react";
 import { askApi } from "../browser/api";

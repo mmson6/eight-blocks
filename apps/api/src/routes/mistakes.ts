@@ -1,6 +1,6 @@
-import { type App, deviceName } from "@hereabouts/backend";
-import { done, fixMistake, listMistakes, tellMistake } from "@hereabouts/contracts";
-import { localTime, OUR_TIME_ZONE } from "@hereabouts/core";
+import { type App, deviceName } from "@eightblocks/backend";
+import { done, fixMistake, listMistakes, tellMistake } from "@eightblocks/contracts";
+import { localTime, OUR_TIME_ZONE } from "@eightblocks/core";
 import type { Open } from "../open";
 import { iso, isoOrNull } from "../views";
 

@@ -1,4 +1,4 @@
-import * as w from "@hereabouts/words";
+import * as w from "@eightblocks/words";
 import type { Block, CoffeeInMail, Mail } from "./render";
 
 // News of eight o'clock in the morning (Web 5.10, 5.18). Nobody gets more than one a day.
@@ -136,7 +136,7 @@ export function shopWords(d: {
   const title = w.newsTitle(d.about, d.shop);
   return {
     subject: d.isTest ? `Test: ${title}` : title,
-    from: `${d.shop} via Hereabouts`,
+    from: `${d.shop} via Eight Blocks`,
     blocks: [
       { title: `${title}.` },
       ...(d.coffee?.photo ? [{ photo: d.coffee.photo, alt: d.coffee.name }] : []),

@@ -1,4 +1,4 @@
-import type { TeamPerson } from "@hereabouts/contracts";
+import type { TeamPerson } from "@eightblocks/contracts";
 
 // Who may do what, in the words of the pages (docs/OWNERS.md, part 6). The server decides, these only explain.
 

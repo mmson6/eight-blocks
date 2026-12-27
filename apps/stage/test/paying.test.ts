@@ -1,4 +1,4 @@
-import { cancelOrder, getCheckout, pay, startCheckout } from "@hereabouts/contracts";
+import { cancelOrder, getCheckout, pay, startCheckout } from "@eightblocks/contracts";
 import { afterEach, beforeEach, describe, expect, it } from "vitest";
 import { adminUrl, type Browser, type StageForTest, startStage } from "./harness";
 

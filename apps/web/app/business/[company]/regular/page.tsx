@@ -1,5 +1,5 @@
-import { listBusinessRegulars } from "@hereabouts/contracts";
-import { ButtonLink, Icon, Muted, Stack } from "@hereabouts/ui";
+import { listBusinessRegulars } from "@eightblocks/contracts";
+import { ButtonLink, Icon, Muted, Stack } from "@eightblocks/ui";
 import type { Metadata } from "next";
 import { RegularOfBusiness } from "../../../../src/business/regular-list";
 import { BusinessPage } from "../../../../src/frames/business";

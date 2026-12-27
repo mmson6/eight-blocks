@@ -5,7 +5,7 @@ import { appleSecrets } from "./apple-secret";
 const { privateKey, publicKey } = generateKeyPairSync("ec", { namedCurve: "P-256" });
 const pem = privateKey.export({ type: "pkcs8", format: "pem" }).toString();
 const ours = {
-  clientId: "coffee.hereabouts.web",
+  clientId: "market.eightblocks.web",
   teamId: "TEAM123456",
   keyId: "KEY1234567",
   privateKey: pem,
@@ -19,7 +19,7 @@ describe("the secret for Apple", () => {
     expect(read(head)).toEqual({ alg: "ES256", kid: "KEY1234567" });
     expect(read(body)).toEqual({
       iss: "TEAM123456",
-      sub: "coffee.hereabouts.web",
+      sub: "market.eightblocks.web",
       aud: "https://appleid.apple.com",
       iat: at.getTime() / 1000,
       exp: at.getTime() / 1000 + 30 * 86_400,

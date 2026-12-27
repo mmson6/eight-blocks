@@ -1,11 +1,11 @@
-/** How wide the drawing is. It is 518 by 96, and with another logo this is the one place that changes. */
-export const logoWidth = (height: number): number => Math.round((height * 518) / 96);
+/** How wide the drawing is. It is 538 by 96, and with another logo this is the one place that changes. */
+export const logoWidth = (height: number): number => Math.round((height * 538) / 96);
 
 /** Our name as a picture. The wordmark is outlined artwork: never type it in a font (docs/DESIGN.md). */
 export const LogoPicture = ({
   height = 26,
   onDark = false,
-  alt = "Hereabouts",
+  alt = "Eight Blocks",
 }: {
   readonly height?: number;
   readonly onDark?: boolean;
@@ -13,7 +13,7 @@ export const LogoPicture = ({
   readonly alt?: string;
 }) => (
   <img
-    src={onDark ? "/hereabouts-logo-horizontal-white.svg" : "/hereabouts-logo-horizontal.svg"}
+    src={onDark ? "/eightblocks-logo-horizontal-white.svg" : "/eightblocks-logo-horizontal.svg"}
     alt={alt}
     width={logoWidth(height)}
     height={height}

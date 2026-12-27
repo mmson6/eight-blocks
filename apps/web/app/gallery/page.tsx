@@ -1,4 +1,4 @@
-import { Rule, Stack } from "@hereabouts/ui";
+import { Rule, Stack } from "@eightblocks/ui";
 import type { Metadata } from "next";
 import { notFound } from "next/navigation";
 import { Charts } from "../../src/gallery/charts";

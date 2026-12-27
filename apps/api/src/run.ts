@@ -1,4 +1,4 @@
-import type { Config, Wired } from "@hereabouts/backend";
+import type { Config, Wired } from "@eightblocks/backend";
 import { buildServer } from "./server";
 
 /** Starts the server and closes it in order when the host says so. */

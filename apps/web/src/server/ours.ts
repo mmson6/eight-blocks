@@ -1,5 +1,5 @@
 import "server-only";
-import { type AnswerOf, ApiError, type EndpointSpec, getOurMenu, type InputOf } from "@hereabouts/contracts";
+import { type AnswerOf, ApiError, type EndpointSpec, getOurMenu, type InputOf } from "@eightblocks/contracts";
 import { notFound, redirect } from "next/navigation";
 import { cache } from "react";
 import { paths } from "../paths";

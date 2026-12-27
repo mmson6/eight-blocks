@@ -1,5 +1,5 @@
 import "server-only";
-import { type AnswerOf, ApiError, call, type EndpointSpec, type InputOf } from "@hereabouts/contracts";
+import { type AnswerOf, ApiError, call, type EndpointSpec, type InputOf } from "@eightblocks/contracts";
 import { cookies, headers } from "next/headers";
 import { notFound, redirect } from "next/navigation";
 import { DOWN } from "../down";

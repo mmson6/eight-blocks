@@ -1,4 +1,4 @@
-import type { Secrets } from "@hereabouts/core";
+import type { Secrets } from "@eightblocks/core";
 import { sql } from "kysely";
 
 /**

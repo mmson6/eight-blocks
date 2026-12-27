@@ -8,9 +8,9 @@ import {
   joinCustomers,
   type StaffCan,
   writeToPerson,
-} from "@hereabouts/contracts";
-import { Button, Field, Muted, Panel, Row, Sheet, SmallTitle, Stack, TextArea } from "@hereabouts/ui";
-import * as w from "@hereabouts/words";
+} from "@eightblocks/contracts";
+import { Button, Field, Muted, Panel, Row, Sheet, SmallTitle, Stack, TextArea } from "@eightblocks/ui";
+import * as w from "@eightblocks/words";
 import { useRouter } from "next/navigation";
 import { type FormEvent, useState } from "react";
 import { askApi } from "../browser/api";

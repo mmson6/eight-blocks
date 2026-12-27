@@ -1,6 +1,6 @@
-import { getBags } from "@hereabouts/contracts";
-import { ButtonLink, Halves, P, Stack, TextLink, Title } from "@hereabouts/ui";
-import * as w from "@hereabouts/words";
+import { getBags } from "@eightblocks/contracts";
+import { ButtonLink, Halves, P, Stack, TextLink, Title } from "@eightblocks/ui";
+import * as w from "@eightblocks/words";
 import type { Metadata } from "next";
 import { redirect } from "next/navigation";
 import { ShopPage } from "../../../../../../src/frames/shop";

@@ -1,7 +1,7 @@
 "use client";
 
-import { setGoal } from "@hereabouts/contracts";
-import { Button, Field, Row, Sheet, Stack } from "@hereabouts/ui";
+import { setGoal } from "@eightblocks/contracts";
+import { Button, Field, Row, Sheet, Stack } from "@eightblocks/ui";
 import { useRouter } from "next/navigation";
 import { useState } from "react";
 import { askApi } from "../browser/api";

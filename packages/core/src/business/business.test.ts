@@ -114,7 +114,7 @@ describe("what the owner keeps", () => {
     ...nothing,
     sales: [
       { channel: "counter", cents: cents(100_000) },
-      { channel: "hereabouts", cents: cents(31_600) },
+      { channel: "eightblocks", cents: cents(31_600) },
     ],
     beans: cents(40_000),
     packaging: cents(4_000),
@@ -260,7 +260,7 @@ describe("cash", () => {
     const plan = cashPlan(
       { on: THURSDAY, balance: cents(200_000) },
       [
-        { on: day("2027-04-16"), cents: cents(28_428), label: "Hereabouts payout", sure: true },
+        { on: day("2027-04-16"), cents: cents(28_428), label: "Eight Blocks payout", sure: true },
         { on: day("2027-05-01"), cents: cents(-195_000), label: "Rent", sure: true },
         { on: day("2027-05-04"), cents: cents(120_000), label: "Counter and website", sure: false },
       ],
@@ -356,10 +356,10 @@ describe("tax", () => {
     expect(() => salesTaxSheet({ ...quarter, resale: cents(5_000_000) }, illinois)).toThrow(/for resale/);
     expect(() => salesTaxSheet({ ...quarter, general: cents(3_500_000) }, illinois)).toThrow(/more than/);
   });
-  it("knows who files the tax on orders from Hereabouts", () => {
+  it("knows who files the tax on orders from Eight Blocks", () => {
     const limit = cents(10_000_000);
     expect(whoFiles(cents(9_999_999), limit)).toBe("roastery");
-    expect(whoFiles(limit, limit)).toBe("hereabouts");
+    expect(whoFiles(limit, limit)).toBe("eightblocks");
   });
   it("puts nothing aside after a bad month", () => {
     expect(putAside(cents(100_000), 2500)).toBe(25_000);

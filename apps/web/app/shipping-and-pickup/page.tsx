@@ -1,5 +1,5 @@
-import { howItWorks } from "@hereabouts/contracts";
-import * as w from "@hereabouts/words";
+import { howItWorks } from "@eightblocks/contracts";
+import * as w from "@eightblocks/words";
 import type { Metadata } from "next";
 import { PolicyPage, PolicyParts } from "../../src/help/policy";
 import { ask } from "../../src/server/api";

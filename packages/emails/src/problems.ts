@@ -1,4 +1,4 @@
-import * as w from "@hereabouts/words";
+import * as w from "@eightblocks/words";
 import type { OrderInMail } from "./orders";
 import type { Mail } from "./render";
 
@@ -274,7 +274,7 @@ export function ourAnswer(d: {
   readonly weBegan?: boolean;
 }): Mail {
   return {
-    subject: d.weBegan ? "A line from Hereabouts" : `About ${d.about}`,
+    subject: d.weBegan ? "A line from Eight Blocks" : `About ${d.about}`,
     blocks: [
       { title: d.weBegan ? "A line from us." : "Our answer." },
       ...d.body.split(/\n{2,}/).map((text) => ({ text })),
@@ -289,7 +289,7 @@ export function ourAnswer(d: {
 export function lineFromShop(o: OrderInMail, d: { readonly body: string; readonly url: string }): Mail {
   return {
     subject: `${w.shortShop(o.shop)} about your order ${o.number}`,
-    from: `${o.shop} via Hereabouts`,
+    from: `${o.shop} via Eight Blocks`,
     blocks: [
       { title: `A line from ${w.shortShop(o.shop)}.` },
       { panel: o.shop, text: `“${d.body}”` },

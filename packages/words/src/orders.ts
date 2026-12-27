@@ -29,7 +29,7 @@ export const PROBLEMS = {
 export type ProblemWord = keyof typeof PROBLEMS;
 export const problem = (kind: string): string => PROBLEMS[kind as ProblemWord] ?? kind;
 
-/** The same as part of a sentence: "You told us about HB-1042-B: the wrong grind." */
+/** The same as part of a sentence: "You told us about EB-1042-B: the wrong grind." */
 export const problemInText = (kind: string): string => {
   const words = problem(kind).replace(/^Your /, "your ");
   return words.charAt(0).toLowerCase() + words.slice(1);

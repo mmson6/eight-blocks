@@ -1,6 +1,6 @@
-import type { AnswerOf, listRegularOrders, OrderBrief } from "@hereabouts/contracts";
-import { ButtonLink, Inline, Muted, P, Stack, State, Text, Title, ToolTitle } from "@hereabouts/ui";
-import * as w from "@hereabouts/words";
+import type { AnswerOf, listRegularOrders, OrderBrief } from "@eightblocks/contracts";
+import { ButtonLink, Inline, Muted, P, Stack, State, Text, Title, ToolTitle } from "@eightblocks/ui";
+import * as w from "@eightblocks/words";
 import Link from "next/link";
 import { paths, withQuery } from "../paths";
 import { RegularLines } from "../regular/regular-lines";

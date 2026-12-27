@@ -1,5 +1,5 @@
-import type { Work } from "@hereabouts/contracts";
-import { Muted, P, Stack, ToolTitle, Wrap } from "@hereabouts/ui";
+import type { Work } from "@eightblocks/contracts";
+import { Muted, P, Stack, ToolTitle, Wrap } from "@eightblocks/ui";
 import Link from "next/link";
 import type { ReactNode } from "react";
 import { paths } from "../paths";
@@ -44,7 +44,7 @@ export function SetupPage({
             <Link
               href={paths.shop(work.slug, "open")}
               className="head__logo"
-              aria-label="Hereabouts, all steps"
+              aria-label="Eight Blocks, all steps"
             >
               <LogoPicture alt="" />
             </Link>

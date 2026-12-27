@@ -1,4 +1,4 @@
-import { cents, type OurDiscounts } from "@hereabouts/core";
+import { cents, type OurDiscounts } from "@eightblocks/core";
 import type { Scoped } from "../actor";
 import { asSystem } from "../roles";
 

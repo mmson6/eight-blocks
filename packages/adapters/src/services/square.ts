@@ -9,7 +9,7 @@ import {
   type SalesSystems,
   SignedOut,
   type StoreKeys,
-} from "@hereabouts/core";
+} from "@eightblocks/core";
 
 export interface SquareSettings {
   readonly appId: string;

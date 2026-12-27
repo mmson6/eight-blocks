@@ -1,6 +1,6 @@
 "use client";
 
-import { type AnswerOf, cancelRoast, type lookAtMove, moveRoast } from "@hereabouts/contracts";
+import { type AnswerOf, cancelRoast, type lookAtMove, moveRoast } from "@eightblocks/contracts";
 import {
   Button,
   ButtonLink,
@@ -14,8 +14,8 @@ import {
   Split,
   Stack,
   TextArea,
-} from "@hereabouts/ui";
-import * as w from "@hereabouts/words";
+} from "@eightblocks/ui";
+import * as w from "@eightblocks/words";
 import { useRouter } from "next/navigation";
 import { useState } from "react";
 import { askApi } from "../browser/api";

@@ -1,8 +1,8 @@
 "use client";
 
-import { countDayAgain, excuseDay, type OurQuality } from "@hereabouts/contracts";
-import { Button, Choices, Field, Line, Lines, P, Section, Select, Stack } from "@hereabouts/ui";
-import * as w from "@hereabouts/words";
+import { countDayAgain, excuseDay, type OurQuality } from "@eightblocks/contracts";
+import { Button, Choices, Field, Line, Lines, P, Section, Select, Stack } from "@eightblocks/ui";
+import * as w from "@eightblocks/words";
 import { useRouter } from "next/navigation";
 import { useState } from "react";
 import { askApi } from "../browser/api";

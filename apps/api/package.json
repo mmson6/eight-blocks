@@ -1,5 +1,5 @@
 {
-  "name": "@hereabouts/api",
+  "name": "@eightblocks/api",
   "version": "0.0.0",
   "private": true,
   "type": "module",
@@ -15,11 +15,11 @@
   "dependencies": {
     "@fastify/cookie": "^11.0.2",
     "@fastify/swagger": "^9.9.3",
-    "@hereabouts/adapters": "workspace:*",
-    "@hereabouts/backend": "workspace:*",
-    "@hereabouts/contracts": "workspace:*",
-    "@hereabouts/core": "workspace:*",
-    "@hereabouts/words": "workspace:*",
+    "@eightblocks/adapters": "workspace:*",
+    "@eightblocks/backend": "workspace:*",
+    "@eightblocks/contracts": "workspace:*",
+    "@eightblocks/core": "workspace:*",
+    "@eightblocks/words": "workspace:*",
     "fastify": "^5.12.10",
     "fastify-type-provider-zod": "^7.0.0",
     "tsx": "catalog:",

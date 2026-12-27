@@ -1,8 +1,8 @@
 "use client";
 
-import { setTasteFromOrders, type TastePage } from "@hereabouts/contracts";
-import { ButtonLink, P, SmallTitle, Stack, Toggle } from "@hereabouts/ui";
-import * as w from "@hereabouts/words";
+import { setTasteFromOrders, type TastePage } from "@eightblocks/contracts";
+import { ButtonLink, P, SmallTitle, Stack, Toggle } from "@eightblocks/ui";
+import * as w from "@eightblocks/words";
 import { useRouter } from "next/navigation";
 import { askApi } from "../browser/api";
 import { useCall, Wrong } from "../browser/use-call";

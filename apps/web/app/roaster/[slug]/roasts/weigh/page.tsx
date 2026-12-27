@@ -1,5 +1,5 @@
-import { getScale } from "@hereabouts/contracts";
-import { ButtonLink, P } from "@hereabouts/ui";
+import { getScale } from "@eightblocks/contracts";
+import { ButtonLink, P } from "@eightblocks/ui";
 import type { Metadata } from "next";
 import { ShopPage } from "../../../../../src/frames/shop";
 import { Scale } from "../../../../../src/numbers/scale";

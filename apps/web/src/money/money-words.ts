@@ -1,5 +1,5 @@
-import type { AnswerOf, getPayoutYear, getStatement, PayoutLine } from "@hereabouts/contracts";
-import * as w from "@hereabouts/words";
+import type { AnswerOf, getPayoutYear, getStatement, PayoutLine } from "@eightblocks/contracts";
+import * as w from "@eightblocks/words";
 
 // What the money pages call things. The files say the same words as the pages.
 
@@ -8,8 +8,8 @@ export type PayoutYear = AnswerOf<typeof getPayoutYear>;
 
 export const BROUGHT_BY: Readonly<Record<Statement["orders"][number]["kind"], string>> = {
   yours: "Your customer",
-  first: "New, from Hereabouts",
-  again: "Repeat, from Hereabouts",
+  first: "New, from Eight Blocks",
+  again: "Repeat, from Eight Blocks",
 };
 
 export const OTHER_LINES: Readonly<Record<Statement["others"][number]["what"], string>> = {

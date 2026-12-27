@@ -1,6 +1,6 @@
-import { getSharedWeek, getWeek, listReaders } from "@hereabouts/contracts";
-import { ButtonLink, Inline, Muted, Note, Stack } from "@hereabouts/ui";
-import * as w from "@hereabouts/words";
+import { getSharedWeek, getWeek, listReaders } from "@eightblocks/contracts";
+import { ButtonLink, Inline, Muted, Note, Stack } from "@eightblocks/ui";
+import * as w from "@eightblocks/words";
 import type { Metadata } from "next";
 import { redirect } from "next/navigation";
 import { ShopPage } from "../../../../src/frames/shop";

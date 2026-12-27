@@ -1,8 +1,8 @@
 "use client";
 
-import { answerStep, type NumbersStep } from "@hereabouts/contracts";
-import { ButtonLink } from "@hereabouts/ui";
-import * as w from "@hereabouts/words";
+import { answerStep, type NumbersStep } from "@eightblocks/contracts";
+import { ButtonLink } from "@eightblocks/ui";
+import * as w from "@eightblocks/words";
 import { useRouter } from "next/navigation";
 import { useState } from "react";
 import { askApi } from "../browser/api";

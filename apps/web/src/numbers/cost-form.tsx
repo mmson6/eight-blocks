@@ -1,8 +1,8 @@
 "use client";
 
-import { type CostKind, deleteCost, type ExpensePage, saveCost } from "@hereabouts/contracts";
-import { Button, ButtonLink, Choices, Field, Grid, Inline, Muted, Row, Select, Stack } from "@hereabouts/ui";
-import * as w from "@hereabouts/words";
+import { type CostKind, deleteCost, type ExpensePage, saveCost } from "@eightblocks/contracts";
+import { Button, ButtonLink, Choices, Field, Grid, Inline, Muted, Row, Select, Stack } from "@eightblocks/ui";
+import * as w from "@eightblocks/words";
 import { useRouter } from "next/navigation";
 import { useState } from "react";
 import { askApi } from "../browser/api";

@@ -1,4 +1,4 @@
-import { getSetup } from "@hereabouts/contracts";
+import { getSetup } from "@eightblocks/contracts";
 import type { Metadata } from "next";
 import { gettingReady, SetupPage } from "../../../../../src/frames/setup";
 import { paths } from "../../../../../src/paths";

@@ -1,4 +1,4 @@
-import { getLot } from "@hereabouts/contracts";
+import { getLot } from "@eightblocks/contracts";
 import type { Metadata } from "next";
 import { ShopPage } from "../../../../../../../src/frames/shop";
 import { LotForm } from "../../../../../../../src/numbers/lot-form";

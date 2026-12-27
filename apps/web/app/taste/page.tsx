@@ -1,4 +1,4 @@
-import { getTaste } from "@hereabouts/contracts";
+import { getTaste } from "@eightblocks/contracts";
 import type { Metadata } from "next";
 import { SitePage } from "../../src/frames/site";
 import { paths } from "../../src/paths";

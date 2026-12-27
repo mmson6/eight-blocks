@@ -1,8 +1,8 @@
 "use client";
 
-import type { AnswerOf, listRoasters } from "@hereabouts/contracts";
-import { ButtonLink, cx, Muted, SearchBox, Stack, Text, ToolTitle } from "@hereabouts/ui";
-import * as w from "@hereabouts/words";
+import type { AnswerOf, listRoasters } from "@eightblocks/contracts";
+import { ButtonLink, cx, Muted, SearchBox, Stack, Text, ToolTitle } from "@eightblocks/ui";
+import * as w from "@eightblocks/words";
 import Link from "next/link";
 import { useState } from "react";
 import { useTyped } from "../browser/use-typed";
@@ -88,7 +88,7 @@ export function RoasterList({
                 </Text>
               ) : null}
               {pin.nextRoast ? <Muted>Next roast {w.day(pin.nextRoast, today)}</Muted> : null}
-              {pin.open ? null : <Muted>Not on Hereabouts yet</Muted>}
+              {pin.open ? null : <Muted>Not on Eight Blocks yet</Muted>}
             </Stack>
             <ButtonLink to={paths.roaster(market, pin.slug)} look="second" small>
               {picked && picked.coffees > 0 ? `See ${w.count(picked.coffees, "coffee")}` : "See page"}

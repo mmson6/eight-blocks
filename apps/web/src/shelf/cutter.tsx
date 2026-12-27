@@ -1,6 +1,6 @@
 "use client";
 
-import { Button, Icon, Row, Stack } from "@hereabouts/ui";
+import { Button, Icon, Row, Stack } from "@eightblocks/ui";
 import { useCallback, useEffect, useRef, useState } from "react";
 
 const PREVIEW = { w: 600, h: 750 };

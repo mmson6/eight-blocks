@@ -1,10 +1,10 @@
-import * as w from "@hereabouts/words";
+import * as w from "@eightblocks/words";
 import { describe, expect, it } from "vitest";
 import { nextSteps, type OrderInMail, ready, receipt, render, shopNewOrder, signInCode } from "./index";
 
-const look = { webUrl: "https://hereabouts.coffee", postalAddress: "Hereabouts LLC, PO Box 100" };
+const look = { webUrl: "https://eightblocks.market", postalAddress: "Eight Blocks LLC, PO Box 100" };
 const guji: OrderInMail = {
-  number: "HB-1042-A",
+  number: "EB-1042-A",
   shop: "Blue Door Roasters",
   timeZone: "America/Chicago",
   today: "2027-04-15",
@@ -39,11 +39,11 @@ const guji: OrderInMail = {
   },
   name: "Dana Kim",
   code: "K7M4",
-  url: "https://hereabouts.coffee/orders/HB-1042-A",
+  url: "https://eightblocks.market/orders/EB-1042-A",
 };
 const pink: OrderInMail = {
   ...guji,
-  number: "HB-1042-B",
+  number: "EB-1042-B",
   shop: "Cedar & Sons Coffee",
   get: "shipping",
   roastOn: "2027-04-16",
@@ -54,26 +54,26 @@ const pink: OrderInMail = {
 describe("emails", () => {
   it("the receipt says the same as the design, also as plain text", () => {
     const mail = receipt({
-      number: "HB-1042",
+      number: "EB-1042",
       firstName: "Dana",
       orders: [guji, pink],
       money: [
         { label: "Coffee", amount: "$64.00" },
         { label: "Paid with Visa ending 6411", amount: "$67.46", kind: "total" },
       ],
-      url: "https://hereabouts.coffee/r/x",
-      notMeUrl: "https://hereabouts.coffee/r/x/not-me",
+      url: "https://eightblocks.market/r/x",
+      notMeUrl: "https://eightblocks.market/r/x/not-me",
     });
-    expect(mail.subject).toBe("Your coffee is in the next roast (HB-1042)");
+    expect(mail.subject).toBe("Your coffee is in the next roast (EB-1042)");
     const { text, html } = render(mail, look);
     expect(text).toContain("Roasts Tue, Apr 20. Pick up from Wed, Apr 21, 10:00 am at 2451 N Milwaukee Ave.");
     expect(text).toContain("Roasts Fri, Apr 16. Arrives Apr 19 to 20.");
     expect(text).toContain(
       "You can cancel the Blue Door order until Mon, 6:00 pm and the Cedar & Sons order until 6:00 pm today.",
     );
-    expect(text).toContain("Tell us: https://hereabouts.coffee/r/x/not-me");
+    expect(text).toContain("Tell us: https://eightblocks.market/r/x/not-me");
     expect(html).toContain("Cedar &amp; Sons Coffee");
-    expect(html).toContain("Hereabouts LLC, PO Box 100");
+    expect(html).toContain("Eight Blocks LLC, PO Box 100");
   });
 
   it("nothing a person typed can become a tag or a link", () => {
@@ -88,7 +88,7 @@ describe("emails", () => {
     expect(shop.subject).toBe("New order for Tuesday’s roast");
     expect(render(shop, look).text).toContain("Dana K. ordered 1 bag.");
     expect(render(shop, look).text).toContain("You receive: $16.95");
-    expect(signInCode("419027").subject).toBe("419 027 is your Hereabouts code");
+    expect(signInCode("419027").subject).toBe("419 027 is your Eight Blocks code");
   });
 
   it("a bag from the shelf", () => {

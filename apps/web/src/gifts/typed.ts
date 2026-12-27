@@ -1,4 +1,4 @@
-import type { BagWish } from "@hereabouts/contracts";
+import type { BagWish } from "@eightblocks/contracts";
 import { type BagInBrowser, writeBag } from "../bag/cookie";
 
 // What somebody typed about a gift, between the form (Web 12.9) and paying it. It names a friend, so it never stands in an
@@ -14,7 +14,7 @@ export interface GiftTyped {
   readonly note: string;
 }
 
-const KEY = "hereabouts:gift";
+const KEY = "eightblocks:gift";
 /** A browser may refuse to keep something. Then it stays as long as nobody loads the page anew. */
 let here: GiftTyped | null = null;
 

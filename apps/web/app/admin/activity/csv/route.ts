@@ -1,5 +1,5 @@
-import { getListingActivity } from "@hereabouts/contracts";
-import * as w from "@hereabouts/words";
+import { getListingActivity } from "@eightblocks/contracts";
+import * as w from "@eightblocks/words";
 import { ask } from "../../../../src/server/api";
 import { csvFile, fileFor } from "../../../../src/server/csv";
 

@@ -1,6 +1,6 @@
 "use client";
 
-import { answerLetter, finishLetter, type OpenLetter } from "@hereabouts/contracts";
+import { answerLetter, finishLetter, type OpenLetter } from "@eightblocks/contracts";
 import {
   Button,
   ButtonLink,
@@ -15,8 +15,8 @@ import {
   Text,
   TextArea,
   Title,
-} from "@hereabouts/ui";
-import * as w from "@hereabouts/words";
+} from "@eightblocks/ui";
+import * as w from "@eightblocks/words";
 import { useRouter } from "next/navigation";
 import { type FormEvent, useState } from "react";
 import { askApi } from "../browser/api";

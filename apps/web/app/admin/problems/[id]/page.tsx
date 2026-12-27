@@ -1,4 +1,4 @@
-import { getOurProblem } from "@hereabouts/contracts";
+import { getOurProblem } from "@eightblocks/contracts";
 import type { Metadata } from "next";
 import { OursPage } from "../../../../src/frames/ours";
 import { ProblemPage, problemTitle } from "../../../../src/ours/problem";

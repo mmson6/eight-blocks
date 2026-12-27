@@ -8,7 +8,7 @@ import {
   priceSheet,
   type RegularBusiness,
   setBusinessRegular,
-} from "@hereabouts/contracts";
+} from "@eightblocks/contracts";
 import {
   Button,
   ButtonLink,
@@ -27,8 +27,8 @@ import {
   Stack,
   Stepper,
   Text,
-} from "@hereabouts/ui";
-import * as w from "@hereabouts/words";
+} from "@eightblocks/ui";
+import * as w from "@eightblocks/words";
 import { useRouter } from "next/navigation";
 import { type FormEvent, useEffect, useState } from "react";
 import { askApi } from "../browser/api";

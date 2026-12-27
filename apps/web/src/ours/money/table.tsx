@@ -1,6 +1,6 @@
-import type { OurMoneyPage } from "@hereabouts/contracts";
-import { Button, Field, Muted, Stack, Table, TextLink } from "@hereabouts/ui";
-import * as w from "@hereabouts/words";
+import type { OurMoneyPage } from "@eightblocks/contracts";
+import { Button, Field, Muted, Stack, Table, TextLink } from "@eightblocks/ui";
+import * as w from "@eightblocks/words";
 import { paths } from "../../paths";
 
 /** Every entry of the books: how much moved, and whose money it is (Web 10.15). */
@@ -59,11 +59,11 @@ export function Entries({ page: p }: { readonly page: OurMoneyPage }) {
   );
 }
 
-/** "HB-1042": everything that was booked for one payment. */
+/** "EB-1042": everything that was booked for one payment. */
 export const FindEntries = ({ first }: { readonly first: string }) => (
   <form action={paths.admin("money")} className="row row--wrap row--end" style={{ gap: 10 }}>
     <div className="narrow-tool">
-      <Field label="Order number" name="number" defaultValue={first} placeholder="HB-1042" maxLength={20} />
+      <Field label="Order number" name="number" defaultValue={first} placeholder="EB-1042" maxLength={20} />
     </div>
     <Button type="submit" look="second" small>
       Find

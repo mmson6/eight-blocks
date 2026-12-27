@@ -1,5 +1,5 @@
-import type { Work } from "@hereabouts/contracts";
-import { cx, IconButton, Muted, State, ToolTitle } from "@hereabouts/ui";
+import type { Work } from "@eightblocks/contracts";
+import { cx, IconButton, Muted, State, ToolTitle } from "@eightblocks/ui";
 import Link from "next/link";
 import type { ReactNode } from "react";
 import { paths } from "../paths";

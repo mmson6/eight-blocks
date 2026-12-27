@@ -1,4 +1,4 @@
-import type { App } from "@hereabouts/backend";
+import type { App } from "@eightblocks/backend";
 import {
   answerGift,
   askFriendAgain,
@@ -9,9 +9,9 @@ import {
   listNotes,
   lookAtGift,
   openInvite,
-} from "@hereabouts/contracts";
-import { INVITE_KEPT_DAYS, localTime, NotFound } from "@hereabouts/core";
-import * as w from "@hereabouts/words";
+} from "@eightblocks/contracts";
+import { INVITE_KEPT_DAYS, localTime, NotFound } from "@eightblocks/core";
+import * as w from "@eightblocks/words";
 import type { Open } from "../open";
 import { signedIn } from "./account";
 import { INVITE_COOKIE, personOf, setOurCookie } from "./buying";

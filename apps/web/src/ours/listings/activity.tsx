@@ -1,6 +1,6 @@
-import type { ListingActivity } from "@hereabouts/contracts";
-import { ButtonLink, Muted, Row, Stack, Table } from "@hereabouts/ui";
-import * as w from "@hereabouts/words";
+import type { ListingActivity } from "@eightblocks/contracts";
+import { ButtonLink, Muted, Row, Stack, Table } from "@eightblocks/ui";
+import * as w from "@eightblocks/words";
 import { paths } from "../../paths";
 import { listingPath } from "./path";
 

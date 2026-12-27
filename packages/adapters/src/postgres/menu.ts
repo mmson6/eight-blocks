@@ -7,7 +7,7 @@ import {
   type MenuSize,
   type OpenRoast,
   type PlainDate,
-} from "@hereabouts/core";
+} from "@eightblocks/core";
 import { sql } from "kysely";
 import type { Scoped } from "./actor";
 import { speaking } from "./roles";
@@ -37,7 +37,7 @@ export function listingHours(raw: unknown): { weekday: number; opens: number; cl
 }
 
 /**
- * Reads what the shops sell now, in five queries. It runs as `hb_system`, because how much room a roast has
+ * Reads what the shops sell now, in five queries. It runs as `eb_system`, because how much room a roast has
  * is worked out from other people's orders. The API passes on that a roast is full, never how full it is.
  */
 export async function loadMenu(trx: Scoped, now: Date, filter: MenuFilter): Promise<MenuCoffee[]> {

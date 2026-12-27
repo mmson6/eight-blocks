@@ -30,7 +30,7 @@ import {
   takeEmailBack,
   unfollow,
   whoAmI,
-} from "@hereabouts/contracts";
+} from "@eightblocks/contracts";
 import { afterEach, beforeEach, describe, expect, it } from "vitest";
 import { adminUrl, type Browser, type StageForTest, startStage } from "./harness";
 
@@ -298,7 +298,7 @@ describe.skipIf(!adminUrl)("an account", () => {
       one_question: true,
     });
     // "Stop these emails" for everything, without signing in. In the account every switch is off then.
-    const { stopToken } = await import("@hereabouts/core");
+    const { stopToken } = await import("@eightblocks/core");
     const token = stopToken(stage.app.secrets, dana.email, "new_coffee", null);
     await stage.browser().call(stopEmails, { params: { token }, query: { all: "1" } });
     expect(Object.values(await topics())).toEqual([false, false, false, false]);

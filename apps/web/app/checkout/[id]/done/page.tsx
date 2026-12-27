@@ -1,4 +1,4 @@
-import { getCheckout } from "@hereabouts/contracts";
+import { getCheckout } from "@eightblocks/contracts";
 import type { Metadata } from "next";
 import { CheckingPayment } from "../../../../src/checkout/checking";
 import { Paid } from "../../../../src/checkout/paid";

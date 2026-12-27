@@ -28,7 +28,7 @@ import {
   stopBatch,
   typeWholesaleOrder,
   wholesaleWentOut,
-} from "@hereabouts/contracts";
+} from "@eightblocks/contracts";
 import { sql } from "kysely";
 import { afterEach, beforeEach, describe, expect, it } from "vitest";
 import { adminUrl, type Browser, type StageForTest, startStage } from "./harness";
@@ -79,11 +79,11 @@ describe.skipIf(!adminUrl)("around the businesses of a shop", () => {
       const { accounts, asks } = await ana.call(listBusinessAccounts, { params: shop });
       expect(accounts.map((a) => [a.name, a.status, a.broughtBy, a.pays, a.payDays, a.owesCents])).toEqual([
         // Whoever waits for an answer stands first.
-        ["Lake Shore Books", "asked", "hereabouts", "here", null, 0],
+        ["Lake Shore Books", "asked", "eightblocks", "here", null, 0],
         ["Corner Table Cafe", "open", "roastery", "delivery", 30, 5 * 42_600],
-        ["Fullerton Studio", "open", "hereabouts", "here", null, 6293],
+        ["Fullerton Studio", "open", "eightblocks", "here", null, 6293],
         ["Oak Table Cafe", "open", "roastery", "delivery", 15, 2 * 12_000 + 13_300],
-        ["West Loop Gallery", "open", "hereabouts", "here", null, 0],
+        ["West Loop Gallery", "open", "eightblocks", "here", null, 0],
       ]);
       expect(accounts.map((a) => a.usual)).toEqual([
         [],

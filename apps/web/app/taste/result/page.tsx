@@ -1,6 +1,6 @@
-import { type CoffeeCard, getTaste, tasteMatches } from "@hereabouts/contracts";
-import { ButtonLink, P, Stack, ToolTitle } from "@hereabouts/ui";
-import * as w from "@hereabouts/words";
+import { type CoffeeCard, getTaste, tasteMatches } from "@eightblocks/contracts";
+import { ButtonLink, P, Stack, ToolTitle } from "@eightblocks/ui";
+import * as w from "@eightblocks/words";
 import type { Metadata } from "next";
 import Link from "next/link";
 import { redirect } from "next/navigation";

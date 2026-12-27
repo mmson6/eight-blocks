@@ -8,7 +8,7 @@ Whoever does this needs an hour for the accounts, two for staging, and one more 
 
 ```
               the internet
-                   │  https://hereabouts.coffee
+                   │  https://eightblocks.market
                    ▼
    Fly.io, iad  ┌─────────┐   private network   ┌─────────┐      ┌──────────┐
    (Virginia)   │ website │ ──────────────────▶ │   API   │      │  worker  │
@@ -20,7 +20,7 @@ Whoever does this needs an hour for the accounts, two for staging, and one more 
                                                 └─────────────────────────┘
    Cloudflare R2: photos (public) and papers (private)
    Stripe, EasyPost, Resend, Shopify, Square: the API and the worker ask them,
-   and what they have to say comes to https://hereabouts.coffee/v1/shop/webhooks/…
+   and what they have to say comes to https://eightblocks.market/v1/shop/webhooks/…
 ```
 
 - **The website is the only thing on the internet.** The API has no public address. Why, and why not Vercel: `decisions/0023`.
@@ -36,7 +36,7 @@ Whoever does this needs an hour for the accounts, two for staging, and one more 
 | [EasyPost](https://www.easypost.com/pricing/) | $0 | Free with their own carriers, USPS is one. The postage is paid by order |
 | A monitor outside, [UptimeRobot](https://uptimerobot.com/pricing/) | $0 | Looks every 5 minutes, also for a business. Every minute costs $13 |
 | Alarms on your phone, [ntfy](https://ntfy.sh/) | $6 | With a name that nobody else can use |
-| Staging | $4 to $11 | Its database can stay on Neon's free plan: 100 hours of a whole computer a month, 400 of the smallest. That is 16 days without a break, so its worker stops while nobody tests (`fly scale count worker=0 --app hereabouts-api-staging`) |
+| Staging | $4 to $11 | Its database can stay on Neon's free plan: 100 hours of a whole computer a month, 400 of the smallest. That is 16 days without a break, so its worker stops while nobody tests (`fly scale count worker=0 --app eightblocks-api-staging`) |
 | The ground of the map, [Stadia Maps](https://stadiamaps.com/pricing/) | $0, then $20 | Its free plan is not for businesses. Until the opening the map can show a quiet pattern |
 | **Together** | **about $40, at the opening $60, later $80** | Without Stripe's fees, which come out of each payment |
 
@@ -53,7 +53,7 @@ Whoever does this needs an hour for the accounts, two for staging, and one more 
 | GitHub, secrets of the repository | `FLY_API_TOKEN`, `MIGRATION_DATABASE_URL_STAGING`, `MIGRATION_DATABASE_URL_PRODUCTION` |
 | GitHub, variables of the repository | `NEXT_PUBLIC_MAP_TILES_URL`, `NEXT_PUBLIC_MAP_CREDIT`, and `RELEASES=on` once part 3 is done |
 
-**One token for the releases.** A deploy token of Fly.io opens one app, and a release changes two. So Hereabouts gets an organization of its own there, and `fly tokens create org` makes a token that reaches nothing else.
+**One token for the releases.** A deploy token of Fly.io opens one app, and a release changes two. So Eight Blocks gets an organization of its own there, and `fly tokens create org` makes a token that reaches nothing else.
 
 **The ground of the map** is baked into the website when it is built, so its two settings stand at GitHub and not at Fly.io. Whoever releases from their own computer sets them there. Without them the pins stand on a plain ground.
 
@@ -85,48 +85,48 @@ The commands say `staging`. For the real site take the names without it (`releas
 1. A project at [Neon](https://neon.com/docs/cli/projects), one for staging and one for the real site. The region has to be the one beside the servers and cannot be changed later. PostgreSQL 16 is the version of every test here:
 
    ```bash
-   neon projects create --name hereabouts-staging --region-id aws-us-east-1 --pg-version 16 --database hereabouts
+   neon projects create --name eightblocks-staging --region-id aws-us-east-1 --pg-version 16 --database eightblocks
    ```
 
 2. For the real one, on the plan Launch: **Settings › Postgres › History window** from 1 day to **7 days** ([how](https://neon.com/docs/postgres/backup-restore/history-window)). The privacy policy says 7. And switch “scale to zero” off.
 3. Take the address of the owner, the direct one without `-pooler`, and run the migrations:
 
    ```bash
-   MIGRATION_DATABASE_URL='postgres://hereabouts_owner:…@ep-….us-east-1.aws.neon.tech/hereabouts?sslmode=verify-full' pnpm db:migrate
+   MIGRATION_DATABASE_URL='postgres://eightblocks_owner:…@ep-….us-east-1.aws.neon.tech/eightblocks?sslmode=verify-full' pnpm db:migrate
    ```
 
 4. Make the login of the API. Neon wants a long password, `openssl rand -hex 32` makes one. As the owner, in `psql`:
 
    ```sql
-   create role hb_api login noinherit password '…';
-   grant hb_app, hb_system, hb_numbers to hb_api with inherit false, set true;
-   grant hb_auth to hb_api with inherit true;
+   create role eb_api login noinherit password '…';
+   grant eb_app, eb_system, eb_numbers to eb_api with inherit false, set true;
+   grant eb_auth to eb_api with inherit true;
    ```
 
-   `DATABASE_URL` is the same address with `hb_api` and this password. Not the one with `-pooler`: our programs keep their own connections and tell each how long a question may take, which a pooler does not pass on. A test runs exactly these lines (`packages/adapters/test/host.test.ts`).
+   `DATABASE_URL` is the same address with `eb_api` and this password. Not the one with `-pooler`: our programs keep their own connections and tell each how long a question may take, which a pooler does not pass on. A test runs exactly these lines (`packages/adapters/test/host.test.ts`).
 
 ### 3.2 The files
 
-1. At Cloudflare R2: two buckets, `hereabouts-public` and `hereabouts-private` (for staging with `-staging`, and set `R2_PUBLIC_BUCKET` and `R2_PRIVATE_BUCKET`).
-2. The public one gets a custom domain, `files.hereabouts.coffee`. That is `FILES_URL`. The private one gets none.
+1. At Cloudflare R2: two buckets, `eightblocks-public` and `eightblocks-private` (for staging with `-staging`, and set `R2_PUBLIC_BUCKET` and `R2_PRIVATE_BUCKET`).
+2. The public one gets a custom domain, `files.eightblocks.market`. That is `FILES_URL`. The private one gets none.
 3. An API token that may read and write objects in these two buckets and nothing else.
 
 ### 3.3 The two apps
 
 ```bash
-fly apps create hereabouts-api-staging
-fly apps create hereabouts-staging
+fly apps create eightblocks-api-staging
+fly apps create eightblocks-staging
 # The private address under which the website finds the API
-fly ips allocate-v6 --private --app hereabouts-api-staging
+fly ips allocate-v6 --private --app eightblocks-api-staging
 ```
 
 Write the settings of the API into a file **outside the repository**, one `NAME=value` on each line, and hand them over. Then the same for the website:
 
 ```bash
-fly secrets import --stage --app hereabouts-api-staging < ~/hereabouts-staging-api.env
-fly secrets set    --stage --app hereabouts-staging \
-  API_URL=http://hereabouts-api-staging.flycast \
-  WEB_URL=https://staging.hereabouts.coffee \
+fly secrets import --stage --app eightblocks-api-staging < ~/eightblocks-staging-api.env
+fly secrets set    --stage --app eightblocks-staging \
+  API_URL=http://eightblocks-api-staging.flycast \
+  WEB_URL=https://staging.eightblocks.market \
   WEB_KEY='the same as at the API'
 ```
 
@@ -137,15 +137,15 @@ A server that lacks a setting does not start, and its log names the setting. Tha
 ### 3.4 The first release
 
 ```bash
-export MIGRATION_DATABASE_URL_STAGING='postgres://hereabouts_owner:…'
+export MIGRATION_DATABASE_URL_STAGING='postgres://eightblocks_owner:…'
 pnpm release staging
 ```
 
 The first time its last step waits in vain, because the domain does not lead there yet. Then:
 
 ```bash
-fly certs add staging.hereabouts.coffee --app hereabouts-staging   # says which records the domain needs
-fly ips list --app hereabouts-api-staging                          # one private address and no other
+fly certs add staging.eightblocks.market --app eightblocks-staging   # says which records the domain needs
+fly ips list --app eightblocks-api-staging                          # one private address and no other
 ```
 
 Put the records into the domain. At Cloudflare with the **grey** cloud (“DNS only”): with the orange one every visitor would seem to come from Cloudflare, and the limits against misuse would count them as one. Add `www`, too. It leads to the main address by itself.
@@ -168,7 +168,7 @@ Where somebody comes back to: Google `/v1/auth/callback/google`, Apple `/v1/auth
 
 ### 3.6 Somebody watches
 
-1. A monitor outside asks for `https://hereabouts.coffee/readyz` (the website, the API and the database are well) and `https://hereabouts.coffee/workerz` (the worker has worked in the last 15 minutes). The worker watches everything else, and only somebody outside can watch the worker.
+1. A monitor outside asks for `https://eightblocks.market/readyz` (the website, the API and the database are well) and `https://eightblocks.market/workerz` (the worker has worked in the last 15 minutes). The worker watches everything else, and only somebody outside can watch the worker.
 2. `ALARM_URL` is where an alarm goes that has to wake somebody. With [ntfy](https://docs.ntfy.sh/publish/#inline-templating) it is one address, and this one turns our message into a title, a text and a loudness. Take a name for the topic that nobody can guess, or reserve one:
 
    ```
@@ -184,10 +184,10 @@ Where somebody comes back to: Google `/v1/auth/callback/google`, Apple `/v1/auth
 1. The first of us, with the login of the owner. It works once, and only while nobody is there:
 
    ```bash
-   MIGRATION_DATABASE_URL='…' pnpm first-of-us you@hereabouts.coffee "Your Name"
+   MIGRATION_DATABASE_URL='…' pnpm first-of-us you@eightblocks.market "Your Name"
    ```
 
-2. Open `/admin/signin`, type that address and the code from the email, and make a passkey. Keep it where your phone and your computer both find it: iCloud Keychain, Google Password Manager or an app for passwords. If it is gone one day, somebody else on the list lets you make a new one (“Staff and log”). If there is nobody else: `MIGRATION_DATABASE_URL='…' pnpm lost-passkey you@hereabouts.coffee`, then this step once more.
+2. Open `/admin/signin`, type that address and the code from the email, and make a passkey. Keep it where your phone and your computer both find it: iCloud Keychain, Google Password Manager or an app for passwords. If it is gone one day, somebody else on the list lets you make a new one (“Staff and log”). If there is nobody else: `MIGRATION_DATABASE_URL='…' pnpm lost-passkey you@eightblocks.market`, then this step once more.
 3. **Agreement** (`/admin/fees`): upload the text that the lawyer has read. No shop can open without it.
 4. Look at every number once. They came with the migrations and are the ones that were drawn: fees (`/admin/fees`), the first-order discount and points (`/admin/discounts`), the rules of the city, tax rates and mail holidays (`/admin/cities`).
 5. **ZIP codes and neighborhoods**, with the login of the owner. “0.8 miles away”, the page of a neighborhood and the emails to people who wait near a place all need them. [US.zip](https://download.geonames.org/export/zip/US.zip) is the list of GeoNames, free with a credit, which stands in our terms. Somebody who knows the city reads `data/places_chicagoland.csv` once before:
@@ -211,24 +211,24 @@ The order is always the same: the database, the API with the worker, the website
 **Back** takes a minute. The database stays as it is, the code goes back:
 
 ```bash
-fly releases --app hereabouts-api --image          # find the one before
-fly deploy   --app hereabouts-api --config fly.api.toml --image registry.fly.io/hereabouts-api:deployment-…
-fly releases --app hereabouts --image
-fly deploy   --app hereabouts     --config fly.web.toml --image registry.fly.io/hereabouts:deployment-…
+fly releases --app eightblocks-api --image          # find the one before
+fly deploy   --app eightblocks-api --config fly.api.toml --image registry.fly.io/eightblocks-api:deployment-…
+fly releases --app eightblocks --image
+fly deploy   --app eightblocks     --config fly.web.toml --image registry.fly.io/eightblocks:deployment-…
 ```
 
-**A new key** for one of the companies: `fly secrets set NAME=value --app hereabouts-api`. The machines start again one after the other. `STRIPE_WEBHOOK_SECRET` and `RESEND_WEBHOOK_SECRET` may hold the old and the new one for a while. A new `AUTH_SECRET` signs everybody out and ends every link in our emails, so change it only if somebody has seen it.
+**A new key** for one of the companies: `fly secrets set NAME=value --app eightblocks-api`. The machines start again one after the other. `STRIPE_WEBHOOK_SECRET` and `RESEND_WEBHOOK_SECRET` may hold the old and the new one for a while. A new `AUTH_SECRET` signs everybody out and ends every link in our emails, so change it only if somebody has seen it.
 
 ## 6. When something is wrong
 
 | What you see | Where to look |
 | --- | --- |
-| “Hereabouts is not working right now” on every page | `/readyz`. If it says `down`: Neon. If it does not answer: `fly logs --app hereabouts-api` |
+| “Eight Blocks is not working right now” on every page | `/readyz`. If it says `down`: Neon. If it does not answer: `fly logs --app eightblocks-api` |
 | “This did not load” on one page, or an alarm that something of ours broke | `/admin/mistakes`: which page, what the program said, and the word to look for in the log. If a release went out just before, take it back first (part 5) |
 | Somebody did not get an email | `/admin`, the customer, “Emails”. Or the word of their request (`x-request-id`): it stands in the log of the API, in `outbox.trace` and in `message_sent.trace` |
 | Payouts stand still | `/admin/money`. Our books and Stripe differed in the night, and the page says where |
-| An alarm that a job is silent | `fly logs --app hereabouts-api`, the lines of the worker: the name of the job stands beside the error. The table `job` has its last run and how often it failed |
-| Too many people | `fly scale count 3 --app hereabouts`, `fly scale vm shared-cpu-2x --app hereabouts-api`. Then the database: a larger computer at Neon |
+| An alarm that a job is silent | `fly logs --app eightblocks-api`, the lines of the worker: the name of the job stands beside the error. The table `job` has its last run and how often it failed |
+| Too many people | `fly scale count 3 --app eightblocks`, `fly scale vm shared-cpu-2x --app eightblocks-api`. Then the database: a larger computer at Neon |
 | New orders have to stop now | `/admin/switches`, “Take new orders”. Pickups go on |
 
 Logs hold no names (`ARCHITECTURE.md`, “Logs”). Fly.io [keeps them for 7 days](https://docs.fly.io/monitoring/search-logs) and searches them: open the app there, “Search logs in Grafana”, and type the word of a request. That is free while they call it a beta. `fly logs` shows only the last ones. Our policy says 30 days at most, so whoever sends them on to a log service sets that number there, and the service has to stand in the policy.
@@ -241,7 +241,7 @@ Logs hold no names (`ARCHITECTURE.md`, “Logs”). Fly.io [keeps them for 7 day
 - [ ] A label in EasyPost's test mode, and its tracking
 - [ ] An email arrives at Gmail, Outlook and iCloud, and not in the spam folder. [mail-tester.com](https://www.mail-tester.com/) gives it 9 of 10 or more
 - [ ] An invoice sent to `blue-door@` the costs domain waits on the costs page
-- [ ] **Load.** All of these people come from your one computer, and the limits against misuse would stop them. So first `fly secrets set CALL_LIMITS=off --app hereabouts-api-staging`, and `CALL_LIMITS=on` when it is over. Then `pnpm load https://staging.hereabouts.coffee 50 60`: 50 people for a minute, each a page a second. 95 of 100 pages in under 800 ms, and no error. On a computer with two small cores, with the database and the visitors on it too, it was 616 ms with 60 people
+- [ ] **Load.** All of these people come from your one computer, and the limits against misuse would stop them. So first `fly secrets set CALL_LIMITS=off --app eightblocks-api-staging`, and `CALL_LIMITS=on` when it is over. Then `pnpm load https://staging.eightblocks.market 50 60`: 50 people for a minute, each a page a second. 95 of 100 pages in under 800 ms, and no error. On a computer with two small cores, with the database and the visitors on it too, it was 616 ms with 60 people
 - [ ] **Restore.** Part 8, once, with a clock beside it
 - [ ] An alarm wakes the phone at night, and the monitor writes when the worker is stopped
 - [ ] A release while somebody clicks around: nobody sees an error

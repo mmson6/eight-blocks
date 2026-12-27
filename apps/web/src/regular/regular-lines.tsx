@@ -1,6 +1,6 @@
-import type { AnswerOf, listRegularOrders, RegularOrderLine } from "@hereabouts/contracts";
-import { ButtonLink, Line, Lines, Section } from "@hereabouts/ui";
-import * as w from "@hereabouts/words";
+import type { AnswerOf, listRegularOrders, RegularOrderLine } from "@eightblocks/contracts";
+import { ButtonLink, Line, Lines, Section } from "@eightblocks/ui";
+import * as w from "@eightblocks/words";
 import { paths } from "../paths";
 
 type Regulars = AnswerOf<typeof listRegularOrders>;

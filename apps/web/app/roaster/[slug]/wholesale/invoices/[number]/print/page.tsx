@@ -1,4 +1,4 @@
-import { getWholesaleBill } from "@hereabouts/contracts";
+import { getWholesaleBill } from "@eightblocks/contracts";
 import type { Metadata } from "next";
 import { InvoicePaper } from "../../../../../../../src/business/invoice-paper";
 import { paths } from "../../../../../../../src/paths";

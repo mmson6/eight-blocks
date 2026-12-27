@@ -1,4 +1,4 @@
-import { type FolderTable, localTime, OUR_TIME_ZONE, type Who } from "@hereabouts/core";
+import { type FolderTable, localTime, OUR_TIME_ZONE, type Who } from "@eightblocks/core";
 import { type Scoped, withLook } from "../actor";
 import type { Database } from "../database";
 import { asSystem } from "../roles";
@@ -430,7 +430,7 @@ async function letterTable(trx: Scoped, userId: string, day: DayOf): Promise<Fol
     rows: rows.map((m) => [
       day(m.created_at),
       m.about,
-      m.author === "customer" ? "you" : m.author === "us" ? "Hereabouts" : "the roaster",
+      m.author === "customer" ? "you" : m.author === "us" ? "Eight Blocks" : "the roaster",
       m.body,
     ]),
   };

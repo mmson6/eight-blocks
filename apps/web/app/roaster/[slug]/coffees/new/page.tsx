@@ -1,4 +1,4 @@
-import { ButtonLink } from "@hereabouts/ui";
+import { ButtonLink } from "@eightblocks/ui";
 import type { Metadata } from "next";
 import { ShopPage } from "../../../../../src/frames/shop";
 import { paths } from "../../../../../src/paths";

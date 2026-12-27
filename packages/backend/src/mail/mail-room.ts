@@ -1,4 +1,4 @@
-import { type Database, noticeHours, type Scoped, withActor, withLook } from "@hereabouts/adapters";
+import { type Database, noticeHours, type Scoped, withActor, withLook } from "@eightblocks/adapters";
 import {
   atLocal,
   type Clock,
@@ -8,8 +8,8 @@ import {
   type Secrets,
   type StopTopic,
   stopToken,
-} from "@hereabouts/core";
-import { type Mail, render } from "@hereabouts/emails";
+} from "@eightblocks/core";
+import { type Mail, render } from "@eightblocks/emails";
 import { sql } from "kysely";
 import type { Config } from "../config";
 import { accountMails } from "./account-mails";

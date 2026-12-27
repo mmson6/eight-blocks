@@ -1,4 +1,4 @@
-import { ButtonLink } from "@hereabouts/ui";
+import { ButtonLink } from "@eightblocks/ui";
 import type { ReactNode } from "react";
 import { PrintPage } from "./buttons";
 

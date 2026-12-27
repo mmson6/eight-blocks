@@ -1,5 +1,5 @@
-import { fixMistake, getOurDay, home, listMistakes, saveAddress, tellMistake } from "@hereabouts/contracts";
-import { HelperSilent } from "@hereabouts/core";
+import { fixMistake, getOurDay, home, listMistakes, saveAddress, tellMistake } from "@eightblocks/contracts";
+import { HelperSilent } from "@eightblocks/core";
 import { afterEach, beforeEach, describe, expect, it } from "vitest";
 import { adminUrl, type StageForTest, startStage } from "./harness";
 
@@ -107,8 +107,8 @@ describe.skipIf(!adminUrl)("a mistake of ours", () => {
     await visitor().call(tellMistake, {
       body: {
         side: "browser",
-        place: "/orders/HB-1042-A/3fkd93kfjw03?key=abc",
-        said: `Error: no "Dana Kim" at dana@example.com, see https://hereabouts.coffee/stop/abc\n\n4242424242424242`,
+        place: "/orders/EB-1042-A/3fkd93kfjw03?key=abc",
+        said: `Error: no "Dana Kim" at dana@example.com, see https://eightblocks.market/stop/abc\n\n4242424242424242`,
       },
     });
     expect(await list()).toEqual([
@@ -167,8 +167,8 @@ describe.skipIf(!adminUrl)("a mistake of ours", () => {
     await stage.given.clock({ minutes: 6 });
     const rang = (await stage.given.alarms()).find((a) => a.title === "Our own pages break again and again");
     expect(rang).toMatchObject({ loud: true });
-    // Nobody reads that a company called Hereabouts does not answer.
-    expect((await titles()).filter((t) => t.startsWith("Hereabouts"))).toEqual([]);
+    // Nobody reads that a company called Eight Blocks does not answer.
+    expect((await titles()).filter((t) => t.startsWith("Eight Blocks"))).toEqual([]);
   });
 
   it("a job and an email that stop are on the list, too", async () => {

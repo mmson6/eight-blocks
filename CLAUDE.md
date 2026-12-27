@@ -1,6 +1,6 @@
 # Working in this repo
 
-Hereabouts is a marketplace for local coffee roasteries. Read these before changing anything:
+Eight Blocks is a marketplace for local coffee roasteries. Read these before changing anything:
 
 - `docs/PRODUCT.md`: what the product does and every business rule
 - `docs/FLOWS.md`: what may happen to an order, who pays, and every situation with its page numbers
@@ -18,7 +18,7 @@ Hereabouts is a marketplace for local coffee roasteries. Read these before chang
 
 ## Rules
 
-1. **Dependency direction is `apps → adapters → core`.** `packages/core` never imports Fastify, Kysely, Stripe, Next, or any vendor SDK. Reach the outside world through a port. The website imports `contracts`, `words`, `ui` and `@hereabouts/core/live`, nothing else.
+1. **Dependency direction is `apps → adapters → core`.** `packages/core` never imports Fastify, Kysely, Stripe, Next, or any vendor SDK. Reach the outside world through a port. The website imports `contracts`, `words`, `ui` and `@eightblocks/core/live`, nothing else.
 2. **No hard-coded rates or amounts.** Fees, discounts, and points come from `fee_plan`, `promo_rule`, and `points_policy`. If a test needs a rate, seed it.
 3. **Money is integer cents.** No floats for money. Round once, at the edge, and say how.
 4. **Every money movement is a ledger entry** whose postings sum to zero, written in the same transaction as the state change.
@@ -32,7 +32,7 @@ Hereabouts is a marketplace for local coffee roasteries. Read these before chang
 11. **Every database call goes through `withActor`, and one that only reads through `withLook`** (in a use case: `unit.run` and `unit.look`). Pick the narrowest actor that works. What runs in `unit.run` can begin again from the start, so it remembers nothing outside of itself. A new table enables row-level security and declares its policies in the same migration.
 12. **An order is a `draft` until Stripe's webhook says it is paid.** No roastery sees a draft and no number counts it. A test order (`is_test`) is in no number either.
 13. **An order changes only through `applyAction`** in `packages/core/src/orders/transitions.ts`. The API sends `allowedActions`; no screen works out by itself what is possible. Whether something is late is answered by `overdue`.
-14. **An owner's numbers are closed to us.** Tables of migration 0008 that hold them are used only by the actors `user`, `support` and `numbers`. Never give `hb_system` a right on them, never log an amount, never put one into the outbox.
+14. **An owner's numbers are closed to us.** Tables of migration 0008 that hold them are used only by the actors `user`, `support` and `numbers`. Never give `eb_system` a right on them, never log an amount, never put one into the outbox.
 15. **Numbers come from `packages/core/src/business`.** Tax on an order comes from `orderTax`, the parts of a refund from `refundFor`, what can still go back from `whatIsLeft` (a bag is settled once: money or another bag, never both), what it costs the shop from `feesBackFor`. No page, email or job works out a sum by itself. Shown dollars add up through `dollarsThatAddUp`. A missing number is shown as missing.
 16. **A report goes through `decideProblem`, a claim through `nextClaimStep`, an opening through `missingToOpen`, a new bag through `roastForNewBag` and `newBagMoney`, an unanswered question through `whenSilent`, a new fee through `firstDayOf`, the fees a shop reads before it signs through `planToOffer`, the coffee somebody has at home through `whenGone`, the order of coffees through `inOrder`, the three things of a week through `threeThings`, the time of a promised answer through `answerBy`, what somebody likes through `yourTaste`, what they think of a coffee through `opinionOf`, what a friend brings through `invitePoints`, a gift without an address through `whenGiftWaits`, how a shop stands through `standingOf` and `nextStanding`, a few words to followers through `newsProblem`.** Neither a screen nor an admin page decides on its own. Whether a shop takes orders is `roastery.takes_orders`, nothing else.
 17. **A regular order charges somebody who is not there.** What it costs comes from `priceOfTurn`, which roast it is from `roastFor`, the words of the yes from `regularTerms`, and they are kept with it. Money is set aside the day before and taken when orders close, only by `regularTurns`. A page that changes it sends the amount that stood on the button.
@@ -46,7 +46,7 @@ Hereabouts is a marketplace for local coffee roasteries. Read these before chang
 
 - Use-case tests over HTTP on a real database (`apps/stage`), with fakes only for the companies outside, including the unhappy paths
 - Every situation of `docs/FLOWS.md` that the slice touches has its Playwright test, on a computer, an Android phone and an iPhone, and passes in CI. No page, email or route without one. The test carries the number of its situation as a tag (`@s13`), and `apps/e2e/src/lists.ts` fails a full run with a gap. A new piece of the kit stands on `/gallery`
-- `pnpm openapi` run: it writes `openapi.json` and `docs/CALLS.md`. After a new migration `pnpm --filter @hereabouts/adapters schema`: the types and `docs/TABLES.md`
+- `pnpm openapi` run: it writes `openapi.json` and `docs/CALLS.md`. After a new migration `pnpm --filter @eightblocks/adapters schema`: the types and `docs/TABLES.md`
 - UI checked with a browser screenshot at 390px and 1280px, and axe has no violations
 - No new lint or type errors
 

@@ -1,8 +1,8 @@
 "use client";
 
-import type { BagsPage } from "@hereabouts/contracts";
-import { ChartBox, Chips, HBars, KEEP, Legend, OUT, SegBar, Segments, Stack, Table } from "@hereabouts/ui";
-import * as w from "@hereabouts/words";
+import type { BagsPage } from "@eightblocks/contracts";
+import { ChartBox, Chips, HBars, KEEP, Legend, OUT, SegBar, Segments, Stack, Table } from "@eightblocks/ui";
+import * as w from "@eightblocks/words";
 import { useState } from "react";
 import { paths } from "../paths";
 
@@ -12,7 +12,7 @@ type Way = Coffee["ways"][number];
 const PLACES = [
   { value: "counter", label: "Counter" },
   { value: "website", label: "Your website" },
-  { value: "here_again", label: "Hereabouts" },
+  { value: "here_again", label: "Eight Blocks" },
 ] as const;
 const WHERE = {
   counter: "at your counter",
@@ -120,10 +120,10 @@ export function BagParts({
   const says: Readonly<Record<Way["way"], readonly [string, string]>> = {
     counter: ["Your counter", "They walked in"],
     website: ["Your website", "Often you add postage"],
-    here_own: ["Hereabouts, your own customer", "Came through your QR code, 0%"],
-    here_again: ["Hereabouts, buying again", `We brought them once, ${w.percent(againBps)}`],
+    here_own: ["Eight Blocks, your own customer", "Came through your QR code, 0%"],
+    here_again: ["Eight Blocks, buying again", `We brought them once, ${w.percent(againBps)}`],
     here_first: [
-      "Hereabouts, first order",
+      "Eight Blocks, first order",
       `We brought them, ${w.percent(firstBps)}${isPartner ? " as an early partner" : ""}`,
     ],
   };

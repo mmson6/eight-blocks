@@ -32,7 +32,7 @@ import {
   sendClaimPaper,
   startClaim,
   suggestRoastery,
-} from "@hereabouts/contracts";
+} from "@eightblocks/contracts";
 import { sql } from "kysely";
 import { afterEach, beforeEach, describe, expect, it } from "vitest";
 import { adminUrl, type Browser, type StageForTest, startStage } from "./harness";
@@ -290,7 +290,7 @@ describe.skipIf(!adminUrl)("our own pages, the directory", () => {
     expect(page).toMatchObject({
       status: "removed",
       reports: [],
-      down: { by: "mike@hereabouts.example", because: "The owner asked for it." },
+      down: { by: "mike@eightblocks.example", because: "The owner asked for it." },
     });
     const list = await mike.call(listOurListings, { query: { show: "down" } });
     expect(list.listings).toMatchObject([{ slug, needs: "down", downOn: "2027-04-15" }]);
@@ -509,7 +509,7 @@ describe.skipIf(!adminUrl)("our own pages, the directory", () => {
     ).toEqual({ field: "on" });
     const last = { how: "call", on: "2027-04-28", note: "“Later”, after the summer" };
     expect((await jamie.call(getOurListing, { params: { slug } })).contacts).toMatchObject([
-      { ...last, by: "jamie@hereabouts.example" },
+      { ...last, by: "jamie@eightblocks.example" },
     ]);
 
     await stage.given.clock({ to: "2027-05-01T13:05:00Z" });

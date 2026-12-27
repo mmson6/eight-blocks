@@ -1,6 +1,6 @@
-import type { OurLogPage } from "@hereabouts/contracts";
-import { Muted, Table, TextLink } from "@hereabouts/ui";
-import * as w from "@hereabouts/words";
+import type { OurLogPage } from "@eightblocks/contracts";
+import { Muted, Table, TextLink } from "@eightblocks/ui";
+import * as w from "@eightblocks/words";
 import { paths } from "../../paths";
 
 type LogEntry = OurLogPage["lines"][number];

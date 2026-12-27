@@ -8,4 +8,4 @@ alter table batch_stop add column cause text check (char_length(cause) between 1
 -- Who read both sides after a shop did not agree, and what came back to it.
 alter table problem_report add column shop_settled_by text;
 alter table problem_report add column shop_settled_cents integer check (shop_settled_cents >= 0);
-grant select (shop_settled_cents) on problem_report to hb_app;
+grant select (shop_settled_cents) on problem_report to eb_app;

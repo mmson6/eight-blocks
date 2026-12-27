@@ -64,7 +64,7 @@ export interface City {
   readonly timeZone: string;
   readonly center: CityCenter | null;
   readonly shipsTo: readonly string[];
-  readonly taxFiledBy: "roastery" | "hereabouts";
+  readonly taxFiledBy: "roastery" | "eightblocks";
   readonly rules: CityRules;
 }
 export interface MailHoliday {
@@ -91,7 +91,7 @@ export interface OurCities {
       readonly center?: CityCenter;
       readonly at?: { readonly lat: number; readonly lng: number };
       readonly shipsTo?: readonly string[];
-      readonly taxFiledBy?: "roastery" | "hereabouts";
+      readonly taxFiledBy?: "roastery" | "eightblocks";
       readonly status?: "live";
       readonly announcedAt?: Date | null;
     },
@@ -211,7 +211,7 @@ export function makeOurCities({ unit, clock }: OurCitiesDeps) {
         readonly name: string;
         readonly center: CityCenter;
         readonly shipsTo: readonly string[];
-        readonly taxFiledBy: "roastery" | "hereabouts";
+        readonly taxFiledBy: "roastery" | "eightblocks";
       },
     ): Promise<void> =>
       unit.run(SYSTEM, async (tx) => {

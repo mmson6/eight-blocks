@@ -1,6 +1,6 @@
-import type { App } from "@hereabouts/backend";
-import * as c from "@hereabouts/contracts";
-import { done } from "@hereabouts/contracts";
+import type { App } from "@eightblocks/backend";
+import * as c from "@eightblocks/contracts";
+import { done } from "@eightblocks/contracts";
 import {
   aheadPage,
   alertsAbout,
@@ -48,7 +48,7 @@ import {
   whatIfPage,
   yearFolder,
   yearPage,
-} from "@hereabouts/core";
+} from "@eightblocks/core";
 import type { Entered } from "../door";
 import type { Open } from "../open";
 import { isoOrNull } from "../views";

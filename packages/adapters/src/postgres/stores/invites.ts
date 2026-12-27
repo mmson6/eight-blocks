@@ -1,4 +1,4 @@
-import type { Invites } from "@hereabouts/core";
+import type { Invites } from "@eightblocks/core";
 import { sql } from "kysely";
 import type { Scoped } from "../actor";
 import { asSystem } from "../roles";

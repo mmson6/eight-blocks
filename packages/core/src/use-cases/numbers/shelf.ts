@@ -23,7 +23,7 @@ export function bagKeeps(
   const card = { rateBps: shop.here.rateBps, fixed: shop.here.fixed };
   const counter = book.bagAt(of, { ...size, place: "counter" });
   const here = (commissionBps: number) =>
-    book.bagAt(of, { ...size, place: "hereabouts", card, commissionBps });
+    book.bagAt(of, { ...size, place: "eightblocks", card, commissionBps });
   const [again, first] = [here(shop.here.againBps), here(shop.here.firstBps)];
   return counter && again && first ? { counter: counter.left, again: again.left, first: first.left } : null;
 }

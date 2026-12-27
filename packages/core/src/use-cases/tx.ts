@@ -349,7 +349,7 @@ export interface OrderRecord extends OrderNow {
   readonly total: Cents;
   readonly commission: Cents;
   readonly cardFee: Cents;
-  readonly taxFiledBy: "roastery" | "hereabouts";
+  readonly taxFiledBy: "roastery" | "eightblocks";
   /** What it was paid with, what that was worth, and what it brings once they have the coffee. */
   readonly points: { readonly used: number; readonly cents: Cents; readonly brings: number };
   readonly acquisition: "platform" | "roastery";

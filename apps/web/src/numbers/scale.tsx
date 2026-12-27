@@ -1,8 +1,8 @@
 "use client";
 
-import { type WeighPage, weighBatch } from "@hereabouts/contracts";
-import { Button, Field, Grid, Inline, Muted, Note, Panel, Row, Select, Stack, State } from "@hereabouts/ui";
-import * as w from "@hereabouts/words";
+import { type WeighPage, weighBatch } from "@eightblocks/contracts";
+import { Button, Field, Grid, Inline, Muted, Note, Panel, Row, Select, Stack, State } from "@eightblocks/ui";
+import * as w from "@eightblocks/words";
 import { useRouter } from "next/navigation";
 import { useRef, useState } from "react";
 import { askApi } from "../browser/api";

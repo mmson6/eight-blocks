@@ -1,6 +1,6 @@
-import { getHere } from "@hereabouts/contracts";
-import { ButtonLink, Halves, Inline, P, Stack, Table, TextLink, Tiles, Title } from "@hereabouts/ui";
-import * as w from "@hereabouts/words";
+import { getHere } from "@eightblocks/contracts";
+import { ButtonLink, Halves, Inline, P, Stack, Table, TextLink, Tiles, Title } from "@eightblocks/ui";
+import * as w from "@eightblocks/words";
 import type { Metadata } from "next";
 import { ShopPage } from "../../../../../src/frames/shop";
 import { Nothing } from "../../../../../src/numbers/nothing";
@@ -8,26 +8,26 @@ import { paths } from "../../../../../src/paths";
 import { askForPage } from "../../../../../src/server/api";
 import { only, seesMoney, workFor } from "../../../../../src/server/work";
 
-export const metadata: Metadata = { title: "Hereabouts" };
+export const metadata: Metadata = { title: "Eight Blocks" };
 
 /** What was sold here in four weeks, what we took, and whether it was worth it (Web 9.3). */
 export default async function Page({ params }: { readonly params: Promise<{ slug: string }> }) {
   const { slug } = await params;
-  const work = await workFor(slug, "review/hereabouts");
+  const work = await workFor(slug, "review/eightblocks");
   only(seesMoney(work));
-  const h = await askForPage(getHere, { params: { shop: slug } }, paths.shop(slug, "review/hereabouts"));
+  const h = await askForPage(getHere, { params: { shop: slug } }, paths.shop(slug, "review/eightblocks"));
   if (h.orders === 0) {
     return (
       <ShopPage
         work={work}
         on="Review"
-        tab="review/hereabouts"
+        tab="review/eightblocks"
         title={h.title}
         sub={w.weekName(h.from, h.until)}
       >
         <Nothing
           shop={slug}
-          text="What Hereabouts brings you stands here after the first order, next to what it costs you."
+          text="What Eight Blocks brings you stands here after the first order, next to what it costs you."
           to="links"
           button="Bring your own customers"
         />
@@ -38,7 +38,7 @@ export default async function Page({ params }: { readonly params: Promise<{ slug
     <ShopPage
       work={work}
       on="Review"
-      tab="review/hereabouts"
+      tab="review/eightblocks"
       title={h.title}
       sub={`${w.monthDay(h.from)} to ${w.monthDay(h.until)}, ${h.until.slice(0, 4)}`}
       actions={

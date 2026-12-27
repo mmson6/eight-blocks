@@ -1,6 +1,6 @@
-import type { StartPage } from "@hereabouts/contracts";
-import { ButtonLink, P, Stack, Table } from "@hereabouts/ui";
-import * as w from "@hereabouts/words";
+import type { StartPage } from "@eightblocks/contracts";
+import { ButtonLink, P, Stack, Table } from "@eightblocks/ui";
+import * as w from "@eightblocks/words";
 import { paths } from "../paths";
 import { Todo, Todos } from "./todo";
 

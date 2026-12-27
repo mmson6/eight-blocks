@@ -18,7 +18,7 @@ import {
   reportProblem,
   sendPhoto,
   wasItAllRight,
-} from "@hereabouts/contracts";
+} from "@eightblocks/contracts";
 import { sql } from "kysely";
 import { afterEach, beforeEach, describe, expect, it } from "vitest";
 import { adminUrl, type Browser, type StageForTest, startStage } from "./harness";
@@ -340,7 +340,7 @@ describe.skipIf(!adminUrl)("a problem", () => {
     await expect(stage.given.handOver({ number: waiting.number })).rejects.toThrow();
 
     await stage.app.ourStops.tell(
-      { email: "mike@hereabouts.example" },
+      { email: "mike@eightblocks.example" },
       stop.id,
       "Something went wrong in this batch. Please do not drink it.",
     );
@@ -378,7 +378,7 @@ describe.skipIf(!adminUrl)("a problem", () => {
     expect(theirs).toEqual(all.map(() => ({ choice: "refund" })));
     // We write to everybody who has it. These four know, and their money is back once.
     await stage.app.ourStops.tell(
-      { email: "mike@hereabouts.example" },
+      { email: "mike@eightblocks.example" },
       stop?.id ?? "",
       "Please do not drink it.",
     );

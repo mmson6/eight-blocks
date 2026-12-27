@@ -1,7 +1,7 @@
 import { createPrivateKey, type KeyObject, sign } from "node:crypto";
 
 export interface AppleKey {
-  /** The "Services ID", like coffee.hereabouts.web. */
+  /** The "Services ID", like market.eightblocks.web. */
   readonly clientId: string;
   readonly teamId: string;
   readonly keyId: string;

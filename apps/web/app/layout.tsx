@@ -6,10 +6,10 @@ import { WatchMistakes } from "../src/browser/watch-mistakes";
 
 export const metadata: Metadata = {
   metadataBase: new URL(process.env.WEB_URL ?? "http://localhost:3000"),
-  title: { default: "Hereabouts: fresh coffee from local roasters", template: "%s | Hereabouts" },
+  title: { default: "Eight Blocks: fresh coffee from local roasters", template: "%s | Eight Blocks" },
   description:
     "Fresh coffee from roasters near you. Every bag shows the day it was roasted, or the day it will be. Pick it up nearby or have it shipped.",
-  openGraph: { siteName: "Hereabouts", type: "website", images: ["/pictures/trio.jpg"] },
+  openGraph: { siteName: "Eight Blocks", type: "website", images: ["/pictures/trio.jpg"] },
 };
 
 export const viewport: Viewport = { width: "device-width", initialScale: 1, themeColor: "#FFFFFF" };

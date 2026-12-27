@@ -1,5 +1,5 @@
-import type { ListingFactsRead, ListingTyped } from "@hereabouts/contracts";
-import * as w from "@hereabouts/words";
+import type { ListingFactsRead, ListingTyped } from "@eightblocks/contracts";
+import * as w from "@eightblocks/words";
 import { inField } from "../../shelf/shelf-words";
 
 /** "": nobody knows. */

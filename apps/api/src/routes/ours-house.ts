@@ -1,4 +1,4 @@
-import type { App } from "@hereabouts/backend";
+import type { App } from "@eightblocks/backend";
 import {
   addStaff,
   changeStaff,
@@ -11,7 +11,7 @@ import {
   removeStaff,
   setBanner,
   setOldestApp,
-} from "@hereabouts/contracts";
+} from "@eightblocks/contracts";
 import type { Open } from "../open";
 import { iso, isoOrNull } from "../views";
 import { oneOfUs } from "./ours-day";

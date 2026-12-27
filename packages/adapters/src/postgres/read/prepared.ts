@@ -19,7 +19,7 @@ import {
   stateOfPrepared,
   theirsToDo,
   whatIsMissing,
-} from "@hereabouts/core";
+} from "@eightblocks/core";
 import { sql } from "kysely";
 import { type Scoped, withLook } from "../actor";
 import type { Database } from "../database";
@@ -165,7 +165,7 @@ export async function loadTypedIn(
     address: f.street ? `${f.street}, ${f.city ?? ""}, ${f.region} ${f.postal_code ?? ""}`.trim() : null,
     timeZone: s.timeZone,
     today,
-    by: (f.by ?? "").split(" ")[0] || "Hereabouts",
+    by: (f.by ?? "").split(" ")[0] || "Eight Blocks",
     visitedOn: p.visitedOn,
     sentOn: p.sentAt && day(p.sentAt),
     until: p.sentAt && addDays(day(p.sentAt), PREPARED_DAYS),

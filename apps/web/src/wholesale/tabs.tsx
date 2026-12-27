@@ -1,5 +1,5 @@
-import type { Work } from "@hereabouts/contracts";
-import { ButtonLink, Row } from "@hereabouts/ui";
+import type { Work } from "@eightblocks/contracts";
+import { ButtonLink, Row } from "@eightblocks/ui";
 import { paths } from "../paths";
 
 const TABS = [

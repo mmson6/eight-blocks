@@ -1,4 +1,4 @@
-import { loadMenu, makeTx, type OrderForMail } from "@hereabouts/adapters";
+import { loadMenu, makeTx, type OrderForMail } from "@eightblocks/adapters";
 import {
   localTime,
   type MenuCoffee,
@@ -10,9 +10,9 @@ import {
   SYSTEM,
   stoppedItems,
   TASTE_INSTEAD,
-} from "@hereabouts/core";
-import * as mails from "@hereabouts/emails";
-import * as w from "@hereabouts/words";
+} from "@eightblocks/core";
+import * as mails from "@eightblocks/emails";
+import * as w from "@eightblocks/words";
 import type { MailContext, Outgoing, WriteMail } from "./mail-room";
 import { cardName, forCustomer, inMail, lastBack, linkTo, oneOrder, toCustomer } from "./order-mails";
 

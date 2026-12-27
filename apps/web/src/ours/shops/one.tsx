@@ -1,4 +1,4 @@
-import type { OurShopPage } from "@hereabouts/contracts";
+import type { OurShopPage } from "@eightblocks/contracts";
 import {
   ButtonLink,
   Facts,
@@ -11,8 +11,8 @@ import {
   Stack,
   Text,
   Title,
-} from "@hereabouts/ui";
-import * as w from "@hereabouts/words";
+} from "@eightblocks/ui";
+import * as w from "@eightblocks/words";
 import { paths } from "../../paths";
 import { AnswerOpening } from "./opening";
 import { Papers } from "./papers";

@@ -1,6 +1,6 @@
-import type { AheadPage } from "@hereabouts/contracts";
-import { Icon, KEEP, OUT, REST, Tips, tip } from "@hereabouts/ui";
-import * as w from "@hereabouts/words";
+import type { AheadPage } from "@eightblocks/contracts";
+import { Icon, KEEP, OUT, REST, Tips, tip } from "@eightblocks/ui";
+import * as w from "@eightblocks/words";
 import Link from "next/link";
 import type { CSSProperties, ReactNode } from "react";
 import { paths } from "../paths";

@@ -1,8 +1,8 @@
 "use client";
 
-import { type ApiError, addOurListing, type ListingTyped, saveOurListing } from "@hereabouts/contracts";
-import { Button, Check, Field, Grid, Inline, Note, Row, Select, TextArea } from "@hereabouts/ui";
-import * as w from "@hereabouts/words";
+import { type ApiError, addOurListing, type ListingTyped, saveOurListing } from "@eightblocks/contracts";
+import { Button, Check, Field, Grid, Inline, Note, Row, Select, TextArea } from "@eightblocks/ui";
+import * as w from "@eightblocks/words";
 import { useRouter } from "next/navigation";
 import { type FormEvent, useState } from "react";
 import { askApi } from "../../browser/api";

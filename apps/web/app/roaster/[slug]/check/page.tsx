@@ -1,6 +1,6 @@
-import { getDetailsCheck } from "@hereabouts/contracts";
-import { ButtonLink, Lined, Lines, Muted, Note, SmallTitle, Split, Stack, Text } from "@hereabouts/ui";
-import * as w from "@hereabouts/words";
+import { getDetailsCheck } from "@eightblocks/contracts";
+import { ButtonLink, Lined, Lines, Muted, Note, SmallTitle, Split, Stack, Text } from "@eightblocks/ui";
+import * as w from "@eightblocks/words";
 import type { Metadata } from "next";
 import type { ReactNode } from "react";
 import { ShopPage } from "../../../../src/frames/shop";

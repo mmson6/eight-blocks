@@ -1,6 +1,6 @@
 "use client";
 
-import { type AnswerOf, type CoffeeLine, type CoffeeSheet, lookAtSet, saveSet } from "@hereabouts/contracts";
+import { type AnswerOf, type CoffeeLine, type CoffeeSheet, lookAtSet, saveSet } from "@eightblocks/contracts";
 import {
   Amount,
   Button,
@@ -16,8 +16,8 @@ import {
   Split,
   Stack,
   Text,
-} from "@hereabouts/ui";
-import * as w from "@hereabouts/words";
+} from "@eightblocks/ui";
+import * as w from "@eightblocks/words";
 import { useRouter } from "next/navigation";
 import { useEffect, useState } from "react";
 import { askApi } from "../browser/api";

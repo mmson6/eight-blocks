@@ -10,7 +10,7 @@ import {
   makeSignIn,
   pingDatabase,
   type SignInSettings,
-} from "@hereabouts/adapters";
+} from "@eightblocks/adapters";
 import {
   type Alarm,
   type BankFeed,
@@ -265,8 +265,8 @@ import {
   type ShippingLabels,
   type TheirStore,
   type WebPages,
-} from "@hereabouts/core";
-import { regularTerms } from "@hereabouts/words";
+} from "@eightblocks/core";
+import { regularTerms } from "@eightblocks/words";
 import { type AwilixContainer, asFunction, asValue, createContainer, InjectionMode } from "awilix";
 import type { Config } from "./config";
 import { makeLimits } from "./limits";

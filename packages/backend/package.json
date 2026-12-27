@@ -1,5 +1,5 @@
 {
-  "name": "@hereabouts/backend",
+  "name": "@eightblocks/backend",
   "version": "0.0.0",
   "private": true,
   "type": "module",
@@ -13,12 +13,12 @@
     "test": "vitest run"
   },
   "dependencies": {
-    "@hereabouts/adapters": "workspace:*",
-    "@hereabouts/contracts": "workspace:*",
-    "@hereabouts/core": "workspace:*",
-    "@hereabouts/emails": "workspace:*",
-    "@hereabouts/testing": "workspace:*",
-    "@hereabouts/words": "workspace:*",
+    "@eightblocks/adapters": "workspace:*",
+    "@eightblocks/contracts": "workspace:*",
+    "@eightblocks/core": "workspace:*",
+    "@eightblocks/emails": "workspace:*",
+    "@eightblocks/testing": "workspace:*",
+    "@eightblocks/words": "workspace:*",
     "awilix": "^14.0.2",
     "kysely": "^0.29.10",
     "zod": "catalog:"

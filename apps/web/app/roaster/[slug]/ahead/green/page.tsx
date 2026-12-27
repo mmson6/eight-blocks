@@ -1,4 +1,4 @@
-import { type GreenPage, getGreen } from "@hereabouts/contracts";
+import { type GreenPage, getGreen } from "@eightblocks/contracts";
 import {
   ButtonLink,
   ChartBox,
@@ -13,8 +13,8 @@ import {
   Stack,
   Table,
   Title,
-} from "@hereabouts/ui";
-import * as w from "@hereabouts/words";
+} from "@eightblocks/ui";
+import * as w from "@eightblocks/words";
 import type { Metadata } from "next";
 import { ShopPage } from "../../../../../src/frames/shop";
 import { orderLong, orderPage } from "../../../../../src/numbers/ahead-words";

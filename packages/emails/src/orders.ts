@@ -1,4 +1,4 @@
-import * as w from "@hereabouts/words";
+import * as w from "@eightblocks/words";
 import type { CoffeeInMail, Mail, MoneyInMail } from "./render";
 
 // Emails about one order (Web 5.2 to 5.8 and their neighbors). `docs/JOBS_AND_MESSAGES.md`, part 3, says when
@@ -680,7 +680,7 @@ export function findOrder(d: {
 }): Mail {
   const one = d.payments.length === 1 ? d.payments[0] : undefined;
   return {
-    subject: one ? "Your Hereabouts order" : "Your Hereabouts orders",
+    subject: one ? "Your Eight Blocks order" : "Your Eight Blocks orders",
     blocks: [
       { title: one ? "Here is your order." : "Here are your orders." },
       {

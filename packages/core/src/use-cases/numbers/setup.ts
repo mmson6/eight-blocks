@@ -166,7 +166,7 @@ export async function weekToType(at: OpenNumbers, monday: PlainDate = at.book.la
         ...connectedAt(connected, place),
       };
     }).sort((a, b) => ORDER.indexOf(a.place) - ORDER.indexOf(b.place)),
-    here: n.places.find((p) => p.place === "hereabouts")?.sales ?? cents(0),
+    here: n.places.find((p) => p.place === "eightblocks")?.sales ?? cents(0),
     balance: desk.balance && { on: desk.balance.on, cents: desk.balance.amount },
     typedToday: desk.balance?.on === today,
     note: notes[0]?.body ?? null,
@@ -247,7 +247,7 @@ export async function connectPage(at: OpenNumbers) {
   return {
     places: rows,
     connected,
-    sellsHere: book.sellsAt("hereabouts"),
+    sellsHere: book.sellsAt("eightblocks"),
     costs: {
       on: desk.expenses.find((e) => e.paidOn <= today)?.paidOn ?? null,
       withoutReceipt: withoutReceipt(desk.expenses, today),

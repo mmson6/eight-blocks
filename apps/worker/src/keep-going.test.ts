@@ -1,4 +1,4 @@
-import type { Worker } from "@hereabouts/backend";
+import type { Worker } from "@eightblocks/backend";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { keepGoing } from "./keep-going";
 

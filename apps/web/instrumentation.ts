@@ -1,5 +1,5 @@
-import { call, tellMistake } from "@hereabouts/contracts";
-import { saidBy } from "@hereabouts/core/live";
+import { call, tellMistake } from "@eightblocks/contracts";
+import { saidBy } from "@eightblocks/core/live";
 import type { Instrumentation } from "next";
 import { DOWN } from "./src/down";
 import { VISITOR, visitorAddress } from "./src/visitor-address";

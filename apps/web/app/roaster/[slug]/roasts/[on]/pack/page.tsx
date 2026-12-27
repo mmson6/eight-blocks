@@ -1,5 +1,5 @@
-import { Figure, Row, Stack, Table, Text } from "@hereabouts/ui";
-import * as w from "@hereabouts/words";
+import { Figure, Row, Stack, Table, Text } from "@eightblocks/ui";
+import * as w from "@eightblocks/words";
 import type { Metadata } from "next";
 import { paths } from "../../../../../../src/paths";
 import { type RoastParams, roastFor } from "../../../../../../src/server/roast";

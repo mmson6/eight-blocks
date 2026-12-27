@@ -1,6 +1,6 @@
-import { getOurLog, getOurStaff } from "@hereabouts/contracts";
-import { ButtonLink, Muted, Row, Stack, Text, Title } from "@hereabouts/ui";
-import * as w from "@hereabouts/words";
+import { getOurLog, getOurStaff } from "@eightblocks/contracts";
+import { ButtonLink, Muted, Row, Stack, Text, Title } from "@eightblocks/ui";
+import * as w from "@eightblocks/words";
 import type { Metadata } from "next";
 import { OursPage } from "../../../src/frames/ours";
 import { LogTable } from "../../../src/ours/house/log";

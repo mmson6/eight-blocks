@@ -1,6 +1,6 @@
-import { withActor } from "@hereabouts/adapters";
-import { home, listMistakes, whoAmI } from "@hereabouts/contracts";
-import { type Line, openLine } from "@hereabouts/testing";
+import { withActor } from "@eightblocks/adapters";
+import { home, listMistakes, whoAmI } from "@eightblocks/contracts";
+import { type Line, openLine } from "@eightblocks/testing";
 import { sql } from "kysely";
 import { afterEach, beforeEach, describe, expect, it } from "vitest";
 import { adminUrl, type StageForTest, startStage } from "./harness";

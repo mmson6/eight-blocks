@@ -1,6 +1,6 @@
-import { getStickers } from "@hereabouts/contracts";
-import { P } from "@hereabouts/ui";
-import * as w from "@hereabouts/words";
+import { getStickers } from "@eightblocks/contracts";
+import { P } from "@eightblocks/ui";
+import * as w from "@eightblocks/words";
 import type { Metadata } from "next";
 import { ShopPage } from "../../../../src/frames/shop";
 import { paths } from "../../../../src/paths";

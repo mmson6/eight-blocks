@@ -1,6 +1,6 @@
-import { getArea } from "@hereabouts/contracts";
-import { ButtonLink, Crumbs, OnComputer, P, PageTitle, Section, Split, Stack } from "@hereabouts/ui";
-import * as w from "@hereabouts/words";
+import { getArea } from "@eightblocks/contracts";
+import { ButtonLink, Crumbs, OnComputer, P, PageTitle, Section, Split, Stack } from "@eightblocks/ui";
+import * as w from "@eightblocks/words";
 import type { Metadata } from "next";
 import { cache } from "react";
 import { SitePage } from "../../../../src/frames/site";

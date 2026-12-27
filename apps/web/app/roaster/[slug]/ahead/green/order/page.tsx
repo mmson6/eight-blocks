@@ -1,4 +1,4 @@
-import { type GreenOrderPage, getGreenOrder } from "@hereabouts/contracts";
+import { type GreenOrderPage, getGreenOrder } from "@eightblocks/contracts";
 import {
   ButtonLink,
   Facts,
@@ -12,8 +12,8 @@ import {
   Table,
   Text,
   TextLink,
-} from "@hereabouts/ui";
-import * as w from "@hereabouts/words";
+} from "@eightblocks/ui";
+import * as w from "@eightblocks/words";
 import type { Metadata } from "next";
 import { redirect } from "next/navigation";
 import { ShopPage } from "../../../../../../src/frames/shop";

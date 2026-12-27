@@ -1,4 +1,4 @@
-import type { App } from "@hereabouts/backend";
+import type { App } from "@eightblocks/backend";
 import {
   amIOneOfUs,
   answerLetter,
@@ -23,8 +23,8 @@ import {
   refundOtherWay,
   saveAnswer,
   writeToPerson,
-} from "@hereabouts/contracts";
-import { NotFound } from "@hereabouts/core";
+} from "@eightblocks/contracts";
+import { NotFound } from "@eightblocks/core";
 import type { Entered } from "../door";
 import { passkeyIsFresh } from "../door";
 import type { Open } from "../open";

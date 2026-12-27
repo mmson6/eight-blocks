@@ -1,6 +1,6 @@
 import { readdirSync, readFileSync } from "node:fs";
-import { type AlertTopic, BAG_LB, hearsAtFirst, mayHear, UNDO_OUT_MINUTES } from "@hereabouts/core";
-import * as w from "@hereabouts/words";
+import { type AlertTopic, BAG_LB, hearsAtFirst, mayHear, UNDO_OUT_MINUTES } from "@eightblocks/core";
+import * as w from "@eightblocks/words";
 import { describe, expect, it } from "vitest";
 import { MAIL_NAMES } from "./mail/mail-room";
 import { JOBS } from "./worker";

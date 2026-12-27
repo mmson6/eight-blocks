@@ -1,4 +1,4 @@
-import { getWhatIf } from "@hereabouts/contracts";
+import { getWhatIf } from "@eightblocks/contracts";
 import type { Metadata } from "next";
 import { ShopPage } from "../../../../../src/frames/shop";
 import { Nothing } from "../../../../../src/numbers/nothing";

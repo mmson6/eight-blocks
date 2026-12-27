@@ -1,5 +1,5 @@
-import type { DB } from "@hereabouts/adapters";
-import { addDays, atLocal, type PlainDate, plainDate } from "@hereabouts/core";
+import type { DB } from "@eightblocks/adapters";
+import { addDays, atLocal, type PlainDate, plainDate } from "@eightblocks/core";
 import { type Insertable, type Kysely, sql } from "kysely";
 import { FIRST_MONDAY, GRAMS, type SampleKey, sampleSales } from "./sales";
 
@@ -922,7 +922,7 @@ export async function writeBooks(db: Kysely<DB>, shop: Shop, by: string): Promis
         ["2026-09-21", "event", "Oak Table orders"],
         ["2026-12-14", "event", "Gift boxes"],
         ["2027-01-12", "price", "House to $18"],
-        ["2027-02-01", "event", "Hereabouts starts"],
+        ["2027-02-01", "event", "Eight Blocks starts"],
         ["2027-04-10", "weather", "Rain all Saturday. The market next door did not open."],
       ] as const
     ).map(([on, about, body]) => ({
@@ -948,7 +948,7 @@ export async function writeBooks(db: Kysely<DB>, shop: Shop, by: string): Promis
     .values({
       roastery_id,
       month: day("2027-03-01"),
-      went_well: "House at $18 from Jan 12. Nobody complained. Hereabouts brought seven new people.",
+      went_well: "House at $18 from Jan 12. Nobody complained. Eight Blocks brought seven new people.",
       to_change: "Too many bags of Decaf left over. Roast it every other week?",
       updated_at: at("2027-04-05", 460),
     })

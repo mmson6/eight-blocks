@@ -1,8 +1,8 @@
 "use client";
 
-import type { BagLine, BagShop } from "@hereabouts/contracts";
-import { Button, Choices, Muted, P, Stack, Text, ToolTitle } from "@hereabouts/ui";
-import * as w from "@hereabouts/words";
+import type { BagLine, BagShop } from "@eightblocks/contracts";
+import { Button, Choices, Muted, P, Stack, Text, ToolTitle } from "@eightblocks/ui";
+import * as w from "@eightblocks/words";
 import { useRouter } from "next/navigation";
 import { useState } from "react";
 import { CoffeePhoto } from "../shop/picture";

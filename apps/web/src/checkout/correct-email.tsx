@@ -1,7 +1,7 @@
 "use client";
 
-import { ApiError, receiptAgain } from "@hereabouts/contracts";
-import { Button, Field, Sheet, Text } from "@hereabouts/ui";
+import { ApiError, receiptAgain } from "@eightblocks/contracts";
+import { Button, Field, Sheet, Text } from "@eightblocks/ui";
 import { useRouter } from "next/navigation";
 import { type FormEvent, useState } from "react";
 import { askApi, wentWrong } from "../browser/api";
@@ -36,7 +36,7 @@ export function CorrectEmail({
     } catch (error) {
       setWrong(
         error instanceof ApiError && error.code === "too_late"
-          ? "It is more than half an hour ago. Please write to help@hereabouts.coffee."
+          ? "It is more than half an hour ago. Please write to help@eightblocks.market."
           : wentWrong(error),
       );
     }

@@ -1,7 +1,7 @@
 "use client";
 
-import { type AnswerOf, listAreas } from "@hereabouts/contracts";
-import { Button, Icon, Muted, SearchBox, Sheet, Text } from "@hereabouts/ui";
+import { type AnswerOf, listAreas } from "@eightblocks/contracts";
+import { Button, Icon, Muted, SearchBox, Sheet, Text } from "@eightblocks/ui";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useCallback, useEffect, useRef, useState } from "react";

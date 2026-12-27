@@ -1,4 +1,4 @@
-import { getCheckout } from "@hereabouts/contracts";
+import { getCheckout } from "@eightblocks/contracts";
 import type { Metadata } from "next";
 import { SitePage } from "../../../../src/frames/site";
 import { Receipt } from "../../../../src/orders/receipt";

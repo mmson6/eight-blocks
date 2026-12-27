@@ -1,5 +1,5 @@
 import { readFileSync } from "node:fs";
-import * as ui from "@hereabouts/ui";
+import * as ui from "@eightblocks/ui";
 import { describe, expect, it } from "vitest";
 
 const read = (name: string) => readFileSync(new URL(name, import.meta.url), "utf8");

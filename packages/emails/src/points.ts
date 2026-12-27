@@ -1,4 +1,4 @@
-import * as w from "@hereabouts/words";
+import * as w from "@eightblocks/words";
 import type { Mail } from "./render";
 
 // Points (version 1.1): when they are about to end, and when they will be worth something else.

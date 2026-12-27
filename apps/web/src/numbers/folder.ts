@@ -1,6 +1,6 @@
 import "server-only";
-import type { FolderTable } from "@hereabouts/contracts";
-import * as w from "@hereabouts/words";
+import type { FolderTable } from "@eightblocks/contracts";
+import * as w from "@eightblocks/words";
 import { csvText, inDollars } from "../server/csv";
 import { type ZipEntry, zipOf } from "../server/zip";
 

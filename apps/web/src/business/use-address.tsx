@@ -1,6 +1,6 @@
 "use client";
 
-import type { ApiError } from "@hereabouts/contracts";
+import type { ApiError } from "@eightblocks/contracts";
 import { type ReactNode, useRef, useState } from "react";
 import {
   AddressFields,

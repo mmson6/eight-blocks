@@ -1,6 +1,6 @@
 "use client";
 
-import { Button, P, Stack } from "@hereabouts/ui";
+import { Button, P, Stack } from "@eightblocks/ui";
 import { signOut } from "../browser/sign-in";
 import { useCall, Wrong } from "../browser/use-call";
 

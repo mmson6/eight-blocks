@@ -1,5 +1,5 @@
-import { getBuyerPaper, getSalesTax } from "@hereabouts/contracts";
-import { ButtonLink } from "@hereabouts/ui";
+import { getBuyerPaper, getSalesTax } from "@eightblocks/contracts";
+import { ButtonLink } from "@eightblocks/ui";
 import type { Metadata } from "next";
 import { notFound } from "next/navigation";
 import { ShopPage } from "../../../../../src/frames/shop";

@@ -1,5 +1,5 @@
-import { ApiError, lookAtGift } from "@hereabouts/contracts";
-import { P, Stack, ToolTitle } from "@hereabouts/ui";
+import { ApiError, lookAtGift } from "@eightblocks/contracts";
+import { P, Stack, ToolTitle } from "@eightblocks/ui";
 import type { Metadata } from "next";
 import { SitePage } from "../../../src/frames/site";
 import { GiftForThem } from "../../../src/gifts/gift-page";

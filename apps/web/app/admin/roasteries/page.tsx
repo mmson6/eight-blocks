@@ -1,5 +1,5 @@
-import { listOurShops, ShopsShown } from "@hereabouts/contracts";
-import { Stack } from "@hereabouts/ui";
+import { listOurShops, ShopsShown } from "@eightblocks/contracts";
+import { Stack } from "@eightblocks/ui";
 import type { Metadata } from "next";
 import { OursPage } from "../../../src/frames/ours";
 import { ShopTable, ShopTabs } from "../../../src/ours/shops/list";

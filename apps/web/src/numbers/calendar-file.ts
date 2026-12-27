@@ -44,7 +44,7 @@ export function calendarFile(o: {
   const lines = [
     "BEGIN:VCALENDAR",
     "VERSION:2.0",
-    "PRODID:-//Hereabouts//Plan ahead//EN",
+    "PRODID:-//Eight Blocks//Plan ahead//EN",
     "CALSCALE:GREGORIAN",
     "METHOD:PUBLISH",
     `X-WR-CALNAME:${escaped(o.name)}`,

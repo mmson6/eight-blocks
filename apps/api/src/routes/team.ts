@@ -1,4 +1,4 @@
-import type { App } from "@hereabouts/backend";
+import type { App } from "@eightblocks/backend";
 import {
   acceptInvite,
   answerAccessRequest,
@@ -20,8 +20,8 @@ import {
   removePerson,
   setAlerts,
   takeNoticeBack,
-} from "@hereabouts/contracts";
-import { type AlertTopic, Refused } from "@hereabouts/core";
+} from "@eightblocks/contracts";
+import { type AlertTopic, Refused } from "@eightblocks/core";
 import type { Open } from "../open";
 import { iso } from "../views";
 import { atWork } from "./work";

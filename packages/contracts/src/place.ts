@@ -249,7 +249,7 @@ export const savePlace = endpoint({
 
 export const PageOfShop = z.object({
   name: z.string(),
-  /** hereabouts.coffee/chicago/roasters/blue-door. null: nothing of it is public yet. */
+  /** eightblocks.market/chicago/roasters/blue-door. null: nothing of it is public yet. */
   path: z.string().nullable(),
   story: z.string().nullable(),
   phone: z.string().nullable(),

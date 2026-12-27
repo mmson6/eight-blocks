@@ -1,4 +1,4 @@
-import { getReport } from "@hereabouts/contracts";
+import { getReport } from "@eightblocks/contracts";
 import type { Metadata } from "next";
 import { RightForm } from "../../../../../../src/orders/right-form";
 import { paths } from "../../../../../../src/paths";

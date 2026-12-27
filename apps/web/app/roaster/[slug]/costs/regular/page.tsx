@@ -1,4 +1,4 @@
-import { getRegularCosts } from "@hereabouts/contracts";
+import { getRegularCosts } from "@eightblocks/contracts";
 import {
   ButtonLink,
   Halves,
@@ -13,8 +13,8 @@ import {
   Table,
   TextLink,
   Title,
-} from "@hereabouts/ui";
-import * as w from "@hereabouts/words";
+} from "@eightblocks/ui";
+import * as w from "@eightblocks/words";
 import type { Metadata } from "next";
 import { ShopPage } from "../../../../../src/frames/shop";
 import { WorthALook } from "../../../../../src/numbers/worth-a-look";

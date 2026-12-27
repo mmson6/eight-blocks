@@ -1,6 +1,6 @@
-import type { Order } from "@hereabouts/contracts";
-import { Crumbs, P, Stack, Text, ToolTitle } from "@hereabouts/ui";
-import * as w from "@hereabouts/words";
+import type { Order } from "@eightblocks/contracts";
+import { Crumbs, P, Stack, Text, ToolTitle } from "@eightblocks/ui";
+import * as w from "@eightblocks/words";
 import type { ReactNode } from "react";
 import { paths } from "../paths";
 
@@ -25,7 +25,7 @@ export const Top = ({
   </Stack>
 );
 
-/** "Blue Door Roasters, HB-1042-A" */
+/** "Blue Door Roasters, EB-1042-A" */
 export const nameOf = (o: Pick<Order, "shop" | "number">): string => `${o.shop.name}, ${o.number}`;
 
 /** The way back. A guest has no list of orders. */

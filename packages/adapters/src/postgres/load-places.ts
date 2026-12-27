@@ -1,4 +1,4 @@
-import { SYSTEM } from "@hereabouts/core";
+import { SYSTEM } from "@eightblocks/core";
 import { sql } from "kysely";
 import { readCsv } from "../services/sheets";
 import { withActor } from "./actor";

@@ -8,7 +8,7 @@ const Entry = z.object({
   id: z.string(),
   at: Moment,
   kind: z.string(),
-  /** "HB-1042-A" */
+  /** "EB-1042-A" */
   number: z.string().nullable(),
   /** What it is about at the payment company, or our own id. */
   ref: z.string().nullable(),

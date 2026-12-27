@@ -1,4 +1,4 @@
-import { addDays, mondayOf, type PlainDate, plainDate, weekday } from "@hereabouts/core";
+import { addDays, mondayOf, type PlainDate, plainDate, weekday } from "@eightblocks/core";
 
 // Sixty-seven weeks of Blue Door's own sales, invented once and always the same: what went over the counter, through
 // their website and to cafés. The designs show the numbers that come out of it, so a page can be laid beside its design.

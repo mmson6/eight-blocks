@@ -40,7 +40,7 @@ import {
   suggestRoastery,
   takeNoticeBack,
   typeClaimCode,
-} from "@hereabouts/contracts";
+} from "@eightblocks/contracts";
 import { sql } from "kysely";
 import { afterEach, beforeEach, describe, expect, it } from "vitest";
 import { adminUrl, type Browser, type StageForTest, startStage } from "./harness";
@@ -371,7 +371,7 @@ describe.skipIf(!adminUrl)("a roastery joins", () => {
     const b = await ben();
     const id = await start(b);
     const { mine } = await b.call(getClaim, claimOf);
-    expect(mine?.word).toMatch(/^hereabouts-\d{4}$/);
+    expect(mine?.word).toMatch(/^eightblocks-\d{4}$/);
     const look = () => b.ask(lookForWord, { params: { id } });
     expect((await look()).details).toEqual({ why: "no_answer" });
     await stage.given.website({ host: "halsted-street.example", words: "Fresh coffee since 2011" });

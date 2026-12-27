@@ -1,4 +1,4 @@
-import { getPayment, type Payment, type PaymentOrder } from "@hereabouts/contracts";
+import { getPayment, type Payment, type PaymentOrder } from "@eightblocks/contracts";
 import {
   ButtonLink,
   Facts,
@@ -16,8 +16,8 @@ import {
   Text,
   Timeline,
   Title,
-} from "@hereabouts/ui";
-import * as w from "@hereabouts/words";
+} from "@eightblocks/ui";
+import * as w from "@eightblocks/words";
 import type { Metadata } from "next";
 import { OursPage } from "../../../../src/frames/ours";
 import { RefundBack } from "../../../../src/ours/refund-back";
@@ -77,7 +77,7 @@ export default async function Page({ params }: Params) {
 
 const OVER: readonly string[] = ["tip_given", "approved", "declined", "closed"];
 
-/** "HB-1042-A" → "A" */
+/** "EB-1042-A" → "A" */
 const letter = (number: string): string => number.split("-")[2] ?? number;
 
 function Sums({ payment: p }: { readonly payment: Payment }) {

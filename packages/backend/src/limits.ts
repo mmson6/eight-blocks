@@ -1,5 +1,5 @@
-import type { CallCounter } from "@hereabouts/adapters";
-import type { Clock, Secrets } from "@hereabouts/core";
+import type { CallCounter } from "@eightblocks/adapters";
+import type { Clock, Secrets } from "@eightblocks/core";
 
 // "Please wait a few minutes" (docs/JOBS_AND_MESSAGES.md, part 6). Counted by address on the network. An address is a
 // fingerprint that is another one every day, so nobody can be followed with it.

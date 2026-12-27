@@ -1,5 +1,5 @@
-import type { TypedIn } from "@hereabouts/adapters";
-import type { App } from "@hereabouts/backend";
+import type { TypedIn } from "@eightblocks/adapters";
+import type { App } from "@eightblocks/backend";
 import {
   done,
   forgetPreparedShop,
@@ -15,8 +15,8 @@ import {
   sendPreparedShop,
   signAndOpen,
   takePreparedShop,
-} from "@hereabouts/contracts";
-import { type PlainDate, Refused } from "@hereabouts/core";
+} from "@eightblocks/contracts";
+import { type PlainDate, Refused } from "@eightblocks/core";
 import type { Open } from "../open";
 import { iso } from "../views";
 import { oneOfUs } from "./ours-day";

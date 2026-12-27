@@ -1,5 +1,5 @@
-import { ApiError, getArea, getCoffee, getRoaster, home } from "@hereabouts/contracts";
-import * as w from "@hereabouts/words";
+import { ApiError, getArea, getCoffee, getRoaster, home } from "@eightblocks/contracts";
+import * as w from "@eightblocks/words";
 import { ask } from "../../../src/server/api";
 import { roastDays } from "../../../src/shop/found";
 import { type SharedPicture, sharedPicture } from "../../../src/shop/shared-picture";

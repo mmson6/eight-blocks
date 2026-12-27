@@ -1,4 +1,4 @@
-import type { App } from "@hereabouts/backend";
+import type { App } from "@eightblocks/backend";
 import {
   addAgreement,
   addFeePlan,
@@ -16,8 +16,8 @@ import {
   takeBackOurPoints,
   takeFeeBack,
   tryOrder,
-} from "@hereabouts/contracts";
-import { cents, localTime, OUR_TIME_ZONE, type PlainDate } from "@hereabouts/core";
+} from "@eightblocks/contracts";
+import { cents, localTime, OUR_TIME_ZONE, type PlainDate } from "@eightblocks/core";
 import type { Open } from "../open";
 import { oneOfUs } from "./ours-day";
 import { fileIn } from "./shelf";

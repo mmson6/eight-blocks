@@ -1,7 +1,7 @@
 import { writeFile } from "node:fs/promises";
 import path from "node:path";
-import { wire } from "@hereabouts/backend";
-import { fakeOutside } from "@hereabouts/backend/testing";
+import { wire } from "@eightblocks/backend";
+import { fakeOutside } from "@eightblocks/backend/testing";
 import { buildServer } from "./server";
 
 // Writes apps/api/openapi.json and docs/CALLS.md from the endpoints. No connection is opened: the pool connects on the first

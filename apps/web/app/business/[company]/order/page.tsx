@@ -1,5 +1,5 @@
-import { getOrderSheet } from "@hereabouts/contracts";
-import { ButtonLink, Note, Stack } from "@hereabouts/ui";
+import { getOrderSheet } from "@eightblocks/contracts";
+import { ButtonLink, Note, Stack } from "@eightblocks/ui";
 import type { Metadata } from "next";
 import { Sheet } from "../../../../src/business/order-sheet";
 import { Running } from "../../../../src/business/running";

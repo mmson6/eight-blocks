@@ -1,8 +1,8 @@
-import { buildServer, type Server } from "@hereabouts/api/server";
-import { type App, makeWorker, type Wired, wire } from "@hereabouts/backend";
-import { type FakeOutside, fakeOutside, type PersonInWorld, World } from "@hereabouts/backend/testing";
-import { type AnswerOf, type EndpointSpec, type InputOf, pathOf } from "@hereabouts/contracts";
-import { createMigratedDatabase, ensureApiLogin, isPage } from "@hereabouts/testing";
+import { buildServer, type Server } from "@eightblocks/api/server";
+import { type App, makeWorker, type Wired, wire } from "@eightblocks/backend";
+import { type FakeOutside, fakeOutside, type PersonInWorld, World } from "@eightblocks/backend/testing";
+import { type AnswerOf, type EndpointSpec, type InputOf, pathOf } from "@eightblocks/contracts";
+import { createMigratedDatabase, ensureApiLogin, isPage } from "@eightblocks/testing";
 import { testUtils } from "better-auth/plugins";
 import { sql } from "kysely";
 import { openStage } from "../src/stage";
@@ -106,7 +106,7 @@ export async function startStage(
     },
     /** One of us, with a passkey shown. */
     async us(who: "mike" | "jamie" = "mike"): Promise<Browser> {
-      const { person } = await stage.given.signedIn({ email: `${who}@hereabouts.example` });
+      const { person } = await stage.given.signedIn({ email: `${who}@eightblocks.example` });
       const b = await browser().signIn(person);
       await stage.world.showedPasskey(person.id);
       return b;

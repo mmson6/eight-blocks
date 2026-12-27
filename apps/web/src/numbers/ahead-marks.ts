@@ -1,4 +1,4 @@
-import * as w from "@hereabouts/words";
+import * as w from "@eightblocks/words";
 
 // Where the marks of the strip of ten weeks stand (Web 16.1).
 

@@ -1,7 +1,7 @@
 import { sql } from "kysely";
 import type { Scoped } from "./actor";
 
-export type Role = "hb_app" | "hb_system" | "hb_numbers";
+export type Role = "eb_app" | "eb_system" | "eb_numbers";
 
 interface Speaking {
   role: Role;
@@ -22,12 +22,12 @@ export async function asSystem<T>(trx: Scoped, work: () => Promise<T>): Promise<
   const at = speaksAs.get(trx);
   if (!at) throw new Error("This transaction was not begun by withActor or withLook");
   const before = at.role;
-  if (before === "hb_system") return work();
+  if (before === "eb_system") return work();
   const speak = async (role: Role) => {
     await sql`select set_config('role', ${role}, true)`.execute(trx);
     at.role = role;
   };
-  await speak("hb_system");
+  await speak("eb_system");
   try {
     const result = await work();
     await speak(before);

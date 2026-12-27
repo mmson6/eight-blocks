@@ -1,4 +1,4 @@
-import { getRoastLog, type LogPage } from "@hereabouts/contracts";
+import { getRoastLog, type LogPage } from "@eightblocks/contracts";
 import {
   ButtonLink,
   ChartBox,
@@ -12,8 +12,8 @@ import {
   Stack,
   Table,
   Title,
-} from "@hereabouts/ui";
-import * as w from "@hereabouts/words";
+} from "@eightblocks/ui";
+import * as w from "@eightblocks/words";
 import type { Metadata } from "next";
 import { ShopPage } from "../../../../../src/frames/shop";
 import { BatchNote } from "../../../../../src/numbers/batch-note";

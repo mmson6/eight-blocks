@@ -1,5 +1,5 @@
-import { ApiError, readCalendar } from "@hereabouts/contracts";
-import * as w from "@hereabouts/words";
+import { ApiError, readCalendar } from "@eightblocks/contracts";
+import * as w from "@eightblocks/words";
 import { calendarFile } from "../../../src/numbers/calendar-file";
 import { paths } from "../../../src/paths";
 import { ask } from "../../../src/server/api";

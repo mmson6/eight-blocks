@@ -30,7 +30,7 @@ test("the morning of a roast: how much, all roasted, packed, handed over", { tag
   await see("7.1");
 
   await page.getByRole("link", { name: "Open roast plan" }).filter({ visible: true }).click();
-  await expect(page.getByRole("heading", { name: "Then pack for Hereabouts" })).toBeVisible();
+  await expect(page.getByRole("heading", { name: "Then pack for Eight Blocks" })).toBeVisible();
   await see("7.3");
   await press(page, "Change the amounts");
   await expect(page.getByLabel("Coffee")).toHaveValue(/.+/);

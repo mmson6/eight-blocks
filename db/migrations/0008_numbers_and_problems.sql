@@ -2,11 +2,11 @@
 -- Two things that belong together: what goes wrong with an order, and the numbers an owner runs the
 -- shop with. docs/PROBLEMS.md and docs/NUMBERS.md explain the rules; packages/core does the sums.
 --
--- The promise on Web 18.1, "we at Hereabouts see your numbers only when you let us", is kept here:
---   * hb_system (checkout, worker, admin pages) has no right on any table of part 3 to 9.
---   * hb_numbers prepares the Monday review and the reminders. It sees amounts, never a customer's
+-- The promise on Web 18.1, "we at Eight Blocks see your numbers only when you let us", is kept here:
+--   * eb_system (checkout, worker, admin pages) has no right on any table of part 3 to 9.
+--   * eb_numbers prepares the Monday review and the reminders. It sees amounts, never a customer's
 --     name or address.
---   * Our own people read them as hb_app, and only while a row in support_access is running (0007).
+--   * Our own people read them as eb_app, and only while a row in support_access is running (0007).
 
 -- ===========================================================================
 -- PROBLEMS
@@ -196,7 +196,7 @@ create table batch_stop_order (
 );
 
 -- A new bag for one that went wrong (FLOWS.md, "A new bag"; packages/core/src/problems/new-bag.ts). It is
--- an order of its own: same payment, same roastery, the next letter (HB-1042-C), and nothing to pay. So it
+-- an order of its own: same payment, same roastery, the next letter (EB-1042-C), and nothing to pay. So it
 -- stands in the roast plan and on the pack list, it gets its sticker and its label, somebody asks when
 -- nobody presses "Ready", and the customer follows it like any order.
 alter table orders
@@ -224,7 +224,7 @@ create index orders_replaces_idx on orders (replaces_order_id) where replaces_or
 create unique index orders_new_bag_for_report_idx on orders (replaces_report_id) where status <> 'cancelled';
 create unique index orders_new_bag_for_stop_idx on orders (replaces_stop_id, replaces_order_id)
   where replaces_stop_id is not null and status <> 'cancelled';
-grant select (replaces_order_id, replaces_report_id, replaces_stop_id, new_bag_on) on orders to hb_app;
+grant select (replaces_order_id, replaces_report_id, replaces_stop_id, new_bag_on) on orders to eb_app;
 
 -- "Still to do" on 14.4. The team ticks it off, with who and when. The last one holds what happened.
 create table batch_stop_step (
@@ -295,11 +295,11 @@ create index taste_answer_product_idx on taste_answer (roastery_id, product_id);
 
 do $$
 begin
-  create role hb_numbers nologin;
+  create role eb_numbers nologin;
 exception when duplicate_object or unique_violation then null;
 end $$;
-grant usage on schema public to hb_numbers;
-grant execute on function app_user_id(), app_checkout_id(), app_roastery_ids(text) to hb_numbers;
+grant usage on schema public to eb_numbers;
+grant execute on function app_user_id(), app_checkout_id(), app_roastery_ids(text) to eb_numbers;
 
 -- ---------------------------------------------------------------------------
 -- 3. The set-up (Web 18.1 to 18.6)
@@ -718,8 +718,8 @@ create table bank_balance (             -- typed on Monday, for the cash plan
 -- Who files the tax on orders from here. In Illinois the shop does, until everything sold through us
 -- there reaches a limit (sales_tax_rule.marketplace_from_cents); from then on we do. The order keeps
 -- what was true when it was paid, like its commission.
-alter table market add column tax_filed_by text not null default 'roastery' check (tax_filed_by in ('roastery', 'hereabouts'));
-alter table orders add column tax_filed_by text not null default 'roastery' check (tax_filed_by in ('roastery', 'hereabouts'));
+alter table market add column tax_filed_by text not null default 'roastery' check (tax_filed_by in ('roastery', 'eightblocks'));
+alter table orders add column tax_filed_by text not null default 'roastery' check (tax_filed_by in ('roastery', 'eightblocks'));
 -- The rate this order was taxed at. Rates change on January 1 and July 1, and a refund gives back the old one.
 alter table orders add column tax_rate_bps integer check (tax_rate_bps between 0 and 2000);
 alter table orders add constraint orders_tax_has_a_rate check (tax_cents = 0 or tax_rate_bps is not null);
@@ -913,45 +913,45 @@ begin
                            'taste_answer','sales_tax_rule','sales_tax_rate']
   loop
     execute format('alter table %I enable row level security', t);
-    execute format('grant select, insert, update, delete on %I to hb_system', t);
-    execute format('create policy system_all on %I for all to hb_system using (true) with check (true)', t);
+    execute format('grant select, insert, update, delete on %I to eb_system', t);
+    execute format('create policy system_all on %I for all to eb_system using (true) with check (true)', t);
   end loop;
 end $$;
 
-grant select (order_item_id, product_id, roasted_on, first_answer_at, roastery_agreed_at, roastery_photo_keys) on problem_report to hb_app;
+grant select (order_item_id, product_id, roasted_on, first_answer_at, roastery_agreed_at, roastery_photo_keys) on problem_report to eb_app;
 -- Who disliked a coffee, and what happened with somebody's card, is not the shop's business.
 drop policy team_read on problem_report;
-create policy team_read on problem_report for select to hb_app
+create policy team_read on problem_report for select to eb_app
   using (reason not in ('not_my_taste', 'charged_twice', 'refund_missing', 'discount_missing')
          and exists (select 1 from orders o where o.id = order_id
                      and o.roastery_id = any ((select app_roastery_ids('staff'))::uuid[])));
 
-grant select on shop_question, batch_stop_order to hb_app;
+grant select on shop_question, batch_stop_order to eb_app;
 grant select (id, roastery_id, product_id, roasted_on, batch_numbers, kind, stopped_by, message, stopped_at, told_at,
-              choose_by, reopened_at) on batch_stop to hb_app;
-create policy team_read on shop_question for select to hb_app
+              choose_by, reopened_at) on batch_stop to eb_app;
+create policy team_read on shop_question for select to eb_app
   using (roastery_id = any ((select app_roastery_ids('staff'))::uuid[]));
 -- If nobody should drink it, everybody may know. If it only came out too dark, the people who
 -- bought it know, and nobody is punished in public for being honest.
-create policy bought_or_unsafe on batch_stop for select to hb_app
+create policy bought_or_unsafe on batch_stop for select to eb_app
   using (told_at is not null
          and (kind = 'safety' or exists (select 1 from batch_stop_order b where b.batch_stop_id = batch_stop.id)));
-create policy team_read on batch_stop for select to hb_app
+create policy team_read on batch_stop for select to eb_app
   using (roastery_id = any ((select app_roastery_ids('staff'))::uuid[]));
-create policy via_order on batch_stop_order for select to hb_app
+create policy via_order on batch_stop_order for select to eb_app
   using (exists (select 1 from orders o where o.id = order_id));
 
 -- What the shop still has to do after a stop. Whoever did it ticks it, in their own name.
-grant select, insert, update, delete on batch_stop_step to hb_app;
-create policy team_read on batch_stop_step for select to hb_app
+grant select, insert, update, delete on batch_stop_step to eb_app;
+create policy team_read on batch_stop_step for select to eb_app
   using (roastery_id = any ((select app_roastery_ids('staff'))::uuid[]));
-create policy team_tick on batch_stop_step for all to hb_app
+create policy team_tick on batch_stop_step for all to eb_app
   using (roastery_id = any ((select app_roastery_ids('staff'))::uuid[]))
   with check (done_by = (select app_user_id()) and roastery_id = any ((select app_roastery_ids('staff'))::uuid[]));
 
-grant select on sales_tax_rule, sales_tax_rate to hb_app, hb_numbers;
-create policy public_read on sales_tax_rule for select to hb_app, hb_numbers using (true);
-create policy public_read on sales_tax_rate for select to hb_app, hb_numbers using (true);
+grant select on sales_tax_rule, sales_tax_rate to eb_app, eb_numbers;
+create policy public_read on sales_tax_rule for select to eb_app, eb_numbers using (true);
+create policy public_read on sales_tax_rate for select to eb_app, eb_numbers using (true);
 
 -- Totals of the taste question. Under five answers one could guess who said what.
 create function app_taste_totals(shop uuid)
@@ -971,10 +971,10 @@ create function app_taste_totals(shop uuid)
     having count(*) >= 5
   $$;
 revoke all on function app_taste_totals(uuid) from public;
-grant execute on function app_taste_totals(uuid) to hb_app;
+grant execute on function app_taste_totals(uuid) to eb_app;
 
 -- Numbers: read by owner, manager and accountant (and by us while the owner lets us), changed by
--- owner and manager. hb_system is missing on purpose.
+-- owner and manager. eb_system is missing on purpose.
 do $$
 declare t text;
 begin
@@ -985,40 +985,40 @@ begin
     'review_step']
   loop
     execute format('alter table %I enable row level security', t);
-    execute format('grant select, insert, update, delete on %I to hb_app', t);
-    execute format('grant select on %I to hb_numbers', t);
-    execute format('create policy numbers_read on %I for select to hb_app
+    execute format('grant select, insert, update, delete on %I to eb_app', t);
+    execute format('grant select on %I to eb_numbers', t);
+    execute format('create policy numbers_read on %I for select to eb_app
       using (roastery_id = any ((select app_roastery_ids(''numbers''))::uuid[]))', t);
-    execute format('create policy manager_write on %I for all to hb_app
+    execute format('create policy manager_write on %I for all to eb_app
       using (roastery_id = any ((select app_roastery_ids(''manager''))::uuid[]))
       with check (roastery_id = any ((select app_roastery_ids(''manager''))::uuid[]))', t);
-    execute format('create policy job_read on %I for select to hb_numbers using (true)', t);
+    execute format('create policy job_read on %I for select to eb_numbers using (true)', t);
   end loop;
 end $$;
 
 -- What the nightly job writes: the review, its three things, and a loss that comes from the scale.
-grant insert, update on review_step, coffee_loss to hb_numbers;
-create policy job_insert on review_step for insert to hb_numbers with check (true);
-create policy job_update on review_step for update to hb_numbers using (true) with check (true);
-create policy job_insert on coffee_loss for insert to hb_numbers with check (comes_from = 'weighed');
-create policy job_update on coffee_loss for update to hb_numbers
+grant insert, update on review_step, coffee_loss to eb_numbers;
+create policy job_insert on review_step for insert to eb_numbers with check (true);
+create policy job_update on review_step for update to eb_numbers using (true) with check (true);
+create policy job_insert on coffee_loss for insert to eb_numbers with check (comes_from = 'weighed');
+create policy job_update on coffee_loss for update to eb_numbers
   using (comes_from <> 'typed') with check (comes_from = 'weighed');   -- a typed number is the owner's
 
--- An invoice forwarded to costs.hereabouts.coffee waits here until a person says yes.
-grant insert on receipt to hb_numbers;
-create policy job_insert on receipt for insert to hb_numbers
+-- An invoice forwarded to costs.eightblocks.market waits here until a person says yes.
+grant insert on receipt to eb_numbers;
+create policy job_insert on receipt for insert to eb_numbers
   with check (came_by = 'email' and status = 'waiting');
 
 alter table weekly_review enable row level security;
-grant select, update (opened_at, finished_at) on weekly_review to hb_app;
-grant select, insert on weekly_review to hb_numbers;
-create policy review_read on weekly_review for select to hb_app
+grant select, update (opened_at, finished_at) on weekly_review to eb_app;
+grant select, insert on weekly_review to eb_numbers;
+create policy review_read on weekly_review for select to eb_app
   using (roastery_id = any ((select app_roastery_ids('review'))::uuid[]));
-create policy manager_marks on weekly_review for update to hb_app
+create policy manager_marks on weekly_review for update to eb_app
   using (roastery_id = any ((select app_roastery_ids('manager'))::uuid[]))
   with check (roastery_id = any ((select app_roastery_ids('manager'))::uuid[]));
-create policy job_read on weekly_review for select to hb_numbers using (true);
-create policy job_insert on weekly_review for insert to hb_numbers with check (true);
+create policy job_read on weekly_review for select to eb_numbers using (true);
+create policy job_insert on weekly_review for insert to eb_numbers with check (true);
 
 -- The review and the message about it are written in one step. The message says which roastery and
 -- which day, never an amount: our own code reads the outbox and must not learn one from it.
@@ -1030,8 +1030,8 @@ create function only_ids_and_dates(payload jsonb) returns boolean
       where jsonb_typeof(e.value) <> 'string'
          or e.value #>> '{}' !~ '^([0-9a-f]{8}(-[0-9a-f]{4}){3}-[0-9a-f]{12}|[0-9]{4}-[0-9]{2}-[0-9]{2})$')
   $$;
-grant insert (kind, payload, available_at) on outbox to hb_numbers;
-create policy job_insert on outbox for insert to hb_numbers
+grant insert (kind, payload, available_at) on outbox to eb_numbers;
+create policy job_insert on outbox for insert to eb_numbers
   with check (kind in ('week_ready', 'month_ready', 'number_missing', 'order_green', 'tax_date', 'batch_loss', 'cash_low')
               and only_ids_and_dates(payload));
 
@@ -1042,29 +1042,29 @@ begin
   foreach t in array array['green_lot','coffee_made_of','green_count','roasted_count','roast_batch','own_problem',
                            'coffee_not_sold'] loop
     execute format('alter table %I enable row level security', t);
-    execute format('grant select, insert, update, delete on %I to hb_app', t);
-    execute format('grant select on %I to hb_numbers', t);
-    execute format('create policy team_read on %I for select to hb_app
+    execute format('grant select, insert, update, delete on %I to eb_app', t);
+    execute format('grant select on %I to eb_numbers', t);
+    execute format('create policy team_read on %I for select to eb_app
       using (roastery_id = any ((select app_roastery_ids(''staff''))::uuid[])
              or roastery_id = any ((select app_roastery_ids(''numbers''))::uuid[]))', t);
-    execute format('create policy manager_write on %I for all to hb_app
+    execute format('create policy manager_write on %I for all to eb_app
       using (roastery_id = any ((select app_roastery_ids(''manager''))::uuid[]))
       with check (roastery_id = any ((select app_roastery_ids(''manager''))::uuid[]))', t);
-    execute format('create policy job_read on %I for select to hb_numbers using (true)', t);
+    execute format('create policy job_read on %I for select to eb_numbers using (true)', t);
   end loop;
 end $$;
-create policy staff_weigh on roast_batch for insert to hb_app
+create policy staff_weigh on roast_batch for insert to eb_app
   with check (weighed_by = (select app_user_id()) and roastery_id = any ((select app_roastery_ids('staff'))::uuid[]));
-create policy staff_correct on roast_batch for update to hb_app
+create policy staff_correct on roast_batch for update to eb_app
   using (weighed_by = (select app_user_id()) and roastery_id = any ((select app_roastery_ids('staff'))::uuid[]))
   with check (weighed_by = (select app_user_id()) and roastery_id = any ((select app_roastery_ids('staff'))::uuid[]));
-create policy staff_count on green_count for insert to hb_app
+create policy staff_count on green_count for insert to eb_app
   with check (counted_by = (select app_user_id()) and roastery_id = any ((select app_roastery_ids('staff'))::uuid[]));
-create policy staff_count on roasted_count for insert to hb_app
+create policy staff_count on roasted_count for insert to eb_app
   with check (counted_by = (select app_user_id()) and roastery_id = any ((select app_roastery_ids('staff'))::uuid[]));
-create policy staff_add on own_problem for insert to hb_app
+create policy staff_add on own_problem for insert to eb_app
   with check (added_by = (select app_user_id()) and roastery_id = any ((select app_roastery_ids('staff'))::uuid[]));
-create policy staff_add on coffee_not_sold for insert to hb_app
+create policy staff_add on coffee_not_sold for insert to eb_app
   with check (added_by = (select app_user_id()) and roastery_id = any ((select app_roastery_ids('staff'))::uuid[]));
 
 -- The shop's own customers: the owner's list. An accountant and our side do not see it.
@@ -1073,13 +1073,13 @@ declare t text;
 begin
   foreach t in array array['own_customer','regular_message'] loop
     execute format('alter table %I enable row level security', t);
-    execute format('grant select, insert, update, delete on %I to hb_app', t);
-    execute format('create policy manager_all on %I for all to hb_app
+    execute format('grant select, insert, update, delete on %I to eb_app', t);
+    execute format('create policy manager_all on %I for all to eb_app
       using (roastery_id = any ((select app_roastery_ids(''manager''))::uuid[]))
       with check (roastery_id = any ((select app_roastery_ids(''manager''))::uuid[]))', t);
   end loop;
 end $$;
-revoke update, delete on regular_message from hb_app;    -- what was sent was sent, and the 90 days count
+revoke update, delete on regular_message from eb_app;    -- what was sent was sent, and the 90 days count
 
 -- A row cannot name another shop's coffee, lot or customer. The policies above check roastery_id;
 -- this checks that the thing it points at belongs to the same roastery.
@@ -1153,27 +1153,27 @@ begin
                            'roast','roast_schedule','closure','roast_extra_line','roaster_machine','order_item','order_transfer','payout',
                            'roastery_alert','price_change','problem_report','refund','shipment']
   loop
-    execute format('create policy job_read on %I for select to hb_numbers using (true)', t);
+    execute format('create policy job_read on %I for select to eb_numbers using (true)', t);
   end loop;
 end $$;
-create policy job_read on orders for select to hb_numbers using (not is_test);
+create policy job_read on orders for select to eb_numbers using (not is_test);
 grant select on market, product, product_variant, product_roast_day, product_set_item, roast, roast_schedule,
-                closure, roast_extra_line, roaster_machine, order_item, roastery_alert, price_change to hb_numbers;
-grant select (id, market_id, slug, name, status, timezone, accepts_orders, created_at) on roastery to hb_numbers;
+                closure, roast_extra_line, roaster_machine, order_item, roastery_alert, price_change to eb_numbers;
+grant select (id, market_id, slug, name, status, timezone, accepts_orders, created_at) on roastery to eb_numbers;
 grant select (id, checkout_id, roastery_id, user_id, part, number, status, fulfillment, roast_id, roast_date, subtotal_cents,
               shipping_cents, tax_cents, discount_cents, total_cents, acquisition, order_seq, fee_bps, fee_cents,
               tax_filed_by, tax_rate_bps, placed_at, ready_at, fulfilled_at, created_at, replaces_order_id, new_bag_on)
-  on orders to hb_numbers;
-grant select (order_id, roastery_id, payout_id, amount_cents, card_fee_cents, released_at) on order_transfer to hb_numbers;
-grant select (id, roastery_id, kind, period_start, period_end, amount_cents, status, arrives_on) on payout to hb_numbers;
+  on orders to eb_numbers;
+grant select (order_id, roastery_id, payout_id, amount_cents, card_fee_cents, released_at) on order_transfer to eb_numbers;
+grant select (id, roastery_id, kind, period_start, period_end, amount_cents, status, arrives_on) on payout to eb_numbers;
 grant select (id, order_id, reason, bags, amount_cents, status, cost_on, product_id, roasted_on, created_at)
-  on problem_report to hb_numbers;
+  on problem_report to eb_numbers;
 grant select (id, order_id, amount_cents, reason, status, created_at, undoes_sale, coffee_cents, tax_cents,
-              fee_back_cents, card_fee_back_cents) on refund to hb_numbers;
-grant select (id, order_id, postage_cents, postage_paid_by, status, created_at) on shipment to hb_numbers;
+              fee_back_cents, card_fee_back_cents) on refund to eb_numbers;
+grant select (id, order_id, postage_cents, postage_paid_by, status, created_at) on shipment to eb_numbers;
 
-grant select (kind) on payout to hb_app;
-grant select (tax_filed_by, tax_rate_bps) on orders to hb_app;
+grant select (kind) on payout to eb_app;
+grant select (tax_filed_by, tax_rate_bps) on orders to eb_app;
 
 -- An accountant, and we while we are let in, need the amounts of our orders and must not see the
 -- people. So they get these three lists instead of a right on orders. Which day counts depends on the
@@ -1261,12 +1261,12 @@ revoke all on function app_order_amounts(uuid, date, date, text), app_order_bags
                        app_order_refunds(uuid, date, date, text),
                        app_order_day(text, timestamptz, timestamptz, text) from public;
 grant execute on function app_order_amounts(uuid, date, date, text), app_order_bags(uuid, date, date, text),
-                          app_order_refunds(uuid, date, date, text) to hb_app;
+                          app_order_refunds(uuid, date, date, text) to eb_app;
 
-create policy numbers_read on payout for select to hb_app
+create policy numbers_read on payout for select to eb_app
   using (roastery_id = any ((select app_roastery_ids('numbers'))::uuid[]));
-create policy numbers_read on order_transfer for select to hb_app
+create policy numbers_read on order_transfer for select to eb_app
   using (roastery_id = any ((select app_roastery_ids('numbers'))::uuid[]));
 -- The names of coffees, also of drafts and old ones, so a list of sales can be read.
-create policy numbers_read on product for select to hb_app
+create policy numbers_read on product for select to eb_app
   using (roastery_id = any ((select app_roastery_ids('numbers'))::uuid[]));

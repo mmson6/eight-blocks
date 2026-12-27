@@ -11,8 +11,8 @@ import {
   startCheckout,
   startClaim,
   stopEmails,
-} from "@hereabouts/contracts";
-import { stopToken } from "@hereabouts/core";
+} from "@eightblocks/contracts";
+import { stopToken } from "@eightblocks/core";
 import { sql } from "kysely";
 import { afterEach, beforeEach, describe, expect, it } from "vitest";
 import { adminUrl, type Browser, type StageForTest, startStage } from "./harness";

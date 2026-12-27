@@ -1,4 +1,4 @@
-import type { App } from "@hereabouts/backend";
+import type { App } from "@eightblocks/backend";
 import {
   acceptDispute,
   answerDispute,
@@ -21,8 +21,8 @@ import {
   settleDisagreement,
   stopForReport,
   tellAboutStop,
-} from "@hereabouts/contracts";
-import { plainDate } from "@hereabouts/core";
+} from "@eightblocks/contracts";
+import { plainDate } from "@eightblocks/core";
 import type { Open } from "../open";
 import { iso, isoOrNull, photoOf } from "../views";
 import { oneOfUs } from "./ours-day";

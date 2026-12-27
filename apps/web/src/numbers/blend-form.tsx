@@ -1,6 +1,6 @@
 "use client";
 
-import { saveBlend } from "@hereabouts/contracts";
+import { saveBlend } from "@eightblocks/contracts";
 import {
   Button,
   ButtonLink,
@@ -13,7 +13,7 @@ import {
   Select,
   Stack,
   Text,
-} from "@hereabouts/ui";
+} from "@eightblocks/ui";
 import { useRouter } from "next/navigation";
 import { useState } from "react";
 import { askApi } from "../browser/api";

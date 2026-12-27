@@ -1,4 +1,4 @@
-import { listOwnCustomers } from "@hereabouts/contracts";
+import { listOwnCustomers } from "@eightblocks/contracts";
 import { ask } from "../../../../../../src/server/api";
 import { csvFile, fileFor, inDollars } from "../../../../../../src/server/csv";
 

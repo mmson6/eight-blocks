@@ -1,4 +1,4 @@
-import { type BankPlan, getCash } from "@hereabouts/contracts";
+import { type BankPlan, getCash } from "@eightblocks/contracts";
 import {
   ButtonLink,
   ChartBox,
@@ -14,8 +14,8 @@ import {
   Table,
   TimeLines,
   Title,
-} from "@hereabouts/ui";
-import * as w from "@hereabouts/words";
+} from "@eightblocks/ui";
+import * as w from "@eightblocks/words";
 import type { Metadata } from "next";
 import { ShopPage } from "../../../../../src/frames/shop";
 import { FirstBalance, PayLater, UpdateBalance } from "../../../../../src/numbers/balance-form";

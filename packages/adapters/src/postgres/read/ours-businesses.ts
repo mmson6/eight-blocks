@@ -6,7 +6,7 @@ import {
   OUR_TIME_ZONE,
   type PlainDate,
   stopsOrders,
-} from "@hereabouts/core";
+} from "@eightblocks/core";
 import { sql } from "kysely";
 import { withLook } from "../actor";
 import { asSystem } from "../roles";

@@ -1,6 +1,6 @@
-import { getToday } from "@hereabouts/contracts";
-import { Facts, Muted, P, Panel, SmallTitle, Split, Stack, State } from "@hereabouts/ui";
-import * as w from "@hereabouts/words";
+import { getToday } from "@eightblocks/contracts";
+import { Facts, Muted, P, Panel, SmallTitle, Split, Stack, State } from "@eightblocks/ui";
+import * as w from "@eightblocks/words";
 import type { Metadata } from "next";
 import { ShopPage } from "../../../../src/frames/shop";
 import { paths } from "../../../../src/paths";

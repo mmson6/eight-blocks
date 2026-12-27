@@ -1,4 +1,4 @@
-import { getOurLead, lookAtFees } from "@hereabouts/contracts";
+import { getOurLead, lookAtFees } from "@eightblocks/contracts";
 import type { Metadata } from "next";
 import { OursPage } from "../../../../src/frames/ours";
 import { LeadPage } from "../../../../src/ours/listings/lead";

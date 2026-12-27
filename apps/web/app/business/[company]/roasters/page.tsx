@@ -1,5 +1,5 @@
-import { listSuppliers } from "@hereabouts/contracts";
-import { Inline, Muted } from "@hereabouts/ui";
+import { listSuppliers } from "@eightblocks/contracts";
+import { Inline, Muted } from "@eightblocks/ui";
 import type { Metadata } from "next";
 import { SupplierTable } from "../../../../src/business/suppliers";
 import { BusinessPage } from "../../../../src/frames/business";

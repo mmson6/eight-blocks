@@ -1,5 +1,5 @@
 {
-  "name": "@hereabouts/testing",
+  "name": "@eightblocks/testing",
   "version": "0.0.0",
   "private": true,
   "type": "module",
@@ -10,7 +10,7 @@
     "typecheck": "tsc --noEmit"
   },
   "dependencies": {
-    "@hereabouts/core": "workspace:*",
+    "@eightblocks/core": "workspace:*",
     "pg": "^8.23.1"
   },
   "devDependencies": {

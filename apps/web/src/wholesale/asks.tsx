@@ -1,6 +1,6 @@
-import type { ShopBusinessOrder } from "@hereabouts/contracts";
-import { ButtonLink, Line, Lines, Stack, Title } from "@hereabouts/ui";
-import * as w from "@hereabouts/words";
+import type { ShopBusinessOrder } from "@eightblocks/contracts";
+import { ButtonLink, Line, Lines, Stack, Title } from "@eightblocks/ui";
+import * as w from "@eightblocks/words";
 import { paths } from "../paths";
 
 /** What somebody asks for, in one line. */

@@ -1,6 +1,6 @@
-import { getBankPage } from "@hereabouts/contracts";
-import { ButtonLink, Muted, P, Panel, Row, SmallTitle, Split, Stack } from "@hereabouts/ui";
-import * as w from "@hereabouts/words";
+import { getBankPage } from "@eightblocks/contracts";
+import { ButtonLink, Muted, P, Panel, Row, SmallTitle, Split, Stack } from "@eightblocks/ui";
+import * as w from "@eightblocks/words";
 import type { Metadata } from "next";
 import { ShopPage } from "../../../../../src/frames/shop";
 import { BankPayments } from "../../../../../src/numbers/bank-payments";

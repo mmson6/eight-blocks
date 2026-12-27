@@ -6,7 +6,7 @@ import {
   OUR_TIME_ZONE,
   payoutDay,
   plainDate,
-} from "@hereabouts/core";
+} from "@eightblocks/core";
 import { type RawBuilder, sql } from "kysely";
 import { type Scoped, withLook } from "../actor";
 import { asSystem } from "../roles";
@@ -105,7 +105,7 @@ export function makeOursMoneyPages({ database, clock, secrets }: OursPageDeps) {
         // Every state in which a city is open, also before anything is sold there.
         const { rows: lines } = await sql<{ region: string; line: number; we_file: boolean }>`
           select distinct on (m.center_region) m.center_region as region, s.marketplace_from_cents as line,
-                 m.tax_filed_by = 'hereabouts' as we_file
+                 m.tax_filed_by = 'eightblocks' as we_file
           from market m join sales_tax_rule s on s.region = m.center_region and s.valid_from <= ${today}
           where m.status <> 'planned' order by m.center_region, s.valid_from desc`.execute(trx);
         const sold = await tx.reminders.soldByState(addDays(today, -365), addDays(today, 1));

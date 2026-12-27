@@ -1,4 +1,4 @@
-import { listShopOrders, OrdersShown } from "@hereabouts/contracts";
+import { listShopOrders, OrdersShown } from "@eightblocks/contracts";
 import type { Metadata } from "next";
 import { ShopPage } from "../../../../src/frames/shop";
 import { paths } from "../../../../src/paths";

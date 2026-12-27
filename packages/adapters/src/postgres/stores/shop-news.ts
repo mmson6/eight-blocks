@@ -1,4 +1,4 @@
-import { atLocal, type PlainDate, plainDate, type ShopNews, stepsLeft } from "@hereabouts/core";
+import { atLocal, type PlainDate, plainDate, type ShopNews, stepsLeft } from "@eightblocks/core";
 import { sql } from "kysely";
 import type { Scoped } from "../actor";
 import { customersPaid } from "../customers-paid";

@@ -1,4 +1,4 @@
-import { ApiError } from "@hereabouts/contracts";
+import { ApiError } from "@eightblocks/contracts";
 import { describe, expect, it } from "vitest";
 import { untilHeard } from "./until-heard";
 

@@ -1,8 +1,8 @@
 "use client";
 
-import { answerSuggestion, type OurSuggestion } from "@hereabouts/contracts";
-import { Button, Inline, Muted, Note, Panel, Row, SmallTitle, Stack, Text } from "@hereabouts/ui";
-import * as w from "@hereabouts/words";
+import { answerSuggestion, type OurSuggestion } from "@eightblocks/contracts";
+import { Button, Inline, Muted, Note, Panel, Row, SmallTitle, Stack, Text } from "@eightblocks/ui";
+import * as w from "@eightblocks/words";
 import { useRouter } from "next/navigation";
 import { useState } from "react";
 import { askApi } from "../../browser/api";

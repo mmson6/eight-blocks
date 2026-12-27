@@ -1,5 +1,5 @@
-import type { CoffeeOnPage, CoffeeOnShelf } from "@hereabouts/adapters";
-import type { App } from "@hereabouts/backend";
+import type { CoffeeOnPage, CoffeeOnShelf } from "@eightblocks/adapters";
+import type { App } from "@eightblocks/backend";
 import {
   addCoffee,
   answerStoreChange,
@@ -38,7 +38,7 @@ import {
   sortCoffees,
   whatItKeeps,
   wouldLike,
-} from "@hereabouts/contracts";
+} from "@eightblocks/contracts";
 import {
   bagKeeps,
   type CoffeeInNumbers,
@@ -55,8 +55,8 @@ import {
   type StoreDifference,
   shelfNumbers,
   sizeLabel,
-} from "@hereabouts/core";
-import * as w from "@hereabouts/words";
+} from "@eightblocks/core";
+import * as w from "@eightblocks/words";
 import type { Entered } from "../door";
 import type { Open } from "../open";
 import { iso, isoOrNull } from "../views";

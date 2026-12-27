@@ -1,4 +1,4 @@
-import type { OurMenu } from "@hereabouts/contracts";
+import type { OurMenu } from "@eightblocks/contracts";
 
 // The menu of our own pages (Web 10.19). Whoever answers customers sees all of it, and the server says no where a rule or
 // money is changed.

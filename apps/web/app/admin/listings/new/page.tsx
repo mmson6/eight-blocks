@@ -1,5 +1,5 @@
-import { getOurPlaces, getOurSuggestion } from "@hereabouts/contracts";
-import { Stack } from "@hereabouts/ui";
+import { getOurPlaces, getOurSuggestion } from "@eightblocks/contracts";
+import { Stack } from "@eightblocks/ui";
 import type { Metadata } from "next";
 import { OursPage } from "../../../../src/frames/ours";
 import { ListingForm } from "../../../../src/ours/listings/form";

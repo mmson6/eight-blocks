@@ -1,6 +1,6 @@
-import type { WholesaleWeek, Work } from "@hereabouts/contracts";
-import { ButtonLink, Muted, Row, Stack, Text, TextLink } from "@hereabouts/ui";
-import * as w from "@hereabouts/words";
+import type { WholesaleWeek, Work } from "@eightblocks/contracts";
+import { ButtonLink, Muted, Row, Stack, Text, TextLink } from "@eightblocks/ui";
+import * as w from "@eightblocks/words";
 import Link from "next/link";
 import { paths } from "../paths";
 import { leads } from "../server/work";

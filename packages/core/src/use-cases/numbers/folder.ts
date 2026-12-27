@@ -32,7 +32,7 @@ function profitAndLoss(at: OpenNumbers, months: readonly string[]): FolderTable 
     file: "profit-and-loss",
     columns: columns(
       ["Month", "text"],
-      ["Sales on Hereabouts", "money"],
+      ["Sales on Eight Blocks", "money"],
       ["Sales on your website", "money"],
       ["Sales at your counter", "money"],
       ["Wholesale", "money"],
@@ -55,7 +55,7 @@ function profitAndLoss(at: OpenNumbers, months: readonly string[]): FolderTable 
         const at_ = (place: string) => sum(n.places.filter((p) => p.place === place).map((p) => p.sales));
         return [
           m,
-          at_("hereabouts"),
+          at_("eightblocks"),
           at_("website"),
           at_("counter"),
           at_("wholesale"),
@@ -102,7 +102,7 @@ function salesByPlace(at: OpenNumbers, months: readonly string[]): FolderTable {
             p.bags,
             p.fees,
             p.postage,
-            p.how === "live" ? "counted by Hereabouts" : p.how === "missing" ? "not complete" : p.how,
+            p.how === "live" ? "counted by Eight Blocks" : p.how === "missing" ? "not complete" : p.how,
           ]),
       ),
   };

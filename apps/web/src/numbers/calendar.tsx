@@ -1,7 +1,7 @@
 "use client";
 
-import { makeCalendar } from "@hereabouts/contracts";
-import { Button, ButtonLink, Icon, P, Row, Sheet, Stack, Text } from "@hereabouts/ui";
+import { makeCalendar } from "@eightblocks/contracts";
+import { Button, ButtonLink, Icon, P, Row, Sheet, Stack, Text } from "@eightblocks/ui";
 import { useState } from "react";
 import { askApi } from "../browser/api";
 import { useCall, Wrong } from "../browser/use-call";

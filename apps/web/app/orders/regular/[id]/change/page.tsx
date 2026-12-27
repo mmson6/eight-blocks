@@ -1,5 +1,5 @@
-import { getRegularChoices, getRegularOrder, listAddresses } from "@hereabouts/contracts";
-import { Stack, ToolTitle } from "@hereabouts/ui";
+import { getRegularChoices, getRegularOrder, listAddresses } from "@eightblocks/contracts";
+import { Stack, ToolTitle } from "@eightblocks/ui";
 import type { Metadata } from "next";
 import { redirect } from "next/navigation";
 import { SitePage } from "../../../../../src/frames/site";

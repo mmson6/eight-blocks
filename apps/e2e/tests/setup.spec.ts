@@ -16,7 +16,7 @@ test("a roast day changes, and customers read it", { tag: "@s64" }, async ({ pag
   await expect(title(page)).toHaveText("Thursday");
   await page.getByLabel("Orders close, time").selectOption({ label: "4:00 pm" });
   await expect(page.getByText(/Order by Wed, Apr 21, 4:00 pm/)).toBeVisible();
-  await page.getByLabel(/^Most bags for Hereabouts/).fill("30");
+  await page.getByLabel(/^Most bags for Eight Blocks/).fill("30");
   await expect(page.getByText(/^30 bags of 12 oz are about 2\d lb of green/)).toBeVisible();
   await see("8.18");
   await press(page, "Save");

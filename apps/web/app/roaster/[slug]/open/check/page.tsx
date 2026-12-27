@@ -1,6 +1,6 @@
-import { getPageOfShop, getSetup, listShopCoffees, type NotReady } from "@hereabouts/contracts";
-import { ButtonLink, Facts, Inline, Lined, Muted, Note, P, Photo, Stack, Title } from "@hereabouts/ui";
-import * as w from "@hereabouts/words";
+import { getPageOfShop, getSetup, listShopCoffees, type NotReady } from "@eightblocks/contracts";
+import { ButtonLink, Facts, Inline, Lined, Muted, Note, P, Photo, Stack, Title } from "@eightblocks/ui";
+import * as w from "@eightblocks/words";
 import type { Metadata } from "next";
 import { redirect } from "next/navigation";
 import { gettingReady, SetupPage } from "../../../../../src/frames/setup";

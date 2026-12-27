@@ -1,4 +1,4 @@
-import { ToolTitle, Wrap } from "@hereabouts/ui";
+import { ToolTitle, Wrap } from "@eightblocks/ui";
 import type { ComponentProps, ReactNode } from "react";
 import { Footer, Logo } from "../frames/site";
 

@@ -1,6 +1,6 @@
-import { getNumbersFile } from "@hereabouts/contracts";
-import { ButtonLink, P, Row, Stack } from "@hereabouts/ui";
-import * as w from "@hereabouts/words";
+import { getNumbersFile } from "@eightblocks/contracts";
+import { ButtonLink, P, Row, Stack } from "@eightblocks/ui";
+import * as w from "@eightblocks/words";
 import type { Metadata } from "next";
 import { ShopPage } from "../../../../../../src/frames/shop";
 import { LookAtFile } from "../../../../../../src/numbers/file-forms";

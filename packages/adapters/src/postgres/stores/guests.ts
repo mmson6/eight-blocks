@@ -1,8 +1,8 @@
-import type { Guests } from "@hereabouts/core";
+import type { Guests } from "@eightblocks/core";
 import { sql } from "kysely";
 import type { Scoped } from "../actor";
 
-/** Only for `hb_system`. */
+/** Only for `eb_system`. */
 export function guestStore(trx: Scoped): Guests {
   const endLinks = (checkoutId: string, at: Date) =>
     trx

@@ -12,7 +12,7 @@ const root = path.resolve(import.meta.dirname, "..");
 /** package folder → import specifiers it must not use (prefix match). */
 const FORBIDDEN_IMPORTS = {
   "packages/core": [
-    "@hereabouts/",
+    "@eightblocks/",
     "fastify",
     "@fastify/",
     "awilix",
@@ -27,17 +27,17 @@ const FORBIDDEN_IMPORTS = {
     "better-auth",
     "@easypost/",
   ],
-  "packages/contracts": ["@hereabouts/core", "@hereabouts/adapters", "fastify", "kysely", "pg", "next"],
+  "packages/contracts": ["@eightblocks/core", "@eightblocks/adapters", "fastify", "kysely", "pg", "next"],
   "packages/adapters": [
-    "@hereabouts/api",
-    "@hereabouts/web",
-    "@hereabouts/worker",
+    "@eightblocks/api",
+    "@eightblocks/web",
+    "@eightblocks/worker",
     "fastify",
     "next",
     "react",
   ],
-  "packages/ui": ["@hereabouts/core", "@hereabouts/adapters", "fastify", "kysely", "pg"],
-  "apps/web": ["@hereabouts/core", "@hereabouts/adapters", "kysely", "pg", "stripe"],
+  "packages/ui": ["@eightblocks/core", "@eightblocks/adapters", "fastify", "kysely", "pg"],
+  "apps/web": ["@eightblocks/core", "@eightblocks/adapters", "kysely", "pg", "stripe"],
 };
 
 /** Folders of core that are no modules. A use case joins modules, and a port says what it needs from outside. */
@@ -47,7 +47,7 @@ const NO_MODULE = ["shared", "ports", "use-cases", "testing"];
 const ONLY_IN = { awilix: "packages/backend/src/container.ts" };
 
 /** What may be used all the same: sums without a server, for a page that answers while somebody types. */
-const ALLOWED_IMPORTS = { "apps/web": ["@hereabouts/core/live"] };
+const ALLOWED_IMPORTS = { "apps/web": ["@eightblocks/core/live"] };
 
 /**
  * A transaction is one line to the database: what is asked at once waits in it all the same. And `asSystem` speaks for everything

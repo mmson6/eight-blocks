@@ -1,4 +1,4 @@
-import { getRoaster } from "@hereabouts/contracts";
+import { getRoaster } from "@eightblocks/contracts";
 import type { Metadata } from "next";
 import { notFound } from "next/navigation";
 import { ConcernForm } from "../../../../../src/claim/concern-form";

@@ -1,9 +1,9 @@
 "use client";
 
-import { type ShopCostsPage, saveShopCosts } from "@hereabouts/contracts";
-import { cents, shopCostsFor } from "@hereabouts/core/live";
-import { Button, ButtonLink, Field, Grid, Inline, Muted, Panel, Row, Split, Stack } from "@hereabouts/ui";
-import * as w from "@hereabouts/words";
+import { type ShopCostsPage, saveShopCosts } from "@eightblocks/contracts";
+import { cents, shopCostsFor } from "@eightblocks/core/live";
+import { Button, ButtonLink, Field, Grid, Inline, Muted, Panel, Row, Split, Stack } from "@eightblocks/ui";
+import * as w from "@eightblocks/words";
 import { useRouter } from "next/navigation";
 import { useState } from "react";
 import { askApi } from "../browser/api";

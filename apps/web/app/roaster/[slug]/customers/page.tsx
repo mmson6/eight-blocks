@@ -1,5 +1,5 @@
-import { CustomersToShow, listCustomers } from "@hereabouts/contracts";
-import { ButtonLink, Icon } from "@hereabouts/ui";
+import { CustomersToShow, listCustomers } from "@eightblocks/contracts";
+import { ButtonLink, Icon } from "@eightblocks/ui";
 import type { Metadata } from "next";
 import { CustomerList } from "../../../../src/customers/customer-list";
 import { ShopPage } from "../../../../src/frames/shop";

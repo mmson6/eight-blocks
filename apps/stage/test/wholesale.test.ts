@@ -54,7 +54,7 @@ import {
   typeWholesaleOrder,
   wholesaleNotOut,
   wholesaleWentOut,
-} from "@hereabouts/contracts";
+} from "@eightblocks/contracts";
 import { sql } from "kysely";
 import { afterEach, beforeEach, describe, expect, it } from "vitest";
 import { adminUrl, type Browser, type StageForTest, startStage } from "./harness";
@@ -359,7 +359,7 @@ describe.skipIf(!adminUrl)("businesses that buy coffee", () => {
       const ana = await stage.team("ana");
       const { accounts, asks } = await ana.call(listBusinessAccounts, { params: shop });
       expect(accounts).toMatchObject([
-        { name: "Fullerton Studio", status: "asked", broughtBy: "hereabouts" },
+        { name: "Fullerton Studio", status: "asked", broughtBy: "eightblocks" },
       ]);
       expect(asks.map((o) => o.number)).toEqual([number]);
       const id = accounts[0]?.id ?? "";
@@ -996,7 +996,7 @@ describe.skipIf(!adminUrl)("businesses that buy coffee", () => {
       const { sam, number } = await billed();
       await at("2027-05-01T14:00:00Z");
       const sent = await mail(SAM, "business_bill");
-      expect(sent.subject).toBe(`Invoice ${number} from Hereabouts: $124.85`);
+      expect(sent.subject).toBe(`Invoice ${number} from Eight Blocks: $124.85`);
       expect(sent.text).toContain("April 2027");
       await at("2027-05-04T14:00:00Z");
       expect((await mail(SAM, "business_bill")).subject).toBe(`Invoice ${number} is 3 days late`);

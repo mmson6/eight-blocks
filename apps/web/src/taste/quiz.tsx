@@ -1,8 +1,8 @@
 "use client";
 
-import { saveTaste, type TasteAnswers } from "@hereabouts/contracts";
-import { Button, Choices, Progress, Row, Stack, Text, ToolTitle } from "@hereabouts/ui";
-import * as w from "@hereabouts/words";
+import { saveTaste, type TasteAnswers } from "@eightblocks/contracts";
+import { Button, Choices, Progress, Row, Stack, Text, ToolTitle } from "@eightblocks/ui";
+import * as w from "@eightblocks/words";
 import { useRouter } from "next/navigation";
 import { useState } from "react";
 import { askApi } from "../browser/api";

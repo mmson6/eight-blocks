@@ -1,4 +1,4 @@
-import { getMyStop } from "@hereabouts/contracts";
+import { getMyStop } from "@eightblocks/contracts";
 import type { Metadata } from "next";
 import { SitePage } from "../../../../../src/frames/site";
 import { MyStopPage } from "../../../../../src/orders/stop-page";

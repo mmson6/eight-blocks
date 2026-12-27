@@ -1,6 +1,6 @@
 "use client";
 
-import type { BagLine, GiftDays } from "@hereabouts/contracts";
+import type { BagLine, GiftDays } from "@eightblocks/contracts";
 import {
   Button,
   ButtonLink,
@@ -12,8 +12,8 @@ import {
   Text,
   TextArea,
   ToolTitle,
-} from "@hereabouts/ui";
-import * as w from "@hereabouts/words";
+} from "@eightblocks/ui";
+import * as w from "@eightblocks/words";
 import { useRouter } from "next/navigation";
 import { type FormEvent, useEffect, useState } from "react";
 import { paths } from "../paths";

@@ -1,6 +1,6 @@
 "use client";
 
-import { Button, Field, Muted, P, Stack, Text, ToolTitle } from "@hereabouts/ui";
+import { Button, Field, Muted, P, Stack, Text, ToolTitle } from "@eightblocks/ui";
 import { useRouter } from "next/navigation";
 import { type FormEvent, useState } from "react";
 import { SignOut } from "../account/sign-out";
@@ -88,7 +88,7 @@ function ByCode() {
         name="email"
         inputMode="email"
         autoComplete="email"
-        placeholder="you@hereabouts.coffee"
+        placeholder="you@eightblocks.market"
         value={email}
         wrong={c.wrong}
         onChange={(e) => {

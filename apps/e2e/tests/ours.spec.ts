@@ -43,8 +43,8 @@ test("one of us signs in with a code and a passkey, and nobody else gets in", { 
   await expect(title(page)).toHaveText("Not on the staff list");
   await press(page, "Use another address");
 
-  await given.ask("hired", { email: "nora@hereabouts.example", name: "Nora Weiss" });
-  await byCode(page, given, "nora@hereabouts.example");
+  await given.ask("hired", { email: "nora@eightblocks.example", name: "Nora Weiss" });
+  await byCode(page, given, "nora@eightblocks.example");
   await expect(title(page)).toHaveText("Make your passkey");
   await see("10.18");
   await press(page, "Make a passkey");
@@ -153,10 +153,10 @@ test("a payment is found, explained, and one part of it goes back by hand", { ta
   await given.order({ email: "lee@example.com", name: "Lee Park", lines: [{ coffee: GUJI }] });
   const number = payment(order.number);
   await workAsUs(page, given, stand.url, "/orders", "jamie");
-  await expect(page.getByRole("link", { name: /^Open HB/ }).locator("visible=true")).toHaveCount(2);
+  await expect(page.getByRole("link", { name: /^Open EB/ }).locator("visible=true")).toHaveCount(2);
   await see("10.2");
   await page.getByLabel("Search").fill("dana k");
-  await expect(page.getByRole("link", { name: /^Open HB/ }).locator("visible=true")).toHaveCount(1);
+  await expect(page.getByRole("link", { name: /^Open EB/ }).locator("visible=true")).toHaveCount(1);
   await expect(page).toHaveURL(/q=dana(\+|%20)k/);
   await page.getByLabel("Status").selectOption("Ready");
   await expect(page.getByText("Nothing found.")).toBeVisible();
@@ -168,7 +168,7 @@ test("a payment is found, explained, and one part of it goes back by hand", { ta
 
   await expect(title(page)).toHaveText(number);
   await expect(
-    page.getByText(/First order at Blue Door, brought by Hereabouts, early partner plan, 20%/),
+    page.getByText(/First order at Blue Door, brought by Eight Blocks, early partner plan, 20%/),
   ).toBeVisible();
   await expect(page.getByText("Paid $64.46 with Visa", { exact: false })).toBeVisible();
   await expect(page.getByText("Receipt sent")).toBeVisible();

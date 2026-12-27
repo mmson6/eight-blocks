@@ -1,4 +1,4 @@
-import { HelperSilent } from "@hereabouts/core";
+import { HelperSilent } from "@eightblocks/core";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { makeResendMailbox } from "./resend";
 
@@ -24,7 +24,7 @@ function talk(...answers: (Response | Error)[]) {
     return answer as Response;
   });
   const mailbox = makeResendMailbox(
-    { key: "re_1", from: "Hereabouts <hello@hereabouts.coffee>" },
+    { key: "re_1", from: "Eight Blocks <hello@eightblocks.market>" },
     { now: () => new Date("2027-04-15T19:30:00Z"), pause: async (ms) => void waited.push(ms) },
   );
   return { sent, waited, send: () => mailbox.send(EMAIL, "message-1") };

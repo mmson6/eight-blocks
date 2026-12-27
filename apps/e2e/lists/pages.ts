@@ -253,7 +253,7 @@ export const PAGES = [
   { id: "8.25", name: "Your roaster" },
   { id: "9.1", name: "Payouts" },
   { id: "9.2", name: "Weekly statement" },
-  { id: "9.3", name: "What Hereabouts brings you" },
+  { id: "9.3", name: "What Eight Blocks brings you" },
   { id: "9.4", name: "Team and alerts" },
   { id: "9.5", name: "Roastery menu, on a phone", only: "phone" },
   { id: "9.6", name: "Stop selling here" },

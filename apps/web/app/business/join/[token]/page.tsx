@@ -1,5 +1,5 @@
-import { listCompanies, lookAtCompanyInvite } from "@hereabouts/contracts";
-import { ButtonLink, P, Stack, ToolTitle } from "@hereabouts/ui";
+import { listCompanies, lookAtCompanyInvite } from "@eightblocks/contracts";
+import { ButtonLink, P, Stack, ToolTitle } from "@eightblocks/ui";
 import type { Metadata } from "next";
 import { JoinCompany } from "../../../../src/business/join";
 import { BarePage } from "../../../../src/frames/site";

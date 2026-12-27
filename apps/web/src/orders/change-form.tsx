@@ -1,8 +1,8 @@
 "use client";
 
-import { changeOrder, type Order } from "@hereabouts/contracts";
-import { Button, ButtonLink, Choices, Field, Muted, Select, SmallTitle, Stack } from "@hereabouts/ui";
-import * as w from "@hereabouts/words";
+import { changeOrder, type Order } from "@eightblocks/contracts";
+import { Button, ButtonLink, Choices, Field, Muted, Select, SmallTitle, Stack } from "@eightblocks/ui";
+import * as w from "@eightblocks/words";
 import { useRouter } from "next/navigation";
 import { type FormEvent, useRef, useState } from "react";
 import { askApi } from "../browser/api";

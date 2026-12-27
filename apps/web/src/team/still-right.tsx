@@ -1,7 +1,7 @@
 "use client";
 
-import { answerDetails } from "@hereabouts/contracts";
-import { Button, Stack } from "@hereabouts/ui";
+import { answerDetails } from "@eightblocks/contracts";
+import { Button, Stack } from "@eightblocks/ui";
 import { useRouter } from "next/navigation";
 import { askApi } from "../browser/api";
 import { useCall, Wrong } from "../browser/use-call";

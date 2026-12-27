@@ -4,7 +4,7 @@ import { expect, test } from "../src/test";
 
 // How the coffees of a shop come in: from its own store, or from a file (Web 8.4, 8.5, 8.20, 8.23, 8.24).
 
-const BLANK = path.resolve(import.meta.dirname, "../../web/public/files-to-fill/hereabouts-coffees.csv");
+const BLANK = path.resolve(import.meta.dirname, "../../web/public/files-to-fill/eightblocks-coffees.csv");
 const STORE = [
   {
     name: "Kenya Nyeri",

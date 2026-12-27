@@ -1,7 +1,18 @@
 "use client";
 
-import { ApiError, handOver } from "@hereabouts/contracts";
-import { Button, type ButtonLook, Icon, Muted, Note, Panel, Sheet, Stack, Text, Title } from "@hereabouts/ui";
+import { ApiError, handOver } from "@eightblocks/contracts";
+import {
+  Button,
+  type ButtonLook,
+  Icon,
+  Muted,
+  Note,
+  Panel,
+  Sheet,
+  Stack,
+  Text,
+  Title,
+} from "@eightblocks/ui";
 import { useRouter } from "next/navigation";
 import { type FormEvent, useEffect, useRef, useState } from "react";
 import { askApi } from "../browser/api";

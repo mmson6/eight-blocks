@@ -1,4 +1,4 @@
-import { SYSTEM } from "@hereabouts/core";
+import { SYSTEM } from "@eightblocks/core";
 import { sql } from "kysely";
 import { withActor } from "./actor";
 import type { Database } from "./database";

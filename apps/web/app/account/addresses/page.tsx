@@ -1,5 +1,5 @@
-import { listAddresses, listCards, paymentSettings } from "@hereabouts/contracts";
-import { ButtonLink, Icon, Line, Lines, Muted, P, SmallTitle, Stack } from "@hereabouts/ui";
+import { listAddresses, listCards, paymentSettings } from "@eightblocks/contracts";
+import { ButtonLink, Icon, Line, Lines, Muted, P, SmallTitle, Stack } from "@eightblocks/ui";
 import type { Metadata } from "next";
 import { SavedCards } from "../../../src/account/saved-cards";
 import { AccountPage } from "../../../src/frames/account";

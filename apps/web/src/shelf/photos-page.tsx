@@ -1,7 +1,7 @@
 "use client";
 
-import { type CoffeeSheet, pathOf, sendShopPicture, setCoffeePhotos } from "@hereabouts/contracts";
-import { Icon, IconButton, Muted, Row, SmallTitle, Split, Stack, Text } from "@hereabouts/ui";
+import { type CoffeeSheet, pathOf, sendShopPicture, setCoffeePhotos } from "@eightblocks/contracts";
+import { Icon, IconButton, Muted, Row, SmallTitle, Split, Stack, Text } from "@eightblocks/ui";
 import { useRouter } from "next/navigation";
 import { useState } from "react";
 import { askApi } from "../browser/api";

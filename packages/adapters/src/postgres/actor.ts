@@ -1,4 +1,4 @@
-import type { Who } from "@hereabouts/core";
+import type { Who } from "@eightblocks/core";
 import { sql, type Transaction } from "kysely";
 import { traceNow } from "../trace";
 import type { Database } from "./database";
@@ -13,12 +13,12 @@ export type Actor = Who;
 export type Scoped = Transaction<DB>;
 
 const ROLE: Readonly<Record<Actor["kind"], Role>> = {
-  system: "hb_system",
-  visitor: "hb_app",
-  user: "hb_app",
-  guest: "hb_app",
-  support: "hb_app",
-  numbers: "hb_numbers",
+  system: "eb_system",
+  visitor: "eb_app",
+  user: "eb_app",
+  guest: "eb_app",
+  support: "eb_app",
+  numbers: "eb_numbers",
 };
 
 const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;

@@ -25,15 +25,15 @@ create table business_file (
 );
 create index business_file_idx on business_file (roastery_id, sent_at desc);
 alter table business_file enable row level security;
-grant select, insert, update, delete on business_file to hb_app;
-create policy numbers_read on business_file for select to hb_app
+grant select, insert, update, delete on business_file to eb_app;
+create policy numbers_read on business_file for select to eb_app
   using (roastery_id = any ((select app_roastery_ids('numbers'))::uuid[]));
-create policy manager_write on business_file for all to hb_app
+create policy manager_write on business_file for all to eb_app
   using (roastery_id = any ((select app_roastery_ids('manager'))::uuid[]))
   with check (sent_by = (select app_user_id()) and roastery_id = any ((select app_roastery_ids('manager'))::uuid[]));
-grant select, delete on business_file to hb_numbers;
-create policy job_read on business_file for select to hb_numbers using (true);
-create policy job_tidies on business_file for delete to hb_numbers using (done_at is null);
+grant select, delete on business_file to eb_numbers;
+create policy job_read on business_file for select to eb_numbers using (true);
+create policy job_tidies on business_file for delete to eb_numbers using (done_at is null);
 
 alter table imported_order
   add column mailed         boolean not null default false,
@@ -80,7 +80,7 @@ create function app_may_count(shop uuid) returns boolean
   language sql stable security definer
   set search_path = public, pg_temp
   as $$
-    select shop = any (app_roastery_ids('numbers')) or current_setting('role', true) = 'hb_numbers'
+    select shop = any (app_roastery_ids('numbers')) or current_setting('role', true) = 'eb_numbers'
   $$;
 revoke all on function app_may_count(uuid) from public;
 
@@ -152,7 +152,7 @@ create or replace function app_order_refunds(shop uuid, since date, until date, 
       and (f.created_at at time zone r.timezone)::date between since and until
   $$;
 grant execute on function app_order_amounts(uuid, date, date, text), app_order_bags(uuid, date, date, text),
-                          app_order_refunds(uuid, date, date, text) to hb_numbers;
+                          app_order_refunds(uuid, date, date, text) to eb_numbers;
 
 create or replace function app_taste_totals(shop uuid)
   returns table (product_id uuid, answers integer, again integer, too_sour integer, too_bitter integer,
@@ -195,18 +195,18 @@ create function app_order_people(shop uuid, since date)
       and app_order_day('handed_over', null, t.released_at, r.timezone) >= since
   $$;
 revoke all on function app_order_people(uuid, date) from public;
-grant execute on function app_order_people(uuid, date) to hb_app, hb_numbers;
+grant execute on function app_order_people(uuid, date) to eb_app, eb_numbers;
 
 -- What else the job looks at: when they are open, until when the license holds, which town they are in.
-grant select on pickup_window to hb_numbers;
-grant select (roastery_id, kind, valid_until, status) on roastery_license to hb_numbers;
-grant select (id, roastery_id, city, region, postal_code) on listing to hb_numbers;
-create policy job_read on pickup_window for select to hb_numbers using (true);
-create policy job_read on roastery_license for select to hb_numbers using (true);
-create policy job_read on listing for select to hb_numbers using (roastery_id is not null);
-grant select (roast_schedule_id, is_extra, move_reason) on roast to hb_numbers;
-grant select on carrier_holiday to hb_numbers;
-create policy job_read on carrier_holiday for select to hb_numbers using (true);
+grant select on pickup_window to eb_numbers;
+grant select (roastery_id, kind, valid_until, status) on roastery_license to eb_numbers;
+grant select (id, roastery_id, city, region, postal_code) on listing to eb_numbers;
+create policy job_read on pickup_window for select to eb_numbers using (true);
+create policy job_read on roastery_license for select to eb_numbers using (true);
+create policy job_read on listing for select to eb_numbers using (roastery_id is not null);
+grant select (roast_schedule_id, is_extra, move_reason) on roast to eb_numbers;
+grant select on carrier_holiday to eb_numbers;
+create policy job_read on carrier_holiday for select to eb_numbers using (true);
 
 -- ---------------------------------------------------------------------------
 -- 5. "Put it in my calendar" (Web 16.1)
@@ -220,7 +220,7 @@ create function calendar_of(token text) returns table (roastery_id uuid, user_id
     select f.roastery_id, f.user_id from calendar_feed f where f.token_hash = token and f.revoked_at is null
   $$;
 revoke all on function calendar_of(text) from public;
-grant execute on function calendar_of(text) to hb_app;
+grant execute on function calendar_of(text) to eb_app;
 
 -- ---------------------------------------------------------------------------
 -- 6. What a pound costs, before anybody says how many pounds came (Web 18.2)
@@ -255,4 +255,4 @@ create function app_regular(shop uuid, person text)
     limit 1
   $$;
 revoke all on function app_regular(uuid, text) from public;
-grant execute on function app_regular(uuid, text) to hb_app;
+grant execute on function app_regular(uuid, text) to eb_app;

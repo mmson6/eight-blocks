@@ -1,6 +1,6 @@
 # The API and the worker: one image, two kinds of machines (docs/DEPLOY.md). NOT YET RUN on Fly.io.
 # Nobody on the internet reaches this app. The website passes the calls on, over the private network.
-app = "hereabouts-api"
+app = "eightblocks-api"
 # Beside the database: Neon in aws-us-east-1, which is the same place.
 primary_region = "iad"
 # A machine that has to go finishes what is in its hands: a label that is being bought, an email.

@@ -1,6 +1,6 @@
-import { getAlertsAbout, getTeam } from "@hereabouts/contracts";
-import { P, Row, Stack, TextLink, Title } from "@hereabouts/ui";
-import * as w from "@hereabouts/words";
+import { getAlertsAbout, getTeam } from "@eightblocks/contracts";
+import { P, Row, Stack, TextLink, Title } from "@eightblocks/ui";
+import * as w from "@eightblocks/words";
 import type { Metadata } from "next";
 import { ShopPage } from "../../../../../src/frames/shop";
 import { paths } from "../../../../../src/paths";

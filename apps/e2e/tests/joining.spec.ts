@@ -148,7 +148,7 @@ test("a word on the website, or the license, which one of us compares", { tag: [
   await expect(title(page)).toHaveText(`Show us ${NAME} is yours`);
   await page.getByRole("radio", { name: /^Another way/ }).check();
   await press(page, "Go on");
-  const word = /hereabouts-\d{4}/.exec((await page.getByText(/hereabouts-\d{4}/).textContent()) ?? "")?.[0];
+  const word = /eightblocks-\d{4}/.exec((await page.getByText(/eightblocks-\d{4}/).textContent()) ?? "")?.[0];
   await given.ask("website", { host: "halsted-street.example", words: `Coffee since 2011 ${word}` });
   await press(page, "I put the word there");
   await expect(title(page)).toHaveText(`${NAME} is yours`);

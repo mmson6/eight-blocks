@@ -1,4 +1,4 @@
-import type { NewsRecord, ShopWords } from "@hereabouts/core";
+import type { NewsRecord, ShopWords } from "@eightblocks/core";
 import { sql } from "kysely";
 import type { Scoped } from "../actor";
 import { asSystem } from "../roles";

@@ -1,4 +1,4 @@
-import { Stack } from "@hereabouts/ui";
+import { Stack } from "@eightblocks/ui";
 import type { Metadata } from "next";
 import { SignOut } from "../../../src/account/sign-out";
 import { OurLines, OursPage } from "../../../src/frames/ours";

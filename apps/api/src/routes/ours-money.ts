@@ -1,6 +1,6 @@
-import type { App } from "@hereabouts/backend";
-import { getHowItGoes, getLedger, getOurMoney, listOurBusinesses, settleBooks } from "@hereabouts/contracts";
-import type { PlainDate } from "@hereabouts/core";
+import type { App } from "@eightblocks/backend";
+import { getHowItGoes, getLedger, getOurMoney, listOurBusinesses, settleBooks } from "@eightblocks/contracts";
+import type { PlainDate } from "@eightblocks/core";
 import type { Open } from "../open";
 import { iso, isoOrNull } from "../views";
 import { oneOfUs } from "./ours-day";

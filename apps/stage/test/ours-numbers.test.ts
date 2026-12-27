@@ -1,9 +1,9 @@
-import { getHowItGoes } from "@hereabouts/contracts";
+import { getHowItGoes } from "@eightblocks/contracts";
 import { sql } from "kysely";
 import { afterEach, beforeEach, describe, expect, it } from "vitest";
 import { adminUrl, type StageForTest, startStage } from "./harness";
 
-// Whether Hereabouts works, in a few numbers (Web 10.29). It is Thursday, April 15, 2027. Where good begins and where a warning
+// Whether Eight Blocks works, in a few numbers (Web 10.29). It is Thursday, April 15, 2027. Where good begins and where a warning
 // does is tested in packages/core/src/quality/how-it-goes.test.ts, so here it is about what is counted.
 
 const GUJI = "blue-door/ethiopia-guji-hambela";
@@ -126,6 +126,6 @@ describe.skipIf(!adminUrl)("the numbers of our own", () => {
     const late = (await look()).shares.on_time;
     expect(late.of).toBeGreaterThanOrEqual(1);
     expect(late.part).toBe(0);
-    expect(first).toMatch(/^HB-/);
+    expect(first).toMatch(/^EB-/);
   }, 60_000);
 });

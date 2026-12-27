@@ -28,34 +28,39 @@ const head = async (page: Page, path: string) => {
 
 const GUJI = "/chicago/coffee/blue-door/ethiopia-guji-hambela";
 const FOUND = [
-  ["the first page", "/", "Fresh coffee from Chicago roasters, with the roast date | Hereabouts", "/"],
-  ["a coffee", GUJI, "Ethiopia Guji Hambela by Blue Door Roasters, $22 | Hereabouts", GUJI],
+  ["the first page", "/", "Fresh coffee from Chicago roasters, with the roast date | Eight Blocks", "/"],
+  ["a coffee", GUJI, "Ethiopia Guji Hambela by Blue Door Roasters, $22 | Eight Blocks", GUJI],
   [
     "a roastery",
     "/chicago/roasters/blue-door",
-    "Blue Door Roasters, Logan Square: coffees and roast days | Hereabouts",
+    "Blue Door Roasters, Logan Square: coffees and roast days | Eight Blocks",
     "/chicago/roasters/blue-door",
   ],
   [
     "a roastery that has not joined",
     "/chicago/roasters/halsted-street-coffee",
-    "Halsted Street Coffee, Lincoln Park: hours, prices, website | Hereabouts",
+    "Halsted Street Coffee, Lincoln Park: hours, prices, website | Eight Blocks",
     "/chicago/roasters/halsted-street-coffee",
   ],
   [
     "a neighborhood",
     "/chicago/near/logan-square",
-    "Coffee roasters in Logan Square, Chicago | Hereabouts",
+    "Coffee roasters in Logan Square, Chicago | Eight Blocks",
     "/chicago/near/logan-square",
   ],
   [
     "a taste",
     "/chicago/coffee?taste=fruity_bright",
-    "Fruity and bright coffee from Chicago roasters | Hereabouts",
+    "Fruity and bright coffee from Chicago roasters | Eight Blocks",
     "/chicago/coffee?taste=fruity_bright",
   ],
-  ["every coffee", "/chicago/coffee", "Fresh coffee from Chicago roasters | Hereabouts", "/chicago/coffee"],
-  ["every roaster", "/chicago/roasters", "Coffee roasters in Chicagoland | Hereabouts", "/chicago/roasters"],
+  ["every coffee", "/chicago/coffee", "Fresh coffee from Chicago roasters | Eight Blocks", "/chicago/coffee"],
+  [
+    "every roaster",
+    "/chicago/roasters",
+    "Coffee roasters in Chicagoland | Eight Blocks",
+    "/chicago/roasters",
+  ],
 ] as const;
 
 test("every public page can be found, with a title, one address, and a picture to share", async ({

@@ -1,4 +1,4 @@
-import { getRegularCost } from "@hereabouts/contracts";
+import { getRegularCost } from "@eightblocks/contracts";
 import type { Metadata } from "next";
 import { ShopPage } from "../../../../../../src/frames/shop";
 import { RegularForm } from "../../../../../../src/numbers/regular-form";

@@ -1,5 +1,5 @@
-import { getOurShop } from "@hereabouts/contracts";
-import { P, Stack } from "@hereabouts/ui";
+import { getOurShop } from "@eightblocks/contracts";
+import { P, Stack } from "@eightblocks/ui";
 import type { Metadata } from "next";
 import { redirect } from "next/navigation";
 import { OursPage } from "../../../../../src/frames/ours";

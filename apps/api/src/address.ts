@@ -1,6 +1,6 @@
-import type { App } from "@hereabouts/backend";
-import type { EndpointSpec } from "@hereabouts/contracts";
-import { oneVisitor, Refused } from "@hereabouts/core";
+import type { App } from "@eightblocks/backend";
+import type { EndpointSpec } from "@eightblocks/contracts";
+import { oneVisitor, Refused } from "@eightblocks/core";
 import type { FastifyRequest } from "fastify";
 
 /** The first of a list, "203.0.113.7, 70.41.3.18". */

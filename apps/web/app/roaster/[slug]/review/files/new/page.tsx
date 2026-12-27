@@ -1,4 +1,4 @@
-import type { OwnPlace } from "@hereabouts/contracts";
+import type { OwnPlace } from "@eightblocks/contracts";
 import type { Metadata } from "next";
 import { ShopPage } from "../../../../../../src/frames/shop";
 import { SendNumbersFile } from "../../../../../../src/numbers/file-forms";

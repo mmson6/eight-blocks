@@ -1,4 +1,4 @@
-# Hereabouts: architecture
+# Eight Blocks: architecture
 
 Status: v4, 2026-12-26, brought to what the code is. Why something is the way it is stands in `decisions/`, one page for each.
 
@@ -26,7 +26,7 @@ Not used: tRPC, ts-rest (archived), Drizzle, Testcontainers. By which principles
 ## Layout
 
 ```
-hereabouts/
+eightblocks/
   apps/
     api/        the HTTP server: one file of routes for each group of pages
     worker/     timed jobs and the outbox
@@ -90,7 +90,7 @@ Two more come when they are needed: text messages, once our registration is thro
 
 | What waits | At most | Then |
 | --- | --- | --- |
-| For a connection | 5 s | `isDatabaseAway`: the API answers 503, and the website shows “Hereabouts is not working right now” (11.6). It is no mistake of ours, so it stands on no list. The monitor outside rings about `/readyz` |
+| For a connection | 5 s | `isDatabaseAway`: the API answers 503, and the website shows “Eight Blocks is not working right now” (11.6). It is no mistake of ours, so it stands on no list. The monitor outside rings about `/readyz` |
 | One question of a page, with the time that it waits for rows of somebody else | 15 s | It is stopped, and it is a mistake of ours (10.30) |
 | One question of a job | 5 minutes | The same |
 | A transaction in which nothing happens | 1 minute | The database ends it, so nobody waits for its rows |
@@ -153,7 +153,7 @@ problem_report ──0..1── shop_question, carrier_claim, orders (the new ba
 batch_stop ──< batch_stop_order, batch_stop_step
 own_problem, taste_answer, saved_answer
 
-the numbers (closed to hb_system)
+the numbers (closed to eb_system)
   what things cost   supplier, green_lot, coffee_made_of, coffee_loss, bag_cost, regular_cost, place_rate
   what came in       sales_total, imported_order ──< imported_order_line
                      wholesale_customer ──< wholesale_taxed
@@ -168,7 +168,7 @@ the numbers (closed to hb_system)
 
 | Migration | What it brought |
 | --- | --- |
-| 0009 sign in | The tables of the sign-in library with a role of their own (`hb_auth`), and `job` |
+| 0009 sign in | The tables of the sign-in library with a role of their own (`eb_auth`), and `job` |
 | 0010 to 0012 buying, after buying, a shop's day | Order numbers, `upload` for photos before anything is sent, who pays the next label, who picked a bag up |
 | 0013, 0014 tools and money of a shop | What we do when their own store is silent. `posting.payout_id`: each line of the books says which payout paid it, so the coffee and its tax can leave separately. `listing_suggestion` |
 | 0015, 0016 the numbers | `business_file`, and the moment from which one of us may look |
@@ -179,10 +179,10 @@ the numbers (closed to hb_system)
 | 0023 to 0030 our own pages | A session knows when a passkey proved it (`auth_session.with_passkey_at`), and our doors open for 12 hours after it. Ready answers, both sides of a problem, `prepared_shop` as a copy that is not public, a new fee as a new row of the same `fee_plan.family` with a first day, letters about our terms, `OUR_PATHS` |
 | 0031 to 0036 versions 1.1 and 1.2 for customers | Points held by an open checkout, turns of a regular order, `shop_standing`, one opinion for each person and coffee, `invite_use`, gifts, `market.announced_at` |
 | 0037 wholesale | Fourteen tables of its own (part 5b below) |
-| 0038 connections | `connection`, and its keys in a table of their own that only `hb_system` can open, `bank_line` |
+| 0038 connections | `connection`, and its keys in a table of their own that only `eb_system` can open, `bank_line` |
 | 0039 one word | `outbox.trace` and `message_sent.trace`: the word that a tap, its messages and its emails share |
 | 0040 an invite stays | `staff_invite.taken_back_at`: an invite that was taken back still counts for the limit of a day, and its link says that it has ended |
-| 0041 the owner of the tables | The login that owns the tables may work as `hb_system`, also where it is no superuser |
+| 0041 the owner of the tables | The login that owns the tables may work as `eb_system`, also where it is no superuser |
 | 0042 two tables less | `outbound_click_daily` and `wholesale_invoice`, which nothing ever filled |
 | 0043 did it go out | `wholesale_order.asked_out_at`: the shop was asked once whether a promised delivery went out, and from then on that turn holds up no other |
 | 0044 our mistakes | `mistake`: one row for each fault of our own programs, however often it comes, without whom it hit |
@@ -363,11 +363,11 @@ A roastery member starts a job with a store address or a CSV. The Shopify adapte
 ### 8. Directory, lists and search
 
 - Seeded from the research CSV. Addresses are geocoded once and mapped to a neighborhood.
-- **Near** (`directory/near.ts`): straight-line miles between two points, so a page asks no map service. The points are `listing.lat`/`lng`, the middle of a `neighborhood`, and `postal_area`, a list of every ZIP code of the country. The name on the page is the neighborhood's, if the ZIP code belongs to one. It stays on their own device (cookie `hb_place`), also when somebody is signed in: we do not need to know it. “Use my location” is worked out on the device too: `GET /areas` gives the middle of every neighborhood and ZIP code of the market once, and the phone or browser picks the closest. The position is never sent, as the privacy policy says (11.10). On a first visit nobody knows an area: pages speak of the whole city (1.27, App 10.7), leave out distances, and keep the usual order. We do not ask on arrival, and we do not guess a neighborhood from the internet address, because it is often wrong. Search engines see the same page.
+- **Near** (`directory/near.ts`): straight-line miles between two points, so a page asks no map service. The points are `listing.lat`/`lng`, the middle of a `neighborhood`, and `postal_area`, a list of every ZIP code of the country. The name on the page is the neighborhood's, if the ZIP code belongs to one. It stays on their own device (cookie `eb_place`), also when somebody is signed in: we do not need to know it. “Use my location” is worked out on the device too: `GET /areas` gives the middle of every neighborhood and ZIP code of the market once, and the phone or browser picks the closest. The position is never sent, as the privacy policy says (11.10). On a first visit nobody knows an area: pages speak of the whole city (1.27, App 10.7), leave out distances, and keep the usual order. We do not ask on arrival, and we do not guess a neighborhood from the internet address, because it is often wrong. Search engines see the same page.
 - **What stands first** (`catalog/in-order.ts`): ready bags, the freshest roast first; then the next roast; then the closest roaster; then the roaster's own order (`product.sort_order`). From 1.1 on a shop that missed its goals twice in a row stands behind the others (`behind`). Every list and every reply of the API uses it, so no page sorts by itself. It does not know what we earn, and there is no field for a paid place.
 - **Taste** (`catalog/taste.ts`). A shop picks one of three tastes for each coffee. On an import `tasteFromWords` reads it from the shop's own words and asks when they do not decide (8.5). “Close in taste” (`closeInTaste`) is the same taste, decaf only for decaf, then shared tasting notes, the same country, the same roast, the closest price. For the swap on 3.15 only coffees of the same roastery whose roast is open. What somebody likes (App 8.8) is `likes`: the answer counts like three bags, a bag once, twice after “would buy again”, against its taste after “not for me”.
 - **Search** (`catalog/search.ts`, `GET /search`). A city has some hundred coffees at most. The server searches the list it holds for the home page, without a search service. Beginnings are enough while somebody types, accents do not matter, and from five letters on one may be wrong. Recent searches stay on the device.
-- **What a listing brings**: the page tells the server about a view, and about each click on their website, on the way there, and on a roaster nearby (`listing_event`), and nothing about where the visitor came from. Bots do not run it, so they are not counted. The link leads straight to the roastery's site and carries `utm_source=hereabouts` (`sent-by-us.ts`), so the owner sees us in their own numbers, too.
+- **What a listing brings**: the page tells the server about a view, and about each click on their website, on the way there, and on a roaster nearby (`listing_event`), and nothing about where the visitor came from. Bots do not run it, so they are not counted. The link leads straight to the roastery's site and carries `utm_source=eightblocks` (`sent-by-us.ts`), so the owner sees us in their own numbers, too.
 - `notify_request` rows are emailed when the listing becomes `orderable`.
 - A monthly job emails each listed roastery its views, outbound clicks, and notify requests.
 
@@ -387,7 +387,7 @@ Every call of ours goes through `oneOfUs`: signed in, on the list `our_staff`, a
 
 ### 10. Claiming a page
 
-`nextClaimStep` (core, `directory/claims.ts`) gets what is known and answers what happens next: wait for the proof, show it to a person, ask the present owner, give the page, add somebody to the team, or refuse. When the page is given, one transaction makes the `roastery` as `page_only`, the first `roastery_member` as owner, and links the listing. The code is stored as a hash that no role but `hb_system` can read. Codes go only to addresses that were public before somebody claimed.
+`nextClaimStep` (core, `directory/claims.ts`) gets what is known and answers what happens next: wait for the proof, show it to a person, ask the present owner, give the page, add somebody to the team, or refuse. When the page is given, one transaction makes the `roastery` as `page_only`, the first `roastery_member` as owner, and links the listing. The code is stored as a hash that no role but `eb_system` can read. Codes go only to addresses that were public before somebody claimed.
 
 ### 11. A problem, from “Send” to the ledger
 
@@ -395,9 +395,9 @@ Every call of ours goes through `oneOfUs`: signed in, on the list `our_staff`, a
 
 ### 12. The owner's numbers
 
-- Sales on Hereabouts are never copied. They are read live from the orders (`app_order_amounts`, `app_order_bags`, `app_order_refunds`), without a name.
+- Sales on Eight Blocks are never copied. They are read live from the orders (`app_order_amounts`, `app_order_bags`, `app_order_refunds`), without a name.
 - Everything typed or uploaded is written as the person who did it, through the `user` actor. A file import runs inside that person's request or a job that carries their id, never as `system`.
-- Monday at 7:00 in the roastery's time zone the worker runs as `numbers`: it reads the week, calls `business`, and writes a `weekly_review` with at most three `review_step` rows. If a place has no number yet, it asks for it instead (`number_missing`), and the review is written the moment the number is saved. In the same transaction the outbox gets the roastery and the week. The database refuses a message with an amount in it, because `hb_system` delivers the outbox. The email is put together when it is sent and is not stored.
+- Monday at 7:00 in the roastery's time zone the worker runs as `numbers`: it reads the week, calls `business`, and writes a `weekly_review` with at most three `review_step` rows. If a place has no number yet, it asks for it instead (`number_missing`), and the review is written the moment the number is saved. In the same transaction the outbox gets the roastery and the week. The database refuses a message with an amount in it, because `eb_system` delivers the outbox. The email is put together when it is sent and is not stored.
 - A late number makes a new edition of the review. The old one stays.
 - Receipts that arrive by email wait in `receipt` until a person says yes.
 
@@ -470,7 +470,7 @@ Chicago is a row in `market`, not an assumption in the code. `listing`, `roaster
 
 Opening a second city is data: insert a `market` row, load its neighborhoods and listings, set it `live`. What does not come for free and must be handled when it happens: sales tax rules for that state and shipping rules across state lines. Page 10.16 counts what is still missing.
 
-What a visitor sees of it (Web 12.11): the first word of an address says the city, then the cookie `hb_place`, then our first city (`apps/web/src/server/visitor.ts`). A planned city is ours alone. Before the first one opens, everybody sees one page that says so (`WORDS.md`, part 19), and one of us can already sign in and get the city ready: `apps/e2e/tests/day-one.spec.ts` walks from an empty database to an open city. “Say that Milwaukee opens soon” (10.16) sets `market.announced_at`: it stands on `/cities` as “Opening soon”, people can ask to hear when, and nothing of it can be opened. The way to `/cities` appears only when there is something to choose (`moreCities`).
+What a visitor sees of it (Web 12.11): the first word of an address says the city, then the cookie `eb_place`, then our first city (`apps/web/src/server/visitor.ts`). A planned city is ours alone. Before the first one opens, everybody sees one page that says so (`WORDS.md`, part 19), and one of us can already sign in and get the city ready: `apps/e2e/tests/day-one.spec.ts` walks from an empty database to an open city. “Say that Milwaukee opens soon” (10.16) sets `market.announced_at`: it stands on `/cities` as “Opening soon”, people can ask to hear when, and nothing of it can be opened. The way to `/cities` appears only when there is something to choose (`moreCities`).
 
 Rules that keep this true:
 
@@ -482,31 +482,31 @@ Rules that keep this true:
 
 Row-level security (RLS) means the database itself decides which rows a query may see or change. If application code forgets a filter, the database still returns only what the actor is allowed.
 
-- Three group roles, defined in `0003_row_level_security.sql` and `0008_numbers_and_problems.sql`. `hb_app` acts for a visitor, a customer, or a roastery team member. `hb_system` is our own trusted code: checkout, payment webhooks, the worker, admin tools. `hb_numbers` is the nightly job that prepares an owner's review: it reads amounts and dates and no name, address or email.
-- **`hb_system` has no right on any table that holds an owner's numbers.** So no admin page and no support tool can show them by mistake. A test compares the list of tables with the list of rights.
+- Three group roles, defined in `0003_row_level_security.sql` and `0008_numbers_and_problems.sql`. `eb_app` acts for a visitor, a customer, or a roastery team member. `eb_system` is our own trusted code: checkout, payment webhooks, the worker, admin tools. `eb_numbers` is the nightly job that prepares an owner's review: it reads amounts and dates and no name, address or email.
+- **`eb_system` has no right on any table that holds an owner's numbers.** So no admin page and no support tool can show them by mistake. A test compares the list of tables with the list of rights.
 - One of us can look at one roastery's numbers as the actor `support`, only while an owner's permission runs (`support_access`, until that evening; the database refuses more than a day), and can change nothing.
 - The API logs in as a role that owns nothing and inherits nothing. Every unit of work goes through `withActor(db, actor, work)` in `packages/adapters/src/postgres/actor.ts` (or `withLook`, which can change nothing), which opens a transaction, switches to one of the three roles, and states who the actor is. A query outside it fails with "permission denied".
 - The settings are transaction-local, so they cannot leak between requests on pooled connections, and they work behind a transaction-mode pooler.
-- Columns that must never leave the server (a listing's contact email, the card fingerprint, a roastery's payment-account id, the hash of a claim code) are not granted to `hb_app` at all.
-- Roastery staff may move an order along but cannot write its amounts or fees. Only `hb_system` can. Coffees, prices and roast days are for owners and managers; an accountant reads the numbers and nothing else.
+- Columns that must never leave the server (a listing's contact email, the card fingerprint, a roastery's payment-account id, the hash of a claim code) are not granted to `eb_app` at all.
+- Roastery staff may move an order along but cannot write its amounts or fees. Only `eb_system` can. Coffees, prices and roast days are for owners and managers; an accountant reads the numbers and nothing else.
 - The ledgers (`journal_entry`, `posting`, `points_ledger`) are append-only for every role.
 - Every new table enables RLS and declares its policies in the same migration. A test fails otherwise.
 
 What each actor can do is spelled out as tests in `packages/adapters/test`: `rls`, `situations`, `owner-tools` and `numbers`.
 
-- A fourth role, `hb_auth`, owns nothing either and sees only the tables of the sign-in library (migration 0009). The library opens its own connections and cannot switch roles, so the login holds this one all the time.
+- A fourth role, `eb_auth`, owns nothing either and sees only the tables of the sign-in library (migration 0009). The library opens its own connections and cannot switch roles, so the login holds this one all the time.
 
 Production setup, once, by the database owner, after the first migration (`DEPLOY.md`):
 
 ```sql
-create role hb_api login noinherit password '<generated>';
-grant hb_app, hb_system, hb_numbers to hb_api with inherit false, set true;
-grant hb_auth to hb_api with inherit true;
+create role eb_api login noinherit password '<generated>';
+grant eb_app, eb_system, eb_numbers to eb_api with inherit false, set true;
+grant eb_auth to eb_api with inherit true;
 ```
 
-`DATABASE_URL` uses `hb_api`. `MIGRATION_DATABASE_URL` uses the owner and is given only to the deploy step.
+`DATABASE_URL` uses `eb_api`. `MIGRATION_DATABASE_URL` uses the owner and is given only to the deploy step.
 
-Limits, stated plainly. RLS here guards against mistakes in our own code: a missing filter, a wrong id, an endpoint that forgot a check. It does not help if the API's database password is stolen or an attacker can run arbitrary SQL, because the same login may switch to any of the roles. Hiding fee columns from customers is done in the API layer, not by RLS, because customers and roastery staff share the `hb_app` role. Authentication, rate limits, input validation, and secret handling are separate work (M0 and M8).
+Limits, stated plainly. RLS here guards against mistakes in our own code: a missing filter, a wrong id, an endpoint that forgot a check. It does not help if the API's database password is stolen or an attacker can run arbitrary SQL, because the same login may switch to any of the roles. Hiding fee columns from customers is done in the API layer, not by RLS, because customers and roastery staff share the `eb_app` role. Authentication, rate limits, input validation, and secret handling are separate work (M0 and M8).
 
 ### Logs and error reports (added 2026-12-24)
 

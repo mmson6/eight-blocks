@@ -1,6 +1,6 @@
-import { type Database, withLook } from "@hereabouts/adapters";
-import { type EmailSender, type RegularNote, type Secrets, stopToken } from "@hereabouts/core";
-import { fromTheRoaster, render } from "@hereabouts/emails";
+import { type Database, withLook } from "@eightblocks/adapters";
+import { type EmailSender, type RegularNote, type Secrets, stopToken } from "@eightblocks/core";
+import { fromTheRoaster, render } from "@eightblocks/emails";
 import type { Config } from "../config";
 
 /**

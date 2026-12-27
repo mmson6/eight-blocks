@@ -16,7 +16,7 @@ import {
   taxRateOn,
   versionOn,
   whatIsMissing,
-} from "@hereabouts/core";
+} from "@eightblocks/core";
 import { type RawBuilder, sql } from "kysely";
 import { type Scoped, withLook } from "../actor";
 import { asSystem } from "../roles";

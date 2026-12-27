@@ -1,8 +1,8 @@
 "use client";
 
-import { type Fees, lookAtFees } from "@hereabouts/contracts";
-import { Figure, Money, Muted, Panel, Slider, Split, Stack, Text } from "@hereabouts/ui";
-import * as w from "@hereabouts/words";
+import { type Fees, lookAtFees } from "@eightblocks/contracts";
+import { Figure, Money, Muted, Panel, Slider, Split, Stack, Text } from "@eightblocks/ui";
+import * as w from "@eightblocks/words";
 import { useEffect, useRef, useState } from "react";
 import { askApi } from "../browser/api";
 import { Wrong } from "../browser/use-call";

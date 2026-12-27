@@ -1,4 +1,4 @@
-import { type Clock, Refused, type Secrets, type Tx, type UnitOfWork, type Who } from "@hereabouts/core";
+import { type Clock, Refused, type Secrets, type Tx, type UnitOfWork, type Who } from "@eightblocks/core";
 import { type Scoped, withActor, withLook } from "./actor";
 import { countOnce } from "./call-counter";
 import type { Database } from "./database";

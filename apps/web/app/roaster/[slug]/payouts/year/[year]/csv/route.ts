@@ -1,4 +1,4 @@
-import { getPayoutYear } from "@hereabouts/contracts";
+import { getPayoutYear } from "@eightblocks/contracts";
 import { YEAR_COLUMNS, yearTotals } from "../../../../../../../src/money/money-words";
 import { ask } from "../../../../../../../src/server/api";
 import { csvFile, fileFor, inDollars } from "../../../../../../../src/server/csv";

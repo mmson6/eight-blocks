@@ -1,4 +1,4 @@
-import { listMistakes } from "@hereabouts/contracts";
+import { listMistakes } from "@eightblocks/contracts";
 import type { Metadata } from "next";
 import { OursPage } from "../../../src/frames/ours";
 import { MistakeList } from "../../../src/ours/mistakes";

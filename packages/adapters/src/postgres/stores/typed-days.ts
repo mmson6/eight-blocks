@@ -1,4 +1,4 @@
-import { addDays, type PlainDate } from "@hereabouts/core";
+import { addDays, type PlainDate } from "@eightblocks/core";
 import type { Scoped } from "../actor";
 
 /**

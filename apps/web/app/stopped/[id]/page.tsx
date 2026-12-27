@@ -1,5 +1,5 @@
-import { getStop } from "@hereabouts/contracts";
-import * as w from "@hereabouts/words";
+import { getStop } from "@eightblocks/contracts";
+import * as w from "@eightblocks/words";
 import type { Metadata } from "next";
 import { SitePage } from "../../../src/frames/site";
 import { PublicStop } from "../../../src/orders/stop-page";

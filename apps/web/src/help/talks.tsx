@@ -1,8 +1,8 @@
 "use client";
 
-import { ApiError, listTalks, type Talk, writeToUs } from "@hereabouts/contracts";
-import { Button, Field, Inline, Muted, P, Stack, Text, Title, ToolTitle } from "@hereabouts/ui";
-import * as w from "@hereabouts/words";
+import { ApiError, listTalks, type Talk, writeToUs } from "@eightblocks/contracts";
+import { Button, Field, Inline, Muted, P, Stack, Text, Title, ToolTitle } from "@eightblocks/ui";
+import * as w from "@eightblocks/words";
 import { type FormEvent, useCallback, useEffect, useState } from "react";
 import { askApi } from "../browser/api";
 import { useCall, Wrong } from "../browser/use-call";

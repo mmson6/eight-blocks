@@ -1,4 +1,4 @@
-import { shopPeople, whoHears } from "@hereabouts/adapters";
+import { shopPeople, whoHears } from "@eightblocks/adapters";
 import {
   type AlertTopic,
   cashPage,
@@ -12,9 +12,9 @@ import {
   salesTaxPage,
   type WeekPage,
   weekPage,
-} from "@hereabouts/core";
-import * as mails from "@hereabouts/emails";
-import * as w from "@hereabouts/words";
+} from "@eightblocks/core";
+import * as mails from "@eightblocks/emails";
+import * as w from "@eightblocks/words";
 import type { MailContext, Outgoing, WriteMail } from "./mail-room";
 
 // The emails about the owner's numbers (5.59 to 5.64, 5.70 to 5.72, 5.76). The numbers are read as the nightly job reads
@@ -70,7 +70,7 @@ function sourcesOf(at: OpenNumbers, week: WeekPage): string {
     p === "counter" ? "your register’s file" : p === "website" ? "your store’s file" : "your wholesale file",
   );
   if (typed > 0) names.push(`${w.numberWord(typed)} typed ${typed === 1 ? "number" : "numbers"}`);
-  if (from.places.some((p) => p.place === "hereabouts")) names.push("your orders here");
+  if (from.places.some((p) => p.place === "eightblocks")) names.push("your orders here");
   return names.length === 0 ? "" : `From ${w.list(names)}.`;
 }
 

@@ -1,6 +1,6 @@
 "use client";
 
-import { greenNotComing } from "@hereabouts/contracts";
+import { greenNotComing } from "@eightblocks/contracts";
 import { useRouter } from "next/navigation";
 import { askApi } from "../browser/api";
 import { useCall, Wrong } from "../browser/use-call";

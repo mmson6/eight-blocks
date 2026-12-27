@@ -1,7 +1,7 @@
 "use client";
 
-import { Button, Choices, Field, Muted, P, Stack, ToolTitle } from "@hereabouts/ui";
-import * as w from "@hereabouts/words";
+import { Button, Choices, Field, Muted, P, Stack, ToolTitle } from "@eightblocks/ui";
+import * as w from "@eightblocks/words";
 import { type FormEvent, useState } from "react";
 import { Wrong } from "../browser/use-call";
 import { paths, withQuery } from "../paths";

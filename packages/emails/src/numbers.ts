@@ -1,4 +1,4 @@
-import * as w from "@hereabouts/words";
+import * as w from "@eightblocks/words";
 import type { Block, Mail } from "./render";
 
 // About the owner's numbers (docs/JOBS_AND_MESSAGES.md, "To an owner: the numbers"). These emails hold amounts. They are
@@ -460,6 +460,6 @@ export function fromTheRoaster(d: {
         : []),
     ],
     why: `You buy from ${d.shop} and allowed them to write to you.`,
-    foot: `Sent by Hereabouts for ${d.shop}${d.address ? `, ${d.address}` : ""}.`,
+    foot: `Sent by Eight Blocks for ${d.shop}${d.address ? `, ${d.address}` : ""}.`,
   };
 }

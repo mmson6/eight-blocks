@@ -9,7 +9,7 @@ const config: NextConfig = {
   // The name of this release. Whoever still has a page of the last one gets the next page whole, with its own scripts.
   ...(process.env.RELEASE ? { deploymentId: process.env.RELEASE } : {}),
   // Workspace packages ship TypeScript source; Next compiles them with the app.
-  transpilePackages: ["@hereabouts/ui", "@hereabouts/contracts", "@hereabouts/core", "@hereabouts/words"],
+  transpilePackages: ["@eightblocks/ui", "@eightblocks/contracts", "@eightblocks/core", "@eightblocks/words"],
   // Types are checked by `pnpm typecheck` in CI, once, for the whole workspace.
   typescript: { ignoreBuildErrors: true },
   poweredByHeader: false,

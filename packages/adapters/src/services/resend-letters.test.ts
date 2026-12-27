@@ -1,5 +1,5 @@
 import { createHmac } from "node:crypto";
-import { NotSigned } from "@hereabouts/core";
+import { NotSigned } from "@eightblocks/core";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { makeResendLetters } from "./resend-letters";
 

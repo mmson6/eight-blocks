@@ -1,5 +1,5 @@
 import { generateKeyPairSync } from "node:crypto";
-import { shopStatus } from "@hereabouts/contracts";
+import { shopStatus } from "@eightblocks/contracts";
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
 import { adminUrl, type StageForTest, startStage } from "./harness";
 
@@ -15,7 +15,7 @@ describe.skipIf(!adminUrl)("with Apple", () => {
   beforeAll(async () => {
     const { privateKey } = generateKeyPairSync("ec", { namedCurve: "P-256" });
     stage = await startStage({
-      APPLE_CLIENT_ID: "coffee.hereabouts.web",
+      APPLE_CLIENT_ID: "market.eightblocks.web",
       APPLE_TEAM_ID: "TEAM123456",
       APPLE_KEY_ID: "KEY1234567",
       APPLE_PRIVATE_KEY: privateKey
@@ -46,7 +46,7 @@ describe.skipIf(!adminUrl)("with Apple", () => {
     const to = new URL((answer.json() as { url: string }).url);
     expect(`${to.origin}${to.pathname}`).toBe(`${APPLE}/auth/authorize`);
     expect(Object.fromEntries(to.searchParams)).toMatchObject({
-      client_id: "coffee.hereabouts.web",
+      client_id: "market.eightblocks.web",
       redirect_uri: `${WEB}${BACK}`,
       response_mode: "form_post",
       state: expect.any(String),

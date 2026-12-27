@@ -1,4 +1,4 @@
-import type { FeePlan, FeePlanReader, FeeRule, PricingData } from "@hereabouts/core";
+import type { FeePlan, FeePlanReader, FeeRule, PricingData } from "@eightblocks/core";
 import { type Scoped, withLook } from "./actor";
 import type { Database } from "./database";
 

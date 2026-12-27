@@ -99,7 +99,7 @@ A similar coffee keeps the payment as it was. If it costs more, we pay the diffe
 
 ### A new bag for one that went wrong
 
-Fourteen of the 23 reports, and every stopped roast, can end with a new bag. It is **an order of its own**: the same payment, the next letter (HB-1042-C), and nothing to pay. So it is on the roast plan, the pack list, the stickers and the labels without a rule of its own, we ask when nobody presses “Ready”, and the customer follows it like any order. The code is `packages/core/src/problems/new-bag.ts`, the columns are `orders.replaces_order_id` and its neighbors.
+Fourteen of the 23 reports, and every stopped roast, can end with a new bag. It is **an order of its own**: the same payment, the next letter (EB-1042-C), and nothing to pay. So it is on the roast plan, the pack list, the stickers and the labels without a rule of its own, we ask when nobody presses “Ready”, and the customer follows it like any order. The code is `packages/core/src/problems/new-bag.ts`, the columns are `orders.replaces_order_id` and its neighbors.
 
 | Question | Rule |
 | --- | --- |
@@ -333,7 +333,7 @@ One bag, one payment, two orders.
 
 - **App:** 3.4 Roasting this week → 3.15 Coffee, full screen → 3.31 Coffee, Pink Bourbon → 4.1 Bag → 4.5 Change size or grind → 4.6 Pick up or ship → 4.7 Check out by card → 4.13 Ship to → 4.10 How to pay → 4.11 Add a card → 4.12 Scan a card → 4.17 Paying → 4.21 Ordered → 4.23 Added to your calendar
 - **Website:** 1.5 Coffee, roasting this week → 1.13 Coffee page → 2.1 Bag → 2.3 Checkout → 2.7 Order confirmed → 5.2 Receipt
-- **Rule:** Each roaster gets its own order (HB-1042-A and B), its own dates, its own refund.
+- **Rule:** Each roaster gets its own order (EB-1042-A and B), its own dates, its own refund.
 
 #### 9. Two dates at one roaster
 
@@ -572,7 +572,7 @@ Version 1.2.
 
 - **App:** 3.30 Share a coffee → 9.17 A coffee sent to a friend → 8.10 Send coffee as a gift → 8.11 Write the note → 8.9 Bring a friend → 1.4 Opened from a friend’s invite
 - **Website:** 12.9 Send as a gift → 5.53 Somebody sent you coffee → 12.12 The person who gets the gift → 12.10 Invite a friend
-- **A friend’s link:** `hereabouts.coffee/hi/dana` (App 1.4). It says what both get and shows three coffees. Whoever opens their own link, or has ordered here before, reads so there, and gets a link of their own. The rules: PRODUCT.md, “Bringing a friend”.
+- **A friend’s link:** `eightblocks.market/hi/dana` (App 1.4). It says what both get and shows three coffees. Whoever opens their own link, or has ordered here before, reads so there, and gets a link of their own. The rules: PRODUCT.md, “Bringing a friend”.
 - **A gift** is one coffee from a roast, in a box, with a card. The giver is the customer: they pay the ordinary price, get the news and the points, can cancel until orders close, and decide when something goes wrong. The friend only drinks it. So nobody asks the giver how it was, it stands neither under “Running low” nor under “What I have tried”, and an address that somebody else typed makes nobody a known customer (`doorOf`): the first own order of the friend is still a first one.
 - **Where it goes:** The giver types the address, or lets the friend say where it goes and how it is ground (5.53, 12.12). The link in the email is signed and says no name. Only the one in the newest letter works. Until orders close the friend can say it anew. The giver reads the city, never the street, and cannot change it any more. If the giver types the address after all, the link ends.
 - **While nobody has said it:** The bag keeps its place in the roast, and the shop sees it on the roast plan, in no amount. Orders for the roast close: it moves to the next roast with room, and we ask once more (`whenGiftWaits`). No such roast, or 14 days after paying (`GIFT_DAYS`): the giver gets all the money and the points back, and it counts against nobody. The giver can write again, also to another email: 3 times a day, 8 letters in all. If the letter comes back, we tell the giver.
@@ -663,7 +663,7 @@ Two minutes, also for whoever stands at the counter.
 
 0% on them, for good.
 
-- **Website:** 8.9 QR code and links → 1.12 Arriving from a roastery’s QR code → 1.14 Add to bag → 15.7 Customers → 9.3 What Hereabouts brings you
+- **Website:** 8.9 QR code and links → 1.12 Arriving from a roastery’s QR code → 1.14 Add to bag → 15.7 Customers → 9.3 What Eight Blocks brings you
 - **Rule:** The code by the register, a link in their newsletter, or a list of emails. Whoever comes through it stays theirs, wherever they order later.
 
 #### 52. The food license runs out
@@ -900,7 +900,7 @@ Two minutes of typing or one file, five of reading.
 
 #### 92. Where the numbers come from, and who sees them
 
-- **Website:** 18.6 Where your numbers come from → 18.9 What to tell you, and when → 15.10 Your goal → 5.72 You let us look → 9.3 What Hereabouts brings you
+- **Website:** 18.6 Where your numbers come from → 18.9 What to tell you, and when → 15.10 Your goal → 5.72 You let us look → 9.3 What Eight Blocks brings you
 - **Rule:** Other roasteries: never. We: only after “Let Mike look”, until that evening, and every page is written down. Everything can be downloaded, also when leaving.
 
 

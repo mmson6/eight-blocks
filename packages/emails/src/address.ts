@@ -1,4 +1,4 @@
-import * as w from "@hereabouts/words";
+import * as w from "@eightblocks/words";
 import { whyYou } from "./gifts";
 import type { OrderInMail } from "./orders";
 import type { Mail } from "./render";

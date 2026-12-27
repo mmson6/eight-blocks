@@ -61,7 +61,9 @@ describe("the books, with the examples of ARCHITECTURE.md", () => {
   });
 
   it("the tax waits on our own account once we file it", () => {
-    expect(lines(orderPaid({ ...dana, taxFiledBy: "hereabouts" }))).toMatchObject({ sales_tax_payable: -33 });
+    expect(lines(orderPaid({ ...dana, taxFiledBy: "eightblocks" }))).toMatchObject({
+      sales_tax_payable: -33,
+    });
   });
 
   describe("an invoice that a business pays here", () => {
@@ -322,7 +324,7 @@ describe("the books, with the examples of ARCHITECTURE.md", () => {
     );
     expect(books.roastery_payable).toBeUndefined();
     // The same when we file the tax.
-    const ours = refundPaid({ ...box, undone, taxFiledBy: "hereabouts" });
+    const ours = refundPaid({ ...box, undone, taxFiledBy: "eightblocks" });
     expect(after(ours, onUsInstead([ours]))).toEqual(after(refundPaid({ ...box, undone: null })));
     // Nothing was taken from it, so nothing comes back.
     expect(onUsInstead([refundPaid({ ...box, undone: null })]).lines).toEqual([]);
@@ -355,7 +357,7 @@ describe("the books, with the examples of ARCHITECTURE.md", () => {
       (coffee, ours, tax, shipping, commission, cardFee, undone, spent) => {
         const o = { coffee, ours, tax, shipping } as Record<"coffee" | "ours" | "tax" | "shipping", Cents>;
         const fees = { commission: c(commission), cardFee: c(cardFee) };
-        for (const taxFiledBy of ["roastery", "hereabouts"] as const) {
+        for (const taxFiledBy of ["roastery", "eightblocks"] as const) {
           const all = [
             orderPaid({ ...o, ...fees, taxFiledBy }),
             refundPaid({

@@ -1,5 +1,5 @@
-import type { LostBoxes } from "@hereabouts/contracts";
-import * as w from "@hereabouts/words";
+import type { LostBoxes } from "@eightblocks/contracts";
+import * as w from "@eightblocks/words";
 
 type Box = LostBoxes["boxes"][number];
 

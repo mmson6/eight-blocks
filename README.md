@@ -1,4 +1,4 @@
-# Hereabouts
+# Eight Blocks
 
 A marketplace for local coffee roasteries, starting in Chicagoland. Customers buy from several roasters in one bag and pick up or have it shipped. Roasters run their day, their page and their numbers here. We run the directory and stand in between when something goes wrong.
 
@@ -14,7 +14,7 @@ Needs Node 26, pnpm 12 and PostgreSQL 16.
 npm i -g pnpm@12.30.1
 pnpm install
 docker compose up -d                                   # or any PostgreSQL 16
-export DATABASE_URL=postgres://hereabouts:hereabouts@localhost:5432/hereabouts
+export DATABASE_URL=postgres://eightblocks:eightblocks@localhost:5432/eightblocks
 pnpm demo                                              # http://localhost:3000
 ```
 
@@ -29,16 +29,16 @@ pnpm db:migrate
 pnpm dev                                               # api :4000, web :3000, worker
 ```
 
-| Command                                     | What it does                                                                                                  |
-| ------------------------------------------- | ------------------------------------------------------------------------------------------------------------- |
-| `pnpm lint`                                 | Style, the walls between modules, dead links, code nobody uses, and sentences with a number of a rule         |
-| `pnpm typecheck`                            | Types in every package                                                                                        |
-| `pnpm test`                                 | Rules, use cases over HTTP, the database. What needs a database is skipped without `DATABASE_URL`             |
-| `pnpm e2e`                                  | Builds the website and goes through every situation in a browser: `--project=computer`, `android` or `iphone` |
-| `pnpm openapi`                              | Writes `apps/api/openapi.json` and `docs/CALLS.md` from `packages/contracts`. CI fails if they are old        |
-| `pnpm --filter @hereabouts/adapters schema` | After a new migration: the table types and `docs/TABLES.md`                                                   |
-| `pnpm --filter @hereabouts/core coverage`   | How much of the rules the tests reach, with a limit                                                           |
-| `pnpm --filter @hereabouts/core faults`     | Plants faults in the code for money and counts how many a test notices                                        |
+| Command                                      | What it does                                                                                                  |
+| -------------------------------------------- | ------------------------------------------------------------------------------------------------------------- |
+| `pnpm lint`                                  | Style, the walls between modules, dead links, code nobody uses, and sentences with a number of a rule         |
+| `pnpm typecheck`                             | Types in every package                                                                                        |
+| `pnpm test`                                  | Rules, use cases over HTTP, the database. What needs a database is skipped without `DATABASE_URL`             |
+| `pnpm e2e`                                   | Builds the website and goes through every situation in a browser: `--project=computer`, `android` or `iphone` |
+| `pnpm openapi`                               | Writes `apps/api/openapi.json` and `docs/CALLS.md` from `packages/contracts`. CI fails if they are old        |
+| `pnpm --filter @eightblocks/adapters schema` | After a new migration: the table types and `docs/TABLES.md`                                                   |
+| `pnpm --filter @eightblocks/core coverage`   | How much of the rules the tests reach, with a limit                                                           |
+| `pnpm --filter @eightblocks/core faults`     | Plants faults in the code for money and counts how many a test notices                                        |
 
 On a real installation ([`docs/DEPLOY.md`](docs/DEPLOY.md)): `pnpm release staging` puts a commit online, `pnpm first-of-us` lets the first of us in, `pnpm places` loads ZIP codes and neighborhoods, `pnpm load` sends visitors who only look, and `pnpm ten-sums` compares two databases.
 

@@ -1,6 +1,6 @@
 "use client";
 
-import { cancelBusinessOrder, type RegularBusiness, setBusinessRegular } from "@hereabouts/contracts";
+import { cancelBusinessOrder, type RegularBusiness, setBusinessRegular } from "@eightblocks/contracts";
 import {
   Button,
   ButtonLink,
@@ -13,8 +13,8 @@ import {
   SmallTitle,
   Stack,
   Text,
-} from "@hereabouts/ui";
-import * as w from "@hereabouts/words";
+} from "@eightblocks/ui";
+import * as w from "@eightblocks/words";
 import { useRouter } from "next/navigation";
 import { useState } from "react";
 import { askApi } from "../browser/api";

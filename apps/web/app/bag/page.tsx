@@ -1,5 +1,5 @@
-import { type Bag, home, lookAtBag } from "@hereabouts/contracts";
-import { ButtonLink, P, Stack, ToolTitle } from "@hereabouts/ui";
+import { type Bag, home, lookAtBag } from "@eightblocks/contracts";
+import { ButtonLink, P, Stack, ToolTitle } from "@eightblocks/ui";
 import type { Metadata } from "next";
 import { cookies } from "next/headers";
 import { BagPage } from "../../src/bag/bag-page";

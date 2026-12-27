@@ -1,4 +1,4 @@
-import { getStatement } from "@hereabouts/contracts";
+import { getStatement } from "@eightblocks/contracts";
 import { BROUGHT_BY, OTHER_LINES } from "../../../../../../src/money/money-words";
 import { ask } from "../../../../../../src/server/api";
 import { csvFile, fileFor, inDollars } from "../../../../../../src/server/csv";

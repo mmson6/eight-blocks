@@ -1,4 +1,4 @@
-import { ButtonLink, P, Row, Stack } from "@hereabouts/ui";
+import { ButtonLink, P, Row, Stack } from "@eightblocks/ui";
 import { paths } from "../paths";
 
 /** A page of the numbers that has nothing to show yet. It says what it needs, and never draws a guess. */

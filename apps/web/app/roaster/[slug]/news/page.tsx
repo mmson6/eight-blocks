@@ -1,4 +1,4 @@
-import { getNews } from "@hereabouts/contracts";
+import { getNews } from "@eightblocks/contracts";
 import type { Metadata } from "next";
 import { NewsToFollowers } from "../../../../src/customers/news";
 import { ShopPage } from "../../../../src/frames/shop";

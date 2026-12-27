@@ -1,5 +1,5 @@
-import { createDatabase, type Database, type DB, openRoastsAhead, type Scoped } from "@hereabouts/adapters";
-import type { Clock } from "@hereabouts/core";
+import { createDatabase, type Database, type DB, openRoastsAhead, type Scoped } from "@eightblocks/adapters";
+import type { Clock } from "@eightblocks/core";
 import type { Insertable } from "kysely";
 import { type RawBuilder, sql } from "kysely";
 import { FAR_AWAY, NEIGHBORHOODS, type SampleListing, type SampleShop } from "./samples";
@@ -155,8 +155,8 @@ export class World {
     await this.db
       .insertInto("our_staff")
       .values([
-        { email: "mike@hereabouts.example", name: "Mike Son", can: "everything", ...added },
-        { email: "jamie@hereabouts.example", name: "Jamie Cole", can: "answer_customers", ...added },
+        { email: "mike@eightblocks.example", name: "Mike Son", can: "everything", ...added },
+        { email: "jamie@eightblocks.example", name: "Jamie Cole", can: "answer_customers", ...added },
       ])
       .onConflict((c) => c.doNothing())
       .execute();

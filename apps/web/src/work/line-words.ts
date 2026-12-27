@@ -1,5 +1,5 @@
-import type { WorkLine } from "@hereabouts/contracts";
-import * as w from "@hereabouts/words";
+import type { WorkLine } from "@eightblocks/contracts";
+import * as w from "@eightblocks/words";
 
 /** Where an order stands, from the side of the shop: a word and how loud it is. */
 export function standOf(

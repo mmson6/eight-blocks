@@ -1,6 +1,6 @@
-import { getStart, getTypedWeek } from "@hereabouts/contracts";
-import { Stack } from "@hereabouts/ui";
-import * as w from "@hereabouts/words";
+import { getStart, getTypedWeek } from "@eightblocks/contracts";
+import { Stack } from "@eightblocks/ui";
+import * as w from "@eightblocks/words";
 import type { Metadata } from "next";
 import { ShopPage } from "../../../../../../src/frames/shop";
 import { StepsBar } from "../../../../../../src/numbers/steps-bar";

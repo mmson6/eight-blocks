@@ -1,6 +1,6 @@
 "use client";
 
-import { announceTerms, type OurFeesPage, takeTermsBack } from "@hereabouts/contracts";
+import { announceTerms, type OurFeesPage, takeTermsBack } from "@eightblocks/contracts";
 import {
   Button,
   Facts,
@@ -13,8 +13,8 @@ import {
   Stack,
   Text,
   TextArea,
-} from "@hereabouts/ui";
-import * as w from "@hereabouts/words";
+} from "@eightblocks/ui";
+import * as w from "@eightblocks/words";
 import { useRouter } from "next/navigation";
 import { type FormEvent, useState } from "react";
 import { askApi } from "../../browser/api";

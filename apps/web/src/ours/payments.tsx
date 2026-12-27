@@ -1,8 +1,8 @@
 "use client";
 
-import { listPayments, PaymentState, type Payments } from "@hereabouts/contracts";
-import { Button, ButtonLink, Field, Inline, Muted, Row, Select, Stack, Table } from "@hereabouts/ui";
-import * as w from "@hereabouts/words";
+import { listPayments, PaymentState, type Payments } from "@eightblocks/contracts";
+import { Button, ButtonLink, Field, Inline, Muted, Row, Select, Stack, Table } from "@eightblocks/ui";
+import * as w from "@eightblocks/words";
 import { useRouter } from "next/navigation";
 import { useState } from "react";
 import { askApi } from "../browser/api";

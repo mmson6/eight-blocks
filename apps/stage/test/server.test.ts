@@ -1,4 +1,4 @@
-import { cancelOrder, type EndpointSpec, openReceipt, pathOf, saveAddress } from "@hereabouts/contracts";
+import { cancelOrder, type EndpointSpec, openReceipt, pathOf, saveAddress } from "@eightblocks/contracts";
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
 import { adminUrl, type StageForTest, startStage } from "./harness";
 

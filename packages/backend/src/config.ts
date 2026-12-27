@@ -23,8 +23,8 @@ export const Env = z.object({
     .string()
     .regex(/^\+1\d{10}$/, "write it as +13125550190")
     .optional(),
-  MAIL_FROM: z.string().default("Hereabouts <hello@hereabouts.coffee>"),
-  MAIL_REPLY_TO: z.string().default("help@hereabouts.coffee"),
+  MAIL_FROM: z.string().default("Eight Blocks <hello@eightblocks.market>"),
+  MAIL_REPLY_TO: z.string().default("help@eightblocks.market"),
   /** Invoices sent to "name of the shop"@this domain wait on the costs page. */
   MAIL_COSTS_DOMAIN: text,
   RESEND_API_KEY: text,
@@ -38,8 +38,8 @@ export const Env = z.object({
   R2_ACCOUNT_ID: text,
   R2_ACCESS_KEY_ID: text,
   R2_SECRET_ACCESS_KEY: text,
-  R2_PUBLIC_BUCKET: z.string().default("hereabouts-public"),
-  R2_PRIVATE_BUCKET: z.string().default("hereabouts-private"),
+  R2_PUBLIC_BUCKET: z.string().default("eightblocks-public"),
+  R2_PRIVATE_BUCKET: z.string().default("eightblocks-private"),
   ALARM_URL: text,
   ANTHROPIC_API_KEY: text,
   ANTHROPIC_MODEL: z.string().default("claude-haiku-5-5"),
@@ -150,7 +150,7 @@ export function loadConfig(source: NodeJS.ProcessEnv = process.env): Config {
     webKey: env.WEB_KEY ?? null,
     clientAddressHeader: env.CLIENT_ADDRESS_HEADER?.toLowerCase() ?? null,
     callLimits: env.CALL_LIMITS === "on",
-    postalAddress: env.POSTAL_ADDRESS ?? "Hereabouts LLC, PO Box 100, Chicago, IL 60647",
+    postalAddress: env.POSTAL_ADDRESS ?? "Eight Blocks LLC, PO Box 100, Chicago, IL 60647",
     supportPhone: env.SUPPORT_PHONE ?? "+13125550190",
     mail: {
       from: env.MAIL_FROM,

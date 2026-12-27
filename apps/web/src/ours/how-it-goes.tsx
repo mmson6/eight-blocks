@@ -1,4 +1,4 @@
-import type { HowItGoes } from "@hereabouts/contracts";
+import type { HowItGoes } from "@eightblocks/contracts";
 import {
   AGAIN_WITHIN_DAYS,
   LARGEST_OVER_DAYS,
@@ -7,7 +7,7 @@ import {
   NEAR_MILES,
   NEW_CUSTOMER_COST,
   type OurShare,
-} from "@hereabouts/core/live";
+} from "@eightblocks/core/live";
 import {
   ButtonLink,
   ChartBox,
@@ -21,8 +21,8 @@ import {
   State,
   Table,
   Title,
-} from "@hereabouts/ui";
-import * as w from "@hereabouts/words";
+} from "@eightblocks/ui";
+import * as w from "@eightblocks/words";
 import type { ReactNode } from "react";
 import { paths } from "../paths";
 

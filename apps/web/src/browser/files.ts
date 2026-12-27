@@ -1,4 +1,4 @@
-import { ApiError } from "@hereabouts/contracts";
+import { ApiError } from "@eightblocks/contracts";
 
 /**
  * A CSV, an Excel file or a PDF to an address of our API. The file itself is the body. The first two go under one name,

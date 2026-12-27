@@ -1,4 +1,4 @@
-import { type FileStore, HelperSilent, PRIVATE } from "@hereabouts/core";
+import { type FileStore, HelperSilent, PRIVATE } from "@eightblocks/core";
 import { AwsClient } from "aws4fetch";
 
 export interface R2Settings {

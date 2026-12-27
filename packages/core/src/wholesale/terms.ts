@@ -8,7 +8,7 @@ import type { PlainDate } from "../shared/plain-date";
  * roaster, paid to the roaster. delivery: one bill of the roaster for each delivery.
  */
 export type Pays = "here" | "month" | "delivery";
-export type BroughtBy = "roastery" | "hereabouts";
+export type BroughtBy = "roastery" | "eightblocks";
 
 export interface WholesaleRates {
   readonly firstBps: number;

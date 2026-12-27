@@ -1,5 +1,5 @@
-import { getCost, getReceipt, getRegularCosts } from "@hereabouts/contracts";
-import { Split } from "@hereabouts/ui";
+import { getCost, getReceipt, getRegularCosts } from "@eightblocks/contracts";
+import { Split } from "@eightblocks/ui";
 import type { Metadata } from "next";
 import { ShopPage } from "../../../../../src/frames/shop";
 import { CostForm } from "../../../../../src/numbers/cost-form";

@@ -1,6 +1,6 @@
 "use client";
 
-import { type PageOfShop, pathOf, savePageOfShop, sendShopPicture } from "@hereabouts/contracts";
+import { type PageOfShop, pathOf, savePageOfShop, sendShopPicture } from "@eightblocks/contracts";
 import {
   Button,
   ButtonLink,
@@ -17,8 +17,8 @@ import {
   Stack,
   Text,
   TextArea,
-} from "@hereabouts/ui";
-import * as w from "@hereabouts/words";
+} from "@eightblocks/ui";
+import * as w from "@eightblocks/words";
 import { useRouter } from "next/navigation";
 import { useState } from "react";
 import { askApi } from "../browser/api";
@@ -143,7 +143,7 @@ export function PageForm({
           {p.path ? (
             <Lined>
               <Stack gap={8}>
-                <SmallTitle as="h2">Your address on Hereabouts</SmallTitle>
+                <SmallTitle as="h2">Your address on Eight Blocks</SmallTitle>
                 <Muted as="p" size={14} className="t--break">
                   {site.replace(/^https?:\/\//, "")}
                   {p.path}

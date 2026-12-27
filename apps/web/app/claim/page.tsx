@@ -1,4 +1,4 @@
-import { findRoastery } from "@hereabouts/contracts";
+import { findRoastery } from "@eightblocks/contracts";
 import type { Metadata } from "next";
 import { FindRoastery } from "../../src/claim/find";
 import { SitePage } from "../../src/frames/site";

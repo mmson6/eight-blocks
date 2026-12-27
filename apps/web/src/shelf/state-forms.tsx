@@ -6,9 +6,9 @@ import {
   type CoffeeSheet,
   deleteCoffee,
   setCoffeeState,
-} from "@hereabouts/contracts";
-import { Button, ButtonLink, Choices, Muted, Note, Row, Sheet, Stack } from "@hereabouts/ui";
-import * as w from "@hereabouts/words";
+} from "@eightblocks/contracts";
+import { Button, ButtonLink, Choices, Muted, Note, Row, Sheet, Stack } from "@eightblocks/ui";
+import * as w from "@eightblocks/words";
 import { useRouter } from "next/navigation";
 import { useState } from "react";
 import { askApi } from "../browser/api";

@@ -1,8 +1,8 @@
 "use client";
 
-import type { ListingsShown, OurListingList } from "@hereabouts/contracts";
-import { ButtonLink, Field, Line, Lines, Muted, Row, Stack, State, Table } from "@hereabouts/ui";
-import * as w from "@hereabouts/words";
+import type { ListingsShown, OurListingList } from "@eightblocks/contracts";
+import { ButtonLink, Field, Line, Lines, Muted, Row, Stack, State, Table } from "@eightblocks/ui";
+import * as w from "@eightblocks/words";
 import { useTyped } from "../../browser/use-typed";
 import { paths } from "../../paths";
 import { listingPath } from "./path";

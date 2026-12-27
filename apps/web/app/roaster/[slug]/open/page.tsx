@@ -1,6 +1,6 @@
-import { type AnswerOf, getSetup } from "@hereabouts/contracts";
-import { ButtonLink, cx, Icon, Inline, Note, State } from "@hereabouts/ui";
-import * as w from "@hereabouts/words";
+import { type AnswerOf, getSetup } from "@eightblocks/contracts";
+import { ButtonLink, cx, Icon, Inline, Note, State } from "@eightblocks/ui";
+import * as w from "@eightblocks/words";
 import type { Metadata } from "next";
 import Link from "next/link";
 import { redirect } from "next/navigation";

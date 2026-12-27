@@ -136,7 +136,7 @@ test("somebody new gets in, and somebody else goes", async ({ page, given, stand
   await sheet.getByLabel("Name").fill("Lena Ode");
   await sheet.getByRole("button", { name: "Add" }).click();
   await expect(sheet.getByText("An email like name@example.com.")).toBeVisible();
-  await sheet.getByLabel("Email").fill("lena@hereabouts.example");
+  await sheet.getByLabel("Email").fill("lena@eightblocks.example");
   await sheet.getByRole("button", { name: "Add" }).click();
   await expect(page.getByText(/^Lena Ode is on the list\. Tell them to sign in/)).toBeVisible();
   await expect(page.getByText("Not yet").locator(visible)).toBeVisible();

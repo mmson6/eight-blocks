@@ -1,5 +1,5 @@
-import { getSwitches } from "@hereabouts/contracts";
-import { Panel, SmallTitle, Split, Stack, Text } from "@hereabouts/ui";
+import { getSwitches } from "@eightblocks/contracts";
+import { Panel, SmallTitle, Split, Stack, Text } from "@eightblocks/ui";
 import type { Metadata } from "next";
 import { OursPage } from "../../../src/frames/ours";
 import { SwitchList } from "../../../src/ours/house/switches";

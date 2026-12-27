@@ -304,7 +304,7 @@ export function findSteps(book: Book, f: StepFacts): FoundStep[] {
   const recent = book.completeWeeks(13);
   if (recent.length >= 8) {
     const since = recent[0]?.from ?? today;
-    const share = (id: string, place: "website" | "hereabouts") => {
+    const share = (id: string, place: "website" | "eightblocks") => {
       const rows = book.facts.sold.filter((r) => r.coffeeId === id && r.place === place && r.on >= since);
       const all = rows.reduce((n, r) => n + r.bags, 0);
       return {
@@ -325,9 +325,9 @@ export function findSteps(book: Book, f: StepFacts): FoundStep[] {
         });
       } else if (big) {
         const web = share(id, "website");
-        const here = share(id, "hereabouts");
+        const here = share(id, "eightblocks");
         if (web.all < 16 || here.all < 8 || web.big < 0.125 || here.big >= 0.05) continue;
-        const left = book.bagAt(id, { place: "hereabouts", grams: big.grams });
+        const left = book.bagAt(id, { place: "eightblocks", grams: big.grams });
         const month = (here.all / recent.length) * 4.35 * web.big;
         steps.push({
           kind: "two_pound",

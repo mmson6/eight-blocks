@@ -1,5 +1,5 @@
-import { ButtonLink, P, Row, Stack } from "@hereabouts/ui";
-import * as w from "@hereabouts/words";
+import { ButtonLink, P, Row, Stack } from "@eightblocks/ui";
+import * as w from "@eightblocks/words";
 import type { Metadata } from "next";
 import { redirect } from "next/navigation";
 import { ShopPage } from "../../../../../../src/frames/shop";

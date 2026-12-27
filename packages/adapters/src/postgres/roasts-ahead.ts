@@ -1,11 +1,11 @@
-import { addDays, localTime, type RoastRhythm, roastDays, WEEKS_AHEAD } from "@hereabouts/core";
+import { addDays, localTime, type RoastRhythm, roastDays, WEEKS_AHEAD } from "@eightblocks/core";
 import type { Scoped } from "./actor";
 import { loadShops, minutesOf } from "./menu";
 
 /**
  * Turns "every Tuesday" into real Tuesdays for the next weeks (table `roast`). Asked after every change of a
  * roast day, of the hours or of the days off, and every night. A roast that is there already keeps its times,
- * because customers have read them (docs/OWNERS.md, part 5). Runs as `hb_system`.
+ * because customers have read them (docs/OWNERS.md, part 5). Runs as `eb_system`.
  */
 export async function openRoastsAhead(trx: Scoped, now: Date, roasteryId: string): Promise<number> {
   const shop = (await loadShops(trx, now, [roasteryId])).get(roasteryId);

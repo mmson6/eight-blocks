@@ -2,7 +2,7 @@
 
 Draft of December 1, 2026, for a lawyer to read. Nobody signs it before that. Words in [brackets] are still missing.
 
-This is an agreement between [name of the company], [address] (“Hereabouts”, “we”), and the roastery that signs it (“you”). It is written in plain words on purpose. What the page of the agreement says about your own fees on the day you sign is part of it, and we keep a copy with your signature.
+This is an agreement between [name of the company], [address] (“Eight Blocks”, “we”), and the roastery that signs it (“you”). It is written in plain words on purpose. What the page of the agreement says about your own fees on the day you sign is part of it, and we keep a copy with your signature.
 
 ## 1. What each of us does
 
@@ -97,7 +97,7 @@ You keep us free of claims about your coffee, its label and your pictures. We ke
 
 ## 15. The rest
 
-- You can use Hereabouts beside any other place where you sell. We ask for no exclusivity.
+- You can use Eight Blocks beside any other place where you sell. We ask for no exclusivity.
 - If you sell the roastery, the new owner signs this agreement again. What you earned until that day is paid to you.
 - We write to the email address of the owner. A letter counts from the day after we sent it.
 - The law of [the State of Illinois] applies. Before anybody goes to court, we talk for 30 days. [Courts or arbitration: for the lawyer.]

@@ -2,16 +2,16 @@
 -- Who is signed in. These tables belong to the sign-in library (Better Auth, packages/adapters/src/auth).
 -- Everything else in the database only knows the text of a user id.
 --
--- They have a role of their own, hb_auth. The API's login holds it all the time, because the library
--- opens its own transactions. Customers, shops and our own trusted code (hb_app, hb_system) can never read
+-- They have a role of their own, eb_auth. The API's login holds it all the time, because the library
+-- opens its own transactions. Customers, shops and our own trusted code (eb_app, eb_system) can never read
 -- a session, a code or a token: a fault in one of our queries cannot sign anybody in.
 
 do $$
 begin
-  create role hb_auth nologin;
+  create role eb_auth nologin;
 exception when duplicate_object or unique_violation then null;
 end $$;
-grant usage on schema public to hb_auth;
+grant usage on schema public to eb_auth;
 
 create table auth_user (
   id              text primary key,
@@ -92,25 +92,25 @@ begin
   foreach t in array array['auth_user','auth_session','auth_account','auth_verification','auth_passkey','auth_rate_limit']
   loop
     execute format('alter table %I enable row level security', t);
-    execute format('grant select, insert, update, delete on %I to hb_auth', t);
-    execute format('create policy auth_all on %I for all to hb_auth using (true) with check (true)', t);
+    execute format('grant select, insert, update, delete on %I to eb_auth', t);
+    execute format('create policy auth_all on %I for all to eb_auth using (true) with check (true)', t);
   end loop;
 end $$;
 
 -- Our own code writes emails and answers customers, so it may read who somebody is, and nothing that opens
 -- a door. It may end a person's sessions (sign out everywhere, a stopped account) and delete the person.
-grant select (id, name, email, email_verified, created_at), delete on auth_user to hb_system;
-grant update (name, email, email_verified, updated_at) on auth_user to hb_system;
-create policy system_read on auth_user for select to hb_system using (true);
-create policy system_update on auth_user for update to hb_system using (true) with check (true);
-create policy system_delete on auth_user for delete to hb_system using (true);
-grant select (id, user_id, user_agent, created_at, expires_at), delete on auth_session to hb_system;
-create policy system_read on auth_session for select to hb_system using (true);
-create policy system_delete on auth_session for delete to hb_system using (true);
+grant select (id, name, email, email_verified, created_at), delete on auth_user to eb_system;
+grant update (name, email, email_verified, updated_at) on auth_user to eb_system;
+create policy system_read on auth_user for select to eb_system using (true);
+create policy system_update on auth_user for update to eb_system using (true) with check (true);
+create policy system_delete on auth_user for delete to eb_system using (true);
+grant select (id, user_id, user_agent, created_at, expires_at), delete on auth_session to eb_system;
+create policy system_read on auth_session for select to eb_system using (true);
+create policy system_delete on auth_session for delete to eb_system using (true);
 
 -- A person sees themselves, and the people they work with.
-grant select (id, name, email) on auth_user to hb_app;
-create policy own_or_team_read on auth_user for select to hb_app
+grant select (id, name, email) on auth_user to eb_app;
+create policy own_or_team_read on auth_user for select to eb_app
   using (id = (select app_user_id())
          or id in (select m.user_id from roastery_member m
                    where m.roastery_id = any ((select app_roastery_ids('staff'))::uuid[])));
@@ -122,8 +122,8 @@ create table stripe_customer (
   created_at          timestamptz not null default now()
 );
 alter table stripe_customer enable row level security;
-grant select, insert, update, delete on stripe_customer to hb_system;
-create policy system_all on stripe_customer for all to hb_system using (true) with check (true);
+grant select, insert, update, delete on stripe_customer to eb_system;
+create policy system_all on stripe_customer for all to eb_system using (true) with check (true);
 
 -- Timed work (docs/JOBS_AND_MESSAGES.md, part 2). One row for each job: when it is due next, and who has it
 -- now. A job may run late or twice without harm, so a worker that dies only costs a few minutes.
@@ -136,5 +136,5 @@ create table job (
   failures      integer not null default 0
 );
 alter table job enable row level security;
-grant select, insert, update, delete on job to hb_system;
-create policy system_all on job for all to hb_system using (true) with check (true);
+grant select, insert, update, delete on job to eb_system;
+create policy system_all on job for all to eb_system using (true) with check (true);

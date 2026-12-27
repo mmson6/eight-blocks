@@ -1,5 +1,5 @@
-import { HANDLING, STEPS, TREATMENT } from "@hereabouts/core";
-import { createTempDatabase, ensureApiLogin, MIGRATIONS_DIR, type TempDatabase } from "@hereabouts/testing";
+import { HANDLING, STEPS, TREATMENT } from "@eightblocks/core";
+import { createTempDatabase, ensureApiLogin, MIGRATIONS_DIR, type TempDatabase } from "@eightblocks/testing";
 import { type RawBuilder, sql } from "kysely";
 import pg from "pg";
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
@@ -114,7 +114,7 @@ describe.skipIf(!adminUrl)("numbers and problems", () => {
       id.order = await one(
         `insert into orders (checkout_id, roastery_id, number, fulfillment, pickup_name, subtotal_cents, tax_cents, tax_rate_bps, total_cents,
                              acquisition, order_seq, fee_bps, fee_cents, fee_snapshot, status, placed_at, fulfilled_at)
-         values ($1,$2,'HB-1','pickup','Ana V.',1800,27,150,1827,'platform','repeat',1000,180,'{}','fulfilled','2027-03-31 21:00-05','2027-04-08 10:00-05')
+         values ($1,$2,'EB-1','pickup','Ana V.',1800,27,150,1827,'platform','repeat',1000,180,'{}','fulfilled','2027-03-31 21:00-05','2027-04-08 10:00-05')
          returning id`,
         [id.checkout, id.x],
       );
@@ -265,7 +265,7 @@ describe.skipIf(!adminUrl)("numbers and problems", () => {
         system,
         sql<{ t: string }>`select c.relname as t from pg_class c
             where c.relnamespace = 'public'::regnamespace and c.relkind = 'r' and c.relname <> 'schema_migration'
-              and not has_table_privilege('hb_system', c.oid, 'select')`,
+              and not has_table_privilege('eb_system', c.oid, 'select')`,
       );
       // The tables of the sign-in library are closed too: only its own connection reads codes and sessions.
       const signIn = closed.map((r) => r.t).filter((t) => t.startsWith("auth_"));
@@ -359,7 +359,7 @@ describe.skipIf(!adminUrl)("numbers and problems", () => {
 
     it("an accountant gets the amounts of our orders without the people", async () => {
       const list = sql`select number, subtotal_cents, fee_cents from app_order_amounts(${id.x}, '2027-04-05', '2027-04-11')`;
-      expect(await rows(user(KIM), list)).toEqual([{ number: "HB-1", subtotal_cents: 1800, fee_cents: 180 }]);
+      expect(await rows(user(KIM), list)).toEqual([{ number: "EB-1", subtotal_cents: 1800, fee_cents: 180 }]);
       expect(await rows(user(OLA), list)).toHaveLength(1);
       expect(await rows(user(SAM), list)).toHaveLength(0);
       expect(await rows(user(YUN), list)).toHaveLength(0);
@@ -463,7 +463,7 @@ describe.skipIf(!adminUrl)("numbers and problems", () => {
           }>`insert into orders (checkout_id, roastery_id, part, number, fulfillment, subtotal_cents, total_cents,
                                 acquisition, order_seq, fee_bps, fee_cents, fee_snapshot, status, placed_at, fulfilled_at,
                                 replaces_order_id, replaces_report_id, new_bag_on)
-                              values (${id.checkout}, ${id.x}, 2, 'HB-1-B', 'pickup', 0, 0, 'platform', 'repeat', 0, 0, '{}',
+                              values (${id.checkout}, ${id.x}, 2, 'EB-1-B', 'pickup', 0, 0, 'platform', 'repeat', 0, 0, '{}',
                                 'fulfilled', '2027-04-12 09:00-05', '2027-04-16 10:00-05', ${id.order}, ${report?.id}, ${on})
                               returning id`,
         );
@@ -489,7 +489,7 @@ describe.skipIf(!adminUrl)("numbers and problems", () => {
               from app_order_amounts(${id.x}, '2027-04-12', '2027-04-18', ${by}) a
               join app_order_bags(${id.x}, '2027-04-12', '2027-04-18', ${by}) b on b.order_id = a.order_id`,
         );
-      const line = { number: "HB-1-B", new_bag: true };
+      const line = { number: "EB-1-B", new_bag: true };
       // The mail lost the first one: we buy the second at the shop's price.
       let undo = await newBag("platform", 1800);
       expect(await week("handed_over")).toEqual([

@@ -1,8 +1,8 @@
 # Numbers: what the roastery runs its business with
 
-Written 2026-12-23. Every formula lives in `packages/core/src/business` and is tested. The designs run the same code (bundled), so a number on a page is a number the product would show. Tables: migration `0008_numbers_and_problems.sql`. Page numbers are those of “Hereabouts for roasteries”.
+Written 2026-12-23. Every formula lives in `packages/core/src/business` and is tested. The designs run the same code (bundled), so a number on a page is a number the product would show. Tables: migration `0008_numbers_and_problems.sql`. Page numbers are those of “Eight Blocks for roasteries”.
 
-**Why it exists.** An online store tells an owner what was sold on that store. This tells them what the whole business kept, from the counter, their own website, wholesale and Hereabouts together, what to do about it this week, and what comes next. It also works for a roastery that sells nothing here **(proposed)**.
+**Why it exists.** An online store tells an owner what was sold on that store. This tells them what the whole business kept, from the counter, their own website, wholesale and Eight Blocks together, what to do about it this week, and what comes next. It also works for a roastery that sells nothing here **(proposed)**.
 
 ## 1. The words
 
@@ -10,7 +10,7 @@ The screen never uses the accountant's word alone. The same thing, both ways:
 
 | On the screen | Accountant | How it is worked out |
 | --- | --- | --- |
-| Sales | Net sales | Counter + website + wholesale + Hereabouts, without sales tax, tips and shipping, less refunds |
+| Sales | Net sales | Counter + website + wholesale + Eight Blocks, without sales tax, tips and shipping, less refunds |
 | Beans | Cost of green used | Green pounds that went into what was sold × what those pounds cost, delivered |
 | Left per bag | Contribution margin | Price − beans − bag and label − card fee − commission − postage the shop paid |
 | The shop | Fixed costs, overhead | Regular costs of a year ÷ 365 × the days, plus the days' part of things that last for years |
@@ -23,7 +23,7 @@ The screen never uses the accountant's word alone. The same thing, both ways:
 
 | Place | Counts | On the day |
 | --- | --- | --- |
-| Hereabouts | The list price. Our $3.00 and points are our cost, not theirs | The coffee is handed over or given to the mail (`app_order_amounts(…, by_day => 'handed_over')`). The sales tax sheet counts the day it was paid |
+| Eight Blocks | The list price. Our $3.00 and points are our cost, not theirs | The coffee is handed over or given to the mail (`app_order_amounts(…, by_day => 'handed_over')`). The sales tax sheet counts the day it was paid |
 | A new bag for one that went wrong | Its beans, bag and label count, like for any bag. If we pay for it, it is a sale at the full price. If it was the shop's mistake, it is no sale, and our commission on the first bag comes back. The columns say `new_bag`, so it is not counted as an order or as demand | It is handed over or given to the mail. Never on the state's form |
 | Counter | What the register calls net sales: no tax, no tips | It is rung up |
 | Their website | Coffee, without shipping and tax | It is ordered |
@@ -62,7 +62,7 @@ Money that leaves the bank is not always a cost of that week. Each kind of cost 
 - **What keeps people** (15.7). How many came back within eight weeks among those who did one thing first, such as buying two coffees. Shown only from 30 people on, and as “so try this”, never as a cause.
 - **Busy hours** (15.3). Bags in each open hour, average of 8 weeks, only from a register's file with times. “Two people” stands under it when five bags or more go in two hours in a row.
 - **Seasons** (16.13, version 1.2, needs a year). December against the average month, and dates worked back from it: boxes six weeks before December plus the weeks the printer took last time; green for eight weeks, twelve days ahead or whatever the importer needs; the gift set on November 1; one more roast day in the first week that needs more than ten batches a day; the last roast that `arrival` still brings before December 24; and a week off where last year left less than half of a usual week.
-- **What Hereabouts brings** (9.3). What was sold here, what we took, and what it left. New people × what an average customer of this shop spent in twelve months (15.7) is what they may bring in a year, shown from five new people on and always with “if they buy as often as your other customers”.
+- **What Eight Blocks brings** (9.3). What was sold here, what we took, and what it left. New people × what an average customer of this shop spent in twelve months (15.7) is what they may bring in a year, shown from five new people on and always with “if they buy as often as your other customers”.
 - **Put aside** (`putAside`). A part of what was kept, set by the owner or the accountant. Never less than zero.
 - **Sales tax.** See section 6.
 
@@ -95,7 +95,7 @@ Shown dollars always add up: `dollarsThatAddUp` rounds a list so that its parts 
 
 | Source | At launch | Later |
 | --- | --- | --- |
-| Hereabouts | Our own orders, live | |
+| Eight Blocks | Our own orders, live | |
 | Their website | A file (Shopify, Squarespace, Wix, WooCommerce) or one typed number | 1.2, built: Shopify orders by themselves, with a key that the shop makes in its own store (`decisions/0026`) |
 | Counter | The register's file, or one typed number a week | 1.2, built: Square |
 | Wholesale | One typed number a week | 1.2, built: what cafés order here counts by itself (`WHOLESALE.md`), and only the rest is typed |
@@ -204,8 +204,8 @@ Each has one button that does it, and a quiet answer beside it. A tip has “Not
 
 The last line is kept by the database, not by good will:
 
-- `hb_system`, the role of our own code and admin pages, has no right on any of these tables. A test compares the list.
-- `hb_numbers`, the role of the nightly job, reads amounts and dates and no name, address or email. It writes only the review, its three things, a weighed loss, forwarded receipts that wait for a yes, and a message that names the roastery and the week.
+- `eb_system`, the role of our own code and admin pages, has no right on any of these tables. A test compares the list.
+- `eb_numbers`, the role of the nightly job, reads amounts and dates and no name, address or email. It writes only the review, its three things, a weighed loss, forwarded receipts that wait for a yes, and a message that names the roastery and the week.
 - One of us can look only through the actor `support`, and only while a row in `support_access` is running. Only an owner can make that row. It ends by itself that evening, and the owner can end it at once. The database refuses more than a day.
 - The text of a review email is never stored. The outbox carries only the roastery and the week, and the database refuses anything else there (`only_ids_and_dates`).
 - “Send to Joel” (15.1) and “Send to your accountant” (15.2) offer only people on the team who may see these pages anyway. The mail says that a review is there, with a link and no amount.
@@ -273,7 +273,7 @@ Also checked on 2026-12-23: Form ST-1 is due on the 20th; monthly above $200 a m
 | 17.7 income tax | Put $252 aside this week | Nothing to put aside this week, or: $252 is put aside for this week |
 
 - A week that cost money looks like every other week (15.12): the same list, the last bar on the other side of the line, how many bags would have paid for it, and nothing put aside for tax. What happened once (a repair, a moved roast) is named, and the average of eight weeks stands beside it.
-- Each place keeps its color everywhere: Hereabouts `#2F6FB5`, website `#C96A3A`, counter `#2E9E8A`, wholesale `#B98A12`. What stays with the owner is blue, what goes out is warm gray. Text is always dark.
+- Each place keeps its color everywhere: Eight Blocks `#2F6FB5`, website `#C96A3A`, counter `#2E9E8A`, wholesale `#B98A12`. What stays with the owner is blue, what goes out is warm gray. Text is always dark.
 - Every chart has a table behind it, a tip on each mark, and works at 390 px.
 - No gauges, no score, no praise, no red for a bad week. Never two scales in one chart.
 - A small number is called small: “6 of 8, too few to say”.
@@ -282,7 +282,7 @@ Also checked on 2026-12-23: Form ST-1 is due on the 20th; monthly above $200 a m
 
 | Version | What |
 | --- | --- |
-| 1.0 | Set-up, left per bag, the Monday review, month, sales, costs with photos, drinks as one line, sales tax sheet, Hereabouts numbers, problems and their pattern, accountant's access |
+| 1.0 | Set-up, left per bag, the Monday review, month, sales, costs with photos, drinks as one line, sales tax sheet, Eight Blocks numbers, problems and their pattern, accountant's access |
 | 1.1 | Green stock, counts, batches, how much to roast, what if, cash plan, income tax, customers who come back |
 | 1.2 | Shopify, Square and bank by themselves, seasons (needs a year), wholesale invoices. All of it is built. Shopify works from the first day. For Square we need an account there, and for the bank a yes of Stripe, before the button “Connect” appears |
 

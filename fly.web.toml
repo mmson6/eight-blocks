@@ -1,5 +1,5 @@
 # The website (docs/DEPLOY.md). NOT YET RUN on Fly.io.
-app = "hereabouts"
+app = "eightblocks"
 primary_region = "iad"
 kill_signal = "SIGTERM"
 kill_timeout = 30

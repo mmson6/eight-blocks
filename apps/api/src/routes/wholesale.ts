@@ -1,5 +1,5 @@
-import type { App } from "@hereabouts/backend";
-import * as c from "@hereabouts/contracts";
+import type { App } from "@eightblocks/backend";
+import * as c from "@eightblocks/contracts";
 import {
   type BillWhole,
   type Company,
@@ -19,7 +19,7 @@ import {
   type WholesaleRegular,
   weekday,
   wholesaleRate,
-} from "@hereabouts/core";
+} from "@eightblocks/core";
 import type { z } from "zod";
 import type { Open } from "../open";
 import { iso, isoOrNull } from "../views";

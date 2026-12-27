@@ -63,7 +63,7 @@ export const terms = (p: Promises): readonly PolicyPart[] => [
   {
     title: "Who sells the coffee",
     text: [
-      "Each roastery sells its own coffee. Hereabouts takes the order and the payment, and passes both on. Your receipt names the roastery.",
+      "Each roastery sells its own coffee. Eight Blocks takes the order and the payment, and passes both on. Your receipt names the roastery.",
     ],
   },
   {

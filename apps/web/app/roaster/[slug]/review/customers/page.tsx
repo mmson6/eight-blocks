@@ -1,4 +1,4 @@
-import { getRegulars } from "@hereabouts/contracts";
+import { getRegulars } from "@eightblocks/contracts";
 import {
   ButtonLink,
   ChartBox,
@@ -13,8 +13,8 @@ import {
   Table,
   TimeLines,
   Title,
-} from "@hereabouts/ui";
-import * as w from "@hereabouts/words";
+} from "@eightblocks/ui";
+import * as w from "@eightblocks/words";
 import type { Metadata } from "next";
 import { ShopPage } from "../../../../../src/frames/shop";
 import { CustomerAsks } from "../../../../../src/numbers/customer-asks";
@@ -28,7 +28,7 @@ export const metadata: Metadata = { title: "Customers" };
 const BY = {
   card: { name: "Scanned the card at your counter", short: "Scanned the card", color: placeColor.counter },
   website: { name: "Found your website", short: "Found your website", color: placeColor.website },
-  hereabouts: { name: "Found you on Hereabouts", short: "Hereabouts", color: placeColor.hereabouts },
+  eightblocks: { name: "Found you on Eight Blocks", short: "Eight Blocks", color: placeColor.eightblocks },
 } as const;
 const KEEPS: Readonly<Record<string, string>> = {
   two_coffees: "Bought two different coffees in the first month",
@@ -50,7 +50,7 @@ export default async function Page({ params }: { readonly params: Promise<{ slug
       <ShopPage work={work} on="Review" tab="review/customers" title="Who comes back">
         <Nothing
           shop={slug}
-          text="People show here once we know their orders: from Hereabouts by themselves, and from your own store when you upload its file with the email addresses in it."
+          text="People show here once we know their orders: from Eight Blocks by themselves, and from your own store when you upload its file with the email addresses in it."
           to="review/files/new"
           button="Upload a file"
           second={{ to: "links", button: "Print the counter card" }}
@@ -68,7 +68,7 @@ export default async function Page({ params }: { readonly params: Promise<{ slug
       on="Review"
       tab="review/customers"
       title={c.title}
-      sub="People you know by name, from your card, your website, and Hereabouts"
+      sub="People you know by name, from your card, your website, and Eight Blocks"
       actions={
         manages ? (
           <a className="btn btn--second btn--small" href={paths.shop(slug, "review/customers/csv")}>
@@ -131,7 +131,10 @@ export default async function Page({ params }: { readonly params: Promise<{ slug
                 ["Bought in the last 12 months", c.inYear.toLocaleString("en-US")],
                 ["Bought in the last 8 weeks", c.inEightWeeks.toLocaleString("en-US")],
                 ["New in the last 8 weeks", c.newInEightWeeks.toLocaleString("en-US")],
-                c.newFromHereabouts > 0 && ["Of these, brought by Hereabouts", String(c.newFromHereabouts)],
+                c.newFromEightBlocks > 0 && [
+                  "Of these, brought by Eight Blocks",
+                  String(c.newFromEightBlocks),
+                ],
                 c.spentInYear !== null && [
                   "An average customer spent",
                   `${w.whole(c.spentInYear)} in 12 months`,
@@ -251,7 +254,7 @@ export default async function Page({ params }: { readonly params: Promise<{ slug
         ) : null}
         {c.hasFile ? null : (
           <Muted>
-            This is only what was sold on Hereabouts. With the file of your own store you see everybody who
+            This is only what was sold on Eight Blocks. With the file of your own store you see everybody who
             buys there, too.
           </Muted>
         )}

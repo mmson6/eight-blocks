@@ -1,4 +1,4 @@
-import { getOurShop } from "@hereabouts/contracts";
+import { getOurShop } from "@eightblocks/contracts";
 import type { Metadata } from "next";
 import { redirect } from "next/navigation";
 import { OursPage } from "../../../../src/frames/ours";

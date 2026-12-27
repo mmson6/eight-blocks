@@ -1,4 +1,4 @@
-import type { App } from "@hereabouts/backend";
+import type { App } from "@eightblocks/backend";
 import {
   addOurListing,
   addOurPhoto,
@@ -20,8 +20,8 @@ import {
   removeOurListing,
   removeOurPhoto,
   saveOurListing,
-} from "@hereabouts/contracts";
-import { cents, factsTyped, type PlainDate } from "@hereabouts/core";
+} from "@eightblocks/contracts";
+import { cents, factsTyped, type PlainDate } from "@eightblocks/core";
 import type { Open } from "../open";
 import { iso, isoOrNull } from "../views";
 import { oneOfUs } from "./ours-day";

@@ -1,4 +1,4 @@
-import { loadMenu, loadShops, loadTypedIn, makeTx, shopPeople } from "@hereabouts/adapters";
+import { loadMenu, loadShops, loadTypedIn, makeTx, shopPeople } from "@eightblocks/adapters";
 import {
   addDays,
   atLocal,
@@ -19,9 +19,9 @@ import {
   type SetupRecord,
   stateOfPrepared,
   weekPaidIn,
-} from "@hereabouts/core";
-import * as mails from "@hereabouts/emails";
-import * as w from "@hereabouts/words";
+} from "@eightblocks/core";
+import * as mails from "@eightblocks/emails";
+import * as w from "@eightblocks/words";
 import { sql } from "kysely";
 import type { MailContext, Outgoing, WriteMail } from "./mail-room";
 

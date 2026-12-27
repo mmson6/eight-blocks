@@ -1,6 +1,6 @@
-import { getHow } from "@hereabouts/contracts";
-import { Facts, Halves, Inline, Muted, P, Stack, State, Table, TextLink, Title } from "@hereabouts/ui";
-import * as w from "@hereabouts/words";
+import { getHow } from "@eightblocks/contracts";
+import { Facts, Halves, Inline, Muted, P, Stack, State, Table, TextLink, Title } from "@eightblocks/ui";
+import * as w from "@eightblocks/words";
 import type { Metadata } from "next";
 import type { ReactNode } from "react";
 import { ShopPage } from "../../../../../src/frames/shop";
@@ -50,7 +50,7 @@ export default async function Page({
   });
   const upTo = (day: string | null) => (day ? <State>{w.monthDay(day)}</State> : null);
   const SOURCE = {
-    hereabouts: (n: number) => `Counted by us, order by order: ${w.count(n, "order")}`,
+    eightblocks: (n: number) => `Counted by us, order by order: ${w.count(n, "order")}`,
     website: (n: number, how: string) =>
       how === "file" ? `File from your store, ${w.count(n, "order")}` : "One number that you typed",
     counter: (n: number, how: string) =>
@@ -80,10 +80,10 @@ export default async function Page({
             ...h.places.map((p, i) =>
               line(
                 p.place,
-                `${i === 0 ? "" : "+ "}${p.place === "hereabouts" ? "Sales on Hereabouts" : w.placeName(p.place)}`,
+                `${i === 0 ? "" : "+ "}${p.place === "eightblocks" ? "Sales on Eight Blocks" : w.placeName(p.place)}`,
                 p.cents,
                 p.how === "missing" ? "Nobody has told us yet" : SOURCE[p.place](p.orders, p.how),
-                p.place === "hereabouts" ? <State tone="good">Live</State> : upTo(p.upTo),
+                p.place === "eightblocks" ? <State tone="good">Live</State> : upTo(p.upTo),
               ),
             ),
             ...(h.drinks > 0
@@ -117,7 +117,7 @@ export default async function Page({
               "fees",
               "− Card fees and commission",
               h.fees,
-              `Exact on Hereabouts. ${rate(h.rates.counter)} at your counter, ${rate(h.rates.website)} on your website`,
+              `Exact on Eight Blocks. ${rate(h.rates.counter)} at your counter, ${rate(h.rates.website)} on your website`,
               to("review/sources", "Change the rates"),
             ),
             line(

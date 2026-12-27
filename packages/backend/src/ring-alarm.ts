@@ -1,7 +1,7 @@
-import type { Database, Scoped } from "@hereabouts/adapters";
-import { withLook } from "@hereabouts/adapters";
-import { type Alarm, atLocal, type Clock, localTime } from "@hereabouts/core";
-import * as w from "@hereabouts/words";
+import type { Database, Scoped } from "@eightblocks/adapters";
+import { withLook } from "@eightblocks/adapters";
+import { type Alarm, atLocal, type Clock, localTime } from "@eightblocks/core";
+import * as w from "@eightblocks/words";
 import type { Config } from "./config";
 
 /** `now`: the phone rings, day and night. `daytime`: it rings, but not at night. `quiet`: a message. */
@@ -106,7 +106,7 @@ async function dispute(trx: Scoped, id: string | undefined) {
     .select(["d.amount_cents", "d.respond_by", "c.number"])
     .where("d.id", "=", id ?? "")
     .executeTakeFirst();
-  return `HB-${row?.number ?? "?"}, ${w.usd(row?.amount_cents ?? 0)}`;
+  return `EB-${row?.number ?? "?"}, ${w.usd(row?.amount_cents ?? 0)}`;
 }
 
 const ALARMS: Readonly<Record<string, WordsFor>> = {

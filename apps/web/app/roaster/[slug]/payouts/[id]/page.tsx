@@ -1,6 +1,6 @@
-import { getStatement } from "@hereabouts/contracts";
-import { Facts, Icon, Muted, SmallTitle, Split, Stack, Table } from "@hereabouts/ui";
-import * as w from "@hereabouts/words";
+import { getStatement } from "@eightblocks/contracts";
+import { Facts, Icon, Muted, SmallTitle, Split, Stack, Table } from "@eightblocks/ui";
+import * as w from "@eightblocks/words";
 import type { Metadata } from "next";
 import { ShopPage } from "../../../../../src/frames/shop";
 import { BROUGHT_BY, less, OTHER_LINES, type Statement, taxTime } from "../../../../../src/money/money-words";
@@ -86,7 +86,7 @@ export default async function Page({ params }: { readonly params: Promise<{ slug
   );
 }
 
-/** "New, from Hereabouts" inside a line. Our name keeps its letter. */
+/** "New, from Eight Blocks" inside a line. Our name keeps its letter. */
 const lower = (text: string): string => text.charAt(0).toLowerCase() + text.slice(1);
 const mistakes = (s: Statement): number =>
   s.others.filter((o) => o.what === "refund" || o.what === "new_bag").reduce((sum, o) => sum + o.cents, 0);

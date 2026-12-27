@@ -1,8 +1,8 @@
-import type { PlainDate } from "@hereabouts/core";
+import type { PlainDate } from "@eightblocks/core";
 import type { ColumnType, Generated, GeneratedAlways } from "kysely";
 
 /*
- * Made by `pnpm --filter @hereabouts/adapters schema` from db/migrations. Do not edit it by hand:
+ * Made by `pnpm --filter @eightblocks/adapters schema` from db/migrations. Do not edit it by hand:
  * change the database with a new migration and run the command again. A test compares the two.
  */
 
@@ -972,7 +972,7 @@ export interface MarketTable {
   person_from_reports: Generated<number>;
   batch_from_reports: Generated<number>;
   shop_answer_hours: Generated<number>;
-  tax_filed_by: Generated<"roastery" | "hereabouts">;
+  tax_filed_by: Generated<"roastery" | "eightblocks">;
   card_rate_bps: Generated<number>;
   card_fixed_cents: Generated<number>;
   center_city: string | null;
@@ -1217,7 +1217,7 @@ export interface OrdersTable {
   replaces_report_id: string | null;
   replaces_stop_id: string | null;
   new_bag_on: "roastery" | "platform" | null;
-  tax_filed_by: Generated<"roastery" | "hereabouts">;
+  tax_filed_by: Generated<"roastery" | "eightblocks">;
   tax_rate_bps: number | null;
   label_on: "roastery" | "platform" | null;
   leaves_on: PlainDate | null;
@@ -2427,7 +2427,7 @@ export interface WholesaleAccountTable {
   roastery_id: string;
   company_id: string;
   status: "asked" | "open" | "declined" | "closed";
-  brought_by: "roastery" | "hereabouts";
+  brought_by: "roastery" | "eightblocks";
   pays: "here" | "month" | "delivery";
   pay_days: number | null;
   first_bps: number;
@@ -2533,7 +2533,7 @@ export interface WholesaleOrderTable {
   coffee_cents: number;
   tax_bps: number;
   tax_cents: number;
-  tax_filed_by: "roastery" | "hereabouts";
+  tax_filed_by: "roastery" | "eightblocks";
   fee_bps: number;
   fee_cents: Generated<number>;
   placed_by: string | null;

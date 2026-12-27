@@ -1,6 +1,6 @@
-import { getSeasons, getTeam } from "@hereabouts/contracts";
-import { ChartBox, Columns, Halves, P, Stack, Table, Title } from "@hereabouts/ui";
-import * as w from "@hereabouts/words";
+import { getSeasons, getTeam } from "@eightblocks/contracts";
+import { ChartBox, Columns, Halves, P, Stack, Table, Title } from "@eightblocks/ui";
+import * as w from "@eightblocks/words";
 import type { Metadata } from "next";
 import { ShopPage } from "../../../../../src/frames/shop";
 import { Nothing } from "../../../../../src/numbers/nothing";

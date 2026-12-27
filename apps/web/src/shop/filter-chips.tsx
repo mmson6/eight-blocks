@@ -1,8 +1,8 @@
 "use client";
 
-import { listCoffees } from "@hereabouts/contracts";
-import { Button, ButtonLink, Check, Chips, cx, Icon, Sheet, Stack, Text } from "@hereabouts/ui";
-import * as w from "@hereabouts/words";
+import { listCoffees } from "@eightblocks/contracts";
+import { Button, ButtonLink, Check, Chips, cx, Icon, Sheet, Stack, Text } from "@eightblocks/ui";
+import * as w from "@eightblocks/words";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useEffect, useState } from "react";

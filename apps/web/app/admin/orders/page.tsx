@@ -1,4 +1,4 @@
-import { listPayments, PaymentState } from "@hereabouts/contracts";
+import { listPayments, PaymentState } from "@eightblocks/contracts";
 import type { Metadata } from "next";
 import { OursPage } from "../../../src/frames/ours";
 import { PaymentList } from "../../../src/ours/payments";

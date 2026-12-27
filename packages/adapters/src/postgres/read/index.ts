@@ -1,4 +1,4 @@
-import type { Clock, Secrets, Who } from "@hereabouts/core";
+import type { Clock, Secrets, Who } from "@eightblocks/core";
 import type { Database } from "../database";
 import { readCopy, readMe, readSignIns } from "./account";
 import { readCheckout } from "./checkout";

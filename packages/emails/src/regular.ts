@@ -1,4 +1,4 @@
-import * as w from "@hereabouts/words";
+import * as w from "@eightblocks/words";
 import type { Mail } from "./render";
 
 // The same coffee again and again (version 1.1): it begins, it is about to be charged, a card did not work, one is skipped, it

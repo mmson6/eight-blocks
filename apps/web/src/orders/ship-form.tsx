@@ -1,8 +1,8 @@
 "use client";
 
-import { answerChoice, type Order, payPostage, type SavedAddress } from "@hereabouts/contracts";
-import { Button, Facts, Field, Muted, Note, P, Sheet, SmallTitle, Stack } from "@hereabouts/ui";
-import * as w from "@hereabouts/words";
+import { answerChoice, type Order, payPostage, type SavedAddress } from "@eightblocks/contracts";
+import { Button, Facts, Field, Muted, Note, P, Sheet, SmallTitle, Stack } from "@eightblocks/ui";
+import * as w from "@eightblocks/words";
 import { useRouter } from "next/navigation";
 import { type FormEvent, useCallback, useRef, useState } from "react";
 import { askApi } from "../browser/api";

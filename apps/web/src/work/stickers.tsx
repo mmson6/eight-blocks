@@ -1,8 +1,8 @@
 "use client";
 
-import type { AnswerOf, getStickers, Sticker } from "@hereabouts/contracts";
-import { Button, Choices, Icon, Muted, Panel, Row, SmallTitle, Split, Stack } from "@hereabouts/ui";
-import * as w from "@hereabouts/words";
+import type { AnswerOf, getStickers, Sticker } from "@eightblocks/contracts";
+import { Button, Choices, Icon, Muted, Panel, Row, SmallTitle, Split, Stack } from "@eightblocks/ui";
+import * as w from "@eightblocks/words";
 import { useState } from "react";
 import { flushSync } from "react-dom";
 

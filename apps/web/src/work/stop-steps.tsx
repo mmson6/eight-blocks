@@ -1,8 +1,8 @@
 "use client";
 
-import { type AnswerOf, type getShopStop, tickStopStep } from "@hereabouts/contracts";
-import { Button, Check, Icon, Row, Sheet, Stack, TextArea, Title } from "@hereabouts/ui";
-import * as w from "@hereabouts/words";
+import { type AnswerOf, type getShopStop, tickStopStep } from "@eightblocks/contracts";
+import { Button, Check, Icon, Row, Sheet, Stack, TextArea, Title } from "@eightblocks/ui";
+import * as w from "@eightblocks/words";
 import { useRouter } from "next/navigation";
 import { useState } from "react";
 import { askApi } from "../browser/api";

@@ -1,9 +1,9 @@
-import type { BagWish, ShopChoice } from "@hereabouts/contracts";
+import type { BagWish, ShopChoice } from "@eightblocks/contracts";
 
 // The bag lies in this browser until it is paid. It holds what somebody wants and what they saw, no name and no
 // address. The server is asked for every price and every date anew (Web 2.1).
 
-export const BAG_COOKIE = "hb_bag";
+export const BAG_COOKIE = "eb_bag";
 
 export interface BagInBrowser {
   readonly lines: readonly BagWish[];

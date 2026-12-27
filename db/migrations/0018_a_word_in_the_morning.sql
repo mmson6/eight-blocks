@@ -12,8 +12,8 @@ create table told (
 );
 create index told_old_idx on told (told_on);
 alter table told enable row level security;
-grant select, insert, update, delete on told to hb_system;
-create policy system_all on told for all to hb_system using (true) with check (true);
+grant select, insert, update, delete on told to eb_system;
+create policy system_all on told for all to eb_system using (true) with check (true);
 
 -- A search and "come to my area" are asked in one city, and the answer comes from there.
 alter table waitlist add column market_id uuid references market (id) on delete cascade;
@@ -32,8 +32,8 @@ create table setup_quiet (
   check ((letters = 0) = (last_letter_on is null))
 );
 alter table setup_quiet enable row level security;
-grant select, insert, update, delete on setup_quiet to hb_system;
-create policy system_all on setup_quiet for all to hb_system using (true) with check (true);
+grant select, insert, update, delete on setup_quiet to eb_system;
+create policy system_all on setup_quiet for all to eb_system using (true) with check (true);
 
 -- Above which sum, and from how many payments on, a payment company has to send a shop the yearly form (1099-K).
 -- Looked up by hand, like the tax rates.
@@ -47,8 +47,8 @@ create table tax_form_rule (
   primary key (region, from_year)
 );
 alter table tax_form_rule enable row level security;
-grant select, insert, update on tax_form_rule to hb_system;
-create policy system_all on tax_form_rule for all to hb_system using (true) with check (true);
+grant select, insert, update on tax_form_rule to eb_system;
+create policy system_all on tax_form_rule for all to eb_system using (true) with check (true);
 insert into tax_form_rule (region, from_year, above_cents, payments, source, checked_on) values
   ('US', 2025, 2000000, 201, 'https://www.irs.gov/instructions/i1099k', '2026-12-25'),
   ('IL', 2020,  100000,   4, 'https://www.ilga.gov/legislation/ilcs/documents/003500050K703A.htm', '2026-12-25');

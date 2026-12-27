@@ -4,13 +4,13 @@ import type { DatedCost, Payment } from "./costs";
 import type { GreenArrived } from "./green";
 import type { LOSS_OF_LEVEL_BPS } from "./roast-loss";
 
-// What we know about the business of a shop: what it typed, what it sent as a file, what was sold on Hereabouts.
+// What we know about the business of a shop: what it typed, what it sent as a file, what was sold on Eight Blocks.
 // `openBook` counts everything else from it.
 
-export const PLACES = ["hereabouts", "website", "counter", "wholesale"] as const;
+export const PLACES = ["eightblocks", "website", "counter", "wholesale"] as const;
 export type SalesPlace = (typeof PLACES)[number];
 /** Their own places. Only the shop can tell us about them. */
-export type OwnPlace = Exclude<SalesPlace, "hereabouts">;
+export type OwnPlace = Exclude<SalesPlace, "eightblocks">;
 export const OWN_PLACES = ["website", "counter", "wholesale"] as const satisfies readonly OwnPlace[];
 
 /** One coffee in one size at one place. */
@@ -38,7 +38,7 @@ export interface OrdersRow {
   /** The shop paid the postage itself. */
   readonly freePostage: number;
 }
-/** What came off on Hereabouts, to the cent, less what a refund gave back. */
+/** What came off on Eight Blocks, to the cent, less what a refund gave back. */
 export interface HereRow {
   readonly on: PlainDate;
   readonly orders: number;

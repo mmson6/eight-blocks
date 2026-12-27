@@ -1,7 +1,7 @@
 "use client";
 
-import { attachReceipt, pathOf, receiptIsNoCost, sendReceipt } from "@hereabouts/contracts";
-import { Button, ButtonLink, Row, Stack } from "@hereabouts/ui";
+import { attachReceipt, pathOf, receiptIsNoCost, sendReceipt } from "@eightblocks/contracts";
+import { Button, ButtonLink, Row, Stack } from "@eightblocks/ui";
 import { useRouter } from "next/navigation";
 import { askApi } from "../browser/api";
 import { Paper } from "../browser/paper";

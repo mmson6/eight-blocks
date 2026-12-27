@@ -1,4 +1,4 @@
-import { ButtonLink, Muted, Stack } from "@hereabouts/ui";
+import { ButtonLink, Muted, Stack } from "@eightblocks/ui";
 
 /** The picture of a receipt, or the way to open its PDF. The address works for an hour. */
 export const ReceiptPaper = ({ url, isPdf }: { readonly url: string; readonly isPdf: boolean }) =>

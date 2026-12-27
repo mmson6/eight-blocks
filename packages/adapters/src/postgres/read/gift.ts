@@ -6,7 +6,7 @@ import {
   type PlainDate,
   readGiftWord,
   type Secrets,
-} from "@hereabouts/core";
+} from "@eightblocks/core";
 import { withLook } from "../actor";
 import type { Database } from "../database";
 import { loadMenu } from "../menu";

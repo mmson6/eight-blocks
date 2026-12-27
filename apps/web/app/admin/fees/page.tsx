@@ -1,5 +1,5 @@
-import { getOurFees, tryOrder } from "@hereabouts/contracts";
-import { Split, Stack } from "@hereabouts/ui";
+import { getOurFees, tryOrder } from "@eightblocks/contracts";
+import { Split, Stack } from "@eightblocks/ui";
 import type { Metadata } from "next";
 import { OursPage } from "../../../src/frames/ours";
 import { AgreementPanel } from "../../../src/ours/rules/agreement";

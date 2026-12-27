@@ -4,7 +4,7 @@ import { startControl } from "./control";
 
 // `pnpm demo`: the whole product to click through. No account and no key is needed, only a PostgreSQL.
 
-const adminUrl = process.env.DATABASE_URL ?? "postgres://hereabouts:hereabouts@localhost:5432/hereabouts";
+const adminUrl = process.env.DATABASE_URL ?? "postgres://eightblocks:eightblocks@localhost:5432/eightblocks";
 const [api, web] = [4000, 3000];
 const control = await startControl({ adminUrl, port: api, webUrl: `http://localhost:${web}` });
 const next = spawn("pnpm", ["dev"], {

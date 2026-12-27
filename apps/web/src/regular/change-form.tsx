@@ -9,7 +9,7 @@ import {
   type RegularOrderPage,
   type RegularWish,
   type SavedAddress,
-} from "@hereabouts/contracts";
+} from "@eightblocks/contracts";
 import {
   Button,
   ButtonLink,
@@ -24,8 +24,8 @@ import {
   Stack,
   Stepper,
   Text,
-} from "@hereabouts/ui";
-import * as w from "@hereabouts/words";
+} from "@eightblocks/ui";
+import * as w from "@eightblocks/words";
 import { useRouter } from "next/navigation";
 import { useEffect, useState } from "react";
 import { askApi, wentWrong } from "../browser/api";

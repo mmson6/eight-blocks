@@ -1,6 +1,6 @@
 "use client";
 
-import { listShopOrders, type OrdersShown, type WorkLine } from "@hereabouts/contracts";
+import { listShopOrders, type OrdersShown, type WorkLine } from "@eightblocks/contracts";
 import {
   Button,
   ButtonLink,
@@ -13,7 +13,7 @@ import {
   Stack,
   State,
   Table,
-} from "@hereabouts/ui";
+} from "@eightblocks/ui";
 import Link from "next/link";
 import { useState } from "react";
 import { askApi } from "../browser/api";

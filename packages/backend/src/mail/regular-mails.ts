@@ -1,4 +1,4 @@
-import { makeTx } from "@hereabouts/adapters";
+import { makeTx } from "@eightblocks/adapters";
 import {
   addDays,
   cents,
@@ -7,9 +7,9 @@ import {
   type RegularOrder,
   SYSTEM,
   type Turn,
-} from "@hereabouts/core";
-import * as mails from "@hereabouts/emails";
-import * as w from "@hereabouts/words";
+} from "@eightblocks/core";
+import * as mails from "@eightblocks/emails";
+import * as w from "@eightblocks/words";
 import type { MailContext, Outgoing, WriteMail } from "./mail-room";
 
 // Emails about regular orders (Web 5.49 to 5.51 and their neighbors). They are about money that somebody agreed to, so none of

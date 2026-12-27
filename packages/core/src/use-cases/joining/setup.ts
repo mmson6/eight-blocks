@@ -40,7 +40,7 @@ export interface SetupRecord {
   readonly market: {
     readonly id: string;
     readonly country: string;
-    readonly taxFiledBy: "roastery" | "hereabouts";
+    readonly taxFiledBy: "roastery" | "eightblocks";
     readonly partnerPlaces: number;
     readonly partnerMonths: number;
     readonly bankDays: number;

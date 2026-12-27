@@ -1,6 +1,6 @@
-import type { CoffeeCard, Order, Report } from "@hereabouts/contracts";
-import { ButtonLink, Inline, Muted, Note, P, Section, Stack, Text, Timeline } from "@hereabouts/ui";
-import * as w from "@hereabouts/words";
+import type { CoffeeCard, Order, Report } from "@eightblocks/contracts";
+import { ButtonLink, Inline, Muted, Note, P, Section, Stack, Text, Timeline } from "@eightblocks/ui";
+import * as w from "@eightblocks/words";
 import type { ReactNode } from "react";
 import { paths } from "../paths";
 import { Cards } from "../shop/cards";
@@ -303,7 +303,7 @@ const Answer = ({ text }: { readonly text: string }) => (
       {text}
     </Text>
     <Muted as="footer" size={14}>
-      Hereabouts
+      Eight Blocks
     </Muted>
   </blockquote>
 );

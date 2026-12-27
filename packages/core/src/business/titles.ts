@@ -122,7 +122,7 @@ function partOf(share: number): string {
 /** Web 15.7. The group that comes back most gives the title. */
 export function peopleTitle(
   curves: readonly {
-    readonly by: "card" | "website" | "hereabouts";
+    readonly by: "card" | "website" | "eightblocks";
     readonly points: readonly (number | null)[];
   }[],
 ): string {
@@ -136,7 +136,7 @@ export function peopleTitle(
   const who = {
     card: "who scan your card",
     website: "who find your website",
-    hereabouts: "who come from Hereabouts",
+    eightblocks: "who come from Eight Blocks",
   }[best.by];
   return `${partOf(best.share)} ${who} come back`;
 }

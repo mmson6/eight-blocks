@@ -1,6 +1,6 @@
-import { getOurQuality } from "@hereabouts/contracts";
-import { ButtonLink } from "@hereabouts/ui";
-import * as w from "@hereabouts/words";
+import { getOurQuality } from "@eightblocks/contracts";
+import { ButtonLink } from "@eightblocks/ui";
+import * as w from "@eightblocks/words";
 import type { Metadata } from "next";
 import { OursPage } from "../../../../src/frames/ours";
 import { QualityPage, qualityTitle } from "../../../../src/ours/quality";

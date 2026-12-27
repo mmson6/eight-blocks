@@ -1,5 +1,5 @@
-import { listAddresses } from "@hereabouts/contracts";
-import { Stack, ToolTitle } from "@hereabouts/ui";
+import { listAddresses } from "@eightblocks/contracts";
+import { Stack, ToolTitle } from "@eightblocks/ui";
 import type { Metadata } from "next";
 import { notFound } from "next/navigation";
 import { AddressForm } from "../../../../src/account/address-form";

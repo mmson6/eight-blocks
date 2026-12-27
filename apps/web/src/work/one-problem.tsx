@@ -1,4 +1,4 @@
-import type { Work } from "@hereabouts/contracts";
+import type { Work } from "@eightblocks/contracts";
 import {
   ButtonLink,
   Facts,
@@ -11,8 +11,8 @@ import {
   Split,
   Stack,
   Text,
-} from "@hereabouts/ui";
-import * as w from "@hereabouts/words";
+} from "@eightblocks/ui";
+import * as w from "@eightblocks/words";
 import { paths } from "../paths";
 import { AnswerQuestion } from "./answer-question";
 import { AgreeButton, FromShelf } from "./buttons";

@@ -1,6 +1,6 @@
-import { getMonth } from "@hereabouts/contracts";
-import { Figure, Stack, Table, Text } from "@hereabouts/ui";
-import * as w from "@hereabouts/words";
+import { getMonth } from "@eightblocks/contracts";
+import { Figure, Stack, Table, Text } from "@eightblocks/ui";
+import * as w from "@eightblocks/words";
 import type { Metadata } from "next";
 import { notFound } from "next/navigation";
 import { monthRows } from "../../../../../../src/numbers/month-rows";

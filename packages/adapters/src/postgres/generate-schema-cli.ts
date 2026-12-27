@@ -7,7 +7,7 @@ import { migrate } from "./migrate";
 // Makes a database, runs all migrations in it, writes the types and the list of tables, and drops it.
 const admin = process.env.DATABASE_URL;
 if (!admin) throw new Error("DATABASE_URL is required");
-const name = `hb_schema_${randomBytes(4).toString("hex")}`;
+const name = `eb_schema_${randomBytes(4).toString("hex")}`;
 const url = new URL(admin);
 url.pathname = `/${name}`;
 

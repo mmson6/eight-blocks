@@ -1,5 +1,5 @@
 {
-  "name": "@hereabouts/stage",
+  "name": "@eightblocks/stage",
   "version": "0.0.0",
   "private": true,
   "type": "module",
@@ -10,12 +10,12 @@
     "test": "vitest run"
   },
   "dependencies": {
-    "@hereabouts/adapters": "workspace:*",
-    "@hereabouts/api": "workspace:*",
-    "@hereabouts/backend": "workspace:*",
-    "@hereabouts/contracts": "workspace:*",
-    "@hereabouts/core": "workspace:*",
-    "@hereabouts/testing": "workspace:*",
+    "@eightblocks/adapters": "workspace:*",
+    "@eightblocks/api": "workspace:*",
+    "@eightblocks/backend": "workspace:*",
+    "@eightblocks/contracts": "workspace:*",
+    "@eightblocks/core": "workspace:*",
+    "@eightblocks/testing": "workspace:*",
     "better-auth": "1.7.32",
     "kysely": "^0.29.10",
     "tsx": "catalog:"

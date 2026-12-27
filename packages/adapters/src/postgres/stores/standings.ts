@@ -1,4 +1,4 @@
-import { type MenuShop, type OrderToScore, plainDate, type Standings } from "@hereabouts/core";
+import { type MenuShop, type OrderToScore, plainDate, type Standings } from "@eightblocks/core";
 import { sql } from "kysely";
 import type { Scoped } from "../actor";
 import { loadShops } from "../menu";

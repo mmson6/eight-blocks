@@ -1,6 +1,6 @@
-import { listBoxes } from "@hereabouts/contracts";
-import { ButtonLink, P, Stack } from "@hereabouts/ui";
-import * as w from "@hereabouts/words";
+import { listBoxes } from "@eightblocks/contracts";
+import { ButtonLink, P, Stack } from "@eightblocks/ui";
+import * as w from "@eightblocks/words";
 import type { Metadata } from "next";
 import { ShopPage } from "../../../../src/frames/shop";
 import { paths } from "../../../../src/paths";

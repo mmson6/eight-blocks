@@ -11,7 +11,7 @@ import {
   SYSTEM,
   type Tx,
   type WholesaleAccount,
-} from "@hereabouts/core";
+} from "@eightblocks/core";
 import { sql } from "kysely";
 import { GivenDirectory } from "./given-directory";
 
@@ -128,7 +128,7 @@ export class GivenWholesale extends GivenDirectory {
           shopId,
           companyId: company.id,
           status: "open",
-          broughtBy: "hereabouts",
+          broughtBy: "eightblocks",
           pays: "here",
           payDays: null,
           rates: {

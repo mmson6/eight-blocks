@@ -1,4 +1,4 @@
-import { getPoints, type PointsPage } from "@hereabouts/contracts";
+import { getPoints, type PointsPage } from "@eightblocks/contracts";
 import {
   Facts,
   Line,
@@ -12,8 +12,8 @@ import {
   Stack,
   Text,
   Title,
-} from "@hereabouts/ui";
-import * as w from "@hereabouts/words";
+} from "@eightblocks/ui";
+import * as w from "@eightblocks/words";
 import type { Metadata } from "next";
 import { AccountPage } from "../../../src/frames/account";
 import { paths } from "../../../src/paths";

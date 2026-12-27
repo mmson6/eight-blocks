@@ -24,7 +24,7 @@ import {
   whoAmI,
   writeToPerson,
   writeToUs,
-} from "@hereabouts/contracts";
+} from "@eightblocks/contracts";
 import { sql } from "kysely";
 import { afterEach, beforeEach, describe, expect, it } from "vitest";
 import { adminUrl, type StageForTest, startStage } from "./harness";
@@ -61,7 +61,7 @@ describe.skipIf(!adminUrl)("our own pages, the day", () => {
     expect((await dana.browser.ask(getOurDay, {})).status).toBe(404);
     expect((await stage.browser().ask(getOurDay, {})).status).toBe(404);
 
-    const { person } = await stage.given.signedIn({ email: "mike@hereabouts.example" });
+    const { person } = await stage.given.signedIn({ email: "mike@eightblocks.example" });
     const mike = await stage.browser().signIn(person);
     expect((await mike.call(amIOneOfUs, {})).us).toEqual({
       name: "Mike Son",
@@ -140,7 +140,7 @@ describe.skipIf(!adminUrl)("our own pages, the day", () => {
     });
     expect(p.history[0]).toMatchObject({ what: "paid", cents: p.totalCents });
     expect(p.history.map((h) => h.detail)).toContain("receipt");
-    expect((await mike.ask(getPayment, { params: { number: "HB-99999" } })).status).toBe(404);
+    expect((await mike.ask(getPayment, { params: { number: "EB-99999" } })).status).toBe(404);
   });
 
   it("sends money back by hand, and shows before who pays which part", async () => {
@@ -182,7 +182,7 @@ describe.skipIf(!adminUrl)("our own pages, the day", () => {
     expect(stage.outside.payments.refunds.map((r) => r.amount)).toEqual([1933]);
     expect(await log()).toEqual([
       {
-        actor: "jamie@hereabouts.example",
+        actor: "jamie@eightblocks.example",
         action: "refunded",
         target_kind: "order",
         target_id: a,
@@ -242,7 +242,7 @@ describe.skipIf(!adminUrl)("our own pages, the day", () => {
     expect((await act("resume")).code).toBe("changed_meanwhile");
     await act("stop", "Orders and never comes");
     expect((await jamie.call(getCustomer, { params })).stop).toMatchObject({
-      by: "jamie@hereabouts.example",
+      by: "jamie@eightblocks.example",
       because: "Orders and never comes",
     });
     await expect(stage.given.order({ email: dana.email, lines: [{ coffee: GUJI }] })).rejects.toThrow();

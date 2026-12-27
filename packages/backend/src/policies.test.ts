@@ -1,5 +1,5 @@
-import { GIFT_DAYS, KEEP_DAYS } from "@hereabouts/core";
-import { GIFT_DAYS_IN_WORDS, PRIVACY } from "@hereabouts/words";
+import { GIFT_DAYS, KEEP_DAYS } from "@eightblocks/core";
+import { GIFT_DAYS_IN_WORDS, PRIVACY } from "@eightblocks/words";
 import { describe, expect, it } from "vitest";
 
 // "Every line here is in the policy, in plain words" (docs/JOBS_AND_MESSAGES.md, part 5). A promise and the job that keeps

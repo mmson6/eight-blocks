@@ -8,8 +8,8 @@ import {
   reportProblem,
   sendPhoto,
   turnedUp,
-} from "@hereabouts/contracts";
-import { Button, Muted, Stack, TextArea } from "@hereabouts/ui";
+} from "@eightblocks/contracts";
+import { Button, Muted, Stack, TextArea } from "@eightblocks/ui";
 import { useRouter } from "next/navigation";
 import { useState } from "react";
 import { askApi } from "../browser/api";

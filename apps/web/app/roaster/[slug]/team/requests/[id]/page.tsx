@@ -1,6 +1,6 @@
-import { getAccessRequest } from "@hereabouts/contracts";
-import { Facts, Lined, Muted, SmallTitle, Split, Stack, Text } from "@hereabouts/ui";
-import * as w from "@hereabouts/words";
+import { getAccessRequest } from "@eightblocks/contracts";
+import { Facts, Lined, Muted, SmallTitle, Split, Stack, Text } from "@eightblocks/ui";
+import * as w from "@eightblocks/words";
 import type { Metadata } from "next";
 import { ShopPage } from "../../../../../../src/frames/shop";
 import { paths } from "../../../../../../src/paths";

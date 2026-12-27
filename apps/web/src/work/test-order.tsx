@@ -1,6 +1,6 @@
-import type { ShopOrder } from "@hereabouts/contracts";
-import { Icon, Muted, Stack, Text, TextLink } from "@hereabouts/ui";
-import * as w from "@hereabouts/words";
+import type { ShopOrder } from "@eightblocks/contracts";
+import { Icon, Muted, Stack, Text, TextLink } from "@eightblocks/ui";
+import * as w from "@eightblocks/words";
 import type { ReactNode } from "react";
 import { paths } from "../paths";
 import { ItIsReady, RoastTest } from "./buttons";

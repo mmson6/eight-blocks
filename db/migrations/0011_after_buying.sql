@@ -7,7 +7,7 @@ alter table shipment
   add column last_news_at  timestamptz,
   -- The box came back, and it was decided how it goes on. From here on it does not "come back" any more.
   add column settled_at    timestamptz;
-grant select (last_news, last_news_at, settled_at) on shipment to hb_app;
+grant select (last_news, last_news_at, settled_at) on shipment to eb_app;
 
 -- Who pays the next label when the customer does not: the shop after a closed door, we after a mistake of the
 -- mail. Null: the customer has paid the postage, or the shop ships for free.
@@ -15,7 +15,7 @@ alter table orders
   add column label_on   text check (label_on in ('roastery', 'platform')),
   -- The day on which the box should leave. Without a scan by the next morning we ask the shop.
   add column leaves_on  date;
-grant select (label_on, leaves_on) on orders to hb_app;
+grant select (label_on, leaves_on) on orders to eb_app;
 
 -- What a payout is made of. The books are the truth: a payout pays every line of "roastery_payable" that belongs
 -- to an order the customer has, and that no payout has paid before.
@@ -28,7 +28,7 @@ alter table problem_report
   add column second_photo_keys  text[] not null default '{}',
   -- Why it ended without a decision.
   add column closed_because     text check (closed_because in ('turned_up', 'no_answer', 'nothing_wrong'));
-grant select (order_item_id, second_look_at, second_note, second_photo_keys, closed_because, answers) on problem_report to hb_app;
+grant select (order_item_id, second_look_at, second_note, second_photo_keys, closed_because, answers) on problem_report to eb_app;
 
 -- A picture or a paper is sent before the form that needs it. The form names the row, and only whoever sent the
 -- file can use it. A row that nobody used is deleted after two days, with its file.
@@ -43,8 +43,8 @@ create table upload (
 );
 create index upload_unused_idx on upload (created_at) where used_at is null;
 alter table upload enable row level security;
-grant select, insert, update, delete on upload to hb_system;
-create policy system_all on upload for all to hb_system using (true) with check (true);
+grant select, insert, update, delete on upload to eb_system;
+create policy system_all on upload for all to eb_system using (true) with check (true);
 
 -- Talking with us (Web 3.35). A guest reads the conversation of the payment their link opens, and the team reads
 -- the lines about its own orders.
@@ -55,11 +55,11 @@ alter table support_thread
   add column last_line_at       timestamptz not null default now();
 create unique index support_thread_report_idx on support_thread (problem_report_id) where problem_report_id is not null;
 create index support_thread_order_idx on support_thread (order_id) where order_id is not null;
-grant select (problem_report_id, solved_at, was_all_right, last_line_at) on support_thread to hb_app;
-create policy guest_read on support_thread for select to hb_app
+grant select (problem_report_id, solved_at, was_all_right, last_line_at) on support_thread to eb_app;
+create policy guest_read on support_thread for select to eb_app
   using (user_id is null and exists (select 1 from orders o where o.id = order_id
          and o.checkout_id = (select app_checkout_id())));
-create policy team_read on support_thread for select to hb_app
+create policy team_read on support_thread for select to eb_app
   using (roastery_id = any ((select app_roastery_ids('staff'))::uuid[]));
 
 -- "Peachy as pour-over. Too light for milk." Only for the person who wrote it (Web 3.14).

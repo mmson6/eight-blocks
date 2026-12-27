@@ -1,8 +1,8 @@
 "use client";
 
-import { type BusinessOrderPage, cancelBusinessOrder, changeBusinessOrder } from "@hereabouts/contracts";
-import { Button, Line, Lines, Muted, Row, Sheet, Stack, Stepper, Text } from "@hereabouts/ui";
-import * as w from "@hereabouts/words";
+import { type BusinessOrderPage, cancelBusinessOrder, changeBusinessOrder } from "@eightblocks/contracts";
+import { Button, Line, Lines, Muted, Row, Sheet, Stack, Stepper, Text } from "@eightblocks/ui";
+import * as w from "@eightblocks/words";
 import { useRouter } from "next/navigation";
 import { useState } from "react";
 import { askApi } from "../browser/api";

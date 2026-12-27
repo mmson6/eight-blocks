@@ -1,6 +1,6 @@
 "use client";
 
-import { type AnswerOf, findRoastery } from "@hereabouts/contracts";
+import { type AnswerOf, findRoastery } from "@eightblocks/contracts";
 import {
   ButtonLink,
   Field,
@@ -14,7 +14,7 @@ import {
   State,
   Text,
   ToolTitle,
-} from "@hereabouts/ui";
+} from "@eightblocks/ui";
 import { useEffect, useRef, useState } from "react";
 import { askApi } from "../browser/api";
 import { paths } from "../paths";

@@ -1,8 +1,8 @@
 "use client";
 
-import { deleteBuyer, pathOf, saveBuyer, sendNumbersPaper, setBought } from "@hereabouts/contracts";
-import { Button, ButtonLink, Choices, Field, Muted, Row, Stack } from "@hereabouts/ui";
-import * as w from "@hereabouts/words";
+import { deleteBuyer, pathOf, saveBuyer, sendNumbersPaper, setBought } from "@eightblocks/contracts";
+import { Button, ButtonLink, Choices, Field, Muted, Row, Stack } from "@eightblocks/ui";
+import * as w from "@eightblocks/words";
 import { useRouter } from "next/navigation";
 import { useState } from "react";
 import { askApi } from "../browser/api";

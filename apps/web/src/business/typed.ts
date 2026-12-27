@@ -1,4 +1,4 @@
-import type { CompanyInput } from "@hereabouts/contracts";
+import type { CompanyInput } from "@eightblocks/contracts";
 import type { TypedAddress } from "../checkout/address-fields";
 
 // What somebody typed to open a business account (Web 13.9), while they sign in. It stays in this tab, and goes with the account.
@@ -10,7 +10,7 @@ export interface BusinessTyped {
   readonly sellsItOn: boolean;
   readonly address: TypedAddress;
 }
-const KEY = "hereabouts:business";
+const KEY = "eightblocks:business";
 
 export function keepBusiness(typed: BusinessTyped): void {
   try {

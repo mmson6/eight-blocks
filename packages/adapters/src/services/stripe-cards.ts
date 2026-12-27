@@ -1,4 +1,4 @@
-import type { SavedCards } from "@hereabouts/core";
+import type { SavedCards } from "@eightblocks/core";
 import Stripe from "stripe";
 import { askStripe, idOf, reasonOf, type StripeSettings } from "./stripe";
 

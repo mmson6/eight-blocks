@@ -1,6 +1,6 @@
 "use client";
 
-import { deleteGood, type Good, pathOf, saveGood, sendShopPicture, wouldLike } from "@hereabouts/contracts";
+import { deleteGood, type Good, pathOf, saveGood, sendShopPicture, wouldLike } from "@eightblocks/contracts";
 import {
   Button,
   Check,
@@ -17,8 +17,8 @@ import {
   State,
   Table,
   Text,
-} from "@hereabouts/ui";
-import * as w from "@hereabouts/words";
+} from "@eightblocks/ui";
+import * as w from "@eightblocks/words";
 import { useRouter } from "next/navigation";
 import { useState } from "react";
 import { askApi } from "../browser/api";
@@ -43,7 +43,7 @@ export function Goods({
   return (
     <Stack gap={[36, 48]}>
       <Text as="p" size={[17, 18]} tone="muted" className="reading">
-        On Hereabouts people buy coffee. But they come to your shop to pick it up, so show them what else is
+        On Eight Blocks people buy coffee. But they come to your shop to pick it up, so show them what else is
         there. It stands on your page and in the “ready” email. They pay for it at your counter, and we take
         nothing.
       </Text>
@@ -232,7 +232,7 @@ function GoodForm({
           </Button>
         ) : null}
       </Row>
-      {good ? null : <Muted size={14}>Paid at your counter. Hereabouts takes nothing.</Muted>}
+      {good ? null : <Muted size={14}>Paid at your counter. Eight Blocks takes nothing.</Muted>}
     </Stack>
   );
 }

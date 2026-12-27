@@ -1,5 +1,5 @@
-import { lookAtFees } from "@hereabouts/contracts";
-import { ButtonLink, P, Stack, ToolTitle } from "@hereabouts/ui";
+import { lookAtFees } from "@eightblocks/contracts";
+import { ButtonLink, P, Stack, ToolTitle } from "@eightblocks/ui";
 import type { Metadata } from "next";
 import { Calculator } from "../../../src/claim/calculator";
 import { SitePage } from "../../../src/frames/site";

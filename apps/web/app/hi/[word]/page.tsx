@@ -1,6 +1,6 @@
-import { ApiError, getInvite, howItWorks, tasteMatches } from "@hereabouts/contracts";
-import { ButtonLink, Muted, P, PageTitle, Section, Stack } from "@hereabouts/ui";
-import * as w from "@hereabouts/words";
+import { ApiError, getInvite, howItWorks, tasteMatches } from "@eightblocks/contracts";
+import { ButtonLink, Muted, P, PageTitle, Section, Stack } from "@eightblocks/ui";
+import * as w from "@eightblocks/words";
 import type { Metadata } from "next";
 import { notFound } from "next/navigation";
 import { cache } from "react";
@@ -27,7 +27,7 @@ export async function generateMetadata({ params }: Props): Promise<Metadata> {
   const [i, { market }] = await Promise.all([inviteOf((await params).word), visitor()]);
   return i
     ? {
-        title: `${i.from || "A friend"} brings you to Hereabouts`,
+        title: `${i.from || "A friend"} brings you to Eight Blocks`,
         description: `Fresh coffee from roasters near you. Your first bag comes with ${i.points} points, that is ${w.usd(i.worthCents)}.`,
         openGraph: { images: [paths.picture("city", [market.slug])] },
         robots: { index: false },

@@ -1,7 +1,7 @@
-import type { Role, SignedIn } from "@hereabouts/adapters";
-import type { App } from "@hereabouts/backend";
-import type { Door, EndpointSpec } from "@hereabouts/contracts";
-import { NotFound, Refused, VISITOR, type Who } from "@hereabouts/core";
+import type { Role, SignedIn } from "@eightblocks/adapters";
+import type { App } from "@eightblocks/backend";
+import type { Door, EndpointSpec } from "@eightblocks/contracts";
+import { NotFound, Refused, VISITOR, type Who } from "@eightblocks/core";
 import type { FastifyRequest } from "fastify";
 
 /** Who came in, and as what. */
@@ -23,7 +23,7 @@ export interface Entered {
   } | null;
 }
 
-export const GUEST_COOKIE = "hb_guest";
+export const GUEST_COOKIE = "eb_guest";
 
 /** The payments this browser made without an account. The cookie is signed, so nobody can write one. */
 export function guestCheckouts(request: FastifyRequest): string[] {

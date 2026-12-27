@@ -1,7 +1,7 @@
 "use client";
 
-import { countBags, saveYear } from "@hereabouts/contracts";
-import { Button, Field, Grid, Muted, P, Row, Sheet, Stack } from "@hereabouts/ui";
+import { countBags, saveYear } from "@eightblocks/contracts";
+import { Button, Field, Grid, Muted, P, Row, Sheet, Stack } from "@eightblocks/ui";
 import { useRouter } from "next/navigation";
 import { useState } from "react";
 import { askApi } from "../browser/api";

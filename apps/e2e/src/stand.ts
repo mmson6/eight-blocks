@@ -54,7 +54,7 @@ export async function openStand(worker: number) {
   };
   await Promise.all([
     answers(`http://127.0.0.1:${api}/test/problems`),
-    answers(`${url}/hereabouts-logo-horizontal.svg`),
+    answers(`${url}/eightblocks-logo-horizontal.svg`),
   ]).catch(async (error) => {
     await close();
     throw error;

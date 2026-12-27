@@ -1,7 +1,7 @@
 import { createDatabase } from "./database";
 import { firstOfUs } from "./first-of-us";
 
-// Usage: pnpm first-of-us mike@hereabouts.coffee "Mike Son"
+// Usage: pnpm first-of-us mike@eightblocks.market "Mike Son"
 // Once, on the day the site goes online. Everybody after the first one is added on the page "Staff and log".
 const connectionString = process.env.MIGRATION_DATABASE_URL ?? process.env.DATABASE_URL;
 const [email, ...name] = process.argv.slice(2).filter((a) => a !== "--");

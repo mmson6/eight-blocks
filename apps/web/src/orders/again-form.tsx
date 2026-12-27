@@ -1,8 +1,8 @@
 "use client";
 
-import { buyItAgain, type Order } from "@hereabouts/contracts";
-import { Button, ButtonLink, Chips, Field, IconButton, Muted, Stack, Text, ToolTitle } from "@hereabouts/ui";
-import * as w from "@hereabouts/words";
+import { buyItAgain, type Order } from "@eightblocks/contracts";
+import { Button, ButtonLink, Chips, Field, IconButton, Muted, Stack, Text, ToolTitle } from "@eightblocks/ui";
+import * as w from "@eightblocks/words";
 import { useRouter } from "next/navigation";
 import { useState } from "react";
 import { askApi } from "../browser/api";

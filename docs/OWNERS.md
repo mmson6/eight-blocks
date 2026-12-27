@@ -1,6 +1,6 @@
 # Owners: claiming a page and running a shop on it
 
-Written 2026-12-24. The rules live in code and are tested: `packages/core/src/directory/claims.ts` (who gets a page), `packages/core/src/catalog/publish.ts` (what a coffee needs), migration `0007_owner_tools.sql` (what the database refuses). Page numbers are those of the design file “Hereabouts for roasteries”. Lines marked **(proposed)** wait for the product owner.
+Written 2026-12-24. The rules live in code and are tested: `packages/core/src/directory/claims.ts` (who gets a page), `packages/core/src/catalog/publish.ts` (what a coffee needs), migration `0007_owner_tools.sql` (what the database refuses). Page numbers are those of the design file “Eight Blocks for roasteries”. Lines marked **(proposed)** wait for the product owner.
 
 ## 1. The states of a page
 
@@ -14,7 +14,7 @@ Written 2026-12-24. The rules live in code and are tested: `packages/core/src/di
 
 A claim makes the `roastery` row at once. That is why the numbers work before anybody sells here.
 
-**An address to print** (`linkNameFor`, `roastery.link_name`). The shop has a short address: hereabouts.coffee/bluedoor. It stands on the counter card, on the window and in the QR code, so nobody can change it later, and no other shop ever gets it. We suggest one from the name, never one of our own words or a town. The owner says yes or types another one when the QR page opens for the first time (8.9). Only then it is written.
+**An address to print** (`linkNameFor`, `roastery.link_name`). The shop has a short address: eightblocks.market/bluedoor. It stands on the counter card, on the window and in the QR code, so nobody can change it later, and no other shop ever gets it. We suggest one from the name, never one of our own words or a town. The owner says yes or types another one when the QR page opens for the first time (8.9). Only then it is written.
 
 ## 2. Proving that it is theirs
 
@@ -26,7 +26,7 @@ A claim makes the `roastery` row at once. That is why the numbers work before an
 | Phone code | A voice reads six numbers to the public number. “Call me when you open” is possible | The machine |
 | Email link | The button in an email we sent to that address, for example after a visit | The machine |
 | In person | We stood in the shop | The machine (we press the button) |
-| A word on their website | `hereabouts-4719` anywhere on the page | The machine |
+| A word on their website | `eightblocks-4719` anywhere on the page | The machine |
 | Instagram | A message from the shop's account | A person, the same working day |
 | Business license | The name and address match the page | A person, one working day |
 
@@ -184,7 +184,7 @@ Once a night we read the public product list, if the owner switched it on. Diffe
 
 ## 5. Roast days (8.6, 8.18, 8.19)
 
-- A day has: how often (every week, every other week, once), when orders close, when pickup starts, when boxes leave, which coffees, and the most bags for Hereabouts.
+- A day has: how often (every week, every other week, once), when orders close, when pickup starts, when boxes leave, which coffees, and the most bags for Eight Blocks.
 - Orders can also close on the morning of the roast itself, for shops that roast every day. Their followers then hear the morning before.
 - Pickup starts only on a day with opening hours, and a bag waits until a day with opening hours (`nextOpenDay`, `holdUntil`). So a roastery that opens only on Saturdays works, too.
 - A change counts from the next open roast. A roast that already has orders keeps its times.

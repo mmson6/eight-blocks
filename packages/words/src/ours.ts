@@ -377,11 +377,11 @@ interface FeeLike {
     readonly keepCents: number;
   };
 }
-/** "First order at Blue Door, brought by Hereabouts, early partner, 20%. We paid $3.00 of it, so we keep $1.40." */
+/** "First order at Blue Door, brought by Eight Blocks, early partner, 20%. We paid $3.00 of it, so we keep $1.40." */
 export function whyThisFee(o: FeeLike): string {
   if (o.newBagFor) return `A new bag for ${o.newBagFor}. Free, so there is no commission.`;
   const shop = shortShop(o.shop.name);
-  const brought = o.fee.acquisition === "roastery" ? "brought by the shop" : "brought by Hereabouts";
+  const brought = o.fee.acquisition === "roastery" ? "brought by the shop" : "brought by Eight Blocks";
   const first = o.fee.seq === "first" ? `First order at ${shop}` : "Repeat order";
   const plan = `${o.fee.plan.charAt(0).toLowerCase()}${o.fee.plan.slice(1)} plan`;
   const paid = o.discountCents > 0 ? ` We paid ${usd(o.discountCents)} of it, so ` : " ";

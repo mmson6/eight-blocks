@@ -1,4 +1,4 @@
-import type { ShopOrder, Work } from "@hereabouts/contracts";
+import type { ShopOrder, Work } from "@eightblocks/contracts";
 import {
   ButtonLink,
   Figure,
@@ -18,8 +18,8 @@ import {
   Text,
   Timeline,
   Title,
-} from "@hereabouts/ui";
-import * as w from "@hereabouts/words";
+} from "@eightblocks/ui";
+import * as w from "@eightblocks/words";
 import type { ReactNode } from "react";
 import { paths } from "../paths";
 import { CancelLabel, FromShelf, ItIsReady, RoastTest, UndoHandOver } from "./buttons";
@@ -78,7 +78,7 @@ export function ShopOrderPage({
                 {o.gift ? o.customer.name : o.name}
                 {o.isTest
                   ? ", you"
-                  : `, ${o.customer.isNew ? "new" : "came before"}, ${o.customer.broughtBy === "platform" ? "from Hereabouts" : "yours"}`}
+                  : `, ${o.customer.isNew ? "new" : "came before"}, ${o.customer.broughtBy === "platform" ? "from Eight Blocks" : "yours"}`}
               </Text>
               {o.customer.email ? (
                 <Text size={15}>
@@ -165,7 +165,7 @@ export function ShopOrderPage({
                   <Stack gap={2} className="grow">
                     <Text>{w.talkLine(t.body, "you")}</Text>
                     <Muted size={14}>
-                      {t.author === "roastery" ? "You" : t.author === "customer" ? first : "Hereabouts"},{" "}
+                      {t.author === "roastery" ? "You" : t.author === "customer" ? first : "Eight Blocks"},{" "}
                       {w.dayAndTime(t.at, work.timeZone, o.today)}
                     </Muted>
                   </Stack>

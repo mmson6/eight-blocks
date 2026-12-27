@@ -1,5 +1,5 @@
-import { listAreas } from "@hereabouts/contracts";
-import { ButtonLink, Muted, P, Stack, ToolTitle } from "@hereabouts/ui";
+import { listAreas } from "@eightblocks/contracts";
+import { ButtonLink, Muted, P, Stack, ToolTitle } from "@eightblocks/ui";
 import type { Metadata } from "next";
 import { SitePage } from "../../../src/frames/site";
 import { paths } from "../../../src/paths";

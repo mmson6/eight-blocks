@@ -1,6 +1,6 @@
 "use client";
 
-import { type CoffeeLine, sortCoffees } from "@hereabouts/contracts";
+import { type CoffeeLine, sortCoffees } from "@eightblocks/contracts";
 import {
   Button,
   ButtonLink,
@@ -17,8 +17,8 @@ import {
   State,
   Table,
   Text,
-} from "@hereabouts/ui";
-import * as w from "@hereabouts/words";
+} from "@eightblocks/ui";
+import * as w from "@eightblocks/words";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useState } from "react";

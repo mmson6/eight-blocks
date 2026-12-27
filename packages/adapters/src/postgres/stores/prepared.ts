@@ -1,4 +1,4 @@
-import { NotFound, type PreparedRecord, type PreparedShops, plainDate, type Who } from "@hereabouts/core";
+import { NotFound, type PreparedRecord, type PreparedShops, plainDate, type Who } from "@eightblocks/core";
 import { sql } from "kysely";
 import type { Scoped } from "../actor";
 import { asSystem } from "../roles";

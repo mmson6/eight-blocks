@@ -1,4 +1,4 @@
-import { HelperSilent, type ShopifyProduct, type TheirStore } from "@hereabouts/core";
+import { HelperSilent, type ShopifyProduct, type TheirStore } from "@eightblocks/core";
 import { type Answer, fetchPublic } from "./public-web";
 
 const PER_PAGE = 250;

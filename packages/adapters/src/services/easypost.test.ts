@@ -1,5 +1,5 @@
 import { createHmac } from "node:crypto";
-import { type Address, HelperSilent, NotSigned, plainDate, type SignedNews } from "@hereabouts/core";
+import { type Address, HelperSilent, NotSigned, plainDate, type SignedNews } from "@eightblocks/core";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { makeEasyPostLabels } from "./easypost";
 
@@ -209,11 +209,11 @@ describe("a label", () => {
     expect(theirs.calls[0]?.body.shipment?.parcel).toEqual({ weight: 26.5, length: 12, width: 9, height: 4 });
   });
   it("is bought once, also when the answer gets lost", async () => {
-    const ref = await labels.prepare({ ...box, reference: "HB-1001" });
+    const ref = await labels.prepare({ ...box, reference: "EB-1001" });
     expect(theirs.calls.at(-1)?.body.shipment).toMatchObject({
       to_address: { name: "Dana Kim", street1: "4200 N LINCOLN AVE", zip: "60618-1234" },
-      reference: "HB-1001",
-      options: { print_custom_1: "HB-1001" },
+      reference: "EB-1001",
+      options: { print_custom_1: "EB-1001" },
     });
     expect(purchases()).toBe(0);
     theirs.lose = /buy$/;
@@ -231,13 +231,13 @@ describe("a label", () => {
   });
   it("goes to the address that somebody insisted on", async () => {
     theirs.verification = { delivery: { success: false, errors: [{ code: "E.ADDRESS.NOT_FOUND" }] } };
-    await labels.prepare({ ...box, reference: "HB-1001" });
+    await labels.prepare({ ...box, reference: "EB-1001" });
     expect(theirs.calls.at(-1)?.body.shipment).toMatchObject({
       to_address: { street1: "4200 N Lincoln Ave" },
     });
   });
   it("gives its price back once, and nothing if nobody bought it", async () => {
-    const ref = await labels.prepare({ ...box, reference: "HB-1001" });
+    const ref = await labels.prepare({ ...box, reference: "EB-1001" });
     await labels.cancel(ref);
     const refunds = () => theirs.calls.filter((c) => c.path.endsWith("/refund")).length;
     expect(refunds()).toBe(0);
@@ -247,7 +247,7 @@ describe("a label", () => {
     expect(refunds()).toBe(1);
   });
   it("is asked about again when it was refused", async () => {
-    const ref = await labels.prepare({ ...box, reference: "HB-1001" });
+    const ref = await labels.prepare({ ...box, reference: "EB-1001" });
     await labels.buy(ref);
     theirs.refund = "rejected";
     await expect(labels.cancel(ref)).rejects.toThrow("EasyPost gives nothing back for shp_1: rejected");
@@ -429,7 +429,7 @@ describe("news about a box", () => {
     await expect(read(body, { signature: "", newer })).rejects.toThrow(NotSigned);
   });
   it("can be asked for, and the same state twice is the same news", async () => {
-    const ref = await labels.prepare({ ...box, reference: "HB-1001" });
+    const ref = await labels.prepare({ ...box, reference: "EB-1001" });
     expect(await labels.look(ref)).toBeNull();
     await labels.buy(ref);
     const [mine] = theirs.shipments;

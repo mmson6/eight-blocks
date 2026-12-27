@@ -1,4 +1,4 @@
-import { type Alarm, HelperSilent } from "@hereabouts/core";
+import { type Alarm, HelperSilent } from "@eightblocks/core";
 
 /**
  * Sends an alarm to the address of a pager service (PagerDuty, Opsgenie, ntfy, or a small function that calls a phone).
@@ -22,7 +22,7 @@ export function makeWebhookAlarm(url: string): Alarm {
             payload: {
               summary: call.title,
               severity: call.loud ? "critical" : "warning",
-              source: "hereabouts",
+              source: "eightblocks",
               custom_details: { text: call.text, url: call.url },
             },
           }),

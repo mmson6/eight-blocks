@@ -1,4 +1,4 @@
-import { getCoffeeNumbers } from "@hereabouts/contracts";
+import { getCoffeeNumbers } from "@eightblocks/contracts";
 import {
   ButtonLink,
   ChartBox,
@@ -15,8 +15,8 @@ import {
   Stack,
   Table,
   Title,
-} from "@hereabouts/ui";
-import * as w from "@hereabouts/words";
+} from "@eightblocks/ui";
+import * as w from "@eightblocks/words";
 import type { Metadata } from "next";
 import { ShopPage } from "../../../../../../src/frames/shop";
 import { Todo, Todos } from "../../../../../../src/numbers/todo";
@@ -141,7 +141,7 @@ export default async function Page({ params }: { readonly params: Promise<{ slug
               nameWidth={300}
               max={size.price}
               rows={c.leaves.map((l) => ({
-                name: `${w.placeName(l.place)}${l.place === "hereabouts" ? ", buying again" : ""}`,
+                name: `${w.placeName(l.place)}${l.place === "eightblocks" ? ", buying again" : ""}`,
                 value: l.left,
                 text: w.usd(l.left),
                 color: KEEP,

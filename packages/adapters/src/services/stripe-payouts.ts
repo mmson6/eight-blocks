@@ -1,9 +1,9 @@
-import { type MoneyToSend, type PayoutGateway, plainDate } from "@hereabouts/core";
+import { type MoneyToSend, type PayoutGateway, plainDate } from "@eightblocks/core";
 import Stripe from "stripe";
 import { askStripe as ask, type StripeSettings } from "./stripe";
 
 /** At most ten letters arrive at an American bank. */
-const ON_THE_STATEMENT = "HEREABOUTS";
+const ON_THE_STATEMENT = "EIGHT BLOCKS";
 
 /**
  * The accounts of the shops (Stripe Connect). A shop is a "recipient": customers pay us, and we send the shop its part

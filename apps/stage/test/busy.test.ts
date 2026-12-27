@@ -18,7 +18,7 @@ import {
   listPayments,
   listShopOrders,
   listShopProblems,
-} from "@hereabouts/contracts";
+} from "@eightblocks/contracts";
 import { sql } from "kysely";
 import { afterEach, describe, expect, it } from "vitest";
 import { type Crowd, gather } from "./crowd";
@@ -50,9 +50,9 @@ describe.skipIf(!adminUrl)("a busy month", () => {
       ? await rows(sql`select payload->'about' as about from outbox where id = ${message}`)
       : [];
     const about = (m?.about ?? {}) as { orderId?: string; refundId?: string };
-    const number = /HB-\d+/.exec(text)?.[0] ?? null;
+    const number = /EB-\d+/.exec(text)?.[0] ?? null;
     const report = /problem_report_id\)=\(([0-9a-f-]{36})/.exec(text)?.[1] ?? null;
-    const payment = sql`(select c.id from checkout c where 'HB-' || c.number = ${number}
+    const payment = sql`(select c.id from checkout c where 'EB-' || c.number = ${number}
       or c.id = (select checkout_id from orders where id = ${about.orderId ?? null}::uuid)
       or c.id = (select o.checkout_id from problem_report b join orders o on o.id = b.order_id where b.id = ${report}::uuid)
       or c.id = (select o.checkout_id from refund f join orders o on o.id = f.order_id where f.id = ${about.refundId ?? null}::uuid))`;

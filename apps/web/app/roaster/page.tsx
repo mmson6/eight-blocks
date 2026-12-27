@@ -1,6 +1,6 @@
-import { myShops } from "@hereabouts/contracts";
-import { ButtonLink, Line, Lines, P, Stack, ToolTitle } from "@hereabouts/ui";
-import * as w from "@hereabouts/words";
+import { myShops } from "@eightblocks/contracts";
+import { ButtonLink, Line, Lines, P, Stack, ToolTitle } from "@eightblocks/ui";
+import * as w from "@eightblocks/words";
 import type { Metadata } from "next";
 import { redirect } from "next/navigation";
 import { BarePage } from "../../src/frames/site";

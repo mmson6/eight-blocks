@@ -1,6 +1,6 @@
-import { getMyInvite } from "@hereabouts/contracts";
-import { Line, Lines, Muted, Panel, Stack, Text } from "@hereabouts/ui";
-import * as w from "@hereabouts/words";
+import { getMyInvite } from "@eightblocks/contracts";
+import { Line, Lines, Muted, Panel, Stack, Text } from "@eightblocks/ui";
+import * as w from "@eightblocks/words";
 import type { Metadata } from "next";
 import { AccountPage } from "../../../src/frames/account";
 import { ShareLink } from "../../../src/friends/share-link";

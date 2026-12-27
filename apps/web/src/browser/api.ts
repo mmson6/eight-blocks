@@ -1,6 +1,6 @@
 "use client";
 
-import { type AnswerOf, ApiError, call, type EndpointSpec, type InputOf } from "@hereabouts/contracts";
+import { type AnswerOf, ApiError, call, type EndpointSpec, type InputOf } from "@eightblocks/contracts";
 
 /** Longer than anything takes that we wait for: a photo that is read, forty labels. Then a button must not spin on for ever. */
 const PATIENCE_MS = 75_000;

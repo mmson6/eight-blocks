@@ -44,7 +44,7 @@ export type SalesSource = z.infer<typeof SalesSource>;
 export const OwnPlace = z.enum(["website", "counter", "wholesale"]);
 export type OwnPlace = z.infer<typeof OwnPlace>;
 
-export const SalesPlace = z.enum(["hereabouts", "website", "counter", "wholesale"]);
+export const SalesPlace = z.enum(["eightblocks", "website", "counter", "wholesale"]);
 export type SalesPlace = z.infer<typeof SalesPlace>;
 
 /** What a coffee usually loses in the roaster, in basis points. */
@@ -396,7 +396,7 @@ export const WeekPage = z.object({
       parts: z.array(
         z.object({
           what: z.enum([
-            "hereabouts",
+            "eightblocks",
             "website",
             "counter",
             "wholesale",
@@ -713,7 +713,7 @@ export const CoffeeNumbers = z.object({
     .nullable(),
   leaves: z.array(
     z.object({
-      place: z.enum(["hereabouts", "website", "counter"]),
+      place: z.enum(["eightblocks", "website", "counter"]),
       left: Cents,
     }),
   ),
@@ -765,7 +765,7 @@ export const BagsPage = z.object({
       perPound: z.object({
         counter: Cents,
         website: Cents,
-        hereabouts: Cents,
+        eightblocks: Cents,
         wholesale: Cents.nullable(),
       }),
     }),
@@ -833,12 +833,12 @@ export const CustomersPage = z.object({
   inYear: z.number(),
   inEightWeeks: z.number(),
   newInEightWeeks: z.number(),
-  newFromHereabouts: z.number(),
+  newFromEightBlocks: z.number(),
   spentInYear: Cents.nullable(),
   weeks: z.array(z.number()),
   curves: z.array(
     z.object({
-      by: z.enum(["hereabouts", "website", "card"]),
+      by: z.enum(["eightblocks", "website", "card"]),
       people: z.number(),
       points: z.array(z.number().nullable()),
     }),
@@ -905,7 +905,7 @@ export const HerePage = z.object({
 export type HerePage = z.infer<typeof HerePage>;
 
 export const WhatIfBase = z.object({
-  /** Bags at the counter, on the website and on Hereabouts, and how many of them are small ones. */
+  /** Bags at the counter, on the website and on Eight Blocks, and how many of them are small ones. */
   bags: z.number(),
   smallBags: z.number(),
   /** What these bags left, and what wholesale left. */
@@ -1798,7 +1798,7 @@ export const SalesTaxPage = z.discriminatedUnion("ready", [
       coffee: Cents,
       tax: Cents,
     }),
-    filedBy: z.enum(["hereabouts", "roastery"]),
+    filedBy: z.enum(["eightblocks", "roastery"]),
     marketplaceFrom: Cents,
     payout: z
       .object({

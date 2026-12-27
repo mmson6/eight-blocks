@@ -12,7 +12,7 @@ import {
   Refused,
   type Sheet,
   type Who,
-} from "@hereabouts/core";
+} from "@eightblocks/core";
 import { type Insertable, sql, type Updateable } from "kysely";
 import type { Scoped } from "../actor";
 import { asSystem } from "../roles";
@@ -162,7 +162,7 @@ export function numberStore(trx: Scoped, who: Who, now: () => Date): Numbers {
     async paidHere(shopId, from, until) {
       const { rows } = await sql<{
         month: string;
-        filed_by: "roastery" | "hereabouts";
+        filed_by: "roastery" | "eightblocks";
         coffee: number;
         tax: number;
       }>`

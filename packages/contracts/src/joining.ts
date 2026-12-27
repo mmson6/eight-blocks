@@ -97,7 +97,7 @@ export const Claim = z.object({
   /** A code is on its way or was read out, and works until then. */
   codeUntil: Moment.nullable(),
   callAt: Moment.nullable(),
-  /** "hereabouts-4719" */
+  /** "eightblocks-4719" */
   word: z.string(),
   /** Until when one of us has looked. */
   checkedBy: Moment.nullable(),

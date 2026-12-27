@@ -7,7 +7,7 @@ import pg from "pg";
  * (`schema.ts`) and the list of all tables for people (`docs/TABLES.md`).
  * A test compares both with what a fresh database would give, so they never get old.
  *
- *   DATABASE_URL=… pnpm --filter @hereabouts/adapters schema
+ *   DATABASE_URL=… pnpm --filter @eightblocks/adapters schema
  */
 
 interface Column {
@@ -115,11 +115,11 @@ function byTable(schema: Schema) {
 
 export function schemaTypes(schema: Schema): string {
   const out = [
-    'import type { PlainDate } from "@hereabouts/core";',
+    'import type { PlainDate } from "@eightblocks/core";',
     'import type { ColumnType, Generated, GeneratedAlways } from "kysely";',
     "",
     "/*",
-    " * Made by `pnpm --filter @hereabouts/adapters schema` from db/migrations. Do not edit it by hand:",
+    " * Made by `pnpm --filter @eightblocks/adapters schema` from db/migrations. Do not edit it by hand:",
     " * change the database with a new migration and run the command again. A test compares the two.",
     " */",
     "",
@@ -155,7 +155,7 @@ export function schemaList(schema: Schema): string {
   const out = [
     "# All tables",
     "",
-    "Made by `pnpm --filter @hereabouts/adapters schema` from `db/migrations`. Do not edit it by hand.",
+    "Made by `pnpm --filter @eightblocks/adapters schema` from `db/migrations`. Do not edit it by hand.",
     "`?` may be empty, `=` the database fills it in by itself.",
     "",
   ];

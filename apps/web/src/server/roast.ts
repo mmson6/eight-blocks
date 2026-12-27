@@ -1,5 +1,5 @@
 import "server-only";
-import { getRoast, type RoastPlan } from "@hereabouts/contracts";
+import { getRoast, type RoastPlan } from "@eightblocks/contracts";
 import { notFound } from "next/navigation";
 import { cache } from "react";
 import { paths } from "../paths";

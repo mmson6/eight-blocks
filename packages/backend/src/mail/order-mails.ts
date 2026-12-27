@@ -1,8 +1,8 @@
-import { type OrderForMail, ordersForMail, whoHears } from "@hereabouts/adapters";
-import { localTime, mayChooseFrom, OUR_TIME_ZONE } from "@hereabouts/core";
-import * as mails from "@hereabouts/emails";
-import { type OrderInMail, receipt, shopNewOrder } from "@hereabouts/emails";
-import * as w from "@hereabouts/words";
+import { type OrderForMail, ordersForMail, whoHears } from "@eightblocks/adapters";
+import { localTime, mayChooseFrom, OUR_TIME_ZONE } from "@eightblocks/core";
+import * as mails from "@eightblocks/emails";
+import { type OrderInMail, receipt, shopNewOrder } from "@eightblocks/emails";
+import * as w from "@eightblocks/words";
 import { sql } from "kysely";
 import type { MailContext, WriteMail } from "./mail-room";
 
@@ -467,7 +467,7 @@ const findOrder: WriteMail = async (context, about) => {
     const orders = await ordersForMail(context.trx, context.now, { checkoutId: c.id });
     zone = orders[0]?.timeZone ?? zone;
     payments.push({
-      number: orders.length === 1 ? (orders[0]?.number ?? `HB-${c.number}`) : `HB-${c.number}`,
+      number: orders.length === 1 ? (orders[0]?.number ?? `EB-${c.number}`) : `EB-${c.number}`,
       shops: [...new Set(orders.map((o) => o.shop))],
       url: await orderLink(context, c.id, FIND_LINK_HOURS / 24),
     });

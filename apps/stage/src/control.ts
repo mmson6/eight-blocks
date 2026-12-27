@@ -1,8 +1,8 @@
 import { readFile } from "node:fs/promises";
 import { createServer, type IncomingMessage, type ServerResponse } from "node:http";
 import path from "node:path";
-import { MAIL_NAMES } from "@hereabouts/backend";
-import { tellMistake } from "@hereabouts/contracts";
+import { MAIL_NAMES } from "@eightblocks/backend";
+import { tellMistake } from "@eightblocks/contracts";
 import { BANK_FORM } from "./bank-form";
 import { CARD_FIELDS } from "./card-fields";
 import { consentPage } from "./consent";

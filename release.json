@@ -1,12 +1,12 @@
 {
   "staging": {
-    "api": "hereabouts-api-staging",
-    "web": "hereabouts-staging",
-    "url": "https://staging.hereabouts.coffee"
+    "api": "eightblocks-api-staging",
+    "web": "eightblocks-staging",
+    "url": "https://staging.eightblocks.market"
   },
   "production": {
-    "api": "hereabouts-api",
-    "web": "hereabouts",
-    "url": "https://hereabouts.coffee"
+    "api": "eightblocks-api",
+    "web": "eightblocks",
+    "url": "https://eightblocks.market"
   }
 }

@@ -1,4 +1,4 @@
-import type { BusinessOrderPage } from "@hereabouts/contracts";
+import type { BusinessOrderPage } from "@eightblocks/contracts";
 import {
   Facts,
   Inline,
@@ -11,8 +11,8 @@ import {
   Stack,
   Text,
   Timeline,
-} from "@hereabouts/ui";
-import * as w from "@hereabouts/words";
+} from "@eightblocks/ui";
+import * as w from "@eightblocks/words";
 import { paths } from "../paths";
 import { OrderSteps } from "./order-steps";
 

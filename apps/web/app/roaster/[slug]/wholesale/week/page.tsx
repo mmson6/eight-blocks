@@ -1,5 +1,5 @@
-import { getWholesaleWeek } from "@hereabouts/contracts";
-import * as w from "@hereabouts/words";
+import { getWholesaleWeek } from "@eightblocks/contracts";
+import * as w from "@eightblocks/words";
 import type { Metadata } from "next";
 import { ShopPage } from "../../../../../src/frames/shop";
 import { paths } from "../../../../../src/paths";

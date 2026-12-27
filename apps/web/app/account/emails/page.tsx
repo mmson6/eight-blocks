@@ -1,5 +1,5 @@
-import { getEmailTopics } from "@hereabouts/contracts";
-import { P, SmallTitle, Stack } from "@hereabouts/ui";
+import { getEmailTopics } from "@eightblocks/contracts";
+import { P, SmallTitle, Stack } from "@eightblocks/ui";
 import type { Metadata } from "next";
 import { EmailTopics } from "../../../src/account/email-topics";
 import { AccountPage } from "../../../src/frames/account";

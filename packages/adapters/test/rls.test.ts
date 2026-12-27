@@ -1,4 +1,4 @@
-import { createTempDatabase, ensureApiLogin, MIGRATIONS_DIR, type TempDatabase } from "@hereabouts/testing";
+import { createTempDatabase, ensureApiLogin, MIGRATIONS_DIR, type TempDatabase } from "@eightblocks/testing";
 import { type RawBuilder, sql } from "kysely";
 import pg from "pg";
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
@@ -6,7 +6,7 @@ import { type Actor, createDatabase, type Database, migrate, withActor } from ".
 import { accountsFor } from "./accounts";
 
 // Row-level security, proven against a real PostgreSQL, connected the way the API connects
-// in production: as a login that owns nothing and may only act as hb_app or hb_system.
+// in production: as a login that owns nothing and may only act as eb_app or eb_system.
 // Needs DATABASE_URL (a role allowed to create databases and roles); CI provides it.
 const adminUrl = process.env.DATABASE_URL;
 

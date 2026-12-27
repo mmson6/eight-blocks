@@ -1,6 +1,6 @@
 "use client";
 
-import { Button, Icon } from "@hereabouts/ui";
+import { Button, Icon } from "@eightblocks/ui";
 import { useRouter } from "next/navigation";
 import { useCallback, useEffect, useRef, useState } from "react";
 

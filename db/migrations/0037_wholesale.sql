@@ -15,7 +15,7 @@ alter table market
   add column bank_rate_bps           integer not null default 80 check (bank_rate_bps between 0 and 10000),
   add column bank_max_cents          integer not null default 500 check (bank_max_cents >= 0);
 grant select (wholesale_first_bps, wholesale_later_bps, wholesale_first_months, bank_rate_bps, bank_max_cents)
-  on market to hb_app;
+  on market to eb_app;
 
 -- ---------------------------------------------------------------------------
 -- 2. Who buys
@@ -98,7 +98,7 @@ create table wholesale_account (
   roastery_id       uuid not null references roastery (id),
   company_id        uuid not null references company (id),
   status            text not null check (status in ('asked', 'open', 'declined', 'closed')),
-  brought_by        text not null check (brought_by in ('roastery', 'hereabouts')),
+  brought_by        text not null check (brought_by in ('roastery', 'eightblocks')),
   -- here: one bill a month from us, for all roasters together. month and delivery: a bill of the roaster, paid to the roaster.
   pays              text not null check (pays in ('here', 'month', 'delivery')),
   pay_days          integer check (pay_days between 1 and 90),
@@ -234,7 +234,7 @@ create table wholesale_order (
   coffee_cents   integer not null check (coffee_cents >= 0),
   tax_bps        integer not null check (tax_bps between 0 and 10000),
   tax_cents      integer not null check (tax_cents >= 0),
-  tax_filed_by   text not null check (tax_filed_by in ('roastery', 'hereabouts')),
+  tax_filed_by   text not null check (tax_filed_by in ('roastery', 'eightblocks')),
   -- Our commission on this one, frozen with it.
   fee_bps        integer not null check (fee_bps between 0 and 10000),
   fee_cents      integer not null default 0 check (fee_cents >= 0),
@@ -319,7 +319,7 @@ create function app_company_ids() returns uuid[]
     where m.user_id = nullif(current_setting('app.user_id', true), '')
   $$;
 revoke all on function app_company_ids() from public;
-grant execute on function app_company_ids() to hb_app, hb_system;
+grant execute on function app_company_ids() to eb_app, eb_system;
 
 do $$
 declare t text;
@@ -328,60 +328,60 @@ begin
     'wholesale_coffee', 'wholesale_own_price', 'wholesale_regular', 'wholesale_regular_line', 'wholesale_order',
     'wholesale_order_line', 'wholesale_bill', 'wholesale_bill_part', 'wholesale_credit'] loop
     execute format('alter table %I enable row level security', t);
-    execute format('grant select, insert, update, delete on %I to hb_system', t);
-    execute format('create policy system_all on %I for all to hb_system using (true) with check (true)', t);
+    execute format('grant select, insert, update, delete on %I to eb_system', t);
+    execute format('create policy system_all on %I for all to eb_system using (true) with check (true)', t);
   end loop;
 end $$;
-grant usage on sequence wholesale_order_number, wholesale_bill_number to hb_system;
+grant usage on sequence wholesale_order_number, wholesale_bill_number to eb_system;
 
 -- The company itself, and the roasters it has an account with.
-grant select on company to hb_app;
-create policy members_read on company for select to hb_app using (id = any (app_company_ids()));
-create policy their_roasters_read on company for select to hb_app
+grant select on company to eb_app;
+create policy members_read on company for select to eb_app using (id = any (app_company_ids()));
+create policy their_roasters_read on company for select to eb_app
   using (exists (select 1 from wholesale_account a
                  where a.company_id = company.id and a.roastery_id = any (app_roastery_ids('staff'))));
-grant select on company_member to hb_app;
-create policy members_read on company_member for select to hb_app using (company_id = any (app_company_ids()));
-grant select (id, company_id, email, from_shop, made_at, accepted_at) on company_invite to hb_app;
-create policy members_read on company_invite for select to hb_app using (company_id = any (app_company_ids()));
+grant select on company_member to eb_app;
+create policy members_read on company_member for select to eb_app using (company_id = any (app_company_ids()));
+grant select (id, company_id, email, from_shop, made_at, accepted_at) on company_invite to eb_app;
+create policy members_read on company_invite for select to eb_app using (company_id = any (app_company_ids()));
 
-grant select on wholesale_shop to hb_app;
-create policy team_reads on wholesale_shop for select to hb_app using (roastery_id = any (app_roastery_ids('staff')));
-grant select on wholesale_coffee to hb_app;
-create policy team_reads on wholesale_coffee for select to hb_app using (roastery_id = any (app_roastery_ids('staff')));
-grant select on wholesale_own_price to hb_app;
-create policy team_reads on wholesale_own_price for select to hb_app using (roastery_id = any (app_roastery_ids('staff')));
+grant select on wholesale_shop to eb_app;
+create policy team_reads on wholesale_shop for select to eb_app using (roastery_id = any (app_roastery_ids('staff')));
+grant select on wholesale_coffee to eb_app;
+create policy team_reads on wholesale_coffee for select to eb_app using (roastery_id = any (app_roastery_ids('staff')));
+grant select on wholesale_own_price to eb_app;
+create policy team_reads on wholesale_own_price for select to eb_app using (roastery_id = any (app_roastery_ids('staff')));
 
 -- What a roaster writes about an account, and what we take, is nothing for the company.
 grant select (id, roastery_id, company_id, status, pays, pay_days, asked_words, asked_at, opened_at, ended_at, certificate_from)
-  on wholesale_account to hb_app;
-create policy team_reads on wholesale_account for select to hb_app using (roastery_id = any (app_roastery_ids('staff')));
-create policy members_read on wholesale_account for select to hb_app using (company_id = any (app_company_ids()));
+  on wholesale_account to eb_app;
+create policy team_reads on wholesale_account for select to eb_app using (roastery_id = any (app_roastery_ids('staff')));
+create policy members_read on wholesale_account for select to eb_app using (company_id = any (app_company_ids()));
 
-grant select on wholesale_regular to hb_app;
-create policy team_reads on wholesale_regular for select to hb_app using (roastery_id = any (app_roastery_ids('staff')));
-create policy members_read on wholesale_regular for select to hb_app using (company_id = any (app_company_ids()));
-grant select on wholesale_regular_line to hb_app;
-create policy with_its_order on wholesale_regular_line for select to hb_app
+grant select on wholesale_regular to eb_app;
+create policy team_reads on wholesale_regular for select to eb_app using (roastery_id = any (app_roastery_ids('staff')));
+create policy members_read on wholesale_regular for select to eb_app using (company_id = any (app_company_ids()));
+grant select on wholesale_regular_line to eb_app;
+create policy with_its_order on wholesale_regular_line for select to eb_app
   using (exists (select 1 from wholesale_regular r where r.id = regular_id));
 
 grant select (id, number, account_id, roastery_id, company_id, kind, status, regular_id, planned_on, roast_id, roast_on, open_until,
     gets_there, goes_out_on, grind, ship_to, event_on, people, words, coffee_cents, tax_bps, tax_cents, tax_filed_by, placed_by,
     placed_at, told_at, out_at, tracking, ended_at, ended_by, because, bill_id, created_at)
-  on wholesale_order to hb_app;
-create policy team_reads on wholesale_order for select to hb_app using (roastery_id = any (app_roastery_ids('staff')));
-create policy members_read on wholesale_order for select to hb_app using (company_id = any (app_company_ids()));
-grant select on wholesale_order_line to hb_app;
-create policy with_its_order on wholesale_order_line for select to hb_app
+  on wholesale_order to eb_app;
+create policy team_reads on wholesale_order for select to eb_app using (roastery_id = any (app_roastery_ids('staff')));
+create policy members_read on wholesale_order for select to eb_app using (company_id = any (app_company_ids()));
+grant select on wholesale_order_line to eb_app;
+create policy with_its_order on wholesale_order_line for select to eb_app
   using (exists (select 1 from wholesale_order o where o.id = order_id));
-grant select (id, order_id, roastery_id, company_id, coffee_cents, tax_cents, because, bill_id, given_at) on wholesale_credit to hb_app;
-create policy team_reads on wholesale_credit for select to hb_app using (roastery_id = any (app_roastery_ids('staff')));
-create policy members_read on wholesale_credit for select to hb_app using (company_id = any (app_company_ids()));
+grant select (id, order_id, roastery_id, company_id, coffee_cents, tax_cents, because, bill_id, given_at) on wholesale_credit to eb_app;
+create policy team_reads on wholesale_credit for select to eb_app using (roastery_id = any (app_roastery_ids('staff')));
+create policy members_read on wholesale_credit for select to eb_app using (company_id = any (app_company_ids()));
 
 -- A bill for several roasters is for the company. Each roaster hears its own part from the server.
-grant select on wholesale_bill to hb_app;
-create policy members_read on wholesale_bill for select to hb_app using (company_id = any (app_company_ids()));
-create policy team_reads on wholesale_bill for select to hb_app using (roastery_id = any (app_roastery_ids('numbers')));
+grant select on wholesale_bill to eb_app;
+create policy members_read on wholesale_bill for select to eb_app using (company_id = any (app_company_ids()));
+create policy team_reads on wholesale_bill for select to eb_app using (roastery_id = any (app_roastery_ids('numbers')));
 
 -- ---------------------------------------------------------------------------
 -- 6. The owner's numbers: what went out, on the day it went out (docs/NUMBERS.md)
@@ -436,12 +436,12 @@ create function app_wholesale_months(shop uuid)
     select x.month, c.name, a.id, a.certificate_from, x.taxed, x.we_file, sum(x.cents)::int
     from (
       select to_char(o.out_at at time zone r.timezone, 'YYYY-MM') as month, o.account_id, o.tax_bps > 0 as taxed,
-             o.tax_filed_by = 'hereabouts' and h.pays = 'here' as we_file, o.coffee_cents as cents
+             o.tax_filed_by = 'eightblocks' and h.pays = 'here' as we_file, o.coffee_cents as cents
       from wholesale_order o join roastery r on r.id = o.roastery_id join wholesale_account h on h.id = o.account_id
       where o.roastery_id = shop and o.status = 'out' and o.coffee_cents > 0
       union all
       select to_char(k.given_at at time zone r.timezone, 'YYYY-MM'), o.account_id, o.tax_bps > 0,
-             o.tax_filed_by = 'hereabouts' and h.pays = 'here', -k.coffee_cents
+             o.tax_filed_by = 'eightblocks' and h.pays = 'here', -k.coffee_cents
       from wholesale_credit k join wholesale_order o on o.id = k.order_id
       join roastery r on r.id = k.roastery_id join wholesale_account h on h.id = o.account_id
       where k.roastery_id = shop
@@ -474,7 +474,7 @@ create function app_wholesale_bills(shop uuid)
 revoke all on function app_wholesale_out(uuid, date, date), app_wholesale_fees(uuid, date, date), app_wholesale_months(uuid),
                        app_wholesale_bills(uuid) from public;
 grant execute on function app_wholesale_out(uuid, date, date), app_wholesale_fees(uuid, date, date), app_wholesale_months(uuid),
-                          app_wholesale_bills(uuid) to hb_app, hb_numbers;
+                          app_wholesale_bills(uuid) to eb_app, eb_numbers;
 
 -- ---------------------------------------------------------------------------
 -- 7. What was there before
@@ -558,7 +558,7 @@ alter table roastery drop constraint roastery_link_name_is_free;
 alter table roastery add constraint roastery_link_name_is_free check (link_name not in (
       'about', 'account', 'admin', 'api', 'app', 'bag', 'blog', 'business', 'calendar', 'careers', 'cart', 'checkout',
       'cities', 'city', 'claim', 'claims', 'coffee', 'coffees', 'contact', 'events', 'faq', 'files', 'gift',
-      'gifts', 'guide', 'guides', 'hello', 'help', 'hereabouts', 'hi', 'home', 'image', 'images', 'jobs', 'join',
+      'gifts', 'guide', 'guides', 'hello', 'help', 'eightblocks', 'hi', 'home', 'image', 'images', 'jobs', 'join',
       'learn', 'legal', 'login', 'mail', 'map', 'market', 'markets', 'new', 'news', 'offers', 'office',
       'order', 'orders', 'out', 'partners', 'pay', 'picture', 'pictures', 'points', 'prepared', 'press',
       'privacy', 'quiz', 'receipt', 'refunds', 'rewards', 'roast', 'roaster', 'roasters', 'roasts', 'robots',

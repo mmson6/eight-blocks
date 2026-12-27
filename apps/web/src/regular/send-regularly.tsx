@@ -1,8 +1,8 @@
 "use client";
 
-import { type EveryWeeks, lookAtRegular, type RegularOrderLook } from "@hereabouts/contracts";
-import { Button, ButtonLink, Choices, Muted, Panel, Segments, Sheet, Stack, Text } from "@hereabouts/ui";
-import * as w from "@hereabouts/words";
+import { type EveryWeeks, lookAtRegular, type RegularOrderLook } from "@eightblocks/contracts";
+import { Button, ButtonLink, Choices, Muted, Panel, Segments, Sheet, Stack, Text } from "@eightblocks/ui";
+import * as w from "@eightblocks/words";
 import { useEffect, useState } from "react";
 import { askApi, wentWrong } from "../browser/api";
 import { Wrong } from "../browser/use-call";

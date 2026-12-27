@@ -40,7 +40,7 @@ import {
   tasteOfAName,
   WARNING_DAYS,
   type Who,
-} from "@hereabouts/core";
+} from "@eightblocks/core";
 import { type Selectable, sql } from "kysely";
 import { type Scoped, withLook } from "../actor";
 import type { Database } from "../database";

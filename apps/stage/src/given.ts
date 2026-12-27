@@ -1,6 +1,6 @@
-import type { App } from "@hereabouts/backend";
-import { DESIGN_DAY, type FakeOutside, type World } from "@hereabouts/backend/testing";
-import { plainDate } from "@hereabouts/core";
+import type { App } from "@eightblocks/backend";
+import { DESIGN_DAY, type FakeOutside, type World } from "@eightblocks/backend/testing";
+import { plainDate } from "@eightblocks/core";
 import { sql } from "kysely";
 
 export interface Deps {

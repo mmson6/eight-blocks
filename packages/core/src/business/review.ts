@@ -123,7 +123,7 @@ export interface Usual {
   readonly kept: Cents;
   readonly sales: Cents;
   readonly shop: Cents;
-  /** Counter, website and Hereabouts. */
+  /** Counter, website and Eight Blocks. */
   readonly bags: number;
   /** What an average bag of them leaves. */
   readonly leftPerBag: Cents;

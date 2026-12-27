@@ -1,5 +1,5 @@
-import type { App } from "@hereabouts/backend";
-import { HealthResponse, ReadyResponse, WorkerResponse } from "@hereabouts/contracts";
+import type { App } from "@eightblocks/backend";
+import { HealthResponse, ReadyResponse, WorkerResponse } from "@eightblocks/contracts";
 import type { FastifyInstance } from "fastify";
 
 /** The host and the monitor ask every few seconds, so these write no line of their own. */

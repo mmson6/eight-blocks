@@ -20,8 +20,8 @@ import {
   setShopPlan,
   stopOurDiscount,
   takeNoticeBack,
-} from "@hereabouts/contracts";
-import { localTime } from "@hereabouts/core";
+} from "@eightblocks/contracts";
+import { localTime } from "@eightblocks/core";
 import type { AtWork, Crowd, Person } from "./crowd";
 import type { StageForTest } from "./harness";
 

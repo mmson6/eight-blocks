@@ -18,14 +18,14 @@ describe("sales tax on an order", () => {
   });
 
   it("counts what the customer pays once we are the one who files", () => {
-    expect(taxedAmount({ ...guji, filedBy: "hereabouts" })).toBe(1900);
-    expect(orderTax({ ...guji, filedBy: "hereabouts" })).toBe(29);
+    expect(taxedAmount({ ...guji, filedBy: "eightblocks" })).toBe(1900);
+    expect(orderTax({ ...guji, filedBy: "eightblocks" })).toBe(29);
   });
 
   it("treats points like the discount", () => {
     const withPoints = { ...guji, paidByUs: cents(300 + 368) };
     expect(orderTax(withPoints)).toBe(33);
-    expect(taxedAmount({ ...withPoints, filedBy: "hereabouts" })).toBe(1532);
+    expect(taxedAmount({ ...withPoints, filedBy: "eightblocks" })).toBe(1532);
   });
 
   it("leaves postage out when people could have picked the coffee up", () => {
@@ -48,7 +48,7 @@ describe("sales tax on an order", () => {
       expect(() => taxedAmount({ ...guji, [part]: cents(-1) })).toThrow("no negative amounts");
     }
     // Paid with points to the last cent, and a new bag that costs nothing.
-    expect(taxedAmount({ ...guji, paidByUs: cents(2200), filedBy: "hereabouts" })).toBe(0);
+    expect(taxedAmount({ ...guji, paidByUs: cents(2200), filedBy: "eightblocks" })).toBe(0);
     expect(taxedAmount({ ...guji, coffee: cents(0), paidByUs: cents(0) })).toBe(0);
   });
 });

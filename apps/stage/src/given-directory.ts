@@ -1,11 +1,11 @@
 import { readFileSync } from "node:fs";
-import { cents, plainDate } from "@hereabouts/core";
+import { cents, plainDate } from "@eightblocks/core";
 import { sql } from "kysely";
 import { GivenUs } from "./given-us";
 
 const LICENSE = new URL("../../../assets/demo/counter.jpg", import.meta.url);
 const COUNTER = ["storefront", "shelf"].map((n) => new URL(`../../../assets/demo/${n}.jpg`, import.meta.url));
-const MIKE = "mike@hereabouts.example";
+const MIKE = "mike@eightblocks.example";
 
 /** What people do around a page that nobody has claimed: they look, go on, miss a roastery, or say that it is theirs. */
 export class GivenDirectory extends GivenUs {

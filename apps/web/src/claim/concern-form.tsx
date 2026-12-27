@@ -1,6 +1,6 @@
 "use client";
 
-import { type InputOf, reportConcern } from "@hereabouts/contracts";
+import { type InputOf, reportConcern } from "@eightblocks/contracts";
 import {
   Button,
   ButtonLink,
@@ -13,8 +13,8 @@ import {
   Text,
   TextArea,
   ToolTitle,
-} from "@hereabouts/ui";
-import * as w from "@hereabouts/words";
+} from "@eightblocks/ui";
+import * as w from "@eightblocks/words";
 import { type FormEvent, useState } from "react";
 import { isEmail } from "../account/use-email-code";
 import { askApi } from "../browser/api";

@@ -1,4 +1,4 @@
-import type { App } from "@hereabouts/backend";
+import type { App } from "@eightblocks/backend";
 import {
   addDaysOff,
   addExtraRoast,
@@ -18,8 +18,8 @@ import {
   savePlace,
   saveRoastDay,
   stopRoastDay,
-} from "@hereabouts/contracts";
-import { cents, greenLbFor, type PlannedRoast, plainDate } from "@hereabouts/core";
+} from "@eightblocks/contracts";
+import { cents, greenLbFor, type PlannedRoast, plainDate } from "@eightblocks/core";
 import type { Open } from "../open";
 import { iso } from "../views";
 import { atWork } from "./work";

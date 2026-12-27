@@ -1,6 +1,6 @@
 "use client";
 
-import { type Place, savePlace } from "@hereabouts/contracts";
+import { type Place, savePlace } from "@eightblocks/contracts";
 import {
   Button,
   Check,
@@ -20,8 +20,8 @@ import {
   TextArea,
   Title,
   Toggle,
-} from "@hereabouts/ui";
-import * as w from "@hereabouts/words";
+} from "@eightblocks/ui";
+import * as w from "@eightblocks/words";
 import { useRouter } from "next/navigation";
 import { useState } from "react";
 import { askApi } from "../browser/api";

@@ -1,6 +1,6 @@
 "use client";
 
-import { lookAtStart, openCompany, type StartLook } from "@hereabouts/contracts";
+import { lookAtStart, openCompany, type StartLook } from "@eightblocks/contracts";
 import {
   Button,
   Choices,
@@ -13,8 +13,8 @@ import {
   SmallTitle,
   Split,
   Stack,
-} from "@hereabouts/ui";
-import * as w from "@hereabouts/words";
+} from "@eightblocks/ui";
+import * as w from "@eightblocks/words";
 import { useRouter } from "next/navigation";
 import { type FormEvent, useEffect, useRef, useState } from "react";
 import { askApi } from "../browser/api";

@@ -1,4 +1,4 @@
-# Hereabouts: build plan
+# Eight Blocks: build plan
 
 Status: 2026-12-26. **The code of every milestone below is written, and so are versions 1.1 and 1.2.** The mobile app is not begun. What is left needs accounts, signatures, a lawyer, an accountant and a first shop: [`NEEDS_MIKE.md`](NEEDS_MIKE.md) has the list, [`DEPLOY.md`](DEPLOY.md) the steps on the servers.
 
@@ -18,7 +18,7 @@ A page that needs something that is in none of `FLOWS.md`, `OWNERS.md`, `PROBLEM
 
 - [ ] Private GitHub repository, first green CI run, staging at Fly.io and Neon. The workflows, the files for the servers and the script that puts a commit online are written (`DEPLOY.md`)
 - [x] The checks, before the first page: `PRINCIPLES.md`, part 10. Newest pnpm, TypeScript and Awilix, a complete container, walls between modules, limits for coverage and planted faults, Playwright with three browsers and a start file with fakes
-- [ ] Migrations applied on staging, with `hb_api` in the four group roles
+- [ ] Migrations applied on staging, with `eb_api` in the four group roles
 - [x] Better Auth: email code, Google, Apple. Pages 4.1, 4.2, 4.8, 4.10, 4.11, 5.1, 5.25, 5.28, 10.18
 - [x] The kit in `packages/ui`, each piece with its states: loading, at work, not right, saved, not saved (`DESIGN.md`, website 0.6). All of it stands on `/gallery`
 - [x] The worker sends every email
@@ -83,7 +83,7 @@ The formulas exist and are tested. This is screens, uploads and one nightly job.
 
 - [x] Set-up in three questions, typed week, file with columns, missing numbers. Pages 18.1 to 18.8, 18.10 to 18.12
 - [x] What a bag leaves, by place. Pages 15.5, 15.6, 8.14
-- [x] The Monday review, its three things, the month, sales, what Hereabouts brings. Pages 15.1 to 15.4, 15.9, 15.12, 9.3, 5.59, 5.62, 5.70, 5.71
+- [x] The Monday review, its three things, the month, sales, what Eight Blocks brings. Pages 15.1 to 15.4, 15.9, 15.12, 9.3, 5.59, 5.62, 5.70, 5.71
 - [x] Costs with photos and forwarded invoices, regular costs. Pages 17.1 to 17.4
 - [x] Sales tax sheet, folder for the accountant, their invitation. Pages 17.5, 17.6, 17.8, 5.61, 5.65, 5.76
 - [x] Letting us look for a day, alerts. Pages 18.6, 18.9

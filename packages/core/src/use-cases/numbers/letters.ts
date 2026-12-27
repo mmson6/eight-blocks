@@ -33,7 +33,7 @@ export interface LetterDeps {
 }
 const JOB: Who = { kind: "numbers" };
 
-/** "blue-door" from "Blue-Door@costs.hereabouts.coffee". Null: another address. */
+/** "blue-door" from "Blue-Door@costs.eightblocks.market". Null: another address. */
 export function shopIn(address: string, domain: string): string | null {
   const at = address.trim().toLowerCase().lastIndexOf("@");
   const [name, host] = [

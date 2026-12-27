@@ -1,5 +1,5 @@
-import type { CompanyPage } from "@hereabouts/contracts";
-import { ButtonLink, IconButton, Muted, Note, ToolTitle } from "@hereabouts/ui";
+import type { CompanyPage } from "@eightblocks/contracts";
+import { ButtonLink, IconButton, Muted, Note, ToolTitle } from "@eightblocks/ui";
 import Link from "next/link";
 import type { ReactNode } from "react";
 import { paths } from "../paths";

@@ -1,8 +1,8 @@
 "use client";
 
-import { type AnswerOf, deleteEvent, type PlannedEvent, saveEvent, tryEvent } from "@hereabouts/contracts";
-import { Button, ButtonLink, Field, Grid, Note, Row, Segments, Select, Stack } from "@hereabouts/ui";
-import * as w from "@hereabouts/words";
+import { type AnswerOf, deleteEvent, type PlannedEvent, saveEvent, tryEvent } from "@eightblocks/contracts";
+import { Button, ButtonLink, Field, Grid, Note, Row, Segments, Select, Stack } from "@eightblocks/ui";
+import * as w from "@eightblocks/words";
 import { useRouter } from "next/navigation";
 import { useEffect, useState } from "react";
 import { askApi } from "../browser/api";

@@ -8,7 +8,7 @@ import {
   type SetupRecord,
   type Setups,
   type Who,
-} from "@hereabouts/core";
+} from "@eightblocks/core";
 import { sql } from "kysely";
 import type { Scoped } from "../actor";
 import { asSystem } from "../roles";
@@ -33,7 +33,7 @@ export function setupStore(trx: Scoped, who: Who, now: () => Date): Setups {
           held_because: HeldBecause | null;
           market_id: string;
           country: string;
-          tax_filed_by: "roastery" | "hereabouts";
+          tax_filed_by: "roastery" | "eightblocks";
           partner_places: number;
           partner_months: number;
           bank_days: number;

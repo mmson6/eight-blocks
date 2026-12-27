@@ -1,4 +1,4 @@
-import { localTime, type MenuShop, NotFound, type PlainDate, type Who } from "@hereabouts/core";
+import { localTime, type MenuShop, NotFound, type PlainDate, type Who } from "@eightblocks/core";
 import { type Scoped, withLook } from "../actor";
 import type { Database } from "../database";
 import { loadShops } from "../menu";
@@ -117,7 +117,7 @@ async function load(trx: Scoped, id: string, now: Date): Promise<CheckoutForPage
   const first = orders[0] ? shops.get(orders[0].roastery_id) : undefined;
   return {
     id: c.id,
-    number: `HB-${c.number}`,
+    number: `EB-${c.number}`,
     status: c.status,
     paying: c.paying_since !== null,
     userId: c.user_id,

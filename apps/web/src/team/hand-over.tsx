@@ -6,9 +6,9 @@ import {
   confirmHandOver,
   type getTeam,
   handOverRoastery,
-} from "@hereabouts/contracts";
-import { Button, Field, Lined, Muted, SmallTitle, Split, Stack, Text } from "@hereabouts/ui";
-import * as w from "@hereabouts/words";
+} from "@eightblocks/contracts";
+import { Button, Field, Lined, Muted, SmallTitle, Split, Stack, Text } from "@eightblocks/ui";
+import * as w from "@eightblocks/words";
 import { useRouter } from "next/navigation";
 import { type FormEvent, useState } from "react";
 import { askApi } from "../browser/api";

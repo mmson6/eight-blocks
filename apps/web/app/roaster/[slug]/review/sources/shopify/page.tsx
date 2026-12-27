@@ -1,5 +1,5 @@
-import { getSources } from "@hereabouts/contracts";
-import { Inline, Muted, Panel, SmallTitle, Split, Stack } from "@hereabouts/ui";
+import { getSources } from "@eightblocks/contracts";
+import { Inline, Muted, Panel, SmallTitle, Split, Stack } from "@eightblocks/ui";
 import type { Metadata } from "next";
 import { ShopPage } from "../../../../../../src/frames/shop";
 import { ShopifyKey } from "../../../../../../src/numbers/shopify-key";

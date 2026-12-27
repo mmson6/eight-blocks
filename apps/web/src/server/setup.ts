@@ -1,5 +1,5 @@
 import "server-only";
-import { getRoastDays } from "@hereabouts/contracts";
+import { getRoastDays } from "@eightblocks/contracts";
 import { cache } from "react";
 import { paths } from "../paths";
 import { askForPage } from "./api";

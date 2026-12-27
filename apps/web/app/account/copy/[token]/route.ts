@@ -1,4 +1,4 @@
-import { ApiError, openCopy } from "@hereabouts/contracts";
+import { ApiError, openCopy } from "@eightblocks/contracts";
 import { NextResponse } from "next/server";
 import { folderFile } from "../../../../src/numbers/folder";
 import { ask } from "../../../../src/server/api";
@@ -18,11 +18,11 @@ export async function GET(request: Request, { params }: { readonly params: Promi
     if (!copy) return new NextResponse(null, { status: 303, headers: { location: "/account" } });
     const { on, tables } = copy;
     return folderFile({
-      name: "your-hereabouts-data",
+      name: "your-eightblocks-data",
       on,
       tables,
       about: [
-        `Everything Hereabouts knows about you, on ${on}.`,
+        `Everything Eight Blocks knows about you, on ${on}.`,
         "",
         "account.csv                      Name, email, which emails you want, and where you are signed in.",
         "orders.csv                       What you bought, with the name, the address and the last four numbers of the card.",
@@ -33,7 +33,7 @@ export async function GET(request: Request, { params }: { readonly params: Promi
         "problems-you-reported.csv",
         "messages.csv                     What you wrote to us or a roaster about an order, and the answers.",
         "",
-        "Something is wrong or missing? Write to help@hereabouts.coffee.",
+        "Something is wrong or missing? Write to help@eightblocks.market.",
       ],
     });
   });

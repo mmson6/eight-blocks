@@ -1,8 +1,8 @@
 "use client";
 
-import { type AnswerOf, answerStoreChange, type getStore, setStore } from "@hereabouts/contracts";
-import { Button, Halves, Muted, P, Row, Rule, SmallTitle, Stack, Table, Toggle } from "@hereabouts/ui";
-import * as w from "@hereabouts/words";
+import { type AnswerOf, answerStoreChange, type getStore, setStore } from "@eightblocks/contracts";
+import { Button, Halves, Muted, P, Row, Rule, SmallTitle, Stack, Table, Toggle } from "@eightblocks/ui";
+import * as w from "@eightblocks/words";
 import { useRouter } from "next/navigation";
 import { askApi } from "../browser/api";
 import { useCall, Wrong } from "../browser/use-call";

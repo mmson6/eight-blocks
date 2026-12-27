@@ -1,8 +1,8 @@
 "use client";
 
-import { type AnswerOf, type listCards, removeCard } from "@hereabouts/contracts";
-import { Button, Icon, Line, Lines, Muted, P, Sheet, Stack } from "@hereabouts/ui";
-import * as w from "@hereabouts/words";
+import { type AnswerOf, type listCards, removeCard } from "@eightblocks/contracts";
+import { Button, Icon, Line, Lines, Muted, P, Sheet, Stack } from "@eightblocks/ui";
+import * as w from "@eightblocks/words";
 import { useRouter } from "next/navigation";
 import { useState } from "react";
 import { askApi } from "../browser/api";

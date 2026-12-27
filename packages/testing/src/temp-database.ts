@@ -29,13 +29,13 @@ export async function createMigratedDatabase(adminUrl: string): Promise<TempData
     .sort()
     .map((f) => readFileSync(path.join(MIGRATIONS_DIR, f), "utf8"));
   const hash = createHash("sha256").update(files.join("\n--\n")).digest("hex").slice(0, 12);
-  const template = `hb_template_${hash}`;
+  const template = `eb_template_${hash}`;
 
   await withAdmin(adminUrl, async (c) => {
     await c.query("select pg_advisory_lock(7788992)");
     try {
       if (await isThere(c, template)) return;
-      await dropUnused(c, "hb_template_");
+      await dropUnused(c, "eb_template_");
       await c.query(`create database ${template}`);
       const inside = new pg.Client({ connectionString: urlOf(adminUrl, template) });
       await inside.connect();
@@ -62,12 +62,12 @@ export async function createFilledDatabase(
   key: string,
   fill: (url: string) => Promise<void>,
 ): Promise<TempDatabase> {
-  const template = `hb_filled_${createHash("sha256").update(key).digest("hex").slice(0, 12)}`;
+  const template = `eb_filled_${createHash("sha256").update(key).digest("hex").slice(0, 12)}`;
   await withAdmin(adminUrl, async (c) => {
     await c.query("select pg_advisory_lock(7788993)");
     try {
       if (await isThere(c, template)) return;
-      await dropUnused(c, "hb_filled_");
+      await dropUnused(c, "eb_filled_");
       const fresh = await createMigratedDatabase(adminUrl);
       await fill(fresh.url);
       await c.query(`create database ${template} template ${new URL(fresh.url).pathname.slice(1)}`);
@@ -112,7 +112,7 @@ function urlOf(adminUrl: string, database: string): string {
 }
 
 async function fromTemplate(adminUrl: string, template: string | null): Promise<TempDatabase> {
-  const name = `hb_test_${randomBytes(6).toString("hex")}`;
+  const name = `eb_test_${randomBytes(6).toString("hex")}`;
   await withAdmin(adminUrl, (c) =>
     c.query(`create database ${name}${template ? ` template ${template}` : ""}`),
   );
@@ -148,13 +148,13 @@ async function withAdmin(adminUrl: string, run: (client: pg.Client) => Promise<u
 
 /**
  * Creates (once per cluster) a login shaped like the API's production login: it owns nothing
- * and may only switch into hb_app, hb_system or hb_numbers. The one thing it holds all the time is
- * hb_auth, the tables of the sign-in library (migration 0009). Call it after the migrations have run,
+ * and may only switch into eb_app, eb_system or eb_numbers. The one thing it holds all the time is
+ * eb_auth, the tables of the sign-in library (migration 0009). Call it after the migrations have run,
  * because those create the group roles.
  * Returns the connection string for `databaseUrl` as that login.
  */
 export async function ensureApiLogin(adminUrl: string, databaseUrl: string): Promise<string> {
-  const NAME = "hb_api_test";
+  const NAME = "eb_api_test";
   await withAdmin(adminUrl, async (c) => {
     // Roles are shared by every database in the cluster, and test files run in parallel.
     await c.query("select pg_advisory_lock(7788991)");
@@ -163,8 +163,8 @@ export async function ensureApiLogin(adminUrl: string, databaseUrl: string): Pro
       if (exists.rowCount === 0) {
         await c.query(`create role ${NAME} login noinherit password '${NAME}'`);
       }
-      await c.query(`grant hb_app, hb_system, hb_numbers to ${NAME}`);
-      await c.query(`grant hb_auth to ${NAME} with inherit true`);
+      await c.query(`grant eb_app, eb_system, eb_numbers to ${NAME}`);
+      await c.query(`grant eb_auth to ${NAME} with inherit true`);
     } finally {
       await c.query("select pg_advisory_unlock(7788991)");
     }

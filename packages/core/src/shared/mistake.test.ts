@@ -7,7 +7,7 @@ describe("what a program said, without whom it hit", () => {
     ['duplicate key value violates unique constraint "orders_number_key"', null],
     ['invalid input syntax for type uuid: "Dana Kim"', "invalid input syntax for type uuid: (text)"],
     ["no account for dana.kim+coffee@example.com, sorry", "no account for (email), sorry"],
-    ["fetch https://hereabouts.coffee/orders/HB-1042?key=abc failed", "fetch (address) failed"],
+    ["fetch https://eightblocks.market/orders/EB-1042?key=abc failed", "fetch (address) failed"],
     ["no order 3fkd93kfjw03kfie83kd", "no order (key)"],
     ["card 4242424242424242 was refused", "card (number) was refused"],
     ["two\n  lines\tof it", "two lines of it"],
@@ -48,7 +48,7 @@ describe("the pattern of a page", () => {
 
   it("keeps no key, also when nobody said which part is one", () => {
     expect(patternOf("/stop/eyJhbGciOi.J9x-3f")).toBe("/stop/…");
-    expect(patternOf("/orders/HB-1042-A/report")).toBe("/orders/…/report");
+    expect(patternOf("/orders/EB-1042-A/report")).toBe("/orders/…/report");
     expect(patternOf(`/hi/${"abcdefghij".repeat(5)}`)).toBe("/hi/…");
     expect(patternOf("/dana@example.com")).toBe("/…");
     expect(patternOf("/%F0%9F%98%80")).toBe("/…");

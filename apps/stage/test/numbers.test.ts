@@ -1,4 +1,4 @@
-import * as contracts from "@hereabouts/contracts";
+import * as contracts from "@eightblocks/contracts";
 import {
   type EndpointSpec,
   getAhead,
@@ -24,7 +24,7 @@ import {
   makeCalendar,
   readCalendar,
   setBalance,
-} from "@hereabouts/contracts";
+} from "@eightblocks/contracts";
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
 import { adminUrl, type Browser, type StageForTest, startStage } from "./harness";
 

@@ -1,4 +1,4 @@
-import { lookAtEmailChange } from "@hereabouts/contracts";
+import { lookAtEmailChange } from "@eightblocks/contracts";
 import type { Metadata } from "next";
 import { EmailBack } from "../../../src/account/email-back";
 import { BarePage } from "../../../src/frames/site";

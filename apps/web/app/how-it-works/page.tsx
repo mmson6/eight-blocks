@@ -1,4 +1,4 @@
-import { howItWorks } from "@hereabouts/contracts";
+import { howItWorks } from "@eightblocks/contracts";
 import {
   ButtonLink,
   Facts,
@@ -10,8 +10,8 @@ import {
   SmallTitle,
   Stack,
   Title,
-} from "@hereabouts/ui";
-import * as w from "@hereabouts/words";
+} from "@eightblocks/ui";
+import * as w from "@eightblocks/words";
 import type { Metadata } from "next";
 import { SitePage } from "../../src/frames/site";
 import { paths } from "../../src/paths";

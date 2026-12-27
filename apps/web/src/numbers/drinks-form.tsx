@@ -1,8 +1,8 @@
 "use client";
 
-import { saveTypedWeek, type WeekToType } from "@hereabouts/contracts";
-import { Button, ButtonLink, Falls, Field, Grid, OUT, Row, Stack } from "@hereabouts/ui";
-import * as w from "@hereabouts/words";
+import { saveTypedWeek, type WeekToType } from "@eightblocks/contracts";
+import { Button, ButtonLink, Falls, Field, Grid, OUT, Row, Stack } from "@eightblocks/ui";
+import * as w from "@eightblocks/words";
 import { useRouter } from "next/navigation";
 import { useState } from "react";
 import { askApi } from "../browser/api";

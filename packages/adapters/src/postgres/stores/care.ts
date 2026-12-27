@@ -6,7 +6,7 @@ import {
   type TaxRate,
   type Tidied,
   type Tidying,
-} from "@hereabouts/core";
+} from "@eightblocks/core";
 import { type RawBuilder, sql } from "kysely";
 import type { Scoped } from "../actor";
 import { asSystem } from "../roles";
@@ -72,7 +72,7 @@ export function postagePriceStore(trx: Scoped): PostagePrices {
             postalCode: r.postal_code,
           },
           to: {
-            recipient: "Hereabouts",
+            recipient: "Eight Blocks",
             // Only the ZIP counts for the price.
             street: "1 Main St",
             unit: null,

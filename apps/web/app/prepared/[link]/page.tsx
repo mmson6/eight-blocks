@@ -1,6 +1,6 @@
-import { ApiError, lookAtPrepared } from "@hereabouts/contracts";
-import { ButtonLink, Muted, P, Stack, ToolTitle } from "@hereabouts/ui";
-import * as w from "@hereabouts/words";
+import { ApiError, lookAtPrepared } from "@eightblocks/contracts";
+import { ButtonLink, Muted, P, Stack, ToolTitle } from "@eightblocks/ui";
+import * as w from "@eightblocks/words";
 import type { Metadata } from "next";
 import { BarePage } from "../../../src/frames/site";
 import { paths, withQuery } from "../../../src/paths";

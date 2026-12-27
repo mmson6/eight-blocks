@@ -1,5 +1,5 @@
-import { P, Stack, Table } from "@hereabouts/ui";
-import * as w from "@hereabouts/words";
+import { P, Stack, Table } from "@eightblocks/ui";
+import * as w from "@eightblocks/words";
 import type { Metadata } from "next";
 import { PolicyPage } from "../../src/help/policy";
 import { visitor } from "../../src/server/visitor";

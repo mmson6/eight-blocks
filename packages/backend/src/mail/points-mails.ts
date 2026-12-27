@@ -1,6 +1,6 @@
-import { makeTx } from "@hereabouts/adapters";
-import { localTime, pointsEndOn, SYSTEM, takesPointsAway, worthOf } from "@hereabouts/core";
-import { pointsChange, pointsEnd, pointsStay } from "@hereabouts/emails";
+import { makeTx } from "@eightblocks/adapters";
+import { localTime, pointsEndOn, SYSTEM, takesPointsAway, worthOf } from "@eightblocks/core";
+import { pointsChange, pointsEnd, pointsStay } from "@eightblocks/emails";
 import { personOf } from "./account-mails";
 import type { MailContext, WriteMail } from "./mail-room";
 

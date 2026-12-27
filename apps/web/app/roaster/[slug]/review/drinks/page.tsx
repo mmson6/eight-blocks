@@ -1,5 +1,5 @@
-import { getStart, getTypedWeek } from "@hereabouts/contracts";
-import { Muted, P, Panel, SmallTitle, Split, Stack, TextLink } from "@hereabouts/ui";
+import { getStart, getTypedWeek } from "@eightblocks/contracts";
+import { Muted, P, Panel, SmallTitle, Split, Stack, TextLink } from "@eightblocks/ui";
 import type { Metadata } from "next";
 import { ShopPage } from "../../../../../src/frames/shop";
 import { DrinksForm } from "../../../../../src/numbers/drinks-form";

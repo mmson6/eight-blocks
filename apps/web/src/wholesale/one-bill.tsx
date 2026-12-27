@@ -1,6 +1,6 @@
-import type { WholesaleBillPage, Work } from "@hereabouts/contracts";
-import { Money, Muted, Note, Panel, SmallTitle, Split, Stack } from "@hereabouts/ui";
-import * as w from "@hereabouts/words";
+import type { WholesaleBillPage, Work } from "@eightblocks/contracts";
+import { Money, Muted, Note, Panel, SmallTitle, Split, Stack } from "@eightblocks/ui";
+import * as w from "@eightblocks/words";
 import { BillLines } from "../business/one-bill";
 import { leads } from "../server/work";
 import { BillButton } from "./bill-steps";

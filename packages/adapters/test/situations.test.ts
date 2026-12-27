@@ -1,5 +1,5 @@
-import { CHOICES, type ChoiceKind, type OrderStatus, RULES, whenSilent } from "@hereabouts/core";
-import { createTempDatabase, ensureApiLogin, MIGRATIONS_DIR, type TempDatabase } from "@hereabouts/testing";
+import { CHOICES, type ChoiceKind, type OrderStatus, RULES, whenSilent } from "@eightblocks/core";
+import { createTempDatabase, ensureApiLogin, MIGRATIONS_DIR, type TempDatabase } from "@eightblocks/testing";
 import { type RawBuilder, sql } from "kysely";
 import pg from "pg";
 import { afterAll, afterEach, beforeAll, describe, expect, it } from "vitest";
@@ -75,8 +75,8 @@ describe.skipIf(!adminUrl)("situations", () => {
            values ($1,$2,$3,$4,$5,'pickup',2100,32,150,2132,'platform','first',2500,500,'{}','placed',now()) returning id`,
           [id.checkout, id.x, part, id.roast, number],
         );
-      id.today = await order(1, "HB-1-A");
-      id.wednesday = await order(2, "HB-1-B");
+      id.today = await order(1, "EB-1-A");
+      id.wednesday = await order(2, "EB-1-B");
       const report = (reason: string) =>
         one(
           "insert into problem_report (order_id, reported_by, reason, wants, amount_cents) values ($1,$2,$3,'refund',2132) returning id",
@@ -93,7 +93,7 @@ describe.skipIf(!adminUrl)("situations", () => {
         [id.x],
       );
       id.thread = await one(
-        "insert into support_thread (user_id, about, order_id) values ($1,'HB-1-A',$2) returning id",
+        "insert into support_thread (user_id, about, order_id) values ($1,'EB-1-A',$2) returning id",
         [ANA, id.today],
       );
       await owner.query(
@@ -117,7 +117,7 @@ describe.skipIf(!adminUrl)("situations", () => {
 
   it("two trips: one payment can hold two orders at the same roastery", async () => {
     const found = await rows(user(ANA), sql`select number from orders order by number`);
-    expect(found).toEqual([{ number: "HB-1-A" }, { number: "HB-1-B" }]);
+    expect(found).toEqual([{ number: "EB-1-A" }, { number: "EB-1-B" }]);
   });
 
   it("the same part twice is refused, so a double click cannot make a third order", async () => {
@@ -125,7 +125,7 @@ describe.skipIf(!adminUrl)("situations", () => {
       rows(
         system,
         sql`insert into orders (checkout_id, roastery_id, part, number, fulfillment, subtotal_cents, total_cents, acquisition, order_seq, fee_bps, fee_cents, fee_snapshot)
-            values (${id.checkout}, ${id.x}, 2, 'HB-1-C', 'pickup', 1, 1, 'platform', 'first', 0, 0, '{}')`,
+            values (${id.checkout}, ${id.x}, 2, 'EB-1-C', 'pickup', 1, 1, 'platform', 'first', 0, 0, '{}')`,
       ),
     ).rejects.toThrow(/orders_checkout_roastery_part_key/);
   });
@@ -138,22 +138,22 @@ describe.skipIf(!adminUrl)("situations", () => {
       }>`insert into checkout (user_id, status, total_cents) values (${ANA}, 'open', 1800) returning id`,
     );
     const draft = sql`insert into orders (checkout_id, roastery_id, number, fulfillment, subtotal_cents, total_cents, acquisition, order_seq, fee_bps, fee_cents, fee_snapshot)
-                      values (${checkout[0]?.id}, ${id.x}, 'HB-2', 'pickup', 1800, 1800, 'platform', 'first', 0, 0, '{}')`;
+                      values (${checkout[0]?.id}, ${id.x}, 'EB-2', 'pickup', 1800, 1800, 'platform', 'first', 0, 0, '{}')`;
     await rows(system, draft);
-    const seen = sql`select status from orders where number = 'HB-2'`;
+    const seen = sql`select status from orders where number = 'EB-2'`;
     expect(await rows(user(ANA), seen)).toEqual([{ status: "draft" }]);
     expect(await rows(user(SAM), seen)).toEqual([]);
     // The shop can neither make it real nor turn a paid order back into a draft.
-    expect(await affected(user(SAM), sql`update orders set status = 'ready' where number = 'HB-2'`)).toBe(0);
+    expect(await affected(user(SAM), sql`update orders set status = 'ready' where number = 'EB-2'`)).toBe(0);
     await expect(
-      rows(user(SAM), sql`update orders set status = 'draft' where number = 'HB-1-A'`),
+      rows(user(SAM), sql`update orders set status = 'draft' where number = 'EB-1-A'`),
     ).rejects.toThrow(/An order cannot go from placed to draft/);
     await expect(
-      rows(system, sql`update orders set status = 'placed' where number = 'HB-2'`),
+      rows(system, sql`update orders set status = 'placed' where number = 'EB-2'`),
     ).rejects.toThrow(/orders_paid_or_draft/);
-    await rows(system, sql`update orders set status = 'placed', placed_at = now() where number = 'HB-2'`);
+    await rows(system, sql`update orders set status = 'placed', placed_at = now() where number = 'EB-2'`);
     expect(await rows(user(SAM), seen)).toEqual([{ status: "placed" }]);
-    await rows(system, sql`delete from orders where number = 'HB-2'`);
+    await rows(system, sql`delete from orders where number = 'EB-2'`);
   });
 
   it("the parts of a refund add up to what the customer gets", async () => {
@@ -175,12 +175,12 @@ describe.skipIf(!adminUrl)("situations", () => {
             values (${id.checkout}, ${id.x}, 3, ${number}, 'pickup', 2200, 300, ${points}, ${worth}, 33, ${rate}, ${total},
                     'platform', 'first', 0, 0, '{}')`,
       );
-    await expect(order("HB-3", 0, 0, 1934)).rejects.toThrow(/orders_adds_up/);
-    await expect(order("HB-3", 184, 0, 1933)).rejects.toThrow(/orders_points_are_worth_something/);
+    await expect(order("EB-3", 0, 0, 1934)).rejects.toThrow(/orders_adds_up/);
+    await expect(order("EB-3", 184, 0, 1933)).rejects.toThrow(/orders_points_are_worth_something/);
     // Rates change twice a year, and a refund gives back the one of that day. So the order keeps its rate.
-    await expect(order("HB-3", 184, 368, 1565, null)).rejects.toThrow(/orders_tax_has_a_rate/);
-    await order("HB-3", 184, 368, 1565);
-    await rows(system, sql`delete from orders where number = 'HB-3'`);
+    await expect(order("EB-3", 184, 368, 1565, null)).rejects.toThrow(/orders_tax_has_a_rate/);
+    await order("EB-3", 184, 368, 1565);
+    await rows(system, sql`delete from orders where number = 'EB-3'`);
   });
 
   it("nobody gets back more than was paid, however often the button is pressed", async () => {
@@ -190,7 +190,7 @@ describe.skipIf(!adminUrl)("situations", () => {
         sql`insert into refund (order_id, amount_cents, undoes_sale, coffee_cents, tax_cents, shipping_cents, reason, statement_by, created_by)
             values (${order}, ${coffee + tax + shipping}, true, ${coffee}, ${tax}, ${shipping}, ${reason}, now(), 'mike')`,
       );
-    // HB-1-A was refunded whole when this test began.
+    // EB-1-A was refunded whole when this test began.
     await expect(back(id.today, 100, 0)).rejects.toThrow(/more than what was paid/);
     // One bag after the other is fine, until nothing is left. Postage was never paid on this one.
     await back(id.wednesday, 1000, 15);
@@ -435,7 +435,7 @@ describe.skipIf(!adminUrl)("situations", () => {
         roastery_id: id.x,
         part: 3,
         roast_id: id.roast,
-        number: "HB-1-C",
+        number: "EB-1-C",
         fulfillment: "pickup",
         subtotal_cents: 0,
         total_cents: 0,
@@ -466,9 +466,9 @@ describe.skipIf(!adminUrl)("situations", () => {
       const made = await order({});
       const list = sql`select number, new_bag_on from orders where roast_id = ${id.roast} order by number`;
       const all = [
-        { number: "HB-1-A", new_bag_on: null },
-        { number: "HB-1-B", new_bag_on: null },
-        { number: "HB-1-C", new_bag_on: "roastery" },
+        { number: "EB-1-A", new_bag_on: null },
+        { number: "EB-1-B", new_bag_on: null },
+        { number: "EB-1-C", new_bag_on: "roastery" },
       ];
       expect(await rows(user(SAM), list)).toEqual(all);
       expect(await rows(user(ANA), list)).toEqual(all);
@@ -504,9 +504,9 @@ describe.skipIf(!adminUrl)("situations", () => {
 
     it("comes once for each report, and again only if it was given up", async () => {
       const made = await order({});
-      await expect(order({ part: 4, number: "HB-1-D" })).rejects.toThrow(/orders_new_bag_for_report_idx/);
+      await expect(order({ part: 4, number: "EB-1-D" })).rejects.toThrow(/orders_new_bag_for_report_idx/);
       await rows(system, sql`update orders set status = 'cancelled' where id = ${made}`);
-      await order({ part: 4, number: "HB-1-D" });
+      await order({ part: 4, number: "EB-1-D" });
       await gone();
     });
   });
@@ -755,8 +755,8 @@ describe.skipIf(!adminUrl)("situations", () => {
                             values (${paid[0]?.id}, ${id.x}, ${part}, ${number}, 'shipping', 2200, 550, 2750,
                                     'platform', 'repeat', 1000, 220, '{}', 'placed', now(), ${waits}) returning id`,
       );
-    await expect(box("HB-9-A", 1, false)).rejects.toThrow(/ship_to_known/);
-    const gift = await box("HB-9-A", 1, true);
+    await expect(box("EB-9-A", 1, false)).rejects.toThrow(/ship_to_known/);
+    const gift = await box("EB-9-A", 1, true);
     const card = (more: string, values: RawBuilder<unknown>) =>
       rows(
         system,
@@ -824,7 +824,7 @@ describe.skipIf(!adminUrl)("situations", () => {
   it("the change log and conversations cannot be rewritten, even by our own code", async () => {
     await rows(
       system,
-      sql`insert into audit_log (actor, action, target_kind, target_id) values ('mike', 'refund', 'order', 'HB-1-A')`,
+      sql`insert into audit_log (actor, action, target_kind, target_id) values ('mike', 'refund', 'order', 'EB-1-A')`,
     );
     await expect(rows(system, sql`update audit_log set actor = 'someone'`)).rejects.toThrow(
       /permission denied/,
@@ -836,7 +836,7 @@ describe.skipIf(!adminUrl)("situations", () => {
     const send = () =>
       rows(
         system,
-        sql`insert into message_sent (dedupe_key, template, channel, recipient) values ('ready:HB-1-A:email', 'ready', 'email', 'a@example.com')`,
+        sql`insert into message_sent (dedupe_key, template, channel, recipient) values ('ready:EB-1-A:email', 'ready', 'email', 'a@example.com')`,
       );
     await send();
     await expect(send()).rejects.toThrow(/message_sent_once/);
@@ -860,8 +860,8 @@ describe.skipIf(!adminUrl)("situations", () => {
                                     acquisition, order_seq, fee_bps, fee_cents, fee_snapshot, status, placed_at)
                 values (${checkout}, ${id.x}, ${part}, ${number}, 'pickup', ${coffee}, ${tax}, 150, ${coffee + tax},
                         'platform', 'first', 0, 0, '{}', 'placed', now()) returning id`);
-      id.oneBag = await order(1, "HB-3-A", 2100, 32);
-      id.twoBags = await order(2, "HB-3-B", 4200, 64);
+      id.oneBag = await order(1, "EB-3-A", 2100, 32);
+      id.twoBags = await order(2, "EB-3-B", 4200, 64);
       id.report = await one(
         sql`insert into problem_report (order_id, reason, wants, amount_cents) values (${id.twoBags}, 'wrong_grind', 'refund', 2132) returning id`,
       );
@@ -901,7 +901,7 @@ describe.skipIf(!adminUrl)("situations", () => {
         /orders_new_bag_for_report_idx|orders_checkout_roastery_part_key|orders_number_key/,
         () => sql`insert into orders (checkout_id, roastery_id, part, number, fulfillment, subtotal_cents, total_cents, acquisition,
                                       order_seq, fee_bps, fee_cents, fee_snapshot, status, placed_at, replaces_order_id, replaces_report_id, new_bag_on)
-                  values (${id.checkout}, ${id.x}, 3, 'HB-1-C', 'pickup', 0, 0, 'platform', 'first', 0, 0, '{}', 'placed', now(),
+                  values (${id.checkout}, ${id.x}, 3, 'EB-1-C', 'pickup', 0, 0, 'platform', 'first', 0, 0, '{}', 'placed', now(),
                           ${id.wednesday}, ${id.wrong}, 'roastery')`,
       ],
       [
@@ -978,7 +978,7 @@ describe.skipIf(!adminUrl)("situations", () => {
         "a message",
         /message_sent_once/,
         () => sql`insert into message_sent (dedupe_key, template, channel, recipient)
-                  values ('roasted:HB-1-A:email', 'roasted', 'email', 'a@example.com')`,
+                  values ('roasted:EB-1-A:email', 'roasted', 'email', 'a@example.com')`,
       ],
     ])("%s", async (_what, rule, first, second, who) => {
       const { won, lost } = await race(first(), second?.() ?? first(), who);

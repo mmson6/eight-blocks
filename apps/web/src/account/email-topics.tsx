@@ -1,7 +1,7 @@
 "use client";
 
-import { type EmailTopic, setEmailTopic } from "@hereabouts/contracts";
-import { Toggle } from "@hereabouts/ui";
+import { type EmailTopic, setEmailTopic } from "@eightblocks/contracts";
+import { Toggle } from "@eightblocks/ui";
 import { useState } from "react";
 import { askApi } from "../browser/api";
 import { useAtOnce, Wrong } from "../browser/use-call";
@@ -13,7 +13,7 @@ const TOPICS: readonly (readonly [EmailTopic, title: string, sub: string])[] = [
     "On the last day to order, before a roaster you follow roasts. At most two a week from one roaster",
   ],
   ["new_coffee", "New coffee", "When a roaster you follow adds one"],
-  ["openings", "Openings near you", "When a new roaster joins Hereabouts"],
+  ["openings", "Openings near you", "When a new roaster joins Eight Blocks"],
   ["one_question", "One question", "A week after a coffee that is new to you: would you buy it again?"],
 ];
 

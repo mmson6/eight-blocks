@@ -4,6 +4,8 @@ For whoever opens this code next, a person or a tool. `BUILD_PLAN.md` has the mi
 
 ## Where it stands, December 27, 2026
 
+The name is Eight Blocks since that day (`decisions/0027`).
+
 Built and tried here, on one machine without internet accounts:
 
 - Every page of the website, for customers, roasteries, businesses and ourselves. Every timed job, every email, every call.
@@ -21,7 +23,7 @@ Not there:
 1. Read `CLAUDE.md`. Its rules are short, and the tests hold most of them.
 2. `pnpm demo` shows the whole product with a clock that can be moved. Its desk is `/test/demo`.
 3. A change starts with its situation in `FLOWS.md` and a test that fails. Then the rule in `packages/core`, the use case, the SQL in `packages/adapters/src/postgres/stores`, the call in `packages/contracts`, the page.
-4. Before a commit: `pnpm lint && pnpm typecheck && pnpm test`, `pnpm openapi` if a call changed, `pnpm --filter @hereabouts/adapters schema` after a migration, and the browser test of the situation on one screen.
+4. Before a commit: `pnpm lint && pnpm typecheck && pnpm test`, `pnpm openapi` if a call changed, `pnpm --filter @eightblocks/adapters schema` after a migration, and the browser test of the situation on one screen.
 5. Before a release: all three screens, `pnpm e2e`. The run fails if a situation, a page, an email or a call has no test.
 
 ## Where things are

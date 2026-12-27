@@ -1,6 +1,6 @@
 "use client";
 
-import { Field } from "@hereabouts/ui";
+import { Field } from "@eightblocks/ui";
 import { type Ref, useImperativeHandle, useRef, useState } from "react";
 
 export interface TypedAddress {

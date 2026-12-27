@@ -1,6 +1,6 @@
 "use client";
 
-import { type OrderSheet, type PricedSheet, placeBusinessOrder, priceSheet } from "@hereabouts/contracts";
+import { type OrderSheet, type PricedSheet, placeBusinessOrder, priceSheet } from "@eightblocks/contracts";
 import {
   Button,
   ButtonLink,
@@ -16,8 +16,8 @@ import {
   Text,
   TextArea,
   TextLink,
-} from "@hereabouts/ui";
-import * as w from "@hereabouts/words";
+} from "@eightblocks/ui";
+import * as w from "@eightblocks/words";
 import { useRouter } from "next/navigation";
 import { useCallback, useEffect, useRef, useState } from "react";
 import { askApi } from "../browser/api";

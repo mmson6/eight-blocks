@@ -1,9 +1,9 @@
-import type { DB } from "@hereabouts/adapters";
-import { addDays, atLocal, type PlainDate, plainDate } from "@hereabouts/core";
+import type { DB } from "@eightblocks/adapters";
+import { addDays, atLocal, type PlainDate, plainDate } from "@eightblocks/core";
 import type { Kysely } from "kysely";
 import { PRICES, type SampleKey, type SampleSize } from "./sales";
 
-// What Blue Door sold on Hereabouts since February 2027: forty-nine orders, all picked up or in the mail by April 11.
+// What Blue Door sold on Eight Blocks since February 2027: forty-nine orders, all picked up or in the mail by April 11.
 // The last week is the one of the designs, name by name.
 
 const ZONE = "America/Chicago";
@@ -129,7 +129,7 @@ export async function writePastOrders(db: Kysely<DB>, shop: Shop): Promise<void>
       .values({
         checkout_id: checkout.id,
         roastery_id: shop.id,
-        number: `HB-${String(800 + i * 3 + (i % 2)).padStart(4, "0")}`,
+        number: `EB-${String(800 + i * 3 + (i % 2)).padStart(4, "0")}`,
         fulfillment: mail ? "shipping" : "pickup",
         pickup_name: mail ? null : who,
         ship_to: mail

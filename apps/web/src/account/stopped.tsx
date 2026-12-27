@@ -1,6 +1,6 @@
 "use client";
 
-import { type AnswerOf, ApiError, startEmailsAgain, stopEmails } from "@hereabouts/contracts";
+import { type AnswerOf, ApiError, startEmailsAgain, stopEmails } from "@eightblocks/contracts";
 import {
   Button,
   ButtonLink,
@@ -12,7 +12,7 @@ import {
   Text,
   Toggle,
   ToolTitle,
-} from "@hereabouts/ui";
+} from "@eightblocks/ui";
 import { Fragment, useEffect, useRef, useState } from "react";
 import { askApi, wentWrong } from "../browser/api";
 
@@ -41,7 +41,7 @@ const WORDS: Readonly<Record<Topic, readonly [title: string, why: (shop: string 
 const OTHERS: Readonly<Partial<Record<Topic, readonly [string, string]>>> = {
   roast_days: ["Roast days", "Before a roaster you follow roasts"],
   new_coffee: ["New coffee", "When a roaster you follow adds one"],
-  openings: ["Openings near you", "When a new roaster joins Hereabouts"],
+  openings: ["Openings near you", "When a new roaster joins Eight Blocks"],
   one_question: ["One question", "A week after a coffee that is new to you"],
 };
 

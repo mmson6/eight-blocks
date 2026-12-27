@@ -1,5 +1,5 @@
-import { getListingActivity } from "@hereabouts/contracts";
-import { ButtonLink, Stack } from "@hereabouts/ui";
+import { getListingActivity } from "@eightblocks/contracts";
+import { ButtonLink, Stack } from "@eightblocks/ui";
 import type { Metadata } from "next";
 import { OursPage } from "../../../src/frames/ours";
 import { ActivityTable, type Days, DaysChips } from "../../../src/ours/listings/activity";

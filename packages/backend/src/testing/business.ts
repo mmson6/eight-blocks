@@ -1,5 +1,5 @@
-import type { DB } from "@hereabouts/adapters";
-import type { PlainDate } from "@hereabouts/core";
+import type { DB } from "@eightblocks/adapters";
+import type { PlainDate } from "@eightblocks/core";
 import type { Kysely } from "kysely";
 
 // What Blue Door pays, as the designs have it. "You keep" and every page of the review come from these numbers.

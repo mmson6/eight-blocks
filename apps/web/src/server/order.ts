@@ -1,5 +1,5 @@
 import "server-only";
-import { getOrder, type Order } from "@hereabouts/contracts";
+import { getOrder, type Order } from "@eightblocks/contracts";
 import { redirect } from "next/navigation";
 import { cache } from "react";
 import { paths } from "../paths";

@@ -1,8 +1,14 @@
 "use client";
 
-import { type AnswerOf, chooseAfterStop, type getMyStop, type Order, type Stop } from "@hereabouts/contracts";
-import { Button, ButtonLink, type Fact, Facts, Inline, Muted, Stack } from "@hereabouts/ui";
-import * as w from "@hereabouts/words";
+import {
+  type AnswerOf,
+  chooseAfterStop,
+  type getMyStop,
+  type Order,
+  type Stop,
+} from "@eightblocks/contracts";
+import { Button, ButtonLink, type Fact, Facts, Inline, Muted, Stack } from "@eightblocks/ui";
+import * as w from "@eightblocks/words";
 import { useRouter } from "next/navigation";
 import { askApi } from "../browser/api";
 import { useCall, Wrong } from "../browser/use-call";
@@ -166,7 +172,7 @@ export function PublicStop({ stop: s, today }: { readonly stop: Stop; readonly t
           rows={[
             ["Which bags", which],
             ["If you have one", "You can drink it"],
-            ["Bought on Hereabouts", "What our email promised you stays"],
+            ["Bought on Eight Blocks", "What our email promised you stays"],
           ]}
         />
         <div>
@@ -189,7 +195,7 @@ export function PublicStop({ stop: s, today }: { readonly stop: Stop; readonly t
         sentences
         rows={[
           ["Look at your bag", which],
-          ["Bought on Hereabouts", "You have an email from us, and your money comes back by itself"],
+          ["Bought on Eight Blocks", "You have an email from us, and your money comes back by itself"],
           [
             "Counter, or a present",
             `Bring the bag, or a photo of the label. ${shop} gives you your money back`,

@@ -8,7 +8,7 @@ import {
   type RegularOrder,
   type Regulars,
   type Turn,
-} from "@hereabouts/core";
+} from "@eightblocks/core";
 import type { Selectable } from "kysely";
 import { sql } from "kysely";
 import type { Scoped } from "../actor";

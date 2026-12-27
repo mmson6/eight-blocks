@@ -1,7 +1,7 @@
 "use client";
 
-import { tellMistake } from "@hereabouts/contracts";
-import { patternOf, saidBy } from "@hereabouts/core/live";
+import { tellMistake } from "@eightblocks/contracts";
+import { patternOf, saidBy } from "@eightblocks/core/live";
 import { useParams, usePathname } from "next/navigation";
 import { useEffect } from "react";
 import { askApi } from "./api";

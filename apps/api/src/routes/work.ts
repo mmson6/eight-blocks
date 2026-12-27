@@ -1,5 +1,5 @@
-import type { At, LineOnPage, RoastOnPage } from "@hereabouts/adapters";
-import type { App } from "@hereabouts/backend";
+import type { At, LineOnPage, RoastOnPage } from "@eightblocks/adapters";
+import type { App } from "@eightblocks/backend";
 import {
   addOwnProblem,
   agreeWithProblem,
@@ -49,7 +49,7 @@ import {
   undoRoasted,
   type WorkLine,
   writeToCustomer,
-} from "@hereabouts/contracts";
+} from "@eightblocks/contracts";
 import {
   type Address,
   cents,
@@ -59,8 +59,8 @@ import {
   plainDate,
   promisesOf,
   Refused,
-} from "@hereabouts/core";
-import * as w from "@hereabouts/words";
+} from "@eightblocks/core";
+import * as w from "@eightblocks/words";
 import type { Entered } from "../door";
 import type { Open } from "../open";
 import { iso, isoOrNull, photoOf } from "../views";

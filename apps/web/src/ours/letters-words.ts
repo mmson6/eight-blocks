@@ -1,4 +1,4 @@
-import * as w from "@hereabouts/words";
+import * as w from "@eightblocks/words";
 
 /** "3 open. Goal: first answer in 4 working hours" */
 export const openLetters = (open: number, answerHours: number): string =>

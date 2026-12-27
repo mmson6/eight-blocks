@@ -1,5 +1,5 @@
-import { ListingsShown, listOurListings } from "@hereabouts/contracts";
-import { ButtonLink, Stack } from "@hereabouts/ui";
+import { ListingsShown, listOurListings } from "@eightblocks/contracts";
+import { ButtonLink, Stack } from "@eightblocks/ui";
 import type { Metadata } from "next";
 import { OursPage } from "../../../src/frames/ours";
 import { FindListing, ListingTable, ListingTabs, MoreListings } from "../../../src/ours/listings/list";

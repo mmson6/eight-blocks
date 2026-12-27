@@ -1,4 +1,4 @@
-import { P, Stack, ToolTitle } from "@hereabouts/ui";
+import { P, Stack, ToolTitle } from "@eightblocks/ui";
 import type { Metadata } from "next";
 import { NotMe } from "../../../../src/checkout/not-me";
 import { BarePage } from "../../../../src/frames/site";

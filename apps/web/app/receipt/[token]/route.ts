@@ -1,4 +1,4 @@
-import { openReceipt, pathOf } from "@hereabouts/contracts";
+import { openReceipt, pathOf } from "@eightblocks/contracts";
 import { type NextRequest, NextResponse } from "next/server";
 import { paths } from "../../../src/paths";
 
@@ -19,7 +19,7 @@ export async function GET(request: NextRequest, { params }: { params: Promise<{ 
   // An email can lead to one page of an order. Anything else in the address is not followed.
   const wanted = request.nextUrl.searchParams.get("to") ?? "";
   const only = numbers.length === 1 ? numbers[0] : undefined;
-  const mine = /^\/orders\/(HB-\d+(?:-[A-Z])?)(?:\/[\w/-]*)?(?:\?[\w=&-]*)?$/.exec(wanted);
+  const mine = /^\/orders\/(EB-\d+(?:-[A-Z])?)(?:\/[\w/-]*)?(?:\?[\w=&-]*)?$/.exec(wanted);
   const response = to(
     mine?.[1] && numbers.includes(mine[1]) ? wanted : only ? paths.order(only) : paths.paid(checkoutId),
   );

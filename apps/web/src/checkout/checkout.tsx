@@ -7,7 +7,7 @@ import {
   pay,
   type SavedAddress,
   startCheckout,
-} from "@hereabouts/contracts";
+} from "@eightblocks/contracts";
 import {
   Button,
   ButtonLink,
@@ -26,8 +26,8 @@ import {
   TextLink,
   Title,
   Toggle,
-} from "@hereabouts/ui";
-import * as w from "@hereabouts/words";
+} from "@eightblocks/ui";
+import * as w from "@eightblocks/words";
 import { useRouter } from "next/navigation";
 import { useCallback, useEffect, useRef, useState } from "react";
 import { useCheckedBag } from "../bag/bag-page";
@@ -325,7 +325,7 @@ export function Checkout({
       if (error.code === "not_yours") {
         say({
           kind: "other",
-          text: "We cannot take this order. Please write to us at help@hereabouts.coffee.",
+          text: "We cannot take this order. Please write to us at help@eightblocks.market.",
         });
         return;
       }

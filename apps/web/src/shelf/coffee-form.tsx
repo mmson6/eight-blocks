@@ -1,6 +1,6 @@
 "use client";
 
-import { type CoffeeSheet, changeCoffee, type SizeOfCoffee, setCoffeeState } from "@hereabouts/contracts";
+import { type CoffeeSheet, changeCoffee, type SizeOfCoffee, setCoffeeState } from "@eightblocks/contracts";
 import {
   Button,
   ButtonLink,
@@ -26,8 +26,8 @@ import {
   Text,
   TextArea,
   Toggle,
-} from "@hereabouts/ui";
-import * as w from "@hereabouts/words";
+} from "@eightblocks/ui";
+import * as w from "@eightblocks/words";
 import { useRouter } from "next/navigation";
 import { type ReactNode, useState } from "react";
 import { askApi } from "../browser/api";
@@ -365,7 +365,7 @@ export function CoffeeForm({
                     ...(seesNumbers
                       ? [
                           { name: "Your counter", right: true },
-                          { name: "Hereabouts, again", right: true },
+                          { name: "Eight Blocks, again", right: true },
                           { name: "First order", right: true },
                         ]
                       : []),

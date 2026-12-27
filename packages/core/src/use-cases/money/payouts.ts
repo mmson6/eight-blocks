@@ -101,7 +101,7 @@ interface Deps {
 }
 
 /** What the bank statement of the shop shows. */
-const DESCRIPTION = "Hereabouts";
+const DESCRIPTION = "Eight Blocks";
 
 /**
  * Asked every half hour. From Wednesday morning on it closes the week before, one shop after the other. A payout is

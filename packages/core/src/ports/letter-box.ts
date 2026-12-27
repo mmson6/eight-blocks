@@ -1,4 +1,4 @@
-/** One letter that came to an address of ours, such as "blue-door@costs.hereabouts.coffee". */
+/** One letter that came to an address of ours, such as "blue-door@costs.eightblocks.market". */
 export interface Letter {
   /** The name of whoever sent it, else the address. */
   readonly from: string;

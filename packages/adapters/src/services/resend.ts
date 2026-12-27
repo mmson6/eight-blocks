@@ -1,8 +1,8 @@
-import { type EmailSender, HelperSilent } from "@hereabouts/core";
+import { type EmailSender, HelperSilent } from "@eightblocks/core";
 
 export interface ResendSettings {
   readonly key: string;
-  /** "Hereabouts <hello@hereabouts.coffee>" */
+  /** "Eight Blocks <hello@eightblocks.market>" */
   readonly from: string;
 }
 

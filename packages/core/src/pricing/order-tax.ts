@@ -1,7 +1,7 @@
 import { applyRate, type Cents, cents } from "../shared/money";
 
 /** Who sends the sales tax of an order to the state. A setting on the market, kept on each order. */
-export type TaxFiler = "roastery" | "hereabouts";
+export type TaxFiler = "roastery" | "eightblocks";
 
 export interface OrderTaxInput {
   /** The coffee at list price, one roastery. */

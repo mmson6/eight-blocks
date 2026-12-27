@@ -1,4 +1,4 @@
-import { getStart } from "@hereabouts/contracts";
+import { getStart } from "@eightblocks/contracts";
 import {
   ButtonLink,
   Columns,
@@ -12,8 +12,8 @@ import {
   Stack,
   Text,
   Title,
-} from "@hereabouts/ui";
-import * as w from "@hereabouts/words";
+} from "@eightblocks/ui";
+import * as w from "@eightblocks/words";
 import type { Metadata } from "next";
 import Link from "next/link";
 import { ShopPage } from "../../../../../src/frames/shop";
@@ -60,7 +60,7 @@ export default async function Page({ params }: ShopParams) {
       on="Review"
       back={s.done ? "review" : ""}
       title={s.done ? "Your numbers are set up" : "Know what you really keep, in five minutes"}
-      sub="For the whole business: counter, own website, wholesale, and Hereabouts"
+      sub="For the whole business: counter, own website, wholesale, and Eight Blocks"
     >
       <Stack gap={[36, 60]}>
         <Halves wide={1.15}>
@@ -123,7 +123,7 @@ export default async function Page({ params }: ShopParams) {
               ["You and the people you choose", "Everything"],
               ["Your staff", "Nothing, unless you say so"],
               ["Other roasteries", "Nothing, ever"],
-              ["We at Hereabouts", "Only when you ask for help and press “Let them look”"],
+              ["We at Eight Blocks", "Only when you ask for help and press “Let them look”"],
               ["Your fees with us", "Never depend on these numbers"],
             ]}
           />

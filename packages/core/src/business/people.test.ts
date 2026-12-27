@@ -67,12 +67,12 @@ describe("who comes back", () => {
     expect(whoComesBack(crowd(ENOUGH_PEOPLE - 1, { back: 10 }), persons, TODAY).curves).toEqual([]);
   });
   it("draws one for each way they were found", () => {
-    const all = [...crowd(40, { back: 10 }), ...crowd(30, { back: 15, by: "hereabouts" })];
+    const all = [...crowd(40, { back: 10 }), ...crowd(30, { back: 15, by: "eightblocks" })];
     const { curves, known } = whoComesBack(all, persons, TODAY);
     expect(known).toBe(70);
     expect(curves.map((c) => [c.by, c.people])).toEqual([
       ["website", 40],
-      ["hereabouts", 30],
+      ["eightblocks", 30],
     ]);
     // They came back after twenty days: in no point of two weeks, in every point after that.
     expect(curves[0]?.points).toEqual([0, ...COMES_BACK_WEEKS.slice(1).map(() => 25)]);
@@ -89,7 +89,7 @@ describe("who comes back", () => {
         bought("a", 300),
         bought("b", 200),
         bought("c", 500),
-        bought("d", 5, { by: "hereabouts" }),
+        bought("d", 5, { by: "eightblocks" }),
       ],
       persons,
       TODAY,
@@ -99,7 +99,7 @@ describe("who comes back", () => {
       inYear: 3,
       inEightWeeks: 2,
       newInEightWeeks: 1,
-      newFromHereabouts: 1,
+      newFromEightBlocks: 1,
     });
     // Three people are no average.
     expect(p.spentInYear).toBeNull();

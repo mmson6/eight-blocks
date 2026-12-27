@@ -1,4 +1,4 @@
-import type { Checkout } from "@hereabouts/contracts";
+import type { Checkout } from "@eightblocks/contracts";
 import {
   ButtonLink,
   Muted,
@@ -10,8 +10,8 @@ import {
   Stack,
   Text,
   Title,
-} from "@hereabouts/ui";
-import * as w from "@hereabouts/words";
+} from "@eightblocks/ui";
+import * as w from "@eightblocks/words";
 import Link from "next/link";
 import { Totals } from "../bag/totals";
 import { GiftIsPaid } from "../gifts/gift-is-paid";

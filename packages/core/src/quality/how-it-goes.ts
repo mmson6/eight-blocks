@@ -1,6 +1,6 @@
 import { addDays, mondayOf, type PlainDate } from "../shared/plain-date";
 
-// The numbers that say whether Hereabouts works (Web 10.29; docs/PRODUCT.md, "The numbers of our own"). Everything here is counted
+// The numbers that say whether Eight Blocks works (Web 10.29; docs/PRODUCT.md, "The numbers of our own"). Everything here is counted
 // from orders that went through us. What an owner's books say stays closed to us.
 
 /** So many whole weeks stand on the page. */

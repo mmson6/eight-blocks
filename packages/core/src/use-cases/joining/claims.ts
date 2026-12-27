@@ -164,7 +164,7 @@ export const makeStartClaim =
         name: o.name.trim(),
         listingSlug: o.listingSlug,
         says: o.says,
-        word: `hereabouts-${deps.secrets.code(4)}`,
+        word: `eightblocks-${deps.secrets.code(4)}`,
         at,
       });
       if (claim.listing.roasteryId && (await tx.team.member(claim.listing.roasteryId, who.userId))) {

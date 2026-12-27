@@ -1,5 +1,5 @@
-import { type Hours, readHours } from "@hereabouts/core";
-import * as w from "@hereabouts/words";
+import { type Hours, readHours } from "@eightblocks/core";
+import * as w from "@eightblocks/words";
 import { describe, expect, it } from "vitest";
 
 const at = (weekday: number, opens: number, closes: number): Hours => ({

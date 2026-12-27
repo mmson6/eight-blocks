@@ -28,7 +28,7 @@ test("the first page of orders, before and after the first one", { tag: "@s35" }
   await expect(title(page)).toHaveText("Your orders");
   await expect(page.getByText("Colombia Pink Bourbon, 2 bags")).toBeVisible();
   await see("3.7");
-  await page.getByRole("link", { name: /^View HB-1001-A/ }).click();
+  await page.getByRole("link", { name: /^View EB-1001-A/ }).click();
   await expect(title(page)).toHaveText("Roasts Tuesday, April 20");
   await expect(page.getByText("Part of one payment of $64.46 on Visa ending")).toBeVisible();
   await see("3.1");
@@ -320,7 +320,7 @@ test("the box is three days late", { tag: "@s24" }, async ({ page, given, see, s
   await page.getByRole("radio", { name: /^Two new bags/ }).check();
   await page.getByRole("button", { name: "Continue" }).click();
   await expect(page.getByText("A new bag is on its way")).toBeVisible();
-  await page.getByRole("link", { name: /^HB-1001-B, roasts/ }).click();
+  await page.getByRole("link", { name: /^EB-1001-B, roasts/ }).click();
   await expect(page.getByText("This is your new bag")).toBeVisible();
   await expect(page.getByText("Nothing to pay. It is a new bag")).toBeVisible();
 });

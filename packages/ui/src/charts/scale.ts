@@ -38,7 +38,7 @@ const luminance = (hex: string): number => {
 export const onColor = (hex: string): string =>
   1.05 / (luminance(hex) + 0.05) >= 4.5 ? "#FFFFFF" : "#14171A";
 
-/** What a mark says when somebody points at it. A line may carry a color: "Hereabouts: $120: #2F6FB5". */
+/** What a mark says when somebody points at it. A line may carry a color: "Eight Blocks: $120: #2F6FB5". */
 export const tip = (...lines: readonly (string | null | undefined | false)[]) => ({
   "data-t": lines.filter(Boolean).join("|"),
 });

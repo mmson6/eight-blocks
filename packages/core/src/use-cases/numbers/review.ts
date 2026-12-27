@@ -189,14 +189,14 @@ export function howPage(at: OpenNumbers, monday: PlainDate | null = null) {
     from: w.from,
     until: w.until,
     isLast: from === book.lastWeek,
-    places: PLACES.filter((p) => shop.page.length > 0 || p !== "hereabouts")
+    places: PLACES.filter((p) => shop.page.length > 0 || p !== "eightblocks")
       .flatMap((p) => w.places.find((x) => x.place === p) ?? [])
       .map((p) => ({
         place: p.place,
         how: p.how,
         cents: p.sales,
         orders: p.orders,
-        upTo: p.place === "hereabouts" ? null : upTo(p.place),
+        upTo: p.place === "eightblocks" ? null : upTo(p.place),
       })),
     beans: w.beans,
     greenLb: Math.round(w.greenLb),
@@ -456,23 +456,23 @@ export async function coffeePage(at: OpenNumbers, coffeeId: string) {
   const lot = lots.length === 1 ? lots[0] : null;
   const small = [...coffee.sizes].sort((a, b) => a.grams - b.grams)[0] ?? null;
   const hereCard = { rateBps: shop.here.rateBps, fixed: shop.here.fixed };
-  const bagFor = (place: "counter" | "website" | "hereabouts", o: { price?: Cents; grams?: number } = {}) =>
+  const bagFor = (place: "counter" | "website" | "eightblocks", o: { price?: Cents; grams?: number } = {}) =>
     book.bagAt(coffeeId, {
       place,
       ...o,
-      ...(place === "hereabouts" ? { card: hereCard, commissionBps: shop.here.againBps } : {}),
+      ...(place === "eightblocks" ? { card: hereCard, commissionBps: shop.here.againBps } : {}),
     });
   const dearer = small ? bagFor("counter", { price: cents(small.price + 100) }) : null;
   const now = bagFor("counter");
   const big = coffee.sizes.find((s) => s.grams > 600 && s.grams < 1500) ?? null;
   const since = addDays(book.today, -91);
-  const share = (place: "website" | "hereabouts") => {
+  const share = (place: "website" | "eightblocks") => {
     const rows = book.facts.sold.filter((r) => r.coffeeId === coffeeId && r.place === place && r.on >= since);
     const all = rows.reduce((n, r) => n + r.bags, 0);
     return { all, big: rows.reduce((n, r) => n + ((r.grams ?? 0) > 600 ? r.bags : 0), 0) };
   };
   const web = share("website");
-  const here = share("hereabouts");
+  const here = share("eightblocks");
   const left = averageOf(eight, (w) => mine(w)?.left ?? 0);
   // One number a week does not say which coffees were in it.
   const missingFrom = OWN_PLACES.filter((place) =>
@@ -513,7 +513,7 @@ export async function coffeePage(at: OpenNumbers, coffeeId: string) {
           }
         : null,
     size: small && { label: small.label, price: small.price },
-    leaves: (["counter", "website", "hereabouts"] as const).flatMap((place) => {
+    leaves: (["counter", "website", "eightblocks"] as const).flatMap((place) => {
       const bag = bagFor(place);
       return bag ? [{ place, left: bag.left }] : [];
     }),
@@ -524,7 +524,7 @@ export async function coffeePage(at: OpenNumbers, coffeeId: string) {
     tryBig: big
       ? {
           label: big.label,
-          left: bagFor("hereabouts", { grams: big.grams })?.left ?? null,
+          left: bagFor("eightblocks", { grams: big.grams })?.left ?? null,
           // "One customer in six takes it."
           webOneIn: web.big > 0 && web.all >= 16 ? Math.round(web.all / web.big) : null,
           here: here.big,
@@ -555,9 +555,9 @@ export function bagsPage(at: OpenNumbers) {
   const ways = [
     ["counter", { place: "counter" }],
     ["website", { place: "website" }],
-    ["here_own", { place: "hereabouts", card, commissionBps: 0 }],
-    ["here_again", { place: "hereabouts", card, commissionBps: againBps }],
-    ["here_first", { place: "hereabouts", card, commissionBps: firstBps }],
+    ["here_own", { place: "eightblocks", card, commissionBps: 0 }],
+    ["here_again", { place: "eightblocks", card, commissionBps: againBps }],
+    ["here_first", { place: "eightblocks", card, commissionBps: firstBps }],
   ] as const;
   const rows = coffees.flatMap((c) => {
     const size = [...c.sizes].sort((a, b) => a.grams - b.grams)[0];
@@ -586,7 +586,7 @@ export function bagsPage(at: OpenNumbers) {
         perPound: {
           counter: pound(bags.find((b) => b.way === "counter")?.left ?? 0),
           website: pound(bags.find((b) => b.way === "website")?.left ?? 0),
-          hereabouts: pound(bags.find((b) => b.way === "here_again")?.left ?? 0),
+          eightblocks: pound(bags.find((b) => b.way === "here_again")?.left ?? 0),
           wholesale: cafe,
         },
       },
@@ -702,7 +702,7 @@ export async function customersPage(at: OpenNumbers) {
     inYear: people.inYear,
     inEightWeeks: people.inEightWeeks,
     newInEightWeeks: people.newInEightWeeks,
-    newFromHereabouts: people.newFromHereabouts,
+    newFromEightBlocks: people.newFromEightBlocks,
     spentInYear: people.spentInYear,
     weeks: [...COMES_BACK_WEEKS],
     curves: people.curves.map((c) => ({ by: c.by, people: c.people, points: [...c.points] })),
@@ -741,13 +741,13 @@ export async function herePage(at: OpenNumbers) {
   const inTime = orders.filter((o) => o.on >= from);
   const taste = await at.tx.numbers.taste(shop.id);
   const weeks = [0, 7, 14, 21].map((n) => book.week(addDays(from, n)));
-  const place = (w: PeriodNumbers) => w.places.find((p) => p.place === "hereabouts");
+  const place = (w: PeriodNumbers) => w.places.find((p) => p.place === "eightblocks");
   const sales = weeks.reduce((n, w) => n + (place(w)?.sales ?? 0), 0);
   const left = weeks.reduce((n, w) => n + (place(w)?.left ?? 0), 0);
   const commission = inTime.reduce((n, o) => n + o.commission, 0);
   const news = new Set(inTime.filter((o) => o.by === "first").map((o) => o.person));
   const again = [...news].filter((p) => inTime.filter((o) => o.person === p).length > 1).length;
-  const rows = book.facts.sold.filter((r) => r.place === "hereabouts" && r.on >= from && r.on <= until);
+  const rows = book.facts.sold.filter((r) => r.place === "eightblocks" && r.on >= from && r.on <= until);
   const coffees = new Map<string, { bags: number; sum: number }>();
   for (const r of rows) {
     if (!r.coffeeId) continue;
@@ -761,7 +761,7 @@ export async function herePage(at: OpenNumbers) {
     title:
       inTime.length === 0
         ? "Nothing sold here yet"
-        : `Hereabouts brought you $${whole(cents(sales)).toLocaleString("en-US")} in four weeks`,
+        : `Eight Blocks brought you $${whole(cents(sales)).toLocaleString("en-US")} in four weeks`,
     sales: cents(sales),
     orders: inTime.length,
     commission: cents(commission),

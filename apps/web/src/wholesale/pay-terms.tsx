@@ -1,8 +1,8 @@
 "use client";
 
-import type { Pays } from "@hereabouts/contracts";
-import { Choices, Field, Stack } from "@hereabouts/ui";
-import * as w from "@hereabouts/words";
+import type { Pays } from "@eightblocks/contracts";
+import { Choices, Field, Stack } from "@eightblocks/ui";
+import * as w from "@eightblocks/words";
 
 export interface TermsTyped {
   readonly pays: Pays;

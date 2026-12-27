@@ -10,7 +10,7 @@ import {
   SmallTitle,
   Split,
   Stack,
-} from "@hereabouts/ui";
+} from "@eightblocks/ui";
 import type { Metadata } from "next";
 import { ShopPage } from "../../../../../src/frames/shop";
 import { paths } from "../../../../../src/paths";
@@ -63,7 +63,7 @@ export default async function Page({ params }: ShopParams) {
                   <Icon name="up" size={18} />
                   Choose a file
                 </ButtonLink>
-                <a className="link" href="/files-to-fill/hereabouts-coffees.csv" download>
+                <a className="link" href="/files-to-fill/eightblocks-coffees.csv" download>
                   Get a blank file
                 </a>
               </Row>

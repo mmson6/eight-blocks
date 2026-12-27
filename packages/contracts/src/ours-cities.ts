@@ -36,7 +36,7 @@ const Center = z.object({
   postalCode: z.string().trim().max(10),
 });
 const Slug = z.object({ slug: z.string().max(60) });
-const TaxFiler = z.enum(["roastery", "hereabouts"]);
+const TaxFiler = z.enum(["roastery", "eightblocks"]);
 const Bps = z.number().int().min(0).max(2000);
 const Rates = z.object({
   /** Coffee beans. */

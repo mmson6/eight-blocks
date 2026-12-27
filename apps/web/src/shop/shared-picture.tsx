@@ -17,7 +17,7 @@ const ours = () => {
   parts ??= Promise.all([
     asset("InstrumentSans-Regular.woff"),
     asset("InstrumentSans-SemiBold.woff"),
-    drawing("hereabouts-logo-horizontal.svg"),
+    drawing("eightblocks-logo-horizontal.svg"),
   ]);
   return parts;
 };

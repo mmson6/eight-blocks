@@ -1,5 +1,5 @@
-import { loadConfig, makeWorker, wire } from "@hereabouts/backend";
-import { productionOutside } from "@hereabouts/backend/production";
+import { loadConfig, makeWorker, wire } from "@eightblocks/backend";
+import { productionOutside } from "@eightblocks/backend/production";
 import { keepGoing } from "./keep-going";
 import { makeLog } from "./log";
 

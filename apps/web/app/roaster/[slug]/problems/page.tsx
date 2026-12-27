@@ -1,6 +1,6 @@
-import { listShopProblems, lookAtBatch } from "@hereabouts/contracts";
-import { ButtonLink } from "@hereabouts/ui";
-import * as w from "@hereabouts/words";
+import { listShopProblems, lookAtBatch } from "@eightblocks/contracts";
+import { ButtonLink } from "@eightblocks/ui";
+import * as w from "@eightblocks/words";
 import type { Metadata } from "next";
 import { ShopPage } from "../../../../src/frames/shop";
 import { paths } from "../../../../src/paths";

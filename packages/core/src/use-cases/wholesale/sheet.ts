@@ -261,7 +261,7 @@ export function priced(
     lines,
     coffee,
     ...taxOn(coffee, { shop, company: o.company, account, taxRates: o.taxRates, today }),
-    feeBps: wholesaleRate(account?.broughtBy ?? "hereabouts", rates, today),
+    feeBps: wholesaleRate(account?.broughtBy ?? "eightblocks", rates, today),
   };
 }
 

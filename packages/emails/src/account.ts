@@ -1,11 +1,11 @@
-import * as w from "@hereabouts/words";
+import * as w from "@eightblocks/words";
 import type { Mail } from "./render";
 
 /** 5.1. The numbers stand in the subject, so nobody has to open the mail. */
 export function signInCode(code: string): Mail {
   const shown = `${code.slice(0, 3)} ${code.slice(3)}`;
   return {
-    subject: `${shown} is your Hereabouts code`,
+    subject: `${shown} is your Eight Blocks code`,
     blocks: [
       { title: "Your sign-in code" },
       { code: shown },
@@ -20,7 +20,7 @@ export function signInCode(code: string): Mail {
 export function newEmailCode(code: string): Mail {
   const shown = `${code.slice(0, 3)} ${code.slice(3)}`;
   return {
-    subject: `${shown} is your Hereabouts code`,
+    subject: `${shown} is your Eight Blocks code`,
     blocks: [
       { title: "Use this address from now on" },
       { code: shown },
@@ -78,7 +78,7 @@ export function welcome(d: {
   readonly firstOrderCents: number | null;
 }): Mail {
   return {
-    subject: "Welcome to Hereabouts",
+    subject: "Welcome to Eight Blocks",
     blocks: [
       { photo: d.photo, alt: "Three coffee bags and a cup in morning light" },
       { title: "Fresh coffee, with a date on it." },

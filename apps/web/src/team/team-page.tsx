@@ -6,7 +6,7 @@ import {
   type getTeam,
   invitePerson,
   invitePersonAgain,
-} from "@hereabouts/contracts";
+} from "@eightblocks/contracts";
 import {
   Button,
   ButtonLink,
@@ -24,8 +24,8 @@ import {
   Table,
   type TableRow,
   Text,
-} from "@hereabouts/ui";
-import * as w from "@hereabouts/words";
+} from "@eightblocks/ui";
+import * as w from "@eightblocks/words";
 import { useRouter } from "next/navigation";
 import { type FormEvent, useState } from "react";
 import { askApi } from "../browser/api";

@@ -9,7 +9,7 @@ import {
   plainDate,
   type ShopToPay,
   type Who,
-} from "@hereabouts/core";
+} from "@eightblocks/core";
 import { sql } from "kysely";
 import type { Scoped } from "../actor";
 import { asSystem } from "../roles";

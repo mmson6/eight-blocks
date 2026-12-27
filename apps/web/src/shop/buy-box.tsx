@@ -1,8 +1,8 @@
 "use client";
 
-import type { CoffeePage } from "@hereabouts/contracts";
-import { Button, Inline, Muted, Stack, Stepper, Text, ToolTitle } from "@hereabouts/ui";
-import * as w from "@hereabouts/words";
+import type { CoffeePage } from "@eightblocks/contracts";
+import { Button, Inline, Muted, Stack, Stepper, Text, ToolTitle } from "@eightblocks/ui";
+import * as w from "@eightblocks/words";
 import { useRouter } from "next/navigation";
 import { paths } from "../paths";
 import { SendRegularly } from "../regular/send-regularly";

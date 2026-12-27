@@ -11,7 +11,7 @@ alter table announcement
   alter column sent_to set not null,
   add constraint only_what_went_out_was_read check (went_out_at is not null or sent_to = 0);
 drop policy manager_insert on announcement;
-revoke insert on announcement from hb_app;
+revoke insert on announcement from eb_app;
 create or replace function two_a_month() returns trigger
   language plpgsql security definer
   set search_path = public, pg_temp
@@ -37,11 +37,11 @@ create table shop_standing (
   constraint a_place_has_a_reason check (stands = 'with_others' or stands = standing)
 );
 alter table shop_standing enable row level security;
-grant select, insert, update, delete on shop_standing to hb_system;
-create policy system_all on shop_standing for all to hb_system using (true) with check (true);
+grant select, insert, update, delete on shop_standing to eb_system;
+create policy system_all on shop_standing for all to eb_system using (true) with check (true);
 -- A list has to know who stands behind. Why is between the shop and us.
-grant select (roastery_id, stands) on shop_standing to hb_app;
-create policy everybody_reads_the_place on shop_standing for select to hb_app using (true);
+grant select (roastery_id, stands) on shop_standing to eb_app;
+create policy everybody_reads_the_place on shop_standing for select to eb_app using (true);
 
 -- A storm, or our own servers were down: what was promised for such a day counts for nobody.
 create table excused_day (
@@ -53,5 +53,5 @@ create table excused_day (
   primary key (market_id, day)
 );
 alter table excused_day enable row level security;
-grant select, insert, update, delete on excused_day to hb_system;
-create policy system_all on excused_day for all to hb_system using (true) with check (true);
+grant select, insert, update, delete on excused_day to eb_system;
+create policy system_all on excused_day for all to eb_system using (true) with check (true);

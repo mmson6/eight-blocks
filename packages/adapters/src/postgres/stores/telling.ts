@@ -1,4 +1,4 @@
-import type { PlainDate, Question, Telling } from "@hereabouts/core";
+import type { PlainDate, Question, Telling } from "@eightblocks/core";
 import { sql } from "kysely";
 import type { Scoped } from "../actor";
 import { loadMenu } from "../menu";

@@ -1,6 +1,6 @@
 "use client";
 
-import { type OurDiscountPage, setOurDiscount, stopOurDiscount } from "@hereabouts/contracts";
+import { type OurDiscountPage, setOurDiscount, stopOurDiscount } from "@eightblocks/contracts";
 import {
   Button,
   Check,
@@ -14,8 +14,8 @@ import {
   State,
   Text,
   Title,
-} from "@hereabouts/ui";
-import * as w from "@hereabouts/words";
+} from "@eightblocks/ui";
+import * as w from "@eightblocks/words";
 import { useRouter } from "next/navigation";
 import { type FormEvent, useState } from "react";
 import { askApi } from "../../browser/api";

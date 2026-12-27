@@ -1,4 +1,4 @@
-import { getBeans } from "@hereabouts/contracts";
+import { getBeans } from "@eightblocks/contracts";
 import type { Metadata } from "next";
 import { notFound } from "next/navigation";
 import { ShopPage } from "../../../../../../../src/frames/shop";

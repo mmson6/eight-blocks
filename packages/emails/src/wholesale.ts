@@ -1,4 +1,4 @@
-import * as w from "@hereabouts/words";
+import * as w from "@eightblocks/words";
 import type { Block, Mail, MoneyInMail } from "./render";
 
 // Businesses that buy 5 lb bags (docs/WHOLESALE.md). A company reads what comes, when, what it costs and until when it can change
@@ -30,7 +30,8 @@ export interface CompanyInMail {
   readonly url: string;
 }
 
-const why = (company: string): string => `You get this because ${company} orders coffee through Hereabouts.`;
+const why = (company: string): string =>
+  `You get this because ${company} orders coffee through Eight Blocks.`;
 const total = (o: BusinessOrderInMail): number => o.coffeeCents + o.taxCents;
 const bagLines = (o: BusinessOrderInMail): MoneyInMail[] =>
   o.lines.map((l) => ({
@@ -444,7 +445,7 @@ export function businessBill(
   b: BillInMail,
   d: { readonly what: "new" | "late" | "paid" | "failed"; readonly paidWith: string | null },
 ): Mail {
-  const from = b.shop ? w.shortShop(b.shop) : "Hereabouts";
+  const from = b.shop ? w.shortShop(b.shop) : "Eight Blocks";
   const pay: Block =
     b.shop === null || !c.joined
       ? { button: c.joined ? "Pay now" : "Open your account", to: c.url }

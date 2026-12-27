@@ -1,10 +1,10 @@
 import { readFile } from "node:fs/promises";
-import { createMigratedDatabase } from "@hereabouts/testing";
+import { createMigratedDatabase } from "@eightblocks/testing";
 import { describe, expect, it } from "vitest";
 import { LIST_FILE, readSchema, SCHEMA_FILE, schemaList, schemaTypes } from "../src/postgres/generate-schema";
 
 // The types of the tables and `docs/TABLES.md` come from the database. Whoever adds a migration and forgets to write them
-// anew (`pnpm --filter @hereabouts/adapters schema`) hears it here.
+// anew (`pnpm --filter @eightblocks/adapters schema`) hears it here.
 
 const adminUrl = process.env.DATABASE_URL;
 /** The file is formatted after it was written: other spaces, and a line before the first of many words. */

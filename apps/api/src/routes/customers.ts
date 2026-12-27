@@ -1,4 +1,4 @@
-import type { App } from "@hereabouts/backend";
+import type { App } from "@eightblocks/backend";
 import {
   done,
   getNews,
@@ -8,8 +8,8 @@ import {
   takeCustomers,
   takeNewsBack,
   testNews,
-} from "@hereabouts/contracts";
-import { COUNTS_FROM, GOALS, Refused } from "@hereabouts/core";
+} from "@eightblocks/contracts";
+import { COUNTS_FROM, GOALS, Refused } from "@eightblocks/core";
 import type { Open } from "../open";
 import { isoOrNull, photoOf } from "../views";
 import { atWork } from "./work";

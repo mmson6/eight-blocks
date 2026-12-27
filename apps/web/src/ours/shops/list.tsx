@@ -1,6 +1,6 @@
-import type { OurShopList, ShopsShown } from "@hereabouts/contracts";
-import { ButtonLink, Muted, Row, State, Table } from "@hereabouts/ui";
-import * as w from "@hereabouts/words";
+import type { OurShopList, ShopsShown } from "@eightblocks/contracts";
+import { ButtonLink, Muted, Row, State, Table } from "@eightblocks/ui";
+import * as w from "@eightblocks/words";
 import { paths } from "../../paths";
 import { shopPath } from "./path";
 

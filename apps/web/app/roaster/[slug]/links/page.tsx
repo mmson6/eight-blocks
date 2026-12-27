@@ -1,4 +1,4 @@
-import { getLinks } from "@hereabouts/contracts";
+import { getLinks } from "@eightblocks/contracts";
 import type { Metadata } from "next";
 import { ShopPage } from "../../../../src/frames/shop";
 import { paths } from "../../../../src/paths";

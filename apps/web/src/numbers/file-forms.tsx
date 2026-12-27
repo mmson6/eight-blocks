@@ -9,7 +9,7 @@ import {
   pathOf,
   sendNumbersFile,
   setFileColumns,
-} from "@hereabouts/contracts";
+} from "@eightblocks/contracts";
 import {
   Button,
   ButtonLink,
@@ -25,8 +25,8 @@ import {
   Table,
   Text,
   Title,
-} from "@hereabouts/ui";
-import * as w from "@hereabouts/words";
+} from "@eightblocks/ui";
+import * as w from "@eightblocks/words";
 import { useRouter } from "next/navigation";
 import { useState } from "react";
 import { askApi } from "../browser/api";

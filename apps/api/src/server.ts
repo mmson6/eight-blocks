@@ -1,10 +1,8 @@
 import { randomUUID } from "node:crypto";
 import type { IncomingMessage } from "node:http";
-import cookie from "@fastify/cookie";
-import swagger from "@fastify/swagger";
-import { APPLE, inTrace, isDatabaseAway, newTrace, type Trace } from "@hereabouts/adapters";
-import type { App } from "@hereabouts/backend";
-import { codeForStatus, ERROR_STATUS, type ErrorCode, type ErrorResponse } from "@hereabouts/contracts";
+import { APPLE, inTrace, isDatabaseAway, newTrace, type Trace } from "@eightblocks/adapters";
+import type { App } from "@eightblocks/backend";
+import { codeForStatus, ERROR_STATUS, type ErrorCode, type ErrorResponse } from "@eightblocks/contracts";
 import {
   HelperSilent,
   LARGEST_FILE,
@@ -12,7 +10,9 @@ import {
   PricingConfigError,
   Refused,
   type RefusedCode,
-} from "@hereabouts/core";
+} from "@eightblocks/core";
+import cookie from "@fastify/cookie";
+import swagger from "@fastify/swagger";
 import Fastify, {
   type FastifyBaseLogger,
   type FastifyError,
@@ -141,7 +141,7 @@ export async function buildServer({ app, close, logger }: BuildServerOptions) {
 
   await server.register(cookie, { secret: app.config.authSecret });
   await server.register(swagger, {
-    openapi: { info: { title: "Hereabouts API", version: "1.0.0" } },
+    openapi: { info: { title: "Eight Blocks API", version: "1.0.0" } },
     transform: jsonSchemaTransform,
   });
 

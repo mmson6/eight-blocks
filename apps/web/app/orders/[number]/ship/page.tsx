@@ -1,4 +1,4 @@
-import { listAddresses, openCardFields, paymentSettings } from "@hereabouts/contracts";
+import { listAddresses, openCardFields, paymentSettings } from "@eightblocks/contracts";
 import type { Metadata } from "next";
 import { SitePage } from "../../../../src/frames/site";
 import { ShipForm } from "../../../../src/orders/ship-form";

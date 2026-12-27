@@ -114,8 +114,8 @@ test("what a bag leaves, and where its price goes", { tag: "@s80" }, async ({ pa
   await workAs(page, given, stand.url, "ana", "/review/bags");
   await expect(title(page)).toHaveText("Each bag leaves you $11 to $16");
   await see("15.5");
-  await press(page, "Hereabouts");
-  await expect(page.getByRole("button", { name: "Hereabouts", exact: true })).toHaveAttribute(
+  await press(page, "Eight Blocks");
+  await expect(page.getByRole("button", { name: "Eight Blocks", exact: true })).toHaveAttribute(
     "aria-pressed",
     "true",
   );
@@ -159,9 +159,9 @@ test("how it is worked out, and a goal", { tag: ["@s79", "@s92"] }, async ({ pag
   await expect(page.getByText("You are there", { exact: true })).toBeVisible();
 });
 
-test("what Hereabouts is worth", { tag: "@s51" }, async ({ page, given, stand, see }) => {
-  await workAs(page, given, stand.url, "ana", "/review/hereabouts");
-  await expect(title(page)).toHaveText("Hereabouts brought you $818 in four weeks");
+test("what Eight Blocks is worth", { tag: "@s51" }, async ({ page, given, stand, see }) => {
+  await workAs(page, given, stand.url, "ana", "/review/eightblocks");
+  await expect(title(page)).toHaveText("Eight Blocks brought you $818 in four weeks");
   await see("9.3");
 });
 

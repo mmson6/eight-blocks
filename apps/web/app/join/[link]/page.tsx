@@ -1,5 +1,5 @@
-import { ApiError, lookAtInvite } from "@hereabouts/contracts";
-import { P, Stack, ToolTitle } from "@hereabouts/ui";
+import { ApiError, lookAtInvite } from "@eightblocks/contracts";
+import { P, Stack, ToolTitle } from "@eightblocks/ui";
 import type { Metadata } from "next";
 import { BarePage } from "../../../src/frames/site";
 import { ask } from "../../../src/server/api";

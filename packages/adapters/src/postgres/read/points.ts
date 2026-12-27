@@ -1,4 +1,4 @@
-import { localTime, type PlainDate, pointsEndOn, worthOf } from "@hereabouts/core";
+import { localTime, type PlainDate, pointsEndOn, worthOf } from "@eightblocks/core";
 import { sql } from "kysely";
 import { type Scoped, withLook } from "../actor";
 import type { Database } from "../database";

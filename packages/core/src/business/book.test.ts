@@ -101,12 +101,12 @@ describe("one week of a small shop", () => {
     expect(w.postage).toBe(6 * 62 + 2 * 810);
   });
 
-  it("knows Hereabouts to the cent, with what a refund gave back", () => {
+  it("knows Eight Blocks to the cent, with what a refund gave back", () => {
     const w = openBook(
       smallShop({
         sold: [
-          sold("2027-04-07", 2, { place: "hereabouts" }),
-          sold("2027-04-08", 1, { place: "hereabouts", isNewBag: true, cents: cents(0) }),
+          sold("2027-04-07", 2, { place: "eightblocks" }),
+          sold("2027-04-08", 1, { place: "eightblocks", isNewBag: true, cents: cents(0) }),
         ],
         here: [
           { on: day("2027-04-07"), orders: 2, fees: cents(530), postage: cents(400), refunded: cents(0) },
@@ -333,7 +333,7 @@ describe("one bag at one place", () => {
 
   it("knows our fee when somebody asks what a bag leaves here, and no card where we carry it", () => {
     const here = openBook(smallShop({ rates })).bagAt("house", {
-      place: "hereabouts",
+      place: "eightblocks",
       commissionBps: 1000,
       card: { rateBps: 290, fixed: cents(30) },
     });

@@ -672,7 +672,7 @@ export const listBusinessAccounts = endpoint({
       Company.extend({
         id: z.string(),
         status: AccountStatus,
-        broughtBy: z.enum(["roastery", "hereabouts"]),
+        broughtBy: z.enum(["roastery", "eightblocks"]),
         pays: Pays,
         payDays: z.number().nullable(),
         usual: Usual,
@@ -727,7 +727,7 @@ export const getBusinessAccount = endpoint({
     id: z.string(),
     today: Day,
     status: AccountStatus,
-    broughtBy: z.enum(["roastery", "hereabouts"]),
+    broughtBy: z.enum(["roastery", "eightblocks"]),
     /** What we take of its coffee today, and from this day on. */
     rate: z.object({
       nowBps: z.number(),

@@ -1,5 +1,5 @@
-import { getSalesTax } from "@hereabouts/contracts";
-import * as w from "@hereabouts/words";
+import { getSalesTax } from "@eightblocks/contracts";
+import * as w from "@eightblocks/words";
 import type { Metadata } from "next";
 import { notFound } from "next/navigation";
 import { ShopPage } from "../../../../../src/frames/shop";

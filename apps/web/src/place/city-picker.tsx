@@ -1,8 +1,8 @@
 "use client";
 
-import { type Cities, listCities } from "@hereabouts/contracts";
-import { Button, Choices, Icon, Muted, SearchBox, Stack, Text, ToolTitle } from "@hereabouts/ui";
-import * as w from "@hereabouts/words";
+import { type Cities, listCities } from "@eightblocks/contracts";
+import { Button, Choices, Icon, Muted, SearchBox, Stack, Text, ToolTitle } from "@eightblocks/ui";
+import * as w from "@eightblocks/words";
 import { useRouter } from "next/navigation";
 import { useEffect, useRef, useState } from "react";
 import { askApi, wentWrong } from "../browser/api";

@@ -1,4 +1,4 @@
-import type { GiftOfOrder, Gifts } from "@hereabouts/core";
+import type { GiftOfOrder, Gifts } from "@eightblocks/core";
 import { type Selectable, sql } from "kysely";
 import type { Scoped } from "../actor";
 import { asSystem } from "../roles";

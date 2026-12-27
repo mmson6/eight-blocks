@@ -1,6 +1,6 @@
-import { type Customer, getCustomer } from "@hereabouts/contracts";
-import { ButtonLink, Facts, Inline, Muted, Note, Split, Stack, Table, Title } from "@hereabouts/ui";
-import * as w from "@hereabouts/words";
+import { type Customer, getCustomer } from "@eightblocks/contracts";
+import { ButtonLink, Facts, Inline, Muted, Note, Split, Stack, Table, Title } from "@eightblocks/ui";
+import * as w from "@eightblocks/words";
 import type { Metadata } from "next";
 import { OursPage } from "../../../../src/frames/ours";
 import { CustomerSteps } from "../../../../src/ours/customer-steps";

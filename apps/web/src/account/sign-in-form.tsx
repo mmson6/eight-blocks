@@ -1,6 +1,6 @@
 "use client";
 
-import { Button, Field, Inline, Muted, Note, P, Stack, Text, ToolTitle } from "@hereabouts/ui";
+import { Button, Field, Inline, Muted, Note, P, Stack, Text, ToolTitle } from "@eightblocks/ui";
 import { type FormEvent, useEffect, useRef, useState } from "react";
 import { wentWrong } from "../browser/api";
 import { auth } from "../browser/sign-in";
@@ -75,7 +75,7 @@ export function SignIn({
           Send a new code
         </Button>
         <Stack>
-          <Muted>Nothing arrived? Look in spam for hello@hereabouts.coffee.</Muted>
+          <Muted>Nothing arrived? Look in spam for hello@eightblocks.market.</Muted>
           <div>{another}</div>
         </Stack>
       </>

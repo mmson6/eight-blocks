@@ -1,4 +1,4 @@
-import { makeTx, ownStoreStore, shopPeople, whoHears } from "@hereabouts/adapters";
+import { makeTx, ownStoreStore, shopPeople, whoHears } from "@eightblocks/adapters";
 import {
   ALL_GOALS,
   addDays,
@@ -10,9 +10,9 @@ import {
   type StoreDifference,
   SYSTEM,
   scorecardOf,
-} from "@hereabouts/core";
-import * as mails from "@hereabouts/emails";
-import * as w from "@hereabouts/words";
+} from "@eightblocks/core";
+import * as mails from "@eightblocks/emails";
+import * as w from "@eightblocks/words";
 import type { MailContext, WriteMail } from "./mail-room";
 import { inMail, oneOrder } from "./order-mails";
 

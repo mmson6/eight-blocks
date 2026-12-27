@@ -1,4 +1,4 @@
-import { listAnswers } from "@hereabouts/contracts";
+import { listAnswers } from "@eightblocks/contracts";
 import type { Metadata } from "next";
 import { OursPage } from "../../../../src/frames/ours";
 import { Answers } from "../../../../src/ours/answers";

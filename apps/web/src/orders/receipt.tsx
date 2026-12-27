@@ -1,6 +1,6 @@
-import type { Checkout, Order } from "@hereabouts/contracts";
-import { Lined, Muted, Panel, SmallTitle, Split, Stack, Text, ToolTitle } from "@hereabouts/ui";
-import * as w from "@hereabouts/words";
+import type { Checkout, Order } from "@eightblocks/contracts";
+import { Lined, Muted, Panel, SmallTitle, Split, Stack, Text, ToolTitle } from "@eightblocks/ui";
+import * as w from "@eightblocks/words";
 import { Totals } from "../bag/totals";
 import { CoffeePhoto } from "../shop/picture";
 import { Print, ReceiptAgain } from "./act";
@@ -63,7 +63,7 @@ export function Receipt({ order: o, checkout: c }: { readonly order: Order; read
             </Lined>
           ))}
           <Muted as="p" size={14}>
-            Sold by {w.list(c.orders.map((x) => x.shop.name))} through Hereabouts, which collected the sales
+            Sold by {w.list(c.orders.map((x) => x.shop.name))} through Eight Blocks, which collected the sales
             tax.
           </Muted>
         </Stack>

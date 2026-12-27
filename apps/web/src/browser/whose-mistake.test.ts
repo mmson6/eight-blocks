@@ -1,8 +1,8 @@
-import { ApiError } from "@hereabouts/contracts";
+import { ApiError } from "@eightblocks/contracts";
 import { describe, expect, it } from "vitest";
 import { isOurMistake } from "./whose-mistake";
 
-const OURS = "https://hereabouts.coffee";
+const OURS = "https://eightblocks.market";
 const from = (address: string, error: Error = new TypeError("x is not a function")): Error =>
   Object.assign(error, { stack: `${error.name}: ${error.message}\n    at t (${address}:1:4532)` });
 

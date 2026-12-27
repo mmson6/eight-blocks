@@ -1,7 +1,7 @@
 "use client";
 
-import type { SavedAddress } from "@hereabouts/contracts";
-import { Choices } from "@hereabouts/ui";
+import type { SavedAddress } from "@eightblocks/contracts";
+import { Choices } from "@eightblocks/ui";
 import type { TypedAddress } from "./address-fields";
 
 /** What is chosen when none of the addresses that somebody keeps is the one. */

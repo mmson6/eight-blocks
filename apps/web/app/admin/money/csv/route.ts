@@ -1,5 +1,5 @@
-import { getLedger } from "@hereabouts/contracts";
-import * as w from "@hereabouts/words";
+import { getLedger } from "@eightblocks/contracts";
+import * as w from "@eightblocks/words";
 import { ask } from "../../../../src/server/api";
 import { csvFile, fileFor, inDollars } from "../../../../src/server/csv";
 

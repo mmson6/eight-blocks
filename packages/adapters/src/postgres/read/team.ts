@@ -11,7 +11,7 @@ import {
   type PlainDate,
   plainDate,
   type TeamRole,
-} from "@hereabouts/core";
+} from "@eightblocks/core";
 import { sql } from "kysely";
 import { type Scoped, withLook } from "../actor";
 import { asSystem } from "../roles";

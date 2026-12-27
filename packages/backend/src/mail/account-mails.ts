@@ -1,5 +1,5 @@
-import { makeTx } from "@hereabouts/adapters";
-import { copyToken, emailBackToken, localTime, OUR_TIME_ZONE, plainDate, SYSTEM } from "@hereabouts/core";
+import { makeTx } from "@eightblocks/adapters";
+import { copyToken, emailBackToken, localTime, OUR_TIME_ZONE, plainDate, SYSTEM } from "@eightblocks/core";
 import {
   accountDeleted,
   copyOfData,
@@ -8,8 +8,8 @@ import {
   termsChange,
   termsStay,
   welcome,
-} from "@hereabouts/emails";
-import * as w from "@hereabouts/words";
+} from "@eightblocks/emails";
+import * as w from "@eightblocks/words";
 import type { MailContext, WriteMail } from "./mail-room";
 
 export async function personOf({ trx }: MailContext, userId: string) {

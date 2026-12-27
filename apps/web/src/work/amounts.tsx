@@ -1,8 +1,8 @@
 "use client";
 
-import { type RoastPlan, setExtra } from "@hereabouts/contracts";
-import { Button, Figure, Icon, Muted, Panel, Row, Select, Sheet, Stack, Text } from "@hereabouts/ui";
-import * as w from "@hereabouts/words";
+import { type RoastPlan, setExtra } from "@eightblocks/contracts";
+import { Button, Figure, Icon, Muted, Panel, Row, Select, Sheet, Stack, Text } from "@eightblocks/ui";
+import * as w from "@eightblocks/words";
 import { useRouter } from "next/navigation";
 import { useState } from "react";
 import { askApi } from "../browser/api";
@@ -88,7 +88,7 @@ export function ChangeAmounts({
           <ul className="rows rows--lined">
             <li>
               <Stack className="grow">
-                <strong>Hereabouts</strong>
+                <strong>Eight Blocks</strong>
                 <Muted size={14}>{w.count(coffee?.bags ?? 0, "bag")}, ordered</Muted>
               </Stack>
               <Text strong className="num" style={{ paddingRight: 20 }}>
@@ -147,7 +147,7 @@ export function ChangeAmounts({
             Save
           </Button>
           <Muted size={14}>
-            Only use Hereabouts for now? Set the other three to zero, and the plan shows just your orders
+            Only use Eight Blocks for now? Set the other three to zero, and the plan shows just your orders
             here.
           </Muted>
         </Sheet>

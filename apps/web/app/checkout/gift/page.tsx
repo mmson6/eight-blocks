@@ -1,5 +1,5 @@
-import { Grind, giftDays, lookAtBag, openCardFields, paymentSettings } from "@hereabouts/contracts";
-import { Text } from "@hereabouts/ui";
+import { Grind, giftDays, lookAtBag, openCardFields, paymentSettings } from "@eightblocks/contracts";
+import { Text } from "@eightblocks/ui";
 import type { Metadata } from "next";
 import { redirect } from "next/navigation";
 import { CheckoutFrame } from "../../../src/checkout/frame";

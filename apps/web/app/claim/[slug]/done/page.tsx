@@ -1,5 +1,5 @@
-import { ButtonLink, Grid, Muted, P, Panel, SmallTitle, Stack, Title, ToolTitle } from "@hereabouts/ui";
-import * as w from "@hereabouts/words";
+import { ButtonLink, Grid, Muted, P, Panel, SmallTitle, Stack, Title, ToolTitle } from "@eightblocks/ui";
+import * as w from "@eightblocks/words";
 import type { Metadata } from "next";
 import { redirect } from "next/navigation";
 import { SitePage } from "../../../../src/frames/site";

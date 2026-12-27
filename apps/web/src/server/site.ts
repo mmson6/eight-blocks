@@ -1,7 +1,7 @@
 import "server-only";
 import { headers } from "next/headers";
 
-/** "https://hereabouts.coffee", for links that people copy, print or send. */
+/** "https://eightblocks.market", for links that people copy, print or send. */
 export async function site(): Promise<string> {
   if (process.env.WEB_URL) return process.env.WEB_URL.replace(/\/$/, "");
   const head = await headers();

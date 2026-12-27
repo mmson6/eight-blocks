@@ -7,7 +7,7 @@ import {
   type RoastRhythm,
   saveRoastDay,
   stopRoastDay,
-} from "@hereabouts/contracts";
+} from "@eightblocks/contracts";
 import {
   Button,
   ButtonLink,
@@ -24,8 +24,8 @@ import {
   Split,
   Stack,
   Text,
-} from "@hereabouts/ui";
-import * as w from "@hereabouts/words";
+} from "@eightblocks/ui";
+import * as w from "@eightblocks/words";
 import { useRouter } from "next/navigation";
 import { type ReactNode, useState } from "react";
 import { askApi } from "../browser/api";
@@ -352,7 +352,7 @@ export function DayForm({
         </fieldset>
         <Grid cols={[1, 2]} gap={14}>
           <Field
-            label="Most bags for Hereabouts"
+            label="Most bags for Eight Blocks"
             optional
             inputMode="numeric"
             value={most}

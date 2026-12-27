@@ -1,6 +1,6 @@
 "use client";
 
-import { type Bag, type BagLine, type BagShop, lookAtBag } from "@hereabouts/contracts";
+import { type Bag, type BagLine, type BagShop, lookAtBag } from "@eightblocks/contracts";
 import {
   ButtonLink,
   Lined,
@@ -15,8 +15,8 @@ import {
   TextLink,
   Title,
   ToolTitle,
-} from "@hereabouts/ui";
-import * as w from "@hereabouts/words";
+} from "@eightblocks/ui";
+import * as w from "@eightblocks/words";
 import { type ReactNode, useEffect, useRef, useState } from "react";
 import { askApi, wentWrong } from "../browser/api";
 import { paths } from "../paths";

@@ -11,7 +11,7 @@ import {
   SignedOut,
   type StoreKeys,
   shareOut,
-} from "@hereabouts/core";
+} from "@eightblocks/core";
 
 // A shop makes an app of its own in its Shopify account and gives us the key of it (docs/decisions/0026). It lets us read the orders
 // of this one store, and Shopify has to approve nobody for that.

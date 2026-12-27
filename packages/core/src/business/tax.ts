@@ -32,7 +32,7 @@ export function usualFiling(averageMonthlyTax: Cents, rules: SalesTaxRules): "mo
 }
 
 export interface SalesTaxInput {
-  /** Everything sold, without tax: counter, own website, cafés, and Hereabouts while the shop files it. */
+  /** Everything sold, without tax: counter, own website, cafés, and Eight Blocks while the shop files it. */
   readonly sold: Cents;
   /** Part of `sold`: to cafés and shops that sell it on. See `wholesaleForTax`. */
   readonly resale: Cents;
@@ -134,13 +134,13 @@ export function salesTaxSheet(
 }
 
 /**
- * Who files the tax on orders from Hereabouts. In Illinois the shops do, until everything sold
+ * Who files the tax on orders from Eight Blocks. In Illinois the shops do, until everything sold
  * through us there in twelve months, all shops together, reaches the limit. Then we do, and the
  * shops leave these orders out. The state wants the question asked again every quarter (bulletin
  * FY 2026-12). The first day of our duty, and whether it ends again, is for the accountant.
  */
-export function whoFiles(soldInTwelveMonths: Cents, marketplaceFrom: Cents): "roastery" | "hereabouts" {
-  return soldInTwelveMonths >= marketplaceFrom ? "hereabouts" : "roastery";
+export function whoFiles(soldInTwelveMonths: Cents, marketplaceFrom: Cents): "roastery" | "eightblocks" {
+  return soldInTwelveMonths >= marketplaceFrom ? "eightblocks" : "roastery";
 }
 
 /** Part of what was kept that the owner puts aside for income tax. The owner or accountant sets the rate. */

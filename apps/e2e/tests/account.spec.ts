@@ -176,7 +176,7 @@ test("takes a copy of everything along", async ({ page, given, stand }) => {
   const waiting = page.waitForEvent("download");
   await page.goto(linkIn(mail.html, "account/copy")).catch(() => undefined);
   const file = await waiting;
-  expect(file.suggestedFilename()).toBe("your-hereabouts-data.zip");
+  expect(file.suggestedFilename()).toBe("your-eightblocks-data.zip");
   const bytes = await readFile(await file.path());
   expect(bytes.includes("orders.csv")).toBe(true);
 });

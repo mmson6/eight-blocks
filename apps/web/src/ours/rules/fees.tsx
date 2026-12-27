@@ -7,9 +7,9 @@ import {
   type OurFeesPage,
   type Rates,
   takeFeeBack,
-} from "@hereabouts/contracts";
-import { Button, Field, Grid, Icon, Muted, Note, Row, Sheet, Stack, Table, Text } from "@hereabouts/ui";
-import * as w from "@hereabouts/words";
+} from "@eightblocks/contracts";
+import { Button, Field, Grid, Icon, Muted, Note, Row, Sheet, Stack, Table, Text } from "@eightblocks/ui";
+import * as w from "@eightblocks/words";
 import { useRouter } from "next/navigation";
 import { type FormEvent, useState } from "react";
 import { askApi } from "../../browser/api";

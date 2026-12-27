@@ -1,10 +1,10 @@
-import { firstOfUs, loadPlaces } from "@hereabouts/adapters";
-import { NEIGHBORHOODS } from "@hereabouts/backend/testing";
-import { cents, plainDate } from "@hereabouts/core";
+import { firstOfUs, loadPlaces } from "@eightblocks/adapters";
+import { NEIGHBORHOODS } from "@eightblocks/backend/testing";
+import { cents, plainDate } from "@eightblocks/core";
 import { sql } from "kysely";
 import { GivenShop } from "./given-shop";
 
-const US = { email: "mike@hereabouts.example" } as const;
+const US = { email: "mike@eightblocks.example" } as const;
 
 /** What one of us decided, and what a bank, a phone and a website answered. */
 export class GivenUs extends GivenShop {

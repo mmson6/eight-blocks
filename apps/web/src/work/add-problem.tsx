@@ -1,8 +1,8 @@
 "use client";
 
-import { addOwnProblem, type InputOf } from "@hereabouts/contracts";
-import { Button, Choices, Field, Grid, Muted, Select, Sheet } from "@hereabouts/ui";
-import * as w from "@hereabouts/words";
+import { addOwnProblem, type InputOf } from "@eightblocks/contracts";
+import { Button, Choices, Field, Grid, Muted, Select, Sheet } from "@eightblocks/ui";
+import * as w from "@eightblocks/words";
 import { useRouter } from "next/navigation";
 import { useState } from "react";
 import { askApi } from "../browser/api";

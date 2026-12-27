@@ -1,6 +1,6 @@
-import type { OurBusinesses } from "@hereabouts/contracts";
-import { Muted, Note, Stack, State, Table, TextLink, Title } from "@hereabouts/ui";
-import * as w from "@hereabouts/words";
+import type { OurBusinesses } from "@eightblocks/contracts";
+import { Muted, Note, Stack, State, Table, TextLink, Title } from "@eightblocks/ui";
+import * as w from "@eightblocks/words";
 
 type Contact = { readonly email: string; readonly phone: string | null };
 

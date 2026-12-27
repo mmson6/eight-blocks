@@ -1,6 +1,6 @@
-import type { BusinessBillPage } from "@hereabouts/contracts";
-import { Muted, Stack, Text } from "@hereabouts/ui";
-import * as w from "@hereabouts/words";
+import type { BusinessBillPage } from "@eightblocks/contracts";
+import { Muted, Stack, Text } from "@eightblocks/ui";
+import * as w from "@eightblocks/words";
 
 type Bill = Pick<
   BusinessBillPage,

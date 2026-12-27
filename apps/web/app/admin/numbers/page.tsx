@@ -1,5 +1,5 @@
-import { getHowItGoes } from "@hereabouts/contracts";
-import { Stack } from "@hereabouts/ui";
+import { getHowItGoes } from "@eightblocks/contracts";
+import { Stack } from "@eightblocks/ui";
 import type { Metadata } from "next";
 import { OursPage } from "../../../src/frames/ours";
 import { CityChips, OrdersByWeek, OurShares } from "../../../src/ours/how-it-goes";
@@ -9,7 +9,7 @@ import { askOurs } from "../../../src/server/ours";
 export const metadata: Metadata = { title: "How it goes" };
 type Words = Promise<Readonly<Record<string, string | string[] | undefined>>>;
 
-/** Whether Hereabouts works (Web 10.29). Once a week, on Monday. */
+/** Whether Eight Blocks works (Web 10.29). Once a week, on Monday. */
 export default async function Page({ searchParams }: { readonly searchParams: Words }) {
   const { city } = await searchParams;
   const wish = typeof city === "string" ? city : undefined;

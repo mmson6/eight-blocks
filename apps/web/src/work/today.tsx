@@ -1,4 +1,4 @@
-import type { Today, Work, WorkLine } from "@hereabouts/contracts";
+import type { Today, Work, WorkLine } from "@eightblocks/contracts";
 import {
   ButtonLink,
   Figure,
@@ -18,8 +18,8 @@ import {
   Text,
   TextLink,
   Title,
-} from "@hereabouts/ui";
-import * as w from "@hereabouts/words";
+} from "@eightblocks/ui";
+import * as w from "@eightblocks/words";
 import type { ReactNode } from "react";
 import { paths } from "../paths";
 import { BusinessLine } from "../wholesale/business-line";

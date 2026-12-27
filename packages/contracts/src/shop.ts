@@ -454,7 +454,7 @@ export const search = endpoint({
   }),
 });
 
-/** hereabouts.coffee/bluedoor, on a card, a bag or a sign (Web 8.9). */
+/** eightblocks.market/bluedoor, on a card, a bag or a sign (Web 8.9). */
 export const findShopLink = endpoint({
   id: "findShopLink",
   method: "GET",

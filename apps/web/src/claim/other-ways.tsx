@@ -7,7 +7,7 @@ import {
   lookForWord,
   pathOf,
   sendClaimPaper,
-} from "@hereabouts/contracts";
+} from "@eightblocks/contracts";
 import {
   Button,
   ButtonLink,
@@ -20,8 +20,8 @@ import {
   Select,
   Stack,
   ToolTitle,
-} from "@hereabouts/ui";
-import * as w from "@hereabouts/words";
+} from "@eightblocks/ui";
+import * as w from "@eightblocks/words";
 import { type FormEvent, useState } from "react";
 import { askApi } from "../browser/api";
 import { Paper, type SentPaper } from "../browser/paper";
@@ -38,7 +38,7 @@ const PRESS: Readonly<Record<Way, string>> = {
   license: "Send the license",
 };
 /** Our account. It stands in every place where we ask for a message (docs/PRODUCT.md, "Names"). */
-const OUR_INSTAGRAM = "@hereabouts.coffee";
+const OUR_INSTAGRAM = "@eightblocks.market";
 
 const words = (error: ApiError): string | null => {
   if (error.details.why === "not_there")

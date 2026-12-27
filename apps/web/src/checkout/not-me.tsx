@@ -1,7 +1,7 @@
 "use client";
 
-import { ApiError, notMyOrder } from "@hereabouts/contracts";
-import { Button, ButtonLink, Text } from "@hereabouts/ui";
+import { ApiError, notMyOrder } from "@eightblocks/contracts";
+import { Button, ButtonLink, Text } from "@eightblocks/ui";
 import { useState } from "react";
 import { askApi, wentWrong } from "../browser/api";
 

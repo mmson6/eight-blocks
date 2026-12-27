@@ -1,7 +1,7 @@
 "use client";
 
-import { follow, unfollow } from "@hereabouts/contracts";
-import { Button, ButtonLink, Text } from "@hereabouts/ui";
+import { follow, unfollow } from "@eightblocks/contracts";
+import { Button, ButtonLink, Text } from "@eightblocks/ui";
 import { useState } from "react";
 import { askApi, wentWrong } from "../browser/api";
 import { paths } from "../paths";

@@ -1,6 +1,6 @@
-import { getShopStop } from "@hereabouts/contracts";
-import { Facts, Halves, Inline, Muted, Note, Stack, TextLink, Tiles, Title } from "@hereabouts/ui";
-import * as w from "@hereabouts/words";
+import { getShopStop } from "@eightblocks/contracts";
+import { Facts, Halves, Inline, Muted, Note, Stack, TextLink, Tiles, Title } from "@eightblocks/ui";
+import * as w from "@eightblocks/words";
 import type { Metadata } from "next";
 import { ShopPage } from "../../../../../../src/frames/shop";
 import { paths } from "../../../../../../src/paths";

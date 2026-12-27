@@ -1,7 +1,7 @@
 "use client";
 
-import { writeToUs } from "@hereabouts/contracts";
-import { Button, Field, Stack, Text, TextArea } from "@hereabouts/ui";
+import { writeToUs } from "@eightblocks/contracts";
+import { Button, Field, Stack, Text, TextArea } from "@eightblocks/ui";
 import { useRouter } from "next/navigation";
 import { type FormEvent, useState } from "react";
 import { isEmail } from "../account/use-email-code";

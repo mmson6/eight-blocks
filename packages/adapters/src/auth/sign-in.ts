@@ -122,7 +122,7 @@ export function makeSignIn(settings: SignInSettings, events: SignInEvents) {
   const appleSecret = settings.apple ? appleSecrets(settings.apple, () => new Date()) : null;
 
   const auth = betterAuth({
-    appName: "Hereabouts",
+    appName: "Eight Blocks",
     baseURL: settings.webUrl,
     basePath: "/v1/auth",
     secret: settings.secret,
@@ -221,7 +221,7 @@ export function makeSignIn(settings: SignInSettings, events: SignInEvents) {
       }),
       passkey({
         rpID: site.hostname,
-        rpName: "Hereabouts",
+        rpName: "Eight Blocks",
         origin: site.origin,
         // A key alone is one step. With the finger, the face or the code of the device it is two.
         authenticatorSelection: { residentKey: "preferred", userVerification: "required" },

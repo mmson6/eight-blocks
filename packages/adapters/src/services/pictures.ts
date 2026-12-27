@@ -1,4 +1,4 @@
-import type { Pictures } from "@hereabouts/core";
+import type { Pictures } from "@eightblocks/core";
 import sharp from "sharp";
 
 /** Phones take pictures of 4,000 pixels and more. Nobody needs that on a page. */

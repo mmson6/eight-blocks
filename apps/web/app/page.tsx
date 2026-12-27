@@ -1,6 +1,6 @@
-import { type Home, home, listRegularOrders } from "@hereabouts/contracts";
-import { ButtonLink, Facts, Icon, Muted, Note, P, Section, Stack, Text, Title } from "@hereabouts/ui";
-import * as w from "@hereabouts/words";
+import { type Home, home, listRegularOrders } from "@eightblocks/contracts";
+import { ButtonLink, Facts, Icon, Muted, Note, P, Section, Stack, Text, Title } from "@eightblocks/ui";
+import * as w from "@eightblocks/words";
 import type { Metadata } from "next";
 import Link from "next/link";
 import { SitePage } from "../src/frames/site";
@@ -18,7 +18,7 @@ import { whenText } from "../src/shop/when-text";
 export async function generateMetadata(): Promise<Metadata> {
   const { market } = await visitor();
   return {
-    title: { absolute: `Fresh coffee from ${market.city} roasters, with the roast date | Hereabouts` },
+    title: { absolute: `Fresh coffee from ${market.city} roasters, with the roast date | Eight Blocks` },
     alternates: { canonical: "/" },
     openGraph: { images: [paths.picture("city", [market.slug])] },
   };

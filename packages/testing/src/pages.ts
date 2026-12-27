@@ -17,7 +17,7 @@ export const PAGES: readonly RegExp[] = readdirSync(APP, { recursive: true, with
     return new RegExp(`^/${words.map(one).join("/")}$`);
   });
 
-/** Whether an address like "/orders/HB-1042?cancel=1" leads to a page. What the page then says is another question. */
+/** Whether an address like "/orders/EB-1042?cancel=1" leads to a page. What the page then says is another question. */
 export function isPage(address: string): boolean {
   const plain = (address.split(/[?#]/)[0] ?? "").replace(/\/$/, "") || "/";
   return PAGES.some((page) => page.test(plain));

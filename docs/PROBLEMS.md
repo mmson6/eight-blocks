@@ -1,6 +1,6 @@
 # Problems: every way an order can go wrong
 
-Written 2026-12-24. The table is made from `packages/core/src/problems/handling.ts` (`HANDLING`), which is the truth and is tested. The product owner still has to confirm the lines marked **(proposed)** in `FLOWS.md`, part 4. Page numbers are those of the website design and of “Hereabouts for roasteries”.
+Written 2026-12-24. The table is made from `packages/core/src/problems/handling.ts` (`HANDLING`), which is the truth and is tested. The product owner still has to confirm the lines marked **(proposed)** in `FLOWS.md`, part 4. Page numbers are those of the website design and of “Eight Blocks for roasteries”.
 
 One rule stands above the others: **the customer is helped first, and who pays is settled afterwards.** A customer never argues with a roastery, and never waits for USPS.
 

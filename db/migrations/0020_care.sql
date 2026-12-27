@@ -16,8 +16,8 @@ create table trouble (
 );
 create index trouble_at_idx on trouble (at);
 alter table trouble enable row level security;
-grant select, insert, delete on trouble to hb_system;
-create policy system_all on trouble for all to hb_system using (true) with check (true);
+grant select, insert, delete on trouble to eb_system;
+create policy system_all on trouble for all to eb_system using (true) with check (true);
 
 -- After 13 months single views and clicks go, and what stays is a number for each day.
 create table listing_day (
@@ -28,8 +28,8 @@ create table listing_day (
   primary key (listing_id, day, kind)
 );
 alter table listing_day enable row level security;
-grant select, insert, update on listing_day to hb_system;
-create policy system_all on listing_day for all to hb_system using (true) with check (true);
+grant select, insert, update on listing_day to eb_system;
+create policy system_all on listing_day for all to eb_system using (true) with check (true);
 create index listing_event_old_idx on listing_event (occurred_at);
 create index idempotency_key_old_idx on idempotency_key (created_at);
 create index outbox_old_idx on outbox (delivered_at) where delivered_at is not null;
@@ -54,10 +54,10 @@ create function forget_old_log() returns integer
     select count(*)::int from gone
   $$;
 revoke all on function forget_old_log() from public;
-grant execute on function forget_old_log() to hb_system;
+grant execute on function forget_old_log() to eb_system;
 
 -- What the nightly tidying may let go of. Of a code we see when it ran out, and nothing else.
-grant select (id, expires_at), delete on auth_verification to hb_system;
-create policy system_read on auth_verification for select to hb_system using (true);
-create policy system_delete on auth_verification for delete to hb_system using (true);
-grant delete on listing_event to hb_system;
+grant select (id, expires_at), delete on auth_verification to eb_system;
+create policy system_read on auth_verification for select to eb_system using (true);
+create policy system_delete on auth_verification for delete to eb_system using (true);
+grant delete on listing_event to eb_system;

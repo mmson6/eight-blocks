@@ -1,7 +1,7 @@
 "use client";
 
-import { setWholesaleBill } from "@hereabouts/contracts";
-import { Button, Stack } from "@hereabouts/ui";
+import { setWholesaleBill } from "@eightblocks/contracts";
+import { Button, Stack } from "@eightblocks/ui";
 import { useRouter } from "next/navigation";
 import { useState } from "react";
 import { askApi } from "../browser/api";

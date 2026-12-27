@@ -1,6 +1,6 @@
 "use client";
 
-import { type AnswerOf, type getLeaving, giveNotice, takeNoticeBack } from "@hereabouts/contracts";
+import { type AnswerOf, type getLeaving, giveNotice, takeNoticeBack } from "@eightblocks/contracts";
 import {
   Button,
   ButtonLink,
@@ -16,8 +16,8 @@ import {
   Text,
   TextArea,
   Timeline,
-} from "@hereabouts/ui";
-import * as w from "@hereabouts/words";
+} from "@eightblocks/ui";
+import * as w from "@eightblocks/words";
 import { useRouter } from "next/navigation";
 import { useState } from "react";
 import { askApi } from "../browser/api";

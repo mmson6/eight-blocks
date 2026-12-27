@@ -1,5 +1,5 @@
-import { getLetter, listLetters } from "@hereabouts/contracts";
-import { OnComputer, Split } from "@hereabouts/ui";
+import { getLetter, listLetters } from "@eightblocks/contracts";
+import { OnComputer, Split } from "@eightblocks/ui";
 import type { Metadata } from "next";
 import { notFound } from "next/navigation";
 import { OursPage } from "../../../../../src/frames/ours";

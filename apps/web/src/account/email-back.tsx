@@ -1,7 +1,7 @@
 "use client";
 
-import { type ApiError, takeEmailBack } from "@hereabouts/contracts";
-import { Button, ButtonLink, P, Stack, ToolTitle } from "@hereabouts/ui";
+import { type ApiError, takeEmailBack } from "@eightblocks/contracts";
+import { Button, ButtonLink, P, Stack, ToolTitle } from "@eightblocks/ui";
 import { useState } from "react";
 import { askApi } from "../browser/api";
 import { useCall, Wrong } from "../browser/use-call";

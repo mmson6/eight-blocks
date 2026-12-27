@@ -1,4 +1,4 @@
-import { getRoaster, type RoasterPage } from "@hereabouts/contracts";
+import { getRoaster, type RoasterPage } from "@eightblocks/contracts";
 import {
   ButtonLink,
   Crumbs,
@@ -17,8 +17,8 @@ import {
   Stack,
   Text,
   Title,
-} from "@hereabouts/ui";
-import * as w from "@hereabouts/words";
+} from "@eightblocks/ui";
+import * as w from "@eightblocks/words";
 import type { Metadata } from "next";
 import { cache } from "react";
 import { SitePage } from "../../../../src/frames/site";
@@ -258,7 +258,7 @@ function Shop({ roaster: r }: { readonly roaster: RoasterPage }) {
             <Title>About {short}</Title>
             {r.since ? (
               <Muted>
-                On Hereabouts since {w.monthName(r.since)} {r.since.slice(0, 4)}
+                On Eight Blocks since {w.monthName(r.since)} {r.since.slice(0, 4)}
               </Muted>
             ) : null}
           </Stack>
@@ -350,7 +350,7 @@ function Listing({ roaster: r, email }: { readonly roaster: RoasterPage; readonl
         </OnComputer>
         <PageTitle>{r.name}</PageTitle>
         <Text tone="muted" size={[17, 19]}>
-          {[whereText(r.area?.name ?? r.town, r.miles), kept ? null : "Not on Hereabouts yet"]
+          {[whereText(r.area?.name ?? r.town, r.miles), kept ? null : "Not on Eight Blocks yet"]
             .filter(Boolean)
             .join(". ")}
           .
@@ -405,7 +405,7 @@ function Listing({ roaster: r, email }: { readonly roaster: RoasterPage; readonl
         <Stack gap={[40, 72]}>
           <Stack gap={16}>
             <Title>Tell me when I can order here</Title>
-            <P size={17}>We email you once, on the day they open on Hereabouts.</P>
+            <P size={17}>We email you once, on the day they open on Eight Blocks.</P>
             <TellMe
               wish={{ about: "listing_opens", listing: r.slug }}
               button="Tell me"

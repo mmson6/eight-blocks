@@ -1,6 +1,6 @@
 "use client";
 
-import { Button, type ButtonLook } from "@hereabouts/ui";
+import { Button, type ButtonLook } from "@eightblocks/ui";
 import { type ReactNode, useState } from "react";
 import { signOut } from "../browser/sign-in";
 

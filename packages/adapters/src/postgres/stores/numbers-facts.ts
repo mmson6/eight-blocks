@@ -22,7 +22,7 @@ import {
   type SoldRow,
   type TypedTotal,
   USUAL_CARD_RATE,
-} from "@hereabouts/core";
+} from "@eightblocks/core";
 import { sql } from "kysely";
 import type { Scoped } from "../actor";
 
@@ -95,7 +95,7 @@ export async function readFacts(trx: Scoped, { shopId, today, timeZone, far }: F
     .where("ends_on", ">=", since)
     .execute();
 
-  // ---- Hereabouts, on the day it was handed over
+  // ---- Eight Blocks, on the day it was handed over
   const day = sql`b.on_day`;
   const here = await sql<{
     on: PlainDate;
@@ -209,7 +209,7 @@ export async function readFacts(trx: Scoped, { shopId, today, timeZone, far }: F
       ...here.rows.map(
         (r): SoldRow => ({
           on: r.on,
-          place: "hereabouts" satisfies SalesPlace,
+          place: "eightblocks" satisfies SalesPlace,
           coffeeId: r.product_id,
           grams: r.grams,
           bags: Number(r.bags),

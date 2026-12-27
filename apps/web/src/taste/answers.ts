@@ -1,5 +1,5 @@
-import type { TasteAnswers } from "@hereabouts/contracts";
-import * as w from "@hereabouts/words";
+import type { TasteAnswers } from "@eightblocks/contracts";
+import * as w from "@eightblocks/words";
 
 // The three answers in the address of a page, so that "back" works and nobody needs an account.
 

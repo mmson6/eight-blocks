@@ -342,7 +342,7 @@ export interface NumbersShop {
     readonly kind: "sales" | "sales_tax";
   }[];
   readonly licenseEndsOn: PlainDate | null;
-  readonly taxFiledBy: "roastery" | "hereabouts";
+  readonly taxFiledBy: "roastery" | "eightblocks";
   readonly tax: {
     readonly rules: SalesTaxRules;
     readonly form: string;
@@ -371,7 +371,7 @@ export interface NumbersShop {
   }[];
   readonly movedRoasts: readonly { readonly from: PlainDate; readonly to: PlainDate }[];
   readonly mistakes: readonly { readonly problem: string; readonly count: number; readonly cents: Cents }[];
-  /** What a card costs on Hereabouts, and our commission for this shop. */
+  /** What a card costs on Eight Blocks, and our commission for this shop. */
   readonly here: {
     readonly rateBps: number;
     readonly fixed: Cents;
@@ -410,7 +410,7 @@ export interface PaidHere {
   readonly month: string;
   readonly coffee: Cents;
   readonly tax: Cents;
-  readonly filedBy: "roastery" | "hereabouts";
+  readonly filedBy: "roastery" | "eightblocks";
 }
 
 export interface RoastDayAhead {

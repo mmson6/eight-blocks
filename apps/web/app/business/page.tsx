@@ -1,5 +1,5 @@
-import { getRoaster, listCompanies, lookAtStart } from "@hereabouts/contracts";
-import { ButtonLink, Line, Lines, Stack, ToolTitle } from "@hereabouts/ui";
+import { getRoaster, listCompanies, lookAtStart } from "@eightblocks/contracts";
+import { ButtonLink, Line, Lines, Stack, ToolTitle } from "@eightblocks/ui";
 import type { Metadata } from "next";
 import { redirect } from "next/navigation";
 import { Intro, OpenForm } from "../../src/business/open-form";

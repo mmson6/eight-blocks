@@ -1,8 +1,8 @@
 "use client";
 
-import { type AnswerOf, forgetCustomer, whatIsKnown } from "@hereabouts/contracts";
-import { Button, Facts, Field, Muted, Row, Stack, Text, Title } from "@hereabouts/ui";
-import * as w from "@hereabouts/words";
+import { type AnswerOf, forgetCustomer, whatIsKnown } from "@eightblocks/contracts";
+import { Button, Facts, Field, Muted, Row, Stack, Text, Title } from "@eightblocks/ui";
+import * as w from "@eightblocks/words";
 import { useRouter } from "next/navigation";
 import { useState } from "react";
 import { askApi } from "../browser/api";

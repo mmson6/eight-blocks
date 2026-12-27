@@ -1,4 +1,4 @@
-import * as w from "@hereabouts/words";
+import * as w from "@eightblocks/words";
 import type { Mail } from "./render";
 
 // To the team of a shop: their page, their team, their money.
@@ -346,8 +346,8 @@ export function howManyLooked(d: {
       {
         text:
           d.next.label === "Claim it"
-            ? "Your page on Hereabouts is free. Claim it to fix the hours or add photos. Turn on orders when you want to."
-            : "Your page on Hereabouts is free. Turn on orders when you want to.",
+            ? "Your page on Eight Blocks is free. Claim it to fix the hours or add photos. Turn on orders when you want to."
+            : "Your page on Eight Blocks is free. Turn on orders when you want to.",
       },
       { button: "See your page", to: d.pageUrl },
       { button: d.next.label, to: d.next.url, quiet: true },
@@ -364,7 +364,7 @@ export function pageRemoved(d: { readonly shop: string }): Mail {
     blocks: [
       { title: "Your page is removed." },
       {
-        text: `${d.shop} no longer appears on Hereabouts. We keep the name on a private list so we do not add it again by mistake.`,
+        text: `${d.shop} no longer appears on Eight Blocks. We keep the name on a private list so we do not add it again by mistake.`,
       },
     ],
   };

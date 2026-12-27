@@ -1,9 +1,9 @@
 "use client";
 
-import { type CostKind, deleteRegularCost, type RegularRow, saveRegularCost } from "@hereabouts/contracts";
-import { cents, shopCostsFor } from "@hereabouts/core/live";
-import { Button, ButtonLink, Check, Field, Grid, Muted, Note, Row, Select, Stack } from "@hereabouts/ui";
-import * as w from "@hereabouts/words";
+import { type CostKind, deleteRegularCost, type RegularRow, saveRegularCost } from "@eightblocks/contracts";
+import { cents, shopCostsFor } from "@eightblocks/core/live";
+import { Button, ButtonLink, Check, Field, Grid, Muted, Note, Row, Select, Stack } from "@eightblocks/ui";
+import * as w from "@eightblocks/words";
 import { useRouter } from "next/navigation";
 import { useState } from "react";
 import { askApi } from "../browser/api";

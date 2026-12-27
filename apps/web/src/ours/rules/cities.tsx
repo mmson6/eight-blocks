@@ -8,8 +8,8 @@ import {
   type OurCitiesPage,
   openCity,
   setCityRule,
-} from "@hereabouts/contracts";
-import { TIME_ZONES } from "@hereabouts/core/live";
+} from "@eightblocks/contracts";
+import { TIME_ZONES } from "@eightblocks/core/live";
 import {
   Button,
   Field,
@@ -27,8 +27,8 @@ import {
   Text,
   TextLink,
   Title,
-} from "@hereabouts/ui";
-import * as w from "@hereabouts/words";
+} from "@eightblocks/ui";
+import * as w from "@eightblocks/words";
 import { useRouter } from "next/navigation";
 import { type FormEvent, useState } from "react";
 import { askApi } from "../../browser/api";
@@ -44,7 +44,7 @@ const STATES = {
   paused: { tone: "look", name: "Paused" },
 } as const;
 const whoFiles = (c: City): string =>
-  c.taxFiledBy === "hereabouts"
+  c.taxFiledBy === "eightblocks"
     ? "We do"
     : c.lineCents === null
       ? "Not checked yet"
@@ -288,13 +288,13 @@ function CitySheet({ city: c, onClose }: { readonly city: City | null; readonly 
                 onChange={(e) => set({ taxFiledBy: e.target.value as City["taxFiledBy"] })}
                 options={[
                   { value: "roastery", label: "The shops" },
-                  { value: "hereabouts", label: "We do" },
+                  { value: "eightblocks", label: "We do" },
                 ]}
               />
               {f.taxFiledBy === c.taxFiledBy ? null : (
                 <Note kind="look" live={false} title="It counts for every order from now on">
                   <span>
-                    {f.taxFiledBy === "hereabouts"
+                    {f.taxFiledBy === "eightblocks"
                       ? "Only once we are registered with the state. Ask the accountant first."
                       : "Then the shops send in what we set aside for them."}
                   </span>

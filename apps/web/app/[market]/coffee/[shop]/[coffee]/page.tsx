@@ -1,4 +1,4 @@
-import { type CoffeePage, getCoffee } from "@hereabouts/contracts";
+import { type CoffeePage, getCoffee } from "@eightblocks/contracts";
 import {
   ButtonLink,
   Facts,
@@ -11,8 +11,8 @@ import {
   TextLink,
   ToolTitle,
   Wrap,
-} from "@hereabouts/ui";
-import * as w from "@hereabouts/words";
+} from "@eightblocks/ui";
+import * as w from "@eightblocks/words";
 import type { Metadata } from "next";
 import { cache } from "react";
 import { SitePage } from "../../../../../src/frames/site";

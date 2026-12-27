@@ -1,4 +1,4 @@
-import { ApiError } from "@hereabouts/contracts";
+import { ApiError } from "@eightblocks/contracts";
 
 const WAITS_S = [0, 2, 5, 15, 60];
 

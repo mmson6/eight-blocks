@@ -7,16 +7,16 @@ import {
   type Talk,
   wasItAllRight,
   writeAboutOrder,
-} from "@hereabouts/contracts";
-import { Button, Field, Muted, Note, Stack, Text } from "@hereabouts/ui";
-import * as w from "@hereabouts/words";
+} from "@eightblocks/contracts";
+import { Button, Field, Muted, Note, Stack, Text } from "@eightblocks/ui";
+import * as w from "@eightblocks/words";
 import { type FormEvent, useCallback, useEffect, useRef, useState } from "react";
 import { askApi } from "../browser/api";
 import { useCall, Wrong } from "../browser/use-call";
 import { coffeesOf } from "./order-words";
 import { Top } from "./top";
 
-const WHO = { customer: "You", us: "Hereabouts" } as const;
+const WHO = { customer: "You", us: "Eight Blocks" } as const;
 
 /** Lines of a conversation, ours at the left, theirs at the right. */
 export function Bubbles({ talk: t }: { readonly talk: Talk }) {

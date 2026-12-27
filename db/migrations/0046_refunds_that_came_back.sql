@@ -21,7 +21,7 @@ alter table refund
 create index refund_came_back_idx on refund (came_back_at) where status = 'failed' and other_way_at is null;
 
 -- The customer reads it at the order.
-grant select (came_back_at, other_way_at, other_way_how) on refund to hb_app;
+grant select (came_back_at, other_way_at, other_way_how) on refund to eb_app;
 
 -- Two refunds did not count as given, so the next one of the same order gave their money once more. What came back: we owe it another
 -- way. And "charged twice": a payment here has one charge, so it means that somebody bought twice, and the order that is one too many

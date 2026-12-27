@@ -1,6 +1,6 @@
 "use client";
 
-import { type OwnPlace, saveTypedWeek, type WeekToType } from "@hereabouts/contracts";
+import { type OwnPlace, saveTypedWeek, type WeekToType } from "@eightblocks/contracts";
 import {
   Button,
   ButtonLink,
@@ -15,8 +15,8 @@ import {
   Text,
   TextArea,
   Toggle,
-} from "@hereabouts/ui";
-import * as w from "@hereabouts/words";
+} from "@eightblocks/ui";
+import * as w from "@eightblocks/words";
 import { useRouter } from "next/navigation";
 import { type ReactNode, useState } from "react";
 import { askApi } from "../browser/api";
@@ -212,7 +212,7 @@ export function WeekForm({
               </AmountRow>
             );
           })}
-          <AmountRow color={placeColor.hereabouts} name="Hereabouts" help="We already know this one">
+          <AmountRow color={placeColor.eightblocks} name="Eight Blocks" help="We already know this one">
             <Text strong size={18} className="num">
               {w.whole(p.here)}
             </Text>

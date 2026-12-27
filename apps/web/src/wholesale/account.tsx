@@ -1,4 +1,4 @@
-import type { BusinessAccountPage, Work } from "@hereabouts/contracts";
+import type { BusinessAccountPage, Work } from "@eightblocks/contracts";
 import {
   Facts,
   Inline,
@@ -11,8 +11,8 @@ import {
   Stack,
   State,
   Text,
-} from "@hereabouts/ui";
-import * as w from "@hereabouts/words";
+} from "@eightblocks/ui";
+import * as w from "@eightblocks/words";
 import { billTone } from "../business/bill-tone";
 import { addressLines } from "../business/invoice-paper";
 import { paths } from "../paths";

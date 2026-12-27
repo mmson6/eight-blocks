@@ -1,4 +1,4 @@
-import type { App } from "@hereabouts/backend";
+import type { App } from "@eightblocks/backend";
 import {
   addCity,
   addMailHolidays,
@@ -12,8 +12,8 @@ import {
   removeMailHoliday,
   setCityRule,
   takeTermsBack,
-} from "@hereabouts/contracts";
-import type { MailHoliday, PlainDate } from "@hereabouts/core";
+} from "@eightblocks/contracts";
+import type { MailHoliday, PlainDate } from "@eightblocks/core";
 import type { Open } from "../open";
 import { oneOfUs } from "./ours-day";
 

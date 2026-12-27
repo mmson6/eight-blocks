@@ -1,5 +1,5 @@
-import { Icon, P, Panel, SmallTitle, Split, Stack, Title, ToolTitle } from "@hereabouts/ui";
-import * as w from "@hereabouts/words";
+import { Icon, P, Panel, SmallTitle, Split, Stack, Title, ToolTitle } from "@eightblocks/ui";
+import * as w from "@eightblocks/words";
 import type { Metadata } from "next";
 import { SitePage } from "../../src/frames/site";
 import { WriteForm } from "../../src/help/write-form";

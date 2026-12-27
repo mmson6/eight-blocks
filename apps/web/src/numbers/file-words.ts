@@ -1,4 +1,4 @@
-import type { OwnPlace, SalesSource } from "@hereabouts/contracts";
+import type { OwnPlace, SalesSource } from "@eightblocks/contracts";
 
 // Files of orders and roasts: where a program gives them out, and what their columns mean (Web 18.7, 16.9).
 

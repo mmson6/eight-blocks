@@ -7,9 +7,9 @@ import {
   lookAtRegular,
   openCardFields,
   paymentSettings,
-} from "@hereabouts/contracts";
-import { ButtonLink, Stack, Text } from "@hereabouts/ui";
-import * as w from "@hereabouts/words";
+} from "@eightblocks/contracts";
+import { ButtonLink, Stack, Text } from "@eightblocks/ui";
+import * as w from "@eightblocks/words";
 import type { Metadata } from "next";
 import { redirect } from "next/navigation";
 import { type BagInBrowser, writeBag } from "../../../src/bag/cookie";

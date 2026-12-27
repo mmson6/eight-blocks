@@ -5,7 +5,7 @@ import * as w from "./index";
 const today = "2027-04-15";
 const timeZone = "America/Chicago";
 const guji = {
-  number: "HB-1042-A",
+  number: "EB-1042-A",
   coffee: "Ethiopia Guji Hambela",
   shop: "Blue Door Roasters",
   status: "placed",
@@ -200,7 +200,7 @@ describe("what needs one of us", () => {
       {
         kind: "late_order",
         name: "Cedar & Sons Coffee",
-        number: "HB-1001-B",
+        number: "EB-1001-B",
         what: null,
         cents: null,
         count: null,
@@ -214,14 +214,14 @@ describe("what needs one of us", () => {
   it("says when a pickup was late, and by how much", () => {
     const late = { what: "pickup", since: "2027-04-14T15:00:00.000Z", until: "2027-04-14T20:40:00.000Z" };
     expect(need(late)).toMatchObject({
-      title: "Cedar & Sons missed “ready” on HB-1001-B",
+      title: "Cedar & Sons missed “ready” on EB-1001-B",
       sub: "Due Wed, Apr 14, 10:00 am, marked ready yesterday, 3:40 pm",
     });
   });
   it("gives a box the whole day", () => {
     // Midnight after Wednesday.
     expect(need({ what: "shipping", since: "2027-04-15T05:00:00.000Z" })).toMatchObject({
-      title: "Cedar & Sons did not ship HB-1001-B in time",
+      title: "Cedar & Sons did not ship EB-1001-B in time",
       sub: "Due Wed, Apr 14, still there",
     });
   });
@@ -235,7 +235,7 @@ describe("what needs one of us", () => {
     };
     expect(need(again)).toMatchObject({
       title: "Not to their taste, the 2nd one from this customer",
-      sub: "Order HB-1001-B, $18.32, waiting 2 hours",
+      sub: "Order EB-1001-B, $18.32, waiting 2 hours",
     });
   });
 });
@@ -250,7 +250,7 @@ describe("why a fee is what it is", () => {
   };
   it("says who brought the customer, the plan, and what stays with us", () => {
     expect(w.whyThisFee(order)).toBe(
-      "First order at Blue Door, brought by Hereabouts, early partner plan, 20%. We paid $3.00 of it, so we keep $1.40.",
+      "First order at Blue Door, brought by Eight Blocks, early partner plan, 20%. We paid $3.00 of it, so we keep $1.40.",
     );
     expect(
       w.whyThisFee({
@@ -259,15 +259,15 @@ describe("why a fee is what it is", () => {
         fee: { acquisition: "roastery", seq: "repeat", plan: "Standard", bps: 1000, keepCents: 420 },
       }),
     ).toBe("Repeat order, brought by the shop, standard plan, 10%. We keep $4.20.");
-    expect(w.whyThisFee({ ...order, newBagFor: "HB-1031" })).toBe(
-      "A new bag for HB-1031. Free, so there is no commission.",
+    expect(w.whyThisFee({ ...order, newBagFor: "EB-1031" })).toBe(
+      "A new bag for EB-1031. Free, so there is no commission.",
     );
   });
 });
 
 describe("the answer to a bank", () => {
   const pickup = {
-    number: "HB-0902",
+    number: "EB-0902",
     shop: "Blue Door Roasters",
     timeZone,
     get: "pickup",
@@ -281,7 +281,7 @@ describe("the answer to a bank", () => {
     openReport: false,
   };
   const paid = {
-    number: "HB-0902",
+    number: "EB-0902",
     paidAt: "2027-03-31T13:00:00.000Z",
     cents: 1929,
     card: "visa 6411",

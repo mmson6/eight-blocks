@@ -131,7 +131,7 @@ test("nothing behind the website answers", { tag: ["@s41", "@s100"] }, async ({ 
   for (const as of ["gone", "away"] as const) {
     await given.down(true, as);
     await page.goto("/help");
-    await expect(page.getByRole("heading", { name: "Hereabouts is not working right now" })).toBeVisible();
+    await expect(page.getByRole("heading", { name: "Eight Blocks is not working right now" })).toBeVisible();
   }
   await expect(page.getByText("show the roaster your receipt email")).toBeVisible();
   await see("11.6");

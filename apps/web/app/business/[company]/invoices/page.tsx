@@ -1,6 +1,6 @@
-import { listBusinessBills } from "@hereabouts/contracts";
-import { ButtonLink, Muted, Stack, State, Table } from "@hereabouts/ui";
-import * as w from "@hereabouts/words";
+import { listBusinessBills } from "@eightblocks/contracts";
+import { ButtonLink, Muted, Stack, State, Table } from "@eightblocks/ui";
+import * as w from "@eightblocks/words";
 import type { Metadata } from "next";
 import { billTone } from "../../../../src/business/bill-tone";
 import { BusinessPage } from "../../../../src/frames/business";

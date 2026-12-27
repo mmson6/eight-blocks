@@ -1,6 +1,6 @@
-import { getRegular } from "@hereabouts/contracts";
-import { Muted, Note, Stack } from "@hereabouts/ui";
-import * as w from "@hereabouts/words";
+import { getRegular } from "@eightblocks/contracts";
+import { Muted, Note, Stack } from "@eightblocks/ui";
+import * as w from "@eightblocks/words";
 import type { Metadata } from "next";
 import { ShopPage } from "../../../../../../src/frames/shop";
 import { WriteToRegular } from "../../../../../../src/numbers/write-regular";

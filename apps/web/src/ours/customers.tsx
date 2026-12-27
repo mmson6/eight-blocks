@@ -1,8 +1,8 @@
 "use client";
 
-import type { FoundCustomers } from "@hereabouts/contracts";
-import { Field, Line, Lines, Muted, Stack } from "@hereabouts/ui";
-import * as w from "@hereabouts/words";
+import type { FoundCustomers } from "@eightblocks/contracts";
+import { Field, Line, Lines, Muted, Stack } from "@eightblocks/ui";
+import * as w from "@eightblocks/words";
 import { useTyped } from "../browser/use-typed";
 import { paths } from "../paths";
 

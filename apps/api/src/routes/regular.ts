@@ -1,4 +1,4 @@
-import type { App } from "@hereabouts/backend";
+import type { App } from "@eightblocks/backend";
 import {
   changeRegular,
   done,
@@ -14,7 +14,7 @@ import {
   resumeRegular,
   skipTurn,
   stopRegular,
-} from "@hereabouts/contracts";
+} from "@eightblocks/contracts";
 import {
   cents,
   localTime,
@@ -22,7 +22,7 @@ import {
   OUR_TIME_ZONE,
   plainDate,
   type RegularWish,
-} from "@hereabouts/core";
+} from "@eightblocks/core";
 import type { Open } from "../open";
 import { iso, isoOrNull, photoOf } from "../views";
 import { signedIn } from "./account";

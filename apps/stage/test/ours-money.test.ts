@@ -10,7 +10,7 @@ import {
   getSwitches,
   refundOtherWay,
   settleBooks,
-} from "@hereabouts/contracts";
+} from "@eightblocks/contracts";
 import { sql } from "kysely";
 import { afterEach, beforeEach, describe, expect, it } from "vitest";
 import { adminUrl, type StageForTest, startStage } from "./harness";
@@ -82,7 +82,7 @@ describe.skipIf(!adminUrl)("our own pages, the money", () => {
       });
     }
     const mike = await stage.us();
-    const one = await mike.call(getOurMoney, { query: { number: "hb-1001" } });
+    const one = await mike.call(getOurMoney, { query: { number: "eb-1001" } });
     expect(one.entries.map((e) => e.number).sort()).toEqual([number, number.replace("-A", "-B")]);
     const seen = new Set<string>();
     let before: string | null = null;

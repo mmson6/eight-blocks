@@ -11,7 +11,7 @@ const shop = z.object({ shop: z.string() });
 export const CustomersToShow = z.enum(["all", "regulars", "away", "yours", "ours"]);
 export type CustomersToShow = z.infer<typeof CustomersToShow>;
 /** Who brought them: the shop's code by the register, its own link, a list of its customers, or we. */
-export const CameFrom = z.enum(["qr", "link", "list", "hereabouts"]);
+export const CameFrom = z.enum(["qr", "link", "list", "eightblocks"]);
 const Customer = z.object({
   /** "Hana Lindqvist". The page shows the first name and a letter. */
   name: z.string(),

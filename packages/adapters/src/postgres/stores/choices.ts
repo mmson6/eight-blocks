@@ -1,4 +1,4 @@
-import type { ChoiceOption, Choices, OpenChoice } from "@hereabouts/core";
+import type { ChoiceOption, Choices, OpenChoice } from "@eightblocks/core";
 import type { Scoped } from "../actor";
 import { asSystem } from "../roles";
 

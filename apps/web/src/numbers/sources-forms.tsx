@@ -1,8 +1,8 @@
 "use client";
 
-import { type ConnectPage, letUsLook, saveRates, wouldLike } from "@hereabouts/contracts";
-import { Button, Field, Grid, Row, Stack, Text, Toggle } from "@hereabouts/ui";
-import * as w from "@hereabouts/words";
+import { type ConnectPage, letUsLook, saveRates, wouldLike } from "@eightblocks/contracts";
+import { Button, Field, Grid, Row, Stack, Text, Toggle } from "@eightblocks/ui";
+import * as w from "@eightblocks/words";
 import { useRouter } from "next/navigation";
 import { useState } from "react";
 import { askApi } from "../browser/api";
@@ -243,7 +243,7 @@ export function LetUsLook({
         sub={
           on && until
             ? `We can look until ${w.deadline(until, timeZone, today)}. We see what you see, and change nothing.`
-            : "Without this nobody at Hereabouts can open them. We see what you see, and change nothing."
+            : "Without this nobody at Eight Blocks can open them. We see what you see, and change nothing."
         }
         on={on}
         onChange={(yes) => {

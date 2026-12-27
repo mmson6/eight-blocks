@@ -1,7 +1,7 @@
 "use client";
 
-import { joinWaitlist } from "@hereabouts/contracts";
-import { Button, Field, Text } from "@hereabouts/ui";
+import { joinWaitlist } from "@eightblocks/contracts";
+import { Button, Field, Text } from "@eightblocks/ui";
 import { useRouter } from "next/navigation";
 import { type FormEvent, useState } from "react";
 import { askApi, wentWrong } from "../browser/api";

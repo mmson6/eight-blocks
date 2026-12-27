@@ -4,9 +4,9 @@ import { calendarFile } from "./calendar-file";
 const file = (title: string) =>
   calendarFile({
     name: "Blue Door Roasters, plan ahead",
-    host: "hereabouts.coffee",
+    host: "eightblocks.market",
     at: new Date("2027-04-15T14:12:00Z"),
-    days: [{ on: "2027-04-30", title, key: "blue-door order Brazil", url: "https://hereabouts.coffee/a" }],
+    days: [{ on: "2027-04-30", title, key: "blue-door order Brazil", url: "https://eightblocks.market/a" }],
   });
 
 describe("the calendar file", () => {

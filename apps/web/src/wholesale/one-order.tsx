@@ -1,4 +1,4 @@
-import type { WholesaleOrderPage, Work } from "@hereabouts/contracts";
+import type { WholesaleOrderPage, Work } from "@eightblocks/contracts";
 import {
   ButtonLink,
   Facts,
@@ -14,8 +14,8 @@ import {
   Stack,
   Text,
   TextLink,
-} from "@hereabouts/ui";
-import * as w from "@hereabouts/words";
+} from "@eightblocks/ui";
+import * as w from "@eightblocks/words";
 import { addressLines } from "../business/invoice-paper";
 import { paths } from "../paths";
 import { leads, seesMoney } from "../server/work";

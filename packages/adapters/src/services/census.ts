@@ -1,4 +1,4 @@
-import type { Geocoder } from "@hereabouts/core";
+import type { Geocoder } from "@eightblocks/core";
 
 interface Answer {
   readonly result?: {

@@ -1,4 +1,4 @@
-import type { AnswerOf, getQuality, listShopProblems, Work } from "@hereabouts/contracts";
+import type { AnswerOf, getQuality, listShopProblems, Work } from "@eightblocks/contracts";
 import {
   ButtonLink,
   ChartBox,
@@ -17,8 +17,8 @@ import {
   Table,
   Tiles,
   Title,
-} from "@hereabouts/ui";
-import * as w from "@hereabouts/words";
+} from "@eightblocks/ui";
+import * as w from "@eightblocks/words";
 import type { ReactNode } from "react";
 import { Todo, Todos } from "../numbers/todo";
 import { paths } from "../paths";
@@ -84,7 +84,7 @@ export function ProblemsPage({
   }[];
 }) {
   const to = (page: string) => paths.shop(work.slug, page);
-  const here = p.problems.filter((x) => x.place === "hereabouts").length;
+  const here = p.problems.filter((x) => x.place === "eightblocks").length;
   const most = mostOf(p.problems);
   const advice = most ? ADVICE[most.kind] : undefined;
   return (
@@ -173,7 +173,7 @@ export function ProblemsPage({
               const who = x.name ? w.shortName(x.name) : PLACE_WORDS[x.place];
               const cost = x.costCents === null ? "" : w.usd(x.costCents);
               const open =
-                x.place === "hereabouts" ? (
+                x.place === "eightblocks" ? (
                   <ButtonLink
                     key="open"
                     look={waits ? "main" : "second"}

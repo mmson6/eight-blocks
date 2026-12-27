@@ -1,13 +1,13 @@
 "use client";
 
-import { ApiError, handOver, type InputOf } from "@hereabouts/contracts";
+import { ApiError, handOver, type InputOf } from "@eightblocks/contracts";
 import { askApi } from "../browser/api";
 
 // A counter without a signal: the bag is handed over all the same. The tap stays in this browser with its time, and
 // goes out when the connection is back (Web 7.18).
 
 export type Tap = InputOf<typeof handOver>;
-const PLACE = "hb_taps";
+const PLACE = "eb_taps";
 
 const read = (): Tap[] => {
   try {

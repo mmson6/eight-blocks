@@ -53,7 +53,7 @@ import {
   Toggle,
   ToolTitle,
   Wrap,
-} from "@hereabouts/ui";
+} from "@eightblocks/ui";
 import { type ReactNode, useState } from "react";
 import { LogoPicture } from "../frames/logo";
 
@@ -84,7 +84,7 @@ export function Words() {
         <Text tone="warning">Two bags left</Text>
         <P>
           Read <Inline to="/help">how it works</Inline>, or{" "}
-          <Inline to="mailto:hello@hereabouts.example">write to us</Inline>.
+          <Inline to="mailto:hello@eightblocks.example">write to us</Inline>.
         </P>
         <Row gap={20} wrap>
           <TextLink to="/taste">All coffee</TextLink>
@@ -190,7 +190,7 @@ export function Fields() {
         <Field label="Phone" optional help="Only the mail reads it." inputMode="tel" />
         <Field label="Email" defaultValue="dana@" wrong="This address is not complete." />
         <Field label="Rent" beside="per month" defaultValue="2,400" inputMode="decimal" />
-        <Field label="Order" defaultValue="HB-1042" disabled />
+        <Field label="Order" defaultValue="EB-1042" disabled />
         <Select
           label="Grind"
           options={[
@@ -265,8 +265,8 @@ export function Lists() {
       <Piece name="Lists">
         <Crumbs path={[{ name: "Roasters", to: "/cities" }, { name: "Blue Door Roasters" }]} />
         <Lines label="Today">
-          <Line title="Dana K." sub="2 bags, HB-1042" to="/help" value="$45.00" />
-          <Line title="Lee P." sub="1 bag, HB-1043">
+          <Line title="Dana K." sub="2 bags, EB-1042" to="/help" value="$45.00" />
+          <Line title="Lee P." sub="1 bag, EB-1043">
             <Button small look="second">
               Hand over
             </Button>

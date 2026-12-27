@@ -1,4 +1,4 @@
-import { listRoasters } from "@hereabouts/contracts";
+import { listRoasters } from "@eightblocks/contracts";
 import type { Metadata } from "next";
 import { SitePage } from "../../../src/frames/site";
 import { paths } from "../../../src/paths";

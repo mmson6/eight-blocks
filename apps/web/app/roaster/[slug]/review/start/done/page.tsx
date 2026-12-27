@@ -1,6 +1,6 @@
-import { type FirstAnswer, getFirstAnswer } from "@hereabouts/contracts";
-import { ButtonLink, type FallRow, Falls, OUT, Row, Stack, Tiles } from "@hereabouts/ui";
-import * as w from "@hereabouts/words";
+import { type FirstAnswer, getFirstAnswer } from "@eightblocks/contracts";
+import { ButtonLink, type FallRow, Falls, OUT, Row, Stack, Tiles } from "@eightblocks/ui";
+import * as w from "@eightblocks/words";
 import type { Metadata } from "next";
 import { redirect } from "next/navigation";
 import { ShopPage } from "../../../../../../src/frames/shop";

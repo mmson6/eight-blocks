@@ -80,4 +80,4 @@ create function join_accounts(p_from text, p_to text) returns void
   end
   $$;
 revoke all on function join_accounts(text, text) from public;
-grant execute on function join_accounts(text, text) to hb_system;
+grant execute on function join_accounts(text, text) to eb_system;

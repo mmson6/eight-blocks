@@ -26,7 +26,7 @@ alter table staff_invite
   add constraint staff_invite_role_check check (role in ('owner', 'manager', 'staff', 'accountant'));
 
 -- "Let Mike look at my numbers until tonight" (Web 18.6). Without a row that is still running,
--- nobody at Hereabouts can open a roastery's numbers. An owner gives it and can take it back.
+-- nobody at Eight Blocks can open a roastery's numbers. An owner gives it and can take it back.
 -- The page says "until tonight", so more than a day is refused here.
 create table support_access (
   id           uuid primary key default gen_random_uuid(),
@@ -136,7 +136,7 @@ alter table roastery
   add column claimed_at  timestamptz,
   add column claimed_by  text,
   -- The shop's account at the state's tax office (Web 6.6). While the shop files the sales tax on orders
-  -- from here, it cannot open without one. Not granted to hb_app: only our side reads it.
+  -- from here, it cannot open without one. Not granted to eb_app: only our side reads it.
   add column tax_account text,
   add constraint roastery_page_only_sells_nothing check (status <> 'page_only' or not accepts_orders),
   -- accepts_orders is the owner's switch. This one is ours, and the owner cannot turn it back.
@@ -145,7 +145,7 @@ alter table roastery
   add column takes_orders boolean not null
     generated always as (status = 'active' and accepts_orders and held_because is null) stored;
 
--- hereabouts.coffee/bluedoor: the short address on counter cards, bags and Instagram (Web 8.9). Whoever comes
+-- eightblocks.market/bluedoor: the short address on counter cards, bags and Instagram (Web 8.9). Whoever comes
 -- through it is the shop's own customer. linkNameFor() makes it once, when the page gets an owner. After that
 -- it stays, also when the shop changes its name: it is printed. The words that are ours: OUR_PATHS in
 -- packages/core/src/directory/link-name.ts. A test compares the two lists.
@@ -155,7 +155,7 @@ alter table roastery
   add constraint roastery_link_name_is_free check (link_name not in (
       'about', 'account', 'admin', 'api', 'app', 'bag', 'blog', 'careers', 'cart', 'checkout', 'cities',
       'city', 'claim', 'claims', 'coffee', 'coffees', 'contact', 'events', 'faq', 'gift', 'gifts', 'guide',
-      'guides', 'hello', 'help', 'hereabouts', 'home', 'image', 'images', 'jobs', 'join', 'learn', 'legal',
+      'guides', 'hello', 'help', 'eightblocks', 'home', 'image', 'images', 'jobs', 'join', 'learn', 'legal',
       'login', 'mail', 'map', 'market', 'markets', 'new', 'news', 'offers', 'office', 'order', 'orders', 'out',
       'partners', 'pay', 'points', 'press', 'privacy', 'quiz', 'receipt', 'refunds', 'rewards', 'roast',
       'roaster', 'roasters', 'roasts', 'search', 'security', 'settings', 'shipping', 'shop', 'signin',
@@ -243,10 +243,10 @@ alter table listing_claim
 
 -- The table was readable as a whole, and with it the hash of a six-digit code. Somebody could
 -- have tried all the codes on their own computer. Now the owner of a claim sees only its state.
-revoke select on listing_claim from hb_app;
+revoke select on listing_claim from eb_app;
 grant select (id, listing_id, user_id, status, method, says, word, call_at, code_expires_at, code_tries,
-              disputes_owner, decided_note, created_at, decided_at) on listing_claim to hb_app;
-grant insert (says) on listing_claim to hb_app;
+              disputes_owner, decided_note, created_at, decided_at) on listing_claim to eb_app;
+grant insert (says) on listing_claim to eb_app;
 
 -- Somebody wants into a page that already has an owner. The owner always hears about it first.
 create table access_request (
@@ -319,7 +319,7 @@ end $$;
 create trigger listing_waits_for_us
   before update on listing
   for each row when (
-    current_user = 'hb_app'
+    current_user = 'eb_app'
     and (old.name, old.street, old.city, old.region, old.postal_code, old.phone)
         is distinct from (new.name, new.street, new.city, new.region, new.postal_code, new.phone))
   execute function listing_waits_for_us();
@@ -654,7 +654,7 @@ alter table roast
   add column move_note          text check (char_length(move_note) <= 500),
   add constraint roast_moved_says_why check (moved_from is null or move_reason is not null);
 
-grant select (boxes_leave_at) on roast to hb_app;
+grant select (boxes_leave_at) on roast to eb_app;
 
 create table roast_product (            -- what an extra roast is for; the others follow product_roast_day
   roast_id    uuid not null references roast (id) on delete cascade,
@@ -700,46 +700,46 @@ begin
 end $$;
 
 create trigger staff_only_marks_stock before update on product
-  for each row when (current_user = 'hb_app') execute function staff_only_marks_stock();
+  for each row when (current_user = 'eb_app') execute function staff_only_marks_stock();
 create trigger staff_only_marks_stock before update on product_variant
-  for each row when (current_user = 'hb_app') execute function staff_only_marks_stock();
+  for each row when (current_user = 'eb_app') execute function staff_only_marks_stock();
 
 drop policy team_all on product;
-create policy team_read on product for select to hb_app
+create policy team_read on product for select to eb_app
   using (roastery_id = any ((select app_roastery_ids('staff'))::uuid[]));
-create policy manager_insert on product for insert to hb_app
+create policy manager_insert on product for insert to eb_app
   with check (roastery_id = any ((select app_roastery_ids('manager'))::uuid[]));
-create policy team_update on product for update to hb_app
+create policy team_update on product for update to eb_app
   using (roastery_id = any ((select app_roastery_ids('staff'))::uuid[]))
   with check (roastery_id = any ((select app_roastery_ids('staff'))::uuid[]));
-create policy manager_delete on product for delete to hb_app
+create policy manager_delete on product for delete to eb_app
   using (roastery_id = any ((select app_roastery_ids('manager'))::uuid[]));
 
 drop policy team_all on product_variant;
-create policy team_read on product_variant for select to hb_app
+create policy team_read on product_variant for select to eb_app
   using (exists (select 1 from product p where p.id = product_id
                  and p.roastery_id = any ((select app_roastery_ids('staff'))::uuid[])));
-create policy manager_insert on product_variant for insert to hb_app
+create policy manager_insert on product_variant for insert to eb_app
   with check (exists (select 1 from product p where p.id = product_id
                  and p.roastery_id = any ((select app_roastery_ids('manager'))::uuid[])));
-create policy team_update on product_variant for update to hb_app
+create policy team_update on product_variant for update to eb_app
   using (exists (select 1 from product p where p.id = product_id
                  and p.roastery_id = any ((select app_roastery_ids('staff'))::uuid[])))
   with check (exists (select 1 from product p where p.id = product_id
                  and p.roastery_id = any ((select app_roastery_ids('staff'))::uuid[])));
-create policy manager_delete on product_variant for delete to hb_app
+create policy manager_delete on product_variant for delete to eb_app
   using (exists (select 1 from product p where p.id = product_id
                  and p.roastery_id = any ((select app_roastery_ids('manager'))::uuid[])));
 
 drop policy team_write on product_photo;
-create policy manager_write on product_photo for all to hb_app
+create policy manager_write on product_photo for all to eb_app
   using (exists (select 1 from product p where p.id = product_id
                  and p.roastery_id = any ((select app_roastery_ids('manager'))::uuid[])))
   with check (exists (select 1 from product p where p.id = product_id
                  and p.roastery_id = any ((select app_roastery_ids('manager'))::uuid[])));
 -- A photo we turned away is for the shop to replace, not for customers to see.
 drop policy public_read on product_photo;
-create policy public_read on product_photo for select to hb_app
+create policy public_read on product_photo for select to eb_app
   using (status = 'ready' and exists (select 1 from product p where p.id = product_id));
 
 -- ---------------------------------------------------------------------------
@@ -755,28 +755,28 @@ begin
     'price_change','import_memory','store_link','store_change','roast_product','roaster_machine']
   loop
     execute format('alter table %I enable row level security', t);
-    execute format('grant select, insert, update, delete on %I to hb_system', t);
-    execute format('create policy system_all on %I for all to hb_system using (true) with check (true)', t);
+    execute format('grant select, insert, update, delete on %I to eb_system', t);
+    execute format('create policy system_all on %I for all to eb_system using (true) with check (true)', t);
   end loop;
 end $$;
 
 -- A price that was asked stays on record. And we cannot let ourselves into somebody's numbers.
-revoke update, delete on price_change from hb_system;
-revoke insert, update, delete on support_access from hb_system;
+revoke update, delete on price_change from eb_system;
+revoke insert, update, delete on support_access from eb_system;
 
 -- An owner answers once a year, with their own name on it. The answer stays.
-grant select, update (answered_at, answered_by, changed) on details_check to hb_app;
-create policy manager_read on details_check for select to hb_app
+grant select, update (answered_at, answered_by, changed) on details_check to eb_app;
+create policy manager_read on details_check for select to eb_app
   using (roastery_id = any ((select app_roastery_ids('manager'))::uuid[]));
-create policy owner_answers on details_check for update to hb_app
+create policy owner_answers on details_check for update to eb_app
   using (answered_at is null and roastery_id = any ((select app_roastery_ids('owner'))::uuid[]))
   with check (answered_by = (select app_user_id()) and roastery_id = any ((select app_roastery_ids('owner'))::uuid[]));
 
 -- A claimed page is public before it sells anything.
 drop policy public_read on roastery;
-create policy public_read on roastery for select to hb_app
+create policy public_read on roastery for select to eb_app
   using (status in ('page_only', 'active', 'paused') or id = any ((select app_roastery_ids('member'))::uuid[]));
-grant select (claimed_at, takes_orders, link_name) on roastery to hb_app;
+grant select (claimed_at, takes_orders, link_name) on roastery to eb_app;
 -- Everybody sees whether a shop takes orders. Only its team reads why we stopped them.
 create function app_held_because(shop uuid) returns text
   language sql stable security definer
@@ -785,67 +785,67 @@ create function app_held_because(shop uuid) returns text
     select r.held_because from roastery r where r.id = shop and shop = any (app_roastery_ids('member'))
   $$;
 revoke all on function app_held_because(uuid) from public;
-grant execute on function app_held_because(uuid) to hb_app;
-grant select (phone, instagram), update (phone, instagram) on listing to hb_app;
+grant execute on function app_held_because(uuid) to eb_app;
+grant select (phone, instagram), update (phone, instagram) on listing to eb_app;
 
 -- Coffees of a page that does not sell are not shown, even if somebody published them.
 drop policy public_read on product;
-create policy public_read on product for select to hb_app
+create policy public_read on product for select to eb_app
   using (status = 'published'
          and exists (select 1 from roastery r where r.id = roastery_id and r.status in ('active', 'paused')));
 
-grant select on support_access to hb_app;
-grant insert (roastery_id, granted_by, until_at), update (revoked_at) on support_access to hb_app;
-create policy owner_read on support_access for select to hb_app
+grant select on support_access to eb_app;
+grant insert (roastery_id, granted_by, until_at), update (revoked_at) on support_access to eb_app;
+create policy owner_read on support_access for select to eb_app
   using (roastery_id = any ((select app_roastery_ids('owner'))::uuid[]));
-create policy owner_gives on support_access for insert to hb_app
+create policy owner_gives on support_access for insert to eb_app
   with check (roastery_id = any ((select app_roastery_ids('owner'))::uuid[]) and granted_by = (select app_user_id()));
-create policy owner_takes_back on support_access for update to hb_app
+create policy owner_takes_back on support_access for update to eb_app
   using (roastery_id = any ((select app_roastery_ids('owner'))::uuid[]))
   with check (roastery_id = any ((select app_roastery_ids('owner'))::uuid[]));
 
 -- Answers go through the server, because letting somebody in also writes to both people.
-grant select on access_request to hb_app;
-create policy owner_read on access_request for select to hb_app
+grant select on access_request to eb_app;
+create policy owner_read on access_request for select to eb_app
   using (roastery_id = any ((select app_roastery_ids('owner'))::uuid[]));
-grant select (id, roastery_id, to_email, expires_at, accepted_at, cancelled_at, created_at) on ownership_transfer to hb_app;
-create policy owner_read on ownership_transfer for select to hb_app
+grant select (id, roastery_id, to_email, expires_at, accepted_at, cancelled_at, created_at) on ownership_transfer to eb_app;
+create policy owner_read on ownership_transfer for select to eb_app
   using (roastery_id = any ((select app_roastery_ids('owner'))::uuid[]));
 
 -- An owner or manager asks us to open the shop and reads our answer. Only we write the answer.
-grant select (id, roastery_id, sent_by, sent_at, opens_at, answer, what_to_change, answered_at) on opening_check to hb_app;
-grant insert (roastery_id, sent_by, opens_at) on opening_check to hb_app;
-create policy manager_read on opening_check for select to hb_app
+grant select (id, roastery_id, sent_by, sent_at, opens_at, answer, what_to_change, answered_at) on opening_check to eb_app;
+grant insert (roastery_id, sent_by, opens_at) on opening_check to eb_app;
+create policy manager_read on opening_check for select to eb_app
   using (roastery_id = any ((select app_roastery_ids('manager'))::uuid[]));
-create policy manager_ask on opening_check for insert to hb_app
+create policy manager_ask on opening_check for insert to eb_app
   with check (sent_by = (select app_user_id()) and roastery_id = any ((select app_roastery_ids('manager'))::uuid[]));
 
-grant select, insert, update, delete on roastery_alert to hb_app;
-create policy own_all on roastery_alert for all to hb_app
+grant select, insert, update, delete on roastery_alert to eb_app;
+create policy own_all on roastery_alert for all to eb_app
   using (user_id = (select app_user_id()))
   with check (user_id = (select app_user_id()) and roastery_id = any ((select app_roastery_ids('member'))::uuid[]));
 
-grant select, insert, delete on feature_interest to hb_app;
-create policy manager_all on feature_interest for all to hb_app
+grant select, insert, delete on feature_interest to eb_app;
+create policy manager_all on feature_interest for all to eb_app
   using (roastery_id = any ((select app_roastery_ids('manager'))::uuid[]))
   with check (roastery_id = any ((select app_roastery_ids('manager'))::uuid[]) and asked_by = (select app_user_id()));
 
-grant select on page_change to hb_app;
-grant insert (listing_id, field, old_value, new_value, asked_by) on page_change to hb_app;
-create policy manager_read on page_change for select to hb_app
+grant select on page_change to eb_app;
+grant insert (listing_id, field, old_value, new_value, asked_by) on page_change to eb_app;
+create policy manager_read on page_change for select to eb_app
   using (exists (select 1 from listing l where l.id = listing_id
                  and l.roastery_id = any ((select app_roastery_ids('manager'))::uuid[])));
-create policy manager_ask on page_change for insert to hb_app
+create policy manager_ask on page_change for insert to eb_app
   with check (asked_by = (select app_user_id())
               and exists (select 1 from listing l where l.id = listing_id
                           and l.roastery_id = any ((select app_roastery_ids('manager'))::uuid[])));
 
-grant insert (listing_id, kind, body, email) on listing_report to hb_app;
-create policy anyone_insert on listing_report for insert to hb_app
+grant insert (listing_id, kind, body, email) on listing_report to eb_app;
+create policy anyone_insert on listing_report for insert to eb_app
   with check (exists (select 1 from listing l where l.id = listing_id));
 
-grant select (roastery_id, visited_on, message, sent_at, opened_at, checked, finished_at) on prepared_shop to hb_app;
-create policy owner_read on prepared_shop for select to hb_app
+grant select (roastery_id, visited_on, message, sent_at, opened_at, checked, finished_at) on prepared_shop to eb_app;
+create policy owner_read on prepared_shop for select to eb_app
   using (roastery_id = any ((select app_roastery_ids('owner'))::uuid[]));
 
 -- Facts about a coffee are as public as the coffee, and a manager edits them.
@@ -853,10 +853,10 @@ do $$
 declare t text;
 begin
   foreach t in array array['product_roast_day','brew_recipe'] loop
-    execute format('grant select, insert, update, delete on %I to hb_app', t);
-    execute format('create policy public_read on %I for select to hb_app
+    execute format('grant select, insert, update, delete on %I to eb_app', t);
+    execute format('create policy public_read on %I for select to eb_app
       using (exists (select 1 from product p where p.id = product_id))', t);
-    execute format('create policy manager_write on %I for all to hb_app
+    execute format('create policy manager_write on %I for all to eb_app
       using (exists (select 1 from product p where p.id = product_id
                      and p.roastery_id = any ((select app_roastery_ids(''manager''))::uuid[])))
       with check (exists (select 1 from product p where p.id = product_id
@@ -864,10 +864,10 @@ begin
   end loop;
 end $$;
 
-grant select, insert, update, delete on product_set_item to hb_app;
-create policy public_read on product_set_item for select to hb_app
+grant select, insert, update, delete on product_set_item to eb_app;
+create policy public_read on product_set_item for select to eb_app
   using (exists (select 1 from product p where p.id = set_id));
-create policy manager_write on product_set_item for all to hb_app
+create policy manager_write on product_set_item for all to eb_app
   using (exists (select 1 from product p where p.id = set_id
                  and p.roastery_id = any ((select app_roastery_ids('manager'))::uuid[])))
   -- Both the set and the coffee in it belong to the same shop.
@@ -875,40 +875,40 @@ create policy manager_write on product_set_item for all to hb_app
                       where s.id = set_id and c.id = product_id
                         and s.roastery_id = any ((select app_roastery_ids('manager'))::uuid[])));
 
-grant select, insert, update, delete on counter_item to hb_app;
-create policy public_read on counter_item for select to hb_app
+grant select, insert, update, delete on counter_item to eb_app;
+create policy public_read on counter_item for select to eb_app
   using (shown and exists (select 1 from roastery r where r.id = roastery_id));
-create policy manager_write on counter_item for all to hb_app
+create policy manager_write on counter_item for all to eb_app
   using (roastery_id = any ((select app_roastery_ids('manager'))::uuid[]))
   with check (roastery_id = any ((select app_roastery_ids('manager'))::uuid[]));
 
-grant select on price_change to hb_app;
-create policy numbers_read on price_change for select to hb_app
+grant select on price_change to eb_app;
+create policy numbers_read on price_change for select to eb_app
   using (roastery_id = any ((select app_roastery_ids('numbers'))::uuid[]));
 
-grant select, insert, update, delete on import_memory, store_link to hb_app;
-create policy manager_all on import_memory for all to hb_app
+grant select, insert, update, delete on import_memory, store_link to eb_app;
+create policy manager_all on import_memory for all to eb_app
   using (roastery_id = any ((select app_roastery_ids('manager'))::uuid[]))
   with check (roastery_id = any ((select app_roastery_ids('manager'))::uuid[]));
-create policy manager_all on store_link for all to hb_app
+create policy manager_all on store_link for all to eb_app
   using (roastery_id = any ((select app_roastery_ids('manager'))::uuid[]))
   with check (roastery_id = any ((select app_roastery_ids('manager'))::uuid[]));
-grant select on store_change to hb_app;
-create policy manager_read on store_change for select to hb_app
+grant select on store_change to eb_app;
+create policy manager_read on store_change for select to eb_app
   using (roastery_id = any ((select app_roastery_ids('manager'))::uuid[]));
-grant insert (kind, file_key) on import_job to hb_app;
+grant insert (kind, file_key) on import_job to eb_app;
 
-grant select on roast_product to hb_app;
-create policy public_read on roast_product for select to hb_app
+grant select on roast_product to eb_app;
+create policy public_read on roast_product for select to eb_app
   using (exists (select 1 from roast r where r.id = roast_id));
 -- Customers see that a roast moved and what the shop wrote about it, not that it is our "extra".
-grant select (roast_schedule_id, is_extra, move_note) on roast to hb_app;
+grant select (roast_schedule_id, is_extra, move_note) on roast to eb_app;
 
-grant select, insert, update on roaster_machine to hb_app;
-create policy team_read on roaster_machine for select to hb_app
+grant select, insert, update on roaster_machine to eb_app;
+create policy team_read on roaster_machine for select to eb_app
   using (roastery_id = any ((select app_roastery_ids('staff'))::uuid[]));
-create policy manager_insert on roaster_machine for insert to hb_app
+create policy manager_insert on roaster_machine for insert to eb_app
   with check (roastery_id = any ((select app_roastery_ids('manager'))::uuid[]));
-create policy manager_update on roaster_machine for update to hb_app
+create policy manager_update on roaster_machine for update to eb_app
   using (roastery_id = any ((select app_roastery_ids('manager'))::uuid[]))
   with check (roastery_id = any ((select app_roastery_ids('manager'))::uuid[]));

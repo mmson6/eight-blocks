@@ -1,4 +1,4 @@
-import { cents, HelperSilent, type PaymentGateway } from "@hereabouts/core";
+import { cents, HelperSilent, type PaymentGateway } from "@eightblocks/core";
 import Stripe from "stripe";
 import { describe, expect, it } from "vitest";
 import { makeStripePayments } from "./stripe";
@@ -129,7 +129,7 @@ async function press(
   return gateway.charge(paymentId, {
     key: o.key ?? `press-${++presses}`,
     cardToken: card,
-    returnUrl: "https://hereabouts.example/checkout",
+    returnUrl: "https://eightblocks.example/checkout",
   });
 }
 

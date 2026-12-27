@@ -9,7 +9,7 @@ alter table listing add constraint listing_status_check
 alter table listing add constraint listing_prepared_has_a_shop
   check (status <> 'prepared' or roastery_id is not null);
 drop policy public_read on listing;
-create policy public_read on listing for select to hb_app
+create policy public_read on listing for select to eb_app
   using (status not in ('draft', 'removed', 'prepared')
          or (status = 'prepared' and roastery_id = any ((select app_roastery_ids('member'))::uuid[])));
 
@@ -37,7 +37,7 @@ create function shop_of_page(page uuid) returns uuid
     from listing l where l.id = page
   $$;
 revoke execute on function shop_of_page(uuid) from public;
-grant execute on function shop_of_page(uuid) to hb_system;
+grant execute on function shop_of_page(uuid) to eb_system;
 
 create or replace function app_roastery_ids(min_role text) returns uuid[]
   language sql stable security definer

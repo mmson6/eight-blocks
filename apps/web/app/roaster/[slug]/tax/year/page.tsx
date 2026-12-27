@@ -1,4 +1,4 @@
-import { getPayoutYear, getYear, listReaders, listShopCoffees } from "@hereabouts/contracts";
+import { getPayoutYear, getYear, listReaders, listShopCoffees } from "@eightblocks/contracts";
 import {
   ButtonLink,
   Falls,
@@ -13,8 +13,8 @@ import {
   Table,
   TextLink,
   Title,
-} from "@hereabouts/ui";
-import * as w from "@hereabouts/words";
+} from "@eightblocks/ui";
+import * as w from "@eightblocks/words";
 import type { Metadata } from "next";
 import type { ReactNode } from "react";
 import { ShopPage } from "../../../../../src/frames/shop";
@@ -47,7 +47,7 @@ function OnTheForm({
       <Stack gap={[12, 16]}>
         <Stack gap={2}>
           <Title>Why the 1099-K is higher than your deposits</Title>
-          <Muted>Orders on Hereabouts</Muted>
+          <Muted>Orders on Eight Blocks</Muted>
         </Stack>
         <Falls
           label="From what customers paid to what you got"
@@ -177,7 +177,7 @@ export default async function Page({
     },
     {
       name: "Sales by place",
-      about: "Counter, website, wholesale, and Hereabouts",
+      about: "Counter, website, wholesale, and Eight Blocks",
       state: y.places ? ready : <State tone="look">No numbers</State>,
     },
     {

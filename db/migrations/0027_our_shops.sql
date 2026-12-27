@@ -33,8 +33,8 @@ create table license_hint (
   primary key (market_id, place)
 );
 alter table license_hint enable row level security;
-grant select, insert, update, delete on license_hint to hb_system;
-create policy system_all on license_hint for all to hb_system using (true) with check (true);
+grant select, insert, update, delete on license_hint to eb_system;
+create policy system_all on license_hint for all to eb_system using (true) with check (true);
 
 insert into license_hint (market_id, place, paper, sort_order)
 select m.id, x.place, x.paper, x.sort_order

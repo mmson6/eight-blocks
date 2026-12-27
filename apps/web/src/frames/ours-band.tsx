@@ -1,5 +1,5 @@
-import type { Work } from "@hereabouts/contracts";
-import * as w from "@hereabouts/words";
+import type { Work } from "@eightblocks/contracts";
+import * as w from "@eightblocks/words";
 import Link from "next/link";
 import { paths } from "../paths";
 
@@ -19,7 +19,7 @@ export function OursBand({ work }: { readonly work: Work }) {
   return work.lookingUntil ? (
     <p className="looking">
       <span>
-        You look at this as Hereabouts, until {w.dayAndTime(work.lookingUntil, work.timeZone, work.today)}.
+        You look at this as Eight Blocks, until {w.dayAndTime(work.lookingUntil, work.timeZone, work.today)}.
         Nothing here can be changed, and every page you open is written down.
       </span>
       <Link href={paths.admin(`roasteries/${work.slug}`)}>Back to our pages</Link>

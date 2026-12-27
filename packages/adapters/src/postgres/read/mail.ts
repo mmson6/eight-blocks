@@ -13,12 +13,12 @@ import {
   promisesOf,
   type TeamRole,
   withPromised,
-} from "@hereabouts/core";
+} from "@eightblocks/core";
 import type { Scoped } from "../actor";
 import { loadShops } from "../menu";
 import { giftFrom } from "../stores/gifts";
 
-/** One order with everything an email about it may say. Runs as `hb_system`. */
+/** One order with everything an email about it may say. Runs as `eb_system`. */
 export interface OrderForMail {
   readonly id: string;
   readonly checkoutId: string;

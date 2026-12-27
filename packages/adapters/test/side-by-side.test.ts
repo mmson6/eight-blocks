@@ -1,5 +1,5 @@
-import { type NewCompany, plainDate, type Tx, type UnitOfWork } from "@hereabouts/core";
-import { createTempDatabase, MIGRATIONS_DIR, type TempDatabase } from "@hereabouts/testing";
+import { type NewCompany, plainDate, type Tx, type UnitOfWork } from "@eightblocks/core";
+import { createTempDatabase, MIGRATIONS_DIR, type TempDatabase } from "@eightblocks/testing";
 import { sql } from "kysely";
 import { afterAll, beforeAll, beforeEach, describe, expect, it } from "vitest";
 import { createDatabase, type Database, makePostgresUnit, makeSecrets, migrate, withLook } from "../src";

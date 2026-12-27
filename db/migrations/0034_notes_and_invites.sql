@@ -39,7 +39,7 @@ alter table points_ledger add constraint points_ledger_reason_check
                     'invite',     -- a friend came through their link
                     'invited'));  -- they came through the link of a friend
 
--- The word of a link: hereabouts.coffee/hi/dana.
+-- The word of a link: eightblocks.market/hi/dana.
 alter table invite_code add constraint a_short_word check (code ~ '^[a-z][a-z0-9]{1,29}$');
 -- What counts is the first payment of somebody new, with an account or without one. (Nobody has used the old table.)
 drop table invite_use;
@@ -56,8 +56,8 @@ create table invite_use (
 create index invite_use_code_idx on invite_use (code, made_at);
 create index invite_use_open_idx on invite_use (made_at) where sender_got_at is null or friend_got_at is null;
 alter table invite_use enable row level security;
-grant select, insert, update, delete on invite_use to hb_system;
-create policy system_all on invite_use for all to hb_system using (true) with check (true);
+grant select, insert, update, delete on invite_use to eb_system;
+create policy system_all on invite_use for all to eb_system using (true) with check (true);
 
 -- Two accounts become one (0032). Now with the friends that both have brought.
 create or replace function join_accounts(p_from text, p_to text) returns void
@@ -132,7 +132,7 @@ alter table roastery drop constraint roastery_link_name_is_free;
 alter table roastery add constraint roastery_link_name_is_free check (link_name not in (
       'about', 'account', 'admin', 'api', 'app', 'bag', 'blog', 'calendar', 'careers', 'cart', 'checkout',
       'cities', 'city', 'claim', 'claims', 'coffee', 'coffees', 'contact', 'events', 'faq', 'files', 'gift',
-      'gifts', 'guide', 'guides', 'hello', 'help', 'hereabouts', 'hi', 'home', 'image', 'images', 'jobs', 'join',
+      'gifts', 'guide', 'guides', 'hello', 'help', 'eightblocks', 'hi', 'home', 'image', 'images', 'jobs', 'join',
       'learn', 'legal', 'login', 'mail', 'map', 'market', 'markets', 'new', 'news', 'offers', 'office',
       'order', 'orders', 'out', 'partners', 'pay', 'picture', 'pictures', 'points', 'prepared', 'press',
       'privacy', 'quiz', 'receipt', 'refunds', 'rewards', 'roast', 'roaster', 'roasters', 'roasts', 'robots',

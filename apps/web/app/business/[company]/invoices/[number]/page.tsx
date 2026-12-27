@@ -1,6 +1,6 @@
-import { getBusinessBill } from "@hereabouts/contracts";
-import { ButtonLink, Icon } from "@hereabouts/ui";
-import * as w from "@hereabouts/words";
+import { getBusinessBill } from "@eightblocks/contracts";
+import { ButtonLink, Icon } from "@eightblocks/ui";
+import * as w from "@eightblocks/words";
 import type { Metadata } from "next";
 import { BillOfBusiness } from "../../../../../src/business/one-bill";
 import { BusinessPage } from "../../../../../src/frames/business";

@@ -1,8 +1,8 @@
 "use client";
 
-import { ApiError, getCheckout } from "@hereabouts/contracts";
-import { Button, ButtonLink, P, Stack, Timeline, ToolTitle } from "@hereabouts/ui";
-import * as w from "@hereabouts/words";
+import { ApiError, getCheckout } from "@eightblocks/contracts";
+import { Button, ButtonLink, P, Stack, Timeline, ToolTitle } from "@eightblocks/ui";
+import * as w from "@eightblocks/words";
 import { useRouter } from "next/navigation";
 import { useCallback, useEffect, useState } from "react";
 import { askApi } from "../browser/api";

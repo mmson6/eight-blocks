@@ -59,7 +59,7 @@ test("who buys here, and an address only for people the shop brought", async ({
   expect(lines[1]).toContain("Hana Lindqvist,hana@example.com,QR code,5");
   expect(lines).toHaveLength(3);
 
-  await which.getByRole("link", { name: "From Hereabouts, 1" }).click();
+  await which.getByRole("link", { name: "From Eight Blocks, 1" }).click();
   await page.getByRole("link", { name: "Message through us: Tomás G." }).click();
   await expect(title(page)).toHaveText(/Tomás/);
 
@@ -143,13 +143,13 @@ test("the scorecard: twenty orders first, a missed goal, and a storm nobody answ
   await page.reload();
   await expect(page.getByRole("heading", { name: "One month under a goal" })).toBeVisible();
   await expect(page.getByText("92% ready on time, over 39 orders.")).toBeVisible();
-  await expect(row(page, "Ready or shipped by the promised date")).toContainText("3 late orders: HB-");
+  await expect(row(page, "Ready or shipped by the promised date")).toContainText("3 late orders: EB-");
   await expect(row(page, "Problems that were your mistake")).toContainText(
     "One alone never counts against you",
   );
   await see("13.3");
   await row(page, "Ready or shipped by the promised date").getByRole("link").first().click();
-  await expect(title(page)).toHaveText(/^HB-|Rae/);
+  await expect(title(page)).toHaveText(/^EB-|Rae/);
 
   // Two feet of snow. One of us says so, and the day is in no scorecard of the city.
   await workAsUs(page, given, stand.url, "/problems/quality");
@@ -198,6 +198,6 @@ test("a shop under a goal reads it once by email, and its menu says how it stand
   await expect(page).toHaveURL(new RegExp(`${CEDAR}/scorecard$`));
   await expect(page.getByText("Nothing changes by itself. One of us calls you.")).toBeVisible();
   await see("13.3");
-  await page.getByRole("link", { name: /^HB-/ }).first().click();
+  await page.getByRole("link", { name: /^EB-/ }).first().click();
   await expect(title(page)).not.toHaveText("Scorecard");
 });

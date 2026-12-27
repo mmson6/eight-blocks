@@ -1,4 +1,4 @@
-import { getBusinessBill } from "@hereabouts/contracts";
+import { getBusinessBill } from "@eightblocks/contracts";
 import type { Metadata } from "next";
 import { InvoicePaper } from "../../../../../../src/business/invoice-paper";
 import { paths } from "../../../../../../src/paths";
@@ -30,7 +30,7 @@ export default async function Page({ params }: Props) {
         from={
           b.payHere || !shop
             ? {
-                name: "Hereabouts",
+                name: "Eight Blocks",
                 lines: [us.address, us.email],
                 note: `For coffee of ${b.shops.map((s) => s.name).join(", ")}`,
               }

@@ -1,6 +1,6 @@
-import type { BusinessBags } from "@hereabouts/contracts";
-import { Line, State } from "@hereabouts/ui";
-import * as w from "@hereabouts/words";
+import type { BusinessBags } from "@eightblocks/contracts";
+import { Line, State } from "@eightblocks/ui";
+import * as w from "@eightblocks/words";
 import { paths } from "../paths";
 import { WentOut } from "./went-out";
 

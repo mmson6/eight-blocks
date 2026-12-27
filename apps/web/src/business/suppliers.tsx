@@ -1,8 +1,8 @@
 "use client";
 
-import { askForSample, type Suppliers } from "@hereabouts/contracts";
-import { Button, ButtonLink, Choices, Muted, Row, Sheet, Stack, State, Table, Text } from "@hereabouts/ui";
-import * as w from "@hereabouts/words";
+import { askForSample, type Suppliers } from "@eightblocks/contracts";
+import { Button, ButtonLink, Choices, Muted, Row, Sheet, Stack, State, Table, Text } from "@eightblocks/ui";
+import * as w from "@eightblocks/words";
 import { useRouter } from "next/navigation";
 import { useState } from "react";
 import { askApi } from "../browser/api";

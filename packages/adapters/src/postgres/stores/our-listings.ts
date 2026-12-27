@@ -6,7 +6,7 @@ import {
   NotFound,
   type OurListing,
   type OurListings,
-} from "@hereabouts/core";
+} from "@eightblocks/core";
 import { sql } from "kysely";
 import type { Scoped } from "../actor";
 import { listingHours } from "../menu";

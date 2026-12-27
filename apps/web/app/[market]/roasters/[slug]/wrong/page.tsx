@@ -1,4 +1,4 @@
-import { getRoaster } from "@hereabouts/contracts";
+import { getRoaster } from "@eightblocks/contracts";
 import type { Metadata } from "next";
 import { WrongForm } from "../../../../../src/claim/wrong-form";
 import { SitePage } from "../../../../../src/frames/site";

@@ -1,5 +1,5 @@
 import { inflateRawSync } from "node:zlib";
-import type { Sheet, Sheets } from "@hereabouts/core";
+import type { Sheet, Sheets } from "@eightblocks/core";
 
 // Opens what a shop system exports: CSV with commas, semicolons or tabs, and Excel. An Excel file is a zip with a few
 // XML files in it. We read the first sheet that has something in it, and only text, numbers and dates.

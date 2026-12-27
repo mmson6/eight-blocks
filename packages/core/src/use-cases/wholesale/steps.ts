@@ -124,7 +124,7 @@ export async function openAccount(
   const company = await tx.wholesale.company({ id: account.companyId });
   const offer = await tx.wholesale.offer(account.shopId);
   if (!company || !offer) throw new NotFound("account");
-  if (account.broughtBy === "hereabouts" && terms.pays !== "here")
+  if (account.broughtBy === "eightblocks" && terms.pays !== "here")
     throw new Refused("invalid_request", { field: "pays" });
   const notice = await tx.notices.open(account.shopId);
   if (notice && hasLeft(notice, now)) throw new Refused("too_late", { why: "left" });

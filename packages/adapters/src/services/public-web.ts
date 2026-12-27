@@ -68,7 +68,10 @@ function open(url: URL, largest: number, accept: string): Promise<Answer> {
         lookup: publicOnly,
         timeout: PATIENCE_MS,
         signal: AbortSignal.timeout(PATIENCE_MS * 2),
-        headers: { accept, "user-agent": "Hereabouts (hereabouts.coffee; asked by the owner of this store)" },
+        headers: {
+          accept,
+          "user-agent": "Eight Blocks (eightblocks.market; asked by the owner of this store)",
+        },
       },
       (response) => {
         const parts: Buffer[] = [];

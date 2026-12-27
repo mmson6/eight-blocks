@@ -8,9 +8,9 @@ import {
   type SizeOfCoffee,
   saveSize,
   whatItKeeps,
-} from "@hereabouts/contracts";
-import { Button, Check, Field, Grid, Row, Sheet, Stack, Text } from "@hereabouts/ui";
-import * as w from "@hereabouts/words";
+} from "@eightblocks/contracts";
+import { Button, Check, Field, Grid, Row, Sheet, Stack, Text } from "@eightblocks/ui";
+import * as w from "@eightblocks/words";
 import { useEffect, useState } from "react";
 import { askApi } from "../browser/api";
 import { useCall, Wrong } from "../browser/use-call";
@@ -154,8 +154,8 @@ export function SizeSheet({
 export function WhatYouKeep({ keeps, price }: { readonly keeps: Keeps; readonly price: number }) {
   const rows = [
     ["Your counter", keeps.counter],
-    ["Hereabouts, buying again", keeps.again],
-    ["Hereabouts, first order", keeps.first],
+    ["Eight Blocks, buying again", keeps.again],
+    ["Eight Blocks, first order", keeps.first],
   ] as const;
   return (
     <div>

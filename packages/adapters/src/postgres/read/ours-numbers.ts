@@ -13,13 +13,13 @@ import {
   type PlainDate,
   shareSays,
   wholeWeeks,
-} from "@hereabouts/core";
+} from "@eightblocks/core";
 import { type RawBuilder, sql } from "kysely";
 import { type Scoped, withLook } from "../actor";
 import { asSystem } from "../roles";
 import { type OursPageDeps, PROMISES } from "./ours-day";
 
-// Whether Hereabouts works, in a few numbers (Web 10.29). Only counts, and only of what went through us: orders, regular orders and
+// Whether Eight Blocks works, in a few numbers (Web 10.29). Only counts, and only of what went through us: orders, regular orders and
 // promises. The rules are in packages/core/src/quality/how-it-goes.ts.
 
 /** An order that somebody paid for. A new bag for a broken one is none, and neither is a test. */

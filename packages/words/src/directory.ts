@@ -110,10 +110,10 @@ export function salesEmail(l: LeadLike): { readonly subject: string; readonly bo
         ? `${people(viewed)} looked at your page last month`
         : asked > 0
           ? `${people(asked)} would like to order from you`
-          : `${l.name} on Hereabouts`,
+          : `${l.name} on Eight Blocks`,
     body: [
       "Hi,",
-      `I run Hereabouts, a site for buying coffee from the roasters of ${l.market.name}. ${seen}${wait}`,
+      `I run Eight Blocks, a site for buying coffee from the roasters of ${l.market.name}. ${seen}${wait}`,
       "Your own customers would cost you nothing. Can I stop by next week and show you the roast plan?",
       `${l.me.split(" ")[0]}\n${l.postalAddress}\nNot for you? Answer “no”, and I will not write again.`,
     ].join("\n\n"),

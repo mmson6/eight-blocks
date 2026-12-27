@@ -1,4 +1,4 @@
-import type { WebPages } from "@hereabouts/core";
+import type { WebPages } from "@eightblocks/core";
 import { fetchPublic } from "./public-web";
 
 const LARGEST_PAGE = 5 * 1024 * 1024;

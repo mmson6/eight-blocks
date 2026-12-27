@@ -1,6 +1,6 @@
-import { search } from "@hereabouts/contracts";
-import { ButtonLink, Muted, P, Section, Stack, Title } from "@hereabouts/ui";
-import * as w from "@hereabouts/words";
+import { search } from "@eightblocks/contracts";
+import { ButtonLink, Muted, P, Section, Stack, Title } from "@eightblocks/ui";
+import * as w from "@eightblocks/words";
 import type { Metadata } from "next";
 import { SitePage } from "../../../src/frames/site";
 import { paths } from "../../../src/paths";

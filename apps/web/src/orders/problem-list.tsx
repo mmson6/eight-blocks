@@ -1,6 +1,6 @@
-import type { Order } from "@hereabouts/contracts";
-import { Grid, Icon, Muted, Row, SmallTitle, Stack, Text } from "@hereabouts/ui";
-import * as w from "@hereabouts/words";
+import type { Order } from "@eightblocks/contracts";
+import { Grid, Icon, Muted, Row, SmallTitle, Stack, Text } from "@eightblocks/ui";
+import * as w from "@eightblocks/words";
 import Link from "next/link";
 import { paths } from "../paths";
 import { CoffeePhoto } from "../shop/picture";

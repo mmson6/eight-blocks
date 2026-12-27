@@ -1,6 +1,6 @@
 "use client";
 
-import { Button } from "@hereabouts/ui";
+import { Button } from "@eightblocks/ui";
 import { useState } from "react";
 
 /** Copies words, and says that it did. */

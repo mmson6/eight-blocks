@@ -1,5 +1,5 @@
-import type { AnswerOf, getShopMenu, Work } from "@hereabouts/contracts";
-import * as w from "@hereabouts/words";
+import type { AnswerOf, getShopMenu, Work } from "@eightblocks/contracts";
+import * as w from "@eightblocks/words";
 import { daysShort } from "../shelf/shelf-words";
 import type { ShopEntry } from "./shop-nav";
 

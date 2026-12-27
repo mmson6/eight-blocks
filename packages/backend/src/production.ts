@@ -24,7 +24,7 @@ import {
   makeWebPages,
   noLetters,
   systemClock,
-} from "@hereabouts/adapters";
+} from "@eightblocks/adapters";
 import type { Config } from "./config";
 import type { Outside } from "./container";
 

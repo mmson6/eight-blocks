@@ -2,13 +2,13 @@ import { readdirSync } from "node:fs";
 import { mkdtemp, writeFile } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import path from "node:path";
-import { commissionFor } from "@hereabouts/core";
+import { commissionFor } from "@eightblocks/core";
 import {
   createTempDatabase,
   MIGRATIONS_DIR,
   seedLaunchFeePlans,
   type TempDatabase,
-} from "@hereabouts/testing";
+} from "@eightblocks/testing";
 import { sql } from "kysely";
 import pg from "pg";
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
@@ -56,7 +56,7 @@ describe.skipIf(!adminUrl)("postgres adapters", () => {
     it("refuses to continue when a migration that already ran has been edited", async () => {
       const other = await createTempDatabase(adminUrl as string);
       try {
-        const dir = await mkdtemp(path.join(tmpdir(), "hb-migrations-"));
+        const dir = await mkdtemp(path.join(tmpdir(), "eb-migrations-"));
         const file = path.join(dir, "0001_demo.sql");
 
         await writeFile(file, "create table demo (id int primary key);");
@@ -73,7 +73,7 @@ describe.skipIf(!adminUrl)("postgres adapters", () => {
       const other = await createTempDatabase(adminUrl as string);
       const probe = createDatabase(other.url);
       try {
-        const dir = await mkdtemp(path.join(tmpdir(), "hb-migrations-"));
+        const dir = await mkdtemp(path.join(tmpdir(), "eb-migrations-"));
         await writeFile(path.join(dir, "0001_bad.sql"), "create table half_done (id int); select 1/0;");
 
         await expect(migrate({ connectionString: other.url, dir })).rejects.toThrow(/rolled back/);
@@ -96,7 +96,7 @@ describe.skipIf(!adminUrl)("postgres adapters", () => {
       const other = await createTempDatabase(adminUrl as string);
       const reader = new pg.Client({ connectionString: other.url });
       try {
-        const dir = await mkdtemp(path.join(tmpdir(), "hb-migrations-"));
+        const dir = await mkdtemp(path.join(tmpdir(), "eb-migrations-"));
         await writeFile(path.join(dir, "0001_demo.sql"), "create table demo (id int primary key);");
         await migrate({ connectionString: other.url, dir });
         await writeFile(path.join(dir, "0002_note.sql"), "alter table demo add column note text;");
@@ -233,26 +233,26 @@ describe.skipIf(!adminUrl)("postgres adapters", () => {
 
   it("puts the first of our own people on the list, and only the first one", async () => {
     const at = new Date("2027-01-04T15:00:00Z");
-    const mike = { email: "Mike@hereabouts.example", name: "Mike Son" };
+    const mike = { email: "Mike@eightblocks.example", name: "Mike Son" };
     await expect(firstOfUs(db, { ...mike, email: "mike" }, at)).rejects.toThrow(/not an email/);
     expect(await firstOfUs(db, mike, at)).toBe("added");
     expect(await firstOfUs(db, { email: "eve@example.com", name: "Eve" }, at)).toBe("somebody_is_there");
     expect(await db.selectFrom("our_staff").select(["email", "can", "passkey_since"]).execute()).toEqual([
-      { email: "mike@hereabouts.example", can: "everything", passkey_since: null },
+      { email: "mike@eightblocks.example", can: "everything", passkey_since: null },
     ]);
     const log = await db.selectFrom("audit_log").select(["actor", "action", "target_id"]).execute();
     expect(log).toEqual([
-      { actor: "first-of-us", action: "staff_added", target_id: "mike@hereabouts.example" },
+      { actor: "first-of-us", action: "staff_added", target_id: "mike@eightblocks.example" },
     ]);
   });
 
   it("forgets the passkey of one of our own people when nobody else can", async () => {
     const at = new Date("2027-01-04T15:00:00Z");
-    await firstOfUs(db, { email: "mike@hereabouts.example", name: "Mike" }, at);
+    await firstOfUs(db, { email: "mike@eightblocks.example", name: "Mike" }, at);
     await db.updateTable("our_staff").set({ passkey_since: at }).execute();
     await db
       .insertInto("auth_user")
-      .values({ id: "mike", name: "Mike", email: "mike@hereabouts.example", email_verified: true })
+      .values({ id: "mike", name: "Mike", email: "mike@eightblocks.example", email_verified: true })
       .execute();
     await db
       .insertInto("auth_passkey")
@@ -267,7 +267,7 @@ describe.skipIf(!adminUrl)("postgres adapters", () => {
       })
       .execute();
     expect(await lostPasskey(db, "eve@example.com", at)).toBe("not_on_the_list");
-    expect(await lostPasskey(db, "Mike@hereabouts.example", at)).toBe("forgotten");
+    expect(await lostPasskey(db, "Mike@eightblocks.example", at)).toBe("forgotten");
     expect(await db.selectFrom("auth_passkey").selectAll().execute()).toEqual([]);
     expect(await db.selectFrom("our_staff").select("passkey_since").execute()).toEqual([
       { passkey_since: null },

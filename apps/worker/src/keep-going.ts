@@ -1,4 +1,4 @@
-import type { Worker, WorkerLog } from "@hereabouts/backend";
+import type { Worker, WorkerLog } from "@eightblocks/backend";
 
 export interface Rhythm {
   /** Between two looks at the queue. As long as something waits there is no break. */

@@ -1,6 +1,6 @@
-import type { BusinessBillPage } from "@hereabouts/contracts";
-import { Money, Muted, Note, P, Panel, SmallTitle, Split, Stack, Table } from "@hereabouts/ui";
-import * as w from "@hereabouts/words";
+import type { BusinessBillPage } from "@eightblocks/contracts";
+import { Money, Muted, Note, P, Panel, SmallTitle, Split, Stack, Table } from "@eightblocks/ui";
+import * as w from "@eightblocks/words";
 import { PayBill, SentIt } from "./pay-bill";
 
 type Bill = Pick<

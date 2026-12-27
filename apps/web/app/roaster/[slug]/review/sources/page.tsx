@@ -1,6 +1,6 @@
-import { type ConnectPage, getSources, type OwnPlace } from "@hereabouts/contracts";
-import { ButtonLink, Icon, Muted, Note, P, Stack, State, Table, Title } from "@hereabouts/ui";
-import * as w from "@hereabouts/words";
+import { type ConnectPage, getSources, type OwnPlace } from "@eightblocks/contracts";
+import { ButtonLink, Icon, Muted, Note, P, Stack, State, Table, Title } from "@eightblocks/ui";
+import * as w from "@eightblocks/words";
 import type { Metadata } from "next";
 import type { ReactNode } from "react";
 import { ShopPage } from "../../../../../src/frames/shop";
@@ -37,7 +37,7 @@ function sourcesOf(p: ConnectPage, shop: string, changes: boolean): Source[] {
     ...(p.sellsHere
       ? [
           {
-            name: "Hereabouts",
+            name: "Eight Blocks",
             brings: "Orders, fees, payouts",
             now: <State tone="good">Live</State>,
             last: "Always",
@@ -221,7 +221,7 @@ export default async function Page({
             <Stack gap={4}>
               <Title>What a sale costs you there</Title>
               <Muted size={16}>
-                On Hereabouts we know it to the cent. For your own places we need these numbers once.
+                On Eight Blocks we know it to the cent. For your own places we need these numbers once.
               </Muted>
             </Stack>
             <RatesForm shop={slug} rates={p.rates} wholesale={p.wholesale} />

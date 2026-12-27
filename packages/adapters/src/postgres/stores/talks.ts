@@ -1,4 +1,4 @@
-import { NotFound, type Talks, type UploadKind, type Uploads, type Who } from "@hereabouts/core";
+import { NotFound, type Talks, type UploadKind, type Uploads, type Who } from "@eightblocks/core";
 import { sql } from "kysely";
 import type { Scoped } from "../actor";
 import { asSystem } from "../roles";

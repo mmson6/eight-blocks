@@ -20,12 +20,12 @@ import {
   Table,
   TimeLines,
   Tips,
-} from "@hereabouts/ui";
+} from "@eightblocks/ui";
 import { Piece } from "./kit";
 
 const WEEKS = ["Mar 1", "Mar 8", "Mar 15", "Mar 22", "Mar 29", "Apr 5"];
 const PLACES = [
-  { name: "Hereabouts", color: KEEP },
+  { name: "Eight Blocks", color: KEEP },
   { name: "Counter", color: color.ink },
 ];
 

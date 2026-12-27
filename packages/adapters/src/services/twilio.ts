@@ -1,4 +1,4 @@
-import { HelperSilent, type PhoneCaller } from "@hereabouts/core";
+import { HelperSilent, type PhoneCaller } from "@eightblocks/core";
 
 export interface TwilioSettings {
   readonly account: string;
@@ -21,7 +21,7 @@ export function voiceFor(shop: string, code: string): string {
   const say = (words: string) => `<Say language="en-US">${words}</Say>`;
   return [
     "<Response>",
-    say(`Hello. This is Hereabouts. Somebody wants to manage the page of ${spoken(shop)}.`),
+    say(`Hello. This is Eight Blocks. Somebody wants to manage the page of ${spoken(shop)}.`),
     say(`If that is you, type these numbers: ${slowly}`),
     '<Pause length="1"/>',
     say(`Once more: ${slowly} If you did not ask for this, hang up. Then nothing changes.`),

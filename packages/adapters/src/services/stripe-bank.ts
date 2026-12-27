@@ -6,7 +6,7 @@ import {
   localTime,
   plainDate,
   SignedOut,
-} from "@hereabouts/core";
+} from "@eightblocks/core";
 import Stripe from "stripe";
 import { askStripe, type StripeSettings } from "./stripe";
 

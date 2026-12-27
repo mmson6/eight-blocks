@@ -1,5 +1,5 @@
 import "server-only";
-import { ApiError } from "@hereabouts/contracts";
+import { ApiError } from "@eightblocks/contracts";
 import { NextResponse } from "next/server";
 
 type Cell = string | number | null;

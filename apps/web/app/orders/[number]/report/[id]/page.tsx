@@ -1,5 +1,5 @@
-import { getReport, listCoffees } from "@hereabouts/contracts";
-import * as w from "@hereabouts/words";
+import { getReport, listCoffees } from "@eightblocks/contracts";
+import * as w from "@eightblocks/words";
 import type { Metadata } from "next";
 import { SitePage } from "../../../../../src/frames/site";
 import { type Instead, ReportPage } from "../../../../../src/orders/report-page";

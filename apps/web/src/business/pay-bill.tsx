@@ -1,8 +1,13 @@
 "use client";
 
-import { type BusinessBillPage, getBusinessBill, payBusinessBill, saidBillSent } from "@hereabouts/contracts";
-import { Button, Muted, Note, SmallTitle, Stack } from "@hereabouts/ui";
-import * as w from "@hereabouts/words";
+import {
+  type BusinessBillPage,
+  getBusinessBill,
+  payBusinessBill,
+  saidBillSent,
+} from "@eightblocks/contracts";
+import { Button, Muted, Note, SmallTitle, Stack } from "@eightblocks/ui";
+import * as w from "@eightblocks/words";
 import { useRouter } from "next/navigation";
 import { useCallback, useRef, useState } from "react";
 import { askApi } from "../browser/api";

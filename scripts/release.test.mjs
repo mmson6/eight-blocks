@@ -32,8 +32,8 @@ test("first the database, then the API, then the website", async () => {
   assert.equal(await release("staging", t), COMMIT);
   assert.deepEqual(programs(t), [
     "pnpm db:migrate",
-    "fly deploy . --config fly.api.toml --app hereabouts-api-staging --no-public-ips",
-    `fly deploy . --config fly.web.toml --app hereabouts-staging --build-arg RELEASE=${COMMIT} --build-arg NEXT_PUBLIC_MAP_CREDIT=© somebody`,
+    "fly deploy . --config fly.api.toml --app eightblocks-api-staging --no-public-ips",
+    `fly deploy . --config fly.web.toml --app eightblocks-staging --build-arg RELEASE=${COMMIT} --build-arg NEXT_PUBLIC_MAP_CREDIT=© somebody`,
   ]);
   const [migrate] = t.started.filter((s) => s.line === "pnpm db:migrate");
   assert.deepEqual(migrate.more, { MIGRATION_DATABASE_URL: "postgres://owner@staging" });

@@ -1,7 +1,7 @@
-import type { App } from "@hereabouts/backend";
-import * as c from "@hereabouts/contracts";
-import { done } from "@hereabouts/contracts";
-import { bankPage } from "@hereabouts/core";
+import type { App } from "@eightblocks/backend";
+import * as c from "@eightblocks/contracts";
+import { done } from "@eightblocks/contracts";
+import { bankPage } from "@eightblocks/core";
 import type { Open } from "../open";
 import { isoOrNull } from "../views";
 import { signedIn } from "./account";

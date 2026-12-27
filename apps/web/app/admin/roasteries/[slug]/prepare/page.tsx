@@ -1,5 +1,5 @@
-import { getPreparedShop } from "@hereabouts/contracts";
-import * as w from "@hereabouts/words";
+import { getPreparedShop } from "@eightblocks/contracts";
+import * as w from "@eightblocks/words";
 import type { Metadata } from "next";
 import { redirect } from "next/navigation";
 import { OursPage } from "../../../../../src/frames/ours";

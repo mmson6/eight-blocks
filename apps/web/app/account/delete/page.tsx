@@ -1,6 +1,6 @@
-import { lookAtLeaving } from "@hereabouts/contracts";
-import { ButtonLink, Inline, P, Stack, ToolTitle } from "@hereabouts/ui";
-import * as w from "@hereabouts/words";
+import { lookAtLeaving } from "@eightblocks/contracts";
+import { ButtonLink, Inline, P, Stack, ToolTitle } from "@eightblocks/ui";
+import * as w from "@eightblocks/words";
 import type { Metadata } from "next";
 import { LeaveForm } from "../../../src/account/leave-form";
 import { SitePage } from "../../../src/frames/site";

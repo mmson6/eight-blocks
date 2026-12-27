@@ -27,7 +27,7 @@ import { keptFor } from "./kept";
 import { LOSS_FROM_BATCHES, LOSS_OF_LEVEL_BPS, usualLoss } from "./roast-loss";
 
 // The whole business of a shop in one book: what was sold where, what it took, what was kept. Everything the pages
-// of the numbers show is counted here, from facts that a shop typed, sent as a file, or sold on Hereabouts. The
+// of the numbers show is counted here, from facts that a shop typed, sent as a file, or sold on Eight Blocks. The
 // rules in words: docs/NUMBERS.md.
 
 /** How we know a number. `missing`: at least one day has none. */
@@ -77,7 +77,7 @@ export interface PeriodNumbers {
   readonly keptBps: number;
   readonly greenLb: number;
   readonly roastedLb: number;
-  /** Counter, website and Hereabouts. */
+  /** Counter, website and Eight Blocks. */
   readonly retailBags: number;
   readonly wholesaleBags: number;
   readonly missing: readonly MissingPlace[];
@@ -375,7 +375,7 @@ export function openBook(facts: Facts) {
   const bagsPerOrder = remember((place: string, until: PlainDate): number => {
     const since = addDays(until, 1 - MIX_DAYS);
     const count =
-      place === "hereabouts"
+      place === "eightblocks"
         ? within(here, since, until).reduce((n, r) => n + r.orders, 0)
         : within(orders, since, until).reduce((n, r) => n + (r.place === place ? r.orders : 0), 0);
     const bags = within(sold, since, until).reduce((n, r) => n + (r.place === place ? r.bags : 0), 0);
@@ -462,7 +462,7 @@ export function openBook(facts: Facts) {
       else if (row.cents > 0) mix = plus(mix, perDollar(place, until), row.cents);
     }
 
-    if (place === "hereabouts") {
+    if (place === "eightblocks") {
       const money = within(here, from, until);
       const back = money.reduce((n, r) => n + r.refunded, 0);
       return done(place, "live", sales - back, mix, {
@@ -630,7 +630,7 @@ export function openBook(facts: Facts) {
       retailBags: places.reduce((n, p) => n + (p.place === "wholesale" ? 0 : p.bags), 0),
       wholesaleBags: places.find((p) => p.place === "wholesale")?.bags ?? 0,
       missing: [
-        ...places.flatMap((p) => (p.how === "missing" && p.place !== "hereabouts" ? [p.place] : [])),
+        ...places.flatMap((p) => (p.how === "missing" && p.place !== "eightblocks" ? [p.place] : [])),
         ...(drinksMissing ? (["drinks"] as const) : []),
       ],
       about: places.some((p) => p.how === "typed"),
@@ -645,11 +645,11 @@ export function openBook(facts: Facts) {
 
   const hasOwnNumbers = OWN_PLACES.some((p) => everSoldAt.get(p));
   /**
-   * The first day of which we know anything. What was sold on Hereabouts before they told us about their counter does
+   * The first day of which we know anything. What was sold on Eight Blocks before they told us about their counter does
    * not count: those weeks would look as if nothing had paid the rent.
    */
   const firstDay = [
-    ...facts.sold.flatMap((r) => (r.place === "hereabouts" && hasOwnNumbers ? [] : [r.on])),
+    ...facts.sold.flatMap((r) => (r.place === "eightblocks" && hasOwnNumbers ? [] : [r.on])),
     ...facts.typed.map((t) => t.from),
     ...facts.covered.map((c) => c.from),
   ].reduce<PlainDate | null>((a, d) => (a === null || d < a ? d : a), null);
@@ -721,7 +721,7 @@ export function openBook(facts: Facts) {
     }
     const until = lastWeek > on ? on : addDays(lastWeek, 6);
     const card =
-      o.card ?? (o.place === "wholesale" ? null : o.place === "hereabouts" ? null : facts.rates[o.place]);
+      o.card ?? (o.place === "wholesale" ? null : o.place === "eightblocks" ? null : facts.rates[o.place]);
     const per = Math.max(1, bagsPerOrder(o.place, until));
     const web = facts.rates.website;
     const share = mailedShare("", until);

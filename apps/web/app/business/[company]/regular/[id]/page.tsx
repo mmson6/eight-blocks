@@ -1,4 +1,4 @@
-import { listBusinessRegulars } from "@hereabouts/contracts";
+import { listBusinessRegulars } from "@eightblocks/contracts";
 import type { Metadata } from "next";
 import { notFound } from "next/navigation";
 import { RegularForm } from "../../../../../src/business/regular-form";

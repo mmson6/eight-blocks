@@ -1,5 +1,5 @@
-import type { Order } from "@hereabouts/contracts";
-import { IconButton, Muted, P, Stack, ToolTitle } from "@hereabouts/ui";
+import type { Order } from "@eightblocks/contracts";
+import { IconButton, Muted, P, Stack, ToolTitle } from "@eightblocks/ui";
 import { paths } from "../paths";
 import { Qr } from "../shop/qr";
 import { SendToFriend } from "./act";

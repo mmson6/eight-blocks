@@ -1,9 +1,9 @@
-import type { OurMistakes } from "@hereabouts/core";
+import type { OurMistakes } from "@eightblocks/core";
 import type { Scoped } from "../actor";
 import { asSystem } from "../roles";
 
 /** Under this name a mistake of ours stands in `trouble`, beside the companies that did not answer. */
-export const US = "Hereabouts";
+export const US = "Eight Blocks";
 /** Nobody reads more on one page. The rest is still there for the count. */
 const MOST = 200;
 

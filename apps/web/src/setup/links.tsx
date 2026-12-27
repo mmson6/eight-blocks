@@ -1,6 +1,6 @@
 "use client";
 
-import { type AnswerOf, addOwnCustomers, chooseLinkName, type getLinks } from "@hereabouts/contracts";
+import { type AnswerOf, addOwnCustomers, chooseLinkName, type getLinks } from "@eightblocks/contracts";
 import {
   Button,
   Field,
@@ -16,8 +16,8 @@ import {
   Text,
   TextArea,
   Title,
-} from "@hereabouts/ui";
-import * as w from "@hereabouts/words";
+} from "@eightblocks/ui";
+import * as w from "@eightblocks/words";
 import { useRouter } from "next/navigation";
 import { useState } from "react";
 import { flushSync } from "react-dom";
@@ -171,7 +171,7 @@ function CounterCard({
           <div>
             <p className="counter-card__title">Order your next bag here</p>
             <p>Pay on your phone. Give your name at the counter.</p>
-            <p className="counter-card__small">{name} on Hereabouts</p>
+            <p className="counter-card__small">{name} on Eight Blocks</p>
           </div>
         </div>
         <div className="only-code" aria-hidden="true">

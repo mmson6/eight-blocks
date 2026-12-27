@@ -1,5 +1,5 @@
-import { BLUE_DOOR, CEDAR, type ShopInWorld } from "@hereabouts/backend/testing";
-import { type BagWish, getCheckout, lookAtBag, pay, startCheckout } from "@hereabouts/contracts";
+import { BLUE_DOOR, CEDAR, type ShopInWorld } from "@eightblocks/backend/testing";
+import { type BagWish, getCheckout, lookAtBag, pay, startCheckout } from "@eightblocks/contracts";
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
 import { adminUrl, type Backend, type Browser, startBackend } from "./harness";
 
@@ -157,7 +157,7 @@ describe.skipIf(!adminUrl)("buying", () => {
     await be.settle();
     const [receipt, ...more] = be.outside.mailbox.to(who.email);
     expect(more).toEqual([]);
-    expect(receipt?.subject).toMatch(/^Your coffee is in the next roast \(HB-\d+\)$/);
+    expect(receipt?.subject).toMatch(/^Your coffee is in the next roast \(EB-\d+\)$/);
     expect(receipt?.text).toContain(
       "Roasts Tue, Apr 20. Pick up from Wed, Apr 21, 10:00 am at 2451 N Milwaukee Ave.",
     );

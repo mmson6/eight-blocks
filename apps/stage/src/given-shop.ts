@@ -1,9 +1,9 @@
 import { readFile } from "node:fs/promises";
 import path from "node:path";
-import { writeBooks, writeCosts, writePastOrders } from "@hereabouts/backend/testing";
-import type { BoxMeasured, BoxNews, CostKind, Member, ProblemKind, ShopReason } from "@hereabouts/core";
-import { cents, plainDate } from "@hereabouts/core";
-import { roastList, shopifyOrders, squareItems } from "@hereabouts/core/testing";
+import { writeBooks, writeCosts, writePastOrders } from "@eightblocks/backend/testing";
+import type { BoxMeasured, BoxNews, CostKind, Member, ProblemKind, ShopReason } from "@eightblocks/core";
+import { cents, plainDate } from "@eightblocks/core";
+import { roastList, shopifyOrders, squareItems } from "@eightblocks/core/testing";
 import { sql } from "kysely";
 import { Given } from "./given";
 
@@ -397,7 +397,7 @@ export class GivenShop extends Given {
       made as (
         insert into orders (id, checkout_id, roastery_id, number, status, fulfillment, subtotal_cents, total_cents, acquisition,
           order_seq, fee_bps, fee_cents, fee_snapshot, pickup_name, placed_at, created_at, leaves_on, ready_at, fulfilled_at)
-        select n.id, n.checkout, s.shop, 'HB-' || p.number, case when n.i > ${count - cancelled}::int then 'refunded' else 'fulfilled' end,
+        select n.id, n.checkout, s.shop, 'EB-' || p.number, case when n.i > ${count - cancelled}::int then 'refunded' else 'fulfilled' end,
           'pickup', s.price_cents, s.price_cents, ${cameFrom === "platform" ? "platform" : "roastery"}, 'repeat', 0, 0, '{}',
           ${name}, ${at}, ${at}, null,
           case when n.i > ${count - cancelled}::int then null
@@ -681,7 +681,7 @@ export class GivenShop extends Given {
       .orderBy("created_at", "desc")
       .limit(1)
       .executeTakeFirstOrThrow();
-    await this.deps.app.decideReport("mike@hereabouts.example", r.id, {
+    await this.deps.app.decideReport("mike@eightblocks.example", r.id, {
       does,
       pays: pays ?? "platform",
       answer: answer ?? null,

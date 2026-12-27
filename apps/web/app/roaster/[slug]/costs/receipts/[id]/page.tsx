@@ -1,6 +1,6 @@
-import { getCost, getReceipt } from "@hereabouts/contracts";
-import { ButtonLink, Facts, Muted, Note, P, Row, Split, Stack } from "@hereabouts/ui";
-import * as w from "@hereabouts/words";
+import { getCost, getReceipt } from "@eightblocks/contracts";
+import { ButtonLink, Facts, Muted, Note, P, Row, Split, Stack } from "@eightblocks/ui";
+import * as w from "@eightblocks/words";
 import type { Metadata } from "next";
 import { ShopPage } from "../../../../../../src/frames/shop";
 import { ReceiptPaper } from "../../../../../../src/numbers/receipt-paper";

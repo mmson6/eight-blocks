@@ -1,4 +1,4 @@
-import { makeTx, shopPeople } from "@hereabouts/adapters";
+import { makeTx, shopPeople } from "@eightblocks/adapters";
 import {
   type BillWhole,
   billNow,
@@ -13,9 +13,9 @@ import {
   SYSTEM,
   type Tx,
   type WholesaleOrder,
-} from "@hereabouts/core";
-import * as mails from "@hereabouts/emails";
-import * as w from "@hereabouts/words";
+} from "@eightblocks/core";
+import * as mails from "@eightblocks/emails";
+import * as w from "@eightblocks/words";
 import type { MailContext, Outgoing, WriteMail } from "./mail-room";
 
 // Emails about orders and bills of businesses (docs/WHOLESALE.md). Everything goes to the address that the company gave for it, also

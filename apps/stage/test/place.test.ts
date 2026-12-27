@@ -23,7 +23,7 @@ import {
   savePlace,
   saveRoastDay,
   stopRoastDay,
-} from "@hereabouts/contracts";
+} from "@eightblocks/contracts";
 import { afterEach, beforeEach, describe, expect, it } from "vitest";
 import { adminUrl, type Browser, type StageForTest, startStage } from "./harness";
 

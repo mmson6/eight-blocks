@@ -1,6 +1,6 @@
-import { getCost, getSources } from "@hereabouts/contracts";
-import { Inline, Muted, P, Row, Stack, Text, Title } from "@hereabouts/ui";
-import * as w from "@hereabouts/words";
+import { getCost, getSources } from "@eightblocks/contracts";
+import { Inline, Muted, P, Row, Stack, Text, Title } from "@eightblocks/ui";
+import * as w from "@eightblocks/words";
 import type { Metadata } from "next";
 import { ShopPage } from "../../../../../src/frames/shop";
 import { SendReceipt } from "../../../../../src/numbers/send-receipt";

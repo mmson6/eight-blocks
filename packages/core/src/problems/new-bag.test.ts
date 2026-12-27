@@ -48,10 +48,10 @@ describe("a new bag for one that went wrong", () => {
   });
 
   it("gets the next letter of the payment", () => {
-    expect(nextOrderNumber(["HB-1042-A", "HB-1042-B"])).toBe("HB-1042-C");
-    expect(nextOrderNumber(["HB-1041"])).toBe("HB-1041-B");
-    expect(nextOrderNumber(["HB-1041", "HB-1041-B"])).toBe("HB-1041-C");
+    expect(nextOrderNumber(["EB-1042-A", "EB-1042-B"])).toBe("EB-1042-C");
+    expect(nextOrderNumber(["EB-1041"])).toBe("EB-1041-B");
+    expect(nextOrderNumber(["EB-1041", "EB-1041-B"])).toBe("EB-1041-C");
     expect(() => nextOrderNumber([])).toThrow(RangeError);
-    expect(() => nextOrderNumber(Array.from({ length: 26 }, () => "HB-1"))).toThrow(RangeError);
+    expect(() => nextOrderNumber(Array.from({ length: 26 }, () => "EB-1"))).toThrow(RangeError);
   });
 });

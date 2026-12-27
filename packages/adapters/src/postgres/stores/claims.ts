@@ -1,4 +1,4 @@
-import { type ClaimRecord, type Claims, NotFound } from "@hereabouts/core";
+import { type ClaimRecord, type Claims, NotFound } from "@eightblocks/core";
 import { sql } from "kysely";
 import type { Scoped } from "../actor";
 import { asSystem } from "../roles";

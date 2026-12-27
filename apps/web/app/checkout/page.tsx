@@ -1,5 +1,5 @@
-import { listAddresses, lookAtBag, openCardFields, paymentSettings } from "@hereabouts/contracts";
-import { ButtonLink, Stack, Text } from "@hereabouts/ui";
+import { listAddresses, lookAtBag, openCardFields, paymentSettings } from "@eightblocks/contracts";
+import { ButtonLink, Stack, Text } from "@eightblocks/ui";
 import type { Metadata } from "next";
 import { cookies } from "next/headers";
 import { redirect } from "next/navigation";

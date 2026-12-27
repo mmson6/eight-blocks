@@ -1,6 +1,6 @@
 "use client";
 
-import { ApiError } from "@hereabouts/contracts";
+import { ApiError } from "@eightblocks/contracts";
 import { auth } from "./sign-in";
 
 // A passkey is a key that the device keeps and shows with a finger, a face or its code (Web 10.18). The browser does the

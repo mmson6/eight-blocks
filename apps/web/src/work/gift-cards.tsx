@@ -1,8 +1,8 @@
 "use client";
 
-import type { AnswerOf, GiftCard, getGiftCards } from "@hereabouts/contracts";
-import { Button, Choices, Icon, Muted, Panel, Row, Split, Stack } from "@hereabouts/ui";
-import * as w from "@hereabouts/words";
+import type { AnswerOf, GiftCard, getGiftCards } from "@eightblocks/contracts";
+import { Button, Choices, Icon, Muted, Panel, Row, Split, Stack } from "@eightblocks/ui";
+import * as w from "@eightblocks/words";
 import { useState } from "react";
 import { LogoPicture } from "../frames/logo";
 

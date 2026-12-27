@@ -1,6 +1,6 @@
-import { listNotes } from "@hereabouts/contracts";
-import { ButtonLink, Muted, P, Stack } from "@hereabouts/ui";
-import * as w from "@hereabouts/words";
+import { listNotes } from "@eightblocks/contracts";
+import { ButtonLink, Muted, P, Stack } from "@eightblocks/ui";
+import * as w from "@eightblocks/words";
 import type { Metadata } from "next";
 import { AccountPage } from "../../../src/frames/account";
 import { Notes } from "../../../src/friends/notes";

@@ -5,7 +5,7 @@ alter table roastery drop constraint roastery_link_name_is_free;
 alter table roastery add constraint roastery_link_name_is_free check (link_name not in (
       'about', 'account', 'admin', 'api', 'app', 'bag', 'blog', 'calendar', 'careers', 'cart', 'checkout',
       'cities', 'city', 'claim', 'claims', 'coffee', 'coffees', 'contact', 'events', 'faq', 'files', 'gift',
-      'gifts', 'guide', 'guides', 'hello', 'help', 'hereabouts', 'home', 'image', 'images', 'jobs', 'join',
+      'gifts', 'guide', 'guides', 'hello', 'help', 'eightblocks', 'home', 'image', 'images', 'jobs', 'join',
       'learn', 'legal', 'login', 'mail', 'map', 'market', 'markets', 'new', 'news', 'offers', 'office',
       'order', 'orders', 'out', 'partners', 'pay', 'picture', 'pictures', 'points', 'prepared', 'press',
       'privacy', 'quiz', 'receipt', 'refunds', 'rewards', 'roast', 'roaster', 'roasters', 'roasts', 'robots',

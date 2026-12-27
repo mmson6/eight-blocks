@@ -148,7 +148,9 @@ test("we end the work with a shop, with 30 days, and can still take it back", as
   await sheet.getByLabel("Why").fill("They hired somebody");
   await sheet.getByRole("button", { name: "They stay" }).click();
   await expect(page.getByText("We gave notice on Thu, Apr 15")).toBeHidden();
-  expect((await given.mail(ANA, "notice_taken_back")).subject).toBe("Blue Door Roasters stays on Hereabouts");
+  expect((await given.mail(ANA, "notice_taken_back")).subject).toBe(
+    "Blue Door Roasters stays on Eight Blocks",
+  );
 });
 
 test("an owner lets us look at the numbers until tonight", async ({ page, given, stand, see }) => {
@@ -162,7 +164,7 @@ test("an owner lets us look at the numbers until tonight", async ({ page, given,
   await expect(page.getByText("They let us look at their numbers")).toBeVisible();
   await see("10.8");
   await open(page, "Look");
-  await expect(page.getByText(/You look at this as Hereabouts, until/)).toBeVisible();
+  await expect(page.getByText(/You look at this as Eight Blocks, until/)).toBeVisible();
   await expect(page.getByRole("link", { name: "Back to our pages" })).toBeVisible();
   await open(page, "Back to our pages");
   await expect(page.getByText(/Looked at its numbers/).first()).toBeVisible();

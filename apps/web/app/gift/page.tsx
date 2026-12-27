@@ -1,5 +1,5 @@
-import { giftDays, lookAtBag } from "@hereabouts/contracts";
-import { ButtonLink, P, Stack, ToolTitle } from "@hereabouts/ui";
+import { giftDays, lookAtBag } from "@eightblocks/contracts";
+import { ButtonLink, P, Stack, ToolTitle } from "@eightblocks/ui";
 import type { Metadata } from "next";
 import { SitePage } from "../../src/frames/site";
 import { GiveForm } from "../../src/gifts/give-form";

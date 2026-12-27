@@ -1,6 +1,6 @@
 "use client";
 
-import { Icon } from "@hereabouts/ui";
+import { Icon } from "@eightblocks/ui";
 import Link from "next/link";
 import { useEffect, useState } from "react";
 import { bagsIn } from "./cookie";

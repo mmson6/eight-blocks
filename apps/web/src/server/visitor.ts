@@ -1,5 +1,5 @@
 import "server-only";
-import { type Me, type ShopStatus, shopStatus, whoAmI } from "@hereabouts/contracts";
+import { type Me, type ShopStatus, shopStatus, whoAmI } from "@eightblocks/contracts";
 import { cookies, headers } from "next/headers";
 import { redirect } from "next/navigation";
 import { cache } from "react";

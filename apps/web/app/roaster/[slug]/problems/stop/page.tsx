@@ -1,5 +1,5 @@
-import { lookAtBatch } from "@hereabouts/contracts";
-import { ButtonLink, P, Stack } from "@hereabouts/ui";
+import { lookAtBatch } from "@eightblocks/contracts";
+import { ButtonLink, P, Stack } from "@eightblocks/ui";
 import type { Metadata } from "next";
 import { ShopPage } from "../../../../../src/frames/shop";
 import { paths } from "../../../../../src/paths";

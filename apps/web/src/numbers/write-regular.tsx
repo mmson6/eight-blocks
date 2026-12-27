@@ -1,8 +1,8 @@
 "use client";
 
-import { type RegularLook, writeToRegular } from "@hereabouts/contracts";
-import { Button, ButtonLink, Check, Muted, Row, Stack, Text, TextArea } from "@hereabouts/ui";
-import * as w from "@hereabouts/words";
+import { type RegularLook, writeToRegular } from "@eightblocks/contracts";
+import { Button, ButtonLink, Check, Muted, Row, Stack, Text, TextArea } from "@eightblocks/ui";
+import * as w from "@eightblocks/words";
 import { useRef, useState } from "react";
 import { askApi } from "../browser/api";
 import { useCall, Wrong } from "../browser/use-call";

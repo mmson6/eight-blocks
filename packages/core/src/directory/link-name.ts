@@ -1,5 +1,5 @@
 /**
- * The first word of every address that is ours: hereabouts.coffee/help, /orders, /chicago/... A shop never
+ * The first word of every address that is ours: eightblocks.market/help, /orders, /chicago/... A shop never
  * gets one of them as its short address. A short address is printed and can never be taken back, so the
  * list also holds words that we may want one day. The database has the same list
  * (`roastery_link_name_is_free`), and a test compares the two.
@@ -35,7 +35,7 @@ export const OUR_PATHS = [
   "guides",
   "hello",
   "help",
-  "hereabouts",
+  "eightblocks",
   "hi",
   "home",
   "image",
@@ -115,7 +115,7 @@ const wordsOf = (text: string): string[] =>
     .filter(Boolean);
 
 /**
- * hereabouts.coffee/bluedoor: the address on counter cards, bags and Instagram (Web 8.9). Whoever comes
+ * eightblocks.market/bluedoor: the address on counter cards, bags and Instagram (Web 8.9). Whoever comes
  * through it is the shop's own customer. This is our suggestion. The owner says yes or types another
  * one, once, and it stays the same when the shop changes its name, because it is printed. It is never the name of a town alone: the address
  * of that town may be ours one day.

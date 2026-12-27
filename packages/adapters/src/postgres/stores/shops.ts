@@ -1,4 +1,4 @@
-import { NotFound, promisedOn, type Shops, type TestOrders, type Who } from "@hereabouts/core";
+import { NotFound, promisedOn, type Shops, type TestOrders, type Who } from "@eightblocks/core";
 import { sql } from "kysely";
 import type { Scoped } from "../actor";
 import { asSystem } from "../roles";
@@ -149,7 +149,7 @@ export function testOrderStore(trx: Scoped, who: Who, secrets: { code(length: nu
           .returning(["id", "number"])
           .executeTakeFirstOrThrow();
         const get = shop.pickup || !shop.ships ? ("pickup" as const) : ("shipping" as const);
-        const number = `HB-${c.number}`;
+        const number = `EB-${c.number}`;
         const order = await trx
           .insertInto("orders")
           .values({

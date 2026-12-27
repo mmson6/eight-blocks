@@ -1,9 +1,9 @@
 -- 0010_buying.sql
 -- What the first real purchase needed (docs/FLOWS.md, part 2).
 
--- HB-1042. A payment with several orders gives them letters: HB-1042-A, HB-1042-B.
+-- EB-1042. A payment with several orders gives them letters: EB-1042-A, EB-1042-B.
 create sequence checkout_number start 1001;
-grant usage on sequence checkout_number to hb_system;
+grant usage on sequence checkout_number to eb_system;
 
 alter table checkout
   add column number    bigint not null default nextval('checkout_number') unique,

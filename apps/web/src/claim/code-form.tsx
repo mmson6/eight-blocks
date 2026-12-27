@@ -1,8 +1,8 @@
 "use client";
 
-import { type ApiError, typeClaimCode } from "@hereabouts/contracts";
-import { Button, Facts, Field, Muted, P, Stack, Text, TextLink, ToolTitle } from "@hereabouts/ui";
-import * as w from "@hereabouts/words";
+import { type ApiError, typeClaimCode } from "@eightblocks/contracts";
+import { Button, Facts, Field, Muted, P, Stack, Text, TextLink, ToolTitle } from "@eightblocks/ui";
+import * as w from "@eightblocks/words";
 import { type FormEvent, useState } from "react";
 import { askApi } from "../browser/api";
 import { paths } from "../paths";

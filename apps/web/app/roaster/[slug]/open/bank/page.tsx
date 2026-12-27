@@ -1,6 +1,6 @@
-import { getBank } from "@hereabouts/contracts";
-import { Amount, Muted, Panel, Stack, Text } from "@hereabouts/ui";
-import * as w from "@hereabouts/words";
+import { getBank } from "@eightblocks/contracts";
+import { Amount, Muted, Panel, Stack, Text } from "@eightblocks/ui";
+import * as w from "@eightblocks/words";
 import type { Metadata } from "next";
 import { gettingReady, SetupPage } from "../../../../../src/frames/setup";
 import { paths } from "../../../../../src/paths";

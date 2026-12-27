@@ -1,7 +1,7 @@
 "use client";
 
-import { deleteWeekNote, type NoteAbout, saveWeekNote } from "@hereabouts/contracts";
-import { Button, ButtonLink, Check, Field, Grid, P, Row, Select, Stack, TextArea } from "@hereabouts/ui";
+import { deleteWeekNote, type NoteAbout, saveWeekNote } from "@eightblocks/contracts";
+import { Button, ButtonLink, Check, Field, Grid, P, Row, Select, Stack, TextArea } from "@eightblocks/ui";
 import { useRouter } from "next/navigation";
 import { useState } from "react";
 import { askApi } from "../browser/api";

@@ -1,5 +1,5 @@
-import type { StoreKeys } from "@hereabouts/core";
-import { FakeClock } from "@hereabouts/core/testing";
+import type { StoreKeys } from "@eightblocks/core";
+import { FakeClock } from "@eightblocks/core/testing";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { makeShopify, pulledFrom, type ShopifyOrder } from "./shopify";
 

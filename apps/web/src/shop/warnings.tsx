@@ -1,6 +1,6 @@
-import type { RoasterPage } from "@hereabouts/contracts";
-import { Inline, Note, Stack } from "@hereabouts/ui";
-import * as w from "@hereabouts/words";
+import type { RoasterPage } from "@eightblocks/contracts";
+import { Inline, Note, Stack } from "@eightblocks/ui";
+import * as w from "@eightblocks/words";
 import { paths } from "../paths";
 
 /**

@@ -1,5 +1,5 @@
 {
-  "name": "@hereabouts/worker",
+  "name": "@eightblocks/worker",
   "version": "0.0.0",
   "private": true,
   "type": "module",
@@ -10,7 +10,7 @@
     "test": "vitest run"
   },
   "dependencies": {
-    "@hereabouts/backend": "workspace:*",
+    "@eightblocks/backend": "workspace:*",
     "tsx": "catalog:"
   },
   "devDependencies": {

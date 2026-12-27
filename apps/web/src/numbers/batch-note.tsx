@@ -1,7 +1,7 @@
 "use client";
 
-import { noteBatch } from "@hereabouts/contracts";
-import { Button, Row, Sheet, Stack, TextArea } from "@hereabouts/ui";
+import { noteBatch } from "@eightblocks/contracts";
+import { Button, Row, Sheet, Stack, TextArea } from "@eightblocks/ui";
 import { useRouter } from "next/navigation";
 import { useState } from "react";
 import { askApi } from "../browser/api";

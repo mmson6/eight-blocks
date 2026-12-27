@@ -18,5 +18,5 @@ create table mistake (
 );
 create index mistake_last_idx on mistake (last_at);
 alter table mistake enable row level security;
-grant select, insert, update, delete on mistake to hb_system;
-create policy system_all on mistake for all to hb_system using (true) with check (true);
+grant select, insert, update, delete on mistake to eb_system;
+create policy system_all on mistake for all to eb_system using (true) with check (true);

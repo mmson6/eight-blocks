@@ -1,7 +1,7 @@
 "use client";
 
-import { followByEmail, openShopLink } from "@hereabouts/contracts";
-import { Button, Field, Stack, Text } from "@hereabouts/ui";
+import { followByEmail, openShopLink } from "@eightblocks/contracts";
+import { Button, Field, Stack, Text } from "@eightblocks/ui";
 import { type FormEvent, useEffect, useRef, useState } from "react";
 import { askApi, wentWrong } from "../browser/api";
 import { untilHeard } from "../browser/until-heard";

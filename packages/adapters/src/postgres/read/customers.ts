@@ -6,7 +6,7 @@ import {
   type PlainDate,
   REGULAR_FROM,
   type Standing,
-} from "@hereabouts/core";
+} from "@eightblocks/core";
 import { type RawBuilder, sql } from "kysely";
 import { type Scoped, withLook } from "../actor";
 import { loadShops } from "../menu";
@@ -21,7 +21,7 @@ export type CustomersToShow = "all" | "regulars" | "away" | "yours" | "ours";
 
 export interface CustomerLine {
   readonly name: string;
-  readonly cameFrom: "qr" | "link" | "list" | "hereabouts";
+  readonly cameFrom: "qr" | "link" | "list" | "eightblocks";
   readonly orders: number;
   readonly lastOn: PlainDate;
   readonly usually: string | null;
@@ -104,7 +104,7 @@ export function makeCustomerPages({ database, clock }: Pick<WorkPageDeps, "datab
     return rows.map(({ source, ...r }) => ({
       ...r,
       cameFrom:
-        source === "platform" ? "hereabouts" : (source.replace("roastery_", "") as "qr" | "link" | "list"),
+        source === "platform" ? "eightblocks" : (source.replace("roastery_", "") as "qr" | "link" | "list"),
     }));
   }
 

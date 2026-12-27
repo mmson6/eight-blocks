@@ -1,6 +1,6 @@
-import { type AnswerOf, listFollowing } from "@hereabouts/contracts";
-import { ButtonLink, Line, Lines, P, TextLink } from "@hereabouts/ui";
-import * as w from "@hereabouts/words";
+import { type AnswerOf, listFollowing } from "@eightblocks/contracts";
+import { ButtonLink, Line, Lines, P, TextLink } from "@eightblocks/ui";
+import * as w from "@eightblocks/words";
 import type { Metadata } from "next";
 import { AccountPage } from "../../../src/frames/account";
 import { paths } from "../../../src/paths";

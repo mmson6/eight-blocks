@@ -7,7 +7,7 @@ import {
   pathOf,
   readLabel,
   sendShopPicture,
-} from "@hereabouts/contracts";
+} from "@eightblocks/contracts";
 import {
   Button,
   Field,
@@ -21,8 +21,8 @@ import {
   Split,
   Stack,
   Text,
-} from "@hereabouts/ui";
-import * as w from "@hereabouts/words";
+} from "@eightblocks/ui";
+import * as w from "@eightblocks/words";
 import { useRouter } from "next/navigation";
 import { useState } from "react";
 import { ApiError, askApi } from "../browser/api";

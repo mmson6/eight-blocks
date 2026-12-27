@@ -1,4 +1,4 @@
-import { type Boxes, type BoxRecord, cents, NotFound, sizeFor } from "@hereabouts/core";
+import { type Boxes, type BoxRecord, cents, NotFound, sizeFor } from "@eightblocks/core";
 import { type Selectable, sql } from "kysely";
 import type { Scoped } from "../actor";
 import { asSystem } from "../roles";

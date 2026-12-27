@@ -1,5 +1,5 @@
-import type { CoffeeCard } from "@hereabouts/contracts";
-import * as w from "@hereabouts/words";
+import type { CoffeeCard } from "@eightblocks/contracts";
+import * as w from "@eightblocks/words";
 import Link from "next/link";
 import type { CSSProperties } from "react";
 import { paths } from "../paths";

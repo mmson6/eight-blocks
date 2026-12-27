@@ -1,4 +1,4 @@
-import { type Database, type SignInEvents, withLook } from "@hereabouts/adapters";
+import { type Database, type SignInEvents, withLook } from "@eightblocks/adapters";
 import type {
   Clock,
   EmailSender,
@@ -7,8 +7,8 @@ import type {
   makePreparedShops,
   Tx,
   UnitOfWork,
-} from "@hereabouts/core";
-import { newEmailCode, render, signInCode } from "@hereabouts/emails";
+} from "@eightblocks/core";
+import { newEmailCode, render, signInCode } from "@eightblocks/emails";
 import type { Config } from "./config";
 import { type Limits, SIGN_IN_CODES } from "./limits";
 

@@ -1,6 +1,6 @@
-import { type AheadPage, getAhead } from "@hereabouts/contracts";
-import { ButtonLink, OnComputer, OnPhone, Stack, Title } from "@hereabouts/ui";
-import * as w from "@hereabouts/words";
+import { type AheadPage, getAhead } from "@eightblocks/contracts";
+import { ButtonLink, OnComputer, OnPhone, Stack, Title } from "@eightblocks/ui";
+import * as w from "@eightblocks/words";
 import type { Metadata } from "next";
 import { ShopPage } from "../../../../src/frames/shop";
 import { CalendarButton } from "../../../../src/numbers/calendar";

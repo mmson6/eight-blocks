@@ -15,7 +15,7 @@ import {
   type ReportStatus,
   type Secrets,
   whatIsTold,
-} from "@hereabouts/core";
+} from "@eightblocks/core";
 import { sql } from "kysely";
 import { type Scoped, withLook } from "../actor";
 import type { Database } from "../database";
@@ -179,7 +179,7 @@ export function makeWorkProblemPages({ database, clock }: ProblemPageDeps) {
           const costs = await costsOf(trx, rows);
           const problems = rows.map((r) => ({
             id: r.id,
-            place: "hereabouts" as const,
+            place: "eightblocks" as const,
             on: localTime(r.created_at, shop.timeZone).day,
             kind: r.reason as string,
             name: r.pickup_name ?? (r.ship_to as { recipient?: string } | null)?.recipient ?? null,

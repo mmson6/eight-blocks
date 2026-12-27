@@ -1,5 +1,5 @@
-import { Money, type MoneyRow } from "@hereabouts/ui";
-import * as w from "@hereabouts/words";
+import { Money, type MoneyRow } from "@eightblocks/ui";
+import * as w from "@eightblocks/words";
 
 interface Part {
   readonly shop: { readonly id: string; readonly name: string };

@@ -1,7 +1,7 @@
 "use client";
 
-import { ApiError } from "@hereabouts/contracts";
-import { Text } from "@hereabouts/ui";
+import { ApiError } from "@eightblocks/contracts";
+import { Text } from "@eightblocks/ui";
 import { type ReactNode, useRef, useState } from "react";
 import { wentWrong } from "./api";
 

@@ -1,4 +1,4 @@
-import type { Work } from "@hereabouts/contracts";
+import type { Work } from "@eightblocks/contracts";
 
 // The menu of a shop, by what this person may do there (docs/OWNERS.md, part 6). A page checks it once more.
 
@@ -135,7 +135,7 @@ const TABS: Partial<Record<ShopEntry, readonly Tab[]>> = {
     ["Sales", "review/sales"],
     ["Left per bag", "review/bags"],
     ["Customers", "review/customers"],
-    ["Hereabouts", "review/hereabouts"],
+    ["Eight Blocks", "review/eightblocks"],
     ["Goal", "review/goal"],
   ],
   "Plan ahead": [

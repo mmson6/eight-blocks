@@ -1,13 +1,13 @@
-import type { Letter, Letters } from "@hereabouts/contracts";
-import { ButtonLink, Muted, Row, Stack } from "@hereabouts/ui";
-import * as w from "@hereabouts/words";
+import type { Letter, Letters } from "@eightblocks/contracts";
+import { ButtonLink, Muted, Row, Stack } from "@eightblocks/ui";
+import * as w from "@eightblocks/words";
 import Link from "next/link";
 import { paths } from "../paths";
 
 export const letterPath = (l: Pick<Letter, "kind" | "id">): string =>
   paths.admin(`messages/${l.kind}/${l.id}`);
 
-/** "HB-1042, waiting 35 min", "About their page, waiting 2 hours" */
+/** "EB-1042, waiting 35 min", "About their page, waiting 2 hours" */
 function underLetter(l: Letter, now: Date): string {
   const about = { talk: l.number, listing: "about their page", concern: "a concern about the shop" }[l.kind];
   const waits = l.answerBy

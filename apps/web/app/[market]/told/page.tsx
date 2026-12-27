@@ -1,5 +1,5 @@
-import { getRoaster, home } from "@hereabouts/contracts";
-import { P, Section, Stack, ToolTitle } from "@hereabouts/ui";
+import { getRoaster, home } from "@eightblocks/contracts";
+import { P, Section, Stack, ToolTitle } from "@eightblocks/ui";
 import type { Metadata } from "next";
 import { notFound } from "next/navigation";
 import { SitePage } from "../../../src/frames/site";
@@ -40,7 +40,7 @@ export default async function ToldPage({
           <ToolTitle>We will tell you.</ToolTitle>
           <P size={[17, 19]} style={{ maxWidth: 560 }}>
             {shop
-              ? `You get one email on the day ${shop.name} opens on Hereabouts. The one we just sent only confirms it, with a button to stop.`
+              ? `You get one email on the day ${shop.name} opens on Eight Blocks. The one we just sent only confirms it, with a button to stop.`
               : "One email, on the day it happens. Then we forget you asked."}
           </P>
         </Stack>

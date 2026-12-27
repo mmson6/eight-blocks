@@ -1,7 +1,7 @@
 "use client";
 
-import { ApiError, deleteAddress, type SavedAddress, saveAddress } from "@hereabouts/contracts";
-import { Button, ButtonLink, Check, Field, Row, Stack } from "@hereabouts/ui";
+import { ApiError, deleteAddress, type SavedAddress, saveAddress } from "@eightblocks/contracts";
+import { Button, ButtonLink, Check, Field, Row, Stack } from "@eightblocks/ui";
 import { useRouter } from "next/navigation";
 import { useRef, useState } from "react";
 import { askApi } from "../browser/api";

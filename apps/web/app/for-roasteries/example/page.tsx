@@ -1,5 +1,5 @@
-import { WeekPage } from "@hereabouts/contracts";
-import { ButtonLink, Muted, PageTitle, Panel, Row, Stack } from "@hereabouts/ui";
+import { WeekPage } from "@eightblocks/contracts";
+import { ButtonLink, Muted, PageTitle, Panel, Row, Stack } from "@eightblocks/ui";
 import type { Metadata } from "next";
 import { SitePage } from "../../../src/frames/site";
 import example from "../../../src/numbers/example-week.json";

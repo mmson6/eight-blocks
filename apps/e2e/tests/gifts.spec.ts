@@ -239,7 +239,7 @@ test("the email to the friend comes back: another one, or the address by hand", 
   await expect(title(page)).toHaveText("It is all settled");
   await expect(page.locator("main")).not.toContainText("Oak");
   await expect(page.getByRole("button", { name: "Change it" })).toHaveCount(0);
-  expect(number).toMatch(/^HB-/);
+  expect(number).toMatch(/^EB-/);
 });
 
 test("the shop: a place kept for a gift, the card for its box, and nothing with a price", async ({

@@ -1,5 +1,5 @@
-import { getShopMenu } from "@hereabouts/contracts";
-import { Line, Lines, Muted, Stack } from "@hereabouts/ui";
+import { getShopMenu } from "@eightblocks/contracts";
+import { Line, Lines, Muted, Stack } from "@eightblocks/ui";
 import type { Metadata } from "next";
 import { SignOut } from "../../../../src/account/sign-out";
 import { underLine } from "../../../../src/frames/menu-words";

@@ -93,7 +93,7 @@ describe("the title is the answer", () => {
     expect(putAsideTitle(usd(0))).toBe("Nothing to put aside this week");
   });
   it("who comes back: the group that does it most, as people say a share", () => {
-    const curve = (by: "card" | "website" | "hereabouts", ...points: (number | null)[]) => ({ by, points });
+    const curve = (by: "card" | "website" | "eightblocks", ...points: (number | null)[]) => ({ by, points });
     expect(peopleTitle([])).toBe("Who comes back");
     expect(peopleTitle([curve("card", null)])).toBe("Who comes back");
     // The last month that is known counts, not the first.
@@ -101,7 +101,9 @@ describe("the title is the answer", () => {
       "Three of five who scan your card come back",
     );
     expect(peopleTitle([curve("website", 100, 34)])).toBe("One of three who find your website come back");
-    expect(peopleTitle([curve("hereabouts", 48)])).toBe("Half of those who come from Hereabouts come back");
+    expect(peopleTitle([curve("eightblocks", 48)])).toBe(
+      "Half of those who come from Eight Blocks come back",
+    );
     expect(peopleTitle([curve("card", 100)])).toBe("All of those who scan your card come back");
     expect(peopleTitle([curve("card", 6)])).toBe("One of twenty who scan your card come back");
     expect(peopleTitle([curve("card", 1)])).toBe("Hardly any of those who scan your card come back");

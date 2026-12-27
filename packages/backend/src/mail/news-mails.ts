@@ -1,4 +1,4 @@
-import { makeTx, type OrderForMail, ordersForMail, shopPeople, whoHears } from "@hereabouts/adapters";
+import { makeTx, type OrderForMail, ordersForMail, shopPeople, whoHears } from "@eightblocks/adapters";
 import {
   addDays,
   atLocal,
@@ -10,8 +10,8 @@ import {
   rateIn,
   SYSTEM,
   versionOn,
-} from "@hereabouts/core";
-import * as mails from "@hereabouts/emails";
+} from "@eightblocks/core";
+import * as mails from "@eightblocks/emails";
 import { sql } from "kysely";
 import type { MailContext, Outgoing, WriteMail } from "./mail-room";
 

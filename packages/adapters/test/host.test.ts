@@ -1,6 +1,6 @@
 import { readFileSync } from "node:fs";
 import path from "node:path";
-import { MIGRATIONS_DIR } from "@hereabouts/testing";
+import { MIGRATIONS_DIR } from "@eightblocks/testing";
 import { sql } from "kysely";
 import pg from "pg";
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
@@ -12,7 +12,7 @@ import { createDatabase, type Database, firstOfUs, lostPasskey, migrate, tenSums
 
 const cluster = process.env.EMPTY_CLUSTER_URL;
 const GUIDE = readFileSync(path.resolve(import.meta.dirname, "../../../docs/DEPLOY.md"), "utf8");
-const ROLES = ["hb_app", "hb_system", "hb_numbers", "hb_auth"];
+const ROLES = ["eb_app", "eb_system", "eb_numbers", "eb_auth"];
 
 describe.skipIf(!cluster)("at a host", () => {
   const urlOf = (user: string, database = "host_test") => {
@@ -32,7 +32,7 @@ describe.skipIf(!cluster)("at a host", () => {
   const clean = () =>
     asSuperuser(
       "drop database if exists host_test with (force)",
-      ...[...ROLES, "hb_api", "host_owner"].map((r) => `drop role if exists ${r}`),
+      ...[...ROLES, "eb_api", "host_owner"].map((r) => `drop role if exists ${r}`),
     );
   const open: Database[] = [];
   const as = (user: string): Database => {
@@ -57,20 +57,20 @@ describe.skipIf(!cluster)("at a host", () => {
   it("the migrations, the login of the API, the first of us, and ten sums", async () => {
     await migrate({ connectionString: urlOf("host_owner"), dir: MIGRATIONS_DIR });
 
-    const lines = /```sql\n([\s\S]*?create role hb_api[\s\S]*?)```/.exec(GUIDE)?.[1];
+    const lines = /```sql\n([\s\S]*?create role eb_api[\s\S]*?)```/.exec(GUIDE)?.[1];
     expect(lines).toBeDefined();
     const owner = as("host_owner");
-    await sql.raw((lines ?? "").replace("'…'", "'hb_api'")).execute(owner);
+    await sql.raw((lines ?? "").replace("'…'", "'eb_api'")).execute(owner);
 
     const at = new Date("2027-07-18T14:00:00Z");
-    const mike = { email: "mike@hereabouts.example", name: "Mike Son" };
+    const mike = { email: "mike@eightblocks.example", name: "Mike Son" };
     expect(await firstOfUs(owner, mike, at)).toBe("added");
     const sums = await tenSums(owner);
     expect(sums).toHaveLength(10);
     expect(sums).toContainEqual({ what: "All lines of our books together, has to be 0", value: "0" });
 
     // The login of the API works for whoever it names, and by itself for nobody.
-    const api = as("hb_api");
+    const api = as("eb_api");
     const staff = await withLook(api, { kind: "system" }, (trx) =>
       trx.selectFrom("our_staff").select("email").execute(),
     );

@@ -102,26 +102,26 @@ describe("the scorecard", () => {
 
   it("counts an order that is not there on its day as late, and one that the shop cancelled only as cancelled", () => {
     const day = plainDate("2027-04-07");
-    const order = { number: "HB-1", promisedOn: day, doneOn: null, cancelledByShop: false };
+    const order = { number: "EB-1", promisedOn: day, doneOn: null, cancelledByShop: false };
     const record = (o: ScoredOrder): ShopRecord => ({ orders: [o], mistakes: [], questions: [] });
-    expect(scoreOf(record(order), NOW, NONE).late).toEqual(["HB-1"]);
+    expect(scoreOf(record(order), NOW, NONE).late).toEqual(["EB-1"]);
     const cancelled = scoreOf(record({ ...order, cancelledByShop: true }), NOW, NONE);
     expect(cancelled.late).toEqual([]);
-    expect(cancelled.cancelled).toEqual(["HB-1"]);
+    expect(cancelled.cancelled).toEqual(["EB-1"]);
     expect(cancelled.goals.on_time.bps).toBeNull();
   });
 
   it("does not count “it was not ready” twice, and leaves out a storm", () => {
     const day = plainDate("2027-04-07");
     const record: ShopRecord = {
-      orders: [{ number: "HB-1", promisedOn: day, doneOn: addDays(day, 1), cancelledByShop: false }],
+      orders: [{ number: "EB-1", promisedOn: day, doneOn: addDays(day, 1), cancelledByShop: false }],
       mistakes: [
-        { number: "HB-1", kind: "not_ready", on: day },
-        { number: "HB-2", kind: "not_ready", on: day },
+        { number: "EB-1", kind: "not_ready", on: day },
+        { number: "EB-2", kind: "not_ready", on: day },
       ],
-      questions: [{ number: "HB-1", on: day, minutes: null, inTime: false }],
+      questions: [{ number: "EB-1", on: day, minutes: null, inTime: false }],
     };
-    expect(scoreOf(record, NOW, NONE).mistakes.map((m) => m.number)).toEqual(["HB-2"]);
+    expect(scoreOf(record, NOW, NONE).mistakes.map((m) => m.number)).toEqual(["EB-2"]);
     const storm = scoreOf(record, NOW, new Set([day]));
     expect(storm).toMatchObject({ orders: 0, late: [], mistakes: [], answerMinutes: null });
   });

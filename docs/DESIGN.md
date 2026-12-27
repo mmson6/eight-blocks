@@ -1,13 +1,13 @@
-# Hereabouts: design reference
+# Eight Blocks: design reference
 
 Status: logo 2026-11-12. Website style chosen 2026-12-23: a mix of “quiet” and “magazine”. Drawn in code and looked at in a browser at 390 px and 1440 px, not on real devices yet.
 
 | Design file | What is in it |
 | --- | --- |
 | Website | Customers, our own admin pages, help and policies, emails to customers |
-| Hereabouts for roasteries | Everything an owner uses: claiming, orders, coffees, problems, review, planning, costs, tax |
+| Eight Blocks for roasteries | Everything an owner uses: claiming, orders, coffees, problems, review, planning, costs, tax |
 | App | iPhone and Android, with their own look |
-| Hereabouts numbers | The numbers pages as a working page. Charts answer the pointer |
+| Eight Blocks numbers | The numbers pages as a working page. Charts answer the pointer |
 
 ## Direction
 
@@ -62,7 +62,7 @@ Sentence case everywhere. No capitals for effect. No serif.
 ## Charts
 
 - One chart answers one question, and its title is the answer.
-- A place keeps its color everywhere: Hereabouts `#2F6FB5`, website `#C96A3A`, counter `#2E9E8A`, wholesale `#B98A12`. They mean the four places and nothing else.
+- A place keeps its color everywhere: Eight Blocks `#2F6FB5`, website `#C96A3A`, counter `#2E9E8A`, wholesale `#B98A12`. They mean the four places and nothing else.
 - Blue is what stays with the owner, warm gray what goes out. Words are dark, never in a chart's color. A number that stands on a color is white or nearly black (`#14171A`), whichever reaches 4.5:1 (`onColor` in the design files).
 - One scale in a chart, never two. Bars start at zero. Columns are at most 24 px wide, lines 2 px.
 - Every chart has a table behind it, a tip on each mark, and works at 390 px.
@@ -116,7 +116,7 @@ The same on every page. Drawn on page 0.6 of the website design, and for the app
 | Something is missing | The button is never gray without a reason. Pressing it says everything that is missing at once |
 | A field is not right | Checked when somebody leaves it, not while they type. A line in `color.error`, and one sentence below that says how to put it right. What they typed stays. On “Save” the first wrong field gets the focus |
 | Nothing here yet | What will stand here, and the one button that fills it. No drawing, no apology (2.2, 3.8, 1.18, 18.10) |
-| It did not save | What was typed stays. “Not saved. We could not reach Hereabouts”, with “Try again” beside it |
+| It did not save | What was typed stays. “Not saved. We could not reach Eight Blocks”, with “Try again” beside it |
 | It is saved | The new value, and “Saved” for five seconds with `role="status"`. Nothing covers the page |
 | Undo, or ask first | What hurts nobody happens at once, with “Undo” for ten seconds. What writes to people, moves money or deletes for good asks first and says what will happen. “Hand over” and “All roasted” have their own ten minutes (FLOWS.md) |
 | No signal | The last page stays and says from when it is. At a counter the taps wait and carry their own time (7.18). Paying says that it needs a signal |
@@ -130,18 +130,19 @@ A coffee cup seen from above that also reads as a "you are here" marker: a ring,
 
 | File | Use |
 | --- | --- |
-| `hereabouts-logo-horizontal.svg` | Default lockup: blue mark, ink wordmark |
-| `hereabouts-logo-horizontal-blue.svg` | One-color lockup |
-| `hereabouts-logo-horizontal-white.svg` | On blue or dark photos |
-| `hereabouts-mark-blue.svg`, `-ink.svg`, `-white.svg` | Mark alone |
-| `hereabouts-mark-small.svg` | 24px and below (thicker strokes); browser tab icon |
-| `hereabouts-app-icon.svg` | App icon, social avatars |
-| `hereabouts-wordmark.svg` | Name alone |
+| `eightblocks-logo-horizontal.svg` | Default lockup: blue mark, ink wordmark |
+| `eightblocks-logo-horizontal-blue.svg` | One-color lockup |
+| `eightblocks-logo-horizontal-white.svg` | On blue or dark photos |
+| `eightblocks-mark-blue.svg`, `-ink.svg`, `-white.svg` | Mark alone |
+| `eightblocks-mark-small.svg` | 24px and below (thicker strokes); browser tab icon |
+| `eightblocks-app-icon.svg` | App icon, social avatars |
+| `eightblocks-wordmark.svg` | Name alone |
 
 On the website the logo stands in one place, `apps/web/src/frames/logo.tsx`. What cannot show an SVG gets a picture of it, made while the website is built (`apps/web/src/server/our-mark.tsx`): the head of every email, the first screen of a phone, an older browser.
 
 Mark geometry, in a 96-unit box shifted 3 units left: ring center (42, 48), radius 30, stroke 8; center disc radius 16; handle path `M72 38h8a10 10 0 0 1 0 20h-8`, stroke 8, round caps. The small version uses stroke 11 and disc radius 14.
 
+- The mark was drawn for an earlier name and stays until Mike has chosen a logo for this one (`NEEDS_MIKE.md`, part 2).
 - The wordmark is outlined from Bricolage Grotesque Bold, lowercase, tracking −0.02em. It is artwork. Do not retype it in any font.
 - Keep clear space around the logo equal to the radius of the center disc.
 - Do not recolor the mark outside blue, ink, and white. Do not add effects.

@@ -1,7 +1,7 @@
 "use client";
 
-import { type AnswerOf, getBank, openBankForm } from "@hereabouts/contracts";
-import { Button, ButtonLink, Muted, Note, Stack, Text } from "@hereabouts/ui";
+import { type AnswerOf, getBank, openBankForm } from "@eightblocks/contracts";
+import { Button, ButtonLink, Muted, Note, Stack, Text } from "@eightblocks/ui";
 import { useRouter } from "next/navigation";
 import { useEffect, useRef, useState } from "react";
 import { askApi, wentWrong } from "../browser/api";

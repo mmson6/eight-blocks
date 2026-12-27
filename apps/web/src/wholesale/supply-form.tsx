@@ -1,8 +1,8 @@
 "use client";
 
-import { type BusinessAccounts, saveWholesaleOffer } from "@hereabouts/contracts";
-import { Button, ButtonLink, Check, Field, Note, Row, SmallTitle, Stack, TextArea } from "@hereabouts/ui";
-import * as w from "@hereabouts/words";
+import { type BusinessAccounts, saveWholesaleOffer } from "@eightblocks/contracts";
+import { Button, ButtonLink, Check, Field, Note, Row, SmallTitle, Stack, TextArea } from "@eightblocks/ui";
+import * as w from "@eightblocks/words";
 import { useRouter } from "next/navigation";
 import { type FormEvent, useState } from "react";
 import { askApi } from "../browser/api";

@@ -234,8 +234,8 @@ describe("tips", () => {
           sold: weeks.flatMap((m) => [
             sold(addDays(m, 1), 2, { place: "website" }),
             sold(addDays(m, 2), big, { place: "website", grams: 907, cents: cents(big * 4200) }),
-            sold(addDays(m, 3), small, { place: "hereabouts" }),
-            sold(addDays(m, 4), bigHere, { place: "hereabouts", grams: 907, cents: cents(bigHere * 4200) }),
+            sold(addDays(m, 3), small, { place: "eightblocks" }),
+            sold(addDays(m, 4), bigHere, { place: "eightblocks", grams: 907, cents: cents(bigHere * 4200) }),
           ]),
           covered,
         }),
@@ -244,7 +244,7 @@ describe("tips", () => {
     const book = shop(1, 0);
     const [step] = found({ page: ["house"] }, book);
     const small = book.bagAt("house", { place: "counter" })?.left ?? 0;
-    const large = book.bagAt("house", { place: "hereabouts", grams: 907 })?.left ?? 0;
+    const large = book.bagAt("house", { place: "eightblocks", grams: 907 })?.left ?? 0;
     expect(step).toMatchObject({ kind: "two_pound", about: "house", detail: { hasSize: true } });
     expect(step?.worthCents).toBe(Math.round(((2 * 4.35) / 3) * (large - small)));
     // They buy it here already, or hardly anybody does there.

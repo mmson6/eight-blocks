@@ -1,6 +1,6 @@
-import { listCoffees } from "@hereabouts/contracts";
-import { ButtonLink, P, Stack, Text, TextLink, ToolTitle } from "@hereabouts/ui";
-import * as w from "@hereabouts/words";
+import { listCoffees } from "@eightblocks/contracts";
+import { ButtonLink, P, Stack, Text, TextLink, ToolTitle } from "@eightblocks/ui";
+import * as w from "@eightblocks/words";
 import type { Metadata } from "next";
 import { SitePage } from "../../../src/frames/site";
 import { paths } from "../../../src/paths";

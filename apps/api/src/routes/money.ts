@@ -1,5 +1,5 @@
-import type { PayoutOnPage } from "@hereabouts/adapters";
-import type { App } from "@hereabouts/backend";
+import type { PayoutOnPage } from "@eightblocks/adapters";
+import type { App } from "@eightblocks/backend";
 import {
   done,
   getPayouts,
@@ -7,9 +7,9 @@ import {
   getStatement,
   type PayoutLine,
   sendPayoutAgain,
-} from "@hereabouts/contracts";
-import { plainDate } from "@hereabouts/core";
-import * as w from "@hereabouts/words";
+} from "@eightblocks/contracts";
+import { plainDate } from "@eightblocks/core";
+import * as w from "@eightblocks/words";
 import type { Open } from "../open";
 import { iso } from "../views";
 import { atWork } from "./work";

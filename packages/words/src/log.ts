@@ -67,7 +67,7 @@ export const SWITCHES = {
   first_order_discount: "First-order discount",
 } as const;
 
-/** What a line of the log is about: "Tall Grass Roasters", "HB-1042", "Sales tax, Evanston". */
+/** What a line of the log is about: "Tall Grass Roasters", "EB-1042", "Sales tax, Evanston". */
 export function logAbout(o: {
   readonly kind: string;
   readonly id: string;
@@ -300,7 +300,7 @@ export function didWhat({ what, before, after }: LogLineLike): string {
         (a.city ?? a.region ?? a.postalCode) !== undefined && "another middle",
         Array.isArray(a.shipsTo) && `ships to ${list(a.shipsTo.map((r) => stateName(text(r))))}`,
         a.taxFiledBy !== undefined &&
-          (a.taxFiledBy === "hereabouts" ? "we file the sales tax" : "the shops file the sales tax"),
+          (a.taxFiledBy === "eightblocks" ? "we file the sales tax" : "the shops file the sales tax"),
       );
     }
     case "city_opened":

@@ -1,16 +1,16 @@
 import { createHash } from "node:crypto";
 import { readdirSync, readFileSync } from "node:fs";
 import path from "node:path";
-import { buildServer } from "@hereabouts/api/server";
-import { makeWorker, wire } from "@hereabouts/backend";
-import { DESIGN_DAY, fakeOutside, SAMPLE_CITY, World } from "@hereabouts/backend/testing";
+import { buildServer } from "@eightblocks/api/server";
+import { makeWorker, wire } from "@eightblocks/backend";
+import { DESIGN_DAY, fakeOutside, SAMPLE_CITY, World } from "@eightblocks/backend/testing";
 import {
   createFilledDatabase,
   createMigratedDatabase,
   ensureApiLogin,
   FakeClock,
   MIGRATIONS_DIR,
-} from "@hereabouts/testing";
+} from "@eightblocks/testing";
 import { testUtils } from "better-auth/plugins";
 import { GivenSources } from "./given-sources";
 

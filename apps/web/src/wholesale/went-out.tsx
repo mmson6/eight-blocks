@@ -1,7 +1,7 @@
 "use client";
 
-import { wholesaleNotOut, wholesaleWentOut } from "@hereabouts/contracts";
-import { Button, Field, Row, Sheet, Stack } from "@hereabouts/ui";
+import { wholesaleNotOut, wholesaleWentOut } from "@eightblocks/contracts";
+import { Button, Field, Row, Sheet, Stack } from "@eightblocks/ui";
 import { useRouter } from "next/navigation";
 import { type FormEvent, useState } from "react";
 import { askApi } from "../browser/api";

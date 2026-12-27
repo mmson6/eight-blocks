@@ -1,4 +1,4 @@
-import { getRoasting, listShopCoffees } from "@hereabouts/contracts";
+import { getRoasting, listShopCoffees } from "@eightblocks/contracts";
 import type { Metadata } from "next";
 import { ShopPage } from "../../../../../src/frames/shop";
 import { EventForm } from "../../../../../src/numbers/event-form";

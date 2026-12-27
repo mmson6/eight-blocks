@@ -1,6 +1,6 @@
-import { getOurMoney } from "@hereabouts/contracts";
-import { ButtonLink, Muted, Note, Row, Stack, Text, TextLink, Tiles, Title } from "@hereabouts/ui";
-import * as w from "@hereabouts/words";
+import { getOurMoney } from "@eightblocks/contracts";
+import { ButtonLink, Muted, Note, Row, Stack, Text, TextLink, Tiles, Title } from "@eightblocks/ui";
+import * as w from "@eightblocks/words";
 import type { Metadata } from "next";
 import { OursPage } from "../../../src/frames/ours";
 import { BooksDiffer } from "../../../src/ours/money/differ";

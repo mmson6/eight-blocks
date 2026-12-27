@@ -4,7 +4,7 @@ import { useCallback, useSyncExternalStore } from "react";
 import { YEAR } from "../place/cookie";
 import { BAG_COOKIE, type BagInBrowser, readBag, writeBag } from "./cookie";
 
-const HAPPENED = "hereabouts:bag";
+const HAPPENED = "eightblocks:bag";
 
 const rawNow = (): string => {
   const found = document.cookie.split("; ").find((c) => c.startsWith(`${BAG_COOKIE}=`));

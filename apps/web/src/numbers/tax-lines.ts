@@ -1,5 +1,5 @@
-import type { SalesTaxPage } from "@hereabouts/contracts";
-import * as w from "@hereabouts/words";
+import type { SalesTaxPage } from "@eightblocks/contracts";
+import * as w from "@eightblocks/words";
 
 export type TaxSheet = Extract<SalesTaxPage, { ready: true }>;
 

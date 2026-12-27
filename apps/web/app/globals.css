@@ -1,6 +1,6 @@
-@import "@hereabouts/ui/tokens.css";
-@import "@hereabouts/ui/kit.css";
-@import "@hereabouts/ui/charts.css";
+@import "@eightblocks/ui/tokens.css";
+@import "@eightblocks/ui/kit.css";
+@import "@eightblocks/ui/charts.css";
 @import "./site.css";
 @import "./shop.css";
 @import "./ours.css";

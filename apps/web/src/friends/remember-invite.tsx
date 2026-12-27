@@ -1,6 +1,6 @@
 "use client";
 
-import { openInvite } from "@hereabouts/contracts";
+import { openInvite } from "@eightblocks/contracts";
 import { useEffect, useRef } from "react";
 import { askApi } from "../browser/api";
 import { untilHeard } from "../browser/until-heard";

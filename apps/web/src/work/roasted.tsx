@@ -1,8 +1,19 @@
 "use client";
 
-import { markReady, markRoasted, type RoastPlan, undoRoasted } from "@hereabouts/contracts";
-import { Button, ButtonLink, Check, Choices, P, Select, Sheet, Stack, TextArea, Title } from "@hereabouts/ui";
-import * as w from "@hereabouts/words";
+import { markReady, markRoasted, type RoastPlan, undoRoasted } from "@eightblocks/contracts";
+import {
+  Button,
+  ButtonLink,
+  Check,
+  Choices,
+  P,
+  Select,
+  Sheet,
+  Stack,
+  TextArea,
+  Title,
+} from "@eightblocks/ui";
+import * as w from "@eightblocks/words";
 import { useRouter } from "next/navigation";
 import { useEffect, useState } from "react";
 import { askApi } from "../browser/api";
@@ -70,7 +81,7 @@ export const UndoRoasted = ({ shop, id }: { readonly shop: string; readonly id: 
 /** What is roasted goes into bags. Ticks are only for whoever packs; the button tells people (Web 7.5). */
 export function PackList({ shop, plan }: { readonly shop: string; readonly plan: RoastPlan }) {
   const router = useRouter();
-  const place = `hb_packed_${plan.id}`;
+  const place = `eb_packed_${plan.id}`;
   const [done, setDone] = useState<readonly string[]>([]);
   const { busy, wrong, run } = useCall();
   useEffect(() => {

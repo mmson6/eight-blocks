@@ -1,4 +1,4 @@
-import { findCustomers } from "@hereabouts/contracts";
+import { findCustomers } from "@eightblocks/contracts";
 import type { Metadata } from "next";
 import { OursPage } from "../../../src/frames/ours";
 import { CustomerList } from "../../../src/ours/customers";

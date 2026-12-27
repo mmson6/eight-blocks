@@ -5,7 +5,7 @@ export interface PlaceChoice {
   readonly name: string;
 }
 
-export const PLACE_COOKIE = "hb_place";
+export const PLACE_COOKIE = "eb_place";
 /** The proxy says with it which city stands in the address, so the frame of a page fits what it shows. */
 export const CITY_HEADER = "x-city";
 export const YEAR = 31_536_000;

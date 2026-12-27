@@ -1,4 +1,4 @@
-import { type Asks, NotFound, type StopLink } from "@hereabouts/core";
+import { type Asks, NotFound, type StopLink } from "@eightblocks/core";
 import type { Scoped } from "../actor";
 import { asSystem } from "../roles";
 

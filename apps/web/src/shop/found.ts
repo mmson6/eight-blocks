@@ -1,5 +1,5 @@
-import type { CoffeePage, RoasterPage } from "@hereabouts/contracts";
-import * as w from "@hereabouts/words";
+import type { CoffeePage, RoasterPage } from "@eightblocks/contracts";
+import * as w from "@eightblocks/words";
 
 // What a search result and a shared link say (ARCHITECTURE.md, "Being found"): the name first, about 60 letters, and never a
 // date, because results stay old for weeks.

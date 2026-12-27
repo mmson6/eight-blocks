@@ -1,7 +1,7 @@
-import type { OrderForMail } from "@hereabouts/adapters";
-import { giftOpenUntil, giftWord } from "@hereabouts/core";
-import * as mails from "@hereabouts/emails";
-import * as w from "@hereabouts/words";
+import type { OrderForMail } from "@eightblocks/adapters";
+import { giftOpenUntil, giftWord } from "@eightblocks/core";
+import * as mails from "@eightblocks/emails";
+import * as w from "@eightblocks/words";
 import type { MailContext, WriteMail } from "./mail-room";
 import { cardName, inMail, oneOrder, toCustomer, wentBack } from "./order-mails";
 

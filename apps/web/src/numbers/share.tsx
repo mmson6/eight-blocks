@@ -1,8 +1,8 @@
 "use client";
 
-import { type AnswerOf, type listReaders, shareNumbers } from "@hereabouts/contracts";
-import { Button, Icon, Line, Lines, Sheet, Text } from "@hereabouts/ui";
-import * as w from "@hereabouts/words";
+import { type AnswerOf, type listReaders, shareNumbers } from "@eightblocks/contracts";
+import { Button, Icon, Line, Lines, Sheet, Text } from "@eightblocks/ui";
+import * as w from "@eightblocks/words";
 import { useState } from "react";
 import { askApi } from "../browser/api";
 import { useCall, Wrong } from "../browser/use-call";

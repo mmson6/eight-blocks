@@ -1,8 +1,8 @@
 "use client";
 
-import { type CountPage, countGreen } from "@hereabouts/contracts";
-import { Button, ButtonLink, Field, Row, Stack } from "@hereabouts/ui";
-import * as w from "@hereabouts/words";
+import { type CountPage, countGreen } from "@eightblocks/contracts";
+import { Button, ButtonLink, Field, Row, Stack } from "@eightblocks/ui";
+import * as w from "@eightblocks/words";
 import { useRouter } from "next/navigation";
 import { useState } from "react";
 import { askApi } from "../browser/api";

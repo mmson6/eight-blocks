@@ -1,7 +1,7 @@
 "use client";
 
-import { Note } from "@hereabouts/ui";
-import * as w from "@hereabouts/words";
+import { Note } from "@eightblocks/ui";
+import * as w from "@eightblocks/words";
 import { useRouter } from "next/navigation";
 import { useEffect, useState } from "react";
 import { sendTaps, tapsKept } from "./taps";

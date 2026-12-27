@@ -294,7 +294,7 @@ declare
     'fulfilled>refunded', 'expired>refunded'];
   step constant text := old.status || '>' || new.status;
 begin
-  if step = any (case when current_user = 'hb_app' then by_the_roastery else by_us end) then
+  if step = any (case when current_user = 'eb_app' then by_the_roastery else by_us end) then
     return new;
   end if;
   raise exception 'An order cannot go from % to %', old.status, new.status using errcode = 'check_violation';
@@ -750,14 +750,14 @@ create table postal_area (
 create index postal_area_city_idx on postal_area (country, lower(city), region);
 create index postal_area_neighborhood_idx on postal_area (neighborhood_id) where neighborhood_id is not null;
 alter table postal_area enable row level security;
-grant select on postal_area to hb_app;
-create policy public_read on postal_area for select to hb_app using (true);
-grant select on shipping_estimate, carrier_holiday to hb_app;
-create policy public_read on shipping_estimate for select to hb_app
+grant select on postal_area to eb_app;
+create policy public_read on postal_area for select to eb_app using (true);
+grant select on shipping_estimate, carrier_holiday to eb_app;
+create policy public_read on shipping_estimate for select to eb_app
   using (exists (select 1 from roastery r where r.id = roastery_id));
-create policy public_read on carrier_holiday for select to hb_app using (true);
-grant select, insert, update, delete on postal_area to hb_system;
-create policy system_all on postal_area for all to hb_system using (true) with check (true);
+create policy public_read on carrier_holiday for select to eb_app using (true);
+grant select, insert, update, delete on postal_area to eb_system;
+create policy system_all on postal_area for all to eb_system using (true) with check (true);
 
 -- ---------------------------------------------------------------------------
 -- 9. Running the place
@@ -873,35 +873,35 @@ begin
     'account_deletion','account_stop','email_change','our_staff','waitlist','email_off','support_thread','support_message','outbox','message_sent','idempotency_key','audit_log','switch']
   loop
     execute format('alter table %I enable row level security', t);
-    execute format('grant select, insert, update, delete on %I to hb_system', t);
-    execute format('create policy system_all on %I for all to hb_system using (true) with check (true)', t);
+    execute format('grant select, insert, update, delete on %I to eb_system', t);
+    execute format('create policy system_all on %I for all to eb_system using (true) with check (true)', t);
   end loop;
 end $$;
 
-revoke update, delete on audit_log, support_message from hb_system;
+revoke update, delete on audit_log, support_message from eb_system;
 
 -- Public page facts.
 grant select (story, instagram, phone, pickup_note, legal_name, legal_address, pause_reason, paused_at, paused_until,
-              accepts_orders) on roastery to hb_app;
+              accepts_orders) on roastery to eb_app;
 grant update (story, instagram, phone, pickup_note, pause_reason, paused_at, paused_until, accepts_orders)
-  on roastery to hb_app;
+  on roastery to eb_app;
 
-grant select on closure, product_photo to hb_app;
+grant select on closure, product_photo to eb_app;
 -- Who pressed "roasted" and how many bags fit are the team's business, not the public's.
-grant select (id, roastery_id, roast_on, cutoff_at, pickup_from, status, moved_from, roasted_at, created_at) on roast to hb_app;
-create policy public_read on closure for select to hb_app
+grant select (id, roastery_id, roast_on, cutoff_at, pickup_from, status, moved_from, roasted_at, created_at) on roast to eb_app;
+create policy public_read on closure for select to eb_app
   using (exists (select 1 from roastery r where r.id = roastery_id));
-create policy public_read on roast for select to hb_app
+create policy public_read on roast for select to eb_app
   using (exists (select 1 from roastery r where r.id = roastery_id));
-create policy public_read on product_photo for select to hb_app
+create policy public_read on product_photo for select to eb_app
   using (exists (select 1 from product p where p.id = product_id));
 
-grant insert, update, delete on closure to hb_app;
-create policy manager_write on closure for all to hb_app
+grant insert, update, delete on closure to eb_app;
+create policy manager_write on closure for all to eb_app
   using (roastery_id = any ((select app_roastery_ids('manager'))::uuid[]))
   with check (roastery_id = any ((select app_roastery_ids('manager'))::uuid[]));
-grant insert, update, delete on product_photo to hb_app;
-create policy team_write on product_photo for all to hb_app
+grant insert, update, delete on product_photo to eb_app;
+create policy team_write on product_photo for all to eb_app
   using (exists (select 1 from product p where p.id = product_id
                  and p.roastery_id = any ((select app_roastery_ids('staff'))::uuid[])))
   with check (exists (select 1 from product p where p.id = product_id
@@ -909,8 +909,8 @@ create policy team_write on product_photo for all to hb_app
 
 -- Roasts are created, moved and closed by our side, because every change also writes to
 -- customers. The team sees them and adds its own orders to the plan.
-grant select, insert, update, delete on roast_extra_line to hb_app;
-create policy team_all on roast_extra_line for all to hb_app
+grant select, insert, update, delete on roast_extra_line to eb_app;
+create policy team_all on roast_extra_line for all to eb_app
   using (exists (select 1 from roast r where r.id = roast_id
                  and r.roastery_id = any ((select app_roastery_ids('staff'))::uuid[])))
   with check (added_by = (select app_user_id()) and exists (select 1 from roast r where r.id = roast_id
@@ -918,116 +918,116 @@ create policy team_all on roast_extra_line for all to hb_app
 
 -- Papers and money: owners and managers read their own. Staff never see money.
 grant select (id, roastery_id, kind, number, valid_until, status, decided_note, decided_at, created_at)
-  on roastery_license to hb_app;
-create policy manager_read on roastery_license for select to hb_app
+  on roastery_license to eb_app;
+create policy manager_read on roastery_license for select to eb_app
   using (roastery_id = any ((select app_roastery_ids('manager'))::uuid[]));
-grant select on agreement_version, roastery_agreement, roastery_notice to hb_app;
-create policy public_read on agreement_version for select to hb_app using (true);
-create policy manager_read on roastery_agreement for select to hb_app
+grant select on agreement_version, roastery_agreement, roastery_notice to eb_app;
+create policy public_read on agreement_version for select to eb_app using (true);
+create policy manager_read on roastery_agreement for select to eb_app
   using (roastery_id = any ((select app_roastery_ids('manager'))::uuid[]));
-create policy owner_read on roastery_notice for select to hb_app
+create policy owner_read on roastery_notice for select to eb_app
   using (roastery_id = any ((select app_roastery_ids('owner'))::uuid[]));
-grant select (id, roastery_id, email, role, expires_at, accepted_at, created_at) on staff_invite to hb_app;
-create policy owner_read on staff_invite for select to hb_app
+grant select (id, roastery_id, email, role, expires_at, accepted_at, created_at) on staff_invite to eb_app;
+create policy owner_read on staff_invite for select to eb_app
   using (roastery_id = any ((select app_roastery_ids('owner'))::uuid[]));
 grant select (id, roastery_id, period_start, period_end, amount_cents, status, failure_note, arrives_on, created_at)
-  on payout to hb_app;
-create policy manager_read on payout for select to hb_app
+  on payout to eb_app;
+create policy manager_read on payout for select to eb_app
   using (roastery_id = any ((select app_roastery_ids('manager'))::uuid[]));
-grant select (order_id, roastery_id, payout_id, amount_cents, card_fee_cents, released_at) on order_transfer to hb_app;
-create policy manager_read on order_transfer for select to hb_app
+grant select (order_id, roastery_id, payout_id, amount_cents, card_fee_cents, released_at) on order_transfer to eb_app;
+create policy manager_read on order_transfer for select to eb_app
   using (roastery_id = any ((select app_roastery_ids('manager'))::uuid[]));
 
 -- Orders: new columns, then everything that hangs off an order follows the orders policy.
 grant select (part, roast_id, pickup_name, placed_at, ready_at, hold_until, change_until, fulfilled_at, arrives_from,
               arrives_until, points_used, points_cents)
-  on orders to hb_app;
+  on orders to eb_app;
 -- The team sees an order from the moment it is paid, and can never turn it back into a draft.
 drop policy own_or_team_read on orders;
-create policy own_or_team_read on orders for select to hb_app
+create policy own_or_team_read on orders for select to eb_app
   using (
     user_id = (select app_user_id())
     or checkout_id = (select app_checkout_id())
     or (status <> 'draft' and roastery_id = any ((select app_roastery_ids('staff'))::uuid[]))
   );
 drop policy team_update on orders;
-create policy team_update on orders for update to hb_app
+create policy team_update on orders for update to eb_app
   using (status <> 'draft' and roastery_id = any ((select app_roastery_ids('staff'))::uuid[]))
   with check (status <> 'draft' and roastery_id = any ((select app_roastery_ids('staff'))::uuid[]));
-grant select on order_choice to hb_app;
-create policy via_order on order_choice for select to hb_app
+grant select on order_choice to eb_app;
+create policy via_order on order_choice for select to eb_app
   using (exists (select 1 from orders o where o.id = order_id));
 grant select (id, order_id, carrier, service, tracking_number, postage_cents, postage_paid_by, status, expected_on,
-              first_scan_at, delivered_at, return_reason, created_at, grams) on shipment to hb_app;
-create policy via_order on shipment for select to hb_app
+              first_scan_at, delivered_at, return_reason, created_at, grams) on shipment to eb_app;
+create policy via_order on shipment for select to eb_app
   using (exists (select 1 from orders o where o.id = order_id));
 
 -- What the customer paid later is between the customer and us. The team sees the label, not the payment.
-grant select (id, order_id, because, ship_to, amount_cents, status, created_at, paid_at) on postage_payment to hb_app;
-create policy customer_read on postage_payment for select to hb_app
+grant select (id, order_id, because, ship_to, amount_cents, status, created_at, paid_at) on postage_payment to eb_app;
+create policy customer_read on postage_payment for select to eb_app
   using (exists (select 1 from orders o where o.id = order_id
                  and (o.user_id = (select app_user_id()) or o.checkout_id = (select app_checkout_id()))));
 
 -- The request to the mail carrier goes through our server. The team sees it.
-grant select on carrier_pickup to hb_app;
-create policy team_read on carrier_pickup for select to hb_app
+grant select on carrier_pickup to eb_app;
+create policy team_read on carrier_pickup for select to eb_app
   using (roastery_id = any ((select app_roastery_ids('staff'))::uuid[]));
 
 -- A report is seen by the customer and the roastery, but a taste report only by the customer:
 -- the roastery is never told who disliked its coffee. decided_by stays internal.
 grant select (id, order_id, reason, bags, note, photo_keys, wants, amount_cents, status, decided_at, answer, cost_on,
-              roastery_disagrees_note, roastery_disagreed_at, created_at) on problem_report to hb_app;
-create policy customer_read on problem_report for select to hb_app
+              roastery_disagrees_note, roastery_disagreed_at, created_at) on problem_report to eb_app;
+create policy customer_read on problem_report for select to eb_app
   using (exists (select 1 from orders o where o.id = order_id
                  and (o.user_id = (select app_user_id()) or o.checkout_id = (select app_checkout_id()))));
-create policy team_read on problem_report for select to hb_app
+create policy team_read on problem_report for select to eb_app
   using (reason <> 'taste' and exists (select 1 from orders o where o.id = order_id
                  and o.roastery_id = any ((select app_roastery_ids('staff'))::uuid[])));
 
 -- Refunds are the customer's business. The roastery sees the effect in its statement.
-grant select (id, order_id, amount_cents, reason, status, statement_by, created_at) on refund to hb_app;
-create policy customer_read on refund for select to hb_app
+grant select (id, order_id, amount_cents, reason, status, statement_by, created_at) on refund to eb_app;
+create policy customer_read on refund for select to eb_app
   using (exists (select 1 from orders o where o.id = order_id
                  and (o.user_id = (select app_user_id()) or o.checkout_id = (select app_checkout_id()))));
 
 -- The customer's own things.
-grant select, insert, update, delete on saved_address, roastery_follow, message_preference to hb_app;
-create policy own_all on saved_address for all to hb_app
+grant select, insert, update, delete on saved_address, roastery_follow, message_preference to eb_app;
+create policy own_all on saved_address for all to eb_app
   using (user_id = (select app_user_id())) with check (user_id = (select app_user_id()));
-create policy own_all on roastery_follow for all to hb_app
+create policy own_all on roastery_follow for all to eb_app
   using (user_id = (select app_user_id())) with check (user_id = (select app_user_id()));
-create policy own_all on message_preference for all to hb_app
+create policy own_all on message_preference for all to eb_app
   using (user_id = (select app_user_id())) with check (user_id = (select app_user_id()));
 
 -- Asking to be deleted, and changing one's mind while an order is still on the way.
-grant select, insert (user_id, because), delete on account_deletion to hb_app;
-create policy own_all on account_deletion for all to hb_app
+grant select, insert (user_id, because), delete on account_deletion to eb_app;
+create policy own_all on account_deletion for all to eb_app
   using (user_id = (select app_user_id()) and done_at is null)
   with check (user_id = (select app_user_id()) and done_at is null);
 
--- Anyone may ask to be told, or report a concern. Nobody on hb_app can read these back.
-grant insert (kind, product_id, roastery_id, query, email) on waitlist to hb_app;
-create policy anyone_insert on waitlist for insert to hb_app with check (true);
-grant insert (roastery_id, email) on email_follow to hb_app;
-create policy anyone_insert on email_follow for insert to hb_app
+-- Anyone may ask to be told, or report a concern. Nobody on eb_app can read these back.
+grant insert (kind, product_id, roastery_id, query, email) on waitlist to eb_app;
+create policy anyone_insert on waitlist for insert to eb_app with check (true);
+grant insert (roastery_id, email) on email_follow to eb_app;
+create policy anyone_insert on email_follow for insert to eb_app
   with check (exists (select 1 from roastery r where r.id = roastery_id));
-grant insert (roastery_id, kind, body, email) on concern_report to hb_app;
-create policy anyone_insert on concern_report for insert to hb_app
+grant insert (roastery_id, kind, body, email) on concern_report to eb_app;
+create policy anyone_insert on concern_report for insert to eb_app
   with check (exists (select 1 from roastery r where r.id = roastery_id));
 
 -- Conversations with us: only the person who wrote. Writing goes through the server.
-grant select (id, order_id, roastery_id, about, status, created_at) on support_thread to hb_app;
-create policy own_read on support_thread for select to hb_app using (user_id = (select app_user_id()));
-grant select (id, thread_id, author, body, created_at) on support_message to hb_app;
-create policy via_thread on support_message for select to hb_app
+grant select (id, order_id, roastery_id, about, status, created_at) on support_thread to eb_app;
+create policy own_read on support_thread for select to eb_app using (user_id = (select app_user_id()));
+grant select (id, thread_id, author, body, created_at) on support_message to eb_app;
+create policy via_thread on support_message for select to eb_app
   using (exists (select 1 from support_thread t where t.id = thread_id));
 
 -- The app and the site must know when orders are off.
-grant select (key, enabled, value) on switch to hb_app;
-create policy public_read on switch for select to hb_app using (true);
+grant select (key, enabled, value) on switch to eb_app;
+create policy public_read on switch for select to eb_app using (true);
 
 -- The label "Test" on an order, for both sides.
-grant select (is_test) on orders to hb_app;
+grant select (is_test) on orders to eb_app;
 
 -- A test order walks through the steps and does nothing else: no money, no label, no points, and
 -- no report that would end up in a pattern. A clock job deletes it after a day.
@@ -1052,5 +1052,5 @@ begin
   end loop;
 end $$;
 
--- hb_app gets nothing on: bank_dispute, outbox, message_sent, idempotency_key, audit_log, account_stop, email_off,
+-- eb_app gets nothing on: bank_dispute, outbox, message_sent, idempotency_key, audit_log, account_stop, email_off,
 -- email_change, our_staff.

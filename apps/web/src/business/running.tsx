@@ -1,6 +1,6 @@
-import type { BusinessOrderOfShop } from "@hereabouts/contracts";
-import { Line, Lines, Stack, State, Title } from "@hereabouts/ui";
-import * as w from "@hereabouts/words";
+import type { BusinessOrderOfShop } from "@eightblocks/contracts";
+import { Line, Lines, Stack, State, Title } from "@eightblocks/ui";
+import * as w from "@eightblocks/words";
 import { paths } from "../paths";
 
 const tone = (status: string): "look" | "on" | "good" | null =>

@@ -176,7 +176,7 @@ test("a roastery that somebody missed gets a page, and they hear it", { tag: "@s
   await expect(title(page)).toHaveText("Milk Money Roasters");
   await expect(page.getByText("Nora Park, nora@milkmoney.example")).toBeVisible();
   const mail = await given.mail("nora@milkmoney.example", "suggestion_answered");
-  expect(mail.subject).toBe("Milk Money Roasters has a page on Hereabouts");
+  expect(mail.subject).toBe("Milk Money Roasters has a page on Eight Blocks");
   // The same one a second time is stopped before it stands there twice.
   await page.goto("/admin/listings/new");
   await page.getByLabel("Name", { exact: true }).fill("Milk Money Coffee");

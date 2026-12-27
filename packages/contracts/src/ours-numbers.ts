@@ -2,7 +2,7 @@ import { z } from "zod";
 import { Cents, Day } from "./common";
 import { endpoint } from "./endpoint";
 
-// Whether Hereabouts works (Web 10.29). An owner's own numbers are closed to us, and nothing of them is in here.
+// Whether Eight Blocks works (Web 10.29). An owner's own numbers are closed to us, and nothing of them is in here.
 
 /** `look`: between good and a warning. `too_few`: nobody can say anything yet. */
 const Verdict = z.enum(["good", "look", "worry", "too_few"]);
@@ -19,7 +19,7 @@ export const getHowItGoes = endpoint({
   method: "GET",
   path: "/v1/admin/how-it-goes",
   door: "us",
-  what: "The numbers that say whether Hereabouts works: orders and new people week by week, and five shares with their marks.",
+  what: "The numbers that say whether Eight Blocks works: orders and new people week by week, and five shares with their marks.",
   query: z.object({
     /** Only the shops of one city. */
     city: z.string().max(60).optional(),

@@ -1,8 +1,8 @@
 import { createHash } from "node:crypto";
-import { isNotTheirs } from "@hereabouts/adapters";
-import type { App } from "@hereabouts/backend";
-import { type AnswerOf, type EndpointSpec, ErrorResponse } from "@hereabouts/contracts";
-import { Refused } from "@hereabouts/core";
+import { isNotTheirs } from "@eightblocks/adapters";
+import type { App } from "@eightblocks/backend";
+import { type AnswerOf, type EndpointSpec, ErrorResponse } from "@eightblocks/contracts";
+import { Refused } from "@eightblocks/core";
 import type { FastifyInstance, FastifyReply, FastifyRequest } from "fastify";
 import type { z } from "zod";
 import { watchTheLimits } from "./address";
@@ -82,7 +82,7 @@ export function opener(server: FastifyInstance, app: App, opened: Opened) {
         if (typeof key !== "string" || key.length < 8 || key.length > 200) {
           throw new Refused("invalid_request", { field: "idempotency-key" });
         }
-        const actor = entered.me?.userId ?? request.cookies.hb_browser ?? "guest";
+        const actor = entered.me?.userId ?? request.cookies.eb_browser ?? "guest";
         const hash = createHash("sha256")
           .update(JSON.stringify([spec.id, request.params ?? null, request.body ?? null]))
           .digest("hex");

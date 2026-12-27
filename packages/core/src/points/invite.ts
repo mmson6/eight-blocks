@@ -8,7 +8,7 @@ export const INVITE_KEPT_DAYS = 30;
 const LONGEST = 20;
 
 /**
- * The word at the end of the link, hereabouts.coffee/hi/dana. It is the first name, because that is what a friend knows, and
+ * The word at the end of the link, eightblocks.market/hi/dana. It is the first name, because that is what a friend knows, and
  * nothing more, because everybody can read it. Whoever comes second is "dana2". A name without our letters becomes "friend".
  */
 export function inviteWord(name: string, isTaken: (word: string) => boolean): string {

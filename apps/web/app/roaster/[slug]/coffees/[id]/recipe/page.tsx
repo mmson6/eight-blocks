@@ -1,4 +1,4 @@
-import { BrewMethod } from "@hereabouts/contracts";
+import { BrewMethod } from "@eightblocks/contracts";
 import type { Metadata } from "next";
 import { ShopPage } from "../../../../../../src/frames/shop";
 import { type Words, word } from "../../../../../../src/server/order";

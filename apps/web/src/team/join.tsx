@@ -1,7 +1,7 @@
 "use client";
 
-import { type AnswerOf, acceptInvite, type lookAtInvite } from "@hereabouts/contracts";
-import { Button, ButtonLink, Field, Muted, P, Stack, Text, ToolTitle } from "@hereabouts/ui";
+import { type AnswerOf, acceptInvite, type lookAtInvite } from "@eightblocks/contracts";
+import { Button, ButtonLink, Field, Muted, P, Stack, Text, ToolTitle } from "@eightblocks/ui";
 import { type FormEvent, useState } from "react";
 import { askApi } from "../browser/api";
 import { signOut } from "../browser/sign-in";

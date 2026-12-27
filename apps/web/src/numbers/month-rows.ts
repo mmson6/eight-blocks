@@ -1,5 +1,5 @@
-import type { MonthPage } from "@hereabouts/contracts";
-import * as w from "@hereabouts/words";
+import type { MonthPage } from "@eightblocks/contracts";
+import * as w from "@eightblocks/words";
 
 export interface MonthRow {
   readonly title: string;

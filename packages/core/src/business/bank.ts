@@ -109,7 +109,7 @@ export function bankItems(book: Book, outlook: Outlook | null, input: BankInput)
     if (item.on >= start && item.on <= until && item.cents !== 0) items.push(item);
   };
 
-  for (const p of input.payouts) add({ ...p, label: "Hereabouts payout", sure: true, kind: "payout" });
+  for (const p of input.payouts) add({ ...p, label: "Eight Blocks payout", sure: true, kind: "payout" });
   for (const b of input.bills ?? [])
     add({ on: b.on, cents: b.cents, label: b.name, sure: true, kind: "wholesale" });
 
@@ -120,7 +120,7 @@ export function bankItems(book: Book, outlook: Outlook | null, input: BankInput)
     const point = i < 0 ? outlook?.points.at(-1) : outlook?.points[i];
     return point && usual > 0 ? point.expected / usual : 1;
   };
-  const of = (place: "counter" | "website" | "wholesale" | "hereabouts") =>
+  const of = (place: "counter" | "website" | "wholesale" | "eightblocks") =>
     averageOf(recent, (w) => {
       const p = w.places.find((x) => x.place === place);
       return p ? p.sales - p.fees - p.postage : 0;
@@ -128,7 +128,7 @@ export function bankItems(book: Book, outlook: Outlook | null, input: BankInput)
   const own = of("counter") + of("website");
   const { weekend } = cashShare(book);
   const cafes = of("wholesale");
-  const here = of("hereabouts");
+  const here = of("eightblocks");
   // Nothing before the last payout that is on its way: that one brings those orders.
   const lastPayout = input.payouts.reduce<PlainDate | null>(
     (a, p) => (a === null || p.on > a ? p.on : a),
@@ -170,7 +170,7 @@ export function bankItems(book: Book, outlook: Outlook | null, input: BankInput)
       });
     }
     if (here > 0 && friday > start && (lastPayout === null || friday > lastPayout)) {
-      add({ on: friday, cents: here, label: "Hereabouts payout", sure: false, kind: "payout" });
+      add({ on: friday, cents: here, label: "Eight Blocks payout", sure: false, kind: "payout" });
     }
   }
 

@@ -1,5 +1,5 @@
-import type { CoffeePage, RoasterPage } from "@hereabouts/contracts";
-import { weekdayLong } from "@hereabouts/words";
+import type { CoffeePage, RoasterPage } from "@eightblocks/contracts";
+import { weekdayLong } from "@eightblocks/words";
 
 // What search engines read (ARCHITECTURE.md, "Being found"). Only what also stands on the page.
 

@@ -129,7 +129,7 @@ alter table market add constraint market_has_a_middle check (
 -- What a customer was promised on the day of the order: how long a bag waits, how long they can report a problem. Another
 -- number in `market` counts for the next order.
 alter table orders add column city_rules jsonb not null default '{}';
-grant select (city_rules) on orders to hb_app;
+grant select (city_rules) on orders to eb_app;
 
 -- "We write to everybody with an account 30 days before, and say what is different" (Web 11.9). The texts themselves are in the
 -- code. Here stands from which day the next ones count, and what we said about them.
@@ -141,10 +141,10 @@ create table terms_change (
   check (starts_on >= (told_at at time zone 'UTC')::date + 29)
 );
 alter table terms_change enable row level security;
-grant select, insert, delete on terms_change to hb_system;
-create policy system_all on terms_change for all to hb_system using (true) with check (true);
-grant select (starts_on, changes) on terms_change to hb_app;
-create policy public_read on terms_change for select to hb_app using (true);
+grant select, insert, delete on terms_change to eb_system;
+create policy system_all on terms_change for all to eb_system using (true) with check (true);
+grant select (starts_on, changes) on terms_change to eb_app;
+create policy public_read on terms_change for select to eb_app using (true);
 
 -- One message for each person. Until now the second owner of a shop had no line, so a second try wrote to them twice.
 alter table message_sent drop constraint message_sent_dedupe_key_key;

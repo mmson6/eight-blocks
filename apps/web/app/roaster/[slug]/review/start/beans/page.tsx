@@ -1,5 +1,5 @@
-import { getBeans, getStart } from "@hereabouts/contracts";
-import { ButtonLink, P, Row, Stack } from "@hereabouts/ui";
+import { getBeans, getStart } from "@eightblocks/contracts";
+import { ButtonLink, P, Row, Stack } from "@eightblocks/ui";
 import type { Metadata } from "next";
 import { ShopPage } from "../../../../../../src/frames/shop";
 import { BeansForm } from "../../../../../../src/numbers/beans-form";

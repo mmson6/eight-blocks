@@ -9,7 +9,7 @@ describe("proofOf", () => {
     expect(proofOf({ ...nothing, handedOverBy: "qr" })).toBe("strong");
     expect(proofOf({ ...nothing, delivered: true })).toBe("strong");
   });
-  it("is fair by name, if the customer was told and said nothing (HB-0902)", () => {
+  it("is fair by name, if the customer was told and said nothing (EB-0902)", () => {
     expect(proofOf({ ...nothing, handedOverBy: "name", toldAndSilent: true })).toBe("fair");
     expect(proofOf({ ...nothing, handedOverBy: "name" })).toBe("weak");
   });

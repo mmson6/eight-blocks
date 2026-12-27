@@ -309,7 +309,7 @@ describe("the bank", () => {
   });
   it("does not count our payouts twice", () => {
     const book = steady({
-      sold: MONDAYS.map((m) => sold(addDays(m, 2), 5, { place: "hereabouts" })),
+      sold: MONDAYS.map((m) => sold(addDays(m, 2), 5, { place: "eightblocks" })),
       covered: [],
     });
     const list = bankItems(book, null, input({ payouts: [{ on: day("2027-04-16"), cents: cents(7_700) }] }));

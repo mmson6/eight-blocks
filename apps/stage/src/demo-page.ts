@@ -21,7 +21,7 @@ const PEOPLE = {
     is: "Orders 5 lb bags for an office. Bring in the cafés first",
     to: "/business",
   },
-  us: { email: "mike@hereabouts.example", name: "Mike", is: "One of us, with every right", to: "/admin" },
+  us: { email: "mike@eightblocks.example", name: "Mike", is: "One of us, with every right", to: "/admin" },
 } as const;
 type Who = keyof typeof PEOPLE;
 

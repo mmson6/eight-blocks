@@ -1,5 +1,5 @@
-import type { CoffeeLine, CoffeeMissing, CoffeeWarning } from "@hereabouts/contracts";
-import * as w from "@hereabouts/words";
+import type { CoffeeLine, CoffeeMissing, CoffeeWarning } from "@eightblocks/contracts";
+import * as w from "@eightblocks/words";
 
 /** What a coffee still needs before it can go on sale (docs/WORDS.md, part 8). */
 export const MISSING: Readonly<Record<CoffeeMissing, string>> = {

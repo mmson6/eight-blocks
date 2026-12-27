@@ -1,5 +1,5 @@
-import type { SignedIn } from "@hereabouts/adapters";
-import { type App, REFUSED_CARDS } from "@hereabouts/backend";
+import type { SignedIn } from "@eightblocks/adapters";
+import { type App, REFUSED_CARDS } from "@eightblocks/backend";
 import {
   done,
   getCheckout,
@@ -10,7 +10,7 @@ import {
   paymentSettings,
   receiptAgain,
   startCheckout,
-} from "@hereabouts/contracts";
+} from "@eightblocks/contracts";
 import {
   type CameFrom,
   type CheckoutWish,
@@ -18,16 +18,16 @@ import {
   type Person,
   plainDate,
   Refused,
-} from "@hereabouts/core";
-import * as w from "@hereabouts/words";
+} from "@eightblocks/core";
+import * as w from "@eightblocks/words";
 import type { FastifyReply, FastifyRequest } from "fastify";
 import { addressOf } from "../address";
 import { GUEST_COOKIE, guestCheckouts } from "../door";
 import type { Open } from "../open";
 import { bagView, isoOrNull, shopBrief } from "../views";
 
-export const FROM_COOKIE = "hb_from";
-export const INVITE_COOKIE = "hb_hi";
+export const FROM_COOKIE = "eb_from";
+export const INVITE_COOKIE = "eb_hi";
 /** So many payments a browser remembers without an account. For an older one there is the link in the receipt. */
 const MOST_KEPT = 16;
 const DAY = 86_400;

@@ -22,7 +22,7 @@ import {
   reportProblem,
   settleDisagreement,
   tellAboutStop,
-} from "@hereabouts/contracts";
+} from "@eightblocks/contracts";
 import { sql } from "kysely";
 import { afterEach, beforeEach, describe, expect, it } from "vitest";
 import { adminUrl, type StageForTest, startStage } from "./harness";
@@ -113,7 +113,7 @@ describe.skipIf(!adminUrl)("our own pages, problems", () => {
     expect(await jamie.call(getOurProblem, { params })).toMatchObject({
       stand: "solved",
       decided: {
-        by: "jamie@hereabouts.example",
+        by: "jamie@eightblocks.example",
         pays: "roastery",
         with: "refund",
         cents: one.could.refundCents,
@@ -328,7 +328,7 @@ describe.skipIf(!adminUrl)("our own pages, problems", () => {
     expect(stage.outside.payments.proofs).toEqual([]);
     expect((await mike.call(listDisputes, {})).disputes[0]).toMatchObject({
       status: "lost",
-      answered: { by: "mike@hereabouts.example", text: null },
+      answered: { by: "mike@eightblocks.example", text: null },
     });
     // Nobody is reminded of what is settled.
     await stage.given.clock({ days: 6 });

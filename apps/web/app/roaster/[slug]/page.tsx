@@ -1,5 +1,5 @@
-import { getPageOfShop, getToday } from "@hereabouts/contracts";
-import * as w from "@hereabouts/words";
+import { getPageOfShop, getToday } from "@eightblocks/contracts";
+import * as w from "@eightblocks/words";
 import type { Metadata } from "next";
 import { redirect } from "next/navigation";
 import { ShopPage, ShopState } from "../../../src/frames/shop";

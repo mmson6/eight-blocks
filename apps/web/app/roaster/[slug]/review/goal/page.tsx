@@ -1,6 +1,6 @@
-import { getGoal } from "@hereabouts/contracts";
-import { ButtonLink, ChartBox, Facts, Halves, KEEP, Note, P, Stack, Table, TimeLines } from "@hereabouts/ui";
-import * as w from "@hereabouts/words";
+import { getGoal } from "@eightblocks/contracts";
+import { ButtonLink, ChartBox, Facts, Halves, KEEP, Note, P, Stack, Table, TimeLines } from "@eightblocks/ui";
+import * as w from "@eightblocks/words";
 import type { Metadata } from "next";
 import { ShopPage } from "../../../../../src/frames/shop";
 import { GoalForm } from "../../../../../src/numbers/goal-form";

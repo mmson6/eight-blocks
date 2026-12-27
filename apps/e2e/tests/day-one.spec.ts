@@ -8,7 +8,7 @@ import { expect, isSound, type Page, test } from "../src/test";
 // online, and every step from there to an open city, in the order of docs/DEPLOY.md.
 
 const LIST = path.resolve(import.meta.dirname, "../../../data/chicagoland_roasteries_2026-11-12.csv");
-const MIKE = { email: "mike@hereabouts.example", name: "Mike Son" };
+const MIKE = { email: "mike@eightblocks.example", name: "Mike Son" };
 
 /** Pages that anybody may open. None of them may fail, whatever is there or is not there yet. */
 const EVERYBODY = [

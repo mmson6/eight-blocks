@@ -19,7 +19,7 @@ import {
   type ReceiptWords,
   type StepRow,
   type Who,
-} from "@hereabouts/core";
+} from "@eightblocks/core";
 import { type Selectable, sql } from "kysely";
 import type { Scoped } from "../actor";
 import { readPricingData } from "../fee-plan-reader";
@@ -777,7 +777,7 @@ export async function readPeople(
         (o): Purchase => ({
           person: o.person,
           on: o.on_day,
-          by: o.brought_by === "roastery" ? "card" : "hereabouts",
+          by: o.brought_by === "roastery" ? "card" : "eightblocks",
           cents: cents(paid.get(o.order_id) ?? 0),
           bags: ourBags.get(o.order_id) ?? [],
         }),

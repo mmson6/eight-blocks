@@ -45,7 +45,7 @@ test("one of us decides what the rule left to a person, and a no needs a reason"
   await see("10.6");
   await press(page, "Send and close");
   await expect(page.getByText("$39.63 went back")).toBeVisible();
-  await expect(page.getByText(/^jamie@hereabouts\.example, today/)).toBeVisible();
+  await expect(page.getByText(/^jamie@eightblocks\.example, today/)).toBeVisible();
   expect((await given.mail(rae.email, "refund")).text).toContain("That should not happen.");
   await page.goto("/admin/problems?show=closed");
   await expect(

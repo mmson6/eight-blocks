@@ -1,6 +1,6 @@
-import { loadMenu, loadShops } from "@hereabouts/adapters";
-import { localTime, stopToken } from "@hereabouts/core";
-import { cityOpens, roasterIsBack, tellMeWhen } from "@hereabouts/emails";
+import { loadMenu, loadShops } from "@eightblocks/adapters";
+import { localTime, stopToken } from "@eightblocks/core";
+import { cityOpens, roasterIsBack, tellMeWhen } from "@eightblocks/emails";
 import type { WriteMail } from "./mail-room";
 
 const tellMeWhenMail: WriteMail = async ({ trx, config, secrets }, about) => {

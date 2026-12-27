@@ -31,5 +31,5 @@ update support_thread t
 
 -- Whoever holds the key to a payment reads what was written about it, as they read the order itself.
 drop policy guest_read on support_thread;
-create policy guest_read on support_thread for select to hb_app
+create policy guest_read on support_thread for select to eb_app
   using (exists (select 1 from orders o where o.id = order_id and o.checkout_id = (select app_checkout_id())));

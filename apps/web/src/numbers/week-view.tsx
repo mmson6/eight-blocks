@@ -1,4 +1,4 @@
-import type { WeekPage } from "@hereabouts/contracts";
+import type { WeekPage } from "@eightblocks/contracts";
 import {
   ButtonLink,
   ChartBox,
@@ -22,8 +22,8 @@ import {
   TextLink,
   TimeLines,
   Title,
-} from "@hereabouts/ui";
-import * as w from "@hereabouts/words";
+} from "@eightblocks/ui";
+import * as w from "@eightblocks/words";
 import { paths } from "../paths";
 import { StepList } from "./step-list";
 import { PlaceMark } from "./todo";
@@ -40,7 +40,7 @@ const weekWithYear = (from: string, until: string): string =>
   `${w.weekName(from, until)}, ${until.slice(0, 4)}`;
 
 const CHANGE: Readonly<Record<string, { readonly name: string; readonly color: string }>> = {
-  hereabouts: { name: "Hereabouts", color: placeColor.hereabouts },
+  eightblocks: { name: "Eight Blocks", color: placeColor.eightblocks },
   website: { name: "Your website", color: placeColor.website },
   counter: { name: "Counter", color: placeColor.counter },
   wholesale: { name: "Wholesale", color: placeColor.wholesale },

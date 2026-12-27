@@ -12,8 +12,8 @@ import {
   resumeShop,
   roastTestOrder,
   undoHandOver,
-} from "@hereabouts/contracts";
-import { Button, type ButtonLook, Icon } from "@hereabouts/ui";
+} from "@eightblocks/contracts";
+import { Button, type ButtonLook, Icon } from "@eightblocks/ui";
 import { useRouter } from "next/navigation";
 import type { ReactNode } from "react";
 import { askApi } from "../browser/api";

@@ -17,7 +17,7 @@ import {
   type Secrets,
   STOP_LATE_DAYS,
   townsToLookUp,
-} from "@hereabouts/core";
+} from "@eightblocks/core";
 import { type RawBuilder, sql } from "kysely";
 import { type Scoped, withLook } from "../actor";
 import { ourAnswerHours } from "../cities";
@@ -107,7 +107,7 @@ export const PROMISES = sql`(
 
 /** Payments as one line each, with what they need most. */
 const PAYMENTS = sql`(
-  select c.id, 'HB-' || c.number as number, c.paid_at, c.total_cents, c.card_last4, c.user_id,
+  select c.id, 'EB-' || c.number as number, c.paid_at, c.total_cents, c.card_last4, c.user_id,
          lower(coalesce(u.email, c.guest_email::text)) as email,
          coalesce(nullif(u.name, ''), min(coalesce(o.pickup_name, o.ship_to ->> 'recipient')), '') as name,
          array_agg(distinct r.name) as shops, array_agg(distinct r.slug) as slugs, array_agg(o.number) as numbers,
@@ -229,7 +229,7 @@ export function makeOursDayPages({ database, clock, secrets }: OursPageDeps) {
       )),
       ...(await some(
         "dispute",
-        sql`select d.id as ref, 'HB-' || c.number as number, d.reason as what, d.amount_cents as cents,
+        sql`select d.id as ref, 'EB-' || c.number as number, d.reason as what, d.amount_cents as cents,
               d.created_at as since, d.respond_by as until
             from bank_dispute d join checkout c on c.id = d.checkout_id
             where d.status = 'open' order by d.respond_by nulls last`,
@@ -237,7 +237,7 @@ export function makeOursDayPages({ database, clock, secrets }: OursPageDeps) {
       // Money of a customer that lies with us.
       ...(await some(
         "refund_back",
-        sql`select 'HB-' || c.number as ref, 'HB-' || c.number as number, sum(f.amount_cents)::int as cents,
+        sql`select 'EB-' || c.number as ref, 'EB-' || c.number as number, sum(f.amount_cents)::int as cents,
               min(f.came_back_at) as since
             from refund f join orders o on o.id = f.order_id join checkout c on c.id = o.checkout_id
             where f.status = 'failed' and f.other_way_at is null group by c.number order by since`,
@@ -497,7 +497,7 @@ export function makeOursDayPages({ database, clock, secrets }: OursPageDeps) {
           ? sql`(p.number ilike ${like(q)} or p.name ilike ${like(q)} or p.email like ${like(q.toLowerCase())}
                  or exists (select 1 from unnest(p.numbers) n where n ilike ${like(q)})
                  or (${digits.length === 4} and p.card_last4 = ${digits})
-                 or (${digits.length >= 3 && digits === q} and p.number = ${`HB-${digits}`}))`
+                 or (${digits.length >= 3 && digits === q} and p.number = ${`EB-${digits}`}))`
           : sql`true`;
         const rows = await rowsOf(
           trx,
@@ -515,7 +515,7 @@ export function makeOursDayPages({ database, clock, secrets }: OursPageDeps) {
 
     payment: (number: string) =>
       read(async (trx, at) => {
-        const n = /^(?:HB-?)?(\d{1,9})/i.exec(number)?.[1];
+        const n = /^(?:EB-?)?(\d{1,9})/i.exec(number)?.[1];
         const c = n
           ? await trx
               .selectFrom("checkout as c")
@@ -711,7 +711,7 @@ export function makeOursDayPages({ database, clock, secrets }: OursPageDeps) {
           .limit(1)
           .executeTakeFirst();
         return {
-          number: `HB-${c.number}`,
+          number: `EB-${c.number}`,
           paidAt: c.paid_at,
           timeZone: zone,
           today: localTime(at, zone).day,

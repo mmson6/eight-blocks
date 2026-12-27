@@ -1,6 +1,6 @@
-import type { PaymentState } from "@hereabouts/contracts";
-import { State } from "@hereabouts/ui";
-import * as w from "@hereabouts/words";
+import type { PaymentState } from "@eightblocks/contracts";
+import { State } from "@eightblocks/ui";
+import * as w from "@eightblocks/words";
 
 const TONES: Readonly<Partial<Record<PaymentState, "bad" | "on" | "look">>> = {
   problem: "bad",

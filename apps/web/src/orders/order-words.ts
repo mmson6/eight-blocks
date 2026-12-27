@@ -1,6 +1,6 @@
-import type { Order, OrderBrief } from "@hereabouts/contracts";
-import type { Step } from "@hereabouts/ui";
-import * as w from "@hereabouts/words";
+import type { Order, OrderBrief } from "@eightblocks/contracts";
+import type { Step } from "@eightblocks/ui";
+import * as w from "@eightblocks/words";
 
 // What the page of an order says, from what the server says about it (Web 3.1 to 3.4, 3.40 to 3.43). Nothing here
 // decides what is possible: that is `allowed`, `late` and `choice`.

@@ -1,4 +1,4 @@
-import type { PageOfShop } from "@hereabouts/contracts";
+import type { PageOfShop } from "@eightblocks/contracts";
 import {
   ButtonLink,
   Muted,
@@ -11,8 +11,8 @@ import {
   TextLink,
   Tiles,
   Title,
-} from "@hereabouts/ui";
-import * as w from "@hereabouts/words";
+} from "@eightblocks/ui";
+import * as w from "@eightblocks/words";
 import { paths } from "../paths";
 
 /** A page that takes no orders, and what it does for its roastery (Web 6.19). Free, for as long as they like. */

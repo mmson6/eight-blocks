@@ -1,8 +1,19 @@
 "use client";
 
-import { type BeansPage, saveBeans } from "@hereabouts/contracts";
-import { Button, ButtonLink, Field, Grid, Inline, Muted, Note, Row, SmallTitle, Stack } from "@hereabouts/ui";
-import * as w from "@hereabouts/words";
+import { type BeansPage, saveBeans } from "@eightblocks/contracts";
+import {
+  Button,
+  ButtonLink,
+  Field,
+  Grid,
+  Inline,
+  Muted,
+  Note,
+  Row,
+  SmallTitle,
+  Stack,
+} from "@eightblocks/ui";
+import * as w from "@eightblocks/words";
 import { useRouter } from "next/navigation";
 import { useState } from "react";
 import { askApi } from "../browser/api";

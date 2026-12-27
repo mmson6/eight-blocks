@@ -1,4 +1,4 @@
-import { listTalks } from "@hereabouts/contracts";
+import { listTalks } from "@eightblocks/contracts";
 import type { Metadata } from "next";
 import { SitePage } from "../../../src/frames/site";
 import { Talks } from "../../../src/help/talks";

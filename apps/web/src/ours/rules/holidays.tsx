@@ -1,7 +1,7 @@
 "use client";
 
-import { addMailHolidays, type OurCitiesPage, removeMailHoliday } from "@hereabouts/contracts";
-import { usualMailHolidays } from "@hereabouts/core/live";
+import { addMailHolidays, type OurCitiesPage, removeMailHoliday } from "@eightblocks/contracts";
+import { usualMailHolidays } from "@eightblocks/core/live";
 import {
   Button,
   Field,
@@ -15,8 +15,8 @@ import {
   Sheet,
   Stack,
   Title,
-} from "@hereabouts/ui";
-import * as w from "@hereabouts/words";
+} from "@eightblocks/ui";
+import * as w from "@eightblocks/words";
 import { useRouter } from "next/navigation";
 import { type FormEvent, useState } from "react";
 import { askApi } from "../../browser/api";

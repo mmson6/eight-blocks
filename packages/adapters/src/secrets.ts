@@ -7,7 +7,7 @@ import {
   randomInt,
   timingSafeEqual,
 } from "node:crypto";
-import type { Secrets } from "@hereabouts/core";
+import type { Secrets } from "@eightblocks/core";
 
 /** `key` signs links. It is the same secret that signs the cookies, used under another name. */
 export function makeSecrets(key: string): Secrets {

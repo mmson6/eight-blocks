@@ -1,4 +1,4 @@
-import * as w from "@hereabouts/words";
+import * as w from "@eightblocks/words";
 import type { Mail } from "./render";
 
 // Emails that somebody asked for: "Tell me when" (Web 5.24 and its neighbors).
@@ -10,7 +10,7 @@ export function tellMeWhen(d: { readonly shop: string; readonly forgetUrl: strin
     blocks: [
       { title: "You are on the list." },
       {
-        text: `One email, on the day ${d.shop} opens on Hereabouts. Changed your mind? Use the button and we forget you asked.`,
+        text: `One email, on the day ${d.shop} opens on Eight Blocks. Changed your mind? Use the button and we forget you asked.`,
       },
       { button: "Do not tell me", to: d.forgetUrl, quiet: true },
     ],
@@ -53,7 +53,7 @@ export function roasteryOpened(d: {
   return {
     subject: d.near ? `New near you: ${d.shop}` : `You can order from ${d.shop} now`,
     blocks: [
-      { title: `${d.shop} is on Hereabouts.` },
+      { title: `${d.shop} is on Eight Blocks.` },
       ...(d.next
         ? [
             {

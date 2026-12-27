@@ -1,8 +1,8 @@
 "use client";
 
-import { decideReport, type OurProblem } from "@hereabouts/contracts";
-import { Button, Choices, Row, Segments, Stack, Text, TextArea, Title } from "@hereabouts/ui";
-import * as w from "@hereabouts/words";
+import { decideReport, type OurProblem } from "@eightblocks/contracts";
+import { Button, Choices, Row, Segments, Stack, Text, TextArea, Title } from "@eightblocks/ui";
+import * as w from "@eightblocks/words";
 import { useRouter } from "next/navigation";
 import { type FormEvent, useState } from "react";
 import { askApi } from "../browser/api";

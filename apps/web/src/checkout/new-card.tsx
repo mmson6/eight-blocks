@@ -1,6 +1,6 @@
 "use client";
 
-import { keepCard } from "@hereabouts/contracts";
+import { keepCard } from "@eightblocks/contracts";
 import { type ReactNode, useCallback, useRef } from "react";
 import { askApi } from "../browser/api";
 import { CardFields, type CardSettings, whyDeclined } from "./card-fields";

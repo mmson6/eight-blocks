@@ -6,9 +6,9 @@ import {
   type ListingFileRow,
   lookAtListingFile,
   pathOf,
-} from "@hereabouts/contracts";
-import { Button, ButtonLink, Icon, Muted, Note, Row, Stack, State, Table, Text } from "@hereabouts/ui";
-import * as w from "@hereabouts/words";
+} from "@eightblocks/contracts";
+import { Button, ButtonLink, Icon, Muted, Note, Row, Stack, State, Table, Text } from "@eightblocks/ui";
+import * as w from "@eightblocks/words";
 import { useState } from "react";
 import { sendFile } from "../../browser/files";
 import { useCall, Wrong } from "../../browser/use-call";

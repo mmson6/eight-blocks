@@ -1,4 +1,4 @@
-import { getCosts, getReceipt, getSources, receiptIsNoCost } from "@hereabouts/contracts";
+import { getCosts, getReceipt, getSources, receiptIsNoCost } from "@eightblocks/contracts";
 import { afterEach, beforeEach, describe, expect, it } from "vitest";
 import { adminUrl, type Browser, type StageForTest, startStage } from "./harness";
 
@@ -37,7 +37,7 @@ describe.skipIf(!adminUrl)("an invoice by email", () => {
 
   it("waits on the costs page with the name of whoever sent it", async () => {
     const { costsAddress } = await ana.call(getSources, { params });
-    expect(costsAddress).toBe("blue-door@costs.hereabouts.example");
+    expect(costsAddress).toBe("blue-door@costs.eightblocks.example");
     await stage.given.letter({ to: costsAddress ?? "", papers: ["logo", "receipt", "sheet", "pdf"] });
     // The logo and the spreadsheet are no receipts.
     expect(await waiting()).toBe(2);
@@ -61,7 +61,7 @@ describe.skipIf(!adminUrl)("an invoice by email", () => {
   it("is taken once, whoever tells us how often", async () => {
     const { id } = await stage.given.letter();
     await stage.given.letter({ id });
-    expect(await news({ kind: "letter", id, to: ["blue-door@costs.hereabouts.example"] })).toMatchObject({
+    expect(await news({ kind: "letter", id, to: ["blue-door@costs.eightblocks.example"] })).toMatchObject({
       statusCode: 200,
     });
     await stage.settle();
@@ -71,7 +71,7 @@ describe.skipIf(!adminUrl)("an invoice by email", () => {
   it("is taken only from the mail company, and only for a shop that is one", async () => {
     const { id } = await stage.given.letter({ to: "nobody@somewhere.example" });
     expect(
-      (await news({ kind: "letter", id, to: ["blue-door@costs.hereabouts.example"] }, "wrong")).statusCode,
+      (await news({ kind: "letter", id, to: ["blue-door@costs.eightblocks.example"] }, "wrong")).statusCode,
     ).toBe(403);
     expect((await news(null)).statusCode).toBe(200);
     for (const to of ["halsted-street-coffee", "no-such-shop", "'; drop table receipt; --"])
@@ -81,7 +81,7 @@ describe.skipIf(!adminUrl)("an invoice by email", () => {
 
   it("waits until the mail company answers, and stays with its picture when nobody can read it", async () => {
     stage.outside.receiptReader.silent = true;
-    await stage.given.letter({ to: "Blue-Door+invoices@costs.hereabouts.example" });
+    await stage.given.letter({ to: "Blue-Door+invoices@costs.eightblocks.example" });
     expect(await waiting()).toBe(1);
     const [row] = await receipts();
     expect(await ana.call(getReceipt, { params: { ...params, id: row?.id ?? "" } })).toMatchObject({

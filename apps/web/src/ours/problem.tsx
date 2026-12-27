@@ -1,4 +1,4 @@
-import type { OurProblem } from "@hereabouts/contracts";
+import type { OurProblem } from "@eightblocks/contracts";
 import {
   Facts,
   Inline,
@@ -12,8 +12,8 @@ import {
   Stack,
   Text,
   Title,
-} from "@hereabouts/ui";
-import * as w from "@hereabouts/words";
+} from "@eightblocks/ui";
+import * as w from "@eightblocks/words";
 import { paths } from "../paths";
 import { SettleBothSides } from "./both-sides";
 import { Decide } from "./decide";

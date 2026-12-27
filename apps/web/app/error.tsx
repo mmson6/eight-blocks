@@ -1,6 +1,6 @@
 "use client";
 
-import { Button, ButtonLink, P, Stack, ToolTitle } from "@hereabouts/ui";
+import { Button, ButtonLink, P, Stack, ToolTitle } from "@eightblocks/ui";
 import { useTellMistake } from "../src/browser/watch-mistakes";
 import { DOWN } from "../src/down";
 import { LogoPicture } from "../src/frames/logo";
@@ -48,7 +48,7 @@ function WeAreDown() {
   return (
     <main id="main" className="down">
       <LogoPicture height={28} />
-      <ToolTitle>Hereabouts is not working right now</ToolTitle>
+      <ToolTitle>Eight Blocks is not working right now</ToolTitle>
       <P>
         We know and are fixing it. If you already ordered, your order is safe. For a pickup today, show the
         roaster your receipt email.

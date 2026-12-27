@@ -58,7 +58,7 @@ export async function accountAt(
     shopId: supplier.shop.id,
     companyId: company.id,
     status: "asked" as const,
-    broughtBy: o.broughtBy ?? ("hereabouts" as const),
+    broughtBy: o.broughtBy ?? ("eightblocks" as const),
     pays: o.broughtBy ? ("month" as const) : ("here" as const),
     payDays: null,
     rates: { ...supplier.offer.rates, firstUntil: null },

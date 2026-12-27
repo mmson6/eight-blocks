@@ -1,8 +1,8 @@
 "use client";
 
-import { type CoffeeCard, type CoffeePage, getCoffee } from "@hereabouts/contracts";
-import { Button, cx, Icon, Muted, Sheet, Stepper, Text, TextLink } from "@hereabouts/ui";
-import * as w from "@hereabouts/words";
+import { type CoffeeCard, type CoffeePage, getCoffee } from "@eightblocks/contracts";
+import { Button, cx, Icon, Muted, Sheet, Stepper, Text, TextLink } from "@eightblocks/ui";
+import * as w from "@eightblocks/words";
 import Link from "next/link";
 import { useEffect, useState } from "react";
 import { askApi, wentWrong } from "../browser/api";

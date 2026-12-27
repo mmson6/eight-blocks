@@ -1,5 +1,5 @@
-import { plainDate } from "@hereabouts/core";
-import { FakeClock } from "@hereabouts/core/testing";
+import { plainDate } from "@eightblocks/core";
+import { FakeClock } from "@eightblocks/core/testing";
 import Stripe from "stripe";
 import { describe, expect, it } from "vitest";
 import { dayOfLine, makeStripeBank } from "./stripe-bank";

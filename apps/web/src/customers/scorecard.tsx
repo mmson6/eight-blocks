@@ -1,6 +1,6 @@
-import type { Scorecard } from "@hereabouts/contracts";
-import { Inline, Muted, Panel, Stack, State, Table, Text, Title } from "@hereabouts/ui";
-import * as w from "@hereabouts/words";
+import type { Scorecard } from "@eightblocks/contracts";
+import { Inline, Muted, Panel, Stack, State, Table, Text, Title } from "@eightblocks/ui";
+import * as w from "@eightblocks/words";
 import type { ReactNode } from "react";
 import { paths } from "../paths";
 
@@ -34,7 +34,7 @@ export function ScorecardOfShop({ shop, card: c }: { readonly shop: string; read
       {number}
     </Inline>
   );
-  /** "1 late order: HB-1027", the newest five. */
+  /** "1 late order: EB-1027", the newest five. */
   const these = (what: string, numbers: readonly string[]): ReactNode =>
     numbers.length === 0 ? null : (
       <>

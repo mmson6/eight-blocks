@@ -1,8 +1,8 @@
 "use client";
 
-import { fixMistake, type MistakesPage, type OurMistake } from "@hereabouts/contracts";
-import { Button, Line, Lines, Muted, P, Stack, Title } from "@hereabouts/ui";
-import * as w from "@hereabouts/words";
+import { fixMistake, type MistakesPage, type OurMistake } from "@eightblocks/contracts";
+import { Button, Line, Lines, Muted, P, Stack, Title } from "@eightblocks/ui";
+import * as w from "@eightblocks/words";
 import { useRouter } from "next/navigation";
 import { useState } from "react";
 import { askApi } from "../browser/api";

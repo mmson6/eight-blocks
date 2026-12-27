@@ -6,7 +6,7 @@
 alter table orders add column is_gift boolean not null default false;
 create index orders_gift_idx on orders (user_id) where is_gift;
 -- A shop reads both on its lists. The names and the note stay with the server, which hands them out with the order.
-grant select (is_gift, waits_for_address) on orders to hb_app;
+grant select (is_gift, waits_for_address) on orders to eb_app;
 
 alter table gift
   drop constraint gift_link_is_whole,

@@ -50,8 +50,8 @@ export function newBagMoney(
 }
 
 /**
- * The next number in one payment. HB-1042-A and HB-1042-B are followed by HB-1042-C. A payment with one
- * order has no letter, so its new bag is HB-1041-B.
+ * The next number in one payment. EB-1042-A and EB-1042-B are followed by EB-1042-C. A payment with one
+ * order has no letter, so its new bag is EB-1041-B.
  */
 export function nextOrderNumber(inThisPayment: readonly string[]): string {
   const first = inThisPayment[0];

@@ -321,7 +321,7 @@ Made by `pnpm openapi` from `packages/contracts`. Do not edit it by hand. What g
 | `GET /v1/roaster/:shop/numbers/own-customers` | `listOwnCustomers` | Managers, owners | Everybody from the shop’s own files, for its own list. Nobody whom we brought is in it. |  |
 | `GET /v1/roaster/:shop/numbers/customers/:person` | `getRegular` | Managers, owners | One regular who has gone quiet, before somebody writes to them. |  |
 | `POST /v1/roaster/:shop/numbers/customers/:person/message` | `writeToRegular` | Managers, owners | One message to a regular who allowed it. At most one in 90 days. **Once.** |  |
-| `GET /v1/roaster/:shop/numbers/hereabouts` | `getHere` | Owners, managers, accountant | What Hereabouts brought in four weeks, and what it cost. |  |
+| `GET /v1/roaster/:shop/numbers/eightblocks` | `getHere` | Owners, managers, accountant | What Eight Blocks brought in four weeks, and what it cost. |  |
 | `GET /v1/roaster/:shop/numbers/goal` | `getGoal` | Owners, managers, accountant | The number to reach, and three ways to it. |  |
 | `PUT /v1/roaster/:shop/numbers/goal` | `setGoal` | Managers, owners | Sets the goal, or ends it. |  |
 | `PUT /v1/roaster/:shop/numbers/steps` | `answerStep` | Managers, owners | “I did it”, “Not now”, or taking that back. |  |
@@ -531,7 +531,7 @@ Made by `pnpm openapi` from `packages/contracts`. Do not edit it by hand. What g
 | `GET /v1/admin/mistakes` | `listMistakes` | Us | What our own programs could not do in the last 30 days: where, what they said, how often. The open ones first. |  |
 | `POST /v1/admin/mistakes/:id/fixed` | `fixMistake` | Us | It is fixed. If it comes back, it is open again and we hear of it once more. |  |
 | `GET /v1/admin/businesses` | `listOurBusinesses` | Us | Cafés and offices that buy here, and the invoices of ours that they have not paid. |  |
-| `GET /v1/admin/how-it-goes` | `getHowItGoes` | Us | The numbers that say whether Hereabouts works: orders and new people week by week, and five shares with their marks. |  |
+| `GET /v1/admin/how-it-goes` | `getHowItGoes` | Us | The numbers that say whether Eight Blocks works: orders and new people week by week, and five shares with their marks. |  |
 | `GET /v1/admin/money` | `getOurMoney` | Us | What we hold, what goes out, what is ours, the entries, and whether the payment company says the same. |  |
 | `POST /v1/admin/money/days/:day/settle` | `settleBooks` | Us, with every right | One of us found out why a day differs. When no day is open any more, the payouts go on. |  |
 | `GET /v1/admin/ledger` | `getLedger` | Us | Every entry of one month, for the accountant. |  |

@@ -1,4 +1,4 @@
-import { answerGift, changeOrder } from "@hereabouts/contracts";
+import { answerGift, changeOrder } from "@eightblocks/contracts";
 import { afterEach, beforeEach, describe, expect, it } from "vitest";
 import { adminUrl, type StageForTest, startStage } from "./harness";
 

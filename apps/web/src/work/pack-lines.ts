@@ -1,5 +1,5 @@
-import type { RoastPlan } from "@hereabouts/contracts";
-import * as w from "@hereabouts/words";
+import type { RoastPlan } from "@eightblocks/contracts";
+import * as w from "@eightblocks/words";
 
 export interface PackRow {
   readonly key: string;

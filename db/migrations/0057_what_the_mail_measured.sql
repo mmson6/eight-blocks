@@ -17,5 +17,5 @@ create table postage_correction (
 create index postage_correction_shop_idx on postage_correction (roastery_id, created_at);
 create index postage_correction_shipment_idx on postage_correction (shipment_id);
 alter table postage_correction enable row level security;
-grant select, insert, update, delete on postage_correction to hb_system;
-create policy system_all on postage_correction for all to hb_system using (true) with check (true);
+grant select, insert, update, delete on postage_correction to eb_system;
+create policy system_all on postage_correction for all to eb_system using (true) with check (true);

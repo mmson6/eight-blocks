@@ -1,5 +1,5 @@
-import type { OrderOnPage } from "@hereabouts/adapters";
-import type { App } from "@hereabouts/backend";
+import type { OrderOnPage } from "@eightblocks/adapters";
+import type { App } from "@eightblocks/backend";
 import {
   addressWasRight,
   answerChoice,
@@ -31,9 +31,9 @@ import {
   wasItAllRight,
   writeAboutOrder,
   writeToUs,
-} from "@hereabouts/contracts";
-import { cents, giftOpenUntil, type MenuShop, promisesOf, Refused } from "@hereabouts/core";
-import * as w from "@hereabouts/words";
+} from "@eightblocks/contracts";
+import { cents, giftOpenUntil, type MenuShop, promisesOf, Refused } from "@eightblocks/core";
+import * as w from "@eightblocks/words";
 import type { z } from "zod";
 import type { Open } from "../open";
 import { iso, isoOrNull, photoOf, shopBrief } from "../views";

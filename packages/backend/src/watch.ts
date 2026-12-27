@@ -1,4 +1,4 @@
-import { type Database, isDatabaseAway, makeTx, US, withActor, withLook } from "@hereabouts/adapters";
+import { type Database, isDatabaseAway, makeTx, US, withActor, withLook } from "@eightblocks/adapters";
 import {
   BROWSERS_BEFORE_WE_HEAR,
   type Clock,
@@ -10,7 +10,7 @@ import {
   type Secrets,
   saidBy,
   tooManyCameBack,
-} from "@hereabouts/core";
+} from "@eightblocks/core";
 import { sql } from "kysely";
 import type { JobSpec } from "./worker";
 

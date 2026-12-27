@@ -1,4 +1,4 @@
-import { Muted, Stack, Title } from "@hereabouts/ui";
+import { Muted, Stack, Title } from "@eightblocks/ui";
 import type { ReactNode } from "react";
 
 /** Things to do, one below the other, each with the button that does it. */

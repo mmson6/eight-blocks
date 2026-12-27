@@ -1,4 +1,4 @@
-import { type Goods, NotFound, type Places, type Who } from "@hereabouts/core";
+import { type Goods, NotFound, type Places, type Who } from "@eightblocks/core";
 import { sql } from "kysely";
 import type { Scoped } from "../actor";
 import { asSystem } from "../roles";

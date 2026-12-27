@@ -1,4 +1,4 @@
-import type { OurQuality } from "@hereabouts/contracts";
+import type { OurQuality } from "@eightblocks/contracts";
 import {
   ButtonLink,
   ChartBox,
@@ -11,8 +11,8 @@ import {
   Table,
   Tiles,
   Title,
-} from "@hereabouts/ui";
-import * as w from "@hereabouts/words";
+} from "@eightblocks/ui";
+import * as w from "@eightblocks/words";
 import { paths } from "../paths";
 import { ExcusedDays } from "./excused-days";
 

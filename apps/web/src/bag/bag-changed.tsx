@@ -1,8 +1,8 @@
 "use client";
 
-import type { Bag, BagLine } from "@hereabouts/contracts";
-import { Button, ButtonLink, Muted, P, Panel, Stack, State, Text, ToolTitle } from "@hereabouts/ui";
-import * as w from "@hereabouts/words";
+import type { Bag, BagLine } from "@eightblocks/contracts";
+import { Button, ButtonLink, Muted, P, Panel, Stack, State, Text, ToolTitle } from "@eightblocks/ui";
+import * as w from "@eightblocks/words";
 import { paths } from "../paths";
 import { CoffeePhoto } from "../shop/picture";
 import type { BagInBrowser } from "./cookie";

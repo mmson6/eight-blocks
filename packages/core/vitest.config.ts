@@ -1,7 +1,7 @@
 import { defineConfig } from "vitest/config";
 
 // The rules are tested here, each on its own. Use cases are tested over HTTP on a real database (`apps/stage`,
-// docs/decisions/0007), so they do not count in these numbers. `pnpm --filter @hereabouts/core coverage`.
+// docs/decisions/0007), so they do not count in these numbers. `pnpm --filter @eightblocks/core coverage`.
 export default defineConfig({
   test: {
     coverage: {

@@ -834,7 +834,7 @@ export const OwnProblemKind = z.enum([
 export const ShopProblem = z.object({
   id: z.string(),
   /** From here, or typed in by the shop. */
-  place: z.enum(["hereabouts", "counter", "website", "wholesale"]),
+  place: z.enum(["eightblocks", "counter", "website", "wholesale"]),
   on: Day,
   kind: z.string(),
   name: z.string().nullable(),

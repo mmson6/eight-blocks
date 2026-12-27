@@ -20,7 +20,7 @@ import {
   visitTimes,
   weekPaidIn,
   whatIsMissing,
-} from "@hereabouts/core";
+} from "@eightblocks/core";
 import { sql } from "kysely";
 import { type Scoped, withLook } from "../actor";
 import { loadShops } from "../menu";

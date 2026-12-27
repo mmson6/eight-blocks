@@ -14,11 +14,11 @@ create table shop_box (
   constraint shop_box_longest_first check (length_in >= width_in and width_in >= height_in and height_in > 0)
 );
 alter table shop_box enable row level security;
-grant select, insert, update, delete on shop_box to hb_system;
-create policy system_all on shop_box for all to hb_system using (true) with check (true);
+grant select, insert, update, delete on shop_box to eb_system;
+create policy system_all on shop_box for all to eb_system using (true) with check (true);
 -- A price for a box is asked in the name of whoever buys.
-grant select on shop_box to hb_app;
-create policy public_read on shop_box for select to hb_app using (exists (select 1 from roastery r where r.id = roastery_id));
+grant select on shop_box to eb_app;
+create policy public_read on shop_box for select to eb_app using (exists (select 1 from roastery r where r.id = roastery_id));
 
 alter table shipment
   add column length_in numeric(4,1),

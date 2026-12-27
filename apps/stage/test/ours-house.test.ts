@@ -11,15 +11,15 @@ import {
   setBanner,
   setOldestApp,
   shopStatus,
-} from "@hereabouts/contracts";
+} from "@eightblocks/contracts";
 import { sql } from "kysely";
 import { afterEach, beforeEach, describe, expect, it } from "vitest";
 import { adminUrl, type StageForTest, startStage } from "./harness";
 
 // Our own people and the log (Web 10.17), and the switches for a bad day (Web 10.22). Today is Thursday, April 15, 2027.
 
-const JAMIE = "jamie@hereabouts.example";
-const MIKE = "mike@hereabouts.example";
+const JAMIE = "jamie@eightblocks.example";
+const MIKE = "mike@eightblocks.example";
 const GUJI = "blue-door/ethiopia-guji-hambela";
 
 describe.skipIf(!adminUrl)("our own pages, the house", () => {
@@ -44,7 +44,7 @@ describe.skipIf(!adminUrl)("our own pages, the house", () => {
   describe("staff", () => {
     it("comes, changes and goes, and one who may do everything always stays", async () => {
       const mike = await stage.us();
-      const body = { email: "Lena@Hereabouts.example", name: "Lena Ode", can: "answer_customers" as const };
+      const body = { email: "Lena@EightBlocks.example", name: "Lena Ode", can: "answer_customers" as const };
       await mike.call(addStaff, { body });
       expect((await mike.ask(addStaff, { body })).details.why).toBe("one_of_us");
       const people = await mike.call(getOurStaff, {});
@@ -52,9 +52,9 @@ describe.skipIf(!adminUrl)("our own pages, the house", () => {
       expect(people.staff.map((p) => [p.email, p.can, p.passkeySince !== null])).toEqual([
         [MIKE, "everything", true],
         [JAMIE, "answer_customers", true],
-        ["lena@hereabouts.example", "answer_customers", false],
+        ["lena@eightblocks.example", "answer_customers", false],
       ]);
-      const params = { email: "lena@hereabouts.example" };
+      const params = { email: "lena@eightblocks.example" };
       await mike.call(changeStaff, { params, body: { name: "Lena Ode", can: "everything" } });
       await mike.call(removeStaff, { params });
       expect((await mike.ask(removeStaff, { params })).status).toBe(404);

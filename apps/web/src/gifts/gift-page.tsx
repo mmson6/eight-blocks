@@ -1,8 +1,8 @@
 "use client";
 
-import type { GiftPage } from "@hereabouts/contracts";
-import { Button, ButtonLink, type Fact, Facts, Icon, Muted, P, Row, Stack, ToolTitle } from "@hereabouts/ui";
-import * as w from "@hereabouts/words";
+import type { GiftPage } from "@eightblocks/contracts";
+import { Button, ButtonLink, type Fact, Facts, Icon, Muted, P, Row, Stack, ToolTitle } from "@eightblocks/ui";
+import * as w from "@eightblocks/words";
 import { useState } from "react";
 import { paths } from "../paths";
 import { CoffeePhoto } from "../shop/picture";

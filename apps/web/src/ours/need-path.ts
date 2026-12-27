@@ -1,4 +1,4 @@
-import type { OurNeed } from "@hereabouts/contracts";
+import type { OurNeed } from "@eightblocks/contracts";
 import { paths } from "../paths";
 
 /** Where the button of one thing leads (Web 10.1). */

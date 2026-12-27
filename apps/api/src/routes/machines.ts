@@ -1,6 +1,6 @@
-import type { App } from "@hereabouts/backend";
-import { boxNews, letterNews, stripeNews } from "@hereabouts/contracts";
-import { NotSigned, Refused } from "@hereabouts/core";
+import type { App } from "@eightblocks/backend";
+import { boxNews, letterNews, stripeNews } from "@eightblocks/contracts";
+import { NotSigned, Refused } from "@eightblocks/core";
 import type { Open } from "../open";
 
 /** Messages from other computers. Each one proves itself with a signature over its text. */

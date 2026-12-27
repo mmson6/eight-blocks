@@ -5,7 +5,7 @@ import { addDays, daysBetween, type PlainDate } from "../shared/plain-date";
 // account here. Whoever pays at the counter without a name is not in here.
 
 /** Where somebody bought for the first time. "card": at the counter, or here through the shop's own code. */
-export type FoundBy = "card" | "website" | "hereabouts";
+export type FoundBy = "card" | "website" | "eightblocks";
 
 export interface Purchase {
   readonly person: string;
@@ -66,7 +66,7 @@ export interface People {
   readonly inYear: number;
   readonly inEightWeeks: number;
   readonly newInEightWeeks: number;
-  readonly newFromHereabouts: number;
+  readonly newFromEightBlocks: number;
   /** What one of them spent in twelve months, on average. */
   readonly spentInYear: Cents | null;
   readonly curves: readonly Curve[];
@@ -114,7 +114,7 @@ export function whoComesBack(
     return { share: old.length === 0 ? 0 : back / old.length, people: old.length };
   };
 
-  const curves = (["card", "website", "hereabouts"] as const).flatMap((group): Curve[] => {
+  const curves = (["card", "website", "eightblocks"] as const).flatMap((group): Curve[] => {
     const some = histories.filter((h) => h.first.by === group);
     if (some.length < ENOUGH_PEOPLE) return [];
     return [
@@ -192,7 +192,7 @@ export function whoComesBack(
     inYear: year.length,
     inEightWeeks: boughtSince(since(56)).length,
     newInEightWeeks: young.length,
-    newFromHereabouts: young.filter((h) => h.first.by === "hereabouts").length,
+    newFromEightBlocks: young.filter((h) => h.first.by === "eightblocks").length,
     spentInYear: year.length < ENOUGH_PEOPLE ? null : cents(Math.round(spent / year.length)),
     curves,
     quiet,

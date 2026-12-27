@@ -70,7 +70,7 @@ export const reversed = (e: Entry, kind: EntryKind): Entry => ({
 });
 
 /** Who sends the sales tax to the state decides on which account it waits. */
-const taxAccount = (filedBy: "roastery" | "hereabouts"): Account =>
+const taxAccount = (filedBy: "roastery" | "eightblocks"): Account =>
   filedBy === "roastery" ? "sales_tax_for_shops" : "sales_tax_payable";
 
 export interface PaidMoney {
@@ -83,7 +83,7 @@ export interface PaidMoney {
   readonly tax: Cents;
   readonly commission: Cents;
   readonly cardFee: Cents;
-  readonly taxFiledBy: "roastery" | "hereabouts";
+  readonly taxFiledBy: "roastery" | "eightblocks";
 }
 
 /** What the customer pays. */
@@ -116,7 +116,7 @@ export interface RefundMoney {
   readonly tax: Cents;
   readonly shipping: Cents;
   readonly amount: Cents;
-  readonly taxFiledBy: "roastery" | "hereabouts";
+  readonly taxFiledBy: "roastery" | "eightblocks";
   /**
    * The sale is undone (cancelled in time, or the shop's mistake): the shop gives back what it got. Null: the
    * shop did nothing wrong and keeps its money, and we pay.
@@ -277,7 +277,7 @@ export interface InvoicePart {
   /** Our commission. */
   readonly fee: Cents;
   readonly cardFee: Cents;
-  readonly taxFiledBy: "roastery" | "hereabouts";
+  readonly taxFiledBy: "roastery" | "eightblocks";
 }
 export const invoicePaid = (p: InvoicePart): Entry =>
   entry("invoice_paid", {

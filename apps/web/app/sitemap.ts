@@ -1,4 +1,4 @@
-import { publicAddresses } from "@hereabouts/contracts";
+import { publicAddresses } from "@eightblocks/contracts";
 import type { MetadataRoute } from "next";
 import { paths } from "../src/paths";
 import { ask } from "../src/server/api";

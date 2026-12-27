@@ -1,4 +1,4 @@
-import { amIOneOfUs } from "@hereabouts/contracts";
+import { amIOneOfUs } from "@eightblocks/contracts";
 import type { Metadata } from "next";
 import { redirect } from "next/navigation";
 import { BarePage } from "../../../src/frames/site";

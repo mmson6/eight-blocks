@@ -1,5 +1,5 @@
-import { getShopCosts, getStart } from "@hereabouts/contracts";
-import { Stack } from "@hereabouts/ui";
+import { getShopCosts, getStart } from "@eightblocks/contracts";
+import { Stack } from "@eightblocks/ui";
 import type { Metadata } from "next";
 import { ShopPage } from "../../../../../../src/frames/shop";
 import { ShopCostsForm } from "../../../../../../src/numbers/shop-costs-form";

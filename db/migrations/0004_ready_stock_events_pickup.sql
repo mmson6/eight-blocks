@@ -65,9 +65,9 @@ create index listing_event_listing_idx on listing_event (listing_id, occurred_at
 create index listing_event_market_kind_idx on listing_event (market_id, kind, occurred_at desc);
 
 alter table listing_event enable row level security;
-grant select, insert on listing_event to hb_system;
-create policy system_all on listing_event for all to hb_system using (true) with check (true);
--- hb_app gets nothing: events are written by the server and read only in reports.
+grant select, insert on listing_event to eb_system;
+create policy system_all on listing_event for all to eb_system using (true) with check (true);
+-- eb_app gets nothing: events are written by the server and read only in reports.
 
 -- ---------------------------------------------------------------------------
 -- 4. Pickup by name, and an audit trail for every order
@@ -77,7 +77,7 @@ create policy system_all on listing_event for all to hb_system using (true) with
 -- code: staff must also enter the customer's code. A roastery can choose this.
 alter table roastery add column pickup_proof text not null default 'name'
   check (pickup_proof in ('name', 'code'));
-grant select (pickup_proof), update (pickup_proof) on roastery to hb_app;
+grant select (pickup_proof), update (pickup_proof) on roastery to eb_app;
 
 -- Who did what to an order, and when. Append-only. This is what we show a card network
 -- if a customer disputes a charge: handed over at 10:42 by this staff member, confirmation
@@ -101,16 +101,16 @@ create table order_event (
 create index order_event_order_idx on order_event (order_id, occurred_at);
 
 alter table order_event enable row level security;
-grant select, insert on order_event to hb_system;
-create policy system_all on order_event for all to hb_system using (true) with check (true);
+grant select, insert on order_event to eb_system;
+create policy system_all on order_event for all to eb_system using (true) with check (true);
 
 -- The customer and the roastery team can read an order's history (the orders policy decides
 -- which orders they can see). The team can add events to their own orders, as themselves.
-grant select on order_event to hb_app;
-grant insert (order_id, kind, actor_kind, actor_user_id, proof, note) on order_event to hb_app;
-create policy via_order on order_event for select to hb_app
+grant select on order_event to eb_app;
+grant insert (order_id, kind, actor_kind, actor_user_id, proof, note) on order_event to eb_app;
+create policy via_order on order_event for select to eb_app
   using (exists (select 1 from orders o where o.id = order_id));
-create policy team_insert on order_event for insert to hb_app
+create policy team_insert on order_event for insert to eb_app
   with check (
     actor_kind = 'roastery_member'
     and actor_user_id = (select app_user_id())

@@ -1,6 +1,6 @@
-import { getAccount, getTaste } from "@hereabouts/contracts";
-import { ButtonLink, P, Rule, SmallTitle, Stack, Title } from "@hereabouts/ui";
-import * as w from "@hereabouts/words";
+import { getAccount, getTaste } from "@eightblocks/contracts";
+import { ButtonLink, P, Rule, SmallTitle, Stack, Title } from "@eightblocks/ui";
+import * as w from "@eightblocks/words";
 import type { Metadata } from "next";
 import { CopyOfData, DetailsForm, WaysToSignIn } from "../../src/account/details";
 import { AccountMenu, AccountPage } from "../../src/frames/account";

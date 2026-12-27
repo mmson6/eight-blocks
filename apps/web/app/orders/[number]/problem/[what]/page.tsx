@@ -4,9 +4,9 @@ import {
   type Order,
   type ProblemKind,
   type ProblemPage,
-} from "@hereabouts/contracts";
-import { ButtonLink, Stack } from "@hereabouts/ui";
-import * as w from "@hereabouts/words";
+} from "@eightblocks/contracts";
+import { ButtonLink, Stack } from "@eightblocks/ui";
+import * as w from "@eightblocks/words";
 import type { Metadata } from "next";
 import { notFound, redirect } from "next/navigation";
 import type { ReactNode } from "react";

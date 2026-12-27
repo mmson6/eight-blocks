@@ -1,8 +1,8 @@
 "use client";
 
-import type { Me } from "@hereabouts/contracts";
-import { ButtonLink, IconButton } from "@hereabouts/ui";
-import * as w from "@hereabouts/words";
+import type { Me } from "@eightblocks/contracts";
+import { ButtonLink, IconButton } from "@eightblocks/ui";
+import * as w from "@eightblocks/words";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { useEffect, useRef, useState } from "react";

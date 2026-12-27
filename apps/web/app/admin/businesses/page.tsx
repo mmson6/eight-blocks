@@ -1,6 +1,6 @@
-import { listOurBusinesses } from "@hereabouts/contracts";
-import { Stack } from "@hereabouts/ui";
-import * as w from "@hereabouts/words";
+import { listOurBusinesses } from "@eightblocks/contracts";
+import { Stack } from "@eightblocks/ui";
+import * as w from "@eightblocks/words";
 import type { Metadata } from "next";
 import { OursPage } from "../../../src/frames/ours";
 import { BusinessTable, UnpaidInvoices } from "../../../src/ours/businesses";

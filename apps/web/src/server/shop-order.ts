@@ -1,5 +1,5 @@
 import "server-only";
-import { getShopOrder, type ShopOrder } from "@hereabouts/contracts";
+import { getShopOrder, type ShopOrder } from "@eightblocks/contracts";
 import { cache } from "react";
 import { paths } from "../paths";
 import { askForPage } from "./api";

@@ -1,4 +1,4 @@
-import { Muted, SmallTitle, Split, Stack } from "@hereabouts/ui";
+import { Muted, SmallTitle, Split, Stack } from "@eightblocks/ui";
 import type { Metadata } from "next";
 import { ShopPage } from "../../../../../../src/frames/shop";
 import { leads, only, type ShopParams, workFor } from "../../../../../../src/server/work";
@@ -29,7 +29,7 @@ export default async function Page({ params }: ShopParams) {
               </Muted>
             </Stack>
             <div>
-              <a className="link" href="/files-to-fill/hereabouts-coffees.csv" download>
+              <a className="link" href="/files-to-fill/eightblocks-coffees.csv" download>
                 Get a blank file
               </a>
             </div>

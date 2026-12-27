@@ -8,7 +8,7 @@ import {
   type StoreDifference,
   type StoreRecord,
   type Who,
-} from "@hereabouts/core";
+} from "@eightblocks/core";
 import type { Selectable } from "kysely";
 import type { Scoped } from "../actor";
 import { asSystem } from "../roles";

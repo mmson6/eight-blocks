@@ -1,17 +1,17 @@
-# Hereabouts: product brief
+# Eight Blocks: product brief
 
 Status: decisions as of 2026-12-24. Items marked **open** or **(proposed)** are not decided. The details of three subjects are in their own files: `OWNERS.md` (claiming a page, coffees, roast days, team), `PROBLEMS.md` (every report and who pays), `NUMBERS.md` (sales, costs, tax, planning).
 
 ## What it is
 
-Hereabouts is a marketplace for local coffee roasteries, starting in Chicagoland. A customer finds roasteries near them, orders beans with the roast date on every bag (roasted after the order comes in, or roasted within the last few days and ready now), and picks them up or has them shipped. One account and one payment work across every roastery.
+Eight Blocks is a marketplace for local coffee roasteries, starting in Chicagoland. A customer finds roasteries near them, orders beans with the roast date on every bag (roasted after the order comes in, or roasted within the last few days and ready now), and picks them up or has them shipped. One account and one payment work across every roastery.
 
-Hereabouts never touches the coffee. Each roastery roasts, packs, and hands over or ships its own orders.
+Eight Blocks never touches the coffee. Each roastery roasts, packs, and hands over or ships its own orders.
 
 ## Who it is for
 
 - **Customers:** people who buy whole-bean coffee and want it fresh from a roaster nearby.
-- **Roasteries:** small independent roasters. Some have no online store; about half of Chicagoland roasters already run their own Shopify store. For those, Hereabouts is one more sales channel, not a replacement. It is also the place where they see what the whole business kept, from every place they sell. That is the reason to open it on a day without an order.
+- **Roasteries:** small independent roasters. Some have no online store; about half of Chicagoland roasters already run their own Shopify store. For those, Eight Blocks is one more sales channel, not a replacement. It is also the place where they see what the whole business kept, from every place they sell. That is the reason to open it on a day without an order.
 
 ## Principles
 
@@ -81,7 +81,7 @@ On a $22 bag under `standard`, the roastery receives $15.56 on a platform-acquir
 
 ### Bringing a friend (version 1.2)
 
-- “Bring a friend, both get 150P” (12.10). The link is hereabouts.coffee/hi/dana: the first name and nothing more, because everybody can read it. Whoever comes second is “dana2”. A name without our letters is “friend”.
+- “Bring a friend, both get 150P” (12.10). The link is eightblocks.market/hi/dana: the first name and nothing more, because everybody can read it. Whoever comes second is “dana2”. A name without our letters is “friend”.
 - Both get the same, when the friend has the first coffee: ten minutes after the hand-over or the delivery, together with the points of the order. How many is `points_policy.for_a_friend` (10.14), as it was on the day of the payment. With 0 nobody can invite, and every link leads nowhere.
 - A friend is somebody new: no order before by this account, this email, this card or this address, and not the person who sent the link (`invitePoints`). An order that was paid back before anybody had the coffee does not count as one. Somebody can still trick us with a new email, a new card and a pickup; we accept that at $6 for a first order.
 - The browser remembers the link for 30 days (`INVITE_KEPT_DAYS`). The first payment counts, whatever is in it.
@@ -130,7 +130,7 @@ On a $22 bag under `standard`, the roastery receives $15.56 on a platform-acquir
 
 - Multi-roastery cart, one payment. The cart is grouped by roastery. The customer chooses pickup or shipping per roastery.
 - Shipping is charged per roastery and paid by the customer, unless that roastery's free-shipping threshold is met; then the roastery pays.
-- The shipping price is the carrier's label rate, calculated by Hereabouts. Before the address is known a page shows what a box costs to the middle of the market. With the address the customer pays the exact price if it is lower, and never more than the page said **(proposed)**. A roastery cannot set its own shipping charge. This is what makes it safe to leave shipping out of the commission.
+- The shipping price is the carrier's label rate, calculated by Eight Blocks. Before the address is known a page shows what a box costs to the middle of the market. With the address the customer pays the exact price if it is lower, and never more than the page said **(proposed)**. A roastery cannot set its own shipping charge. This is what makes it safe to leave shipping out of the commission.
 - Launch area: pickup, plus USPS shipping within Illinois. Where a market's roasteries may ship is a setting on the market, not code.
 - In the bag, tax reads "Added at payment". The exact amount appears on the payment step. (Decided 2026-11-12.)
 - Guest checkout needs only an email. The order is complete without verifying it. Opening the "view order" link in the receipt verifies the email. An unverified email grants no access to orders or saved cards.
@@ -230,12 +230,12 @@ Every situation and its pages are in `FLOWS.md`, every message and timed job in 
 ### Directory
 
 - Lists the 123 Chicagoland roasteries with a known place (127 were found in research). Joined ones can be ordered from. Others link to their own site.
-- Non-joined listings show facts only: name, address, hours, how they sell, a price range with the date checked, and a link to their site (tagged `utm_source=hereabouts`).
+- Non-joined listings show facts only: name, address, hours, how they sell, a price range with the date checked, and a link to their site (tagged `utm_source=eightblocks`).
 - Photos only if we took them, the roastery gave permission, or the roastery uploaded them. No copied descriptions, logos, or per-product listings.
 - No rankings and no "best" claims. A listing is removed the same day if the roastery asks.
 - "Tell me when I can buy here" collects an email per listing. Those people are emailed when the roastery joins.
 - A roastery can claim its listing, edit it, and then turn on ordering from the same screen. See “Claiming a page”.
-- Clicking a non-joined roastery anywhere on Hereabouts opens its listing page on Hereabouts, never its site directly. The listing page keeps one link to the roastery's own site, and right after it comes “Order today nearby” with roasteries that sell here (1.15).
+- Clicking a non-joined roastery anywhere on Eight Blocks opens its listing page on Eight Blocks, never its site directly. The listing page keeps one link to the roastery's own site, and right after it comes “Order today nearby” with roasteries that sell here (1.15).
 - Every view, outbound click, notify request, claim start, and click to a nearby joined roastery is stored as a raw event with its time and source. Nothing is thrown away or only counted. These numbers are the opening line of every sales conversation ("we sent you 37 visitors last month") and feed the monthly email to each listed roastery.
 
 ### Claiming a page (2026-12-23, details in `OWNERS.md`)
@@ -257,7 +257,7 @@ Every situation and its pages are in `FLOWS.md`, every message and timed job in 
 
 ### The numbers (2026-12-23, details in `NUMBERS.md`)
 
-- What the whole business kept, every Monday, from the counter, their website, wholesale and Hereabouts together, with at most three things to do.
+- What the whole business kept, every Monday, from the counter, their website, wholesale and Eight Blocks together, with at most three things to do.
 - Sales, costs with receipts, sales tax ready to file, and a folder for the accountant come with the opening. Planning (how much to roast, when to order green, will the money be enough, what if) follows in 1.1, because it needs weeks of numbers first.
 - Free, also for a roastery that sells nothing here **(proposed)**.
 - We cannot see the numbers. An owner can open them for us until that evening.
@@ -266,7 +266,7 @@ Every situation and its pages are in `FLOWS.md`, every message and timed job in 
 ### Catalog import
 
 - A roastery can paste its Shopify store address or upload a file from Shopify, Square, Squarespace, Wix, WooCommerce, or a spreadsheet. Coffee products come in as drafts; equipment and merchandise are skipped and listed.
-- The roastery reviews and publishes. After that it manages its catalog on Hereabouts directly. If it wants, we show each morning what changed in its own store. Nothing is taken over without a yes, and stock never.
+- The roastery reviews and publishes. After that it manages its catalog on Eight Blocks directly. If it wants, we show each morning what changed in its own store. Nothing is taken over without a yes, and stock never.
 - Only run an import the roastery itself started.
 - Pushing our orders into a roastery's Shopify admin is **not planned**: Shopify's app review rules do not clearly allow it.
 
@@ -318,7 +318,7 @@ The mobile app, stamp cards, and an equipment shop. Everything that was planned 
 
 ## Open
 
-- Final trademark clearance and domain for the name. The company will be Hereabouts LLC, its own entity (decided 2026-11-12); a second business would get its own LLC.
+- Final trademark clearance and domain for the name. The company will be Eight Blocks LLC, its own entity (decided 2026-11-12); a second business would get its own LLC.
 - Map tiles and geocoding provider.
 - Everything marked **(proposed)** above. The list with the other choice for each is in the guide for owners, tab Decisions, with a copy in `blueprint.md`.
 - Who answers customers on weekdays between 9 and 5. The pages promise 4 working hours.

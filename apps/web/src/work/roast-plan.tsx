@@ -1,4 +1,4 @@
-import type { PlanCoffee, RoastPlan, Work } from "@hereabouts/contracts";
+import type { PlanCoffee, RoastPlan, Work } from "@eightblocks/contracts";
 import {
   ButtonLink,
   Figure,
@@ -22,8 +22,8 @@ import {
   TextLink,
   Tips,
   Title,
-} from "@hereabouts/ui";
-import * as w from "@hereabouts/words";
+} from "@eightblocks/ui";
+import * as w from "@eightblocks/words";
 import Link from "next/link";
 import { paths } from "../paths";
 import { BusinessLine } from "../wholesale/business-line";
@@ -32,7 +32,7 @@ import { packed } from "./pack-lines";
 import { AllRoasted, PackList, UndoRoasted } from "./roasted";
 
 export const PLACES = [
-  { key: "here", name: "Hereabouts", color: placeColor.hereabouts },
+  { key: "here", name: "Eight Blocks", color: placeColor.eightblocks },
   { key: "website", name: "Your website", color: placeColor.website },
   { key: "wholesale", name: "Wholesale", color: placeColor.wholesale },
   { key: "shelf", name: "For the shelf", color: placeColor.counter },
@@ -226,7 +226,7 @@ export function RoastPlanPage({
         <Stack gap={14} as="section">
           <Row between gap={16} wrap>
             <Stack gap={2}>
-              <Title>Then pack for Hereabouts</Title>
+              <Title>Then pack for Eight Blocks</Title>
               <Muted>
                 {w.count(bags, "bag")}, {w.count(plan.orders, "order")}
               </Muted>

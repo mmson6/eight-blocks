@@ -17,8 +17,8 @@ create table stripe_day (
   note            text
 );
 alter table stripe_day enable row level security;
-grant select, insert, update on stripe_day to hb_system;
-create policy system_all on stripe_day for all to hb_system using (true) with check (true);
+grant select, insert, update on stripe_day to eb_system;
+create policy system_all on stripe_day for all to eb_system using (true) with check (true);
 
 -- A dispute at the customer's bank (Web 10.5). Some banks take no answer, and then there is no date for one.
 alter table bank_dispute alter column respond_by drop not null;

@@ -1,8 +1,8 @@
 "use client";
 
-import { soldNothing } from "@hereabouts/contracts";
-import { Button, ButtonLink, Note, Row } from "@hereabouts/ui";
-import * as w from "@hereabouts/words";
+import { soldNothing } from "@eightblocks/contracts";
+import { Button, ButtonLink, Note, Row } from "@eightblocks/ui";
+import * as w from "@eightblocks/words";
 import { useRouter } from "next/navigation";
 import { askApi } from "../browser/api";
 import { useCall, Wrong } from "../browser/use-call";

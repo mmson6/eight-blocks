@@ -1,5 +1,5 @@
 import "server-only";
-import { type CoffeeSheet, getShopCoffee, listShopCoffees } from "@hereabouts/contracts";
+import { type CoffeeSheet, getShopCoffee, listShopCoffees } from "@eightblocks/contracts";
 import { notFound } from "next/navigation";
 import { cache } from "react";
 import { paths } from "../paths";

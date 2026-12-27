@@ -16,7 +16,7 @@ import {
   takeCustomers,
   takeNewsBack,
   testNews,
-} from "@hereabouts/contracts";
+} from "@eightblocks/contracts";
 import { sql } from "kysely";
 import { afterEach, beforeEach, describe, expect, it } from "vitest";
 import { adminUrl, type Browser, type StageForTest, startStage } from "./harness";
@@ -108,7 +108,7 @@ describe.skipIf(!adminUrl)("a shop and its customers", () => {
         everyWeeks: null,
       }),
       // Four bags on one day are no regular customer, and we do not say where to write.
-      expect.objectContaining({ name: "Tomás García", cameFrom: "hereabouts", orders: 4, email: null }),
+      expect.objectContaining({ name: "Tomás García", cameFrom: "eightblocks", orders: 4, email: null }),
       expect.objectContaining({ name: "Iris Dahl", cameFrom: "list", orders: 1, email: "iris@example.com" }),
     ]);
     const names = async (show: "regulars" | "away" | "yours" | "ours") =>
@@ -261,7 +261,7 @@ describe.skipIf(!adminUrl)("a shop and its customers", () => {
       orders: 32,
       standing: "good",
       isEarly: true,
-      onTime: { goal: 9500, share: 9688, met: true, late: [expect.stringMatching(/^HB-/)] },
+      onTime: { goal: 9500, share: 9688, met: true, late: [expect.stringMatching(/^EB-/)] },
       cancelled: { goal: 250, share: 0, met: true, orders: [] },
       mistakes: { goal: 200, share: 313, met: true, what: [{ kind: "wrong_grind" }] },
       answers: { goal: 9000, share: null, met: true, asked: 0, withinHours: 24, minutes: null },

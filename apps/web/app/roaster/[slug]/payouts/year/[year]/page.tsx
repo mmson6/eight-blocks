@@ -1,6 +1,6 @@
-import { getPayoutYear } from "@hereabouts/contracts";
-import { Icon, Muted, Stack, Table } from "@hereabouts/ui";
-import * as w from "@hereabouts/words";
+import { getPayoutYear } from "@eightblocks/contracts";
+import { Icon, Muted, Stack, Table } from "@eightblocks/ui";
+import * as w from "@eightblocks/words";
 import type { Metadata } from "next";
 import { notFound } from "next/navigation";
 import { ShopPage } from "../../../../../../src/frames/shop";

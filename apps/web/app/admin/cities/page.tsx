@@ -1,5 +1,5 @@
-import { getCities } from "@hereabouts/contracts";
-import { Stack } from "@hereabouts/ui";
+import { getCities } from "@eightblocks/contracts";
+import { Stack } from "@eightblocks/ui";
 import type { Metadata } from "next";
 import { OursPage } from "../../../src/frames/ours";
 import { AddCity, CityRulesPart, CityTable } from "../../../src/ours/rules/cities";

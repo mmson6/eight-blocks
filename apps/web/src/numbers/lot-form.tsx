@@ -1,7 +1,7 @@
 "use client";
 
-import { type LotPage, saveLot } from "@hereabouts/contracts";
-import { Button, ButtonLink, Check, Field, Grid, Row, Select, SmallTitle, Stack } from "@hereabouts/ui";
+import { type LotPage, saveLot } from "@eightblocks/contracts";
+import { Button, ButtonLink, Check, Field, Grid, Row, Select, SmallTitle, Stack } from "@eightblocks/ui";
 import { useRouter } from "next/navigation";
 import { useState } from "react";
 import { askApi } from "../browser/api";

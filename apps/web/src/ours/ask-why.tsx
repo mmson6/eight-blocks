@@ -1,7 +1,7 @@
 "use client";
 
-import type { ApiError } from "@hereabouts/contracts";
-import { Button, Field, P, Row, Select, Sheet, TextArea } from "@hereabouts/ui";
+import type { ApiError } from "@eightblocks/contracts";
+import { Button, Field, P, Row, Select, Sheet, TextArea } from "@eightblocks/ui";
 import { type FormEvent, type ReactNode, useState } from "react";
 import { useCall, Wrong } from "../browser/use-call";
 

@@ -6,7 +6,7 @@ alter table listing drop constraint listing_status_check;
 alter table listing add constraint listing_status_check
   check (status in ('draft', 'public_info', 'roastery_confirmed', 'orderable', 'removed'));
 drop policy public_read on listing;
-create policy public_read on listing for select to hb_app using (status not in ('draft', 'removed'));
+create policy public_read on listing for select to eb_app using (status not in ('draft', 'removed'));
 
 -- A page that was taken down stays on a private list, so that nobody adds it again by mistake (5.40).
 alter table listing add column removed_at timestamptz;

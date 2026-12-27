@@ -1,5 +1,5 @@
 import { createHmac, timingSafeEqual } from "node:crypto";
-import { HelperSilent, type Letter, type LetterBox, type MailNews, NotSigned } from "@hereabouts/core";
+import { HelperSilent, type Letter, type LetterBox, type MailNews, NotSigned } from "@eightblocks/core";
 
 export interface ResendLettersSettings {
   readonly key: string;

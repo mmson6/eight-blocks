@@ -1,4 +1,4 @@
-import { getWeek } from "@hereabouts/contracts";
+import { getWeek } from "@eightblocks/contracts";
 import type { Metadata } from "next";
 import { ShopPage } from "../../../../../src/frames/shop";
 import { NoteForm } from "../../../../../src/numbers/note-form";

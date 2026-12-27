@@ -1,7 +1,7 @@
 "use client";
 
-import { suggestRoastery } from "@hereabouts/contracts";
-import { Button, ButtonLink, Field, Grid, Inline, P, Stack, ToolTitle } from "@hereabouts/ui";
+import { suggestRoastery } from "@eightblocks/contracts";
+import { Button, ButtonLink, Field, Grid, Inline, P, Stack, ToolTitle } from "@eightblocks/ui";
 import { type FormEvent, useState } from "react";
 import { isEmail } from "../account/use-email-code";
 import { askApi } from "../browser/api";

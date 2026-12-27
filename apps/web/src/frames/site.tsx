@@ -1,4 +1,4 @@
-import { Icon, IconButton, Wrap } from "@hereabouts/ui";
+import { Icon, IconButton, Wrap } from "@eightblocks/ui";
 import Link from "next/link";
 import type { ReactNode } from "react";
 import { BagBar } from "../bag/bag-bar";

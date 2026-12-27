@@ -1,5 +1,5 @@
-import { getEverything } from "@hereabouts/contracts";
-import * as w from "@hereabouts/words";
+import { getEverything } from "@eightblocks/contracts";
+import * as w from "@eightblocks/words";
 import { folderFile } from "../../../../../../src/numbers/folder";
 import { ask } from "../../../../../../src/server/api";
 import { fileFor } from "../../../../../../src/server/csv";
@@ -18,7 +18,7 @@ export async function GET(request: Request, { params }: { readonly params: Promi
         "",
         "Each file is a table that opens in Excel, Numbers, or Google Sheets.",
         "Amounts are in US dollars, weights in pounds, days as year-month-day.",
-        "Receipts are pictures and stay on Hereabouts, under Costs, for seven years.",
+        "Receipts are pictures and stay on Eight Blocks, under Costs, for seven years.",
       ],
     });
   });

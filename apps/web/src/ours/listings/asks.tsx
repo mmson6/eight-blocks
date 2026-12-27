@@ -1,8 +1,8 @@
 "use client";
 
-import { decideOurClaim, decidePageChange, finishLetter, type OurListingPage } from "@hereabouts/contracts";
-import { Button, Facts, Muted, Note, Row, Stack, Text } from "@hereabouts/ui";
-import * as w from "@hereabouts/words";
+import { decideOurClaim, decidePageChange, finishLetter, type OurListingPage } from "@eightblocks/contracts";
+import { Button, Facts, Muted, Note, Row, Stack, Text } from "@eightblocks/ui";
+import * as w from "@eightblocks/words";
 import { useRouter } from "next/navigation";
 import { useState } from "react";
 import { askApi } from "../../browser/api";

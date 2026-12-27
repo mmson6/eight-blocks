@@ -12,7 +12,7 @@ import {
   reopenOurStop,
   reportProblem,
   setAlerts,
-} from "@hereabouts/contracts";
+} from "@eightblocks/contracts";
 import { afterEach, beforeEach, describe, expect, it } from "vitest";
 import { adminUrl, type Browser, type StageForTest, startStage } from "./harness";
 
@@ -229,7 +229,7 @@ describe.skipIf(!adminUrl)("a bag that waits", () => {
     it("after people were told: they hear that it was a false alarm, and what we promised stays", async () => {
       const { dana, rae, id } = await found();
       const { ourStops } = stage.app;
-      await ourStops.tell({ email: "jamie@hereabouts.example" }, id, "Please do not drink it.");
+      await ourStops.tell({ email: "jamie@eightblocks.example" }, id, "Please do not drink it.");
       await stage.settle();
       const guest = stage.browser();
       const atTheTop = async () =>

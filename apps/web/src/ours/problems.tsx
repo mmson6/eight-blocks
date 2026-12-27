@@ -1,6 +1,6 @@
-import type { OurProblemLine, OurProblems, ProblemStand } from "@hereabouts/contracts";
-import { ButtonLink, Inline, Muted, Note, Row, Stack, State, Table } from "@hereabouts/ui";
-import * as w from "@hereabouts/words";
+import type { OurProblemLine, OurProblems, ProblemStand } from "@eightblocks/contracts";
+import { ButtonLink, Inline, Muted, Note, Row, Stack, State, Table } from "@eightblocks/ui";
+import * as w from "@eightblocks/words";
 import { paths } from "../paths";
 
 export type ProblemList = "open" | "disputes" | "closed";

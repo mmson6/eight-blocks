@@ -14,7 +14,7 @@ import {
   plainDate,
   type ShippingLabels,
   type SignedNews,
-} from "@hereabouts/core";
+} from "@eightblocks/core";
 
 export interface EasyPostSettings {
   readonly key: string;

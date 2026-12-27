@@ -1,7 +1,7 @@
 "use client";
 
-import { deleteAccount, type InputOf } from "@hereabouts/contracts";
-import { Button, ButtonLink, Choices, Muted, Stack } from "@hereabouts/ui";
+import { deleteAccount, type InputOf } from "@eightblocks/contracts";
+import { Button, ButtonLink, Choices, Muted, Stack } from "@eightblocks/ui";
 import { useState } from "react";
 import { askApi } from "../browser/api";
 import { useCall, Wrong } from "../browser/use-call";

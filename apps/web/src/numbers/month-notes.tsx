@@ -1,8 +1,8 @@
 "use client";
 
-import { saveMonthNote } from "@hereabouts/contracts";
-import { Button, Muted, Row, Stack, TextArea } from "@hereabouts/ui";
-import * as w from "@hereabouts/words";
+import { saveMonthNote } from "@eightblocks/contracts";
+import { Button, Muted, Row, Stack, TextArea } from "@eightblocks/ui";
+import * as w from "@eightblocks/words";
 import { useRouter } from "next/navigation";
 import { useState } from "react";
 import { askApi } from "../browser/api";

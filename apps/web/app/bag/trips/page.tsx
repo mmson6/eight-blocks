@@ -1,4 +1,4 @@
-import { lookAtBag } from "@hereabouts/contracts";
+import { lookAtBag } from "@eightblocks/contracts";
 import type { Metadata } from "next";
 import { cookies } from "next/headers";
 import { redirect } from "next/navigation";

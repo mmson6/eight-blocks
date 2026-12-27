@@ -1,5 +1,5 @@
-import type { SourceNow } from "@hereabouts/contracts";
-import { State } from "@hereabouts/ui";
+import type { SourceNow } from "@eightblocks/contracts";
+import { State } from "@eightblocks/ui";
 
 /** How it stands with a store, a register or a bank that is read by itself (Web 18.6). “Live” only if everything has come in. */
 export function SourceState({ source: s }: { readonly source: SourceNow }) {

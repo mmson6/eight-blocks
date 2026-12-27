@@ -1,4 +1,4 @@
-import { cents, NotFound, type OurPoints, type PointsBook, type PointsPolicy } from "@hereabouts/core";
+import { cents, NotFound, type OurPoints, type PointsBook, type PointsPolicy } from "@eightblocks/core";
 import type { Selectable } from "kysely";
 import { sql } from "kysely";
 import type { Scoped } from "../actor";

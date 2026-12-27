@@ -26,4 +26,4 @@ create function forget_old_papers(today date, at timestamptz) returns integer
   end
   $$;
 revoke all on function forget_old_papers(date, timestamptz) from public;
-grant execute on function forget_old_papers(date, timestamptz) to hb_numbers;
+grant execute on function forget_old_papers(date, timestamptz) to eb_numbers;

@@ -7,7 +7,7 @@ import {
   type PlainDate,
   plainDate,
   townsToLookUp,
-} from "@hereabouts/core";
+} from "@eightblocks/core";
 import { sql } from "kysely";
 import { type Scoped, withLook } from "../actor";
 import { asSystem } from "../roles";

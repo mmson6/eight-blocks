@@ -1,7 +1,7 @@
 "use client";
 
-import { type AlertTopic, type AnswerOf, type getTeam, setAlerts } from "@hereabouts/contracts";
-import { Rule, Stack, Toggle } from "@hereabouts/ui";
+import { type AlertTopic, type AnswerOf, type getTeam, setAlerts } from "@eightblocks/contracts";
+import { Rule, Stack, Toggle } from "@eightblocks/ui";
 import { Fragment, useState } from "react";
 import { askApi } from "../browser/api";
 import { useAtOnce, Wrong } from "../browser/use-call";

@@ -1,5 +1,5 @@
-import { suggestForEvent } from "@hereabouts/contracts";
-import { ButtonLink, P, Stack } from "@hereabouts/ui";
+import { suggestForEvent } from "@eightblocks/contracts";
+import { ButtonLink, P, Stack } from "@eightblocks/ui";
 import type { Metadata } from "next";
 import { EventForm } from "../../../../src/business/event-form";
 import { BusinessPage } from "../../../../src/frames/business";

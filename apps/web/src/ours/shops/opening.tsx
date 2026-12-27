@@ -1,8 +1,8 @@
 "use client";
 
-import { answerShopOpening, type OurShopPage } from "@hereabouts/contracts";
-import { Button, Muted, Row, Stack, TextArea, Title } from "@hereabouts/ui";
-import * as w from "@hereabouts/words";
+import { answerShopOpening, type OurShopPage } from "@eightblocks/contracts";
+import { Button, Muted, Row, Stack, TextArea, Title } from "@eightblocks/ui";
+import * as w from "@eightblocks/words";
 import { useRouter } from "next/navigation";
 import { useState } from "react";
 import { askApi } from "../../browser/api";

@@ -1,7 +1,7 @@
 "use client";
 
-import { ButtonLink } from "@hereabouts/ui";
-import * as w from "@hereabouts/words";
+import { ButtonLink } from "@eightblocks/ui";
+import * as w from "@eightblocks/words";
 import { useBags } from "./bag-button";
 import { useBag } from "./use-bag";
 

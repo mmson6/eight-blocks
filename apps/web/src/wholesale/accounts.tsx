@@ -1,4 +1,4 @@
-import type { BusinessAccounts, Work } from "@hereabouts/contracts";
+import type { BusinessAccounts, Work } from "@eightblocks/contracts";
 import {
   ButtonLink,
   Halves,
@@ -11,8 +11,8 @@ import {
   State,
   Table,
   TextLink,
-} from "@hereabouts/ui";
-import * as w from "@hereabouts/words";
+} from "@eightblocks/ui";
+import * as w from "@eightblocks/words";
 import { paths } from "../paths";
 import { CopyButton } from "../setup/copy-button";
 import { Asks } from "./asks";

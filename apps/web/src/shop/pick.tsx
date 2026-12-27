@@ -1,8 +1,8 @@
 "use client";
 
-import type { CoffeePage } from "@hereabouts/contracts";
-import { Muted, Stack, Text } from "@hereabouts/ui";
-import * as w from "@hereabouts/words";
+import type { CoffeePage } from "@eightblocks/contracts";
+import { Muted, Stack, Text } from "@eightblocks/ui";
+import * as w from "@eightblocks/words";
 import { useState } from "react";
 import { withLine } from "../bag/cookie";
 import { bagNow, saveBag } from "../bag/use-bag";

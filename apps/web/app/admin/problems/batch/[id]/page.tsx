@@ -1,5 +1,5 @@
-import { getOurStop } from "@hereabouts/contracts";
-import * as w from "@hereabouts/words";
+import { getOurStop } from "@eightblocks/contracts";
+import * as w from "@eightblocks/words";
 import type { Metadata } from "next";
 import { OursPage } from "../../../../../src/frames/ours";
 import { StopPage } from "../../../../../src/ours/stop";

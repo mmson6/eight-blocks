@@ -1,6 +1,6 @@
-import type { CustomersOfShop, CustomersToShow } from "@hereabouts/contracts";
-import { ButtonLink, Muted, P, Row, Stack, Table } from "@hereabouts/ui";
-import * as w from "@hereabouts/words";
+import type { CustomersOfShop, CustomersToShow } from "@eightblocks/contracts";
+import { ButtonLink, Muted, P, Row, Stack, Table } from "@eightblocks/ui";
+import * as w from "@eightblocks/words";
 import { ChipLinks } from "../numbers/links";
 import { paths } from "../paths";
 
@@ -9,7 +9,7 @@ const SHOWN: readonly (readonly [CustomersToShow, (awayDays: number) => string])
   ["regulars", () => "Regulars"],
   ["away", (days) => `Not seen in ${days} days`],
   ["yours", () => "Yours"],
-  ["ours", () => "From Hereabouts"],
+  ["ours", () => "From Eight Blocks"],
 ];
 const NONE: Readonly<Record<CustomersToShow, string>> = {
   all: "Nobody has bought here yet. Everybody who does will be on this list.",

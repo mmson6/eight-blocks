@@ -64,8 +64,8 @@ import {
   turnedUp,
   undoHandOver,
   undoRoasted,
-} from "@hereabouts/contracts";
-import { addDays, localTime } from "@hereabouts/core";
+} from "@eightblocks/contracts";
+import { addDays, localTime } from "@eightblocks/core";
 import { makeAround } from "./around";
 import { gatherCafes } from "./cafes";
 import { makeFate } from "./fate";
@@ -211,7 +211,7 @@ export async function gather(stage: StageForTest, seed: number, count: number) {
     });
   }
   const mike = await stage.us();
-  const mikeId = (await stage.world.personBy("mike@hereabouts.example"))?.id ?? "";
+  const mikeId = (await stage.world.personBy("mike@eightblocks.example"))?.id ?? "";
   /** After twelve hours our own pages ask for it again. */
   const showPasskey = () => stage.world.showedPasskey(mikeId);
   const onSale = () =>
@@ -556,7 +556,7 @@ export async function gather(stage: StageForTest, seed: number, count: number) {
       });
       return;
     }
-    const problem = dice.one(seen.body.problems.filter((x) => x.place === "hereabouts"));
+    const problem = dice.one(seen.body.problems.filter((x) => x.place === "eightblocks"));
     if (!problem) return;
     const params = { shop, id: problem.id };
     if (dice.chance(0.5)) await ask(browser, agreeWithProblem, { params });

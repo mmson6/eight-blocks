@@ -1,5 +1,5 @@
 import "server-only";
-import { getWork, type Work } from "@hereabouts/contracts";
+import { getWork, type Work } from "@eightblocks/contracts";
 import { notFound } from "next/navigation";
 import { cache } from "react";
 import { paths } from "../paths";

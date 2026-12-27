@@ -1,6 +1,6 @@
 import { readFileSync } from "node:fs";
 import path from "node:path";
-import { createMigratedDatabase, type TempDatabase } from "@hereabouts/testing";
+import { createMigratedDatabase, type TempDatabase } from "@eightblocks/testing";
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
 import { createDatabase, type Database, loadPlaces, namedPlaces, postalAreas } from "../src";
 

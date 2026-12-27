@@ -1,6 +1,6 @@
 "use client";
 
-import { Button, Note } from "@hereabouts/ui";
+import { Button, Note } from "@eightblocks/ui";
 import type { ReactNode } from "react";
 
 /** The same address the way the mail writes it. */

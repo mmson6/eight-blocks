@@ -10,7 +10,7 @@ import {
   type PaymentGateway,
   type PaymentNews,
   type PaymentState,
-} from "@hereabouts/core";
+} from "@eightblocks/core";
 import Stripe from "stripe";
 
 export interface StripeSettings {

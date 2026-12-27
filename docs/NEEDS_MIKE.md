@@ -22,10 +22,9 @@ Version of December 27, 2026. Everything that could be built without an account,
 
 ## 1. Look at it on your own computer
 
-You need Node 26, pnpm (`npm i -g pnpm@12.30.1`) and Docker for the database. The code came to you as one file, `hereabouts.bundle`, with every step of its history:
+You need Node 26, pnpm (`npm i -g pnpm@12.30.1`) and Docker for the database. The code is in the folder `eight-blocks` on your computer, with every step of its history. In that folder:
 
 ```bash
-git clone hereabouts.bundle hereabouts && cd hereabouts
 pnpm install && docker compose up -d
 pnpm demo
 ```
@@ -38,12 +37,13 @@ It prints two addresses. The second is a desk, and there you can be anybody: Dan
 
 ## 2. The name, a home for the code, the accounts
 
-- [ ] **The name, before everything else.** It goes into the web address, the accounts, the company, the agreement and whatever you print, and none of these likes a second one. It is open again. On December 26 we found that somebody owns THEREABOUTS since January 2026, one letter more than ours, for coffee on the internet too. “Eight Blocks”, which you like now, has a neighbor as well: the owner of EIGHT O’CLOCK went against EIGHT50 COFFEE on December 22. *A trademark is the right to be the only one who sells a kind of thing under a name. Whoever holds one can make a newcomer with a similar name take it down again, after the signs are printed.* So take both names to a trademark lawyer for an hour, and then choose. What we found about each stands in `brand-name.md` of the project.
+- [ ] **The name, one hour with a trademark lawyer.** You chose **Eight Blocks** on December 27, and the code has it everywhere. One question is left before you pay for anything that carries it: the owner of EIGHT O’CLOCK coffee went against EIGHT50 COFFEE on December 22. *A trademark is the right to be the only one who sells a kind of thing under a name. Whoever holds one can make a newcomer with a similar name take it down again, after the signs are printed.* What we found stands in `brand-name.md` of the project. Until then never write “Eight Blocks Coffee”, and no digit 8.
 
-  The software waits for it. `pnpm rename "Eight Blocks" eightblocks.market EB` writes another name into everything within ten seconds. I tried it with this one, and every test passed with it. The logo and two more things are by hand (`DEPLOY.md`, “Another name”). Or tell me the name, and I do it.
-- [ ] **GitHub.** This can come before the name, because a repository can get another one later. Make a **private** repository, without a readme. Then, in the folder of the code: `git remote set-url origin git@github.com:YOU/hereabouts.git && git push -u origin main`. The tests start by themselves (“Actions”), there for the first time also in Safari's engine, and once a week in Firefox. If something is red there, send me the text. GitHub gives a private repository [$12 of machine time a month](https://docs.github.com/en/billing/concepts/product-billing/github-actions), about 2,000 minutes. One full run takes about 115, so it is enough for 17 runs. After that it costs $0.006 a minute.
-- [ ] **Its address on the internet.** `hereabouts.coffee` is about [$17 for the first year and $43 after that](https://www.namesilo.com/tld/coffee). For Eight Blocks take one without the word coffee, so that nobody thinks of EIGHT O’CLOCK COFFEE: `eightblocks.market` is [$44 a year](https://www.namesilo.com/tld/market), `eightblocks.app` [$17](https://www.namesilo.com/tld/app). Both were free on December 26. Then let Cloudflare look after it (free plan, “Add a domain”, and type their two name servers at the shop where you bought it). Email, files and the site itself need it.
-- [ ] **A mailbox** for `help@` and `hello@hereabouts.coffee`: Cloudflare › Email Routing forwards them to your Gmail [for free](https://developers.cloudflare.com/email-service/platform/pricing/).
+  If the lawyer says no: `pnpm rename` writes another name into everything within ten seconds, as long as no database runs on the internet (`DEPLOY.md`, “Another name”).
+- [ ] **The logo.** Today it is the cup that you chose, beside the new name. Six ideas made for this name wait [in the designs](https://claude.ai/artifact/YYnxToxARGi2Mp2ii6X8Ka#page-logo8). Tell me the letter, or that the cup stays.
+- [ ] **GitHub.** The private repository is there: `mmson6/eight-blocks`. In the folder of the code: `git push -u origin main`. The tests start by themselves (“Actions”), there for the first time also in Safari's engine, and once a week in Firefox. If something is red there, send me the text. GitHub gives a private repository [$12 of machine time a month](https://docs.github.com/en/billing/concepts/product-billing/github-actions), about 2,000 minutes. One full run takes about 115, so it is enough for 17 runs. After that it costs $0.006 a minute.
+- [ ] **Its address on the internet.** The code says `eightblocks.market`, [$44 a year](https://www.namesilo.com/tld/market). `eightblocks.app` is [$17](https://www.namesilo.com/tld/app). Both were free on December 26, and both leave out the word coffee, so that nobody thinks of EIGHT O’CLOCK COFFEE. If you take another one, tell me: it is one command. Then let Cloudflare look after it (free plan, “Add a domain”, and type their two name servers at the shop where you bought it). Email, files and the site itself need it.
+- [ ] **A mailbox** for `help@` and `hello@eightblocks.market`: Cloudflare › Email Routing forwards them to your Gmail [for free](https://developers.cloudflare.com/email-service/platform/pricing/).
 - [ ] **The accounts.** Use the new email address and an app for the second step of signing in. None needs a company.
 
 | Company | What for | What to make there | Where the values go |
@@ -51,7 +51,7 @@ It prints two addresses. The second is a desk, and there you can be anybody: Dan
 | [Fly.io](https://fly.io) | Runs the website, the API and the worker. $11 a month | An organization of its own, in it two apps each for the test site and the real one (`DEPLOY.md`, 3.3). One token: `fly tokens create org` | GitHub secret `FLY_API_TOKEN` |
 | [Neon](https://neon.com) | The database. About $20 a month for the real one. The free plan is enough for the test site: it runs about 16 days a month without a break, so stop its worker when nobody tests | Two projects (`DEPLOY.md`, 3.1) | `DATABASE_URL` at Fly.io, the owner's login as GitHub secret |
 | Cloudflare R2 | Photos and papers. Free up to 10 GB | Two buckets each, a token for them (`DEPLOY.md`, 3.2) | `R2_…`, `FILES_URL` |
-| [Resend](https://resend.com) | Sends and receives email. Free up to 100 a day, [what comes in counted too](https://resend.com/docs/knowledge-base/account-quotas-and-limits), then $20 a month | Two domains there: `hereabouts.coffee` to send, `costs.hereabouts.coffee` to receive (roasters forward their invoices to it). Copy the records it shows into Cloudflare, and add one more, without which Gmail trusts nobody: type TXT, name `_dmarc`, text `v=DMARC1; p=none` | `RESEND_API_KEY`, `RESEND_WEBHOOK_SECRET`, `MAIL_COSTS_DOMAIN` |
+| [Resend](https://resend.com) | Sends and receives email. Free up to 100 a day, [what comes in counted too](https://resend.com/docs/knowledge-base/account-quotas-and-limits), then $20 a month | Two domains there: `eightblocks.market` to send, `costs.eightblocks.market` to receive (roasters forward their invoices to it). Copy the records it shows into Cloudflare, and add one more, without which Gmail trusts nobody: type TXT, name `_dmarc`, text `v=DMARC1; p=none` | `RESEND_API_KEY`, `RESEND_WEBHOOK_SECRET`, `MAIL_COSTS_DOMAIN` |
 | [Stripe](https://stripe.com) | Cards, and the money of the shops | A sandbox with **Connect** switched on. Three webhooks (`DEPLOY.md`, 3.5) | `STRIPE_…` |
 | [EasyPost](https://www.easypost.com) | Shipping labels, USPS | The test key, one webhook with a secret | `EASYPOST_…` |
 | [Google Cloud](https://console.cloud.google.com) | “Continue with Google” | A project, its consent screen (“In production”, or only people on a list can sign in), an “OAuth client” for a web application. Back to: `https://…/v1/auth/callback/google` for both sites | `GOOGLE_…` |
@@ -66,7 +66,7 @@ These can wait. Until each is there, its button is not on the site:
 | [Claude API](https://platform.claude.com) | Reads a photo of a bag or a receipt, so nobody types | `ANTHROPIC_API_KEY`. A few cents a day |
 | [Twilio](https://www.twilio.com) | Calls a shop to prove that a page is theirs | `TWILIO_…`. Three other ways to prove it work without |
 | [Apple Developer](https://developer.apple.com/programs/) | “Continue with Apple”. $99 a year, and the app needs it later anyway | `APPLE_…`, from the Services ID and the `.p8` file |
-| [Square](https://developer.squareup.com) | What a shop's register sold comes in by itself. Its manual asks for no approval | One free app. Back to `https://hereabouts.coffee/connected/square`. `SQUARE_APP_ID`, `SQUARE_APP_SECRET` |
+| [Square](https://developer.squareup.com) | What a shop's register sold comes in by itself. Its manual asks for no approval | One free app. Back to `https://eightblocks.market/connected/square`. `SQUARE_APP_ID`, `SQUARE_APP_SECRET` |
 | Bank accounts | A shop's costs find themselves | Part 8 |
 
 ## 3. The test site, and trying the real companies
@@ -168,7 +168,7 @@ Take these lists along. The pages are written, and each answers one question of 
 - [ ] **Real photos.** Six pictures on the first pages are computer-made (`apps/web/public/pictures`): `trio`, `cup`, `pour`, `press`, `espresso`, `tray`. Take them at your friend's shop, by a window, in the morning. The same names, and they are in
 - [ ] **Your friend's shop**: license, tax number at the state, coffees and photos, roast days, hours, bank. Prepare it for them on `/admin/roasteries`, and let them look through it. One real week of sales and costs, worked out by hand, to put beside our Monday page
 - [ ] **Two more shops** that say yes. No code can answer whether roasters want this. Three conversations can
-- [ ] **Instagram** with the final name (`@hereabouts.coffee` is what the pages say today), before somebody else takes it
+- [ ] **Instagram** with the final name (`@eightblocks.market` is what the pages say today), before somebody else takes it
 
 ## 8. An approval that takes weeks
 

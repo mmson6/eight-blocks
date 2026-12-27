@@ -1,5 +1,5 @@
-import { inTrace, newTrace } from "@hereabouts/adapters";
-import { allOf, saidBy, whatFailed } from "@hereabouts/core";
+import { inTrace, newTrace } from "@eightblocks/adapters";
+import { allOf, saidBy, whatFailed } from "@eightblocks/core";
 import type { App } from "./container";
 import { silenceIn } from "./watch";
 

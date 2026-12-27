@@ -6,7 +6,7 @@ import {
   type getRoastDays,
   resumeShop,
   type Work,
-} from "@hereabouts/contracts";
+} from "@eightblocks/contracts";
 import {
   Button,
   ButtonLink,
@@ -25,8 +25,8 @@ import {
   Table,
   Text,
   Toggle,
-} from "@hereabouts/ui";
-import * as w from "@hereabouts/words";
+} from "@eightblocks/ui";
+import * as w from "@eightblocks/words";
 import { useRouter } from "next/navigation";
 import { askApi } from "../browser/api";
 import { useCall, Wrong } from "../browser/use-call";
@@ -98,7 +98,7 @@ export function RoastDays({
                   <>
                     <Rule />
                     <Text strong size={15}>
-                      Most bags for Hereabouts
+                      Most bags for Eight Blocks
                     </Text>
                     <dl className="facts">
                       {limited.map((x) => (

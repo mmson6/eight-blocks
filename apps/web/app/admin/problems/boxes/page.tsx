@@ -1,5 +1,5 @@
-import { listLostBoxes } from "@hereabouts/contracts";
-import * as w from "@hereabouts/words";
+import { listLostBoxes } from "@eightblocks/contracts";
+import * as w from "@eightblocks/words";
 import type { Metadata } from "next";
 import { OursPage } from "../../../../src/frames/ours";
 import { claimsTitle } from "../../../../src/ours/claims-title";

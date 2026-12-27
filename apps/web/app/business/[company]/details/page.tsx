@@ -1,4 +1,4 @@
-import { Note, Stack } from "@hereabouts/ui";
+import { Note, Stack } from "@eightblocks/ui";
 import type { Metadata } from "next";
 import { CompanyDetails } from "../../../../src/business/details";
 import { BusinessPage } from "../../../../src/frames/business";

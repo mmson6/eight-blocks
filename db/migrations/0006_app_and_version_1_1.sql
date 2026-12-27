@@ -197,43 +197,43 @@ begin
                            'gift','announcement','invite_code','invite_use']
   loop
     execute format('alter table %I enable row level security', t);
-    execute format('grant select, insert, update, delete on %I to hb_system', t);
-    execute format('create policy system_all on %I for all to hb_system using (true) with check (true)', t);
+    execute format('grant select, insert, update, delete on %I to eb_system', t);
+    execute format('create policy system_all on %I for all to eb_system using (true) with check (true)', t);
   end loop;
 end $$;
 
-grant select (id, user_id, platform, app_version, push_allowed, last_seen_at) on device to hb_app;
-create policy own_read on device for select to hb_app using (user_id = (select app_user_id()));
+grant select (id, user_id, platform, app_version, push_allowed, last_seen_at) on device to eb_app;
+create policy own_read on device for select to eb_app using (user_id = (select app_user_id()));
 
-grant select, insert, update, delete on taste_profile, shelf_bag, brew_log to hb_app;
-create policy own_all on taste_profile for all to hb_app
+grant select, insert, update, delete on taste_profile, shelf_bag, brew_log to eb_app;
+create policy own_all on taste_profile for all to eb_app
   using (user_id = (select app_user_id())) with check (user_id = (select app_user_id()));
-create policy own_all on shelf_bag for all to hb_app
+create policy own_all on shelf_bag for all to eb_app
   using (user_id = (select app_user_id())) with check (user_id = (select app_user_id()));
-create policy own_all on brew_log for all to hb_app
+create policy own_all on brew_log for all to eb_app
   using (user_id = (select app_user_id()))
   with check (user_id = (select app_user_id())
               and exists (select 1 from shelf_bag s where s.id = shelf_bag_id));
 
 -- Reading only. Starting, changing and stopping goes through the server, because it touches money.
 grant select (id, user_id, roastery_id, product_variant_id, quantity, grind, every_weeks, fulfillment, address_id,
-              status, paused_until, agreed_terms, agreed_at, stopped_at) on subscription to hb_app;
-create policy own_read on subscription for select to hb_app using (user_id = (select app_user_id()));
-grant select on subscription_turn to hb_app;
-create policy via_subscription on subscription_turn for select to hb_app
+              status, paused_until, agreed_terms, agreed_at, stopped_at) on subscription to eb_app;
+create policy own_read on subscription for select to eb_app using (user_id = (select app_user_id()));
+grant select on subscription_turn to eb_app;
+create policy via_subscription on subscription_turn for select to eb_app
   using (exists (select 1 from subscription s where s.id = subscription_id));
 
-grant select on invite_code to hb_app;
-create policy own_read on invite_code for select to hb_app using (user_id = (select app_user_id()));
+grant select on invite_code to eb_app;
+create policy own_read on invite_code for select to eb_app using (user_id = (select app_user_id()));
 
 -- Owner and manager write the news. Nobody changes a word that went out.
-grant select, insert (roastery_id, about, product_id, body, written_by) on announcement to hb_app;
-create policy manager_read on announcement for select to hb_app
+grant select, insert (roastery_id, about, product_id, body, written_by) on announcement to eb_app;
+create policy manager_read on announcement for select to eb_app
   using (roastery_id = any ((select app_roastery_ids('manager'))::uuid[]));
-create policy manager_insert on announcement for insert to hb_app
+create policy manager_insert on announcement for insert to eb_app
   with check (written_by = (select app_user_id())
               and roastery_id = any ((select app_roastery_ids('manager'))::uuid[])
               and (product_id is null or exists (select 1 from product p where p.id = product_id
                                                  and p.roastery_id = announcement.roastery_id)));
 
--- hb_app gets nothing on: gift, invite_use.
+-- eb_app gets nothing on: gift, invite_use.

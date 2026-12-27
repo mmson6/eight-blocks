@@ -168,7 +168,7 @@ export const makeSavePage =
       return { waits: false };
     });
 
-/** What we suggest for hereabouts.coffee/…, before the owner says yes. */
+/** What we suggest for eightblocks.market/…, before the owner says yes. */
 export async function suggestLinkName(tx: Tx, page: PageRecord): Promise<string> {
   // The rule asks one name after the other, and only the database knows which are taken.
   const taken = new Set<string>();

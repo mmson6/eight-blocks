@@ -1,5 +1,5 @@
 {
-  "name": "hereabouts",
+  "name": "eightblocks",
   "private": true,
   "packageManager": "pnpm@12.30.1",
   "engines": {
@@ -13,18 +13,18 @@
     "test:scripts": "node --test \"scripts/*.test.mjs\"",
     "lint": "biome check . && node scripts/check-boundaries.mjs && node scripts/check-client-functions.mjs && node scripts/check-addresses.mjs && node scripts/check-unused.mjs && node scripts/check-styles.mjs && node scripts/check-sentences.mjs",
     "format": "biome check --write .",
-    "db:migrate": "pnpm --filter @hereabouts/adapters run migrate",
-    "first-of-us": "pnpm --filter @hereabouts/adapters run first-of-us",
-    "lost-passkey": "pnpm --filter @hereabouts/adapters run lost-passkey",
-    "places": "pnpm --filter @hereabouts/adapters run places",
-    "ten-sums": "pnpm --filter @hereabouts/adapters run ten-sums",
+    "db:migrate": "pnpm --filter @eightblocks/adapters run migrate",
+    "first-of-us": "pnpm --filter @eightblocks/adapters run first-of-us",
+    "lost-passkey": "pnpm --filter @eightblocks/adapters run lost-passkey",
+    "places": "pnpm --filter @eightblocks/adapters run places",
+    "ten-sums": "pnpm --filter @eightblocks/adapters run ten-sums",
     "release": "node scripts/release.mjs",
     "rename": "node scripts/rename.mjs",
     "load": "node scripts/load.mjs",
-    "openapi": "pnpm --filter @hereabouts/api run openapi",
+    "openapi": "pnpm --filter @eightblocks/api run openapi",
     "api:check": "node scripts/check-api-changes.mjs",
-    "demo": "pnpm --filter @hereabouts/stage run demo",
-    "e2e": "pnpm --filter @hereabouts/web build && pnpm --filter @hereabouts/e2e e2e"
+    "demo": "pnpm --filter @eightblocks/stage run demo",
+    "e2e": "pnpm --filter @eightblocks/web build && pnpm --filter @eightblocks/e2e e2e"
   },
   "devDependencies": {
     "@biomejs/biome": "2.6.12",

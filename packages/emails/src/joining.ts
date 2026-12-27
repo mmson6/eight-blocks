@@ -1,4 +1,4 @@
-import * as w from "@hereabouts/words";
+import * as w from "@eightblocks/words";
 import type { Mail } from "./render";
 
 // From a page to a shop, its team and its money (Web 5.13, 5.19 to 5.21, 5.26, 5.33, 5.34, 5.40, 5.43, 5.54, 5.55, 5.65,
@@ -316,7 +316,7 @@ export const shopIsOpen = (d: {
   readonly url: string;
   readonly linksUrl: string;
 }): Mail => ({
-  subject: "You are open on Hereabouts",
+  subject: "You are open on Eight Blocks",
   blocks: [
     { title: "You are open." },
     {
@@ -558,7 +558,7 @@ export const goodbye = (d: {
     {
       text: `${
         d.removed
-          ? "Your page no longer appears on Hereabouts."
+          ? "Your page no longer appears on Eight Blocks."
           : "Your page shows public facts again, as before you joined."
       } Thank you for roasting with us. You can come back any day.`,
     },
@@ -580,7 +580,7 @@ export const suggestionIsThere = (d: {
   /** null: somebody has claimed it already. */
   readonly claimUrl: string | null;
 }): Mail => ({
-  subject: `${d.shop} has a page on Hereabouts`,
+  subject: `${d.shop} has a page on Eight Blocks`,
   blocks: [
     { title: `${d.shop} is there.` },
     {
@@ -702,7 +702,7 @@ export const noticeFromUs = (d: {
 
 /** We changed our mind before the last day. */
 export const noticeTakenBack = (d: { readonly shop: string; readonly url: string }): Mail => ({
-  subject: `${d.shop} stays on Hereabouts`,
+  subject: `${d.shop} stays on Eight Blocks`,
   blocks: [
     { title: "You stay." },
     { text: "We take our notice back. Orders go on as before, and there is no last day any more." },
