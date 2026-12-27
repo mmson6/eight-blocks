@@ -26,6 +26,12 @@
   height: 24px;
   width: auto;
 }
+/* On the smallest phones the arrow back, the logo and three buttons stand in 320 px. */
+@media (max-width: 359px) {
+  .head__logo img {
+    height: 21px;
+  }
+}
 .head__nav {
   display: none;
 }
