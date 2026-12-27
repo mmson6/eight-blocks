@@ -218,7 +218,7 @@ We also measure how many lines of our code the browser tests reach by themselves
 
 ## 7. Security
 
-- **Two locks.** The API asks who may, and the database shows only the rows of that person. A query outside `withActor` fails.
+- **Two locks.** The API asks who may, and the database shows only the rows of that person. A query outside `withActor` fails. When the two disagree, because somebody was taken off the team while they pressed, the door is asked once more (`apps/api/src/open.ts`). If it still lets them in, a policy is wrong, and we hear of it.
 - **A stranger at every door.** One test reads the OpenAPI document and calls every route as nobody, as another customer and as staff of another shop. A new route is in it by itself. Broken access control is [first on the OWASP list](https://owasp.org/Top10/2025/).
 - **Other people's code.** Supply chain failures are third on that list. pnpm 12 [by default](https://pnpm.io/supply-chain-security) runs no install scripts unless we allow them, takes nothing from odd addresses, and refuses a version that is less than a day old. When I tried it here, it stopped three packages that were less than a day old. Once a week `pnpm audit` asks whether somebody has found a hole in one we ship, and once a month one pull request brings the small updates, a week after they came out (`.github/dependabot.yml`).
 - **A foreign script does not run.** Each page names a word that only its own scripts carry, and the addresses it may load from (`apps/web/src/content-policy.ts`). No page of ours stands in a frame of somebody else. The browser tests fail if one of our own pages breaks this rule.

@@ -1,4 +1,5 @@
 import { createHash } from "node:crypto";
+import { isNotTheirs } from "@hereabouts/adapters";
 import type { App } from "@hereabouts/backend";
 import { type AnswerOf, type EndpointSpec, ErrorResponse } from "@hereabouts/contracts";
 import { Refused } from "@hereabouts/core";
@@ -62,7 +63,20 @@ export function opener(server: FastifyInstance, app: App, opened: Opened) {
           request,
           reply,
         } as unknown as Call<E>;
-        if (!spec.once) return handle(call);
+        /**
+         * The door let them in, and a moment later the database says that a row is not theirs: somebody was taken off the team while they
+         * pressed. So the door is asked once more, and its answer is what they read. If it still lets them in, a policy is wrong, and that
+         * is a mistake of ours.
+         */
+        const work = async () => {
+          try {
+            return await handle(call);
+          } catch (error) {
+            if (isNotTheirs(error)) await enter(app, spec, request);
+            throw error;
+          }
+        };
+        if (!spec.once) return work();
 
         const key = request.headers["idempotency-key"];
         if (typeof key !== "string" || key.length < 8 || key.length > 200) {
@@ -77,7 +91,7 @@ export function opener(server: FastifyInstance, app: App, opened: Opened) {
         if (begun.state === "busy") throw new Refused("changed_meanwhile", { why: "still_working" });
         if (begun.state === "other") throw new Refused("invalid_request", { field: "idempotency-key" });
         try {
-          const answer = await handle(call);
+          const answer = await work();
           await app.onceStore.finish(key, answer);
           return answer;
         } catch (error) {

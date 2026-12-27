@@ -18,7 +18,7 @@ export { type MigrateOptions, type MigrateResult, migrate } from "./postgres/mig
 export * from "./postgres/once-store";
 export * from "./postgres/outbox-queue";
 export * from "./postgres/people";
-export { isDatabaseAway, LONGEST_MS } from "./postgres/pool";
+export { isDatabaseAway, isNotTheirs, LONGEST_MS } from "./postgres/pool";
 export { makePages, type Pages } from "./postgres/read";
 export type { ClaimOnPage } from "./postgres/read/joining";
 export { type OrderForMail, ordersForMail, shopPeople, whoHears } from "./postgres/read/mail";

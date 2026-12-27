@@ -54,6 +54,10 @@ const NOT_NOW = /^(08...|57P0[1-5]|53300)$/;
 const LINE_IS_CUT =
   /timeout exceeded when trying to connect|connection terminated|connection error and is not queryable|client was closed/i;
 
+/** A policy says that this row is not theirs (row-level security). */
+export const isNotTheirs = (error: unknown): boolean =>
+  error instanceof Error && "code" in error && error.code === "42501";
+
 /** The database is not there at the moment: it starts again, it is too full, or the line to it is cut. No mistake of ours. */
 export function isDatabaseAway(error: unknown): boolean {
   if (!(error instanceof Error)) return false;

@@ -13,21 +13,25 @@ import {
   getBank,
   getClaim,
   getPayouts,
+  getRoast,
   getTeam,
   getToday,
   getWork,
   handOverRoastery,
   invitePerson,
   invitePersonAgain,
+  listShopCoffees,
   lookAtInvite,
   openBankForm,
   pathOf,
   removePerson,
   sendClaimPaper,
   setAlerts,
+  setExtra,
   signAgreement,
   startClaim,
 } from "@hereabouts/contracts";
+import { sql } from "kysely";
 import { afterEach, beforeEach, describe, expect, it } from "vitest";
 import { adminUrl, type Browser, type StageForTest, startStage } from "./harness";
 
@@ -357,5 +361,43 @@ describe.skipIf(!adminUrl)("the team of a shop", () => {
     await stage.given.claim({ listing: shop });
     await lee.call(getToday, { params });
     expect(await stage.mailsTo(ANA)).toContain("joined_the_team");
+  });
+
+  it("somebody is taken off the team while they press: the door answers, and nothing of it is kept", async () => {
+    const [ana, jamie] = [await as(ANA), await as(JAMIE)];
+    const { people } = await ana.call(getTeam, { params });
+    const person = people.find((p) => p.email === JAMIE)?.id ?? "";
+    const plan = await jamie.call(getRoast, { params: { shop, on: "2027-04-20" } });
+    const product = (await jamie.call(listShopCoffees, { params })).coffees[0]?.id ?? "";
+    const { db } = stage.world;
+    // Another change holds this roast, so the press waits behind the door.
+    const signal = () => {
+      let give = () => {};
+      const come = new Promise<void>((resolve) => {
+        give = resolve;
+      });
+      return { come, give };
+    };
+    const [held, over] = [signal(), signal()];
+    const holding = db.transaction().execute(async (trx) => {
+      await sql`select id from roast where id = ${plan.id} for update`.execute(trx);
+      held.give();
+      await over.come;
+    });
+    await held.come;
+    const pressing = jamie.ask(setExtra, { params: { shop, id: plan.id }, body: { product, shelf: 1360 } });
+    const waits = async () =>
+      (
+        await sql<{ n: number }>`select count(*)::int as n from pg_stat_activity
+          where datname = current_database() and wait_event_type = 'Lock'`.execute(db)
+      ).rows[0]?.n;
+    await expect.poll(waits, { timeout: 10_000 }).toBe(1);
+    await ana.call(removePerson, { params: { ...params, person } });
+    over.give();
+    await holding;
+    // The same words as for anybody who does not work there.
+    expect(await pressing).toMatchObject({ status: 404, code: "not_found" });
+    const { rows } = await sql`select 1 from roast_extra_line where roast_id = ${plan.id}`.execute(db);
+    expect(rows).toEqual([]);
   });
 });
