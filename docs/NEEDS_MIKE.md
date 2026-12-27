@@ -11,7 +11,7 @@ Version of December 27, 2026. Everything that could be built without an account,
 | Part | How long | When |
 | --- | --- | --- |
 | 1. Look at it on your own computer | 15 minutes | Today |
-| 2. The name, a home for the code, the accounts | An hour with a lawyer, then 2 hours | This week |
+| 2. A home for the code, the web address, the accounts | 2 hours | This week |
 | 3. The test site, and trying the real companies in their test modes | 1 day | Right after |
 | 4. Decide six things | 30 minutes | Before the first shop sees it |
 | 5. The company around it | Weeks, mostly waiting | Start in January |
@@ -35,11 +35,10 @@ It prints two addresses. The second is a desk, and there you can be anybody: Dan
 - [ ] Press “Two years of numbers for Blue Door” on the desk, be Ana, and open “Review”. Write down every word that you have to read twice. You know no business words, and neither do most owners
 - [ ] Press “The very first day”, be Mike, and open the city. This is what you will do for real in part 7
 
-## 2. The name, a home for the code, the accounts
+## 2. A home for the code, the web address, the accounts
 
-- [ ] **The name, one hour with a trademark lawyer.** You chose **Eight Blocks** on December 27, and the code has it everywhere. One question is left before you pay for anything that carries it: the owner of EIGHT O’CLOCK coffee went against EIGHT50 COFFEE on December 22. *A trademark is the right to be the only one who sells a kind of thing under a name. Whoever holds one can make a newcomer with a similar name take it down again, after the signs are printed.* What we found stands in `brand-name.md` of the project. Until then never write “Eight Blocks Coffee”, and no digit 8.
+**The name is Eight Blocks.** You decided it on December 27, 2026, and nothing waits for it any more: buy the address, make the accounts, print. *A trademark is the right to be the only one who sells a kind of thing under a name.* You know the one risk, and you take it: the owner of EIGHT O’CLOCK coffee went against the name EIGHT50 COFFEE on December 22, and could write to us too. Two habits cost nothing and keep the names apart: never write “Eight Blocks Coffee”, and no digit 8. If a letter from a lawyer ever comes, do not answer it alone. What we found stands in `brand-name.md` of the project.
 
-  If the lawyer says no: `pnpm rename` writes another name into everything within ten seconds, as long as no database runs on the internet (`DEPLOY.md`, “Another name”).
 - [ ] **GitHub.** The private repository is there: `mmson6/eight-blocks`. In the folder of the code: `git push -u origin main`. The tests start by themselves (“Actions”), there for the first time also in Safari's engine, and once a week in Firefox. If something is red there, send me the text. GitHub gives a private repository [$12 of machine time a month](https://docs.github.com/en/billing/concepts/product-billing/github-actions), about 2,000 minutes. One full run takes about 115, so it is enough for 17 runs. After that it costs $0.006 a minute.
 - [ ] **Its address on the internet.** The code says `eightblocks.market`, [$44 a year](https://www.namesilo.com/tld/market). `eightblocks.app` is [$17](https://www.namesilo.com/tld/app). Both were free on December 26, and both leave out the word coffee, so that nobody thinks of EIGHT O’CLOCK COFFEE. If you take another one, tell me: it is one command. Then let Cloudflare look after it (free plan, “Add a domain”, and type their two name servers at the shop where you bought it). Email, files and the site itself need it.
 - [ ] **A mailbox** for `help@` and `hello@eightblocks.market`: Cloudflare › Email Routing forwards them to your Gmail [for free](https://developers.cloudflare.com/email-service/platform/pricing/).
@@ -111,7 +110,7 @@ The rest of the rules that nobody has confirmed carry the word **(proposed)** in
 
 | | What | What it is, in plain words | Cost and time |
 | --- | --- | --- | --- |
-| [ ] | **Register the name** at the [trademark office](https://www.uspto.gov/trademarks), once the lawyer has said yes | The name is yours for a marketplace like this one, everywhere in the country. Without it only where people know you | [$350 for each kind of business](https://www.uspto.gov/trademarks/trademark-fee-information), and they do not give it back. The lawyer has a price of their own for writing it |
+| [ ] | **Register the name** at the [trademark office](https://www.uspto.gov/trademarks). Do this one with a trademark lawyer: how the request is worded decides how close it comes to EIGHT O’CLOCK | The name is yours for a marketplace like this one, everywhere in the country. Without it only where people know you | [$350 for each kind of business](https://www.uspto.gov/trademarks/trademark-fee-information), and they do not give it back. The lawyer has a price of their own for writing it |
 | [ ] | **Form the LLC** in Illinois, with the final name | The box | About $150 once and $75 a year ([BizReport](https://www.bizreport.com/how-long-to-start-an-llc-in-illinois), check the state's form), one to two weeks |
 | [ ] | **EIN** at [irs.gov](https://www.irs.gov/ein) | The company's own tax number. The bank and Stripe ask for it | Free, ten minutes online |
 | [ ] | **A business bank account** | Keeps the company's money apart from yours. If they mix, the box leaks | An hour |

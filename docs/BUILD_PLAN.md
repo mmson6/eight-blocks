@@ -132,7 +132,7 @@ A forecast needs four complete weeks and gets useful after eight, so “Plan ahe
 | Item | Blocks | Needed by |
 | --- | --- | --- |
 | Answer the decisions (guide for owners, tab Decisions). They cover the big rules marked **(proposed)**. The small ones stand below the list there and stay as they are unless somebody objects | The slice that needs each | Nine by Jan 25, most of the others by Mar 29 |
-| Domain, trademark search | Email, sign-in, anything public | M0 |
+| Domain | Email, sign-in, anything public | M0 |
 | Friend's shop: license, coffees, photos, roast days, hours, and one real week of sales and costs | M2, M6 and the beta | Jan 25, the numbers by May 1 |
 | Accountant: who files the tax, tax on ground and whole-bean coffee, the $3.00, points, and the sales tax sheet (17.5) | Tax in M3, M6 | Feb 28 |
 | Form the company, bank account | Stripe live, D-U-N-S number, app stores | Mar 31 |

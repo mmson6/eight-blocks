@@ -61,7 +61,7 @@ Whoever does this needs an hour for the accounts, two for staging, and one more 
 
 ### Another name
 
-The name can still change (`NEEDS_MIKE.md`, part 2). It is one command and a few things by hand, and it belongs before everything in part 3: a migration that has run stays as it is, and people would have the old address in their emails.
+The name is decided. Should it ever have to change, it is one command and a few things by hand, and it belongs before everything in part 3: a migration that has run stays as it is, and people would have the old address in their emails.
 
 ```bash
 pnpm rename "Long Pier" longpier.market LP    # the name, its web address, two letters for the numbers of orders

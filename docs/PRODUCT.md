@@ -318,7 +318,7 @@ The mobile app, stamp cards, and an equipment shop. Everything that was planned 
 
 ## Open
 
-- Final trademark clearance and domain for the name. The company will be Eight Blocks LLC, its own entity (decided 2026-11-12); a second business would get its own LLC.
+- The web address, `eightblocks.market`, is not bought yet. The name is decided: Eight Blocks (Mike, 2026-12-27). The company will be Eight Blocks LLC, its own entity (decided 2026-11-12); a second business would get its own LLC.
 - Map tiles and geocoding provider.
 - Everything marked **(proposed)** above. The list with the other choice for each is in the guide for owners, tab Decisions, with a copy in `blueprint.md`.
 - Who answers customers on weekdays between 9 and 5. The pages promise 4 working hours.
