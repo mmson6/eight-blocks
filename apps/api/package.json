@@ -14,7 +14,7 @@
   },
   "dependencies": {
     "@fastify/cookie": "^11.0.2",
-    "@fastify/swagger": "^9.9.3",
+    "@fastify/swagger": "^9.10.0",
     "@eightblocks/adapters": "workspace:*",
     "@eightblocks/backend": "workspace:*",
     "@eightblocks/contracts": "workspace:*",
