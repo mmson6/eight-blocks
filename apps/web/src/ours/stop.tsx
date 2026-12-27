@@ -27,15 +27,6 @@ import { useCall, Wrong } from "../browser/use-call";
 import { paths } from "../paths";
 import { problemPath } from "./problems";
 
-const REASONS: Readonly<Record<string, string>> = {
-  foreign_object:
-    "Something was found in a bag of this roast, and {shop} knows since today. Please do not drink it.",
-  bad_smell_or_mold:
-    "A bag of this roast smelled of mold, and {shop} knows since today. Please do not drink it.",
-  felt_ill:
-    "Somebody felt ill after a coffee from this roast. We do not know yet whether it was the coffee. Please do not drink it.",
-};
-
 /** A roast that is off sale: what happened, what is left to do, and the one button that tells everybody (Web 10.25). */
 export function StopPage({ stop: s }: { readonly stop: OurStop }) {
   const isOver = s.reopenedAt !== null || s.closed !== null;
@@ -167,8 +158,9 @@ function Calls({ stop: s }: { readonly stop: OurStop }) {
 
 function Tell({ stop: s }: { readonly stop: OurStop }) {
   const router = useRouter();
-  const first = REASONS[s.reports[0]?.kind ?? ""] ?? REASONS.foreign_object ?? "";
-  const [message, setMessage] = useState(() => first.replace("{shop}", w.shortShop(s.shop.name)));
+  const [message, setMessage] = useState(() =>
+    s.reason ? w.stopDraft(s.reason, w.shortShop(s.shop.name)) : "",
+  );
   const [undoing, setUndoing] = useState(false);
   const { busy, wrong, setWrong, run } = useCall();
   const send = (event: FormEvent) => {

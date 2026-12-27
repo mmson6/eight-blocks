@@ -1,8 +1,8 @@
 import { describe, expect, it } from "vitest";
 import { cents } from "../shared/money";
 import { addDays, plainDate } from "../shared/plain-date";
+import { batches, GUJI, HOUSE, monthly, smallShop, sold, TODAY, typed, WEEK } from "../testing/small-shop";
 import { openBook } from "./book";
-import { batches, GUJI, HOUSE, monthly, smallShop, sold, TODAY, typed, WEEK } from "./small-shop";
 
 const day = plainDate;
 /** Green for 340 g of House: 340 / 453.59237 / 0.8 lb, at $4.80. */

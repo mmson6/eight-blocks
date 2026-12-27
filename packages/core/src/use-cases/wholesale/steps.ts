@@ -54,6 +54,12 @@ export const tellShopAsked = (tx: Tx, orderId: string, again = false): Promise<v
 export const tellCompany = (tx: Tx, email: string, about: Readonly<Record<string, string>>): Promise<void> =>
   tx.outbox.add({ kind: "email", email, about });
 
+/** They sent a certificate that this roaster has not looked at. */
+export const hasNewerCertificate = (
+  company: Pick<Company, "certificate">,
+  account: Pick<WholesaleAccount, "certificateKey">,
+): boolean => company.certificate !== null && company.certificate.key !== account.certificateKey;
+
 /** An order that ends before it went out. */
 export async function endOrder(
   tx: Tx,

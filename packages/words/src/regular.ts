@@ -57,19 +57,6 @@ export function partOfDay(at: string, timeZone: string): string {
   return `${weekdayName(dayAt(at, timeZone))} ${hour < 12 ? "morning" : hour < 17 ? "afternoon" : "evening"}`;
 }
 
-/** Why a turn did not happen, as its own sentence. */
-export const SKIPPED = {
-  customer: "Skipped",
-  card: "No card worked",
-  sold_out: "Sold out",
-  no_roast: "No roast",
-  roast_full: "The roast was full",
-  shop_away: "The roaster took a break",
-  too_late: "We were too late",
-  paused: "Paused",
-  stopped: "Stopped",
-} as const;
-
 /** "Every two weeks, paused" */
 export const regularState = (o: {
   readonly everyWeeks: number;

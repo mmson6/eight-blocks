@@ -31,15 +31,6 @@ export function applyRate(amount: Cents, rateBps: number): Cents {
   return cents(Math.floor((amount * rateBps + 5_000) / 10_000));
 }
 
-/** "$15.56". For logs and tests. UI formatting lives in the web app. */
-export function formatUsd(amount: Cents): string {
-  const sign = amount < 0 ? "-" : "";
-  const abs = Math.abs(amount);
-  const dollars = Math.floor(abs / 100);
-  const rest = String(abs % 100).padStart(2, "0");
-  return `${sign}$${dollars}.${rest}`;
-}
-
 /**
  * Whole dollars for a list whose total stands on the same page. Rounding each part alone can end
  * a dollar off, and an owner with a calculator would find it and stop trusting the page.

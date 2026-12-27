@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { applyRate, cents, dollarsThatAddUp, formatUsd } from "./money";
+import { applyRate, cents, dollarsThatAddUp } from "./money";
 
 describe("cents", () => {
   it("rejects fractions, so a float can never become money by accident", () => {
@@ -26,14 +26,6 @@ describe("applyRate", () => {
     expect(() => applyRate(cents(100), -1)).toThrow(RangeError);
     expect(() => applyRate(cents(100), 10_001)).toThrow(RangeError);
     expect(() => applyRate(cents(100), 12.5)).toThrow(RangeError);
-  });
-});
-
-describe("formatUsd", () => {
-  it("prints dollars and two digits of cents", () => {
-    expect(formatUsd(cents(1556))).toBe("$15.56");
-    expect(formatUsd(cents(5))).toBe("$0.05");
-    expect(formatUsd(cents(-300))).toBe("-$3.00");
   });
 });
 

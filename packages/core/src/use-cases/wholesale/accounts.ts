@@ -166,6 +166,7 @@ export function makeWholesaleAccounts({ unit, clock }: AccountDeps) {
           rates: { firstBps: 0, laterBps: 0, firstUntil: null },
           certificateFrom: typed.sellsItOn ? wish.certificateFrom : null,
           certificateKey: null,
+          toldEndOf: null,
           note: words(wish.note),
           askedWords: null,
           askedAt: now,
@@ -317,4 +318,3 @@ export function makeWholesaleAccounts({ unit, clock }: AccountDeps) {
       }),
   };
 }
-export type WholesaleAccounts = ReturnType<typeof makeWholesaleAccounts>;

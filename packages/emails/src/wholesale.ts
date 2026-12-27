@@ -551,6 +551,52 @@ export function wholesaleCertificate(d: { readonly company: string; readonly url
   };
 }
 
+/** A month before it ends. `hasNewer`: they have sent the next one already. */
+export function wholesaleCertificateEnds(d: {
+  readonly company: string;
+  readonly until: string;
+  readonly hasNewer: boolean;
+  readonly url: string;
+}): Mail {
+  return {
+    subject: `The resale certificate of ${d.company} runs out on ${w.monthDay(d.until)}`,
+    blocks: [
+      { title: `It counts until ${w.monthDay(d.until)}.` },
+      ...texts(
+        d.hasNewer
+          ? `A certificate counts for three years. ${d.company} has sent a new one. Look at it and type the day on it, and nothing changes.`
+          : `A certificate counts for three years. We have asked ${d.company} for a new one. If none comes, sales tax is added to what they buy from that day on.`,
+      ),
+      { button: "Open their account", to: d.url },
+      ...(d.hasNewer
+        ? []
+        : [{ small: "They gave you a new one on paper? Type the day on it on the same page." }]),
+    ],
+  };
+}
+
+/** The same for whoever sells the coffee on, in one letter for all of its roasters. */
+export function businessCertificateEnds(
+  company: CompanyInMail,
+  d: { readonly at: readonly { readonly shop: string; readonly until: string }[] },
+): Mail {
+  const [first] = [...d.at].sort((a, b) => a.until.localeCompare(b.until));
+  const until = first?.until ?? "";
+  const shops = d.at.map((a) => w.shortShop(a.shop));
+  return {
+    subject: `Your resale certificate runs out on ${w.monthDay(until)}`,
+    blocks: [
+      { title: "Time for a new certificate." },
+      ...texts(
+        `A resale certificate counts for three years, and the one that ${w.list(shops)} ${shops.length === 1 ? "has" : "have"} from you runs out on ${w.monthDayYear(until)}. Send a new one before that day, and nothing changes. Without it, sales tax is added to what you order from then on.`,
+      ),
+      { button: company.joined ? "Send a new one" : "Open an account to send it", to: company.url },
+      ...(company.joined ? [] : [{ small: "You can also give it to your roaster on paper." }]),
+    ],
+    foot: why(company.name),
+  };
+}
+
 /** The day is over on which these should have gone out, and nobody pressed it. */
 export function wholesaleForgotten(d: {
   readonly orders: readonly BusinessOrderInMail[];

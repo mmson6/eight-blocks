@@ -9,7 +9,6 @@ import type { Letter, LetterBox, MailNews } from "../ports/letter-box";
 import { NotSigned } from "../ports/payment-gateway";
 import type { PhoneCaller } from "../ports/phone-caller";
 import type { ReceiptReader } from "../ports/receipt-reader";
-import type { Secrets } from "../ports/secrets";
 import type {
   Address,
   AddressAnswer,
@@ -183,34 +182,6 @@ export class FakeLabels implements ShippingLabels {
 
   private answer() {
     if (this.silent) throw new HelperSilent("EasyPost");
-  }
-}
-
-/** Counts instead of throwing dice, so a test can say which code it expects. */
-export class FakeSecrets implements Secrets {
-  private count = 0;
-  token() {
-    return `token-${String(++this.count).padStart(4, "0")}`;
-  }
-  code(digits: number) {
-    return String(++this.count)
-      .padStart(digits, "0")
-      .slice(-digits);
-  }
-  fingerprint(text: string) {
-    return `fingerprint of ${text}`;
-  }
-  sign(text: string) {
-    return `signed:${encodeURIComponent(text)}`;
-  }
-  readSigned(signed: string) {
-    return signed.startsWith("signed:") ? decodeURIComponent(signed.slice(7)) : null;
-  }
-  seal(text: string) {
-    return `sealed:${encodeURIComponent(text)}`;
-  }
-  unseal(sealed: string) {
-    return sealed.startsWith("sealed:") ? decodeURIComponent(sealed.slice(7)) : null;
   }
 }
 

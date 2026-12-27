@@ -8,4 +8,4 @@ export * from "./kit/lines";
 export { cx, type Pair } from "./kit/pair";
 export * from "./kit/sheet";
 export * from "./kit/text";
-export { type ColorToken, color, contrastRatio, cssVar } from "./tokens";
+export { color } from "./tokens";

@@ -99,13 +99,6 @@ export function putAsideTitle(amount: Cents, isMoved = false): string {
   return isMoved ? `${usd(amount)} is put aside for this week` : `Put ${usd(amount)} aside this week`;
 }
 
-/** Web 15.5. */
-export function bagsForShopTitle(needed: number, sold: number): string {
-  return sold >= needed
-    ? `${needed} bags a week pay for the shop`
-    : `The shop needs ${needed} bags a week, and you sell about ${Math.round(sold)}`;
-}
-
 /** A share that people say in words. */
 function partOf(share: number): string {
   const parts = [

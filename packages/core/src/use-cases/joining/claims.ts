@@ -104,7 +104,7 @@ export interface Claims {
   makeShop(claim: ClaimRecord, at: Date): Promise<{ readonly roasteryId: string }>;
   callsDue(at: Date): Promise<string[]>;
   /** Claims whose owner did not answer in time, and claims nobody went on with. */
-  overdue(at: Date): Promise<string[]>;
+  overdue(at: Date, quietSince: Date): Promise<string[]>;
   suggest(o: {
     readonly name: string;
     readonly address: string;
@@ -141,7 +141,7 @@ const MOST_SENDS = { listing: 3, person: 5 } as const;
 const SEND_AGAIN_SECONDS = 60;
 const MOST_CLAIMS_A_DAY = 5;
 /** A claim nobody went on with ends after a month. */
-export const CLAIM_DAYS = 30;
+const CLAIM_DAYS = 30;
 
 const later = (at: Date, ms: number): Date => new Date(at.getTime() + ms);
 const DAY = 86_400_000;
@@ -529,7 +529,7 @@ export const makeCloseClaims =
   ({ unit, clock }: Omit<ClaimDeps, "secrets">) =>
   async (): Promise<number> => {
     const at = clock.now();
-    const due = await unit.run(SYSTEM, (tx) => tx.claims.overdue(at));
+    const due = await unit.run(SYSTEM, (tx) => tx.claims.overdue(at, later(at, -CLAIM_DAYS * DAY)));
     return oneByOne(due, (id) =>
       unit.run(SYSTEM, async (tx) => {
         const claim = await tx.claims.get(id);

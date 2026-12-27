@@ -1,12 +1,12 @@
 import { describe, expect, it } from "vitest";
 import { cents } from "../shared/money";
 import { addDays, type PlainDate, plainDate } from "../shared/plain-date";
+import { monthly, NOTHING_PLANNED, smallShop, sold, typed, WEEK } from "../testing/small-shop";
 import { type Book, openBook } from "./book";
 import { incomeTaxFor, incomeTaxParts } from "./income-tax";
 import { coffeeWord, coffeeWords } from "./names";
-import { cashShare, growth, monthsOfYear, NOTHING_PLANNED, yearOf } from "./outlook";
+import { cashShare, growth, monthsOfYear, yearOf } from "./outlook";
 import { type SeasonStep, seasonPlan } from "./season-plan";
-import { monthly, smallShop, sold, typed, WEEK } from "./small-shop";
 
 const day = plainDate;
 const FIRST = day("2026-01-05");

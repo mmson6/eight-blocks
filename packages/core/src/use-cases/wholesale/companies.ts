@@ -265,4 +265,3 @@ export function makeCompanies({ unit, clock, secrets, geocoder, labels }: Compan
       }),
   };
 }
-export type Companies = ReturnType<typeof makeCompanies>;

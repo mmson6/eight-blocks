@@ -11,6 +11,7 @@ import {
   getOurQuality,
   getOurStop,
   getShopProblem,
+  getShopStop,
   listDisputes,
   listLostBoxes,
   listOurProblems,
@@ -363,6 +364,10 @@ describe.skipIf(!adminUrl)("our own pages, problems", () => {
       people: 2,
       bags: 2,
     });
+    // The shop reads why, and never the word that the rule wrote down.
+    const ana = await stage.team("ana");
+    const atShop = () => ana.call(getShopStop, { params: { shop: "blue-door", ...params } });
+    expect(await atShop()).toMatchObject({ message: null, reason: "something_in_it", toldAt: null });
     // Nobody closes what people have not heard of.
     const close = () => jamie.ask(closeOurStop, { params, body: { cause: "A screw of the grinder" } });
     expect((await close()).code).toBe("too_late");
@@ -374,6 +379,10 @@ describe.skipIf(!adminUrl)("our own pages, problems", () => {
       body: { message: "A small piece of metal was in one bag. Please do not drink it." },
     });
     expect(await stage.mailsTo("lee@example.com")).toContain("do_not_drink");
+    expect(await atShop()).toMatchObject({
+      message: "A small piece of metal was in one bag. Please do not drink it.",
+      reason: null,
+    });
     const twice = await jamie.ask(tellAboutStop, { params, body: { message: "Once more" } });
     expect(twice.code).toBe("changed_meanwhile");
     await jamie.call(noteCall, { params, body: { who: "authority" } });

@@ -187,7 +187,7 @@ export function ChangeAccount({
               ) : (
                 <Muted as="p">
                   {c.counts && c.until
-                    ? `They sell it on, and you hold their certificate. It counts until ${w.monthDayYear(c.until)}.`
+                    ? `They sell it on, and you hold their certificate. It counts until ${w.monthDayYear(c.until)}.${c.state === "ends_soon" ? " We have asked them for a new one." : ""}`
                     : c.from
                       ? "Their certificate is older than three years. Until you have a new one, sales tax is added."
                       : "They sell it on. Until you hold their resale certificate, sales tax is added."}{" "}

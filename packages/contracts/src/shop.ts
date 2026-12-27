@@ -590,7 +590,6 @@ export const howItWorks = endpoint({
       .nullable(),
   }),
 });
-export type HowItWorks = z.infer<typeof howItWorks.answer>;
 
 export const listCities = endpoint({
   id: "listCities",

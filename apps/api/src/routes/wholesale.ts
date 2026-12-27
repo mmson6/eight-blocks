@@ -206,7 +206,11 @@ export function wholesaleRoutes(open: Open, app: App) {
         status: a.account.status,
         pays: a.account.pays,
         payDays: a.account.payDays,
-        certificate: { until: a.certificate.until, counts: a.certificate.counts },
+        certificate: {
+          until: a.certificate.until,
+          counts: a.certificate.counts,
+          state: a.certificate.state,
+        },
       })),
       unpaid: p.unpaid,
     };
@@ -552,6 +556,7 @@ export function wholesaleRoutes(open: Open, app: App) {
         from: p.certificate.from,
         until: p.certificate.until,
         counts: p.certificate.counts,
+        state: p.certificate.state,
         isNew: p.certificate.isNew,
         url: p.certificate.key ? await app.files.link(p.certificate.key) : null,
       },

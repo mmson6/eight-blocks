@@ -49,13 +49,6 @@ export function when(on: Day, today: Day): string {
   return ahead > 0 && ahead < 7 ? weekdayName(on) : day(on, today);
 }
 
-/** "Friday, tomorrow" or "Tuesday, April 20": the day with a hint, for the line under a big number. */
-export function dayAndHint(on: Day, today: Day): string {
-  if (on === today) return `${weekdayName(on)}, today`;
-  if (on === nextDay(today)) return `${weekdayName(on)}, tomorrow`;
-  return longDay(on);
-}
-
 /** "Apr 19 to 20", "Apr 30 to May 2", "Apr 19" */
 export function days(from: Day, until: Day): string {
   if (from === until) return monthDay(from);

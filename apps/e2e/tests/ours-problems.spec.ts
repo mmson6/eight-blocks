@@ -160,6 +160,14 @@ test("a roast that nobody should drink: calls, the email, the warning, and its e
   await expect(page.getByRole("link", { name: "Call (312) 555-0142" })).toBeVisible();
   await expect(page.getByText("1 person has a bag. They get the email")).toBeVisible();
   await see("10.25");
+  // Until we have written, the shop has a sign for its door, and reads that nobody has been told yet.
+  const ours = new URL(page.url()).pathname;
+  await workAs(page, given, stand.url, "ana", `/problems/stopped/${ours.split("/").at(-1)}`);
+  await expect(page.getByText("Nothing yet. We call you first, and then we write to them")).toBeVisible();
+  await expect(page.locator(".door-sign")).toContainText(
+    "Something was found in a bag of this roast, and Blue Door knows since today. Please do not drink it.",
+  );
+  await workAsUs(page, given, stand.url, ours.replace("/admin", ""));
   await press(page, "I called Mei");
   await expect(page.getByText("Mike called who found it")).toBeVisible();
   await press(page, "I called Blue Door");

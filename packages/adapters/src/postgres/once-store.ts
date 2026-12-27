@@ -56,4 +56,3 @@ export function makeOnceStore(db: Database) {
       }),
   };
 }
-export type OnceStore = ReturnType<typeof makeOnceStore>;

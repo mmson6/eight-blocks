@@ -55,11 +55,14 @@ export function makeWholesaleClock({ unit, clock }: WholesaleClockDeps) {
           oneByOne(due.forgotten, ({ shopId, orderIds }) =>
             unit.run(SYSTEM, (tx) => askWhetherOut(tx, shopId, orderIds, clock.now())),
           ),
+        () =>
+          oneByOne(due.certificates, ({ companyId, accountIds }) =>
+            unit.run(SYSTEM, (tx) => tellOfTheEnd(tx, companyId, accountIds, clock.now())),
+          ),
       );
     },
   };
 }
-export type WholesaleClock = ReturnType<typeof makeWholesaleClock>;
 
 /** The bags of a day were promised, and nobody has said that they left. Without that word nothing stands on an invoice. */
 async function askWhetherOut(tx: Tx, shopId: string, orderIds: readonly string[], now: Date): Promise<void> {
@@ -72,6 +75,27 @@ async function askWhetherOut(tx: Tx, shopId: string, orderIds: readonly string[]
     email: "wholesale_forgotten",
     about: { roasteryId: shopId, at: now.toISOString() },
   });
+}
+
+/** A certificate runs out in a month. Without a new one the business pays sales tax from that day on, so both sides hear it in time. */
+async function tellOfTheEnd(
+  tx: Tx,
+  companyId: string,
+  accountIds: readonly string[],
+  now: Date,
+): Promise<void> {
+  const at = now.toISOString();
+  for (const account of await tx.wholesale.accounts({ companyId })) {
+    if (!accountIds.includes(account.id)) continue;
+    await tx.wholesale.saveAccount(account.id, { toldEndOf: account.certificateFrom });
+    await tx.outbox.add({
+      kind: "email",
+      email: "wholesale_certificate_ends",
+      about: { accountId: account.id, at },
+    });
+  }
+  // One letter to the business, however many roasters hold it.
+  await tellCompany(tx, "business_certificate_ends", { companyId, at });
 }
 
 /** The roast of an order is on another day, or there is none any more. The order goes along, or into the next one that fits. */

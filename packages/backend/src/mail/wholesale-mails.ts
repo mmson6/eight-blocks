@@ -3,8 +3,11 @@ import {
   type BillWhole,
   billNow,
   type Company,
+  certificateState,
+  certificateUntil,
   companyInviteWord,
   daysLate,
+  hasNewerCertificate,
   localTime,
   type MenuShop,
   SYSTEM,
@@ -386,6 +389,54 @@ const wholesaleCertificate: WriteMail = async (context, about) => {
   );
 };
 
+const wholesaleCertificateEnds: WriteMail = async (context, about) => {
+  const account = await txOf(context).wholesale.account({ id: about.accountId ?? "" });
+  const b = account && (await behind(context, account.companyId, account.shopId));
+  // A new one has its own day, and ends in three years.
+  if (!b || !account.certificateFrom || account.certificateFrom !== account.toldEndOf) return [];
+  return toShop(
+    context,
+    b.shop,
+    `wholesale_certificate_ends:${account.id}:${account.certificateFrom}`,
+    mails.wholesaleCertificateEnds({
+      company: b.company.name,
+      until: certificateUntil(account.certificateFrom),
+      hasNewer: hasNewerCertificate(b.company, account),
+      url: pageOf(context, b.shop, `/accounts/${account.id}`),
+    }),
+  );
+};
+
+const businessCertificateEnds: WriteMail = async (context, about) => {
+  const tx = txOf(context);
+  const company = await tx.wholesale.company({ id: about.companyId ?? "" });
+  if (!company) return [];
+  const accounts = (await tx.wholesale.accounts({ companyId: company.id })).filter(
+    (a) => a.status === "open",
+  );
+  const shops = await tx.shopping.shops(accounts.map((a) => a.shopId));
+  const at = accounts.flatMap((a) => {
+    const shop = shops.find((s) => s.id === a.shopId);
+    if (!shop || !a.certificateFrom) return [];
+    const today = localTime(context.now, shop.timeZone).day;
+    const o = { from: a.certificateFrom, hasNewer: hasNewerCertificate(company, a) };
+    return certificateState(o, today) === "ends_soon"
+      ? [{ shop: shop.name, until: certificateUntil(o.from), timeZone: shop.timeZone }]
+      : [];
+  });
+  const [first] = at;
+  // They have sent a new one meanwhile.
+  if (!first) return [];
+  return [
+    {
+      to: company.email,
+      key: `business_certificate_ends:${company.id}:${about.at}`,
+      timeZone: first.timeZone,
+      mail: mails.businessCertificateEnds(await companyFor(context, tx, company, "/details"), { at }),
+    },
+  ];
+};
+
 const wholesaleMoney: WriteMail = async (context, about) => {
   const tx = txOf(context);
   const bill = await tx.wholesale.bill({ id: about.billId ?? "" });
@@ -468,9 +519,11 @@ export const wholesaleMails = {
   business_stopped: businessStopped,
   business_taken_off: businessTakenOff,
   business_bill: businessBill,
+  business_certificate_ends: businessCertificateEnds,
   wholesale_asked: wholesaleAsked,
   wholesale_not_any_more: wholesaleNotAnyMore,
   wholesale_certificate: wholesaleCertificate,
+  wholesale_certificate_ends: wholesaleCertificateEnds,
   wholesale_money: wholesaleMoney,
   wholesale_forgotten: wholesaleForgotten,
 } satisfies Record<string, WriteMail>;

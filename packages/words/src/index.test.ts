@@ -13,7 +13,6 @@ describe("dates and times, as in DESIGN.md", () => {
     expect(w.when("2027-04-16", today)).toBe("tomorrow");
     expect(w.when("2027-04-20", today)).toBe("Tuesday");
     expect(w.when("2027-04-22", today)).toBe("Thu, Apr 22");
-    expect(w.dayAndHint("2027-04-16", today)).toBe("Friday, tomorrow");
   });
 
   it("some days in a row", () => {

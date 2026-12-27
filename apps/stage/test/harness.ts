@@ -2,7 +2,7 @@ import { buildServer, type Server } from "@hereabouts/api/server";
 import { type App, makeWorker, type Wired, wire } from "@hereabouts/backend";
 import { type FakeOutside, fakeOutside, type PersonInWorld, World } from "@hereabouts/backend/testing";
 import { type AnswerOf, type EndpointSpec, type InputOf, pathOf } from "@hereabouts/contracts";
-import { createMigratedDatabase, ensureApiLogin } from "@hereabouts/testing";
+import { createMigratedDatabase, ensureApiLogin, isPage } from "@hereabouts/testing";
 import { testUtils } from "better-auth/plugins";
 import { sql } from "kysely";
 import { openStage } from "../src/stage";
@@ -81,6 +81,17 @@ export async function startStage(
   return {
     ...stage,
     browser,
+    /** Every email that these tests have sent leads to pages that exist. */
+    async close(): Promise<void> {
+      await stage.close();
+      const ours = /href="http:\/\/localhost:3000(\/[^"]*)"/g;
+      const wrong = stage.outside.mailbox.sent.flatMap((mail) =>
+        [...mail.html.matchAll(ours)].flatMap(([, to = ""]) =>
+          to.startsWith("/v1/") || isPage(to) ? [] : [`${mail.subject}: ${to}`],
+        ),
+      );
+      if (wrong.length > 0) throw new Error(`These links in emails lead nowhere:\n${wrong.join("\n")}`);
+    },
     /** Somebody new, signed in. */
     async customer(name = "Dana Kim"): Promise<{ email: string; browser: Browser }> {
       const email = `customer${++count}@example.com`;

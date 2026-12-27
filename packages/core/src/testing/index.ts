@@ -10,7 +10,6 @@ export {
   FakeMailbox,
   FakePhone,
   FakeReceiptReader,
-  FakeSecrets,
   FakeTheirStore,
   FakeWebPages,
   type SentEmail,

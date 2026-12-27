@@ -3,7 +3,7 @@ import { cents } from "../shared/money";
 import { addDays, daysBetween, nextWorkday, plainDate, weekday } from "../shared/plain-date";
 import { type BagInput, greenLbFor, leftPerBag } from "./bag";
 import { cashPlan } from "./cash";
-import { forecast, seasonFrom } from "./forecast";
+import { forecast } from "./forecast";
 import { greenPlan, greenPriceNow } from "./green";
 import {
   bagsToBreakEven,
@@ -202,13 +202,6 @@ describe("the forecast", () => {
   it("says nothing with fewer than four weeks", () => {
     expect(() => forecast({ history: [10, 12, 9], horizon: 1 })).toThrow(/at least 4/);
   });
-  it("trusts one year of seasons only halfway", () => {
-    const year = Array.from({ length: 52 }, (_, i) => (i >= 47 && i <= 50 ? 200 : 100));
-    const s = seasonFrom(year);
-    expect(s[49]).toBeGreaterThan(1.3);
-    expect(s[49]).toBeLessThan(1.5);
-    expect(seasonFrom([0, 0])).toEqual([1, 1]);
-  });
 });
 
 describe("green coffee", () => {
@@ -358,8 +351,8 @@ describe("tax", () => {
   });
   it("names a café without a certificate, and one whose certificate is older than three years", () => {
     const missing = (on: string) => wholesaleForTax(cents(932_900), cafes, day(on)).certificateMissing;
-    expect(missing("2028-05-12")).toEqual(["Oak Table"]);
-    expect(missing("2028-05-13")).toEqual(["Corner Table", "Oak Table"]);
+    expect(missing("2028-05-11")).toEqual(["Oak Table"]);
+    expect(missing("2028-05-12")).toEqual(["Corner Table", "Oak Table"]);
   });
   it("never gives back more than the state allows", () => {
     const big = salesTaxSheet(

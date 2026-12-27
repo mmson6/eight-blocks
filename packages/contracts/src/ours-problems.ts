@@ -2,7 +2,7 @@ import { z } from "zod";
 import { Cents, Day, Done, HowToGet, Moment, Photo } from "./common";
 import { Standing, Stands } from "./customers";
 import { endpoint } from "./endpoint";
-import { ProblemKind, ReportStatus } from "./orders";
+import { ProblemKind, ReportStatus, StopReason } from "./orders";
 
 // Our own pages, problems (Web 10.5, 10.6, 10.24, 10.25, 10.27): what the rule left to a person, the banks, a roast that
 // nobody should drink, and boxes that the mail lost.
@@ -415,7 +415,9 @@ export const getOurStop = endpoint({
     roastedOn: Day,
     stoppedBy: z.enum(["roastery", "us", "rule"]),
     stoppedAt: Moment,
-    message: z.string(),
+    /** What people were told. Null: nobody has written to them yet, and `reason` says why it was stopped. */
+    message: z.string().nullable(),
+    reason: StopReason.nullable(),
     toldAt: Moment.nullable(),
     chooseBy: Day.nullable(),
     reopenedAt: Moment.nullable(),

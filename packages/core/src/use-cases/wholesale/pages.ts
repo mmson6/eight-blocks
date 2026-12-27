@@ -1,4 +1,5 @@
 import type { UnitOfWork } from "../../ports/unit-of-work";
+import { certificateState, certificateUntil } from "../../shared/certificate";
 import type { Clock } from "../../shared/clock";
 import { localTime } from "../../shared/local-time";
 import type { Cents } from "../../shared/money";
@@ -8,7 +9,7 @@ import { SYSTEM } from "../../shared/who";
 import { BAG_LB } from "../../wholesale/bags";
 import { byNeed, daysLate, mayRemindAgain } from "../../wholesale/bill";
 import { goesOutOn } from "../../wholesale/on-its-way";
-import { certificateUntil, paysNoTax } from "../../wholesale/terms";
+import { paysNoTax } from "../../wholesale/terms";
 import type { MenuShop } from "../menu";
 import type { Tx } from "../tx";
 import { billNow, UNDO_OUT_MINUTES } from "./bills";
@@ -22,7 +23,7 @@ import type {
   WholesaleRegular,
 } from "./book";
 import { companyOf, daysOf, planOrders, type Supplier, suppliersOf, unpaidBill, type Wanted } from "./sheet";
-import { factsFor } from "./steps";
+import { factsFor, hasNewerCertificate } from "./steps";
 
 // What stands on the pages of businesses and of the roasters who supply them (Web 13.4 to 13.14).
 
@@ -97,8 +98,12 @@ export function makeWholesalePages({ unit, clock }: WholesalePageDeps) {
     from: account.certificateFrom,
     until: account.certificateFrom && certificateUntil(account.certificateFrom),
     counts: paysNoTax({ sellsItOn: company.sellsItOn, certificateFrom: account.certificateFrom }, today),
+    state: certificateState(
+      { from: account.certificateFrom, hasNewer: hasNewerCertificate(company, account) },
+      today,
+    ),
     /** They sent one that this roaster has not looked at. */
-    isNew: company.certificate !== null && company.certificate.key !== account.certificateKey,
+    isNew: hasNewerCertificate(company, account),
     key: company.certificate?.key ?? null,
   });
 
@@ -505,5 +510,4 @@ export function makeWholesalePages({ unit, clock }: WholesalePageDeps) {
     return tx.wholesale.names([...new Set(regulars.flatMap((r) => r.lines.map((l) => l.rowId)))]);
   }
 }
-export type WholesalePages = ReturnType<typeof makeWholesalePages>;
 export type { Supplier };

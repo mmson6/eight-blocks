@@ -1074,7 +1074,6 @@ export function makeWorkPages({ database, clock, secrets }: WorkPageDeps) {
       }),
   };
 }
-export type WorkPages = ReturnType<typeof makeWorkPages>;
 
 const NOBODY = "00000000-0000-0000-0000-000000000000";
 

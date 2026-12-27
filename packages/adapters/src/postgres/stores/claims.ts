@@ -297,15 +297,13 @@ export function claimStore(trx: Scoped): Claims {
         return rows.map((r) => r.id);
       }),
 
-    overdue: (at) =>
+    overdue: (at, quietSince) =>
       asSystem(trx, async () => {
         const { rows } = await sql<{ id: string }>`
           select c.id from listing_claim c
           left join access_request q on q.claim_id = c.id
           where (c.status = 'waiting_owner' and q.answer is null and q.answer_by <= ${at})
-             or (c.status = 'pending' and c.created_at < ${at}::timestamptz - interval '30 days')`.execute(
-          trx,
-        );
+             or (c.status = 'pending' and c.created_at < ${quietSince})`.execute(trx);
         return rows.map((r) => r.id);
       }),
 

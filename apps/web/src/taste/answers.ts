@@ -4,7 +4,6 @@ import * as w from "@hereabouts/words";
 // The three answers in the address of a page, so that "back" works and nobody needs an account.
 
 type Query = Readonly<Record<string, string | string[] | undefined>>;
-export const NO_ANSWERS: TasteAnswers = { brew: null, family: null, bagLastsDays: null };
 
 const one = (v: string | string[] | undefined) => (Array.isArray(v) ? v[0] : v) ?? "";
 const known = <T extends object>(all: T, key: string): (keyof T & string) | null =>

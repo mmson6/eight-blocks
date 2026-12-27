@@ -44,7 +44,7 @@ export default async function Page({ params }: ShopParams) {
               </Muted>
               <Muted as="p">
                 You would rather not? <Inline to={paths.shop(slug, "review/files/new")}>Upload a file</Inline>
-                , two minutes on Monday. Or <Inline to="/help/ask">ask us</Inline>, and we go through it with
+                , two minutes on Monday. Or <Inline to={paths.help}>ask us</Inline>, and we go through it with
                 you.
               </Muted>
             </Stack>

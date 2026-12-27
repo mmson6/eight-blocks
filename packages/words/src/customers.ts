@@ -35,7 +35,6 @@ export const GOALS = {
   mistakes: "Problems that were your mistake",
   answers: "First answer to a problem",
 } as const;
-export type GoalName = keyof typeof GOALS;
 
 /** "95% or more", "2.5% or less" */
 export const orMore = (bps: number): string => `${percent(bps)} or more`;
@@ -67,12 +66,6 @@ export const STANDINGS = {
 export const mistakesSay = (all: readonly { readonly order: string; readonly kind: string }[]): string =>
   sentence(list(all.map((m) => `${lower(PROBLEMS_AT_SHOP[m.kind] ?? "a problem")} in ${m.order}`)));
 const lower = (text: string): string => text.charAt(0).toLowerCase() + text.slice(1);
-
-/** "1 late order: HB-1027", "7 late orders, the last ones: HB-1027, HB-1031" */
-export const theseOrders = (what: string, numbers: readonly string[], most = 5): string =>
-  numbers.length === 0
-    ? `No ${what}`
-    : `${count(numbers.length, what)}${numbers.length > most ? ", the last ones" : ""}: ${numbers.slice(-most).join(", ")}`;
 
 /** "3 hours", "40 minutes" */
 export const answeredIn = (minutes: number): string =>

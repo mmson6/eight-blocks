@@ -164,7 +164,7 @@ the numbers (closed to hb_system)
   the review         weekly_review ──< review_step, month_note
 ```
 
-### Added while building (migrations 0009 to 0058)
+### Added while building (migrations 0009 to 0059)
 
 | Migration | What it brought |
 | --- | --- |
@@ -200,6 +200,7 @@ the numbers (closed to hb_system)
 | 0056 what a box measures | A label wants length, width and height since July 12, 2026. `shop_box`: what the boxes of a shop measure, for each weight. `shipment` keeps what stood on its label, and when we last heard of it (`heard_at`) |
 | 0057 what the mail measured | USPS weighs and measures again, and takes the difference. `postage_correction`: one row for each of its bills. A shop whose labels are often wrong gets a word from us |
 | 0058 two boxes | A label was called off and used all the same, beside the one that counts: nothing comes back for it, so it stands in the books again (`used_anyway_at`), and the history of the order says so (`second_box`) |
+| 0059 a certificate ends | The day of the resale certificate of which a café and its roaster heard that it runs out (`wholesale_account.told_end_of`), so they hear it once for each certificate |
 
 **What was promised on the day of the order stays.** `orders.city_rules` keeps how long a bag is held, when a box is late, until when a problem can be reported and how long a shop has to answer. If the city changes a number, the next order has it.
 

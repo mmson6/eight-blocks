@@ -1,6 +1,7 @@
 import { describe, expect, it } from "vitest";
 import { type Cents, cents } from "../shared/money";
 import { addDays, type PlainDate, plainDate } from "../shared/plain-date";
+import { batches, HOUSE, NOTHING_PLANNED, smallShop, sold, TODAY, WEEK } from "../testing/small-shop";
 import { type BankInput, bankItems, bankPlan, dueDays, lowestIn, paidOn } from "./bank";
 import { type Book, openBook } from "./book";
 import type { Facts } from "./facts";
@@ -11,11 +12,9 @@ import {
   type LotTerms,
   lastsWith,
   lotsAhead,
-  NOTHING_PLANNED,
   ordersAhead,
   type PlanEvent,
 } from "./outlook";
-import { batches, HOUSE, smallShop, sold, TODAY, WEEK } from "./small-shop";
 import { whatIf } from "./what-if";
 
 // The plan for the weeks to come, with a shop that sells twenty bags of House every Wednesday.

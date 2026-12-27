@@ -59,6 +59,23 @@ Whoever does this needs an hour for the accounts, two for staging, and one more 
 
 **The login that owns the tables stands on no server.** Only the release has it. If somebody breaks into the API, they get a login that cannot change a table, and that sees a person's rows only when it says for whom.
 
+### Another name
+
+The name can still change (`NEEDS_MIKE.md`, part 2). It is one command and a few things by hand, and it belongs before everything in part 3: a migration that has run stays as it is, and people would have the old address in their emails.
+
+```bash
+pnpm rename "Long Pier" longpier.market LP    # the name, its web address, two letters for the numbers of orders
+```
+
+It writes the name on pages, in emails, in the agreement, in the documents, in the code, in the tables and in the names of files, within ten seconds. `git diff` shows it, and `git restore . && git clean -fd` takes it back. Then:
+
+1. **The logo**, in the same files as today: `assets/brand`, the two and the app icon in `apps/web/public`, and `apps/web/app/icon.svg`. If the new one is wider or narrower, `apps/web/src/frames/logo.tsx` has its shape, and `packages/emails/src/render.ts` its width in an email. `DESIGN.md`, “Logo”, describes it.
+2. **The agreement as a PDF**: `node scripts/legal-pdf.mjs docs/legal/roastery-agreement.md assets/legal/agreements/2026-12-01.pdf`
+3. **The database on your own computer**, because its logins have other names now: `docker compose down --volumes && docker compose up -d`
+4. **Everything once more**: `pnpm lint && pnpm typecheck && pnpm test && pnpm openapi && pnpm e2e`
+
+What is outside of this folder has to be told by hand: the repository at GitHub, the designs, and the documents of the project.
+
 ## 3. Setting it up, once for staging and once for the real site
 
 The commands say `staging`. For the real site take the names without it (`release.json` has both). If a name is taken at Fly.io, change it in `release.json` and in the `app` line of the two `.toml` files.

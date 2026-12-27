@@ -83,7 +83,9 @@ export default async function Page({ params }: ProblemParams) {
                 "Reports before that",
                 stop.reportsBefore === 0 ? "None" : w.count(stop.reportsBefore, "report"),
               ],
-              ["We told people", `“${stop.message}”`],
+              stop.message === null
+                ? ["People read", "Nothing yet. We call you first, and then we write to them"]
+                : ["We told people", `“${stop.message}”`],
             ]}
             sentences
           />

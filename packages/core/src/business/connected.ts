@@ -98,8 +98,6 @@ export interface BankPayment {
   readonly amount: Cents;
   readonly description: string;
 }
-/** What a payment is for: a kind of cost, or nothing that the shop has to count. */
-export type PaymentMeans = { readonly as: CostKind } | { readonly as: "leave_out" };
 
 /** A payment as it is kept: `is` is our name for the row, `id` the name that the bank has given it. */
 export interface PaymentHere extends BankPayment {

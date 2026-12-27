@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { grouped } from "./grouped";
-import { cents, formatUsd, shareOut } from "./money";
+import { cents, shareOut } from "./money";
 import { periodAfter, periodBefore, periodOf } from "./period";
 import { plainDate } from "./plain-date";
 import { ChangedMeanwhile, NotFound, Refused } from "./refused";
@@ -43,7 +43,6 @@ describe("small things that everything else stands on", () => {
     expect(shareOut(cents(1000), [2, 1])).toEqual([667, 333]);
     expect(shareOut(cents(5), [0, 0])).toEqual([5, 0]);
     expect(shareOut(cents(5), [])).toEqual([]);
-    expect(formatUsd(cents(-1505))).toBe("-$15.05");
   });
 
   it("the month, quarter and year of a day, the one before and the one after", () => {

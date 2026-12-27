@@ -1154,7 +1154,7 @@ describe.skipIf(!adminUrl)("businesses that buy coffee", () => {
       // Whoever sends it says that they sell the coffee on.
       expect(mine).toMatchObject({ details: { sellsItOn: true }, resaleForm: "Form CRT-61" });
       expect(mine.certificate?.sentAt).toBe("2027-04-15T14:12:00.000Z");
-      expect(mine.accounts[0]?.certificate).toEqual({ until: null, counts: false });
+      expect(mine.accounts[0]?.certificate).toEqual({ until: null, counts: false, state: "waits" });
       expect((await mail(ANA, "wholesale_certificate")).text).toContain("Fullerton Studio");
 
       const ana = await stage.team("ana");
@@ -1175,6 +1175,7 @@ describe.skipIf(!adminUrl)("businesses that buy coffee", () => {
       expect((await sam.call(getCompany, { params: studio })).accounts[0]?.certificate).toEqual({
         until: "2030-04-02",
         counts: true,
+        state: "counts",
       });
       // A new one is looked at anew. Until then the old one still counts.
       expect((await send("%PDF-1.4 a newer one")).statusCode).toBe(200);
@@ -1183,6 +1184,94 @@ describe.skipIf(!adminUrl)("businesses that buy coffee", () => {
       const leo = (await stage.customer("Leo")).browser;
       const url = pathOf(sendCertificate, { params: studio });
       expect((await leo.send(url, Buffer.from("%PDF-1.4 mine"), "application/pdf")).statusCode).toBe(404);
+    });
+
+    it("is told a month before a certificate runs out, once, to the café and to each roaster", async () => {
+      await stage.given.suppliers();
+      const at_ = ["blue-door", "cedar-and-sons"];
+      await stage.given.company({
+        email: SAM,
+        name: "Fullerton Studio",
+        kind: "cafe",
+        sellsItOn: true,
+        at: at_,
+      });
+      const THEO = "theo@cedarandsons.example";
+      const team = { "blue-door": await stage.team("ana"), "cedar-and-sons": await stage.team("theo") };
+      const type = async (of: keyof typeof team, certificateFrom: string) =>
+        team[of].call(changeBusinessAccount, {
+          params: { shop: of, id: await stage.given.accountOf({ company: "fullerton-studio", shop: of }) },
+          body: { pays: "here", certificateFrom, note: null },
+        });
+      await type("blue-door", "2024-05-20");
+      await type("cedar-and-sons", "2024-05-20");
+      const sam = await signIn(SAM);
+      const states = async () =>
+        (await sam.call(getCompany, { params: studio })).accounts.map((a) => a.certificate.state);
+      const heard = async (to: string) =>
+        (await stage.mailsTo(to)).filter((m) => m.includes("certificate_ends")).length;
+
+      await at("2027-04-19T15:00:00Z");
+      expect([await states(), await heard(SAM), await heard(ANA)]).toEqual([["counts", "counts"], 0, 0]);
+      await at("2027-04-20T15:00:00Z");
+      expect(await states()).toEqual(["ends_soon", "ends_soon"]);
+      const letter = await mail(SAM, "business_certificate_ends");
+      expect(letter.subject).toBe("Your resale certificate runs out on May 20");
+      expect(letter.text).toContain("Blue Door and Cedar & Sons have from you runs out on May 20, 2027");
+      expect(letter.text).toContain("/business/fullerton-studio/details");
+      expect((await mail(ANA, "wholesale_certificate_ends")).text).toContain(
+        "We have asked Fullerton Studio for a new one.",
+      );
+      await at("2027-04-21T15:00:00Z");
+      expect([await heard(SAM), await heard(ANA), await heard(THEO)]).toEqual([1, 1, 1]);
+
+      // They send a new one. Blue Door types its day, and Cedar & Sons forgets it.
+      await sam.send(
+        pathOf(sendCertificate, { params: studio }),
+        Buffer.from("%PDF-1.4 new"),
+        "application/pdf",
+      );
+      expect(await states()).toEqual(["counts", "counts"]);
+      await type("blue-door", "2027-04-21");
+      await at("2027-05-20T15:00:00Z");
+      expect(await states()).toEqual(["counts", "waits"]);
+      const tax = async (of: string, coffee: string) =>
+        (await sam.call(priceSheet, { params: studio, body: { lines: await lines({ [coffee]: 1 }, of) } }))
+          .taxCents;
+      expect(await tax("blue-door", HOUSE)).toBe(0);
+      expect(await heard(SAM)).toBe(1);
+    });
+
+    it("tells a roaster that the new certificate is there already, and nothing to a café that has done its part", async () => {
+      await stage.given.suppliers();
+      await stage.given.company({
+        email: SAM,
+        name: "Fullerton Studio",
+        kind: "cafe",
+        sellsItOn: true,
+        at: ["blue-door"],
+      });
+      const ana = await stage.team("ana");
+      const id = await stage.given.accountOf({ company: "fullerton-studio" });
+      await ana.call(changeBusinessAccount, {
+        params: { ...shop, id },
+        body: { pays: "here", certificateFrom: "2024-05-20", note: null },
+      });
+      const sam = await signIn(SAM);
+      await sam.send(
+        pathOf(sendCertificate, { params: studio }),
+        Buffer.from("%PDF-1.4 new"),
+        "application/pdf",
+      );
+      await at("2027-04-22T15:00:00Z");
+      expect((await mail(ANA, "wholesale_certificate_ends")).text).toContain(
+        "Fullerton Studio has sent a new one. Look at it and type the day on it",
+      );
+      expect(await stage.mailsTo(SAM)).not.toContain("business_certificate_ends");
+      // Nobody looks at it, and the old one is over.
+      await at("2027-05-21T15:00:00Z");
+      const page = await ana.call(getBusinessAccount, { params: { ...shop, id } });
+      expect(page.certificate).toMatchObject({ counts: false, state: "waits", isNew: true });
     });
 
     it("is there again when the company says that it drinks the coffee itself", async () => {

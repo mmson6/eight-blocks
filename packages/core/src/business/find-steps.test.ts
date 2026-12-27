@@ -1,11 +1,11 @@
 import { describe, expect, it } from "vitest";
 import { cents } from "../shared/money";
 import { addDays, type PlainDate, plainDate } from "../shared/plain-date";
+import { GUJI, HOUSE, smallShop, sold, TODAY, WEEK } from "../testing/small-shop";
 import { openBook } from "./book";
 import { findSteps, type StepFacts } from "./find-steps";
 import type { LotAhead } from "./outlook";
 import type { People } from "./people";
-import { GUJI, HOUSE, smallShop, sold, TODAY, WEEK } from "./small-shop";
 
 // Which things are worth a line on Monday (docs/NUMBERS.md, part 3). `threeThings` picks from them.
 

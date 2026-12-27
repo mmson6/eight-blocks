@@ -31,7 +31,6 @@ export interface OutlookInput {
   /** "This will happen again next year": then that week counts fully, not by half. */
   readonly everyYear: readonly PlainDate[];
 }
-export const NOTHING_PLANNED: OutlookInput = { events: [], daysOff: [], openDays: [], everyYear: [] };
 
 const WEEKS_IN_YEAR = 52;
 const weekOfYear = (monday: PlainDate): number =>

@@ -1,7 +1,7 @@
 import type { ShippingLabels } from "../../ports/shipping-labels";
 import type { UnitOfWork } from "../../ports/unit-of-work";
 import type { Clock } from "../../shared/clock";
-import { atLocal, localTime } from "../../shared/local-time";
+import { localTime } from "../../shared/local-time";
 import type { Cents } from "../../shared/money";
 import { addDays, type PlainDate } from "../../shared/plain-date";
 import { NotFound, Refused } from "../../shared/refused";
@@ -296,7 +296,3 @@ export const makeTidyTestOrders =
   ({ unit, clock }: WorkDeps) =>
   (): Promise<number> =>
     unit.run(SYSTEM, (tx) => tx.tests.removeBefore(new Date(clock.now().getTime() - 86_400_000)));
-
-/** 8:00 in the morning of this day, for "We turn orders back on at 8:00 am". */
-export const resumesAt = (until: PlainDate, timeZone: string): Date =>
-  atLocal(until, RESUME_AT_MINUTES, timeZone);

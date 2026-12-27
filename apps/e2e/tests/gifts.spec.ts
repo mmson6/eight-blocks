@@ -1,4 +1,4 @@
-import { everyLinkLeads, openLink } from "../src/letters";
+import { openLink } from "../src/letters";
 import { workAsUs } from "../src/ours";
 import { countPrints, DOOR, GUJI, open, press, title, workAs } from "../src/shop";
 import { fillAddress, fillCard, payButton } from "../src/shopping";
@@ -77,7 +77,6 @@ test("a gift whose friend says where it goes, from the page of the coffee to the
   const letter = await seeMail("5.53", MIN, "gift_ask");
   expect(letter.subject).toBe("Dana sent you coffee");
   expect(letter.text).not.toMatch(/\$\d/);
-  await everyLinkLeads(page, letter);
   await asMin(page, given);
   await expect(title(page)).toHaveText("Coffee is on its way to you, Min");
   await expect(page.getByText(`“${NOTE}”`)).toBeVisible();
@@ -199,7 +198,6 @@ test("without an answer it waits, is asked once more, and after two weeks the mo
   await expect(page.getByText("Min did not answer")).toBeVisible();
   const over = await given.mail(DANA, "gift_over");
   expect(over.subject).toBe("Min did not answer, so your money is back");
-  await everyLinkLeads(page, over);
   await asMin(page, given);
   await expect(title(page)).toHaveText("This one does not come any more");
 });

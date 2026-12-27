@@ -1,8 +1,8 @@
-import { everyLinkLeads, openLink } from "../src/letters";
+import { openLink } from "../src/letters";
 import { workAsUs } from "../src/ours";
 import { DOOR, GUJI, open, PINK, press, title, workAs } from "../src/shop";
 import { addToBag, fillCard, payButton, GUJI as THE_GUJI } from "../src/shopping";
-import { DANA, expect, type Given, type Page, type SentMail, test } from "../src/test";
+import { DANA, expect, test } from "../src/test";
 
 // Emails that somebody gets once in a year, or never. Each is brought about here, and everything in it leads somewhere
 // (docs/JOBS_AND_MESSAGES.md, part 3). It is Thursday, April 15, 2027.
@@ -12,24 +12,18 @@ const SAM = "sam@fullertonstudio.example";
 const HALSTED = "halsted-street-coffee";
 const at8 = (day: string) => `${day}T13:05:00Z`;
 
-const got = async (page: Page, given: Given, to: string, template: string): Promise<SentMail> => {
-  const mail = await given.mail(to, template);
-  await everyLinkLeads(page, mail);
-  return mail;
-};
-
 test("a regular order: one is skipped, and then it waits", async ({ page, given, stand }) => {
   await given.signedIn(page.context(), stand.url, { email: DANA, name: "Dana Kim" });
   await given.order({ lines: [{ coffee: PINK }], ship: ["cedar-and-sons"], everyWeeks: 2 });
   const pink = { table: "product", where: { slug: "colombia-pink-bourbon" } };
   await given.ask("change", { ...pink, set: { sale_state: "sold_out" } });
   await given.clock({ to: "2027-04-28T13:01:00Z" });
-  const skipped = await got(page, given, DANA, "regular_skipped");
+  const skipped = await given.mail(DANA, "regular_skipped");
   expect(skipped.text).toContain("We never swap a coffee without asking");
 
   await given.ask("change", { ...pink, set: { sale_state: "season_over" } });
   await given.clock({ to: "2027-05-12T13:01:00Z" });
-  const waits = await got(page, given, DANA, "regular_waits");
+  const waits = await given.mail(DANA, "regular_waits");
   expect(waits.subject).toBe("Colombia Pink Bourbon is over");
   await openLink(page, waits, "Pick another coffee");
   await expect(title(page)).toHaveText("Change it");
@@ -48,7 +42,7 @@ test("a regular order that was paused goes on by itself", async ({ page, given, 
   await page.getByRole("dialog").getByRole("button", { name: "Pause it" }).click();
   await expect(title(page)).toHaveText("Every two weeks, paused");
   await given.clock({ to: "2027-05-24T13:11:00Z" });
-  const mail = await got(page, given, DANA, "regular_goes_on");
+  const mail = await given.mail(DANA, "regular_goes_on");
   expect(mail.text).toContain("It goes on with the roast on Fri, May 28.");
 });
 
@@ -66,8 +60,8 @@ test("a roaster is back, and a new one opens nearby", async ({ page, given, stan
   await expect(openings).toBeChecked();
   await given.ask("openedAt", { shop: "north-branch", at: "2027-04-15T14:00:00Z" });
   await given.clock({ to: at8("2027-04-16") });
-  expect((await got(page, given, "lea@example.com", "roaster_is_back")).subject).toContain("Blue Door");
-  const near = await got(page, given, DANA, "roaster_near_you");
+  expect((await given.mail("lea@example.com", "roaster_is_back")).subject).toContain("Blue Door");
+  const near = await given.mail(DANA, "roaster_near_you");
   expect(near.subject).toBe("New near you: North Branch Roasting");
 });
 
@@ -85,7 +79,7 @@ test("nobody could look at an address when it was typed: the question comes by e
   });
   await given.ask("silent", { who: "labels", on: false });
   await given.clock({ minutes: 11 });
-  const mail = await got(page, given, DANA, "address_question");
+  const mail = await given.mail(DANA, "address_question");
   expect(mail.text).toContain("Is the apartment missing?");
   await openLink(page, mail, "Look at the address");
   await page.getByLabel("Street address").fill("2718 W Palmer St, Apt 2");
@@ -106,7 +100,7 @@ test("somebody presses “Pay”, closes the page, and then their bank says no",
   await given.ask("silent", { who: "their_answer", on: false });
   await given.clock({ minutes: 3 });
   await given.clock({ minutes: 11 });
-  const mail = await got(page, given, "lea@example.com", "not_paid");
+  const mail = await given.mail("lea@example.com", "not_paid");
   expect(mail.text).toContain("your bank said no to $19.33");
   await openLink(page, mail, "Back to your bag");
   await expect(page.getByText(THE_GUJI.name).first()).toBeVisible();
@@ -134,7 +128,7 @@ test("the mail measured three boxes, and they were bigger than their labels say"
     await given.ask("measured", { number, more: 90, size });
   }
   await workAs(page, given, stand.url, "ana");
-  const mail = await got(page, given, ANA, "boxes_measured");
+  const mail = await given.mail(ANA, "boxes_measured");
   expect(mail.text).toContain("Label: 14 oz, 10 × 7 × 3 in. USPS: 12 × 10 × 6 in");
   await openLink(page, mail, "Open shipping labels");
   await expect(title(page)).toHaveText("Ship today");
@@ -150,22 +144,19 @@ test("the money of a week has not left by Friday evening", async ({ page, given,
   });
   await given.clock({ to: "2027-04-30T22:30:00Z" });
   await workAs(page, given, stand.url, "ana");
-  const mail = await got(page, given, ANA, "payout_late");
+  const mail = await given.mail(ANA, "payout_late");
   expect(mail.subject).toBe("Your payout for Apr 19 to 25 is late");
   await openLink(page, mail, "Look at your payouts");
   await expect(title(page)).toHaveText("Payouts");
 });
 
-test("two people say that they are the owner, and only the license can settle it", async ({
-  page,
-  given,
-}) => {
+test("two people say that they are the owner, and only the license can settle it", async ({ given }) => {
   const lee = { email: "lee@example.com", name: "Lee Park" };
   await given.ask("claims", { listing: "blue-door", ...lee, how: "instagram" });
   // The message came from the shop's account. Now the owner is asked, and says nothing.
   await given.ask("claim", { listing: "blue-door" });
   await given.clock({ days: 3, minutes: 11 });
-  await got(page, given, lee.email, "claim_needs_license");
+  await given.mail(lee.email, "claim_needs_license");
 });
 
 test("a page goes back that somebody should not have had", async ({ page, given, stand }) => {
@@ -177,7 +168,7 @@ test("a page goes back that somebody should not have had", async ({ page, given,
   const sheet = page.getByRole("dialog");
   await sheet.getByRole("textbox").fill("The license you sent belongs to somebody else.");
   await sheet.getByRole("button", { name: "Take it back" }).click();
-  const mail = await got(page, given, eve.email, "page_taken_back");
+  const mail = await given.mail(eve.email, "page_taken_back");
   expect(mail.text).toContain("belongs to somebody else");
 });
 
@@ -202,7 +193,7 @@ test("a shop that has left hears the last word from us", async ({ page, given, s
   await given.until(last.number, "handed_over");
   for (const to of ["2027-06-09", "2027-06-10", "2027-06-16", "2027-06-17", "2027-07-14", "2027-07-15"])
     await given.clock({ to: `${to}T15:00:00Z` });
-  const mail = await got(page, given, ANA, "goodbye");
+  const mail = await given.mail(ANA, "goodbye");
   // Their numbers and statements stay theirs. Only the shop is closed.
   await openLink(page, mail, "Download everything");
   await expect(title(page)).toHaveText("Where your numbers come from");
@@ -228,7 +219,7 @@ test("a business hears that nobody should drink a roast, and that its order come
     kind: "safety",
     message: "A piece of metal may be in one of the bags.",
   });
-  const stopped = await got(page, given, SAM, "business_stopped");
+  const stopped = await given.mail(SAM, "business_stopped");
   expect(stopped.text).toContain("A piece of metal may be in one of the bags.");
 
   // The roast of their next order is called off, so it goes into the one after it.
@@ -238,14 +229,14 @@ test("a business hears that nobody should drink a roast, and that its order come
     set: { status: "cancelled", off_because: "called_off" },
   });
   await given.clock({ minutes: 11 });
-  await got(page, given, SAM, "business_moved");
+  await given.mail(SAM, "business_moved");
 });
 
 test("a shop forgets to say that the coffee of its cafés went out", async ({ page, given, stand }) => {
   await given.ask("wholesale");
   await given.clock({ to: "2027-04-24T15:05:00Z" });
   await workAs(page, given, stand.url, "ana");
-  const mail = await got(page, given, ANA, "wholesale_forgotten");
+  const mail = await given.mail(ANA, "wholesale_forgotten");
   expect(mail.subject).toMatch(/^Did the coffee for \d businesses go out\?$/);
   await openLink(page, mail, "Say it now");
   const list = page.getByRole("list", { name: "For cafés and offices" });
@@ -270,7 +261,7 @@ test("a regular order of a business swaps nothing when its coffee is gone", asyn
   await page.getByRole("dialog").getByRole("button", { name: "Skip it" }).click();
   await expect(card).not.toContainText("Next: roasts");
   await given.clock({ to: "2027-05-06T15:00:00Z" });
-  const mail = await got(page, given, SAM, "business_skipped");
+  const mail = await given.mail(SAM, "business_skipped");
   expect(mail.text).toContain("What is in your regular order is sold out at Blue Door.");
 });
 
@@ -285,6 +276,6 @@ test("a business does not need the coffee for its event any more", async ({ page
   await press(page, "Call it off");
   await page.getByRole("dialog").getByRole("button", { name: "Call it off" }).click();
   await workAs(page, given, stand.url, "ana", "/wholesale");
-  const mail = await got(page, given, ANA, "wholesale_not_any_more");
+  const mail = await given.mail(ANA, "wholesale_not_any_more");
   expect(mail.subject).toContain("Fullerton Studio");
 });

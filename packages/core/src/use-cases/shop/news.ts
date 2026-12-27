@@ -160,7 +160,6 @@ export function makeShopWords({ unit, clock, secrets }: NewsDeps) {
       }),
   };
 }
-export type ShopWordsUseCases = ReturnType<typeof makeShopWords>;
 
 export const stopCounts = (s: Stop, topic: string, shopId: string | null): boolean =>
   s.topic === "everything" || (s.topic === topic && (s.shopId === null || s.shopId === shopId));

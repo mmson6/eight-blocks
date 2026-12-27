@@ -444,4 +444,3 @@ export async function gatherCafes(
     },
   };
 }
-export type Cafes = Awaited<ReturnType<typeof gatherCafes>>;

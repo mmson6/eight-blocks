@@ -302,7 +302,6 @@ export function makeNumbersGreen(deps: NumbersDeps) {
     effectOf: (m: Member, e: Omit<PlanEvent, "id" | "name">) => change(m, (at) => eventEffect(at, e)),
   };
 }
-export type NumbersGreen = ReturnType<typeof makeNumbersGreen>;
 
 /** The moment a batch of a file was roasted. Without a time it stands at noon. */
 export const batchAt = (on: PlainDate, minutes: number | null, timeZone: string): Date =>

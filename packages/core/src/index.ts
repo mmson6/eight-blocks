@@ -124,6 +124,7 @@ export * from "./problems/tips";
 export * from "./quality/how-it-goes";
 export * from "./quality/scorecard";
 export * from "./regular/rhythm";
+export * from "./shared/certificate";
 export type { Clock } from "./shared/clock";
 export { atLocal, localTime } from "./shared/local-time";
 export { type MistakeSide, patternOf, saidBy, withoutValues } from "./shared/mistake";
@@ -133,7 +134,6 @@ export {
   type Cents,
   cents,
   dollarsThatAddUp,
-  formatUsd,
   shareOut,
 } from "./shared/money";
 export { oneVisitor } from "./shared/network-address";
@@ -261,7 +261,6 @@ export {
   oldestExcuse,
   type Scorecard,
   type Standings,
-  type StandingsUseCases,
   scorecardOf,
 } from "./use-cases/quality/standings";
 export {
@@ -276,7 +275,6 @@ export {
   type ComingTurn,
   makeTheirRegulars,
   type RegularWish,
-  type TheirRegulars,
 } from "./use-cases/regular/theirs";
 export { makeRegularTurns, type RegularTurns, type Told } from "./use-cases/regular/turns";
 export * from "./use-cases/running-out";
@@ -290,7 +288,6 @@ export {
   type NewsRecord,
   type NewsWish,
   type ShopWords,
-  type ShopWordsUseCases,
 } from "./use-cases/shop/news";
 export * from "./use-cases/shop/place";
 export * from "./use-cases/shop/team";
@@ -305,7 +302,6 @@ export {
   makeWholesaleAccounts,
   type OfferWish,
   type PayTerms,
-  type WholesaleAccounts,
 } from "./use-cases/wholesale/accounts";
 export {
   type BillAnswer,
@@ -316,21 +312,20 @@ export {
   type WholesaleBills,
 } from "./use-cases/wholesale/bills";
 export * from "./use-cases/wholesale/book";
-export { makeWholesaleClock, type WholesaleClock } from "./use-cases/wholesale/clock";
+export { makeWholesaleClock } from "./use-cases/wholesale/clock";
 export {
-  type Companies,
   type CompanyWish,
   companyInviteWord,
   makeCompanies,
 } from "./use-cases/wholesale/companies";
-export { makeWholesaleOrders, type WholesaleOrders } from "./use-cases/wholesale/orders";
-export { type BillWhole, makeWholesalePages, type WholesalePages } from "./use-cases/wholesale/pages";
+export { makeWholesaleOrders } from "./use-cases/wholesale/orders";
+export { type BillWhole, makeWholesalePages } from "./use-cases/wholesale/pages";
 export {
-  type BusinessRegulars,
   makeBusinessRegulars,
   type RegularWish as BusinessRegularWish,
 } from "./use-cases/wholesale/regulars";
 export type { PlannedOrder, Supplier, Wanted } from "./use-cases/wholesale/sheet";
+export { hasNewerCertificate } from "./use-cases/wholesale/steps";
 export * from "./use-cases/work/day";
 export * from "./wholesale/bags";
 export * from "./wholesale/bill";

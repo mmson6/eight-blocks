@@ -14,6 +14,7 @@ import {
   plainDate,
   type ReportStatus,
   type Secrets,
+  whatIsTold,
 } from "@hereabouts/core";
 import { sql } from "kysely";
 import { type Scoped, withLook } from "../actor";
@@ -630,7 +631,7 @@ export function makeWorkProblemPages({ database, clock }: ProblemPageDeps) {
             kind: s.kind,
             coffee: s.name,
             roastedOn: s.roasted_on,
-            message: s.message,
+            ...whatIsTold({ message: s.message, toldAt: s.told_at }),
             stoppedAt: s.stopped_at,
             stoppedBy: s.stopped_by,
             toldAt: s.told_at,
@@ -661,4 +662,3 @@ export function makeWorkProblemPages({ database, clock }: ProblemPageDeps) {
       }),
   };
 }
-export type WorkProblemPages = ReturnType<typeof makeWorkProblemPages>;

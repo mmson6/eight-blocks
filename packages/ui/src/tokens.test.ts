@@ -1,9 +1,30 @@
 import { readFileSync } from "node:fs";
 import path from "node:path";
 import { describe, expect, it } from "vitest";
-import { type ColorToken, color, contrastRatio, cssVar, placeColor } from "./tokens";
+import { color, placeColor } from "./tokens";
 
 const css = readFileSync(path.join(import.meta.dirname, "tokens.css"), "utf8");
+
+type ColorToken = keyof typeof color;
+/** camelCase token name → the CSS custom property that carries it. */
+function cssVar(token: ColorToken): string {
+  return `--color-${token.replace(/[A-Z]/g, (c) => `-${c.toLowerCase()}`)}`;
+}
+
+/** WCAG 2 contrast ratio between two hex colors, 1 to 21. */
+function contrastRatio(a: string, b: string): number {
+  const [l1, l2] = [luminance(a), luminance(b)].sort((x, y) => y - x) as [number, number];
+  return (l1 + 0.05) / (l2 + 0.05);
+}
+
+function luminance(hex: string): number {
+  const n = Number.parseInt(hex.replace("#", ""), 16);
+  const channel = (v: number) => {
+    const s = v / 255;
+    return s <= 0.04045 ? s / 12.92 : ((s + 0.055) / 1.055) ** 2.4;
+  };
+  return 0.2126 * channel((n >> 16) & 255) + 0.7152 * channel((n >> 8) & 255) + 0.0722 * channel(n & 255);
+}
 
 describe("design tokens", () => {
   it("tokens.css and tokens.ts carry the same colors", () => {

@@ -1,10 +1,10 @@
 import { describe, expect, it } from "vitest";
 import { cents } from "../shared/money";
 import { addDays, plainDate } from "../shared/plain-date";
+import { GUJI, HOUSE, monthly, smallShop, sold, typed, WEEK } from "../testing/small-shop";
 import { openBook } from "./book";
 import type { Facts } from "./facts";
 import { howExact, otherWeeks, paidForShop, usualWeek, whatChanged, whereItWent } from "./review";
-import { GUJI, HOUSE, monthly, smallShop, sold, typed, WEEK } from "./small-shop";
 
 const BEFORE = addDays(WEEK, -7);
 const at = (monday: string, place: "counter" | "website" = "counter") => ({

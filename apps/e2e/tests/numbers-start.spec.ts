@@ -1,4 +1,4 @@
-import { everyLinkLeads, openLink } from "../src/letters";
+import { openLink } from "../src/letters";
 import { DOOR, open, press, title, workAs } from "../src/shop";
 import { expect, type Given, type Page, test } from "../src/test";
 
@@ -83,7 +83,6 @@ test("three steps, and the first answer", { tag: ["@s77", "@s91"] }, async ({
   // And it comes by email, once, to whoever may read it.
   await given.clock({ minutes: 20 });
   const mail = await seeMail("5.70", ANA, "week_ready");
-  await everyLinkLeads(page, mail);
   await openLink(page, mail, "Weigh one batch, make it exact");
   await expect(page).toHaveURL(new RegExp(`${DOOR}/roasts/weigh$`));
 });
@@ -99,7 +98,6 @@ test("the last day for the sales tax, and the month that is over", { tag: "@s88"
   await given.clock({ to: "2027-04-20T14:12:00Z" });
   const tax = await seeMail("5.76", ANA, "tax_date");
   expect(tax.subject).toMatch(/^Sales tax is due today, \$\d+$/);
-  await everyLinkLeads(page, tax);
   await openLink(page, tax, "I filed it");
   await expect(title(page)).toBeVisible();
 
@@ -118,7 +116,6 @@ test("the last day for the sales tax, and the month that is over", { tag: "@s88"
   }
   await given.clock({ to: "2027-05-03T12:10:00Z" });
   const month = await seeMail("5.62", ANA, "month_ready");
-  await everyLinkLeads(page, month);
   await openLink(page, month, "Open April");
   await expect(title(page)).toContainText("April");
 });
@@ -272,7 +269,6 @@ test("where the numbers come from, and whom we tell", { tag: "@s92" }, async ({
   await expect(page.getByText(/We can look until 9:00 pm today/)).toBeVisible();
   const told = await seeMail("5.72", ANA, "you_let_us_look");
   expect(told.text).toContain("9:00 pm");
-  await everyLinkLeads(page, told);
 
   const waiting = page.waitForEvent("download");
   await page.getByRole("link", { name: "Download everything" }).click();

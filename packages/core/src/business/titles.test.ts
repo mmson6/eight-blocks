@@ -5,7 +5,6 @@ import type { CashPlan } from "./cash";
 import type { GreenPlan } from "./green";
 import {
   aheadTitle,
-  bagsForShopTitle,
   bagTitle,
   cashTitle,
   expectTitle,
@@ -88,12 +87,10 @@ describe("the title is the answer", () => {
     expect(taxTitle(usd(0), due, d("2027-04-22"), false)).toBe("The form was due on Apr 20. File it today");
     expect(taxTitle(usd(457), due, THURSDAY, true)).toBe("$457, filed");
   });
-  it("income tax and the bags that pay for the shop", () => {
+  it("income tax", () => {
     expect(putAsideTitle(usd(252))).toBe("Put $252 aside this week");
     expect(putAsideTitle(usd(252), true)).toBe("$252 is put aside for this week");
     expect(putAsideTitle(usd(0))).toBe("Nothing to put aside this week");
-    expect(bagsForShopTitle(49, 114)).toBe("49 bags a week pay for the shop");
-    expect(bagsForShopTitle(49, 40.4)).toBe("The shop needs 49 bags a week, and you sell about 40");
   });
   it("who comes back: the group that does it most, as people say a share", () => {
     const curve = (by: "card" | "website" | "hereabouts", ...points: (number | null)[]) => ({ by, points });

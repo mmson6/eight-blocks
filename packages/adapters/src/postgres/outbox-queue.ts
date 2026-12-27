@@ -97,7 +97,6 @@ export function makeOutboxQueue(db: Database) {
       }),
   };
 }
-export type OutboxQueue = ReturnType<typeof makeOutboxQueue>;
 
 /** Timed work: which jobs are due, and one worker for each at a time. */
 export function makeJobBoard(db: Database) {
@@ -129,4 +128,3 @@ export function makeJobBoard(db: Database) {
       }),
   };
 }
-export type JobBoard = ReturnType<typeof makeJobBoard>;

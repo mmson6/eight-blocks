@@ -1,6 +1,8 @@
 import {
   addDays,
   type BillPart,
+  CERTIFICATE_MONTHS,
+  CERTIFICATE_WARNING_DAYS,
   type Company,
   type CompanyInvite,
   cents,
@@ -97,6 +99,7 @@ const accountFrom = (a: Selectable<WholesaleAccountTable>): WholesaleAccount => 
   rates: { firstBps: a.first_bps, laterBps: a.later_bps, firstUntil: a.first_until },
   certificateFrom: a.certificate_from,
   certificateKey: a.certificate_key,
+  toldEndOf: a.told_end_of,
   note: a.note,
   askedWords: a.asked_words,
   askedAt: a.asked_at,
@@ -703,6 +706,7 @@ export function wholesaleStore(trx: Scoped, now: () => Date): WholesaleBook {
             first_until: a.rates.firstUntil,
             certificate_from: a.certificateFrom,
             certificate_key: a.certificateKey,
+            told_end_of: a.toldEndOf,
             note: a.note,
             asked_words: a.askedWords,
             asked_at: a.askedAt,
@@ -724,6 +728,7 @@ export function wholesaleStore(trx: Scoped, now: () => Date): WholesaleBook {
           first_until: a.rates?.firstUntil,
           certificate_from: a.certificateFrom,
           certificate_key: a.certificateKey,
+          told_end_of: a.toldEndOf,
           note: a.note,
           opened_at: a.openedAt,
           ended_at: a.endedAt,
@@ -1186,6 +1191,19 @@ export function wholesaleStore(trx: Scoped, now: () => Date): WholesaleBook {
                 and o.goes_out_on < (${at}::timestamptz at time zone r.timezone)::date
                 and (${at}::timestamptz at time zone r.timezone)::time >= '10:00'
               group by o.roastery_id`.execute(trx)
+          ).rows,
+          certificates: (
+            await sql<{ companyId: string; accountIds: string[] }>`
+              select a.company_id as "companyId", array_agg(a.id::text order by a.opened_at) as "accountIds"
+              from wholesale_account a
+              join company c on c.id = a.company_id
+              join roastery r on r.id = a.roastery_id
+              cross join lateral (
+                select (a.certificate_from + make_interval(months => ${CERTIFICATE_MONTHS}::int))::date as ends_on,
+                       (${at}::timestamptz at time zone r.timezone)::date as today) d
+              where a.status = 'open' and c.sells_it_on and a.told_end_of is distinct from a.certificate_from
+                and d.today < d.ends_on and d.today >= d.ends_on - ${CERTIFICATE_WARNING_DAYS}::int
+              group by a.company_id`.execute(trx)
           ).rows,
         };
       }),

@@ -11,7 +11,7 @@ Version of December 26, 2026. Everything that could be built without an account,
 | Part | How long | When |
 | --- | --- | --- |
 | 1. Look at it on your own computer | 15 minutes | Today |
-| 2. A home for the code, a name, the accounts | 2 hours | This week |
+| 2. The name, a home for the code, the accounts | An hour with a lawyer, then 2 hours | This week |
 | 3. The test site, and trying the real companies in their test modes | 1 day | Right after |
 | 4. Decide six things | 30 minutes | Before the first shop sees it |
 | 5. The company around it | Weeks, mostly waiting | Start in January |
@@ -36,10 +36,13 @@ It prints two addresses. The second is a desk, and there you can be anybody: Dan
 - [ ] Press “Two years of numbers for Blue Door” on the desk, be Ana, and open “Review”. Write down every word that you have to read twice. You know no business words, and neither do most owners
 - [ ] Press “The very first day”, be Mike, and open the city. This is what you will do for real in part 7
 
-## 2. A home for the code, a name, the accounts
+## 2. The name, a home for the code, the accounts
 
-- [ ] **GitHub.** Make a **private** repository, without a readme. Then, in the folder of the code: `git remote set-url origin git@github.com:YOU/hereabouts.git && git push -u origin main`. The tests start by themselves (“Actions”), there for the first time also in Safari's engine, and once a week in Firefox. If something is red there, send me the text. GitHub gives a private repository [$12 of machine time a month](https://docs.github.com/en/billing/concepts/product-billing/github-actions), about 2,000 minutes. One full run takes about 110, so it is enough for 18 runs. After that it costs $0.006 a minute.
-- [ ] **The name on the internet.** Buy `hereabouts.coffee`, about [$17 for the first year and $43 after that](https://www.namesilo.com/tld/coffee). Then let Cloudflare look after it (free plan, “Add a domain”, and type their two name servers at the shop where you bought it). Email, files and the site itself need it.
+- [ ] **The name, before everything else.** It goes into the web address, the accounts, the company, the agreement and whatever you print, and none of these likes a second one. It is open again. On December 26 we found that somebody owns THEREABOUTS since January 2026, one letter more than ours, for coffee on the internet too. “Eight Blocks”, which you like now, has a neighbor as well: the owner of EIGHT O’CLOCK went against EIGHT50 COFFEE on December 22. *A trademark is the right to be the only one who sells a kind of thing under a name. Whoever holds one can make a newcomer with a similar name take it down again, after the signs are printed.* So take both names to a trademark lawyer for an hour, and then choose. What we found about each stands in `brand-name.md` of the project.
+
+  The software waits for it. `pnpm rename "Eight Blocks" eightblocks.market EB` writes another name into everything within ten seconds. I tried it with this one, and every test passed with it. The logo and two more things are by hand (`DEPLOY.md`, “Another name”). Or tell me the name, and I do it.
+- [ ] **GitHub.** This can come before the name, because a repository can get another one later. Make a **private** repository, without a readme. Then, in the folder of the code: `git remote set-url origin git@github.com:YOU/hereabouts.git && git push -u origin main`. The tests start by themselves (“Actions”), there for the first time also in Safari's engine, and once a week in Firefox. If something is red there, send me the text. GitHub gives a private repository [$12 of machine time a month](https://docs.github.com/en/billing/concepts/product-billing/github-actions), about 2,000 minutes. One full run takes about 110, so it is enough for 18 runs. After that it costs $0.006 a minute.
+- [ ] **Its address on the internet.** `hereabouts.coffee` is about [$17 for the first year and $43 after that](https://www.namesilo.com/tld/coffee). For Eight Blocks take one without the word coffee, so that nobody thinks of EIGHT O’CLOCK COFFEE: `eightblocks.market` is [$44 a year](https://www.namesilo.com/tld/market), `eightblocks.app` [$17](https://www.namesilo.com/tld/app). Both were free on December 26. Then let Cloudflare look after it (free plan, “Add a domain”, and type their two name servers at the shop where you bought it). Email, files and the site itself need it.
 - [ ] **A mailbox** for `help@` and `hello@hereabouts.coffee`: Cloudflare › Email Routing forwards them to your Gmail [for free](https://developers.cloudflare.com/email-service/platform/pricing/).
 - [ ] **The accounts.** Use the new email address and an app for the second step of signing in. None needs a company.
 
@@ -109,8 +112,8 @@ The rest of the rules that nobody has confirmed carry the word **(proposed)** in
 
 | | What | What it is, in plain words | Cost and time |
 | --- | --- | --- | --- |
-| [ ] | **Trademark search** for “Hereabouts” with coffee, at [uspto.gov](https://www.uspto.gov/trademarks/search) | Whether somebody else owns this name for this kind of business. Do it before anything is printed | Free by yourself. The lawyer can do a deeper one |
-| [ ] | **Form the LLC**, Hereabouts LLC, in Illinois | The box | About $150 once and $75 a year ([BizReport](https://www.bizreport.com/how-long-to-start-an-llc-in-illinois), check the state's form), one to two weeks |
+| [ ] | **Register the name** at the [trademark office](https://www.uspto.gov/trademarks), once the lawyer has said yes | The name is yours for a marketplace like this one, everywhere in the country. Without it only where people know you | [$350 for each kind of business](https://www.uspto.gov/trademarks/trademark-fee-information), and they do not give it back. The lawyer has a price of their own for writing it |
+| [ ] | **Form the LLC** in Illinois, with the final name | The box | About $150 once and $75 a year ([BizReport](https://www.bizreport.com/how-long-to-start-an-llc-in-illinois), check the state's form), one to two weeks |
 | [ ] | **EIN** at [irs.gov](https://www.irs.gov/ein) | The company's own tax number. The bank and Stripe ask for it | Free, ten minutes online |
 | [ ] | **A business bank account** | Keeps the company's money apart from yours. If they mix, the box leaks | An hour |
 | [ ] | **The town's license for a business at home**, if your town has one | Permission to work from your address | In Chicago [every two years](https://www.chicago.gov/city/en/sites/chicago-business-licensing/home/homebasedbusiness.html) |
@@ -165,7 +168,7 @@ Take these lists along. The pages are written, and each answers one question of 
 - [ ] **Real photos.** Six pictures on the first pages are computer-made (`apps/web/public/pictures`): `trio`, `cup`, `pour`, `press`, `espresso`, `tray`. Take them at your friend's shop, by a window, in the morning. The same names, and they are in
 - [ ] **Your friend's shop**: license, tax number at the state, coffees and photos, roast days, hours, bank. Prepare it for them on `/admin/roasteries`, and let them look through it. One real week of sales and costs, worked out by hand, to put beside our Monday page
 - [ ] **Two more shops** that say yes. No code can answer whether roasters want this. Three conversations can
-- [ ] **Instagram** `@hereabouts.coffee`, before somebody else takes it
+- [ ] **Instagram** with the final name (`@hereabouts.coffee` is what the pages say today), before somebody else takes it
 
 ## 8. An approval that takes weeks
 

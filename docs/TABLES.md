@@ -351,7 +351,7 @@ Made by `pnpm --filter @hereabouts/adapters schema` from `db/migrations`. Do not
 
 **weekly_review**: **roastery_id** →roastery, **week_start** date, **edition**= int2, numbers jsonb, missing= _text, prepared_at= timestamptz, opened_at? timestamptz, finished_at? timestamptz
 
-**wholesale_account**: **id**= uuid, roastery_id →roastery, company_id →company, status asked/open/declined/closed, brought_by roastery/hereabouts, pays here/month/delivery, pay_days? int4, first_bps int4, later_bps int4, first_until? date, certificate_from? date, certificate_key? text, note? text, asked_words? text, asked_at timestamptz, opened_at? timestamptz, ended_at? timestamptz
+**wholesale_account**: **id**= uuid, roastery_id →roastery, company_id →company, status asked/open/declined/closed, brought_by roastery/hereabouts, pays here/month/delivery, pay_days? int4, first_bps int4, later_bps int4, first_until? date, certificate_from? date, certificate_key? text, note? text, asked_words? text, asked_at timestamptz, opened_at? timestamptz, ended_at? timestamptz, told_end_of? date
 
 **wholesale_bill**: **id**= uuid, number= text, company_id →company, roastery_id? →roastery, month? text, status open/due/on_its_way/paid/void, issued_on? date, due_on date, payment_id? text, payment_try= int4, on_its_way_at? timestamptz, paid_at? timestamptz, paid_with? card/bank/outside, reminded_at? timestamptz, reminders= int4, created_at timestamptz, paying_since? timestamptz
 

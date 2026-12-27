@@ -1,4 +1,4 @@
-import { everyLinkLeads, openLink } from "../src/letters";
+import { openLink } from "../src/letters";
 import { countPrints, DOOR, GUJI, open, press, RWANDA, TEAM, title, workAs } from "../src/shop";
 import { DANA, expect, test } from "../src/test";
 
@@ -240,7 +240,6 @@ test("labels do not come: the page says so, and a letter says when they are ther
   await given.clock({ minutes: 6 });
   await given.clock({ minutes: 2 });
   const mail = await given.mail("jamie@bluedoorroasters.example", "labels_ready");
-  await everyLinkLeads(page, mail);
   await openLink(page, mail, "Print it");
   await expect(page.getByText(/^Printed \d/)).toBeVisible();
   await expect(page.getByRole("button", { name: "Print again, Lee P." })).toBeEnabled();

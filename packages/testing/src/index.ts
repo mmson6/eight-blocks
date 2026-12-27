@@ -4,6 +4,7 @@
 
 export * from "@hereabouts/core/testing";
 export { type Line, openLine } from "./line";
+export { isPage } from "./pages";
 export {
   createFilledDatabase,
   createMigratedDatabase,

@@ -18,6 +18,8 @@ import { endIfSettled, makeNewBag, newBagsFor } from "./solve";
 // the shelf in the same transaction. Whoever has one chooses a new bag or the money, and silence means the money.
 
 export type StopKind = "quality" | "safety";
+/** Why a report stopped a whole roast by itself. */
+export type StopReason = "something_in_it" | "felt_ill" | "mold";
 
 export interface StopRecord {
   readonly id: string;
@@ -35,6 +37,13 @@ export interface StopRecord {
 /** So long people can choose. After a safety stop the money goes back on the next day. */
 const CHOOSE_DAYS: Readonly<Record<StopKind, number>> = { quality: 7, safety: 1 };
 
+/** What was told, or the reason while nobody has told anything. */
+export const whatIsTold = (s: {
+  readonly message: string;
+  readonly toldAt: Date | null;
+}): { readonly message: string | null; readonly reason: StopReason | null } =>
+  s.toldAt ? { message: s.message, reason: null } : { message: null, reason: s.message as StopReason };
+
 export interface NewStop {
   readonly shop: MenuShop;
   readonly productId: string;
@@ -43,7 +52,7 @@ export interface NewStop {
   readonly kind: StopKind;
   readonly by: "roastery" | "us" | "rule";
   readonly actor: string | null;
-  /** What people read. A safety stop by the rule has only a word for the reason, until one of us writes it. */
+  /** What people read. A safety stop by the rule has only a word for the reason (`StopReason`), until one of us writes it. */
   readonly message: string;
   readonly now: Date;
   /** This order has its money back already, because its report started the stop. */

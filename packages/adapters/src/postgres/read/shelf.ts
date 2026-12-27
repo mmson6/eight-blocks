@@ -213,7 +213,6 @@ export function makeShelfPages({ database, clock }: WorkPageDeps) {
       }),
   };
 }
-export type ShelfPages = ReturnType<typeof makeShelfPages>;
 
 async function photosOf(trx: Scoped, ids: readonly string[]) {
   if (ids.length === 0) return [];

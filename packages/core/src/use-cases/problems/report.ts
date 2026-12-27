@@ -26,7 +26,7 @@ import {
   newBagOrMoney,
   type Solved,
 } from "./solve";
-import { stopBatch } from "./stops";
+import { type StopReason, stopBatch } from "./stops";
 
 // A customer says that something is wrong (docs/PROBLEMS.md). The rule `decideProblem` says what happens first; here it
 // happens, in one transaction: the report, the new bag or the refund, the question to the shop, the messages.
@@ -409,8 +409,11 @@ export const makeReportProblem =
             kind: "safety",
             by: "rule",
             actor: null,
-            message:
-              kind === "foreign_object" ? "something_in_it" : kind === "felt_ill" ? "felt_ill" : "mold",
+            message: (kind === "foreign_object"
+              ? "something_in_it"
+              : kind === "felt_ill"
+                ? "felt_ill"
+                : "mold") satisfies StopReason,
             now,
             alreadySolved: order.id,
           });

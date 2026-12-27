@@ -86,13 +86,3 @@ export function forecast(input: ForecastInput): Forecast {
     weeksTested: misses.length,
   };
 }
-
-export function seasonFrom(year: readonly number[]): number[] {
-  const mean = year.reduce((s, x) => s + x, 0) / Math.max(1, year.length);
-  if (mean === 0) return year.map(() => 1);
-  return year.map((_, i) => {
-    const around = [-1, 0, 1].map((d) => at(year, (i + d + year.length) % year.length, mean));
-    const smooth = around.reduce((s, x) => s + x, 0) / 3 / mean;
-    return 1 + (smooth - 1) * 0.5;
-  });
-}

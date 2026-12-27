@@ -203,7 +203,6 @@ export function makeStandings({ unit, clock }: { readonly unit: UnitOfWork<Tx>; 
       unit.look(SYSTEM, async (tx) => (await scorecardOf(tx, shopId, clock.now())).card),
   };
 }
-export type StandingsUseCases = ReturnType<typeof makeStandings>;
 
 /** The oldest day that still counts for anybody. An older one needs no excuse. */
 export const oldestExcuse = (today: PlainDate): PlainDate => addDays(today, -90);

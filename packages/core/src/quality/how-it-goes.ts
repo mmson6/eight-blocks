@@ -28,7 +28,6 @@ export const MARKS = {
   largest_shop: { good: 4000, worry: 5000 },
 } as const;
 export type OurShare = keyof typeof MARKS;
-export const OUR_SHARES = Object.keys(MARKS) as OurShare[];
 
 /** What `again`, `on_time`, `stops` and `largest_shop` look back to. */
 export const AGAIN_WITHIN_DAYS = 60;

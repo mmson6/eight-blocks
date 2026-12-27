@@ -501,7 +501,6 @@ export function makeConnections(deps: ConnectionDeps) {
     });
   }
 }
-export type Connections = ReturnType<typeof makeConnections>;
 
 const writeKeys = (k: StoreKeys): string =>
   JSON.stringify([

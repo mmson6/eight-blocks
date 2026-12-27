@@ -2,7 +2,7 @@
 //
 // Another name for everything: pages, emails, the agreement, the documents, the code, the tables. It is meant for one day, before
 // anything is on the internet. After that the tables hold the old word, and people have the old address in their emails.
-// The name of today stands in name.json. A logo cannot be written, so at the end it says what is left to do by hand.
+// The name of today stands in name.json. What a program cannot do, such as a logo, stands in docs/DEPLOY.md, "Another name".
 
 import { spawnSync } from "node:child_process";
 import { mkdirSync, readFileSync, renameSync, writeFileSync } from "node:fs";
@@ -15,7 +15,7 @@ const literal = (text) => text.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
 /** How a name is written in the different places. */
 const forms = ({ name, address, letters }) => ({
   name,
-  // `eightblocks` in an address, a table or a file, `EightBlocks` inside a word of the code, "EIGHT BLOCKS" on a bank statement.
+  // `longpier` in an address, a table or a file, `LongPier` inside a word of the code, "LONG PIER" on a bank statement.
   short: name.replaceAll(" ", "").toLowerCase(),
   joined: name
     .split(" ")
@@ -45,14 +45,15 @@ export function renamer(from, to) {
   const swaps = [
     [was.backwards, () => is.backwards],
     [was.address, () => is.address],
-    [was.loud, () => is.loud],
-    // "a Hereabouts order", "an Eight Blocks order"
+    // On its own only: what others are called may hold our name as a part of it.
+    [`(?<![A-Z])${literal(was.loud)}(?![A-Z])`, () => is.loud, "pattern"],
+    // "a Sawmill order", "an Old Pier order"
     [`\\b([Aa])n? (?=${literal(was.name)}\\b)`, (_, a) => `${a}${article} `, "pattern"],
     // Inside a word of the code, or behind the @ of an email address, a name has no space.
     [`(?<=[a-z@])${was.joined}`, () => is.joined, "pattern"],
     [was.name, () => is.name],
     ...(was.joined === was.name ? [] : [[was.joined, () => is.joined]]),
-    [was.short, () => is.short],
+    [`(?<![a-z])${was.short}`, () => is.short, "pattern"],
   ].map(([find, by, pattern]) => [new RegExp(pattern ? find : literal(find), "g"), by]);
   const letters = [
     [new RegExp(`\\b${was.letters}\\b`, "g"), is.letters],
@@ -113,13 +114,8 @@ if (import.meta.url === pathToFileURL(process.argv[1] ?? "").href) {
   try {
     const files = rename({ name, address, letters });
     console.log(`
-${files} files say "${name}" now. Look at them with \`git diff\`, then:
-
-1. The logo: draw it again in assets/brand and in apps/web/public, in the same files. Its shape stands in
-   apps/web/src/frames/logo.tsx, the mark alone in packages/ui/src/logo-mark.tsx and apps/web/app/icon.svg.
-2. The agreement as a PDF: docs/DEPLOY.md, "Another name".
-3. A new database on your computer: \`docker compose down --volumes && docker compose up -d\`
-4. \`pnpm lint && pnpm typecheck && pnpm test && pnpm openapi && pnpm e2e\``);
+${files} files say "${name}" now. \`git diff\` shows them. What is left to do by hand, first of all the logo,
+stands in docs/DEPLOY.md, "Another name".`);
   } catch (error) {
     console.error(error instanceof Error ? error.message : error);
     process.exit(1);

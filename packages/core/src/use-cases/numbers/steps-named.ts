@@ -3,8 +3,6 @@ import type { OpenNumbers } from "./open";
 
 // A step for a page or an email, with the names in it that people know: "Guji", "Lakefront Coffee Traders".
 
-export type NamedStep = ReturnType<typeof namedStep>;
-
 export function namedStep(
   at: Pick<OpenNumbers, "coffeeWord" | "lotWord" | "desk" | "shop">,
   step: FoundStep,

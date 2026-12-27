@@ -1,6 +1,7 @@
+import type { BatchFacts, CoffeeFacts, Facts, SoldRow, TypedTotal } from "../business/facts";
+import type { OutlookInput } from "../business/outlook";
 import { type Cents, cents } from "../shared/money";
 import { type PlainDate, plainDate } from "../shared/plain-date";
-import type { BatchFacts, CoffeeFacts, Facts, SoldRow, TypedTotal } from "./facts";
 
 // A shop so small that its week can be worked out on paper. Only for tests.
 
@@ -9,6 +10,8 @@ export const TODAY = plainDate("2027-04-12");
 /** The last week that is over. */
 export const WEEK = plainDate("2027-04-05");
 const MONDAY = plainDate("2025-01-06");
+/** No event, no day off, and nothing that comes again. */
+export const NOTHING_PLANNED: OutlookInput = { events: [], daysOff: [], openDays: [], everyYear: [] };
 
 /**
  * House: 340 g are 0.7496 lb. The roaster takes 20%, so 0.9370 lb of green go in, at $4.80 a pound: $4.50. The bag

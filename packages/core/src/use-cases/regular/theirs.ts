@@ -353,7 +353,6 @@ export function makeTheirRegulars({
     return { unit: one, shipping, each: cents(one * w.quantity + shipping) };
   }
 }
-export type TheirRegulars = ReturnType<typeof makeTheirRegulars>;
 
 /** The first day of the rhythm after so many weeks of pause. */
 function backOn(r: RegularOrder, open: Turn | null, coffee: MenuCoffee, weeks: number, now: Date): PlainDate {

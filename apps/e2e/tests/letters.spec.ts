@@ -1,4 +1,4 @@
-import { everyLinkLeads, openLink } from "../src/letters";
+import { openLink } from "../src/letters";
 import { CEDAR, DOOR, GUJI, press, TEAM, title, workAs } from "../src/shop";
 import { DANA, expect, test } from "../src/test";
 
@@ -27,7 +27,6 @@ test("the last day to order from a roaster they follow", { tag: "@s33" }, async 
   const mail = await seeMail("5.10", DANA, "roast_day");
   expect(mail.subject).toBe("Blue Door roasts tomorrow. Order by 6:00 pm today");
   expect(mail.text).toContain("It is the last roast of Rwanda Nyamasheke.");
-  await everyLinkLeads(page, mail);
   await openLink(page, mail, "Order for tomorrow");
   await expect(title(page)).toHaveText("Blue Door Roasters");
   await openLink(page, mail, "Stop these emails");
@@ -45,7 +44,6 @@ test("a coffee is back that somebody waited for", { tag: "@s33" }, async ({ page
   await given.clock({ to: at8("2027-04-16") });
   const mail = await seeMail("5.18", "sam@example.com", "coffee_news");
   expect(mail.subject).toBe("Ethiopia Guji Hambela is back at Blue Door");
-  await everyLinkLeads(page, mail);
   await openLink(page, mail, "See it");
   await expect(title(page)).toHaveText("Ethiopia Guji Hambela");
   await expect(page.getByRole("button", { name: /^Add to bag/ })).toBeVisible();
@@ -58,7 +56,6 @@ test("a week later: would you buy it again?", { tag: "@s32" }, async ({ page, gi
   // They follow the roaster since they bought there. The last day to order goes first, the question a morning later.
   for (const day of ["2027-04-28", "2027-04-29"]) await given.clock({ to: at8(day) });
   const mail = await seeMail("5.11", DANA, "buy_it_again");
-  await everyLinkLeads(page, mail);
   await openLink(page, mail, "Yes");
   await expect(title(page)).toHaveText("Would you buy this again?");
   // The email has already said yes. It counts with the button here.
@@ -71,7 +68,6 @@ test("a week after a problem: was it all right?", { tag: "@s25" }, async ({ page
   await given.ask("report", { number, kind: "missing_bag", wants: "refund" });
   await given.clock({ to: at8("2027-04-28") });
   const mail = await seeMail("5.67", DANA, "was_it_all_right");
-  await everyLinkLeads(page, mail);
   // Nobody is signed in: the link in the email opens this one order.
   await openLink(page, mail, "Not really");
   await expect(title(page)).toHaveText("Did we get it right?");
@@ -89,16 +85,14 @@ test("shops: one email for each order, or one a day", { tag: "@s65" }, async ({
   seeMail,
 }) => {
   await given.order({ lines: [{ coffee: GUJI }] });
-  const each = await seeMail("5.12", ANA, "shop_new_order");
+  await seeMail("5.12", ANA, "shop_new_order");
   await workAs(page, given, stand.url, "ana");
-  await everyLinkLeads(page, each);
   await page.goto(`${DOOR}/team`);
   await page.getByRole("switch", { name: /^One email a day/ }).click();
   await given.order({ email: "lee@example.com", name: "Lee Park", lines: [{ coffee: GUJI }] });
   await given.clock({ to: "2027-04-15T23:20:00Z" });
   const daily = await given.mail(ANA, "orders_of_the_day");
   expect(daily.subject).toBe("Two new orders today");
-  await everyLinkLeads(page, daily);
   await openLink(page, daily, "Open today");
   await expect(page).toHaveURL(new RegExp(`${DOOR}$`));
 });
@@ -113,13 +107,11 @@ test("the evening before a roast, and a roast that nobody confirmed", { tag: ["@
   await given.clock({ to: "2027-04-19T23:05:00Z" });
   const before = await seeMail("5.35", ANA, "before_roast");
   await workAs(page, given, stand.url, "ana");
-  await everyLinkLeads(page, before);
   await openLink(page, before, "Open the roast plan");
   await expect(title(page)).toContainText("Tue, Apr 20");
   await given.clock({ to: "2027-04-21T15:05:00Z" });
   const asked = await seeMail("5.79", ANA, "did_you_roast");
   expect(asked.subject).toMatch(/customer waits for the word$/);
-  await everyLinkLeads(page, asked);
 });
 
 test("a license that runs out, and what happens without a new one", { tag: "@s52" }, async ({
@@ -134,14 +126,12 @@ test("a license that runs out, and what happens without a new one", { tag: "@s52
   const soon = await seeMail("5.26", ANA, "license_ends");
   expect(soon.subject).toBe("Your food license runs out on May 20");
   await workAs(page, given, stand.url, "ana");
-  await everyLinkLeads(page, soon);
   await openLink(page, soon, "Send the new license");
   await expect(title(page)).toBeVisible();
   await see("6.11");
   await given.clock({ to: "2027-05-21T15:00:00Z" });
-  const held = await seeMail("5.33", ANA, "orders_held");
+  await seeMail("5.33", ANA, "orders_held");
   await workAs(page, given, stand.url, "ana");
-  await everyLinkLeads(page, held);
   await expect(page.getByText(/^Your food license ended on Thu, May 20/)).toBeVisible();
 });
 
@@ -151,7 +141,6 @@ test("the time as an early partner ends", async ({ page, given, stand, seeMail }
   const mail = await seeMail("5.27", ANA, "fee_changes");
   expect(mail.subject).toBe("Your time as an early partner ends on May 19");
   await workAs(page, given, stand.url, "ana");
-  await everyLinkLeads(page, mail);
 });
 
 test("the yearly form", { tag: ["@s70", "@s90"] }, async ({ page, given, stand, seeMail }) => {
@@ -161,7 +150,6 @@ test("the yearly form", { tag: ["@s70", "@s90"] }, async ({ page, given, stand, 
   await given.clock({ to: "2028-02-01T16:05:00Z" });
   const mail = await seeMail("5.31", ANA, "tax_form_ready");
   await workAs(page, given, stand.url, "ana");
-  await everyLinkLeads(page, mail);
   await openLink(page, mail, "Open the yearly statement");
   await expect(title(page)).toContainText("2027");
 });
@@ -173,7 +161,6 @@ test("a customer went to the bank", { tag: "@s98" }, async ({ page, given, stand
   const mail = await seeMail("5.32", ANA, "card_dispute");
   expect(mail.text).toContain("You do not need to do anything, and your payout does not change.");
   await workAs(page, given, stand.url, "ana");
-  await everyLinkLeads(page, mail);
   await openLink(page, mail, "See the order");
   await expect(page.getByText(number).first()).toBeVisible();
 });
@@ -190,7 +177,6 @@ test("a set-up that stopped halfway", { tag: "@s49" }, async ({ page, given, sta
   for (const day of ["2027-04-16", "2027-04-20"]) await given.clock({ to: at10(day) });
   const mail = await seeMail("5.39", BEN, "steps_left");
   await given.signedIn(page.context(), stand.url, { email: BEN, name: "Ben Cole" });
-  await everyLinkLeads(page, mail);
   await openLink(page, mail, "Finish");
   await expect(title(page)).toBeVisible();
 });
@@ -208,7 +194,6 @@ test("a listed roastery hears how many looked, until it says stop", { tag: "@s47
   await given.clock({ to: at8("2027-05-01") });
   const mail = await seeMail("5.14", "hello@halsted-street.example", "how_many_looked");
   expect(mail.subject).toBe("1 person looked at your page in April");
-  await everyLinkLeads(page, mail);
   await openLink(page, mail, "Claim it");
   await expect(title(page)).toBeVisible();
   await openLink(page, mail, "Remove my page");
@@ -223,7 +208,6 @@ test("the accountant is invited to the books", { tag: "@s71" }, async ({ page, g
   await press(page, "Send an invite");
   const mail = await seeMail("5.65", "nina@numbers.example", "team_invite");
   await page.context().clearCookies();
-  await everyLinkLeads(page, mail);
   await openLink(page, mail, "Open the books");
   await expect(title(page)).toBeVisible();
 });

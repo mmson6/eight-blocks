@@ -212,40 +212,51 @@ function DetailsForm({ company: c }: { readonly company: CompanyPage }) {
   );
 }
 
+type AtRoaster = CompanyPage["accounts"][number]["certificate"];
+type CertificateState = AtRoaster["state"];
+function certificateSays({ until, state }: AtRoaster): string {
+  if (state === "waits" || !until) return "Has to look at it";
+  const day = w.monthDayYear(until);
+  return {
+    counts: `Counts until ${day}`,
+    ends_soon: `Runs out on ${day}. Send a new one before, or sales tax is added from then on`,
+    ran_out: `Ran out on ${day}. Sales tax is added until there is a new one`,
+  }[state];
+}
+
 function Certificate({ company: c }: { readonly company: CompanyPage }) {
   const router = useRouter();
   const [paper, setPaper] = useState<SentPaper | null>(null);
   const open = c.accounts.filter((x) => x.status === "open" || x.status === "asked");
-  const waits = open.filter((x) => !x.certificate.counts);
+  const some = (...states: readonly CertificateState[]) =>
+    open.some((x) => states.includes(x.certificate.state));
+  /** Nobody has one, not on paper either. */
+  const none = c.certificate === null && !some("counts", "ends_soon", "ran_out");
   return (
     <Stack gap={12} as="section">
       <Title>Resale certificate</Title>
       <Muted as="p">
-        {c.certificate === null
+        {none
           ? `Your ${w.resalePaper(c.details.address.region, c.resaleForm)}. Each roaster looks at it once. From then on you pay no sales tax there.`
-          : `Sent. ${waits.length === 0 ? "Every roaster of yours has it." : "A roaster looks at it before the tax falls away."}`}
+          : some("ends_soon", "ran_out")
+            ? "It counts for three years. Send the next one, and each roaster looks at it once."
+            : some("waits")
+              ? "Sent. A roaster looks at it before the tax falls away."
+              : "Every roaster of yours has it. It counts for three years."}
       </Muted>
-      {c.certificate === null && open.length > 0 ? (
+      {none && open.length > 0 ? (
         <Note kind="look" title="Until then sales tax is added" live={false} />
       ) : null}
-      {open.length > 0 && c.certificate !== null ? (
+      {open.length > 0 && !none ? (
         <Lines label="Who has it" className="rows--lined">
           {open.map((x) => (
-            <Line
-              key={x.shop.id}
-              title={x.shop.name}
-              sub={
-                x.certificate.counts && x.certificate.until
-                  ? `Counts until ${w.monthDayYear(x.certificate.until)}`
-                  : "Has to look at it"
-              }
-            />
+            <Line key={x.shop.id} title={x.shop.name} sub={certificateSays(x.certificate)} />
           ))}
         </Lines>
       ) : null}
       <Paper
         to={pathOf(sendCertificate, { params: { company: c.slug } })}
-        label={c.certificate === null ? "Send it" : "Send a new one"}
+        label={none ? "Send it" : "Send a new one"}
         note="A photo or a PDF. Only your roasters see it."
         paper={paper}
         onChange={(p) => {

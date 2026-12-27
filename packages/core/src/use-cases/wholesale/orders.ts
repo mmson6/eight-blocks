@@ -64,6 +64,7 @@ export async function accountAt(
     rates: { ...supplier.offer.rates, firstUntil: null },
     certificateFrom: null,
     certificateKey: null,
+    toldEndOf: null,
     note: null,
     askedWords: o.words ?? null,
     askedAt: o.now,
@@ -403,7 +404,6 @@ export function makeWholesaleOrders({ unit, clock }: WholesaleDeps) {
       }),
   };
 }
-export type WholesaleOrders = ReturnType<typeof makeWholesaleOrders>;
 
 /** So long before an event a box has to leave. */
 const BOX_DAYS = 4;

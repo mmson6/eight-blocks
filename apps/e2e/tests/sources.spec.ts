@@ -1,4 +1,4 @@
-import { everyLinkLeads, openLink } from "../src/letters";
+import { openLink } from "../src/letters";
 import { DOOR, press, title, workAs } from "../src/shop";
 import { expect, type Given, type Page, test } from "../src/test";
 
@@ -165,7 +165,6 @@ test("it stops, one email says so, and connecting again brings what is missing",
   await given.clock({ minutes: 61 });
   const mail = await seeMail("5.83", ANA, "source_stopped");
   expect(mail.subject).toBe("Shopify does not let us in any more");
-  await everyLinkLeads(page, mail);
   await openLink(page, mail, "Connect it again");
   await expect(shown(page, "Stopped")).toBeVisible();
   await see("18.6");

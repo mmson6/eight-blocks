@@ -1,4 +1,5 @@
-import { addMonths, type PlainDate } from "../shared/plain-date";
+import { certificateUntil } from "../shared/certificate";
+import type { PlainDate } from "../shared/plain-date";
 
 // What stands between a roaster and one of its businesses: who brought it, how it pays, and whether it pays sales tax.
 
@@ -22,12 +23,6 @@ export function wholesaleRate(broughtBy: BroughtBy, rates: WholesaleRates, on: P
   return rates.firstUntil === null || on < rates.firstUntil ? rates.firstBps : rates.laterBps;
 }
 
-/** A certificate for selling coffee on is renewed every three years. */
-export const CERTIFICATE_MONTHS = 36;
-export const certificateUntil = (from: PlainDate): PlainDate => addMonths(from, CERTIFICATE_MONTHS);
-/** So long before its end the roaster and the business hear about it. */
-export const CERTIFICATE_WARNING_DAYS = 30;
-
 /**
  * Whoever drinks the coffee pays sales tax on it, as in any shop. Whoever sells it on does not, but only while the roaster holds
  * its certificate: without one the state takes the sale for a taxed one.
@@ -40,6 +35,3 @@ export const paysNoTax = (
   o.certificateFrom !== null &&
   o.certificateFrom <= on &&
   on < certificateUntil(o.certificateFrom);
-
-/** Which days a roaster may give for a bill of one delivery. */
-export const PAY_DAYS = [7, 14, 15, 30, 45, 60] as const;

@@ -5,6 +5,15 @@ export { perDay, priceChange, type RegularCost, shopCostsFor } from "./business/
 export { type WhatIfBase, type WhatIfChange, type WhatIfResult, whatIf } from "./business/what-if";
 export { OUR_PATHS } from "./directory/link-name";
 export { type MailHolidayName, usualMailHolidays } from "./orders/mail-holidays";
+export {
+  AGAIN_WITHIN_DAYS,
+  LARGEST_OVER_DAYS,
+  LAST_DAYS,
+  MARKS,
+  NEAR_MILES,
+  NEW_CUSTOMER_COST,
+  type OurShare,
+} from "./quality/how-it-goes";
 export { patternOf, saidBy } from "./shared/mistake";
 export { cents } from "./shared/money";
 export { TIME_ZONES } from "./shared/us";

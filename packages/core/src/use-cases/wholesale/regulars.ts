@@ -121,4 +121,3 @@ export function makeBusinessRegulars({ unit, clock }: RegularBusinessDeps) {
       }),
   };
 }
-export type BusinessRegulars = ReturnType<typeof makeBusinessRegulars>;

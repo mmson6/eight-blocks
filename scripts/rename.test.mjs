@@ -30,7 +30,15 @@ test("writes the name the way each place needs it", () => {
 
 test("leaves everything else alone", () => {
   const to = renamer(mill, pier);
-  for (const text of ["SMS to somebody", "smooth", "the mill", "<SMark />", "an old pier"])
+  // The last one is somebody else's name, which holds ours.
+  for (const text of [
+    "SMS to somebody",
+    "smooth",
+    "the mill",
+    "<SMark />",
+    "an old pier",
+    "OLDSAWMILLS, oldsawmills",
+  ])
     assert.equal(to(text), text);
   // A lock file is full of random letters.
   const line = "integrity: sha512-a/SM+sm-x==";

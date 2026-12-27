@@ -157,7 +157,7 @@ const termsChangeMail: WriteMail = async (context, { userId, startsOn }) => {
         startsOn: row.starts_on,
         changes: row.changes,
         termsUrl: `${context.config.webUrl}/terms`,
-        accountUrl: `${context.config.webUrl}/account/details`,
+        accountUrl: `${context.config.webUrl}/account/delete`,
       }),
     },
   ];

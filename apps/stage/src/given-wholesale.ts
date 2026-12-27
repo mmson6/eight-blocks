@@ -138,6 +138,7 @@ export class GivenWholesale extends GivenDirectory {
           },
           certificateFrom: null,
           certificateKey: null,
+          toldEndOf: null,
           note: null,
           askedWords: null,
           askedAt: this.at,

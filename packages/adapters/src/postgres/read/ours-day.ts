@@ -1085,4 +1085,3 @@ const letterLine = (r: LetterRow, zone: string, answerHours: number) => ({
   status: r.status,
   answerBy: r.status === "open" ? answerBy(r.asked_at, zone, answerHours) : null,
 });
-export type OursDayPages = ReturnType<typeof makeOursDayPages>;

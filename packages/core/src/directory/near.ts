@@ -16,25 +16,3 @@ export function milesBetween(a: Place, b: Place): number {
     Math.cos(rad(a.lat)) * Math.cos(rad(b.lat)) * Math.sin(rad(b.lng - a.lng) / 2) ** 2;
   return 2 * EARTH_MILES * Math.asin(Math.min(1, Math.sqrt(half)));
 }
-
-/** "0.8 mi" near by, "12 mi" further away. Never "0.0 mi": who lives next door reads "0.1 mi". */
-export function milesShown(miles: number): string {
-  return miles < 9.95
-    ? `${Math.max(0.1, Math.round(miles * 10) / 10).toFixed(1)} mi`
-    : `${Math.round(miles)} mi`;
-}
-
-/**
- * Who is near, the closest first. `withinMiles` is `market.nearby_miles`. A place without a point on the
- * map is left out, because "0 miles away" would put it on top.
- */
-export function nearest<T extends { readonly at: Place | null }>(
-  places: readonly T[],
-  from: Place,
-  withinMiles: number,
-): { readonly place: T; readonly miles: number }[] {
-  return places
-    .flatMap((place) => (place.at ? [{ place, miles: milesBetween(from, place.at) }] : []))
-    .filter((found) => found.miles <= withinMiles)
-    .sort((a, b) => a.miles - b.miles);
-}

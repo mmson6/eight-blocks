@@ -1,4 +1,3 @@
-import { everyLinkLeads } from "../src/letters";
 import { workAsUs } from "../src/ours";
 import { CEDAR, countPrints, DOOR, open, press, title, workAs } from "../src/shop";
 import { fillAddress } from "../src/shopping";
@@ -97,8 +96,7 @@ test("accounts: one is added, asked in, and gets an order by phone", { tag: "@s1
   await expect(page.getByText(/It counts until Jan 10, 2030/)).toBeVisible();
   await see("13.16");
 
-  const letter = await given.mail("kitchen@tworivers.example", "business_invite");
-  await everyLinkLeads(page, letter);
+  await given.mail("kitchen@tworivers.example", "business_invite");
 
   // Somebody calls and wants two bags.
   await press(page, "Type an order");
@@ -224,7 +222,6 @@ test("Friday morning: what goes out, and what comes back within ten minutes", { 
   const mail = await given.mail(SAM, "business_out");
   expect(mail.text).toContain("House Espresso");
   await given.signedIn(page.context(), stand.url, { email: SAM });
-  await everyLinkLeads(page, mail);
 });
 
 test("invoices: a reminder, money that arrived, and a bag that was wrong", {
@@ -239,7 +236,6 @@ test("invoices: a reminder, money that arrived, and a bag that was wrong", {
   await expect(shown(page, "We wrote to them")).toBeVisible();
   const mail = await given.mail(CORNER, "business_bill");
   expect(mail.subject).toContain("late");
-  await everyLinkLeads(page, mail);
 
   await page.reload();
   await act(page, "link", /^Corner Table Cafe/)
@@ -277,7 +273,6 @@ test("invoices: a reminder, money that arrived, and a bag that was wrong", {
   await expect(page.getByText("Taken off: Roasted too dark")).toBeVisible();
   const off = await given.mail(OAK, "business_taken_off");
   expect(off.text).toContain("Roasted too dark");
-  await everyLinkLeads(page, off);
 });
 
 test("an accountant reads the invoices, and nothing else of it", async ({ page, given, stand }) => {

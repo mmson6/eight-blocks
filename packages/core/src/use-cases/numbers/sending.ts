@@ -519,4 +519,3 @@ export function makeNumbersSending(deps: SendingDeps) {
     },
   };
 }
-export type NumbersSending = ReturnType<typeof makeNumbersSending>;

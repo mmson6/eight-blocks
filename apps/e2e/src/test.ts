@@ -24,7 +24,11 @@ type Body = Readonly<Record<string, unknown>>;
 
 /** What a test can ask of the world before and between the pages (apps/stage/src/given.ts). */
 export class Given {
-  constructor(private readonly api: string) {}
+  constructor(
+    private readonly api: string,
+    /** Everything in an email has to be there. */
+    private readonly look: (mail: SentMail) => Promise<void>,
+  ) {}
 
   async ask<T = Record<string, unknown>>(what: string, body: Body = {}): Promise<T> {
     const response = await fetch(`${this.api}/test/given/${what}`, {
@@ -66,7 +70,9 @@ export class Given {
         { message: `an email "${template}" to ${to}`, timeout: 8000 },
       )
       .toBe(true);
-    return found as SentMail;
+    const mail = found as SentMail;
+    await this.look(mail);
+    return mail;
   }
   /** An order that is placed and paid. A coffee is "blue-door/ethiopia-guji-hambela". */
   async order(o: {
@@ -181,7 +187,12 @@ export const test = base.extend<World & { fresh: undefined }, { stand: Stand }>(
     },
     { auto: true },
   ],
-  given: async ({ stand }, use) => use(new Given(stand.api)),
+  given: async ({ stand, playwright }, use) => {
+    // Some mail programs look at every link before anybody has pressed one. It has our address and none of our cookies.
+    const program = await playwright.request.newContext({ baseURL: stand.url });
+    await use(new Given(stand.api, (mail) => leadsSomewhere(program, mail)));
+    await program.dispose();
+  },
   small: async ({ isMobile }, use) => use(Boolean(isMobile)),
   see: async ({ page, playwright, stand }, use, info) => {
     await use(async (...ids) => {
@@ -202,16 +213,12 @@ export const test = base.extend<World & { fresh: undefined }, { stand: Stand }>(
       await same.dispose();
     });
   },
-  seeMail: async ({ given, playwright, stand }, use) => {
-    // Some mail programs look at every link before anybody has pressed one. It has our address and none of our cookies.
-    const program = await playwright.request.newContext({ baseURL: stand.url });
+  seeMail: async ({ given }, use) => {
     await use(async (id, to, template) => {
       const mail = await given.mail(to, template);
       note("pages", id);
-      await leadsSomewhere(program, mail);
       return mail;
     });
-    await program.dispose();
   },
 });
 
@@ -254,13 +261,37 @@ export async function isSound(page: Page): Promise<void> {
   await noBarrier(page);
 }
 
-/** Nothing sticks out at the side. */
+/** What somebody has who makes everything four times as large on a computer, or uses a very small phone (WCAG 2.2, 1.4.10). */
+const NARROWEST = 320;
+
+/** Nothing sticks out at the side: not on this screen, and not on the narrowest one. */
 async function fits(page: Page): Promise<void> {
-  const out = await page.evaluate(
-    () => document.documentElement.scrollWidth - document.documentElement.clientWidth,
-  );
-  expect(out, `${page.url()} is wider than the screen`).toBeLessThanOrEqual(0);
+  expect.soft(await sticksOut(page), `${page.url()} fits the screen`).toEqual([]);
+  const screen = page.viewportSize();
+  // On a computer it is the page of a phone, which the two phones look at.
+  if (!screen || screen.width > 500) return;
+  await page.setViewportSize({ width: NARROWEST, height: screen.height });
+  const narrow = await sticksOut(page);
+  await page.setViewportSize(screen);
+  expect.soft(narrow, `${page.url()} fits a screen of ${NARROWEST} px`).toEqual([]);
 }
+
+/** What makes the page wider than the screen: the innermost parts that reach over its edge. */
+const sticksOut = (page: Page): Promise<string[]> =>
+  page.evaluate(() => {
+    const { scrollWidth, clientWidth } = document.documentElement;
+    if (scrollWidth <= clientWidth) return [];
+    const over = [...document.body.querySelectorAll("*")].filter(
+      (e) => e.getBoundingClientRect().right > clientWidth + 1 && e.getBoundingClientRect().width > 0,
+    );
+    const inner = over.filter((e) => !over.some((o) => o !== e && e.contains(o)));
+    return [
+      `${scrollWidth - clientWidth} px too wide`,
+      ...inner
+        .slice(0, 5)
+        .map((e) => `${e.tagName.toLowerCase()}.${e.className}: ${e.textContent?.trim().slice(0, 40)}`),
+    ];
+  });
 
 async function noBarrier(page: Page): Promise<void> {
   // The title of a page can come a moment after its first lines.

@@ -221,4 +221,3 @@ export function makeFate(
     gone: () => hasLeft,
   };
 }
-export type Fate = ReturnType<typeof makeFate>;

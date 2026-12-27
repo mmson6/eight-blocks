@@ -1,8 +1,8 @@
 import { ASK_YEARS_FROM, type CostKind, TREATMENT } from "../../business/costs";
-import { certificateGoodUntil } from "../../business/tax";
 import type { FileStore } from "../../ports/files";
 import { HelperSilent } from "../../ports/helper-silent";
 import type { ReceiptReader } from "../../ports/receipt-reader";
+import { certificateUntil } from "../../shared/certificate";
 import { type Cents, cents } from "../../shared/money";
 import { periodAfter } from "../../shared/period";
 import { addDays, addMonths, type PlainDate, plainDate } from "../../shared/plain-date";
@@ -297,7 +297,7 @@ export function makeNumbersPaying(deps: PayingDeps) {
         const [key] = b.uploadId ? await tx.uploads.use([b.uploadId], "receipt", now) : [];
         const has = b.sellsItOn && (b.certificate === "have" || key !== undefined);
         const from = has ? (b.certificateFrom ?? today) : null;
-        if (from !== null && (from > today || certificateGoodUntil(from) < addMonths(today, -120)))
+        if (from !== null && (from > today || certificateUntil(from) < addMonths(today, -120)))
           throw new Refused("invalid_request", { field: "certificateFrom" });
         return {
           id: await tx.numbers.saveBuyer(
@@ -462,7 +462,6 @@ export function makeNumbersPaying(deps: PayingDeps) {
       }),
   };
 }
-export type NumbersPaying = ReturnType<typeof makeNumbersPaying>;
 
 function paymentOf(at: OpenNumbers, receiptId: string) {
   const e = at.desk.expenses.find((x) => x.receiptId === receiptId);

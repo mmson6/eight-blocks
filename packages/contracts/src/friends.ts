@@ -41,7 +41,6 @@ export const listNotes = endpoint({
     coffees: z.array(Note),
   }),
 });
-export type NotesPage = z.infer<typeof listNotes.answer>;
 
 // ---- 12.10 ---------------------------------------------------------------------------------------
 
@@ -75,7 +74,6 @@ export const getMyInvite = endpoint({
       .nullable(),
   }),
 });
-export type MyInvitePage = NonNullable<z.infer<typeof getMyInvite.answer>["invite"]>;
 
 export const getInvite = endpoint({
   id: "getInvite",

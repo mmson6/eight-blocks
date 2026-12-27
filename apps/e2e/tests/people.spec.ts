@@ -1,5 +1,5 @@
 import { readFile } from "node:fs/promises";
-import { everyLinkLeads, openLink } from "../src/letters";
+import { openLink } from "../src/letters";
 import { workAsUs } from "../src/ours";
 import { CEDAR, DOOR, press, TEAM, title, workAs } from "../src/shop";
 import { DANA, expect, type Given, type Page, test } from "../src/test";
@@ -127,7 +127,6 @@ test("a few words to followers: a test, taken back, and at eight the next mornin
   await expect(page.getByRole("button", { name: "Send to 1 follower" })).toBeDisabled();
 
   await page.context().clearCookies();
-  await everyLinkLeads(page, mail);
   await openLink(page, mail, "See it");
   await expect(title(page)).toHaveText("Ethiopia Guji Hambela");
 });

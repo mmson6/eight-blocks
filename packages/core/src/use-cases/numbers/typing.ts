@@ -432,7 +432,6 @@ export function makeNumbersTyping(deps: NumbersDeps) {
       }),
   };
 }
-export type NumbersTyping = ReturnType<typeof makeNumbersTyping>;
 
 const COST_NAME: Readonly<Record<FirstCost, string>> = {
   rent: "Rent",

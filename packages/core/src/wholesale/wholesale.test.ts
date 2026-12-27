@@ -1,10 +1,11 @@
 import { describe, expect, it } from "vitest";
+import { certificateState, certificateUntil } from "../shared/certificate";
 import { cents } from "../shared/money";
 import { plainDate } from "../shared/plain-date";
 import { askEventBy, bagsForEvent, coffeeForEvent, goodStart } from "./bags";
 import { billFees, byNeed, daysLate, dueOn, mayRemindAgain, remindNow, stopsOrders } from "./bill";
 import { goesOutOn, wayTo } from "./on-its-way";
-import { certificateUntil, paysNoTax, wholesaleRate } from "./terms";
+import { paysNoTax, wholesaleRate } from "./terms";
 
 const day = plainDate;
 
@@ -110,6 +111,22 @@ describe("sales tax", () => {
     expect(certificateUntil(day("2027-01-10"))).toBe("2030-01-10");
     expect(paysNoTax(cafe, day("2030-01-09"))).toBe(true);
     expect(paysNoTax(cafe, day("2030-01-10"))).toBe(false);
+  });
+  it.each([
+    ["2027-01-09", "waits", "waits"],
+    ["2027-01-10", "counts", "counts"],
+    ["2029-12-10", "counts", "counts"],
+    // Thirty days before. Whoever has sent a new one has nothing left to do.
+    ["2029-12-11", "ends_soon", "counts"],
+    ["2030-01-09", "ends_soon", "counts"],
+    ["2030-01-10", "ran_out", "waits"],
+  ])("a certificate on %s: %s, and with a newer one on its way %s", (on, alone, withNewer) => {
+    const from = cafe.certificateFrom;
+    expect(certificateState({ from, hasNewer: false }, day(on))).toBe(alone);
+    expect(certificateState({ from, hasNewer: true }, day(on))).toBe(withNewer);
+  });
+  it("waits for a certificate that nobody has", () => {
+    expect(certificateState({ from: null, hasNewer: false }, day("2027-04-15"))).toBe("waits");
   });
 });
 

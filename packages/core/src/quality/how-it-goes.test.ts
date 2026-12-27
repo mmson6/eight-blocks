@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { plainDate } from "../shared/plain-date";
-import { MARKS, OUR_SHARES, ordersSay, shareSays, wholeWeeks } from "./how-it-goes";
+import { MARKS, type OurShare, ordersSay, shareSays, wholeWeeks } from "./how-it-goes";
 
 describe("the numbers of our own", () => {
   it("counts whole weeks, and not the one that runs", () => {
@@ -38,7 +38,7 @@ describe("the numbers of our own", () => {
   });
 
   it("says nothing about a few, but shows them", () => {
-    for (const what of OUR_SHARES) {
+    for (const what of Object.keys(MARKS) as OurShare[]) {
       expect(shareSays(what, 0, 0)).toEqual({ part: 0, of: 0, bps: null, verdict: "too_few" });
       expect(shareSays(what, 19, 19)).toMatchObject({ bps: 10_000, verdict: "too_few" });
       expect(shareSays(what, 10, 20).verdict).not.toBe("too_few");

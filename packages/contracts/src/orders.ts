@@ -67,6 +67,8 @@ export const ProblemKind = z.enum([
   "discount_missing",
 ]);
 export type ProblemKind = z.infer<typeof ProblemKind>;
+/** Why a report stopped a whole roast by itself. */
+export const StopReason = z.enum(["something_in_it", "felt_ill", "mold"]);
 
 export const ReportStatus = z.enum([
   "tip_given",

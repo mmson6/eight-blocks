@@ -22,6 +22,7 @@ import {
   type Standing,
   type Stands,
   strengthOf,
+  whatIsTold,
 } from "@hereabouts/core";
 import { type RawBuilder, sql } from "kysely";
 import { type Scoped, withLook } from "../actor";
@@ -603,7 +604,7 @@ export function makeOursProblemPages({ database, clock, secrets }: OursPageDeps)
           roastedOn: s.roasted_on,
           stoppedBy: s.stopped_by,
           stoppedAt: s.stopped_at,
-          message: s.message,
+          ...whatIsTold({ message: s.message, toldAt: s.told_at }),
           toldAt: s.told_at,
           chooseBy: s.choose_by,
           reopenedAt: s.reopened_at,
@@ -751,4 +752,3 @@ const middle = (numbers: readonly number[]): number => {
   const sorted = [...numbers].sort((a, b) => a - b);
   return sorted[Math.floor((sorted.length - 1) / 2)] ?? 0;
 };
-export type OursProblemPages = ReturnType<typeof makeOursProblemPages>;

@@ -89,6 +89,8 @@ export interface WholesaleAccount {
   readonly certificateFrom: PlainDate | null;
   /** The file they looked at. */
   readonly certificateKey: string | null;
+  /** The day of the certificate of which both sides heard that it runs out. */
+  readonly toldEndOf: PlainDate | null;
   readonly note: string | null;
   readonly askedWords: string | null;
   readonly askedAt: Date;
@@ -436,5 +438,7 @@ export interface WholesaleBook {
     readonly toTell: readonly string[];
     /** They should have gone out by yesterday, nobody pressed it, and it is ten o'clock at their shop. The oldest first. */
     readonly forgotten: readonly { readonly shopId: string; readonly orderIds: readonly string[] }[];
+    /** Their certificate ends within a month, and nobody has heard about it. */
+    readonly certificates: readonly { readonly companyId: string; readonly accountIds: readonly string[] }[];
   }>;
 }

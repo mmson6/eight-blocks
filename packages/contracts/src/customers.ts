@@ -51,7 +51,6 @@ export const listCustomers = endpoint({
   }),
 });
 export type CustomersOfShop = z.infer<typeof listCustomers.answer>;
-export type CustomerOfShop = CustomersOfShop["customers"][number];
 
 export const takeCustomers = endpoint({
   id: "takeCustomers",

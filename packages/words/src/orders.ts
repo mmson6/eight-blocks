@@ -111,12 +111,16 @@ export function talkLine(body: string, shop: string): string {
   );
 }
 
-/** "Mei C. says ...", in the message a safety stop starts with, until one of us writes it. */
-export const STOP_REASON: Readonly<Record<string, string>> = {
-  something_in_it: "Somebody found something in a bag of this roast.",
-  felt_ill: "Somebody felt ill after drinking this roast.",
-  mold: "A bag of this roast smelled of mold.",
-};
+/** Why a report stopped a whole roast by itself. */
+export type StopReason = "something_in_it" | "felt_ill" | "mold";
+/** What stands on the door sign of the shop, and what our email starts with, until one of us has written it (Web 10.25, 14.4). */
+export const stopDraft = (reason: StopReason, shop: string): string =>
+  ({
+    something_in_it: `Something was found in a bag of this roast, and ${shop} knows since today. Please do not drink it.`,
+    mold: `A bag of this roast smelled of mold, and ${shop} knows since today. Please do not drink it.`,
+    felt_ill:
+      "Somebody felt ill after a coffee from this roast. We do not know yet whether it was the coffee. Please do not drink it.",
+  })[reason];
 
 export const tracking = (number: string): string =>
   `https://tools.usps.com/go/TrackConfirmAction?tLabels=${encodeURIComponent(number)}`;

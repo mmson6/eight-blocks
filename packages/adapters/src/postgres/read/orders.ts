@@ -388,7 +388,6 @@ export function makeOrderPages({ database, clock, secrets }: ReadDeps) {
       ),
   };
 }
-export type OrderPages = ReturnType<typeof makeOrderPages>;
 
 const PAGE = 10;
 const NOW: readonly OrderStatus[] = ["placed", "scheduled", "roasted", "ready", "shipped"];

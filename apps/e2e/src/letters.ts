@@ -22,12 +22,3 @@ export async function openLink(page: Page, mail: SentMail, words: string): Promi
   expect(link, `"${words}" in the email "${mail.subject}"`).toBeDefined();
   await page.goto(link?.to ?? "");
 }
-
-/** No link of this email leads to nothing. "Stop these emails" is only looked at: it stops on a button. */
-export async function everyLinkLeads(page: Page, mail: SentMail): Promise<void> {
-  for (const { words, to } of linksOf(mail)) {
-    if (!/^https?:/.test(to)) continue;
-    const answer = await page.request.get(to);
-    expect(answer.status(), `"${words}" (${to}) in "${mail.subject}"`).toBeLessThan(400);
-  }
-}

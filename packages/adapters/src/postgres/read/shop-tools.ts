@@ -323,7 +323,6 @@ export function makeShopToolPages({ database, clock, secrets }: WorkPageDeps) {
       }),
   };
 }
-export type ShopToolPages = ReturnType<typeof makeShopToolPages>;
 
 function datesBetween(from: PlainDate, until: PlainDate): PlainDate[] {
   const days: PlainDate[] = [];

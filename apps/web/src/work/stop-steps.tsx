@@ -57,9 +57,11 @@ export function StopSteps({
       },
     );
   };
+  // A sign on the door does not wait for our email.
+  const text = stop.message ?? (stop.reason ? w.stopDraft(stop.reason, w.shortShop(name)) : "");
   const copy = async () => {
     try {
-      await navigator.clipboard.writeText(stop.message);
+      await navigator.clipboard.writeText(text);
       setCopied(true);
     } catch {
       setCopied(false);
@@ -124,7 +126,7 @@ export function StopSteps({
         <h2>
           {stop.coffee}, roasted {w.monthDayYear(stop.roastedOn)}
         </h2>
-        <p>{stop.message}</p>
+        <p>{text}</p>
         <p>Please bring the bag, or just tell us at the counter.</p>
       </div>
     </>

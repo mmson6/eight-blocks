@@ -2455,6 +2455,7 @@ export interface WholesaleAccountTable {
   asked_at: Date;
   opened_at: Date | null;
   ended_at: Date | null;
+  told_end_of: PlainDate | null;
 }
 
 export interface WholesaleBillTable {

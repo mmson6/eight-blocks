@@ -187,4 +187,3 @@ export function makeNumbersJobs({ unit, clock }: NumbersDeps) {
       }),
   };
 }
-export type NumbersJobs = ReturnType<typeof makeNumbersJobs>;

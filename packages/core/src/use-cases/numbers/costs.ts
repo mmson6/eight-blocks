@@ -1,8 +1,9 @@
 import { type CostKind, TREATMENT } from "../../business/costs";
 import { perDay, shopCostsFor } from "../../business/kept";
-import { certificateGoodUntil, putAside } from "../../business/tax";
+import { putAside } from "../../business/tax";
 import { putAsideTitle, taxTitle } from "../../business/titles";
 import { whatIf } from "../../business/what-if";
+import { certificateUntil } from "../../shared/certificate";
 import { type Cents, cents, dollarsThatAddUp } from "../../shared/money";
 import { periodAfter } from "../../shared/period";
 import {
@@ -362,7 +363,7 @@ export async function salesTaxPage(at: OpenNumbers, from: PlainDate | null = nul
       sellsItOn: b.sellsItOn,
       certificate: b.certificate,
       certificateFrom: b.certificateFrom,
-      endsOn: b.certificateFrom === null ? null : certificateGoodUntil(b.certificateFrom),
+      endsOn: b.certificateFrom === null ? null : certificateUntil(b.certificateFrom),
       hasPaper: b.hasPaper,
       bought: b.sellsItOn ? null : (b.bought.get(tax.from) ?? null),
     })),
@@ -370,7 +371,7 @@ export async function salesTaxPage(at: OpenNumbers, from: PlainDate | null = nul
       id: b.accountId,
       name: b.name,
       sellsItOn: b.sellsItOn,
-      endsOn: b.sellsItOn && b.certificateFrom ? certificateGoodUntil(b.certificateFrom) : null,
+      endsOn: b.sellsItOn && b.certificateFrom ? certificateUntil(b.certificateFrom) : null,
       bought: cents(b.bought),
     })),
     certificateMissing: [...tax.buyers.certificateMissing],

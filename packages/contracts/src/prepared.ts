@@ -146,7 +146,6 @@ export const lookAtPrepared = endpoint({
     z.object({ state: z.enum(["opened", "ended"]), slug: z.string(), name: z.string(), by: z.string() }),
   ]),
 });
-export type PreparedForButton = z.infer<typeof lookAtPrepared.answer>;
 
 export const takePreparedShop = endpoint({
   id: "takePreparedShop",
@@ -179,7 +178,6 @@ export const getTypedShop = endpoint({
   params: shop,
   answer: TypedShop.extend({ isFinished: z.boolean() }),
 });
-export type PreparedForOwner = z.infer<typeof getTypedShop.answer>;
 
 export const markPreparedLine = endpoint({
   id: "markPreparedLine",

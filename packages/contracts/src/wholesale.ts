@@ -13,6 +13,8 @@ export type GetsThere = z.infer<typeof GetsThere>;
 export const Pays = z.enum(["here", "month", "delivery"]);
 export type Pays = z.infer<typeof Pays>;
 const AccountStatus = z.enum(["asked", "open", "declined", "closed"]);
+/** `waits`: for the paper, or for the roaster's look at it. `ends_soon`: within 30 days, and no newer one has come. */
+const CertificateState = z.enum(["waits", "counts", "ends_soon", "ran_out"]);
 const OrderKind = z.enum(["order", "regular", "event", "sample"]);
 const OrderStatus = z.enum(["asked", "placed", "out", "cancelled", "declined"]);
 const BillStatus = z.enum(["open", "due", "on_its_way", "paid"]);
@@ -174,7 +176,7 @@ export const getCompany = endpoint({
         pays: Pays,
         payDays: z.number().nullable(),
         /** What counts at this roaster. */
-        certificate: z.object({ until: Day.nullable(), counts: z.boolean() }),
+        certificate: z.object({ until: Day.nullable(), counts: z.boolean(), state: CertificateState }),
       }),
     ),
     /** The number of a bill of ours that is late by two weeks: nothing new until it is paid. */
@@ -581,7 +583,6 @@ export const listBusinessBills = endpoint({
     bank: BankFee,
   }),
 });
-export type BusinessBills = z.infer<typeof listBusinessBills.answer>;
 
 export const getBusinessBill = endpoint({
   id: "getBusinessBill",
@@ -753,6 +754,7 @@ export const getBusinessAccount = endpoint({
       from: Day.nullable(),
       until: Day.nullable(),
       counts: z.boolean(),
+      state: CertificateState,
       isNew: z.boolean(),
       /** Opens for a short while. */
       url: z.string().nullable(),

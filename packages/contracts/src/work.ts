@@ -2,7 +2,7 @@ import { z } from "zod";
 import { Cents, CityPromises, Day, DayRange, Done, EveryWeeks, HowToGet, Moment, Photo } from "./common";
 import { Standing } from "./customers";
 import { endpoint } from "./endpoint";
-import { OrderStatus, ProblemKind, ReportStatus, TalkLine } from "./orders";
+import { OrderStatus, ProblemKind, ReportStatus, StopReason, TalkLine } from "./orders";
 
 // The day of a roastery (Web group 7 and 14). Everything here is seen by the team only. Amounts are left out for staff:
 // `money` is null for them.
@@ -1093,7 +1093,9 @@ export const getShopStop = endpoint({
     kind: z.enum(["quality", "safety"]),
     coffee: z.string(),
     roastedOn: Day,
-    message: z.string(),
+    /** What people were told. Null: nobody has written to them yet, and `reason` says why it was stopped. */
+    message: z.string().nullable(),
+    reason: StopReason.nullable(),
     stoppedAt: Moment,
     stoppedBy: z.enum(["roastery", "us", "rule"]),
     toldAt: Moment.nullable(),

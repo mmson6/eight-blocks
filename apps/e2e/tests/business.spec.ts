@@ -399,6 +399,40 @@ test("business details: an address, a certificate, a colleague", { tag: "@s109" 
   await expect(page.getByRole("list", { name: "Who may order" }).getByRole("listitem")).toHaveCount(1);
 });
 
+test("a certificate runs out: both sides hear it a month before, and a new one takes its place", {
+  tag: "@s109",
+}, async ({ page, given, stand }) => {
+  await given.ask("wholesale");
+  await given.ask("change", {
+    table: "company",
+    where: { slug: "fullerton-studio" },
+    set: { sells_it_on: true },
+  });
+  await given.ask("change", {
+    table: "wholesale_account",
+    where: { id: await given.ask<string>("accountOf", { company: "fullerton-studio" }) },
+    set: { certificate_from: "2024-05-20" },
+  });
+  await given.clock({ to: "2027-04-20T15:00:00Z" });
+  await given.signedIn(page.context(), stand.url, { email: SAM });
+  await openLink(page, await given.mail(SAM, "business_certificate_ends"), "Send a new one");
+  const who = page.getByRole("list", { name: "Who has it" });
+  await expect(who).toContainText("Runs out on May 20, 2027. Send a new one before");
+  await page.getByLabel("Send a new one").setInputFiles({
+    name: "crt-61.pdf",
+    mimeType: "application/pdf",
+    buffer: Buffer.from("%PDF-1.4\n1 0 obj<</Type/Catalog>>endobj\ntrailer<</Root 1 0 R>>\n%%EOF"),
+  });
+  await expect(who).toContainText("Counts until May 20, 2027");
+
+  await given.signedIn(page.context(), stand.url, { email: ANA });
+  await openLink(page, await given.mail(ANA, "wholesale_certificate_ends"), "Open their account");
+  await expect(page.getByText("They sent a resale certificate")).toBeVisible();
+  await page.getByLabel(/^Day on their certificate/).fill("2027-04-19");
+  await press(page, "Save");
+  await expect(page.getByText(/It counts until Apr 19, 2030/)).toBeVisible();
+});
+
 test("the menu on a phone, and a way back to one's own coffee", async ({
   page,
   given,

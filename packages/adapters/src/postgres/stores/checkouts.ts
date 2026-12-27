@@ -4,7 +4,6 @@ import {
   type CheckoutWish,
   cents,
   NotFound,
-  type PricedOrder,
   promisedOn,
   type Secrets,
 } from "@hereabouts/core";
@@ -364,6 +363,3 @@ function withoutOverruled(address: NonNullable<CheckoutWish["address"]>) {
   const { overruled: _, ...rest } = address;
   return rest;
 }
-
-/** For tests and pages: what stands on the orders of one checkout. */
-export type DraftOrder = PricedOrder;

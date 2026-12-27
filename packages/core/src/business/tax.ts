@@ -1,5 +1,6 @@
+import { certificateUntil } from "../shared/certificate";
 import { applyRate, type Cents, cents } from "../shared/money";
-import { addDays, addMonths, nextWorkday, type PlainDate, plainDate } from "../shared/plain-date";
+import { addDays, nextWorkday, type PlainDate, plainDate } from "../shared/plain-date";
 
 /**
  * Reminders and sums, not advice. We never file anything. Rates, limits and dates come in as data,
@@ -73,9 +74,6 @@ export interface WholesaleBuyer {
   readonly bought: Cents | null;
 }
 
-/** A resale certificate is renewed at least every three years. */
-export const certificateGoodUntil = (from: PlainDate): PlainDate => addMonths(from, 36);
-
 /**
  * How much of the wholesale coffee comes off the form, and what the page still asks. A missing
  * certificate changes no number, because the state accepts other proof too, but the page names it.
@@ -90,7 +88,7 @@ export function wholesaleForTax(wholesale: Cents, buyers: readonly WholesaleBuye
     certificateMissing: names(
       buyers.filter(
         ({ sellsItOn, certificateFrom }) =>
-          sellsItOn && (certificateFrom === null || certificateGoodUntil(certificateFrom) < on),
+          sellsItOn && (certificateFrom === null || certificateUntil(certificateFrom) <= on),
       ),
     ),
     amountMissing: names(buyers.filter((buyer) => !buyer.sellsItOn && buyer.bought === null)),
