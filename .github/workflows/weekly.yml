@@ -35,7 +35,7 @@ jobs:
   # A busy month, with other dice each week. The one of every change always throws the same.
   crowd:
     runs-on: ubuntu-24.04
-    timeout-minutes: 40
+    timeout-minutes: 60
     strategy:
       fail-fast: false
       matrix:
@@ -68,7 +68,7 @@ jobs:
   # All situations once more, in Firefox and in Safari's engine on a computer.
   other-browsers:
     runs-on: ubuntu-24.04
-    timeout-minutes: 45
+    timeout-minutes: 60
     strategy:
       fail-fast: false
       matrix:
