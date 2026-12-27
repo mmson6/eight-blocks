@@ -153,8 +153,11 @@ describe.skipIf(!adminUrl)("a busy month", () => {
     await crowd.leave();
     for (let day = 1; day <= QUIET_DAYS; day++) {
       await crowd.withoutThem();
-      await stage.given.clock({ days: 1 });
-      await nothingBroke(`day ${day} without them`);
+      // Twelve hours and twelve hours. Whole days would all have the same hour, and what waits for the morning might never see one.
+      for (const half of ["", "and a half "]) {
+        await stage.given.clock({ minutes: 720 });
+        await nothingBroke(`day ${day} ${half}without them`);
+      }
     }
     const alarms = (await stage.given.alarms()).map((a) => a.key);
     if (process.env.BUSY_TELL) {
