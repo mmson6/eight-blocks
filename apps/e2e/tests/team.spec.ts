@@ -167,6 +167,8 @@ test("the roastery changes hands after two yeses", { tag: "@s71" }, async ({
   await see("6.15");
   await press(page, "Yes, take it over");
   await expect(page).toHaveURL(new RegExp(`${DOOR}/open/agreement$`));
+  await given.mail(lee, "handed_over_roastery");
+  expect((await given.mail(ANA, "handed_over_roastery")).text).toContain("Lee Park");
   // The old owner is out, on every page that was still open.
   await page.context().clearCookies();
   await given.signedIn(page.context(), stand.url, { email: ANA });

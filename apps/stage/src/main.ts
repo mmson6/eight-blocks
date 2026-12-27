@@ -6,6 +6,7 @@ const port = Number(process.env.PORT ?? 4000);
 const control = await startControl({
   adminUrl,
   port,
+  workerMs: Number(process.env.WORKER_MS ?? 0),
   webUrl: process.env.WEB_URL ?? "http://localhost:3000",
 });
 console.log(`The stage is open on http://127.0.0.1:${port}`);

@@ -33,7 +33,13 @@ const paperLabel = (name: string): string =>
  * One address for the server under test and for the test's own wishes. `POST /test/reset` puts a fresh world behind
  * it, so the tests share nothing, and the website in front of it never notices.
  */
-export async function startControl(options: StageOptions & { readonly port: number }) {
+export async function startControl(
+  options: StageOptions & {
+    readonly port: number;
+    /** How often the worker looks what waits. Without it, it stands right behind the server and works after every request. */
+    readonly workerMs?: number;
+  },
+) {
   let stage: Stage = await openStage(options);
   let down: keyof typeof DOWN | null = null;
   const closing = new Set<Promise<void>>();
@@ -153,8 +159,7 @@ export async function startControl(options: StageOptions & { readonly port: numb
     if (down && url.pathname !== tellMistake.path) return send(response, DOWN[down], {});
     const before = stage;
     response.on("finish", () => {
-      // What a request has put in line happens at once, as if the worker stood right behind it.
-      if (request.method !== "GET" && before === stage) void before.settle();
+      if (!options.workerMs && request.method !== "GET" && before === stage) void before.settle();
     });
     const path_ = url.pathname.split("/");
     const spec = before.server.opened.find((e) => {
@@ -171,7 +176,7 @@ export async function startControl(options: StageOptions & { readonly port: numb
 
   await new Promise<void>((ready) => server.listen(options.port, "127.0.0.1", ready));
   // Jobs that are due although nobody pressed anything.
-  const tick = setInterval(() => void stage.settle().catch(() => undefined), 1000);
+  const tick = setInterval(() => void stage.settle().catch(() => undefined), options.workerMs || 1000);
   return {
     async close() {
       clearInterval(tick);

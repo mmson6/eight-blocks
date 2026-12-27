@@ -21,12 +21,12 @@ import {
 import * as w from "@hereabouts/words";
 import type { ReactNode } from "react";
 import { Totals } from "../bag/totals";
+import { LookSoon } from "../browser/look-soon";
 import { paths } from "../paths";
 import { PlaceMap } from "../shop/map";
 import { CoffeePhoto } from "../shop/picture";
 import { AskFriend, BuyAgain, CancelOrder, ShopIsClosed } from "./act";
 import { ChoiceForm, MovedButtons, WaitButtons } from "./choice-form";
-import { LookSoon } from "./look-soon";
 import { closedCard, directionsTo, friendOf, type Star, starOf, stepsOf, toCard } from "./order-words";
 import { nameOf, OrderCrumbs, Top } from "./top";
 

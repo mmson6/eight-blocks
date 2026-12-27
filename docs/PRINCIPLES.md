@@ -165,7 +165,7 @@ We also measure how many lines of our code the browser tests reach by themselves
 1. **Like a person.** A test finds things by their name and role (“the button Hand over”), as a screen reader does. Never by a CSS class. That tests accessibility a little each time.
 2. **Both sides in one test.** Dana buys in one browser window, Sam at Blue Door hands over in another, and Dana's page changes. Most of our faults would sit between two people.
 3. **Only the outside world is fake.** Real website, real API, real PostgreSQL. Stripe, mail and labels are fakes on the server, so also the webhook and the email are tested. They are in a start file of their own, which production does not contain.
-4. **The clock can be set.** “Nobody pressed All roasted by 6:00 pm” is tested in seconds.
+4. **The clock can be set, and the worker takes its time.** “Nobody pressed All roasted by 6:00 pm” is tested in seconds. But what follows a press, such as an email or a refund, comes up to two seconds later, as on the internet. So each page is also seen before it has happened.
 5. **Signing in once.** The session comes from [a helper of Better Auth](https://better-auth.com/docs/plugins/test-utils) that stays out of production. The situations about signing in use the real one.
 6. **Every page a test opens** is also checked with axe and for anything that runs off a 390-pixel screen. Axe finds [about 57%](https://www.deque.com/blog/deque-stakes-claim-as-undisputed-leader-in-automated-accessibility-testing-coverage-with-new-report/) of accessibility problems by its maker's own count, so somebody also goes through with the keyboard and a screen reader before opening.
 7. **Nothing is missing on it.** Every link on such a page leads to a page, every picture, font and script is there, and the browser has nothing to complain about. In an email the same, asked for by somebody without our cookies, the way a mail program looks at links before anybody has pressed one. The day this check came it found a dead link on the page of a stopped roast, and that no email had a logo.
@@ -176,7 +176,7 @@ We also measure how many lines of our code the browser tests reach by themselves
 - A test starts where its situation starts. What came before is made through the API, not by clicking through checkout once more.
 - Each has its own shop, customer and orders, so eight can run at once.
 - Nobody waits: the clock is set, and Playwright waits for what it expects to see.
-- A full run on one screen takes about 15 minutes here, with two at a time. On GitHub the three screens run side by side.
+- A full run on one screen takes about 20 minutes here, with two at a time. On GitHub the three screens run side by side.
 
 **What stays with the small tests**
 

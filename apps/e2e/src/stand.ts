@@ -13,7 +13,8 @@ export async function openStand(worker: number) {
   const logs = here("../test-results/logs");
   mkdirSync(logs, { recursive: true });
   const run = (name: string, cwd: string, args: string[], env: Record<string, string>): ChildProcess => {
-    const out = openSync(path.join(logs, `${name}-${worker}.log`), "w");
+    // After a test that failed Playwright opens a new stand. What the old one said is what one wants to read then.
+    const out = openSync(path.join(logs, `${name}-${worker}.log`), "a");
     return spawn("pnpm", ["exec", ...args], {
       cwd,
       stdio: ["ignore", out, out],
@@ -21,7 +22,12 @@ export async function openStand(worker: number) {
       env: { ...process.env, ...env },
     });
   };
-  const stage = run("stage", here("stage"), ["tsx", "src/main.ts"], { PORT: String(api), WEB_URL: url });
+  const stage = run("stage", here("stage"), ["tsx", "src/main.ts"], {
+    PORT: String(api),
+    WEB_URL: url,
+    // The worker looks every two seconds, like the real one. So a page is seen before the email is out and the refund is sent.
+    WORKER_MS: process.env.WORKER_MS ?? "2000",
+  });
   // The same small server that runs on the internet (Dockerfile).
   const site = run("web", here("web"), ["node", ".next/standalone/apps/web/server.js"], {
     PORT: String(web),

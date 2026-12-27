@@ -112,8 +112,11 @@ test("a new agreement and a letter about our terms are taken back in time", asyn
   await sheetOf(page).getByLabel("What is different").fill("You can report a problem for 10 days, not 14.");
   await sheetOf(page).getByRole("button", { name: "Write to everybody" }).click();
   await expect(seen(page, "They change on")).toBeVisible();
+  expect((await given.mail(ANA, "terms_change")).text).toContain("for 10 days, not 14");
   await press(page, "Take it back");
   await because(page, "Take it back");
+  // Whoever had the first letter hears that nothing changes.
+  await given.mail(ANA, "terms_stay");
   await page.goto("/terms");
   await expect(page.getByText(/^Something changes on/)).toHaveCount(0);
 });

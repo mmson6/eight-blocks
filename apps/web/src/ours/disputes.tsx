@@ -22,10 +22,13 @@ import * as w from "@hereabouts/words";
 import { useRouter } from "next/navigation";
 import { type FormEvent, useState } from "react";
 import { askApi } from "../browser/api";
+import { LookSoon } from "../browser/look-soon";
 import { useCall, Wrong } from "../browser/use-call";
 import { paths } from "../paths";
 
 type Doing = "answer" | "accept" | "cost";
+/** Until Stripe has our answer. Seconds, and longer while Stripe is silent. */
+const ON_ITS_WAY = "On its way to the bank";
 const STATUS: Readonly<Record<OurDispute["status"], string>> = {
   open: "Waits for us",
   sent: "The bank decides",
@@ -46,6 +49,7 @@ export function DisputeCard({
 }) {
   const [doing, setDoing] = useState<Doing | null>(null);
   const isOpen = d.status === "open" && d.answered === null;
+  const isOnItsWay = d.status === "open" && d.answered !== null;
   const isLost = d.status === "lost" || d.status === "accepted";
   const by = d.respondBy && w.dayAndTime(d.respondBy, timeZone, today);
   return (
@@ -78,8 +82,11 @@ export function DisputeCard({
             <Title as="h3">
               {d.number}, {w.usd(d.cents)}, “{w.bankReason(d.reason)}”
             </Title>
-            <State {...(isOpen ? { tone: "look" as const } : {})}>{STATUS[d.status]}</State>
+            <State {...(isOpen ? { tone: "look" as const } : {})}>
+              {isOnItsWay ? ON_ITS_WAY : STATUS[d.status]}
+            </State>
           </Row>
+          {isOnItsWay ? <LookSoon /> : null}
           {isOpen ? (
             <P size={15}>
               The bank took the money back while it looks.{" "}
@@ -101,6 +108,7 @@ export function DisputeCard({
 type Rows = Parameters<typeof Facts>[0]["rows"];
 function facts(d: OurDispute, today: string): Rows {
   const many = d.orders.length > 1;
+  const isOpen = d.status === "open" && d.answered === null;
   const rows = d.orders.flatMap((o): Rows => {
     const name = (words: string) => (many ? `${o.number}: ${words.toLowerCase()}` : words);
     return [
@@ -130,8 +138,8 @@ function facts(d: OurDispute, today: string): Rows {
   });
   return [
     ...rows,
-    d.status === "open" && ["Our proof is", w.PROOF[d.strength]],
-    d.status === "open" && [
+    isOpen && ["Our proof is", w.PROOF[d.strength]],
+    isOpen && [
       "What it costs",
       `Accept it: ${w.usd(d.costs.accept)}. Answer and win: ${w.usd(d.costs.win)}. Answer and lose: ${w.usd(d.costs.lose)}. ${w.worthAnswering(d.costs.worthItFrom)}`,
     ],

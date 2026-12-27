@@ -109,8 +109,11 @@ test("a refund finds no card, and one of us pays it another way", { tag: ["@s16"
   await page.goto(`/orders/${number}`);
   await page.getByRole("button", { name: "Cancel" }).click();
   await page.getByRole("button", { name: "Cancel and refund $19.33" }).click();
-  await expect(page.getByText("is still yours", { exact: false })).toBeVisible();
+  // The bank says no before the page is open, or a moment later.
+  await expect(title(page)).toHaveText(/^\$19\.33 is on its way back$|^This order was cancelled$/);
   expect((await given.mail(DANA, "refund")).subject).toBe("Your $19.33 did not reach the card");
+  await page.reload();
+  await expect(page.getByText("is still yours", { exact: false })).toBeVisible();
 
   await workAsUs(page, given, stand.url, "", "jamie");
   await expect(page.getByText(`$19.33 for ${number} came back to us`)).toBeVisible();
