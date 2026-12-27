@@ -63,11 +63,14 @@ test("somebody who was here before sees their own coffee first", { tag: "@s3" },
   see,
 }) => {
   await given.signedIn(page.context(), stand.url, { email: DANA, name: "Dana Kim" });
-  const { number } = await given.order({ lines: [{ coffee: "blue-door/ethiopia-guji-hambela" }] });
-  await given.until(number, "handed_over");
+  for (const coffee of ["blue-door/ethiopia-guji-hambela", "cedar-and-sons/colombia-pink-bourbon"]) {
+    const { orders } = await given.order({ lines: [{ coffee }] });
+    await given.until(orders[0]?.number ?? "", "handed_over");
+  }
   await page.goto("/");
   await expect(title(page)).toHaveText("Welcome back, Dana.");
   await expect(page.getByRole("heading", { name: "Buy again" })).toBeVisible();
+  await expect(page.getByRole("link", { name: /^Buy again, / })).toHaveCount(2);
   await expect(page.getByRole("heading", { name: "Your next roasts" })).toBeVisible();
   await see("1.2");
 });

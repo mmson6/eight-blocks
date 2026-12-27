@@ -276,13 +276,17 @@ async function fits(page: Page): Promise<void> {
   expect.soft(narrow, `${page.url()} fits a screen of ${NARROWEST} px`).toEqual([]);
 }
 
-/** What makes the page wider than the screen: the innermost parts that reach over its edge. */
+/** What makes the page wider than the screen: the innermost parts that reach over its edge, and are in no row that moves. */
 const sticksOut = (page: Page): Promise<string[]> =>
   page.evaluate(() => {
     const { scrollWidth, clientWidth } = document.documentElement;
     if (scrollWidth <= clientWidth) return [];
+    const moves = (e: Element | null): boolean =>
+      e !== null &&
+      e !== document.body &&
+      (getComputedStyle(e).overflowX !== "visible" || moves(e.parentElement));
     const over = [...document.body.querySelectorAll("*")].filter(
-      (e) => e.getBoundingClientRect().right > clientWidth + 1 && e.getBoundingClientRect().width > 0,
+      (e) => e.getBoundingClientRect().right > clientWidth + 1 && !moves(e.parentElement),
     );
     const inner = over.filter((e) => !over.some((o) => o !== e && e.contains(o)));
     return [

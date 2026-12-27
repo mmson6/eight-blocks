@@ -326,7 +326,7 @@ function Tip({ order: o, report: r }: { readonly order: Order; readonly report: 
         small={`${item?.name ?? ""}, ${w.grind(item?.grind ?? "whole_bean")}`}
         title={`${w.OFF_WORDS[off] ?? "Not right"}? Try this once`}
       />
-      <ol className="tips">
+      <ol className="hints">
         {tips.map((key, i) => {
           const tip = w.tip(key, {
             best: best ? w.monthDay(best) : null,
@@ -334,7 +334,7 @@ function Tip({ order: o, report: r }: { readonly order: Order; readonly report: 
           });
           return (
             <li key={key}>
-              <span className="tips__n" aria-hidden="true">
+              <span className="hints__n" aria-hidden="true">
                 {i + 1}
               </span>
               <Stack gap={2}>

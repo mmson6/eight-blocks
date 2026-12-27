@@ -551,20 +551,20 @@
   height: 96px;
   object-fit: cover;
 }
-.again {
+.said-again {
   display: inline-flex;
   align-items: center;
   gap: 12px;
   white-space: nowrap;
   font-variant-numeric: tabular-nums;
 }
-.again__bar {
+.said-again__bar {
   width: 70px;
   height: 10px;
   border-radius: 5px;
   background: var(--color-surface-alt);
 }
-.again__bar > span {
+.said-again__bar > span {
   display: block;
   height: 10px;
   border-radius: 5px;
@@ -580,7 +580,7 @@
     gap: 32px;
     padding: 20px 0;
   }
-  .again__bar {
+  .said-again__bar {
     width: 120px;
   }
 }

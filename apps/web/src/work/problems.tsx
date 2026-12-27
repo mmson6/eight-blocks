@@ -405,8 +405,8 @@ export function PatternPage({ work, quality: q }: { readonly work: Work; readonl
 }
 
 const Again = ({ again, of }: { readonly again: number; readonly of: number }) => (
-  <span className="again">
-    <span className="again__bar" aria-hidden="true">
+  <span className="said-again">
+    <span className="said-again__bar" aria-hidden="true">
       <span style={{ width: `${Math.round((again / of) * 100)}%` }} />
     </span>
     {again} of {of}
