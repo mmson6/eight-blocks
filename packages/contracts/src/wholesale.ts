@@ -296,9 +296,7 @@ export const getOrderSheet = endpoint({
   answer: z.object({
     today: Day,
     timeZone: z.string(),
-    coffees: z.array(
-      OnList.extend({ shop: Shop, usual: z.boolean(), way: GetsThere, firstTime: z.boolean() }),
-    ),
+    coffees: z.array(OnList.extend({ shop: Shop, usual: z.boolean(), way: GetsThere })),
     last: z.array(z.object({ rowId: z.string(), bags: z.number() })),
     running: z.array(ForCompany),
     unpaid: z.string().nullable(),

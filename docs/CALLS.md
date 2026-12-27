@@ -379,7 +379,7 @@ Made by `pnpm openapi` from `packages/contracts`. Do not edit it by hand. What g
 | `GET /v1/roaster/:shop/numbers/year` | `getYear` | Owners, managers, accountant | What is in the folder for the accountant. |  |
 | `GET /v1/roaster/:shop/numbers/year/:year/folder` | `getYearFolder` | Owners, managers, accountant | The tables of the folder for the accountant. |  |
 | `GET /v1/roaster/:shop/numbers/everything` | `getEverything` | Owners, managers, accountant | All a shop has typed, sent, or sold here, as tables. It is theirs, also when they leave. |  |
-| `PUT /v1/roaster/:shop/numbers/year/:year` | `saveYear` | Managers, owners | What only the owner knows: miles, a room at home, last year’s tax. |  |
+| `PUT /v1/roaster/:shop/numbers/year/:year` | `saveYear` | Managers, owners | What only the owner knows: miles, and a room at home. |  |
 | `PUT /v1/roaster/:shop/numbers/year/:year/shelf` | `countBags` | Staff, managers, owners | Bags on the shelf on the last day of a year. |  |
 | `GET /v1/roaster/:shop/numbers/start` | `getStart` | Owners, managers, accountant | How far the set-up has come. |  |
 | `GET /v1/roaster/:shop/numbers/start/answer` | `getFirstAnswer` | Owners, managers, accountant | What was kept last week, and how exact it is. |  |

@@ -97,14 +97,10 @@ export type SeenOnListing =
  */
 export const makeSeeListing =
   ({ unit, clock, secrets }: AskDeps) =>
-  (
-    listing: string,
-    kind: SeenOnListing,
-    from: { readonly browser: string; readonly host: string | null },
-  ): Promise<void> => {
+  (listing: string, kind: SeenOnListing, browser: string): Promise<void> => {
     const at = clock.now();
-    const visitor = secrets.sign(`${at.toISOString().slice(0, 10)}:${from.browser}`).slice(-32);
-    return unit.run(VISITOR, (tx) => tx.asks.seeListing(listing, kind, visitor, from.host, at));
+    const visitor = secrets.sign(`${at.toISOString().slice(0, 10)}:${browser}`).slice(-32);
+    return unit.run(VISITOR, (tx) => tx.asks.seeListing(listing, kind, visitor, at));
   };
 
 // ---- "Stop these emails" ------------------------------------------------------------------------
@@ -214,13 +210,7 @@ export interface Asks {
   follow(userId: string, shop: string, on: boolean, at: Date): Promise<void>;
   addConcern(concern: Concern, at: Date): Promise<void>;
   addListingReport(listing: string, report: ListingReport, at: Date): Promise<void>;
-  seeListing(
-    listing: string,
-    kind: SeenOnListing,
-    visitor: string,
-    host: string | null,
-    at: Date,
-  ): Promise<void>;
+  seeListing(listing: string, kind: SeenOnListing, visitor: string, at: Date): Promise<void>;
   shopName(roasteryId: string): Promise<string | null>;
   isStopped(link: StopLink): Promise<boolean>;
   stop(link: StopLink, at: Date): Promise<void>;

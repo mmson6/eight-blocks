@@ -65,6 +65,9 @@ export interface SignInEvents {
 }
 
 const MINUTE = 60;
+/** A code from an email: so long, and so many tries (docs/JOBS_AND_MESSAGES.md, part 6). */
+const CODE_MINUTES = 10;
+const CODE_TRIES = 5;
 const DAY = 86_400;
 /** Whoever has done one of these held the key in their hand, and showed the device a finger, a face or its code. */
 const PROVEN = ["/passkey/verify-authentication", "/passkey/verify-registration"];
@@ -209,8 +212,8 @@ export function makeSignIn(settings: SignInSettings, events: SignInEvents) {
     plugins: [
       emailOTP({
         otpLength: 6,
-        expiresIn: 10 * MINUTE,
-        allowedAttempts: 5,
+        expiresIn: CODE_MINUTES * MINUTE,
+        allowedAttempts: CODE_TRIES,
         storeOTP: "hashed",
         sendVerificationOTP: ({ email, otp, type }) =>
           events.sendCode(email, otp, type === "change-email" ? "new_email" : "sign_in"),

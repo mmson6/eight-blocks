@@ -207,9 +207,10 @@ export const makeAddOwnCustomers =
     m: Member,
     text: string,
   ): Promise<{ readonly added: number; readonly known: number; readonly unreadable: number }> => {
-    const lines = text.split(/[\r\n;]+/).filter((l) => l.trim() !== "");
+    const lines = text.split(/[\r\n]+/).filter((l) => l.trim() !== "");
     const emails = new Set((text.match(EMAIL) ?? []).map((e) => e.toLowerCase()));
-    const unreadable = lines.filter((l) => !new RegExp(EMAIL.source, "i").test(l)).length;
+    // The first line of a file is often the names of its columns.
+    const unreadable = lines.filter((l, i) => !new RegExp(EMAIL.source, "i").test(l) && i > 0).length;
     return unit.run(asPerson(m), async (tx) => {
       const added = await tx.places.addOwnCustomers(m.shopId, [...emails]);
       return { added, known: emails.size - added, unreadable };

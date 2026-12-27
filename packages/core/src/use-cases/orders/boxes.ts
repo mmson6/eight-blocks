@@ -18,7 +18,7 @@ import { askCustomer } from "./clock";
 import { aboutLabel, giveLabelBack } from "./label-back";
 import { may } from "./may";
 import { becomeParcel, eveningOf, planFromOffers, waitAtTheShop } from "./moving";
-import { type Member, orderAt } from "./shop";
+import { type Member, mayLeaveTheShop, orderAt } from "./shop";
 
 // Boxes: a label is bought, the mail scans it, brings it, or brings it back.
 
@@ -80,6 +80,7 @@ export const makePrintLabels =
         if (order.changeUntil && order.changeUntil > now)
           throw new Refused("too_late", { why: "still_open" });
         if (order.isTest) throw new Refused("invalid_request", { why: "test_order" });
+        await mayLeaveTheShop(tx, order);
         const open = await tx.boxes.openOf(order.id);
         if (open) {
           ids.push(open.id);

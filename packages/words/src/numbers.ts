@@ -29,6 +29,9 @@ export const PLACE_NAMES = {
   wholesale: "Wholesale",
 } as const;
 export const placeName = (place: string): string => PLACE_NAMES[place as keyof typeof PLACE_NAMES] ?? place;
+/** Within a sentence: "your counter" */
+export const placeInText = (place: string): string =>
+  place === "wholesale" ? "wholesale" : place === "website" ? "your website" : "your counter";
 /** "your website’s sales", "the counter’s sales" */
 export const placeSales = (place: string): string =>
   place === "website"

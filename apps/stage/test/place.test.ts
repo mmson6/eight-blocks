@@ -468,7 +468,8 @@ describe.skipIf(!adminUrl)("days, place and page of a shop", () => {
       "\n",
     );
     const added = await ana.call(addOwnCustomers, { params, body: { text } });
-    expect(added).toEqual({ added: 2, known: 0, unreadable: 2 });
+    // The first line only names the columns.
+    expect(added).toEqual({ added: 2, known: 0, unreadable: 1 });
     expect(await ana.call(addOwnCustomers, { params, body: { text } })).toMatchObject({ added: 0, known: 2 });
     const { number } = await buy("Dana Kim");
     expect((await ana.call(getShopOrder, { params: { shop, number } })).money).toMatchObject({

@@ -12,6 +12,7 @@ import {
   type PlainDate,
   type ProblemKind,
   payoutDay,
+  REPORTS_COUNT_DAYS,
   type ReportStatus,
   type Secrets,
   STOP_LATE_DAYS,
@@ -21,6 +22,7 @@ import { type RawBuilder, sql } from "kysely";
 import { type Scoped, withLook } from "../actor";
 import { ourAnswerHours } from "../cities";
 import type { Database } from "../database";
+import { NOT_OVER } from "../open-matters";
 import { asSystem } from "../roles";
 import { isAbout } from "../stopped";
 import { US } from "../stores/mistakes";
@@ -85,8 +87,6 @@ const unpaidInvoices = (today: PlainDate) => sql`(
   select b.id, b.number, b.company_id, b.due_on from wholesale_bill b
   where b.roastery_id is null and b.status = 'due' and b.due_on <= ${addDays(today, -STOP_LATE_DAYS)}::date
 )`;
-/** Reports that are not over. */
-const NOT_OVER = sql`('open', 'second_look', 'calling', 'waits_for_shop', 'waits_for_photo', 'waits_for_customer')`;
 
 /** A paid order with its promise, and when the promise was kept: ready on the shelf, or with the mail. */
 export const PROMISES = sql`(
@@ -1005,8 +1005,8 @@ export function makeOursDayPages({ database, clock, secrets }: OursPageDeps) {
       trx,
       sql<{ orders: number; first: Date | null; reports: number; refunded: number; stopped: boolean }>`
         select count(distinct p.id)::int as orders, min(p.paid_at) as first,
-          count(x.id) filter (where x.created_at > ${new Date(now().getTime() - 90 * DAY)})::int as reports,
-          count(x.id) filter (where x.created_at > ${new Date(now().getTime() - 90 * DAY)}
+          count(x.id) filter (where x.created_at > ${new Date(now().getTime() - REPORTS_COUNT_DAYS * DAY)})::int as reports,
+          count(x.id) filter (where x.created_at > ${new Date(now().getTime() - REPORTS_COUNT_DAYS * DAY)}
             and exists (select 1 from refund f where f.problem_report_id = x.id))::int as refunded,
           exists (select 1 from account_stop s where ${isAbout(person, secrets)}) as stopped
         from ${PAYMENTS} p join orders o on o.checkout_id = p.id left join problem_report x on x.order_id = o.id

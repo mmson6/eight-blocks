@@ -16,6 +16,7 @@ import {
 import { sql } from "kysely";
 import type { Scoped } from "../actor";
 import { loadShops } from "../menu";
+import { SOMETHING_IS_OPEN } from "../open-matters";
 import { asSystem } from "../roles";
 import { bookStore } from "./books";
 import { giftFrom } from "./gifts";
@@ -363,20 +364,36 @@ export function orderStore(trx: Scoped, now: () => Date): Orders {
         return rows.map((r) => r.id);
       }),
 
+    lastWord: (orderId) =>
+      asSystem(trx, async () => {
+        const { rows } = await sql<{ is_open: boolean; at: Date | null }>`
+          select ${SOMETHING_IS_OPEN} as is_open, greatest(
+            (select max(c.chosen_at) from order_choice c where c.order_id = o.id),
+            (select max(p.decided_at) from problem_report p where p.order_id = o.id),
+            (select max(q.answered_at) from shop_question q join problem_report p on p.id = q.problem_report_id
+             where p.order_id = o.id),
+            (select max(greatest(b.chosen_at, s.reopened_at)) from batch_stop_order b
+             join batch_stop s on s.id = b.batch_stop_id where b.order_id = o.id)) as at
+          from orders o where o.id = ${orderId}`.execute(trx);
+        return rows[0]?.is_open ? "open" : (rows[0]?.at ?? null);
+      }),
+
     onTheShelf: () =>
       asSystem(trx, async () => {
         const rows = await trx
           .selectFrom("orders as o")
           .innerJoin("roastery as r", "r.id", "o.roastery_id")
-          .select(["o.id", "o.ready_at", "o.hold_until", "r.timezone"])
+          .select(["o.id", "o.roastery_id", "o.ready_at", "o.hold_until", "r.timezone"])
           .where("o.status", "=", "ready")
           .where("o.is_test", "=", false)
+          .where(sql<boolean>`not ${SOMETHING_IS_OPEN}`)
           .execute();
         return rows.flatMap((r) =>
           r.ready_at && r.hold_until
             ? [
                 {
                   id: r.id,
+                  shopId: r.roastery_id,
                   readyOn: localTime(r.ready_at, r.timezone).day,
                   holdUntil: r.hold_until,
                   timeZone: r.timezone,

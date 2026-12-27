@@ -1,4 +1,4 @@
-import { makeTx, type OrderForMail, ordersForMail, shopPeople } from "@hereabouts/adapters";
+import { makeTx, type OrderForMail, ordersForMail, shopPeople, whoHears } from "@hereabouts/adapters";
 import {
   addDays,
   atLocal,
@@ -6,6 +6,7 @@ import {
   localTime,
   plainDate,
   planOn,
+  REMIND_ON_DAY,
   rateIn,
   SYSTEM,
   versionOn,
@@ -45,7 +46,7 @@ const ordersOfTheDay: WriteMail = async (context, about) => {
   for (const { id } of ids) orders.push(...(await ordersForMail(trx, now, { orderId: id })));
   if (orders.length === 0) return [];
   const today = localTime(now, shop.timezone).day;
-  const people = await shopPeople(trx, shop.id, "new_orders_daily", LEADS);
+  const people = await whoHears(trx, shop.id, "new_orders_daily");
   return people.map((p) => ({
     to: p.email,
     key: `orders_of_the_day:${shop.id}:${today}`,
@@ -60,6 +61,40 @@ const ordersOfTheDay: WriteMail = async (context, about) => {
       receivesCents: orders.reduce((n, o) => n + o.money.shopGets, 0),
       today,
       todayUrl: pageOf(context, shop.slug),
+      settingsUrl: pageOf(context, shop.slug, "/team"),
+    }),
+  }));
+};
+
+/** Bags that are ready since this day, and nobody has come for them (`remindPickups`). */
+const pickupsWait: WriteMail = async (context, about) => {
+  const { trx, now } = context;
+  const shop = await shopOf(context, about.roasteryId);
+  if (!shop || !about.since) return [];
+  const readyOn = plainDate(about.since);
+  const { rows } = await sql<{ id: string }>`
+    select id from orders where roastery_id = ${shop.id} and status = 'ready' and fulfillment = 'pickup' and not is_test
+      and (ready_at at time zone ${shop.timezone})::date = ${readyOn} order by ready_at, number`.execute(trx);
+  const orders: OrderForMail[] = [];
+  for (const { id } of rows) orders.push(...(await ordersForMail(trx, now, { orderId: id })));
+  const waiting = orders.flatMap((o) => (o.holdUntil ? [{ ...o, until: o.holdUntil }] : []));
+  if (waiting.length === 0) return [];
+  const people = await whoHears(trx, shop.id, "pickup_waiting");
+  return people.map((p) => ({
+    to: p.email,
+    key: `pickups_wait:${shop.id}:${readyOn}`,
+    timeZone: shop.timezone,
+    mail: mails.pickupsWait({
+      orders: waiting.map((o) => ({
+        name: o.name,
+        bags: o.bags.reduce((n, b) => n + b.quantity, 0),
+        until: o.until,
+        url: pageOf(context, shop.slug, `/orders/${o.number}`),
+      })),
+      readyOn,
+      remindOn: addDays(readyOn, REMIND_ON_DAY),
+      today: localTime(now, shop.timezone).day,
+      listUrl: pageOf(context, shop.slug, "/orders?show=waiting"),
       settingsUrl: pageOf(context, shop.slug, "/team"),
     }),
   }));
@@ -85,7 +120,7 @@ const stepsLeft: WriteMail = async (context, about) => {
     .where("l.roastery_id", "=", shop.id)
     .where("n.notified_at", "is", null)
     .executeTakeFirst();
-  const people = await shopPeople(trx, shop.id, null, LEADS);
+  const people = await shopPeople(trx, shop.id, LEADS);
   return people.map((p) => ({
     to: p.email,
     key: `steps_left:${shop.id}:${about.letter}`,
@@ -126,7 +161,7 @@ const feeChanges: WriteMail = async (context, about) => {
   const row = pricing.assignments
     .filter((a) => a.startsAt <= firstEvening && (!a.endsAt || a.endsAt > firstEvening))
     .sort((a, b) => b.startsAt.getTime() - a.startsAt.getTime())[0];
-  const people = await shopPeople(trx, shop.id, null, ["owner"]);
+  const people = await shopPeople(trx, shop.id, ["owner"]);
   return people.map((p) => ({
     to: p.email,
     key: `fee_changes:${shop.id}:${on}:${plan.code}`,
@@ -170,7 +205,7 @@ const toOwners = async (
   const shop = await shopOf(context, shopId);
   if (!shop) return [];
   const mail = write({ slug: shop.slug, sells: shop.status === "active" || shop.status === "paused" });
-  const people = await shopPeople(context.trx, shop.id, null, ["owner"]);
+  const people = await shopPeople(context.trx, shop.id, ["owner"]);
   return people.map((p) => ({ to: p.email, key: `${key}:${shop.id}`, timeZone: shop.timezone, mail }));
 };
 
@@ -205,7 +240,7 @@ const agreementStays: WriteMail = (context, about) =>
 const taxFormReady: WriteMail = async (context, about) => {
   const shop = await shopOf(context, about.roasteryId);
   if (!shop) return [];
-  const people = await shopPeople(context.trx, shop.id, null, ["owner", "accountant"]);
+  const people = await shopPeople(context.trx, shop.id, ["owner", "accountant"]);
   return people.map((p) => ({
     to: p.email,
     key: `tax_form_ready:${shop.id}:${about.year}`,
@@ -226,7 +261,7 @@ const cardDispute: WriteMail = async (context, about) => {
     .where("id", "=", about.disputeId ?? "")
     .executeTakeFirst();
   if (!order || !dispute) return [];
-  const people = await shopPeople(trx, order.shopId, null, LEADS);
+  const people = await shopPeople(trx, order.shopId, LEADS);
   return people.map((p) => ({
     to: p.email,
     key: `card_dispute:${dispute.id}:${order.id}`,
@@ -287,6 +322,7 @@ const howManyLooked: WriteMail = async (context, about) => {
 
 export const newsMails = {
   orders_of_the_day: ordersOfTheDay,
+  pickups_wait: pickupsWait,
   steps_left: stepsLeft,
   fee_changes: feeChanges,
   fees_stay: feesStay,

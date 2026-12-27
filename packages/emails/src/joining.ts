@@ -403,6 +403,8 @@ export const moneyWaits = (d: {
   readonly by: string;
   readonly arrives: string;
   readonly pausesOn: string | null;
+  /** So many days after the first order. */
+  readonly bankDays: number;
   readonly url: string;
 }): Mail => ({
   subject: `${w.usd(d.cents)} is waiting for you`,
@@ -415,7 +417,7 @@ export const moneyWaits = (d: {
     ...(d.pausesOn
       ? [
           {
-            small: `If no bank is there by ${d.pausesOn}, two weeks after your first order, new orders pause. The money stays yours, and paid orders go on.`,
+            small: `If no bank is there by ${d.pausesOn}, ${w.span(d.bankDays)} after your first order, new orders pause. The money stays yours, and paid orders go on.`,
           },
         ]
       : []),

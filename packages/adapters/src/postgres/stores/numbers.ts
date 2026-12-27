@@ -747,7 +747,6 @@ export function numberStore(trx: Scoped, who: Who, now: () => Date): Numbers {
       const change = {
         ...(set.miles === undefined ? {} : { miles: set.miles }),
         ...(set.homeOffice === undefined ? {} : { home_office_sqft: set.homeOffice }),
-        ...(set.taxPaid === undefined ? {} : { tax_paid_cents: set.taxPaid }),
       };
       if (Object.keys(change).length === 0) return;
       await trx

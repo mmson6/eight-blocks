@@ -273,6 +273,8 @@ export const Order = z.object({
       /** "settled": they had their money, or a new bag, before it was stopped. */
       choice: z.enum(["new_bag", "refund", "settled"]).nullable(),
       chooseBy: Day.nullable(),
+      /** Nothing was wrong with it after all. What they were promised stays. */
+      fineAgain: z.boolean(),
     }),
   ),
   talkId: z.string().nullable(),
@@ -627,6 +629,8 @@ export const Stop = z.object({
   people: z.number(),
   /** Until then it stands at the top of the shop's page. */
   postedUntil: Day,
+  /** It was a false alarm. What people were promised stays. */
+  fineAgain: z.boolean(),
 });
 export type Stop = z.infer<typeof Stop>;
 

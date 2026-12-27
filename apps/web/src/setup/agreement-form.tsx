@@ -51,7 +51,7 @@ function terms(a: Agreement): readonly (readonly [name: string, text: string])[]
     ["Payouts", "Every Friday, for orders picked up or shipped the week before"],
     [
       "Mistakes",
-      `If an order is wrong because of you, the refund comes from your payout. You have ${a.reportDays} days to disagree`,
+      `If an order is wrong because of you, the refund comes from your payout. You have ${w.count(a.disagreeDays, "day")} to disagree`,
     ],
     [
       "A bad roast",
@@ -72,7 +72,7 @@ function terms(a: Agreement): readonly (readonly [name: string, text: string])[]
     ],
     [
       "Leaving",
-      "30 days’ notice from either side, no fee. The last payout comes two weeks later than usual, because a customer can still report a problem. We can stop at once only if somebody could be hurt, or a name or a license was not true",
+      `30 days’ notice from either side, no fee. The last payout comes ${w.span(Math.ceil(a.reportDays / 7) * 7)} later than usual, because a customer can still report a problem. We can stop at once only if somebody could be hurt, or a name or a license was not true`,
     ],
   ];
 }

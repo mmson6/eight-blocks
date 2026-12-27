@@ -271,3 +271,15 @@ What is on its way still arrives, and that is drawn. The other cases:
 | They got a new bag for it before | “You got a new bag for it already, so there is nothing to choose” |
 
 Both buttons are gone. The shop that types ready bags of a roast it has stopped (8.3): “You stopped this roast. Nobody can buy a bag of it, unless you say that the coffee is fine again.”
+
+**It was a false alarm.** 3.34: “Your Ethiopia Guji Hambela is fine after all”, “We looked into the bags roasted on Tue, Apr 20, and nothing is wrong with them. Sorry for the scare!” The line about the money stays, and so do both buttons as long as nothing is chosen. 3.36: “It was a false alarm”. 14.4: “This coffee is on sale again. Whoever was told gets the new bag or the money all the same.”
+
+**At the top of the page of a roastery, and of the coffee, for 30 days** (1.11, 1.15, 1.4): “Do not drink Ethiopia Guji Hambela roasted Tue, Apr 20. Only bags with this roast date. What to do if you have one”.
+
+## 23. Facts that are only guessed or not all there
+
+| Page | When | Text |
+| --- | --- | --- |
+| Roast plan (7.2) | Nobody has weighed or typed how much a coffee loses in the roaster | “Coffee gets lighter in the roaster. For House Espresso we took what is usual for its roast. Weigh your batches, and soon we use your own number.” |
+| One coffee (15.4) | The shop types one number a week for a place | “Not all of it is here. For your counter you type one number a week, and it does not say which coffees were in it.” The title says “at least” |
+| Customers they had before (8.9) | Lines without an email address | “Two lines had no email address, so nobody was added for them.” |

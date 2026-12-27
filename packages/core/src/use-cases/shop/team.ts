@@ -27,16 +27,42 @@ export type AlertTopic =
   | "green_price"
   | "season_dates";
 
+const LEADS: readonly TeamRole[] = ["owner", "manager"];
+/** Whoever hands bags over. */
+const COUNTER: readonly TeamRole[] = [...LEADS, "staff"];
+/**
+ * Who can hear of what (docs/JOBS_AND_MESSAGES.md, part 3). The pages show these switches to these people, and the emails go to the same
+ * ones, so there is no switch without effect. Emails about new orders say what the shop gets for them, so staff are not asked.
+ */
+const HEARD_BY: Readonly<Record<AlertTopic, readonly TeamRole[]>> = {
+  new_order_each: LEADS,
+  new_orders_daily: LEADS,
+  browser_sound: COUNTER,
+  pickup_waiting: COUNTER,
+  problem: LEADS,
+  monday_review: LEADS,
+  order_green: LEADS,
+  bank_low: LEADS,
+  batch_loss: LEADS,
+  tax_date: [...LEADS, "accountant"],
+  regular_quiet: LEADS,
+  green_price: LEADS,
+  season_dates: LEADS,
+};
+export const mayHear = (topic: AlertTopic, role: TeamRole): boolean => HEARD_BY[topic].includes(role);
+
 /** Lines of the Monday review, and one email a day, are only for whoever wants them. */
 const OFF_AT_FIRST: readonly AlertTopic[] = ["new_orders_daily", "regular_quiet", "green_price"];
 
-/** Emails about orders say what the shop gets for them, so staff and the accountant are not asked. */
-export const mayHear = (topic: AlertTopic, role: TeamRole): boolean =>
-  topic === "new_order_each" || topic === "new_orders_daily" ? role === "owner" || role === "manager" : true;
-
-/** Without an answer of their own. One owner's phone that rings for each order is enough, so a manager asks for it. */
-export const hearsAtFirst = (topic: AlertTopic, role: TeamRole): boolean =>
-  mayHear(topic, role) && !OFF_AT_FIRST.includes(topic) && !(topic === "new_order_each" && role !== "owner");
+/**
+ * Without an answer of their own. One owner's phone that rings for each order is enough, so a manager asks for it. Staff and the accountant
+ * get no email from us that they have not asked for.
+ */
+export function hearsAtFirst(topic: AlertTopic, role: TeamRole): boolean {
+  if (!mayHear(topic, role) || OFF_AT_FIRST.includes(topic)) return false;
+  if (topic === "new_order_each") return role === "owner";
+  return LEADS.includes(role) || topic === "browser_sound";
+}
 
 export interface TeamMember {
   readonly userId: string;

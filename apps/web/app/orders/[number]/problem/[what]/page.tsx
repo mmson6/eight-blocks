@@ -163,13 +163,13 @@ export default async function Page({ params, searchParams }: Props) {
   }
 }
 
-/** The fourteen days are over, or it does not fit how the order stands. A person can still help. */
+/** The days for it are over, or it does not fit how the order stands. A person can still help. */
 function TooLate({ order: o, look }: { readonly order: Order; readonly look: ProblemPage }) {
   return (
     <Stack gap={[24, 36]}>
       <Top small={nameOf(o)} title={look.until && look.until < o.today ? "It is a while ago" : "Not now"}>
         {look.until && look.until < o.today
-          ? `By itself this works for 14 days, until ${w.day(look.until, o.today)}. Write to us, and a person looks at it.`
+          ? `By itself this works for ${w.count(o.promises.reportDays, "day")}, until ${w.day(look.until, o.today)}. Write to us, and a person looks at it.`
           : "Nothing of this order has left the shop yet. Write to us if something else is wrong."}
       </Top>
       <div className="row row--wrap" style={{ gap: 12 }}>

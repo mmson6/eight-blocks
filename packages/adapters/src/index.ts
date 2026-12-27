@@ -21,7 +21,7 @@ export * from "./postgres/people";
 export { isDatabaseAway, LONGEST_MS } from "./postgres/pool";
 export { makePages, type Pages } from "./postgres/read";
 export type { ClaimOnPage } from "./postgres/read/joining";
-export { type OrderForMail, ordersForMail, shopPeople } from "./postgres/read/mail";
+export { type OrderForMail, ordersForMail, shopPeople, whoHears } from "./postgres/read/mail";
 export type { PayoutOnPage } from "./postgres/read/money";
 export type { OrderOnPage } from "./postgres/read/orders";
 export { loadTypedIn, type TypedIn } from "./postgres/read/prepared";

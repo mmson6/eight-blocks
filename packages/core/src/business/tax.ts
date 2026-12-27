@@ -1,4 +1,3 @@
-import { certificateUntil } from "../shared/certificate";
 import { applyRate, type Cents, cents } from "../shared/money";
 import { addDays, nextWorkday, type PlainDate, plainDate } from "../shared/plain-date";
 
@@ -68,31 +67,18 @@ export interface WholesaleBuyer {
   readonly name: string;
   /** A café sells the coffee on. An office drinks it, so its coffee is taxed. */
   readonly sellsItOn: boolean;
-  /** The day on the resale certificate, Form CRT-61. */
-  readonly certificateFrom: PlainDate | null;
   /** What went to them in the period. Asked only of those who drink it. */
   readonly bought: Cents | null;
 }
 
 /**
- * How much of the wholesale coffee comes off the form, and what the page still asks. A missing
- * certificate changes no number, because the state accepts other proof too, but the page names it.
+ * How much of the wholesale coffee comes off the form. A missing certificate changes no number, because the state accepts other proof too,
+ * but the page says it beside the name of the café.
  */
-export function wholesaleForTax(wholesale: Cents, buyers: readonly WholesaleBuyer[], on: PlainDate) {
+export function wholesaleForTax(wholesale: Cents, buyers: readonly WholesaleBuyer[]) {
   const taxed = cents(buyers.reduce((sum, buyer) => sum + (buyer.sellsItOn ? 0 : (buyer.bought ?? 0)), 0));
   if (taxed > wholesale) throw new RangeError("Offices cannot have bought more than all wholesale together");
-  const names = (list: readonly WholesaleBuyer[]) => list.map((buyer) => buyer.name);
-  return {
-    resale: cents(wholesale - taxed),
-    taxed,
-    certificateMissing: names(
-      buyers.filter(
-        ({ sellsItOn, certificateFrom }) =>
-          sellsItOn && (certificateFrom === null || certificateUntil(certificateFrom) <= on),
-      ),
-    ),
-    amountMissing: names(buyers.filter((buyer) => !buyer.sellsItOn && buyer.bought === null)),
-  };
+  return { resale: cents(wholesale - taxed), taxed };
 }
 
 /** The form wants whole dollars: under 50 cents falls away, from 50 cents on it is one more. */

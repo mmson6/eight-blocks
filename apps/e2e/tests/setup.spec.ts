@@ -147,9 +147,10 @@ test("the counter card, the own customers and the roaster", { tag: "@s51" }, asy
   expect(await prints()).toBe(3);
   await press(page, "Add a list");
   const sheet = page.getByRole("dialog");
-  await sheet.getByLabel("Emails").fill("dana@example.com, not an email\nlee@example.com");
+  await sheet.getByLabel("Emails").fill("dana@example.com, not an email\nlee@example.com\nHana, no address");
   await sheet.getByRole("button", { name: "Add 2 customers" }).click();
   await expect(sheet.getByText(/^2 customers added/)).toBeVisible();
+  await expect(sheet.getByText("One line had no email address, so nobody was added for it.")).toBeVisible();
   await sheet.getByRole("button", { name: "Done" }).click();
   await expect(page.getByText("On your list")).toBeVisible();
 

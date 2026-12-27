@@ -122,7 +122,20 @@ Made-up orders found nothing wrong. 20,000 random orders, given back bag by bag:
 
 It led to more than forty mistakes that all other tests had missed. Four of the worst: somebody pressed “Pay” in two windows while the last bag was sold to another customer, and the card was charged $83.66 for an order of $60.90. One customer cancelled, the owner saved the opening hours, and next Tuesday's roast was gone without a word. A shop cancelled a label because the weight was wrong, printed another one, and paid $5.50 for a box whose postage the customer had paid already. Whoever had ever paid with points could not delete their account.
 
-A run is repeated with its number, though not to the letter, because the database decides who comes first: `BUSY_SEED=31 BUSY_ROUNDS=60 BUSY_PEOPLE=20 BUSY_TELL=1 pnpm vitest run test/busy.test.ts` in `apps/stage`. Every change plays the same month, and each week three others are played (`weekly.yml`).
+**What stands in two places is compared by a program.** We read the documents against the code once, sentence by sentence, and that found another kind of mistake: a promise that nobody kept. Three pages said that everybody can see a warning about unsafe coffee, and no page showed one. A switch stood on the page of a team for an email that did not exist. Whoever changed the days a city gives to report a problem changed the words, and not the rule. No test fails for something that nobody wrote. So these are compared on every change:
+
+| What must fit together | Who looks |
+| --- | --- |
+| A link, and a page at its other end | `scripts/check-addresses.mjs` |
+| What a file hands out, and somebody in the product who uses it | `scripts/check-unused.mjs` |
+| A number in a sentence, and the number in the rule: 45 rules, 138 sentences | `scripts/check-sentences.mjs` |
+| The name of a style, and one meaning for it on every page | `scripts/check-styles.mjs` |
+| A page that is made on the server, and only components from what runs in a browser | `scripts/check-client-functions.mjs` |
+| A column of the database, and a program that reads it | `packages/adapters/test/columns.test.ts` |
+| A switch for a message, the message behind it, and who may hear it | `packages/backend/src/words-and-rules.test.ts` |
+| Every message, timed job and alarm, and its line in `JOBS_AND_MESSAGES.md` | The same file |
+
+A run of the crowd is repeated with its number, though not to the letter, because the database decides who comes first: `BUSY_SEED=31 BUSY_ROUNDS=60 BUSY_PEOPLE=20 BUSY_TELL=1 pnpm vitest run test/busy.test.ts` in `apps/stage`. Every change plays the same month, and each week three others are played (`weekly.yml`).
 
 ## 4. In a real browser: Playwright
 

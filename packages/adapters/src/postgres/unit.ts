@@ -63,6 +63,12 @@ export interface UnitDeps {
 const COLLIDED: readonly unknown[] = ["40P01", "40001", "23505", "23P01", "23503"];
 const collided = (error: unknown): boolean =>
   error instanceof Error && "code" in error && COLLIDED.includes(error.code);
+/**
+ * The database says that a row is not theirs, although we had asked a moment before: somebody was taken off the team in between. The second
+ * time we find that out ourselves, and say so. If it happens again, a policy is wrong, and that is a mistake of ours.
+ */
+const isNotTheirs = (error: unknown): boolean =>
+  error instanceof Error && "code" in error && error.code === "42501";
 /** Whoever this is for has no account any more (migration 0054). */
 const isGone = (error: unknown): boolean =>
   error instanceof Error &&
@@ -83,7 +89,8 @@ export function makePostgresUnit({ database, clock, secrets }: UnitDeps): UnitOf
           return await withActor(database, who, (trx) => work(makeTx(trx, who, clock, secrets)));
         } catch (error) {
           if (isGone(error) && tried > 1) throw new Refused("sign_in", {}, { cause: error });
-          if (!collided(error) || tried === MOST_TRIES) throw error;
+          const again = collided(error) ? tried < MOST_TRIES : isNotTheirs(error) && tried === 1;
+          if (!again) throw error;
           await aWhile(tried);
         }
       }

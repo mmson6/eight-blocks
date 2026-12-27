@@ -16,6 +16,7 @@ import {
   oldestExcuse,
   type PlainDate,
   type ProblemKind,
+  REPORTS_COUNT_DAYS,
   type ReportStatus,
   reportAndOrder,
   type Secrets,
@@ -258,7 +259,7 @@ export function makeOursProblemPages({ database, clock, secrets }: OursPageDeps)
                 where f.order_id = o.id), 0)), 0)::int as spent,
               (select count(*)::int from problem_report y join orders yo on yo.id = y.order_id
                  join checkout c on c.id = yo.checkout_id
-               where ${isTheirs} and y.status <> 'tip_given' and y.created_at > ${new Date(at.getTime() - 90 * DAY)}) as last90
+               where ${isTheirs} and y.status <> 'tip_given' and y.created_at > ${new Date(at.getTime() - REPORTS_COUNT_DAYS * DAY)}) as last90
             from orders o join checkout c on c.id = o.checkout_id
             where ${isTheirs} and o.status not in ('draft', 'cancelled') and not o.is_test`,
         );

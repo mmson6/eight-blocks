@@ -200,6 +200,39 @@ export function doNotDrink(
   };
 }
 
+/** After “Please do not drink it”, when nothing was wrong. What we promised in that email stays. */
+export function falseAlarm(
+  o: OrderInMail,
+  d: {
+    readonly coffee: string;
+    readonly roastedOn: string;
+    /** What they chose. `null`: nothing yet, and then the money goes back by itself. */
+    readonly choice: "new_bag" | "refund" | "settled" | null;
+    readonly refundCents: number;
+    readonly moneyOn: string;
+    readonly url: string;
+  },
+): Mail {
+  const stays = {
+    new_bag: "What we promised stays: your new bag comes as planned.",
+    refund: "What we promised stays: your money goes back.",
+    settled: "You had your money or a new bag for it before, and that stays so.",
+    none: `What we promised stays: ${w.usd(d.refundCents)} goes back on ${w.day(d.moneyOn, o.today)}. Until then you can [choose a new bag](${d.url}) instead.`,
+  };
+  return {
+    subject: `Good news about your ${d.coffee}`,
+    blocks: [
+      { title: "It was a false alarm." },
+      {
+        text: `We asked you not to drink the ${d.coffee} that ${o.shop} roasted on ${w.day(d.roastedOn, o.today)}. We looked into it, and nothing is wrong with it. If you still have the bag, you can drink it.`,
+      },
+      { text: stays[d.choice ?? "none"] },
+      { text: "Sorry for the scare!" },
+      { button: "See your order", to: o.url, quiet: true },
+    ],
+  };
+}
+
 /** 5.73. In the words of the shop. */
 export function batchNotRight(
   o: OrderInMail,

@@ -317,6 +317,31 @@ export function businessStopped(
   };
 }
 
+/** They have put it aside, and it is fine after all. */
+export function businessFineAgain(
+  c: CompanyInMail,
+  o: BusinessOrderInMail,
+  d: { readonly coffee: string; readonly roastedOn: string; readonly safety: boolean },
+): Mail {
+  const shop = w.shortShop(o.shop);
+  return {
+    subject: `The ${d.coffee} from ${shop} is fine`,
+    blocks: [
+      { title: d.safety ? "It was a false alarm." : "You can serve it again." },
+      ...texts(
+        `It is about ${d.coffee} roasted ${w.day(d.roastedOn, o.today)}, in your order ${o.number}. ${
+          d.safety
+            ? "We looked into it, and nothing is wrong with it. You can serve it."
+            : `${shop} says that it is as it should be.`
+        }`,
+        `Did they take it off your invoice already, or did you throw it away? Then talk with ${shop} about it.`,
+      ),
+      { button: "See the order", to: c.url },
+    ],
+    why: why(c.name),
+  };
+}
+
 /** Eight in the morning of the day before orders close. */
 export function businessSoon(c: CompanyInMail, o: BusinessOrderInMail): Mail {
   const shop = w.shortShop(o.shop);

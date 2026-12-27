@@ -1,4 +1,4 @@
-import { makeTx, ownStoreStore, shopPeople } from "@hereabouts/adapters";
+import { makeTx, ownStoreStore, shopPeople, whoHears } from "@hereabouts/adapters";
 import {
   ALL_GOALS,
   addDays,
@@ -52,7 +52,7 @@ const shopProblem: WriteMail = async (context, about) => {
     .orderBy("first_scan_at", "desc")
     .limit(1)
     .executeTakeFirst();
-  const people = await shopPeople(trx, order.shopId, "problem", TEAM);
+  const people = await whoHears(trx, order.shopId, "problem");
   return people.map((p) => ({
     to: p.email,
     key: `shop_problem:${r.id}:${about.silent ? "silent" : "first"}`,
@@ -99,7 +99,7 @@ const bothSidesRead: WriteMail = async (context, about) => {
     .select("id")
     .where("problem_report_id", "=", r.id)
     .executeTakeFirst();
-  const people = await shopPeople(trx, order.shopId, "problem", TEAM);
+  const people = await whoHears(trx, order.shopId, "problem");
   return people.map((p) => ({
     to: p.email,
     key: `both_sides_read:${r.id}`,
@@ -134,7 +134,7 @@ const shopQuestion: WriteMail = async (context, about) => {
     .orderBy("occurred_at", "desc")
     .limit(1)
     .executeTakeFirst();
-  const people = await shopPeople(trx, order.shopId, null, ["owner", "manager", "staff"]);
+  const people = await shopPeople(trx, order.shopId, ["owner", "manager", "staff"]);
   return people.map((p) => ({
     to: p.email,
     key: `shop_question:${q.id}`,
@@ -154,7 +154,7 @@ const shopQuestion: WriteMail = async (context, about) => {
 const nobodyCame: WriteMail = async (context, about) => {
   const order = await oneOrder(context, about.orderId);
   if (order?.status !== "expired") return [];
-  const people = await shopPeople(context.trx, order.shopId, null, TEAM);
+  const people = await shopPeople(context.trx, order.shopId, TEAM);
   return people.map((p) => ({
     to: p.email,
     key: `nobody_came:${order.id}`,
@@ -187,7 +187,7 @@ const didYouRoast: WriteMail = async (context, about) => {
   const asked = about.round === "ask_shop";
   const waiting = rows.filter((r) => (asked ? r.status !== "roasted" : r.fulfillment === one.get));
   if (waiting.length === 0) return [];
-  const people = await shopPeople(trx, one.shopId, null, ["owner", "manager", "staff"]);
+  const people = await shopPeople(trx, one.shopId, ["owner", "manager", "staff"]);
   const plan = one.roastOn ? `/roasts/${one.roastOn}` : "";
   return people.map((p) => ({
     to: p.email,
@@ -219,7 +219,7 @@ const labelsReady: WriteMail = async (context, about) => {
     .where("s.created_at", "=", new Date(about.asked ?? 0))
     .execute();
   if (labels.length === 0) return [];
-  const people = await shopPeople(trx, one.shopId, null, ["owner", "manager", "staff"]);
+  const people = await shopPeople(trx, one.shopId, ["owner", "manager", "staff"]);
   return people.map((p) => ({
     to: p.email,
     key: `labels_ready:${one.shopId}:${about.asked}`,
@@ -255,7 +255,7 @@ const boxesMeasured: WriteMail = async (context, about) => {
     .orderBy("c.created_at", "desc")
     .execute();
   if (rows.length < OFTEN_WRONG.boxes) return [];
-  const people = await shopPeople(trx, shop.id, null, ["owner", "manager", "staff"]);
+  const people = await shopPeople(trx, shop.id, ["owner", "manager", "staff"]);
   return people.map((p) => ({
     to: p.email,
     key: `boxes_measured:${shop.id}:${about.at}`,
@@ -300,7 +300,7 @@ const beforeRoast: WriteMail = async (context, about) => {
     .orderBy("grams", "desc")
     .execute();
   if (lines.length === 0) return [];
-  const people = await shopPeople(trx, roast.shop_id, null, ["owner", "manager", "staff"]);
+  const people = await shopPeople(trx, roast.shop_id, ["owner", "manager", "staff"]);
   return people.map((p) => ({
     to: p.email,
     key: `before_roast:${roast.id}`,
@@ -331,7 +331,7 @@ const ordersPaused: WriteMail = async (context, about) => {
     .where("status", "in", ["placed", "scheduled"])
     .where("is_test", "=", false)
     .executeTakeFirstOrThrow();
-  const people = await shopPeople(trx, shop.id, null, ["owner"]);
+  const people = await shopPeople(trx, shop.id, ["owner"]);
   return people.map((p) => ({
     to: p.email,
     key: `orders_paused:${shop.id}:${about.at}:${about.again ?? "first"}`,
@@ -363,7 +363,7 @@ const storeChanged: WriteMail = async (context, about) => {
   const names = (kind: StoreDifference["kind"]) => [
     ...new Set(waiting.flatMap((d) => (d.kind === kind && d.kind !== "new_coffee" ? [d.name] : []))),
   ];
-  const people = await shopPeople(trx, shop.id, null, ["owner", "manager"]);
+  const people = await shopPeople(trx, shop.id, ["owner", "manager"]);
   return people.map((p) => ({
     to: p.email,
     key: `store_changed:${shop.id}:${about.at}`,
@@ -411,7 +411,7 @@ const scorecard: WriteMail = async (context, about) => {
     .select(["slug", "timezone"])
     .where("id", "=", id)
     .executeTakeFirstOrThrow();
-  const people = await shopPeople(trx, id, null, TEAM);
+  const people = await shopPeople(trx, id, TEAM);
   return people.map((p) => ({
     to: p.email,
     key: `scorecard:${id}:${what}:${about.day}`,

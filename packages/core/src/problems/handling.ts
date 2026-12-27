@@ -43,8 +43,8 @@ export interface Handling {
   readonly stopsBatch: boolean;
   /** Taste reaches the roastery only as a total, never as a name. A card problem is ours, not theirs. */
   readonly roasterySees: "all" | "total" | "nothing";
-  /** Days to report it. Null: any time. */
-  readonly within: number | null;
+  /** It has to be told within the days of the city (`market.report_days`). False: any time. */
+  readonly hasDeadline: boolean;
 }
 
 const row = (
@@ -62,7 +62,7 @@ const row = (
   photo,
   stopsBatch: false,
   roasterySees: "all",
-  within: 14,
+  hasDeadline: true,
   ...more,
 });
 
@@ -88,29 +88,34 @@ export const HANDLING: Readonly<Record<ProblemKind, Handling>> = {
   burnt_or_stale: row("beans", "solve", BAG_OR_MONEY, "platform", "helpful"),
   bad_smell_or_mold: row("beans", "call", BAG_OR_MONEY, "roastery", "needed", {
     stopsBatch: true,
-    within: null,
+    hasDeadline: false,
   }),
   foreign_object: row("beans", "call", BAG_OR_MONEY, "roastery", "needed", {
     stopsBatch: true,
-    within: null,
+    hasDeadline: false,
   }),
   not_my_taste: row("taste", "try", ["refund"], "platform", "no", { roasterySees: "total" }),
-  felt_ill: row("health", "call", ["refund"], "platform", "no", { stopsBatch: true, within: null }),
+  felt_ill: row("health", "call", ["refund"], "platform", "no", { stopsBatch: true, hasDeadline: false }),
   charged_twice: row("payment", "check", ["refund"], "platform", "no", {
-    within: null,
+    hasDeadline: false,
     roasterySees: "nothing",
   }),
   refund_missing: row("payment", "check", ["answer"], "nobody", "no", {
-    within: null,
+    hasDeadline: false,
     roasterySees: "nothing",
   }),
   discount_missing: row("payment", "solve", ["refund"], "platform", "no", { roasterySees: "nothing" }),
 };
 
+/** Reports of one customer count together for so long. */
+export const REPORTS_COUNT_DAYS = 90;
+
 export interface ProblemRules {
+  /** So many days after they got it somebody can report a problem, as the city promised on the day of the order. */
+  readonly reportDays: number;
   /** Up to this amount a rule may decide. */
   readonly autoUpToCents: number;
-  /** From this many reports in 90 days a person looks first. */
+  /** From this many reports in those days a person looks first. */
   readonly personFromReports: number;
   /** From this many reports about the same coffee and roast day it is the batch, not the taste. */
   readonly batchFromReports: number;
@@ -153,7 +158,7 @@ export function decideProblem(now: ProblemNow, rules: ProblemRules): ProblemDeci
   };
   // Safety never waits for a photo, a limit or a deadline.
   if (h.first === "call") return { ...base, next: "call" };
-  if (h.within !== null && now.daysSince > h.within) return { ...base, next: "too_late" };
+  if (h.hasDeadline && now.daysSince > rules.reportDays) return { ...base, next: "too_late" };
   if (now.kind === "not_my_taste" && now.tasteRefundUsed) return { ...base, next: "no" };
   if (h.photo === "needed" && !now.hasPhoto) return { ...base, next: "photo" };
   // The new bag was wrong too: no rule sends a third one. A person looks and writes.

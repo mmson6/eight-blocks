@@ -60,6 +60,7 @@ import {
   startCheckout,
   stopBatch,
   stopRegular,
+  tellAboutStop,
   turnedUp,
   undoHandOver,
   undoRoasted,
@@ -321,8 +322,8 @@ export async function gather(stage: StageForTest, seed: number, count: number) {
     if (!number) return;
     const seen = await ask(p.browser, getOrder, { params: { number } });
     if (!isFine(seen)) {
-      // We have made one of two accounts in this very moment. Whoever sat at the other one is signed out.
-      if (seen.status === 401 && !p.isGuest && !(await stage.world.personBy(p.email))) return;
+      // We have made one of two accounts in this very moment. Whoever sat at the other one is signed out, and what they had is with the first.
+      if ([401, 404].includes(seen.status) && !p.isGuest && !(await stage.world.personBy(p.email))) return;
       broke.push(`${p.name} cannot see ${number}: ${seen.status}`);
       return;
     }
@@ -682,6 +683,17 @@ export async function gather(stage: StageForTest, seed: number, count: number) {
     if (dice.chance(0.2)) mailbox.loseNextAnswer = true;
   }
 
+  /** A phone rings until one of us has called and written to everybody. So no roast stays stopped without a word. */
+  async function everyStop(): Promise<void> {
+    const seen = await ask(mike, listOurProblems, { query: {} });
+    if (!isFine(seen)) return;
+    for (const stop of seen.body.stops.filter((s) => !s.isTold))
+      await ask(mike, tellAboutStop, {
+        params: { id: stop.id },
+        body: { message: "Please do not drink this coffee." },
+      });
+  }
+
   async function us(): Promise<void> {
     await showPasskey();
     const seen = await ask(mike, listOurProblems, { query: {} });
@@ -899,6 +911,7 @@ export async function gather(stage: StageForTest, seed: number, count: number) {
       await cafes.pay();
       await mail(true);
       await us();
+      await everyStop();
       await banks();
     },
   };

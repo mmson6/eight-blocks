@@ -368,6 +368,7 @@ export function boxBack(
   d: { readonly note: string | null; readonly theirMistake: boolean; readonly answerBy: string },
 ): Mail {
   const until = w.day(w.dayAt(d.answerBy, o.timeZone), o.today);
+  const held = w.count(o.promises.holdDays, "day");
   return {
     subject: o.gift
       ? `USPS could not deliver your gift for ${o.gift.to}`
@@ -376,10 +377,10 @@ export function boxBack(
       { title: "Your box is going back." },
       {
         text: d.theirMistake
-          ? `USPS is sending it back to ${shopShort(o)}, and the address was not the reason. We send it again for free, or you get your money back. If we do not hear from you by ${until}, it waits for you at the shop for 7 days.`
+          ? `USPS is sending it back to ${shopShort(o)}, and the address was not the reason. We send it again for free, or you get your money back. If we do not hear from you by ${until}, it waits for you at the shop for ${held}.`
           : o.gift
-            ? `USPS says: ${w.sentence(d.note ?? "the address is not complete")}. Ask ${o.gift.to} what is missing. Then give us the whole address and we send it again, or pick it up for free. If we do not hear from you by ${until}, it waits for you there for 7 days.`
-            : `USPS says: ${w.sentence(d.note ?? "the address is not complete")}. Maybe the apartment number is missing. Fix the address and we send it again, or pick it up for free. If we do not hear from you by ${until}, it waits for you there for 7 days.`,
+            ? `USPS says: ${w.sentence(d.note ?? "the address is not complete")}. Ask ${o.gift.to} what is missing. Then give us the whole address and we send it again, or pick it up for free. If we do not hear from you by ${until}, it waits for you there for ${held}.`
+            : `USPS says: ${w.sentence(d.note ?? "the address is not complete")}. Maybe the apartment number is missing. Fix the address and we send it again, or pick it up for free. If we do not hear from you by ${until}, it waits for you there for ${held}.`,
       },
       { button: "Choose", to: o.url },
     ],

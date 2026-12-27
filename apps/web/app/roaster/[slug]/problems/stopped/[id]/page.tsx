@@ -1,5 +1,5 @@
 import { getShopStop } from "@hereabouts/contracts";
-import { Facts, Halves, Muted, Note, Stack, TextLink, Tiles, Title } from "@hereabouts/ui";
+import { Facts, Halves, Inline, Muted, Note, Stack, TextLink, Tiles, Title } from "@hereabouts/ui";
 import * as w from "@hereabouts/words";
 import type { Metadata } from "next";
 import { ShopPage } from "../../../../../../src/frames/shop";
@@ -38,7 +38,11 @@ export default async function Page({ params }: ProblemParams) {
     >
       {stop.reopenedAt ? (
         <Note kind="calm" title="This coffee is on sale again">
-          <span>You opened it {at(stop.reopenedAt)}. Whoever was told keeps the new bag or the money.</span>
+          <span>
+            Since {at(stop.reopenedAt)}.{" "}
+            {stop.toldAt ? "Whoever was told gets the new bag or the money all the same. " : ""}
+            <Inline to={paths.shop(slug, "coffees")}>Type how many bags are on your shelf</Inline>
+          </span>
         </Note>
       ) : stop.kind === "safety" ? (
         <Note kind="bad" title="Nobody should drink it" live={false}>

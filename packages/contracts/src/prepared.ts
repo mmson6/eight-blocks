@@ -43,6 +43,8 @@ export const TypedShop = z.object({
   /** Only its last digits. The whole number stands on the page about the business. */
   taxAccountEnds: z.string().nullable(),
   needsTaxAccount: z.boolean(),
+  /** So many days after the first order the bank has to be there. */
+  bankDays: z.number(),
   agreement: z.object({ version: z.string(), startsOn: Day, url: z.string() }),
   /** Basis points. */
   fees: z.object({

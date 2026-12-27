@@ -208,21 +208,16 @@ export async function openNumbers(tx: Tx, shopId: string, now: Date, far?: FarBa
     const wholesale = cents(months.reduce((n, m) => n + cafesIn(m), 0));
     const known = business.reduce((n, b) => n + (b.taxed ? Math.max(0, b.amount) : 0), 0);
     const rest = Math.max(0, wholesale - known);
-    const buyers = wholesaleForTax(
-      wholesale,
-      [
-        ...desk.buyers.map((b) => ({
-          name: b.name,
-          sellsItOn: b.sellsItOn,
-          certificateFrom: b.certificate === "have" ? b.certificateFrom : null,
-          // Nobody can have drunk more than went out.
-          bought: b.bought.has(period.from) ? cents(Math.min(b.bought.get(period.from) ?? 0, rest)) : null,
-        })),
-        // Who orders here is known to the cent.
-        ...byCompany(business).map((b) => ({ ...b, bought: cents(Math.min(b.bought, wholesale)) })),
-      ],
-      today,
-    );
+    const buyers = wholesaleForTax(wholesale, [
+      ...desk.buyers.map((b) => ({
+        name: b.name,
+        sellsItOn: b.sellsItOn,
+        // Nobody can have drunk more than went out.
+        bought: b.bought.has(period.from) ? cents(Math.min(b.bought.get(period.from) ?? 0, rest)) : null,
+      })),
+      // Who orders here is known to the cent.
+      ...byCompany(business).map((b) => ({ ...b, bought: cents(Math.min(b.bought, wholesale)) })),
+    ]);
     const parts = months.map((month) => {
       const m = book.month(month);
       const at = (p: "counter" | "website" | "wholesale") => m.places.find((x) => x.place === p)?.sales ?? 0;

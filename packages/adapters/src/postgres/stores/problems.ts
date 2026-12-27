@@ -5,6 +5,7 @@ import {
   type ProblemKind,
   type Problems,
   plainDate,
+  REPORTS_COUNT_DAYS,
   type Remedy,
   type ReportRecord,
   type StopRecord,
@@ -12,6 +13,7 @@ import {
 } from "@hereabouts/core";
 import { type Selectable, sql } from "kysely";
 import type { Scoped } from "../actor";
+import { STOP_COUNTS } from "../open-matters";
 import { asSystem } from "../roles";
 import type { DB } from "../schema";
 
@@ -38,7 +40,7 @@ export function problemStore(trx: Scoped): Problems {
   return {
     counts: ({ person, productId, roastedOn, at, without }) =>
       asSystem(trx, async () => {
-        const since = new Date(at.getTime() - 90 * 86_400_000);
+        const since = new Date(at.getTime() - REPORTS_COUNT_DAYS * 86_400_000);
         const { rows } = await sql<{ mine: number; roast: number; taste: Date | null }>`
           with theirs as (
             select o.id from orders o join checkout c on c.id = o.checkout_id
@@ -435,6 +437,16 @@ export function stopStore(trx: Scoped): Stops {
         return rows;
       }),
 
+    whoWasTold: (stopId) =>
+      asSystem(trx, async () => {
+        const { rows } = await sql<{ id: string }>`
+          select b.order_id as id from batch_stop_order b join batch_stop s on s.id = b.batch_stop_id
+          where s.id = ${stopId} and s.told_at is not null
+            and (b.choice is null or b.choice = 'settled' or b.chosen_at > s.told_at)
+          order by b.order_id`.execute(trx);
+        return rows.map((r) => r.id);
+      }),
+
     choiceOf: (stopId, orderId) =>
       asSystem(trx, async () => {
         const r = await trx
@@ -475,7 +487,6 @@ export function stopStore(trx: Scoped): Stops {
           ])
           .where("b.choice", "is", null)
           .where("s.told_at", "is not", null)
-          .where("s.reopened_at", "is", null)
           .execute();
         return rows.flatMap((r) =>
           r.told_at && r.choose_by
@@ -506,8 +517,12 @@ export function stopStore(trx: Scoped): Stops {
           from order_item i
           join product_variant v on v.id = i.product_variant_id
           where i.order_id = ${orderId}
-            and exists (select 1 from batch_stop s where s.roasted_on = i.roasted_on and s.reopened_at is null
-                        and ${isOf(sql.ref("s.product_id"))})`.execute(trx);
+            and exists (select 1 from batch_stop s left join batch_stop_order b
+                          on b.batch_stop_id = s.id and b.order_id = i.order_id
+                        where s.roasted_on = i.roasted_on and ${isOf(sql.ref("s.product_id"))}
+                          and (s.reopened_at is null or (b.order_id is not null and ${STOP_COUNTS})))`.execute(
+          trx,
+        );
         return rows[0]?.bags ?? 0;
       }),
 

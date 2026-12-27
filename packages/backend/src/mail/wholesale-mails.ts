@@ -242,6 +242,22 @@ const businessStopped: WriteMail = aboutOrder(
   { atOnce: true },
 );
 
+/** The roast is fine after all, and they have put it aside. */
+const businessFineAgain: WriteMail = aboutOrder(
+  (o, about) => `business_fine_again:${o.id}:${about.stopId}`,
+  async (b, about, { company, order }) => {
+    const stop = await b.tx.stops.get(about.stopId ?? "");
+    const line = b.order.lines.find((l) => l.productId === stop.productId);
+    if (!line || !stop.reopenedAt) return null;
+    return mails.businessFineAgain(company, order, {
+      coffee: line.name,
+      roastedOn: stop.roastedOn,
+      safety: stop.kind === "safety",
+    });
+  },
+  { atOnce: true },
+);
+
 const businessTakenOff: WriteMail = aboutOrder(
   (o, about) => `business_taken_off:${o.id}:${about.at}`,
   async (b, about, { company, order }) => {
@@ -328,7 +344,7 @@ async function toShop(
   key: string,
   mail: mails.Mail,
 ): Promise<Outgoing[]> {
-  const people = await shopPeople(context.trx, shop.id, null, TEAM);
+  const people = await shopPeople(context.trx, shop.id, TEAM);
   return people.map((p) => ({ to: p.email, key, timeZone: shop.timeZone, mail }));
 }
 const pageOf = ({ config }: MailContext, shop: MenuShop, page: string): string =>
@@ -517,6 +533,7 @@ export const wholesaleMails = {
     { page: "/order" },
   ),
   business_stopped: businessStopped,
+  business_fine_again: businessFineAgain,
   business_taken_off: businessTakenOff,
   business_bill: businessBill,
   business_certificate_ends: businessCertificateEnds,

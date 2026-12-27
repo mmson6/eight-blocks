@@ -211,7 +211,6 @@ export interface Desk {
     readonly year: number;
     readonly miles: number | null;
     readonly homeOffice: number | null;
-    readonly taxPaid: Cents | null;
   }[];
   readonly buyers: readonly BuyerRow[];
   /** Cafés and offices that order here (docs/WHOLESALE.md): what each bought in a month, and what is still owed. */
@@ -623,7 +622,6 @@ export interface Numbers {
     set: {
       readonly miles?: number | null;
       readonly homeOffice?: number | null;
-      readonly taxPaid?: Cents | null;
     },
   ): Promise<void>;
 

@@ -293,7 +293,13 @@ export const getSetup = endpoint({
     place: z.object({ pickup: z.boolean(), ships: z.boolean(), hours: z.boolean() }),
     page: z.object({ photos: z.number(), story: z.boolean() }),
     agreement: z.object({ signedOn: Day, by: z.string() }).nullable(),
-    bank: z.object({ ready: z.boolean(), started: z.boolean(), last4: z.string().nullable() }),
+    bank: z.object({
+      ready: z.boolean(),
+      started: z.boolean(),
+      last4: z.string().nullable(),
+      /** So many days after the first order it has to be there. */
+      days: z.number(),
+    }),
     /** Steps that are still theirs to do. The email about a set-up that stopped names the same ones. */
     left: z.array(z.enum(["business", "coffees", "roast_days", "ways", "page", "agreement", "bank"])),
     /** Empty: it can open. `our_look` and `tax_rate` are ours to do. */
@@ -386,7 +392,9 @@ export const getAgreement = endpoint({
       laterFirstBps: z.number().nullable(),
       partnerPlaces: z.number(),
     }),
+    /** So many days a customer has to report a problem, and so many a shop has to disagree with a refund. */
     reportDays: z.number(),
+    disagreeDays: z.number(),
     signed: z.object({ version: z.string(), on: Day, name: z.string(), title: z.string() }).nullable(),
   }),
 });
@@ -420,7 +428,9 @@ export const getBank = endpoint({
     waitingCents: Cents,
     /** Connected by then, it arrives on that Friday. */
     next: z.object({ by: Day, arrives: Day }),
-    /** Two weeks after the first order. Null: nobody has ordered yet. */
+    /** So many days after the first order new orders pause without a bank. */
+    days: z.number(),
+    /** That day. Null: nobody has ordered yet. */
     pausesOn: Day.nullable(),
     browserKey: z.string(),
     scriptUrl: z.string(),

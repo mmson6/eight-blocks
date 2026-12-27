@@ -1,5 +1,7 @@
 import {
   changePerson,
+  getBags,
+  getCoffeeNumbers,
   getSharedWeek,
   getTeam,
   getWeek,
@@ -66,6 +68,34 @@ describe.skipIf(!adminUrl)("numbers that come by themselves", () => {
     });
     await at("2027-04-20T14:12:00Z");
     expect((await mails()).filter((m) => m === "tax_date")).toHaveLength(1);
+  });
+
+  it("tells the accountant about a tax date, and only if they ask for it", async () => {
+    const mia = (await ana.call(getTeam, { params })).people.find((p) => p.email === MIA)?.id ?? "";
+    await ana.call(changePerson, { params: { ...params, person: mia }, body: { role: "accountant" } });
+    await stage.settle();
+    expect(await mails(MIA)).not.toContain("tax_date");
+    const accountant = await stage.team("mia");
+    expect((await accountant.call(getTeam, { params })).alerts).toEqual({ tax_date: false });
+    const want = (topic: "tax_date" | "monday_review") =>
+      accountant.ask(setAlerts, { params, body: { alerts: { [topic]: true } } });
+    // A switch for something that never comes to them is refused.
+    expect((await want("monday_review")).code).toBe("invalid_request");
+    expect((await want("tax_date")).status).toBe(200);
+    await at("2027-04-20T14:12:00Z");
+    expect((await mails(MIA)).filter((m) => m === "tax_date")).toHaveLength(1);
+  });
+
+  it("says what is missing on the page of a coffee when a place is one typed number", async () => {
+    const guji = (await ana.call(getBags, { params })).coffees.find((c) => c.name.includes("Guji"))?.id ?? "";
+    const look = () => ana.call(getCoffeeNumbers, { params: { ...params, id: guji } });
+    const before = await look();
+    expect(before.missingFrom).toEqual([]);
+    expect(before.title).toMatch(/^Guji leaves you \$\d+ a week$/);
+    await typedEarly();
+    const after = await look();
+    expect(after.missingFrom).toEqual(["website", "counter", "wholesale"]);
+    expect(after.title).toMatch(/^Guji leaves you at least \$\d+ a week$/);
   });
 
   it("asks for a missing number on Monday at seven, and writes the review when it is there", async () => {

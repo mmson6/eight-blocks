@@ -291,7 +291,6 @@ export function wholesaleRoutes(open: Open, app: App) {
                 shop: shopName(s.shop),
                 usual: p.usual.has(x.rowId),
                 way: s.way as NonNullable<typeof s.way>,
-                firstTime: s.account?.status !== "open",
               })),
       ),
       last: p.last,

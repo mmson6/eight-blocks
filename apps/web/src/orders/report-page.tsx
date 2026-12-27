@@ -265,7 +265,7 @@ export function ReportPage({
           ? `They have until ${until ? at(until) : "tomorrow"} to answer. If they do not, you get a new bag.`
           : second
             ? "Somebody reads all of it again, with what you added. We email you the answer."
-            : "Reports over $25 are read by a person first, and so is a second one about the same order. We email you the answer."}
+            : "Larger amounts, and a second or third report, are read by a person first. We email you the answer."}
       </Top>
       <Timeline
         steps={[

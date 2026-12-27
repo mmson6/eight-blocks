@@ -42,24 +42,24 @@ export function TeamPage({
   team,
   today,
   owner,
-  leads,
+  numbers,
 }: {
   readonly shop: string;
   readonly team: Team;
   readonly today: string;
   readonly owner: boolean;
-  /** Whoever leads the shop also hears about its numbers. */
-  readonly leads: boolean;
+  /** They see the numbers of the shop, and can hear about them. */
+  readonly numbers: boolean;
 }) {
   if (!owner) {
     return (
       <div className="narrow-tool">
-        <Alerts shop={shop} alerts={team.alerts} leads={leads} />
+        <Alerts shop={shop} alerts={team.alerts} numbers={numbers} />
       </div>
     );
   }
   return (
-    <Split width={360} gap={[32, 40]} side={<Alerts shop={shop} alerts={team.alerts} leads={leads} />}>
+    <Split width={360} gap={[32, 40]} side={<Alerts shop={shop} alerts={team.alerts} numbers={numbers} />}>
       <Stack gap={20}>
         {team.stillRight ? (
           <Note kind="look" title="Is this still right?">
@@ -277,22 +277,28 @@ const ALERTS: readonly AlertChoice[] = [
   { topic: "new_order_each", name: "New orders", sub: "Email for each one" },
   { topic: "new_orders_daily", name: "One email a day instead", sub: "At 6:15 pm, after the cutoff" },
   { topic: "browser_sound", name: "Sound in the browser", sub: "When Today is open" },
-  { topic: "pickup_waiting", name: "Pickup waiting 3 days", sub: "So you can call or ship" },
+  {
+    topic: "pickup_waiting",
+    name: "Pickup waiting 3 days",
+    sub: "Email in the morning, so you can write to them",
+  },
+  { topic: "problem", name: "A problem was reported", sub: "Email at once. The page shows it anyway" },
 ];
 
 const Alerts = ({
   shop,
   alerts,
-  leads,
+  numbers,
 }: {
   readonly shop: string;
   readonly alerts: Team["alerts"];
-  readonly leads: boolean;
+  readonly numbers: boolean;
 }) => (
   <Lined as="section">
     <SmallTitle as="h2">Alerts for you</SmallTitle>
+    {/* The accountant hears about tax dates only, and that switch stands with the numbers. */}
     <AlertToggles shop={shop} alerts={alerts} choices={ALERTS.filter((a) => a.topic in alerts)} />
-    {leads ? (
+    {numbers ? (
       <Muted size={14}>
         <Inline to={paths.shop(shop, "review/alerts")}>Alerts about your numbers</Inline>
       </Muted>

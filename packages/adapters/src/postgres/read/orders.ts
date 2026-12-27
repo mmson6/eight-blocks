@@ -45,6 +45,7 @@ import {
   stoppedItems,
   TASTE_INSTEAD,
   type Tx,
+  WARNING_DAYS,
   type Who,
   type Wish,
 } from "@hereabouts/core";
@@ -53,6 +54,7 @@ import { type Scoped, withActor, withLook } from "../actor";
 import { ourAnswerHours } from "../cities";
 import type { Database } from "../database";
 import { loadMenu } from "../menu";
+import { STOP_COUNTS } from "../open-matters";
 import { asSystem } from "../roles";
 import { loadOrders } from "../stores/orders";
 import { makeTx } from "../unit";
@@ -150,6 +152,7 @@ export interface OrderOnPage {
     /** "settled": they had their money, or a new bag, before. */
     readonly choice: "new_bag" | "refund" | "settled" | null;
     readonly chooseBy: PlainDate | null;
+    readonly fineAgain: boolean;
   }[];
   readonly talkId: string | null;
   readonly again: readonly Wish[];
@@ -481,10 +484,19 @@ async function onPage(trx: Scoped, tx: Tx, order: OrderRecord, now: Date): Promi
     .selectFrom("batch_stop_order as b")
     .innerJoin("batch_stop as s", "s.id", "b.batch_stop_id")
     .innerJoin("product as p", "p.id", "s.product_id")
-    .select(["s.id", "s.kind", "s.roasted_on", "s.choose_by", "s.product_id", "p.name", "b.choice"])
+    .select([
+      "s.id",
+      "s.kind",
+      "s.roasted_on",
+      "s.choose_by",
+      "s.product_id",
+      "s.reopened_at",
+      "p.name",
+      "b.choice",
+    ])
     .where("b.order_id", "=", id)
     .where("s.told_at", "is not", null)
-    .where("s.reopened_at", "is", null)
+    .where(sql<boolean>`(s.reopened_at is null or ${STOP_COUNTS})`)
     .execute();
   const talk = await trx
     .selectFrom("support_thread")
@@ -604,6 +616,7 @@ async function onPage(trx: Scoped, tx: Tx, order: OrderRecord, now: Date): Promi
       roastedOn: s.roasted_on,
       choice: s.choice,
       chooseBy: s.choose_by,
+      fineAgain: s.reopened_at !== null,
     })),
     talkId: talk?.id ?? null,
     again: onceMore(order, menu),
@@ -756,7 +769,8 @@ async function stopOnPage(trx: Scoped, id: string, now: Date) {
     toldAt: s.told_at,
     chooseBy: s.choose_by,
     people: Number(people.n),
-    postedUntil: addDays(localTime(s.told_at, coffee.shop.timeZone).day, 30),
+    postedUntil: addDays(localTime(s.told_at, coffee.shop.timeZone).day, WARNING_DAYS),
+    fineAgain: s.reopened_at !== null,
   };
 }
 

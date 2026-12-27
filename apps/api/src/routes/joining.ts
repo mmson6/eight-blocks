@@ -170,7 +170,12 @@ export function joiningRoutes(open: Open, app: App) {
       place: { pickup: setup.pickup, ships: setup.ships, hours: s.hours },
       page: { photos: s.photos, story: s.story },
       agreement: s.signed && { signedOn: s.signed.on, by: s.signed.by },
-      bank: { ready: setup.bank.canBePaid, started: setup.bank.accountId !== null, last4: null },
+      bank: {
+        ready: setup.bank.canBePaid,
+        started: setup.bank.accountId !== null,
+        last4: null,
+        days: setup.market.bankDays,
+      },
       left: s.left,
       missing: s.missing,
       opening: s.opening && {
@@ -228,6 +233,7 @@ export function joiningRoutes(open: Open, app: App) {
         partnerPlaces: a.partnerPlaces,
       },
       reportDays: a.reportDays,
+      disagreeDays: a.disagreeDays,
       signed: a.signed,
     };
   });
@@ -244,6 +250,7 @@ export function joiningRoutes(open: Open, app: App) {
       last4: b.last4,
       waitingCents: b.waiting,
       next: b.next,
+      days: b.days,
       pausesOn: b.pausesOn,
       browserKey: app.payments.browserKey,
       scriptUrl: app.payouts.formScriptUrl,

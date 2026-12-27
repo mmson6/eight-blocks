@@ -85,7 +85,7 @@ export default async function Page({ params }: ShopParams) {
       <Stack gap={10}>
         <SmallTitle as="h2">In the meantime</SmallTitle>
         <ul className="checklist">
-          {MEANTIME.map(([name, sub, to]) => (
+          {meantime(s.bank.days).map(([name, sub, to]) => (
             <li key={name}>
               <Link href={paths.shop(slug, to)}>
                 <span className="grow stack">
@@ -102,12 +102,17 @@ export default async function Page({ params }: ShopParams) {
   );
 }
 
-const MEANTIME = [
+/** `bankDays`: so long after the first order it can wait. */
+const meantime = (bankDays: number) => [
   ["Print the counter card", "The people you know order through it at 0%", "links"],
   ["Put in what your beans cost", "And know what each bag leaves you", "review/start"],
-  ["Connect your bank", "Or do it later, there are two weeks after the first order", "open/bank"],
+  [
+    "Connect your bank",
+    `Or do it later, there ${bankDays === 7 ? "is" : "are"} ${w.span(bankDays)} after the first order`,
+    "open/bank",
+  ],
   ["Look at your steps again", "You can still change everything", "open"],
-] as const;
+];
 
 /** The morning job names what is missing with one word each. One of us writes a sentence. */
 const WORDS: Readonly<Record<string, string>> = {

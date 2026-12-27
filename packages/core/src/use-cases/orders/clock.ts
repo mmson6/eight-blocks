@@ -5,7 +5,7 @@ import type { UnitOfWork } from "../../ports/unit-of-work";
 import { LATEST_CHARGE_MINUTES } from "../../regular/rhythm";
 import type { Clock } from "../../shared/clock";
 import { atLocal, localTime } from "../../shared/local-time";
-import { addDays, type PlainDate } from "../../shared/plain-date";
+import { addDays, daysBetween, type PlainDate } from "../../shared/plain-date";
 import { Refused } from "../../shared/refused";
 import { SYSTEM } from "../../shared/who";
 import type { MenuShop } from "../menu";
@@ -15,7 +15,7 @@ import type { OrderRecord, Tx } from "../tx";
 import { applyChoice } from "./choose";
 import { giftWaits } from "./gifts";
 import { may } from "./may";
-import { isComingBack } from "./moving";
+import { isComingBack, longerHold } from "./moving";
 
 // What happens to orders without anybody pressing a button (docs/JOBS_AND_MESSAGES.md, part 2). Every job asks "is
 // this still so?" in the transaction in which it changes something, so it can run late or twice.
@@ -161,7 +161,10 @@ export async function askCustomer(
 /** Two days are enough to read an email, and short enough that nobody waits for nothing. */
 const ANSWER_HOURS = 48;
 
-/** Nobody came in time. The shop is paid, and the bag waits one more week. */
+/**
+ * Nobody came in time. The shop is paid, and the bag waits one more week. While something is open about it, nobody is late. If that was
+ * answered when the last day was over, or on it, the bag waits for some more days.
+ */
 export const makeEndHolds =
   ({ unit, clock }: ClockDeps) =>
   async (): Promise<number> => {
@@ -172,6 +175,12 @@ export const makeEndHolds =
         const order = await tx.orders.get({ id });
         if (order.status !== "ready" || !order.holdUntil || !holdIsOver(order.shop, order.holdUntil, now))
           return 0;
+        const word = await tx.orders.lastWord(order.id);
+        if (word === "open") return 0;
+        if (word && localTime(word, order.shop.timeZone).day >= order.holdUntil) {
+          await longerHold(tx, order, system, now);
+          return 1;
+        }
         await tx.orders.step(order, {
           to: may(order, "expire_hold", "clock", now),
           event: "expired",
@@ -223,20 +232,41 @@ export const makeCloseChoices =
     );
   };
 
-/** Day 5 of the hold, and the last day, at 8:00 am. */
+/** On this morning the shop hears of a bag that nobody has picked up, if somebody there wants to (Web 9.4). */
+const TELL_SHOP_ON_DAY = 3;
+/** And the customer once more on this one. */
+export const REMIND_ON_DAY = 5;
+
+/** At 8:00 am: the shop on day 3 of the hold, the customer on day 5 and on the last day. */
 export const makeRemindPickups =
   ({ unit, clock }: ClockDeps) =>
   async (): Promise<number> => {
     const now = clock.now();
-    const ready = await unit.run(SYSTEM, (tx) => tx.orders.onTheShelf());
-    return oneByOne(ready, async (o) => {
+    const ready = (await unit.run(SYSTEM, (tx) => tx.orders.onTheShelf())).flatMap((o) => {
       const { day, minutes } = localTime(now, o.timeZone);
-      if (minutes < 8 * 60 || minutes >= 20 * 60) return 0;
-      const last = o.holdUntil === day;
-      const fifth = !last && addDays(o.readyOn, 5) === day;
-      if (!last && !fifth) return 0;
+      return minutes >= 8 * 60 && minutes < 20 * 60
+        ? [{ ...o, day, waits: daysBetween(o.readyOn, day) }]
+        : [];
+    });
+    // One email for all of them, however many wait since the same day.
+    const third = ready.filter((o) => o.waits === TELL_SHOP_ON_DAY && o.day < o.holdUntil);
+    const shops = [...new Map(third.map((o) => [o.shopId, o])).values()];
+    const told = await oneByOne(shops, (o) =>
+      unit.run(SYSTEM, async (tx) => {
+        if (!(await tx.once(`pickups_wait:${o.shopId}:${o.day}`))) return 0;
+        await tx.outbox.add({
+          kind: "email",
+          email: "pickups_wait",
+          about: { roasteryId: o.shopId, since: o.readyOn },
+        });
+        return 1;
+      }),
+    );
+    const reminded = await oneByOne(ready, async (o) => {
+      const last = o.holdUntil === o.day;
+      if (!last && o.waits !== REMIND_ON_DAY) return 0;
       return unit.run(SYSTEM, async (tx) => {
-        if (!(await tx.once(`hold:${o.id}:${day}`))) return 0;
+        if (!(await tx.once(`hold:${o.id}:${o.day}`))) return 0;
         await tx.outbox.add({
           kind: "email",
           email: last ? "last_day" : "still_waiting",
@@ -245,4 +275,5 @@ export const makeRemindPickups =
         return 1;
       });
     });
+    return told + reminded;
   };

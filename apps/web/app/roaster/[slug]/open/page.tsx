@@ -169,7 +169,7 @@ function tasksOf(s: Setup, today: string): readonly Task[] {
       step: "bank",
       sub: bank.ready
         ? "Connected"
-        : `${w.setupMinutes("bank")}. You can open first. It has to be here two weeks after your first order`,
+        : `${w.setupMinutes("bank")}. You can open first. It has to be here ${w.span(bank.days)} after your first order`,
       to: "open/bank",
       canWait: true,
     },

@@ -148,7 +148,7 @@ export function askStore(trx: Scoped): Asks {
           .execute();
       }),
 
-    seeListing: (listing, kind, visitor, host, at) =>
+    seeListing: (listing, kind, visitor, at) =>
       asSystem(trx, async () => {
         const l = await listingBy(listing);
         await trx
@@ -158,7 +158,6 @@ export function askStore(trx: Scoped): Asks {
             market_id: l.market_id,
             kind,
             visitor_key: visitor,
-            referrer_host: host,
             occurred_at: at,
           })
           .execute();

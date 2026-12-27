@@ -45,7 +45,7 @@ export function OrderPage({
   const question = o.choice && o.choice.kind !== "moved" && o.choice.kind !== "not_ready";
   if (over || question) {
     // The money may be back, and the bag still stands in their kitchen.
-    const danger = o.stops.filter((s) => s.kind === "safety");
+    const danger = o.stops.filter((s) => s.kind === "safety" && !s.fineAgain);
     return (
       <div className="narrow">
         <Stack gap={[24, 32]}>
@@ -253,25 +253,30 @@ function Buttons({ order: o, cancel }: { readonly order: Order; readonly cancel:
 /** A batch did not turn out right, or nobody should drink it. */
 const Stops = ({ order: o, stops }: { readonly order: Order; readonly stops: Order["stops"] }) => (
   <Stack gap={12}>
-    {stops.map((s) => (
-      <Note
-        key={s.id}
-        kind={s.kind === "safety" ? "bad" : "look"}
-        title={
-          s.kind === "safety"
-            ? `Please do not drink your ${s.coffee}`
-            : `Your ${s.coffee} did not turn out right`
-        }
-        live={false}
-      >
-        <span>
-          It is about the bags roasted {w.day(s.roastedOn, o.today)}.{" "}
-          <Inline to={paths.order(o.number, `stopped/${s.id}`)}>
-            {s.kind === "safety" ? "Read what to do" : "Choose a new bag or your money back"}
-          </Inline>
-        </span>
-      </Note>
-    ))}
+    {stops.map((s) => {
+      const danger = s.kind === "safety" && !s.fineAgain;
+      return (
+        <Note
+          key={s.id}
+          kind={danger ? "bad" : "look"}
+          title={
+            danger
+              ? `Please do not drink your ${s.coffee}`
+              : s.kind === "safety"
+                ? `Your ${s.coffee} is fine after all`
+                : `Your ${s.coffee} did not turn out right`
+          }
+          live={false}
+        >
+          <span>
+            It is about the bags roasted {w.day(s.roastedOn, o.today)}.{" "}
+            <Inline to={paths.order(o.number, `stopped/${s.id}`)}>
+              {danger ? "Read what to do" : "Choose a new bag or your money back"}
+            </Inline>
+          </span>
+        </Note>
+      );
+    })}
   </Stack>
 );
 

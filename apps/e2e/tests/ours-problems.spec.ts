@@ -1,3 +1,4 @@
+import { openLink } from "../src/letters";
 import { workAsUs } from "../src/ours";
 import { GUJI, open, PINK, press, title, workAs } from "../src/shop";
 import { expect, type Given, test } from "../src/test";
@@ -218,6 +219,54 @@ test("one of us stops a roast after a report, and takes back a stop that was a m
   await sheet.getByLabel("What was it?").fill("It came from the bag itself");
   await sheet.getByRole("button", { name: "Put it back on sale" }).click();
   await expect(title(page)).toHaveText("It was a mistake");
+});
+
+test("a false alarm: the warning stood before everything else, and what we promised stays", {
+  tag: "@s97",
+}, async ({ page, given, stand }) => {
+  const lee = { email: "lee@example.com", name: "Lee Park" };
+  const number = await pickedUp(given, GUJI, 1, lee);
+  await given.ask("stopBatch", {
+    shop: "blue-door",
+    coffee: "ethiopia-guji-hambela",
+    roastedOn: "2027-04-20",
+    kind: "safety",
+    message: "Something went wrong in this batch, and Blue Door found out today.",
+  });
+  // Whoever bought a bag at the counter has no email from us, so it stands on the page of the shop and of the coffee.
+  const warning = page.getByText("Do not drink Ethiopia Guji Hambela roasted Tue, Apr 20");
+  await page.goto("/chicago/coffee/blue-door/ethiopia-guji-hambela");
+  await expect(warning).toBeVisible();
+  await page.goto("/chicago/roasters/blue-door");
+  await expect(warning).toBeVisible();
+  await open(page, "What to do if you have one");
+  await expect(title(page)).toHaveText("Do not drink Ethiopia Guji Hambela from April 20");
+  const id = new URL(page.url()).pathname.split("/").at(-1);
+
+  await workAsUs(page, given, stand.url, `/problems/batch/${id}`);
+  await press(page, "Nothing was wrong, put it back on sale");
+  const sheet = page.getByRole("dialog");
+  await sheet.getByLabel("How do we know?").fill("The lab found nothing");
+  await sheet.getByRole("button", { name: "Put it back on sale" }).click();
+  await expect(title(page)).toHaveText("It was a mistake");
+
+  const mail = await given.mail(lee.email, "false_alarm");
+  expect(mail.text).toContain("nothing is wrong with it");
+  await given.signedIn(page.context(), stand.url, lee);
+  await openLink(page, mail, "choose a new bag");
+  await expect(title(page)).toHaveText("Your Ethiopia Guji Hambela is fine after all");
+  await page.goto(`/orders/${number}`);
+  await open(page, "Choose a new bag or your money back");
+  await press(page, "$19.33 back");
+  await expect(page.getByText(/\$19\.33 goes back to Visa ending \d+, in 5 to 10 days/)).toBeVisible();
+
+  await page.goto(`/stopped/${id}`);
+  await expect(title(page)).toHaveText("It was a false alarm");
+  await page.goto("/chicago/roasters/blue-door");
+  await expect(title(page)).toHaveText("Blue Door Roasters");
+  await expect(warning).toHaveCount(0);
+  await workAs(page, given, stand.url, "ana", `/problems/stopped/${id}`);
+  await expect(page.getByText("This coffee is on sale again")).toBeVisible();
 });
 
 test("the whole picture, and a claim to the mail", { tag: "@s96" }, async ({ page, given, stand, see }) => {

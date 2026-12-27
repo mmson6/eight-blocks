@@ -285,6 +285,15 @@ export async function orderAt(tx: Tx, m: Member, number: string): Promise<OrderR
   return order;
 }
 
+/**
+ * A bag of a stopped roast stays in the shop: nobody hands it over, mails it, or tells somebody that it is ready. If only one of two coffees
+ * was stopped, the other one may go.
+ */
+export async function mayLeaveTheShop(tx: Tx, order: OrderRecord): Promise<void> {
+  if ((await tx.stops.heldBack(order.id)) >= order.items.reduce((n, i) => n + i.quantity, 0))
+    throw new Refused("too_late", { why: "batch_stopped" });
+}
+
 /** "Ready": the bag stands on the shelf with a name on it, and the seven days start (Web 7.1). */
 export const makeMarkReady =
   ({ unit, clock }: ShopDeps) =>
@@ -294,6 +303,7 @@ export const makeMarkReady =
       const order = await orderAt(tx, m, number);
       if (order.status === "ready") return;
       const to = may(order, "mark_ready", "roastery", now);
+      await mayLeaveTheShop(tx, order);
       const today = localTime(now, order.shop.timeZone).day;
       await tx.orders.step(order, {
         to,
@@ -336,10 +346,7 @@ export const makeHandOver =
       if (now.getTime() - at.getTime() > OLDEST_TAP_HOURS * 3_600_000) throw new Refused("too_late");
       const order = await orderAt(tx, m, number);
       if (order.status === "fulfilled") return;
-      // A stopped bag stays in the shop. If all of them are stopped, there is nothing to hand over.
-      if ((await tx.stops.heldBack(order.id)) >= order.items.reduce((n, i) => n + i.quantity, 0)) {
-        throw new Refused("too_late", { why: "batch_stopped" });
-      }
+      await mayLeaveTheShop(tx, order);
       if (o.code !== null && !(await tx.orders.codeIs(order.id, o.code))) throw new Refused("code_wrong");
       if (o.code === null && !o.idSeen && (await tx.orders.needsCode(order.id)))
         throw new Refused("code_wrong", { needs: "code" });

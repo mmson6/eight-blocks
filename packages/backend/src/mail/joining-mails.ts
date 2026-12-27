@@ -43,7 +43,7 @@ async function toTeam(
   key: string,
   mail: mails.Mail,
 ): Promise<Outgoing[]> {
-  const people = await shopPeople(context.trx, shop.id, null, roles);
+  const people = await shopPeople(context.trx, shop.id, roles);
   return people.map((p) => ({ to: p.email, key, timeZone: shop.timeZone, mail }));
 }
 
@@ -540,6 +540,7 @@ const moneyWaits: WriteMail = async (context, about) => {
       by: w.day(addDays(arrives, -3), today),
       arrives: w.day(arrives, today),
       pausesOn: pauses && pauses > today ? w.day(pauses, today) : null,
+      bankDays: s.market.bankDays,
       url: page(context, s.slug, "/open/bank"),
     }),
   );

@@ -474,12 +474,16 @@ export async function coffeePage(at: OpenNumbers, coffeeId: string) {
   const web = share("website");
   const here = share("hereabouts");
   const left = averageOf(eight, (w) => mine(w)?.left ?? 0);
+  // One number a week does not say which coffees were in it.
+  const missingFrom = OWN_PLACES.filter((place) =>
+    eight.some((w) => w.places.some((p) => p.place === place && p.how === "typed" && p.sales > 0)),
+  );
   return {
     id: coffee.id,
     name: coffee.name,
     word: at.coffeeWord(coffee.id),
     photo: shop.page.find((p) => p.id === coffee.id)?.photo ?? null,
-    title: `${at.coffeeWord(coffee.id)} leaves you ${left < 0 ? "−" : ""}$${Math.abs(whole(left)).toLocaleString("en-US")} a week`,
+    title: `${at.coffeeWord(coffee.id)} leaves you ${missingFrom.length > 0 && left > 0 ? "at least " : ""}${left < 0 ? "−" : ""}$${Math.abs(whole(left)).toLocaleString("en-US")} a week`,
     left,
     weeks: eight.length,
     bars: weeks.map((w) => ({ from: w.from, until: w.until, bags: Math.round(mine(w)?.bags ?? 0) })),
@@ -526,8 +530,7 @@ export async function coffeePage(at: OpenNumbers, coffeeId: string) {
           here: here.big,
         }
       : null,
-    /** Without a file nobody knows what was sold of one coffee. */
-    fromTotals: eight.some((w) => w.places.some((p) => p.how === "typed")),
+    missingFrom,
     wholesale: desk.setting.wholesaleBagLb,
   };
 }

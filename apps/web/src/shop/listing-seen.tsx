@@ -6,10 +6,8 @@ import { askApi } from "../browser/api";
 import { sentByUs } from "./sent-by-us";
 
 type Kind = "view" | "outbound_click" | "directions_click" | "nearby_roastery_click";
-const tell = (slug: string, kind: Kind, from?: string) =>
-  askApi(listingSeen, { params: { listing: slug }, body: { kind, ...(from ? { from } : {}) } }).catch(
-    () => undefined,
-  );
+const tell = (slug: string, kind: Kind) =>
+  askApi(listingSeen, { params: { listing: slug }, body: { kind } }).catch(() => undefined);
 
 /** Counts one view. Bots do not run this, so they are not counted. */
 export function ListingSeen({ slug }: { readonly slug: string }) {
@@ -17,7 +15,7 @@ export function ListingSeen({ slug }: { readonly slug: string }) {
   useEffect(() => {
     if (done.current) return;
     done.current = true;
-    void tell(slug, "view", document.referrer);
+    void tell(slug, "view");
   }, [slug]);
   return null;
 }

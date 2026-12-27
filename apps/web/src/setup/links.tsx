@@ -284,6 +284,12 @@ function OwnCustomers({ shop, onClose }: { readonly shop: string; readonly onClo
               Whoever we brought to you first stays as it was.
             </Muted>
           ) : null}
+          {done.unreadable > 0 ? (
+            <Muted as="p">
+              {w.sentence(w.count(done.unreadable, "line"))} had no email address, so nobody was added for{" "}
+              {done.unreadable === 1 ? "it" : "them"}.
+            </Muted>
+          ) : null}
           <Button full onClick={onClose}>
             Done
           </Button>

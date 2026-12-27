@@ -201,6 +201,9 @@ export const Seller = z.object({
   phone: z.string().nullable(),
 });
 
+/** Nobody should drink a coffee of this roast day. It stands at the top of the page for thirty days, for bags from the counter, too. */
+export const Warning = z.object({ id: z.string(), coffee: z.string(), roastedOn: Day });
+
 export const getCoffee = endpoint({
   id: "getCoffee",
   method: "GET",
@@ -238,6 +241,7 @@ export const getCoffee = endpoint({
     ingredients: z.string().nullable(),
     allergens: z.string().nullable(),
     photos: z.array(Photo),
+    warnings: z.array(Warning),
     /** What is in a set. Empty for a coffee. */
     set: z.array(z.object({ slug: z.string(), name: z.string(), grams: z.number() })),
     sizes: z.array(CoffeeSize),
@@ -357,6 +361,7 @@ export const getRoaster = endpoint({
     /** A page without orders that its owner keeps up to date. Null: nobody has said that it is theirs. */
     confirmedOn: Day.nullable(),
     photos: z.array(Photo),
+    warnings: z.array(Warning),
     hours: z.array(OpenWindow),
     closedDays: z.array(DayRange),
     roastDays: z.array(z.number()),
@@ -525,7 +530,6 @@ export const listingSeen = endpoint({
   params: z.object({ listing: z.string() }),
   body: z.object({
     kind: z.enum(["view", "outbound_click", "directions_click", "nearby_roastery_click"]),
-    from: z.string().max(200).nullish(),
   }),
   answer: Done,
 });

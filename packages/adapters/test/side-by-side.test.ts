@@ -1,4 +1,4 @@
-import { type NewCompany, plainDate, type Tx, type UnitOfWork } from "@hereabouts/core";
+import { type NewCompany, NotFound, plainDate, type Tx, type UnitOfWork } from "@hereabouts/core";
 import { createTempDatabase, MIGRATIONS_DIR, type TempDatabase } from "@hereabouts/testing";
 import { sql } from "kysely";
 import { afterAll, beforeAll, beforeEach, describe, expect, it } from "vitest";
@@ -143,6 +143,23 @@ describe.skipIf(!adminUrl)("side by side", () => {
     ).rejects.toThrow("no");
     expect(begun).toBe(1);
     expect(await nameOf(a)).toBe("One");
+  });
+
+  it("asks once more when a row is suddenly not theirs, and a wrong policy stays a mistake", async () => {
+    const no = Object.assign(new Error("new row violates row-level security policy"), { code: "42501" });
+    let begun = 0;
+    const tick = (isGone: boolean) =>
+      unit.run(SYSTEM, async () => {
+        begun += 1;
+        if (isGone && begun > 1) throw new NotFound("roastery");
+        throw no;
+      });
+    // They were taken off the team between the question and the answer.
+    await expect(tick(true)).rejects.toThrow(NotFound);
+    expect(begun).toBe(2);
+    begun = 0;
+    await expect(tick(false)).rejects.toThrow("row-level security");
+    expect(begun).toBe(2);
   });
 
   it("holds the company of a bill before the bill, so that nobody waits in a circle", async () => {

@@ -38,6 +38,7 @@ import {
   type Secrets,
   searchCoffees,
   tasteOfAName,
+  WARNING_DAYS,
   type Who,
 } from "@hereabouts/core";
 import { type Selectable, sql } from "kysely";
@@ -551,6 +552,7 @@ export function makeShopPages({ database: db, clock, secrets, fileUrl }: ReadSho
         const c = forLists(menuCoffee, from);
         const { shop } = c;
         const today = day(now(), shop.timeZone);
+        const warnings = await warningsOf(trx, shop.id, shop.timeZone, now());
         const menu = await menuOf(trx, { market, from, who, looksAt: shop.id });
         const others = inOrder(menu.filter((x) => x.id !== c.id));
         const here = others.filter((x) => x.shop.id === shop.id);
@@ -596,6 +598,7 @@ export function makeShopPages({ database: db, clock, secrets, fileUrl }: ReadSho
           ingredients: c.ingredients,
           allergens: c.allergens,
           photos: c.photos.map((p) => ({ url: fileUrl(p.key), alt: p.alt })),
+          warnings: warnings.filter((x) => x.productId === c.id).map(inPublic),
           set: c.parts.map(({ slug, name, grams }) => ({ slug, name, grams })),
           sizes: c.sizes
             .filter((s) => s.available || s.shelf !== null)
@@ -804,6 +807,9 @@ export function makeShopPages({ database: db, clock, secrets, fileUrl }: ReadSho
           instagram: shop || kept ? l.instagram : null,
           confirmedOn: kept && day(kept.since, market.timezone),
           photos: photos.map((p) => ({ url: photoUrl(p.url), alt: l.name })),
+          warnings: l.roastery_id
+            ? (await warningsOf(trx, l.roastery_id, shop?.timeZone ?? market.timezone, now())).map(inPublic)
+            : [],
           hours: shop ? [...shop.hours] : (kept?.hours ?? listingHours(l.hours)),
           closedDays: shop ? await closuresOf(trx, shop, day(now(), shop.timeZone)) : [],
           roastDays: shop ? await roastDaysOf(trx, shop.id) : [],
@@ -1351,6 +1357,29 @@ export function makeShopPages({ database: db, clock, secrets, fileUrl }: ReadSho
     }));
   }
 }
+
+/** What nobody should drink, for so many days after people were told (docs/PROBLEMS.md, part 4). */
+async function warningsOf(trx: Scoped, shopId: string, timeZone: string, now: Date) {
+  const rows = await trx
+    .selectFrom("batch_stop as s")
+    .innerJoin("product as p", "p.id", "s.product_id")
+    .select(["s.id", "s.product_id", "s.roasted_on", "s.told_at", "p.name"])
+    .where("s.roastery_id", "=", shopId)
+    .where("s.kind", "=", "safety")
+    .where("s.reopened_at", "is", null)
+    .where("s.told_at", "is not", null)
+    .orderBy("s.told_at", "desc")
+    .execute();
+  const since = addDays(day(now, timeZone), -WARNING_DAYS);
+  return rows
+    .filter((s) => s.told_at !== null && day(s.told_at, timeZone) >= since)
+    .map((s) => ({ id: s.id, productId: s.product_id, coffee: s.name, roastedOn: s.roasted_on }));
+}
+const inPublic = (w: Awaited<ReturnType<typeof warningsOf>>[number]) => ({
+  id: w.id,
+  coffee: w.coffee,
+  roastedOn: w.roastedOn,
+});
 
 /** "Tarrazú" is found by "tarrazu". */
 const inShort = (m: Selectable<DB["market"]>) => ({

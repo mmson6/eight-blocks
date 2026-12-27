@@ -731,8 +731,8 @@ export const CoffeeNumbers = z.object({
       here: z.number(),
     })
     .nullable(),
-  /** Without a file nobody knows what was sold of one coffee. */
-  fromTotals: z.boolean(),
+  /** One number a week does not say which coffees were in it, so what was sold at these places is missing here. */
+  missingFrom: z.array(OwnPlace),
   wholesale: z.number(),
 });
 export type CoffeeNumbers = z.infer<typeof CoffeeNumbers>;
@@ -1792,8 +1792,6 @@ export const SalesTaxPage = z.discriminatedUnion("ready", [
         bought: Cents,
       }),
     ),
-    certificateMissing: z.array(z.string()),
-    amountMissing: z.array(z.string()),
     sellsWholesale: z.boolean(),
     townNote: z.string().nullable(),
     here: z.object({

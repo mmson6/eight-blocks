@@ -31,7 +31,7 @@ pnpm dev                                               # api :4000, web :3000, w
 
 | Command                                     | What it does                                                                                                  |
 | ------------------------------------------- | ------------------------------------------------------------------------------------------------------------- |
-| `pnpm lint`                                 | Style, the walls between modules, and that no page gives a server a function                                  |
+| `pnpm lint`                                 | Style, the walls between modules, dead links, code nobody uses, and sentences with a number of a rule         |
 | `pnpm typecheck`                            | Types in every package                                                                                        |
 | `pnpm test`                                 | Rules, use cases over HTTP, the database. What needs a database is skipped without `DATABASE_URL`             |
 | `pnpm e2e`                                  | Builds the website and goes through every situation in a browser: `--project=computer`, `android` or `iphone` |

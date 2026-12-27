@@ -27,6 +27,7 @@ import { CoffeePhoto } from "../../../../../src/shop/picture";
 import { Seller } from "../../../../../src/shop/seller";
 import { ProductData } from "../../../../../src/shop/structured-data";
 import { TellMe } from "../../../../../src/shop/tell-me";
+import { Warnings } from "../../../../../src/shop/warnings";
 
 interface Props {
   readonly params: Promise<{ market: string; shop: string; coffee: string }>;
@@ -88,6 +89,11 @@ export default async function CoffeeSite({ params, searchParams }: Props) {
 
   return (
     <SitePage on="Coffee" wide>
+      {c.warnings.length > 0 ? (
+        <Wrap>
+          <Warnings warnings={c.warnings} today={today} />
+        </Wrap>
+      ) : null}
       {c.problem ? (
         <CannotBuy coffee={c} email={me?.email ?? null} />
       ) : (

@@ -9,6 +9,7 @@ import {
   Inline,
   KEEP,
   Muted,
+  Note,
   Photo,
   Split,
   Stack,
@@ -51,6 +52,15 @@ export default async function Page({ params }: { readonly params: Promise<{ slug
       }
     >
       <Stack gap={[40, 64]}>
+        {sold && c.missingFrom.length > 0 ? (
+          <Note kind="look" title="Not all of it is here" live={false}>
+            <span>
+              For {w.list(c.missingFrom.map(w.placeInText))} you type one number a week, and it does not say
+              which coffees were in it.{" "}
+              <Inline to={paths.shop(slug, "review/sources")}>With the file you see each one</Inline>
+            </span>
+          </Note>
+        ) : null}
         <Split
           width={360}
           gap={[28, 56]}
@@ -91,7 +101,11 @@ export default async function Page({ params }: { readonly params: Promise<{ slug
           {sold ? (
             <ChartBox
               title={`Bags of ${c.word} each week`}
-              sub="All places and sizes"
+              sub={
+                c.missingFrom.length > 0
+                  ? `All sizes, without ${w.list(c.missingFrom.map(w.placeInText))}`
+                  : "All places and sizes"
+              }
               table={
                 <Table
                   caption="Bags each week"

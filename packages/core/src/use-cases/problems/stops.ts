@@ -37,6 +37,9 @@ export interface StopRecord {
 /** So long people can choose. After a safety stop the money goes back on the next day. */
 const CHOOSE_DAYS: Readonly<Record<StopKind, number>> = { quality: 7, safety: 1 };
 
+/** So long the warning stands at the top of the shop's page (docs/PROBLEMS.md, part 4). */
+export const WARNING_DAYS = 30;
+
 /** What was told, or the reason while nobody has told anything. */
 export const whatIsTold = (s: {
   readonly message: string;
@@ -145,6 +148,25 @@ export const makeStopBatch =
       return { stopId: stop.id, people: (await tx.stops.toTell(stop.id)).length };
     });
 
+/**
+ * The coffee is fine again. What people were told stays a promise: whoever has not chosen still can, and silence still means the money.
+ * Whoever was told not to drink it hears that it was a false alarm, and a café that has put it aside hears it in any case.
+ */
+export async function takeStopBack(tx: Tx, stop: StopRecord, now: Date): Promise<void> {
+  await tx.stops.reopen(stop.id, now);
+  if (!stop.toldAt) return;
+  if (stop.kind === "safety") {
+    for (const orderId of await tx.stops.whoWasTold(stop.id))
+      await tx.outbox.add({ kind: "email", email: "false_alarm", about: { orderId, stopId: stop.id } });
+  }
+  for (const { id } of await tx.wholesale.withCoffee({ ...stop, roastOn: stop.roastedOn }))
+    await tx.outbox.add({
+      kind: "email",
+      email: "business_fine_again",
+      about: { orderId: id, stopId: stop.id },
+    });
+}
+
 /** "This coffee is fine again" (Web 14.4). Bags do not come back by themselves. */
 export const makeReopenBatch =
   ({ unit, clock }: StopDeps) =>
@@ -155,7 +177,7 @@ export const makeReopenBatch =
       if (stop.reopenedAt) return;
       // Only we can open what nobody should drink (`makeOurStops`).
       if (stop.kind === "safety") throw new Refused("not_yours", { why: "safety" });
-      await tx.stops.reopen(stopId, clock.now());
+      await takeStopBack(tx, stop, clock.now());
     });
 
 /** "settled": they had their money, or a new bag, before. */

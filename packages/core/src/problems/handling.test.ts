@@ -1,7 +1,12 @@
 import { describe, expect, it } from "vitest";
 import { decideProblem, HANDLING, type ProblemKind, type ProblemNow, type ProblemRules } from "./handling";
 
-const rules: ProblemRules = { autoUpToCents: 2500, personFromReports: 3, batchFromReports: 2 };
+const rules: ProblemRules = {
+  reportDays: 14,
+  autoUpToCents: 2500,
+  personFromReports: 3,
+  batchFromReports: 2,
+};
 const report = (kind: ProblemKind, over: Partial<ProblemNow> = {}): ProblemNow => ({
   kind,
   amountCents: 2200,
@@ -73,6 +78,11 @@ describe("what happens after Send", () => {
   it("after 14 days it is too late, except for safety", () => {
     expect(decide("old_date", { daysSince: 15 }).next).toBe("too_late");
     expect(decide("foreign_object", { daysSince: 60 }).next).toBe("call");
+  });
+  it("a city can give more days, and the rule keeps what its pages say", () => {
+    const now = report("old_date", { daysSince: 21 });
+    expect(decideProblem(now, { ...rules, reportDays: 21 }).next).toBe("solve");
+    expect(decideProblem(now, { ...rules, reportDays: 20 }).next).toBe("too_late");
   });
   it("taste: a tip first, one bag once", () => {
     expect(decide("not_my_taste").next).toBe("try");

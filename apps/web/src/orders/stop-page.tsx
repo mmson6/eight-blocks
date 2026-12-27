@@ -32,6 +32,8 @@ export function MyStopPage({
   const { busy, wrong, run } = useCall();
   const shop = w.shortShop(s.shop.name);
   const safety = s.kind === "safety";
+  /** We had said that nobody should drink it, and nothing was wrong. What we promised with it stays. */
+  const falseAlarm = safety && s.fineAgain;
   const back = w.usd(s.refundCents);
   const card = toCard(s.card);
   const choose = (option: "new_bag" | "refund") =>
@@ -66,17 +68,22 @@ export function MyStopPage({
     : s.chooseBy
       ? `${back} goes back ${card} on ${w.day(s.chooseBy, o.today)}, postage and all, if you choose nothing else`
       : `${back} goes back ${card}`;
-  const rows: Fact[] = safety
+  const rows: Fact[] = falseAlarm
     ? [
+        ["The bag", "You can drink it, if you still have it"],
         ["Your money", money],
-        ["The bag", "Close it and throw it away. You do not have to bring it back"],
-        ["Already drank some?", <span key="d">{DOCTOR}. Then tell us</span>],
       ]
-    : [
-        ["Is it safe?", "Yes. It only does not taste the way it should"],
-        ["The bag", "Keep it, or give it away. Nothing to send back"],
-        ["Your money", money],
-      ];
+    : safety
+      ? [
+          ["Your money", money],
+          ["The bag", "Close it and throw it away. You do not have to bring it back"],
+          ["Already drank some?", <span key="d">{DOCTOR}. Then tell us</span>],
+        ]
+      : [
+          ["Is it safe?", "Yes. It only does not taste the way it should"],
+          ["The bag", "Keep it, or give it away. Nothing to send back"],
+          ["Your money", money],
+        ];
   const open = s.choice === null;
   const first = want === "refund" ? "refund" : "new_bag";
   const buttons = [
@@ -91,11 +98,19 @@ export function MyStopPage({
     <Stack gap={[24, 36]}>
       <Top
         small={`From ${s.shop.name}, your order ${o.number}`}
-        title={safety ? `Please do not drink your ${s.coffee}` : `Your ${s.coffee} did not turn out right`}
+        title={
+          falseAlarm
+            ? `Your ${s.coffee} is fine after all`
+            : safety
+              ? `Please do not drink your ${s.coffee}`
+              : `Your ${s.coffee} did not turn out right`
+        }
       >
-        {safety
-          ? `The bag roasted on ${w.day(s.roastedOn, o.today)}. ${s.message} Every other coffee is fine.`
-          : `“${s.message}”`}
+        {falseAlarm
+          ? `We looked into the bags roasted on ${w.day(s.roastedOn, o.today)}, and nothing is wrong with them. Sorry for the scare!`
+          : safety
+            ? `The bag roasted on ${w.day(s.roastedOn, o.today)}. ${s.message} Every other coffee is fine.`
+            : `“${s.message}”`}
       </Top>
       <Facts rows={rows} sentences />
       {open && bag && !safety ? <Muted as="p">{bag}.</Muted> : null}
@@ -138,6 +153,30 @@ export function MyStopPage({
 export function PublicStop({ stop: s, today }: { readonly stop: Stop; readonly today: string }) {
   const shop = w.shortShop(s.shop.name);
   const zone = s.shop.timeZone;
+  const which = `“${s.coffee}, roasted ${w.day(s.roastedOn, today)}”${s.sizes.length > 0 ? `, ${w.list(s.sizes, "or")}` : ""}`;
+  if (s.fineAgain) {
+    return (
+      <Stack gap={[24, 36]}>
+        <Top small={s.shop.name} title="It was a false alarm">
+          On {w.day(w.dayAt(s.toldAt, zone), today)} we asked everybody not to drink one coffee of {shop}. We
+          looked into it, and nothing is wrong with it.
+        </Top>
+        <Facts
+          sentences
+          rows={[
+            ["Which bags", which],
+            ["If you have one", "You can drink it"],
+            ["Bought on Hereabouts", "What our email promised you stays"],
+          ]}
+        />
+        <div>
+          <ButtonLink to={paths.talk} look="second" full="phone">
+            Write to us
+          </ButtonLink>
+        </div>
+      </Stack>
+    );
+  }
   return (
     <Stack gap={[24, 36]}>
       <Top
@@ -149,10 +188,7 @@ export function PublicStop({ stop: s, today }: { readonly stop: Stop; readonly t
       <Facts
         sentences
         rows={[
-          [
-            "Look at your bag",
-            `“${s.coffee}, roasted ${w.day(s.roastedOn, today)}”${s.sizes.length > 0 ? `, ${w.list(s.sizes, "or")}` : ""}`,
-          ],
+          ["Look at your bag", which],
           ["Bought on Hereabouts", "You have an email from us, and your money comes back by itself"],
           [
             "Counter, or a present",

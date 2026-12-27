@@ -62,7 +62,7 @@ Written 2026-12-24, brought up to the code on 2026-12-25. What happens without a
 | Stopped roasts | 8:00 am | Who did not open the email gets it once more, the next day. After `batch_stop.choose_by` whoever said nothing gets the money back: seven days after a quality stop, the next day after a safety stop | The customer: 5.73 or 5.58 again, then 5.8 | Writes `choice` only where it is empty (`chosen_by = 'time'`) |
 | Who waits for a coffee | 8:00 am | A coffee that is new at a roaster they follow (`product.published_at`, only if it is newer than the following), back, or what they had searched for in this city. A roaster that opened in the last days near them, for those who switched it on | The customer: 5.18, 5.9. Several in one email | `waitlist.notified_at`, and `told`: one row for each person and coffee |
 | What the shelf says (App 1.0) | 8:00 am | First yesterday’s cups come off, the oldest roast first (`afterADay`, with the pace from `daysPerBag`), and each bag gets its last day again (`whenGone`, `shelf_bag.runs_out_on`). Then “Runs out in about 3 days”, only if nothing else is at home or on its way and a roast can arrive in time (`sayItRunsOut`). “At its best from today”. Not for a bag that is finished, frozen or given away | The customer, on the phone only | One key for each bag and notice |
-| Pickup reminders | 8:00 am on day 5 and on the last day | Only for bags that are still `ready` | 5.6, 5.36. The shop sees “waiting 3 days” if it wants to | One key for each order and day |
+| Pickup reminders | 8:00 am: day 3 for the shop, day 5 and the last day for the customer | Only for bags that are still `ready`, and about which nothing is open: no question to the customer, no report without an answer, no stopped roast (`SOMETHING_IS_OPEN`). Until then the hold does not end either | 5.6, 5.36. Whoever of the shop wants to: `pickups_wait` | One key for each order and day, for the shop one for each day |
 | One question | 8:00 am, 7 days after the customer got the coffee. 7 days after a new bag arrived or a refund went out. If other news go first, up to 3 mornings later, then never | “Would you buy it again?” once for each person and coffee, the first time they have it. An order with three new coffees brings one email, and the page goes on with the next one. Whoever buys it again has answered. Somebody who reported a problem gets the other question instead, after the answer. Not after a stopped batch. The answer counts on the page (3.14, or `/orders/…/report/…/right`), not when it opens | 5.11, 5.67 | `told`: one row for each person and coffee, order and report |
 | One email a day for shops | 6:15 pm | For owners and managers who switched it on (`new_orders_daily`). Everything that was paid since 6:15 pm of the day before. A day without an order brings none | 5.12 with other words | One key for each shop and day |
 | A set-up that stopped, a plan that ends | 10:00 am | See “A set-up that stopped halfway” and “A trial or the time as an early partner ends” | 5.39, 5.27 | One key for each city and day |
@@ -206,6 +206,7 @@ All of them are emails first. A notice on the phone comes with the app, and only
 | 5.67 | One question after a problem | 7 days after a new bag arrived or a refund went out | Sent once | – |
 | 5.58 | Please do not drink it | A batch is stopped for safety. At once, day or night. Again the next day if it was not opened. The money goes back the next day, unless they take a new bag | No | “Please do not drink this one” |
 | 5.73 | From the roaster: this batch was not right | A batch is stopped for quality. Again the next day if it was not opened | No, it asks something | “An answer from us” |
+| – | It was a false alarm (`false_alarm`) **(proposed)** | One of us opens a coffee again that nobody should drink. At once, day or night, to everybody who had 5.58. It says that they can drink it, and that the money or the new bag comes all the same | No | “It was a false alarm” |
 
 ### To a customer: only because they asked
 
@@ -254,6 +255,7 @@ They go to the email of the company, also when nobody of it has an account. All 
 | Your regular order is next (`business_soon`) | 8:00 am the day before orders close, with the price |
 | It did not come this time (`business_skipped`) | No roast fits a turn of the regular order, none of its coffees is on sale, or the roaster takes a break |
 | Do not serve this coffee, or: it is not as it should be (`business_stopped`) | The roaster stopped a roast that is in an order of theirs, at once, with the roaster's own words. The roaster takes it off the bill |
+| It is fine after all (`business_fine_again`) **(proposed)** | The stop is taken back, by the roaster or by us, after they had heard of it. At once |
 | Something came off (`business_taken_off`) | The roaster takes money off for a delivery |
 | Your invoice, a reminder, it is paid, or the bank said no (`business_bill`) | The first of the month, 3 and 10 days late, when the roaster asks for it, and when the money is there |
 | Your resale certificate runs out (`business_certificate_ends`) **(proposed)** | 30 days before, once, in one email for all of its roasters. Not when a new one is on its way |
@@ -293,6 +295,7 @@ To the roaster, for owners and managers:
 | --- | --- | --- | --- | --- |
 | 5.12 | To the roastery: new order | An order is paid. Again when a pickup is shipped after all, or when a new bag goes out that we pay for, with the words “New bag, we pay you its price”. An owner gets one for each order until they change it, a manager only if they switch it on. Staff is not asked, because the email says what the shop gets | Yes: each one, one email a day, or none | – |
 | 5.35 | Before a roast | A roast closes and has orders from here | No | – |
+| – | Pickups are still waiting (`pickups_wait`) **(proposed)** | 8:00 am on the third day of a hold, one email for all bags that wait since the same day, with names and without amounts | Yes: Pickup waiting 3 days. On for owners and managers, off for staff until they want it | – |
 | 5.79 | To the roastery: did you roast today? | 6:00 pm on the roast day without “All roasted”. Again when pickup starts, or the morning after a box should have left, with the words “Is it ready?” or “Did it leave?” | No | – |
 | 5.78 | To the roastery: nobody came for a bag | A hold ended | No | – |
 | 5.15 | To the roastery: a problem was reported | A customer reported something that concerns the shop | Yes: Problems. The page shows it anyway | – |
@@ -317,7 +320,7 @@ To the roaster, for owners and managers:
 | 5.70 | Your first review | The first Monday | Sent once | – |
 | 5.71 | A number is missing | Monday 7:00 am, when a place has no number | Yes: Monday review | – |
 | 5.62 | Your month | First Monday of the month | Yes: Monday review | – |
-| 5.61 | A tax date is near | 10 days before a tax date | Yes: Tax dates | – |
+| 5.61 | A tax date is near | 10 days before a tax date. The accountant, too, if they switch it on | Yes: Tax dates | – |
 | 5.76 | Sales tax, one more time | On the last day, only if nothing is marked as filed | Yes: Tax dates | – |
 | 5.60 | Time to order green | A green coffee has to be ordered within 7 days (1.1) | Yes: Order green | – |
 | 5.63 | A batch lost too much | A batch lost much more than usual, in the same hour (1.1) | Yes: Batch loss | – |
@@ -515,6 +518,8 @@ To the roaster, for owners and managers:
 | `page_taken_back` | The page is not yours any more |
 | `roaster_near_you` | A new roaster near you |
 | `orders_of_the_day` | Every order of the day in one email |
+| `pickups_wait` | To the roastery: bags that nobody has picked up on the third day |
+| `false_alarm` | It was a false alarm: nothing was wrong with the roast that we had warned of |
 | `fees_stay` | The new fee does not come |
 | `agreement_changes` | A new agreement in 30 days |
 | `agreement_stays` | It does not come after all |
@@ -535,6 +540,7 @@ To the roaster, for owners and managers:
 | `business_soon` | The regular order is in the next roast |
 | `business_skipped` | The regular order skips this one |
 | `business_stopped` | A roast in their order was stopped |
+| `business_fine_again` | It is fine after all |
 | `business_taken_off` | Money off for bags that were wrong |
 | `business_bill` | An invoice, a reminder, or that it is paid |
 | `business_certificate_ends` | Their resale certificate runs out in a month |

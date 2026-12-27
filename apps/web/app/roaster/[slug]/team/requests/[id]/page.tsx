@@ -49,8 +49,10 @@ export default async function Page({ params }: { readonly params: Promise<{ slug
             <Lined className="lined--stack">
               <SmallTitle as="h2">If you do not answer</SmallTitle>
               <Muted as="p">
-                “I work there” ends after three days, without access. If someone says they own the business, a
-                person here compares the license before anything happens, and calls you first.
+                “I work there” ends{" "}
+                {over ? "after that" : `on ${w.day(w.dayAt(r.answerBy, work.timeZone), work.today)}`}, without
+                access. If someone says they own the business, a person here compares the license before
+                anything happens, and calls you first.
               </Muted>
             </Lined>
           </Stack>

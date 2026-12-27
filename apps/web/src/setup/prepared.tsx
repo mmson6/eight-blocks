@@ -316,7 +316,7 @@ export function PreparedShop({
           </Row>
           <Muted size={15}>
             You got here from the button in our email, so this is already your page. The bank account can wait
-            until two weeks after your first order.
+            until {w.span(t.bankDays)} after your first order.
           </Muted>
           <div>
             <Button look="quiet" small onClick={() => setNoOpen(true)}>

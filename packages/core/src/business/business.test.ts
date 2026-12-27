@@ -334,25 +334,16 @@ describe("tax", () => {
     expect(sheet.taxed).toBe(3_100_100);
   });
   const cafes: WholesaleBuyer[] = [
-    { name: "Corner Table", sellsItOn: true, certificateFrom: day("2025-05-12"), bought: null },
-    { name: "Oak Table", sellsItOn: true, certificateFrom: null, bought: null },
-    { name: "Fullerton Studio", sellsItOn: false, certificateFrom: null, bought: cents(37_200) },
+    { name: "Corner Table", sellsItOn: true, bought: null },
+    { name: "Oak Table", sellsItOn: true, bought: null },
+    { name: "Fullerton Studio", sellsItOn: false, bought: cents(37_200) },
   ];
   it("takes off what cafés sell on, and taxes what an office drinks", () => {
-    const first = wholesaleForTax(cents(932_900), cafes, day("2027-04-15"));
-    expect(first.resale).toBe(quarter.resale);
-    expect(first.taxed).toBe(37_200);
-    expect(first.amountMissing).toEqual([]);
+    expect(wholesaleForTax(cents(932_900), cafes)).toEqual({ resale: quarter.resale, taxed: 37_200 });
+    // Nobody has typed yet what the office bought.
     const untyped = cafes.map((buyer) => ({ ...buyer, bought: null }));
-    expect(wholesaleForTax(cents(932_900), untyped, day("2027-04-15")).amountMissing).toEqual([
-      "Fullerton Studio",
-    ]);
-    expect(() => wholesaleForTax(cents(37_100), cafes, day("2027-04-15"))).toThrow(/more than all wholesale/);
-  });
-  it("names a café without a certificate, and one whose certificate is older than three years", () => {
-    const missing = (on: string) => wholesaleForTax(cents(932_900), cafes, day(on)).certificateMissing;
-    expect(missing("2028-05-11")).toEqual(["Oak Table"]);
-    expect(missing("2028-05-12")).toEqual(["Corner Table", "Oak Table"]);
+    expect(wholesaleForTax(cents(932_900), untyped).taxed).toBe(0);
+    expect(() => wholesaleForTax(cents(37_100), cafes)).toThrow(/more than all wholesale/);
   });
   it("never gives back more than the state allows", () => {
     const big = salesTaxSheet(

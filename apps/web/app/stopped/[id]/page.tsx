@@ -14,9 +14,8 @@ const load = async ({ params }: Props) => {
 
 export async function generateMetadata(props: Props): Promise<Metadata> {
   const stop = await load(props);
-  return {
-    title: `Do not drink ${stop.coffee} from ${stop.shop.name}, roasted ${w.monthDay(stop.roastedOn)}`,
-  };
+  const which = `${stop.coffee} from ${stop.shop.name}, roasted ${w.monthDay(stop.roastedOn)}`;
+  return { title: stop.fineAgain ? `A false alarm: ${which}` : `Do not drink ${which}` };
 }
 
 /** The sign on the shop's door leads here. Everybody may read it. */

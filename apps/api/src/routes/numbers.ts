@@ -351,11 +351,10 @@ export function numbersRoutes(open: Open, app: App) {
     look(call, (at) => everything(at, atWork(call).at.role !== "accountant"), FROM_THE_FIRST_DAY),
   );
   open(c.saveYear, async (call) => {
-    const { taxPaidCents, miles, homeOffice } = call.body;
+    const { miles, homeOffice } = call.body;
     await paying.year(atWork(call).member, call.params.year, {
       ...(miles === undefined ? {} : { miles }),
       ...(homeOffice === undefined ? {} : { homeOffice }),
-      ...(taxPaidCents === undefined ? {} : { taxPaid: moneyOrNull(taxPaidCents) }),
     });
     return done;
   });

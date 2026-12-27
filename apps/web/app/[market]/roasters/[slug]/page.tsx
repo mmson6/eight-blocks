@@ -35,6 +35,7 @@ import { RoasterRows, RoastRow } from "../../../../src/shop/rows";
 import { Seller } from "../../../../src/shop/seller";
 import { RoasterData } from "../../../../src/shop/structured-data";
 import { TellMe } from "../../../../src/shop/tell-me";
+import { Warnings } from "../../../../src/shop/warnings";
 import { whereText } from "../../../../src/shop/when-text";
 
 interface Props {
@@ -68,10 +69,19 @@ export default async function RoasterSite({ params, searchParams }: Props) {
   const r = await load(p.market, p.slug);
   const { me } = await visitor();
   const photo = r.photos[0];
+  const under = (page: React.ReactNode) =>
+    r.warnings.length > 0 ? (
+      <Stack gap={[24, 40]}>
+        <Warnings warnings={r.warnings} today={r.market.today} />
+        {page}
+      </Stack>
+    ) : (
+      page
+    );
   if (r.kind === "listing") {
     return (
       <SitePage on="Roasters">
-        <Listing roaster={r} email={me?.email ?? null} />
+        {under(<Listing roaster={r} email={me?.email ?? null} />)}
         <RoasterData roaster={r} />
       </SitePage>
     );
@@ -94,7 +104,7 @@ export default async function RoasterSite({ params, searchParams }: Props) {
         : {})}
     >
       {typeof by === "string" ? <RememberShop name={by} how={qr ? "qr" : "link"} /> : null}
-      {r.away ? <Away roaster={r} email={me?.email ?? null} /> : <Shop roaster={r} />}
+      {under(r.away ? <Away roaster={r} email={me?.email ?? null} /> : <Shop roaster={r} />)}
       <RoasterData roaster={r} />
     </SitePage>
   );

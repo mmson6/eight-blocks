@@ -43,8 +43,8 @@ export default async function Page({ params }: ShopParams) {
         {bank.ready ? null : (
           <Muted as="p" style={{ maxWidth: 560 }}>
             {bank.pausesOn
-              ? `If no bank is here by ${day(bank.pausesOn)}, two weeks after your first order, new orders pause.`
-              : "You can open without a bank. It has to be here two weeks after your first order, or new orders pause."}{" "}
+              ? `If no bank is here by ${day(bank.pausesOn)}, ${w.span(bank.days)} after your first order, new orders pause.`
+              : `You can open without a bank. It has to be here ${w.span(bank.days)} after your first order, or new orders pause.`}{" "}
             The money stays yours, and paid orders go on.
           </Muted>
         )}

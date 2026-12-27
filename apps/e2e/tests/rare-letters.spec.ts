@@ -221,6 +221,17 @@ test("a business hears that nobody should drink a roast, and that its order come
   });
   const stopped = await given.mail(SAM, "business_stopped");
   expect(stopped.text).toContain("A piece of metal may be in one of the bags.");
+  // Nothing was wrong. They have put the bags aside, so they hear it.
+  await page.goto("/chicago/roasters/blue-door");
+  await open(page, "What to do if you have one");
+  await workAsUs(page, given, stand.url, `/problems/batch/${new URL(page.url()).pathname.split("/").at(-1)}`);
+  await press(page, "Nothing was wrong, put it back on sale");
+  const sheet = page.getByRole("dialog");
+  await sheet.getByLabel("How do we know?").fill("The metal was from a pen");
+  await sheet.getByRole("button", { name: "Put it back on sale" }).click();
+  await given.signedIn(page.context(), stand.url, { email: SAM });
+  await openLink(page, await given.mail(SAM, "business_fine_again"), "See the order");
+  await expect(title(page)).toBeVisible();
 
   // The roast of their next order is called off, so it goes into the one after it.
   await given.ask("change", {

@@ -323,6 +323,9 @@ export function longDayAndHint(on: Day, today: Day): string {
 const NUMBERS = ["zero", "one", "two", "three", "four", "five", "six", "seven", "eight", "nine", "ten"];
 /** "two days", "a day", "14 days" */
 export const daysLong = (n: number): string => (n === 1 ? "a day" : `${numberWord(n)} days`);
+/** "a week", "two weeks", and "10 days" when it is no whole number of weeks. */
+export const span = (days: number): string =>
+  days % 7 !== 0 || days === 0 ? count(days, "day") : days === 7 ? "a week" : `${numberWord(days / 7)} weeks`;
 /** "two", "three", and "11" from there on. */
 export const numberWord = (n: number): string => NUMBERS[n] ?? String(n);
 

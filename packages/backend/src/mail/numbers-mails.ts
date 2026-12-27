@@ -1,4 +1,4 @@
-import { shopPeople } from "@hereabouts/adapters";
+import { shopPeople, whoHears } from "@hereabouts/adapters";
 import {
   type AlertTopic,
   cashPage,
@@ -45,7 +45,10 @@ async function toReaders(
     readonly not?: string;
   } = {},
 ): Promise<Outgoing[]> {
-  const people = await shopPeople(context.trx, shop.id, topic, o.roles ?? TEAM);
+  const people =
+    topic === null
+      ? await shopPeople(context.trx, shop.id, o.roles ?? TEAM)
+      : await whoHears(context.trx, shop.id, topic);
   return people
     .filter((p) => p.userId !== o.not)
     .map((p) => ({
@@ -140,13 +143,13 @@ const weekReady: WriteMail = async (context, about) => {
     );
   }
   const wants = async (topic: AlertTopic) =>
-    new Set((await shopPeople(context.trx, shop.id, topic, TEAM)).map((p) => p.userId));
+    new Set((await whoHears(context.trx, shop.id, topic)).map((p) => p.userId));
   const [quiet, price, season] = [
     await wants("regular_quiet"),
     await wants("green_price"),
     await wants("season_dates"),
   ];
-  const people = await shopPeople(context.trx, shop.id, "monday_review", TEAM);
+  const people = await whoHears(context.trx, shop.id, "monday_review");
   return people.map((p) => ({
     to: p.email,
     key: `week_ready:${shop.id}:${week.from}`,
@@ -383,7 +386,7 @@ const batchLost: WriteMail = async (context, about) => {
 };
 
 const lookAtThis: WriteMail = async (context, about) => {
-  const people = await shopPeople(context.trx, about.shopId ?? "", null, [...TEAM, "accountant"]);
+  const people = await shopPeople(context.trx, about.shopId ?? "", [...TEAM, "accountant"]);
   const to = people.find((p) => p.userId === about.to);
   const from = people.find((p) => p.userId === about.by);
   const shop = await context.trx
@@ -420,7 +423,7 @@ const youLetUsLook: WriteMail = async (context, about) => {
     .select(["id", "slug", "timezone"])
     .where("id", "=", about.shopId ?? "")
     .executeTakeFirst();
-  const owners = await shopPeople(context.trx, about.shopId ?? "", null, ["owner"]);
+  const owners = await shopPeople(context.trx, about.shopId ?? "", ["owner"]);
   const by = owners.find((p) => p.userId === about.userId);
   if (!shop || !by || !about.until) return [];
   const today = localTime(context.now, shop.timezone).day;
@@ -445,7 +448,7 @@ const noPaperInIt: WriteMail = async (context, about) => {
     .select(["id", "slug", "name", "timezone"])
     .where("id", "=", about.shopId ?? "")
     .executeTakeFirst();
-  const people = await shopPeople(context.trx, about.shopId ?? "", null, ["owner", "manager", "staff"]);
+  const people = await shopPeople(context.trx, about.shopId ?? "", ["owner", "manager", "staff"]);
   const sender = people.find((p) => p.userId === about.userId);
   if (!shop || !sender) return [];
   return [

@@ -437,8 +437,8 @@ describe.skipIf(!adminUrl)("row-level security", () => {
     it("records listing events that only the system can read back", async () => {
       await rows(
         system,
-        sql`insert into listing_event (listing_id, market_id, kind, visitor_key, utm_source)
-            select id, market_id, 'outbound_click', 'k1', 'newsletter' from listing where id = ${id.listing}`,
+        sql`insert into listing_event (listing_id, market_id, kind, visitor_key)
+            select id, market_id, 'outbound_click', 'k1' from listing where id = ${id.listing}`,
       );
       const counted = await rows(
         system,
@@ -462,9 +462,6 @@ describe.skipIf(!adminUrl)("row-level security", () => {
         "listing_id",
         "market_id",
         "occurred_at",
-        "referrer_host",
-        "target_roastery_id",
-        "utm_source",
         "visitor_key",
       ]);
     });

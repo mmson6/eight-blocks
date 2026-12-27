@@ -5,7 +5,7 @@ import type { Cents } from "../../shared/money";
 import { NotFound, Refused } from "../../shared/refused";
 import { SYSTEM } from "../../shared/who";
 import { reportAndOrder } from "../problems/report";
-import { type StopKind, stopBatch, tellPeople } from "../problems/stops";
+import { type StopKind, stopBatch, takeStopBack, tellPeople } from "../problems/stops";
 import type { OrderRecord, Tx } from "../tx";
 import type { Us } from "./log";
 
@@ -155,7 +155,7 @@ export function makeOurStops({ unit, clock }: OurProblemsDeps) {
         const why = lineOf(because, "because");
         const stop = await tx.stops.get(stopId);
         if (stop.reopenedAt) throw new Refused("changed_meanwhile");
-        await tx.stops.reopen(stopId, clock.now());
+        await takeStopBack(tx, stop, clock.now());
         await log(tx, us, stopId, "batch_reopened", { because: why });
       }),
 

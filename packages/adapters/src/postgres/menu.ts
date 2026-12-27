@@ -118,7 +118,7 @@ export async function loadMenu(trx: Scoped, now: Date, filter: MenuFilter): Prom
     if (!shop) throw new Error(`Coffee ${c.id} has no shop`);
     const today = localTime(now, shop.timeZone).day;
     const oldest = addDays(today, -shop.market.readySaleDays);
-    const [lastDay = null] = [c.on_sale_until, c.season_ends_on].filter((d) => d !== null).sort();
+    const lastDay = c.on_sale_until;
     const sellable = (day: PlainDate) =>
       (c.on_sale_from === null || day >= c.on_sale_from) && (lastDay === null || day <= lastDay);
     return {

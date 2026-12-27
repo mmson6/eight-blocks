@@ -140,12 +140,14 @@ async function backOnTheShelf(tx: Tx, order: OrderRecord, now: Date): Promise<vo
   const open = openDaysOf(order.shop);
   const today = localTime(now, order.shop.timeZone).day;
   if (order.status === "ready") {
+    // While we asked, its last day may have gone by.
+    const from = order.holdUntil && order.holdUntil > today ? order.holdUntil : today;
     await tx.orders.step(order, {
       to: may(order, "extend_hold", "us", now),
       event: "hold_extended",
       at: now,
       by: { kind: "system" },
-      change: { holdUntil: holdLonger(order.holdUntil ?? today, order.shop.market.closedExtraDays, open) },
+      change: { holdUntil: holdLonger(from, order.shop.market.closedExtraDays, open) },
     });
     return;
   }

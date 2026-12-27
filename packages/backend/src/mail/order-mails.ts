@@ -1,4 +1,4 @@
-import { type OrderForMail, ordersForMail, shopPeople } from "@hereabouts/adapters";
+import { type OrderForMail, ordersForMail, whoHears } from "@hereabouts/adapters";
 import { localTime, mayChooseFrom, OUR_TIME_ZONE } from "@hereabouts/core";
 import * as mails from "@hereabouts/emails";
 import { type OrderInMail, receipt, shopNewOrder } from "@hereabouts/emails";
@@ -522,7 +522,7 @@ const notPaid: WriteMail = async ({ trx, config }, about) => {
 const shopNewOrderMail: WriteMail = async (context, about) => {
   const order = await oneOrder(context, about.orderId);
   if (!order || order.status === "cancelled") return [];
-  const people = await shopPeople(context.trx, order.shopId, "new_order_each", ["owner", "manager"]);
+  const people = await whoHears(context.trx, order.shopId, "new_order_each");
   const { webUrl } = context.config;
   const why =
     about.because === "ship_instead"

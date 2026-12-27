@@ -23,6 +23,7 @@ import {
   payBusinessBill,
   placeBusinessOrder,
   priceSheet,
+  reopenOurStop,
   setCityRule,
   stopBatch,
   typeWholesaleOrder,
@@ -242,7 +243,7 @@ describe.skipIf(!adminUrl)("around the businesses of a shop", () => {
         query: { product, roasted: "2027-04-22" },
       });
       expect(batch.chosen).toMatchObject({ businesses: ["Fullerton Studio"], people: 0 });
-      await jamie.call(stopBatch, {
+      const { stopId } = await jamie.call(stopBatch, {
         params: shop,
         body: {
           product,
@@ -253,6 +254,13 @@ describe.skipIf(!adminUrl)("around the businesses of a shop", () => {
       });
       const letter = await mail(SAM, "business_stopped");
       expect(letter.text).toContain("A piece of metal may be in one of the bags.");
+
+      // Nothing was wrong. They have put the bags aside, so they hear it, too.
+      const us = await stage.us("mike");
+      await us.call(reopenOurStop, { params: { id: stopId }, body: { because: "The metal was from a pen" } });
+      const good = await mail(SAM, "business_fine_again");
+      expect(good.subject).toBe("The House Espresso from Blue Door is fine");
+      expect(good.text).toContain("You can serve it.");
     });
   });
 

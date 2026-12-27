@@ -67,6 +67,7 @@ export interface TypedIn {
   /** Only its last digits: the whole number stands on the page about the business. */
   readonly taxAccountEnds: string | null;
   readonly needsTaxAccount: boolean;
+  readonly bankDays: number;
   readonly agreement: { readonly version: string; readonly startsOn: PlainDate; readonly fileKey: string };
   readonly fees: {
     readonly planCode: string;
@@ -189,6 +190,7 @@ export async function loadTypedIn(
       : null,
     taxAccountEnds: s.taxAccount?.replace(/[^0-9a-z]/gi, "").slice(-4) ?? null,
     needsTaxAccount: s.market.taxFiledBy === "roastery",
+    bankDays: s.market.bankDays,
     agreement: {
       version: newest.version,
       startsOn: plainDate(newest.starts_on),

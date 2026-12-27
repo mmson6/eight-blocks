@@ -157,7 +157,7 @@ export const PRIVACY: readonly PolicyPart[] = [
     title: "What we keep",
     text: [
       "To sell you coffee: your name, your email, your orders, and the address you ship to.",
-      "If you have an account: your neighborhood, your addresses, the roasters you follow, your taste, your shelf, and your notes.",
+      "If you have an account: your addresses, the roasters you follow, your taste, your shelf, and your notes.",
       "If a friend brought you: that your first order came through their link. They see how many came, never who. You see their first name.",
       "If you send a gift: the name of your friend, your note, and their email or their address. The roastery that packs it sees the names and the note.",
       "If somebody sends you a gift: your name, your email, and the address you give us. We use them for this one box. Whoever sent it sees your city, not your street.",

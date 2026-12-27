@@ -210,7 +210,9 @@ export function LabelsPage({
           ? "USPS does not answer right now. Please try again in a minute."
           : error.details.field === "size"
             ? "USPS does not take a box of this size. Please measure it once more."
-            : null,
+            : error.details.why === "batch_stopped"
+              ? "One of these is from a batch that was stopped. Please keep it here, and load the page again."
+              : null,
     );
   };
   const printTest = () => {

@@ -133,7 +133,8 @@ describe.skipIf(!adminUrl)("a busy month", () => {
     const all = [...crowd.broke, ...ours];
     // Whatever goes wrong with the telling, what is wrong with the month matters more.
     if (process.env.BUSY_TELL && all.length > 0) await tellAbout(all.join(" ")).catch(console.error);
-    expect(all, when).toEqual([]);
+    // In words, because a report of a whole run cuts a list down to its length.
+    if (all.length > 0) throw new Error(`${when}: ${all.join("\n")}`);
     expect(await nothingInIt(), `${when}: orders with nothing in them`).toEqual([]);
   };
 
@@ -179,7 +180,12 @@ describe.skipIf(!adminUrl)("a busy month", () => {
     expect(
       await rows(sql`select o.number, o.status, o.placed_at, o.roast_date, o.fulfillment, o.is_gift, o.waits_for_address,
           o.replaces_order_id is not null as new_bag,
-          (select string_agg(e.kind, ' ' order by e.id) from order_event e where e.order_id = o.id) as history
+          (select string_agg(e.kind, ' ' order by e.id) from order_event e where e.order_id = o.id) as history,
+          o.hold_until::text as held,
+          (select string_agg(p.reason || ' ' || p.status, ', ') from problem_report p where p.order_id = o.id) as reports,
+          (select string_agg(c.kind || ' ' || coalesce(c.chosen, 'open'), ', ') from order_choice c where c.order_id = o.id) as choices,
+          (select string_agg(concat_ws(' ', s.kind, 'told', s.told_at::date, 'by', s.choose_by, 'again', s.reopened_at::date, coalesce(b.choice, 'open')), ', ')
+           from batch_stop_order b join batch_stop s on s.id = b.batch_stop_id where b.order_id = o.id) as stops
         from orders o where o.status not in ('draft', 'fulfilled', 'expired', 'cancelled', 'refunded') and not o.is_test
         order by o.number`),
       "orders that never end",

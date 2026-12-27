@@ -78,6 +78,7 @@ export function RoastPlanPage({
   const to = (page: string, query = {}) => paths.shop(work.slug, page, query);
   const lead = work.role === "owner" || work.role === "manager";
   const done = plan.status === "roasted";
+  const guessed = done ? [] : plan.coffees.filter((c) => !c.lossKnown).map((c) => c.name);
   const mayRoast = !done && plan.on <= work.today;
   const bags = plan.pack.reduce((n, p) => n + p.quantity, 0);
   const somethingRoasted = plan.toSetAside.length + plan.toShip.length > 0;
@@ -179,6 +180,14 @@ export function RoastPlanPage({
                 </ul>
               </Tips>
               <Legend items={PLACES.map((p) => ({ name: p.name, color: p.color }))} />
+              {guessed.length > 0 ? (
+                <Muted as="p">
+                  Coffee gets lighter in the roaster. For {w.list(guessed)} we took what is usual for{" "}
+                  {guessed.length === 1 ? "its" : "their"} roast.{" "}
+                  <TextLink to={to("roasts/weigh")}>Weigh your batches</TextLink>, and soon we use your own
+                  number.
+                </Muted>
+              ) : null}
             </>
           )}
           {plan.regular.length > 0 ? (

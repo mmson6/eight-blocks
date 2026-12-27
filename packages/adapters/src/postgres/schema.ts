@@ -487,7 +487,6 @@ export interface CounterItemTable {
 export interface CustomerProfileTable {
   user_id: string;
   display_name: string | null;
-  default_postal_code: string | null;
   created_at: Generated<Date>;
   suggest_from_orders: Generated<boolean>;
 }
@@ -741,7 +740,6 @@ export interface ImportedOrderTable {
   sold_at: Date;
   amount_cents: number;
   own_customer_id: string | null;
-  import_job_id: string | null;
   created_at: Generated<Date>;
   mailed: Generated<boolean>;
   free_postage: Generated<boolean>;
@@ -865,7 +863,6 @@ export interface ListingClaimTable {
   word: string | null;
   call_at: Date | null;
   settled_by: string | null;
-  license_id: string | null;
   file_key: string | null;
   sent_to: string | null;
   person_name: string | null;
@@ -906,9 +903,6 @@ export interface ListingEventTable {
     | "link_open";
   occurred_at: Generated<Date>;
   visitor_key: string | null;
-  referrer_host: string | null;
-  utm_source: string | null;
-  target_roastery_id: string | null;
 }
 
 export interface ListingPhotoTable {
@@ -1051,7 +1045,6 @@ export interface NotifyRequestTable {
   id: Generated<string>;
   listing_id: string;
   email: string;
-  marketing_consent: Generated<boolean>;
   created_at: Generated<Date>;
   notified_at: Date | null;
 }
@@ -1202,7 +1195,6 @@ export interface OrdersTable {
   fee_bps: number;
   fee_cents: number;
   fee_snapshot: JsonColumn;
-  promo_snapshot: ColumnType<Json | null, unknown, unknown>;
   points_earned: Generated<number>;
   created_at: Generated<Date>;
   updated_at: Generated<Date>;
@@ -1540,7 +1532,6 @@ export interface ProductTable {
   variety: string | null;
   tasting_notes: Generated<string[]>;
   roast_level: "light" | "medium" | "dark" | null;
-  season_ends_on: PlainDate | null;
   import_source:
     | "shopify_feed"
     | "shopify"
@@ -1605,7 +1596,6 @@ export interface ProductVariantTable {
   grams: number | null;
   price_cents: number;
   available: Generated<boolean>;
-  sku: string | null;
   ready_quantity: Generated<number>;
   ready_roasted_on: PlainDate | null;
   grinds: Generated<string[]>;
@@ -1632,10 +1622,8 @@ export interface PromoRuleTable {
   kind: "first_order_at_roastery";
   amount_cents: number | null;
   percent_bps: number | null;
-  funded_by: Generated<"platform" | "roastery" | "split">;
   requires_platform_first_order: Generated<boolean>;
   cap_to_platform_fee: Generated<boolean>;
-  display: Generated<"instant" | "shipping_credit" | "points">;
   roastery_id: string | null;
   active: Generated<boolean>;
   starts_at: Generated<Date>;
@@ -1950,7 +1938,6 @@ export interface RoasteryFollowTable {
   roastery_id: string;
   roast_days: Generated<boolean>;
   new_coffee: Generated<boolean>;
-  favorite: Generated<boolean>;
   created_at: Generated<Date>;
 }
 
@@ -2328,7 +2315,6 @@ export interface TasteProfileTable {
   flavor_family: "fruity_bright" | "chocolate_nutty" | "bold_dark" | null;
   brew_method: "pour_over" | "espresso" | "french_press" | "cold_brew" | null;
   bag_lasts_days: number | null;
-  with_milk: boolean | null;
   updated_at: Generated<Date>;
 }
 
@@ -2367,7 +2353,6 @@ export interface TaxFormRuleTable {
 export interface TaxYearTable {
   roastery_id: string;
   year: number;
-  tax_paid_cents: number | null;
   miles: number | null;
   home_office_sqft: number | null;
   sent_at: Date | null;

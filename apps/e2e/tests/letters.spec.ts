@@ -97,6 +97,31 @@ test("shops: one email for each order, or one a day", { tag: "@s65" }, async ({
   await expect(page).toHaveURL(new RegExp(`${DOOR}$`));
 });
 
+test("two bags wait for the third day, and whoever wants to hears of it", { tag: "@s66" }, async ({
+  page,
+  given,
+  stand,
+}) => {
+  const orders = [];
+  for (const [name, email] of [
+    ["Dana Kim", DANA],
+    ["Lee Park", "lee@example.com"],
+  ] as const)
+    orders.push(await given.order({ email, name, lines: [{ coffee: GUJI }] }));
+  for (const { number } of orders) await given.until(number, "ready");
+  await given.clock({ to: at8("2027-04-24") });
+  const mail = await given.mail(ANA, "pickups_wait");
+  expect(mail.subject).toBe("Two pickups are still waiting");
+  await workAs(page, given, stand.url, "ana");
+  await openLink(page, mail, "Open the list");
+  await expect(page.getByText(/waiting 3 days|Waiting for pickup/).first()).toBeVisible();
+  await openLink(page, mail, "Change it");
+  const wants = page.getByRole("switch", { name: /^Pickup waiting 3 days/ });
+  await expect(wants).toBeChecked();
+  await wants.click();
+  await expect(wants).not.toBeChecked();
+});
+
 test("the evening before a roast, and a roast that nobody confirmed", { tag: ["@s65", "@s67"] }, async ({
   page,
   given,

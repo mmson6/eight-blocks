@@ -36,14 +36,6 @@ import { cameFrom, FROM_COOKIE, personOf, setOurCookie } from "./buying";
 const browserOf = (app: App, request: FastifyRequest): string =>
   `${addressOf(app.config, request)}|${request.headers["user-agent"] ?? ""}`;
 
-const hostOf = (url: string | null | undefined): string | null => {
-  try {
-    return url ? new URL(url).host : null;
-  } catch {
-    return null;
-  }
-};
-
 export function findingRoutes(open: Open, app: App) {
   const { shop: pages } = app.pages;
 
@@ -90,10 +82,8 @@ export function findingRoutes(open: Open, app: App) {
       .map(([id, how]) => `${how === "roastery_qr" ? "q" : "l"}${id}`)
       .join(".");
     setOurCookie(app, reply, FROM_COOKIE, text, 90);
-    await app.seeListing(found.slug, body.how === "qr" ? "qr_scan" : "link_open", {
-      browser: browserOf(app, request),
-      host: null,
-    });
+    const kind = body.how === "qr" ? "qr_scan" : "link_open";
+    await app.seeListing(found.slug, kind, browserOf(app, request));
     return done;
   });
 
@@ -137,10 +127,7 @@ export function findingRoutes(open: Open, app: App) {
     return done;
   });
   open(listingSeen, async ({ params, body, request }) => {
-    await app.seeListing(params.listing, body.kind, {
-      browser: browserOf(app, request),
-      host: hostOf(body.from),
-    });
+    await app.seeListing(params.listing, body.kind, browserOf(app, request));
     return done;
   });
 

@@ -4,6 +4,7 @@ import {
   type ClaimRecord,
   type ClaimStep,
   DEFAULT_FEE_PLAN_CODE,
+  DISAGREE_DAYS,
   feesToSign,
   leavesNow,
   localTime,
@@ -341,6 +342,7 @@ export function makeJoiningPages({ database, clock, secrets }: WorkPageDeps) {
           laterFirst,
           partnerPlaces: market.partner_places,
           reportDays: market.report_days,
+          disagreeDays: DISAGREE_DAYS,
           signed:
             signed && s.agreement
               ? {
@@ -371,6 +373,7 @@ export function makeJoiningPages({ database, clock, secrets }: WorkPageDeps) {
           last4: r?.bank_last4 ?? null,
           waiting: await tx.setups.waitingMoney(at.shopId),
           next: { by: addDays(arrives, -3), arrives },
+          days: s.market.bankDays,
           pausesOn:
             s.firstOrderAt && !s.bank.canBePaid
               ? addDays(localTime(s.firstOrderAt, s.timeZone).day, s.market.bankDays + 1)

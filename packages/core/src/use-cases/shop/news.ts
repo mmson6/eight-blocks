@@ -84,7 +84,8 @@ export function makeShopWords({ unit, clock, secrets }: NewsDeps) {
   }
   const check = (wish: NewsWish, coffees: readonly MenuCoffee[]): void => {
     const coffee = coffees.find((c) => c.id === wish.coffeeId);
-    if (wish.coffeeId && !coffee) throw new Refused("invalid_request", { why: "no_coffee" });
+    // It was on sale when they opened the page.
+    if (wish.coffeeId && !coffee) throw new Refused("too_late", { why: "no_coffee" });
     const why = newsProblem({ about: wish.about, hasCoffee: coffee !== undefined, body: wish.body });
     if (why) throw new Refused("invalid_request", { why });
   };

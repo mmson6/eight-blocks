@@ -15,6 +15,7 @@ import {
   lookedUpTown,
   openCity,
   removeMailHoliday,
+  reportProblem,
   setCityRule,
   shopStatus,
   takeTermsBack,
@@ -68,6 +69,22 @@ describe.skipIf(!adminUrl)("our own pages, the cities", () => {
         ["city_changed", "Chicagoland", { rule: "holdDays", value: 7 }, { rule: "holdDays", value: 9 }],
         ["city_changed", "Chicagoland", { rule: "reportDays", value: 14 }, { rule: "reportDays", value: 21 }],
       ]);
+    });
+
+    it("give more days to report a problem, and what the page says is what counts", async () => {
+      const { browser: dana, email } = await stage.customer();
+      const before = await stage.given.order({ email, lines: [{ coffee: GUJI }] });
+      await (await stage.us()).call(setCityRule, rule("reportDays", 21));
+      const after = await stage.given.order({ email, lines: [{ coffee: GUJI }] });
+      for (const { number } of [before, after]) await stage.given.until({ number, status: "handed_over" });
+      await stage.given.clock({ days: 18 });
+      const report = (number: string) =>
+        dana.ask(reportProblem, { params: { number }, body: { kind: "missing_bag", wants: "refund" } });
+      expect(await report(before.number)).toMatchObject({
+        code: "too_late",
+        details: { why: "report_days", days: 14 },
+      });
+      expect((await report(after.number)).status).toBe(200);
     });
 
     it("give customers less only after a letter to everybody", async () => {

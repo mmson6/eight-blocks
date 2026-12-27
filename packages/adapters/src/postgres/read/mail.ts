@@ -7,9 +7,11 @@ import {
   type GiftOfOrder,
   hearsAtFirst,
   localTime,
+  mayHear,
   type PlainDate,
   type PromisedRules,
   promisesOf,
+  type TeamRole,
   withPromised,
 } from "@hereabouts/core";
 import type { Scoped } from "../actor";
@@ -222,13 +224,26 @@ const bestOf = (roastedOn: PlainDate | null, from: number | null, until: number 
     ? { from: addDays(roastedOn, from), until: addDays(roastedOn, until) }
     : null;
 
-/** The team members of a shop who want a mail about this. Without a choice of their own `hearsAtFirst` says who does. */
+type ShopPerson = { readonly userId: string; readonly email: string; readonly name: string };
+
+/** Everybody of a team in one of these roles. What they get cannot be switched off. */
 export async function shopPeople(
   trx: Scoped,
   roasteryId: string,
-  topic: AlertTopic | null,
-  roles: readonly ("owner" | "manager" | "staff" | "accountant")[],
-): Promise<{ readonly userId: string; readonly email: string; readonly name: string }[]> {
+  roles: readonly TeamRole[],
+): Promise<ShopPerson[]> {
+  const rows = await trx
+    .selectFrom("roastery_member as m")
+    .innerJoin("auth_user as u", "u.id", "m.user_id")
+    .select(["u.id", "u.email", "u.name"])
+    .where("m.roastery_id", "=", roasteryId)
+    .where("m.role", "in", [...roles])
+    .execute();
+  return rows.map((r) => ({ userId: r.id, email: r.email, name: r.name }));
+}
+
+/** Who hears of this: whoever can (`mayHear`), and wants to. Without a choice of their own `hearsAtFirst` says who does. */
+export async function whoHears(trx: Scoped, roasteryId: string, topic: AlertTopic): Promise<ShopPerson[]> {
   const rows = await trx
     .selectFrom("roastery_member as m")
     .innerJoin("auth_user as u", "u.id", "m.user_id")
@@ -236,13 +251,12 @@ export async function shopPeople(
       j
         .onRef("a.roastery_id", "=", "m.roastery_id")
         .onRef("a.user_id", "=", "m.user_id")
-        .on("a.topic", "=", topic ?? "problem"),
+        .on("a.topic", "=", topic),
     )
     .select(["u.id", "u.email", "u.name", "m.role", "a.enabled"])
     .where("m.roastery_id", "=", roasteryId)
-    .where("m.role", "in", [...roles])
     .execute();
   return rows
-    .filter((r) => topic === null || (r.enabled ?? hearsAtFirst(topic, r.role)))
+    .filter((r) => mayHear(topic, r.role) && (r.enabled ?? hearsAtFirst(topic, r.role)))
     .map((r) => ({ userId: r.id, email: r.email, name: r.name }));
 }

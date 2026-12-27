@@ -131,6 +131,8 @@ export interface StepFacts {
 const SMALL = 600;
 /** A coffee whose green ends soon is no coffee to push. */
 const ENDS_SOON_DAYS = 28;
+/** A date of the season is said so long before (Web 16.13). */
+const SEASON_NOTICE_DAYS = 14;
 
 export function findSteps(book: Book, f: StepFacts): FoundStep[] {
   const { today } = book;
@@ -219,7 +221,7 @@ export function findSteps(book: Book, f: StepFacts): FoundStep[] {
     });
   }
   for (const s of f.seasons) {
-    if (s.on < today || !within(s.on, 14)) continue;
+    if (s.on < today || !within(s.on, SEASON_NOTICE_DAYS)) continue;
     steps.push({ kind: "season", about: s.what, due: s.on, worthCents: null, detail: s });
   }
 

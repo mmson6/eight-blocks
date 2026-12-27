@@ -1,0 +1,17 @@
+import { sql } from "kysely";
+
+/** Reports that are not over. */
+export const NOT_OVER = sql`('open', 'second_look', 'calling', 'waits_for_shop', 'waits_for_photo', 'waits_for_customer')`;
+
+/**
+ * A roast was stopped, and for the order `b` nothing is settled yet. A stop that was taken back counts as long as somebody who was told
+ * has not chosen: what the email promised stays (docs/PROBLEMS.md, part 4). `s` is the stop.
+ */
+export const STOP_COUNTS = sql<boolean>`(b.choice is null and (s.reopened_at is null or s.told_at is not null))`;
+
+/** Somebody has to answer first about the order `o`: the customer, the shop, or one of us. */
+export const SOMETHING_IS_OPEN = sql<boolean>`(
+  exists (select 1 from order_choice c where c.order_id = o.id and c.chosen is null)
+  or exists (select 1 from problem_report p where p.order_id = o.id and p.status in ${NOT_OVER})
+  or exists (select 1 from batch_stop_order b join batch_stop s on s.id = b.batch_stop_id
+             where b.order_id = o.id and ${STOP_COUNTS}))`;

@@ -116,7 +116,7 @@ listing ──0..1── roastery ──< product ──< product_variant
 
 checkout ──< orders ──< order_item
    │           ├── promo_redemption >── promo_rule
-   │           └── fee_snapshot, promo_snapshot (jsonb, frozen at purchase)
+   │           └── fee_snapshot (jsonb, frozen at purchase)
    └──< order_access_token
 
 customer_roastery_link   (customer, roastery) → acquisition, first touch wins
@@ -164,7 +164,7 @@ the numbers (closed to hb_system)
   the review         weekly_review ──< review_step, month_note
 ```
 
-### Added while building (migrations 0009 to 0059)
+### Added while building (migrations 0009 to 0060)
 
 | Migration | What it brought |
 | --- | --- |
@@ -201,6 +201,7 @@ the numbers (closed to hb_system)
 | 0057 what the mail measured | USPS weighs and measures again, and takes the difference. `postage_correction`: one row for each of its bills. A shop whose labels are often wrong gets a word from us |
 | 0058 two boxes | A label was called off and used all the same, beside the one that counts: nothing comes back for it, so it stands in the books again (`used_anyway_at`), and the history of the order says so (`second_box`) |
 | 0059 a certificate ends | The day of the resale certificate of which a café and its roaster heard that it runs out (`wholesale_account.told_end_of`), so they hear it once for each certificate |
+| 0060 nothing that nobody reads | Fifteen columns go that no program ever read, among them where a visitor came from and whether somebody takes milk. `packages/adapters/test/columns.test.ts` finds the next one |
 
 **What was promised on the day of the order stays.** `orders.city_rules` keeps how long a bag is held, when a box is late, until when a problem can be reported and how long a shop has to answer. If the city changes a number, the next order has it.
 
@@ -361,11 +362,11 @@ A roastery member starts a job with a store address or a CSV. The Shopify adapte
 ### 8. Directory, lists and search
 
 - Seeded from the research CSV. Addresses are geocoded once and mapped to a neighborhood.
-- **Near** (`directory/near.ts`): straight-line miles between two points, so a page asks no map service. The points are `listing.lat`/`lng`, the middle of a `neighborhood`, and `postal_area`, a list of every ZIP code of the country. The name on the page is the neighborhood's, if the ZIP code belongs to one. Somebody who is signed in keeps a ZIP code (`customer_profile.default_postal_code`), everybody else has it only on their own device. “Use my location” is worked out on the device too: `GET /areas` gives the middle of every neighborhood and ZIP code of the market once, and the phone or browser picks the closest. The position is never sent, as the privacy policy says (11.10). On a first visit nobody knows an area: pages speak of the whole city (1.27, App 10.7), leave out distances, and keep the usual order. We do not ask on arrival, and we do not guess a neighborhood from the internet address, because it is often wrong. Search engines see the same page.
+- **Near** (`directory/near.ts`): straight-line miles between two points, so a page asks no map service. The points are `listing.lat`/`lng`, the middle of a `neighborhood`, and `postal_area`, a list of every ZIP code of the country. The name on the page is the neighborhood's, if the ZIP code belongs to one. It stays on their own device (cookie `hb_place`), also when somebody is signed in: we do not need to know it. “Use my location” is worked out on the device too: `GET /areas` gives the middle of every neighborhood and ZIP code of the market once, and the phone or browser picks the closest. The position is never sent, as the privacy policy says (11.10). On a first visit nobody knows an area: pages speak of the whole city (1.27, App 10.7), leave out distances, and keep the usual order. We do not ask on arrival, and we do not guess a neighborhood from the internet address, because it is often wrong. Search engines see the same page.
 - **What stands first** (`catalog/in-order.ts`): ready bags, the freshest roast first; then the next roast; then the closest roaster; then the roaster's own order (`product.sort_order`). From 1.1 on a shop that missed its goals twice in a row stands behind the others (`behind`). Every list and every reply of the API uses it, so no page sorts by itself. It does not know what we earn, and there is no field for a paid place.
 - **Taste** (`catalog/taste.ts`). A shop picks one of three tastes for each coffee. On an import `tasteFromWords` reads it from the shop's own words and asks when they do not decide (8.5). “Close in taste” (`closeInTaste`) is the same taste, decaf only for decaf, then shared tasting notes, the same country, the same roast, the closest price. For the swap on 3.15 only coffees of the same roastery whose roast is open. What somebody likes (App 8.8) is `likes`: the answer counts like three bags, a bag once, twice after “would buy again”, against its taste after “not for me”.
 - **Search** (`catalog/search.ts`, `GET /search`). A city has some hundred coffees at most. The server searches the list it holds for the home page, without a search service. Beginnings are enough while somebody types, accents do not matter, and from five letters on one may be wrong. Recent searches stay on the device.
-- **What a listing brings**: the page tells the server about a view, and about each click on their website, on the way there, and on a roaster nearby (`listing_event`). Bots do not run it, so they are not counted. The link leads straight to the roastery's site and carries `utm_source=hereabouts` (`sent-by-us.ts`), so the owner sees us in their own numbers, too.
+- **What a listing brings**: the page tells the server about a view, and about each click on their website, on the way there, and on a roaster nearby (`listing_event`), and nothing about where the visitor came from. Bots do not run it, so they are not counted. The link leads straight to the roastery's site and carries `utm_source=hereabouts` (`sent-by-us.ts`), so the owner sees us in their own numbers, too.
 - `notify_request` rows are emailed when the listing becomes `orderable`.
 - A monthly job emails each listed roastery its views, outbound clicks, and notify requests.
 
@@ -515,7 +516,7 @@ The privacy policy (11.10) says what we keep about a person. A log is kept too, 
 - Fly.io keeps the log for 7 days, and the policy promises 30 at most. No error report goes to another company.
 - **What breaks is also a row** (`mistake`, page 10.30, `decisions/0025`). The API, the worker, the server of the website (`instrumentation.ts`) and the browser (`watch-mistakes.tsx`) tell it, and `packages/core/src/shared/mistake.ts` takes out of its words what could belong to somebody before it is kept. So “we already know about it” is true.
 - Stripe's script is loaded on the payment pages and nowhere else. Stripe would like it on every page, because it then sees more ([Stripe](https://docs.stripe.com/disputes/prevention/advanced-fraud-detection)). But then somebody who only looks around is watched too, and the policy says the opposite. If fraud becomes a problem, change the policy first, 30 days ahead.
-- We measure an ad with a tag in its address (`utm_source`), never with a script of the company that shows it.
+- What an ad brought is what it cost, divided by the new customers of those weeks (page 10.29). No script of the company that shows it, and no cookie of ours that says who came through it.
 - A new column about a person needs a line in `JOBS_AND_MESSAGES.md`, part 5, and one in the policy, in the same change.
 
 ### Headers (added 2026-12-26)

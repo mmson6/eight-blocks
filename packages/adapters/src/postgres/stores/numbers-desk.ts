@@ -295,7 +295,6 @@ export async function readDesk(
       year: y.year,
       miles: y.miles,
       homeOffice: y.home_office_sqft,
-      taxPaid: money(y.tax_paid_cents),
     })),
     buyers: buyers.map((b) => ({
       id: b.id,

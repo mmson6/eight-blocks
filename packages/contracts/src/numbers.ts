@@ -908,12 +908,11 @@ export const saveYear = endpoint({
   method: "PUT",
   path: "/v1/roaster/:shop/numbers/year/:year",
   door: "manager",
-  what: "What only the owner knows: miles, a room at home, last year’s tax.",
+  what: "What only the owner knows: miles, and a room at home.",
   params: shop.extend({ year: z.coerce.number().int().min(2020).max(2100) }),
   body: z.object({
     miles: z.number().int().min(0).max(200_000).nullable().optional(),
     homeOffice: z.number().int().min(0).max(5000).nullable().optional(),
-    taxPaidCents: Money.nullable().optional(),
   }),
   answer: Done,
 });

@@ -472,9 +472,16 @@ export interface Orders {
   waiting(now: Date): Promise<string[]>;
   /** On the shelf, and the last day is today or was before. */
   heldUntilBefore(now: Date): Promise<string[]>;
+  /**
+   * What is said about it. `open`: a question to the customer or to the shop, a report that one of us reads, or a stopped roast waits for an
+   * answer, and until then no clock runs on a bag on the shelf. Otherwise when the last of these had its answer.
+   */
+  lastWord(orderId: string): Promise<"open" | Date | null>;
+  /** Bags that wait for somebody. Not those about which something is `open`. */
   onTheShelf(): Promise<
     {
       readonly id: string;
+      readonly shopId: string;
       readonly readyOn: PlainDate;
       readonly holdUntil: PlainDate;
       readonly timeZone: string;
@@ -995,7 +1002,9 @@ export interface Stops {
     by: "customer" | "time",
     at: Date,
   ): Promise<void>;
-  /** People were told, and have not chosen. */
+  /** Everybody who had our email about it, whatever they chose. */
+  whoWasTold(stopId: string): Promise<readonly string[]>;
+  /** People were told, and have not chosen. Also when the coffee is fine again: it was a promise. */
   waiting(): Promise<
     {
       readonly stopId: string;

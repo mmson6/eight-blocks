@@ -318,7 +318,6 @@ export async function salesTaxPage(at: OpenNumbers, from: PlainDate | null = nul
   const running = isOver ? await runningTax(at, next.from) : null;
   const rates = [...new Set(tax.parts.map((p) => p.groceryRateBps))];
   const general = tax.parts.at(-1)?.generalRateBps ?? 0;
-  const typed = desk.buyers.filter((b) => !b.sellsItOn);
   const payout = shop.payouts.find((p) => p.kind === "sales_tax") ?? null;
   const earlier = desk.filings.filter((f) => f.filedOn !== null && f.from !== tax.from);
   const perMonth =
@@ -374,8 +373,6 @@ export async function salesTaxPage(at: OpenNumbers, from: PlainDate | null = nul
       endsOn: b.sellsItOn && b.certificateFrom ? certificateUntil(b.certificateFrom) : null,
       bought: cents(b.bought),
     })),
-    certificateMissing: [...tax.buyers.certificateMissing],
-    amountMissing: typed.filter((b) => !b.bought.has(tax.from)).map((b) => b.name),
     sellsWholesale: book.sellsAt("wholesale"),
     townNote: shop.taxNote,
     here: { coffee: tax.here.coffee, tax: tax.here.tax },

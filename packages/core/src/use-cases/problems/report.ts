@@ -166,11 +166,10 @@ export function canReport(order: OrderRecord, kind: ProblemKind, now: Date): boo
 export const isLate = (order: OrderRecord, now: Date): boolean =>
   order.arrives !== null && localTime(now, order.shop.timeZone).day > order.arrives.until;
 
-/** Fourteen days after it was in their hands. null: it is not there yet, or the kind has no deadline. */
+/** So many days after it was in their hands as the city had promised. null: it is not there yet, or the kind has no deadline. */
 export function reportUntil(order: OrderRecord, kind: ProblemKind): PlainDate | null {
-  const within = HANDLING[kind].within;
-  if (within === null || order.status !== "fulfilled") return null;
-  return addDays(localTime(order.statusSince, order.shop.timeZone).day, within);
+  if (!HANDLING[kind].hasDeadline || order.status !== "fulfilled") return null;
+  return addDays(localTime(order.statusSince, order.shop.timeZone).day, order.shop.market.reportDays);
 }
 
 const daysSince = (order: OrderRecord, now: Date): number =>
@@ -259,12 +258,14 @@ export const makeReportProblem =
           secondTime: order.newBag !== null || isSettled(order, affected),
         },
         {
+          reportDays: market.reportDays,
           autoUpToCents: market.autoApproveCents,
           personFromReports: market.personFromReports,
           batchFromReports: market.batchFromReports,
         },
       );
-      if (decision.next === "too_late") throw new Refused("too_late", { why: "report_days", days: h.within });
+      if (decision.next === "too_late")
+        throw new Refused("too_late", { why: "report_days", days: market.reportDays });
 
       const answers: Record<string, string> = { ...wish.answers };
       if (seen.tasteRefundOn && decision.next === "no") answers.before = seen.tasteRefundOn;
@@ -652,7 +653,7 @@ export async function reportAndOrder(
 /** What stays with a report that nobody answered. */
 export const REPORT_WAITS_DAYS = 7;
 
-/** No photo, or no answer to our question, for a week: closed. It can be told again until the 14 days are over. */
+/** No photo, or no answer to our question, for a week: closed. It can be told again until the days for it are over. */
 export const makeCloseQuietReports =
   ({ unit, clock }: ReportDeps) =>
   async (): Promise<number> => {

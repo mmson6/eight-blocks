@@ -142,10 +142,11 @@ export async function arrivesAt(tx: Tx, order: OrderRecord, leavesOn: PlainDate)
   return arrival(leavesOn, days, await tx.shopping.mailHolidays(leavesOn));
 }
 
-/** The bag waits longer because the door was closed. Everybody hears the new last day. */
+/** The bag waits longer: the door was closed, or somebody had to answer first. The customer hears the new last day. */
 export async function longerHold(tx: Tx, order: OrderRecord, by: By, now: Date): Promise<void> {
   const to = may(order, "extend_hold", "us", now);
-  const until = order.holdUntil ?? localTime(now, order.shop.timeZone).day;
+  const today = localTime(now, order.shop.timeZone).day;
+  const until = order.holdUntil && order.holdUntil > today ? order.holdUntil : today;
   await tx.orders.step(order, {
     to,
     event: "hold_extended",

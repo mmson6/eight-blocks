@@ -226,6 +226,7 @@ const stopView = (app: App, s: StopOnPage) => ({
   chooseBy: s.chooseBy,
   people: s.people,
   postedUntil: s.postedUntil,
+  fineAgain: s.fineAgain,
 });
 
 type TalkOnPage = Awaited<ReturnType<App["pages"]["orders"]["talkAbout"]>>;

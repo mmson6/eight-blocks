@@ -209,26 +209,39 @@ function Tell({ stop: s }: { readonly stop: OurStop }) {
   );
 }
 
+/** People know of it. It ends with the cause, or nothing was wrong at all. */
 function Close({ stop: s }: { readonly stop: OurStop }) {
-  const [closing, setClosing] = useState(false);
+  const [doing, setDoing] = useState<"close" | "false_alarm" | null>(null);
   return (
-    <div>
-      <Button onClick={() => setClosing(true)}>The cause is found</Button>
-      {closing ? (
+    <Row gap={10} wrap>
+      <Button onClick={() => setDoing("close")}>The cause is found</Button>
+      <Button look="second" onClick={() => setDoing("false_alarm")}>
+        Nothing was wrong, put it back on sale
+      </Button>
+      {doing === "close" ? (
         <OneLine
           title="What was the cause?"
           text="The warning stays on the page of the roastery for its 30 days."
           label="The cause"
           button="Close it"
           send={(cause) => askApi(closeOurStop, { params: { id: s.id }, body: { cause } })}
-          onClose={() => setClosing(false)}
+          onClose={() => setDoing(null)}
         />
       ) : null}
-    </div>
+      {doing === "false_alarm" ? (
+        <OneLine
+          title="Put it back on sale?"
+          text={`${s.kind === "safety" ? "The warning goes, and everybody who had our email hears that they can drink it. " : ""}Their money or their new bag comes all the same, because we promised it. The shop counts its bags again.`}
+          label="How do we know?"
+          button="Put it back on sale"
+          send={(because) => askApi(reopenOurStop, { params: { id: s.id }, body: { because } })}
+          onClose={() => setDoing(null)}
+        />
+      ) : null}
+    </Row>
   );
 }
 
-/** A step that asks for one line. It goes in the log. */
 function OneLine({
   title,
   text,

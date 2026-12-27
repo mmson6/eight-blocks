@@ -37,6 +37,7 @@ import { sql } from "kysely";
 import { type Scoped, withLook } from "../actor";
 import type { Database } from "../database";
 import { loadMenu, loadShops } from "../menu";
+import { STOP_COUNTS } from "../open-matters";
 import type { Role } from "../people";
 import { asSystem } from "../roles";
 import { loadOrders, partsFrom } from "../stores/orders";
@@ -164,7 +165,7 @@ export function makeWorkPages({ database, clock, secrets }: WorkPageDeps) {
         .innerJoin("batch_stop as s", "s.id", "b.batch_stop_id")
         .select("b.order_id")
         .where("b.order_id", "in", [...ids])
-        .where("s.reopened_at", "is", null)
+        .where(sql<boolean>`(s.reopened_at is null or ${STOP_COUNTS})`)
         .execute();
       const ready = await trx
         .selectFrom("orders")
@@ -1278,7 +1279,7 @@ async function orderOnPage(trx: Scoped, at: At, line: LineOnPage, now: Date, clo
     .innerJoin("batch_stop as s", "s.id", "b.batch_stop_id")
     .select(["s.product_id", "s.roasted_on"])
     .where("b.order_id", "=", order.id)
-    .where("s.reopened_at", "is", null)
+    .where(sql<boolean>`(s.reopened_at is null or ${STOP_COUNTS})`)
     .execute();
   const shelf =
     order.status === "ready"

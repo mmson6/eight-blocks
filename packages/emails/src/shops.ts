@@ -109,6 +109,45 @@ export function ordersOfTheDay(d: {
   };
 }
 
+/** Bags that nobody has picked up, on the third morning. No amounts, so that staff can read it, too. */
+export function pickupsWait(d: {
+  readonly orders: readonly {
+    readonly name: string;
+    readonly bags: number;
+    readonly until: string;
+    readonly url: string;
+  }[];
+  readonly readyOn: string;
+  /** When we write to the customers ourselves, before the last day. */
+  readonly remindOn: string;
+  readonly today: string;
+  readonly listUrl: string;
+  readonly settingsUrl: string;
+}): Mail {
+  const [first] = d.orders;
+  const one = d.orders.length === 1 ? first : undefined;
+  const ours = d.orders.some((o) => d.remindOn < o.until)
+    ? `We remind ${one ? "them" : "everybody"} on ${w.day(d.remindOn, d.today)} and on the last day.`
+    : `We remind ${one ? "them" : "everybody"} on the last day.`;
+  return {
+    subject: one
+      ? `${w.shortName(one.name)} has not picked up yet`
+      : `${w.sentence(w.numberWord(d.orders.length))} pickups are still waiting`,
+    blocks: [
+      { title: "Still on your shelf." },
+      { text: `Ready since ${w.day(d.readyOn, d.today)}, and nobody has come.` },
+      {
+        facts: d.orders
+          .slice(0, 12)
+          .map((o) => [w.shortName(o.name), `${w.count(o.bags, "bag")}, until ${w.day(o.until, d.today)}`]),
+      },
+      { text: `${ours} You can write to them, too: open the order and press “Send a message”.` },
+      one ? { button: "Open the order", to: one.url } : { button: "Open the list", to: d.listUrl },
+    ],
+    foot: `You do not need this email? [Change it](${d.settingsUrl})`,
+  };
+}
+
 /** 5.39. Two of them at most, and only when nothing happened for some days. */
 export function stepsLeft(d: {
   readonly left: readonly w.SetupStepWord[];

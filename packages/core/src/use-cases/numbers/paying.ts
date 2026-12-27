@@ -441,7 +441,6 @@ export function makeNumbersPaying(deps: PayingDeps) {
       set: {
         readonly miles?: number | null;
         readonly homeOffice?: number | null;
-        readonly taxPaid?: Cents | null;
       },
     ): Promise<void> =>
       change(m, ({ tx, today }) => {

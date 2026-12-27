@@ -265,8 +265,7 @@ async function stoppedFor(context: MailContext, about: About, order: OrderForMai
     .where("batch_stop_id", "=", about.stopId ?? "")
     .where("order_id", "=", order.id)
     .executeTakeFirst();
-  if (!s?.choose_by || !mine || s.reopened_at || (about.again && mine.read_at)) return null;
-  if (mine.choice !== null && mine.choice !== "settled") return null;
+  if (!s?.choose_by || !mine) return null;
   const tx = makeTx(trx, SYSTEM, clock, secrets);
   const record = await tx.orders.get({ id: order.id });
   const stopped = stoppedItems(record, { productId: s.product_id, roastedOn: s.roasted_on });
@@ -280,6 +279,13 @@ async function stoppedFor(context: MailContext, about: About, order: OrderForMai
     signed: s.signed ? w.firstName(s.signed) : order.shop,
     refundCents: money.amount as number,
     chooseBy: s.choose_by,
+    /** A reason not to write once more: they have chosen, or read it, or the coffee is fine again. */
+    isOver:
+      s.reopened_at !== null ||
+      (mine.choice !== null && mine.choice !== "settled") ||
+      (about.again !== undefined && mine.read_at !== null),
+    isFineAgain: s.reopened_at !== null,
+    choice: mine.choice,
     canHaveNewBag: plan !== null,
     /** They have got something for every bag of it before. */
     had:
@@ -292,7 +298,22 @@ const doNotDrink = toCustomer(
   (about, o) => `do_not_drink:${about.stopId}:${o.id}:${about.again ?? "first"}`,
   (context, about) => async (o, raw) => {
     const s = await stoppedFor(context, about, raw);
-    return s && mails.doNotDrink(o, { ...s, moneyOn: s.chooseBy });
+    return s && !s.isOver ? mails.doNotDrink(o, { ...s, moneyOn: s.chooseBy }) : null;
+  },
+  { atOnce: true },
+);
+
+/** At once, too: they may be worried. */
+const falseAlarm = toCustomer(
+  (about, o) => `false_alarm:${about.stopId}:${o.id}`,
+  (context, about) => async (o, raw) => {
+    const s = await stoppedFor(context, about, raw);
+    if (!s?.isFineAgain) return null;
+    return mails.falseAlarm(o, {
+      ...s,
+      choice: s.choice ?? (s.had ? "settled" : null),
+      moneyOn: s.chooseBy,
+    });
   },
   { atOnce: true },
 );
@@ -302,7 +323,7 @@ const batchNotRight = toCustomer(
   (context, about) => async (o, raw) => {
     const s = await stoppedFor(context, about, raw);
     // It is safe to drink, and they have nothing to choose.
-    return s && s.had === null ? mails.batchNotRight(o, s) : null;
+    return s && !s.isOver && s.had === null ? mails.batchNotRight(o, s) : null;
   },
 );
 
@@ -392,6 +413,7 @@ export const problemMails = {
   said_no: saidNo,
   bag_found: bagFound,
   do_not_drink: doNotDrink,
+  false_alarm: falseAlarm,
   batch_not_right: batchNotRight,
   our_answer: talkMail("us"),
   letter_answered: letterAnswered,
