@@ -43,6 +43,7 @@ import {
   undoRoasted,
   writeToCustomer,
 } from "@hereabouts/contracts";
+import { sql } from "kysely";
 import { afterEach, beforeEach, describe, expect, it } from "vitest";
 import { adminUrl, type Browser, type StageForTest, startStage } from "./harness";
 
@@ -341,6 +342,26 @@ describe.skipIf(!adminUrl)("a day in the shop", () => {
     await ana.call(placeTestOrder, { params });
     await stage.given.clock({ days: 2 });
     expect((await ana.call(getToday, { params })).testOrder).toBeNull();
+  });
+
+  it("a test order is removed while its email is on the way, and nothing breaks", async () => {
+    const ana = await team("ana");
+    const { number } = await ana.call(placeTestOrder, { params });
+    const { mailbox } = stage.outside;
+    const send = mailbox.send.bind(mailbox);
+    mailbox.send = async (...email) => {
+      const answer = await send(...email);
+      mailbox.send = send;
+      await ana.call(removeTestOrder, { params: { shop, number } });
+      return answer;
+    };
+    await stage.settle();
+    expect(stage.problems).toEqual([]);
+    expect((await ana.call(getToday, { params })).testOrder).toBeNull();
+    const { rows } = await sql`select order_id from message_sent where order_id is not null`.execute(
+      stage.world.db,
+    );
+    expect(rows).toEqual([]);
   });
 
   it("a test order can be called off from both sides, and no money moves", async () => {

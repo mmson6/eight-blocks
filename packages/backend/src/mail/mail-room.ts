@@ -10,6 +10,7 @@ import {
   stopToken,
 } from "@hereabouts/core";
 import { type Mail, render } from "@hereabouts/emails";
+import { sql } from "kysely";
 import type { Config } from "../config";
 import { accountMails } from "./account-mails";
 import { addressQuestion } from "./address-mail";
@@ -217,7 +218,10 @@ export function makeSendMail({
             template: name,
             channel: "email",
             recipient: one.forget ? "" : one.to,
-            order_id: one.orderId ?? null,
+            // A test order may have been removed while its email was on the way.
+            order_id: one.orderId
+              ? sql<string | null>`(select id from orders where id = ${one.orderId}::uuid for key share)`
+              : null,
             provider_ref: id,
             created_at: clock.now(),
           })

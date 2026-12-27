@@ -45,6 +45,7 @@ Not there:
 
 - Two browser runs at once on a small machine make each other fail. One at a time.
 - A test that types into a field before the page is ready loses the letters. `open(page, …)` and `press` wait for it.
+- In a browser test the worker comes up to two seconds after a press, as on the internet. Whoever expects an email or a refund waits for it (`given.mail`), and a page that shows something on its way looks again by itself (`apps/web/src/browser/look-soon.tsx`).
 - A new city, a new shop, an empty list: the first day of everything was where the faults were. `day-one.spec.ts` walks through it.
 - `pnpm` in an image wants to install before it runs a script. The images start `node` directly.
 - What Next calls `reset` on its error page shows the answer that failed once more. Only a new load asks again (`app/error.tsx`).
