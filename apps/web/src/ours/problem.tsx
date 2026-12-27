@@ -39,12 +39,30 @@ const ABOUT_THE_ROAST: readonly OurProblem["kind"][] = [
 export function ProblemPage({ problem: p }: { readonly problem: OurProblem }) {
   const at = (moment: string) => w.lately(moment, p.timeZone, p.today);
   const needsUs = p.stand === "decide" || p.stand === "second_look" || p.stand === "call";
+  const onlyStop = p.stops.length === 1 ? p.stops[0] : undefined;
   return (
     <Split width={320} gap={[28, 40]} side={<Person problem={p} />}>
       <Stack gap={[24, 32]}>
-        {p.stopId ? (
+        {onlyStop ? (
           <Note kind="bad" title="This roast is stopped" live={false}>
-            <Inline to={paths.admin(`problems/batch/${p.stopId}`)}>What is left to do for it</Inline>
+            <Inline to={paths.admin(`problems/batch/${onlyStop.id}`)}>What is left to do for it</Inline>
+          </Note>
+        ) : p.stops.length > 1 ? (
+          <Note
+            kind="bad"
+            title={`${w.sentence(w.numberWord(p.stops.length))} coffees are stopped`}
+            live={false}
+          >
+            <Stack gap={8}>
+              <span>
+                It is a set, and nobody knows yet which coffee it was. Ask, then put the others back on sale.
+              </span>
+              {p.stops.map((s) => (
+                <Inline key={s.id} to={paths.admin(`problems/batch/${s.id}`)}>
+                  {s.coffee}
+                </Inline>
+              ))}
+            </Stack>
           </Note>
         ) : null}
         {p.stand === "call" && p.phone ? (
@@ -92,7 +110,7 @@ export function ProblemPage({ problem: p }: { readonly problem: OurProblem }) {
           </Stack>
         ) : null}
         {needsUs ? <Decide key={p.stand} problem={p} /> : null}
-        {p.coffee?.roastedOn && !p.stopId && ABOUT_THE_ROAST.includes(p.kind) ? (
+        {p.coffee?.roastedOn && p.stops.length === 0 && ABOUT_THE_ROAST.includes(p.kind) ? (
           <StopRoast problem={p} />
         ) : null}
       </Stack>

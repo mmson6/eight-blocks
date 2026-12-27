@@ -829,6 +829,21 @@ describe.skipIf(!adminUrl)("numbers and problems", () => {
       expect(await rows(visitor, sql`select id from batch_stop`)).toHaveLength(1);
     });
 
+    it("a set is no roast, so nobody can stop one: each coffee in it is stopped", async () => {
+      const [aSet] = await rows(
+        system,
+        sql<{ id: string }>`insert into product (roastery_id, slug, name, kind, status)
+          values (${id.x}, 'two-of-them', 'Two of them', 'set', 'draft') returning id`,
+      );
+      await expect(
+        rows(
+          system,
+          sql`insert into batch_stop (roastery_id, product_id, roasted_on, kind, stopped_by, message)
+              values (${id.x}, ${aSet?.id}, '2027-04-08', 'safety', 'rule', 'mold')`,
+        ),
+      ).rejects.toThrow(/a set is no roast/);
+    });
+
     it("what the shop still has to do after a stop is ticked by the person who did it", async () => {
       const [stop] = await rows(
         system,

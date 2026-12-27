@@ -507,6 +507,11 @@ export function makeWorkProblemPages({ database, clock }: ProblemPageDeps) {
             const parts = partsFrom(l.made_of);
             return parts.length === 0 ? [l] : parts.map((p) => ({ ...l, product_id: p.productId }));
           });
+          // A set is no roast: its bags stand under each coffee in it.
+          const coffeesOf = (product: string): readonly string[] => {
+            const parts = menu.find((c) => c.id === product)?.parts ?? [];
+            return parts.length > 0 ? parts.map((p) => p.coffeeId) : [product];
+          };
           const key = (product: string, day: string) => `${product} ${day}`;
           const found = new Map<string, { product: string; roastedOn: PlainDate; bags: number }>();
           const add = (product: string, day: PlainDate, bags: number) => {
@@ -532,7 +537,8 @@ export function makeWorkProblemPages({ database, clock }: ProblemPageDeps) {
           for (const x of extra)
             if (x.roasted_at && x.grams > 0 && x.roast_on >= from) add(x.product_id, x.roast_on, 0);
           for (const c of menu) {
-            for (const s of c.sizes) if (s.shelf) add(c.id, s.shelf.roastedOn, s.shelf.bags);
+            for (const s of c.sizes)
+              if (s.shelf) for (const id of coffeesOf(c.id)) add(id, s.shelf.roastedOn, s.shelf.bags);
           }
           const name = (id: string) => menu.find((c: MenuCoffee) => c.id === id)?.name ?? "";
           const roasts = [...found.values()]
@@ -556,7 +562,6 @@ export function makeWorkProblemPages({ database, clock }: ProblemPageDeps) {
           const business = wholesale.filter(
             (l) => l.product_id === pick?.product && l.roast_on === pick?.roastedOn,
           );
-          const coffee = menu.find((c) => c.id === pick?.product);
           const theirs = (place: string) =>
             extra
               .filter(
@@ -569,7 +574,9 @@ export function makeWorkProblemPages({ database, clock }: ProblemPageDeps) {
               product: pick.product,
               coffee: name(pick.product),
               roastedOn: pick.roastedOn,
-              shelf: (coffee?.sizes ?? [])
+              shelf: menu
+                .filter((c) => coffeesOf(c.id).includes(pick.product))
+                .flatMap((c) => c.sizes)
                 .filter((s) => s.shelf?.roastedOn === pick.roastedOn)
                 .reduce((n, s) => n + (s.shelf?.bags ?? 0), 0),
               bags: mine.reduce((n, s) => n + s.quantity, 0),

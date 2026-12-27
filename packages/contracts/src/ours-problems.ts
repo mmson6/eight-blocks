@@ -179,8 +179,8 @@ export const getOurProblem = endpoint({
         .object({ shopWasRight: z.boolean(), text: z.string(), at: Moment, backCents: Cents })
         .nullable(),
     }).nullable(),
-    /** The roast of this bag is stopped. */
-    stopId: z.string().nullable(),
+    /** The roast of this bag is stopped. A set holds several coffees, and each of them is stopped by itself. */
+    stops: z.array(z.object({ id: z.string(), coffee: z.string() })),
   }),
 });
 export type OurProblem = z.infer<typeof getOurProblem.answer>;

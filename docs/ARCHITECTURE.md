@@ -164,7 +164,7 @@ the numbers (closed to hb_system)
   the review         weekly_review ──< review_step, month_note
 ```
 
-### Added while building (migrations 0009 to 0060)
+### Added while building (migrations 0009 to 0061)
 
 | Migration | What it brought |
 | --- | --- |
@@ -202,6 +202,7 @@ the numbers (closed to hb_system)
 | 0058 two boxes | A label was called off and used all the same, beside the one that counts: nothing comes back for it, so it stands in the books again (`used_anyway_at`), and the history of the order says so (`second_box`) |
 | 0059 a certificate ends | The day of the resale certificate of which a café and its roaster heard that it runs out (`wholesale_account.told_end_of`), so they hear it once for each certificate |
 | 0060 nothing that nobody reads | Fifteen columns go that no program ever read, among them where a visitor came from and whether somebody takes milk. `packages/adapters/test/columns.test.ts` finds the next one |
+| 0061 a set is no roast | A stop is for one coffee and one day. A set holds several, so each coffee in it is stopped by itself, and the database refuses a stop of the set |
 
 **What was promised on the day of the order stays.** `orders.city_rules` keeps how long a bag is held, when a box is late, until when a problem can be reported and how long a shop has to answer. If the city changes a number, the next order has it.
 

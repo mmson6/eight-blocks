@@ -96,6 +96,16 @@ export function SetForm({
       router.refresh();
     });
   };
+  // Sets that are packed already, and what is in them.
+  const packed = set?.sizes.reduce((n, s) => n + (s.ready?.bags ?? 0), 0) ?? 0;
+  const inside = (all: readonly string[], each: number) => [...all].sort().join() + each;
+  const isOther =
+    set !== null &&
+    inside(ids, grams) !==
+      inside(
+        set.set.map((s) => s.coffee),
+        set.set[0]?.grams ?? 0,
+      );
   const free = coffees.filter((c) => c.kind === "coffee" && c.status === "published" && !ids.includes(c.id));
   const together = look && ids.length > 1;
   return (
@@ -214,6 +224,13 @@ export function SetForm({
             onChange={(e) => setMost(e.target.value)}
           />
         </Grid>
+        {packed > 0 && isOther ? (
+          <Muted as="p">
+            {packed === 1 ? "One set is" : `${w.sentence(w.numberWord(packed))} sets are`} packed already,
+            with the coffees as they were. {packed === 1 ? "It leaves" : "They leave"} your page when you
+            save.
+          </Muted>
+        ) : null}
         <Wrong>{wrong}</Wrong>
         <Row gap={12} wrap>
           <Button full="phone" busy={busy} onClick={() => save(true)}>

@@ -468,16 +468,27 @@ describe.skipIf(!adminUrl)("the shelf of a shop", () => {
       lines: [{ coffee: "blue-door/the-tuesday-two", size: "2 × 6 oz", quantity: 2 }],
     });
     // The owner changes the set. Dana still gets what she bought.
+    const setId = await idOf(ana, "Tuesday Two");
+    const { sizes } = await ana.call(getShopCoffee, { params: { shop, id: setId } });
+    const packed = async () =>
+      (await ana.call(getShopCoffee, { params: { shop, id: setId } })).sizes[0]?.ready?.bags ?? 0;
+    await jamie.call(setReadyBags, {
+      params,
+      body: { size: sizes[0]?.id ?? "", bags: 3, roastedOn: "2027-04-13" },
+    });
+    expect(await packed()).toBe(3);
     await ana.call(saveSet, {
       params,
       body: {
-        id: await idOf(ana, "Tuesday Two"),
+        id: setId,
         name: "The Tuesday Two",
         items: [ids[0] ?? "", await idOf(ana, "Marcala")].map((coffee) => ({ coffee, grams: 170 })),
         cents: 2100,
         publish: true,
       },
     });
+    // Three are packed with the old coffees, so nobody can buy them as the new ones.
+    expect(await packed()).toBe(0);
     const on = "2027-04-20";
     const plan = await jamie.call(getRoast, { params: { shop, on } });
     expect(plan.coffees.map((c) => [c.name, c.bags, c.hereGrams])).toEqual([

@@ -172,6 +172,7 @@ We point out, and do not stop: no photo; a price per gram far from their other c
 - **Sold out, season over, off the page** (8.11): three different things. Bags already ordered stay in the roast.
 - **Archive or delete** (8.17): a coffee that was ever sold can only be archived. The database refuses to delete it.
 - **Copy** (8.2): everything but photos, ready bags and lot. Starts as a draft.
+- **A set gets other coffees** (8.21): sets that are packed already hold the old ones, so they leave the page. The form says so before. What somebody has ordered stays what it was (`order_item.made_of`).
 
 ### Bringing them in (8.4, 8.5, 8.23, 8.24)
 

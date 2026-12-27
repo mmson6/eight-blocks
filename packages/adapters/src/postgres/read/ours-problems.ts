@@ -2,6 +2,7 @@ import {
   addDays,
   answerBy,
   type Clock,
+  coffeesIn,
   type DisputeFacts,
   disputeCosts,
   type ExcusedBecause,
@@ -278,11 +279,13 @@ export function makeOursProblemPages({ database, clock, secrets }: OursPageDeps)
         const isOpen = ["open", "second_look", "calling", "waits_for_customer"].includes(row.status);
         const hasGiven = await tx.problems.hasGiven(id, row.second_look_at ? 2 : 1);
         const could = isOpen && !hasGiven ? await whatCouldHappen(tx, order, affected, kind, at) : null;
-        const [stop] = affected.item?.roastedOn
+        const stops = affected.item?.roastedOn
           ? await rowsOf(
               trx,
-              sql<{ id: string }>`select id from batch_stop where product_id = ${affected.item.productId}
-                and roasted_on = ${affected.item.roastedOn} and reopened_at is null order by stopped_at desc limit 1`,
+              sql<{ id: string; coffee: string }>`select distinct on (p.name, p.id) s.id, p.name as coffee
+                from batch_stop s join product p on p.id = s.product_id
+                where s.product_id = any(${[...coffeesIn(affected.item)]}) and s.roasted_on = ${affected.item.roastedOn}
+                  and s.reopened_at is null order by p.name, p.id, s.stopped_at desc`,
             )
           : [];
         return {
@@ -373,7 +376,7 @@ export function makeOursProblemPages({ database, clock, secrets }: OursPageDeps)
                   }
                 : null,
           },
-          stopId: stop?.id ?? null,
+          stops,
         };
       }),
 

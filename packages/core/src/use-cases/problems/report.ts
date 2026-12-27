@@ -26,7 +26,7 @@ import {
   newBagOrMoney,
   type Solved,
 } from "./solve";
-import { type StopReason, stopBatch } from "./stops";
+import { type StopReason, stopBag } from "./stops";
 
 // A customer says that something is wrong (docs/PROBLEMS.md). The rule `decideProblem` says what happens first; here it
 // happens, in one transaction: the report, the new bag or the refund, the question to the shop, the messages.
@@ -402,11 +402,9 @@ export const makeReportProblem =
         if (phone.length < 10) throw new Refused("invalid_request", { field: "phone" });
         const reportId = await write("calling");
         // First of all it leaves the shelf, and everybody who has it hears of it.
-        if (item?.roastedOn) {
-          await stopBatch(tx, {
+        if (item) {
+          await stopBag(tx, item, {
             shop: order.shop,
-            productId: item.productId,
-            roastedOn: item.roastedOn,
             kind: "safety",
             by: "rule",
             actor: null,

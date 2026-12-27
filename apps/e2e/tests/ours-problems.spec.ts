@@ -221,6 +221,40 @@ test("one of us stops a roast after a report, and takes back a stop that was a m
   await expect(title(page)).toHaveText("It was a mistake");
 });
 
+test("somebody feels ill after a set: every coffee in it is stopped until we know which it was", {
+  tag: "@s97",
+}, async ({ page, given, stand }) => {
+  await given.ask("aSet");
+  const { number } = await given.order({
+    email: "lee@example.com",
+    name: "Lee Park",
+    lines: [{ coffee: "blue-door/two-from-the-hills", size: "2 x 6 oz" }],
+  });
+  await given.ask("handOver", { number });
+  await given.ask("report", { number, kind: "felt_ill", note: "Two hours later", phone: "+13125550142" });
+  await workAsUs(page, given, stand.url, "/problems");
+  await page
+    .getByRole("link", { name: /Lee Park/ })
+    .first()
+    .click();
+  const note = page.locator(".note").filter({ hasText: "Two coffees are stopped" });
+  await expect(note).toContainText("It is a set, and nobody knows yet which coffee it was.");
+  await expect(note.getByRole("link", { name: "Honduras Marcala" })).toBeVisible();
+  // It was the Marcala. The other one goes back on sale, and only one is left here.
+  await note.getByRole("link", { name: "Ethiopia Guji Hambela" }).click();
+  await press(page, /put it back on sale$/);
+  const sheet = page.getByRole("dialog");
+  await sheet.getByRole("textbox").fill("It was the other one");
+  await sheet.getByRole("button", { name: "Put it back on sale" }).click();
+  await expect(title(page)).toHaveText("It was a mistake");
+  await page.goto("/admin/problems");
+  await page
+    .getByRole("link", { name: /Lee Park/ })
+    .first()
+    .click();
+  await expect(page.getByText("This roast is stopped")).toBeVisible();
+});
+
 test("a false alarm: the warning stood before everything else, and what we promised stays", {
   tag: "@s97",
 }, async ({ page, given, stand }) => {

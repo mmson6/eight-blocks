@@ -5,7 +5,7 @@ import type { Cents } from "../../shared/money";
 import { NotFound, Refused } from "../../shared/refused";
 import { SYSTEM } from "../../shared/who";
 import { reportAndOrder } from "../problems/report";
-import { type StopKind, stopBatch, takeStopBack, tellPeople } from "../problems/stops";
+import { type StopKind, stopBag, takeStopBack, tellPeople } from "../problems/stops";
 import type { OrderRecord, Tx } from "../tx";
 import type { Us } from "./log";
 
@@ -181,18 +181,16 @@ export function makeOurStops({ unit, clock }: OurProblemsDeps) {
         const { order, affected } = await reportAndOrder(tx, reportId);
         const { item } = affected;
         if (!item?.roastedOn) throw new Refused("too_late", { why: "no_roast" });
-        const stop = await stopBatch(tx, {
+        const stops = await stopBag(tx, item, {
           shop: order.shop,
-          productId: item.productId,
-          roastedOn: item.roastedOn,
           kind: o.kind,
           by: "us",
           actor: us.email,
           message,
           now: clock.now(),
         });
-        await log(tx, us, stop.id, "batch_told", { because: message.slice(0, 500) });
-        return { stopId: stop.id };
+        for (const s of stops) await log(tx, us, s.id, "batch_told", { because: message.slice(0, 500) });
+        return { stopId: stops[0]?.id ?? "" };
       }),
 
     /** A call that one of us made: to who found it, to the shop. Or the shop told the health department. */

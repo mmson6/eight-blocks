@@ -557,6 +557,12 @@ export function sharedDays(coffees: readonly Pick<CoffeeRecord, "days">[]): stri
   return first ? first.days.filter((d) => rest.every((c) => c.days.includes(d))) : [];
 }
 
+const contents = (parts: readonly { readonly coffeeId: string; readonly grams: number }[]): string =>
+  parts
+    .map((p) => `${p.coffeeId} ${p.grams}`)
+    .sort()
+    .join();
+
 /** "The Tuesday Three" (Web 8.21): one price, one roast, one box. */
 export const makeSaveSet =
   ({ unit, clock }: ShopToolDeps) =>
@@ -589,6 +595,9 @@ export const makeSaveSet =
         const before = await tx.catalog.get(m.shopId, id);
         if (before.kind !== "set") throw new NotFound("set");
         await tx.catalog.change(id, fields, m.userId, now);
+        // What is packed holds the coffees as they were. Nobody buys it as something else, and a stopped roast finds all of its bags.
+        if (contents(before.parts) !== contents(o.items))
+          for (const s of before.sizes) if (s.ready) await tx.catalog.setReady(s.id, null);
       } else {
         id = await tx.catalog.add(m.shopId, { fields, kind: "set" }, m.userId);
       }

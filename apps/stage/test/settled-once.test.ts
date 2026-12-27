@@ -5,13 +5,18 @@ import {
   fromShelf,
   getMyStop,
   getOrder,
+  getOurProblem,
   handOver,
+  lookAtBatch,
   lookAtProblem,
   type ProblemKind,
   pathOf,
+  reopenOurStop,
   reportProblem,
   sendPhoto,
   setReadyBags,
+  stopBatch,
+  tellAboutStop,
 } from "@hereabouts/contracts";
 import { sql } from "kysely";
 import { afterEach, beforeEach, describe, expect, it } from "vitest";
@@ -309,23 +314,13 @@ describe.skipIf(!adminUrl)("a bag is settled once", () => {
         )
       ).rows.map((r) => r.bags);
     // A set with this coffee stands on the shelf as well.
-    await stage.world.run(sql`
-      with a_set as (
-        insert into product (roastery_id, slug, name, kind, status)
-        select roastery_id, 'two-from-the-hills', 'Two from the hills', 'set', 'published' from product where slug = 'honduras-marcala'
-        returning id
-      ), its_size as (
-        insert into product_variant (product_id, size_label, grams, price_cents, ready_quantity, ready_roasted_on, grinds)
-        select id, '2 x 6 oz', 340, 2500, 3, '2027-04-13', array['whole_bean'] from a_set
-      )
-      insert into product_set_item (set_id, product_id, grams)
-      select s.id, p.id, 170 from a_set s, product p where p.slug in ('honduras-marcala', 'ethiopia-guji-hambela')`);
+    const aSetLine = await stage.given.aSet();
     const { email, browser } = await stage.customer();
     const { number } = await stage.given.order({ email, lines: [{ coffee: MARCALA }] });
     const lee = await stage.customer("Lee Park");
     const { number: aSet } = await stage.given.order({
       email: lee.email,
-      lines: [{ coffee: "blue-door/two-from-the-hills", size: "2 x 6 oz" }],
+      lines: [aSetLine],
     });
     expect(await ready()).toEqual([3, 2]);
 
@@ -360,5 +355,66 @@ describe.skipIf(!adminUrl)("a bag is settled once", () => {
       body: { option: "refund" },
     });
     expect(got).toBe("refund");
+  });
+
+  it("somebody feels ill after a set: each coffee in it stops, for everybody who has one, until we know which it was", async () => {
+    const shop = "blue-door";
+    const aSet = await stage.given.aSet();
+    const buys = async (name: string, line: { coffee: string; size?: string }) => {
+      const c = await stage.customer(name);
+      const { number } = await stage.given.order({ email: c.email, name, lines: [line] });
+      return { ...c, number };
+    };
+    const dana = await buys("Dana Kim", aSet);
+    const lee = await buys("Lee Park", aSet);
+    const maya = await buys("Maya Reed", { coffee: MARCALA });
+    await stage.given.handOver({ number: dana.number });
+
+    // On the page of the shop a set is no roast, and nobody can stop it as one.
+    const ana = await stage.team("ana");
+    const { roasts } = await ana.call(lookAtBatch, { params: { shop }, query: {} });
+    expect(roasts.map((r) => r.coffee)).toContain("Honduras Marcala");
+    expect(roasts.map((r) => r.coffee)).not.toContain("Two from the hills");
+    const { rows } = await sql<{ id: string }>`
+      select id from product where slug = 'two-from-the-hills'`.execute(stage.world.db);
+    const asOne = { product: rows[0]?.id ?? "", roastedOn: "2027-04-13", message: "It is not right." };
+    expect((await ana.ask(stopBatch, { params: { shop }, body: { ...asOne, kind: "quality" } })).status).toBe(
+      404,
+    );
+
+    const { reportId } = await report(dana.browser, dana.number, "felt_ill", { phone: "7735550118" });
+
+    // Nobody knows yet which of the two it was. A single bag of either would be as bad.
+    const jamie = await stage.us("jamie");
+    const { stops } = await jamie.call(getOurProblem, { params: { id: reportId } });
+    expect(stops.map((s) => s.coffee)).toEqual(["Ethiopia Guji Hambela", "Honduras Marcala"]);
+    const { rows: shelf } = await sql`
+      select 1 from product_variant where ready_roasted_on = '2027-04-13' and ready_quantity > 0
+        and product_id in (select id from product where slug in ('honduras-marcala', 'two-from-the-hills'))`.execute(
+      stage.world.db,
+    );
+    expect(shelf).toEqual([]);
+
+    // She says which it was. The other one goes back on sale, and nobody hears of it.
+    const [guji, marcala] = stops;
+    await jamie.call(reopenOurStop, {
+      params: { id: guji?.id ?? "" },
+      body: { because: "It was the other one" },
+    });
+    await jamie.call(tellAboutStop, {
+      params: { id: marcala?.id ?? "" },
+      body: { message: "Somebody felt ill after this coffee." },
+    });
+    const warned = async (email: string) =>
+      (await stage.mailsTo(email)).filter((m) => m === "do_not_drink" || m === "false_alarm");
+    expect(await warned(lee.email)).toEqual(["do_not_drink"]);
+    expect(await warned(maya.email)).toEqual(["do_not_drink"]);
+
+    // Whoever says nothing has the money back the next day: the set as well as the single bag.
+    await stage.given.clock({ to: "2027-04-16T13:05:00Z" });
+    for (const c of [lee, maya]) {
+      expect((await page(c.browser, c.number)).status).toBe("refunded");
+      expect(await given(c.number)).toHaveLength(1);
+    }
   });
 });

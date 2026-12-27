@@ -86,6 +86,22 @@ export async function stopBatch(tx: Tx, o: NewStop): Promise<StopRecord> {
   return o.by === "rule" ? stop : tellPeople(tx, stop, o.shop, o.message, o.now);
 }
 
+/**
+ * What somebody reports is a bag, and in a set there are several coffees. Nobody knows yet which of them it was, so each of them stops,
+ * also for whoever bought it alone. Once one of us knows, the others go back on sale (10.25).
+ */
+export async function stopBag(
+  tx: Tx,
+  item: Pick<OrderItem, "productId" | "madeOf" | "roastedOn">,
+  o: Omit<NewStop, "productId" | "roastedOn">,
+): Promise<StopRecord[]> {
+  const { roastedOn } = item;
+  if (!roastedOn) return [];
+  const stops: StopRecord[] = [];
+  for (const productId of coffeesIn(item)) stops.push(await stopBatch(tx, { ...o, productId, roastedOn }));
+  return stops;
+}
+
 export async function tellPeople(
   tx: Tx,
   stop: StopRecord,
@@ -140,7 +156,8 @@ export const makeStopBatch =
       if (wish.roastedOn > localTime(now, shop.timeZone).day)
         throw new Refused("invalid_request", { field: "roastedOn" });
       const [coffee] = (await tx.shopping.menuOf(m.shopId)).filter((c) => c.id === wish.productId);
-      if (!coffee) throw new NotFound("coffee");
+      // A set is no roast. The page names the coffees in it.
+      if (!coffee || coffee.kind === "set") throw new NotFound("coffee");
       const stop = await stopBatch(tx, { ...wish, message, shop, by: "roastery", actor: m.userId, now });
       if (wish.kind === "safety") {
         await tx.outbox.add({ kind: "alarm", about: { what: "safety", stopId: stop.id } });
@@ -275,14 +292,10 @@ export const makeFollowUpStops =
       if (day > w.chooseBy || (w.kind === "safety" && day === w.chooseBy)) {
         return unit.run(SYSTEM, async (tx) => {
           const order = await tx.orders.get({ id: w.orderId });
-          try {
-            await afterStop(tx, order, w.stopId, "refund", { kind: "system" }, now);
-            return 1;
-          } catch (error) {
-            // Chosen in the same minute, or nothing is left to give back.
-            if (!(error instanceof Refused)) throw error;
-            return 0;
-          }
+          // Chosen in the same minute. Any other no is a mistake of ours, and somebody waits for their money, so it is never swallowed.
+          if (await tx.stops.choiceOf(w.stopId, w.orderId)) return 0;
+          await afterStop(tx, order, w.stopId, "refund", { kind: "system" }, now);
+          return 1;
         });
       }
       if (!w.read && day > localTime(w.toldAt, w.timeZone).day) {

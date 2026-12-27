@@ -197,6 +197,27 @@ test("a set of three, and the mug next to the coffee", { tag: "@s63" }, async ({
     .click();
   await expect(page.getByRole("heading", { name: "What is in it" })).toBeVisible();
 
+  // Two are packed. With other coffees in the set they are something else.
+  await given.ask("change", {
+    table: "product_variant",
+    where: { price_cents: 5200, size_label: "3 × 6 oz" },
+    set: { ready_quantity: 2, ready_roasted_on: "2027-04-13" },
+  });
+  await page.goto(`${DOOR}/coffees`);
+  await page
+    .getByRole("link", { name: /The Tuesday Three/ })
+    .filter({ visible: true })
+    .first()
+    .click();
+  await press(page, "Remove Honduras Marcala");
+  await expect(
+    page.getByText(
+      "Two sets are packed already, with the coffees as they were. They leave your page when you save.",
+    ),
+  ).toBeVisible();
+  await press(page, "Save");
+  await expect(page).toHaveURL(new RegExp(`${DOOR}/coffees$`));
+
   await page.goto(`${DOOR}/coffees/things`);
   await page.getByLabel("What", { exact: true }).fill("Blue Door mug");
   await page.getByLabel("Price", { exact: true }).fill("16");

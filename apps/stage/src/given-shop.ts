@@ -252,6 +252,22 @@ export class GivenShop extends Given {
     return {};
   }
 
+  /** Two coffees of Blue Door in one bag. Three of them are ready since Tuesday. */
+  async aSet() {
+    await this.deps.world.run(sql`
+      with a_set as (
+        insert into product (roastery_id, slug, name, kind, status)
+        select roastery_id, 'two-from-the-hills', 'Two from the hills', 'set', 'published' from product
+        where slug = 'honduras-marcala' returning id
+      ), its_size as (
+        insert into product_variant (product_id, size_label, grams, price_cents, ready_quantity, ready_roasted_on, grinds)
+        select id, '2 x 6 oz', 340, 2500, 3, '2027-04-13', array['whole_bean'] from a_set
+      )
+      insert into product_set_item (set_id, product_id, grams)
+      select s.id, p.id, 170 from a_set s, product p where p.slug in ('honduras-marcala', 'ethiopia-guji-hambela')`);
+    return { coffee: "blue-door/two-from-the-hills", size: "2 x 6 oz" };
+  }
+
   /** A shop that roasts more often: all of its coffees on these weekdays, too. Orders close at 6:00 pm the day before. */
   async roastsOn({ shop = "blue-door", weekdays }: { shop?: string; weekdays: readonly number[] }) {
     const member = await this.member(shop);
