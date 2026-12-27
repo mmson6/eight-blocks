@@ -87,13 +87,13 @@ The usual advice is to keep browser tests [few](https://martinfowler.com/article
 | Level | Proves | With | How many | When |
 | --- | --- | --- | --- | --- |
 | Compiler and lint | Wiring, walls, no forgotten `await` | TypeScript, Biome, our own checks | | Every change |
-| Rules | Every rule and every edge | Vitest. For money also thousands of made-up orders (fast-check) | 789 | Every change |
-| Use cases | Order of steps, who may, all or nothing | Over HTTP, through the real API and a real PostgreSQL. Only the companies outside are fakes (`apps/stage`, `decisions/0007`) | 591 | Every change |
-| Adapters | SQL, constraints, who sees which row, two people at once, and what the companies send us | Vitest on a real PostgreSQL, and with their own examples | 353 | Every change |
+| Rules | Every rule and every edge | Vitest. For money also thousands of made-up orders (fast-check) | 792 | Every change |
+| Use cases | Order of steps, who may, all or nothing | Over HTTP, through the real API and a real PostgreSQL. Only the companies outside are fakes (`apps/stage`, `decisions/0007`) | 609 | Every change |
+| Adapters | SQL, constraints, who sees which row, two people at once, and what the companies send us | Vitest on a real PostgreSQL, and with their own examples | 354 | Every change |
 | A stranger at every door | Nobody gets in where nobody opened | Each call of the API as nobody, as another customer, as staff of another shop (`doors.test.ts`) | Every call | Every change |
 | A busy month | That orders, invoices and money still come to a right end when everybody presses at once | A crowd that throws dice: customers, shops, cafés, banks, the mail and we, against the real API and a real PostgreSQL (`busy.test.ts`) | One month on every change. More of them, and larger ones, by hand | Every change |
 | The kit | Each piece in each state, contrast, keyboard | Playwright on `/gallery` | Every piece. A test compares the page with the kit | Every change |
-| Situations | The real website, API and database, as a person sees them | Playwright, on three screens | 339 on a computer, 322 on each phone, for all 109 situations with website pages | Every change |
+| Situations | The real website, API and database, as a person sees them | Playwright, on three screens | 347 on a computer, 330 on each phone, for all 109 situations with website pages | Every change |
 | Outside services | That Stripe, Resend and EasyPost still behave like our fakes | Their test modes | Not yet: it needs our accounts (`NEEDS_MIKE.md`) | Every week, then |
 
 **The rules**
