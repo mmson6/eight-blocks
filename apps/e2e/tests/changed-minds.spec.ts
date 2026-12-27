@@ -107,7 +107,8 @@ test("a whole roast is called off, and each customer chooses", { tag: ["@s18", "
   await workAs(page, given, stand.url, "ana", "/roasts/2027-04-20/move");
   await press(page, "Cancel this roast");
   await expect(title(page)).toBeVisible();
-  await expect(page).toHaveURL(new RegExp(`${DOOR}/roasts$`));
+  // The plan opens with the next roast that is still there.
+  await expect(page).toHaveURL(new RegExp(`${DOOR}/roasts(/2027-04-22)?$`));
   const mail = await given.mail(DANA, "cannot_make");
   expect(mail.text).toContain("take a full refund");
 });
