@@ -2,7 +2,7 @@
 
 For whoever opens this code next, a person or a tool. `BUILD_PLAN.md` has the milestones, `NEEDS_MIKE.md` what only the product owner can do. This page says where the code stands and how to go on.
 
-## Where it stands, December 26, 2026
+## Where it stands, December 27, 2026
 
 Built and tried here, on one machine without internet accounts:
 
@@ -52,4 +52,6 @@ Not there:
 - A call that must happen once goes through `useCall` and takes the key that `run` hands it. A key made on the spot (`crypto.randomUUID()`) is another one for the next press, and then an order whose answer got lost is ordered twice.
 - An adapter from memory is a guess. The first one for EasyPost was one, and half of it was wrong: a lost answer would have bought two labels. Open the company's page for each call, and write its address beside the code.
 - A company says what is possible in its manual, and what is allowed in the rules of its store. Shopify's manual had everything for our button, and its rules forbade it (`decisions/0026`).
+- A policy of the database refuses a row (42501) when somebody is taken off the team while they press. That is no mistake, and the door is asked once more (`apps/api/src/open.ts`). If it still opens, the policy is wrong.
+- A set is no roast. Whatever stops, follows or tells about beans has to take the coffees in it, one by one (`coffeesIn`).
 - The busy month (`busy.test.ts`) finds what nobody would think of testing. When it fails, its seed plays the same month again: `BUSY_SEED=311 BUSY_ROUNDS=40 BUSY_PEOPLE=14 BUSY_TELL=1`.

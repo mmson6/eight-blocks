@@ -1,6 +1,6 @@
 # What only Mike can do
 
-Version of December 26, 2026. Everything that could be built without an account, a signature or a shop is built. This is the rest, in the order that works. Prices were read on the companies' own pages that day, where a link stands. It is not legal or tax advice.
+Version of December 27, 2026. Everything that could be built without an account, a signature or a shop is built. This is the rest, in the order that works. Prices were read on the companies' own pages in that week, where a link stands. It is not legal or tax advice.
 
 **Three rules.**
 
