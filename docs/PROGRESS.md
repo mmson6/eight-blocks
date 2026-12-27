@@ -53,6 +53,7 @@ Not there:
 - A call that must happen once goes through `useCall` and takes the key that `run` hands it. A key made on the spot (`crypto.randomUUID()`) is another one for the next press, and then an order whose answer got lost is ordered twice.
 - An adapter from memory is a guess. The first one for EasyPost was one, and half of it was wrong: a lost answer would have bought two labels. Open the company's page for each call, and write its address beside the code.
 - A company says what is possible in its manual, and what is allowed in the rules of its store. Shopify's manual had everything for our button, and its rules forbade it (`decisions/0026`).
+- One press in many thousands said that our server cannot be reached, and it was there. Next passes calls on over lines that it keeps open, and does not notice when the other side closes a quiet one. So `apps/web/proxy.ts` asks for a line of its own for each call. When a browser test fails once and never again, read `test-results/logs` first: “Failed to proxy” stood there.
 - A policy of the database refuses a row (42501) when somebody is taken off the team while they press. That is no mistake, and the door is asked once more (`apps/api/src/open.ts`). If it still opens, the policy is wrong.
 - A set is no roast. Whatever stops, follows or tells about beans has to take the coffees in it, one by one (`coffeesIn`).
 - The busy month (`busy.test.ts`) finds what nobody would think of testing. When it fails, its seed plays the same month again: `BUSY_SEED=311 BUSY_ROUNDS=40 BUSY_PEOPLE=14 BUSY_TELL=1`.

@@ -61,6 +61,9 @@ export function proxy(request: NextRequest) {
   headers.set(VISITOR, visitorAddress(request.headers));
   headers.set("x-request-id", word);
   if (process.env.WEB_KEY) headers.set("x-web-key", process.env.WEB_KEY);
+  // A line of its own for each call. Next keeps quiet lines open and does not know when the other side closes them. Whoever pressed in
+  // that very moment read that we cannot be reached. A new line inside our network takes less than a thousandth of a second.
+  headers.set("connection", "close");
   return NextResponse.rewrite(new URL(`${pathname}${search}`, API), { request: { headers } });
 }
 
