@@ -120,7 +120,7 @@ function Blocked({ onChoose }: { readonly onChoose: () => void }) {
       <T color="#D6D6D9" center>
         Turn it on in the settings of your phone, or choose a photo that you have.
       </T>
-      <Box gap={8} style={{ alignSelf: "stretch" }}>
+      <Box gap={8} style={{ width: "100%", maxWidth: 360 }}>
         <Button kind="white" onPress={onChoose}>
           Choose a photo
         </Button>

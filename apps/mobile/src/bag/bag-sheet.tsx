@@ -101,6 +101,7 @@ function Changes({ bag, odd }: { readonly bag: Bag; readonly odd: readonly BagLi
               picture={<Thumb look={l.look} />}
               title={says.title}
               sub={says.text}
+              hasWords
               control={
                 says.takes ? (
                   <Button kind="soft" small narrow onPress={() => changeBag((b) => accepted(b, bag, l))}>
@@ -269,8 +270,8 @@ function Line({ line: l, at }: { readonly line: BagLine; readonly at: number }) 
           <Thumb look={l.look} size={64} />
         </Press>
         <Box flex gap={6}>
-          <Box row spread="between" gap={12} at="start">
-            <T w={byOs(600, 500)} flex>
+          <Box row={!large} spread="between" gap={large ? 0 : 12} at="start">
+            <T w={byOs(600, 500)} flex={!large}>
               {name}
             </T>
             <T sums>{w.usd(l.priceCents * l.quantity)}</T>

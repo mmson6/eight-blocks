@@ -111,6 +111,7 @@ function NextOne({
   readonly today: string;
   readonly timeZone: string;
 }) {
+  const { large } = useLook();
   const [title, sub] = c.ready
     ? ["A fresh bag is ready", `Roasted ${w.day(c.ready, today)}`]
     : c.roast
@@ -119,18 +120,20 @@ function NextOne({
   if (!title) return null;
   return (
     <Card p={14}>
-      <Box row gap={14}>
-        <Thumb look={c.look} />
-        <Box flex gap={1}>
-          <T k="row" w={STRONG}>
-            {title}
-          </T>
-          <T k="small" tone="soft">
-            {sub}
-          </T>
+      <Box row={!large} gap={14}>
+        <Box row gap={14} flex={!large}>
+          <Thumb look={c.look} />
+          <Box flex gap={1}>
+            <T k="row" w={STRONG}>
+              {title}
+            </T>
+            <T k="small" tone="soft">
+              {sub}
+            </T>
+          </Box>
         </Box>
         <Box>
-          <Button small narrow to={paths.buyAgain(c.shop.slug, c.slug, b.id)}>
+          <Button small narrow={!large} to={paths.buyAgain(c.shop.slug, c.slug, b.id)}>
             {`Buy, ${w.price(c.priceCents)}`}
           </Button>
         </Box>

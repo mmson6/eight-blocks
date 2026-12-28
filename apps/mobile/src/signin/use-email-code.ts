@@ -39,7 +39,7 @@ export function useEmailCode(ask: (email: string) => Promise<unknown> = forSigni
     },
     [ask],
   );
-  return { busy, wrong, send };
+  return { busy, wrong, send, clear: useCallback(() => setWrong(null), []) };
 }
 
 export type Checked = "in" | "wrong" | "ended" | { readonly says: string };

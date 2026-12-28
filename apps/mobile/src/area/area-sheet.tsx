@@ -77,7 +77,7 @@ export function AreaSheet() {
                   />
                 ) : null}
               </Rows>
-              {words.trim() && shown.length === 0 && !far ? (
+              {words.trim() && shown.length === 0 && !far && !page.isPlaceholderData ? (
                 <T tone="soft">{`We do not know “${words.trim()}”. Try a ZIP code or another name.`}</T>
               ) : null}
               {status?.moreCities ? (

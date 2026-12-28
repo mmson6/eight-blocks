@@ -24,7 +24,7 @@ export function NewEmailScreen() {
   const go = useGo();
   const me = useMe();
   const [email, setEmail] = useState("");
-  const { busy, wrong, send } = useEmailCode(askForChange);
+  const { busy, wrong, send, clear } = useEmailCode(askForChange);
   const [same, setSame] = useState(false);
   if (me === null) return <NeedsAccount title="New email" />;
   const to = email.trim().toLowerCase();
@@ -37,7 +37,11 @@ export function NewEmailScreen() {
       <Fields note="We send a code to the new address, and a notice to the old one.">
         <EmailField
           value={email}
-          onChange={setEmail}
+          onChange={(next) => {
+            setEmail(next);
+            setSame(false);
+            clear();
+          }}
           autoFocus
           returnKeyType="next"
           onSubmitEditing={next}

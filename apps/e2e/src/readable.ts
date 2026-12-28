@@ -14,9 +14,27 @@ export async function isReadable(page: Page): Promise<void> {
   expect.soft(wrong, `every word on ${page.url()} can be read`).toEqual([]);
 }
 
+/** A page that has just been opened is empty for a moment, and nothing is wrong with an empty page. */
+export const hasWords = (page: Page): Promise<unknown> =>
+  page.waitForFunction(() => {
+    const top =
+      [...document.querySelectorAll("[role=dialog], [role=alertdialog]")]
+        .filter((e) => e.checkVisibility({ opacityProperty: true, visibilityProperty: true }))
+        .at(-1) ?? document.body;
+    return [...top.querySelectorAll("*")].some(
+      (e) =>
+        [...e.childNodes].some((n) => n.nodeType === Node.TEXT_NODE && n.textContent?.trim()) &&
+        !e.closest("[role=tablist], script, style") &&
+        e.checkVisibility({ opacityProperty: true, visibilityProperty: true }),
+    );
+  });
+
 const unreadable = (page: Page): Promise<string[]> =>
   page.evaluate(() => {
-    const top = [...document.querySelectorAll("[role=dialog], [role=alertdialog]")].at(-1) ?? document.body;
+    const top =
+      [...document.querySelectorAll("[role=dialog], [role=alertdialog]")]
+        .filter((e) => e.checkVisibility({ opacityProperty: true, visibilityProperty: true }))
+        .at(-1) ?? document.body;
     interface Words {
       readonly e: Element;
       readonly box: DOMRect;

@@ -2,6 +2,7 @@ import * as w from "@eightblocks/words";
 import { useRef } from "react";
 import type { TextInputInstance } from "react-native";
 import { Field, Fields } from "../kit/field";
+import type { Wrongs } from "../kit/wrongs";
 import { PART_OF_ADDRESS } from "../platform/autofill";
 import type { TypedAddress } from "./state";
 
@@ -14,8 +15,8 @@ export function AddressForm({
   onRecipient,
 }: {
   readonly value: TypedAddress;
-  readonly onChange: (next: TypedAddress) => void;
-  readonly wrong: Partial<Record<keyof TypedAddress | "recipient", string>>;
+  readonly onChange: (next: TypedAddress, part: keyof TypedAddress) => void;
+  readonly wrong: Wrongs;
   /** Whose name stands on the box, where that is asked. */
   readonly recipient?: string;
   readonly onRecipient?: (name: string) => void;
@@ -23,7 +24,7 @@ export function AddressForm({
   const unit = useRef<TextInputInstance>(null);
   const city = useRef<TextInputInstance>(null);
   const zip = useRef<TextInputInstance>(null);
-  const set = (key: keyof TypedAddress) => (text: string) => onChange({ ...value, [key]: text });
+  const set = (key: keyof TypedAddress) => (text: string) => onChange({ ...value, [key]: text }, key);
   return (
     <Fields>
       {onRecipient ? (

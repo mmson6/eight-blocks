@@ -54,7 +54,7 @@ After a dependency has changed: `pnpm --filter @eightblocks/mobile licenses` wri
 
 On GitHub the first two run on every change that touches the app (`.github/workflows/app.yml`).
 
-The list of the drawn screens is `apps/e2e/lists/screens.ts`, with the reason beside each that a browser cannot show. With `E2E_LISTS=1` the run fails if one of them was never seen, or if a call that only the app uses was never made. That is how CI runs it. `E2E_GAPS=1` only tells. ([0036](decisions/0036-the-tests-of-the-app-run-in-a-browser.md))
+The list of the drawn screens is `apps/e2e/lists/screens.ts`, with the reason beside each that a browser cannot show. With `E2E_LISTS=1` the run fails if one of them was never seen, or if a call that only the app uses was never made. That is how CI runs it. `E2E_GAPS=1` only tells. `E2E_LOOK=dark` and `E2E_TEXT=1.6` run everything at night or in large letters, and `E2E_SHOTS=a-folder` keeps a picture of each screen. ([0036](decisions/0036-the-tests-of-the-app-run-in-a-browser.md))
 
 ## 4. On a phone
 
@@ -173,3 +173,63 @@ The browser cannot show these, and nobody has seen them yet. For each: do it, an
 ## 8. What comes with version 1.1
 
 Drawn, and not built: the live order on the lock screen, widgets, Siri and quick controls, passes for Apple Wallet and Google Wallet, passkeys in the app. Each is a part of its own in Swift or Kotlin, or needs the web address to be there first.
+
+## 9. Where it differs from the drawings
+
+All of it is on purpose. If the drawing should win somewhere, say which line, and the app changes. The numbers are those of the design.
+
+**Left out, because nothing stands behind it**
+
+| Drawing | What is not there | Why |
+| --- | --- | --- |
+| 3.13 | “A coffee I love is back” | The server knows no such notice. A sold-out coffee has its own “Tell me” (3.22) |
+| 4.14, 8.13 | The note for an address | Our server has no place for one |
+| 5.10, 1.15, 1.19, 8.17, 8.21 | The pass for the wallet, passkeys, the switch for the live order | Version 1.1 |
+| 5.15 to 5.17 | A map of the box | USPS says only a town |
+| 8.8 | “Milk” | No coffee is picked by it |
+| 8.14 | “Personal” and “Use first” | The card sheet is Stripe's, and it picks by itself which card stands first |
+| 8.19 | The choice of an app icon, “Color cards”, “Less motion” | The colors are the app. Less motion is a setting of the phone, and the app follows it |
+| 1.14 | Apple's sign-in on Android | It would need a page of Apple in a browser. Google and email are there |
+
+**Done another way**
+
+| Drawing | In the app | Why |
+| --- | --- | --- |
+| All pages | A page that somebody opens has no tab bar | More room, and one way back |
+| 2.1 to 2.6 | What is most urgent stands first: ready, on its way, running out, in the next roast | Several of these can be true on one day |
+| 3.1 | A press on “Logan Square” opens the areas | It looks like something to press |
+| 3.10, 3.8 | The bag beside a roastery is the one of its next roast | A shop has no single bag |
+| 3.12 | A day has the color of the first coffee that is roasted on it, also on the days that are not planned yet | So the calendar never ends in gray |
+| 3.21 | Size, grind and pickup open in place. Apple Pay only while the bag is empty | A menu cannot lie over a sheet. And nobody pays for a forgotten bag |
+| 3.26 on Android | A page of its own, opened by the sign at the top | Android's bar has four places |
+| 4.13 | The street, not “Home” | An address has no name here |
+| 4.23 | One date opens the phone's calendar at once. Only two dates show a small sheet first | One step less |
+| 5.7, 5.8 | Both pages close by themselves once the shop has handed the coffee over. “Got it” only closes the page | The counter says when it is done, not the phone |
+| 5.8 | Four digits, and a code to scan that holds our web address | The shop's camera can open it, too |
+| 5.9 | The pass is an email or a message with the code | The pass for the wallet comes with 1.1 |
+| 5.11, 5.33 | Pages, not sheets | People type an address there |
+| 5.20 | “Cancelled. Where is my refund?” stays for 14 days | That is how long a bank may take |
+| 5.24 | “Choose a photo” beside the button | Some take the photo before they open the app |
+| 5.25 | It also asks for the kind, and shows the photos | The server wants to know both |
+| 5.42 | The page of the order says it as its title | Nobody should overlook it |
+| 6.10 to 6.13 | A stopped timer offers “Start over” and “Go on”. Cold brew reminds after 14 hours | A tap by mistake costs nothing |
+| 6.13 | No answer is marked before somebody picks one | A mark would be an answer |
+| 6.7 | A bag that we do not know opens “Add a bag”, filled in | |
+| 7.3 | “4 weeks” instead of “Monthly”, “Pay with”, and the exact amount on the button | It is every fourth roast, and the law wants the amount beside the button |
+| 7.9, 7.10 | A card at the top of the page | The rest of the page still counts |
+| 8.10 | “To” comes first, then “Let them say” or “I know the address”. The total has the tax in it | What they decide first stands first |
+| 8.14, 8.15 | A card that a regular order needs cannot be removed first | The next charge would fail |
+| 8.24 to 8.30 | The twelve questions of the website, in groups, with “Write to us” above | One text for both |
+| 8.33 | It names what stays in our books, and offers “Only turn off the notices” | They should know it before they press. And the second is what many mean |
+| 8.38 | Without “That helped” | Nobody would read the answer |
+
+**Not drawn, and there all the same**
+
+- “Send it regularly” on the page of a coffee, “Change or skip one” on the page after starting, and “Coffee to repeat” for somebody without a regular order.
+- “Shall we tell you before it runs out?” on the shelf, before the phone asks for notices. A blue dot on the bell.
+- “Buy it” for a coffee that somebody has never had. “Hotter water” and “Cooler water” for coffee that was ground in the shop.
+- “Tell us when the app breaks” and the privacy policy under “Privacy”. “My taste” also without an account.
+- “No signal. Showing what we saved at 9:40” on every page that was open before. “Closed for a moment” and our own news as a pale blue card.
+- The pages for the city, for an email that was typed wrong, for a friend's address, and for a license text.
+
+**Words.** Where a drawing has none, they are new: in the brew guides, on most notices, on the account pages. They keep to `WORDS.md`, and nobody but their writer has read them.

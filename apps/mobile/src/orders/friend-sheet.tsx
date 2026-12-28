@@ -26,7 +26,7 @@ export function FriendSheet() {
   const page = useOrder(number);
   const [email, setEmail] = useState<string | null>(null);
   const [missing, setMissing] = useState<string | undefined>();
-  const { busy, wrong, run } = usePress();
+  const { busy, wrong, run, clear } = usePress();
   const byEmail = () => {
     if (!w.isEmail(email ?? "")) return setMissing("Type an email, like name@example.com.");
     void run(async () => {
@@ -90,6 +90,7 @@ export function FriendSheet() {
                       onChange={(next) => {
                         setEmail(next);
                         setMissing(undefined);
+                        clear();
                       }}
                       autoFocus
                       onSubmitEditing={byEmail}

@@ -10,6 +10,7 @@ import { Button } from "../kit/button";
 import { Wrong } from "../kit/field";
 import { useGo } from "../kit/go";
 import { Page } from "../kit/page";
+import { useWrongs } from "../kit/wrongs";
 import { useMe } from "../me/visitor";
 import { paths } from "../paths";
 import { askUser } from "../platform/dialog";
@@ -26,7 +27,7 @@ export function NewAddressScreen() {
   const bag = useCheckedBag().data;
   const region = bag?.shops[0]?.shop.region ?? "";
   const [typed, setTyped] = useState<TypedAddress | null>(state.address);
-  const [wrong, setWrong] = useState<ReturnType<typeof missingInAddress>>({});
+  const { wrong, setWrong, clear } = useWrongs();
   const press = usePress();
   const value = typed ?? noAddress(region);
 
@@ -99,7 +100,14 @@ export function NewAddressScreen() {
         </Button>
       }
     >
-      <AddressForm value={value} onChange={setTyped} wrong={wrong} />
+      <AddressForm
+        value={value}
+        onChange={(next, part) => {
+          setTyped(next);
+          clear(part);
+        }}
+        wrong={wrong}
+      />
       <Wrong>{press.wrong?.trim()}</Wrong>
     </Page>
   );

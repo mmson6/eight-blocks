@@ -21,7 +21,7 @@ export function AskFriendSheet() {
   const o = useOrder(number).data;
   const [typed, setTyped] = useState<string | null>(null);
   const [missing, setMissing] = useState<string | undefined>();
-  const { busy, wrong, run } = usePress();
+  const { busy, wrong, run, clear } = usePress();
   const them = o?.gift ? friendOf(o.gift) : "your friend";
   const email = typed ?? o?.gift?.asked?.email ?? "";
   const send = () => {
@@ -53,6 +53,7 @@ export function AskFriendSheet() {
           onChange={(next) => {
             setTyped(next);
             setMissing(undefined);
+            clear();
           }}
           onSubmitEditing={send}
           wrong={missing ?? wrong ?? undefined}

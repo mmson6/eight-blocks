@@ -25,6 +25,8 @@ type Body = Readonly<Record<string, unknown>>;
 
 /** What a test can ask of the world before and between the pages (apps/stage/src/given.ts). */
 export class Given {
+  /** How often the world was changed, and not only asked. */
+  changes = 0;
   constructor(
     private readonly api: string,
     /** Everything in an email has to be there. */
@@ -32,6 +34,7 @@ export class Given {
   ) {}
 
   async ask<T = Record<string, unknown>>(what: string, body: Body = {}): Promise<T> {
+    if (!["clock", "mails", "signedIn"].includes(what)) this.changes++;
     const response = await fetch(`${this.api}/test/given/${what}`, {
       method: "POST",
       body: JSON.stringify(body),

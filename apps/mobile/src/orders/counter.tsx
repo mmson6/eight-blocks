@@ -13,7 +13,7 @@ import { Page } from "../kit/page";
 import { Press } from "../kit/press";
 import { On, T } from "../kit/text";
 import { fieldOf } from "../look/colors";
-import { useLook } from "../look/look";
+import { PAGE_WIDTH, useLook } from "../look/look";
 import { byOs } from "../look/os";
 import { paths } from "../paths";
 import { renewOrders, useOrderAtCounter } from "./use-order";
@@ -37,7 +37,7 @@ export function CounterScreen() {
   const words = o.pickup.name.trim().split(/\s+/);
   const longest = Math.max(...words.map((x) => x.length), 3);
   // As large as the longest word lets it be. Two lines at most stand below each other.
-  const size = Math.min(byOs(112, 104), (Math.min(width, 640) - 48) / (longest * 0.6));
+  const size = Math.min(byOs(112, 104), (Math.min(width, PAGE_WIDTH) - 48) / (longest * 0.6));
   return (
     <On field={field}>
       <View
@@ -46,7 +46,7 @@ export function CounterScreen() {
           backgroundColor: field.field,
           paddingTop: insets.top + 14,
           paddingBottom: Math.max(insets.bottom, 14) + 8,
-          paddingHorizontal: 24,
+          paddingHorizontal: Math.max(24, (width - PAGE_WIDTH) / 2),
           justifyContent: "space-between",
         }}
       >

@@ -4,6 +4,7 @@ import type { ApiError } from "../api/ask";
 import { Box } from "../kit/box";
 import { useGo } from "../kit/go";
 import { Row, Rows } from "../kit/rows";
+import { useWrongs } from "../kit/wrongs";
 import { paths } from "../paths";
 import { feel } from "../platform/feel";
 import { AddressForm } from "./address-form";
@@ -38,7 +39,7 @@ export function useAddress(first: {
   const [typed, setTyped] = useState<TypedAddress>(first.typed ?? noAddress(first.region));
   /** The mail does not know what they typed, and they said that it is right. */
   const [isRight, setRight] = useState(false);
-  const [wrong, setWrong] = useState<Readonly<Record<string, string>>>({});
+  const { wrong, setWrong, clear } = useWrongs();
   const from = saved.find((s) => s.id === pick);
 
   /** As it stands there now, whatever is missing. */
@@ -120,13 +121,17 @@ export function useAddress(first: {
       {from ? null : (
         <AddressForm
           value={typed}
-          onChange={(next) => {
+          onChange={(next, part) => {
             setTyped(next);
             setRight(false);
+            clear(part);
           }}
           wrong={wrong}
           recipient={name}
-          onRecipient={setName}
+          onRecipient={(next) => {
+            setName(next);
+            clear("recipient");
+          }}
         />
       )}
     </Box>

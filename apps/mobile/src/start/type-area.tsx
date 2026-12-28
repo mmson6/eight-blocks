@@ -66,7 +66,8 @@ export function TypeAreaScreen() {
                   />
                 ) : null}
               </Rows>
-              {areas.length === 0 && !far ? (
+              {/* As long as the next answer is on its way, the last one was about other words. */}
+              {areas.length === 0 && !far && !page.isPlaceholderData ? (
                 <T tone="soft">{`We do not know “${words.trim()}”. Try a ZIP code or another name.`}</T>
               ) : null}
             </>

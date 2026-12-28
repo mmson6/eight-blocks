@@ -309,7 +309,10 @@ function Ready({
             name="Name"
             maxLength={100}
             value={typedName}
-            onChange={setTypedName}
+            onChange={(next) => {
+              setTypedName(next);
+              setWrong(undefined);
+            }}
             autoComplete="name"
             textContentType="name"
             wrong={wrong}

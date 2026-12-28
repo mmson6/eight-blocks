@@ -31,6 +31,7 @@ export function CalendarSheet() {
                   key={o.number}
                   title={date.title}
                   sub={`${w.dayAndTime(o.pickupFrom, o.shop.timeZone, c.today)}, ${w.shortShop(o.shop.name)}`}
+                  hasWords
                   control={
                     <Button
                       small

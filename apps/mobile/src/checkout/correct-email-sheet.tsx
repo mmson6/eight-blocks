@@ -18,7 +18,7 @@ export function CorrectEmailSheet() {
   const back = useBack();
   const [email, setEmail] = useState("");
   const [missing, setMissing] = useState<string | undefined>();
-  const { busy, wrong, run } = usePress();
+  const { busy, wrong, run, clear } = usePress();
   const send = () => {
     if (!isEmail(email)) return setMissing("Type your email, like name@example.com.");
     void run(async () => {
@@ -37,6 +37,7 @@ export function CorrectEmailSheet() {
           onChange={(next) => {
             setEmail(next);
             setMissing(undefined);
+            clear();
           }}
           autoFocus
           onSubmitEditing={send}

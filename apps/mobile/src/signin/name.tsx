@@ -14,7 +14,7 @@ import { goingIn } from "./go-in";
 export function NameScreen() {
   const go = useLeaveSignIn();
   const [name, setName] = useState("");
-  const { busy, wrong, run } = usePress();
+  const { busy, wrong, run, clear } = usePress();
   const leave = () => {
     const { next } = goingIn.now();
     goingIn.reset();
@@ -35,7 +35,10 @@ export function NameScreen() {
           name="Name"
           maxLength={80}
           value={name}
-          onChange={setName}
+          onChange={(next) => {
+            setName(next);
+            clear();
+          }}
           autoFocus
           autoComplete="name"
           textContentType="name"

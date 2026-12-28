@@ -39,6 +39,7 @@ import { say } from "../kit/say";
 import { Sheet } from "../kit/sheet";
 import { T } from "../kit/text";
 import { Unfold } from "../kit/unfold";
+import { useWrongs } from "../kit/wrongs";
 import { useMe } from "../me/visitor";
 import { paths } from "../paths";
 import { feel } from "../platform/feel";
@@ -282,7 +283,7 @@ function HowItComes({
   const [isNew, setNew] = useState(saved.length === 0);
   const [typed, setTyped] = useState<TypedAddress>(noAddress(saved[0]?.region ?? o.address?.region ?? ""));
   const [name, setName] = useState(me?.name ?? "");
-  const [gaps, setGaps] = useState<Readonly<Record<string, string>>>({});
+  const { wrong: gaps, setWrong: setGaps, clear } = useWrongs();
   const to = saved.find((a) => a.id === wish.addressId);
 
   const keep = (address: TypedAddress, overruled: boolean) =>
@@ -373,10 +374,16 @@ function HowItComes({
               <Box px={14} pt={8} gap={12}>
                 <AddressForm
                   value={typed}
-                  onChange={setTyped}
+                  onChange={(next, part) => {
+                    setTyped(next);
+                    clear(part);
+                  }}
                   wrong={gaps}
                   recipient={name}
-                  onRecipient={setName}
+                  onRecipient={(next) => {
+                    setName(next);
+                    clear("recipient");
+                  }}
                 />
                 <Wrong>{wrong?.trim()}</Wrong>
                 <Button kind="soft" onPress={use} busy={busy}>

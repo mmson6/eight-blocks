@@ -15,9 +15,11 @@ export function WelcomeScreen() {
   const field = fieldOf("peach");
   const insets = useSafeAreaInsets();
   const { text } = useLook();
-  const { height } = useWindowDimensions();
+  const { height, width } = useWindowDimensions();
   // On a small phone the bags give way, never the words.
   const bag = Math.min(312, Math.max(180, height * 0.355));
+  /** On a phone the outer bags leave the picture. On a wide screen they stay beside the one in the middle. */
+  const beside = Math.max(-46, width / 2 - 330);
   return (
     <On field={field}>
       <View style={{ flex: 1, backgroundColor: field.field, overflow: "hidden" }}>
@@ -38,16 +40,24 @@ export function WelcomeScreen() {
           <OwnBag
             of="nyeri"
             height={bag * 0.81}
-            style={{ position: "absolute", left: -46, transform: [{ rotate: "-9deg" }] }}
+            style={{ position: "absolute", left: beside, transform: [{ rotate: "-9deg" }] }}
           />
           <OwnBag
             of="pink"
             height={bag * 0.81}
-            style={{ position: "absolute", right: -46, transform: [{ rotate: "9deg" }] }}
+            style={{ position: "absolute", right: beside, transform: [{ rotate: "9deg" }] }}
           />
           <OwnBag of="guji" height={bag} />
         </Box>
-        <Box gap={6} px={20} style={{ paddingBottom: Math.max(insets.bottom, 14) + 4 }}>
+        <Box
+          gap={6}
+          px={20}
+          style={{
+            alignSelf: "center",
+            width: Math.min(width, 480),
+            paddingBottom: Math.max(insets.bottom, 14) + 4,
+          }}
+        >
           <Button kind="dark" to={paths.where}>
             Get started
           </Button>

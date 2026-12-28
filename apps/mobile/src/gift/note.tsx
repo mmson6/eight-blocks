@@ -1,6 +1,5 @@
 import { giftDays } from "@eightblocks/contracts";
 import * as w from "@eightblocks/words";
-import { useState } from "react";
 import { TextInput } from "react-native";
 import { queries } from "../api/query";
 import { onlyThis } from "../bag/checked";
@@ -15,6 +14,7 @@ import { StillComing } from "../kit/loaded";
 import { Page } from "../kit/page";
 import { Row, Rows } from "../kit/rows";
 import { On, T } from "../kit/text";
+import { useWrongs } from "../kit/wrongs";
 import { fieldOf } from "../look/colors";
 import { useLook } from "../look/look";
 import { byOs } from "../look/os";
@@ -66,7 +66,7 @@ function Note({
   const go = useGo();
   const { c: colors } = useLook();
   const { g } = it;
-  const [wrong, setWrong] = useState<Readonly<Record<string, string>>>({});
+  const { wrong, setWrong, clear } = useWrongs();
   const field = fieldOf(c.look.color);
   const name = (me?.name || g.fromName).trim();
   const typed = addressOf(g.address, c.shop.shipsTo[0] ?? "");
@@ -177,7 +177,10 @@ function Note({
             name="Your name"
             maxLength={100}
             value={g.fromName}
-            onChange={(fromName) => gift.set({ fromName })}
+            onChange={(fromName) => {
+              gift.set({ fromName });
+              clear("name");
+            }}
             autoComplete="name"
             textContentType="name"
             wrong={wrong.name}
@@ -185,7 +188,10 @@ function Note({
           <EmailField
             name="Your email"
             value={g.fromEmail}
-            onChange={(fromEmail) => gift.set({ fromEmail })}
+            onChange={(fromEmail) => {
+              gift.set({ fromEmail });
+              clear("email");
+            }}
             wrong={wrong.email}
           />
         </Fields>

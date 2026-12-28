@@ -110,8 +110,10 @@ test("a guest pays by card, corrects the email, and keeps it in an account", asy
   await phone.press("Continue to payment");
   await expect(phone.text("Type the name you will give at the counter.")).toBeVisible();
   await phone.type("Email", "dnaa@example.com");
-  await phone.type("Name", "Dana Kim");
   await phone.see("4.9");
+  await phone.type("Name", "Dana Kim");
+  // What was wrong goes as soon as somebody changes it.
+  await expect(phone.text(/^Type (your email|the name)/)).toHaveCount(0);
   await phone.press("Continue to payment");
   await expect(phone.text("Add a card")).toBeVisible();
   await phone.see("4.10");

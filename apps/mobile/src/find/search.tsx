@@ -145,7 +145,7 @@ export function SearchScreen() {
           <Loaded of={page} shape={<Waiting />}>
             {(found) =>
               sent ? (
-                <Results found={found} words={words} />
+                <Results found={found} words={words} isOld={page.isPlaceholderData} />
               ) : (
                 <Quick found={found} words={words} onAll={() => look(words)} />
               )
@@ -264,14 +264,23 @@ function Quick({
 const lower = (text: string): string => text.charAt(0).toLowerCase() + text.slice(1);
 
 /** App 3.28 and 3.29. */
-function Results({ found, words }: { readonly found: Found; readonly words: string }) {
+function Results({
+  found,
+  words,
+  isOld,
+}: {
+  readonly found: Found;
+  readonly words: string;
+  /** The answer to the last words. The next one is on its way. */
+  readonly isOld: boolean;
+}) {
   const { today } = found.market;
   const roasters = [
     ...found.roasters,
     ...found.sellers.filter((s) => !found.roasters.some((r) => r.slug === s.slug)),
   ];
   if (found.coffees.length === 0 && roasters.length === 0)
-    return (
+    return isOld ? null : (
       <>
         <Box gap={6}>
           <T k="h2">{`No “${words}” this week.`}</T>

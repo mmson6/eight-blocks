@@ -20,7 +20,7 @@ import { Card, Row, Rows } from "../kit/rows";
 import { On, T } from "../kit/text";
 import { Timeline } from "../kit/timeline";
 import { fieldOf } from "../look/colors";
-import { useLook } from "../look/look";
+import { PAGE_WIDTH, useLook } from "../look/look";
 import { byOs, isIphone } from "../look/os";
 import { paths } from "../paths";
 import { useRoasterNear } from "../roaster/use-roaster";
@@ -89,7 +89,9 @@ const HEIGHT = 430;
 /** The color of the coffee, the day or a sentence, and the bag that looks in from the right. */
 function Top({ star: s, order: o }: { readonly star: Star; readonly order: Order }) {
   const insets = useSafeAreaInsets();
-  const { text } = useLook();
+  const { text, width } = useLook();
+  // On a wide screen the words begin where the cards below them do.
+  const side = Math.max(22, (width - PAGE_WIDTH) / 2);
   const look = o.items[0]?.look ?? { color: "straw" as const, bag: null };
   const field = fieldOf(look.color);
   const isDay = s.day !== undefined;
@@ -98,7 +100,7 @@ function Top({ star: s, order: o }: { readonly star: Star; readonly order: Order
   const isReady = o.status === "ready";
   return (
     <On field={field}>
-      <View style={{ height, backgroundColor: field.field, overflow: "hidden" }}>
+      <View style={{ minHeight: height, backgroundColor: field.field, overflow: "hidden" }}>
         {/* Pulled down, the color goes on above. */}
         <View
           style={{
@@ -111,11 +113,15 @@ function Top({ star: s, order: o }: { readonly star: Star; readonly order: Order
           }}
         />
         <View
-          style={{ position: "absolute", right: isDay ? -14 : -24, bottom: TOP_ROUND + (isDay ? -50 : -74) }}
+          style={{
+            position: "absolute",
+            right: (isDay ? -14 : -24) + side - 22,
+            bottom: TOP_ROUND + (isDay ? -50 : -74),
+          }}
         >
           <BagPicture look={look} height={isDay ? 330 : 290} />
         </View>
-        <Box gap={12} px={22} style={{ paddingTop: insets.top + byOs(58, 66) }}>
+        <Box gap={12} px={side} style={{ paddingTop: insets.top + byOs(58, 66) }}>
           <T w={600} tone="soft" {...(s.title ? {} : { accessibilityRole: "header" as const })}>
             {s.over}
           </T>
@@ -126,7 +132,11 @@ function Top({ star: s, order: o }: { readonly star: Star; readonly order: Order
             </T>
           ) : null}
         </Box>
-        <Box style={{ position: "absolute", left: 22, bottom: TOP_ROUND + 26, width: 176 }} gap={2}>
+        <Box
+          gap={2}
+          pt={20}
+          style={{ marginTop: "auto", marginLeft: side, marginBottom: TOP_ROUND + 26, width: 176 * k }}
+        >
           {isReady ? <WayThere order={o} star={s} /> : <Aside {...(s.aside ?? { title: "", text: "" })} />}
         </Box>
       </View>

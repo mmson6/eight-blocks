@@ -12,7 +12,6 @@ import type { ReactNode } from "react";
 import { ask } from "../api/ask";
 import { renew, useAsk } from "../api/query";
 import { usePress } from "../api/use-press";
-import { Box } from "../kit/box";
 import { Button } from "../kit/button";
 import { Wrong } from "../kit/field";
 import { Loaded } from "../kit/loaded";
@@ -221,9 +220,7 @@ function Instead({ order: o, report: r }: About) {
     <Section title={title}>
       <Strip>
         {coffees.map((c) => (
-          <Box key={c.id} w={166}>
-            <OneCoffee coffee={c} today={o.today} />
-          </Box>
+          <OneCoffee key={c.id} coffee={c} today={o.today} width={166} />
         ))}
       </Strip>
     </Section>

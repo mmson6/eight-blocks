@@ -121,7 +121,8 @@ The formulas exist and are tested. This is screens, uploads and one nightly job.
 | 1.2 | Notes, gifts, invites. For owners: Shopify orders, Square and the bank by themselves, seasons | 12.8 to 12.10, 12.12, 5.53, 16.13, 17.9, 18.13, 5.83 | Built. Square needs an account of ours, and the bank a yes of Stripe |
 | 1.2 | Wholesale, a second city | 13.4 to 13.24, 12.11, 10.28 | Built |
 | By January 3, 2028 | The yearly question to each shop: is this still right? The law asks it of marketplaces | 5.80, 9.9 | Built |
-| App 1.0 | When about 500 people use the site each week. 258 screens for each phone. Order: sign-in and shop, orders and pickup, shelf and brewing, notices, then live order and widgets | App design | Not begun. Its calls are in `API.md` |
+| App 1.0 | Release when about 500 people use the site each week. Shop, orders and pickup, shelf and brewing, notices, account, for iPhone and Android | App design | Written ([`MOBILE.md`](MOBILE.md)). Waits for a real phone, the LLC and the stores (`NEEDS_MIKE.md`, part 11) |
+| App 1.1 | After the first weeks of 1.0. Live order on the lock screen, widgets, Siri, the pass for the wallet, passkeys | 1.0 has run on real phones | Not begun. Its screens are drawn |
 
 A forecast needs four complete weeks and gets useful after eight, so “Plan ahead” is there from the first day and says what it waits for.
 

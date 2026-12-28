@@ -110,6 +110,7 @@ function All({
               title={coffeesOf(o.coffees)}
               sub={earlierSays(o)}
               to={paths.order(o.number)}
+              hasWords
               control={
                 o.again.length > 0 && !asksForRefund(o) ? (
                   <Button

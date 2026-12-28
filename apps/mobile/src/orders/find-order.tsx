@@ -12,7 +12,7 @@ import { useEmailCode } from "../signin/use-email-code";
 export function FindOrderScreen() {
   const go = useGo();
   const [email, setEmail] = useState(goingIn.now().email);
-  const { busy, wrong, send } = useEmailCode();
+  const { busy, wrong, send, clear } = useEmailCode();
   const next = () =>
     void send(email).then((isSent) => {
       if (!isSent) return;
@@ -27,7 +27,10 @@ export function FindOrderScreen() {
       <Fields>
         <EmailField
           value={email}
-          onChange={setEmail}
+          onChange={(next) => {
+            setEmail(next);
+            clear();
+          }}
           autoFocus
           returnKeyType="next"
           onSubmitEditing={next}

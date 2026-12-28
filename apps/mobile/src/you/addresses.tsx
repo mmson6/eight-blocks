@@ -31,6 +31,7 @@ import { Round } from "../kit/round";
 import { Card, Row, Rows } from "../kit/rows";
 import { say } from "../kit/say";
 import { T } from "../kit/text";
+import { useWrongs } from "../kit/wrongs";
 import { NeedsAccount } from "../me/needs-account";
 import { useMe } from "../me/visitor";
 import { paths } from "../paths";
@@ -120,7 +121,7 @@ function OneAddress({
   const [typed, setTyped] = useState<TypedAddress>(was ? typedOf(was) : noAddress(region));
   const [name, setName] = useState(was?.recipient ?? owner);
   const [first, setFirst] = useState(was?.isDefault ?? isFirst);
-  const [gaps, setGaps] = useState<Readonly<Record<string, string>>>({});
+  const { wrong: gaps, setWrong: setGaps, clear } = useWrongs();
 
   const doubt = (error: ApiError, address: TypedAddress): string | null => {
     if (error.code !== "address_unclear") return null;
@@ -203,7 +204,19 @@ function OneAddress({
         </Button>
       }
     >
-      <AddressForm value={typed} onChange={setTyped} wrong={gaps} recipient={name} onRecipient={setName} />
+      <AddressForm
+        value={typed}
+        onChange={(next, part) => {
+          setTyped(next);
+          clear(part);
+        }}
+        wrong={gaps}
+        recipient={name}
+        onRecipient={(next) => {
+          setName(next);
+          clear("recipient");
+        }}
+      />
       <Rows note={first ? "We fill it in when you order something that ships." : undefined}>
         <Row
           title="Use first"

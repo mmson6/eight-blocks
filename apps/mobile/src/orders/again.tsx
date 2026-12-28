@@ -19,7 +19,7 @@ import { Row, Rows } from "../kit/rows";
 import { say } from "../kit/say";
 import { On, T } from "../kit/text";
 import { fieldOf } from "../look/colors";
-import { useLook } from "../look/look";
+import { PAGE_WIDTH, useLook } from "../look/look";
 import { paths } from "../paths";
 import { feel } from "../platform/feel";
 import { OFFS, type Off } from "../problems/taste";
@@ -96,7 +96,7 @@ function Ask({ order: o, item, onNot }: About & { readonly onNot: () => void }) 
           </T>
         </Box>
         <BagPicture look={item.look} height={Math.min(380, height * 0.44)} />
-        <Box gap={10} px={20} style={{ alignSelf: "stretch", maxWidth: 640, width: Math.min(width, 640) }}>
+        <Box gap={10} px={20} style={{ width: Math.min(width, PAGE_WIDTH) }}>
           {wrong ? (
             <T center w={600}>
               {wrong}

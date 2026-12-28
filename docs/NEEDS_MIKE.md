@@ -156,6 +156,7 @@ Take these lists along. The pages are written, and each answers one question of 
 - [ ] **When we may stop a shop at once**, and whether we may send a bill to one that has left
 - [ ] **Wholesale**: terms of payment, late bills, the certificate for resale
 - [ ] **Connected stores, registers and banks** (18.6): we read a shop's other sales in its name, and for Shopify with a key that the shop has made. That makes us its service provider, who may use the orders only to show the shop its own numbers. Does our agreement say so, and is our sentence before the yes enough?
+- [ ] **The app.** The part “If you use our app” of the privacy page is new and in my words. It says what stays on the phone, that Google's label reader and map tell Google how well they work, and that small repairs come from Expo. And one question of Google's form: does “somebody felt ill”, in a report about a coffee, count as health data? The answers I propose are in [`STORES.md`](STORES.md), parts 4 to 6
 - [ ] **A license for wholesale only**: we do not open such a shop, because a bag to somebody's home is a retail sale ([Illinois](https://dph.illinois.gov/topics-services/food-safety/manufactured-food.html), [Chicago](https://chicago.gov/content/city/en/sites/chicago-business-licensing/home/wholesalefood.html)). Right?
 
 ## 7. Fill it

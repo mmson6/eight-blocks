@@ -30,7 +30,7 @@ export function DetailsScreen() {
 function Details({ name: first, email }: { readonly name: string; readonly email: string }) {
   const back = useBack(paths.you);
   const [name, setName] = useState(first);
-  const { busy, wrong, run } = usePress();
+  const { busy, wrong, run, clear } = usePress();
   const isNew = name.trim() !== first && name.trim() !== "";
   const save = () => {
     if (!isNew) return;
@@ -48,7 +48,10 @@ function Details({ name: first, email }: { readonly name: string; readonly email
           name="Name"
           maxLength={80}
           value={name}
-          onChange={setName}
+          onChange={(next) => {
+            setName(next);
+            clear();
+          }}
           autoComplete="name"
           textContentType="name"
           returnKeyType="done"

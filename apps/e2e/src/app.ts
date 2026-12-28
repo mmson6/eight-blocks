@@ -1,7 +1,8 @@
 import { test as base, expect, type Locator, type Page } from "@playwright/test";
 import type { ScreenId } from "../lists/screens";
 import { note } from "./lists";
-import { isReadable } from "./readable";
+import { picture } from "./picture";
+import { hasWords, isReadable } from "./readable";
 import { openStand, type Stand } from "./stand";
 import { DANA, Given, isSound, type SentMail } from "./test";
 
@@ -22,6 +23,8 @@ const MAPS: readonly ScreenId[] = ["1.5", "1.21", "3.8", "3.9"];
 /** One phone, and somebody who holds it. */
 export class Phone {
   private last = { name: "", at: 0 };
+  private heardOf = 0;
+  private ahead = 0;
   constructor(
     readonly page: Page,
     readonly given: Given,
@@ -36,14 +39,22 @@ export class Phone {
   /** Its clock says what the clock of the shop says. */
   async tellTime(): Promise<void> {
     const { now } = await this.given.ask<{ now: string }>("clock");
-    await this.page.clock.setSystemTime(new Date(now));
+    await this.page.clock.setSystemTime(new Date(Date.parse(now) + this.ahead));
   }
   async clock(o: { to?: string; minutes?: number; days?: number }): Promise<void> {
     await this.given.clock(o);
     await this.tellTime();
   }
-  /** Opens a page as a link does. */
+  /**
+   * Opens a page as a link does. What has changed at the shop since the last time, the phone hears after half a minute: so long it does
+   * not ask again. So half a minute goes by.
+   */
   async open(address: string): Promise<void> {
+    if (this.given.changes !== this.heardOf) {
+      this.heardOf = this.given.changes;
+      this.ahead += 31_000;
+      await this.tellTime();
+    }
     await this.page.goto(address);
     await this.page.getByRole("button").or(this.page.getByRole("link")).first().waitFor();
     await expect(this.page.getByLabel("Loading")).toHaveCount(0);
@@ -137,12 +148,12 @@ export class Phone {
     await this.isSound(ids);
   }
   async isSound(ids: readonly ScreenId[] = []): Promise<void> {
+    await hasWords(this.page);
     if (process.env.E2E_SHOTS)
-      await this.page.screenshot({
-        path: `${process.env.E2E_SHOTS}/${ids[0] ?? new URL(this.page.url()).pathname.replaceAll("/", "_")}-${this.os}.jpg`,
-        type: "jpeg",
-        quality: 80,
-      });
+      await picture(
+        this.page,
+        `${process.env.E2E_SHOTS}/${ids[0] ?? new URL(this.page.url()).pathname.replaceAll("/", "_")}-${this.os}`,
+      );
     const isMap = ids.some((id) => MAPS.includes(id)) || new URL(this.page.url()).pathname === "/map";
     await isReadable(this.page);
     await isSound(this.page, [

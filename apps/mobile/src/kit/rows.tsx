@@ -102,6 +102,8 @@ export interface RowProps {
   readonly end?: string | undefined;
   /** At the end: a switch, a number to change. */
   readonly control?: ReactNode;
+  /** That is a button with words on it. In large letters it stands below the others. */
+  readonly hasWords?: boolean;
   readonly strong?: boolean;
   readonly tone?: Tone;
   readonly subTone?: Tone;
@@ -130,6 +132,7 @@ export function Row({
   picture,
   end,
   control,
+  hasWords = false,
   strong = false,
   tone = "ink",
   subTone = "soft",
@@ -155,6 +158,7 @@ export function Row({
   const opens = Boolean(to || onPress);
   // Two things to press never lie in each other: a screen reader would find only the outer one.
   const beside = opens && control ? control : null;
+  const isBelow = large && hasWords;
   const inside = (
     <Box
       row
@@ -190,13 +194,14 @@ export function Row({
             {end}
           </T>
         ) : null}
+        {isBelow && !beside ? <Box pt={8}>{control}</Box> : null}
       </Box>
       {end && !large ? (
         <T k={isIphone ? "row" : "small"} tone="soft" right sums style={{ maxWidth: "50%" }}>
           {end}
         </T>
       ) : null}
-      {control && !beside ? <Box>{control}</Box> : null}
+      {control && !beside && !isBelow ? <Box>{control}</Box> : null}
       {on ? (
         <Icon name="check" size={20} color={c.link} stroke={2.3} />
       ) : (to || onPress) && on === undefined && isIphone && !control ? (
@@ -233,9 +238,11 @@ export function Row({
     );
   if (!beside) return button;
   return (
-    <Box row>
-      <Box flex>{button}</Box>
-      <Box style={{ paddingRight: 16 }}>{beside}</Box>
+    <Box row={!isBelow}>
+      <Box flex={!isBelow}>{button}</Box>
+      <Box style={isBelow ? { paddingLeft: picture ? 74 : 16, paddingBottom: 14 } : { paddingRight: 16 }}>
+        {beside}
+      </Box>
     </Box>
   );
 }

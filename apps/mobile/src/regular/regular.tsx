@@ -149,6 +149,7 @@ function Regular({ order: o }: { readonly order: RegularOrderPage }) {
               title={day}
               sub={turnSays(o, t)}
               {...(t.state === "card_failed" ? { subTone: "danger" as const } : {})}
+              hasWords
               control={
                 <Button
                   small

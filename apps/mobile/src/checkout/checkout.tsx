@@ -1,7 +1,7 @@
 import { type Bag, listAddresses, type SavedAddress, shopStatus } from "@eightblocks/contracts";
 import * as w from "@eightblocks/words";
 import { useLocalSearchParams, useRouter } from "expo-router";
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useRef } from "react";
 import { useAsk } from "../api/query";
 import { useBag } from "../bag/bag";
 import { isOdd } from "../bag/changed";
@@ -16,6 +16,7 @@ import { Page } from "../kit/page";
 import { Switch } from "../kit/pick";
 import { Card, Row, Rows } from "../kit/rows";
 import { T } from "../kit/text";
+import { useWrongs } from "../kit/wrongs";
 import { useMe } from "../me/visitor";
 import { paths } from "../paths";
 import { feel } from "../platform/feel";
@@ -87,7 +88,7 @@ function Form({
   const said = useLocalSearchParams<{ now?: string }>();
   const state = checkout.useNow();
   const name = state.name ?? me?.name ?? "";
-  const [wrong, setWrong] = useState<Readonly<Record<string, string>>>({});
+  const { wrong, setWrong, clear } = useWrongs();
 
   const boxes = checked.shops.filter((s) => s.get === "shipping");
   const picksUp = checked.shops.some((s) => s.get === "pickup");
@@ -177,7 +178,10 @@ function Form({
           <Fields>
             <EmailField
               value={state.email}
-              onChange={(email) => checkout.set({ email })}
+              onChange={(email) => {
+                checkout.set({ email });
+                clear("email");
+              }}
               placeholder="For your receipt"
               wrong={wrong.email}
             />
@@ -185,7 +189,10 @@ function Form({
               name="Name"
               maxLength={100}
               value={name}
-              onChange={(next) => checkout.set({ name: next })}
+              onChange={(next) => {
+                checkout.set({ name: next });
+                clear("name");
+              }}
               placeholder={picksUp ? "Said at the counter" : "For the box"}
               autoComplete="name"
               textContentType="name"

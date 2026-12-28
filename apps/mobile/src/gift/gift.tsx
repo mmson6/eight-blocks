@@ -1,7 +1,7 @@
 import { type CoffeeCard, home } from "@eightblocks/contracts";
 import * as w from "@eightblocks/words";
 import { useLocalSearchParams } from "expo-router";
-import { useEffect, useState } from "react";
+import { useEffect } from "react";
 import { useAsk } from "../api/query";
 import { MOST_OF_ONE } from "../bag/bag";
 import { AddressForm } from "../checkout/address-form";
@@ -17,6 +17,7 @@ import { Press } from "../kit/press";
 import { Row, Rows } from "../kit/rows";
 import { Strip } from "../kit/section";
 import { T } from "../kit/text";
+import { useWrongs } from "../kit/wrongs";
 import { fieldOf } from "../look/colors";
 import { useLook } from "../look/look";
 import { byOs } from "../look/os";
@@ -31,7 +32,7 @@ export function GiftScreen() {
   const said = useLocalSearchParams<{ shop?: string; coffee?: string }>();
   const go = useGo();
   const { g, page, coffee: c, sizes, size, days, day, grind, grinds, sums } = useGift();
-  const [wrong, setWrong] = useState<Readonly<Record<string, string>>>({});
+  const { wrong, setWrong, clear } = useWrongs();
   const some = useSome();
   const first = some[0];
   useEffect(() => {
@@ -99,7 +100,10 @@ export function GiftScreen() {
             <Field
               name="To"
               value={g.to}
-              onChange={(to) => gift.set({ to })}
+              onChange={(to) => {
+                gift.set({ to });
+                clear("to");
+              }}
               placeholder="The name of your friend"
               autoComplete="off"
               maxLength={100}
@@ -123,7 +127,10 @@ export function GiftScreen() {
                 name="Their email"
                 theirs
                 value={g.email}
-                onChange={(email) => gift.set({ email })}
+                onChange={(email) => {
+                  gift.set({ email });
+                  clear("email");
+                }}
                 wrong={wrong.email}
               />
             </Fields>
@@ -131,7 +138,10 @@ export function GiftScreen() {
             <>
               <AddressForm
                 value={address}
-                onChange={(next) => gift.set({ address: next, overruled: false })}
+                onChange={(next, part) => {
+                  gift.set({ address: next, overruled: false });
+                  clear(part);
+                }}
                 wrong={wrong}
               />
               <T k="note" tone="soft">
