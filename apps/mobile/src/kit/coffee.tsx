@@ -146,8 +146,10 @@ export function CoffeeCard({
   /** In a strip. In a list it takes the room that it gets. */
   readonly width?: number;
 }) {
-  const { text } = useLook();
+  const { text, large } = useLook();
   const height = 206;
+  // "Huehuetenango" in large letters is as wide as the whole card.
+  const isBelow = large && width !== undefined;
   return (
     <Press
       feel="card"
@@ -168,18 +170,23 @@ export function CoffeeCard({
         </View>
       </Box>
       <Box gap={1} pt={10} px={4}>
-        <Box row at="start" gap={12} spread="between">
-          <T w={STRONG} flex>
-            {name}
-          </T>
-          <T>{price}</T>
-        </Box>
+        {isBelow ? (
+          <T w={STRONG}>{name}</T>
+        ) : (
+          <Box row at="start" gap={12} spread="between">
+            <T w={STRONG} flex>
+              {name}
+            </T>
+            <T>{price}</T>
+          </Box>
+        )}
         <T k="note" tone="soft">
           {sub}
         </T>
         <T k="note" tone={isReady ? "link" : "soft"} w={isReady ? 600 : 400}>
           {state}
         </T>
+        {isBelow ? <T>{price}</T> : null}
       </Box>
     </Press>
   );

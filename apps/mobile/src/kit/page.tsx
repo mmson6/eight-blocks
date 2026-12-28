@@ -27,6 +27,9 @@ export const GUTTER = byOs(20, 16);
 const BAR = byOs(52, 64);
 /** So far a page lies over the picture above it. */
 export const TOP_ROUND = byOs(34, 28);
+/** The signs of Android have no ground of their own. On a dark picture they are white, on a light one dark, also at night. */
+const ON_DARK: Field = { field: "#0E0F11", ink: "#FFFFFF", soft: "#FFFFFF" };
+const ON_LIGHT: Field = { field: "#FFFFFF", ink: "#15171A", soft: "#15171A" };
 /** The first page of a tab has its name in the bar on Android. */
 const TAB_BAR = byOs(52, 76);
 
@@ -243,63 +246,65 @@ export function Page({
           </View>
         </KeyboardAvoidingView>
 
-        <View
-          pointerEvents="box-none"
-          style={{
-            position: "absolute",
-            top: 0,
-            left: 0,
-            right: 0,
-            paddingTop: insets.top,
-            ...(isIphone
-              ? isOver
-                ? {}
-                : {
-                    height: insets.top + bar + 6,
-                    backgroundImage: `linear-gradient(to bottom, ${page} 45%, ${transparent(page)})`,
-                  }
-              : { backgroundColor: isOver ? "transparent" : page }),
-          }}
-        >
-          <Box
-            row
-            gap={isIphone ? 10 : 4}
-            spread="between"
+        <On field={!isIphone && isOver ? (topIsDark ? ON_DARK : ON_LIGHT) : (field ?? null)}>
+          <View
             pointerEvents="box-none"
             style={{
-              minHeight: bar,
-              paddingLeft: isIphone ? 16 : leave === "none" ? 16 : 4,
-              paddingRight: isIphone ? 16 : 4,
+              position: "absolute",
+              top: 0,
+              left: 0,
+              right: 0,
+              paddingTop: insets.top,
+              ...(isIphone
+                ? isOver
+                  ? {}
+                  : {
+                      height: insets.top + bar + 6,
+                      backgroundImage: `linear-gradient(to bottom, ${page} 45%, ${transparent(page)})`,
+                    }
+                : { backgroundColor: isOver ? "transparent" : page }),
             }}
           >
-            {leave === "none" ? (
-              isNameInBar ? null : (
-                <Box w={44} />
-              )
-            ) : (
-              <Round
-                icon={leave === "close" ? "close" : isIphone ? "back" : "backArrow"}
-                label={leave === "close" ? "Close" : "Back"}
-                onPress={onLeave ?? back}
-              />
-            )}
-            {isNameInBar ? (
-              <Box flex>
-                {name}
-                {under}
+            <Box
+              row
+              gap={isIphone ? 10 : 4}
+              spread="between"
+              pointerEvents="box-none"
+              style={{
+                minHeight: bar,
+                paddingLeft: isIphone ? 16 : leave === "none" ? 16 : 4,
+                paddingRight: isIphone ? 16 : 4,
+              }}
+            >
+              {leave === "none" ? (
+                isNameInBar ? null : (
+                  <Box w={44} />
+                )
+              ) : (
+                <Round
+                  icon={leave === "close" ? "close" : isIphone ? "back" : "backArrow"}
+                  label={leave === "close" ? "Close" : "Back"}
+                  onPress={onLeave ?? back}
+                />
+              )}
+              {isNameInBar ? (
+                <Box flex>
+                  {name}
+                  {under}
+                </Box>
+              ) : (
+                <Box flex style={{ opacity: isUnder && !large ? 1 : 0 }} aria-hidden>
+                  <T k="row" w={600} center={isIphone} lines={1}>
+                    {isUnder ? title.replace("\n", " ") : ""}
+                  </T>
+                </Box>
+              )}
+              <Box row gap={isIphone ? 10 : 0} spread="end" style={{ minWidth: 44 }}>
+                {right}
               </Box>
-            ) : (
-              <Box flex style={{ opacity: isUnder && !large ? 1 : 0 }} aria-hidden>
-                <T k="row" w={600} center={isIphone} lines={1}>
-                  {isUnder ? title.replace("\n", " ") : ""}
-                </T>
-              </Box>
-            )}
-            <Box row gap={isIphone ? 10 : 0} spread="end" style={{ minWidth: 44 }}>
-              {right}
             </Box>
-          </Box>
-        </View>
+          </View>
+        </On>
       </View>
     </On>
   );

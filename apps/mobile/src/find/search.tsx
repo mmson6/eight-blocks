@@ -178,7 +178,7 @@ function Start({
   readonly onPick: (q: string) => void;
 }) {
   const go = useGo();
-  const { text } = useLook();
+  const { text, large } = useLook();
   const pair = [TILES.slice(0, 2), TILES.slice(2)];
   return (
     <>
@@ -211,7 +211,7 @@ function Start({
                       <OwnBag of={bag} height={104} />
                     </View>
                     <Box p={16}>
-                      <T w={700} style={{ maxWidth: 110 }}>
+                      <T w={700} {...(large ? {} : { style: { maxWidth: 110 } })}>
                         {title}
                       </T>
                     </Box>

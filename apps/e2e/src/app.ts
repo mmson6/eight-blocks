@@ -54,7 +54,9 @@ export class Phone {
   /** Opens a page and looks at it as `see` does. For what is not a screen of its own in the design. */
   async look(address: string): Promise<void> {
     await this.open(address);
-    await this.isSound([]);
+    const words = this.page.getByRole("heading").or(this.page.getByRole("searchbox"));
+    await words.filter({ visible: true }).first().waitFor();
+    await this.isSound();
   }
   /** Signs in with a code, from the page "Sign in or join". */
   async signInWithCode(email: string, name?: string): Promise<void> {
@@ -134,7 +136,7 @@ export class Phone {
     for (const id of ids) note("app screens", id);
     await this.isSound(ids);
   }
-  private async isSound(ids: readonly ScreenId[]): Promise<void> {
+  async isSound(ids: readonly ScreenId[] = []): Promise<void> {
     if (process.env.E2E_SHOTS)
       await this.page.screenshot({
         path: `${process.env.E2E_SHOTS}/${ids[0] ?? new URL(this.page.url()).pathname.replaceAll("/", "_")}-${this.os}.jpg`,

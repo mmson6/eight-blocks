@@ -116,7 +116,7 @@ function Top({ star: s, order: o }: { readonly star: Star; readonly order: Order
           <BagPicture look={look} height={isDay ? 330 : 290} />
         </View>
         <Box gap={12} px={22} style={{ paddingTop: insets.top + byOs(58, 66) }}>
-          <T w={600} tone="soft">
+          <T w={600} tone="soft" {...(s.title ? {} : { accessibilityRole: "header" as const })}>
             {s.over}
           </T>
           {s.day !== undefined ? <T k="dateHuge">{s.day}</T> : null}

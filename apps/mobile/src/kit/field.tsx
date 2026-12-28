@@ -26,9 +26,11 @@ export interface FieldProps
 
 /** One thing to type. On an iPhone it is a row of a card, on Android a box with its name on the edge. */
 export function Field({ name, value, onChange, wrong, box, tall = false, end, ...rest }: FieldProps) {
-  const { c, text } = useLook();
+  const { c, text, large } = useLook();
   const [here, setHere] = useState(false);
   const bring = useInSight();
+  /** Beside its name there would be room for three letters. */
+  const isBelow = isIphone && large && !tall;
   const input = (
     <TextInput
       ref={box}
@@ -51,7 +53,8 @@ export function Field({ name, value, onChange, wrong, box, tall = false, end, ..
           flex: 1,
           minWidth: 0,
           color: c.ink,
-          paddingVertical: 14,
+          paddingTop: isBelow ? 4 : 14,
+          paddingBottom: 14,
           ...(tall ? { minHeight: tall === true ? 110 : tall, textAlignVertical: "top" } : {}),
           ...(isBrowser ? ({ outlineStyle: "none" } as object) : {}),
         },
@@ -61,8 +64,15 @@ export function Field({ name, value, onChange, wrong, box, tall = false, end, ..
   if (isIphone)
     return (
       <View>
+        {isBelow ? (
+          <Box px={16} pt={10}>
+            <T k="small" tone={wrong ? "danger" : "soft"}>
+              {name}
+            </T>
+          </Box>
+        ) : null}
         <Box row gap={12} px={16} at={tall ? "start" : "center"} style={{ minHeight: 52 }}>
-          {tall ? null : (
+          {tall || isBelow ? null : (
             <T k="row" style={{ minWidth: 88 }} tone={wrong ? "danger" : "ink"}>
               {name}
             </T>

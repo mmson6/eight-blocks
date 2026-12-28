@@ -107,7 +107,7 @@ function Head({
   readonly photo: { readonly url: string };
 }) {
   const insets = useSafeAreaInsets();
-  const { width } = useLook();
+  const { width, large } = useLook();
   return (
     <View style={{ height: HEAD + insets.top, justifyContent: "flex-end" }}>
       <Photo
@@ -120,8 +120,10 @@ function Head({
         style={{
           position: "absolute",
           inset: 0,
-          backgroundImage:
-            "linear-gradient(180deg, rgba(14,15,17,0.38) 0%, rgba(14,15,17,0) 34%, rgba(14,15,17,0) 48%, rgba(14,15,17,0.72) 100%)",
+          // Large words reach higher up.
+          backgroundImage: large
+            ? "linear-gradient(180deg, rgba(14,15,17,0.38) 0%, rgba(14,15,17,0.3) 28%, rgba(14,15,17,0.6) 52%, rgba(14,15,17,0.8) 100%)"
+            : "linear-gradient(180deg, rgba(14,15,17,0.38) 0%, rgba(14,15,17,0) 34%, rgba(14,15,17,0) 48%, rgba(14,15,17,0.72) 100%)",
         }}
       />
       <Box gap={2} pb={18} style={{ paddingHorizontal: Math.max(GUTTER, (width - PAGE_WIDTH) / 2) }}>

@@ -53,7 +53,7 @@ export function BagHowSheet() {
     router.back();
   };
   return (
-    <Sheet title={at?.shop.name}>
+    <Sheet title={at?.shop.name ?? "Your bag"}>
       <Loaded of={now}>
         {() =>
           at ? (

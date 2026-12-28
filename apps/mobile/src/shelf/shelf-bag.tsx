@@ -87,9 +87,7 @@ function Bag({
           <BagPicture look={b.look} height={BAG} alt={b.name} />
         </View>
         <Box gap={14} style={{ width: 170 * Math.min(text, 1.2) }}>
-          <T k="heroSmall" accessibilityRole="header">
-            {name}
-          </T>
+          <T k="heroSmall">{name}</T>
           <T k="dateHuge">{b.daysOld}</T>
           <T k="row" tone="soft" w={600}>
             {ageSentence(b, today)}

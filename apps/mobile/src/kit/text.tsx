@@ -30,6 +30,8 @@ const LARGEST: Readonly<Partial<Record<Kind, number>>> = {
   tabLabel: 1.25,
 };
 const HEADERS: readonly Kind[] = ["tab", "h1", "h2", "first", "coffee"];
+/** Who listens instead of reading goes from one of these to the next. */
+const TITLES: readonly Kind[] = [...HEADERS, "hero", "heroSmall"];
 /** Large words that go over two lines: none of them stands alone in the last one. Every phone has its own way for that. */
 const BALANCED = {
   lineBreakStrategyIOS: "push-out",
@@ -77,7 +79,7 @@ export function T({
   const { c, text } = useLook();
   const field = use(OnField);
   const most = LARGEST[k];
-  const isLarge = HEADERS.includes(k) || k === "hero" || k === "heroSmall";
+  const isLarge = TITLES.includes(k);
   // A phone makes letters larger itself. A browser does not, so the pictures of large text would show nothing.
   const scale = isBrowser ? Math.min(text, most ?? text) : 1;
   const tones: Readonly<Record<Tone, string>> = {
@@ -89,7 +91,7 @@ export function T({
   };
   return (
     <Text
-      {...(HEADERS.includes(k) ? { accessibilityRole: "header" as const } : {})}
+      {...(TITLES.includes(k) ? { accessibilityRole: "header" as const } : {})}
       {...(isLarge ? BALANCED : {})}
       {...(most ? { maxFontSizeMultiplier: most } : {})}
       {...(lines ? { numberOfLines: lines } : {})}

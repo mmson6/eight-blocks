@@ -72,6 +72,7 @@ export function CodeScreen() {
         k="dateLarge"
         color="#15171A"
         style={{ letterSpacing: 0 }}
+        accessibilityRole="header"
         accessibilityLabel={`Pickup code ${o.pickup.code.split("").join(" ")}`}
       >
         {o.pickup.code}

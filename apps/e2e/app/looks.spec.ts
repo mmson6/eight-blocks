@@ -39,14 +39,11 @@ for (const { name, look, text } of LOOKS)
       await phone.open(`/coffee/${GUJI}`);
       await phone.press(/^Add, /);
       await expect(phone.text("Added to your bag")).toBeVisible();
-      for (const address of [
-        "/bag",
-        "/bag-line?at=0",
-        "/bag-how?shop=blue-door",
-        "/checkout",
-        "/new-address",
-      ])
+      for (const address of ["/bag-line?at=0", "/checkout", "/new-address", "/bag"])
         await phone.look(address);
+      await phone.press(/^Pick up from/);
+      await expect(phone.text("Ship home")).toBeVisible();
+      await phone.isSound();
     });
 
     test("everything that belongs to somebody", async ({ phone, given }) => {
