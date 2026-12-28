@@ -16,7 +16,6 @@ import {
 } from "@eightblocks/ui";
 import * as w from "@eightblocks/words";
 import { type FormEvent, useState } from "react";
-import { isEmail } from "../account/use-email-code";
 import { askApi } from "../browser/api";
 import { useCall, Wrong } from "../browser/use-call";
 
@@ -63,7 +62,7 @@ export function ConcernForm({
     event.preventDefault();
     if (kind === null) return setWrong("Choose what it is about.");
     if (body.trim().length < 3) return setWrong("Tell us what you saw.");
-    if (email.trim() !== "" && !isEmail(email)) return setWrong("Type your email, like name@example.com.");
+    if (email.trim() !== "" && !w.isEmail(email)) return setWrong("Type your email, like name@example.com.");
     void run(async () => {
       await askApi(reportConcern, {
         body: { roasteryId, kind, body: body.trim(), email: email.trim() || null },

@@ -24,7 +24,7 @@ export function CustomerAsks({ shop }: { readonly shop: string }) {
   const { busy, wrong, setWrong, run } = useCall();
   const typed = email.trim();
   const look = () => {
-    if (!/^\S+@\S+\.\S+$/.test(typed)) return setWrong("Type the email address of the customer.");
+    if (!w.isEmail(typed)) return setWrong("Type the email address of the customer.");
     void run(async () => {
       setForgotten(false);
       const { person } = await askApi(whatIsKnown, { params: { shop }, body: { email: typed } });

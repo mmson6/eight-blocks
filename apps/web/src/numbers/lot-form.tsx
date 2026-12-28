@@ -2,6 +2,7 @@
 
 import { type LotPage, saveLot } from "@eightblocks/contracts";
 import { Button, ButtonLink, Check, Field, Grid, Row, Select, SmallTitle, Stack } from "@eightblocks/ui";
+import { isEmail } from "@eightblocks/words";
 import { useRouter } from "next/navigation";
 import { useState } from "react";
 import { askApi } from "../browser/api";
@@ -18,7 +19,6 @@ export const PAY_WHEN: readonly { readonly value: PayWhen; readonly label: strin
 ];
 const NOBODY = "nobody";
 const NEW = "new";
-const EMAIL = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
 
 /** What is known about one green coffee, and about whoever sells it (Web 16.6, "Edit"). */
 export function LotForm({
@@ -66,10 +66,7 @@ export function LotForm({
     bagLb: bagLb === null || bagLb <= 0 || bagLb > 2000 ? "Type a weight, like 132." : null,
     safetyDays: spare === null || spare > 60 ? "Type a number of days, 60 at most." : null,
     supplier: hasSupplier && t.name.trim() === "" ? "Who is it?" : null,
-    email:
-      hasSupplier && t.email.trim() !== "" && !EMAIL.test(t.email.trim())
-        ? "This is no email address."
-        : null,
+    email: hasSupplier && t.email.trim() !== "" && !isEmail(t.email) ? "This is no email address." : null,
     leadDays: hasSupplier && (lead === null || lead > 120) ? "Type a number of days, 120 at most." : null,
   };
   const show = (key: keyof typeof wrongs) => (tried ? wrongs[key] : null);

@@ -2,8 +2,8 @@
 
 import { type InputOf, reportListing } from "@eightblocks/contracts";
 import { Button, ButtonLink, Choices, Field, Muted, P, Stack, TextArea, ToolTitle } from "@eightblocks/ui";
+import { isEmail } from "@eightblocks/words";
 import { type FormEvent, useState } from "react";
-import { isEmail } from "../account/use-email-code";
 import { askApi } from "../browser/api";
 import { useCall, Wrong } from "../browser/use-call";
 import { paths } from "../paths";

@@ -218,7 +218,7 @@ function AddSomeone({ shop }: { readonly shop: string }) {
   const send = (event: FormEvent) => {
     event.preventDefault();
     const to = email.trim().toLowerCase();
-    if (!/^\S+@\S+\.\S+$/.test(to)) return setWrong("Type an email, like name@example.com.");
+    if (!w.isEmail(to)) return setWrong("Type an email, like name@example.com.");
     void run(
       async () => {
         await askApi(invitePerson, { params: { shop }, body: { email: to, role } });

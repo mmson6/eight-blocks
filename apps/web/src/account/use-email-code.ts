@@ -1,13 +1,13 @@
 "use client";
 
 import { ApiError } from "@eightblocks/contracts";
+import { isEmail } from "@eightblocks/words";
 import { useState } from "react";
 import { wentWrong } from "../browser/api";
 import { auth } from "../browser/sign-in";
 
 const TRIES = 5;
 export type CodeStep = "email" | "code" | "ended";
-export const isEmail = (text: string): boolean => /^\S+@\S+\.\S+$/.test(text.trim());
 
 /**
  * Signing in with six numbers from an email: asking for them, typing them, and what can go wrong. Two pages use it, the

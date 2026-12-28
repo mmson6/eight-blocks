@@ -3,7 +3,7 @@
 import { Button, Choices, Field, Grid, Muted, P, Stack, Text, ToolTitle } from "@eightblocks/ui";
 import * as w from "@eightblocks/words";
 import { type FormEvent, useEffect, useRef, useState } from "react";
-import { isEmail, useEmailCode } from "../account/use-email-code";
+import { useEmailCode } from "../account/use-email-code";
 import { Wrong } from "../browser/use-call";
 import type { ClaimPage } from "../server/claim";
 import { claimWords, useClaim } from "./use-claim";
@@ -46,7 +46,7 @@ export function Prove({
     event.preventDefault();
     if (name.trim() === "") return setWrong("Type your name, so that we know whose page it is.");
     if (me) return void goOn();
-    if (!isEmail(email)) return setWrong("Type your own email, like name@example.com.");
+    if (!w.isEmail(email)) return setWrong("Type your own email, like name@example.com.");
     setWrong("");
     void own.send();
   };

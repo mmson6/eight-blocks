@@ -78,7 +78,7 @@ function DetailsForm({ company: c }: { readonly company: CompanyPage }) {
     if (!d.name.trim()) gaps.company = "What is it called?";
     if (people !== null && !(Number.isInteger(people) && people >= 1 && people <= 5000))
       gaps.drinkers = "A number, please.";
-    if (!/^\S+@\S+\.\S+$/.test(d.email.trim())) gaps.email = "An email address, please.";
+    if (!w.isEmail(d.email.trim())) gaps.email = "An email address, please.";
     if (!a.isWhole(how.address, gaps)) return;
     void run(
       async () => {
@@ -276,7 +276,7 @@ function People({ company: c }: { readonly company: CompanyPage }) {
   const invite = (event: FormEvent) => {
     event.preventDefault();
     const to = email.trim();
-    if (!/^\S+@\S+\.\S+$/.test(to)) return setWrong("An email address, please.");
+    if (!w.isEmail(to)) return setWrong("An email address, please.");
     void run(async () => {
       await askApi(inviteColleague, { params: { company: c.slug }, body: { email: to } });
       setEmail("");

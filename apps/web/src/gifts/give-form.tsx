@@ -59,8 +59,7 @@ export function GiveForm({
     event.preventDefault();
     const missing: Record<string, string> = {};
     if (!to.trim()) missing.to = "Type the name of your friend.";
-    if (how === "ask" && !/^\S+@\S+\.\S+$/.test(email.trim()))
-      missing.email = "Type their email, like name@example.com.";
+    if (how === "ask" && !w.isEmail(email.trim())) missing.email = "Type their email, like name@example.com.";
     if (note.trim().length > LONGEST_NOTE) missing.note = "That is too long for the card.";
     setWrong(missing);
     const [gap] = Object.keys(missing);

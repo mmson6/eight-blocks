@@ -63,7 +63,7 @@ export function AddAccount({
   const send = (how: { readonly address: TypedAddress; readonly overruled: boolean }) => {
     const gaps: Record<string, string> = {};
     if (!d.name.trim()) gaps.company = "What is it called?";
-    if (!/^\S+@\S+\.\S+$/.test(d.email.trim())) gaps.email = "An email address, please.";
+    if (!w.isEmail(d.email.trim())) gaps.email = "An email address, please.";
     if (!a.isWhole(how.address, gaps)) return;
     const pay = termsOf(terms);
     if (!pay) return setWrong(DAYS_WRONG);

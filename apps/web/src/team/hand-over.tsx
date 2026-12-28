@@ -62,7 +62,7 @@ function Start({ shop }: { readonly shop: string }) {
   const ask = (event: FormEvent) => {
     event.preventDefault();
     const to = email.trim().toLowerCase();
-    if (!/^\S+@\S+\.\S+$/.test(to)) return setWrong("Type an email, like name@example.com.");
+    if (!w.isEmail(to)) return setWrong("Type an email, like name@example.com.");
     void run(
       async () => {
         await askApi(handOverRoastery, { params: { shop }, body: { email: to } });

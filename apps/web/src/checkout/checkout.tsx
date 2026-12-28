@@ -146,8 +146,7 @@ export function Checkout({
 
   function whatIsMissing(): Record<string, string> {
     const missing: Record<string, string> = {};
-    if (!me && !/^\S+@\S+\.\S+$/.test(email.trim()))
-      missing.email = "Type your email, like name@example.com.";
+    if (!me && !w.isEmail(email.trim())) missing.email = "Type your email, like name@example.com.";
     if (!name.trim())
       missing.name = pickups.length > 0 ? "Type the name you will give at the counter." : "Type your name.";
     if (needsAddress && !kept) Object.assign(missing, missingInAddress(address));
@@ -498,7 +497,7 @@ export function Checkout({
                 }}
                 onBlur={() => {
                   // Whether the first-order discount applies depends on who asks.
-                  if (/^\S+@\S+\.\S+$/.test(email.trim())) setAskedEmail(email.trim().toLowerCase());
+                  if (w.isEmail(email.trim())) setAskedEmail(email.trim().toLowerCase());
                 }}
               />
             )}

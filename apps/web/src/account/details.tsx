@@ -9,7 +9,6 @@ import { askApi } from "../browser/api";
 import { auth } from "../browser/sign-in";
 import { useCall, Wrong } from "../browser/use-call";
 import { paths } from "../paths";
-import { isEmail } from "./use-email-code";
 
 const TRIES = 5;
 
@@ -32,7 +31,7 @@ export function DetailsForm({ name: first, email: now }: { readonly name: string
 
   const to = email.trim().toLowerCase();
   const nameWrong = name.trim() === "" ? "Type the name you give at the counter." : null;
-  const emailWrong = isEmail(to) ? null : "Type an email, like name@example.com.";
+  const emailWrong = w.isEmail(to) ? null : "Type an email, like name@example.com.";
 
   const askForCode = async () => {
     await auth("/email-otp/request-email-change", { newEmail: to });

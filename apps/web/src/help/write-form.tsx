@@ -2,9 +2,9 @@
 
 import { writeToUs } from "@eightblocks/contracts";
 import { Button, Field, Stack, Text, TextArea } from "@eightblocks/ui";
+import { isEmail } from "@eightblocks/words";
 import { useRouter } from "next/navigation";
 import { type FormEvent, useState } from "react";
-import { isEmail } from "../account/use-email-code";
 import { askApi } from "../browser/api";
 import { useCall, Wrong } from "../browser/use-call";
 

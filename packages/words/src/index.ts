@@ -2,6 +2,7 @@ export * from "./base";
 export * from "./cities";
 export * from "./customers";
 export * from "./directory";
+export * from "./email";
 export * from "./friends";
 export * from "./gifts";
 export * from "./help";

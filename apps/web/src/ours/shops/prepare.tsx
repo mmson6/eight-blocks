@@ -92,8 +92,7 @@ export function PrepareShop({ shop: t }: { readonly shop: PreparedForUs }) {
     event.preventDefault();
     setSaved(false);
     if (name.trim() === "") return setWrong("Who is it for? Their first name is enough.");
-    if (!/^\S+@\S+\.\S+$/.test(to.trim()))
-      return setWrong("Type the email address that they read every day.");
+    if (!w.isEmail(to.trim())) return setWrong("Type the email address that they read every day.");
     setDoing("send");
     void run(async () => {
       await askApi(sendPreparedShop, {

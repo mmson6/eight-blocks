@@ -265,7 +265,7 @@ export function SendToFriend({ order: o }: { readonly order: Order }) {
   const send = (event: FormEvent) => {
     event.preventDefault();
     const to = email.trim();
-    if (!/^\S+@\S+\.\S+$/.test(to)) return setWrong("Type an email, like name@example.com.");
+    if (!w.isEmail(to)) return setWrong("Type an email, like name@example.com.");
     void run(async () => {
       await askApi(sendToFriend, { params: { number: o.number }, body: { email: to } });
       setSentTo(to);
@@ -322,7 +322,7 @@ export function AskFriend({ order: o, look }: { readonly order: Order; readonly 
   const send = (event: FormEvent) => {
     event.preventDefault();
     const to = email.trim();
-    if (!/^\S+@\S+\.\S+$/.test(to)) return setWrong("Type an email, like name@example.com.");
+    if (!w.isEmail(to)) return setWrong("Type an email, like name@example.com.");
     void run(
       async () => {
         await askApi(askFriendAgain, { params: { number: o.number }, body: { email: to } });
