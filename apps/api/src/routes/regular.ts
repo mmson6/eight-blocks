@@ -203,6 +203,8 @@ export function regularRoutes(open: Open, app: App) {
       cardToken: call.body.cardToken,
       returnUrl: `${app.config.webUrl}/account/addresses`,
     });
-    return answer.status === "kept" ? { status: "kept" as const, cardId: answer.card } : answer;
+    return answer.status === "kept"
+      ? { status: "kept" as const, cardId: answer.card, browserSecret: answer.browserSecret }
+      : answer;
   });
 }

@@ -44,7 +44,7 @@ export class FakeCards implements SavedCards {
     if (number === ASKS_TO_KEEP)
       return { status: "bank_asks", browserSecret: `setup_${o.holder}_${number}_secret` };
     this.keep(o.holder, number);
-    return { status: "kept", card: `pm_${number}` };
+    return { status: "kept", card: `pm_${number}`, browserSecret: null };
   }
   /** What its owner told the bank. `setup`: the secret without its end. */
   bankSays(setup: string, how: "paid" | "declined"): void {

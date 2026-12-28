@@ -144,7 +144,7 @@ describe.skipIf(!adminUrl)("regular orders", () => {
   it("begins with an order that is paid now, and says in writing what was agreed", async () => {
     const { email, browser } = await stage.customer();
     const { answer, id } = await begin(browser);
-    expect(answer).toEqual({ status: "paid" });
+    expect(answer).toMatchObject({ status: "paid" });
     expect(await orders(email)).toMatchObject([{ status: "placed", roast_date: "2027-04-16" }]);
     expect(await page(browser, id)).toMatchObject({
       coffee: { name: "Colombia Pink Bourbon" },
@@ -281,7 +281,7 @@ describe.skipIf(!adminUrl)("regular orders", () => {
     expect(no.text).toContain("until Thu, Apr 29, 6:00 pm");
     expect((await page(browser, id)).turns[0]).toMatchObject({ state: "card_failed", totalCents: 4813 });
     const kept = await browser.call(keepCard, { body: { cardToken: `card_${OTHER}` } });
-    expect(kept).toEqual({ status: "kept", cardId: `pm_${OTHER}` });
+    expect(kept).toMatchObject({ status: "kept", cardId: `pm_${OTHER}` });
     expect(await browser.call(payRegularWith, { params: { id }, body: { cardId: `pm_${OTHER}` } })).toEqual({
       bank: "set_aside",
     });

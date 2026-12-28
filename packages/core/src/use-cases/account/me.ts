@@ -165,10 +165,13 @@ export function makeMe({ unit, clock, secrets, labels, savedCards }: MeDeps) {
     /** Before somebody pays: the card fields show the cards they keep, and offer to keep a new one. */
     async openCardFields(
       userId: string,
-      o: { readonly offerToKeep: boolean } = { offerToKeep: true },
-    ): Promise<{ readonly browserSecret: string } | null> {
+      o: { readonly offerToKeep: boolean; readonly forApp?: boolean } = { offerToKeep: true },
+    ): Promise<{ readonly browserSecret: string; readonly holder: string } | null> {
       // Paying works without it, so a silent payment company only costs the shortcut.
-      return orWithout(async () => savedCards.openFields(await holderOf(userId), o), null);
+      return orWithout(async () => {
+        const holder = await holderOf(userId);
+        return { ...(await savedCards.openFields(holder, o)), holder };
+      }, null);
     },
     /** A card for later, without buying anything now (Web 4.4, and "Use another" on 12.7). */
     async addCard(

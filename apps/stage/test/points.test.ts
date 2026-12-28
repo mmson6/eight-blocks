@@ -136,7 +136,7 @@ describe.skipIf(!adminUrl)("points", () => {
     expect(bag.totalCents).toBe(2100 - 300 - 368 + bag.taxCents);
     // The tax stays on the full price while the shop files it, because we pay the rest to the shop.
     expect(bag.taxCents).toBe(asked.taxCents);
-    expect(await paid(browser, checkoutId, bag.totalCents)).toEqual({ status: "paid" });
+    expect(await paid(browser, checkoutId, bag.totalCents)).toMatchObject({ status: "paid" });
 
     expect(await points(browser)).toMatchObject({ now: 0, coming: 14 });
     const done = await browser.call(getCheckout, { params: { id: checkoutId } });
@@ -173,7 +173,7 @@ describe.skipIf(!adminUrl)("points", () => {
     expect(second.bag.points).toMatchObject({ have: 0, canUse: 0 });
     expect(second.bag.totalCents).toBe(two.bag.totalCents + 368);
     // It is said once. Whoever presses again pays the new total.
-    expect(await paid(browser, two.checkoutId, second.bag.totalCents)).toEqual({ status: "paid" });
+    expect(await paid(browser, two.checkoutId, second.bag.totalCents)).toMatchObject({ status: "paid" });
     // Nobody finished the first one. Then its points are free again.
     expect((await points(browser)).now).toBe(184);
     await stage.given.clock({ minutes: 40 });

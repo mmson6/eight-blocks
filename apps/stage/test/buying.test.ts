@@ -111,7 +111,7 @@ describe.skipIf(!adminUrl)("buying", () => {
   it("a guest buys from two shops, and everything follows from one payment", async () => {
     const browser = be.browser();
     const { checkoutId, bag, answer, who } = await buy(browser);
-    expect(answer).toEqual({ status: "paid" });
+    expect(answer).toMatchObject({ status: "paid" });
 
     const page = await browser.call(getCheckout, { params: { id: checkoutId } });
     expect(page).toMatchObject({
@@ -187,7 +187,7 @@ describe.skipIf(!adminUrl)("buying", () => {
       params: { id: started.checkoutId },
       body: { ...body, totalCents: answer.bag.totalCents },
     });
-    expect(second).toEqual({ status: "paid" });
+    expect(second).toMatchObject({ status: "paid" });
   });
 
   it("two open windows at the same moment: the discount is given once", async () => {
@@ -264,7 +264,7 @@ describe.skipIf(!adminUrl)("buying", () => {
     const answers = await Promise.all([press(), press()]);
     // One does the work. The other hears the same answer, or that somebody is working on it.
     expect(answers.map((a) => a.status).sort()).toEqual([200, 409]);
-    expect((await press()).body).toEqual({ status: "paid" });
+    expect((await press()).body).toMatchObject({ status: "paid" });
     const entries = await be.world.db
       .selectFrom("journal_entry")
       .select("id")
@@ -307,7 +307,7 @@ describe.skipIf(!adminUrl)("buying", () => {
         params: { id: s.checkoutId },
         body: { cardToken: newCard(), totalCents: s.bag.totalCents },
       });
-    expect(await press(one, a)).toEqual({ status: "paid" });
+    expect(await press(one, a)).toMatchObject({ status: "paid" });
     // Seen before paying: nothing is charged.
     expect(await press(two, b)).toMatchObject({ status: "changed", why: "sold_out" });
     const left = await be.browser().call(lookAtBag, { body: bag });
@@ -362,7 +362,7 @@ describe.skipIf(!adminUrl)("buying", () => {
   it("their bank takes its time: the checkout stays open until it has answered", async () => {
     const browser = be.browser();
     const { checkoutId, answer } = await buy(browser, danasBag(), guest(), "card_4000000000000077");
-    expect(answer).toEqual({ status: "working" });
+    expect(answer).toMatchObject({ status: "working" });
     const status = async () => (await browser.call(getCheckout, { params: { id: checkoutId } })).status;
     be.outside.clock.set("2027-04-15T15:30:00Z");
     await be.settle();

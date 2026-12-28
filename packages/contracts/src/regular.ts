@@ -259,7 +259,7 @@ export const keepCard = endpoint({
   once: true,
   body: z.object({ cardToken: z.string().min(1).max(200) }),
   answer: z.discriminatedUnion("status", [
-    z.object({ status: z.literal("kept"), cardId: z.string() }),
+    z.object({ status: z.literal("kept"), cardId: z.string(), browserSecret: z.string().nullable() }),
     z.object({ status: z.literal("bank_asks"), browserSecret: z.string() }),
     z.object({ status: z.literal("declined"), because: DeclineReason }),
   ]),

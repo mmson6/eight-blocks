@@ -408,8 +408,8 @@ export const payPostage = endpoint({
     totalCents: Cents,
   }),
   answer: z.discriminatedUnion("status", [
-    z.object({ status: z.literal("paid") }),
-    z.object({ status: z.literal("working") }),
+    z.object({ status: z.literal("paid"), browserSecret: z.string().nullable() }),
+    z.object({ status: z.literal("working"), browserSecret: z.string().nullable() }),
     z.object({ status: z.literal("bank_asks"), browserSecret: z.string() }),
     z.object({ status: z.literal("declined"), because: DeclineReason }),
   ]),

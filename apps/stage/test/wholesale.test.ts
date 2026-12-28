@@ -868,7 +868,7 @@ describe.skipIf(!adminUrl)("businesses that buy coffee", () => {
         status: "declined",
         because: "not_enough",
       });
-      expect((await pay(sam, number, total, "card_4242424242424242")).body).toEqual({ status: "paid" });
+      expect((await pay(sam, number, total, "card_4242424242424242")).body).toMatchObject({ status: "paid" });
       // Our part is 10% of the coffee, and the fee of the card is theirs: 2.9% and 30 cents, shared.
       expect(await ledger(["invoice_paid"])).toEqual({
         stripe_clearing: 12_485,
@@ -929,7 +929,7 @@ describe.skipIf(!adminUrl)("businesses that buy coffee", () => {
       stage.outside.payments.tell({ kind: "payment", paymentId: "pi_1" });
       await stage.settle();
       expect((await sam.call(listBusinessBills, { params: studio })).bills[0]?.status).toBe("due");
-      expect((await pay(sam, number, total, "card_4242424242424242")).body).toEqual({ status: "paid" });
+      expect((await pay(sam, number, total, "card_4242424242424242")).body).toMatchObject({ status: "paid" });
       expect(stage.outside.payments.moves.filter((m) => m.kind === "payment")).toHaveLength(2);
     });
 
@@ -988,7 +988,9 @@ describe.skipIf(!adminUrl)("businesses that buy coffee", () => {
       });
       const { totalCents } = await sam.call(getBusinessBill, { params: { ...studio, number } });
       expect(totalCents).toBe(total - 1015);
-      expect((await pay(sam, number, totalCents, "card_4242424242424242")).body).toEqual({ status: "paid" });
+      expect((await pay(sam, number, totalCents, "card_4242424242424242")).body).toMatchObject({
+        status: "paid",
+      });
       expect((await ledger(["invoice_paid"])).stripe_clearing).toBe(totalCents);
     });
 

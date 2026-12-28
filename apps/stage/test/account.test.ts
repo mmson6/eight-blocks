@@ -72,6 +72,7 @@ describe.skipIf(!adminUrl)("an account", () => {
     const asked = await browser.raw({
       method: "POST",
       url: "/v1/auth/email-otp/request-email-change",
+      headers: { origin: "http://localhost:3000" },
       body: { newEmail: to },
     });
     expect(asked.statusCode).toBe(200);
@@ -79,6 +80,7 @@ describe.skipIf(!adminUrl)("an account", () => {
     return browser.raw({
       method: "POST",
       url: "/v1/auth/email-otp/change-email",
+      headers: { origin: "http://localhost:3000" },
       body: { newEmail: to, otp: code },
     });
   };
@@ -155,6 +157,7 @@ describe.skipIf(!adminUrl)("an account", () => {
     const asked = await dana.browser.raw({
       method: "POST",
       url: "/v1/auth/email-otp/request-email-change",
+      headers: { origin: "http://localhost:3000" },
       body: { newEmail: lee.email },
     });
     expect(asked.statusCode).toBe(200);
@@ -446,12 +449,14 @@ describe.skipIf(!adminUrl)("an account", () => {
     await again.raw({
       method: "POST",
       url: "/v1/auth/email-otp/send-verification-otp",
+      headers: { origin: "http://localhost:3000" },
       body: { email: dana.email, type: "sign-in" },
     });
     const code = /\d{3} \d{3}/.exec((await mail(dana.email, "sign_in_code")).subject)?.[0]?.replace(" ", "");
     await again.raw({
       method: "POST",
       url: "/v1/auth/sign-in/email-otp",
+      headers: { origin: "http://localhost:3000" },
       body: { email: dana.email, otp: code },
     });
     expect(await again.call(getAccount, {})).toMatchObject({ ordersOnTheWay: 1, following: 1 });

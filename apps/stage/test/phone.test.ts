@@ -1,10 +1,12 @@
 import {
+  getAccount,
   getCoffee,
   listMistakes,
   lookAtBag,
   setOldestApp,
   startCheckout,
   tellMistake,
+  whoAmI,
 } from "@eightblocks/contracts";
 import { afterEach, beforeEach, describe, expect, it } from "vitest";
 import { adminUrl, type StageForTest, startStage } from "./harness";
@@ -47,6 +49,32 @@ describe.skipIf(!adminUrl)("our app", () => {
     expect((await phone("1.4").ask(startCheckout, { body: order })).status).toBe(200);
     // The website has no version, and what nobody can read is no version.
     expect((await stage.browser().ask(startCheckout, { body: order })).status).toBe(200);
+  });
+
+  it("signs in with a code, without a page that asks for it", async () => {
+    const dana = phone("1.0.0");
+    const auth = (path: string, body: unknown) =>
+      dana.raw({ method: "POST", url: `/v1/auth${path}`, body }).then((r) => r.statusCode);
+    expect(
+      await auth("/email-otp/send-verification-otp", { email: "dana@example.com", type: "sign-in" }),
+    ).toBe(200);
+    const [mail] = await stage.given.mails({ to: "dana@example.com" });
+    const otp = /\d{3} \d{3}/.exec(mail?.subject ?? "")?.[0]?.replace(" ", "") ?? "";
+    expect(await auth("/sign-in/email-otp", { email: "dana@example.com", otp })).toBe(200);
+    expect((await dana.call(whoAmI, {})).me?.email).toBe("dana@example.com");
+    const { here } = await dana.call(getAccount, {});
+    expect(here).toBe("Our app 1.0 on iPhone");
+    expect(await auth("/sign-out", {})).toBe(200);
+    expect((await dana.call(whoAmI, {})).me).toBeNull();
+  });
+
+  it("only the app may leave out where it comes from", async () => {
+    const dana = await stage.customer();
+    const out = (headers: Record<string, string>) =>
+      dana.browser.with(headers).raw({ method: "POST", url: "/v1/auth/sign-out", body: {} });
+    expect((await out({})).statusCode).toBe(403);
+    expect((await out({ origin: "https://evil.example", "x-app": "iphone 1.0.0" })).statusCode).toBe(403);
+    expect((await out({ "x-app": "iphone 1.0.0" })).statusCode).toBe(200);
   });
 
   it("tells us what stopped in it, and we hear of it when it happens on three phones", async () => {

@@ -198,9 +198,9 @@ describe.skipIf(!adminUrl)("an order", () => {
     const { number } = await stage.given.order({ email, lines: [{ coffee: GUJI }] });
     const mailIt = (cardToken: string) =>
       browser.ask(payPostage, { params: { number }, body: { address: PALMER, cardToken, totalCents: 550 } });
-    expect((await mailIt("card_4000000000000077")).body).toEqual({ status: "working" });
+    expect((await mailIt("card_4000000000000077")).body).toMatchObject({ status: "working" });
     // Somebody who waits presses once more, with another card.
-    expect((await mailIt(CARD)).body).toEqual({ status: "working" });
+    expect((await mailIt(CARD)).body).toMatchObject({ status: "working" });
     await stage.given.clock({ minutes: 45 });
     const payments = (
       await sql<{ id: string; status: string }>`
@@ -218,7 +218,7 @@ describe.skipIf(!adminUrl)("an order", () => {
     const { number } = await stage.given.order({ email, lines: [{ coffee: GUJI }] });
     const mailIt = (cardToken = CARD) =>
       browser.ask(payPostage, { params: { number }, body: { address: PALMER, cardToken, totalCents: 550 } });
-    expect((await mailIt()).body).toEqual({ status: "paid" });
+    expect((await mailIt()).body).toMatchObject({ status: "paid" });
     await stage.given.clock({ minutes: 5 });
     await browser.call(changeOrder, { params: { number }, body: { get: "pickup" } });
     await stage.settle();
@@ -233,7 +233,7 @@ describe.skipIf(!adminUrl)("an order", () => {
     await stage.given.clock({ minutes: 5 });
     const asked = await mailIt("card_4000002500003155");
     expect(asked.body).toMatchObject({ status: "bank_asks" });
-    expect((await mailIt()).body).toEqual({ status: "paid" });
+    expect((await mailIt()).body).toMatchObject({ status: "paid" });
     await stage.settle();
     expect(await page(browser, number)).toMatchObject({ get: "shipping", status: "placed" });
     expect(await browser.call(cancelOrder, { params: { number } })).toEqual({ refundCents: 1933 + 550 });
@@ -515,7 +515,7 @@ describe.skipIf(!adminUrl)("an order", () => {
         params: { number: first },
         body: { address, cardToken: CARD, totalCents: 550 },
       }),
-    ).toEqual({ status: "paid" });
+    ).toMatchObject({ status: "paid" });
     await stage.settle();
     expect(await page(browser, first)).toMatchObject({ status: "shipped", choice: null, planned: "ship" });
     // Time passes, and nothing happens before the box is there.

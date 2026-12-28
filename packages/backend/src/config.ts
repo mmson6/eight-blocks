@@ -56,11 +56,13 @@ export const Env = z.object({
   BANK_ACCOUNTS: z.enum(["yes", "no"]).default("no"),
   GOOGLE_CLIENT_ID: text,
   GOOGLE_CLIENT_SECRET: text,
+  GOOGLE_APP_CLIENT_IDS: text,
   APPLE_CLIENT_ID: text,
   APPLE_TEAM_ID: text,
   APPLE_KEY_ID: text,
   /** The text of the .p8 file, its lines with \n between them. */
   APPLE_PRIVATE_KEY: text,
+  APPLE_APP_ID: text,
 });
 
 export interface Config {
@@ -110,9 +112,16 @@ export interface Config {
     readonly isSandbox: boolean;
   } | null;
   readonly bankAccounts: boolean;
-  readonly google: { readonly clientId: string; readonly clientSecret: string } | null;
+  readonly google: {
+    readonly clientId: string;
+    readonly clientSecret: string;
+    /** Our app has a name of its own at Google on each system. */
+    readonly appIds: readonly string[];
+  } | null;
   readonly apple: {
     readonly clientId: string;
+    /** What our app is called at Apple. null: it is not there yet. */
+    readonly appId: string | null;
     readonly teamId: string;
     readonly keyId: string;
     readonly privateKey: string;
@@ -133,7 +142,6 @@ export function loadConfig(source: NodeJS.ProcessEnv = process.env): Config {
     throw new Error(`Invalid environment: ${problems}`);
   }
   const env = parsed.data;
-  const oauth = (clientId: string, clientSecret: string) => ({ clientId, clientSecret });
   if (env.NODE_ENV === "production") {
     // The law wants our real postal address under every email that sells something, and a phone for concerns.
     const missing = (["AUTH_SECRET", "WEB_KEY", "POSTAL_ADDRESS", "SUPPORT_PHONE"] as const).filter(
@@ -194,11 +202,19 @@ export function loadConfig(source: NodeJS.ProcessEnv = process.env): Config {
       isSandbox: env.SQUARE_SANDBOX === "yes",
     })),
     bankAccounts: env.BANK_ACCOUNTS === "yes",
-    google: both(env.GOOGLE_CLIENT_ID, env.GOOGLE_CLIENT_SECRET, oauth),
+    google: both(env.GOOGLE_CLIENT_ID, env.GOOGLE_CLIENT_SECRET, (clientId, clientSecret) => ({
+      clientId,
+      clientSecret,
+      appIds: (env.GOOGLE_APP_CLIENT_IDS ?? "")
+        .split(",")
+        .map((id) => id.trim())
+        .filter(Boolean),
+    })),
     apple:
       env.APPLE_CLIENT_ID && env.APPLE_TEAM_ID && env.APPLE_KEY_ID && env.APPLE_PRIVATE_KEY
         ? {
             clientId: env.APPLE_CLIENT_ID,
+            appId: env.APPLE_APP_ID ?? null,
             teamId: env.APPLE_TEAM_ID,
             keyId: env.APPLE_KEY_ID,
             privateKey: env.APPLE_PRIVATE_KEY,

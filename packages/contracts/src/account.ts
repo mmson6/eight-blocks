@@ -261,8 +261,12 @@ export const openCardFields = endpoint({
   door: "signed_in",
   what: "Lets the card fields of the checkout show the cards somebody keeps. null: they work without it.",
   /** Without the box "Save for next time": the page itself says that this card is kept. */
-  query: z.object({ kept: z.literal("1").optional() }),
-  answer: z.object({ browserSecret: z.string().nullable() }),
+  query: z.object({
+    kept: z.literal("1").optional(),
+    /** The card sheet of the app shows the same cards, and wants to know whose they are. */
+    app: z.literal("1").optional(),
+  }),
+  answer: z.object({ browserSecret: z.string().nullable(), holder: z.string().nullable() }),
 });
 
 // ---- Emails and roasters (Web 4.5, 4.6) ---------------------------------------------------------

@@ -217,14 +217,15 @@ export const pay = endpoint({
   once: true,
   params: z.object({ id: z.uuid() }),
   body: z.object({
-    /** What the card fields gave the browser. Card numbers never reach us. */
+    /** What the card fields gave the browser, or Apple Pay and Google Pay the app. Card numbers never reach us. */
     cardToken: z.string().min(1).max(200),
     /** The amount on the button. */
     totalCents: Cents,
   }),
   answer: z.discriminatedUnion("status", [
-    z.object({ status: z.literal("paid") }),
-    z.object({ status: z.literal("working") }),
+    /** The card sheet of the app closes with `browserSecret`: it looks itself what became of the payment. */
+    z.object({ status: z.literal("paid"), browserSecret: z.string().nullable() }),
+    z.object({ status: z.literal("working"), browserSecret: z.string().nullable() }),
     z.object({ status: z.literal("bank_asks"), browserSecret: z.string() }),
     z.object({ status: z.literal("declined"), because: DeclineReason, triesLeft: z.number() }),
     /** `points`: another window has used them a moment ago. */

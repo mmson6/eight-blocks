@@ -134,11 +134,13 @@ export function accountRoutes(open: Open, app: App) {
     await self.removeCard(signedIn(call).userId, call.params.id);
     return done;
   });
-  open(openCardFields, async (call) => ({
-    browserSecret:
-      (await self.openCardFields(signedIn(call).userId, { offerToKeep: call.query.kept !== "1" }))
-        ?.browserSecret ?? null,
-  }));
+  open(openCardFields, async (call) => {
+    const fields = await self.openCardFields(signedIn(call).userId, {
+      offerToKeep: call.query.kept !== "1",
+      forApp: call.query.app === "1",
+    });
+    return { browserSecret: fields?.browserSecret ?? null, holder: fields?.holder ?? null };
+  });
 
   // Emails and roasters
   open(getEmailTopics, async (call) => {

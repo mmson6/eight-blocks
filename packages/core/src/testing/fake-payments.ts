@@ -210,7 +210,7 @@ export class FakePayments implements PaymentGateway {
       card: p.card,
       paidWith: p.isBank ? "bank" : "card",
       ...(p.keptCard ? { keptCard: p.keptCard } : {}),
-      ...(p.state === "bank_asks" ? { browserSecret: `${p.id}_secret` } : {}),
+      browserSecret: `${p.id}_secret`,
       ...(p.state === "declined" && p.because ? { declinedBecause: p.because } : {}),
     };
   }

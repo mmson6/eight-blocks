@@ -32,7 +32,9 @@ export interface SignInSettings {
   /** The website. Cookies belong to it, and it passes /v1 on to the API. */
   readonly webUrl: string;
   readonly secret: string;
-  readonly google?: { readonly clientId: string; readonly clientSecret: string } | undefined;
+  readonly google?:
+    | { readonly clientId: string; readonly clientSecret: string; readonly appIds?: readonly string[] }
+    | undefined;
   readonly apple?: AppleKey | undefined;
   /** What time it is for our own rules. The library goes by the clock of the machine. */
   readonly now: () => Date;
@@ -135,6 +137,8 @@ export function makeSignIn(settings: SignInSettings, events: SignInEvents) {
     database: { dialect: new PostgresDialect({ pool }), type: "postgres" },
     advanced: {
       cookiePrefix: "eb",
+      // The library leaves this out when it runs in a test, and then no test would notice that a page of somebody else can press.
+      disableOriginCheck: false,
       useSecureCookies: secure,
       database: { validateSchema: false },
       ipAddress: { ipAddressHeaders: ["x-forwarded-for"] },
@@ -196,11 +200,20 @@ export function makeSignIn(settings: SignInSettings, events: SignInEvents) {
       },
     },
     socialProviders: {
-      ...(settings.google ? { google: settings.google } : {}),
+      // The first name is the one of the website. A letter to our app is a letter to us, too.
+      ...(settings.google
+        ? {
+            google: {
+              clientId: [settings.google.clientId, ...(settings.google.appIds ?? [])],
+              clientSecret: settings.google.clientSecret,
+            },
+          }
+        : {}),
       ...(settings.apple && appleSecret
         ? {
             apple: {
               clientId: settings.apple.clientId,
+              audience: [settings.apple.clientId, ...(settings.apple.appId ? [settings.apple.appId] : [])],
               // Asked for each time it is needed.
               get clientSecret() {
                 return appleSecret();

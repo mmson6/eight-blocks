@@ -85,6 +85,8 @@ export interface How {
   readonly init?: Omit<RequestInit, "body" | "headers" | "method">;
   /** For a call that must happen once. The same key again gives the same answer. */
   readonly key?: string;
+  /** The app keeps its cookies itself, so it does the last step. */
+  readonly fetch?: typeof fetch;
 }
 
 /** The server said no, or did not answer. A page goes by `code` and shows its own words. */
@@ -125,7 +127,7 @@ export async function call<const E extends EndpointSpec>(
   let response: Response;
   let text: string;
   try {
-    response = await fetch(`${how.baseUrl}${pathOf(spec, input as object)}`, {
+    response = await (how.fetch ?? fetch)(`${how.baseUrl}${pathOf(spec, input as object)}`, {
       ...how.init,
       method: spec.method,
       headers: {

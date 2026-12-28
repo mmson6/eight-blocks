@@ -14,24 +14,31 @@ export function makeStripeCards(settings: Pick<StripeSettings, "secret">): Saved
     newHolder: (key) =>
       askStripe(async () => (await stripe.customers.create({}, { idempotencyKey: key })).id),
 
-    openFields: (holder, { offerToKeep }) =>
+    openFields: (holder, { offerToKeep, forApp = false }) =>
       askStripe(async () => {
+        const show = { payment_method_redisplay: "enabled", payment_method_remove: "enabled" } as const;
+        // Kept for the next time they pay here themselves. Nothing is ever charged without them. When the payment itself says what the
+        // card is kept for, the box has to be away (docs/decisions/0019).
         const session = await stripe.customerSessions.create({
           customer: holder,
-          components: {
-            payment_element: {
-              enabled: true,
-              features: {
-                payment_method_redisplay: "enabled",
-                // Kept for the next time they pay here themselves. Nothing is ever charged without them. When the payment
-                // itself says what the card is kept for, the box has to be away (docs/decisions/0019).
-                ...(offerToKeep
-                  ? { payment_method_save: "enabled", payment_method_save_usage: "on_session" }
-                  : { payment_method_save: "disabled" }),
-                payment_method_remove: "enabled",
+          components: forApp
+            ? {
+                mobile_payment_element: {
+                  enabled: true,
+                  features: { ...show, payment_method_save: offerToKeep ? "enabled" : "disabled" },
+                },
+              }
+            : {
+                payment_element: {
+                  enabled: true,
+                  features: {
+                    ...show,
+                    ...(offerToKeep
+                      ? { payment_method_save: "enabled", payment_method_save_usage: "on_session" }
+                      : { payment_method_save: "disabled" }),
+                  },
+                },
               },
-            },
-          },
         });
         return { browserSecret: session.client_secret };
       }),
@@ -53,7 +60,7 @@ export function makeStripeCards(settings: Pick<StripeSettings, "secret">): Saved
           ),
         );
         if (setup.status === "succeeded" && setup.payment_method)
-          return { status: "kept", card: idOf(setup.payment_method) };
+          return { status: "kept", card: idOf(setup.payment_method), browserSecret: setup.client_secret };
         if (setup.status === "requires_action")
           return { status: "bank_asks", browserSecret: setup.client_secret ?? "" };
         const { decline_code, code } = setup.last_setup_error ?? {};

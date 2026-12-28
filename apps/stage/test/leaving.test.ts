@@ -88,7 +88,7 @@ describe.skipIf(!adminUrl)("leaving in the middle of something", () => {
     await stage.given.points({ email, points: 150 });
     await stage.given.clock({ minutes: 1 });
     const one = await begin(browser, { usePoints: true });
-    expect((await press(browser, one, GOOD)).body).toEqual({ status: "paid" });
+    expect((await press(browser, one, GOOD)).body).toMatchObject({ status: "paid" });
     await stage.settle();
     const [order] = await ordersNow();
     expect((await leave(browser)).status).toBe(200);
@@ -187,7 +187,7 @@ describe.skipIf(!adminUrl)("leaving in the middle of something", () => {
     const { email, browser } = await stage.customer("Dana Quimby");
     await browser.call(openCardFields, { query: { kept: "1" } });
     const regular = await begin(browser, { everyWeeks: 2 });
-    expect((await press(browser, regular, GOOD)).body).toEqual({ status: "paid" });
+    expect((await press(browser, regular, GOOD)).body).toMatchObject({ status: "paid" });
     await stage.settle();
     expect((await browser.call(listRegularOrders, {})).regular).toHaveLength(1);
     const [first] = await ordersNow();
@@ -315,7 +315,7 @@ describe.skipIf(!adminUrl)("leaving in the middle of something", () => {
   it("their bank has to decide about a dispute: we keep what it has to know, and then we forget it", async () => {
     const { email, browser } = await stage.customer("Dana Quimby");
     const one = await begin(browser);
-    expect((await press(browser, one, GOOD)).body).toEqual({ status: "paid" });
+    expect((await press(browser, one, GOOD)).body).toMatchObject({ status: "paid" });
     await stage.settle();
     const number = (await ordersNow())[0]?.number ?? "";
     await stage.given.until({ number, status: "handed_over" });
@@ -343,7 +343,7 @@ describe.skipIf(!adminUrl)("leaving in the middle of something", () => {
     const { email, browser } = await stage.customer("Dana Quimby");
     const one = await begin(browser);
     // This card takes a payment, and never a refund.
-    expect((await press(browser, one, "card_4000000000005126")).body).toEqual({ status: "paid" });
+    expect((await press(browser, one, "card_4000000000005126")).body).toMatchObject({ status: "paid" });
     await stage.settle();
     const [order] = await ordersNow();
     const number = order?.number ?? "";

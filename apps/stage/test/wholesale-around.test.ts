@@ -202,7 +202,7 @@ describe.skipIf(!adminUrl)("around the businesses of a shop", () => {
         params: { ...studio, number },
         body: { cardToken: "card_4242424242424242", totalCents: 6293 },
       });
-      expect(paid).toEqual({ status: "paid" });
+      expect(paid).toMatchObject({ status: "paid" });
       // $62.00, less 10% for us and the fee of the card: 2.9% and 30 cents of $62.93.
       const gets = 6200 - 620 - (182 + 30);
       const ana = await stage.team("ana");

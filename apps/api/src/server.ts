@@ -29,6 +29,7 @@ import {
 import { addressOf } from "./address";
 import { headersOf } from "./door";
 import { type Opened, opener } from "./open";
+import { phoneOf } from "./phone";
 import { accountRoutes } from "./routes/account";
 import { buyingRoutes } from "./routes/buying";
 import { connectionRoutes } from "./routes/connections";
@@ -233,6 +234,9 @@ export async function buildServer({ app, close, logger }: BuildServerOptions) {
         // The library counts by this address, too.
         const headers = headersOf(request);
         headers.set("x-forwarded-for", addressOf(app.config, request));
+        // The library wants to know which page asks. A browser says it, and our app has no page. Nobody can borrow its name: before a page of
+        // somebody else may send `x-app`, a browser asks us, and we do not answer that.
+        if (!request.headers.origin && phoneOf(request)) headers.set("origin", app.config.webUrl);
         const answer = await app.signIn.handle(
           new Request(new URL(request.url, app.config.webUrl), {
             method: request.method,

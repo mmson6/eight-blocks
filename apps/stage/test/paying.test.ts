@@ -68,9 +68,9 @@ describe.skipIf(!adminUrl)("paying once", () => {
     // Without the rule the bag would be cheaper now, and the card charged with the old amount for it.
     await dearer(-600);
     const second = await press(id, total, ANOTHER);
-    expect(second.body).toEqual({ status: "working" });
+    expect(second.body).toMatchObject({ status: "working" });
     expect((await look(id)).paying).toBe(true);
-    expect((await first).body).toEqual({ status: "paid" });
+    expect((await first).body).toMatchObject({ status: "paid" });
     const paid = await look(id);
     expect(paid).toMatchObject({ status: "paid", paying: false, totalCents: total });
     expect(charged()).toEqual([total]);
@@ -97,7 +97,7 @@ describe.skipIf(!adminUrl)("paying once", () => {
     await stage.settle();
     expect(await look(id)).toMatchObject({ status: "open", paying: false });
     const now = (await look(id)).totalCents;
-    expect((await press(id, now, GOOD)).body).toEqual({ status: "paid" });
+    expect((await press(id, now, GOOD)).body).toMatchObject({ status: "paid" });
     expect(charged()).toEqual([now]);
   });
 
@@ -122,7 +122,7 @@ describe.skipIf(!adminUrl)("paying once", () => {
     await stage.settle();
     // The page they come back to says at once that nothing was charged.
     expect(await look(id)).toMatchObject({ status: "open", paying: false });
-    expect((await press(id, total, GOOD)).body).toEqual({ status: "paid" });
+    expect((await press(id, total, GOOD)).body).toMatchObject({ status: "paid" });
     expect(charged()).toEqual([total]);
   });
 
@@ -133,7 +133,7 @@ describe.skipIf(!adminUrl)("paying once", () => {
     stage.outside.payments.breaks = false;
     stage.problems.length = 0;
     expect(await look(id)).toMatchObject({ status: "open", paying: true });
-    expect((await press(id, total, ANOTHER)).body).toEqual({ status: "working" });
+    expect((await press(id, total, ANOTHER)).body).toMatchObject({ status: "working" });
     await stage.given.clock({ minutes: 3 });
     expect(await look(id)).toMatchObject({ status: "paid", totalCents: total });
     expect(charged()).toEqual([total]);
@@ -147,7 +147,7 @@ describe.skipIf(!adminUrl)("paying once", () => {
     stage.problems.length = 0;
     await stage.given.clock({ minutes: 3 });
     expect(await look(id)).toMatchObject({ status: "open", paying: false });
-    expect((await press(id, total, GOOD)).body).toEqual({ status: "paid" });
+    expect((await press(id, total, GOOD)).body).toMatchObject({ status: "paid" });
     expect(charged()).toEqual([total]);
   });
 
@@ -172,7 +172,7 @@ describe.skipIf(!adminUrl)("paying once", () => {
     expect(letter?.text).toContain(`your bank said no to $${(first.total / 100).toFixed(2)}`);
 
     const second = await lost();
-    expect((await press(second.id, second.total, GOOD)).body).toEqual({ status: "paid" });
+    expect((await press(second.id, second.total, GOOD)).body).toMatchObject({ status: "paid" });
     await stage.given.clock({ minutes: 20 });
     // The first letter stays the only one.
     expect(await letters()).toHaveLength(1);
@@ -184,7 +184,7 @@ describe.skipIf(!adminUrl)("paying once", () => {
     expect((await press(id, total, GOOD)).code).toBe("helper_silent");
     await stage.given.silent({ who: "payments", on: false });
     expect(await look(id)).toMatchObject({ status: "open", paying: false });
-    expect((await press(id, total, GOOD)).body).toEqual({ status: "paid" });
+    expect((await press(id, total, GOOD)).body).toMatchObject({ status: "paid" });
   });
 
   it("they go back to the bag and begin anew: the old question of the bank leads nowhere", async () => {
@@ -194,7 +194,7 @@ describe.skipIf(!adminUrl)("paying once", () => {
     await stage.settle();
     stage.outside.payments.finish("pi_1", "paid");
     await stage.settle();
-    expect((await press(next.id, next.total, GOOD)).body).toEqual({ status: "paid" });
+    expect((await press(next.id, next.total, GOOD)).body).toMatchObject({ status: "paid" });
     expect(charged()).toEqual([next.total]);
   });
 

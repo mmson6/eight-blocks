@@ -3,6 +3,8 @@ import { createPrivateKey, type KeyObject, sign } from "node:crypto";
 export interface AppleKey {
   /** The "Services ID", like market.eightblocks.web. */
   readonly clientId: string;
+  /** Our app, like market.eightblocks.app. Somebody who signs in there brings a letter of Apple to it, and not to the website. */
+  readonly appId?: string | null;
   readonly teamId: string;
   readonly keyId: string;
   /** What stands in the file AuthKey_….p8. */

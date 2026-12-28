@@ -75,6 +75,7 @@ export function makeStripePayments(
 
     look: (cardToken) =>
       ask(async () => {
+        if (isWallet(cardToken)) return cardOf((await stripe.paymentMethods.retrieve(cardToken)).card);
         const token = await stripe.confirmationTokens.retrieve(cardToken);
         return cardOf(token.payment_method_preview?.card);
       }),
@@ -125,7 +126,13 @@ export function makeStripePayments(
         const intent = await ask(() =>
           stripe.paymentIntents.confirm(
             paymentId,
-            { confirmation_token: card.cardToken, return_url: card.returnUrl, use_stripe_sdk: true },
+            {
+              ...(isWallet(card.cardToken)
+                ? { payment_method: card.cardToken }
+                : { confirmation_token: card.cardToken }),
+              return_url: card.returnUrl,
+              use_stripe_sdk: true,
+            },
             { idempotencyKey: card.key },
           ),
         );
@@ -398,6 +405,12 @@ function declined(error: unknown): PaymentState {
   throw error;
 }
 
+/**
+ * The app gets one of these from Apple Pay and Google Pay before it opens a card sheet, and a confirmation token from everything else.
+ * It names one card that belongs to nobody yet, so knowing one is worth nothing without the phone it came from.
+ */
+const isWallet = (cardToken: string): boolean => cardToken.startsWith("pm_");
+
 export const reasonOf = (...codes: (string | null | undefined)[]): DeclineReason =>
   codes.map((c) => (c ? REASONS[c] : undefined)).find((r) => r !== undefined) ?? "ask_the_bank";
 
@@ -412,6 +425,7 @@ function stateOf(intent: Stripe.PaymentIntent): PaymentState {
     ...(card ? { card: cardOf(card) } : {}),
     ...(charge?.payment_method_details?.type === "us_bank_account" ? { paidWith: "bank" as const } : {}),
     ...(kept && intent.payment_method ? { keptCard: idOf(intent.payment_method) } : {}),
+    ...(intent.client_secret ? { browserSecret: intent.client_secret } : {}),
   };
   switch (intent.status) {
     case "requires_capture":
@@ -419,11 +433,7 @@ function stateOf(intent: Stripe.PaymentIntent): PaymentState {
     case "succeeded":
       return { ...base, status: "paid" };
     case "requires_action":
-      return {
-        ...base,
-        status: "bank_asks",
-        ...(intent.client_secret ? { browserSecret: intent.client_secret } : {}),
-      };
+      return { ...base, status: "bank_asks" };
     case "requires_payment_method":
     case "canceled":
       return {

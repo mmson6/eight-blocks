@@ -335,7 +335,7 @@ export interface PayInput {
 }
 
 export type PayAnswer =
-  | { readonly status: "paid" | "working" }
+  | { readonly status: "paid" | "working"; readonly browserSecret: string | null }
   | { readonly status: "bank_asks"; readonly browserSecret: string }
   | { readonly status: "declined"; readonly because: string; readonly triesLeft: number }
   /** Nothing was charged. The bag as it is now, and what is different. */
@@ -360,16 +360,16 @@ export function makePay({ unit, clock, payments, secrets, settlePayment }: PayDe
    */
   async function earlier({ paymentId, paying }: CheckoutRecord): Promise<PayAnswer | null> {
     if (paying && !paying.bankAsks && clock.now().getTime() - paying.since.getTime() < AT_THE_BANK_MS)
-      return { status: "working" };
+      return { status: "working", browserSecret: null };
     // Without a payment no card was asked.
     if (!paymentId) return null;
     const { status } = await payments.state(paymentId);
     // The window of their bank is still open somewhere. From now on it leads nowhere.
     const is = status === "bank_asks" ? await payments.giveUp(paymentId) : status;
-    if (is === "working") return { status: "working" };
+    if (is === "working") return { status: "working", browserSecret: null };
     if (is !== "paid" && is !== "was_paid") return null;
     await settlePayment(paymentId);
-    return { status: "paid" };
+    return { status: "paid", browserSecret: null };
   }
 
   return async ({ checkoutId, cardToken, total, returnUrl }) => {
@@ -389,10 +389,11 @@ export function makePay({ unit, clock, payments, secrets, settlePayment }: PayDe
     const looked = await unit.run(SYSTEM, async (tx): Promise<Ready | PayAnswer> => {
       const now = clock.now();
       const checkout = await tx.checkouts.get(checkoutId);
-      if (checkout.status === "paid") return { status: "paid" };
+      if (checkout.status === "paid") return { status: "paid", browserSecret: null };
       if (checkout.status !== "open") throw new Refused("code_ended", { what: "checkout" });
       // Another window was faster by a moment.
-      if (checkout.paying && !isSamePress(checkout.paying, before.paying)) return { status: "working" };
+      if (checkout.paying && !isSamePress(checkout.paying, before.paying))
+        return { status: "working", browserSecret: null };
       if (checkout.declines >= MOST_DECLINES) throw new Refused("too_often");
       if (await tx.shopping.isOff("take_payments")) throw new Refused("closed_for_a_moment");
       if (await tx.shopping.isStopped(checkout.person)) {
@@ -457,7 +458,7 @@ export function makePay({ unit, clock, payments, secrets, settlePayment }: PayDe
       return now;
     });
     // Closed or paid while we asked for a payment. No card was asked.
-    if (status === "paid") return { status: "paid" };
+    if (status === "paid") return { status: "paid", browserSecret: null };
     if (status !== "open") throw new Refused("code_ended", { what: "checkout" });
     const state = await payments.charge(paymentId, {
       key: `${checkoutId}:${cardToken}`,
@@ -490,7 +491,7 @@ async function answerTo(state: PaymentState, declines: number, settle: SettlePay
     case "paid":
       // The same way as the message from Stripe. Whichever comes first does the work, the other finds it done.
       await settle(state.paymentId);
-      return { status: "paid" };
+      return { status: "paid", browserSecret: state.browserSecret ?? null };
     case "bank_asks":
       return { status: "bank_asks", browserSecret: state.browserSecret ?? "" };
     case "declined":
@@ -501,7 +502,7 @@ async function answerTo(state: PaymentState, declines: number, settle: SettlePay
       };
     case "working":
     case "set_aside":
-      return { status: "working" };
+      return { status: "working", browserSecret: state.browserSecret ?? null };
   }
 }
 

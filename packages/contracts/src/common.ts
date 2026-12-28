@@ -30,6 +30,7 @@ export const CoffeeColor = z.enum([
   "chocolate",
   "smoke",
 ]);
+export type CoffeeColor = z.infer<typeof CoffeeColor>;
 /** How a coffee stands in the app: on a field of its color, with its bag alone on it (docs/decisions/0030). */
 export const CoffeeLook = z.object({
   /** An app that does not know this color shows a plain field. */

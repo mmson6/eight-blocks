@@ -108,7 +108,7 @@ await writeFile(
 // Without this every visitor would get the checks of all calls, and Zod: a third of all scripts, and a tenth of a second of work
 // before a phone shows anything (docs/decisions/0029).
 
-export { ApiError, call, pathOf } from "./endpoint";
+export { ApiError, APP_HEADER, call, pathOf } from "./endpoint";
 
 const at = (id: string, method: string, path: string) => ({ id, method, path });
 

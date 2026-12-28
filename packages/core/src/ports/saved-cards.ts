@@ -10,7 +10,7 @@ export interface SavedCard {
 }
 
 export type CardAdded =
-  | { readonly status: "kept"; readonly card: string }
+  | { readonly status: "kept"; readonly card: string; readonly browserSecret: string | null }
   | { readonly status: "bank_asks"; readonly browserSecret: string }
   | { readonly status: "declined"; readonly because: DeclineReason };
 
@@ -28,7 +28,11 @@ export interface SavedCards {
    */
   openFields(
     holder: string,
-    o: { readonly offerToKeep: boolean },
+    o: {
+      readonly offerToKeep: boolean;
+      /** The card sheet of the app, and not the fields of the page. */
+      readonly forApp?: boolean;
+    },
   ): Promise<{ readonly browserSecret: string }>;
   /** Keeps a card that somebody has just typed, without charging anything. */
   add(o: {

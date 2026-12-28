@@ -206,7 +206,7 @@ export interface PayPostageInput {
 }
 
 export type PostageAnswer =
-  | { readonly status: "paid" | "working" }
+  | { readonly status: "paid" | "working"; readonly browserSecret: string | null }
   | { readonly status: "bank_asks"; readonly browserSecret: string }
   | { readonly status: "declined"; readonly because: string };
 
@@ -231,12 +231,12 @@ export function makePayPostage({
     if (!earlier) return null;
     // Another window has pressed a moment ago, and has not come to the card yet.
     const isNew = clock.now().getTime() - earlier.since.getTime() < AT_THE_BANK_MS;
-    if (!earlier.paymentId && isNew) return { status: "working" };
+    if (!earlier.paymentId && isNew) return { status: "working", browserSecret: null };
     const is = earlier.paymentId ? await payments.giveUp(earlier.paymentId) : "done";
-    if (is === "working") return { status: "working" };
+    if (is === "working") return { status: "working", browserSecret: null };
     if (earlier.paymentId && is === "was_paid") {
       await settlePostage(earlier.paymentId);
-      return { status: "paid" };
+      return { status: "paid", browserSecret: null };
     }
     await unit.run(SYSTEM, (tx) => tx.postage.failed(earlier.id));
     return null;
@@ -306,14 +306,14 @@ export function makePayPostage({
     switch (state.status) {
       case "paid":
         await settlePostage(state.paymentId);
-        return { status: "paid" };
+        return { status: "paid", browserSecret: state.browserSecret ?? null };
       case "bank_asks":
         return { status: "bank_asks", browserSecret: state.browserSecret ?? "" };
       case "declined":
         await unit.run(SYSTEM, (tx) => tx.postage.failed(id));
         return { status: "declined", because: state.declinedBecause ?? "ask_the_bank" };
       default:
-        return { status: "working" };
+        return { status: "working", browserSecret: state.browserSecret ?? null };
     }
   };
 }
