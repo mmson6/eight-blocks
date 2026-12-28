@@ -70,6 +70,8 @@ export function fakeOutside(o: {
     RESEND_WEBHOOK_SECRET: "fake",
     // In a test everybody sits at one computer, and an hour takes no time. `limits.test.ts` turns them on.
     CALL_LIMITS: "off",
+    // The clock of a test stands still, so ten seconds would never be over. `city-menu.test.ts` turns it on.
+    KEEP_MENU_SECONDS: "0",
     ...o.env,
     DATABASE_URL: o.databaseUrl,
   });

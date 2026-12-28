@@ -1,4 +1,4 @@
-import { day, dayAt, list, sentence, time, usd, weekdayName } from "./base";
+import { day, dayAt, inZone, list, sentence, time, usd, weekdayName } from "./base";
 
 // The same coffee again and again (Web 12.6 and 12.7, 5.49 to 5.51).
 
@@ -49,11 +49,10 @@ export const regularTerms = (o: RegularOffer, card = "this card"): string =>
 export const nextDays = (days: readonly string[], today?: string): string =>
   list(days.map((d) => day(d, today)));
 
+const HOUR = inZone("en-US", { hour: "numeric", hourCycle: "h23" });
 /** "Thursday evening" */
 export function partOfDay(at: string, timeZone: string): string {
-  const hour = Number(
-    new Intl.DateTimeFormat("en-US", { timeZone, hour: "numeric", hourCycle: "h23" }).format(new Date(at)),
-  );
+  const hour = Number(HOUR(timeZone).format(new Date(at)));
   return `${weekdayName(dayAt(at, timeZone))} ${hour < 12 ? "morning" : hour < 17 ? "afternoon" : "evening"}`;
 }
 

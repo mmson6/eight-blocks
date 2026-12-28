@@ -1,6 +1,7 @@
 import {
   addDays,
   cents,
+  grouped,
   localTime,
   type MenuCoffee,
   type MenuShop,
@@ -110,14 +111,21 @@ export async function loadMenu(trx: Scoped, now: Date, filter: MenuFilter): Prom
     .where("status", "=", "ready")
     .orderBy("sort_order")
     .execute();
-  const photosOf = (id: string) =>
-    photos.filter((p) => p.product_id === id).map((p) => ({ key: p.file_key, alt: p.alt }));
+  const photosBy = grouped(photos, (p) => p.product_id);
+  const sizesBy = grouped(sizes, (s) => s.product_id);
+  const partsBy = grouped(parts, (p) => p.set_id);
+  const todayAt = new Map<string, PlainDate>();
+  for (const { timeZone } of shops.values()) {
+    if (!todayAt.has(timeZone)) todayAt.set(timeZone, localTime(now, timeZone).day);
+  }
+  const photosOf = (id: string) => (photosBy.get(id) ?? []).map((p) => ({ key: p.file_key, alt: p.alt }));
 
   return coffees.map((c): MenuCoffee => {
     const shop = shops.get(c.roastery_id);
     if (!shop) throw new Error(`Coffee ${c.id} has no shop`);
-    const today = localTime(now, shop.timeZone).day;
+    const today = todayAt.get(shop.timeZone) ?? localTime(now, shop.timeZone).day;
     const oldest = addDays(today, -shop.market.readySaleDays);
+    const inside = partsBy.get(c.id) ?? [];
     const lastDay = c.on_sale_until;
     const sellable = (day: PlainDate) =>
       (c.on_sale_from === null || day >= c.on_sale_from) && (lastDay === null || day <= lastDay);
@@ -131,12 +139,10 @@ export async function loadMenu(trx: Scoped, now: Date, filter: MenuFilter): Prom
       // A set can be had as long as all of its coffees can.
       saleState:
         c.sale_state === "on_sale" &&
-        parts.some((p) => p.set_id === c.id && (p.status !== "published" || p.sale_state !== "on_sale"))
+        inside.some((p) => p.status !== "published" || p.sale_state !== "on_sale")
           ? "sold_out"
           : c.sale_state,
-      parts: parts
-        .filter((p) => p.set_id === c.id)
-        .map((p) => ({ coffeeId: p.id, slug: p.slug, name: p.name, grams: p.grams })),
+      parts: inside.map((p) => ({ coffeeId: p.id, slug: p.slug, name: p.name, grams: p.grams })),
       taste: c.flavor_family,
       roastLevel: c.roast_level,
       notes: c.tasting_notes,
@@ -157,25 +163,21 @@ export async function loadMenu(trx: Scoped, now: Date, filter: MenuFilter): Prom
           : null,
       place: c.sort_order,
       // A set without a picture of its own shows its bags.
-      photos: photosOf(c.id).length
-        ? photosOf(c.id)
-        : parts.filter((p) => p.set_id === c.id).flatMap((p) => photosOf(p.id).slice(0, 1)),
-      sizes: sizes
-        .filter((s) => s.product_id === c.id)
-        .map(
-          (s): MenuSize => ({
-            variantId: s.id,
-            label: s.size_label,
-            grams: s.grams,
-            price: cents(s.price_cents),
-            available: s.available,
-            grinds: s.grinds,
-            shelf:
-              s.ready_quantity > 0 && s.ready_roasted_on !== null && s.ready_roasted_on >= oldest
-                ? { bags: s.ready_quantity, roastedOn: s.ready_roasted_on }
-                : null,
-          }),
-        ),
+      photos: photosBy.has(c.id) ? photosOf(c.id) : inside.flatMap((p) => photosOf(p.id).slice(0, 1)),
+      sizes: (sizesBy.get(c.id) ?? []).map(
+        (s): MenuSize => ({
+          variantId: s.id,
+          label: s.size_label,
+          grams: s.grams,
+          price: cents(s.price_cents),
+          available: s.available,
+          grinds: s.grinds,
+          shelf:
+            s.ready_quantity > 0 && s.ready_roasted_on !== null && s.ready_roasted_on >= oldest
+              ? { bags: s.ready_quantity, roastedOn: s.ready_roasted_on }
+              : null,
+        }),
+      ),
       roasts: (roasts.get(c.id) ?? []).filter((r) => sellable(r.roastOn)),
       lastDay,
     };
@@ -280,6 +282,10 @@ async function readShops(
     .orderBy("up_to_grams")
     .execute();
   const boxes = await trx.selectFrom("shop_box").selectAll().where("roastery_id", "in", ids).execute();
+  const hoursBy = grouped(hours, (h) => h.roastery_id);
+  const closedBy = grouped(closed, (c) => c.roastery_id);
+  const postageBy = grouped(postage, (p) => p.roastery_id);
+  const boxesBy = grouped(boxes, (b) => b.roastery_id);
 
   return new Map(
     rows.map((r): [string, MenuShop] => [
@@ -326,32 +332,24 @@ async function readShops(
         ships: r.ships,
         freeShippingFrom:
           r.free_shipping_threshold_cents === null ? null : cents(r.free_shipping_threshold_cents),
-        hours: hours
-          .filter((h) => h.roastery_id === r.id)
-          .map((h) => ({
-            weekday: h.weekday,
-            opens: minutesOf(h.opens_local),
-            closes: minutesOf(h.closes_local),
-          })),
-        daysOff: closed
-          .filter((c) => c.roastery_id === r.id)
-          .flatMap((c) => daysFrom(c.starts_on, c.ends_on)),
-        postage: postage
-          .filter((p) => p.roastery_id === r.id)
-          .map((p) => ({
-            upToGrams: p.up_to_grams,
-            price: cents(p.price_cents),
-            daysMin: p.days_min,
-            daysMax: p.days_max,
-          })),
-        boxes: boxes
-          .filter((b) => b.roastery_id === r.id)
-          .map((b) => ({
-            upToGrams: b.up_to_grams,
-            length: b.length_in,
-            width: b.width_in,
-            height: b.height_in,
-          })),
+        hours: (hoursBy.get(r.id) ?? []).map((h) => ({
+          weekday: h.weekday,
+          opens: minutesOf(h.opens_local),
+          closes: minutesOf(h.closes_local),
+        })),
+        daysOff: (closedBy.get(r.id) ?? []).flatMap((c) => daysFrom(c.starts_on, c.ends_on)),
+        postage: (postageBy.get(r.id) ?? []).map((p) => ({
+          upToGrams: p.up_to_grams,
+          price: cents(p.price_cents),
+          daysMin: p.days_min,
+          daysMax: p.days_max,
+        })),
+        boxes: (boxesBy.get(r.id) ?? []).map((b) => ({
+          upToGrams: b.up_to_grams,
+          length: b.length_in,
+          width: b.width_in,
+          height: b.height_in,
+        })),
         stands: r.stands ?? "with_others",
       },
     ]),

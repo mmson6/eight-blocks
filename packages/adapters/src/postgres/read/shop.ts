@@ -43,6 +43,7 @@ import {
 } from "@eightblocks/core";
 import { type Selectable, sql } from "kysely";
 import { type Scoped, withLook } from "../actor";
+import { makeCityMenu } from "../city-menu";
 import type { Database } from "../database";
 import { listingHours, loadMenu, loadShops, minutesOf } from "../menu";
 import { asSystem } from "../roles";
@@ -59,6 +60,8 @@ export interface ReadShopDeps {
   readonly secrets: Secrets;
   /** Where pictures lie. */
   readonly fileUrl: (key: string) => string;
+  /** So long the menu of a city may be old. 0: never. */
+  readonly keepMenuSeconds: number;
 }
 
 interface Market {
@@ -90,8 +93,9 @@ const WAYS: Readonly<Record<BrewWay, readonly string[]>> = {
 const day = (at: Date, zone: string): PlainDate => localTime(at, zone).day;
 const iso = (at: Date): string => at.toISOString();
 
-export function makeShopPages({ database: db, clock, secrets, fileUrl }: ReadShopDeps) {
+export function makeShopPages({ database: db, clock, secrets, fileUrl, keepMenuSeconds }: ReadShopDeps) {
   const now = () => clock.now();
+  const cityMenu = makeCityMenu({ clock, seconds: keepMenuSeconds });
   const open = <T>(who: Who, work: (trx: Scoped) => Promise<T>): Promise<T> =>
     withLook(db, who, (trx) => asSystem(trx, () => work(trx)));
 
@@ -155,7 +159,7 @@ export function makeShopPages({ database: db, clock, secrets, fileUrl }: ReadSho
     trx: Scoped,
     { market, from, who, looksAt }: { market: Market; from: Place | null; who: Who; looksAt?: string },
   ): Promise<InList[]> {
-    const menu = (await loadMenu(trx, now(), { marketId: market.id })).filter(canBeBought);
+    const menu = (await cityMenu(trx, market.id)).filter(canBeBought);
     const isHidden = (c: MenuCoffee) => c.shop.stands === "hidden" && c.shop.id !== looksAt;
     const known =
       who.kind === "user" && menu.some(isHidden) ? await knownShops(trx, who.userId) : new Set<string>();
@@ -318,7 +322,7 @@ export function makeShopPages({ database: db, clock, secrets, fileUrl }: ReadSho
             .where("l.status", "in", ["public_info", "roastery_confirmed", "orderable"])
             .orderBy("l.slug")
             .execute();
-          const menu = (await loadMenu(trx, now(), { marketId: m.id })).filter(canBeBought);
+          const menu = (await cityMenu(trx, m.id)).filter(canBeBought);
           const changed = new Map(
             menu.length === 0
               ? []
@@ -459,7 +463,7 @@ export function makeShopPages({ database: db, clock, secrets, fileUrl }: ReadSho
           .execute();
         const roasts = new Map<string, NextRoast>();
         for (const id of new Set(rows.map((r) => r.market_id))) {
-          const menu = (await loadMenu(trx, now(), { marketId: id })).filter(canBeBought);
+          const menu = (await cityMenu(trx, id)).filter(canBeBought);
           for (const r of nextRoasts(menu.map((c) => forLists(c, null)))) roasts.set(r.shop.id, r);
         }
         return {
@@ -761,12 +765,7 @@ export function makeShopPages({ database: db, clock, secrets, fileUrl }: ReadSho
         const market = await marketOf(trx, l.market_slug);
         const place = await areaOf(trx, market, near);
         const from = place?.at ?? null;
-        const menu = await menuOf(trx, {
-          market,
-          from,
-          who,
-          ...(l.roastery_id ? { looksAt: l.roastery_id } : {}),
-        });
+        const menu = await menuOf(trx, { market, from, who });
         const joined = l.roastery_id !== null && ["active", "paused"].includes(l.roastery_status ?? "");
         const shop =
           joined && l.roastery_id
@@ -774,7 +773,12 @@ export function makeShopPages({ database: db, clock, secrets, fileUrl }: ReadSho
             : undefined;
         // Somebody has said that the page is theirs, and it takes no orders yet (Web 6.19).
         const kept = l.roastery_id && !joined ? await keptPage(trx, l.roastery_id) : null;
-        const mine = shop ? menu.filter((c) => c.shop.id === shop.id) : [];
+        // Its own coffees as they are now, so that somebody who has just changed one sees it here.
+        const mine = shop
+          ? (await loadMenu(trx, now(), { roasteryIds: [shop.id] }))
+              .filter(canBeBought)
+              .map((c) => forLists(c, from))
+          : [];
         const at = l.lat !== null && l.lng !== null ? { lat: l.lat, lng: l.lng } : null;
         const photos = await trx
           .selectFrom("listing_photo")

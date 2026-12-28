@@ -7,6 +7,20 @@ type Day = string;
 const utc = (day: Day): Date => new Date(`${day}T00:00:00Z`);
 const inUtc = (options: Intl.DateTimeFormatOptions) =>
   new Intl.DateTimeFormat("en-US", { timeZone: "UTC", ...options });
+/**
+ * One for each time zone. To make one is slow, on a phone by a millisecond, and a list of orders asks for dozens.
+ */
+export function inZone(
+  locale: string,
+  options: Intl.DateTimeFormatOptions,
+): (timeZone: string) => Intl.DateTimeFormat {
+  const kept = new Map<string, Intl.DateTimeFormat>();
+  return (timeZone) => {
+    const made = kept.get(timeZone) ?? new Intl.DateTimeFormat(locale, { timeZone, ...options });
+    kept.set(timeZone, made);
+    return made;
+  };
+}
 
 const SHORT = inUtc({ weekday: "short", month: "short", day: "numeric" });
 const SHORT_WITH_YEAR = inUtc({ weekday: "short", month: "short", day: "numeric", year: "numeric" });
@@ -61,25 +75,18 @@ export function days(from: Day, until: Day): string {
 export const daysInFull = (from: Day, until: Day): string =>
   from === until ? day(from) : `${day(from)} to ${day(until)}`;
 
+const CALENDAR = inZone("en-CA", { year: "numeric", month: "2-digit", day: "2-digit" });
 /** The day on the wall calendar of a place. */
 export function dayAt(at: Date | string, timeZone: string): Day {
-  const parts = new Intl.DateTimeFormat("en-CA", {
-    timeZone,
-    year: "numeric",
-    month: "2-digit",
-    day: "2-digit",
-  }).formatToParts(new Date(at));
+  const parts = CALENDAR(timeZone).formatToParts(new Date(at));
   const get = (type: string) => parts.find((p) => p.type === type)?.value ?? "";
   return `${get("year")}-${get("month")}-${get("day")}`;
 }
 
+const TIME = inZone("en-US", { hour: "numeric", minute: "2-digit" });
 /** "10:00 am" */
 export const time = (at: Date | string, timeZone: string): string =>
-  new Intl.DateTimeFormat("en-US", { timeZone, hour: "numeric", minute: "2-digit" })
-    .format(new Date(at))
-    .replace(/\s/g, " ")
-    .replace("AM", "am")
-    .replace("PM", "pm");
+  TIME(timeZone).format(new Date(at)).replace(/\s/g, " ").replace("AM", "am").replace("PM", "pm");
 
 /** "Wed, Apr 21, 10:00 am" */
 export const dayAndTime = (at: Date | string, timeZone: string, today?: Day): string =>
@@ -148,15 +155,10 @@ export function openingHours(hours: readonly OpenWindow[]): string[] {
   return lines;
 }
 
+const WALL = inZone("en-GB", { hour: "2-digit", minute: "2-digit" });
 /** Minutes after midnight on the clock of a place. */
 const minutesAt = (at: Date | string, timeZone: string): number => {
-  const [hour = "0", minute = "0"] = new Intl.DateTimeFormat("en-GB", {
-    timeZone,
-    hour: "2-digit",
-    minute: "2-digit",
-  })
-    .format(new Date(at))
-    .split(":");
+  const [hour = "0", minute = "0"] = WALL(timeZone).format(new Date(at)).split(":");
   return Number(hour) * 60 + Number(minute);
 };
 

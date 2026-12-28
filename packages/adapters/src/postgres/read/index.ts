@@ -32,7 +32,7 @@ export interface PageDeps {
   readonly database: Database;
   readonly clock: Clock;
   readonly secrets: Secrets;
-  readonly config: { readonly filesUrl: string };
+  readonly config: { readonly filesUrl: string; readonly keepMenuSeconds: number };
 }
 
 /** What pages read. Each function runs for one person and returns only what that person may see. */
@@ -48,7 +48,7 @@ export function makePages({ database, clock, secrets, config }: PageDeps) {
     gift: (token: string) => readGift(database, secrets, token, { now: clock.now(), fileUrl }),
     notes: (userId: string) => readNotes(database, userId, { now: clock.now(), fileUrl }),
     copyOf: (userId: string) => readCopy(database, userId, clock.now()),
-    shop: makeShopPages({ database, clock, secrets, fileUrl }),
+    shop: makeShopPages({ database, clock, secrets, fileUrl, keepMenuSeconds: config.keepMenuSeconds }),
     orders: makeOrderPages({ database, clock, secrets }),
     work: makeWorkPages({ database, clock, secrets }),
     problems: makeWorkProblemPages({ database, clock, secrets }),

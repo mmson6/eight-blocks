@@ -31,3 +31,4 @@ One page for each choice that is hard to undo: what, why, what else we looked at
 | [0025](0025-our-own-list-of-mistakes.md) | Our own list of what broke |
 | [0026](0026-a-shop-makes-its-own-key.md) | A shop makes its own key for Shopify, and no public app |
 | [0027](0027-the-name-is-a-word-and-a-command-changes-it.md) | The name is a word in the code, and a command changes it |
+| [0028](0028-the-menu-of-a-city-is-kept.md) | The menu of a city is kept for ten seconds |

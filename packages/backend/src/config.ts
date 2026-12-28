@@ -17,6 +17,8 @@ export const Env = z.object({
   CLIENT_ADDRESS_HEADER: text,
   /** "off" only for tests: a hundred browsers on one computer are not one person. */
   CALL_LIMITS: z.enum(["on", "off"]).default("on"),
+  /** So long a list may show what the shops of a city sold a moment ago (decisions/0028). 0 reads it anew for every page. */
+  KEEP_MENU_SECONDS: z.coerce.number().int().min(0).max(60).default(10),
   POSTAL_ADDRESS: text,
   /** Where somebody can say a concern instead of writing it, day and night: "+13125550190". */
   SUPPORT_PHONE: z
@@ -75,6 +77,7 @@ export interface Config {
   readonly webKey: string | null;
   readonly clientAddressHeader: string | null;
   readonly callLimits: boolean;
+  readonly keepMenuSeconds: number;
   readonly postalAddress: string;
   readonly supportPhone: string;
   readonly mail: {
@@ -150,6 +153,7 @@ export function loadConfig(source: NodeJS.ProcessEnv = process.env): Config {
     webKey: env.WEB_KEY ?? null,
     clientAddressHeader: env.CLIENT_ADDRESS_HEADER?.toLowerCase() ?? null,
     callLimits: env.CALL_LIMITS === "on",
+    keepMenuSeconds: env.KEEP_MENU_SECONDS,
     postalAddress: env.POSTAL_ADDRESS ?? "Eight Blocks LLC, PO Box 100, Chicago, IL 60647",
     supportPhone: env.SUPPORT_PHONE ?? "+13125550190",
     mail: {

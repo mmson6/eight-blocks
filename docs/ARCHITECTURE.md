@@ -539,7 +539,7 @@ A page of ours is there before its scripts, on a slow phone by some seconds. Who
 
 Design choices:
 
-- Most traffic is public reading (directory, roastery pages, coffee pages). **Today no page is cached: each asks the API, and the API asks the database.** It is fast enough for that (below), and a price or a place in a roast is never old. When visits grow, the pages of the directory are the first to keep for a minute. They need an answer without the visitor's session then, which is why the API already separates what everybody sees from what only you see.
+- Most traffic is public reading (directory, roastery pages, coffee pages). No page is cached: each asks the API. **The API keeps one thing for ten seconds: what the shops of a city sell** (`city-menu.ts`, `decisions/0028`), because every list needs all of it. The page of a coffee, the page of a shop, the bag and the checkout read their own coffees anew, so there a price or a place in a roast is never old. When visits grow further, the pages of the directory are the next to keep for a minute. They need an answer without the visitor's session then, which is why the API already separates what everybody sees from what only you see.
 - **The API and the database stand in the same region.** A call asks the database 10 to 100 times, one question after the other, because one transaction is one connection. At half a millisecond for each that is nothing; across the country it would be seconds.
 - A list asks as often for fifty rows as for five. `watch.test.ts` fails otherwise.
 - `withActor` and `asSystem` remember which role is on, and a shop is read once in a transaction, so a call that needs both sides does not pay for the change each time.
@@ -580,5 +580,14 @@ Whole calls, measured on 2026-12-26 on this machine with two years of an owner's
 | All others | 6 to 33 | 11 to 50 ms |
 
 The first version of the orders policy took 300 ms for the unfiltered customer query (a full scan of `orders`); the `user_id` copy and the array form fixed it. This is a query-plan check, not a load test. A load test with many people at once has to run on the real servers (`DEPLOY.md`, step 9).
+
+How many calls one API answers, measured on 2026-12-28 with four visitors that never pause, the API, its database and the visitors on two small cores (`pnpm --filter @eightblocks/stage measure 100`):
+
+| Open shops in the city | Before | With the menu kept for ten seconds |
+| --- | --- | --- |
+| 3 | 103 a second | 224 |
+| 50 | 24 | 181 |
+| 100 | 12 | 147 |
+| 300 | 4 | 73 |
 
 Not needed yet, and where it would come from: read replicas (Neon), table partitioning for `orders` and `posting` (past tens of millions of rows), a spatial index (PostGIS) if map queries outgrow the latitude/longitude index, caching fee plans in memory.

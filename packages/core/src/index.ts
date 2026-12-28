@@ -126,6 +126,7 @@ export * from "./quality/scorecard";
 export * from "./regular/rhythm";
 export * from "./shared/certificate";
 export type { Clock } from "./shared/clock";
+export { grouped } from "./shared/grouped";
 export { atLocal, localTime } from "./shared/local-time";
 export { type MistakeSide, patternOf, saidBy, withoutValues } from "./shared/mistake";
 export {

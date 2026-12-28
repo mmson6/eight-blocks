@@ -205,8 +205,8 @@ We also measure how many lines of our code the browser tests reach by themselves
 
 - **The website is a client like any other.** For a new project Next.js [suggests](https://nextjs.org/docs/app/guides/data-security) a data layer inside the website, and a separate API for larger ones. We take the separate API, because the phone app needs the same rules. The website asks it with the visitor's own session, never with a master key.
 - **Built on the server, small in the browser.** A component runs in the browser only if somebody touches it. A Server Action can be called by anybody, so it does nothing except pass the call on to the API.
-- **Nothing is cached unless we say so,** with a lifetime and a name. Today nothing is: every page asks the API, and the answers are fast enough. When that changes, it will be like this: When a shop changes a price, everything with that shop's name is thrown away. This is [how Next.js 16 works](https://nextjs.org/docs/app/getting-started/caching) when Cache Components are on.
-- **Any number of servers.** The API keeps nothing in memory between two calls. Slow work goes to the worker. Lists are read by key, never “page 400”.
+- **Nothing is cached unless we say so,** with a lifetime and a name. Today one thing is, the menu of a city, for ten seconds ([0028](decisions/0028-the-menu-of-a-city-is-kept.md)). Every page asks the API, and the answers are fast enough. When that changes, it will be like this: When a shop changes a price, everything with that shop's name is thrown away. This is [how Next.js 16 works](https://nextjs.org/docs/app/getting-started/caching) when Cache Components are on.
+- **Any number of servers.** The API keeps nothing in memory between two calls that another one would miss. Slow work goes to the worker. Lists are read by key, never “page 400”.
 - **A city is a row,** so is a fee and a limit. No name of a city in the code.
 
 | Budget (proposed) | Limit | Measured |

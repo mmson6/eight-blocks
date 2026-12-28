@@ -1,6 +1,7 @@
 import {
   type FoodPaper,
   type HeldBecause,
+  localTime,
   NotFound,
   type NoticeRecord,
   type Notices,
@@ -108,8 +109,7 @@ export function setupStore(trx: Scoped, who: Who, now: () => Date): Setups {
           .orderBy("year", "desc")
           .limit(1)
           .executeTakeFirst();
-        const day = (at: Date) =>
-          plainDate(new Intl.DateTimeFormat("en-CA", { timeZone: r.timezone }).format(at));
+        const day = (at: Date) => localTime(at, r.timezone).day;
         return {
           id: r.id,
           slug: r.slug,
