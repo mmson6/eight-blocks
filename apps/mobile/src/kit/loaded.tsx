@@ -1,5 +1,6 @@
 import * as w from "@eightblocks/words";
 import type { UseQueryResult } from "@tanstack/react-query";
+import type { Href } from "expo-router";
 import type { ReactNode } from "react";
 import { ApiError } from "../api/ask";
 import { useLook } from "../look/look";
@@ -122,12 +123,15 @@ export function TroubleCard({
   text,
   again,
   busy = false,
+  goes = { name: "Go to the shop", to: "/shop" },
 }: {
   readonly trouble: Trouble;
   readonly title?: string | undefined;
   readonly text?: string | undefined;
   readonly again: () => void;
   readonly busy?: boolean;
+  /** Where somebody goes on who came to something that is gone. */
+  readonly goes?: { readonly name: string; readonly to: Href };
 }) {
   const [says, more] = SAYS[trouble];
   return (
@@ -140,8 +144,8 @@ export function TroubleCard({
       {trouble === "sign_in" ? (
         <Button to="/signin">Sign in</Button>
       ) : trouble === "gone" ? (
-        <Button kind="soft" to="/shop">
-          Go to the shop
+        <Button kind="soft" to={goes.to}>
+          {goes.name}
         </Button>
       ) : (
         <Button kind="soft" onPress={again} busy={busy}>

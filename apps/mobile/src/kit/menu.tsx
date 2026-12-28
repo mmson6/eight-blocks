@@ -101,7 +101,7 @@ export function MenuHost() {
     </Glass>
   );
   return (
-    <View style={{ position: "absolute", inset: 0 }} accessibilityViewIsModal>
+    <View style={{ position: "absolute", inset: 0 }} accessibilityViewIsModal testID="layer">
       <Press
         label="Close the menu"
         onPress={() => setMenu(null)}

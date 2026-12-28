@@ -245,6 +245,7 @@ function Line({ line: l, at }: { readonly line: BagLine; readonly at: number }) 
         <Press
           onPress={remove}
           label={`Remove ${l.name}`}
+          testID="drawer"
           style={{
             width: 96,
             backgroundColor: "#D93A2F",

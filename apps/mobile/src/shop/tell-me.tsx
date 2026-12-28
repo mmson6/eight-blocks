@@ -6,7 +6,8 @@ import { Box } from "../kit/box";
 import { Button } from "../kit/button";
 import { useGo } from "../kit/go";
 import { say } from "../kit/say";
-import { T } from "../kit/text";
+import { T, useField } from "../kit/text";
+import { byOs } from "../look/os";
 import { useMe } from "../me/visitor";
 import { paths } from "../paths";
 
@@ -14,6 +15,7 @@ import { paths } from "../paths";
 export function TellMe({ coffee: c }: { readonly coffee: CoffeePage }) {
   const me = useMe();
   const go = useGo();
+  const field = useField();
   const [told, setTold] = useState(false);
   const { busy, wrong, run } = usePress();
   const tell = () => {
@@ -26,9 +28,12 @@ export function TellMe({ coffee: c }: { readonly coffee: CoffeePage }) {
   };
   if (told)
     return (
-      <Button kind="dark" icon="check" off onPress={() => undefined}>
-        You are on the list
-      </Button>
+      // A button that is off lets half of what lies below it through, and this one floats over the facts.
+      <Box {...(field ? { bg: field.field } : {})} round={byOs(25, 28)} style={{ alignSelf: "stretch" }}>
+        <Button kind="dark" icon="check" off onPress={() => undefined}>
+          You are on the list
+        </Button>
+      </Box>
     );
   return (
     <Box gap={8} style={{ alignSelf: "stretch" }}>

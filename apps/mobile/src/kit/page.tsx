@@ -10,6 +10,7 @@ import {
   ScrollView,
   type ScrollViewInstance,
   View,
+  type ViewStyle,
 } from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import type { Field } from "../look/colors";
@@ -255,60 +256,62 @@ export function Page({
               left: 0,
               right: 0,
               paddingTop: insets.top,
-              ...(isIphone
-                ? isOver
-                  ? {}
-                  : {
-                      height: insets.top + bar + 6,
-                      backgroundImage: `linear-gradient(to bottom, ${page} 45%, ${transparent(page)})`,
-                    }
-                : { backgroundColor: isOver ? "transparent" : page }),
+              ...(isOver ? {} : topGround(page, insets.top + (hasBar ? byOs(bar + 6, bar) : byOs(20, 0)))),
             }}
           >
-            <Box
-              row
-              gap={isIphone ? 10 : 4}
-              spread="between"
-              pointerEvents="box-none"
-              style={{
-                minHeight: bar,
-                paddingLeft: isIphone ? 16 : leave === "none" ? 16 : 4,
-                paddingRight: isIphone ? 16 : 4,
-              }}
-            >
-              {leave === "none" ? (
-                isNameInBar ? null : (
-                  <Box w={44} />
-                )
-              ) : (
-                <Round
-                  icon={leave === "close" ? "close" : isIphone ? "back" : "backArrow"}
-                  label={leave === "close" ? "Close" : "Back"}
-                  onPress={onLeave ?? back}
-                />
-              )}
-              {isNameInBar ? (
-                <Box flex>
-                  {name}
-                  {under}
+            {/* Without a bar there is only the ground below the clock of the phone. More would lie over the first words. */}
+            {hasBar ? (
+              <Box
+                row
+                gap={isIphone ? 10 : 4}
+                spread="between"
+                pointerEvents="box-none"
+                style={{
+                  minHeight: bar,
+                  paddingLeft: isIphone ? 16 : leave === "none" ? 16 : 4,
+                  paddingRight: isIphone ? 16 : 4,
+                }}
+              >
+                {leave === "none" ? (
+                  isNameInBar ? null : (
+                    <Box w={44} />
+                  )
+                ) : (
+                  <Round
+                    icon={leave === "close" ? "close" : isIphone ? "back" : "backArrow"}
+                    label={leave === "close" ? "Close" : "Back"}
+                    onPress={onLeave ?? back}
+                  />
+                )}
+                {isNameInBar ? (
+                  <Box flex>
+                    {name}
+                    {under}
+                  </Box>
+                ) : (
+                  <Box flex style={{ opacity: isUnder && !large ? 1 : 0 }} aria-hidden>
+                    <T k="row" w={600} center={isIphone} lines={1}>
+                      {isUnder ? title.replace("\n", " ") : ""}
+                    </T>
+                  </Box>
+                )}
+                <Box row gap={isIphone ? 10 : 0} spread="end" style={{ minWidth: 44 }}>
+                  {right}
                 </Box>
-              ) : (
-                <Box flex style={{ opacity: isUnder && !large ? 1 : 0 }} aria-hidden>
-                  <T k="row" w={600} center={isIphone} lines={1}>
-                    {isUnder ? title.replace("\n", " ") : ""}
-                  </T>
-                </Box>
-              )}
-              <Box row gap={isIphone ? 10 : 0} spread="end" style={{ minWidth: 44 }}>
-                {right}
               </Box>
-            </Box>
+            ) : null}
           </View>
         </On>
       </View>
     </On>
   );
 }
+
+/** What lies below the signs at the top, so that no word runs through them. On an iPhone the words fade away below the clock. */
+export const topGround = (page: string, height: number): ViewStyle =>
+  isIphone
+    ? { height, backgroundImage: `linear-gradient(to bottom, ${page} 45%, ${transparent(page)})` }
+    : { minHeight: height, backgroundColor: page };
 
 /** The same color, but nothing of it. "transparent" is black without its strength, and a line of gray would show in between. */
 export function transparent(color: string): string {

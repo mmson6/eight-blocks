@@ -55,6 +55,8 @@ export class Phone {
       this.ahead += 31_000;
       await this.tellTime();
     }
+    // Closing goes through the history of the browser. That would win over a page that opens in the same moment.
+    if (["Close", "Back", "Done"].includes(this.last.name)) await this.page.waitForTimeout(400);
     await this.page.goto(address);
     await this.page.getByRole("button").or(this.page.getByRole("link")).first().waitFor();
     await expect(this.page.getByLabel("Loading")).toHaveCount(0);

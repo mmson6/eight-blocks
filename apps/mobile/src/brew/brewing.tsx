@@ -55,6 +55,7 @@ export function BrewingScreen() {
       title="This recipe is not here."
       text="The shop changed it, or the bag is finished."
       home={paths.brewGuides}
+      go="See the guides"
     />
   );
 }

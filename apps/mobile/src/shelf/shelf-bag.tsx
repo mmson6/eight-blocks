@@ -39,6 +39,7 @@ export function ShelfBagScreen() {
         title="This bag is not on your shelf."
         text="It is finished, or somebody took it off."
         home={paths.shelf}
+        go="See my shelf"
       />
     );
   if (!page.data || !bag)

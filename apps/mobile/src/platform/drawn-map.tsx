@@ -96,6 +96,7 @@ export function DrawnMap({ pins, here, center, miles, picked, onPick, below = 0,
             p.label === null ? null : (
               <View
                 key={p.slug}
+                testID="pin"
                 style={{
                   position: "absolute",
                   ...placeOf(p.at),

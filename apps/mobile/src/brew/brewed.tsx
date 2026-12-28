@@ -30,7 +30,12 @@ export function BrewedScreen() {
   if (cup && guide) return <OneCup cup={cup} guide={guide} source={source} />;
   if (cup && source.waits) return null;
   return (
-    <Gone title="Nothing was brewed yet." text="Start with one of the guides." home={paths.brewGuides} />
+    <Gone
+      title="Nothing was brewed yet."
+      text="Start with one of the guides."
+      home={paths.brewGuides}
+      go="See the guides"
+    />
   );
 }
 

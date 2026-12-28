@@ -58,6 +58,7 @@ function Lock() {
     <Over>
       <View
         accessibilityViewIsModal
+        testID="layer"
         style={{
           position: "absolute",
           inset: 0,

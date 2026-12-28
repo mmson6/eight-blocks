@@ -8,14 +8,23 @@ export function Gone({
   title,
   text,
   home = paths.today,
+  go,
 }: {
   readonly title?: string;
   readonly text?: string;
   readonly home?: Href;
+  /** The button to `home`. Without it, it leads to the shop. */
+  readonly go?: string;
 }) {
   return (
     <Page home={home}>
-      <TroubleCard trouble="gone" title={title} text={text} again={() => undefined} />
+      <TroubleCard
+        trouble="gone"
+        title={title}
+        text={text}
+        again={() => undefined}
+        {...(go ? { goes: { name: go, to: home } } : {})}
+      />
     </Page>
   );
 }

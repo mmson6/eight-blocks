@@ -13,7 +13,7 @@ const SIGNS = {
   search: require("../../assets/tabs/search.png"),
 } as const;
 
-export const unstable_settings = { initialRouteName: "index" };
+export const unstable_settings = { anchor: "index" };
 
 /** The tabs of the phone itself: glass from iOS 26 on, the bar of Material on Android, a column at the side of a tablet. */
 export default function Tabs() {

@@ -13,7 +13,7 @@ import { BagPicture } from "../kit/coffee";
 import { useBack, useGo } from "../kit/go";
 import { Icon } from "../kit/icon";
 import { StaleLine, TroubleCard, troubleOf } from "../kit/loaded";
-import { GUTTER } from "../kit/page";
+import { GUTTER, topGround } from "../kit/page";
 import { Press } from "../kit/press";
 import { Round } from "../kit/round";
 import { say } from "../kit/say";
@@ -39,6 +39,8 @@ interface Known {
   readonly look: CoffeeCard["look"];
 }
 const MOST_DOTS = 6;
+/** Where the name begins, below the signs. */
+const TOP = byOs(58, 64);
 
 /** One coffee, as large as the phone (App 3.15). To the side are the others of the same roaster. */
 export function CoffeeScreen() {
@@ -188,48 +190,57 @@ function OneCoffee({
   const bag = Math.max(220, Math.min(wide ? 460 : 350, height - 524));
   return (
     <On field={field}>
-      <ScrollView
-        aria-hidden={!isShown}
-        style={{ width, backgroundColor: field.field }}
-        contentInsetAdjustmentBehavior="never"
-        showsVerticalScrollIndicator={false}
-        contentContainerStyle={{ paddingTop: insets.top + 58, paddingBottom: insets.bottom + 116 }}
-      >
-        <Box px={24} gap={2} at="center">
-          <T k="coffee" center>
-            {k.name}
-          </T>
-          <T tone="soft" center>
-            {data?.problem ? problemSays(data) : w.sentence(k.notes.join(", "))}
-          </T>
-        </Box>
-        <Box at="center" pt={large ? 20 : 28} pb={24}>
-          <BagPicture look={k.look} height={bag} alt={`Bag of ${k.name}`} />
-        </Box>
-        {dots > 1 ? (
-          <Box row spread="center" gap={7} pb={20} aria-hidden>
-            {Array.from({ length: dots }, (_, i) => i).map((i) => (
-              <View
-                key={i}
-                style={{
-                  width: i === at ? 20 : 7,
-                  height: 7,
-                  borderRadius: 4,
-                  backgroundColor: field.ink,
-                  opacity: i === at ? 1 : 0.3,
-                }}
-              />
-            ))}
+      {/* Without its own height it would be as high as what stands in it, and nothing would move. */}
+      <View aria-hidden={!isShown} style={{ width, height, backgroundColor: field.field }}>
+        <ScrollView
+          style={{ flex: 1 }}
+          contentInsetAdjustmentBehavior="never"
+          showsVerticalScrollIndicator={false}
+          contentContainerStyle={{ paddingTop: insets.top + TOP, paddingBottom: insets.bottom + 116 }}
+        >
+          <Box px={24} gap={2} at="center">
+            <T k="coffee" center>
+              {k.name}
+            </T>
+            <T tone="soft" center>
+              {data?.problem ? problemSays(data) : w.sentence(k.notes.join(", "))}
+            </T>
           </Box>
-        ) : null}
-        {data ? (
-          <Box px={GUTTER} gap={26} style={{ width: "100%", maxWidth: 640, alignSelf: "center" }}>
-            <StaleLine of={page} />
-            <When coffee={data} />
-            <CoffeeFacts coffee={data} />
+          <Box at="center" pt={large ? 20 : 28} pb={24}>
+            <BagPicture look={k.look} height={bag} alt={`Bag of ${k.name}`} />
           </Box>
-        ) : null}
-      </ScrollView>
+          {dots > 1 ? (
+            <Box row spread="center" gap={7} pb={20} aria-hidden>
+              {Array.from({ length: dots }, (_, i) => i).map((i) => (
+                <View
+                  key={i}
+                  style={{
+                    width: i === at ? 20 : 7,
+                    height: 7,
+                    borderRadius: 4,
+                    backgroundColor: field.ink,
+                    opacity: i === at ? 1 : 0.3,
+                  }}
+                />
+              ))}
+            </Box>
+          ) : null}
+          {data ? (
+            <Box px={GUTTER} gap={26} style={{ width: "100%", maxWidth: 640, alignSelf: "center" }}>
+              <StaleLine of={page} />
+              <When coffee={data} />
+              <CoffeeFacts coffee={data} />
+            </Box>
+          ) : null}
+        </ScrollView>
+        <View
+          pointerEvents="none"
+          style={[
+            { position: "absolute", top: 0, left: 0, right: 0 },
+            topGround(field.field, insets.top + TOP),
+          ]}
+        />
+      </View>
     </On>
   );
 }
