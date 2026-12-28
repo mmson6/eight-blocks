@@ -98,6 +98,8 @@ export function usePaying({ totalCents, name, email, hasAccount, again }: PayFor
             () => null,
           )
         : null;
+      // Without knowing whose card it is, nobody could keep it for the next time.
+      if (again === "regular" && !fields?.holder) throw new Error("no holder");
       const { error, paymentOption } = await initPaymentSheet({
         merchantDisplayName: NAME,
         customFlow: true,

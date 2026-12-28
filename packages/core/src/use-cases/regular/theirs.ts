@@ -1,3 +1,4 @@
+import { closeInTaste } from "../../catalog/taste";
 import { orWithout } from "../../ports/helper-silent";
 import type { SavedCards } from "../../ports/saved-cards";
 import type { ShippingLabels } from "../../ports/shipping-labels";
@@ -9,7 +10,7 @@ import { type Cents, cents } from "../../shared/money";
 import { addDays, type PlainDate } from "../../shared/plain-date";
 import { ChangedMeanwhile, NotFound, Refused } from "../../shared/refused";
 import { SYSTEM } from "../../shared/who";
-import { addressOf, type MenuCoffee, nextRoastOf, parcelOf } from "../menu";
+import { addressOf, forLists, type MenuCoffee, nextRoastOf, parcelOf } from "../menu";
 import { howToGetIt } from "../price-bag";
 import type { RegularOffer, Tx } from "../tx";
 import type { RegularOrder, Turn } from "./book";
@@ -136,11 +137,18 @@ export function makeTheirRegulars({
         };
       }),
 
-    /** What it can be changed to. Another roaster is another regular order. */
+    /** What it can be changed to: the coffee it is now, those close in taste, then the others. Another roaster is another regular order. */
     choices: (userId: string, id: string) =>
       unit.look(SYSTEM, async (tx) => {
         const r = await own(tx, userId, id);
+        const now = await coffeeOf(tx, r);
         const menu = (await tx.shopping.menuOf(r.shopId)).filter((c) => c.status === "published");
+        const close = closeInTaste(
+          forLists(now, null),
+          menu.filter((c) => c.id !== now.id).map((c) => forLists(c, null)),
+        ).map((c) => c.id);
+        const place = (c: MenuCoffee) =>
+          c.id === now.id ? -1 : close.includes(c.id) ? close.indexOf(c.id) : close.length;
         const [shop] = await tx.shopping.shops([r.shopId]);
         if (!shop) throw new NotFound("shop");
         const until = addDays(localTime(clock.now(), shop.timeZone).day, KNOWN_DAYS);
@@ -151,10 +159,10 @@ export function makeTheirRegulars({
               coffee,
               sizes: coffee.sizes.filter((s) => s.available),
               rhythms: rhythmsFor(coffee.roasts, until),
+              isClose: close.includes(coffee.id),
             }))
-            .filter(
-              (c) => c.sizes.length > 0 && c.rhythms.length > 0 && c.coffee.saleState !== "season_over",
-            ),
+            .filter((c) => c.sizes.length > 0 && c.rhythms.length > 0 && c.coffee.saleState !== "season_over")
+            .sort((a, b) => place(a.coffee) - place(b.coffee)),
         };
       }),
 

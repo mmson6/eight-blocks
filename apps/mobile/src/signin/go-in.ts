@@ -4,6 +4,7 @@ import { useCallback } from "react";
 import { ask } from "../api/ask";
 import { queries } from "../api/query";
 import { makeShared } from "../api/shared";
+import { useLeaveSignIn } from "../kit/go";
 import { paths } from "../paths";
 import { feel } from "../platform/feel";
 import { keep, keptValue } from "../platform/kept-value";
@@ -26,6 +27,7 @@ async function takeTasteAlong(): Promise<void> {
 /** They are in: every page asks anew, and they come to where they wanted to go. */
 export function useGoIn() {
   const router = useRouter();
+  const leave = useLeaveSignIn();
   return useCallback(async () => {
     feel.done();
     keep("welcomed", true);
@@ -37,8 +39,8 @@ export function useGoIn() {
     if (me) keep("was_in", { email: me.email });
     await takeTasteAlong().catch(() => undefined);
     if (me && !me.name.trim()) return router.replace(paths.signinName);
-    const next = goingIn.now().next ?? paths.today;
+    const { next } = goingIn.now();
     goingIn.reset();
-    router.dismissTo(next);
-  }, [router]);
+    leave(next);
+  }, [router, leave]);
 }

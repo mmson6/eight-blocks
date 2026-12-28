@@ -139,9 +139,12 @@ export function regularRoutes(open: Open, app: App) {
     const { shop, coffees } = await regulars.choices(signedIn(call).userId, call.params.id);
     return {
       ways: waysOf(shop),
-      coffees: coffees.map(({ coffee, sizes, rhythms }) => ({
+      coffees: coffees.map(({ coffee, sizes, rhythms, isClose }) => ({
         id: coffee.id,
         name: coffee.name,
+        look: lookOf(app, coffee),
+        taste: coffee.taste,
+        isClose,
         rhythms: [...rhythms],
         sizes: sizes.map((s) => ({
           variantId: s.variantId,

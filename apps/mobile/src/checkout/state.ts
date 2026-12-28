@@ -28,10 +28,11 @@ export const checkout = makeShared<{
   /** The mail does not know it, and they said that it is right. */
   readonly overruled: boolean;
   readonly usePoints: boolean;
-  /** The checkout that this phone has begun, and what was asked when it began. */
-  readonly begun: { readonly id: string; readonly asked: string } | null;
-  /** What the checkout said last: with the exact postage, and without a discount that does not apply. */
-  readonly exact: Bag | null;
+  /**
+   * The checkout that this phone has begun, what was asked when it began, and what it said last: with the exact postage, and without a
+   * discount that does not apply. It counts as long as nothing else is asked.
+   */
+  readonly begun: { readonly id: string; readonly asked: string; readonly bag: Bag } | null;
 }>({
   email: "",
   name: null,
@@ -40,7 +41,21 @@ export const checkout = makeShared<{
   overruled: false,
   usePoints: false,
   begun: null,
-  exact: null,
+});
+
+/** An address that somebody keeps, as it stands in the fields. */
+export const typedOf = (a: {
+  readonly street: string;
+  readonly unit: string | null;
+  readonly city: string;
+  readonly region: string;
+  readonly postalCode: string;
+}): TypedAddress => ({
+  street: a.street,
+  unit: a.unit ?? "",
+  city: a.city,
+  region: a.region,
+  postalCode: a.postalCode,
 });
 
 /** What the API takes. */
@@ -52,6 +67,8 @@ export const asInput = (a: TypedAddress, recipient: string) => ({
   region: a.region.trim().toUpperCase(),
   postalCode: a.postalCode.trim(),
 });
+
+export type AddressTo = ReturnType<typeof asInput> & { readonly overruled: boolean };
 
 export function missingInAddress(a: TypedAddress): Partial<Record<keyof TypedAddress, string>> {
   return {

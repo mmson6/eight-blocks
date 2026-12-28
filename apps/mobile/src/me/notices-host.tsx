@@ -1,8 +1,8 @@
 import { listNotices } from "@eightblocks/contracts";
 import * as w from "@eightblocks/words";
-import { useRouter } from "expo-router";
 import { useCallback, useEffect } from "react";
 import { renew } from "../api/query";
+import { useGo } from "../kit/go";
 import { say } from "../kit/say";
 import { renewOrders } from "../orders/use-order";
 import { prepareNotices, remind, type Tapped, useArrivals, useTaps } from "../platform/notices";
@@ -18,7 +18,7 @@ const renewAll = () => void Promise.all([renewOrders(), renewShelf(), renew(list
 
 /** Stands once in the app: it tells our server where this phone is, and opens what somebody pressed. */
 export function NoticesHost() {
-  const router = useRouter();
+  const go = useGo();
   const me = useMe();
   const id = me?.email;
   useEffect(() => {
@@ -33,7 +33,7 @@ export function NoticesHost() {
       renewAll();
       const then = afterTap(t);
       if (!then) return;
-      if ("open" in then) return router.push(then.open);
+      if ("open" in then) return go(then.open);
       if ("web" in then) return openOnTheWebsite(then.web);
       const at = remindWhen(then.remind, now());
       const { opens, kind, title, body } = t;
@@ -41,7 +41,7 @@ export function NoticesHost() {
         say(`We remind you ${then.remind === "tomorrow" ? "tomorrow" : `at ${w.time(at, zoneHere())}`}`),
       );
     },
-    [router],
+    [go],
   );
   useTaps(tapped);
   useArrivals(renewAll);

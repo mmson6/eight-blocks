@@ -88,7 +88,7 @@ Made by `pnpm openapi` from `packages/contracts`. Do not edit it by hand. What g
 | `GET /v1/shop/regular` | `lookAtRegular` | Everybody | What a coffee would cost each time, on which days it is roasted, and how often the shop can keep it up. |  |
 | `GET /v1/shop/me/regular` | `listRegularOrders` | Signed in | The regular orders of somebody that go on or wait, each with its next roast. |  |
 | `GET /v1/shop/me/regular/:id` | `getRegularOrder` | Signed in | One regular order: its next days, what each costs, the card, and what can be done with it. |  |
-| `GET /v1/shop/me/regular/:id/choices` | `getRegularChoices` | Signed in | What a regular order can be changed to: the coffees of the same roaster, their sizes, grinds and rhythms. |  |
+| `GET /v1/shop/me/regular/:id/choices` | `getRegularChoices` | Signed in | What a regular order can be changed to: the coffees of the same roaster, their sizes, grinds and rhythms. The closest in taste come first. |  |
 | `POST /v1/shop/me/regular/:id/look` | `lookAtRegularChange` | Signed in | What it would cost each time, before anything is saved. |  |
 | `PUT /v1/shop/me/regular/:id` | `changeRegular` | Signed in | Another coffee, grind, quantity, rhythm or way. The amount on the button has to be the right one. |  |
 | `PUT /v1/shop/me/regular/:id/card` | `payRegularWith` | Signed in | Another card that they keep. If its time has come, the bank is asked at once. |  |

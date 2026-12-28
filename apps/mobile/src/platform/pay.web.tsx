@@ -1,4 +1,4 @@
-import { listCards } from "@eightblocks/contracts";
+import { listCards, openCardFields } from "@eightblocks/contracts";
 import { useCallback, useEffect, useRef, useState } from "react";
 import { View } from "react-native";
 import { useAsk } from "../api/query";
@@ -45,8 +45,14 @@ const cardName = (c: { readonly brand: string; readonly last4: string }): string
 
 export const useWallet = (): string | null => APPLE.name;
 
-export function usePaying({ hasAccount }: PayFor): Paying {
+export function usePaying({ hasAccount, again }: PayFor): Paying {
   const cards = useAsk(listCards, {}, { when: hasAccount });
+  // As on a phone: this is where Stripe hears who keeps the card.
+  const fields = useAsk(
+    openCardFields,
+    { query: { app: "1", ...(again ? { kept: "1" as const } : {}) } },
+    { when: hasAccount },
+  );
   const [way, setWay] = useState<Way | null>(null);
   const first = cards.data?.cards[0];
   const now = way ?? (first ? { name: cardName(first), token: tokenOf(first.id) } : null);
@@ -76,7 +82,7 @@ export function usePaying({ hasAccount }: PayFor): Paying {
   );
   const byWallet = useCallback((serve: Serve) => payWith(serve, APPLE.token), [payWith]);
   return {
-    state: hasAccount && cards.isPending ? "loading" : "ready",
+    state: hasAccount && (cards.isPending || fields.isPending) ? "loading" : "ready",
     chosen: now?.name ?? null,
     choose,
     confirm,

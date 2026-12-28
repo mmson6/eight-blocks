@@ -4,6 +4,8 @@ import { useLocalSearchParams, useRouter } from "expo-router";
 import { useState } from "react";
 import { ask } from "../api/ask";
 import { usePress } from "../api/use-press";
+import { type PickedAddress, useAddress } from "../checkout/address-pick";
+import { typedOf } from "../checkout/state";
 import { Button } from "../kit/button";
 import { CoffeeLine } from "../kit/coffee";
 import { Field, Fields, Wrong } from "../kit/field";
@@ -17,7 +19,6 @@ import { T } from "../kit/text";
 import { useLook } from "../look/look";
 import { paths } from "../paths";
 import { feel } from "../platform/feel";
-import { type PickedAddress, typedFrom, useAddress } from "./address-pick";
 import { renewOrders, useOrder } from "./use-order";
 import { coffeesOf, friendOf, zoneOf } from "./words";
 
@@ -50,7 +51,7 @@ function Form({ order: o }: { readonly order: Order }) {
   const waits = o.gift?.waits ?? false;
   const address = useAddress({
     saved: [],
-    typed: o.shipTo?.street ? typedFrom(o.shipTo) : null,
+    typed: o.shipTo?.street ? typedOf(o.shipTo) : null,
     name: o.shipTo?.recipient ?? o.gift?.to ?? "",
     region: o.shop.region,
   });
@@ -60,7 +61,7 @@ function Form({ order: o }: { readonly order: Order }) {
     const changed = Object.fromEntries(
       o.items.filter((i) => grinds[i.id] !== i.grind).map((i) => [i.id, grinds[i.id] ?? i.grind]),
     );
-    const now = o.shipTo?.street ? { ...typedFrom(o.shipTo), recipient: o.shipTo.recipient } : null;
+    const now = o.shipTo?.street ? { ...typedOf(o.shipTo), recipient: o.shipTo.recipient } : null;
     const isOther =
       to !== null &&
       (!now ||

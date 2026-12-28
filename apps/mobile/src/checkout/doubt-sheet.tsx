@@ -1,6 +1,7 @@
 import { useRouter } from "expo-router";
 import { makeShared } from "../api/shared";
 import { Button } from "../kit/button";
+import { useGoInstead } from "../kit/go";
 import { Row, Rows } from "../kit/rows";
 import { Sheet } from "../kit/sheet";
 import { T } from "../kit/text";
@@ -22,6 +23,7 @@ const line = (a: TypedAddress): string =>
 /** "Is something missing?" (App 4.27) */
 export function DoubtSheet() {
   const router = useRouter();
+  const goInstead = useGoInstead();
   const { says, spelled, answer } = addressDoubt.useNow();
   const { address } = checkout.useNow();
   const use = () => {
@@ -35,8 +37,8 @@ export function DoubtSheet() {
     router.back();
   };
   const change = () => {
-    router.back();
-    if (!answer) router.push(paths.newAddress);
+    if (answer) router.back();
+    else goInstead(paths.newAddress);
   };
   const typed = address ? (
     <Rows>

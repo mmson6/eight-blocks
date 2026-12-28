@@ -90,8 +90,15 @@ export const paths = {
   lookAgain: (number: string, id: string) => at("/look-again", { number, id }),
   right: (number: string, id: string) => at("/right", { number, id }),
   stopped: (number: string, id: string) => at(`/stopped/${seg(number)}/${seg(id)}`),
+  regulars: at("/regulars"),
+  /** After the last one was stopped. */
+  regularStopped: at("/regulars", { stopped: 1 }),
   regular: (id: string) => at(`/regular/${seg(id)}`),
-  startRegular: (shop: string, coffee: string) => at("/regular/new", { shop, coffee }),
+  startRegular: (shop: string, coffee: string) => at("/start-regular", { shop, coffee }),
+  /** With another coffee picked already. */
+  regularChange: (id: string, coffee?: string) => at("/regular-change", { id, coffee }),
+  regularPause: (id: string) => at("/regular-pause", { id }),
+  regularCard: (id: string) => at("/regular-card", { id }),
   bag: at("/bag"),
   /** The line at this place, for another size or grind. */
   bagLine: (line: number) => at("/bag-line", { at: line }),
@@ -107,7 +114,8 @@ export const paths = {
   calendar: (checkout: string) => at("/calendar", { checkout }),
   correctEmail: (checkout: string) => at("/correct-email", { checkout }),
   update: at("/update"),
-  done: (checkout: string) => at(`/done/${seg(checkout)}`),
+  /** `from`: where they can try once more if it did not work. Without it, it was the bag. */
+  done: (checkout: string, from?: Href) => at(`/done/${seg(checkout)}`, { from: from && String(from) }),
   you: at("/you"),
   invite: at("/invite"),
   legal: at("/legal"),

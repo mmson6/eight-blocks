@@ -1,33 +1,27 @@
-import type { Order, SavedAddress } from "@eightblocks/contracts";
+import type { SavedAddress } from "@eightblocks/contracts";
 import { useState } from "react";
 import type { ApiError } from "../api/ask";
-import { AddressForm } from "../checkout/address-form";
-import { addressDoubt } from "../checkout/doubt-sheet";
+import { Box } from "../kit/box";
+import { useGo } from "../kit/go";
+import { Row, Rows } from "../kit/rows";
+import { paths } from "../paths";
+import { feel } from "../platform/feel";
+import { AddressForm } from "./address-form";
+import { addressDoubt } from "./doubt-sheet";
 import {
+  type AddressTo,
   asInput,
   checkout,
   inOneLine,
   missingInAddress,
   noAddress,
   type TypedAddress,
-} from "../checkout/state";
-import { Box } from "../kit/box";
-import { useGo } from "../kit/go";
-import { Row, Rows } from "../kit/rows";
-import { paths } from "../paths";
-import { feel } from "../platform/feel";
+  typedOf,
+} from "./state";
 
 const ANOTHER = "another";
-export const typedFrom = (a: NonNullable<Order["shipTo"]>): TypedAddress => ({
-  street: a.street,
-  unit: a.unit ?? "",
-  city: a.city,
-  region: a.region,
-  postalCode: a.postalCode,
-});
-
 export interface PickedAddress {
-  readonly body: ReturnType<typeof asInput> & { readonly overruled: boolean };
+  readonly body: AddressTo;
 }
 
 /** One of the addresses they keep, or a new one, and what the mail says about it. */
@@ -42,44 +36,50 @@ export function useAddress(first: {
   const [pick, setPick] = useState(first.typed ? ANOTHER : (saved[0]?.id ?? ANOTHER));
   const [name, setName] = useState(first.name);
   const [typed, setTyped] = useState<TypedAddress>(first.typed ?? noAddress(first.region));
+  /** The mail does not know what they typed, and they said that it is right. */
+  const [isRight, setRight] = useState(false);
   const [wrong, setWrong] = useState<Readonly<Record<string, string>>>({});
   const from = saved.find((s) => s.id === pick);
 
+  /** As it stands there now, whatever is missing. */
+  const now: PickedAddress = {
+    body: from
+      ? { ...asInput(typedOf(from), from.recipient), overruled: from.overruled }
+      : { ...asInput(typed, name), overruled: isRight },
+  };
   /** null: something is missing, and the fields say what. */
-  const take = (use: TypedAddress = typed, isOverruled = false): PickedAddress | null => {
-    if (from)
-      return {
-        body: { ...asInput(typedFrom(from), from.recipient), overruled: isOverruled || from.overruled },
-      };
-    const gaps = {
-      ...(name.trim() ? {} : { recipient: "Type the name for the box." }),
-      ...missingInAddress(use),
-    };
+  const take = (): PickedAddress | null => {
+    const gaps = from
+      ? {}
+      : {
+          ...(name.trim() ? {} : { recipient: "Type the name for the box." }),
+          ...missingInAddress(typed),
+        };
     setWrong(gaps);
-    if (Object.keys(gaps).length > 0) return null;
-    return { body: { ...asInput(use, name), overruled: isOverruled } };
+    return Object.keys(gaps).length > 0 ? null : now;
   };
 
   /** The mail does not know the address. The sheet asks, and the answer sends it again. */
-  const doubt = (error: ApiError, again: (address: PickedAddress) => void): boolean => {
+  const doubt = (error: ApiError, again?: (address: PickedAddress) => void): boolean => {
     if (error.code !== "address_unclear") return false;
     const spelled = (error.details.spelled as TypedAddress | undefined) ?? null;
-    const now = from ? typedFrom(from) : typed;
-    checkout.set({ address: now });
+    const was = from ? typedOf(from) : typed;
+    checkout.set({ address: was });
     addressDoubt.set({
       says: String(error.details.says ?? ""),
       spelled,
       answer: (what) => {
         addressDoubt.set({ answer: null });
         checkout.set({ address: null });
-        const next = what === "take" && spelled ? { ...spelled, unit: spelled.unit ?? "" } : now;
+        const next = what === "take" && spelled ? { ...spelled, unit: spelled.unit ?? "" } : was;
         setTyped(next);
-        again({ body: { ...asInput(next, from?.recipient ?? name), overruled: what === "use" } });
+        setRight(what === "use");
+        again?.({ body: { ...asInput(next, from?.recipient ?? name), overruled: what === "use" } });
       },
     });
     // It is typed anew, starting from what it was.
     if (from) {
-      setTyped(now);
+      setTyped(was);
       setName(from.recipient);
       setPick(ANOTHER);
     }
@@ -118,9 +118,18 @@ export function useAddress(first: {
         ) : null}
       </Rows>
       {from ? null : (
-        <AddressForm value={typed} onChange={setTyped} wrong={wrong} recipient={name} onRecipient={setName} />
+        <AddressForm
+          value={typed}
+          onChange={(next) => {
+            setTyped(next);
+            setRight(false);
+          }}
+          wrong={wrong}
+          recipient={name}
+          onRecipient={setName}
+        />
       )}
     </Box>
   );
-  return { take, doubt, fields };
+  return { now, from, take, doubt, fields };
 }

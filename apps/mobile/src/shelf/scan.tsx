@@ -1,9 +1,9 @@
-import { useIsFocused, useRouter } from "expo-router";
+import { useIsFocused } from "expo-router";
 import { useEffect, useRef, useState } from "react";
 import { Box } from "../kit/box";
 import { Button } from "../kit/button";
 import { CameraPage, CameraWords } from "../kit/camera-page";
-import { useBack } from "../kit/go";
+import { useBack, useGo } from "../kit/go";
 import { paths } from "../paths";
 import type { Camera } from "../platform/camera";
 import { feel } from "../platform/feel";
@@ -34,7 +34,7 @@ const asDraft = (l: Label<KnownCoffee>): Draft => ({
 
 /** Any bag, also one from a shop that is not here (App 6.6). Nobody presses a button: the phone looks until it has read it. */
 export function ScanScreen() {
-  const router = useRouter();
+  const go = useGo();
   const back = useBack(paths.shelf);
   const camera = useRef<Camera>(null);
   const isHere = useIsFocused();
@@ -49,7 +49,7 @@ export function ScanScreen() {
   const open = (label: Label<KnownCoffee>) => {
     feel.done();
     keepDraft(asDraft(label));
-    router.push(label.coffee ? paths.scanned : paths.addBag);
+    go(label.coffee ? paths.scanned : paths.addBag);
   };
   const openNow = useRef(open);
   useEffect(() => {
@@ -100,7 +100,7 @@ export function ScanScreen() {
   };
   const typeIt = () => {
     keepDraft(null);
-    router.push(paths.addBag);
+    go(paths.addBag);
   };
   return (
     <CameraPage

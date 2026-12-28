@@ -1,3 +1,4 @@
+import { useState } from "react";
 import { ScrollView, View } from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { useLook } from "../look/look";
@@ -8,9 +9,16 @@ import { type SheetProps, SheetTop } from "./sheet-parts";
 
 const SIDE = byOs(20, 24);
 
-/** What lies over a page: the sheet of the phone (`sheets` in app/_layout.tsx opens it). */
+/** The name of the sheet and the room above the highest one. */
+const ABOVE = 130;
+
+/**
+ * What lies over a page: the sheet of the phone (`sheets` in app/_layout.tsx opens it). It is as high as what stands in it. If that is
+ * more than a small phone has, or the writing is large, it moves, and the buttons stay.
+ */
 export function Sheet({ title, children, tall = false, footer, onClose, gap = 18 }: SheetProps) {
-  const { c } = useLook();
+  const { c, height } = useLook();
+  const [footerHeight, setFooterHeight] = useState(0);
   const insets = useSafeAreaInsets();
   const back = useBack();
   const below = Math.max(insets.bottom, 12) + 8;
@@ -20,24 +28,29 @@ export function Sheet({ title, children, tall = false, footer, onClose, gap = 18
     </Box>
   );
   const end = footer ? (
-    <Box gap={8} px={SIDE} pt={10} pb={below}>
+    <Box
+      gap={8}
+      px={SIDE}
+      pt={10}
+      pb={below}
+      onLayout={(e) => setFooterHeight(Math.round(e.nativeEvent.layout.height))}
+    >
       {footer}
     </Box>
   ) : null;
   return (
     <View style={[{ backgroundColor: c.sheet }, tall ? { flex: 1 } : null]}>
       <SheetTop title={title} onClose={onClose ?? back} handle={!isIphone} />
-      {tall ? (
-        <ScrollView
-          keyboardShouldPersistTaps="handled"
-          automaticallyAdjustKeyboardInsets
-          contentContainerStyle={{ flexGrow: 1 }}
-        >
-          {inside}
-        </ScrollView>
-      ) : (
-        inside
-      )}
+      <ScrollView
+        keyboardShouldPersistTaps="handled"
+        automaticallyAdjustKeyboardInsets
+        nestedScrollEnabled
+        alwaysBounceVertical={tall}
+        style={tall ? null : { flexGrow: 0, maxHeight: height - ABOVE - footerHeight }}
+        contentContainerStyle={tall ? { flexGrow: 1 } : null}
+      >
+        {inside}
+      </ScrollView>
       {end}
     </View>
   );

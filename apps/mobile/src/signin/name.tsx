@@ -1,24 +1,24 @@
 import { saveName, whoAmI } from "@eightblocks/contracts";
-import { useRouter } from "expo-router";
 import { useState } from "react";
 import { ask } from "../api/ask";
 import { renew } from "../api/query";
 import { usePress } from "../api/use-press";
 import { Button } from "../kit/button";
 import { Field, Fields } from "../kit/field";
+import { useLeaveSignIn } from "../kit/go";
 import { Page } from "../kit/page";
 import { paths } from "../paths";
 import { goingIn } from "./go-in";
 
 /** "What should the roaster call out?" (App 1.20), for a new account that came with a code. */
 export function NameScreen() {
-  const router = useRouter();
+  const go = useLeaveSignIn();
   const [name, setName] = useState("");
   const { busy, wrong, run } = usePress();
   const leave = () => {
-    const next = goingIn.now().next ?? paths.today;
+    const { next } = goingIn.now();
     goingIn.reset();
-    router.dismissTo(next);
+    go(next);
   };
   const save = () =>
     void run(async () => {

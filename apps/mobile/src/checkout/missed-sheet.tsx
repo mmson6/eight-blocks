@@ -40,7 +40,7 @@ export function MissedSheet() {
         ? odd.reduce((now, l) => accepted(now, bag, l.problem ? l : undefined), b)
         : { ...b, lines: b.lines.filter((_, i) => !odd.includes(bag.lines[i] as never)) },
     );
-    checkout.set({ exact: null, begun: null });
+    checkout.set({ begun: null });
     router.dismissTo(others.length > 0 || what === "take" ? paths.checkout : paths.shop);
   };
   return (

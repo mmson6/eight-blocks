@@ -1,7 +1,7 @@
 import * as w from "@eightblocks/words";
-import { useRouter } from "expo-router";
 import { useRef } from "react";
 import { type HostInstance, View } from "react-native";
+import { useGo } from "../kit/go";
 import { type MenuItem, openMenu } from "../kit/menu";
 import { Chip, Chips } from "../kit/pick";
 import { paths } from "../paths";
@@ -26,11 +26,11 @@ export function Filters({
   readonly now?: Filter;
   readonly onChange?: (next: Filter) => void;
 }) {
-  const router = useRouter();
+  const go = useGo();
   const change = (next: Filter) =>
     onChange
       ? onChange(next)
-      : router.push(
+      : go(
           paths.coffees({
             ...(next.when ? { when: next.when } : {}),
             ...(next.taste ? { taste: next.taste } : {}),

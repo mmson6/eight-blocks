@@ -8,8 +8,8 @@ const DECLINED: Readonly<Record<string, string>> = {
   wrong_numbers: "The security code does not fit this card. Please type it again.",
   ask_the_bank: "Another card or a call to your bank usually fixes it.",
 };
-export const whyDeclined = (because: string): string =>
-  `You have not been charged, and your bag is still here. ${DECLINED[because] ?? DECLINED.ask_the_bank}`;
+export const whyDeclined = (because: string, hasBag = true): string =>
+  `${hasBag ? "You have not been charged, and your bag is still here" : "Nothing was charged"}. ${DECLINED[because] ?? DECLINED.ask_the_bank}`;
 
 /** The total is higher than on the button. */
 export function whyMore(before: Bag, now: Bag, knowsTheCard = false): string {

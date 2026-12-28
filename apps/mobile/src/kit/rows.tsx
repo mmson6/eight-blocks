@@ -114,7 +114,7 @@ export interface RowProps {
   readonly off?: boolean;
   readonly busy?: boolean;
   readonly label?: string;
-  readonly hint?: string;
+  readonly hint?: string | undefined;
   readonly testID?: string;
 }
 

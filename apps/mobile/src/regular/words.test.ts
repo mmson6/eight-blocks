@@ -1,0 +1,53 @@
+import { describe, expect, it } from "vitest";
+import { howItStands, nextTurn, regularSays, roastsOn, turnSays } from "./words";
+
+type Turn = NonNullable<ReturnType<typeof nextTurn>>;
+const turn = (on: string, more: Partial<Turn> = {}): Turn => ({
+  day: on,
+  on,
+  state: "planned",
+  changeUntil: null,
+  totalCents: null,
+  ...more,
+});
+const first = turn("2027-04-30", { changeUntil: "2027-04-29T23:00:00Z" });
+const order = (turns: Turn[]) => ({ turns, today: "2027-04-27", timeZone: "America/Chicago" });
+const coffee = { shop: { name: "Cedar & Sons Coffee" } } as Parameters<typeof howItStands>[0]["coffee"];
+const stands = (more: object) =>
+  howItStands({ state: "active", paused: null, notNow: null, today: "2027-04-27", coffee, ...more });
+
+describe("a regular order in words", () => {
+  it("says how often and how much", () => {
+    expect(regularSays({ everyWeeks: 2, quantity: 2 })).toBe("Every two weeks, 2 bags");
+    expect(regularSays({ everyWeeks: 1, quantity: 1, state: "paused" })).toBe("Every week, paused, 1 bag");
+  });
+
+  it("says below each roast what can still be done", () => {
+    const o = order([first, turn("2027-05-14")]);
+    expect(o.turns.map((t) => turnSays(o, t))).toEqual(["Change until Thu, 6:00 pm", undefined]);
+    const skipped = order([{ ...first, state: "skipped" }, turn("2027-05-14"), turn("2027-05-28")]);
+    expect(skipped.turns.map((t) => turnSays(skipped, t))).toEqual(["Skipped", "Next one", undefined]);
+    expect(nextTurn(skipped)?.on).toBe("2027-05-14");
+    const failed = order([{ ...first, state: "card_failed" }]);
+    expect(turnSays(failed, failed.turns[0] as Turn)).toBe("The card did not work");
+  });
+
+  it("names the days of the roasts", () => {
+    expect(roastsOn("Cedar & Sons Coffee", ["2027-04-16", "2027-04-30"])).toBe(
+      "Cedar & Sons roasts it on Fridays",
+    );
+    expect(roastsOn("Blue Door Roasters", ["2027-04-20", "2027-04-22"])).toMatch(/^Blue Door roasts it Tue/);
+  });
+
+  it("says why nothing comes, and what helps", () => {
+    expect(stands({})).toBeNull();
+    expect(stands({ state: "paused", paused: { because: "customer", until: "2027-05-28" } })).toMatchObject({
+      title: "Paused until Fri, May 28.",
+      does: "resume",
+    });
+    expect(stands({ state: "paused", paused: { because: "customer", until: null } })?.title).toBe("Paused.");
+    expect(stands({ state: "paused", paused: { because: "card", until: null } })?.does).toBe("card");
+    expect(stands({ state: "paused", paused: { because: "coffee_gone", until: null } })?.does).toBe("coffee");
+    expect(stands({ notNow: "sold_out" })?.title).toBe("Sold out right now.");
+  });
+});

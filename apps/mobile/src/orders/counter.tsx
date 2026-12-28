@@ -1,6 +1,6 @@
 import * as w from "@eightblocks/words";
 import { useKeepAwake } from "expo-keep-awake";
-import { useLocalSearchParams, useRouter } from "expo-router";
+import { useLocalSearchParams } from "expo-router";
 import { View } from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { Box } from "../kit/box";
@@ -22,7 +22,6 @@ import { renewOrders, useOrder } from "./use-order";
 export function CounterScreen() {
   const { number = "" } = useLocalSearchParams<{ number: string }>();
   useKeepAwake();
-  const router = useRouter();
   const insets = useSafeAreaInsets();
   const back = useBack(paths.order(number));
   const { width } = useLook();
@@ -100,7 +99,7 @@ export function CounterScreen() {
           >
             Got it
           </Button>
-          <Button kind="plain" onPress={() => router.push(paths.code(number))}>
+          <Button kind="plain" to={paths.code(number)}>
             They want a code
           </Button>
         </Box>

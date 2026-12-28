@@ -45,6 +45,13 @@ export function Loaded<T>({
   return <TroubleCard trouble={trouble} again={() => void of.refetch()} busy={of.isFetching} />;
 }
 
+/** For a sheet that is made of several answers: what it shows until all of them are there. */
+export function StillComing({ of }: { readonly of: readonly UseQueryResult<unknown, Error>[] }) {
+  const open = of.filter((q) => q.data === undefined);
+  const next = open.find((q) => q.isError) ?? open[0];
+  return next ? <Loaded of={next}>{() => null}</Loaded> : <Waiting />;
+}
+
 /** A page that nobody has seen yet, while it comes. */
 export function Waiting() {
   return (

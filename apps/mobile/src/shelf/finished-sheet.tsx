@@ -1,6 +1,6 @@
 import { buyItAgain, type ShelfBag } from "@eightblocks/contracts";
 import * as w from "@eightblocks/words";
-import { useLocalSearchParams, useRouter } from "expo-router";
+import { useLocalSearchParams } from "expo-router";
 import { useState } from "react";
 import { ask } from "../api/ask";
 import { usePress } from "../api/use-press";
@@ -8,6 +8,7 @@ import { Box } from "../kit/box";
 import { Button } from "../kit/button";
 import { Thumb } from "../kit/coffee";
 import { Wrong } from "../kit/field";
+import { useGoInstead } from "../kit/go";
 import { Card } from "../kit/rows";
 import { Sheet } from "../kit/sheet";
 import { T } from "../kit/text";
@@ -52,7 +53,7 @@ export function FinishedSheet() {
 }
 
 function Opinion({ bag: b }: { readonly bag: ShelfBag }) {
-  const router = useRouter();
+  const goInstead = useGoInstead();
   const { large } = useLook();
   const { busy, wrong, run } = usePress();
   const [again, setAgain] = useState(b.again);
@@ -61,7 +62,7 @@ function Opinion({ bag: b }: { readonly bag: ShelfBag }) {
   if (b.again !== null || (b.order && !order)) return null;
   const answer = async (yes: boolean) => {
     // "Not for me" asks what was off, on a page of its own (App 5.43).
-    if (!yes && order) return router.replace(paths.againNot(order.number, order.item));
+    if (!yes && order) return goInstead(paths.againNot(order.number, order.item));
     const isDone = await run(async () => {
       if (order)
         await ask(buyItAgain, {

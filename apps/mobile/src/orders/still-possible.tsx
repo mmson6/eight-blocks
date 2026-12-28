@@ -1,7 +1,7 @@
 import type { Order } from "@eightblocks/contracts";
 import * as w from "@eightblocks/words";
-import { useRouter } from "expo-router";
 import { Box } from "../kit/box";
+import { useGoInstead } from "../kit/go";
 import { Row, Rows } from "../kit/rows";
 import { T } from "../kit/text";
 import { paths } from "../paths";
@@ -9,7 +9,7 @@ import { zoneOf } from "./words";
 
 /** What can be done with coffee that is roasted for somebody. */
 export function StillPossible({ order: o }: { readonly order: Order }) {
-  const router = useRouter();
+  const goInstead = useGoInstead();
   const isPickup = o.get === "pickup" && !o.gotItAt;
   const closed = o.changeUntil
     ? `Orders closed ${w.dayAndTime(o.changeUntil, zoneOf(o), o.today)}`
@@ -25,7 +25,7 @@ export function StillPossible({ order: o }: { readonly order: Order }) {
             icon="person"
             sign="gray"
             title="A friend picks it up"
-            onPress={() => router.replace(paths.friend(o.number))}
+            onPress={() => goInstead(paths.friend(o.number))}
           />
         ) : null}
         {isPickup && o.shipInstead && o.allowed.includes("ship_instead") ? (
@@ -34,14 +34,14 @@ export function StillPossible({ order: o }: { readonly order: Order }) {
             sign="brown"
             title="Ship it instead"
             end={w.usd(o.shipInstead.cents)}
-            onPress={() => router.replace(paths.ship(o.number))}
+            onPress={() => goInstead(paths.ship(o.number))}
           />
         ) : null}
         <Row
           icon="help"
           sign="red"
           title="Something is wrong with it"
-          onPress={() => router.replace(paths.problem(o.number))}
+          onPress={() => goInstead(paths.problem(o.number))}
         />
       </Rows>
     </Box>

@@ -1,6 +1,7 @@
 import { listAddresses } from "@eightblocks/contracts";
 import { useRouter } from "expo-router";
 import { useAsk } from "../api/query";
+import { useGoInstead } from "../kit/go";
 import { Loaded } from "../kit/loaded";
 import { Row, Rows } from "../kit/rows";
 import { Sheet } from "../kit/sheet";
@@ -10,6 +11,7 @@ import { checkout, inOneLine } from "./state";
 /** One of the addresses somebody keeps, or a new one (App 4.13). */
 export function ShipToSheet() {
   const router = useRouter();
+  const goInstead = useGoInstead();
   const page = useAsk(listAddresses, {});
   const { addressId } = checkout.useNow();
   return (
@@ -31,12 +33,7 @@ export function ShipToSheet() {
                 }}
               />
             ))}
-            <Row
-              icon="plus"
-              sign="gray"
-              title="Add an address"
-              onPress={() => router.replace(paths.newAddress)}
-            />
+            <Row icon="plus" sign="gray" title="Add an address" onPress={() => goInstead(paths.newAddress)} />
           </Rows>
         )}
       </Loaded>

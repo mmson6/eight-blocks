@@ -10,9 +10,12 @@ import { useLocalSearchParams, useRouter } from "expo-router";
 import { useState } from "react";
 import { ApiError, ask, newKey, wentWrong } from "../api/ask";
 import { useAsk } from "../api/query";
+import { type PickedAddress, useAddress } from "../checkout/address-pick";
+import { typedOf } from "../checkout/state";
 import { whyDeclined } from "../checkout/why";
 import { Button } from "../kit/button";
 import { Wrong } from "../kit/field";
+import { useGo } from "../kit/go";
 import { Loaded } from "../kit/loaded";
 import { Page } from "../kit/page";
 import { Row, Rows, Sums } from "../kit/rows";
@@ -22,7 +25,6 @@ import { paths } from "../paths";
 import { feel } from "../platform/feel";
 import { PayHost, usePaying } from "../platform/pay";
 import type { Served } from "../platform/pay.types";
-import { type PickedAddress, typedFrom, useAddress } from "./address-pick";
 import { renewOrders, useOrder } from "./use-order";
 
 /** A pickup is mailed after all, or a box goes out again (App 5.11). A small payment of its own, or none. */
@@ -50,6 +52,7 @@ function Form({
   readonly hasAccount: boolean;
 }) {
   const router = useRouter();
+  const go = useGo();
   const isFree =
     o.choice?.options.includes("ship") === true &&
     (o.choice.kind !== "returned" || o.choice.fault === "carrier");
@@ -60,7 +63,7 @@ function Form({
   const name = o.shipTo?.recipient ?? o.pickup?.name ?? "";
   const address = useAddress({
     saved,
-    typed: o.shipTo?.street ? typedFrom(o.shipTo) : null,
+    typed: o.shipTo?.street ? typedOf(o.shipTo) : null,
     name,
     region: o.shop.region,
   });
@@ -82,7 +85,7 @@ function Form({
         return setWrong(
           "This is not possible any more. Go back to the order to see how it stands. Nothing was charged.",
         );
-      if (error.code === "update_needed") return router.push(paths.update);
+      if (error.code === "update_needed") return go(paths.update);
     }
     feel.no();
     setWrong(wentWrong(error));

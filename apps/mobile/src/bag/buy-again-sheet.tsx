@@ -1,27 +1,19 @@
-import {
-  type Bag,
-  type CoffeePage,
-  getCoffee,
-  listAddresses,
-  lookAtBag,
-  type ShelfBag,
-} from "@eightblocks/contracts";
+import { type Bag, type CoffeePage, getCoffee, listAddresses, type ShelfBag } from "@eightblocks/contracts";
 import * as w from "@eightblocks/words";
-import { keepPreviousData, useQuery } from "@tanstack/react-query";
 import { useLocalSearchParams, useRouter } from "expo-router";
-import { type ReactNode, useState } from "react";
-import { View } from "react-native";
-import { ask } from "../api/ask";
+import { useState } from "react";
 import { useAsk } from "../api/query";
 import { Box } from "../kit/box";
 import { Button } from "../kit/button";
 import { BagPicture } from "../kit/coffee";
+import { useGoInstead } from "../kit/go";
 import { Loaded, Waiting } from "../kit/loaded";
 import { Choices, Stepper } from "../kit/pick";
 import { Row, Rows, Sums } from "../kit/rows";
 import { say } from "../kit/say";
 import { Sheet } from "../kit/sheet";
 import { T } from "../kit/text";
+import { Unfold } from "../kit/unfold";
 import { fieldOf } from "../look/colors";
 import { useHere, useMe } from "../me/visitor";
 import { paths } from "../paths";
@@ -29,8 +21,8 @@ import { feel } from "../platform/feel";
 import { useWallet } from "../platform/pay";
 import { finishedBag } from "../shelf/finished-kept";
 import { useShelf } from "../shelf/use-shelf";
-import { bagsIn, changeBag, EMPTY, MOST_OF_ONE, useBag, withLine, withShop } from "./bag";
-import { asked } from "./checked";
+import { bagsIn, changeBag, MOST_OF_ONE, useBag, withLine, withShop } from "./bag";
+import { useOneCoffee } from "./checked";
 import { asWish, type Picked, picked } from "./pick";
 
 type Last = NonNullable<ShelfBag["last"]>;
@@ -83,7 +75,7 @@ function Again({ coffee: c, last }: { readonly coffee: CoffeePage; readonly last
     },
     last?.grind,
   );
-  const sums = useSums(c, pick, get);
+  const sums = useOneCoffee(asWish(pick), c.shop.id, get);
   const { today } = c.market;
   const toggle = (what: "size" | "grind" | "get") => () => setOpen(open === what ? null : what);
   if (c.problem) return <NotNow coffee={c} last={last} />;
@@ -188,33 +180,6 @@ function Which({
   );
 }
 
-/** One line, and its choice below it. A sheet of an iPhone lets no menu lie above it. */
-function Unfold({
-  title,
-  end,
-  isOpen,
-  onPress,
-  children,
-}: {
-  readonly title: string;
-  readonly end: string;
-  readonly isOpen: boolean;
-  /** Without it there is only one way. */
-  readonly onPress: (() => void) | undefined;
-  readonly children: ReactNode;
-}) {
-  return (
-    <View>
-      <Row title={title} end={end} onPress={onPress} />
-      {isOpen ? (
-        <Box px={14} pb={14}>
-          {children}
-        </Box>
-      ) : null}
-    </View>
-  );
-}
-
 type Get = "pickup" | "shipping";
 function HowItComes({
   get,
@@ -274,19 +239,6 @@ function Costs({ bag, quantity }: { readonly bag: Bag; readonly quantity: number
   );
 }
 
-/** What this one line costs, by itself. What else is in the bag is not part of the question. */
-function useSums(c: CoffeePage, pick: Picked, get: Get) {
-  const wish = asWish(pick);
-  const one = wish ? withShop(withLine(EMPTY, wish), { roasteryId: c.shop.id, get, trips: "one" }) : null;
-  return useQuery<Bag, Error>({
-    queryKey: [lookAtBag.id, "again", one],
-    queryFn: () => ask(lookAtBag, { body: asked(one ?? EMPTY, {}) }),
-    enabled: one !== null,
-    placeholderData: keepPreviousData,
-    staleTime: 15_000,
-  });
-}
-
 function Ways({
   coffee: c,
   pick,
@@ -297,6 +249,7 @@ function Ways({
   readonly get: Get;
 }) {
   const router = useRouter();
+  const goInstead = useGoInstead();
   const me = useMe();
   const wallet = useWallet();
   const inBag = bagsIn(useBag());
@@ -314,7 +267,7 @@ function Ways({
     say({ text: "Added to your bag", look: c.look });
   };
   const pay = () => {
-    if (put()) router.replace(paths.payNow);
+    if (put()) goInstead(paths.payNow);
   };
   // One press pays for everything in the bag. With something else in it, nobody would know what they pay for.
   const isKnown =
@@ -340,7 +293,7 @@ const WHY: Readonly<Record<NonNullable<CoffeePage["problem"]>, string>> = {
 };
 /** It cannot be bought today. Its page says when, and what is like it. */
 function NotNow({ coffee: c, last }: { readonly coffee: CoffeePage; readonly last: Last | null }) {
-  const router = useRouter();
+  const goInstead = useGoInstead();
   const pick = picked(c, {});
   return (
     <Sheet title="Buy again">
@@ -348,7 +301,7 @@ function NotNow({ coffee: c, last }: { readonly coffee: CoffeePage; readonly las
       <T k="body" tone="soft">
         {c.problem ? WHY[c.problem] : ""}
       </T>
-      <Button onPress={() => router.replace(paths.coffee(c.shop.slug, c.slug))}>See what is like it</Button>
+      <Button onPress={() => goInstead(paths.coffee(c.shop.slug, c.slug))}>See what is like it</Button>
     </Sheet>
   );
 }

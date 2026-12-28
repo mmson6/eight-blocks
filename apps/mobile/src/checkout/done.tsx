@@ -7,7 +7,7 @@ import {
   listOrders,
 } from "@eightblocks/contracts";
 import * as w from "@eightblocks/words";
-import { useLocalSearchParams, useRouter } from "expo-router";
+import { type Href, useLocalSearchParams, useRouter } from "expo-router";
 import { useEffect } from "react";
 import { View } from "react-native";
 import { renew, useAsk } from "../api/query";
@@ -15,7 +15,7 @@ import { changeBag, EMPTY } from "../bag/bag";
 import { Box } from "../kit/box";
 import { Button } from "../kit/button";
 import { BagPicture } from "../kit/coffee";
-import { useGo } from "../kit/go";
+import { useGo, useGoInstead } from "../kit/go";
 import { Icon } from "../kit/icon";
 import { TroubleCard, troubleOf } from "../kit/loaded";
 import { Page } from "../kit/page";
@@ -25,23 +25,26 @@ import { fieldOf } from "../look/colors";
 import { useLook } from "../look/look";
 import { byOs } from "../look/os";
 import { paths } from "../paths";
+import { Started } from "../regular/started";
 import { Turning } from "./paying-now";
 import { checkout } from "./state";
 
 /** After "Pay" (App 4.21, 4.22, 4.29): the days that matter now, or that we are still looking. */
 export function DoneScreen() {
-  const { checkout: id } = useLocalSearchParams<{ checkout: string }>();
+  const { checkout: id, from } = useLocalSearchParams<{ checkout: string; from?: string }>();
   const page = useAsk(getCheckout, { params: { id } }, { fresh: 0, every: 2 });
   const c = page.data;
   const isPaid = c?.status === "paid";
+  // One coffee by itself, for every two weeks or for a friend, was never in the bag.
+  const wasBag = isPaid && !c.regular && !c.gift;
   useEffect(() => {
     if (!isPaid) return;
-    changeBag(() => EMPTY);
+    if (wasBag) changeBag(() => EMPTY);
     checkout.reset();
     void renew(home, listOrders);
-  }, [isPaid]);
+  }, [isPaid, wasBag]);
 
-  if (isPaid) return <Paid checkout={c} />;
+  if (isPaid) return c.regular ? <Started checkout={c} regular={c.regular} /> : <Paid checkout={c} />;
   // Without a signal we ask again. Everything else is a real answer.
   const isGone = page.error instanceof ApiError && page.error.code === "not_found";
   if (isGone && !c)
@@ -50,7 +53,7 @@ export function DoneScreen() {
         <TroubleCard trouble={troubleOf(page.error)} again={() => void page.refetch()} />
       </Page>
     );
-  if (c && (c.status !== "open" || !c.paying)) return <NotPaid />;
+  if (c && (c.status !== "open" || !c.paying)) return <NotPaid from={from} />;
   return <StillLooking onLook={() => void page.refetch()} busy={page.isFetching} />;
 }
 
@@ -60,11 +63,9 @@ function Paid({ checkout: c }: { readonly checkout: Checkout }) {
   const orders = [...c.orders].sort((a, b) => ((a.roastOn ?? "0") < (b.roastOn ?? "0") ? -1 : 1));
   const title = c.gift?.waits
     ? `We wrote to ${w.firstName(c.gift.to)}.`
-    : c.regular
-      ? `It comes ${w.everyWeeks(c.regular.everyWeeks)}.`
-      : orders.some((o) => o.roastOn)
-        ? "You are in the next roast."
-        : "It is waiting for you.";
+    : orders.some((o) => o.roastOn)
+      ? "You are in the next roast."
+      : "It is waiting for you.";
   const leave = () => router.dismissTo(paths.today);
   return (
     <Page
@@ -214,8 +215,28 @@ function StillLooking({ onLook, busy }: { readonly onLook: () => void; readonly 
   );
 }
 
-function NotPaid() {
+function NotPaid({ from }: { readonly from: string | undefined }) {
   const router = useRouter();
+  const goInstead = useGoInstead();
+  if (from)
+    return (
+      <Page
+        leave="none"
+        title="The payment did not go through"
+        footer={
+          <>
+            <Button onPress={() => goInstead(from as Href)}>Try again</Button>
+            <Button kind="plain" onPress={() => router.dismissTo(paths.today)}>
+              Not now
+            </Button>
+          </>
+        }
+      >
+        <T k="body" tone="soft">
+          You have not been charged.
+        </T>
+      </Page>
+    );
   return (
     <Page
       leave="none"

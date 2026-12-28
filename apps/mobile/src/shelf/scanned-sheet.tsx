@@ -1,9 +1,9 @@
-import { useRouter } from "expo-router";
 import { useState } from "react";
 import { Box } from "../kit/box";
 import { Button } from "../kit/button";
 import { BagPicture } from "../kit/coffee";
 import { Wrong } from "../kit/field";
+import { useGoInstead } from "../kit/go";
 import { Sheet } from "../kit/sheet";
 import { T } from "../kit/text";
 import { fieldOf } from "../look/colors";
@@ -16,14 +16,14 @@ const PLAIN = { color: "straw", bag: null } as const;
 
 /** "Is this it?" (App 6.7) */
 export function ScannedSheet() {
-  const router = useRouter();
+  const goInstead = useGoInstead();
   const [draft, setDraft] = useState(() => draftNow() ?? EMPTY_DRAFT);
   const { busy, wrong, put } = usePutOnShelf();
   const look = draft.look ?? PLAIN;
   const other = () => {
     // The date and the weight stand on the bag, whatever it is.
     keepDraft({ ...draft, coffeeId: null, look: null, name: "", roaster: "" });
-    router.replace(paths.addBag);
+    goInstead(paths.addBag);
   };
   return (
     <Sheet

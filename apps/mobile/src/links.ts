@@ -39,7 +39,7 @@ export function inTheApp(address: string): Href | null {
     case "orders":
       if (!second) return paths.orders;
       if (second === "find") return paths.findOrder;
-      if (second === "regular") return third ? paths.regular(third) : paths.orders;
+      if (second === "regular") return third ? paths.regular(third) : paths.regulars;
       return ofOrder(second, words.slice(2), asked);
     case "account":
       return second === "notes" ? paths.tried : null;

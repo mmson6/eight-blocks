@@ -107,6 +107,27 @@ export function CoffeeFacts({ coffee: c }: { readonly coffee: CoffeePage }) {
           </Box>
         </Press>
       ) : null}
+      {c.regularly && !c.problem ? (
+        <Press
+          feel="card"
+          to={paths.startRegular(c.shop.slug, c.slug)}
+          style={{ flexDirection: "row", alignItems: "center", gap: 14, minHeight: 60 }}
+          testID="regularly"
+        >
+          <Box w={60} h={60} round={16} at="center" spread="center" bg={`${field?.ink ?? "#000000"}1F`}>
+            <Icon name="repeat" size={26} />
+          </Box>
+          <Box flex>
+            <T k="row" w={600}>
+              Send it regularly
+            </T>
+            <T k="small" tone="soft">
+              Every week, or every two or four. Skip or stop with one tap.
+            </T>
+          </Box>
+          <Icon name="next" size={20} stroke={2.2} />
+        </Press>
+      ) : null}
       <Press
         feel="card"
         to={paths.roaster(c.shop.slug)}

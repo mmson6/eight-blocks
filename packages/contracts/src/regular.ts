@@ -1,7 +1,7 @@
 import { z } from "zod";
 import { SavedAddress } from "./account";
 import { DeclineReason } from "./buying";
-import { Cents, CoffeeLook, Day, Done, EveryWeeks, Moment, Photo } from "./common";
+import { Cents, CoffeeLook, Day, Done, EveryWeeks, Moment, Photo, Taste } from "./common";
 import { endpoint } from "./endpoint";
 import { ShopName } from "./shop";
 
@@ -162,7 +162,7 @@ export const getRegularChoices = endpoint({
   method: "GET",
   path: "/v1/shop/me/regular/:id/choices",
   door: "signed_in",
-  what: "What a regular order can be changed to: the coffees of the same roaster, their sizes, grinds and rhythms.",
+  what: "What a regular order can be changed to: the coffees of the same roaster, their sizes, grinds and rhythms. The closest in taste come first.",
   params: mine,
   answer: z.object({
     ways: z.array(Get),
@@ -170,6 +170,10 @@ export const getRegularChoices = endpoint({
       z.object({
         id: z.string(),
         name: z.string(),
+        look: CoffeeLook,
+        taste: Taste.nullable(),
+        /** Close in taste to the one that it is now. */
+        isClose: z.boolean(),
         rhythms: z.array(EveryWeeks),
         sizes: z.array(
           z.object({
