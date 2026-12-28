@@ -1,5 +1,5 @@
 import { z } from "zod";
-import { Cents, Day, Done, Grind, Moment, Photo, Taste } from "./common";
+import { Cents, CoffeeColor, Day, Done, Grind, Moment, Photo, Taste } from "./common";
 import { endpoint } from "./endpoint";
 
 // The coffees of a shop (Web 8.1 to 8.5, 8.11 to 8.17, 8.20 to 8.24). What a bag leaves is for whoever may see the
@@ -152,6 +152,9 @@ export const CoffeeSheet = z.object({
   maxBags: z.number().nullable(),
   onSaleFrom: Day.nullable(),
   onSaleUntil: Day.nullable(),
+  /** The field it stands on in the app, and what follows from its taste when the shop has not chosen. */
+  color: CoffeeColor.nullable(),
+  colorByTaste: CoffeeColor,
   /** Ids of roast days. */
   days: z.array(z.string()),
   sizes: z.array(SizeOfCoffee),
@@ -225,6 +228,8 @@ const CoffeeFields = z.object({
   maxBags: z.number().int().min(1).max(5000).nullable(),
   onSaleFrom: Day.nullable(),
   onSaleUntil: Day.nullable(),
+  /** The field it stands on in the app. null: what follows from its taste. */
+  color: CoffeeColor.nullable(),
   days: z.array(z.uuid()).max(14),
 });
 

@@ -409,6 +409,7 @@ export class World {
           variety: c.variety ?? null,
           grown_at: c.grownAt ?? null,
           is_decaf: c.decaf ?? false,
+          color: c.color ?? null,
           best_from_day: c.best?.[0] ?? null,
           best_until_day: c.best?.[1] ?? null,
           sort_order: i,
@@ -445,7 +446,13 @@ export class World {
       }
       await this.db
         .insertInto("product_photo")
-        .values({ product_id: product.id, file_key: `demo/${c.key}.jpg`, alt: `Bag of ${c.name}` })
+        .values({
+          product_id: product.id,
+          file_key: `demo/${c.key}.jpg`,
+          alt: `Bag of ${c.name}`,
+          cut_key: `demo/cut/${c.key}.webp`,
+          cut_tried: true,
+        })
         .execute();
       if (c.brew) {
         await this.db

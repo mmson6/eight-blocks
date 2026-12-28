@@ -36,7 +36,7 @@ import { cents, giftOpenUntil, type MenuShop, promisesOf, Refused } from "@eight
 import * as w from "@eightblocks/words";
 import type { z } from "zod";
 import type { Open } from "../open";
-import { iso, isoOrNull, photoOf, shopBrief } from "../views";
+import { iso, isoOrNull, lookOf, photoOf, shopBrief } from "../views";
 
 type Step = z.infer<typeof CustomerStep>;
 const STEPS: readonly string[] = [
@@ -122,6 +122,7 @@ export function orderView(app: App, page: OrderOnPage): Order {
         quantity: i.quantity,
         cents: i.price * i.quantity,
         photo: photoOf(app, more?.coffee ?? null),
+        look: lookOf(app, more?.coffee ?? null),
         roastedOn: i.roastedOn,
         best: more?.best ?? null,
         stopped: more?.stopped ?? false,
@@ -203,6 +204,7 @@ const briefView = (app: App, { order, today, coffee, asks, again }: Listed): Ord
   arrives: order.arrives,
   coffees: order.items.map((i) => ({ name: i.name, quantity: i.quantity })),
   photo: photoOf(app, coffee),
+  look: lookOf(app, coffee),
   totalCents: order.total,
   asks,
   again: againView(again),
@@ -219,6 +221,7 @@ const stopView = (app: App, s: StopOnPage) => ({
   shop: { ...shopBrief(s.shop), phone: s.shop.phone },
   coffee: s.coffee.name,
   photo: photoOf(app, s.coffee),
+  look: lookOf(app, s.coffee),
   sizes: s.coffee.sizes.map((x) => x.label),
   roastedOn: s.roastedOn,
   message: s.message,

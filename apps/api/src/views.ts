@@ -1,5 +1,5 @@
 import type { App } from "@eightblocks/backend";
-import type { Bag, Photo, ShopBrief } from "@eightblocks/contracts";
+import type { Bag, CoffeeLook, Photo, ShopBrief } from "@eightblocks/contracts";
 import { localTime, type MenuCoffee, type MenuShop, type PricedBag } from "@eightblocks/core";
 
 // From what the code knows to what a page may see. Fees, room in a roast and card fingerprints stop here.
@@ -10,6 +10,12 @@ export const isoOrNull = (at: Date | null): string | null => at?.toISOString() ?
 export const photoOf = (app: App, coffee: Pick<MenuCoffee, "photos"> | null): Photo | null => {
   const first = coffee?.photos[0];
   return first ? { url: `${app.config.filesUrl}/${first.key}`, alt: first.alt } : null;
+};
+
+/** A coffee that is not sold any more has no menu. It stands on a plain field then, with a drawn bag. */
+export const lookOf = (app: App, coffee: Pick<MenuCoffee, "photos" | "color"> | null): CoffeeLook => {
+  const cut = coffee?.photos[0]?.cut;
+  return { color: coffee?.color ?? "straw", bag: cut ? `${app.config.filesUrl}/${cut}` : null };
 };
 
 export const shopBrief = (shop: MenuShop): ShopBrief => ({
@@ -57,6 +63,7 @@ export function bagView(app: App, bag: PricedBag): Bag {
       from: l.wish.from,
       priceCents: l.price,
       photo: photoOf(app, l.coffee),
+      look: lookOf(app, l.coffee),
       day: l.take === null ? null : l.take.from === "shelf" ? l.take.roastedOn : l.take.roast.roastOn,
       problem: l.problem,
       instead: l.instead?.roastOn ?? null,

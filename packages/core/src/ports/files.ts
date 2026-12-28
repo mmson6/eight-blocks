@@ -19,6 +19,8 @@ export interface Picture {
 export interface Pictures {
   /** null: it is not a picture that we can open. */
   clean(bytes: Uint8Array): Promise<Picture | null>;
+  /** The bag alone, on nothing, as WebP. null: it does not stand before a plain background. */
+  cutOut(bytes: Uint8Array): Promise<Uint8Array | null>;
 }
 
 export const PRIVATE = "private/";

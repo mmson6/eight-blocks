@@ -1,7 +1,7 @@
 import { z } from "zod";
 import { SavedAddress } from "./account";
 import { DeclineReason } from "./buying";
-import { Cents, Day, Done, EveryWeeks, Moment, Photo } from "./common";
+import { Cents, CoffeeLook, Day, Done, EveryWeeks, Moment, Photo } from "./common";
 import { endpoint } from "./endpoint";
 import { ShopName } from "./shop";
 
@@ -19,6 +19,7 @@ const CoffeeInIt = z.object({
   market: z.string(),
   shop: ShopName,
   photo: Photo.nullable(),
+  look: CoffeeLook,
 });
 
 export const lookAtRegular = endpoint({
@@ -202,6 +203,7 @@ export const changeRegular = endpoint({
   method: "PUT",
   path: "/v1/shop/me/regular/:id",
   door: "signed_in",
+  orders: true,
   what: "Another coffee, grind, quantity, rhythm or way. The amount on the button has to be the right one.",
   params: mine,
   body: RegularWish.extend({ eachCents: Cents }),
@@ -212,6 +214,7 @@ export const payRegularWith = endpoint({
   method: "PUT",
   path: "/v1/shop/me/regular/:id/card",
   door: "signed_in",
+  orders: true,
   what: "Another card that they keep. If its time has come, the bank is asked at once.",
   params: mine,
   body: z.object({ cardId: z.string().min(1).max(100) }),
@@ -232,6 +235,7 @@ export const resumeRegular = endpoint({
   method: "DELETE",
   path: "/v1/shop/me/regular/:id/pause",
   door: "signed_in",
+  orders: true,
   what: "It goes on with the next roast that fits.",
   params: mine,
   answer: Done,

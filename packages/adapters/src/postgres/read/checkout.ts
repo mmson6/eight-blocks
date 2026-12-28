@@ -1,6 +1,7 @@
 import { localTime, type MenuShop, NotFound, type PlainDate, type Who } from "@eightblocks/core";
 import { type Scoped, withLook } from "../actor";
 import type { Database } from "../database";
+import { type Look, looksOf, PLAIN } from "../looks";
 import { loadShops } from "../menu";
 import { asSystem } from "../roles";
 import { type RegularBehind, regularBehind } from "./regular";
@@ -30,6 +31,7 @@ export interface CheckoutForPage {
     readonly pickupFrom: Date | null;
     readonly arrives: { readonly from: PlainDate; readonly until: PlainDate } | null;
     readonly photo: { readonly key: string; readonly alt: string } | null;
+    readonly look: Look;
     readonly coffees: readonly {
       readonly name: string;
       readonly size: string;
@@ -91,7 +93,7 @@ async function load(trx: Scoped, id: string, now: Date): Promise<CheckoutForPage
           )
           .distinctOn("i.id")
           .selectAll("i")
-          .select(["p.file_key", "p.alt"])
+          .select(["p.file_key", "p.alt", "v.product_id"])
           .where(
             "i.order_id",
             "in",
@@ -114,6 +116,10 @@ async function load(trx: Scoped, id: string, now: Date): Promise<CheckoutForPage
     .where("o.checkout_id", "=", id)
     .executeTakeFirst();
   const shops = await loadShops(trx, now, [...new Set(orders.map((o) => o.roastery_id))]);
+  const looks = await looksOf(
+    trx,
+    items.map((i) => i.product_id),
+  );
   const first = orders[0] ? shops.get(orders[0].roastery_id) : undefined;
   return {
     id: c.id,
@@ -146,6 +152,7 @@ async function load(trx: Scoped, id: string, now: Date): Promise<CheckoutForPage
             arrives:
               o.arrives_from && o.arrives_until ? { from: o.arrives_from, until: o.arrives_until } : null,
             photo: pictured?.file_key ? { key: pictured.file_key, alt: pictured.alt ?? "" } : null,
+            look: looks.get((pictured ?? mine[0])?.product_id ?? "") ?? PLAIN,
             coffees: mine.map((i) => ({
               name: i.name_snapshot,
               size: i.size_snapshot,

@@ -7,12 +7,12 @@ import { iso, isoOrNull } from "../views";
 /** What our own programs could not do: told by the website and by browsers, read by us (Web 10.30). */
 export function mistakeRoutes(open: Open, app: App) {
   open(tellMistake, async ({ body, request }) => {
-    const isBrowser = body.side === "browser";
+    const isOurs = body.side === "website";
     await app.ourMistakes.heard({
       ...body,
-      // The website sends along the word of the page that broke. A browser has none: this call is only the message about it.
-      trace: isBrowser ? null : request.id,
-      device: isBrowser ? deviceName(request.headers["user-agent"] ?? "") : null,
+      // The website sends along the word of the page that broke. A browser and an app have none: this call is only the message about it.
+      trace: isOurs ? request.id : null,
+      device: isOurs ? null : deviceName(request.headers["user-agent"] ?? ""),
     });
     return done;
   });

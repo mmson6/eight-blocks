@@ -7,6 +7,8 @@ export type RefusedCode =
   /** One of us has to show a passkey first. */
   | "passkey_needed"
   | "not_found"
+  /** The app is older than the one that may order. */
+  | "update_needed"
   | "too_late"
   | "changed_meanwhile"
   | "roast_closed"

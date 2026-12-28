@@ -13,6 +13,7 @@ const WHERE: Readonly<Record<OurMistake["side"], string>> = {
   worker: "The worker",
   website: "The website, while it made the page",
   browser: "In the visitor’s browser",
+  app: "In our app",
 };
 
 /** Where and what, how often, and the word that finds the rest in the log. */

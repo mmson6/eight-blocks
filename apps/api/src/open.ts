@@ -7,6 +7,7 @@ import type { FastifyInstance, FastifyReply, FastifyRequest } from "fastify";
 import type { z } from "zod";
 import { watchTheLimits } from "./address";
 import { type Entered, enter } from "./door";
+import { oldAppsUpdateFirst } from "./phone";
 
 type Parsed<E, K extends string> = E extends { readonly [P in K]: infer S extends z.ZodType }
   ? z.output<S>
@@ -54,6 +55,7 @@ export function opener(server: FastifyInstance, app: App, opened: Opened) {
       },
       handler: async (request, reply) => {
         await watchTheLimits(app, spec, request);
+        await oldAppsUpdateFirst(app, spec, request);
         const entered = await enter(app, spec, request);
         const call = {
           ...entered,

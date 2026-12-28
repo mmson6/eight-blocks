@@ -3,6 +3,7 @@ import { AddressInput, BagWish, DeclineReason } from "./buying";
 import {
   Cents,
   CityPromises,
+  CoffeeLook,
   Day,
   DayRange,
   Done,
@@ -106,6 +107,7 @@ export const OrderItem = z.object({
   quantity: z.number(),
   cents: Cents,
   photo: Photo.nullable(),
+  look: CoffeeLook,
   roastedOn: Day.nullable(),
   /** When it tastes best, counted from its roast. */
   best: DayRange.nullable(),
@@ -312,6 +314,7 @@ export const OrderBrief = z.object({
   /** "Colombia Pink Bourbon, 2 bags" */
   coffees: z.array(z.object({ name: z.string(), quantity: z.number() })),
   photo: Photo.nullable(),
+  look: CoffeeLook,
   totalCents: Cents,
   /** A question waits for an answer. */
   asks: z.boolean(),
@@ -341,6 +344,7 @@ export const changeOrder = endpoint({
   method: "PATCH",
   path: "/v1/shop/orders/:number",
   door: "customer",
+  orders: true,
   what: "Grind, name, address, or pickup instead of a box. Until the order-by time.",
   params: byNumber,
   body: z.object({
@@ -393,6 +397,7 @@ export const payPostage = endpoint({
   method: "POST",
   path: "/v1/shop/orders/:number/ship",
   door: "customer",
+  orders: true,
   what: "A pickup is mailed after all, or a box goes out again. A small payment of its own.",
   once: true,
   params: byNumber,
@@ -620,6 +625,7 @@ export const Stop = z.object({
   shop: ShopBrief.extend({ phone: z.string().nullable() }),
   coffee: z.string(),
   photo: Photo.nullable(),
+  look: CoffeeLook,
   sizes: z.array(z.string()),
   roastedOn: Day,
   message: z.string(),

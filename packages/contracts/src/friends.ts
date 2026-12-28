@@ -1,6 +1,6 @@
 import { z } from "zod";
 import { AddressInput } from "./buying";
-import { Cents, Day, DayRange, Done, Grind, Moment, Photo } from "./common";
+import { Cents, CoffeeLook, Day, DayRange, Done, Grind, Moment, Photo } from "./common";
 import { endpoint } from "./endpoint";
 import { Address } from "./orders";
 
@@ -16,6 +16,7 @@ export const Note = z.object({
   name: z.string(),
   shop: z.string(),
   photo: Photo.nullable(),
+  look: CoffeeLook,
   /** Its page, as long as there is one. */
   page: z.object({ market: z.string(), shop: z.string(), coffee: z.string() }).nullable(),
   /** Null: we do not know yet. `came_back`: they bought it more than once. `taste_refund`: their money went back for the taste. */
@@ -146,6 +147,7 @@ export const lookAtGift = endpoint({
       size: z.string(),
       quantity: z.number(),
       photo: Photo.nullable(),
+      look: CoffeeLook,
       grinds: z.array(z.string()),
       best: DayRange.nullable(),
     }),

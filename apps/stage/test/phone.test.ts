@@ -1,0 +1,65 @@
+import {
+  getCoffee,
+  listMistakes,
+  lookAtBag,
+  setOldestApp,
+  startCheckout,
+  tellMistake,
+} from "@eightblocks/contracts";
+import { afterEach, beforeEach, describe, expect, it } from "vitest";
+import { adminUrl, type StageForTest, startStage } from "./harness";
+
+// What is different when the caller is our app on a phone.
+
+describe.skipIf(!adminUrl)("our app", () => {
+  let stage: StageForTest;
+  beforeEach(async () => {
+    stage = await startStage();
+  });
+  afterEach(() => stage.close());
+
+  const phone = (version: string) =>
+    stage
+      .browser()
+      .with({ "x-app": `iphone ${version}`, "user-agent": `EightBlocks/${version} (iPhone; iOS 19.2)` });
+
+  it("still looks around when it is too old, and is asked to update before it orders", async () => {
+    const mike = await stage.us();
+    await mike.call(setOldestApp, { body: { version: "1.4" } });
+    const old = phone("1.3.9");
+    const params = { shop: "blue-door", coffee: "ethiopia-guji-hambela" };
+    const coffee = await old.call(getCoffee, { params, query: {} });
+    const variantId = coffee.sizes[0]?.variantId ?? "";
+    const line = { variantId, grind: "whole_bean" as const, quantity: 1, from: "roast" as const, saw: null };
+    const shops = [{ roasteryId: coffee.shop.id, get: "pickup" as const }];
+    const bag = await old.call(lookAtBag, { body: { lines: [line], shops, usePoints: false } });
+    expect(bag.totalCents).toBeGreaterThan(0);
+    const order = {
+      lines: [line],
+      shops,
+      name: "Dana Kim",
+      email: "dana@example.com",
+      address: null,
+      usePoints: false,
+    };
+    const no = await old.ask(startCheckout, { body: order });
+    expect([no.status, no.code]).toEqual([426, "update_needed"]);
+    expect((await phone("1.4").ask(startCheckout, { body: order })).status).toBe(200);
+    // The website has no version, and what nobody can read is no version.
+    expect((await stage.browser().ask(startCheckout, { body: order })).status).toBe(200);
+  });
+
+  it("tells us what stopped in it, and we hear of it when it happens on three phones", async () => {
+    const broken = { side: "app" as const, place: "/shop/[shop]/[coffee]", said: "TypeError: x is null" };
+    const titles = async () => (await stage.given.alarms()).map((a) => a.title);
+    for (const times of [1, 2, 3]) {
+      await phone("1.0.0").call(tellMistake, { body: broken });
+      await stage.given.clock({ minutes: 6 });
+      expect((await titles()).includes("Something of ours broke")).toBe(times === 3);
+    }
+    const { mistakes } = await (await stage.us()).call(listMistakes, {});
+    expect(mistakes).toEqual([
+      expect.objectContaining({ ...broken, times: 3, device: "Our app 1.0 on iPhone", trace: null }),
+    ]);
+  });
+});

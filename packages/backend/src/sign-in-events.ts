@@ -12,17 +12,20 @@ import { newEmailCode, render, signInCode } from "@eightblocks/emails";
 import type { Config } from "./config";
 import { type Limits, SIGN_IN_CODES } from "./limits";
 
-/** "Chrome on a Mac" out of what a browser says about itself. Enough for a person to know their own device. */
+/** "Chrome on a Mac" out of what a browser says about itself. Enough for a person to know their own device. Our app says `EightBlocks/1.4.2`. */
 export function deviceName(userAgent: string): string {
-  const browser = /Edg\//.test(userAgent)
-    ? "Edge"
-    : /Firefox\//.test(userAgent)
-      ? "Firefox"
-      : /Chrome\//.test(userAgent)
-        ? "Chrome"
-        : /Safari\//.test(userAgent)
-          ? "Safari"
-          : "A browser";
+  const app = /^EightBlocks\/(\d+\.\d+)/.exec(userAgent)?.[1];
+  const browser = app
+    ? `Our app ${app}`
+    : /Edg\//.test(userAgent)
+      ? "Edge"
+      : /Firefox\//.test(userAgent)
+        ? "Firefox"
+        : /Chrome\//.test(userAgent)
+          ? "Chrome"
+          : /Safari\//.test(userAgent)
+            ? "Safari"
+            : "A browser";
   const on = /iPhone/.test(userAgent)
     ? "iPhone"
     : /iPad/.test(userAgent)

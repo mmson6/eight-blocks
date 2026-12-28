@@ -5,6 +5,7 @@ export * from "./books/entries";
 export * from "./books/movement";
 export * from "./books/payout-day";
 export * from "./business";
+export { type CoffeeColor, colorOf } from "./catalog/color";
 export * from "./catalog/import";
 export * from "./catalog/in-order";
 export * from "./catalog/publish";
@@ -155,6 +156,7 @@ export {
 export { ChangedMeanwhile, NotFound, Refused, type RefusedCode } from "./shared/refused";
 export { amountOf, type Sheet, whenOf } from "./shared/sheet";
 export { OUR_TIME_ZONE } from "./shared/us";
+export { isOlder } from "./shared/version";
 export { SYSTEM, VISITOR, type Who } from "./shared/who";
 export * from "./shelf/at-home";
 export * from "./shelf/notes";
@@ -281,6 +283,7 @@ export { makeRegularTurns, type RegularTurns, type Told } from "./use-cases/regu
 export * from "./use-cases/running-out";
 export * from "./use-cases/send-picture";
 export * from "./use-cases/shop/coffees";
+export { makeCutOutBags } from "./use-cases/shop/cut-outs";
 export * from "./use-cases/shop/days";
 export * from "./use-cases/shop/goods";
 export * from "./use-cases/shop/imports";

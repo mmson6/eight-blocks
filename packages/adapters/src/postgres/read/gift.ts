@@ -69,6 +69,7 @@ export const readGift = (
           size: item?.size ?? "",
           quantity: item?.quantity ?? 1,
           photo: photo ? { url: fileUrl(photo.key), alt: photo.alt } : null,
+          look: { color: coffee?.color ?? ("straw" as const), bag: photo?.cut ? fileUrl(photo.cut) : null },
           grinds: [...(coffee?.sizes.find((s) => s.variantId === item?.variantId)?.grinds ?? [])],
           best: coffee && roastedOn ? bestDays(coffee, roastedOn) : null,
         },

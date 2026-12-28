@@ -1,5 +1,6 @@
 import {
   type Catalog,
+  type CoffeeColor,
   type CoffeeFields,
   type CoffeeRecord,
   cents,
@@ -53,6 +54,7 @@ function columnsOf(f: Partial<CoffeeFields>): Columns {
   if (f.maxBags !== undefined) set.max_bags_per_roast = f.maxBags;
   if (f.onSaleFrom !== undefined) set.on_sale_from = f.onSaleFrom;
   if (f.onSaleUntil !== undefined) set.on_sale_until = f.onSaleUntil;
+  if (f.color !== undefined) set.color = f.color;
   return set;
 }
 
@@ -155,6 +157,7 @@ const fieldsOf = (r: Selectable<DB["product"]>): CoffeeFields => ({
   maxBags: r.max_bags_per_roast,
   onSaleFrom: r.on_sale_from,
   onSaleUntil: r.on_sale_until,
+  color: r.color as CoffeeColor | null,
 });
 
 const sizeOf = (s: Selectable<DB["product_variant"]>): SizeRecord => ({
@@ -379,7 +382,7 @@ export function catalogStore(trx: Scoped): Catalog {
     async setPhotos(id, photos, alt) {
       const before = await trx
         .selectFrom("product_photo")
-        .select(["id", "file_key"])
+        .select(["id", "file_key", "cut_key"])
         .where("product_id", "=", id)
         .execute();
       const kept = new Set(photos.flatMap((p) => ("id" in p ? [p.id] : [])));
@@ -405,7 +408,25 @@ export function catalogStore(trx: Scoped): Catalog {
             .execute();
         }
       }
-      return gone.map((g) => g.file_key);
+      return gone.flatMap((g) => (g.cut_key ? [g.file_key, g.cut_key] : [g.file_key]));
+    },
+
+    picturesToCut: (most) =>
+      trx
+        .selectFrom("product_photo")
+        .select(["id", "file_key as key"])
+        .where("cut_tried", "=", false)
+        .where("status", "=", "ready")
+        .orderBy("id")
+        .limit(most)
+        .execute(),
+
+    async triedToCut(id, key) {
+      await trx
+        .updateTable("product_photo")
+        .set({ cut_tried: true, cut_key: key })
+        .where("id", "=", id)
+        .execute();
     },
 
     async addTheirPhoto(id, key) {

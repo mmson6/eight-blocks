@@ -1,3 +1,4 @@
+import type { CoffeeColor } from "../catalog/color";
 import type { InAList } from "../catalog/in-order";
 import type { FlavorFamily } from "../catalog/publish";
 import type { Findable } from "../catalog/search";
@@ -161,7 +162,10 @@ export interface MenuCoffee {
   /** Best from this many days after the roast, until this many. */
   readonly best: { readonly from: number; readonly until: number } | null;
   readonly place: number;
-  readonly photos: readonly { readonly key: string; readonly alt: string }[];
+  /** `cut`: the bag alone, on nothing, for the app. Null: it could not be cut out. */
+  readonly photos: readonly { readonly key: string; readonly alt: string; readonly cut: string | null }[];
+  /** The field it stands on in the app. */
+  readonly color: CoffeeColor;
   readonly sizes: readonly MenuSize[];
   /** Roasts with this coffee that still take orders, the next one first. */
   readonly roasts: readonly OpenRoast[];

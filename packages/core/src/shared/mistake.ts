@@ -1,8 +1,8 @@
 // A mistake of ours: a program stopped where it should not. We keep where that was and what the program said, and nothing about whom
 // it hit (docs/JOBS_AND_MESSAGES.md, parts 4 and 5).
 
-/** `browser`: a script on the visitor's own device. `website`: the server that makes the pages. */
-export type MistakeSide = "api" | "worker" | "website" | "browser";
+/** `browser`: a script on the visitor's own device. `website`: the server that makes the pages. `app`: our app on a phone. */
+export type MistakeSide = "api" | "worker" | "website" | "browser" | "app";
 
 const LONGEST_SAID = 240;
 const LONGEST_WORD = 40;

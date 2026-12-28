@@ -90,7 +90,11 @@ export function closingStore(trx: Scoped): Closing {
 
 export function switchStore(trx: Scoped): Switches {
   const row = (key: string) =>
-    trx.selectFrom("switch").select(["enabled", "changed_by"]).where("key", "=", key).executeTakeFirst();
+    trx
+      .selectFrom("switch")
+      .select(["enabled", "changed_by", "value"])
+      .where("key", "=", key)
+      .executeTakeFirst();
   return {
     isOn: (key) => asSystem(trx, async () => (await row(key))?.enabled !== false),
     stoppedBy: (key) =>
@@ -98,6 +102,7 @@ export function switchStore(trx: Scoped): Switches {
         const found = await row(key);
         return found?.enabled === false ? found.changed_by : null;
       }),
+    value: (key) => asSystem(trx, async () => (await row(key))?.value ?? null),
     set: (key, { on, by, at, value }) =>
       asSystem(trx, async () => {
         const set = {

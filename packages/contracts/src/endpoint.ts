@@ -23,6 +23,11 @@ export interface EndpointSpec {
    * Never what is an owner's own: the signature, the bank, the numbers, their customers, and what their own store sells.
    */
   readonly weType?: true;
+  /**
+   * It orders or pays for something. An app that is older than the one we allow gets `update_needed` here (App 10.5): it may not know our
+   * prices and terms as they are now. It can still open orders and show a code.
+   */
+  readonly orders?: true;
   /** It creates something that must exist once: an order, a payment, a refund, a label. Needs an `Idempotency-Key`. */
   readonly once?: true;
   /**
@@ -56,6 +61,10 @@ export type Door =
   | "us"
   | "us_everything"
   | "machine";
+
+/** Our apps say who they are with every call: `x-app: iphone 1.4.2`. The website says nothing. */
+export const APP_HEADER = "x-app";
+export type AppKind = "iphone" | "android";
 
 export const endpoint = <const E extends EndpointSpec>(spec: E): E => spec;
 

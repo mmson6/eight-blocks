@@ -117,7 +117,7 @@ Made by `pnpm openapi` from `packages/contracts`. Do not edit it by hand. What g
 | `GET /v1/shop/claims/search` | `findRoastery` | Everybody | Find my roastery, also one that has an owner already. |  |
 | `GET /v1/shop/claims/:listing` | `getClaim` | Everybody | A page that somebody may claim, the ways to prove it, and where their own claim stands. |  |
 | `POST /v1/shop/claims/suggestions` | `suggestRoastery` | Everybody | A roastery that is not in the list. One of us looks within a day. | 10 a day |
-| `POST /v1/shop/mistakes` | `tellMistake` | Everybody | A page of ours stopped where it should not. The website and the browser say where and what the program said, and nothing about whom it hit. | 10 a day |
+| `POST /v1/shop/mistakes` | `tellMistake` | Everybody | A page of ours stopped where it should not. The website, the browser and the app say where and what the program said, and nothing about whom it hit. | 10 a day |
 | `GET /v1/shop/prepared/:link` | `lookAtPrepared` | Everybody | What we typed, for whoever has the button of our email. After the first press it says only whose it is. |  |
 | `POST /v1/shop/prepared/:link/no` | `refusePreparedShop` | Everybody | They do not want it: what we typed is deleted at once. |  |
 

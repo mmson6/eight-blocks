@@ -188,7 +188,9 @@ export function makeWatch({ database, clock, secrets }: WatchDeps & { readonly s
         .selectFrom("mistake")
         .select(["id", "first_at"])
         .where("fixed_at", "is", null)
-        .where((e) => e.or([e("side", "!=", "browser"), e("times", ">=", BROWSERS_BEFORE_WE_HEAR)]))
+        .where((e) =>
+          e.or([e("side", "not in", ["browser", "app"]), e("times", ">=", BROWSERS_BEFORE_WE_HEAR)]),
+        )
         .orderBy("first_at")
         .execute(),
       many: await trx

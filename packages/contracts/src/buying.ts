@@ -1,6 +1,7 @@
 import { z } from "zod";
 import {
   Cents,
+  CoffeeLook,
   Day,
   DayRange,
   Done,
@@ -62,6 +63,7 @@ export const BagLine = z.object({
   from: z.enum(["shelf", "roast"]),
   priceCents: Cents,
   photo: Photo.nullable(),
+  look: CoffeeLook,
   /** The day it was or will be roasted. null: it cannot be bought now. */
   day: Day.nullable(),
   problem: z.enum(["gone", "size_gone", "sold_out", "shop_paused"]).nullable(),
@@ -177,6 +179,7 @@ export const startCheckout = endpoint({
   method: "POST",
   path: "/v1/shop/checkouts",
   door: "everybody",
+  orders: true,
   what: "Makes draft orders with tax, discount and the exact postage. Nothing is charged.",
   once: true,
   body: z.object({
@@ -209,6 +212,7 @@ export const pay = endpoint({
   method: "POST",
   path: "/v1/shop/checkouts/:id/confirm",
   door: "customer",
+  orders: true,
   what: "Checks everything once more and charges the card. If something is different, nothing is charged.",
   once: true,
   params: z.object({ id: z.uuid() }),
@@ -241,6 +245,7 @@ export const CheckoutOrder = z.object({
   pickupFrom: Moment.nullable(),
   arrives: DayRange.nullable(),
   photo: Photo.nullable(),
+  look: CoffeeLook,
   coffees: z.array(
     z.object({ name: z.string(), size: z.string(), grind: z.string(), quantity: z.number(), cents: Cents }),
   ),

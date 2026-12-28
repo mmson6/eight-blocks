@@ -149,3 +149,16 @@ Mark geometry, in a 96-unit box shifted 3 units left: square from (12, 18), 60 b
 ## Process
 
 Human-written `PRODUCT.md` and this file are the source of truth for any AI design or coding tool. Verify UI work with browser screenshots, not by reading the code.
+
+## The color of a coffee (mobile app)
+
+In the app each coffee stands on a field of its color ([0030](decisions/0030-every-coffee-has-a-color.md)). The colors stay the same at night. Words on them are measured: at least 4.5 to 1, also the quiet ones (`apps/mobile/src/look/colors.test.ts`).
+
+| Word | Field | For |
+| --- | --- | --- |
+| raspberry, currant, plum | #B9405C, #8E2A40, #5B3A5E | Red and blue fruit |
+| rust, peach, blossom, mango | #B04A2F, #F2C6AE, #EBCBD3, #F0A85A | Apple and tea, stone fruit, flowers, orange and tropical fruit |
+| honey, straw, lemon, lime | #EDB64B, #E2C272, #EFD36B, #C3CC7A | Honey, vanilla and malt, citrus, green fruit |
+| sage | #A9BDA3 | Every decaf |
+| caramel, hazelnut, cinnamon | #E09A5C, #D9B68E, #9C5834 | Sugar, nuts, spice |
+| cocoa, chocolate, smoke | #54402F, #2A201C, #3A3A3C | Chocolate, dark roasts |

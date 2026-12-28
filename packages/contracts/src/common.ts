@@ -10,6 +10,35 @@ export const Cents = z.number().int();
 export const Photo = z.object({ url: z.string(), alt: z.string() });
 export type Photo = z.infer<typeof Photo>;
 
+export const CoffeeColor = z.enum([
+  "raspberry",
+  "currant",
+  "plum",
+  "rust",
+  "peach",
+  "blossom",
+  "mango",
+  "honey",
+  "straw",
+  "lemon",
+  "lime",
+  "sage",
+  "caramel",
+  "hazelnut",
+  "cinnamon",
+  "cocoa",
+  "chocolate",
+  "smoke",
+]);
+/** How a coffee stands in the app: on a field of its color, with its bag alone on it (docs/decisions/0030). */
+export const CoffeeLook = z.object({
+  /** An app that does not know this color shows a plain field. */
+  color: CoffeeColor,
+  /** The address of the bag, cut out of its picture. null: a drawn bag stands there. */
+  bag: z.string().nullable(),
+});
+export type CoffeeLook = z.infer<typeof CoffeeLook>;
+
 export const Grind = z.enum(["whole_bean", "drip", "espresso", "french_press"]);
 export const HowToGet = z.enum(["pickup", "shipping"]);
 export const Taste = z.enum(["fruity_bright", "chocolate_nutty", "bold_dark"]);

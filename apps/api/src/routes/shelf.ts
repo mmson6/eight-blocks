@@ -44,6 +44,7 @@ import {
   type CoffeeInNumbers,
   type CoffeeRecord,
   cents,
+  colorOf,
   type ManyChange as Many,
   type ManyLine,
   type OpenNumbers,
@@ -556,6 +557,8 @@ const fieldsOf = (c: CoffeeRecord) => ({
   maxBags: c.maxBags,
   onSaleFrom: c.onSaleFrom,
   onSaleUntil: c.onSaleUntil,
+  color: c.color,
+  colorByTaste: colorOf({ chosen: null, decaf: c.decaf, notes: c.notes, taste: c.taste }),
 });
 
 /** Answers hold plain lists, and what the code hands around is read-only. */

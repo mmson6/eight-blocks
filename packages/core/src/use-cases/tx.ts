@@ -822,6 +822,8 @@ export interface Switches {
   isOn(key: SwitchKey): Promise<boolean>;
   /** The address of one of us, or "the books". null: it is on. */
   stoppedBy(key: SwitchKey): Promise<string | null>;
+  /** What stands beside it: the line on every page, the oldest app. */
+  value(key: SwitchKey): Promise<string | null>;
   set(
     key: SwitchKey,
     to: { readonly on: boolean; readonly by: string; readonly at: Date; readonly value?: string | null },

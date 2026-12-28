@@ -16,6 +16,7 @@ export const BroughtBy = { options: ["yours", "first", "again"] };
 export const CameFrom = { options: ["qr", "link", "list", "eightblocks"] };
 export const CityRule = { options: ["nearbyMiles", "readySaleDays", "holdDays", "closedExtraDays", "parcelLateDays", "reportDays", "autoApproveCents", "personFromReports", "answerHours", "noticeFrom", "noticeUntil", "partnerPlaces", "partnerMonths", "claimOwnerDays", "claimProtectedDays", "bankDays", "shopAnswerHours", "batchFromReports", "wholesaleFirstBps", "wholesaleLaterBps", "wholesaleFirstMonths"] };
 export const ClaimStep = { options: ["wait_for_proof", "person_checks", "ask_owner", "wait_for_owner", "yours", "on_the_team", "refused"] };
+export const CoffeeColor = { options: ["raspberry", "currant", "plum", "rust", "peach", "blossom", "mango", "honey", "straw", "lemon", "lime", "sage", "caramel", "hazelnut", "cinnamon", "cocoa", "chocolate", "smoke"] };
 export const CoffeeMissing = { options: ["name", "taste", "price", "roast_day", "ingredients", "organic_certificate"] };
 export const CoffeeStatus = { options: ["draft", "published", "archived"] };
 export const CoffeeWarning = { options: ["no_photo", "unusual_price", "leads_elsewhere"] };

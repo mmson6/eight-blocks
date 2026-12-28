@@ -79,6 +79,7 @@ import {
   makeCompanies,
   makeConfirmHandOver,
   makeConnections,
+  makeCutOutBags,
   makeDecideClaim,
   makeDecidePaper,
   makeDecideReport,
@@ -468,6 +469,7 @@ const parts = {
   setImportColumns: makeSetImportColumns,
   finishImport: makeFinishImport,
   fetchTheirPicture: makeFetchTheirPicture,
+  cutOutBags: makeCutOutBags,
   setStore: makeSetStore,
   answerStoreChange: makeAnswerStoreChange,
 

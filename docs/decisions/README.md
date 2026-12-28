@@ -33,3 +33,4 @@ One page for each choice that is hard to undo: what, why, what else we looked at
 | [0027](0027-the-name-is-a-word-and-a-command-changes-it.md) | The name is a word in the code, and a command changes it |
 | [0028](0028-the-menu-of-a-city-is-kept.md) | The menu of a city is kept for ten seconds |
 | [0029](0029-a-light-list-of-calls.md) | A browser and a phone get a light list of calls |
+| [0030](0030-every-coffee-has-a-color.md) | In the app every coffee has a color, and its bag stands alone |

@@ -1,6 +1,7 @@
 import type { UnitOfWork } from "../../ports/unit-of-work";
 import type { Clock } from "../../shared/clock";
 import { Refused } from "../../shared/refused";
+import { isOlder } from "../../shared/version";
 import { SYSTEM } from "../../shared/who";
 import type { SwitchKey, Tx } from "../tx";
 import type { Us } from "./log";
@@ -63,6 +64,13 @@ export function makeOurSwitches({ unit, clock }: { readonly unit: UnitOfWork<Tx>
         if (value && value.length > LONGEST_MESSAGE) throw new Refused("invalid_request", { field: "words" });
         await tx.switches.set("banner", { on: value !== null, value, by: us.email, at: clock.now() });
         await write(tx, us, "banner", { on: value !== null, ...(value ? { words: value } : {}) });
+      }),
+
+    /** An app that is too old may not know our prices and terms as they are now. */
+    mayOrder: (appVersion: string): Promise<boolean> =>
+      unit.look(SYSTEM, async (tx) => {
+        const oldest = await tx.switches.value("min_app_version");
+        return oldest === null || !isOlder(appVersion, oldest);
       }),
 
     /** Older apps are asked to update before they order. */

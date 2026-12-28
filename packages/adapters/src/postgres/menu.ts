@@ -1,6 +1,8 @@
 import {
   addDays,
+  type CoffeeColor,
   cents,
+  colorOf,
   grouped,
   localTime,
   type MenuCoffee,
@@ -106,7 +108,7 @@ export async function loadMenu(trx: Scoped, now: Date, filter: MenuFilter): Prom
           .execute();
   const photos = await trx
     .selectFrom("product_photo")
-    .select(["product_id", "file_key", "alt"])
+    .select(["product_id", "file_key", "alt", "cut_key"])
     .where("product_id", "in", [...new Set([...ids, ...parts.map((p) => p.id)])])
     .where("status", "=", "ready")
     .orderBy("sort_order")
@@ -118,7 +120,8 @@ export async function loadMenu(trx: Scoped, now: Date, filter: MenuFilter): Prom
   for (const { timeZone } of shops.values()) {
     if (!todayAt.has(timeZone)) todayAt.set(timeZone, localTime(now, timeZone).day);
   }
-  const photosOf = (id: string) => (photosBy.get(id) ?? []).map((p) => ({ key: p.file_key, alt: p.alt }));
+  const photosOf = (id: string) =>
+    (photosBy.get(id) ?? []).map((p) => ({ key: p.file_key, alt: p.alt, cut: p.cut_key }));
 
   return coffees.map((c): MenuCoffee => {
     const shop = shops.get(c.roastery_id);
@@ -163,6 +166,12 @@ export async function loadMenu(trx: Scoped, now: Date, filter: MenuFilter): Prom
           : null,
       place: c.sort_order,
       // A set without a picture of its own shows its bags.
+      color: colorOf({
+        chosen: c.color as CoffeeColor | null,
+        decaf: c.is_decaf,
+        notes: c.tasting_notes,
+        taste: c.flavor_family,
+      }),
       photos: photosBy.has(c.id) ? photosOf(c.id) : inside.flatMap((p) => photosOf(p.id).slice(0, 1)),
       sizes: (sizesBy.get(c.id) ?? []).map(
         (s): MenuSize => ({

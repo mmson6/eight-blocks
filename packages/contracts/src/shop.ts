@@ -2,6 +2,7 @@ import { z } from "zod";
 import {
   Cents,
   CityPromises,
+  CoffeeLook,
   Day,
   DayRange,
   Done,
@@ -40,6 +41,7 @@ export const CoffeeCard = z.object({
   decaf: z.boolean(),
   notes: z.array(z.string()),
   photo: Photo.nullable(),
+  look: CoffeeLook,
   priceCents: Cents,
   miles: z.number().nullable(),
   /** The day the bags on the shelf were roasted. */
@@ -57,6 +59,8 @@ export const RoastLine = z.object({
   orderBy: Moment,
   coffees: z.array(z.string()),
   photos: z.array(Photo),
+  /** Of the first coffee in it. */
+  look: CoffeeLook,
 });
 export type RoastLine = z.infer<typeof RoastLine>;
 
@@ -104,6 +108,7 @@ export const home = endpoint({
         coffee: z.string(),
         more: z.number(),
         photo: Photo.nullable(),
+        look: CoffeeLook,
         get: z.enum(["pickup", "shipping"]),
         state: z.enum(["roasts", "roasted", "ready", "on_the_way"]),
         orderedOn: Day,
@@ -241,6 +246,7 @@ export const getCoffee = endpoint({
     ingredients: z.string().nullable(),
     allergens: z.string().nullable(),
     photos: z.array(Photo),
+    look: CoffeeLook,
     warnings: z.array(Warning),
     /** What is in a set. Empty for a coffee. */
     set: z.array(z.object({ slug: z.string(), name: z.string(), grams: z.number() })),
@@ -329,7 +335,9 @@ const PlanLine = z.object({
   on: Day,
   orderBy: Moment,
   pickupFrom: Moment,
-  coffees: z.array(z.object({ slug: z.string(), name: z.string(), photo: Photo.nullable() })),
+  coffees: z.array(
+    z.object({ slug: z.string(), name: z.string(), photo: Photo.nullable(), look: CoffeeLook }),
+  ),
 });
 
 export const getRoaster = endpoint({

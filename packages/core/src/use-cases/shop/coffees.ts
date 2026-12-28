@@ -1,3 +1,4 @@
+import type { CoffeeColor } from "../../catalog/color";
 import {
   type CoffeeDraft,
   type FlavorFamily,
@@ -46,6 +47,8 @@ export interface CoffeeFields {
   readonly maxBags: number | null;
   readonly onSaleFrom: PlainDate | null;
   readonly onSaleUntil: PlainDate | null;
+  /** The field it stands on in the app. Null: what follows from its taste (`colorOf`). */
+  readonly color: CoffeeColor | null;
 }
 export interface SizeRecord {
   readonly id: string;
@@ -127,6 +130,10 @@ export interface Catalog {
   deleteRecipe(id: string, method: BrewMethod): Promise<void>;
   /** Returns the keys of pictures that nobody shows any more. */
   setPhotos(id: string, photos: readonly PictureInOrder[], alt: string): Promise<readonly string[]>;
+  /** Pictures of coffees that nobody has tried to cut out yet. */
+  picturesToCut(most: number): Promise<readonly { readonly id: string; readonly key: string }[]>;
+  /** null: it cannot be cut out. */
+  triedToCut(id: string, key: string | null): Promise<void>;
   /** One that came from their own store. It goes behind those that are there. */
   addTheirPhoto(id: string, key: string): Promise<void>;
   setParts(

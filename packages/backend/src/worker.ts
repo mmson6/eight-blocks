@@ -42,6 +42,8 @@ export const JOBS: readonly JobSpec[] = [
     next: everyMinutes(5),
     run: (app) => allOf(app.closeUnfinished, app.closeUnfinishedPostage, app.wholesaleBills.closeHalfPaid),
   },
+  // A new picture of a coffee: the app shows its bag alone (decisions/0030).
+  { name: "bags_to_cut_out", next: everyMinutes(1), run: (app) => app.cutOutBags() },
   { name: "did_the_shop_press", next: everyMinutes(10), run: (app) => app.askWhoForgot() },
   { name: "end_of_holds", next: everyMinutes(10), run: (app) => app.endHolds() },
   { name: "open_choices", next: everyMinutes(10), run: (app) => app.closeChoices() },

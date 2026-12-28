@@ -1011,7 +1011,7 @@ export interface MessageSentTable {
 
 export interface MistakeTable {
   id: Generated<string>;
-  side: "api" | "worker" | "website" | "browser";
+  side: "api" | "worker" | "website" | "browser" | "app";
   place: string;
   said: string;
   times: Generated<number>;
@@ -1564,6 +1564,26 @@ export interface ProductTable {
   on_sale_until: PlainDate | null;
   last_changed_by: string | null;
   published_at: Date | null;
+  color:
+    | "raspberry"
+    | "currant"
+    | "plum"
+    | "rust"
+    | "peach"
+    | "blossom"
+    | "mango"
+    | "honey"
+    | "straw"
+    | "lemon"
+    | "lime"
+    | "sage"
+    | "caramel"
+    | "hazelnut"
+    | "cinnamon"
+    | "cocoa"
+    | "chocolate"
+    | "smoke"
+    | null;
 }
 
 export interface ProductPhotoTable {
@@ -1575,6 +1595,8 @@ export interface ProductPhotoTable {
   source: Generated<"roastery" | "our_visit" | "import">;
   status: Generated<"ready" | "turned_away">;
   turned_away_reason: "text_in_picture" | "not_yours" | "too_small" | "not_coffee" | null;
+  cut_key: string | null;
+  cut_tried: Generated<boolean>;
 }
 
 export interface ProductRoastDayTable {

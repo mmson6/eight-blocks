@@ -16,6 +16,7 @@ import {
 import { sql } from "kysely";
 import { type Scoped, withLook } from "../actor";
 import type { Database } from "../database";
+import { looksOf, PLAIN } from "../looks";
 import { asSystem } from "../roles";
 
 // What somebody likes, and what they still have at home (Web 12.3 to 12.5): from three answers and their last bags.
@@ -206,6 +207,14 @@ export const readNotes = (
         order by h.fulfilled_at desc, h.name
         limit 300`.execute(trx);
       const last = rows[0];
+      const looks = await looksOf(
+        trx,
+        rows.map((r) => r.product_id),
+      );
+      const lookOf = (id: string) => {
+        const { color, cut } = looks.get(id) ?? PLAIN;
+        return { color, bag: cut ? fileUrl(cut) : null };
+      };
       const here = last
         ? await trx
             .selectFrom("roastery")
@@ -225,6 +234,7 @@ export const readNotes = (
           name: r.name,
           shop: r.shop,
           photo: r.file_key ? { url: fileUrl(r.file_key), alt: r.alt ?? "" } : null,
+          look: lookOf(r.product_id),
           page: r.has_page ? { market: r.market, shop: r.shop_slug, coffee: r.slug } : null,
           opinion: opinionOf({ said: r.said, tasteRefund: r.taste_refund, times: r.times }),
           because: r.because,

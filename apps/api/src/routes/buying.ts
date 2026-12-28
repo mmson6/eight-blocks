@@ -180,6 +180,7 @@ export function buyingRoutes(open: Open, app: App) {
         shop: shopBrief(o.shop),
         pickupFrom: isoOrNull(o.pickupFrom),
         photo: o.photo && { url: `${app.config.filesUrl}/${o.photo.key}`, alt: o.photo.alt },
+        look: { color: o.look.color, bag: o.look.cut && `${app.config.filesUrl}/${o.look.cut}` },
         coffees: [...o.coffees],
       })),
     };

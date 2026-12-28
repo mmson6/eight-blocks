@@ -45,6 +45,7 @@ import { type Selectable, sql } from "kysely";
 import { type Scoped, withLook } from "../actor";
 import { makeCityMenu } from "../city-menu";
 import type { Database } from "../database";
+import { looksOf, PLAIN } from "../looks";
 import { listingHours, loadMenu, loadShops, minutesOf } from "../menu";
 import { asSystem } from "../roles";
 import type { DB } from "../schema";
@@ -168,6 +169,8 @@ export function makeShopPages({ database: db, clock, secrets, fileUrl, keepMenuS
 
   const photo = (c: MenuCoffee) =>
     c.photos[0] ? { url: fileUrl(c.photos[0].key), alt: c.photos[0].alt } : null;
+  const bagUrl = (key: string | null | undefined) => (key ? fileUrl(key) : null);
+  const look = (c: MenuCoffee) => ({ color: c.color, bag: bagUrl(c.photos[0]?.cut) });
   const shopName = (s: MenuShop) => ({
     id: s.id,
     slug: s.slug,
@@ -186,6 +189,7 @@ export function makeShopPages({ database: db, clock, secrets, fileUrl, keepMenuS
       decaf: c.decaf,
       notes: [...c.notes],
       photo: photo(c),
+      look: look(c),
       priceCents: mainSize(c)?.price ?? 0,
       miles: c.miles,
       ready: c.readyRoastedOn,
@@ -200,6 +204,7 @@ export function makeShopPages({ database: db, clock, secrets, fileUrl, keepMenuS
     orderBy: iso(r.orderBy),
     coffees: r.coffees.map((c) => c.name),
     photos: r.coffees.flatMap((c) => photo(c) ?? []).slice(0, 2),
+    look: r.coffees[0] ? look(r.coffees[0]) : { color: "straw" as const, bag: null },
   });
 
   type RoasterRow = Awaited<ReturnType<typeof listingsOf>>[number];
@@ -602,6 +607,7 @@ export function makeShopPages({ database: db, clock, secrets, fileUrl, keepMenuS
           ingredients: c.ingredients,
           allergens: c.allergens,
           photos: c.photos.map((p) => ({ url: fileUrl(p.key), alt: p.alt })),
+          look: look(c),
           warnings: warnings.filter((x) => x.productId === c.id).map(inPublic),
           set: c.parts.map(({ slug, name, grams }) => ({ slug, name, grams })),
           sizes: c.sizes
@@ -1141,10 +1147,13 @@ export function makeShopPages({ database: db, clock, secrets, fileUrl, keepMenuS
           .orderBy("p.sort_order")
           .limit(1)
           .as("photo"),
+        "v.product_id",
       ])
       .orderBy("i.id")
       .execute();
     const first = items[0];
+    const looks = await looksOf(trx, first ? [first.product_id] : []);
+    const { color, cut } = looks.get(first?.product_id ?? "") ?? PLAIN;
     return {
       number: o.number,
       shop: o.name,
@@ -1152,6 +1161,7 @@ export function makeShopPages({ database: db, clock, secrets, fileUrl, keepMenuS
       coffee: first?.name_snapshot ?? "",
       more: items.length - 1,
       photo: first?.photo ? { url: fileUrl(first.photo), alt: first.name_snapshot } : null,
+      look: { color, bag: bagUrl(cut) },
       get: o.fulfillment,
       state:
         o.status === "ready"
@@ -1341,7 +1351,7 @@ export function makeShopPages({ database: db, clock, secrets, fileUrl, keepMenuS
         ...l,
         coffees: l.coffees
           .sort((a, b) => a.place - b.place)
-          .map((c) => ({ slug: c.slug, name: c.name, photo: photo(c) })),
+          .map((c) => ({ slug: c.slug, name: c.name, photo: photo(c), look: look(c) })),
       }));
   }
 

@@ -125,9 +125,14 @@ export async function startControl(
       return send(response, 200, await make.call(stage.given, await read(request)));
     }
     if (url.pathname.startsWith("/files/demo/")) {
+      // The bags without a background lie in a folder of their own.
+      const isCut = url.pathname.startsWith("/files/demo/cut/");
       const name = path.basename(url.pathname);
-      const file = await readFile(path.join(PICTURES, "demo", name)).catch(() => null);
-      response.writeHead(file ? 200 : 404, { "content-type": "image/jpeg", "cache-control": "max-age=3600" });
+      const file = await readFile(path.join(PICTURES, isCut ? "demo/cut" : "demo", name)).catch(() => null);
+      response.writeHead(file ? 200 : 404, {
+        "content-type": isCut ? "image/webp" : "image/jpeg",
+        "cache-control": "max-age=3600",
+      });
       response.end(file);
       return;
     }

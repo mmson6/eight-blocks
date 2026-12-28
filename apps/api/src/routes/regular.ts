@@ -24,7 +24,7 @@ import {
   type RegularWish,
 } from "@eightblocks/core";
 import type { Open } from "../open";
-import { iso, isoOrNull, photoOf } from "../views";
+import { iso, isoOrNull, lookOf, photoOf } from "../views";
 import { signedIn } from "./account";
 
 /** Regular orders (Web 12.6 and 12.7). */
@@ -42,6 +42,7 @@ export function regularRoutes(open: Open, app: App) {
       neighborhood: c.shop.neighborhood?.name ?? null,
     },
     photo: photoOf(app, c),
+    look: lookOf(app, c),
   });
   const waysOf = (shop: MenuCoffee["shop"]) => [
     ...(shop.pickup ? (["pickup"] as const) : []),
