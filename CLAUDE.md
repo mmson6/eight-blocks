@@ -14,11 +14,12 @@ Eight Blocks is a marketplace for local coffee roasteries. Read these before cha
 - `docs/PRINCIPLES.md`: by which principles the code is written, tested and changed, and what stops us
 - `docs/ARCHITECTURE.md`: structure, data model, technical flows. Every table, made from the migrations: `docs/TABLES.md`. Why something is so: `docs/decisions/`
 - `docs/DESIGN.md`: tokens, type, logo, content rules
+- `docs/MOBILE.md`: the app for iPhone and Android: how it is made, tested, built and sent out. The words for the stores: `docs/STORES.md`
 - `docs/BUILD_PLAN.md`: what is built and what is open. `docs/DEPLOY.md`: how it gets onto the servers. `docs/NEEDS_MIKE.md`: what only the product owner can do
 
 ## Rules
 
-1. **Dependency direction is `apps → adapters → core`.** `packages/core` never imports Fastify, Kysely, Stripe, Next, or any vendor SDK. Reach the outside world through a port. The website imports `contracts`, `words`, `ui` and `@eightblocks/core/live`, nothing else.
+1. **Dependency direction is `apps → adapters → core`.** `packages/core` never imports Fastify, Kysely, Stripe, Next, or any vendor SDK. Reach the outside world through a port. The website imports `contracts`, `words`, `ui` and `@eightblocks/core/live`, nothing else. The app the same without `ui`.
 2. **No hard-coded rates or amounts.** Fees, discounts, and points come from `fee_plan`, `promo_rule`, and `points_policy`. If a test needs a rate, seed it.
 3. **Money is integer cents.** No floats for money. Round once, at the edge, and say how.
 4. **Every money movement is a ledger entry** whose postings sum to zero, written in the same transaction as the state change.
@@ -47,6 +48,7 @@ Eight Blocks is a marketplace for local coffee roasteries. Read these before cha
 - Use-case tests over HTTP on a real database (`apps/stage`), with fakes only for the companies outside, including the unhappy paths
 - Every situation of `docs/FLOWS.md` that the slice touches has its Playwright test, on a computer, an Android phone and an iPhone, and passes in CI. No page, email or route without one. The test carries the number of its situation as a tag (`@s13`), and `apps/e2e/src/lists.ts` fails a full run with a gap. A new piece of the kit stands on `/gallery`
 - `pnpm openapi` run: it writes `openapi.json` and `docs/CALLS.md`. After a new migration `pnpm --filter @eightblocks/adapters schema`: the types and `docs/TABLES.md`
+- A screen of the app has its test in `apps/e2e/app`, in both looks, and stands in `apps/e2e/lists/screens.ts`. A call that the app uses only ever gets more fields (`pnpm api:check`)
 - UI checked with a browser screenshot at 390px and 1280px, and axe has no violations
 - No new lint or type errors
 

@@ -13,9 +13,11 @@ Status: v4, 2026-12-26, brought to what the code is. Why something is the way it
 | Jobs | Our own two tables: `outbox` for what follows a change, `job` for what happens at an hour (`decisions/0001`) |
 | Auth | Better Auth 1.7: a code by email, a passkey, Google, Apple. Who works at which shop is our own table `roastery_member` |
 | Web | Next.js 16, pages only. No rule and no database. It asks the API like an app would |
+| App | React Native 0.88 with Expo SDK 58, one app for both phones (`MOBILE.md`, `decisions/0032`). No rule and no price is worked out in it |
 | Payments | Stripe Connect, separate charges and transfers. The platform is the merchant of record |
 | Shipping labels | EasyPost |
 | Email, calls | Resend, in and out. Twilio reads the numbers of a claim to a shop's phone. No text messages yet |
+| Notices on phones | Our worker talks to Apple and Google directly (`decisions/0033`) |
 | Files | Cloudflare R2: one bucket for photos, one that opens only with a link that runs out |
 | Reading paper | Claude API: bag labels, receipts, invoices. Without a key the pages offer only typing |
 | Tests | Vitest 5 on a real PostgreSQL, fast-check and Stryker for money, Playwright with axe |
@@ -31,6 +33,7 @@ eightblocks/
     api/        the HTTP server: one file of routes for each group of pages
     worker/     timed jobs and the outbox
     web/        Next.js: pages, frames, forms
+    mobile/     the app for iPhone and Android: React Native with Expo. It asks the API like the website does
     stage/      the API with fakes for the outside world and a clock that can be set. Its tests go over HTTP
     e2e/        Playwright: every situation in a browser, and the lists that say what was seen
   packages/

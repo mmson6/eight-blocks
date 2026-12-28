@@ -59,6 +59,8 @@ for (const name of names) container.resolve(name);
 
 `outside` is the list of the companies and the clock. Production hands in the real ones (`production.ts`), every test the fakes of `packages/core/src/testing`. Nothing else differs between the two.
 
+**The app** is drawn for a browser as well, only to be tested: `pnpm --filter @eightblocks/e2e app` walks through it, once as an iPhone and once as an Android phone. A list of all its screens fails a full run with a gap, like the lists above. Why this way, and what it cannot see: `decisions/0036`.
+
 **The rules**
 
 1. Only `packages/backend/src/container.ts` imports Awilix. No other file resolves anything by name.
@@ -139,7 +141,7 @@ A run of the crowd is repeated with its number, though not to the letter, becaus
 
 ## 4. In a real browser: Playwright
 
-**Full coverage, and how we know.** `FLOWS.md` lists 112 situations, step by step. 109 of them have pages on the website, and each has at least one test. The other three exist only in the app, and their tests come with it. A test says with a tag which situations it goes through (`@s13`), and notes each page of the designs that it sees.
+**Full coverage, and how we know.** `FLOWS.md` lists 112 situations, step by step. 109 of them have pages on the website, and each has at least one test. Two exist only in the app and are tested there, and the third (widgets, Siri, a watch) comes with version 1.1 of it. A test says with a tag which situations it goes through (`@s13`), and notes each page of the designs that it sees.
 
 At its end a full run compares four lists and fails if one has a gap (`apps/e2e/src/lists.ts`):
 

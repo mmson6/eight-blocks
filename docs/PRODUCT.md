@@ -314,7 +314,7 @@ One page, `/admin/mistakes`: what our own programs could not do in the last 30 d
 
 ## Not in v1
 
-The mobile app, stamp cards, and an equipment shop. Everything that was planned for 1.1 and 1.2 is built: regular orders, points, taste, gifts, invites, notes, wholesale, and for owners the plan, green coffee, income tax, seasons, and numbers that come in by themselves. A roastery with several shops has one pickup place here for now, the one people pass most **(proposed)**. The numbers count all its shops together.
+Stamp cards, and an equipment shop. The mobile app is built and waits for the stores ([`MOBILE.md`](MOBILE.md)). Everything that was planned for 1.1 and 1.2 is built: regular orders, points, taste, gifts, invites, notes, wholesale, and for owners the plan, green coffee, income tax, seasons, and numbers that come in by themselves. A roastery with several shops has one pickup place here for now, the one people pass most **(proposed)**. The numbers count all its shops together.
 
 ## Open
 

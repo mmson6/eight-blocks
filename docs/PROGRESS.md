@@ -2,19 +2,20 @@
 
 For whoever opens this code next, a person or a tool. `BUILD_PLAN.md` has the milestones, `NEEDS_MIKE.md` what only the product owner can do. This page says where the code stands and how to go on.
 
-## Where it stands, December 27, 2026
+## Where it stands, December 28, 2026
 
-The name is Eight Blocks since that day (`decisions/0027`).
+The name is Eight Blocks since the day before (`decisions/0027`).
 
 Built and tried here, on one machine without internet accounts:
 
 - Every page of the website, for customers, roasteries, businesses and ourselves. Every timed job, every email, every call.
 - Versions 1.1 and 1.2: points, taste, regular orders, gifts, invitations, wholesale, a second city, the numbers of an owner with Shopify, Square and the bank.
+- The app for iPhone and Android: every screen of version 1.0, and what the server needed for it (Today, the shelf, brewing, notices). `MOBILE.md` says where it stands and what a real phone still has to show.
 - The way online: a database on a login without special rights, image folders for the API and the website, a rehearsal of the first day from an empty database to an open city.
 
 Not there:
 
-- **The mobile app.** Its calls are in `API.md`, its screens in the designs.
+- **The app on a real phone.** It was written on a computer that can build for no phone. Widgets, the live order, Siri, passes and passkeys come with version 1.1.
 - **Anything with a real company behind it.** Stripe, EasyPost, Resend, Shopify, Square, Google and Apple were never called from here. Each adapter follows their documents and is tested with their own examples.
 - **Docker, Fly.io, Neon.** The `Dockerfile`, the two `fly.*.toml` and the workflow for a release were written by their documents and never ran there. The tests ran on GitHub for the first time on 2026-12-27, also in Safari's engine.
 
@@ -39,6 +40,7 @@ Not there:
 | `packages/adapters/src/<company>` | One folder for each company outside |
 | `packages/contracts` | `endpoint({...})`: one description for check, types, OpenAPI, client and the stranger test |
 | `packages/backend` | Awilix container, settings, jobs, emails. Used by `apps/api` and `apps/worker` |
+| `apps/mobile` | The app. How it is made of parts: `MOBILE.md`, part 2 |
 | `apps/web/src/frames` | The frames of the pages: site, bare, shop, ours |
 | `apps/web/src/server` | How a page asks the API, and who is asking |
 | `apps/stage/src/given*.ts` | What a test can make: a shop, an order, a week, a letter |

@@ -1,6 +1,6 @@
 # Eight Blocks: build plan
 
-Status: 2026-12-26. **The code of every milestone below is written, and so are versions 1.1 and 1.2.** The mobile app is not begun. What is left needs accounts, signatures, a lawyer, an accountant and a first shop: [`NEEDS_MIKE.md`](NEEDS_MIKE.md) has the list, [`DEPLOY.md`](DEPLOY.md) the steps on the servers.
+Status: 2026-12-28. **The code of every milestone below is written, and so are versions 1.1 and 1.2.** The mobile app is written too, and has run only in a browser ([`MOBILE.md`](MOBILE.md)). What is left needs accounts, signatures, a lawyer, an accountant and a first shop: [`NEEDS_MIKE.md`](NEEDS_MIKE.md) has the list, [`DEPLOY.md`](DEPLOY.md) the steps on the servers.
 
 The dates are those of December 24, for one developer with 15 to 20 hours a week from January 4, 2027 on. They still say in which order things have to be tried with real companies and real shops, and that takes weeks that no code can save. A box is ticked when the code is there and its situations pass in a browser here. **“Done when” is open wherever it says staging, a real shop or a real bank.**
 

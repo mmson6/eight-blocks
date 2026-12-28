@@ -1,6 +1,6 @@
 # What only Mike can do
 
-Version of December 27, 2026. Everything that could be built without an account, a signature or a shop is built. This is the rest, in the order that works. Prices were read on the companies' own pages in that week, where a link stands. It is not legal or tax advice.
+Version of December 28, 2026. Everything that could be built without an account, a signature or a shop is built, the app too. This is the rest, in the order that works. Prices were read on the companies' own pages in that week, where a link stands. It is not legal or tax advice.
 
 **Three rules.**
 
@@ -19,6 +19,7 @@ Version of December 27, 2026. Everything that could be built without an account,
 | 7. Fill it | 2 days for the list, then each shop | From March on |
 | 8. Approvals that take weeks | Waiting | As soon as the company exists |
 | 9. The opening | A day | July 18, 2027 in the plan. The code would allow earlier |
+| 11. The app | An evening on your own iPhone. The stores: a day of work, weeks of waiting | The evening: any time. The stores: once the company exists |
 
 ## 1. Look at it on your own computer
 
@@ -29,7 +30,7 @@ pnpm install && docker compose up -d
 pnpm demo
 ```
 
-It prints two addresses. The second is a desk, and there you can be anybody: Dana who buys, Ana who owns a roastery, one of us. You can move the clock, and read every email that would have gone out. Nothing in it is real: no money, no mail.
+It prints two addresses, and with `pnpm demo:app` a third one: the app. The second is a desk, and there you can be anybody: Dana who buys, Ana who owns a roastery, one of us. You can move the clock, and read every email that would have gone out. Nothing in it is real: no money, no mail.
 
 - [ ] Buy a bag as Dana. Then be Ana, press “All roasted” and hand it over
 - [ ] Press “Two years of numbers for Blue Door” on the desk, be Ana, and open “Review”. Write down every word that you have to read twice. You know no business words, and neither do most owners
@@ -39,7 +40,7 @@ It prints two addresses. The second is a desk, and there you can be anybody: Dan
 
 **The name is Eight Blocks.** You decided it on December 27, 2026, and nothing waits for it any more: buy the address, make the accounts, print. *A trademark is the right to be the only one who sells a kind of thing under a name.* You know the one risk, and you take it: the owner of EIGHT O’CLOCK coffee went against the name EIGHT50 COFFEE on December 22, and could write to us too. Two habits cost nothing and keep the names apart: never write “Eight Blocks Coffee”, and no digit 8. If a letter from a lawyer ever comes, do not answer it alone. What we found stands in `brand-name.md` of the project.
 
-- [x] **GitHub.** The private repository is there: `mmson6/eight-blocks`. The tests start there by themselves after each `git push` (“Actions”), also in Safari's engine, and once a week in Firefox. The first run was on December 27. If something is red there, tell me. GitHub gives a private repository [$12 of machine time a month](https://docs.github.com/en/billing/concepts/product-billing/github-actions), about 2,000 minutes. One full run takes about 125, so it is enough for 16 runs. After that it costs $0.006 a minute.
+- [x] **GitHub.** The private repository is there: `mmson6/eight-blocks`. The tests start there by themselves after each `git push` (“Actions”), also in Safari's engine, and once a week in Firefox. The first run was on December 27. If something is red there, tell me. GitHub gives a private repository [$12 of machine time a month](https://docs.github.com/en/billing/concepts/product-billing/github-actions), about 2,000 minutes. One full run takes about 125, and about 35 more when something of the app has changed, so it is enough for 12 to 16 runs. After that it costs $0.006 a minute.
 - [ ] **Its address on the internet.** The code says `eightblocks.market`, [$44 a year](https://www.namesilo.com/tld/market). `eightblocks.app` is [$17](https://www.namesilo.com/tld/app). Both were free on December 26, and both leave out the word coffee, so that nobody thinks of EIGHT O’CLOCK COFFEE. If you take another one, tell me: it is one command. Then let Cloudflare look after it (free plan, “Add a domain”, and type their two name servers at the shop where you bought it). Email, files and the site itself need it.
 - [ ] **A mailbox** for `help@` and `hello@eightblocks.market`: Cloudflare › Email Routing forwards them to your Gmail [for free](https://developers.cloudflare.com/email-service/platform/pricing/).
 - [ ] **The accounts.** Use the new email address and an app for the second step of signing in. None needs a company.
@@ -63,7 +64,7 @@ These can wait. Until each is there, its button is not on the site:
 | --- | --- | --- |
 | [Claude API](https://platform.claude.com) | Reads a photo of a bag or a receipt, so nobody types | `ANTHROPIC_API_KEY`. A few cents a day |
 | [Twilio](https://www.twilio.com) | Calls a shop to prove that a page is theirs | `TWILIO_…`. Three other ways to prove it work without |
-| [Apple Developer](https://developer.apple.com/programs/) | “Continue with Apple”. $99 a year, and the app needs it later anyway | `APPLE_…`, from the Services ID and the `.p8` file |
+| [Apple Developer](https://developer.apple.com/programs/) | “Continue with Apple”. $99 a year, and the app needs it anyway (part 11) | `APPLE_…`, from the Services ID and the `.p8` file |
 | [Square](https://developer.squareup.com) | What a shop's register sold comes in by itself. Its manual asks for no approval | One free app. Back to `https://eightblocks.market/connected/square`. `SQUARE_APP_ID`, `SQUARE_APP_SECRET` |
 | Bank accounts | A shop's costs find themselves | Part 8 |
 
@@ -212,15 +213,47 @@ The software does most of it and reminds you. This is what is left for a person.
 | Every 2 years | The city's license for a business at home, if yours needs one | You |
 | Every 3 years | The person for complaints about pictures, $6 | You |
 
-## 11. The app, later
+## 11. The app
 
-After about 500 people use the site each week.
+It is built: every screen of version 1.0, for iPhone and Android ([`MOBILE.md`](MOBILE.md)). It has run only in a browser that looks like a phone, because an app for a phone is made on a Mac or on Expo's machines. The first two steps need no company and cost nothing. Everything after them waits for the LLC (part 5). The plan was to release once about 500 people use the site each week.
 
-- [ ] **A D-U-N-S number**: a free number for companies that Apple asks for. Up to a week ([Apple](https://developer.apple.com/support/D-U-N-S/))
-- [ ] **Apple**, $99 a year. Join as the company, not as yourself, or your own name shows as the seller ([Apple](https://developer.apple.com/help/account/membership/program-enrollment/))
-- [ ] **Google Play**, with an account of the company. A personal one must first run a test with 12 people for 14 days ([Google](https://support.google.com/googleplay/android-developer/answer/14151465?hl=en))
-- [ ] **Two forms about privacy**, one for each. The answers stand in our privacy policy
-- [ ] Coffee is a real thing, so people pay with Apple Pay or a card, and Apple takes no share of it ([Apple](https://developer.apple.com/app-store/review/guidelines/), 3.1.3(e))
+- [ ] **Look at it**, 15 minutes. `pnpm demo:app`, then `http://localhost:3100/phones`: both phones beside each other
+- [ ] **On your own iPhone.** Xcode is on your Mac already. Plug the phone in, `pnpm demo` in one window, `pnpm --filter @eightblocks/mobile on iphone` in another, and sign in to Xcode with your normal Apple account when it asks. Cards are only played there. Then go down the list in `MOBILE.md`, part 7. What needs Apple's services comes later: Apple Pay, notices, our links. Write down what is different from what stands there, and send it to me
+- [ ] **The web address has to be bought first** (part 2). The number under which both stores know the app is made of it, `market.eightblocks.app`, and can never change after the first upload
+
+**Once the LLC exists:**
+
+| | What | What it is, in plain words | Cost and time |
+| --- | --- | --- | --- |
+| [ ] | **A D-U-N-S number** ([Apple's page for it](https://developer.apple.com/support/D-U-N-S/)). Ask on the same day as the LLC | A free number that says which company you are, a little like a tax number. Neither store lets a company in without it | Free. [Up to 28 days](https://developer.android.com/developer-verification/guides/faq) |
+| [ ] | **Apple's program**, [as the company](https://developer.apple.com/support/enrollment/) and not as yourself | Whoever joins as a person stands as the seller with their own name, and the change to a company later can take months | $99 a year. Days |
+| [ ] | **Google Play**, [as a company](https://support.google.com/googleplay/android-developer/answer/13634885) | As a person you would first have to run a test with [12 people for 14 days](https://support.google.com/googleplay/android-developer/answer/14151465?hl=en) | [$25, once](https://support.google.com/googleplay/android-developer/answer/6112435?hl=en). Days |
+| [ ] | **Expo**, an organization of its own | Makes the app from the code, for both phones, and brings small repairs to people without the stores | [$0](https://expo.dev/pricing) for 15 builds a month for each phone and repairs for up to 1,000 people. Then $19 a month |
+| [ ] | **An Android phone** in your hand for a day | Nobody should release what nobody has held. A borrowed one is enough | – |
+
+**Then these keys, once.** Rule 1 counts here, too: each goes straight into the place in the last column. Which name means what: `MOBILE.md`, part 6.
+
+| | Where | What to make there | Where it goes |
+| --- | --- | --- | --- |
+| [ ] | Expo | `npx eas-cli@latest init` in the folder `apps/mobile`. It prints an id, which is no secret | `app.config.ts`, line “project” |
+| [ ] | Apple › Keys | One key with “Sign in with Apple” **and** “Apple Push Notifications service”. Apple shows it once | The API: `APPLE_KEY_ID`, `APPLE_PRIVATE_KEY`, `APPLE_TEAM_ID`, `APPLE_APP_ID`. The website: `APPLE_TEAM_ID` |
+| [ ] | Apple › Identifiers | A Merchant ID, `merchant.market.eightblocks`, and for it a certificate made from the request that [Stripe gives you](https://docs.stripe.com/apple-pay?platform=react-native) | Stripe › Settings › iOS certificates |
+| [ ] | Google Cloud, the project from part 2 | An “OAuth client” for the iPhone app, and one for Android with the print (SHA-1) of the key that signs it | The names: `GOOGLE_APP_CLIENT_IDS` at the API, `GOOGLE_IOS_CLIENT_ID` at Expo |
+| [ ] | Google Cloud | A key for “Maps SDK for Android”, only for our app. [Free, however many people use it](https://developers.google.com/maps/billing-and-pricing/pricing), but Google wants a card on file | Expo: `GOOGLE_MAPS_ANDROID_KEY` |
+| [ ] | [Firebase](https://console.firebase.google.com), in the same project | An Android app with our id. Without it Android gets emails and no notices. Free | The file `google-services.json` at Expo, the key of the service account at the API: `FIREBASE_KEY` |
+| [ ] | Play Console › App integrity | Nothing to make: copy the print (SHA-256) of Google's key | The website: `ANDROID_APP_KEYS`. Then our links open the app |
+| [ ] | Google Pay and Wallet Console | Ask for [real payments](https://developers.google.com/pay/api/android/guides/test-and-deploy/request-prod-access), with pictures of our bag and our card sheet from the test version | – |
+
+**Then the release.**
+
+- [ ] The test version on your phone and those of your friend's shop. The whole list of `MOBILE.md`, part 7
+- [ ] The pages in the stores: words, pictures, and the forms about privacy. All of it stands ready to copy in [`STORES.md`](STORES.md)
+- [ ] 20 real orders through the app
+- [ ] Send it in, three weeks before the day on which it should be there (proposed). Both stores look at an app first. Apple says [nine of ten within a day](https://developer.apple.com/news/?id=xpkhwg3l), but in the summer of 2026 people wrote in its own forum of [weeks](https://developer.apple.com/forums/thread/841789). Google may take [seven days or longer](https://support.google.com/googleplay/android-developer/answer/9859751?hl=en). In both you can choose that it goes out only when you press “Release”
+
+Coffee is a real thing, so people pay with Apple Pay or a card, and neither store takes a share of it ([Apple](https://developer.apple.com/app-store/review/guidelines/), 3.1.3(e)).
+
+**What it wants from you later.** $99 to Apple each year. Each summer Google asks for the newest Android ([August](https://developer.android.com/blog/posts/google-play-adaptive-quality-standards)), and each spring Apple for the newest Xcode. Ask me once in May for both, and test once before each release.
 
 ## What nobody can promise you
 

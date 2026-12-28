@@ -16,7 +16,7 @@ December 2026. Accepted by Mike on December 28 with the plan for the mobile app.
 
 **We also looked at**
 
-- *Swift and Kotlin.* The best an app can feel, for about twice the work, for good. Shopify, Coinbase and Discord build theirs like ours. What only Swift can do (a widget, the order on the lock screen) is a small part in Swift inside of this app, and comes with version 1.1.
+- *Swift and Kotlin.* The best an app can feel, for about twice the work, for good. Shopify [went back to them](https://shopify.engineering/back-to-native) in September 2026, with people enough for both phones. One person has not. What only Swift can do (a widget, the order on the lock screen) is a small part in Swift inside of this app, and comes with version 1.1.
 - *Flutter.* It paints every button itself and only looks like a phone. Dart is a language that nothing else here speaks, so contracts and words would exist twice.
 - *The website in a frame.* Apple refuses apps that are only a website (Guideline 4.2), and at a counter in a basement it shows nothing.
 
