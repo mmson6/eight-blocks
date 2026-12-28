@@ -1,5 +1,5 @@
 import { type NextRequest, NextResponse } from "next/server";
-import { contentPolicy } from "./src/content-policy";
+import { contentPolicy, NONCE_HEADER } from "./src/content-policy";
 import { CITY_HEADER } from "./src/place/cookie";
 import { isPrivate } from "./src/private-paths";
 import { VISITOR, visitorAddress } from "./src/visitor-address";
@@ -46,7 +46,9 @@ export function proxy(request: NextRequest) {
     const inside = new Headers(request.headers);
     inside.set(CITY_HEADER, pathname.split("/")[1] ?? "");
     // Next reads the word in the request and writes it on every script of the page.
-    const policy = contentPolicy(btoa(crypto.randomUUID()), process.env.NODE_ENV === "development");
+    const nonce = btoa(crypto.randomUUID());
+    const policy = contentPolicy(nonce, process.env.NODE_ENV === "development");
+    inside.set(NONCE_HEADER, nonce);
     inside.set("content-security-policy", policy);
     inside.set("x-request-id", word);
     const answer = NextResponse.next({ request: { headers: inside } });

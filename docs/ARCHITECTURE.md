@@ -531,6 +531,10 @@ The privacy policy (11.10) says what we keep about a person. A log is kept too, 
 
 We write English only, and many people in a big city let their browser translate a page. Then a browser takes our texts out of the page and puts its own there, and React goes on writing into the ones that nobody sees ([React, issue 11538](https://github.com/facebook/react/issues/11538)). A button said “Add to bag, $22.00” for a bag of $52.00, and that is worse than a page that breaks. `apps/web/src/browser/translated.ts` leads React to the text that stands there now, for the way of Chrome and for the way of Safari. `translated.spec.ts` buys on such a page. What breaks there is not told as a mistake of ours (10.30).
 
+### A page that is not ready yet (added 2026-12-27)
+
+A page of ours is there before its scripts, on a slow phone by some seconds. Whoever typed their email in that time and pressed the button lost both: a button did nothing, and a form without its script sent itself to the same page, with the email in the address. The first run in Safari's engine found it, because it is slower there. Now a few lines stand in the page itself (`apps/web/src/browser/early-script.ts`, with the word of the answer, see “Headers”). They remember what was typed and what was pressed last, and `catch-up.tsx` does it once, as soon as the page can. Links, and forms with an `action`, work without a script and are left alone. A new form needs nothing for it. `early.spec.ts` holds the scripts back and types.
+
 ## Performance (added 2026-11-12)
 
 Design choices:

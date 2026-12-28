@@ -13,7 +13,7 @@ A principle that nothing checks is gone after the first busy week. So each one h
 | 5 | **One API for every client** (contract first) | One Zod schema makes the check, the types, the OpenAPI document and the client. The website uses the same calls the phone app will use | CI fails if `openapi.json` or `CALLS.md` is old, or if a change would break an app that is already installed (`scripts/check-api-changes.mjs`) | Works |
 | 6 | **Every rule has one home** | Amounts are rows, steps are one table, screens ask the server what is possible | Types such as `Cents`, the tested table of order steps, constraints in the database | Works |
 | 7 | **Anything can happen twice, or stop halfway** (idempotency) | A key for every call that creates something, and the same key again when its answer got lost. An outbox for messages, jobs that may run again | Tests that press twice at the same moment, lose an answer, and run each job twice | Works |
-| 8 | **Everything works in a real browser, and every rule is proven on its own** | Every situation and every page has a Playwright test. Below them, small tests prove each rule for every amount and date (parts 3 and 4) | A full run fails if a situation, a page, an email or a call has no browser test (`apps/e2e/src/lists.ts`). Limits for coverage and for planted faults | Works, in Chromium. WebKit and Firefox run first on GitHub |
+| 8 | **Everything works in a real browser, and every rule is proven on its own** | Every situation and every page has a Playwright test. Below them, small tests prove each rule for every amount and date (parts 3 and 4) | A full run fails if a situation, a page, an email or a call has no browser test (`apps/e2e/src/lists.ts`). Limits for coverage and for planted faults | Works, in Chromium. WebKit ran on GitHub for the first time on 2026-12-27 and found two faults that Chromium had not shown. Firefox runs there every Monday |
 | 9 | **Closed until somebody opens it** (least privilege) | The database shows each person only their rows. The API asks again | Tests as a stranger for every table and every route | Works |
 | 10 | **Measured before it is made faster** | Budgets for pages, calls and queries (part 6) | A test that a list asks the database as often for many rows as for a few. Each line of the log says how long a call took and how often it asked | Works. Numbers from real visitors come with them |
 | 11 | **Small steps that could go live any day** | One change does one thing. The database grows first and shrinks later | All checks in under 10 minutes | The workflows are written. They have never run, because the repository is not on GitHub yet |
@@ -188,7 +188,9 @@ We also measure how many lines of our code the browser tests reach by themselves
 
 **What it cannot prove.** Apple Pay needs a real iPhone with a real card. In test mode Stripe [turns it into a test card](https://support.stripe.com/questions/testing-apple-pay-with-stripe). That is done by hand before a release that touches checkout. The phone app later needs another tool, because Playwright drives browsers: [Maestro](https://docs.maestro.dev/get-started/supported-platform/react-native) covers React Native on both phones. The rules, the API and their tests stay the same for it.
 
-**Here** only Chromium is installed, so the iPhone runs in it with the size and the touch of an iPhone. WebKit and Firefox run first on GitHub.
+**Here** only Chromium is installed, so the iPhone runs in it with the size and the touch of an iPhone. WebKit and Firefox run on GitHub only. What is red there can be looked at here in WebKitGTK, the same engine (`webkit2gtk-driver` of Ubuntu), without Playwright.
+
+**What Safari does differently.** It cuts off what is still on its way when somebody leaves a page, and the page takes that for a broken line. So a test waits for a quiet moment before it leaves by the address (`leavesInPeace` in `apps/e2e/src/test.ts`), and what a page has asked for ahead may be cut off. It also answers with a place of the device that is ten minutes old.
 
 ## 5. When things go wrong
 
@@ -214,7 +216,7 @@ We also measure how many lines of our code the browser tests reach by themselves
 | Many people at once: 50 who look at a page each second | 95 of 100 pages under 800 ms, no error | 60 people: 616 ms, with the database and the visitors on the same two small cores. `pnpm load` measures it, on staging before the opening (`DEPLOY.md`, part 7) |
 | Queries for one call | As many for a long list as for a short one | `watch.test.ts` counts them. 10 to 30 for most pages, 60 for the first page of a shop, about 100 where an owner’s numbers are opened. So the API and the database stand in the same region (`DEPLOY.md`) |
 | One query with 600,000 orders in the database | 50 ms | 1 to 6 ms by hand (`ARCHITECTURE.md`) |
-| All checks for one change, with all situations in three browsers | 10 minutes, [DORA's upper limit](https://dora.dev/capabilities/continuous-integration/) | About 20 minutes, as far as one can tell without GitHub. Four machines for each screen would bring it down |
+| All checks for one change, with all situations in three browsers | 10 minutes, [DORA's upper limit](https://dora.dev/capabilities/continuous-integration/) | 44 minutes on GitHub (2026-12-27): code 1, database 26, the slowest browser 43. Four machines for each screen would bring it down to about 26, at the same price |
 
 ## 7. Security
 
@@ -228,7 +230,7 @@ We also measure how many lines of our code the browser tests reach by themselves
 ## 8. How a change travels
 
 1. One change does one thing and lives for a day or two. `main` could go live at any time.
-2. CI runs lint and types, then the fast tests, then the database, then the browsers. The first red one stops it. One full run takes about 110 minutes of machine time, and GitHub's free plan has [$12 of it](https://docs.github.com/en/billing/concepts/product-billing/github-actions) a month, about 2,000 minutes. So changes are pushed together, a few times a week, and tried here before.
+2. CI runs lint and types, then the fast tests, then the database, then the browsers. The first red one stops it. One full run takes about 125 minutes of machine time, and GitHub's free plan has [$12 of it](https://docs.github.com/en/billing/concepts/product-billing/github-actions) a month, about 2,000 minutes. So changes are pushed together, a few times a week, and tried here before.
 3. A page that is not finished hides behind a switch, a row in the database. The switch has a last day.
 4. The database changes [in two steps](https://www.prisma.io/dataguide/types/relational/expand-and-contract-pattern): first add the new, move the data and use it, later remove the old. Old and new code work at the same time, so nothing has to stand still. A migration that has run is never edited.
 5. A decision that is hard to undo gets [one page](https://www.martinfowler.com/bliki/ArchitectureDecisionRecord.html) in `docs/decisions`: what, why, what else we looked at. It is never rewritten, only replaced by a newer one.

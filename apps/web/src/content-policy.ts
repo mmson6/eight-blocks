@@ -1,6 +1,9 @@
 // What a page of ours may load, and from where (Content-Security-Policy). If somebody ever gets a script into a page, it
 // does not run: it does not know the word of this answer, which is another one every time (docs/ARCHITECTURE.md, "Headers").
 
+/** Tells the page the word of this answer, for the one script that we write into it ourselves (browser/early-script.ts). */
+export const NONCE_HEADER = "x-nonce";
+
 /** Card fields, the bank form and the window of a bank are frames of Stripe. https://docs.stripe.com/security/guide */
 const STRIPE = ["https://js.stripe.com", "https://*.js.stripe.com", "https://connect-js.stripe.com"];
 const LINK = ["https://link.com", "https://*.link.com"];

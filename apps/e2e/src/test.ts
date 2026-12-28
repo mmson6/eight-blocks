@@ -6,6 +6,7 @@ import {
   expect,
   type Locator,
   type Page,
+  type Request,
 } from "@playwright/test";
 import type { PageId } from "../lists/pages";
 import { note } from "./lists";
@@ -131,6 +132,50 @@ const PARTS_OF_A_PAGE = new Set(["image", "font", "script", "stylesheet", "media
  * for a page that broke on the server, which stands among the problems behind the pages.
  */
 const SAYS_NOTHING_NEW = /^Failed to load resource|React error #441;/;
+/**
+ * A page asks ahead for what its links lead to. Whoever goes on stops that, and Safari calls it a breach of the rules between two
+ * sites. There is one site here, so it cannot be one.
+ */
+const ASKED_AHEAD = /[?&]_rsc=\S+ due to access control checks\.$/;
+
+const pause = (ms: number) => new Promise<void>((over) => setTimeout(over, ms));
+
+/**
+ * A test types the next address in the same thousandth of a second in which the page has said "Saved". Nobody else can. The page is
+ * still busy with the answer then, Safari cuts it off, and the page takes that for a broken line. So a test waits until nothing has been
+ * on its way for a moment, before it leaves by the address.
+ */
+function leavesInPeace(page: Page): void {
+  const onItsWay = new Set<Request>();
+  let last = 0;
+  page.on("request", (r) => {
+    // Another page: what the one before has asked for does not matter any more.
+    if (r.isNavigationRequest() && r.frame() === page.mainFrame()) onItsWay.clear();
+    onItsWay.add(r);
+  });
+  const isOver = (r: Request) => {
+    onItsWay.delete(r);
+    last = Date.now();
+  };
+  page.on("requestfinished", isOver);
+  page.on("requestfailed", isOver);
+  const quiet = async () => {
+    if (page.url() === "about:blank") return;
+    last = Date.now();
+    for (const end = last + 3000; Date.now() < end; await pause(20)) {
+      if (onItsWay.size === 0 && Date.now() - last >= 100) return;
+    }
+  };
+  const [goto, reload] = [page.goto.bind(page), page.reload.bind(page)];
+  page.goto = async (...to) => {
+    await quiet();
+    return goto(...to);
+  };
+  page.reload = async (...how) => {
+    await quiet();
+    return reload(...how);
+  };
+}
 
 interface World {
   readonly given: Given;
@@ -170,7 +215,11 @@ export const test = base.extend<World & { fresh: undefined }, { stand: Stand }>(
       note("screens", info.project.use.isMobile ? "phone" : "computer");
       // What a visitor would never tell us: a script that stopped, and something that our own headers did not let in.
       const inTheBrowser: string[] = [];
-      context.on("weberror", (e) => void inTheBrowser.push(`${e.page()?.url()}: ${e.error().message}`));
+      context.on("page", leavesInPeace);
+      context.on("weberror", (e) => {
+        if (!ASKED_AHEAD.test(e.error().message))
+          inTheBrowser.push(`${e.page()?.url()}: ${e.error().message}`);
+      });
       context.on("console", (m) => {
         if (m.type() === "error" && !SAYS_NOTHING_NEW.test(m.text())) inTheBrowser.push(m.text());
       });

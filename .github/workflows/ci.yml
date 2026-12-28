@@ -1,5 +1,4 @@
-# NOT YET RUN on GitHub. Each command below was run by hand and passed; the first push will show whether the workflow
-# itself is right. What each check is for: docs/PRINCIPLES.md.
+# What each check is for: docs/PRINCIPLES.md. It ran on GitHub for the first time on 2026-12-27.
 name: CI
 
 on:

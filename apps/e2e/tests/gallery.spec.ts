@@ -127,3 +127,26 @@ function contrast(page: Page, name: string): Promise<number> {
       return (Math.max(a, b) + 0.05) / (Math.min(a, b) + 0.05);
     });
 }
+
+test("what a chart says about a mark stays on the smallest screen", async ({ page }) => {
+  await page.setViewportSize({ width: 320, height: 800 });
+  const marks = await page.locator(".tips [data-t]").all();
+  let seen = 0;
+  for (const mark of marks) {
+    await mark.scrollIntoViewIfNeeded();
+    const at = await mark.boundingBox();
+    if (!at || at.width < 2 || at.height < 2) continue;
+    // The hint changes its side in the middle, so there it has the least room.
+    const middle = Math.min(Math.max(158, at.x + 1), at.x + at.width - 1);
+    await page.mouse.move(middle, at.y + at.height / 2);
+    const hint = page.locator(".tip");
+    // Another mark may lie on top of this one.
+    if ((await hint.count()) === 0) continue;
+    const box = await hint.boundingBox();
+    if (!box) continue;
+    seen += 1;
+    expect(box.x, `${await mark.getAttribute("data-t")}`).toBeGreaterThanOrEqual(0);
+    expect(box.x + box.width, `${await mark.getAttribute("data-t")}`).toBeLessThanOrEqual(320);
+  }
+  expect(seen).toBeGreaterThan(5);
+});

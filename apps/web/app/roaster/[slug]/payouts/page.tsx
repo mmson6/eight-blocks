@@ -247,7 +247,6 @@ function ForTheAccountant({ slug, years }: { readonly slug: string; readonly yea
           <a
             className="btn btn--second btn--small"
             href={paths.shop(slug, `payouts/year/${year}/csv`)}
-            download
             aria-label={`CSV for ${year}`}
           >
             <Icon name="down" size={18} />

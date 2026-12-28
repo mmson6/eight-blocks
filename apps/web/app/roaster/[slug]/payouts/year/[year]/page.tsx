@@ -40,7 +40,7 @@ export default async function Page({ params }: { readonly params: Promise<{ slug
       sub={y.shop.legalName ?? y.shop.name}
       actions={
         <>
-          <a className="btn btn--second btn--small" href={paths.shop(slug, `${here}/csv`)} download>
+          <a className="btn btn--second btn--small" href={paths.shop(slug, `${here}/csv`)}>
             <Icon name="down" size={18} />
             CSV
           </a>

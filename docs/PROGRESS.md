@@ -16,7 +16,7 @@ Not there:
 
 - **The mobile app.** Its calls are in `API.md`, its screens in the designs.
 - **Anything with a real company behind it.** Stripe, EasyPost, Resend, Shopify, Square, Google and Apple were never called from here. Each adapter follows their documents and is tested with their own examples.
-- **GitHub, Docker, Fly.io, Neon.** The workflows, the `Dockerfile` and the two `fly.*.toml` were written by their documents and never ran there. Safari's engine and Firefox run first on GitHub.
+- **Docker, Fly.io, Neon.** The `Dockerfile`, the two `fly.*.toml` and the workflow for a release were written by their documents and never ran there. The tests ran on GitHub for the first time on 2026-12-27, also in Safari's engine.
 
 ## How to go on
 

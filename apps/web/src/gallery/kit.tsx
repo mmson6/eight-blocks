@@ -177,6 +177,7 @@ type Way = "pickup" | "ship";
 
 export function Fields() {
   const [way, setWay] = useState<Way>("pickup");
+  const [mill, setMill] = useState("whole");
   const [grind, setGrind] = useState<string | null>("whole");
   const [tastes, setTastes] = useState<readonly string[]>(["bright"]);
   const [on, setOn] = useState(true);
@@ -193,6 +194,8 @@ export function Fields() {
         <Field label="Order" defaultValue="EB-1042" disabled />
         <Select
           label="Grind"
+          value={mill}
+          onChange={(e) => setMill(e.target.value)}
           options={[
             { value: "whole", label: "Whole bean" },
             { value: "drip", label: "Drip" },

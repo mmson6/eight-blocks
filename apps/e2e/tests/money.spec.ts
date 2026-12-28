@@ -68,6 +68,11 @@ test("a week is paid, and the statement explains every cent", { tag: "@s70" }, a
   expect(text).toContain("Dana K.");
   expect(text.trim().split("\r\n")).toHaveLength(4);
   expect(text).toContain((sum ?? "").slice(1));
+
+  // Whoever is signed out by now signs in first, and does not keep that page under the name of the file.
+  await page.context().clearCookies();
+  await page.getByRole("link", { name: "CSV", exact: true }).click();
+  await expect(page).toHaveURL(/\/signin\?next=/);
 });
 
 test("the year for the accountant, who sees no names and cannot send money", async ({

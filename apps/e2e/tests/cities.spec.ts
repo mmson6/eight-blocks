@@ -73,15 +73,22 @@ test("two cities: the ZIP code, the device, and a town that is far from both", a
   await page.getByLabel("City or ZIP code").fill("Zzyzx");
   await expect(page.getByText("We do not know “Zzyzx”. Try a ZIP code or another name.")).toBeVisible();
   await context.grantPermissions(["geolocation"]);
-  await context.setGeolocation({ latitude: 41.92, longitude: -87.7 });
-  await page.getByLabel("City or ZIP code").fill("");
-  await press(page, "Use my location");
-  await expect(page.getByRole("radio", { name: /Chicagoland/ })).toBeChecked();
   await context.setGeolocation({ latitude: 40.71, longitude: -74.0 });
-  await page.reload();
+  await page.getByLabel("City or ZIP code").fill("");
   await press(page, "Use my location");
   await expect(page.getByText(/^No city of ours is near you yet\./)).toBeVisible();
   await see("12.11");
+});
+
+// On its own: a browser may answer with a place that is ten minutes old (`maximumAge`), and Safari's does.
+test("the device is near one of our cities", async ({ page, given, context }) => {
+  await given.ask("secondCity", { state: "open" });
+  await context.grantPermissions(["geolocation"]);
+  await context.setGeolocation({ latitude: 43.04, longitude: -87.91 });
+  await page.goto("/cities");
+  await expect(page.getByRole("radio", { name: /Chicagoland/ })).toBeChecked();
+  await press(page, "Use my location");
+  await expect(page.getByRole("radio", { name: /Milwaukee/ })).toBeChecked();
 });
 
 test("the sheet with the neighborhoods leads to the other city", async ({ page, given, small }) => {

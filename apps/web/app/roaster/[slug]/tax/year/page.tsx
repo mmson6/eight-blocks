@@ -260,7 +260,7 @@ export default async function Page({
             }))}
           />
           <Row gap={10} wrap>
-            <a className="btn" href={paths.shop(slug, "tax/year/folder", { year: String(y.year) })} download>
+            <a className="btn" href={paths.shop(slug, "tax/year/folder", { year: String(y.year) })}>
               <Icon name="down" size={18} />
               Download the folder
             </a>

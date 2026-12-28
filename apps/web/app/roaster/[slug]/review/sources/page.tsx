@@ -126,11 +126,7 @@ export default async function Page({
       title="Where your numbers come from"
       actions={
         <>
-          <a
-            className="btn btn--second btn--small"
-            href={paths.shop(slug, "review/sources/everything")}
-            download
-          >
+          <a className="btn btn--second btn--small" href={paths.shop(slug, "review/sources/everything")}>
             <Icon name="down" size={18} />
             Download everything
           </a>
