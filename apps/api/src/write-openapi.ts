@@ -2,9 +2,10 @@ import { writeFile } from "node:fs/promises";
 import path from "node:path";
 import { wire } from "@eightblocks/backend";
 import { fakeOutside } from "@eightblocks/backend/testing";
+import * as contracts from "@eightblocks/contracts";
 import { buildServer } from "./server";
 
-// Writes apps/api/openapi.json and docs/CALLS.md from the endpoints. No connection is opened: the pool connects on the first
+// Writes apps/api/openapi.json, docs/CALLS.md and the light list of calls from the endpoints. No connection is opened: the pool connects on the first
 // query, and building the document runs none.
 const { app, close } = wire(fakeOutside({ databaseUrl: "postgres://unused" }));
 const server = await buildServer({ app, close });
@@ -85,3 +86,33 @@ await writeFile(
   `# Every call of the API\n\nMade by \`pnpm openapi\` from \`packages/contracts\`. Do not edit it by hand. What goes in and what comes out stands in \`apps/api/openapi.json\`, and which page needs a call in \`API.md\`.\n\n**Once**: it creates something that must exist once, so it needs an \`Idempotency-Key\`. The last column is the limit of this call, beside those that hold for everything (\`JOBS_AND_MESSAGES.md\`, part 6).\n\n${list.join("\n")}`,
 );
 console.log(`wrote ${people}: ${opened.length} calls`);
+
+// And for whoever only calls: a browser and a phone need the address of a call, not the check of what comes back.
+const isCall = (x: object): x is contracts.EndpointSpec => "id" in x && "method" in x && "path" in x;
+const isList = (x: object): x is { options: readonly string[] } =>
+  "options" in x && Array.isArray(x.options) && x.options.every((o) => typeof o === "string");
+const light = Object.entries(contracts).flatMap(([name, value]) => {
+  if (typeof value !== "object" || value === null) return [];
+  if (isCall(value))
+    return `export const ${name} = at(${[value.id, value.method, value.path].map((t) => JSON.stringify(t)).join(", ")});`;
+  return isList(value)
+    ? `export const ${name} = { options: [${value.options.map((o) => JSON.stringify(o)).join(", ")}] };`
+    : [];
+});
+const small = path.resolve(import.meta.dirname, "../../../packages/contracts/src/light.ts");
+await writeFile(
+  small,
+  `// Made by \`pnpm openapi\` from the calls beside it. Do not edit it by hand.
+//
+// What a browser and a phone load instead of \`index.ts\`: \`exports\` in package.json picks it for them. The types still come from there.
+// Without this every visitor would get the checks of all calls, and Zod: a third of all scripts, and a tenth of a second of work
+// before a phone shows anything (docs/decisions/0029).
+
+export { ApiError, call, pathOf } from "./endpoint";
+
+const at = (id: string, method: string, path: string) => ({ id, method, path });
+
+${light.join("\n")}
+`,
+);
+console.log(`wrote ${small}: ${light.length} names`);

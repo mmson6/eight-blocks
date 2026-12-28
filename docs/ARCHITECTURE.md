@@ -7,7 +7,7 @@ Status: v4, 2026-12-26, brought to what the code is. Why something is the way it
 | Concern | Choice |
 | --- | --- |
 | Monorepo | pnpm 12 + Turborepo, TypeScript 7, Biome |
-| API | Fastify 5, REST under `/v1`. Each call is described once, in `packages/contracts` (Zod 4). The server, the website, the tests and `apps/api/openapi.json` read the same description, so nothing is generated (`decisions/0002`) |
+| API | Fastify 5, REST under `/v1`. Each call is described once, in `packages/contracts` (Zod 4). The server, the website, the tests and `apps/api/openapi.json` read the same description (`decisions/0002`). A browser and a phone load only the addresses, from a file that `pnpm openapi` writes (`decisions/0029`) |
 | DI | Awilix 14, only in `packages/backend/src/container.ts`: function factories by name, strict, singletons. Who asks and the transaction are arguments |
 | Database | PostgreSQL, Kysely, plain SQL migrations |
 | Jobs | Our own two tables: `outbox` for what follows a change, `job` for what happens at an hour (`decisions/0001`) |

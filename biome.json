@@ -6,7 +6,16 @@
     "useIgnoreFile": true
   },
   "files": {
-    "includes": ["**", "!**/openapi.json", "!**/next-env.d.ts", "!data", "!assets", "!docs", "!db"]
+    "includes": [
+      "**",
+      "!**/openapi.json",
+      "!packages/contracts/src/light.ts",
+      "!**/next-env.d.ts",
+      "!data",
+      "!assets",
+      "!docs",
+      "!db"
+    ]
   },
   "formatter": {
     "indentStyle": "space",
