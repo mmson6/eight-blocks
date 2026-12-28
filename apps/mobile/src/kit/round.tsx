@@ -1,0 +1,69 @@
+import type { Href } from "expo-router";
+import { View } from "react-native";
+import { useLook } from "../look/look";
+import { isIphone } from "../look/os";
+import { Glass } from "../platform/glass";
+import { Icon, type IconName } from "./icon";
+import { Press } from "./press";
+import { T, useField } from "./text";
+
+const SIZE = isIphone ? 44 : 48;
+
+/** A sign in the bar of a page: glass on an iPhone, only the sign on Android. */
+export function Round({
+  icon,
+  label,
+  to,
+  onPress,
+  count,
+  words,
+  ground = "glass",
+  testID,
+}: {
+  readonly icon?: IconName;
+  readonly label: string;
+  readonly to?: Href;
+  readonly onPress?: () => void;
+  /** So many things are in the bag. */
+  readonly count?: number;
+  /** "Skip" */
+  readonly words?: string;
+  /** In a sheet it lies on the sheet and does not float. */
+  readonly ground?: "glass" | "fill";
+  readonly testID?: string;
+}) {
+  const { c } = useLook();
+  const field = useField();
+  const ink = field?.ink ?? c.ink;
+  const inside = {
+    minWidth: SIZE,
+    height: SIZE,
+    borderRadius: SIZE / 2,
+    paddingHorizontal: count || words ? (isIphone ? 13 : 8) : 0,
+    flexDirection: "row",
+    alignItems: "center",
+    justifyContent: "center",
+    gap: 5,
+  } as const;
+  const content = (
+    <>
+      {icon ? <Icon name={icon} size={isIphone ? 22 : 24} color={ink} stroke={isIphone ? 2 : 1.8} /> : null}
+      {count || words ? (
+        <T k="text" w={600} color={ink} maxFontSizeMultiplier={1.2}>
+          {words ?? count}
+        </T>
+      ) : null}
+    </>
+  );
+  return (
+    <Press to={to} onPress={onPress} label={label} round={SIZE / 2} {...(testID ? { testID } : {})}>
+      {isIphone && ground === "glass" ? (
+        <Glass clear={field !== null} style={inside}>
+          {content}
+        </Glass>
+      ) : (
+        <View style={[inside, isIphone ? { backgroundColor: c.fill } : null]}>{content}</View>
+      )}
+    </Press>
+  );
+}

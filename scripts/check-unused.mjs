@@ -7,9 +7,9 @@ import path from "node:path";
 
 const root = path.resolve(import.meta.dirname, "..");
 const TEST = /\.test\.tsx?$|\/tests?\/|\/testing\/|^apps\/(stage|e2e)\//;
-/** Next asks for these by their name. */
+/** Next, and the router of the app, ask for these by their name. */
 const FOR_NEXT =
-  /^(metadata|generateMetadata|viewport|dynamic|size|contentType|GET|POST|proxy|config|register|onRequestError)$/;
+  /^(metadata|generateMetadata|viewport|dynamic|size|contentType|GET|POST|proxy|config|register|onRequestError|unstable_settings|redirectSystemPath)$/;
 /** Only a test can use them, and it has a reason. */
 const FOR_TESTS = new Set([
   // Compares both lists of first words with the folders of the website.
@@ -23,18 +23,25 @@ const FOR_TESTS = new Set([
 const files = ["apps", "packages"]
   .flatMap((folder) =>
     readdirSync(path.join(root, folder), { recursive: true, withFileTypes: true })
-      .filter((f) => f.isFile() && /\.tsx?$/.test(f.name) && !/node_modules|\.next/.test(f.parentPath))
+      .filter(
+        (f) =>
+          f.isFile() &&
+          /\.tsx?$/.test(f.name) &&
+          !/node_modules|\.next|apps\/mobile\/dist/.test(f.parentPath),
+      )
       .map((f) => path.relative(root, path.join(f.parentPath, f.name)).split(path.sep).join("/")),
   )
   .filter((f) => !f.endsWith(".d.ts"));
 
 const NAME = /[A-Za-z_$][\w$]*/g;
-/** Without comments, and without what a file only passes on. */
+/** Without comments, and without what a file only passes on. A page of the app is passed on as `default`, and that is its use. */
 const plain = (text) =>
   text
     .replace(/\/\*[\s\S]*?\*\//g, "")
     .replace(/(^|\s)\/\/.*$/gm, "$1")
-    .replace(/export (?:type )?(?:\{[^}]*\}|\*(?: as \w+)?) from "[^"]+";/g, "");
+    .replace(/export (?:type )?(?:\{[^}]*\}|\*(?: as \w+)?) from "[^"]+";/g, (all) =>
+      / as default\b/.test(all) ? all : "",
+    );
 const texts = new Map(files.map((f) => [f, plain(readFileSync(path.join(root, f), "utf8"))]));
 const usedIn = new Map();
 for (const [file, text] of texts)

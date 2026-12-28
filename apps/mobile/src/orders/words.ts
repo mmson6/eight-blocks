@@ -1,0 +1,474 @@
+import type { Order, OrderBrief } from "@eightblocks/contracts";
+import * as w from "@eightblocks/words";
+import type { Step } from "../kit/timeline";
+import { shortCoffee } from "../shop/words";
+
+// What the app says about an order, from what the server says (App 5.4 to 5.17, 5.45). Nothing here decides what is possible: that is
+// `allowed`, `late` and `choice`.
+
+export interface Star {
+  /** Above everything: where the order is right now. */
+  readonly over: string;
+  /** Either the number of a day, as large as the page allows, or a sentence. */
+  readonly day?: string | undefined;
+  readonly title?: string;
+  /** Beside the bag. */
+  readonly aside?: { readonly title: string; readonly text: string } | undefined;
+  /** Below the picture, where it needs explaining. */
+  readonly text?: string | undefined;
+}
+
+export const zoneOf = (o: Order): string => o.shop.timeZone;
+const on = (o: Order, moment: string): string => w.dayAt(moment, zoneOf(o));
+const at = (o: Order, moment: string): string => w.time(moment, zoneOf(o));
+export const daysBetween = (from: string, until: string): number =>
+  (Date.parse(until) - Date.parse(from)) / 86_400_000;
+
+/** The first name of whoever gets it. */
+export const friendOf = (gift: { readonly to: string }): string => w.firstName(gift.to) || "your friend";
+export const cardOf = (card: string | null): string => card ?? "your card";
+export const toCard = (card: string | null): string => (card ? `to ${card}` : "to your card");
+/** "Blue Door Roasters, EB-1042" */
+export const nameOf = (o: Pick<Order, "shop" | "number">): string => `${o.shop.name}, ${o.number}`;
+
+/** "Guji Hambela", "2 Pink Bourbon", "Guji Hambela and Rwanda Nyamasheke" */
+export const coffeesOf = (
+  coffees: readonly { readonly name: string; readonly quantity: number }[],
+): string => {
+  const [first] = coffees;
+  if (coffees.length === 1 && first)
+    return first.quantity > 1 ? `${first.quantity} ${shortCoffee(first.name)}` : shortCoffee(first.name);
+  return w.list(coffees.map((c) => shortCoffee(c.name)));
+};
+/** "Your Guji", for a title: the word people say. */
+export const theCoffee = (o: Pick<Order, "items">): string =>
+  o.items.length === 1 && o.items[0] ? (shortCoffee(o.items[0].name).split(" ")[0] ?? "coffee") : "coffee";
+
+/** "Tuesday", and with a date once it is further away. */
+const dayInWords = (day: string, today: string): string => {
+  const said = w.when(day, today);
+  return said === "today" || said === "tomorrow" ? said : w.weekdayName(day);
+};
+const settle = (o: Order): string => {
+  const best = o.items.find((i) => i.best)?.best;
+  if (!best || best.from <= o.today) return "";
+  const n = daysBetween(o.today, best.from);
+  return `Give it ${n === 1 ? "a day" : `${w.numberWord(n)} days`} to settle`;
+};
+
+/** A roast that nobody should drink. It goes before everything else that stands on the page. */
+export const isUnsafe = (o: Order): boolean => o.stops.some((s) => s.kind === "safety" && !s.fineAgain);
+
+export function starOf(o: Order): Star {
+  const { today } = o;
+  const shop = w.shortShop(o.shop.name);
+  if (isUnsafe(o) && o.gotItAt)
+    return {
+      over: `${o.get === "pickup" ? "Picked up" : "Delivered"} ${w.day(on(o, o.gotItAt), today)}`,
+      title: "Please do not drink this one.",
+    };
+  if (o.gift?.waits && o.status === "placed") return waitsForFriend(o, o.gift);
+  switch (o.status) {
+    case "draft":
+      return { over: o.number, title: "This order was not paid." };
+
+    case "placed":
+    case "scheduled": {
+      if (o.late !== "on_time") return notReady(o);
+      const pickup = o.pickupFrom ? `Pick up from ${w.dayAndTime(o.pickupFrom, zoneOf(o), today)}` : "";
+      const arrives = o.arrives ? `Arrives ${w.days(o.arrives.from, o.arrives.until)}` : "";
+      if (o.roastOn === null)
+        return {
+          over: "From the shelf",
+          day: w.dayNumber(o.pickupFrom ? on(o, o.pickupFrom) : (o.arrives?.from ?? today)),
+          aside: {
+            title: o.get === "pickup" ? "Set aside for you" : "Being packed",
+            text: o.get === "pickup" ? pickup : arrives,
+          },
+          text:
+            o.get === "pickup"
+              ? "You get a notice when it is ready. Please wait for that before you go."
+              : undefined,
+        };
+      return {
+        over: "In the next roast",
+        day: w.dayNumber(o.roastOn),
+        aside: {
+          title: o.roastOn === today ? "Roasts today" : `Roasts ${dayInWords(o.roastOn, today)}`,
+          text: o.get === "pickup" ? pickup : arrives,
+        },
+      };
+    }
+
+    case "roasted": {
+      if (o.late !== "on_time") return notReady(o);
+      const over = roastedWhen(o);
+      if (o.get === "shipping")
+        return {
+          over,
+          day: w.dayNumber(o.arrives?.from ?? today),
+          aside: {
+            title: "It is being packed",
+            text: o.arrives
+              ? `Arrives ${w.days(o.arrives.from, o.arrives.until)}`
+              : "You get a notice when it leaves",
+          },
+        };
+      const ready = o.pickupFrom ? on(o, o.pickupFrom) : today;
+      return {
+        over,
+        day: w.dayNumber(ready),
+        aside: {
+          title: `Ready ${dayInWords(ready, today)}`,
+          text: o.pickupFrom
+            ? `${ready === today ? "" : "It rests overnight. "}Pick up from ${at(o, o.pickupFrom)}`
+            : "You get a notice when it is ready",
+        },
+      };
+    }
+
+    case "ready": {
+      const open = w.openNext(o.shop.hours, o.now, zoneOf(o));
+      const isLast = o.holdUntil !== null && o.holdUntil <= today;
+      const over = isLast
+        ? "Last day"
+        : o.readyAt
+          ? `Ready since ${on(o, o.readyAt) === today ? at(o, o.readyAt) : w.day(on(o, o.readyAt), today)}`
+          : "Ready for pickup";
+      if (!open) return { over, title: "It is ready for you." };
+      if (isLast && open.day === today)
+        return {
+          over,
+          title: `Held until ${w.clock(open.closes)} today.`,
+          aside: { title: "", text: "After that there is no refund" },
+        };
+      return {
+        over,
+        title: open.now
+          ? `Come by until ${w.clock(open.closes)}.`
+          : `Come by ${dayInWords(open.day, today)}, ${w.clock(open.opens)} to ${w.clock(open.closes)}.`,
+      };
+    }
+
+    case "shipped": {
+      const { box } = o;
+      const due = box?.expectedOn ?? o.arrives?.from ?? null;
+      if (box?.status === "returning" || box?.status === "returned") {
+        const plan =
+          o.planned === "ship"
+            ? `${shop} sends it out again the day it is there. You get a notice.`
+            : o.planned === "pick_up"
+              ? "It waits for you at the shop. You get a notice the day it is there."
+              : undefined;
+        return {
+          over: "USPS could not deliver it",
+          title: box.status === "returned" ? "Your box is back." : "Your box is going back.",
+          aside: { title: `At ${shop}`, text: box.news ?? "" },
+          text: plan,
+        };
+      }
+      if (box?.status === "late") {
+        const was = o.arrives?.until ?? due;
+        const n = was ? Math.max(1, daysBetween(was, today)) : 0;
+        const moved = box.expectedOn && was && box.expectedOn > was;
+        return {
+          over:
+            n > 0 ? `${w.sentence(w.numberWord(n))} ${n === 1 ? "day" : "days"} late` : "Later than planned",
+          day: w.dayNumber(box.expectedOn ?? today),
+          aside: {
+            title: moved && box.expectedOn ? `Now ${dayInWords(box.expectedOn, today)}` : "It is late",
+            text: moved && was ? `USPS moved it from ${w.weekdayName(was)}` : (box.news ?? ""),
+          },
+          text: `The coffee is fine. It rests for a week after roasting anyway. If it is not here ${
+            was ? `by ${w.day(addDays(was, o.promises.lateDays), today)}` : "soon"
+          }, you choose: a new bag or your money back.`,
+        };
+      }
+      return {
+        over: "On its way",
+        day: w.dayNumber(due ?? today),
+        aside: {
+          title: due ? `Arrives ${dayInWords(due, today)}` : "On its way",
+          text:
+            box?.news && box.newsAt
+              ? `${box.news.replace(/[.]$/, "")}, ${w.dayAndTime(box.newsAt, zoneOf(o), today)}`
+              : (box?.news ?? "The label is printed. USPS tells us when it has the box"),
+        },
+      };
+    }
+
+    case "fulfilled": {
+      if (!o.gotItAt)
+        return {
+          over: "Stopped",
+          title: "A new bag goes out instead.",
+          text: "This one never left the shop.",
+        };
+      const day = on(o, o.gotItAt);
+      const when = day === today ? at(o, o.gotItAt) : `${w.day(day, today)}, ${at(o, o.gotItAt)}`;
+      const best = o.items.find((i) => i.best)?.best;
+      const aside = best
+        ? best.from > today
+          ? { title: `Best from ${w.day(best.from).split(", ")[1] ?? ""}`, text: settle(o) }
+          : { title: `Best until ${w.day(best.until).split(", ")[1] ?? ""}`, text: "" }
+        : undefined;
+      const bags = o.items.reduce((n, i) => n + i.quantity, 0);
+      if (o.get === "shipping")
+        return {
+          over: `Delivered ${when}`,
+          title: `${bags === 1 ? "One bag" : `${w.sentence(w.numberWord(bags))} bags`} at ${o.gift ? `${friendOf(o.gift)}’s` : "your"} door.`,
+          aside: o.gift ? undefined : aside,
+        };
+      return {
+        over: day === today ? `Picked up at ${when}` : `Picked up ${when}`,
+        title: "It is on your shelf now.",
+        aside,
+      };
+    }
+
+    case "expired": {
+      const held = o.holdUntil ? `Held until ${w.day(o.holdUntil, today)}` : "Not picked up";
+      const days = w.count(o.promises.holdDays, "day");
+      if (o.keptUntil && o.keptUntil >= today)
+        return {
+          over: held,
+          title: "It was not picked up.",
+          aside: {
+            title: `Still yours until ${w.day(o.keptUntil).split(", ")[1] ?? ""}`,
+            text: "Come by, or have it shipped once",
+          },
+          text: `${shop} held it for ${days}, so there is no refund. The bag is still there. You can come for it, or have it shipped once for the postage.`,
+        };
+      return {
+        over: held,
+        title: "The bag is gone.",
+        text: `${shop} held it for ${days} and kept it for one more week. Coffee does not keep, so it was given away.`,
+      };
+    }
+
+    default:
+      return {
+        over: o.status === "cancelled" ? "Cancelled" : "Refunded",
+        title: "This order was cancelled.",
+      };
+  }
+}
+
+export const addDays = (day: string, n: number): string =>
+  new Date(Date.parse(day) + n * 86_400_000).toISOString().slice(0, 10);
+
+/** The shop did not press its button in time. The page says so, so nobody drives there for nothing (App 5.45). */
+function notReady(o: Order): Star {
+  const shop = w.shortShop(o.shop.name);
+  if (o.get === "shipping")
+    return {
+      over: "A little late",
+      day: w.dayNumber(o.arrives?.from ?? o.today),
+      aside: { title: "It has not left yet", text: `We asked ${shop}` },
+      text: `${shop} should have given it to the mail by now. You get a notice the moment it leaves.`,
+    };
+  const due = o.pickupFrom;
+  return {
+    over: due ? `Due ${w.when(on(o, due), o.today)}, ${at(o, due)}` : "A little late",
+    day: w.dayNumber(due ? on(o, due) : o.today),
+    aside: { title: "Not ready yet", text: `We asked ${shop}` },
+    text: "You get a notice the moment it stands on the shelf. Please wait for that before you go.",
+  };
+}
+
+function waitsForFriend(o: Order, gift: NonNullable<Order["gift"]>): Star {
+  const them = friendOf(gift);
+  const { asked } = gift;
+  return {
+    over: `A gift for ${them}`,
+    ...(o.roastOn ? { day: w.dayNumber(o.roastOn) } : { title: `We asked ${them} where it goes.` }),
+    ...(o.roastOn ? { aside: { title: `We asked ${them}`, text: "Where it goes" } } : {}),
+    text: asked
+      ? `With an answer by ${w.dayAndTime(asked.answerBy, zoneOf(o), o.today)} it goes in the roast of ${o.roastOn ? w.day(o.roastOn, o.today) : "the next day"}. Otherwise it waits for the next one. Without an answer by ${w.day(on(o, asked.giveUpAt), o.today)} you get your money back.`
+      : undefined,
+  };
+}
+
+function roastedWhen(o: Order): string {
+  const day = o.roastedOn ?? o.roastOn;
+  if (!day) return "Roasted";
+  if (day !== o.today) return `Roasted ${w.weekdayName(day)}`;
+  if (!o.roastedAt) return "Roasted today";
+  const time = at(o, o.roastedAt);
+  return time.endsWith("am")
+    ? `Roasted at ${time.replace(" am", "")} this morning`
+    : `Roasted at ${time} today`;
+}
+
+/** What happened, what comes next. */
+export function stepsOf(o: Order): readonly Step[] {
+  const { today } = o;
+  const day = (d: string) => w.day(d, today);
+  const moment = (m: string) => w.dayAndTime(m, zoneOf(o), today);
+  const steps: Step[] = [{ name: "Ordered", detail: day(on(o, o.placedAt)), state: "done" }];
+  if (o.status === "cancelled" || o.status === "refunded") return steps;
+  if (o.gift?.waits)
+    return [
+      ...steps,
+      {
+        name: `${friendOf(o.gift)} says where`,
+        detail: o.gift.asked ? `By ${moment(o.gift.asked.answerBy)}` : "",
+        state: "next",
+      },
+      { name: "Roasts", detail: o.roastOn ? day(o.roastOn) : "", state: "later" },
+      { name: "Arrives", detail: "You get a notice", state: "later" },
+    ];
+
+  const roasted = o.roastedOn !== null || !["placed", "scheduled"].includes(o.status);
+  if (o.roastOn ?? o.roastedOn) {
+    const planned = o.roastedOn ?? o.roastOn ?? today;
+    steps.push(
+      roasted
+        ? { name: "Roasted", detail: day(planned), state: "done" }
+        : { name: "Roasts", detail: day(planned), state: "next" },
+    );
+  }
+  const next = (step: Omit<Step, "state">): Step => ({
+    ...step,
+    state: steps.every((s) => s.state === "done") ? "next" : "later",
+  });
+
+  if (o.get === "shipping") {
+    if (o.shippedAt) steps.push({ name: "Shipped", detail: moment(o.shippedAt), state: "done" });
+    else steps.push(next({ name: "Leaves", detail: "You get a notice" }));
+    if (o.gotItAt) steps.push({ name: "Delivered", detail: moment(o.gotItAt), state: "done" });
+    else {
+      const due = o.box?.expectedOn ?? null;
+      const detail = due ? day(due) : o.arrives ? w.days(o.arrives.from, o.arrives.until) : "";
+      steps.push(next({ name: "Arrives", detail }));
+    }
+    return steps;
+  }
+  if (o.status === "expired") {
+    if (o.readyAt) steps.push({ name: "Ready", detail: day(on(o, o.readyAt)), state: "done" });
+    if (o.holdUntil) steps.push({ name: "Held until", detail: day(o.holdUntil), state: "done" });
+    if (o.keptUntil) {
+      const last = { name: "Last day to get it", detail: day(o.keptUntil) };
+      steps.push(o.keptUntil < today ? { ...last, state: "done" } : next(last));
+    }
+    return steps;
+  }
+  if (o.readyAt)
+    steps.push({ name: "Ready", detail: moment(o.readyAt), state: o.status === "ready" ? "next" : "done" });
+  else {
+    const due = o.pickupFrom ? moment(o.pickupFrom) : "You get a notice";
+    steps.push(next({ name: "Ready", detail: o.late === "on_time" ? due : `Due ${due}` }));
+  }
+  steps.push(
+    o.gotItAt
+      ? { name: "Picked up", detail: moment(o.gotItAt), state: "done" }
+      : { name: "Picked up", detail: "Say your name", state: "later" },
+  );
+  return steps;
+}
+
+/** One order in the list (App 5.1): its number, two lines, and how far it is. */
+export function cardOfOrder(o: OrderBrief): {
+  readonly day: string;
+  readonly title: string;
+  readonly text: string;
+  readonly part: number;
+} {
+  const zone = o.shop.timeZone;
+  const { today } = o;
+  const pickup = o.pickupFrom ? `Pick up from ${w.deadline(o.pickupFrom, zone, today)}` : "";
+  const arrives = o.arrives ? `Arrives ${w.days(o.arrives.from, o.arrives.until)}` : "";
+  const how = o.get === "pickup" ? pickup : arrives;
+  if (o.asks)
+    return {
+      day: w.dayNumber(o.roastOn ?? today),
+      title: "Please choose",
+      text: "Something changed",
+      part: 0.3,
+    };
+  if (o.giftWaits && o.giftFor)
+    return {
+      day: w.dayNumber(o.roastOn ?? today),
+      title: `Waits for ${friendOf({ to: o.giftFor })}`,
+      text: "We asked where it goes",
+      part: 0.1,
+    };
+  switch (o.status) {
+    case "ready":
+      return {
+        day: w.dayNumber(today),
+        title: "Ready to pick up",
+        text: o.holdUntil ? `Until ${w.day(o.holdUntil, today)}` : "",
+        part: 0.9,
+      };
+    case "roasted": {
+      const day =
+        o.get === "pickup" && o.pickupFrom ? w.dayAt(o.pickupFrom, zone) : (o.arrives?.from ?? today);
+      return {
+        day: w.dayNumber(day),
+        title: o.get === "pickup" ? `Ready ${dayInWords(day, today)}` : "It is being packed",
+        text: how,
+        part: 0.65,
+      };
+    }
+    case "shipped":
+      return {
+        day: w.dayNumber(o.arrives?.from ?? today),
+        title: "On its way",
+        text: arrives,
+        part: 0.8,
+      };
+    case "expired":
+      return { day: w.dayNumber(today), title: "Not picked up", text: "It is still yours", part: 1 };
+    default: {
+      if (!o.roastOn) {
+        const day = o.pickupFrom ? w.dayAt(o.pickupFrom, zone) : (o.arrives?.from ?? today);
+        return {
+          day: w.dayNumber(day),
+          title: o.get === "pickup" ? "Set aside for you" : "Being packed",
+          text: how,
+          part: 0.4,
+        };
+      }
+      // From the day it was ordered to the day it is roasted, up to half of the way.
+      const all = Math.max(1, daysBetween(w.dayAt(o.placedAt, zone), o.roastOn));
+      const gone = daysBetween(w.dayAt(o.placedAt, zone), today);
+      return {
+        day: w.dayNumber(o.roastOn),
+        title: o.roastOn === today ? "Roasts today" : `Roasts ${dayInWords(o.roastOn, today)}`,
+        text: how,
+        part: 0.15 + 0.35 * Math.min(1, gone / all),
+      };
+    }
+  }
+}
+
+/** The bank shows a refund days later. So long the way to it stands in the list, and not the way to buy it once more. */
+export const asksForRefund = (o: OrderBrief): boolean =>
+  o.status === "cancelled" &&
+  !o.isTest &&
+  !o.isNewBag &&
+  daysBetween(w.dayAt(o.placedAt, o.shop.timeZone), o.today) < 14;
+
+/** "Mar 29, $26.82", "Feb 22, refunded", "Cancelled. Where is my refund?" */
+export function earlierSays(o: OrderBrief): string {
+  const day = w.day(w.dayAt(o.placedAt, o.shop.timeZone)).split(", ")[1] ?? "";
+  if (o.isTest) return `${day}, test order`;
+  if (o.status === "cancelled")
+    return asksForRefund(o) ? "Cancelled. Where is my refund?" : `${day}, cancelled`;
+  if (o.status === "refunded") return `${day}, refunded`;
+  if (o.status === "expired") return `${day}, not picked up`;
+  if (o.isNewBag) return `${day}, a new bag`;
+  return o.giftFor ? `${day}, a gift for ${friendOf({ to: o.giftFor })}` : `${day}, ${w.usd(o.totalCents)}`;
+}
+
+/** Refunds that the bank sent back, because the card is closed, and how each still gets to them. */
+export const refundCameBack = (
+  r: Pick<Order["refunds"][number], "amountCents" | "otherWay">,
+  timeZone: string,
+): string =>
+  r.otherWay
+    ? `The card is closed, so we paid ${w.usd(r.amountCents)} another way on ${w.monthDay(w.dayAt(r.otherWay.at, timeZone))}: ${r.otherWay.how}${/[.!?]$/.test(r.otherWay.how) ? "" : "."}`
+    : `The card is closed, so ${w.usd(r.amountCents)} came back to us. It is still yours: answer our email and tell us how you want it.`;
+export const closedCard = (o: Pick<Order, "refunds" | "shop">): string[] =>
+  o.refunds.filter((r) => r.status === "failed").map((r) => refundCameBack(r, o.shop.timeZone));

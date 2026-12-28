@@ -3,6 +3,11 @@ node_modules
 .turbo
 dist
 coverage
+# What Expo makes. The folders ios and android come from app.config.ts, so nobody edits them.
+.expo
+expo-env.d.ts
+apps/mobile/ios
+apps/mobile/android
 *.tsbuildinfo
 next-env.d.ts
 .env

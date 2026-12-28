@@ -1,0 +1,8 @@
+{
+  "extends": "./tsconfig.json",
+  "compilerOptions": {
+    "types": ["react-native", "node"]
+  },
+  "include": ["src/**/*.test.ts", "vitest.config.mts", "expo-env.d.ts"],
+  "exclude": []
+}

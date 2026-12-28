@@ -1,0 +1,103 @@
+import type { Order } from "@eightblocks/contracts";
+import * as w from "@eightblocks/words";
+import { Thumb } from "../kit/coffee";
+import { Page } from "../kit/page";
+import { Row, Rows } from "../kit/rows";
+import { T } from "../kit/text";
+import { Timeline } from "../kit/timeline";
+import { paths } from "../paths";
+import { closedCard, coffeesOf, friendOf, nameOf, toCard, zoneOf } from "./words";
+
+/** "Where is my refund?" (App 5.34) */
+export function MoneyBack({
+  order: o,
+  onRefresh,
+}: {
+  readonly order: Order;
+  readonly onRefresh: () => Promise<unknown>;
+}) {
+  const back = o.refunds.filter((r) => r.status !== "failed");
+  const total = back.reduce((n, r) => n + r.amountCents, 0);
+  const last = back.at(-1);
+  const closed = closedCard(o);
+  const what = (
+    <Rows>
+      <Row
+        strong
+        picture={o.items[0] ? <Thumb look={o.items[0].look} /> : undefined}
+        title={coffeesOf(o.items)}
+        sub={o.status === "cancelled" ? "Cancelled" : "Refunded"}
+        {...(o.replaces ? {} : { end: w.usd(o.money.totalCents), to: paths.receipt(o.number) })}
+      />
+    </Rows>
+  );
+  if (!last)
+    return (
+      <Page title="This order was cancelled" sub={nameOf(o)} home={paths.orders} onRefresh={onRefresh}>
+        <T k="body" tone="soft">
+          {o.replaces
+            ? `It was a new bag for ${o.replaces}. The money for the first one goes back to your card.`
+            : closed.length > 0
+              ? closed.join(" ")
+              : "There is nothing to pay."}
+        </T>
+        {what}
+      </Page>
+    );
+  // The bank has it at once. On the statement it stands days later, and we never see that day.
+  const isThere = last.statementBy < o.today;
+  const isSent = last.status !== "waiting";
+  const at = (m: string) => w.dayAndTime(m, zoneOf(o), o.today);
+  const by = w.day(last.statementBy, o.today);
+  const isMine = last.reason === "cancelled" || last.reason === "customer_cancelled";
+  return (
+    <Page
+      title={isThere ? `${w.usd(total)} went back` : `${w.usd(total)} is on its way back`}
+      sub={w.sentence(toCard(o.payment.card))}
+      home={paths.orders}
+      onRefresh={onRefresh}
+    >
+      <Timeline
+        steps={[
+          {
+            name: isMine
+              ? "You cancelled"
+              : last.reason === "gift_unanswered" && o.gift
+                ? `${friendOf(o.gift)} did not answer`
+                : "The order ended",
+            detail: at(last.at),
+            state: "done",
+          },
+          {
+            name: "We sent it to your bank",
+            detail: isSent ? at(last.at) : "In a few minutes",
+            state: isSent ? "done" : "next",
+          },
+          {
+            name: "On your statement",
+            detail: isThere ? `Since ${by}, at the latest` : `By ${by}. Your bank decides the day`,
+            state: isThere ? "done" : isSent ? "next" : "later",
+          },
+        ]}
+      />
+      {what}
+      {(closed.length > 0
+        ? closed
+        : ["Is the card closed? The money still goes to that bank, and they pass it on to you."]
+      ).map((line) => (
+        <T key={line} tone="soft">
+          {line}
+        </T>
+      ))}
+      <Rows>
+        <Row
+          icon="help"
+          sign="gray"
+          title={isThere ? "It is not there" : `It is after ${w.monthDay(last.statementBy)}`}
+          sub="We look for it with your bank"
+          to={paths.problemOf(o.number, "payment")}
+        />
+      </Rows>
+    </Page>
+  );
+}

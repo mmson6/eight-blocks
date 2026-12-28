@@ -1,0 +1,156 @@
+import { useEffect, useRef } from "react";
+import { Animated, Easing, View } from "react-native";
+import Svg, { Circle } from "react-native-svg";
+import { useLook } from "../look/look";
+import { byOs } from "../look/os";
+import { Box, type BoxProps } from "./box";
+import { T, useField } from "./text";
+
+/** How far an order is. */
+export function Ring({
+  part,
+  size = 30,
+  color,
+}: {
+  readonly part: number;
+  readonly size?: number;
+  readonly color?: string;
+}) {
+  const { c } = useLook();
+  const field = useField();
+  const width = 4;
+  const r = (size - width) / 2;
+  const around = 2 * Math.PI * r;
+  const ink = color ?? field?.ink ?? c.blue;
+  return (
+    <Svg width={size} height={size} viewBox={`0 0 ${size} ${size}`} aria-hidden>
+      <Circle
+        cx={size / 2}
+        cy={size / 2}
+        r={r}
+        stroke={ink}
+        strokeOpacity={0.2}
+        strokeWidth={width}
+        fill="none"
+      />
+      <Circle
+        cx={size / 2}
+        cy={size / 2}
+        r={r}
+        stroke={ink}
+        strokeWidth={width}
+        strokeLinecap="round"
+        strokeDasharray={`${around} ${around}`}
+        strokeDashoffset={around * (1 - Math.min(1, Math.max(0, part)))}
+        rotation={-90}
+        origin={`${size / 2}, ${size / 2}`}
+        fill="none"
+      />
+    </Svg>
+  );
+}
+
+/** A coffee rests, is at its best, and fades. Where it stands today is the dot. */
+export function BestBar({
+  rest,
+  best,
+  fade,
+  at,
+  words = false,
+}: {
+  /** Days. */
+  readonly rest: number;
+  readonly best: number;
+  readonly fade: number;
+  readonly at: number;
+  readonly words?: boolean;
+}) {
+  const { c } = useLook();
+  const field = useField();
+  const ink = field?.ink ?? c.blue;
+  const quiet = field ? `${field.ink}` : c.fill;
+  const total = rest + best + fade;
+  const part = Math.min(1, Math.max(0, at / total));
+  const names = ["Rest", "Best", "Fading"] as const;
+  return (
+    <Box gap={6} accessibilityRole="progressbar" accessibilityValue={{ min: 0, max: total, now: at }}>
+      <View style={{ height: 16, justifyContent: "center" }}>
+        <Box row gap={2} at="stretch" style={{ height: 6 }}>
+          {[rest, best, fade].map((days, i) => (
+            <View
+              key={names[i]}
+              style={{
+                flex: Math.max(days, total * 0.06),
+                borderRadius: 3,
+                backgroundColor: i === 1 ? ink : quiet,
+                ...(i !== 1 && field ? { opacity: 0.18 } : {}),
+              }}
+            />
+          ))}
+        </Box>
+        <View
+          style={{
+            position: "absolute",
+            left: `${part * 100}%`,
+            marginLeft: -8,
+            width: 16,
+            height: 16,
+            borderRadius: 8,
+            borderWidth: 5,
+            borderColor: field?.ink ?? c.ink,
+            backgroundColor: field?.field ?? c.card,
+          }}
+        />
+      </View>
+      {words ? (
+        <Box row gap={2}>
+          {[rest, best, fade].map((days, i) => (
+            <Box key={names[i]} style={{ flex: Math.max(days, total * 0.06) }}>
+              <T k="tiny" tone="soft" lines={1}>
+                {names[i]}
+              </T>
+            </Box>
+          ))}
+        </Box>
+      ) : null}
+    </Box>
+  );
+}
+
+/** While something loads: a quiet shape where it will stand. */
+export function Shape({ h, w = "100%", round = byOs(26, 22), ...rest }: BoxProps) {
+  const { c } = useLook();
+  const value = useRef(new Animated.Value(0.5)).current;
+  useEffect(() => {
+    const step = (to: number) =>
+      Animated.timing(value, {
+        toValue: to,
+        duration: 900,
+        easing: Easing.inOut(Easing.quad),
+        useNativeDriver: true,
+      });
+    const loop = Animated.loop(Animated.sequence([step(1), step(0.5)]));
+    loop.start();
+    return () => loop.stop();
+  }, [value]);
+  return (
+    <Animated.View style={{ opacity: value }} aria-hidden>
+      <Box bg={c.fill} round={round} {...(h === undefined ? {} : { h })} w={w} {...rest} />
+    </Animated.View>
+  );
+}
+
+/** Where one is on a short way: 1 of 3. */
+export function Steps({ at, of }: { readonly at: number; readonly of: number }) {
+  const { c } = useLook();
+  return (
+    <Box row gap={4} accessibilityRole="progressbar" accessibilityLabel={`Step ${at} of ${of}`}>
+      {Array.from({ length: of }, (_, i) => i).map((i) => (
+        <View
+          key={i}
+          style={{ flex: 1, height: 4, borderRadius: 2, backgroundColor: i < at ? c.blue : c.line }}
+        />
+      ))}
+    </Box>
+  );
+}

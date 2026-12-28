@@ -1,0 +1,225 @@
+import { listRoasters, type RoasterLine } from "@eightblocks/contracts";
+import * as w from "@eightblocks/words";
+import { Image } from "expo-image";
+import { useState } from "react";
+import { View } from "react-native";
+import { useSafeAreaInsets } from "react-native-safe-area-context";
+import { useAsk } from "../api/query";
+import { fileAt } from "../api/site";
+import { findMe, placeOf, useAreas } from "../area/find";
+import { Box } from "../kit/box";
+import { Button } from "../kit/button";
+import { Thumb } from "../kit/coffee";
+import { useBack, useGo } from "../kit/go";
+import { Loaded } from "../kit/loaded";
+import { Press } from "../kit/press";
+import { Round } from "../kit/round";
+import { Rows } from "../kit/rows";
+import { say } from "../kit/say";
+import { T } from "../kit/text";
+import { useLook } from "../look/look";
+import { byOs, isIphone } from "../look/os";
+import { useArea, useHere } from "../me/visitor";
+import { paths } from "../paths";
+import { CityMap } from "../platform/map";
+import { whereText } from "../shop/words";
+import { RoasterRow } from "./line";
+import { pinsOf } from "./pins";
+
+/** The map with a list below it (App 3.8), and one roaster that is picked (3.9). */
+export function MapScreen() {
+  const { c, width, wide } = useLook();
+  const insets = useSafeAreaInsets();
+  const back = useBack(paths.shop);
+  const go = useGo();
+  const here = useHere();
+  const [area, setArea] = useArea();
+  const areas = useAreas(here?.market, "").data;
+  const [picked, setPicked] = useState<string | null>(null);
+  const [below, setBelow] = useState(0);
+  const query = { market: here?.market ?? "", ...(here?.near ? { near: here.near } : {}) };
+  const all = useAsk(listRoasters, { query: { ...query, count: 60 } }, { when: here !== null });
+  const open = useAsk(listRoasters, { query: { ...query, open: "1", count: 60 } }, { when: here !== null });
+
+  const place = area ? placeOf(areas, area.slug) : null;
+  const center = place ?? all.data?.market.center ?? null;
+  const pins = all.data ? pinsOf(all.data.pins, all.data.market.today) : [];
+  const chosen = [...(open.data?.roasters ?? []), ...(all.data?.roasters ?? [])].find(
+    (r) => r.slug === picked,
+  );
+  // Who is picked stands in the middle, and otherwise the closest three do.
+  const shown = open.data?.roasters.slice(0, 3) ?? [];
+  const farthest = Math.max(2, ...shown.map((r) => r.miles ?? 4));
+  const locate = async () => {
+    const found = await findMe();
+    if (found.kind === "near") setArea(found.area);
+    else say(found.kind === "far" ? "No roaster is near you yet" : "Your phone did not say where it is");
+  };
+  const panel = wide ? { left: 20, width: 400 } : { left: byOs(8, 0), right: byOs(8, 0) };
+  return (
+    <View style={{ flex: 1, backgroundColor: c.page }}>
+      {center ? (
+        <CityMap
+          pins={pins}
+          here={place}
+          center={chosen?.at ?? center}
+          miles={Math.min(30, farthest * 2.2 * (width > 600 ? 1.6 : 1))}
+          picked={picked}
+          onPick={setPicked}
+          below={below}
+        />
+      ) : null}
+      <Box
+        row
+        spread="between"
+        pointerEvents="box-none"
+        style={{ position: "absolute", top: insets.top + byOs(4, 8), left: byOs(16, 8), right: byOs(16, 8) }}
+      >
+        <Floating>
+          <Round icon={isIphone ? "back" : "backArrow"} label="Back" onPress={back} />
+        </Floating>
+        <Floating>
+          <Round icon="arrow" label="My location" onPress={() => void locate()} />
+        </Floating>
+      </Box>
+      <View
+        onLayout={(e) => setBelow(e.nativeEvent.layout.height)}
+        style={{
+          position: "absolute",
+          ...panel,
+          bottom: byOs(Math.max(insets.bottom - 26, 8), 0),
+          backgroundColor: c.sheet,
+          borderTopLeftRadius: byOs(38, 28),
+          borderTopRightRadius: byOs(38, 28),
+          borderBottomLeftRadius: byOs(46, 0),
+          borderBottomRightRadius: byOs(46, 0),
+          paddingHorizontal: 20,
+          paddingTop: 22,
+          paddingBottom: byOs(20, insets.bottom + 16),
+          boxShadow: `0px 6px 24px ${c.shadow}`,
+        }}
+      >
+        <View
+          style={{
+            position: "absolute",
+            top: 6,
+            alignSelf: "center",
+            width: 36,
+            height: 5,
+            borderRadius: 3,
+            backgroundColor: c.faint,
+          }}
+        />
+        <Loaded of={all}>
+          {({ market, inAll, open: openNow }) =>
+            chosen ? (
+              <Picked
+                roaster={chosen}
+                today={market.today}
+                onDirections={() => go(paths.directions(chosen.slug))}
+              />
+            ) : (
+              <Box gap={14}>
+                <Box row spread="between">
+                  <Box flex>
+                    <T k="h2">{w.count(inAll, "roaster")}</T>
+                    <T k="small" tone="soft">
+                      {`${openNow} ${openNow === 1 ? "takes" : "take"} orders here`}
+                    </T>
+                  </Box>
+                  <Press
+                    to={paths.roasters}
+                    label="All roasters as a list"
+                    style={{ minHeight: 44, minWidth: 44, alignItems: "flex-end", justifyContent: "center" }}
+                  >
+                    <T tone="link" w={byOs(400, 500)}>
+                      List
+                    </T>
+                  </Press>
+                </Box>
+                <Rows inset={80}>
+                  {shown.map((r) => (
+                    <RoasterRow
+                      key={r.slug}
+                      roaster={r}
+                      today={market.today}
+                      onPress={() => (r.at ? setPicked(r.slug) : go(paths.roaster(r.slug)))}
+                    />
+                  ))}
+                </Rows>
+              </Box>
+            )
+          }
+        </Loaded>
+      </View>
+    </View>
+  );
+}
+
+/** On Android a sign has no ground of its own, and on a map it needs one. */
+function Floating({ children }: { readonly children: React.ReactNode }) {
+  const { c } = useLook();
+  if (isIphone) return children;
+  return (
+    <View style={{ backgroundColor: c.page, borderRadius: 24, boxShadow: `0px 2px 8px ${c.shadow}` }}>
+      {children}
+    </View>
+  );
+}
+
+function Picked({
+  roaster: r,
+  today,
+  onDirections,
+}: {
+  readonly roaster: RoasterLine;
+  readonly today: string;
+  readonly onDirections: () => void;
+}) {
+  const does =
+    r.ready > 0
+      ? `${w.count(r.ready, "coffee")} ready now`
+      : r.nextRoast
+        ? `Roasts ${w.when(r.nextRoast, today)}`
+        : null;
+  return (
+    <Box gap={16}>
+      <Box row gap={14}>
+        {r.photo ? (
+          <Image
+            source={{ uri: fileAt(r.photo.url) }}
+            style={{ width: 88, height: 88, borderRadius: 20 }}
+            contentFit="cover"
+            alt=""
+          />
+        ) : r.look ? (
+          <Thumb look={r.look} size={88} />
+        ) : null}
+        <Box flex gap={2}>
+          <T k="card">{r.name}</T>
+          <T k="small" tone="soft">
+            {whereText(r.area, r.miles)}
+          </T>
+          {does ? (
+            <T k="small" tone={r.ready > 0 ? "link" : "soft"} w={r.ready > 0 ? 600 : 400}>
+              {does}
+            </T>
+          ) : null}
+          {!r.open ? (
+            <T k="small" tone="soft">
+              {r.away ? "Takes a break" : "Not here yet"}
+            </T>
+          ) : null}
+        </Box>
+      </Box>
+      <Box row gap={10}>
+        <Button flex to={paths.roaster(r.slug)}>
+          {r.open ? "See coffees" : "See more"}
+        </Button>
+        <Button flex kind="soft" onPress={onDirections}>
+          Directions
+        </Button>
+      </Box>
+    </Box>
+  );
+}

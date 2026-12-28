@@ -1,0 +1,151 @@
+import { type ReactNode, type Ref, useState } from "react";
+import { TextInput, type TextInputInstance, type TextInputProps, View } from "react-native";
+import { useLook } from "../look/look";
+import { isBrowser, isIphone } from "../look/os";
+import { styleOf } from "../look/type";
+import { Box } from "./box";
+import { CARD_ROUND } from "./rows";
+import { T } from "./text";
+
+export interface FieldProps
+  extends Omit<
+    TextInputProps,
+    "style" | "value" | "onChange" | "onChangeText" | "defaultValue" | "editable"
+  > {
+  readonly name: string;
+  readonly value: string;
+  readonly onChange: (text: string) => void;
+  /** Why it cannot be like this. */
+  readonly wrong?: string | undefined;
+  readonly box?: Ref<TextInputInstance> | undefined;
+  /** Several lines: a note, a letter. */
+  readonly tall?: boolean;
+  readonly end?: ReactNode;
+}
+
+/** One thing to type. On an iPhone it is a row of a card, on Android a box with its name on the edge. */
+export function Field({ name, value, onChange, wrong, box, tall = false, end, ...rest }: FieldProps) {
+  const { c, text } = useLook();
+  const [here, setHere] = useState(false);
+  const input = (
+    <TextInput
+      ref={box}
+      value={value}
+      onChangeText={onChange}
+      accessibilityLabel={name}
+      multiline={tall}
+      placeholderTextColor={c.soft}
+      selectionColor={c.blue}
+      cursorColor={c.blue}
+      onFocus={() => setHere(true)}
+      onBlur={() => setHere(false)}
+      {...rest}
+      style={[
+        styleOf(isIphone ? "row" : "text", 400, isBrowser ? text : 1),
+        {
+          flex: 1,
+          minWidth: 0,
+          color: c.ink,
+          paddingVertical: 14,
+          ...(tall ? { minHeight: 110, textAlignVertical: "top" } : {}),
+          ...(isBrowser ? ({ outlineStyle: "none" } as object) : {}),
+        },
+      ]}
+    />
+  );
+  if (isIphone)
+    return (
+      <View>
+        <Box row gap={12} px={16} at={tall ? "start" : "center"} style={{ minHeight: 52 }}>
+          {tall ? null : (
+            <T k="row" style={{ minWidth: 70 }} tone={wrong ? "danger" : "ink"}>
+              {name}
+            </T>
+          )}
+          {input}
+          {end}
+        </Box>
+        {wrong ? (
+          <Box px={16} pb={12}>
+            <Wrong>{wrong}</Wrong>
+          </Box>
+        ) : null}
+      </View>
+    );
+  const edge = wrong ? c.danger : here ? c.blue : c.faint;
+  return (
+    <Box gap={6} pt={8}>
+      <Box
+        row
+        gap={8}
+        px={16}
+        round={14}
+        style={{ minHeight: 56, borderWidth: here ? 2 : 1, borderColor: edge, margin: here ? 0 : 1 }}
+      >
+        <Box px={4} bg={c.page} style={{ position: "absolute", top: -11, left: 12 }}>
+          <T k="tiny" color={wrong ? c.danger : here ? c.link : c.soft}>
+            {name}
+          </T>
+        </Box>
+        {input}
+        {end}
+      </Box>
+      {wrong ? <Wrong>{wrong}</Wrong> : null}
+    </Box>
+  );
+}
+
+/** Fields that belong together. */
+export function Fields({
+  title,
+  note,
+  children,
+}: {
+  readonly title?: string;
+  readonly note?: string | undefined;
+  readonly children: ReactNode;
+}) {
+  const { c } = useLook();
+  const all = (Array.isArray(children) ? children.flat() : [children]).filter(Boolean) as ReactNode[];
+  return (
+    <View>
+      {title ? (
+        <Box px={isIphone ? 16 : 4} pb={8}>
+          <T k="small" tone="soft" w={600}>
+            {title}
+          </T>
+        </Box>
+      ) : null}
+      <Box
+        {...(isIphone ? { bg: c.card, round: CARD_ROUND } : { gap: 12 })}
+        style={{ overflow: isIphone ? "hidden" : "visible" }}
+      >
+        {all.map((field, i) => (
+          <View key={(field as { key?: string }).key ?? i}>
+            {isIphone && i > 0 ? (
+              <View style={{ height: 0.75, marginLeft: 16, marginRight: 16, backgroundColor: c.line }} />
+            ) : null}
+            {field}
+          </View>
+        ))}
+      </Box>
+      {note ? (
+        <Box px={isIphone ? 16 : 4} pt={8}>
+          <T k="tiny" tone="soft">
+            {note}
+          </T>
+        </Box>
+      ) : null}
+    </View>
+  );
+}
+
+/** What went wrong, said at once by a screen reader. */
+export function Wrong({ children }: { readonly children: string | null | undefined }) {
+  if (!children) return null;
+  return (
+    <T k="small" tone="danger" accessibilityLiveRegion="polite" role="alert">
+      {children}
+    </T>
+  );
+}

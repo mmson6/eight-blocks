@@ -1,0 +1,105 @@
+import { getCoffee } from "@eightblocks/contracts";
+import * as w from "@eightblocks/words";
+import { useLocalSearchParams, useRouter } from "expo-router";
+import { useState } from "react";
+import { useAsk } from "../api/query";
+import { Box } from "../kit/box";
+import { Button } from "../kit/button";
+import { Thumb } from "../kit/coffee";
+import { Loaded } from "../kit/loaded";
+import { Choices, Segments } from "../kit/pick";
+import { Sheet } from "../kit/sheet";
+import { T } from "../kit/text";
+import { useHere } from "../me/visitor";
+import { changeBag, changeLine } from "./bag";
+import { useCheckedBag } from "./checked";
+import { picked } from "./pick";
+
+/** Another size or grind for a coffee that is in the bag already (App 4.5). */
+export function BagLineSheet() {
+  const at = Number(useLocalSearchParams<{ at: string }>().at);
+  const router = useRouter();
+  const here = useHere();
+  const line = useCheckedBag().data?.lines[at];
+  const [sizeId, setSizeId] = useState<string | null>(null);
+  const [grind, setGrind] = useState<string | null>(null);
+  const page = useAsk(
+    getCoffee,
+    {
+      params: { shop: line?.seller?.slug ?? "", coffee: line?.coffeeSlug ?? "" },
+      query: { near: here?.near },
+    },
+    { when: Boolean(line?.seller && line.coffeeSlug), keep: true },
+  );
+  return (
+    <Sheet title="Change">
+      <Loaded of={page}>
+        {(c) => {
+          const now = picked(c, {
+            sizeId: sizeId ?? line?.variantId ?? "",
+            grind: grind ?? line?.grind ?? "whole_bean",
+            from: line?.from ?? "roast",
+          });
+          return (
+            <>
+              <Box row gap={14}>
+                <Thumb look={c.look} size={64} />
+                <Box flex>
+                  <T k="h3">{c.name}</T>
+                  <T k="small" tone="soft">
+                    {c.shop.name}
+                  </T>
+                </Box>
+              </Box>
+              {c.sizes.length > 1 ? (
+                <Box gap={8}>
+                  <T k="small" tone="soft">
+                    Size
+                  </T>
+                  <Segments
+                    label="Size"
+                    options={c.sizes.map((s) => ({
+                      key: s.variantId,
+                      name: `${s.label}, ${w.price(s.priceCents)}`,
+                    }))}
+                    value={now.size?.variantId ?? ""}
+                    onChange={setSizeId}
+                  />
+                </Box>
+              ) : null}
+              {(now.size?.grinds.length ?? 0) > 1 ? (
+                <Box gap={8}>
+                  <T k="small" tone="soft">
+                    Grind
+                  </T>
+                  <Choices
+                    label="Grind"
+                    options={(now.size?.grinds ?? []).map((g) => ({ key: g, name: w.sentence(w.grind(g)) }))}
+                    value={now.grind}
+                    onChange={setGrind}
+                  />
+                </Box>
+              ) : null}
+              <Button
+                onPress={() => {
+                  if (now.size)
+                    changeBag((b) =>
+                      changeLine(b, at, {
+                        variantId: now.size?.variantId ?? "",
+                        grind: now.grind as "drip",
+                        from: now.from,
+                        saw: { priceCents: now.size?.priceCents ?? 0, day: now.day },
+                      }),
+                    );
+                  router.back();
+                }}
+              >
+                Save
+              </Button>
+            </>
+          );
+        }}
+      </Loaded>
+    </Sheet>
+  );
+}

@@ -1,0 +1,84 @@
+import { useKeepAwake } from "expo-keep-awake";
+import { useLocalSearchParams } from "expo-router";
+import { StatusBar } from "expo-status-bar";
+import { View } from "react-native";
+import { useSafeAreaInsets } from "react-native-safe-area-context";
+import { webPage } from "../api/site";
+import { Box } from "../kit/box";
+import { useBack } from "../kit/go";
+import { Icon } from "../kit/icon";
+import { Loaded } from "../kit/loaded";
+import { Page } from "../kit/page";
+import { Press } from "../kit/press";
+import { Qr } from "../kit/qr";
+import { T } from "../kit/text";
+import { useLook } from "../look/look";
+import { paths } from "../paths";
+import { useBright } from "../platform/bright";
+import { useOrder } from "./use-order";
+
+/** The code, if they ask (App 5.8). White at night, too: it is for the camera of the shop. */
+export function CodeScreen() {
+  const { number = "" } = useLocalSearchParams<{ number: string }>();
+  useKeepAwake();
+  useBright();
+  const insets = useSafeAreaInsets();
+  const back = useBack(paths.order(number));
+  const { width, height } = useLook();
+  const page = useOrder(number);
+  const o = page.data;
+  if (!o?.pickup)
+    return (
+      <Page leave="close" home={paths.order(number)}>
+        <Loaded of={page}>{() => null}</Loaded>
+      </Page>
+    );
+  const link = `${webPage(`/roaster/${o.shop.slug}/orders/${o.number}`)}?code=${o.pickup.code}`;
+  return (
+    <View
+      style={{
+        flex: 1,
+        backgroundColor: "#FFFFFF",
+        alignItems: "center",
+        justifyContent: "space-between",
+        paddingTop: insets.top + 14,
+        paddingBottom: Math.max(insets.bottom, 14) + 12,
+        paddingHorizontal: 24,
+      }}
+    >
+      <StatusBar style="dark" />
+      <Box row spread="end" style={{ alignSelf: "stretch" }}>
+        <Press
+          label="Close"
+          onPress={back}
+          round={24}
+          style={{
+            width: 48,
+            height: 48,
+            alignItems: "center",
+            justifyContent: "center",
+            backgroundColor: "#EFEDE8",
+          }}
+        >
+          <Icon name="close" size={24} color="#15171A" stroke={2} />
+        </Press>
+      </Box>
+      <Qr
+        text={link}
+        label="The same code for the shop’s camera"
+        size={Math.min(300, width - 80, height * 0.38)}
+      />
+      <T
+        k="dateLarge"
+        color="#15171A"
+        style={{ letterSpacing: 0 }}
+        accessibilityLabel={`Pickup code ${o.pickup.code.split("").join(" ")}`}
+      >
+        {o.pickup.code}
+      </T>
+      <T color="#60656B" center style={{ maxWidth: 260 }}>
+        Works without a signal. The screen is at full brightness.
+      </T>
+    </View>
+  );
+}

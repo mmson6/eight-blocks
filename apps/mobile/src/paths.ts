@@ -1,0 +1,100 @@
+import type { Href } from "expo-router";
+import type { ProblemOf } from "./problems/kinds";
+
+/** The address of every page of the app, in one place. A page of the website leads to one of these (`app/+native-intent.ts`). */
+const at = (
+  path: string,
+  values: Readonly<Record<string, string | number | null | undefined>> = {},
+): Href => {
+  const said = Object.entries(values).filter(([, v]) => v !== null && v !== undefined && v !== "");
+  const text = said.map(([k, v]) => `${k}=${encodeURIComponent(String(v))}`).join("&");
+  return (text ? `${path}?${text}` : path) as Href;
+};
+const seg = encodeURIComponent;
+
+export const paths = {
+  today: at("/"),
+  shop: at("/shop"),
+  orders: at("/orders"),
+  shelf: at("/shelf"),
+  search: at("/search"),
+  coffees: (filter: { when?: string; taste?: string; miles?: number; decaf?: string } = {}) =>
+    at("/coffees", filter),
+  coffee: (shop: string, coffee: string) => at(`/coffee/${seg(shop)}/${seg(coffee)}`),
+  options: (shop: string, coffee: string) => at("/options", { shop, coffee }),
+  roasters: at("/roasters"),
+  map: at("/map"),
+  roaster: (shop: string) => at(`/roaster/${seg(shop)}`),
+  about: (shop: string) => at(`/about/${seg(shop)}`),
+  recall: (id: string) => at(`/recall/${seg(id)}`),
+  schedule: (shop: string) => at(`/schedule/${seg(shop)}`),
+  hear: (shop: string) => at("/hear", { shop }),
+  directions: (shop: string) => at("/directions", { shop }),
+  brewCoffee: (shop: string, coffee: string) => at("/brew", { shop, coffee }),
+  concern: (about: { shop?: string; coffee?: string; name: string }) => at("/concern", about),
+  wrongListing: (shop: string, name: string) => at("/wrong-listing", { shop, name }),
+  area: at("/area"),
+  cities: at("/cities"),
+  tooFar: at("/too-far"),
+  welcome: at("/start"),
+  where: at("/start/where"),
+  typeArea: at("/start/type"),
+  startTaste: (step: number) => at(`/start/taste/${step}`),
+  startMatches: at("/start/matches"),
+  startNotices: at("/start/notices"),
+  order: (number: string) => at(`/order/${seg(number)}`),
+  counter: (number: string) => at(`/counter/${seg(number)}`),
+  code: (number: string) => at(`/code/${seg(number)}`),
+  friend: (number: string) => at("/friend", { number }),
+  askFriend: (number: string) => at("/ask-friend", { number }),
+  cancel: (number: string) => at("/cancel", { number }),
+  tooLate: (number: string) => at("/too-late", { number }),
+  ship: (number: string) => at(`/ship/${seg(number)}`),
+  change: (number: string) => at(`/change/${seg(number)}`),
+  receipt: (number: string) => at(`/receipt/${seg(number)}`),
+  talk: (number: string) => at(`/talk/${seg(number)}`),
+  again: (number: string, item?: string) => at(`/again/${seg(number)}`, { item }),
+  kept: (number: string, item?: string) => at(`/kept/${seg(number)}`, { item }),
+  findOrder: at("/find-order"),
+  tried: at("/tried"),
+  /** What went wrong? With several coffees in the order, which one. */
+  problem: (number: string, item?: string) => at(`/problem/${seg(number)}`, { item }),
+  problemOf: (
+    number: string,
+    what: ProblemOf,
+    more: { item?: string | undefined; after?: string | undefined; first?: string } = {},
+  ) => at(`/problem/${seg(number)}/${what}`, more),
+  photo: (number: string) => at(`/photo/${seg(number)}`),
+  report: (number: string, id: string) => at(`/report/${seg(number)}/${seg(id)}`),
+  lookAgain: (number: string, id: string) => at("/look-again", { number, id }),
+  right: (number: string, id: string) => at("/right", { number, id }),
+  stopped: (number: string, id: string) => at(`/stopped/${seg(number)}/${seg(id)}`),
+  regular: (id: string) => at(`/regular/${seg(id)}`),
+  startRegular: (shop: string, coffee: string) => at("/regular/new", { shop, coffee }),
+  bag: at("/bag"),
+  /** The line at this place, for another size or grind. */
+  bagLine: (line: number) => at("/bag-line", { at: line }),
+  bagHow: (shop: string) => at("/bag-how", { shop }),
+  checkout: at("/checkout"),
+  /** Apple Pay from the bag: it begins to pay by itself. */
+  payNow: at("/checkout", { now: 1 }),
+  shipTo: at("/ship-to"),
+  newAddress: at("/new-address"),
+  addressDoubt: at("/address-doubt"),
+  pickupName: at("/pickup-name"),
+  missed: at("/missed"),
+  calendar: (checkout: string) => at("/calendar", { checkout }),
+  correctEmail: (checkout: string) => at("/correct-email", { checkout }),
+  update: at("/update"),
+  done: (checkout: string) => at(`/done/${seg(checkout)}`),
+  you: at("/you"),
+  invite: at("/invite"),
+  legal: at("/legal"),
+  contact: (about?: string) => at("/contact", { about }),
+  notices: at("/notices"),
+  signin: (next?: string, email?: string | null) => at("/signin", { next, email }),
+  signinEmail: at("/signin/email"),
+  signinCode: at("/signin/code"),
+  signinName: at("/signin/name"),
+  signinKnown: at("/signin-known"),
+} as const;

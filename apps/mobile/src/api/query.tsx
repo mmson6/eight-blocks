@@ -1,0 +1,129 @@
+import type { AnswerOf, EndpointSpec, InputOf } from "@eightblocks/contracts";
+import { createAsyncStoragePersister } from "@tanstack/query-async-storage-persister";
+import {
+  focusManager,
+  keepPreviousData,
+  onlineManager,
+  QueryClient,
+  type UseQueryResult,
+  useQuery,
+} from "@tanstack/react-query";
+import { PersistQueryClientProvider } from "@tanstack/react-query-persist-client";
+import * as Network from "expo-network";
+import { type ReactNode, useEffect } from "react";
+import { AppState } from "react-native";
+import { isBrowser } from "../look/os";
+import { kept } from "../platform/kept";
+import { ApiError, ask } from "./ask";
+import { VERSION } from "./site";
+
+const SECOND = 1000;
+const DAY = 24 * 3600 * SECOND;
+
+/** No signal, or the server is down for a moment: once more. What the server has answered it answers again. */
+const again = (times: number, error: unknown): boolean =>
+  times < 2 && error instanceof ApiError && [0, 502, 503, 504].includes(error.status);
+
+export const queries = new QueryClient({
+  defaultOptions: {
+    queries: {
+      // Coming back within half a minute does not ask again. Pulling the page down does.
+      staleTime: 30 * SECOND,
+      gcTime: 7 * DAY,
+      retry: again,
+      retryDelay: (n) => 800 * 2 ** n,
+      networkMode: "offlineFirst",
+    },
+    mutations: { retry: false, networkMode: "always" },
+  },
+});
+
+/**
+ * What somebody saw last stays on the phone and stands there at once the next time, also without a signal: at a counter in a basement the
+ * order has to open. A new version of the app begins with nothing, because an answer may look different.
+ */
+const persister = createAsyncStoragePersister({
+  key: "answers",
+  throttleTime: 2 * SECOND,
+  storage: {
+    getItem: (key) => kept.get(key),
+    setItem: (key, value) => kept.set(key, value),
+    removeItem: (key) => kept.remove(key),
+  },
+});
+
+export function Queries({ children }: { readonly children: ReactNode }) {
+  useEffect(() => {
+    if (isBrowser) return;
+    const app = AppState.addEventListener("change", (state) => focusManager.setFocused(state === "active"));
+    const net = Network.addNetworkStateListener((state) =>
+      onlineManager.setOnline(state.isConnected !== false),
+    );
+    return () => {
+      app.remove();
+      net.remove();
+    };
+  }, []);
+  return (
+    <PersistQueryClientProvider
+      client={queries}
+      persistOptions={{
+        persister,
+        maxAge: 7 * DAY,
+        buster: VERSION,
+        dehydrateOptions: {
+          shouldDehydrateQuery: (q) => q.state.status === "success" && q.meta?.keep === true,
+        },
+      }}
+    >
+      {children}
+    </PersistQueryClientProvider>
+  );
+}
+
+const nameOf = (spec: EndpointSpec, input: unknown): readonly unknown[] => [spec.id, input];
+
+export interface AskHow {
+  /** Stays on the phone and opens without a signal. */
+  readonly keep?: boolean;
+  /** Asks only when this is true. */
+  readonly when?: boolean;
+  /** Asks again by itself after so many seconds while the page is open. */
+  readonly every?: number | false;
+  /** While the next answer loads, the last one stays. */
+  readonly last?: boolean;
+  /** So many seconds an answer is new. */
+  readonly fresh?: number;
+}
+
+/** What a screen shows: asked once, shared by all screens, asked again when somebody comes back. */
+export function useAsk<const E extends EndpointSpec>(
+  spec: E,
+  input: InputOf<E>,
+  { keep = false, when = true, every = false, last = false, fresh }: AskHow = {},
+): UseQueryResult<AnswerOf<E>, Error> {
+  return useQuery<AnswerOf<E>, Error>({
+    queryKey: nameOf(spec, input),
+    queryFn: () => ask(spec, input),
+    enabled: when,
+    refetchInterval: every === false ? false : every * SECOND,
+    ...(fresh === undefined ? {} : { staleTime: fresh * SECOND }),
+    ...(last ? { placeholderData: keepPreviousData } : {}),
+    meta: { keep },
+  } as Parameters<typeof useQuery<AnswerOf<E>, Error>>[0]);
+}
+
+/** Something changed: these calls have a new answer. */
+export const renew = (...specs: readonly EndpointSpec[]): Promise<unknown> =>
+  Promise.all(specs.map((spec) => queries.invalidateQueries({ queryKey: [spec.id] })));
+
+/** The answer is known already, for example because a call just gave it. */
+export const know = <const E extends EndpointSpec>(spec: E, input: InputOf<E>, answer: AnswerOf<E>): void => {
+  queries.setQueryData<unknown>(nameOf(spec, input), answer);
+};
+
+/** Somebody else signs in, or nobody: nothing of the last person stays. */
+export async function forgetAnswers(): Promise<void> {
+  queries.clear();
+  await persister.removeClient();
+}

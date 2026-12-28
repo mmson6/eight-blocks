@@ -1,0 +1,82 @@
+import type { Bag } from "@eightblocks/contracts";
+import * as w from "@eightblocks/words";
+import { useRouter } from "expo-router";
+import { useState } from "react";
+import { makeShared } from "../api/shared";
+import { changeBag } from "../bag/bag";
+import { accepted, changeSays, isOdd } from "../bag/changed";
+import { Button } from "../kit/button";
+import { Row, Rows } from "../kit/rows";
+import { Sheet } from "../kit/sheet";
+import { T } from "../kit/text";
+import { paths } from "../paths";
+import { shortCoffee } from "../shop/words";
+import { checkout } from "./state";
+
+/** What the server said instead of charging: the bag as it is now. */
+export const missedRoast = makeShared<{ readonly bag: Bag | null; readonly isSoldOut: boolean }>({
+  bag: null,
+  isSoldOut: false,
+});
+
+/** Orders for a roast closed while somebody paid, or the last bag went (App 4.20). Nothing was charged. */
+export function MissedSheet() {
+  const router = useRouter();
+  const { bag, isSoldOut } = missedRoast.useNow();
+  const [what, setWhat] = useState<"take" | "remove">("take");
+  const odd = bag?.lines.filter(isOdd) ?? [];
+  const [first] = odd;
+  if (!bag || !first) return <Sheet title="Your bag">{null}</Sheet>;
+  const day = first.changed.find((c) => c.what === "day");
+  const shop = w.shortShop(first.seller?.name ?? "The roaster");
+  const next = day?.now ?? first.instead;
+  const order = bag.shops
+    .find((s) => s.shop.id === first.shopId)
+    ?.orders.find((o) => o.variantIds.includes(first.variantId));
+  const names = w.list(odd.map((l) => shortCoffee(l.name)));
+  const others = bag.lines.filter((l) => !odd.includes(l));
+  const go = () => {
+    changeBag((b) =>
+      what === "take" && next
+        ? odd.reduce((now, l) => accepted(now, bag, l.problem ? l : undefined), b)
+        : { ...b, lines: b.lines.filter((_, i) => !odd.includes(bag.lines[i] as never)) },
+    );
+    checkout.set({ exact: null, begun: null });
+    router.dismissTo(others.length > 0 || what === "take" ? paths.checkout : paths.shop);
+  };
+  return (
+    <Sheet title={day && !isSoldOut ? `${w.weekdayName(day.was)}’s roast is closed` : "Somebody was faster"}>
+      <T k="body" tone="soft">
+        {day && !isSoldOut
+          ? `${shop} stopped taking orders for ${w.weekdayName(day.was)}. Nothing has been charged.`
+          : `${changeSays(first, bag.today)?.title ?? names}. Nothing has been charged.`}
+      </T>
+      <Rows>
+        {next ? (
+          <Row
+            title="Take the next roast"
+            sub={[
+              w.day(next, bag.today),
+              order?.arrives ? `arrives ${w.days(order.arrives.from, order.arrives.until)}` : null,
+            ]
+              .filter(Boolean)
+              .join(", ")}
+            on={what === "take"}
+            onPress={() => setWhat("take")}
+          />
+        ) : null}
+        <Row
+          title={`Remove the ${names}`}
+          sub={
+            others.length > 0
+              ? `Pay for the ${w.list(others.map((l) => shortCoffee(l.name)))} only`
+              : "Then the bag is empty"
+          }
+          on={what === "remove" || !next}
+          onPress={() => setWhat("remove")}
+        />
+      </Rows>
+      <Button onPress={go}>Continue</Button>
+    </Sheet>
+  );
+}

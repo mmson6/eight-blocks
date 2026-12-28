@@ -1,0 +1,262 @@
+import type { Href } from "expo-router";
+import { Children, type ReactNode } from "react";
+import { View } from "react-native";
+import { SIGNS, type Sign } from "../look/colors";
+import { useLook } from "../look/look";
+import { byOs, isIphone } from "../look/os";
+import { STRONG } from "../look/type";
+import { Box } from "./box";
+import { Icon, type IconName } from "./icon";
+import { Press } from "./press";
+import { T, type Tone } from "./text";
+
+export const CARD_ROUND = byOs(26, 22);
+
+/** The small line above a group and below it. */
+export function Rows({
+  title,
+  note,
+  inset = 16,
+  children,
+}: {
+  readonly title?: string | undefined;
+  readonly note?: string | undefined;
+  /** Where the lines between the rows begin: behind the pictures, if there are some. */
+  readonly inset?: number;
+  readonly children: ReactNode;
+}) {
+  const { c } = useLook();
+  const rows = Children.toArray(children);
+  if (rows.length === 0) return null;
+  return (
+    <View>
+      {title ? (
+        <Box px={isIphone ? 16 : 4} pb={8}>
+          <T k="small" tone="soft" w={STRONG} accessibilityRole="header">
+            {title}
+          </T>
+        </Box>
+      ) : null}
+      {isIphone ? (
+        <Box bg={c.card} round={CARD_ROUND} style={{ overflow: "hidden" }}>
+          {rows.map((row, i) => (
+            <View key={(row as { key?: string }).key ?? i}>
+              {i > 0 ? (
+                <View
+                  style={{
+                    position: "absolute",
+                    top: 0,
+                    left: inset,
+                    right: 16,
+                    height: 0.75,
+                    backgroundColor: c.line,
+                    zIndex: 1,
+                  }}
+                />
+              ) : null}
+              {row}
+            </View>
+          ))}
+        </Box>
+      ) : (
+        <Box gap={2}>
+          {rows.map((row, i) => (
+            <Box
+              key={(row as { key?: string }).key ?? i}
+              bg={c.card}
+              style={{
+                overflow: "hidden",
+                borderRadius: 6,
+                ...(i === 0 ? { borderTopLeftRadius: CARD_ROUND, borderTopRightRadius: CARD_ROUND } : {}),
+                ...(i === rows.length - 1
+                  ? { borderBottomLeftRadius: CARD_ROUND, borderBottomRightRadius: CARD_ROUND }
+                  : {}),
+              }}
+            >
+              {row}
+            </Box>
+          ))}
+        </Box>
+      )}
+      {note ? (
+        <Box px={isIphone ? 16 : 4} pt={8}>
+          <T k="tiny" tone="soft">
+            {note}
+          </T>
+        </Box>
+      ) : null}
+    </View>
+  );
+}
+
+export interface RowProps {
+  readonly title: string;
+  readonly sub?: string | undefined;
+  /** A sign at the front, and the color it stands on. */
+  readonly icon?: IconName | undefined;
+  readonly sign?: Sign;
+  /** A small picture at the front. */
+  readonly picture?: ReactNode;
+  /** At the end: an amount, a choice that is made. */
+  readonly end?: string | undefined;
+  /** At the end: a switch, a number to change. */
+  readonly control?: ReactNode;
+  readonly strong?: boolean;
+  readonly tone?: Tone;
+  readonly subTone?: Tone;
+  readonly to?: Href | undefined;
+  readonly onPress?: (() => void) | undefined;
+  readonly onHold?: (() => void) | undefined;
+  /** One of several, and this is the chosen one. */
+  readonly on?: boolean | undefined;
+  /** Leads out of the app. */
+  readonly leaves?: boolean;
+  readonly off?: boolean;
+  readonly busy?: boolean;
+  readonly label?: string;
+  readonly hint?: string;
+  readonly testID?: string;
+}
+
+/** One line of a list. */
+export function Row({
+  title,
+  sub,
+  icon,
+  sign = "blue",
+  picture,
+  end,
+  control,
+  strong = false,
+  tone = "ink",
+  subTone = "soft",
+  to,
+  onPress,
+  onHold,
+  on,
+  leaves = false,
+  off = false,
+  busy = false,
+  label,
+  hint,
+  testID,
+}: RowProps) {
+  const { c, large } = useLook();
+  const inside = (
+    <Box
+      row
+      gap={isIphone ? 12 : 16}
+      px={16}
+      style={{
+        minHeight: isIphone ? 52 : 60,
+        paddingVertical: isIphone ? 11 : 12,
+        opacity: off ? 0.45 : 1,
+      }}
+    >
+      {icon ? (
+        isIphone ? (
+          <Box at="center" spread="center" w={30} h={30} round={9} bg={SIGNS[sign]}>
+            <Icon name={icon} size={19} color="#FFFFFF" />
+          </Box>
+        ) : (
+          <Icon name={icon} size={24} color={tone === "danger" ? c.danger : c.soft} />
+        )
+      ) : null}
+      {picture}
+      <Box flex gap={isIphone ? 1 : 2}>
+        <T k="row" tone={tone} {...(strong ? { w: STRONG } : {})}>
+          {title}
+        </T>
+        {sub ? (
+          <T k="rowSub" tone={subTone}>
+            {sub}
+          </T>
+        ) : null}
+        {end && large ? (
+          <T k="rowSub" tone="soft">
+            {end}
+          </T>
+        ) : null}
+      </Box>
+      {end && !large ? (
+        <T k={isIphone ? "row" : "small"} tone="soft" right sums style={{ maxWidth: "50%" }}>
+          {end}
+        </T>
+      ) : null}
+      {control}
+      {on ? (
+        <Icon name="check" size={20} color={c.link} stroke={2.3} />
+      ) : (to || onPress) && on === undefined && isIphone && !control ? (
+        <Box style={{ marginRight: -4 }}>
+          <Icon name={leaves ? "out" : "next"} size={18} color={c.faint} stroke={2.4} />
+        </Box>
+      ) : leaves ? (
+        <Icon name="out" size={20} color={c.soft} />
+      ) : null}
+    </Box>
+  );
+  if (!to && !onPress) return inside;
+  return (
+    <Press
+      feel="row"
+      to={to}
+      onPress={onPress}
+      onHold={onHold}
+      off={off}
+      busy={busy}
+      {...(on === undefined ? {} : { on, role: "radio" as const })}
+      label={label}
+      hint={hint}
+      {...(testID ? { testID } : {})}
+    >
+      {inside}
+    </Press>
+  );
+}
+
+/** Words and an amount, below each other. The last one is the sum. */
+export function Sums({
+  lines,
+}: {
+  readonly lines: readonly {
+    readonly name: string;
+    readonly amount: string;
+    readonly tone?: Tone;
+    readonly strong?: boolean;
+  }[];
+}) {
+  return (
+    <View>
+      {lines.map(({ name, amount, tone, strong }) => (
+        <Box key={name} row gap={16} py={5} spread="between" at="baseline">
+          <T k={strong ? "row" : "text"} tone={tone ?? (strong ? "ink" : "soft")} w={strong ? 600 : 400} flex>
+            {name}
+          </T>
+          <T k={strong ? "row" : "text"} tone={tone ?? "ink"} w={strong ? 600 : 400} right sums>
+            {amount}
+          </T>
+        </Box>
+      ))}
+    </View>
+  );
+}
+
+/** A white card on the page. */
+export function Card({
+  children,
+  p = 18,
+  gap,
+  bg,
+}: {
+  readonly children: ReactNode;
+  readonly p?: number;
+  readonly gap?: number;
+  readonly bg?: string;
+}) {
+  const { c } = useLook();
+  return (
+    <Box bg={bg ?? c.card} round={byOs(28, 22)} p={p} {...(gap === undefined ? {} : { gap })}>
+      {children}
+    </Box>
+  );
+}

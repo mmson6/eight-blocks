@@ -1,0 +1,73 @@
+import { type DimensionValue, View, type ViewProps, type ViewStyle } from "react-native";
+
+export interface BoxProps extends Omit<ViewProps, "style"> {
+  readonly row?: boolean;
+  readonly gap?: number;
+  /** Around, left and right, above and below. */
+  readonly p?: number;
+  readonly px?: number;
+  readonly py?: number;
+  readonly pt?: number;
+  readonly pb?: number;
+  /** Takes the room that is left. */
+  readonly flex?: boolean;
+  /** Across the direction. A row stands in the middle by itself. */
+  readonly at?: "start" | "center" | "end" | "stretch" | "baseline";
+  /** Along the direction. */
+  readonly spread?: "start" | "center" | "end" | "between";
+  readonly wrap?: boolean;
+  readonly bg?: string;
+  readonly round?: number;
+  readonly w?: DimensionValue;
+  readonly h?: DimensionValue;
+  readonly style?: ViewStyle | readonly (ViewStyle | null | undefined | false)[];
+}
+
+const AT = {
+  start: "flex-start",
+  center: "center",
+  end: "flex-end",
+  stretch: "stretch",
+  baseline: "baseline",
+} as const;
+const SPREAD = { start: "flex-start", center: "center", end: "flex-end", between: "space-between" } as const;
+
+/** Things below each other, or beside each other. */
+export function Box({
+  row,
+  gap,
+  p,
+  px,
+  py,
+  pt,
+  pb,
+  flex,
+  at,
+  spread,
+  wrap,
+  bg,
+  round,
+  w,
+  h,
+  style,
+  ...rest
+}: BoxProps) {
+  const look: ViewStyle = {
+    ...(row ? { flexDirection: "row", alignItems: AT[at ?? "center"] } : at ? { alignItems: AT[at] } : {}),
+    ...(gap === undefined ? {} : { gap }),
+    ...(p === undefined ? {} : { padding: p }),
+    ...(px === undefined ? {} : { paddingHorizontal: px }),
+    ...(py === undefined ? {} : { paddingVertical: py }),
+    ...(pt === undefined ? {} : { paddingTop: pt }),
+    ...(pb === undefined ? {} : { paddingBottom: pb }),
+    // A text inside may then be cut and does not push its neighbor out.
+    ...(flex ? { flex: 1, minWidth: 0 } : {}),
+    ...(spread ? { justifyContent: SPREAD[spread] } : {}),
+    ...(wrap ? { flexWrap: "wrap" } : {}),
+    ...(bg ? { backgroundColor: bg } : {}),
+    ...(round === undefined ? {} : { borderRadius: round }),
+    ...(w === undefined ? {} : { width: w }),
+    ...(h === undefined ? {} : { height: h }),
+  };
+  return <View {...rest} style={[look, style as ViewStyle]} />;
+}

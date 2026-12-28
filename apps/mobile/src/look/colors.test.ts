@@ -1,0 +1,38 @@
+import { CoffeeColor } from "@eightblocks/contracts";
+import { describe, expect, it, vi } from "vitest";
+
+vi.mock("react-native", () => ({ Platform: { OS: "ios" } }));
+const { colorsOf, fieldOf, SIGNS } = await import("./colors");
+
+const channel = (hex: string, at: number): number => {
+  const c = Number.parseInt(hex.slice(at, at + 2), 16) / 255;
+  return c <= 0.04045 ? c / 12.92 : ((c + 0.055) / 1.055) ** 2.4;
+};
+const light = (hex: string): number =>
+  0.2126 * channel(hex, 1) + 0.7152 * channel(hex, 3) + 0.0722 * channel(hex, 5);
+const contrast = (a: string, b: string): number => {
+  const [x, y] = [light(a), light(b)].sort((p, q) => q - p) as [number, number];
+  return (x + 0.05) / (y + 0.05);
+};
+
+describe("words can be read", () => {
+  it.each(CoffeeColor.options)("on %s", (color) => {
+    const { field, ink, soft } = fieldOf(color);
+    expect(contrast(field, ink)).toBeGreaterThanOrEqual(4.5);
+    expect(contrast(field, soft)).toBeGreaterThanOrEqual(4.5);
+  });
+
+  it.each([false, true])("on the page, dark: %s", (isDark) => {
+    const c = colorsOf(isDark);
+    for (const ground of [c.page, c.card, c.sheet])
+      for (const word of [c.ink, c.soft, c.link, c.danger])
+        expect(contrast(ground, word), `${word} on ${ground}`).toBeGreaterThanOrEqual(4.5);
+    expect(contrast(c.blue, c.onBlue)).toBeGreaterThanOrEqual(4.5);
+    expect(contrast(c.paleBlue, c.onPaleBlue)).toBeGreaterThanOrEqual(4.5);
+    expect(contrast(c.paleDanger, c.danger)).toBeGreaterThanOrEqual(4.5);
+  });
+
+  it("a sign on its ground stands out", () => {
+    for (const ground of Object.values(SIGNS)) expect(contrast(ground, "#FFFFFF")).toBeGreaterThanOrEqual(3);
+  });
+});

@@ -53,5 +53,20 @@
         "organizeImports": "on"
       }
     }
-  }
+  },
+  "overrides": [
+    {
+      "includes": ["apps/mobile/**"],
+      "linter": {
+        "rules": {
+          "correctness": {
+            "noReactNativeRawText": {
+              "level": "error",
+              "options": { "skip": ["T", "Button", "Chip", "Wrong"] }
+            }
+          }
+        }
+      }
+    }
+  ]
 }

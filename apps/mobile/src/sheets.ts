@@ -1,0 +1,20 @@
+/** Every page that lies over another one as a sheet, by the name of its file. `tall`: nearly the whole screen. */
+export const sheets: readonly { readonly name: string; readonly tall?: boolean }[] = [
+  { name: "options" },
+  { name: "bag", tall: true },
+  { name: "bag-line" },
+  { name: "bag-how" },
+  { name: "ship-to" },
+  { name: "address-doubt" },
+  { name: "missed" },
+  { name: "calendar" },
+  { name: "correct-email" },
+  { name: "area", tall: true },
+  { name: "directions" },
+  { name: "hear" },
+  { name: "signin-known" },
+  { name: "friend" },
+  { name: "ask-friend" },
+  { name: "cancel" },
+  { name: "too-late" },
+];

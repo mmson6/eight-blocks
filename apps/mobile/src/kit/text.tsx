@@ -1,0 +1,109 @@
+import { createContext, type ReactNode, use } from "react";
+import { Text, type TextProps, type TextStyle } from "react-native";
+import type { Field } from "../look/colors";
+import { useLook } from "../look/look";
+import { isBrowser } from "../look/os";
+import { type Kind, styleOf } from "../look/type";
+
+export type Tone = "ink" | "soft" | "link" | "danger" | "green";
+
+/** Inside of it, words have the colors of this coffee. */
+const OnField = createContext<Field | null>(null);
+export function On({ field, children }: { readonly field: Field | null; readonly children: ReactNode }) {
+  return <OnField value={field}>{children}</OnField>;
+}
+export const useField = (): Field | null => use(OnField);
+
+/** Beyond this, a word that is large already would not fit on any phone. */
+const LARGEST: Readonly<Partial<Record<Kind, number>>> = {
+  date: 1.35,
+  dateLarge: 1.35,
+  dateHuge: 1.15,
+  digit: 1.3,
+  first: 1.4,
+  hero: 1.6,
+  heroSmall: 1.6,
+  tab: 1.6,
+  h1: 1.6,
+  coffee: 1.6,
+  tabLabel: 1.25,
+};
+const HEADERS: readonly Kind[] = ["tab", "h1", "h2", "first", "coffee"];
+/** Large words that go over two lines: none of them stands alone in the last one. Every phone has its own way for that. */
+const BALANCED = {
+  lineBreakStrategyIOS: "push-out",
+  textBreakStrategy: "balanced",
+} as const;
+
+export interface TProps extends Omit<TextProps, "style"> {
+  readonly k?: Kind;
+  readonly tone?: Tone;
+  readonly w?: 400 | 500 | 600 | 700;
+  readonly color?: string | undefined;
+  readonly center?: boolean;
+  readonly right?: boolean;
+  /** At most so many lines, then "…". */
+  readonly lines?: number;
+  /** Amounts below each other: every digit has the same width. */
+  readonly sums?: boolean;
+  readonly flex?: boolean;
+  readonly style?: TextStyle;
+}
+
+/** "3:00 pm" and "Apr 21" stay in one line. A screen reader and a search read them as before. */
+const TOGETHER =
+  /(\d) (am|pm)\b|\b(Jan|Feb|Mar|Apr|May|Jun|Jul|Aug|Sep|Oct|Nov|Dec|January|February|March|April|June|July|August|September|October|November|December) (\d)/g;
+const together = (text: string): string =>
+  text.replace(TOGETHER, (_, digit?: string, half?: string, month?: string, day?: string) =>
+    digit ? `${digit}\u00A0${half}` : `${month}\u00A0${day}`,
+  );
+
+/** Everything that is written in the app goes through this. */
+export function T({
+  k = "text",
+  tone = "ink",
+  w,
+  color,
+  center,
+  right,
+  lines,
+  sums,
+  flex,
+  style,
+  children,
+  ...rest
+}: TProps) {
+  const { c, text } = useLook();
+  const field = use(OnField);
+  const most = LARGEST[k];
+  const isLarge = HEADERS.includes(k) || k === "hero" || k === "heroSmall";
+  // A phone makes letters larger itself. A browser does not, so the pictures of large text would show nothing.
+  const scale = isBrowser ? Math.min(text, most ?? text) : 1;
+  const tones: Readonly<Record<Tone, string>> = {
+    ink: field?.ink ?? c.ink,
+    soft: field?.soft ?? c.soft,
+    link: field?.ink ?? c.link,
+    danger: c.danger,
+    green: c.green,
+  };
+  return (
+    <Text
+      {...(HEADERS.includes(k) ? { accessibilityRole: "header" as const } : {})}
+      {...(isLarge ? BALANCED : {})}
+      {...(most ? { maxFontSizeMultiplier: most } : {})}
+      {...(lines ? { numberOfLines: lines } : {})}
+      {...rest}
+      style={[
+        styleOf(k, w, scale),
+        { color: color ?? tones[tone] },
+        center ? { textAlign: "center" } : right ? { textAlign: "right" } : null,
+        sums || HEADERS.includes(k) ? { fontVariant: [sums ? "tabular-nums" : "lining-nums"] } : null,
+        flex ? { flex: 1 } : null,
+        isBrowser && isLarge ? ({ textWrap: "balance" } as object) : null,
+        style,
+      ]}
+    >
+      {typeof children === "string" ? together(children) : children}
+    </Text>
+  );
+}

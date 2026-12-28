@@ -1,0 +1,36 @@
+import { answerChoice, getOrder, home, listOrders, type Order, whoAmI } from "@eightblocks/contracts";
+import { type ApiError, ask } from "../api/ask";
+import { renew, useAsk } from "../api/query";
+import { usePress } from "../api/use-press";
+import { feel } from "../platform/feel";
+
+/** One order. It stays on the phone, because at a counter in a basement there is no signal. While it is open, it looks again by itself. */
+export const useOrder = (number: string) =>
+  useAsk(getOrder, { params: { number } }, { keep: true, every: 30, fresh: 10, when: number !== "" });
+
+/** Something about an order changed. */
+export const renewOrders = (): Promise<unknown> => renew(getOrder, listOrders, home, whoAmI);
+
+type Option = NonNullable<Order["choice"]>["options"][number];
+export const answerIsLate = (error: ApiError): string | null =>
+  error.code === "too_late" || error.code === "changed_meanwhile"
+    ? "The time for this answer is over. The page shows how it goes on."
+    : null;
+
+/** What somebody wants after something went another way. */
+export function useAnswer(number: string) {
+  const press = usePress();
+  const answer = (option: Option): Promise<boolean> =>
+    press.run(
+      async (key) => {
+        await ask(answerChoice, { params: { number }, body: { option } }, { key });
+        feel.done();
+        await renewOrders();
+      },
+      (error) => {
+        if (answerIsLate(error)) void renewOrders();
+        return answerIsLate(error);
+      },
+    );
+  return { ...press, answer };
+}

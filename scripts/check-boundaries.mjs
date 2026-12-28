@@ -38,6 +38,20 @@ const FORBIDDEN_IMPORTS = {
   ],
   "packages/ui": ["@eightblocks/core", "@eightblocks/adapters", "fastify", "kysely", "pg"],
   "apps/web": ["@eightblocks/core", "@eightblocks/adapters", "kysely", "pg", "stripe"],
+  // The app and the website share what a call is and the words, and nothing else (decisions/0032).
+  "apps/mobile": [
+    "@eightblocks/web",
+    "@eightblocks/ui",
+    "@eightblocks/api",
+    "@eightblocks/core",
+    "@eightblocks/adapters",
+    "@eightblocks/backend",
+    "better-auth",
+    "kysely",
+    "next",
+    "pg",
+    "stripe",
+  ],
 };
 
 /** Folders of core that are no modules. A use case joins modules, and a port says what it needs from outside. */
@@ -47,7 +61,10 @@ const NO_MODULE = ["shared", "ports", "use-cases", "testing"];
 const ONLY_IN = { awilix: "packages/backend/src/container.ts" };
 
 /** What may be used all the same: sums without a server, for a page that answers while somebody types. */
-const ALLOWED_IMPORTS = { "apps/web": ["@eightblocks/core/live"] };
+const ALLOWED_IMPORTS = {
+  "apps/web": ["@eightblocks/core/live"],
+  "apps/mobile": ["@eightblocks/core/live"],
+};
 
 /**
  * A transaction is one line to the database: what is asked at once waits in it all the same. And `asSystem` speaks for everything
@@ -85,7 +102,15 @@ function loopsThatStop(text) {
 
 /** A name of our first city or state in code. Comments may name one, so they are taken out first. */
 const CITY = /\b(Chicago(?:land)?|Illinois)\b/;
-const CITY_IN = ["packages", "apps/api/src", "apps/worker/src", "apps/web/src", "apps/web/app"];
+const CITY_IN = [
+  "packages",
+  "apps/api/src",
+  "apps/worker/src",
+  "apps/web/src",
+  "apps/web/app",
+  "apps/mobile/src",
+  "apps/mobile/app",
+];
 const CITY_ALLOWED = [
   "packages/core/src/shared/us.ts", // where we sit
   "packages/words/src/base.ts", // the names of all states
@@ -99,7 +124,7 @@ const IMPORT =
 function sourceFiles(dir) {
   const out = [];
   for (const entry of readdirSync(dir, { withFileTypes: true })) {
-    if (entry.name === "node_modules" || entry.name.startsWith(".")) continue;
+    if (entry.name === "node_modules" || entry.name === "dist" || entry.name.startsWith(".")) continue;
     const full = path.join(dir, entry.name);
     if (entry.isDirectory()) out.push(...sourceFiles(full));
     else if (/\.(ts|tsx|mts)$/.test(entry.name)) out.push(full);

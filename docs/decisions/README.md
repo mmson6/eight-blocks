@@ -35,3 +35,4 @@ One page for each choice that is hard to undo: what, why, what else we looked at
 | [0029](0029-a-light-list-of-calls.md) | A browser and a phone get a light list of calls |
 | [0030](0030-every-coffee-has-a-color.md) | In the app every coffee has a color, and its bag stands alone |
 | [0031](0031-the-app-signs-in-and-pays.md) | How the app signs in and pays |
+| [0032](0032-the-app-stands-beside-the-website.md) | The app stands beside the website, one for iPhone and Android |

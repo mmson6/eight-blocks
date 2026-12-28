@@ -1,0 +1,61 @@
+import { useWindowDimensions, View } from "react-native";
+import { useSafeAreaInsets } from "react-native-safe-area-context";
+import { Box } from "../kit/box";
+import { Button } from "../kit/button";
+import { Logo } from "../kit/logo";
+import { OwnBag } from "../kit/own-bags";
+import { On, T } from "../kit/text";
+import { fieldOf } from "../look/colors";
+import { useLook } from "../look/look";
+import { byOs } from "../look/os";
+import { paths } from "../paths";
+
+/** The first thing somebody sees (App 1.3). */
+export function WelcomeScreen() {
+  const field = fieldOf("peach");
+  const insets = useSafeAreaInsets();
+  const { text } = useLook();
+  const { height } = useWindowDimensions();
+  // On a small phone the bags give way, never the words.
+  const bag = Math.min(312, Math.max(180, height * 0.355));
+  return (
+    <On field={field}>
+      <View style={{ flex: 1, backgroundColor: field.field, overflow: "hidden" }}>
+        <Box gap={22} px={24} style={{ paddingTop: insets.top + 20 }}>
+          <Logo height={24} name={field.ink} />
+          <T
+            k="h1"
+            style={{
+              fontSize: byOs(42, 40) * Math.min(text, 1.2),
+              lineHeight: byOs(46, 46) * Math.min(text, 1.2),
+            }}
+            maxFontSizeMultiplier={1.2}
+          >
+            {"Fresh coffee,\nwith a date on it."}
+          </T>
+        </Box>
+        <Box flex spread="center" at="center">
+          <OwnBag
+            of="nyeri"
+            height={bag * 0.81}
+            style={{ position: "absolute", left: -46, transform: [{ rotate: "-9deg" }] }}
+          />
+          <OwnBag
+            of="pink"
+            height={bag * 0.81}
+            style={{ position: "absolute", right: -46, transform: [{ rotate: "9deg" }] }}
+          />
+          <OwnBag of="guji" height={bag} />
+        </Box>
+        <Box gap={6} px={20} style={{ paddingBottom: Math.max(insets.bottom, 14) + 4 }}>
+          <Button kind="dark" to={paths.where}>
+            Get started
+          </Button>
+          <Button kind="plain" to={paths.signin("/")}>
+            I have an account
+          </Button>
+        </Box>
+      </View>
+    </On>
+  );
+}
