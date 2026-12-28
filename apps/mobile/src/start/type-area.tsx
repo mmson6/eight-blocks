@@ -26,6 +26,7 @@ export function TypeAreaScreen() {
       <Fields>
         <Field
           name="Area"
+          maxLength={60}
           value={typed}
           onChange={setTyped}
           placeholder="Neighborhood or ZIP"

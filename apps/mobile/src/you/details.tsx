@@ -46,6 +46,7 @@ function Details({ name: first, email }: { readonly name: string; readonly email
       <Fields note="Roasters call out this name.">
         <Field
           name="Name"
+          maxLength={80}
           value={name}
           onChange={setName}
           autoComplete="name"

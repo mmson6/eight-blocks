@@ -1,7 +1,8 @@
-import { type Order, type ProblemKind, reportProblem } from "@eightblocks/contracts";
+import { getReport, type Order, type ProblemKind, reportProblem } from "@eightblocks/contracts";
 import * as w from "@eightblocks/words";
 import { useRouter } from "expo-router";
 import { ask } from "../api/ask";
+import { renew } from "../api/query";
 import { usePress } from "../api/use-press";
 import { renewOrders } from "../orders/use-order";
 import { paths } from "../paths";
@@ -44,7 +45,11 @@ export function useReport(o: Order) {
         void renewOrders();
         if (next === "choose") router.dismissTo(paths.order(o.number));
         else if (next === "asked_shop" && wish.kind === "not_found") router.replace(paths.talk(o.number));
-        else router.replace(paths.report(o.number, reportId));
+        else {
+          // After a tip it is the same report, and its page is below this one. It says something else now.
+          await renew(getReport);
+          router.dismissTo(paths.report(o.number, reportId));
+        }
       },
       (error) => {
         if (error.code !== "too_late") return null;

@@ -1,6 +1,5 @@
 import type { Order } from "@eightblocks/contracts";
 import { shortCoffee } from "@eightblocks/words";
-import { Image } from "expo-image";
 import { useState } from "react";
 import { Box } from "../kit/box";
 import { Button } from "../kit/button";
@@ -8,6 +7,7 @@ import { Thumb } from "../kit/coffee";
 import { Field, Fields, Wrong } from "../kit/field";
 import { Loaded } from "../kit/loaded";
 import { Page } from "../kit/page";
+import { Photo } from "../kit/photo";
 import { Stepper } from "../kit/pick";
 import { Row, Rows } from "../kit/rows";
 import { T } from "../kit/text";
@@ -80,10 +80,9 @@ export function BagProblem({
     >
       <Box row gap={12}>
         {photos.first ? (
-          <Image
+          <Photo
             source={{ uri: photos.first }}
             style={{ width: 84, height: 84, borderRadius: 20, backgroundColor: "#4A4A48" }}
-            contentFit="cover"
             alt=""
           />
         ) : (

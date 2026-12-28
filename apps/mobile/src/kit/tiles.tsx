@@ -1,10 +1,10 @@
-import { Image } from "expo-image";
 import { View } from "react-native";
 import type { Field } from "../look/colors";
 import { useLook } from "../look/look";
 import { byOs } from "../look/os";
 import { Box } from "./box";
 import { OwnBag, type OwnBagName } from "./own-bags";
+import { Photo } from "./photo";
 import { Press } from "./press";
 import { On, T } from "./text";
 
@@ -34,7 +34,6 @@ export function BagTile({
         round={ROUND}
         {...(on === undefined ? {} : { on, role: "radio" as const })}
         onPress={onPress}
-        label={`${title}. ${sub}`}
         style={{
           height: 148 * Math.min(text, 1.4),
           backgroundColor: field.field,
@@ -81,10 +80,9 @@ export function PhotoTile({
       round={ROUND}
       {...(on === undefined ? {} : { on, role: "radio" as const })}
       onPress={onPress}
-      label={sub ? `${title}. ${sub}` : title}
       style={{ height: height * Math.min(text, 1.4), overflow: "hidden", backgroundColor: "#4A4A48" }}
     >
-      <Image source={photo} style={{ position: "absolute", inset: 0 }} contentFit="cover" alt="" />
+      <Photo source={photo} style={{ position: "absolute", inset: 0 }} alt="" />
       <View
         style={{
           position: "absolute",

@@ -1,3 +1,4 @@
+import { isEmail } from "@eightblocks/words";
 import { useCallback, useState } from "react";
 import { ApiError, wentWrong } from "../api/ask";
 import { auth } from "../api/auth";
@@ -6,7 +7,6 @@ import { goingIn } from "./go-in";
 
 /** The server counts them, too. This is only for the words. */
 export const TRIES = 5;
-export const isEmail = (text: string): boolean => /^\S+@\S+\.\S+$/.test(text.trim());
 
 const forSigningIn = async (email: string): Promise<void> => {
   await auth("/email-otp/send-verification-otp", { email, type: "sign-in" });

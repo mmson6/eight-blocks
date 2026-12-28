@@ -121,11 +121,15 @@ export function useBuying(p: Purchase) {
         if (!(await paying.choose())) return;
       } else if (p.me && !WALLET.test(paying.chosen) && !(await mayPay(w.usd(total)))) return;
     }
-    await during(async () => {
+    await start();
+  }
+
+  /** Everything is said, and a card is chosen. */
+  const start = () =>
+    during(async () => {
       const it = await begin();
       if (it) await charge(it.id, it.cents);
     });
-  }
 
   /** Makes the draft orders, with the exact postage and tax. If that costs more than the button says, it is asked first. */
   async function begin(): Promise<{ readonly id: string; readonly cents: number } | null> {
@@ -211,8 +215,10 @@ export function useBuying(p: Purchase) {
           return { no: "Nothing was charged." };
         }
       },
+      cents,
     );
     if (how === "stopped" && !isUnsure) return;
+    if (how === "failed") return sayFailed();
     if (how === "refused") return sayDeclined("ask_the_bank");
     (after as (() => void) | null)?.();
   }
@@ -236,10 +242,20 @@ export function useBuying(p: Purchase) {
           name: "Use another",
           run: () =>
             void paying.choose().then((picked) => {
-              if (picked) void press();
+              isWallet.current = false;
+              if (picked) void start();
             }),
         },
       ],
+    });
+  }
+
+  function sayFailed() {
+    feel.no();
+    askUser({
+      title: "That did not work",
+      text: "Nothing was charged. Please try it once more, or use another card.",
+      buttons: [{ name: "OK", kind: "cancel" }],
     });
   }
 

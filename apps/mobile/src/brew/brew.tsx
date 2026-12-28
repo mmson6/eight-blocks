@@ -1,8 +1,8 @@
-import { Image } from "expo-image";
 import { useLocalSearchParams } from "expo-router";
 import { View } from "react-native";
 import { Box } from "../kit/box";
 import { Page } from "../kit/page";
+import { Photo } from "../kit/photo";
 import { Press } from "../kit/press";
 import { T } from "../kit/text";
 import { useLook } from "../look/look";
@@ -53,7 +53,6 @@ function GuideCard({
       feel="card"
       round={byOs(32, 28)}
       to={paths.brewing(g.key, from)}
-      label={`${g.name}. ${says}`}
       style={{
         minHeight: 140 * Math.min(text, 1.4),
         justifyContent: "flex-end",
@@ -62,12 +61,7 @@ function GuideCard({
         ...(half ? { width: "48.5%" } : {}),
       }}
     >
-      <Image
-        source={BREW_PHOTO[g.method]}
-        style={{ position: "absolute", inset: 0 }}
-        contentFit="cover"
-        accessible={false}
-      />
+      <Photo source={BREW_PHOTO[g.method]} style={{ position: "absolute", inset: 0 }} alt="" />
       <View
         style={{
           position: "absolute",

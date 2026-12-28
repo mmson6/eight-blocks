@@ -2,7 +2,8 @@ import { follow, getRoaster, listFollowing, setHearAbout, unfollow, whoAmI } fro
 import * as w from "@eightblocks/words";
 import { useLocalSearchParams } from "expo-router";
 import { ask } from "../api/ask";
-import { renew, useAsk } from "../api/query";
+import { know, renew, useAsk } from "../api/query";
+import { useAtOnce } from "../api/use-at-once";
 import { usePress } from "../api/use-press";
 import { Button } from "../kit/button";
 import { Wrong } from "../kit/field";
@@ -22,12 +23,16 @@ export function HearSheet() {
   const roaster = useRoaster(shop).data;
   const page = useAsk(listFollowing, {});
   const { busy, wrong, run } = usePress();
-  const set = (about: { readonly roastDays: boolean; readonly newCoffee: boolean }) =>
-    void run(async () => {
-      feel.tick();
-      await ask(setHearAbout, { params: { shop }, body: about });
-      await page.refetch();
-    });
+  const atOnce = useAtOnce();
+  const set = (about: { readonly roastDays: boolean; readonly newCoffee: boolean }) => {
+    if (!page.data) return;
+    const shops = page.data.shops.map((s) => (s.slug === shop ? { ...s, about } : s));
+    know(listFollowing, {}, { ...page.data, shops });
+    atOnce.save(
+      () => ask(setHearAbout, { params: { shop }, body: about }),
+      () => void renew(listFollowing),
+    );
+  };
   const start = () =>
     void run(async () => {
       await ask(follow, { params: { shop } });
@@ -88,7 +93,7 @@ export function HearSheet() {
                   }
                 />
               </Rows>
-              <Wrong>{wrong}</Wrong>
+              <Wrong>{wrong ?? atOnce.wrong}</Wrong>
               <Button kind="soft" onPress={stop} busy={busy}>
                 Stop following
               </Button>

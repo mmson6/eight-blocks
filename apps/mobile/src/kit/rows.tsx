@@ -1,12 +1,13 @@
 import type { Href } from "expo-router";
-import { Children, type ReactNode } from "react";
-import { View } from "react-native";
+import { Children, type ReactNode, useRef } from "react";
+import { type HostInstance, View } from "react-native";
 import { SIGNS, type Sign } from "../look/colors";
 import { useLook } from "../look/look";
 import { byOs, isIphone } from "../look/os";
 import { STRONG } from "../look/type";
 import { Box } from "./box";
 import { Icon, type IconName } from "./icon";
+import { MENU_WIDTH, type MenuItem, openMenu } from "./menu";
 import { Press } from "./press";
 import { T, type Tone } from "./text";
 
@@ -106,6 +107,8 @@ export interface RowProps {
   readonly subTone?: Tone;
   readonly to?: Href | undefined;
   readonly onPress?: (() => void) | undefined;
+  /** What can be chosen here. It opens as a menu at the line, so not on a sheet: see `Unfold`. A single way is no choice. */
+  readonly choices?: readonly MenuItem[] | undefined;
   readonly onHold?: (() => void) | undefined;
   /** One of several, and this is the chosen one. */
   readonly on?: boolean | undefined;
@@ -131,7 +134,8 @@ export function Row({
   tone = "ink",
   subTone = "soft",
   to,
-  onPress,
+  onPress: press,
+  choices = [],
   onHold,
   on,
   leaves = false,
@@ -142,6 +146,12 @@ export function Row({
   testID,
 }: RowProps) {
   const { c, large } = useLook();
+  const line = useRef<HostInstance>(null);
+  const choose = () =>
+    line.current?.measureInWindow((x, y, width, height) =>
+      openMenu({ items: choices, at: { x: x + width - MENU_WIDTH, y: y + height + 6 } }),
+    );
+  const onPress = choices.length > 1 ? choose : press;
   const opens = Boolean(to || onPress);
   // Two things to press never lie in each other: a screen reader would find only the outer one.
   const beside = opens && control ? control : null;
@@ -199,7 +209,7 @@ export function Row({
     </Box>
   );
   if (!opens) return inside;
-  const press = (
+  const button = (
     <Press
       feel="row"
       to={to}
@@ -215,10 +225,16 @@ export function Row({
       {inside}
     </Press>
   );
-  if (!beside) return press;
+  if (choices.length > 1)
+    return (
+      <View ref={line} collapsable={false}>
+        {button}
+      </View>
+    );
+  if (!beside) return button;
   return (
     <Box row>
-      <Box flex>{press}</Box>
+      <Box flex>{button}</Box>
       <Box style={{ paddingRight: 16 }}>{beside}</Box>
     </Box>
   );

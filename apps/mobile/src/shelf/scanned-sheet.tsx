@@ -18,7 +18,7 @@ const PLAIN = { color: "straw", bag: null } as const;
 export function ScannedSheet() {
   const goInstead = useGoInstead();
   const [draft, setDraft] = useState(() => draftNow() ?? EMPTY_DRAFT);
-  const { busy, wrong, put } = usePutOnShelf();
+  const { busy, wrong, put, clear } = usePutOnShelf();
   const look = draft.look ?? PLAIN;
   const other = () => {
     // The date and the weight stand on the bag, whatever it is.
@@ -54,7 +54,10 @@ export function ScannedSheet() {
       <BagFacts
         draft={draft}
         today={todayHere()}
-        onChange={(change) => setDraft((d) => ({ ...d, ...change }))}
+        onChange={(change) => {
+          clear();
+          setDraft((d) => ({ ...d, ...change }));
+        }}
       />
     </Sheet>
   );

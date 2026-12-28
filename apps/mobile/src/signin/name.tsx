@@ -33,6 +33,7 @@ export function NameScreen() {
       <Fields note="Say this name at the counter. No code needed.">
         <Field
           name="Name"
+          maxLength={80}
           value={name}
           onChange={setName}
           autoFocus

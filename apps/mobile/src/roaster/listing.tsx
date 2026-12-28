@@ -5,7 +5,7 @@ import { Linking } from "react-native";
 import { ask } from "../api/ask";
 import { usePress } from "../api/use-press";
 import { Button } from "../kit/button";
-import { Field, Fields, Wrong } from "../kit/field";
+import { EmailField, Fields, Wrong } from "../kit/field";
 import { Page } from "../kit/page";
 import { Card, Row, Rows } from "../kit/rows";
 import { say } from "../kit/say";
@@ -85,7 +85,7 @@ export function Listing({
           />
         ) : null}
       </Rows>
-      <NearbyToday today={today} not={r.slug} />
+      <NearbyToday not={r.slug} />
       <Rows>
         <Row title="Something is wrong here" to={paths.wrongListing(r.slug, r.name)} />
       </Rows>
@@ -98,9 +98,10 @@ function TellMeOnce({ slug }: { readonly slug: string }) {
   const [email, setEmail] = useState("");
   const [asks, setAsks] = useState(false);
   const [told, setTold] = useState(false);
-  const { busy, wrong, run } = usePress();
+  const { busy, wrong, run, say: sayWrong } = usePress();
   const tell = () => {
     if (!me && !asks) return setAsks(true);
+    if (!me && !w.isEmail(email)) return sayWrong("Type your email, like name@example.com.");
     void run(async () => {
       await ask(joinWaitlist, {
         body: { about: "listing_opens", listing: slug, ...(me ? {} : { email: email.trim() }) },
@@ -123,17 +124,7 @@ function TellMeOnce({ slug }: { readonly slug: string }) {
       <T tone="soft">We can tell you once, on the day they open here.</T>
       {asks ? (
         <Fields>
-          <Field
-            name="Email"
-            value={email}
-            onChange={setEmail}
-            autoFocus
-            inputMode="email"
-            autoCapitalize="none"
-            autoComplete="email"
-            textContentType="emailAddress"
-            onSubmitEditing={tell}
-          />
+          <EmailField value={email} onChange={setEmail} autoFocus onSubmitEditing={tell} />
         </Fields>
       ) : null}
       <Wrong>{wrong}</Wrong>

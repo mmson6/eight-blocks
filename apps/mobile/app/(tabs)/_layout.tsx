@@ -34,7 +34,7 @@ export default function Tabs() {
             labelVisibilityMode: "labeled" as const,
           })}
     >
-      {TABS.filter((t) => isIphone || t.name !== "search").map(({ name, title }) => (
+      {TABS.map(({ name, title }) => (
         <NativeTabs.Trigger
           key={name}
           name={name}

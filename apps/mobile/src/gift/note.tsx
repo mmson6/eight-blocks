@@ -9,7 +9,7 @@ import { addressDoubt } from "../checkout/doubt-sheet";
 import { asInput, checkout, type TypedAddress } from "../checkout/state";
 import { Box } from "../kit/box";
 import { Button } from "../kit/button";
-import { Field, Fields } from "../kit/field";
+import { EmailField, Field, Fields } from "../kit/field";
 import { useGo } from "../kit/go";
 import { StillComing } from "../kit/loaded";
 import { Page } from "../kit/page";
@@ -23,7 +23,6 @@ import { paths } from "../paths";
 import { askUser } from "../platform/dialog";
 import { feel } from "../platform/feel";
 import { PayHost } from "../platform/pay";
-import { isEmail } from "../signin/use-email-code";
 import { addressOf, gift, LONGEST_NOTE } from "./typed";
 import { useGift } from "./use-gift";
 
@@ -89,7 +88,7 @@ function Note({
     isComplete: () => {
       const lacks: Record<string, string> = {
         ...(name ? {} : { name: "Type your name. It stands on the card." }),
-        ...(me || isEmail(g.fromEmail) ? {} : { email: "Type your email, like name@example.com." }),
+        ...(me || w.isEmail(g.fromEmail) ? {} : { email: "Type your email, like name@example.com." }),
       };
       setWrong(lacks);
       if (Object.keys(lacks).length > 0) feel.no();
@@ -176,21 +175,17 @@ function Note({
         <Fields>
           <Field
             name="Your name"
+            maxLength={100}
             value={g.fromName}
             onChange={(fromName) => gift.set({ fromName })}
             autoComplete="name"
             textContentType="name"
             wrong={wrong.name}
           />
-          <Field
+          <EmailField
             name="Your email"
             value={g.fromEmail}
             onChange={(fromEmail) => gift.set({ fromEmail })}
-            inputMode="email"
-            autoCapitalize="none"
-            autoCorrect={false}
-            autoComplete="email"
-            textContentType="emailAddress"
             wrong={wrong.email}
           />
         </Fields>

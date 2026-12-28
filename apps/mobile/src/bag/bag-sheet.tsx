@@ -278,7 +278,7 @@ function Line({ line: l, at }: { readonly line: BagLine; readonly at: number }) 
           <Box row={!large} spread="between" gap={isIphone ? 12 : 8}>
             <Press
               to={paths.bagLine(at)}
-              label={`${size}. Change`}
+              label={`${size}. Change ${l.name}`}
               style={{ minHeight: 40, flexDirection: "row", alignItems: "center", gap: 4, flexShrink: 1 }}
             >
               <T k="small" tone="soft" style={{ flexShrink: 1 }}>

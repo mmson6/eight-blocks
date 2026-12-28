@@ -28,7 +28,7 @@ interface Opened {
 let open: ((menu: Opened) => void) | null = null;
 export const openMenu = (menu: Opened): void => open?.(menu);
 
-const WIDTH = 252;
+export const MENU_WIDTH = 252;
 
 /** Stands once above the pages. A menu opens at what was pressed, or below a larger picture of what was held. */
 export function MenuHost() {
@@ -55,7 +55,7 @@ export function MenuHost() {
     <Glass
       role="menu"
       style={{
-        width: picture ? 300 : WIDTH,
+        width: picture ? 300 : MENU_WIDTH,
         borderRadius: isIphone ? 30 : 18,
         padding: isIphone ? 10 : 8,
         backgroundColor: c.menu,
@@ -123,7 +123,7 @@ export function MenuHost() {
           pointerEvents="box-none"
           style={{
             position: "absolute",
-            left: Math.max(12, Math.min(at?.x ?? 0, width - WIDTH - 12)),
+            left: Math.max(12, Math.min(at?.x ?? 0, width - MENU_WIDTH - 12)),
             top: Math.min(at?.y ?? 0, height - items.length * 48 - 60),
           }}
         >

@@ -307,6 +307,7 @@ function Ready({
         <Fields>
           <Field
             name="Name"
+            maxLength={100}
             value={typedName}
             onChange={setTypedName}
             autoComplete="name"

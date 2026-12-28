@@ -5,12 +5,15 @@
   "main": "expo-router/entry",
   "scripts": {
     "dev": "expo start",
+    "on": "node scripts/on.mjs",
     "typecheck": "tsc --noEmit && tsc --noEmit -p tsconfig.test.json",
     "test": "vitest run",
     "browser": "expo export --platform web --output-dir dist/browser",
     "pack:ios": "expo export --platform ios --output-dir dist/ios",
     "pack:android": "expo export --platform android --output-dir dist/android",
-    "pictures": "node scripts/pictures.mjs"
+    "pictures": "node scripts/pictures.mjs",
+    "licenses": "node scripts/licenses.mjs",
+    "send": "node scripts/send.mjs"
   },
   "dependencies": {
     "@eightblocks/contracts": "workspace:*",

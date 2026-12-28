@@ -6,7 +6,7 @@ import { paths } from "../paths";
 import { OneCoffee } from "./coffee-grid";
 
 /** Where nothing can be ordered, somebody close by has coffee. */
-export function NearbyToday({ today, not }: { readonly today: string; readonly not?: string }) {
+export function NearbyToday({ not }: { readonly not?: string }) {
   const here = useHere();
   const { data } = useAsk(
     listCoffees,
@@ -14,12 +14,12 @@ export function NearbyToday({ today, not }: { readonly today: string; readonly n
     { when: here !== null },
   );
   const coffees = (data?.coffees ?? []).filter((c) => c.shop.slug !== not).slice(0, 8);
-  if (coffees.length === 0) return null;
+  if (!data || coffees.length === 0) return null;
   return (
     <Section title="Order nearby today" all={paths.shop}>
       <Strip>
         {coffees.map((c) => (
-          <OneCoffee key={c.id} coffee={c} today={today} width={166} />
+          <OneCoffee key={c.id} coffee={c} today={data.market.today} width={166} />
         ))}
       </Strip>
     </Section>

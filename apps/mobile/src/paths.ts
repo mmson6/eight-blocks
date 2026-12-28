@@ -1,4 +1,5 @@
 import type { Href } from "expo-router";
+import { byOs } from "./look/os";
 import type { ProblemOf } from "./problems/kinds";
 
 /** The address of every page of the app, in one place. A page of the website leads to one of these (`app/+native-intent.ts`). */
@@ -17,7 +18,8 @@ export const paths = {
   shop: at("/shop"),
   orders: at("/orders"),
   shelf: at("/shelf"),
-  search: at("/search"),
+  /** A tab on an iPhone, and a page on Android (kit/tab-bar.ts). */
+  search: at(byOs("/search", "/find")),
   coffees: (filter: { when?: string; taste?: string; miles?: number; decaf?: string } = {}) =>
     at("/coffees", filter),
   coffee: (shop: string, coffee: string) => at(`/coffee/${seg(shop)}/${seg(coffee)}`),

@@ -1,11 +1,11 @@
 import type { RoasterPage } from "@eightblocks/contracts";
 import * as w from "@eightblocks/words";
-import { Image } from "expo-image";
 import { useLocalSearchParams } from "expo-router";
 import { Linking } from "react-native";
 import { fileAt } from "../api/site";
 import { Loaded } from "../kit/loaded";
 import { Page } from "../kit/page";
+import { Photo } from "../kit/photo";
 import { Row, Rows } from "../kit/rows";
 import { T } from "../kit/text";
 import { byOs } from "../look/os";
@@ -38,10 +38,9 @@ function Facts({ roaster: r }: { readonly roaster: RoasterPage }) {
   return (
     <>
       {photo ? (
-        <Image
+        <Photo
           source={{ uri: fileAt(photo.url) }}
           style={{ width: "100%", height: 190, borderRadius: byOs(28, 24) }}
-          contentFit="cover"
           alt={photo.alt ?? ""}
         />
       ) : null}

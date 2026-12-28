@@ -32,7 +32,7 @@ export function useGoIn() {
     feel.done();
     keep("welcomed", true);
     await queries.invalidateQueries();
-    const { me } = await queries.fetchQuery<{ me: { name: string; email: string } | null }>({
+    const { me } = await queries.query({
       queryKey: [whoAmI.id, {}],
       queryFn: () => ask(whoAmI, {}),
     });

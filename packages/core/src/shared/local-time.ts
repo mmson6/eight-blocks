@@ -24,7 +24,8 @@ export function localTime(at: Date, timeZone: string): { readonly day: PlainDate
   const get = (type: string) => parts.find((p) => p.type === type)?.value ?? "";
   return {
     day: plainDate(`${get("year")}-${get("month")}-${get("day")}`),
-    minutes: Number(get("hour")) * 60 + Number(get("minute")),
+    // Some phones call midnight 24, although "h23" asks for 0.
+    minutes: (Number(get("hour")) % 24) * 60 + Number(get("minute")),
   };
 }
 

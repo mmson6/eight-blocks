@@ -18,10 +18,11 @@ import { useQuery } from "@tanstack/react-query";
 import Constants from "expo-constants";
 import { useCallback, useEffect, useRef, useState } from "react";
 import { ask } from "../api/ask";
+import { IS_AT_HOME } from "../api/site";
 import { colorsOf } from "../look/colors";
 import { useLook } from "../look/look";
 import { byOs } from "../look/os";
-import type { HowPaid, PayFor, Paying, Serve } from "./pay.types";
+import type { HowPaid, PayFor, Paying, Serve, Served } from "./pay.types";
 
 const NAME = Constants.expoConfig?.name ?? "";
 const SCHEME = Constants.expoConfig?.scheme as string;
@@ -50,7 +51,7 @@ export function useWallet(): string | null {
     staleTime: 600_000,
     queryFn: async () => {
       const key = await startStripe();
-      return isPlatformPaySupported({ googlePay: { testEnv: isTest(key) } });
+      return !IS_AT_HOME && isPlatformPaySupported({ googlePay: { testEnv: isTest(key) } });
     },
   });
   return data ? byOs("Apple Pay", "Google Pay") : null;
@@ -81,18 +82,30 @@ function appearance() {
   };
 }
 
+const WALLET = byOs("Apple Pay", "Google Pay");
+
 /** Paying with Stripe's own sheet: Apple Pay or Google Pay, the cards somebody keeps, and a new one. */
 export function usePaying({ totalCents, name, email, hasAccount, again }: PayFor): Paying {
   const { dark } = useLook();
   const [state, setState] = useState<Paying["state"]>("loading");
-  const [chosen, setChosen] = useState<string | null>(null);
+  const [chosen, show] = useState<string | null>(null);
   const [round, setRound] = useState(0);
   const serve = useRef<Serve | null>(null);
+  /** The same as `chosen`, also for a press that began before the page was drawn again. */
+  const now = useRef<string | null>(null);
+  const setChosen = useCallback((label: string | null) => {
+    now.current = label;
+    show(label);
+  }, []);
+  const isWorth = totalCents >= 50 || again === "keep";
 
-  // biome-ignore lint/correctness/useExhaustiveDependencies: another name is no other sheet
+  // A new sheet forgets the card that was typed into the last one. So another total makes no new sheet: it shows no amount, our server
+  // says what is charged, and a wallet gets the amount below. Another name makes none, either.
+  // biome-ignore lint/correctness/useExhaustiveDependencies: the amount and the name of the first drawing are enough
   useEffect(() => {
-    if (totalCents < 50 && again !== "keep") return;
+    if (!isWorth) return;
     let gone = false;
+    setState("loading");
     void (async () => {
       const key = await startStripe();
       const fields = hasAccount
@@ -144,7 +157,7 @@ export function usePaying({ totalCents, name, email, hasAccount, again }: PayFor
       });
       if (gone) return;
       if (error) return setState("failed");
-      if (paymentOption) setChosen(paymentOption.label);
+      setChosen(paymentOption?.label ?? null);
       setState("ready");
     })().catch(() => {
       if (!gone) setState("failed");
@@ -152,52 +165,53 @@ export function usePaying({ totalCents, name, email, hasAccount, again }: PayFor
     return () => {
       gone = true;
     };
-  }, [totalCents, hasAccount, again, dark, round]);
+  }, [isWorth, hasAccount, again, dark, round]);
 
   const choose = useCallback(async () => {
-    const { paymentOption, error } = await presentPaymentSheet();
+    const { paymentOption, didCancel, error } = await presentPaymentSheet();
     if (paymentOption) setChosen(paymentOption.label);
-    return !error;
-  }, []);
-  const confirm = useCallback(async (toServer: Serve) => {
-    serve.current = toServer;
-    let isServed = false;
-    serve.current = async (token) => {
-      const said = await toServer(token);
-      isServed = "secret" in said;
-      return said;
-    };
-    const { error } = await confirmPaymentSheetPayment();
-    if (!error) return "served" as const;
-    if (error.code === PaymentSheetError.Canceled) return "stopped" as const;
-    return isServed ? ("refused" as const) : ("served" as const);
-  }, []);
-  const byWallet = useCallback(
-    async (toServer: Serve): Promise<HowPaid> => {
-      const key = await startStripe();
-      const about = { merchantCountryCode: "US", currencyCode: "USD" };
-      const { paymentMethod, error } = await createPlatformPayPaymentMethod({
-        applePay: {
-          ...about,
-          cartItems: [
-            {
-              label: NAME,
-              amount: (totalCents / 100).toFixed(2),
-              paymentType: PlatformPay.PaymentType.Immediate,
-            },
-          ],
-        },
-        googlePay: { ...about, testEnv: isTest(key), merchantName: NAME, label: NAME, amount: totalCents },
-      });
-      if (error) return error.code === PlatformPayError.Canceled ? "stopped" : "refused";
-      const said = await toServer(paymentMethod.id);
-      if (!("secret" in said) || !said.asks) return "served";
-      const after = await handleNextAction(said.secret, `${SCHEME}://stripe`);
-      return after.error ? "refused" : "served";
+    return !error && !didCancel;
+  }, [setChosen]);
+  const retry = useCallback(() => setRound((n) => n + 1), []);
+  const confirm = useCallback(
+    async (toServer: Serve, cents: number): Promise<HowPaid> => {
+      if (now.current === WALLET && again !== "keep") return byWallet(toServer, cents);
+      let said: Served | null = null;
+      serve.current = async (token) => {
+        said = await toServer(token);
+        return said;
+      };
+      const { error } = await confirmPaymentSheetPayment();
+      // An iPhone throws the sheet away once a card went through, and somebody may want to keep a second one.
+      if (!error && again === "keep") retry();
+      if (!error) return "served";
+      if (error.code === PaymentSheetError.Canceled) return "stopped";
+      const answer = said as Served | null;
+      return answer === null ? "failed" : "secret" in answer ? "refused" : "served";
     },
-    [totalCents],
+    [again, retry],
   );
-  return { state, chosen, choose, confirm, byWallet, retry: useCallback(() => setRound((n) => n + 1), []) };
+  return { state, chosen, choose, confirm, byWallet, retry };
+}
+
+/** Straight with Apple Pay or Google Pay. Their sheet shows the amount, so it is exactly what our server charges. */
+async function byWallet(toServer: Serve, cents: number): Promise<HowPaid> {
+  const key = await startStripe();
+  const about = { merchantCountryCode: "US", currencyCode: "USD" };
+  const { paymentMethod, error } = await createPlatformPayPaymentMethod({
+    applePay: {
+      ...about,
+      cartItems: [
+        { label: NAME, amount: (cents / 100).toFixed(2), paymentType: PlatformPay.PaymentType.Immediate },
+      ],
+    },
+    googlePay: { ...about, testEnv: isTest(key), merchantName: NAME, label: NAME, amount: cents },
+  });
+  if (error) return error.code === PlatformPayError.Canceled ? "stopped" : "failed";
+  const said = await toServer(paymentMethod.id);
+  if (!("secret" in said) || !said.asks) return "served";
+  const after = await handleNextAction(said.secret, `${SCHEME}://stripe`);
+  return after.error ? "refused" : "served";
 }
 
 /** The card sheet does not show the cards of the last person any more. */
@@ -208,5 +222,5 @@ export const forgetPaying = async (): Promise<void> => {
 /** An iPhone comes back from the page of a bank with this address, and the card sheet waits for it. */
 export const bankSendsBack = (address: string): void => void handleURLCallback(address).catch(() => false);
 
-/** Only a browser needs a place for its own card sheet. */
+/** Only the played card sheet needs a place on the page. */
 export const PayHost = (): null => null;

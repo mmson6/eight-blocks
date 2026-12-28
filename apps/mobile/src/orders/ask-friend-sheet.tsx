@@ -1,16 +1,16 @@
 import { askFriendAgain } from "@eightblocks/contracts";
+import { isEmail } from "@eightblocks/words";
 import { useLocalSearchParams } from "expo-router";
 import { useState } from "react";
 import { ask } from "../api/ask";
 import { usePress } from "../api/use-press";
 import { Button } from "../kit/button";
-import { Field, Fields } from "../kit/field";
+import { EmailField, Fields } from "../kit/field";
 import { useBack } from "../kit/go";
 import { say } from "../kit/say";
 import { Sheet } from "../kit/sheet";
 import { T } from "../kit/text";
 import { feel } from "../platform/feel";
-import { isEmail } from "../signin/use-email-code";
 import { renewOrders, useOrder } from "./use-order";
 import { friendOf } from "./words";
 
@@ -46,16 +46,14 @@ export function AskFriendSheet() {
     <Sheet title={`Write to ${them} again`}>
       <T tone="soft">They get a new link. The one in the email before stops working.</T>
       <Fields>
-        <Field
+        <EmailField
           name="Their email"
+          theirs
           value={email}
           onChange={(next) => {
             setTyped(next);
             setMissing(undefined);
           }}
-          inputMode="email"
-          autoCapitalize="none"
-          autoCorrect={false}
           onSubmitEditing={send}
           wrong={missing ?? wrong ?? undefined}
         />

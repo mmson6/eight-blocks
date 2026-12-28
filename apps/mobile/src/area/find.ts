@@ -40,13 +40,21 @@ export async function locationState(): Promise<LocationState> {
   return granted ? "yes" : status === "undetermined" ? "not_asked" : "no";
 }
 
+/** In a cellar a phone looks for its place for minutes. Typing a neighborhood takes ten seconds. */
+const PATIENCE = 12_000;
+const orTooLong = <T>(work: Promise<T>): Promise<T> =>
+  Promise.race([
+    work,
+    new Promise<never>((_, no) => setTimeout(() => no(new Error("It takes too long")), PATIENCE)),
+  ]);
+
 async function position(): Promise<Point | "refused"> {
   const { granted } = await Location.requestForegroundPermissionsAsync();
   if (!granted) return "refused";
   // A few blocks are exact enough, and a place of ten minutes ago is, too.
   const last = await Location.getLastKnownPositionAsync({ maxAge: 600_000 }).catch(() => null);
   const { coords } =
-    last ?? (await Location.getCurrentPositionAsync({ accuracy: Location.Accuracy.Balanced }));
+    last ?? (await orTooLong(Location.getCurrentPositionAsync({ accuracy: Location.Accuracy.Balanced })));
   return { lat: coords.latitude, lng: coords.longitude };
 }
 

@@ -13,6 +13,7 @@ export function SearchBox({
   onChange,
   onSubmit,
   says,
+  most,
   box,
   autoFocus = false,
   floats = false,
@@ -21,6 +22,8 @@ export function SearchBox({
   readonly onChange: (text: string) => void;
   readonly onSubmit?: () => void;
   readonly says: string;
+  /** So many letters. Our server takes no more. */
+  readonly most: number;
   readonly box?: Ref<TextInputInstance>;
   readonly autoFocus?: boolean;
   /** It lies over the page, like the signs in the bar. */
@@ -45,8 +48,10 @@ export function SearchBox({
         placeholder={says}
         placeholderTextColor={c.soft}
         selectionColor={c.blue}
+        role="searchbox"
         accessibilityLabel={says}
         returnKeyType="search"
+        maxLength={most}
         autoCorrect={false}
         autoFocus={autoFocus}
         style={[

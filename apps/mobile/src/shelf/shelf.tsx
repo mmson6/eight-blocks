@@ -1,6 +1,5 @@
 import { getPhoneTopics, type ShelfBag, setPhoneTopic } from "@eightblocks/contracts";
 import * as w from "@eightblocks/words";
-import { Image } from "expo-image";
 import { View } from "react-native";
 import { ask } from "../api/ask";
 import { renew, useAsk } from "../api/query";
@@ -11,6 +10,7 @@ import { Hero } from "../kit/coffee";
 import { Wrong } from "../kit/field";
 import { Loaded } from "../kit/loaded";
 import { Page } from "../kit/page";
+import { Photo } from "../kit/photo";
 import { Round } from "../kit/round";
 import { Card, Row, Rows } from "../kit/rows";
 import { T } from "../kit/text";
@@ -109,7 +109,7 @@ function LowBag({
         </Box>
       }
       to={paths.shelfBag(b.id)}
-      label={`${w.shortCoffee(b.name)}. ${over}. ${orderBy(n, today)}`}
+      alt={w.shortCoffee(b.name)}
     >
       <Button kind="white" flex to={paths.buyAgain(n.coffee.shop.slug, n.coffee.slug, b.id)}>
         {`${n.same ? "Buy again" : "Buy it"}, ${w.price(n.coffee.priceCents)}`}
@@ -171,12 +171,7 @@ function EmptyShelf({ isSignedIn, tried }: { readonly isSignedIn: boolean; reado
       </Card>
       {tried > 0 ? null : (
         <View style={{ height: 240, borderRadius: byOs(32, 28), overflow: "hidden" }}>
-          <Image
-            source={LASTS_PHOTO[30]}
-            style={{ width: "100%", height: "100%" }}
-            contentFit="cover"
-            accessible={false}
-          />
+          <Photo source={LASTS_PHOTO[30]} style={{ width: "100%", height: "100%" }} alt="" />
         </View>
       )}
       <Below tried={tried} />

@@ -1,7 +1,5 @@
-import type { CalendarDate } from "./calendar";
+import type { CalendarDate, Noted } from "./calendar";
 
 export type { CalendarDate };
-/** A browser has no calendar. The tests see that the page takes the answer. */
-export const putIntoCalendar = async (
-  _dates: readonly CalendarDate[],
-): Promise<"done" | "refused" | "failed"> => "done";
+/** A browser has no calendar. Here everybody saves. */
+export const putIntoCalendar = async (_: CalendarDate): Promise<Noted> => "saved";

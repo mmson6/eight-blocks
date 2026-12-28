@@ -4,6 +4,7 @@ import { useLook } from "../look/look";
 import { isBrowser, isIphone } from "../look/os";
 import { styleOf } from "../look/type";
 import { Box } from "./box";
+import { useInSight } from "./in-sight";
 import { CARD_ROUND } from "./rows";
 import { T } from "./text";
 
@@ -27,6 +28,7 @@ export interface FieldProps
 export function Field({ name, value, onChange, wrong, box, tall = false, end, ...rest }: FieldProps) {
   const { c, text } = useLook();
   const [here, setHere] = useState(false);
+  const bring = useInSight();
   const input = (
     <TextInput
       ref={box}
@@ -37,7 +39,10 @@ export function Field({ name, value, onChange, wrong, box, tall = false, end, ..
       placeholderTextColor={c.soft}
       selectionColor={c.blue}
       cursorColor={c.blue}
-      onFocus={() => setHere(true)}
+      onFocus={() => {
+        setHere(true);
+        bring?.();
+      }}
       onBlur={() => setHere(false)}
       {...rest}
       style={[
@@ -92,6 +97,26 @@ export function Field({ name, value, onChange, wrong, box, tall = false, end, ..
       </Box>
       {wrong ? <Wrong>{wrong}</Wrong> : null}
     </Box>
+  );
+}
+
+/** An email. `theirs`: of somebody else, so the phone does not offer the own one. */
+export function EmailField({
+  name = "Email",
+  theirs = false,
+  ...rest
+}: Omit<FieldProps, "name"> & { readonly name?: string; readonly theirs?: boolean }) {
+  return (
+    <Field
+      name={name}
+      inputMode="email"
+      autoCapitalize="none"
+      autoCorrect={false}
+      autoComplete={theirs ? "off" : "email"}
+      textContentType={theirs ? "none" : "emailAddress"}
+      maxLength={200}
+      {...rest}
+    />
   );
 }
 

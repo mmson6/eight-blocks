@@ -6,9 +6,8 @@ import { ask } from "../api/ask";
 import { renew, useAsk } from "../api/query";
 import { usePress } from "../api/use-press";
 import { Button } from "../kit/button";
-import { Field, Fields, Wrong } from "../kit/field";
+import { EmailField, Field, Fields, Wrong } from "../kit/field";
 import { useBack } from "../kit/go";
-import { openMenu } from "../kit/menu";
 import { Page } from "../kit/page";
 import { Card, Row, Rows } from "../kit/rows";
 import { T } from "../kit/text";
@@ -17,7 +16,6 @@ import { renewOrders } from "../orders/use-order";
 import { coffeesOf } from "../orders/words";
 import { paths } from "../paths";
 import { feel } from "../platform/feel";
-import { isEmail } from "../signin/use-email-code";
 import { usePromises } from "./use-promises";
 
 const nameOf = (o: OrderBrief): string => `${coffeesOf(o.coffees)}, ${o.number}`;
@@ -38,7 +36,7 @@ export function ContactScreen() {
   const { busy, wrong, run } = usePress();
   const order = some.find((o) => o.number === number);
   const within = promises ? w.workingHours(promises.answerHours) : "a day";
-  const lacksEmail = me === null && !isEmail(email);
+  const lacksEmail = me === null && !w.isEmail(email);
 
   const send = () => {
     setTried(true);
@@ -80,32 +78,22 @@ export function ContactScreen() {
           <Row
             title="About"
             end={order ? nameOf(order) : "No order"}
-            onPress={() =>
-              openMenu({
-                items: [
-                  ...some.map((o) => ({
-                    name: nameOf(o),
-                    on: o.number === number,
-                    run: () => setNumber(o.number),
-                  })),
-                  { name: "No order", on: number === null, run: () => setNumber(null) },
-                ],
-              })
-            }
+            choices={[
+              ...some.map((o) => ({
+                name: nameOf(o),
+                on: o.number === number,
+                run: () => setNumber(o.number),
+              })),
+              { name: "No order", on: number === null, run: () => setNumber(null) },
+            ]}
           />
         </Rows>
       ) : null}
       {me === null ? (
         <Fields>
-          <Field
-            name="Email"
+          <EmailField
             value={email}
             onChange={setEmail}
-            inputMode="email"
-            autoCapitalize="none"
-            autoCorrect={false}
-            autoComplete="email"
-            textContentType="emailAddress"
             wrong={isTried && lacksEmail ? "Type your email, so we can answer." : undefined}
           />
         </Fields>

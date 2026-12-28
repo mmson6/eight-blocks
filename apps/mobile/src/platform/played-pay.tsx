@@ -3,6 +3,7 @@ import { useCallback, useEffect, useRef, useState } from "react";
 import { View } from "react-native";
 import { useAsk } from "../api/query";
 import { makeShared } from "../api/shared";
+import { SITE } from "../api/site";
 import { Box } from "../kit/box";
 import { Button } from "../kit/button";
 import { Field, Fields } from "../kit/field";
@@ -13,13 +14,13 @@ import { byOs } from "../look/os";
 import type { HowPaid, PayFor, Paying, Serve } from "./pay.types";
 
 /**
- * A card sheet for the pretend world of the tests (apps/stage). It gives the server the same words that the stage takes for a card, and
- * real cards mean nothing here. On a phone the sheet of Stripe stands in its place.
+ * A card sheet for the pretend world (apps/stage), in a browser and on a phone that talks to `pnpm demo`. It gives the server the same words
+ * that the stage takes for a card, and real cards mean nothing here. In an app for people the sheet of Stripe stands in its place.
  */
 type Way = { readonly name: string; readonly token: string };
 /** The question of a bank, answered in the pretend world. */
 const answerBank = (secret: string, how: "paid" | "declined"): Promise<unknown> =>
-  fetch("/test/given/bank", {
+  fetch(`${SITE}/test/given/bank`, {
     method: "POST",
     body: JSON.stringify({ payment: secret.replace(/_secret$/, ""), how }),
   });

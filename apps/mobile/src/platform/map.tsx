@@ -1,10 +1,15 @@
+import Constants from "expo-constants";
 import { Image, type ImageRef } from "expo-image";
 import { AppleMaps, GoogleMaps } from "expo-maps";
 import { useEffect, useMemo, useState } from "react";
 import { useWindowDimensions } from "react-native";
 import { useLook } from "../look/look";
 import { isIphone } from "../look/os";
+import { DrawnMap } from "./drawn-map";
 import type { MapProps, Pin } from "./map.types";
+
+/** Google's map stops the whole app when it finds no key (app.config.ts). */
+const hasMap = isIphone || Constants.expoConfig?.extra?.map === true;
 
 /** What stands on the map (scripts/pictures.mjs draws them). A map takes a picture for each and nothing of ours. */
 const PICTURES = {
@@ -54,7 +59,9 @@ function zoomFor(miles: number, width: number, lat: number): number {
 }
 
 /** The map of the phone: Apple's on an iPhone, Google's on Android. Who takes orders here says the next roast day. */
-export function CityMap({ pins, here, center, miles, onPick, below = 0 }: MapProps) {
+export const CityMap = (props: MapProps) => (hasMap ? <PhoneMap {...props} /> : <DrawnMap {...props} />);
+
+function PhoneMap({ pins, here, center, miles, onPick, below = 0 }: MapProps) {
   const { dark } = useLook();
   const { width } = useWindowDimensions();
   const pictures = usePictures();

@@ -359,3 +359,11 @@ WA Washington|WV West Virginia|WI Wisconsin|WY Wyoming`
 );
 /** "IL" → "Illinois" */
 export const stateName = (code: string): string => STATES[code] ?? code;
+/** "Iowa", "ia", as it stands in somebody's own card of contacts. Null: no state is called so. */
+export function stateCode(text: string): string | null {
+  const said = text.trim().toLowerCase();
+  const found = Object.entries(STATES).find(([code, name]) =>
+    [code, name].some((n) => n.toLowerCase() === said),
+  );
+  return found?.[0] ?? null;
+}

@@ -6,9 +6,14 @@ export type Served =
   | { readonly no: string };
 export type Serve = (cardToken: string) => Promise<Served>;
 
-export type HowPaid = "served" | "stopped" | "refused";
+/**
+ * `served`: our server heard of it, and what it said is known. `stopped`: they closed it, and nothing happened. `refused`: the bank said no
+ * after its question. `failed`: it broke before our server heard of it, so nothing was charged.
+ */
+export type HowPaid = "served" | "stopped" | "refused" | "failed";
 
 export interface PayFor {
+  /** About so much. What is charged is said when it is charged. */
   readonly totalCents: number;
   readonly name: string;
   readonly email: string;
@@ -22,14 +27,14 @@ export interface Paying {
   readonly state: "loading" | "ready" | "failed";
   /** "Visa 6411", "Apple Pay". null: nothing is chosen yet. */
   readonly chosen: string | null;
-  /** Lets somebody choose. False: they closed it. */
+  /** Lets somebody choose. False: they closed it, and everything is as before. */
   choose(): Promise<boolean>;
   /**
-   * Pays with what is chosen. The card sheet asks for a finger or a face where it has to, gives our server a word for the card, and lets the
-   * bank ask its question. `stopped`: they closed it, and nothing happened. `refused`: the bank said no after its question.
+   * Pays so many cents with what is chosen. The card sheet asks for a finger or a face where it has to, gives our server a word for the card, and lets the
+   * bank ask its question.
    */
-  confirm(serve: Serve): Promise<HowPaid>;
+  confirm(serve: Serve, cents: number): Promise<HowPaid>;
   /** Straight with Apple Pay or Google Pay, whatever else is chosen: the button in the bag. */
-  byWallet(serve: Serve): Promise<HowPaid>;
+  byWallet(serve: Serve, cents: number): Promise<HowPaid>;
   retry(): void;
 }

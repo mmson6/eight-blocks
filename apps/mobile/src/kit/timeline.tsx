@@ -15,7 +15,7 @@ export function Timeline({ steps }: { readonly steps: readonly Step[] }) {
   const { c } = useLook();
   return (
     <Card>
-      <View accessibilityRole="list">
+      <View role="list">
         {steps.map((s, i) => {
           const isLast = i === steps.length - 1;
           const size = s.state === "next" ? 18 : 12;
@@ -25,6 +25,7 @@ export function Timeline({ steps }: { readonly steps: readonly Step[] }) {
               row
               gap={16}
               at="stretch"
+              role="listitem"
               accessible
               accessibilityLabel={`${s.name}${s.detail ? `, ${s.detail}` : ""}${s.state === "done" ? ", done" : ""}`}
             >

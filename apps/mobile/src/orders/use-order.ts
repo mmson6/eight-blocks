@@ -1,12 +1,32 @@
 import { answerChoice, getOrder, home, listOrders, type Order, whoAmI } from "@eightblocks/contracts";
+import { useEffect, useRef } from "react";
 import { type ApiError, ask } from "../api/ask";
 import { renew, useAsk } from "../api/query";
 import { usePress } from "../api/use-press";
 import { feel } from "../platform/feel";
 
 /** One order. It stays on the phone, because at a counter in a basement there is no signal. While it is open, it looks again by itself. */
-export const useOrder = (number: string) =>
-  useAsk(getOrder, { params: { number } }, { keep: true, every: 30, fresh: 10, when: number !== "" });
+export const useOrder = (number: string, every = 30) =>
+  useAsk(getOrder, { params: { number } }, { keep: true, every, fresh: 10, when: number !== "" });
+
+/** At the counter: as soon as they have pressed their button, this page closes, and the order below it says the rest. */
+export function useOrderAtCounter(number: string, close: () => void) {
+  const page = useOrder(number, 8);
+  const status = page.data?.status;
+  const before = useRef(status);
+  const closeNow = useRef(close);
+  useEffect(() => {
+    closeNow.current = close;
+  });
+  useEffect(() => {
+    if (before.current && before.current !== "fulfilled" && status === "fulfilled") {
+      feel.done();
+      closeNow.current();
+    }
+    before.current = status;
+  }, [status]);
+  return page;
+}
 
 /** Something about an order changed. */
 export const renewOrders = (): Promise<unknown> => renew(getOrder, listOrders, home, whoAmI);

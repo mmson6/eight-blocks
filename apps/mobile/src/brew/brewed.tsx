@@ -1,5 +1,6 @@
 import { type BrewVerdict, saveBrew } from "@eightblocks/contracts";
 import * as w from "@eightblocks/words";
+import { useRouter } from "expo-router";
 import { useState } from "react";
 import { ask } from "../api/ask";
 import { usePress } from "../api/use-press";
@@ -49,6 +50,7 @@ function OneCup({
   readonly source: Source;
 }) {
   const { bag, last } = source;
+  const router = useRouter();
   const back = useBack(bag ? paths.shelfBag(bag.id) : paths.brewGuides);
   const shelf = useShelf().data;
   const about = bag ? aboutBag(shelf, bag.id) : null;
@@ -82,7 +84,8 @@ function OneCup({
     if (!isDone) return;
     feel.done();
     say({ text: "Saved with this bag", look: bag.look });
-    back();
+    // There it stands: a cup less, and the note.
+    router.dismissTo(paths.shelfBag(bag.id));
   };
   return (
     <Page

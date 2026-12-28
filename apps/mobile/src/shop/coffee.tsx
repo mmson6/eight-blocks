@@ -12,7 +12,7 @@ import { Button } from "../kit/button";
 import { BagPicture } from "../kit/coffee";
 import { useBack, useGo } from "../kit/go";
 import { Icon } from "../kit/icon";
-import { TroubleCard, troubleOf } from "../kit/loaded";
+import { StaleLine, TroubleCard, troubleOf } from "../kit/loaded";
 import { GUTTER } from "../kit/page";
 import { Press } from "../kit/press";
 import { Round } from "../kit/round";
@@ -89,6 +89,7 @@ export function CoffeeScreen() {
               dots={all.length}
               at={index}
               isNear={Math.abs(index - at) < 2}
+              isShown={index === at}
             />
           )}
         />
@@ -168,22 +169,27 @@ function OneCoffee({
   dots,
   at,
   isNear,
+  isShown,
 }: {
   readonly known: Known;
   readonly width: number;
   readonly dots: number;
   readonly at: number;
   readonly isNear: boolean;
+  /** The ones beside it are there already, so that a swipe shows them at once. A screen reader finds only this one. */
+  readonly isShown: boolean;
 }) {
   const insets = useSafeAreaInsets();
   const { large, height, wide } = useLook();
-  const { data } = useCoffee(k, isNear);
+  const page = useCoffee(k, isNear);
+  const { data } = page;
   const field = fieldOf(k.look.color);
   // The bag, the name and the date fit on one screen, also on a small phone.
   const bag = Math.max(220, Math.min(wide ? 460 : 350, height - 524));
   return (
     <On field={field}>
       <ScrollView
+        aria-hidden={!isShown}
         style={{ width, backgroundColor: field.field }}
         contentInsetAdjustmentBehavior="never"
         showsVerticalScrollIndicator={false}
@@ -218,6 +224,7 @@ function OneCoffee({
         ) : null}
         {data ? (
           <Box px={GUTTER} gap={26} style={{ width: "100%", maxWidth: 640, alignSelf: "center" }}>
+            <StaleLine of={page} />
             <When coffee={data} />
             <CoffeeFacts coffee={data} />
           </Box>
@@ -337,7 +344,7 @@ function BuyBar({ known }: { readonly known: Known }) {
     <>
       <Press
         to={paths.options(known.shop, known.slug)}
-        label={`${name}. Change size and grind`}
+        hint="Size, grind, how many"
         style={{ flex: 1, minHeight: 44, justifyContent: "center" }}
       >
         <T w={600} color={page.ink} lines={2}>
@@ -357,7 +364,7 @@ function BuyBar({ known }: { readonly known: Known }) {
               Go to bag
             </Button>
           ) : (
-            <Button onPress={add} label={`Add to bag, ${w.price(pick.totalCents)}`} testID="add">
+            <Button onPress={add} testID="add">
               {`Add, ${w.price(pick.totalCents)}`}
             </Button>
           )}

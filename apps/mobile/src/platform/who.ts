@@ -2,6 +2,7 @@ import { GoogleSignin } from "@react-native-google-signin/google-signin";
 import * as AppleAuthentication from "expo-apple-authentication";
 import Constants from "expo-constants";
 import * as Crypto from "expo-crypto";
+import { IS_AT_HOME } from "../api/site";
 import { isIphone } from "../look/os";
 
 /** What Apple or Google gives the app about somebody. The server reads it and believes nothing else. */
@@ -17,7 +18,9 @@ export interface Letter {
  * account there signs in with a code to the same email.
  */
 export const canAsk = (way: "apple" | "google"): boolean =>
-  way === "apple" ? isIphone : Boolean(extra("googleWeb"));
+  way === "apple"
+    ? isIphone && !IS_AT_HOME
+    : Boolean(extra("googleWeb") && (!isIphone || extra("googleIos")));
 
 const extra = (key: string): string | undefined =>
   (Constants.expoConfig?.extra as Record<string, string | undefined> | undefined)?.[key];

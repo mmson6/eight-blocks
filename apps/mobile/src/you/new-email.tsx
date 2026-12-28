@@ -4,7 +4,7 @@ import { useState } from "react";
 import { auth } from "../api/auth";
 import { renew } from "../api/query";
 import { Button } from "../kit/button";
-import { Field, Fields } from "../kit/field";
+import { EmailField, Fields } from "../kit/field";
 import { useGo } from "../kit/go";
 import { Page } from "../kit/page";
 import { say } from "../kit/say";
@@ -35,16 +35,10 @@ export function NewEmailScreen() {
   return (
     <Page title="New email" home={paths.details}>
       <Fields note="We send a code to the new address, and a notice to the old one.">
-        <Field
-          name="Email"
+        <EmailField
           value={email}
           onChange={setEmail}
           autoFocus
-          inputMode="email"
-          autoCapitalize="none"
-          autoCorrect={false}
-          autoComplete="email"
-          textContentType="emailAddress"
           returnKeyType="next"
           onSubmitEditing={next}
           wrong={same ? "That is your email already." : (wrong ?? undefined)}

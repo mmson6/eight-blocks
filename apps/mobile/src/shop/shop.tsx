@@ -18,13 +18,14 @@ import { BagSign } from "../kit/tops";
 import { fieldOf } from "../look/colors";
 import { useLook } from "../look/look";
 import { byOs, isIphone } from "../look/os";
+import { FromUs } from "../me/from-us";
 import { useArea, useHere } from "../me/visitor";
 import { paths } from "../paths";
 import { OneCoffee } from "./coffee-grid";
 import { useCoffeeMenu } from "./coffee-menu";
 import { Filters } from "./filters";
 import { NextRoasts } from "./next-roasts";
-import { byText, roasterSays, stateOf } from "./words";
+import { byText, roasterSays } from "./words";
 
 /** The shop (App 3.1): what roasts next, large, then everything else that can be had. */
 export function ShopScreen() {
@@ -38,7 +39,10 @@ export function ShopScreen() {
   return (
     <Page
       title="Shop"
-      sub={area?.name ?? page.data?.place?.name ?? page.data?.market.city}
+      sub={
+        area?.name ?? page.data?.place?.name ?? (page.data ? `All of ${page.data.market.city}` : undefined)
+      }
+      subTo={paths.area}
       leave="none"
       isTab
       onRefresh={page.refetch}
@@ -50,6 +54,7 @@ export function ShopScreen() {
         </>
       }
     >
+      <FromUs />
       <Filters />
       <Loaded of={page} needs="The shop">
         {(data) => (
@@ -116,7 +121,6 @@ function Everything({ data }: { readonly data: Home }) {
               <LargeCoffee
                 key={c.id}
                 coffee={c}
-                today={today}
                 until={
                   c.roast
                     ? `Order ${lower(byText(c.roast.orderBy, zoneOf(c.shop.id), today)).replace(" today", "")}`
@@ -161,15 +165,7 @@ function Everything({ data }: { readonly data: Home }) {
 const lower = (text: string) => text.charAt(0).toLowerCase() + text.slice(1);
 
 /** A coffee as large as a page of a magazine. */
-function LargeCoffee({
-  coffee: c,
-  today,
-  until,
-}: {
-  readonly coffee: CoffeeCard;
-  readonly today: string;
-  readonly until: string;
-}) {
+function LargeCoffee({ coffee: c, until }: { readonly coffee: CoffeeCard; readonly until: string }) {
   const { text } = useLook();
   const menu = useCoffeeMenu();
   const field = fieldOf(c.look.color);
@@ -180,7 +176,6 @@ function LargeCoffee({
         to={paths.coffee(c.shop.slug, c.slug)}
         onHold={() => openMenu({ items: menu(c), picture: <Thumb look={c.look} size={220} /> })}
         round={byOs(34, 28)}
-        label={`${c.name}, ${c.shop.name}, ${w.price(c.priceCents)}, ${stateOf(c, today)}. ${until}`}
         style={{
           width: byOs(300, 304),
           height: 390 * Math.min(text, 1.2),

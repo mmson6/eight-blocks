@@ -126,8 +126,10 @@ function Form({
           after = () => explain(error, (next) => void send(next));
           return { no: "Nothing was charged." };
         }
-      });
+      }, cents);
       if (how === "stopped") return;
+      if (how === "failed")
+        return setWrong("That did not work, and nothing was charged. Please try it once more.");
       if (how === "refused") return setWrong("Your bank could not confirm that it is you.");
       await (after as (() => void | Promise<void>) | null)?.();
     } catch (error) {

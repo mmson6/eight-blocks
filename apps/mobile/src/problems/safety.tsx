@@ -96,6 +96,7 @@ export function Safety({ order: o, item }: { readonly order: Order; readonly ite
         />
         <Field
           name="Your phone"
+          maxLength={30}
           value={phone}
           onChange={(next) => {
             setPhone(next);

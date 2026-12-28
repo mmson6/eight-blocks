@@ -18,9 +18,14 @@ export function fromAddress(name: string): string | null {
   }
 }
 
-/** The app looks like what the phone looks like. The version in a browser can show either: `?os=android`. */
-export const OS: Os =
-  Platform.OS === "android" || (Platform.OS === "web" && fromAddress("os") === "android") ? "android" : "ios";
+/** The version in a browser can show either: `?os=android`. Without that it goes by the phone on which the browser runs. */
+const inBrowser = (): boolean =>
+  Platform.OS === "web" &&
+  (fromAddress("os") ?? (/Android/.test(window.navigator?.userAgent ?? "") ? "android" : "ios")) ===
+    "android";
+
+/** The app looks like what the phone looks like. */
+export const OS: Os = Platform.OS === "android" || inBrowser() ? "android" : "ios";
 
 export const isIphone = OS === "ios";
 export const isBrowser = Platform.OS === "web";

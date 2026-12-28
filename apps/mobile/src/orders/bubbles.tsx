@@ -9,7 +9,7 @@ import { useLook } from "../look/look";
 export function Bubbles({ talk: t }: { readonly talk: Talk }) {
   const { c } = useLook();
   return (
-    <Box gap={18} accessibilityRole="list" accessibilityLabel="Conversation">
+    <Box gap={18} role="list" accessibilityLabel="Conversation">
       {t.lines.map((l, i) => {
         const isMine = l.author === "customer";
         const isToday = w.dayAt(l.at, t.timeZone) === t.today;
@@ -17,7 +17,7 @@ export function Bubbles({ talk: t }: { readonly talk: Talk }) {
         const who = isMine ? "You" : l.author === "roastery" ? (t.shop ?? "The roaster") : "Eight Blocks";
         return (
           // biome-ignore lint/suspicious/noArrayIndexKey: lines only come at the end
-          <Box key={i} gap={4} at={isMine ? "end" : "start"} accessible>
+          <Box key={i} gap={4} at={isMine ? "end" : "start"} role="listitem" accessible>
             <View
               style={{
                 maxWidth: "84%",

@@ -11,12 +11,10 @@ import { CoffeeLine } from "../kit/coffee";
 import { Field, Fields, Wrong } from "../kit/field";
 import { useGo } from "../kit/go";
 import { Loaded } from "../kit/loaded";
-import { openMenu } from "../kit/menu";
 import { Page } from "../kit/page";
 import { Row, Rows } from "../kit/rows";
 import { say } from "../kit/say";
 import { T } from "../kit/text";
-import { useLook } from "../look/look";
 import { paths } from "../paths";
 import { feel } from "../platform/feel";
 import { renewOrders, useOrder } from "./use-order";
@@ -40,7 +38,6 @@ type Body = InputOf<typeof changeOrder>["body"];
 function Form({ order: o }: { readonly order: Order }) {
   const router = useRouter();
   const go = useGo();
-  const { width, height } = useLook();
   const { busy, wrong, run } = usePress();
   const { today } = o;
   const [grinds, setGrinds] = useState<Readonly<Record<string, string>>>(
@@ -109,28 +106,6 @@ function Form({ order: o }: { readonly order: Order }) {
     const to = address.take();
     if (to) send(to);
   };
-  const pickGrind = (i: Order["items"][number]) =>
-    openMenu({
-      items: i.grinds.map((g) => ({
-        name: w.sentence(w.grind(g)),
-        on: (grinds[i.id] ?? i.grind) === g,
-        run: () => setGrinds((all) => ({ ...all, [i.id]: g })),
-      })),
-      at: { x: width - 20, y: Math.min(height * 0.4, 360) },
-    });
-  const pickHow = () =>
-    openMenu({
-      items: [
-        { name: "Pick up", on: get === "pickup", icon: "shop", run: () => setGet("pickup") },
-        {
-          name: o.shipInstead ? `Ship it, ${w.usd(o.shipInstead.cents)}` : "Ship it",
-          on: get === "shipping",
-          icon: "truck",
-          run: () => setGet("shipping"),
-        },
-      ],
-      at: { x: width - 20, y: Math.min(height * 0.45, 400) },
-    });
   const mayChooseHow = !o.gift && (o.get === "shipping" || o.shipInstead !== null);
   return (
     <Page
@@ -159,11 +134,27 @@ function Form({ order: o }: { readonly order: Order }) {
             key={i.id}
             title={o.items.length > 1 ? `Grind of ${i.name}` : "Grind"}
             end={w.sentence(w.grind(grinds[i.id] ?? i.grind))}
-            onPress={() => pickGrind(i)}
+            choices={i.grinds.map((g) => ({
+              name: w.sentence(w.grind(g)),
+              on: (grinds[i.id] ?? i.grind) === g,
+              run: () => setGrinds((all) => ({ ...all, [i.id]: g })),
+            }))}
           />
         ))}
         {mayChooseHow ? (
-          <Row title="How" end={get === "pickup" ? "Pick up" : "Ship"} onPress={pickHow} />
+          <Row
+            title="How"
+            end={get === "pickup" ? "Pick up" : "Ship"}
+            choices={[
+              { name: "Pick up", on: get === "pickup", icon: "shop", run: () => setGet("pickup") },
+              {
+                name: o.shipInstead ? `Ship it, ${w.usd(o.shipInstead.cents)}` : "Ship it",
+                on: get === "shipping",
+                icon: "truck",
+                run: () => setGet("shipping"),
+              },
+            ]}
+          />
         ) : null}
       </Rows>
       {shipsHere ? (
@@ -172,6 +163,7 @@ function Form({ order: o }: { readonly order: Order }) {
         <Fields>
           <Field
             name="Name for pickup"
+            maxLength={100}
             value={name}
             onChange={setName}
             autoComplete="name"

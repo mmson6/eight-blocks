@@ -79,7 +79,6 @@ export function Match({ coffee: c, today }: { readonly coffee: CoffeeCard; reado
         feel="card"
         round={byOs(32, 28)}
         to={paths.coffee(c.shop.slug, c.slug)}
-        label={`${c.name}, ${c.shop.name}, ${stateOf(c, today)}`}
         style={{ minHeight: 166 * Math.min(text, 1.3), backgroundColor: field.field, overflow: "hidden" }}
       >
         <View style={{ position: "absolute", right: 18, top: 14 }}>

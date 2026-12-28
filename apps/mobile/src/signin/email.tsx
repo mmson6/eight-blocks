@@ -1,6 +1,6 @@
 import { useState } from "react";
 import { Button } from "../kit/button";
-import { Field, Fields } from "../kit/field";
+import { EmailField, Fields } from "../kit/field";
 import { useGo } from "../kit/go";
 import { Page } from "../kit/page";
 import { paths } from "../paths";
@@ -16,16 +16,10 @@ export function EmailScreen() {
   return (
     <Page title="Your email" home={paths.signin()}>
       <Fields note="We send a code. No password to remember.">
-        <Field
-          name="Email"
+        <EmailField
           value={email}
           onChange={setEmail}
           autoFocus
-          inputMode="email"
-          autoCapitalize="none"
-          autoCorrect={false}
-          autoComplete="email"
-          textContentType="emailAddress"
           returnKeyType="next"
           onSubmitEditing={next}
           wrong={wrong ?? undefined}

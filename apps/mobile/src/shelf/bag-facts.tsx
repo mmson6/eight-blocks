@@ -95,7 +95,7 @@ const MISSING = {
 /** "Put it on my shelf" */
 export function usePutOnShelf() {
   const router = useRouter();
-  const { busy, wrong, run, say: tell } = usePress();
+  const { busy, wrong, run, say: tell, clear } = usePress();
   const put = async (d: Draft) => {
     const bag = asBag(d);
     if ("missing" in bag) {
@@ -120,5 +120,5 @@ export function usePutOnShelf() {
     router.dismissTo(paths.shelf);
     say({ text: "On your shelf", ...(d.look ? { look: d.look } : {}) });
   };
-  return { busy, wrong, put };
+  return { busy, wrong, put, clear };
 }

@@ -44,8 +44,7 @@ export function Ring({
         strokeWidth={width}
         strokeLinecap="round"
         strokeDasharray={`${done} ${around}`}
-        rotation={-90}
-        origin={`${size / 2}, ${size / 2}`}
+        transform={`rotate(-90 ${size / 2} ${size / 2})`}
         fill="none"
       />
     </Svg>
@@ -78,8 +77,16 @@ export function BestBar({
   const total = rest + best + fade;
   const part = Math.min(1, Math.max(0, at / total));
   const names = ["Rest", "Best", "Fading"] as const;
+  /** What the dot says to somebody who does not see it. */
+  const stands = names[at < rest ? 0 : at < rest + best ? 1 : 2];
   return (
-    <Box gap={6} accessibilityRole="progressbar" accessibilityValue={{ min: 0, max: total, now: at }}>
+    <Box
+      gap={6}
+      accessible
+      accessibilityRole="progressbar"
+      accessibilityLabel={`Day ${Math.max(0, Math.round(at))}, ${stands.toLowerCase()}`}
+      accessibilityValue={{ min: 0, max: total, now: Math.min(total, Math.max(0, at)) }}
+    >
       <View style={{ height: dot, justifyContent: "center" }}>
         <Box row gap={thick ? 3 : 2} at="stretch" style={{ height: high }}>
           {[rest, best, fade].map((days, i) => (

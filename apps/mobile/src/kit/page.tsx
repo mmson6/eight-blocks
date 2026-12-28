@@ -1,6 +1,6 @@
 import type { Href } from "expo-router";
 import { StatusBar } from "expo-status-bar";
-import { type ReactNode, type Ref, useState } from "react";
+import { type ReactNode, type Ref, useImperativeHandle, useState } from "react";
 import {
   KeyboardAvoidingView,
   type NativeScrollEvent,
@@ -14,9 +14,11 @@ import {
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import type { Field } from "../look/colors";
 import { PAGE_WIDTH, useLook } from "../look/look";
-import { byOs, isIphone } from "../look/os";
+import { byOs, isBrowser, isIphone } from "../look/os";
 import { Box } from "./box";
 import { useBack } from "./go";
+import { KeepInSight, useKeepInSight } from "./in-sight";
+import { Press } from "./press";
 import { Round } from "./round";
 import { On, T } from "./text";
 
@@ -31,6 +33,8 @@ const TAB_BAR = byOs(52, 76);
 export interface PageProps {
   readonly title?: string | undefined;
   readonly sub?: string | undefined;
+  /** What the line below the name opens, like another area. */
+  readonly subTo?: Href;
   /** "back" by itself. A page that lies over another one is closed. The first page of a tab has neither. */
   readonly leave?: "back" | "close" | "none";
   /** Where "back" leads if somebody came straight here. */
@@ -67,6 +71,7 @@ export interface PageProps {
 export function Page({
   title,
   sub,
+  subTo,
   leave = "back",
   home,
   onLeave,
@@ -102,6 +107,10 @@ export function Page({
   const isDarkGround = isOver ? topIsDark : field ? field.ink === "#FFFFFF" : dark;
   const most = wide ? 1100 : PAGE_WIDTH;
   const side = Math.max(GUTTER, (width - most) / 2);
+  /** What the buttons at the bottom keep free below them. With a keyboard there is none of the phone's own line there. */
+  const lowest = Math.max(insets.bottom, 14) + 2;
+  const sight = useKeepInSight({ above: insets.top + bar, below: footer ? below : 0 });
+  useImperativeHandle(scroll, () => sight.scroll.current as ScrollViewInstance);
   /** Nothing stands in the bar, so the words begin where it would be. */
   const hasBar = isTab || leave !== "none" || right !== undefined;
   /** The name went out of the page and stands in the bar now. */
@@ -117,6 +126,7 @@ export function Page({
   };
   const onScroll = ({ nativeEvent: e }: NativeSyntheticEvent<NativeScrollEvent>) => {
     setY(e.contentOffset.y);
+    sight.onMove(e.contentOffset.y);
     if (onEnd && e.contentOffset.y + e.layoutMeasurement.height > e.contentSize.height - 600) onEnd();
   };
   const name = (
@@ -125,86 +135,112 @@ export function Page({
     </T>
   );
   const isNameInBar = isTab && !isIphone;
+  const line = isNameInBar ? (
+    <T k="note" tone="soft" lines={1}>
+      {sub}
+    </T>
+  ) : (
+    <T tone="soft">{sub}</T>
+  );
+  const under = !sub ? null : subTo ? (
+    <Press to={subTo} style={{ alignSelf: "flex-start", paddingVertical: 8, marginVertical: -8 }}>
+      {line}
+    </Press>
+  ) : (
+    line
+  );
 
   return (
     <On field={field ?? null}>
       <View style={{ flex: 1, backgroundColor: page }}>
         <StatusBar style={isDarkGround ? "light" : "dark"} />
-        <KeyboardAvoidingView style={{ flex: 1 }} behavior={Platform.OS === "web" ? undefined : "padding"}>
-          <ScrollView
-            ref={scroll}
-            onScroll={onScroll}
-            scrollEventThrottle={32}
-            keyboardShouldPersistTaps="handled"
-            keyboardDismissMode={isIphone ? "interactive" : "on-drag"}
-            contentInsetAdjustmentBehavior="never"
-            showsVerticalScrollIndicator={false}
-            {...(onRefresh
-              ? {
-                  refreshControl: (
-                    <RefreshControl
-                      refreshing={busy}
-                      onRefresh={() => void refresh()}
-                      progressViewOffset={insets.top + bar}
-                      tintColor={field?.ink ?? c.soft}
-                      colors={[c.blue]}
-                    />
-                  ),
-                }
-              : {})}
-            contentContainerStyle={{
-              flexGrow: 1,
-              paddingBottom: footer ? below : insets.bottom + (isTab ? 100 : 12),
-            }}
-          >
-            {top}
-            <Box
-              gap={gap}
-              style={{
-                paddingTop: top ? 22 : insets.top + (hasBar ? bar + (isNameInBar ? 8 : 4) : 34),
-                paddingHorizontal: side,
-                ...(topRound
+        <KeyboardAvoidingView
+          style={{ flex: 1 }}
+          behavior={Platform.OS === "web" ? undefined : "padding"}
+          keyboardVerticalOffset={footer ? 8 - lowest : 0}
+        >
+          {/* The buttons hold on to this one, which gets shorter. The one around it keeps its height. */}
+          <View style={{ flex: 1 }}>
+            <KeepInSight value={sight.bring}>
+              <ScrollView
+                ref={sight.scroll}
+                innerViewRef={sight.page}
+                onLayout={sight.onLayout}
+                onScroll={onScroll}
+                scrollEventThrottle={32}
+                keyboardShouldPersistTaps="handled"
+                // A browser would take each move of the page for a finger, also its own.
+                keyboardDismissMode={isBrowser ? "none" : isIphone ? "interactive" : "on-drag"}
+                contentInsetAdjustmentBehavior="never"
+                showsVerticalScrollIndicator={false}
+                {...(onRefresh
                   ? {
-                      marginTop: -TOP_ROUND,
-                      borderTopLeftRadius: TOP_ROUND,
-                      borderTopRightRadius: TOP_ROUND,
-                      backgroundColor: page,
+                      refreshControl: (
+                        <RefreshControl
+                          refreshing={busy}
+                          onRefresh={() => void refresh()}
+                          progressViewOffset={insets.top + bar}
+                          tintColor={field?.ink ?? c.soft}
+                          colors={[c.blue]}
+                        />
+                      ),
                     }
-                  : {}),
-                ...(tall ? { flexGrow: 1 } : {}),
-              }}
-            >
-              {title !== undefined && !isNameInBar ? (
-                <Box
-                  gap={2}
-                  pt={isIphone ? 0 : 8}
-                  onLayout={(e) => setNameHeight(e.nativeEvent.layout.height)}
-                >
-                  {name}
-                  {sub ? <T tone="soft">{sub}</T> : null}
-                </Box>
-              ) : null}
-              {children}
-            </Box>
-          </ScrollView>
-          {footer ? (
-            <View
-              onLayout={(e) => setBelow(e.nativeEvent.layout.height)}
-              style={{ position: "absolute", left: 0, right: 0, bottom: 0 }}
-            >
-              <Box
-                gap={10}
-                pt={18}
-                style={{
-                  paddingHorizontal: side,
-                  paddingBottom: Math.max(insets.bottom, 14) + 2,
-                  backgroundImage: `linear-gradient(to top, ${page} 72%, ${transparent(page)})`,
+                  : {})}
+                contentContainerStyle={{
+                  flexGrow: 1,
+                  paddingBottom: footer ? below : insets.bottom + (isTab ? 100 : 12),
                 }}
               >
-                {footer}
-              </Box>
-            </View>
-          ) : null}
+                {top}
+                <Box
+                  gap={gap}
+                  style={{
+                    paddingTop: top ? 22 : insets.top + (hasBar ? bar + (isNameInBar ? 8 : 4) : 34),
+                    paddingHorizontal: side,
+                    ...(topRound
+                      ? {
+                          marginTop: -TOP_ROUND,
+                          borderTopLeftRadius: TOP_ROUND,
+                          borderTopRightRadius: TOP_ROUND,
+                          backgroundColor: page,
+                        }
+                      : {}),
+                    ...(tall ? { flexGrow: 1 } : {}),
+                  }}
+                >
+                  {title !== undefined && !isNameInBar ? (
+                    <Box
+                      gap={2}
+                      pt={isIphone ? 0 : 8}
+                      onLayout={(e) => setNameHeight(e.nativeEvent.layout.height)}
+                    >
+                      {name}
+                      {under}
+                    </Box>
+                  ) : null}
+                  {children}
+                </Box>
+              </ScrollView>
+            </KeepInSight>
+            {footer ? (
+              <View
+                onLayout={(e) => setBelow(e.nativeEvent.layout.height)}
+                style={{ position: "absolute", left: 0, right: 0, bottom: 0 }}
+              >
+                <Box
+                  gap={10}
+                  pt={18}
+                  style={{
+                    paddingHorizontal: side,
+                    paddingBottom: lowest,
+                    backgroundImage: `linear-gradient(to bottom, ${transparent(page)} 0px, ${page} 16px)`,
+                  }}
+                >
+                  {footer}
+                </Box>
+              </View>
+            ) : null}
+          </View>
         </KeyboardAvoidingView>
 
         <View
@@ -250,11 +286,7 @@ export function Page({
             {isNameInBar ? (
               <Box flex>
                 {name}
-                {sub ? (
-                  <T k="note" tone="soft" lines={1}>
-                    {sub}
-                  </T>
-                ) : null}
+                {under}
               </Box>
             ) : (
               <Box flex style={{ opacity: isUnder && !large ? 1 : 0 }} aria-hidden>

@@ -33,7 +33,7 @@ export function AreaSheet() {
   const me = useFindMe({ near: () => router.back() });
   return (
     <Sheet title="Your area" tall>
-      <SearchBox value={typed} onChange={setTyped} says="Neighborhood or ZIP" />
+      <SearchBox value={typed} onChange={setTyped} says="Neighborhood or ZIP" most={60} />
       <Loaded of={page}>
         {({ areas, far, market }) => {
           const from = placeOf(all, area?.slug);

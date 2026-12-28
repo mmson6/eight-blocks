@@ -8,7 +8,7 @@ import { usePress } from "../api/use-press";
 import { Box } from "../kit/box";
 import { Button } from "../kit/button";
 import { BagPicture } from "../kit/coffee";
-import { Field, Fields } from "../kit/field";
+import { EmailField, Fields } from "../kit/field";
 import { useBack } from "../kit/go";
 import { Loaded } from "../kit/loaded";
 import { Card } from "../kit/rows";
@@ -17,7 +17,6 @@ import { Sheet } from "../kit/sheet";
 import { T } from "../kit/text";
 import { isBrowser, isIphone } from "../look/os";
 import { feel } from "../platform/feel";
-import { isEmail } from "../signin/use-email-code";
 import { useOrder } from "./use-order";
 
 /** Somebody else picks it up (App 5.9). They need the name, the address and maybe the code, and nothing about the payment. */
@@ -29,7 +28,7 @@ export function FriendSheet() {
   const [missing, setMissing] = useState<string | undefined>();
   const { busy, wrong, run } = usePress();
   const byEmail = () => {
-    if (!isEmail(email ?? "")) return setMissing("Type an email, like name@example.com.");
+    if (!w.isEmail(email ?? "")) return setMissing("Type an email, like name@example.com.");
     void run(async () => {
       await ask(sendToFriend, { params: { number }, body: { email: (email ?? "").trim() } });
       feel.done();
@@ -84,17 +83,15 @@ export function FriendSheet() {
               ) : (
                 <Box gap={12}>
                   <Fields>
-                    <Field
+                    <EmailField
                       name="Their email"
+                      theirs
                       value={email}
                       onChange={(next) => {
                         setEmail(next);
                         setMissing(undefined);
                       }}
                       autoFocus
-                      inputMode="email"
-                      autoCapitalize="none"
-                      autoCorrect={false}
                       onSubmitEditing={byEmail}
                       wrong={missing ?? wrong ?? undefined}
                     />

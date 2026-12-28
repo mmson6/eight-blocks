@@ -1,5 +1,4 @@
 import type { CoffeeLook } from "@eightblocks/contracts";
-import { Image } from "expo-image";
 import type { Href } from "expo-router";
 import type { ReactNode } from "react";
 import { Platform, View, type ViewStyle } from "react-native";
@@ -10,6 +9,7 @@ import { useLook } from "../look/look";
 import { byOs } from "../look/os";
 import { STRONG } from "../look/type";
 import { Box } from "./box";
+import { Photo } from "./photo";
 import { Press } from "./press";
 import { On, T } from "./text";
 
@@ -39,14 +39,13 @@ export function BagPicture({
   return (
     <View style={[{ height, width: height * WIDTH }, shadow]}>
       {look.bag ? (
-        <Image
+        <Photo
           source={{ uri: fileAt(look.bag) }}
           style={{ width: "100%", height: "100%" }}
           contentFit="contain"
           contentPosition="bottom"
           transition={120}
           alt={alt}
-          accessible={alt !== ""}
         />
       ) : (
         <DrawnBag color={fieldOf(look.color).field} alt={alt} />
@@ -154,7 +153,6 @@ export function CoffeeCard({
       feel="card"
       to={to}
       onHold={onHold}
-      label={`${name}, ${sub}, ${price}, ${state}`}
       style={width ? { width: width * Math.min(text, 1.4) } : { flex: 1 }}
     >
       <Box
@@ -214,7 +212,6 @@ export function RoastTile({
       feel="card"
       to={to}
       round={byOs(26, 22)}
-      label={`${shop} roasts ${weekday} the ${date}. Order ${until.charAt(0).toLowerCase()}${until.slice(1)}`}
       style={{
         width: 158 * k,
         height: 196 * k,
@@ -260,7 +257,7 @@ export function Hero({
   bag = 300,
   low = 18,
   right = -6,
-  label,
+  alt,
 }: {
   readonly look: CoffeeLook;
   readonly over?: string;
@@ -276,15 +273,15 @@ export function Hero({
   /** So far above the edge the bag ends. Below zero it stands out of the card. */
   readonly low?: number;
   readonly right?: number;
-  /** All of it in one sentence. */
-  readonly label: string;
+  /** Whose bag it is, if no word says it. */
+  readonly alt?: string;
 }) {
   const { text } = useLook();
   const field = fieldOf(look.color);
   const inside = (
     <>
       <View style={{ position: "absolute", right, bottom: low }}>
-        <BagPicture look={look} height={bag} />
+        <BagPicture look={look} height={bag} {...(alt ? { alt } : {})} />
       </View>
       <Box flex p={20} spread="between" gap={16}>
         <Box gap={8}>
@@ -311,11 +308,11 @@ export function Hero({
         }}
       >
         {to ? (
-          <Press feel="row" to={to} label={label} style={{ flex: 1 }}>
+          <Press feel="row" to={to} style={{ flex: 1 }}>
             {inside}
           </Press>
         ) : (
-          <View accessible accessibilityLabel={label} style={{ flex: 1 }}>
+          <View accessible style={{ flex: 1 }}>
             {inside}
           </View>
         )}

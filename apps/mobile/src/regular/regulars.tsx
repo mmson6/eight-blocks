@@ -107,13 +107,10 @@ function RegularCard({
         feel="card"
         to={paths.regular(r.id)}
         round={byOs(34, 28)}
-        label={[name, often, w.count(r.quantity, "bag"), over, next ? w.longDay(next.on) : null, until]
-          .filter(Boolean)
-          .join(". ")}
         style={{ minHeight: (isOnly ? 400 : 250) * k, backgroundColor: field.field, overflow: "hidden" }}
       >
         <View style={{ position: "absolute", right: isOnly ? -26 : 6, bottom: isOnly ? -40 : -60 }}>
-          <BagPicture look={r.coffee.look} height={isOnly ? 330 : 250} />
+          <BagPicture look={r.coffee.look} height={isOnly ? 330 : 250} alt={next && !paused ? name : ""} />
         </View>
         <Box flex p={20} spread="between" gap={18}>
           <Box gap={isOnly ? 12 : 8}>

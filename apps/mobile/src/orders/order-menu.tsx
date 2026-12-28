@@ -2,7 +2,9 @@ import type { Order, OrderBrief } from "@eightblocks/contracts";
 import { useGo } from "../kit/go";
 import type { MenuItem } from "../kit/menu";
 import { paths } from "../paths";
+import { noteDate, pickUpDate } from "./pick-up-date";
 
+const coffeesIn = (o: OrderBrief | Order) => ("items" in o ? o.items : o.coffees);
 const WAITS = ["placed", "scheduled", "roasted", "ready"];
 
 /** Holding an order (App 5.3), and the three dots on its page. What cannot be done any more says so when it opens. */
@@ -12,10 +14,10 @@ export function useOrderMenu() {
     const isPickup = o.get === "pickup" && WAITS.includes(o.status);
     const mayCancel =
       "allowed" in o ? o.allowed.includes("cancel") : ["placed", "scheduled"].includes(o.status);
-    const checkoutId = "payment" in o ? o.payment.checkoutId : null;
+    const date = isPickup && o.status !== "ready" ? pickUpDate({ ...o, coffees: coffeesIn(o) }) : null;
     return [
-      ...(isPickup && checkoutId && !["ready"].includes(o.status)
-        ? [{ name: "Add to calendar", icon: "calendar" as const, run: () => go(paths.calendar(checkoutId)) }]
+      ...(date
+        ? [{ name: "Add to calendar", icon: "calendar" as const, run: () => void noteDate(date) }]
         : []),
       ...(isPickup
         ? [

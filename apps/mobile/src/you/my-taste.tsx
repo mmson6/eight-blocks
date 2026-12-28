@@ -9,7 +9,6 @@ import { Button } from "../kit/button";
 import { Wrong } from "../kit/field";
 import { useGo } from "../kit/go";
 import { Loaded } from "../kit/loaded";
-import { openMenu } from "../kit/menu";
 import { Page } from "../kit/page";
 import { Card, Row, Rows } from "../kit/rows";
 import { T } from "../kit/text";
@@ -118,28 +117,20 @@ function Answers({
       <Row
         title="You brew"
         end={a.brew ? w.BREW_WAYS[a.brew][0] : "Not said"}
-        onPress={() =>
-          openMenu({
-            items: (Object.keys(w.BREW_WAYS) as (keyof typeof w.BREW_WAYS)[]).map((key) => ({
-              name: w.BREW_WAYS[key][0],
-              on: a.brew === key,
-              run: () => onChange({ ...a, brew: key }),
-            })),
-          })
-        }
+        choices={(Object.keys(w.BREW_WAYS) as (keyof typeof w.BREW_WAYS)[]).map((key) => ({
+          name: w.BREW_WAYS[key][0],
+          on: a.brew === key,
+          run: () => onChange({ ...a, brew: key }),
+        }))}
       />
       <Row
         title="A bag lasts you"
         end={a.bagLastsDays ? w.sentence(w.bagLasts(a.bagLastsDays)) : "Not said"}
-        onPress={() =>
-          openMenu({
-            items: lasts.map(({ days, name }) => ({
-              name,
-              on: a.bagLastsDays === days,
-              run: () => onChange({ ...a, bagLastsDays: days }),
-            })),
-          })
-        }
+        choices={lasts.map(({ days, name }) => ({
+          name,
+          on: a.bagLastsDays === days,
+          run: () => onChange({ ...a, bagLastsDays: days }),
+        }))}
       />
     </Rows>
   );

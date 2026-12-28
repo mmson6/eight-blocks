@@ -8,7 +8,7 @@ import { useAsk } from "../api/query";
 import { makeShared } from "../api/shared";
 import { usePress } from "../api/use-press";
 import { Button } from "../kit/button";
-import { Field, Fields, Wrong } from "../kit/field";
+import { EmailField, Fields, Wrong } from "../kit/field";
 import { Page } from "../kit/page";
 import { Row, Rows } from "../kit/rows";
 import { say } from "../kit/say";
@@ -44,6 +44,7 @@ export function TooFarScreen() {
   };
   const tell = () => {
     if (!me && !asks) return setAsks(true);
+    if (!me && !w.isEmail(email)) return press.say("Type your email, like name@example.com.");
     void press.run(async () => {
       await ask(joinWaitlist, {
         body: {
@@ -98,17 +99,7 @@ export function TooFarScreen() {
       ) : null}
       {asks && !told ? (
         <Fields note="One email on the day we open there. Then we forget it.">
-          <Field
-            name="Email"
-            value={email}
-            onChange={setEmail}
-            inputMode="email"
-            autoCapitalize="none"
-            autoComplete="email"
-            textContentType="emailAddress"
-            autoFocus
-            onSubmitEditing={tell}
-          />
+          <EmailField value={email} onChange={setEmail} autoFocus onSubmitEditing={tell} />
         </Fields>
       ) : null}
       <Wrong>{press.wrong}</Wrong>

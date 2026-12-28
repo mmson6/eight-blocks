@@ -1,6 +1,5 @@
 import { listRoasters, type RoasterLine } from "@eightblocks/contracts";
 import * as w from "@eightblocks/words";
-import { Image } from "expo-image";
 import { useState } from "react";
 import { View } from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
@@ -13,6 +12,7 @@ import { Button } from "../kit/button";
 import { Thumb } from "../kit/coffee";
 import { useBack, useGo } from "../kit/go";
 import { Loaded } from "../kit/loaded";
+import { Photo } from "../kit/photo";
 import { Press } from "../kit/press";
 import { Round } from "../kit/round";
 import { Rows } from "../kit/rows";
@@ -190,10 +190,9 @@ function Picked({
     <Box gap={16}>
       <Box row gap={14}>
         {r.photo ? (
-          <Image
+          <Photo
             source={{ uri: fileAt(r.photo.url) }}
             style={{ width: 88, height: 88, borderRadius: 20 }}
-            contentFit="cover"
             alt=""
           />
         ) : r.look ? (

@@ -1,11 +1,11 @@
 import type { CoffeePage } from "@eightblocks/contracts";
 import * as w from "@eightblocks/words";
-import { Image } from "expo-image";
 import { View } from "react-native";
 import { fileAt } from "../api/site";
 import { Box } from "../kit/box";
 import { Icon } from "../kit/icon";
 import { BestBar } from "../kit/marks";
+import { Photo } from "../kit/photo";
 import { Press } from "../kit/press";
 import { T, useField } from "../kit/text";
 import { useLook } from "../look/look";
@@ -87,11 +87,7 @@ export function CoffeeFacts({ coffee: c }: { readonly coffee: CoffeePage }) {
           round={byOs(26, 22)}
           style={{ height: 150, overflow: "hidden", backgroundColor: "#8F8B84", justifyContent: "flex-end" }}
         >
-          <Image
-            source={BREW_PHOTO[brew.method]}
-            style={{ position: "absolute", inset: 0 }}
-            contentFit="cover"
-          />
+          <Photo source={BREW_PHOTO[brew.method]} style={{ position: "absolute", inset: 0 }} alt="" />
           <View
             style={{
               position: "absolute",
@@ -134,10 +130,9 @@ export function CoffeeFacts({ coffee: c }: { readonly coffee: CoffeePage }) {
         style={{ flexDirection: "row", alignItems: "center", gap: 14, minHeight: 60 }}
       >
         {c.photos[0] ? (
-          <Image
+          <Photo
             source={{ uri: fileAt(c.photos[0].url) }}
             style={{ width: 60, height: 60, borderRadius: 16 }}
-            contentFit="cover"
             alt=""
           />
         ) : null}

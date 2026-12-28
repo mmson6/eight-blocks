@@ -1,20 +1,22 @@
 import type { Order } from "@eightblocks/contracts";
 import * as w from "@eightblocks/words";
 import { Thumb } from "../kit/coffee";
+import { StaleLine } from "../kit/loaded";
 import { Page } from "../kit/page";
 import { Row, Rows } from "../kit/rows";
 import { T } from "../kit/text";
 import { Timeline } from "../kit/timeline";
 import { paths } from "../paths";
+import type { useOrder } from "./use-order";
 import { closedCard, coffeesOf, friendOf, nameOf, toCard, zoneOf } from "./words";
 
 /** "Where is my refund?" (App 5.34) */
 export function MoneyBack({
   order: o,
-  onRefresh,
+  page,
 }: {
   readonly order: Order;
-  readonly onRefresh: () => Promise<unknown>;
+  readonly page: ReturnType<typeof useOrder>;
 }) {
   const back = o.refunds.filter((r) => r.status !== "failed");
   const total = back.reduce((n, r) => n + r.amountCents, 0);
@@ -33,7 +35,8 @@ export function MoneyBack({
   );
   if (!last)
     return (
-      <Page title="This order was cancelled" sub={nameOf(o)} home={paths.orders} onRefresh={onRefresh}>
+      <Page title="This order was cancelled" sub={nameOf(o)} home={paths.orders} onRefresh={page.refetch}>
+        <StaleLine of={page} />
         <T k="body" tone="soft">
           {o.replaces
             ? `It was a new bag for ${o.replaces}. The money for the first one goes back to your card.`
@@ -55,8 +58,9 @@ export function MoneyBack({
       title={isThere ? `${w.usd(total)} went back` : `${w.usd(total)} is on its way back`}
       sub={w.sentence(toCard(o.payment.card))}
       home={paths.orders}
-      onRefresh={onRefresh}
+      onRefresh={page.refetch}
     >
+      <StaleLine of={page} />
       <Timeline
         steps={[
           {

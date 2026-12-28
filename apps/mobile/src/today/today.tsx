@@ -9,6 +9,7 @@ import { Round } from "../kit/round";
 import { Row, Rows } from "../kit/rows";
 import { Section, Strip } from "../kit/section";
 import { BagSign, YouSign } from "../kit/tops";
+import { FromUs } from "../me/from-us";
 import { largeOrder } from "../me/live";
 import { useNewNotices } from "../me/new-notices";
 import { useArea, useHere, useMe } from "../me/visitor";
@@ -72,6 +73,7 @@ function Today() {
       }
       onRefresh={() => Promise.all([page.refetch(), ...(me ? [shelf.refetch()] : [])])}
     >
+      <FromUs />
       {isReady || page.isError ? (
         <Loaded of={page}>
           {(d) =>

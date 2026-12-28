@@ -16,6 +16,7 @@ import { BagSign, YouSign } from "../kit/tops";
 import { fieldOf } from "../look/colors";
 import { useLook } from "../look/look";
 import { byOs } from "../look/os";
+import { FromUs } from "../me/from-us";
 import { useMe } from "../me/visitor";
 import { paths } from "../paths";
 import { NearbyToday } from "../shop/nearby";
@@ -48,6 +49,7 @@ export function OrdersScreen() {
       }
       {...(me ? { onRefresh: refresh } : {})}
     >
+      <FromUs />
       {isEmpty ? (
         <NothingYet isSignedIn={Boolean(me)} />
       ) : (
@@ -108,7 +110,6 @@ function All({
               title={coffeesOf(o.coffees)}
               sub={earlierSays(o)}
               to={paths.order(o.number)}
-              label={`${coffeesOf(o.coffees)}, ${earlierSays(o)}`}
               control={
                 o.again.length > 0 && !asksForRefund(o) ? (
                   <Button
@@ -145,7 +146,6 @@ export function NowCard({ order: o }: { readonly order: OrderBrief }) {
   const { text } = useLook();
   const menu = useOrderMenu();
   const field = fieldOf(o.look.color);
-  const says = cardOfOrder(o);
   return (
     <On field={field}>
       <Press
@@ -153,7 +153,6 @@ export function NowCard({ order: o }: { readonly order: OrderBrief }) {
         round={byOs(30, 26)}
         to={paths.order(o.number)}
         onHold={() => openMenu({ items: menu(o), picture: <Inside order={o} /> })}
-        label={`${coffeesOf(o.coffees)}. ${says.title}. ${says.text}`}
         style={{ minHeight: 172 * Math.min(text, 1.3), backgroundColor: field.field, overflow: "hidden" }}
       >
         <Inside order={o} />
@@ -181,7 +180,7 @@ function Inside({ order: o }: { readonly order: OrderBrief }) {
         </Box>
         <Box w={136} style={{ marginRight: 6 }}>
           <View style={{ position: "absolute", top: 16, left: 5 }}>
-            <BagPicture look={o.look} height={210} />
+            <BagPicture look={o.look} height={210} alt={coffeesOf(o.coffees)} />
           </View>
         </Box>
         <View
@@ -232,7 +231,7 @@ function NothingYet({ isSignedIn }: { readonly isSignedIn: boolean }) {
           />
         </Rows>
       )}
-      <NearbyToday today={new Date().toISOString().slice(0, 10)} />
+      <NearbyToday />
     </>
   );
 }

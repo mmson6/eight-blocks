@@ -1,10 +1,11 @@
 import { reportListing } from "@eightblocks/contracts";
+import { isEmail } from "@eightblocks/words";
 import { useLocalSearchParams } from "expo-router";
 import { useState } from "react";
 import { ask } from "../api/ask";
 import { usePress } from "../api/use-press";
 import { Button } from "../kit/button";
-import { Field, Fields, Wrong } from "../kit/field";
+import { EmailField, Field, Fields, Wrong } from "../kit/field";
 import { useBack } from "../kit/go";
 import { Page } from "../kit/page";
 import { Row, Rows } from "../kit/rows";
@@ -12,7 +13,6 @@ import { say } from "../kit/say";
 import { T } from "../kit/text";
 import { paths } from "../paths";
 import { feel } from "../platform/feel";
-import { isEmail } from "../signin/use-email-code";
 
 const KINDS = [
   ["facts", "The hours, address, or phone"],
@@ -68,6 +68,7 @@ export function WrongListingScreen() {
             onPress={() => {
               feel.tick();
               setKind(key);
+              setMissing(null);
             }}
           />
         ))}
@@ -75,20 +76,22 @@ export function WrongListingScreen() {
       <Fields>
         <Field
           name={isRemoval ? "Anything we should know?" : "What is right?"}
+          maxLength={2000}
           value={text}
-          onChange={setText}
+          onChange={(next) => {
+            setText(next);
+            setMissing(null);
+          }}
           placeholder={isRemoval ? "Anything we should know?" : "What is right?"}
           tall
         />
-        <Field
-          name="Email"
+        <EmailField
           value={email}
-          onChange={setEmail}
+          onChange={(next) => {
+            setEmail(next);
+            setMissing(null);
+          }}
           placeholder={isRemoval ? "The one of the roastery" : "If you want to hear back"}
-          inputMode="email"
-          autoCapitalize="none"
-          autoComplete="email"
-          textContentType="emailAddress"
         />
       </Fields>
       <Wrong>{missing ?? wrong}</Wrong>

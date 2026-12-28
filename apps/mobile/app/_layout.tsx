@@ -17,6 +17,8 @@ import { LockHost } from "../src/screens/locked";
 import { sheets } from "../src/sheets";
 
 void SplashScreen.preventAutoHideAsync();
+// Only in a version that talks to `pnpm demo` (scripts/on.mjs). In an app for people this line and its file are gone.
+if (process.env.EXPO_PUBLIC_PRETEND === "yes") require("../src/platform/pretend").followItsClock();
 
 export default function Root() {
   const isReady = useLetters();

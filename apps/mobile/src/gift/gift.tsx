@@ -8,10 +8,9 @@ import { AddressForm } from "../checkout/address-form";
 import { missingInAddress } from "../checkout/state";
 import { Button } from "../kit/button";
 import { BagPicture } from "../kit/coffee";
-import { Field, Fields } from "../kit/field";
+import { EmailField, Field, Fields } from "../kit/field";
 import { useGo } from "../kit/go";
 import { StillComing } from "../kit/loaded";
-import { openMenu } from "../kit/menu";
 import { Page } from "../kit/page";
 import { Segments, Stepper } from "../kit/pick";
 import { Press } from "../kit/press";
@@ -24,7 +23,6 @@ import { byOs } from "../look/os";
 import { useHere } from "../me/visitor";
 import { paths } from "../paths";
 import { feel } from "../platform/feel";
-import { isEmail } from "../signin/use-email-code";
 import { addressOf, gift } from "./typed";
 import { useGift } from "./use-gift";
 
@@ -55,7 +53,9 @@ export function GiftScreen() {
   const next = () => {
     const lacks: Record<string, string> = {
       ...(g.to.trim() ? {} : { to: "Type the name of your friend." }),
-      ...(g.how === "ask" && !isEmail(g.email) ? { email: "Type their email, like name@example.com." } : {}),
+      ...(g.how === "ask" && !w.isEmail(g.email)
+        ? { email: "Type their email, like name@example.com." }
+        : {}),
       ...(g.how === "know" ? missingInAddress(address) : {}),
     };
     setWrong(lacks);
@@ -119,15 +119,11 @@ export function GiftScreen() {
             <Fields
               note={`We ask ${them} for the address and the grind. ${w.withoutAnswer(friend || "your friend")}`}
             >
-              <Field
+              <EmailField
                 name="Their email"
+                theirs
                 value={g.email}
                 onChange={(email) => gift.set({ email })}
-                inputMode="email"
-                autoCapitalize="none"
-                autoCorrect={false}
-                autoComplete="off"
-                maxLength={200}
                 wrong={wrong.email}
               />
             </Fields>
@@ -149,15 +145,11 @@ export function GiftScreen() {
               <Row
                 title="Size"
                 end={size?.label}
-                onPress={() =>
-                  openMenu({
-                    items: sizes.map((s) => ({
-                      name: `${s.label}, ${w.price(s.priceCents)}`,
-                      on: s.variantId === size?.variantId,
-                      run: () => gift.set({ sizeId: s.variantId }),
-                    })),
-                  })
-                }
+                choices={sizes.map((s) => ({
+                  name: `${s.label}, ${w.price(s.priceCents)}`,
+                  on: s.variantId === size?.variantId,
+                  run: () => gift.set({ sizeId: s.variantId }),
+                }))}
               />
             ) : null}
             <Row
@@ -175,32 +167,22 @@ export function GiftScreen() {
               title="Roasts"
               end={day && days.data ? w.day(day.on, days.data.today) : undefined}
               sub={day?.arrives ? `Arrives ${w.days(day.arrives.from, day.arrives.until)}` : undefined}
-              onPress={
-                (days.data?.days.length ?? 0) > 1
-                  ? () =>
-                      openMenu({
-                        items: (days.data?.days ?? []).map((d) => ({
-                          name: `${w.day(d.on, days.data?.today ?? d.on)}${d.arrives ? `, arrives ${w.days(d.arrives.from, d.arrives.until)}` : ""}`,
-                          on: d.on === day?.on,
-                          run: () => gift.set({ on: d.on }),
-                        })),
-                      })
-                  : undefined
-              }
+              choices={(days.data?.days ?? []).map((d) => ({
+                name: `${w.day(d.on, days.data?.today ?? d.on)}${d.arrives ? `, arrives ${w.days(d.arrives.from, d.arrives.until)}` : ""}`,
+                on: d.on === day?.on,
+                run: () => gift.set({ on: d.on }),
+              }))}
             />
             <Row
               title="Grind"
               end={g.how === "ask" ? "They choose" : w.sentence(w.grind(grind ?? "whole_bean"))}
-              onPress={
-                g.how === "know" && grinds.length > 1
-                  ? () =>
-                      openMenu({
-                        items: grinds.map((x) => ({
-                          name: w.howTheyBrew(x),
-                          on: x === grind,
-                          run: () => gift.set({ grind: x }),
-                        })),
-                      })
+              choices={
+                g.how === "know"
+                  ? grinds.map((x) => ({
+                      name: w.howTheyBrew(x),
+                      on: x === grind,
+                      run: () => gift.set({ grind: x }),
+                    }))
                   : undefined
               }
             />

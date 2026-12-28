@@ -1,5 +1,4 @@
 import { pathOf, sendPhoto } from "@eightblocks/contracts";
-import { Image } from "expo-image";
 import { useEffect } from "react";
 import { ActivityIndicator, View } from "react-native";
 import { ApiError, newKey, sendFile, wentWrong } from "../api/ask";
@@ -8,6 +7,7 @@ import { Box } from "../kit/box";
 import { Wrong } from "../kit/field";
 import { useGo } from "../kit/go";
 import { Icon } from "../kit/icon";
+import { Photo } from "../kit/photo";
 import { Press } from "../kit/press";
 import { Row, Rows } from "../kit/rows";
 import { paths } from "../paths";
@@ -108,10 +108,9 @@ export function Photos({
 function One({ photo: p, at }: { readonly photo: OnePhoto; readonly at: number }) {
   return (
     <View style={{ width: 84, height: 84, borderRadius: 22, overflow: "hidden", backgroundColor: "#4A4A48" }}>
-      <Image
+      <Photo
         source={{ uri: p.uri }}
         style={{ width: "100%", height: "100%", opacity: p.id ? 1 : 0.5 }}
-        contentFit="cover"
         alt={`What you sent, ${at}`}
       />
       {p.id ? (

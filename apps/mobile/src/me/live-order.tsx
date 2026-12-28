@@ -32,7 +32,7 @@ export function LiveOrder({ live, plain = false }: { readonly live: Live; readon
   const row = { flexDirection: "row", alignItems: "center", gap: 10, flex: 1 } as const;
   if (isIphone)
     return (
-      <Press to={paths.order(live.number)} label={`${title}. ${sub}`} style={{ flex: plain ? 1 : undefined }}>
+      <Press to={paths.order(live.number)} style={{ flex: plain ? 1 : undefined }}>
         {plain ? (
           <Box style={{ ...row, paddingLeft: 6, paddingRight: 14 }}>{inside}</Box>
         ) : (
@@ -48,7 +48,6 @@ export function LiveOrder({ live, plain = false }: { readonly live: Live; readon
       <Press
         feel="card"
         to={paths.order(live.number)}
-        label={`${title}. ${sub}`}
         round={18}
         style={{
           ...row,

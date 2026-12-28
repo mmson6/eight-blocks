@@ -25,7 +25,9 @@ import { On, T } from "../kit/text";
 import { fieldOf } from "../look/colors";
 import { useLook } from "../look/look";
 import { byOs } from "../look/os";
+import { noteDate, pickUpDate } from "../orders/pick-up-date";
 import { paths } from "../paths";
+import type { CalendarDate } from "../platform/calendar";
 import { Started } from "../regular/started";
 import { Turning } from "./paying-now";
 import { checkout } from "./state";
@@ -69,6 +71,7 @@ function Paid({ checkout: c }: { readonly checkout: Checkout }) {
       ? "You are in the next roast."
       : "It is waiting for you.";
   const leave = () => router.dismissTo(paths.today);
+  const dates = orders.flatMap((o) => (o.get === "pickup" ? (pickUpDate(o) ?? []) : []));
   return (
     <Page
       leave="none"
@@ -77,9 +80,14 @@ function Paid({ checkout: c }: { readonly checkout: Checkout }) {
         c.hasAccount ? (
           <>
             <Button onPress={leave}>Done</Button>
-            {orders.some((o) => o.get === "pickup" && o.pickupFrom) ? (
-              <Button kind="plain" onPress={() => go(paths.calendar(c.id))}>
-                Add the dates to my calendar
+            {dates[0] ? (
+              <Button
+                kind="plain"
+                onPress={() =>
+                  dates.length > 1 ? go(paths.calendar(c.id)) : void noteDate(dates[0] as CalendarDate)
+                }
+              >
+                {dates.length > 1 ? "Add the dates to my calendar" : "Add the date to my calendar"}
               </Button>
             ) : null}
           </>

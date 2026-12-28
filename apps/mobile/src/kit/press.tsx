@@ -2,7 +2,7 @@ import type { Href } from "expo-router";
 import { type ReactNode, useRef } from "react";
 import { Platform, Pressable, type StyleProp, type ViewStyle } from "react-native";
 import { useLook } from "../look/look";
-import { isIphone } from "../look/os";
+import { isBrowser, isIphone } from "../look/os";
 import { useGo } from "./go";
 
 export interface PressProps {
@@ -26,10 +26,20 @@ export interface PressProps {
   readonly testID?: string;
   /** Pressed again and again: one more, one more. */
   readonly quick?: boolean;
+  /** The same as the link beside it, only larger. A screen reader finds that one. */
+  readonly silent?: boolean;
 }
 
 /** A second tap in the same moment is a slip of the finger and never a second order. */
 const TWICE_MS = 350;
+
+/** A button that is on, like a filter. A browser says it in another word than a phone. */
+const chosen = (on: boolean, role: PressProps["role"]): object =>
+  !isBrowser || role === "tab"
+    ? { "aria-selected": on }
+    : role === "menuitem"
+      ? { role: "menuitemradio", "aria-checked": on }
+      : { "aria-pressed": on };
 
 /** Everything that can be pressed. */
 export function Press({
@@ -48,6 +58,7 @@ export function Press({
   children,
   testID,
   quick = false,
+  silent = false,
 }: PressProps) {
   const { c } = useLook();
   const go = useGo();
@@ -56,14 +67,13 @@ export function Press({
   return (
     <Pressable
       accessibilityRole={role ?? (to ? "link" : "button")}
-      accessibilityState={{
-        disabled: off,
-        busy,
-        ...(on === undefined ? {} : isChoice ? { checked: on } : { selected: on }),
-      }}
+      aria-disabled={off}
+      aria-busy={busy}
+      {...(on === undefined ? {} : isChoice ? { "aria-checked": on } : chosen(on, role))}
       {...(label ? { accessibilityLabel: label } : {})}
       {...(hint ? { accessibilityHint: hint } : {})}
       {...(testID ? { testID } : {})}
+      {...(silent ? { "aria-hidden": true, accessible: false, focusable: false } : {})}
       disabled={off || busy}
       onPress={(event) => {
         if (!quick && event.timeStamp - last.current < TWICE_MS) return;

@@ -10,8 +10,11 @@ export async function ownWay(): Promise<string | null> {
   if (level === Local.SecurityLevel.NONE) return null;
   if (level === Local.SecurityLevel.SECRET) return byOs("your passcode", "your screen lock");
   const ways = await Local.supportedAuthenticationTypesAsync();
-  if (ways.includes(Local.AuthenticationType.FACIAL_RECOGNITION)) return byOs("Face ID", "your face");
-  return byOs("Touch ID", "your fingerprint");
+  const knowsFaces = ways.includes(Local.AuthenticationType.FACIAL_RECOGNITION);
+  if (isIphone) return knowsFaces ? "Face ID" : "Touch ID";
+  // An Android phone says what it can do, and not which of it somebody has set up.
+  if (!knowsFaces) return "your fingerprint";
+  return ways.includes(Local.AuthenticationType.FINGERPRINT) ? "your fingerprint or face" : "your face";
 }
 
 /** The phone asks. After a face that it does not know it takes the code, so nobody is locked out. */

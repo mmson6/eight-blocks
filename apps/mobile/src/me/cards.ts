@@ -29,6 +29,7 @@ export function useNewCard() {
   });
   /** Its number at Stripe. Null: they closed the sheet, or it did not work, and `wrong` says why. */
   const add = async (): Promise<string | null> => {
+    if (busy) return null;
     setWrong(null);
     if (paying.state === "failed") {
       paying.retry();
@@ -55,7 +56,8 @@ export function useNewCard() {
           why = wentWrong(error);
           return { no: "The card was not kept." };
         }
-      });
+      }, 0);
+      if (how === "failed") why = "That did not work. Please try it once more.";
       if (how === "refused") why ??= "Your bank could not confirm that it is you.";
       // The bank asked its owner. Only the list knows what became of it.
       if (how === "served" && id === null && why === null)

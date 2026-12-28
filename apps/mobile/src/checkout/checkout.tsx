@@ -9,7 +9,7 @@ import { useCheckedBag } from "../bag/checked";
 import { BagSums, partsOf } from "../bag/sums";
 import { Button } from "../kit/button";
 import { Thumb } from "../kit/coffee";
-import { Field, Fields } from "../kit/field";
+import { EmailField, Field, Fields } from "../kit/field";
 import { useGo } from "../kit/go";
 import { Loaded } from "../kit/loaded";
 import { Page } from "../kit/page";
@@ -20,6 +20,7 @@ import { useMe } from "../me/visitor";
 import { paths } from "../paths";
 import { feel } from "../platform/feel";
 import { PayHost } from "../platform/pay";
+import { useSlow } from "../platform/slow";
 import { useBuying } from "./buying";
 import { missedRoast } from "./missed-sheet";
 import { PayingNow } from "./paying-now";
@@ -32,18 +33,23 @@ export function CheckoutScreen() {
   const me = useMe();
   const status = useAsk(shopStatus, {}, { keep: true, fresh: 60 });
   const state = checkout.useNow();
-  const page = useCheckedBag({ usePoints: state.usePoints, email: me ? null : knownEmail(state.email) });
+  // Not after each letter: "dana@example.co" is an email too.
+  const email = useSlow(me ? null : knownEmail(state.email), 400);
+  const page = useCheckedBag({ usePoints: state.usePoints, email });
   const saved = useAsk(listAddresses, {}, { when: Boolean(me) });
 
   // Somebody came back to an empty bag, for example after paying.
   useEffect(() => {
     if (wish.lines.length === 0) router.replace(paths.today);
   }, [wish.lines.length, router]);
-  // What changed while it waited is said in the bag, before anybody types an address.
-  const isStale = page.data?.lines.some(isOdd) ?? false;
+  // What changed while it waited is said in the bag, before anybody types an address. Later nothing takes the page away from somebody who
+  // types, or holds a card: the server compares once more when they pay, and says it then (App 4.20).
+  const isLookedAt = useRef(false);
   useEffect(() => {
-    if (isStale) router.replace(paths.bag);
-  }, [isStale, router]);
+    if (isLookedAt.current || !page.data || page.isFetching) return;
+    isLookedAt.current = true;
+    if (page.data.lines.some(isOdd)) router.replace(paths.bag);
+  }, [page.data, page.isFetching, router]);
 
   if (status.data?.checkoutClosed)
     return (
@@ -65,8 +71,7 @@ export function CheckoutScreen() {
   return <Form bag={page.data} me={me} saved={saved.data?.addresses ?? []} />;
 }
 
-const knownEmail = (email: string): string | null =>
-  /^\S+@\S+\.\S+$/.test(email.trim()) ? email.trim() : null;
+const knownEmail = (email: string): string | null => (w.isEmail(email) ? email.trim() : null);
 
 function Form({
   bag: checked,
@@ -144,7 +149,13 @@ function Form({
     }
   }, [paying.state]);
 
-  if (now === "paying") return <PayingNow cents={total} look={bag.lines[0]?.look} />;
+  if (now === "paying")
+    return (
+      <>
+        <PayingNow cents={total} look={bag.lines[0]?.look} />
+        <PayHost />
+      </>
+    );
   const points = bag.points;
   return (
     <>
@@ -164,19 +175,15 @@ function Form({
       >
         {me ? null : (
           <Fields>
-            <Field
-              name="Email"
+            <EmailField
               value={state.email}
               onChange={(email) => checkout.set({ email })}
               placeholder="For your receipt"
-              inputMode="email"
-              autoCapitalize="none"
-              autoComplete="email"
-              textContentType="emailAddress"
               wrong={wrong.email}
             />
             <Field
               name="Name"
+              maxLength={100}
               value={name}
               onChange={(next) => checkout.set({ name: next })}
               placeholder={picksUp ? "Said at the counter" : "For the box"}

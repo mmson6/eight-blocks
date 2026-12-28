@@ -10,8 +10,11 @@ import { type Draft, draftNow, EMPTY_DRAFT } from "./draft";
 /** A bag from somewhere else, typed in (App 6.8), or what the camera could read of it. */
 export function AddBagScreen() {
   const [draft, setDraft] = useState(() => draftNow() ?? EMPTY_DRAFT);
-  const { busy, wrong, put } = usePutOnShelf();
-  const change = (next: Partial<Draft>) => setDraft((d) => ({ ...d, ...next }));
+  const { busy, wrong, put, clear } = usePutOnShelf();
+  const change = (next: Partial<Draft>) => {
+    clear();
+    setDraft((d) => ({ ...d, ...next }));
+  };
   return (
     <Page
       title="Add a bag"

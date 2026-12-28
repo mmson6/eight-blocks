@@ -1,7 +1,7 @@
-import { Image } from "expo-image";
 import { Box } from "../kit/box";
 import { Button } from "../kit/button";
 import { Page } from "../kit/page";
+import { Photo } from "../kit/photo";
 import { T } from "../kit/text";
 import { byOs } from "../look/os";
 import { useMe } from "../me/visitor";
@@ -26,12 +26,7 @@ export function ForRoastersScreen() {
         </Button>
       }
     >
-      <Image
-        source={PHOTO}
-        style={{ width: "100%", height: 300, borderRadius: byOs(28, 24) }}
-        contentFit="cover"
-        alt=""
-      />
+      <Photo source={PHOTO} style={{ width: "100%", height: 300, borderRadius: byOs(28, 24) }} alt="" />
       <Box gap={12}>
         <T k="h1" style={{ fontSize: 38, lineHeight: 42 }}>
           Your regulars cost you nothing.

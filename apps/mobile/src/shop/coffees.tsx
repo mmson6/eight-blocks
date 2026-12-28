@@ -98,7 +98,9 @@ export function CoffeesScreen() {
           coffees.length > 0 ? (
             <>
               <CoffeeGrid coffees={coffees} today={first.market.today} />
-              {page.isFetchingNextPage ? <ActivityIndicator color={c.soft} /> : null}
+              {page.isFetchingNextPage ? (
+                <ActivityIndicator color={c.soft} accessibilityLabel="More coffees are on their way" />
+              ) : null}
             </>
           ) : (
             <Card gap={12}>

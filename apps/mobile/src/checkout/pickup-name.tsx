@@ -31,6 +31,7 @@ export function PickupNameScreen() {
       <Fields note="Say this name at the counter. No code needed.">
         <Field
           name="Name"
+          maxLength={100}
           value={name}
           onChange={setName}
           autoFocus

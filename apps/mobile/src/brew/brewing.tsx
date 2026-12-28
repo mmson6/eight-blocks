@@ -16,7 +16,7 @@ import { useLook } from "../look/look";
 import { paths } from "../paths";
 import { feel } from "../platform/feel";
 import { forgetReminder, mayNotify, remind } from "../platform/notices";
-import { now } from "../platform/now";
+import { now, zoneHere } from "../platform/now";
 import { useSounds } from "../platform/sound";
 import { useAwake } from "../platform/steady";
 import { Gone } from "../screens/gone";
@@ -369,14 +369,11 @@ function Middle({
 /** "9 h", "left, until 10:00 am" */
 function nightSays(until: number, since: number, at: Date): readonly [string, string, number] {
   const left = Math.max(0, until - at.getTime());
-  const time = new Intl.DateTimeFormat("en-US", { hour: "numeric", minute: "2-digit" })
-    .format(until)
-    .toLowerCase();
   if (left === 0) return ["0 h", "It is ready", 1];
   const hours = left / 3_600_000;
   return [
     hours >= 1 ? `${Math.round(hours)} h` : `${Math.ceil(left / 60_000)} min`,
-    `left, until ${time}`,
+    `left, until ${w.time(new Date(until), zoneHere())}`,
     (at.getTime() - since) / Math.max(1, until - since),
   ];
 }

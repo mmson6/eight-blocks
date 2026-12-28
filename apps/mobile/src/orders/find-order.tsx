@@ -1,6 +1,6 @@
 import { useState } from "react";
 import { Button } from "../kit/button";
-import { Field, Fields } from "../kit/field";
+import { EmailField, Fields } from "../kit/field";
 import { useGo } from "../kit/go";
 import { Page } from "../kit/page";
 import { T } from "../kit/text";
@@ -25,16 +25,10 @@ export function FindOrderScreen() {
         Type the email you ordered with. We send a code, and your order opens here.
       </T>
       <Fields>
-        <Field
-          name="Email"
+        <EmailField
           value={email}
           onChange={setEmail}
           autoFocus
-          inputMode="email"
-          autoCapitalize="none"
-          autoCorrect={false}
-          autoComplete="email"
-          textContentType="emailAddress"
           returnKeyType="next"
           onSubmitEditing={next}
           wrong={wrong ?? undefined}

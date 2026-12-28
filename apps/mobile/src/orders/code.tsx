@@ -15,7 +15,7 @@ import { T } from "../kit/text";
 import { useLook } from "../look/look";
 import { paths } from "../paths";
 import { useBright } from "../platform/bright";
-import { useOrder } from "./use-order";
+import { useOrderAtCounter } from "./use-order";
 
 /** The code, if they ask (App 5.8). White at night, too: it is for the camera of the shop. */
 export function CodeScreen() {
@@ -25,7 +25,7 @@ export function CodeScreen() {
   const insets = useSafeAreaInsets();
   const back = useBack(paths.order(number));
   const { width, height } = useLook();
-  const page = useOrder(number);
+  const page = useOrderAtCounter(number, back);
   const o = page.data;
   if (!o?.pickup)
     return (

@@ -26,7 +26,6 @@ export function ShelfCard({ bag: b, today }: { readonly bag: ShelfBag; readonly 
         feel="card"
         to={paths.shelfBag(b.id)}
         round={byOs(32, 28)}
-        label={`${name}, ${b.daysOld} ${ageLine(b, today)}. ${cupsWords(b)}`}
         style={{
           minHeight: 248 * Math.min(text, 1.35),
           backgroundColor: field.field,
@@ -59,12 +58,7 @@ export function ShelfCard({ bag: b, today }: { readonly bag: ShelfBag; readonly 
 export function ShelfLine({ bag: b, today }: { readonly bag: ShelfBag; readonly today: string }) {
   const says = shortWords(b, today);
   return (
-    <Press
-      feel="card"
-      to={paths.shelfBag(b.id)}
-      round={byOs(28, 22)}
-      label={`${b.name}, day ${b.daysOld}. ${says}`}
-    >
+    <Press feel="card" to={paths.shelfBag(b.id)} round={byOs(28, 22)}>
       <Card p={16}>
         <Box row gap={14}>
           <Thumb look={b.look} size={56} />
@@ -78,7 +72,7 @@ export function ShelfLine({ bag: b, today }: { readonly bag: ShelfBag; readonly 
           </Box>
           <T k="small" w={600}>{`Day ${b.daysOld}`}</T>
         </Box>
-        <Box pt={12}>
+        <Box pt={12} aria-hidden>
           <BestBar {...barOf(b, today)} thick />
         </Box>
       </Card>

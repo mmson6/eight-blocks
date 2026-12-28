@@ -1,6 +1,5 @@
 import type { RoasterPage } from "@eightblocks/contracts";
 import * as w from "@eightblocks/words";
-import { Image } from "expo-image";
 import { useLocalSearchParams } from "expo-router";
 import { View } from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
@@ -8,8 +7,9 @@ import { fileAt } from "../api/site";
 import { Box } from "../kit/box";
 import { Button } from "../kit/button";
 import { useGo } from "../kit/go";
-import { Loaded } from "../kit/loaded";
+import { Loaded, StaleLine } from "../kit/loaded";
 import { GUTTER, Page } from "../kit/page";
+import { Photo } from "../kit/photo";
 import { Press } from "../kit/press";
 import { Round } from "../kit/round";
 import { Row, Rows } from "../kit/rows";
@@ -63,6 +63,7 @@ export function RoasterScreen() {
         : { title: r.name, sub: underName(r) })}
       onRefresh={page.refetch}
     >
+      <StaleLine of={page} />
       {r.warnings.map((warning) => (
         <Rows key={warning.id}>
           <Row
@@ -109,10 +110,9 @@ function Head({
   const { width } = useLook();
   return (
     <View style={{ height: HEAD + insets.top, justifyContent: "flex-end" }}>
-      <Image
+      <Photo
         source={{ uri: fileAt(photo.url) }}
         style={{ position: "absolute", inset: 0 }}
-        contentFit="cover"
         transition={150}
         alt={`The shop of ${r.name}`}
       />
@@ -208,8 +208,8 @@ function Week({ roaster: r }: { readonly roaster: RoasterPage }) {
   const first = r.plan[0]?.on === today ? today : addDays(today, 1);
   const days = Array.from({ length: 7 }, (_, i) => addDays(first, i));
   return (
-    <Press to={paths.schedule(r.slug)} label="Full schedule" feel="card">
-      <Box row spread="between" aria-hidden>
+    <Press to={paths.schedule(r.slug)} feel="card" silent>
+      <Box row spread="between">
         {days.map((day) => {
           const line = r.plan.find((l) => l.on === day);
           const field = line?.coffees[0] ? fieldOf(line.coffees[0].look.color) : null;
@@ -251,7 +251,7 @@ function Away({ roaster: r }: { readonly roaster: RoasterPage }) {
         </T>
         {r.id ? <follow.TellMeBack id={r.id} /> : null}
       </Box>
-      <NearbyToday today={r.market.today} not={r.slug} />
+      <NearbyToday not={r.slug} />
     </>
   );
 }

@@ -1,6 +1,8 @@
+import * as w from "@eightblocks/words";
 import { useRef } from "react";
 import type { TextInputInstance } from "react-native";
 import { Field, Fields } from "../kit/field";
+import { PART_OF_ADDRESS } from "../platform/autofill";
 import type { TypedAddress } from "./state";
 
 /** Street, apartment, city, state and ZIP. The phone fills them in when it knows them. */
@@ -32,6 +34,7 @@ export function AddressForm({
           placeholder="On the box"
           autoComplete="name"
           textContentType="name"
+          maxLength={100}
           wrong={wrong.recipient}
         />
       ) : null}
@@ -39,10 +42,11 @@ export function AddressForm({
         name="Street"
         value={value.street}
         onChange={set("street")}
-        autoComplete="address-line1"
+        autoComplete={PART_OF_ADDRESS.street}
         textContentType="streetAddressLine1"
         returnKeyType="next"
         onSubmitEditing={() => unit.current?.focus()}
+        maxLength={120}
         wrong={wrong.street}
       />
       <Field
@@ -51,10 +55,11 @@ export function AddressForm({
         onChange={set("unit")}
         box={unit}
         placeholder="Optional"
-        autoComplete="address-line2"
+        autoComplete={PART_OF_ADDRESS.unit}
         textContentType="streetAddressLine2"
         returnKeyType="next"
         onSubmitEditing={() => city.current?.focus()}
+        maxLength={30}
         wrong={wrong.unit}
       />
       <Field
@@ -62,17 +67,19 @@ export function AddressForm({
         value={value.city}
         onChange={set("city")}
         box={city}
-        autoComplete="postal-address-locality"
+        autoComplete={PART_OF_ADDRESS.city}
         textContentType="addressCity"
         returnKeyType="next"
         onSubmitEditing={() => zip.current?.focus()}
+        maxLength={60}
         wrong={wrong.city}
       />
       <Field
         name="State"
         value={value.region}
-        onChange={(text) => set("region")(text.toUpperCase().slice(0, 2))}
-        autoComplete="postal-address-region"
+        // The phone may know it as "Iowa".
+        onChange={(text) => set("region")(w.stateCode(text) ?? text.toUpperCase().slice(0, 2))}
+        autoComplete={PART_OF_ADDRESS.region}
         textContentType="addressState"
         autoCapitalize="characters"
         wrong={wrong.region}
@@ -82,7 +89,7 @@ export function AddressForm({
         value={value.postalCode}
         onChange={set("postalCode")}
         box={zip}
-        autoComplete="postal-code"
+        autoComplete={PART_OF_ADDRESS.zip}
         textContentType="postalCode"
         inputMode="numeric"
         maxLength={10}

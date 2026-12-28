@@ -17,7 +17,7 @@ import { usePress } from "../api/use-press";
 import { Box } from "../kit/box";
 import { Button } from "../kit/button";
 import { Thumb } from "../kit/coffee";
-import { useGo } from "../kit/go";
+import { useBack, useGo } from "../kit/go";
 import { Loaded, Waiting } from "../kit/loaded";
 import { OwnBag, type OwnBagName } from "../kit/own-bags";
 import { GUTTER } from "../kit/page";
@@ -30,7 +30,7 @@ import { Section } from "../kit/section";
 import { On, T } from "../kit/text";
 import { fieldOf } from "../look/colors";
 import { PAGE_WIDTH, useLook } from "../look/look";
-import { byOs, isIphone } from "../look/os";
+import { byOs, isBrowser, isIphone } from "../look/os";
 import { useHere, useMe } from "../me/visitor";
 import { paths } from "../paths";
 import { feel } from "../platform/feel";
@@ -54,11 +54,12 @@ const TILES: readonly {
 ];
 const REMEMBERED = 6;
 
-/** Search (App 3.26 to 3.29). On an iPhone the box stands at the bottom, where the thumb is. */
+/** Search (App 3.26 to 3.29). On an iPhone it is a tab, and the box stands at the bottom, where the thumb is. */
 export function SearchScreen() {
   const { c, width } = useLook();
   const insets = useSafeAreaInsets();
   const router = useRouter();
+  const back = useBack(paths.shop);
   const here = useHere();
   const [recent, setRecent] = useKept<readonly string[]>("searches", []);
   const [typed, setTyped] = useState("");
@@ -79,13 +80,16 @@ export function SearchScreen() {
     remember(q);
     Keyboard.dismiss();
   };
+  const lowest = Math.max(insets.bottom, 12) + 58;
   const isLooking = words.length > 1 && typed.trim().length > 1;
   const side = Math.max(GUTTER, (width - PAGE_WIDTH) / 2);
   const bar = (
-    <Box row gap={10}>
+    <Box row gap={byOs(10, 4)}>
+      {isIphone ? null : <Round icon="backArrow" label="Back" onPress={back} />}
       <Box flex>
         <SearchBox
           box={box}
+          autoFocus={!isIphone}
           value={typed}
           onChange={(text) => {
             setTyped(text);
@@ -93,6 +97,7 @@ export function SearchScreen() {
           }}
           onSubmit={() => typed.trim() && look(typed.trim())}
           says="Coffee, roaster, taste"
+          most={80}
           floats={isIphone}
         />
       </Box>
@@ -113,17 +118,24 @@ export function SearchScreen() {
     <KeyboardAvoidingView
       style={{ flex: 1, backgroundColor: c.page }}
       behavior={Platform.OS === "web" ? undefined : "padding"}
+      // The room for the tabs lies behind the keyboard, and the box stands right above it.
+      keyboardVerticalOffset={isIphone ? 8 - lowest : 0}
     >
       {isIphone ? null : (
-        <Box style={{ paddingTop: insets.top + 8, paddingHorizontal: side, paddingBottom: 8 }}>{bar}</Box>
+        <Box
+          style={{ paddingTop: insets.top + 8, paddingLeft: side - 12, paddingRight: side, paddingBottom: 8 }}
+        >
+          {bar}
+        </Box>
       )}
       <ScrollView
         keyboardShouldPersistTaps="handled"
-        keyboardDismissMode="on-drag"
+        // A browser would take each move of the page for a finger, also its own.
+        keyboardDismissMode={isBrowser ? "none" : "on-drag"}
         showsVerticalScrollIndicator={false}
         contentContainerStyle={{
           paddingTop: isIphone ? insets.top + 14 : 8,
-          paddingBottom: byOs(20, insets.bottom + 100),
+          paddingBottom: byOs(20, insets.bottom + 24),
           paddingHorizontal: side,
           gap: 22,
         }}
@@ -148,7 +160,7 @@ export function SearchScreen() {
           style={{
             paddingHorizontal: 16,
             paddingTop: 8,
-            paddingBottom: Math.max(insets.bottom, 12) + byOs(58, 0),
+            paddingBottom: lowest,
           }}
         >
           {bar}
@@ -321,7 +333,7 @@ function TellMeIfOneAppears({ words, market }: { readonly words: string; readonl
               setTold(true);
               say("We will tell you once");
             })
-          : go(paths.signin("/search"))
+          : go(paths.signin(String(paths.search)))
       }
     >
       {told ? "You are on the list" : "Tell me if one appears"}

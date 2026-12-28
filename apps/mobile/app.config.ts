@@ -1,4 +1,5 @@
 import type { ExpoConfig } from "expo/config";
+import { withEntitlementsPlist } from "expo/config-plugins";
 import links from "../../app-links.json";
 import ours from "../../name.json";
 import { version } from "./package.json";
@@ -8,14 +9,20 @@ import { version } from "./package.json";
 /** Which address the app asks. `SITE_URL=http://192.168.1.20:3000` lets a phone at home ask the computer beside it (docs/MOBILE.md). */
 const site = process.env.SITE_URL ?? `https://${ours.address}`;
 const host = new URL(site).host;
-const isReal = process.env.APP_KIND === "production" || process.env.APP_KIND === undefined;
+/**
+ * `production`, `test`, or `home`: for somebody's own iPhone on a cable, with a free Apple account. Apple gives that one none of its
+ * services, and Xcode stops when an app wants them: notices, links, Apple Pay, “Continue with Apple”.
+ */
+const kind = process.env.APP_KIND ?? "production";
+const isReal = kind === "production";
+const isAtHome = kind === "home";
 
 /** `market.eightblocks.app`. A store never lets it change, so it is right before the first version goes there. */
-const id = `${ours.address.split(".").reverse().join(".")}.app${isReal ? "" : ".test"}`;
+const id = `${ours.address.split(".").reverse().join(".")}.app${isReal ? "" : `.${kind}`}`;
 const word = ours.name.replaceAll(" ", "").toLowerCase();
 
-/** From `eas init`: without it there are no builds in the cloud and no updates over the air. */
-const project = process.env.EAS_PROJECT_ID;
+/** `eas init` prints it, and it is no secret. Without it there are no builds in the cloud and no updates over the air. */
+const project: string = "";
 /** Public, both of them: they stand in every copy of the app, and Google lets only our app use them. */
 const mapsKey = process.env.GOOGLE_MAPS_ANDROID_KEY;
 /** "Continue with Google": the name of the website there, and that of the app on an iPhone. Without the first there is no such button. */
@@ -29,6 +36,7 @@ const appStoreId = process.env.APP_STORE_ID;
 const LOCATION = "Sorts roasters by distance. It stays on your phone.";
 const CAMERA = "Reads the label of a coffee bag, and takes the photo when something is wrong with one.";
 const PHOTOS = "To show us a photo when something is wrong with a bag.";
+/** Never asked: the phone's own page takes the date. Apple wants the words all the same, because the part that opens it could ask. */
 const CALENDAR = "Adds the day your coffee is ready.";
 const FACE = "Opens the app and confirms a payment.";
 
@@ -46,7 +54,7 @@ const OPENS = [
 ];
 
 const config: ExpoConfig = {
-  name: isReal ? ours.name : `${ours.name} test`,
+  name: isReal ? ours.name : `${ours.name} ${kind}`,
   slug: word,
   scheme: word,
   version,
@@ -59,6 +67,8 @@ const config: ExpoConfig = {
     ...(googleWeb ? { googleWeb } : {}),
     ...(googleIos ? { googleIos } : {}),
     ...(appStoreId ? { appStoreId } : {}),
+    ...(mapsKey ? { map: true } : {}),
+    ...(isAtHome ? { atHome: true } : {}),
     ...(project ? { eas: { projectId: project } } : {}),
   },
   runtimeVersion: { policy: "fingerprint" },
@@ -73,9 +83,9 @@ const config: ExpoConfig = {
     supportsTablet: true,
     usesAppleSignIn: true,
     associatedDomains: [`applinks:${host}`, `webcredentials:${host}`],
-    config: { usesNonExemptEncryption: false },
     // "Please do not drink this one" comes through a silence. Nothing else does.
     entitlements: { "com.apple.developer.usernotifications.time-sensitive": true },
+    config: { usesNonExemptEncryption: false },
     infoPlist: {
       // Only the languages that we speak, so that the phone does not offer others.
       CFBundleAllowMixedLocalizations: false,
@@ -91,7 +101,17 @@ const config: ExpoConfig = {
     },
     ...(firebaseFile ? { googleServicesFile: firebaseFile } : {}),
     ...(mapsKey ? { config: { googleMaps: { apiKey: mapsKey } } } : {}),
-    blockedPermissions: ["android.permission.RECORD_AUDIO", "android.permission.ACCESS_FINE_LOCATION"],
+    // What the packages would ask for and we never do. Whoever installs the app sees a short list.
+    blockedPermissions: [
+      "ACCESS_FINE_LOCATION",
+      "READ_CALENDAR",
+      "READ_EXTERNAL_STORAGE",
+      "RECORD_AUDIO",
+      "SYSTEM_ALERT_WINDOW",
+      "WRITE_CALENDAR",
+      "WRITE_EXTERNAL_STORAGE",
+      "WRITE_SETTINGS",
+    ].map((name) => `android.permission.${name}`),
     predictiveBackGestureEnabled: true,
     intentFilters: [
       {
@@ -107,18 +127,28 @@ const config: ExpoConfig = {
     "expo-router",
     "expo-secure-store",
     "expo-sqlite",
-    "expo-apple-authentication",
     "expo-maps",
     [
       "expo-build-properties",
       {
         ios: { deploymentTarget: "18.0" },
-        android: { minSdkVersion: 29 },
+        // Only a computer at home is asked without https.
+        android: { minSdkVersion: 29, ...(site.startsWith("http://") ? { usesCleartextTraffic: true } : {}) },
       },
     ],
     ["expo-font", { fonts: ["./assets/fonts/InstrumentSans-Regular.ttf"] }],
     ["expo-splash-screen", { image: "./assets/splash.png", imageWidth: 214, backgroundColor: "#2F6FB5" }],
-    ["expo-location", { locationWhenInUsePermission: LOCATION }],
+    [
+      "expo-location",
+      {
+        locationWhenInUsePermission: LOCATION,
+        // Never asked. Apple wants words for what this package could ask, too, and the true ones are the same.
+        locationAlwaysAndWhenInUsePermission: LOCATION,
+        locationAlwaysPermission: LOCATION,
+        locationFullAccuracyPermission: false,
+        motionUsagePermission: false,
+      },
+    ],
     ["expo-camera", { cameraPermission: CAMERA, microphonePermission: false, recordAudioAndroid: false }],
     [
       "expo-image-picker",
@@ -130,13 +160,25 @@ const config: ExpoConfig = {
       { microphonePermission: false, recordAudioAndroid: false, enableBackgroundPlayback: false },
     ],
     ["expo-local-authentication", { faceIDPermission: FACE }],
-    ["expo-calendar", { calendarPermission: CALENDAR, remindersPermission: false }],
+    [
+      "expo-calendar",
+      {
+        calendarPermission: CALENDAR,
+        writeOnlyCalendarPermission: CALENDAR,
+        writeOnlyAccess: true,
+        remindersPermission: false,
+      },
+    ],
+    "expo-apple-authentication",
     ["expo-notifications", { icon: "./assets/notice.png", color: "#2F6FB5" }],
     [
       "@stripe/stripe-react-native",
       {
         merchantIdentifier: `merchant.${ours.address.split(".").reverse().join(".")}`,
         enableGooglePay: true,
+        // Otherwise every part of the iPhone app has to be a dynamic framework, and `pod install` stops. One of the next versions of this
+        // package knows no other way: then `useFrameworks: "dynamic"` above, and this line goes.
+        disableSPM: true,
       },
     ],
     ...(googleIos
@@ -151,4 +193,11 @@ const config: ExpoConfig = {
   experiments: { reactCompiler: true },
 };
 
-export default config;
+/** Some packages ask Apple for their service by themselves, so it is all taken away at the end. */
+const withoutApple = (c: ExpoConfig): ExpoConfig =>
+  withEntitlementsPlist(c, (made) => {
+    made.modResults = {};
+    return made;
+  });
+
+export default isAtHome ? withoutApple(config) : config;

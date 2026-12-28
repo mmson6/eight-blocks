@@ -25,7 +25,7 @@ export function LookAgainScreen() {
   const page = useAsk(getReport, { params: { number, id } }, { when: id !== "" });
   const photos = usePhotos(`${number}/${id}/again`);
   const [note, setNote] = useState("");
-  const { busy, wrong, run, say } = usePress();
+  const { busy, wrong, run, say, clear } = usePress();
   const r = page.data;
   if (r && !r.mayAskAgain && !busy) return <Redirect href={paths.report(number, id)} />;
   const send = () => {
@@ -85,7 +85,10 @@ export function LookAgainScreen() {
         <Field
           name="Why should we change it?"
           value={note}
-          onChange={setNote}
+          onChange={(next) => {
+            setNote(next);
+            clear();
+          }}
           placeholder="Why should we change it?"
           maxLength={2000}
           tall

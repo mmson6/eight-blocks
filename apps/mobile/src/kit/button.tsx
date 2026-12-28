@@ -100,7 +100,7 @@ export function Button({
       {busy ? (
         // The words stay where they are, so the button keeps its width.
         <Box style={{ position: "absolute" }}>
-          <ActivityIndicator color={ink} />
+          <ActivityIndicator color={ink} accessibilityLabel="One moment" />
         </Box>
       ) : null}
       {icon ? (

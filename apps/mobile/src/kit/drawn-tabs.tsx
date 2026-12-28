@@ -39,7 +39,7 @@ export function DrawnTabs() {
             <LiveOrder live={live} />
           </Box>
         ) : null}
-        <Box row px={8} pt={live ? 0 : 10} at="stretch">
+        <Box row px={8} pt={live ? 0 : 10} at="stretch" role="tablist">
           {TABS.filter((t) => t.name !== "search").map(({ name, title, icon }) => {
             const on = isOn(name);
             return (
@@ -84,11 +84,8 @@ export function DrawnTabs() {
       }}
     >
       {live ? <LiveOrder live={live} /> : null}
-      <Box row gap={8}>
-        <Glass
-          role="tablist"
-          style={{ flex: 1, height: 62, borderRadius: 31, padding: 4, flexDirection: "row" }}
-        >
+      <Box row gap={8} role="tablist">
+        <Glass style={{ flex: 1, height: 62, borderRadius: 31, padding: 4, flexDirection: "row" }}>
           {TABS.filter((t) => t.name !== "search").map(({ name, title, icon }) => {
             const on = isOn(name);
             return (

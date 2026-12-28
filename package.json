@@ -24,6 +24,7 @@
     "openapi": "pnpm --filter @eightblocks/api run openapi",
     "api:check": "node scripts/check-api-changes.mjs",
     "demo": "pnpm --filter @eightblocks/stage run demo",
+    "demo:app": "pnpm --filter @eightblocks/mobile run browser && pnpm demo",
     "e2e": "pnpm --filter @eightblocks/web build && pnpm --filter @eightblocks/e2e e2e"
   },
   "devDependencies": {

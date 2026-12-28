@@ -10,7 +10,7 @@ import { Button } from "../kit/button";
 import { BagPicture } from "../kit/coffee";
 import { Wrong } from "../kit/field";
 import { useBack } from "../kit/go";
-import { Loaded } from "../kit/loaded";
+import { Loaded, StaleLine } from "../kit/loaded";
 import { BestBar } from "../kit/marks";
 import { type MenuItem, openMenu } from "../kit/menu";
 import { Page } from "../kit/page";
@@ -47,12 +47,20 @@ export function ShelfBagScreen() {
         <Loaded of={page}>{() => null}</Loaded>
       </Page>
     );
-  return <Bag shelf={page.data} bag={bag} />;
+  return <Bag page={page} shelf={page.data} bag={bag} />;
 }
 
 const BAG = 310;
 
-function Bag({ shelf, bag: b }: { readonly shelf: Shelf; readonly bag: ShelfBag }) {
+function Bag({
+  page,
+  shelf,
+  bag: b,
+}: {
+  readonly page: ReturnType<typeof useShelf>;
+  readonly shelf: Shelf;
+  readonly bag: ShelfBag;
+}) {
   const { c, width, text, large } = useLook();
   const field = fieldOf(b.look.color);
   const menu = useBagMenu(b);
@@ -73,6 +81,7 @@ function Bag({ shelf, bag: b }: { readonly shelf: Shelf; readonly bag: ShelfBag 
         />
       }
     >
+      <StaleLine of={page} />
       <View style={{ minHeight: 300 }}>
         <View style={{ position: "absolute", right: -6, top: -6, opacity: b.state === "frozen" ? 0.5 : 1 }}>
           <BagPicture look={b.look} height={BAG} alt={b.name} />

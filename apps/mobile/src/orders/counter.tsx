@@ -16,7 +16,7 @@ import { fieldOf } from "../look/colors";
 import { useLook } from "../look/look";
 import { byOs } from "../look/os";
 import { paths } from "../paths";
-import { renewOrders, useOrder } from "./use-order";
+import { renewOrders, useOrderAtCounter } from "./use-order";
 
 /** At the counter (App 5.7): the name, so large that it is read across it. Everything on it is on the phone already. */
 export function CounterScreen() {
@@ -25,7 +25,7 @@ export function CounterScreen() {
   const insets = useSafeAreaInsets();
   const back = useBack(paths.order(number));
   const { width } = useLook();
-  const page = useOrder(number);
+  const page = useOrderAtCounter(number, back);
   const o = page.data;
   if (!o?.pickup)
     return (

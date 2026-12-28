@@ -11,7 +11,7 @@ import { Button } from "../kit/button";
 import { BagPicture, Thumb } from "../kit/coffee";
 import { Wrong } from "../kit/field";
 import { useGo } from "../kit/go";
-import { Loaded } from "../kit/loaded";
+import { Loaded, StaleLine } from "../kit/loaded";
 import { BestBar } from "../kit/marks";
 import { openMenu } from "../kit/menu";
 import { Page, TOP_ROUND } from "../kit/page";
@@ -53,8 +53,7 @@ export function OrderScreen() {
         <Loaded of={page}>{() => null}</Loaded>
       </Page>
     );
-  if (o.status === "cancelled" || o.status === "refunded")
-    return <MoneyBack order={o} onRefresh={page.refetch} />;
+  if (o.status === "cancelled" || o.status === "refunded") return <MoneyBack order={o} page={page} />;
   const star = o.choice ? choiceStar(o) : starOf(o);
   const look = o.items[0]?.look ?? { color: "straw" as const, bag: null };
   const field = fieldOf(look.color);
@@ -76,6 +75,7 @@ export function OrderScreen() {
         />
       }
     >
+      <StaleLine of={page} />
       <Notes order={o} />
       {star.text ? <T tone="soft">{star.text}</T> : null}
       {o.choice ? <ChoicePart order={o} /> : isUnsafe(o) ? null : <Buttons order={o} />}

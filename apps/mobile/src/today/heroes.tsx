@@ -1,6 +1,5 @@
 import type { Home, Order, ShelfBag } from "@eightblocks/contracts";
 import * as w from "@eightblocks/words";
-import { Image } from "expo-image";
 import type { Href } from "expo-router";
 import { useState } from "react";
 import { View } from "react-native";
@@ -10,6 +9,7 @@ import { inUnits } from "../brew/units";
 import { Box } from "../kit/box";
 import { Button } from "../kit/button";
 import { BagPicture, Hero, Thumb } from "../kit/coffee";
+import { Photo } from "../kit/photo";
 import { Press } from "../kit/press";
 import { Card, Row, Rows } from "../kit/rows";
 import { say } from "../kit/say";
@@ -52,7 +52,6 @@ export function LowHero({
       title={title}
       aside={<T tone="soft">{line}</T>}
       to={paths.shelfBag(bag.id)}
-      label={`${title} ${over}. ${line}`}
     >
       <Button kind="white" flex to={paths.buyAgain(n.coffee.shop.slug, n.coffee.slug, bag.id)}>
         {`${n.same ? "Order again" : `Order ${w.shortCoffee(n.coffee.name)}`}, ${w.price(n.coffee.priceCents)}`}
@@ -91,7 +90,6 @@ function ReadyHero({ order: o }: { readonly order: Order }) {
         </Box>
       }
       to={paths.order(o.number)}
-      label={`${title} ${over}. ${name}`}
       height={450}
     >
       <Button kind="dark" flex to={paths.directions(o.shop.slug)}>
@@ -117,9 +115,6 @@ function WaitingHero({ order: o }: { readonly order: Order }) {
         feel="card"
         to={paths.order(o.number)}
         round={byOs(34, 28)}
-        label={[s.over, s.title, s.aside?.title, o.shop.name, when?.name, when?.lines.join(" ")]
-          .filter(Boolean)
-          .join(". ")}
         style={{
           minHeight: HEIGHT * Math.min(text, 1.35),
           backgroundColor: field.field,
@@ -127,7 +122,7 @@ function WaitingHero({ order: o }: { readonly order: Order }) {
         }}
       >
         <View style={{ position: "absolute", right: -26, bottom: -40 }}>
-          <BagPicture look={look} height={330} />
+          <BagPicture look={look} height={330} alt={coffeesOf(o.items)} />
         </View>
         <Box flex p={20} spread="between" gap={20}>
           <Box gap={12}>
@@ -184,12 +179,7 @@ export function BestHero({ bag: b, shelf }: { readonly bag: ShelfBag; readonly s
       round={byOs(34, 28)}
       style={{ minHeight: HEIGHT * Math.min(text, 1.3), overflow: "hidden", backgroundColor: "#2A2C2F" }}
     >
-      <Image
-        source={BREW_PHOTO[guide.method]}
-        style={{ position: "absolute", inset: 0 }}
-        contentFit="cover"
-        accessible={false}
-      />
+      <Photo source={BREW_PHOTO[guide.method]} style={{ position: "absolute", inset: 0 }} alt="" />
       <View
         style={{
           position: "absolute",
@@ -198,7 +188,7 @@ export function BestHero({ bag: b, shelf }: { readonly bag: ShelfBag; readonly s
         }}
       />
       <Box flex p={20} spread="between" gap={24}>
-        <Press to={paths.shelfBag(b.id)} label={`Day ${b.daysOld}. ${title}`}>
+        <Press to={paths.shelfBag(b.id)}>
           <Box gap={10}>
             <T w={600} color={WHITE}>{`Day ${b.daysOld}`}</T>
             <T k="hero" color={WHITE}>
@@ -323,7 +313,6 @@ export function FirstHero({ data }: { readonly data: Home }) {
       sub={w.sentence(coffee.notes.join(", "))}
       aside={<T tone="soft">{`${shop}. ${by}`}</T>}
       to={paths.coffee(coffee.shop.slug, coffee.slug)}
-      label={`${coffee.name}. ${over}. ${shop}. ${by}`}
       bag={280}
     >
       <Button kind="white" flex to={paths.coffee(coffee.shop.slug, coffee.slug)}>

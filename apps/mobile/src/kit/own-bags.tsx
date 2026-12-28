@@ -1,5 +1,5 @@
-import { Image } from "expo-image";
 import { Platform, View, type ViewStyle } from "react-native";
+import { Photo } from "./photo";
 
 /** Bags that come with the app, for the pages before anybody has seen a real one. Their roasters are invented. */
 const BAGS = {
@@ -34,7 +34,7 @@ export function OwnBag({
       : { filter: `drop-shadow(0px ${y}px ${blur}px rgba(0,0,0,0.26))` };
   return (
     <View style={[{ height, width: height * 0.6 }, shadow, style]} aria-hidden>
-      <Image source={BAGS[of]} style={{ width: "100%", height: "100%" }} contentFit="contain" alt="" />
+      <Photo source={BAGS[of]} style={{ width: "100%", height: "100%" }} contentFit="contain" alt="" />
     </View>
   );
 }

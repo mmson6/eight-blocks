@@ -6,7 +6,7 @@ import { Linking } from "react-native";
 import { ask } from "../api/ask";
 import { usePress } from "../api/use-press";
 import { Button } from "../kit/button";
-import { Field, Fields, Wrong } from "../kit/field";
+import { EmailField, Field, Fields, Wrong } from "../kit/field";
 import { useBack } from "../kit/go";
 import { Page } from "../kit/page";
 import { Row, Rows } from "../kit/rows";
@@ -34,10 +34,12 @@ export function ConcernScreen() {
   const [kind, setKind] = useState<(typeof KINDS)[number][0]>("food_safety");
   const [text, setText] = useState("");
   const [email, setEmail] = useState("");
-  const [wrong, setWrong] = useState<string | undefined>();
+  const [wrong, setWrong] = useState<{ readonly text?: string; readonly email?: string }>({});
   const press = usePress();
   const send = () => {
-    if (text.trim().length < 3) return setWrong("Tell us what you saw.");
+    if (text.trim().length < 3) return setWrong({ text: "Tell us what you saw." });
+    if (email.trim() && !w.isEmail(email))
+      return setWrong({ email: "Type your email, like name@example.com." });
     if (!roaster?.id) return;
     const { id } = roaster;
     void press.run(async () => {
@@ -77,25 +79,25 @@ export function ConcernScreen() {
       <Fields>
         <Field
           name="You saw"
+          maxLength={4000}
           value={text}
           onChange={(next) => {
             setText(next);
-            setWrong(undefined);
+            setWrong({});
           }}
           placeholder="What did you see?"
           tall
-          wrong={wrong}
+          wrong={wrong.text}
         />
         {me ? null : (
-          <Field
-            name="Email"
+          <EmailField
             value={email}
-            onChange={setEmail}
+            onChange={(next) => {
+              setEmail(next);
+              setWrong({});
+            }}
+            wrong={wrong.email}
             placeholder="If you want an answer"
-            inputMode="email"
-            autoCapitalize="none"
-            autoComplete="email"
-            textContentType="emailAddress"
           />
         )}
       </Fields>
