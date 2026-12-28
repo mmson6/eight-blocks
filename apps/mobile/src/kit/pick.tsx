@@ -73,7 +73,8 @@ export function Segments<K extends string>({
   label,
 }: {
   readonly options: readonly { readonly key: K; readonly name: string }[];
-  readonly value: K;
+  /** Null: none of them yet. */
+  readonly value: K | null;
   readonly onChange: (key: K) => void;
   readonly label: string;
 }) {

@@ -3,6 +3,7 @@ import {
   follow,
   getOrder,
   getTalk,
+  home,
   listFollowing,
   listLetters,
   listOrders,
@@ -11,6 +12,7 @@ import {
   wasItAllRight,
   writeAboutOrder,
 } from "@eightblocks/contracts";
+import { sql } from "kysely";
 import { afterEach, beforeEach, describe, expect, it } from "vitest";
 import { adminUrl, type StageForTest, startStage } from "./harness";
 
@@ -70,6 +72,26 @@ describe.skipIf(!adminUrl)("the screens of the app", () => {
     expect(line?.look).toMatchObject({ color: expect.any(String), bag: expect.stringContaining("/files/") });
     // Nobody roasts for us there yet, so there is no bag to show.
     expect(roasters.find((r) => !r.open)?.look).toBeNull();
+  });
+
+  it("show what is new at the roasters somebody knows (2.6)", async () => {
+    const dana = await stage.customer();
+    const lee = await stage.customer("Lee Park");
+    await dana.browser.call(follow, { params: { shop } });
+    const news = async (o: typeof dana) =>
+      (await o.browser.call(home, { query: { market: "chicago" } })).newFromTheirs.map((c) => c.slug);
+    // Everything there has been on the menu for longer than a month.
+    await sql`update product set published_at = '2027-01-02T12:00:00Z'`.execute(stage.world.db);
+    expect(await news(dana)).toEqual([]);
+    await sql`update product set published_at = '2027-04-10T12:00:00Z'
+      where slug in ('ethiopia-guji-hambela', 'rwanda-nyamasheke', 'colombia-pink-bourbon')`.execute(
+      stage.world.db,
+    );
+    // The Pink Bourbon is new, too, but at a shop that Dana does not know. Lee knows none.
+    expect((await news(dana)).sort()).toEqual(["ethiopia-guji-hambela", "rwanda-nyamasheke"]);
+    expect(await news(lee)).toEqual([]);
+    await stage.given.order({ email: dana.email, lines: [{ coffee: GUJI }] });
+    expect(await news(dana)).toEqual(["rwanda-nyamasheke"]);
   });
 
   it("end a conversation as soon as our answer helped (8.4)", async () => {

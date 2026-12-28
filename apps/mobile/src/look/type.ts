@@ -56,6 +56,8 @@ const KINDS = {
   date: { size: 62, line: 52, track: -0.07, dates: true },
   dateLarge: { size: 84, line: 71, track: -0.07, dates: true },
   dateHuge: { size: 132, line: 111, track: -0.07, dates: true },
+  /** The clock of a brew, to read from the other side of the kitchen. */
+  clock: { size: 96, line: 81, track: -0.07, dates: true },
   digit: { size: 32, line: 40, dates: true },
 } as const satisfies Record<string, Size>;
 export type Kind = keyof typeof KINDS;

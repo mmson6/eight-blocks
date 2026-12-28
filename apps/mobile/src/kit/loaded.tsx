@@ -71,21 +71,23 @@ const SAYS: Readonly<Record<Trouble, readonly [title: string, text: string]>> = 
 export function TroubleCard({
   trouble,
   title,
+  text,
   again,
   busy = false,
 }: {
   readonly trouble: Trouble;
-  readonly title?: string;
+  readonly title?: string | undefined;
+  readonly text?: string | undefined;
   readonly again: () => void;
   readonly busy?: boolean;
 }) {
-  const [says, text] = SAYS[trouble];
+  const [says, more] = SAYS[trouble];
   return (
     <Card gap={12}>
       {trouble === "no_signal" ? <Icon name="noSignal" size={36} stroke={1.7} /> : null}
       <T k="heroSmall">{title ?? says}</T>
       <T k="body" tone="soft">
-        {text}
+        {text ?? more}
       </T>
       {trouble === "sign_in" ? (
         <Button to="/signin">Sign in</Button>

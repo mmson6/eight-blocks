@@ -471,3 +471,80 @@ export const refundCameBack = (
     : `The card is closed, so ${w.usd(r.amountCents)} came back to us. It is still yours: answer our email and tell us how you want it.`;
 export const closedCard = (o: Pick<Order, "refunds" | "shop">): string[] =>
   o.refunds.filter((r) => r.status === "failed").map((r) => refundCameBack(r, o.shop.timeZone));
+
+/** Something changed after paying: the top says what, and the page below asks (App 5.22, 5.31, 5.32). */
+export function choiceStar(o: Order): Star {
+  const c = o.choice;
+  if (!c) return starOf(o);
+  const shop = w.shortShop(o.shop.name);
+  const { today } = o;
+  switch (c.kind) {
+    case "moved": {
+      const day = c.roastOn ?? o.roastOn ?? today;
+      const later = c.wasOn ? Math.round((Date.parse(day) - Date.parse(c.wasOn)) / 86_400_000) : 0;
+      const ready =
+        o.get === "pickup"
+          ? c.pickupFrom
+            ? ` and is ready ${w.dayAndTime(c.pickupFrom, zoneOf(o), today)}`
+            : ""
+          : o.arrives
+            ? ` and arrives ${w.days(o.arrives.from, o.arrives.until)}`
+            : "";
+      return {
+        over: `New date from ${shop}`,
+        day: w.dayNumber(day),
+        aside: {
+          title: `Now ${w.weekdayName(day)}`,
+          text:
+            later > 0
+              ? `${w.sentence(w.numberWord(later))} ${later === 1 ? "day" : "days"} later than planned`
+              : "",
+        },
+        text: [
+          c.shopSays,
+          `Your ${coffeesOf(o.items)} now roasts ${w.day(day, today)}${ready}.`,
+          c.withoutAnswer === "refund"
+            ? "It moved for the second time, so please tell us."
+            : "You do not have to do anything.",
+        ]
+          .filter(Boolean)
+          .join(" "),
+      };
+    }
+    case "cannot_make":
+      return {
+        over: `From ${o.shop.name}`,
+        title: o.roastOn ? `It missed ${w.weekdayName(o.roastOn)}’s roast.` : "It is not there any more.",
+        text: `${c.shopSays ?? "The last places in this roast were taken in the same minute."} Pick what works for you. If you do nothing by ${w.dayAndTime(c.answerBy, zoneOf(o), today)}, we refund you in full.`,
+      };
+    case "returned": {
+      const says = c.note ? `USPS says: ${c.note.replace(/[.]$/, "")}. ` : "";
+      return {
+        ...starOf(o),
+        text: `${says}Your coffee is fine. ${
+          c.fault === "carrier"
+            ? "The address was right, so this was USPS and not you."
+            : "If the address was right, it was USPS. Then we send it again for free, or you get your money back."
+        }`,
+      };
+    }
+    case "late":
+      return {
+        over: `${w.sentence(w.daysLong(o.promises.lateDays))} late`,
+        title: "Your box is late.",
+        text: `${
+          o.box?.newsAt
+            ? `USPS last saw it on ${w.day(w.dayAt(o.box.newsAt, zoneOf(o)), today)}${o.box.news ? `: ${o.box.news.replace(/[.]$/, "")}` : ""}. `
+            : "USPS has not told us where it is. "
+        }We are looking for it, and you do not have to wait for that.`,
+      };
+    case "shop_closed":
+      return {
+        over: "Closed, or not ready?",
+        title: "Sorry, this is not on you.",
+        text: `We told ${shop} right away${c.holdUntil ? `, and your bag waits longer, until ${w.day(c.holdUntil, today)}` : ""}.`,
+      };
+    default:
+      return starOf(o);
+  }
+}

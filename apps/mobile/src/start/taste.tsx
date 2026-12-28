@@ -10,9 +10,9 @@ import { Round } from "../kit/round";
 import { T } from "../kit/text";
 import { BagTile, PhotoTile } from "../kit/tiles";
 import { fieldOf } from "../look/colors";
+import { BREW_PHOTO, LASTS_PHOTO } from "../look/photos";
 import { paths } from "../paths";
 import { feel } from "../platform/feel";
-import { BREW_PHOTO, LASTS_PHOTO } from "./photos";
 import { saysSomething, useTasteKept } from "./taste-kept";
 
 const TASTE_LOOK: Readonly<

@@ -1,25 +1,10 @@
-import type { CoffeePage } from "@eightblocks/contracts";
+import type { BrewedAs, CoffeePage } from "@eightblocks/contracts";
 import * as w from "@eightblocks/words";
 
 export type Brew = CoffeePage["brews"][number];
-type Method = Brew["method"];
 
-const POUR: number = require("../../assets/brew/b-pour.jpg");
-const ESPRESSO: number = require("../../assets/brew/b-espresso.jpg");
-const PRESS: number = require("../../assets/brew/b-press.jpg");
-const COLD: number = require("../../assets/brew/b-cold.jpg");
-
-export const BREW_PICTURE: Readonly<Record<Method, number>> = {
-  v60: POUR,
-  chemex: POUR,
-  drip: POUR,
-  aeropress: PRESS,
-  french_press: PRESS,
-  espresso: ESPRESSO,
-  cold_brew: COLD,
-};
-
-export const BREW_NAME: Readonly<Record<Method, string>> = {
+export const BREW_NAME: Readonly<Record<BrewedAs, string>> = {
+  pour_over: "Pour-over",
   v60: "Pour-over",
   chemex: "Chemex",
   drip: "Drip",

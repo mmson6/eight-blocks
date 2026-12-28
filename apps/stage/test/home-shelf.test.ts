@@ -74,7 +74,7 @@ describe.skipIf(!adminUrl)("the shelf at home", () => {
       page: { market: "chicago", shop: "blue-door", coffee: "ethiopia-guji-hambela" },
       coffee: { slug: "ethiopia-guji-hambela", priceCents: 2200 },
       order: { number, item: expect.any(String) },
-      last: { size: "12 oz", grind: "whole_bean", quantity: 1, get: "pickup" },
+      last: { size: "12 oz", grind: "whole_bean", quantity: 1, get: "pickup", cents: 2200 },
       state: "open",
       roastedOn: "2027-04-20",
       daysOld: 1,

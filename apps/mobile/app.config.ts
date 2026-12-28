@@ -20,6 +20,8 @@ const mapsKey = process.env.GOOGLE_MAPS_ANDROID_KEY;
 /** "Continue with Google": the name of the website there, and that of the app on an iPhone. Without the first there is no such button. */
 const googleWeb = process.env.GOOGLE_CLIENT_ID;
 const googleIos = process.env.GOOGLE_IOS_CLIENT_ID;
+/** From Firebase, so that Android phones get our notices. EAS keeps the file and gives us its place. Without it they get emails. */
+const firebaseFile = process.env.GOOGLE_SERVICES_JSON;
 /** The number of our page in the App Store. Apple gives it when the page is made. */
 const appStoreId = process.env.APP_STORE_ID;
 
@@ -57,6 +59,8 @@ const config: ExpoConfig = {
     usesAppleSignIn: true,
     associatedDomains: [`applinks:${host}`, `webcredentials:${host}`],
     config: { usesNonExemptEncryption: false },
+    // "Please do not drink this one" comes through a silence. Nothing else does.
+    entitlements: { "com.apple.developer.usernotifications.time-sensitive": true },
     infoPlist: {
       // Only the languages that we speak, so that the phone does not offer others.
       CFBundleAllowMixedLocalizations: false,
@@ -70,6 +74,7 @@ const config: ExpoConfig = {
       monochromeImage: "./assets/icon-one-color.png",
       backgroundColor: "#2F6FB5",
     },
+    ...(firebaseFile ? { googleServicesFile: firebaseFile } : {}),
     ...(mapsKey ? { config: { googleMaps: { apiKey: mapsKey } } } : {}),
     blockedPermissions: ["android.permission.RECORD_AUDIO", "android.permission.ACCESS_FINE_LOCATION"],
     predictiveBackGestureEnabled: true,
@@ -103,6 +108,11 @@ const config: ExpoConfig = {
     [
       "expo-image-picker",
       { photosPermission: PHOTOS, cameraPermission: CAMERA, microphonePermission: false },
+    ],
+    [
+      "expo-audio",
+      // Only the sound of the brew timer, and only while the app is open.
+      { microphonePermission: false, recordAudioAndroid: false, enableBackgroundPlayback: false },
     ],
     ["expo-calendar", { calendarPermission: CALENDAR, remindersPermission: false }],
     ["expo-notifications", { icon: "./assets/notice.png", color: "#2F6FB5" }],

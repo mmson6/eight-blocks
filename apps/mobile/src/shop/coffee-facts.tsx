@@ -10,14 +10,13 @@ import { Press } from "../kit/press";
 import { T, useField } from "../kit/text";
 import { useLook } from "../look/look";
 import { byOs } from "../look/os";
+import { BREW_PHOTO } from "../look/photos";
 import { paths } from "../paths";
-import { BREW_PICTURE, brewSays } from "./brews";
-import { whereText } from "./words";
+import { brewSays } from "./brews";
+import { fadeAfter, whereText } from "./words";
 
 const days = (from: string, until: string): number =>
   Math.max(0, Math.round((Date.parse(`${until}T00:00:00Z`) - Date.parse(`${from}T00:00:00Z`)) / 86_400_000));
-/** After its best weeks a coffee is not bad. The bar shows a while of that. */
-const FADES = 18;
 
 /** What stands below the date (App 3.17): when it is best, where it comes from, how the shop brews it, who sells it. */
 export function CoffeeFacts({ coffee: c }: { readonly coffee: CoffeePage }) {
@@ -50,7 +49,7 @@ export function CoffeeFacts({ coffee: c }: { readonly coffee: CoffeePage }) {
           <BestBar
             rest={days(roasted, best.from)}
             best={days(best.from, best.until)}
-            fade={FADES}
+            fade={fadeAfter(days(best.from, best.until))}
             at={0}
             words
           />
@@ -89,7 +88,7 @@ export function CoffeeFacts({ coffee: c }: { readonly coffee: CoffeePage }) {
           style={{ height: 150, overflow: "hidden", backgroundColor: "#8F8B84", justifyContent: "flex-end" }}
         >
           <Image
-            source={BREW_PICTURE[brew.method]}
+            source={BREW_PHOTO[brew.method]}
             style={{ position: "absolute", inset: 0 }}
             contentFit="cover"
           />

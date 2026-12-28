@@ -27,9 +27,10 @@ import { renewOrders, useOrder } from "./use-order";
 
 /** "Would you buy it again?" (App 5.28), and after a "Not for me": what was off (5.43). */
 export function AgainScreen() {
-  const { number = "", item } = useLocalSearchParams<{ number: string; item?: string }>();
+  const { number = "", item, not } = useLocalSearchParams<{ number: string; item?: string; not?: string }>();
   const page = useOrder(number);
-  const [isNot, setIsNot] = useState(false);
+  const back = useBack(paths.order(number));
+  const [isNot, setIsNot] = useState(not === "1");
   const o = page.data;
   const about = o?.items.find((i) => i.id === (item ?? o.askAbout)) ?? o?.items[0];
   if (!o || !about)
@@ -39,7 +40,7 @@ export function AgainScreen() {
       </Page>
     );
   return isNot ? (
-    <WhatWasOff order={o} item={about} back={() => setIsNot(false)} />
+    <WhatWasOff order={o} item={about} back={not === "1" ? back : () => setIsNot(false)} />
   ) : (
     <Ask order={o} item={about} onNot={() => setIsNot(true)} />
   );

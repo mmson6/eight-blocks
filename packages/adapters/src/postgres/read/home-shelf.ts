@@ -69,6 +69,7 @@ export async function readHomeShelf<Card>(trx: Scoped, userId: string, shop: Sho
             "i.size_snapshot as size",
             "i.grind",
             "i.quantity",
+            "i.unit_price_cents as cents",
             "o.fulfillment as get",
           ])
           .where("i.id", "in", items)
@@ -153,6 +154,7 @@ export async function readHomeShelf<Card>(trx: Scoped, userId: string, shop: Sho
                     grind: line.grind,
                     quantity: line.quantity,
                     get: line.get,
+                    cents: line.cents,
                   }
                 : null,
             grams: b.grams,

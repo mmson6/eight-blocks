@@ -2,7 +2,7 @@ import { type CoffeeCard, type Home, home } from "@eightblocks/contracts";
 import * as w from "@eightblocks/words";
 import { useAsk } from "../api/query";
 import { Box } from "../kit/box";
-import { BagPicture, RoastTile, Thumb } from "../kit/coffee";
+import { BagPicture, Thumb } from "../kit/coffee";
 import { Loaded } from "../kit/loaded";
 import { openMenu } from "../kit/menu";
 import { Page } from "../kit/page";
@@ -20,6 +20,7 @@ import { paths } from "../paths";
 import { OneCoffee } from "./coffee-grid";
 import { useCoffeeMenu } from "./coffee-menu";
 import { Filters } from "./filters";
+import { NextRoasts } from "./next-roasts";
 import { byText, roasterSays, stateOf } from "./words";
 
 /** The shop (App 3.1): what roasts next, large, then everything else that can be had. */
@@ -104,24 +105,7 @@ function Everything({ data }: { readonly data: Home }) {
           </Strip>
         </Section>
       ) : null}
-      {data.roasts.length > 0 ? (
-        <Section title={data.ownRoasts ? "Next roasts" : "Next roasts near you"}>
-          <Strip gap={10}>
-            {data.roasts.map((r, i) => (
-              <RoastTile
-                key={r.shop.id}
-                weekday={w.weekdayName(r.on)}
-                date={w.dayNumber(r.on)}
-                shop={w.shortShop(r.shop.name)}
-                until={byText(r.orderBy, r.timeZone, today)}
-                look={r.look}
-                to={paths.roaster(r.shop.slug)}
-                isNext={i === 0}
-              />
-            ))}
-          </Strip>
-        </Section>
-      ) : null}
+      <NextRoasts data={data} />
       {data.roasters.length > 0 ? (
         <Section title="Roasters" all={paths.roasters} allSays={`All ${data.roastersInAll}`}>
           <Rows>

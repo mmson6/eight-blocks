@@ -1,0 +1,135 @@
+import { StatusBar } from "expo-status-bar";
+import { type ReactNode, type Ref, useState } from "react";
+import { Linking, View } from "react-native";
+import { useSafeAreaInsets } from "react-native-safe-area-context";
+import { isBrowser } from "../look/os";
+import { type Camera, CameraPicture } from "../platform/camera";
+import { Box } from "./box";
+import { Button } from "./button";
+import { Icon, type IconName } from "./icon";
+import { Press } from "./press";
+import { T } from "./text";
+
+const WHITE = "#FFFFFF";
+const INK = "#15171A";
+
+/** The picture of the camera over the whole screen, a frame, and what stands at the bottom (App 5.24, 6.6). It is dark by day, too. */
+export function CameraPage({
+  camera,
+  frame,
+  onClose,
+  onChoose,
+  children,
+}: {
+  readonly camera: Ref<Camera>;
+  readonly frame: { readonly side: number; readonly top: number; readonly height: number };
+  readonly onClose: () => void;
+  /** A photo that is on the phone already: also for whoever does not let us use the camera. */
+  readonly onChoose: () => void;
+  readonly children: ReactNode;
+}) {
+  const insets = useSafeAreaInsets();
+  const [light, setLight] = useState(false);
+  return (
+    <View style={{ flex: 1, backgroundColor: "#0C0D0F" }}>
+      <StatusBar style="light" />
+      <CameraPicture camera={camera} light={light} blocked={<Blocked onChoose={onChoose} />} />
+      <View
+        pointerEvents="none"
+        style={{
+          position: "absolute",
+          left: frame.side,
+          right: frame.side,
+          top: insets.top + frame.top,
+          height: frame.height,
+          maxHeight: "50%",
+          borderRadius: 28,
+          borderWidth: 3,
+          borderColor: WHITE,
+        }}
+      />
+      <Box row spread="between" px={16} style={{ paddingTop: insets.top + 2 }}>
+        <CameraSign icon="close" label="Close" onPress={onClose} />
+        <CameraSign
+          icon="bolt"
+          label={light ? "Light off" : "Light"}
+          on={light}
+          onPress={() => setLight(!light)}
+        />
+      </Box>
+      <Box flex spread="end" gap={28} px={20} style={{ paddingBottom: insets.bottom + 22 }}>
+        {children}
+      </Box>
+    </View>
+  );
+}
+
+export function CameraSign({
+  icon,
+  label,
+  on,
+  onPress,
+}: {
+  readonly icon: IconName;
+  readonly label: string;
+  readonly on?: boolean;
+  readonly onPress: () => void;
+}) {
+  return (
+    <Press
+      label={label}
+      on={on}
+      onPress={onPress}
+      round={24}
+      style={{
+        width: 48,
+        height: 48,
+        alignItems: "center",
+        justifyContent: "center",
+        backgroundColor: on ? WHITE : "rgba(0,0,0,0.45)",
+      }}
+    >
+      <Icon name={icon} size={24} color={on ? INK : WHITE} stroke={2} />
+    </Press>
+  );
+}
+
+/** What to point it at. */
+export function CameraWords({ title, sub }: { readonly title: string; readonly sub?: string }) {
+  return (
+    <Box gap={4}>
+      <T k="card" color={WHITE} center accessibilityRole="header">
+        {title}
+      </T>
+      {sub ? (
+        <T color={WHITE} center accessibilityLiveRegion="polite">
+          {sub}
+        </T>
+      ) : null}
+    </Box>
+  );
+}
+
+/** Somebody said no to the camera. A photo from the phone does as well. */
+function Blocked({ onChoose }: { readonly onChoose: () => void }) {
+  return (
+    <Box at="center" spread="center" gap={14} px={32} style={{ position: "absolute", inset: 0 }}>
+      <T k="card" color={WHITE} center>
+        The camera is off for Eight Blocks.
+      </T>
+      <T color="#D6D6D9" center>
+        Turn it on in the settings of your phone, or choose a photo that you have.
+      </T>
+      <Box gap={8} style={{ alignSelf: "stretch" }}>
+        <Button kind="white" onPress={onChoose}>
+          Choose a photo
+        </Button>
+        {isBrowser ? null : (
+          <Button kind="plain" onPress={() => void Linking.openSettings()}>
+            Open the settings
+          </Button>
+        )}
+      </Box>
+    </Box>
+  );
+}

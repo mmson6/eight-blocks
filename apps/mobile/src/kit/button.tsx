@@ -14,6 +14,8 @@ export type ButtonKind =
   | "soft"
   /** On a card in the color of a coffee. */
   | "white"
+  /** On a photo. */
+  | "onPicture"
   /** Only words. */
   | "plain"
   /** Takes something away. */
@@ -63,6 +65,7 @@ export function Button({
       : [c.ink, c.page],
     soft: byOs([c.fill, c.ink], [c.paleBlue, c.onPaleBlue]),
     white: ["#FFFFFF", "#15171A"],
+    onPicture: ["rgba(20,22,25,0.62)", "#FFFFFF"],
     plain: ["transparent", field?.ink ?? c.link],
     danger: ["transparent", c.danger],
     dangerSoft: [byOs(c.fill, c.paleDanger), c.danger],

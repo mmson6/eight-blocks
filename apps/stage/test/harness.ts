@@ -63,7 +63,7 @@ export async function startBackend() {
 export type Backend = Awaited<ReturnType<typeof startBackend>>;
 
 /** Pages that only the app has: a bag on the shelf, and "Buy again". `apps/mobile/src/links.test.ts` opens them. */
-const IN_THE_APP = /^\/shelf\/(again\/)?[\w:-]+$/;
+const IN_THE_APP = /^\/shelf\/(again\/[\w-]+\/[\w-]+|[\w:-]+)$/;
 
 /** The city of the designs with everything in it, and what a test can say about how it came to be (`stage.given`). */
 export async function startStage(

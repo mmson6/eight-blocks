@@ -1,5 +1,1 @@
-import { Page } from "../../src/kit/page";
-
-export default function Shelf() {
-  return <Page title="Shelf" leave="none" isTab />;
-}
+export { ShelfScreen as default } from "../../src/shelf/shelf";

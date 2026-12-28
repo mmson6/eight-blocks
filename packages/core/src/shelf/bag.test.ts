@@ -105,12 +105,14 @@ describe("shelfNow", () => {
 });
 
 describe("a brew", () => {
+  // The same numbers stand in apps/mobile/src/brew/brew.test.ts.
   it.each([
+    [7, 1],
     [15, 1],
     [18, 1],
     [30, 2],
     [60, 3],
-    [5, 1],
+    [100, 5],
   ])("with %i g is %i cups", (grams, cups) => {
     expect(cupsOfBrew(grams)).toBe(cups);
   });

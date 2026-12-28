@@ -1,0 +1,117 @@
+import type { Href } from "expo-router";
+import { inTheApp } from "../links";
+import { paths } from "../paths";
+import type { NoticeButton, Tapped } from "../platform/notices.types";
+
+// The buttons under a notice (App 0.8). None of them does anything with money or with an order by itself: it opens the page on which that
+// is one tap. A pocket cannot refund a bag.
+
+const see = { id: "see", title: "See it" };
+const read = { id: "see", title: "Read it" };
+const directions = { id: "directions", title: "Directions" };
+
+/** By the name of the message, as in docs/JOBS_AND_MESSAGES.md. */
+export const NOTICE_BUTTONS: Readonly<Record<string, readonly NoticeButton[]>> = {
+  just_roasted: [see],
+  ready: [
+    directions,
+    { id: "tomorrow", title: "Tomorrow instead" },
+    { id: "friend", title: "A friend picks it up" },
+  ],
+  roast_moved: [
+    { id: "see", title: "That works" },
+    { id: "refund", title: "Refund instead" },
+  ],
+  not_ready: [{ id: "see", title: "Choose" }],
+  cannot_make: [{ id: "see", title: "Choose" }],
+  box_back: [
+    { id: "see", title: "Fix the address" },
+    { id: "pickup", title: "Pick it up" },
+  ],
+  problem_solved: [read],
+  said_no: [read],
+  bag_found: [read],
+  batch_not_right: [read],
+  our_answer: [read],
+  last_day: [directions, { id: "ship", title: "Ship it instead" }],
+  picked_up: [{ id: "not_me", title: "That was not me" }],
+  shipped: [{ id: "see", title: "Track" }],
+  box_late: [{ id: "see", title: "Track" }],
+  delivered: [{ id: "missing", title: "It is not here" }],
+  do_not_drink: [{ id: "see", title: "What to do" }],
+  regular_soon: [
+    { id: "skip", title: "Skip" },
+    { id: "change", title: "Change" },
+  ],
+  runs_out: [
+    { id: "see", title: "Order again" },
+    { id: "at_five", title: "Remind me at 5:00 pm" },
+    { id: "nothing", title: "Not this time" },
+  ],
+  roast_day: [see],
+  at_its_best: [{ id: "brew", title: "Brew" }],
+  coffee_news: [see],
+  shop_words: [see],
+};
+
+/** On Android each of these is a line in the settings of the phone. "Safety" breaks a silence. */
+export const NOTICE_TOPICS = [
+  { id: "safety", name: "Please do not drink this one", loud: true },
+  { id: "orders", name: "Your orders", loud: true },
+  { id: "runs_out", name: "About to run out", loud: false },
+  { id: "at_its_best", name: "At its best from today", loud: false },
+  { id: "roast_days", name: "Before each roast", loud: false },
+  { id: "new_coffee", name: "New coffee", loud: false },
+  { id: "offers", name: "Points and offers", loud: false },
+  { id: "reminders", name: "Reminders and the brew timer", loud: true },
+] as const;
+
+export type AfterTap =
+  | { readonly open: Href }
+  /** The same notice once more, later. */
+  | { readonly remind: "at_five" | "tomorrow" }
+  /** A page that only the website has. */
+  | { readonly web: string }
+  | null;
+
+/** What happens after a tap. */
+export function afterTap({ opens, button }: Pick<Tapped, "opens" | "button">): AfterTap {
+  const page = inTheApp(opens);
+  const number = /^\/orders\/([\w-]+)/.exec(opens)?.[1];
+  switch (button) {
+    case "nothing":
+      return null;
+    case "at_five":
+    case "tomorrow":
+      return { remind: button };
+    case "directions":
+      // The order knows where it is.
+      return number ? { open: paths.order(number) } : null;
+    case "friend":
+      return number ? { open: paths.friend(number) } : null;
+    case "ship":
+      return number ? { open: paths.ship(number) } : null;
+    case "not_me":
+      return number ? { open: paths.problemOf(number, "counter") } : null;
+    case "missing":
+      return number ? { open: paths.problemOf(number, "missing") } : null;
+    case "brew": {
+      const bag = /^\/shelf\/([^/]+)$/.exec(opens)?.[1];
+      return bag ? { open: paths.brewBag(decodeURIComponent(bag)) } : null;
+    }
+    default:
+      return page ? { open: page } : { web: opens };
+  }
+}
+
+/** When "Remind me at 5:00 pm" and "Tomorrow instead" come back. After five it is in two hours, and never at night. */
+export function remindWhen(how: "at_five" | "tomorrow", now: Date): Date {
+  const at = new Date(now);
+  if (how === "tomorrow") {
+    at.setDate(at.getDate() + 1);
+    at.setHours(9, 0, 0, 0);
+    return at;
+  }
+  at.setHours(17, 0, 0, 0);
+  return at > now ? at : new Date(Math.min(now.getTime() + 2 * 3_600_000, at.setHours(20, 45, 0, 0)));
+}

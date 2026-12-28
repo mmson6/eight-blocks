@@ -247,7 +247,7 @@ export function RoastTile({
   );
 }
 
-/** The one thing that matters now, on the color of its coffee. */
+/** The one thing that matters now, on the color of its coffee (App 2.1 to 2.5, 6.14). */
 export function Hero({
   look,
   over,
@@ -256,9 +256,10 @@ export function Hero({
   aside,
   to,
   children,
-  height = byOs(440, 440),
+  height = 440,
   bag = 300,
-  low = -40,
+  low = 18,
+  right = -6,
   label,
 }: {
   readonly look: CoffeeLook;
@@ -267,48 +268,63 @@ export function Hero({
   readonly sub?: string | undefined;
   /** Beside the bag, above the buttons. */
   readonly aside?: ReactNode;
-  readonly to?: Href;
+  readonly to?: Href | undefined;
   /** The buttons. */
   readonly children?: ReactNode;
   readonly height?: number;
   readonly bag?: number;
-  /** So far the bag stands out of the card at the bottom. */
+  /** So far above the edge the bag ends. Below zero it stands out of the card. */
   readonly low?: number;
-  readonly label?: string;
+  readonly right?: number;
+  /** All of it in one sentence. */
+  readonly label: string;
 }) {
   const { text } = useLook();
   const field = fieldOf(look.color);
+  const inside = (
+    <>
+      <View style={{ position: "absolute", right, bottom: low }}>
+        <BagPicture look={look} height={bag} />
+      </View>
+      <Box flex p={20} spread="between" gap={16}>
+        <Box gap={8}>
+          {over ? (
+            <T tone="soft" w={600}>
+              {over}
+            </T>
+          ) : null}
+          {typeof title === "string" ? <T k="hero">{title}</T> : title}
+          {sub ? <T tone="soft">{sub}</T> : null}
+        </Box>
+        {aside ? <Box style={{ width: 160, paddingBottom: children ? 66 : 0 }}>{aside}</Box> : null}
+      </Box>
+    </>
+  );
   return (
     <On field={field}>
-      <Press
-        feel="card"
-        to={to}
-        off={!to}
-        label={label}
+      <Box
         round={byOs(34, 28)}
-        style={{ minHeight: height * Math.min(text, 1.3), backgroundColor: field.field, overflow: "hidden" }}
+        style={{
+          minHeight: height * Math.min(text, 1.3),
+          backgroundColor: field.field,
+          overflow: "hidden",
+        }}
       >
-        <View style={{ position: "absolute", right: -6, bottom: low }}>
-          <BagPicture look={look} height={bag} />
-        </View>
-        <Box flex p={20} spread="between" gap={16}>
-          <Box gap={8}>
-            {over ? (
-              <T tone="soft" w={600}>
-                {over}
-              </T>
-            ) : null}
-            {typeof title === "string" ? <T k="hero">{title}</T> : title}
-            {sub ? <T tone="soft">{sub}</T> : null}
-          </Box>
-          {aside ? <Box style={{ width: 160, paddingBottom: children ? 66 : 0 }}>{aside}</Box> : null}
-        </Box>
+        {to ? (
+          <Press feel="row" to={to} label={label} style={{ flex: 1 }}>
+            {inside}
+          </Press>
+        ) : (
+          <View accessible accessibilityLabel={label} style={{ flex: 1 }}>
+            {inside}
+          </View>
+        )}
         {children ? (
-          <Box row gap={8} style={{ position: "absolute", left: 14, right: 14, bottom: 14 }}>
+          <Box row gap={10} style={{ position: "absolute", left: 14, right: 14, bottom: 14 }}>
             {children}
           </Box>
         ) : null}
-      </Press>
+      </Box>
     </On>
   );
 }

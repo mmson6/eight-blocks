@@ -183,7 +183,7 @@ export function Row({
           {end}
         </T>
       ) : null}
-      {control}
+      {control ? <Box>{control}</Box> : null}
       {on ? (
         <Icon name="check" size={20} color={c.link} stroke={2.3} />
       ) : (to || onPress) && on === undefined && isIphone && !control ? (

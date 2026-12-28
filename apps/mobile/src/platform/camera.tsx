@@ -3,8 +3,8 @@ import { type ReactNode, type Ref, useEffect, useImperativeHandle, useRef } from
 import { StyleSheet } from "react-native";
 
 export interface Camera {
-  /** The address of the picture on this phone. null: it did not work. */
-  take(): Promise<string | null>;
+  /** The address of the picture on this phone. null: it did not work. `quietly`: again and again, to read what is on it. */
+  take(quietly?: boolean): Promise<string | null>;
 }
 
 /** The picture of the camera, over its whole place. `blocked`: somebody said no, and only the settings of the phone can change that. */
@@ -24,8 +24,10 @@ export function CameraPicture({
     if (mayAsk) void askForIt();
   }, [mayAsk, askForIt]);
   useImperativeHandle(camera, () => ({
-    take: async () => {
-      const taken = await view.current?.takePictureAsync({ quality: 0.9 }).catch(() => undefined);
+    take: async (quietly = false) => {
+      const taken = await view.current
+        ?.takePictureAsync(quietly ? { quality: 0.6, shutterSound: false } : { quality: 0.9 })
+        .catch(() => undefined);
       return taken?.uri ?? null;
     },
   }));

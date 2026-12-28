@@ -8,6 +8,7 @@ import { MenuHost } from "../src/kit/menu";
 import { SayHost } from "../src/kit/say";
 import { LookProvider, useLook } from "../src/look/look";
 import { isBrowser } from "../src/look/os";
+import { NoticesHost } from "../src/me/notices-host";
 import { DialogHost } from "../src/platform/dialog";
 import { Insets } from "../src/platform/insets";
 import { useLetters } from "../src/platform/letters";
@@ -29,6 +30,7 @@ export default function Root() {
           <Queries>
             <Broken>
               <Pages />
+              <NoticesHost />
             </Broken>
             <MenuHost />
             <DialogHost />

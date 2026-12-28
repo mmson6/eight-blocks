@@ -5,6 +5,7 @@ import { kept } from "./kept";
 export type KeptKey =
   | "area"
   | "bag"
+  | "brew_settings"
   | "brewing"
   | "first_opened"
   | "grind"

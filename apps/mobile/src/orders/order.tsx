@@ -25,11 +25,12 @@ import { byOs, isIphone } from "../look/os";
 import { paths } from "../paths";
 import { useRoasterNear } from "../roaster/use-roaster";
 import { openText, walkText } from "../roaster/words";
+import { fadeAfter } from "../shop/words";
 import { ChoicePart } from "./choice";
 import { MoneyBack } from "./money-back";
 import { useOrderMenu } from "./order-menu";
 import { renewOrders, useOrder } from "./use-order";
-import { coffeesOf, friendOf, isUnsafe, type Star, starOf, stepsOf, zoneOf } from "./words";
+import { choiceStar, friendOf, isUnsafe, type Star, starOf, stepsOf, zoneOf } from "./words";
 
 /** One order in all its states (App 5.4 to 5.17, 5.31 to 5.34, 5.45). The day is the hero of the page. */
 export function OrderScreen() {
@@ -153,83 +154,6 @@ function WayThere({ order: o, star }: { readonly order: Order; readonly star: St
       text={star.aside?.text || (o.shop.street ?? o.shop.address)}
     />
   );
-}
-
-/** Something changed after paying: the top says what, and the page below asks (App 5.22, 5.31, 5.32). */
-function choiceStar(o: Order): Star {
-  const c = o.choice;
-  if (!c) return starOf(o);
-  const shop = w.shortShop(o.shop.name);
-  const { today } = o;
-  switch (c.kind) {
-    case "moved": {
-      const day = c.roastOn ?? o.roastOn ?? today;
-      const later = c.wasOn ? Math.round((Date.parse(day) - Date.parse(c.wasOn)) / 86_400_000) : 0;
-      const ready =
-        o.get === "pickup"
-          ? c.pickupFrom
-            ? ` and is ready ${w.dayAndTime(c.pickupFrom, zoneOf(o), today)}`
-            : ""
-          : o.arrives
-            ? ` and arrives ${w.days(o.arrives.from, o.arrives.until)}`
-            : "";
-      return {
-        over: `New date from ${shop}`,
-        day: w.dayNumber(day),
-        aside: {
-          title: `Now ${w.weekdayName(day)}`,
-          text:
-            later > 0
-              ? `${w.sentence(w.numberWord(later))} ${later === 1 ? "day" : "days"} later than planned`
-              : "",
-        },
-        text: [
-          c.shopSays,
-          `Your ${coffeesOf(o.items)} now roasts ${w.day(day, today)}${ready}.`,
-          c.withoutAnswer === "refund"
-            ? "It moved for the second time, so please tell us."
-            : "You do not have to do anything.",
-        ]
-          .filter(Boolean)
-          .join(" "),
-      };
-    }
-    case "cannot_make":
-      return {
-        over: `From ${o.shop.name}`,
-        title: o.roastOn ? `It missed ${w.weekdayName(o.roastOn)}’s roast.` : "It is not there any more.",
-        text: `${c.shopSays ?? "The last places in this roast were taken in the same minute."} Pick what works for you. If you do nothing by ${w.dayAndTime(c.answerBy, zoneOf(o), today)}, we refund you in full.`,
-      };
-    case "returned": {
-      const says = c.note ? `USPS says: ${c.note.replace(/[.]$/, "")}. ` : "";
-      return {
-        ...starOf(o),
-        text: `${says}Your coffee is fine. ${
-          c.fault === "carrier"
-            ? "The address was right, so this was USPS and not you."
-            : "If the address was right, it was USPS. Then we send it again for free, or you get your money back."
-        }`,
-      };
-    }
-    case "late":
-      return {
-        over: `${w.sentence(w.daysLong(o.promises.lateDays))} late`,
-        title: "Your box is late.",
-        text: `${
-          o.box?.newsAt
-            ? `USPS last saw it on ${w.day(w.dayAt(o.box.newsAt, zoneOf(o)), today)}${o.box.news ? `: ${o.box.news.replace(/[.]$/, "")}` : ""}. `
-            : "USPS has not told us where it is. "
-        }We are looking for it, and you do not have to wait for that.`,
-      };
-    case "shop_closed":
-      return {
-        over: "Closed, or not ready?",
-        title: "Sorry, this is not on you.",
-        text: `We told ${shop} right away${c.holdUntil ? `, and your bag waits longer, until ${w.day(c.holdUntil, today)}` : ""}.`,
-      };
-    default:
-      return starOf(o);
-  }
 }
 
 /** The one or two things that matter now. */
@@ -450,7 +374,7 @@ function Best({ item: i, today }: { readonly item: Order["items"][number]; reado
   return (
     <Card gap={12}>
       <T k="row" w={600}>{`Best from ${w.monthDay(i.best.from)} to ${w.monthDay(i.best.until)}`}</T>
-      <BestBar rest={rest} best={best} fade={Math.round(best * 0.7)} at={days(i.roastedOn, today)} words />
+      <BestBar rest={rest} best={best} fade={fadeAfter(best)} at={days(i.roastedOn, today)} words />
     </Card>
   );
 }

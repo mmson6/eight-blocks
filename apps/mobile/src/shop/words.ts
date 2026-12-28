@@ -28,3 +28,6 @@ export function byText(orderBy: string, timeZone: string, today: string): string
   const day = w.dayAt(orderBy, timeZone);
   return day === today ? `By ${time} today` : `By ${w.day(day, today).split(",")[0]}, ${time}`;
 }
+
+/** After its best days a coffee fades, for three weeks of best days two weeks long. Then it is only good for cold brew. */
+export const fadeAfter = (bestDays: number): number => Math.round((bestDays * 2) / 3);

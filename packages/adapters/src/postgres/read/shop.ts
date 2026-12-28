@@ -85,6 +85,9 @@ interface Area {
   readonly at: Place | null;
 }
 
+/** So long a coffee is new (App 2.6). */
+const NEW_DAYS = 30;
+
 /** Recipes that fit an answer to "How do you make coffee?". */
 const WAYS: Readonly<Record<BrewWay, readonly string[]>> = {
   pour_over: ["v60", "chemex", "drip"],
@@ -385,6 +388,7 @@ export function makeShopPages({ database: db, clock, secrets, fileUrl, keepMenuS
           roasts: (own.length > 0 ? own : closestRoasts(lines, 3)).map(roastLine),
           ownRoasts: own.length > 0,
           again: who.kind === "user" ? await buyAgain(trx, who.userId, menu) : [],
+          newFromTheirs: who.kind === "user" ? await newFromTheirs(trx, who.userId, mine, menu) : [],
           runsOut: who.kind === "user" ? await almostGone(trx, who.userId, menu) : null,
           taste: who.kind === "user" ? await forYourTaste(trx, who.userId, menu) : null,
           ready: pickToday.slice(0, 3).map(card),
@@ -1250,6 +1254,27 @@ export function makeShopPages({ database: db, clock, secrets, fileUrl, keepMenuS
         return c ? [{ coffee: card(c), boughtOn: r.bought_on }] : [];
       })
       .slice(0, 2);
+  }
+
+  async function newFromTheirs(
+    trx: Scoped,
+    userId: string,
+    shops: ReadonlySet<string>,
+    menu: readonly InList[],
+  ) {
+    const theirs = menu.filter((c) => c.kind === "coffee" && shops.has(c.shop.id));
+    if (theirs.length === 0) return [];
+    const { rows } = await sql<{ id: string }>`
+      select p.id from product p
+      where p.id = any(${theirs.map((c) => c.id)}::uuid[])
+        and p.published_at > ${new Date(now().getTime() - NEW_DAYS * 86_400_000)}
+        and not exists (select 1 from order_item i
+                        join orders o on o.id = i.order_id
+                        join product_variant v on v.id = i.product_variant_id
+                        where v.product_id = p.id and o.user_id = ${userId} and o.status <> 'draft')
+      order by p.published_at desc, p.id
+      limit 8`.execute(trx);
+    return rows.flatMap((r) => theirs.filter((c) => c.id === r.id).map(card));
   }
 
   /** From when our terms count, and what comes next (Web 11.9). The first ones have no row. */

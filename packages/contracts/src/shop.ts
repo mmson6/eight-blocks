@@ -124,6 +124,8 @@ export const home = endpoint({
     /** The next roasts are from shops this person knows. */
     ownRoasts: z.boolean(),
     again: z.array(z.object({ coffee: CoffeeCard, boughtOn: Day })),
+    /** What the shops this person knows put on their menu in the last weeks, and they have not had. Only the app shows it (App 2.6). */
+    newFromTheirs: z.array(CoffeeCard),
     /** The last coffee at home is almost gone, and this one comes in time. Null: there is enough, or something is on its way. */
     runsOut: z
       .object({

@@ -18,8 +18,8 @@ export interface FieldProps
   /** Why it cannot be like this. */
   readonly wrong?: string | undefined;
   readonly box?: Ref<TextInputInstance> | undefined;
-  /** Several lines: a note, a letter. */
-  readonly tall?: boolean;
+  /** Several lines: a note, a letter. A number: at least so high. */
+  readonly tall?: boolean | number;
   readonly end?: ReactNode;
 }
 
@@ -33,7 +33,7 @@ export function Field({ name, value, onChange, wrong, box, tall = false, end, ..
       value={value}
       onChangeText={onChange}
       accessibilityLabel={name}
-      multiline={tall}
+      multiline={tall !== false}
       placeholderTextColor={c.soft}
       selectionColor={c.blue}
       cursorColor={c.blue}
@@ -47,7 +47,7 @@ export function Field({ name, value, onChange, wrong, box, tall = false, end, ..
           minWidth: 0,
           color: c.ink,
           paddingVertical: 14,
-          ...(tall ? { minHeight: 110, textAlignVertical: "top" } : {}),
+          ...(tall ? { minHeight: tall === true ? 110 : tall, textAlignVertical: "top" } : {}),
           ...(isBrowser ? ({ outlineStyle: "none" } as object) : {}),
         },
       ]}

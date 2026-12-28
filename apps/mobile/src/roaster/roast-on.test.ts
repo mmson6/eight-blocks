@@ -1,5 +1,6 @@
 import { describe, expect, it } from "vitest";
-import { monthOf } from "./month";
+import { weeksOf } from "../kit/weeks";
+import { roastOn } from "./roast-on";
 
 const line = (on: string, color: "peach" | "chocolate") => ({
   on,
@@ -14,19 +15,27 @@ const shop = {
   plan: [line("2027-04-20", "peach"), line("2027-04-22", "chocolate")],
 };
 
-describe("the roast days of a month", () => {
-  it("stand in weeks from Sunday on", () => {
-    const { name, weeks } = monthOf(shop, 0);
+describe("a month", () => {
+  it("stands in weeks from Sunday on", () => {
+    const { name, weeks } = weeksOf("2027-04-15", 0);
     expect(name).toBe("April 2027");
-    expect(weeks[0]?.map((d) => d?.on.slice(8) ?? "")).toEqual(["", "", "", "", "01", "02", "03"]);
+    expect(weeks[0]?.map((on) => on?.slice(8) ?? "")).toEqual(["", "", "", "", "01", "02", "03"]);
     expect(weeks).toHaveLength(5);
   });
+  it("goes over the end of a year, both ways", () => {
+    expect(weeksOf("2027-12-31", 1).name).toBe("January 2028");
+    expect(weeksOf("2027-01-31", -1).name).toBe("December 2026");
+    // The 31st has no brother in February.
+    expect(weeksOf("2027-01-31", 1).name).toBe("February 2027");
+  });
+});
 
+describe("the roast days", () => {
   it("have the color of what is roasted, and later ones that of the same weekday", () => {
-    const days = monthOf(shop, 0)
+    const days = weeksOf("2027-04-15", 0)
       .weeks.flat()
-      .filter((d) => d?.roasts);
-    expect(days.map((d) => [d?.on, d?.color])).toEqual([
+      .flatMap((on) => (on && roastOn(shop, on).roasts ? [[on, roastOn(shop, on).color]] : []));
+    expect(days).toEqual([
       ["2027-04-20", "peach"],
       ["2027-04-22", "chocolate"],
       ["2027-04-27", "peach"],
@@ -35,7 +44,6 @@ describe("the roast days of a month", () => {
   });
 
   it("nothing is said about a day that is over", () => {
-    const [, , third] = monthOf(shop, 0).weeks;
-    expect(third?.find((d) => d?.on === "2027-04-13")?.roasts).toBe(false);
+    expect(roastOn(shop, "2027-04-13").roasts).toBe(false);
   });
 });

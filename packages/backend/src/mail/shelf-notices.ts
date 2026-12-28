@@ -47,7 +47,7 @@ const runsOutNotice: WriteMail = async (context, about) => {
           timeZone: next.shop.timeZone,
           roast: roast && { on: roast.roastOn, orderBy: roast.orderBy.toISOString() },
         }),
-        opens: `/shelf/again/${next.id}`,
+        opens: `/shelf/again/${next.shop.slug}/${next.slug}`,
         productId: out.last.coffeeId,
         topic: "runs_out",
         until: roast?.orderBy ?? null,

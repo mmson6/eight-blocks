@@ -19,6 +19,7 @@ const LARGEST: Readonly<Partial<Record<Kind, number>>> = {
   date: 1.35,
   dateLarge: 1.35,
   dateHuge: 1.15,
+  clock: 1.1,
   digit: 1.3,
   first: 1.4,
   hero: 1.6,

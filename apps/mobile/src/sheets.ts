@@ -17,4 +17,7 @@ export const sheets: readonly { readonly name: string; readonly tall?: boolean }
   { name: "ask-friend" },
   { name: "cancel" },
   { name: "too-late" },
+  { name: "buy-again", tall: true },
+  { name: "finished" },
+  { name: "scanned" },
 ];

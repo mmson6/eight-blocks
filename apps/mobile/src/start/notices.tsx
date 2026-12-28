@@ -22,6 +22,7 @@ export function StartNoticesScreen() {
   };
   const yes = async () => {
     keep("notices_asked", true);
+    // Nobody is signed in yet. The app tells our server about this phone as soon as somebody is.
     await askForNotices();
     leave();
   };

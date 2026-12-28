@@ -30,12 +30,21 @@ export const paths = {
   schedule: (shop: string) => at(`/schedule/${seg(shop)}`),
   hear: (shop: string) => at("/hear", { shop }),
   directions: (shop: string) => at("/directions", { shop }),
+  brewGuides: at("/brew"),
+  /** For a bag at home, or for a coffee of a shop. Without either they are only guides. */
+  brewBag: (bag: string) => at("/brew", { bag }),
   brewCoffee: (shop: string, coffee: string) => at("/brew", { shop, coffee }),
+  brewing: (
+    guide: string,
+    of: { bag?: string | undefined; shop?: string | undefined; coffee?: string | undefined } = {},
+  ) => at(`/brewing/${seg(guide)}`, { bag: of.bag, shop: of.shop, coffee: of.coffee }),
+  brewed: at("/brewed"),
   concern: (about: { shop?: string; coffee?: string; name: string }) => at("/concern", about),
   wrongListing: (shop: string, name: string) => at("/wrong-listing", { shop, name }),
   area: at("/area"),
   cities: at("/cities"),
   tooFar: at("/too-far"),
+  hi: (word: string) => at(`/hi/${seg(word)}`),
   welcome: at("/start"),
   where: at("/start/where"),
   typeArea: at("/start/type"),
@@ -54,9 +63,21 @@ export const paths = {
   receipt: (number: string) => at(`/receipt/${seg(number)}`),
   talk: (number: string) => at(`/talk/${seg(number)}`),
   again: (number: string, item?: string) => at(`/again/${seg(number)}`, { item }),
+  /** They said "Not for me" already, and only what was off is left to say. */
+  againNot: (number: string, item: string) => at(`/again/${seg(number)}`, { item, not: 1 }),
   kept: (number: string, item?: string) => at(`/kept/${seg(number)}`, { item }),
   findOrder: at("/find-order"),
+  shelfBag: (bag: string) => at(`/shelf-bag/${seg(bag)}`),
+  finished: (bag: string) => at("/finished", { bag }),
+  buyAgain: (shop: string, coffee: string, bag?: string) => at("/buy-again", { shop, coffee, bag }),
   tried: at("/tried"),
+  /** What somebody thinks of a bag at home, or of a coffee they had. */
+  noteOnBag: (bag: string) => at("/note", { bag }),
+  noteOn: (number: string, item: string) => at("/note", { number, item }),
+  scan: at("/scan"),
+  /** What the phone has read on the label. */
+  scanned: at("/scanned"),
+  addBag: at("/add-bag"),
   /** What went wrong? With several coffees in the order, which one. */
   problem: (number: string, item?: string) => at(`/problem/${seg(number)}`, { item }),
   problemOf: (
@@ -92,6 +113,7 @@ export const paths = {
   legal: at("/legal"),
   contact: (about?: string) => at("/contact", { about }),
   notices: at("/notices"),
+  noticeSettings: at("/notice-settings"),
   signin: (next?: string, email?: string | null) => at("/signin", { next, email }),
   signinEmail: at("/signin/email"),
   signinCode: at("/signin/code"),

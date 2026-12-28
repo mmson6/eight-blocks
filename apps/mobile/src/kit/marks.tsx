@@ -6,22 +6,25 @@ import { byOs } from "../look/os";
 import { Box, type BoxProps } from "./box";
 import { T, useField } from "./text";
 
-/** How far an order is. */
+/** How far an order is, or a brew. */
 export function Ring({
   part,
   size = 30,
+  width = 4,
   color,
 }: {
   readonly part: number;
   readonly size?: number;
+  readonly width?: number;
   readonly color?: string;
 }) {
   const { c } = useLook();
   const field = useField();
-  const width = 4;
   const r = (size - width) / 2;
   const around = 2 * Math.PI * r;
   const ink = color ?? field?.ink ?? c.blue;
+  // Nothing of it yet is a dot: the round end of a line without a length.
+  const done = Math.max(0.01, around * Math.min(1, part));
   return (
     <Svg width={size} height={size} viewBox={`0 0 ${size} ${size}`} aria-hidden>
       <Circle
@@ -40,8 +43,7 @@ export function Ring({
         stroke={ink}
         strokeWidth={width}
         strokeLinecap="round"
-        strokeDasharray={`${around} ${around}`}
-        strokeDashoffset={around * (1 - Math.min(1, Math.max(0, part)))}
+        strokeDasharray={`${done} ${around}`}
         rotation={-90}
         origin={`${size / 2}, ${size / 2}`}
         fill="none"
@@ -57,6 +59,7 @@ export function BestBar({
   fade,
   at,
   words = false,
+  thick = false,
 }: {
   /** Days. */
   readonly rest: number;
@@ -64,9 +67,12 @@ export function BestBar({
   readonly fade: number;
   readonly at: number;
   readonly words?: boolean;
+  /** On the shelf, where the bar is what the card is about. */
+  readonly thick?: boolean;
 }) {
   const { c } = useLook();
   const field = useField();
+  const [high, dot] = thick ? [10, 18] : [6, 16];
   const ink = field?.ink ?? c.blue;
   const quiet = field ? `${field.ink}` : c.fill;
   const total = rest + best + fade;
@@ -74,14 +80,14 @@ export function BestBar({
   const names = ["Rest", "Best", "Fading"] as const;
   return (
     <Box gap={6} accessibilityRole="progressbar" accessibilityValue={{ min: 0, max: total, now: at }}>
-      <View style={{ height: 16, justifyContent: "center" }}>
-        <Box row gap={2} at="stretch" style={{ height: 6 }}>
+      <View style={{ height: dot, justifyContent: "center" }}>
+        <Box row gap={thick ? 3 : 2} at="stretch" style={{ height: high }}>
           {[rest, best, fade].map((days, i) => (
             <View
               key={names[i]}
               style={{
                 flex: Math.max(days, total * 0.06),
-                borderRadius: 3,
+                borderRadius: high / 2,
                 backgroundColor: i === 1 ? ink : quiet,
                 ...(i !== 1 && field ? { opacity: 0.18 } : {}),
               }}
@@ -92,10 +98,10 @@ export function BestBar({
           style={{
             position: "absolute",
             left: `${part * 100}%`,
-            marginLeft: -8,
-            width: 16,
-            height: 16,
-            borderRadius: 8,
+            marginLeft: -dot / 2,
+            width: dot,
+            height: dot,
+            borderRadius: dot / 2,
             borderWidth: 5,
             borderColor: field?.ink ?? c.ink,
             backgroundColor: field?.field ?? c.card,
@@ -103,7 +109,7 @@ export function BestBar({
         />
       </View>
       {words ? (
-        <Box row gap={2}>
+        <Box row gap={thick ? 3 : 2}>
           {[rest, best, fade].map((days, i) => (
             <Box key={names[i]} style={{ flex: Math.max(days, total * 0.06) }}>
               <T k="tiny" tone="soft" lines={1}>

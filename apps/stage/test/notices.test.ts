@@ -135,7 +135,7 @@ describe.skipIf(!adminUrl)("notices", () => {
       {
         title: "Your Guji Hambela runs out Wednesday",
         body: "Blue Door roasts it Tuesday. Order by Mon, 6:00 pm.",
-        opens: expect.stringMatching(/^\/shelf\/again\/[\w-]+$/),
+        opens: "/shelf/again/blue-door/ethiopia-guji-hambela",
       },
     ]);
     // Only a phone shows them, and what a phone shows is no email any more, if it is only of interest.

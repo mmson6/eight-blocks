@@ -1,5 +1,5 @@
 import { z } from "zod";
-import { CoffeeLook, Day, Done, Moment } from "./common";
+import { Cents, CoffeeLook, Day, Done, Moment } from "./common";
 import { endpoint } from "./endpoint";
 import { Brew, CoffeeCard } from "./shop";
 
@@ -41,6 +41,8 @@ export const ShelfBag = z.object({
       grind: z.string(),
       quantity: z.number(),
       get: z.enum(["pickup", "shipping"]),
+      /** What one bag cost. */
+      cents: Cents,
     })
     .nullable(),
   grams: z.number(),
