@@ -68,6 +68,8 @@ export const paths = {
   againNot: (number: string, item: string) => at(`/again/${seg(number)}`, { item, not: 1 }),
   kept: (number: string, item?: string) => at(`/kept/${seg(number)}`, { item }),
   findOrder: at("/find-order"),
+  /** `to`: the page of the order that the email is about, as an address of the website. */
+  openReceipt: (token: string, to?: string) => at("/open-receipt", { token, to }),
   shelfBag: (bag: string) => at(`/shelf-bag/${seg(bag)}`),
   finished: (bag: string) => at("/finished", { bag }),
   buyAgain: (shop: string, coffee: string, bag?: string) => at("/buy-again", { shop, coffee, bag }),

@@ -3,6 +3,7 @@ import {
   confirmPaymentSheetPayment,
   createPlatformPayPaymentMethod,
   handleNextAction,
+  handleURLCallback,
   initPaymentSheet,
   initStripe,
   isPlatformPaySupported,
@@ -203,6 +204,9 @@ export function usePaying({ totalCents, name, email, hasAccount, again }: PayFor
 export const forgetPaying = async (): Promise<void> => {
   if (started) await resetPaymentSheetCustomer();
 };
+
+/** An iPhone comes back from the page of a bank with this address, and the card sheet waits for it. */
+export const bankSendsBack = (address: string): void => void handleURLCallback(address).catch(() => false);
 
 /** Only a browser needs a place for its own card sheet. */
 export const PayHost = (): null => null;

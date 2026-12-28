@@ -33,6 +33,9 @@ export function inTheApp(address: string): Href | null {
       return second ? paths.hi(second) : null;
     case "stopped":
       return second ? paths.recall(second) : null;
+    // "View my order" in an email to somebody without an account: this phone may see that payment from now on.
+    case "receipt":
+      return second && !third ? paths.openReceipt(second, asked("to")) : null;
     case "shelf":
       if (!second) return paths.shelf;
       return second === "again" && third && fourth ? paths.buyAgain(third, fourth) : paths.shelfBag(second);

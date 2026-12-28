@@ -1,4 +1,5 @@
 import type { ExpoConfig } from "expo/config";
+import links from "../../app-links.json";
 import ours from "../../name.json";
 import { version } from "./package.json";
 
@@ -30,6 +31,19 @@ const CAMERA = "Reads the label of a coffee bag, and takes the photo when someth
 const PHOTOS = "To show us a photo when something is wrong with a bag.";
 const CALENDAR = "Adds the day your coffee is ready.";
 const FACE = "Opens the app and confirms a payment.";
+
+/**
+ * Which addresses of the website open the app (app-links.json). An iPhone reads the same list from the website. The pages of a city stand
+ * under its name, and for those an Android phone needs version 12. An older one opens them in the browser.
+ */
+const OPENS = [
+  ...links.exact.map((path) => ({ path })),
+  ...links.start.map((pathPrefix) => ({ pathPrefix })),
+  ...links.city.flatMap((what) => [
+    { pathAdvancedPattern: `/[^/]+/${what}` },
+    { pathAdvancedPattern: `/[^/]+/${what}/.*` },
+  ]),
+];
 
 const config: ExpoConfig = {
   name: isReal ? ours.name : `${ours.name} test`,
@@ -83,7 +97,7 @@ const config: ExpoConfig = {
       {
         action: "VIEW",
         autoVerify: true,
-        data: [{ scheme: "https", host }],
+        data: OPENS.map((path) => ({ scheme: "https", host, ...path })),
         category: ["BROWSABLE", "DEFAULT"],
       },
     ],

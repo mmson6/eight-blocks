@@ -49,7 +49,7 @@ Whoever does this needs an hour for the accounts, two for staging, and one more 
 | Goes to | Settings |
 | --- | --- |
 | The API app (API and worker) | Everything in the first part of `.env.example`, except `MIGRATION_DATABASE_URL`, `HOST`, `PORT` and `NODE_ENV` |
-| The website app | `API_URL`, `WEB_URL`, `WEB_KEY` (the same as at the API), and `PUBLIC_SITE=yes` only on the real site after the opening |
+| The website app | `API_URL`, `WEB_URL`, `WEB_KEY` (the same as at the API), and `PUBLIC_SITE=yes` only on the real site after the opening. Once there is an app: `APPLE_TEAM_ID` and `ANDROID_APP_KEYS` (docs/MOBILE.md) |
 | GitHub, secrets of the repository | `FLY_API_TOKEN`, `MIGRATION_DATABASE_URL_STAGING`, `MIGRATION_DATABASE_URL_PRODUCTION` |
 | GitHub, variables of the repository | `NEXT_PUBLIC_MAP_TILES_URL`, `NEXT_PUBLIC_MAP_CREDIT`, and `RELEASES=on` once part 3 is done |
 

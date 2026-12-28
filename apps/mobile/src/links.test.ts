@@ -1,6 +1,7 @@
 import { readdirSync } from "node:fs";
 import path from "node:path";
 import { describe, expect, it } from "vitest";
+import links from "../../../app-links.json";
 import { inTheApp } from "./links";
 
 const app = path.resolve(import.meta.dirname, "../app");
@@ -13,6 +14,53 @@ const pages = readdirSync(app, { recursive: true, encoding: "utf8" })
       .replace(/\/index$/, "");
     return new RegExp(`^${(address || "/").replace(/\[[^\]]+\]/g, "[^/]+")}$`);
   });
+
+/** An address that the phones give to the app, by the list in app-links.json. */
+const opens = (address: string): boolean => {
+  const [plain = ""] = address.split("?");
+  const [, , what] = plain.split("/");
+  const isNever = links.never.some((n) =>
+    new RegExp(`^${n.replace(/\*/g, "[^/]+").replace(/\[\^\/\]\+$/, ".+")}$`).test(plain),
+  );
+  return (
+    !isNever &&
+    (links.exact.includes(plain) ||
+      links.start.some((s) => plain.startsWith(s)) ||
+      links.city.includes(what ?? ""))
+  );
+};
+
+describe("the list of addresses that open the app", () => {
+  it.each([
+    ...links.exact,
+    "/hi/dana7",
+    "/orders",
+    "/orders/EB-1042",
+    "/orders/regular/5",
+    "/receipt/abc",
+    "/stopped/9",
+    "/chicago/coffee",
+    "/chicago/coffee/blue-door/guji",
+    "/chicago/roasters/blue-door",
+    "/chicago/search?q=guji",
+  ])("%s has a page in the app", (address) => {
+    expect(opens(address)).toBe(true);
+    expect(inTheApp(address)).not.toBeNull();
+  });
+
+  it.each([
+    "/roaster/blue-door/orders",
+    "/roaster/blue-door/coffee/7",
+    "/receipt/abc/not-me",
+    "/account/copy/abc",
+    "/account/emails",
+    "/admin/problems",
+    "/gift/abc",
+    "/stop/abc",
+  ])("%s is left to the browser", (address) => {
+    expect(opens(address)).toBe(false);
+  });
+});
 
 describe("a link of the website, and a notice", () => {
   it.each([
@@ -46,6 +94,8 @@ describe("a link of the website, and a notice", () => {
     ["/privacy", "/legal/privacy"],
     ["/taste?step=2", "/my-taste"],
     ["/orders/find", "/find-order"],
+    ["/receipt/abc", "/open-receipt?token=abc"],
+    ["/receipt/abc?to=%2Forders%2FEB-1042%2Fship", "/open-receipt?token=abc&to=%2Forders%2FEB-1042%2Fship"],
     ["/hi/dana7", "/hi/dana7"],
     ["/shelf", "/shelf"],
     // The coffees of a set have an id of two parts.
@@ -65,7 +115,7 @@ describe("a link of the website, and a notice", () => {
     "/for-roasteries",
     "/roaster",
     "/roaster/blue-door/orders",
-    "/receipt/abc",
+    "/receipt/abc/not-me",
     "/account/copy/abc",
     "/chicago/near/logan-square",
     "/gift/abc",

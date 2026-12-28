@@ -45,6 +45,7 @@ const cardName = (c: { readonly brand: string; readonly last4: string }): string
 
 export const useWallet = (): string | null => APPLE.name;
 export const forgetPaying = async (): Promise<void> => undefined;
+export const bankSendsBack = (_address: string): void => undefined;
 
 export function usePaying({ hasAccount, again }: PayFor): Paying {
   const cards = useAsk(listCards, {}, { when: hasAccount });

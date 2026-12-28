@@ -2,7 +2,15 @@
 // It packs the app for both phones and looks whose files are in it, so nothing of our tools stands in the list.
 //   node scripts/licenses.mjs      → assets/licenses.json. Run it after a dependency has changed.
 import { execFileSync } from "node:child_process";
-import { existsSync, globSync, readdirSync, readFileSync, realpathSync, rmSync, writeFileSync } from "node:fs";
+import {
+  existsSync,
+  globSync,
+  readdirSync,
+  readFileSync,
+  realpathSync,
+  rmSync,
+  writeFileSync,
+} from "node:fs";
 import path from "node:path";
 
 const root = path.resolve(import.meta.dirname, "..");
@@ -49,7 +57,8 @@ for (const home of homes) {
   const p = JSON.parse(readFileSync(path.join(home, "package.json"), "utf8"));
   // Ours have no version for the world.
   if (p.name.startsWith("@eightblocks/") || parts.has(p.name)) continue;
-  const license = typeof p.license === "string" ? p.license : (p.license?.type ?? p.licenses?.[0]?.type ?? "");
+  const license =
+    typeof p.license === "string" ? p.license : (p.license?.type ?? p.licenses?.[0]?.type ?? "");
   const by = typeof p.author === "string" ? p.author : (p.author?.name ?? "");
   parts.set(p.name, { name: p.name, license, by: by.replace(/\s*[<(].*$/, ""), text: textOf(home) });
 }
@@ -61,13 +70,20 @@ parts.set("Instrument Sans", {
   text: texts.length - 1,
 });
 // Some packages of one house name the license, and only its first package has the words.
-for (const [start, house] of [["@react-native/", "react-native"], ["expo-", "expo"]])
+for (const [start, house] of [
+  ["@react-native/", "react-native"],
+  ["expo-", "expo"],
+])
   for (const p of parts.values())
     if (p.text === null && p.name.startsWith(start) && p.license === parts.get(house)?.license)
       p.text = parts.get(house).text;
-const all = [...parts.values()].sort((a, b) => a.name.replace("@", "").localeCompare(b.name.replace("@", ""), "en"));
+const all = [...parts.values()].sort((a, b) =>
+  a.name.replace("@", "").localeCompare(b.name.replace("@", ""), "en"),
+);
 writeFileSync(path.join(root, "assets/licenses.json"), `${JSON.stringify({ parts: all, texts })}\n`);
 rmSync(out, { recursive: true, force: true });
 if (all.length < 60) throw new Error(`Only ${all.length} parts. Did Metro change how it writes its maps?`);
 const silent = all.filter((p) => p.text === null).map((p) => p.name);
-console.log(`${all.length} parts, ${texts.length} different texts. Without a text of their own: ${silent.join(", ") || "none"}`);
+console.log(
+  `${all.length} parts, ${texts.length} different texts. Without a text of their own: ${silent.join(", ") || "none"}`,
+);
