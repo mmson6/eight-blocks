@@ -85,7 +85,7 @@ Every other answer has the shape `{ error: { code, message } }`. The codes stand
 | `POST /auth/* (Better Auth)` | Email code, Apple, Google, passkey, sessions | 4.1, 4.2, 4.8, 4.11, 4.10 | 1.14, 1.16, 1.17, 1.18, 1.22, 1.23, 1.15, 1.19, 1.24 |
 | `GET, PATCH /me`<br>`POST /me/email, /me/email/undo` | Name, email change with a code to the new address. The old one can take it back for 7 days | 4.3 | 8.1, 8.3, 8.4, 1.20 |
 | `/me/addresses, /me/cards` | Cards through Stripe only | 4.4, 4.9 | 8.12, 8.13, 8.14, 4.11, 8.15 |
-| `/me/following, /me/messages-settings` | Follow, and one switch per kind of message | 4.6, 4.5 | 8.7, 3.13, 8.17 |
+| `/me/following, /me/following/{shop}/about, /me/messages-settings` | Follow, what to hear about from one roaster, and one switch per kind of message | 4.6, 4.5 | 8.7, 3.13, 8.17 |
 | `GET, PUT /me/taste`, `PUT /me/taste/from-orders` | The three answers, how long each bar is, whether what they buy counts | 12.3, 12.4, 4.3 | 1.8 to 1.10, 8.8, 8.22 |
 | `GET /taste-matches` | Three coffees of a taste, each from another roaster | 12.4 | 1.11 |
 | `GET /me/points` | Balance and its worth, on the way, the last day, history, the rules of today | 12.1 | 8.5, 8.6 |

@@ -56,6 +56,18 @@ export const makeFollow =
   (userId: string, shop: string, on: boolean): Promise<void> =>
     unit.run({ kind: "user", userId }, (tx) => tx.asks.follow(userId, shop, on, clock.now()));
 
+/** What reaches them from one shop. Whoever does not follow it has nothing to set. */
+export const makeHearAbout =
+  ({ unit }: Omit<AskDeps, "secrets">) =>
+  (userId: string, shop: string, about: HearAbout): Promise<void> =>
+    unit.run({ kind: "user", userId }, async (tx) => {
+      if (!(await tx.asks.hearAbout(userId, shop, about))) throw new NotFound("following");
+    });
+export interface HearAbout {
+  readonly roastDays: boolean;
+  readonly newCoffee: boolean;
+}
+
 export interface Concern {
   readonly roasteryId: string;
   readonly kind: "food_safety" | "false_date" | "identity" | "other";
@@ -208,6 +220,8 @@ export interface Asks {
   waitFor(email: string, wish: WaitFor, at: Date): Promise<boolean>;
   followByEmail(shop: string, email: string, at: Date): Promise<void>;
   follow(userId: string, shop: string, on: boolean, at: Date): Promise<void>;
+  /** False: they do not follow it. */
+  hearAbout(userId: string, shop: string, about: HearAbout): Promise<boolean>;
   addConcern(concern: Concern, at: Date): Promise<void>;
   addListingReport(listing: string, report: ListingReport, at: Date): Promise<void>;
   seeListing(listing: string, kind: SeenOnListing, visitor: string, at: Date): Promise<void>;

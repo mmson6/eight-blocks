@@ -21,6 +21,7 @@ import {
   saveName,
   saveTaste,
   setEmailTopic,
+  setHearAbout,
   setTasteFromOrders,
   signEveryoneOut,
   signOutElsewhere,
@@ -53,6 +54,10 @@ export function accountRoutes(open: Open, app: App) {
   });
   open(unfollow, async (call) => {
     await app.follow(signedIn(call).userId, call.params.shop, false);
+    return done;
+  });
+  open(setHearAbout, async (call) => {
+    await app.hearAbout(signedIn(call).userId, call.params.shop, call.body);
     return done;
   });
 

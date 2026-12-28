@@ -107,6 +107,7 @@ import {
   makeGoodbye,
   makeHandOver,
   makeHandOverRoastery,
+  makeHearAbout,
   makeImportFromFile,
   makeImportFromStore,
   makeInvite,
@@ -598,6 +599,7 @@ const parts = {
   // Asking, without buying
   askToBeTold: makeAskToBeTold,
   follow: makeFollow,
+  hearAbout: makeHearAbout,
   followByEmail: makeFollowByEmail,
   reportConcern: makeReportConcern,
   reportListing: makeReportListing,

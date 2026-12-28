@@ -36,6 +36,7 @@ Made by `pnpm openapi` from `packages/contracts`. Do not edit it by hand. What g
 | `GET /v1/shop/me` | `whoAmI` | Everybody | Who is signed in, for the top of every page. null: nobody. |  |
 | `PUT /v1/shop/me/following/:shop` | `follow` | Signed in | Hear from this roastery before it roasts. |  |
 | `DELETE /v1/shop/me/following/:shop` | `unfollow` | Signed in | Stop hearing from it. |  |
+| `PUT /v1/shop/me/following/:shop/about` | `setHearAbout` | Signed in | What to hear about from a roastery that somebody follows: each roast, a new coffee. |  |
 | `GET /v1/shop/me/account` | `getAccount` | Signed in | Name, email, how and where somebody is signed in, and a word about each page of the account. |  |
 | `GET /v1/shop/me/points` | `getPoints` | Signed in | How many points somebody has, what happened to them, and the rules of today. |  |
 | `GET /v1/shop/me/taste` | `getTaste` | Signed in | What somebody likes: their three answers, and what their last bags say. |  |

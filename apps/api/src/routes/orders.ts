@@ -201,6 +201,8 @@ const briefView = (app: App, { order, today, coffee, asks, again }: Listed): Ord
   placedAt: iso(order.placedAt ?? app.clock.now()),
   gotItAt: order.status === "fulfilled" ? iso(order.statusSince) : null,
   roastOn: order.roastOn,
+  pickupFrom: isoOrNull(order.fulfillment === "pickup" ? order.pickupFrom : null),
+  holdUntil: order.holdUntil,
   arrives: order.arrives,
   coffees: order.items.map((i) => ({ name: i.name, quantity: i.quantity })),
   photo: photoOf(app, coffee),

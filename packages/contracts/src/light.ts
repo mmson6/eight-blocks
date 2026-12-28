@@ -528,6 +528,7 @@ export const setEmailTopic = at("setEmailTopic", "PUT", "/v1/shop/me/emails/:top
 export const setExtra = at("setExtra", "PUT", "/v1/roaster/:shop/roasts/:id/extra");
 export const setFileColumns = at("setFileColumns", "PUT", "/v1/roaster/:shop/numbers/files/:id/columns");
 export const setGoal = at("setGoal", "PUT", "/v1/roaster/:shop/numbers/goal");
+export const setHearAbout = at("setHearAbout", "PUT", "/v1/shop/me/following/:shop/about");
 export const setImportColumns = at("setImportColumns", "PUT", "/v1/roaster/:shop/imports/:id/columns");
 export const setOldestApp = at("setOldestApp", "PUT", "/v1/admin/oldest-app");
 export const setOurDiscount = at("setOurDiscount", "PUT", "/v1/admin/discount");

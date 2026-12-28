@@ -80,6 +80,8 @@ export const RoasterLine = z.object({
   ready: z.number(),
   coffees: z.number(),
   photo: Photo.nullable(),
+  /** The coffee of the next roast, or one that is ready. null: nothing can be bought there. */
+  look: CoffeeLook.nullable(),
   prices: z.object({ from: Cents, until: Cents }).nullable(),
   sellsOnline: z.boolean().nullable(),
   checkedOn: Day.nullable(),

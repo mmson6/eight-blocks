@@ -251,6 +251,7 @@ export function makeShopPages({ database: db, clock, secrets, fileUrl, keepMenuS
     const at = r.lat !== null && r.lng !== null ? { lat: r.lat, lng: r.lng } : null;
     const next = nextRoasts(mine)[0];
     const joined = r.roastery_status === "active" || r.roastery_status === "paused";
+    const shown = next?.coffees[0] ?? mine[0];
     return {
       slug: r.slug,
       name: r.name,
@@ -265,6 +266,7 @@ export function makeShopPages({ database: db, clock, secrets, fileUrl, keepMenuS
       ready: mine.filter((c) => c.readyRoastedOn !== null).length,
       coffees: mine.length,
       photo: r.photo ? { url: photoUrl(r.photo), alt: r.name } : null,
+      look: shown ? look(shown) : null,
       prices:
         r.price_low_cents !== null && r.price_high_cents !== null
           ? { from: r.price_low_cents, until: r.price_high_cents }
@@ -454,6 +456,8 @@ export function makeShopPages({ database: db, clock, secrets, fileUrl, keepMenuS
             "r.timezone",
             "m.slug as market",
             "m.id as market_id",
+            "f.roast_days",
+            "f.new_coffee",
             e
               .selectFrom("orders as o")
               .select((x) => x.fn.countAll<number>().as("n"))
@@ -483,6 +487,7 @@ export function makeShopPages({ database: db, clock, secrets, fileUrl, keepMenuS
                 nextRoast: next ? { on: next.on, orderBy: iso(next.orderBy), timeZone: r.timezone } : null,
                 away: r.takes_orders ? null : { until: r.paused_until },
                 orders: Number(r.orders),
+                about: { roastDays: r.roast_days, newCoffee: r.new_coffee },
               };
             })
             .sort(

@@ -150,7 +150,10 @@ export type InTheEnd =
   /** From the email a week later (Web 5.67). Most reports were solved without a word, so there is no conversation yet. */
   | { readonly number: string; readonly reportId: string };
 
-/** "Was everything all right in the end?" If not, one of us reads it. */
+/**
+ * "Was everything all right in the end?" If not, one of us reads it. In the app somebody can say it as soon as we have answered: "That
+ * helped" (App 8.4) ends the conversation.
+ */
 export const makeWasItAllRight =
   ({ unit, clock }: TalkDeps) =>
   (who: Who, about: InTheEnd, yes: boolean, note: string | null = null): Promise<void> =>
@@ -158,11 +161,11 @@ export const makeWasItAllRight =
       const now = clock.now();
       const talkId = "talkId" in about ? about.talkId : await talkOfReport(tx, about, now);
       const talk = await tx.talks.get(talkId);
-      if (talk.solvedAt === null) throw new Refused("too_late");
+      if (talk.solvedAt === null && talk.status !== "answered") throw new Refused("too_late");
       await tx.talks.set(talkId, {
         wasAllRight: yes,
         status: yes ? "closed" : "open",
-        ...(yes ? {} : { solvedAt: null }),
+        solvedAt: yes ? (talk.solvedAt ?? now) : null,
       });
       const text = note?.trim().slice(0, MOST) ?? "";
       const lines = yes ? [] : ["#not_really", ...(text && !text.startsWith("#") ? [text] : [])];

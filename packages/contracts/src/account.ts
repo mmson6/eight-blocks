@@ -58,6 +58,18 @@ export const unfollow = endpoint({
   params: z.object({ shop: z.string() }),
   answer: Done,
 });
+/** What reaches somebody from one roastery. Which way it comes stands in the settings of the emails and of the phone. */
+export const HearAbout = z.object({ roastDays: z.boolean(), newCoffee: z.boolean() });
+export const setHearAbout = endpoint({
+  id: "setHearAbout",
+  method: "PUT",
+  path: "/v1/shop/me/following/:shop/about",
+  door: "signed_in",
+  what: "What to hear about from a roastery that somebody follows: each roast, a new coffee.",
+  params: z.object({ shop: z.string() }),
+  body: HearAbout,
+  answer: Done,
+});
 
 // ---- Details (Web 4.3) --------------------------------------------------------------------------
 
@@ -307,6 +319,7 @@ export const listFollowing = endpoint({
         /** It takes no orders now. */
         away: z.object({ until: Day.nullable() }).nullable(),
         orders: z.number(),
+        about: HearAbout,
       }),
     ),
   }),

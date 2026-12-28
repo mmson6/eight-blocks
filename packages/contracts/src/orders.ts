@@ -182,7 +182,7 @@ export const Order = z.object({
   roastOn: Day.nullable(),
   roastedOn: Day.nullable(),
   roastedAt: Moment.nullable(),
-  /** What we promised at the checkout. */
+  /** What we promised at the checkout. null: it comes in a box. */
   pickupFrom: Moment.nullable(),
   readyAt: Moment.nullable(),
   holdUntil: Day.nullable(),
@@ -310,6 +310,10 @@ export const OrderBrief = z.object({
   placedAt: Moment,
   gotItAt: Moment.nullable(),
   roastOn: Day.nullable(),
+  /** What we promised at the checkout. */
+  pickupFrom: Moment.nullable(),
+  /** It is ready, and waits so long. */
+  holdUntil: Day.nullable(),
   arrives: DayRange.nullable(),
   /** "Colombia Pink Bourbon, 2 bags" */
   coffees: z.array(z.object({ name: z.string(), quantity: z.number() })),

@@ -113,6 +113,17 @@ export function askStore(trx: Scoped): Asks {
       }
     },
 
+    hearAbout: async (userId, shop, about) => {
+      const roasteryId = await asSystem(trx, () => shopBy(shop));
+      const { numUpdatedRows } = await trx
+        .updateTable("roastery_follow")
+        .set({ roast_days: about.roastDays, new_coffee: about.newCoffee })
+        .where("user_id", "=", userId)
+        .where("roastery_id", "=", roasteryId)
+        .executeTakeFirst();
+      return numUpdatedRows === 1n;
+    },
+
     addConcern: (concern, at) =>
       asSystem(trx, async () => {
         const shop = await trx
