@@ -36,7 +36,15 @@ describe("a link of the website, and a notice", () => {
     ["/orders/EB-1042/report/7/again", "/look-again?number=EB-1042&id=7"],
     ["/orders/EB-1042/stopped/9", "/stopped/EB-1042/9"],
     ["/orders/EB-1042/talk", "/talk/EB-1042"],
-    ["/orders/regular/5", "/regular/5"],
+    ["/orders/regular", "/regulars"],
+    ["/orders/regular/5?look=card", "/regular/5"],
+    ["/orders/regular/5/change", "/regular-change?id=5"],
+    ["/account", "/you"],
+    ["/account/points", "/points"],
+    ["/account/delete", "/leave"],
+    ["/help/talk", "/help"],
+    ["/privacy", "/legal/privacy"],
+    ["/taste?step=2", "/my-taste"],
     ["/orders/find", "/find-order"],
     ["/hi/dana7", "/hi/dana7"],
     ["/shelf", "/shelf"],
@@ -53,7 +61,7 @@ describe("a link of the website, and a notice", () => {
   });
 
   it.each([
-    "/privacy",
+    "/account/emails",
     "/for-roasteries",
     "/roaster",
     "/roaster/blue-door/orders",

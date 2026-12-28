@@ -15,7 +15,7 @@ import { usePress } from "../api/use-press";
 import { Button } from "../kit/button";
 import { Thumb } from "../kit/coffee";
 import { Wrong } from "../kit/field";
-import { Loaded } from "../kit/loaded";
+import { Loaded, TroubleCard } from "../kit/loaded";
 import { Page } from "../kit/page";
 import { Card, Row, Rows } from "../kit/rows";
 import { say } from "../kit/say";
@@ -41,7 +41,12 @@ export function RegularScreen() {
       home={paths.regulars}
       onRefresh={page.refetch}
     >
-      <Loaded of={page}>{(order) => <Regular order={order} />}</Loaded>
+      <Loaded
+        of={page}
+        gone={<TroubleCard trouble="gone" title="This regular order is not here." again={() => undefined} />}
+      >
+        {(order) => <Regular order={order} />}
+      </Loaded>
     </Page>
   );
 }

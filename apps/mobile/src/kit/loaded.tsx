@@ -1,7 +1,10 @@
+import * as w from "@eightblocks/words";
 import type { UseQueryResult } from "@tanstack/react-query";
 import type { ReactNode } from "react";
 import { ApiError } from "../api/ask";
+import { useLook } from "../look/look";
 import { byOs } from "../look/os";
+import { now, zoneHere } from "../platform/now";
 import { Box } from "./box";
 import { Button } from "./button";
 import { Icon } from "./icon";
@@ -29,20 +32,58 @@ export function Loaded<T>({
   of,
   shape,
   gone,
+  needs,
   children,
 }: {
   readonly of: UseQueryResult<T, Error>;
+  /** "The shop": who needs a signal, if there is none and nothing was saved. */
+  readonly needs?: string;
   /** What stands there while it loads. */
   readonly shape?: ReactNode;
   /** Its own words when it does not exist. */
   readonly gone?: ReactNode;
   readonly children: (data: T) => ReactNode;
 }) {
-  if (of.data !== undefined) return children(of.data);
+  if (of.data !== undefined)
+    return (
+      <>
+        <StaleLine of={of} />
+        {children(of.data)}
+      </>
+    );
   if (of.isPending && of.fetchStatus !== "paused" && !of.isError) return shape ?? <Waiting />;
   const trouble = of.isError ? troubleOf(of.error) : "no_signal";
   if (trouble === "gone" && gone) return gone;
-  return <TroubleCard trouble={trouble} again={() => void of.refetch()} busy={of.isFetching} />;
+  return (
+    <TroubleCard
+      trouble={trouble}
+      title={trouble === "no_signal" && needs ? `${needs} needs a signal.` : undefined}
+      again={() => void of.refetch()}
+      busy={of.isFetching}
+    />
+  );
+}
+
+/** "No signal. Showing what we saved at 9:40" (App 10.1). Nothing stands there as long as the page is right. */
+export function StaleLine({ of }: { readonly of: UseQueryResult<unknown, Error> }) {
+  const { c } = useLook();
+  const isPaused = of.fetchStatus === "paused";
+  const trouble = of.isError ? troubleOf(of.error) : isPaused ? "no_signal" : null;
+  if (of.data === undefined || (trouble !== "no_signal" && trouble !== "down")) return null;
+  const at = new Date(of.dataUpdatedAt).toISOString();
+  const zone = zoneHere();
+  const saved =
+    w.dayAt(at, zone) === w.dayAt(now().toISOString(), zone)
+      ? `at ${w.time(at, zone)}`
+      : w.day(w.dayAt(at, zone));
+  return (
+    <Box row gap={10} px={14} py={10} round={byOs(20, 14)} bg={c.fill} accessibilityRole="alert">
+      <Icon name={trouble === "down" ? "warning" : "noSignal"} size={20} />
+      <T k="small" w={600} flex>
+        {`${trouble === "down" ? "We are closed for a moment" : "No signal"}. Showing what we saved ${saved}`}
+      </T>
+    </Box>
+  );
 }
 
 /** For a sheet that is made of several answers: what it shows until all of them are there. */

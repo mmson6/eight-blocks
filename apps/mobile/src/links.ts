@@ -39,14 +39,38 @@ export function inTheApp(address: string): Href | null {
     case "orders":
       if (!second) return paths.orders;
       if (second === "find") return paths.findOrder;
-      if (second === "regular") return third ? paths.regular(third) : paths.regulars;
+      if (second === "regular")
+        return third
+          ? fourth === "change"
+            ? paths.regularChange(third)
+            : paths.regular(third)
+          : paths.regulars;
       return ofOrder(second, words.slice(2), asked);
     case "account":
-      return second === "notes" ? paths.tried : null;
+      return second ? (ACCOUNT[second] ?? null) : paths.you;
+    case "help":
+      return paths.help;
+    case "taste":
+      return paths.myTaste;
+    case "refunds":
+    case "terms":
+    case "privacy":
+    case "shipping-and-pickup":
+      return paths.policy(first);
     default:
       return words.length === 1 && RESERVED.has(first) ? null : ofCity(words);
   }
 }
+
+/** Which emails somebody gets is a matter of the website, and so is the copy of their data, which opens from an email. */
+const ACCOUNT: Readonly<Record<string, Href>> = {
+  addresses: paths.addresses,
+  delete: paths.leave,
+  following: paths.following,
+  invite: paths.invite,
+  notes: paths.tried,
+  points: paths.points,
+};
 
 /** Pages of the website that are no city. */
 const RESERVED = new Set([
@@ -55,15 +79,9 @@ const RESERVED = new Set([
   "for-roasteries",
   "gallery",
   "gift",
-  "help",
   "how-it-works",
-  "privacy",
-  "refunds",
   "roaster",
-  "shipping-and-pickup",
   "signin",
-  "taste",
-  "terms",
 ]);
 
 /** `/orders/EB-1042/report/7/right` */

@@ -1,0 +1,85 @@
+import { listOrders, listTalks, type Talk } from "@eightblocks/contracts";
+import * as w from "@eightblocks/words";
+import { useAsk } from "../api/query";
+import { Thumb } from "../kit/coffee";
+import { StillComing } from "../kit/loaded";
+import { Page } from "../kit/page";
+import { Row, Rows } from "../kit/rows";
+import { useMe } from "../me/visitor";
+import { cardOfOrder } from "../orders/words";
+import { paths } from "../paths";
+import { usePromises } from "./use-promises";
+
+/** Short questions, answers that somebody can act on, and a person (App 8.24). */
+export function HelpScreen() {
+  const me = useMe();
+  const { status, promises } = usePromises();
+  const when = Boolean(me);
+  const orders = useAsk(listOrders, { query: {} }, { keep: true, when }).data?.now ?? [];
+  const talks = (useAsk(listTalks, {}, { keep: true, when, fresh: 15 }).data?.talks ?? []).filter(isNew);
+  return (
+    <Page title="Help" home={paths.you}>
+      {talks.length > 0 ? (
+        <Rows title="You and us">
+          {talks.map((t) => (
+            <Row
+              key={t.id}
+              icon="talk"
+              sign={t.status === "answered" ? "green" : "gray"}
+              title={t.status === "answered" ? "We answered" : "We are on it"}
+              sub={t.orderNumber ? `About ${t.orderNumber}` : w.shorten(firstLine(t), 60)}
+              to={t.orderNumber ? paths.talk(t.orderNumber) : paths.thread(t.id)}
+            />
+          ))}
+        </Rows>
+      ) : null}
+      {orders.length > 0 ? (
+        <Rows title="About an order" inset={80}>
+          {orders.slice(0, 3).map((o) => {
+            const says = cardOfOrder(o);
+            return (
+              <Row
+                key={o.number}
+                strong
+                picture={<Thumb look={o.look} size={48} />}
+                title={says.title}
+                sub={says.text}
+                to={paths.problem(o.number)}
+              />
+            );
+          })}
+        </Rows>
+      ) : null}
+      <Rows>
+        <Row
+          icon="talk"
+          sign="green"
+          title="Write to us"
+          sub={
+            promises
+              ? `A person answers within ${w.workingHours(promises.answerHours)}`
+              : "A person answers, Monday to Friday"
+          }
+          to={paths.contact()}
+        />
+      </Rows>
+      {promises ? (
+        w.help(promises).map((part, p) => (
+          <Rows key={part.title} title={part.title}>
+            {part.answers.map((a, n) => (
+              <Row key={a.ask} title={a.ask} to={paths.answer(p, n)} />
+            ))}
+          </Rows>
+        ))
+      ) : (
+        <StillComing of={[status]} />
+      )}
+    </Page>
+  );
+}
+
+const firstLine = (t: Talk): string => t.lines.find((l) => l.author === "customer")?.body ?? t.about;
+/** Not over yet, or over since a few days. */
+const isNew = (t: Talk): boolean =>
+  t.status !== "closed" &&
+  (!t.solvedAt || Date.parse(`${t.today}T00:00:00Z`) - Date.parse(t.solvedAt) < 7 * 86_400_000);

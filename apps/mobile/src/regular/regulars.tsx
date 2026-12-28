@@ -6,7 +6,7 @@ import { useAsk } from "../api/query";
 import { Box } from "../kit/box";
 import { Button } from "../kit/button";
 import { BagPicture } from "../kit/coffee";
-import { Loaded, TroubleCard } from "../kit/loaded";
+import { Loaded } from "../kit/loaded";
 import { Page } from "../kit/page";
 import { Press } from "../kit/press";
 import { Round } from "../kit/round";
@@ -178,10 +178,3 @@ function Never({ isSignedIn }: { readonly isSignedIn: boolean }) {
     </>
   );
 }
-
-/** For somebody who comes to one that is not theirs, or is gone. */
-export const NoRegular = () => (
-  <Page home={paths.regulars}>
-    <TroubleCard trouble="gone" title="This regular order is not here." again={() => undefined} />
-  </Page>
-);

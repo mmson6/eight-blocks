@@ -11,6 +11,7 @@ import {
   PlatformPay,
   PlatformPayError,
   presentPaymentSheet,
+  resetPaymentSheetCustomer,
 } from "@stripe/stripe-react-native";
 import { useQuery } from "@tanstack/react-query";
 import Constants from "expo-constants";
@@ -197,6 +198,11 @@ export function usePaying({ totalCents, name, email, hasAccount, again }: PayFor
   );
   return { state, chosen, choose, confirm, byWallet, retry: useCallback(() => setRound((n) => n + 1), []) };
 }
+
+/** The card sheet does not show the cards of the last person any more. */
+export const forgetPaying = async (): Promise<void> => {
+  if (started) await resetPaymentSheetCustomer();
+};
 
 /** Only a browser needs a place for its own card sheet. */
 export const PayHost = (): null => null;

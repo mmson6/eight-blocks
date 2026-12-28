@@ -1,4 +1,4 @@
-import { useRouter } from "expo-router";
+import { type Href, useRouter } from "expo-router";
 import { useRef, useState } from "react";
 import { Pressable, TextInput, type TextInputInstance, View } from "react-native";
 import { Box } from "../kit/box";
@@ -15,17 +15,46 @@ import { useStatus } from "../me/visitor";
 import { paths } from "../paths";
 import { feel } from "../platform/feel";
 import { goingIn, useGoIn } from "./go-in";
-import { checkCode, TRIES, useEmailCode } from "./use-email-code";
+import { type Checked, checkCode, TRIES, useEmailCode } from "./use-email-code";
 
 const LENGTH = 6;
 
-/** Six numbers from an email (App 1.17, 1.18, 1.22). Nobody has to press a button after the last one. */
+/** Signing in (App 1.17, 1.18, 1.22). */
 export function CodeScreen() {
   const router = useRouter();
   const goIn = useGoIn();
   const { email } = goingIn.useNow();
+  return (
+    <CodePage
+      email={email}
+      home={paths.signinEmail}
+      sender={useEmailCode()}
+      check={(digits) => checkCode(email, digits)}
+      onIn={goIn}
+      onOther={() => router.dismissTo(paths.signinEmail)}
+    />
+  );
+}
+
+/** Six numbers from an email. Nobody has to press a button after the last one. */
+export function CodePage({
+  email,
+  home,
+  sender,
+  check,
+  onIn,
+  onOther,
+}: {
+  readonly email: string;
+  readonly home: Href;
+  /** Sends the next code. */
+  readonly sender: Pick<ReturnType<typeof useEmailCode>, "busy" | "wrong" | "send">;
+  readonly check: (digits: string) => Promise<Checked>;
+  readonly onIn: () => Promise<void>;
+  /** Back to where the email is typed. */
+  readonly onOther: () => void;
+}) {
   const from = useStatus().data?.company.email;
-  const sender = useEmailCode();
   const [code, setCode] = useState("");
   const [tries, setTries] = useState(TRIES);
   const [ended, setEnded] = useState(false);
@@ -49,11 +78,8 @@ export function CodeScreen() {
     if (wrong) setWrong(null);
     if (digits.length < LENGTH) return;
     setBusy(true);
-    const is = await checkCode(email, digits);
-    if (is === "in") {
-      await goIn();
-      return;
-    }
+    const is = await check(digits);
+    if (is === "in") return onIn();
     setBusy(false);
     feel.no();
     const left = tries - 1;
@@ -67,7 +93,7 @@ export function CodeScreen() {
 
   if (ended)
     return (
-      <Page title="That code no longer works" home={paths.signinEmail}>
+      <Page title="That code no longer works" home={home}>
         <T k="body" tone="soft">
           A code works for 10 minutes and 5 tries. Ask for a new one and use the newest email.
         </T>
@@ -82,17 +108,12 @@ export function CodeScreen() {
             title="Nothing arrived?"
             sub={`Look in spam for ${from ?? "our email"}`}
           />
-          <Row
-            icon="pen"
-            sign="gray"
-            title="Use another email"
-            onPress={() => router.dismissTo(paths.signinEmail)}
-          />
+          <Row icon="pen" sign="gray" title="Use another email" onPress={onOther} />
         </Rows>
       </Page>
     );
   return (
-    <Page title="Enter the code" sub={`Sent to ${email}`} home={paths.signinEmail}>
+    <Page title="Enter the code" sub={`Sent to ${email}`} home={home}>
       <Box gap={14}>
         <Digits
           code={code}

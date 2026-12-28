@@ -1,14 +1,17 @@
 import { type CoffeeCard, type Home, home } from "@eightblocks/contracts";
 import * as w from "@eightblocks/words";
 import { useAsk } from "../api/query";
+import { useFindMe } from "../area/use-find-me";
 import { Box } from "../kit/box";
+import { Button } from "../kit/button";
 import { BagPicture, Thumb } from "../kit/coffee";
+import { Icon } from "../kit/icon";
 import { Loaded } from "../kit/loaded";
 import { openMenu } from "../kit/menu";
 import { Page } from "../kit/page";
 import { Press } from "../kit/press";
 import { Round } from "../kit/round";
-import { Row, Rows } from "../kit/rows";
+import { Card, Row, Rows } from "../kit/rows";
 import { Section, Strip } from "../kit/section";
 import { On, T } from "../kit/text";
 import { BagSign } from "../kit/tops";
@@ -48,8 +51,45 @@ export function ShopScreen() {
       }
     >
       <Filters />
-      <Loaded of={page}>{(data) => <Everything data={data} />}</Loaded>
+      <Loaded of={page} needs="The shop">
+        {(data) => (
+          <>
+            {area ? null : <NoArea />}
+            <Everything data={data} />
+          </>
+        )}
+      </Loaded>
     </Page>
+  );
+}
+
+/** Nobody has said where they are, so all of the city stands here (App 10.7). */
+function NoArea() {
+  const me = useFindMe();
+  return (
+    <Card gap={12}>
+      <Box row gap={14}>
+        <Icon name="arrow" size={26} />
+        <Box flex gap={4}>
+          <T k="row" w={600}>
+            Choose an area to see who is close.
+          </T>
+          {me.says ? (
+            <T k="small" tone="soft">
+              {me.says}
+            </T>
+          ) : null}
+        </Box>
+      </Box>
+      <Box row gap={8} wrap>
+        <Button small narrow to={paths.area}>
+          Choose
+        </Button>
+        <Button small narrow kind="soft" onPress={me.locate} busy={me.busy}>
+          Use location
+        </Button>
+      </Box>
+    </Card>
   );
 }
 

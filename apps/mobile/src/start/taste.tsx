@@ -1,7 +1,11 @@
-import type { TasteAnswers } from "@eightblocks/contracts";
+import { getTaste, home, saveTaste, type TasteAnswers } from "@eightblocks/contracts";
 import * as w from "@eightblocks/words";
-import { useLocalSearchParams } from "expo-router";
+import { useLocalSearchParams, useRouter } from "expo-router";
+import { ask } from "../api/ask";
+import { renew } from "../api/query";
+import { usePress } from "../api/use-press";
 import { Box } from "../kit/box";
+import { Wrong } from "../kit/field";
 import { useGo } from "../kit/go";
 import { Steps } from "../kit/marks";
 import type { OwnBagName } from "../kit/own-bags";
@@ -11,6 +15,7 @@ import { T } from "../kit/text";
 import { BagTile, PhotoTile } from "../kit/tiles";
 import { fieldOf } from "../look/colors";
 import { BREW_PHOTO, LASTS_PHOTO } from "../look/photos";
+import { useMe } from "../me/visitor";
 import { paths } from "../paths";
 import { feel } from "../platform/feel";
 import { saysSomething, useTasteKept } from "./taste-kept";
@@ -30,22 +35,28 @@ const ASKS = ["What do you like in a cup?", "How do you make it?", "How long doe
 /** Three questions, one on a page (App 1.8 to 1.10). Pressing an answer goes on, and "Skip" leaves them all. */
 export function TasteScreen() {
   const go = useGo();
-  const step = Number(useLocalSearchParams<{ step: string }>().step) || 1;
+  const said = useLocalSearchParams<{ step: string; again?: string }>();
+  const step = Number(said.step) || 1;
+  const isAgain = said.again === "1";
+  const finish = useFinish();
   const [taste, setTaste] = useTasteKept();
   const answer = (change: Partial<TasteAnswers>) => {
+    const next = { ...taste, ...change };
     feel.tick();
-    setTaste({ ...taste, ...change });
-    go(step < 3 ? paths.startTaste(step + 1) : paths.startMatches);
+    setTaste(next);
+    if (step < 3) return go(paths.startTaste(step + 1, isAgain));
+    if (isAgain) void finish.run(next);
+    else go(paths.startMatches);
+  };
+  const skip = () => {
+    if (isAgain) return step < 3 ? go(paths.startTaste(step + 1, true)) : void finish.run(taste);
+    go(saysSomething(taste) && step > 1 ? paths.startMatches : paths.startNotices);
   };
   return (
     <Page
-      home={paths.where}
+      home={isAgain ? paths.myTaste : paths.where}
       right={
-        <Round
-          words="Skip"
-          label="Skip the questions"
-          onPress={() => go(saysSomething(taste) && step > 1 ? paths.startMatches : paths.startNotices)}
-        />
+        <Round words="Skip" label={isAgain ? "Skip this question" : "Skip the questions"} onPress={skip} />
       }
     >
       <Box gap={18}>
@@ -87,9 +98,28 @@ export function TasteScreen() {
                 />
               ))}
       </Box>
+      <Wrong>{finish.wrong}</Wrong>
     </Page>
   );
 }
+/** "Answer the questions again" (App 8.8): the account gets the answers, and they are back at "My taste". */
+function useFinish() {
+  const router = useRouter();
+  const me = useMe();
+  const { wrong, run } = usePress();
+  return {
+    wrong,
+    run: (answers: TasteAnswers) =>
+      run(async () => {
+        if (me) {
+          await ask(saveTaste, { body: answers });
+          await renew(getTaste, home);
+        }
+        router.dismissTo(paths.myTaste);
+      }),
+  };
+}
+
 const entries = <T extends object>(all: T) => Object.entries(all) as [keyof T, T[keyof T]][];
 const LASTS = [
   [7, ...w.BAG_LASTS[7]],

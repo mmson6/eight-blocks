@@ -11,9 +11,10 @@ import { useArea, useHere, useStatus } from "../me/visitor";
 import { paths } from "../paths";
 import { feel } from "../platform/feel";
 import { useSlow } from "../platform/slow";
-import { areaOf, findMe, placeOf, useAreas } from "./find";
+import { areaOf, placeOf, useAreas } from "./find";
 import { byDistance } from "./miles";
 import { farAway } from "./too-far";
+import { useFindMe } from "./use-find-me";
 
 const CLOSE_BY = 6;
 
@@ -25,24 +26,11 @@ export function AreaSheet() {
   const status = useStatus().data;
   const [area, setArea] = useArea();
   const [typed, setTyped] = useState("");
-  const [looking, setLooking] = useState<"no" | "asks" | "refused" | "failed">("no");
   const words = useSlow(typed);
   const page = useAreas(here?.market, words);
   const all = useAreas(here?.market, "").data;
 
-  const locate = async () => {
-    setLooking("asks");
-    const found = await findMe();
-    if (found.kind === "near") {
-      feel.done();
-      setArea(found.area);
-      router.back();
-    } else if (found.kind === "far") {
-      farAway.set({ far: found.far });
-      router.back();
-      go(paths.tooFar);
-    } else setLooking(found.kind);
-  };
+  const me = useFindMe({ near: () => router.back() });
   return (
     <Sheet title="Your area" tall>
       <SearchBox value={typed} onChange={setTyped} says="Neighborhood or ZIP" />
@@ -61,13 +49,9 @@ export function AreaSheet() {
                   icon="arrow"
                   title="Use my location"
                   tone="link"
-                  busy={looking === "asks"}
-                  onPress={() => void locate()}
-                  {...(looking === "refused"
-                    ? { sub: "Your phone keeps it to itself. That is fine: type your area." }
-                    : looking === "failed"
-                      ? { sub: "Your phone did not find it. Type your area." }
-                      : {})}
+                  busy={me.busy}
+                  onPress={me.locate}
+                  sub={me.says ?? undefined}
                 />
                 {shown.map((a) => (
                   <Row
@@ -88,7 +72,6 @@ export function AreaSheet() {
                     sub={`${Math.round(far.miles)} miles from ${market.name}. No roaster near there yet`}
                     onPress={() => {
                       farAway.set({ far: { ...far, city: market.name, market: market.slug } });
-                      router.back();
                       go(paths.tooFar);
                     }}
                   />

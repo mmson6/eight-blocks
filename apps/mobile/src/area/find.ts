@@ -33,6 +33,13 @@ export const areaOf = (market: string, a: Pick<AreaRow, "slug" | "name" | "zips"
   ...(a.zips[0] ? { zip: a.zips[0] } : {}),
 });
 
+export type LocationState = "yes" | "no" | "not_asked";
+/** What somebody has told the phone. It does not ask. */
+export async function locationState(): Promise<LocationState> {
+  const { granted, status } = await Location.getForegroundPermissionsAsync();
+  return granted ? "yes" : status === "undetermined" ? "not_asked" : "no";
+}
+
 async function position(): Promise<Point | "refused"> {
   const { granted } = await Location.requestForegroundPermissionsAsync();
   if (!granted) return "refused";

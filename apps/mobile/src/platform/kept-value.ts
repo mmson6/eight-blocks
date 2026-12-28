@@ -16,6 +16,8 @@ export type KeptKey =
   | "searches"
   | "seen_notices"
   | "taste"
+  | "tell_mistakes"
+  | "vibration"
   | "was_in"
   | "welcomed"
   | "answers";

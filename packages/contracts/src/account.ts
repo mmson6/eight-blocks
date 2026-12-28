@@ -1,6 +1,6 @@
 import { z } from "zod";
 import { AddressInput } from "./buying";
-import { Cents, Day, Done, Moment } from "./common";
+import { Cents, CoffeeLook, Day, Done, Moment } from "./common";
 import { endpoint } from "./endpoint";
 import { FolderTable } from "./numbers-pages";
 import { MarketName } from "./shop";
@@ -315,6 +315,8 @@ export const listFollowing = endpoint({
         slug: z.string(),
         name: z.string(),
         market: z.string(),
+        /** The bag that is roasted next. */
+        look: CoffeeLook.nullable(),
         nextRoast: z.object({ on: Day, orderBy: Moment, timeZone: z.string() }).nullable(),
         /** It takes no orders now. */
         away: z.object({ until: Day.nullable() }).nullable(),

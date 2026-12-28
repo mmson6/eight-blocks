@@ -6,7 +6,8 @@ import { View } from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { useAsk } from "../api/query";
 import { fileAt } from "../api/site";
-import { findMe, placeOf, useAreas } from "../area/find";
+import { placeOf, useAreas } from "../area/find";
+import { useFindMe } from "../area/use-find-me";
 import { Box } from "../kit/box";
 import { Button } from "../kit/button";
 import { Thumb } from "../kit/coffee";
@@ -33,7 +34,7 @@ export function MapScreen() {
   const back = useBack(paths.shop);
   const go = useGo();
   const here = useHere();
-  const [area, setArea] = useArea();
+  const [area] = useArea();
   const areas = useAreas(here?.market, "").data;
   const [picked, setPicked] = useState<string | null>(null);
   const [below, setBelow] = useState(0);
@@ -50,11 +51,7 @@ export function MapScreen() {
   // Who is picked stands in the middle, and otherwise the closest three do.
   const shown = open.data?.roasters.slice(0, 3) ?? [];
   const farthest = Math.max(2, ...shown.map((r) => r.miles ?? 4));
-  const locate = async () => {
-    const found = await findMe();
-    if (found.kind === "near") setArea(found.area);
-    else say(found.kind === "far" ? "No roaster is near you yet" : "Your phone did not say where it is");
-  };
+  const { locate } = useFindMe({ no: () => say("Your phone did not say where it is") });
   const panel = wide ? { left: 20, width: 400 } : { left: byOs(8, 0), right: byOs(8, 0) };
   return (
     <View style={{ flex: 1, backgroundColor: c.page }}>
@@ -79,7 +76,7 @@ export function MapScreen() {
           <Round icon={isIphone ? "back" : "backArrow"} label="Back" onPress={back} />
         </Floating>
         <Floating>
-          <Round icon="arrow" label="My location" onPress={() => void locate()} />
+          <Round icon="arrow" label="My location" onPress={locate} />
         </Floating>
       </Box>
       <View

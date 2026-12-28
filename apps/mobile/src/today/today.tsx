@@ -1,4 +1,4 @@
-import { type Home, home, listNotices } from "@eightblocks/contracts";
+import { type Home, home } from "@eightblocks/contracts";
 import * as w from "@eightblocks/words";
 import { Redirect } from "expo-router";
 import { useEffect } from "react";
@@ -10,6 +10,7 @@ import { Row, Rows } from "../kit/rows";
 import { Section, Strip } from "../kit/section";
 import { BagSign, YouSign } from "../kit/tops";
 import { largeOrder } from "../me/live";
+import { useNewNotices } from "../me/new-notices";
 import { useArea, useHere, useMe } from "../me/visitor";
 import { paths } from "../paths";
 import { useKept } from "../platform/kept-value";
@@ -86,10 +87,7 @@ function Today() {
 
 /** A dot on it: something came since they looked last. */
 function NoticesSign() {
-  const { data } = useAsk(listNotices, {}, { keep: true, fresh: 60 });
-  const [seen] = useKept<string | null>("seen_notices", null);
-  const newest = data?.notices[0]?.at;
-  const isNew = newest !== undefined && newest !== seen && (seen === null || newest > seen);
+  const isNew = useNewNotices() > 0;
   return <Round icon="bell" label={isNew ? "Notices, new ones" : "Notices"} to={paths.notices} dot={isNew} />;
 }
 

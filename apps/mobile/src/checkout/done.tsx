@@ -12,6 +12,7 @@ import { useEffect } from "react";
 import { View } from "react-native";
 import { renew, useAsk } from "../api/query";
 import { changeBag, EMPTY } from "../bag/bag";
+import { gift } from "../gift/typed";
 import { Box } from "../kit/box";
 import { Button } from "../kit/button";
 import { BagPicture } from "../kit/coffee";
@@ -40,6 +41,7 @@ export function DoneScreen() {
   useEffect(() => {
     if (!isPaid) return;
     if (wasBag) changeBag(() => EMPTY);
+    gift.reset();
     checkout.reset();
     void renew(home, listOrders);
   }, [isPaid, wasBag]);

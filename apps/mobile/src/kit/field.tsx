@@ -58,7 +58,7 @@ export function Field({ name, value, onChange, wrong, box, tall = false, end, ..
       <View>
         <Box row gap={12} px={16} at={tall ? "start" : "center"} style={{ minHeight: 52 }}>
           {tall ? null : (
-            <T k="row" style={{ minWidth: 70 }} tone={wrong ? "danger" : "ink"}>
+            <T k="row" style={{ minWidth: 88 }} tone={wrong ? "danger" : "ink"}>
               {name}
             </T>
           )}

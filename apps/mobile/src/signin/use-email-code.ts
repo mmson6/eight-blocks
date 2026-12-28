@@ -8,38 +8,46 @@ import { goingIn } from "./go-in";
 export const TRIES = 5;
 export const isEmail = (text: string): boolean => /^\S+@\S+\.\S+$/.test(text.trim());
 
+const forSigningIn = async (email: string): Promise<void> => {
+  await auth("/email-otp/send-verification-otp", { email, type: "sign-in" });
+  goingIn.set({ email });
+};
 /** Asks for six numbers by email. */
-export function useEmailCode() {
+export function useEmailCode(ask: (email: string) => Promise<unknown> = forSigningIn) {
   const [busy, setBusy] = useState(false);
   const [wrong, setWrong] = useState<string | null>(null);
-  const send = useCallback(async (typed: string): Promise<boolean> => {
-    const email = typed.trim().toLowerCase();
-    if (!isEmail(email)) {
-      setWrong("Type your email, like name@example.com.");
-      feel.no();
-      return false;
-    }
-    setBusy(true);
-    setWrong(null);
-    try {
-      await auth("/email-otp/send-verification-otp", { email, type: "sign-in" });
-      goingIn.set({ email });
-      return true;
-    } catch (error) {
-      feel.no();
-      setWrong(wentWrong(error));
-      return false;
-    } finally {
-      setBusy(false);
-    }
-  }, []);
+  const send = useCallback(
+    async (typed: string): Promise<boolean> => {
+      const email = typed.trim().toLowerCase();
+      if (!isEmail(email)) {
+        setWrong("Type your email, like name@example.com.");
+        feel.no();
+        return false;
+      }
+      setBusy(true);
+      setWrong(null);
+      try {
+        await ask(email);
+        return true;
+      } catch (error) {
+        feel.no();
+        setWrong(wentWrong(error));
+        return false;
+      } finally {
+        setBusy(false);
+      }
+    },
+    [ask],
+  );
   return { busy, wrong, send };
 }
 
 export type Checked = "in" | "wrong" | "ended" | { readonly says: string };
-export async function checkCode(email: string, digits: string): Promise<Checked> {
+export const checkCode = (email: string, otp: string): Promise<Checked> =>
+  checked(() => auth("/sign-in/email-otp", { email, otp }));
+export async function checked(work: () => Promise<unknown>): Promise<Checked> {
   try {
-    await auth("/sign-in/email-otp", { email, otp: digits });
+    await work();
     return "in";
   } catch (error) {
     const why = error instanceof ApiError ? error.code : "";

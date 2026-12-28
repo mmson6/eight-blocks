@@ -142,6 +142,9 @@ export function Row({
   testID,
 }: RowProps) {
   const { c, large } = useLook();
+  const opens = Boolean(to || onPress);
+  // Two things to press never lie in each other: a screen reader would find only the outer one.
+  const beside = opens && control ? control : null;
   const inside = (
     <Box
       row
@@ -183,7 +186,7 @@ export function Row({
           {end}
         </T>
       ) : null}
-      {control ? <Box>{control}</Box> : null}
+      {control && !beside ? <Box>{control}</Box> : null}
       {on ? (
         <Icon name="check" size={20} color={c.link} stroke={2.3} />
       ) : (to || onPress) && on === undefined && isIphone && !control ? (
@@ -195,8 +198,8 @@ export function Row({
       ) : null}
     </Box>
   );
-  if (!to && !onPress) return inside;
-  return (
+  if (!opens) return inside;
+  const press = (
     <Press
       feel="row"
       to={to}
@@ -211,6 +214,13 @@ export function Row({
     >
       {inside}
     </Press>
+  );
+  if (!beside) return press;
+  return (
+    <Box row>
+      <Box flex>{press}</Box>
+      <Box style={{ paddingRight: 16 }}>{beside}</Box>
+    </Box>
   );
 }
 

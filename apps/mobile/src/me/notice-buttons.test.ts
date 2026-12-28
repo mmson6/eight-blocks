@@ -15,7 +15,7 @@ describe("a tap on a notice", () => {
     ["at_five", "/shelf/again/blue-door/guji", { remind: "at_five" }],
     ["nothing", "/shelf/again/blue-door/guji", null],
     // A page that only the website has.
-    [null, "/account/points", { web: "/account/points" }],
+    [null, "/account/emails", { web: "/account/emails" }],
   ])("%s on %s", (button, opens, does) => {
     expect(afterTap({ opens, button })).toEqual(does);
   });

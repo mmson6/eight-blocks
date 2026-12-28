@@ -488,19 +488,27 @@ export function makeShopPages({ database: db, clock, secrets, fileUrl, keepMenuS
           .where("r.status", "!=", "offboarded")
           .execute();
         const roasts = new Map<string, NextRoast>();
+        /** The bag that is roasted next, or the first one on the menu. */
+        const shown = new Map<string, MenuCoffee>();
         for (const id of new Set(rows.map((r) => r.market_id))) {
           const menu = (await cityMenu(trx, id)).filter(canBeBought);
-          for (const r of nextRoasts(menu.map((c) => forLists(c, null)))) roasts.set(r.shop.id, r);
+          for (const c of menu) if (!shown.has(c.shop.id)) shown.set(c.shop.id, c);
+          for (const r of nextRoasts(menu.map((c) => forLists(c, null)))) {
+            roasts.set(r.shop.id, r);
+            if (r.coffees[0]) shown.set(r.shop.id, r.coffees[0]);
+          }
         }
         return {
           market: marketName(market),
           shops: rows
             .map((r) => {
               const next = roasts.get(r.id);
+              const bag = shown.get(r.id);
               return {
                 slug: r.slug,
                 name: r.name,
                 market: r.market,
+                look: bag ? look(bag) : null,
                 nextRoast: next ? { on: next.on, orderBy: iso(next.orderBy), timeZone: r.timezone } : null,
                 away: r.takes_orders ? null : { until: r.paused_until },
                 orders: Number(r.orders),
