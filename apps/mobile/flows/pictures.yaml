@@ -1,0 +1,54 @@
+# The five pictures for the two stores (docs/STORES.md, part 2). Run it on the largest iPhone, the largest iPad and an Android phone.
+appId: market.eightblocks.app.test
+---
+- runFlow: parts/begin.yaml
+- tapOn: "Shop"
+- tapOn: "Order by 6:00 pm Colombia Pink Bourbon.*"
+- waitForAnimationToEnd
+- takeScreenshot: 2-coffee
+- tapOn: "Back"
+- tapOn: "Today"
+- runScript:
+    file: parts/pretend.js
+    env:
+      WHAT: order
+      WITH: '{"email":"dana@example.com","lines":[{"coffee":"blue-door/ethiopia-guji-hambela"}]}'
+- evalScript: ${output.first = output.number}
+- runScript:
+    file: parts/pretend.js
+    env:
+      WHAT: until
+      WITH: '{"number":"${output.first}","status":"handed_over"}'
+- runScript:
+    file: parts/pretend.js
+    env:
+      WHAT: order
+      WITH: '{"email":"dana@example.com","lines":[{"coffee":"blue-door/rwanda-nyamasheke"}]}'
+- evalScript: ${output.second = output.number}
+- runScript:
+    file: parts/pretend.js
+    env:
+      WHAT: until
+      WITH: '{"number":"${output.second}","status":"ready"}'
+- runFlow: parts/sign-in.yaml
+- waitForAnimationToEnd
+- takeScreenshot: 1-today
+- tapOn: "Orders"
+- tapOn: ".*Nyamasheke.*"
+- tapOn: "I am here"
+- tapOn: "They want a code"
+- waitForAnimationToEnd
+- takeScreenshot: 3-code
+- tapOn: "Close"
+- tapOn: "Close"
+- tapOn: "Back"
+- tapOn: "Shelf"
+- waitForAnimationToEnd
+- takeScreenshot: 4-shelf
+- tapOn: "Brew guides"
+- tapOn: "Pour-over.*"
+- tapOn: "Start"
+- extendedWaitUntil:
+    visible: ".*0:3.*"
+    timeout: 40000
+- takeScreenshot: 5-timer

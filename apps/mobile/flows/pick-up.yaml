@@ -1,0 +1,34 @@
+# Somebody signs in, a bag is ready, and its code is there without a signal (App 5.5 to 5.7). Only an Android phone lets Maestro take the
+# signal away. On an iPhone the second half is by hand (docs/MOBILE.md, part 7).
+appId: market.eightblocks.app.test
+---
+- runFlow: parts/begin.yaml
+- runScript:
+    file: parts/pretend.js
+    env:
+      WHAT: order
+      WITH: '{"email":"dana@example.com","lines":[{"coffee":"blue-door/ethiopia-guji-hambela"}]}'
+- evalScript: ${output.order = output.number}
+- runScript:
+    file: parts/pretend.js
+    env:
+      WHAT: until
+      WITH: '{"number":"${output.order}","status":"ready"}'
+- runFlow: parts/sign-in.yaml
+- tapOn: "Orders"
+- tapOn: ".*Guji Hambela.*"
+- assertVisible: "I am here"
+- runFlow:
+    when:
+      platform: Android
+    commands:
+      - setAirplaneMode: enabled
+- tapOn: "I am here"
+- assertVisible: "Pickup for"
+- tapOn: "They want a code"
+- assertVisible: "Pickup code.*"
+- runFlow:
+    when:
+      platform: Android
+    commands:
+      - setAirplaneMode: disabled

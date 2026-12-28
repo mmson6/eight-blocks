@@ -4,10 +4,13 @@ import path from "node:path";
 
 const here = (to: string) => path.resolve(import.meta.dirname, "../..", to);
 
-/** One stage and one website for each worker, so tests that run at the same time never meet. */
-export async function openStand(worker: number) {
+/**
+ * One stage and one website for each worker, so tests that run at the same time never meet. `app`: the version of our app that runs in a
+ * browser stands where the website stands otherwise (playwright.app.config.ts).
+ */
+export async function openStand(worker: number, what: "website" | "app" = "website") {
   // Two runs on one computer, for example in two copies of the repository, stay apart with E2E_PORTS=20.
-  const from = Number(process.env.E2E_PORTS ?? 0) + worker;
+  const from = Number(process.env.E2E_PORTS ?? 0) + worker + (what === "app" ? 50 : 0);
   const [api, web] = [4300 + from, 3300 + from];
   const url = `http://localhost:${web}`;
   const logs = here("../test-results/logs");
@@ -29,16 +32,23 @@ export async function openStand(worker: number) {
     WORKER_MS: process.env.WORKER_MS ?? "2000",
   });
   // The same small server that runs on the internet (Dockerfile).
-  const site = run("web", here("web"), ["node", ".next/standalone/apps/web/server.js"], {
-    PORT: String(web),
-    HOSTNAME: "0.0.0.0",
-    API_URL: `http://127.0.0.1:${api}`,
-    WEB_URL: url,
-    // Like the one website that everybody may find.
-    PUBLIC_SITE: "yes",
-    // Except for the page with every piece of the kit.
-    GALLERY: "yes",
-  });
+  const website = () =>
+    run("web", here("web"), ["node", ".next/standalone/apps/web/server.js"], {
+      PORT: String(web),
+      HOSTNAME: "0.0.0.0",
+      API_URL: `http://127.0.0.1:${api}`,
+      WEB_URL: url,
+      // Like the one website that everybody may find.
+      PUBLIC_SITE: "yes",
+      // Except for the page with every piece of the kit.
+      GALLERY: "yes",
+    });
+  const app = () =>
+    run("app", here("mobile"), ["node", "scripts/serve.mjs"], {
+      PORT: String(web),
+      API_URL: `http://127.0.0.1:${api}`,
+    });
+  const site = what === "app" ? app() : website();
   /** Waits until both are gone: the next worker opens its own at the same two addresses. */
   const close = async () => {
     await Promise.all(
@@ -54,7 +64,7 @@ export async function openStand(worker: number) {
   };
   await Promise.all([
     answers(`http://127.0.0.1:${api}/test/problems`),
-    answers(`${url}/eightblocks-logo-horizontal.svg`),
+    answers(what === "app" ? `${url}/index.html` : `${url}/eightblocks-logo-horizontal.svg`),
   ]).catch(async (error) => {
     await close();
     throw error;
@@ -80,5 +90,7 @@ async function answers(url: string): Promise<void> {
     if (ok) return;
     await new Promise((later) => setTimeout(later, 250));
   }
-  throw new Error(`${url} does not answer. See test-results/logs, and run "pnpm build" first.`);
+  throw new Error(
+    `${url} does not answer. See test-results/logs, and run "pnpm build" first, or "pnpm --filter @eightblocks/mobile browser".`,
+  );
 }

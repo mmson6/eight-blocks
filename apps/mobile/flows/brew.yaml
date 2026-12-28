@@ -1,0 +1,17 @@
+# The timer goes on while somebody reads a message.
+appId: market.eightblocks.app.test
+---
+- runFlow: parts/begin.yaml
+- tapOn: "Shelf"
+- tapOn: "Brew guides"
+- tapOn: "Pour-over.*"
+- tapOn: "Start"
+- assertVisible: "Pause"
+- pressKey: Home
+- extendedWaitUntil:
+    notVisible: "Pause"
+    timeout: 5000
+- launchApp:
+    stopApp: false
+- assertVisible: "Pause"
+- assertNotVisible: "0:00"

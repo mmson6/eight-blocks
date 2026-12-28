@@ -1,0 +1,19 @@
+# From an app that nobody has opened yet to "Today", in Logan Square, without the questions about taste.
+appId: market.eightblocks.app.test
+---
+- runScript:
+    file: pretend.js
+    env:
+      WHAT: reset
+- launchApp:
+    clearState: true
+    clearKeychain: true
+    permissions:
+      all: deny
+- tapOn: "Get started"
+- tapOn: "Type a neighborhood"
+- inputText: "logan"
+- tapOn: "Logan Square.*"
+- tapOn: "Skip the questions"
+- tapOn: "Not now"
+- assertVisible: "Today"

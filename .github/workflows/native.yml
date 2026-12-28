@@ -1,0 +1,73 @@
+# NOT YET RUN on GitHub. Builds the app itself, for a phone: do the Swift, the Kotlin and every package fit together? By hand, before a
+# release and after an upgrade of Expo: Actions › Native › Run workflow. What it makes lies under the run for a week. The one for Android can
+# be put onto a phone, the one for an iPhone into the simulator of a Mac. Both talk to the test site.
+#
+# Android takes about 20 minutes. An iPhone takes about 30, and a minute on a Mac counts ten times.
+name: Native
+
+on:
+  workflow_dispatch:
+    inputs:
+      phone:
+        description: For which phone
+        type: choice
+        options: [android, iphone, both]
+        default: android
+
+permissions:
+  contents: read
+
+env:
+  APP_KIND: test
+  SITE_URL: https://staging.eightblocks.market
+  EXPO_NO_TELEMETRY: 1
+
+defaults:
+  run:
+    working-directory: apps/mobile
+
+jobs:
+  android:
+    if: inputs.phone != 'iphone'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 60
+    steps:
+      - uses: actions/checkout@v7
+      - uses: ./.github/actions/ready
+      - uses: actions/setup-java@v5
+        with:
+          distribution: temurin
+          java-version: 17
+          cache: gradle
+      - run: pnpm exec expo prebuild --platform android --no-install
+      # Phones only, no simulators: a quarter of the work.
+      - run: ./gradlew :app:assembleRelease -PreactNativeArchitectures=arm64-v8a
+        working-directory: apps/mobile/android
+      - uses: actions/upload-artifact@v7
+        with:
+          name: eight-blocks-test-android
+          path: apps/mobile/android/app/build/outputs/apk/release/*.apk
+          retention-days: 7
+
+  iphone:
+    if: inputs.phone != 'android'
+    runs-on: macos-26
+    timeout-minutes: 90
+    steps:
+      - uses: actions/checkout@v7
+      - uses: ./.github/actions/ready
+      - run: pnpm exec expo prebuild --platform ios --no-install
+      - run: pod install
+        working-directory: apps/mobile/ios
+      - run: |
+          set -o pipefail
+          xcodebuild -workspace *.xcworkspace -scheme "$(basename *.xcworkspace .xcworkspace)" -configuration Release \
+            -sdk iphonesimulator -destination "generic/platform=iOS Simulator" -derivedDataPath build \
+            CODE_SIGNING_ALLOWED=NO ARCHS=arm64 build | tail -n 200
+          ditto -c -k --keepParent build/Build/Products/Release-iphonesimulator/*.app eight-blocks-test.zip
+        working-directory: apps/mobile/ios
+      - uses: actions/upload-artifact@v7
+        with:
+          name: eight-blocks-test-simulator
+          path: apps/mobile/ios/eight-blocks-test.zip
+          retention-days: 7

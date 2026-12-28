@@ -1,0 +1,216 @@
+import { test as base, expect, type Locator, type Page } from "@playwright/test";
+import type { ScreenId } from "../lists/screens";
+import { note } from "./lists";
+import { isReadable } from "./readable";
+import { openStand, type Stand } from "./stand";
+import { DANA, Given, isSound, type SentMail } from "./test";
+
+// Our app in a browser that looks like a phone. The pages, the calls and the server are the real ones. What belongs to the phone has a
+// stand-in: the camera, the notices, the card sheet, the question whether it is really them (apps/mobile/src/platform/*.web.ts).
+
+export type Os = "ios" | "android";
+/** What our app keeps on a phone of somebody who has been here before. */
+const BEEN_HERE = {
+  welcomed: true,
+  area: { market: "chicago", slug: "logan-square", name: "Logan Square", zip: "60647" },
+};
+
+const TWICE_MS = 450;
+/** Pins stand where the places are, also close together. The list beside the map says the same (WCAG 2.5.8, "Essential"). */
+const MAPS: readonly ScreenId[] = ["1.5", "1.21", "3.8", "3.9"];
+
+/** One phone, and somebody who holds it. */
+export class Phone {
+  private last = { name: "", at: 0 };
+  constructor(
+    readonly page: Page,
+    readonly given: Given,
+    readonly url: string,
+    readonly os: Os,
+  ) {}
+  /** The words that differ between the two. */
+  by<T>(iphone: T, android: T): T {
+    return this.os === "ios" ? iphone : android;
+  }
+
+  /** Its clock says what the clock of the shop says. */
+  async tellTime(): Promise<void> {
+    const { now } = await this.given.ask<{ now: string }>("clock");
+    await this.page.clock.setSystemTime(new Date(now));
+  }
+  async clock(o: { to?: string; minutes?: number; days?: number }): Promise<void> {
+    await this.given.clock(o);
+    await this.tellTime();
+  }
+  /** Opens a page as a link does. */
+  async open(address: string): Promise<void> {
+    await this.page.goto(address);
+    await this.page.getByRole("button").or(this.page.getByRole("link")).first().waitFor();
+    await expect(this.page.getByLabel("Loading")).toHaveCount(0);
+  }
+  async signIn(who: { email?: string; name?: string } = { email: DANA, name: "Dana Kim" }): Promise<void> {
+    await this.given.signedIn(this.page.context(), this.url, who);
+  }
+  /** Opens a page and looks at it as `see` does. For what is not a screen of its own in the design. */
+  async look(address: string): Promise<void> {
+    await this.open(address);
+    await this.isSound([]);
+  }
+  /** Signs in with a code, from the page "Sign in or join". */
+  async signInWithCode(email: string, name?: string): Promise<void> {
+    await this.press("Continue with email");
+    await this.type("Email", email);
+    await this.press("Email me a code");
+    await expect(this.title("Enter the code")).toBeVisible();
+    await this.page.getByLabel("Code").fill(codeIn(await this.given.mail(email, "sign_in_code")));
+    if (name === undefined) return;
+    await expect(this.title("What should the roaster call out?")).toBeVisible();
+    await this.type("Name", name);
+    await this.press("Done");
+  }
+
+  /** The one on top: a sheet lies over a page, and the page is still there. */
+  title(name: string | RegExp): Locator {
+    return this.page.getByRole("heading", { level: 1, name }).filter({ visible: true }).last();
+  }
+  text(says: string | RegExp): Locator {
+    return this.page.getByText(says).filter({ visible: true }).last();
+  }
+  sheet(name: string | RegExp): Locator {
+    return this.page.getByRole("dialog", { name }).last();
+  }
+  /** Something to press, by what a screen reader says. */
+  button(name: string | RegExp, within: Page | Locator = this.page): Locator {
+    const how = typeof name === "string" ? { name, exact: true } : { name };
+    const found = within.getByRole("button", how).or(within.getByRole("link", how));
+    return found.filter({ visible: true }).last();
+  }
+  async press(name: string | RegExp, within?: Page | Locator): Promise<void> {
+    // The app takes a second tap in the same moment for a slip of the finger. People are not as fast as this test.
+    const soon = this.last.name === `${name}` ? this.last.at + TWICE_MS - Date.now() : 0;
+    if (soon > 0) await this.page.waitForTimeout(soon);
+    await this.button(name, within).click();
+    this.last = { name: `${name}`, at: Date.now() };
+  }
+  /** Keeps the finger on it, until the menu is there. */
+  async hold(name: string | RegExp): Promise<void> {
+    await this.button(name).click({ delay: 700 });
+  }
+  /** One of the ways in a menu. */
+  async choose(name: string | RegExp): Promise<void> {
+    const how = typeof name === "string" ? { name, exact: true } : { name };
+    await this.page.getByRole("menuitem", how).or(this.page.getByRole("menuitemradio", how)).click();
+  }
+  async pick(name: string | RegExp): Promise<void> {
+    await this.page
+      .getByRole("radio", typeof name === "string" ? { name, exact: true } : { name })
+      .last()
+      .click();
+  }
+  async type(field: string | RegExp, words: string): Promise<void> {
+    // Letter by letter, as people do: a page may ask about half of an address.
+    const box = this.page.getByLabel(field, { exact: true }).filter({ visible: true }).last();
+    await box.fill("");
+    await box.pressSequentially(words);
+  }
+  async tab(name: "Today" | "Shop" | "Orders" | "Shelf" | "Search"): Promise<void> {
+    await this.page.getByRole("tab", { name, exact: true }).click();
+  }
+  /** Chooses a card in the sheet that stands in for the one of Stripe. */
+  async card(number?: string): Promise<void> {
+    const sheet = this.page.getByLabel("Pay with", { exact: true }).last();
+    if (!number) return this.press(this.by("Apple Pay", "Google Pay"), sheet);
+    await this.press("Add a card", sheet);
+    await this.type("Number", number);
+    await this.press("Save card");
+  }
+
+  /**
+   * Says that this screen of the design is there. It fits the smallest phone, and nobody with a screen reader finds a barrier (axe, WCAG
+   * 2.2 AA). That a page moves with the keys of a keyboard is the work of a phone, not of this browser. And what is hidden from a screen
+   * reader on a phone cannot be reached there at all, while the Tab key of a browser still finds it.
+   */
+  async see(...ids: readonly ScreenId[]): Promise<void> {
+    for (const id of ids) note("app screens", id);
+    await this.isSound(ids);
+  }
+  private async isSound(ids: readonly ScreenId[]): Promise<void> {
+    if (process.env.E2E_SHOTS)
+      await this.page.screenshot({
+        path: `${process.env.E2E_SHOTS}/${ids[0] ?? new URL(this.page.url()).pathname.replaceAll("/", "_")}-${this.os}.jpg`,
+        type: "jpeg",
+        quality: 80,
+      });
+    const isMap = ids.some((id) => MAPS.includes(id)) || new URL(this.page.url()).pathname === "/map";
+    await isReadable(this.page);
+    await isSound(this.page, [
+      "scrollable-region-focusable",
+      "aria-hidden-focus",
+      ...(isMap ? ["target-size"] : []),
+    ]);
+  }
+}
+export const codeIn = (mail: SentMail): string => mail.subject.replace(/\D/g, "");
+
+interface World {
+  readonly given: Given;
+  readonly phone: Phone;
+  readonly fresh: undefined;
+  /** Somebody opens the app for the first time. */
+  readonly isNew: boolean;
+  /** What the phone is set to. */
+  readonly look: "light" | "dark";
+  readonly text: number;
+}
+export const test = base.extend<World, { stand: Stand; os: Os }>({
+  os: ["ios", { option: true, scope: "worker" }],
+  isNew: [false, { option: true }],
+  look: [process.env.E2E_LOOK === "dark" ? "dark" : "light", { option: true }],
+  text: [Number(process.env.E2E_TEXT ?? 1), { option: true }],
+  stand: [
+    // biome-ignore lint/correctness/noEmptyPattern: Playwright reads the names of what a fixture needs
+    async ({}, use, info) => {
+      const stand = await openStand(info.parallelIndex, "app");
+      await use(stand);
+      const { calls } = (await fetch(`${stand.api}/test/used`).then((r) => r.json())) as {
+        calls: { readonly all: string[]; readonly used: string[] };
+      };
+      note("all calls", ...calls.all);
+      note("calls", ...calls.used);
+      await stand.close();
+    },
+    { scope: "worker", timeout: 90_000 },
+  ],
+  baseURL: async ({ stand }, use) => use(stand.url),
+  given: async ({ stand }, use) => use(new Given(stand.api, async () => undefined)),
+  phone: async ({ page, given, stand, os }, use) => use(new Phone(page, given, stand.url, os)),
+  fresh: [
+    async ({ stand, context, page, given, os, isNew, look, text }, use, info) => {
+      const reset = await fetch(`${stand.api}/test/reset`, { method: "POST" });
+      if (!reset.ok) throw new Error(`There is no fresh world: ${await reset.text()}`);
+      const inTheApp: string[] = [];
+      context.on("weberror", (e) => inTheApp.push(`${e.page()?.url()}: ${e.error().message}`));
+      context.on("console", (m) => {
+        if (m.type() === "error" && !/^Failed to load resource/.test(m.text())) inTheApp.push(m.text());
+      });
+      await context.addInitScript(
+        ([phone, kept]) => {
+          if (location.protocol === "about:") return;
+          for (const [key, value] of Object.entries(phone)) sessionStorage.setItem(key, value);
+          for (const [key, value] of Object.entries(kept))
+            if (localStorage.getItem(key) === null) localStorage.setItem(key, JSON.stringify(value));
+        },
+        [{ os, look, text: `${text}`, phone: "1" }, isNew ? {} : BEEN_HERE] as const,
+      );
+      const { now } = await given.ask<{ now: string }>("clock");
+      await page.clock.install({ time: new Date(now) });
+      await use(undefined);
+      const problems = (await fetch(`${stand.api}/test/problems`).then((r) => r.json())) as string[];
+      expect(problems, "nothing went wrong behind the pages").toEqual([]);
+      expect(inTheApp, "nothing went wrong in the app").toEqual([]);
+      if (info.status === "passed") note("situations", ...info.tags.map((t) => t.slice(2)));
+    },
+    { auto: true },
+  ],
+});
+export { expect };

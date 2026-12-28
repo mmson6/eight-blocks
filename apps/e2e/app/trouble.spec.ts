@@ -1,0 +1,93 @@
+import type { Phone } from "../src/app";
+import { expect, test } from "../src/app";
+
+// When something does not work (App 10.1 to 10.9).
+
+const GUJI = "blue-door/ethiopia-guji-hambela";
+/** The phone has no signal. The app itself is there. */
+const noSignal = (phone: Phone, on: boolean) =>
+  on ? phone.page.route("**/v1/**", (route) => route.abort()) : phone.page.unroute("**/v1/**");
+
+test("at a counter in a basement the order still opens", async ({ phone, given }) => {
+  await phone.signIn();
+  const { number } = await given.order({ lines: [{ coffee: GUJI }] });
+  await given.until(number, "ready");
+  await phone.tellTime();
+  await phone.open("/");
+  await phone.open(`/order/${number}`);
+  await expect(phone.text(/^Come by /)).toBeVisible();
+  await phone.page.waitForTimeout(2500);
+
+  await noSignal(phone, true);
+  await phone.clock({ minutes: 20 });
+  await phone.page.goto(`/order/${number}`);
+  await expect(phone.text(/^No signal\. Showing what we saved/)).toBeVisible();
+  await expect(phone.text(/^Come by /)).toBeVisible();
+  await phone.see("10.1");
+  await phone.press("I am here");
+  await expect(phone.text("Pickup for")).toBeVisible();
+});
+
+test("the shop needs a signal, and comes back with it", async ({ phone }) => {
+  await noSignal(phone, true);
+  await phone.page.goto("/shop");
+  await expect(phone.text("The shop needs a signal.")).toBeVisible({ timeout: 15_000 });
+  await phone.see("10.2");
+  await noSignal(phone, false);
+  await phone.press("Try again");
+  await expect(phone.text("Roasting tomorrow")).toBeVisible();
+});
+
+test("the server is closed for a moment, or makes a mistake", async ({ phone, given }) => {
+  await given.down(true);
+  await phone.page.goto("/shop");
+  await expect(phone.text("We are closed for a moment.")).toBeVisible({ timeout: 15_000 });
+  await phone.see("10.3");
+  await given.down(false);
+  await phone.press("Try again");
+  await expect(phone.text("Roasting tomorrow")).toBeVisible();
+
+  await given.down(true, "broken");
+  await phone.page.goto("/roasters");
+  await expect(phone.text("This did not load.")).toBeVisible({ timeout: 15_000 });
+  await phone.see("10.4");
+  await given.down(false);
+});
+
+test("while it loads, quiet shapes stand where it will be", async ({ phone }) => {
+  await phone.page.route("**/v1/shop/home**", async (route) => {
+    await new Promise((done) => setTimeout(done, 3000));
+    await route.continue();
+  });
+  await phone.page.goto("/shop");
+  await expect(phone.page.getByLabel("Loading").first()).toBeVisible();
+  await phone.see("10.6");
+  await expect(phone.text("Roasting tomorrow")).toBeVisible();
+});
+
+test("this version is too old", async ({ phone }) => {
+  await phone.page.goto("/update");
+  await expect(phone.text("This version is too old to take orders.")).toBeVisible();
+  await phone.see("10.5");
+});
+
+test("an address that is nowhere", async ({ phone }) => {
+  await phone.open("/something/else");
+  await expect(phone.text("This is not here any more.")).toBeVisible();
+  await phone.open("/order/EB-9999");
+  await expect(phone.text(/Sign in to see this|This is not here any more/)).toBeVisible();
+});
+
+test("a sentence for everybody, and no new orders for a moment", async ({ phone, given }) => {
+  const words = "USPS is two days late this week because of the snow.";
+  const set = (key: string, to: object) => given.ask("change", { table: "switch", where: { key }, set: to });
+  await set("banner", { enabled: true, value: words });
+  await set("take_orders", { enabled: false });
+  await phone.open("/shop");
+  await expect(phone.text(words)).toBeVisible();
+  await expect(phone.text(/^Closed for a moment: we take no new orders\./)).toBeVisible();
+  await phone.open(`/coffee/${GUJI}`);
+  await phone.press(/^Add, /);
+  await phone.open("/checkout");
+  await expect(phone.text("Closed for a moment.")).toBeVisible();
+});

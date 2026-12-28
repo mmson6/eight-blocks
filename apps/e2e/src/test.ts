@@ -305,9 +305,9 @@ async function leadsSomewhere(program: APIRequestContext, mail: SentMail): Promi
 }
 
 /** It fits the screen, and nobody with a screen reader or a keyboard finds a barrier. */
-export async function isSound(page: Page): Promise<void> {
+export async function isSound(page: Page, without: readonly string[] = []): Promise<void> {
   await fits(page);
-  await noBarrier(page);
+  await noBarrier(page, without);
 }
 
 /** What somebody has who makes everything four times as large on a computer, or uses a very small phone (WCAG 2.2, 1.4.10). */
@@ -320,7 +320,12 @@ async function fits(page: Page): Promise<void> {
   // On a computer it is the page of a phone, which the two phones look at.
   if (!screen || screen.width > 500) return;
   await page.setViewportSize({ width: NARROWEST, height: screen.height });
-  const narrow = await sticksOut(page);
+  let narrow = await sticksOut(page);
+  if (narrow.length > 0) {
+    // What a script places comes a moment after the rest.
+    await page.waitForTimeout(150);
+    narrow = await sticksOut(page);
+  }
   await page.setViewportSize(screen);
   expect.soft(narrow, `${page.url()} fits a screen of ${NARROWEST} px`).toEqual([]);
 }
@@ -346,11 +351,12 @@ const sticksOut = (page: Page): Promise<string[]> =>
     ];
   });
 
-async function noBarrier(page: Page): Promise<void> {
+async function noBarrier(page: Page, without: readonly string[]): Promise<void> {
   // The title of a page can come a moment after its first lines.
   await expect.poll(() => page.title(), `${page.url()} has a title`).not.toBe("");
   const { violations } = await new AxeBuilder({ page })
     .withTags(["wcag2a", "wcag2aa", "wcag21a", "wcag21aa", "wcag22aa"])
+    .disableRules([...without])
     .analyze();
   // Pins stand where the places are, also close together. The list beside the map says the same (WCAG 2.5.8, "Essential").
   const real = violations.flatMap((v) => {

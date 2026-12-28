@@ -1,0 +1,27 @@
+# The first opening (App 1.3 to 1.12).
+appId: market.eightblocks.app.test
+---
+- runScript:
+    file: parts/pretend.js
+    env:
+      WHAT: reset
+- launchApp:
+    clearState: true
+    clearKeychain: true
+    permissions:
+      all: unset
+- tapOn: "Get started"
+- tapOn: "Type a neighborhood"
+- inputText: "logan"
+- tapOn: "Logan Square.*"
+- tapOn: "Fruity and bright.*"
+- tapOn: "Pour-over or drip.*"
+- tapOn: "Two weeks.*"
+- assertVisible: "Three for you"
+- tapOn: "Continue"
+- assertVisible: "Know the moment it is ready."
+- tapOn: "Not now"
+- assertVisible: "Today"
+# The next time they are here at once.
+- launchApp
+- assertVisible: "Today"

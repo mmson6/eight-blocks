@@ -1,0 +1,41 @@
+import { defineConfig } from "@playwright/test";
+import type { Os } from "./src/app";
+
+// Our app in a browser that looks like a phone, once as an iPhone and once as an Android phone. `pnpm --filter @eightblocks/mobile
+// browser` makes it. Real phones do the rest: apps/mobile/flows.
+
+const phone = (width: number, height: number) => ({
+  viewport: { width, height },
+  deviceScaleFactor: 2,
+  isMobile: true,
+  hasTouch: true,
+});
+
+export default defineConfig<object, { os: Os }>({
+  testDir: "app",
+  globalTeardown: "./src/lists-of-the-app.ts",
+  outputDir: "../../test-results/app",
+  fullyParallel: true,
+  forbidOnly: Boolean(process.env.CI),
+  retries: 0,
+  workers: Number(process.env.E2E_WORKERS ?? 3),
+  timeout: 60_000,
+  expect: { timeout: 8_000 },
+  reporter: process.env.CI
+    ? [["github"], ["html", { outputFolder: "../../playwright-report/app", open: "never" }]]
+    : "line",
+  use: {
+    browserName: "chromium",
+    trace: "retain-on-failure",
+    screenshot: "only-on-failure",
+    actionTimeout: 10_000,
+    locale: "en-US",
+    timezoneId: "America/Chicago",
+    // A computer that has its own Chrome, and none of Playwright.
+    launchOptions: process.env.E2E_CHROME ? { executablePath: process.env.E2E_CHROME } : {},
+  },
+  projects: [
+    { name: "iphone", use: { ...phone(402, 874), os: "ios" } },
+    { name: "android", use: { ...phone(412, 915), os: "android" } },
+  ],
+});

@@ -1,0 +1,79 @@
+# The app for iPhone and Android (docs/MOBILE.md, part 3): packed for both phones, and walked through in a browser. Only when something has
+# changed that it is made of. Each run takes about 35 minutes of machine time.
+name: App
+
+on:
+  push:
+    branches: [main]
+    paths: &made-of
+      - "apps/mobile/**"
+      - "apps/api/**"
+      - "apps/stage/**"
+      - "apps/e2e/app/**"
+      - "apps/e2e/lists/screens.ts"
+      - "apps/e2e/src/**"
+      - "packages/**"
+      - "db/migrations/**"
+      - "app-links.json"
+      - "name.json"
+      - "pnpm-lock.yaml"
+      - ".github/workflows/app.yml"
+  pull_request:
+    paths: *made-of
+
+permissions:
+  contents: read
+
+concurrency:
+  group: app-${{ github.ref }}
+  cancel-in-progress: true
+
+env:
+  DATABASE_URL: postgres://eightblocks:eightblocks@localhost:5432/eightblocks
+  EXPO_NO_TELEMETRY: 1
+  TURBO_TELEMETRY_DISABLED: 1
+
+jobs:
+  # Our own code, made ready for the engine of a phone. Whether the parts in Swift and Kotlin fit is another question: native.yml.
+  pack:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v7
+      - uses: ./.github/actions/ready
+      - run: pnpm --filter @eightblocks/mobile pack:ios
+      - run: pnpm --filter @eightblocks/mobile pack:android
+
+  # Every situation, once as an iPhone and once as an Android phone. It also checks that every drawn screen was seen.
+  walk:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 45
+    services:
+      postgres:
+        image: postgres:16
+        env:
+          POSTGRES_USER: eightblocks
+          POSTGRES_PASSWORD: eightblocks
+          POSTGRES_DB: eightblocks
+        ports:
+          - 5432:5432
+        options: >-
+          --health-cmd "pg_isready -U eightblocks"
+          --health-interval 5s
+          --health-timeout 3s
+          --health-retries 10
+    steps:
+      - uses: actions/checkout@v7
+      - uses: ./.github/actions/ready
+      - run: pnpm --filter @eightblocks/e2e exec playwright install --with-deps chromium
+      - run: pnpm --filter @eightblocks/mobile browser
+      - run: pnpm --filter @eightblocks/e2e app
+        env:
+          E2E_WORKERS: 2
+          E2E_LISTS: "1"
+      - uses: actions/upload-artifact@v7
+        if: failure()
+        with:
+          name: what-went-wrong-in-the-app
+          path: test-results
+          retention-days: 7
