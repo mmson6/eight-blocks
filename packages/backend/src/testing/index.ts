@@ -17,6 +17,7 @@ import {
   FakeLabels,
   FakeLetterBox,
   FakeMailbox,
+  FakeNotices,
   FakePayments,
   FakePayouts,
   FakePhone,
@@ -42,6 +43,7 @@ export interface FakeOutside extends Outside {
   readonly payouts: FakePayouts;
   readonly savedCards: FakeCards;
   readonly phone: FakePhone;
+  readonly notices: FakeNotices;
   readonly webPages: FakeWebPages;
   readonly labels: FakeLabels;
   readonly mailbox: FakeMailbox;
@@ -111,6 +113,7 @@ export function fakeOutside(o: {
     bankFeed: new FakeBankFeed(),
     payouts,
     phone: new FakePhone(),
+    notices: new FakeNotices(),
     webPages: new FakeWebPages(),
     signInPlugins: o.signInPlugins,
   };

@@ -12,7 +12,6 @@ import { T } from "../kit/text";
 import { daysBetween } from "../orders/words";
 import { paths } from "../paths";
 import { feel } from "../platform/feel";
-import { shortCoffee } from "../shop/words";
 import { TooLate } from "./cannot";
 import { useLookAt } from "./look-at";
 import { Photos, usePhotos } from "./photos";
@@ -43,7 +42,7 @@ export function Beans({ order: o, item }: { readonly order: Order; readonly item
   return (
     <Page
       title="What is off?"
-      sub={`${shortCoffee(item.name)}, ${o.number}`}
+      sub={`${w.shortCoffee(item.name)}, ${o.number}`}
       home={paths.problem(o.number)}
       footer={
         <>

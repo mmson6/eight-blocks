@@ -16,7 +16,6 @@ import { fieldOf } from "../look/colors";
 import { useLook } from "../look/look";
 import { byOs } from "../look/os";
 import { paths } from "../paths";
-import { shortCoffee } from "../shop/words";
 import { renewOrders, useOrder } from "./use-order";
 
 /** At the counter (App 5.7): the name, so large that it is read across it. Everything on it is on the phone already. */
@@ -84,7 +83,7 @@ export function CounterScreen() {
             <Box key={i.id} row gap={16} p={14} round={byOs(30, 26)} bg="rgba(255,255,255,0.45)">
               <BagPicture look={i.look} height={o.items.length > 1 ? 56 : 96} />
               <Box flex>
-                <T k="card" color="#15171A">{`${i.quantity} ${shortCoffee(i.name)}`}</T>
+                <T k="card" color="#15171A">{`${i.quantity} ${w.shortCoffee(i.name)}`}</T>
                 <T color="rgba(21,23,26,0.72)">{`${i.size}, ${w.grind(i.grind)}`}</T>
                 {o.items.length === 1 ? <T color="rgba(21,23,26,0.72)">{o.number}</T> : null}
               </Box>

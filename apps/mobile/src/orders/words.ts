@@ -1,7 +1,6 @@
 import type { Order, OrderBrief } from "@eightblocks/contracts";
 import * as w from "@eightblocks/words";
 import type { Step } from "../kit/timeline";
-import { shortCoffee } from "../shop/words";
 
 // What the app says about an order, from what the server says (App 5.4 to 5.17, 5.45). Nothing here decides what is possible: that is
 // `allowed`, `late` and `choice`.
@@ -37,12 +36,12 @@ export const coffeesOf = (
 ): string => {
   const [first] = coffees;
   if (coffees.length === 1 && first)
-    return first.quantity > 1 ? `${first.quantity} ${shortCoffee(first.name)}` : shortCoffee(first.name);
-  return w.list(coffees.map((c) => shortCoffee(c.name)));
+    return first.quantity > 1 ? `${first.quantity} ${w.shortCoffee(first.name)}` : w.shortCoffee(first.name);
+  return w.list(coffees.map((c) => w.shortCoffee(c.name)));
 };
-/** "Your Guji", for a title: the word people say. */
+/** "Your Guji Hambela". Not only its first word: that works for Guji, and not for Pink Bourbon. */
 export const theCoffee = (o: Pick<Order, "items">): string =>
-  o.items.length === 1 && o.items[0] ? (shortCoffee(o.items[0].name).split(" ")[0] ?? "coffee") : "coffee";
+  o.items.length === 1 && o.items[0] ? w.shortCoffee(o.items[0].name) : "coffee";
 
 /** "Tuesday", and with a date once it is further away. */
 const dayInWords = (day: string, today: string): string => {

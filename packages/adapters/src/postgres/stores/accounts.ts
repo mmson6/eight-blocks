@@ -395,7 +395,14 @@ export function accountStore(trx: Scoped): Accounts {
 
       // What is only about them. A subscription goes before the address it is sent to.
       await trx.deleteFrom("subscription").where("user_id", "=", userId).execute();
-      for (const table of ["brew_log", "shelf_bag", "taste_profile", "device", "customer_profile"] as const) {
+      for (const table of [
+        "brew_log",
+        "shelf_bag",
+        "taste_profile",
+        "device",
+        "notice",
+        "customer_profile",
+      ] as const) {
         await trx.deleteFrom(table).where("user_id", "=", userId).execute();
       }
       for (const table of [

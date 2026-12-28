@@ -8,6 +8,7 @@ export {
   FakeLabels,
   FakeLetterBox,
   FakeMailbox,
+  FakeNotices,
   FakePhone,
   FakeReceiptReader,
   FakeTheirStore,

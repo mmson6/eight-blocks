@@ -16,6 +16,7 @@ import { connectionStore } from "./stores/connections";
 import { dayStore } from "./stores/days";
 import { giftStore } from "./stores/gifts";
 import { guestStore } from "./stores/guests";
+import { homeShelfStore } from "./stores/home-shelf";
 import { importStore, ownStoreStore } from "./stores/imports";
 import { inviteStore } from "./stores/invites";
 import { mistakeStore } from "./stores/mistakes";
@@ -30,6 +31,7 @@ import { ourListingStore } from "./stores/our-listings";
 import { ourShopStore } from "./stores/our-shops";
 import { ourCustomerStore, ourLetterStore, ourLogStore, ourStaffStore } from "./stores/ours";
 import { payoutStore } from "./stores/payouts";
+import { phoneStore } from "./stores/phones";
 import { goodStore, placeStore } from "./stores/places";
 import { ourPointsStore, pointsStore } from "./stores/points";
 import { preparedStore } from "./stores/prepared";
@@ -132,6 +134,8 @@ export function makeTx(trx: Scoped, who: Who, clock: Clock, secrets: Secrets): T
     shopWords: shopWordStore(trx),
     guests: guestStore(trx),
     accounts: accountStore(trx),
+    phones: phoneStore(trx),
+    homeShelf: homeShelfStore(trx),
     catalog: catalogStore(trx),
     days: dayStore(trx, who, now),
     places: placeStore(trx, who, now),

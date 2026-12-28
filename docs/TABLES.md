@@ -43,7 +43,7 @@ Made by `pnpm --filter @eightblocks/adapters schema` from `db/migrations`. Do no
 
 **batch_stop_step**: **batch_stop_id** →batch_stop, roastery_id →roastery, **step** shelf/cafes/own_website/counter_sign/written_down, note? text, done_by text, done_at= timestamptz
 
-**brew_log**: **id**= uuid, shelf_bag_id →shelf_bag, user_id →auth_user, method text, coffee_g numeric, water_g int4, seconds? int4, verdict? sour/right/bitter, note? text, created_at= timestamptz
+**brew_log**: **id**= uuid, shelf_bag_id →shelf_bag, user_id →auth_user, method pour_over/espresso/french_press/cold_brew/v60/chemex/aeropress/drip, coffee_g numeric, verdict? sour/right/bitter, created_at= timestamptz
 
 **brew_recipe**: **product_id** →product, **method** v60/chemex/french_press/aeropress/espresso/drip/cold_brew, coffee_g numeric, water_g int4, water_c? numeric, grind? fine/medium_fine/medium/coarse, steps= jsonb, updated_at= timestamptz
 
@@ -89,7 +89,7 @@ Made by `pnpm --filter @eightblocks/adapters schema` from `db/migrations`. Do no
 
 **details_check**: **roastery_id** →roastery, **year** int2, asked_at= timestamptz, asked_again_at? timestamptz, answered_at? timestamptz, answered_by? text, changed= _text
 
-**device**: **id**= uuid, user_id? →auth_user, platform ios/android, push_token? text, live_activity_token? text, app_version text, push_allowed= bool, last_seen_at= timestamptz, created_at= timestamptz
+**device**: **id**= uuid, user_id →auth_user, platform ios/android, push_token text, last_seen_at= timestamptz, created_at= timestamptz, session_id →auth_session
 
 **email_change**: **id**= uuid, user_id →auth_user, old_email citext, new_email citext, token_hash text, changed_at= timestamptz, undo_until timestamptz, undone_at? timestamptz
 
@@ -155,7 +155,7 @@ Made by `pnpm --filter @eightblocks/adapters schema` from `db/migrations`. Do no
 
 **market**: **id**= uuid, slug text, name text, status= planned/live/paused, timezone text, country= bpchar, currency= bpchar, center_lat float8, center_lng float8, shipping_regions= _text, created_at= timestamptz, pickup_hold_days= int4, shop_closed_extra_days= int4, report_days= int4, auto_approve_cents= int4, parcel_late_days= int4, nearby_miles= int4, support_answer_hours= int4, ready_sale_days= int4, partner_places= int4, partner_months= int4, notice_from_hour= int4, notice_until_hour= int4, claim_owner_days= int4, claim_protected_days= int4, bank_days= int4, person_from_reports= int4, batch_from_reports= int4, shop_answer_hours= int4, tax_filed_by= roastery/eightblocks, card_rate_bps= int4, card_fixed_cents= int4, center_city? text, center_postal_code? text, center_region? text, added_by? text, announced_at? timestamptz, wholesale_first_bps= int4, wholesale_later_bps= int4, wholesale_first_months= int4, bank_rate_bps= int4, bank_max_cents= int4
 
-**message_preference**: **user_id** →auth_user, **channel** email/push, **topic** roast_days/new_coffee/openings/one_question/runs_out/at_its_best/offers, enabled bool, updated_at= timestamptz
+**message_preference**: **user_id** →auth_user, **channel** email/push, **topic** orders/roast_days/new_coffee/openings/one_question/runs_out/at_its_best/offers, enabled bool, updated_at= timestamptz
 
 **message_sent**: **id**= int8, dedupe_key text, template text, channel email/push/sms, recipient? text, order_id? →orders, provider_ref? text, opened_at? timestamptz, bounced_at? timestamptz, created_at= timestamptz, trace?= text
 
@@ -164,6 +164,8 @@ Made by `pnpm --filter @eightblocks/adapters schema` from `db/migrations`. Do no
 **month_note**: **roastery_id** →roastery, **month** date, went_well? text, to_change? text, updated_at= timestamptz
 
 **neighborhood**: **id**= uuid, slug text, name text, kind city_area/suburb, created_at= timestamptz, market_id →market, center_lat? float8, center_lng? float8
+
+**notice**: **id**= uuid, user_id →auth_user, key text, kind text, title text, body text, opens text, product_id? →product, created_at timestamptz
 
 **notify_request**: **id**= uuid, listing_id →listing, email citext, created_at= timestamptz, notified_at? timestamptz
 
@@ -289,7 +291,7 @@ Made by `pnpm --filter @eightblocks/adapters schema` from `db/migrations`. Do no
 
 **setup_quiet**: **roastery_id** →roastery, seen text, since date, letters= int2, last_letter_on? date
 
-**shelf_bag**: **id**= uuid, user_id →auth_user, order_item_id? →order_item, product_id? →product, coffee_name text, roaster_name text, roasted_on date, grams int4, cups_left numeric, runs_out_on? date, state= open/frozen/finished/given_away, would_buy_again? bool, note? text, finished_at? timestamptz, created_at= timestamptz
+**shelf_bag**: **id**= uuid, user_id →auth_user, order_item_id? →order_item, product_id? →product, coffee_name text, roaster_name text, roasted_on date, grams int4, cups_left numeric, state= open/frozen/finished/given_away/taken_off, would_buy_again? bool, note? text, finished_at? timestamptz, created_at= timestamptz, counted_on date, frozen_on? date, frozen_days= int4
 
 **shipment**: **id**= uuid, order_id →orders, carrier= text, service text, label_ref? text, tracking_number? text, grams? int4, postage_cents int4, postage_paid_by customer/roastery/platform, status= buying/label/in_transit/late/delivered/returning/returned/cancelled, expected_on? date, first_scan_at? timestamptz, delivered_at? timestamptz, return_reason? text, created_at= timestamptz, label_url? text, last_news? text, last_news_at? timestamptz, settled_at? timestamptz, length_in? numeric, width_in? numeric, height_in? numeric, heard_at? timestamptz, used_anyway_at? timestamptz
 

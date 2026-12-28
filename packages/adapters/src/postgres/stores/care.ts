@@ -303,6 +303,8 @@ export function tidyStore(trx: Scoped): Tidying {
             on conflict (listing_id, day, kind) do update set people = listing_day.people + excluded.people`,
         sql`delete from listing_event where occurred_at < ${before}`,
       ),
+    phones: (before) => run(sql`delete from device where last_seen_at < ${before}`),
+    notices: (before) => run(sql`delete from notice where created_at < ${before}`),
     sign_ins: () =>
       run(
         sql`delete from auth_session where expires_at < now() - make_interval(days => ${KEEP_DAYS.sign_ins})`,

@@ -19,7 +19,6 @@ import { byOs } from "../look/os";
 import { useMe } from "../me/visitor";
 import { paths } from "../paths";
 import { NearbyToday } from "../shop/nearby";
-import { shortCoffee } from "../shop/words";
 import { useBuyAgain } from "./buy-again";
 import { useOrderMenu } from "./order-menu";
 import { asksForRefund, cardOfOrder, coffeesOf, earlierSays } from "./words";
@@ -93,7 +92,7 @@ function All({
             key={r.id}
             icon="repeat"
             sign="brown"
-            title={shortCoffee(r.coffee.name)}
+            title={w.shortCoffee(r.coffee.name)}
             sub={w.sentence(r.paused ? "paused" : w.everyWeeks(r.everyWeeks))}
             to={paths.regular(r.id)}
           />

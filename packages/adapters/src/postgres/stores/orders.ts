@@ -427,6 +427,14 @@ export function orderStore(trx: Scoped, now: () => Date): Orders {
           )
           .execute();
         if (!userId) return;
+        // What they had written on the shelf before they said what they think (App 6.3).
+        if (o.note !== null)
+          await trx
+            .updateTable("shelf_bag")
+            .set({ note: null })
+            .where("user_id", "=", userId)
+            .where("product_id", "=", o.item.productId)
+            .execute();
         // One person, one opinion: what they said about earlier bags of this coffee follows.
         await trx
           .updateTable("taste_answer")

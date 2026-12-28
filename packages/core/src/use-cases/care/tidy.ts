@@ -33,6 +33,10 @@ export const KEEP_DAYS = {
   questions: 24 * MONTH,
   page_views: 13 * MONTH,
   sign_ins: 90 * DAY,
+  /** A phone that nobody has opened our app on. The app says so each time it opens. */
+  phones: 60 * DAY,
+  /** The list of notices in the app. */
+  notices: 90 * DAY,
   card_codes: 24 * MONTH,
   /** The database itself looks at the date here, and for `sign_ins` and `codes`. */
   what_we_did: 3 * YEAR,

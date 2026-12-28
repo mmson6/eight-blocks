@@ -60,6 +60,15 @@ Made by `pnpm openapi` from `packages/contracts`. Do not edit it by hand. What g
 | `GET /v1/shop/me/copy/:token` | `openCopy` | Signed in | The copy behind that link, made now, for the person it is about. |  |
 | `GET /v1/shop/me/leaving` | `lookAtLeaving` | Signed in | What would still wait if somebody deleted their account now. |  |
 | `POST /v1/shop/me/leaving` | `deleteAccount` | Signed in | The account goes today. Only what an open order needs stays until 14 days after the last one. |  |
+| `GET /v1/shop/me/shelf` | `getShelf` | Signed in | The coffee somebody has at home: what they bought is there by itself. How fresh it is, how much is left, and until when to order more. |  |
+| `POST /v1/shop/me/shelf` | `addToShelf` | Signed in | A bag from somewhere else. The app has read its label, or somebody typed it in. The picture never leaves the phone. **Once.** |  |
+| `PATCH /v1/shop/me/shelf/:id` | `changeOnShelf` | Signed in | How many cups are left, that a bag is finished, frozen, given away or taken off, and a note. |  |
+| `POST /v1/shop/me/brews` | `saveBrew` | Signed in | The timer is done. The cups come off this bag, and how it was says how to grind next time. **Once.** |  |
+| `PUT /v1/shop/me/device` | `keepPhone` | Signed in | This phone shows our notices. The app says so each time it opens. It ends with the sign-in, or after 60 days without the app. |  |
+| `DELETE /v1/shop/me/device` | `dropPhone` | Signed in | This phone does not let us show anything any more. Until it does, everything comes by email. |  |
+| `GET /v1/shop/me/notices/topics` | `getPhoneTopics` | Signed in | Which notices somebody wants on their phone. |  |
+| `PUT /v1/shop/me/notices/topics/:topic` | `setPhoneTopic` | Signed in | One kind of notice on or off, on all phones of somebody. |  |
+| `GET /v1/shop/me/notices` | `listNotices` | Signed in | What we told somebody in the last 90 days, the newest first. Also what was never shown on a phone. |  |
 | `PUT /v1/shop/bag` | `lookAtBag` | Everybody | The whole bag in, the checked bag out: prices, dates, and what has changed since. |  |
 | `GET /v1/shop/payment-settings` | `paymentSettings` | Everybody | What the browser needs to show the card fields. |  |
 | `POST /v1/shop/checkouts` | `startCheckout` | Everybody | Makes draft orders with tax, discount and the exact postage. Nothing is charged. **Once.** |  |

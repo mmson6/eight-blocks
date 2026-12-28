@@ -6,6 +6,7 @@ import type { Geocoder } from "../ports/geocoder";
 import { HelperSilent } from "../ports/helper-silent";
 import type { LabelReader, LabelWords } from "../ports/label-reader";
 import type { Letter, LetterBox, MailNews } from "../ports/letter-box";
+import type { NoticeSender, PhoneNotice } from "../ports/notice-sender";
 import { NotSigned } from "../ports/payment-gateway";
 import type { PhoneCaller } from "../ports/phone-caller";
 import type { ReceiptReader } from "../ports/receipt-reader";
@@ -23,6 +24,7 @@ import type { TheirStore } from "../ports/their-store";
 import type { WebPages } from "../ports/web-pages";
 import { cents } from "../shared/money";
 import { type PlainDate, plainDate } from "../shared/plain-date";
+import type { Platform } from "../use-cases/account/phones";
 import type { ReceiptWords } from "../use-cases/numbers/desk";
 
 export interface SentEmail extends Email {
@@ -290,6 +292,32 @@ export class FakePhone implements PhoneCaller {
     if (!this.loseNextAnswer) return;
     this.loseNextAnswer = false;
     throw new HelperSilent("Phone");
+  }
+}
+
+export interface ShownNotice extends PhoneNotice {
+  readonly platform: Platform;
+  readonly token: string;
+  readonly key: string;
+}
+/** What the phones of all people show, in order. */
+export class FakeNotices implements NoticeSender {
+  ready = { ios: true, android: true };
+  silent = false;
+  /** Phones without our app. */
+  readonly gone = new Set<string>();
+  readonly shown: ShownNotice[] = [];
+  async send(phone: { platform: Platform; token: string }, notice: PhoneNotice, key: string) {
+    if (this.silent) throw new HelperSilent("Push");
+    if (this.gone.has(phone.token)) return "gone" as const;
+    // The same key takes the place of the first one.
+    const before = this.shown.findIndex((n) => n.token === phone.token && n.key === key);
+    if (before >= 0) this.shown.splice(before, 1);
+    this.shown.push({ ...notice, ...phone, key });
+    return { id: `notice_${this.shown.length}` };
+  }
+  on(token: string): ShownNotice[] {
+    return this.shown.filter((n) => n.token === token);
   }
 }
 

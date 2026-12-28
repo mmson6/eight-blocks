@@ -14,7 +14,6 @@ import { Card, Row, Rows } from "../kit/rows";
 import { say } from "../kit/say";
 import { T } from "../kit/text";
 import { paths } from "../paths";
-import { shortCoffee } from "../shop/words";
 import { useOrder } from "./use-order";
 import { zoneOf } from "./words";
 
@@ -60,7 +59,7 @@ function Paid({ checkout: c, order: o }: { readonly checkout: Checkout; readonly
               key={`${i.name}${i.size}${i.grind}`}
               strong
               picture={<Thumb look={x.look} />}
-              title={`${i.quantity} ${shortCoffee(i.name)}`}
+              title={`${i.quantity} ${w.shortCoffee(i.name)}`}
               sub={`${i.size}, ${w.grind(i.grind)}`}
               end={w.usd(i.cents)}
             />

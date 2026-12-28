@@ -94,7 +94,8 @@ Every other answer has the shape `{ error: { code, message } }`. The codes stand
 | `GET /regular?variantId=` | Before anybody signs in: the rhythms, the first days, what it costs each time. It starts with `POST /checkouts` and `everyWeeks` | 12.6 | 7.3 |
 | `GET /me/regular`, `GET /me/regular/{id}`<br>`PUT, DELETE …/skipped/{day}`<br>`GET …/choices`, `POST …/look`, `PUT …`<br>`PUT …/card`<br>`PUT, DELETE …/pause`, `DELETE …` | All of them, one with its next days, skip and take after all, what it can be changed to and what that costs, another card, pause, stop. `PUT` has to name the amount that stood on the button | 12.5, 3.7, 12.7 | 7.1, 7.5, 7.6, 7.7, 7.8, 7.9, 7.11 |
 | `POST /me/cards` | Keeps a card without charging it | 4.4, 12.7 | 8.14 |
-| `/me/devices, /me/shelf, /me/brews` | App only: push, shelf, brew timer |  | 1.13, 6.1, 6.3, 6.6, 6.7, 6.8, 6.13, 6.15 |
+| `GET, POST /me/shelf`, `PATCH /me/shelf/{bag}`<br>`POST /me/brews` | App only: the coffee at home with its age, what is left and what to order next; a bag from somewhere else; cups, frozen, finished, a note; and what the timer made | | 2.1, 2.4, 2.6, 6.1 to 6.15 |
+| `PUT, DELETE /me/device`<br>`GET /me/notices`, `GET, PUT /me/notices/topics` | App only: the phone that shows our notices, what we told somebody in the last 90 days, and one switch per kind | | 1.13, 2.7, 8.17 |
 | `GET /me/notes` | Every coffee somebody has had, with what they think of it. Answers go to `POST /orders/{number}/again` | 12.8 | 6.16, 6.17 |
 | `GET /me/invite`<br>`GET /invites/{word}`, `POST /invites/{word}/open` | Their own link and what came of it. The link of a friend, and that this browser came through it | 12.10 | 8.9, 1.4 |
 | `GET /gift-days` | The next three roasts that a gift can be in (v1.2). The gift itself is a checkout with `gift` | 12.9 | 8.10, 8.11 |

@@ -35,7 +35,6 @@ import { askUser } from "../platform/dialog";
 import { feel } from "../platform/feel";
 import { PayHost, usePaying } from "../platform/pay";
 import type { Served } from "../platform/pay.types";
-import { shortCoffee } from "../shop/words";
 import { addressDoubt } from "./doubt-sheet";
 import { missedRoast } from "./missed-sheet";
 import { PayingNow } from "./paying-now";
@@ -485,7 +484,7 @@ function Form({
                 key={`${l.variantId}${l.grind}${l.from}`}
                 strong
                 picture={<Thumb look={l.look} />}
-                title={`${l.quantity} ${shortCoffee(l.name)}`}
+                title={`${l.quantity} ${w.shortCoffee(l.name)}`}
                 sub={order ? whenComes(order, l.from === "shelf", bag.today) : ""}
                 end={w.usd(l.priceCents * l.quantity)}
               />
@@ -526,7 +525,7 @@ const boxNames = (bag: Bag): string => {
   return w.list(
     bag.lines
       .filter((l) => l.shopId && shipped.has(l.shopId))
-      .map((l) => `${l.quantity} ${shortCoffee(l.name)}`),
+      .map((l) => `${l.quantity} ${w.shortCoffee(l.name)}`),
   );
 };
 

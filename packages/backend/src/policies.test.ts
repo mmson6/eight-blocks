@@ -25,6 +25,8 @@ describe("the privacy policy", () => {
     ["Emails that we sent", "messages"],
     ["What you wrote to us, and our answers", "questions"],
     ["Photos of a problem", "problem_photos"],
+    ["What we told you in the app", "notices"],
+    ["The phone that shows our notices", "phones"],
     ["When and where you signed in", "sign_ins"],
     ["The code made from a card and an address", "card_codes"],
     ["Who opened a page of a roastery", "page_views"],

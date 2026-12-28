@@ -21,7 +21,6 @@ import { paths } from "../paths";
 import { feel } from "../platform/feel";
 import { useWallet } from "../platform/pay";
 import { CoffeeGrid } from "../shop/coffee-grid";
-import { shortCoffee } from "../shop/words";
 import { bagNow, changeBag, changeLine, MOST_OF_ONE, useBag } from "./bag";
 import { accepted, changeSays, howMany, isOdd } from "./changed";
 import { useCheckedBag } from "./checked";
@@ -133,7 +132,7 @@ function Ways({ bag, isOdd: hasChanged }: { readonly bag: Bag; readonly isOdd: b
         {kept.length > 0 ? (
           <Button onPress={() => changeBag((b) => accepted(b, bag))}>
             {kept.length === 1
-              ? `Keep the ${shortCoffee(kept[0]?.name ?? "")}`
+              ? `Keep the ${w.shortCoffee(kept[0]?.name ?? "")}`
               : `Keep the other ${kept.length}`}
           </Button>
         ) : null}
@@ -217,7 +216,7 @@ export function howSays(
 function Line({ line: l, at }: { readonly line: BagLine; readonly at: number }) {
   const { c, large } = useLook();
   const go = useGo();
-  const name = shortCoffee(l.name);
+  const name = w.shortCoffee(l.name);
   const remove = () => {
     const before = bagNow();
     feel.tick();

@@ -4,6 +4,7 @@ import * as mails from "@eightblocks/emails";
 import { type OrderInMail, receipt, shopNewOrder } from "@eightblocks/emails";
 import * as w from "@eightblocks/words";
 import { sql } from "kysely";
+import type { ForTheApp } from "./app-room";
 import type { MailContext, WriteMail } from "./mail-room";
 
 /** The link in a receipt opens the order without signing in. It counts as "this email is mine". */
@@ -82,7 +83,20 @@ export const oneOrder = async (
   orderId: string | undefined,
 ): Promise<OrderForMail | null> => (await ordersForMail(trx, now, { orderId: orderId ?? "" }))[0] ?? null;
 
-type Write = (order: OrderInMail, raw: OrderForMail) => Promise<mails.Mail | null> | mails.Mail | null;
+/** The words for the phone, and whatever is different there than for most news about an order. */
+type AppPart = Pick<ForTheApp, "words"> & Partial<Omit<ForTheApp, "userId" | "words">>;
+/** Only an email, or both. */
+type Written = mails.Mail | { readonly mail: mails.Mail; readonly app: AppPart } | null;
+type Write = (order: OrderInMail, raw: OrderForMail) => Promise<Written> | Written;
+
+/** News about an order opens the order, and lies on its pile. */
+export const inApp = (o: OrderForMail, userId: string) => ({
+  userId,
+  opens: `/orders/${o.number}`,
+  pile: o.number,
+  productId: o.bags[0]?.productId ?? null,
+  topic: "orders" as const,
+});
 
 /** Most emails go to the customer of one order, once, and in its shop's daylight. */
 export function toCustomer(
@@ -93,8 +107,9 @@ export function toCustomer(
   return async (context, about) => {
     const order = await oneOrder(context, about.orderId);
     if (!order?.email) return [];
-    const mail = await write(context, about)(await forCustomer(context, order), order);
-    if (!mail) return [];
+    const written = await write(context, about)(await forCustomer(context, order), order);
+    if (!written) return [];
+    const { mail, app } = "mail" in written ? written : { mail: written, app: null };
     return [
       {
         to: order.email,
@@ -102,6 +117,7 @@ export function toCustomer(
         orderId: order.id,
         timeZone: order.timeZone,
         mail,
+        ...(app && order.userId ? { app: { ...inApp(order, order.userId), ...app } } : {}),
         ...(o.atOnce ? { atOnce: true as const } : {}),
       },
     ];
@@ -179,37 +195,54 @@ const receiptMail: WriteMail = async (context, about) => {
         url,
         notMeUrl: isGuest ? `${url}/not-me` : null,
       }),
+      ...(first.userId
+        ? {
+            app: {
+              ...inApp(first, first.userId),
+              ...(orders.length > 1 ? { opens: "/orders" } : {}),
+              words: w.notices.order_in(orders.map((o) => inMail(o, context))),
+              // They have just paid, with the app in their hand.
+              topic: null,
+            },
+          }
+        : {}),
     },
   ];
 };
 
 const justRoasted = toCustomer(
   (_, o) => `just_roasted:${o.id}:${o.roastedOn}`,
-  () => (o, raw) => (raw.status === "roasted" ? mails.justRoasted(o) : null),
+  () => (o, raw) =>
+    raw.status === "roasted"
+      ? { mail: mails.justRoasted(o), app: { words: w.notices.just_roasted(o) } }
+      : null,
 );
 
 const readyMail = toCustomer(
   (about, o) => `ready:${o.id}:${about.at}`,
-  (_, about) => (o, raw) =>
-    raw.status === "ready"
-      ? mails.ready(
-          o,
-          w.directions(`${o.shop}, ${o.address}`),
-          about.again === "longer" || about.again === "wrong_tap" ? about.again : undefined,
-        )
-      : null,
+  ({ now }, about) =>
+    (o, raw) => {
+      if (raw.status !== "ready") return null;
+      const why = about.again === "longer" || about.again === "wrong_tap" ? about.again : undefined;
+      return {
+        mail: mails.ready(o, w.directions(`${o.shop}, ${o.address}`), why),
+        app: { words: w.notices.ready(o, now, why) },
+      };
+    },
   { atOnce: true },
 );
 
 const pickedUp = toCustomer(
   (about, o) => `picked_up:${o.id}:${about.at}`,
-  (context) => async (o, raw) =>
-    raw.status === "fulfilled" && raw.gotItAt
-      ? mails.pickedUp(o, {
-          at: raw.gotItAt.toISOString(),
-          notMeUrl: await linkTo(context, raw, "/problem/counter?what=given_to_someone_else"),
-        })
-      : null,
+  (context) => async (o, raw) => {
+    if (raw.status !== "fulfilled" || !raw.gotItAt) return null;
+    const at = raw.gotItAt.toISOString();
+    const notMe = "/problem/counter?what=given_to_someone_else";
+    return {
+      mail: mails.pickedUp(o, { at, notMeUrl: await linkTo(context, raw, notMe) }),
+      app: { words: w.notices.picked_up(o, at) },
+    };
+  },
   { atOnce: true },
 );
 
@@ -227,11 +260,14 @@ const lastDay = toCustomer(
     if (raw.status !== "ready" || !raw.readyAt) return null;
     const weekday = new Date(`${raw.today}T00:00:00Z`).getUTCDay();
     const closes = Math.max(0, ...raw.hours.filter((h) => h.weekday === weekday).map((h) => h.closes));
-    return mails.lastDay(o, {
-      readyOn: localTime(raw.readyAt, raw.timeZone).day,
-      closes: closes > 0 ? w.clock(closes) : "closing time",
-      shipCents: raw.shipCents,
-    });
+    return {
+      mail: mails.lastDay(o, {
+        readyOn: localTime(raw.readyAt, raw.timeZone).day,
+        closes: closes > 0 ? w.clock(closes) : "closing time",
+        shipCents: raw.shipCents,
+      }),
+      app: { words: w.notices.last_day(o, closes > 0 ? closes : null) },
+    };
   },
 );
 
@@ -303,12 +339,15 @@ const roastMoved = toCustomer(
   (context) => async (o, raw) => {
     const c = await choiceOf(context, raw.id, "moved");
     if (!c) return null;
-    return mails.roastMoved(o, {
-      from: offersOf(c.options).from ?? o.today,
-      shopSays: c.shop_says ?? "",
-      answerBy: c.answer_by.toISOString(),
-      second: c.default_option === "refund",
-    });
+    return {
+      mail: mails.roastMoved(o, {
+        from: offersOf(c.options).from ?? o.today,
+        shopSays: c.shop_says ?? "",
+        answerBy: c.answer_by.toISOString(),
+        second: c.default_option === "refund",
+      }),
+      app: { words: w.notices.roast_moved(o) },
+    };
   },
   { atOnce: true },
 );
@@ -317,9 +356,9 @@ const notReady = toCustomer(
   (about, o) => `not_ready:${o.id}:${about.at}`,
   (context) => async (o, raw) => {
     const c = await choiceOf(context, raw.id, "not_ready");
-    return c
-      ? mails.notReady(o, { answerBy: c.answer_by.toISOString(), second: c.default_option === "refund" })
-      : null;
+    if (!c) return null;
+    const answer = { answerBy: c.answer_by.toISOString(), second: c.default_option === "refund" };
+    return { mail: mails.notReady(o, answer), app: { words: w.notices.not_ready(o) } };
   },
 );
 
@@ -330,12 +369,15 @@ const cannotMake = toCustomer(
     if (!c) return null;
     const { options } = c.options as { options?: string[] };
     const offers = offersOf(c.options);
-    return mails.cannotMake(o, {
-      shopSays: c.shop_says ?? "The last places in this roast were taken in the same minute.",
-      nextRoast: options?.includes("next_roast") ? (offers.roastOn ?? null) : null,
-      swap: options?.includes("swap") ? (offers.swapName ?? null) : null,
-      answerBy: c.answer_by.toISOString(),
-    });
+    return {
+      mail: mails.cannotMake(o, {
+        shopSays: c.shop_says ?? "The last places in this roast were taken in the same minute.",
+        nextRoast: options?.includes("next_roast") ? (offers.roastOn ?? null) : null,
+        swap: options?.includes("swap") ? (offers.swapName ?? null) : null,
+        answerBy: c.answer_by.toISOString(),
+      }),
+      app: { words: w.notices.cannot_make(o) },
+    };
   },
   { atOnce: true },
 );
@@ -386,10 +428,13 @@ const shipped = toCustomer(
   (context) => async (o, raw) => {
     const box = await boxOf(context, raw.id);
     if (!box?.first_scan_at) return null;
-    return mails.shipped(o, {
-      at: box.first_scan_at.toISOString(),
-      trackingUrl: box.tracking_number ? w.tracking(box.tracking_number) : null,
-    });
+    return {
+      mail: mails.shipped(o, {
+        at: box.first_scan_at.toISOString(),
+        trackingUrl: box.tracking_number ? w.tracking(box.tracking_number) : null,
+      }),
+      app: { words: w.notices.shipped(o) },
+    };
   },
 );
 
@@ -398,24 +443,28 @@ const delivered = toCustomer(
   (context) => async (o, raw) => {
     const box = await boxOf(context, raw.id);
     if (!box?.delivered_at) return null;
-    return mails.delivered(o, {
-      at: box.delivered_at.toISOString(),
-      note: box.last_news,
-      missingUrl: await linkTo(context, raw, "/problem/missing"),
-    });
+    return {
+      mail: mails.delivered(o, {
+        at: box.delivered_at.toISOString(),
+        note: box.last_news,
+        missingUrl: await linkTo(context, raw, "/problem/missing"),
+      }),
+      app: { words: w.notices.delivered(o) },
+    };
   },
 );
 
 const boxLate = toCustomer(
   (about, o) => `box_late:${o.id}:${about.choose ? `choose:${about.at}` : about.on}`,
-  (_, about) => (o, raw) =>
-    raw.status === "shipped"
-      ? mails.boxLate(o, {
-          on: about.on ?? null,
-          chooseFrom: raw.arrives ? mayChooseFrom(raw.arrives, raw.lateDays) : o.today,
-          choose: about.choose === "yes",
-        })
-      : null,
+  (_, about) => (o, raw) => {
+    if (raw.status !== "shipped") return null;
+    const late = { on: about.on ?? null, choose: about.choose === "yes" };
+    const chooseFrom = raw.arrives ? mayChooseFrom(raw.arrives, raw.lateDays) : o.today;
+    return {
+      mail: mails.boxLate(o, { ...late, chooseFrom }),
+      app: { words: w.notices.box_late(o, late) },
+    };
+  },
 );
 
 const boxBack = toCustomer(
@@ -424,11 +473,14 @@ const boxBack = toCustomer(
     const c = await choiceOf(context, raw.id, "returned");
     if (!c) return null;
     const offers = offersOf(c.options);
-    return mails.boxBack(o, {
-      note: offers.note || null,
-      theirMistake: offers.fault === "carrier",
-      answerBy: c.answer_by.toISOString(),
-    });
+    return {
+      mail: mails.boxBack(o, {
+        note: offers.note || null,
+        theirMistake: offers.fault === "carrier",
+        answerBy: c.answer_by.toISOString(),
+      }),
+      app: { words: w.notices.box_back(o) },
+    };
   },
   { atOnce: true },
 );

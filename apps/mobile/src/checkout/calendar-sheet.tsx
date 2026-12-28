@@ -13,7 +13,6 @@ import { say } from "../kit/say";
 import { Sheet } from "../kit/sheet";
 import { type CalendarDate, putIntoCalendar } from "../platform/calendar";
 import { feel } from "../platform/feel";
-import { shortCoffee } from "../shop/words";
 
 const HOUR = 3_600_000;
 
@@ -50,7 +49,7 @@ export function CalendarSheet() {
                     key: o.number,
                     zone: o.shop.timeZone,
                     today: c.today,
-                    title: `Pick up ${shortCoffee(o.coffees[0]?.name ?? "coffee")}`,
+                    title: `Pick up ${w.shortCoffee(o.coffees[0]?.name ?? "coffee")}`,
                     where: o.shop.name,
                     address: o.shop.address ?? "",
                     from: new Date(o.pickupFrom),

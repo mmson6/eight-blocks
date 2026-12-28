@@ -45,13 +45,15 @@ import { type Selectable, sql } from "kysely";
 import { type Scoped, withLook } from "../actor";
 import { makeCityMenu } from "../city-menu";
 import type { Database } from "../database";
+import { loadShelf } from "../home-shelf";
 import { looksOf, PLAIN } from "../looks";
 import { listingHours, loadMenu, loadShops, minutesOf } from "../menu";
 import { asSystem } from "../roles";
 import type { DB } from "../schema";
 import { stepsFrom } from "../stores/catalog";
 import { shoppingStore } from "../stores/shopping";
-import { atHome, tasteAnswers, tasteOf } from "./taste";
+import { readHomeShelf } from "./home-shelf";
+import { tasteAnswers, tasteOf } from "./taste";
 
 // What the pages of the shop show. Everything here is public, except the part for somebody who is signed in.
 
@@ -158,7 +160,12 @@ export function makeShopPages({ database: db, clock, secrets, fileUrl, keepMenuS
    */
   async function menuOf(
     trx: Scoped,
-    { market, from, who, looksAt }: { market: Market; from: Place | null; who: Who; looksAt?: string },
+    {
+      market,
+      from,
+      who,
+      looksAt,
+    }: { market: Pick<Market, "id">; from: Place | null; who: Who; looksAt?: string },
   ): Promise<InList[]> {
     const menu = (await cityMenu(trx, market.id)).filter(canBeBought);
     const isHidden = (c: MenuCoffee) => c.shop.stands === "hidden" && c.shop.id !== looksAt;
@@ -378,7 +385,7 @@ export function makeShopPages({ database: db, clock, secrets, fileUrl, keepMenuS
           roasts: (own.length > 0 ? own : closestRoasts(lines, 3)).map(roastLine),
           ownRoasts: own.length > 0,
           again: who.kind === "user" ? await buyAgain(trx, who.userId, menu) : [],
-          runsOut: who.kind === "user" ? await almostGone(trx, who.userId, menu, today) : null,
+          runsOut: who.kind === "user" ? await almostGone(trx, who.userId, menu) : null,
           taste: who.kind === "user" ? await forYourTaste(trx, who.userId, menu) : null,
           ready: pickToday.slice(0, 3).map(card),
           week: roastedThisWeek(menu, today).slice(0, 4).map(card),
@@ -438,6 +445,12 @@ export function makeShopPages({ database: db, clock, secrets, fileUrl, keepMenuS
             : null,
         };
       }),
+
+    /** What somebody has at home (App 6.1). */
+    homeShelf: (userId: string) =>
+      open({ kind: "user", userId }, (trx) =>
+        readHomeShelf(trx, userId, { now, fileUrl, menuOf, card, howItComes, openUntil }),
+      ),
 
     /** The roasters somebody follows, by their next roast (Web 4.6). */
     following: (userId: string) =>
@@ -1192,26 +1205,30 @@ export function makeShopPages({ database: db, clock, secrets, fileUrl, keepMenuS
     return coffees.length > 0 ? { ...taste, coffees: coffees.map(card) } : null;
   }
 
+  async function howItComes(trx: Scoped, today: PlainDate) {
+    return { now: now(), holidays: await shoppingStore(trx, now, secrets).mailHolidays(today) };
+  }
+
   /** "Your Guatemala Huehuetenango runs out around Sat, Apr 17" (Web 12.5). */
-  async function almostGone(trx: Scoped, userId: string, menu: readonly InList[], today: PlainDate) {
-    const { had, onItsWay } = await atHome(trx, userId, now());
-    if (had.length === 0 || onItsWay) return null;
-    const { bagLastsDays } = await tasteAnswers(trx, userId);
-    const holidays = await shoppingStore(trx, now, secrets).mailHolidays(today);
-    const how = { now: now(), holidays };
-    const out = runsOut({ had, answer: bagLastsDays, onItsWay, menu, today, how });
+  async function almostGone(trx: Scoped, userId: string, menu: readonly InList[]) {
+    const shelf = await loadShelf(trx, userId, now());
+    if (shelf.had.length === 0 || shelf.onItsWay) return null;
+    const out = runsOut({ ...shelf, menu, how: await howItComes(trx, shelf.today) });
     if (!out) return null;
-    const { shop } = out.next;
-    const door = out.next.readyRoastedOn && out.get === "pickup" ? openToday(shop, now()) : null;
     return {
       name: out.last.name,
       on: out.on,
       same: out.same,
       coffee: card(out.next),
-      timeZone: shop.timeZone,
+      timeZone: out.next.shop.timeZone,
       get: out.get,
-      openUntil: door ? iso(door.until) : null,
+      openUntil: out.get === "pickup" ? openUntil(out.next) : null,
     };
+  }
+  /** A bag of it is ready, and somebody is behind the counter until then. */
+  function openUntil(c: InList): string | null {
+    const door = c.readyRoastedOn ? openToday(c.shop, now()) : null;
+    return door ? iso(door.until) : null;
   }
 
   /** The last coffees somebody had, if they can be bought again. */
@@ -1295,7 +1312,7 @@ export function makeShopPages({ database: db, clock, secrets, fileUrl, keepMenuS
         waterGrams: r.water_g,
         waterCelsius: r.water_c === null ? null : Number(r.water_c),
         grind: r.grind,
-        steps: stepsFrom(r.steps).map(({ at, text }) => ({ at, text })),
+        steps: [...stepsFrom(r.steps)],
       }));
   }
 

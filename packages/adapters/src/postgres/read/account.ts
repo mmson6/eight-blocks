@@ -99,6 +99,8 @@ export const readCopy = (db: Database, userId: string, now: Date) =>
         await addressTable(trx, userId),
         await followTable(trx, userId, day),
         await answerTable(trx, userId, day),
+        await shelfTable(trx, userId),
+        await noticeTable(trx, userId, day),
         await pointsTable(trx, userId, day),
         await reportTable(trx, userId, day),
         await letterTable(trx, userId, day),
@@ -364,6 +366,70 @@ async function answerTable(trx: Scoped, userId: string, day: DayOf): Promise<Fol
       t.note,
       day(t.answered_at),
     ]),
+  };
+}
+
+/** What they said about the coffee at home, and how they made it. */
+async function shelfTable(trx: Scoped, userId: string): Promise<FolderTable> {
+  const rows = await trx
+    .selectFrom("shelf_bag as s")
+    .leftJoin("brew_log as b", "b.shelf_bag_id", "s.id")
+    .select((e) => [
+      "s.coffee_name",
+      "s.roaster_name",
+      "s.roasted_on",
+      "s.cups_left",
+      "s.counted_on",
+      "s.state",
+      "s.would_buy_again",
+      "s.note",
+      e.fn.count<number>("b.id").as("brews"),
+      e.fn.max("b.method").as("method"),
+    ])
+    .where("s.user_id", "=", userId)
+    .groupBy("s.id")
+    .orderBy("s.created_at")
+    .execute();
+  return {
+    file: "your-shelf",
+    columns: columns(
+      ["Coffee", "text"],
+      ["Roaster", "text"],
+      ["Roasted on", "text"],
+      ["Cups left", "number"],
+      ["Counted on", "text"],
+      ["Where it stands", "text"],
+      ["Would buy again", "text"],
+      ["Note", "text"],
+      ["Cups made with the timer", "number"],
+      ["Made as", "text"],
+    ),
+    rows: rows.map((s) => [
+      s.coffee_name,
+      s.roaster_name,
+      s.roasted_on,
+      Number(s.cups_left),
+      s.counted_on,
+      s.state.replaceAll("_", " "),
+      s.would_buy_again === null ? null : yesNo(s.would_buy_again),
+      s.note,
+      Number(s.brews),
+      s.method?.replaceAll("_", " ") ?? null,
+    ]),
+  };
+}
+
+async function noticeTable(trx: Scoped, userId: string, day: DayOf): Promise<FolderTable> {
+  const rows = await trx
+    .selectFrom("notice")
+    .select(["created_at", "title", "body"])
+    .where("user_id", "=", userId)
+    .orderBy("created_at")
+    .execute();
+  return {
+    file: "what-we-told-you-in-the-app",
+    columns: columns(["On", "text"], ["Title", "text"], ["What it said", "text"]),
+    rows: rows.map((n) => [day(n.created_at), n.title, n.body]),
   };
 }
 

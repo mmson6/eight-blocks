@@ -10,6 +10,7 @@ import {
 } from "@eightblocks/core";
 import * as mails from "@eightblocks/emails";
 import * as w from "@eightblocks/words";
+import type { ForTheApp } from "./app-room";
 import type { MailContext, Outgoing, WriteMail } from "./mail-room";
 
 // Emails about regular orders (Web 5.49 to 5.51 and their neighbors). They are about money that somebody agreed to, so none of
@@ -20,6 +21,7 @@ const txOf = (context: MailContext) => makeTx(context.trx, SYSTEM, context.clock
 interface Found {
   readonly r: RegularOrder;
   readonly mail: mails.RegularInMail;
+  readonly coffeeId: string;
   readonly turns: readonly Turn[];
 }
 
@@ -31,6 +33,7 @@ async function read(context: MailContext, regularId: string | undefined): Promis
   const { timeZone } = coffee.shop;
   return {
     r,
+    coffeeId: coffee.id,
     turns: await tx.regulars.turnsFrom(r.id, r.anchor),
     mail: {
       coffee: coffee.name,
@@ -49,8 +52,15 @@ async function read(context: MailContext, regularId: string | undefined): Promis
     },
   };
 }
-const send = ({ r, mail }: Found, key: string, content: mails.Mail): Outgoing[] => [
-  { to: r.person.email, key: `${key}:${r.id}`, timeZone: mail.timeZone, atOnce: true, mail: content },
+const send = ({ r, mail }: Found, key: string, content: mails.Mail, app?: ForTheApp): Outgoing[] => [
+  {
+    to: r.person.email,
+    key: `${key}:${r.id}`,
+    timeZone: mail.timeZone,
+    atOnce: true,
+    mail: content,
+    ...(app ? { app } : {}),
+  },
 ];
 const nextOf = (turns: readonly Turn[]): string | null => {
   const open = turns.find((t) => t.status !== "charged" && t.status !== "skipped");
@@ -104,6 +114,14 @@ const soon: WriteMail = async (context, about) => {
       totalCents: total,
       laterCents,
     }),
+    {
+      userId: found.r.person.userId,
+      words: w.notices.regular_soon({ ...mail, on: localTime(turn.chargeAt, mail.timeZone).day }),
+      opens: `/orders/regular/${found.r.id}`,
+      productId: found.coffeeId,
+      topic: "orders",
+      until: turn.chargeAt,
+    },
   );
 };
 

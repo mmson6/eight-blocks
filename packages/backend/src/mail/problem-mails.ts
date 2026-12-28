@@ -149,6 +149,12 @@ const reportGot = toCustomer(
   { atOnce: true },
 );
 
+/** "An answer from us" opens the report it is about. */
+const answered = (o: OrderForMail, reportId: string | null) => ({
+  words: w.notices.answer(o.number),
+  opens: `/orders/${o.number}${reportId ? `/report/${reportId}` : ""}`,
+});
+
 const problemSolved = toCustomer(
   (about, o) => `problem_solved:${about.reportId ?? about.stopId}:${o.id}:${about.at ?? ""}`,
   (context, about) => async (o, raw) => {
@@ -172,22 +178,25 @@ const problemSolved = toCustomer(
     const nothingThere = ["late", "not_here", "not_found", "given_to_someone_else", "missing_bag"].includes(
       r?.reason ?? "",
     );
-    return mails.problemSolved(o, {
-      answer: r?.answer ?? null,
-      firstBag: unsafe ? "throw_away" : nothingThere ? "none" : "keep",
-      newBag: bag
-        ? {
-            number: bag.number,
-            roastOn: bag.roast_date,
-            pickupFrom: raw.get === "pickup" ? (bag.pickup_from?.toISOString() ?? null) : null,
-            arrives:
-              bag.arrives_from && bag.arrives_until
-                ? { from: bag.arrives_from, until: bag.arrives_until }
-                : null,
-            url: await linkTo(context, { ...raw, number: bag.number }),
-          }
-        : null,
-    });
+    return {
+      mail: mails.problemSolved(o, {
+        answer: r?.answer ?? null,
+        firstBag: unsafe ? "throw_away" : nothingThere ? "none" : "keep",
+        newBag: bag
+          ? {
+              number: bag.number,
+              roastOn: bag.roast_date,
+              pickupFrom: raw.get === "pickup" ? (bag.pickup_from?.toISOString() ?? null) : null,
+              arrives:
+                bag.arrives_from && bag.arrives_until
+                  ? { from: bag.arrives_from, until: bag.arrives_until }
+                  : null,
+              url: await linkTo(context, { ...raw, number: bag.number }),
+            }
+          : null,
+      }),
+      app: answered(raw, r?.id ?? null),
+    };
   },
   { atOnce: true },
 );
@@ -228,21 +237,24 @@ const saidNo = toCustomer(
     const r = await reportOf(context, about.reportId);
     if (r?.status !== "declined") return null;
     const answers = r.answers as unknown as Record<string, string>;
-    return mails.saidNo(o, {
-      coffee: r.coffee ?? o.bags[0]?.name ?? "order",
-      answer: r.answer,
-      tasteRefundOn: answers.before ?? null,
-      suggest: r.reason === "not_my_taste" ? await suggestFor(context, raw, answers.off) : null,
-      againUrl: r.second_look_at ? null : await linkTo(context, raw, `/report/${r.id}/again`),
-    });
+    return {
+      mail: mails.saidNo(o, {
+        coffee: r.coffee ?? o.bags[0]?.name ?? "order",
+        answer: r.answer,
+        tasteRefundOn: answers.before ?? null,
+        suggest: r.reason === "not_my_taste" ? await suggestFor(context, raw, answers.off) : null,
+        againUrl: r.second_look_at ? null : await linkTo(context, raw, `/report/${r.id}/again`),
+      }),
+      app: answered(raw, r.id),
+    };
   },
 );
 
 const bagFound = toCustomer(
   (about) => `bag_found:${about.reportId}`,
-  (context, about) => async (o) => {
+  (context, about) => async (o, raw) => {
     const r = await reportOf(context, about.reportId);
-    return mails.bagFound(o, { shopWrote: r?.shop_note ?? null });
+    return { mail: mails.bagFound(o, { shopWrote: r?.shop_note ?? null }), app: answered(raw, null) };
   },
   { atOnce: true },
 );
@@ -274,6 +286,7 @@ async function stoppedFor(context: MailContext, about: About, order: OrderForMai
   const plan = bad.length > 0 ? await newBagsFor(tx, record, bad, now) : null;
   return {
     coffee: s.coffee,
+    productId: s.product_id,
     roastedOn: s.roasted_on,
     message: s.message,
     signed: s.signed ? w.firstName(s.signed) : order.shop,
@@ -294,11 +307,22 @@ async function stoppedFor(context: MailContext, about: About, order: OrderForMai
   };
 }
 
+const stopPage = (o: OrderForMail, { stopId }: About): string => `/orders/${o.number}/stopped/${stopId}`;
+
 const doNotDrink = toCustomer(
   (about, o) => `do_not_drink:${about.stopId}:${o.id}:${about.again ?? "first"}`,
   (context, about) => async (o, raw) => {
     const s = await stoppedFor(context, about, raw);
-    return s && !s.isOver ? mails.doNotDrink(o, { ...s, moneyOn: s.chooseBy }) : null;
+    if (!s || s.isOver) return null;
+    return {
+      mail: mails.doNotDrink(o, { ...s, moneyOn: s.chooseBy }),
+      app: {
+        words: w.notices.do_not_drink(o, s.coffee),
+        opens: stopPage(raw, about),
+        productId: s.productId,
+        urgent: true,
+      },
+    };
   },
   { atOnce: true },
 );
@@ -309,11 +333,14 @@ const falseAlarm = toCustomer(
   (context, about) => async (o, raw) => {
     const s = await stoppedFor(context, about, raw);
     if (!s?.isFineAgain) return null;
-    return mails.falseAlarm(o, {
-      ...s,
-      choice: s.choice ?? (s.had ? "settled" : null),
-      moneyOn: s.chooseBy,
-    });
+    return {
+      mail: mails.falseAlarm(o, {
+        ...s,
+        choice: s.choice ?? (s.had ? "settled" : null),
+        moneyOn: s.chooseBy,
+      }),
+      app: { words: w.notices.false_alarm(o, s.coffee), opens: stopPage(raw, about), productId: s.productId },
+    };
   },
   { atOnce: true },
 );
@@ -323,7 +350,15 @@ const batchNotRight = toCustomer(
   (context, about) => async (o, raw) => {
     const s = await stoppedFor(context, about, raw);
     // It is safe to drink, and they have nothing to choose.
-    return s && !s.isOver && s.had === null ? mails.batchNotRight(o, s) : null;
+    if (!s || s.isOver || s.had !== null) return null;
+    return {
+      mail: mails.batchNotRight(o, s),
+      app: {
+        words: w.notices.batch_not_right(o, s.coffee),
+        opens: stopPage(raw, about),
+        productId: s.productId,
+      },
+    };
   },
 );
 
@@ -375,6 +410,18 @@ const talkMail =
           about: order ? `your order ${order.number}` : "your question",
           weBegan: t.about === "from_us" && !order,
         }),
+        ...(t.user_id
+          ? {
+              app: {
+                userId: t.user_id,
+                words: w.notices.answer(order?.number ?? null),
+                opens: order ? `/orders/${order.number}/talk` : "/help/talk",
+                pile: order?.number ?? "talk",
+                productId: null,
+                topic: "orders" as const,
+              },
+            }
+          : {}),
       },
     ];
   };

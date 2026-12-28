@@ -251,12 +251,9 @@ export interface BrewLogTable {
   id: Generated<string>;
   shelf_bag_id: string;
   user_id: string;
-  method: string;
+  method: "pour_over" | "espresso" | "french_press" | "cold_brew" | "v60" | "chemex" | "aeropress" | "drip";
   coffee_g: number;
-  water_g: number;
-  seconds: number | null;
   verdict: "sour" | "right" | "bitter" | null;
-  note: string | null;
   created_at: Generated<Date>;
 }
 
@@ -513,14 +510,12 @@ export interface DetailsCheckTable {
 
 export interface DeviceTable {
   id: Generated<string>;
-  user_id: string | null;
+  user_id: string;
   platform: "ios" | "android";
-  push_token: string | null;
-  live_activity_token: string | null;
-  app_version: string;
-  push_allowed: Generated<boolean>;
+  push_token: string;
   last_seen_at: Generated<Date>;
   created_at: Generated<Date>;
+  session_id: string;
 }
 
 export interface EmailChangeTable {
@@ -990,7 +985,15 @@ export interface MarketTable {
 export interface MessagePreferenceTable {
   user_id: string;
   channel: "email" | "push";
-  topic: "roast_days" | "new_coffee" | "openings" | "one_question" | "runs_out" | "at_its_best" | "offers";
+  topic:
+    | "orders"
+    | "roast_days"
+    | "new_coffee"
+    | "openings"
+    | "one_question"
+    | "runs_out"
+    | "at_its_best"
+    | "offers";
   enabled: boolean;
   updated_at: Generated<Date>;
 }
@@ -1039,6 +1042,18 @@ export interface NeighborhoodTable {
   market_id: string;
   center_lat: number | null;
   center_lng: number | null;
+}
+
+export interface NoticeTable {
+  id: Generated<string>;
+  user_id: string;
+  key: string;
+  kind: string;
+  title: string;
+  body: string;
+  opens: string;
+  product_id: string | null;
+  created_at: Date;
 }
 
 export interface NotifyRequestTable {
@@ -2084,12 +2099,14 @@ export interface ShelfBagTable {
   roasted_on: PlainDate;
   grams: number;
   cups_left: number;
-  runs_out_on: PlainDate | null;
-  state: Generated<"open" | "frozen" | "finished" | "given_away">;
+  state: Generated<"open" | "frozen" | "finished" | "given_away" | "taken_off">;
   would_buy_again: boolean | null;
   note: string | null;
   finished_at: Date | null;
   created_at: Generated<Date>;
+  counted_on: PlainDate;
+  frozen_on: PlainDate | null;
+  frozen_days: Generated<number>;
 }
 
 export interface ShipmentTable {
@@ -2714,6 +2731,7 @@ export interface DB {
   mistake: MistakeTable;
   month_note: MonthNoteTable;
   neighborhood: NeighborhoodTable;
+  notice: NoticeTable;
   notify_request: NotifyRequestTable;
   numbers_setting: NumbersSettingTable;
   opening_check: OpeningCheckTable;

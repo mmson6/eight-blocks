@@ -1,4 +1,5 @@
 import type { Order } from "@eightblocks/contracts";
+import { shortCoffee } from "@eightblocks/words";
 import { Image } from "expo-image";
 import { useState } from "react";
 import { Box } from "../kit/box";
@@ -13,7 +14,6 @@ import { T } from "../kit/text";
 import { coffeesOf } from "../orders/words";
 import { paths } from "../paths";
 import { feel } from "../platform/feel";
-import { shortCoffee } from "../shop/words";
 import { TooLate } from "./cannot";
 import { BAG_KINDS } from "./kinds";
 import { useLookAt } from "./look-at";

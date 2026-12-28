@@ -719,23 +719,30 @@ describe.skipIf(!adminUrl)("situations", () => {
     }
   });
 
-  it("addresses, shelf and brew notes belong to one person", async () => {
+  it("addresses, the shelf at home, and what we told somebody belong to one person", async () => {
     await rows(
       user(ANA),
       sql`insert into saved_address (user_id, recipient, street, city, region, postal_code) values (${ANA}, 'Ana', '1 A St', 'Chicago', 'IL', '60647')`,
     );
-    await rows(
-      user(ANA),
-      sql`insert into shelf_bag (user_id, coffee_name, roaster_name, roasted_on, grams, cups_left) values (${ANA}, 'Guji', 'X', '2027-04-20', 340, 18)`,
-    );
+    const bag = (whose: string, state: string, frozenOn: string | null) =>
+      sql`insert into shelf_bag (user_id, coffee_name, roaster_name, roasted_on, grams, cups_left, counted_on, state, frozen_on)
+          values (${whose}, 'Guji', 'X', '2027-04-20', 340, 18, '2027-04-21', ${state}, ${frozenOn})`;
+    await rows(user(ANA), bag(ANA, "open", null));
+    // Since when it is in the freezer has to be known, or its age would be wrong.
+    await expect(rows(user(ANA), bag(ANA, "frozen", null))).rejects.toThrow(/frozen_since/);
     expect(await rows(user(BEN), sql`select id from saved_address`)).toHaveLength(0);
     expect(await rows(user(BEN), sql`select id from shelf_bag`)).toHaveLength(0);
-    await expect(
-      rows(
-        user(BEN),
-        sql`insert into shelf_bag (user_id, coffee_name, roaster_name, roasted_on, grams, cups_left) values (${ANA}, 'x', 'x', now(), 1, 1)`,
-      ),
-    ).rejects.toThrow(/row-level security/);
+    await expect(rows(user(BEN), bag(ANA, "open", null))).rejects.toThrow(/row-level security/);
+
+    const notice = sql`insert into notice (user_id, key, kind, title, body, opens, created_at)
+                       values (${ANA}, 'ready:1', 'ready', 'Ready to pick up', '', '/orders/EB-1', now())`;
+    await rows(system, notice);
+    await expect(rows(system, notice)).rejects.toThrow(/notice_user_id_key_key/);
+    expect(await rows(user(ANA), sql`select id from notice`)).toHaveLength(1);
+    expect(await rows(user(BEN), sql`select id from notice`)).toHaveLength(0);
+    // Only we write one, and no page learns the address of a phone.
+    await expect(rows(user(ANA), notice)).rejects.toThrow(/permission denied/);
+    await expect(rows(user(ANA), sql`select push_token from device`)).rejects.toThrow(/permission denied/);
   });
 
   it("a gift may wait until the friend says where it goes; any other box needs its address", async () => {

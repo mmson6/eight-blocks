@@ -62,6 +62,9 @@ export async function startBackend() {
 }
 export type Backend = Awaited<ReturnType<typeof startBackend>>;
 
+/** Pages that only the app has: a bag on the shelf, and "Buy again". `apps/mobile/src/links.test.ts` opens them. */
+const IN_THE_APP = /^\/shelf\/(again\/)?[\w:-]+$/;
+
 /** The city of the designs with everything in it, and what a test can say about how it came to be (`stage.given`). */
 export async function startStage(
   env: NodeJS.ProcessEnv = {},
@@ -81,9 +84,12 @@ export async function startStage(
   return {
     ...stage,
     browser,
-    /** Every email that these tests have sent leads to pages that exist. */
+    /** Every email that these tests have sent leads to pages that exist, and so does every notice on a phone. */
     async close(): Promise<void> {
       await stage.close();
+      const lost = stage.outside.notices.shown.filter((n) => !isPage(n.opens) && !IN_THE_APP.test(n.opens));
+      if (lost.length > 0)
+        throw new Error(`These notices lead nowhere: ${lost.map((n) => n.opens).join(", ")}`);
       const ours = /href="http:\/\/localhost:3000(\/[^"]*)"/g;
       const wrong = stage.outside.mailbox.sent.flatMap((mail) =>
         [...mail.html.matchAll(ours)].flatMap(([, to = ""]) =>

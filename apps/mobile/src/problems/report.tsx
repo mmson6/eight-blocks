@@ -27,7 +27,6 @@ import { addDays, daysBetween, toCard, zoneOf } from "../orders/words";
 import { paths } from "../paths";
 import { feel } from "../platform/feel";
 import { OneCoffee } from "../shop/coffee-grid";
-import { shortCoffee } from "../shop/words";
 import { Photos, usePhotos } from "./photos";
 import { CallForHelp } from "./safety";
 import { inReport } from "./use-report";
@@ -448,7 +447,7 @@ function Tip({ order: o, report: r }: About) {
   return (
     <Page
       title={`${off ? w.OFF_WORDS[off] : "Not right"}?\nTry this once`}
-      sub={item ? `${shortCoffee(item.name)}, ${w.grind(item.grind)}` : undefined}
+      sub={item ? `${w.shortCoffee(item.name)}, ${w.grind(item.grind)}` : undefined}
       onLeave={() => router.dismissTo(paths.order(o.number))}
       footer={
         item?.slug ? (

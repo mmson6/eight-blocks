@@ -12,7 +12,6 @@ import { Row, Rows } from "../kit/rows";
 import { Sheet } from "../kit/sheet";
 import { T } from "../kit/text";
 import { paths } from "../paths";
-import { shortCoffee } from "../shop/words";
 import { changeBag, useBag, withShop } from "./bag";
 import { asked, useCheckedBag } from "./checked";
 
@@ -87,7 +86,7 @@ export function BagHowSheet() {
                     w.list(
                       (now.data?.lines ?? [])
                         .filter((l) => l.shopId === id && l.from === from)
-                        .map((l) => shortCoffee(l.name)),
+                        .map((l) => w.shortCoffee(l.name)),
                     )
                   }
                   roasts={

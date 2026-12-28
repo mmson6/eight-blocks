@@ -8,6 +8,7 @@ export * from "./help";
 export * from "./joining";
 export * from "./ledger";
 export * from "./log";
+export * from "./notices";
 export * from "./numbers";
 export * from "./orders";
 export * from "./ours";

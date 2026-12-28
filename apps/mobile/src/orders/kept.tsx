@@ -14,7 +14,6 @@ import { T } from "../kit/text";
 import { useMe } from "../me/visitor";
 import { paths } from "../paths";
 import { RoastDaysRow } from "../roaster/roast-days";
-import { shortCoffee } from "../shop/words";
 import { useTasteAnswer } from "./again";
 import { useOrder } from "./use-order";
 
@@ -60,7 +59,7 @@ function Kept({ order: o, item }: { readonly order: Order; readonly item: Order[
         <Thumb look={item.look} size={56} />
         <Box flex>
           <T k="row" w={600}>
-            {shortCoffee(item.name)}
+            {w.shortCoffee(item.name)}
           </T>
           <T k="small" tone="link" w={600}>
             Would buy again

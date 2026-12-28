@@ -1,6 +1,13 @@
-import type { PlainDate, Question, Telling } from "@eightblocks/core";
+import {
+  PHONE_TOPICS,
+  type PhoneTopic,
+  type PlainDate,
+  type Question,
+  type Telling,
+} from "@eightblocks/core";
 import { sql } from "kysely";
 import type { Scoped } from "../actor";
+import { loadShelves } from "../home-shelf";
 import { loadMenu } from "../menu";
 import { asSystem } from "../roles";
 
@@ -16,6 +23,11 @@ const BOUGHT = sql`(
   left join auth_user u on u.id = c.user_id
   where o.status not in ('draft', 'cancelled')
 )`;
+
+/** What somebody (`u`) switched on for their phone. */
+const ON_PHONE = sql<string[]>`array(select m.topic from message_preference m
+  where m.user_id = u.id and m.channel = 'push' and m.enabled)`;
+const topicsOf = (all: readonly string[]): PhoneTopic[] => PHONE_TOPICS.filter((t) => all.includes(t));
 
 export function tellingStore(trx: Scoped, now: () => Date): Telling {
   const rowsOf = <T>(query: ReturnType<typeof sql<T>>): Promise<T[]> =>
@@ -173,6 +185,36 @@ export function tellingStore(trx: Scoped, now: () => Date): Telling {
         : rowsOf<{ who: string; topic: string; shopId: string | null }>(sql`
             select email_hash as who, topic, roastery_id as "shopId" from email_off
             where email_hash = any (${[...who]})`),
+
+    onPhones: async (emails) => {
+      if (emails.length === 0) return [];
+      const rows = await rowsOf<{ email: string; topics: string[] }>(sql`
+        select lower(u.email) as email, ${ON_PHONE} as topics from auth_user u
+        where lower(u.email) = any (${[...emails]}) and exists (select 1 from device d where d.user_id = u.id)`);
+      return rows.map((r) => ({ email: r.email, topics: topicsOf(r.topics) }));
+    },
+    shelves: async (marketId, at) => {
+      const rows = await rowsOf<{ id: string; email: string; topics: string[] }>(sql`
+        select * from (
+          select u.id, lower(u.email) as email, ${ON_PHONE} as topics,
+            coalesce(
+              (select r.market_id from orders o join roastery r on r.id = o.roastery_id
+               where o.user_id = u.id and not o.is_test and o.status not in ('draft', 'cancelled')
+               order by o.created_at desc limit 1),
+              (select m.id from market m where m.status <> 'planned' order by m.created_at limit 1)) as market_id
+          from auth_user u where exists (select 1 from device d where d.user_id = u.id)
+        ) x where x.market_id = ${marketId} and x.topics && array['runs_out', 'at_its_best']
+        order by x.id`);
+      const shelves = await loadShelves(
+        trx,
+        rows.map((r) => r.id),
+        at,
+      );
+      return rows.flatMap((r) => {
+        const shelf = shelves.get(r.id);
+        return shelf ? [{ userId: r.id, email: r.email, topics: topicsOf(r.topics), shelf }] : [];
+      });
+    },
 
     remember: (told) =>
       asSystem(trx, async () => {

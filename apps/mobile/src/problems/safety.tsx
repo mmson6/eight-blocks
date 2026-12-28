@@ -9,7 +9,6 @@ import { Row, Rows } from "../kit/rows";
 import { T } from "../kit/text";
 import { paths } from "../paths";
 import { feel } from "../platform/feel";
-import { shortCoffee } from "../shop/words";
 import { Photos, usePhotos } from "./photos";
 import { useReport } from "./use-report";
 
@@ -63,7 +62,7 @@ export function Safety({ order: o, item }: { readonly order: Order; readonly ite
   return (
     <Page
       title="Please stop drinking it"
-      sub={`${shortCoffee(item.name)}${item.roastedOn ? `, roasted ${w.day(item.roastedOn, o.today)}` : ""}`}
+      sub={`${w.shortCoffee(item.name)}${item.roastedOn ? `, roasted ${w.day(item.roastedOn, o.today)}` : ""}`}
       home={paths.problem(o.number)}
       footer={
         <>

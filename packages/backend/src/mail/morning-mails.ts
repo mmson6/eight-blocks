@@ -15,17 +15,28 @@ import {
 import * as mails from "@eightblocks/emails";
 import * as w from "@eightblocks/words";
 import type { MailContext, WriteMail } from "./mail-room";
-import { inMail, linkTo, oneOrder } from "./order-mails";
+import { inApp, inMail, linkTo, oneOrder } from "./order-mails";
 
 // The emails of eight o'clock (`use-cases/telling/morning`). The use case chose who hears what. Here it is written, with
 // what is true now.
 
 const wordsOf = (text: string | undefined): string[] => (text ?? "").split(" ").filter(Boolean);
 
-export const shopUrl = ({ config }: MailContext, shop: MenuShop): string =>
-  `${config.webUrl}/${shop.market.slug}/roasters/${shop.slug}`;
+const pageOf = (shop: MenuShop): string => `/${shop.market.slug}/roasters/${shop.slug}`;
+export const shopUrl = ({ config }: MailContext, shop: MenuShop): string => `${config.webUrl}${pageOf(shop)}`;
+const pageOfCoffee = (c: MenuCoffee): string => `/${c.shop.market.slug}/coffee/${c.shop.slug}/${c.slug}`;
 const coffeeUrl = ({ config }: MailContext, c: MenuCoffee, query = ""): string =>
-  `${config.webUrl}/${c.shop.market.slug}/coffee/${c.shop.slug}/${c.slug}${query}`;
+  `${config.webUrl}${pageOfCoffee(c)}${query}`;
+
+/** The account with this address, if there is one. News for somebody without an account is only an email. */
+async function whoIs({ trx }: MailContext, email: string | undefined): Promise<string | null> {
+  const user = await trx
+    .selectFrom("auth_user")
+    .select("id")
+    .where("email", "=", (email ?? "").toLowerCase())
+    .executeTakeFirst();
+  return user?.id ?? null;
+}
 
 /** As many coffees as fit above the fold of a phone. */
 const SHOWN = 5;
@@ -53,6 +64,7 @@ const roastDay: WriteMail = async (context, about) => {
     return [
       {
         shop: first.shop,
+        first: shown[0]?.id ?? null,
         mail: {
           shop: first.shop.name,
           roastOn: roast.roastOn,
@@ -73,16 +85,28 @@ const roastDay: WriteMail = async (context, about) => {
   });
   const [one, ...others] = roasts;
   if (!one) return [];
+  const today = localTime(now, one.shop.timeZone).day;
+  const userId = await whoIs(context, about.to);
   return [
     {
       to: about.to ?? "",
       key: `roast_day:${about.day}`,
       timeZone: one.shop.timeZone,
       stop: { topic: "roast_days", ...(others.length === 0 ? { roasteryId: one.shop.id } : {}) },
-      mail: mails.roastDay({
-        today: localTime(now, one.shop.timeZone).day,
-        roasts: roasts.map((r) => r.mail),
-      }),
+      mail: mails.roastDay({ today, roasts: roasts.map((r) => r.mail) }),
+      ...(userId
+        ? {
+            app: {
+              userId,
+              words: w.notices.roast_day({ today, roasts: roasts.map((r) => r.mail) }),
+              opens: others.length === 0 ? pageOf(one.shop) : `/${one.shop.market.slug}`,
+              productId: one.first,
+              topic: "roast_days" as const,
+              insteadOfEmail: true as const,
+              until: new Date(Math.min(...roasts.map((r) => Date.parse(r.mail.orderBy)))),
+            },
+          }
+        : {}),
     },
   ];
 };
@@ -102,10 +126,32 @@ const coffeeNews: WriteMail = async (context, about) => {
   if (!first) return [];
   const { timeZone } = first.coffee.shop;
   const shops = new Set(found.map((x) => x.coffee.shop.id));
+  const userId = await whoIs(context, about.to);
+  // For one they waited for we had promised an email. A new one at a roaster they follow may only be on the phone.
+  const isOnlyNew = found.every((x) => x.how === "new");
   return [
     {
       to: about.to ?? "",
       key: `coffee_news:${about.day}`,
+      ...(userId
+        ? {
+            app: {
+              userId,
+              words: w.notices.coffee_news(
+                found.map(({ how, coffee: c }) => ({ name: c.name, shop: c.shop.name, how })),
+              ),
+              opens:
+                found.length === 1
+                  ? pageOfCoffee(first.coffee)
+                  : shops.size === 1
+                    ? pageOf(first.coffee.shop)
+                    : `/${first.coffee.shop.market.slug}/coffee`,
+              productId: first.coffee.id,
+              topic: "new_coffee" as const,
+              ...(isOnlyNew ? { insteadOfEmail: true as const } : {}),
+            },
+          }
+        : {}),
       timeZone,
       stop: {
         topic: found.some((x) => x.how === "new") ? "new_coffee" : "tell_me_when",
@@ -151,11 +197,24 @@ const shopWords: WriteMail = async (context, about) => {
   const [coffee] = news.product_id ? await loadMenu(trx, now, { productIds: [news.product_id] }) : [];
   if (news.product_id && !(coffee && canBeBought(coffee))) return [];
   const isTest = about.newsId === undefined;
+  const userId = isTest ? null : await whoIs(context, about.to);
   return [
     {
       to: about.to ?? "",
       key: `shop_words:${news.id}`,
       timeZone: shop.timeZone,
+      ...(userId
+        ? {
+            app: {
+              userId,
+              words: { title: w.newsTitle(news.about, shop.name), body: w.shorten(news.body, 160) },
+              opens: coffee ? pageOfCoffee(coffee) : pageOf(shop),
+              productId: coffee?.id ?? null,
+              topic: "new_coffee" as const,
+              insteadOfEmail: true as const,
+            },
+          }
+        : {}),
       ...(isTest
         ? { atOnce: true as const }
         : { stop: { topic: "new_coffee" as const, roasteryId: shop.id } }),
@@ -213,6 +272,17 @@ const buyItAgain: WriteMail = async (context, about) => {
       orderId: order.id,
       timeZone: order.timeZone,
       stop: { topic: "one_question" },
+      ...(order.userId
+        ? {
+            app: {
+              ...inApp(order, order.userId),
+              words: w.notices.buy_it_again(bag.name),
+              opens: `/orders/${order.number}/again?item=${bag.id}`,
+              productId: bag.productId,
+              topic: null,
+            },
+          }
+        : {}),
       mail: mails.buyItAgain(inMail(order, context), {
         coffee: bag.name,
         photo: context.photo(bag.photoKey),
@@ -268,6 +338,16 @@ const wasItAllRight: WriteMail = async (context, about) => {
       orderId: order.id,
       timeZone: order.timeZone,
       stop: { topic: "one_question" },
+      ...(order.userId
+        ? {
+            app: {
+              ...inApp(order, order.userId),
+              words: w.notices.was_it_all_right(order.number),
+              opens: `/orders/${order.number}/report/${report.id}/right`,
+              topic: null,
+            },
+          }
+        : {}),
       mail: mails.wasItRight(inMail(order, context), {
         kind: report.reason,
         ...(bag?.fulfilled_at

@@ -1,6 +1,5 @@
 import type { Bag, BagLine } from "@eightblocks/contracts";
 import * as w from "@eightblocks/words";
-import { shortCoffee } from "../shop/words";
 import type { BagHere } from "./bag";
 
 export interface Change {
@@ -14,7 +13,7 @@ export interface Change {
 
 /** One sentence and at most one button for each thing that is different (docs/WORDS.md, part 3). */
 export function changeSays(l: BagLine, today: string): Change | null {
-  const name = shortCoffee(l.name) || "A coffee";
+  const name = w.shortCoffee(l.name) || "A coffee";
   const shop = l.seller ? w.shortShop(l.seller.name) : "The roaster";
   switch (l.problem) {
     case "sold_out":

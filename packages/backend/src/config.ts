@@ -1,6 +1,19 @@
+import type { PushSettings } from "@eightblocks/adapters";
 import { z } from "zod";
 
 const text = z.string().min(1).optional();
+const readJson = (said: string): unknown => {
+  try {
+    return JSON.parse(said);
+  } catch {
+    return null;
+  }
+};
+const ServiceAccount = z.object({
+  project_id: z.string().min(1),
+  client_email: z.string().min(1),
+  private_key: z.string().min(1),
+});
 
 export const Env = z.object({
   NODE_ENV: z.enum(["development", "test", "production"]).default("development"),
@@ -63,6 +76,18 @@ export const Env = z.object({
   /** The text of the .p8 file, its lines with \n between them. */
   APPLE_PRIVATE_KEY: text,
   APPLE_APP_ID: text,
+  /** "yes" for versions of the app that a developer has put on a phone with a cable. Apple shows their notices from another house. */
+  APPLE_PUSH_SANDBOX: z.enum(["yes", "no"]).default("no"),
+  /** The text of the file of the service account, in one line. */
+  FIREBASE_KEY: z
+    .string()
+    .transform((said, context) => {
+      const { success, data } = ServiceAccount.safeParse(readJson(said));
+      if (success) return data;
+      context.addIssue({ code: "custom", message: "take the whole text of the JSON file" });
+      return z.NEVER;
+    })
+    .optional(),
 });
 
 export interface Config {
@@ -126,6 +151,8 @@ export interface Config {
     readonly keyId: string;
     readonly privateKey: string;
   } | null;
+  /** Without them our notices are only emails. */
+  readonly push: PushSettings;
 }
 
 const both = <T>(
@@ -220,5 +247,24 @@ export function loadConfig(source: NodeJS.ProcessEnv = process.env): Config {
             privateKey: env.APPLE_PRIVATE_KEY,
           }
         : null,
+    push: {
+      apple:
+        env.APPLE_APP_ID && env.APPLE_TEAM_ID && env.APPLE_KEY_ID && env.APPLE_PRIVATE_KEY
+          ? {
+              appId: env.APPLE_APP_ID,
+              teamId: env.APPLE_TEAM_ID,
+              keyId: env.APPLE_KEY_ID,
+              privateKey: env.APPLE_PRIVATE_KEY,
+              isSandbox: env.APPLE_PUSH_SANDBOX === "yes",
+            }
+          : null,
+      google: env.FIREBASE_KEY
+        ? {
+            projectId: env.FIREBASE_KEY.project_id,
+            email: env.FIREBASE_KEY.client_email,
+            privateKey: env.FIREBASE_KEY.private_key,
+          }
+        : null,
+    },
   };
 }

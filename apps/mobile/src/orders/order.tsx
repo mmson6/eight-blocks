@@ -25,7 +25,6 @@ import { byOs, isIphone } from "../look/os";
 import { paths } from "../paths";
 import { useRoasterNear } from "../roaster/use-roaster";
 import { openText, walkText } from "../roaster/words";
-import { shortCoffee } from "../shop/words";
 import { ChoicePart } from "./choice";
 import { MoneyBack } from "./money-back";
 import { useOrderMenu } from "./order-menu";
@@ -468,7 +467,7 @@ function WhatsIn({ order: o }: { readonly order: Order }) {
           key={i.id}
           strong
           picture={<Thumb look={i.look} />}
-          title={i.quantity > 1 ? `${i.quantity} ${shortCoffee(i.name)}` : shortCoffee(i.name)}
+          title={i.quantity > 1 ? `${i.quantity} ${w.shortCoffee(i.name)}` : w.shortCoffee(i.name)}
           sub={o.gift?.waits ? i.size : `${i.size}, ${w.grind(i.grind)}`}
           end={w.usd(i.cents)}
         />

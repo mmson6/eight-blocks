@@ -1,6 +1,7 @@
 import { makeTx } from "@eightblocks/adapters";
 import { localTime, pointsEndOn, SYSTEM, takesPointsAway, worthOf } from "@eightblocks/core";
 import { pointsChange, pointsEnd, pointsStay } from "@eightblocks/emails";
+import { notices } from "@eightblocks/words";
 import { personOf } from "./account-mails";
 import type { MailContext, WriteMail } from "./mail-room";
 
@@ -24,6 +25,12 @@ const pointsEndMail: WriteMail = async (context, { userId, until }) => {
       key: `points_end:${person.id}:${end}`,
       stop: { topic: "points" },
       timeZone: timezone,
+      app: {
+        userId: person.id,
+        words: notices.points_end(end, localTime(context.now, timezone).day),
+        opens: "/account/points",
+        topic: "offers",
+      },
       mail: pointsEnd({
         points: mine.points,
         worthCents: worthOf(mine.points, policy),

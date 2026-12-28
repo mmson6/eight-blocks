@@ -10,7 +10,6 @@ import { Row, Rows } from "../kit/rows";
 import { Sheet } from "../kit/sheet";
 import { T } from "../kit/text";
 import { paths } from "../paths";
-import { shortCoffee } from "../shop/words";
 import { checkout } from "./state";
 
 /** What the server said instead of charging: the bag as it is now. */
@@ -33,7 +32,7 @@ export function MissedSheet() {
   const order = bag.shops
     .find((s) => s.shop.id === first.shopId)
     ?.orders.find((o) => o.variantIds.includes(first.variantId));
-  const names = w.list(odd.map((l) => shortCoffee(l.name)));
+  const names = w.list(odd.map((l) => w.shortCoffee(l.name)));
   const others = bag.lines.filter((l) => !odd.includes(l));
   const go = () => {
     changeBag((b) =>
@@ -69,7 +68,7 @@ export function MissedSheet() {
           title={`Remove the ${names}`}
           sub={
             others.length > 0
-              ? `Pay for the ${w.list(others.map((l) => shortCoffee(l.name)))} only`
+              ? `Pay for the ${w.list(others.map((l) => w.shortCoffee(l.name)))} only`
               : "Then the bag is empty"
           }
           on={what === "remove" || !next}

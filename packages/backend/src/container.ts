@@ -108,6 +108,7 @@ import {
   makeHandOver,
   makeHandOverRoastery,
   makeHearAbout,
+  makeHomeShelf,
   makeImportFromFile,
   makeImportFromStore,
   makeInvite,
@@ -163,6 +164,7 @@ import {
   makePay,
   makePayoutNews,
   makePayPostage,
+  makePhones,
   makePlaceTestOrder,
   makePlanPayouts,
   makePointsJobs,
@@ -254,6 +256,7 @@ import {
   makeWholesalePages,
   makeWouldLike,
   makeWriteToUs,
+  type NoticeSender,
   type PaymentGateway,
   type PayoutGateway,
   type PhoneCaller,
@@ -305,6 +308,8 @@ export interface Outside {
   readonly salesSystems: SalesSystems;
   readonly bankFeed: BankFeed;
   readonly phone: PhoneCaller;
+  /** What a phone shows on its lock screen. */
+  readonly notices: NoticeSender;
   readonly webPages: WebPages;
   /** Only the tests add something here. */
   readonly signInPlugins: SignInSettings["plugins"];
@@ -347,6 +352,9 @@ const parts = {
   // A person with an account
   me: makeMe,
   goodbye: makeGoodbye,
+  // Only in the app: the coffee at home, and the phones that show our notices
+  homeShelf: makeHomeShelf,
+  phones: makePhones,
 
   // What we do ourselves
   ourStaff: makeOurStaff,

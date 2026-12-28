@@ -18,6 +18,7 @@ import type { Cents } from "../shared/money";
 import type { PlainDate } from "../shared/plain-date";
 import type { Who } from "../shared/who";
 import type { Accounts } from "./account/accounts";
+import type { Phones } from "./account/phones";
 import type { Asks } from "./asks";
 import type { PostagePrices } from "./care/postage";
 import type { Tidying } from "./care/tidy";
@@ -62,6 +63,7 @@ import type { ShopAnswer } from "./problems/shop-side";
 import type { AfterStop, NewStop, StopRecord } from "./problems/stops";
 import type { Standings } from "./quality/standings";
 import type { Regulars } from "./regular/book";
+import type { HomeShelf } from "./shelf";
 import type { Catalog } from "./shop/coffees";
 import type { Days } from "./shop/days";
 import type { Goods } from "./shop/goods";
@@ -114,6 +116,10 @@ export interface Tx {
   readonly guests: Guests;
   /** A person with an account: name, addresses, emails, and leaving (`use-cases/account`). */
   readonly accounts: Accounts;
+  /** The phones that show our notices, and which ones. */
+  readonly phones: Phones;
+  /** The coffee somebody has at home (`use-cases/shelf`). */
+  readonly homeShelf: HomeShelf;
   /** What an owner changes about their shop (`use-cases/shop`). Written as the person themselves. */
   readonly catalog: Catalog;
   readonly days: Days;

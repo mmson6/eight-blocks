@@ -207,6 +207,14 @@ export const PRIVACY: readonly PolicyPart[] = [
     ],
   },
   {
+    title: "If you use our app",
+    text: [
+      "Your phone keeps your orders with their codes, your shelf and your guides, so that a pickup works without a signal. When you sign out, they go.",
+      "If you let it show notices, Apple or Google brings them to your phone. For that we keep the address that your phone has there.",
+      "What the camera reads, the code on a card or the name on a bag, it reads on the phone. That picture never leaves it. A photo of a problem comes to us only when you send it.",
+    ],
+  },
+  {
     title: "If a roastery knows you already",
     text: [
       "It can give us the emails of its own customers, so that it pays us nothing for their orders. We use that list for nothing else, and we write to you for the roastery only if you told it that it may.",
@@ -251,6 +259,8 @@ export const PRIVACY: readonly PolicyPart[] = [
       ["Emails that we sent", "90 days"],
       ["What you wrote to us, and our answers", "2 years"],
       ["Photos of a problem", "1 year after it is solved. 7 years if it was about food safety"],
+      ["What we told you in the app", "90 days"],
+      ["The phone that shows our notices", "Until you sign out there, or 60 days without the app"],
       ["When and where you signed in", "While it lasts, and 90 days more"],
       ["The code made from a card and an address", "2 years"],
       ["Who opened a page of a roastery", "13 months, without saying who"],

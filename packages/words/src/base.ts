@@ -310,11 +310,24 @@ export function phoneNumber(phone: string): string {
   return digits.length === 10 ? `(${digits.slice(0, 3)}) ${digits.slice(3, 6)}-${digits.slice(6)}` : phone;
 }
 
+/** As many whole words as fit, with "…" where something is missing. */
+export function shorten(text: string, most: number): string {
+  const line = text.trim().replace(/\s+/g, " ");
+  if (line.length <= most) return line;
+  const cut = line.slice(0, most - 1);
+  return `${cut.slice(0, Math.max(cut.lastIndexOf(" "), 1)).replace(/[.,;:]$/, "")}…`;
+}
+
 /** The first name of a place in a sentence: "Blue Door" for Blue Door Roasters. */
 export const shortShop = (name: string): string =>
   name
     .replace(/\s+(Coffee\s+)?(Roasters|Roastery|Roasting|Coffee|Coffees|Co\.?|Company|Works)$/i, "")
     .trim() || name;
+
+const COUNTRIES =
+  /^(Bolivia|Brazil|Burundi|Colombia|Congo|Costa Rica|Cuba|Dominican Republic|Ecuador|El Salvador|Ethiopia|Guatemala|Haiti|Hawaii|Honduras|India|Indonesia|Jamaica|Kenya|Malawi|Mexico|Myanmar|Nicaragua|Panama|Papua New Guinea|Peru|Rwanda|Sumatra|Tanzania|Thailand|Timor|Uganda|Vietnam|Yemen|Zambia) (?=\S+ \S)/;
+/** "Ethiopia Guji Hambela" is "Guji Hambela" where there is little room. What is left still has two words, and "Decaf" always stays. */
+export const shortCoffee = (name: string): string => name.replace(COUNTRIES, "");
 
 /** "12 oz makes about 18 cups": 19 grams for each, a little rounded down, so nobody is promised too much. */
 export const cups = (grams: number): number => Math.floor(grams / 18.8);

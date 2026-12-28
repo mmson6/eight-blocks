@@ -5,6 +5,7 @@ import {
   type EmailSender,
   localTime,
   type lookWith,
+  type NoticeSender,
   type Secrets,
   type StopTopic,
   stopToken,
@@ -14,6 +15,7 @@ import { sql } from "kysely";
 import type { Config } from "../config";
 import { accountMails } from "./account-mails";
 import { addressQuestion } from "./address-mail";
+import { type ForTheApp, makeTellApp } from "./app-room";
 import { askedMails } from "./asked-mails";
 import { giftMails } from "./gift-mails";
 import { joiningMails } from "./joining-mails";
@@ -24,15 +26,19 @@ import { orderMails } from "./order-mails";
 import { pointsMails } from "./points-mails";
 import { problemMails } from "./problem-mails";
 import { regularMails } from "./regular-mails";
+import { shelfNotices } from "./shelf-notices";
 import { shopMails } from "./shop-mails";
 import { wholesaleMails } from "./wholesale-mails";
 
 type LookAtNumbers = ReturnType<typeof lookWith>;
 
-/** One email, ready to be written, for one person. */
+/** One message, ready to be written, for one person. */
 export interface Outgoing {
   readonly to: string;
-  readonly mail: Mail;
+  /** Null: only the app shows it. */
+  readonly mail: Mail | null;
+  /** For somebody with an account. */
+  readonly app?: ForTheApp;
   /** The same key twice is one email (`message_sent.dedupe_key`). */
   readonly key: string;
   readonly orderId?: string;
@@ -80,9 +86,10 @@ const MAILS: Readonly<Record<string, WriteMail>> = {
   ...numbersMails,
   ...pointsMails,
   ...regularMails,
+  ...shelfNotices,
   ...wholesaleMails,
 };
-/** Every email of ours by its name. The last three are sent by somebody else: the two codes, and "Say something to them" of a shop. */
+/** Every message of ours by its name. The last three are sent by somebody else: the two codes, and "Say something to them" of a shop. */
 export const MAIL_NAMES: readonly string[] = [
   ...Object.keys(MAILS),
   "sign_in_code",
@@ -101,6 +108,7 @@ export interface SendMailDeps {
   readonly secrets: Secrets;
   readonly database: Database;
   readonly mailbox: EmailSender;
+  readonly notices: NoticeSender;
   readonly lookAtNumbers: LookAtNumbers;
 }
 
@@ -129,9 +137,11 @@ export function makeSendMail({
   secrets,
   database,
   mailbox,
+  notices,
   lookAtNumbers,
 }: SendMailDeps): SendMail {
   const look = { webUrl: config.webUrl, postalAddress: config.postalAddress };
+  const tellApp = makeTellApp({ database, notices });
   const system = { kind: "system" } as const;
   const isStopped = (email: string, topic: StopTopic, roasteryId: string | null) =>
     withLook(database, system, async (trx) => {
@@ -154,6 +164,55 @@ export function makeSendMail({
       return row !== undefined;
     });
 
+  const sendEmail = async (name: string, one: Outgoing, mail: Mail): Promise<void> => {
+    const sentBefore = await withLook(database, system, (trx) =>
+      trx
+        .selectFrom("message_sent")
+        .select("id")
+        .where("dedupe_key", "=", one.key)
+        .where("recipient", "=", one.forget ? "" : one.to)
+        .executeTakeFirst(),
+    );
+    if (sentBefore) return;
+    if (one.stop && (await isStopped(one.to, one.stop.topic, one.stop.roasteryId ?? null))) return;
+    const stopUrl = one.stop
+      ? `${config.webUrl}/stop/${stopToken(secrets, one.to, one.stop.topic, one.stop.roasteryId ?? null)}`
+      : null;
+    const { html, text } = render(stopUrl ? { ...mail, stopUrl } : mail, look);
+    // The mail company knows the key too. If we die between its answer and our row, nothing goes out twice.
+    const { id } = await mailbox.send(
+      {
+        to: one.to,
+        subject: mail.subject,
+        html,
+        text,
+        template: name,
+        replyTo: config.mail.replyTo,
+        // The button of the mail program calls the API, which stops at once (RFC 8058).
+        ...(stopUrl ? { stopUrl: stopUrl.replace("/stop/", "/v1/shop/stop/") } : {}),
+      },
+      `${one.key}:${one.to}`,
+    );
+    await withActor(database, system, (trx) =>
+      trx
+        .insertInto("message_sent")
+        .values({
+          dedupe_key: one.key,
+          template: name,
+          channel: "email",
+          recipient: one.forget ? "" : one.to,
+          // A test order may have been removed while its email was on the way.
+          order_id: one.orderId
+            ? sql<string | null>`(select id from orders where id = ${one.orderId}::uuid for key share)`
+            : null,
+          provider_ref: id,
+          created_at: clock.now(),
+        })
+        .onConflict((c) => c.doNothing())
+        .execute(),
+    );
+  };
+
   return async (name, about) => {
     const write = MAILS[name];
     if (!write) throw new Error(`No email is called "${name}"`);
@@ -174,60 +233,38 @@ export function makeSendMail({
       ),
     );
 
+    const nights = new Map<string, Date | null>();
+    const morningAfter = async ({ timeZone }: Outgoing): Promise<Date | null> => {
+      const known = nights.get(timeZone);
+      if (known !== undefined) return known;
+      const hours = await withLook(database, system, (trx) => noticeHours(trx, timeZone));
+      const morning = afterTheNight(now, timeZone, hours);
+      nights.set(timeZone, morning);
+      return morning;
+    };
     for (const one of outgoing) {
-      if (one.atOnce) continue;
-      const hours = await withLook(database, system, (trx) => noticeHours(trx, one.timeZone));
-      const waitUntil = afterTheNight(now, one.timeZone, hours);
+      const waitUntil = one.atOnce ? null : await morningAfter(one);
       if (waitUntil) return { waitUntil };
     }
 
     for (const one of outgoing) {
-      const sentBefore = await withLook(database, system, (trx) =>
-        trx
-          .selectFrom("message_sent")
-          .select("id")
-          .where("dedupe_key", "=", one.key)
-          .where("recipient", "=", one.forget ? "" : one.to)
-          .executeTakeFirst(),
-      );
-      if (sentBefore) continue;
-      if (one.stop && (await isStopped(one.to, one.stop.topic, one.stop.roasteryId ?? null))) continue;
-      const stopUrl = one.stop
-        ? `${config.webUrl}/stop/${stopToken(secrets, one.to, one.stop.topic, one.stop.roasteryId ?? null)}`
-        : null;
-      const { html, text } = render(stopUrl ? { ...one.mail, stopUrl } : one.mail, look);
-      // The mail company knows the key too. If we die between its answer and our row, nothing goes out twice.
-      const { id } = await mailbox.send(
-        {
+      const { app } = one;
+      const showIt = async (): Promise<boolean> =>
+        app !== undefined &&
+        (await tellApp({
+          app,
+          name,
+          key: one.key,
           to: one.to,
-          subject: one.mail.subject,
-          html,
-          text,
-          template: name,
-          replyTo: config.mail.replyTo,
-          // The button of the mail program calls the API, which stops at once (RFC 8058).
-          ...(stopUrl ? { stopUrl: stopUrl.replace("/stop/", "/v1/shop/stop/") } : {}),
-        },
-        `${one.key}:${one.to}`,
-      );
-      await withActor(database, system, (trx) =>
-        trx
-          .insertInto("message_sent")
-          .values({
-            dedupe_key: one.key,
-            template: name,
-            channel: "email",
-            recipient: one.forget ? "" : one.to,
-            // A test order may have been removed while its email was on the way.
-            order_id: one.orderId
-              ? sql<string | null>`(select id from orders where id = ${one.orderId}::uuid for key share)`
-              : null,
-            provider_ref: id,
-            created_at: clock.now(),
-          })
-          .onConflict((c) => c.doNothing())
-          .execute(),
-      );
+          orderId: one.orderId ?? null,
+          isNight: (await morningAfter(one)) !== null,
+          now,
+        }));
+      // If Apple or Google does not answer, or says no, the email goes out instead.
+      const isEnough = app?.insteadOfEmail === true && (await showIt().catch(() => false));
+      if (one.mail && !isEnough) await sendEmail(name, one, one.mail);
+      // The phone comes last. If that goes wrong, the outbox tries it all again, and the email does not go out twice.
+      if (!app?.insteadOfEmail) await showIt();
     }
     return "sent";
   };

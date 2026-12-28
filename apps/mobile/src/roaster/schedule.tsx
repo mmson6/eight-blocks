@@ -14,7 +14,6 @@ import { T } from "../kit/text";
 import { fieldOf } from "../look/colors";
 import { useLook } from "../look/look";
 import { paths } from "../paths";
-import { shortCoffee } from "../shop/words";
 import { useFollow } from "./follow";
 import { type MonthDay, monthOf } from "./month";
 import { useRoaster } from "./use-roaster";
@@ -42,7 +41,7 @@ export function ScheduleScreen() {
               >
                 {r.plan.map((line) => {
                   const [first] = line.coffees;
-                  const names = line.coffees.map((c) => shortCoffee(c.name)).join(", ");
+                  const names = line.coffees.map((c) => w.shortCoffee(c.name)).join(", ");
                   return (
                     <Row
                       key={line.on}

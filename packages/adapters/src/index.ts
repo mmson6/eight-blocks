@@ -6,6 +6,7 @@ export { noticeHours, ourAnswerHours } from "./postgres/cities";
 export { type CreateDatabaseOptions, createDatabase, type Database, pingDatabase } from "./postgres/database";
 export { makePostgresFeePlanReader } from "./postgres/fee-plan-reader";
 export { firstOfUs, lostPasskey } from "./postgres/first-of-us";
+export { loadShelf } from "./postgres/home-shelf";
 export {
   loadPlaces,
   type NamedPlace,
@@ -18,6 +19,7 @@ export { type MigrateOptions, type MigrateResult, migrate } from "./postgres/mig
 export * from "./postgres/once-store";
 export * from "./postgres/outbox-queue";
 export * from "./postgres/people";
+export { phonesFor } from "./postgres/phones";
 export { isDatabaseAway, isNotTheirs, LONGEST_MS } from "./postgres/pool";
 export { makePages, type Pages } from "./postgres/read";
 export type { ClaimOnPage } from "./postgres/read/joining";
@@ -40,6 +42,7 @@ export * from "./services/census";
 export { type ClaudeSettings, makeLabelReader, makeReceiptReader } from "./services/claude";
 export * from "./services/easypost";
 export * from "./services/pictures";
+export { makeNoticeSender, type PushSettings } from "./services/push";
 export * from "./services/r2";
 export * from "./services/resend";
 export * from "./services/resend-letters";

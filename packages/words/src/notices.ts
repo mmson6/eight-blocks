@@ -1,0 +1,258 @@
+import {
+  clock,
+  count,
+  day,
+  dayAt,
+  days,
+  deadline,
+  firstName,
+  list,
+  longDay,
+  numberWord,
+  type OpenWindow,
+  openNext,
+  shortCoffee,
+  shortShop,
+  time,
+  when,
+} from "./base";
+
+// What a phone shows on its lock screen (App 0.8), and what stands in the list of notices (App 2.7). Everybody who walks past can
+// read it. So it never says an amount, an address or a note.
+
+export interface NoticeWords {
+  readonly title: string;
+  readonly body: string;
+}
+
+export interface OrderInNotice {
+  readonly number: string;
+  readonly shop: string;
+  readonly timeZone: string;
+  readonly today: string;
+  readonly get: "pickup" | "shipping";
+  readonly bags: readonly { readonly name: string; readonly quantity: number }[];
+  readonly roastOn: string | null;
+  readonly roastedOn: string | null;
+  readonly pickupFrom: string | null;
+  readonly arrives: { readonly from: string; readonly until: string } | null;
+  readonly holdUntil: string | null;
+  readonly hours: readonly OpenWindow[];
+  readonly gift?: { readonly to: string } | null;
+}
+
+const many = (o: OrderInNotice): boolean => !o.gift && o.bags.length > 1;
+/** "Guji Hambela", "coffee" for several, "gift for Min" */
+const coffee = (o: OrderInNotice): string => {
+  const [first] = o.bags;
+  if (o.gift) return `gift for ${firstName(o.gift.to) || "your friend"}`;
+  return first && o.bags.length === 1 ? shortCoffee(first.name) : "coffee";
+};
+const shop = (o: OrderInNotice): string => shortShop(o.shop);
+/** "tomorrow from 10:00 am", "Wednesday from 10:00 am" */
+const from = (at: string, o: OrderInNotice): string =>
+  `${when(dayAt(at, o.timeZone), o.today)} from ${time(at, o.timeZone)}`;
+const choose = "Choose what happens now.";
+const about = (number: string): string => `About ${number}.`;
+
+export const notices = {
+  // ---- An order ---------------------------------------------------------------------------------
+
+  order_in: (o: readonly OrderInNotice[]): NoticeWords => ({
+    title: "Order in",
+    body: o
+      .map((x) =>
+        x.roastOn
+          ? `${many(x) ? list(x.bags.map((b) => shortCoffee(b.name))) : coffee(x)} ${many(x) ? "roast" : "roasts"} ${day(x.roastOn, x.today)}.`
+          : `${shop(x)} sets your ${coffee(x)} aside.`,
+      )
+      .join(" "),
+  }),
+  just_roasted: (o: OrderInNotice): NoticeWords => ({
+    title: o.roastedOn === o.today || o.roastedOn === null ? "Roasted this morning" : "Just roasted",
+    body:
+      o.get === "shipping"
+        ? `Your ${coffee(o)} leaves with the mail${o.arrives ? ` and arrives ${days(o.arrives.from, o.arrives.until)}` : ""}.`
+        : `Your ${coffee(o)} is ready ${o.pickupFrom ? from(o.pickupFrom, o) : "soon"}.`,
+  }),
+  ready: (o: OrderInNotice, at: Date, why?: "longer" | "wrong_tap"): NoticeWords => {
+    if (why === "longer")
+      return {
+        title: "You have more time",
+        body: o.holdUntil
+          ? `${shop(o)} keeps your ${coffee(o)} until ${longDay(o.holdUntil)}.`
+          : `${shop(o)} keeps your ${coffee(o)} a little longer.`,
+      };
+    const open = openNext(o.hours, at, o.timeZone);
+    const hours = !open
+      ? ""
+      : open.now
+        ? ` ${shop(o)} is open until ${clock(open.closes)}.`
+        : ` ${shop(o)} opens ${open.day === o.today ? "" : `${when(open.day, o.today)} `}at ${clock(open.opens)}.`;
+    return why === "wrong_tap"
+      ? {
+          title: "Still ready to pick up",
+          body: `That was a wrong tap: your bag is still on the shelf.${hours}`,
+        }
+      : { title: "Ready to pick up", body: `Your ${coffee(o)} is on the shelf.${hours}` };
+  },
+  last_day: (o: OrderInNotice, closes: number | null): NoticeWords => ({
+    title: "Last day to pick up",
+    body: `${shop(o)} holds your ${coffee(o)} until ${closes === null ? "it closes" : clock(closes)} today.`,
+  }),
+  picked_up: (o: OrderInNotice, at: string): NoticeWords => ({
+    title: "Picked up",
+    body: `${shop(o)} handed over your ${coffee(o)} at ${time(at, o.timeZone)}. Was that you?`,
+  }),
+  roast_moved: (o: OrderInNotice): NoticeWords => ({
+    title: "New date from the roaster",
+    body: `${shop(o)} roasts your ${coffee(o)}${o.roastOn ? ` on ${longDay(o.roastOn)}` : " later"}. Does that work for you?`,
+  }),
+  not_ready: (o: OrderInNotice): NoticeWords => ({
+    title: "Your coffee is late",
+    body: `${shop(o)} did not say when it is ready. ${choose}`,
+  }),
+  cannot_make: (o: OrderInNotice): NoticeWords => ({
+    title: "The roaster cannot make it",
+    body: `It is about your ${coffee(o)} from ${shop(o)}. ${choose}`,
+  }),
+  shipped: (o: OrderInNotice): NoticeWords => ({
+    title: "On its way",
+    body: `Your ${coffee(o)} ${o.arrives ? `arrives ${days(o.arrives.from, o.arrives.until)}` : "is in the mail"}.`,
+  }),
+  box_late: (o: OrderInNotice, d: { readonly on: string | null; readonly choose: boolean }): NoticeWords => ({
+    title: "Your box is late",
+    body: d.choose
+      ? `Your ${coffee(o)} is still on its way. ${choose}`
+      : `Your ${coffee(o)} arrives ${d.on ? when(d.on, o.today) : "a little later"}.`,
+  }),
+  delivered: (o: OrderInNotice): NoticeWords => ({
+    title: "Delivered",
+    body: `Your ${coffee(o)} is there. Tell us if you cannot find it.`,
+  }),
+  box_back: (o: OrderInNotice): NoticeWords => ({
+    title: "Your box is going back",
+    body: `The mail brings your ${coffee(o)} back to ${shop(o)}. ${choose}`,
+  }),
+
+  // ---- An answer --------------------------------------------------------------------------------
+
+  answer: (number: string | null): NoticeWords => ({
+    title: "An answer from us",
+    body: number ? about(number) : "We answered your question.",
+  }),
+  batch_not_right: (o: OrderInNotice, name: string): NoticeWords => ({
+    title: "An answer from us",
+    body: `This roast of ${shortCoffee(name)} from ${shop(o)} was not right. ${choose}`,
+  }),
+  do_not_drink: (o: OrderInNotice, name: string): NoticeWords => ({
+    title: "Please do not drink this one",
+    body: `Your ${shortCoffee(name)} from ${shop(o)}. Open this to see what to do.`,
+  }),
+  false_alarm: (o: OrderInNotice, name: string): NoticeWords => ({
+    title: "It was a false alarm",
+    body: `Your ${shortCoffee(name)} from ${shop(o)} is fine. You can drink it.`,
+  }),
+
+  // ---- A regular order --------------------------------------------------------------------------
+
+  regular_soon: (d: {
+    readonly coffee: string;
+    readonly quantity: number;
+    readonly shop: string;
+    /** The day we charge. */
+    readonly on: string;
+    readonly today: string;
+  }): NoticeWords => ({
+    title: "Your regular order is next",
+    body: `${d.quantity > 1 ? `${d.quantity} ` : ""}${shortCoffee(d.coffee)} from ${shortShop(d.shop)}. We charge your card ${when(d.on, d.today)}.`,
+  }),
+
+  // ---- The shelf --------------------------------------------------------------------------------
+
+  runs_out: (d: {
+    readonly coffee: string;
+    readonly on: string;
+    readonly today: string;
+    /** What to buy, if it is another coffee. */
+    readonly other: string | null;
+    readonly shop: string;
+    readonly timeZone: string;
+    /** Null: a bag of it is ready. */
+    readonly roast: { readonly on: string; readonly orderBy: string } | null;
+  }): NoticeWords => {
+    const it = d.other ? shortCoffee(d.other) : "it";
+    return {
+      title: `Your ${shortCoffee(d.coffee)} runs out ${when(d.on, d.today)}`,
+      body: d.roast
+        ? `${shortShop(d.shop)} roasts ${it} ${when(d.roast.on, d.today)}. Order by ${deadline(d.roast.orderBy, d.timeZone, d.today)}.`
+        : `${shortShop(d.shop)} has ${d.other ? it : "a fresh bag"} ready.`,
+    };
+  },
+  at_its_best: (d: { readonly coffee: string; readonly daysOld: number }): NoticeWords => ({
+    title: `Your ${shortCoffee(d.coffee)} is at its best`,
+    body: `It rested for ${numberWord(d.daysOld)} days. Make a cup today.`,
+  }),
+
+  // ---- Roasters they follow ---------------------------------------------------------------------
+
+  roast_day: (d: {
+    readonly today: string;
+    readonly roasts: readonly {
+      readonly shop: string;
+      readonly roastOn: string;
+      readonly orderBy: string;
+      readonly timeZone: string;
+    }[];
+  }): NoticeWords => {
+    const [first] = d.roasts;
+    const shops = d.roasts.map((r) => shortShop(r.shop));
+    if (!first) return { title: "", body: "" };
+    if (d.roasts.length === 1)
+      return {
+        title: `${shops[0]} roasts ${when(first.roastOn, d.today)}`,
+        body: `Order by ${deadline(first.orderBy, first.timeZone, d.today)}.`,
+      };
+    const soonest = [...d.roasts].sort((a, b) => a.orderBy.localeCompare(b.orderBy))[0] ?? first;
+    return {
+      title: `${count(d.roasts.length, "roaster")} you follow ${d.roasts.every((r) => when(r.roastOn, d.today) === "tomorrow") ? "roast tomorrow" : "roast next"}`,
+      body: `${list(shops)}. The first orders close ${deadline(soonest.orderBy, soonest.timeZone, d.today)}.`,
+    };
+  },
+  coffee_news: (
+    coffees: readonly {
+      readonly name: string;
+      readonly shop: string;
+      readonly how: "back" | "searched" | "new";
+    }[],
+  ): NoticeWords => {
+    const [first] = coffees;
+    if (!first) return { title: "", body: "" };
+    const at = shortShop(first.shop);
+    if (coffees.length === 1)
+      return {
+        title: { new: `New at ${at}`, back: `Back at ${at}`, searched: `You looked for it: now at ${at}` }[
+          first.how
+        ],
+        body: `${first.name}.`,
+      };
+    return {
+      title: coffees.every((c) => c.shop === first.shop)
+        ? `${count(coffees.length, "new coffee")} at ${at}`
+        : `${count(coffees.length, "new coffee")} from your roasters`,
+      body: `${list(coffees.slice(0, 3).map((c) => shortCoffee(c.name)))}.`,
+    };
+  },
+  buy_it_again: (name: string): NoticeWords => ({
+    title: `How was the ${shortCoffee(name)}?`,
+    body: "Would you buy it again?",
+  }),
+  was_it_all_right: (number: string): NoticeWords => ({
+    title: "Is everything all right now?",
+    body: about(number),
+  }),
+  points_end: (on: string, today: string): NoticeWords => ({
+    title: "Some of your points end soon",
+    body: `You can use them until ${day(on, today)}.`,
+  }),
+} as const;

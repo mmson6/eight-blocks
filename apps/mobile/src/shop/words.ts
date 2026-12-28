@@ -28,8 +28,3 @@ export function byText(orderBy: string, timeZone: string, today: string): string
   const day = w.dayAt(orderBy, timeZone);
   return day === today ? `By ${time} today` : `By ${w.day(day, today).split(",")[0]}, ${time}`;
 }
-
-const COUNTRIES =
-  /^(Bolivia|Brazil|Burundi|Colombia|Congo|Costa Rica|Cuba|Dominican Republic|Ecuador|El Salvador|Ethiopia|Guatemala|Haiti|Hawaii|Honduras|India|Indonesia|Jamaica|Kenya|Malawi|Mexico|Myanmar|Nicaragua|Panama|Papua New Guinea|Peru|Rwanda|Sumatra|Tanzania|Thailand|Timor|Uganda|Vietnam|Yemen|Zambia) (?=\S+ \S)/;
-/** "Ethiopia Guji Hambela" is "Guji Hambela" where there is little room. What is left still has two words, and "Decaf" always stays. */
-export const shortCoffee = (name: string): string => name.replace(COUNTRIES, "");

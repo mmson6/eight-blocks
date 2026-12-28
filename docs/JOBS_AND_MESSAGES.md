@@ -62,7 +62,7 @@ Written 2026-12-24, brought up to the code on 2026-12-25. What happens without a
 | Tell the followers | 8:00 am on the last day to order. If orders close before noon, the morning before (`dayToTell`) | `roastToTell` (core): before each roast of a shop with one or two roast days, once a week from a shop with more. Many roast every weekday, and five emails a week is how people leave. Who follows this roastery, with an account or with only an email (`email_follow`, 1.12), has not switched it off and has not ordered from this roast yet | The customer: 5.10 | One key for each person and roast |
 | Stopped roasts | 8:00 am | Who did not open the email gets it once more, the next day. After `batch_stop.choose_by` whoever said nothing gets the money back: seven days after a quality stop, the next day after a safety stop | The customer: 5.73 or 5.58 again, then 5.8 | Writes `choice` only where it is empty (`chosen_by = 'time'`) |
 | Who waits for a coffee | 8:00 am | A coffee that is new at a roaster they follow (`product.published_at`, only if it is newer than the following), back, or what they had searched for in this city. A roaster that opened in the last days near them, for those who switched it on | The customer: 5.18, 5.9. Several in one email | `waitlist.notified_at`, and `told`: one row for each person and coffee |
-| What the shelf says (App 1.0) | 8:00 am | First yesterday’s cups come off, the oldest roast first (`afterADay`, with the pace from `daysPerBag`), and each bag gets its last day again (`whenGone`, `shelf_bag.runs_out_on`). Then “Runs out in about 3 days”, only if nothing else is at home or on its way and a roast can arrive in time (`sayItRunsOut`). “At its best from today”. Not for a bag that is finished, frozen or given away | The customer, on the phone only | One key for each bag and notice |
+| What the shelf says (App 1.0, decisions/0033) | 8:00 am, in the same round as the other news, so everybody hears one thing at most | What is at home is worked out when somebody looks: a day’s cups come off the oldest roast (`shelfNow`, with the pace from `daysPerBag`). No job counts at night. “Runs out in about 3 days”, only if nothing else is at home or on its way and a roast can arrive in time (`runsOut`). “At its best from today”, on the first good day or up to two days later, if other news went first. Not for a bag that is finished, frozen or given away | The customer, on the phone only, and only if they switched it on: `runs_out`, `at_its_best` | `told`: one row for each bag and notice. The roast it names counts as told, too |
 | Pickup reminders | 8:00 am: day 3 for the shop, day 5 and the last day for the customer | Only for bags that are still `ready`, and about which nothing is open: no question to the customer, no report without an answer, no stopped roast (`SOMETHING_IS_OPEN`). Until then the hold does not end either | 5.6, 5.36. Whoever of the shop wants to: `pickups_wait` | One key for each order and day, for the shop one for each day |
 | One question | 8:00 am, 7 days after the customer got the coffee. 7 days after a new bag arrived or a refund went out. If other news go first, up to 3 mornings later, then never | “Would you buy it again?” once for each person and coffee, the first time they have it. An order with three new coffees brings one email, and the page goes on with the next one. Whoever buys it again has answered. Somebody who reported a problem gets the other question instead, after the answer. Not after a stopped batch. The answer counts on the page (3.14, or `/orders/…/report/…/right`), not when it opens | 5.11, 5.67 | `told`: one row for each person and coffee, order and report |
 | One email a day for shops | 6:15 pm | For owners and managers who switched it on (`new_orders_daily`). Everything that was paid since 6:15 pm of the day before. A day without an order brings none | 5.12 with other words | One key for each shop and day |
@@ -162,7 +162,7 @@ The table `job` holds these names, with when each one ran last and what went wro
 
 ## 3. Every message
 
-All of them are emails first. A notice on the phone comes with the app, and only the ones named in the last column (App 0.8).
+All of them are emails first. A notice on the phone comes with the app, and only the ones named in the last column (App 0.8). The words of both are written in the same place (`packages/backend/src/mail`), from what is true when it is sent. Everything we told somebody with an account also stands in the list of notices in the app (App 2.7), with the receipt and the questions, about which no phone lights up.
 
 ### To a customer: signing in and the account
 
@@ -379,7 +379,9 @@ To the roaster, for owners and managers:
 | The roastery has a new owner | 5.74 | The hand-over is done. Goes to both | No |
 | Look at this | 5.59 | An owner sends one page of the numbers to somebody of the team | No |
 
-**Only on the phone** (App 1.0): “Runs out in about 3 days”, “At its best from today”, and at most twice a month “New coffee, points and offers”, which is off until somebody turns it on (App 0.8). “Remind me at 5:00 pm” and “Remind me Monday” are set on the phone itself. No server has to know.
+**Only on the phone** (App 1.0): “Runs out in about 3 days” (`runs_out`) and “At its best from today” (`at_its_best`). “Remind me at 5:00 pm” and “Remind me Monday” are set on the phone itself. No server has to know.
+
+**The phone and the email.** News about an order goes both ways: it is on until somebody switches it off on the phone, and the email comes in any case. What only interests goes to the phone instead of the email, if a phone shows it: a roast day, a new coffee at a roaster they follow, news from a shop **(proposed)**. A coffee they had waited for is an email in any case, because we promised one. “Points and offers” is the letter about points that end. If Apple or Google does not answer, the email goes out. Nothing on a lock screen says an amount, an address or a note.
 
 **Rules for every message**
 
@@ -553,6 +555,8 @@ To the roaster, for owners and managers:
 | `wholesale_forgotten` | To the roaster: did it go out? |
 | `new_email_code` | A code for the new address |
 | `from_the_roaster` | The roaster writes to a quiet regular (15.8). The only one that does not wait in the outbox |
+| `runs_out` | Only on the phone: the last coffee at home runs out, and a roast still fits |
+| `at_its_best` | Only on the phone: a bag at home has rested long enough |
 
 ## 4. What wakes us up
 
@@ -629,11 +633,12 @@ The lawyer reads this table together with the privacy policy (11.10). Every line
 | Who looked at a listing (`listing_event`) | 13 months, with a key that changes every day | Added up by day |
 | License files | While the shop sells, and 3 years more | Deleted |
 | Receipts and costs of an owner | 7 years (`receipt.keep_until`), or until the owner deletes them | Deleted |
-| A deleted account | Gone at once: sign-ins, taste, shelf, notes, follows, points, saved cards and addresses. If an order is still open, its name, email and address stay until 14 days after the last one, so that it arrives and a problem can be solved. Open is also: a report or a dispute at a bank without an answer, and money that went back in the last 14 days or did not arrive (`isNotOver`). A payment in another window ends first | Then they go too, and 5.23 is the last email. Order amounts stay, without a name |
+| A deleted account | Gone at once: sign-ins, taste, shelf, notes, notices, follows, points, saved cards and addresses. If an order is still open, its name, email and address stay until 14 days after the last one, so that it arrives and a problem can be solved. Open is also: a report or a dispute at a bank without an answer, and money that went back in the last 14 days or did not arrive (`isNotOver`). A payment in another window ends first | Then they go too, and 5.23 is the last email. Order amounts stay, without a name |
 | The phone number for a safety call (`problem_report.call_phone`, 3.31) | Until we have called | Taken out: the database refuses to close the report while it is there |
 | A sign-in: device and city (Better Auth) | While it lasts, and 90 days more. 5.25 compares a new one with them | Deleted |
 | The code made from a card and an address (`promo_redemption`) | 24 months after the order | Taken out. The first-order discount then goes by the account only |
-| The phone that gets our notices (`device`) | Until somebody signs out there, or 60 days without use | Deleted |
+| The phone that gets our notices (`device`): its address at Apple or Google, and nothing else about it | Until somebody signs out there, or 60 days without the app (`phones`) | Deleted |
+| What we told somebody, as the app lists it (`notice`) | 90 days (`notices`). With the account it goes at once | Deleted |
 | The customers a shop told us about (`own_customer`) | While the shop sells here, or until it deletes them | Deleted |
 | What our servers write down: logs and error reports | 30 days, and never with a name, an email, an address or a key (ARCHITECTURE.md, “Logs and error reports”) | Deleted |
 | What we did in the admin pages (`audit_log`) | 3 years | Deleted, by a function of the database that goes by its own clock. No code of ours can delete a line sooner |

@@ -1,10 +1,9 @@
 import * as w from "@eightblocks/words";
-import { shortCoffee } from "../shop/words";
 import type { Live } from "./live";
 
 /** How far it is, as the ring shows it, and the two lines beside it. */
 export function liveWords(o: Live): { readonly title: string; readonly sub: string; readonly part: number } {
-  const coffee = `${shortCoffee(o.coffee)}${o.more > 0 ? ` and ${o.more} more` : ""}`;
+  const coffee = `${w.shortCoffee(o.coffee)}${o.more > 0 ? ` and ${o.more} more` : ""}`;
   const arrives = o.arrives ? `Arrives ${w.days(o.arrives.from, o.arrives.until)}` : "";
   const pickup = o.pickupFrom ? `Pick up from ${w.dayAndTime(o.pickupFrom, o.timeZone)}` : "";
   const how = o.get === "pickup" ? pickup : arrives;

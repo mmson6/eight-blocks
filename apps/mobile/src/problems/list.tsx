@@ -9,7 +9,6 @@ import { T } from "../kit/text";
 import { useOrder } from "../orders/use-order";
 import { coffeesOf, zoneOf } from "../orders/words";
 import { paths } from "../paths";
-import { shortCoffee } from "../shop/words";
 import { itemOf, linesFor } from "./kinds";
 
 /** "What went wrong?" (App 5.23) */
@@ -62,7 +61,7 @@ function Lines({ order: o, wanted }: { readonly order: Order; readonly wanted: s
               key={i.id}
               strong
               picture={<Thumb look={i.look} />}
-              title={i.quantity > 1 ? `${i.quantity} ${shortCoffee(i.name)}` : shortCoffee(i.name)}
+              title={i.quantity > 1 ? `${i.quantity} ${w.shortCoffee(i.name)}` : w.shortCoffee(i.name)}
               sub={`${i.size}, ${w.grind(i.grind)}`}
               to={paths.problem(o.number, i.id)}
             />

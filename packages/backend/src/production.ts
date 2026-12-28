@@ -4,6 +4,7 @@ import {
   makeCensusGeocoder,
   makeEasyPostLabels,
   makeLabelReader,
+  makeNoticeSender,
   makePhoneCaller,
   makePictures,
   makePostgresFeePlanReader,
@@ -75,6 +76,7 @@ export function productionOutside(config: Config, waits: keyof typeof LONGEST_MS
     },
     bankFeed: makeStripeBank(config.bankAccounts ? stripe : null, systemClock),
     phone: makePhoneCaller(config.twilio),
+    notices: makeNoticeSender(config.push),
     webPages: makeWebPages(),
     signInPlugins: undefined,
   };

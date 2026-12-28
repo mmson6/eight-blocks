@@ -6,6 +6,7 @@ import { makeCustomerPages } from "./customers";
 import { readGift } from "./gift";
 import { makeJoiningPages } from "./joining";
 import { makeMoneyPages } from "./money";
+import { readNotices, readPhoneTopics } from "./notices";
 import { makeNumbersPages } from "./numbers";
 import { makeOrderPages } from "./orders";
 import { makeOursBusinessPages } from "./ours-businesses";
@@ -47,6 +48,8 @@ export function makePages({ database, clock, secrets, config }: PageDeps) {
     taste: (userId: string) => readTaste(database, userId, clock.now()),
     gift: (token: string) => readGift(database, secrets, token, { now: clock.now(), fileUrl }),
     notes: (userId: string) => readNotes(database, userId, { now: clock.now(), fileUrl }),
+    phoneTopics: (userId: string) => readPhoneTopics(database, userId),
+    notices: (userId: string) => readNotices(database, userId, { now: clock.now(), fileUrl }),
     copyOf: (userId: string) => readCopy(database, userId, clock.now()),
     shop: makeShopPages({ database, clock, secrets, fileUrl, keepMenuSeconds: config.keepMenuSeconds }),
     orders: makeOrderPages({ database, clock, secrets }),

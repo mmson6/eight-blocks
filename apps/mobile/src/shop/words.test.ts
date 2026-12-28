@@ -1,5 +1,6 @@
+import { shortCoffee } from "@eightblocks/words";
 import { describe, expect, it } from "vitest";
-import { byText, shortCoffee, whereText } from "./words";
+import { byText, whereText } from "./words";
 
 describe("little room", () => {
   it.each([
