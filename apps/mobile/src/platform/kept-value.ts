@@ -4,12 +4,14 @@ import { kept } from "./kept";
 /** Every name under which something stays on the phone, so two never take the same. */
 export type KeptKey =
   | "area"
+  | "ask_to_pay"
   | "bag"
   | "brew_settings"
   | "brewing"
   | "first_opened"
   | "grind"
   | "invite"
+  | "lock_app"
   | "look"
   | "low_bags"
   | "notices_asked"

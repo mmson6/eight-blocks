@@ -48,6 +48,13 @@ export function LookProvider({ children }: { readonly children: ReactNode }) {
   return <Context value={look}>{children}</Context>;
 }
 
+/** For what stands on a sheet. */
+export function OnSheet({ children }: { readonly children: ReactNode }) {
+  const look = useLook();
+  const raised = useMemo(() => ({ ...look, c: { ...look.c, card: look.c.raised } }), [look]);
+  return <Context value={raised}>{children}</Context>;
+}
+
 export function useLook(): Look {
   const look = use(Context);
   if (!look) throw new Error("useLook needs a LookProvider above it");

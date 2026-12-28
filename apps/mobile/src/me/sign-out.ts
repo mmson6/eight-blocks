@@ -7,7 +7,15 @@ import { forgetPaying } from "../platform/pay";
 import { forgetGoogle } from "../platform/who";
 
 /** What this phone knows about a person. Its look, its area, the bag and the grinder at home belong to the phone, and stay. */
-const THEIRS: readonly KeptKey[] = ["was_in", "seen_notices", "searches", "taste", "low_bags", "brewing"];
+const THEIRS: readonly KeptKey[] = [
+  "lock_app",
+  "was_in",
+  "seen_notices",
+  "searches",
+  "taste",
+  "low_bags",
+  "brewing",
+];
 
 /** Nothing of the last person stays. */
 export async function forgetPerson(): Promise<void> {

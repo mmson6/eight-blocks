@@ -8,6 +8,8 @@ export interface Colors {
   /** A card on the page, and a group of rows. */
   readonly card: string;
   readonly sheet: string;
+  /** A group on a sheet. At night a sheet is as light as a card, so what stands on it is lighter once more. */
+  readonly raised: string;
   readonly ink: string;
   readonly soft: string;
   /** Behind a quiet button. */
@@ -39,6 +41,7 @@ const light: Colors = {
   page: byOs("#F3F1ED", "#FBFAF8"),
   card: byOs("#FFFFFF", "#F0EEEA"),
   sheet: byOs("#F7F6F3", "#FBFAF8"),
+  raised: byOs("#FFFFFF", "#F0EEEA"),
   ink: "#15171A",
   soft: "#60656B",
   fill: "rgba(21,23,26,0.07)",
@@ -64,6 +67,7 @@ const dark: Colors = {
   page: byOs("#000000", "#111316"),
   card: byOs("#1B1D20", "#1E2124"),
   sheet: byOs("#1C1D1F", "#111316"),
+  raised: byOs("#2A2C2F", "#1E2124"),
   ink: "#F6F5F3",
   soft: "#A2A7AD",
   fill: "rgba(255,255,255,0.12)",

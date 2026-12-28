@@ -2,7 +2,6 @@ import type { ReactNode } from "react";
 import { Switch as PhoneSwitch, ScrollView, View } from "react-native";
 import { PAGE_WIDTH, useLook } from "../look/look";
 import { byOs, isBrowser, isIphone } from "../look/os";
-import { STRONG } from "../look/type";
 import { feel } from "../platform/feel";
 import { Box } from "./box";
 import { Icon } from "./icon";

@@ -20,6 +20,7 @@ import { queries, renew } from "../api/query";
 import type { BagHere } from "../bag/bag";
 import { asked } from "../bag/checked";
 import { useGo } from "../kit/go";
+import { mayPay } from "../me/lock";
 import { paths } from "../paths";
 import { askUser } from "../platform/dialog";
 import { feel } from "../platform/feel";
@@ -28,6 +29,9 @@ import type { PayFor, Served } from "../platform/pay.types";
 import { addressDoubt } from "./doubt-sheet";
 import { type AddressTo, checkout, type TypedAddress } from "./state";
 import { whyDeclined, whyMore } from "./why";
+
+/** They ask for a face or a finger themselves. */
+const WALLET = /^(Apple|Google) Pay$/;
 
 /** What somebody is about to pay for: the bag of this phone, the first of a regular order, or a gift. */
 export interface Purchase {
@@ -113,7 +117,9 @@ export function useBuying(p: Purchase) {
     isWallet.current = byWallet;
     if (!byWallet) {
       if (paying.state === "failed") return paying.retry();
-      if (paying.chosen === null && !(await paying.choose())) return;
+      if (paying.chosen === null) {
+        if (!(await paying.choose())) return;
+      } else if (p.me && !WALLET.test(paying.chosen) && !(await mayPay(w.usd(total)))) return;
     }
     await during(async () => {
       const it = await begin();

@@ -1,7 +1,7 @@
 import { useState } from "react";
 import { ScrollView, View } from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
-import { useLook } from "../look/look";
+import { OnSheet, useLook } from "../look/look";
 import { byOs, isIphone } from "../look/os";
 import { Box } from "./box";
 import { useBack } from "./go";
@@ -24,7 +24,7 @@ export function Sheet({ title, children, tall = false, footer, onClose, gap = 18
   const below = Math.max(insets.bottom, 12) + 8;
   const inside = (
     <Box gap={gap} pt={6} px={SIDE} pb={footer ? 12 : below}>
-      {children}
+      <OnSheet>{children}</OnSheet>
     </Box>
   );
   const end = footer ? (

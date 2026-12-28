@@ -18,7 +18,7 @@ import { Round } from "../kit/round";
 import { Rows } from "../kit/rows";
 import { say } from "../kit/say";
 import { T } from "../kit/text";
-import { useLook } from "../look/look";
+import { OnSheet, useLook } from "../look/look";
 import { byOs, isIphone } from "../look/os";
 import { useArea, useHere } from "../me/visitor";
 import { paths } from "../paths";
@@ -107,47 +107,54 @@ export function MapScreen() {
             backgroundColor: c.faint,
           }}
         />
-        <Loaded of={all}>
-          {({ market, inAll, open: openNow }) =>
-            chosen ? (
-              <Picked
-                roaster={chosen}
-                today={market.today}
-                onDirections={() => go(paths.directions(chosen.slug))}
-              />
-            ) : (
-              <Box gap={14}>
-                <Box row spread="between">
-                  <Box flex>
-                    <T k="h2">{w.count(inAll, "roaster")}</T>
-                    <T k="small" tone="soft">
-                      {`${openNow} ${openNow === 1 ? "takes" : "take"} orders here`}
-                    </T>
+        <OnSheet>
+          <Loaded of={all}>
+            {({ market, inAll, open: openNow }) =>
+              chosen ? (
+                <Picked
+                  roaster={chosen}
+                  today={market.today}
+                  onDirections={() => go(paths.directions(chosen.slug))}
+                />
+              ) : (
+                <Box gap={14}>
+                  <Box row spread="between">
+                    <Box flex>
+                      <T k="h2">{w.count(inAll, "roaster")}</T>
+                      <T k="small" tone="soft">
+                        {`${openNow} ${openNow === 1 ? "takes" : "take"} orders here`}
+                      </T>
+                    </Box>
+                    <Press
+                      to={paths.roasters}
+                      label="All roasters as a list"
+                      style={{
+                        minHeight: 44,
+                        minWidth: 44,
+                        alignItems: "flex-end",
+                        justifyContent: "center",
+                      }}
+                    >
+                      <T tone="link" w={byOs(400, 500)}>
+                        List
+                      </T>
+                    </Press>
                   </Box>
-                  <Press
-                    to={paths.roasters}
-                    label="All roasters as a list"
-                    style={{ minHeight: 44, minWidth: 44, alignItems: "flex-end", justifyContent: "center" }}
-                  >
-                    <T tone="link" w={byOs(400, 500)}>
-                      List
-                    </T>
-                  </Press>
+                  <Rows inset={80}>
+                    {shown.map((r) => (
+                      <RoasterRow
+                        key={r.slug}
+                        roaster={r}
+                        today={market.today}
+                        onPress={() => (r.at ? setPicked(r.slug) : go(paths.roaster(r.slug)))}
+                      />
+                    ))}
+                  </Rows>
                 </Box>
-                <Rows inset={80}>
-                  {shown.map((r) => (
-                    <RoasterRow
-                      key={r.slug}
-                      roaster={r}
-                      today={market.today}
-                      onPress={() => (r.at ? setPicked(r.slug) : go(paths.roaster(r.slug)))}
-                    />
-                  ))}
-                </Rows>
-              </Box>
-            )
-          }
-        </Loaded>
+              )
+            }
+          </Loaded>
+        </OnSheet>
       </View>
     </View>
   );

@@ -1,5 +1,6 @@
 import { type Account, getAccount, signOutElsewhere } from "@eightblocks/contracts";
 import * as w from "@eightblocks/words";
+import { useEffect, useState } from "react";
 import { ask } from "../api/ask";
 import { auth } from "../api/auth";
 import { renew, useAsk } from "../api/query";
@@ -7,13 +8,16 @@ import { usePress } from "../api/use-press";
 import { Wrong } from "../kit/field";
 import { Loaded } from "../kit/loaded";
 import { Page } from "../kit/page";
+import { Switch } from "../kit/pick";
 import { Row, Rows } from "../kit/rows";
 import { say } from "../kit/say";
+import { setLocksApp, useAsksToPay, useLocksApp } from "../me/lock";
 import { NeedsAccount } from "../me/needs-account";
 import { useMe } from "../me/visitor";
 import { paths } from "../paths";
 import { askUser } from "../platform/dialog";
 import { feel } from "../platform/feel";
+import { isMe, ownWay } from "../platform/its-me";
 import { askApple, askGoogle, canAsk } from "../platform/who";
 
 const NAME = { apple: "Apple", google: "Google" } as const;
@@ -87,6 +91,7 @@ function Ways({ account: a }: { readonly account: Account }) {
           ))}
       </Rows>
       <Wrong>{wrong}</Wrong>
+      <AskFirst />
       <Rows note={`Here: ${a.here}`}>
         {a.others.length > 0 ? (
           <Row
@@ -100,6 +105,40 @@ function Ways({ account: a }: { readonly account: Account }) {
         )}
       </Rows>
     </>
+  );
+}
+
+/** Whether the phone looks who it is. It stays on this phone, and we never get a face or a finger. */
+function AskFirst() {
+  const [way, setWay] = useState<string | null>(null);
+  const [locks] = useLocksApp();
+  const [asks, setAsks] = useAsksToPay();
+  useEffect(() => void ownWay().then(setWay), []);
+  if (!way) return null;
+  return (
+    <Rows note={`${w.sentence(way)} stays on your phone. We never get it.`}>
+      <Row
+        title={`Ask for ${way} to open`}
+        control={
+          <Switch label={`Ask for ${way} to open`} on={locks} onChange={(on) => void setLocksApp(on)} />
+        }
+      />
+      <Row
+        title="Ask before paying"
+        sub="With a card that you keep"
+        control={
+          <Switch
+            label="Ask before paying"
+            on={asks}
+            onChange={(on) => {
+              feel.tick();
+              if (on) setAsks(true);
+              else void isMe("To pay without asking").then((is) => is && setAsks(false));
+            }}
+          />
+        }
+      />
+    </Rows>
   );
 }
 

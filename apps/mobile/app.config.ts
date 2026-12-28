@@ -29,6 +29,7 @@ const LOCATION = "Sorts roasters by distance. It stays on your phone.";
 const CAMERA = "Reads the label of a coffee bag, and takes the photo when something is wrong with one.";
 const PHOTOS = "To show us a photo when something is wrong with a bag.";
 const CALENDAR = "Adds the day your coffee is ready.";
+const FACE = "Opens the app and confirms a payment.";
 
 const config: ExpoConfig = {
   name: isReal ? ours.name : `${ours.name} test`,
@@ -114,6 +115,7 @@ const config: ExpoConfig = {
       // Only the sound of the brew timer, and only while the app is open.
       { microphonePermission: false, recordAudioAndroid: false, enableBackgroundPlayback: false },
     ],
+    ["expo-local-authentication", { faceIDPermission: FACE }],
     ["expo-calendar", { calendarPermission: CALENDAR, remindersPermission: false }],
     ["expo-notifications", { icon: "./assets/notice.png", color: "#2F6FB5" }],
     [

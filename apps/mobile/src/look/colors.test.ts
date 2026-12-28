@@ -24,7 +24,7 @@ describe("words can be read", () => {
 
   it.each([false, true])("on the page, dark: %s", (isDark) => {
     const c = colorsOf(isDark);
-    for (const ground of [c.page, c.card, c.sheet])
+    for (const ground of [c.page, c.card, c.sheet, c.raised])
       for (const word of [c.ink, c.soft, c.link, c.danger])
         expect(contrast(ground, word), `${word} on ${ground}`).toBeGreaterThanOrEqual(4.5);
     expect(contrast(c.blue, c.onBlue)).toBeGreaterThanOrEqual(4.5);

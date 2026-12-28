@@ -1,6 +1,6 @@
 import { ScrollView, View } from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
-import { useLook } from "../look/look";
+import { OnSheet, useLook } from "../look/look";
 import { byOs, isIphone } from "../look/os";
 import { Box } from "./box";
 import { useBack } from "./go";
@@ -48,7 +48,7 @@ export function Sheet({ title, children, tall = false, footer, onClose, gap = 18
         <SheetTop title={title} onClose={onClose ?? back} handle />
         <ScrollView keyboardShouldPersistTaps="handled" contentContainerStyle={{ flexGrow: 1 }}>
           <Box gap={gap} pt={6} px={SIDE} pb={20}>
-            {children}
+            <OnSheet>{children}</OnSheet>
           </Box>
         </ScrollView>
         {footer ? (
