@@ -154,7 +154,7 @@ test("a bag is torn, one is forgotten, and one is nowhere", { tag: "@s123" }, as
   await page.getByRole("dialog").getByRole("button", { name: "There is no other bag" }).click();
   await expect(page.getByText("Nobody could find the bag")).toBeVisible();
   await expect(page.getByText("We asked Dana what to do")).toBeVisible();
-  await seeMail("5.13", DANA, "cannot_make");
+  await seeMail("5.17", DANA, "cannot_make");
 });
 
 test("a closed door: the shop hears it, and opens in five minutes", { tag: "@s118" }, async ({

@@ -207,7 +207,11 @@ function Here({
               ? `${first} pressed “The shop is closed”`
               : `${h.kind === "not_found" ? "Still here" : "Here"} since ${w.time(h.since, timeZone)}`}
           </Text>
-          <Figure size={[34, 44]}>{door ? `${first} stands at your door.` : h.name}</Figure>
+          {door ? (
+            <Title as="p">{first} stands at your door.</Title>
+          ) : (
+            <Figure size={[34, 44]}>{h.name}</Figure>
+          )}
           {door ? (
             <P>Your hours say that you are open now.</P>
           ) : (

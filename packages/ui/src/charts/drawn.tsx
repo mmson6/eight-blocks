@@ -132,6 +132,8 @@ export interface ColumnDatum {
   readonly over?: string;
   readonly strong?: boolean;
   readonly color?: string;
+  /** The same day of the week before, as a light column on its left. */
+  readonly beside?: number;
 }
 /** One number over time. */
 export function Columns({
@@ -157,14 +159,18 @@ export function Columns({
 }) {
   const plot = height - BELOW;
   const top = 22;
-  const most = Math.max(...data.map((d) => d.value), goal?.value ?? 0, 0) * 1.04;
+  // Without any number yet the axis still has a top.
+  const most = (Math.max(...data.flatMap((d) => [d.value, d.beside ?? 0]), goal?.value ?? 0, 0) || 10) * 1.04;
   const s = niceBothWays(Math.min(0, ...data.map((d) => d.value)), most, steps);
   const y = (v: number) => top + (plot - top) * (1 - (v - s.min) / (s.max - s.min));
+  const two = data.some((d) => d.beside !== undefined);
   return (
     <Frame height={height} label={label} first={first}>
       {(w) => {
         const band = (w - left) / Math.max(1, data.length);
-        const bar = Math.min(24, Math.max(3, band - Math.max(2, band * 0.28)));
+        const bar = two
+          ? Math.min(18, Math.max(3, band * 0.34))
+          : Math.min(24, Math.max(3, band - Math.max(2, band * 0.28)));
         const room = withRoom(
           data.map((d) => d.label),
           data.map((_, i) => left + band * (i + 0.5)),
@@ -173,12 +179,16 @@ export function Columns({
           <>
             <Axis width={w} left={left} ticks={s.ticks} y={y} unit={unit} />
             {data.map((d, i) => {
-              const x = left + band * i + (band - bar) / 2;
+              const x = left + band * i + (band - bar) / 2 + (two ? bar / 2 + 1 : 0);
+              const before = d.beside ? y(0) - y(d.beside) : 0;
               const from = y(Math.max(0, d.value));
               const tall = Math.abs(y(d.value) - y(0));
               return (
                 <g key={d.name} {...tip(d.name, d.text)}>
                   <rect x={left + band * i} y={top} width={band} height={plot - top} fill="transparent" />
+                  {before > 0.3 ? (
+                    <path d={up(x - bar - 2, y(0) - before, bar, before)} fill={token.borderStrong} />
+                  ) : null}
                   {tall > 0.3 ? (
                     <path
                       d={d.value >= 0 ? up(x, from, bar, tall) : down(x, y(0), bar, tall)}
@@ -199,7 +209,7 @@ export function Columns({
                     </Words>
                   ) : null}
                   {d.label && room[i] ? (
-                    <Words x={x + bar / 2} y={height - 6} middle>
+                    <Words x={left + band * (i + 0.5)} y={height - 6} middle>
                       {d.label}
                     </Words>
                   ) : null}

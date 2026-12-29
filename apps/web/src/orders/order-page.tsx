@@ -162,7 +162,7 @@ function Buttons({ order: o, cancel }: { readonly order: Order; readonly cancel:
   }
   // The friend's page has the button then, and this one has not (App C.8).
   const friend = o.isTest ? null : (
-    <ButtonLink to={page("friend")} look="second">
+    <ButtonLink to={page("friend")} look="second" className="grow-phone">
       {o.friend ? "Your friend picks it up" : "A friend picks it up"}
     </ButtonLink>
   );

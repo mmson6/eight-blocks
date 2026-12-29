@@ -1092,7 +1092,7 @@ The money went back, or nobody came in fourteen days.
 
 #### 123. Something is wrong with a bag at the counter
 
-- **Website:** 7.29 Something is wrong with the bag → 7.8 One order → 5.9 The roaster cannot make it
+- **Website:** 7.29 Something is wrong with the bag → 7.8 One order → 5.17 The roaster cannot make it
 - **Shop app:** 3.20 Something is wrong with the bag → 3.25 After the pickup
 - **Rule:** Another bag was given, or there is none: then the customer chooses the next roast, another coffee or the money. “The bag is still here” takes a pickup back for fourteen days, and the customer reads why.
 

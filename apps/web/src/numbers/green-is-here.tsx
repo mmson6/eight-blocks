@@ -1,7 +1,7 @@
 "use client";
 
 import { type GreenHere, greenIsHere } from "@eightblocks/contracts";
-import { Button, Choices, Field, Lined, Muted, Note, Select, SmallTitle, Stack, Text } from "@eightblocks/ui";
+import { Button, Choices, Field, Muted, Note, Select, SmallTitle, Stack, Text } from "@eightblocks/ui";
 import * as w from "@eightblocks/words";
 import { useRouter } from "next/navigation";
 import { useState } from "react";
@@ -77,7 +77,7 @@ export function GreenIsHere({ shop, page: p }: { readonly shop: string; readonly
           save();
         }}
       >
-        <Lined>
+        <div className={done || p.arrivedToday.length > 0 ? "lined" : undefined}>
           <Stack gap={18}>
             <SmallTitle as="h2">What arrived?</SmallTitle>
             {p.waits.length > 0 ? (
@@ -140,7 +140,7 @@ export function GreenIsHere({ shop, page: p }: { readonly shop: string; readonly
               It is on the shelf
             </Button>
           </Stack>
-        </Lined>
+        </div>
       </form>
     </Stack>
   );

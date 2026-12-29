@@ -81,7 +81,7 @@ export default async function Page({ params }: ShopParams) {
 const Days = ({ p }: { readonly p: WeekSoFar }) => (
   <ChartBox
     title="Day by day"
-    sub="Beside each day stands the same day of the week before."
+    sub="The light column is the same day of the week before."
     table={
       <Table
         caption="Sold on each day"
@@ -99,6 +99,7 @@ const Days = ({ p }: { readonly p: WeekSoFar }) => (
       height={220}
       data={p.days.map((d) => ({
         value: (d.cents ?? 0) / 100,
+        beside: d.before / 100,
         label: w.weekdayName(d.on).slice(0, 3),
         name: w.longDay(d.on),
         text:
