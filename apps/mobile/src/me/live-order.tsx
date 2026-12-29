@@ -1,13 +1,13 @@
-import { Box } from "../kit/box";
-import { Thumb } from "../kit/coffee";
-import { Ring } from "../kit/marks";
-import { Press } from "../kit/press";
-import { On, T } from "../kit/text";
-import { fieldOf } from "../look/colors";
-import { useLook } from "../look/look";
-import { isIphone } from "../look/os";
+import { Box } from "@eightblocks/phone/kit/box";
+import { Thumb } from "@eightblocks/phone/kit/coffee";
+import { Ring } from "@eightblocks/phone/kit/marks";
+import { Press } from "@eightblocks/phone/kit/press";
+import { On, T } from "@eightblocks/phone/kit/text";
+import { fieldOf } from "@eightblocks/phone/look/colors";
+import { useLook } from "@eightblocks/phone/look/look";
+import { isIphone } from "@eightblocks/phone/look/os";
+import { Glass } from "@eightblocks/phone/platform/glass";
 import { paths } from "../paths";
-import { Glass } from "../platform/glass";
 import type { Live } from "./live";
 import { liveWords } from "./live-words";
 

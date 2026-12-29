@@ -55,8 +55,8 @@ await sharp(logo, { density: 400 })
   .png({ compressionLevel: 9 })
   .toFile(out("splash.png"));
 
-// The signs of the tabs, as src/kit/icon.tsx draws them. A phone colors them itself.
-const icons = readFileSync(path.join(here, "src/kit/icon.tsx"), "utf8");
+// The signs of the tabs, as packages/phone/kit/icon.tsx draws them. A phone colors them itself.
+const icons = readFileSync(path.join(root, "packages/phone/kit/icon.tsx"), "utf8");
 for (const name of ["today", "shop", "orders", "shelf", "search"]) {
   const line = new RegExp(`\\n  ${name}: \\[([\\s\\S]*?)\\],\\n`).exec(icons)?.[1] ?? "";
   const paths = [...line.matchAll(/"([^"]+)"/g)].map((m) => `<path d="${m[1]}"/>`);

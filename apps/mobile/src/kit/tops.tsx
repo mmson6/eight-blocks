@@ -1,13 +1,13 @@
+import { Box } from "@eightblocks/phone/kit/box";
+import { Icon } from "@eightblocks/phone/kit/icon";
+import { Press } from "@eightblocks/phone/kit/press";
+import { Round } from "@eightblocks/phone/kit/round";
+import { T } from "@eightblocks/phone/kit/text";
+import { useLook } from "@eightblocks/phone/look/look";
+import { byOs } from "@eightblocks/phone/look/os";
+import { useMe } from "@eightblocks/phone/me/me";
 import { bagsIn, useBag } from "../bag/bag";
-import { useLook } from "../look/look";
-import { byOs } from "../look/os";
-import { useMe } from "../me/visitor";
 import { paths } from "../paths";
-import { Box } from "./box";
-import { Icon } from "./icon";
-import { Press } from "./press";
-import { Round } from "./round";
-import { T } from "./text";
 
 /** The signs at the top of the pages that people know from everywhere in the app. */
 export function BagSign() {

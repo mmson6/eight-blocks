@@ -1,9 +1,9 @@
 import type { Order } from "@eightblocks/contracts";
+import { Box } from "@eightblocks/phone/kit/box";
+import { useGoInstead } from "@eightblocks/phone/kit/go";
+import { Row, Rows } from "@eightblocks/phone/kit/rows";
+import { T } from "@eightblocks/phone/kit/text";
 import * as w from "@eightblocks/words";
-import { Box } from "../kit/box";
-import { useGoInstead } from "../kit/go";
-import { Row, Rows } from "../kit/rows";
-import { T } from "../kit/text";
 import { paths } from "../paths";
 import { zoneOf } from "./words";
 

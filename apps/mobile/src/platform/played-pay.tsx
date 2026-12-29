@@ -1,16 +1,16 @@
 import { listCards, openCardFields } from "@eightblocks/contracts";
+import { useAsk } from "@eightblocks/phone/api/query";
+import { makeShared } from "@eightblocks/phone/api/shared";
+import { SITE } from "@eightblocks/phone/api/site";
+import { Box } from "@eightblocks/phone/kit/box";
+import { Button } from "@eightblocks/phone/kit/button";
+import { Field, Fields } from "@eightblocks/phone/kit/field";
+import { Row, Rows } from "@eightblocks/phone/kit/rows";
+import { SheetTop } from "@eightblocks/phone/kit/sheet-parts";
+import { useLook } from "@eightblocks/phone/look/look";
+import { byOs } from "@eightblocks/phone/look/os";
 import { useCallback, useEffect, useRef, useState } from "react";
 import { View } from "react-native";
-import { useAsk } from "../api/query";
-import { makeShared } from "../api/shared";
-import { SITE } from "../api/site";
-import { Box } from "../kit/box";
-import { Button } from "../kit/button";
-import { Field, Fields } from "../kit/field";
-import { Row, Rows } from "../kit/rows";
-import { SheetTop } from "../kit/sheet-parts";
-import { useLook } from "../look/look";
-import { byOs } from "../look/os";
 import type { HowPaid, PayFor, Paying, Serve } from "./pay.types";
 
 /**

@@ -1,12 +1,12 @@
+import { Box } from "@eightblocks/phone/kit/box";
+import { Photo } from "@eightblocks/phone/kit/photo";
+import { Press } from "@eightblocks/phone/kit/press";
+import { On, T } from "@eightblocks/phone/kit/text";
+import type { Field } from "@eightblocks/phone/look/colors";
+import { useLook } from "@eightblocks/phone/look/look";
+import { byOs } from "@eightblocks/phone/look/os";
 import { View } from "react-native";
-import type { Field } from "../look/colors";
-import { useLook } from "../look/look";
-import { byOs } from "../look/os";
-import { Box } from "./box";
 import { OwnBag, type OwnBagName } from "./own-bags";
-import { Photo } from "./photo";
-import { Press } from "./press";
-import { On, T } from "./text";
 
 const ROUND = byOs(32, 28);
 

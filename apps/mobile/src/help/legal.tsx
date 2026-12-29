@@ -1,13 +1,13 @@
 import { howItWorks, type ShopStatus } from "@eightblocks/contracts";
+import { useAsk } from "@eightblocks/phone/api/query";
+import { Box } from "@eightblocks/phone/kit/box";
+import { StillComing, TroubleCard } from "@eightblocks/phone/kit/loaded";
+import { Page } from "@eightblocks/phone/kit/page";
+import { Card, Row, Rows } from "@eightblocks/phone/kit/rows";
+import { T } from "@eightblocks/phone/kit/text";
 import * as w from "@eightblocks/words";
 import { useLocalSearchParams } from "expo-router";
 import { Linking } from "react-native";
-import { useAsk } from "../api/query";
-import { Box } from "../kit/box";
-import { StillComing, TroubleCard } from "../kit/loaded";
-import { Page } from "../kit/page";
-import { Card, Row, Rows } from "../kit/rows";
-import { T } from "../kit/text";
 import { paths } from "../paths";
 import { usePromises } from "./use-promises";
 

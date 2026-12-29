@@ -1,13 +1,13 @@
+import { Box } from "@eightblocks/phone/kit/box";
+import { Button } from "@eightblocks/phone/kit/button";
+import { Logo } from "@eightblocks/phone/kit/logo";
+import { On, T } from "@eightblocks/phone/kit/text";
+import { fieldOf } from "@eightblocks/phone/look/colors";
+import { useLook } from "@eightblocks/phone/look/look";
+import { byOs } from "@eightblocks/phone/look/os";
 import { useWindowDimensions, View } from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
-import { Box } from "../kit/box";
-import { Button } from "../kit/button";
-import { Logo } from "../kit/logo";
 import { OwnBag } from "../kit/own-bags";
-import { On, T } from "../kit/text";
-import { fieldOf } from "../look/colors";
-import { useLook } from "../look/look";
-import { byOs } from "../look/os";
 import { paths } from "../paths";
 
 /** The first thing somebody sees (App 1.3). */

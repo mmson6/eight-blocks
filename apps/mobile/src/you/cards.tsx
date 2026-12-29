@@ -1,23 +1,23 @@
 import { listCards, removeCard } from "@eightblocks/contracts";
+import { ask } from "@eightblocks/phone/api/ask";
+import { renew } from "@eightblocks/phone/api/query";
+import { usePress } from "@eightblocks/phone/api/use-press";
+import { Box } from "@eightblocks/phone/kit/box";
+import { Button } from "@eightblocks/phone/kit/button";
+import { Wrong } from "@eightblocks/phone/kit/field";
+import { Loaded } from "@eightblocks/phone/kit/loaded";
+import { Page } from "@eightblocks/phone/kit/page";
+import { Round } from "@eightblocks/phone/kit/round";
+import { Card, Row, Rows } from "@eightblocks/phone/kit/rows";
+import { say } from "@eightblocks/phone/kit/say";
+import { T } from "@eightblocks/phone/kit/text";
+import { byOs } from "@eightblocks/phone/look/os";
+import { useMe } from "@eightblocks/phone/me/me";
+import { askUser } from "@eightblocks/phone/platform/dialog";
 import { View } from "react-native";
-import { ask } from "../api/ask";
-import { renew } from "../api/query";
-import { usePress } from "../api/use-press";
-import { Box } from "../kit/box";
-import { Button } from "../kit/button";
-import { Wrong } from "../kit/field";
-import { Loaded } from "../kit/loaded";
-import { Page } from "../kit/page";
-import { Round } from "../kit/round";
-import { Card, Row, Rows } from "../kit/rows";
-import { say } from "../kit/say";
-import { T } from "../kit/text";
-import { byOs } from "../look/os";
 import { cardName, type KeptCard, useCards, useNewCard } from "../me/cards";
 import { NeedsAccount } from "../me/needs-account";
-import { useMe } from "../me/visitor";
 import { paths } from "../paths";
-import { askUser } from "../platform/dialog";
 import { PayHost } from "../platform/pay";
 
 /** The cards that Stripe keeps for somebody (App 8.14 and 8.15). We know the last four numbers. */

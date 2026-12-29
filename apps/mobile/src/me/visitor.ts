@@ -1,6 +1,5 @@
-import { type Me, type ShopStatus, shopStatus, whoAmI } from "@eightblocks/contracts";
-import { useAsk } from "../api/query";
-import { useKept } from "../platform/kept-value";
+import { useStatus } from "@eightblocks/phone/me/me";
+import { useKept } from "@eightblocks/phone/platform/kept-value";
 
 /** Where somebody is, as far as they told us: a neighborhood, never a position. It stays on this phone. */
 export interface Area {
@@ -10,14 +9,6 @@ export interface Area {
   readonly zip?: string;
 }
 export const useArea = () => useKept<Area | null>("area", null);
-
-/** Who is signed in. `undefined`: we do not know it yet. */
-export function useMe(): Me | null | undefined {
-  return useAsk(whoAmI, {}, { keep: true, fresh: 60 }).data?.me;
-}
-
-/** Which cities there are, and what is switched off. */
-export const useStatus = () => useAsk(shopStatus, {}, { keep: true, fresh: 300 });
 
 export interface Here {
   readonly market: string;
@@ -32,6 +23,3 @@ export function useHere(): Here | null {
   if (!market) return null;
   return { market, near: area?.market === market ? area.slug : undefined };
 }
-
-/** What it can do here differs: which ways to sign in, whether orders are stopped. */
-export type Status = ShopStatus;

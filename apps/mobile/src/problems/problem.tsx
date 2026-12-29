@@ -1,6 +1,6 @@
+import { Loaded } from "@eightblocks/phone/kit/loaded";
+import { Page } from "@eightblocks/phone/kit/page";
 import { Redirect, useLocalSearchParams } from "expo-router";
-import { Loaded } from "../kit/loaded";
-import { Page } from "../kit/page";
 import { useOrder } from "../orders/use-order";
 import { paths } from "../paths";
 import { GoneScreen } from "../screens/gone";

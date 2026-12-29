@@ -1,4 +1,4 @@
-import { useKept } from "../platform/kept-value";
+import { useKept } from "@eightblocks/phone/platform/kept-value";
 
 /** How somebody likes the timer (App 8.20). It stays on this phone. */
 export interface BrewSettings {

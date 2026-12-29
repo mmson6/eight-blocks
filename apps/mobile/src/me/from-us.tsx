@@ -1,9 +1,9 @@
-import { Box } from "../kit/box";
-import { Icon } from "../kit/icon";
-import { CARD_ROUND } from "../kit/rows";
-import { T } from "../kit/text";
-import { useLook } from "../look/look";
-import { useStatus } from "./visitor";
+import { Box } from "@eightblocks/phone/kit/box";
+import { Icon } from "@eightblocks/phone/kit/icon";
+import { CARD_ROUND } from "@eightblocks/phone/kit/rows";
+import { T } from "@eightblocks/phone/kit/text";
+import { useLook } from "@eightblocks/phone/look/look";
+import { useStatus } from "@eightblocks/phone/me/me";
 
 const CLOSED = "Closed for a moment: we take no new orders. Your bag stays as it is, and pickups go on.";
 

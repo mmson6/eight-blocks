@@ -1,7 +1,7 @@
 import { type Bag, type BagWish, lookAtBag } from "@eightblocks/contracts";
+import { ask } from "@eightblocks/phone/api/ask";
 import { keepPreviousData, type UseQueryResult, useQuery } from "@tanstack/react-query";
 import { useState } from "react";
-import { ask } from "../api/ask";
 import { type BagHere, EMPTY, useBag, withLine, withShop } from "./bag";
 
 /** The bag with today's prices and dates. The server is asked again whenever something in it changes. */

@@ -1,7 +1,7 @@
+import { useLook } from "@eightblocks/phone/look/look";
+import { isIphone } from "@eightblocks/phone/look/os";
 import { NativeTabs } from "expo-router/native-tabs";
 import { TABS } from "../../src/kit/tab-bar";
-import { useLook } from "../../src/look/look";
-import { isIphone } from "../../src/look/os";
 import { useLive } from "../../src/me/live";
 import { LiveOrder } from "../../src/me/live-order";
 

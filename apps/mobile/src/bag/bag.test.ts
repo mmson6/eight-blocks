@@ -1,7 +1,7 @@
 import type { BagWish } from "@eightblocks/contracts";
 import { describe, expect, it, vi } from "vitest";
 
-vi.mock("../platform/kept", () => ({
+vi.mock("@eightblocks/phone/platform/kept", () => ({
   kept: { get: () => null, set: () => undefined, remove: () => undefined },
 }));
 const { bagsIn, changeLine, EMPTY, withLine, withShop } = await import("./bag");

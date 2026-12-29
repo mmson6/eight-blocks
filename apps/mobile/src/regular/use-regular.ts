@@ -1,6 +1,6 @@
 import { type ApiError, getRegularOrder, home, listOrders, listRegularOrders } from "@eightblocks/contracts";
-import { renew, useAsk } from "../api/query";
-import { useMe } from "../me/visitor";
+import { renew, useAsk } from "@eightblocks/phone/api/query";
+import { useMe } from "@eightblocks/phone/me/me";
 
 export const useRegulars = () =>
   useAsk(listRegularOrders, {}, { keep: true, when: Boolean(useMe()), fresh: 15 });

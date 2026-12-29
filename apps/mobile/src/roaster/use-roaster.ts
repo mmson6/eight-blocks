@@ -1,5 +1,5 @@
 import { getRoaster } from "@eightblocks/contracts";
-import { useAsk } from "../api/query";
+import { useAsk } from "@eightblocks/phone/api/query";
 import { useHere } from "../me/visitor";
 
 /** One roaster. The page, its schedule and its facts ask the same, so it is asked once. */

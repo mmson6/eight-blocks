@@ -1,7 +1,7 @@
+import type { NoticeButton, Tapped } from "@eightblocks/phone/platform/notices.types";
 import type { Href } from "expo-router";
 import { inTheApp } from "../links";
 import { paths } from "../paths";
-import type { NoticeButton, Tapped } from "../platform/notices.types";
 
 // The buttons under a notice (App 0.8). None of them does anything with money or with an order by itself: it opens the page on which that
 // is one tap. A pocket cannot refund a bag.

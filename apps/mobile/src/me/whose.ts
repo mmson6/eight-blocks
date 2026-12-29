@@ -1,10 +1,10 @@
+import { forgetAnswers, forgetSeen } from "@eightblocks/phone/api/query";
+import { useMe } from "@eightblocks/phone/me/me";
+import { type KeptKey, keep, keptValue } from "@eightblocks/phone/platform/kept-value";
+import { forgetNotices } from "@eightblocks/phone/platform/notices";
+import { forgetGoogle } from "@eightblocks/phone/platform/who";
 import { useEffect } from "react";
-import { forgetAnswers, forgetSeen } from "../api/query";
-import { type KeptKey, keep, keptValue } from "../platform/kept-value";
-import { forgetNotices } from "../platform/notices";
 import { forgetPaying } from "../platform/pay";
-import { forgetGoogle } from "../platform/who";
-import { useMe } from "./visitor";
 
 // What a phone knows about a person goes with the person. Its look, its area, the bag and the grinder at home belong to the phone, and stay.
 

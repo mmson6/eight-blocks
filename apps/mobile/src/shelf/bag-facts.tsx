@@ -1,18 +1,18 @@
 import { addToShelf } from "@eightblocks/contracts";
+import { ask } from "@eightblocks/phone/api/ask";
+import { usePress } from "@eightblocks/phone/api/use-press";
+import { Box } from "@eightblocks/phone/kit/box";
+import { DayPick } from "@eightblocks/phone/kit/month";
+import { Choices, Segments } from "@eightblocks/phone/kit/pick";
+import { Row, Rows } from "@eightblocks/phone/kit/rows";
+import { say } from "@eightblocks/phone/kit/say";
+import { feel } from "@eightblocks/phone/platform/feel";
+import { now } from "@eightblocks/phone/platform/now";
 import * as w from "@eightblocks/words";
 import { useRouter } from "expo-router";
 import { useState } from "react";
 import { View } from "react-native";
-import { ask } from "../api/ask";
-import { usePress } from "../api/use-press";
-import { Box } from "../kit/box";
-import { DayPick } from "../kit/month";
-import { Choices, Segments } from "../kit/pick";
-import { Row, Rows } from "../kit/rows";
-import { say } from "../kit/say";
 import { paths } from "../paths";
-import { feel } from "../platform/feel";
-import { now } from "../platform/now";
 import { amountSays, asBag, type Draft, keepDraft, LEFTS, sizesWith } from "./draft";
 import { renewShelf } from "./use-shelf";
 

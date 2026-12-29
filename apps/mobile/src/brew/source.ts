@@ -1,7 +1,8 @@
 import { type CoffeeLook, getCoffee, type ShelfBag } from "@eightblocks/contracts";
+import { useAsk } from "@eightblocks/phone/api/query";
+import { useMe } from "@eightblocks/phone/me/me";
 import * as w from "@eightblocks/words";
-import { useAsk } from "../api/query";
-import { useHere, useMe } from "../me/visitor";
+import { useHere } from "../me/visitor";
 import { useShelf } from "../shelf/use-shelf";
 import { type Guide, guidesFor } from "./guides";
 

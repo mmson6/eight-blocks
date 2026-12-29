@@ -1,17 +1,17 @@
 import { pathOf, sendPhoto } from "@eightblocks/contracts";
+import { ApiError, newKey, sendFile, wentWrong } from "@eightblocks/phone/api/ask";
+import { makeShared } from "@eightblocks/phone/api/shared";
+import { Box } from "@eightblocks/phone/kit/box";
+import { Wrong } from "@eightblocks/phone/kit/field";
+import { useGo } from "@eightblocks/phone/kit/go";
+import { Icon } from "@eightblocks/phone/kit/icon";
+import { Photo } from "@eightblocks/phone/kit/photo";
+import { Press } from "@eightblocks/phone/kit/press";
+import { Row, Rows } from "@eightblocks/phone/kit/rows";
+import { asJpeg } from "@eightblocks/phone/platform/photo";
 import { useEffect } from "react";
 import { ActivityIndicator, View } from "react-native";
-import { ApiError, newKey, sendFile, wentWrong } from "../api/ask";
-import { makeShared } from "../api/shared";
-import { Box } from "../kit/box";
-import { Wrong } from "../kit/field";
-import { useGo } from "../kit/go";
-import { Icon } from "../kit/icon";
-import { Photo } from "../kit/photo";
-import { Press } from "../kit/press";
-import { Row, Rows } from "../kit/rows";
 import { paths } from "../paths";
-import { asJpeg } from "../platform/photo";
 
 const MOST = 6;
 

@@ -1,5 +1,5 @@
 import type { Bag } from "@eightblocks/contracts";
-import { makeShared } from "../api/shared";
+import { makeShared } from "@eightblocks/phone/api/shared";
 
 export interface TypedAddress {
   readonly street: string;

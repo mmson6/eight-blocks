@@ -1,4 +1,4 @@
-import { SITE } from "./api/site";
+import { SITE } from "@eightblocks/phone/api/site";
 import { inTheApp } from "./links";
 
 export type FromOutside =

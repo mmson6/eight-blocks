@@ -1,20 +1,20 @@
 import { buyItAgain, listNotes } from "@eightblocks/contracts";
+import { ask } from "@eightblocks/phone/api/ask";
+import { useAsk } from "@eightblocks/phone/api/query";
+import { usePress } from "@eightblocks/phone/api/use-press";
+import { Field, Fields, Wrong } from "@eightblocks/phone/kit/field";
+import { useBack } from "@eightblocks/phone/kit/go";
+import { Loaded, TroubleCard } from "@eightblocks/phone/kit/loaded";
+import { Page } from "@eightblocks/phone/kit/page";
+import { Segments } from "@eightblocks/phone/kit/pick";
+import { Round } from "@eightblocks/phone/kit/round";
+import { T } from "@eightblocks/phone/kit/text";
+import { feel } from "@eightblocks/phone/platform/feel";
 import * as w from "@eightblocks/words";
 import { useLocalSearchParams } from "expo-router";
 import { useState } from "react";
-import { ask } from "../api/ask";
-import { useAsk } from "../api/query";
-import { usePress } from "../api/use-press";
-import { Field, Fields, Wrong } from "../kit/field";
-import { useBack } from "../kit/go";
-import { Loaded, TroubleCard } from "../kit/loaded";
-import { Page } from "../kit/page";
-import { Segments } from "../kit/pick";
-import { Round } from "../kit/round";
-import { T } from "../kit/text";
 import { renewOrders } from "../orders/use-order";
 import { paths } from "../paths";
-import { feel } from "../platform/feel";
 import { changeBagAtHome, renewShelf, useShelf } from "./use-shelf";
 
 export interface About {

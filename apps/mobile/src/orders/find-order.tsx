@@ -1,12 +1,12 @@
+import { Button } from "@eightblocks/phone/kit/button";
+import { EmailField, Fields } from "@eightblocks/phone/kit/field";
+import { useGo } from "@eightblocks/phone/kit/go";
+import { Page } from "@eightblocks/phone/kit/page";
+import { T } from "@eightblocks/phone/kit/text";
+import { goingIn } from "@eightblocks/phone/signin/going-in";
+import { useEmailCode } from "@eightblocks/phone/signin/use-email-code";
 import { useState } from "react";
-import { Button } from "../kit/button";
-import { EmailField, Fields } from "../kit/field";
-import { useGo } from "../kit/go";
-import { Page } from "../kit/page";
-import { T } from "../kit/text";
 import { paths } from "../paths";
-import { goingIn } from "../signin/go-in";
-import { useEmailCode } from "../signin/use-email-code";
 
 /** "Find your order" (App 7.5): what a guest bought is theirs as soon as they show that the email is. */
 export function FindOrderScreen() {

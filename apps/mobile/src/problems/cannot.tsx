@@ -1,10 +1,10 @@
 import type { Order } from "@eightblocks/contracts";
+import { Button } from "@eightblocks/phone/kit/button";
+import { Page } from "@eightblocks/phone/kit/page";
+import { T } from "@eightblocks/phone/kit/text";
 import * as w from "@eightblocks/words";
 import { useRouter } from "expo-router";
 import type { ReactNode } from "react";
-import { Button } from "../kit/button";
-import { Page } from "../kit/page";
-import { T } from "../kit/text";
 import { paths } from "../paths";
 
 /** The days for it are over, or it does not fit how the order stands. A person can still help. */

@@ -1,16 +1,16 @@
 import { getCheckout, receiptAgain } from "@eightblocks/contracts";
+import { ask } from "@eightblocks/phone/api/ask";
+import { renew } from "@eightblocks/phone/api/query";
+import { usePress } from "@eightblocks/phone/api/use-press";
+import { Button } from "@eightblocks/phone/kit/button";
+import { EmailField, Fields } from "@eightblocks/phone/kit/field";
+import { useBack } from "@eightblocks/phone/kit/go";
+import { say } from "@eightblocks/phone/kit/say";
+import { Sheet } from "@eightblocks/phone/kit/sheet";
+import { feel } from "@eightblocks/phone/platform/feel";
 import { isEmail } from "@eightblocks/words";
 import { useLocalSearchParams } from "expo-router";
 import { useState } from "react";
-import { ask } from "../api/ask";
-import { renew } from "../api/query";
-import { usePress } from "../api/use-press";
-import { Button } from "../kit/button";
-import { EmailField, Fields } from "../kit/field";
-import { useBack } from "../kit/go";
-import { say } from "../kit/say";
-import { Sheet } from "../kit/sheet";
-import { feel } from "../platform/feel";
 
 /** A guest typed the wrong address: the receipt goes to the right one, and the link in the first email stops (Web 2.7). */
 export function CorrectEmailSheet() {

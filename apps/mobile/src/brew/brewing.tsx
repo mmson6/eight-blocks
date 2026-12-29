@@ -1,24 +1,24 @@
+import { Box } from "@eightblocks/phone/kit/box";
+import { Button } from "@eightblocks/phone/kit/button";
+import { useBack } from "@eightblocks/phone/kit/go";
+import { Ring } from "@eightblocks/phone/kit/marks";
+import { Round } from "@eightblocks/phone/kit/round";
+import { say } from "@eightblocks/phone/kit/say";
+import { On, T, useField } from "@eightblocks/phone/kit/text";
+import { fieldOf } from "@eightblocks/phone/look/colors";
+import { useLook } from "@eightblocks/phone/look/look";
+import { feel } from "@eightblocks/phone/platform/feel";
+import { forgetReminder, mayNotify, remind } from "@eightblocks/phone/platform/notices";
+import { now, zoneHere } from "@eightblocks/phone/platform/now";
+import { useAwake } from "@eightblocks/phone/platform/steady";
 import * as w from "@eightblocks/words";
 import { useLocalSearchParams, useRouter } from "expo-router";
 import { StatusBar } from "expo-status-bar";
 import { useEffect, useRef, useState } from "react";
 import { AppState, ScrollView, View } from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
-import { Box } from "../kit/box";
-import { Button } from "../kit/button";
-import { useBack } from "../kit/go";
-import { Ring } from "../kit/marks";
-import { Round } from "../kit/round";
-import { say } from "../kit/say";
-import { On, T, useField } from "../kit/text";
-import { fieldOf } from "../look/colors";
-import { useLook } from "../look/look";
 import { paths } from "../paths";
-import { feel } from "../platform/feel";
-import { forgetReminder, mayNotify, remind } from "../platform/notices";
-import { now, zoneHere } from "../platform/now";
 import { useSounds } from "../platform/sound";
-import { useAwake } from "../platform/steady";
 import { Gone } from "../screens/gone";
 import {
   type Brewing,

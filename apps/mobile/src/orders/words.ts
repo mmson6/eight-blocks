@@ -1,6 +1,6 @@
 import type { Order, OrderBrief } from "@eightblocks/contracts";
+import type { Step } from "@eightblocks/phone/kit/timeline";
 import * as w from "@eightblocks/words";
-import type { Step } from "../kit/timeline";
 
 // What the app says about an order, from what the server says (App 5.4 to 5.17, 5.45). Nothing here decides what is possible: that is
 // `allowed`, `late` and `choice`.

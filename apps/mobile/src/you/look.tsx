@@ -1,10 +1,10 @@
-import { Page } from "../kit/page";
-import { Switch } from "../kit/pick";
-import { Row, Rows } from "../kit/rows";
-import type { LookChoice } from "../look/look";
+import { Page } from "@eightblocks/phone/kit/page";
+import { Switch } from "@eightblocks/phone/kit/pick";
+import { Row, Rows } from "@eightblocks/phone/kit/rows";
+import type { LookChoice } from "@eightblocks/phone/look/look";
+import { feel, useVibration } from "@eightblocks/phone/platform/feel";
+import { useKept } from "@eightblocks/phone/platform/kept-value";
 import { paths } from "../paths";
-import { feel, useVibration } from "../platform/feel";
-import { useKept } from "../platform/kept-value";
 
 export const LOOKS: Readonly<Record<LookChoice, { readonly name: string; readonly sub?: string }>> = {
   phone: { name: "Automatic", sub: "Follows the phone" },

@@ -1,5 +1,5 @@
+import { Photo } from "@eightblocks/phone/kit/photo";
 import { Platform, View, type ViewStyle } from "react-native";
-import { Photo } from "./photo";
 
 /** Bags that come with the app, for the pages before anybody has seen a real one. Their roasters are invented. */
 const BAGS = {

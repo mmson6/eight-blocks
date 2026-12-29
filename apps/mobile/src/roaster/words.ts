@@ -1,6 +1,6 @@
 import type { RoasterPage } from "@eightblocks/contracts";
+import { now } from "@eightblocks/phone/platform/now";
 import * as w from "@eightblocks/words";
-import { now } from "../platform/now";
 
 type Hours = Pick<RoasterPage, "hours" | "closedDays" | "timeZone">;
 

@@ -1,15 +1,15 @@
 import { listFollowing } from "@eightblocks/contracts";
+import { useAsk } from "@eightblocks/phone/api/query";
+import { Button } from "@eightblocks/phone/kit/button";
+import { Thumb } from "@eightblocks/phone/kit/coffee";
+import { Loaded } from "@eightblocks/phone/kit/loaded";
+import { Page } from "@eightblocks/phone/kit/page";
+import { Round } from "@eightblocks/phone/kit/round";
+import { Card, Row, Rows } from "@eightblocks/phone/kit/rows";
+import { T } from "@eightblocks/phone/kit/text";
+import { useMe } from "@eightblocks/phone/me/me";
 import * as w from "@eightblocks/words";
-import { useAsk } from "../api/query";
-import { Button } from "../kit/button";
-import { Thumb } from "../kit/coffee";
-import { Loaded } from "../kit/loaded";
-import { Page } from "../kit/page";
-import { Round } from "../kit/round";
-import { Card, Row, Rows } from "../kit/rows";
-import { T } from "../kit/text";
 import { NeedsAccount } from "../me/needs-account";
-import { useMe } from "../me/visitor";
 import { paths } from "../paths";
 
 /** The roasters somebody hears from (App 8.7). The bell opens what reaches them. */

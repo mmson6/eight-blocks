@@ -1,16 +1,16 @@
 import { getRoaster } from "@eightblocks/contracts";
+import { useAsk } from "@eightblocks/phone/api/query";
+import { Box } from "@eightblocks/phone/kit/box";
+import { useBack } from "@eightblocks/phone/kit/go";
+import { Loaded } from "@eightblocks/phone/kit/loaded";
+import { Row, Rows } from "@eightblocks/phone/kit/rows";
+import { say } from "@eightblocks/phone/kit/say";
+import { Sheet } from "@eightblocks/phone/kit/sheet";
+import { T } from "@eightblocks/phone/kit/text";
+import { isIphone } from "@eightblocks/phone/look/os";
 import * as Clipboard from "expo-clipboard";
 import { useLocalSearchParams } from "expo-router";
 import { Linking } from "react-native";
-import { useAsk } from "../api/query";
-import { Box } from "../kit/box";
-import { useBack } from "../kit/go";
-import { Loaded } from "../kit/loaded";
-import { Row, Rows } from "../kit/rows";
-import { say } from "../kit/say";
-import { Sheet } from "../kit/sheet";
-import { T } from "../kit/text";
-import { isIphone } from "../look/os";
 import { useHere } from "../me/visitor";
 import { addressOf, openText, walkText } from "./words";
 

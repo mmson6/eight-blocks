@@ -1,5 +1,6 @@
+import { useStatus } from "@eightblocks/phone/me/me";
 import type * as w from "@eightblocks/words";
-import { useHere, useStatus } from "../me/visitor";
+import { useHere } from "../me/visitor";
 
 /** The rules of the city that somebody has chosen: how long a bag is held, how soon we answer. */
 export function usePromises() {

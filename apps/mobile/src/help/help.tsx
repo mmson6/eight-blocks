@@ -1,11 +1,11 @@
 import { listOrders, listTalks, type Talk } from "@eightblocks/contracts";
+import { useAsk } from "@eightblocks/phone/api/query";
+import { Thumb } from "@eightblocks/phone/kit/coffee";
+import { StillComing } from "@eightblocks/phone/kit/loaded";
+import { Page } from "@eightblocks/phone/kit/page";
+import { Row, Rows } from "@eightblocks/phone/kit/rows";
+import { useMe } from "@eightblocks/phone/me/me";
 import * as w from "@eightblocks/words";
-import { useAsk } from "../api/query";
-import { Thumb } from "../kit/coffee";
-import { StillComing } from "../kit/loaded";
-import { Page } from "../kit/page";
-import { Row, Rows } from "../kit/rows";
-import { useMe } from "../me/visitor";
 import { cardOfOrder } from "../orders/words";
 import { paths } from "../paths";
 import { usePromises } from "./use-promises";

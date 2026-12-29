@@ -1,10 +1,10 @@
+import { useLook } from "@eightblocks/phone/look/look";
+import { isIphone } from "@eightblocks/phone/look/os";
 import Constants from "expo-constants";
 import { Image, type ImageRef } from "expo-image";
 import { AppleMaps, GoogleMaps } from "expo-maps";
 import { useEffect, useMemo, useState } from "react";
 import { useWindowDimensions } from "react-native";
-import { useLook } from "../look/look";
-import { isIphone } from "../look/os";
 import { DrawnMap } from "./drawn-map";
 import type { MapProps, Pin } from "./map.types";
 

@@ -1,17 +1,23 @@
 import { listNotices } from "@eightblocks/contracts";
+import { renew } from "@eightblocks/phone/api/query";
+import { useGo } from "@eightblocks/phone/kit/go";
+import { say } from "@eightblocks/phone/kit/say";
+import { useMe } from "@eightblocks/phone/me/me";
+import { registerPhone } from "@eightblocks/phone/me/phone";
+import {
+  prepareNotices,
+  remind,
+  type Tapped,
+  useArrivals,
+  useTaps,
+} from "@eightblocks/phone/platform/notices";
+import { now, zoneHere } from "@eightblocks/phone/platform/now";
+import { openOnTheWebsite } from "@eightblocks/phone/platform/web-page";
 import * as w from "@eightblocks/words";
 import { useCallback, useEffect } from "react";
-import { renew } from "../api/query";
-import { useGo } from "../kit/go";
-import { say } from "../kit/say";
 import { renewOrders } from "../orders/use-order";
-import { prepareNotices, remind, type Tapped, useArrivals, useTaps } from "../platform/notices";
-import { now, zoneHere } from "../platform/now";
-import { openOnTheWebsite } from "../platform/web-page";
 import { renewShelf } from "../shelf/use-shelf";
 import { afterTap, NOTICE_BUTTONS, NOTICE_TOPICS, remindWhen } from "./notice-buttons";
-import { registerPhone } from "./phone";
-import { useMe } from "./visitor";
 import { useGoesWithThem } from "./whose";
 
 /** What a notice is about has changed, so nothing on the phone is new any more. */

@@ -1,7 +1,7 @@
+import { say } from "@eightblocks/phone/kit/say";
+import { feel } from "@eightblocks/phone/platform/feel";
 import { shortCoffee } from "@eightblocks/words";
-import { say } from "../kit/say";
 import { type CalendarDate, putIntoCalendar } from "../platform/calendar";
-import { feel } from "../platform/feel";
 
 const HALF_AN_HOUR = 1_800_000;
 

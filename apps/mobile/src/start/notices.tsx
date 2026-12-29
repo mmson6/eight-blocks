@@ -1,17 +1,17 @@
+import { BigSign } from "@eightblocks/phone/kit/big-sign";
+import { Box } from "@eightblocks/phone/kit/box";
+import { Button } from "@eightblocks/phone/kit/button";
+import { Page } from "@eightblocks/phone/kit/page";
+import { CARD_ROUND } from "@eightblocks/phone/kit/rows";
+import { T } from "@eightblocks/phone/kit/text";
+import { fieldOf } from "@eightblocks/phone/look/colors";
+import { useLook } from "@eightblocks/phone/look/look";
+import { byOs } from "@eightblocks/phone/look/os";
+import { keep } from "@eightblocks/phone/platform/kept-value";
+import { askForNotices } from "@eightblocks/phone/platform/notices";
 import { useRouter } from "expo-router";
-import { BigSign } from "../kit/big-sign";
-import { Box } from "../kit/box";
-import { Button } from "../kit/button";
 import { OwnBag, type OwnBagName } from "../kit/own-bags";
-import { Page } from "../kit/page";
-import { CARD_ROUND } from "../kit/rows";
-import { T } from "../kit/text";
-import { fieldOf } from "../look/colors";
-import { useLook } from "../look/look";
-import { byOs } from "../look/os";
 import { paths } from "../paths";
-import { keep } from "../platform/kept-value";
-import { askForNotices } from "../platform/notices";
 
 /** "Know the moment it is ready." (App 1.12): what we would send, before the phone asks. It asks only once. */
 export function StartNoticesScreen() {

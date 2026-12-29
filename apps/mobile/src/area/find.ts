@@ -1,7 +1,7 @@
 import { type AnswerOf, listAreas, listCities } from "@eightblocks/contracts";
+import { ask } from "@eightblocks/phone/api/ask";
+import { useAsk } from "@eightblocks/phone/api/query";
 import * as Location from "expo-location";
-import { ask } from "../api/ask";
-import { useAsk } from "../api/query";
 import type { Area } from "../me/visitor";
 import { byDistance, milesTo, type Point } from "./miles";
 

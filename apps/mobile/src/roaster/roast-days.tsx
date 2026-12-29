@@ -1,11 +1,11 @@
 import { follow, getRoaster, listFollowing, setHearAbout, whoAmI } from "@eightblocks/contracts";
+import { ask } from "@eightblocks/phone/api/ask";
+import { renew, useAsk } from "@eightblocks/phone/api/query";
+import { usePress } from "@eightblocks/phone/api/use-press";
+import { Switch } from "@eightblocks/phone/kit/pick";
+import { Row } from "@eightblocks/phone/kit/rows";
+import { feel } from "@eightblocks/phone/platform/feel";
 import * as w from "@eightblocks/words";
-import { ask } from "../api/ask";
-import { renew, useAsk } from "../api/query";
-import { usePress } from "../api/use-press";
-import { Switch } from "../kit/pick";
-import { Row } from "../kit/rows";
-import { feel } from "../platform/feel";
 
 /** "Tell me when Blue Door roasts", as one switch: it follows the roaster, and we write the morning before each roast. */
 export function RoastDaysRow({ shop }: { readonly shop: { readonly slug: string; readonly name: string } }) {

@@ -1,5 +1,5 @@
 import type { BagWish, ShopChoice } from "@eightblocks/contracts";
-import { keep, keptValue, useKept } from "../platform/kept-value";
+import { keep, keptValue, useKept } from "@eightblocks/phone/platform/kept-value";
 
 // The bag stays on this phone until it is paid. It holds what somebody wants and what they saw, no name and no address. The server is asked
 // for every price and every date anew (Web 2.1).

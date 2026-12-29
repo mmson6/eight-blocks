@@ -10,12 +10,27 @@ import {
   type SavedAddress,
   saveAddress,
 } from "@eightblocks/contracts";
+import { ApiError, ask, wentWrong } from "@eightblocks/phone/api/ask";
+import { renew, useAsk } from "@eightblocks/phone/api/query";
+import { usePress } from "@eightblocks/phone/api/use-press";
+import { Box } from "@eightblocks/phone/kit/box";
+import { Button } from "@eightblocks/phone/kit/button";
+import { Thumb } from "@eightblocks/phone/kit/coffee";
+import { Wrong } from "@eightblocks/phone/kit/field";
+import { useGo, useGoInstead } from "@eightblocks/phone/kit/go";
+import { StillComing } from "@eightblocks/phone/kit/loaded";
+import { Choices, Segments, Stepper } from "@eightblocks/phone/kit/pick";
+import { Row, Rows } from "@eightblocks/phone/kit/rows";
+import { say } from "@eightblocks/phone/kit/say";
+import { Sheet } from "@eightblocks/phone/kit/sheet";
+import { T } from "@eightblocks/phone/kit/text";
+import { Unfold } from "@eightblocks/phone/kit/unfold";
+import { useWrongs } from "@eightblocks/phone/kit/wrongs";
+import { useMe } from "@eightblocks/phone/me/me";
+import { feel } from "@eightblocks/phone/platform/feel";
 import * as w from "@eightblocks/words";
 import { useLocalSearchParams, useRouter } from "expo-router";
 import { useState } from "react";
-import { ApiError, ask, wentWrong } from "../api/ask";
-import { renew, useAsk } from "../api/query";
-import { usePress } from "../api/use-press";
 import { MOST_OF_ONE } from "../bag/bag";
 import { AddressForm } from "../checkout/address-form";
 import { addressDoubt } from "../checkout/doubt-sheet";
@@ -27,22 +42,7 @@ import {
   noAddress,
   type TypedAddress,
 } from "../checkout/state";
-import { Box } from "../kit/box";
-import { Button } from "../kit/button";
-import { Thumb } from "../kit/coffee";
-import { Wrong } from "../kit/field";
-import { useGo, useGoInstead } from "../kit/go";
-import { StillComing } from "../kit/loaded";
-import { Choices, Segments, Stepper } from "../kit/pick";
-import { Row, Rows } from "../kit/rows";
-import { say } from "../kit/say";
-import { Sheet } from "../kit/sheet";
-import { T } from "../kit/text";
-import { Unfold } from "../kit/unfold";
-import { useWrongs } from "../kit/wrongs";
-import { useMe } from "../me/visitor";
 import { paths } from "../paths";
-import { feel } from "../platform/feel";
 import { renewRegulars, useRegular } from "./use-regular";
 import { firstWish, fitting, isSame, whyNot } from "./wish";
 import { coffeeSays, nextTurn, RHYTHMS } from "./words";

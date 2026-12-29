@@ -1,19 +1,19 @@
 import { follow, getRoaster, listFollowing, setHearAbout, unfollow, whoAmI } from "@eightblocks/contracts";
+import { ask } from "@eightblocks/phone/api/ask";
+import { know, renew, useAsk } from "@eightblocks/phone/api/query";
+import { useAtOnce } from "@eightblocks/phone/api/use-at-once";
+import { usePress } from "@eightblocks/phone/api/use-press";
+import { Button } from "@eightblocks/phone/kit/button";
+import { Wrong } from "@eightblocks/phone/kit/field";
+import { useBack } from "@eightblocks/phone/kit/go";
+import { Loaded } from "@eightblocks/phone/kit/loaded";
+import { Switch } from "@eightblocks/phone/kit/pick";
+import { Row, Rows } from "@eightblocks/phone/kit/rows";
+import { Sheet } from "@eightblocks/phone/kit/sheet";
+import { T } from "@eightblocks/phone/kit/text";
+import { feel } from "@eightblocks/phone/platform/feel";
 import * as w from "@eightblocks/words";
 import { useLocalSearchParams } from "expo-router";
-import { ask } from "../api/ask";
-import { know, renew, useAsk } from "../api/query";
-import { useAtOnce } from "../api/use-at-once";
-import { usePress } from "../api/use-press";
-import { Button } from "../kit/button";
-import { Wrong } from "../kit/field";
-import { useBack } from "../kit/go";
-import { Loaded } from "../kit/loaded";
-import { Switch } from "../kit/pick";
-import { Row, Rows } from "../kit/rows";
-import { Sheet } from "../kit/sheet";
-import { T } from "../kit/text";
-import { feel } from "../platform/feel";
 import { useRoaster } from "./use-roaster";
 
 /** "What to hear about" (App 3.13). */

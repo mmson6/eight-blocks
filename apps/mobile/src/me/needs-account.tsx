@@ -1,8 +1,8 @@
+import { Button } from "@eightblocks/phone/kit/button";
+import { Page } from "@eightblocks/phone/kit/page";
+import { Card } from "@eightblocks/phone/kit/rows";
+import { T } from "@eightblocks/phone/kit/text";
 import { usePathname } from "expo-router";
-import { Button } from "../kit/button";
-import { Page } from "../kit/page";
-import { Card } from "../kit/rows";
-import { T } from "../kit/text";
 import { paths } from "../paths";
 
 /** A page of the account, opened by somebody who is not signed in: from an old link, or signed out somewhere else (App 10.8). */

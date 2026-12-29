@@ -1,4 +1,9 @@
 import { openCardFields, paymentSettings } from "@eightblocks/contracts";
+import { ask } from "@eightblocks/phone/api/ask";
+import { IS_AT_HOME } from "@eightblocks/phone/api/site";
+import { colorsOf } from "@eightblocks/phone/look/colors";
+import { useLook } from "@eightblocks/phone/look/look";
+import { byOs } from "@eightblocks/phone/look/os";
 import {
   confirmPaymentSheetPayment,
   createPlatformPayPaymentMethod,
@@ -17,11 +22,6 @@ import {
 import { useQuery } from "@tanstack/react-query";
 import Constants from "expo-constants";
 import { useCallback, useEffect, useRef, useState } from "react";
-import { ask } from "../api/ask";
-import { IS_AT_HOME } from "../api/site";
-import { colorsOf } from "../look/colors";
-import { useLook } from "../look/look";
-import { byOs } from "../look/os";
 import type { HowPaid, PayFor, Paying, Serve, Served } from "./pay.types";
 
 const NAME = Constants.expoConfig?.name ?? "";

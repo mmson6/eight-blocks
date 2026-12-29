@@ -1,14 +1,14 @@
 import type { Bag } from "@eightblocks/contracts";
+import { makeShared } from "@eightblocks/phone/api/shared";
+import { Button } from "@eightblocks/phone/kit/button";
+import { Row, Rows } from "@eightblocks/phone/kit/rows";
+import { Sheet } from "@eightblocks/phone/kit/sheet";
+import { T } from "@eightblocks/phone/kit/text";
 import * as w from "@eightblocks/words";
 import { useRouter } from "expo-router";
 import { useState } from "react";
-import { makeShared } from "../api/shared";
 import { changeBag } from "../bag/bag";
 import { accepted, changeSays, isOdd } from "../bag/changed";
-import { Button } from "../kit/button";
-import { Row, Rows } from "../kit/rows";
-import { Sheet } from "../kit/sheet";
-import { T } from "../kit/text";
 import { paths } from "../paths";
 import { checkout } from "./state";
 

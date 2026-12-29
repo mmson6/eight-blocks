@@ -1,17 +1,17 @@
 import { saveName, whoAmI } from "@eightblocks/contracts";
+import { ask } from "@eightblocks/phone/api/ask";
+import { renew } from "@eightblocks/phone/api/query";
+import { usePress } from "@eightblocks/phone/api/use-press";
+import { Button } from "@eightblocks/phone/kit/button";
+import { Field, Fields } from "@eightblocks/phone/kit/field";
+import { useBack } from "@eightblocks/phone/kit/go";
+import { StillComing } from "@eightblocks/phone/kit/loaded";
+import { Page } from "@eightblocks/phone/kit/page";
+import { Row, Rows } from "@eightblocks/phone/kit/rows";
+import { say } from "@eightblocks/phone/kit/say";
+import { useMe } from "@eightblocks/phone/me/me";
 import { useState } from "react";
-import { ask } from "../api/ask";
-import { renew } from "../api/query";
-import { usePress } from "../api/use-press";
-import { Button } from "../kit/button";
-import { Field, Fields } from "../kit/field";
-import { useBack } from "../kit/go";
-import { StillComing } from "../kit/loaded";
-import { Page } from "../kit/page";
-import { Row, Rows } from "../kit/rows";
-import { say } from "../kit/say";
 import { NeedsAccount } from "../me/needs-account";
-import { useMe } from "../me/visitor";
 import { paths } from "../paths";
 
 /** Name and email (App 8.3). */

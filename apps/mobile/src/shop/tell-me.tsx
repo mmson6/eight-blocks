@@ -1,14 +1,14 @@
 import { type CoffeePage, joinWaitlist } from "@eightblocks/contracts";
+import { ask } from "@eightblocks/phone/api/ask";
+import { usePress } from "@eightblocks/phone/api/use-press";
+import { Box } from "@eightblocks/phone/kit/box";
+import { Button } from "@eightblocks/phone/kit/button";
+import { useGo } from "@eightblocks/phone/kit/go";
+import { say } from "@eightblocks/phone/kit/say";
+import { T, useField } from "@eightblocks/phone/kit/text";
+import { byOs } from "@eightblocks/phone/look/os";
+import { useMe } from "@eightblocks/phone/me/me";
 import { useState } from "react";
-import { ask } from "../api/ask";
-import { usePress } from "../api/use-press";
-import { Box } from "../kit/box";
-import { Button } from "../kit/button";
-import { useGo } from "../kit/go";
-import { say } from "../kit/say";
-import { T, useField } from "../kit/text";
-import { byOs } from "../look/os";
-import { useMe } from "../me/visitor";
 import { paths } from "../paths";
 
 /** "Tell me when it is back" (App 3.22, 3.23): once, when there is something to buy again. */

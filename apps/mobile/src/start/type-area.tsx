@@ -1,16 +1,16 @@
+import { Field, Fields } from "@eightblocks/phone/kit/field";
+import { useGo } from "@eightblocks/phone/kit/go";
+import { Loaded } from "@eightblocks/phone/kit/loaded";
+import { Page } from "@eightblocks/phone/kit/page";
+import { Row, Rows } from "@eightblocks/phone/kit/rows";
+import { T } from "@eightblocks/phone/kit/text";
+import { feel } from "@eightblocks/phone/platform/feel";
+import { useSlow } from "@eightblocks/phone/platform/slow";
 import { useState } from "react";
 import { areaOf, useAreas } from "../area/find";
 import { farAway } from "../area/too-far";
-import { Field, Fields } from "../kit/field";
-import { useGo } from "../kit/go";
-import { Loaded } from "../kit/loaded";
-import { Page } from "../kit/page";
-import { Row, Rows } from "../kit/rows";
-import { T } from "../kit/text";
 import { useArea, useHere } from "../me/visitor";
 import { paths } from "../paths";
-import { feel } from "../platform/feel";
-import { useSlow } from "../platform/slow";
 
 /** "Your neighborhood" (App 1.7), for whoever would rather say it. */
 export function TypeAreaScreen() {

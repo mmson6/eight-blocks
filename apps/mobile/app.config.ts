@@ -156,7 +156,7 @@ const config: ExpoConfig = {
         },
       },
     ],
-    ["expo-font", { fonts: ["./assets/fonts/InstrumentSans-Regular.ttf"] }],
+    ["expo-font", { fonts: ["../../packages/phone/assets/fonts/InstrumentSans-Regular.ttf"] }],
     ["expo-splash-screen", { image: "./assets/splash.png", imageWidth: 214, backgroundColor: BLUE }],
     [
       "expo-location",

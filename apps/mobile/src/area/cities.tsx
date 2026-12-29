@@ -1,13 +1,13 @@
 import { listCities } from "@eightblocks/contracts";
+import { useAsk } from "@eightblocks/phone/api/query";
+import { Loaded } from "@eightblocks/phone/kit/loaded";
+import { Page } from "@eightblocks/phone/kit/page";
+import { Row, Rows } from "@eightblocks/phone/kit/rows";
+import { feel } from "@eightblocks/phone/platform/feel";
 import * as w from "@eightblocks/words";
 import { useRouter } from "expo-router";
-import { useAsk } from "../api/query";
-import { Loaded } from "../kit/loaded";
-import { Page } from "../kit/page";
-import { Row, Rows } from "../kit/rows";
 import { useArea, useHere } from "../me/visitor";
 import { paths } from "../paths";
-import { feel } from "../platform/feel";
 
 /** All cities, once there is a second one. */
 export function CitiesScreen() {

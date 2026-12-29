@@ -1,20 +1,20 @@
+import { webPage } from "@eightblocks/phone/api/site";
+import { Box } from "@eightblocks/phone/kit/box";
+import { useBack } from "@eightblocks/phone/kit/go";
+import { Icon } from "@eightblocks/phone/kit/icon";
+import { Loaded } from "@eightblocks/phone/kit/loaded";
+import { Page } from "@eightblocks/phone/kit/page";
+import { Press } from "@eightblocks/phone/kit/press";
+import { Qr } from "@eightblocks/phone/kit/qr";
+import { T } from "@eightblocks/phone/kit/text";
+import { useLook } from "@eightblocks/phone/look/look";
+import { useBright } from "@eightblocks/phone/platform/bright";
+import { useAwake } from "@eightblocks/phone/platform/steady";
 import { useLocalSearchParams } from "expo-router";
 import { StatusBar } from "expo-status-bar";
 import { View } from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
-import { webPage } from "../api/site";
-import { Box } from "../kit/box";
-import { useBack } from "../kit/go";
-import { Icon } from "../kit/icon";
-import { Loaded } from "../kit/loaded";
-import { Page } from "../kit/page";
-import { Press } from "../kit/press";
-import { Qr } from "../kit/qr";
-import { T } from "../kit/text";
-import { useLook } from "../look/look";
 import { paths } from "../paths";
-import { useBright } from "../platform/bright";
-import { useAwake } from "../platform/steady";
 import { useOrderAtCounter } from "./use-order";
 
 /** The code, if they ask (App 5.8). White at night, too: it is for the camera of the shop. */

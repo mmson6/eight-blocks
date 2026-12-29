@@ -1,12 +1,12 @@
 import { getReport, type Order, type ProblemKind, reportProblem } from "@eightblocks/contracts";
+import { ask } from "@eightblocks/phone/api/ask";
+import { renew } from "@eightblocks/phone/api/query";
+import { usePress } from "@eightblocks/phone/api/use-press";
+import { feel } from "@eightblocks/phone/platform/feel";
 import * as w from "@eightblocks/words";
 import { useRouter } from "expo-router";
-import { ask } from "../api/ask";
-import { renew } from "../api/query";
-import { usePress } from "../api/use-press";
 import { renewOrders } from "../orders/use-order";
 import { paths } from "../paths";
-import { feel } from "../platform/feel";
 
 export interface Wish {
   readonly kind: ProblemKind;

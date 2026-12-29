@@ -1,13 +1,13 @@
 import { type Checkout, getRegularOrder } from "@eightblocks/contracts";
+import { useAsk } from "@eightblocks/phone/api/query";
+import { Box } from "@eightblocks/phone/kit/box";
+import { Button } from "@eightblocks/phone/kit/button";
+import { Page } from "@eightblocks/phone/kit/page";
+import { Row, Rows } from "@eightblocks/phone/kit/rows";
+import { T } from "@eightblocks/phone/kit/text";
+import { byOs } from "@eightblocks/phone/look/os";
 import * as w from "@eightblocks/words";
 import { useRouter } from "expo-router";
-import { useAsk } from "../api/query";
-import { Box } from "../kit/box";
-import { Button } from "../kit/button";
-import { Page } from "../kit/page";
-import { Row, Rows } from "../kit/rows";
-import { T } from "../kit/text";
-import { byOs } from "../look/os";
 import { paths } from "../paths";
 
 /** After the first one is paid (App 7.4): its roasts from now on, and that every one is their decision. */

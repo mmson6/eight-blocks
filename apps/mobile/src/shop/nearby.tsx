@@ -1,6 +1,6 @@
 import { listCoffees } from "@eightblocks/contracts";
-import { useAsk } from "../api/query";
-import { Section, Strip } from "../kit/section";
+import { useAsk } from "@eightblocks/phone/api/query";
+import { Section, Strip } from "@eightblocks/phone/kit/section";
 import { useHere } from "../me/visitor";
 import { paths } from "../paths";
 import { OneCoffee } from "./coffee-grid";

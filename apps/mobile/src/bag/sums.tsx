@@ -1,6 +1,6 @@
 import type { Bag, CheckoutOrder } from "@eightblocks/contracts";
+import { Sums } from "@eightblocks/phone/kit/rows";
 import * as w from "@eightblocks/words";
-import { Sums } from "../kit/rows";
 
 interface Part {
   readonly shop: string;

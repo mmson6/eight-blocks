@@ -1,6 +1,6 @@
 import type { BagWish, CoffeePage } from "@eightblocks/contracts";
+import { keep, keptValue } from "@eightblocks/phone/platform/kept-value";
 import { useCallback, useSyncExternalStore } from "react";
-import { keep, keptValue } from "../platform/kept-value";
 import { changeBag, withLine } from "./bag";
 
 type Size = CoffeePage["sizes"][number];

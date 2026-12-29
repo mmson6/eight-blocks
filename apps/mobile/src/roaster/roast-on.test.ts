@@ -1,5 +1,5 @@
+import { weeksOf } from "@eightblocks/phone/kit/weeks";
 import { describe, expect, it } from "vitest";
-import { weeksOf } from "../kit/weeks";
 import { roastOn } from "./roast-on";
 
 const line = (on: string, color: "peach" | "chocolate") => ({

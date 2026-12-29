@@ -11,7 +11,7 @@
     "typecheck": "turbo run typecheck",
     "test": "turbo run test",
     "test:scripts": "node --test \"scripts/*.test.mjs\"",
-    "lint": "biome check . && node scripts/check-boundaries.mjs && node scripts/check-client-functions.mjs && node scripts/check-addresses.mjs && node scripts/check-unused.mjs && node scripts/check-styles.mjs && node scripts/check-sentences.mjs",
+    "lint": "biome check . && node scripts/check-boundaries.mjs && node scripts/check-copies.mjs && node scripts/check-client-functions.mjs && node scripts/check-addresses.mjs && node scripts/check-unused.mjs && node scripts/check-styles.mjs && node scripts/check-sentences.mjs",
     "format": "biome check --write .",
     "db:migrate": "pnpm --filter @eightblocks/adapters run migrate",
     "first-of-us": "pnpm --filter @eightblocks/adapters run first-of-us",

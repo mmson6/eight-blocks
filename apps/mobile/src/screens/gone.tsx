@@ -1,6 +1,6 @@
+import { TroubleCard } from "@eightblocks/phone/kit/loaded";
+import { Page } from "@eightblocks/phone/kit/page";
 import type { Href } from "expo-router";
-import { TroubleCard } from "../kit/loaded";
-import { Page } from "../kit/page";
 import { paths } from "../paths";
 
 /** An old link (App 10.9), or something that has gone since. */

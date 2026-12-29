@@ -1,14 +1,14 @@
+import { Box } from "@eightblocks/phone/kit/box";
+import { CameraPage, CameraSign, CameraWords } from "@eightblocks/phone/kit/camera-page";
+import { useBack } from "@eightblocks/phone/kit/go";
+import { Press } from "@eightblocks/phone/kit/press";
+import type { Camera } from "@eightblocks/phone/platform/camera";
+import { feel } from "@eightblocks/phone/platform/feel";
+import { choosePhotos } from "@eightblocks/phone/platform/photo";
 import { useLocalSearchParams } from "expo-router";
 import { useRef, useState } from "react";
 import { View } from "react-native";
-import { Box } from "../kit/box";
-import { CameraPage, CameraSign, CameraWords } from "../kit/camera-page";
-import { useBack } from "../kit/go";
-import { Press } from "../kit/press";
 import { paths } from "../paths";
-import type { Camera } from "../platform/camera";
-import { feel } from "../platform/feel";
-import { choosePhotos } from "../platform/photo";
 import { addPhoto } from "./photos";
 
 const WHITE = "#FFFFFF";

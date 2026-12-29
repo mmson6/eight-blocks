@@ -1,9 +1,9 @@
 import type { Order, ProblemPage } from "@eightblocks/contracts";
+import { Row, Rows } from "@eightblocks/phone/kit/rows";
+import { T } from "@eightblocks/phone/kit/text";
+import { feel } from "@eightblocks/phone/platform/feel";
 import * as w from "@eightblocks/words";
-import { Row, Rows } from "../kit/rows";
-import { T } from "../kit/text";
 import { toCard, zoneOf } from "../orders/words";
-import { feel } from "../platform/feel";
 
 export type Wants = "new_bag" | "refund";
 interface WantsLine {

@@ -1,5 +1,5 @@
+import { byOs } from "@eightblocks/phone/look/os";
 import type { Href } from "expo-router";
-import { byOs } from "./look/os";
 import type { ProblemOf } from "./problems/kinds";
 
 /** The address of every page of the app, in one place. A page of the website leads to one of these (`app/+native-intent.ts`). */

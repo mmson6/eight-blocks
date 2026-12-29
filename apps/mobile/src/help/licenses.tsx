@@ -1,9 +1,9 @@
+import { Box } from "@eightblocks/phone/kit/box";
+import { TroubleCard } from "@eightblocks/phone/kit/loaded";
+import { Page } from "@eightblocks/phone/kit/page";
+import { Row, Rows } from "@eightblocks/phone/kit/rows";
+import { T } from "@eightblocks/phone/kit/text";
 import { useLocalSearchParams } from "expo-router";
-import { Box } from "../kit/box";
-import { TroubleCard } from "../kit/loaded";
-import { Page } from "../kit/page";
-import { Row, Rows } from "../kit/rows";
-import { T } from "../kit/text";
 import { paths } from "../paths";
 
 interface Licenses {

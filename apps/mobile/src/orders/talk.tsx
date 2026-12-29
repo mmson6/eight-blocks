@@ -6,23 +6,23 @@ import {
   wasItAllRight,
   writeAboutOrder,
 } from "@eightblocks/contracts";
+import { ask } from "@eightblocks/phone/api/ask";
+import { renew, useAsk } from "@eightblocks/phone/api/query";
+import { usePress } from "@eightblocks/phone/api/use-press";
+import { Box } from "@eightblocks/phone/kit/box";
+import { Button } from "@eightblocks/phone/kit/button";
+import { CoffeeLine } from "@eightblocks/phone/kit/coffee";
+import { Field, Fields, Wrong } from "@eightblocks/phone/kit/field";
+import { Loaded, Waiting } from "@eightblocks/phone/kit/loaded";
+import { Page } from "@eightblocks/phone/kit/page";
+import { Card } from "@eightblocks/phone/kit/rows";
+import { T } from "@eightblocks/phone/kit/text";
+import { feel } from "@eightblocks/phone/platform/feel";
 import * as w from "@eightblocks/words";
 import { useLocalSearchParams } from "expo-router";
 import { useEffect, useRef, useState } from "react";
 import type { ScrollViewInstance } from "react-native";
-import { ask } from "../api/ask";
-import { renew, useAsk } from "../api/query";
-import { usePress } from "../api/use-press";
-import { Box } from "../kit/box";
-import { Button } from "../kit/button";
-import { CoffeeLine } from "../kit/coffee";
-import { Field, Fields, Wrong } from "../kit/field";
-import { Loaded, Waiting } from "../kit/loaded";
-import { Page } from "../kit/page";
-import { Card } from "../kit/rows";
-import { T } from "../kit/text";
 import { paths } from "../paths";
-import { feel } from "../platform/feel";
 import { Bubbles } from "./bubbles";
 import { renewOrders, useOrder } from "./use-order";
 import { coffeesOf } from "./words";

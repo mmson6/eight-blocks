@@ -1,15 +1,15 @@
 import { getPoints, type PointsPage } from "@eightblocks/contracts";
+import { useAsk } from "@eightblocks/phone/api/query";
+import { Box } from "@eightblocks/phone/kit/box";
+import { Loaded } from "@eightblocks/phone/kit/loaded";
+import { Page } from "@eightblocks/phone/kit/page";
+import { Card, Row, Rows } from "@eightblocks/phone/kit/rows";
+import { T } from "@eightblocks/phone/kit/text";
+import { useLook } from "@eightblocks/phone/look/look";
+import { useMe } from "@eightblocks/phone/me/me";
 import * as w from "@eightblocks/words";
 import { View } from "react-native";
-import { useAsk } from "../api/query";
-import { Box } from "../kit/box";
-import { Loaded } from "../kit/loaded";
-import { Page } from "../kit/page";
-import { Card, Row, Rows } from "../kit/rows";
-import { T } from "../kit/text";
-import { useLook } from "../look/look";
 import { NeedsAccount } from "../me/needs-account";
-import { useMe } from "../me/visitor";
 import { paths } from "../paths";
 import { isOnTheWay, nextDollar, pointsSay, signed } from "./points-words";
 

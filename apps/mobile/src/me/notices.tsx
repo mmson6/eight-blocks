@@ -1,19 +1,19 @@
 import { listNotices, type Notice } from "@eightblocks/contracts";
+import { useAsk } from "@eightblocks/phone/api/query";
+import { Thumb } from "@eightblocks/phone/kit/coffee";
+import { Loaded, TroubleCard } from "@eightblocks/phone/kit/loaded";
+import { Page } from "@eightblocks/phone/kit/page";
+import { Round } from "@eightblocks/phone/kit/round";
+import { Card, Row, type RowProps, Rows } from "@eightblocks/phone/kit/rows";
+import { T } from "@eightblocks/phone/kit/text";
+import { useMe } from "@eightblocks/phone/me/me";
+import { useKept } from "@eightblocks/phone/platform/kept-value";
+import { openOnTheWebsite } from "@eightblocks/phone/platform/web-page";
 import * as w from "@eightblocks/words";
 import type { Href } from "expo-router";
 import { useEffect } from "react";
-import { useAsk } from "../api/query";
-import { Thumb } from "../kit/coffee";
-import { Loaded, TroubleCard } from "../kit/loaded";
-import { Page } from "../kit/page";
-import { Round } from "../kit/round";
-import { Card, Row, type RowProps, Rows } from "../kit/rows";
-import { T } from "../kit/text";
 import { inTheApp } from "../links";
 import { paths } from "../paths";
-import { useKept } from "../platform/kept-value";
-import { openOnTheWebsite } from "../platform/web-page";
-import { useMe } from "./visitor";
 
 /** Without a coffee, a sign says what it is about. */
 const SIGN: Readonly<Record<string, Pick<RowProps, "icon" | "sign">>> = {

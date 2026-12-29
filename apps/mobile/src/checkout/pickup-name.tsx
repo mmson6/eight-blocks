@@ -1,9 +1,9 @@
+import { Button } from "@eightblocks/phone/kit/button";
+import { Field, Fields } from "@eightblocks/phone/kit/field";
+import { Page } from "@eightblocks/phone/kit/page";
+import { useMe } from "@eightblocks/phone/me/me";
 import { useRouter } from "expo-router";
 import { useState } from "react";
-import { Button } from "../kit/button";
-import { Field, Fields } from "../kit/field";
-import { Page } from "../kit/page";
-import { useMe } from "../me/visitor";
 import { paths } from "../paths";
 import { checkout } from "./state";
 

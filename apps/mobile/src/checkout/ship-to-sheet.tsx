@@ -1,10 +1,10 @@
 import { listAddresses } from "@eightblocks/contracts";
+import { useAsk } from "@eightblocks/phone/api/query";
+import { useGoInstead } from "@eightblocks/phone/kit/go";
+import { Loaded } from "@eightblocks/phone/kit/loaded";
+import { Row, Rows } from "@eightblocks/phone/kit/rows";
+import { Sheet } from "@eightblocks/phone/kit/sheet";
 import { useRouter } from "expo-router";
-import { useAsk } from "../api/query";
-import { useGoInstead } from "../kit/go";
-import { Loaded } from "../kit/loaded";
-import { Row, Rows } from "../kit/rows";
-import { Sheet } from "../kit/sheet";
 import { paths } from "../paths";
 import { checkout, inOneLine } from "./state";
 

@@ -1,21 +1,15 @@
 import { getTaste, saveTaste, type TasteAnswers, whoAmI } from "@eightblocks/contracts";
-import { type Href, useRouter } from "expo-router";
+import { ask } from "@eightblocks/phone/api/ask";
+import { queries } from "@eightblocks/phone/api/query";
+import { useLeaveSignIn } from "@eightblocks/phone/kit/go";
+import { feel } from "@eightblocks/phone/platform/feel";
+import { keep, keptValue } from "@eightblocks/phone/platform/kept-value";
+import { goingIn } from "@eightblocks/phone/signin/going-in";
+import { useRouter } from "expo-router";
 import { useCallback } from "react";
-import { ask } from "../api/ask";
-import { queries } from "../api/query";
-import { makeShared } from "../api/shared";
-import { useLeaveSignIn } from "../kit/go";
 import { comesIn } from "../me/whose";
 import { paths } from "../paths";
-import { feel } from "../platform/feel";
-import { keep, keptValue } from "../platform/kept-value";
 import { NO_TASTE, saysSomething } from "../start/taste-kept";
-
-/** Where somebody was going when they had to sign in first, and with which email. */
-export const goingIn = makeShared<{ readonly next: Href | null; readonly email: string }>({
-  next: null,
-  email: "",
-});
 
 /** What somebody answered before they had an account comes along, if the account knows nothing yet. */
 async function takeTasteAlong(): Promise<void> {

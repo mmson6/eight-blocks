@@ -1,20 +1,20 @@
 import { listTalks, type Talk, writeToUs } from "@eightblocks/contracts";
+import { ask } from "@eightblocks/phone/api/ask";
+import { renew, useAsk } from "@eightblocks/phone/api/query";
+import { usePress } from "@eightblocks/phone/api/use-press";
+import { Button } from "@eightblocks/phone/kit/button";
+import { Field, Fields, Wrong } from "@eightblocks/phone/kit/field";
+import { Loaded, TroubleCard } from "@eightblocks/phone/kit/loaded";
+import { Page } from "@eightblocks/phone/kit/page";
+import { T } from "@eightblocks/phone/kit/text";
+import { useMe } from "@eightblocks/phone/me/me";
+import { feel } from "@eightblocks/phone/platform/feel";
 import * as w from "@eightblocks/words";
 import { useLocalSearchParams } from "expo-router";
 import { useState } from "react";
-import { ask } from "../api/ask";
-import { renew, useAsk } from "../api/query";
-import { usePress } from "../api/use-press";
-import { Button } from "../kit/button";
-import { Field, Fields, Wrong } from "../kit/field";
-import { Loaded, TroubleCard } from "../kit/loaded";
-import { Page } from "../kit/page";
-import { T } from "../kit/text";
 import { NeedsAccount } from "../me/needs-account";
-import { useMe } from "../me/visitor";
 import { Bubbles } from "../orders/bubbles";
 import { paths } from "../paths";
-import { feel } from "../platform/feel";
 
 /** A question that is about no order, and our answer (App 8.38). New lines appear by themselves. */
 export function ThreadScreen() {

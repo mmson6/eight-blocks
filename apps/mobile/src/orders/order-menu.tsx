@@ -1,6 +1,6 @@
 import type { Order, OrderBrief } from "@eightblocks/contracts";
-import { useGo } from "../kit/go";
-import type { MenuItem } from "../kit/menu";
+import { useGo } from "@eightblocks/phone/kit/go";
+import type { MenuItem } from "@eightblocks/phone/kit/menu";
 import { paths } from "../paths";
 import { noteDate, pickUpDate } from "./pick-up-date";
 

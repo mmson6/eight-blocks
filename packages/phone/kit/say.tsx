@@ -7,9 +7,9 @@ import { FullWindowOverlay } from "react-native-screens";
 import { useLook } from "../look/look";
 import { isIphone } from "../look/os";
 import { Glass } from "../platform/glass";
-import { sheets } from "../sheets";
 import { Box } from "./box";
 import { Thumb } from "./coffee";
+import { usePages } from "./pages";
 import { Press } from "./press";
 import { T } from "./text";
 
@@ -68,7 +68,7 @@ export function SayHost() {
     if (said && !said.action && performance.now() - since.current > SAME_MOMENT_MS) setSaid(null);
   }, [place]);
 
-  const isOnLowSheet = sheets.some((s) => !s.tall && place === `/${s.name}`);
+  const isOnLowSheet = usePages().isLowSheet(place);
 
   if (!said) return null;
   const inside = (

@@ -5,24 +5,24 @@ import {
   payPostage,
   type SavedAddress,
 } from "@eightblocks/contracts";
+import { ApiError, ask, newKey, wentWrong } from "@eightblocks/phone/api/ask";
+import { useAsk } from "@eightblocks/phone/api/query";
+import { Button } from "@eightblocks/phone/kit/button";
+import { Wrong } from "@eightblocks/phone/kit/field";
+import { useGo } from "@eightblocks/phone/kit/go";
+import { Loaded } from "@eightblocks/phone/kit/loaded";
+import { Page } from "@eightblocks/phone/kit/page";
+import { Row, Rows, Sums } from "@eightblocks/phone/kit/rows";
+import { T } from "@eightblocks/phone/kit/text";
+import { useMe } from "@eightblocks/phone/me/me";
+import { feel } from "@eightblocks/phone/platform/feel";
 import * as w from "@eightblocks/words";
 import { useLocalSearchParams, useRouter } from "expo-router";
 import { useState } from "react";
-import { ApiError, ask, newKey, wentWrong } from "../api/ask";
-import { useAsk } from "../api/query";
 import { type PickedAddress, useAddress } from "../checkout/address-pick";
 import { typedOf } from "../checkout/state";
 import { whyDeclined } from "../checkout/why";
-import { Button } from "../kit/button";
-import { Wrong } from "../kit/field";
-import { useGo } from "../kit/go";
-import { Loaded } from "../kit/loaded";
-import { Page } from "../kit/page";
-import { Row, Rows, Sums } from "../kit/rows";
-import { T } from "../kit/text";
-import { useMe } from "../me/visitor";
 import { paths } from "../paths";
-import { feel } from "../platform/feel";
 import { PayHost, usePaying, useWallet } from "../platform/pay";
 import type { Served } from "../platform/pay.types";
 import { renewOrders, useOrder } from "./use-order";

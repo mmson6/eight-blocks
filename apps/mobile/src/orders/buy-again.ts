@@ -1,8 +1,8 @@
 import type { BagWish } from "@eightblocks/contracts";
+import { useGo } from "@eightblocks/phone/kit/go";
+import { feel } from "@eightblocks/phone/platform/feel";
 import { changeBag, withLine } from "../bag/bag";
-import { useGo } from "../kit/go";
 import { paths } from "../paths";
-import { feel } from "../platform/feel";
 
 /** The same coffees go into the bag, and the bag opens. */
 export function useBuyAgain() {

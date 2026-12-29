@@ -1,7 +1,7 @@
-import { Button } from "../kit/button";
-import { useGoInstead } from "../kit/go";
-import { Sheet } from "../kit/sheet";
-import { T } from "../kit/text";
+import { Button } from "@eightblocks/phone/kit/button";
+import { useGoInstead } from "@eightblocks/phone/kit/go";
+import { Sheet } from "@eightblocks/phone/kit/sheet";
+import { T } from "@eightblocks/phone/kit/text";
 import { paths } from "../paths";
 
 /** "We know you already" (App 1.23): Apple or Google gave an address that has an account here, and could not prove that it is theirs. */

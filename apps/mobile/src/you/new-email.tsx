@@ -1,20 +1,20 @@
 import { getAccount, whoAmI } from "@eightblocks/contracts";
+import { auth } from "@eightblocks/phone/api/auth";
+import { renew } from "@eightblocks/phone/api/query";
+import { Button } from "@eightblocks/phone/kit/button";
+import { EmailField, Fields } from "@eightblocks/phone/kit/field";
+import { useGo } from "@eightblocks/phone/kit/go";
+import { Page } from "@eightblocks/phone/kit/page";
+import { say } from "@eightblocks/phone/kit/say";
+import { useMe } from "@eightblocks/phone/me/me";
+import { feel } from "@eightblocks/phone/platform/feel";
+import { CodePage } from "@eightblocks/phone/signin/code-page";
+import { checked, useEmailCode } from "@eightblocks/phone/signin/use-email-code";
 import { useLocalSearchParams, useRouter } from "expo-router";
 import { useState } from "react";
-import { auth } from "../api/auth";
-import { renew } from "../api/query";
-import { Button } from "../kit/button";
-import { EmailField, Fields } from "../kit/field";
-import { useGo } from "../kit/go";
-import { Page } from "../kit/page";
-import { say } from "../kit/say";
 import { NeedsAccount } from "../me/needs-account";
-import { useMe } from "../me/visitor";
 import { hasEmail } from "../me/whose";
 import { paths } from "../paths";
-import { feel } from "../platform/feel";
-import { CodePage } from "../signin/code";
-import { checked, useEmailCode } from "../signin/use-email-code";
 
 const askForChange = (newEmail: string): Promise<unknown> =>
   auth("/email-otp/request-email-change", { newEmail });

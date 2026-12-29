@@ -1,0 +1,74 @@
+import { createContext, use } from "react";
+
+/** A page that lies over another one as a sheet, by the name of its file. `tall`: nearly the whole screen. */
+export interface SheetInfo {
+  readonly name: string;
+  readonly tall?: boolean;
+}
+
+interface Stack {
+  readonly routes: readonly { readonly name: string; readonly state?: Stack | undefined }[];
+}
+/** The tabs and all pages stand in one stack. */
+function pagesIn(state: Stack | undefined): readonly string[] {
+  const first = state?.routes[0];
+  const stack = first?.name === "__root" ? first.state : state;
+  return (stack?.routes ?? []).map((r) => r.name);
+}
+
+/** "/order/EB-1042?item=2" is a page of "order/[number]/index". */
+const isPageOf = (address: string, name: string): boolean =>
+  new RegExp(`^/${name.replace(/\/index$/, "").replace(/\[[^\]]+\]/g, "[^/?]+")}(\\?|$)`).test(address);
+
+/** What each app has of its own: its first pages, by the names of their files, and its sheets. The kit opens and closes them. */
+export function makePages({
+  tabs,
+  sheets,
+}: {
+  readonly tabs: readonly { readonly name: string }[];
+  readonly sheets: readonly SheetInfo[];
+}) {
+  const names = new Set(sheets.map((s) => s.name));
+  const low = new Set(sheets.filter((s) => !s.tall).map((s) => `/${s.name}`));
+  const TAB = new RegExp(`^/(${tabs.map((t) => (t.name === "index" ? "" : t.name)).join("|")})(\\?|$)`);
+  const isTab = (address: string): boolean => TAB.test(address);
+  return {
+    sheets,
+    isTab,
+    /** "/bag-line?at=2" is one, "/coffee/blue-door/guji" is a page. */
+    isSheet: (address: string): boolean => names.has(address.split(/[/?]/)[1] ?? ""),
+    /** One that leaves the upper part of the screen free. */
+    isLowSheet: (address: string): boolean => low.has(address),
+    /** So many sheets lie over the last page. */
+    sheetsOnTop(state: Stack | undefined): number {
+      const pages = pagesIn(state);
+      return pages.length - 1 - pages.findLastIndex((name) => !names.has(name));
+    },
+    /**
+     * Somebody has signed in. So many pages of signing in go, and then the page that they wanted comes, if it does not lie below them
+     * already. Without a wish they are back where they were.
+     */
+    afterSignIn(
+      state: Stack | undefined,
+      next: string | null,
+    ): { readonly close: number; readonly open: string | null } {
+      const pages = pagesIn(state);
+      const last = pages.findLastIndex((name) => !name.startsWith("signin"));
+      // They came straight to it, from an email.
+      if (last < 0) return { close: 0, open: next ?? "/" };
+      const there = pages[last] ?? "";
+      const isThere = next === null || (!isTab(next) && isPageOf(next, there));
+      return { close: pages.length - 1 - last, open: isThere ? null : next };
+    },
+  };
+}
+export type Pages = ReturnType<typeof makePages>;
+
+const Context = createContext<Pages | null>(null);
+/** Stands once around the whole app. */
+export const PagesProvider = Context.Provider;
+export function usePages(): Pages {
+  const pages = use(Context);
+  if (!pages) throw new Error("usePages needs a PagesProvider above it");
+  return pages;
+}

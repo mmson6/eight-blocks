@@ -1,6 +1,6 @@
 import { type Href, useNavigationContainerRef, useRouter } from "expo-router";
 import { useCallback } from "react";
-import { afterSignIn, isSheet, isTab, sheetsOnTop } from "../sheets";
+import { usePages } from "./pages";
 
 /**
  * Opens something on top of this page. A page never lies over a sheet: an iPhone would put it behind the sheet, where nobody sees it. So
@@ -9,6 +9,7 @@ import { afterSignIn, isSheet, isTab, sheetsOnTop } from "../sheets";
 function useOpen(instead: boolean) {
   const router = useRouter();
   const container = useNavigationContainerRef();
+  const { isSheet, sheetsOnTop } = usePages();
   return useCallback(
     (to: Href) => {
       const over = isSheet(String(to)) ? 0 : sheetsOnTop(container.current?.getRootState());
@@ -18,7 +19,7 @@ function useOpen(instead: boolean) {
       } else if (instead) router.replace(to);
       else router.push(to);
     },
-    [router, container, instead],
+    [router, container, instead, isSheet, sheetsOnTop],
   );
 }
 export const useGo = () => useOpen(false);
@@ -28,6 +29,7 @@ export const useGoInstead = () => useOpen(true);
 export function useLeaveSignIn() {
   const router = useRouter();
   const container = useNavigationContainerRef();
+  const { afterSignIn, isTab } = usePages();
   return useCallback(
     (next: Href | null) => {
       const { close, open } = afterSignIn(container.current?.getRootState(), next && String(next));
@@ -36,7 +38,7 @@ export function useLeaveSignIn() {
       if (close === 0 || isTab(open)) router.dismissTo(open as Href);
       else router.push(open as Href);
     },
-    [router, container],
+    [router, container, afterSignIn, isTab],
   );
 }
 

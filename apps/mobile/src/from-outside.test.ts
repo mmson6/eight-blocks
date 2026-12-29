@@ -1,6 +1,6 @@
 import { describe, expect, it, vi } from "vitest";
 
-vi.mock("./api/site", () => ({ SITE: "https://eightblocks.market" }));
+vi.mock("@eightblocks/phone/api/site", () => ({ SITE: "https://eightblocks.market" }));
 const { fromOutside } = await import("./from-outside");
 
 describe("a link from outside", () => {

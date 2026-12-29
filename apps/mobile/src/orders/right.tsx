@@ -1,18 +1,18 @@
 import { getReport, wasItAllRight } from "@eightblocks/contracts";
+import { ask } from "@eightblocks/phone/api/ask";
+import { useAsk } from "@eightblocks/phone/api/query";
+import { usePress } from "@eightblocks/phone/api/use-press";
+import { Box } from "@eightblocks/phone/kit/box";
+import { Button } from "@eightblocks/phone/kit/button";
+import { Field, Fields, Wrong } from "@eightblocks/phone/kit/field";
+import { Loaded } from "@eightblocks/phone/kit/loaded";
+import { Page } from "@eightblocks/phone/kit/page";
+import { T } from "@eightblocks/phone/kit/text";
+import { feel } from "@eightblocks/phone/platform/feel";
 import * as w from "@eightblocks/words";
 import { Redirect, useLocalSearchParams, useRouter } from "expo-router";
 import { useState } from "react";
-import { ask } from "../api/ask";
-import { useAsk } from "../api/query";
-import { usePress } from "../api/use-press";
-import { Box } from "../kit/box";
-import { Button } from "../kit/button";
-import { Field, Fields, Wrong } from "../kit/field";
-import { Loaded } from "../kit/loaded";
-import { Page } from "../kit/page";
-import { T } from "../kit/text";
 import { paths } from "../paths";
-import { feel } from "../platform/feel";
 import { renewOrders, useOrder } from "./use-order";
 
 /** "Did we get it right?", one week after a problem was solved (Web 5.67). Opening it answers nothing. */

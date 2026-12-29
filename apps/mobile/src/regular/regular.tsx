@@ -6,24 +6,24 @@ import {
   skipTurn,
   stopRegular,
 } from "@eightblocks/contracts";
+import { ask } from "@eightblocks/phone/api/ask";
+import { useAsk } from "@eightblocks/phone/api/query";
+import { usePress } from "@eightblocks/phone/api/use-press";
+import { Button } from "@eightblocks/phone/kit/button";
+import { Thumb } from "@eightblocks/phone/kit/coffee";
+import { Wrong } from "@eightblocks/phone/kit/field";
+import { Loaded, TroubleCard } from "@eightblocks/phone/kit/loaded";
+import { Page } from "@eightblocks/phone/kit/page";
+import { Card, Row, Rows } from "@eightblocks/phone/kit/rows";
+import { say } from "@eightblocks/phone/kit/say";
+import { T } from "@eightblocks/phone/kit/text";
+import { askUser } from "@eightblocks/phone/platform/dialog";
+import { feel } from "@eightblocks/phone/platform/feel";
 import * as w from "@eightblocks/words";
 import { useLocalSearchParams, useRouter } from "expo-router";
 import { useState } from "react";
-import { ask } from "../api/ask";
-import { useAsk } from "../api/query";
-import { usePress } from "../api/use-press";
-import { Button } from "../kit/button";
-import { Thumb } from "../kit/coffee";
-import { Wrong } from "../kit/field";
-import { Loaded, TroubleCard } from "../kit/loaded";
-import { Page } from "../kit/page";
-import { Card, Row, Rows } from "../kit/rows";
-import { say } from "../kit/say";
-import { T } from "../kit/text";
 import { cardName } from "../me/cards";
 import { paths } from "../paths";
-import { askUser } from "../platform/dialog";
-import { feel } from "../platform/feel";
 import { lateSays, renewRegulars, useRegular } from "./use-regular";
 import { coffeeSays, howItStands, nextTurn, regularSays, turnSays } from "./words";
 

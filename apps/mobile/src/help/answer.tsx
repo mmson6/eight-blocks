@@ -1,13 +1,13 @@
+import { Box } from "@eightblocks/phone/kit/box";
+import { Button } from "@eightblocks/phone/kit/button";
+import { StillComing, TroubleCard } from "@eightblocks/phone/kit/loaded";
+import { BestBar } from "@eightblocks/phone/kit/marks";
+import { Page } from "@eightblocks/phone/kit/page";
+import { Card } from "@eightblocks/phone/kit/rows";
+import { T } from "@eightblocks/phone/kit/text";
 import * as w from "@eightblocks/words";
 import { useLocalSearchParams } from "expo-router";
 import { useState } from "react";
-import { Box } from "../kit/box";
-import { Button } from "../kit/button";
-import { StillComing, TroubleCard } from "../kit/loaded";
-import { BestBar } from "../kit/marks";
-import { Page } from "../kit/page";
-import { Card } from "../kit/rows";
-import { T } from "../kit/text";
 import { paths } from "../paths";
 import { usePromises } from "./use-promises";
 

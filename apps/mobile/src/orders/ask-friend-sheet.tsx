@@ -1,16 +1,16 @@
 import { askFriendAgain } from "@eightblocks/contracts";
+import { ask } from "@eightblocks/phone/api/ask";
+import { usePress } from "@eightblocks/phone/api/use-press";
+import { Button } from "@eightblocks/phone/kit/button";
+import { EmailField, Fields } from "@eightblocks/phone/kit/field";
+import { useBack } from "@eightblocks/phone/kit/go";
+import { say } from "@eightblocks/phone/kit/say";
+import { Sheet } from "@eightblocks/phone/kit/sheet";
+import { T } from "@eightblocks/phone/kit/text";
+import { feel } from "@eightblocks/phone/platform/feel";
 import { isEmail } from "@eightblocks/words";
 import { useLocalSearchParams } from "expo-router";
 import { useState } from "react";
-import { ask } from "../api/ask";
-import { usePress } from "../api/use-press";
-import { Button } from "../kit/button";
-import { EmailField, Fields } from "../kit/field";
-import { useBack } from "../kit/go";
-import { say } from "../kit/say";
-import { Sheet } from "../kit/sheet";
-import { T } from "../kit/text";
-import { feel } from "../platform/feel";
 import { renewOrders, useOrder } from "./use-order";
 import { friendOf } from "./words";
 

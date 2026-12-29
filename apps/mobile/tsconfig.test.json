@@ -3,6 +3,6 @@
   "compilerOptions": {
     "types": ["react-native", "node"]
   },
-  "include": ["src/**/*.test.ts", "test/phone", "vitest.config.mts", "expo-env.d.ts"],
+  "include": ["src/kept-names.ts", "src/**/*.test.ts", "test/phone", "vitest.config.mts", "expo-env.d.ts"],
   "exclude": []
 }

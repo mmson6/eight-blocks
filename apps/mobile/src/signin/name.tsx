@@ -1,14 +1,14 @@
 import { saveName, whoAmI } from "@eightblocks/contracts";
+import { ask } from "@eightblocks/phone/api/ask";
+import { renew } from "@eightblocks/phone/api/query";
+import { usePress } from "@eightblocks/phone/api/use-press";
+import { Button } from "@eightblocks/phone/kit/button";
+import { Field, Fields } from "@eightblocks/phone/kit/field";
+import { useLeaveSignIn } from "@eightblocks/phone/kit/go";
+import { Page } from "@eightblocks/phone/kit/page";
+import { goingIn } from "@eightblocks/phone/signin/going-in";
 import { useState } from "react";
-import { ask } from "../api/ask";
-import { renew } from "../api/query";
-import { usePress } from "../api/use-press";
-import { Button } from "../kit/button";
-import { Field, Fields } from "../kit/field";
-import { useLeaveSignIn } from "../kit/go";
-import { Page } from "../kit/page";
 import { paths } from "../paths";
-import { goingIn } from "./go-in";
 
 /** "What should the roaster call out?" (App 1.20), for a new account that came with a code. */
 export function NameScreen() {

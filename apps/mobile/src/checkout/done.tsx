@@ -6,25 +6,25 @@ import {
   home,
   listOrders,
 } from "@eightblocks/contracts";
+import { renew, useAsk } from "@eightblocks/phone/api/query";
+import { Box } from "@eightblocks/phone/kit/box";
+import { Button } from "@eightblocks/phone/kit/button";
+import { BagPicture } from "@eightblocks/phone/kit/coffee";
+import { useGo, useGoInstead } from "@eightblocks/phone/kit/go";
+import { Icon } from "@eightblocks/phone/kit/icon";
+import { TroubleCard, troubleOf } from "@eightblocks/phone/kit/loaded";
+import { Page } from "@eightblocks/phone/kit/page";
+import { Press } from "@eightblocks/phone/kit/press";
+import { On, T } from "@eightblocks/phone/kit/text";
+import { fieldOf } from "@eightblocks/phone/look/colors";
+import { useLook } from "@eightblocks/phone/look/look";
+import { byOs } from "@eightblocks/phone/look/os";
 import * as w from "@eightblocks/words";
 import { type Href, useLocalSearchParams, useRouter } from "expo-router";
 import { useEffect } from "react";
 import { View } from "react-native";
-import { renew, useAsk } from "../api/query";
 import { changeBag, EMPTY } from "../bag/bag";
 import { gift } from "../gift/typed";
-import { Box } from "../kit/box";
-import { Button } from "../kit/button";
-import { BagPicture } from "../kit/coffee";
-import { useGo, useGoInstead } from "../kit/go";
-import { Icon } from "../kit/icon";
-import { TroubleCard, troubleOf } from "../kit/loaded";
-import { Page } from "../kit/page";
-import { Press } from "../kit/press";
-import { On, T } from "../kit/text";
-import { fieldOf } from "../look/colors";
-import { useLook } from "../look/look";
-import { byOs } from "../look/os";
 import { noteDate, pickUpDate } from "../orders/pick-up-date";
 import { paths } from "../paths";
 import type { CalendarDate } from "../platform/calendar";

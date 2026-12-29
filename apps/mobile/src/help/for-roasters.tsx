@@ -1,12 +1,12 @@
-import { Box } from "../kit/box";
-import { Button } from "../kit/button";
-import { Page } from "../kit/page";
-import { Photo } from "../kit/photo";
-import { T } from "../kit/text";
-import { byOs } from "../look/os";
-import { useMe } from "../me/visitor";
+import { Box } from "@eightblocks/phone/kit/box";
+import { Button } from "@eightblocks/phone/kit/button";
+import { Page } from "@eightblocks/phone/kit/page";
+import { Photo } from "@eightblocks/phone/kit/photo";
+import { T } from "@eightblocks/phone/kit/text";
+import { byOs } from "@eightblocks/phone/look/os";
+import { useMe } from "@eightblocks/phone/me/me";
+import { openOnTheWebsite } from "@eightblocks/phone/platform/web-page";
 import { paths } from "../paths";
-import { openOnTheWebsite } from "../platform/web-page";
 
 const PHOTO = require("../../assets/moods/tray.jpg") as number;
 

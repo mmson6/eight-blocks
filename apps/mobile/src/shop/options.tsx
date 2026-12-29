@@ -1,18 +1,18 @@
 import { getCoffee } from "@eightblocks/contracts";
+import { useAsk } from "@eightblocks/phone/api/query";
+import { Box } from "@eightblocks/phone/kit/box";
+import { Button } from "@eightblocks/phone/kit/button";
+import { Loaded } from "@eightblocks/phone/kit/loaded";
+import { Choices, Segments, Stepper } from "@eightblocks/phone/kit/pick";
+import { say } from "@eightblocks/phone/kit/say";
+import { Sheet } from "@eightblocks/phone/kit/sheet";
+import { T } from "@eightblocks/phone/kit/text";
+import { feel } from "@eightblocks/phone/platform/feel";
 import * as w from "@eightblocks/words";
 import { useLocalSearchParams, useRouter } from "expo-router";
-import { useAsk } from "../api/query";
 import { MOST_OF_ONE } from "../bag/bag";
 import { usePick } from "../bag/pick";
-import { Box } from "../kit/box";
-import { Button } from "../kit/button";
-import { Loaded } from "../kit/loaded";
-import { Choices, Segments, Stepper } from "../kit/pick";
-import { say } from "../kit/say";
-import { Sheet } from "../kit/sheet";
-import { T } from "../kit/text";
 import { useHere } from "../me/visitor";
-import { feel } from "../platform/feel";
 
 /** Size, grind and how many (App 3.18). */
 export function OptionsSheet() {

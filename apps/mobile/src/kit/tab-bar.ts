@@ -1,5 +1,5 @@
-import { isIphone } from "../look/os";
-import type { IconName } from "./icon";
+import type { IconName } from "@eightblocks/phone/kit/icon";
+import { isIphone } from "@eightblocks/phone/look/os";
 
 export interface TabInfo {
   readonly name: "index" | "shop" | "orders" | "shelf" | "search";

@@ -1,16 +1,16 @@
 import { addressWasRight, type Order } from "@eightblocks/contracts";
+import { ask } from "@eightblocks/phone/api/ask";
+import { Box } from "@eightblocks/phone/kit/box";
+import { Button } from "@eightblocks/phone/kit/button";
+import { Wrong } from "@eightblocks/phone/kit/field";
+import { useGo } from "@eightblocks/phone/kit/go";
+import { Row, type RowProps, Rows } from "@eightblocks/phone/kit/rows";
+import { T } from "@eightblocks/phone/kit/text";
+import { askUser } from "@eightblocks/phone/platform/dialog";
+import { feel } from "@eightblocks/phone/platform/feel";
 import * as w from "@eightblocks/words";
 import { useState } from "react";
-import { ask } from "../api/ask";
-import { Box } from "../kit/box";
-import { Button } from "../kit/button";
-import { Wrong } from "../kit/field";
-import { useGo } from "../kit/go";
-import { Row, type RowProps, Rows } from "../kit/rows";
-import { T } from "../kit/text";
 import { paths } from "../paths";
-import { askUser } from "../platform/dialog";
-import { feel } from "../platform/feel";
 import { renewOrders, useAnswer } from "./use-order";
 import { toCard, zoneOf } from "./words";
 

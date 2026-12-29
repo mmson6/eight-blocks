@@ -1,14 +1,14 @@
 import type { RoasterPage } from "@eightblocks/contracts";
+import { fileAt } from "@eightblocks/phone/api/site";
+import { Loaded } from "@eightblocks/phone/kit/loaded";
+import { Page } from "@eightblocks/phone/kit/page";
+import { Photo } from "@eightblocks/phone/kit/photo";
+import { Row, Rows } from "@eightblocks/phone/kit/rows";
+import { T } from "@eightblocks/phone/kit/text";
+import { byOs } from "@eightblocks/phone/look/os";
 import * as w from "@eightblocks/words";
 import { useLocalSearchParams } from "expo-router";
 import { Linking } from "react-native";
-import { fileAt } from "../api/site";
-import { Loaded } from "../kit/loaded";
-import { Page } from "../kit/page";
-import { Photo } from "../kit/photo";
-import { Row, Rows } from "../kit/rows";
-import { T } from "../kit/text";
-import { byOs } from "../look/os";
 import { paths } from "../paths";
 import { useRoaster } from "./use-roaster";
 

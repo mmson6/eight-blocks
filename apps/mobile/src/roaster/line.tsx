@@ -1,6 +1,6 @@
 import type { RoasterLine } from "@eightblocks/contracts";
-import { Thumb } from "../kit/coffee";
-import { Row } from "../kit/rows";
+import { Thumb } from "@eightblocks/phone/kit/coffee";
+import { Row } from "@eightblocks/phone/kit/rows";
 import { paths } from "../paths";
 import { roasterSays } from "../shop/words";
 

@@ -1,6 +1,6 @@
+import { openOnTheWebsite } from "@eightblocks/phone/platform/web-page";
 import { fromOutside } from "../src/from-outside";
 import { bankSendsBack } from "../src/platform/pay";
-import { openOnTheWebsite } from "../src/platform/web-page";
 
 /** The page over which another one can lie takes a moment at the start. */
 const START = 800;

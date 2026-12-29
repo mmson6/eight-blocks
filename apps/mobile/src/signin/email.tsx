@@ -1,11 +1,11 @@
+import { Button } from "@eightblocks/phone/kit/button";
+import { EmailField, Fields } from "@eightblocks/phone/kit/field";
+import { useGo } from "@eightblocks/phone/kit/go";
+import { Page } from "@eightblocks/phone/kit/page";
+import { goingIn } from "@eightblocks/phone/signin/going-in";
+import { useEmailCode } from "@eightblocks/phone/signin/use-email-code";
 import { useState } from "react";
-import { Button } from "../kit/button";
-import { EmailField, Fields } from "../kit/field";
-import { useGo } from "../kit/go";
-import { Page } from "../kit/page";
 import { paths } from "../paths";
-import { goingIn } from "./go-in";
-import { useEmailCode } from "./use-email-code";
 
 /** App 1.16. */
 export function EmailScreen() {

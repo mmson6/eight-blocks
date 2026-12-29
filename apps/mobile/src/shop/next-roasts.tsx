@@ -1,7 +1,7 @@
 import type { Home } from "@eightblocks/contracts";
+import { RoastTile } from "@eightblocks/phone/kit/coffee";
+import { Section, Strip } from "@eightblocks/phone/kit/section";
 import * as w from "@eightblocks/words";
-import { RoastTile } from "../kit/coffee";
-import { Section, Strip } from "../kit/section";
 import { paths } from "../paths";
 import { byText } from "./words";
 

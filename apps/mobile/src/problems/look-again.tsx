@@ -1,20 +1,20 @@
 import { getReport, lookAgain } from "@eightblocks/contracts";
+import { ask } from "@eightblocks/phone/api/ask";
+import { renew, useAsk } from "@eightblocks/phone/api/query";
+import { usePress } from "@eightblocks/phone/api/use-press";
+import { Button } from "@eightblocks/phone/kit/button";
+import { Field, Fields, Wrong } from "@eightblocks/phone/kit/field";
+import { Loaded } from "@eightblocks/phone/kit/loaded";
+import { Page } from "@eightblocks/phone/kit/page";
+import { Row, Rows } from "@eightblocks/phone/kit/rows";
+import { T } from "@eightblocks/phone/kit/text";
+import { feel } from "@eightblocks/phone/platform/feel";
 import * as w from "@eightblocks/words";
 import { Redirect, useLocalSearchParams, useRouter } from "expo-router";
 import { useState } from "react";
-import { ask } from "../api/ask";
-import { renew, useAsk } from "../api/query";
-import { usePress } from "../api/use-press";
-import { Button } from "../kit/button";
-import { Field, Fields, Wrong } from "../kit/field";
-import { Loaded } from "../kit/loaded";
-import { Page } from "../kit/page";
-import { Row, Rows } from "../kit/rows";
-import { T } from "../kit/text";
 import { renewOrders, useOrder } from "../orders/use-order";
 import { zoneOf } from "../orders/words";
 import { paths } from "../paths";
-import { feel } from "../platform/feel";
 import { Photos, usePhotos } from "./photos";
 
 /** We said no, and they ask once more. The second answer is final. */

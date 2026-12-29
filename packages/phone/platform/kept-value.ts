@@ -1,28 +1,18 @@
 import { useCallback, useSyncExternalStore } from "react";
 import { kept } from "./kept";
 
-/** Every name under which something stays on the phone, so two never take the same. */
-export type KeptKey =
-  | "area"
-  | "ask_to_pay"
-  | "bag"
-  | "brew_settings"
-  | "brewing"
-  | "first_opened"
-  | "grind"
-  | "invite"
-  | "lock_app"
-  | "look"
-  | "low_bags"
-  | "notices_asked"
-  | "searches"
-  | "seen_notices"
-  | "taste"
-  | "tell_mistakes"
-  | "vibration"
-  | "was_in"
-  | "welcomed"
-  | "answers";
+/** Every name under which something stays on the phone, so two never take the same. Each app adds its own (`src/kept-names.ts`). */
+export interface KeptNames {
+  readonly answers: true;
+  readonly first_opened: true;
+  readonly lock_app: true;
+  readonly look: true;
+  readonly notices_asked: true;
+  readonly tell_mistakes: true;
+  readonly vibration: true;
+  readonly was_in: true;
+}
+export type KeptKey = keyof KeptNames;
 
 const read = new Map<string, unknown>();
 const listeners = new Map<string, Set<() => void>>();

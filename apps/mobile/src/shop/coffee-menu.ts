@@ -1,7 +1,7 @@
 import type { CoffeeCard } from "@eightblocks/contracts";
+import { useGo } from "@eightblocks/phone/kit/go";
+import type { MenuItem } from "@eightblocks/phone/kit/menu";
 import * as w from "@eightblocks/words";
-import { useGo } from "../kit/go";
-import type { MenuItem } from "../kit/menu";
 import { paths } from "../paths";
 import { shareCoffee } from "./share";
 

@@ -1,15 +1,15 @@
 import type { Order } from "@eightblocks/contracts";
+import { Button } from "@eightblocks/phone/kit/button";
+import { Wrong } from "@eightblocks/phone/kit/field";
+import { Page } from "@eightblocks/phone/kit/page";
+import { Row, Rows } from "@eightblocks/phone/kit/rows";
+import { T } from "@eightblocks/phone/kit/text";
+import { feel } from "@eightblocks/phone/platform/feel";
 import * as w from "@eightblocks/words";
 import { useRouter } from "expo-router";
 import { useState } from "react";
 import { Linking } from "react-native";
-import { Button } from "../kit/button";
-import { Wrong } from "../kit/field";
-import { Page } from "../kit/page";
-import { Row, Rows } from "../kit/rows";
-import { T } from "../kit/text";
 import { paths } from "../paths";
-import { feel } from "../platform/feel";
 import { CoffeeOf } from "./list";
 import { useReport } from "./use-report";
 

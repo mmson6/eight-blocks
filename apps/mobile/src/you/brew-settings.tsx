@@ -1,11 +1,11 @@
+import { Box } from "@eightblocks/phone/kit/box";
+import { Page } from "@eightblocks/phone/kit/page";
+import { Segments, Switch } from "@eightblocks/phone/kit/pick";
+import { Row, Rows } from "@eightblocks/phone/kit/rows";
+import { T } from "@eightblocks/phone/kit/text";
+import { feel } from "@eightblocks/phone/platform/feel";
 import { useBrewSettings } from "../brew/settings";
-import { Box } from "../kit/box";
-import { Page } from "../kit/page";
-import { Segments, Switch } from "../kit/pick";
-import { Row, Rows } from "../kit/rows";
-import { T } from "../kit/text";
 import { paths } from "../paths";
-import { feel } from "../platform/feel";
 
 /** How somebody likes the timer (App 8.20). It stays on this phone. */
 export function BrewSettingsScreen() {

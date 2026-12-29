@@ -1,4 +1,4 @@
-import { makeShared } from "../api/shared";
+import { makeShared } from "@eightblocks/phone/api/shared";
 import { noAddress, type TypedAddress } from "../checkout/state";
 
 /**

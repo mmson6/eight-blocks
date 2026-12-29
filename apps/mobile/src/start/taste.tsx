@@ -1,23 +1,23 @@
 import { getTaste, home, saveTaste, type TasteAnswers } from "@eightblocks/contracts";
+import { ask } from "@eightblocks/phone/api/ask";
+import { renew } from "@eightblocks/phone/api/query";
+import { usePress } from "@eightblocks/phone/api/use-press";
+import { Box } from "@eightblocks/phone/kit/box";
+import { Wrong } from "@eightblocks/phone/kit/field";
+import { useGo } from "@eightblocks/phone/kit/go";
+import { Steps } from "@eightblocks/phone/kit/marks";
+import { Page } from "@eightblocks/phone/kit/page";
+import { Round } from "@eightblocks/phone/kit/round";
+import { T } from "@eightblocks/phone/kit/text";
+import { fieldOf } from "@eightblocks/phone/look/colors";
+import { useMe } from "@eightblocks/phone/me/me";
+import { feel } from "@eightblocks/phone/platform/feel";
 import * as w from "@eightblocks/words";
 import { useLocalSearchParams, useRouter } from "expo-router";
-import { ask } from "../api/ask";
-import { renew } from "../api/query";
-import { usePress } from "../api/use-press";
-import { Box } from "../kit/box";
-import { Wrong } from "../kit/field";
-import { useGo } from "../kit/go";
-import { Steps } from "../kit/marks";
 import type { OwnBagName } from "../kit/own-bags";
-import { Page } from "../kit/page";
-import { Round } from "../kit/round";
-import { T } from "../kit/text";
 import { BagTile, PhotoTile } from "../kit/tiles";
-import { fieldOf } from "../look/colors";
 import { BREW_PHOTO, LASTS_PHOTO } from "../look/photos";
-import { useMe } from "../me/visitor";
 import { paths } from "../paths";
-import { feel } from "../platform/feel";
 import { saysSomething, useTasteKept } from "./taste-kept";
 
 const TASTE_LOOK: Readonly<

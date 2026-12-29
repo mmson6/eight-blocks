@@ -1,5 +1,5 @@
 import { type BagWish, getCoffee, giftDays } from "@eightblocks/contracts";
-import { useAsk } from "../api/query";
+import { useAsk } from "@eightblocks/phone/api/query";
 import { useOneCoffee } from "../bag/checked";
 import { useHere } from "../me/visitor";
 import { gift } from "./typed";

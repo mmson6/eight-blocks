@@ -1,9 +1,9 @@
 import type { Talk } from "@eightblocks/contracts";
+import { Box } from "@eightblocks/phone/kit/box";
+import { T } from "@eightblocks/phone/kit/text";
+import { useLook } from "@eightblocks/phone/look/look";
 import * as w from "@eightblocks/words";
 import { View } from "react-native";
-import { Box } from "../kit/box";
-import { T } from "../kit/text";
-import { useLook } from "../look/look";
 
 /** Lines of a conversation: theirs at the right in blue, ours and the roaster's at the left (App 8.4). */
 export function Bubbles({ talk: t }: { readonly talk: Talk }) {

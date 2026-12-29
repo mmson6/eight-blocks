@@ -1,8 +1,9 @@
 import { type CoffeeLook, listCoffees, listNotes } from "@eightblocks/contracts";
+import { ask } from "@eightblocks/phone/api/ask";
+import { useAsk } from "@eightblocks/phone/api/query";
+import { useMe } from "@eightblocks/phone/me/me";
 import { useQuery } from "@tanstack/react-query";
-import { ask } from "../api/ask";
-import { useAsk } from "../api/query";
-import { useHere, useMe } from "../me/visitor";
+import { useHere } from "../me/visitor";
 import type { Known } from "./label";
 
 export interface KnownCoffee extends Known {

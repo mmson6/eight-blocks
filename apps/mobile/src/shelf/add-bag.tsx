@@ -1,8 +1,8 @@
+import { Button } from "@eightblocks/phone/kit/button";
+import { Field, Fields, Wrong } from "@eightblocks/phone/kit/field";
+import { Page } from "@eightblocks/phone/kit/page";
+import { T } from "@eightblocks/phone/kit/text";
 import { useState } from "react";
-import { Button } from "../kit/button";
-import { Field, Fields, Wrong } from "../kit/field";
-import { Page } from "../kit/page";
-import { T } from "../kit/text";
 import { paths } from "../paths";
 import { BagFacts, todayHere, usePutOnShelf } from "./bag-facts";
 import { type Draft, draftNow, EMPTY_DRAFT } from "./draft";

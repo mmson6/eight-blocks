@@ -1,9 +1,9 @@
+import { Field, Fields } from "@eightblocks/phone/kit/field";
+import type { Wrongs } from "@eightblocks/phone/kit/wrongs";
+import { PART_OF_ADDRESS } from "@eightblocks/phone/platform/autofill";
 import * as w from "@eightblocks/words";
 import { useRef } from "react";
 import type { TextInputInstance } from "react-native";
-import { Field, Fields } from "../kit/field";
-import type { Wrongs } from "../kit/wrongs";
-import { PART_OF_ADDRESS } from "../platform/autofill";
 import type { TypedAddress } from "./state";
 
 /** Street, apartment, city, state and ZIP. The phone fills them in when it knows them. */

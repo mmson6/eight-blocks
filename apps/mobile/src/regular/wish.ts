@@ -1,5 +1,5 @@
 import type { RegularChoices, RegularOrderPage, RegularWish } from "@eightblocks/contracts";
-import type { ApiError } from "../api/ask";
+import type { ApiError } from "@eightblocks/phone/api/ask";
 
 type Coffee = RegularChoices["coffees"][number];
 

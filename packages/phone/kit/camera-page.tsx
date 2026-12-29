@@ -5,10 +5,10 @@ import { Linking, useWindowDimensions, View } from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { isBrowser } from "../look/os";
 import { type Camera, CameraPicture } from "../platform/camera";
-import { isSheet } from "../sheets";
 import { Box } from "./box";
 import { Button } from "./button";
 import { Icon, type IconName } from "./icon";
+import { usePages } from "./pages";
 import { Press } from "./press";
 import { On, T } from "./text";
 
@@ -42,6 +42,7 @@ export function CameraPage({
   // Below another page the camera is off, and so is the green dot of the phone. Behind a sheet it is still seen.
   const place = usePathname();
   const [mine] = useState(place);
+  const { isSheet } = usePages();
   const isSeen = place === mine || isSheet(place);
   const top = { paddingTop: insets.top + 2 };
   const close = <CameraSign icon="close" label="Close" onPress={onClose} />;

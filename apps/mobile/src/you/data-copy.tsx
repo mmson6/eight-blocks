@@ -1,16 +1,16 @@
 import { askForCopy } from "@eightblocks/contracts";
+import { ask } from "@eightblocks/phone/api/ask";
+import { usePress } from "@eightblocks/phone/api/use-press";
+import { Button } from "@eightblocks/phone/kit/button";
+import { Wrong } from "@eightblocks/phone/kit/field";
+import { useBack } from "@eightblocks/phone/kit/go";
+import { Page } from "@eightblocks/phone/kit/page";
+import { T } from "@eightblocks/phone/kit/text";
+import { useMe } from "@eightblocks/phone/me/me";
+import { feel } from "@eightblocks/phone/platform/feel";
 import { useState } from "react";
-import { ask } from "../api/ask";
-import { usePress } from "../api/use-press";
-import { Button } from "../kit/button";
-import { Wrong } from "../kit/field";
-import { useBack } from "../kit/go";
-import { Page } from "../kit/page";
-import { T } from "../kit/text";
 import { NeedsAccount } from "../me/needs-account";
-import { useMe } from "../me/visitor";
 import { paths } from "../paths";
-import { feel } from "../platform/feel";
 
 /** App 8.23. */
 export function DataCopyScreen() {

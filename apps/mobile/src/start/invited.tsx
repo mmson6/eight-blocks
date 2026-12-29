@@ -1,20 +1,20 @@
 import { getInvite, howItWorks, openInvite } from "@eightblocks/contracts";
+import { ask } from "@eightblocks/phone/api/ask";
+import { useAsk } from "@eightblocks/phone/api/query";
+import { Box } from "@eightblocks/phone/kit/box";
+import { Button } from "@eightblocks/phone/kit/button";
+import { useGo } from "@eightblocks/phone/kit/go";
+import { Loaded } from "@eightblocks/phone/kit/loaded";
+import { Page } from "@eightblocks/phone/kit/page";
+import { T } from "@eightblocks/phone/kit/text";
+import { fieldOf } from "@eightblocks/phone/look/colors";
+import { keep, keptValue } from "@eightblocks/phone/platform/kept-value";
 import * as w from "@eightblocks/words";
 import { useLocalSearchParams, useRouter } from "expo-router";
 import { useEffect } from "react";
-import { ask } from "../api/ask";
-import { useAsk } from "../api/query";
-import { Box } from "../kit/box";
-import { Button } from "../kit/button";
-import { useGo } from "../kit/go";
-import { Loaded } from "../kit/loaded";
 import { OwnBag } from "../kit/own-bags";
-import { Page } from "../kit/page";
-import { T } from "../kit/text";
-import { fieldOf } from "../look/colors";
 import { useHere } from "../me/visitor";
 import { paths } from "../paths";
-import { keep, keptValue } from "../platform/kept-value";
 
 /** The link of a friend (App 1.4). This phone remembers whose it was, and the first payment then counts for both. */
 export function InvitedScreen() {

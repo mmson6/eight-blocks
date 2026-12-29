@@ -5,11 +5,25 @@ import {
   type SavedAddress,
   saveAddress,
 } from "@eightblocks/contracts";
+import { type ApiError, ask } from "@eightblocks/phone/api/ask";
+import { renew, useAsk } from "@eightblocks/phone/api/query";
+import { usePress } from "@eightblocks/phone/api/use-press";
+import { Button } from "@eightblocks/phone/kit/button";
+import { Wrong } from "@eightblocks/phone/kit/field";
+import { useBack, useGo } from "@eightblocks/phone/kit/go";
+import { Loaded } from "@eightblocks/phone/kit/loaded";
+import { Page } from "@eightblocks/phone/kit/page";
+import { Switch } from "@eightblocks/phone/kit/pick";
+import { Round } from "@eightblocks/phone/kit/round";
+import { Card, Row, Rows } from "@eightblocks/phone/kit/rows";
+import { say } from "@eightblocks/phone/kit/say";
+import { T } from "@eightblocks/phone/kit/text";
+import { useWrongs } from "@eightblocks/phone/kit/wrongs";
+import { useMe } from "@eightblocks/phone/me/me";
+import { askUser } from "@eightblocks/phone/platform/dialog";
+import { feel } from "@eightblocks/phone/platform/feel";
 import { useLocalSearchParams } from "expo-router";
 import { useState } from "react";
-import { type ApiError, ask } from "../api/ask";
-import { renew, useAsk } from "../api/query";
-import { usePress } from "../api/use-press";
 import { AddressForm } from "../checkout/address-form";
 import { addressDoubt } from "../checkout/doubt-sheet";
 import {
@@ -21,22 +35,8 @@ import {
   type TypedAddress,
   typedOf,
 } from "../checkout/state";
-import { Button } from "../kit/button";
-import { Wrong } from "../kit/field";
-import { useBack, useGo } from "../kit/go";
-import { Loaded } from "../kit/loaded";
-import { Page } from "../kit/page";
-import { Switch } from "../kit/pick";
-import { Round } from "../kit/round";
-import { Card, Row, Rows } from "../kit/rows";
-import { say } from "../kit/say";
-import { T } from "../kit/text";
-import { useWrongs } from "../kit/wrongs";
 import { NeedsAccount } from "../me/needs-account";
-import { useMe } from "../me/visitor";
 import { paths } from "../paths";
-import { askUser } from "../platform/dialog";
-import { feel } from "../platform/feel";
 
 /** Where boxes go (App 8.12). The first one is taken when somebody orders. */
 export function AddressesScreen() {

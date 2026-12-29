@@ -1,9 +1,9 @@
+import { useGo } from "@eightblocks/phone/kit/go";
+import { type MenuItem, openMenu } from "@eightblocks/phone/kit/menu";
+import { Chip, Chips } from "@eightblocks/phone/kit/pick";
 import * as w from "@eightblocks/words";
 import { useRef } from "react";
 import { type HostInstance, View } from "react-native";
-import { useGo } from "../kit/go";
-import { type MenuItem, openMenu } from "../kit/menu";
-import { Chip, Chips } from "../kit/pick";
 import { paths } from "../paths";
 
 export interface Filter {

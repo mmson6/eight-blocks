@@ -1,8 +1,8 @@
+import { useGo } from "@eightblocks/phone/kit/go";
+import { feel } from "@eightblocks/phone/platform/feel";
 import { useState } from "react";
-import { useGo } from "../kit/go";
 import { useArea } from "../me/visitor";
 import { paths } from "../paths";
-import { feel } from "../platform/feel";
 import { findMe } from "./find";
 import { farAway } from "./too-far";
 

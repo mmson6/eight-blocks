@@ -1,11 +1,11 @@
 import type { Order } from "@eightblocks/contracts";
+import { CoffeeLine, Thumb } from "@eightblocks/phone/kit/coffee";
+import { Loaded } from "@eightblocks/phone/kit/loaded";
+import { Page } from "@eightblocks/phone/kit/page";
+import { Row, Rows } from "@eightblocks/phone/kit/rows";
+import { T } from "@eightblocks/phone/kit/text";
 import * as w from "@eightblocks/words";
 import { useLocalSearchParams } from "expo-router";
-import { CoffeeLine, Thumb } from "../kit/coffee";
-import { Loaded } from "../kit/loaded";
-import { Page } from "../kit/page";
-import { Row, Rows } from "../kit/rows";
-import { T } from "../kit/text";
 import { useOrder } from "../orders/use-order";
 import { coffeesOf, zoneOf } from "../orders/words";
 import { paths } from "../paths";

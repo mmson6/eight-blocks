@@ -6,16 +6,16 @@ import {
   type RoasterPage,
   whoAmI,
 } from "@eightblocks/contracts";
+import { ask } from "@eightblocks/phone/api/ask";
+import { renew } from "@eightblocks/phone/api/query";
+import { usePress } from "@eightblocks/phone/api/use-press";
+import { Button } from "@eightblocks/phone/kit/button";
+import { useGo } from "@eightblocks/phone/kit/go";
+import { say } from "@eightblocks/phone/kit/say";
+import { useMe } from "@eightblocks/phone/me/me";
+import { feel } from "@eightblocks/phone/platform/feel";
 import { useState } from "react";
-import { ask } from "../api/ask";
-import { renew } from "../api/query";
-import { usePress } from "../api/use-press";
-import { Button } from "../kit/button";
-import { useGo } from "../kit/go";
-import { say } from "../kit/say";
-import { useMe } from "../me/visitor";
 import { paths } from "../paths";
-import { feel } from "../platform/feel";
 
 /** Following a roaster: one press, and after it the sheet where one chooses what to hear (App 3.13). */
 export function useFollow(r: Pick<RoasterPage, "slug" | "following" | "name">) {

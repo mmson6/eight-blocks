@@ -1,7 +1,7 @@
 import { listNotices } from "@eightblocks/contracts";
-import { useAsk } from "../api/query";
-import { useKept } from "../platform/kept-value";
-import { useMe } from "./visitor";
+import { useAsk } from "@eightblocks/phone/api/query";
+import { useMe } from "@eightblocks/phone/me/me";
+import { useKept } from "@eightblocks/phone/platform/kept-value";
 
 /** How many notices came since somebody looked last. */
 export function useNewNotices(): number {

@@ -1,17 +1,17 @@
 import type { ShelfBag } from "@eightblocks/contracts";
+import { Box } from "@eightblocks/phone/kit/box";
+import { BagPicture, Thumb } from "@eightblocks/phone/kit/coffee";
+import { BestBar } from "@eightblocks/phone/kit/marks";
+import { Press } from "@eightblocks/phone/kit/press";
+import { Card } from "@eightblocks/phone/kit/rows";
+import { Section } from "@eightblocks/phone/kit/section";
+import { On, T } from "@eightblocks/phone/kit/text";
+import { fieldOf } from "@eightblocks/phone/look/colors";
+import { useLook } from "@eightblocks/phone/look/look";
+import { byOs } from "@eightblocks/phone/look/os";
+import { STRONG } from "@eightblocks/phone/look/type";
 import * as w from "@eightblocks/words";
 import { View } from "react-native";
-import { Box } from "../kit/box";
-import { BagPicture, Thumb } from "../kit/coffee";
-import { BestBar } from "../kit/marks";
-import { Press } from "../kit/press";
-import { Card } from "../kit/rows";
-import { Section } from "../kit/section";
-import { On, T } from "../kit/text";
-import { fieldOf } from "../look/colors";
-import { useLook } from "../look/look";
-import { byOs } from "../look/os";
-import { STRONG } from "../look/type";
 import { paths } from "../paths";
 import { ageLine, barOf, cupsWords, shortWords } from "./words";
 

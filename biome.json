@@ -56,8 +56,9 @@
   },
   "overrides": [
     {
-      "includes": ["apps/mobile/**"],
+      "includes": ["apps/mobile/**", "packages/phone/**"],
       "linter": {
+        "domains": { "react": "recommended" },
         "rules": {
           "correctness": {
             "noReactNativeRawText": {

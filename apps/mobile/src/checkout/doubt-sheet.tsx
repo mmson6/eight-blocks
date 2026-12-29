@@ -1,10 +1,10 @@
+import { makeShared } from "@eightblocks/phone/api/shared";
+import { Button } from "@eightblocks/phone/kit/button";
+import { useGoInstead } from "@eightblocks/phone/kit/go";
+import { Row, Rows } from "@eightblocks/phone/kit/rows";
+import { Sheet } from "@eightblocks/phone/kit/sheet";
+import { T } from "@eightblocks/phone/kit/text";
 import { useRouter } from "expo-router";
-import { makeShared } from "../api/shared";
-import { Button } from "../kit/button";
-import { useGoInstead } from "../kit/go";
-import { Row, Rows } from "../kit/rows";
-import { Sheet } from "../kit/sheet";
-import { T } from "../kit/text";
 import { paths } from "../paths";
 import { checkout, type TypedAddress } from "./state";
 

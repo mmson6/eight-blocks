@@ -1,12 +1,12 @@
 import type { SavedAddress } from "@eightblocks/contracts";
+import type { ApiError } from "@eightblocks/phone/api/ask";
+import { Box } from "@eightblocks/phone/kit/box";
+import { useGo } from "@eightblocks/phone/kit/go";
+import { Row, Rows } from "@eightblocks/phone/kit/rows";
+import { useWrongs } from "@eightblocks/phone/kit/wrongs";
+import { feel } from "@eightblocks/phone/platform/feel";
 import { useState } from "react";
-import type { ApiError } from "../api/ask";
-import { Box } from "../kit/box";
-import { useGo } from "../kit/go";
-import { Row, Rows } from "../kit/rows";
-import { useWrongs } from "../kit/wrongs";
 import { paths } from "../paths";
-import { feel } from "../platform/feel";
 import { AddressForm } from "./address-form";
 import { addressDoubt } from "./doubt-sheet";
 import {

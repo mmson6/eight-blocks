@@ -6,25 +6,25 @@ import {
   reportProblem,
   turnedUp,
 } from "@eightblocks/contracts";
+import { ask } from "@eightblocks/phone/api/ask";
+import { renew, useAsk } from "@eightblocks/phone/api/query";
+import { usePress } from "@eightblocks/phone/api/use-press";
+import { Button } from "@eightblocks/phone/kit/button";
+import { Wrong } from "@eightblocks/phone/kit/field";
+import { Loaded } from "@eightblocks/phone/kit/loaded";
+import { Page } from "@eightblocks/phone/kit/page";
+import { Card, Row, Rows } from "@eightblocks/phone/kit/rows";
+import { Section, Strip } from "@eightblocks/phone/kit/section";
+import { T } from "@eightblocks/phone/kit/text";
+import { Timeline } from "@eightblocks/phone/kit/timeline";
+import { feel } from "@eightblocks/phone/platform/feel";
 import * as w from "@eightblocks/words";
 import { useLocalSearchParams, useRouter } from "expo-router";
 import type { ReactNode } from "react";
-import { ask } from "../api/ask";
-import { renew, useAsk } from "../api/query";
-import { usePress } from "../api/use-press";
-import { Button } from "../kit/button";
-import { Wrong } from "../kit/field";
-import { Loaded } from "../kit/loaded";
-import { Page } from "../kit/page";
-import { Card, Row, Rows } from "../kit/rows";
-import { Section, Strip } from "../kit/section";
-import { T } from "../kit/text";
-import { Timeline } from "../kit/timeline";
 import { useHere } from "../me/visitor";
 import { renewOrders, useOrder } from "../orders/use-order";
 import { addDays, daysBetween, toCard, zoneOf } from "../orders/words";
 import { paths } from "../paths";
-import { feel } from "../platform/feel";
 import { OneCoffee } from "../shop/coffee-grid";
 import { Photos, usePhotos } from "./photos";
 import { CallForHelp } from "./safety";

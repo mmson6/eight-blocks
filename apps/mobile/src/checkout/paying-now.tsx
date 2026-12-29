@@ -1,12 +1,12 @@
 import type { CoffeeLook } from "@eightblocks/contracts";
+import { Box } from "@eightblocks/phone/kit/box";
+import { Thumb } from "@eightblocks/phone/kit/coffee";
+import { Ring } from "@eightblocks/phone/kit/marks";
+import { T } from "@eightblocks/phone/kit/text";
+import { useLook } from "@eightblocks/phone/look/look";
 import * as w from "@eightblocks/words";
 import { useEffect, useRef } from "react";
 import { Animated, Easing, View } from "react-native";
-import { Box } from "../kit/box";
-import { Thumb } from "../kit/coffee";
-import { Ring } from "../kit/marks";
-import { T } from "../kit/text";
-import { useLook } from "../look/look";
 
 /** While the bank thinks (App 4.17). There is nothing to press, so nobody pays twice. */
 export function PayingNow({

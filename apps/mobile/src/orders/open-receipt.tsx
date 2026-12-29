@@ -1,11 +1,11 @@
 import { ApiError, openReceipt } from "@eightblocks/contracts";
+import { ask } from "@eightblocks/phone/api/ask";
+import { Button } from "@eightblocks/phone/kit/button";
+import { TroubleCard, troubleOf, Waiting } from "@eightblocks/phone/kit/loaded";
+import { Page } from "@eightblocks/phone/kit/page";
+import { T } from "@eightblocks/phone/kit/text";
 import { useLocalSearchParams, useRouter } from "expo-router";
 import { useEffect, useState } from "react";
-import { ask } from "../api/ask";
-import { Button } from "../kit/button";
-import { TroubleCard, troubleOf, Waiting } from "../kit/loaded";
-import { Page } from "../kit/page";
-import { T } from "../kit/text";
 import { inTheApp } from "../links";
 import { paths } from "../paths";
 

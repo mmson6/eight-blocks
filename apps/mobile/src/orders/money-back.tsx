@@ -1,11 +1,11 @@
 import type { Order } from "@eightblocks/contracts";
+import { Thumb } from "@eightblocks/phone/kit/coffee";
+import { StaleLine } from "@eightblocks/phone/kit/loaded";
+import { Page } from "@eightblocks/phone/kit/page";
+import { Row, Rows } from "@eightblocks/phone/kit/rows";
+import { T } from "@eightblocks/phone/kit/text";
+import { Timeline } from "@eightblocks/phone/kit/timeline";
 import * as w from "@eightblocks/words";
-import { Thumb } from "../kit/coffee";
-import { StaleLine } from "../kit/loaded";
-import { Page } from "../kit/page";
-import { Row, Rows } from "../kit/rows";
-import { T } from "../kit/text";
-import { Timeline } from "../kit/timeline";
 import { paths } from "../paths";
 import type { useOrder } from "./use-order";
 import { closedCard, coffeesOf, friendOf, nameOf, toCard, zoneOf } from "./words";

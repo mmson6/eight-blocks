@@ -1,9 +1,9 @@
 import { answerChoice, getOrder, home, listOrders, type Order, whoAmI } from "@eightblocks/contracts";
+import { type ApiError, ask } from "@eightblocks/phone/api/ask";
+import { renew, useAsk } from "@eightblocks/phone/api/query";
+import { usePress } from "@eightblocks/phone/api/use-press";
+import { feel } from "@eightblocks/phone/platform/feel";
 import { useEffect, useRef } from "react";
-import { type ApiError, ask } from "../api/ask";
-import { renew, useAsk } from "../api/query";
-import { usePress } from "../api/use-press";
-import { feel } from "../platform/feel";
 
 /** One order. It stays on the phone, because at a counter in a basement there is no signal. While it is open, it looks again by itself. */
 export const useOrder = (number: string, every = 30) =>

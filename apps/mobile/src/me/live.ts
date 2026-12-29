@@ -1,8 +1,9 @@
 import { type Home, home, listOrders, type OrderBrief } from "@eightblocks/contracts";
+import { useAsk } from "@eightblocks/phone/api/query";
+import { makeShared } from "@eightblocks/phone/api/shared";
+import { useMe } from "@eightblocks/phone/me/me";
 import { usePathname } from "expo-router";
-import { useAsk } from "../api/query";
-import { makeShared } from "../api/shared";
-import { useHere, useMe } from "./visitor";
+import { useHere } from "./visitor";
 
 export type Live = NonNullable<Home["live"]>;
 

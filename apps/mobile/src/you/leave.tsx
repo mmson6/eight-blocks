@@ -6,27 +6,27 @@ import {
   listRegularOrders,
   lookAtLeaving,
 } from "@eightblocks/contracts";
+import { ask } from "@eightblocks/phone/api/ask";
+import { useAsk } from "@eightblocks/phone/api/query";
+import { usePress } from "@eightblocks/phone/api/use-press";
+import { Box } from "@eightblocks/phone/kit/box";
+import { Button } from "@eightblocks/phone/kit/button";
+import { Wrong } from "@eightblocks/phone/kit/field";
+import { Loaded } from "@eightblocks/phone/kit/loaded";
+import { Page } from "@eightblocks/phone/kit/page";
+import { Row, Rows } from "@eightblocks/phone/kit/rows";
+import { T } from "@eightblocks/phone/kit/text";
+import { byOs } from "@eightblocks/phone/look/os";
+import { useMe } from "@eightblocks/phone/me/me";
+import { askUser } from "@eightblocks/phone/platform/dialog";
+import { feel } from "@eightblocks/phone/platform/feel";
+import { openOnTheWebsite } from "@eightblocks/phone/platform/web-page";
 import * as w from "@eightblocks/words";
 import { useRouter } from "expo-router";
 import { useState } from "react";
-import { ask } from "../api/ask";
-import { useAsk } from "../api/query";
-import { usePress } from "../api/use-press";
-import { Box } from "../kit/box";
-import { Button } from "../kit/button";
-import { Wrong } from "../kit/field";
-import { Loaded } from "../kit/loaded";
-import { Page } from "../kit/page";
-import { Row, Rows } from "../kit/rows";
-import { T } from "../kit/text";
-import { byOs } from "../look/os";
 import { NeedsAccount } from "../me/needs-account";
-import { useMe } from "../me/visitor";
 import { forgetPerson } from "../me/whose";
 import { paths } from "../paths";
-import { askUser } from "../platform/dialog";
-import { feel } from "../platform/feel";
-import { openOnTheWebsite } from "../platform/web-page";
 
 type Leaving = AnswerOf<typeof lookAtLeaving>;
 type Because = NonNullable<InputOf<typeof deleteAccount>["body"]["because"]>;

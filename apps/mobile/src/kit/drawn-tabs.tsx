@@ -1,17 +1,17 @@
+import { Box } from "@eightblocks/phone/kit/box";
+import { Icon } from "@eightblocks/phone/kit/icon";
+import { transparent } from "@eightblocks/phone/kit/page";
+import { Press } from "@eightblocks/phone/kit/press";
+import { T } from "@eightblocks/phone/kit/text";
+import { useLook } from "@eightblocks/phone/look/look";
+import { isIphone } from "@eightblocks/phone/look/os";
+import { Glass } from "@eightblocks/phone/platform/glass";
 import { usePathname, useRouter } from "expo-router";
 import { View } from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
-import { useLook } from "../look/look";
-import { isIphone } from "../look/os";
 import { useLive } from "../me/live";
 import { LiveOrder } from "../me/live-order";
-import { Glass } from "../platform/glass";
-import { Box } from "./box";
-import { Icon } from "./icon";
-import { transparent } from "./page";
-import { Press } from "./press";
 import { TABS } from "./tab-bar";
-import { T } from "./text";
 
 /** The tabs as the drawings show them, for the version in a browser. */
 export function DrawnTabs() {

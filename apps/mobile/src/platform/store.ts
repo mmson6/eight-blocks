@@ -1,5 +1,5 @@
+import { byOs } from "@eightblocks/phone/look/os";
 import Constants from "expo-constants";
-import { byOs } from "../look/os";
 
 /** Apple gives the number of our page when it is made (docs/MOBILE.md). Until then the App Store opens at our name. */
 const APPLE_ID = (Constants.expoConfig?.extra as { appStoreId?: string } | undefined)?.appStoreId;

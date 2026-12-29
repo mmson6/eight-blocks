@@ -12,18 +12,18 @@ import {
   startCheckout,
   whoAmI,
 } from "@eightblocks/contracts";
+import { ask, newKey, wentWrong } from "@eightblocks/phone/api/ask";
+import { queries, renew } from "@eightblocks/phone/api/query";
+import { useGo } from "@eightblocks/phone/kit/go";
+import { askUser } from "@eightblocks/phone/platform/dialog";
+import { feel } from "@eightblocks/phone/platform/feel";
 import * as w from "@eightblocks/words";
 import { type Href, useRouter } from "expo-router";
 import { useRef, useState } from "react";
-import { ask, newKey, wentWrong } from "../api/ask";
-import { queries, renew } from "../api/query";
 import type { BagHere } from "../bag/bag";
 import { asked } from "../bag/checked";
-import { useGo } from "../kit/go";
-import { mayPay } from "../me/lock";
+import { mayPay } from "../me/may-pay";
 import { paths } from "../paths";
-import { askUser } from "../platform/dialog";
-import { feel } from "../platform/feel";
 import { usePaying } from "../platform/pay";
 import type { PayFor, Served } from "../platform/pay.types";
 import { addressDoubt } from "./doubt-sheet";

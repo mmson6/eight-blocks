@@ -9,31 +9,32 @@ import {
   type RegularOrderLook,
   type SavedAddress,
 } from "@eightblocks/contracts";
+import { ApiError } from "@eightblocks/phone/api/ask";
+import { queries, useAsk } from "@eightblocks/phone/api/query";
+import { Box } from "@eightblocks/phone/kit/box";
+import { Button } from "@eightblocks/phone/kit/button";
+import { CoffeeLine } from "@eightblocks/phone/kit/coffee";
+import { Field, Fields } from "@eightblocks/phone/kit/field";
+import { useGo } from "@eightblocks/phone/kit/go";
+import { StillComing } from "@eightblocks/phone/kit/loaded";
+import { Choices, Segments, Stepper } from "@eightblocks/phone/kit/pick";
+import { Row, Rows } from "@eightblocks/phone/kit/rows";
+import { Sheet } from "@eightblocks/phone/kit/sheet";
+import { T } from "@eightblocks/phone/kit/text";
+import { Unfold } from "@eightblocks/phone/kit/unfold";
+import { useMe } from "@eightblocks/phone/me/me";
+import { askUser } from "@eightblocks/phone/platform/dialog";
+import { feel } from "@eightblocks/phone/platform/feel";
 import * as w from "@eightblocks/words";
 import { useLocalSearchParams, useRouter } from "expo-router";
 import { useState } from "react";
-import { ApiError } from "../api/ask";
-import { queries, useAsk } from "../api/query";
 import { MOST_OF_ONE } from "../bag/bag";
 import { onlyThis, useOneCoffee } from "../bag/checked";
 import { usePick } from "../bag/pick";
 import { useAddress } from "../checkout/address-pick";
 import { useBuying } from "../checkout/buying";
-import { Box } from "../kit/box";
-import { Button } from "../kit/button";
-import { CoffeeLine } from "../kit/coffee";
-import { Field, Fields } from "../kit/field";
-import { useGo } from "../kit/go";
-import { StillComing } from "../kit/loaded";
-import { Choices, Segments, Stepper } from "../kit/pick";
-import { Row, Rows } from "../kit/rows";
-import { Sheet } from "../kit/sheet";
-import { T } from "../kit/text";
-import { Unfold } from "../kit/unfold";
-import { useHere, useMe } from "../me/visitor";
+import { useHere } from "../me/visitor";
 import { paths } from "../paths";
-import { askUser } from "../platform/dialog";
-import { feel } from "../platform/feel";
 import { PayHost } from "../platform/pay";
 import { dayInWords, RHYTHMS, roastsOn } from "./words";
 

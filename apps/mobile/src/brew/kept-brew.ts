@@ -1,4 +1,4 @@
-import { keep, keptValue, useKept } from "../platform/kept-value";
+import { keep, keptValue, useKept } from "@eightblocks/phone/platform/kept-value";
 import type { Brewing } from "./clock";
 
 /** The brew that runs. It stays on the phone, so that a closed app does not lose the second it was at. */

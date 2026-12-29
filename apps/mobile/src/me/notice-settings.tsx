@@ -1,20 +1,20 @@
 import { getPhoneTopics, type PhoneTopic, setPhoneTopic } from "@eightblocks/contracts";
+import { ask } from "@eightblocks/phone/api/ask";
+import { know, renew, useAsk } from "@eightblocks/phone/api/query";
+import { useAtOnce } from "@eightblocks/phone/api/use-at-once";
+import { usePress } from "@eightblocks/phone/api/use-press";
+import { Box } from "@eightblocks/phone/kit/box";
+import { Button } from "@eightblocks/phone/kit/button";
+import { Wrong } from "@eightblocks/phone/kit/field";
+import { Loaded, TroubleCard } from "@eightblocks/phone/kit/loaded";
+import { Page } from "@eightblocks/phone/kit/page";
+import { Switch } from "@eightblocks/phone/kit/pick";
+import { Card, Row, Rows } from "@eightblocks/phone/kit/rows";
+import { T } from "@eightblocks/phone/kit/text";
+import { useMe } from "@eightblocks/phone/me/me";
+import { registerPhone, useMayNotify } from "@eightblocks/phone/me/phone";
 import { Linking } from "react-native";
-import { ask } from "../api/ask";
-import { know, renew, useAsk } from "../api/query";
-import { useAtOnce } from "../api/use-at-once";
-import { usePress } from "../api/use-press";
-import { Box } from "../kit/box";
-import { Button } from "../kit/button";
-import { Wrong } from "../kit/field";
-import { Loaded, TroubleCard } from "../kit/loaded";
-import { Page } from "../kit/page";
-import { Switch } from "../kit/pick";
-import { Card, Row, Rows } from "../kit/rows";
-import { T } from "../kit/text";
 import { paths } from "../paths";
-import { registerPhone, useMayNotify } from "./phone";
-import { useMe } from "./visitor";
 
 interface Line {
   readonly topic: PhoneTopic;

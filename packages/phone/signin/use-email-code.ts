@@ -3,7 +3,7 @@ import { useCallback, useState } from "react";
 import { ApiError, wentWrong } from "../api/ask";
 import { auth } from "../api/auth";
 import { feel } from "../platform/feel";
-import { goingIn } from "./go-in";
+import { goingIn } from "./going-in";
 
 /** The server counts them, too. This is only for the words. */
 export const TRIES = 5;

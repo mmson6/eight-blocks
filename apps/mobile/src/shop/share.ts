@@ -1,10 +1,10 @@
 import { shopStatus } from "@eightblocks/contracts";
+import { queries } from "@eightblocks/phone/api/query";
+import { webPage } from "@eightblocks/phone/api/site";
+import { isBrowser, isIphone } from "@eightblocks/phone/look/os";
+import { keptValue } from "@eightblocks/phone/platform/kept-value";
 import { Share } from "react-native";
-import { queries } from "../api/query";
-import { webPage } from "../api/site";
-import { isBrowser, isIphone } from "../look/os";
 import type { Area } from "../me/visitor";
-import { keptValue } from "../platform/kept-value";
 
 /** The address of the website, because a friend may not have the app. Whoever has it comes to the same page in it. */
 function marketNow(): string {

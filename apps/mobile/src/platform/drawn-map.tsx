@@ -1,10 +1,10 @@
+import { Press } from "@eightblocks/phone/kit/press";
+import { T } from "@eightblocks/phone/kit/text";
+import { useLook } from "@eightblocks/phone/look/look";
 import { useState } from "react";
 import { View } from "react-native";
 import Svg, { G, Path, Rect } from "react-native-svg";
 import type { Point } from "../area/miles";
-import { Press } from "../kit/press";
-import { T } from "../kit/text";
-import { useLook } from "../look/look";
 import type { MapProps } from "./map.types";
 
 const MILE_LAT = 69.05;

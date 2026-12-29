@@ -1,11 +1,11 @@
+import { Box } from "@eightblocks/phone/kit/box";
+import { Button } from "@eightblocks/phone/kit/button";
+import { Page } from "@eightblocks/phone/kit/page";
+import { T } from "@eightblocks/phone/kit/text";
+import { fieldOf } from "@eightblocks/phone/look/colors";
+import { byOs } from "@eightblocks/phone/look/os";
 import { Linking } from "react-native";
-import { Box } from "../kit/box";
-import { Button } from "../kit/button";
 import { OwnBag } from "../kit/own-bags";
-import { Page } from "../kit/page";
-import { T } from "../kit/text";
-import { fieldOf } from "../look/colors";
-import { byOs } from "../look/os";
 import { paths } from "../paths";
 import { STORE_PAGE } from "../platform/store";
 

@@ -62,7 +62,7 @@ for (const home of homes) {
   const by = typeof p.author === "string" ? p.author : (p.author?.name ?? "");
   parts.set(p.name, { name: p.name, license, by: by.replace(/\s*[<(].*$/, ""), text: textOf(home) });
 }
-texts.push(readFileSync(path.join(root, "assets/fonts/OFL.txt"), "utf8").trim());
+texts.push(readFileSync(path.join(root, "../../packages/phone/assets/fonts/OFL.txt"), "utf8").trim());
 parts.set("Instrument Sans", {
   name: "Instrument Sans",
   license: "OFL-1.1",

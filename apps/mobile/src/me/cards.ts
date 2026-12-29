@@ -1,11 +1,11 @@
 import { type AnswerOf, keepCard, listCards } from "@eightblocks/contracts";
+import { ask, newKey, wentWrong } from "@eightblocks/phone/api/ask";
+import { renew, useAsk } from "@eightblocks/phone/api/query";
+import { useMe } from "@eightblocks/phone/me/me";
+import { feel } from "@eightblocks/phone/platform/feel";
 import { useState } from "react";
-import { ask, newKey, wentWrong } from "../api/ask";
-import { renew, useAsk } from "../api/query";
 import { whyDeclined } from "../checkout/why";
-import { feel } from "../platform/feel";
 import { usePaying } from "../platform/pay";
-import { useMe } from "./visitor";
 
 export type KeptCard = AnswerOf<typeof listCards>["cards"][number];
 /** "Visa 6411" */

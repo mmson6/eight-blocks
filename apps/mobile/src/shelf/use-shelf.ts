@@ -6,12 +6,12 @@ import {
   listNotes,
   type ShelfBag,
 } from "@eightblocks/contracts";
-import { ask } from "../api/ask";
-import { renew, useAsk } from "../api/query";
-import { usePress } from "../api/use-press";
-import { say } from "../kit/say";
-import { useMe } from "../me/visitor";
-import { feel } from "../platform/feel";
+import { ask } from "@eightblocks/phone/api/ask";
+import { renew, useAsk } from "@eightblocks/phone/api/query";
+import { usePress } from "@eightblocks/phone/api/use-press";
+import { say } from "@eightblocks/phone/kit/say";
+import { useMe } from "@eightblocks/phone/me/me";
+import { feel } from "@eightblocks/phone/platform/feel";
 
 /** The coffee at home. It stays on the phone, like everything that somebody needs while they make coffee. */
 export function useShelf() {

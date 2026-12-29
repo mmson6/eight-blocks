@@ -9,6 +9,21 @@ import path from "node:path";
 
 const root = path.resolve(import.meta.dirname, "..");
 
+/** What runs on a phone knows nothing of a server from the inside. */
+const NO_SERVER = [
+  "@eightblocks/web",
+  "@eightblocks/ui",
+  "@eightblocks/api",
+  "@eightblocks/core",
+  "@eightblocks/adapters",
+  "@eightblocks/backend",
+  "better-auth",
+  "kysely",
+  "next",
+  "pg",
+  "stripe",
+];
+
 /** package folder → import specifiers it must not use (prefix match). */
 const FORBIDDEN_IMPORTS = {
   "packages/core": [
@@ -38,20 +53,10 @@ const FORBIDDEN_IMPORTS = {
   ],
   "packages/ui": ["@eightblocks/core", "@eightblocks/adapters", "fastify", "kysely", "pg"],
   "apps/web": ["@eightblocks/core", "@eightblocks/adapters", "kysely", "pg", "stripe"],
-  // The app and the website share what a call is and the words, and nothing else (decisions/0032).
-  "apps/mobile": [
-    "@eightblocks/web",
-    "@eightblocks/ui",
-    "@eightblocks/api",
-    "@eightblocks/core",
-    "@eightblocks/adapters",
-    "@eightblocks/backend",
-    "better-auth",
-    "kysely",
-    "next",
-    "pg",
-    "stripe",
-  ],
+  // An app and the website share what a call is and the words, and nothing else (decisions/0032).
+  "apps/mobile": NO_SERVER,
+  // What both apps are built on. It knows neither of them (decisions/0037).
+  "packages/phone": [...NO_SERVER, "@eightblocks/mobile", "@eightblocks/roaster"],
 };
 
 /** Folders of core that are no modules. A use case joins modules, and a port says what it needs from outside. */
@@ -64,6 +69,7 @@ const ONLY_IN = { awilix: "packages/backend/src/container.ts" };
 const ALLOWED_IMPORTS = {
   "apps/web": ["@eightblocks/core/live"],
   "apps/mobile": ["@eightblocks/core/live"],
+  "packages/phone": ["@eightblocks/core/live"],
 };
 
 /**

@@ -1,18 +1,18 @@
 import { getTaste, home, setTasteFromOrders } from "@eightblocks/contracts";
+import { ask } from "@eightblocks/phone/api/ask";
+import { know, renew, useAsk } from "@eightblocks/phone/api/query";
+import { useAtOnce } from "@eightblocks/phone/api/use-at-once";
+import { Wrong } from "@eightblocks/phone/kit/field";
+import { Page } from "@eightblocks/phone/kit/page";
+import { Switch } from "@eightblocks/phone/kit/pick";
+import { Row, Rows } from "@eightblocks/phone/kit/rows";
+import { useMe } from "@eightblocks/phone/me/me";
+import { feel } from "@eightblocks/phone/platform/feel";
+import { useKept } from "@eightblocks/phone/platform/kept-value";
 import { useEffect, useState } from "react";
 import { AppState, Linking } from "react-native";
-import { ask } from "../api/ask";
-import { know, renew, useAsk } from "../api/query";
-import { useAtOnce } from "../api/use-at-once";
 import { type LocationState, locationState } from "../area/find";
-import { Wrong } from "../kit/field";
-import { Page } from "../kit/page";
-import { Switch } from "../kit/pick";
-import { Row, Rows } from "../kit/rows";
-import { useMe } from "../me/visitor";
 import { paths } from "../paths";
-import { feel } from "../platform/feel";
-import { useKept } from "../platform/kept-value";
 
 const LOCATION: Readonly<Record<LocationState, string>> = {
   yes: "While using",
