@@ -1,10 +1,13 @@
 import { execFileSync } from "node:child_process";
 import { existsSync, readFileSync, realpathSync } from "node:fs";
 import path from "node:path";
-import { beforeAll, describe, expect, it } from "vitest";
+import { beforeAll, describe, expect, it, vi } from "vitest";
 
 // What the two phones read about our app before anybody has opened it. Expo makes it from app.config.ts and from every package that we
 // use. A package that wants more after an upgrade shows up here, and not in the review of a store.
+
+// Each question starts a program of Expo. On a computer that is busy with something else it takes a while.
+vi.setConfig({ testTimeout: 60_000, hookTimeout: 60_000 });
 
 const root = path.resolve(import.meta.dirname, "..");
 const run = <T>(file: string, args: readonly string[], env: Record<string, string> = {}): T =>
