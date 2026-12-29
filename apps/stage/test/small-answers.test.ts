@@ -140,6 +140,10 @@ describe.skipIf(!adminUrl)("small answers for a shop", () => {
     expect(await soon()).toEqual([{ what: "license", on: "2027-05-02", weLook: false }]);
     // Whoever only works there has nothing to do about it.
     expect((await (await stage.team("jamie")).call(getToday, { params })).soon).toEqual([]);
+    // Every night we count how the shop does. With a few orders it is under no goal.
+    await stage.given.clock({ days: 1 });
+    await stage.settle();
+    expect((await soon()).map((s) => s.what)).toEqual(["license"]);
   });
 
   it("a customer reads what had been promised, who picks it up, and what the sticker says", async () => {

@@ -1,0 +1,82 @@
+import { getPulse, type Pulse } from "@eightblocks/contracts";
+import { ApiError, ask } from "@eightblocks/phone/api/ask";
+import { makeShared } from "@eightblocks/phone/api/shared";
+import { AppState } from "react-native";
+import { renewWork } from "./renew";
+
+// Is anything new? The app asks every few seconds while it is open. With one small answer it knows who stands at the counter, and whether the
+// lists on the screen are still right.
+
+export interface Beat {
+  readonly shop: string | null;
+  readonly pulse: Pulse | null;
+  /** Of this device, when the answer came. A clock of a tablet can be wrong. */
+  readonly at: number;
+  /** no_signal: nobody answers. down: we are down for a moment. gone: this shop is not theirs any more. */
+  readonly trouble: "no_signal" | "down" | "gone" | null;
+}
+export const beat = makeShared<Beat>({ shop: null, pulse: null, at: 0, trouble: null });
+
+/** The clock of our server, as far as this device knows it. */
+export const serverNow = (): number => {
+  const { pulse, at } = beat.now();
+  return pulse ? Date.parse(pulse.now) + (Date.now() - at) : Date.now();
+};
+
+const troubleOf = (error: unknown): Beat["trouble"] =>
+  !(error instanceof ApiError) || error.status === 0
+    ? "no_signal"
+    : error.status === 401 || error.code === "not_found" || error.code === "sign_in"
+      ? "gone"
+      : "down";
+
+export type Tablet = NonNullable<Parameters<typeof tabletSays>[0]>;
+let says: Record<string, unknown> | null = null;
+/** How a tablet of the shop is: its battery, and whether one would hear it. It goes along with each question. */
+export function tabletSays(
+  tablet: {
+    readonly battery: number | null;
+    readonly isCharging: boolean | null;
+    readonly version: string;
+    readonly canRing: boolean | null;
+    readonly soundGoesTo: string | null;
+    readonly isBehind: boolean;
+  } | null,
+): void {
+  says = tablet;
+}
+
+/** Asks once. Somebody presses a button, or a notice came: then nobody waits for the next turn. */
+export async function askPulse(shop: string): Promise<void> {
+  try {
+    const pulse = await ask(getPulse, { params: { shop }, body: says ? { tablet: says as never } : {} });
+    const last = beat.now();
+    beat.set({ shop, pulse, at: Date.now(), trouble: null });
+    if (last.shop !== shop || last.pulse?.stamp !== pulse.stamp || last.trouble) await renewWork();
+  } catch (error) {
+    beat.set({ shop, trouble: troubleOf(error) });
+  }
+}
+
+const [TABLET, PHONE] = [10_000, 20_000];
+/** Asks again and again, as long as the app is open. Returns what ends it. */
+export function keepAsking(shop: string): () => void {
+  let timer: ReturnType<typeof setTimeout> | undefined;
+  let isOver = false;
+  const turn = async () => {
+    if (AppState.currentState !== "background") await askPulse(shop);
+    if (isOver) return;
+    timer = setTimeout(() => void turn(), beat.now().pulse?.device ? TABLET : PHONE);
+  };
+  void turn();
+  const listener = AppState.addEventListener("change", (state) => {
+    if (state !== "active") return;
+    clearTimeout(timer);
+    void turn();
+  });
+  return () => {
+    isOver = true;
+    clearTimeout(timer);
+    listener.remove();
+  };
+}

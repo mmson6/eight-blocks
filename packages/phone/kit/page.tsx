@@ -46,6 +46,8 @@ export interface PageProps {
   readonly onLeave?: () => void;
   /** Signs at the right of the bar. */
   readonly right?: ReactNode;
+  /** At the left of the bar, in the place of "back". Then a large name stands below it on both phones. */
+  readonly left?: ReactNode;
   /** The whole page stands on the color of a coffee. */
   readonly field?: Field | undefined;
   readonly ground?: string | undefined;
@@ -80,6 +82,7 @@ export function Page({
   home,
   onLeave,
   right,
+  left,
   field,
   ground,
   footer,
@@ -138,7 +141,7 @@ export function Page({
       {title}
     </T>
   );
-  const isNameInBar = isTab && !isIphone;
+  const isNameInBar = isTab && !isIphone && !left;
   const line = isNameInBar ? (
     <T k="note" tone="soft" lines={1}>
       {sub}
@@ -268,11 +271,13 @@ export function Page({
                 pointerEvents="box-none"
                 style={{
                   minHeight: bar,
-                  paddingLeft: isIphone ? 16 : leave === "none" ? 16 : 4,
+                  paddingLeft: isIphone || leave === "none" ? 16 : 4,
                   paddingRight: isIphone ? 16 : 4,
                 }}
               >
-                {leave === "none" ? (
+                {left ? (
+                  left
+                ) : leave === "none" ? (
                   isNameInBar ? null : (
                     <Box w={44} />
                   )

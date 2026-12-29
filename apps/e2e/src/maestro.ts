@@ -49,7 +49,8 @@ export class Maestro {
   private pressable(text: string): Locator {
     const { page } = this.phone;
     const name = this.pattern(text);
-    let any = page.getByRole("textbox", { name });
+    // A tap on the name of a page does nothing but put the keyboard away.
+    let any = page.getByRole("textbox", { name }).or(page.getByRole("heading", { name }));
     for (const role of ROLES) any = any.or(page.getByRole(role, { name }));
     return any.filter({ visible: true }).last();
   }

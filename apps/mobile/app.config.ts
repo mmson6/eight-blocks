@@ -1,49 +1,43 @@
 import type { ExpoConfig } from "expo/config";
-import {
-  AndroidConfig,
-  withAndroidStyles,
-  withAppBuildGradle,
-  withEntitlementsPlist,
-  withInfoPlist,
-} from "expo/config-plugins";
+import { withAppBuildGradle } from "expo/config-plugins";
 import links from "../../app-links.json";
-import ours from "../../name.json";
+import {
+  BLUE,
+  backwards,
+  FACE,
+  firebaseFile,
+  googleWeb,
+  host,
+  inOurColor,
+  isAtHome,
+  isReal,
+  kind,
+  never,
+  ourName,
+  site,
+  withoutApple,
+  wokenOnlyByUs,
+  word,
+} from "../../packages/phone/app-config.ts";
 import { version } from "./package.json";
 
-// The app as the stores and the phones know it. What differs between a test version and the real one comes from eas.json.
-
-/** Which address the app asks. `SITE_URL=http://192.168.1.20:3000` lets a phone at home ask the computer beside it (docs/MOBILE.md). */
-const site = process.env.SITE_URL ?? `https://${ours.address}`;
-const host = new URL(site).host;
-/**
- * `production`, `test`, or `home`: for somebody's own iPhone on a cable, with a free Apple account. Apple gives that one none of its
- * services, and Xcode stops when an app wants them: notices, links, Apple Pay, “Continue with Apple”.
- */
-const kind = process.env.APP_KIND ?? "production";
-const isReal = kind === "production";
-const isAtHome = kind === "home";
-if (isReal && process.env.EXPO_PUBLIC_PRETEND === "yes")
-  throw new Error("EXPO_PUBLIC_PRETEND=yes plays the cards. The app for everybody never does.");
+// The app as the stores and the phones know it. What differs between a test version and the real one comes from eas.json, and what both of our
+// apps say in the same way from packages/phone/app-config.ts.
 
 /** `market.eightblocks.app`. A store never lets it change, so it is right before the first version goes there. */
-const id = `${ours.address.split(".").reverse().join(".")}.app${isReal ? "" : `.${kind}`}`;
-const word = ours.name.replaceAll(" ", "").toLowerCase();
+const id = `${backwards}.app${isReal ? "" : `.${kind}`}`;
 /** Our name for Apple Pay. A test version shares it with the real one. */
-const merchant = `merchant.${ours.address.split(".").reverse().join(".")}`;
+const merchant = `merchant.${backwards}`;
 
 /** `eas init` prints it, and it is no secret. Without it there are no builds in the cloud and no updates over the air. */
 const project: string = "";
 /** Public, both of them: they stand in every copy of the app, and Google lets only our app use them. */
 const mapsKey = process.env.GOOGLE_MAPS_ANDROID_KEY;
-/** "Continue with Google": the name of the website there, and that of the app on an iPhone. Without the first there is no such button. */
-const googleWeb = process.env.GOOGLE_CLIENT_ID;
+/** "Continue with Google": the name of the app on an iPhone. */
 const googleIos = process.env.GOOGLE_IOS_CLIENT_ID;
-/** From Firebase, so that Android phones get our notices. EAS keeps the file and gives us its place. Without it they get emails. */
-const firebaseFile = process.env.GOOGLE_SERVICES_JSON;
 /** The number of our page in the App Store. Apple gives it when the page is made. */
 const appStoreId = process.env.APP_STORE_ID;
 
-const BLUE = "#2F6FB5";
 /** What an iPhone shows in the list of widgets, and an Android phone, too (src/out/widgets.*.tsx draws them). */
 const HOME = ["systemSmall", "systemMedium"];
 const LOCK_SCREEN = ["accessoryRectangular", "accessoryCircular", "accessoryInline"];
@@ -76,7 +70,6 @@ const CAMERA = "Reads the label of a coffee bag, and takes the photo when someth
 const PHOTOS = "To show us a photo when something is wrong with a bag.";
 /** Never asked: the phone's own page takes the date. Apple wants the words all the same, because the part that opens it could ask. */
 const CALENDAR = "Adds the day your coffee is ready.";
-const FACE = "Opens the app and confirms a payment.";
 
 /**
  * Which addresses of the website open the app (app-links.json). An iPhone reads the same list from the website. The pages of a city stand
@@ -92,7 +85,7 @@ const OPENS = [
 ];
 
 const config: ExpoConfig = {
-  name: isReal ? ours.name : `${ours.name} ${kind}`,
+  name: isReal ? ourName : `${ourName} ${kind}`,
   slug: word,
   // Of its own for each kind: a bank sends somebody back to the app in which they pay, also with two of them on one phone.
   scheme: isReal ? word : `${word}${kind}`,
@@ -144,17 +137,7 @@ const config: ExpoConfig = {
     allowBackup: false,
     ...(firebaseFile ? { googleServicesFile: firebaseFile } : {}),
     ...(mapsKey ? { config: { googleMaps: { apiKey: mapsKey } } } : {}),
-    // What the packages would ask for and we never do. Whoever installs the app sees a short list.
-    blockedPermissions: [
-      "ACCESS_FINE_LOCATION",
-      "READ_CALENDAR",
-      "READ_EXTERNAL_STORAGE",
-      "RECORD_AUDIO",
-      "SYSTEM_ALERT_WINDOW",
-      "WRITE_CALENDAR",
-      "WRITE_EXTERNAL_STORAGE",
-      "WRITE_SETTINGS",
-    ].map((name) => `android.permission.${name}`),
+    blockedPermissions: never("READ_CALENDAR", "WRITE_CALENDAR"),
     predictiveBackGestureEnabled: true,
     intentFilters: [
       {
@@ -260,32 +243,6 @@ const config: ExpoConfig = {
   // What Siri reads has to be in the app itself, and not in a package: siri/Siri.swift.
   experiments: { reactCompiler: true, inlineModules: { watchedDirectories: ["siri"] } },
 };
-
-/** Some packages ask Apple for their service by themselves, so it is all taken away at the end. */
-const withoutApple = (c: ExpoConfig): ExpoConfig =>
-  withEntitlementsPlist(c, (made) => {
-    made.modResults = {};
-    return made;
-  });
-
-/** Our server wakes the app for the widgets, and nothing else does. A package asks for more than that by itself. */
-const wokenOnlyByUs = (c: ExpoConfig): ExpoConfig =>
-  withInfoPlist(c, (made) => {
-    made.modResults.UIBackgroundModes = ["remote-notification"];
-    return made;
-  });
-
-/** What Android draws by itself, such as the two handles at a marked word, is in our color as well, and not in its green one. */
-const inOurColor = (c: ExpoConfig): ExpoConfig =>
-  withAndroidStyles(c, (made) => {
-    made.modResults = AndroidConfig.Styles.assignStylesValue(made.modResults, {
-      add: true,
-      parent: AndroidConfig.Styles.getAppThemeGroup(),
-      name: "colorAccent",
-      value: "@color/colorPrimary",
-    });
-    return made;
-  });
 
 /**
  * Before a release Android looks through every package once more, and for that it wants all that a package could ever use. The one for

@@ -28,6 +28,8 @@ export interface Colors {
   readonly paleDanger: string;
   readonly green: string;
   readonly glass: string;
+  /** The same over two grounds at once, dark at the left and light at the right: the bar of a tablet. */
+  readonly glassFirm: string;
   readonly glassEdge: string;
   readonly shadow: string;
   /** The chosen tab. */
@@ -35,6 +37,22 @@ export interface Colors {
   readonly tabs: string;
   /** Behind a menu that lies on the page. */
   readonly menu: string;
+  readonly onPaleDanger: string;
+  /** It waits for an answer, or its day is near. */
+  readonly amber: string;
+  readonly onAmber: string;
+  readonly paleGreen: string;
+  readonly onPaleGreen: string;
+  /** Around a tick that nobody has made yet. */
+  readonly ring: string;
+  /** The chosen one of several, on `fill`. */
+  readonly chosen: string;
+  /** The dark card: what is to be done now. It stays dark at night. */
+  readonly now: string;
+  readonly onNow: string;
+  readonly softNow: string;
+  readonly lineNow: string;
+  readonly fillNow: string;
 }
 
 const light: Colors = {
@@ -56,11 +74,24 @@ const light: Colors = {
   paleDanger: "#F9E4E1",
   green: "#34A853",
   glass: "rgba(255,255,255,0.74)",
+  glassFirm: "rgba(255,255,255,0.88)",
   glassEdge: "rgba(255,255,255,0.9)",
   shadow: "rgba(0,0,0,0.12)",
   tab: byOs("#245A96", "#1C4C80"),
   tabs: "#F0EEEA",
   menu: byOs("rgba(252,251,249,0.9)", "#F0EEEA"),
+  onPaleDanger: "#7D1A14",
+  amber: "#FBEBCB",
+  onAmber: "#66430A",
+  paleGreen: "#DDEFE2",
+  onPaleGreen: "#1C5733",
+  ring: "#858178",
+  chosen: "#FFFFFF",
+  now: "#15171A",
+  onNow: "#FFFFFF",
+  softNow: "#B4B8BE",
+  lineNow: "rgba(255,255,255,0.16)",
+  fillNow: "rgba(255,255,255,0.14)",
 };
 
 const dark: Colors = {
@@ -82,11 +113,24 @@ const dark: Colors = {
   paleDanger: "#3C1D1A",
   green: "#34A853",
   glass: "rgba(38,40,43,0.72)",
+  glassFirm: "rgba(38,40,43,0.9)",
   glassEdge: "rgba(255,255,255,0.16)",
   shadow: "rgba(0,0,0,0.5)",
   tab: byOs("#8BBAEE", "#CFE2F7"),
   tabs: "#1A1D20",
   menu: byOs("rgba(38,40,43,0.92)", "#1E2124"),
+  onPaleDanger: "#F7C9C3",
+  amber: "#3A2A0C",
+  onAmber: "#F3D79B",
+  paleGreen: "#173323",
+  onPaleGreen: "#BFE6CD",
+  ring: "#7C8289",
+  chosen: "#63666B",
+  now: "#24272B",
+  onNow: "#FFFFFF",
+  softNow: "#B4B8BE",
+  lineNow: "rgba(255,255,255,0.16)",
+  fillNow: "rgba(255,255,255,0.14)",
 };
 
 export const colorsOf = (isDark: boolean): Colors => (isDark ? dark : light);

@@ -56,14 +56,14 @@
   },
   "overrides": [
     {
-      "includes": ["apps/mobile/**", "packages/phone/**"],
+      "includes": ["apps/mobile/**", "apps/roasters/**", "packages/phone/**"],
       "linter": {
         "domains": { "react": "recommended" },
         "rules": {
           "correctness": {
             "noReactNativeRawText": {
               "level": "error",
-              "options": { "skip": ["T", "Button", "Chip", "Wrong"] }
+              "options": { "skip": ["T", "Button", "Chip", "Wrong", "Badge", "Hint", "Num"] }
             }
           }
         }

@@ -7,7 +7,15 @@ import { PAGES } from "../lists/pages";
 // wrong as one that is on it and not tested (docs/PRINCIPLES.md, part 4).
 
 type What =
-  "pages" | "screens" | "app screens" | "situations" | "calls" | "all calls" | "mails" | "all mails";
+  | "pages"
+  | "screens"
+  | "app screens"
+  | "roaster screens"
+  | "situations"
+  | "calls"
+  | "all calls"
+  | "mails"
+  | "all mails";
 
 export const folder = path.resolve(import.meta.dirname, "../../../test-results/seen");
 const file = (what: What) => path.join(folder, `${what}.txt`);

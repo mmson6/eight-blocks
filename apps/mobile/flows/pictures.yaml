@@ -47,6 +47,10 @@ appId: market.eightblocks.app.test
 - tapOn: "Shelf"
 - waitForAnimationToEnd
 - takeScreenshot: 4-shelf
+# At the end of the page the card of the order lies over it.
+- scrollUntilVisible:
+    element: "Brew guides"
+    centerElement: true
 - tapOn: "Brew guides"
 - tapOn: "Pour-over.*"
 - tapOn: "Start"

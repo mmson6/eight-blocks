@@ -1,6 +1,12 @@
 import { type Href, useNavigationContainerRef, useRouter } from "expo-router";
-import { useCallback } from "react";
+import { createContext, use, useCallback, useEffect } from "react";
 import { usePages } from "./pages";
+
+/**
+ * On a tablet some pages do not lie over this one: they stand beside their list. The app opens them itself then, and says true. null: every
+ * page opens as on a phone.
+ */
+export const OpensItself = createContext<((to: string) => boolean) | null>(null);
 
 /**
  * Opens something on top of this page. A page never lies over a sheet: an iPhone would put it behind the sheet, where nobody sees it. So
@@ -10,8 +16,10 @@ function useOpen(instead: boolean) {
   const router = useRouter();
   const container = useNavigationContainerRef();
   const { isSheet, sheetsOnTop } = usePages();
+  const itself = use(OpensItself);
   return useCallback(
     (to: Href) => {
+      if (itself?.(String(to))) return;
       const over = isSheet(String(to)) ? 0 : sheetsOnTop(container.current?.getRootState());
       if (over > 0) {
         router.dismiss(over);
@@ -19,7 +27,7 @@ function useOpen(instead: boolean) {
       } else if (instead) router.replace(to);
       else router.push(to);
     },
-    [router, container, instead, isSheet, sheetsOnTop],
+    [router, container, instead, isSheet, sheetsOnTop, itself],
   );
 }
 export const useGo = () => useOpen(false);
@@ -46,4 +54,23 @@ export function useLeaveSignIn() {
 export function useBack(home: Href = "/") {
   const router = useRouter();
   return useCallback(() => (router.canGoBack() ? router.back() : router.replace(home)), [router, home]);
+}
+
+let close: (() => void) | null = null;
+/** A link from outside opens its page on top of whatever is open. A page never lies over a sheet, so before that the sheets go. */
+export const closeSheets = (): void => close?.();
+/** Stands once in the frame of an app (kit/frame.tsx). */
+export function useCloseSheets(): void {
+  const container = useNavigationContainerRef();
+  const { sheetsOnTop } = usePages();
+  useEffect(() => {
+    close = () => {
+      const count = sheetsOnTop(container.current?.getRootState());
+      // Not through the router: that one waits for a moment, and would then close the new page.
+      if (count > 0) container.current?.dispatch({ type: "POP", payload: { count } });
+    };
+    return () => {
+      close = null;
+    };
+  }, [container, sheetsOnTop]);
 }

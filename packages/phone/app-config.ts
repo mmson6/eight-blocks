@@ -1,0 +1,71 @@
+import type { ExpoConfig } from "expo/config";
+import { AndroidConfig, withAndroidStyles, withEntitlementsPlist, withInfoPlist } from "expo/config-plugins";
+import ours from "../../name.json" with { type: "json" };
+
+// What the settings of both our apps say in the same way (apps/mobile/app.config.ts, apps/roasters/app.config.ts). Expo reads it before
+// anything of the app is there.
+
+/** Which address the app asks. `SITE_URL=http://192.168.1.20:3000` lets a phone at home ask the computer beside it (docs/MOBILE.md). */
+export const site: string = process.env.SITE_URL ?? `https://${ours.address}`;
+export const host: string = new URL(site).host;
+/**
+ * `production`, `test`, or `home`: for somebody's own iPhone on a cable, with a free Apple account. Apple gives that one none of its
+ * services, and Xcode stops when an app wants them: notices, links, Apple Pay, “Continue with Apple”.
+ */
+export const kind: string = process.env.APP_KIND ?? "production";
+export const isReal: boolean = kind === "production";
+export const isAtHome: boolean = kind === "home";
+if (isReal && process.env.EXPO_PUBLIC_PRETEND === "yes")
+  throw new Error("EXPO_PUBLIC_PRETEND=yes plays the cards. The app for everybody never does.");
+
+/** `market.eightblocks`. A store never lets a name change that begins with it. */
+export const backwards: string = ours.address.split(".").reverse().join(".");
+export const word: string = ours.name.replaceAll(" ", "").toLowerCase();
+export const ourName: string = ours.name;
+
+/** Public, all of them: they stand in every copy of the app, and Google lets only our apps use them. Without the first there is no such button. */
+export const googleWeb = process.env.GOOGLE_CLIENT_ID;
+/** From Firebase, so that Android phones get our notices. EAS keeps the file and gives us its place. Without it they get emails. */
+export const firebaseFile = process.env.GOOGLE_SERVICES_JSON;
+
+export const BLUE = "#2F6FB5";
+export const FACE = "Opens the app and confirms a payment.";
+
+/** What the packages would ask for and we never do. Whoever installs the app sees a short list. */
+export const never = (...more: readonly string[]): string[] =>
+  [
+    "ACCESS_FINE_LOCATION",
+    "READ_EXTERNAL_STORAGE",
+    "RECORD_AUDIO",
+    "SYSTEM_ALERT_WINDOW",
+    "WRITE_EXTERNAL_STORAGE",
+    "WRITE_SETTINGS",
+    ...more,
+  ].map((name) => `android.permission.${name}`);
+
+type Change = (c: ExpoConfig) => ExpoConfig;
+/** Some packages ask Apple for their service by themselves, so it is all taken away at the end. */
+export const withoutApple: Change = (c) =>
+  withEntitlementsPlist(c, (made) => {
+    made.modResults = {};
+    return made;
+  });
+
+/** Our server wakes the app for the widgets, and nothing else does. A package asks for more than that by itself. */
+export const wokenOnlyByUs: Change = (c) =>
+  withInfoPlist(c, (made) => {
+    made.modResults.UIBackgroundModes = ["remote-notification"];
+    return made;
+  });
+
+/** What Android draws by itself, such as the two handles at a marked word, is in our color as well, and not in its green one. */
+export const inOurColor: Change = (c) =>
+  withAndroidStyles(c, (made) => {
+    made.modResults = AndroidConfig.Styles.assignStylesValue(made.modResults, {
+      add: true,
+      parent: AndroidConfig.Styles.getAppThemeGroup(),
+      name: "colorAccent",
+      value: "@color/colorPrimary",
+    });
+    return made;
+  });

@@ -7,7 +7,8 @@ import { readFile, stat } from "node:fs/promises";
 import { request as ask, createServer } from "node:http";
 import path from "node:path";
 
-const folder = path.resolve(import.meta.dirname, "../dist/browser");
+/** The app for roasteries has the same server: APP_FOLDER says where it is. */
+const folder = path.resolve(process.env.APP_FOLDER ?? path.join(import.meta.dirname, ".."), "dist/browser");
 const api = new URL(process.env.API_URL ?? "http://127.0.0.1:4000");
 const port = Number(process.env.PORT ?? 3200);
 const isDemo = process.env.DEMO === "yes";

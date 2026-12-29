@@ -1,0 +1,131 @@
+import { Box } from "@eightblocks/phone/kit/box";
+import { OpensItself } from "@eightblocks/phone/kit/go";
+import { useLook } from "@eightblocks/phone/look/look";
+import { isIphone } from "@eightblocks/phone/look/os";
+import type { ReactNode } from "react";
+import { ScrollView, View } from "react-native";
+import { paneOf } from "../panes";
+import { closeLast, type Spot, SpotIs, useOpenIn, useOpensBeside } from "./beside";
+import { useRoom, useShape } from "./shape";
+import type { TabInfo } from "./tabs";
+
+/** So wide is a list at the left. Its words keep their size on a smaller tablet, so it gives way last. */
+export const useListWidth = (): number => {
+  const { width } = useLook();
+  return width >= 1100 ? 404 : 372;
+};
+
+/** A list and what is chosen in it: beside each other, or on a tablet that stands what is chosen on top. */
+export function Split({ list, children }: { readonly list: ReactNode; readonly children: ReactNode }) {
+  const { height } = useLook();
+  const shape = useShape();
+  const wide = useListWidth();
+  if (shape === "wide")
+    return (
+      <View style={{ flex: 1, flexDirection: "row" }}>
+        <View style={{ width: wide + (isIphone ? 0 : 92) }}>{list}</View>
+        <View style={{ flex: 1 }}>{children}</View>
+      </View>
+    );
+  return (
+    <View style={{ flex: 1 }}>
+      <View style={{ height: height * 0.5 }}>{children}</View>
+      <View style={{ flex: 1 }}>{list}</View>
+    </View>
+  );
+}
+
+/** The left column: it moves by itself, and `foot` stays at its end. */
+export function ListColumn({
+  children,
+  foot,
+  gap = 9,
+  head,
+}: {
+  readonly children: ReactNode;
+  readonly head?: ReactNode;
+  readonly foot?: ReactNode;
+  readonly gap?: number;
+}) {
+  const { c } = useLook();
+  const room = useRoom();
+  const shape = useShape();
+  const isOnTop = shape === "wide";
+  return (
+    <View style={{ flex: 1, backgroundColor: c.page, paddingLeft: room.left }}>
+      <ScrollView
+        contentInsetAdjustmentBehavior="never"
+        showsVerticalScrollIndicator={false}
+        keyboardShouldPersistTaps="handled"
+        contentContainerStyle={{
+          gap,
+          paddingTop: isOnTop ? room.top : 18,
+          paddingHorizontal: isOnTop ? 20 : 28,
+          paddingBottom: foot ? 12 : room.bottom + 12,
+        }}
+      >
+        {head}
+        {children}
+      </ScrollView>
+      {foot ? (
+        <Box px={20} pt={8} pb={room.bottom + 6} gap={8}>
+          {foot}
+        </Box>
+      ) : null}
+    </View>
+  );
+}
+
+/**
+ * What a tab of a tablet shows: its first page, or what somebody has opened in it. `list`: then most of it stands beside this list, and
+ * `first` is what stands there before anybody has chosen something.
+ */
+export function InTab({
+  tab,
+  list,
+  first,
+}: {
+  readonly tab: TabInfo["name"];
+  readonly list?: ReactNode;
+  readonly first: ReactNode;
+}) {
+  const open = useOpenIn(tab);
+  const top = open.at(-1);
+  const found = top ? paneOf(top) : null;
+  if (!found)
+    return list ? (
+      <Split list={list}>
+        <Inside how="beside" leave={null}>
+          {first}
+        </Inside>
+      </Split>
+    ) : (
+      <Inside how="full" leave={null}>
+        {first}
+      </Inside>
+    );
+  const { Of, params, place } = found;
+  if (place.how === "full" || !list)
+    return (
+      <Inside how="full" leave={() => closeLast(tab)}>
+        <Of key={top ?? ""} {...params} />
+      </Inside>
+    );
+  return (
+    <Split list={list}>
+      <Inside how="beside" leave={open.length > 1 ? () => closeLast(tab) : null}>
+        <Of key={top ?? ""} {...params} />
+      </Inside>
+    </Split>
+  );
+}
+
+/** Whoever opens a page from here opens it on top of this one. */
+function Inside({ children, how, leave }: Spot & { readonly children?: ReactNode }) {
+  const beside = useOpensBeside(true);
+  return (
+    <SpotIs value={{ how, leave }}>
+      <OpensItself value={beside}>{children}</OpensItself>
+    </SpotIs>
+  );
+}

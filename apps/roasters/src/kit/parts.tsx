@@ -1,0 +1,367 @@
+import { Box } from "@eightblocks/phone/kit/box";
+import { Icon, type IconName } from "@eightblocks/phone/kit/icon";
+import { Press } from "@eightblocks/phone/kit/press";
+import { CARD_ROUND } from "@eightblocks/phone/kit/rows";
+import { T, useField } from "@eightblocks/phone/kit/text";
+import { fieldOf } from "@eightblocks/phone/look/colors";
+import { useLook } from "@eightblocks/phone/look/look";
+import { byOs } from "@eightblocks/phone/look/os";
+import type { ReactNode } from "react";
+import { View } from "react-native";
+
+// The small parts of which the pages of this app are made (docs/DESIGN.md, "The app for roasteries").
+
+/** A number that is read from two steps away, in the letters of our logo. */
+export function Num({
+  children,
+  size,
+  color,
+  w = 400,
+}: {
+  readonly children: string;
+  readonly size: number;
+  readonly color?: string | undefined;
+  readonly w?: 400 | 500;
+}) {
+  return (
+    <T
+      k="dateLarge"
+      w={w}
+      color={color}
+      lines={1}
+      maxFontSizeMultiplier={1.1}
+      // The last letter stands closer to the edge than it is wide, and a phone cuts what is over the edge.
+      style={{
+        fontSize: size,
+        lineHeight: Math.round(size * 1.02),
+        letterSpacing: -size * 0.05,
+        paddingRight: size * 0.06,
+        marginRight: -size * 0.04,
+      }}
+    >
+      {children}
+    </T>
+  );
+}
+/** "32.2 lb green": a number, and what it counts at its foot. */
+export function Amount({
+  n,
+  unit,
+  size,
+  color,
+  unitSize = 20,
+}: {
+  readonly n: string;
+  readonly unit: string;
+  readonly size: number;
+  readonly color?: string | undefined;
+  readonly unitSize?: number;
+}) {
+  return (
+    <Box row at="end" gap={8}>
+      <Num size={size} color={color}>
+        {n}
+      </Num>
+      <T
+        w={500}
+        color={color}
+        style={{ fontSize: unitSize, lineHeight: unitSize * 1.3, paddingBottom: size * 0.1 }}
+      >
+        {unit}
+      </T>
+    </Box>
+  );
+}
+
+export type Shade = "gray" | "blue" | "amber" | "red" | "green" | "ink";
+/** The ground of a small thing, and what is written on it. On the color of a coffee everything small is a little lighter than its ground. */
+export function useShade(shade: Shade): readonly [ground: string, ink: string] {
+  const { c } = useLook();
+  const field = useField();
+  if (field)
+    return [field.ink === "#FFFFFF" ? "rgba(255,255,255,0.16)" : "rgba(255,255,255,0.42)", field.ink];
+  const all: Readonly<Record<Shade, readonly [string, string]>> = {
+    gray: [c.fill, c.ink],
+    blue: [c.paleBlue, c.onPaleBlue],
+    amber: [c.amber, c.onAmber],
+    red: [c.paleDanger, c.onPaleDanger],
+    green: [c.paleGreen, c.onPaleGreen],
+    ink: [c.ink, c.page],
+  };
+  return all[shade];
+}
+
+/** "Here now", "Last day Fri": one word about somebody, beside the name. */
+export function Badge({
+  children,
+  icon,
+  shade = "blue",
+}: {
+  readonly children: string;
+  readonly icon?: IconName | undefined;
+  readonly shade?: Shade;
+}) {
+  const [ground, ink] = useShade(shade);
+  return (
+    <Box row gap={5} px={10} bg={ground} round={13} style={{ minHeight: 26, alignSelf: "flex-start" }}>
+      {icon ? <Icon name={icon} size={14} color={ink} stroke={2.2} /> : null}
+      <T k="tiny" w={600} color={ink} maxFontSizeMultiplier={1.5}>
+        {children}
+      </T>
+    </Box>
+  );
+}
+
+/** The sign at the front of a row. */
+export function Tile({
+  icon,
+  shade = "gray",
+  size = 34,
+}: {
+  readonly icon: IconName;
+  readonly shade?: Shade;
+  readonly size?: number;
+}) {
+  const [ground, ink] = useShade(shade);
+  return (
+    <Box w={size} h={size} round={byOs(size * 0.3, size / 2)} bg={ground} at="center" spread="center">
+      <Icon name={icon} size={size * 0.59} color={ink} />
+    </Box>
+  );
+}
+
+/** The color of a coffee as a short line: what stands on the edge of its sticker. */
+export function Swatch({
+  color,
+  w = 8,
+  h = 26,
+}: {
+  readonly color: string;
+  readonly w?: number;
+  readonly h?: number;
+}) {
+  return <View style={{ width: w, height: h, borderRadius: w / 2, backgroundColor: fieldOf(color).field }} />;
+}
+export const Dot = ({ color, size = 10 }: { readonly color: string; readonly size?: number }) => (
+  <View style={{ width: size, height: size, borderRadius: size, backgroundColor: color }} />
+);
+
+/** Done, or not yet. */
+export function Tick({ on, size = 32 }: { readonly on: boolean; readonly size?: number }) {
+  const { c } = useLook();
+  return (
+    <Box
+      w={size}
+      h={size}
+      round={size}
+      at="center"
+      spread="center"
+      style={on ? { backgroundColor: c.blue } : { borderWidth: 2.5, borderColor: c.ring }}
+    >
+      {on ? <Icon name="check" size={Math.max(18, size * 0.56)} color={c.onBlue} stroke={2.6} /> : null}
+    </Box>
+  );
+}
+/** The same for one of several, of which only one is chosen. */
+export function Choice({ on }: { readonly on: boolean }) {
+  const { c } = useLook();
+  return (
+    <Box
+      w={26}
+      h={26}
+      round={13}
+      style={on ? { borderWidth: 8, borderColor: c.blue } : { borderWidth: 2.5, borderColor: c.ring }}
+    />
+  );
+}
+
+export type BatchState = "waits" | "in" | "done";
+/** One ring for each batch: a tick when it is weighed out, a flame while it is in the roaster. */
+export function Batches({ all, size = 26 }: { readonly all: readonly BatchState[]; readonly size?: number }) {
+  const { c } = useLook();
+  const field = useField();
+  const [ink, paper] = field ? [field.ink, field.field] : [c.ink, c.card];
+  const done = all.filter((b) => b === "done").length;
+  const inside = all.filter((b) => b === "in").length;
+  return (
+    <Box
+      row
+      gap={6}
+      wrap
+      accessible
+      accessibilityLabel={`${done} of ${all.length} batches roasted${inside ? `, ${inside} in the roaster` : ""}`}
+    >
+      {[...all.entries()].map(([at, state]) => (
+        <Box
+          key={at}
+          w={size}
+          h={size}
+          round={size}
+          at="center"
+          spread="center"
+          style={
+            state === "done"
+              ? { backgroundColor: ink }
+              : { borderWidth: 2.5, borderColor: state === "in" ? ink : field ? field.soft : c.ring }
+          }
+        >
+          {state === "waits" ? null : (
+            <Icon
+              name={state === "done" ? "check" : "flame"}
+              size={size * 0.6}
+              color={state === "done" ? paper : ink}
+              stroke={state === "done" ? 2.8 : 2.3}
+            />
+          )}
+        </Box>
+      ))}
+    </Box>
+  );
+}
+
+/** Parts of a whole beside each other. */
+export function PartsBar({
+  parts,
+  h = 14,
+}: {
+  readonly parts: readonly { readonly key: string; readonly part: number; readonly color: string }[];
+  readonly h?: number;
+}) {
+  return (
+    <Box row gap={3} h={h} at="stretch" round={h / 2} style={{ overflow: "hidden" }} aria-hidden>
+      {parts
+        .filter((p) => p.part > 0)
+        .map((p) => (
+          <View key={p.key} style={{ flex: p.part, backgroundColor: p.color }} />
+        ))}
+    </Box>
+  );
+}
+
+/** One thing to know, beside a sign. */
+export function Hint({
+  children,
+  icon = "info",
+  shade = "blue",
+  end,
+}: {
+  readonly children: ReactNode;
+  readonly icon?: IconName;
+  readonly shade?: Shade;
+  readonly end?: ReactNode;
+}) {
+  const [ground, ink] = useShade(shade);
+  return (
+    <Box row at="start" gap={12} px={16} py={14} bg={ground} round={20}>
+      <Icon name={icon} size={21} color={ink} stroke={2} />
+      <Box flex>
+        <T k="small" color={ink}>
+          {children}
+        </T>
+      </Box>
+      {end}
+    </Box>
+  );
+}
+
+/** Large signs that stand beside each other, each with one thing to do. */
+export function BigChoice({
+  icon,
+  title,
+  sub,
+  onPress,
+  dark = false,
+}: {
+  readonly icon: IconName;
+  readonly title: string;
+  readonly sub: string;
+  readonly onPress: () => void;
+  readonly dark?: boolean;
+}) {
+  const { c } = useLook();
+  const [ground, ink, soft] = dark ? [c.now, c.onNow, c.softNow] : [c.card, c.ink, c.soft];
+  return (
+    <Press
+      feel="card"
+      round={CARD_ROUND}
+      onPress={onPress}
+      style={{
+        flex: 1,
+        minHeight: 104,
+        backgroundColor: ground,
+        padding: 16,
+        justifyContent: "space-between",
+        gap: 10,
+      }}
+    >
+      <Icon name={icon} size={26} color={dark ? ink : c.link} stroke={2} />
+      <Box gap={1}>
+        <T k="row" w={600} color={ink}>
+          {title}
+        </T>
+        <T k="rowSub" color={soft}>
+          {sub}
+        </T>
+      </Box>
+    </Press>
+  );
+}
+
+const KEYS = ["1", "2", "3", "4", "5", "6", "7", "8", "9", ".", "0", "back"] as const;
+/** The keys of a scale: large, and always in the same place. `whole`: no point. */
+export function Keys({
+  onKey,
+  whole = false,
+  h = 70,
+  gap = 8,
+}: {
+  readonly onKey: (key: string) => void;
+  readonly whole?: boolean;
+  readonly h?: number;
+  readonly gap?: number;
+}) {
+  const { c } = useLook();
+  const field = useField();
+  const ground = field
+    ? field.ink === "#FFFFFF"
+      ? "rgba(255,255,255,0.16)"
+      : "rgba(255,255,255,0.55)"
+    : c.card;
+  return (
+    <View style={{ gap }}>
+      {[0, 3, 6, 9].map((from) => (
+        <Box key={from} row gap={gap}>
+          {KEYS.slice(from, from + 3).map((key) =>
+            whole && key === "." ? (
+              <View key={key} style={{ flex: 1 }} />
+            ) : (
+              <Press
+                key={key}
+                quick
+                feel="card"
+                round={byOs(18, 22)}
+                label={key === "back" ? "Delete" : key === "." ? "Point" : key}
+                onPress={() => onKey(key)}
+                style={{
+                  flex: 1,
+                  height: h,
+                  backgroundColor: ground,
+                  alignItems: "center",
+                  justifyContent: "center",
+                }}
+              >
+                {key === "back" ? (
+                  <Icon name="backArrow" size={28} stroke={2} />
+                ) : (
+                  <T k="digit" maxFontSizeMultiplier={1.1}>
+                    {key}
+                  </T>
+                )}
+              </Press>
+            ),
+          )}
+        </Box>
+      ))}
+    </View>
+  );
+}

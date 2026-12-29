@@ -54,9 +54,10 @@ const FORBIDDEN_IMPORTS = {
   "packages/ui": ["@eightblocks/core", "@eightblocks/adapters", "fastify", "kysely", "pg"],
   "apps/web": ["@eightblocks/core", "@eightblocks/adapters", "kysely", "pg", "stripe"],
   // An app and the website share what a call is and the words, and nothing else (decisions/0032).
-  "apps/mobile": NO_SERVER,
+  "apps/mobile": [...NO_SERVER, "@eightblocks/roasters"],
+  "apps/roasters": [...NO_SERVER, "@eightblocks/mobile"],
   // What both apps are built on. It knows neither of them (decisions/0037).
-  "packages/phone": [...NO_SERVER, "@eightblocks/mobile", "@eightblocks/roaster"],
+  "packages/phone": [...NO_SERVER, "@eightblocks/mobile", "@eightblocks/roasters"],
 };
 
 /** Folders of core that are no modules. A use case joins modules, and a port says what it needs from outside. */
@@ -69,6 +70,7 @@ const ONLY_IN = { awilix: "packages/backend/src/container.ts" };
 const ALLOWED_IMPORTS = {
   "apps/web": ["@eightblocks/core/live"],
   "apps/mobile": ["@eightblocks/core/live"],
+  "apps/roasters": ["@eightblocks/core/live"],
   "packages/phone": ["@eightblocks/core/live"],
 };
 
@@ -116,6 +118,8 @@ const CITY_IN = [
   "apps/web/app",
   "apps/mobile/src",
   "apps/mobile/app",
+  "apps/roasters/src",
+  "apps/roasters/app",
 ];
 const CITY_ALLOWED = [
   "packages/core/src/shared/us.ts", // where we sit

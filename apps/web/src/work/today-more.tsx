@@ -41,10 +41,10 @@ const SOON: Readonly<
     page: "payouts",
   },
   goal: {
-    title: (on) => `Your goal ends ${on}`,
-    text: "Look at how close you are, and set the next one.",
-    button: "See the goal",
-    page: "review",
+    title: (on) => `Under one of the four goals since ${on}`,
+    text: "Look at which one it is, and at the orders behind it.",
+    button: "See the four numbers",
+    page: "scorecard",
   },
 };
 

@@ -1,0 +1,13 @@
+/** What this app keeps on the phone, beside what both of our apps keep there. */
+declare module "@eightblocks/phone/platform/kept-value" {
+  interface KeptNames {
+    readonly later_tonight: true;
+    readonly seen_note: true;
+    readonly shop: true;
+    readonly taps: true;
+    readonly tablet: true;
+    readonly unit: true;
+  }
+}
+
+export {};

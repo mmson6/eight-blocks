@@ -318,6 +318,8 @@ export class GivenShop extends Given {
       const before = o.fulfillment === "pickup" ? 22 : 20;
       await this.clock({ to: new Date(next.getTime() - before * 60_000).toISOString() });
     }
+    // Another order of the same roast was here before.
+    if (status === "roasted") return {};
     if (o.fulfillment === "pickup") {
       await app.markReady(me, number);
       // The customer hears it after two minutes: until then the shop can take back a tap on the wrong name.

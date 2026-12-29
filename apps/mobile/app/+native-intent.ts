@@ -1,3 +1,4 @@
+import { closeSheets } from "@eightblocks/phone/kit/go";
 import { openOnTheWebsite } from "@eightblocks/phone/platform/web-page";
 import { fromOutside } from "../src/from-outside";
 import { bankSendsBack } from "../src/platform/pay";
@@ -12,9 +13,15 @@ const forPictures = (path: string): string | null =>
 /** Every link that opens the app comes through here first. Null: it stays where it is. */
 export function redirectSystemPath({ path, initial }: { path: string; initial: boolean }): string | null {
   const page = forPictures(path);
-  if (page) return page;
+  if (page) {
+    closeSheets();
+    return page;
+  }
   const to = fromOutside(path);
-  if ("open" in to) return to.open;
+  if ("open" in to) {
+    closeSheets();
+    return to.open;
+  }
   if ("web" in to) {
     setTimeout(() => openOnTheWebsite(to.web), initial ? START : 0);
     return initial ? "/" : null;

@@ -1,0 +1,104 @@
+import type { BatchAtWork, CoffeeAtWork, PackBag, RoastPlan, WorkLine } from "@eightblocks/contracts";
+import type { KeptTap, Tap } from "./queue";
+
+// What the lists look like with the taps of this device in them, before the server knows them. Every page puts its answer through these, so a tick
+// is there at once, also in a basement.
+
+type Of<K extends Tap["what"]> = Extract<Tap, { readonly what: K }>;
+const some = <K extends Tap["what"]>(taps: readonly KeptTap[], ...what: readonly K[]) =>
+  taps.filter((t): t is KeptTap & { readonly tap: Of<K> } =>
+    (what as readonly string[]).includes(t.tap.what),
+  );
+const at = (t: KeptTap): string => new Date(t.at).toISOString();
+
+/** A line of a list, and what this device has said about it. */
+export type LineHere = WorkLine & {
+  /** Tapped here. `isSent`: every other device knows it, too. */
+  readonly here?: { readonly what: "handed" | "ready"; readonly at: string; readonly isSent: boolean };
+};
+
+export function linesAfter(lines: readonly WorkLine[], taps: readonly KeptTap[]): readonly LineHere[] {
+  if (taps.length === 0) return lines;
+  const last = new Map<string, LineHere["here"] | null>();
+  for (const t of some(taps, "hand_over", "undo_hand_over", "ready", "undo_ready")) {
+    const numbers = "numbers" in t.tap ? t.tap.numbers : [t.tap.number];
+    const says =
+      t.tap.what === "hand_over"
+        ? ({ what: "handed", at: at(t), isSent: t.isDone } as const)
+        : t.tap.what === "ready"
+          ? ({ what: "ready", at: at(t), isSent: t.isDone } as const)
+          : null;
+    for (const number of numbers) last.set(number, says);
+  }
+  return lines.map((line) => {
+    const here = last.get(line.number);
+    return here ? { ...line, here } : line;
+  });
+}
+
+/** Handed over by this device, and nobody else knows it yet. */
+export const isHanded = (line: LineHere): boolean => line.here?.what === "handed";
+
+export function bagsAfter(bags: readonly PackBag[], taps: readonly KeptTap[]): readonly PackBag[] {
+  const ticks = new Map<string, { readonly at: string } | null>();
+  for (const t of some(taps, "pack"))
+    for (const { item, bag } of t.tap.bags) ticks.set(`${item} ${bag}`, t.tap.packed ? { at: at(t) } : null);
+  if (ticks.size === 0) return bags;
+  return bags.map((b) => {
+    const tick = ticks.get(`${b.item} ${b.bag}`);
+    return tick === undefined ? b : { ...b, packed: tick && { at: tick.at, by: null } };
+  });
+}
+
+const GRAMS = 453.592_37;
+function batchesAfter(coffee: CoffeeAtWork, roast: string, taps: readonly KeptTap[]): readonly BatchAtWork[] {
+  let done = coffee.done;
+  const put = (one: BatchAtWork) => {
+    done = [...done.filter((b) => b.number !== one.number), one].sort((a, b) => a.number - b.number);
+  };
+  for (const t of some(taps, "batch_in", "batch_out", "weigh")) {
+    const { tap } = t;
+    if (tap.product !== coffee.id || (tap.roast !== null && tap.roast !== roast)) continue;
+    const before = done.find((b) => b.number === tap.number);
+    const base = { number: tap.number, id: before?.id ?? null, at: at(t), by: null, corrected: false };
+    if (tap.what === "batch_out") done = done.filter((b) => b.number !== tap.number);
+    else if (tap.what === "batch_in")
+      put({
+        ...base,
+        state: tap.greenLb === null ? "checked" : "in_work",
+        greenGrams: tap.greenLb === null ? null : tap.greenLb * GRAMS,
+        roastedGrams: null,
+        because: null,
+      });
+    else
+      put({
+        ...base,
+        state: "weighed",
+        greenGrams: tap.greenLb * GRAMS,
+        roastedGrams: tap.roastedLb * GRAMS,
+        because: tap.because,
+      });
+  }
+  return done;
+}
+
+/** The plan of a day with everything that was tapped here: batches, bags, and "Everything is roasted". */
+export function planAfter(plan: RoastPlan, taps: readonly KeptTap[]): RoastPlan {
+  if (taps.length === 0) return plan;
+  let { roastedAt, status } = plan;
+  let whole: { readonly at: string; readonly products: readonly string[] | null } | null = null;
+  for (const t of some(taps, "roasted", "undo_roasted")) {
+    if (t.tap.roast !== plan.id) continue;
+    whole = t.tap.what === "roasted" ? { at: at(t), products: t.tap.products } : null;
+    if (t.tap.what === "undo_roasted") [roastedAt, status] = [null, "closed"];
+  }
+  const isRoasted = (id: string) =>
+    whole !== null && (whole.products === null || whole.products.includes(id));
+  const coffees = plan.coffees.map((c) => ({
+    ...c,
+    done: [...batchesAfter(c, plan.id, taps)],
+    roasted: c.roasted || isRoasted(c.id),
+  }));
+  if (whole && coffees.every((c) => c.roasted || c.bags === 0)) [roastedAt, status] = [whole.at, "roasted"];
+  return { ...plan, coffees, roastedAt, status, bagsToPack: [...bagsAfter(plan.bagsToPack, taps)] };
+}

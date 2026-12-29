@@ -56,13 +56,23 @@ export function Sheet({ title, children, tall = false, footer, onClose, gap = 18
       {end}
     </>
   );
+  // `collapsable`: everything stays inside of this one. Otherwise an iPhone would find what moves right in its sheet, put it at the very top and
+  // over the name.
+  //
   // An iPhone moves its sheets out of the way of the keyboard, and Android the low ones. A tall one has no room to go up, so there it gets
   // shorter: the clock above it is not a part of it.
   return tall && Platform.OS === "android" ? (
-    <KeyboardAvoidingView behavior="padding" keyboardVerticalOffset={insets.top} style={look}>
+    <KeyboardAvoidingView
+      collapsable={false}
+      behavior="padding"
+      keyboardVerticalOffset={insets.top}
+      style={look}
+    >
       {all}
     </KeyboardAvoidingView>
   ) : (
-    <View style={look}>{all}</View>
+    <View collapsable={false} style={look}>
+      {all}
+    </View>
   );
 }

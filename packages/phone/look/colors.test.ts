@@ -30,6 +30,14 @@ describe("words can be read", () => {
     expect(contrast(c.blue, c.onBlue)).toBeGreaterThanOrEqual(4.5);
     expect(contrast(c.paleBlue, c.onPaleBlue)).toBeGreaterThanOrEqual(4.5);
     expect(contrast(c.paleDanger, c.danger)).toBeGreaterThanOrEqual(4.5);
+    expect(contrast(c.paleDanger, c.onPaleDanger)).toBeGreaterThanOrEqual(4.5);
+    expect(contrast(c.amber, c.onAmber)).toBeGreaterThanOrEqual(4.5);
+    expect(contrast(c.paleGreen, c.onPaleGreen)).toBeGreaterThanOrEqual(4.5);
+    expect(contrast(c.chosen, c.ink)).toBeGreaterThanOrEqual(4.5);
+    for (const word of [c.onNow, c.softNow]) expect(contrast(c.now, word)).toBeGreaterThanOrEqual(4.5);
+    // Not a word, but a thing to press.
+    for (const ground of [c.page, c.card, c.sheet])
+      expect(contrast(ground, c.ring)).toBeGreaterThanOrEqual(3);
   });
 
   it("a sign on its ground stands out", () => {

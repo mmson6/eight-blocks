@@ -10,7 +10,7 @@ import { SheetTop } from "@eightblocks/phone/kit/sheet-parts";
 import { useLook } from "@eightblocks/phone/look/look";
 import { byOs } from "@eightblocks/phone/look/os";
 import { useCallback, useEffect, useRef, useState } from "react";
-import { View } from "react-native";
+import { Keyboard, View } from "react-native";
 import type { HowPaid, PayFor, Paying, Serve } from "./pay.types";
 
 /**
@@ -147,7 +147,11 @@ export function PayHost() {
                 <Field
                   name="Number"
                   value={number}
-                  onChange={setNumber}
+                  onChange={(text) => {
+                    setNumber(text);
+                    // The keyboard lies over the button. The one of Stripe goes by itself, too.
+                    if (text.replace(/\D/g, "").length === 16) Keyboard.dismiss();
+                  }}
                   placeholder="1234 1234 1234 1234"
                   inputMode="numeric"
                 />

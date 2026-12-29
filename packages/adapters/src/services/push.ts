@@ -73,7 +73,7 @@ const jsonOf = async <T>(answer: Response): Promise<Partial<T>> =>
   ((await answer.json().catch(() => ({}))) ?? {}) as Partial<T>;
 
 /** Half a minute long, in the bundle of the second app. */
-const RING = "ring.caf";
+const RING = "ring.wav";
 
 /** The name of the card in the app (`apps/mobile/src/out/pickup-live.ios.tsx`), and of the thing in Swift that draws it (package expo-widgets). */
 const LIVE = { name: "PickupLive", attributes: "LiveActivityAttributes" } as const;

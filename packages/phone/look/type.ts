@@ -83,3 +83,26 @@ export function styleOf(kind: Kind, weight?: Size["weight"], scale = 1): TextSty
     ...(family ? { fontFamily: family } : {}),
   };
 }
+
+/** So high are the letters of each family with everything above and below them, as a part of their size. */
+const NATURAL = { dates: 1.22, system: 1.2 } as const;
+/**
+ * An iPhone cuts what stands above its line, and where a line is lower than its letters it puts them at the foot of it. Android and every browser
+ * put them in the middle and cut nothing. So on an iPhone such words get room above and move down by the difference, and nothing around them
+ * moves.
+ */
+export function roomForLetters(style: TextStyle): TextStyle | null {
+  const { fontSize, lineHeight } = style;
+  if (typeof fontSize !== "number" || typeof lineHeight !== "number") return null;
+  const over = fontSize * (style.fontFamily === DATES ? NATURAL.dates : NATURAL.system) - lineHeight;
+  if (over <= 0) return null;
+  const down = over / 2;
+  const [top, bottom, above] = [
+    style.marginTop ?? style.marginVertical ?? style.margin ?? 0,
+    style.marginBottom ?? style.marginVertical ?? style.margin ?? 0,
+    style.paddingTop ?? style.paddingVertical ?? style.padding ?? 0,
+  ];
+  // A margin that is no number, like "auto", is none that a word can have here.
+  if (typeof top !== "number" || typeof bottom !== "number" || typeof above !== "number") return null;
+  return { paddingTop: above + over, marginTop: top + down - over, marginBottom: bottom - down };
+}

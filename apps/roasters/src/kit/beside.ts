@@ -1,0 +1,62 @@
+import { makeShared } from "@eightblocks/phone/api/shared";
+import { type Href, useRouter } from "expo-router";
+import { createContext, use, useMemo } from "react";
+import { pageAt } from "../where";
+import { useShape } from "./shape";
+import { addressOf, type TabInfo } from "./tabs";
+
+/** What is open in each tab of a tablet, the last one on top. */
+const open = makeShared<Readonly<Partial<Record<TabInfo["name"], readonly string[]>>>>({});
+export const useOpenIn = (tab: TabInfo["name"]): readonly string[] => open.useNow()[tab] ?? [];
+export const closeLast = (tab: TabInfo["name"]): void =>
+  open.set((now) => ({ [tab]: (now[tab] ?? []).slice(0, -1) }));
+export const closeAll = (tab: TabInfo["name"]): void => open.set({ [tab]: [] });
+/** Another shop, or somebody else: nothing of the last one stays on the screen. */
+export const closeEverything = (): void =>
+  open.set((now) => Object.fromEntries(Object.keys(now).map((tab) => [tab, []])));
+
+/** Where a page stands on a tablet, and what "back" does there. null: on a phone, where it is a page of its own. */
+export interface Spot {
+  readonly how: "beside" | "full";
+  /** null: it is the first one beside its list, so there is nothing to go back to. */
+  readonly leave: (() => void) | null;
+}
+export const SpotIs = createContext<Spot | null>(null);
+export const useSpot = (): Spot | null => use(SpotIs);
+
+/** Puts a page into its tab without going there yet. Returns the address of the tab. */
+export function putInTab(to: string, isOnTop = false): string | null {
+  const found = pageAt(to);
+  const tab = found?.place.tab;
+  if (!tab) return null;
+  open.set((now) => {
+    const before = isOnTop ? (now[tab] ?? []) : [];
+    // The same page about somebody else takes its place, and does not lie on top of it.
+    const isSame = before.length > 0 && pageAt(before.at(-1) ?? "")?.pattern === found.pattern;
+    return { [tab]: [...(isSame ? before.slice(0, -1) : before), to] };
+  });
+  return addressOf(tab);
+}
+
+/**
+ * What `OpensItself` does in this app: on a tablet a page opens beside its list, or in the place of it. `isInside`: somebody presses in such a
+ * page, so the new one lies on top of it, and "back" leads here.
+ */
+export function useOpensBeside(isInside: boolean): ((to: string) => boolean) | null {
+  const router = useRouter();
+  const shape = useShape();
+  return useMemo(
+    () =>
+      shape === "phone"
+        ? null
+        : (to: string) => {
+            const tab = putInTab(to, isInside);
+            if (tab === null) return false;
+            // What lies over the page, like a sheet, goes first.
+            if (router.canDismiss()) router.dismissAll();
+            router.navigate(tab as Href);
+            return true;
+          },
+    [router, shape, isInside],
+  );
+}

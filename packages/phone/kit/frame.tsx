@@ -11,6 +11,7 @@ import { Insets } from "../platform/insets";
 import { useLetters } from "../platform/letters";
 import { Broken } from "../screens/broken";
 import { LockHost, UnderLock } from "../screens/locked";
+import { useCloseSheets } from "./go";
 import { MenuHost } from "./menu";
 import { type Pages, PagesProvider, usePages } from "./pages";
 import { SayHost } from "./say";
@@ -49,6 +50,7 @@ export function PageStack() {
   const { sheets } = usePages();
   const place = usePathname();
   useEffect(() => nowAt(place), [place]);
+  useCloseSheets();
   return (
     <Stack screenOptions={{ headerShown: false, contentStyle: { backgroundColor: c.page } }}>
       <Stack.Screen name="(tabs)" />

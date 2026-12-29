@@ -552,7 +552,9 @@ export const makeWhatIsSoon =
         }
       }
       const standing = await tx.standings.saved(m.shopId);
-      if (standing && standing.standing !== "good") soon.push({ what: "goal", on: standing.since });
+      // Under one of the four goals since that day. A shop with few orders is under none.
+      if (standing && standing.standing !== "good" && standing.standing !== "too_new")
+        soon.push({ what: "goal", on: standing.since });
       return soon.sort((a, b) => (a.on < b.on ? -1 : 1));
     });
 

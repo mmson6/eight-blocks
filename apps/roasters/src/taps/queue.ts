@@ -1,0 +1,141 @@
+import { sendTaps, type WaitingTap } from "@eightblocks/contracts";
+import { ApiError, ask } from "@eightblocks/phone/api/ask";
+import { makeShared } from "@eightblocks/phone/api/shared";
+import { feel } from "@eightblocks/phone/platform/feel";
+import { keep, keptValue } from "@eightblocks/phone/platform/kept-value";
+import { randomUUID } from "expo-crypto";
+import { askPulse } from "../shop/pulse";
+import { renewWork } from "../shop/renew";
+
+// Everything that somebody taps with a bag or a scoop in their hand goes through here: hand over, on the shelf, roasted, packed, weighed. It counts
+// on this device at once. It is kept, and sent when there is a signal, the oldest first. The server takes each one once.
+
+type Without<T, K extends string> = T extends unknown ? Omit<T, K> : never;
+/** What was tapped, without its number and its time. */
+export type Tap = Without<WaitingTap, "id" | "ago">;
+
+export interface KeptTap {
+  readonly id: string;
+  readonly shop: string;
+  /** By the clock of this device. */
+  readonly at: number;
+  readonly tap: Tap;
+  /** The server has it. It stays until the lists on the screen know it, too. */
+  readonly isDone: boolean;
+}
+/** A tap that waited for a signal, and did not fit any more when it arrived. Somebody has to look at it. */
+export interface MissedTap extends KeptTap {
+  readonly code: string | null;
+  readonly isLate: boolean;
+}
+interface Queue {
+  readonly taps: readonly KeptTap[];
+  readonly missed: readonly MissedTap[];
+}
+export type TapSays =
+  /** It counts. */
+  | { readonly is: "done" }
+  /** There is no signal. It counts here, and goes out by itself. */
+  | { readonly is: "waits" }
+  /** It does not fit any more, and `code` says why. */
+  | { readonly is: "no"; readonly code: string | null };
+
+const queue = makeShared<Queue>(keptValue<Queue>("taps") ?? { taps: [], missed: [] });
+const change = (to: (now: Queue) => Partial<Queue>): void => {
+  queue.set(to);
+  keep("taps", queue.now());
+};
+/** What this device has tapped and no list knows yet. */
+export const useTaps = (): readonly KeptTap[] => queue.useNow().taps;
+export const useMissed = (): readonly MissedTap[] => queue.useNow().missed;
+export const lookedAt = (id: string): void =>
+  change((q) => ({ missed: q.missed.filter((m) => m.id !== id) }));
+/** Somebody has signed out, and the taps are sent, or lost with them. */
+export const forgetTaps = (): void => change(() => ({ taps: [], missed: [] }));
+export const hasTaps = (): boolean => queue.now().taps.some((t) => !t.isDone);
+
+/** Who still stands in front of the button that they pressed. The others hear of a "no" on a page of its own. */
+const looking = new Map<string, (says: TapSays) => void>();
+const MOST = 100;
+
+let sending: Promise<void> | null = null;
+/** Sends what waits. Called after each tap, and with each pulse that got through. */
+export function sendWaiting(): Promise<void> {
+  sending ??= send().finally(() => {
+    sending = null;
+  });
+  return sending;
+}
+async function send(): Promise<void> {
+  for (;;) {
+    const [first] = queue.now().taps.filter((t) => !t.isDone);
+    if (!first) return;
+    const some = queue
+      .now()
+      .taps.filter((t) => !t.isDone && t.shop === first.shop)
+      .slice(0, MOST);
+    let answers: Awaited<ReturnType<typeof give>>;
+    try {
+      answers = await give(first.shop, some);
+    } catch (error) {
+      const isGone = error instanceof ApiError && (error.status === 401 || error.code === "not_found");
+      for (const t of some) looking.get(t.id)?.(isGone ? { is: "no", code: "sign_in" } : { is: "waits" });
+      return;
+    }
+    const byId = new Map(answers.map((a) => [a.id, a]));
+    const says = (t: KeptTap) => byId.get(t.id)?.state ?? "again";
+    const [done, never] = [
+      some.filter((t) => ["done", "known"].includes(says(t))),
+      some.filter((t) => ["late", "no"].includes(says(t))),
+    ];
+    const gone = new Set(never.map((t) => t.id));
+    const isIn = new Set(done.map((t) => t.id));
+    const unseen = never.filter((t) => !looking.has(t.id));
+    change((q) => ({
+      taps: q.taps.filter((t) => !gone.has(t.id)).map((t) => (isIn.has(t.id) ? { ...t, isDone: true } : t)),
+      missed: [
+        ...q.missed,
+        ...unseen.map((t) => ({ ...t, code: byId.get(t.id)?.code ?? null, isLate: says(t) === "late" })),
+      ],
+    }));
+    for (const t of done) looking.get(t.id)?.({ is: "done" });
+    for (const t of never) looking.get(t.id)?.({ is: "no", code: byId.get(t.id)?.code ?? null });
+    // The lists know them now, so the device does not have to say it itself any more.
+    await renewWork();
+    change((q) => ({ taps: q.taps.filter((t) => !isIn.has(t.id)) }));
+    if (done.length + never.length === 0) return;
+  }
+}
+const give = async (shop: string, taps: readonly KeptTap[]) =>
+  (
+    await ask(sendTaps, {
+      params: { shop },
+      body: {
+        taps: taps.map(
+          (t) => ({ ...t.tap, id: t.id, ago: Math.max(0, (Date.now() - t.at) / 1000) }) as WaitingTap,
+        ),
+      },
+    })
+  ).taps;
+
+/** So long somebody waits in front of the button. After that it counts here, and the page goes on. */
+const PATIENCE = 6_000;
+
+/** Somebody has tapped. It counts here at once, and the answer says whether it counts everywhere. */
+export async function tap(shop: string, what: Tap): Promise<TapSays> {
+  const one: KeptTap = { id: randomUUID(), shop, at: Date.now(), tap: what, isDone: false };
+  change((q) => ({ taps: [...q.taps, one] }));
+  const says = await new Promise<TapSays>((resolve) => {
+    const timer = setTimeout(() => resolve({ is: "waits" }), PATIENCE);
+    looking.set(one.id, (s) => {
+      clearTimeout(timer);
+      resolve(s);
+    });
+    void sendWaiting();
+  });
+  looking.delete(one.id);
+  if (says.is === "no") feel.no();
+  else feel.done();
+  if (says.is === "done") void askPulse(shop);
+  return says;
+}

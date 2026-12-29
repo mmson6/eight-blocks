@@ -1,9 +1,9 @@
 import { createContext, type ReactNode, use } from "react";
-import { Text, type TextProps, type TextStyle } from "react-native";
+import { Platform, StyleSheet, Text, type TextProps, type TextStyle } from "react-native";
 import type { Field } from "../look/colors";
 import { useLook } from "../look/look";
 import { isBrowser } from "../look/os";
-import { type Kind, styleOf } from "../look/type";
+import { type Kind, roomForLetters, styleOf } from "../look/type";
 
 export type Tone = "ink" | "soft" | "link" | "danger" | "green";
 
@@ -89,6 +89,17 @@ export function T({
     danger: c.danger,
     green: c.green,
   };
+  const all = [
+    styleOf(k, w, scale),
+    { color: color ?? tones[tone] },
+    center ? ({ textAlign: "center" } as const) : right ? ({ textAlign: "right" } as const) : null,
+    sums || HEADERS.includes(k)
+      ? { fontVariant: [sums ? ("tabular-nums" as const) : ("lining-nums" as const)] }
+      : null,
+    flex ? { flex: 1 } : null,
+    isBrowser && isLarge ? ({ textWrap: "balance" } as TextStyle) : null,
+    style,
+  ];
   return (
     <Text
       {...(TITLES.includes(k) ? { accessibilityRole: "header" as const } : {})}
@@ -96,15 +107,7 @@ export function T({
       {...(most ? { maxFontSizeMultiplier: most } : {})}
       {...(lines ? { numberOfLines: lines } : {})}
       {...rest}
-      style={[
-        styleOf(k, w, scale),
-        { color: color ?? tones[tone] },
-        center ? { textAlign: "center" } : right ? { textAlign: "right" } : null,
-        sums || HEADERS.includes(k) ? { fontVariant: [sums ? "tabular-nums" : "lining-nums"] } : null,
-        flex ? { flex: 1 } : null,
-        isBrowser && isLarge ? ({ textWrap: "balance" } as object) : null,
-        style,
-      ]}
+      style={Platform.OS === "ios" ? [all, roomForLetters(StyleSheet.flatten(all) ?? {})] : all}
     >
       {typeof children === "string" ? together(children) : children}
     </Text>

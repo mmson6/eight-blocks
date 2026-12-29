@@ -3,7 +3,8 @@
   "compilerOptions": {
     "jsx": "react-jsx",
     "lib": ["es2023", "dom", "dom.iterable"],
-    "types": ["react-native"]
+    "types": ["react-native"],
+    "allowImportingTsExtensions": true
   },
   "include": ["app", "src", "app.config.ts", "expo-env.d.ts"],
   "exclude": ["src/**/*.test.ts"]

@@ -1,0 +1,280 @@
+import { Box } from "@eightblocks/phone/kit/box";
+import { useBack } from "@eightblocks/phone/kit/go";
+import { KeepInSight, useKeepInSight } from "@eightblocks/phone/kit/in-sight";
+import { Page, transparent } from "@eightblocks/phone/kit/page";
+import { Round } from "@eightblocks/phone/kit/round";
+import { On, T } from "@eightblocks/phone/kit/text";
+import type { Field } from "@eightblocks/phone/look/colors";
+import { useLook } from "@eightblocks/phone/look/look";
+import { byOs, isBrowser, isIphone } from "@eightblocks/phone/look/os";
+import type { Href } from "expo-router";
+import { Children, type ReactNode, useState } from "react";
+import { KeyboardAvoidingView, Platform, RefreshControl, ScrollView, View } from "react-native";
+import { useSpot } from "./beside";
+import { useRoom, useScale, useShape } from "./shape";
+
+export interface PaneProps {
+  readonly title?: string | undefined;
+  readonly sub?: string | undefined;
+  /** It stands on the color of a coffee. */
+  readonly field?: Field | undefined;
+  readonly ground?: string | undefined;
+  /** What to do here. On a phone one below the other at the bottom, on a tablet beside each other. */
+  readonly footer?: ReactNode;
+  /** A line below these buttons. */
+  readonly under?: ReactNode;
+  readonly right?: ReactNode;
+  readonly leave?: "back" | "close";
+  readonly home?: Href;
+  readonly gap?: number;
+  /** Fills the page if there is little on it. */
+  readonly tall?: boolean;
+  readonly onRefresh?: (() => Promise<unknown>) | undefined;
+  /** On a tablet that lies it stands at the right, everywhere else below. */
+  readonly aside?: ReactNode;
+  /** On a tablet it takes the whole width: a table, a calendar. */
+  readonly wide?: boolean;
+  /** Lies over the whole page, under everything else: a large bag. */
+  readonly behind?: ReactNode;
+  readonly children?: ReactNode;
+}
+
+/** So wide that nobody loses the line. */
+const READABLE = 640;
+const SIDE = 40;
+
+/** A page of this app, written once: a page of its own on a phone, and on a tablet a part of the screen. */
+export function Pane(props: PaneProps) {
+  const spot = useSpot();
+  if (!spot) return <OnPhone {...props} />;
+  return <OnTablet {...props} />;
+}
+
+function OnPhone({
+  title,
+  sub,
+  field,
+  ground,
+  footer,
+  under,
+  right,
+  leave = "back",
+  home = "/",
+  gap = 16,
+  tall,
+  onRefresh,
+  aside,
+  behind,
+  children,
+}: PaneProps) {
+  return (
+    <Page
+      title={title}
+      sub={sub}
+      field={field}
+      ground={ground}
+      leave={leave}
+      home={home}
+      right={right}
+      gap={gap}
+      tall={tall ?? Boolean(behind)}
+      onRefresh={onRefresh}
+      footer={
+        footer ? (
+          <>
+            {footer}
+            {under}
+          </>
+        ) : undefined
+      }
+    >
+      {behind}
+      {children}
+      {aside}
+    </Page>
+  );
+}
+
+function OnTablet({
+  title,
+  sub,
+  field,
+  ground,
+  footer,
+  under,
+  right,
+  leave = "back",
+  home,
+  gap = 16,
+  tall = false,
+  onRefresh,
+  aside,
+  wide = false,
+  behind,
+  children,
+}: PaneProps) {
+  const { c } = useLook();
+  const spot = useSpot();
+  const room = useRoom();
+  const shape = useShape();
+  const scale = useScale();
+  const back = useBack(home);
+  const [below, setBelow] = useState(0);
+  const [isBusy, setIsBusy] = useState(false);
+  const isFull = spot?.how === "full";
+  const page = ground ?? field?.field ?? c.page;
+  const goes = spot ? spot.leave : back;
+  const sight = useKeepInSight({ above: room.top, below: footer ? below : 0 });
+  const isTwo = Boolean(aside) && shape === "wide";
+  const side = SIDE * scale;
+  /** Beside its list the left bar of Android is the list's. */
+  const left = side + (isFull || shape === "upright" ? room.left : 0);
+  const most = wide || isTwo ? undefined : READABLE;
+  const name =
+    title || goes || right ? (
+      <Box row at="start" gap={14}>
+        {goes ? (
+          <Round
+            icon={leave === "close" ? "close" : isIphone ? "back" : "backArrow"}
+            label={leave === "close" ? "Close" : "Back"}
+            onPress={goes}
+            ground="fill"
+          />
+        ) : null}
+        <Box flex gap={4} pt={2}>
+          {title ? (
+            <T
+              k="h1"
+              style={{
+                fontSize: 40 * scale,
+                lineHeight: 45 * scale,
+                letterSpacing: byOs(-0.026, -0.01) * 40 * scale,
+              }}
+            >
+              {title}
+            </T>
+          ) : null}
+          {sub ? (
+            <T k="body" tone="soft">
+              {sub}
+            </T>
+          ) : null}
+        </Box>
+        {right ? (
+          <Box row gap={10}>
+            {right}
+          </Box>
+        ) : null}
+      </Box>
+    ) : null;
+  const refresh = async () => {
+    setIsBusy(true);
+    await onRefresh?.().catch(() => undefined);
+    setIsBusy(false);
+  };
+  return (
+    <On field={field ?? null}>
+      <View style={{ flex: 1, backgroundColor: page, overflow: "hidden" }}>
+        {behind}
+        <KeyboardAvoidingView style={{ flex: 1 }} behavior={Platform.OS === "web" ? undefined : "padding"}>
+          <KeepInSight value={sight.bring}>
+            <ScrollView
+              ref={sight.scroll}
+              innerViewRef={sight.page}
+              onLayout={sight.onLayout}
+              onScroll={(e) => sight.onMove(e.nativeEvent.contentOffset.y)}
+              scrollEventThrottle={32}
+              keyboardShouldPersistTaps="handled"
+              keyboardDismissMode={isBrowser ? "none" : "on-drag"}
+              contentInsetAdjustmentBehavior="never"
+              showsVerticalScrollIndicator={false}
+              {...(onRefresh
+                ? {
+                    refreshControl: (
+                      <RefreshControl
+                        refreshing={isBusy}
+                        onRefresh={() => void refresh()}
+                        progressViewOffset={room.top}
+                        tintColor={field?.ink ?? c.soft}
+                        colors={[c.blue]}
+                      />
+                    ),
+                  }
+                : {})}
+              contentContainerStyle={{
+                flexGrow: 1,
+                paddingTop: shape === "upright" && !isFull ? room.top + 4 : room.top + 10,
+                paddingBottom: footer ? below : room.bottom + 10,
+                paddingLeft: left,
+                paddingRight: side,
+              }}
+            >
+              <Box
+                row={isTwo}
+                {...(isTwo ? { at: "stretch" as const } : {})}
+                gap={isTwo ? 32 * scale : gap}
+                style={tall || isTwo ? { flexGrow: 1 } : {}}
+              >
+                <Box
+                  gap={gap}
+                  style={{
+                    ...(isTwo ? { flex: 1, minWidth: 0 } : {}),
+                    ...(most ? { maxWidth: most, width: "100%" } : {}),
+                    ...(tall ? { flexGrow: 1 } : {}),
+                  }}
+                >
+                  {name}
+                  {children}
+                </Box>
+                {aside ? (
+                  <Box
+                    gap={gap}
+                    style={
+                      isTwo ? { flex: 0.82, minWidth: 0 } : most ? { maxWidth: most, width: "100%" } : {}
+                    }
+                  >
+                    {aside}
+                  </Box>
+                ) : null}
+              </Box>
+            </ScrollView>
+          </KeepInSight>
+          {footer ? (
+            <View
+              onLayout={(e) => setBelow(e.nativeEvent.layout.height)}
+              style={{ position: "absolute", left: 0, right: 0, bottom: 0 }}
+            >
+              <Box
+                gap={10}
+                pt={24}
+                pb={room.bottom + 8}
+                style={{
+                  paddingLeft: left,
+                  paddingRight: side,
+                  backgroundImage: `linear-gradient(to bottom, ${transparent(page)} 0px, ${page} 22px)`,
+                }}
+              >
+                <Beside>{footer}</Beside>
+                {under}
+              </Box>
+            </View>
+          ) : null}
+        </KeyboardAvoidingView>
+      </View>
+    </On>
+  );
+}
+
+/** Buttons beside each other, the first one a little wider. */
+export function Beside({ children }: { readonly children: ReactNode }) {
+  const all = Children.toArray(children);
+  return (
+    <Box row gap={10} wrap>
+      {all.map((one, i) => (
+        <View key={(one as { key?: string }).key ?? String(i)} style={{ minWidth: i === 0 ? 236 : 150 }}>
+          {one}
+        </View>
+      ))}
+    </Box>
+  );
+}

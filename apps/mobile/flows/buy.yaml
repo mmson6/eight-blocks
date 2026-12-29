@@ -14,13 +14,12 @@ appId: market.eightblocks.app.test
 - inputText: "lea@example.com"
 - tapOn: "Name"
 - inputText: "Lea Ortiz"
-- hideKeyboard
+# A tap beside the fields puts the keyboard away, on both phones.
+- tapOn: "Check out"
 - tapOn: "Continue to payment"
 - tapOn: "Add a card"
 - tapOn: "Number"
 - inputText: "4242424242424242"
-# The keyboard lies over the button of this sheet, which stands in for the one of Stripe.
-- hideKeyboard
 - tapOn: "Save card"
 - extendedWaitUntil:
     visible: "You are in the next roast."

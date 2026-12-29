@@ -11,10 +11,16 @@ const HAS_GLASS = Platform.OS === "ios" && isLiquidGlassAvailable();
  */
 export function Glass({
   clear = false,
+  firm = false,
   style,
   children,
   ...rest
-}: ViewProps & { readonly clear?: boolean; readonly style?: StyleProp<ViewStyle> }) {
+}: ViewProps & {
+  readonly clear?: boolean;
+  /** It lies over dark and light at once, and what is written on it has to be read on both. */
+  readonly firm?: boolean;
+  readonly style?: StyleProp<ViewStyle>;
+}) {
   const { c, dark } = useLook();
   if (HAS_GLASS)
     return (
@@ -41,6 +47,7 @@ export function Glass({
         tint={dark ? "systemThinMaterialDark" : "systemThinMaterialLight"}
         style={StyleSheet.absoluteFill}
       />
+      {firm ? <View style={[StyleSheet.absoluteFill, { backgroundColor: c.glassFirm }]} /> : null}
       {children}
     </View>
   );

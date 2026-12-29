@@ -6,11 +6,11 @@ const here = (to: string) => path.resolve(import.meta.dirname, "../..", to);
 
 /**
  * One stage and one website for each worker, so tests that run at the same time never meet. `app`: the version of our app that runs in a
- * browser stands where the website stands otherwise (playwright.app.config.ts).
+ * browser stands where the website stands otherwise (playwright.app.config.ts). `roasters`: the one for roasteries.
  */
-export async function openStand(worker: number, what: "website" | "app" = "website") {
+export async function openStand(worker: number, what: "website" | "app" | "roasters" = "website") {
   // Two runs on one computer, for example in two copies of the repository, stay apart with E2E_PORTS=20.
-  const from = Number(process.env.E2E_PORTS ?? 0) + worker + (what === "app" ? 50 : 0);
+  const from = Number(process.env.E2E_PORTS ?? 0) + worker + { website: 0, app: 50, roasters: 70 }[what];
   const [api, web] = [4300 + from, 3300 + from];
   const url = `http://localhost:${web}`;
   const logs = here("../test-results/logs");
@@ -47,8 +47,9 @@ export async function openStand(worker: number, what: "website" | "app" = "websi
     run("app", here("mobile"), ["node", "scripts/serve.mjs"], {
       PORT: String(web),
       API_URL: `http://127.0.0.1:${api}`,
+      APP_FOLDER: here(what === "roasters" ? "roasters" : "mobile"),
     });
-  const site = what === "app" ? app() : website();
+  const site = what === "website" ? website() : app();
   /** Waits until both are gone: the next worker opens its own at the same two addresses. */
   const close = async () => {
     await Promise.all(
@@ -64,7 +65,7 @@ export async function openStand(worker: number, what: "website" | "app" = "websi
   };
   await Promise.all([
     answers(`http://127.0.0.1:${api}/test/problems`),
-    answers(what === "app" ? `${url}/index.html` : `${url}/eightblocks-logo-horizontal.svg`),
+    answers(what === "website" ? `${url}/eightblocks-logo-horizontal.svg` : `${url}/index.html`),
   ]).catch(async (error) => {
     await close();
     throw error;
@@ -91,6 +92,6 @@ async function answers(url: string): Promise<void> {
     await new Promise((later) => setTimeout(later, 250));
   }
   throw new Error(
-    `${url} does not answer. See test-results/logs, and run "pnpm build" first, or "pnpm --filter @eightblocks/mobile browser".`,
+    `${url} does not answer. See test-results/logs, and run "pnpm build" first, or "pnpm --filter @eightblocks/mobile browser", or the same with "roasters".`,
   );
 }

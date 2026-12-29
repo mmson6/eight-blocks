@@ -1,4 +1,5 @@
 import { test as base, expect, type Locator, type Page } from "@playwright/test";
+import type { RoasterScreenId } from "../lists/roaster-screens";
 import type { ScreenId } from "../lists/screens";
 import { note } from "./lists";
 import { picture } from "./picture";
@@ -20,8 +21,8 @@ const TWICE_MS = 450;
 /** Pins stand where the places are, also close together. The list beside the map says the same (WCAG 2.5.8, "Essential"). */
 const MAPS: readonly ScreenId[] = ["1.5", "1.21", "3.8", "3.9"];
 
-/** One phone, and somebody who holds it. */
-export class Phone {
+/** One phone or tablet, and somebody who holds it. `Id`: the screens of its design. */
+export class Phone<Id extends string = ScreenId> {
   private last = { name: "", at: 0 };
   private heardOf = 0;
   private ahead = 0;
@@ -30,6 +31,7 @@ export class Phone {
     readonly given: Given,
     readonly url: string,
     readonly os: Os,
+    private readonly list: "app screens" | "roaster screens" = "app screens",
   ) {}
   /** The words that differ between the two. */
   by<T>(iphone: T, android: T): T {
@@ -128,7 +130,9 @@ export class Phone {
     await box.fill("");
     await box.pressSequentially(words);
   }
-  async tab(name: "Today" | "Shop" | "Orders" | "Shelf" | "Search"): Promise<void> {
+  async tab(
+    name: "Today" | "Shop" | "Orders" | "Shelf" | "Search" | "Roast" | "Coffees" | "Numbers",
+  ): Promise<void> {
     await this.page.getByRole("tab", { name, exact: true }).click();
   }
   /** Chooses a card in the sheet that stands in for the one of Stripe. */
@@ -145,18 +149,20 @@ export class Phone {
    * 2.2 AA). That a page moves with the keys of a keyboard is the work of a phone, not of this browser. And what is hidden from a screen
    * reader on a phone cannot be reached there at all, while the Tab key of a browser still finds it.
    */
-  async see(...ids: readonly ScreenId[]): Promise<void> {
-    for (const id of ids) note("app screens", id);
+  async see(...ids: readonly Id[]): Promise<void> {
+    for (const id of ids) note(this.list, id);
     await this.isSound(ids);
   }
-  async isSound(ids: readonly ScreenId[] = []): Promise<void> {
+  async isSound(ids: readonly Id[] = []): Promise<void> {
     await hasWords(this.page);
     if (process.env.E2E_SHOTS)
       await picture(
         this.page,
         `${process.env.E2E_SHOTS}/${ids[0] ?? new URL(this.page.url()).pathname.replaceAll("/", "_")}-${this.os}`,
       );
-    const isMap = ids.some((id) => MAPS.includes(id)) || new URL(this.page.url()).pathname === "/map";
+    const isMap =
+      ids.some((id) => (MAPS as readonly string[]).includes(id)) ||
+      new URL(this.page.url()).pathname === "/map";
     await isReadable(this.page);
     await isSound(this.page, [
       "scrollable-region-focusable",
@@ -167,9 +173,9 @@ export class Phone {
 }
 export const codeIn = (mail: SentMail): string => mail.subject.replace(/\D/g, "");
 
-interface World {
+interface World<Id extends string> {
   readonly given: Given;
-  readonly phone: Phone;
+  readonly phone: Phone<Id>;
   readonly fresh: undefined;
   /** Somebody opens the app for the first time. */
   readonly isNew: boolean;
@@ -177,55 +183,64 @@ interface World {
   readonly look: "light" | "dark";
   readonly text: number;
 }
-export const test = base.extend<World, { stand: Stand; os: Os }>({
-  os: ["ios", { option: true, scope: "worker" }],
-  isNew: [false, { option: true }],
-  look: [process.env.E2E_LOOK === "dark" ? "dark" : "light", { option: true }],
-  text: [Number(process.env.E2E_TEXT ?? 1), { option: true }],
-  stand: [
-    // biome-ignore lint/correctness/noEmptyPattern: Playwright reads the names of what a fixture needs
-    async ({}, use, info) => {
-      const stand = await openStand(info.parallelIndex, "app");
-      await use(stand);
-      const { calls } = (await fetch(`${stand.api}/test/used`).then((r) => r.json())) as {
-        calls: { readonly all: string[]; readonly used: string[] };
-      };
-      note("all calls", ...calls.all);
-      note("calls", ...calls.used);
-      await stand.close();
-    },
-    { scope: "worker", timeout: 90_000 },
-  ],
-  baseURL: async ({ stand }, use) => use(stand.url),
-  given: async ({ stand }, use) => use(new Given(stand.api, async () => undefined)),
-  phone: async ({ page, given, stand, os }, use) => use(new Phone(page, given, stand.url, os)),
-  fresh: [
-    async ({ stand, context, page, given, os, isNew, look, text }, use, info) => {
-      const reset = await fetch(`${stand.api}/test/reset`, { method: "POST" });
-      if (!reset.ok) throw new Error(`There is no fresh world: ${await reset.text()}`);
-      const inTheApp: string[] = [];
-      context.on("weberror", (e) => inTheApp.push(`${e.page()?.url()}: ${e.error().message}`));
-      context.on("console", (m) => {
-        if (m.type() === "error" && !/^Failed to load resource/.test(m.text())) inTheApp.push(m.text());
-      });
-      await context.addInitScript(
-        ([phone, kept]) => {
-          if (location.protocol === "about:") return;
-          for (const [key, value] of Object.entries(phone)) sessionStorage.setItem(key, value);
-          for (const [key, value] of Object.entries(kept))
-            if (localStorage.getItem(key) === null) localStorage.setItem(key, JSON.stringify(value));
-        },
-        [{ os, look, text: `${text}`, phone: "1" }, isNew ? {} : BEEN_HERE] as const,
-      );
-      const { now } = await given.ask<{ now: string }>("clock");
-      await page.clock.install({ time: new Date(now) });
-      await use(undefined);
-      const problems = (await fetch(`${stand.api}/test/problems`).then((r) => r.json())) as string[];
-      expect(problems, "nothing went wrong behind the pages").toEqual([]);
-      expect(inTheApp, "nothing went wrong in the app").toEqual([]);
-      if (info.status === "passed") note("situations", ...info.tags.map((t) => t.slice(2)));
-    },
-    { auto: true },
-  ],
-});
+/** `kept`: what lies on the device of somebody who has been here before. */
+const testOf = <Id extends string>(
+  what: "app" | "roasters",
+  list: "app screens" | "roaster screens",
+  kept: Readonly<Record<string, unknown>>,
+) =>
+  base.extend<World<Id>, { stand: Stand; os: Os }>({
+    os: ["ios", { option: true, scope: "worker" }],
+    isNew: [false, { option: true }],
+    look: [process.env.E2E_LOOK === "dark" ? "dark" : "light", { option: true }],
+    text: [Number(process.env.E2E_TEXT ?? 1), { option: true }],
+    stand: [
+      // biome-ignore lint/correctness/noEmptyPattern: Playwright reads the names of what a fixture needs
+      async ({}, use, info) => {
+        const stand = await openStand(info.parallelIndex, what);
+        await use(stand);
+        const { calls } = (await fetch(`${stand.api}/test/used`).then((r) => r.json())) as {
+          calls: { readonly all: string[]; readonly used: string[] };
+        };
+        note("all calls", ...calls.all);
+        note("calls", ...calls.used);
+        await stand.close();
+      },
+      { scope: "worker", timeout: 90_000 },
+    ],
+    baseURL: async ({ stand }, use) => use(stand.url),
+    given: async ({ stand }, use) => use(new Given(stand.api, async () => undefined)),
+    phone: async ({ page, given, stand, os }, use) => use(new Phone<Id>(page, given, stand.url, os, list)),
+    fresh: [
+      async ({ stand, context, page, given, os, isNew, look, text }, use, info) => {
+        const reset = await fetch(`${stand.api}/test/reset`, { method: "POST" });
+        if (!reset.ok) throw new Error(`There is no fresh world: ${await reset.text()}`);
+        const inTheApp: string[] = [];
+        context.on("weberror", (e) => inTheApp.push(`${e.page()?.url()}: ${e.error().message}`));
+        context.on("console", (m) => {
+          if (m.type() === "error" && !/^Failed to load resource/.test(m.text())) inTheApp.push(m.text());
+        });
+        await context.addInitScript(
+          ([phone, kept]) => {
+            if (location.protocol === "about:") return;
+            for (const [key, value] of Object.entries(phone)) sessionStorage.setItem(key, value);
+            for (const [key, value] of Object.entries(kept))
+              if (localStorage.getItem(key) === null) localStorage.setItem(key, JSON.stringify(value));
+          },
+          [{ os, look, text: `${text}`, phone: "1" }, isNew ? {} : kept] as const,
+        );
+        const { now } = await given.ask<{ now: string }>("clock");
+        await page.clock.install({ time: new Date(now) });
+        await use(undefined);
+        const problems = (await fetch(`${stand.api}/test/problems`).then((r) => r.json())) as string[];
+        expect(problems, "nothing went wrong behind the pages").toEqual([]);
+        expect(inTheApp, "nothing went wrong in the app").toEqual([]);
+        if (info.status === "passed") note("situations", ...info.tags.map((t) => t.slice(2)));
+      },
+      { auto: true },
+    ],
+  });
+export const test = testOf<ScreenId>("app", "app screens", BEEN_HERE);
+/** The app for roasteries (apps/roasters). */
+export const roastersTest = testOf<RoasterScreenId>("roasters", "roaster screens", {});
 export { expect };
