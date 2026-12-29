@@ -2109,6 +2109,8 @@ export interface RoasteryTable {
   printed_last: "stickers" | "labels" | null;
   printed_last_at: Date | null;
   sticker_with_address: boolean | null;
+  shelf_counted_at: Date | null;
+  shelf_counted_by: string | null;
 }
 
 export interface RoasteryAgreementTable {

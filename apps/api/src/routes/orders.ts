@@ -176,6 +176,9 @@ export function orderView(app: App, page: OrderOnPage): Order {
     planned: page.planned,
     stops: [...page.stops],
     talkId: page.talkId,
+    newTime: page.newTime && { was: isoOrNull(page.newTime.was) },
+    friend: page.friend && { since: iso(page.friend.since), email: page.friend.email },
+    counterName: page.counterName,
     again: againView(page.again),
     askAbout: page.askAbout,
     isGuest: payment.isGuest,
@@ -422,6 +425,7 @@ export function orderRoutes(open: Open, app: App) {
       about: body.about ?? null,
       talkId: body.talkId ?? null,
       orderNumber: null,
+      shop: body.shop ?? null,
     });
     return done;
   });

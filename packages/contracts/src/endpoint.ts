@@ -29,6 +29,11 @@ export interface EndpointSpec {
    */
   readonly orders?: true;
   /**
+   * An app for roasteries that is too old may still do this: whatever happens in the shop anyway, and stopping a coffee (roasters 10.4). Reading
+   * always works.
+   */
+  readonly evenOld?: true;
+  /**
    * A tablet of the shop can do what staff can. This one it cannot do before somebody has said "It is me" on their own phone: it stops a roast,
    * moves one, or writes to a customer (roasters 12.8).
    */
@@ -67,9 +72,9 @@ export type Door =
   | "us_everything"
   | "machine";
 
-/** Our apps say who they are with every call: `x-app: iphone 1.4.2`. The website says nothing. */
+/** Our apps say who they are with every call: `x-app: iphone 1.4.2`, or `roaster-ios 1.0.0` from the one for roasteries. The website says nothing. */
 export const APP_HEADER = "x-app";
-export type AppKind = "iphone" | "android";
+export type AppKind = "iphone" | "android" | "roaster-ios" | "roaster-android";
 
 export const endpoint = <const E extends EndpointSpec>(spec: E): E => spec;
 

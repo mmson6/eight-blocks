@@ -15,6 +15,7 @@ export const tickPacked = endpoint({
   method: "PUT",
   path: "/v1/roaster/:shop/packed",
   door: "staff",
+  evenOld: true,
   what: "These bags are packed, or not after all. Every device of the shop shows the same ticks.",
   params: shop,
   body: z.object({
@@ -44,6 +45,7 @@ export const putBatchIn = endpoint({
   method: "PUT",
   path: "/v1/roaster/:shop/roasts/:id/batches",
   door: "staff",
+  evenOld: true,
   what: "The green coffee of a batch is weighed. Without a weight it is only ticked off.",
   params: byId,
   body: z.object({
@@ -60,6 +62,7 @@ export const takeBatchOut = endpoint({
   method: "DELETE",
   path: "/v1/roaster/:shop/roasts/:id/batches/:product/:batch",
   door: "staff",
+  evenOld: true,
   what: "The first weight or the tick was a mistake.",
   params: byId.extend({ product: z.uuid(), batch: z.coerce.number().int().min(1).max(500) }),
   answer: Done,
@@ -70,9 +73,21 @@ export const notePrinted = endpoint({
   method: "PUT",
   path: "/v1/roaster/:shop/printer",
   door: "staff",
+  evenOld: true,
   what: "What the label printer has printed last, so that the next person puts the right paper in.",
   params: shop,
   body: z.object({ what: z.enum(["stickers", "labels"]) }),
+  answer: Done,
+});
+
+export const shelfIsRight = endpoint({
+  id: "shelfIsRight",
+  method: "PUT",
+  path: "/v1/roaster/:shop/shelf-count",
+  door: "staff",
+  evenOld: true,
+  what: "Somebody has counted the shelf before closing, and it is right now.",
+  params: shop,
   answer: Done,
 });
 
@@ -119,6 +134,7 @@ export const changeBatch = endpoint({
   method: "PUT",
   path: "/v1/roaster/:shop/numbers/batches/:id",
   door: "staff",
+  evenOld: true,
   what: "Weighed again, or why it lost so much. What stood there before stays readable.",
   params: byId,
   body: z.object({
@@ -193,6 +209,7 @@ export const greenIsHere = endpoint({
   method: "POST",
   path: "/v1/roaster/:shop/green/here",
   door: "staff",
+  evenOld: true,
   what: "It is here. Whoever leads the shop hears that the price is still missing.",
   params: shop,
   body: z.object({
@@ -242,6 +259,7 @@ export const makeWebLink = endpoint({
   method: "POST",
   path: "/v1/roaster/:shop/web-link",
   door: "member",
+  evenOld: true,
   what: "Opens a page of the website inside the app, signed in. The link works once and for one minute.",
   params: shop,
   body: z.object({
@@ -366,6 +384,7 @@ export const sendTaps = endpoint({
   method: "POST",
   path: "/v1/roaster/:shop/taps",
   door: "staff",
+  evenOld: true,
   what: "Taps that have waited on a device without a signal, the oldest first. Each counts once, with the time at which it was made.",
   params: shop,
   body: z.object({ taps: z.array(WaitingTap).min(1).max(100) }),

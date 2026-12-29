@@ -63,7 +63,7 @@ export function oursHouseRoutes(open: Open, app: App) {
     return done;
   });
   open(setOldestApp, async (call) => {
-    await app.ourSwitches.oldestApp(oneOfUs(call), call.body.version);
+    await app.ourSwitches.oldestApp(oneOfUs(call), call.body.version, call.body.app);
     return done;
   });
 }

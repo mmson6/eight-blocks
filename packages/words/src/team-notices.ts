@@ -232,6 +232,8 @@ export const teamNotices = {
     const person = o.name ? firstName(o.name) : "a customer";
     const say = (title: string, body = ""): NoticeWords => ({ title, body });
     switch (o.what) {
+      case "roasted":
+        return say(`${people(o.n)} heard: just roasted`, `${o.who} pressed the button.`);
       case "another_bag":
         return say(`${o.who} gave ${person} another bag`, BAG_WRONG[o.because ?? ""] ?? "");
       case "none_left":
@@ -288,8 +290,8 @@ export const teamNotices = {
     title: `Order ${shortCoffee(o.name)} by ${weekdayName(o.by)}, ${dateName(o.by)}`,
     body: "Then it is there before the last bag is empty.",
   }),
-  tax_is_due: (o: At & { readonly on: string }): NoticeWords => ({
-    title: `Sales tax is due on ${dateName(o.on)}`,
+  tax_is_due: (o: At & { readonly on: string; readonly what: "sales" | "income" }): NoticeWords => ({
+    title: `${o.what === "sales" ? "Sales tax" : "Income tax"} is due on ${dateName(o.on)}`,
     body: "",
   }),
   bank_gets_low: (o: At & { readonly on: string }): NoticeWords => ({

@@ -33,6 +33,7 @@ import {
   listShopOrders,
   listShopProblems,
   lookAtBatch,
+  lookAtCode,
   lookAtOtherDay,
   markReady,
   markRoasted,
@@ -137,6 +138,7 @@ const lineOf =
     newTime: l.order.newTime,
     friend: l.friend,
     fromReady: l.order.roastId === null,
+    wasBoxed: l.wasBoxed,
     leavesOn: l.order.leavesOn,
     placedAt: isoOrNull(l.order.placedAt),
     handed: l.handed && { ...l.handed, at: iso(l.handed.at) },
@@ -246,14 +248,20 @@ export function workRoutes(open: Open, app: App) {
     };
   });
   open(getToday, async (call) => {
-    const { at } = atWork(call);
-    const t = await work.today(at);
+    const { at, member } = atWork(call);
+    const leads = (at.role === "owner" || at.role === "manager") && !at.isUs;
+    const [t, soon] = await Promise.all([work.today(at), leads ? app.whatIsSoon(member) : []]);
     return {
+      soon: soon.map(({ weLook, ...x }) => ({ ...x, weLook: weLook === true })),
       fresh: t.fresh,
       newest: t.newest,
       sound: t.sound,
       needsCode: t.needsCode,
       testOrder: t.testOrder,
+      closing: t.closing && {
+        at: iso(t.closing.at),
+        counted: t.closing.counted && { at: iso(t.closing.counted.at), by: t.closing.counted.by },
+      },
       late: t.late.map((l) => ({ ...lineView(l), what: l.what, since: iso(l.since) })),
       questions: t.questions.map((q) => ({
         ...q,
@@ -452,7 +460,48 @@ export function workRoutes(open: Open, app: App) {
     const { at } = atWork(call);
     const { show, q, before } = call.query;
     const page = await work.orders(at, { show, q: q || null, before: before ?? null });
-    return { counts: page.counts, orders: page.lines.map(lineView), next: page.next };
+    return {
+      counts: page.counts,
+      orders: page.lines.map(lineView),
+      cafes: page.cafes,
+      next: page.next,
+    };
+  });
+  open(lookAtCode, async (call) => {
+    const { at } = atWork(call);
+    const { code, number } = call.body;
+    const found = await work.codeFound(at, { code, number: number ?? null });
+    return {
+      found: found.map((l) => {
+        const { order: o, handed } = l;
+        const isOurs = o.shop.id === at.shopId;
+        const waits = (o.status === "placed" || o.status === "scheduled") && o.roastId !== null;
+        const state = !isOurs
+          ? "elsewhere"
+          : o.status === "fulfilled"
+            ? "picked_up"
+            : o.status === "cancelled" || o.status === "refunded"
+              ? "cancelled"
+              : o.fulfillment === "shipping"
+                ? "by_mail"
+                : l.stopped
+                  ? "stopped"
+                  : waits
+                    ? "waits"
+                    : "here";
+        return {
+          state,
+          number: isOurs ? o.number : null,
+          name: w.shortName(o.counterName),
+          coffees: coffeesIn(o),
+          shop: isOurs ? null : { name: o.shop.name, town: o.shop.town },
+          at: isoOrNull(isOurs ? (handed?.at ?? null) : null),
+          by: isOurs ? (handed?.by ?? null) : null,
+          roastOn: o.roastOn,
+          pickupFrom: isoOrNull(o.pickupFrom),
+        } as const;
+      }),
+    };
   });
 
   open(getShopOrder, async (call): Promise<ShopOrder> => {
@@ -648,9 +697,11 @@ export function workRoutes(open: Open, app: App) {
 
   open(listBoxes, async (call) => {
     const { at } = atWork(call);
-    const { boxes, sizes, collect, mail } = await work.boxes(at);
+    const { boxes, sizes, collect, mail, weighThem, labelsWaitSince } = await work.boxes(at);
     return {
       mail,
+      weighThem,
+      labelsWaitSince: isoOrNull(labelsWaitSince),
       collect,
       sizes,
       boxes: boxes.map((b) => ({
@@ -671,6 +722,8 @@ export function workRoutes(open: Open, app: App) {
         roastedOn: b.order.items.find((i) => i.roastedOn !== null)?.roastedOn ?? null,
         cameBack: b.order.cameBack ?? false,
         isGift: b.order.gift !== null,
+        hint: b.hint,
+        leavesOn: b.order.leavesOn,
       })),
     };
   });

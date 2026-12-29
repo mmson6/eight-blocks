@@ -38,6 +38,12 @@ export function makeOurSwitches({ unit, clock }: { readonly unit: UnitOfWork<Tx>
       at: clock.now(),
     });
 
+  const isNewEnough = (version: string, key: "min_app_version" | "min_roaster_app_version") =>
+    unit.look(SYSTEM, async (tx) => {
+      const oldest = await tx.switches.value(key);
+      return oldest === null || !isOlder(version, oldest);
+    });
+
   return {
     /** Off needs a reason, for whoever finds it off tomorrow. */
     flip: (
@@ -67,19 +73,18 @@ export function makeOurSwitches({ unit, clock }: { readonly unit: UnitOfWork<Tx>
       }),
 
     /** An app that is too old may not know our prices and terms as they are now. */
-    mayOrder: (appVersion: string): Promise<boolean> =>
-      unit.look(SYSTEM, async (tx) => {
-        const oldest = await tx.switches.value("min_app_version");
-        return oldest === null || !isOlder(appVersion, oldest);
-      }),
+    mayOrder: (appVersion: string): Promise<boolean> => isNewEnough(appVersion, "min_app_version"),
+    /** The same for the app for roasteries. */
+    mayWork: (appVersion: string): Promise<boolean> => isNewEnough(appVersion, "min_roaster_app_version"),
 
-    /** Older apps are asked to update before they order. */
-    oldestApp: (us: Us, version: string): Promise<void> =>
+    /** Older apps are asked to update before they order, and those of roasteries before they change a price. */
+    oldestApp: (us: Us, version: string, app: "customer" | "roaster" = "customer"): Promise<void> =>
       unit.run(SYSTEM, async (tx) => {
+        const key = app === "customer" ? "min_app_version" : "min_roaster_app_version";
         const value = version.trim();
         if (!VERSION.test(value)) throw new Refused("invalid_request", { field: "version" });
-        await tx.switches.set("min_app_version", { on: true, value, by: us.email, at: clock.now() });
-        await write(tx, us, "min_app_version", { on: true, version: value });
+        await tx.switches.set(key, { on: true, value, by: us.email, at: clock.now() });
+        await write(tx, us, key, { on: true, version: value });
       }),
   };
 }

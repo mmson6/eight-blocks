@@ -14,6 +14,8 @@ export interface TalkRecord {
   readonly orderId: string | null;
   readonly roasteryId: string | null;
   readonly person: Person;
+  /** "from_the_shop": the shop has written first. */
+  readonly about: string;
   readonly status: "open" | "answered" | "closed";
   readonly solvedAt: Date | null;
 }
@@ -32,7 +34,7 @@ export interface Talks {
   get(id: string): Promise<TalkRecord>;
   ofReport(reportId: string): Promise<{ readonly id: string } | null>;
   /** The conversation about this order that is still open. */
-  openOf(orderId: string): Promise<{ readonly id: string } | null>;
+  openOf(orderId: string): Promise<{ readonly id: string; readonly about: string } | null>;
   say(
     id: string,
     line: {
@@ -100,6 +102,8 @@ export interface LineWish {
   /** For somebody we do not know yet. */
   readonly email: string | null;
   readonly about: string | null;
+  /** They write for their shop. The answer comes to the app for roasteries. */
+  readonly shop?: string | null;
 }
 
 const MOST = 4000;
@@ -124,12 +128,14 @@ export const makeWriteToUs =
         : order
           ? await tx.talks.openOf(order.id)
           : null;
+      const shop = wish.shop ? await tx.shops.withSlug(wish.shop) : null;
+      const isTheirs = shop && who.kind === "user" && (await tx.team.member(shop.id, who.userId));
       const { id } =
         going ??
         (await tx.talks.start({
           person: order ? null : person,
           orderId: order?.id ?? null,
-          roasteryId: null,
+          roasteryId: isTheirs ? shop.id : null,
           about: wish.about?.trim().slice(0, 80) || "question",
           reportId: null,
           at: now,
@@ -141,6 +147,15 @@ export const makeWriteToUs =
         at: now,
       });
       await tx.talks.set(id, { status: "open" });
+      // The shop had written, and this is the answer to it.
+      const ofTalk = going && "orderId" in going ? (going as TalkRecord).orderId : null;
+      const orderId = order?.id ?? ofTalk;
+      if (orderId && going?.about === "from_the_shop")
+        await tx.outbox.add({
+          kind: "email",
+          email: "wrote_back",
+          about: { orderId, talkId: id, at: now.toISOString() },
+        });
       return { talkId: id };
     });
   };

@@ -299,7 +299,7 @@ describe.skipIf(!adminUrl)("the shelf of a shop", () => {
     const size = (await ana.call(getShopCoffee, { params: { shop, id } })).sizes[0]?.id ?? "";
     const put = (bags: number, roastedOn: string) =>
       jamie.ask(setReadyBags, { params, body: { size, bags, roastedOn } });
-    expect((await put(6, "2027-04-13")).body).toEqual({ until: "2027-04-20" });
+    expect((await put(6, "2027-04-13")).body).toEqual({ until: "2027-04-20", bags: 6 });
     expect((await page("rwanda-nyamasheke")).body).toMatchObject({ sizes: [{ ready: "2027-04-13" }] });
     expect((await put(6, "2027-04-16")).details).toMatchObject({ why: "not_yet" });
     expect((await put(6, "2027-04-07")).details).toMatchObject({ why: "too_old" });
@@ -496,10 +496,11 @@ describe.skipIf(!adminUrl)("the shelf of a shop", () => {
       ["Rwanda Nyamasheke", 2, 340],
     ]);
     const { stickers } = await jamie.call(getStickers, { params, query: { roast: on } });
+    // They come out of the printer in the order in which the bags are filled: coffee by coffee.
     expect(stickers.map((s) => [s.coffee, s.size])).toEqual([
       ["Ethiopia Guji Hambela", "6 oz"],
-      ["Rwanda Nyamasheke", "6 oz"],
       ["Ethiopia Guji Hambela", "6 oz"],
+      ["Rwanda Nyamasheke", "6 oz"],
       ["Rwanda Nyamasheke", "6 oz"],
     ]);
 

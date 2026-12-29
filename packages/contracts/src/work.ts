@@ -181,6 +181,8 @@ export const WorkLine = z.object({
   friend: z.boolean(),
   /** Bought from the bags that were ready. It has no roast to wait for. */
   fromReady: z.boolean(),
+  /** It was packed for the mail, and somebody picks it up after all: it has to come out of its box. */
+  wasBoxed: z.boolean(),
   /** A box has to be with the mail on this day. */
   leavesOn: Day.nullable(),
   placedAt: Moment.nullable(),
@@ -384,6 +386,22 @@ export const Today = z.object({
   /** Since yesterday. */
   fresher: z.array(WorkLine),
   next: RoastBrief.nullable(),
+  /** Before the shop closes for the day somebody counts the shelf. null: it is closed today, or nobody picks up here. */
+  closing: z
+    .object({
+      at: Moment,
+      counted: z.object({ at: Moment, by: z.string().nullable() }).nullable(),
+    })
+    .nullable(),
+  /** What would stop new orders, or cost more, with its day. Only for whoever leads the shop. */
+  soon: z.array(
+    z.object({
+      what: z.enum(["license", "agreement", "details", "bank", "fee", "goal"]),
+      on: Day,
+      /** The new license is here, and we look at it. */
+      weLook: z.boolean(),
+    }),
+  ),
   /** The last order that came in, so that an open screen notices the one after it. */
   newest: z.string().nullable(),
   /** This person wants to hear it. */
@@ -454,6 +472,7 @@ export const markRoasted = endpoint({
   method: "POST",
   path: "/v1/roaster/:shop/roasts/:id/done",
   door: "staff",
+  evenOld: true,
   what: "All roasted, or only some coffees. Customers hear it ten minutes later.",
   params: byId,
   body: z.object({
@@ -479,6 +498,7 @@ export const undoRoasted = endpoint({
   method: "POST",
   path: "/v1/roaster/:shop/roasts/:id/undo",
   door: "staff",
+  evenOld: true,
   what: "Within ten minutes. Nobody has heard of it yet.",
   params: byId,
   answer: Done,
@@ -618,8 +638,45 @@ export const listShopOrders = endpoint({
       to_ship: z.number(),
     }),
     orders: z.array(WorkLine),
+    /** Bags of cafés and offices with this name. Only of a search. */
+    cafes: z.array(BusinessBags),
     next: z.string().nullable(),
   }),
+});
+
+/**
+ * What somebody showed or said at the counter. here: hand it over. waits: it is not roasted yet. elsewhere: another shop has it. picked_up: somebody
+ * has it already. by_mail: it goes there in a box. cancelled, stopped: nobody gets this one.
+ */
+export const CodeFound = z.object({
+  state: z.enum(["here", "waits", "elsewhere", "picked_up", "by_mail", "cancelled", "stopped"]),
+  /** null: it belongs to another shop. */
+  number: z.string().nullable(),
+  name: z.string(),
+  coffees: z.string(),
+  shop: z.object({ name: z.string(), town: z.string().nullable() }).nullable(),
+  /** When it was picked up. */
+  at: Moment.nullable(),
+  by: z.string().nullable(),
+  roastOn: Day.nullable(),
+  pickupFrom: Moment.nullable(),
+});
+export type CodeFound = z.infer<typeof CodeFound>;
+
+export const lookAtCode = endpoint({
+  id: "lookAtCode",
+  method: "POST",
+  path: "/v1/roaster/:shop/shown-code",
+  door: "staff",
+  evenOld: true,
+  what: "Whose bag it is, from the four numbers, or from the picture on a phone. Nothing found: nobody has this code.",
+  params: shop,
+  body: z.object({
+    code: z.string().trim().max(8),
+    /** Only the picture holds it. */
+    number: z.string().max(20).optional(),
+  }),
+  answer: z.object({ found: z.array(CodeFound) }),
 });
 
 export const ShopStep = z.enum([
@@ -769,6 +826,7 @@ export const markReady = endpoint({
   method: "POST",
   path: "/v1/roaster/:shop/ready",
   door: "staff",
+  evenOld: true,
   what: "These bags stand on the shelf. Each customer gets an email, and the seven days start.",
   params: shop,
   body: z.object({ numbers: Numbers, ago: Ago }),
@@ -780,6 +838,7 @@ export const undoReady = endpoint({
   method: "POST",
   path: "/v1/roaster/:shop/ready/undo",
   door: "staff",
+  evenOld: true,
   what: "The wrong names, within two minutes. Nobody has heard of it yet.",
   params: shop,
   body: z.object({ numbers: Numbers }),
@@ -791,6 +850,7 @@ export const handOver = endpoint({
   method: "POST",
   path: "/v1/roaster/:shop/orders/:number/hand-over",
   door: "staff",
+  evenOld: true,
   what: "The bag is in their hands. A tap without a signal carries its own time.",
   params: byNumber,
   body: HowHandedOver.extend({ at: Moment.nullish() }),
@@ -802,6 +862,7 @@ export const handOverMany = endpoint({
   method: "POST",
   path: "/v1/roaster/:shop/bags/hand-over",
   door: "staff",
+  evenOld: true,
   what: "One person, several bags: all of them at once, or none.",
   params: shop,
   body: HowHandedOver.extend({ numbers: z.array(z.string().max(20)).min(1).max(20) }),
@@ -813,6 +874,7 @@ export const atCounter = endpoint({
   method: "POST",
   path: "/v1/roaster/:shop/orders/:number/counter",
   door: "staff",
+  evenOld: true,
   what: "What happened to a bag: another one given, none left, or it lay on the table when they were gone.",
   params: byNumber,
   body: z.discriminatedUnion("what", [
@@ -954,6 +1016,7 @@ export const undoHandOver = endpoint({
   method: "POST",
   path: "/v1/roaster/:shop/orders/:number/undo",
   door: "staff",
+  evenOld: true,
   what: "Wrong person, within ten minutes.",
   params: byNumber,
   answer: Done,
@@ -1026,6 +1089,13 @@ export const BoxToShip = z.object({
   cameBack: z.boolean(),
   /** A card goes in the box, and nothing with a price. */
   isGift: z.boolean(),
+  /**
+   * late: it should have left before today. after_all: it waited on the shelf, and goes by mail now. new_address: it came back, and has another
+   * label. not_scanned: its label is two days old, and nobody has seen the box.
+   */
+  hint: z.enum(["late", "after_all", "new_address", "not_scanned"]).nullable(),
+  /** On this day it should leave, or should have left. */
+  leavesOn: Day.nullable(),
 });
 export type BoxToShip = z.infer<typeof BoxToShip>;
 
@@ -1052,6 +1122,10 @@ export const listBoxes = endpoint({
     sizes: z.array(BoxMeasure.extend({ isOurs: z.boolean() })),
     /** The next mail, whose day stands on a label from now. `at`: minutes after midnight, or null as long as nobody has said when it comes. */
     mail: z.object({ on: Day, at: z.number().nullable() }),
+    /** The last ones were heavier than we had said, so somebody should weigh them. */
+    weighThem: z.boolean(),
+    /** Labels do not come right now. We keep trying since then. */
+    labelsWaitSince: Moment.nullable(),
     /** The mail comes for them on this day. */
     collect: z.object({ on: Day, boxes: z.number() }).nullable(),
   }),
@@ -1404,6 +1478,7 @@ export const stopBatch = endpoint({
   method: "POST",
   path: "/v1/roaster/:shop/batch-stops",
   door: "staff",
+  evenOld: true,
   what: "Takes one roast off sale and tells everybody who bought it here.",
   person: true,
   once: true,
@@ -1471,6 +1546,7 @@ export const tickStopStep = endpoint({
   method: "PUT",
   path: "/v1/roaster/:shop/batch-stops/:id/steps/:step",
   door: "staff",
+  evenOld: true,
   what: "One thing after a stopped batch is done.",
   params: byId.extend({ step: z.enum(["shelf", "cafes", "own_website", "counter_sign", "written_down"]) }),
   body: z.object({ done: z.boolean(), note: z.string().trim().max(1000).nullish() }),

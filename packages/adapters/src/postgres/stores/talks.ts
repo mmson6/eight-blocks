@@ -51,6 +51,7 @@ export function talkStore(trx: Scoped): Talks {
           orderId: t.order_id,
           roasteryId: t.roastery_id,
           person: { userId: t.user_id, email: t.email },
+          about: t.about,
           status: t.status,
           solvedAt: t.solved_at,
         };
@@ -71,7 +72,7 @@ export function talkStore(trx: Scoped): Talks {
       asSystem(trx, async () => {
         const t = await trx
           .selectFrom("support_thread")
-          .select("id")
+          .select(["id", "about"])
           .where("order_id", "=", orderId)
           .where("status", "!=", "closed")
           .orderBy("created_at", "desc")

@@ -8,8 +8,10 @@ export async function changed(
   order: Pick<OrderRecord, "id" | "number"> | null,
   what: string,
   about: Readonly<Record<string, string>> = {},
+  /** As long as somebody can take it back, nobody has to hear of it. */
+  at?: Date,
 ): Promise<void> {
-  await tx.outbox.add({
+  const message = {
     kind: "email",
     email: "something_changed",
     about: {
@@ -21,5 +23,6 @@ export async function changed(
       ...(m.session ? { notFor: m.session } : {}),
       id: crypto.randomUUID(),
     },
-  });
+  } as const;
+  await (at ? tx.outbox.add(message, at) : tx.outbox.add(message));
 }

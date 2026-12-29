@@ -78,6 +78,17 @@ export function handStore(trx: Scoped, who: Who): Hands {
       await asSystem(trx, () => trx.updateTable("roastery").set(set).where("id", "=", shopId).execute());
     },
 
+    async counted(shopId, by, at) {
+      await mustWorkAt(trx, who, shopId, "staff");
+      await asSystem(trx, () =>
+        trx
+          .updateTable("roastery")
+          .set({ shelf_counted_at: at, shelf_counted_by: by })
+          .where("id", "=", shopId)
+          .execute(),
+      );
+    },
+
     async leaveOut(roastId, productId, by, at) {
       await trx
         .insertInto("roast_without")

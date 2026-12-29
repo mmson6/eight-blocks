@@ -1,6 +1,7 @@
 import type { FoodPaper, FoodPaperKind } from "../../directory/license";
 import { licenseOf } from "../../directory/license";
 import {
+  DETAILS_ANSWER_DAYS,
   type DetailsAsked,
   detailsStep,
   mayTakeOrders,
@@ -10,7 +11,7 @@ import {
 } from "../../directory/opening";
 import type { PayoutGateway } from "../../ports/payout-gateway";
 import type { UnitOfWork } from "../../ports/unit-of-work";
-import { newestOf, rateIn } from "../../pricing/commission";
+import { isDearer, newestOf, planOn, rateIn } from "../../pricing/commission";
 import { lastDayOf, type Offer, planToOffer } from "../../pricing/offer";
 import { taxRateOn } from "../../pricing/tax-rate";
 import { DEFAULT_FEE_PLAN_CODE, type FeePlan } from "../../pricing/types";
@@ -80,6 +81,8 @@ export interface SetupRecord {
 export interface Setups {
   /** Locks the shop. */
   get(shopId: string): Promise<SetupRecord>;
+  /** The same without a lock, for a page. */
+  look(shopId: string): Promise<SetupRecord>;
   saveBusiness(
     shopId: string,
     set: { readonly legalName?: string; readonly legalAddress?: string; readonly taxAccount?: string | null },
@@ -440,6 +443,11 @@ export const makeDecidePaper =
         await tx.outbox.add({ kind: "email", email: "license_refused", about: { paperId: id } });
         return;
       }
+      await tx.outbox.add({
+        kind: "email",
+        email: "license_is_fine",
+        about: { roasteryId: shopId, paperId: id },
+      });
       const { approved, validUntil } = licenseOf(s.papers);
       const today = localTime(at, s.timeZone).day;
       if (s.heldBecause === "license_ran_out" && approved && (validUntil === null || validUntil >= today)) {
@@ -497,6 +505,58 @@ export function holdsNow(s: SetupRecord, today: PlainDate): Exclude<HeldBecause,
   );
   return answer === "yes" ? null : answer;
 }
+
+/** What would stop new orders of a shop, or cost it more, and the day on which it does (roasters, rule 55). */
+export interface Soon {
+  readonly what: "license" | "agreement" | "details" | "bank" | "fee" | "goal";
+  readonly on: PlainDate;
+  /** We have the new paper, and look at it. */
+  readonly weLook?: true;
+}
+const SOON_DAYS = 30;
+
+/** A line on Today before it happens, and not only a letter a month before. */
+export const makeWhatIsSoon =
+  ({ unit, clock }: SetupDeps) =>
+  (m: Member): Promise<readonly Soon[]> =>
+    unit.look(asPerson(m), async (tx) => {
+      const now = clock.now();
+      const s = await tx.setups.look(m.shopId);
+      if (s.status !== "active" && s.status !== "paused") return [];
+      const today = localTime(now, s.timeZone).day;
+      const last = addDays(today, SOON_DAYS);
+      const soon: Soon[] = [];
+      const add = (what: Soon["what"], on: PlainDate | null, more: Pick<Soon, "weLook"> = {}) => {
+        if (on !== null && on > today && on <= last) soon.push({ what, on, ...more });
+      };
+      const { validUntil } = licenseOf(s.papers);
+      add(
+        "license",
+        validUntil && addDays(validUntil, 1),
+        s.papers.some((p) => p.waiting) ? { weLook: true } : {},
+      );
+      if (s.newest && s.agreement?.version !== s.newest.version) add("agreement", s.newest.startsOn);
+      if (s.detailsAsked) {
+        const { on, againOn } = s.detailsAsked;
+        add("details", addDays(againOn ?? addDays(on, DETAILS_ANSWER_DAYS), DETAILS_ANSWER_DAYS + 1));
+      }
+      if (!s.bank.canBePaid && s.firstOrderAt)
+        add("bank", addDays(localTime(s.firstOrderAt, s.timeZone).day, s.market.bankDays + 1));
+      const pricing = (await tx.shopping.plans([m.shopId])).get(m.shopId);
+      if (pricing) {
+        const planAt = (day: PlainDate) => planOn(pricing, atLocal(day, 12 * 60, s.timeZone));
+        const before = planAt(today);
+        for (let day = addDays(today, 1); day <= last; day = addDays(day, 1)) {
+          const next = planAt(day);
+          if (next.id === before.id) continue;
+          if (isDearer(before, next)) add("fee", day);
+          break;
+        }
+      }
+      const standing = await tx.standings.saved(m.shopId);
+      if (standing && standing.standing !== "good") soon.push({ what: "goal", on: standing.since });
+      return soon.sort((a, b) => (a.on < b.on ? -1 : 1));
+    });
 
 /** Every night, for every shop that sells: may it go on? (`mayTakeOrders`) */
 export const makeAskWhoMaySell =

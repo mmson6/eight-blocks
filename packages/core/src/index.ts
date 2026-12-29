@@ -35,6 +35,7 @@ export * from "./directory/shop-news";
 export * from "./orders/arrival";
 export * from "./orders/bag";
 export * from "./orders/choices";
+export * from "./orders/find-name";
 export * from "./orders/gift";
 export * from "./orders/here";
 export * from "./orders/hold";

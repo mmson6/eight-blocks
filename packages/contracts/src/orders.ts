@@ -198,6 +198,12 @@ export const Order = z.object({
   /** From this moment on they may take the money, if it is still not ready. */
   chooseFrom: Moment.nullable(),
   pickup: z.object({ name: z.string(), code: z.string() }).nullable(),
+  /** The shop needed longer and has said a new hour. It stands in `pickupFrom`, and here is what had been promised (App C.9). */
+  newTime: z.object({ was: Moment.nullable() }).nullable(),
+  /** Somebody else picks it up with a link (App C.8). */
+  friend: z.object({ since: Moment, email: z.string().nullable() }).nullable(),
+  /** Their name is in letters that nobody at the counter may be able to call out (App C.13). `says`: what the sticker says instead. */
+  counterName: z.object({ says: z.string().nullable() }).nullable(),
   shipTo: Address.nullable(),
   items: z.array(OrderItem),
   money: Money,
@@ -748,6 +754,8 @@ export const writeToUs = endpoint({
     email: z.email().max(200).nullish(),
     about: z.string().trim().max(80).nullish(),
     talkId: z.uuid().nullish(),
+    /** Somebody of this shop asks for it. The answer comes to the app for roasteries. */
+    shop: z.string().max(80).nullish(),
   }),
   answer: Done,
 });

@@ -48,6 +48,7 @@ export interface Hands {
   takeOut(shopId: string, batch: BatchPlace): Promise<void>;
   printed(shopId: string, what: "stickers" | "labels", at: Date): Promise<void>;
   habits(shopId: string, h: Habits): Promise<void>;
+  counted(shopId: string, by: string, at: Date): Promise<void>;
   leaveOut(roastId: string, productId: string, by: string, at: Date): Promise<void>;
   /** From this roast, or from all that are still open. False: it was in all of them. */
   putBack(productId: string, roastId: string | null): Promise<boolean>;
@@ -99,6 +100,8 @@ export function makeHands({ unit, clock }: WorkDeps) {
       }),
 
     habits: (m: Member, h: Habits): Promise<void> => change(m, (tx) => tx.hands.habits(m.shopId, h)),
+    /** "That is right": the shelf before closing (roasters 2.9). What was missing has been handed over by the count before. */
+    counted: (m: Member): Promise<void> => change(m, (tx, now) => tx.hands.counted(m.shopId, m.userId, now)),
 
     printed: (m: Member, what: "stickers" | "labels"): Promise<void> =>
       change(m, (tx, now) => tx.hands.printed(m.shopId, what, now)),

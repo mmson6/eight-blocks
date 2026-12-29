@@ -897,6 +897,7 @@ export type SwitchKey =
   | "first_order_discount"
   | "text_messages"
   | "min_app_version"
+  | "min_roaster_app_version"
   | "banner";
 
 /** A message is a row before it is an email, saved with the change it tells about. Only ids, never an amount. */

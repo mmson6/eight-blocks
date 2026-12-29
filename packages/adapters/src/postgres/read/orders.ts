@@ -7,6 +7,7 @@ import {
   bestDays,
   type Cents,
   type Clock,
+  canReadAtCounter,
   cents,
   coffeesIn,
   type FlavorFamily,
@@ -157,6 +158,9 @@ export interface OrderOnPage {
   readonly talkId: string | null;
   readonly again: readonly Wish[];
   readonly askAbout: string | null;
+  readonly newTime: { readonly was: Date | null } | null;
+  readonly friend: { readonly since: Date; readonly email: string | null } | null;
+  readonly counterName: { readonly says: string | null } | null;
 }
 
 /** After this many days we ask "Would you buy it again?". */
@@ -461,11 +465,24 @@ async function onPage(trx: Scoped, tx: Tx, order: OrderRecord, now: Date): Promi
     .executeTakeFirstOrThrow();
   const events = await trx
     .selectFrom("order_event")
-    .select(["kind", "occurred_at"])
+    .select(["kind", "occurred_at", "note"])
     .where("order_id", "=", id)
     .orderBy("occurred_at")
     .execute();
   const lastOf = (kind: string): Date | null => events.findLast((e) => e.kind === kind)?.occurred_at ?? null;
+  // The hour before the newest one: another new hour, or that of the roast.
+  const newTimes = events.flatMap((e) => (e.kind === "new_time" && e.note ? [e.note] : []));
+  const roast =
+    order.newTime && order.roastId
+      ? await trx.selectFrom("roast").select("pickup_from").where("id", "=", order.roastId).executeTakeFirst()
+      : null;
+  const wasPromised = newTimes.at(-2) ?? roast?.pickup_from.toISOString() ?? null;
+  const friend = await trx
+    .selectFrom("friend_pickup")
+    .select(["created_at", "email"])
+    .where("order_id", "=", id)
+    .where("ended_at", "is", null)
+    .executeTakeFirst();
   const others = await trx
     .selectFrom("orders as o")
     .innerJoin("roastery as r", "r.id", "o.roastery_id")
@@ -629,6 +646,12 @@ async function onPage(trx: Scoped, tx: Tx, order: OrderRecord, now: Date): Promi
       fineAgain: s.reopened_at !== null,
     })),
     talkId: talk?.id ?? null,
+    newTime: order.newTime ? { was: wasPromised ? new Date(wasPromised) : null } : null,
+    friend: friend ? { since: friend.created_at, email: friend.email } : null,
+    counterName:
+      order.pickupName === null || canReadAtCounter(order.pickupName)
+        ? null
+        : { says: order.counterName === order.pickupName ? null : order.counterName },
     again: onceMore(order, menu),
     askAbout: asked
       ? (order.items.find((i) => !answered.some((a) => a.order_item_id === i.id))?.id ?? null)

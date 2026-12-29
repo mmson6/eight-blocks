@@ -225,6 +225,7 @@ export function makeWorker(app: App, log: WorkerLog): Worker {
       case "order_green":
       case "tax_date":
       case "cash_low":
+      case "invoice_came":
       case "source_stopped": {
         const { roastery_id: shopId, ...days } = payload as Record<string, string>;
         const result = await app.sendMail(kind, { ...days, shopId: shopId ?? "" });

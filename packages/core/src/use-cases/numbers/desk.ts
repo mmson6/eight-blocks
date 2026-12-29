@@ -340,7 +340,8 @@ export type NumbersNews =
   | "order_green"
   | "tax_date"
   | "cash_low"
-  | "source_stopped";
+  | "source_stopped"
+  | "invoice_came";
 
 /** What the pages need to know about the shop itself. */
 export interface NumbersShop {

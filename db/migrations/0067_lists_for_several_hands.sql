@@ -58,6 +58,11 @@ grant select (printed_last, printed_last_at) on roastery to eb_app;
 -- The law wants the name and the address of whoever has packed food. Most bags have a label of their own with it (rule 83). null: we have not
 -- asked yet.
 alter table roastery add column sticker_with_address boolean;
+-- "The shelf is right", before the shop closes. The line on Today is gone then, on every device.
+alter table roastery
+  add column shelf_counted_at timestamptz,
+  add column shelf_counted_by text;
+grant select (shelf_counted_at, shelf_counted_by) on roastery to eb_app;
 grant select (sticker_with_address), update (sticker_with_address) on roastery to eb_app;
 
 -- ---- Sold out for one roast -------------------------------------------------------------------------------------------------------
@@ -175,6 +180,19 @@ create function app_sold_until(shop uuid, on_day date, here timestamptz, own tim
   $$;
 revoke all on function app_sold_until(uuid, date, timestamptz, timestamptz) from public;
 grant execute on function app_sold_until(uuid, date, timestamptz, timestamptz) to eb_app;
+
+-- ---- An invoice came by email --------------------------------------------------------------------------------------------------------
+
+-- The job that reads the numbers may say this, too. It names the shop and the paper, and nothing of what stands on it.
+drop policy job_insert on outbox;
+create policy job_insert on outbox for insert to eb_numbers
+  with check (kind in ('week_ready', 'month_ready', 'number_missing', 'order_green', 'tax_date', 'cash_low',
+                       'source_stopped', 'invoice_came')
+              and only_ids_and_dates(payload));
+
+-- ---- Two apps, and each has an oldest version that still works for everything --------------------------------------------------------
+
+insert into switch (key, enabled, value) values ('min_roaster_app_version', true, '1.0');
 
 -- ---- A name that nobody can call out ----------------------------------------------------------------------------------------------
 

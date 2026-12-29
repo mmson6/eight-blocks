@@ -3,10 +3,16 @@ import {
   addDays,
   atLocal,
   batchesFor,
+  cashPage,
+  certificateUntil,
+  incomeTaxPage,
   localTime,
+  type OpenNumbers,
   type PlainDate,
   plainDate,
+  salesTaxPage,
   weekday,
+  weekPage,
 } from "@eightblocks/core";
 import * as w from "@eightblocks/words";
 import { sql } from "kysely";
@@ -685,8 +691,24 @@ async function whoDid({ trx }: MailContext, userId: string | undefined): Promise
   if (!u.device) return w.firstName(u.name) || "Somebody";
   return u.place ? `Somebody ${w.PLACE_WORDS[u.place]}` : "Somebody";
 }
+/** Whose bags are roasted since that moment. */
+async function peopleOf({ trx }: MailContext, a: About): Promise<number> {
+  const row = await trx
+    .selectFrom("orders as o")
+    .innerJoin("order_event as e", "e.order_id", "o.id")
+    .select((x) => x.fn.count<string>("o.id").distinct().as("n"))
+    .where("o.roast_id", "=", a.roastId ?? "")
+    .where("o.status", "not in", ["draft", "placed", "scheduled", "cancelled", "refunded"])
+    .where("e.kind", "=", "roasted")
+    .where("e.occurred_at", "=", new Date(a.at ?? 0))
+    .executeTakeFirst();
+  return Number(row?.n ?? 0);
+}
 const somethingChanged = about(async (_shop, a, context) => {
   const o = a.orderId ? await oneOrder(context, a.orderId) : null;
+  // Taken back within the ten minutes: then nobody has heard anything.
+  const heard = a.what === "roasted" ? await peopleOf(context, a) : null;
+  if (heard === 0) return null;
   return {
     key: `changed:${a.id}`,
     kind: "changed",
@@ -695,7 +717,7 @@ const somethingChanged = about(async (_shop, a, context) => {
       what: a.what ?? "",
       coffee: a.coffee ?? null,
       name: o?.counterName ?? null,
-      n: Number(a.n ?? 0),
+      n: heard ?? Number(a.n ?? 0),
       because: a.because ?? null,
     }),
     page: o ? `/orders/${o.number}` : (a.page ?? ""),
@@ -798,6 +820,218 @@ const HELD_BECAUSE: Readonly<Record<string, string>> = {
   us: "We have stopped them. The page says why.",
 };
 
+// ---- Cafés and offices ---------------------------------------------------------------------------
+
+/** "It went out" was not pressed, and without it nothing stands on an invoice. The first of the day names the business. */
+const cafeForgotten: WriteTeam = async (context, a) => {
+  const shop = await shopRow(context, a.roasteryId);
+  if (!shop || !a.at) return [];
+  const o = await context.trx
+    .selectFrom("wholesale_order as o")
+    .innerJoin("company as c", "c.id", "o.company_id")
+    .select(["o.number", "c.name"])
+    .where("o.roastery_id", "=", shop.id)
+    .where("o.status", "=", "placed")
+    .where("o.asked_out_at", "=", new Date(a.at))
+    .orderBy("o.number")
+    .executeTakeFirst();
+  return o
+    ? [
+        at(shop, {
+          key: `business_out:${shop.id}:${a.at}`,
+          kind: "business",
+          words: w.teamNotices.did_the_cafe_get_it({ company: o.name }),
+          page: `/wholesale/orders/${o.number}`,
+          audience: "leads",
+          topic: "forgotten",
+          phones: quietly,
+        }),
+      ]
+    : [];
+};
+const certificateEnds: WriteTeam = async (context, a) => {
+  const c = await context.trx
+    .selectFrom("wholesale_account as a")
+    .innerJoin("company as c", "c.id", "a.company_id")
+    .select(["a.id", "a.roastery_id", "a.certificate_from", "a.told_end_of", "c.name"])
+    .where("a.id", "=", a.accountId ?? "")
+    .executeTakeFirst();
+  // A new one has its own day.
+  if (!c?.certificate_from || c.certificate_from !== c.told_end_of) return [];
+  const shop = await shopRow(context, c.roastery_id);
+  const on = certificateUntil(c.certificate_from);
+  return shop
+    ? [
+        at(shop, {
+          key: `certificate:${c.id}:${on}`,
+          kind: "business",
+          words: w.teamNotices.certificate_ends({ ...shop, company: c.name, on }),
+          page: `/wholesale/accounts/${c.id}`,
+          audience: "leads",
+          topic: "happened",
+          phones: quietly,
+        }),
+      ]
+    : [];
+};
+
+// ---- From the numbers ---------------------------------------------------------------------------
+
+/** What only the owner's numbers know. They say it as long as it is true, like the email beside it. */
+const fromNumbers =
+  (
+    page: (n: OpenNumbers, a: About) => Promise<Omit<Rest, "kind" | "audience" | "phones"> | null>,
+    o: { readonly kind: string },
+  ): WriteTeam =>
+  async (context, a) => {
+    const shop = await shopRow(context, a.shopId);
+    if (!shop) return [];
+    const one = await context.numbers({ who: { kind: "numbers" }, shopId: shop.id }, (n) => page(n, a));
+    return one ? [at(shop, { ...one, kind: o.kind, audience: "leads", phones: quietly })] : [];
+  };
+const zoneOf = (n: OpenNumbers) => ({ timeZone: n.shop.timeZone, today: n.today });
+const weekReady = fromNumbers(
+  async (n, a) => {
+    const week = await weekPage(n, plainDate(a.week ?? ""));
+    return week?.complete
+      ? {
+          key: `week:${a.week}`,
+          words: w.teamNotices.week_is_ready({ things: week.steps.length }),
+          page: `/review/week?week=${a.week}`,
+          topic: "week",
+        }
+      : null;
+  },
+  { kind: "week" },
+);
+const orderGreen = fromNumbers(
+  async (n, a) => {
+    const lotId = a.lot_id ?? "";
+    // Ordered in the meantime: then there is nothing to say.
+    if (n.desk.bought.some((b) => b.lotId === lotId && b.arrivedOn === null)) return null;
+    const order = n.orders().find((o) => o.lines.some((l) => l.lotId === lotId));
+    return order
+      ? {
+          key: `green:${lotId}:${a.by}`,
+          words: w.teamNotices.order_green({ ...zoneOf(n), name: n.lotWord(lotId), by: order.by }),
+          page: `/ahead/green/order?lot=${lotId}`,
+          topic: "money",
+        }
+      : null;
+  },
+  { kind: "money" },
+);
+const taxDate = fromNumbers(
+  async (n, a) => {
+    if (a.income_due) {
+      const { next } = incomeTaxPage(n);
+      return next && next.dueOn === a.income_due && next.needed > 0
+        ? {
+            key: `income_tax:${next.dueOn}`,
+            words: w.teamNotices.tax_is_due({ ...zoneOf(n), on: next.dueOn, what: "income" }),
+            page: "/tax/income",
+            topic: "money",
+          }
+        : null;
+    }
+    const page = await salesTaxPage(n, plainDate(a.from ?? ""));
+    return page.ready && !page.filed
+      ? {
+          key: `sales_tax:${page.from}${a.last_day ? ":last" : ""}`,
+          words: w.teamNotices.tax_is_due({ ...zoneOf(n), on: page.dueOn, what: "sales" }),
+          page: `/tax?from=${page.from}`,
+          topic: "money",
+        }
+      : null;
+  },
+  { kind: "money" },
+);
+const bankLow = fromNumbers(
+  async (n, a) => {
+    const page = await cashPage(n);
+    return page.ready && page.now.lowest.balance < page.floor
+      ? {
+          key: `bank_low:${a.on}`,
+          words: w.teamNotices.bank_gets_low({ ...zoneOf(n), on: page.now.lowest.on }),
+          page: "/ahead/cash",
+          topic: "money",
+        }
+      : null;
+  },
+  { kind: "money" },
+);
+/** A paper that was forwarded to the address of the shop. Somebody may have said yes to it already. */
+const invoiceCame = fromNumbers(
+  async (n, a) =>
+    n.desk.receipts.some((p) => p.id === a.receiptId)
+      ? {
+          key: `paper:${a.receiptId}`,
+          words: w.teamNotices.invoice_came(),
+          page: `/costs/receipts/${a.receiptId}`,
+          topic: "money",
+        }
+      : null,
+  { kind: "money" },
+);
+
+// ---- Labels, words and our answers --------------------------------------------------------------
+
+/** They did not come when somebody pressed "Print". Whoever pressed it has gone on with something else by now. */
+const labelsReady = aboutOrder(async (o, a, { trx }) => {
+  const label = await trx
+    .selectFrom("shipment as s")
+    .innerJoin("orders as x", "x.id", "s.order_id")
+    .select("s.id")
+    .where("x.roastery_id", "=", o.shopId)
+    .where("s.status", "=", "label")
+    .where("s.created_at", "=", new Date(a.asked ?? 0))
+    .executeTakeFirst();
+  return label
+    ? {
+        key: `labels:${a.asked}`,
+        kind: "labels",
+        words: w.teamNotices.labels_are_there({ ...shopOf(o), since: a.asked ?? "" }),
+        page: "/labels/printed",
+        audience: "counter",
+        topic: null,
+        phones: { sound: "once", shift: "today" },
+      }
+    : null;
+});
+const wroteBack = aboutOrder((o, a) => ({
+  key: `wrote:${a.talkId}:${a.at}`,
+  kind: "happened",
+  words: w.teamNotices.wrote_back({ name: o.counterName }),
+  page: `/orders/${o.number}`,
+  audience: "leads",
+  topic: "happened",
+  phones: quietly,
+}));
+/** Somebody of a shop asked us something. Whoever only bought a coffee gets the answer in the app for customers. */
+const weAnswered: WriteTeam = async (context, a) => {
+  const talk = await context.trx
+    .selectFrom("support_thread")
+    .select(["id", "user_id", "roastery_id"])
+    .where("id", "=", a.talkId ?? "")
+    .where("order_id", "is", null)
+    .executeTakeFirst();
+  const shop = talk?.user_id && talk.roastery_id ? await shopRow(context, talk.roastery_id) : null;
+  return talk?.user_id && shop
+    ? [
+        at(shop, {
+          key: `our_answer:${talk.id}:${a.at}`,
+          kind: "our_answer",
+          words: w.teamNotices.we_answered(),
+          page: `/talk/${talk.id}`,
+          audience: "everybody",
+          person: talk.user_id,
+          topic: null,
+          phones: quietly,
+        }),
+      ]
+    : [];
+};
+
 export const TEAM_MAILS: Readonly<Record<string, WriteTeam>> = {
   // Only on phones and tablets
   somebody_is_here: somebodyIsHere,
@@ -810,6 +1044,8 @@ export const TEAM_MAILS: Readonly<Record<string, WriteTeam>> = {
   open_the_app_once: openTheAppOnce,
   closes_early: closesEarly,
   something_changed: somethingChanged,
+  invoice_came: invoiceCame,
+  wrote_back: wroteBack,
   // Beside an email
   shop_question: shopQuestion,
   did_you_roast: didYouRoast,
@@ -821,12 +1057,14 @@ export const TEAM_MAILS: Readonly<Record<string, WriteTeam>> = {
   nobody_came: nobodyCame,
   pickups_wait: bagsWait,
   batch_lost: batchLost,
-  week_ready: money(
-    (a) => `week:${a.week}`,
-    () => w.teamNotices.week_is_ready({ things: 0 }),
-    "/review",
-    "week",
-  ),
+  wholesale_forgotten: cafeForgotten,
+  wholesale_certificate_ends: certificateEnds,
+  labels_ready: labelsReady,
+  our_answer: weAnswered,
+  week_ready: weekReady,
+  order_green: orderGreen,
+  tax_date: taxDate,
+  cash_low: bankLow,
   month_ready: money(
     (a) => `month:${a.month}`,
     (a) => w.teamNotices.month_is_ready({ month: w.monthName((a.month ?? "").slice(0, 10)) }),
@@ -837,6 +1075,40 @@ export const TEAM_MAILS: Readonly<Record<string, WriteTeam>> = {
   payout_sent: payout(w.teamNotices.payout_leaves, (status) => status !== "failed"),
   payout_failed: payout(w.teamNotices.payout_came_back, (status) => status === "failed"),
   someone_asks: someoneAsks,
+  joined_the_team: house(
+    (a) => `joined:${a.userId}`,
+    async (a, _, context) => {
+      const who = await context.trx
+        .selectFrom("auth_user")
+        .select("name")
+        .where("id", "=", a.userId ?? "")
+        .executeTakeFirst();
+      return who?.name ? w.teamNotices.joined({ name: who.name }) : null;
+    },
+    "/team",
+    { audience: "owner", sound: "none", kind: "team" },
+  ),
+  fee_changes: house(
+    (a) => `fee:${a.on ?? a.assignmentId}`,
+    async (a, shop, { trx }) => {
+      const ends = a.assignmentId
+        ? await trx
+            .selectFrom("roastery_fee_assignment")
+            .select("ends_at")
+            .where("id", "=", a.assignmentId)
+            .executeTakeFirst()
+        : null;
+      const on = a.on ?? (ends?.ends_at ? localTime(ends.ends_at, shop.timeZone).day : null);
+      return on && on >= shop.today ? w.teamNotices.fee_changes({ ...shop, on }) : null;
+    },
+    "/fees",
+    { audience: "owner", sound: "none", kind: "stops_orders" },
+  ),
+  license_is_fine: house((a) => `license_fine:${a.paperId}`, w.teamNotices.license_is_fine, "/page", {
+    audience: "leads",
+    sound: "none",
+    kind: "our_answer",
+  }),
   license_ends: house(
     (a) => `license:${a.on}`,
     (a, shop) => (a.on ? w.teamNotices.license_ends({ on: a.on, ...shop }) : null),
@@ -912,4 +1184,7 @@ export const TEAM_ONLY: readonly string[] = [
   "open_the_app_once",
   "closes_early",
   "something_changed",
+  "invoice_came",
+  "wrote_back",
+  "license_is_fine",
 ];

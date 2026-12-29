@@ -52,6 +52,11 @@ export function handRoutes(open: Open, app: App) {
     return done;
   });
 
+  open(c.shelfIsRight, async (call) => {
+    await hands.counted(atWork(call).member);
+    return done;
+  });
+
   // ---- The roast log ----
 
   open(c.getBatch, async (call) => {

@@ -22,146 +22,148 @@ export function setupStore(trx: Scoped, who: Who, now: () => Date): Setups {
     return asSystem(trx, work);
   };
 
+  const load = async (shopId: string, lock: boolean): Promise<SetupRecord> => {
+    const { rows } = await sql<{
+      id: string;
+      slug: string;
+      name: string;
+      status: SetupRecord["status"];
+      timezone: string;
+      held_because: HeldBecause | null;
+      market_id: string;
+      country: string;
+      tax_filed_by: "roastery" | "eightblocks";
+      partner_places: number;
+      partner_months: number;
+      bank_days: number;
+      legal_name: string | null;
+      legal_address: string | null;
+      tax_account: string | null;
+      phone: string | null;
+      city: string | null;
+      region: string;
+      pickup_enabled: boolean;
+      ships: boolean;
+      stripe_account_id: string | null;
+      payouts_enabled: boolean;
+    }>`
+      select r.id, r.slug, r.name, r.status, r.timezone, r.held_because, r.market_id, m.country, m.tax_filed_by,
+             m.partner_places, m.partner_months, m.bank_days, r.legal_name, r.legal_address, r.tax_account, l.phone,
+             l.city, l.region, r.pickup_enabled, r.ships, r.stripe_account_id, r.payouts_enabled
+      from roastery r
+      join market m on m.id = r.market_id
+      join listing l on l.roastery_id = r.id
+      where r.id = ${shopId}::uuid
+      ${lock ? sql`for no key update of r` : sql``}`.execute(trx);
+    const r = rows[0];
+    if (!r) throw new NotFound("roastery");
+    const papers = await trx
+      .selectFrom("roastery_license")
+      .select(["kind", "status", "valid_until"])
+      .where("roastery_id", "=", shopId)
+      .where("status", "!=", "rejected")
+      .where("kind", "!=", "organic")
+      .orderBy("created_at", "desc")
+      .execute();
+    const { rows: signed } = await sql<{
+      version: string;
+      signed_at: Date;
+      code: string;
+      months: number | null;
+    }>`
+      select g.version, g.signed_at, p.code, g.fee_plan_months as months
+      from signature_that_counts(${shopId}::uuid) g join fee_plan p on p.id = g.fee_plan_id`.execute(trx);
+    const { rows: plan } = await sql<{ code: string }>`
+      select p.code from roastery_fee_assignment a
+      join fee_plan p on p.id = a.fee_plan_id join roastery r on r.id = a.roastery_id
+      where a.roastery_id = ${shopId}::uuid and a.starts_at <= ${now()}
+        and a.starts_at > coalesce(r.left_at, '-infinity')
+      order by a.starts_at desc limit 1`.execute(trx);
+    const newest = await trx
+      .selectFrom("agreement_version")
+      .select(["version", "starts_on"])
+      .orderBy("starts_on", "desc")
+      .limit(1)
+      .executeTakeFirst();
+    const { rows: facts } = await sql<{ on_sale: number; first_order: Date | null }>`
+      select (select count(distinct p.id)::int from product p
+                join product_variant v on v.product_id = p.id and v.available
+                where p.roastery_id = ${shopId}::uuid and p.status = 'published' and p.sale_state = 'on_sale') as on_sale,
+             (select min(o.placed_at) from orders o
+                where o.roastery_id = ${shopId}::uuid and not o.is_test
+                  and o.status not in ('draft', 'cancelled')) as first_order`.execute(trx);
+    const opening = await trx
+      .selectFrom("opening_check")
+      .select(["opens_at", "answer"])
+      .where("roastery_id", "=", shopId)
+      .orderBy("sent_at", "desc")
+      .limit(1)
+      .executeTakeFirst();
+    const asked = await trx
+      .selectFrom("details_check")
+      .select(["year", "asked_at", "asked_again_at"])
+      .where("roastery_id", "=", shopId)
+      .where("answered_at", "is", null)
+      .orderBy("year", "desc")
+      .limit(1)
+      .executeTakeFirst();
+    const day = (at: Date) => localTime(at, r.timezone).day;
+    return {
+      id: r.id,
+      slug: r.slug,
+      name: r.name,
+      status: r.status,
+      timeZone: r.timezone,
+      heldBecause: r.held_because,
+      market: {
+        id: r.market_id,
+        country: r.country.trim(),
+        taxFiledBy: r.tax_filed_by,
+        partnerPlaces: r.partner_places,
+        partnerMonths: r.partner_months,
+        bankDays: r.bank_days,
+      },
+      legalName: r.legal_name,
+      legalAddress: r.legal_address,
+      taxAccount: r.tax_account,
+      phone: r.phone,
+      town: r.city,
+      region: r.region,
+      papers: papers.map((p) => ({
+        kind: p.kind as FoodPaper["kind"],
+        approved: p.status === "approved",
+        waiting: p.status === "pending",
+        validUntil: p.valid_until && plainDate(p.valid_until),
+      })),
+      agreement: signed[0]
+        ? {
+            version: signed[0].version,
+            signedAt: signed[0].signed_at,
+            planCode: signed[0].code,
+            months: signed[0].months,
+          }
+        : null,
+      plan: plan[0]?.code ?? null,
+      newest: newest ? { version: newest.version, startsOn: plainDate(newest.starts_on) } : null,
+      coffeesOnSale: facts[0]?.on_sale ?? 0,
+      pickup: r.pickup_enabled,
+      ships: r.ships,
+      opening: opening ? { opensAt: opening.opens_at, answer: opening.answer } : null,
+      bank: { accountId: r.stripe_account_id, canBePaid: r.payouts_enabled },
+      firstOrderAt: facts[0]?.first_order ?? null,
+      detailsAsked: asked
+        ? {
+            year: asked.year,
+            on: day(asked.asked_at),
+            againOn: asked.asked_again_at && day(asked.asked_again_at),
+          }
+        : null,
+    };
+  };
+
   return {
-    get: (shopId) =>
-      as("manager", shopId, async () => {
-        const { rows } = await sql<{
-          id: string;
-          slug: string;
-          name: string;
-          status: SetupRecord["status"];
-          timezone: string;
-          held_because: HeldBecause | null;
-          market_id: string;
-          country: string;
-          tax_filed_by: "roastery" | "eightblocks";
-          partner_places: number;
-          partner_months: number;
-          bank_days: number;
-          legal_name: string | null;
-          legal_address: string | null;
-          tax_account: string | null;
-          phone: string | null;
-          city: string | null;
-          region: string;
-          pickup_enabled: boolean;
-          ships: boolean;
-          stripe_account_id: string | null;
-          payouts_enabled: boolean;
-        }>`
-          select r.id, r.slug, r.name, r.status, r.timezone, r.held_because, r.market_id, m.country, m.tax_filed_by,
-                 m.partner_places, m.partner_months, m.bank_days, r.legal_name, r.legal_address, r.tax_account, l.phone,
-                 l.city, l.region, r.pickup_enabled, r.ships, r.stripe_account_id, r.payouts_enabled
-          from roastery r
-          join market m on m.id = r.market_id
-          join listing l on l.roastery_id = r.id
-          where r.id = ${shopId}::uuid
-          for no key update of r`.execute(trx);
-        const r = rows[0];
-        if (!r) throw new NotFound("roastery");
-        const papers = await trx
-          .selectFrom("roastery_license")
-          .select(["kind", "status", "valid_until"])
-          .where("roastery_id", "=", shopId)
-          .where("status", "!=", "rejected")
-          .where("kind", "!=", "organic")
-          .orderBy("created_at", "desc")
-          .execute();
-        const { rows: signed } = await sql<{
-          version: string;
-          signed_at: Date;
-          code: string;
-          months: number | null;
-        }>`
-          select g.version, g.signed_at, p.code, g.fee_plan_months as months
-          from signature_that_counts(${shopId}::uuid) g join fee_plan p on p.id = g.fee_plan_id`.execute(trx);
-        const { rows: plan } = await sql<{ code: string }>`
-          select p.code from roastery_fee_assignment a
-          join fee_plan p on p.id = a.fee_plan_id join roastery r on r.id = a.roastery_id
-          where a.roastery_id = ${shopId}::uuid and a.starts_at <= ${now()}
-            and a.starts_at > coalesce(r.left_at, '-infinity')
-          order by a.starts_at desc limit 1`.execute(trx);
-        const newest = await trx
-          .selectFrom("agreement_version")
-          .select(["version", "starts_on"])
-          .orderBy("starts_on", "desc")
-          .limit(1)
-          .executeTakeFirst();
-        const { rows: facts } = await sql<{ on_sale: number; first_order: Date | null }>`
-          select (select count(distinct p.id)::int from product p
-                    join product_variant v on v.product_id = p.id and v.available
-                    where p.roastery_id = ${shopId}::uuid and p.status = 'published' and p.sale_state = 'on_sale') as on_sale,
-                 (select min(o.placed_at) from orders o
-                    where o.roastery_id = ${shopId}::uuid and not o.is_test
-                      and o.status not in ('draft', 'cancelled')) as first_order`.execute(trx);
-        const opening = await trx
-          .selectFrom("opening_check")
-          .select(["opens_at", "answer"])
-          .where("roastery_id", "=", shopId)
-          .orderBy("sent_at", "desc")
-          .limit(1)
-          .executeTakeFirst();
-        const asked = await trx
-          .selectFrom("details_check")
-          .select(["year", "asked_at", "asked_again_at"])
-          .where("roastery_id", "=", shopId)
-          .where("answered_at", "is", null)
-          .orderBy("year", "desc")
-          .limit(1)
-          .executeTakeFirst();
-        const day = (at: Date) => localTime(at, r.timezone).day;
-        return {
-          id: r.id,
-          slug: r.slug,
-          name: r.name,
-          status: r.status,
-          timeZone: r.timezone,
-          heldBecause: r.held_because,
-          market: {
-            id: r.market_id,
-            country: r.country.trim(),
-            taxFiledBy: r.tax_filed_by,
-            partnerPlaces: r.partner_places,
-            partnerMonths: r.partner_months,
-            bankDays: r.bank_days,
-          },
-          legalName: r.legal_name,
-          legalAddress: r.legal_address,
-          taxAccount: r.tax_account,
-          phone: r.phone,
-          town: r.city,
-          region: r.region,
-          papers: papers.map((p) => ({
-            kind: p.kind as FoodPaper["kind"],
-            approved: p.status === "approved",
-            waiting: p.status === "pending",
-            validUntil: p.valid_until && plainDate(p.valid_until),
-          })),
-          agreement: signed[0]
-            ? {
-                version: signed[0].version,
-                signedAt: signed[0].signed_at,
-                planCode: signed[0].code,
-                months: signed[0].months,
-              }
-            : null,
-          plan: plan[0]?.code ?? null,
-          newest: newest ? { version: newest.version, startsOn: plainDate(newest.starts_on) } : null,
-          coffeesOnSale: facts[0]?.on_sale ?? 0,
-          pickup: r.pickup_enabled,
-          ships: r.ships,
-          opening: opening ? { opensAt: opening.opens_at, answer: opening.answer } : null,
-          bank: { accountId: r.stripe_account_id, canBePaid: r.payouts_enabled },
-          firstOrderAt: facts[0]?.first_order ?? null,
-          detailsAsked: asked
-            ? {
-                year: asked.year,
-                on: day(asked.asked_at),
-                againOn: asked.asked_again_at && day(asked.asked_again_at),
-              }
-            : null,
-        };
-      }),
+    get: (shopId) => as("manager", shopId, () => load(shopId, true)),
+    look: (shopId) => as("manager", shopId, () => load(shopId, false)),
 
     saveBusiness: (shopId, set) =>
       as("manager", shopId, async () => {

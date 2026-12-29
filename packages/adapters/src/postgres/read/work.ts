@@ -3,6 +3,7 @@ import {
   allowedActions,
   arrival,
   arrivesAt,
+  atLocal,
   type BagInOrder,
   bagsOfLine,
   batchesFor,
@@ -13,6 +14,7 @@ import {
   coffeesIn,
   deviceName,
   type EveryWeeks,
+  findByName,
   type GetsThere,
   inPackingOrder,
   KEEP_AFTER_HOLD_DAYS,
@@ -24,6 +26,7 @@ import {
   NotFound,
   nameForShop,
   nextRoastOf,
+  OFTEN_WRONG,
   type OrderAction,
   type OrderRecord,
   type OrderStatus,
@@ -40,6 +43,7 @@ import {
   UNDO_MINUTES,
   USUAL_BOXES,
   type Who,
+  windowsOn,
 } from "@eightblocks/core";
 import { sql } from "kysely";
 import { type Scoped, withLook } from "../actor";
@@ -83,6 +87,8 @@ export interface LineOnPage {
   readonly everyWeeks: EveryWeeks | null;
   /** Somebody else picks it up. */
   readonly friend: boolean;
+  /** It had a label once, and somebody picks it up after all. */
+  readonly wasBoxed: boolean;
   /** Who has given it away, and how it was known whose it is. */
   readonly handed: {
     readonly at: Date;
@@ -159,6 +165,12 @@ const smallestBag = (c: MenuCoffee): number =>
 const NOTHING: Places = { website: 0, wholesale: 0, shelf: 0 };
 const OPEN: readonly OrderStatus[] = ["placed", "scheduled", "roasted", "ready"];
 const PAGE = 20;
+/** So far back somebody is found by the sound of a name. */
+const HEARD_DAYS = 60;
+/** So long somebody waits beside the printer. After that the page says that labels do not work right now. */
+const LATE_LABEL_MS = 60_000;
+/** A code of an order that is over is known for so long. */
+const CODE_DAYS = 30;
 
 export function makeWorkPages({ database, clock, secrets }: WorkPageDeps) {
   /** As the person, after the database said that they work there. */
@@ -181,9 +193,9 @@ export function makeWorkPages({ database, clock, secrets }: WorkPageDeps) {
     return asSystem(trx, async () => {
       const labels = await trx
         .selectFrom("shipment")
-        .select("order_id")
+        .select(["order_id", "status"])
         .where("order_id", "in", [...ids])
-        .where("status", "=", "label")
+        .where("status", "in", ["label", "cancelled"])
         .execute();
       const choices = await trx
         .selectFrom("order_choice")
@@ -240,7 +252,8 @@ export function makeWorkPages({ database, clock, secrets }: WorkPageDeps) {
         .sort((a, b) => (place.get(a.id) ?? 0) - (place.get(b.id) ?? 0))
         .map((order) => ({
           order,
-          label: labels.some((l) => l.order_id === order.id),
+          label: labels.some((l) => l.order_id === order.id && l.status === "label"),
+          wasBoxed: order.fulfillment === "pickup" && labels.some((l) => l.order_id === order.id),
           asks: choices.some((c) => c.order_id === order.id),
           stopped: stopped.some((s) => s.order_id === order.id),
           readyAt: ready.find((r) => r.id === order.id)?.ready_at ?? null,
@@ -733,11 +746,18 @@ export function makeWorkPages({ database, clock, secrets }: WorkPageDeps) {
         const counter = await asSystem(trx, () =>
           trx
             .selectFrom("roastery")
-            .select("pickup_proof")
+            .select(["pickup_proof", "shelf_counted_at", "shelf_counted_by"])
             .where("id", "=", at.shopId)
             .executeTakeFirstOrThrow(),
         );
         const real = all.filter((l) => !l.order.isTest);
+        // A shop can close at noon and open again. The shelf is counted before the last time.
+        const closes = shop.pickup ? Math.max(0, ...windowsOn(shop, today).map((x) => x.closes)) : 0;
+        const countedAt = counter.shelf_counted_at;
+        const countedToday = countedAt !== null && localTime(countedAt, shop.timeZone).day === today;
+        const counters = countedToday
+          ? await asSystem(trx, () => firstNamesOf(trx, [counter.shelf_counted_by]))
+          : null;
         const shelf = (l: LineOnPage) => l.order.roastId === null && ["placed"].includes(l.order.status);
         return {
           today,
@@ -745,6 +765,16 @@ export function makeWorkPages({ database, clock, secrets }: WorkPageDeps) {
           newest: newest?.number ?? null,
           sound: bell?.enabled ?? true,
           needsCode: counter.pickup_proof === "code",
+          closing:
+            closes === 0
+              ? null
+              : {
+                  at: atLocal(today, closes, shop.timeZone),
+                  counted:
+                    countedToday && countedAt
+                      ? { at: countedAt, by: counters?.get(counter.shelf_counted_by ?? "") ?? null }
+                      : null,
+                },
           testOrder: all.find((l) => l.order.isTest)?.order.number ?? (await lastTest(trx, at.shopId)),
           late,
           questions: questions.map((q) => ({
@@ -1227,7 +1257,32 @@ export function makeWorkPages({ database, clock, secrets }: WorkPageDeps) {
                 ]),
               )
             : query.where("status", "in", ["shipped", "fulfilled", "expired", "cancelled", "refunded"]);
-          const rows = await query.limit(500).execute();
+          const spelled = await query.limit(500).execute();
+          // As it is heard: Sean finds Shaun, and Bob finds Robert. What waits comes first, then the newest.
+          const heard =
+            o.q && !/\d/.test(o.q)
+              ? findByName(
+                  o.q,
+                  await trx
+                    .selectFrom("orders")
+                    .select(["id", "number"])
+                    .select(sql<string>`coalesce(pickup_name, ship_to ->> 'recipient', '')`.as("name"))
+                    .where("roastery_id", "=", at.shopId)
+                    .where("status", "!=", "draft")
+                    .where((e) =>
+                      e.or([
+                        e("status", "in", [...OPEN]),
+                        e("placed_at", ">", new Date(now.getTime() - HEARD_DAYS * 86_400_000)),
+                      ]),
+                    )
+                    .orderBy(sql`status = any(${sql.val([...OPEN])}::text[])`, "desc")
+                    .orderBy("placed_at", "desc")
+                    .limit(5_000)
+                    .execute(),
+                  (x) => x.name,
+                )
+              : [];
+          const rows = [...new Map([...heard, ...spelled].map((x) => [x.id, x])).values()];
           const start = o.before ? rows.findIndex((r) => r.number === o.before) + 1 : 0;
           ids = rows.slice(start, start + PAGE).map((r) => r.id);
           more = rows.length > start + PAGE;
@@ -1238,7 +1293,22 @@ export function makeWorkPages({ database, clock, secrets }: WorkPageDeps) {
           more = rows.length > start + PAGE;
         }
         const found = await lines(trx, now, ids);
-        return { counts, today, lines: found, next: more ? (found.at(-1)?.order.number ?? null) : null };
+        // A café asks for its bags by its own name.
+        const cafes =
+          o.q && !o.before
+            ? findByName(
+                o.q,
+                await asSystem(trx, () => businessBags(trx, at.shopId, { leavesBy: addDays(today, 30) })),
+                (b) => b.company,
+              )
+            : [];
+        return {
+          counts,
+          today,
+          lines: found,
+          cafes,
+          next: more ? (found.at(-1)?.order.number ?? null) : null,
+        };
       }),
 
     order: (at: At, number: string) =>
@@ -1255,6 +1325,40 @@ export function makeWorkPages({ database, clock, secrets }: WorkPageDeps) {
         if (!line) throw new NotFound("order");
         return asSystem(trx, () => orderOnPage(trx, at, line, now, clock, secrets));
       }),
+
+    /** Four numbers that somebody typed, or the picture on a phone. What waits comes first. */
+    codeFound: (at: At, o: { readonly code: string; readonly number: string | null }) =>
+      read(at, (trx, now) =>
+        asSystem(trx, async () => {
+          const rows = await trx
+            .selectFrom("orders")
+            .select(["id", "status"])
+            .where("pickup_code", "=", o.code.trim().toUpperCase())
+            .where("status", "!=", "draft")
+            // The picture names the order, also one of another shop. Four numbers alone mean this shop.
+            .where((e) =>
+              o.number
+                ? e("number", "=", o.number.toUpperCase())
+                : e.and([
+                    e("roastery_id", "=", at.shopId),
+                    e.or([
+                      e("status", "in", [...OPEN, "expired"]),
+                      e("placed_at", ">", new Date(now.getTime() - CODE_DAYS * 86_400_000)),
+                    ]),
+                  ]),
+            )
+            .orderBy("placed_at", "desc")
+            .limit(10)
+            .execute();
+          const found = await lines(
+            trx,
+            now,
+            rows.map((x) => x.id),
+          );
+          const isOver = (l: LineOnPage) => ["fulfilled", "cancelled", "refunded"].includes(l.order.status);
+          return found.sort((a, b) => Number(isOver(a)) - Number(isOver(b)));
+        }),
+      ),
 
     boxes: (at: At) =>
       read(at, async (trx, now) => {
@@ -1286,6 +1390,18 @@ export function makeWorkPages({ database, clock, secrets }: WorkPageDeps) {
             .limit(1)
             .executeTakeFirst();
           const left = await tx.boxes.postageLeft(mine.map(({ order }) => order.id));
+          // Mailed after all, or once more to another address.
+          const again = new Map(
+            (
+              await trx
+                .selectFrom("order_event")
+                .select(["order_id", "note"])
+                .where("order_id", "in", mine.length > 0 ? mine.map((l) => l.order.id) : [NOBODY])
+                .where("note", "in", ["ship_instead", "send_again"])
+                .orderBy("occurred_at")
+                .execute()
+            ).map((e) => [e.order_id, e.note]),
+          );
           const holidays = await tx.shopping.mailHolidays(today);
           const mailDay = mailTakesIt(localTime(now, shop.timeZone), shop.mailComesAt, holidays);
           const measured = await tx.boxes.sizesOf(at.shopId);
@@ -1296,13 +1412,38 @@ export function makeWorkPages({ database, clock, secrets }: WorkPageDeps) {
             }),
             collect: collect ? { on: collect.on_date, boxes: collect.boxes } : null,
             mail: { on: mailDay, at: shop.mailComesAt },
+            weighThem:
+              (await tx.boxes.correctedSince(
+                at.shopId,
+                new Date(now.getTime() - OFTEN_WRONG.days * 86_400_000),
+              )) >= OFTEN_WRONG.boxes,
+            // Nobody waits beside the printer for longer than that.
+            labelsWaitSince:
+              boxes
+                .filter(
+                  (b) => b.status === "buying" && now.getTime() - b.created_at.getTime() > LATE_LABEL_MS,
+                )
+                .map((b) => b.created_at)
+                .sort((a, b) => a.getTime() - b.getTime())[0] ?? null,
             boxes: mine.map(({ order }) => {
               const box = boxes.find((b) => b.order_id === order.id) ?? null;
               const { grams, ounces } = boxOf(order.items);
               const paid = left.get(order.id) ?? 0;
               const price = boxPrice(order.shop, grams);
+              const printedOn = box?.status === "label" ? localTime(box.created_at, shop.timeZone).day : null;
+              const hint =
+                printedOn && printedOn <= addDays(today, -2)
+                  ? "not_scanned"
+                  : order.leavesOn && order.leavesOn < today && !printedOn
+                    ? "late"
+                    : again.get(order.id) === "send_again"
+                      ? "new_address"
+                      : again.get(order.id) === "ship_instead"
+                        ? "after_all"
+                        : null;
               return {
                 order,
+                hint: hint as "not_scanned" | "late" | "new_address" | "after_all" | null,
                 grams: box?.grams ?? grams,
                 ounces: box?.grams ? Math.ceil(box.grams / 28.349523125) : ounces,
                 cents: paid > 0 ? paid : (price?.price ?? 0),

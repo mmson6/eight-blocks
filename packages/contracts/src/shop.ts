@@ -698,6 +698,7 @@ export const shopStatus = endpoint({
     }),
     banner: z.string().nullable(),
     oldestApp: z.string().nullable(),
+    oldestRoasterApp: z.string().nullable(),
   }),
 });
 

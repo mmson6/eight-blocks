@@ -156,6 +156,7 @@ export function makeOursHousePages({ database, clock, secrets }: OursPageDeps) {
           booksDiffer: open[0]?.n ?? 0,
           emailsWait: waiting[0]?.n ?? 0,
           oldestApp: get("min_app_version")?.value ?? "1.0",
+          oldestRoasterApp: get("min_roaster_app_version")?.value ?? "1.0",
           banner: get("banner")?.enabled ? (get("banner")?.value ?? null) : null,
         };
       }),

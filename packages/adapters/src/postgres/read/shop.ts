@@ -323,6 +323,7 @@ export function makeShopPages({ database: db, clock, secrets, fileUrl, keepMenuS
           terms: await termsNow(trx),
           banner: get("banner")?.enabled ? (get("banner")?.value ?? null) : null,
           oldestApp: get("min_app_version")?.value ?? null,
+          oldestRoasterApp: get("min_roaster_app_version")?.value ?? null,
         };
       }),
 

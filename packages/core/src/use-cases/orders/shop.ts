@@ -119,6 +119,10 @@ export const makeRoasted =
       }
       if (left === 0)
         await tx.roasts.set(roast.id, { status: "roasted", roastedAt: at, roastedBy: m.userId });
+      if (done > 0) {
+        const about = { roastId: roast.id, at: at.toISOString() };
+        await changed(tx, m, null, "roasted", about, later(now, minutesLater(at, UNDO_MINUTES)));
+      }
       return { orders: done };
     });
 

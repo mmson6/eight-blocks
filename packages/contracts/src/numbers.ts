@@ -578,6 +578,7 @@ export const countGreen = endpoint({
   method: "POST",
   path: "/v1/roaster/:shop/numbers/green/count",
   door: "staff",
+  evenOld: true,
   what: "What is really on the shelf. After this every plan is right again.",
   params: shop,
   body: z.object({
@@ -649,6 +650,7 @@ export const weighBatch = endpoint({
   method: "POST",
   path: "/v1/roaster/:shop/numbers/batches",
   door: "staff",
+  evenOld: true,
   what: "Green in, roasted out. Says at once if it lost too much.",
   params: shop,
   body: z.object({
@@ -666,6 +668,7 @@ export const noteBatch = endpoint({
   method: "PATCH",
   path: "/v1/roaster/:shop/numbers/batches/:id",
   door: "staff",
+  evenOld: true,
   what: "Why this batch was different.",
   params: byId,
   body: z.object({ note: z.string().trim().min(1).max(500) }),
