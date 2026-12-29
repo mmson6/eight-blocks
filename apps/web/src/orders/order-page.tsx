@@ -337,7 +337,7 @@ function YourCoffee({ order: o }: { readonly order: Order }) {
   const ground = (i: Order["items"][number]) => (o.gift?.waits ? "" : `, ${w.grind(i.grind)}`);
   const sizeOf = (i: Order["items"][number]) =>
     `${i.quantity > 1 ? `${w.count(i.quantity, "bag")} of ${i.size}` : i.size}${ground(i)}`;
-  const hours = w.openingHours(o.shop.hours);
+  const hours = w.doorLines(o.shop, today);
   const rows: Fact[] = [
     ...(one
       ? ([

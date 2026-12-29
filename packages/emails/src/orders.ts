@@ -27,6 +27,7 @@ export interface OrderInMail {
   readonly address: string;
   readonly neighborhood: string | null;
   readonly hours: readonly w.OpenWindow[];
+  readonly closedDays: readonly w.ClosedDays[];
   readonly arrives: { readonly from: string; readonly until: string } | null;
   readonly changeUntil: string | null;
   readonly holdUntil: string | null;
@@ -126,7 +127,7 @@ export function ready(o: OrderInMail, directionsUrl: string, why?: "longer" | "w
       {
         facts: [
           ["Where", [o.address, o.neighborhood].filter(Boolean).join(", ")],
-          ["Open", w.openingHours(o.hours).join("\n")],
+          ["Open", w.doorLines(o, o.today).join("\n")],
           ...(o.holdUntil ? ([["Held until", w.day(o.holdUntil, o.today)]] as const) : []),
         ],
       },
@@ -210,7 +211,7 @@ export function justRoasted(o: OrderInMail): Mail {
     subject: `Your ${names(o)} ${isMany(o) ? "were" : "was"} roasted ${on === o.today ? "today" : w.day(on, o.today)}`,
     blocks: [
       ...picture(o),
-      { title: on === o.today ? "Roasted this morning." : "Just roasted." },
+      { title: "Just roasted." },
       { text: `${o.shop} roasted your coffee on ${w.day(on, o.today)}.${next}` },
       ...(best(o) ? [{ small: `It tastes best from ${best(o)}.` }] : []),
     ],
@@ -293,7 +294,7 @@ export function shipped(
     : "On its way.";
   const roasted = o.roastedOn
     ? o.roastedOn === o.today
-      ? "roasted it this morning"
+      ? "roasted it today"
       : `roasted it on ${w.day(o.roastedOn, o.today)}`
     : "packed it";
   return {
@@ -648,10 +649,10 @@ export function friendPicksUp(o: OrderInMail): Mail {
     blocks: [
       { title: `A small favor from ${from}.` },
       {
-        text: `Pick up ${bags === 1 ? "one bag" : `${w.numberWord(bags)} bags`} at ${o.shop}, ${o.address}${until}. Say the name ${o.name} or show this code.`,
+        text: `Pick up ${bags === 1 ? "one bag" : `${w.numberWord(bags)} bags`} at ${o.shop}, ${o.address}${until}. Say the name ${o.name} or show this code. It is paid.`,
       },
       { code: o.code },
-      { facts: [["Open", w.openingHours(o.hours).join("\n")]] },
+      { facts: [["Open", w.doorLines(o, o.today).join("\n")]] },
       directionsTo(o),
     ],
   };

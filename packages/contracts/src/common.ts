@@ -76,6 +76,8 @@ export const ShopBrief = z.object({
   address: z.string(),
   timeZone: z.string(),
   hours: z.array(OpenWindow),
+  /** Its days off. The hours of a week do not know them. */
+  closedDays: z.array(DayRange),
 });
 export type ShopBrief = z.infer<typeof ShopBrief>;
 

@@ -55,9 +55,9 @@ export function NoticeReasons() {
         </T>
       </Box>
       <Box gap={10}>
-        <Example of="guji" title="Roasted this morning" says="Your Guji is ready tomorrow from 10:00 am." />
+        <Example of="guji" title="Just roasted" says="Your Guji is ready Wednesday from 10:00 am." />
         <Example of="guji" title="Ready to pick up" says="Blue Door is open until 3:00 pm." />
-        <Example of="pink" title="Runs out Sunday" says="Cedar & Sons roasts it tomorrow." />
+        <Example of="pink" title="Runs out Sunday" says="Cedar & Sons roasts it Friday." />
       </Box>
     </>
   );

@@ -2,6 +2,7 @@ import { type InAList, inOrder } from "../catalog/in-order";
 import { atLocal, localTime } from "../shared/local-time";
 import { addDays, type PlainDate } from "../shared/plain-date";
 import { type InList, type MenuCoffee, type MenuShop, nextRoastOf } from "./menu";
+import { ASIDE_MINUTES } from "./price-bag";
 
 // The lists of the shop pages: what is ready, what is roasted this week, who roasts next.
 
@@ -65,15 +66,25 @@ export const closestRoasts = (lines: readonly NextRoast[], count: number): NextR
     .slice(0, count)
     .sort(byTime);
 
-/** The hours of today that are not over yet. null: the door stays closed today. */
-export function openToday(shop: MenuShop, now: Date): { readonly from: Date; readonly until: Date } | null {
+/** The hours of today in which somebody can still get a ready bag. */
+export interface DoorToday {
+  readonly from: Date;
+  readonly until: Date;
+  /** It opens for them only after a break. "Today until 6:00 pm" alone would send them there at noon. */
+  readonly afterBreak: boolean;
+}
+/** null: not today any more, or the door stays closed. */
+export function openToday(shop: MenuShop, now: Date): DoorToday | null {
   const { day, minutes } = localTime(now, shop.timeZone);
   if (shop.daysOff.includes(day)) return null;
   const weekdayOf = new Date(`${day}T00:00:00Z`).getUTCDay();
-  const left = shop.hours
-    .filter((h) => h.weekday === weekdayOf && h.closes > minutes)
-    .sort((a, b) => a.opens - b.opens)[0];
+  const windows = shop.hours.filter((h) => h.weekday === weekdayOf).sort((a, b) => a.opens - b.opens);
+  const left = windows.find((h) => h.closes - ASIDE_MINUTES >= minutes);
   return left
-    ? { from: atLocal(day, left.opens, shop.timeZone), until: atLocal(day, left.closes, shop.timeZone) }
+    ? {
+        from: atLocal(day, left.opens, shop.timeZone),
+        until: atLocal(day, left.closes, shop.timeZone),
+        afterBreak: left !== windows[0] && minutes < left.opens,
+      }
     : null;
 }

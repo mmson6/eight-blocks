@@ -43,9 +43,10 @@ export function FriendSheet() {
           if (!o.pickup) return <T tone="soft">This order comes by mail.</T>;
           const until = o.holdUntil ? `until ${w.day(o.holdUntil, o.today)}` : null;
           const text = [
-            `Please pick up my coffee: say the name ${o.pickup.name}.`,
+            `Please pick up my coffee: say the name ${o.pickup.name}. It is paid.`,
             `${o.shop.name}, ${o.shop.address}${until ? `, ${until}` : ""}.`,
-            w.openingHours(o.shop.hours).join("; "),
+            w.doorLines(o.shop, o.today).join("; "),
+            o.shop.pickupNote,
             `If they ask for a code: ${o.pickup.code}`,
           ]
             .filter(Boolean)

@@ -13,6 +13,13 @@ describe("dates and times, as in DESIGN.md", () => {
     expect(w.when("2027-04-16", today)).toBe("tomorrow");
     expect(w.when("2027-04-20", today)).toBe("Tuesday");
     expect(w.when("2027-04-22", today)).toBe("Thu, Apr 22");
+    // For what somebody may read a day later.
+    expect([today, "2027-04-16", "2027-04-20", "2027-04-22"].map((d) => w.onDay(d, today))).toEqual([
+      "today",
+      "Friday",
+      "Tuesday",
+      "Thu, Apr 22",
+    ]);
   });
 
   it("some days in a row", () => {
@@ -47,6 +54,36 @@ describe("dates and times, as in DESIGN.md", () => {
       "Wed, 8:00 am to 12:00 pm",
     ]);
     expect(w.openingHours([])).toEqual([]);
+  });
+
+  it("the next time a door is open, and no day off counts", () => {
+    const hours = [3, 4, 5, 6, 0].map((weekday) => ({ weekday, opens: 480, closes: 900 }));
+    const next = (at: string, closed: w.ClosedDays[] = []) => {
+      const door = w.openNext(hours, at, chicago, closed);
+      return door && [door.day, door.now];
+    };
+    const [morning, evening] = ["2027-04-15T14:00:00Z", "2027-04-15T23:00:00Z"];
+    expect(next(morning)).toEqual([today, true]);
+    expect(next(evening)).toEqual(["2027-04-16", false]);
+    expect(next(morning, [{ from: today, until: today }])).toEqual(["2027-04-16", false]);
+    expect(next(evening, [{ from: "2027-04-16", until: "2027-04-18" }])).toEqual(["2027-04-21", false]);
+    // Away for three weeks: the first day after it, and not "nobody knows".
+    expect(next(evening, [{ from: "2027-04-16", until: "2027-05-09" }])).toEqual(["2027-05-12", false]);
+    expect(w.openNext([], morning, chicago)).toBeNull();
+  });
+
+  it("days off beside the hours of a week", () => {
+    const closed = [
+      { from: "2027-04-20", until: "2027-04-20" },
+      { from: "2027-04-14", until: "2027-04-16" },
+      { from: "2027-05-31", until: "2027-05-31" },
+      { from: "2027-04-01", until: "2027-04-02" },
+    ];
+    expect(w.closedLines(closed, today)).toEqual(["Closed until Fri, Apr 16", "Closed Tue, Apr 20"]);
+    expect(w.closedLines([{ from: today, until: today }], today)).toEqual(["Closed today"]);
+    expect(
+      w.doorLines({ hours: [{ weekday: 4, opens: 480, closes: 900 }], closedDays: closed }, today),
+    ).toEqual(["Thu, 8:00 am to 3:00 pm", "Closed until Fri, Apr 16", "Closed Tue, Apr 20"]);
   });
 });
 

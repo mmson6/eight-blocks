@@ -43,6 +43,20 @@ export const coffeesOf = (
 export const theCoffee = (o: Pick<Order, "items">): string =>
   o.items.length === 1 && o.items[0] ? w.shortCoffee(o.items[0].name) : "coffee";
 
+/** At the counter: whoever stands there must not ring it up a second time. */
+export const paidLine = (o: Pick<Order, "isTest" | "number">): string =>
+  o.isTest ? `A test order. ${o.number}` : `Paid. ${o.number}`;
+
+/** "At the end of the bar." and what comes after it: the words of the shop for whoever picks up (Web 8.7). */
+export function whereToStand(
+  o: Pick<Order, "shop">,
+): { readonly title: string; readonly text: string } | null {
+  const note = o.shop.pickupNote?.trim();
+  if (!note) return null;
+  const [title = note] = /^.+?[.!?](?=\s)/s.exec(note) ?? [];
+  return { title, text: note.slice(title.length).trim() };
+}
+
 /** "Tuesday", and with a date once it is further away. */
 const dayInWords = (day: string, today: string): string => {
   const said = w.when(day, today);
@@ -127,7 +141,7 @@ export function starOf(o: Order): Star {
     }
 
     case "ready": {
-      const open = w.openNext(o.shop.hours, o.now, zoneOf(o));
+      const open = w.openNext(o.shop.hours, o.now, zoneOf(o), o.shop.closedDays);
       const isLast = o.holdUntil !== null && o.holdUntil <= today;
       const over = isLast
         ? "Last day"

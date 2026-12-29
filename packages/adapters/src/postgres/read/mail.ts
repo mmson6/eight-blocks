@@ -4,6 +4,7 @@ import {
   addDays,
   boxOf,
   boxPrice,
+  closedDaysOf,
   type GiftOfOrder,
   hearsAtFirst,
   localTime,
@@ -46,6 +47,7 @@ export interface OrderForMail {
   readonly street: string;
   readonly neighborhood: string | null;
   readonly hours: readonly { readonly weekday: number; readonly opens: number; readonly closes: number }[];
+  readonly closedDays: readonly { readonly from: PlainDate; readonly until: PlainDate }[];
   readonly placedAt: Date | null;
   readonly readyAt: Date | null;
   readonly gotItAt: Date | null;
@@ -181,6 +183,7 @@ export async function ordersForMail(
         street: shop.street ?? "",
         neighborhood: shop.neighborhood?.name ?? null,
         hours: shop.hours,
+        closedDays: closedDaysOf(shop),
         placedAt: o.placed_at,
         readyAt: o.ready_at,
         gotItAt: o.fulfilled_at,

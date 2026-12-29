@@ -30,7 +30,7 @@ import { ChoicePart } from "./choice";
 import { MoneyBack } from "./money-back";
 import { useOrderMenu } from "./order-menu";
 import { renewOrders, useOrder } from "./use-order";
-import { choiceStar, friendOf, isUnsafe, type Star, starOf, stepsOf, zoneOf } from "./words";
+import { choiceStar, friendOf, isUnsafe, type Star, starOf, stepsOf, whereToStand, zoneOf } from "./words";
 
 /** One order in all its states (App 5.4 to 5.17, 5.31 to 5.34, 5.45). The day is the hero of the page. */
 export function OrderScreen() {
@@ -79,6 +79,7 @@ export function OrderScreen() {
       <Notes order={o} />
       {star.text ? <T tone="soft">{star.text}</T> : null}
       {o.choice ? <ChoicePart order={o} /> : isUnsafe(o) ? null : <Buttons order={o} />}
+      {o.choice || isUnsafe(o) ? null : <AtTheShop order={o} />}
       <Below order={o} />
     </Page>
   );
@@ -228,6 +229,23 @@ function Buttons({ order: o }: { readonly order: Order }) {
   }
 }
 
+/** Where to stand, in the words of the shop. Somebody new there would ring the bag up once more, so it also says that it is paid. */
+function AtTheShop({ order: o }: { readonly order: Order }) {
+  const where = whereToStand(o);
+  const waits =
+    o.status === "ready" || (o.status === "expired" && o.keptUntil !== null && o.keptUntil >= o.today);
+  if (!where || !waits) return null;
+  return (
+    <Rows>
+      <Row
+        icon="shop"
+        title={where.title}
+        sub={[where.text, o.isTest ? "" : "It is paid."].filter(Boolean).join(" ") || undefined}
+      />
+    </Rows>
+  );
+}
+
 /** Lines below, by what the state of the order lets somebody do. */
 function Below({ order: o }: { readonly order: Order }) {
   const steps = stepsOf(o);
@@ -242,7 +260,7 @@ function Below({ order: o }: { readonly order: Order }) {
     <Rows>
       {isPickup || o.status === "expired" ? (
         <Row
-          icon="shop"
+          icon="pin"
           title={o.shop.name}
           sub={[o.shop.address, openLine(o)].filter(Boolean).join(", ")}
           to={paths.directions(o.shop.slug)}
@@ -371,8 +389,7 @@ function Below({ order: o }: { readonly order: Order }) {
   );
 }
 
-const openLine = (o: Order): string =>
-  lower(openText({ hours: o.shop.hours, closedDays: [], timeZone: o.shop.timeZone }, new Date(o.now)) ?? "");
+const openLine = (o: Order): string => lower(openText(o.shop, new Date(o.now)) ?? "");
 const lower = (text: string): string => text.charAt(0).toLowerCase() + text.slice(1);
 
 /** "Best from April 27 to May 18", with where it stands today. */

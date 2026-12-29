@@ -213,6 +213,7 @@ export const PRIVACY: readonly PolicyPart[] = [
       "If you let it show notices, Apple or Google brings them to your phone. For that we keep the address that your phone has there.",
       "What the camera reads, the code on a card or the name on a bag, it reads on the phone. That picture never leaves it. A photo of a problem comes to us only when you send it.",
       "On an Android phone a part made by Google does the reading. It tells Google how well that went and on what kind of phone, and nothing of the picture.",
+      "If you let the app ask for your face or your finger, your phone looks at it by itself. We only hear yes or no. We never see or keep a picture of your face or finger, and no numbers made from it.",
       "When the app starts, it asks Expo, the company that builds it for us, whether there is a small repair for it. Expo sees a number for this one copy of the app, and not who you are.",
     ],
   },

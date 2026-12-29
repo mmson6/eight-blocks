@@ -253,7 +253,7 @@ function linesFor(
           {
             value: "pick_up",
             title: "I come another day",
-            sub: w.openingHours(o.shop.hours).join("; "),
+            sub: w.doorLines(o.shop, today).join("; "),
             icon: "clock",
           },
           {

@@ -1,4 +1,5 @@
 import {
+  addDaysOff,
   getMyStop,
   getOrder,
   getRoaster,
@@ -11,6 +12,7 @@ import {
   reopenBatch,
   reopenOurStop,
   reportProblem,
+  sendToFriend,
   setAlerts,
 } from "@eightblocks/contracts";
 import { afterEach, beforeEach, describe, expect, it } from "vitest";
@@ -108,6 +110,33 @@ describe.skipIf(!adminUrl)("a bag that waits", () => {
       const [letter] = await lettersTo(JAMIE, "pickups_wait");
       expect(letter?.subject).toBe("Dana K. has not picked up yet");
       expect(letter?.text).toContain(`/roaster/blue-door/orders/${number}`);
+    });
+  });
+
+  describe("nobody stands before a door that is closed for the day", () => {
+    it("the page, the emails and the notice know a day off", async () => {
+      const dana = await ready("Dana Kim");
+      const ana = await stage.team("ana");
+      await stage.given.clock({ minutes: 30 });
+      const off = { from: "2027-04-22", until: "2027-04-23" };
+      await ana.call(addDaysOff, { params: { shop }, body: { ...off, reason: "A new floor" } });
+      await stage.settle();
+      await clock("04-22", MORNING);
+      const o = await page(dana.browser, dana.number);
+      expect(o.shop.closedDays).toEqual([off]);
+      // The bag waits so much longer, and the email that says so says why.
+      expect(o.holdUntil).toBe("2027-04-30");
+      const [longer] = await lettersTo(dana.email, "ready");
+      expect(longer?.text).toContain("Closed Thu, Apr 22 to Fri, Apr 23");
+
+      await dana.browser.call(sendToFriend, {
+        params: { number: dana.number },
+        body: { email: "lee@example.com" },
+      });
+      await stage.settle();
+      const [favor] = await lettersTo("lee@example.com", "friend_picks_up");
+      expect(favor?.text).toContain("Closed until Fri, Apr 23");
+      expect(favor?.text).toContain("It is paid.");
     });
   });
 

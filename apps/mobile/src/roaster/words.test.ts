@@ -19,7 +19,10 @@ describe("whether a shop is open", () => {
 
   it("a day off counts more than the usual hours", () => {
     const closedDays = [{ from: "2027-04-15", until: "2027-04-18" }];
-    expect(openText({ ...shop, closedDays }, at("09:41"))).toBe("Closed today");
+    expect(openText({ ...shop, closedDays }, at("09:41"))).toBe("Closed today. Opens Wednesday at 8:00 am");
+    // On the evening before, and for longer than a week. A weekday alone would be the wrong week.
+    const away = [{ from: "2027-04-16", until: "2027-04-25" }];
+    expect(openText({ ...shop, closedDays: away }, at("16:00"))).toBe("Opens Wed, Apr 28 at 8:00 am");
   });
 
   it("nothing is said where nobody told us the hours", () => {

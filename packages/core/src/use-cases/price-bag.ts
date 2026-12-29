@@ -315,7 +315,13 @@ export function leaves(
   return open.weekdays.length > 0 ? nextOpenDay(tomorrow, open) : nextWorkday(tomorrow, facts.mailHolidays);
 }
 
-/** Now, if the door is open. Otherwise when it opens next. */
+/** So long a shop has to put a ready bag aside after somebody has bought it. */
+export const ASIDE_MINUTES = 60;
+
+/**
+ * When somebody can get a bag that is ready. Now, if the door stays open long enough to put it aside. In the last hour before it closes,
+ * for the day or for a break, it is the next time it opens: we would promise it for an hour in which nobody is there any more.
+ */
 export function opensNext(shop: MenuShop, now: Date): Date {
   const { day, minutes } = localTime(now, shop.timeZone);
   const open = openDaysOf(shop);
@@ -325,7 +331,7 @@ export function opensNext(shop: MenuShop, now: Date): Date {
     const hours = shop.hours.filter((h) => h.weekday === weekdayOf).sort((a, b) => a.opens - b.opens);
     for (const h of hours) {
       if (on > day || minutes < h.opens) return atLocal(on, h.opens, shop.timeZone);
-      if (minutes < h.closes) return now;
+      if (minutes <= h.closes - ASIDE_MINUTES) return now;
     }
   }
 }

@@ -72,6 +72,11 @@ test("waiting, changed, cancelled, and where the money is", async ({ phone, give
 
 test("roasted, ready, the counter, a friend, and picked up", async ({ phone, given }) => {
   await phone.signIn();
+  await given.ask("change", {
+    table: "roastery",
+    where: { slug: "blue-door" },
+    set: { pickup_note: "At the end of the bar. No need to stand in line." },
+  });
   const { number } = await given.order(pickup);
   await given.until(number, "roasted");
   await phone.tellTime();
@@ -83,6 +88,9 @@ test("roasted, ready, the counter, a friend, and picked up", async ({ phone, giv
   await phone.clock({ to: "2027-04-21T15:00:00Z" });
   await phone.open(`/order/${number}`);
   await expect(phone.text("Come by until 3:00 pm.")).toBeVisible();
+  // In the words of the shop. And whoever is new there would ring it up once more.
+  await expect(phone.text("At the end of the bar.")).toBeVisible();
+  await expect(phone.text("No need to stand in line. It is paid.")).toBeVisible();
   await phone.see("5.6");
   await phone.press(/^A friend picks it up/);
   await expect(phone.sheet("Send a friend")).toBeVisible();
@@ -91,6 +99,8 @@ test("roasted, ready, the counter, a friend, and picked up", async ({ phone, giv
 
   await phone.press("I am here");
   await expect(phone.text("Pickup for")).toBeVisible();
+  await expect(phone.text(`Paid. ${number}`)).toBeVisible();
+  await expect(phone.text("At the end of the bar. No need to stand in line.")).toBeVisible();
   await phone.see("5.7");
   await phone.press("They want a code");
   await expect(phone.page.getByLabel(/^Pickup code/)).toBeVisible();

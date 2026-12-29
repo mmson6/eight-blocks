@@ -10,7 +10,7 @@ import { Refused } from "../../shared/refused";
 import { SYSTEM } from "../../shared/who";
 import type { MenuShop } from "../menu";
 import { oneByOne } from "../one-by-one";
-import { opensNext } from "../price-bag";
+import { ASIDE_MINUTES, opensNext } from "../price-bag";
 import type { OrderRecord, Tx } from "../tx";
 import { applyChoice } from "./choose";
 import { giftWaits } from "./gifts";
@@ -90,7 +90,7 @@ export function planOf(order: OrderRecord, now: Date): OrderPlan | null {
 }
 /** A bag from the shelf is set aside within the first open hour. */
 export const shelfPromise = (shop: MenuShop, placedAt: Date): Date =>
-  new Date(opensNext(shop, placedAt).getTime() + 60 * 60_000);
+  new Date(opensNext(shop, placedAt).getTime() + ASIDE_MINUTES * 60_000);
 
 const TWICE_AFTER_DAYS = 4;
 

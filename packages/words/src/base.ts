@@ -63,6 +63,15 @@ export function when(on: Day, today: Day): string {
   return ahead > 0 && ahead < 7 ? weekdayName(on) : day(on, today);
 }
 
+/**
+ * "Tuesday" within a week, otherwise "Tue, May 4", and "today". For what somebody may read a day later: a notice and the list of
+ * notices. "Tomorrow" is wrong there as soon as the night is over.
+ */
+export function onDay(on: Day, today: Day): string {
+  const word = when(on, today);
+  return word === "tomorrow" ? weekdayName(on) : word;
+}
+
 /** "Apr 19 to 20", "Apr 30 to May 2", "Apr 19" */
 export function days(from: Day, until: Day): string {
   if (from === until) return monthDay(from);
@@ -164,27 +173,66 @@ const minutesAt = (at: Date | string, timeZone: string): number => {
 
 export interface OpenNext {
   readonly day: Day;
+  readonly weekday: number;
   readonly opens: number;
   readonly closes: number;
   /** The door is open at this moment. */
   readonly now: boolean;
 }
-/** When somebody can walk in: now, later today, or the next day it opens. null: no hours are known. */
-export function openNext(hours: readonly OpenWindow[], at: Date | string, timeZone: string): OpenNext | null {
+/** Both days belong to it. A shop has them off (Web 8.10). */
+export interface ClosedDays {
+  readonly from: Day;
+  readonly until: Day;
+}
+const isClosed = (on: Day, closed: readonly ClosedDays[]): boolean =>
+  closed.some((d) => d.from <= on && on <= d.until);
+/** Nobody plans days off further ahead. */
+const FURTHEST = 400;
+
+/**
+ * When somebody can walk in: now, later today, or the next day it opens. Days off do not count. null: no hours are known, or nobody
+ * knows when it opens again.
+ */
+export function openNext(
+  hours: readonly OpenWindow[],
+  at: Date | string,
+  timeZone: string,
+  closed: readonly ClosedDays[] = [],
+): OpenNext | null {
   const minute = minutesAt(at, timeZone);
   let on = dayAt(at, timeZone);
-  for (let ahead = 0; ahead < 8; ahead++) {
-    const weekday = utc(on).getUTCDay();
-    const window = hours
-      .filter((h) => h.weekday === weekday && (ahead > 0 || h.closes > minute))
-      .sort((a, b) => a.opens - b.opens)[0];
-    if (window) {
-      return { ...window, day: on, now: ahead === 0 && window.opens <= minute };
+  // The same weekday once more, so eight days, and the days off between them.
+  for (let ahead = 0, left = 8; left > 0 && ahead < FURTHEST; ahead++) {
+    if (!isClosed(on, closed)) {
+      left -= 1;
+      const weekday = utc(on).getUTCDay();
+      const window = hours
+        .filter((h) => h.weekday === weekday && (ahead > 0 || h.closes > minute))
+        .sort((a, b) => a.opens - b.opens)[0];
+      if (window) return { ...window, day: on, now: ahead === 0 && window.opens <= minute };
     }
     on = nextDay(on);
   }
   return null;
 }
+
+/** ["Closed today", "Closed Mon, May 31"]: the days off of the next two weeks. They stand below the hours of a week. */
+export function closedLines(closed: readonly ClosedDays[], today: Day): string[] {
+  const soon = new Date(utc(today).getTime() + 14 * 86_400_000).toISOString().slice(0, 10);
+  return closed
+    .filter((d) => d.until >= today && d.from <= soon)
+    .sort((a, b) => a.from.localeCompare(b.from))
+    .map((d) => {
+      if (d.from > today) return `Closed ${daysInFull(d.from, d.until)}`;
+      return d.until === today ? "Closed today" : `Closed until ${day(d.until, today)}`;
+    });
+}
+
+/** What stands beside a door: the hours of a week, and below them the days off that come soon. */
+export const doorLines = (
+  shop: { readonly hours: readonly OpenWindow[]; readonly closedDays: readonly ClosedDays[] },
+  today: Day,
+): string[] => [...openingHours(shop.hours), ...closedLines(shop.closedDays, today)];
 
 const grouped = (whole: number): string => String(whole).replace(/\B(?=(\d{3})+$)/g, ",");
 

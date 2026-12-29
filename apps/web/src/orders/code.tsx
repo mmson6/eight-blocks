@@ -17,6 +17,9 @@ export function PickupCode({ order: o, site }: { readonly order: Order; readonly
         <Stack gap={4}>
           <Muted size={16}>{o.shop.name}</Muted>
           <ToolTitle>{o.pickup.name}</ToolTitle>
+          <P size={16}>
+            <strong>{o.isTest ? "A test order" : "Paid"}</strong>. {o.number}
+          </P>
         </Stack>
         <Qr text={link} label="The same code for the shop’s camera" />
         <Stack gap={4}>

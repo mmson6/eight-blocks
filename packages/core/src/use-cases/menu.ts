@@ -261,6 +261,21 @@ export const openDaysOf = (shop: MenuShop): OpenDays => ({
   daysOff: shop.daysOff,
 });
 
+/** The same days off as they stand on a page: from a day until a day. */
+export function closedDaysOf(shop: Pick<MenuShop, "daysOff">): DaysInARow[] {
+  const rows: { from: PlainDate; until: PlainDate }[] = [];
+  for (const day of [...new Set(shop.daysOff)].sort()) {
+    const last = rows.at(-1);
+    if (last && addDays(last.until, 1) === day) last.until = day;
+    else rows.push({ from: day, until: day });
+  }
+  return rows;
+}
+export interface DaysInARow {
+  readonly from: PlainDate;
+  readonly until: PlainDate;
+}
+
 /** "Best from Apr 27 to May 18", counted from the roast. */
 export const bestDays = (
   coffee: MenuCoffee,

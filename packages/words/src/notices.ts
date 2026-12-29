@@ -1,4 +1,5 @@
 import {
+  type ClosedDays,
   clock,
   count,
   day,
@@ -10,15 +11,16 @@ import {
   longDay,
   numberWord,
   type OpenWindow,
+  onDay,
   openNext,
   shortCoffee,
   shortShop,
   time,
-  when,
 } from "./base";
 
 // What a phone shows on its lock screen (App 0.8), and what stands in the list of notices (App 2.7). Everybody who walks past can
-// read it. So it never says an amount, an address or a note.
+// read it. So it never says an amount, an address or a note. And many read it later than it comes, so it names the day: "today" only for
+// what is over in the evening, and never "tomorrow".
 
 export interface NoticeWords {
   readonly title: string;
@@ -38,6 +40,7 @@ export interface OrderInNotice {
   readonly arrives: { readonly from: string; readonly until: string } | null;
   readonly holdUntil: string | null;
   readonly hours: readonly OpenWindow[];
+  readonly closedDays: readonly ClosedDays[];
   readonly gift?: { readonly to: string } | null;
 }
 
@@ -49,9 +52,9 @@ const coffee = (o: OrderInNotice): string => {
   return first && o.bags.length === 1 ? shortCoffee(first.name) : "coffee";
 };
 const shop = (o: OrderInNotice): string => shortShop(o.shop);
-/** "tomorrow from 10:00 am", "Wednesday from 10:00 am" */
+/** "today from 10:00 am", "Wednesday from 10:00 am" */
 const from = (at: string, o: OrderInNotice): string =>
-  `${when(dayAt(at, o.timeZone), o.today)} from ${time(at, o.timeZone)}`;
+  `${onDay(dayAt(at, o.timeZone), o.today)} from ${time(at, o.timeZone)}`;
 const choose = "Choose what happens now.";
 const about = (number: string): string => `About ${number}.`;
 
@@ -69,7 +72,7 @@ export const notices = {
       .join(" "),
   }),
   just_roasted: (o: OrderInNotice): NoticeWords => ({
-    title: o.roastedOn === o.today || o.roastedOn === null ? "Roasted this morning" : "Just roasted",
+    title: "Just roasted",
     body:
       o.get === "shipping"
         ? `Your ${coffee(o)} leaves with the mail${o.arrives ? ` and arrives ${days(o.arrives.from, o.arrives.until)}` : ""}.`
@@ -83,12 +86,12 @@ export const notices = {
           ? `${shop(o)} keeps your ${coffee(o)} until ${longDay(o.holdUntil)}.`
           : `${shop(o)} keeps your ${coffee(o)} a little longer.`,
       };
-    const open = openNext(o.hours, at, o.timeZone);
+    const open = openNext(o.hours, at, o.timeZone, o.closedDays);
     const hours = !open
       ? ""
       : open.now
         ? ` ${shop(o)} is open until ${clock(open.closes)}.`
-        : ` ${shop(o)} opens ${open.day === o.today ? "" : `${when(open.day, o.today)} `}at ${clock(open.opens)}.`;
+        : ` ${shop(o)} opens ${open.day === o.today ? "" : `${onDay(open.day, o.today)} `}at ${clock(open.opens)}.`;
     return why === "wrong_tap"
       ? {
           title: "Still ready to pick up",
@@ -124,7 +127,7 @@ export const notices = {
     title: "Your box is late",
     body: d.choose
       ? `Your ${coffee(o)} is still on its way. ${choose}`
-      : `Your ${coffee(o)} arrives ${d.on ? when(d.on, o.today) : "a little later"}.`,
+      : `Your ${coffee(o)} arrives ${d.on ? onDay(d.on, o.today) : "a little later"}.`,
   }),
   delivered: (o: OrderInNotice): NoticeWords => ({
     title: "Delivered",
@@ -165,7 +168,7 @@ export const notices = {
     readonly today: string;
   }): NoticeWords => ({
     title: "Your regular order is next",
-    body: `${d.quantity > 1 ? `${d.quantity} ` : ""}${shortCoffee(d.coffee)} from ${shortShop(d.shop)}. We charge your card ${when(d.on, d.today)}.`,
+    body: `${d.quantity > 1 ? `${d.quantity} ` : ""}${shortCoffee(d.coffee)} from ${shortShop(d.shop)}. We charge your card ${onDay(d.on, d.today)}.`,
   }),
 
   // ---- The shelf --------------------------------------------------------------------------------
@@ -183,9 +186,9 @@ export const notices = {
   }): NoticeWords => {
     const it = d.other ? shortCoffee(d.other) : "it";
     return {
-      title: `Your ${shortCoffee(d.coffee)} runs out ${when(d.on, d.today)}`,
+      title: `Your ${shortCoffee(d.coffee)} runs out ${onDay(d.on, d.today)}`,
       body: d.roast
-        ? `${shortShop(d.shop)} roasts ${it} ${when(d.roast.on, d.today)}. Order by ${deadline(d.roast.orderBy, d.timeZone, d.today)}.`
+        ? `${shortShop(d.shop)} roasts ${it} ${onDay(d.roast.on, d.today)}. Order by ${deadline(d.roast.orderBy, d.timeZone, d.today)}.`
         : `${shortShop(d.shop)} has ${d.other ? it : "a fresh bag"} ready.`,
     };
   },
@@ -210,12 +213,12 @@ export const notices = {
     if (!first) return { title: "", body: "" };
     if (d.roasts.length === 1)
       return {
-        title: `${shops[0]} roasts ${when(first.roastOn, d.today)}`,
+        title: `${shops[0]} roasts ${onDay(first.roastOn, d.today)}`,
         body: `Order by ${deadline(first.orderBy, first.timeZone, d.today)}.`,
       };
     const soonest = [...d.roasts].sort((a, b) => a.orderBy.localeCompare(b.orderBy))[0] ?? first;
     return {
-      title: `${count(d.roasts.length, "roaster")} you follow ${d.roasts.every((r) => when(r.roastOn, d.today) === "tomorrow") ? "roast tomorrow" : "roast next"}`,
+      title: `${count(d.roasts.length, "roaster")} you follow roast ${d.roasts.every((r) => r.roastOn === first.roastOn) ? onDay(first.roastOn, d.today) : "next"}`,
       body: `${list(shops)}. The first orders close ${deadline(soonest.orderBy, soonest.timeZone, d.today)}.`,
     };
   },

@@ -325,7 +325,7 @@ A bag that is already roasted.
 
 - **App:** 3.3 Ready now → 3.32 A coffee that is ready now → 3.19 Added → 4.1 Bag → 4.16 One press and a glance → 4.21 Ordered → 5.6 Ready to pick up
 - **Website:** 1.4 Coffee, ready now → 1.22 A coffee that is ready now → 2.1 Bag → 2.3 Checkout → 2.7 Order confirmed → 3.2 Order: ready for pickup
-- **Rule:** A paid bag is taken off the shelf count at that moment. A ready bag leaves the page 7 days after its roast.
+- **Rule:** A paid bag is taken off the shelf count at that moment. A ready bag leaves the page 7 days after its roast. The shop has an hour to put it aside. So in the last hour before the door closes, for the day or for a break, it is promised for the next time it opens (`opensNext`), and no page says “today” any more.
 
 #### 8. Wants it from the next roast, from two roasters
 

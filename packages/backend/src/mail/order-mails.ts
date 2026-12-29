@@ -43,6 +43,7 @@ export function inMail(o: OrderForMail, { photo, config }: MailContext): OrderIn
     address: o.street,
     neighborhood: o.neighborhood,
     hours: o.hours,
+    closedDays: o.closedDays,
     arrives: o.arrives,
     changeUntil: o.changeUntil?.toISOString() ?? null,
     holdUntil: o.holdUntil,

@@ -65,6 +65,7 @@ These can wait. Until each is there, its button is not on the site:
 | [Claude API](https://platform.claude.com) | Reads a photo of a bag or a receipt, so nobody types | `ANTHROPIC_API_KEY`. A few cents a day |
 | [Twilio](https://www.twilio.com) | Calls a shop to prove that a page is theirs | `TWILIO_…`. Three other ways to prove it work without |
 | [Apple Developer](https://developer.apple.com/programs/) | “Continue with Apple”. $99 a year, and the app needs it anyway (part 11) | `APPLE_…`, from the Services ID and the `.p8` file |
+| The same account, once “Continue with Apple” is on | People may hide their email there. Apple then passes our emails on, but only from an address that we have named before. Without this step these customers never get a confirmation, on the website and in the app | At Apple under Services: “Sign in with Apple for Email Communication”. Name the domain `eightblocks.market` and the address from which we write. Nothing goes into the code |
 | [Square](https://developer.squareup.com) | What a shop's register sold comes in by itself. Its manual asks for no approval | One free app. Back to `https://eightblocks.market/connected/square`. `SQUARE_APP_ID`, `SQUARE_APP_SECRET` |
 | Bank accounts | A shop's costs find themselves | Part 8 |
 

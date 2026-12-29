@@ -15,6 +15,7 @@ const order: OrderInNotice = {
   arrives: null,
   holdUntil: "2027-04-28",
   hours: [3, 4, 5, 6, 0].map((weekday) => ({ weekday, opens: 480, closes: 900 })),
+  closedDays: [],
 };
 const box: OrderInNotice = {
   ...order,
@@ -37,8 +38,9 @@ describe("a notice about an order", () => {
     [notices.order_in([{ ...order, roastOn: null }]), "Order in", "Blue Door sets your Guji Hambela aside."],
     [
       notices.just_roasted(order),
-      "Roasted this morning",
-      "Your Guji Hambela is ready tomorrow from 10:00 am.",
+      "Just roasted",
+      // Read on the next morning, "tomorrow" would be the wrong day.
+      "Your Guji Hambela is ready Wednesday from 10:00 am.",
     ],
     [
       notices.just_roasted({ ...box, roastedOn: "2027-04-19" }),
@@ -55,6 +57,15 @@ describe("a notice about an order", () => {
       notices.ready({ ...two, today: "2027-04-25" }, new Date("2027-04-25T23:00:00Z")),
       "Ready to pick up",
       "Your coffee is on the shelf. Blue Door opens Wednesday at 8:00 am.",
+    ],
+    // The same evening, and they have Wednesday and Thursday off.
+    [
+      notices.ready(
+        { ...two, today: "2027-04-25", closedDays: [{ from: "2027-04-28", until: "2027-04-29" }] },
+        new Date("2027-04-25T23:00:00Z"),
+      ),
+      "Ready to pick up",
+      "Your coffee is on the shelf. Blue Door opens Friday at 8:00 am.",
     ],
     [
       notices.ready(order, NOON, "longer"),
@@ -108,7 +119,7 @@ describe("a notice about the shelf and the roasters", () => {
     [
       notices.runs_out(low),
       "Your Pink Bourbon runs out Sunday",
-      "Cedar & Sons roasts it tomorrow. Order by 6:00 pm today.",
+      "Cedar & Sons roasts it Friday. Order by 6:00 pm today.",
     ],
     [
       notices.runs_out({ ...low, other: "Ethiopia Guji Hambela", roast: null }),
@@ -122,7 +133,7 @@ describe("a notice about the shelf and the roasters", () => {
     ],
     [
       notices.roast_day({ today: "2027-04-15", roasts: [{ ...day, orderBy: roast.orderBy }] }),
-      "Blue Door roasts tomorrow",
+      "Blue Door roasts Friday",
       "Order by 6:00 pm today.",
     ],
     [
@@ -133,8 +144,19 @@ describe("a notice about the shelf and the roasters", () => {
           { ...day, shop: "Cedar & Sons Coffee", orderBy: "2027-04-15T17:00:00Z" },
         ],
       }),
-      "2 roasters you follow roast tomorrow",
+      "2 roasters you follow roast Friday",
       "Blue Door and Cedar & Sons. The first orders close 12:00 pm today.",
+    ],
+    [
+      notices.roast_day({
+        today: "2027-04-15",
+        roasts: [
+          { ...day, orderBy: roast.orderBy },
+          { ...day, roastOn: "2027-04-17", shop: "Cedar & Sons Coffee", orderBy: "2027-04-16T17:00:00Z" },
+        ],
+      }),
+      "2 roasters you follow roast next",
+      "Blue Door and Cedar & Sons. The first orders close 6:00 pm today.",
     ],
     [
       notices.coffee_news([{ name: "Ethiopia Yirgacheffe", shop: "North Branch Roasting", how: "new" }]),

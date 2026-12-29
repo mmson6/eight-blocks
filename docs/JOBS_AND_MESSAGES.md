@@ -162,7 +162,7 @@ The table `job` holds these names, with when each one ran last and what went wro
 
 ## 3. Every message
 
-All of them are emails first. A notice on the phone comes with the app, and only the ones named in the last column (App 0.8). The words of both are written in the same place (`packages/backend/src/mail`), from what is true when it is sent. Everything we told somebody with an account also stands in the list of notices in the app (App 2.7), with the receipt and the questions, about which no phone lights up.
+All of them are emails first. A notice on the phone comes with the app, and only the ones named in the last column (App 0.8). The words of both are written in the same place (`packages/backend/src/mail`), from what is true when it is sent. Everything we told somebody with an account also stands in the list of notices in the app (App 2.7), with the receipt and the questions, about which no phone lights up. A notice names the day (“ready Wednesday from 10:00 am”), because many are read on the next morning, on the lock screen or in that list. “Today” only for what is over in the evening, and never “tomorrow” (`onDay`).
 
 ### To a customer: signing in and the account
 
@@ -185,7 +185,7 @@ All of them are emails first. A notice on the phone comes with the app, and only
 | 5.16 | Order cancelled | Cancelled in time | No | – |
 | 5.38 | Roast moved | The roast moves. With other words: the shop is a day late and did not answer. The second time: “Say yes by Tuesday evening, or your money goes back” | No, it asks something | “New date from the roaster” |
 | 5.17 | The roaster cannot make it | The shop cannot make it | No, it asks something | “The roaster cannot make it” |
-| 5.3 | Just roasted | 10 minutes after “All roasted”, so an undo comes first | No | “Roasted this morning” |
+| 5.3 | Just roasted | 10 minutes after “All roasted”, so an undo comes first | No | “Just roasted” |
 | 5.4 | Ready for pickup | “Ready” was pressed. Again after a longer hold, and after an undone hand-over with the words “That was a wrong tap” | No | “Ready to pick up” |
 | 5.6 | Still waiting for you | Day 5 of the hold, 8:00 am | No | – |
 | 5.36 | Last day for pickup | Last day, 8:00 am | No | “Last day to pick up” |
@@ -213,7 +213,7 @@ All of them are emails first. A notice on the phone comes with the app, and only
 
 | Page | Message | When | Can it be switched off? | On the phone |
 | --- | --- | --- | --- | --- |
-| 5.10 | Roast day, for followers | 8:00 am on the last day to order, for a roaster they follow. Two roasters of one morning stand in one email | Yes: Roast days | “A roaster you follow roasts tomorrow” |
+| 5.10 | Roast day, for followers | 8:00 am on the last day to order, for a roaster they follow. Two roasters of one morning stand in one email | Yes: Roast days | “Blue Door roasts Friday” |
 | 5.11 | Would you buy it again? | 7 days after they first had a coffee. Once for each coffee | Yes: One question | – |
 | 5.18 | Back in stock | A coffee is back that they asked about | Sent once. “Stop” is in it | – |
 | 5.24 | Tell me when they open | They pressed “Tell me when” for a page without orders. Says what will come, with a button to forget it | Sent once | – |

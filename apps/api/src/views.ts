@@ -1,6 +1,6 @@
 import type { App } from "@eightblocks/backend";
 import type { Bag, CoffeeLook, Photo, ShopBrief } from "@eightblocks/contracts";
-import { localTime, type MenuCoffee, type MenuShop, type PricedBag } from "@eightblocks/core";
+import { closedDaysOf, localTime, type MenuCoffee, type MenuShop, type PricedBag } from "@eightblocks/core";
 
 // From what the code knows to what a page may see. Fees, room in a roast and card fingerprints stop here.
 
@@ -30,6 +30,7 @@ export const shopBrief = (shop: MenuShop): ShopBrief => ({
   address: [shop.street, shop.town === shop.market.city ? null : shop.town].filter(Boolean).join(", "),
   timeZone: shop.timeZone,
   hours: [...shop.hours],
+  closedDays: closedDaysOf(shop),
 });
 
 export function bagView(app: App, bag: PricedBag): Bag {

@@ -123,8 +123,8 @@ export function starOf(o: Order): Star {
 
     case "ready": {
       const name = o.pickup?.name ?? "";
-      const where = `At the counter, say your name: ${name}. ${o.shop.name}, ${o.shop.address}.`;
-      const open = w.openNext(o.shop.hours, o.now, zoneOf(o));
+      const where = `At the counter, say your name: ${name}. ${o.isTest ? "" : "It is paid. "}${o.shop.name}, ${o.shop.address}.`;
+      const open = w.openNext(o.shop.hours, o.now, zoneOf(o), o.shop.closedDays);
       if (!open) return { state: "Ready for pickup", title: "Ready for you", day: today, text: where };
       const title = open.now
         ? `Come by until ${w.clock(open.closes)} today`

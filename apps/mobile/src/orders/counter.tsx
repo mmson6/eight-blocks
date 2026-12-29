@@ -17,7 +17,7 @@ import { byOs } from "../look/os";
 import { paths } from "../paths";
 import { useAwake } from "../platform/steady";
 import { renewOrders, useOrderAtCounter } from "./use-order";
-import { linesOfName } from "./words";
+import { linesOfName, paidLine } from "./words";
 
 /** At the counter (App 5.7): the name, so large that it is read across it. Everything on it is on the phone already. */
 export function CounterScreen() {
@@ -55,10 +55,13 @@ export function CounterScreen() {
           justifyContent: "space-between",
         }}
       >
-        <Box row spread="between">
-          <T k="h2" w={600} tone="soft">
-            Pickup for
-          </T>
+        <Box row spread="between" at="start" gap={12}>
+          <Box flex>
+            <T k="h2" w={600} tone="soft">
+              Pickup for
+            </T>
+            {o.shop.pickupNote ? <T tone="soft">{o.shop.pickupNote}</T> : null}
+          </Box>
           <Press
             label="Close"
             onPress={back}
@@ -89,10 +92,19 @@ export function CounterScreen() {
               <Box flex>
                 <T k="card" color="#15171A">{`${i.quantity} ${w.shortCoffee(i.name)}`}</T>
                 <T color="rgba(21,23,26,0.72)">{`${i.size}, ${w.grind(i.grind)}`}</T>
-                {o.items.length === 1 ? <T color="rgba(21,23,26,0.72)">{o.number}</T> : null}
+                {o.items.length === 1 ? (
+                  <T w={600} color="#15171A">
+                    {paidLine(o)}
+                  </T>
+                ) : null}
               </Box>
             </Box>
           ))}
+          {o.items.length > 1 ? (
+            <T w={600} color="#15171A" style={{ paddingHorizontal: 14 }}>
+              {paidLine(o)}
+            </T>
+          ) : null}
         </Box>
         <Box gap={8}>
           <Button

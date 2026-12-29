@@ -667,7 +667,7 @@ export function makeShopPages({ database: db, clock, secrets, fileUrl, keepMenuS
               : {
                   roastedOn: readyOn,
                   pickupFrom: shop.pickup ? iso(inside) : null,
-                  pickupUntil: shop.pickup && doors ? iso(doors.until) : null,
+                  pickupUntil: shop.pickup && doors && !doors.afterBreak ? iso(doors.until) : null,
                   best: bestDays(c, readyOn),
                   ships:
                     shop.ships && box
@@ -1240,7 +1240,7 @@ export function makeShopPages({ database: db, clock, secrets, fileUrl, keepMenuS
   /** A bag of it is ready, and somebody is behind the counter until then. */
   function openUntil(c: InList): string | null {
     const door = c.readyRoastedOn ? openToday(c.shop, now()) : null;
-    return door ? iso(door.until) : null;
+    return door && !door.afterBreak ? iso(door.until) : null;
   }
 
   /** The last coffees somebody had, if they can be bought again. */

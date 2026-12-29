@@ -298,7 +298,7 @@ function pageFor(o: Order, c: Choice): ChoicePage | null {
           {
             value: "pick_up",
             title: "I come another day",
-            detail: w.openingHours(o.shop.hours).join("; "),
+            detail: w.doorLines(o.shop, o.today).join("; "),
           },
           {
             value: "ship",

@@ -105,7 +105,7 @@ export function BagHowSheet() {
               ) : null}
               <T k="small" tone="soft">
                 {chosen.get === "pickup"
-                  ? [`${at.shop.address}.`, ...w.openingHours(at.shop.hours).map((h) => `${h}.`)].join(" ")
+                  ? [`${at.shop.address}.`, ...w.doorLines(at.shop, today).map((h) => `${h}.`)].join(" ")
                   : `USPS brings it within ${w.stateName(at.shop.region)}. You type the address in the next step.`}
               </T>
               <Button onPress={save}>Continue</Button>

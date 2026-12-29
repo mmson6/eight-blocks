@@ -70,8 +70,8 @@ describe.skipIf(!adminUrl)("notices", () => {
     expect(shown()).toMatchObject([
       {
         kind: "just_roasted",
-        title: "Roasted this morning",
-        body: "Your Guji Hambela is ready tomorrow from 10:00 am.",
+        title: "Just roasted",
+        body: "Your Guji Hambela is ready Wednesday from 10:00 am.",
         opens: `/orders/${number}`,
         pile: number,
         topic: "orders",
@@ -175,7 +175,7 @@ describe.skipIf(!adminUrl)("notices", () => {
     expect(shown()).toMatchObject([
       {
         kind: "roast_day",
-        title: "Blue Door roasts tomorrow",
+        title: "Blue Door roasts Tuesday",
         body: "Order by 6:00 pm today.",
         opens: "/chicago/roasters/blue-door",
       },
