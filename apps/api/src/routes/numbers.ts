@@ -73,6 +73,12 @@ export function numbersRoutes(open: Open, app: App) {
     const { at } = atWork(call);
     return app.lookAtNumbers({ who: at.who, shopId: at.shopId }, page, far);
   };
+  /** Who said that a delivery is here: people by their first name, tablets by their place. */
+  const namesFor = (call: Parameters<typeof look>[0], rows: readonly { readonly saidBy?: string | null | undefined }[]) =>
+    app.pages.work.namesOf(
+      atWork(call).at,
+      rows.flatMap((b) => (b.saidBy ? [b.saidBy] : [])),
+    );
 
   // ---- the review
 
@@ -181,7 +187,14 @@ export function numbersRoutes(open: Open, app: App) {
 
   // ---- green and the roaster
 
-  open(c.getGreen, (call) => look(call, greenPage));
+  open(c.getGreen, async (call) => {
+    const { withoutPrice, ...page } = await look(call, greenPage);
+    const names = await namesFor(call, withoutPrice);
+    return {
+      ...page,
+      withoutPrice: withoutPrice.map(({ saidBy, ...w }) => ({ ...w, by: names.get(saidBy ?? "") ?? null })),
+    };
+  });
   open(c.getGreenOrder, (call) => {
     const { supplier, lot, bags } = call.query;
     const chosen = Object.fromEntries(
@@ -202,7 +215,18 @@ export function numbersRoutes(open: Open, app: App) {
     await green.notComing(atWork(call).member, call.params.id);
     return done;
   });
-  open(c.getArrived, (call) => look(call, arrivedPage));
+  open(c.getArrived, async (call) => {
+    const { lots, ...page } = await look(call, arrivedPage);
+    const names = await namesFor(
+      call,
+      lots.flatMap((l) => (l.waits ? [l.waits] : [])),
+    );
+    const waitsOf = (w: NonNullable<(typeof lots)[number]["waits"]>) => {
+      const { saidBy, ...rest } = w;
+      return { ...rest, by: names.get(saidBy ?? "") ?? null };
+    };
+    return { ...page, lots: lots.map((l) => ({ ...l, waits: l.waits && waitsOf(l.waits) })) };
+  });
   open(c.greenArrived, (call) => {
     const { centsPerLb, deliveryCents, on, name, supplierName, ...a } = call.body;
     return green.arrived(atWork(call).member, {

@@ -1,0 +1,115 @@
+import type { Hands, Who } from "@eightblocks/core";
+import { sql } from "kysely";
+import type { Scoped } from "../actor";
+import { asSystem } from "../roles";
+import { mustWorkAt } from "./shops";
+
+/** What several people of a shop do at the same time (`use-cases/work/hands.ts`). Written as the person, so the database asks once more. */
+export function handStore(trx: Scoped, who: Who): Hands {
+  return {
+    async tick(shopId, bags, { packed, by, at }) {
+      await mustWorkAt(trx, who, shopId, "staff");
+      if (bags.length === 0) return;
+      const list = JSON.stringify(bags.map((b) => ({ item: b.itemId, bag: b.bag })));
+      const these = sql`jsonb_to_recordset(${list}::jsonb) as t(item uuid, bag smallint)`;
+      if (packed)
+        await asSystem(trx, () =>
+          sql`
+            insert into packed_bag (order_item_id, bag, roastery_id, packed_at, packed_by)
+            select i.id, t.bag, o.roastery_id, ${at}::timestamptz, ${by}
+            from ${these} join order_item i on i.id = t.item join orders o on o.id = i.order_id
+            where o.roastery_id = ${shopId} and t.bag <= i.quantity * greatest(1, jsonb_array_length(coalesce(i.made_of, '[]')))
+            on conflict do nothing`.execute(trx),
+        );
+      else
+        await sql`
+          delete from packed_bag p using ${these}
+          where p.order_item_id = t.item and p.bag = t.bag and p.roastery_id = ${shopId}`.execute(trx);
+    },
+
+    async sortRoast(shopId, productIds) {
+      await mustWorkAt(trx, who, shopId, "staff");
+      await trx.deleteFrom("roast_order").where("roastery_id", "=", shopId).execute();
+      if (productIds.length > 0)
+        await sql`
+          insert into roast_order (roastery_id, product_id, place)
+          select p.roastery_id, p.id, x.place from unnest(${[...productIds]}::uuid[]) with ordinality as x(id, place)
+          join product p on p.id = x.id where p.roastery_id = ${shopId}`.execute(trx);
+    },
+
+    async putIn(shopId, { roastId, productId, number, greenLb }, by, at) {
+      await mustWorkAt(trx, who, shopId, "staff");
+      const row = { green_lb: greenLb, is_checked: greenLb === null, weighed_at: at, weighed_by: by };
+      await trx
+        .insertInto("batch_in_work")
+        .values({ roast_id: roastId, product_id: productId, number, roastery_id: shopId, ...row })
+        .onConflict((c) => c.columns(["roast_id", "product_id", "number"]).doUpdateSet(row))
+        .execute();
+    },
+    async takeOut(shopId, { roastId, productId, number }) {
+      await mustWorkAt(trx, who, shopId, "staff");
+      await trx
+        .deleteFrom("batch_in_work")
+        .where("roast_id", "=", roastId)
+        .where("product_id", "=", productId)
+        .where("number", "=", number)
+        .where("roastery_id", "=", shopId)
+        .execute();
+    },
+
+    async printed(shopId, what, at) {
+      await mustWorkAt(trx, who, shopId, "staff");
+      await asSystem(trx, () =>
+        trx
+          .updateTable("roastery")
+          .set({ printed_last: what, printed_last_at: at })
+          .where("id", "=", shopId)
+          .execute(),
+      );
+    },
+
+    async leaveOut(roastId, productId, by, at) {
+      await trx
+        .insertInto("roast_without")
+        .values({ roast_id: roastId, product_id: productId, set_by: by, set_at: at })
+        .onConflict((c) => c.doNothing())
+        .execute();
+    },
+    async putBack(productId, roastId) {
+      let query = trx.deleteFrom("roast_without").where("product_id", "=", productId);
+      query = roastId
+        ? query.where("roast_id", "=", roastId)
+        : query.where("roast_id", "in", (q) =>
+            q.selectFrom("roast").select("id").where("status", "=", "open"),
+          );
+      return (await query.executeTakeFirst()).numDeletedRows > 0n;
+    },
+    regularsIn: (roastId, productId) =>
+      asSystem(trx, async () => {
+        const rows = await trx
+          .selectFrom("subscription_turn as t")
+          .innerJoin("subscription as s", "s.id", "t.subscription_id")
+          .innerJoin("product_variant as v", "v.id", "s.product_variant_id")
+          .select("s.id")
+          .where("t.roast_id", "=", roastId)
+          .where("t.status", "in", ["planned", "set_aside", "card_failed"])
+          .where("s.status", "=", "active")
+          .where((e) =>
+            e.or([
+              e("v.product_id", "=", productId),
+              // A set with this coffee in it.
+              e.exists(
+                e
+                  .selectFrom("product_set_item as p")
+                  .select("p.set_id")
+                  .whereRef("p.set_id", "=", "v.product_id")
+                  .where("p.product_id", "=", productId),
+              ),
+            ]),
+          )
+          .orderBy("s.id")
+          .execute();
+        return rows.map((x) => x.id);
+      }),
+  };
+}

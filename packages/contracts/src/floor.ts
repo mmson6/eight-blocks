@@ -192,8 +192,8 @@ export const getAskingDevice = endpoint({
     code: z
       .string()
       .trim()
-      .toUpperCase()
-      .pipe(z.string().regex(/^[A-Z0-9]{6}$/)),
+      .regex(/^[A-Za-z0-9]{6}$/)
+      .toUpperCase(),
   }),
   answer: z.object({
     kind: z.enum(["tablet", "phone"]),
@@ -214,8 +214,8 @@ export const addShopDevice = endpoint({
     code: z
       .string()
       .trim()
-      .toUpperCase()
-      .pipe(z.string().regex(/^[A-Z0-9]{6}$/)),
+      .regex(/^[A-Za-z0-9]{6}$/)
+      .toUpperCase(),
   }),
   answer: z.object({ id: z.string() }),
 });

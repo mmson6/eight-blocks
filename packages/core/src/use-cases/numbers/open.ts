@@ -420,14 +420,14 @@ export async function openNumbers(tx: Tx, shopId: string, now: Date, far?: FarBa
 
   /** What a coffee usually loses, from its own batches. Null under six of them. */
   const usualLossOf = (coffeeId: string) =>
-    usualLoss(desk.batches.filter((b) => b.coffeeId === coffeeId).slice(0, LOSS_FROM_BATCHES));
+    usualLoss(desk.batches.filter((b) => b.coffeeId === coffeeId && !b.gotAway).slice(0, LOSS_FROM_BATCHES));
 
   const steps = once(async (): Promise<FoundStep[]> => {
     const tax = await salesTax();
     const income = incomeTax();
     const money = await bank();
     const last = book.lastWeek;
-    const recent = desk.batches.filter((b) => b.on >= last && !b.note);
+    const recent = desk.batches.filter((b) => b.on >= last && !b.note && !b.because);
     return findSteps(book, {
       orders: orders(),
       lots: lotPlans(),

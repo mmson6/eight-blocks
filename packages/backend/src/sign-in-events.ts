@@ -9,7 +9,7 @@ import type {
   Tx,
   UnitOfWork,
 } from "@eightblocks/core";
-import { isDevice } from "@eightblocks/core";
+import { isDevice, type makeWebLinks } from "@eightblocks/core";
 import { newEmailCode, render, signInCode } from "@eightblocks/emails";
 import type { Config } from "./config";
 import { type Limits, SIGN_IN_CODES } from "./limits";
@@ -56,6 +56,7 @@ export interface SignInEventDeps {
   readonly ourStaff: Pick<ReturnType<typeof makeOurStaff>, "mayChangePasskeys" | "passkeyAdded">;
   readonly preparedShops: Pick<ReturnType<typeof makePreparedShops>, "whoseButton">;
   readonly shopDevices: Pick<DevicesOfShops, "signsIn">;
+  readonly webLinks: Pick<ReturnType<typeof makeWebLinks>, "take" | "hang">;
 }
 
 /** What follows from signing in. The code goes out at once, because somebody waits for it. */
@@ -84,6 +85,10 @@ export function makeSignInEvents(deps: SignInEventDeps): SignInEvents {
 
     whoseButton: (link) => deps.preparedShops.whoseButton(link),
     whoseDevice: (id, secret) => deps.shopDevices.signsIn(id, secret),
+    whoseLink: async (word) => {
+      const link = await deps.webLinks.take(word);
+      return link && { ...link, hang: (page: string) => deps.webLinks.hang(page, link.sessionId) };
+    },
     emailChanged: (o) => deps.me.emailChanged(o),
     mayChangePasskeys: (o) => deps.ourStaff.mayChangePasskeys(o),
     passkeyAdded: (o) => deps.ourStaff.passkeyAdded(o.email),

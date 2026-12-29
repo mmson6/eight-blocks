@@ -290,6 +290,10 @@ export function makeShopDevices({ unit, clock, secrets }: Deps) {
         if (d.signedOutAt === null) await tx.shopDevices.signOut(id, { by: m.userId, at: clock.now() });
       }),
 
+    /** Until when somebody can act on this tablet after "It is me". null: nobody does. */
+    actsUntil: (userId: string): Promise<Date | null> =>
+      unit.look(SYSTEM, async (tx) => (await tx.shopDevices.ofUser(userId))?.actsUntil ?? null),
+
     /** "Let it ring now", from another phone, or from our own page about a shop. */
     letRing: (shopId: string, id: string): Promise<void> =>
       unit.run(SYSTEM, async (tx) => {

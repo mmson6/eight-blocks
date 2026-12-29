@@ -223,6 +223,8 @@ export async function readDesk(
         orderedOn: b.ordered_on,
         expectedOn: b.expected_on,
         arrivedOn: b.arrived_on,
+        needsPrice: b.needs_price,
+        saidBy: b.arrived_said_by,
       }))
       .sort((a, b) => ((a.arrivedOn ?? "9") < (b.arrivedOn ?? "9") ? 1 : -1)),
     counted: counted
@@ -248,6 +250,14 @@ export async function readDesk(
         roastedLb: Number(b.roasted_lb),
         note: b.note,
         fromFile: b.comes_from === "file",
+        roastId: b.roast_id,
+        by: b.weighed_by,
+        because: b.because,
+        gotAway: b.got_away,
+        was:
+          b.was_green_lb === null || b.was_roasted_lb === null
+            ? null
+            : { greenLb: Number(b.was_green_lb), roastedLb: Number(b.was_roasted_lb) },
       };
     }),
     regular: regular

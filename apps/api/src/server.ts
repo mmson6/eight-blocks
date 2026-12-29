@@ -38,6 +38,7 @@ import { customerRoutes } from "./routes/customers";
 import { findingRoutes } from "./routes/finding";
 import { floorRoutes } from "./routes/floor";
 import { friendRoutes } from "./routes/friends";
+import { handRoutes } from "./routes/hands";
 import { hereRoutes } from "./routes/here";
 import { joiningRoutes } from "./routes/joining";
 import { liveRoutes } from "./routes/live";
@@ -279,6 +280,7 @@ export async function buildServer({ app, close, logger }: BuildServerOptions) {
   wholesaleRoutes(open, app);
   orderRoutes(open, app);
   hereRoutes(open, app);
+  handRoutes(open, app);
   liveRoutes(open, app);
   workRoutes(open, app);
   floorRoutes(open, app);

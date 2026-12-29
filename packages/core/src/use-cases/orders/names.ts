@@ -3,7 +3,7 @@ import type { Clock } from "../../shared/clock";
 import { Refused } from "../../shared/refused";
 import { SYSTEM, type Who } from "../../shared/who";
 import type { Tx } from "../tx";
-import { changed } from "./counter";
+import { changed } from "./changed";
 import { type Member, orderAt } from "./shop";
 
 // A name that nobody at the counter can call out (App C.13), and one that nobody has to read there (roasters 3.6, rule 39).

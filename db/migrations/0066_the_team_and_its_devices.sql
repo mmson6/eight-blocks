@@ -32,6 +32,8 @@ create table on_vacation (
 -- A page of the website that was opened from an app (roasters 8.9). It ends together with the sign-in from which it was opened.
 alter table auth_session add column opened_from text references auth_session (id) on delete cascade;
 create index auth_session_opened_from_idx on auth_session (opened_from) where opened_from is not null;
+grant select (opened_from), update (opened_from) on auth_session to eb_system;
+create policy system_hang on auth_session for update to eb_system using (true) with check (true);
 create table web_link (
   token_hash  text primary key,
   user_id     text not null references auth_user (id) on delete cascade,

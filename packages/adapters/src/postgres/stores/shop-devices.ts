@@ -72,6 +72,15 @@ const COLUMNS = {
 
 /** Tablets and phones that belong to a shop (`use-cases/shop/devices.ts`). */
 export function shopDeviceStore(trx: Scoped): ShopDevices {
+  /** Pages of the website that somebody has opened on this tablet. */
+  const closePages = async (userId: string) => {
+    await trx
+      .deleteFrom("auth_session")
+      .where("opened_from", "in", (q) =>
+        q.selectFrom("auth_session").select("id").where("user_id", "=", userId),
+      )
+      .execute();
+  };
   const one = async (column: "id" | "code" | "user_id", value: string): Promise<ShopDevice | null> => {
     const d = await trx
       .selectFrom("shop_device")
@@ -162,7 +171,10 @@ export function shopDeviceStore(trx: Scoped): ShopDevices {
           .returning("user_id")
           .executeTakeFirstOrThrow();
         // Its sign-in lives for three more days, only for what it has tapped before (`tidyStore`).
-        if (user_id) await trx.deleteFrom("device").where("user_id", "=", user_id).execute();
+        if (user_id) {
+          await trx.deleteFrom("device").where("user_id", "=", user_id).execute();
+          await closePages(user_id);
+        }
       }),
 
     change: (id, set) =>
@@ -173,7 +185,14 @@ export function shopDeviceStore(trx: Scoped): ShopDevices {
             .map(([key, value]) => [COLUMNS[key as keyof typeof COLUMNS], value]),
         ) as Updateable<ShopDeviceTable>;
         if (Object.keys(row).length === 0) return;
-        await trx.updateTable("shop_device").set(row).where("id", "=", id).execute();
+        const { user_id } = await trx
+          .updateTable("shop_device")
+          .set(row)
+          .where("id", "=", id)
+          .returning("user_id")
+          .executeTakeFirstOrThrow();
+        // "It is me" is over: nobody stays signed in on the pages of the website that were opened with it.
+        if (set.actsFor === null && user_id) await closePages(user_id);
       }),
 
     rename: (userId, name) =>

@@ -10,7 +10,13 @@ export interface Entered {
   /** The person with an account, if there is one. */
   readonly me: SignedIn | null;
   /** Only behind the doors of a shop. `isDevice`: a tablet of the shop, and nobody has said "It is me" on it. */
-  readonly shop: { readonly id: string; readonly role: Role; readonly isDevice?: boolean } | null;
+  readonly shop: {
+    readonly id: string;
+    readonly role: Role;
+    readonly isDevice?: boolean;
+    /** Somebody has signed this tablet out. It hands in what was tapped before that moment, and nothing else. */
+    readonly wasUntil?: Date;
+  } | null;
   /** One of us reads the numbers of a shop, while its owner allows it. Nothing can be changed. */
   readonly lookingUntil?: Date;
   /** One of us types a shop in for its owner, who has not opened it yet (Web 10.23). */
@@ -146,6 +152,16 @@ export async function enter(
       if (!at && params.shop && weType) {
         const typing = await typeIn(app, me, params.shop);
         if (typing) return typing;
+      }
+      if (!at && params.shop && call === "sendTaps") {
+        const was = await app.people.wasTablet(me.userId, params.shop);
+        if (was)
+          return {
+            who: asMyself,
+            me,
+            shop: { id: was.id, role: "staff", isDevice: true, wasUntil: was.signedOutAt },
+            us: null,
+          };
       }
       // Somebody else's shop looks like one that does not exist.
       if (!at) throw new NotFound("roastery");

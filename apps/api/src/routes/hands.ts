@@ -1,0 +1,258 @@
+import { createHash } from "node:crypto";
+import type { App } from "@eightblocks/backend";
+import * as c from "@eightblocks/contracts";
+import { done, type WaitingTap } from "@eightblocks/contracts";
+import { batchPage, cents, isDevice, type Member, plainDate, Refused } from "@eightblocks/core";
+import type { Entered } from "../door";
+import type { Open } from "../open";
+import { iso } from "../views";
+import { atWork } from "./work";
+
+// Lists that several people of a shop share, green coffee without a price, and taps that have waited on a device without a signal.
+
+type Outcome = c.AnswerOf<typeof c.sendTaps>["taps"][number];
+
+export function handRoutes(open: Open, app: App) {
+  const { work } = app.pages;
+  const { hands, numbersGreen: green } = app;
+  const when = (ago: number | undefined) => (ago ? { ago } : {});
+
+  open(c.tickPacked, async (call) => {
+    const { bags, packed, ago } = call.body;
+    const list = bags.map((b) => ({ itemId: b.item, bag: b.bag }));
+    await hands.tick(atWork(call).member, list, packed, when(ago));
+    return done;
+  });
+  open(c.sortRoast, async (call) => {
+    await hands.sortRoast(atWork(call).member, call.body.products);
+    return done;
+  });
+  open(c.putBatchIn, async (call) => {
+    const { product, number, greenLb, ago } = call.body;
+    const batch = { roastId: call.params.id, productId: product, number, greenLb };
+    await hands.putIn(atWork(call).member, batch, when(ago));
+    return done;
+  });
+  open(c.takeBatchOut, async (call) => {
+    const { id, product, batch } = call.params;
+    await hands.takeOut(atWork(call).member, { roastId: id, productId: product, number: batch });
+    return done;
+  });
+  open(c.notePrinted, async (call) => {
+    await hands.printed(atWork(call).member, call.body.what);
+    return done;
+  });
+
+  // ---- The roast log ----
+
+  open(c.getBatch, async (call) => {
+    const { at } = atWork(call);
+    const b = await app.lookAtNumbers({ who: at.who, shopId: at.shopId }, (n) =>
+      batchPage(n, call.params.id),
+    );
+    const { isToday, by, ...page } = b;
+    const [people, names] = await Promise.all([work.whoGot(at, b.coffeeId, b.on), work.namesOf(at, [by])]);
+    return {
+      ...page,
+      by: names.get(by) ?? null,
+      people,
+      mayWeighAgain: at.role !== "accountant" && (isToday || at.role !== "staff"),
+    };
+  });
+  open(c.changeBatch, async (call) => {
+    const { at, member } = atWork(call);
+    const { greenLb, roastedLb, because, note } = call.body;
+    return green.changeBatch(
+      member,
+      call.params.id,
+      {
+        ...(greenLb === undefined ? {} : { greenLb }),
+        ...(roastedLb === undefined ? {} : { roastedLb }),
+        ...(because === undefined ? {} : { because }),
+        ...(note === undefined ? {} : { note }),
+      },
+      { leads: at.role !== "staff" },
+    );
+  });
+
+  // ---- Coffees and green coffee ----
+
+  open(c.soldOutOnce, (call) => hands.soldOutOnce(atWork(call).member, call.params.id));
+  open(c.backForRoast, async (call) => {
+    await hands.backForIt(atWork(call).member, call.params.id);
+    return done;
+  });
+  open(c.getGreenHere, async (call) => {
+    const g = await work.green(atWork(call).at);
+    return {
+      today: g.today,
+      waits: g.waits.map(({ lotId, ...w }) => ({ ...w, lot: lotId })),
+      lots: g.lots,
+      arrivedToday: g.arrivedToday,
+    };
+  });
+  open(c.greenIsHere, async (call) => {
+    const { purchase, lot, name, pounds, ago } = call.body;
+    await green.isHere(atWork(call).member, { purchaseId: purchase, lotId: lot, name, pounds }, when(ago));
+    return done;
+  });
+  open(c.correctArrived, (call) => {
+    const { pounds, centsPerLb, deliveryCents } = call.body;
+    return green.correctArrived(atWork(call).member, call.params.id, {
+      pounds,
+      centsPerLb: cents(centsPerLb),
+      delivery: cents(deliveryCents),
+    });
+  });
+
+  // ---- Small things ----
+
+  open(c.getShopCode, async (call) => {
+    const { at } = atWork(call);
+    const name = await work.code(at);
+    const leads = at.role === "owner" || at.role === "manager";
+    return {
+      url: name && `${app.config.webUrl}/${name}?qr`,
+      scans: leads && name ? (await app.pages.shopTools.links(at)).scans : null,
+    };
+  });
+  open(c.makeWebLink, async (call) => {
+    const { at, member } = atWork(call);
+    if (!call.me) throw new Refused("sign_in");
+    const shop = await work.shopNow(at);
+    const { token, until } = await app.webLinks.make({
+      userId: member.userId,
+      sessionId: call.me.sessionId,
+      path: `/roaster/${shop.slug}${call.body.to === "/" ? "" : call.body.to}`,
+      // On a tablet of the shop the page ends with "It is me".
+      endsAt: isDevice(call.me.userId) ? await app.shopDevices.actsUntil(call.me.userId) : null,
+    });
+    return { url: `${app.config.webUrl}/v1/auth/open/${token}`, until: iso(until) };
+  });
+
+  // ---- Taps that have waited ----
+
+  /** What each of them does. A refusal is an answer, too: somebody else was faster. */
+  async function play(m: Member, t: WaitingTap): Promise<void> {
+    const at = { ago: t.ago };
+    switch (t.what) {
+      case "hand_over": {
+        const how = {
+          proof: t.proof,
+          code: t.code,
+          idSeen: t.idSeen,
+          at: null,
+          unchecked: true,
+          ...at,
+        } as const;
+        return app.handOverMany(m, t.numbers, how);
+      }
+      case "undo_hand_over":
+        return app.undoHandOver(m, t.number, at);
+      case "ready":
+        for (const number of t.numbers) await app.markReady(m, number, at);
+        return;
+      case "undo_ready":
+        for (const number of t.numbers) await app.undoReady(m, number);
+        return;
+      case "roasted":
+        await app.roasted(m, t.roast, t.products, { on: plainDate(t.on), ...at });
+        return;
+      case "undo_roasted":
+        return app.undoRoasted(m, t.roast, at);
+      case "pack":
+        return hands.tick(
+          m,
+          t.bags.map((b) => ({ itemId: b.item, bag: b.bag })),
+          t.packed,
+          at,
+        );
+      case "batch_in": {
+        const batch = { roastId: t.roast, productId: t.product, number: t.number, greenLb: t.greenLb };
+        return hands.putIn(m, batch, at);
+      }
+      case "batch_out":
+        return hands.takeOut(m, { roastId: t.roast, productId: t.product, number: t.number });
+      case "weigh": {
+        const { greenLb, roastedLb, number, note, because } = t;
+        const batch = { coffeeId: t.product, roastId: t.roast, number, greenLb, roastedLb, note };
+        const { id } = await green.weigh(m, batch, at);
+        if (because) await green.changeBatch(m, id, { because }, { leads: true });
+        return;
+      }
+      case "another_bag":
+      case "still_here": {
+        const { number, id: _, ...said } = t;
+        return app.atCounter(m, number, "item" in said ? { ...said, itemId: said.item } : said);
+      }
+      case "ready_bags":
+        await app.setReadyBags(m, {
+          sizeId: t.size,
+          bags: t.bags,
+          saw: t.saw,
+          roastedOn: plainDate(t.roastedOn),
+        });
+        return;
+      case "count_green":
+        return green.count(
+          m,
+          t.counts.map((x) => ({ lotId: x.lot, pounds: x.pounds })),
+          at,
+        );
+      case "green_here":
+        await green.isHere(m, { purchaseId: t.purchase, lotId: t.lot, name: t.name, pounds: t.pounds }, at);
+        return;
+      case "went_out":
+        return app.wholesaleBills.wentOut(m, t.numbers, null);
+      case "sold_out":
+        if (t.once) await hands.soldOutOnce(m, t.coffee);
+        else await app.setCoffeeState(m, t.coffee, "sold_out");
+        return;
+    }
+  }
+
+  /** The same tap twice counts once, also when the answer was lost on its way back. */
+  async function once(m: Member, shop: NonNullable<Entered["shop"]>, t: WaitingTap): Promise<Outcome> {
+    const now = app.clock.now();
+    const say = (state: Outcome["state"], code: string | null = null): Outcome => ({ id: t.id, state, code });
+    // This tablet was signed out. What was tapped before that still counts.
+    if (shop.wasUntil && now.getTime() - t.ago * 1000 > shop.wasUntil.getTime())
+      return say("no", "signed_out");
+    const key = `tap:${shop.id}:${t.id}`;
+    // `ago` is another one with each try.
+    const hash = createHash("sha256")
+      .update(JSON.stringify({ ...t, ago: 0 }))
+      .digest("hex");
+    const begun = await app.onceStore.begin(key, m.userId, hash, now);
+    if (begun.state === "done") return say("known", (begun.answer as Outcome).code);
+    if (begun.state === "busy") return say("again");
+    if (begun.state === "other") return say("no", "invalid_request");
+    try {
+      await play(m, t);
+      const answer = say("done");
+      await app.onceStore.finish(key, answer);
+      return answer;
+    } catch (error) {
+      if (error instanceof Refused) {
+        const isOld = error.code === "too_late" && error.details.why === "too_old";
+        const answer = say(isOld ? "late" : "no", error.code);
+        await app.onceStore.finish(key, answer);
+        return answer;
+      }
+      // A mistake of ours, or the database was busy. The device keeps it and tries once more.
+      await app.onceStore.forget(key);
+      await app.noteMistake({ side: "api", place: `tap ${t.what}`, trace: t.id }, error);
+      return say("again");
+    }
+  }
+
+  open(c.sendTaps, async (call) => {
+    const { member } = atWork(call);
+    if (!call.shop) throw new Refused("sign_in");
+    const taps: Outcome[] = [];
+    // The oldest one first, whatever the order in which they come.
+    for (const t of [...call.body.taps].sort((a, b) => b.ago - a.ago))
+      taps.push(await once(member, call.shop, t));
+    return { taps };
+  });
+}

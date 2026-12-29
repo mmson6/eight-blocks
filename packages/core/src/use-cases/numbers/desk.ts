@@ -61,12 +61,26 @@ export interface GreenBought {
   readonly orderedOn: PlainDate | null;
   readonly expectedOn: PlainDate | null;
   readonly arrivedOn: PlainDate | null;
+  /** It is there, and what it cost is still missing. */
+  readonly needsPrice?: boolean;
+  /** Whoever unloaded it. */
+  readonly saidBy?: string | null;
 }
 export interface GreenCounted {
   readonly lotId: string;
   readonly on: PlainDate;
   readonly pounds: number;
   readonly books: number | null;
+}
+export interface GreenOnItsWay {
+  readonly id: string;
+  readonly lotId: string;
+  readonly name: string;
+  readonly pounds: number;
+  readonly bagLb: number;
+  readonly orderedOn: PlainDate | null;
+  readonly expectedOn: PlainDate | null;
+  readonly from: string | null;
 }
 export interface BatchRow {
   readonly id: string;
@@ -79,7 +93,17 @@ export interface BatchRow {
   readonly roastedLb: number;
   readonly note: string | null;
   readonly fromFile: boolean;
+  readonly roastId: string | null;
+  /** Whoever weighed it. */
+  readonly by: string;
+  readonly because: BatchBecause | null;
+  /** None of it is packed. */
+  readonly gotAway: boolean;
+  /** Somebody has corrected it. That is what stood there before. */
+  readonly was: { readonly greenLb: number; readonly roastedLb: number } | null;
 }
+/** Why a batch lost more than usual (roasters 4.5). */
+export type BatchBecause = "darker" | "scale" | "got_away";
 export interface RegularRow {
   readonly id: string;
   readonly name: string;
@@ -536,7 +560,12 @@ export interface Numbers {
   ): Promise<void>;
   buy(
     shopId: string,
-    b: Omit<GreenBought, "id"> & { readonly id: string | null; readonly receiptId: string | null },
+    b: Omit<GreenBought, "id" | "needsPrice" | "saidBy"> & {
+      readonly id: string | null;
+      readonly receiptId: string | null;
+      /** It was typed wrong before. */
+      readonly corrected?: true;
+    },
     by: string,
     at: Date,
   ): Promise<string>;
@@ -570,6 +599,39 @@ export interface Numbers {
     at: Date,
   ): Promise<string | null>;
   noteBatch(shopId: string, id: string, note: string): Promise<void>;
+  /** Other weights, or a reason. The first ones stay readable. */
+  correctBatch(
+    shopId: string,
+    id: string,
+    to: {
+      readonly greenLb?: number;
+      readonly roastedLb?: number;
+      readonly because?: BatchBecause | null;
+      readonly note?: string;
+    },
+    by: string,
+    at: Date,
+  ): Promise<void>;
+  /** The batch with this number of this coffee in this roast. */
+  batchIn(
+    shopId: string,
+    o: { readonly roastId: string; readonly coffeeId: string; readonly number: number },
+  ): Promise<{ readonly id: string; readonly greenLb: number; readonly roastedLb: number } | null>;
+  /** Green coffee that comes, without what it costs. Everybody on the shift may read it. */
+  greenOnItsWay(shopId: string): Promise<readonly GreenOnItsWay[]>;
+  /** "It is here." Null: somebody has said so already. */
+  greenIsHere(
+    shopId: string,
+    o: {
+      readonly purchaseId: string | null;
+      readonly lotId: string | null;
+      readonly name: string | null;
+      readonly pounds: number;
+      readonly on: PlainDate;
+    },
+    by: string,
+    at: Date,
+  ): Promise<{ readonly id: string; readonly name: string } | null>;
 
   saveRegular(
     shopId: string,

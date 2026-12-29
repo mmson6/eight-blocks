@@ -1,5 +1,16 @@
 import { z } from "zod";
-import { Cents, CityPromises, Day, DayRange, Done, EveryWeeks, HowToGet, Moment, Photo } from "./common";
+import {
+  Cents,
+  CityPromises,
+  CoffeeLook,
+  Day,
+  DayRange,
+  Done,
+  EveryWeeks,
+  HowToGet,
+  Moment,
+  Photo,
+} from "./common";
 import { Standing } from "./customers";
 import { endpoint } from "./endpoint";
 import { OrderStatus, ProblemKind, ReportStatus, StopReason, TalkLine } from "./orders";
@@ -114,6 +125,21 @@ export const getWork = endpoint({
   answer: Work,
 });
 
+/** One coffee of an order, as somebody finds its bag on the shelf. */
+export const LineItem = z.object({
+  item: z.string(),
+  product: z.string(),
+  name: z.string(),
+  size: z.string(),
+  grind: z.string(),
+  quantity: z.number(),
+  look: CoffeeLook,
+  decaf: z.boolean(),
+  /** One bag of it must not leave the shop. */
+  stopped: z.boolean(),
+});
+export type LineItem = z.infer<typeof LineItem>;
+
 /** One order as a line of a list. */
 export const WorkLine = z.object({
   number: z.string(),
@@ -141,6 +167,31 @@ export const WorkLine = z.object({
   stopped: z.boolean(),
   /** A card goes in the box, and no price. `waits`: nobody has said where it goes. */
   gift: z.enum(["waits", "ready"]).nullable(),
+  /** The whole name, as it is called out: "Dana Kim". */
+  called: z.string(),
+  items: z.array(LineItem),
+  /** They get it every so many weeks. */
+  regular: EveryWeeks.nullable(),
+  /** The last day on which it waits on the shelf. */
+  holdUntil: Day.nullable(),
+  pickupFrom: Moment.nullable(),
+  /** The shop needed longer, and has said until when. */
+  newTime: z.boolean(),
+  /** Somebody else picks it up. */
+  friend: z.boolean(),
+  /** Bought from the bags that were ready. It has no roast to wait for. */
+  fromReady: z.boolean(),
+  /** A box has to be with the mail on this day. */
+  leavesOn: Day.nullable(),
+  placedAt: Moment.nullable(),
+  /** Who has given it away, and how. "customer": they said it themselves. */
+  handed: z
+    .object({
+      at: Moment,
+      by: z.string().nullable(),
+      how: z.enum(["name", "code", "qr", "count", "customer"]).nullable(),
+    })
+    .nullable(),
 });
 export type WorkLine = z.infer<typeof WorkLine>;
 
@@ -202,6 +253,61 @@ export const PlanCoffee = z.object({
 });
 export type PlanCoffee = z.infer<typeof PlanCoffee>;
 
+/** Why a batch lost more than usual. got_away: none of it is packed. */
+export const BatchBecause = z.enum(["darker", "scale", "got_away"]);
+export type BatchBecause = z.infer<typeof BatchBecause>;
+
+/** in_work: its green coffee is weighed. checked: only ticked off. weighed: both weights are there. */
+export const BatchAtWork = z.object({
+  /** null: it is not in the roast log yet. */
+  id: z.string().nullable(),
+  number: z.number(),
+  state: z.enum(["in_work", "checked", "weighed"]),
+  greenGrams: z.number().nullable(),
+  roastedGrams: z.number().nullable(),
+  at: Moment,
+  by: z.string().nullable(),
+  because: BatchBecause.nullable(),
+  corrected: z.boolean(),
+});
+export type BatchAtWork = z.infer<typeof BatchAtWork>;
+
+/** A coffee of the plan with everything that has happened to it already. All devices of a shop show the same. */
+export const CoffeeAtWork = PlanCoffee.extend({
+  look: CoffeeLook,
+  decaf: z.boolean(),
+  /** What is weighed or ticked, the first batch first. */
+  done: z.array(BatchAtWork),
+  /** What it usually loses. null: fewer than six batches of it are weighed. */
+  range: z.object({ usualBps: z.number(), lowBps: z.number(), highBps: z.number() }).nullable(),
+  /** Nobody can order it for this roast any more. */
+  without: z.boolean(),
+});
+export type CoffeeAtWork = z.infer<typeof CoffeeAtWork>;
+
+/** One bag on the packing table. The stickers come out of the printer in the same order. */
+export const PackBag = z.object({
+  item: z.string(),
+  /** The second bag of a line is 2. */
+  bag: z.number(),
+  number: z.string(),
+  name: z.string(),
+  called: z.string(),
+  product: z.string(),
+  coffee: z.string(),
+  size: z.string(),
+  grind: z.string(),
+  /** "1 of 2", over the whole order. */
+  n: z.number(),
+  of: z.number(),
+  get: HowToGet,
+  gift: z.boolean(),
+  friend: z.boolean(),
+  roasted: z.boolean(),
+  packed: z.object({ at: Moment, by: z.string().nullable() }).nullable(),
+});
+export type PackBag = z.infer<typeof PackBag>;
+
 export const PackLine = z.object({
   number: z.string(),
   name: z.string(),
@@ -218,7 +324,16 @@ export const RoastPlan = RoastBrief.extend({
   roastedAt: Moment.nullable(),
   undoUntil: Moment.nullable(),
   movedFrom: Day.nullable(),
-  coffees: z.array(PlanCoffee),
+  /** In the order in which this shop roasts. */
+  coffees: z.array(CoffeeAtWork),
+  /** One line for each bag, coffee by coffee. */
+  bagsToPack: z.array(PackBag),
+  /** So long the roast takes, if the shop has told us how many batches it does in an hour. */
+  minutes: z.number().nullable(),
+  /** So many bags usually still come before orders close, without the regular ones. null: too few roasts to say it. */
+  usualMore: z.number().nullable(),
+  /** "Later tonight": we ask then. */
+  askAgainAt: Moment.nullable(),
   /** Coffees on their page that nobody has put into this roast. */
   addable: z.array(z.object({ id: z.string(), name: z.string(), stepGrams: z.number() })),
   /** One line for each bag to pack. */
@@ -422,6 +537,19 @@ export const Sticker = z.object({
   /** Flavor was added, so the bag has to say what is in it. */
   ingredients: z.string().nullable(),
   allergens: z.string().nullable(),
+  item: z.string(),
+  bag: z.number(),
+  /** The largest word on it. */
+  called: z.string(),
+  /** In other letters, as they wrote it. */
+  typedName: z.string().nullable(),
+  decaf: z.boolean(),
+  /** "1 of 2" */
+  n: z.number(),
+  of: z.number(),
+  /** Two people with this name: the number of the order is larger. */
+  sameName: z.boolean(),
+  gift: z.boolean(),
 });
 export type Sticker = z.infer<typeof Sticker>;
 
@@ -433,7 +561,15 @@ export const getStickers = endpoint({
   what: "One sticker for each bag of a roast, or of one order.",
   params: shop,
   query: z.object({ roast: Day.optional(), order: z.string().max(20).optional() }),
-  answer: z.object({ shop: z.string(), town: z.string(), on: Day.nullable(), stickers: z.array(Sticker) }),
+  answer: z.object({
+    shop: z.string(),
+    town: z.string(),
+    on: Day.nullable(),
+    /** The bags of this shop have no label of their own, so its name and address stand on the sticker. null: nobody has said yet. */
+    withAddress: z.boolean().nullable(),
+    address: z.string().nullable(),
+    stickers: z.array(Sticker),
+  }),
 });
 
 export const GiftCard = z.object({
@@ -603,6 +739,18 @@ export const ShopOrder = z.object({
   newBags: z.array(z.string()),
   /** Others with the same first name on the same shelf. */
   sameName: z.array(z.string()),
+  /** The whole name, as it is called out and as it stands on the bag. */
+  called: z.string(),
+  /** They wrote it in other letters. */
+  typedName: z.string().nullable(),
+  /** Somebody else picks it up. */
+  friend: z.boolean(),
+  newTime: z.boolean(),
+  /** They asked their bank for the money. The shop has nothing to do. */
+  atBankSince: Moment.nullable(),
+  /** The name next to it on the shelf, if that bag was given away today. */
+  neighbor: z.object({ name: z.string(), at: Moment }).nullable(),
+  lineItems: z.array(LineItem),
 });
 export type ShopOrder = z.infer<typeof ShopOrder>;
 

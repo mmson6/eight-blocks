@@ -27,6 +27,7 @@ import {
   handOver,
   handOverMany,
   hideName,
+  type LineItem,
   listBoxes,
   listOtherDays,
   listShopOrders,
@@ -64,6 +65,7 @@ import {
 import {
   type Address,
   cents,
+  isDevice,
   type Member,
   menuNumbers,
   nameForShop,
@@ -74,7 +76,7 @@ import {
 import * as w from "@eightblocks/words";
 import type { Entered } from "../door";
 import type { Open } from "../open";
-import { iso, isoOrNull, photoOf } from "../views";
+import { iso, isoOrNull, lookOf, photoOf } from "../views";
 
 // The day of a roastery (Web group 7 and 14). The door has checked that this person works there, the use case asks the
 // database once more, and staff never gets an amount.
@@ -85,26 +87,60 @@ const coffeesIn = (o: LineOnPage["order"]): string =>
   o.items.map((i) => `${i.name}, ${i.size}${i.quantity > 1 ? ` × ${i.quantity}` : ""}`).join("; ");
 
 const nameOn = (o: LineOnPage["order"]): string => w.shortName(nameForShop(o));
+/** They wrote it in other letters. null: the counter reads what they have typed. An insult is not repeated. */
+const typedName = (o: LineOnPage["order"]): string | null =>
+  !o.gift && o.pickupName && o.counterName !== o.pickupName && o.counterName !== o.number
+    ? o.pickupName
+    : null;
 
-const lineView = (l: LineOnPage): WorkLine => ({
-  number: l.order.number,
-  name: nameOn(l.order),
-  coffees: coffeesIn(l.order),
-  bags: l.order.items.reduce((n, i) => n + i.quantity, 0),
-  get: l.order.fulfillment,
-  status: l.order.status,
-  roastOn: l.order.roastOn,
-  roastedOn: l.order.items.find((i) => i.roastedOn !== null)?.roastedOn ?? null,
-  readyAt: l.order.status === "ready" || l.order.status === "expired" ? isoOrNull(l.readyAt) : null,
-  town: l.order.fulfillment === "shipping" ? townOf(l.order.shipTo) : null,
-  label: l.label,
-  cameBack: l.order.cameBack ?? false,
-  asks: l.asks,
-  isTest: l.order.isTest,
-  isNewBag: l.order.isNewBag ?? false,
-  stopped: l.stopped,
-  gift: l.order.gift ? (l.order.waitsForAddress ? "waits" : "ready") : null,
-});
+const itemsOf = (app: App, l: LineOnPage, stopped: ReadonlySet<string> | null): LineItem[] =>
+  l.order.items.map((i) => {
+    const coffee = l.coffees.get(i.productId) ?? null;
+    return {
+      item: i.id,
+      product: i.productId,
+      name: i.name,
+      size: i.size,
+      grind: i.grind,
+      quantity: i.quantity,
+      look: lookOf(app, coffee),
+      decaf: coffee?.decaf ?? false,
+      stopped: stopped ? stopped.has(i.id) : l.stopped,
+    };
+  });
+
+const lineOf =
+  (app: App) =>
+  (l: LineOnPage): WorkLine => ({
+    number: l.order.number,
+    name: nameOn(l.order),
+    coffees: coffeesIn(l.order),
+    bags: l.order.items.reduce((n, i) => n + i.quantity, 0),
+    get: l.order.fulfillment,
+    status: l.order.status,
+    roastOn: l.order.roastOn,
+    roastedOn: l.order.items.find((i) => i.roastedOn !== null)?.roastedOn ?? null,
+    readyAt: l.order.status === "ready" || l.order.status === "expired" ? isoOrNull(l.readyAt) : null,
+    town: l.order.fulfillment === "shipping" ? townOf(l.order.shipTo) : null,
+    label: l.label,
+    cameBack: l.order.cameBack ?? false,
+    asks: l.asks,
+    isTest: l.order.isTest,
+    isNewBag: l.order.isNewBag ?? false,
+    stopped: l.stopped,
+    gift: l.order.gift ? (l.order.waitsForAddress ? "waits" : "ready") : null,
+    called: nameForShop(l.order),
+    items: itemsOf(app, l, null),
+    regular: l.everyWeeks,
+    holdUntil: l.order.holdUntil,
+    pickupFrom: isoOrNull(l.order.pickupFrom),
+    newTime: l.order.newTime,
+    friend: l.friend,
+    fromReady: l.order.roastId === null,
+    leavesOn: l.order.leavesOn,
+    placedAt: isoOrNull(l.order.placedAt),
+    handed: l.handed && { ...l.handed, at: iso(l.handed.at) },
+  });
 
 const briefView = (r: RoastOnPage): RoastBrief => ({
   id: r.id,
@@ -139,6 +175,7 @@ export function atWork({ me, shop, who, us }: Pick<Entered, "me" | "shop" | "who
 
 export function workRoutes(open: Open, app: App) {
   const { work, problems } = app.pages;
+  const lineView = lineOf(app);
   const mayMoney = (at: At) => at.role !== "staff";
 
   open(myShops, async ({ me }) => {
@@ -254,7 +291,40 @@ export function workRoutes(open: Open, app: App) {
       roastedAt: isoOrNull(r.roastedAt),
       undoUntil: isoOrNull(r.undoUntil),
       movedFrom: r.movedFrom,
-      coffees: r.plan.map((c) => ({ ...c, madeOf: [...c.madeOf] })),
+      coffees: r.plan.map(({ coffee, done, range, ...c }) => ({
+        ...c,
+        madeOf: [...c.madeOf],
+        look: lookOf(app, coffee),
+        decaf: coffee?.decaf ?? false,
+        range: range && { ...range },
+        done: done.map(({ gotAway: _, isCorrected, ...b }) => ({
+          ...b,
+          at: iso(b.at),
+          by: r.nameOf(b.by),
+          corrected: isCorrected,
+        })),
+      })),
+      bagsToPack: r.bagsToPack.map((b) => ({
+        item: b.itemId,
+        bag: b.bag,
+        number: b.line.order.number,
+        name: nameOn(b.line.order),
+        called: b.name,
+        product: b.productId,
+        coffee: b.coffeeName,
+        size: w.weight(b.grams),
+        grind: b.grind,
+        n: b.n,
+        of: b.of,
+        get: b.line.order.fulfillment,
+        gift: b.line.order.gift !== null,
+        friend: b.line.friend,
+        roasted: b.roastedOn !== null,
+        packed: b.packed && { at: iso(b.packed.at), by: r.nameOf(b.packed.by) },
+      })),
+      minutes: r.minutes,
+      usualMore: r.usualMore,
+      askAgainAt: isoOrNull(r.askAgainAt),
       pack: r.pack.map((p) => ({
         number: p.order.number,
         name: nameOn(p.order),
@@ -330,14 +400,25 @@ export function workRoutes(open: Open, app: App) {
       shop: s.shop.name,
       town: [s.shop.town, s.shop.region].filter(Boolean).join(", "),
       on: s.on,
+      withAddress: s.withAddress,
+      address: s.address,
       stickers: s.bags.map(
         (b): Sticker => ({
           number: b.order.number,
           name: nameOn(b.order),
-          coffee: b.item.name,
+          item: b.bag.itemId,
+          bag: b.bag.bag,
+          called: b.bag.name,
+          typedName: typedName(b.order),
+          decaf: b.coffee?.decaf ?? false,
+          n: b.bag.n,
+          of: b.bag.of,
+          sameName: b.sameName,
+          gift: b.order.gift !== null,
+          coffee: b.bag.coffee,
           notes: [...(b.coffee?.notes ?? [])],
-          size: b.item.size,
-          grind: b.item.grind,
+          size: b.size,
+          grind: b.bag.grind,
           get: b.order.fulfillment,
           roastedOn: b.roastedOn,
           best: b.best,
@@ -427,7 +508,8 @@ export function workRoutes(open: Open, app: App) {
         name: own ? (order.pickupName ?? o.name) : w.shortName(order.pickupName ?? o.name),
         isNew: order.orderSeq === "first",
         broughtBy: order.acquisition,
-        email: own ? order.person.email : null,
+        // Never on the tablet that everybody touches, and not for staff.
+        email: own && at.role !== "staff" && !isDevice(call.me?.userId ?? "") ? order.person.email : null,
       },
       box: o.box && { ...o.box, printedAt: isoOrNull(o.box.printedAt) },
       emailFails: o.emailFails,
@@ -447,6 +529,13 @@ export function workRoutes(open: Open, app: App) {
       },
       newBags: o.newBags,
       sameName: o.sameName.map(w.shortName),
+      called: o.name,
+      typedName: typedName(order),
+      friend: o.friend,
+      newTime: order.newTime,
+      atBankSince: isoOrNull(o.atBankSince),
+      neighbor: o.neighbor && { name: w.shortName(o.neighbor.name), at: iso(o.neighbor.at) },
+      lineItems: itemsOf(app, o, new Set(o.items.filter((i) => i.stopped).map((i) => i.item.id))),
     };
   });
 

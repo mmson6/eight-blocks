@@ -23,6 +23,21 @@ export async function regularBehind(
   return row ? { id: row.id, everyWeeks: row.every_weeks as EveryWeeks } : null;
 }
 
+/** How often each of these orders comes, for a list. Those that came once are not in it. */
+export async function regularsBehind(
+  trx: Scoped,
+  orderIds: readonly string[],
+): Promise<ReadonlyMap<string, EveryWeeks>> {
+  if (orderIds.length === 0) return new Map();
+  const rows = await trx
+    .selectFrom("subscription_turn as t")
+    .innerJoin("subscription as s", "s.id", "t.subscription_id")
+    .select(["t.order_id", "s.every_weeks"])
+    .where("t.order_id", "in", [...orderIds])
+    .execute();
+  return new Map(rows.flatMap((x) => (x.order_id ? [[x.order_id, x.every_weeks as EveryWeeks]] : [])));
+}
+
 /** What regular orders will add to this roast when orders for it close. Until then they only keep their place. */
 export async function regularBagsIn(
   trx: Scoped,

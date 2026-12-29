@@ -1166,6 +1166,18 @@ export const GreenPage = z.object({
   firstToRunOut: z.string().nullable(),
   safetyDays: z.number(),
   orders: z.array(GreenOrder),
+  /** Here, and nobody has said what it cost. */
+  withoutPrice: z.array(
+    z.object({
+      id: z.string(),
+      lotId: z.string(),
+      word: z.string(),
+      pounds: z.number(),
+      arrivedOn: Day,
+      /** Who unloaded it: a first name, or the place of a tablet. */
+      by: z.string().nullable(),
+    }),
+  ),
   waiting: z.array(
     z.object({
       id: z.string(),
@@ -1345,8 +1357,12 @@ export const ArrivedPage = z.object({
         .object({
           id: z.string(),
           pounds: z.number(),
-          centsPerLb: Cents,
+          /** null: nobody has ever said what this one costs. */
+          centsPerLb: Cents.nullable(),
           expectedOn: Day.nullable(),
+          /** It is here already, and only its price is missing. */
+          arrivedOn: Day.nullable(),
+          by: z.string().nullable(),
         })
         .nullable(),
       bag: z
@@ -1418,6 +1434,12 @@ export const LogPage = z.object({
       roastedLb: z.number(),
       lossBps: z.number(),
       note: z.string().nullable(),
+      coffeeId: z.string(),
+      number: z.number(),
+      /** Why it lost so much. got_away: none of it is packed. */
+      because: z.enum(["darker", "scale", "got_away"]).nullable(),
+      /** Somebody has weighed it again. */
+      isCorrected: z.boolean(),
     }),
   ),
 });

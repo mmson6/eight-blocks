@@ -489,6 +489,9 @@ export function numberStore(trx: Scoped, who: Who, now: () => Date): Numbers {
           expected_on: b.expectedOn,
           arrived_on: b.arrivedOn,
           ...(b.receiptId ? { receipt_id: b.receiptId } : {}),
+          // Whoever types what it cost has all of it.
+          needs_price: false,
+          ...(b.corrected ? { corrected_at: at, corrected_by: by } : {}),
         },
         { added_by: by, created_at: at },
       ),
@@ -564,6 +567,73 @@ export function numberStore(trx: Scoped, who: Who, now: () => Date): Numbers {
           .executeTakeFirst(),
         "batch",
       );
+    },
+
+    async correctBatch(shopId, id, { greenLb, roastedLb, because, note }, by, at) {
+      const isOther = greenLb !== undefined || roastedLb !== undefined;
+      one(
+        await trx
+          .updateTable("roast_batch")
+          .set((e) => ({
+            ...(note === undefined ? {} : { note }),
+            ...(because === undefined ? {} : { because, got_away: because === "got_away" }),
+            ...(greenLb === undefined ? {} : { green_lb: greenLb }),
+            ...(roastedLb === undefined ? {} : { roasted_lb: roastedLb }),
+            ...(isOther
+              ? {
+                  was_green_lb: e.fn.coalesce("was_green_lb", "green_lb"),
+                  was_roasted_lb: e.fn.coalesce("was_roasted_lb", "roasted_lb"),
+                  corrected_at: at,
+                  corrected_by: by,
+                }
+              : {}),
+          }))
+          .where("id", "=", id)
+          .where("roastery_id", "=", shopId)
+          .executeTakeFirst(),
+        "batch",
+      );
+    },
+    async batchIn(shopId, { roastId, coffeeId, number }) {
+      const b = await trx
+        .selectFrom("roast_batch")
+        .select(["id", "green_lb", "roasted_lb"])
+        .where("roastery_id", "=", shopId)
+        .where("roast_id", "=", roastId)
+        .where("product_id", "=", coffeeId)
+        .where("batch_number", "=", number)
+        .executeTakeFirst();
+      return b ? { id: b.id, greenLb: Number(b.green_lb), roastedLb: Number(b.roasted_lb) } : null;
+    },
+
+    async greenOnItsWay(shopId) {
+      const { rows } = await sql<{
+        id: string;
+        lot_id: string;
+        name: string;
+        pounds: string;
+        bag_lb: string;
+        ordered_on: PlainDate | null;
+        expected_on: PlainDate | null;
+        from_whom: string | null;
+      }>`select * from app_green_on_its_way(${shopId})`.execute(trx);
+      return rows.map((g) => ({
+        id: g.id,
+        lotId: g.lot_id,
+        name: g.name,
+        pounds: Number(g.pounds),
+        bagLb: Number(g.bag_lb),
+        orderedOn: g.ordered_on,
+        expectedOn: g.expected_on,
+        from: g.from_whom,
+      }));
+    },
+    async greenIsHere(shopId, { purchaseId, lotId, name, pounds, on }, by, at) {
+      await mustWorkAt(trx, who, shopId);
+      const { rows } = await sql<{ purchase_id: string; lot_name: string }>`
+        select * from app_green_is_here(${shopId}, ${purchaseId}::uuid, ${lotId}::uuid, ${name}, ${pounds}::numeric, ${on}::date,
+                                        ${by}, ${at}::timestamptz)`.execute(trx);
+      return rows[0] ? { id: rows[0].purchase_id, name: rows[0].lot_name } : null;
     },
 
     saveRegular: (shopId, r, at) =>

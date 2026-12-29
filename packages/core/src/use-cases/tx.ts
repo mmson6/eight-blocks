@@ -77,11 +77,13 @@ import type { OtherDays } from "./shop/other-days";
 import type { Places } from "./shop/place";
 import type { Team } from "./shop/team";
 import type { TeamPhones } from "./shop/team-phones";
+import type { WebLinks } from "./shop/web-links";
 import type { Talks } from "./talk";
 import type { Telling } from "./telling/morning";
 import type { ShopNews } from "./telling/shops";
 import type { WholesaleBook } from "./wholesale/book";
 import type { OwnProblem } from "./work/day";
+import type { Hands } from "./work/hands";
 import type { Watching } from "./work/watch";
 
 // What a use case can read and write, inside one transaction (ports/unit-of-work.ts). Every method does one
@@ -103,6 +105,8 @@ export interface Tx {
   readonly friends: Friends;
   /** Whose lock screen an order stands on (`use-cases/orders/lock-screen.ts`). */
   readonly lockScreens: LockScreens;
+  /** Lists that several people of a shop share (`use-cases/work/hands.ts`). */
+  readonly hands: Hands;
   readonly shops: Shops;
   readonly tests: TestOrders;
   readonly points: PointsBook;
@@ -148,6 +152,8 @@ export interface Tx {
   readonly shopDevices: ShopDevices;
   /** What a shop would only notice too late (`use-cases/work/watch.ts`). */
   readonly watching: Watching;
+  /** Pages of the website that an app has opened (`use-cases/shop/web-links.ts`). */
+  readonly webLinks: WebLinks;
   readonly payouts: Payouts;
   /** Our books against the list of the payment company, and what goes to a customer's bank. */
   readonly closing: Closing;

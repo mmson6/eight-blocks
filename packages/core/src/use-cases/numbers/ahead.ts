@@ -454,6 +454,17 @@ export async function greenPage(at: OpenNumbers) {
         return isNew;
       })
       .map((o) => orderRow(at, o)),
+    /** Here, and nobody has said what it cost. Each number that needs it waits for that. */
+    withoutPrice: desk.bought
+      .filter((b) => b.needsPrice === true && b.arrivedOn !== null)
+      .map((b) => ({
+        id: b.id,
+        lotId: b.lotId,
+        word: at.lotWord(b.lotId),
+        pounds: b.pounds,
+        arrivedOn: b.arrivedOn as PlainDate,
+        saidBy: b.saidBy,
+      })),
     waiting: onItsWay.map((b) => ({
       id: b.id,
       lotId: b.lotId,
@@ -655,6 +666,7 @@ export function lotPage(at: OpenNumbers, lotId: string) {
     };
   }
   const prices = bought
+    .filter((b) => b.centsPerLb > 0)
     .slice(0, 8)
     .reverse()
     .map((b) => ({ on: b.arrivedOn as PlainDate, centsPerLb: b.centsPerLb }));
@@ -730,7 +742,11 @@ export function arrivedPage(at: OpenNumbers) {
     lots: desk.lots
       .filter((l) => !l.closed)
       .map((l) => {
-        const waits = desk.bought.find((b) => b.lotId === l.id && b.arrivedOn === null) ?? null;
+        // Somebody has unloaded it already, and could not say what it cost. That one comes first.
+        const waits =
+          desk.bought.find((b) => b.lotId === l.id && b.needsPrice === true) ??
+          desk.bought.find((b) => b.lotId === l.id && b.arrivedOn === null) ??
+          null;
         const main = book.facts.coffees.find((c) => c.onSale && c.madeOf.some((m) => m.lotId === l.id));
         const share = main?.madeOf.find((m) => m.lotId === l.id)?.shareBps ?? 0;
         return {
@@ -744,8 +760,11 @@ export function arrivedPage(at: OpenNumbers) {
           waits: waits && {
             id: waits.id,
             pounds: waits.pounds,
-            centsPerLb: waits.centsPerLb,
+            // Zero: nobody has ever said what this one costs.
+            centsPerLb: waits.centsPerLb === 0 ? null : waits.centsPerLb,
             expectedOn: waits.expectedOn,
+            arrivedOn: waits.arrivedOn,
+            saidBy: waits.arrivedOn === null ? null : waits.saidBy,
           },
           bag: main
             ? {
@@ -817,7 +836,37 @@ export function logPage(at: OpenNumbers, coffeeId: string | null = null) {
       roastedLb: b.roastedLb,
       lossBps: lossOf(b),
       note: b.note,
+      coffeeId: b.coffeeId,
+      number: b.number,
+      because: b.because,
+      isCorrected: b.was !== null,
     })),
+  };
+}
+
+/** One batch of the roast log (roasters 4.20). */
+export function batchPage(at: OpenNumbers, id: string) {
+  const b = at.desk.batches.find((x) => x.id === id);
+  if (!b) throw new NotFound("batch");
+  const range = at.usualLossOf(b.coffeeId);
+  const lossBps = lossOf(b);
+  return {
+    id: b.id,
+    coffeeId: b.coffeeId,
+    coffee: at.book.coffee(b.coffeeId)?.name ?? "",
+    number: b.number,
+    on: b.on,
+    at: b.at,
+    greenLb: b.greenLb,
+    roastedLb: b.roastedLb,
+    lossBps,
+    range: range && { usualBps: range.usualBps, lowBps: range.lowBps, highBps: range.highBps },
+    tooMuch: range !== null && lossBps > range.highBps,
+    note: b.note,
+    because: b.because,
+    by: b.by,
+    was: b.was,
+    isToday: b.on === at.today,
   };
 }
 

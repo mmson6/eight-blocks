@@ -178,7 +178,7 @@ export function openBook(facts: Facts) {
     if (coffee.lossFrom === "typed" || (coffee.lossFrom === "weighed" && all.length === 0)) {
       return coffee.lossBps;
     }
-    const before = all.filter((b) => b.on < monday).slice(0, LOSS_FROM_BATCHES);
+    const before = all.filter((b) => b.on < monday && !b.gotAway).slice(0, LOSS_FROM_BATCHES);
     return usualLoss(before)?.usualBps ?? LOSS_OF_LEVEL_BPS[coffee.roast ?? "medium"];
   });
   /**

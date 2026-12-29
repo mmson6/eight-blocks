@@ -418,6 +418,10 @@ async function openRoasts(
               else exists (select 1 from product_roast_day d
                            where d.product_id = p.id and d.roast_schedule_id = r.roast_schedule_id)
             end
+        -- "Sold out, only for this roast": also for a set with that coffee in it.
+        and not exists (select 1 from roast_without w where w.roast_id = r.id
+                          and (w.product_id = p.id
+                               or exists (select 1 from product_set_item s where s.set_id = p.id and s.product_id = w.product_id)))
     ),
     taken as (
       select roast_id, product_id, sum(quantity)::int as bags

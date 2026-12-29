@@ -112,6 +112,8 @@ export interface BatchFacts {
   readonly coffeeId: string;
   readonly greenLb: number;
   readonly roastedLb: number;
+  /** Its green coffee is gone, and what came out says nothing about what this coffee usually loses. */
+  readonly gotAway?: boolean;
 }
 /** What a sale costs at one of their own places (Web 18.6). */
 export interface PlaceRate {

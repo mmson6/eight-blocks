@@ -18,6 +18,7 @@ import { dayStore } from "./stores/days";
 import { friendStore } from "./stores/friends";
 import { giftStore } from "./stores/gifts";
 import { guestStore } from "./stores/guests";
+import { handStore } from "./stores/hands";
 import { homeShelfStore } from "./stores/home-shelf";
 import { importStore, ownStoreStore } from "./stores/imports";
 import { inviteStore } from "./stores/invites";
@@ -55,6 +56,7 @@ import { teamStore } from "./stores/team";
 import { teamPhoneStore } from "./stores/team-phones";
 import { tellingStore } from "./stores/telling";
 import { watchingStore } from "./stores/watching";
+import { webLinkStore } from "./stores/web-links";
 import { wholesaleStore } from "./stores/wholesale";
 
 export interface UnitDeps {
@@ -122,6 +124,7 @@ export function makeTx(trx: Scoped, who: Who, clock: Clock, secrets: Secrets): T
     arrivals: arrivalStore(trx, now),
     friends: friendStore(trx),
     lockScreens: lockScreenStore(trx),
+    hands: handStore(trx, who),
     shops: shopStore(trx, who),
     tests: testOrderStore(trx, who, secrets),
     points: pointsStore(trx),
@@ -157,6 +160,7 @@ export function makeTx(trx: Scoped, who: Who, clock: Clock, secrets: Secrets): T
     teamPhones: teamPhoneStore(trx),
     shopDevices: shopDeviceStore(trx),
     watching: watchingStore(trx, now),
+    webLinks: webLinkStore(trx),
     payouts: payoutStore(trx, who),
     closing: closingStore(trx),
     disputes: disputeStore(trx),

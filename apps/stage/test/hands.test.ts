@@ -1,0 +1,377 @@
+import {
+  addShopDevice,
+  answerItsMe,
+  askForShop,
+  askItsMe,
+  backForRoast,
+  changeBatch,
+  didTheyLetMeIn,
+  endItsMe,
+  getBatch,
+  getCoffee,
+  getGreen,
+  getGreenHere,
+  getRoast,
+  getRoastLog,
+  getShopCode,
+  getShopCoffee,
+  getShopOrder,
+  greenIsHere,
+  greenOrdered,
+  handOver,
+  keepTeamPhone,
+  listShopNotes,
+  makeWebLink,
+  notePrinted,
+  putBatchIn,
+  sendTaps,
+  setShopDevice,
+  signOutDevice,
+  soldOutOnce,
+  sortRoast,
+  takeBatchOut,
+  tickPacked,
+  type WaitingTap,
+  weighBatch,
+  whoAmI,
+  whoIsOnShift,
+} from "@eightblocks/contracts";
+import { afterEach, beforeEach, describe, expect, it } from "vitest";
+import { adminUrl, type Browser, type StageForTest, startStage } from "./harness";
+
+// Lists that several people of a shop share, and what a device sends when its signal is back (roasters 4.1 to 4.23, 5.4, 6.12, 10.5), over HTTP
+// and on a real database. Blue Door roasts on Tuesday, April 20, 2027, and its bags are ready on Wednesday from 10:00 am.
+
+const GUJI = "blue-door/ethiopia-guji-hambela";
+const RWANDA = "blue-door/rwanda-nyamasheke";
+const shop = "blue-door";
+const params = { shop };
+type NewTap = WaitingTap extends infer T ? (T extends WaitingTap ? Omit<T, "id" | "ago"> : never) : never;
+
+describe.skipIf(!adminUrl)("several hands in one shop", () => {
+  let stage: StageForTest;
+  beforeEach(async () => {
+    stage = await startStage();
+  });
+  afterEach(async () => {
+    expect(stage.problems).toEqual([]);
+    await stage.close();
+  });
+
+  const roast = (b: Browser, on = "2027-04-20") => b.call(getRoast, { params: { ...params, on } });
+  const idOf = async (b: Browser, name: RegExp, on?: string) => {
+    const c = (await roast(b, on)).coffees.find((x) => name.test(x.name));
+    if (!c) throw new Error(`${name} is not in the roast`);
+    return c.id;
+  };
+  let n = 0;
+  const tap = (t: NewTap, ago = 0): WaitingTap =>
+    ({ ...t, ago, id: `0c9f7f0e-3f2a-4c56-9d0c-${String(++n).padStart(12, "0")}` }) as WaitingTap;
+  const send = async (b: Browser, ...taps: WaitingTap[]) =>
+    (await b.call(sendTaps, { params, body: { taps } })).taps.map((t) => [t.state, t.code]);
+
+  /** Two orders for Tuesday, so that there is something to roast. */
+  const orders = async () => {
+    const who = [
+      ["dana@example.com", "Dana Kim", GUJI],
+      ["omar@example.com", "Omar Diaz", RWANDA],
+    ] as const;
+    for (const [email, name, coffee] of who) await stage.given.order({ email, name, lines: [{ coffee }] });
+  };
+
+  /** An iPad that Ana has let in. */
+  const tablet = async (): Promise<Browser & { readonly deviceId: string }> => {
+    const ipad = stage.browser();
+    const secret = `a-long-word-that-this-ipad-has-made-up-${Math.random()}`;
+    const { id, code } = await ipad.call(askForShop, {
+      body: { kind: "tablet", platform: "ios", model: "iPad", secret },
+    });
+    const ana = await stage.team("ana");
+    await ana.call(addShopDevice, { params, body: { code } });
+    expect(await ipad.call(didTheyLetMeIn, { params: { id }, body: { secret } })).toEqual({ state: "added" });
+    const answer = await ipad.raw({ method: "POST", url: "/v1/auth/sign-in/device", body: { id, secret } });
+    expect(answer.statusCode).toBe(200);
+    return Object.assign(ipad, { deviceId: id });
+  };
+
+  it("shows the same ticks to everybody at the packing table", async () => {
+    const jamie = await stage.team("jamie");
+    const ipad = await tablet();
+    const ana = await stage.team("ana");
+    await ana.call(setShopDevice, { params: { ...params, id: ipad.deviceId }, body: { place: "roaster" } });
+    const { number } = await stage.given.order({
+      email: "dana@example.com",
+      name: "Dana Kim",
+      lines: [{ coffee: GUJI, quantity: 2 }],
+    });
+    const mine = async (b: Browser) => (await roast(b)).bagsToPack.filter((x) => x.number === number);
+    const bags = await mine(jamie);
+    expect(bags.map((x) => [x.called, x.bag, x.n, x.of, x.packed])).toEqual([
+      ["Dana Kim", 1, 1, 2, null],
+      ["Dana Kim", 2, 2, 2, null],
+    ]);
+    const item = bags[0]?.item ?? "";
+    await ipad.call(tickPacked, { params, body: { bags: [{ item, bag: 2 }], packed: true } });
+    expect((await mine(jamie)).map((x) => x.packed?.by ?? null)).toEqual([null, "Roaster"]);
+    await jamie.call(tickPacked, { params, body: { bags: [{ item, bag: 1 }], packed: true } });
+    // The second time says nothing new, and does not change who it was.
+    await ipad.call(tickPacked, { params, body: { bags: [{ item, bag: 1 }], packed: true } });
+    expect((await mine(ipad)).map((x) => x.packed?.by ?? null)).toEqual(["Jamie", "Roaster"]);
+    await jamie.call(tickPacked, { params, body: { bags: [{ item, bag: 2 }], packed: false } });
+    expect((await mine(ipad)).map((x) => x.packed?.by ?? null)).toEqual(["Jamie", null]);
+  });
+
+  it("knows what is weighed and in the roaster, also on the other device", async () => {
+    await orders();
+    const [ana, jamie] = [await stage.team("ana"), await stage.team("jamie")];
+    const { id } = await roast(ana);
+    const product = await idOf(ana, /Guji/);
+    const done = async (b: Browser) =>
+      (await roast(b)).coffees.find((x) => x.id === product)?.done.map((x) => [x.number, x.state, x.by]) ??
+      [];
+    await jamie.call(putBatchIn, { params: { ...params, id }, body: { product, number: 1, greenLb: 4.7 } });
+    await ana.call(putBatchIn, { params: { ...params, id }, body: { product, number: 2, greenLb: null } });
+    expect(await done(ana)).toEqual([
+      [1, "in_work", "Jamie"],
+      [2, "checked", "Ana"],
+    ]);
+    await ana.call(takeBatchOut, { params: { ...params, id, product, batch: "2" } });
+    const batch = { coffeeId: product, roastId: id, number: 1, greenLb: 4.7, roastedLb: 3.5, note: null };
+    const weighed = await jamie.call(weighBatch, { params, body: batch });
+    expect(await done(ana)).toEqual([[1, "weighed", "Jamie"]]);
+
+    // Why it lost so much, and a second look at the scale.
+    const log = { params: { ...params, id: weighed.id } };
+    await jamie.call(changeBatch, { ...log, body: { because: "scale", roastedLb: 4 } });
+    expect(await jamie.call(getBatch, log)).toMatchObject({
+      number: 1,
+      by: "Jamie",
+      because: "scale",
+      roastedLb: 4,
+      was: { greenLb: 4.7, roastedLb: 3.5 },
+      mayWeighAgain: true,
+    });
+    const row = (await ana.call(getRoastLog, { params, query: {} })).batches.find((x) => x.id === weighed.id);
+    expect(row).toMatchObject({ because: "scale", isCorrected: true, number: 1 });
+    // The day after, only whoever leads the shop weighs it again.
+    await stage.given.clock({ to: "2027-04-22T10:00:00-05:00" });
+    expect((await jamie.ask(changeBatch, { ...log, body: { roastedLb: 3.9 } })).code).toBe("too_late");
+    expect((await jamie.call(getBatch, log)).mayWeighAgain).toBe(false);
+    expect((await ana.ask(changeBatch, { ...log, body: { roastedLb: 3.9 } })).status).toBe(200);
+  });
+
+  it("roasts in the order of the shop, and keeps it for the next roast", async () => {
+    await orders();
+    const jamie = await stage.team("jamie");
+    const before = (await roast(jamie)).coffees.map((x) => x.id);
+    expect(before.length).toBeGreaterThan(1);
+    const wanted = [...before].reverse();
+    await jamie.call(sortRoast, { params, body: { products: wanted } });
+    expect((await roast(jamie)).coffees.map((x) => x.id)).toEqual(wanted);
+    expect((await roast(jamie)).bagsToPack.map((x) => x.product)).toEqual(
+      [...(await roast(jamie)).bagsToPack]
+        .sort((a, b) => wanted.indexOf(a.product) - wanted.indexOf(b.product))
+        .map((x) => x.product),
+    );
+    await jamie.call(notePrinted, { params, body: { what: "stickers" } });
+  });
+
+  it("leaves a coffee out of one roast, and it is there again for the next one", async () => {
+    await orders();
+    const jamie = await stage.team("jamie");
+    const page = async () =>
+      stage.browser().call(getCoffee, { params: { shop, coffee: "ethiopia-guji-hambela" }, query: {} });
+    const product = await idOf(jamie, /Guji/);
+    expect((await page()).roast).toMatchObject({ on: "2027-04-20", insteadOf: null });
+    const at = { params: { ...params, id: product } };
+    const { without, backFor } = await jamie.call(soldOutOnce, at);
+    expect(without).toBe("2027-04-20");
+    expect((await page()).roast).toMatchObject({ on: backFor, insteadOf: null });
+    expect((await roast(jamie)).coffees.find((x) => x.id === product)?.without ?? true).toBe(true);
+    await jamie.call(backForRoast, at);
+    expect((await page()).roast).toMatchObject({ on: "2027-04-20", insteadOf: null });
+  });
+
+  it("takes green coffee in without a price, and asks whoever leads the shop for it", async () => {
+    await stage.given.business();
+    const [ana, jamie] = [await stage.team("ana"), await stage.team("jamie")];
+    await ana.call(keepTeamPhone, {
+      body: { platform: "ios", token: "phone-of-ana", timeZone: "America/Chicago" },
+    });
+    const { lots } = await ana.call(getGreen, { params });
+    const guji = lots.find((l) => l.word === "Guji");
+    if (!guji) throw new Error("no Guji on the shelf");
+    await ana.call(greenOrdered, {
+      params,
+      body: { lines: [{ lotId: guji.id, bags: 2 }], arrives: "2027-05-03" },
+    });
+    const here = await jamie.call(getGreenHere, { params });
+    expect(JSON.stringify(here)).not.toMatch(/cents/i);
+    const waits = here.waits.find((w) => w.lot === guji.id);
+    expect(waits).toMatchObject({ name: guji.name, pounds: 2 * guji.bagLb });
+    const body = { purchase: waits?.id ?? null, lot: null, name: null, pounds: 130 };
+    await jamie.call(greenIsHere, { params, body });
+    expect((await jamie.ask(greenIsHere, { params, body })).code).toBe("changed_meanwhile");
+    expect((await jamie.call(getGreenHere, { params })).arrivedToday).toEqual([
+      { lot: guji.id, name: guji.name, pounds: 130, by: "Jamie" },
+    ]);
+    expect((await ana.call(getGreen, { params })).withoutPrice).toMatchObject([
+      { word: "Guji", pounds: 130, by: "Jamie" },
+    ]);
+    // Something that nobody has ordered here.
+    await jamie.call(greenIsHere, {
+      params,
+      body: { purchase: null, lot: null, name: "Kenya Nyeri", pounds: 66 },
+    });
+    expect((await ana.call(getGreen, { params })).withoutPrice).toHaveLength(2);
+    await stage.settle();
+    const { notes } = await ana.call(listShopNotes, { params });
+    expect(notes.map((x) => x.title).sort()).toEqual([
+      "Jamie says that Guji Hambela has arrived",
+      "Jamie says that Kenya Nyeri has arrived",
+    ]);
+  });
+
+  it("counts taps that have waited, each of them once", async () => {
+    const [ana, jamie] = [await stage.team("ana"), await stage.team("jamie")];
+    const dana = await stage.given.order({
+      email: "dana@example.com",
+      name: "Dana Kim",
+      lines: [{ coffee: GUJI }],
+    });
+    const omar = await stage.given.order({
+      email: "omar@example.com",
+      name: "Omar Diaz",
+      lines: [{ coffee: RWANDA }],
+    });
+    await stage.given.until({ number: dana.number, status: "ready" });
+    await stage.given.clock({ to: "2027-04-21T10:12:00-05:00" });
+    const give = tap(
+      { what: "hand_over", numbers: [dana.number], proof: "code", code: "0000", idSeen: false },
+      600,
+    );
+    expect(await send(jamie, give)).toEqual([["done", null]]);
+    // The answer was lost, and it comes once more.
+    expect(await send(jamie, { ...give, ago: 700 } as WaitingTap)).toEqual([["known", null]]);
+    expect(await ana.call(getShopOrder, { params: { ...params, number: dana.number } })).toMatchObject({
+      status: "fulfilled",
+    });
+    // It said "0000" without a signal, and that was the code of nobody. The bag is gone, and the shop hears it.
+    const notes = async () => (await ana.call(listShopNotes, { params })).notes.map((x) => x.title);
+    await stage.settle();
+    expect((await notes())[0]).toBe("The code for Dana’s bag was wrong");
+    // Two of them handed over the same bag. That is what both wanted.
+    await jamie.call(handOver, { params: { ...params, number: omar.number }, body: { proof: "name" } });
+    const same = tap(
+      { what: "hand_over", numbers: [omar.number], proof: "name", code: null, idSeen: false },
+      30,
+    );
+    expect(await send(ana, same)).toEqual([["done", null]]);
+    // Nothing that promises something to a customer goes along, and nothing that is three days old.
+    const old = tap({ what: "ready", numbers: [omar.number] }, 3 * 86_400 + 60);
+    expect(await send(ana, old)).toEqual([["late", "too_late"]]);
+  });
+
+  it("takes every kind of tap, in the order in which they were made", async () => {
+    await stage.given.business();
+    await orders();
+    const [ana, jamie] = [await stage.team("ana"), await stage.team("jamie")];
+    const plan = await roast(ana);
+    const product = await idOf(ana, /Guji/);
+    const item = plan.bagsToPack.find((x) => x.product === product)?.item ?? "";
+    const { lots } = await ana.call(getGreenHere, { params });
+    const lot = lots[0]?.id ?? "";
+    const size = (await ana.call(getShopCoffee, { params: { ...params, id: product } })).sizes[0]?.id ?? "";
+    await stage.given.clock({ to: "2027-04-20T17:00:00-05:00" });
+    const said = await send(
+      jamie,
+      tap(
+        {
+          what: "weigh",
+          roast: plan.id,
+          product,
+          number: 1,
+          greenLb: 4.7,
+          roastedLb: 4,
+          because: "scale",
+          note: null,
+        },
+        3_000,
+      ),
+      tap({ what: "batch_in", roast: plan.id, product, number: 1, greenLb: 4.7 }, 3_900),
+      tap({ what: "batch_in", roast: plan.id, product, number: 2, greenLb: null }, 2_900),
+      tap({ what: "batch_out", roast: plan.id, product, number: 2 }, 2_800),
+      tap({ what: "roasted", roast: plan.id, products: [product], on: "2027-04-20" }, 2_000),
+      tap({ what: "pack", bags: [{ item, bag: 1 }], packed: true }, 1_800),
+      tap({ what: "ready_bags", size, saw: 0, bags: 6, roastedOn: "2027-04-20" }, 1_500),
+      tap({ what: "count_green", counts: [{ lot, pounds: 50 }] }, 1_200),
+      tap({ what: "green_here", purchase: null, lot: null, name: "Kenya Nyeri", pounds: 66 }, 900),
+      tap({ what: "sold_out", coffee: product, once: true }, 600),
+    );
+    expect(said.map(([state, code]) => (state === "done" ? "done" : `${state} ${code}`))).toEqual(
+      said.map(() => "done"),
+    );
+    const now = await roast(ana);
+    expect(now.coffees.find((x) => x.id === product)).toMatchObject({
+      roasted: true,
+      done: [{ number: 1, state: "weighed", greenGrams: 2132, because: "scale", by: "Jamie" }],
+    });
+    expect(now.bagsToPack.find((x) => x.item === item)?.packed?.by).toBe("Jamie");
+    expect(Date.parse(now.roastedAt ?? "") || null).not.toBe(0);
+  });
+
+  it("forgets nothing that a tablet has tapped before it was signed out, and takes nothing after that", async () => {
+    await orders();
+    const [ana, ipad] = [await stage.team("ana"), await tablet()];
+    const plan = await roast(ana);
+    const [bag] = plan.bagsToPack;
+    const bags = [{ item: bag?.item ?? "", bag: 1 }];
+    await stage.given.clock({ minutes: 60 });
+    await ana.call(signOutDevice, { params: { ...params, id: ipad.deviceId } });
+    await stage.given.clock({ minutes: 30 });
+    // It is a stranger from now on, and only its old taps still find their way.
+    expect((await ipad.ask(tickPacked, { params, body: { bags, packed: true } })).status).toBe(404);
+    expect(await send(ipad, tap({ what: "pack", bags, packed: true }, 45 * 60))).toEqual([["done", null]]);
+    expect(await send(ipad, tap({ what: "pack", bags, packed: false }, 5 * 60))).toEqual([
+      ["no", "signed_out"],
+    ]);
+    expect((await roast(ana)).bagsToPack[0]?.packed?.by).toMatch(/iPad|Tablet/);
+  });
+
+  it("shows the code of the shop to everybody, and counts for whoever leads it", async () => {
+    const [ana, jamie] = [await stage.team("ana"), await stage.team("jamie")];
+    const code = await jamie.call(getShopCode, { params });
+    expect(code).toEqual({ url: expect.stringMatching(/\/[a-z]+\?qr$/), scans: null });
+    expect((await ana.call(getShopCode, { params })).scans).toEqual(expect.any(Number));
+  });
+
+  it("opens a page of the website once, and ends with “It is me”", async () => {
+    const ana = await stage.team("ana");
+    const made = await ana.call(makeWebLink, { params, body: { to: "/payouts" } });
+    const url = new URL(made.url);
+    const page = stage.browser();
+    const first = await page.raw({ method: "GET", url: url.pathname });
+    expect([first.statusCode, first.headers.location]).toEqual([302, "/roaster/blue-door/payouts"]);
+    expect((await page.call(whoAmI, {})).me?.email).toBe("ana@bluedoorroasters.example");
+    const again = await stage.browser().raw({ method: "GET", url: url.pathname });
+    expect(again.headers.location).toBe("/signin?error=CODE_ENDED");
+    await stage.settle();
+    expect(await stage.mailsTo("ana@bluedoorroasters.example")).not.toContain("new_device");
+
+    // On a tablet the page ends as soon as somebody says that they are done.
+    const ipad = await tablet();
+    const ana2 = await stage.team("ana");
+    await ana2.call(keepTeamPhone, {
+      body: { platform: "ios", token: "phone-of-ana", timeZone: "America/Chicago" },
+    });
+    const person = (await ipad.call(whoIsOnShift, { params }))[0]?.id ?? "";
+    const { id } = await ipad.call(askItsMe, { params, body: { person } });
+    await ana2.call(answerItsMe, { params: { id }, body: { isMe: true } });
+    const link = await ipad.call(makeWebLink, { params, body: { to: "/payouts" } });
+    const shown = stage.browser();
+    await shown.raw({ method: "GET", url: new URL(link.url).pathname });
+    expect((await shown.call(whoAmI, {})).me).not.toBeNull();
+    await ipad.call(endItsMe, { params });
+    expect((await shown.call(whoAmI, {})).me).toBeNull();
+  });
+});

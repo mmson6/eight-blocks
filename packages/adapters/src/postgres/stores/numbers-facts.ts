@@ -146,7 +146,7 @@ export async function readFacts(trx: Scoped, { shopId, today, timeZone, far }: F
   const lots = await readLots(trx, shopId, timeZone);
   const batches = await trx
     .selectFrom("roast_batch")
-    .select(["product_id", "roasted_at", "green_lb", "roasted_lb"])
+    .select(["product_id", "roasted_at", "green_lb", "roasted_lb", "got_away"])
     .where("roastery_id", "=", shopId)
     .execute();
   const notSold = await trx
@@ -299,6 +299,7 @@ export async function readFacts(trx: Scoped, { shopId, today, timeZone, far }: F
         coffeeId: b.product_id,
         greenLb: Number(b.green_lb),
         roastedLb: Number(b.roasted_lb),
+        gotAway: b.got_away,
       }),
     ),
     rates: { counter: rateAt("counter"), website: rateAt("website") },
@@ -421,6 +422,8 @@ export async function readLots(trx: Scoped, shopId: string, timeZone: string): P
     .select(["green_lot_id", "pounds", "cents_per_lb", "arrived_on"])
     .where("roastery_id", "=", shopId)
     .where("arrived_on", "is not", null)
+    // It is there, and nobody has typed what it cost. It counts from then on.
+    .where("cents_per_lb", ">", 0)
     .execute();
   const counts = await trx
     .selectFrom("green_count")

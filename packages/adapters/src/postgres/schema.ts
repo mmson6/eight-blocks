@@ -2108,6 +2108,7 @@ export interface RoasteryTable {
   mail_comes_at: number | null;
   printed_last: "stickers" | "labels" | null;
   printed_last_at: Date | null;
+  sticker_with_address: boolean | null;
 }
 
 export interface RoasteryAgreementTable {

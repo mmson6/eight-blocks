@@ -48,6 +48,25 @@ export function makePeople(db: Database) {
         });
       }),
 
+    /**
+     * A tablet that somebody has signed out, for three more days, and only to hand in what was tapped on it before (rule 34). null: it was
+     * never one of this shop, or that is over.
+     */
+    wasTablet: (
+      userId: string,
+      shop: string,
+    ): Promise<{ readonly id: string; readonly signedOutAt: Date } | null> =>
+      withLook(db, { kind: "system" }, async (trx) => {
+        const d = await trx
+          .selectFrom("shop_device as d")
+          .innerJoin("roastery as r", "r.id", "d.roastery_id")
+          .select(["r.id", "d.signed_out_at"])
+          .where("d.user_id", "=", userId)
+          .where(isId(shop) ? "r.id" : "r.slug", "=", shop)
+          .executeTakeFirst();
+        return d?.signed_out_at ? { id: d.id, signedOutAt: d.signed_out_at } : null;
+      }),
+
     /** The name they want to be called by. */
     rename: (userId: string, name: string): Promise<void> =>
       withActor(db, { kind: "system" }, async (trx) => {

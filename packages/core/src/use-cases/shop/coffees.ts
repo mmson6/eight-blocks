@@ -15,6 +15,7 @@ import { type Cents, cents } from "../../shared/money";
 import { addDays, type PlainDate } from "../../shared/plain-date";
 import { NotFound, Refused } from "../../shared/refused";
 import type { Who } from "../../shared/who";
+import { changed } from "../orders/changed";
 import type { Member } from "../orders/shop";
 import type { Tx } from "../tx";
 
@@ -336,8 +337,14 @@ export const makeSetCoffeeState =
         // Whoever asked for it hears at eight in the morning that it is back.
         if (c.status !== "published") return publish(tx, m, id, now);
         await tx.catalog.change(id, { saleState: "on_sale" }, m.userId, now);
+        // "Only for this roast" is over, too.
+        const wasOut = await tx.hands.putBack(id, null);
+        if (wasOut || c.saleState !== "on_sale")
+          await changed(tx, m, null, "on_sale", { coffee: c.name, page: `/coffees/${id}` });
       } else {
         await tx.catalog.change(id, { saleState: state }, m.userId, now);
+        if (state === "sold_out" && c.saleState !== "sold_out")
+          await changed(tx, m, null, "sold_out", { coffee: c.name, page: `/coffees/${id}` });
       }
       return settle(tx, m, id, now);
     });
@@ -395,8 +402,14 @@ export const makeSetReadyBags =
   ({ unit, clock }: ShopToolDeps) =>
   (
     m: Member,
-    o: { readonly sizeId: string; readonly bags: number; readonly roastedOn: PlainDate },
-  ): Promise<{ readonly until: PlainDate }> =>
+    o: {
+      readonly sizeId: string;
+      readonly bags: number;
+      readonly roastedOn: PlainDate;
+      /** What the page had shown. If somebody has bought one since then, it stays sold (rule 73). */
+      readonly saw?: number;
+    },
+  ): Promise<{ readonly until: PlainDate; readonly bags: number }> =>
     unit.run(asPerson(m), async (tx) => {
       const now = clock.now();
       const c = (await tx.catalog.of(m.shopId)).find((x) => x.sizes.some((s) => s.id === o.sizeId));
@@ -404,17 +417,29 @@ export const makeSetReadyBags =
       const [shop] = await tx.shopping.shops([m.shopId]);
       if (!shop) throw new NotFound("roastery");
       const today = localTime(now, shop.timeZone).day;
-      const until = addDays(o.roastedOn, shop.market.readySaleDays);
-      if (o.bags > 0 && (o.roastedOn > today || until < today)) {
+      const there = c.sizes.find((s) => s.id === o.sizeId)?.ready ?? null;
+      const bags = o.saw === undefined ? o.bags : Math.max(0, (there?.bags ?? 0) + o.bags - o.saw);
+      // Bags of two roasts stand on the shelf at the same time, and the page keeps one date for each size. It takes the older one, so nobody
+      // gets an older bag than the page has promised.
+      const isAdded = o.saw !== undefined && there !== null && there.bags > 0 && o.bags > o.saw;
+      const roastedOn = isAdded && there.roastedOn < o.roastedOn ? there.roastedOn : o.roastedOn;
+      const until = addDays(roastedOn, shop.market.readySaleDays);
+      if (bags > 0 && (o.roastedOn > today || until < today)) {
         throw new Refused("invalid_request", {
           field: "roastedOn",
           why: o.roastedOn > today ? "not_yet" : "too_old",
         });
       }
-      if (o.bags > 0 && (await tx.stops.isStopped(c.id, o.roastedOn)))
+      if (bags > 0 && (await tx.stops.isStopped(c.id, o.roastedOn)))
         throw new Refused("invalid_request", { field: "roastedOn", why: "stopped" });
-      await tx.catalog.setReady(o.sizeId, o.bags > 0 ? { bags: o.bags, roastedOn: o.roastedOn } : null);
-      return { until };
+      await tx.catalog.setReady(o.sizeId, bags > 0 ? { bags, roastedOn } : null);
+      if (bags !== (there?.bags ?? 0))
+        await changed(tx, m, null, "ready_bags", {
+          coffee: c.name,
+          n: String(bags),
+          page: `/coffees/${c.id}`,
+        });
+      return { until, bags };
     });
 
 /** "How you brew Guji" (Web 8.15). Returns how many coffees have it now. */

@@ -11,6 +11,7 @@ export * from "./endpoint";
 export * from "./errors";
 export * from "./floor";
 export * from "./friends";
+export * from "./hands";
 export * from "./here";
 export * from "./home-shelf";
 export * from "./live";

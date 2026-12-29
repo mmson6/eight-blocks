@@ -152,8 +152,8 @@ async function endUnanswered(tx: Tx, order: OrderRecord, now: Date): Promise<voi
 }
 
 /** Whose name stands on the box and on the lists of the shop: whoever drinks it. */
-export const nameForShop = (o: Pick<OrderRecord, "gift" | "pickupName" | "shipTo">): string =>
-  o.gift?.to || o.pickupName || o.shipTo?.recipient || "";
+export const nameForShop = (o: Pick<OrderRecord, "gift" | "pickupName" | "counterName" | "shipTo">): string =>
+  o.gift?.to || (o.pickupName ? o.counterName : o.shipTo?.recipient) || o.counterName;
 
 /** What the giver sees of the address. A street that the friend typed was for the box only. */
 export const addressForGiver = (o: Pick<OrderRecord, "gift" | "shipTo">): Address | null =>

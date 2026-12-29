@@ -54,6 +54,14 @@ export interface SignInEvents {
   whoseButton(link: string): Promise<{ readonly email: string; readonly name: string } | null>;
   /** A tablet or a phone that belongs to a shop, with the word it has made up itself (roasters 12.2). null: nobody has let it in. */
   whoseDevice(id: string, secret: string): Promise<{ readonly userId: string } | null>;
+  /** A link from one of our apps into the website. It works once. null: used, or too late. */
+  whoseLink(word: string): Promise<{
+    readonly userId: string;
+    readonly path: string;
+    readonly endsAt: Date | null;
+    /** The page ends with the sign-in of the app from which it was opened. */
+    hang(pageSessionId: string): Promise<void>;
+  } | null>;
   /** They typed the code that went to the new address (Web 4.3). */
   emailChanged(o: { readonly userId: string; readonly from: string; readonly to: string }): Promise<void>;
   /** The first sign-in with this address. It is confirmed, so orders made with it belong to this person. */
@@ -129,6 +137,30 @@ const signInAsDevice = (whose: SignInEvents["whoseDevice"]) =>
         const session = await internalAdapter.createSession(user.id, false, { expiresAt }, true);
         await setSessionCookie(context, { session, user }, false, { maxAge: COOKIE_DAYS * DAY });
         return context.json({ success: true });
+      }),
+    },
+  }) satisfies BetterAuthPlugin;
+
+const LINK = "/open/:word";
+/** Longer than a day nobody works on a page that an app has opened. */
+const PAGE_HOURS = 12;
+
+/** A page of the website inside one of our apps (roasters 8.9). The address is opened by the browser, so it answers with the page itself. */
+const signInByLink = (whose: SignInEvents["whoseLink"]) =>
+  ({
+    id: "sign-in-by-link",
+    endpoints: {
+      signInByLink: createAuthEndpoint(LINK, { method: "GET" }, async (context) => {
+        const { internalAdapter } = context.context;
+        const link = await whose(String((context.params as { word?: unknown } | undefined)?.word ?? ""));
+        const user = link && (await internalAdapter.findUserById(link.userId));
+        if (!link || !user) throw context.redirect("/signin?error=CODE_ENDED");
+        const latest = Date.now() + PAGE_HOURS * 3_600_000;
+        const expiresAt = new Date(Math.min(latest, link.endsAt?.getTime() ?? latest));
+        const session = await internalAdapter.createSession(user.id, true, { expiresAt }, true);
+        await link.hang(session.id);
+        await setSessionCookie(context, { session, user }, true);
+        throw context.redirect(link.path);
       }),
     },
   }) satisfies BetterAuthPlugin;
@@ -280,6 +312,7 @@ export function makeSignIn(settings: SignInSettings, events: SignInEvents) {
       }),
       signInByButton(events.whoseButton),
       signInAsDevice(events.whoseDevice),
+      signInByLink(events.whoseLink),
       ...(settings.plugins ?? []),
     ],
     hooks: {
@@ -326,12 +359,15 @@ export function makeSignIn(settings: SignInSettings, events: SignInEvents) {
             context && PROVEN.includes(context.path)
               ? { data: { ...session, withPasskeyAt: settings.now() } }
               : undefined,
-          after: (session) =>
-            events.signedIn({
+          after: async (session, context) => {
+            // A page that our own app has opened is no new device.
+            if (context?.path === LINK) return;
+            await events.signedIn({
               userId: session.userId,
               userAgent: session.userAgent ?? "",
               at: session.createdAt,
-            }),
+            });
+          },
         },
       },
     },

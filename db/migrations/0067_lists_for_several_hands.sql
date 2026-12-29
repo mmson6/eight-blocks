@@ -55,6 +55,10 @@ alter table roastery
   add column printed_last    text check (printed_last in ('stickers', 'labels')),
   add column printed_last_at timestamptz;
 grant select (printed_last, printed_last_at) on roastery to eb_app;
+-- The law wants the name and the address of whoever has packed food. Most bags have a label of their own with it (rule 83). null: we have not
+-- asked yet.
+alter table roastery add column sticker_with_address boolean;
+grant select (sticker_with_address), update (sticker_with_address) on roastery to eb_app;
 
 -- ---- Sold out for one roast -------------------------------------------------------------------------------------------------------
 
@@ -76,6 +80,74 @@ alter table green_purchase
   add column needs_price boolean not null default false,
   add column corrected_at timestamptz,
   add column corrected_by text;
+alter table green_purchase drop constraint green_purchase_cents_per_lb_check;
+alter table green_purchase add constraint green_purchase_cents_per_lb_check
+  check (cents_per_lb > 0 or (needs_price and cents_per_lb = 0));
+
+-- Staff see what comes and what is there, and never what it costs. So these two answer without a price.
+create function app_green_on_its_way(shop uuid)
+  returns table (id uuid, lot_id uuid, name text, pounds numeric, bag_lb numeric, ordered_on date, expected_on date, from_whom text)
+  language sql stable security definer
+  set search_path = public, pg_temp
+  as $$
+    select g.id, l.id, l.name, g.pounds, l.bag_lb, g.ordered_on, g.expected_on, s.name
+    from green_purchase g join green_lot l on l.id = g.green_lot_id left join supplier s on s.id = l.supplier_id
+    where g.roastery_id = shop and g.arrived_on is null and shop = any (app_roastery_ids('staff'))
+    order by g.expected_on nulls last, l.name
+  $$;
+-- "It is here." `purchase` null: nobody has ordered it here. Then it takes the last price of this coffee until somebody types the real one.
+-- Returns null when it had arrived already.
+create function app_green_is_here(shop uuid, purchase uuid, lot uuid, new_name text, how_much numeric, on_day date, said_by text, said_at timestamptz)
+  returns table (purchase_id uuid, lot_name text)
+  language plpgsql security definer
+  set search_path = public, pg_temp
+  as $$
+  declare
+    its_lot uuid := lot;
+    its_id  uuid;
+  begin
+    if not shop = any (app_roastery_ids('staff')) then
+      raise exception 'not theirs' using errcode = '42501';
+    end if;
+    if purchase is not null then
+      update green_purchase set arrived_on = on_day, pounds = how_much, arrived_said_by = said_by, needs_price = true
+        where id = purchase and roastery_id = shop and arrived_on is null returning id, green_lot_id into its_id, its_lot;
+      return query select its_id, l.name from green_lot l where l.id = its_lot and its_id is not null;
+      return;
+    end if;
+    if its_lot is null then
+      insert into green_lot (roastery_id, name, created_at) values (shop, new_name, said_at) returning id into its_lot;
+    elsif not exists (select 1 from green_lot where id = its_lot and roastery_id = shop) then
+      return;
+    end if;
+    insert into green_purchase (roastery_id, green_lot_id, pounds, cents_per_lb, arrived_on, added_by, created_at, arrived_said_by, needs_price)
+    values (shop, its_lot, how_much,
+            coalesce((select cents_per_lb from green_purchase where green_lot_id = its_lot and cents_per_lb > 0
+                      order by coalesce(arrived_on, ordered_on) desc, created_at desc limit 1), 0),
+            on_day, said_by, said_at, said_by, true)
+    returning id into its_id;
+    return query select its_id, l.name from green_lot l where l.id = its_lot;
+  end
+  $$;
+create function app_green_we_have(shop uuid) returns table (id uuid, name text, bag_lb numeric)
+  language sql stable security definer
+  set search_path = public, pg_temp
+  as $$
+    select l.id, l.name, l.bag_lb from green_lot l
+    where l.roastery_id = shop and l.closed_on is null and shop = any (app_roastery_ids('staff')) order by l.name
+  $$;
+create function app_green_arrived_on(shop uuid, on_day date) returns table (lot_id uuid, name text, pounds numeric, said_by text)
+  language sql stable security definer
+  set search_path = public, pg_temp
+  as $$
+    select l.id, l.name, g.pounds, coalesce(g.arrived_said_by, g.added_by)
+    from green_purchase g join green_lot l on l.id = g.green_lot_id
+    where g.roastery_id = shop and g.arrived_on = on_day and shop = any (app_roastery_ids('staff')) order by g.created_at
+  $$;
+revoke all on function app_green_we_have(uuid), app_green_arrived_on(uuid, date) from public;
+grant execute on function app_green_we_have(uuid), app_green_arrived_on(uuid, date) to eb_app;
+revoke all on function app_green_on_its_way(uuid), app_green_is_here(uuid, uuid, uuid, text, numeric, date, text, timestamptz) from public;
+grant execute on function app_green_on_its_way(uuid), app_green_is_here(uuid, uuid, uuid, text, numeric, date, text, timestamptz) to eb_app;
 
 -- ---- A name that nobody can call out ----------------------------------------------------------------------------------------------
 

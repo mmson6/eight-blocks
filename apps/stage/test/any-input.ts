@@ -38,6 +38,7 @@ const TEXTS = [
   "+13125550123",
   "IL",
   "word",
+  "/word",
   "a-longer-word-1",
   "somebody@example.com",
   "https://example.com/a",
@@ -74,7 +75,7 @@ function make(s: Schema, defs: Readonly<Record<string, Schema>>, name = ""): unk
       return null;
     default: {
       // An address that we trim first is a plain text to the document.
-      const known = BY_FORMAT[s.format ?? (/email|^to$/i.test(name) ? "email" : "")];
+      const known = BY_FORMAT[s.format ?? (/email|^to$/i.test(name) && !s.pattern ? "email" : "")];
       if (known) return known;
       const pattern = s.pattern ? new RegExp(s.pattern, "u") : null;
       const { minLength = 1, maxLength = Number.POSITIVE_INFINITY } = s;
