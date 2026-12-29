@@ -19,6 +19,11 @@ allowBuilds:
   # It watches files for Jest, which only runs once here.
   "@parcel/watcher": false
 
+# A package may bring instructions for an AI along. Ours stand in CLAUDE.md, and nobody else gives any here.
+permissions:
+  expo-sqlite:
+    skills: false
+
 # The sign-in library can also live inside a website, and brings Next and React for that. Ours lives in the API.
 overrides:
   "better-auth>next": "-"

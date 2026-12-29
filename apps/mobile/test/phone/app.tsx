@@ -105,6 +105,8 @@ export const close = async () => {
     if (router.canDismiss()) router.dismissAll();
   });
   await settle();
+  // The played parts write down each call, and with it the whole page that made it. After a thousand pages that is two gigabytes.
+  jest.clearAllMocks();
 };
 
 export const press = async (run: () => void) => {
