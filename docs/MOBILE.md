@@ -162,7 +162,7 @@ The browser cannot show these, and nobody has seen them yet. For each: do it, an
 | | Send a photo of a wrong bag, once from the camera, once from the pictures | It arrives upright |
 | | “Add the date to my calendar” | The phone's own page for a new date, filled in, without a question for permission |
 | | A link of ours in Messages, in Gmail and in Safari | It opens the right page of the app |
-| | “Ask for Face ID to open”, then leave the app and come back | A quiet page, then the face. After a no the code of the phone |
+| | “Ask for Face ID to open”, then leave the app and come back, once while a question or a menu is open | A quiet page and nothing above it, also in the list of open apps. Then the face, and after a no the code of the phone |
 | | The map | Pins with the next day, in light and dark |
 | | Letters as large as the phone allows, dark, bold text, less motion | Nothing is cut off, and nothing moves that need not |
 | | VoiceOver and TalkBack: buy a coffee with closed eyes | Every sign has a name, a sheet says that it opened, and the order is that of the page. A menu and a question hold the reader until they are closed, a short message does not |

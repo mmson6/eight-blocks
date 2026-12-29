@@ -2,6 +2,7 @@ import { type ReactNode, useEffect, useState } from "react";
 import { View } from "react-native";
 import { useLook } from "../look/look";
 import { isIphone } from "../look/os";
+import { useIsLocked } from "../me/lock";
 import { Glass } from "../platform/glass";
 import { OwnWindow } from "../platform/own-window";
 import { Box } from "./box";
@@ -35,6 +36,7 @@ export const MENU_WIDTH = 252;
 /** Stands once above the pages. A menu opens at what was pressed, or below a larger picture of what was held. */
 export function MenuHost() {
   const { c, width, height, dark } = useLook();
+  const isLocked = useIsLocked();
   const [menu, setMenu] = useState<Opened | null>(null);
   useEffect(() => {
     open = setMenu;
@@ -42,7 +44,7 @@ export function MenuHost() {
       open = null;
     };
   }, []);
-  if (!menu) return null;
+  if (!menu || isLocked) return null;
   const close = () => setMenu(null);
 
   const { at, picture, items } = menu;

@@ -5,6 +5,7 @@ import { Button, type ButtonKind } from "../kit/button";
 import { T } from "../kit/text";
 import { useLook } from "../look/look";
 import { byOs, isBrowser, isIphone } from "../look/os";
+import { useIsLocked } from "../me/lock";
 import { OwnWindow } from "./own-window";
 
 export interface DialogButton {
@@ -52,6 +53,7 @@ export function askUser(dialog: Dialog): void {
 /** An iPhone has its own. The one of Android still has square corners and capitals, so ours is drawn, and the one for a browser. */
 export function DialogHost() {
   const { c } = useLook();
+  const isLocked = useIsLocked();
   const [dialog, setDialog] = useState<Dialog | null>(null);
   useEffect(() => {
     open = setDialog;
@@ -59,7 +61,7 @@ export function DialogHost() {
       open = null;
     };
   }, []);
-  if (!dialog) return null;
+  if (!dialog || isLocked) return null;
   const close = () => setDialog(null);
   const isSideBySide = dialog.buttons.length < 3;
   return (

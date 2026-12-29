@@ -182,10 +182,35 @@ test("the phone asks who it is before anybody sees the app", async ({ phone }) =
   await expect(open).toBeVisible();
   await phone.press(/^Open with/);
   await expect(open).toBeVisible();
-  await phone.page.evaluate(() => Object.assign(window, { itsMe: true }));
-  await phone.press(/^Open with/);
-  await expect(open).toHaveCount(0);
+  const itsMe = async () => {
+    await phone.page.evaluate(() => Object.assign(window, { itsMe: true }));
+    await phone.press(/^Open with/);
+    await expect(open).toHaveCount(0);
+  };
+  await itsMe();
   await expect(phone.title("Today")).toBeVisible();
+
+  // A question that stood open when they went to another app is not seen before, either. After that it is still there.
+  await phone.page.goto("/settings");
+  await expect(open).toBeVisible();
+  await itsMe();
+  await phone.press("Sign out");
+  const question = phone.page.getByRole("alertdialog");
+  await expect(question).toBeVisible();
+  const look = (at: "hidden" | "visible") =>
+    phone.page.evaluate((state) => {
+      Object.assign(window, { itsMe: false });
+      Object.defineProperty(document, "visibilityState", { configurable: true, get: () => state });
+      document.dispatchEvent(new Event("visibilitychange"));
+    }, at);
+  await look("hidden");
+  await expect(question).toHaveCount(0);
+  await phone.clock({ minutes: 2 });
+  await look("visible");
+  await expect(open).toBeVisible();
+  await expect(question).toHaveCount(0);
+  await itsMe();
+  await expect(question).toBeVisible();
 });
 
 test("signing out leaves nothing of the person on the phone", async ({ phone }) => {

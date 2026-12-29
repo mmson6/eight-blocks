@@ -5,7 +5,7 @@ import { Box } from "../kit/box";
 import { Button } from "../kit/button";
 import { Logo } from "../kit/logo";
 import { byOs, isBrowser, isIphone } from "../look/os";
-import { lock, useLocksApp } from "../me/lock";
+import { lock, useIsLocked, useLocksApp } from "../me/lock";
 import { isMe, ownWay } from "../platform/its-me";
 
 /** Whoever comes back within a minute was only looking at something else. */
@@ -18,8 +18,7 @@ export function LockHost() {
 }
 
 function Lock() {
-  const { isOpen } = lock.useNow();
-  const [isAway, setAway] = useState(false);
+  const { isOpen, isAway } = lock.useNow();
   const [way, setWay] = useState<string | null>(null);
   const since = useRef<number | null>(null);
   const isAsking = useRef(false);
@@ -42,9 +41,9 @@ function Lock() {
       if (isAsking.current) return;
       if (state !== "active") {
         since.current ??= Date.now();
-        return setAway(true);
+        return lock.set({ isAway: true });
       }
-      setAway(false);
+      lock.set({ isAway: false });
       const isLong = since.current !== null && Date.now() - since.current > AWAY;
       since.current = null;
       if (!isLong) return;
@@ -87,10 +86,9 @@ const Over = ({ children }: { readonly children: ReactNode }) =>
 
 /** What lies under the lock is not read out either. An iPhone knows it from the lock, an Android phone wants to hear it from the pages. */
 export function UnderLock({ children }: { readonly children: ReactNode }) {
-  const [locks] = useLocksApp();
-  const { isOpen } = lock.useNow();
+  const isLocked = useIsLocked();
   return (
-    <View style={{ flex: 1 }} importantForAccessibility={locks && !isOpen ? "no-hide-descendants" : "auto"}>
+    <View style={{ flex: 1 }} importantForAccessibility={isLocked ? "no-hide-descendants" : "auto"}>
       {children}
     </View>
   );
