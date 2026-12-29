@@ -1,0 +1,46 @@
+ok     brew.yaml (77 s)
+FAILED buy.yaml (87 s)
+  Run pretend.js... COMPLETED
+  Launch app "market.eightblocks.app.test" with clear state and clear keychain... COMPLETED
+  Tap on "Get started"... COMPLETED
+  Tap on "Type a neighborhood"... COMPLETED
+  Input text logan... COMPLETED
+  Tap on "Logan Square.*"... COMPLETED
+  Tap on "Skip the questions"... COMPLETED
+  Tap on "Not now"... COMPLETED
+  Assert that "Today" is visible... COMPLETED
+Run parts/begin.yaml... COMPLETED
+Tap on "Shop"... COMPLETED
+Tap on "Order by 6:00.pm.*Colombia Pink Bourbon.*"... COMPLETED
+Assert that "Roasts tomorrow" is visible... COMPLETED
+Tap on "Add, .*"... COMPLETED
+Assert that "Added to your bag" is visible... COMPLETED
+Tap on "Bag, 1 item"... COMPLETED
+Tap on "Check out"... COMPLETED
+Tap on "Email"... COMPLETED
+Input text lea@example.com... COMPLETED
+Tap on "Name"... COMPLETED
+Input text Lea Ortiz... COMPLETED
+Hide Keyboard... COMPLETED
+Tap on "Continue to payment"... COMPLETED
+Tap on "Add a card"... COMPLETED
+Tap on "Number"... COMPLETED
+Input text 4242424242424242... COMPLETED
+Hide Keyboard... FAILED
+
+Couldn't hide the keyboard. This can happen if the app uses a custom input or doesn't expose a standard dismiss action.
+
+Instead of hideKeyboard, try tapping on non-interactive element to hide keyboard. Example:
+
+- tapOn: 
+    text: 'Static Text on your screen'
+
+==== Debug output (logs & screenshots) ====
+
+/Users/runner/work/_temp/pictures/ipad/maestro/buy/.maestro/tests/2026-12-29_220643
+
+
+ok     first.yaml (67 s)
+ok     pictures.yaml (110 s)
+ok     pick-up.yaml (93 s)
+Lines in the log of the app: 1390

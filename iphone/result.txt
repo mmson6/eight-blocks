@@ -1,0 +1,84 @@
+ok     brew.yaml (116 s)
+FAILED buy.yaml (103 s)
+Running on iPhone 17 - iOS 26.5 - 2842ADE0-EA39-4B18-B79F-3874B9EB5ECE
+ > Flow buy
+Run parts/begin.yaml...
+  Run pretend.js... COMPLETED
+  Launch app "market.eightblocks.app.test" with clear state and clear keychain... COMPLETED
+  Tap on "Get started"... COMPLETED
+  Tap on "Type a neighborhood"... COMPLETED
+  Input text logan... COMPLETED
+  Tap on "Logan Square.*"... COMPLETED
+  Tap on "Skip the questions"... COMPLETED
+  Tap on "Not now"... COMPLETED
+  Assert that "Today" is visible... COMPLETED
+Run parts/begin.yaml... COMPLETED
+Tap on "Shop"... COMPLETED
+Tap on "Order by 6:00.pm.*Colombia Pink Bourbon.*"... COMPLETED
+Assert that "Roasts tomorrow" is visible... COMPLETED
+Tap on "Add, .*"... COMPLETED
+Assert that "Added to your bag" is visible... COMPLETED
+Tap on "Bag, 1 item"... COMPLETED
+Tap on "Check out"... COMPLETED
+Tap on "Email"... COMPLETED
+Input text lea@example.com... COMPLETED
+Tap on "Name"... COMPLETED
+Input text Lea Ortiz... COMPLETED
+Hide Keyboard... FAILED
+
+Couldn't hide the keyboard. This can happen if the app uses a custom input or doesn't expose a standard dismiss action.
+
+Instead of hideKeyboard, try tapping on non-interactive element to hide keyboard. Example:
+
+- tapOn: 
+    text: 'Static Text on your screen'
+
+==== Debug output (logs & screenshots) ====
+
+/Users/runner/work/_temp/pictures/iphone/maestro/buy/.maestro/tests/2026-12-29_215534
+
+
+ok     first.yaml (91 s)
+FAILED pictures.yaml (162 s)
+  Run pretend.js... COMPLETED
+  Input text ${output.code}... COMPLETED
+  Run flow when "What should the roaster call out\?" is visible...
+    Input text Dana Kim... COMPLETED
+    Tap on "Done"... COMPLETED
+  Run flow when "What should the roaster call out\?" is visible... COMPLETED
+  Assert that "Dana Kim" is visible... COMPLETED
+  Tap on "Close"... COMPLETED
+Run parts/sign-in.yaml... COMPLETED
+Wait for animation to end... COMPLETED
+Take screenshot 1-today... COMPLETED
+Tap on "Orders"... COMPLETED
+Tap on ".*Ready to pick up.*"... COMPLETED
+Tap on "I am here"... COMPLETED
+Tap on "They want a code"... COMPLETED
+Wait for animation to end... COMPLETED
+Take screenshot 3-code... COMPLETED
+Tap on "Close"... COMPLETED
+Tap on "Close"... COMPLETED
+Tap on "Back"... COMPLETED
+Tap on "Shelf"... COMPLETED
+Wait for animation to end... COMPLETED
+Take screenshot 4-shelf... COMPLETED
+Tap on "Brew guides"... COMPLETED
+Tap on "Pour-over.*"... FAILED
+
+Element not found: Text matching regex: Pour-over.*
+
+Element with Text matching regex: Pour-over.* not found. Check the UI hierarchy in debug artifacts to verify if the element exists.
+
+Possible causes:
+- Element selector may be incorrect - check if there are similar elements with slightly different names/properties.
+- Element may be temporarily unavailable due to loading state.
+- This could be a real regression that needs to be addressed.
+
+==== Debug output (logs & screenshots) ====
+
+/Users/runner/work/_temp/pictures/iphone/maestro/pictures/.maestro/tests/2026-12-29_215847
+
+
+ok     pick-up.yaml (133 s)
+Lines in the log of the app: 1000
