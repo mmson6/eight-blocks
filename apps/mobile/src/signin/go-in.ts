@@ -5,6 +5,7 @@ import { ask } from "../api/ask";
 import { queries } from "../api/query";
 import { makeShared } from "../api/shared";
 import { useLeaveSignIn } from "../kit/go";
+import { comesIn } from "../me/whose";
 import { paths } from "../paths";
 import { feel } from "../platform/feel";
 import { keep, keptValue } from "../platform/kept-value";
@@ -36,7 +37,7 @@ export function useGoIn() {
       queryKey: [whoAmI.id, {}],
       queryFn: () => ask(whoAmI, {}),
     });
-    if (me) keep("was_in", { email: me.email });
+    if (me) await comesIn(me.email);
     await takeTasteAlong().catch(() => undefined);
     if (me && !me.name.trim()) return router.replace(paths.signinName);
     const { next } = goingIn.now();

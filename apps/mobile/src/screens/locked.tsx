@@ -84,3 +84,14 @@ function Lock() {
 /** Over the sheets of an iPhone, too. */
 const Over = ({ children }: { readonly children: ReactNode }) =>
   isIphone && !isBrowser ? <FullWindowOverlay>{children}</FullWindowOverlay> : children;
+
+/** What lies under the lock is not read out either. An iPhone knows it from the lock, an Android phone wants to hear it from the pages. */
+export function UnderLock({ children }: { readonly children: ReactNode }) {
+  const [locks] = useLocksApp();
+  const { isOpen } = lock.useNow();
+  return (
+    <View style={{ flex: 1 }} importantForAccessibility={locks && !isOpen ? "no-hide-descendants" : "auto"}>
+      {children}
+    </View>
+  );
+}

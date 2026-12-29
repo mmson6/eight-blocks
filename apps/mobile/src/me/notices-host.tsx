@@ -12,6 +12,7 @@ import { renewShelf } from "../shelf/use-shelf";
 import { afterTap, NOTICE_BUTTONS, NOTICE_TOPICS, remindWhen } from "./notice-buttons";
 import { registerPhone } from "./phone";
 import { useMe } from "./visitor";
+import { useGoesWithThem } from "./whose";
 
 /** What a notice is about has changed, so nothing on the phone is new any more. */
 const renewAll = () => void Promise.all([renewOrders(), renewShelf(), renew(listNotices)]);
@@ -21,6 +22,7 @@ export function NoticesHost() {
   const go = useGo();
   const me = useMe();
   const id = me?.email;
+  useGoesWithThem();
   useEffect(() => {
     prepareNotices({ buttons: NOTICE_BUTTONS, topics: NOTICE_TOPICS }).catch(() => undefined);
   }, []);

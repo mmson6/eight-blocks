@@ -135,6 +135,7 @@ export function SayHost() {
       </Animated.View>
     </View>
   );
-  // A sheet of an iPhone lies above the whole app, so this has to lie above it, too.
-  return Platform.OS === "ios" ? <FullWindowOverlay>{host}</FullWindowOverlay> : host;
+  if (Platform.OS !== "ios") return host;
+  // A sheet of an iPhone lies above the whole app, so this has to lie above it, too. A screen reader is not held in it: it has said it.
+  return <FullWindowOverlay unstable_accessibilityContainerViewIsModal={false}>{host}</FullWindowOverlay>;
 }

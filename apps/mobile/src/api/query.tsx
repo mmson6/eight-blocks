@@ -1,4 +1,4 @@
-import type { AnswerOf, EndpointSpec, InputOf } from "@eightblocks/contracts";
+import { type AnswerOf, type EndpointSpec, type InputOf, shopStatus, whoAmI } from "@eightblocks/contracts";
 import { createAsyncStoragePersister } from "@tanstack/query-async-storage-persister";
 import {
   focusManager,
@@ -67,6 +67,8 @@ export function Queries({ children }: { readonly children: ReactNode }) {
   return (
     <PersistQueryClientProvider
       client={queries}
+      // What lay on the phone may be from yesterday. Who is signed in counts at once.
+      onSuccess={() => void renew(whoAmI)}
       persistOptions={{
         persister,
         maxAge: 7 * DAY,
@@ -122,8 +124,15 @@ export const know = <const E extends EndpointSpec>(spec: E, input: InputOf<E>, a
   queries.setQueryData<unknown>(nameOf(spec, input), answer);
 };
 
-/** Somebody else signs in, or nobody: nothing of the last person stays. */
+/** Somebody signs out: nothing stays. */
 export async function forgetAnswers(): Promise<void> {
   queries.clear();
   await persister.removeClient();
+}
+
+/** Who is signed in has changed under an open page. It asks anew, and nothing that is older stays. */
+export async function forgetSeen(): Promise<void> {
+  await persister.removeClient();
+  const stays: readonly unknown[] = [whoAmI.id, shopStatus.id];
+  await queries.resetQueries({ predicate: ({ queryKey }) => !stays.includes(queryKey[0]) });
 }

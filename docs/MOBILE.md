@@ -155,7 +155,7 @@ The browser cannot show these, and nobody has seen them yet. For each: do it, an
 | | Scan a card with the camera inside the sheet | The number is there |
 | ★ | Sign in with a code from an email, with Apple, with Google | The code is offered above the keyboard. Close the app and open it again: still signed in |
 | ★ | “Tell me” before the first notice, then let a roast be ready | The phone asks once. The notice opens the order, its buttons work, also when the app was closed |
-| | Take a phone off the list of devices on the website | It is signed out at the next touch, and gets no notice any more |
+| | Take a phone off the list of devices on the website | It is signed out at the next touch, gets no notice any more, and nothing of its orders is left on it |
 | ★ | The code at the counter, without a signal | Bright, and the screen stays on. The brightness is as before when it closes |
 | | Scan our own bag, a bag from elsewhere, and something without letters | Our coffee; a card with what it read; “Type it in” |
 | | Brew with the timer, lock the phone, open it again. Once with music, once with the phone on silent | The clock stands where it should. The two sounds come beside the music, and not at all on silent |
@@ -165,7 +165,7 @@ The browser cannot show these, and nobody has seen them yet. For each: do it, an
 | | “Ask for Face ID to open”, then leave the app and come back | A quiet page, then the face. After a no the code of the phone |
 | | The map | Pins with the next day, in light and dark |
 | | Letters as large as the phone allows, dark, bold text, less motion | Nothing is cut off, and nothing moves that need not |
-| | VoiceOver and TalkBack: buy a coffee with closed eyes | Every sign has a name, a sheet says that it opened, and the order is that of the page |
+| | VoiceOver and TalkBack: buy a coffee with closed eyes | Every sign has a name, a sheet says that it opened, and the order is that of the page. A menu and a question hold the reader until they are closed, a short message does not |
 | | Hold the phone sideways, an iPad beside another app, a folding phone | One column that is not wider than it is easy to read |
 | | Android: the back gesture from a sheet, a menu, a page from a notice | Closes what is on top. From the first page it leaves the app |
 

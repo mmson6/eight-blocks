@@ -13,7 +13,7 @@ import { DialogHost } from "../src/platform/dialog";
 import { Insets } from "../src/platform/insets";
 import { useLetters } from "../src/platform/letters";
 import { Broken } from "../src/screens/broken";
-import { LockHost } from "../src/screens/locked";
+import { LockHost, UnderLock } from "../src/screens/locked";
 import { sheets } from "../src/sheets";
 
 void SplashScreen.preventAutoHideAsync();
@@ -31,10 +31,12 @@ export default function Root() {
       <Insets>
         <LookProvider>
           <Queries>
-            <Broken>
-              <Pages />
-              <NoticesHost />
-            </Broken>
+            <UnderLock>
+              <Broken>
+                <Pages />
+                <NoticesHost />
+              </Broken>
+            </UnderLock>
             <MenuHost />
             <DialogHost />
             <SayHost />

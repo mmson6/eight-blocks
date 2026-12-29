@@ -10,9 +10,9 @@ import { Page } from "../kit/page";
 import { say } from "../kit/say";
 import { NeedsAccount } from "../me/needs-account";
 import { useMe } from "../me/visitor";
+import { hasEmail } from "../me/whose";
 import { paths } from "../paths";
 import { feel } from "../platform/feel";
-import { keep } from "../platform/kept-value";
 import { CodePage } from "../signin/code";
 import { checked, useEmailCode } from "../signin/use-email-code";
 
@@ -66,7 +66,7 @@ export function NewEmailCodeScreen() {
       check={(otp) => checked(() => auth("/email-otp/change-email", { newEmail: email, otp }))}
       onIn={async () => {
         feel.done();
-        keep("was_in", { email });
+        hasEmail(email);
         await renew(whoAmI, getAccount);
         router.dismissTo(paths.details);
         say(`From now on we write to ${email}`);

@@ -1,5 +1,5 @@
 import type { ExpoConfig } from "expo/config";
-import { withEntitlementsPlist } from "expo/config-plugins";
+import { AndroidConfig, withAndroidStyles, withEntitlementsPlist } from "expo/config-plugins";
 import links from "../../app-links.json";
 import ours from "../../name.json";
 import { version } from "./package.json";
@@ -35,6 +35,7 @@ const firebaseFile = process.env.GOOGLE_SERVICES_JSON;
 /** The number of our page in the App Store. Apple gives it when the page is made. */
 const appStoreId = process.env.APP_STORE_ID;
 
+const BLUE = "#2F6FB5";
 const LOCATION = "Sorts roasters by distance. It stays on your phone.";
 const CAMERA = "Reads the label of a coffee bag, and takes the photo when something is wrong with one.";
 const PHOTOS = "To show us a photo when something is wrong with a bag.";
@@ -64,6 +65,7 @@ const config: ExpoConfig = {
   userInterfaceStyle: "automatic",
   icon: "./assets/icon.png",
   backgroundColor: "#F3F1ED",
+  primaryColor: BLUE,
   extra: {
     site,
     ...(googleWeb ? { googleWeb } : {}),
@@ -99,8 +101,10 @@ const config: ExpoConfig = {
     adaptiveIcon: {
       foregroundImage: "./assets/icon-front.png",
       monochromeImage: "./assets/icon-one-color.png",
-      backgroundColor: "#2F6FB5",
+      backgroundColor: BLUE,
     },
+    // The app says of many things that they stay on this phone. So Google keeps no copy of them.
+    allowBackup: false,
     ...(firebaseFile ? { googleServicesFile: firebaseFile } : {}),
     ...(mapsKey ? { config: { googleMaps: { apiKey: mapsKey } } } : {}),
     // What the packages would ask for and we never do. Whoever installs the app sees a short list.
@@ -139,7 +143,7 @@ const config: ExpoConfig = {
       },
     ],
     ["expo-font", { fonts: ["./assets/fonts/InstrumentSans-Regular.ttf"] }],
-    ["expo-splash-screen", { image: "./assets/splash.png", imageWidth: 214, backgroundColor: "#2F6FB5" }],
+    ["expo-splash-screen", { image: "./assets/splash.png", imageWidth: 214, backgroundColor: BLUE }],
     [
       "expo-location",
       {
@@ -172,7 +176,7 @@ const config: ExpoConfig = {
       },
     ],
     "expo-apple-authentication",
-    ["expo-notifications", { icon: "./assets/notice.png", color: "#2F6FB5" }],
+    ["expo-notifications", { icon: "./assets/notice.png", color: BLUE }],
     [
       "@stripe/stripe-react-native",
       {
@@ -202,4 +206,16 @@ const withoutApple = (c: ExpoConfig): ExpoConfig =>
     return made;
   });
 
-export default isAtHome ? withoutApple(config) : config;
+/** What Android draws by itself, such as the two handles at a marked word, is in our color as well, and not in its green one. */
+const inOurColor = (c: ExpoConfig): ExpoConfig =>
+  withAndroidStyles(c, (made) => {
+    made.modResults = AndroidConfig.Styles.assignStylesValue(made.modResults, {
+      add: true,
+      parent: AndroidConfig.Styles.getAppThemeGroup(),
+      name: "colorAccent",
+      value: "@color/colorPrimary",
+    });
+    return made;
+  });
+
+export default inOurColor(isAtHome ? withoutApple(config) : config);

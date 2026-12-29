@@ -63,9 +63,17 @@ test("signed out from another device", async ({ phone, given }) => {
   await phone.press("Sign in or join");
   await phone.signInWithCode(DANA);
   await expect(phone.title("Dana Kim")).toBeVisible();
-  // She has signed out everywhere on her computer.
+  const { number } = await given.order({ lines: [{ coffee: "blue-door/ethiopia-guji-hambela" }] });
+  const saved = () => phone.page.evaluate(() => localStorage.getItem("answers") ?? "");
+  await phone.open("/orders");
+  await expect(phone.button(/Pick up from Wed/)).toBeVisible();
+  await expect.poll(saved).toContain(number);
+  // She has signed out everywhere on her computer. Perhaps this phone is lost, so what it has seen of hers goes, too.
   await phone.page.context().clearCookies();
   await phone.clock({ minutes: 5 });
+  await phone.open(`/order/${number}`);
+  await expect(phone.text("Sign in to see this.")).toBeVisible();
+  await expect.poll(saved).not.toMatch(new RegExp(`${number}|${DANA}`));
   await phone.open("/you");
   await phone.press("Sign in or join");
   await expect(phone.title("Sign in again")).toBeVisible();

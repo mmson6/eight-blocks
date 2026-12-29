@@ -194,7 +194,13 @@ test("signing out leaves nothing of the person on the phone", async ({ phone }) 
   await phone.press("Sign out");
   await expect(phone.text("Sign out?")).toBeVisible();
   await phone.see("8.32");
-  await phone.press("Sign out", phone.page.getByRole("alertdialog"));
+  const question = phone.page.getByRole("alertdialog");
+  await phone.page.mouse.click(12, 300);
+  if (phone.os === "android") {
+    await expect(question).toHaveCount(0);
+    await phone.press("Sign out");
+  }
+  await phone.press("Sign out", question);
   await expect(phone.title("Today")).toBeVisible();
   const kept = await phone.page.evaluate(() => Object.values(localStorage).join(" "));
   expect(kept).not.toContain(DANA);

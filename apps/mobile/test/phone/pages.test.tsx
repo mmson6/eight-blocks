@@ -3,7 +3,7 @@ import path from "node:path";
 import { afterAll, beforeAll, expect, jest, test } from "@jest/globals";
 import { act, render, screen } from "@testing-library/react-native";
 import { ExpoRoot, router } from "expo-router";
-import { Alert, type AlertButton, Share } from "react-native";
+import { Alert, Share } from "react-native";
 import { addressesOf, openWorld, type World } from "./world";
 
 // Every page once, and every button on it, in the code that a phone runs: what the walk through a browser (apps/e2e/app) never touches.
@@ -79,26 +79,50 @@ const close = async () => {
   await settle();
 };
 
-/** The question of the phone that is open, with its buttons. The last one says yes. */
-let question: { readonly title: string; readonly buttons: readonly AlertButton[] } | null = null;
 const press = async (run: () => void) => {
   await act(async () => run());
   await settle();
 };
-const answerYes = async () => {
-  const yes = question?.buttons.at(-1);
-  question = null;
-  await press(() => yes?.onPress?.());
-};
 const finger = { nativeEvent: {}, preventDefault() {}, stopPropagation() {}, persist() {} };
 const pressOn = (b: Part) => press(() => (b.props.onClick as (e: typeof finger) => void)(finger));
+
+/** A question over the page, and what its buttons do. The first one says no, the last one yes. */
+interface Question {
+  readonly title: string;
+  readonly answers: readonly (() => unknown)[];
+}
+/** An iPhone asks it by itself. On Android it is one of our own. */
+let asked: Question | null = null;
+function question(): Question | null {
+  const find = (part: Part | string): Part | undefined => {
+    if (typeof part === "string") return undefined;
+    if (part.props.role === "alertdialog") return part;
+    for (const c of part.children) {
+      const found = find(c);
+      if (found) return found;
+    }
+    return undefined;
+  };
+  const ours = find(screen.root as unknown as Part);
+  if (!ours) return asked;
+  return {
+    title: String(ours.props["aria-label"] ?? ours.props.accessibilityLabel),
+    answers: buttons(ours).map((b) => () => pressOn(b)),
+  };
+}
+const answer = async (which: 0 | -1) => {
+  const how = question()?.answers.at(which);
+  asked = null;
+  await how?.();
+  await settle();
+};
 
 let world: World;
 beforeAll(async () => {
   jest.spyOn(console, "error").mockImplementation(complain);
   jest.spyOn(console, "warn").mockImplementation(complain);
   jest.spyOn(Alert, "alert").mockImplementation((title, _text, asks = []) => {
-    question = { title: title ?? "", buttons: asks };
+    asked = { title: title ?? "", answers: asks.map((a) => () => press(() => a.onPress?.())) };
   });
   jest.spyOn(Share, "share").mockResolvedValue({ action: "sharedAction", activityType: undefined });
   world = await openWorld();
@@ -182,11 +206,10 @@ test("everything can be pressed", async () => {
       try {
         await pressOn(next);
         // Whoever is signed out sees nothing of all the rest.
-        if (question?.title !== "Sign out?" && question?.title !== "Delete your account?") await answerYes();
+        await answer(/^(Sign out|Delete your account)\?$/.test(question()?.title ?? "") ? 0 : -1);
       } catch (error) {
         complain(error);
       }
-      question = null;
       if (NO_ANSWER.test(all())) complain("no answer");
       presses++;
       await close();
@@ -200,8 +223,8 @@ test("everything can be pressed", async () => {
 test("signing out", async () => {
   await open("/settings");
   await pressOn(buttons().find((b) => nameOf(b) === "Sign out") as Part);
-  expect(question?.title).toBe("Sign out?");
-  await answerYes();
+  expect(question()?.title).toBe("Sign out?");
+  await answer(-1);
   await close();
   await open("/you");
   expect(all()).toContain("Sign in");
