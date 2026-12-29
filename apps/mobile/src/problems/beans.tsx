@@ -10,7 +10,7 @@ import { feel } from "@eightblocks/phone/platform/feel";
 import * as w from "@eightblocks/words";
 import { useRouter } from "expo-router";
 import { useState } from "react";
-import { daysBetween } from "../orders/words";
+
 import { paths } from "../paths";
 import { TooLate } from "./cannot";
 import { useLookAt } from "./look-at";
@@ -36,7 +36,7 @@ export function Beans({ order: o, item }: { readonly order: Order; readonly item
   const page = look.data;
   if (page && !page.possible) return <TooLate order={o} until={page.until} />;
   const best = page?.best && page.best.from > o.today && item.roastedOn ? page.best : null;
-  const ago = item.roastedOn ? daysBetween(item.roastedOn, o.today) : 0;
+  const ago = item.roastedOn ? w.daysBetween(item.roastedOn, o.today) : 0;
   const lines = page ? wantsLines(o, page, 1) : [];
   const now = wantsNow(lines, wants);
   return (

@@ -157,8 +157,10 @@ const unreadable = (page: Page): Promise<string[]> =>
         );
         if (!by) continue;
         const m = w.mover;
+        const its = m?.getBoundingClientRect();
+        const middle = its ? (Math.max(0, its.top) + Math.min(innerHeight, its.bottom)) / 2 : 0;
         const comesOut =
-          m && (y < innerHeight / 2 ? m.scrollTop > 1 : m.scrollTop + m.clientHeight < m.scrollHeight - 1);
+          m && (y < middle ? m.scrollTop > 1 : m.scrollTop + m.clientHeight < m.scrollHeight - 1);
         if (comesOut) continue;
         wrong.push(`under something: ${says(w.e)}`);
         break;

@@ -18,6 +18,7 @@ import {
   when,
 } from "./base";
 import { GIFT_NOTES } from "./gifts";
+import { whoTapped } from "./history";
 import { PROBLEMS_AT_SHOP } from "./orders";
 
 // Sentences for our own pages (Web group 10). The server sends ids, kinds and numbers, never a sentence.
@@ -644,10 +645,14 @@ const HOW_IN_FULL: Readonly<Record<string, string>> = {
   name: "after the customer gave the name on the order",
 };
 
+const whoWorksThere = (by: string): string => {
+  const who = whoTapped(by);
+  return who === by ? `${by}, who works there,` : who;
+};
 function bankOrder(o: BankOrderLike, email: string | null): string {
   const lines = [`Order ${o.number}: ${o.bags.join("; ")}, from ${o.shop}.`];
   if (o.handedOver) {
-    const by = o.handedOver.by ? `${o.handedOver.by}, who works there, handed it over` : "It was handed over";
+    const by = o.handedOver.by ? `${whoWorksThere(o.handedOver.by)} handed it over` : "It was handed over";
     const how = o.handedOver.how ? ` ${HOW_IN_FULL[o.handedOver.how] ?? ""}` : "";
     lines.push(
       `The customer picked it up in person${o.pickupAt ? ` at ${o.pickupAt}` : ""} on ${inFull(o.handedOver.at, o.timeZone)}. ${by}${how}.`,

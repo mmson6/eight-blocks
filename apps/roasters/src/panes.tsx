@@ -1,17 +1,25 @@
-import type { ComponentType } from "react";
-import { type Found, type PagePattern, pageAt } from "./where";
+import { setPanes } from "./kit/registry";
+import { BusinessPage } from "./orders/business";
+import { NotHerePage } from "./orders/code";
+import { LookForPage } from "./orders/hand";
+import { OrderPage } from "./orders/order";
+import { BothPage, WhichOnePage } from "./orders/several";
+import { BoxPage, LabelsPage } from "./orders/ship";
+import { WritePage } from "./orders/write";
+import { ClosingPage } from "./today/closing";
+import { ShelfReadyPage } from "./today/shelf-ready";
 
-/** What stands behind each address of where.ts. A page takes what it is about from its address, and nothing else. */
-export type PageOf = ComponentType<Readonly<Record<string, string>>>;
-const PANES: Partial<Record<PagePattern, PageOf>> = {};
-
-export const paneOf = (address: string): (Found & { readonly Of: PageOf }) | null => {
-  const found = pageAt(address);
-  const Of = found && PANES[found.pattern];
-  return found && Of ? { ...found, Of } : null;
-};
-export const pageFor = (pattern: PagePattern): PageOf => {
-  const Of = PANES[pattern];
-  if (!Of) throw new Error(`Nothing stands behind ${pattern} (src/panes.tsx)`);
-  return Of;
-};
+// Every page that a tablet shows beside a list or in the place of it, by its address (where.ts). On a phone app/ opens the same ones.
+setPanes({
+  "/order/[number]": OrderPage,
+  "/look-for/[number]": LookForPage,
+  "/write/[number]": WritePage,
+  "/box/[number]": BoxPage,
+  "/labels": LabelsPage,
+  "/business/[number]": BusinessPage,
+  "/both/[numbers]": BothPage,
+  "/not-here": NotHerePage,
+  "/which-one/[first]": WhichOnePage,
+  "/shelf-ready": ShelfReadyPage,
+  "/closing": ClosingPage,
+});

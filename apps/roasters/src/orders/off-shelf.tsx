@@ -1,0 +1,82 @@
+import { type Today, takeOffShelf } from "@eightblocks/contracts";
+import { ask } from "@eightblocks/phone/api/ask";
+import { usePress } from "@eightblocks/phone/api/use-press";
+import { Button } from "@eightblocks/phone/kit/button";
+import { Thumb } from "@eightblocks/phone/kit/coffee";
+import { Wrong } from "@eightblocks/phone/kit/field";
+import { Row, Rows } from "@eightblocks/phone/kit/rows";
+import { say } from "@eightblocks/phone/kit/say";
+import { T } from "@eightblocks/phone/kit/text";
+import * as w from "@eightblocks/words";
+import { Pane } from "../kit/pane";
+import { paths } from "../paths";
+import { renewWork } from "../shop/renew";
+import { useShop } from "../shop/shop";
+import { letterOf, useToTheShelf } from "./hand";
+import { bagsOf, type Theirs } from "./theirs";
+
+/** The money went back, or nobody came: the bag still stands there, and belongs to nobody any more (3.16). */
+export function TakeOff({
+  theirs: t,
+  off,
+}: {
+  readonly theirs: Theirs;
+  readonly off: Today["offShelf"][number];
+}) {
+  const { shop } = useShop();
+  const { busy, wrong, run } = usePress();
+  const toTheShelf = useToTheShelf();
+  const isOne = bagsOf(t.items) === 1;
+  const take = (sellAgain: boolean) =>
+    run(async () => {
+      const { bags } = await ask(takeOffShelf, { params: { shop, number: t.number }, body: { sellAgain } });
+      await renewWork();
+      say(
+        sellAgain
+          ? `${w.sentence(w.count(bags, "bag"))} can be bought on your page again.`
+          : "It is off the shelf.",
+      );
+      toTheShelf();
+    });
+  return (
+    <Pane
+      title={`Take ${t.first}’s ${isOne ? "bag" : "bags"} off the shelf.`}
+      sub={
+        off.because === "money_back"
+          ? `The money went back to ${t.first}. ${isOne ? "It belongs" : "They belong"} to you.`
+          : `Nobody came for ${isOne ? "it" : "them"}, and you are paid. ${isOne ? "It is" : "They are"} yours.`
+      }
+      home={paths.orders}
+      footer={
+        <>
+          <Button large busy={busy} onPress={() => take(false)}>
+            {isOne ? "It is off the shelf" : "They are off the shelf"}
+          </Button>
+          {off.sellable > 0 ? (
+            <Button kind="soft" large busy={busy} onPress={() => take(true)}>
+              {off.sellable === 1 ? "Sell it again" : `Sell ${off.sellable} again`}
+            </Button>
+          ) : null}
+        </>
+      }
+    >
+      <Rows inset={84}>
+        {t.items.map((i) => (
+          <Row
+            key={i.item}
+            strong
+            title={`${i.quantity > 1 ? `${i.quantity} × ` : ""}${i.name}`}
+            sub={`${i.size}, ${w.grind(i.grind)}. Under ${letterOf(t.called)}`}
+            picture={<Thumb look={i.look} />}
+          />
+        ))}
+      </Rows>
+      {off.sellable > 0 ? (
+        <T tone="soft">
+          It is fresh enough. Take the sticker with the name off, and it stands on your page as a ready bag.
+        </T>
+      ) : null}
+      <Wrong>{wrong}</Wrong>
+    </Pane>
+  );
+}

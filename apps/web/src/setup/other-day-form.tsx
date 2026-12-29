@@ -20,7 +20,6 @@ import { useRouter } from "next/navigation";
 import { useEffect, useState } from "react";
 import { askApi } from "../browser/api";
 import { useCall, Wrong } from "../browser/use-call";
-import { plusDays } from "../work/line-words";
 
 type Look = AnswerOf<typeof lookAtOtherDay>;
 type What = "closes" | "opens" | "closed" | "note";
@@ -169,7 +168,7 @@ export function OtherDayForm({
             label="Which day?"
             type="date"
             min={today}
-            max={plusDays(today, 365)}
+            max={w.plusDays(today, 365)}
             value={day}
             onChange={(e) => {
               setDay(e.target.value);

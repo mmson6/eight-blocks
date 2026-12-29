@@ -7,6 +7,7 @@ export * from "./email";
 export * from "./friends";
 export * from "./gifts";
 export * from "./help";
+export * from "./history";
 export * from "./joining";
 export * from "./ledger";
 export * from "./live";

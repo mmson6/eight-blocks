@@ -2,7 +2,7 @@ import { CoffeeColor } from "@eightblocks/contracts";
 import { describe, expect, it, vi } from "vitest";
 
 vi.mock("react-native", () => ({ Platform: { OS: "ios" } }));
-const { colorsOf, fieldOf, SIGNS } = await import("./colors");
+const { colorsOf, fieldOf, paleOn, SIGNS } = await import("./colors");
 
 const channel = (hex: string, at: number): number => {
   const c = Number.parseInt(hex.slice(at, at + 2), 16) / 255;
@@ -15,11 +15,23 @@ const contrast = (a: string, b: string): number => {
   return (x + 0.05) / (y + 0.05);
 };
 
+/** What one sees when "rgba(255,255,255,0.42)" lies on a color. */
+const mixed = (ground: string, over: string): string => {
+  const [r = 0, g = 0, b = 0, a = 1] = [...over.matchAll(/[\d.]+/g)].map(Number);
+  const at = (i: number) => Number.parseInt(ground.slice(i, i + 2), 16);
+  const mix = [r * a + at(1) * (1 - a), g * a + at(3) * (1 - a), b * a + at(5) * (1 - a)];
+  return `#${mix.map((n) => Math.round(n).toString(16).padStart(2, "0")).join("")}`;
+};
+
 describe("words can be read", () => {
   it.each(CoffeeColor.options)("on %s", (color) => {
     const { field, ink, soft } = fieldOf(color);
     expect(contrast(field, ink)).toBeGreaterThanOrEqual(4.5);
     expect(contrast(field, soft)).toBeGreaterThanOrEqual(4.5);
+    // A quiet button on it.
+    const pale = mixed(field, paleOn(fieldOf(color)));
+    expect(contrast(pale, ink)).toBeGreaterThanOrEqual(4.5);
+    expect(contrast(pale, soft)).toBeGreaterThanOrEqual(4.5);
   });
 
   it.each([false, true])("on the page, dark: %s", (isDark) => {

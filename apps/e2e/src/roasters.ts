@@ -61,12 +61,57 @@ export async function shopTablet(
   return device;
 }
 
-const COFFEE = {
+/** Asks the server as somebody else would, with a phone of their own: a customer who stands outside, or Ana at home. */
+export async function byAnother<T = Record<string, unknown>>(
+  phone: Phone<never>,
+  browser: Browser,
+  given: Given,
+  who: { readonly email: string; readonly name?: string },
+  what: `${"GET" | "POST" | "PUT" | "PATCH" | "DELETE"} /${string}`,
+  data?: object,
+): Promise<T> {
+  const [method = "GET", path = "/"] = what.split(" ");
+  const theirs = await browser.newContext();
+  await given.signedIn(theirs, phone.url, who);
+  const answer = await theirs.request.fetch(`${phone.url}/v1${path}`, {
+    method,
+    headers: {
+      "x-app": who.email.endsWith(".example") ? "roaster-ios 1.0.0" : "ios 1.1.0",
+      ...(method === "GET" ? {} : { "idempotency-key": crypto.randomUUID() }),
+    },
+    ...(data ? { data } : {}),
+  });
+  const text = await answer.text();
+  expect(answer.ok(), `${what}: ${text}`).toBe(true);
+  await theirs.close();
+  return (text ? JSON.parse(text) : {}) as T;
+}
+
+export const COFFEE = {
   guji: "blue-door/ethiopia-guji-hambela",
   rwanda: "blue-door/rwanda-nyamasheke",
   brazil: "blue-door/brazil-cerrado",
 } as const;
-const PEOPLE = [
+/** Which coffees Blue Door sells, by a part of their name. */
+export async function coffeeId(
+  phone: Phone<never>,
+  browser: Browser,
+  given: Given,
+  part: string,
+): Promise<string> {
+  const { coffees } = await byAnother<{ coffees: { id: string; name: string }[] }>(
+    phone,
+    browser,
+    given,
+    TEAM.ana,
+    "GET /roaster/blue-door/coffees",
+  );
+  const found = coffees.find((c) => c.name.toLowerCase().includes(part.toLowerCase()));
+  if (!found) throw new Error(`Blue Door has no coffee named ${part}`);
+  return found.id;
+}
+
+export const PEOPLE = [
   ["dana@example.com", "Dana Kim", ["guji"]],
   ["webb@example.com", "Dana Webb", ["brazil"]],
   ["elena@example.com", "Elena Ruiz", ["guji", "brazil"]],

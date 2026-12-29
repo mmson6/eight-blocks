@@ -11,6 +11,7 @@ import { type Href, usePathname, useRouter } from "expo-router";
 import { useState } from "react";
 import { View } from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
+import { useShown } from "../orders/shown";
 import { Notices } from "../out/notices";
 import { paths } from "../paths";
 import { useMarks } from "../shop/marks";
@@ -67,10 +68,19 @@ export function ShopPill() {
   const { work } = useShop();
   const isOff = work.status === "paused" || work.heldBecause !== null;
   const isSoon = work.status === "onboarding" || work.status === "page_only";
+  const isOverStage = useShape() === "upright";
   const says = isSoon ? "Not open yet" : isOff ? "Takes no new orders" : "Takes orders";
   return (
     <Press to={paths.shop} label={`${w.shortShop(work.name)}. ${says}. The shop`} round={24}>
-      <Bar style={{ height: byOs(46, 48), paddingHorizontal: byOs(16, 4), gap: 8 }}>
+      <Bar
+        style={{
+          height: byOs(46, 48),
+          paddingHorizontal: isIphone || isOverStage ? 16 : 4,
+          gap: 8,
+          // On a tablet that stands it lies on the color of a coffee.
+          ...(!isIphone && isOverStage ? { backgroundColor: c.card } : {}),
+        }}
+      >
         {isOff ? (
           <Box w={20} h={20} round={10} bg="#D98A1F" at="center" spread="center">
             <Icon name="pause" size={14} color="#FFFFFF" stroke={3} />
@@ -144,7 +154,9 @@ export function PhoneSigns() {
             <Icon name="phone" size={22} stroke={2} />
           </Bar>
         ) : (
-          <MyPicture name={work.me.name} />
+          <View style={{ paddingRight: byOs(0, 10) }}>
+            <MyPicture name={work.me.name} />
+          </View>
         )}
       </Press>
     </>
@@ -187,7 +199,8 @@ function PhoneBar() {
   const { worksThere } = useShop();
   const path = usePathname();
   // On the list of boxes there is a button at this place, and on the roast nobody looks for a code.
-  const scans = worksThere && ["/", "/orders"].includes(path);
+  const shown = useShown();
+  const scans = worksThere && (path === "/" || (path === "/orders" && shown !== "ship"));
   const bar = (
     <Box row role="tablist" at="stretch" {...(isIphone ? { flex: true } : { px: 4, pt: 8 })}>
       {tabs.map((t) => (
@@ -197,7 +210,6 @@ function PhoneBar() {
           on={t.on}
           onPress={t.go}
           round={27}
-          label={t.mark ? `${t.title}, ${t.mark}` : t.title}
           style={{
             flex: 1,
             alignItems: "center",
@@ -222,11 +234,15 @@ function PhoneBar() {
               color={t.on ? c.tab : isIphone ? c.ink : c.soft}
               stroke={t.on ? 2.2 : 1.8}
             />
-            <Mark n={t.mark} style={{ position: "absolute", top: -3, left: 33 }} />
           </Box>
           <T k="tabLabel" color={t.on ? (isIphone ? c.tab : c.ink) : isIphone ? c.ink : c.soft}>
             {t.title}
           </T>
+          {/* After its name, so that a screen reader says them in this order. */}
+          <Mark
+            n={t.mark}
+            style={{ position: "absolute", top: isIphone ? 4 : 0, left: "50%", marginLeft: 4 }}
+          />
         </Press>
       ))}
     </Box>
@@ -412,7 +428,6 @@ function TabletBars() {
                 on={t.on}
                 onPress={t.go}
                 round={22}
-                label={t.mark ? `${t.title}, ${t.mark}` : t.title}
                 style={{
                   height: 44,
                   paddingHorizontal: isNarrow ? 12 : 18,
@@ -460,7 +475,6 @@ function Rail({
   const insets = useSafeAreaInsets();
   return (
     <Box
-      role="tablist"
       at="center"
       gap={12}
       w={RAIL}
@@ -475,24 +489,25 @@ function Rail({
       }}
     >
       <Box pb={12}>{scan}</Box>
-      {tabs.map((t) => (
-        <Press
-          key={t.name}
-          role="tab"
-          on={t.on}
-          onPress={t.go}
-          label={t.mark ? `${t.title}, ${t.mark}` : t.title}
-          style={{ alignItems: "center", gap: 4, minHeight: 60, width: RAIL }}
-        >
-          <Box w={58} h={34} round={17} at="center" spread="center" bg={t.on ? c.paleBlue : "transparent"}>
-            <Icon name={t.icon} size={24} color={t.on ? c.onPaleBlue : c.soft} stroke={t.on ? 2.1 : 1.8} />
-            <Mark n={t.mark} style={{ position: "absolute", top: -4, left: 34 }} />
-          </Box>
-          <T k="tabLabel" w={t.on ? 600 : 500} color={t.on ? c.ink : c.soft}>
-            {t.title}
-          </T>
-        </Press>
-      ))}
+      <Box role="tablist" at="center" gap={12}>
+        {tabs.map((t) => (
+          <Press
+            key={t.name}
+            role="tab"
+            on={t.on}
+            onPress={t.go}
+            style={{ alignItems: "center", gap: 4, minHeight: 60, width: RAIL }}
+          >
+            <Box w={58} h={34} round={17} at="center" spread="center" bg={t.on ? c.paleBlue : "transparent"}>
+              <Icon name={t.icon} size={24} color={t.on ? c.onPaleBlue : c.soft} stroke={t.on ? 2.1 : 1.8} />
+            </Box>
+            <T k="tabLabel" w={t.on ? 600 : 500} color={t.on ? c.ink : c.soft}>
+              {t.title}
+            </T>
+            <Mark n={t.mark} style={{ position: "absolute", top: -4, left: "50%", marginLeft: 5 }} />
+          </Press>
+        ))}
+      </Box>
     </Box>
   );
 }

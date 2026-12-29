@@ -12,7 +12,6 @@ import * as w from "@eightblocks/words";
 import { Fragment, useState } from "react";
 import { askApi } from "../browser/api";
 import { useAtOnce, useCall, Wrong } from "../browser/use-call";
-import { plusDays } from "../work/line-words";
 
 type Alerts = AnswerOf<typeof getPhoneAlerts>;
 
@@ -126,8 +125,8 @@ function Vacation({
         <Field
           label="On vacation? Quiet until"
           type="date"
-          min={plusDays(today, 1)}
-          max={plusDays(today, 120)}
+          min={w.plusDays(today, 1)}
+          max={w.plusDays(today, 120)}
           value={day}
           onChange={(e) => {
             setDay(e.target.value);

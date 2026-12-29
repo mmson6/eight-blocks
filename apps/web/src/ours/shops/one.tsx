@@ -194,7 +194,7 @@ function ShopFacts({ page: p }: { readonly page: OurShopPage }) {
               ? `Connected${bank.last4 ? `, ending in ${bank.last4}` : ""}`
               : `${bank.begun ? "Begun, not finished" : "Not connected"}. ${
                   bank.firstOrderOn
-                    ? `First order ${day(bank.firstOrderOn)}, so until ${w.monthDay(plusDays(bank.firstOrderOn, bank.days))}`
+                    ? `First order ${day(bank.firstOrderOn)}, so until ${w.monthDay(w.plusDays(bank.firstOrderOn, bank.days))}`
                     : `They have until ${bank.days} days after the first order`
                 }`,
           ],
@@ -211,8 +211,6 @@ function ShopFacts({ page: p }: { readonly page: OurShopPage }) {
     </Stack>
   );
 }
-const plusDays = (on: string, days: number): string =>
-  new Date(Date.parse(`${on}T00:00:00Z`) + days * 86_400_000).toISOString().slice(0, 10);
 
 const ROLES = { owner: "Owner", manager: "Manager", staff: "Staff", accountant: "Accountant" } as const;
 

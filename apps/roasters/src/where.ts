@@ -12,12 +12,14 @@ const full = (tab: TabInfo["name"]): Place => ({ tab, how: "full" });
 
 export const PLACES = {
   "/order/[number]": beside("orders"),
+  "/look-for/[number]": beside("orders"),
   "/write/[number]": beside("orders"),
   "/box/[number]": beside("orders"),
   "/labels": beside("orders"),
   "/business/[number]": beside("orders"),
   "/both/[numbers]": beside("orders"),
   "/not-here": beside("orders"),
+  "/which-one/[first]": beside("orders"),
   "/batch/[id]": beside("roast"),
   "/weigh": beside("roast"),
   "/roast-coffee/[on]/[coffee]": beside("roast"),

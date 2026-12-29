@@ -54,7 +54,7 @@ export const whatFor = (o: WorkLine, today: string): string =>
 
 /** "2 bags, roasted Tue, Apr 13, waiting 1 day" */
 export function onTheShelf(o: WorkLine, today: string, timeZone: string): string {
-  const waited = o.readyAt ? daysBetween(w.dayAt(o.readyAt, timeZone), today) : 0;
+  const waited = o.readyAt ? w.daysBetween(w.dayAt(o.readyAt, timeZone), today) : 0;
   return [
     w.count(o.bags, "bag"),
     o.roastedOn ? `roasted ${w.day(o.roastedOn, today)}` : null,
@@ -64,11 +64,6 @@ export function onTheShelf(o: WorkLine, today: string, timeZone: string): string
     .filter(Boolean)
     .join(", ");
 }
-
-export const daysBetween = (from: string, to: string): number =>
-  Math.round((Date.parse(`${to}T00:00:00Z`) - Date.parse(`${from}T00:00:00Z`)) / 86_400_000);
-export const plusDays = (day: string, n: number): string =>
-  new Date(Date.parse(`${day}T00:00:00Z`) + n * 86_400_000).toISOString().slice(0, 10);
 
 /** Why a shop cannot keep a day. The customer reads it like this. */
 export const SHOP_REASONS = [

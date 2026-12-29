@@ -4,7 +4,7 @@ import * as w from "@eightblocks/words";
 import Link from "next/link";
 import { paths } from "../paths";
 import { leads } from "../server/work";
-import { plusDays } from "../work/line-words";
+
 import { Asks } from "./asks";
 
 type Order = WholesaleWeek["orders"][number];
@@ -29,7 +29,7 @@ function Card({ shop, order: o }: { readonly shop: string; readonly order: Order
 export function Week({ work, week: p }: { readonly work: Work; readonly week: WholesaleWeek }) {
   const { slug } = work;
   const to = (page: string, query = {}) => paths.shop(slug, page, query);
-  const all = Array.from({ length: 7 }, (_, n) => plusDays(p.monday, n));
+  const all = Array.from({ length: 7 }, (_, n) => w.plusDays(p.monday, n));
   // The weekend only when something is roasted on it.
   const days = all.filter((on, n) => n < 5 || p.orders.some((o) => o.roastOn === on));
   const roasts = days.flatMap((on) => {
@@ -41,8 +41,8 @@ export function Week({ work, week: p }: { readonly work: Work; readonly week: Wh
       {leads(work) ? <Asks shop={slug} asks={p.asks} today={p.today} /> : null}
       <Stack gap={12}>
         <Row between gap={16}>
-          <TextLink to={to("wholesale/week", { from: plusDays(p.monday, -7) })}>Week before</TextLink>
-          <TextLink to={to("wholesale/week", { from: plusDays(p.monday, 7) })}>Next week</TextLink>
+          <TextLink to={to("wholesale/week", { from: w.plusDays(p.monday, -7) })}>Week before</TextLink>
+          <TextLink to={to("wholesale/week", { from: w.plusDays(p.monday, 7) })}>Next week</TextLink>
         </Row>
         <ol className="week-days" style={{ "--n": days.length } as React.CSSProperties}>
           {days.map((on) => {

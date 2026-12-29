@@ -23,7 +23,7 @@ import { useLocalSearchParams, useRouter } from "expo-router";
 import type { ReactNode } from "react";
 import { useHere } from "../me/visitor";
 import { renewOrders, useOrder } from "../orders/use-order";
-import { addDays, daysBetween, toCard, zoneOf } from "../orders/words";
+import { toCard, zoneOf } from "../orders/words";
 import { paths } from "../paths";
 import { OneCoffee } from "../shop/coffee-grid";
 import { Photos, usePhotos } from "./photos";
@@ -439,8 +439,8 @@ function Tip({ order: o, report: r }: About) {
   const off = r.answers.off as keyof typeof w.OFF_WORDS | undefined;
   const tips = (r.answers.tips ?? "").split(",").filter(Boolean);
   const best = item?.best?.from ?? null;
-  const early = best ? daysBetween(w.dayAt(r.at, zoneOf(o)), best) : 0;
-  const until = o.gotItAt ? addDays(w.dayAt(o.gotItAt, zoneOf(o)), o.promises.reportDays) : null;
+  const early = best ? w.daysBetween(w.dayAt(r.at, zoneOf(o)), best) : 0;
+  const until = o.gotItAt ? w.plusDays(w.dayAt(o.gotItAt, zoneOf(o)), o.promises.reportDays) : null;
   return (
     <Page
       title={`${off ? w.OFF_WORDS[off] : "Not right"}?\nTry this once`}

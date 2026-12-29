@@ -34,14 +34,31 @@ export const paths = {
 
   scan: at("/scan"),
   code: at("/code"),
+  /** The shop asks for the code each time, and they have none: a photo ID with this name does as well. */
+  photoId: (number: string) => q(`/order/${e(number)}`, { id: "1" }),
+  /** The code of one order, where the shop wants it each time. */
+  codeFor: (number: string) => q("/code", { number }),
   find: at("/find"),
   notHere: (code: string, number?: string) => q("/not-here", { code, number }),
   order: (number: string) => at(`/order/${e(number)}`),
+  /** Everything about it: what was paid, and what happened. */
+  orderMore: (number: string) => at(`/order/${e(number)}?more=1`),
+  /** They are here, and nobody can find the bag: where it should be, and who was there before. */
+  lookFor: (number: string) => at(`/look-for/${e(number)}`),
+  /** "Here it is": straight to the button. */
+  orderFound: (number: string) => at(`/order/${e(number)}?found=1`),
+  /** Their code is right: it was read from their phone, or typed. */
+  orderShown: (number: string, code: string, proof: "code" | "qr") =>
+    q(`/order/${e(number)}`, { code, proof }),
   write: (number: string) => at(`/write/${e(number)}`),
-  wrongBag: (number: string) => q("/wrong-bag", { number }),
+  /** `is`: "none", if it is known already that there is no other bag. */
+  wrongBag: (number: string, is?: "none") => q("/wrong-bag", { number, is }),
+  whichOne: (first: string) => at(`/which-one/${e(first)}`),
   cannotMake: (number: string) => q("/cannot-make", { number }),
   both: (numbers: readonly string[]) => at(`/both/${numbers.map(e).join("+")}`),
   box: (number: string) => at(`/box/${e(number)}`),
+  /** The card that goes into the box of a gift. */
+  cards: (number: string) => q("/web", { to: `/cards?order=${number}` }),
   labels: (numbers: readonly string[]) => q("/labels", { numbers: numbers.join(",") }),
   business: (number: string) => at(`/business/${e(number)}`),
   closing: at("/closing"),

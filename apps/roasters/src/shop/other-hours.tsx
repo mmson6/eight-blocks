@@ -1,0 +1,212 @@
+import { lookAtOtherDay, removeOtherDay, setOtherDay } from "@eightblocks/contracts";
+import { plainDate } from "@eightblocks/core/live";
+import { ask } from "@eightblocks/phone/api/ask";
+import { useAsk } from "@eightblocks/phone/api/query";
+import { usePress } from "@eightblocks/phone/api/use-press";
+import { Box } from "@eightblocks/phone/kit/box";
+import { Button } from "@eightblocks/phone/kit/button";
+import { Field, Wrong } from "@eightblocks/phone/kit/field";
+import { useBack } from "@eightblocks/phone/kit/go";
+import { Loaded } from "@eightblocks/phone/kit/loaded";
+import { DayPick } from "@eightblocks/phone/kit/month";
+import { Segments } from "@eightblocks/phone/kit/pick";
+import { Card, Row, Rows } from "@eightblocks/phone/kit/rows";
+import { say } from "@eightblocks/phone/kit/say";
+import { Sheet } from "@eightblocks/phone/kit/sheet";
+import { T } from "@eightblocks/phone/kit/text";
+import * as w from "@eightblocks/words";
+import { useLocalSearchParams } from "expo-router";
+import { useState } from "react";
+import { Num, Tile } from "../kit/parts";
+import { Step } from "../orders/ship";
+import { paths } from "../paths";
+import { askPulse } from "./pulse";
+import { renewWork } from "./renew";
+import { useShop } from "./shop";
+
+type How = "closes" | "opens" | "closed" | "note";
+const HALF_HOUR = 30;
+const LAST = 1440;
+/** So many days ahead a shop can say it. */
+const FURTHEST = 60;
+const people = (n: number) => w.count(n, "person", "people");
+
+/** One day that is not like the others: other hours, closed, or only a sentence for whoever comes (8.16). */
+export function OtherHoursSheet() {
+  const { day: asked, as } = useLocalSearchParams<{ day?: string; as?: string }>();
+  const { shop, work, leads } = useShop();
+  const [day, setDay] = useState(asked ?? work.today);
+  const [picks, setPicks] = useState(false);
+  const [how, setHow] = useState<How>(as === "closed" ? "closed" : as === "later" ? "opens" : "closes");
+  const [at, setAt] = useState<{ readonly opens?: number; readonly closes?: number }>({});
+  const [note, setNote] = useState<string | null>(null);
+  const { busy, wrong, run } = usePress();
+  const back = useBack(paths.today);
+  const look = useAsk(lookAtOtherDay, { params: { shop, day: plainDate(day) } }, { fresh: 10 });
+  const isToday = day === work.today;
+  const word = isToday ? "today" : w.when(day, work.today);
+  const usual = look.data?.usual[0] ?? null;
+  const now = look.data?.now ?? null;
+  const opens = at.opens ?? now?.opens ?? usual?.opens ?? 480;
+  const closes = at.closes ?? now?.closes ?? usual?.closes ?? 900;
+  const says = note ?? now?.note ?? "";
+  const save = () =>
+    run(async () => {
+      await ask(setOtherDay, {
+        params: { shop, day: plainDate(day) },
+        body: {
+          isClosed: how === "closed",
+          opens: how === "opens" ? opens : how === "note" ? null : (now?.opens ?? null),
+          closes: how === "closes" ? closes : how === "note" ? null : (now?.closes ?? null),
+          note: says.trim() || null,
+        },
+      });
+      await Promise.all([renewWork(), askPulse(shop)]);
+      say(
+        look.data?.people
+          ? `${w.sentence(people(look.data.people))} hear about it.`
+          : "It stands on your page.",
+      );
+      back();
+    });
+  const asUsual = () =>
+    run(async () => {
+      await ask(removeOtherDay, { params: { shop, day: plainDate(day) } });
+      await Promise.all([renewWork(), askPulse(shop)]);
+      back();
+    });
+  const step = (by: number) => {
+    if (how === "opens") setAt({ ...at, opens: Math.min(LAST - HALF_HOUR, Math.max(0, opens + by)) });
+    else setAt({ ...at, closes: Math.min(LAST, Math.max(HALF_HOUR, closes + by)) });
+  };
+  const button =
+    how === "closed"
+      ? `Closed ${word}`
+      : how === "note"
+        ? "Show it to them"
+        : how === "opens"
+          ? `Open at ${w.clock(opens)} ${word}`
+          : `Close at ${w.clock(closes % LAST)} ${word}`;
+  return (
+    <Sheet
+      title="Other hours"
+      tall
+      gap={16}
+      footer={
+        <>
+          <Wrong>{wrong}</Wrong>
+          <Button large off={!look.data || (how === "note" && !says.trim())} busy={busy} onPress={save}>
+            {button}
+          </Button>
+          {now ? (
+            <Button kind="plain" busy={busy} onPress={asUsual}>
+              As usual after all
+            </Button>
+          ) : null}
+        </>
+      }
+    >
+      <Rows>
+        <Row
+          title={w.sentence(w.longDayAndHint(day, work.today))}
+          sub={
+            usual
+              ? `Usually open from ${w.clock(usual.opens)} to ${w.clock(usual.closes % LAST)}`
+              : "Usually closed"
+          }
+          {...(leads ? { onPress: () => setPicks(!picks), end: picks ? "" : "Another day" } : {})}
+        />
+      </Rows>
+      {picks ? (
+        <DayPick
+          today={work.today}
+          value={day}
+          from={work.today}
+          until={w.plusDays(work.today, FURTHEST)}
+          what="Other hours on"
+          onChange={(on) => {
+            setDay(on);
+            setAt({});
+            setNote(null);
+            setPicks(false);
+          }}
+        />
+      ) : null}
+      <Segments<How>
+        label="What is different"
+        value={how}
+        onChange={setHow}
+        options={[
+          { key: "closes", name: "Close at" },
+          { key: "opens", name: "Open at" },
+          { key: "closed", name: "Closed" },
+          { key: "note", name: "A note" },
+        ]}
+      />
+      {how === "closes" || how === "opens" ? (
+        <Card gap={2}>
+          <T k="small" tone="soft">
+            {`${w.sentence(word)} you ${how === "opens" ? "open" : "close"} at`}
+          </T>
+          <Box row gap={8} at="end">
+            <Num size={66}>{clockOf(how === "opens" ? opens : closes)[0]}</Num>
+            <T w={500} flex style={{ fontSize: 22, lineHeight: 28, paddingBottom: 8 }}>
+              {clockOf(how === "opens" ? opens : closes)[1]}
+            </T>
+            <Step sign="minus" label="Earlier" onPress={() => step(-HALF_HOUR)} />
+            <Step sign="plus" label="Later" onPress={() => step(HALF_HOUR)} />
+          </Box>
+          {usual ? (
+            <T k="note" tone="soft">
+              {`Instead of ${w.clock((how === "opens" ? usual.opens : usual.closes) % LAST)}`}
+            </T>
+          ) : null}
+        </Card>
+      ) : null}
+      <Loaded of={look}>
+        {(l) => (
+          <Rows inset={62}>
+            <Row
+              title={
+                l.people === 0
+                  ? "Nobody has a bag here for this day"
+                  : `${people(l.people)} could pick up on this day`
+              }
+              sub={l.people === 0 ? undefined : "They hear about it right away"}
+              picture={<Tile icon="orders" />}
+            />
+            {l.boxes > 0 ? (
+              <Row
+                title={`${w.count(l.boxes, "box waits", "boxes wait")} for the mail${l.mailComesAt === null ? "" : ` at ${w.clock(l.mailComesAt)}`}`}
+                sub="Take them to a post office, or they leave the day after"
+                picture={<Tile icon="truck" />}
+              />
+            ) : null}
+            <Row
+              title={
+                l.lastDayFor === 0
+                  ? "It is nobody’s last day"
+                  : `It is the last day for ${people(l.lastDayFor)}`
+              }
+              sub={l.lastDayFor === 0 ? undefined : "If you are closed, their bags wait longer"}
+              picture={<Tile icon="calendar" />}
+            />
+          </Rows>
+        )}
+      </Loaded>
+      <Field
+        name="Your customers see"
+        value={says}
+        onChange={setNote}
+        placeholder="The power is out. See you tomorrow!"
+        maxLength={200}
+        tall={76}
+      />
+    </Sheet>
+  );
+}
+/** 780 is "1:00" and "pm". */
+function clockOf(minutes: number): readonly [string, string] {
+  const [time = "", half = ""] = w.clock(minutes % LAST).split(" ");
+  return [time, half];
+}

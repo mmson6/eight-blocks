@@ -8,7 +8,7 @@ import { byOs } from "@eightblocks/phone/look/os";
 import type { Href } from "expo-router";
 import type { ReactNode } from "react";
 import { View } from "react-native";
-import { Badge, type Shade } from "./parts";
+import { Badge, type Shade, Tick } from "./parts";
 
 export interface PersonBadge {
   readonly says: string;
@@ -29,13 +29,14 @@ export function PersonCard({
   to,
   end,
   on = false,
+  ticked,
   quiet = false,
   size = 25,
   label,
 }: {
   readonly name: string;
   readonly lines: readonly string[];
-  /** Of each coffee in it. */
+  /** Of each coffee in it. None: nobody has said which color it has. */
   readonly colors: readonly string[];
   readonly badge?: PersonBadge | null | undefined;
   readonly onPress?: (() => void) | undefined;
@@ -44,6 +45,8 @@ export function PersonCard({
   readonly end?: ReactNode;
   /** The chosen one, beside which its page stands. Or whoever stands at the counter. */
   readonly on?: boolean;
+  /** A tick at the end, and the whole card turns it. */
+  readonly ticked?: boolean | undefined;
   /** It is done, or not theirs any more. */
   readonly quiet?: boolean;
   readonly size?: number;
@@ -60,11 +63,11 @@ export function PersonCard({
         paddingLeft: 28,
         paddingRight: 14,
         minHeight: 68,
-        opacity: quiet ? 0.6 : 1,
       }}
     >
       <View style={{ position: "absolute", left: 0, top: 0, bottom: 0, width: 12 }}>
-        {[...(colors.length > 0 ? colors : ["straw"]).entries()].map(([at, color]) => (
+        {colors.length === 0 ? <View style={{ flex: 1, backgroundColor: c.faint }} /> : null}
+        {[...colors.entries()].map(([at, color]) => (
           <View key={at} style={{ flex: 1, backgroundColor: fieldOf(color).field }} />
         ))}
       </View>
@@ -72,6 +75,7 @@ export function PersonCard({
         <Box row gap={8} wrap style={{ rowGap: 2 }}>
           <T
             w={700}
+            tone={quiet ? "soft" : "ink"}
             style={{
               fontSize: size,
               lineHeight: Math.round(size * 1.18),
@@ -93,7 +97,9 @@ export function PersonCard({
           </T>
         ))}
       </Box>
-      {end !== undefined ? (
+      {ticked !== undefined ? (
+        <Tick on={ticked} size={38} />
+      ) : end !== undefined ? (
         end
       ) : onPress || to ? (
         <Icon name="next" size={20} color={c.faint} stroke={2.2} />
@@ -101,7 +107,7 @@ export function PersonCard({
     </Box>
   );
   const look = {
-    backgroundColor: c.card,
+    backgroundColor: quiet ? c.fill : c.card,
     borderRadius: round,
     overflow: "hidden",
     ...(on ? { boxShadow: `0px 0px 0px 2.5px ${c.ink}` } : {}),
@@ -113,7 +119,7 @@ export function PersonCard({
       onPress={onPress}
       to={to}
       label={label}
-      on={on || undefined}
+      {...(ticked === undefined ? { on: on || undefined } : { role: "checkbox" as const, on: ticked })}
       style={look}
     >
       {inside}

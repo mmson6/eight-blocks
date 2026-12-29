@@ -2,10 +2,11 @@ import { Box } from "@eightblocks/phone/kit/box";
 import { OpensItself } from "@eightblocks/phone/kit/go";
 import { useLook } from "@eightblocks/phone/look/look";
 import { isIphone } from "@eightblocks/phone/look/os";
-import type { ReactNode } from "react";
+import { Children, type ReactNode, useState } from "react";
 import { ScrollView, View } from "react-native";
-import { paneOf } from "../panes";
+
 import { closeLast, type Spot, SpotIs, useOpenIn, useOpensBeside } from "./beside";
+import { paneOf } from "./registry";
 import { useRoom, useShape } from "./shape";
 import type { TabInfo } from "./tabs";
 
@@ -15,8 +16,20 @@ export const useListWidth = (): number => {
   return width >= 1100 ? 404 : 372;
 };
 
+/** So much of a tablet that stands has what is chosen. */
+export const STAGE = 0.53;
+
 /** A list and what is chosen in it: beside each other, or on a tablet that stands what is chosen on top. */
-export function Split({ list, children }: { readonly list: ReactNode; readonly children: ReactNode }) {
+export function Split({
+  list,
+  isWhole = false,
+  children,
+}: {
+  readonly list: ReactNode;
+  /** On a tablet that stands: only what is chosen. */
+  readonly isWhole?: boolean;
+  readonly children: ReactNode;
+}) {
   const { height } = useLook();
   const shape = useShape();
   const wide = useListWidth();
@@ -29,9 +42,28 @@ export function Split({ list, children }: { readonly list: ReactNode; readonly c
     );
   return (
     <View style={{ flex: 1 }}>
-      <View style={{ height: height * 0.5 }}>{children}</View>
-      <View style={{ flex: 1 }}>{list}</View>
+      <View style={isWhole ? { flex: 1 } : { height: height * STAGE }}>{children}</View>
+      {isWhole ? null : <View style={{ flex: 1 }}>{list}</View>}
     </View>
+  );
+}
+
+/** Cards of a list, one below the other. A tablet that stands has room for two beside each other. */
+export function Cards({ children, gap = 9 }: { readonly children: ReactNode; readonly gap?: number }) {
+  const shape = useShape();
+  const all = Children.toArray(children);
+  if (shape !== "upright") return <Box gap={gap}>{all}</Box>;
+  return (
+    <Box gap={gap}>
+      {all.map((one, i) =>
+        i % 2 === 0 ? (
+          <Box key={(one as { key?: string }).key ?? String(i)} row at="stretch" gap={gap}>
+            <View style={{ flex: 1 }}>{one}</View>
+            <View style={{ flex: 1 }}>{all[i + 1]}</View>
+          </Box>
+        ) : null,
+      )}
+    </Box>
   );
 }
 
@@ -92,6 +124,9 @@ export function InTab({
   const open = useOpenIn(tab);
   const top = open.at(-1);
   const found = top ? paneOf(top) : null;
+  const isUpright = useShape() === "upright";
+  const [all, setAll] = useState(false);
+  const isWhole = isUpright && all;
   if (!found)
     return list ? (
       <Split list={list}>
@@ -112,8 +147,12 @@ export function InTab({
       </Inside>
     );
   return (
-    <Split list={list}>
-      <Inside how="beside" leave={open.length > 1 ? () => closeLast(tab) : null}>
+    <Split list={list} isWhole={isWhole}>
+      <Inside
+        how={isWhole ? "full" : "beside"}
+        leave={isWhole || open.length > 1 ? () => closeLast(tab) : null}
+        takeAll={setAll}
+      >
         <Of key={top ?? ""} {...params} />
       </Inside>
     </Split>
@@ -121,10 +160,10 @@ export function InTab({
 }
 
 /** Whoever opens a page from here opens it on top of this one. */
-function Inside({ children, how, leave }: Spot & { readonly children?: ReactNode }) {
+function Inside({ children, how, leave, takeAll }: Spot & { readonly children?: ReactNode }) {
   const beside = useOpensBeside(true);
   return (
-    <SpotIs value={{ how, leave }}>
+    <SpotIs value={{ how, leave, takeAll }}>
       <OpensItself value={beside}>{children}</OpensItself>
     </SpotIs>
   );

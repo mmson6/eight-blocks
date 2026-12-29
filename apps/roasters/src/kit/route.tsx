@@ -5,11 +5,12 @@ import { type Href, Redirect, useLocalSearchParams, usePathname } from "expo-rou
 import { type ReactNode, useEffect } from "react";
 import { View } from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
-import { pageFor } from "../panes";
+
 import { paths } from "../paths";
 import { ShopIsHere, useWhether } from "../shop/shop";
 import { type PagePattern, PLACES } from "../where";
 import { putInTab, useOpensBeside } from "./beside";
+import { pageFor } from "./registry";
 import { useShape } from "./shape";
 import { addressOf } from "./tabs";
 

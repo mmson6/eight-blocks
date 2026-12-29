@@ -200,15 +200,12 @@ function Open({ roaster: r }: { readonly roaster: RoasterPage }) {
   );
 }
 
-const addDays = (day: string, n: number): string =>
-  new Date(Date.parse(day) + n * 86_400_000).toISOString().slice(0, 10);
-
 /** The next seven days. A roast day has the color of its first coffee. */
 function Week({ roaster: r }: { readonly roaster: RoasterPage }) {
   const { today } = r.market;
   const { c } = useLook();
-  const first = r.plan[0]?.on === today ? today : addDays(today, 1);
-  const days = Array.from({ length: 7 }, (_, i) => addDays(first, i));
+  const first = r.plan[0]?.on === today ? today : w.plusDays(today, 1);
+  const days = Array.from({ length: 7 }, (_, i) => w.plusDays(first, i));
   return (
     <Press to={paths.schedule(r.slug)} feel="card" silent>
       <Box row spread="between">

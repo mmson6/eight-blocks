@@ -101,7 +101,7 @@ export default async function Page({ params }: ShopParams) {
           <Note key={x.id} kind="look" live={false} title={`What did the ${x.word} cost?`}>
             <span>
               {x.pounds.toLocaleString("en-US")} lb arrived on {w.day(x.arrivedOn, work.today)}
-              {x.by ? `, says ${x.by}` : ""}. Until you type the price, your numbers use the last one.
+              {x.by ? `, ${w.byWhom(x.by)}` : ""}. Until you type the price, your numbers use the last one.
             </span>
             {changes ? (
               <div className="note__act">

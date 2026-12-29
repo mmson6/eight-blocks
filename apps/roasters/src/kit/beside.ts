@@ -20,6 +20,8 @@ export interface Spot {
   readonly how: "beside" | "full";
   /** null: it is the first one beside its list, so there is nothing to go back to. */
   readonly leave: (() => void) | null;
+  /** On a tablet that stands: this page is too long for half of it, so its list goes away as long as it is there. */
+  readonly takeAll?: ((all: boolean) => void) | undefined;
 }
 export const SpotIs = createContext<Spot | null>(null);
 export const useSpot = (): Spot | null => use(SpotIs);

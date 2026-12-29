@@ -209,7 +209,7 @@ export function starOf(o: Order): Star {
             ? `You picked it up at ${at(o, o.gotItAt)}`
             : `You picked it up on ${w.day(day, today)}`,
         day,
-        text: `${bestLine(o)}${daysBetween(day, today) < 7 ? " In a week we ask you one question." : ""}`.trim(),
+        text: `${bestLine(o)}${w.daysBetween(day, today) < 7 ? " In a week we ask you one question." : ""}`.trim(),
       };
     }
 
@@ -285,9 +285,6 @@ const arrivesText = (o: Order): string =>
 const dot = (text: string): string => (/[.!?]$/.test(text) ? text : `${text}.`);
 const sentenceOf = (o: Order, news: string, when: string | null): string =>
   when ? `${news.replace(/[.]$/, "")} on ${w.dayAndTime(when, zoneOf(o), o.today)}.` : dot(news);
-
-const daysBetween = (from: string, until: string): number =>
-  (Date.parse(until) - Date.parse(from)) / 86_400_000;
 
 /** What happened, what comes next. */
 export function stepsOf(o: Order): readonly Step[] {
@@ -390,7 +387,7 @@ export function pillOf(o: OrderBrief): Pill {
       if (o.get === "pickup") return { text: "Picked up" };
       const day = o.gotItAt ? w.dayAt(o.gotItAt, o.shop.timeZone) : null;
       return {
-        text: day && daysBetween(day, o.today) < 14 ? `Delivered ${w.day(day, o.today)}` : "Delivered",
+        text: day && w.daysBetween(day, o.today) < 14 ? `Delivered ${w.day(day, o.today)}` : "Delivered",
       };
     }
     case "expired":

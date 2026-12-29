@@ -39,7 +39,9 @@ const chosen = (on: boolean, role: PressProps["role"]): object =>
     ? { "aria-selected": on }
     : role === "menuitem"
       ? { role: "menuitemradio", "aria-checked": on }
-      : { "aria-pressed": on };
+      : role === "link"
+        ? { "aria-current": on }
+        : { "aria-pressed": on };
 
 /** Everything that can be pressed. */
 export function Press({
@@ -69,7 +71,11 @@ export function Press({
       accessibilityRole={role ?? (to ? "link" : "button")}
       aria-disabled={off}
       aria-busy={busy}
-      {...(on === undefined ? {} : isChoice ? { "aria-checked": on } : chosen(on, role))}
+      {...(on === undefined
+        ? {}
+        : isChoice
+          ? { "aria-checked": on }
+          : chosen(on, role ?? (to ? "link" : undefined)))}
       {...(label ? { accessibilityLabel: label } : {})}
       {...(hint ? { accessibilityHint: hint } : {})}
       {...(testID ? { testID } : {})}

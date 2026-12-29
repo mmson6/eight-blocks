@@ -129,7 +129,10 @@ export function Segments<K extends string>({
                   }),
             }}
           >
-            {on && !isIphone ? <Icon name="check" size={18} color={c.onBlue} stroke={2.3} /> : null}
+            {/* With four of them there is no room for it, and the chosen one is dark. */}
+            {on && !isIphone && options.length < 4 ? (
+              <Icon name="check" size={18} color={c.onBlue} stroke={2.3} />
+            ) : null}
             <T
               k="small"
               w={on && isIphone ? 600 : 500}

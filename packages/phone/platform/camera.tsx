@@ -1,6 +1,7 @@
 import { CameraView, useCameraPermissions } from "expo-camera";
 import { type ReactNode, type Ref, useEffect, useImperativeHandle, useRef, useState } from "react";
 import { StyleSheet } from "react-native";
+import { isBrowser } from "../look/os";
 
 export interface Camera {
   /** The address of the picture on this phone. null: it did not work. */
@@ -16,6 +17,8 @@ export function CameraPicture({
   on,
   light,
   reads,
+  onCode,
+  facing = "back",
   blocked,
   children,
 }: {
@@ -24,6 +27,10 @@ export function CameraPicture({
   readonly light: boolean;
   /** It takes one picture after the other, to read what is on it. So nothing clicks or blinks, and a small one is enough. */
   readonly reads: boolean;
+  /** Hears what stands in a square code, again and again as long as it sees one. */
+  readonly onCode?: (text: string) => void;
+  /** "front": a tablet on a counter, and somebody holds their phone in front of it. */
+  readonly facing?: "back" | "front";
   readonly blocked: ReactNode;
   readonly children: ReactNode;
 }) {
@@ -44,6 +51,13 @@ export function CameraPicture({
       return taken?.uri ?? null;
     },
   }));
+  // A browser under test has no such eyes. There a code comes as an event.
+  useEffect(() => {
+    if (!isBrowser || !onCode) return;
+    const hear = (e: Event) => onCode(String((e as CustomEvent).detail));
+    window.addEventListener("code", hear);
+    return () => window.removeEventListener("code", hear);
+  }, [onCode]);
   if (permission && !permission.granted && !mayAsk) return blocked;
   return (
     <>
@@ -51,10 +65,16 @@ export function CameraPicture({
         <CameraView
           ref={view}
           style={StyleSheet.absoluteFill}
-          facing="back"
+          facing={facing}
           enableTorch={light}
           animateShutter={!reads}
           {...(reads ? { pictureSize: "1920x1080" } : {})}
+          {...(onCode && !isBrowser
+            ? {
+                barcodeScannerSettings: { barcodeTypes: ["qr" as const] },
+                onBarcodeScanned: ({ data }: { readonly data: string }) => onCode(data),
+              }
+            : {})}
         />
       ) : null}
       {children}

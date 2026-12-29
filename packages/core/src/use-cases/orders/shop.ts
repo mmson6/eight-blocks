@@ -1,9 +1,10 @@
 import { CHOICES, whenSilent } from "../../orders/choices";
+import { firstNewsAt } from "../../orders/first-news";
 import { holdUntil } from "../../orders/hold";
 import { UNDO_MINUTES, UNDO_READY_MINUTES } from "../../orders/transitions";
 import type { UnitOfWork } from "../../ports/unit-of-work";
 import type { Clock } from "../../shared/clock";
-import { atLocal, localTime } from "../../shared/local-time";
+import { localTime } from "../../shared/local-time";
 import { addDays, daysBetween, type PlainDate } from "../../shared/plain-date";
 import { NotFound, Refused } from "../../shared/refused";
 import type { Who } from "../../shared/who";
@@ -45,8 +46,6 @@ export function tappedAt(now: Date, { ago = 0 }: TapTime): Date {
 }
 /** "Undo" counts from when it was pressed. A device that was without a signal for longer finds the money and the points gone. */
 const undoneAt = (now: Date, when: TapTime): Date => ((when.ago ?? 0) > 3600 ? now : tappedAt(now, when));
-/** Nobody hears before seven in the morning that a bag is ready. */
-const FIRST_NEWS_MINUTES = 7 * 60;
 
 const later = (a: Date, b: Date): Date => (a > b ? a : b);
 const minutesLater = (at: Date, minutes: number): Date => new Date(at.getTime() + minutes * 60_000);
@@ -358,9 +357,7 @@ export const makeMarkReady =
       await tx.choices.close(order.id, "outdated", now);
       // A tap on the wrong name can be taken back before anybody hears of it, and nobody is woken up by a bag of coffee. An owner who tries
       // it out sits there and waits for the email.
-      const { day, minutes } = localTime(now, order.shop.timeZone);
-      const morning =
-        minutes < FIRST_NEWS_MINUTES ? atLocal(day, FIRST_NEWS_MINUTES, order.shop.timeZone) : now;
+      const morning = firstNewsAt(now, order.shop.timeZone) ?? now;
       await tx.outbox.add(
         { kind: "email", email: "ready", about: { orderId: order.id, at: at.toISOString() } },
         order.isTest ? now : later(morning, minutesLater(at, UNDO_READY_MINUTES)),

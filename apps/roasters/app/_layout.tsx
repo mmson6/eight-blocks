@@ -1,5 +1,6 @@
 import { Frame, PageStack } from "@eightblocks/phone/kit/frame";
 import * as SplashScreen from "expo-splash-screen";
+import "../src/panes";
 import { pages } from "../src/sheets";
 import { WorkHost } from "../src/shop/host";
 

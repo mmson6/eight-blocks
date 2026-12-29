@@ -3,6 +3,7 @@ import { TABS } from "./kit/tabs";
 
 /** Every page that lies over another one: a sheet on a phone, a window in the middle of a tablet. */
 export const sheets: readonly SheetInfo[] = [
+  { name: "other-hours", tall: true },
   { name: "wrong-bag" },
   { name: "cannot-make", tall: true },
   { name: "all-roasted" },

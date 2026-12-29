@@ -4,7 +4,9 @@
 export { perDay, priceChange, type RegularCost, shopCostsFor } from "./business/kept";
 export { type WhatIfBase, type WhatIfChange, type WhatIfResult, whatIf } from "./business/what-if";
 export { OUR_PATHS } from "./directory/link-name";
+export { firstNewsAt } from "./orders/first-news";
 export { type MailHolidayName, usualMailHolidays } from "./orders/mail-holidays";
+export { UNDO_READY_MINUTES } from "./orders/transitions";
 export {
   AGAIN_WITHIN_DAYS,
   LARGEST_OVER_DAYS,

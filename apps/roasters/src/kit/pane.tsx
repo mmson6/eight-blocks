@@ -8,7 +8,7 @@ import type { Field } from "@eightblocks/phone/look/colors";
 import { useLook } from "@eightblocks/phone/look/look";
 import { byOs, isBrowser, isIphone } from "@eightblocks/phone/look/os";
 import type { Href } from "expo-router";
-import { Children, type ReactNode, useState } from "react";
+import { Children, Fragment, isValidElement, type ReactNode, useLayoutEffect, useState } from "react";
 import { KeyboardAvoidingView, Platform, RefreshControl, ScrollView, View } from "react-native";
 import { useSpot } from "./beside";
 import { useRoom, useScale, useShape } from "./shape";
@@ -32,6 +32,8 @@ export interface PaneProps {
   readonly onRefresh?: (() => Promise<unknown>) | undefined;
   /** On a tablet that lies it stands at the right, everywhere else below. */
   readonly aside?: ReactNode;
+  /** There is much to read on it, so on a tablet that stands it has the whole page. */
+  readonly long?: boolean;
   /** On a tablet it takes the whole width: a table, a calendar. */
   readonly wide?: boolean;
   /** Lies over the whole page, under everything else: a large bag. */
@@ -109,17 +111,25 @@ function OnTablet({
   tall = false,
   onRefresh,
   aside,
+  long = false,
   wide = false,
   behind,
   children,
 }: PaneProps) {
   const { c } = useLook();
   const spot = useSpot();
+  const takeAll = spot?.takeAll;
+  useLayoutEffect(() => {
+    if (!long || !takeAll) return;
+    takeAll(true);
+    return () => takeAll(false);
+  }, [long, takeAll]);
   const room = useRoom();
   const shape = useShape();
   const scale = useScale();
   const back = useBack(home);
   const [below, setBelow] = useState(0);
+  const [high, setHigh] = useState({ page: 0, words: 0 });
   const [isBusy, setIsBusy] = useState(false);
   const isFull = spot?.how === "full";
   const page = ground ?? field?.field ?? c.page;
@@ -130,8 +140,12 @@ function OnTablet({
   /** Beside its list the left bar of Android is the list's. */
   const left = side + (isFull || shape === "upright" ? room.left : 0);
   const most = wide || isTwo ? undefined : READABLE;
+  /** Nothing goes on below the buttons, so what stands behind the page may be seen there. */
+  const isAll = Boolean(behind) && high.words <= high.page + 1;
+  /** Without a name and without a way back they stand in the corner, and what is below them begins at the top. */
+  const inCorner = !title && !goes && right;
   const name =
-    title || goes || right ? (
+    title || goes || (right && !inCorner) ? (
       <Box row at="start" gap={14}>
         {goes ? (
           <Round
@@ -181,7 +195,14 @@ function OnTablet({
             <ScrollView
               ref={sight.scroll}
               innerViewRef={sight.page}
-              onLayout={sight.onLayout}
+              onLayout={(e) => {
+                sight.onLayout(e);
+                const { height } = e.nativeEvent.layout;
+                setHigh((h) => (h.page === height ? h : { ...h, page: height }));
+              }}
+              onContentSizeChange={(_, height) =>
+                setHigh((h) => (h.words === height ? h : { ...h, words: height }))
+              }
               onScroll={(e) => sight.onMove(e.nativeEvent.contentOffset.y)}
               scrollEventThrottle={32}
               keyboardShouldPersistTaps="handled"
@@ -251,7 +272,11 @@ function OnTablet({
                 style={{
                   paddingLeft: left,
                   paddingRight: side,
-                  backgroundImage: `linear-gradient(to bottom, ${transparent(page)} 0px, ${page} 22px)`,
+                  ...(isAll
+                    ? {}
+                    : {
+                        backgroundImage: `linear-gradient(to bottom, ${transparent(page)} 0px, ${page} 22px)`,
+                      }),
                 }}
               >
                 <Beside>{footer}</Beside>
@@ -260,14 +285,33 @@ function OnTablet({
             </View>
           ) : null}
         </KeyboardAvoidingView>
+        {inCorner ? (
+          <Box row gap={10} style={{ position: "absolute", top: room.top + 4, right: side }}>
+            {right}
+          </Box>
+        ) : null}
       </View>
     </On>
   );
 }
 
+/** Smaller buttons below the one that counts. They share the width of a phone, and on a tablet each is as wide as its words. */
+export function useSmaller(): { readonly small: true } & (
+  | { readonly flex: true }
+  | { readonly narrow: true }
+) {
+  const isPhone = useShape() === "phone";
+  return isPhone ? { small: true, flex: true } : { small: true, narrow: true };
+}
+
+/** Also what stands in <>…</>. */
+const flat = (children: ReactNode): ReactNode[] =>
+  Children.toArray(children).flatMap((one) =>
+    isValidElement<{ children?: ReactNode }>(one) && one.type === Fragment ? flat(one.props.children) : [one],
+  );
 /** Buttons beside each other, the first one a little wider. */
 export function Beside({ children }: { readonly children: ReactNode }) {
-  const all = Children.toArray(children);
+  const all = flat(children);
   return (
     <Box row gap={10} wrap>
       {all.map((one, i) => (

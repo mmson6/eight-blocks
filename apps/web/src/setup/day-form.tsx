@@ -31,7 +31,7 @@ import { type ReactNode, useState } from "react";
 import { askApi } from "../browser/api";
 import { useCall, Wrong } from "../browser/use-call";
 import { paths } from "../paths";
-import { plusDays } from "../work/line-words";
+
 import { daysAround, nextOn, timesOfDay } from "./day-words";
 
 type Days = AnswerOf<typeof getRoastDays>;
@@ -136,7 +136,7 @@ export function DayForm({
 }) {
   const router = useRouter();
   const like = rhythm ?? startWith;
-  const [on, setOn] = useState(plusDays(today, 3));
+  const [on, setOn] = useState(w.plusDays(today, 3));
   const day = once ? new Date(`${on || today}T00:00:00Z`).getUTCDay() : weekday;
   const [often, setOften] = useState(String(rhythm?.everyWeeks ?? 1));
   const [closesDay, setClosesDay] = useState(String(like?.closes.daysBefore ?? 1));
@@ -223,7 +223,7 @@ export function DayForm({
   // The first date that these times still make possible.
   const next = (() => {
     if (once) return on;
-    const first = nextOn(day, plusDays(today, Number(closesDay)));
+    const first = nextOn(day, w.plusDays(today, Number(closesDay)));
     return first;
   })();
   const bags = Number(most);
@@ -256,8 +256,8 @@ export function DayForm({
           <WhatCustomersSee
             on={next}
             today={today}
-            orderBy={`${w.day(plusDays(next, -Number(closesDay)), today)}, ${w.clock(closesAt)}`}
-            pickupFrom={`${w.day(plusDays(next, Number(pick)), today)}, ${w.clock(pickAt)}`}
+            orderBy={`${w.day(w.plusDays(next, -Number(closesDay)), today)}, ${w.clock(closesAt)}`}
+            pickupFrom={`${w.day(w.plusDays(next, Number(pick)), today)}, ${w.clock(pickAt)}`}
           />
           {rhythm?.next && rhythm.next.bags > 0 ? (
             <Panel>
@@ -286,7 +286,7 @@ export function DayForm({
               label="On which day"
               type="date"
               min={today}
-              max={plusDays(today, 27)}
+              max={w.plusDays(today, 27)}
               value={on}
               onChange={(e) => setOn(e.target.value)}
             />

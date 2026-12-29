@@ -114,6 +114,8 @@ export interface RowProps {
   readonly onHold?: (() => void) | undefined;
   /** One of several, and this is the chosen one. */
   readonly on?: boolean | undefined;
+  /** Something to tick off. The tick itself is the picture at the front. */
+  readonly ticked?: boolean | undefined;
   /** Leads out of the app. */
   readonly leaves?: boolean;
   readonly off?: boolean;
@@ -141,6 +143,7 @@ export function Row({
   choices = [],
   onHold,
   on,
+  ticked,
   leaves = false,
   off = false,
   busy = false,
@@ -206,7 +209,7 @@ export function Row({
       {control && !beside && !isBelow ? <Box>{control}</Box> : null}
       {on ? (
         <Icon name="check" size={20} color={c.link} stroke={2.3} />
-      ) : (to || onPress) && on === undefined && isIphone && !control ? (
+      ) : (to || onPress) && on === undefined && ticked === undefined && isIphone && !control ? (
         <Box style={{ marginRight: -4 }}>
           <Icon name={leaves ? "out" : "next"} size={18} color={c.faint} stroke={2.4} />
         </Box>
@@ -224,7 +227,11 @@ export function Row({
       onHold={onHold}
       off={off}
       busy={busy}
-      {...(on === undefined ? {} : { on, role: "radio" as const })}
+      {...(ticked !== undefined
+        ? { on: ticked, role: "checkbox" as const }
+        : on === undefined
+          ? {}
+          : { on, role: "radio" as const })}
       label={label}
       hint={hint}
       {...(testID ? { testID } : {})}

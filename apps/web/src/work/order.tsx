@@ -14,7 +14,6 @@ import {
   Split,
   Stack,
   State,
-  type Step,
   Text,
   Timeline,
   Title,
@@ -162,7 +161,7 @@ export function ShopOrderPage({
         ) : null}
         <Stack gap={8} as="section">
           <Title>History</Title>
-          <Timeline steps={history(o, work.timeZone)} />
+          <Timeline steps={w.shopHistory(o, work.timeZone)} />
         </Stack>
         {o.talk.length > 0 ? (
           <Stack gap={8} as="section">
@@ -451,7 +450,7 @@ function Where({
         <Card
           state={replaced ? "Replaced" : o.get === "pickup" ? "Picked up" : "Delivered"}
           day={given ? at(given.at) : replaced ? "A new bag is on its way" : "Done"}
-          text={given ? handedBy(given, first) : replaced ? "These bags stay with you." : undefined}
+          text={given ? w.handedBy(given, first) : replaced ? "These bags stay with you." : undefined}
         >
           {o.can.includes("undo_hand_over") && o.undoUntil ? (
             <>
@@ -588,116 +587,4 @@ function Receive({ order: o }: { readonly order: ShopOrder }) {
       </Stack>
     </Panel>
   );
-}
-
-type Entry = ShopOrder["history"][number];
-const PROOF = { name: "by name", code: "by code", qr: "by QR code", count: "by the count" } as const;
-const handedBy = (h: Entry, first = "The customer"): string =>
-  h.what === "got_it"
-    ? `${first} said that they have it`
-    : w.sentence(
-        [
-          h.by && h.by !== "customer" ? `by ${h.by}` : null,
-          h.proof ? PROOF[h.proof] : null,
-          h.note === "Photo ID" ? "with a photo ID" : null,
-        ]
-          .filter(Boolean)
-          .join(", "),
-      );
-
-const HAPPENED: Readonly<Record<string, string>> = {
-  placed: "Ordered",
-  changed: "Changed by the customer",
-  moved: "Moved to another roast",
-  roasted: "Roasted",
-  ready: "Ready",
-  hold_extended: "Waits longer",
-  handed_over: "Handed over",
-  got_it: "The customer said that they have it",
-  new_time: "A new time",
-  counter: "At the counter",
-  label_printed: "Label printed",
-  label_cancelled: "Label cancelled",
-  second_box: "The cancelled label was used, too",
-  shipped: "USPS has it",
-  late: "Late",
-  returned: "The box came back",
-  reshipped: "Goes out again",
-  delivered: "Delivered",
-  expired: "Nobody came",
-  cancelled: "Cancelled",
-  refunded: "Money went back",
-  problem_reported: "A problem",
-  problem_decided: "Solved",
-  undone: "Undone",
-  shop_asked: "We asked you",
-  shop_answered: "You answered",
-  batch_stopped: "The batch was stopped",
-  batch_choice: "The customer chose",
-};
-
-/** What somebody tapped at the counter (`makeAtCounter` in core): `another_bag:torn` */
-const AT_COUNTER: Readonly<Record<string, string>> = {
-  "another_bag:torn": "Another bag, because the first one was open",
-  "another_bag:wrong_grind": "Another bag, because of the grind",
-  "another_bag:wrong_coffee": "Another bag, because it was the wrong coffee",
-  "another_bag:wants_another": "Another bag, because they wanted one",
-  "none_left:torn": "The bag was open, and there was no other one",
-  "none_left:wrong_grind": "The wrong grind, and there was no other bag",
-  "none_left:wrong_coffee": "The wrong coffee, and there was no other bag",
-  "none_left:wants_another": "They wanted another bag, and there was none",
-  "none_left:not_found": "Nobody could find the bag",
-};
-const UNDONE: Readonly<Record<string, string>> = {
-  forgot: "They forgot it here",
-  somebody_else: "It was the wrong name, and the bag is here",
-  none_left: "They gave the bag back",
-};
-
-/** What happened, and what still comes. */
-function history(o: ShopOrder, zone: string): Step[] {
-  const past = o.history
-    .filter((h) => HAPPENED[h.what])
-    .map((h): Step => {
-      const kind = h.what === "problem_reported" && h.note ? w.PROBLEMS_AT_SHOP[h.note] : undefined;
-      const counter = h.what === "counter" ? AT_COUNTER[h.note ?? ""] : undefined;
-      const by =
-        h.what === "handed_over"
-          ? handedBy(h).toLowerCase()
-          : h.by && h.by !== "customer"
-            ? `by ${h.by}`
-            : "";
-      return {
-        name: kind ?? counter ?? w.GIFT_NOTES[h.note ?? ""] ?? UNDONE[h.note ?? ""] ?? HAPPENED[h.what],
-        detail: [
-          w.dayAndTime(h.at, zone, o.today),
-          h.what === "new_time" && h.note ? `ready ${w.dayAndTime(h.note, zone, o.today)}` : null,
-          by,
-        ]
-          .filter(Boolean)
-          .join(", "),
-        state: "done",
-      };
-    });
-  const over = ["fulfilled", "expired", "cancelled", "refunded"].includes(o.status);
-  if (over) return past;
-  const seen = new Set(o.history.map((h) => h.what));
-  const waits = ["placed", "scheduled"].includes(o.status);
-  const later: Step[] = [
-    ...(waits && o.roastOn
-      ? [{ name: "Roast", detail: w.day(o.roastOn, o.today), state: "next" as const }]
-      : []),
-    ...(o.get === "pickup"
-      ? [
-          ...(o.status === "ready" ? [] : [{ name: "Ready", state: "later" as const }]),
-          { name: "Handed over", detail: "We record who, when, and how", state: "later" as const },
-        ]
-      : [
-          ...(seen.has("label_printed") ? [] : [{ name: "Label", state: "later" as const }]),
-          ...(o.status === "shipped" ? [] : [{ name: "USPS has it", state: "later" as const }]),
-          { name: "Delivered", state: "later" as const },
-        ]),
-  ];
-  if (!later.some((s) => s.state === "next") && later[0]) later[0] = { ...later[0], state: "next" };
-  return [...past, ...later];
 }

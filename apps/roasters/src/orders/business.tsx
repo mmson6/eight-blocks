@@ -1,0 +1,180 @@
+import { getWholesaleOrder, wholesaleNotOut } from "@eightblocks/contracts";
+import { ask } from "@eightblocks/phone/api/ask";
+import { renew, useAsk } from "@eightblocks/phone/api/query";
+import { usePress } from "@eightblocks/phone/api/use-press";
+import { Box } from "@eightblocks/phone/kit/box";
+import { Button } from "@eightblocks/phone/kit/button";
+import { Wrong } from "@eightblocks/phone/kit/field";
+import { Loaded } from "@eightblocks/phone/kit/loaded";
+import { Row, Rows } from "@eightblocks/phone/kit/rows";
+import { say } from "@eightblocks/phone/kit/say";
+import { T } from "@eightblocks/phone/kit/text";
+import * as w from "@eightblocks/words";
+import { Linking } from "react-native";
+import { Pane } from "../kit/pane";
+import { Hint, Tile } from "../kit/parts";
+import { paths } from "../paths";
+import { printSlip } from "../print/slip";
+import { serverNow } from "../shop/pulse";
+import { renewWork } from "../shop/renew";
+import { useShop } from "../shop/shop";
+import { useTaps } from "../taps/queue";
+import { useTap } from "../taps/use-tap";
+import { useWork } from "../today/work";
+import { CafeCard } from "./cards";
+import { useChosen } from "./shown";
+import { useLeftToUndo } from "./theirs";
+
+const OUT = { delivery: "It went out", shipping: "It is shipped", pickup: "They have it" } as const;
+
+/** 5 lb bags for a café or an office: where they go, whom to call, and "It went out" (3.17). */
+export function BusinessPage({ number = "" }: { readonly number?: string }) {
+  const { shop, work, leads } = useShop();
+  const { day } = useWork();
+  const isOn = useChosen();
+  const order = useAsk(getWholesaleOrder, { params: { shop, number } }, { fresh: 10, keep: true });
+  const { busy, wrong, run } = useTap();
+  const back = usePress();
+  const taps = useTaps();
+  const o = order.data;
+  const wentHere = taps.some(
+    (t) => t.shop === shop && t.tap.what === "went_out" && t.tap.numbers.includes(number),
+  );
+  const until = o?.undoUntil ? Date.parse(o.undoUntil) : null;
+  const left = useLeftToUndo(until !== null && until > serverNow() ? until : null);
+  const others = (day.data?.forBusinesses ?? []).filter((b) => b.number !== number && !b.isOut);
+  const brief = (day.data?.forBusinesses ?? []).find((b) => b.number === number);
+  const name = o?.company.name ?? brief?.company ?? number;
+  const isOut = o?.status === "out" || wentHere;
+  const getsThere = o?.getsThere ?? brief?.getsThere ?? "delivery";
+  const out = async () => {
+    if (!(await run({ what: "went_out", numbers: [number] }))) return;
+    await renew(getWholesaleOrder);
+    say(`${name} hears it in ten minutes.`);
+  };
+  const notOut = () =>
+    back.run(async () => {
+      await ask(wholesaleNotOut, { params: { shop, number } });
+      await Promise.all([renewWork(), renew(getWholesaleOrder)]);
+    });
+  const address = o
+    ? [o.shipTo.street, o.shipTo.unit, `${o.shipTo.city}, ${o.shipTo.region}`].filter(Boolean).join(", ")
+    : null;
+  return (
+    <Pane
+      title={name}
+      sub={(o?.lines ?? brief?.lines)
+        ?.map((l) => `${l.bags > 1 ? `${l.bags} × ` : ""}${w.shortCoffee(l.name)}, 5 lb`)
+        .join(", ")}
+      home={paths.ship}
+      long
+      footer={
+        isOut ? (
+          left ? (
+            <Button kind="soft" large icon="undo" busy={back.busy} onPress={notOut} label="Take it back">
+              {`Take it back, ${left} left`}
+            </Button>
+          ) : undefined
+        ) : o?.mayGoOut || (!o && brief) ? (
+          <Button large busy={busy} onPress={() => void out()}>
+            {OUT[getsThere]}
+          </Button>
+        ) : undefined
+      }
+    >
+      <Wrong>{wrong ?? back.wrong}</Wrong>
+      {isOut ? (
+        <Hint icon="check" shade="green">{`${OUT[getsThere]}. It stands on the invoice of this month.`}</Hint>
+      ) : null}
+      <Loaded of={order} needs="The address">
+        {(x) => (
+          <Rows inset={62}>
+            <Row
+              strong
+              title={address ?? ""}
+              sub={
+                x.deliverNote ??
+                (x.getsThere === "pickup"
+                  ? "They pick it up"
+                  : x.getsThere === "shipping"
+                    ? "It goes by mail"
+                    : undefined)
+              }
+              picture={<Tile icon="pin" />}
+              hasWords
+              control={
+                x.getsThere === "delivery" ? (
+                  <Button
+                    small
+                    narrow
+                    kind="soft"
+                    onPress={() => void Linking.openURL(w.directions(address ?? ""))}
+                    label={`Go to ${x.company.name}`}
+                  >
+                    Go
+                  </Button>
+                ) : undefined
+              }
+            />
+            {x.phone ? (
+              <Row
+                strong
+                title={`${x.shipTo.recipient}, ${w.phoneNumber(x.phone)}`}
+                picture={<Tile icon="phone" />}
+                hasWords
+                control={
+                  <Button
+                    small
+                    narrow
+                    kind="soft"
+                    onPress={() => void Linking.openURL(`tel:${x.phone?.replace(/[^\d+]/g, "")}`)}
+                    label={`Call ${x.shipTo.recipient}`}
+                  >
+                    Call
+                  </Button>
+                }
+              />
+            ) : (
+              <Row title={x.shipTo.recipient} sub={x.email} picture={<Tile icon="person" />} />
+            )}
+            <Row
+              title="Packing slip"
+              sub="Without prices"
+              picture={<Tile icon="printer" />}
+              onPress={() => void printSlip(work.name, x)}
+            />
+            {leads && x.status === "out" ? (
+              <Row
+                title="Something was wrong"
+                sub="Money off the next invoice, on the website"
+                picture={<Tile icon="warning" />}
+                to={paths.web(`/wholesale/orders/${number}`)}
+              />
+            ) : null}
+            <Row
+              title="An order by phone or text"
+              sub="Type it for them, on the website"
+              picture={<Tile icon="plus" />}
+              to={paths.web("/wholesale")}
+            />
+          </Rows>
+        )}
+      </Loaded>
+      {others.length > 0 ? (
+        <Box gap={9}>
+          <T k="small" tone="soft">
+            Also today
+          </T>
+          {others.map((b) => (
+            <CafeCard key={b.number} bags={b} on={isOn(b.number)} />
+          ))}
+        </Box>
+      ) : null}
+      {isOut ? null : (
+        <Hint icon="receipt">
+          {`“${OUT[getsThere]}” puts it on this month’s invoice and tells the company. You can take it back for ten minutes.`}
+        </Hint>
+      )}
+    </Pane>
+  );
+}

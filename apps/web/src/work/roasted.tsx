@@ -27,7 +27,7 @@ import { askApi } from "../browser/api";
 import { useAtOnce, useCall, Wrong } from "../browser/use-call";
 import { paths } from "../paths";
 import { Do } from "./buttons";
-import { plusDays, SHOP_REASONS, type ShopReason } from "./line-words";
+import { SHOP_REASONS, type ShopReason } from "./line-words";
 import { packed, rowKey } from "./pack-lines";
 
 const TOO_SOON = "This roast is not due yet.";
@@ -101,7 +101,7 @@ export function AllRoasted({
 /** The day of the plan, and those after it until today. More than three nobody can tell apart any more. */
 const daysFrom = (from: string, today: string): string[] => {
   const days = [from];
-  while (days.length < 4 && (days.at(-1) ?? today) < today) days.push(plusDays(days.at(-1) ?? today, 1));
+  while (days.length < 4 && (days.at(-1) ?? today) < today) days.push(w.plusDays(days.at(-1) ?? today, 1));
   return days;
 };
 

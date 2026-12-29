@@ -1,0 +1,159 @@
+import { Box } from "@eightblocks/phone/kit/box";
+import { Button } from "@eightblocks/phone/kit/button";
+import { Icon } from "@eightblocks/phone/kit/icon";
+import { Page } from "@eightblocks/phone/kit/page";
+import { Press } from "@eightblocks/phone/kit/press";
+import { SearchBox } from "@eightblocks/phone/kit/search-box";
+import { T } from "@eightblocks/phone/kit/text";
+import { useLook } from "@eightblocks/phone/look/look";
+import { byOs } from "@eightblocks/phone/look/os";
+import * as w from "@eightblocks/words";
+import { useLocalSearchParams } from "expo-router";
+import { useEffect, useState } from "react";
+import { View } from "react-native";
+import { PhoneSigns, ShopPill } from "../kit/bars";
+import { InTab, ListColumn } from "../kit/in-tab";
+import { useRoom, useScale, useShape } from "../kit/shape";
+import { paths } from "../paths";
+import { renewWork } from "../shop/renew";
+import { Lists, useBoxes, useShelf } from "./lists";
+import { OrderPage } from "./order";
+import { Found, MOST_LETTERS, useAskedToFind } from "./search";
+import { PrintAll } from "./ship";
+import { type Shown, show, useShown } from "./shown";
+
+const LISTS: readonly string[] = ["shelf", "ship", "roast", "done"] satisfies readonly Shown[];
+/** "/orders?show=ship" opens this list. */
+function useAsked(): void {
+  const { show: asked } = useLocalSearchParams<{ show?: string }>();
+  useEffect(() => {
+    if (asked && LISTS.includes(asked)) show(asked as Shown);
+  }, [asked]);
+}
+
+/** The second tab: people by their names (roasters 3). */
+export function OrdersTab() {
+  useAsked();
+  return useShape() === "phone" ? <OnPhone /> : <OnTablet />;
+}
+
+function OnPhone() {
+  const { c } = useLook();
+  const shown = useShown();
+  return (
+    <>
+      <Page
+        isTab
+        leave="none"
+        left={<ShopPill />}
+        right={<PhoneSigns />}
+        title="Orders"
+        gap={10}
+        onRefresh={renewWork}
+      >
+        <Press
+          to={paths.find}
+          label="Find a name"
+          round={byOs(22, 28)}
+          style={{
+            minHeight: byOs(44, 52),
+            borderRadius: byOs(22, 28),
+            backgroundColor: byOs(c.fill, c.card),
+            flexDirection: "row",
+            alignItems: "center",
+            gap: 10,
+            paddingHorizontal: 16,
+          }}
+        >
+          <Icon name="search" size={20} color={c.soft} stroke={2} />
+          <T k="row" tone="soft">
+            Find a name
+          </T>
+        </Press>
+        <Lists />
+        {shown === "ship" ? <View style={{ height: 76 }} /> : null}
+      </Page>
+      {shown === "ship" ? <PrintAll floats /> : null}
+    </>
+  );
+}
+
+function OnTablet() {
+  const [words, setWords] = useState("");
+  const asked = useAskedToFind();
+  const shown = useShown();
+  const list = (
+    <ListColumn foot={shown === "ship" && !words ? <PrintAll /> : undefined}>
+      <SearchBox
+        key={asked}
+        value={words}
+        onChange={setWords}
+        says="Find a name"
+        most={MOST_LETTERS}
+        autoFocus={asked > 0}
+      />
+      {words.trim() ? <Found words={words} /> : <Lists />}
+    </ListColumn>
+  );
+  return <InTab tab="orders" list={list} first={<First />} />;
+}
+
+/** Nobody has chosen a name yet. A wrong name must not stand here with a large button below it. */
+function First() {
+  const { here, all } = useShelf();
+  const { waits } = useBoxes();
+  const shown = useShown();
+  const room = useRoom();
+  const scale = useScale();
+  const isUpright = useShape() === "upright";
+  const [first] = here;
+  if (shown === "shelf" && first?.orders[0]) return <OrderPage number={first.orders[0].number} />;
+  const [title, sub] = {
+    shelf:
+      all.length === 0
+        ? ["Nobody waits for a bag.", null]
+        : ["Who is it?", "Tap the name that they say, or scan the code on their phone."],
+    ship:
+      waits.length === 0
+        ? ["Nothing to print.", "What goes out in a box stands in this list once it is roasted."]
+        : [
+            `${w.sentence(w.count(waits.length, "box", "boxes"))} to send.`,
+            "Print all labels at once, or tap a box to see what goes in.",
+          ],
+    roast: ["Not roasted yet.", "Tap a name to see the order, or to write to them."],
+    done: ["Gone.", "Tap a name to see when it left, and who gave it to them."],
+  }[shown];
+  const size = 60 * scale;
+  return (
+    <View
+      style={{
+        flex: 1,
+        justifyContent: "center",
+        paddingTop: room.top,
+        paddingBottom: room.bottom,
+        paddingLeft: 48 * scale + (isUpright ? room.left : 0),
+        paddingRight: 48 * scale,
+        gap: 14,
+      }}
+    >
+      <T k="first" style={{ fontSize: size, lineHeight: size * 1.08, letterSpacing: -size * 0.035 }}>
+        {title}
+      </T>
+      {sub ? (
+        <T k="h3" w={400} tone="soft" style={{ maxWidth: 440 }}>
+          {sub}
+        </T>
+      ) : null}
+      {shown === "shelf" && all.length > 0 ? (
+        <Box row gap={10} pt={10}>
+          <Button to={paths.scan} icon="scan" large narrow>
+            Scan a code
+          </Button>
+          <Button to={paths.code} kind="soft" large narrow>
+            Type it
+          </Button>
+        </Box>
+      ) : null}
+    </View>
+  );
+}

@@ -1,5 +1,6 @@
 import type { Href } from "expo-router";
 import { ActivityIndicator, type ViewStyle } from "react-native";
+import { paleOn } from "../look/colors";
 import { useLook } from "../look/look";
 import { byOs } from "../look/os";
 import { Box } from "./box";
@@ -14,6 +15,8 @@ export type ButtonKind =
   | "soft"
   /** On a card in the color of a coffee. */
   | "white"
+  /** On the color of a coffee, beside the one that counts. */
+  | "pale"
   /** On a photo. */
   | "onPicture"
   /** Only words. */
@@ -68,6 +71,7 @@ export function Button({
       : [c.ink, c.page],
     soft: byOs([c.fill, c.ink], [c.paleBlue, c.onPaleBlue]),
     white: ["#FFFFFF", "#15171A"],
+    pale: field ? [paleOn(field), field.ink] : [c.fill, c.ink],
     onPicture: ["rgba(20,22,25,0.62)", "#FFFFFF"],
     plain: ["transparent", field?.ink ?? c.link],
     danger: ["transparent", c.danger],

@@ -20,8 +20,6 @@ export interface Star {
 export const zoneOf = (o: Order): string => o.shop.timeZone;
 const on = (o: Order, moment: string): string => w.dayAt(moment, zoneOf(o));
 const at = (o: Order, moment: string): string => w.time(moment, zoneOf(o));
-export const daysBetween = (from: string, until: string): number =>
-  (Date.parse(until) - Date.parse(from)) / 86_400_000;
 
 /** The first name of whoever gets it. */
 export const friendOf = (gift: { readonly to: string }): string => w.firstName(gift.to) || "your friend";
@@ -65,7 +63,7 @@ const dayInWords = (day: string, today: string): string => {
 const settle = (o: Order): string => {
   const best = o.items.find((i) => i.best)?.best;
   if (!best || best.from <= o.today) return "";
-  const n = daysBetween(o.today, best.from);
+  const n = w.daysBetween(o.today, best.from);
   return `Give it ${n === 1 ? "a day" : `${w.numberWord(n)} days`} to settle`;
 };
 
@@ -200,7 +198,7 @@ export function starOf(o: Order, isComing = false): Star {
       }
       if (box?.status === "late") {
         const was = o.arrives?.until ?? due;
-        const n = was ? Math.max(1, daysBetween(was, today)) : 0;
+        const n = was ? Math.max(1, w.daysBetween(was, today)) : 0;
         const moved = box.expectedOn && was && box.expectedOn > was;
         return {
           over:
@@ -211,7 +209,7 @@ export function starOf(o: Order, isComing = false): Star {
             text: moved && was ? `USPS moved it from ${w.weekdayName(was)}` : (box.news ?? ""),
           },
           text: `The coffee is fine. It rests for a week after roasting anyway. If it is not here ${
-            was ? `by ${w.day(addDays(was, o.promises.lateDays), today)}` : "soon"
+            was ? `by ${w.day(w.plusDays(was, o.promises.lateDays), today)}` : "soon"
           }, you choose: a new bag or your money back.`,
         };
       }
@@ -288,9 +286,6 @@ export function starOf(o: Order, isComing = false): Star {
       };
   }
 }
-
-export const addDays = (day: string, n: number): string =>
-  new Date(Date.parse(day) + n * 86_400_000).toISOString().slice(0, 10);
 
 /** The shop has said another hour, before the first one was over (App C.9). */
 function newTime(o: Order): Star {
@@ -493,8 +488,8 @@ export function cardOfOrder(o: OrderBrief): {
         };
       }
       // From the day it was ordered to the day it is roasted, up to half of the way.
-      const all = Math.max(1, daysBetween(w.dayAt(o.placedAt, zone), o.roastOn));
-      const gone = daysBetween(w.dayAt(o.placedAt, zone), today);
+      const all = Math.max(1, w.daysBetween(w.dayAt(o.placedAt, zone), o.roastOn));
+      const gone = w.daysBetween(w.dayAt(o.placedAt, zone), today);
       return {
         day: w.dayNumber(o.roastOn),
         title: o.roastOn === today ? "Roasts today" : `Roasts ${dayInWords(o.roastOn, today)}`,
@@ -510,7 +505,7 @@ export const asksForRefund = (o: OrderBrief): boolean =>
   o.status === "cancelled" &&
   !o.isTest &&
   !o.isNewBag &&
-  daysBetween(w.dayAt(o.placedAt, o.shop.timeZone), o.today) < 14;
+  w.daysBetween(w.dayAt(o.placedAt, o.shop.timeZone), o.today) < 14;
 
 /** "Mar 29, $26.82", "Feb 22, refunded", "Cancelled. Where is my refund?" */
 export function earlierSays(o: OrderBrief): string {

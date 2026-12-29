@@ -2,19 +2,19 @@
 
 import { pauseShop } from "@eightblocks/contracts";
 import { Button, ButtonLink, Choices, Field, Row, Stack } from "@eightblocks/ui";
+import * as w from "@eightblocks/words";
 import { useRouter } from "next/navigation";
 import { useState } from "react";
 import { askApi } from "../browser/api";
 import { useCall, Wrong } from "../browser/use-call";
 import { paths } from "../paths";
-import { plusDays } from "./line-words";
 
 type Until = "tomorrow" | "day" | "open";
 
 export function PauseForm({ shop, today }: { readonly shop: string; readonly today: string }) {
   const router = useRouter();
   const [until, setUntil] = useState<Until>("tomorrow");
-  const [day, setDay] = useState(plusDays(today, 7));
+  const [day, setDay] = useState(w.plusDays(today, 7));
   const [note, setNote] = useState("");
   const { busy, wrong, setWrong, run } = useCall();
   const pause = () => {
@@ -56,8 +56,8 @@ export function PauseForm({ shop, today }: { readonly shop: string; readonly tod
         <Field
           label="Orders are on again from"
           type="date"
-          min={plusDays(today, 1)}
-          max={plusDays(today, 365)}
+          min={w.plusDays(today, 1)}
+          max={w.plusDays(today, 365)}
           value={day}
           onChange={(e) => setDay(e.target.value)}
         />

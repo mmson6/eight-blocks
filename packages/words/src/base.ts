@@ -56,7 +56,12 @@ export const monthName = (on: Day, today?: Day): string =>
 /** "20", for the big number of a page */
 export const dayNumber = (on: Day): string => String(Number(on.slice(8, 10)));
 
-const nextDay = (on: Day): Day => new Date(utc(on).getTime() + 86_400_000).toISOString().slice(0, 10);
+/** So many days later, or earlier. */
+export const plusDays = (on: Day, days: number): Day =>
+  new Date(utc(on).getTime() + days * 86_400_000).toISOString().slice(0, 10);
+export const daysBetween = (from: Day, until: Day): number =>
+  Math.round((utc(until).getTime() - utc(from).getTime()) / 86_400_000);
+const nextDay = (on: Day): Day => plusDays(on, 1);
 
 /** "today", "tomorrow", "Tuesday" within a week, otherwise "Tue, May 4". */
 export function when(on: Day, today: Day): string {
@@ -321,6 +326,8 @@ export function list(words: readonly string[], and = "and"): string {
 
 /** "Jasmine, peach, black tea": the first letter large, the rest as it is. */
 export const sentence = (text: string): string => text.charAt(0).toUpperCase() + text.slice(1);
+/** The same words in the middle of a line. A name in them keeps its large letter. */
+export const goesOn = (text: string): string => text.charAt(0).toLowerCase() + text.slice(1);
 
 /** "0.8 mi", "12 mi" */
 export const miles = (m: number): string =>

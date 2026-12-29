@@ -41,7 +41,7 @@ export default async function Page({ params }: ShopOrderParams) {
           <Note title={`${w.shortName(order.name)}, ${coffees.join("; ")}`}>
             <span>
               {w.time(given.at, work.timeZone)}
-              {given.by && given.by !== "customer" ? `, by ${given.by}` : ""}.{" "}
+              {given.by && given.by !== "customer" ? `, ${w.byWhom(given.by)}` : ""}.{" "}
               {order.isTest ? "The email went to you." : `We emailed ${first}.`}
             </span>
           </Note>

@@ -168,6 +168,16 @@ const FIELDS: Readonly<Record<CoffeeColor, Field>> = {
 export const fieldOf = (color: CoffeeColor | (string & {}) | null | undefined): Field =>
   (FIELDS as Readonly<Record<string, Field>>)[color ?? ""] ?? FIELDS.straw;
 
+/** These are so dark that a darker ground on them would not be seen. */
+const DARKEST: ReadonlySet<string> = new Set(["#2A201C", "#3A3A3C", "#15171A", "#24272B"]);
+/** Behind something small on such a color, like a quiet button. What stands on it has the ink of the color. */
+export const paleOn = (f: Field): string =>
+  f.ink !== "#FFFFFF"
+    ? "rgba(255,255,255,0.42)"
+    : DARKEST.has(f.field)
+      ? "rgba(255,255,255,0.16)"
+      : "rgba(0,0,0,0.24)";
+
 /** Behind the small picture of a row: what the row is about. */
 export const SIGNS = {
   blue: "#2F6FB5",

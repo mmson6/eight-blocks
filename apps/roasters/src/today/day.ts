@@ -1,17 +1,16 @@
-import { getRoast, getToday } from "@eightblocks/contracts";
+import { getRoast } from "@eightblocks/contracts";
 import { useAsk } from "@eightblocks/phone/api/query";
 import { beat } from "../shop/pulse";
 import { useShop } from "../shop/shop";
-import { linesAfter, planAfter } from "../taps/after";
-import { useTaps } from "../taps/queue";
+import { planAfter } from "../taps/after";
 import { dayOf } from "./matters";
+import { useWork } from "./work";
 
-/** The day of the shop with everything that was tapped here. It stays on the device, so it opens in a basement, too. */
+/** The day of the shop, put into an order: what is to be done now, and what comes after it. */
 export function useDay() {
   const { shop, work } = useShop();
-  const taps = useTaps();
   const { pulse } = beat.useNow();
-  const day = useAsk(getToday, { params: { shop } }, { keep: true, fresh: 15 });
+  const { day, taps, toSetAside, pickups } = useWork();
   const today = day.data;
   const isRoastDay = today?.roast?.on === work.today;
   const { data: plan } = useAsk(
@@ -19,15 +18,14 @@ export function useDay() {
     { params: { shop, on: work.today } },
     { keep: true, fresh: 15, when: isRoastDay },
   );
-  const mine = taps.filter((t) => t.shop === shop);
   const shown = today
     ? dayOf({
         work,
         today,
         here: pulse?.here ?? [],
-        plan: isRoastDay && plan ? planAfter(plan, mine) : null,
-        toSetAside: linesAfter(today.toSetAside, mine),
-        pickups: linesAfter(today.pickups, mine),
+        plan: isRoastDay && plan ? planAfter(plan, taps) : null,
+        toSetAside,
+        pickups,
       })
     : null;
   return { day, shown };

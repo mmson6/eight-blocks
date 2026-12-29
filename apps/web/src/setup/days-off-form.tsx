@@ -21,7 +21,6 @@ import { useEffect, useState } from "react";
 import { askApi } from "../browser/api";
 import { useCall, Wrong } from "../browser/use-call";
 import { paths } from "../paths";
-import { plusDays } from "../work/line-words";
 
 type Look = AnswerOf<typeof lookAtDaysOff>;
 
@@ -89,7 +88,7 @@ export function DaysOffForm({ shop, today }: { readonly shop: string; readonly t
             label="From"
             type="date"
             min={today}
-            max={plusDays(today, 365)}
+            max={w.plusDays(today, 365)}
             value={from}
             onChange={(e) => {
               setFrom(e.target.value);
@@ -100,7 +99,7 @@ export function DaysOffForm({ shop, today }: { readonly shop: string; readonly t
             label="To"
             type="date"
             min={from || today}
-            max={plusDays(today, 480)}
+            max={w.plusDays(today, 480)}
             value={last}
             onChange={(e) => {
               setUntil(e.target.value);

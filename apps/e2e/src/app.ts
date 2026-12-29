@@ -38,6 +38,16 @@ export class Phone<Id extends string = ScreenId> {
     return this.os === "ios" ? iphone : android;
   }
 
+  /** What the app takes for a tablet, by the room that there is (apps/roasters/src/kit/shape.ts). */
+  get isTablet(): boolean {
+    const { width = 0, height = 0 } = this.page.viewportSize() ?? {};
+    return width >= 700 && height >= 480;
+  }
+  get isUpright(): boolean {
+    const { width = 0, height = 0 } = this.page.viewportSize() ?? {};
+    return this.isTablet && height > width;
+  }
+
   /** Its clock says what the clock of the shop says. */
   async tellTime(): Promise<void> {
     const { now } = await this.given.ask<{ now: string }>("clock");
@@ -109,6 +119,10 @@ export class Phone<Id extends string = ScreenId> {
     await this.button(name, within).click();
     this.last = { name: `${name}`, at: Date.now() };
   }
+  /** What its camera sees: a code on the phone of somebody else. */
+  async scan(text: string): Promise<void> {
+    await this.page.evaluate((says) => window.dispatchEvent(new CustomEvent("code", { detail: says })), text);
+  }
   /** Keeps the finger on it, until the menu is there. */
   async hold(name: string | RegExp): Promise<void> {
     await this.button(name).click({ delay: 700 });
@@ -123,6 +137,11 @@ export class Phone<Id extends string = ScreenId> {
       .getByRole("radio", typeof name === "string" ? { name, exact: true } : { name })
       .last()
       .click();
+  }
+  /** A card or a line with a tick at its end. */
+  async tick(name: string | RegExp): Promise<void> {
+    const how = typeof name === "string" ? { name, exact: true } : { name };
+    await this.page.getByRole("checkbox", how).filter({ visible: true }).last().click();
   }
   async type(field: string | RegExp, words: string): Promise<void> {
     // Letter by letter, as people do: a page may ask about half of an address.

@@ -8,7 +8,6 @@ import { useState } from "react";
 import { askApi } from "../browser/api";
 import { useCall, Wrong } from "../browser/use-call";
 import { paths } from "../paths";
-import { plusDays } from "../work/line-words";
 
 /** "Bags ready now": roasted extra, sold today (Web 8.3). */
 export function ReadyBags({
@@ -90,7 +89,7 @@ export function ReadyBags({
               <Field
                 label="Roasted on"
                 type="date"
-                min={plusDays(today, -7)}
+                min={w.plusDays(today, -7)}
                 max={today}
                 value={on}
                 onChange={(e) => setOn(e.target.value)}
@@ -98,7 +97,7 @@ export function ReadyBags({
             </Grid>
             {n > 0 && on ? (
               <Note title={`Customers will see “Ready, roasted ${w.day(on, today)}”`} live={false}>
-                Off your page after {w.day(plusDays(on, 7), today)}.
+                Off your page after {w.day(w.plusDays(on, 7), today)}.
               </Note>
             ) : null}
           </>

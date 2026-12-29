@@ -1,0 +1,101 @@
+import { byAnother, expect, TEAM, test, workAs } from "../src/roasters";
+
+// Boxes, and bags for cafés, with the app for roasteries (docs/FLOWS.md, situations 106 and 132).
+
+const GUJI = "blue-door/ethiopia-guji-hambela";
+const RWANDA = "blue-door/rwanda-nyamasheke";
+const LEE = { email: "lee@example.com", name: "Lee Park", lines: [{ coffee: RWANDA }], ship: ["blue-door"] };
+const GRACE = {
+  email: "grace@example.com",
+  name: "Grace Hall",
+  lines: [{ coffee: GUJI }],
+  ship: ["blue-door"],
+};
+
+test("all boxes with one button, and the labels of USPS", { tag: ["@s132"] }, async ({ phone, given }) => {
+  const lee = await given.order(LEE);
+  const grace = await given.order({ ...GRACE, gift: { to: "Ruth Hall", note: "Happy birthday!" } });
+  await given.until(lee.number, "roasted");
+  await workAs(phone, "ana", "/orders?show=ship");
+  await expect(phone.button(/^Lee P\./)).toBeVisible();
+  await phone.see("3.10");
+  await phone.press(/^Lee P\./);
+  await expect(phone.title(/^Lee P/)).toBeVisible();
+  await expect(phone.text("USPS Ground")).toBeVisible();
+  await phone.press("More");
+  await phone.press(/^Box of/);
+  await phone.see("3.11");
+  await phone.open("/orders?show=ship");
+  await phone.press(/^Print 2 labels/);
+  await expect(phone.title(/^2 labels are|^Two labels are/i)).toBeVisible();
+  await phone.see("3.12");
+  await phone.tick(/^Lee P\.: /);
+  await phone.press("Done");
+  await expect(phone.text("The label is printed")).toBeVisible();
+
+  // Two days later USPS has not seen one of them.
+  await phone.clock({ days: 2 });
+  await phone.open("/orders?show=ship");
+  await expect(phone.text(/scanned/).or(phone.button(/^Lee P\./))).toBeVisible();
+  await phone.see("3.24");
+  expect(grace.number).toMatch(/^EB-/);
+});
+
+test("a box came back, and goes on the shelf", { tag: ["@s132"] }, async ({ phone, given }) => {
+  const { number } = await given.order(LEE);
+  await given.until(number, "shipped");
+  await given.ask("box", { number, what: "returning", note: "Address not complete" });
+  await given.ask("box", { number, what: "returned" });
+  await workAs(phone, "jamie", `/order/${number}`);
+  await expect(phone.text("The box came back")).toBeVisible();
+  await phone.see("3.13");
+  await phone.press("The bag is fine");
+  await expect(phone.text("Keep it here. We tell you what Lee chooses.")).toBeVisible();
+  await phone.open(`/order/${number}`);
+  await phone.press("The bag is damaged");
+  await expect(phone.text("Thank you. We pay for new ones.")).toBeVisible();
+});
+
+test("bags for a café go out, and can be taken back for ten minutes", { tag: ["@s106"] }, async ({
+  phone,
+  given,
+  browser,
+}) => {
+  await given.ask("wholesale");
+  await phone.clock({ to: "2027-04-23T14:00:00Z" });
+  await workAs(phone, "jamie", "/orders?show=ship");
+  await expect(phone.text("Cafés and offices")).toBeVisible();
+  await phone.press(/^Fullerton Studio/);
+  await expect(phone.title("Fullerton Studio")).toBeVisible();
+  await phone.see("3.17");
+  await phone.press(/^It went out|^It is shipped|^They have it/);
+  await phone.press(/^Take it back/);
+  await expect(phone.button(/^It went out|^It is shipped|^They have it/)).toBeVisible();
+  const day = await byAnother<{ forBusinesses: { isOut: boolean }[] }>(
+    phone,
+    browser,
+    given,
+    TEAM.ana,
+    "GET /roaster/blue-door/today",
+  );
+  expect(day.forBusinesses.every((b) => !b.isOut)).toBe(true);
+});
+
+test("roasted, and not on the shelf yet: somebody comes early", { tag: ["@s113"] }, async ({
+  phone,
+  given,
+}) => {
+  const { number } = await given.order({
+    email: "dana@example.com",
+    name: "Dana Kim",
+    lines: [{ coffee: GUJI }],
+  });
+  await given.until(number, "roasted");
+  await workAs(phone, "jamie", "/orders");
+  await expect(phone.text("Roasted, not on the shelf yet")).toBeVisible();
+  await phone.see("3.29");
+  await phone.press(/^Dana K\./);
+  await expect(phone.text("Nobody has pressed “On the shelf”.")).toBeVisible();
+  await phone.press("Hand over");
+  await expect(phone.text("Dana has the coffee.")).toBeVisible();
+});

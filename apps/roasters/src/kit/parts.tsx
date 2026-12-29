@@ -3,7 +3,7 @@ import { Icon, type IconName } from "@eightblocks/phone/kit/icon";
 import { Press } from "@eightblocks/phone/kit/press";
 import { CARD_ROUND } from "@eightblocks/phone/kit/rows";
 import { T, useField } from "@eightblocks/phone/kit/text";
-import { fieldOf } from "@eightblocks/phone/look/colors";
+import { fieldOf, paleOn } from "@eightblocks/phone/look/colors";
 import { useLook } from "@eightblocks/phone/look/look";
 import { byOs } from "@eightblocks/phone/look/os";
 import type { ReactNode } from "react";
@@ -78,8 +78,7 @@ export type Shade = "gray" | "blue" | "amber" | "red" | "green" | "ink";
 export function useShade(shade: Shade): readonly [ground: string, ink: string] {
   const { c } = useLook();
   const field = useField();
-  if (field)
-    return [field.ink === "#FFFFFF" ? "rgba(255,255,255,0.16)" : "rgba(255,255,255,0.42)", field.ink];
+  if (field) return [paleOn(field), field.ink];
   const all: Readonly<Record<Shade, readonly [string, string]>> = {
     gray: [c.fill, c.ink],
     blue: [c.paleBlue, c.onPaleBlue],
@@ -322,11 +321,7 @@ export function Keys({
 }) {
   const { c } = useLook();
   const field = useField();
-  const ground = field
-    ? field.ink === "#FFFFFF"
-      ? "rgba(255,255,255,0.16)"
-      : "rgba(255,255,255,0.55)"
-    : c.card;
+  const ground = field ? paleOn(field) : c.card;
   return (
     <View style={{ gap }}>
       {[0, 3, 6, 9].map((from) => (
