@@ -3,9 +3,11 @@
 import {
   type ApiError,
   addCoffee,
+  backForRoast,
   type CoffeeSheet,
   deleteCoffee,
   setCoffeeState,
+  soldOutOnce,
 } from "@eightblocks/contracts";
 import { Button, ButtonLink, Choices, Muted, Note, Row, Sheet, Stack } from "@eightblocks/ui";
 import * as w from "@eightblocks/words";
@@ -15,26 +17,37 @@ import { askApi } from "../browser/api";
 import { useCall, Wrong } from "../browser/use-call";
 import { paths } from "../paths";
 
-type Next = "on_sale" | "sold_out" | "season_over" | "draft";
+type Next = "on_sale" | "once" | "sold_out" | "season_over" | "draft";
 
 /** Sold out for now, for the season, or off the page (Web 8.11). Staff has the first one only. */
 export function StateForm({
   shop,
   coffee: c,
   leads,
+  today,
 }: {
   readonly shop: string;
   readonly coffee: CoffeeSheet;
   readonly leads: boolean;
+  readonly today: string;
 }) {
   const router = useRouter();
   const isOff = c.saleState !== "on_sale";
-  const [next, setNext] = useState<Next>(isOff ? "on_sale" : "sold_out");
+  // Only its next roast has none of it, and nobody has to think of it afterwards.
+  const mayOnce = !isOff && c.next !== null && c.without === null;
+  const [next, setNext] = useState<Next>(isOff ? "on_sale" : mayOnce ? "once" : "sold_out");
   const { busy, wrong, run } = useCall();
+  const params = { shop, id: c.id };
   const save = () =>
     run(async () => {
-      await askApi(setCoffeeState, { params: { shop, id: c.id }, body: { state: next } });
+      if (next === "once") await askApi(soldOutOnce, { params });
+      else await askApi(setCoffeeState, { params, body: { state: next } });
       router.push(paths.shop(shop, "coffees"));
+      router.refresh();
+    });
+  const backAgain = () =>
+    run(async () => {
+      await askApi(backForRoast, { params });
       router.refresh();
     });
   const back = {
@@ -44,6 +57,17 @@ export function StateForm({
   };
   const options = [
     ...(isOff ? [back] : []),
+    ...(mayOnce && c.next
+      ? [
+          {
+            value: "once",
+            title: `Sold out for the roast on ${w.onDay(c.next.on, today)} only`,
+            detail: c.after
+              ? `Orders go into the one on ${w.onDay(c.after, today)}. It comes back by itself.`
+              : "For the roast after that it comes back by itself.",
+          },
+        ]
+      : []),
     ...(c.saleState === "sold_out"
       ? []
       : [
@@ -70,6 +94,16 @@ export function StateForm({
   ] as { value: Next; title: string; detail: string }[];
   return (
     <Stack gap={20}>
+      {c.without ? (
+        <Note live={false} title={`Nobody can order it for ${w.onDay(c.without, today)} any more`}>
+          <span>For the roast after that it is there again by itself.</span>
+          <div className="note__act">
+            <Button look="second" small busy={busy} onClick={backAgain}>
+              There is some after all
+            </Button>
+          </div>
+        </Note>
+      ) : null}
       <Choices
         name="state"
         legend="What should your page say?"

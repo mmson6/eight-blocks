@@ -337,6 +337,7 @@ export function workRoutes(open: Open, app: App) {
       minutes: r.minutes,
       usualMore: r.usualMore,
       askAgainAt: isoOrNull(r.askAgainAt),
+      isClosing: r.isClosing,
       pack: r.pack.map((p) => ({
         number: p.order.number,
         name: nameOn(p.order),

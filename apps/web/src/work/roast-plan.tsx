@@ -1,4 +1,4 @@
-import type { PlanCoffee, RoastPlan, Work } from "@eightblocks/contracts";
+import type { CoffeeAtWork, PlanCoffee, RoastPlan, Work } from "@eightblocks/contracts";
 import {
   ButtonLink,
   Figure,
@@ -29,7 +29,7 @@ import { paths } from "../paths";
 import { BusinessLine } from "../wholesale/business-line";
 import { ChangeAmounts } from "./amounts";
 import { packed } from "./pack-lines";
-import { AllRoasted, PackList, UndoRoasted } from "./roasted";
+import { AllRoasted, PackList, RoastItToday, UndoRoasted } from "./roasted";
 
 export const PLACES = [
   { key: "here", name: "Eight Blocks", color: placeColor.eightblocks },
@@ -79,7 +79,8 @@ export function RoastPlanPage({
   const lead = work.role === "owner" || work.role === "manager";
   const done = plan.status === "roasted";
   const guessed = done ? [] : plan.coffees.filter((c) => !c.lossKnown).map((c) => c.name);
-  const mayRoast = !done && plan.on <= work.today;
+  // Closed a day early, or roasted on the evening before: the bags carry the day of the tap.
+  const mayRoast = !done && (plan.on <= work.today || plan.status === "closed");
   const bags = plan.pack.reduce((n, p) => n + p.quantity, 0);
   const somethingRoasted = plan.toSetAside.length + plan.toShip.length > 0;
   const waits = plan.orders + plan.businesses.length > 0;
@@ -89,6 +90,11 @@ export function RoastPlanPage({
       {plan.movedFrom ? (
         <Note live={false} title={`Moved here from ${w.day(plan.movedFrom, work.today)}`}>
           <span>Everybody in it knows the new day.</span>
+        </Note>
+      ) : null}
+      {plan.isClosing ? (
+        <Note title="Orders for it are closed">
+          <span>In a minute the plan is complete, with the regular orders in it.</span>
         </Note>
       ) : null}
       {done && plan.roastedAt ? (
@@ -128,13 +134,25 @@ export function RoastPlanPage({
                         : "No order from here waits for it. Press the button, and the bags for your shelf count as roasted today."
                       : `We email the ${w.count(plan.orders, "customer")} here ten minutes later and move their orders to “ready to pack”.`}
                   </P>
-                  <AllRoasted shop={work.slug} plan={plan} open={ask ?? false} />
+                  <AllRoasted shop={work.slug} plan={plan} today={work.today} open={ask ?? false} />
                   {plan.coffees.length > 1 && plan.orders > 0 ? (
                     <ButtonLink look="second" full to={to(`roasts/${plan.on}/some`)}>
                       Only some coffees
                     </ButtonLink>
                   ) : null}
                   {lead && waits ? <TextLink to={to(`roasts/${plan.on}/move`)}>Not today</TextLink> : null}
+                </Stack>
+              </Panel>
+            ) : null}
+            {lead && plan.status === "open" && !plan.isClosing && plan.on > work.today ? (
+              <Panel as="section">
+                <Stack gap={12}>
+                  <SmallTitle as="h2">A day early?</SmallTitle>
+                  <P size={15}>
+                    {soFar(plan)} Before a holiday or a repair you can close the orders now and roast it
+                    today.
+                  </P>
+                  <RoastItToday shop={work.slug} plan={plan} />
                 </Stack>
               </Panel>
             ) : null}
@@ -303,7 +321,7 @@ function RoastCard({
   plan,
   work,
 }: {
-  readonly coffee: PlanCoffee;
+  readonly coffee: CoffeeAtWork;
   readonly plan: RoastPlan;
   readonly work: Work;
 }) {
@@ -346,10 +364,14 @@ function RoastCard({
       />
       <Row between gap={16}>
         <Muted>
+          {c.without ? "Nobody can order it for this roast any more. " : ""}
+          {c.done.length > 0 && c.batches
+            ? `${c.done.filter((b) => b.state !== "in_work").length} of ${w.count(c.batches.count, "batch", "batches")} done. `
+            : ""}
           {w.pounds(c.grams)} roasted
           {c.batches && c.batches.extraGrams > 200 ? `, ${w.pounds(c.batches.extraGrams)} left over` : ""}
         </Muted>
-        {plan.on <= work.today && !c.isBlend ? (
+        {(plan.on <= work.today || plan.status === "closed") && !c.isBlend ? (
           <ButtonLink
             look="second"
             small
@@ -363,6 +385,16 @@ function RoastCard({
     </li>
   );
 }
+
+/** "6 bags so far, and about 3 more usually come." */
+const soFar = (plan: RoastPlan): string => {
+  const bags = plan.pack.reduce((n, p) => n + p.quantity, 0);
+  return [
+    `${w.sentence(w.count(bags, "bag"))} so far`,
+    plan.usualMore ? `, and about ${plan.usualMore} more usually come by then` : "",
+    ".",
+  ].join("");
+};
 
 const ways = (row: ReturnType<typeof packed>[number]): string =>
   [row.pickup ? `${row.pickup} pickup` : null, row.ship ? `${row.ship} ship` : null]

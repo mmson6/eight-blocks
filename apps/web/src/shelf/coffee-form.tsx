@@ -25,6 +25,7 @@ import {
   Table,
   Text,
   TextArea,
+  TextLink,
   Toggle,
 } from "@eightblocks/ui";
 import * as w from "@eightblocks/words";
@@ -257,6 +258,11 @@ export function CoffeeForm({
                   disabled={busy || missing}
                   onChange={turn}
                 />
+                {onSale && c.next ? (
+                  <TextLink to={paths.shop(shop, `coffees/${c.id}/sold-out`)}>
+                    {c.without ? `Sold out for ${w.monthDay(c.without)}` : "Sold out for one roast only"}
+                  </TextLink>
+                ) : null}
                 <Rule />
                 {c.missing.length > 0 ? (
                   <Stack gap={6} as="ul" className="plain-list">

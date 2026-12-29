@@ -469,6 +469,20 @@ export function stopStore(trx: Scoped, now: () => Date): Stops {
         return r?.choice ?? null;
       }),
 
+    openOf: (orderId) =>
+      asSystem(trx, async () => {
+        const rows = await trx
+          .selectFrom("batch_stop as s")
+          .innerJoin("batch_stop_order as b", "b.batch_stop_id", "s.id")
+          .selectAll("s")
+          .where("b.order_id", "=", orderId)
+          .where("b.choice", "is", null)
+          .orderBy("s.id")
+          .forNoKeyUpdate("s")
+          .execute();
+        return rows.map(stopRecord);
+      }),
+
     choose: (stopId, orderId, option, by, at) =>
       asSystem(trx, async () => {
         await trx

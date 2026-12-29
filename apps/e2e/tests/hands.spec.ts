@@ -1,0 +1,70 @@
+import { DOOR, GUJI, open, press, RWANDA, TEAM, workAs } from "../src/shop";
+import { DANA, expect, test } from "../src/test";
+
+// Several hands in one shop, and days that are not like the others (docs/FLOWS.md, situations 124 to 132).
+
+const dana = { email: DANA, name: "Dana Kim", lines: [{ coffee: GUJI }] };
+const lee = { email: "lee@example.com", name: "Lee Park", lines: [{ coffee: RWANDA }] };
+
+test("a coffee is sold out for one roast, and comes back by itself", { tag: "@s124" }, async ({
+  page,
+  given,
+  stand,
+  see,
+}) => {
+  await workAs(page, given, stand.url, "jamie", "/coffees");
+  await open(page, /^Sold out\? Rwanda/);
+  await expect(page.getByRole("radio", { name: /Sold out for the roast on Tuesday only/ })).toBeChecked();
+  await see("8.11");
+  await press(page, "Save");
+  await expect(page.getByText("Sold out for Apr 20").filter({ visible: true }).first()).toBeVisible();
+  await page.goto("/chicago/coffee/blue-door/rwanda-nyamasheke");
+  await expect(page.getByText(/Apr 22|Thursday/).first()).toBeVisible();
+  await page.goto(`${DOOR}/coffees`);
+  await open(page, /^Sold out\? Rwanda/);
+  await expect(page.getByText("Nobody can order it for Tuesday any more")).toBeVisible();
+  await press(page, "There is some after all");
+  await expect(page.getByText("Nobody can order it for Tuesday any more")).toBeHidden();
+});
+
+test("Tuesday’s coffee is roasted on Monday, and everybody packs from one list", {
+  tag: ["@s124", "@s128"],
+}, async ({ page, given, stand, see, browser }) => {
+  await given.order(dana);
+  await given.order(lee);
+  await given.clock({ to: "2027-04-19T14:00:00Z" }); // Monday, 9:00 am
+  await workAs(page, given, stand.url, "ana", "/roasts/2027-04-20");
+  await press(page, "Roast it today");
+  await see("7.30");
+  await press(page, "Close orders and roast today");
+  await expect(page.getByRole("button", { name: "Roast it today" })).toBeHidden();
+  await given.clock({ minutes: 1 });
+  await page.reload();
+  await press(page, "All roasted");
+  await expect(page.getByText(/^Roasted at/)).toBeVisible();
+
+  const box = page.getByRole("checkbox", { name: /Rwanda Nyamasheke, 12 oz × 1/ });
+  await box.check();
+  await expect(page.getByRole("button", { name: "Tell 1 pickup customer it is ready" })).toBeVisible();
+  // Jamie stands beside her, with another device.
+  const other = await browser.newPage({ baseURL: stand.url });
+  await given.signedIn(other.context(), stand.url, TEAM.jamie);
+  await other.goto(`${DOOR}/roasts/2027-04-20`);
+  await expect(other.getByRole("checkbox", { name: /Rwanda Nyamasheke, 12 oz × 1/ })).toBeChecked();
+  await expect(other.getByRole("checkbox", { name: /Ethiopia Guji Hambela/ })).not.toBeChecked();
+  await other.close();
+});
+
+test("after midnight the button asks for the day", { tag: "@s124" }, async ({ page, given, stand }) => {
+  const { number } = await given.order(dana);
+  await given.clock({ to: "2027-04-21T05:40:00Z" }); // Wednesday, 12:40 am
+  await workAs(page, given, stand.url, "jamie", "/roasts/2027-04-20");
+  await press(page, "All roasted");
+  const sheet = page.getByRole("dialog");
+  await expect(sheet.getByRole("radio", { name: "Tuesday, April 20" })).toBeChecked();
+  await expect(sheet.getByRole("radio", { name: "Wednesday, April 21" })).toBeVisible();
+  await sheet.getByRole("button", { name: "Yes, all roasted" }).click();
+  await expect(page.getByText(/^Roasted at/)).toBeVisible();
+  await page.goto(`${DOOR}/orders/${number}`);
+  await expect(page.getByText("Roasted Tue, Apr 20")).toBeVisible();
+});

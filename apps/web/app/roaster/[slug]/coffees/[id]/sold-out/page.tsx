@@ -45,11 +45,17 @@ export default async function Page({ params }: CoffeeParams) {
                     ? "It stays in its roast. If you cannot make it, open the order and choose “I cannot make this order”."
                     : "They stay in their roast. If you cannot make them, open each order and choose “I cannot make this order”."}
               </Muted>
+              {c.asked > 0 ? (
+                <Muted as="p" size={16}>
+                  {c.asked === 1 ? "One person wants" : `${w.sentence(w.numberWord(c.asked))} people want`} to
+                  hear when it is back.
+                </Muted>
+              ) : null}
             </Stack>
           </Panel>
         }
       >
-        <StateForm shop={slug} coffee={c} leads={lead} />
+        <StateForm shop={slug} coffee={c} leads={lead} today={work.today} />
       </Split>
     </ShopPage>
   );

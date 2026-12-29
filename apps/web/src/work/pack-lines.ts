@@ -15,11 +15,14 @@ export interface PackRow {
   readonly numbers: readonly string[];
 }
 
+export const rowKey = (line: { readonly coffee: string; readonly size: string }): string =>
+  `${line.coffee}, ${line.size}`;
+
 /** The bags of a roast by coffee and size: what somebody at the packing table takes in one go. */
 export function packed(pack: RoastPlan["pack"]): PackRow[] {
   const rows = new Map<string, RoastPlan["pack"][number][]>();
   for (const line of pack) {
-    const key = `${line.coffee}, ${line.size}`;
+    const key = rowKey(line);
     rows.set(key, [...(rows.get(key) ?? []), line]);
   }
   return [...rows].map(([key, lines]) => {

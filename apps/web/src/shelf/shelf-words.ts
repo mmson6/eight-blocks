@@ -43,7 +43,8 @@ export interface Stand {
 }
 /** How a coffee stands, for its team. */
 export function standOf(
-  c: Pick<CoffeeLine, "status" | "saleState" | "missing"> & Partial<Pick<CoffeeLine, "greenEndsOn">>,
+  c: Pick<CoffeeLine, "status" | "saleState" | "missing"> &
+    Partial<Pick<CoffeeLine, "greenEndsOn" | "without">>,
 ): Stand {
   if (c.status === "archived") return { words: "Archived" };
   if (c.status === "draft") {
@@ -52,6 +53,7 @@ export function standOf(
   }
   if (c.saleState === "sold_out") return { words: "Sold out", tone: "look" };
   if (c.saleState === "season_over") return { words: "Season over" };
+  if (c.without) return { words: `Sold out for ${w.monthDay(c.without)}`, tone: "look" };
   if (c.greenEndsOn) return { words: `Green ends ${w.monthDay(c.greenEndsOn)}`, tone: "look" };
   return { words: "On sale", tone: "good" };
 }

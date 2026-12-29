@@ -238,6 +238,7 @@ export const PAGES = [
   { id: "7.27", name: "Bags that belong to nobody any more" },
   { id: "7.28", name: "Bags are late: tell them when" },
   { id: "7.29", name: "Something is wrong with the bag" },
+  { id: "7.30", name: "Roast it a day early" },
   { id: "8.1", name: "Coffees" },
   { id: "8.2", name: "Edit a coffee" },
   { id: "8.3", name: "Add bags that are ready now" },

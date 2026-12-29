@@ -336,6 +336,8 @@ export const RoastPlan = RoastBrief.extend({
   usualMore: z.number().nullable(),
   /** "Later tonight": we ask then. */
   askAgainAt: Moment.nullable(),
+  /** Nobody can order for it any more, and in a minute the regular orders are in it, too. */
+  isClosing: z.boolean(),
   /** Coffees on their page that nobody has put into this roast. */
   addable: z.array(z.object({ id: z.string(), name: z.string(), stepGrams: z.number() })),
   /** One line for each bag to pack. */

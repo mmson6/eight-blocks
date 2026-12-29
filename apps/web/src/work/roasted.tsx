@@ -1,6 +1,13 @@
 "use client";
 
-import { markReady, markRoasted, type RoastPlan, undoRoasted } from "@eightblocks/contracts";
+import {
+  markReady,
+  markRoasted,
+  type RoastPlan,
+  roastEarly,
+  tickPacked,
+  undoRoasted,
+} from "@eightblocks/contracts";
 import {
   Button,
   ButtonLink,
@@ -15,31 +22,40 @@ import {
 } from "@eightblocks/ui";
 import * as w from "@eightblocks/words";
 import { useRouter } from "next/navigation";
-import { useEffect, useState } from "react";
+import { useState } from "react";
 import { askApi } from "../browser/api";
-import { useCall, Wrong } from "../browser/use-call";
+import { useAtOnce, useCall, Wrong } from "../browser/use-call";
 import { paths } from "../paths";
 import { Do } from "./buttons";
-import { SHOP_REASONS, type ShopReason } from "./line-words";
-import { packed } from "./pack-lines";
+import { plusDays, SHOP_REASONS, type ShopReason } from "./line-words";
+import { packed, rowKey } from "./pack-lines";
 
 const TOO_SOON = "This roast is not due yet.";
 
 export function AllRoasted({
   shop,
   plan,
+  today,
   open: first,
 }: {
   readonly shop: string;
   readonly plan: RoastPlan;
+  readonly today: string;
   readonly open: boolean;
 }) {
   const [open, setOpen] = useState(first);
+  // Pressed after midnight, or on the next morning. The day stands on every bag, so it is asked and never guessed.
+  const isLater = plan.on < today;
+  const days = isLater ? daysFrom(plan.on, today) : [plan.on];
+  const [on, setOn] = useState(plan.on);
   const button = (
     <Do
       full
       work={async () => {
-        await askApi(markRoasted, { params: { shop, id: plan.id }, body: { products: null } });
+        await askApi(markRoasted, {
+          params: { shop, id: plan.id },
+          body: { products: null, ...(isLater ? { on } : {}) },
+        });
         setOpen(false);
       }}
       words={{ too_late: TOO_SOON }}
@@ -47,6 +63,12 @@ export function AllRoasted({
       {open ? "Yes, all roasted" : "All roasted"}
     </Do>
   );
+  if (isLater && !open)
+    return (
+      <Button full onClick={() => setOpen(true)}>
+        All roasted
+      </Button>
+    );
   return open ? (
     <Sheet title="Is everything out of the roaster?" onClose={() => setOpen(false)}>
       <P>
@@ -57,6 +79,15 @@ export function AllRoasted({
         in {w.count(plan.orders, "order")}. The customers get their email ten minutes later. Until then you
         can undo it.
       </P>
+      {isLater ? (
+        <Choices
+          name="roasted-on"
+          legend="When was it roasted? This day goes on every bag"
+          value={on}
+          onChange={setOn}
+          options={days.map((d) => ({ value: d, title: w.longDay(d) }))}
+        />
+      ) : null}
       {button}
       <ButtonLink look="second" full to={paths.shop(shop, `roasts/${plan.on}/some`)}>
         Only some of it
@@ -64,6 +95,50 @@ export function AllRoasted({
     </Sheet>
   ) : (
     button
+  );
+}
+
+/** The day of the plan, and those after it until today. More than three nobody can tell apart any more. */
+const daysFrom = (from: string, today: string): string[] => {
+  const days = [from];
+  while (days.length < 4 && (days.at(-1) ?? today) < today) days.push(plusDays(days.at(-1) ?? today, 1));
+  return days;
+};
+
+/** Thursday's coffee on Wednesday, because of a holiday or a repair (roasters 4.11). */
+export function RoastItToday({ shop, plan }: { readonly shop: string; readonly plan: RoastPlan }) {
+  const [open, setOpen] = useState(false);
+  const regular = plan.regular.reduce((n, r) => n + r.bags, 0);
+  return (
+    <>
+      <Button look="second" full onClick={() => setOpen(true)}>
+        Roast it today
+      </Button>
+      {open ? (
+        <Sheet title="Roast it today?" onClose={() => setOpen(false)}>
+          <P>
+            Orders for {w.longDay(plan.on)} close now.
+            {regular > 0
+              ? ` The regular orders of that day come along: ${w.count(regular, "bag")}. They are in the plan in a minute.`
+              : ""}{" "}
+            What comes in later goes into the roast after it.
+          </P>
+          <Do
+            full
+            work={async () => {
+              await askApi(roastEarly, { params: { shop, id: plan.id } });
+              setOpen(false);
+            }}
+            words={{ changed_meanwhile: "Orders for it are closed already." }}
+          >
+            Close orders and roast today
+          </Do>
+          <Button look="second" full onClick={() => setOpen(false)}>
+            Not today
+          </Button>
+        </Sheet>
+      ) : null}
+    </>
   );
 }
 
@@ -81,28 +156,41 @@ export const UndoRoasted = ({ shop, id }: { readonly shop: string; readonly id: 
 /** What is roasted goes into bags. Ticks are only for whoever packs; the button tells people (Web 7.5). */
 export function PackList({ shop, plan }: { readonly shop: string; readonly plan: RoastPlan }) {
   const router = useRouter();
-  const place = `eb_packed_${plan.id}`;
-  const [done, setDone] = useState<readonly string[]>([]);
+  // As the server has them: every device of the shop shows the same ticks.
+  const [mine, setMine] = useState<ReadonlyMap<string, boolean>>(new Map());
+  const { wrong: notKept, save } = useAtOnce();
   const { busy, wrong, run } = useCall();
-  useEffect(() => {
-    try {
-      setDone(JSON.parse(window.localStorage.getItem(place) ?? "[]") as string[]);
-    } catch {
-      // Nothing kept, nothing lost: they are ticks on a list.
-    }
-  }, [place]);
+  const bagsOfRow = (key: string) =>
+    plan.bagsToPack.filter((b) => b.roasted && rowKey({ coffee: b.coffee, size: b.size }) === key);
+  const isDone = (key: string): boolean => {
+    const own = mine.get(key);
+    if (own !== undefined) return own;
+    const bags = bagsOfRow(key);
+    return bags.length > 0 && bags.every((b) => b.packed !== null);
+  };
   const tick = (key: string) => {
-    const next = done.includes(key) ? done.filter((k) => k !== key) : [...done, key];
-    setDone(next);
-    try {
-      window.localStorage.setItem(place, JSON.stringify(next));
-    } catch {
-      // The same.
-    }
+    const packedNow = !isDone(key);
+    const say = (value: boolean | null) =>
+      setMine((before) => {
+        const next = new Map(before);
+        if (value === null) next.delete(key);
+        else next.set(key, value);
+        return next;
+      });
+    say(packedNow);
+    save(
+      async () => {
+        const bags = bagsOfRow(key).map(({ item, bag }) => ({ item, bag }));
+        if (bags.length > 0)
+          await askApi(tickPacked, { params: { shop }, body: { bags, packed: packedNow } });
+      },
+      () => say(null),
+    );
   };
   const roasted = plan.pack.filter((p) => p.roasted);
   const waiting = roasted.filter((p) => plan.toSetAside.includes(p.number) || plan.toShip.includes(p.number));
   const rows = packed(waiting);
+  const done = rows.filter((r) => isDone(r.key)).map((r) => r.key);
   // With ticks only the orders whose bags are all packed. Without any, all of them.
   const ready = plan.toSetAside.filter(
     (number) => done.length === 0 || rows.every((r) => !r.numbers.includes(number) || done.includes(r.key)),
@@ -134,7 +222,7 @@ export function PackList({ shop, plan }: { readonly shop: string; readonly plan:
             Tell {w.count(ready.length, "pickup customer")} it is ready
           </Button>
         ) : null}
-        <Wrong>{wrong}</Wrong>
+        <Wrong>{wrong || notKept}</Wrong>
         {plan.toShip.length > 0 ? (
           <ButtonLink look="second" full to={paths.shop(shop, "labels")}>
             Print {w.count(plan.toShip.length, "shipping label")}

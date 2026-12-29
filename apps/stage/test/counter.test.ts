@@ -401,4 +401,26 @@ describe.skipIf(!adminUrl)("somebody is at the counter", () => {
       expect.arrayContaining(["There is no Guji Hambela left for Dana", "Jamie gave Dana another bag"]),
     );
   });
+
+  it("a batch was stopped, and then nobody finds the bag: there is one question, and one answer", async () => {
+    const dana = await ready();
+    const jamie = await stage.team("jamie");
+    await stage.given.stopBatch({
+      shop,
+      coffee: "ethiopia-guji-hambela",
+      roastedOn: "2027-04-20",
+      kind: "quality",
+      message: "This batch did not turn out right.",
+    });
+    await jamie.call(atCounter, {
+      params: { shop, number: dana.number },
+      body: { what: "none_left", item: null, because: "not_found" },
+    });
+    await stage.settle();
+    // Nobody answers. The money goes back once, and the job of the stopped batch has nothing left to do.
+    await stage.given.clock({ days: 12 });
+    const order = await dana.browser.call(getOrder, { params: dana.params });
+    expect(order.status).toBe("refunded");
+    expect(order.refunds.reduce((n, r) => n + r.amountCents, 0)).toBe(order.money.totalCents);
+  });
 });

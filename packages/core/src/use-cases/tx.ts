@@ -1069,6 +1069,8 @@ export interface Stops {
   /** Everybody but the one whose report began it. */
   toTell(stopId: string): Promise<{ readonly orderId: string }[]>;
   choiceOf(stopId: string, orderId: string): Promise<AfterStop | null>;
+  /** The stops for which this order has not been settled in any way. */
+  openOf(orderId: string): Promise<readonly StopRecord[]>;
   choose(
     stopId: string,
     orderId: string,

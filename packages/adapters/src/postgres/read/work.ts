@@ -940,6 +940,7 @@ export function makeWorkPages({ database, clock, secrets }: WorkPageDeps) {
               : null,
           usualMore: r.status === "open" ? await asSystem(trx, () => usualMore(trx, r.id, now)) : null,
           askAgainAt: r.ask_again_at && r.ask_again_at > now ? r.ask_again_at : null,
+          isClosing: r.status === "open" && r.cutoff_at <= now,
           bagsToPack: bags.flatMap((b): BagOnBench[] => {
             const line = byId.get(b.orderId);
             return line

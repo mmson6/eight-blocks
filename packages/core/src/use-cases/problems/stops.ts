@@ -223,6 +223,13 @@ export const stoppedItems = (
 ): OrderItem[] =>
   order.items.filter((i) => coffeesIn(i).includes(stop.productId) && i.roastedOn === stop.roastedOn);
 
+/** They gave a bag back at the counter, or it was never found. If it was from a stopped batch, there is nothing left to choose about it. */
+export async function settleStops(tx: Tx, order: OrderRecord, now: Date): Promise<void> {
+  for (const stop of await tx.stops.openOf(order.id))
+    if (stoppedItems(order, stop).length === 0)
+      await tx.stops.choose(stop.id, order.id, "settled", "time", now);
+}
+
 /** "Send me a new one instead", or the money (Web 3.34). */
 export const makeChooseAfterStop =
   ({ unit, clock }: StopDeps) =>
