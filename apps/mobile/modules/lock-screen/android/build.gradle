@@ -17,9 +17,16 @@ android {
   }
 }
 
+// Expo brings most of its packages already built. Then there is no project with this name, and the finished one has the version of the package.
+def notices = findProject(':expo-notifications')
+if (notices == null) {
+  def about = ["node", "--print", "require.resolve('expo-notifications/package.json')"].execute(null, projectDir).text.trim()
+  notices = "host.exp.exponent:expo.modules.notifications:${new groovy.json.JsonSlurper().parse(file(about)).version}"
+}
+
 dependencies {
   // Our messages come to our own part first, and what it does not know goes on to this one.
-  implementation project(':expo-notifications')
+  implementation notices
   implementation 'com.google.firebase:firebase-messaging:25.0.1'
   implementation 'androidx.core:core-ktx:1.17.0'
 }

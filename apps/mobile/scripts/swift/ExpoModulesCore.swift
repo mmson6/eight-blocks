@@ -35,14 +35,14 @@ public typealias Module = AnyModule & BaseModule
 
 public func Name(_ name: String) -> any AnyDefinition { Said() }
 public func Events(_ names: String...) -> any AnyDefinition { Said() }
-public func OnCreate(_ body: @escaping () -> Void) -> any AnyDefinition { Said() }
-public func OnDestroy(_ body: @escaping () -> Void) -> any AnyDefinition { Said() }
-public func OnStartObserving(_ body: @escaping () -> Void) -> any AnyDefinition { Said() }
-public func OnStopObserving(_ body: @escaping () -> Void) -> any AnyDefinition { Said() }
-public func Constant<R>(_ name: String, _ body: @escaping () -> R) -> any AnyDefinition { Said() }
-public func Function<each A, R>(_ name: String, _ body: @escaping (repeat each A) throws -> R) -> any AnyDefinition { Said() }
-public func AsyncFunction<each A, R>(_ name: String, _ body: @escaping (repeat each A) throws -> R) -> Said { Said() }
-public func AsyncFunction<each A, R>(_ name: String, _ body: @escaping (repeat each A) async throws -> R) -> Said { Said() }
+public func OnCreate(@_implicitSelfCapture _ body: @escaping () -> Void) -> any AnyDefinition { Said() }
+public func OnDestroy(@_implicitSelfCapture _ body: @escaping () -> Void) -> any AnyDefinition { Said() }
+public func OnStartObserving(@_implicitSelfCapture _ body: @escaping () -> Void) -> any AnyDefinition { Said() }
+public func OnStopObserving(@_implicitSelfCapture _ body: @escaping () -> Void) -> any AnyDefinition { Said() }
+public func Constant<R>(_ name: String, @_implicitSelfCapture _ body: @escaping () -> R) -> any AnyDefinition { Said() }
+public func Function<each A, R>(_ name: String, @_implicitSelfCapture _ body: @escaping (repeat each A) throws -> R) -> any AnyDefinition { Said() }
+public func AsyncFunction<each A, R>(_ name: String, @_implicitSelfCapture _ body: @escaping (repeat each A) throws -> R) -> Said { Said() }
+public func AsyncFunction<each A, R>(_ name: String, @_implicitSelfCapture _ body: @escaping (repeat each A) async throws -> R) -> Said { Said() }
 
 open class BaseExpoAppDelegateSubscriber: UIResponder {
   public override required init() { super.init() }
