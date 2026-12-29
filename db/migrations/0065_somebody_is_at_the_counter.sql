@@ -106,6 +106,8 @@ create table guest_phone (
   unique (checkout_id, push_token)
 );
 alter table device add column live_token text;
+-- One of our widgets stands on its screen. Our server wakes it without a sound when something changes.
+alter table device add column has_widget boolean not null default false;
 
 -- What stands on a lock screen now. An iPhone gives each of them an address of its own. "Not today" and the hand-over end it.
 create table live_order (
@@ -118,17 +120,23 @@ create table live_order (
   guest_phone_id  uuid references guest_phone (id) on delete cascade,
   -- null: it has begun, and the phone has not told us the address yet.
   token       text,
-  -- What we sent last. The same words again are not sent.
+  -- A print of what we sent last. The same words again are not sent. null: it has not begun yet.
   said        text,
+  -- At this moment it says something else, or Apple takes it away. Then our server looks once more.
+  turns_at    timestamptz,
   created_at  timestamptz not null,
   ended_at    timestamptz,
   ended_how   text check (ended_how in ('not_today', 'done', 'day_over', 'stopped', 'gone')),
-  constraint live_order_is_on_one_phone check ((device_id is null) <> (guest_phone_id is null)),
+  -- Of a phone that does not show our notices we only know the address of the card itself.
+  constraint live_order_is_on_one_phone
+    check (num_nonnulls(device_id, guest_phone_id) = 1 or (num_nonnulls(device_id, guest_phone_id) = 0 and token is not null)),
   constraint live_order_ends_somehow check ((ended_at is null) = (ended_how is null))
 );
 create unique index live_order_device_idx on live_order (order_id, day, device_id) where device_id is not null;
 create unique index live_order_guest_idx on live_order (order_id, day, guest_phone_id) where guest_phone_id is not null;
+create unique index live_order_token_idx on live_order (token) where token is not null and ended_at is null;
 create index live_order_open_idx on live_order (order_id) where ended_at is null;
+create index live_order_turns_idx on live_order (turns_at) where ended_at is null;
 
 -- ---- Who may read and write -------------------------------------------------------------------------------------------------------
 

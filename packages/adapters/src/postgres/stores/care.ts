@@ -308,6 +308,13 @@ export function tidyStore(trx: Scoped): Tidying {
       run(sql`delete from device d where last_seen_at < ${before}
                 and not exists (select 1 from shop_device s where s.user_id = d.user_id)`),
     arrivals: (before) => run(sql`delete from arrival where rang_at < ${before}`),
+    lock_screens: (before) =>
+      run(
+        sql`delete from live_order where created_at < ${before}`,
+        sql`delete from guest_phone g where g.last_seen_at < ${before} and not exists (
+              select 1 from orders o where o.checkout_id = g.checkout_id
+                and o.status in ('placed', 'scheduled', 'roasted', 'ready', 'shipped', 'expired'))`,
+      ),
     shop_notes: (before) => run(sql`delete from shop_note where created_at < ${before}`),
     shop_devices: (before) =>
       run(

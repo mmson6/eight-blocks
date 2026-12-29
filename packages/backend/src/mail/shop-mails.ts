@@ -191,7 +191,7 @@ const didYouRoast: WriteMail = async (context, about) => {
   const plan = one.roastOn ? `/roasts/${one.roastOn}` : "";
   return people.map((p) => ({
     to: p.email,
-    key: `did_you_roast:${one.shopId}:${about.on}:${about.round}:${one.get}`,
+    key: `did_you_roast:${one.shopId}:${about.on}:${about.round}:${one.get}${about.again ? `:${about.again}` : ""}`,
     timeZone: one.timeZone,
     mail: mails.didYouRoast({
       what: asked ? "roast" : one.get === "pickup" ? "ready" : "left",

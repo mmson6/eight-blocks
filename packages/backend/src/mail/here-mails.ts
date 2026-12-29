@@ -31,7 +31,7 @@ const newTime = toCustomer(
 );
 
 const otherHours = toCustomer(
-  (about, o) => `other_hours:${o.id}:${about.on}:${about.at}`,
+  (about, o) => `other_hours:${o.id}:${about.on}:${about.at}${about.after ? ":back" : ""}`,
   (context, about) => async (o, raw) => {
     const on = plainDate(about.on ?? o.today);
     if (on < o.today || !["placed", "scheduled", "roasted", "ready", "expired"].includes(raw.status))

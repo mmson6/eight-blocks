@@ -2,10 +2,18 @@ import type { OtherDays, Who } from "@eightblocks/core";
 import { sql } from "kysely";
 import type { Scoped } from "../actor";
 import { asSystem } from "../roles";
+import { tellLockScreens, wakeWidgets } from "./lock-screens";
 import { mustWorkAt } from "./shops";
 
 /** The rows are written as the person who has pressed: the database asks once more whether they work there. */
-export function otherDayStore(trx: Scoped, who: Who): OtherDays {
+export function otherDayStore(trx: Scoped, who: Who, now: () => Date): OtherDays {
+  /** "Open until 3:00 pm" on a lock screen is wrong now. */
+  const tell = async (shopId: string) => {
+    const orders = sql`select x.id from orders x where x.roastery_id = ${shopId} and x.fulfillment = 'pickup'
+                         and x.status in ('placed', 'scheduled', 'roasted', 'ready')`;
+    await tellLockScreens(trx, orders, now());
+    await wakeWidgets(trx, orders, now());
+  };
   const counted = async (query: ReturnType<typeof sql<{ n: number }>>): Promise<number> =>
     (await query.execute(trx)).rows[0]?.n ?? 0;
   return {
@@ -33,6 +41,7 @@ export function otherDayStore(trx: Scoped, who: Who): OtherDays {
         .values({ roastery_id: shopId, day, ...row })
         .onConflict((c) => c.columns(["roastery_id", "day"]).doUpdateSet(row))
         .execute();
+      await tell(shopId);
     },
     async remove(shopId, day) {
       await mustWorkAt(trx, who, shopId, "staff");
@@ -41,6 +50,7 @@ export function otherDayStore(trx: Scoped, who: Who): OtherDays {
         .where("roastery_id", "=", shopId)
         .where("day", "=", day)
         .executeTakeFirst();
+      await tell(shopId);
       return gone.numDeletedRows > 0n;
     },
     bagsOn: (shopId, day) =>

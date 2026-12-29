@@ -565,6 +565,7 @@ export interface DeviceTable {
   created_at: Generated<Date>;
   session_id: string;
   live_token: string | null;
+  has_widget: Generated<boolean>;
   app: Generated<"customer" | "roaster">;
   time_zone: string | null;
   warned_at: Date | null;
@@ -1039,6 +1040,7 @@ export interface LiveOrderTable {
   guest_phone_id: string | null;
   token: string | null;
   said: string | null;
+  turns_at: Date | null;
   created_at: Date;
   ended_at: Date | null;
   ended_how: "not_today" | "done" | "day_over" | "stopped" | "gone" | null;

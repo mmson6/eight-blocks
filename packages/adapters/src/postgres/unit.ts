@@ -21,6 +21,7 @@ import { guestStore } from "./stores/guests";
 import { homeShelfStore } from "./stores/home-shelf";
 import { importStore, ownStoreStore } from "./stores/imports";
 import { inviteStore } from "./stores/invites";
+import { lockScreenStore } from "./stores/lock-screens";
 import { mistakeStore } from "./stores/mistakes";
 import { numberStore } from "./stores/numbers";
 import { orderStore } from "./stores/orders";
@@ -118,8 +119,9 @@ export function makeTx(trx: Scoped, who: Who, clock: Clock, secrets: Secrets): T
     checkouts: checkoutStore(trx, secrets),
     orders: orderStore(trx, now),
     choices: choiceStore(trx),
-    arrivals: arrivalStore(trx),
+    arrivals: arrivalStore(trx, now),
     friends: friendStore(trx),
+    lockScreens: lockScreenStore(trx),
     shops: shopStore(trx, who),
     tests: testOrderStore(trx, who, secrets),
     points: pointsStore(trx),
@@ -132,7 +134,7 @@ export function makeTx(trx: Scoped, who: Who, clock: Clock, secrets: Secrets): T
     roasts: roastStore(trx, now),
     boxes: boxStore(trx),
     problems: problemStore(trx),
-    stops: stopStore(trx),
+    stops: stopStore(trx, now),
     talks: talkStore(trx),
     uploads: uploadStore(trx, who),
     books: bookStore(trx),
@@ -146,7 +148,7 @@ export function makeTx(trx: Scoped, who: Who, clock: Clock, secrets: Secrets): T
     homeShelf: homeShelfStore(trx),
     catalog: catalogStore(trx),
     days: dayStore(trx, who, now),
-    otherDays: otherDayStore(trx, who),
+    otherDays: otherDayStore(trx, who, now),
     places: placeStore(trx, who, now),
     goods: goodStore(trx),
     imports: importStore(trx, who, now),

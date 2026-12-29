@@ -119,6 +119,86 @@ describe("a notice for an iPhone", () => {
   });
 });
 
+describe("the order on a lock screen", () => {
+  afterEach(() => vi.unstubAllGlobals());
+  const card = {
+    place: "live:EB-1042:2027-04-21",
+    card: '{"number":"EB-1042"}',
+    opens: "https://eightblocks.market/orders/EB-1042",
+    stale: new Date("2027-04-21T20:00:00Z"),
+    title: "Ready at Blue Door",
+    body: "Open until 3:00 pm",
+  };
+  const at = () => Math.floor(clock.getTime() / 1000);
+
+  it("begins on an iPhone without a sound, changes, and leaves at once", async () => {
+    clock = new Date("2027-04-21T15:00:00Z");
+    const fetch = answers(says(200), says(200), says(200));
+    const phone = { platform: "ios", token: "abc" } as const;
+    await sender.live(phone, card, "begin");
+    await sender.live(phone, card, "change");
+    await sender.live(phone, { ...card, card: null }, "end");
+    const [begin, change, end] = fetch.mock.calls as Call[];
+    expect(begin?.[1].headers).toMatchObject({
+      "apns-push-type": "liveactivity",
+      "apns-topic": "market.eightblocks.app.push-type.liveactivity",
+      "apns-expiration": String(card.stale.getTime() / 1000),
+    });
+    const state = { name: "PickupLive", props: card.card };
+    expect(bodyOf(begin)).toEqual({
+      aps: {
+        timestamp: at(),
+        event: "start",
+        "content-state": state,
+        "stale-date": card.stale.getTime() / 1000,
+        "attributes-type": "LiveActivityAttributes",
+        attributes: { url: card.opens },
+        "input-push-token": 1,
+        alert: { title: card.title, body: card.body },
+      },
+    });
+    expect(bodyOf(change)).toEqual({
+      aps: {
+        timestamp: at(),
+        event: "update",
+        "content-state": state,
+        "stale-date": card.stale.getTime() / 1000,
+      },
+    });
+    expect(bodyOf(end)).toEqual({ aps: { timestamp: at(), event: "end", "dismissal-date": at() - 60 } });
+    // Apple takes 4,096 letters at most.
+    expect(String(begin?.[1].body).length).toBeLessThan(4096);
+  });
+
+  it("is a notice that stays on Android, always in the same place", async () => {
+    const fetch = answers(
+      says(200, { access_token: "G1" }),
+      says(200, { name: "1" }),
+      says(200, { name: "2" }),
+    );
+    // Google's word from the test before may still be good, so what counts are the last two.
+    const phone = { platform: "android", token: "abc" } as const;
+    await sender.live(phone, card, "begin");
+    await sender.live(phone, { ...card, card: null }, "end");
+    const [begin, end] = (fetch.mock.calls as Call[]).slice(-2).map((c) => bodyOf(c).message.data);
+    expect(begin).toMatchObject({
+      live: card.card,
+      title: card.title,
+      message: card.body,
+      opens: card.opens,
+    });
+    expect(end).toEqual({ liveOver: begin.livePlace });
+  });
+
+  it("wakes our widgets without anybody seeing it", async () => {
+    const fetch = answers(says(200));
+    await sender.wake({ platform: "ios", token: "abc" });
+    const [call] = fetch.mock.calls as Call[];
+    expect(call?.[1].headers).toMatchObject({ "apns-push-type": "background", "apns-priority": "5" });
+    expect(bodyOf(call)).toEqual({ aps: { "content-available": 1 }, body: { wake: "widgets" } });
+  });
+});
+
 describe("a notice for an Android phone", () => {
   afterEach(() => vi.unstubAllGlobals());
 

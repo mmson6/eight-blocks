@@ -1,5 +1,11 @@
 import { createHash } from "node:crypto";
-import { type AppName, HelperSilent, type NoticeSender, type PhoneNotice } from "@eightblocks/core";
+import {
+  type AppName,
+  HelperSilent,
+  type LiveMessage,
+  type NoticeSender,
+  type PhoneNotice,
+} from "@eightblocks/core";
 import { readKey, signedWord } from "./signed-word";
 
 // Our notices go to Apple and to Google directly. Nobody in between knows who gets which one (docs/decisions/0033).
@@ -69,6 +75,10 @@ const jsonOf = async <T>(answer: Response): Promise<Partial<T>> =>
 /** Half a minute long, in the bundle of the second app. */
 const RING = "ring.caf";
 
+/** The name of the card in the app (`apps/mobile/src/live`), and of the thing in Swift that draws it (package expo-widgets). */
+const LIVE = { name: "PickupLive", attributes: "LiveActivityAttributes" } as const;
+const inSeconds = (at: Date): number => Math.floor(at.getTime() / 1000);
+
 /** What our own code in the app reads when somebody taps. */
 const ours = (n: Pick<PhoneNotice, "opens" | "kind" | "data">) => ({
   opens: n.opens,
@@ -137,6 +147,48 @@ export function makeAppleSender(settings: ApplePush, now: () => Date) {
           // `content.data` in the app.
           body: ours(n),
         },
+      ),
+    /** https://developer.apple.com/documentation/activitykit/starting-and-updating-live-activities-with-activitykit-push-notifications */
+    live: (token: string, app: AppName, m: LiveMessage, event: "begin" | "change" | "end") => {
+      const at = now();
+      const state = { name: LIVE.name, props: m.card };
+      return post(
+        token,
+        app,
+        {
+          "apns-push-type": "liveactivity",
+          "apns-topic": `${appIds[app]}.push-type.liveactivity`,
+          "apns-priority": "10",
+          "apns-expiration": String(inSeconds(m.stale ?? new Date(at.getTime() + 60 * MINUTE))),
+        },
+        {
+          aps: {
+            timestamp: inSeconds(at),
+            event: { begin: "start", change: "update", end: "end" }[event],
+            ...(m.card === null ? {} : { "content-state": state }),
+            ...(m.stale && event !== "end" ? { "stale-date": inSeconds(m.stale) } : {}),
+            ...(event === "begin"
+              ? {
+                  "attributes-type": LIVE.attributes,
+                  attributes: { url: m.opens },
+                  // From iOS 18 on: so that the phone gives the card an address of its own.
+                  "input-push-token": 1,
+                  // Apple wants words for it. Without a sound: the notice has made one.
+                  alert: { title: m.title, body: m.body },
+                }
+              : {}),
+            // A moment that is over: it leaves at once, and not after four hours.
+            ...(event === "end" ? { "dismissal-date": inSeconds(at) - 60 } : {}),
+          },
+        },
+      );
+    },
+    wake: (token: string, app: AppName) =>
+      post(
+        token,
+        app,
+        { "apns-push-type": "background", "apns-priority": "5", "apns-expiration": "0" },
+        { aps: { "content-available": 1 }, body: { wake: "widgets" } },
       ),
     takeBack: (token: string, app: AppName, w: Parameters<NoticeSender["takeBack"]>[1], id: string) =>
       post(
@@ -226,6 +278,16 @@ export function makeGoogleSender({ projectId, email, privateKey }: GooglePush, n
         },
         Math.max(0, Math.round((n.until.getTime() - now().getTime()) / 1000)),
       ),
+    /** Our own part of the app draws it (`apps/mobile/modules/lock-screen`), and takes it away. */
+    live: (token: string, _app: AppName, m: LiveMessage, event: "begin" | "change" | "end") =>
+      post(
+        token,
+        event === "end" || m.card === null
+          ? { liveOver: place(m.place) }
+          : { live: m.card, livePlace: place(m.place), title: m.title, message: m.body, opens: m.opens },
+        Math.max(60, m.stale ? inSeconds(m.stale) - inSeconds(now()) : 3600),
+      ),
+    wake: (token: string, _app: AppName) => post(token, { wake: "widgets" }, 3600),
     takeBack: (token: string, _app: AppName, w: Parameters<NoticeSender["takeBack"]>[1], id: string) =>
       post(token, { body: JSON.stringify({ ...ours(w), takeAway: place(id) }), takeAway: place(id) }, 3600),
   };
@@ -245,6 +307,9 @@ export function makeNoticeSender(
   return {
     ready: { ios: toApple !== null, android: toGoogle !== null },
     send: ({ platform, token, app = "customer" }, notice, key) => of(platform).send(token, app, notice, key),
+    live: ({ platform, token, app = "customer" }, message, event) =>
+      of(platform).live(token, app, message, event),
+    wake: ({ platform, token, app = "customer" }) => of(platform).wake(token, app),
     takeBack: ({ platform, token, app = "customer" }, instead, key) =>
       of(platform).takeBack(token, app, instead, key),
   };

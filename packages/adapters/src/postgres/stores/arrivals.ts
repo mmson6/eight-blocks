@@ -3,12 +3,16 @@ import { sql } from "kysely";
 import type { Scoped } from "../actor";
 import { asSystem } from "../roles";
 import { tabletsAtTheCounter, teamPhones } from "../team-phones";
+import { tellLockScreens } from "./lock-screens";
 
 /** A page in a browser says every half minute that it is still there. */
 const BROWSER_MS = 75_000;
 
 /** Who stands at a counter (`use-cases/orders/arrivals.ts`). Nobody reads it but our server. */
-export function arrivalStore(trx: Scoped): Arrivals {
+export function arrivalStore(trx: Scoped, now: () => Date): Arrivals {
+  /** The lock screen says it, too: "They saw it", "Say your name". */
+  const tell = (id: string) =>
+    tellLockScreens(trx, sql`select x.order_id from arrival_order x where x.arrival_id = ${id}`, now());
   const load = async (id: string): Promise<ArrivalRecord> => {
     const a = await trx.selectFrom("arrival").selectAll().where("id", "=", id).executeTakeFirst();
     if (!a) throw new NotFound("arrival");
@@ -102,6 +106,7 @@ export function arrivalStore(trx: Scoped): Arrivals {
           .returning("id")
           .executeTakeFirstOrThrow();
         await addOrders(id, orderIds);
+        await tell(id);
         return load(id);
       }),
 
@@ -120,6 +125,7 @@ export function arrivalStore(trx: Scoped): Arrivals {
           .where("id", "=", id)
           .execute();
         await addOrders(id, orderIds);
+        await tell(id);
       }),
 
     seen: (id, { by, at, opensAt }) =>
@@ -130,6 +136,7 @@ export function arrivalStore(trx: Scoped): Arrivals {
           .where("id", "=", id)
           .where("ended_at", "is", null)
           .execute();
+        await tell(id);
       }),
 
     end: (id, how, at) =>
@@ -140,6 +147,7 @@ export function arrivalStore(trx: Scoped): Arrivals {
           .where("id", "=", id)
           .where("ended_at", "is", null)
           .execute();
+        await tell(id);
       }),
 
     openAt: (shopId) =>

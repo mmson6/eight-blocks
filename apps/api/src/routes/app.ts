@@ -48,7 +48,8 @@ export function appRoutes(open: Open, app: App) {
 
   open(keepPhone, async (call) => {
     const { userId, sessionId } = signedIn(call);
-    await phones.keep({ userId, sessionId, ...call.body });
+    const { platform, token, liveToken = null, hasWidget = false } = call.body;
+    await phones.keep({ userId, sessionId, platform, token, liveToken, hasWidget });
     return done;
   });
   open(dropPhone, async (call) => {

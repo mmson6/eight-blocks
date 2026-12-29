@@ -3,6 +3,7 @@ import type { Selectable } from "kysely";
 import type { Scoped } from "../actor";
 import { asSystem } from "../roles";
 import type { FriendPickupTable } from "../schema";
+import { tellLockScreens, theseOrders } from "./lock-screens";
 
 const from = (f: Selectable<FriendPickupTable>): FriendRecord => ({
   orderId: f.order_id,
@@ -21,6 +22,8 @@ export function friendStore(trx: Scoped): Friends {
           .values({ order_id: orderId, ...row })
           .onConflict((c) => c.column("order_id").doUpdateSet(row))
           .execute();
+        // Whoever comes is somebody else now.
+        await tellLockScreens(trx, theseOrders([orderId]), at);
       }),
     byToken: (tokenHash) =>
       asSystem(trx, async () => {
@@ -49,6 +52,7 @@ export function friendStore(trx: Scoped): Friends {
           .where("order_id", "=", orderId)
           .where("ended_at", "is", null)
           .execute();
+        await tellLockScreens(trx, theseOrders([orderId]), at);
       }),
   };
 }

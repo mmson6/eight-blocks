@@ -115,12 +115,16 @@ export const makeAskWhoForgot =
         const day = order.roastOn ?? localTime(order.placedAt ?? now, order.shop.timeZone).day;
         if (state === "ask_shop" || state === "late") {
           // One question for each roast and round, however many orders wait for it.
-          if (!(await tx.once(`ask:${order.shop.id}:${day}:${state}:${order.fulfillment}`))) return 0;
+          // "Later tonight" is a new question.
+          const again =
+            state === "ask_shop" && order.askAgainAt ? { again: order.askAgainAt.toISOString() } : {};
+          const round = `${state}:${order.fulfillment}${again.again ? `:${again.again}` : ""}`;
+          if (!(await tx.once(`ask:${order.shop.id}:${day}:${round}`))) return 0;
           await tx.orders.note(order.id, "shop_asked", now, system, state);
           await tx.outbox.add({
             kind: "email",
             email: "did_you_roast",
-            about: { shopId: order.shop.id, orderId: order.id, on: day, round: state },
+            about: { shopId: order.shop.id, orderId: order.id, on: day, round: state, ...again },
           });
           return 1;
         }

@@ -124,6 +124,7 @@ import {
   makeInvites,
   makeLetPaymentGo,
   makeLetters,
+  makeLockScreens,
   makeLookAgain,
   makeLookAtBag,
   makeLookAtDaysOff,
@@ -297,6 +298,7 @@ import { regularTerms } from "@eightblocks/words";
 import { type AwilixContainer, asFunction, asValue, createContainer, InjectionMode } from "awilix";
 import type { Config } from "./config";
 import { makeLimits } from "./limits";
+import { makeLiveRoom } from "./mail/live-room";
 import { makeEndNotes, makeSendMail } from "./mail/mail-room";
 import { makeSendRegularNote } from "./mail/regular-note";
 import { makeRingAlarm } from "./ring-alarm";
@@ -454,6 +456,7 @@ const parts = {
   answerHere: makeAnswerHere,
   sayGotIt: makeSayGotIt,
   friendPickup: makeFriendPickup,
+  lockScreens: makeLockScreens,
   nameForCounter: makeNameForCounter,
   undoGotIt: makeUndoGotIt,
   endArrivals: makeEndArrivals,
@@ -685,6 +688,7 @@ const parts = {
   jobBoard: ({ database }: Pick<Outside, "database">) => makeJobBoard(database),
   sendMail: makeSendMail,
   endNotes: makeEndNotes,
+  liveRoom: makeLiveRoom,
   ringAlarm: makeRingAlarm,
 };
 

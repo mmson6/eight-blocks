@@ -40,6 +40,7 @@ import { floorRoutes } from "./routes/floor";
 import { friendRoutes } from "./routes/friends";
 import { hereRoutes } from "./routes/here";
 import { joiningRoutes } from "./routes/joining";
+import { liveRoutes } from "./routes/live";
 import { machineRoutes } from "./routes/machines";
 import { mistakeRoutes } from "./routes/mistakes";
 import { moneyRoutes } from "./routes/money";
@@ -278,6 +279,7 @@ export async function buildServer({ app, close, logger }: BuildServerOptions) {
   wholesaleRoutes(open, app);
   orderRoutes(open, app);
   hereRoutes(open, app);
+  liveRoutes(open, app);
   workRoutes(open, app);
   floorRoutes(open, app);
   shelfRoutes(open, app);

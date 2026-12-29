@@ -188,6 +188,10 @@ export const keepPhone = endpoint({
     platform: z.enum(["ios", "android"]),
     /** The address of this phone at Apple or Google. */
     token: z.string().min(16).max(4_096),
+    /** Only an iPhone: with it an order appears on the lock screen by itself (App C.1). */
+    liveToken: z.string().min(16).max(4_096).nullable().optional(),
+    /** One of our widgets stands on a screen of this phone. It hears of changes without a sound. */
+    hasWidget: z.boolean().optional(),
   }),
   answer: Done,
 });

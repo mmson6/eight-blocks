@@ -188,7 +188,7 @@ const doNotHandOver: WriteTeam = async (context, a) => {
       key: `stopped:${s.id}`,
       kind: "stopped",
       words: w.teamNotices.do_not_hand_over({ coffee: s.name, roastedOn: s.roasted_on }),
-      page: `/problems/stops/${s.id}`,
+      page: `/problems/stopped/${s.id}`,
       audience: "everybody",
       topic: null,
       phones: { sound: "rings", urgent: true, always: true },
@@ -242,6 +242,17 @@ const didYouRoast: WriteTeam = async (context, a) => {
     .$if(!asked, (q) => q.where("o.fulfillment", "=", one.get))
     .execute();
   if (rows.length === 0) return [];
+  // "Later tonight": until then nobody asks.
+  if (asked && one.roastOn) {
+    const later = await context.trx
+      .selectFrom("roast")
+      .select("id")
+      .where("roastery_id", "=", one.shopId)
+      .where("roast_on", "=", one.roastOn)
+      .where("ask_again_at", ">", context.now)
+      .executeTakeFirst();
+    if (later) return [];
+  }
   // Somebody has said a new time, and it is not over yet.
   if (!asked && one.pickupFrom && one.pickupFrom > context.now) return [];
   const words = asked
@@ -399,7 +410,7 @@ const closesEarly = about(async (shop, a, context) => {
       people: Number(n),
       ...shop,
     }),
-    page: "/hours",
+    page: "/days/off",
     audience: "leads",
     topic: "happened",
     phones: { sound: "once", until: midnight(shop) },
@@ -832,7 +843,7 @@ export const TEAM_MAILS: Readonly<Record<string, WriteTeam>> = {
     "/page",
     { audience: "owner", sound: "none", kind: "stops_orders" },
   ),
-  scorecard: house((a) => `goal:${a.day}`, w.teamNotices.goal_missed, "/quality", {
+  scorecard: house((a) => `goal:${a.day}`, w.teamNotices.goal_missed, "/scorecard", {
     audience: "owner",
     sound: "none",
     kind: "stops_orders",

@@ -99,7 +99,7 @@ Made by `pnpm --filter @eightblocks/adapters schema` from `db/migrations`. Do no
 
 **details_check**: **roastery_id** →roastery, **year** int2, asked_at= timestamptz, asked_again_at? timestamptz, answered_at? timestamptz, answered_by? text, changed= _text
 
-**device**: **id**= uuid, user_id →auth_user, platform ios/android, push_token text, last_seen_at= timestamptz, created_at= timestamptz, session_id →auth_session, live_token? text, app= customer/roaster, time_zone? text, warned_at? timestamptz
+**device**: **id**= uuid, user_id →auth_user, platform ios/android, push_token text, last_seen_at= timestamptz, created_at= timestamptz, session_id →auth_session, live_token? text, has_widget= bool, app= customer/roaster, time_zone? text, warned_at? timestamptz
 
 **device_day**: **device_id** →device, **roastery_id** →roastery, **day** date, is_off= bool
 
@@ -171,7 +171,7 @@ Made by `pnpm --filter @eightblocks/adapters schema` from `db/migrations`. Do no
 
 **listing_suggestion**: **id**= uuid, name text, address text, web? text, person_name text, email citext, created_at= timestamptz, handled_at? timestamptz, listing_id? →listing, answer? text, handled_by? text
 
-**live_order**: **id**= uuid, order_id →orders, day date, platform ios/android, device_id? →device, guest_phone_id? →guest_phone, token? text, said? text, created_at timestamptz, ended_at? timestamptz, ended_how? not_today/done/day_over/stopped/gone
+**live_order**: **id**= uuid, order_id →orders, day date, platform ios/android, device_id? →device, guest_phone_id? →guest_phone, token? text, said? text, turns_at? timestamptz, created_at timestamptz, ended_at? timestamptz, ended_how? not_today/done/day_over/stopped/gone
 
 **market**: **id**= uuid, slug text, name text, status= planned/live/paused, timezone text, country= bpchar, currency= bpchar, center_lat float8, center_lng float8, shipping_regions= _text, created_at= timestamptz, pickup_hold_days= int4, shop_closed_extra_days= int4, report_days= int4, auto_approve_cents= int4, parcel_late_days= int4, nearby_miles= int4, support_answer_hours= int4, ready_sale_days= int4, partner_places= int4, partner_months= int4, notice_from_hour= int4, notice_until_hour= int4, claim_owner_days= int4, claim_protected_days= int4, bank_days= int4, person_from_reports= int4, batch_from_reports= int4, shop_answer_hours= int4, tax_filed_by= roastery/eightblocks, card_rate_bps= int4, card_fixed_cents= int4, center_city? text, center_postal_code? text, center_region? text, added_by? text, announced_at? timestamptz, wholesale_first_bps= int4, wholesale_later_bps= int4, wholesale_first_months= int4, bank_rate_bps= int4, bank_max_cents= int4
 

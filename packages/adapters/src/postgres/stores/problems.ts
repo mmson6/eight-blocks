@@ -16,6 +16,7 @@ import type { Scoped } from "../actor";
 import { STOP_COUNTS } from "../open-matters";
 import { asSystem } from "../roles";
 import type { DB } from "../schema";
+import { tellLockScreens } from "./lock-screens";
 
 const reportRecord = (r: Selectable<DB["problem_report"]>): ReportRecord => ({
   id: r.id,
@@ -325,7 +326,16 @@ const stopRecord = (s: Selectable<DB["batch_stop"]>): StopRecord => ({
 const isOf = (product: unknown) => sql`(v.product_id = ${product}
   or i.made_of @> jsonb_build_array(jsonb_build_object('product_id', ${product}::text)))`;
 
-export function stopStore(trx: Scoped): Stops {
+export function stopStore(trx: Scoped, now: () => Date): Stops {
+  /** A bag that nobody shall drink leaves the lock screens at once, and comes back when the coffee is fine after all. */
+  const tellThoseWith = (stopId: string) =>
+    tellLockScreens(
+      trx,
+      sql`select i.order_id from batch_stop s join order_item i on i.roasted_on = s.roasted_on
+            join product_variant v on v.id = i.product_variant_id
+          where s.id = ${stopId} and ${isOf(sql.ref("s.product_id"))}`,
+      now(),
+    );
   return {
     running: (productId, roastedOn, kind) =>
       asSystem(trx, async () => {
@@ -341,25 +351,25 @@ export function stopStore(trx: Scoped): Stops {
       }),
 
     add: (o) =>
-      asSystem(trx, async () =>
-        stopRecord(
-          await trx
-            .insertInto("batch_stop")
-            .values({
-              roastery_id: o.shop.id,
-              product_id: o.productId,
-              roasted_on: o.roastedOn,
-              batch_numbers: [...(o.batchNumbers ?? [])],
-              kind: o.kind,
-              stopped_by: o.by,
-              actor: o.actor,
-              message: o.message,
-              stopped_at: o.now,
-            })
-            .returningAll()
-            .executeTakeFirstOrThrow(),
-        ),
-      ),
+      asSystem(trx, async () => {
+        const stop = await trx
+          .insertInto("batch_stop")
+          .values({
+            roastery_id: o.shop.id,
+            product_id: o.productId,
+            roasted_on: o.roastedOn,
+            batch_numbers: [...(o.batchNumbers ?? [])],
+            kind: o.kind,
+            stopped_by: o.by,
+            actor: o.actor,
+            message: o.message,
+            stopped_at: o.now,
+          })
+          .returningAll()
+          .executeTakeFirstOrThrow();
+        await tellThoseWith(stop.id);
+        return stopRecord(stop);
+      }),
 
     get: (id) =>
       asSystem(trx, async () => {
@@ -508,6 +518,7 @@ export function stopStore(trx: Scoped): Stops {
     reopen: (id, at) =>
       asSystem(trx, async () => {
         await trx.updateTable("batch_stop").set({ reopened_at: at }).where("id", "=", id).execute();
+        await tellThoseWith(id);
       }),
 
     whyHeldBack: (orderId) =>

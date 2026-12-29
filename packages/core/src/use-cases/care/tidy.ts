@@ -39,6 +39,8 @@ export const KEEP_DAYS = {
   notices: 90 * DAY,
   /** Who stood at a counter. Only the numbers of the day stay (`arrival_day`). */
   arrivals: 1 * DAY,
+  /** What stood on lock screens, and the phones that paid without an account, once their order is over. */
+  lock_screens: 2 * DAY,
   /** "What happened", for the team of a shop. */
   shop_notes: 14 * DAY,
   /** A tablet of a shop that somebody has signed out, and one that nobody has let in. Until then we take what was tapped on it before. */

@@ -4,7 +4,7 @@ import { asSystem } from "../roles";
 
 export function phoneStore(trx: Scoped): Phones {
   return {
-    keep: ({ sessionId, userId, platform, token, at }) =>
+    keep: ({ sessionId, userId, platform, token, liveToken, hasWidget, at }) =>
       asSystem(trx, async () => {
         // It was given to somebody else, or signed out and in again.
         await trx
@@ -12,19 +12,17 @@ export function phoneStore(trx: Scoped): Phones {
           .where("push_token", "=", token)
           .where("session_id", "!=", sessionId)
           .execute();
+        const row = {
+          platform,
+          push_token: token,
+          live_token: liveToken,
+          has_widget: hasWidget,
+          last_seen_at: at,
+        };
         await trx
           .insertInto("device")
-          .values({
-            session_id: sessionId,
-            user_id: userId,
-            platform,
-            push_token: token,
-            last_seen_at: at,
-            created_at: at,
-          })
-          .onConflict((c) =>
-            c.column("session_id").doUpdateSet({ platform, push_token: token, last_seen_at: at }),
-          )
+          .values({ session_id: sessionId, user_id: userId, created_at: at, ...row })
+          .onConflict((c) => c.column("session_id").doUpdateSet(row))
           .execute();
       }),
     drop: (sessionId) =>

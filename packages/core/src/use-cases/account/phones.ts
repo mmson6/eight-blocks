@@ -34,6 +34,10 @@ export interface Phones {
     readonly userId: string;
     readonly platform: Platform;
     readonly token: string;
+    /** With it an order appears on the lock screen of an iPhone by itself. */
+    readonly liveToken: string | null;
+    /** One of our widgets stands on a screen of it. */
+    readonly hasWidget: boolean;
     readonly at: Date;
   }): Promise<void>;
   drop(sessionId: string): Promise<void>;
@@ -48,6 +52,8 @@ export function makePhones({ unit, clock }: { readonly unit: UnitOfWork<Tx>; rea
       readonly userId: string;
       readonly platform: Platform;
       readonly token: string;
+      readonly liveToken: string | null;
+      readonly hasWidget: boolean;
     }): Promise<void> => unit.run(SYSTEM, (tx) => tx.phones.keep({ ...o, at: clock.now() })),
     /** The phone does not let us show anything any more. */
     drop: (sessionId: string): Promise<void> => unit.run(SYSTEM, (tx) => tx.phones.drop(sessionId)),

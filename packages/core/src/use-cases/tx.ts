@@ -38,6 +38,7 @@ import type { BoxRecord } from "./orders/boxes";
 import type { OpenChoice } from "./orders/choose";
 import type { Friends } from "./orders/friend";
 import type { GiftOfOrder, Gifts, GiftWish } from "./orders/gifts";
+import type { LockScreens } from "./orders/lock-screen";
 import type { RefundReason } from "./orders/money-back";
 import type { NotAgainBecause } from "./orders/more";
 import type { PostageBecause, RoastRecord } from "./orders/moving";
@@ -100,6 +101,8 @@ export interface Tx {
   readonly arrivals: Arrivals;
   /** Who picks up a bag for somebody else (`use-cases/orders/friend.ts`). */
   readonly friends: Friends;
+  /** Whose lock screen an order stands on (`use-cases/orders/lock-screen.ts`). */
+  readonly lockScreens: LockScreens;
   readonly shops: Shops;
   readonly tests: TestOrders;
   readonly points: PointsBook;
@@ -372,6 +375,8 @@ export interface OrderRecord extends OrderNow {
   readonly holdUntil: PlainDate | null;
   readonly arrives: { readonly from: PlainDate; readonly until: PlainDate } | null;
   readonly coffee: Cents;
+  /** When its bag came onto the shelf. null: it is not there yet. */
+  readonly readyAt: Date | null;
   /** Our discount and points in it. */
   readonly ours: Cents;
   readonly shipping: Cents;
@@ -901,6 +906,10 @@ export type Message =
       readonly kind: "note_over";
       readonly about: { readonly shopId: string; readonly key: string; readonly by: string };
     }
+  /** Something about this order has changed, and it stands on a lock screen, or could begin there (App C.1). */
+  | { readonly kind: "live"; readonly about: { readonly orderId: string } }
+  /** Something that our widgets show has changed for this customer. */
+  | { readonly kind: "widgets"; readonly about: { readonly userId: string } }
   | { readonly kind: "refund"; readonly about: { readonly refundId: string } }
   | { readonly kind: "label"; readonly about: { readonly shipmentId: string } }
   /** Nobody uses it. The label service gives its price back. */

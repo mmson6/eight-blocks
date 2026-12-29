@@ -49,6 +49,8 @@ export const JOBS: readonly JobSpec[] = [
   { name: "people_at_counters", next: everyMinutes(1), run: (app) => app.endArrivals() },
   // After everything above, so what somebody has just done leaves the phones of the others in the same round.
   { name: "notices_that_are_over", next: everyMinutes(1), run: (app) => app.endNotes() },
+  // The door opens or closes, nobody has answered for three minutes, or a bag has its first day.
+  { name: "lock_screens", next: everyMinutes(1), run: (app) => app.liveRoom.showWhatTurns() },
   { name: "tablets_that_are_dark", next: everyMinutes(1), run: (app) => app.watchTablets() },
   { name: "labels_before_the_mail", next: everyMinutes(5), run: (app) => app.remindLabels() },
   { name: "end_of_holds", next: everyMinutes(10), run: (app) => app.endHolds() },
@@ -156,6 +158,13 @@ export function makeWorker(app: App, log: WorkerLog): Worker {
       // Somebody has just answered it. The others see who it was, and do not wait for the next minute.
       case "note_over":
         await app.endNotes({ shopId: about.shopId ?? "", key: about.key ?? "", by: about.by ?? "" });
+        return null;
+      // The order on a lock screen (App C.1). What is true now decides what it says.
+      case "live":
+        await app.liveRoom.show(about.orderId ?? "");
+        return null;
+      case "widgets":
+        await app.liveRoom.wake(about.userId ?? "");
         return null;
       case "dispute":
         await app.sendDispute(about.disputeId ?? "");

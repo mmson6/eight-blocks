@@ -20,6 +20,7 @@ import { SOMETHING_IS_OPEN } from "../open-matters";
 import { asSystem } from "../roles";
 import { bookStore } from "./books";
 import { giftFrom } from "./gifts";
+import { tellLockScreens, theseOrders, wakeWidgets } from "./lock-screens";
 import { stopStore } from "./problems";
 
 const CHECK_VIOLATION = "23514";
@@ -144,6 +145,7 @@ export async function loadOrders(trx: Scoped, now: Date, ids: readonly string[])
         holdUntil: o.hold_until,
         arrives: o.arrives_from && o.arrives_until ? { from: o.arrives_from, until: o.arrives_until } : null,
         coffee: cents(o.subtotal_cents),
+        readyAt: o.ready_at,
         ours: cents(o.discount_cents + o.points_cents),
         shipping: cents(o.shipping_cents),
         tax: cents(o.tax_cents),
@@ -279,6 +281,8 @@ export function orderStore(trx: Scoped, now: () => Date): Orders {
           throw error;
         }
         await writeEvent(trx, order.id, event, at, by, proof, note);
+        await tellLockScreens(trx, theseOrders([order.id]), now());
+        await wakeWidgets(trx, theseOrders([order.id]), now());
       });
     },
 
@@ -582,7 +586,7 @@ export function orderStore(trx: Scoped, now: () => Date): Orders {
 
     takeFromShelf: (order) =>
       asSystem(trx, async () => {
-        const stops = stopStore(trx);
+        const stops = stopStore(trx, now);
         for (const item of order.items) {
           if (item.roastedOn === null) continue;
           // Stopped while they paid.
@@ -601,7 +605,7 @@ export function orderStore(trx: Scoped, now: () => Date): Orders {
 
     putBackOnShelf: (order) =>
       asSystem(trx, async () => {
-        const stops = stopStore(trx);
+        const stops = stopStore(trx, now);
         for (const item of order.items) {
           if (item.roastedOn === null) continue;
           // Nobody buys a bag of a stopped roast, also not one that somebody else has cancelled.
