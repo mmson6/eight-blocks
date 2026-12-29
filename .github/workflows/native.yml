@@ -88,7 +88,7 @@ jobs:
         uses: actions/cache/restore@v5
         with:
           path: apps/mobile/kept
-          key: android-${{ hashFiles('apps/mobile/app/**', 'apps/mobile/src/**', 'apps/mobile/app.config.ts', 'apps/mobile/package.json', 'apps/mobile/modules/**', 'apps/mobile/assets/**', 'packages/*/src/**', 'packages/*/package.json', 'pnpm-lock.yaml', 'name.json', 'app-links.json') }}
+          key: android-${{ hashFiles('apps/mobile/app/**', 'apps/mobile/src/**', 'apps/mobile/app.config.ts', 'apps/mobile/package.json', 'apps/mobile/modules/**', 'apps/mobile/assets/**', 'packages/*/src/**', 'packages/phone/**', 'packages/*/package.json', 'pnpm-lock.yaml', 'name.json', 'app-links.json') }}
       - if: steps.kept.outputs.cache-hit != 'true'
         run: pnpm exec expo prebuild --platform android --no-install
       # Only for a simulated phone: a quarter of the work.

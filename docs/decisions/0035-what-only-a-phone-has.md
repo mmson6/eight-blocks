@@ -2,7 +2,7 @@
 
 December 2026. Part of the mobile app that Mike accepted on December 28.
 
-**What.** Camera, notices, Face ID, card sheet, map, calendar, brightness, sounds, the locked storage: each has one file in `apps/mobile/src/platform`, with the few calls that our screens need and in our words. No screen imports a native package. Beside most of them lies a second file, `….web.ts`, that plays the same thing in a browser.
+**What.** Camera, notices, Face ID, card sheet, map, calendar, brightness, sounds, the locked storage: each has one file in `packages/phone/platform`, or in `src/platform` of the app if only that one needs it, with the few calls that our screens need and in our words. No screen imports a native package. Beside most of them lies a second file, `….web.ts`, that plays the same thing in a browser.
 
 Four of these files decided something:
 

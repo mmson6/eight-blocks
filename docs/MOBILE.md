@@ -14,7 +14,7 @@ pnpm demo:app      # makes the version for a browser, then starts the whole prod
 
 Then `http://localhost:3100/phones` shows both phones beside each other. The desk (`http://localhost:3000/test/demo`) makes you somebody and moves the clock. The second address that it prints opens on a real phone in the same Wi-Fi, in its browser: sign in there with an email, and the desk shows the code.
 
-This version is only for tests, pictures and the demo. Whatever only a phone has is played by a stand-in there: the card sheet, the camera, the notices, Face ID (`src/platform/*.web.ts`). It is never put on the internet.
+This version is only for tests, pictures and the demo. Whatever only a phone has is played by a stand-in there: the card sheet, the camera, the notices, Face ID (`packages/phone/platform/*.web.ts`). It is never put on the internet.
 
 Behind the `?`: `os=ios` or `os=android`, `look=dark`, `text=1.6` for large letters, `phone=1` for the room that a phone keeps for its clock, `notices=yes` or `no`.
 
@@ -25,16 +25,22 @@ Behind the `?`: `os=ios` or `os=android`, `look=dark`, `text=1.6` for large lett
 | `app/` | One line for each address. Expo makes the addresses from the names of the files |
 | `src/paths.ts` | Every address, by name. Nobody writes one by hand |
 | `src/<place>/` | The screens, by place: `today`, `shop`, `roaster`, `bag`, `checkout`, `orders`, `problems`, `shelf`, `brew`, `regular`, `gift`, `you`, `help`, `signin`, `start` |
-| `src/kit/` | The pieces of which they are made. `Page` and `Sheet` around everything, `T` for every word, `Button`, `Row`, `Field` |
-| `src/look/` | Colors, letters, and which of the two phones it is |
-| `src/api/` | `useAsk` reads, `usePress` changes. Nothing else talks to the server |
 | `src/me/` | Who somebody is, their area, the live order, notices, the lock |
-| `src/platform/` | One file for each thing that only a phone has. No screen asks a native package directly |
+| `src/platform/` | What only this app needs of a phone: the card sheet, the calendar, the brew timer |
 | `modules/label-reader/` | Our own small part in Swift and Kotlin: it reads a label on the phone |
+
+What both apps have in common lies beside them, in `packages/phone`:
+
+| Where | What |
+| --- | --- |
+| `kit/` | The pieces of which screens are made. `Page` and `Sheet` around everything, `T` for every word, `Button`, `Row`, `Field` |
+| `look/` | Colors, letters, and which of the two phones it is |
+| `api/` | `useAsk` reads, `usePress` changes. Nothing else talks to the server |
+| `platform/` | One file for each thing that only a phone has. No screen asks a native package directly |
 
 **What is different here from the website**
 
-- `byOs(iphone, android)` is the only way in which a screen differs between the two. The file `src/look/os.ts` decides which it is.
+- `byOs(iphone, android)` is the only way in which a screen differs between the two. The file `packages/phone/look/os.ts` decides which it is.
 - A page never lies over a sheet. So nobody calls the router: `useGo()` closes the sheet first. The sheets stand in one list, `src/sheets.ts` ([0034](decisions/0034-a-page-never-lies-over-a-sheet.md)).
 - What the server said is kept on the phone (`useAsk(…, { keep: true })`), so an order, its code and the shelf open without a signal, with a line that says from when it is.
 - What a screen reader says is what stands there. A label of our own is only for a sign without words.

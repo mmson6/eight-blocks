@@ -7,7 +7,7 @@ import { openStand, type Stand } from "./stand";
 import { DANA, Given, isSound, type SentMail } from "./test";
 
 // Our app in a browser that looks like a phone. The pages, the calls and the server are the real ones. What belongs to the phone has a
-// stand-in: the camera, the notices, the card sheet, the question whether it is really them (apps/mobile/src/platform/*.web.ts).
+// stand-in: the camera, the notices, the card sheet, the question whether it is really them (packages/phone/platform/*.web.ts).
 
 export type Os = "ios" | "android";
 /** What our app keeps on a phone of somebody who has been here before. */
