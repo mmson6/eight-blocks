@@ -9,7 +9,7 @@ maestro test apps/mobile/flows                       # on Android: -e SHOP=http:
 maestro test apps/mobile/flows/pictures.yaml         # the pictures for the stores, into the folder that Maestro names
 ```
 
-**They were written on December 28, 2026, on a computer without a simulator, and have never run.** The words are those of the tests in the browser. Whoever runs them for the first time will have to put some taps right, most likely where a phone shows its own page: the keyboard, a menu, a sheet.
+They ran on a simulated Android phone at GitHub on December 29, 2026 (`.github/workflows/native.yml`). The words are those of the tests in the browser, and `apps/e2e/app/flows.spec.ts` plays them there with every change. Where a phone says something in another way, like a comma between the words of a button, that test knows it.
 
 | Flow            | What it is for                                                                                                                       |
 | --------------- | ------------------------------------------------------------------------------------------------------------------------------------ |

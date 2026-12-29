@@ -161,7 +161,7 @@ jobs:
           java-version: 17
       # Everything that the native part is made of. Our own code is not in it.
       - id: kept
-        uses: actions/cache@v5
+        uses: actions/cache/restore@v5
         with:
           path: apps/mobile/kept
           key: iphone-${{ hashFiles('apps/mobile/app.config.ts', 'apps/mobile/package.json', 'apps/mobile/modules/**', 'apps/mobile/assets/**', 'pnpm-lock.yaml', 'name.json', 'app-links.json', '.github/workflows/native.yml') }}
@@ -178,6 +178,12 @@ jobs:
             CODE_SIGNING_ALLOWED=NO ARCHS=arm64 build > /tmp/xcodebuild.log 2>&1 || { grep -E "error:|FAILED|fatal" /tmp/xcodebuild.log | sort -u | head -60; tail -n 60 /tmp/xcodebuild.log; exit 1; }
           mkdir -p ../kept
           ditto build/Build/Products/Release-iphonesimulator/*.app ../kept/Eight.app
+      # Kept at once: a flow that fails later must not cost another hour of a Mac.
+      - if: steps.kept.outputs.cache-hit != 'true'
+        uses: actions/cache/save@v5
+        with:
+          path: apps/mobile/kept
+          key: ${{ steps.kept.outputs.cache-primary-key }}
       - name: Or put the new code into the one that is there
         if: steps.kept.outputs.cache-hit == 'true'
         run: |

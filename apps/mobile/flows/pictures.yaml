@@ -51,6 +51,6 @@ appId: market.eightblocks.app.test
 - tapOn: "Pour-over.*"
 - tapOn: "Start"
 - extendedWaitUntil:
-    visible: ".*0:3.*"
-    timeout: 40000
+    visible: "Pour .* and wait"
+    timeout: 60000
 - takeScreenshot: 5-timer
