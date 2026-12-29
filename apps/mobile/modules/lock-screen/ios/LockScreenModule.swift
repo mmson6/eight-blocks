@@ -4,8 +4,11 @@ public class LockScreenModule: Module {
   public func definition() -> ModuleDefinition {
     Name("LockScreen")
 
-    Function("setUp") { (site: String, app: String, userAgent: String) in
-      LiveOrders.setUp(site: site, app: app, userAgent: userAgent)
+    Function("setUp") { (site: String, app: String, userAgent: String, scheme: String) in
+      LiveOrders.setUp(site: site, app: app, userAgent: userAgent, scheme: scheme)
+      Task { @MainActor in
+        OurPages.isAwake = true
+      }
     }
 
     Function("setPhone") { (token: String?) in

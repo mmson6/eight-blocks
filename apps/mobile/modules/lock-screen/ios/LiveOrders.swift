@@ -19,13 +19,14 @@ typealias Card = Activity<LiveActivityAttributes>
 /// This part reads only its place, its key and its two faces out of it.
 enum LiveOrders {
   static let layout = "PickupLive"
+  static let calls = "lock_screen_calls"
   private static let kept = UserDefaults.standard
   private static let watched = Watched()
 
   // ---- What the app tells us each time it opens ----
 
-  static func setUp(site: String, app: String, userAgent: String) {
-    kept.set(["site": site, "x-app": app, "user-agent": userAgent], forKey: "lock_screen_calls")
+  static func setUp(site: String, app: String, userAgent: String, scheme: String) {
+    kept.set(["site": site, "x-app": app, "user-agent": userAgent, "scheme": scheme], forKey: calls)
   }
 
   /// The address of this phone at Apple, so that our server knows which phone a card is on.
@@ -178,7 +179,7 @@ enum LiveOrders {
   /// nil: nobody has answered, or it was a no.
   private static func ask(_ method: String, _ path: String, _ body: [String: Any]) async -> [String: Any]? {
     guard
-      let calls = kept.dictionary(forKey: "lock_screen_calls") as? [String: String],
+      let calls = kept.dictionary(forKey: Self.calls) as? [String: String],
       let url = URL(string: (calls["site"] ?? "") + path)
     else {
       return nil

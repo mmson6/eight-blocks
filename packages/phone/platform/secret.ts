@@ -22,8 +22,9 @@ function isShut(): boolean {
   try {
     SecureStore.getItem("cookies", HOW);
     return false;
-  } catch {
-    return true;
+  } catch (error) {
+    // Every other mistake means that this phone has no keychain for us, and then we go on without one.
+    return /interaction is not allowed/i.test(String(error));
   }
 }
 

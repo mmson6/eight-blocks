@@ -41,8 +41,8 @@ export function CounterScreen() {
   const page = useOrderAtCounter(number, back);
   const o = page.data;
   const isThere = o !== undefined && waitsThere(o) && !o.friend && !o.isTest;
-  const here = useAtCounter(number, isThere, true);
   const press = useSayHere(number);
+  const here = useAtCounter(number, isThere, true, press.unheard);
   const { say } = press;
   const rang = useRef(false);
   useEffect(() => {

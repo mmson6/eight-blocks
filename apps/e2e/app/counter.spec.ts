@@ -94,6 +94,19 @@ test("“I am not there yet”, and nobody looks for them", { tag: ["@s114"] }, 
   await expect(phone.text("We told Blue Door.")).toHaveCount(0);
 });
 
+test("nobody has heard the press, because there is no signal", { tag: ["@s114"] }, async ({
+  phone,
+  given,
+}) => {
+  await ready({ phone, given });
+  await given.down(true, "gone");
+  await phone.press("I am here");
+  await expect(phone.title("Say your name.")).toBeVisible(SOON);
+  // With the next answer it can ring after all.
+  await given.down(false);
+  await expect(phone.button("I am here")).toBeVisible(SOON);
+});
+
 test("a friend picks it up, and then this phone does not ring", { tag: ["@s115"] }, async ({
   phone,
   given,

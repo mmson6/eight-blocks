@@ -1,6 +1,6 @@
 import AppIntents
 import Foundation
-import UIKit
+import LockScreen
 
 // "Is my coffee ready in Eight Blocks?" and "Start brewing with Eight Blocks" (App 9.11). Apple reads these out of the app itself, so they
 // stand here and not in modules/. The app writes in advance what is true from which moment on (src/out/sayings.ts), and nothing is asked over
@@ -33,11 +33,7 @@ struct StartBrewing: AppIntent {
 
   @MainActor
   func perform() async throws -> some IntentResult {
-    let types = Bundle.main.object(forInfoDictionaryKey: "CFBundleURLTypes") as? [[String: Any]]
-    let schemes = types?.compactMap { $0["CFBundleURLSchemes"] as? [String] }.flatMap { $0 } ?? []
-    if let scheme = schemes.first(where: { $0.hasPrefix("eightblocks") }), let page = URL(string: "\(scheme)://open/brew") {
-      await UIApplication.shared.open(page)
-    }
+    OurPages.open("/brew")
     return .result()
   }
 }

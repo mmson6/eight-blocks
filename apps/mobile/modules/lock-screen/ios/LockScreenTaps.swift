@@ -3,7 +3,7 @@ import ExpoModulesCore
 import UIKit
 
 /// A button on the lock screen wakes the app without showing it, and nothing of our own in TypeScript may run by then. So the tap is answered
-/// here. The button says what it means in its name: "here:<key>" or "not_today:<key>" (src/live/pickup-live.ios.tsx).
+/// here. The button says what it means in its name: "here:<key>" or "not_today:<key>" (src/out/pickup-live.ios.tsx).
 public class LockScreenTaps: ExpoAppDelegateSubscriber {
   /// The name that expo-widgets gives to its message (WidgetsModule.swift).
   private static let tapped = Notification.Name("onExpoWidgetsUserInteraction")
@@ -44,7 +44,7 @@ public class LockScreenTaps: ExpoAppDelegateSubscriber {
     else {
       return false
     }
-    application.open(page)
+    OurPages.open(page)
     return true
   }
 

@@ -12,7 +12,7 @@ class LockScreenModule : Module() {
   override fun definition() = ModuleDefinition {
     Name("LockScreen")
 
-    Function("setUp") { site: String, app: String, userAgent: String ->
+    Function("setUp") { site: String, app: String, userAgent: String, _: String ->
       LiveOrders.setUp(context, site, app, userAgent)
     }
 

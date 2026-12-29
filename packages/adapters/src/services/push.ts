@@ -75,7 +75,7 @@ const jsonOf = async <T>(answer: Response): Promise<Partial<T>> =>
 /** Half a minute long, in the bundle of the second app. */
 const RING = "ring.caf";
 
-/** The name of the card in the app (`apps/mobile/src/live`), and of the thing in Swift that draws it (package expo-widgets). */
+/** The name of the card in the app (`apps/mobile/src/out/pickup-live.ios.tsx`), and of the thing in Swift that draws it (package expo-widgets). */
 const LIVE = { name: "PickupLive", attributes: "LiveActivityAttributes" } as const;
 const inSeconds = (at: Date): number => Math.floor(at.getTime() / 1000);
 

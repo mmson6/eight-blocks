@@ -8,6 +8,10 @@ coverage
 expo-env.d.ts
 apps/mobile/ios
 apps/mobile/android
+apps/roasters/ios
+apps/roasters/android
+# An app that was built for a simulated phone (.github/workflows/native.yml).
+apps/*/kept
 *.tsbuildinfo
 next-env.d.ts
 .env

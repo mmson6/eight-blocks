@@ -5,16 +5,18 @@
 // each in the folder. The pretend world stands at http://localhost:3000 (.github/workflows/native.yml). What went wrong is in result.txt.
 
 import { execFileSync, spawnSync } from "node:child_process";
-import { mkdirSync, readdirSync, writeFileSync } from "node:fs";
+import { mkdirSync, readdirSync, readFileSync, writeFileSync } from "node:fs";
 import { homedir } from "node:os";
 import path from "node:path";
 import { setTimeout as wait } from "node:timers/promises";
+import { pathToFileURL } from "node:url";
 
 const [what, app, folder, udid] = process.argv.slice(2);
 if (!["android", "iphone"].includes(what) || !app || !folder)
   throw new Error("Say android or iphone, the app and a folder");
 const isAndroid = what === "android";
-const root = path.resolve(import.meta.dirname, "..");
+/** `apps/mobile`, or the folder of another app of ours. */
+const root = path.resolve(process.env.APP_FOLDER ?? path.join(import.meta.dirname, ".."));
 const id = process.env.APP_ID ?? "market.eightblocks.app.test";
 const scheme = process.env.APP_SCHEME ?? "eightblockstest";
 const site = "http://localhost:3000";
@@ -115,45 +117,10 @@ if (isAndroid)
     try {
       adb("shell", "pm", "grant", id, `android.permission.${may}`);
     } catch {}
-const { number } = await given("given/order", {
-  email: "dana@example.com",
-  lines: [{ coffee: "blue-door/ethiopia-guji-hambela" }],
-});
-await given("given/until", { number, status: "ready" });
-const guji = "blue-door/ethiopia-guji-hambela";
-const pages = {
-  today: "/",
-  shop: "/shop",
-  coffees: "/coffees",
-  coffee: `/coffee/${guji}`,
-  options: "/options?shop=blue-door&coffee=ethiopia-guji-hambela",
-  roasters: "/roasters",
-  map: "/map",
-  roaster: "/roaster/blue-door",
-  about: "/about/blue-door",
-  schedule: "/schedule/blue-door",
-  orders: "/orders",
-  order: `/order/${number}`,
-  friend: `/friend?number=${number}`,
-  counter: `/counter/${number}`,
-  code: `/code/${number}`,
-  problem: `/problem/${number}`,
-  shelf: "/shelf",
-  brew: "/brew",
-  scan: "/scan",
-  bag: "/bag",
-  you: "/you",
-  points: "/points",
-  taste: "/my-taste",
-  invite: "/invite",
-  settings: "/settings",
-  look: "/look",
-  notices: "/notices",
-  help: "/help",
-  privacy: "/legal/privacy",
-};
+const { before, pages, widgets = [] } = await import(pathToFileURL(path.join(root, "flows/pages.mjs")).href);
+const facts = await before(given);
 const wanted = process.env.PAGES?.split(",").filter(Boolean);
-for (const [name, page] of Object.entries(pages)) {
+for (const [name, page] of Object.entries(pages(facts))) {
   if (wanted && !wanted.includes(name)) continue;
   try {
     open(page);
@@ -162,6 +129,107 @@ for (const [name, page] of Object.entries(pages)) {
   } catch (error) {
     say(`FAILED page ${name}: ${String(error).slice(0, 400)}`);
   }
+}
+
+// What the phone shows of the app while it is closed: the order of today, the menu behind the icon, the widgets. Phones change how all this is
+// pressed from year to year. So a step that finds nothing is told, and does not fail the run.
+if (!wanted) {
+  const quietly = async (name, steps) => {
+    try {
+      await steps();
+    } catch (error) {
+      say(`Not seen: ${name}. ${String(error).split("\n")[0].slice(0, 300)}`);
+    }
+  };
+  await quietly("outside", () => (isAndroid ? outsideOfAndroid(quietly) : outsideOfAnIphone(quietly)));
+}
+
+/** Where these words stand on the screen of an Android phone. */
+function placeOf(words) {
+  adb("shell", "uiautomator", "dump", "/sdcard/look.xml");
+  const nodes = adb("shell", "cat", "/sdcard/look.xml").match(/<node [^>]*>/g) ?? [];
+  const says = (node, what) => new RegExp(` ${what}="([^"]*)"`).exec(node)?.[1] ?? "";
+  const node = nodes.find((n) => words.test(says(n, "text")) || words.test(says(n, "content-desc")));
+  const [x1, y1, x2, y2] = (/bounds="\[(\d+),(\d+)\]\[(\d+),(\d+)\]"/.exec(node ?? "") ?? [])
+    .slice(1)
+    .map(Number);
+  if (y2 === undefined) throw new Error(`Nothing says ${words}`);
+  return [String(Math.round((x1 + x2) / 2)), String(Math.round((y1 + y2) / 2))];
+}
+async function press(words, ms = 60) {
+  const at = placeOf(words);
+  adb("shell", "input", "swipe", ...at, ...at, String(ms));
+  await wait(1800);
+}
+
+async function outsideOfAndroid(quietly) {
+  const name = new RegExp(`^${JSON.parse(readFileSync(path.join(root, "../../name.json"), "utf8")).name}`);
+  await quietly("the order in the notices", async () => {
+    adb("shell", "input", "keyevent", "KEYCODE_HOME");
+    adb("shell", "cmd", "statusbar", "expand-notifications");
+    await wait(2000);
+    await picture("outside-notices");
+    adb("shell", "cmd", "statusbar", "collapse");
+  });
+  await quietly("the order on the lock screen", async () => {
+    adb("shell", "input", "keyevent", "KEYCODE_SLEEP");
+    await wait(1500);
+    adb("shell", "input", "keyevent", "KEYCODE_WAKEUP");
+    await wait(2000);
+    await picture("outside-lock");
+    adb("shell", "wm", "dismiss-keyguard");
+    await wait(1500);
+  });
+  const allApps = async () => {
+    adb("shell", "input", "keyevent", "KEYCODE_HOME");
+    await wait(1200);
+    adb("shell", "input", "swipe", "360", "1300", "360", "300", "200");
+    await wait(1500);
+  };
+  await quietly("the menu behind the icon", async () => {
+    await allApps();
+    await press(name, 1200);
+    await picture("outside-icon");
+  });
+  for (const widget of widgets)
+    await quietly(`the widget ${widget}`, async () => {
+      await allApps();
+      await press(name, 1200);
+      await press(/^Widgets$/);
+      await picture("outside-widgets");
+      await press(new RegExp(widget));
+      await press(/^Add$/);
+      adb("shell", "input", "keyevent", "KEYCODE_HOME");
+      await wait(2500);
+      await picture(`outside-home-${widget.toLowerCase().replaceAll(" ", "-")}`);
+    });
+}
+
+async function outsideOfAnIphone(quietly) {
+  // What stands on the screen, in words. With it somebody finds the next button to press.
+  const words = (name) => {
+    const { stdout } = spawnSync(maestro, ["--device", udid, "hierarchy"], {
+      encoding: "utf8",
+      maxBuffer: 1 << 28,
+      timeout: 90_000,
+    });
+    writeFileSync(path.join(folder, `${name}.json.txt`), stdout ?? "");
+  };
+  for (const [step, file] of [
+    ["the order on the lock screen", "lock"],
+    ["the menu behind the icon", "icon"],
+  ])
+    await quietly(step, async () => {
+      const { status, stdout } = spawnSync(
+        maestro,
+        ["--device", udid, "test", path.join(root, "flows/outside", `${file}.yaml`)],
+        { cwd: folder, encoding: "utf8", maxBuffer: 1 << 28, timeout: 4 * 60_000 },
+      );
+      await wait(1500);
+      await picture(`outside-${file}`);
+      words(`outside-${file}`);
+      if (status !== 0) throw new Error((stdout ?? "").split("\n").slice(-12).join(" "));
+    });
 }
 
 // Whatever the app itself complained about.

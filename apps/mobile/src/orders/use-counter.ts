@@ -6,7 +6,7 @@ import { useGo } from "@eightblocks/phone/kit/go";
 import { askUser } from "@eightblocks/phone/platform/dialog";
 import { feel } from "@eightblocks/phone/platform/feel";
 import * as w from "@eightblocks/words";
-import { useCallback } from "react";
+import { useCallback, useState } from "react";
 import { milesFrom } from "../area/find";
 import { paths } from "../paths";
 import { renewOrders } from "./use-order";
@@ -22,8 +22,16 @@ const COUNTS = 60_000;
 export const waitsThere = (o: Order): boolean =>
   o.status === "ready" || (o.status === "expired" && o.keptUntil !== null && o.keptUntil >= o.today);
 
-/** What the shop knows of them. undefined: nothing has come yet. null: there is no signal. */
-export function useAtCounter(number: string, on = true, isAtTheCounter = false): Here | null | undefined {
+/**
+ * What the shop knows of them. undefined: nothing has come yet. null: there is no signal. `unheard`: at that moment they have pressed, and
+ * nobody has heard it. An older answer says nothing about it.
+ */
+export function useAtCounter(
+  number: string,
+  on = true,
+  isAtTheCounter = false,
+  unheard = 0,
+): Here | null | undefined {
   const q = useAsk(
     lookAtHere,
     { params: { number } },
@@ -36,12 +44,14 @@ export function useAtCounter(number: string, on = true, isAtTheCounter = false):
   // Each call that fails draws the page anew, so an old answer goes away by itself.
   const failed = q.errorUpdateCount > 0 && (q.isError || q.fetchStatus === "paused");
   if (q.data === undefined) return failed ? null : undefined;
-  return failed && Date.now() - q.dataUpdatedAt > COUNTS ? null : q.data;
+  const isOld = q.dataUpdatedAt < unheard || (failed && Date.now() - q.dataUpdatedAt > COUNTS);
+  return isOld ? null : q.data;
 }
 
 /** What somebody can say at the counter. */
 export function useSayHere(number: string) {
   const { run, ...press } = usePress();
+  const [unheard, setUnheard] = useState(0);
   const params = { number };
   const say = useCallback(
     (what: "counter" | "not_found" | "not_yet") =>
@@ -58,6 +68,7 @@ export function useSayHere(number: string) {
           // Somebody has handed it over meanwhile, and the page of the order says so.
           if (error.code === "too_late") void renewOrders();
           // Without a signal the page says "Say your name", and that is all there is to do.
+          if (error.code === "no_answer") setUnheard(Date.now());
           return error.code === "no_answer" || error.code === "too_late" ? "" : null;
         },
       ),
@@ -74,7 +85,7 @@ export function useSayHere(number: string) {
       await ask(undoGotIt, { params });
       await renewOrders();
     });
-  return { ...press, say, take, giveBack };
+  return { ...press, unheard, say, take, giveBack };
 }
 
 /** A few blocks. A phone does not know its place better than that inside a house. */
