@@ -257,6 +257,15 @@ export function makeFloorPages({ database, clock }: { readonly database: Databas
         }),
       ),
 
+    /** The same for our own page about a shop. */
+    devicesForUs: (shopId: string): Promise<readonly DeviceNow[]> =>
+      withLook(database, { kind: "system" }, async (trx) => {
+        const devices: DeviceNow[] = [];
+        for (const d of await shopDeviceStore(trx).of(shopId))
+          devices.push(await withName(trx, d, clock.now()));
+        return devices;
+      }),
+
     /** Whoever may see more than staff can: they say "It is me" on their own phone. */
     people: (at: At): Promise<readonly { readonly id: string; readonly name: string }[]> =>
       read(at, (trx) =>

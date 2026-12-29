@@ -56,6 +56,7 @@ import {
   setExtra,
   setOtherDay,
   stopBatch,
+  takeOffShelf,
   tickStopStep,
   undoHandOver,
   undoReady,
@@ -258,6 +259,7 @@ export function workRoutes(open: Open, app: App) {
       sound: t.sound,
       needsCode: t.needsCode,
       testOrder: t.testOrder,
+      offShelf: t.offShelf.map((l) => ({ ...lineView(l), because: l.because, sellable: l.sellable })),
       closing: t.closing && {
         at: iso(t.closing.at),
         counted: t.closing.counted && { at: iso(t.closing.counted.at), by: t.closing.counted.by },
@@ -687,6 +689,9 @@ export function workRoutes(open: Open, app: App) {
     await app.shopWrites(atWork(call).member, call.params.number, call.body.body);
     return done;
   });
+  open(takeOffShelf, (call) =>
+    app.takeOffShelf(atWork(call).member, call.params.number, call.body.sellAgain),
+  );
   open(boxDamaged, (call) => app.boxDamaged(atWork(call).member, call.params.number));
   open(fromShelf, async (call) => {
     await app.fromShelf(atWork(call).member, call.params.number);

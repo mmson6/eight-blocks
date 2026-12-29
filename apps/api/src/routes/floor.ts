@@ -66,7 +66,7 @@ const waitingView = (app: App, p: PulseNow["here"][number]): Waiting => ({
   })),
 });
 
-const deviceView = (d: DeviceNow, timeZone: string): ShopDevice => ({
+export const deviceView = (d: DeviceNow, timeZone: string): ShopDevice => ({
   id: d.id,
   kind: d.kind,
   platform: d.platform,

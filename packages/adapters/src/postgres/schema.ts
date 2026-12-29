@@ -1360,6 +1360,8 @@ export interface OrdersTable {
   ready_by: Date | null;
   name_for_counter: string | null;
   hides_name: Generated<boolean>;
+  off_shelf_at: Date | null;
+  off_shelf_by: string | null;
 }
 
 export interface OtherDayTable {

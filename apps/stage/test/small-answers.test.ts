@@ -21,6 +21,7 @@ import {
   setReadyBags,
   setShopHabits,
   shelfIsRight,
+  takeOffShelf,
   tickPacked,
   writeAboutOrder,
   writeToCustomer,
@@ -245,5 +246,40 @@ describe.skipIf(!adminUrl)("small answers for a shop", () => {
     // The app for customers has a number of its own.
     const newer = (await stage.team("jamie")).with({ "x-app": "roaster-android 1.2.0" });
     expect((await newer.ask(setShopHabits, { params, body: { mailComesAt: 800 } })).status).toBe(200);
+  });
+
+  it("lists a bag that belongs to nobody any more until somebody takes it off, and sells a fresh one again", async () => {
+    const jamie = await stage.team("jamie");
+    const left = async () => (await jamie.call(getToday, { params })).offShelf;
+    const sam = await buy({ email: "sam@example.com", name: "Sam Ortiz" });
+    const dana = await buy();
+    await stage.given.until({ number: sam, status: "ready" });
+    await stage.given.until({ number: dana, status: "ready" });
+    expect(await left()).toEqual([]);
+    await stage.given.change({ table: "orders", where: { number: sam }, set: { status: "refunded" } });
+    expect(await left()).toMatchObject([
+      { number: sam, called: "Sam Ortiz", because: "money_back", sellable: 1 },
+    ]);
+    const off = (number: string, sellAgain: boolean) =>
+      jamie.ask(takeOffShelf, { params: { ...params, number }, body: { sellAgain } });
+    // Dana still comes for hers.
+    expect((await off(dana, false)).code).toBe("changed_meanwhile");
+    const guji = async () =>
+      (await jamie.call(listShopCoffees, { params })).coffees.find((c) => /Guji/.test(c.name))?.sizes[0]
+        ?.ready;
+    const before = (await guji())?.bags ?? 0;
+    expect((await off(sam, true)).body).toEqual({ bags: 1 });
+    expect(await left()).toEqual([]);
+    expect((await guji())?.bags).toBe(before + 1);
+    // The second person who taps changes nothing.
+    expect((await off(sam, true)).body).toEqual({ bags: 0 });
+    expect((await guji())?.bags).toBe(before + 1);
+
+    // Seven days on the shelf, and seven more in which it is kept.
+    await stage.given.clock({ days: 10 });
+    await stage.settle();
+    expect(await left()).toEqual([]);
+    await stage.given.clock({ days: 8 });
+    expect(await left()).toMatchObject([{ number: dana, because: "nobody_came", sellable: 0 }]);
   });
 });

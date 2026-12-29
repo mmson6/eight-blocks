@@ -11,6 +11,7 @@ import {
   boxOf,
   boxPrice,
   type Clock,
+  canSellAgain,
   coffeesIn,
   deviceName,
   type EveryWeeks,
@@ -26,6 +27,7 @@ import {
   NotFound,
   nameForShop,
   nextRoastOf,
+  nobodysBag,
   OFTEN_WRONG,
   type OrderAction,
   type OrderRecord,
@@ -167,6 +169,8 @@ const OPEN: readonly OrderStatus[] = ["placed", "scheduled", "roasted", "ready"]
 const PAGE = 20;
 /** So far back somebody is found by the sound of a name. */
 const HEARD_DAYS = 60;
+/** A bag that belongs to nobody any more is looked for so far back. */
+const LEFT_DAYS = 60;
 /** So long somebody waits beside the printer. After that the page says that labels do not work right now. */
 const LATE_LABEL_MS = 60_000;
 /** A code of an order that is over is known for so long. */
@@ -759,12 +763,42 @@ export function makeWorkPages({ database, clock, secrets }: WorkPageDeps) {
           ? await asSystem(trx, () => firstNamesOf(trx, [counter.shelf_counted_by]))
           : null;
         const shelf = (l: LineOnPage) => l.order.roastId === null && ["placed"].includes(l.order.status);
+        const left = await trx
+          .selectFrom("orders")
+          .select("id")
+          .where("roastery_id", "=", at.shopId)
+          .where("fulfillment", "=", "pickup")
+          .where("status", "in", ["cancelled", "refunded", "expired"])
+          .where("fulfilled_at", "is", null)
+          .where("off_shelf_at", "is", null)
+          .where("ready_at", ">", new Date(now.getTime() - LEFT_DAYS * 86_400_000))
+          .orderBy("ready_at")
+          .execute();
+        const leftThere = await lines(
+          trx,
+          now,
+          left.map((x) => x.id),
+        );
         return {
           today,
           fresh: !newest && !forBusiness,
           newest: newest?.number ?? null,
           sound: bell?.enabled ?? true,
           needsCode: counter.pickup_proof === "code",
+          offShelf: leftThere.flatMap((l) => {
+            const because = nobodysBag(l.order, now);
+            return because
+              ? [
+                  {
+                    ...l,
+                    because,
+                    sellable: l.stopped
+                      ? 0
+                      : canSellAgain(l.order, today).reduce((n, i) => n + i.quantity, 0),
+                  },
+                ]
+              : [];
+          }),
           closing:
             closes === 0
               ? null

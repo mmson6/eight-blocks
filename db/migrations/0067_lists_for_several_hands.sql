@@ -201,6 +201,11 @@ insert into switch (key, enabled, value) values ('min_roaster_app_version', true
 alter table orders
   add column name_for_counter text check (char_length(name_for_counter) between 1 and 100),
   add column hides_name       boolean not null default false;
+-- A bag that belongs to nobody any more is listed until somebody has taken it off the shelf.
+alter table orders
+  add column off_shelf_at timestamptz,
+  add column off_shelf_by text;
+grant select (off_shelf_at) on orders to eb_app;
 -- That a shop hides a name is between the shop and us.
 grant select (name_for_counter) on orders to eb_app;
 -- They have said it once. It counts for the next orders, too.

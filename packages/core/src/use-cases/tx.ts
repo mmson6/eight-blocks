@@ -542,6 +542,8 @@ export interface Orders {
   /** The money of an order is released once. */
   /** The name in letters that the counter can read. */
   nameForCounter(orderId: string, name: string): Promise<void>;
+  /** The bag is off the shelf. False: somebody has said so already. */
+  offShelf(orderId: string, by: string, at: Date): Promise<boolean>;
   /** An insult: the number of the order stands in its place. */
   hideName(orderId: string): Promise<void>;
   /** The shop needs longer, and has said until when (roasters 2.12). */

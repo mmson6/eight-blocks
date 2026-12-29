@@ -561,6 +561,17 @@ export function orderStore(trx: Scoped, now: () => Date): Orders {
                     where id = ${item.id}`.execute(trx);
       }),
 
+    offShelf: (orderId, by, at) =>
+      asSystem(trx, async () => {
+        const done = await trx
+          .updateTable("orders")
+          .set({ off_shelf_at: at, off_shelf_by: by })
+          .where("id", "=", orderId)
+          .where("off_shelf_at", "is", null)
+          .executeTakeFirst();
+        return done.numUpdatedRows > 0n;
+      }),
+
     nameForCounter: (orderId, name) =>
       asSystem(trx, async () => {
         await trx.updateTable("orders").set({ name_for_counter: name }).where("id", "=", orderId).execute();

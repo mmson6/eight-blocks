@@ -386,6 +386,14 @@ export const Today = z.object({
   /** Since yesterday. */
   fresher: z.array(WorkLine),
   next: RoastBrief.nullable(),
+  /** Bags on the shelf that belong to nobody any more, until somebody has taken them off. */
+  offShelf: z.array(
+    WorkLine.extend({
+      because: z.enum(["money_back", "nobody_came"]),
+      /** So many of them are fresh enough to be sold again, without the old name. */
+      sellable: z.number(),
+    }),
+  ),
   /** Before the shop closes for the day somebody counts the shelf. null: it is closed today, or nobody picks up here. */
   closing: z
     .object({
@@ -1047,6 +1055,18 @@ export const writeToCustomer = endpoint({
   params: byNumber,
   body: z.object({ body: z.string().trim().min(2).max(1000) }),
   answer: Done,
+});
+
+export const takeOffShelf = endpoint({
+  id: "takeOffShelf",
+  method: "PUT",
+  path: "/v1/roaster/:shop/orders/:number/off-shelf",
+  door: "staff",
+  evenOld: true,
+  what: "This bag belongs to nobody any more, and is off the shelf. A fresh one can be sold again.",
+  params: byNumber,
+  body: z.object({ sellAgain: z.boolean() }),
+  answer: z.object({ bags: z.number() }),
 });
 
 export const boxDamaged = endpoint({

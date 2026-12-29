@@ -1,6 +1,7 @@
 import { z } from "zod";
 import { Day, Done, Moment } from "./common";
 import { endpoint } from "./endpoint";
+import { listShopDevices } from "./floor";
 import { NotReady } from "./joining";
 import { HeldBecause } from "./work";
 
@@ -177,6 +178,8 @@ export const getOurShop = endpoint({
       firstOrderOn: Day.nullable(),
     }),
     details: z.object({ askedOn: Day, answeredOn: Day.nullable() }).nullable(),
+    /** Its tablets and phones, so that we see why one of them does not ring when somebody calls. */
+    devices: listShopDevices.answer.shape.devices,
     team: z.array(
       z.object({
         id: z.string(),
@@ -300,6 +303,16 @@ export const endWithShop = endpoint({
   params: slug,
   body: z.object({ because: text(2000), atOnce: z.boolean() }),
   answer: z.object({ lastOrderOn: Day }),
+});
+
+export const ringAtShop = endpoint({
+  id: "ringAtShop",
+  method: "POST",
+  path: "/v1/admin/roasteries/:slug/devices/:id/ring",
+  door: "us",
+  what: "Lets a tablet of a shop ring once, while its owner is on the phone with us.",
+  params: slug.extend({ id: z.uuid() }),
+  answer: Done,
 });
 
 export const doForShop = endpoint({
