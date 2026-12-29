@@ -3,6 +3,7 @@
 import {
   type AnswerOf,
   deleteInvite,
+  type getPhoneAlerts,
   type getTeam,
   invitePerson,
   invitePersonAgain,
@@ -32,6 +33,7 @@ import { askApi } from "../browser/api";
 import { useCall, Wrong } from "../browser/use-call";
 import { paths } from "../paths";
 import { type AlertChoice, AlertToggles } from "./alert-toggles";
+import { PhoneAlerts } from "./phone-alerts";
 import { ROLES, roleOf, type TeamRole } from "./team-words";
 
 type Team = AnswerOf<typeof getTeam>;
@@ -42,24 +44,37 @@ export function TeamPage({
   team,
   today,
   owner,
+  leads,
+  phone,
   numbers,
 }: {
   readonly shop: string;
   readonly team: Team;
   readonly today: string;
   readonly owner: boolean;
+  /** Owner or manager: the tablets of the shop are theirs to add. */
+  readonly leads: boolean;
+  /** What comes to the phone of this person. */
+  readonly phone: AnswerOf<typeof getPhoneAlerts>;
   /** They see the numbers of the shop, and can hear about them. */
   readonly numbers: boolean;
 }) {
+  const mine = (
+    <Stack gap={28}>
+      <Alerts shop={shop} alerts={team.alerts} numbers={numbers} />
+      {phone.alerts.length > 0 ? <PhoneAlerts shop={shop} today={today} alerts={phone} /> : null}
+    </Stack>
+  );
   if (!owner) {
     return (
-      <div className="narrow-tool">
-        <Alerts shop={shop} alerts={team.alerts} numbers={numbers} />
-      </div>
+      <Stack gap={28} className="narrow-tool">
+        {leads ? <ToTheTablets shop={shop} hasTablet={phone.hasTablet} /> : null}
+        {mine}
+      </Stack>
     );
   }
   return (
-    <Split width={360} gap={[32, 40]} side={<Alerts shop={shop} alerts={team.alerts} numbers={numbers} />}>
+    <Split width={360} gap={[32, 40]} side={mine}>
       <Stack gap={20}>
         {team.stillRight ? (
           <Note kind="look" title="Is this still right?">
@@ -87,6 +102,7 @@ export function TeamPage({
         ) : null}
         <People shop={shop} team={team} today={today} />
         <AddSomeone shop={shop} />
+        <ToTheTablets shop={shop} hasTablet={phone.hasTablet} />
         <Stack gap={6}>
           {team.leavesOn ? (
             <Text as="p" size={16}>
@@ -108,6 +124,25 @@ export function TeamPage({
     </Split>
   );
 }
+
+/** What belongs to the shop and not to a person. */
+const ToTheTablets = ({ shop, hasTablet }: { readonly shop: string; readonly hasTablet: boolean }) => (
+  <Lined as="section">
+    <Stack gap={12}>
+      <SmallTitle as="h2">Tablets and phones of the shop</SmallTitle>
+      <Muted as="p">
+        {hasTablet
+          ? "The one at the counter rings when somebody says “I am here”."
+          : "A tablet at the counter rings when somebody says “I am here”, and everybody on the shift can use it. An old iPad is enough."}
+      </Muted>
+      <div>
+        <ButtonLink look="second" small to={paths.shop(shop, "team/devices")}>
+          {hasTablet ? "Look at them" : "Add one"}
+        </ButtonLink>
+      </div>
+    </Stack>
+  </Lined>
+);
 
 function People({
   shop,

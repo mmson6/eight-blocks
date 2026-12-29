@@ -113,3 +113,51 @@ test("the name is the largest word on a sticker, and a sign says where to stand"
   await expect(page.getByText("I am here")).toBeHidden();
   await see("8.27");
 });
+
+test("a tablet that belongs to the shop, and what comes to a phone", { tag: ["@s125", "@s127"] }, async ({
+  page,
+  given,
+  stand,
+  see,
+}) => {
+  const secret = "a-long-word-that-the-tablet-has-made-up";
+  const post = (path: string, body: object) =>
+    fetch(`${stand.api}${path}`, {
+      method: "POST",
+      headers: { "content-type": "application/json", "x-app": "roaster-ios/1.1.0" },
+      body: JSON.stringify(body),
+    }).then((r) => r.json() as Promise<Record<string, string>>);
+  const asks = await post("/v1/roaster-devices", {
+    kind: "tablet",
+    platform: "ios",
+    model: "iPad",
+    secret,
+  });
+  await workAs(page, given, stand.url, "ana", "/team");
+  await page.getByRole("switch", { name: "Every new order" }).click();
+  await page.getByLabel("On vacation? Quiet until").fill("2027-04-30");
+  await page.getByRole("button", { name: "Save", exact: true }).click();
+  await expect(page.getByText("Your phone is quiet until Friday, April 30.")).toBeVisible();
+  await press(page, "I am back");
+  await see("9.4");
+  await open(page, "Add one");
+  await page.getByLabel("The code on its screen").fill(asks.code ?? "");
+  await press(page, "Go on");
+  await expect(page.getByRole("heading", { name: "Add this iPad to Blue Door?" })).toBeVisible();
+  await see("9.11");
+  await press(page, "Yes, add it");
+  await expect(page.getByRole("heading", { name: "Tablets and phones of the shop" })).toBeVisible();
+  expect((await post(`/v1/roaster-devices/${asks.id}`, { secret })).state).toBe("added");
+  await page.getByLabel("Where is it?").selectOption({ label: "At the counter" });
+  await expect(page.getByRole("heading", { name: "Counter" })).toBeVisible();
+  await page.getByLabel("When somebody is at the counter").selectOption({ label: "Ring once" });
+  await press(page, "Let it ring now, Counter");
+  await expect(page.getByText("It rings within ten seconds. Do you hear it?")).toBeVisible();
+  await see("9.10");
+  await press(page, "Sign it out, Counter");
+  await press(page, "Yes, sign it out, Counter");
+  await expect(page.getByRole("heading", { name: "Counter" })).toBeHidden();
+  // The code was for one time.
+  await page.goto(`/tablet/${asks.code}`);
+  await expect(page.getByText("This code does not work any more")).toBeVisible();
+});

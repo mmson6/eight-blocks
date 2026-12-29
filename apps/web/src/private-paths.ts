@@ -25,6 +25,7 @@ export const PRIVATE = [
   "signin",
   "stop",
   "stopped",
+  "tablet",
 ] as const;
 export const PUBLIC = [
   ".well-known",

@@ -275,6 +275,8 @@ export const PAGES = [
   { id: "9.7", name: "One person on the team" },
   { id: "9.8", name: "Which shop?" },
   { id: "9.9", name: "Once a year: is this still right?" },
+  { id: "9.10", name: "Tablets and phones of the shop" },
+  { id: "9.11", name: "Add this iPad to the shop?" },
   { id: "10.1", name: "Overview" },
   { id: "10.2", name: "All orders" },
   { id: "10.3", name: "One payment, two orders" },
