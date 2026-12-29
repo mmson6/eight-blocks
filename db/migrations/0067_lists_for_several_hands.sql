@@ -54,6 +54,7 @@ alter table roast_batch
 alter table roastery
   add column printed_last    text check (printed_last in ('stickers', 'labels')),
   add column printed_last_at timestamptz;
+grant select (printed_last, printed_last_at) on roastery to eb_app;
 
 -- ---- Sold out for one roast -------------------------------------------------------------------------------------------------------
 
@@ -83,6 +84,8 @@ alter table green_purchase
 alter table orders
   add column name_for_counter text check (char_length(name_for_counter) between 1 and 100),
   add column hides_name       boolean not null default false;
+-- That a shop hides a name is between the shop and us.
+grant select (name_for_counter) on orders to eb_app;
 -- They have said it once. It counts for the next orders, too.
 alter table customer_profile add column name_for_counter text check (char_length(name_for_counter) between 1 and 100);
 

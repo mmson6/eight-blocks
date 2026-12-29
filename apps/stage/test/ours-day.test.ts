@@ -302,7 +302,7 @@ describe.skipIf(!adminUrl)("our own pages, the day", () => {
     const { rows: body } = await sql<{ src: string }>`
       select prosrc as src from pg_proc where proname = 'join_accounts'`.execute(stage.world.db);
     // They go with the account that ends, or follow another row by themselves.
-    const others = ["orders", "account_deletion"];
+    const others = ["orders", "account_deletion", "web_link", "its_me", "shop_device"];
     const missing = rows.map((r) => r.t).filter((t) => !others.includes(t) && !body[0]?.src.includes(t));
     expect(missing).toEqual([]);
   });

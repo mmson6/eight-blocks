@@ -236,3 +236,80 @@ begin
   update shop_device set acts_for = null, acts_until = null where roastery_id = old.roastery_id and acts_for = old.user_id;
   return old;
 end $$;
+
+-- Two accounts of one person become one (0023, 0064): what a team has set for its phones comes along, too.
+create or replace function join_accounts(p_from text, p_to text) returns void
+  language plpgsql security definer
+  set search_path = public, pg_temp
+  as $$
+  declare
+    t text;
+  begin
+    if p_from = p_to or not exists (select 1 from auth_user where id = p_to) then
+      raise exception 'join_accounts needs two accounts';
+    end if;
+    delete from roastery_follow f where f.user_id = p_from
+      and exists (select 1 from roastery_follow x where x.user_id = p_to and x.roastery_id = f.roastery_id);
+    delete from customer_roastery_link f where f.user_id = p_from
+      and exists (select 1 from customer_roastery_link x where x.user_id = p_to and x.roastery_id = f.roastery_id);
+    delete from message_preference f where f.user_id = p_from
+      and exists (select 1 from message_preference x where x.user_id = p_to and x.channel = f.channel and x.topic = f.topic);
+    delete from roastery_alert f where f.user_id = p_from
+      and exists (select 1 from roastery_alert x where x.user_id = p_to and x.roastery_id = f.roastery_id and x.topic = f.topic);
+    delete from phone_alert f where f.user_id = p_from
+      and exists (select 1 from phone_alert x where x.user_id = p_to and x.roastery_id = f.roastery_id and x.topic = f.topic);
+    -- What we told both of them stands there once.
+    delete from notice f where f.user_id = p_from
+      and exists (select 1 from notice x where x.user_id = p_to and x.key = f.key);
+    delete from roastery_member f where f.user_id = p_from
+      and exists (select 1 from roastery_member x where x.user_id = p_to and x.roastery_id = f.roastery_id);
+    delete from company_member f where f.user_id = p_from
+      and exists (select 1 from company_member x where x.user_id = p_to and x.company_id = f.company_id);
+    -- The first-order discount was used with both. It stays used.
+    update promo_redemption f set user_id = null where f.user_id = p_from and f.given_back_at is null
+      and exists (select 1 from promo_redemption x where x.user_id = p_to and x.roastery_id = f.roastery_id
+                  and x.given_back_at is null);
+    -- The same coffee in both: one goes on. A card lies with the number that its account has at the payment company, and only one
+    -- of the two numbers stays. So a regular order that comes along waits until somebody picks a card again.
+    update subscription f set status = 'stopped', stopped_because = 'us', stopped_at = now(), paused_because = null,
+        paused_until = null
+      where f.user_id = p_from and f.status <> 'stopped'
+      and exists (select 1 from subscription x where x.user_id = p_to and x.status <> 'stopped'
+                  and x.product_variant_id = f.product_variant_id and x.grind = f.grind and x.fulfillment = f.fulfillment);
+    if exists (select 1 from stripe_customer where user_id = p_to) then
+      update subscription set status = 'paused', paused_because = 'card', paused_until = null
+        where user_id = p_from and status = 'active';
+    end if;
+    update subscription_turn t set status = 'skipped', because = 'card'
+      where t.status in ('planned', 'set_aside', 'card_failed')
+      and exists (select 1 from subscription s where s.id = t.subscription_id and s.user_id = p_from and s.status <> 'active');
+    -- Friends who came through the word that goes belong to the one that stays.
+    update invite_use i set code = x.code from invite_code f, invite_code x
+      where f.user_id = p_from and x.user_id = p_to and i.code = f.code;
+    foreach t in array array['customer_profile', 'taste_profile', 'stripe_customer', 'invite_code', 'on_vacation'] loop
+      execute format('delete from %I where user_id = $1 and exists (select 1 from %I where user_id = $2)', t, t)
+        using p_from, p_to;
+    end loop;
+    update saved_address set is_default = false where user_id = p_from
+      and exists (select 1 from saved_address where user_id = p_to);
+
+    -- orders.user_id follows its checkout by itself.
+    foreach t in array array[
+      'account_stop', 'auth_account', 'auth_passkey', 'brew_log', 'calendar_feed', 'checkout', 'company_member',
+      'customer_profile', 'customer_roastery_link', 'device', 'invite_code', 'listing_claim', 'message_preference', 'notice',
+      'on_vacation', 'phone_alert', 'shop_note',
+      'points_ledger', 'promo_redemption', 'regular_message', 'roastery_alert', 'roastery_follow', 'roastery_member',
+      'saved_address', 'shelf_bag', 'stripe_customer', 'subscription', 'support_thread', 'taste_answer', 'taste_profile'] loop
+      execute format('update %I set user_id = $2 where user_id = $1', t) using p_from, p_to;
+    end loop;
+    update shop_device set acts_for = p_to where acts_for = p_from;
+    update order_event set actor_user_id = p_to where actor_user_id = p_from;
+    update problem_report set reported_by = p_to where reported_by = p_from;
+    update support_message set author_id = p_to where author_id = p_from;
+    update support_access set granted_by = p_to where granted_by = p_from;
+
+    delete from auth_session where user_id = p_from;
+    delete from email_change where user_id = p_from;
+    delete from auth_user where id = p_from;
+  end
+  $$;

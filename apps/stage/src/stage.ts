@@ -109,15 +109,20 @@ export async function openStage({ adminUrl, webUrl, env, log, empty, between }: 
    * the other.
    */
   const settle = (first?: () => void): Promise<void> => {
-    turn = turn.then(async () => {
-      first?.();
-      await worker.runJobs();
+    const sendAll = async () => {
       for (let round = 0; round < 50; round++) {
         const sent = (await worker.sendWhatWaits()) + (await outside.payouts.tell());
         const arriving = [...onTheWay];
         await Promise.all(arriving);
         if (sent + arriving.length === 0) break;
       }
+    };
+    turn = turn.then(async () => {
+      first?.();
+      // A clock that jumps by an hour jumps over everything that would have been sent in it. Our own watch does not have to see that.
+      if (first) await sendAll();
+      await worker.runJobs();
+      await sendAll();
     });
     return turn;
   };

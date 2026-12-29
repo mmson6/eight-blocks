@@ -7,6 +7,7 @@ import {
   cancelLabel,
   cancelOrder,
   cannotMake,
+  changePerson,
   disagreeWithProblem,
   fromShelf,
   getOrder,
@@ -16,6 +17,7 @@ import {
   getShopProblem,
   getShopStop,
   getStickers,
+  getTeam,
   getToday,
   getWork,
   handOver,
@@ -261,10 +263,14 @@ describe.skipIf(!adminUrl)("a day in the shop", () => {
       kind: "cannot_make",
       chosen: null,
     });
-    await jamie.call(writeToCustomer, {
-      params: { shop, number },
-      body: { body: "Sorry about that, Dana!" },
-    });
+    // Whoever only works there writes to nobody until the owner allows it.
+    const line = { params: { shop, number }, body: { body: "Sorry about that, Dana!" } };
+    expect((await jamie.ask(writeToCustomer, line)).code).toBe("not_yours");
+    const ana = await team("ana");
+    const { people } = await ana.call(getTeam, { params });
+    const person = people.find((p) => p.name.startsWith("Jamie"))?.id ?? "";
+    await ana.call(changePerson, { params: { shop, person }, body: { answersCustomers: true } });
+    await jamie.call(writeToCustomer, line);
     await stage.settle();
     expect(await stage.mailsTo(email)).toContain("line_from_shop");
     expect((await jamie.call(getShopOrder, { params: { shop, number } })).talk.at(-1)).toMatchObject({

@@ -57,9 +57,12 @@ alter table roastery
 -- ---- A new time, and a question put off -------------------------------------------------------------------------------------------
 
 -- The shop needs longer, and has said until when (App C.9). It takes the place of the hour of the roast.
+grant select (rings_here, roasts_late, mail_comes_at), update (rings_here, mail_comes_at) on roastery to eb_app;
 alter table orders add column ready_by timestamptz;
+grant select (ready_by) on orders to eb_app;
 -- "Later tonight": then we ask once more.
 alter table roast add column ask_again_at timestamptz;
+grant select (ask_again_at) on roast to eb_app;
 
 -- ---- Other hours on one day -------------------------------------------------------------------------------------------------------
 

@@ -348,13 +348,14 @@ export const makeMarkReady =
       });
       // Whoever was asked "wait, or the money back?" has the answer now.
       await tx.choices.close(order.id, "outdated", now);
-      // A tap on the wrong name can be taken back before anybody hears of it, and nobody is woken up by a bag of coffee.
+      // A tap on the wrong name can be taken back before anybody hears of it, and nobody is woken up by a bag of coffee. An owner who tries
+      // it out sits there and waits for the email.
       const { day, minutes } = localTime(now, order.shop.timeZone);
       const morning =
         minutes < FIRST_NEWS_MINUTES ? atLocal(day, FIRST_NEWS_MINUTES, order.shop.timeZone) : now;
       await tx.outbox.add(
         { kind: "email", email: "ready", about: { orderId: order.id, at: at.toISOString() } },
-        later(morning, minutesLater(at, UNDO_READY_MINUTES)),
+        order.isTest ? now : later(morning, minutesLater(at, UNDO_READY_MINUTES)),
       );
     });
 

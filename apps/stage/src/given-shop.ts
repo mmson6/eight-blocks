@@ -315,11 +315,13 @@ export class GivenShop extends Given {
       if (status === "roasted") return {};
       const next =
         o.fulfillment === "pickup" ? roast.pickup_from : (roast.boxes_leave_at ?? roast.pickup_from);
-      await this.clock({ to: new Date(next.getTime() - 20 * 60_000).toISOString() });
+      const before = o.fulfillment === "pickup" ? 22 : 20;
+      await this.clock({ to: new Date(next.getTime() - before * 60_000).toISOString() });
     }
     if (o.fulfillment === "pickup") {
       await app.markReady(me, number);
-      await this.deps.settle();
+      // The customer hears it after two minutes: until then the shop can take back a tap on the wrong name.
+      await this.clock({ minutes: 2 });
       if (status === "ready") return {};
       if (status === "expired") {
         const { hold_until } = await world.db
