@@ -81,25 +81,44 @@ jobs:
           sudo udevadm control --reload-rules
           sudo udevadm trigger --name-match=kvm
           df -h / | tail -1
-      - run: pnpm exec expo prebuild --platform android --no-install
+      # The app takes half an hour. If only a flow or this file has changed, it is the same one as before.
+      - id: kept
+        uses: actions/cache/restore@v5
+        with:
+          path: apps/mobile/kept
+          key: android-${{ hashFiles('apps/mobile/app/**', 'apps/mobile/src/**', 'apps/mobile/app.config.ts', 'apps/mobile/package.json', 'apps/mobile/modules/**', 'apps/mobile/assets/**', 'packages/*/src/**', 'packages/*/package.json', 'pnpm-lock.yaml', 'name.json', 'app-links.json') }}
+      - if: steps.kept.outputs.cache-hit != 'true'
+        run: pnpm exec expo prebuild --platform android --no-install
       # Only for a simulated phone: a quarter of the work.
-      - run: ./gradlew :app:assembleRelease -PreactNativeArchitectures=x86_64 --console=plain
+      - if: steps.kept.outputs.cache-hit != 'true'
+        run: |
+          ./gradlew :app:assembleRelease -PreactNativeArchitectures=x86_64 --console=plain
+          mkdir -p ../kept
+          cp app/build/outputs/apk/release/*.apk ../kept/eight-blocks.apk
         working-directory: apps/mobile/android
+      - if: steps.kept.outputs.cache-hit != 'true'
+        uses: actions/cache/save@v5
+        with:
+          path: apps/mobile/kept
+          key: ${{ steps.kept.outputs.cache-primary-key }}
       - uses: actions/upload-artifact@v7
         with:
           name: eight-blocks-test-android
-          path: apps/mobile/android/app/build/outputs/apk/release/*.apk
+          path: apps/mobile/kept/*.apk
           retention-days: 7
       - name: The pretend world
         run: scripts/pretend-world.sh
       - name: A phone with Android 16
         run: |
           export PATH="$ANDROID_HOME/cmdline-tools/latest/bin:$ANDROID_HOME/platform-tools:$ANDROID_HOME/emulator:$PATH"
+          # Some of these machines keep simulated phones elsewhere.
+          export ANDROID_AVD_HOME="$HOME/.android/avd"
+          mkdir -p "$ANDROID_AVD_HOME"
           image="system-images;android-36;google_apis;x86_64"
           yes | sdkmanager --install "emulator" "platform-tools" "$image" > /dev/null || true
           echo no | avdmanager create avd --force --name phone --package "$image" --device pixel_7
           printf '%s\n' hw.lcd.width=720 hw.lcd.height=1600 hw.lcd.density=280 hw.ramSize=2560 hw.cpu.ncore=2 hw.keyboard=yes \
-            disk.dataPartition.size=6G >> ~/.android/avd/phone.avd/config.ini
+            disk.dataPartition.size=6G >> "$ANDROID_AVD_HOME/phone.avd/config.ini"
           nohup emulator -avd phone -no-window -no-audio -no-boot-anim -no-snapshot -gpu swiftshader_indirect \
             -camera-back emulated > /tmp/emulator.log 2>&1 &
           timeout 600 adb wait-for-device shell 'while [ -z "$(getprop sys.boot_completed)" ]; do sleep 2; done'
@@ -107,7 +126,7 @@ jobs:
           adb shell settings put global stay_on_while_plugged_in 7
           echo "$ANDROID_HOME/platform-tools" >> "$GITHUB_PATH"
       - run: curl -fsSL https://get.maestro.mobile.dev | bash
-      - run: node scripts/walk.mjs android android/app/build/outputs/apk/release/app-release.apk "$RUNNER_TEMP/pictures"
+      - run: node scripts/walk.mjs android kept/eight-blocks.apk "$RUNNER_TEMP/pictures"
       - name: The pictures, on a branch of their own
         if: always()
         env:
