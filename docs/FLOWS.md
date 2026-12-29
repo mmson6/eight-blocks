@@ -262,7 +262,7 @@ Read on December 24, 2026. Not legal advice: the lawyer reads this table before 
 
 ## 9. Every situation, with its pages
 
-112 situations. The first 100 stand at the start of the design files too: customers and you in the website and the app, owners in the roastery file. Cafés and offices, and numbers that come in by themselves, came with version 1.2.
+135 situations. The first 100 stand at the start of the design files too: customers and you in the website and the app, owners in the roastery file. Cafés and offices, and numbers that come in by themselves, came with version 1.2 of the plan. The counter, the tablets and the phones of a team came with the app for roasteries. Its pages stand behind “Shop app”, and C.1 to C.13 are those of the customer’s app at the counter.
 
 Each one that has pages on the website has at least one browser test. The test says so with a tag, so `playwright test --grep "@s13\b"` runs everything about situation 13, and a full run fails if a situation has no test (`apps/e2e/src/lists.ts`).
 
@@ -1015,3 +1015,153 @@ The rules behind these are in `NUMBERS.md`, part 3.
 
 - **Website:** 5.83 A source has stopped → 18.6 Where your numbers come from
 - **Rule:** One email, and the week says what is missing. “Connect again” brings everything since then. “Disconnect” gives the key back, and what came in stays.
+
+### At the counter, and several hands (the app for roasteries)
+
+#### 113. “I am here”
+
+A bag is ready, and somebody stands in the shop.
+
+- **Website:** 3.2 Order: ready for pickup → 3.44 At the counter: I am here → 7.24 Somebody is at the counter → 7.18 Handed over, with undo → 8.27 A sign for the place of pickup
+- **App:** C.2 Ready, with the words of the shop → C.3 After “I am here” → C.4 Somebody has seen it → C.6 Handed over → C.11 Two orders at one shop
+- **Shop app:** 2.2 Today, a pickup day → 3.4 Did they say this name? → 3.5 Handed over, with undo
+- **Rule:** It rings once for all bags of one person, on the tablet at the counter first. If nobody taps for a minute, the phones of the team ring, too. A browser beside a tablet stays quiet. The first tap ends it everywhere.
+
+#### 114. Nobody taps, nobody comes, or nobody is there
+
+- **Website:** 3.44 At the counter: I am here → 7.24 Somebody is at the counter
+- **App:** C.5 Nobody has tapped → C.12 Too early: the button comes back
+- **Shop app:** 3.22 They are here, and nobody can find the bag
+- **Rule:** The phone never says more than is true. After three minutes, or if no screen can ring: “Say your name”. “They cannot find it” rings again. One order rings three times in an hour. “I have my coffee” counts like a tap of the shop, and can be taken back for ten minutes. After twenty minutes the line is gone, and no name is kept overnight.
+
+#### 115. A friend picks it up
+
+- **Website:** 3.45 A friend picks it up → 5.37 Friend picks up → 3.46 The page of a friend who picks up → 7.10 Hand over: by name
+- **App:** 5.13 Someone else picks it up → C.8 The page a friend gets
+- **Rule:** The link shows the name, the code and the way, and nothing about the money. Then the friend has the button “I am here”, and the customer has not. It ends with the pickup, with a new link, or when the customer picks it up after all.
+
+#### 116. The shop needs longer, and says when
+
+- **Website:** 7.28 Bags are late: tell them when → 5.85 The shop needs longer → 3.47 The shop needs longer, and says when
+- **App:** C.9 A new time
+- **Shop app:** 2.12 The promised time has passed → 2.4 Nobody pressed the button
+- **Rule:** Everybody hears the new hour at once. Until then nobody can take the money back, and from then on they can. Only an hour at which the door is open, today or on the next two days. “Later tonight” asks again at nine, and whoever says it twice is asked at nine from then on.
+
+#### 117. Other hours on one day
+
+The power is out, or it is December 24.
+
+- **Website:** 8.26 Other hours on one day → 5.84 Other hours on the day of the pickup → 3.2 Order: ready for pickup
+- **App:** C.10 The shop closes earlier today
+- **Shop app:** 8.16 Other hours on one day, or closed
+- **Rule:** Closes or opens at another hour, stays closed, or only has a sentence. Everybody on the shift can say it for today, the owner and a manager also for later days. Whoever could pick up on that day hears of it, and nobody loses their last day.
+
+#### 118. Somebody stands at a closed door
+
+- **Website:** 3.21 The shop was closed → 7.25 Somebody stands at a closed door
+- **App:** 5.12 The shop is closed
+- **Shop app:** 2.14 Somebody stands at a closed door
+- **Rule:** It rings, also outside of the quiet hours. “We open in 5 minutes” is on the customer’s screen a moment later. They can still choose another day, the mail for free, or the money, and the shop pays for that because the hours were its own.
+
+#### 119. A ready bag is bought by somebody who stands in the shop
+
+- **Website:** 7.24 Somebody is at the counter
+- **Shop app:** 3.23 A ready bag was sold
+- **Rule:** It has to be set aside within half an hour, or at the time that the checkout promised. “I am here” works for it at once.
+
+#### 120. A name in other letters
+
+- **Website:** 3.1 Order: waiting for the roast → 3.44 At the counter: I am here → 7.8 One order → 7.21 Stickers for the bags
+- **App:** C.13 A name in other letters
+- **Shop app:** 4.9 Stickers
+- **Rule:** We ask once for one that the counter can read. It is the largest word on the sticker, stays for the next orders, and is on the label of a box, too. An insult in place of a name becomes the number of the order, and we look at it.
+
+#### 121. A bag that belongs to nobody any more
+
+The money went back, or nobody came in fourteen days.
+
+- **Website:** 7.27 Bags that belong to nobody any more
+- **Shop app:** 3.16 Nobody came for a bag
+- **Rule:** It stands on Today until somebody has taken it off the shelf. A fresh one can be sold again, without the old name.
+
+#### 122. The count before closing
+
+- **Website:** 7.26 Before you close: is the shelf right?
+- **Shop app:** 2.9 Before you close: is the shelf right?
+- **Rule:** In the last hour before the door closes. A bag that is gone was handed over, and nobody pressed the button: then it counts now, with “by the count” in the history.
+
+#### 123. Something is wrong with a bag at the counter
+
+- **Website:** 7.29 Something is wrong with the bag → 7.8 One order → 5.9 The roaster cannot make it
+- **Shop app:** 3.20 Something is wrong with the bag → 3.25 After the pickup
+- **Rule:** Another bag was given, or there is none: then the customer chooses the next roast, another coffee or the money. “The bag is still here” takes a pickup back for fourteen days, and the customer reads why.
+
+#### 124. A roast that is a day early, or without one coffee
+
+- **Website:** 7.30 Roast it a day early → 8.11 Sold out → 7.5 After roasting
+- **Shop app:** 4.11 The next roast → 5.3 Sold out → 4.6 All roasted?
+- **Rule:** A day early closes the orders now, and the regular orders of that day come along. “Sold out for one roast” comes back by itself. If “All roasted” is pressed after midnight, the page asks for the day, because it stands on every bag.
+
+#### 125. A tablet that belongs to the shop
+
+- **Website:** 9.10 Tablets and phones of the shop → 9.11 Add this iPad to the shop? → 10.8 Approve or manage one roastery
+- **Shop app:** 12.1 Whose iPad is it? → 12.2 Add it with your phone → 12.3 Where will it be? → 12.4 Let it ring once → 8.10 The shop’s tablets → 8.14 Add a tablet
+- **Rule:** It works as staff, and stays when somebody leaves. An owner or a manager lets it in with the code on its screen, and signs it out from afar. If the one at the counter is silent while the shop is open, the phones of the team ring instead, and the owner hears of it.
+
+#### 126. “It is me”
+
+Somebody wants to see more on the shop’s tablet than staff may.
+
+- **Shop app:** 12.7 On the shop’s tablet: only what the shift needs → 8.15 Is it you, at the counter? → 12.8 Numbers on the shop’s tablet, for ten minutes → 12.17 Ana’s ten minutes
+- **Rule:** A yes on their own phone, or six numbers by email. For ten minutes, and until the screen goes dark. What only a person may do, like a new price or a stopped batch, carries their name.
+
+#### 127. The phones of the team
+
+- **Website:** 9.4 Team and alerts → 9.10 Tablets and phones of the shop
+- **Shop app:** 1.6 What should reach you → 2.8 What happened → 8.7 Alerts → 8.8 Notices are off
+- **Rule:** Everybody chooses their own, and nobody has to. For somebody at the counter only those phones ring that were used in the shop on that day. From 9:00 pm to 6:00 am they are quiet, except for the counter, a bag to set aside, a stopped coffee, and what somebody asked for.
+
+#### 128. One list for several hands
+
+- **Website:** 7.3 Roast plan → 7.5 After roasting → 7.21 Stickers for the bags
+- **Shop app:** 4.1 Roast plan of the day → 4.8 Pack, bag by bag → 4.4 Weigh a batch → 4.10 In the morning: put them on the shelf
+- **Rule:** The ticks at the packing table, the order of the roast, what is weighed and what lies in the roaster are the same on every device. “On the shelf” waits two minutes before customers hear it, and early in the morning until 7:00.
+
+#### 129. Green coffee arrives
+
+- **Website:** 16.15 Green coffee arrived, for whoever unloads it → 16.4 Green coffee → 16.8 Green arrived → 16.6 One green coffee
+- **Shop app:** 5.10 Green coffee → 5.12 Green arrived
+- **Rule:** Whoever unloads it says what stands there, and sees no price. The owner hears that the price is missing. Until it is typed, the numbers use the last one. A delivery that was typed wrong can be corrected, and every number since then follows.
+
+#### 130. A week that is not over
+
+- **Website:** 15.13 This week so far
+- **Shop app:** 6.1 Numbers, this week
+- **Rule:** What we know until this minute, compared with the week before until the same minute. What comes only on Monday says so.
+
+#### 131. A batch was weighed wrong
+
+- **Website:** 16.10 Weigh a batch → 16.14 One batch of the roast log
+- **Shop app:** 4.5 This batch lost too much → 4.20 One batch
+- **Rule:** Until the evening everybody on the shift can weigh it again, after that only the owner and a manager. What stood there before stays readable. A batch that got away is not packed, and its beans count as lost.
+
+#### 132. Boxes, and when the mail comes
+
+- **Website:** 7.12 Shipping labels → 7.19 Labels printed
+- **Shop app:** 3.10 Boxes to send → 3.24 What else a box can say
+- **Rule:** We ask once when the mail comes. An hour before, whoever leads the shop hears if a box has no label. A label carries the day of the mail that takes the box. A box that should have left yesterday stands first.
+
+#### 133. No signal in the shop
+
+- **Shop app:** 10.1 No signal in the back room → 10.2 Back online, and one thing needs a look
+- **Rule:** The shelf, the names, the plan and the packing list are on the device. Every tap keeps its own time, goes out by itself, and counts once. What nobody can answer for any more, like a bag that two people handed over, is shown once.
+
+#### 134. The order on the lock screen
+
+- **App:** C.1 The order on the lock screen → C.7 I am coming today
+- **Rule:** On the day on which a bag is ready, and on its last day. “I am here” and “Not today” work without opening the app. It leaves when the shop closes for the day. Without an account it works, too.
+
+#### 135. A page of the website, in the app for roasteries
+
+- **Shop app:** 8.9 A page of the website, in the app
+- **Rule:** What has no page of its own there opens as it is on the website, signed in. The link works once and for one minute, and what it opened ends with the app’s own sign-in.

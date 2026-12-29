@@ -35,6 +35,7 @@ import { paths } from "../paths";
 import { type AlertChoice, AlertToggles } from "./alert-toggles";
 import { PhoneAlerts } from "./phone-alerts";
 import { ROLES, roleOf, type TeamRole } from "./team-words";
+import { AppForShops } from "./the-app";
 
 type Team = AnswerOf<typeof getTeam>;
 
@@ -140,6 +141,7 @@ const ToTheTablets = ({ shop, hasTablet }: { readonly shop: string; readonly has
           {hasTablet ? "Look at them" : "Add one"}
         </ButtonLink>
       </div>
+      <AppForShops />
     </Stack>
   </Lined>
 );

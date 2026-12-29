@@ -20,6 +20,7 @@ export * from "./prepared";
 export * from "./regular";
 export * from "./shops";
 export * from "./sources";
+export * from "./stores";
 export * from "./taste";
 export * from "./team-notices";
 export * from "./weights";

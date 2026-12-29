@@ -295,7 +295,7 @@ export function OrderCounter({
 }
 
 /** Their name is in letters that nobody at the counter may be able to call out (App C.13). Asked once, and kept for the next orders. */
-function ReadableName({ order: o }: { readonly order: Order }) {
+export function ReadableName({ order: o }: { readonly order: Order }) {
   const router = useRouter();
   const [name, setName] = useState("");
   const { busy, wrong, setWrong, run } = useCall();

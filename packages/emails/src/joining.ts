@@ -333,8 +333,21 @@ export const shopIsOpen = (d: {
       : []),
     { button: "Open my page", to: d.url },
     { button: "Print the counter card", to: d.linksUrl, quiet: true },
+    ...theAppForShops(),
   ],
 });
+
+/** One of three places in which a shop hears of the app. The others are its pages Team and Today. */
+const theAppForShops = (): Mail["blocks"] => {
+  const links = w.storeLinks("roasters");
+  if (links.length === 0) return [];
+  return [
+    {
+      text: "There is an app for whoever works in your shop. On a tablet at the counter it rings when a customer says “I am here”.",
+    },
+    ...links.map((l) => ({ button: l.name, to: l.to, quiet: true })),
+  ];
+};
 
 /** 5.26 */
 export const licenseEnds = (d: {

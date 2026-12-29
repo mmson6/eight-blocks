@@ -27,7 +27,7 @@ import { PlaceMap } from "../shop/map";
 import { CoffeePhoto } from "../shop/picture";
 import { AskFriend, BuyAgain, CancelOrder, ShopIsClosed } from "./act";
 import { ChoiceForm, MovedButtons, WaitButtons } from "./choice-form";
-import { ImHere, UndoGotIt } from "./counter";
+import { ImHere, ReadableName, UndoGotIt } from "./counter";
 import { closedCard, directionsTo, friendOf, type Star, starOf, stepsOf, toCard } from "./order-words";
 import { nameOf, OrderCrumbs, Top } from "./top";
 
@@ -62,6 +62,11 @@ export function OrderPage({
       <Stack gap={[40, 72]}>
         <Stack gap={[24, 32]}>
           <Notes order={o} />
+          {o.counterName?.says === null && !o.gotItAt && !["shipped", "expired"].includes(o.status) ? (
+            <Panel>
+              <ReadableName order={o} />
+            </Panel>
+          ) : null}
           {o.choice?.kind === "moved" ? (
             <Moved order={o} answer={answer} />
           ) : (

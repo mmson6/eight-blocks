@@ -1,5 +1,9 @@
 {
   "name": "Eight Blocks",
   "address": "eightblocks.market",
-  "letters": "EB"
+  "letters": "EB",
+  "stores": {
+    "customers": { "ios": "", "android": "" },
+    "roasters": { "ios": "", "android": "" }
+  }
 }

@@ -22,6 +22,7 @@ import {
 import * as w from "@eightblocks/words";
 import type { ReactNode } from "react";
 import { paths } from "../paths";
+import { HearOfTheApp } from "../team/the-app";
 import { BusinessLine } from "../wholesale/business-line";
 import { PlaceTest, TakeOrdersAgain } from "./buttons";
 import { type BagsToHandOver, HandOver } from "./hand-over";
@@ -78,6 +79,7 @@ export function TodayPage({ work, today: t }: { readonly work: Work; readonly to
     <Stack gap={[28, 40]}>
       <Live />
       <Held work={work} />
+      <HearOfTheApp />
       <Urgent work={work} today={t} />
       <Soon work={work} today={t} />
       <Split

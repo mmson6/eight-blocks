@@ -274,3 +274,24 @@ test("a bag that belongs to nobody any more", { tag: "@s121" }, async ({ page, g
   await page.getByRole("button", { name: "Off the shelf, Dana K." }).click();
   await expect(page.getByRole("heading", { name: "Take these off the shelf" })).toBeHidden();
 });
+
+test("a name in other letters gets one that the counter can read", { tag: "@s120" }, async ({
+  page,
+  given,
+  stand,
+}) => {
+  const jihoon = { email: "jihoon@example.com", name: "박지훈" };
+  const { number } = await given.order({ ...jihoon, lines: [{ coffee: GUJI }] });
+  await given.signedIn(page.context(), stand.url, jihoon);
+  await page.goto(`/orders/${number}`);
+  await page.getByLabel("How may they call you out?").fill("Jihoon Park");
+  await press(page, "Save");
+  await expect(page.getByLabel("How may they call you out?")).toBeHidden();
+  await given.until(number, "ready");
+  await given.clock({ to: WEDNESDAY });
+  await page.goto(`/orders/${number}/counter`);
+  await expect(page.getByText("Jihoon Park", { exact: true })).toBeVisible();
+  await expect(page.getByText("박지훈")).toBeVisible();
+  await workAs(page, given, stand.url, "jamie", `/orders/${number}`);
+  await expect(page.getByText("They write it 박지훈. On the bag stands Jihoon Park")).toBeVisible();
+});
