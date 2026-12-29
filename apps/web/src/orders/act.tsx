@@ -7,7 +7,6 @@ import {
   type Order,
   receiptAgain,
   reportProblem,
-  sendToFriend,
 } from "@eightblocks/contracts";
 import {
   Button,
@@ -255,59 +254,6 @@ export const Print = () => (
     Print
   </Button>
 );
-
-/** Somebody else picks it up. They get the code and the way there by email (Web 3.6). */
-export function SendToFriend({ order: o }: { readonly order: Order }) {
-  const [open, setOpen] = useState(false);
-  const [email, setEmail] = useState("");
-  const [sentTo, setSentTo] = useState("");
-  const { busy, wrong, setWrong, run } = useCall();
-  const send = (event: FormEvent) => {
-    event.preventDefault();
-    const to = email.trim();
-    if (!w.isEmail(to)) return setWrong("Type an email, like name@example.com.");
-    void run(async () => {
-      await askApi(sendToFriend, { params: { number: o.number }, body: { email: to } });
-      setSentTo(to);
-      setOpen(false);
-      setEmail("");
-    });
-  };
-  return (
-    <>
-      {sentTo ? (
-        <Text as="p" role="status" align="center">
-          We sent the code and the way there to {sentTo}.
-        </Text>
-      ) : null}
-      <Button look="second" full onClick={() => setOpen(true)}>
-        Send to a friend
-      </Button>
-      {open ? (
-        <Sheet title="Who picks it up?" onClose={() => setOpen(false)}>
-          <form onSubmit={send} noValidate className="stack" style={{ gap: 16 }}>
-            <P>
-              They get an email with this code, the address, and the hours of {o.shop.name}. Nothing about
-              your payment stands in it.
-            </P>
-            <Field
-              label="Their email"
-              type="email"
-              name="friend"
-              inputMode="email"
-              value={email}
-              wrong={wrong}
-              onChange={(e) => setEmail(e.target.value)}
-            />
-            <Button type="submit" full busy={busy}>
-              Send
-            </Button>
-          </form>
-        </Sheet>
-      ) : null}
-    </>
-  );
-}
 
 /** The letter to the friend once more, maybe to another address (docs/FLOWS.md, situation 38). */
 export function AskFriend({ order: o, look }: { readonly order: Order; readonly look?: ButtonLook["look"] }) {

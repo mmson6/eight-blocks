@@ -46,6 +46,8 @@ const STEPS: readonly string[] = [
   "ship_instead",
   "send_again",
   "pickup_instead",
+  "say_got_it",
+  "undo_got_it",
 ];
 
 /** "Visa ending 6411" */

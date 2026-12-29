@@ -41,6 +41,7 @@ export * from "./orders/here";
 export * from "./orders/hold";
 export * from "./orders/live";
 export * from "./orders/mail-holidays";
+export { newTimes } from "./orders/new-times";
 export { type OrderPlan, type Overdue, overdue } from "./orders/overdue";
 export * from "./orders/packing";
 export * from "./orders/roast-days";

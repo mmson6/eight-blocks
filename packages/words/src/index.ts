@@ -1,5 +1,6 @@
 export * from "./base";
 export * from "./cities";
+export * from "./counter";
 export * from "./customers";
 export * from "./directory";
 export * from "./email";

@@ -102,6 +102,8 @@ export const Pulse = z.object({
   }).nullable(),
   /** This phone says nothing about the counter today. */
   isOffToday: z.boolean(),
+  /** A tablet at the counter rings, so a browser beside it stays quiet. */
+  tabletRings: z.boolean(),
 });
 export type Pulse = z.infer<typeof Pulse>;
 

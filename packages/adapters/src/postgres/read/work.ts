@@ -26,6 +26,7 @@ import {
   mailTakesIt,
   NotFound,
   nameForShop,
+  newTimes,
   nextRoastOf,
   nobodysBag,
   OFTEN_WRONG,
@@ -811,6 +812,7 @@ export function makeWorkPages({ database, clock, secrets }: WorkPageDeps) {
                 },
           testOrder: all.find((l) => l.order.isTest)?.order.number ?? (await lastTest(trx, at.shopId)),
           late,
+          newTimes: late.some((l) => l.what === "ready") ? newTimes(shop, now) : [],
           questions: questions.map((q) => ({
             id: q.id,
             name: q.pickup_name ?? "",
@@ -1723,6 +1725,7 @@ const SHOP_STEPS: Readonly<Partial<Record<OrderAction, string>>> = {
   undo_hand_over: "undo_hand_over",
   cannot_make: "cannot_make",
   from_shelf: "from_shelf",
+  left_here: "still_here",
 };
 
 async function orderOnPage(trx: Scoped, at: At, line: LineOnPage, now: Date, clock: Clock, secrets: Secrets) {
@@ -1821,6 +1824,7 @@ async function orderOnPage(trx: Scoped, at: At, line: LineOnPage, now: Date, clo
 
   const allowed = allowedActions(order, "roastery", now);
   const can = allowed.flatMap((a) => SHOP_STEPS[a] ?? []);
+  if (order.fulfillment === "pickup" && allowed.includes("none_left")) can.push("bag_wrong");
   const closed = order.changeUntil === null || order.changeUntil <= now;
   if (
     order.fulfillment === "shipping" &&

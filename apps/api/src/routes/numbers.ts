@@ -75,14 +75,15 @@ export function numbersRoutes(open: Open, app: App) {
     return app.lookAtNumbers({ who: at.who, shopId: at.shopId }, page, far);
   };
   /** Who said that a delivery is here: people by their first name, tablets by their place. */
-  const namesFor = (
+  /** Who typed it, by first name. We look at the numbers when an owner asks us to, and never at who does what in a shop. */
+  const namesFor = async (
     call: Parameters<typeof look>[0],
     rows: readonly { readonly saidBy?: string | null | undefined }[],
-  ) =>
-    app.pages.work.namesOf(
-      atWork(call).at,
-      rows.flatMap((b) => (b.saidBy ? [b.saidBy] : [])),
-    );
+  ): Promise<ReadonlyMap<string, string>> => {
+    const { at } = atWork(call);
+    const ids = rows.flatMap((b) => (b.saidBy ? [b.saidBy] : []));
+    return at.isUs || ids.length === 0 ? new Map() : app.pages.work.namesOf(at, ids);
+  };
 
   // ---- the review
 

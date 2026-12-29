@@ -17,6 +17,7 @@ export const PRIVATE = [
   "hi",
   "join",
   "orders",
+  "pickup",
   "prepared",
   "receipt",
   "roaster",

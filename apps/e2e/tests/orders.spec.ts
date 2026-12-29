@@ -131,10 +131,10 @@ test("ready, the code, a friend, and picked up", { tag: ["@s20", "@s21"] }, asyn
   await expect(title(page)).toHaveText("Dana Kim");
   await expect(page.getByText("Pickup code", { exact: true })).toBeVisible();
   await see("3.6");
-  await page.getByRole("button", { name: "Send to a friend" }).click();
+  await page.getByRole("link", { name: "A friend picks it up" }).click();
   await page.getByLabel("Their email").fill("min@example.com");
   await page.getByRole("button", { name: "Send", exact: true }).click();
-  await expect(page.getByText("We sent the code and the way there to min@example.com.")).toBeVisible();
+  await expect(page.getByText("We sent the way there and the code to min@example.com.")).toBeVisible();
   const friend = await seeMail("5.37", "min@example.com", "friend_picks_up");
   expect(friend.text).toContain("2451 N Milwaukee Ave");
   expect(friend.text).not.toContain("$");

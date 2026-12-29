@@ -360,6 +360,8 @@ export const RoastPlan = RoastBrief.extend({
 export type RoastPlan = z.infer<typeof RoastPlan>;
 
 export const Today = z.object({
+  /** The clock of the server. */
+  now: Moment,
   /** The very first one has not come yet (7.2). */
   fresh: z.boolean(),
   testOrder: z.string().nullable(),
@@ -386,6 +388,8 @@ export const Today = z.object({
   /** Since yesterday. */
   fresher: z.array(WorkLine),
   next: RoastBrief.nullable(),
+  /** "Not yet? Tell them when.": the hours that `sayNewTime` takes for bags that are late. Empty: none of them is. */
+  newTimes: z.array(Moment),
   /** Bags on the shelf that belong to nobody any more, until somebody has taken them off. */
   offShelf: z.array(
     WorkLine.extend({
@@ -696,6 +700,10 @@ export const ShopStep = z.enum([
   "print_label",
   "cancel_label",
   "roast_test",
+  /** Another bag was given, or there is none left (roasters 3.20). */
+  "bag_wrong",
+  /** It is still here, although somebody had pressed “Hand over” (roasters 3.25). */
+  "still_here",
 ]);
 
 export const ShopOrder = z.object({

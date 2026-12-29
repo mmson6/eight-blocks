@@ -40,6 +40,8 @@ export const CustomerStep = z.enum([
   "ship_instead",
   "send_again",
   "pickup_instead",
+  "say_got_it",
+  "undo_got_it",
 ]);
 
 export const ProblemKind = z.enum([

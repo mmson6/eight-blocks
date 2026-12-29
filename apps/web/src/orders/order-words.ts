@@ -65,6 +65,18 @@ function waitsForFriend(o: Order, gift: NonNullable<Order["gift"]>): Star {
   };
 }
 
+/** The shop has said another hour, before the first one was over (App C.9). */
+function newTime(o: Order): Star {
+  const ready = o.pickupFrom ?? o.now;
+  const was = o.newTime?.was;
+  return {
+    state: `${w.shortShop(o.shop.name)} needs a little longer`,
+    title: `Ready ${w.dayAndTime(ready, zoneOf(o), o.today)}`,
+    day: on(o, ready),
+    text: `${was ? `Instead of ${w.dayAndTime(was, zoneOf(o), o.today)}. ` : ""}Please wait for our email before you go. If it is not ready by then, you choose: wait, or all your money back.`,
+  };
+}
+
 export function starOf(o: Order): Star {
   const { today } = o;
   const shop = w.shortShop(o.shop.name);
@@ -76,6 +88,7 @@ export function starOf(o: Order): Star {
     case "placed":
     case "scheduled": {
       if (o.late !== "on_time") return notReady(o);
+      if (o.newTime) return newTime(o);
       if (o.roastOn === null) {
         return {
           state: "From the shelf",
@@ -100,6 +113,7 @@ export function starOf(o: Order): Star {
 
     case "roasted": {
       if (o.late !== "on_time") return notReady(o);
+      if (o.newTime) return newTime(o);
       const state = roastedWhen(o);
       if (o.get === "shipping") {
         return {
@@ -125,11 +139,15 @@ export function starOf(o: Order): Star {
       const name = o.pickup?.name ?? "";
       const where = `At the counter, say your name: ${name}. ${o.isTest ? "" : "It is paid. "}${o.shop.name}, ${o.shop.address}.`;
       const open = w.openNext(o.shop.hours, o.now, zoneOf(o), o.shop.closedDays);
-      if (!open) return { state: "Ready for pickup", title: "Ready for you", day: today, text: where };
+      // "Closes earlier today: the power is out" (App C.10).
+      const special = o.shop.otherDays.find((d) => d.day === today);
+      const says = special?.note ? `${shop} says: “${special.note}” ` : "";
+      const state = special?.isDifferent ? "Ready, and other hours today" : "Ready for pickup";
+      if (!open) return { state, title: "Ready for you", day: today, text: `${says}${where}` };
       const title = open.now
         ? `Come by until ${w.clock(open.closes)} today`
         : `Come by ${w.when(open.day, today)}, ${w.clock(open.opens)} to ${w.clock(open.closes)}`;
-      return { state: "Ready for pickup", title, day: open.day, text: where };
+      return { state, title, day: open.day, text: `${says}${where}` };
     }
 
     case "shipped": {

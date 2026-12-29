@@ -253,6 +253,7 @@ export function workRoutes(open: Open, app: App) {
     const leads = (at.role === "owner" || at.role === "manager") && !at.isUs;
     const [t, soon] = await Promise.all([work.today(at), leads ? app.whatIsSoon(member) : []]);
     return {
+      now: iso(app.clock.now()),
       soon: soon.map(({ weLook, ...x }) => ({ ...x, weLook: weLook === true })),
       fresh: t.fresh,
       newest: t.newest,
@@ -260,6 +261,7 @@ export function workRoutes(open: Open, app: App) {
       needsCode: t.needsCode,
       testOrder: t.testOrder,
       offShelf: t.offShelf.map((l) => ({ ...lineView(l), because: l.because, sellable: l.sellable })),
+      newTimes: t.newTimes.map(iso),
       closing: t.closing && {
         at: iso(t.closing.at),
         counted: t.closing.counted && { at: iso(t.closing.counted.at), by: t.closing.counted.by },

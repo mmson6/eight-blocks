@@ -260,7 +260,7 @@ export function singleDayLines(days: readonly SingleDay[], today: Day): string[]
     });
 }
 /** People leave out the last dot. */
-const closeSentence = (text: string): string =>
+export const closeSentence = (text: string): string =>
   /[.!?…]$/.test(text.trim()) ? text.trim() : `${text.trim()}.`;
 
 /** What stands beside a door: the hours of a week, and below them the days that are different and come soon. */

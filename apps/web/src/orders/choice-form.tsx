@@ -8,6 +8,7 @@ import { type ReactNode, useState } from "react";
 import { askApi } from "../browser/api";
 import { useCall, Wrong } from "../browser/use-call";
 import { paths } from "../paths";
+import { AtTheDoor } from "./counter";
 import { toCard } from "./order-words";
 import { nameOf, Top } from "./top";
 
@@ -146,6 +147,7 @@ export function ChoiceForm({
       <Top small={nameOf(o)} title={page.title}>
         {page.text}
       </Top>
+      {c.kind === "shop_closed" ? <AtTheDoor order={o} /> : null}
       {unknown ? (
         <Note kind="look" title="USPS does not know this address either">
           Please look at it once more on the next page. Often only the apartment is missing.

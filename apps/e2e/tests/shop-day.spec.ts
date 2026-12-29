@@ -63,6 +63,8 @@ test("the morning of a roast: how much, all roasted, packed, handed over", { tag
   await press(page, "Tell 1 pickup customer it is ready");
   await expect(page.getByRole("button", { name: /^Tell/ })).toBeHidden();
   await seeMail("5.3", DANA, "just_roasted");
+  // Two minutes, in which a wrong tap can be taken back.
+  await given.clock({ minutes: 3 });
   await seeMail("5.4", DANA, "ready");
 
   await page.goto(DOOR);

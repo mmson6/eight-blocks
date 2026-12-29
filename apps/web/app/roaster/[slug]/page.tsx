@@ -1,4 +1,4 @@
-import { getPageOfShop, getToday } from "@eightblocks/contracts";
+import { getPageOfShop, getPulse, getToday } from "@eightblocks/contracts";
 import * as w from "@eightblocks/words";
 import type { Metadata } from "next";
 import { redirect } from "next/navigation";
@@ -7,8 +7,9 @@ import { paths } from "../../../src/paths";
 import { askForPage } from "../../../src/server/api";
 import { leads, type ShopParams, workFor } from "../../../src/server/work";
 import { FreePage } from "../../../src/setup/free-page";
+import { AtCounter } from "../../../src/work/at-counter";
 import { NewOrders } from "../../../src/work/new-orders";
-import { FirstDay, PauseButton, TodayPage } from "../../../src/work/today";
+import { FirstDay, OtherHours, PauseButton, TodayPage } from "../../../src/work/today";
 
 export const metadata: Metadata = { title: "Today" };
 
@@ -35,7 +36,10 @@ export default async function Page({ params }: ShopParams) {
       </ShopPage>
     );
   }
-  const today = await askForPage(getToday, { params: { shop: slug } }, paths.shop(slug));
+  const [today, pulse] = await Promise.all([
+    askForPage(getToday, { params: { shop: slug } }, paths.shop(slug)),
+    askForPage(getPulse, { params: { shop: slug }, body: {} }, paths.shop(slug)),
+  ]);
   // Whoever never had an order and leaves again needs no first steps.
   const isFirstDay = today.fresh && !work.leaving?.isOver;
   const title = w.longDay(work.today).replace(/, (\w{3})\w* /, ", $1 ");
@@ -44,9 +48,19 @@ export default async function Page({ params }: ShopParams) {
       work={work}
       on="Today"
       title={title}
-      actions={isFirstDay ? <ShopState work={work} /> : <PauseButton work={work} />}
+      actions={
+        isFirstDay ? (
+          <ShopState work={work} />
+        ) : (
+          <>
+            <OtherHours work={work} />
+            <PauseButton work={work} />
+          </>
+        )
+      }
     >
       <NewOrders newest={today.newest} sound={today.sound} />
+      <AtCounter shop={slug} first={pulse} needsCode={today.needsCode} timeZone={work.timeZone} />
       {isFirstDay ? <FirstDay work={work} today={today} /> : <TodayPage work={work} today={today} />}
     </ShopPage>
   );

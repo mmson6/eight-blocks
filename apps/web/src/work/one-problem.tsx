@@ -73,7 +73,9 @@ export function QuestionPage({
   if (!q) return null;
   const first = w.firstName(p.name);
   const given = q.handedOver;
-  const proof = given?.proof ? { name: "by name", code: "by code", qr: "by QR code", count: "by the count" }[given.proof] : null;
+  const proof = given?.proof
+    ? { name: "by name", code: "by code", qr: "by QR code", count: "by the count" }[given.proof]
+    : null;
   return (
     <Split
       width={340}

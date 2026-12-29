@@ -1,4 +1,5 @@
-import { dayAt, firstName, longDay, onDay, shortShop, time } from "./base";
+import { firstName, shortShop, time } from "./base";
+import { opensWords } from "./counter";
 
 // The order on the lock screen (App C.1). Three lines at most, so it can be read while walking.
 
@@ -108,21 +109,13 @@ export function liveWords(face: LiveFaceWords, o: LiveAbout): LiveWords {
         ...plain,
         title: `${shop} is closed now`,
         line: face.opens
-          ? `Open again ${opensOn(face.opens, o)}`
+          ? `Open again ${opensWords(face.opens, o)}`
           : bags
             ? `Your ${bags} wait there`
             : "Your bag waits there",
         tone: "closed",
       };
   }
-}
-
-/** "on Friday at 8:00 am", "on Monday, May 3". A lock screen is read the next morning, too, so it never says "tomorrow". */
-function opensOn(at: Date | string, o: Pick<LiveAbout, "timeZone" | "today">): string {
-  const on = dayAt(at, o.timeZone);
-  if (on === o.today) return `today at ${time(at, o.timeZone)}`;
-  const inDays = (Date.parse(on) - Date.parse(o.today)) / 86_400_000;
-  return inDays > 6 ? `on ${longDay(on)}` : `on ${onDay(on, o.today)} at ${time(at, o.timeZone)}`;
 }
 
 /** What a phone reads out, and what stands there where no card can. */

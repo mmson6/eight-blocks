@@ -24,6 +24,7 @@ import { asSystem } from "../roles";
 import { loadOrders } from "../stores/orders";
 import { shopDeviceStore } from "../stores/shop-devices";
 import { mustWorkAt } from "../stores/shops";
+import { tabletsAtTheCounter } from "../team-phones";
 import type { At } from "./work";
 
 // The floor of a shop: who stands at the counter, whether anything is new, its tablets, and the phones of the team (roasters 2.2, 2.8, 8.7,
@@ -57,6 +58,7 @@ export interface PulseNow {
   readonly itsMe: { readonly id: string; readonly device: string; readonly until: Date } | null;
   readonly device: DeviceNow | null;
   readonly isOffToday: boolean;
+  readonly tabletRings: boolean;
 }
 export interface NoteOnPage {
   readonly id: string;
@@ -244,6 +246,7 @@ export function makeFloorPages({ database, clock }: { readonly database: Databas
             itsMe: ask ? { id: ask.id, device: deviceName(ask), until: ask.until } : null,
             device: device ? await withName(trx, device, now) : null,
             isOffToday: off?.is_off ?? false,
+            tabletRings: (await tabletsAtTheCounter(trx, at.shopId, now)).some((t) => t.canBeHeard),
           };
         });
       }),

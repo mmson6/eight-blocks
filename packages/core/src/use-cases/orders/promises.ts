@@ -1,4 +1,5 @@
 import { windowsOn } from "../../orders/hold";
+import { NEW_TIME_DAYS } from "../../orders/new-times";
 import { atLocal, localTime } from "../../shared/local-time";
 import { addDays, type PlainDate } from "../../shared/plain-date";
 import { NotFound, Refused } from "../../shared/refused";
@@ -14,8 +15,6 @@ const LATE_HOUR = 21;
 /** After this it is too late for tonight, and we ask in the morning. */
 const TOO_LATE_MINUTES = 20 * 60 + 30;
 const MORNING_HOUR = 8;
-/** So far ahead a new time can be. After that it is another day, and the roast moves. */
-const NEW_TIME_DAYS = 2;
 
 export interface NewTime {
   /** All bags of this roast that are late, or only these orders. */

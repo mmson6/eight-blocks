@@ -25,8 +25,10 @@ import { paths } from "../paths";
 import { BusinessLine } from "../wholesale/business-line";
 import { PlaceTest, TakeOrdersAgain } from "./buttons";
 import { type BagsToHandOver, HandOver } from "./hand-over";
+import { AskLater, NewTimes } from "./late";
 import { onTheShelf, whatFor } from "./line-words";
 import { Live } from "./live";
+import { CountTheShelf, OffTheShelf, Soon } from "./today-more";
 
 /** What the counter needs to know about bags that wait. Others with the same first name are named too. */
 export const bagsOf = (o: WorkLine, all: readonly WorkLine[], today: string): BagsToHandOver => ({
@@ -63,9 +65,12 @@ export function TodayPage({ work, today: t }: { readonly work: Work; readonly to
   const order = (o: WorkLine) => to(`orders/${o.number}`);
   const nothing =
     !t.roast &&
+    t.offShelf.length === 0 &&
     t.pickups.length + t.toShip.length + t.toSetAside.length + t.forBusinesses.length + t.fresher.length ===
       0;
   const calm = nothing && t.late.length === 0 && t.questions.length === 0;
+  // A bag that was ready when somebody bought it belongs to no roast here.
+  const packAt = t.toSetAside.find((o) => o.roastOn && !o.fromReady)?.roastOn;
   // Its roast days may go on for its own bags, but here nobody orders for them any more.
   const hasClosed = work.leaving?.isOver === true;
   const next = hasClosed && t.next?.orders === 0 ? null : t.next;
@@ -74,6 +79,7 @@ export function TodayPage({ work, today: t }: { readonly work: Work; readonly to
       <Live />
       <Held work={work} />
       <Urgent work={work} today={t} />
+      <Soon work={work} today={t} />
       <Split
         width={400}
         gap={[28, 40]}
@@ -119,10 +125,7 @@ export function TodayPage({ work, today: t }: { readonly work: Work; readonly to
                 ))}
               </Lines>
               <div style={{ paddingTop: 14 }}>
-                <ButtonLink
-                  small
-                  to={t.toSetAside[0]?.roastedOn ? to(`roasts/${t.toSetAside[0].roastedOn}`) : to("orders")}
-                >
+                <ButtonLink small to={packAt ? to(`roasts/${packAt}`) : to("orders")}>
                   Pack them
                 </ButtonLink>
               </div>
@@ -154,6 +157,8 @@ export function TodayPage({ work, today: t }: { readonly work: Work; readonly to
               </Lines>
             </Part>
           ) : null}
+          <CountTheShelf work={work} today={t} />
+          <OffTheShelf work={work} today={t} />
           {t.toShip.length > 0 ? (
             <Part title="To ship today" more={<Muted>{w.count(t.toShip.length, "order")}</Muted>}>
               <Lines label="To ship today">
@@ -302,7 +307,28 @@ function Urgent({ work, today: t }: { readonly work: Work; readonly today: Today
               </Line>
             ))}
           </Lines>
+          <NotYet work={work} today={t} />
         </Note>
+      ) : null}
+    </>
+  );
+}
+
+/** Nobody has pressed the button, and it is not done yet either: later tonight, or a new time for whoever waits (roasters 2.4, 2.12). */
+function NotYet({ work, today: t }: { readonly work: Work; readonly today: Today }) {
+  const roast = t.late.find((o) => o.what === "roast" && o.roastOn === work.today)?.roastOn;
+  const ready = t.late.filter((o) => o.what === "ready");
+  return (
+    <>
+      {roast ? <AskLater shop={work.slug} roastOn={roast} timeZone={work.timeZone} /> : null}
+      {ready.length > 0 && t.newTimes.length > 0 ? (
+        <NewTimes
+          shop={work.slug}
+          numbers={ready.map((o) => o.number)}
+          times={t.newTimes}
+          timeZone={work.timeZone}
+          today={work.today}
+        />
       ) : null}
     </>
   );
@@ -522,6 +548,14 @@ export function FirstDay({ work, today: t }: { readonly work: Work; readonly tod
     </Stack>
   );
 }
+
+/** "Closed early today": everybody on the shift can say it (roasters 8.16). */
+export const OtherHours = ({ work }: { readonly work: Work }) =>
+  work.role === "accountant" || work.leaving?.isOver ? null : (
+    <ButtonLink look="second" small to={paths.shop(work.slug, "days/other", { day: work.today })}>
+      Other hours today
+    </ButtonLink>
+  );
 export const PauseButton = ({ work }: { readonly work: Work }) =>
   work.takesOrders && (work.role === "owner" || work.role === "manager") ? (
     <ButtonLink look="second" small to={paths.shop(work.slug, "pause")}>

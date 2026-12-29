@@ -1,0 +1,148 @@
+import type { Today, Work, WorkLine } from "@eightblocks/contracts";
+import { ButtonLink, Line, Lines, Muted, Note, Row, Stack, Text, Title } from "@eightblocks/ui";
+import * as w from "@eightblocks/words";
+import { paths } from "../paths";
+import { ItIsGone, ShelfIsRight, TakeOff } from "./shelf-buttons";
+
+// What the page Today says besides the work of the day: what will stop the orders soon, the count before closing, and bags that belong to nobody.
+
+type What = Today["soon"][number]["what"];
+const SOON: Readonly<
+  Record<What, { title: (on: string) => string; text: string; button: string; page: string }>
+> = {
+  license: {
+    title: (on) => `Your food license ends ${on}`,
+    text: "After that day no new orders come in. Send the new one, or the receipt for its renewal.",
+    button: "Send the license",
+    page: "open/business",
+  },
+  agreement: {
+    title: (on) => `A new agreement counts ${on}`,
+    text: "Read it and sign it before that day, and nothing stops.",
+    button: "Read the agreement",
+    page: "open/agreement",
+  },
+  details: {
+    title: (on) => `Is everything still right? Please look ${on}`,
+    text: "Once a year we ask for your name, address, bank and license. One tap if nothing has changed.",
+    button: "Look at them",
+    page: "check",
+  },
+  bank: {
+    title: (on) => `Your money waits for a bank account ${on}`,
+    text: "Without one, no new orders come in after that day.",
+    button: "Connect a bank",
+    page: "open/bank",
+  },
+  fee: {
+    title: (on) => `Your commission changes ${on}`,
+    text: "The time with the lower rate is over then. What counts afterwards stands in your agreement.",
+    button: "See your payouts",
+    page: "payouts",
+  },
+  goal: {
+    title: (on) => `Your goal ends ${on}`,
+    text: "Look at how close you are, and set the next one.",
+    button: "See the goal",
+    page: "review",
+  },
+};
+
+/** Only for whoever leads the shop. A day is known, so nobody is surprised. */
+export function Soon({ work, today: t }: { readonly work: Work; readonly today: Today }) {
+  if (t.soon.length === 0) return null;
+  return (
+    <Stack gap={12}>
+      {t.soon.map((s) => {
+        const words = SOON[s.what];
+        const on = w.when(s.on, work.today);
+        return (
+          <Note
+            key={s.what}
+            kind={s.weLook ? "info" : "look"}
+            live={false}
+            title={words.title(untilWords(s.what, on))}
+          >
+            <span>
+              {s.weLook
+                ? "Your new papers are here, and we look at them. You have nothing to do."
+                : words.text}
+            </span>
+            {s.weLook ? null : (
+              <div className="note__act">
+                <ButtonLink look="second" small to={paths.shop(work.slug, words.page)}>
+                  {words.button}
+                </ButtonLink>
+              </div>
+            )}
+          </Note>
+        );
+      })}
+    </Stack>
+  );
+}
+const untilWords = (what: What, on: string): string =>
+  what === "agreement" ? `from ${on}` : what === "details" || what === "bank" ? `until ${on}` : on;
+
+const bagsIn = (o: WorkLine): number => o.items.reduce((n, i) => n + i.quantity, 0);
+/** The shelf is counted in the last hour before the door closes. */
+const COUNT_FROM_MS = 3_600_000;
+
+/** Before the shop closes somebody counts: a bag that is gone was handed over, and nobody has pressed the button (roasters 2.9). */
+export function CountTheShelf({ work, today: t }: { readonly work: Work; readonly today: Today }) {
+  if (!t.closing || t.pickups.length === 0) return null;
+  const left = Date.parse(t.closing.at) - Date.parse(t.now);
+  if (left > COUNT_FROM_MS || t.closing.counted) return null;
+  const bags = t.pickups.reduce((n, o) => n + bagsIn(o), 0);
+  return (
+    <Stack gap={4} as="section">
+      <Row between align="baseline" gap={16}>
+        <Title>Before you close: is the shelf right?</Title>
+        <Muted>
+          {w.count(bags, "bag")} for {w.count(t.pickups.length, "person", "people")}
+        </Muted>
+      </Row>
+      <Text as="p">Count the shelf. Is a bag gone? Then somebody has it, and nobody pressed the button.</Text>
+      <Lines label="On the shelf before you close">
+        {t.pickups.map((o) => (
+          <Line
+            key={o.number}
+            title={o.name}
+            sub={o.coffees}
+            to={paths.shop(work.slug, `orders/${o.number}`)}
+          >
+            <ItIsGone shop={work.slug} number={o.number} name={o.name} />
+          </Line>
+        ))}
+      </Lines>
+      <div style={{ paddingTop: 14 }}>
+        <ShelfIsRight shop={work.slug} />
+      </div>
+    </Stack>
+  );
+}
+
+/** The money went back, or nobody came: the bag still stands there, and belongs to nobody any more (roasters 3.16). */
+export function OffTheShelf({ work, today: t }: { readonly work: Work; readonly today: Today }) {
+  if (t.offShelf.length === 0) return null;
+  return (
+    <Stack gap={4} as="section">
+      <Row between align="baseline" gap={16}>
+        <Title>Take these off the shelf</Title>
+        <Muted>{w.count(t.offShelf.length, "order")}</Muted>
+      </Row>
+      <Lines label="Take these off the shelf">
+        {t.offShelf.map((o) => (
+          <Line
+            key={o.number}
+            title={o.name}
+            sub={`${o.coffees}. ${o.because === "money_back" ? "The money went back" : "Nobody came for it"}`}
+            to={paths.shop(work.slug, `orders/${o.number}`)}
+          >
+            <TakeOff shop={work.slug} number={o.number} name={o.name} sellable={o.sellable} />
+          </Line>
+        ))}
+      </Lines>
+    </Stack>
+  );
+}

@@ -1,8 +1,7 @@
 import type { Order } from "@eightblocks/contracts";
-import { IconButton, Muted, P, Stack, ToolTitle } from "@eightblocks/ui";
+import { ButtonLink, IconButton, Muted, P, Stack, ToolTitle } from "@eightblocks/ui";
 import { paths } from "../paths";
 import { Qr } from "../shop/qr";
-import { SendToFriend } from "./act";
 
 /** "Show my code" (Web 3.6). The name is usually enough. */
 export function PickupCode({ order: o, site }: { readonly order: Order; readonly site: string }) {
@@ -27,11 +26,12 @@ export function PickupCode({ order: o, site }: { readonly order: Order; readonly
           <span className="code-page__code">{o.pickup.code}</span>
         </Stack>
         <P size={15} style={{ maxWidth: 300 }}>
-          Your name is usually enough. Show this if they ask, or send it to a friend who is picking up for
-          you.
+          Your name is usually enough. Show this if they ask.
         </P>
       </div>
-      <SendToFriend order={o} />
+      <ButtonLink look="second" full to={paths.order(o.number, "friend")}>
+        A friend picks it up
+      </ButtonLink>
     </main>
   );
 }

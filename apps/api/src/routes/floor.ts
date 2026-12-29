@@ -120,6 +120,7 @@ export function floorRoutes(open: Open, app: App) {
         acts: p.device.acts && { name: w.firstName(p.device.acts.name), until: iso(p.device.acts.until) },
       },
       isOffToday: p.isOffToday,
+      tabletRings: p.tabletRings,
     };
   });
   open(answerHere, async (call) => {

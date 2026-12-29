@@ -1,5 +1,8 @@
+import { listOtherDays } from "@eightblocks/contracts";
 import type { Metadata } from "next";
 import { ShopPage } from "../../../../src/frames/shop";
+import { paths } from "../../../../src/paths";
+import { askForPage } from "../../../../src/server/api";
 import { type Words, word } from "../../../../src/server/order";
 import { daysOf } from "../../../../src/server/setup";
 import { leads, only, type ShopParams, workFor } from "../../../../src/server/work";
@@ -14,9 +17,16 @@ export default async function Page({ params, searchParams }: ShopParams & { read
     ((await word(searchParams, key)) ?? "").split("; ").filter(Boolean).slice(0, 20);
   const [work, days] = await Promise.all([workFor(slug, "days"), daysOf(slug)]);
   only(leads(work));
+  const others = await askForPage(listOtherDays, { params: { shop: slug } }, paths.shop(slug, "days"));
   return (
     <ShopPage work={work} on="Roast days" title="Roast days">
-      <RoastDays work={work} days={days} offPage={await names("off")} onSale={await names("on")} />
+      <RoastDays
+        work={work}
+        days={days}
+        others={others}
+        offPage={await names("off")}
+        onSale={await names("on")}
+      />
     </ShopPage>
   );
 }

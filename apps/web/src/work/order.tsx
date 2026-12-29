@@ -25,6 +25,7 @@ import { paths } from "../paths";
 import { CancelLabel, FromShelf, ItIsReady, RoastTest, UndoHandOver } from "./buttons";
 import { CannotMake } from "./cannot-make";
 import { type BagsToHandOver, HandOver } from "./hand-over";
+import { BagIsWrong, HideName, StillHere } from "./what-happened";
 
 export const orderSub = (o: ShopOrder): string =>
   [
@@ -94,11 +95,17 @@ export function ShopOrderPage({
                   Their email does not work. Please tell them at the counter.
                 </Text>
               ) : null}
+              {o.typedName ? (
+                <Muted as="p" size={14}>
+                  They write it {o.typedName}. On the bag stands {o.called}, so that everybody can read it.
+                </Muted>
+              ) : null}
               <div>
                 <ButtonLink look="second" small to={to(`orders/${o.number}/message`)}>
                   Send a message
                 </ButtonLink>
               </div>
+              {o.isTest || o.gift ? null : <HideName shop={work.slug} order={o} />}
             </Stack>
           </Lined>
           {o.can.includes("cannot_make") ? (
@@ -124,6 +131,7 @@ export function ShopOrderPage({
               </span>
             </Note>
           ))}
+        <Told work={work} order={o} />
         <Where work={work} order={o} code={code} />
         <Stack gap={10} as="section">
           <Title>Pack</Title>
@@ -176,6 +184,32 @@ export function ShopOrderPage({
         ) : null}
       </Stack>
     </Split>
+  );
+}
+
+/** What whoever stands behind the counter has to know before anything else (roasters 3.21). */
+function Told({ work, order: o }: { readonly work: Work; readonly order: ShopOrder }) {
+  if (["cancelled", "refunded"].includes(o.status)) return null;
+  const isOver = ["fulfilled", "shipped"].includes(o.status);
+  const lines = [
+    o.atBankSince
+      ? `They asked their bank for the money ${w.when(w.dayAt(o.atBankSince, work.timeZone), o.today)}. We answer the bank, and you have nothing to do.`
+      : null,
+    o.friend && !isOver ? `Somebody else picks it up. They say “${o.called}”, and they have the code.` : null,
+    o.newTime && o.pickupFrom && ["placed", "scheduled", "roasted"].includes(o.status)
+      ? `You told them that it is ready ${w.dayAndTime(o.pickupFrom, work.timeZone, o.today)}.`
+      : null,
+    o.neighbor && o.status === "ready"
+      ? `${o.neighbor.name} picked up at ${w.time(o.neighbor.at, work.timeZone)}. That is the name next to it on the shelf, if you cannot find it.`
+      : null,
+  ].filter((line) => line !== null);
+  if (lines.length === 0) return null;
+  return (
+    <Note live={false}>
+      {lines.map((line) => (
+        <span key={line}>{line}</span>
+      ))}
+    </Note>
   );
 }
 
@@ -265,6 +299,8 @@ function Where({
       open={code !== undefined}
     />
   ) : null;
+  const bagIsWrong =
+    o.can.includes("bag_wrong") && !o.isTest ? <BagIsWrong shop={work.slug} order={o} /> : null;
   const ready = o.can.includes("mark_ready") ? <ItIsReady shop={work.slug} number={o.number} /> : null;
   const label = o.can.includes("print_label") ? (
     <ButtonLink to={to("labels")} full="phone">
@@ -391,6 +427,7 @@ function Where({
           text={o.readyAt ? `Ready since ${at(o.readyAt)}` : undefined}
         >
           {give}
+          {bagIsWrong}
         </Card>
       );
     case "shipped":
@@ -408,13 +445,13 @@ function Where({
         </Card>
       );
     case "fulfilled": {
-      const given = o.history.findLast((h) => h.what === "handed_over" || h.what === "delivered");
+      const given = o.history.findLast((h) => ["handed_over", "got_it", "delivered"].includes(h.what));
       const replaced = o.newBags.length > 0 && !given;
       return (
         <Card
           state={replaced ? "Replaced" : o.get === "pickup" ? "Picked up" : "Delivered"}
           day={given ? at(given.at) : replaced ? "A new bag is on its way" : "Done"}
-          text={given ? handedBy(given) : replaced ? "These bags stay with you." : undefined}
+          text={given ? handedBy(given, first) : replaced ? "These bags stay with you." : undefined}
         >
           {o.can.includes("undo_hand_over") && o.undoUntil ? (
             <>
@@ -422,6 +459,10 @@ function Where({
               <Muted size={14}>Until {w.time(o.undoUntil, zone)}</Muted>
             </>
           ) : null}
+          {o.can.includes("still_here") && given && !replaced ? (
+            <StillHere shop={work.slug} order={o} />
+          ) : null}
+          {given && !replaced ? bagIsWrong : null}
         </Card>
       );
     }
@@ -551,16 +592,18 @@ function Receive({ order: o }: { readonly order: ShopOrder }) {
 
 type Entry = ShopOrder["history"][number];
 const PROOF = { name: "by name", code: "by code", qr: "by QR code", count: "by the count" } as const;
-const handedBy = (h: Entry): string =>
-  w.sentence(
-    [
-      h.by && h.by !== "customer" ? `by ${h.by}` : null,
-      h.proof ? PROOF[h.proof] : null,
-      h.note === "Photo ID" ? "with a photo ID" : null,
-    ]
-      .filter(Boolean)
-      .join(", "),
-  );
+const handedBy = (h: Entry, first = "The customer"): string =>
+  h.what === "got_it"
+    ? `${first} said that they have it`
+    : w.sentence(
+        [
+          h.by && h.by !== "customer" ? `by ${h.by}` : null,
+          h.proof ? PROOF[h.proof] : null,
+          h.note === "Photo ID" ? "with a photo ID" : null,
+        ]
+          .filter(Boolean)
+          .join(", "),
+      );
 
 const HAPPENED: Readonly<Record<string, string>> = {
   placed: "Ordered",
@@ -570,6 +613,9 @@ const HAPPENED: Readonly<Record<string, string>> = {
   ready: "Ready",
   hold_extended: "Waits longer",
   handed_over: "Handed over",
+  got_it: "The customer said that they have it",
+  new_time: "A new time",
+  counter: "At the counter",
   label_printed: "Label printed",
   label_cancelled: "Label cancelled",
   second_box: "The cancelled label was used, too",
@@ -590,12 +636,31 @@ const HAPPENED: Readonly<Record<string, string>> = {
   batch_choice: "The customer chose",
 };
 
+/** What somebody tapped at the counter (`makeAtCounter` in core): `another_bag:torn` */
+const AT_COUNTER: Readonly<Record<string, string>> = {
+  "another_bag:torn": "Another bag, because the first one was open",
+  "another_bag:wrong_grind": "Another bag, because of the grind",
+  "another_bag:wrong_coffee": "Another bag, because it was the wrong coffee",
+  "another_bag:wants_another": "Another bag, because they wanted one",
+  "none_left:torn": "The bag was open, and there was no other one",
+  "none_left:wrong_grind": "The wrong grind, and there was no other bag",
+  "none_left:wrong_coffee": "The wrong coffee, and there was no other bag",
+  "none_left:wants_another": "They wanted another bag, and there was none",
+  "none_left:not_found": "Nobody could find the bag",
+};
+const UNDONE: Readonly<Record<string, string>> = {
+  forgot: "They forgot it here",
+  somebody_else: "It was the wrong name, and the bag is here",
+  none_left: "They gave the bag back",
+};
+
 /** What happened, and what still comes. */
 function history(o: ShopOrder, zone: string): Step[] {
   const past = o.history
     .filter((h) => HAPPENED[h.what])
     .map((h): Step => {
       const kind = h.what === "problem_reported" && h.note ? w.PROBLEMS_AT_SHOP[h.note] : undefined;
+      const counter = h.what === "counter" ? AT_COUNTER[h.note ?? ""] : undefined;
       const by =
         h.what === "handed_over"
           ? handedBy(h).toLowerCase()
@@ -603,8 +668,14 @@ function history(o: ShopOrder, zone: string): Step[] {
             ? `by ${h.by}`
             : "";
       return {
-        name: kind ?? w.GIFT_NOTES[h.note ?? ""] ?? HAPPENED[h.what],
-        detail: [w.dayAndTime(h.at, zone, o.today), by].filter(Boolean).join(", "),
+        name: kind ?? counter ?? w.GIFT_NOTES[h.note ?? ""] ?? UNDONE[h.note ?? ""] ?? HAPPENED[h.what],
+        detail: [
+          w.dayAndTime(h.at, zone, o.today),
+          h.what === "new_time" && h.note ? `ready ${w.dayAndTime(h.note, zone, o.today)}` : null,
+          by,
+        ]
+          .filter(Boolean)
+          .join(", "),
         state: "done",
       };
     });

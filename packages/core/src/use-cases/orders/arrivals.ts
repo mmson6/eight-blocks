@@ -119,7 +119,9 @@ export async function hereNow(tx: Tx, order: OrderRecord, now: Date): Promise<He
   const last = await tx.arrivals.lastOf(order.id);
   const isOpen = isOpenNow(shop, now);
   const heard = shop.ringsHere && canHear(await tx.arrivals.screens(shop.id, now));
-  const state = hereState(last, heard, now);
+  const told = hereState(last, heard, now);
+  // Who has the coffee stands in the order. A tap on the wrong name is taken back there, and then nobody has it.
+  const state = order.status === "fulfilled" ? "done" : told === "done" ? "quiet" : told;
   const used = await tx.arrivals.ringsSince(order.id, new Date(now.getTime() - HOUR));
   return {
     state,

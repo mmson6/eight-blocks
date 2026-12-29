@@ -27,6 +27,7 @@ import { PlaceMap } from "../shop/map";
 import { CoffeePhoto } from "../shop/picture";
 import { AskFriend, BuyAgain, CancelOrder, ShopIsClosed } from "./act";
 import { ChoiceForm, MovedButtons, WaitButtons } from "./choice-form";
+import { ImHere, UndoGotIt } from "./counter";
 import { closedCard, directionsTo, friendOf, type Star, starOf, stepsOf, toCard } from "./order-words";
 import { nameOf, OrderCrumbs, Top } from "./top";
 
@@ -154,6 +155,12 @@ function Buttons({ order: o, cancel }: { readonly order: Order; readonly cancel:
       </ButtonLink>
     );
   }
+  // The friend's page has the button then, and this one has not (App C.8).
+  const friend = o.isTest ? null : (
+    <ButtonLink to={page("friend")} look="second">
+      {o.friend ? "Your friend picks it up" : "A friend picks it up"}
+    </ButtonLink>
+  );
   switch (o.status) {
     case "placed":
     case "scheduled":
@@ -176,6 +183,9 @@ function Buttons({ order: o, cancel }: { readonly order: Order; readonly cancel:
               Change this order
             </ButtonLink>
           ) : null}
+          {o.get === "pickup" && o.roastOn === null && !o.friend && !o.isTest ? (
+            <ImHere number={o.number} look="second" />
+          ) : null}
           <CancelOrder order={o} open={cancel} />
           {o.replaces ? null : (
             <ButtonLink to={page("receipt")} look="second">
@@ -187,9 +197,7 @@ function Buttons({ order: o, cancel }: { readonly order: Order; readonly cancel:
     case "roasted":
       return o.get === "pickup" ? (
         <>
-          <ButtonLink to={page("code")} look="second">
-            A friend picks it up
-          </ButtonLink>
+          {friend}
           {mayShip ? (
             <ButtonLink to={page("ship")} look="second">
               Ship it instead, {shipFor}
@@ -202,7 +210,9 @@ function Buttons({ order: o, cancel }: { readonly order: Order; readonly cancel:
     case "ready":
       return (
         <>
-          {directions("main")}
+          {o.friend || o.isTest ? null : <ImHere number={o.number} />}
+          {directions(o.friend || o.isTest ? "main" : "second")}
+          {friend}
           <ButtonLink to={page("code")} look="second" className="grow-phone">
             Show my code
           </ButtonLink>
@@ -228,6 +238,8 @@ function Buttons({ order: o, cancel }: { readonly order: Order; readonly cancel:
               <ButtonLink to={page("problem/missing")} look="second" className="grow-phone">
                 {o.gift ? `${friendOf(o.gift)} does not have it` : "It is not here"}
               </ButtonLink>
+            ) : o.allowed.includes("undo_got_it") ? (
+              <UndoGotIt number={o.number} />
             ) : (
               <ButtonLink to={page("problem/counter", { what: "given_to_someone_else" })} look="second">
                 That was not me
@@ -239,8 +251,13 @@ function Buttons({ order: o, cancel }: { readonly order: Order; readonly cancel:
     case "expired":
       return o.keptUntil && o.keptUntil >= o.today ? (
         <>
-          {mayShip ? <ButtonLink to={page("ship")}>Ship it to me, {shipFor}</ButtonLink> : null}
-          {directions(mayShip ? "second" : "main")}
+          {o.friend || o.isTest ? null : <ImHere number={o.number} />}
+          {mayShip ? (
+            <ButtonLink to={page("ship")} look="second">
+              Ship it to me, {shipFor}
+            </ButtonLink>
+          ) : null}
+          {directions("second")}
         </>
       ) : (
         <BuyAgain again={o.again} />
@@ -409,6 +426,14 @@ function YourCoffee({ order: o }: { readonly order: Order }) {
     o.gift?.waits && o.gift.asked ? ["We wrote to", o.gift.asked.email] : null,
     o.allowed.includes("cancel") && o.changeUntil
       ? ["Cancel until", w.dayAndTime(o.changeUntil, zone, today)]
+      : null,
+    o.friend && !o.gotItAt
+      ? [
+          "Picked up by",
+          <Inline key="friend" to={paths.order(o.number, "friend")}>
+            {o.friend.email ?? "A friend with a link"}
+          </Inline>,
+        ]
       : null,
     o.regular
       ? [

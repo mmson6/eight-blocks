@@ -1331,6 +1331,43 @@
   line-height: 68px;
   letter-spacing: 0.06em;
 }
+.counter-page__middle {
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+  gap: 24px;
+}
+/* As large as the phone lets it be: somebody reads it over a counter. */
+.counter-page__name {
+  font-size: clamp(56px, 21vw, 148px);
+  line-height: 0.93;
+  font-weight: 700;
+  letter-spacing: -0.05em;
+  margin-left: -0.04em;
+  overflow-wrap: anywhere;
+}
+.counter-page__bags {
+  background: var(--color-surface);
+  border-radius: var(--radius-pill);
+  padding: 16px 20px;
+}
+.counter-page__code {
+  font-size: 44px;
+  line-height: 48px;
+  letter-spacing: 0.04em;
+}
+.counter-page__tick {
+  width: 32px;
+  height: 32px;
+  border-radius: 50%;
+  background: var(--color-ink);
+  color: var(--color-on-ink);
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  flex: none;
+}
 .again-page {
   width: 100%;
   max-width: 560px;
