@@ -19,6 +19,8 @@ appId: market.eightblocks.app.test
 - tapOn: "Add a card"
 - tapOn: "Number"
 - inputText: "4242424242424242"
+# The keyboard lies over the button of this sheet, which stands in for the one of Stripe.
+- hideKeyboard
 - tapOn: "Save card"
 - extendedWaitUntil:
     visible: "You are in the next roast."
