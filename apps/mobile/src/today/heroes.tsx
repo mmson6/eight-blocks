@@ -22,6 +22,7 @@ import { guideFor, guideInWords } from "../brew/guides";
 import { useBrewSettings } from "../brew/settings";
 import { inUnits } from "../brew/units";
 import { BREW_PHOTO } from "../look/photos";
+import { useImHere } from "../orders/use-counter";
 import { useOrder } from "../orders/use-order";
 import { choiceStar, coffeesOf, isUnsafe, starOf, zoneOf } from "../orders/words";
 import { paths } from "../paths";
@@ -69,6 +70,7 @@ export function OrderHero({ number }: { readonly number: string }) {
 
 function ReadyHero({ order: o }: { readonly order: Order }) {
   const { data: shop } = useRoaster(o.shop.slug);
+  const imHere = useImHere();
   const look = o.items[0]?.look ?? { color: "straw" as const, bag: null };
   const { over } = starOf(o);
   const many = o.items.length > 1 || (o.items[0]?.quantity ?? 1) > 1;
@@ -95,9 +97,11 @@ function ReadyHero({ order: o }: { readonly order: Order }) {
       <Button kind="dark" flex to={paths.directions(o.shop.slug)}>
         Directions
       </Button>
-      <Button kind="white" flex to={paths.counter(o.number)}>
-        I am here
-      </Button>
+      {o.friend ? null : (
+        <Button kind="white" flex onPress={() => void imHere(o)}>
+          I am here
+        </Button>
+      )}
     </Hero>
   );
 }

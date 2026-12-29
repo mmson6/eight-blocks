@@ -48,6 +48,27 @@ const orTooLong = <T>(work: Promise<T>): Promise<T> =>
     new Promise<never>((_, no) => setTimeout(() => no(new Error("It takes too long")), PATIENCE)),
   ]);
 
+/** Somebody at a counter waits no longer than this for a question. */
+const QUICKLY = 2_500;
+/**
+ * How far this phone is from a place, if it may know that already and finds out fast. It never asks for it, and nobody else learns the
+ * answer.
+ */
+export async function milesFrom(place: Point): Promise<number | null> {
+  try {
+    if ((await locationState()) !== "yes") return null;
+    const found =
+      (await Location.getLastKnownPositionAsync({ maxAge: 60_000 })) ??
+      (await Promise.race([
+        Location.getCurrentPositionAsync({ accuracy: Location.Accuracy.Balanced }),
+        new Promise<null>((done) => setTimeout(() => done(null), QUICKLY)),
+      ]));
+    return found && milesTo({ lat: found.coords.latitude, lng: found.coords.longitude }, place);
+  } catch {
+    return null;
+  }
+}
+
 async function position(): Promise<Point | "refused"> {
   const { granted } = await Location.requestForegroundPermissionsAsync();
   if (!granted) return "refused";

@@ -220,5 +220,19 @@ export const SCREENS = [
   { id: "10.7", name: "Location is off" },
   { id: "10.8", name: "Sign in to keep this" },
   { id: "10.9", name: "The link is old" },
+  // At the counter, since the shop hears it (version 1.1).
+  { id: "C.1", name: "The order on the lock screen", not: "the lock screen of the phone" },
+  { id: "C.2", name: "Ready, with the words of the shop" },
+  { id: "C.3", name: "After “I am here”" },
+  { id: "C.4", name: "Somebody in the shop has seen it" },
+  { id: "C.5", name: "Nobody has tapped, or no screen can ring" },
+  { id: "C.6", name: "Handed over" },
+  { id: "C.7", name: "On another day: I am coming today" },
+  { id: "C.8", name: "The page a friend gets", not: "a page of the website, 3.46" },
+  { id: "C.9", name: "The shop needs longer: a new time" },
+  { id: "C.10", name: "Other hours today" },
+  { id: "C.11", name: "Two orders at one shop" },
+  { id: "C.12", name: "Too early: the button comes back" },
+  { id: "C.13", name: "A name in other letters" },
 ] as const satisfies readonly { readonly id: string; readonly name: string; readonly not?: string }[];
 export type ScreenId = (typeof SCREENS)[number]["id"];

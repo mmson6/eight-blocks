@@ -4,12 +4,13 @@ import { type KeptKey, keep, keptValue } from "@eightblocks/phone/platform/kept-
 import { forgetNotices } from "@eightblocks/phone/platform/notices";
 import { forgetGoogle } from "@eightblocks/phone/platform/who";
 import { useEffect } from "react";
+import { liveCards } from "../platform/live-cards";
 import { forgetPaying } from "../platform/pay";
 
 // What a phone knows about a person goes with the person. Its look, its area, the bag and the grinder at home belong to the phone, and stay.
 
 /** What came together while they were signed in. */
-const SEEN: readonly KeptKey[] = ["seen_notices", "searches", "taste", "low_bags", "brewing"];
+const SEEN: readonly KeptKey[] = ["seen_notices", "searches", "taste", "low_bags", "brewing", "coming_today"];
 /** What waits for them: "Sign in again" knows their email. */
 const WAITS: readonly KeptKey[] = ["lock_app", "was_in"];
 const forget = (keys: readonly KeptKey[]) => {
@@ -26,7 +27,7 @@ export async function forgetPerson(): Promise<void> {
   await Promise.allSettled([forgetAnswers(), ...elsewhere()]);
 }
 /** The same in the parts that are not ours. */
-const elsewhere = () => [forgetNotices(), forgetGoogle(), forgetPaying()];
+const elsewhere = () => [forgetNotices(), forgetGoogle(), forgetPaying(), liveCards.keepOnly([])];
 
 const goes = (): Promise<unknown> => {
   forget(SEEN);

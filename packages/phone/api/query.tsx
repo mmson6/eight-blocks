@@ -6,6 +6,7 @@ import {
   onlineManager,
   QueryClient,
   type UseQueryResult,
+  useQueries,
   useQuery,
 } from "@tanstack/react-query";
 import { PersistQueryClientProvider } from "@tanstack/react-query-persist-client";
@@ -85,13 +86,13 @@ export function Queries({ children }: { readonly children: ReactNode }) {
 
 const nameOf = (spec: EndpointSpec, input: unknown): readonly unknown[] => [spec.id, input];
 
-export interface AskHow {
+export interface AskHow<Answer = unknown> {
   /** Stays on the phone and opens without a signal. */
   readonly keep?: boolean;
   /** Asks only when this is true. */
   readonly when?: boolean;
-  /** Asks again by itself after so many seconds while the page is open. */
-  readonly every?: number | false;
+  /** Asks again by itself after so many seconds while the page is open. What the last answer said can change how often. */
+  readonly every?: number | false | ((last: Answer | undefined) => number | false);
   /** While the next answer loads, the last one stays. */
   readonly last?: boolean;
   /** So many seconds an answer is new. */
@@ -102,17 +103,37 @@ export interface AskHow {
 export function useAsk<const E extends EndpointSpec>(
   spec: E,
   input: InputOf<E>,
-  { keep = false, when = true, every = false, last = false, fresh }: AskHow = {},
+  { keep = false, when = true, every = false, last = false, fresh }: AskHow<AnswerOf<E>> = {},
 ): UseQueryResult<AnswerOf<E>, Error> {
   return useQuery<AnswerOf<E>, Error>({
     queryKey: nameOf(spec, input),
     queryFn: () => ask(spec, input),
     enabled: when,
-    refetchInterval: every === false ? false : every * SECOND,
+    refetchInterval: (q: { readonly state: { readonly data: AnswerOf<E> | undefined } }) => {
+      const seconds = typeof every === "function" ? every(q.state.data) : every;
+      return seconds === false ? false : seconds * SECOND;
+    },
     ...(fresh === undefined ? {} : { staleTime: fresh * SECOND }),
     ...(last ? { placeholderData: keepPreviousData } : {}),
     meta: { keep },
   } as Parameters<typeof useQuery<AnswerOf<E>, Error>>[0]);
+}
+
+/** The same question about several things, like each order of one person. What is not there yet, or not any more, is left out. */
+export function useAskAll<const E extends EndpointSpec>(
+  spec: E,
+  inputs: readonly InputOf<E>[],
+  { keep = false, fresh }: Pick<AskHow, "keep" | "fresh"> = {},
+): readonly AnswerOf<E>[] {
+  return useQueries({
+    queries: inputs.map((input) => ({
+      queryKey: nameOf(spec, input),
+      queryFn: () => ask(spec, input),
+      ...(fresh === undefined ? {} : { staleTime: fresh * SECOND }),
+      meta: { keep },
+    })),
+    combine: (all) => all.flatMap((q) => (q.data === undefined ? [] : [q.data as AnswerOf<E>])),
+  });
 }
 
 /** Something changed: these calls have a new answer. */

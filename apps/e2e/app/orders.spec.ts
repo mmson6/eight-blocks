@@ -98,9 +98,10 @@ test("roasted, ready, the counter, a friend, and picked up", async ({ phone, giv
   await phone.press("Close");
 
   await phone.press("I am here");
-  await expect(phone.text("Pickup for")).toBeVisible();
+  // No screen of this shop can ring at this minute, so the phone does not say that it did.
+  await expect(phone.title("Say your name.")).toBeVisible();
   await expect(phone.text(`Paid. ${number}`)).toBeVisible();
-  await expect(phone.text("At the end of the bar. No need to stand in line.")).toBeVisible();
+  await expect(phone.text(/^At the end of the bar\. No need to stand in line\./)).toBeVisible();
   await phone.see("5.7");
   await phone.press("They want a code");
   await expect(phone.page.getByLabel(/^Pickup code/)).toBeVisible();
@@ -109,7 +110,7 @@ test("roasted, ready, the counter, a friend, and picked up", async ({ phone, giv
   await given.clock({ to: "2027-04-21T15:42:00Z" });
   await given.ask("handOver", { number });
   await phone.tellTime();
-  await expect(phone.text("It is on your shelf now.")).toBeVisible({ timeout: 25_000 });
+  await expect(phone.text("Enjoy it, Dana.")).toBeVisible({ timeout: 25_000 });
   await phone.see("5.14");
 
   await phone.clock({ days: 7 });

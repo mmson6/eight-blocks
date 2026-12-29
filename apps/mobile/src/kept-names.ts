@@ -6,6 +6,7 @@ declare module "@eightblocks/phone/platform/kept-value" {
     readonly bag: true;
     readonly brew_settings: true;
     readonly brewing: true;
+    readonly coming_today: true;
     readonly grind: true;
     readonly invite: true;
     readonly low_bags: true;

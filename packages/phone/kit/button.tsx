@@ -76,7 +76,8 @@ export function Button({
   const style: ViewStyle = {
     minHeight: height,
     backgroundColor: ground,
-    paddingHorizontal: small || flex ? 16 : 22,
+    // Two of them without a ground stand beside each other, and nothing holds their words apart.
+    paddingHorizontal: isPlain && flex ? 6 : small || flex ? 16 : 22,
     paddingVertical: 8,
     flexDirection: "row",
     alignItems: "center",

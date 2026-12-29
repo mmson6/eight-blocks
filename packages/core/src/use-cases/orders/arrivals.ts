@@ -146,14 +146,26 @@ export const makeLookAtHere =
  */
 export const makeSayHere =
   ({ unit, clock }: Deps) =>
-  (number: string, kind: "counter" | "not_found"): Promise<HereNow> =>
+  (number: string, kind: HereSays): Promise<HereNow> =>
     unit.run(SYSTEM, async (tx) => {
       const now = clock.now();
       const order = await tx.orders.get({ number });
+      if (kind === "not_yet") {
+        await notYet(tx, order, now);
+        return hereNow(tx, order, now);
+      }
       if (!isAtTheCounter(order, now)) throw new Refused("too_late", { status: order.status });
       if (order.shop.ringsHere && isOpenNow(order.shop, now)) await ring(tx, order, kind, now);
       return hereNow(tx, order, now);
     });
+
+/** not_yet: they pressed it on their way there. */
+export type HereSays = "counter" | "not_found" | "not_yet";
+/** Nobody has to look for them any more. It counts as a ring all the same, and at a closed door there is nothing to take back. */
+export async function notYet(tx: Tx, order: OrderRecord, now: Date): Promise<void> {
+  const open = await tx.arrivals.openWith(order.id);
+  if (open && open.kind !== "door") await tx.arrivals.end(open.id, "over", now);
+}
 
 /** It rings in the shop, once for all bags of this person. False: it has rung enough, or a moment ago. */
 export async function ring(

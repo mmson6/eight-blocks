@@ -216,7 +216,7 @@ export function OrderCounter({
     timeZone: o.shop.timeZone,
     today: o.today,
   };
-  const say = (what: "counter" | "not_found") =>
+  const say = (what: "counter" | "not_found" | "not_yet") =>
     run(async () => setHere(await askApi(sayHere, { params, body: { what } })));
   return (
     <Counter
@@ -262,6 +262,11 @@ export function OrderCounter({
           {words.mayRingAgain ? (
             <Button full look="second" busy={busy} onClick={() => say("not_found")}>
               They cannot find it
+            </Button>
+          ) : null}
+          {words.mayTakeBack ? (
+            <Button full look="second" busy={busy} onClick={() => say("not_yet")}>
+              I am not there yet
             </Button>
           ) : null}
           {here.state === "done" ? (
@@ -378,7 +383,7 @@ export function FriendCounter({
     timeZone: p.shop.timeZone,
     today,
   };
-  const say = (what: "counter" | "not_found" | "door") =>
+  const say = (what: "counter" | "not_found" | "not_yet" | "door") =>
     run(async () => setHere(await askApi(friendSays, { params, body: { what } })));
   const lines = p.coffees.map((c) => ({
     name: `${c.quantity} ${c.name}`,
@@ -468,6 +473,11 @@ export function FriendCounter({
           {words.mayRingAgain ? (
             <Button full look="second" busy={busy} onClick={() => say("not_found")}>
               They cannot find it
+            </Button>
+          ) : null}
+          {words.mayTakeBack ? (
+            <Button full look="second" busy={busy} onClick={() => say("not_yet")}>
+              I am not there yet
             </Button>
           ) : null}
         </>

@@ -17,6 +17,7 @@ import * as w from "@eightblocks/words";
 import { useCallback, useEffect } from "react";
 import { renewOrders } from "../orders/use-order";
 import { renewShelf } from "../shelf/use-shelf";
+import { useLockScreenIsRight } from "./lock-screen";
 import { afterTap, NOTICE_BUTTONS, NOTICE_TOPICS, remindWhen } from "./notice-buttons";
 import { useGoesWithThem } from "./whose";
 
@@ -29,6 +30,7 @@ export function NoticesHost() {
   const me = useMe();
   const id = me?.email;
   useGoesWithThem();
+  useLockScreenIsRight();
   useEffect(() => {
     prepareNotices({ buttons: NOTICE_BUTTONS, topics: NOTICE_TOPICS }).catch(() => undefined);
   }, []);

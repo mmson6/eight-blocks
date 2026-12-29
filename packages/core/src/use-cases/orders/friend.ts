@@ -4,7 +4,7 @@ import type { Clock } from "../../shared/clock";
 import { NotFound, Refused } from "../../shared/refused";
 import { SYSTEM, type Who } from "../../shared/who";
 import type { OrderRecord, Tx } from "../tx";
-import { type HereNow, hereNow, isOpenNow, ring } from "./arrivals";
+import { type HereNow, type HereSays, hereNow, isOpenNow, notYet, ring } from "./arrivals";
 
 // Somebody else picks it up (App C.8). Whoever has the link sees the name, the bag, the code and the way, and nothing about the money. It ends
 // when the bag is picked up, when the customer ends it, and when the order is over.
@@ -99,7 +99,7 @@ export function makeFriendPickup({ unit, clock, secrets }: Deps) {
     look: (token: string): Promise<FriendSees> => unit.look(SYSTEM, (tx) => find(tx, token, clock.now())),
 
     /** At the counter it rings as for the customer. A closed door rings, too, and the customer hears of it: the bag is theirs. */
-    says: (token: string, what: "counter" | "not_found" | "door"): Promise<HereNow> =>
+    says: (token: string, what: HereSays | "door"): Promise<HereNow> =>
       unit.run(SYSTEM, async (tx) => {
         const now = clock.now();
         const { state, order } = await find(tx, token, now);
@@ -113,7 +113,8 @@ export function makeFriendPickup({ unit, clock, secrets }: Deps) {
               email: "friend_at_closed_door",
               about: { orderId: order.id, at: now.toISOString() },
             });
-        } else if (order.shop.ringsHere && isOpen) await ring(tx, order, what, now, true);
+        } else if (what === "not_yet") await notYet(tx, order, now);
+        else if (order.shop.ringsHere && isOpen) await ring(tx, order, what, now, true);
         return hereNow(tx, order, now);
       }),
   };

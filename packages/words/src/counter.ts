@@ -34,6 +34,8 @@ export interface CounterWords {
   readonly mayRingAgain: boolean;
   /** "I have my coffee" */
   readonly mayTake: boolean;
+  /** "I am not there yet": nobody has to look for them any more. */
+  readonly mayTakeBack: boolean;
 }
 
 /** "today at 9:00 am", "on Friday at 8:00 am", "on Monday, May 3". A screen is read the next morning, too, so it never says "tomorrow". */
@@ -48,7 +50,13 @@ export function counterWords(here: AtCounter, o: CounterAbout): CounterWords {
   const shop = shortShop(o.shop);
   const note = o.note?.trim() ? closeSentence(o.note) : "";
   const mayRing = here.rings && here.isOpen && here.left > 0;
-  const no = { sign: "none", mayRing: false, mayRingAgain: false, mayTake: false } as const;
+  const no = {
+    sign: "none",
+    mayRing: false,
+    mayRingAgain: false,
+    mayTake: false,
+    mayTakeBack: false,
+  } as const;
   const say: CounterWords = {
     ...no,
     title: "Say your name.",
@@ -67,9 +75,17 @@ export function counterWords(here: AtCounter, o: CounterAbout): CounterWords {
         title: `We told ${shop}.`,
         line: [note, "No need to stand in line."].filter(Boolean).join(" "),
         mayTake: true,
+        mayTakeBack: true,
       };
     case "seen":
-      return { ...no, title: "They saw it.", line: "One minute.", sign: "seen", mayTake: true };
+      return {
+        ...no,
+        title: "They saw it.",
+        line: "One minute.",
+        sign: "seen",
+        mayTake: true,
+        mayTakeBack: true,
+      };
     case "say_name":
       return { ...say, mayRingAgain: mayRing };
     case "not_here":
@@ -114,4 +130,5 @@ const closed = (shop: string, here: AtCounter, o: CounterAbout): CounterWords =>
   mayRing: false,
   mayRingAgain: false,
   mayTake: false,
+  mayTakeBack: false,
 });

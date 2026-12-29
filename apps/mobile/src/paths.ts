@@ -55,7 +55,10 @@ export const paths = {
   startMatches: at("/start/matches"),
   startNotices: at("/start/notices"),
   order: (number: string) => at(`/order/${seg(number)}`),
-  counter: (number: string) => at(`/counter/${seg(number)}`),
+  /** `ring`: they have pressed "I am here", and it rings in the shop. */
+  counter: (number: string, ring?: boolean) => at(`/counter/${seg(number)}`, { ring: ring ? 1 : null }),
+  /** A name that the counter can read, for whoever writes theirs in other letters. */
+  counterName: (number: string) => at("/counter-name", { number }),
   code: (number: string) => at(`/code/${seg(number)}`),
   friend: (number: string) => at("/friend", { number }),
   askFriend: (number: string) => at("/ask-friend", { number }),

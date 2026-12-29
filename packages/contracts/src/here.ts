@@ -55,9 +55,9 @@ export const sayHere = endpoint({
   method: "POST",
   path: "/v1/shop/orders/:number/here",
   door: "customer",
-  what: "I am here: it rings in the shop, once for all bags of this person. Or: nobody finds it, and it rings again.",
+  what: "I am here: it rings in the shop, once for all bags of this person. Nobody finds it: it rings again. I am not there yet: nobody has to look any more.",
   params: byNumber,
-  body: z.object({ what: z.enum(["counter", "not_found"]) }),
+  body: z.object({ what: z.enum(["counter", "not_found", "not_yet"]) }),
   answer: Here,
 });
 
@@ -168,8 +168,8 @@ export const friendSays = endpoint({
   method: "POST",
   path: "/v1/shop/pickup/:token/here",
   door: "everybody",
-  what: "The friend is at the counter, nobody finds the bag, or the door is closed. A closed door tells the customer, too.",
+  what: "The friend is at the counter or not there yet, nobody finds the bag, or the door is closed. A closed door tells the customer, too.",
   params: byToken,
-  body: z.object({ what: z.enum(["counter", "not_found", "door"]) }),
+  body: z.object({ what: z.enum(["counter", "not_found", "not_yet", "door"]) }),
   answer: Here,
 });

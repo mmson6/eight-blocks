@@ -72,7 +72,8 @@ const settle = (o: Order): string => {
 /** A roast that nobody should drink. It goes before everything else that stands on the page. */
 export const isUnsafe = (o: Order): boolean => o.stops.some((s) => s.kind === "safety" && !s.fineAgain);
 
-export function starOf(o: Order): Star {
+/** `isComing`: on a day between the first and the last one they have said that they come today. */
+export function starOf(o: Order, isComing = false): Star {
   const { today } = o;
   const shop = w.shortShop(o.shop.name);
   if (isUnsafe(o) && o.gotItAt)
@@ -88,6 +89,7 @@ export function starOf(o: Order): Star {
     case "placed":
     case "scheduled": {
       if (o.late !== "on_time") return notReady(o);
+      if (o.newTime) return newTime(o);
       const pickup = o.pickupFrom ? `Pick up from ${w.dayAndTime(o.pickupFrom, zoneOf(o), today)}` : "";
       const arrives = o.arrives ? `Arrives ${w.days(o.arrives.from, o.arrives.until)}` : "";
       if (o.roastOn === null)
@@ -115,6 +117,7 @@ export function starOf(o: Order): Star {
 
     case "roasted": {
       if (o.late !== "on_time") return notReady(o);
+      if (o.newTime) return newTime(o);
       const over = roastedWhen(o);
       if (o.get === "shipping")
         return {
@@ -142,12 +145,27 @@ export function starOf(o: Order): Star {
 
     case "ready": {
       const open = w.openNext(o.shop.hours, o.now, zoneOf(o), o.shop.closedDays);
-      const isLast = o.holdUntil !== null && o.holdUntil <= today;
+      const isLast = isLastDay(o);
       const over = isLast
         ? "Last day"
-        : o.readyAt
-          ? `Ready since ${on(o, o.readyAt) === today ? at(o, o.readyAt) : w.day(on(o, o.readyAt), today)}`
-          : "Ready for pickup";
+        : otherHours(o)?.isDifferent
+          ? "Other hours today"
+          : o.readyAt
+            ? `Ready since ${on(o, o.readyAt) === today ? at(o, o.readyAt) : w.day(on(o, o.readyAt), today)}`
+            : "Ready for pickup";
+      if (isBetween(o) && o.holdUntil && !isComing)
+        return {
+          over,
+          title: `It waits until ${w.dateName(o.holdUntil)}.`,
+          aside: {
+            title: open
+              ? open.now
+                ? `Open until ${w.clock(open.closes)}`
+                : `Open ${dayInWords(open.day, today)} from ${w.clock(open.opens)}`
+              : "",
+            text: o.shop.street ?? o.shop.address,
+          },
+        };
       if (!open) return { over, title: "It is ready for you." };
       if (isLast && open.day === today)
         return {
@@ -232,11 +250,15 @@ export function starOf(o: Order): Star {
           title: `${bags === 1 ? "One bag" : `${w.sentence(w.numberWord(bags))} bags`} at ${o.gift ? `${friendOf(o.gift)}’s` : "your"} door.`,
           aside: o.gift ? undefined : aside,
         };
-      return {
-        over: day === today ? `Picked up at ${when}` : `Picked up ${when}`,
-        title: "It is on your shelf now.",
-        aside,
-      };
+      return day === today
+        ? {
+            over: `Handed over at ${when}`,
+            title: o.gift
+              ? "It is picked up."
+              : `Enjoy it, ${w.firstName(o.pickup?.name ?? "") || "all of it"}.`,
+            aside,
+          }
+        : { over: `Picked up ${when}`, title: "It is on your shelf now.", aside };
     }
 
     case "expired": {
@@ -269,6 +291,33 @@ export function starOf(o: Order): Star {
 
 export const addDays = (day: string, n: number): string =>
   new Date(Date.parse(day) + n * 86_400_000).toISOString().slice(0, 10);
+
+/** The shop has said another hour, before the first one was over (App C.9). */
+function newTime(o: Order): Star {
+  const ready = o.pickupFrom ?? o.now;
+  const day = on(o, ready);
+  const isToday = day === o.today;
+  const was = o.newTime?.was ?? null;
+  const before = !was
+    ? ""
+    : on(o, was) === day
+      ? `Instead of ${at(o, was)}`
+      : `Instead of ${w.dayAndTime(was, zoneOf(o), o.today)}`;
+  return {
+    over: `${w.shortShop(o.shop.name)} needs a little longer`,
+    title: isToday ? `Ready at ${at(o, ready)}.` : `Ready ${dayInWords(day, o.today)}, ${at(o, ready)}.`,
+    aside: { title: w.sentence(dayInWords(day, o.today)), text: before },
+  };
+}
+
+/** Today is not like the other days: the power is out, or it is December 24 (App C.10). */
+export const otherHours = (o: Order): Order["shop"]["otherDays"][number] | null =>
+  o.shop.otherDays.find((d) => d.day === o.today) ?? null;
+
+export const isLastDay = (o: Order): boolean => o.holdUntil !== null && o.holdUntil <= o.today;
+/** Neither the first day nor the last one. Then it is not on the lock screen by itself (App C.7). */
+export const isBetween = (o: Order): boolean =>
+  o.status === "ready" && !isLastDay(o) && o.readyAt !== null && on(o, o.readyAt) < o.today;
 
 /** The shop did not press its button in time. The page says so, so nobody drives there for nothing (App 5.45). */
 function notReady(o: Order): Star {

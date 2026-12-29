@@ -17,6 +17,7 @@ export const sheets: readonly SheetInfo[] = [
   { name: "hear" },
   { name: "signin-known" },
   { name: "friend" },
+  { name: "counter-name" },
   { name: "ask-friend" },
   { name: "cancel" },
   { name: "too-late" },

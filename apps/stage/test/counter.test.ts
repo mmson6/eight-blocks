@@ -223,6 +223,24 @@ describe.skipIf(!adminUrl)("somebody is at the counter", () => {
     expect(await dana.browser.call(lookAtHere, { params: dana.params })).toMatchObject({ state: "quiet" });
   });
 
+  it("“I am not there yet” ends the ring, and nobody looks for them", async () => {
+    const dana = await ready();
+    const ipad = await tablet();
+    await ipad.call(setThisDevice, { params, body: { place: "counter" } });
+    await pulse(ipad, { tablet: awake });
+    const hears = async () => (await pulse(ipad, { tablet: awake })).here;
+    await dana.browser.call(sayHere, { params: dana.params, body: { what: "counter" } });
+    expect(await hears()).toHaveLength(1);
+    expect(
+      await dana.browser.call(sayHere, { params: dana.params, body: { what: "not_yet" } }),
+    ).toMatchObject({ state: "quiet", left: 2 });
+    expect(await hears()).toEqual([]);
+    // At the counter it rings again.
+    expect(
+      await dana.browser.call(sayHere, { params: dana.params, body: { what: "counter" } }),
+    ).toMatchObject({ state: "told", left: 1 });
+  });
+
   it("one person with two orders rings once, and one tap hands over both", async () => {
     const dana = await ready();
     await stage.rows(sql`update product_variant v set ready_quantity = 2, ready_roasted_on = '2027-04-20'

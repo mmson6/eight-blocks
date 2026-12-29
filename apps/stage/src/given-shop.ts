@@ -608,6 +608,86 @@ export class GivenShop extends Given {
     return {};
   }
 
+  /** An iPad stands at the counter of this shop, and is awake at this minute. The first time it is let in, after that it only says so. */
+  async listens({ shop = "blue-door" }: { shop?: string } = {}) {
+    const { shopDevices } = this.deps.app;
+    const { shopId, userId: owner } = await this.member(shop);
+    const known = this.tablets.get(shop);
+    const userId =
+      known ??
+      (await (async () => {
+        const secret = `a long word that the iPad of ${shop} has made up`;
+        const { id, code } = await shopDevices.asks({
+          kind: "tablet",
+          platform: "ios",
+          model: "iPad",
+          secret,
+        });
+        await shopDevices.add({ shopId, userId: owner }, code);
+        const { userId: own } = (await shopDevices.signsIn(id, secret)) ?? { userId: "" };
+        await shopDevices.set({ userId: own, shopId }, { place: "counter" });
+        return own;
+      })());
+    this.tablets.set(shop, userId);
+    await shopDevices.says(
+      { userId, shopId },
+      { battery: 80, isCharging: true, version: "1.0.0", canRing: true, soundGoesTo: null, isBehind: false },
+    );
+    return {};
+  }
+  private readonly tablets = new Map<string, string>();
+
+  /** Somebody behind the counter taps on whoever waits there with this order. */
+  async taps({ number, says }: { number: string; says: "one_minute" | "not_here" | "opens_soon" }) {
+    const o = await this.orderAt(number);
+    const waits = await this.deps.world.db
+      .selectFrom("arrival as a")
+      .innerJoin("arrival_order as x", "x.arrival_id", "a.id")
+      .select("a.id")
+      .where("a.ended_at", "is", null)
+      .where("x.order_id", "=", o.id)
+      .executeTakeFirstOrThrow();
+    await this.deps.app.answerHere(await this.member(o.slug), waits.id, says);
+    await this.deps.settle();
+    return {};
+  }
+
+  /** "Not yet? Tell them when." */
+  async newTime({ number, at }: { number: string; at: string }) {
+    const o = await this.orderAt(number);
+    await this.deps.app.sayNewTime(await this.member(o.slug), {
+      roastOn: null,
+      numbers: [number],
+      at: new Date(at),
+    });
+    await this.deps.settle();
+    return {};
+  }
+
+  /** Other hours on one day, in minutes of that day. Without a door that opens it stays closed. */
+  async otherDay({
+    shop = "blue-door",
+    day,
+    opens = null,
+    closes = null,
+    note = null,
+  }: {
+    shop?: string;
+    day: string;
+    opens?: number | null;
+    closes?: number | null;
+    note?: string | null;
+  }) {
+    await this.deps.app.otherDays.set(await this.member(shop), plainDate(day), {
+      isClosed: opens === null && closes === null && note === null,
+      opens,
+      closes,
+      note,
+    });
+    await this.deps.settle();
+    return {};
+  }
+
   /** The shop answers our question about a bag. */
   async shopAnswers({
     number,

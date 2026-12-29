@@ -1,4 +1,4 @@
-import { type Order, reportProblem } from "@eightblocks/contracts";
+import { type Here, type Order, reportProblem } from "@eightblocks/contracts";
 import { ask } from "@eightblocks/phone/api/ask";
 import { usePress } from "@eightblocks/phone/api/use-press";
 import { Box } from "@eightblocks/phone/kit/box";
@@ -22,17 +22,32 @@ import { useLocalSearchParams } from "expo-router";
 import { type ReactNode, useEffect, useRef } from "react";
 import { Linking, type ScrollViewInstance, View } from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
+import { useComing } from "../me/lock-screen";
 import { paths } from "../paths";
 import { useRoasterNear } from "../roaster/use-roaster";
 import { openText, walkText } from "../roaster/words";
 import { fadeAfter } from "../shop/words";
 import { ChoicePart } from "./choice";
+import { atTheCounter } from "./counter-words";
 import { MoneyBack } from "./money-back";
 import { useOrderMenu } from "./order-menu";
+import { useAtCounter, useImHere, useSayHere, waitsThere } from "./use-counter";
 import { renewOrders, useOrder } from "./use-order";
-import { choiceStar, friendOf, isUnsafe, type Star, starOf, stepsOf, whereToStand, zoneOf } from "./words";
+import {
+  choiceStar,
+  friendOf,
+  isBetween,
+  isLastDay,
+  isUnsafe,
+  otherHours,
+  type Star,
+  starOf,
+  stepsOf,
+  whereToStand,
+  zoneOf,
+} from "./words";
 
-/** One order in all its states (App 5.4 to 5.17, 5.31 to 5.34, 5.45). The day is the hero of the page. */
+/** One order in all its states (App 5.4 to 5.17, 5.31 to 5.34, 5.45, C.2, C.6, C.7, C.9, C.10, C.12). The day is the hero of the page. */
 export function OrderScreen() {
   const { number = "" } = useLocalSearchParams<{ number: string }>();
   const page = useOrder(number);
@@ -40,6 +55,10 @@ export function OrderScreen() {
   const { width } = useLook();
   const scroll = useRef<ScrollViewInstance>(null);
   const o = page.data;
+  // Also after "The shop is closed": somebody may be on the way to open the door.
+  const isWaiting = o !== undefined && waitsThere(o) && !o.friend && !o.isTest && !isUnsafe(o);
+  const here = useAtCounter(number, isWaiting);
+  const coming = useComing(o);
   // It stands somewhere else after an answer, and the top says where.
   const stands = o ? `${o.status}/${o.choice?.kind}/${o.planned}/${o.shipTo?.street}` : "";
   const before = useRef("");
@@ -54,7 +73,7 @@ export function OrderScreen() {
       </Page>
     );
   if (o.status === "cancelled" || o.status === "refunded") return <MoneyBack order={o} page={page} />;
-  const star = o.choice ? choiceStar(o) : starOf(o);
+  const star = o.choice ? choiceStar(o) : starOf(o, coming.isComing);
   const look = o.items[0]?.look ?? { color: "straw" as const, bag: null };
   const field = fieldOf(look.color);
   return (
@@ -78,7 +97,8 @@ export function OrderScreen() {
       <StaleLine of={page} />
       <Notes order={o} />
       {star.text ? <T tone="soft">{star.text}</T> : null}
-      {o.choice ? <ChoicePart order={o} /> : isUnsafe(o) ? null : <Buttons order={o} />}
+      {isWaiting && here ? <TheySay order={o} here={here} /> : null}
+      {o.choice ? <ChoicePart order={o} /> : isUnsafe(o) ? null : <Buttons order={o} coming={coming} />}
       {o.choice || isUnsafe(o) ? null : <AtTheShop order={o} />}
       <Below order={o} />
     </Page>
@@ -167,9 +187,35 @@ function WayThere({ order: o, star }: { readonly order: Order; readonly star: St
   );
 }
 
+/** What the shop has said since "I am here" (App C.4, C.12), or since somebody stood at its closed door (roasters 2.14). */
+function TheySay({ order: o, here }: { readonly order: Order; readonly here: Here }) {
+  if (["quiet", "say_name", "done"].includes(here.state)) return null;
+  const { title, line, sign, mayRing } = atTheCounter(o, here, false);
+  const isThere = here.state === "told" || here.state === "seen";
+  // It has rung three times within the hour.
+  const isEnough = here.state === "not_here" && !mayRing;
+  return (
+    <Rows>
+      <Row
+        icon={sign === "seen" ? "check" : sign === "door" ? "shop" : isThere ? "bell" : "info"}
+        title={title}
+        sub={isEnough ? "At the counter, say your name." : line}
+        {...(isThere ? { to: paths.counter(o.number) } : {})}
+      />
+    </Rows>
+  );
+}
+
 /** The one or two things that matter now. */
-function Buttons({ order: o }: { readonly order: Order }) {
+function Buttons({
+  order: o,
+  coming,
+}: {
+  readonly order: Order;
+  readonly coming: ReturnType<typeof useComing>;
+}) {
   const go = useGo();
+  const imHere = useImHere();
   const mayShip = o.allowed.includes("ship_instead") && o.shipInstead !== null;
   const postage = o.shipInstead ? w.usd(o.shipInstead.cents) : "";
   const directions = (kind: "main" | "soft") => (
@@ -177,6 +223,30 @@ function Buttons({ order: o }: { readonly order: Order }) {
       Directions
     </Button>
   );
+  const hereButton = (kind: "main" | "soft" = "main") => (
+    <Button flex kind={kind} onPress={() => void imHere(o)}>
+      I am here
+    </Button>
+  );
+  if (
+    o.newTime &&
+    o.late === "on_time" &&
+    o.pickupFrom &&
+    !["ready", "fulfilled", "expired"].includes(o.status)
+  )
+    return (
+      <Box gap={12}>
+        <Card gap={3}>
+          <T k="h3" w={600}>
+            Please wait for our notice before you go.
+          </T>
+          <T tone="soft">You get it the moment your bag is on the shelf.</T>
+        </Card>
+        <T k="small" tone="soft">
+          {`Not ready by ${w.deadline(o.pickupFrom, zoneOf(o), o.today)}? Then you choose: wait, or all your money back.`}
+        </T>
+      </Box>
+    );
   if (o.late !== "on_time") {
     return o.chooseFrom ? (
       <T k="small" tone="soft">
@@ -190,32 +260,47 @@ function Buttons({ order: o }: { readonly order: Order }) {
         <Button to={paths.askFriend(o.number)}>{`Write to ${friendOf(o.gift)} again`}</Button>
       ) : null;
     case "ready":
-      if (o.holdUntil !== null && o.holdUntil <= o.today)
+      // The friend has the button on a page of their own (App C.8).
+      if (o.friend) return <Button to={paths.friend(o.number)}>Your friend picks it up</Button>;
+      if (isBetween(o) && !coming.isComing)
         return (
-          <Box row gap={10}>
-            {mayShip ? (
-              <Button flex kind="soft" to={paths.ship(o.number)}>{`Ship, ${postage}`}</Button>
-            ) : null}
-            <Button flex to={paths.counter(o.number)}>
-              I am here
+          <Box gap={10}>
+            <Button busy={coming.busy} onPress={coming.today}>
+              I am coming today
             </Button>
+            {coming.wrong ? <Wrong>{coming.wrong}</Wrong> : null}
+            <T k="small" tone="soft" center>
+              Then it is on your lock screen, with “I am here”.
+            </T>
+            <Box row gap={10}>
+              {directions("soft")}
+              {hereButton("soft")}
+            </Box>
           </Box>
         );
       return (
         <Box row gap={10}>
-          {directions("soft")}
-          <Button flex to={paths.counter(o.number)}>
-            I am here
-          </Button>
+          {isLastDay(o) && mayShip ? (
+            <Button flex kind="soft" to={paths.ship(o.number)}>{`Ship, ${postage}`}</Button>
+          ) : isLastDay(o) ? null : (
+            directions("soft")
+          )}
+          {hereButton()}
         </Box>
       );
     case "expired":
-      return o.keptUntil && o.keptUntil >= o.today ? (
+      return waitsThere(o) ? (
         <Box gap={10}>
           {mayShip ? <Button to={paths.ship(o.number)}>{`Ship it, ${postage}`}</Button> : null}
-          <Button kind={mayShip ? "soft" : "main"} to={paths.counter(o.number)}>
-            I am here
-          </Button>
+          {o.friend ? (
+            <Button kind="soft" to={paths.friend(o.number)}>
+              Your friend picks it up
+            </Button>
+          ) : (
+            <Button kind={mayShip ? "soft" : "main"} onPress={() => void imHere(o)}>
+              I am here
+            </Button>
+          )}
         </Box>
       ) : null;
     case "fulfilled":
@@ -232,16 +317,20 @@ function Buttons({ order: o }: { readonly order: Order }) {
 /** Where to stand, in the words of the shop. Somebody new there would ring the bag up once more, so it also says that it is paid. */
 function AtTheShop({ order: o }: { readonly order: Order }) {
   const where = whereToStand(o);
-  const waits =
-    o.status === "ready" || (o.status === "expired" && o.keptUntil !== null && o.keptUntil >= o.today);
-  if (!where || !waits) return null;
+  const today = otherHours(o)?.note?.trim();
+  if (!waitsThere(o)) return null;
   return (
     <Rows>
-      <Row
-        icon="shop"
-        title={where.title}
-        sub={[where.text, o.isTest ? "" : "It is paid."].filter(Boolean).join(" ") || undefined}
-      />
+      {today ? (
+        <Row icon="clock" sign="yellow" title={today} sub={`${w.shortShop(o.shop.name)}, today`} />
+      ) : null}
+      {where ? (
+        <Row
+          icon="shop"
+          title={where.title}
+          sub={[where.text, o.isTest ? "" : "It is paid."].filter(Boolean).join(" ") || undefined}
+        />
+      ) : null}
     </Rows>
   );
 }
@@ -266,8 +355,22 @@ function Below({ order: o }: { readonly order: Order }) {
           to={paths.directions(o.shop.slug)}
         />
       ) : null}
-      {isPickup || o.status === "expired" ? (
-        <Row icon="person" sign="gray" title="A friend picks it up" to={paths.friend(o.number)} />
+      {(isPickup && !(o.friend && o.status === "ready")) || (o.status === "expired" && !o.friend) ? (
+        <Row
+          icon="person"
+          sign="gray"
+          title={o.friend ? "Your friend picks it up" : "A friend picks it up"}
+          to={paths.friend(o.number)}
+        />
+      ) : null}
+      {o.counterName && !o.gotItAt && o.counterName.says === null ? (
+        <Row
+          icon="talk"
+          sign="yellow"
+          title="How may they call you out?"
+          sub="Not everybody there can read your name"
+          to={paths.counterName(o.number)}
+        />
       ) : null}
       {mayShip && (o.status === "ready" || o.status === "roasted") ? (
         <Row
@@ -311,6 +414,8 @@ function Below({ order: o }: { readonly order: Order }) {
             title={o.gift ? `${friendOf(o.gift)} does not have it` : "It is not here"}
             to={paths.problemOf(o.number, "missing")}
           />
+        ) : o.allowed.includes("undo_got_it") ? (
+          <NotYet number={o.number} />
         ) : (
           <Row
             icon="help"
@@ -433,6 +538,21 @@ function WhatsIn({ order: o }: { readonly order: Order }) {
         />
       ) : null}
     </Rows>
+  );
+}
+
+/** They pressed "I have my coffee" themselves, by mistake. For ten minutes it can be taken back. */
+function NotYet({ number }: { readonly number: string }) {
+  const { busy, wrong, giveBack } = useSayHere(number);
+  return (
+    <Box>
+      <Row icon="help" sign="gray" title="I do not have it yet" busy={busy} onPress={() => void giveBack()} />
+      {wrong ? (
+        <Box px={16} pb={12}>
+          <Wrong>{wrong}</Wrong>
+        </Box>
+      ) : null}
+    </Box>
   );
 }
 
