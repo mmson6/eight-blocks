@@ -3,7 +3,6 @@ import { renew } from "@eightblocks/phone/api/query";
 import { useGo } from "@eightblocks/phone/kit/go";
 import { say } from "@eightblocks/phone/kit/say";
 import { useMe } from "@eightblocks/phone/me/me";
-import { registerPhone } from "@eightblocks/phone/me/phone";
 import {
   prepareNotices,
   remind,
@@ -16,9 +15,12 @@ import { openOnTheWebsite } from "@eightblocks/phone/platform/web-page";
 import * as w from "@eightblocks/words";
 import { useCallback, useEffect } from "react";
 import { renewOrders } from "../orders/use-order";
+import { useOutsideIsRight } from "../out/keep";
+import { useIconMenu } from "../out/use-icon-menu";
 import { renewShelf } from "../shelf/use-shelf";
 import { useLockScreenIsRight } from "./lock-screen";
 import { afterTap, NOTICE_BUTTONS, NOTICE_TOPICS, remindWhen } from "./notice-buttons";
+import { registerPhone } from "./this-phone";
 import { useGoesWithThem } from "./whose";
 
 /** What a notice is about has changed, so nothing on the phone is new any more. */
@@ -31,6 +33,8 @@ export function NoticesHost() {
   const id = me?.email;
   useGoesWithThem();
   useLockScreenIsRight();
+  useOutsideIsRight();
+  useIconMenu();
   useEffect(() => {
     prepareNotices({ buttons: NOTICE_BUTTONS, topics: NOTICE_TOPICS }).catch(() => undefined);
   }, []);

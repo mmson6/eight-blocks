@@ -140,6 +140,24 @@ export function useAskAll<const E extends EndpointSpec>(
 export const renew = (...specs: readonly EndpointSpec[]): Promise<unknown> =>
   Promise.all(specs.map((spec) => queries.invalidateQueries({ queryKey: [spec.id] })));
 
+/** The same without a page: for what the app writes down for the time when it is closed. An answer that is younger than this is not asked for. */
+export const answerOf = <const E extends EndpointSpec>(
+  spec: E,
+  input: InputOf<E>,
+  seconds: number,
+): Promise<AnswerOf<E>> =>
+  queries.fetchQuery({
+    queryKey: nameOf(spec, input),
+    queryFn: () => ask(spec, input),
+    staleTime: seconds * SECOND,
+  }) as Promise<AnswerOf<E>>;
+
+/** Hears the name of each call that has a new answer. */
+export const onAnswers = (hear: (id: string) => void): (() => void) =>
+  queries.getQueryCache().subscribe((e) => {
+    if (e.type === "updated" && e.action.type === "success") hear(String(e.query.queryKey[0]));
+  });
+
 /** The answer is known already, for example because a call just gave it. */
 export const know = <const E extends EndpointSpec>(spec: E, input: InputOf<E>, answer: AnswerOf<E>): void => {
   queries.setQueryData<unknown>(nameOf(spec, input), answer);

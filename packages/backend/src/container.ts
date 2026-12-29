@@ -302,7 +302,7 @@ import { regularTerms } from "@eightblocks/words";
 import { type AwilixContainer, asFunction, asValue, createContainer, InjectionMode } from "awilix";
 import type { Config } from "./config";
 import { type Limits, makeLimits } from "./limits";
-import { makeLiveRoom } from "./mail/live-room";
+import { makeLiveCard, makeLiveRoom } from "./mail/live-room";
 import { makeEndNotes, makeSendMail } from "./mail/mail-room";
 import { makeSendRegularNote } from "./mail/regular-note";
 import { makeRingAlarm } from "./ring-alarm";
@@ -698,6 +698,7 @@ const parts = {
   sendMail: makeSendMail,
   endNotes: makeEndNotes,
   liveRoom: makeLiveRoom,
+  liveCard: makeLiveCard,
   ringAlarm: makeRingAlarm,
 };
 

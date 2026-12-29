@@ -319,10 +319,10 @@ export function makeLockScreens({ unit, clock, secrets }: Deps) {
         return { order, bags: bagsIn(order), day, shows, key: keyOf(order.id, day) };
       }),
 
-    keepToken: (number: string, phoneToken: string | null, token: string): Promise<void> =>
+    keepToken: (key: string, phoneToken: string | null, token: string): Promise<void> =>
       unit.run(SYSTEM, async (tx) => {
         const now = clock.now();
-        const order = await tx.orders.get({ number });
+        const order = await byKey(tx, key, now);
         const { day } = localTime(now, order.shop.timeZone);
         await tx.lockScreens.keepToken({ orderId: order.id, day, phoneToken, token, at: now });
         // Something may have changed while the address was on its way to us.

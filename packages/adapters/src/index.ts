@@ -14,6 +14,7 @@ export {
   type PostalArea,
   postalAreas,
 } from "./postgres/load-places";
+export { looksOf } from "./postgres/looks";
 export { loadMenu, loadShops, type MenuFilter } from "./postgres/menu";
 export { type MigrateOptions, type MigrateResult, migrate } from "./postgres/migrate";
 export * from "./postgres/once-store";

@@ -4,7 +4,7 @@ import { type KeptKey, keep, keptValue } from "@eightblocks/phone/platform/kept-
 import { forgetNotices } from "@eightblocks/phone/platform/notices";
 import { forgetGoogle } from "@eightblocks/phone/platform/who";
 import { useEffect } from "react";
-import { liveCards } from "../platform/live-cards";
+import { clearOutside } from "../out/keep";
 import { forgetPaying } from "../platform/pay";
 
 // What a phone knows about a person goes with the person. Its look, its area, the bag and the grinder at home belong to the phone, and stay.
@@ -27,7 +27,7 @@ export async function forgetPerson(): Promise<void> {
   await Promise.allSettled([forgetAnswers(), ...elsewhere()]);
 }
 /** The same in the parts that are not ours. */
-const elsewhere = () => [forgetNotices(), forgetGoogle(), forgetPaying(), liveCards.keepOnly([])];
+const elsewhere = () => [forgetNotices(), forgetGoogle(), forgetPaying(), clearOutside()];
 
 const goes = (): Promise<unknown> => {
   forget(SEEN);

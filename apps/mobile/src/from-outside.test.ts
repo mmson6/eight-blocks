@@ -25,6 +25,22 @@ describe("a link from outside", () => {
     });
   });
 
+  it("opens what a widget, the search of the phone, the menu behind the icon and Siri ask for", () => {
+    const opened = (page: string) => fromOutside(`eightblocks://open${page}`);
+    expect(opened("/orders/EB-1042")).toEqual({ open: "/order/EB-1042" });
+    expect(opened("/orders")).toEqual({ open: "/orders" });
+    expect(opened("/shelf/again/blue-door/ethiopia-guji-hambela")).toEqual({
+      open: "/buy-again?shop=blue-door&coffee=ethiopia-guji-hambela",
+    });
+    expect(opened("/shelf/bag_1")).toEqual({ open: "/shelf-bag/bag_1" });
+    expect(opened("/shelf")).toEqual({ open: "/shelf" });
+    expect(opened("/brew")).toEqual({ open: "/brew-now" });
+    expect(opened("/scan")).toEqual({ open: "/scan" });
+    expect(opened("/search")).toEqual({ open: "/search" });
+    expect(opened("/")).toEqual({ open: "/" });
+    expect(opened("")).toEqual({ open: "/" });
+  });
+
   it("begins at the first page for words that are no address", () => {
     expect(fromOutside("http://[")).toEqual({ open: "/" });
   });

@@ -12,9 +12,10 @@ import { Switch } from "@eightblocks/phone/kit/pick";
 import { Card, Row, Rows } from "@eightblocks/phone/kit/rows";
 import { T } from "@eightblocks/phone/kit/text";
 import { useMe } from "@eightblocks/phone/me/me";
-import { registerPhone, useMayNotify } from "@eightblocks/phone/me/phone";
+import { useMayNotify } from "@eightblocks/phone/me/phone";
 import { Linking } from "react-native";
 import { paths } from "../paths";
+import { registerPhone } from "./this-phone";
 
 interface Line {
   readonly topic: PhoneTopic;

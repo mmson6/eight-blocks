@@ -33,6 +33,8 @@ export const paths = {
   hear: (shop: string) => at("/hear", { shop }),
   directions: (shop: string) => at("/directions", { shop }),
   brewGuides: at("/brew"),
+  /** For the bag that is open at home, whichever it is. */
+  brewNow: at("/brew-now"),
   /** For a bag at home, or for a coffee of a shop. Without either they are only guides. */
   brewBag: (bag: string) => at("/brew", { bag }),
   brewCoffee: (shop: string, coffee: string) => at("/brew", { shop, coffee }),

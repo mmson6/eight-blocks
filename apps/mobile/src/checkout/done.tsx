@@ -25,6 +25,7 @@ import { useEffect } from "react";
 import { View } from "react-native";
 import { changeBag, EMPTY } from "../bag/bag";
 import { gift } from "../gift/typed";
+import { useGuestPhone } from "../me/this-phone";
 import { noteDate, pickUpDate } from "../orders/pick-up-date";
 import { paths } from "../paths";
 import type { CalendarDate } from "../platform/calendar";
@@ -62,6 +63,7 @@ export function DoneScreen() {
 }
 
 function Paid({ checkout: c }: { readonly checkout: Checkout }) {
+  useGuestPhone(c);
   const go = useGo();
   const router = useRouter();
   const orders = [...c.orders].sort((a, b) => ((a.roastOn ?? "0") < (b.roastOn ?? "0") ? -1 : 1));

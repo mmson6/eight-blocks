@@ -40,12 +40,16 @@ export async function prepareNotices(o: {
   readonly topics: readonly { readonly id: string; readonly name: string; readonly loud: boolean }[];
 }): Promise<void> {
   Notifications.setNotificationHandler({
-    handleNotification: async () => ({
-      shouldShowBanner: true,
-      shouldShowList: true,
-      shouldPlaySound: true,
-      shouldSetBadge: false,
-    }),
+    handleNotification: async ({ request: { content } }) => {
+      // A message without words only wakes us (server-wakes.ts).
+      const isSeen = Boolean(content.title || content.body);
+      return {
+        shouldShowBanner: isSeen,
+        shouldShowList: isSeen,
+        shouldPlaySound: isSeen,
+        shouldSetBadge: false,
+      };
+    },
   });
   if (Platform.OS === "android")
     for (const { id, name, loud } of o.topics)

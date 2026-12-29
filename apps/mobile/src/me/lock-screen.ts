@@ -8,7 +8,7 @@ import { mayNotify, phoneAddress } from "@eightblocks/phone/platform/notices";
 import { useEffect } from "react";
 import { AppState } from "react-native";
 import { isBetween } from "../orders/words";
-import { liveCards } from "../platform/live-cards";
+import { outside } from "../platform/outside";
 
 // The order on the lock screen (App C.1). Our server decides which order belongs there, and sends it to phones that let us. The app only
 // puts right what a lost message has left behind, and it shows by itself what somebody has just asked for.
@@ -21,7 +21,7 @@ const thisPhone = async (): Promise<string | null> =>
 export async function lookAtLockScreen(): Promise<readonly LiveCard[]> {
   const { cards } = await ask(getLockScreen, {});
   know(getLockScreen, {}, { cards });
-  await liveCards.keepOnly(cards);
+  await outside.keepOnly(cards);
   return cards;
 }
 
@@ -54,7 +54,7 @@ export function useComing(o: Order | undefined) {
         params: { number },
         body: { today: true, phone: await thisPhone() },
       });
-      if (card) await liveCards.show(card).catch(() => undefined);
+      if (card) await outside.show(card).catch(() => undefined);
       if (o) setSaid({ number, on: o.today });
       feel.done();
       await renew(getLockScreen);

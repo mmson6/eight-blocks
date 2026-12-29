@@ -45,8 +45,10 @@ export const lineOf = (jar: Jar, now: number): string =>
     .join("; ");
 
 let jar: Jar | null = null;
-const current = (): Jar => {
+/** null: the phone does not let us read it yet. */
+const current = (): Jar | null => {
   if (!jar) {
+    if (secret.isShut()) return null;
     try {
       jar = JSON.parse(secret.get("cookies") ?? "{}") as Jar;
     } catch {
@@ -57,11 +59,16 @@ const current = (): Jar => {
 };
 
 export const cookies = {
-  line: (): string => lineOf(current(), Date.now()),
+  /** null: then nobody asks anything. Our server would answer as if they had signed out. */
+  line(): string | null {
+    const all = current();
+    return all && lineOf(all, Date.now());
+  },
   take(header: string | null): void {
-    if (!header) return;
-    const next = jarAfter(current(), header, Date.now());
-    if (JSON.stringify(next) === JSON.stringify(current())) return;
+    const all = current();
+    if (!header || !all) return;
+    const next = jarAfter(all, header, Date.now());
+    if (JSON.stringify(next) === JSON.stringify(all)) return;
     jar = next;
     secret.set("cookies", JSON.stringify(next));
   },

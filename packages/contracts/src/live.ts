@@ -1,5 +1,5 @@
 import { z } from "zod";
-import { Done, Moment } from "./common";
+import { CoffeeColor, Done, Moment } from "./common";
 import { endpoint } from "./endpoint";
 
 // The order on the lock screen (App C.1), and phones that paid without an account.
@@ -27,6 +27,8 @@ export const LiveCard = z.object({
   key: z.string(),
   /** Its page, as on the website. */
   opens: z.string(),
+  /** Of the first coffee. */
+  color: CoffeeColor,
   now: LiveWords,
   /** From this moment on, `next` is true, also without a signal. */
   turns: Moment.nullable(),
@@ -80,12 +82,12 @@ export const setLockScreen = endpoint({
 export const keepLiveCard = endpoint({
   id: "keepLiveCard",
   method: "PUT",
-  path: "/v1/shop/orders/:number/lock-screen/address",
-  door: "customer",
-  what: "An iPhone gives each card on its lock screen an address of its own. Changes go there.",
-  params: byNumber,
-  body: z.object({ phone: PushAddress.nullable(), token: PushAddress }),
+  path: "/v1/shop/lock-screen/address",
+  door: "everybody",
+  what: "An iPhone gives each card on its lock screen an address of its own, also while the app is closed. Changes go there. The key says which order it is.",
+  body: z.object({ key: z.string().min(20).max(400), phone: PushAddress.nullable(), token: PushAddress }),
   answer: Done,
+  limit: { most: 60, per: "hour" },
 });
 
 export const tapLockScreen = endpoint({

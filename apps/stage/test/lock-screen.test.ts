@@ -50,6 +50,9 @@ describe.skipIf(!adminUrl)("the order on the lock screen", () => {
   const events = () => notices().liveSent.map((s) => `${s.event} ${s.token}`);
   const iphone = (b: Browser, more: object = {}) =>
     b.call(keepPhone, { body: { platform: "ios", token: IPHONE, liveToken: BEGINS, ...more } });
+  /** A card brings a key along, and with it the phone can say where the card is. */
+  const keyOf = async (b: Browser) =>
+    (await b.call(getLockScreen, {})).cards[0]?.key ?? "there is no card at all";
   /** Her bag is roasted, and it is Wednesday morning. */
   const dana = async () => {
     const c = await stage.customer();
@@ -90,7 +93,7 @@ describe.skipIf(!adminUrl)("the order on the lock screen", () => {
     expect(notices().sounds).toHaveLength(before + 1);
 
     // The phone tells where its card is, and from then on changes go there.
-    await d.browser.call(keepLiveCard, { params: d.params, body: { phone: IPHONE, token: CARD } });
+    await d.browser.call(keepLiveCard, { body: { key: await keyOf(d.browser), phone: IPHONE, token: CARD } });
     await stage.settle();
     expect(events()).toHaveLength(1);
 
@@ -136,7 +139,7 @@ describe.skipIf(!adminUrl)("the order on the lock screen", () => {
     expect(events()).toEqual([]);
     await at("08:01");
     expect(says(BEGINS)).toBe("Ready at Blue Door");
-    await d.browser.call(keepLiveCard, { params: d.params, body: { phone: IPHONE, token: CARD } });
+    await d.browser.call(keepLiveCard, { body: { key: await keyOf(d.browser), phone: IPHONE, token: CARD } });
     // The shop closes earlier. The lock screen says so at once.
     await (await stage.team("ana")).call(setOtherDay, {
       params: { shop, day: "2027-04-21" },
@@ -158,7 +161,9 @@ describe.skipIf(!adminUrl)("the order on the lock screen", () => {
     await stage.settle();
     expect(events()).toHaveLength(before);
     const second = "the-address-of-the-second-card-there";
-    await d.browser.call(keepLiveCard, { params: d.params, body: { phone: IPHONE, token: second } });
+    await d.browser.call(keepLiveCard, {
+      body: { key: await keyOf(d.browser), phone: IPHONE, token: second },
+    });
     await stage.settle();
     expect(says(second)).toBe("Ready at Blue Door");
     // Not today after all.
@@ -183,7 +188,7 @@ describe.skipIf(!adminUrl)("the order on the lock screen", () => {
     await at("2027-04-20T21:00:00-05:00");
     await shelf(d.number);
     await at("08:01");
-    await d.browser.call(keepLiveCard, { params: d.params, body: { phone: IPHONE, token: CARD } });
+    await d.browser.call(keepLiveCard, { body: { key: await keyOf(d.browser), phone: IPHONE, token: CARD } });
     await stage.settle();
     await at("15:50");
     expect(events().slice(-2)).toEqual([`end ${CARD}`, `begin ${BEGINS}`]);
@@ -243,7 +248,7 @@ describe.skipIf(!adminUrl)("the order on the lock screen", () => {
     await d.browser.call(setPhoneTopic, { params: { topic: "orders" }, body: { on: true } });
     await stage.given.clock({ minutes: 1 });
     expect(says(BEGINS)).toBe("Ready at Blue Door");
-    await d.browser.call(keepLiveCard, { params: d.params, body: { phone: IPHONE, token: CARD } });
+    await d.browser.call(keepLiveCard, { body: { key: await keyOf(d.browser), phone: IPHONE, token: CARD } });
     await d.browser.call(makeFriendLink, { params: d.params, body: {} });
     await stage.settle();
     expect(events().at(-1)).toBe(`end ${CARD}`);

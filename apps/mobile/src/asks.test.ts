@@ -82,7 +82,8 @@ describe("what our app wants from a phone", () => {
       "PhotoLibrary",
     ]);
     for (const [key, words] of asks) expect(words, key).not.toMatch(/PRODUCT_NAME/);
-    expect(real.ios.infoPlist.UIBackgroundModes).toBeUndefined();
+    // Our server wakes it for the widgets. Nothing runs by itself.
+    expect(real.ios.infoPlist.UIBackgroundModes).toEqual(["remote-notification"]);
   });
 
   it("uses these services of Apple, and none on a cable with a free account", () => {
@@ -92,6 +93,8 @@ describe("what our app wants from a phone", () => {
       "com.apple.developer.associated-domains",
       "com.apple.developer.in-app-payments",
       "com.apple.developer.usernotifications.time-sensitive",
+      // A shelf that the app and its widgets share.
+      "com.apple.security.application-groups",
     ]);
     expect(made("home").ios.entitlements).toEqual({});
   });
@@ -129,6 +132,8 @@ describe("what our app wants from a phone", () => {
       "INTERNET",
       "MODIFY_AUDIO_SETTINGS",
       "POST_NOTIFICATIONS",
+      // From Android 16 on: the order of today stands on the lock screen, and as a word beside the clock.
+      "POST_PROMOTED_NOTIFICATIONS",
       "RECEIVE_BOOT_COMPLETED",
       "USE_BIOMETRIC",
       "USE_FINGERPRINT",

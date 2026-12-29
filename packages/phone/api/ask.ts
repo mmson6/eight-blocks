@@ -16,6 +16,7 @@ const fetchWithin =
   (patience: number): typeof fetch =>
   async (address, init = {}) => {
     const line = cookies.line();
+    if (line === null) throw new Error("The phone has not been unlocked yet");
     const stop = new AbortController();
     const timer = setTimeout(() => stop.abort(), patience);
     try {

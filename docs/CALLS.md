@@ -135,7 +135,7 @@ Made by `pnpm openapi` from `packages/contracts`. Do not edit it by hand. What g
 | `PUT /v1/shop/checkouts/:id/phone` | `keepGuestPhone` | The customer, or a guest who paid | This phone paid without an account. It hears about this payment, and about nothing else. |  |
 | `GET /v1/shop/lock-screen` | `getLockScreen` | Everybody | Which orders belong on the lock screen now. The app asks when it opens, and puts right what a lost message has left behind. |  |
 | `PUT /v1/shop/orders/:number/lock-screen` | `setLockScreen` | The customer, or a guest who paid | “I am coming today” brings the order onto the lock screen (App C.7), and “Not today” takes it away on all phones. |  |
-| `PUT /v1/shop/orders/:number/lock-screen/address` | `keepLiveCard` | The customer, or a guest who paid | An iPhone gives each card on its lock screen an address of its own. Changes go there. |  |
+| `PUT /v1/shop/lock-screen/address` | `keepLiveCard` | Everybody | An iPhone gives each card on its lock screen an address of its own, also while the app is closed. Changes go there. The key says which order it is. | 60 an hour |
 | `POST /v1/shop/lock-screen/taps` | `tapLockScreen` | Everybody | A tap on the lock screen or under a notice, while the app may be closed. The key says which order it is. | 60 an hour |
 | `POST /v1/shop/me/its-me/:id` | `answerItsMe` | Signed in | Yes, it is me, or no: from their own phone. |  |
 | `GET /v1/shop/fees` | `lookAtFees` | Everybody | What a shop pays here, and what it would keep in a month with its own numbers. |  |

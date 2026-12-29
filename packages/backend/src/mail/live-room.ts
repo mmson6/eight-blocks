@@ -1,7 +1,8 @@
 import { createHash } from "node:crypto";
-import { type Database, phonesWithWidgets, withActor } from "@eightblocks/adapters";
+import { type Database, looksOf, phonesWithWidgets, withActor } from "@eightblocks/adapters";
 import {
   type Clock,
+  type CoffeeColor,
   type LiveCardRecord,
   type LiveFace,
   type LiveMessage,
@@ -20,17 +21,27 @@ import type { Config } from "../config";
 // somebody has seen that they are there, the shop closes earlier, or simply a moment has passed.
 
 /** What the app draws, and what our server sends. The same as `LiveCard` in the contracts. */
-export interface LiveCardShown {
+interface LiveCardShown {
   readonly place: string;
   readonly number: string;
   readonly key: string;
   readonly opens: string;
+  /** Of the first coffee. The card on the lock screen of an iPhone has it. */
+  readonly color: CoffeeColor;
   readonly now: LiveWords;
   readonly turns: string | null;
   readonly next: LiveWords | null;
 }
 
-export function liveCard({ order, bags, day, shows, key }: OnScreen): LiveCardShown {
+/** For the app, which asks, and for our messages, which bring it. */
+export const makeLiveCard =
+  ({ database }: { readonly database: Database }) =>
+  async (screen: OnScreen): Promise<LiveCardShown> => {
+    const first = screen.order.items[0]?.productId ?? "";
+    const looks = await withActor(database, { kind: "system" }, (trx) => looksOf(trx, first ? [first] : []));
+    return liveCard(screen, looks.get(first)?.color ?? "straw");
+  };
+function liveCard({ order, bags, day, shows, key }: OnScreen, color: CoffeeColor): LiveCardShown {
   const { shop } = order;
   const about = {
     shop: shop.name,
@@ -46,6 +57,7 @@ export function liveCard({ order, bags, day, shows, key }: OnScreen): LiveCardSh
     number: order.number,
     key,
     opens: `/orders/${order.number}`,
+    color,
     now: words(shows.now),
     turns: shows.turns?.toISOString() ?? null,
     next: shows.next && words(shows.next),
@@ -125,12 +137,13 @@ export function makeLiveRoom({
     else await lockScreens.said(record, said, shows.turns);
   }
 
+  const cardOf = makeLiveCard({ database });
   async function show(orderId: string): Promise<void> {
     for (const plan of await lockScreens.plan(orderId)) {
       for (const { card, how } of plan.leave) await leave(card, plan.place, how);
       if (!plan.screen) continue;
       const { order, day, shows } = plan.screen;
-      const card = liveCard(plan.screen);
+      const card = await cardOf(plan.screen);
       for (const record of plan.open) await change(record, card, shows);
       for (const phone of plan.begin) {
         const record = await lockScreens.begin(order.id, day, phone);

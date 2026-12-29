@@ -4,6 +4,7 @@ import {
   withAndroidStyles,
   withAppBuildGradle,
   withEntitlementsPlist,
+  withInfoPlist,
 } from "expo/config-plugins";
 import links from "../../app-links.json";
 import ours from "../../name.json";
@@ -43,6 +44,33 @@ const firebaseFile = process.env.GOOGLE_SERVICES_JSON;
 const appStoreId = process.env.APP_STORE_ID;
 
 const BLUE = "#2F6FB5";
+/** What an iPhone shows in the list of widgets, and an Android phone, too (src/out/widgets.*.tsx draws them). */
+const HOME = ["systemSmall", "systemMedium"];
+const LOCK_SCREEN = ["accessoryRectangular", "accessoryCircular", "accessoryInline"];
+const WIDGETS = [
+  { name: "NextPickup", displayName: "My next pickup", description: "When your coffee is ready, and where." },
+  {
+    name: "NextRoast",
+    displayName: "The next roast",
+    description: "Who roasts next, and until when you can order.",
+  },
+  {
+    name: "AtHome",
+    displayName: "At home",
+    description: "How old your coffee is, and how many cups are left.",
+  },
+].map((widget) => ({
+  ...widget,
+  ios: { supportedFamilies: [...HOME, ...LOCK_SCREEN] },
+  android: { targetCellWidth: 2, targetCellHeight: 2, resizeMode: "both" },
+}));
+/** The small pictures in the menu behind our icon. An iPhone has its own (src/out/icon-menu.ts). */
+const MENU = Object.fromEntries(
+  ["again", "pickup", "scan", "search"].map((name) => [
+    `menu_${name}`,
+    { foregroundImage: `./assets/menu/${name}.png`, backgroundColor: "#FFFFFF" },
+  ]),
+);
 const LOCATION = "Sorts roasters by distance. It stays on your phone.";
 const CAMERA = "Reads the label of a coffee bag, and takes the photo when something is wrong with one.";
 const PHOTOS = "To show us a photo when something is wrong with a bag.";
@@ -190,7 +218,26 @@ const config: ExpoConfig = {
       },
     ],
     "expo-apple-authentication",
-    ["expo-notifications", { icon: "./assets/notice.png", color: BLUE }],
+    [
+      "expo-notifications",
+      { icon: "./assets/notice.png", color: BLUE, enableBackgroundRemoteNotifications: true },
+    ],
+    "expo-task-manager",
+    ["expo-quick-actions", { androidIcons: MENU }],
+    // The widgets and the order on the lock screen are a small program of their own beside the app. A free Apple account has no room for it.
+    ...(isAtHome
+      ? []
+      : [
+          [
+            "expo-widgets",
+            {
+              groupIdentifier: `group.${id}`,
+              enablePushNotifications: true,
+              enableAndroid: true,
+              widgets: WIDGETS,
+            },
+          ] as [string, object],
+        ]),
     [
       "@stripe/stripe-react-native",
       {
@@ -210,13 +257,21 @@ const config: ExpoConfig = {
         ]
       : []),
   ],
-  experiments: { reactCompiler: true },
+  // What Siri reads has to be in the app itself, and not in a package: siri/Siri.swift.
+  experiments: { reactCompiler: true, inlineModules: { watchedDirectories: ["siri"] } },
 };
 
 /** Some packages ask Apple for their service by themselves, so it is all taken away at the end. */
 const withoutApple = (c: ExpoConfig): ExpoConfig =>
   withEntitlementsPlist(c, (made) => {
     made.modResults = {};
+    return made;
+  });
+
+/** Our server wakes the app for the widgets, and nothing else does. A package asks for more than that by itself. */
+const wokenOnlyByUs = (c: ExpoConfig): ExpoConfig =>
+  withInfoPlist(c, (made) => {
+    made.modResults.UIBackgroundModes = ["remote-notification"];
     return made;
   });
 
@@ -246,4 +301,4 @@ const withoutThatLook = (c: ExpoConfig): ExpoConfig =>
     return made;
   });
 
-export default withoutThatLook(inOurColor(isAtHome ? withoutApple(config) : config));
+export default withoutThatLook(inOurColor(wokenOnlyByUs(isAtHome ? withoutApple(config) : config)));
