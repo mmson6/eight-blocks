@@ -123,6 +123,21 @@ Made by `pnpm openapi` from `packages/contracts`. Do not edit it by hand. What g
 | `POST /v1/shop/orders/:number/talk` | `writeAboutOrder` | The customer, or a guest who paid | One more line in the conversation about this order. |  |
 | `POST /v1/shop/talk` | `writeToUs` | Everybody | A question to us. One of us answers within four working hours. | 20 a day |
 | `POST /v1/shop/orders/:number/talk/right` | `wasItAllRight` | The customer, or a guest who paid | Was everything all right in the end? If not, one of us reads it. With `report`: a week after it was solved. |  |
+| `GET /v1/shop/orders/:number/here` | `lookAtHere` | The customer, or a guest who paid | What the shop knows of somebody at its counter. The page asks every few seconds while it is open. |  |
+| `POST /v1/shop/orders/:number/here` | `sayHere` | The customer, or a guest who paid | I am here: it rings in the shop, once for all bags of this person. Or: nobody finds it, and it rings again. |  |
+| `POST /v1/shop/orders/:number/have-it` | `sayGotIt` | The customer, or a guest who paid | I have my coffee. It counts like “Hand over” in the shop, and can be taken back for ten minutes. |  |
+| `DELETE /v1/shop/orders/:number/have-it` | `undoGotIt` | The customer, or a guest who paid | It was a slip of the finger: the bag is still there. |  |
+| `PUT /v1/shop/orders/:number/counter-name` | `nameForCounter` | The customer, or a guest who paid | The same name in letters that the counter can read. It is on the sticker, and it stays for the next orders (App C.13). |  |
+| `POST /v1/shop/orders/:number/friend` | `makeFriendLink` | The customer, or a guest who paid | A link for somebody else who picks it up. An older one ends. With an address we send it, too. | 30 a day |
+| `DELETE /v1/shop/orders/:number/friend` | `endFriendLink` | The customer, or a guest who paid | I pick it up myself after all. The link shows nothing any more. |  |
+| `GET /v1/shop/pickup/:token` | `getFriendPickup` | Everybody | What a friend needs who picks up a bag: the name, the code and the way. Nothing about the money. |  |
+| `POST /v1/shop/pickup/:token/here` | `friendSays` | Everybody | The friend is at the counter, nobody finds the bag, or the door is closed. A closed door tells the customer, too. |  |
+| `PUT /v1/shop/checkouts/:id/phone` | `keepGuestPhone` | The customer, or a guest who paid | This phone paid without an account. It hears about this payment, and about nothing else. |  |
+| `GET /v1/shop/lock-screen` | `getLockScreen` | Everybody | Which orders belong on the lock screen now. The app asks when it opens, and puts right what a lost message has left behind. |  |
+| `PUT /v1/shop/orders/:number/lock-screen` | `setLockScreen` | The customer, or a guest who paid | “I am coming today” brings the order onto the lock screen (App C.7), and “Not today” takes it away on all phones. |  |
+| `PUT /v1/shop/orders/:number/lock-screen/address` | `keepLiveCard` | The customer, or a guest who paid | An iPhone gives each card on its lock screen an address of its own. Changes go there. |  |
+| `POST /v1/shop/lock-screen/taps` | `tapLockScreen` | Everybody | A tap on the lock screen or under a notice, while the app may be closed. The key says which order it is. | 60 an hour |
+| `POST /v1/shop/me/its-me/:id` | `answerItsMe` | Signed in | Yes, it is me, or no: from their own phone. |  |
 | `GET /v1/shop/fees` | `lookAtFees` | Everybody | What a shop pays here, and what it would keep in a month with its own numbers. |  |
 | `GET /v1/shop/claims/search` | `findRoastery` | Everybody | Find my roastery, also one that has an owner already. |  |
 | `GET /v1/shop/claims/:listing` | `getClaim` | Everybody | A page that somebody may claim, the ways to prove it, and where their own claim stands. |  |
@@ -190,6 +205,23 @@ Made by `pnpm openapi` from `packages/contracts`. Do not edit it by hand. What g
 | `GET /v1/roaster/:shop/wholesale/invoices` | `listWholesaleBills` | Owners, managers, accountant | The bills of a shop, and its part of ours (Web 13.7). |  |
 | `GET /v1/roaster/:shop/wholesale/invoices/:number` | `getWholesaleBill` | Owners, managers, accountant | One bill as the shop sees it: only its own coffee, and what it gets of it. |  |
 | `POST /v1/roaster/:shop/wholesale/invoices/:number` | `setWholesaleBill` | Managers, owners | “It arrived”, “It did not arrive”, or “Send a reminder”, for a bill that is paid to the shop. |  |
+| `PUT /v1/roaster/:shop/packed` | `tickPacked` | Staff, managers, owners | These bags are packed, or not after all. Every device of the shop shows the same ticks. |  |
+| `PUT /v1/roaster/:shop/roast-order` | `sortRoast` | Staff, managers, owners | In which order the shop roasts its coffees. It stays for the next roast. |  |
+| `PUT /v1/roaster/:shop/roasts/:id/batches` | `putBatchIn` | Staff, managers, owners | The green coffee of a batch is weighed. Without a weight it is only ticked off. |  |
+| `DELETE /v1/roaster/:shop/roasts/:id/batches/:product/:batch` | `takeBatchOut` | Staff, managers, owners | The first weight or the tick was a mistake. |  |
+| `PUT /v1/roaster/:shop/printer` | `notePrinted` | Staff, managers, owners | What the label printer has printed last, so that the next person puts the right paper in. |  |
+| `PATCH /v1/roaster/:shop/habits` | `setShopHabits` | Staff, managers, owners | What a page asks once, and everybody on the shift may answer: when the mail comes, and whether our sticker has to name the shop. |  |
+| `PUT /v1/roaster/:shop/shelf-count` | `shelfIsRight` | Staff, managers, owners | Somebody has counted the shelf before closing, and it is right now. |  |
+| `GET /v1/roaster/:shop/numbers/batches/:id` | `getBatch` | The whole team | One batch of the roast log, and who has got it. |  |
+| `PUT /v1/roaster/:shop/numbers/batches/:id` | `changeBatch` | Staff, managers, owners | Weighed again, or why it lost so much. What stood there before stays readable. |  |
+| `PUT /v1/roaster/:shop/coffees/:id/without` | `soldOutOnce` | Staff, managers, owners | Nobody can order it for its next roast any more. For the one after that it is there again by itself. |  |
+| `DELETE /v1/roaster/:shop/coffees/:id/without` | `backForRoast` | Staff, managers, owners | There is some for that roast after all. |  |
+| `GET /v1/roaster/:shop/green/here` | `getGreenHere` | Staff, managers, owners | Which green coffee is on its way, for whoever unloads it. No price. |  |
+| `POST /v1/roaster/:shop/green/here` | `greenIsHere` | Staff, managers, owners | It is here. Whoever leads the shop hears that the price is still missing. |  |
+| `PUT /v1/roaster/:shop/numbers/green/arrived/:id` | `correctArrived` | Managers, owners | A delivery was typed wrong: its weight, or what it cost. |  |
+| `GET /v1/roaster/:shop/code` | `getShopCode` | The whole team | The code that brings a customer of the shop to its page, without a fee for them. Everybody may show it. |  |
+| `POST /v1/roaster/:shop/web-link` | `makeWebLink` | The whole team | Opens a page of the website inside the app, signed in. The link works once and for one minute. |  |
+| `POST /v1/roaster/:shop/taps` | `sendTaps` | Staff, managers, owners | Taps that have waited on a device without a signal, the oldest first. Each counts once, with the time at which it was made. |  |
 | `GET /v1/roaster/mine` | `myShops` | Signed in | Which shops this person can open, and as what. |  |
 | `GET /v1/roaster/:shop` | `getWork` | The whole team | The frame around every page of a shop: its name, its state, who looks. |  |
 | `GET /v1/roaster/:shop/menu` | `getShopMenu` | The whole team | What stands under each line of the menu on a phone. What somebody may not see is null. |  |
@@ -203,12 +235,25 @@ Made by `pnpm openapi` from `packages/contracts`. Do not edit it by hand. What g
 | `GET /v1/roaster/:shop/stickers` | `getStickers` | Staff, managers, owners | One sticker for each bag of a roast, or of one order. |  |
 | `GET /v1/roaster/:shop/cards` | `getGiftCards` | Staff, managers, owners | The cards that go into the boxes of gifts: of one order, or of all that have not left yet. No price. |  |
 | `GET /v1/roaster/:shop/orders` | `listShopOrders` | Staff, managers, owners | Orders by what has to happen with them, or by a name or number. |  |
+| `POST /v1/roaster/:shop/shown-code` | `lookAtCode` | Staff, managers, owners | Whose bag it is, from the four numbers, or from the picture on a phone. Nothing found: nobody has this code. |  |
 | `GET /v1/roaster/:shop/orders/:number` | `getShopOrder` | Staff, managers, owners | One order as the shop sees it. |  |
 | `POST /v1/roaster/:shop/ready` | `markReady` | Staff, managers, owners | These bags stand on the shelf. Each customer gets an email, and the seven days start. |  |
+| `POST /v1/roaster/:shop/ready/undo` | `undoReady` | Staff, managers, owners | The wrong names, within two minutes. Nobody has heard of it yet. |  |
 | `POST /v1/roaster/:shop/orders/:number/hand-over` | `handOver` | Staff, managers, owners | The bag is in their hands. A tap without a signal carries its own time. |  |
+| `POST /v1/roaster/:shop/bags/hand-over` | `handOverMany` | Staff, managers, owners | One person, several bags: all of them at once, or none. |  |
+| `POST /v1/roaster/:shop/orders/:number/counter` | `atCounter` | Staff, managers, owners | What happened to a bag: another one given, none left, or it lay on the table when they were gone. |  |
+| `POST /v1/roaster/:shop/orders/:number/hide-name` | `hideName` | Staff, managers, owners | Somebody has typed an insult. The number of the order stands in its place, and we hear of it. |  |
+| `POST /v1/roaster/:shop/new-time` | `sayNewTime` | Staff, managers, owners | Their bags are ready later. They hear it right away, and until then nobody can take the money back. |  |
+| `POST /v1/roaster/:shop/ask-later` | `askLater` | Staff, managers, owners | “Did you roast today?” Later tonight. Whoever says it twice is asked at nine from then on. |  |
+| `POST /v1/roaster/:shop/roasts/:id/early` | `roastEarly` | Managers, owners | A day early: orders for it close now, and the regular orders of that day come along. |  |
+| `GET /v1/roaster/:shop/other-days/:day` | `lookAtOtherDay` | Staff, managers, owners | Who would be hit by other hours on this day, and what is set for it already. |  |
+| `PUT /v1/roaster/:shop/other-days/:day` | `setOtherDay` | Staff, managers, owners | Other hours on one day, closed, or only a sentence for whoever comes. Staff can do it for today. |  |
+| `DELETE /v1/roaster/:shop/other-days/:day` | `removeOtherDay` | Staff, managers, owners | As usual after all. |  |
+| `GET /v1/roaster/:shop/other-days` | `listOtherDays` | Staff, managers, owners | Single days with other hours, from today on. |  |
 | `POST /v1/roaster/:shop/orders/:number/undo` | `undoHandOver` | Staff, managers, owners | Wrong person, within ten minutes. |  |
 | `POST /v1/roaster/:shop/orders/:number/cannot-make` | `cannotMake` | Staff, managers, owners | We ask the customer what they want instead. |  |
 | `POST /v1/roaster/:shop/orders/:number/message` | `writeToCustomer` | Staff, managers, owners | We send it for them and pass on the reply. |  |
+| `PUT /v1/roaster/:shop/orders/:number/off-shelf` | `takeOffShelf` | Staff, managers, owners | This bag belongs to nobody any more, and is off the shelf. A fresh one can be sold again. |  |
 | `POST /v1/roaster/:shop/orders/:number/box-damaged` | `boxDamaged` | Staff, managers, owners | The box came back, and the bags in it are damaged. We pay for new ones. |  |
 | `POST /v1/roaster/:shop/orders/:number/from-shelf` | `fromShelf` | Staff, managers, owners | A good bag of it stands on the shelf, so the new one goes out today. |  |
 | `GET /v1/roaster/:shop/labels` | `listBoxes` | Staff, managers, owners | Boxes that go out: with a label, and without one. |  |
@@ -233,6 +278,29 @@ Made by `pnpm openapi` from `packages/contracts`. Do not edit it by hand. What g
 | `GET /v1/roaster/:shop/batch-stops/:id` | `getShopStop` | Staff, managers, owners | A stopped batch: who has read it, what they chose, what is left to do. |  |
 | `POST /v1/roaster/:shop/batch-stops/:id/reopen` | `reopenBatch` | Staff, managers, owners | This coffee is fine again. Only we can open what nobody should drink. |  |
 | `PUT /v1/roaster/:shop/batch-stops/:id/steps/:step` | `tickStopStep` | Staff, managers, owners | One thing after a stopped batch is done. |  |
+| `POST /v1/roaster/:shop/pulse` | `getPulse` | Staff, managers, owners | Is anything new? A tablet asks every ten seconds while the shop is open, and says how it is. |  |
+| `POST /v1/roaster/:shop/here/:id` | `answerHere` | Staff, managers, owners | Somebody has seen the person at the counter or at the door. The first tap ends the ring on every device. |  |
+| `POST /v1/roaster-devices` | `askForShop` | Everybody | A new tablet shows a code. An owner or a manager lets it in with it. | 60 an hour |
+| `POST /v1/roaster-devices/:id` | `didTheyLetMeIn` | Everybody | The new tablet asks every few seconds. After a yes it signs in with the same word. | Always works |
+| `GET /v1/roaster/:shop/devices/asking/:code` | `getAskingDevice` | Managers, owners | What stands behind a code: “Add this iPad to Blue Door?” |  |
+| `POST /v1/roaster/:shop/devices` | `addShopDevice` | Managers, owners | Yes, add it. It works as staff, and stays when somebody leaves. |  |
+| `GET /v1/roaster/:shop/devices` | `listShopDevices` | Managers, owners | The tablets and phones that belong to the shop, and how each of them is. |  |
+| `PATCH /v1/roaster/:shop/devices/:id` | `setShopDevice` | Managers, owners | Where one of them stands, and what it does. |  |
+| `PATCH /v1/roaster/:shop/device` | `setThisDevice` | Staff, managers, owners | The same, on the tablet itself, by anybody on the shift. |  |
+| `POST /v1/roaster/:shop/devices/:id/ring` | `letItRing` | Managers, owners | Let it ring now, to find out whether one hears it. |  |
+| `DELETE /v1/roaster/:shop/devices/:id` | `signOutDevice` | Managers, owners | Signed out, from anywhere. It forgets the names on it. |  |
+| `GET /v1/roaster/:shop/device/people` | `whoIsOnShift` | Staff, managers, owners | Who may see more on this tablet: the first names, and nothing else. |  |
+| `POST /v1/roaster/:shop/device/its-me` | `askItsMe` | Staff, managers, owners | It is me: this person’s own phone asks “Is it you, at the counter?” |  |
+| `POST /v1/roaster/:shop/device/its-me/:id/email` | `askItsMeByEmail` | Staff, managers, owners | The phone is not here: six numbers by email instead. |  |
+| `POST /v1/roaster/:shop/device/its-me/:id/code` | `typeItsMe` | Staff, managers, owners | The six numbers from the email. |  |
+| `DELETE /v1/roaster/:shop/device/its-me` | `endItsMe` | Staff, managers, owners | The ten minutes are over: a tap on “End”, a dark screen, or another app. |  |
+| `PUT /v1/roaster-phone` | `keepTeamPhone` | Signed in | This phone shows our notices about the shops of this person. The app says so each time it opens. |  |
+| `DELETE /v1/roaster-phone` | `dropTeamPhone` | Signed in | It does not let us show anything any more. |  |
+| `GET /v1/roaster/:shop/phone-alerts` | `getPhoneAlerts` | The whole team | What comes to this person’s phone from this shop, and until when they are on vacation. |  |
+| `PATCH /v1/roaster/:shop/phone-alerts` | `setPhoneAlerts` | The whole team | One or more of them on or off. |  |
+| `PUT /v1/roaster-vacation` | `setVacation` | Signed in | Quiet until the chosen day, for all shops of this person. Only a coffee that nobody should drink comes all the same. |  |
+| `PUT /v1/roaster/:shop/off-today` | `setOffToday` | The whole team | This phone says nothing about the counter of this shop until tomorrow. |  |
+| `GET /v1/roaster/:shop/notes` | `listShopNotes` | The whole team | What happened, as far as this person may see it: two weeks, the newest first. |  |
 | `GET /v1/roaster/:shop/coffees` | `listShopCoffees` | Staff, managers, owners | Everything on the shelf of a shop, also drafts and what is archived, in the shop's own order. |  |
 | `GET /v1/roaster/:shop/coffees/:id` | `getShopCoffee` | Staff, managers, owners | One coffee with everything its owner can change. |  |
 | `POST /v1/roaster/:shop/coffees` | `addCoffee` | Managers, owners | Name, taste, a price, a roast day: enough to sell it. Or a copy of another one. |  |
@@ -321,6 +389,7 @@ Made by `pnpm openapi` from `packages/contracts`. Do not edit it by hand. What g
 | `POST /v1/roaster/:shop/bank/form` | `openBankForm` | Owners | A secret for Stripe's own form in the browser. It works once. |  |
 | `POST /v1/roaster/:shop/opening` | `askToOpen` | Managers, owners | Everything is there: the shop should open on this day. We look once before. |  |
 | `GET /v1/roaster/:shop/numbers/week` | `getWeek` | Owners, managers, accountant | What was kept in a week, where the money went, and three things to do. |  |
+| `GET /v1/roaster/:shop/numbers/so-far` | `getWeekSoFar` | Owners, managers, accountant | What was sold since Monday, place by place, and whether that is more than a week ago at the same time. |  |
 | `GET /v1/roaster/:shop/numbers/shared-week` | `getSharedWeek` | The whole team | The last review as it was written, for somebody on the team whom the owner lets see it. |  |
 | `GET /v1/roaster/:shop/numbers/how` | `getHow` | Owners, managers, accountant | A week line by line, and where each number comes from. |  |
 | `GET /v1/roaster/:shop/numbers/month` | `getMonth` | Owners, managers, accountant | A month against the same one a year before. |  |
@@ -506,6 +575,7 @@ Made by `pnpm openapi` from `packages/contracts`. Do not edit it by hand. What g
 | `POST /v1/admin/listings/:slug/contacts` | `noteContact` | Us | We wrote, called, or came by. So nobody hears the same thing twice. |  |
 | `GET /v1/admin/roasteries` | `listOurShops` | Us | Every shop with its plan, its orders of thirty days, how many were on time, and its problems. |  |
 | `GET /v1/admin/roasteries/:slug` | `getOurShop` | Us | One shop: what it sent us, what is missing, its fees, its notice, and what we did before. |  |
+| `POST /v1/admin/roasteries/:slug/devices/:id/ring` | `ringAtShop` | Us | Lets a tablet of a shop ring once, while its owner is on the phone with us. |  |
 | `POST /v1/admin/papers/:id` | `decidePaper` | Us | A license is right, and holds until this day, or it is not, and why. |  |
 | `POST /v1/admin/roasteries/:slug/opening` | `answerShopOpening` | Us | Yes, it opens on its day, or what has to change first. The owner reads exactly this. |  |
 | `PUT /v1/admin/roasteries/:slug/plan` | `setShopPlan` | Us, with every right | Another fee plan from a day on. A dearer one needs 30 days after our letter. |  |

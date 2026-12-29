@@ -40,3 +40,7 @@ One page for each choice that is hard to undo: what, why, what else we looked at
 | [0034](0034-a-page-never-lies-over-a-sheet.md) | In the app a page never lies over a sheet |
 | [0035](0035-what-only-a-phone-has.md) | What only a phone has stands behind one file each |
 | [0036](0036-the-tests-of-the-app-run-in-a-browser.md) | The tests of the app run in a browser |
+| [0037](0037-one-package-for-both-apps.md) | One package for both apps |
+| [0038](0038-i-am-here.md) | "I am here": who rings, and what the lock screen says |
+| [0039](0039-the-phones-and-tablets-of-a-shop.md) | The phones and tablets of a shop, and "It is me" |
+| [0040](0040-one-list-for-several-hands.md) | One list for several hands, and taps that have waited |

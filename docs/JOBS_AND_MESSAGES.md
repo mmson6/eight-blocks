@@ -33,6 +33,12 @@ Written 2026-12-24, brought up to the code on 2026-12-25. What happens without a
 | Are we well? | Every 5 minutes | Looks at the queue, the jobs, how often a company we lean on was silent (`trouble`), and what our own programs could not do (`mistake`, 10.30). See part 4 | We | One key for each thing and hour |
 | Where the boxes are | When the carrier tells us, and once an hour for boxes without news | First scan, late, delivered, on its way back. A box that is three days late opens a choice. A label without a scan on the next morning is a case for “Did the shop press?” One that nobody has used for 21 days goes back when its order is over, because USPS gives money back for 30 days **(proposed)** | 5.7, 5.46, 5.47, 5.48 | `applyAction` refuses a step that already happened |
 | Pauses | At 8:00 am | `roastery.paused_until` is today: orders are on again, and everybody who pressed “Tell me when they are back” hears it. A pause without a last day: we remind the owners after 3 days (`paused_at`) | Customers who asked: 5.9. The shop: 5.29 once more | Only shops that are still paused change |
+| People at the counter (`people_at_counters`) | Every minute | Somebody pressed “I am here”, and nobody has tapped for a minute: it rings on the phones, too. After three minutes the customer reads “Say your name”. After 45 minutes it is over ([0038](decisions/0038-i-am-here.md)) | The team, on phones and tablets | Each ring is written down, and rings once |
+| Notices that are over (`notices_that_are_over`) | Every minute | What is not true any more leaves the phones of the team: in the evening what says “today”, a tablet that is back, a roast that was done | Nobody hears it. It goes away | It is gone already |
+| Orders on lock screens (`lock_screens`) | Every minute | An order comes to a lock screen on the first day on which the shop is open for half an hour more, changes at an hour (“closes at 3:00 pm”), and leaves when the shop closes ([0038](decisions/0038-i-am-here.md)) | The phone of the customer, without a sound | Each card holds what it shows, and the same again is not sent |
+| Tablets that are dark (`tablets_that_are_dark`) | Every minute | A tablet of a shop has not asked us for five minutes while the shop is open. Never in the first quarter of an hour, and once a day | Owner and manager. Until it is back their phones ring | One key for each tablet and day |
+| Labels before the mail (`labels_before_the_mail`) | Every 5 minutes | An hour before the mail comes, or before the shop closes if that is earlier, some boxes have no label. Not on Sundays and the holidays of USPS | Owner, manager, tablet | One key for each shop and day |
+| Phones we would forget (`phones_we_would_forget`) | Daily | A phone of a team has not opened the app for 53 days. A week later we would forget it, and nobody would know that it hears nothing | This phone | It is marked as warned |
 | A shop that gave notice (`shops_that_leave`, `finishLeaving`) | Nightly | The night after its last day new orders end, also those of a break that would have ended later. Each regular order there ends, and what the bank had set aside goes back. Each business account closes. Once every order is out, every invoice of ours to a business is paid and its money has gone: the page shows public facts again or goes away, and its pictures are deleted | Its regular customers: `regular_stopped`. Its businesses: `business_account`. The owners at the end: 5.40 | Looks only at shops that are not done, and what has ended does not end again |
 | An invoice by email | When the mail company tells us (`letterNews`) | A letter to the shop’s address for invoices (17.3). Each PDF and photo in it is kept, read, and waits on the costs page for a yes. Logos in the text and other files are left out. Nothing in a letter is ever done, because anybody can write to that address | 5.81, only to somebody of the team who forgot the paper | One key for each letter, and one for each paper in it |
 | Reports that wait | Every hour | No photo after 7 days, or no answer to our question: closed, and the customer can send it again until the 14 days are over **(proposed)**. A report that waits for one of us for more than 4 working hours: an alarm | We | Only open reports change |
@@ -159,6 +165,12 @@ The table `job` holds these names, with when each one ran last and what went wro
 | `disputes_at_banks` | Bank disputes |
 | `files_nobody_opened` | Files of a shop that nobody finished in 30 days, and papers whose time is over (part 5) |
 | `are_we_well` | Are we well? |
+| `people_at_counters` | People at the counter |
+| `notices_that_are_over` | Notices that are over |
+| `lock_screens` | Orders on lock screens |
+| `tablets_that_are_dark` | Tablets that are dark |
+| `labels_before_the_mail` | Labels before the mail |
+| `phones_we_would_forget` | Phones we would forget |
 
 ## 3. Every message
 
@@ -182,6 +194,7 @@ All of them are emails first. A notice on the phone comes with the app, and only
 | 5.2 | Receipt | Stripe says that the money is there. With order-by times and the link to the order | No | – |
 | 5.45 | Order changed | Grind, name, pickup or shipping was changed. Also when a pickup is shipped after all, with the postage, or a box becomes a pickup, with the postage that goes back. Also when the shop closes for some days or changes its hours while a bag waits: the new last day | No | – |
 | 5.37 | Friend picks up | Somebody else will pick it up. Goes to the friend | No | – |
+| – | An answer to “I am here” (`opens_soon`, `not_here_yet`, `friend_at_closed_door`) | Somebody stands at the counter or at the door, and the shop has tapped. Only on the phone: whoever has no app has the page open that says the same | No | “Blue Door opens in 5 minutes”. “They looked for you” |
 | 5.16 | Order cancelled | Cancelled in time | No | – |
 | 5.38 | Roast moved | The roast moves. With other words: the shop is a day late and did not answer. The second time: “Say yes by Tuesday evening, or your money goes back” | No, it asks something | “New date from the roaster” |
 | 5.17 | The roaster cannot make it | The shop cannot make it | No, it asks something | “The roaster cannot make it” |
@@ -189,6 +202,9 @@ All of them are emails first. A notice on the phone comes with the app, and only
 | 5.4 | Ready for pickup | “Ready” was pressed. Again after a longer hold, and after an undone hand-over with the words “That was a wrong tap” | No | “Ready to pick up” |
 | 5.6 | Still waiting for you | Day 5 of the hold, 8:00 am | No | – |
 | 5.36 | Last day for pickup | Last day, 8:00 am | No | “Last day to pick up” |
+| – | A new time (`new_time`) | The shop needs longer, and says when it is ready. At once, because somebody may be on the way | No | “Ready at 1:00 pm, not at 10:00” |
+| – | Other hours on one day (`other_hours`) | The shop closes earlier, opens later or stays closed on a day on which a bag waits there. Again when that day is as usual after all | No | “Blue Door closes at 1:00 pm today” |
+| – | The shop has moved (`shop_moved`) | Its address is another one, and a bag waits there | No | “Blue Door has moved” |
 | 5.5 | Picked up, not you? | “Hand over” was pressed | No | “Picked up” |
 | 5.7 | Shipped | First scan by the carrier | No | “On its way” |
 | 5.47 | The box is late | The carrier moved the day | No | “Late” |
@@ -328,6 +344,46 @@ To the roaster, for owners and managers:
 | 5.81 | There was no invoice in your email | Somebody of the team wrote to the shop’s address for invoices, and no PDF or photo was in it. A stranger hears nothing | No, it answers them. Once a day | – |
 | 5.64 | The bank gets low | A day in the next 6 weeks falls under the owner’s limit (1.1) | Yes: Bank gets low | – |
 | 5.83 | A source has stopped | Shopify, Square or the bank does not let us in any more, or whoever connected it left the team (1.2). Once, not every hour | Yes: Monday review | – |
+
+### To the team of a shop
+
+What the phones and the tablets of a team show, and the list “What happened” (roasters 2.8). Many lines stand beside an email of the tables above and come from the same name. Those with a star are no email: they are only on phones, on tablets and in that list. The words are in `packages/words/src/team-notices.ts`, who hears them is decided in `packages/core/src/team/who-rings.ts`, and what is true at that moment in `packages/backend/src/mail/team-mails.ts` ([0039](decisions/0039-the-phones-and-tablets-of-a-shop.md)).
+
+A locked phone can be read by everybody who walks past. So no notice says an amount, an address or a note. No device hears about what was tapped on it. From 9:00 pm to 6:00 am, by the clock of the phone, only what has a star in the column “Sound” makes one.
+
+| Name in the code | When | What it says | Sound | Who | Which of the ten lines switches it off |
+| --- | --- | --- | --- | --- | --- |
+| `somebody_is_here` ★ | “I am here” | Dana K. is at the counter | Rings ★ | The tablet. Phones where there is none, and after a minute without a tap | Somebody is here |
+| – | “They cannot find it” | Sam O. is still at the counter | Rings ★ | The same | Somebody is here |
+| – | “The shop is closed” | Ben F. stands at your door | Rings ★ | Owner, manager, tablet | Nobody can |
+| `do_not_hand_over` ★ | A coffee is stopped | Do not hand over the April 20 Guji | Rings ★ | Everybody | Nobody can |
+| `set_aside` ★ | A ready bag was sold | Set aside 1 Cerrado for Owen L. | Once ★ | The tablet, or phones where there is none | A ready bag was sold |
+| `shop_question` | We need an answer | Is Theo’s bag still there? | Once | Whoever may answer | A question from us |
+| `did_you_roast` | A button was not pressed | Did you roast today? 8 people wait for their coffee | Once | Owner, manager. If both are away, whoever weighed a batch that day | A forgotten button |
+| `no_label_yet` ★ | An hour before the mail | 3 boxes have no label yet | Once | Owner, manager, tablet | A forgotten button |
+| `tablet_is_silent` ★ | A tablet has not asked us for five minutes | The tablet at the counter is off | Once | Owner, manager | A forgotten button |
+| `nobody_taps` ★ | Three people were there, and nobody tapped | The tablet at the counter: three people were here | Once | Owner, manager | A forgotten button |
+| `closes_early` ★ | Somebody of the team closes earlier today | Jamie closes the shop at 1:00 pm today | Once | Owner, manager | Nobody can |
+| `is_it_you` ★ | “It is me” on a tablet | Is it you, at the counter? | Once ★ | This person | Nobody can |
+| `is_it_you_code` | “My phone is not here”. An email with six numbers | – | – | This person | Nobody can |
+| `before_roast` | Orders close | Tuesday: 14 bags, 32.2 lb green | None | Owner, manager | The next roast |
+| `shop_new_order` | An order is paid | New order: 2 bags of House Espresso | None | Whoever wants it | Each order |
+| `wholesale_asked` | A café or an office would like to order | Fullerton Studio would like to order | Once | Owner, manager | Nobody can |
+| `wholesale_forgotten` | “It went out” was not pressed | Did Café Luz get its bag? | None | Owner, manager | A forgotten button |
+| `wholesale_certificate_ends` | A resale certificate runs out in a month | The resale certificate of Café Luz ends | None | Owner, manager | What happened |
+| `shop_problem`, `box_back`, `nobody_came`, `pickups_wait`, `batch_lost` | Something happened to a bag, a box or a batch | Lena got the wrong grind. Grace’s box is back | None | Owner, manager | What happened |
+| `something_changed` ★ | Somebody of the team changed something | Jamie turned Guji off. 11 people heard: just roasted | Only in the list | Owner, manager | – |
+| `wrote_back` ★ | A customer answers a line of the shop | Lee wrote back | None | Owner, manager | What happened |
+| `week_ready`, `month_ready` | Monday, 7:00 am, and once a month | Your week is ready. With three things to do | None | Owner, manager, and whoever may see it | The week |
+| `order_green`, `tax_date`, `cash_low` | As the emails beside them | Order Guji by Thursday, May 6 | None | Owner, manager | Money and dates |
+| `invoice_came` ★ | A letter to the address of the shop had a paper in it | An invoice came by email | None | Owner, manager | Money and dates |
+| `payout_sent`, `payout_failed`, `tax_form_ready` | As the emails beside them | A payout is on its way | None | Owner, manager | Payouts |
+| `someone_asks`, `joined_the_team` | The team | Kim Nguyen asks to join | None | Owner | Nobody can |
+| `license_ends`, `scorecard`, `fee_changes`, `orders_paused` | What would stop orders, or cost more | Your food license ends on May 31 | None | Owner | Nobody can |
+| `orders_held` | Orders are off | No new orders right now | Once | Owner, manager | Nobody can |
+| `labels_ready` | Labels work again | Your labels are there now | Once | The phones that were used today | Nobody can |
+| `license_is_fine` ★, `shop_is_open`, `not_open_yet`, `both_sides_read`, `our_answer` | Our answers | You are open. Your new license is fine. We answered your question | None | Whoever asked, and the owner | Nobody can |
+| `open_the_app_once` ★ | A week before we would forget a phone | Open the app once, or this phone hears nothing any more | None | This phone | Nobody can |
 
 ### To a roastery that has not joined
 
@@ -557,6 +613,13 @@ To the roaster, for owners and managers:
 | `from_the_roaster` | The roaster writes to a quiet regular (15.8). The only one that does not wait in the outbox |
 | `runs_out` | Only on the phone: the last coffee at home runs out, and a roast still fits |
 | `at_its_best` | Only on the phone: a bag at home has rested long enough |
+| `new_time` | The shop needs longer |
+| `other_hours` | Other hours on one day |
+| `shop_moved` | The shop has another address |
+| `opens_soon` | Only on the phone: the door opens in five minutes |
+| `not_here_yet` | Only on the phone: they looked, and nobody was there |
+| `friend_at_closed_door` | Only on the phone: the friend stands at a closed door |
+| `is_it_you_code` | Six numbers for a tablet of the shop |
 
 ## 4. What wakes us up
 
@@ -638,6 +701,12 @@ The lawyer reads this table together with the privacy policy (11.10). Every line
 | A sign-in: device and city (Better Auth) | While it lasts, and 90 days more. 5.25 compares a new one with them | Deleted |
 | The code made from a card and an address (`promo_redemption`) | 24 months after the order | Taken out. The first-order discount then goes by the account only |
 | The phone that gets our notices (`device`): its address at Apple or Google, and nothing else about it | Until somebody signs out there, or 60 days without the app (`phones`) | Deleted |
+| Who stood at a counter (`arrival`) | 1 day (`arrivals`). What stays is only a count for each shop and day: how often it rang, and how fast somebody answered (`arrival_day`) | Deleted |
+| The link of a friend who picks up, and the address to which we sent it (`friend_pickup`) | It leads nowhere once the bag is picked up. 90 days after that (`invitations`) | Deleted |
+| The order on a lock screen, and a phone that paid without an account (`live_order`, `guest_phone`) | 2 days after the order is over (`lock_screens`) | Deleted |
+| “What happened”, for the team of a shop (`shop_note`) | 14 days (`shop_notes`) | Deleted |
+| A tablet or a phone that belongs to a shop (`shop_device`) | Until somebody signs it out, and 3 days more, for what was tapped on it before. One that nobody let in: 3 days (`shop_devices`) | Deleted |
+| A link from one of our apps into the website (`web_link`) | It works once, within a minute. 3 days (`shop_devices`) | Deleted |
 | What we told somebody, as the app lists it (`notice`) | 90 days (`notices`). With the account it goes at once | Deleted |
 | The customers a shop told us about (`own_customer`) | While the shop sells here, or until it deletes them | Deleted |
 | What our servers write down: logs and error reports | 30 days, and never with a name, an email, an address or a key (ARCHITECTURE.md, “Logs and error reports”) | Deleted |
