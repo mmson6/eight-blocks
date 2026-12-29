@@ -1,17 +1,33 @@
 import { expect, test } from "../src/app";
+import { DANA, type Given } from "../src/test";
 
-// At night, and in the largest letters that the settings of a phone offer to everybody (App, group 11). One page of each kind: what they
-// are made of is the same on all others.
+// At night, in the largest letters that the settings of a phone offer to everybody (App, group 11), and on the smallest phone with the
+// longest names. One page of each kind: what they are made of is the same on all others.
 
 const GUJI = "blue-door/ethiopia-guji-hambela";
+const LONG = "Maria-Fernanda Konstantinopoulos-Wolfeschlegel";
 const LOOKS = [
-  { name: "at night", look: "dark", text: 1 },
-  { name: "in large letters", look: "light", text: 1.6 },
+  { name: "at night", use: { look: "dark" } },
+  { name: "in large letters", use: { text: 1.6 } },
+  { name: "on a small phone, with long names", use: { viewport: { width: 360, height: 640 } }, isLong: true },
 ] as const;
 
-for (const { name, look, text } of LOOKS)
+/** Names of real coffees and real companies are like this. */
+async function makeLong(given: Given): Promise<void> {
+  for (const [table, slug, name] of [
+    ["product", "ethiopia-guji-hambela", "Colombia Finca El Paraíso Double Anaerobic Thermal Shock Lychee"],
+    ["roastery", "blue-door", "The Northwestern Avenue Coffee Roasting Company"],
+  ])
+    await given.ask("change", { table, where: { slug }, set: { name } });
+}
+
+for (const { name, use, ...more } of LOOKS)
   test.describe(name, () => {
-    test.use({ look, text });
+    const isLong = "isLong" in more;
+    test.use(use);
+    test.beforeEach(async ({ given }) => {
+      if (isLong) await makeLong(given);
+    });
     test("everything that is for sale", async ({ phone }) => {
       test.slow();
       for (const address of [
@@ -48,7 +64,7 @@ for (const { name, look, text } of LOOKS)
 
     test("everything that belongs to somebody", async ({ phone, given }) => {
       test.slow();
-      await phone.signIn();
+      await phone.signIn({ email: DANA, name: isLong ? LONG : "Dana Kim" });
       const old = await given.order({ lines: [{ coffee: "blue-door/honduras-marcala" }] });
       await given.until(old.number, "handed_over");
       const { number } = await given.order({ lines: [{ coffee: GUJI }] });

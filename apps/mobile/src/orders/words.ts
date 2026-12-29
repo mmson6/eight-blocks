@@ -551,3 +551,14 @@ export function choiceStar(o: Order): Star {
 
 /** "Apple Pay or a card". `wallet`: what this phone has, if somebody has set it up. */
 export const waysToPay = (wallet: string | null): string => (wallet ? `${wallet} or a card` : "A card");
+
+/** A name below each other, as it is called out: "Dana", "Kim". A short word stands beside another one where that makes no line longer. */
+export function linesOfName(name: string): readonly string[] {
+  const parts = name.trim().split(/\s+|(?<=-)/);
+  const longest = Math.max(3, ...parts.map((p) => p.length));
+  return parts.reduce<string[]>((lines, part) => {
+    const last = lines.at(-1);
+    const both = last === undefined ? "" : `${last}${last.endsWith("-") ? "" : " "}${part}`;
+    return last !== undefined && both.length <= longest ? [...lines.slice(0, -1), both] : [...lines, part];
+  }, []);
+}

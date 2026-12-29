@@ -132,7 +132,8 @@ function WaitingHero({ order: o }: { readonly order: Order }) {
             {s.day === undefined ? <T k="hero">{s.title}</T> : <T k="dateHuge">{s.day}</T>}
             <Box pt={4}>
               {s.aside?.title ? <T k="card">{s.aside.title}</T> : null}
-              <T k="small" tone="soft">
+              {/* The bag stands beside it. */}
+              <T k="small" tone="soft" style={{ maxWidth: 168 * Math.min(text, 1.35) }}>
                 {o.shop.name}
               </T>
             </Box>

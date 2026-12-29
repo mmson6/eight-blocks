@@ -1,6 +1,6 @@
 import type { CoffeeLook } from "@eightblocks/contracts";
 import type { Href } from "expo-router";
-import type { ReactNode } from "react";
+import { type ReactNode, useState } from "react";
 import { Platform, View, type ViewStyle } from "react-native";
 import Svg, { Path, Rect } from "react-native-svg";
 import { fileAt } from "../api/site";
@@ -285,13 +285,17 @@ export function Hero({
 }) {
   const { text } = useLook();
   const field = fieldOf(look.color);
+  // Below a long name the bag is smaller, so that no word lies on it.
+  const [high, setHigh] = useState(0);
+  const [end, setEnd] = useState(0);
+  const room = high > 0 && end > 0 ? high - low - end + 4 : bag;
   const inside = (
     <>
       <View style={{ position: "absolute", right, bottom: low }}>
-        <BagPicture look={look} height={bag} {...(alt ? { alt } : {})} />
+        <BagPicture look={look} height={Math.max(140, Math.min(bag, room))} {...(alt ? { alt } : {})} />
       </View>
       <Box flex p={20} spread="between" gap={16}>
-        <Box gap={8}>
+        <Box gap={8} onLayout={({ nativeEvent: { layout: l } }) => setEnd(Math.round(l.y + l.height))}>
           {over ? (
             <T tone="soft" w={600}>
               {over}
@@ -308,6 +312,7 @@ export function Hero({
     <On field={field}>
       <Box
         round={byOs(34, 28)}
+        onLayout={(e) => setHigh(Math.round(e.nativeEvent.layout.height))}
         style={{
           minHeight: height * Math.min(text, 1.3),
           backgroundColor: field.field,

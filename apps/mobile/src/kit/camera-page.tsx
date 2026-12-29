@@ -1,6 +1,6 @@
 import { StatusBar } from "expo-status-bar";
 import { type ReactNode, type Ref, useState } from "react";
-import { Linking, View } from "react-native";
+import { Linking, useWindowDimensions, View } from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { isBrowser } from "../look/os";
 import { type Camera, CameraPicture } from "../platform/camera";
@@ -32,6 +32,7 @@ export function CameraPage({
   readonly children: ReactNode;
 }) {
   const insets = useSafeAreaInsets();
+  const { height } = useWindowDimensions();
   const [light, setLight] = useState(false);
   const top = { paddingTop: insets.top + 2 };
   const close = <CameraSign icon="close" label="Close" onPress={onClose} />;
@@ -50,20 +51,6 @@ export function CameraPage({
           </>
         }
       >
-        <View
-          pointerEvents="none"
-          style={{
-            position: "absolute",
-            left: frame.side,
-            right: frame.side,
-            top: insets.top + frame.top,
-            height: frame.height,
-            maxHeight: "50%",
-            borderRadius: 28,
-            borderWidth: 3,
-            borderColor: WHITE,
-          }}
-        />
         <Box row spread="between" px={16} style={top}>
           {close}
           <CameraSign
@@ -73,7 +60,21 @@ export function CameraPage({
             onPress={() => setLight(!light)}
           />
         </Box>
-        <Box flex spread="end" gap={28} px={20} style={{ paddingBottom: insets.bottom + 22 }}>
+        {/* As high as it may be, and on a small phone as high as the words below it leave room. */}
+        <View
+          pointerEvents="none"
+          style={{
+            flex: 1,
+            paddingTop: Math.min(frame.top - 50, height * 0.08),
+            paddingBottom: 24,
+            paddingHorizontal: frame.side,
+          }}
+        >
+          <View
+            style={{ flex: 1, maxHeight: frame.height, borderRadius: 28, borderWidth: 3, borderColor: WHITE }}
+          />
+        </View>
+        <Box gap={28} px={20} style={{ paddingBottom: insets.bottom + 22 }}>
           {children}
         </Box>
       </CameraPicture>

@@ -17,6 +17,7 @@ import { byOs } from "../look/os";
 import { paths } from "../paths";
 import { useAwake } from "../platform/steady";
 import { renewOrders, useOrderAtCounter } from "./use-order";
+import { linesOfName } from "./words";
 
 /** At the counter (App 5.7): the name, so large that it is read across it. Everything on it is on the phone already. */
 export function CounterScreen() {
@@ -24,7 +25,7 @@ export function CounterScreen() {
   useAwake();
   const insets = useSafeAreaInsets();
   const back = useBack(paths.order(number));
-  const { width } = useLook();
+  const { width, height } = useLook();
   const page = useOrderAtCounter(number, back);
   const o = page.data;
   if (!o?.pickup)
@@ -34,10 +35,14 @@ export function CounterScreen() {
       </Page>
     );
   const field = fieldOf(o.items[0]?.look.color);
-  const words = o.pickup.name.trim().split(/\s+/);
-  const longest = Math.max(...words.map((x) => x.length), 3);
-  // As large as the longest word lets it be. Two lines at most stand below each other.
-  const size = Math.min(byOs(112, 104), (Math.min(width, PAGE_WIDTH) - 48) / (longest * 0.6));
+  const lines = linesOfName(o.pickup.name);
+  const longest = Math.max(...lines.map((x) => x.length), 3);
+  // As large as the longest line lets it be, and all of them together no higher than what is left between the rest.
+  const size = Math.min(
+    byOs(112, 104),
+    (Math.min(width, PAGE_WIDTH) - 48) / (longest * 0.6),
+    (height * 0.42) / lines.length,
+  );
   return (
     <On field={field}>
       <View
@@ -75,7 +80,7 @@ export function CounterScreen() {
           maxFontSizeMultiplier={1}
           style={{ fontSize: size, lineHeight: size * 0.96, letterSpacing: -size * 0.05 }}
         >
-          {words.join("\n")}
+          {lines.join("\n")}
         </T>
         <Box gap={8}>
           {o.items.map((i) => (

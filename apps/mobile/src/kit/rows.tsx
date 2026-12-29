@@ -159,6 +159,8 @@ export function Row({
   // Two things to press never lie in each other: a screen reader would find only the outer one.
   const beside = opens && control ? control : null;
   const isBelow = large && hasWords;
+  /** At the end there is room for half a line. An email that does not fit would break in the middle of a word. */
+  const isEndBelow = end !== undefined && (large || end.length > 40 || /\S{21}/.test(end));
   const inside = (
     <Box
       row
@@ -189,14 +191,14 @@ export function Row({
             {sub}
           </T>
         ) : null}
-        {end && large ? (
+        {end && isEndBelow ? (
           <T k="rowSub" tone="soft">
             {end}
           </T>
         ) : null}
         {isBelow && !beside ? <Box pt={8}>{control}</Box> : null}
       </Box>
-      {end && !large ? (
+      {end && !isEndBelow ? (
         <T k={isIphone ? "row" : "small"} tone="soft" right sums style={{ maxWidth: "50%" }}>
           {end}
         </T>
