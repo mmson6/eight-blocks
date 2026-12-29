@@ -1172,19 +1172,3 @@ export const TEAM_MAILS: Readonly<Record<string, WriteTeam>> = {
     phones: quietly,
   })),
 };
-/** Those that are only on phones and tablets, and no email. */
-export const TEAM_ONLY: readonly string[] = [
-  "somebody_is_here",
-  "set_aside",
-  "do_not_hand_over",
-  "no_label_yet",
-  "tablet_is_silent",
-  "nobody_taps",
-  "is_it_you",
-  "open_the_app_once",
-  "closes_early",
-  "something_changed",
-  "invoice_came",
-  "wrote_back",
-  "license_is_fine",
-];

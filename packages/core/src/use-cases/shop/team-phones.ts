@@ -79,7 +79,6 @@ export function makeTeamPhones({ unit, clock }: Deps) {
       unit.run(SYSTEM, (tx) => tx.teamPhones.setVacation(userId, until, clock.now())),
   };
 }
-export type PhonesOfTeams = ReturnType<typeof makeTeamPhones>;
 
 /** It says every half minute that it is still there. A browser may only make a sound after somebody has clicked on the page. */
 export const makeBrowserPages = ({ unit, clock }: Deps) => ({

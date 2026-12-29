@@ -319,7 +319,7 @@ describe.skipIf(!adminUrl)("an order", () => {
     expect(await page(browser, number)).toMatchObject({
       status: "expired",
       keptUntil: "2027-05-05",
-      allowed: ["ship_instead"],
+      allowed: ["say_got_it", "ship_instead"],
     });
     const [mail] = await stage.given.mails({ to: "ana@bluedoorroasters.example" });
     expect(mail?.text).toContain("$16.74 comes with the payout on Fri, May 7");

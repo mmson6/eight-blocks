@@ -402,4 +402,3 @@ export function makeFloorPages({ database, clock }: { readonly database: Databas
       ),
   };
 }
-export type FloorPages = ReturnType<typeof makeFloorPages>;

@@ -1,4 +1,4 @@
-import type { TeamRole } from "../use-cases/shop/team";
+import type { TeamRole } from "./role";
 
 // Whose phone shows what of a shop (docs/JOBS_AND_MESSAGES.md, part 3). Nobody works at home by accident, and nobody at the counter waits
 // because of that.

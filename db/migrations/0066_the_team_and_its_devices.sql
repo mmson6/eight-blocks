@@ -315,3 +315,16 @@ create or replace function join_accounts(p_from text, p_to text) returns void
     delete from auth_user where id = p_from;
   end
   $$;
+
+-- "/pickup" is the page of a friend who picks up, and "/tablet" lets a tablet in. So neither is the short address of a shop.
+alter table roastery drop constraint roastery_link_name_is_free;
+alter table roastery add constraint roastery_link_name_is_free check (link_name not in (
+      'about', 'account', 'admin', 'api', 'app', 'bag', 'blog', 'business', 'calendar', 'careers', 'cart',
+      'checkout', 'cities', 'city', 'claim', 'claims', 'coffee', 'coffees', 'connected', 'contact',
+      'eightblocks', 'events', 'faq', 'files', 'gallery', 'gift', 'gifts', 'guide', 'guides', 'hello', 'help',
+      'hi', 'home', 'image', 'images', 'jobs', 'join', 'learn', 'legal', 'login', 'mail', 'map', 'market',
+      'markets', 'new', 'news', 'offers', 'office', 'order', 'orders', 'out', 'partners', 'pay', 'pickup',
+      'picture', 'pictures', 'points', 'prepared', 'press', 'privacy', 'quiz', 'receipt', 'refunds', 'rewards',
+      'roast', 'roaster', 'roasters', 'roasts', 'robots', 'search', 'security', 'settings', 'shipping', 'shop',
+      'signin', 'signup', 'sitemap', 'start', 'static', 'status', 'stop', 'stopped', 'stories', 'subscribe',
+      'support', 'tablet', 'taste', 'team', 'terms', 'test', 'today', 'track', 'welcome', 'wholesale', 'www'));

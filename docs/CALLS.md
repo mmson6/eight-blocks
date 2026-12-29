@@ -124,14 +124,14 @@ Made by `pnpm openapi` from `packages/contracts`. Do not edit it by hand. What g
 | `POST /v1/shop/talk` | `writeToUs` | Everybody | A question to us. One of us answers within four working hours. | 20 a day |
 | `POST /v1/shop/orders/:number/talk/right` | `wasItAllRight` | The customer, or a guest who paid | Was everything all right in the end? If not, one of us reads it. With `report`: a week after it was solved. |  |
 | `GET /v1/shop/orders/:number/here` | `lookAtHere` | The customer, or a guest who paid | What the shop knows of somebody at its counter. The page asks every few seconds while it is open. |  |
-| `POST /v1/shop/orders/:number/here` | `sayHere` | The customer, or a guest who paid | I am here: it rings in the shop, once for all bags of this person. Or: nobody finds it, and it rings again. |  |
+| `POST /v1/shop/orders/:number/here` | `sayHere` | The customer, or a guest who paid | I am here: it rings in the shop, once for all bags of this person. Nobody finds it: it rings again. I am not there yet: nobody has to look any more. |  |
 | `POST /v1/shop/orders/:number/have-it` | `sayGotIt` | The customer, or a guest who paid | I have my coffee. It counts like “Hand over” in the shop, and can be taken back for ten minutes. |  |
 | `DELETE /v1/shop/orders/:number/have-it` | `undoGotIt` | The customer, or a guest who paid | It was a slip of the finger: the bag is still there. |  |
 | `PUT /v1/shop/orders/:number/counter-name` | `nameForCounter` | The customer, or a guest who paid | The same name in letters that the counter can read. It is on the sticker, and it stays for the next orders (App C.13). |  |
 | `POST /v1/shop/orders/:number/friend` | `makeFriendLink` | The customer, or a guest who paid | A link for somebody else who picks it up. An older one ends. With an address we send it, too. | 30 a day |
 | `DELETE /v1/shop/orders/:number/friend` | `endFriendLink` | The customer, or a guest who paid | I pick it up myself after all. The link shows nothing any more. |  |
 | `GET /v1/shop/pickup/:token` | `getFriendPickup` | Everybody | What a friend needs who picks up a bag: the name, the code and the way. Nothing about the money. |  |
-| `POST /v1/shop/pickup/:token/here` | `friendSays` | Everybody | The friend is at the counter, nobody finds the bag, or the door is closed. A closed door tells the customer, too. |  |
+| `POST /v1/shop/pickup/:token/here` | `friendSays` | Everybody | The friend is at the counter or not there yet, nobody finds the bag, or the door is closed. A closed door tells the customer, too. |  |
 | `PUT /v1/shop/checkouts/:id/phone` | `keepGuestPhone` | The customer, or a guest who paid | This phone paid without an account. It hears about this payment, and about nothing else. |  |
 | `GET /v1/shop/lock-screen` | `getLockScreen` | Everybody | Which orders belong on the lock screen now. The app asks when it opens, and puts right what a lost message has left behind. |  |
 | `PUT /v1/shop/orders/:number/lock-screen` | `setLockScreen` | The customer, or a guest who paid | “I am coming today” brings the order onto the lock screen (App C.7), and “Not today” takes it away on all phones. |  |

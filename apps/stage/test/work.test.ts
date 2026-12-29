@@ -175,7 +175,7 @@ describe.skipIf(!adminUrl)("a day in the shop", () => {
     expect(wrong.code).toBe("code_wrong");
     await jamie.call(handOver, { params: { shop, number: dana.number }, body: { proof: "name" } });
     const done = await jamie.call(getShopOrder, { params: { shop, number: dana.number } });
-    expect(done).toMatchObject({ status: "fulfilled", can: ["undo_hand_over"] });
+    expect(done).toMatchObject({ status: "fulfilled", can: ["undo_hand_over", "still_here"] });
     expect(done.history.at(-1)).toMatchObject({ what: "handed_over", by: "Jamie", proof: "name" });
     await jamie.call(undoHandOver, { params: { shop, number: dana.number } });
     expect((await jamie.call(getShopOrder, { params: { shop, number: dana.number } })).status).toBe("ready");

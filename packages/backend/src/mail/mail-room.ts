@@ -30,7 +30,7 @@ import { problemMails } from "./problem-mails";
 import { regularMails } from "./regular-mails";
 import { shelfNotices } from "./shelf-notices";
 import { shopMails } from "./shop-mails";
-import { TEAM_MAILS, TEAM_ONLY } from "./team-mails";
+import { TEAM_MAILS } from "./team-mails";
 import { makeTeamRoom } from "./team-room";
 import { wholesaleMails } from "./wholesale-mails";
 
@@ -103,8 +103,6 @@ export const MAIL_NAMES: readonly string[] = [
   "new_email_code",
   "from_the_roaster",
 ];
-/** What only phones and tablets of a team show. */
-export const TEAM_NAMES: readonly string[] = TEAM_ONLY;
 
 export type SendMail = (
   name: string,

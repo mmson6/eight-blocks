@@ -353,7 +353,6 @@ export const teamNotices = {
   }),
   we_answered: (): NoticeWords => ({ title: "We answered your question", body: "" }),
 } as const satisfies Record<string, (o: never) => NoticeWords>;
-export type TeamNotice = keyof typeof teamNotices;
 
 /** "about 2½ hours": in half hours, because nobody roasts by the minute. */
 export function roughHours(hours: number): string {

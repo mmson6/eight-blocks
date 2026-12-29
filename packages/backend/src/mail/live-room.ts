@@ -155,4 +155,3 @@ export function makeLiveRoom({
     },
   };
 }
-export type LiveRoom = ReturnType<typeof makeLiveRoom>;

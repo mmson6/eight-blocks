@@ -3,15 +3,17 @@ import type { UnitOfWork } from "../../ports/unit-of-work";
 import type { Clock } from "../../shared/clock";
 import { NotFound, Refused } from "../../shared/refused";
 import { SYSTEM } from "../../shared/who";
+import type { TeamRole } from "../../team/role";
 import { payUntilNow } from "../money/payouts";
 import type { Member } from "../orders/shop";
 import type { Tx } from "../tx";
 import { asPerson } from "./coffees";
 
+export type { TeamRole };
+
 // Who works at a shop, who may come in, and handing it over (Web 9.4, 9.7, 6.15, 6.22). Only an owner changes any of
 // it, and the database keeps at least one owner at every shop (docs/OWNERS.md, part 6).
 
-export type TeamRole = "owner" | "manager" | "staff" | "accountant";
 export type AlertTopic =
   | "new_order_each"
   | "new_orders_daily"
