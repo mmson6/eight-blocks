@@ -115,3 +115,12 @@ export function planSays(
 export const onTime = (bps: number | null): string =>
   bps === null ? "" : percent(Math.round(bps / 100) * 100);
 export const leavesOn = (on: string, today: string): string => sentence(`until ${day(on, today)}`);
+
+const OUNCE = 28.349523125;
+/** "12 oz (340 g)", "2 lb (907 g)": what stands on a bag. A size that has another name, like "Sample", stays as it is. */
+export function bothWeights(size: string): string {
+  const m = /^(\d+(?:\.\d+)?)\s*(oz|lb|lbs)$/i.exec(size.trim());
+  if (!m?.[1] || !m[2]) return size;
+  const grams = Number(m[1]) * (m[2].toLowerCase() === "oz" ? OUNCE : OUNCE * 16);
+  return `${size.trim()} (${Math.round(grams)} g)`;
+}

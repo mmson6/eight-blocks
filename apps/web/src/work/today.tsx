@@ -115,7 +115,7 @@ export function TodayPage({ work, today: t }: { readonly work: Work; readonly to
                   <Line
                     key={o.number}
                     title={o.name}
-                    sub={`${o.coffees}${o.isNewBag ? ", a new bag" : ""}`}
+                    sub={`${o.coffees}${o.isNewBag ? ", a new bag" : ""}${o.wasBoxed ? ". They pick it up after all: take it out of its box" : ""}`}
                     to={order(o)}
                   >
                     <ButtonLink look="second" small to={order(o)} label={`Open, ${o.name}`}>

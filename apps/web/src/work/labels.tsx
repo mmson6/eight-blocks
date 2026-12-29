@@ -21,6 +21,7 @@ import {
   Rule,
   Split,
   Stack,
+  State,
   Table,
   Toggle,
 } from "@eightblocks/ui";
@@ -31,6 +32,7 @@ import { flushSync } from "react-dom";
 import { askApi } from "../browser/api";
 import { useCall, Wrong } from "../browser/use-call";
 import { paths } from "../paths";
+import { NextMail } from "./next-mail";
 
 const GRAMS_PER_OUNCE = 28.349523125;
 /** The printer gets the size of a label. On letter paper the browser puts it on a sheet of its own. */
@@ -114,6 +116,22 @@ const BoxSizes = ({
   </Stack>
 );
 
+/** What whoever packs has to know about this one (roasters 3.24). */
+const hintOf = (b: BoxToShip, today: string): string | null => {
+  switch (b.hint) {
+    case "late":
+      return `It should have left${b.leavesOn ? ` ${w.onDay(b.leavesOn, today) === "today" ? "earlier today" : `on ${w.day(b.leavesOn, today)}`}` : ""}. Print it first`;
+    case "after_all":
+      return "By mail after all. It stands on the shelf for pickup, so it still needs a box";
+    case "new_address":
+      return "It came back, and has a new address now";
+    case "not_scanned":
+      return "Its label is two days old, and USPS has not seen it. Did it leave?";
+    default:
+      return null;
+  }
+};
+
 /** Boxes that go out today, with the weight we worked out (Web 7.12). */
 export function LabelsPage({
   shop,
@@ -121,12 +139,20 @@ export function LabelsPage({
   boxes,
   sizes,
   collect,
+  mail,
+  weighThem,
+  labelsWait,
 }: {
   readonly shop: string;
   readonly today: string;
   readonly boxes: readonly BoxToShip[];
   readonly sizes: readonly Size[];
   readonly collect: Collect;
+  readonly mail: AnswerOf<typeof listBoxes>["mail"];
+  /** The last ones were heavier than we had said. */
+  readonly weighThem: boolean;
+  /** Our partner for labels does not answer. */
+  readonly labelsWait: boolean;
 }) {
   const router = useRouter();
   const open = boxes.filter((b) => b.status !== "label");
@@ -224,6 +250,17 @@ export function LabelsPage({
   return (
     <>
       <Stack gap={24}>
+        <NextMail shop={shop} today={today} mail={mail} />
+        {labelsWait ? (
+          <Note kind="look" title="Labels do not work right now">
+            <span>We keep trying, and tell you when they do again. You can pack your boxes meanwhile.</span>
+          </Note>
+        ) : null}
+        {weighThem ? (
+          <Note kind="look" title="Please weigh them today" live={false}>
+            <span>The last ones were heavier than the labels said, and USPS charges for the difference.</span>
+          </Note>
+        ) : null}
         {gifts > 0 ? <GiftBoxes shop={shop} count={gifts} of={open.length} /> : null}
         <Table
           caption="Boxes without a label"
@@ -237,13 +274,28 @@ export function LabelsPage({
           ]}
           rows={open.map((b) => {
             const town = `${b.name}, ${b.town}`;
-            const bag = `${b.coffees}${b.isGift ? ", a gift" : ""}${b.cameBack ? ", goes out again" : ""}`;
+            const hint = hintOf(b, today);
+            const bag = `${b.coffees}${b.isGift ? ", a gift" : ""}${b.cameBack && !hint ? ", goes out again" : ""}`;
             return {
               key: b.number,
-              cells: [tick(b), town, bag, weigh(b), "USPS Ground Advantage", whoPays(b)],
+              cells: [
+                tick(b),
+                town,
+                hint ? (
+                  <Stack key="bag" gap={2}>
+                    <span>{bag}</span>
+                    <State tone="look">{hint}</State>
+                  </Stack>
+                ) : (
+                  bag
+                ),
+                weigh(b),
+                "USPS Ground Advantage",
+                whoPays(b),
+              ],
               phone: {
                 title: tick(b),
-                sub: `${town}. ${bag}. ${whoPays(b)}`,
+                sub: [town, bag, whoPays(b), hint].filter(Boolean).join(". "),
                 action: weigh(b),
               },
             };
@@ -441,9 +493,11 @@ export function LabelsPrinted({
                 {b.number}
               </Inline>,
               `${b.name}, ${b.town}`,
-              b.status === "label" && b.printedAt
-                ? `Printed ${w.time(b.printedAt, timeZone)}`
-                : "USPS is making it",
+              b.hint === "not_scanned"
+                ? hintOf(b, today)
+                : b.status === "label" && b.printedAt
+                  ? `Printed ${w.dayAt(b.printedAt, timeZone) === today ? w.time(b.printedAt, timeZone) : w.dayAndTime(b.printedAt, timeZone, today)}`
+                  : "USPS is making it",
               <Row key="a" gap={8} wrap>
                 <Button
                   look="second"

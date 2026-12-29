@@ -40,7 +40,16 @@ export default async function Page({ params }: ShopParams) {
       }
     >
       {open.length > 0 ? (
-        <LabelsPage shop={slug} today={work.today} boxes={open} sizes={page.sizes} collect={page.collect} />
+        <LabelsPage
+          shop={slug}
+          today={work.today}
+          boxes={open}
+          sizes={page.sizes}
+          collect={page.collect}
+          mail={page.mail}
+          weighThem={page.weighThem}
+          labelsWait={page.labelsWaitSince !== null}
+        />
       ) : (
         <Stack gap={18} className="narrow-tool">
           <P>

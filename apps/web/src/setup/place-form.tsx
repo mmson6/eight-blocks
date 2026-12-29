@@ -3,6 +3,7 @@
 import { type Place, savePlace } from "@eightblocks/contracts";
 import {
   Button,
+  ButtonLink,
   Check,
   Choices,
   Field,
@@ -26,6 +27,7 @@ import { useRouter } from "next/navigation";
 import { useState } from "react";
 import { askApi } from "../browser/api";
 import { useCall, Wrong } from "../browser/use-call";
+import { paths } from "../paths";
 import { centsFrom, inField } from "../shelf/shelf-words";
 import { timesOfDay, WEEK } from "./day-words";
 
@@ -55,6 +57,7 @@ export function PlaceForm({
     postalCode: p.postalCode ?? "",
     note: p.note ?? "",
     proof: p.proof,
+    ringsHere: p.ringsHere,
     ships: p.ships,
     free: p.freeFromCents === null ? "" : inField(p.freeFromCents),
   });
@@ -94,6 +97,7 @@ export function PlaceForm({
                   pickup: f.pickup,
                   note: f.note.trim() || null,
                   proof: f.proof,
+                  ringsHere: f.ringsHere,
                   ships: f.ships,
                   freeFromCents: f.ships ? freeFrom : null,
                 }),
@@ -212,12 +216,28 @@ export function PlaceForm({
           {free ? null : (
             <TextArea
               label="What to tell people"
+              help="Where they stand, and how they get in. They read it before they come, and at the counter."
               optional
               rows={2}
               maxLength={300}
-              placeholder="Ring the bell. You can park in front of the door."
+              placeholder="At the end of the bar. No need to stand in line."
               {...typed("note")}
             />
+          )}
+          {free || !f.pickup ? null : (
+            <Stack gap={10}>
+              <Toggle
+                label="“I am here” rings"
+                sub="On a tablet of the shop, on the phones of your team, and on the page Today. Without it they say their name"
+                on={f.ringsHere}
+                onChange={(ringsHere) => set({ ringsHere })}
+              />
+              <div>
+                <ButtonLink look="second" small to={paths.shop(shop, "pickup/sign")}>
+                  Print a sign for this place
+                </ButtonLink>
+              </div>
+            </Stack>
           )}
         </Stack>
         {free ? null : (

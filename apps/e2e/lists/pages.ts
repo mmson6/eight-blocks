@@ -265,6 +265,7 @@ export const PAGES = [
   { id: "8.24", name: "Match the columns" },
   { id: "8.25", name: "Your roaster" },
   { id: "8.26", name: "Other hours on one day" },
+  { id: "8.27", name: "A sign for the place of pickup" },
   { id: "9.1", name: "Payouts" },
   { id: "9.2", name: "Weekly statement" },
   { id: "9.3", name: "What Eight Blocks brings you" },

@@ -68,3 +68,48 @@ test("after midnight the button asks for the day", { tag: "@s124" }, async ({ pa
   await page.goto(`${DOOR}/orders/${number}`);
   await expect(page.getByText("Roasted Tue, Apr 20")).toBeVisible();
 });
+
+test("boxes: when the mail comes, and what should have left already", { tag: "@s132" }, async ({
+  page,
+  given,
+  stand,
+  see,
+}) => {
+  const { number } = await given.order({ ...lee, ship: ["blue-door"] });
+  await given.until(number, "roasted");
+  await workAs(page, given, stand.url, "jamie", "/labels");
+  await page.getByLabel("When does the mail usually come?").selectOption({ label: "1:30 pm" });
+  await press(page, "Save");
+  await expect(page.getByText(/The mail comes .* at 1:30 pm, and the labels carry that day/)).toBeVisible();
+  await see("7.12");
+  await given.clock({ days: 2 });
+  await page.reload();
+  await expect(
+    page.getByText(/It should have left on .*\. Print it first/).filter({ visible: true }),
+  ).toBeVisible();
+});
+
+test("the name is the largest word on a sticker, and a sign says where to stand", {
+  tag: ["@s113", "@s120"],
+}, async ({ page, given, stand, see }) => {
+  await given.order(dana);
+  await given.order({ email: "jihoon@example.com", name: "박지훈", lines: [{ coffee: GUJI }] });
+  await given.clock({ to: "2027-04-20T14:00:00Z" });
+  await workAs(page, given, stand.url, "ana", "/stickers?roast=2027-04-20");
+  await expect(page.getByText("Do your bags have a label of their own?")).toBeVisible();
+  await press(page, "No, they are plain");
+  await expect(page.getByRole("checkbox", { name: "Your name and address on it, too" })).toBeChecked();
+  await expect(page.locator(".sticker-stage")).toContainText("Dana Kim");
+  await expect(page.locator(".sticker-stage")).toContainText("12 oz (340 g), whole bean");
+  await expect(page.locator(".sticker-stage")).toContainText("2451 N Milwaukee Ave");
+  await see("7.21");
+
+  await page.goto(`${DOOR}/pickup`);
+  await page.getByRole("switch", { name: "“I am here” rings" }).click();
+  await press(page, "Save");
+  await expect(page.getByRole("switch", { name: "“I am here” rings" })).not.toBeChecked();
+  await open(page, "Print a sign for this place");
+  await expect(page.getByText("Say your first name.")).toBeVisible();
+  await expect(page.getByText("I am here")).toBeHidden();
+  await see("8.27");
+});
