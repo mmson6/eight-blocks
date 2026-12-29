@@ -141,7 +141,14 @@ export const RULES: readonly Rule[] = [
   },
   { action: "cannot_make", from: ["placed", "scheduled"], to: "same", by: ["roastery", "us"] },
   // The bag is torn, or nobody can find it, and there is no other one. Then the order waits for its coffee again, and the customer chooses.
-  { action: "none_left", from: ["roasted", "ready", "expired"], to: "placed", by: ["roastery"] },
+  { action: "none_left", from: ["roasted", "ready"], to: "placed", by: ["roastery"] },
+  {
+    action: "none_left",
+    from: ["expired"],
+    to: "placed",
+    by: ["roastery"],
+    withinDays: KEEP_AFTER_HOLD_DAYS,
+  },
   // The shop has a good one on the shelf, so the customer need not wait for the roast. From here on the
   // bag is like one that was roasted before it was sold: `changeUntil` is null.
   {

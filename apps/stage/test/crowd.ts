@@ -68,6 +68,7 @@ import {
 import { addDays, localTime } from "@eightblocks/core";
 import { makeAround } from "./around";
 import { gatherCafes } from "./cafes";
+import { makeCounterCrowd } from "./counter-crowd";
 import { makeFate } from "./fate";
 import type { Answer, Browser, StageForTest } from "./harness";
 
@@ -831,6 +832,7 @@ export async function gather(stage: StageForTest, seed: number, count: number) {
   }
 
   const cafes = await gatherCafes(stage, { dice, ask, isFine, note });
+  const counter = makeCounterCrowd(stage, { dice, ask, isFine, note });
   const around = makeAround(stage, { dice, ask, isFine, note, mike, people });
   const fate = makeFate(stage, {
     dice,
@@ -873,6 +875,7 @@ export async function gather(stage: StageForTest, seed: number, count: number) {
           await goOn(p);
           if (dice.chance(0.2)) await changeRegularOnes(p);
           await around.ofPerson(p);
+          await counter.ofPerson(p);
           const isGone = await fate.ofPerson(p);
           if (isGone && people.includes(p)) people.splice(people.indexOf(p), 1);
         }),
@@ -880,6 +883,7 @@ export async function gather(stage: StageForTest, seed: number, count: number) {
         ...team.map((w) => cafes.roaster(w)),
         ...team.map((w) => fate.ofShop(w)),
         ...team.map((w) => around.ofShop(w, team)),
+        ...team.map((w) => counter.ofShop(w)),
         fate.ofUs(people),
         around.ofUs(),
         lineBreaks(),

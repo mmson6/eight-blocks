@@ -237,7 +237,8 @@ export function handRoutes(open: Open, app: App) {
     const hash = createHash("sha256")
       .update(JSON.stringify({ ...t, ago: 0 }))
       .digest("hex");
-    const begun = await app.onceStore.begin(key, m.userId, hash, now);
+    // The tap belongs to the shop. On a tablet somebody else may have said "It is me" in between.
+    const begun = await app.onceStore.begin(key, shop.id, hash, now);
     if (begun.state === "done") return say("known", (begun.answer as Outcome).code);
     if (begun.state === "busy") return say("again");
     if (begun.state === "other") return say("no", "invalid_request");

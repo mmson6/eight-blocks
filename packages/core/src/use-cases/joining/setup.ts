@@ -81,8 +81,6 @@ export interface SetupRecord {
 export interface Setups {
   /** Locks the shop. */
   get(shopId: string): Promise<SetupRecord>;
-  /** The same without a lock, for a page. */
-  look(shopId: string): Promise<SetupRecord>;
   saveBusiness(
     shopId: string,
     set: { readonly legalName?: string; readonly legalAddress?: string; readonly taxAccount?: string | null },
@@ -521,7 +519,7 @@ export const makeWhatIsSoon =
   (m: Member): Promise<readonly Soon[]> =>
     unit.look(asPerson(m), async (tx) => {
       const now = clock.now();
-      const s = await tx.setups.look(m.shopId);
+      const s = await tx.setups.get(m.shopId);
       if (s.status !== "active" && s.status !== "paused") return [];
       const today = localTime(now, s.timeZone).day;
       const last = addDays(today, SOON_DAYS);

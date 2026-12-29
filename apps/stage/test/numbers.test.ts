@@ -14,6 +14,7 @@ import {
   getMonth,
   getRegularCosts,
   getRegulars,
+  getRoastLog,
   getSales,
   getSharedWeek,
   getShopMenu,
@@ -54,7 +55,9 @@ describe.skipIf(!adminUrl)("a year of numbers, read", () => {
     const { rows } = await ana.call(getRegularCosts, { params });
     const { lots } = await ana.call(getGreen, { params });
     const { quiet } = await ana.call(getRegulars, { params });
+    const { batches } = await ana.call(getRoastLog, { params, query: {} });
     const id: Record<string, string> = {
+      getBatch: batches[0]?.id ?? "",
       getCoffeeNumbers: coffees[0]?.id ?? "",
       getCost: payments[0]?.id ?? "",
       getRegularCost: rows[0]?.id ?? "",

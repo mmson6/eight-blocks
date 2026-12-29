@@ -350,7 +350,7 @@ export function tidyStore(trx: Scoped): Tidying {
         // The email of a friend who picked up a bag belongs to somebody who has never been here.
         sql`delete from friend_pickup f using orders o where o.id = f.order_id
               and (f.ended_at < ${before} or o.fulfilled_at < ${before}
-                   or (o.status in ('cancelled', 'refunded') and o.status_since < ${before}))`,
+                   or (o.status in ('cancelled', 'refunded') and o.updated_at < ${before}))`,
         // A café that a roaster has typed in keeps its link for as long as nobody has used it.
         sql`delete from company_invite
             where coalesce(accepted_at, case when from_shop is null then made_at end) < ${before}`,
