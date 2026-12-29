@@ -78,7 +78,7 @@ export function ArrivedForm({
       name: invoice?.name ?? "",
       supplierName: invoice?.seller ?? "",
       delivery: "",
-      on: invoice?.on && invoice.on <= p.today ? invoice.on : p.today,
+      on: invoice?.on && invoice.on <= p.today ? invoice.on : (start?.waits?.arrivedOn ?? p.today),
       paid: false,
     };
   });
@@ -144,6 +144,14 @@ export function ArrivedForm({
       }}
     >
       <Stack gap={18}>
+        {lot?.waits?.arrivedOn ? (
+          <Note title="It is here, and only the price is missing" live={false}>
+            <span>
+              {lot.waits.pounds.toLocaleString("en-US")} lb arrived on {w.day(lot.waits.arrivedOn, p.today)}
+              {lot.waits.by ? `, says ${lot.waits.by}` : ""}.
+            </span>
+          </Note>
+        ) : null}
         <Grid cols={[1, 2]} gap={14}>
           <Select
             label="Coffee"

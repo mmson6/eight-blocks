@@ -161,3 +161,80 @@ test("a tablet that belongs to the shop, and what comes to a phone", { tag: ["@s
   await page.goto(`/tablet/${asks.code}`);
   await expect(page.getByText("This code does not work any more")).toBeVisible();
 });
+
+test("whoever unloads green coffee says so, and the price comes later", { tag: "@s129" }, async ({
+  page,
+  given,
+  stand,
+  see,
+}) => {
+  await given.ask("business");
+  await workAs(page, given, stand.url, "jamie", "/roasts");
+  await open(page, "Green coffee arrived");
+  await expect(page.getByRole("heading", { name: "Green coffee arrived" })).toBeVisible();
+  await expect(page.locator("main")).not.toContainText("$");
+  await see("16.15");
+  const other = page.getByRole("radio", { name: "Something else" });
+  if (await other.isVisible()) await other.check();
+  await page.getByLabel("Which coffee?").selectOption({ label: "A new one" });
+  await page.getByLabel("What stands on the bag?").fill("Kenya Nyeri");
+  await page.getByLabel("How much is it?").fill("30 kg");
+  await press(page, "It is on the shelf");
+  await expect(page.getByText("Thank you. 66.14 lb of Kenya Nyeri is here")).toBeVisible();
+
+  await workAs(page, given, stand.url, "ana", "/ahead/green");
+  await expect(page.getByText(/^What did the .*Kenya.* cost\?$/)).toBeVisible();
+  await open(page, /^Type the price of the/);
+  await expect(page.getByText("It is here, and only the price is missing")).toBeVisible();
+  await page
+    .getByLabel(/What a pound cost|A pound/)
+    .first()
+    .fill("8.10");
+  await press(page, /^Save|It is on the shelf/);
+  await expect(page.getByText(/^What did the .*Kenya.* cost\?$/)).toBeHidden();
+  await page.getByRole("link", { name: /Kenya/ }).first().click();
+  await page
+    .getByRole("button", { name: /^Correct / })
+    .filter({ visible: true })
+    .first()
+    .click();
+  await page.getByRole("dialog").getByLabel("Weight").fill("31 kg");
+  await page.getByRole("dialog").getByRole("button", { name: "Save" }).click();
+  await expect(
+    page
+      .getByText(/^68\.3 lb/)
+      .filter({ visible: true })
+      .first(),
+  ).toBeVisible();
+});
+
+test("a batch was weighed wrong, and the week that is not over", { tag: ["@s130", "@s131"] }, async ({
+  page,
+  given,
+  stand,
+  see,
+}) => {
+  await given.ask("business");
+  await workAs(page, given, stand.url, "jamie", "/roasts/weigh");
+  await page.getByLabel("Green in").fill("2.13 kg");
+  await page.getByLabel("Roasted out").fill("3.10");
+  await press(page, /^Save/);
+  await page.goto(`${DOOR}/roasts/log`);
+  await page
+    .getByRole("link", { name: /^Look at/ })
+    .filter({ visible: true })
+    .first()
+    .click();
+  await expect(page.getByText("4.70 lb green, 3.10 lb roasted")).toBeVisible();
+  await see("16.14");
+  await press(page, "Weigh it again, or say why");
+  await page.getByLabel("Roasted out").fill("4.10");
+  await page.getByRole("radio", { name: "The scale was wrong" }).check();
+  await press(page, "Save");
+  await expect(page.getByText("4.70 lb green, 4.10 lb roasted")).toBeVisible();
+  await expect(page.getByText(/4\.70 lb and 3\.10 lb\. Somebody corrected it/)).toBeVisible();
+
+  await workAs(page, given, stand.url, "ana", "/review/now");
+  await expect(page.getByText(/than last Thursday at this time|As much as last Thursday/)).toBeVisible();
+  await see("15.13");
+});

@@ -22,4 +22,5 @@ export * from "./shops";
 export * from "./sources";
 export * from "./taste";
 export * from "./team-notices";
+export * from "./weights";
 export * from "./wholesale";

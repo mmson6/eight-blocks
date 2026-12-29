@@ -16,6 +16,7 @@ import {
 import * as w from "@eightblocks/words";
 import type { Metadata } from "next";
 import { ShopPage } from "../../../../../../src/frames/shop";
+import { CorrectDelivery } from "../../../../../../src/numbers/correct-delivery";
 import { paths } from "../../../../../../src/paths";
 import { askForPage } from "../../../../../../src/server/api";
 import { leads, only, seesMoney, workFor } from "../../../../../../src/server/work";
@@ -120,7 +121,7 @@ export default async function Page({ params }: { readonly params: Promise<{ slug
                       { name: "A pound", right: true },
                     ]}
                     rows={[...l.prices].reverse().map((x) => ({
-                      key: x.on,
+                      key: x.id,
                       cells: [w.monthDayYear(x.on), w.usd(x.centsPerLb)],
                     }))}
                   />
@@ -187,6 +188,40 @@ export default async function Page({ params }: { readonly params: Promise<{ slug
               </Stack>
             ) : null}
           </Halves>
+        ) : null}
+        {l.prices.length > 0 ? (
+          <Stack gap={12} as="section">
+            <Title>What arrived</Title>
+            <Table
+              caption="What arrived"
+              columns={[
+                { name: "Day", width: "34%" },
+                { name: "Weight", right: true },
+                { name: "A pound, delivered", right: true },
+                { name: <span className="sr-only">Correct it</span>, right: true },
+              ]}
+              rows={[...l.prices].reverse().map((x) => {
+                const correct = leads(work) ? (
+                  <CorrectDelivery
+                    key="correct"
+                    shop={slug}
+                    delivery={x}
+                    name={`${l.word}, ${w.monthDay(x.on)}`}
+                  />
+                ) : null;
+                const pounds = `${x.pounds.toLocaleString("en-US")} lb`;
+                return {
+                  key: x.id,
+                  cells: [w.monthDayYear(x.on), pounds, w.usd(x.centsPerLb), correct],
+                  phone: {
+                    title: w.monthDayYear(x.on),
+                    sub: `${pounds}, ${w.usd(x.centsPerLb)} a pound`,
+                    action: correct,
+                  },
+                };
+              })}
+            />
+          </Stack>
         ) : null}
         {l.into.length > 0 ? (
           <Stack gap={12} as="section">

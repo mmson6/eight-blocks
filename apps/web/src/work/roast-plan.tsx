@@ -167,6 +167,12 @@ export function RoastPlanPage({
                   <TextLink to={to("ahead/roasting")}>How much to roast</TextLink>
                 </span>
               )}
+              {/* Whoever unloads the truck. The owner has a page with the price for it. */}
+              {work.role === "staff" ? (
+                <span>
+                  <TextLink to={to("green")}>Green coffee arrived</TextLink>
+                </span>
+              ) : null}
               {lead && !done && !mayRoast && waits ? (
                 <span>
                   <TextLink to={to(`roasts/${plan.on}/move`)}>Move this roast</TextLink>

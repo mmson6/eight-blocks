@@ -122,6 +122,7 @@ export function Scale({
           <Grid cols={2} gap={14}>
             <Field
               label="Green in"
+              help="Your scale knows only kilograms? Write 2.13 kg"
               inputMode="decimal"
               beside="lb"
               value={green}

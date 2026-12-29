@@ -198,16 +198,42 @@ export default async function Page({
                 { name: "Roasted out", right: true },
                 { name: "Lost", right: true },
                 { name: "Note" },
+                { name: <span className="sr-only">Look at it</span> },
               ]}
               rows={p.batches.map((b) => {
                 const when = `${w.day(b.on, work.today)}, ${w.clock(b.at)}`;
                 return {
                   key: b.id,
-                  cells: [when, b.coffee, lb(b.greenLb), lb(b.roastedLb), lost(b.lossBps), b.note ?? ""],
+                  cells: [
+                    when,
+                    b.coffee,
+                    lb(b.greenLb),
+                    lb(b.roastedLb),
+                    lost(b.lossBps),
+                    [b.isCorrected ? "Corrected" : null, b.note].filter(Boolean).join(". "),
+                    <ButtonLink
+                      key="look"
+                      look="second"
+                      small
+                      to={paths.shop(slug, `roasts/log/${b.id}`)}
+                      label={`Look at ${b.coffee}, ${when}`}
+                    >
+                      Look
+                    </ButtonLink>,
+                  ],
                   phone: {
                     title: b.coffee,
                     sub: `${when}. ${lb(b.greenLb)} in, ${lb(b.roastedLb)} out${b.note ? `. ${b.note}` : ""}`,
-                    value: lost(b.lossBps),
+                    action: (
+                      <ButtonLink
+                        look="second"
+                        small
+                        to={paths.shop(slug, `roasts/log/${b.id}`)}
+                        label={`Look at ${b.coffee}, ${when}`}
+                      >
+                        {lost(b.lossBps)}
+                      </ButtonLink>
+                    ),
                   },
                 };
               })}

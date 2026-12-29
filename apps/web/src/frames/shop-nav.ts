@@ -131,6 +131,7 @@ type Tab = readonly [name: string, to: string];
 const TABS: Partial<Record<ShopEntry, readonly Tab[]>> = {
   Review: [
     ["Week", "review"],
+    ["So far", "review/now"],
     ["Month", "review/month"],
     ["Sales", "review/sales"],
     ["Left per bag", "review/bags"],

@@ -97,6 +97,26 @@ export default async function Page({ params }: ShopParams) {
       actions={buttons}
     >
       <Stack gap={[44, 68]}>
+        {p.withoutPrice.map((x) => (
+          <Note key={x.id} kind="look" live={false} title={`What did the ${x.word} cost?`}>
+            <span>
+              {x.pounds.toLocaleString("en-US")} lb arrived on {w.day(x.arrivedOn, work.today)}
+              {x.by ? `, says ${x.by}` : ""}. Until you type the price, your numbers use the last one.
+            </span>
+            {changes ? (
+              <div className="note__act">
+                <ButtonLink
+                  look="second"
+                  small
+                  to={paths.shop(slug, "ahead/green/arrived", { lot: x.lotId })}
+                  label={`Type the price of the ${x.word}`}
+                >
+                  Type it
+                </ButtonLink>
+              </div>
+            ) : null}
+          </Note>
+        ))}
         {!p.counted ? (
           <Note title="Count the shelf once">
             <span>

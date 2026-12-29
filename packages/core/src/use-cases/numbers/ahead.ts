@@ -669,7 +669,7 @@ export function lotPage(at: OpenNumbers, lotId: string) {
     .filter((b) => b.centsPerLb > 0)
     .slice(0, 8)
     .reverse()
-    .map((b) => ({ on: b.arrivedOn as PlainDate, centsPerLb: b.centsPerLb }));
+    .map((b) => ({ id: b.id, on: b.arrivedOn as PlainDate, pounds: b.pounds, centsPerLb: b.centsPerLb }));
   const main = into.find((c) => c.shareBps === 10_000) ?? into[0];
   const loss = main ? (book.coffee(main.id)?.lossBps ?? 1500) : 1500;
   const dearest = [...prices].reverse().find((p) => p.centsPerLb !== last?.centsPerLb) ?? null;

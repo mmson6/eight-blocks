@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { bpsOf, centsOf, inField, percentInField, poundsOf, wholeOf } from "./typed";
+import { bpsOf, centsOf, inField, percentInField, wholeOf } from "./typed";
 
 describe("what somebody types", () => {
   it("is read as an amount, however it is written", () => {
@@ -19,12 +19,6 @@ describe("what somebody types", () => {
     expect(bpsOf("2.75")).toBe(275);
     expect(bpsOf("2,75")).toBe(275);
     expect(bpsOf("much")).toBeNull();
-  });
-  it("is read as a weight", () => {
-    expect(poundsOf("23.4")).toBe(23.4);
-    expect(poundsOf("23,4 lb")).toBe(23.4);
-    expect(poundsOf("1,200 lbs")).toBe(1200);
-    expect(poundsOf("-3")).toBeNull();
   });
   it("is read as a whole number", () => {
     expect(wholeOf("1,200")).toBe(1200);

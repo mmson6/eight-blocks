@@ -1291,7 +1291,10 @@ export const LotPage = z.object({
   centsPerLb: Cents.nullable(),
   prices: z.array(
     z.object({
+      /** The delivery, for whoever corrects it. */
+      id: z.string(),
       on: Day,
+      pounds: z.number(),
       centsPerLb: Cents,
     }),
   ),
