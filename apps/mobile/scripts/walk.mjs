@@ -44,7 +44,7 @@ const reach = (when) => {
     adb("reverse", "tcp:3000", "tcp:3000");
     const answer = adb(
       "shell",
-      `printf 'GET /v1/shop/status HTTP/1.0\\r\\nHost: localhost:3000\\r\\n\\r\\n' | toybox nc -w 8 127.0.0.1 3000 | head -n 1`,
+      `(printf 'GET /v1/shop/status HTTP/1.0\\r\\nHost: localhost:3000\\r\\n\\r\\n'; sleep 2) | toybox nc -w 8 127.0.0.1 3000 | head -n 1`,
     );
     say(`${when}: the phone reads ${answer.trim() || "nothing"}. ${adb("reverse", "--list").trim()}`);
   } catch (error) {
@@ -110,6 +110,11 @@ const open = (page) =>
     : simctl("openurl", udid, `${scheme}://go${page}`);
 
 reach("The pages");
+if (isAndroid)
+  for (const may of ["CAMERA", "ACCESS_FINE_LOCATION", "ACCESS_COARSE_LOCATION", "POST_NOTIFICATIONS"])
+    try {
+      adb("shell", "pm", "grant", id, `android.permission.${may}`);
+    } catch {}
 const { number } = await given("given/order", {
   email: "dana@example.com",
   lines: [{ coffee: "blue-door/ethiopia-guji-hambela" }],

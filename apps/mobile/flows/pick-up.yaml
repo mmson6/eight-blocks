@@ -13,10 +13,11 @@ appId: market.eightblocks.app.test
     file: parts/pretend.js
     env:
       WHAT: until
-      WITH: '{"number":"${output.order}","status":"ready"}'
+      NUMBER: ${output.order}
+      WITH: '{"status":"ready"}'
 - runFlow: parts/sign-in.yaml
 - tapOn: "Orders"
-- tapOn: ".*Guji Hambela.*"
+- tapOn: ".*Ready to pick up.*"
 - assertVisible: "I am here"
 - runFlow:
     when:

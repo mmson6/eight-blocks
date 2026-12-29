@@ -3,7 +3,7 @@ appId: market.eightblocks.app.test
 ---
 - runFlow: parts/begin.yaml
 - tapOn: "Shop"
-- tapOn: "Order by 6:00 pm Colombia Pink Bourbon.*"
+- tapOn: "Order by 6:00.pm.*Colombia Pink Bourbon.*"
 - waitForAnimationToEnd
 - takeScreenshot: 2-coffee
 - tapOn: "Back"
@@ -18,7 +18,8 @@ appId: market.eightblocks.app.test
     file: parts/pretend.js
     env:
       WHAT: until
-      WITH: '{"number":"${output.first}","status":"handed_over"}'
+      NUMBER: ${output.first}
+      WITH: '{"status":"handed_over"}'
 - runScript:
     file: parts/pretend.js
     env:
@@ -29,12 +30,13 @@ appId: market.eightblocks.app.test
     file: parts/pretend.js
     env:
       WHAT: until
-      WITH: '{"number":"${output.second}","status":"ready"}'
+      NUMBER: ${output.second}
+      WITH: '{"status":"ready"}'
 - runFlow: parts/sign-in.yaml
 - waitForAnimationToEnd
 - takeScreenshot: 1-today
 - tapOn: "Orders"
-- tapOn: ".*Nyamasheke.*"
+- tapOn: ".*Ready to pick up.*"
 - tapOn: "I am here"
 - tapOn: "They want a code"
 - waitForAnimationToEnd
