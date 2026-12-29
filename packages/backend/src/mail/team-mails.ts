@@ -301,7 +301,7 @@ const tabletIsSilent: WriteTeam = async (context, a) => {
     .executeTakeFirst();
   if (!d || d.signed_out_at || d.is_behind) return [];
   // It is back.
-  if (d.seen_at && context.now.getTime() - d.seen_at.getTime() < 60_000) return [];
+  if (d.seen_at && context.now.getTime() - d.seen_at.getTime() < 2 * 60_000) return [];
   const shop = await shopRow(context, d.roastery_id ?? undefined);
   if (!shop || a.on !== shop.today) return [];
   return [
@@ -342,7 +342,6 @@ const isItYou: WriteTeam = async (context, a) => {
       key: `its_me:${ask.id}`,
       kind: "its_me",
       words: w.teamNotices.is_it_you({ place: ask.place, device }),
-      page: "/its-me",
       audience: "counter",
       person: ask.user_id,
       topic: null,

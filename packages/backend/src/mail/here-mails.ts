@@ -93,7 +93,31 @@ const onPhone =
     ];
   };
 
+/** "My phone is not here": six numbers for the tablet of the shop (roasters 12.8). */
+const isItYouCode: WriteMail = async (context, about) => {
+  const ask = await context.trx
+    .selectFrom("its_me as i")
+    .innerJoin("auth_user as u", "u.id", "i.user_id")
+    .innerJoin("shop_device as d", "d.id", "i.device_id")
+    .innerJoin("roastery as r", "r.id", "d.roastery_id")
+    .select(["i.id", "i.answer", "i.until", "u.email", "r.name", "r.timezone", "d.kind", "d.platform"])
+    .where("i.id", "=", about.askId ?? "")
+    .executeTakeFirst();
+  if (!ask || ask.answer || ask.until <= context.now || !about.code) return [];
+  const device = ask.kind === "phone" ? "phone" : ask.platform === "ios" ? "iPad" : "tablet";
+  return [
+    {
+      to: ask.email,
+      key: `is_it_you:${ask.id}:${about.code}`,
+      atOnce: true,
+      timeZone: ask.timezone,
+      mail: mails.isItYou({ code: about.code, device, shop: ask.name }),
+    },
+  ];
+};
+
 export const hereMails = {
+  is_it_you_code: isItYouCode,
   new_time: newTime,
   other_hours: otherHours,
   opens_soon: onPhone(

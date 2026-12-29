@@ -245,7 +245,9 @@ describe.skipIf(!adminUrl)("somebody is at the counter", () => {
 
   it("'Not here yet' brings the button back, and 'I have my coffee' can be taken back", async () => {
     const dana = await ready();
-    await dana.browser.call(keepPhone, { body: { platform: "ios", token: "the-address-of-the-phone-of-dana" } });
+    await dana.browser.call(keepPhone, {
+      body: { platform: "ios", token: "the-address-of-the-phone-of-dana" },
+    });
     const jamie = await stage.team("jamie");
     await dana.browser.call(sayHere, { params: dana.params, body: { what: "counter" } });
     const id = (await pulse(jamie)).here[0]?.id ?? "";
@@ -267,7 +269,9 @@ describe.skipIf(!adminUrl)("somebody is at the counter", () => {
 
   it("rings when somebody stands at a closed door, and everybody there reads when it opens", async () => {
     const dana = await ready();
-    await dana.browser.call(keepPhone, { body: { platform: "ios", token: "the-address-of-the-phone-of-dana" } });
+    await dana.browser.call(keepPhone, {
+      body: { platform: "ios", token: "the-address-of-the-phone-of-dana" },
+    });
     const [ana, jamie] = [await stage.team("ana"), await stage.team("jamie")];
     await phoneOf(ana, "phone-of-ana");
     await phoneOf(jamie, "phone-of-jamie");

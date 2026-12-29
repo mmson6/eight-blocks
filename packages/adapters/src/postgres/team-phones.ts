@@ -1,5 +1,6 @@
 import {
   hearsOnPhoneAtFirst,
+  mayHearOnPhone,
   type Platform,
   type TeamPhone,
   type TeamRole,
@@ -75,7 +76,11 @@ export async function teamPhones(
       isOfShop,
       kind: isOfShop ? (p.kind ?? "tablet") : "own",
       isBehind: p.is_behind ?? false,
-      wants: topic === null || isOfShop || (p.enabled ?? hearsOnPhoneAtFirst(topic, role)),
+      // Whoever has no switch for it hears it only when owner and manager are away (`whoRings`).
+      wants:
+        topic === null ||
+        isOfShop ||
+        (p.enabled ?? (hearsOnPhoneAtFirst(topic, role) || !mayHearOnPhone(topic, role))),
       usedToday: p.used ?? false,
       isOffToday: p.is_off ?? false,
       onVacation: p.until !== null && p.until > p.today,

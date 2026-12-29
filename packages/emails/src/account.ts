@@ -31,6 +31,21 @@ export function newEmailCode(code: string): Mail {
   };
 }
 
+/** Somebody at the tablet of a shop has said "It is me", and has no phone there (roasters 12.8). */
+export function isItYou(d: { readonly code: string; readonly device: string; readonly shop: string }): Mail {
+  const shown = `${d.code.slice(0, 3)} ${d.code.slice(3)}`;
+  return {
+    subject: `${shown} is your code for the ${d.device} at ${d.shop}`,
+    blocks: [
+      { title: `Is it you, at ${d.shop}?` },
+      { code: shown },
+      {
+        text: `Type it on the ${d.device}. Then it shows what you can see, for ten minutes. If you are not there right now, ignore this email and tell your team: somebody has tapped your name.`,
+      },
+    ],
+  };
+}
+
 /** 5.44. To the old address, which can take the account back for seven days. */
 export function emailChanged(d: { readonly to: string; readonly backUrl: string }): Mail {
   return {
