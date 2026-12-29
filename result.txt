@@ -1,0 +1,113 @@
+At first: the phone reads nothing. host-17 tcp:3000 tcp:3000
+brew.yaml: the phone reads nothing. host-17 tcp:3000 tcp:3000
+ok     brew.yaml (163 s)
+buy.yaml: the phone reads nothing. host-17 tcp:3000 tcp:3000
+FAILED buy.yaml (114 s)
+Running on phone
+ > Flow buy
+Run parts/begin.yaml...
+  Run pretend.js... COMPLETED
+  Launch app "market.eightblocks.app.test" with clear state and clear keychain... COMPLETED
+  Tap on "Get started"... COMPLETED
+  Tap on "Type a neighborhood"... COMPLETED
+  Input text logan... COMPLETED
+  Tap on "Logan Square.*"... COMPLETED
+  Tap on "Skip the questions"... COMPLETED
+  Tap on "Not now"... COMPLETED
+  Assert that "Today" is visible... COMPLETED
+Run parts/begin.yaml... COMPLETED
+Tap on "Shop"... COMPLETED
+Tap on "Order by 6:00 pm Colombia Pink Bourbon.*"... FAILED
+
+Element not found: Text matching regex: Order by 6:00 pm Colombia Pink Bourbon.*
+
+Element with Text matching regex: Order by 6:00 pm Colombia Pink Bourbon.* not found. Check the UI hierarchy in debug artifacts to verify if the element exists.
+
+Possible causes:
+- Element selector may be incorrect - check if there are similar elements with slightly different names/properties.
+- Element may be temporarily unavailable due to loading state.
+- This could be a real regression that needs to be addressed.
+
+==== Debug output (logs & screenshots) ====
+
+/home/runner/work/_temp/pictures/maestro/buy/.maestro/tests/2026-12-29_205815
+
+
+first.yaml: the phone reads nothing. host-17 tcp:3000 tcp:3000
+ok     first.yaml (77 s)
+pictures.yaml: the phone reads HTTP/1.1 200 OK. host-17 tcp:3000 tcp:3000
+FAILED pictures.yaml (75 s)
+Running on phone
+ > Flow pictures
+Run parts/begin.yaml...
+  Run pretend.js... COMPLETED
+  Launch app "market.eightblocks.app.test" with clear state and clear keychain... COMPLETED
+  Tap on "Get started"... COMPLETED
+  Tap on "Type a neighborhood"... COMPLETED
+  Input text logan... COMPLETED
+  Tap on "Logan Square.*"... COMPLETED
+  Tap on "Skip the questions"... COMPLETED
+  Tap on "Not now"... COMPLETED
+  Assert that "Today" is visible... COMPLETED
+Run parts/begin.yaml... COMPLETED
+Tap on "Shop"... COMPLETED
+Tap on "Order by 6:00 pm Colombia Pink Bourbon.*"... FAILED
+
+Element not found: Text matching regex: Order by 6:00 pm Colombia Pink Bourbon.*
+
+Element with Text matching regex: Order by 6:00 pm Colombia Pink Bourbon.* not found. Check the UI hierarchy in debug artifacts to verify if the element exists.
+
+Possible causes:
+- Element selector may be incorrect - check if there are similar elements with slightly different names/properties.
+- Element may be temporarily unavailable due to loading state.
+- This could be a real regression that needs to be addressed.
+
+==== Debug output (logs & screenshots) ====
+
+/home/runner/work/_temp/pictures/maestro/pictures/.maestro/tests/2026-12-29_210126
+
+
+pick-up.yaml: the phone reads nothing. host-17 tcp:3000 tcp:3000
+FAILED pick-up.yaml (55 s)
+	at maestro.orchestra.util.Env.evaluateIfString(Env.kt:53)
+	at maestro.orchestra.util.Env.evaluateScripts(Env.kt:34)
+	at maestro.orchestra.RunScriptCommand.evaluateScripts(Commands.kt:1039)
+	at maestro.orchestra.MaestroCommand.evaluateScripts(MaestroCommand.kt:204)
+	at maestro.orchestra.Orchestra.executeCommands(Orchestra.kt:371)
+	at maestro.orchestra.Orchestra.access$executeCommands(Orchestra.kt:137)
+	at maestro.orchestra.Orchestra$executeCommands$1.invokeSuspend(Orchestra.kt)
+	at kotlin.coroutines.jvm.internal.BaseContinuationImpl.resumeWith(ContinuationImpl.kt:34)
+	at kotlinx.coroutines.DispatchedTask.run(DispatchedTask.kt:100)
+	at kotlinx.coroutines.EventLoopImplBase.processNextEvent(EventLoop.common.kt:263)
+	at kotlinx.coroutines.BlockingCoroutine.joinBlocking(Builders.kt:94)
+	at kotlinx.coroutines.BuildersKt__BuildersKt.runBlocking(Builders.kt:70)
+	at kotlinx.coroutines.BuildersKt.runBlocking(Unknown Source)
+	at kotlinx.coroutines.BuildersKt__BuildersKt.runBlocking$default(Builders.kt:48)
+	at kotlinx.coroutines.BuildersKt.runBlocking$default(Unknown Source)
+	at maestro.cli.runner.TestRunner.runSingle$lambda$0(TestRunner.kt:73)
+	at maestro.cli.runner.TestRunner.runCatching-ta8aW1Q(TestRunner.kt:190)
+	at maestro.cli.runner.TestRunner.runSingle(TestRunner.kt:72)
+	at maestro.cli.command.TestCommand.runSingleFlow(TestCommand.kt:567)
+	at maestro.cli.command.TestCommand.runShardSuite$lambda$10(TestCommand.kt:529)
+	at maestro.cli.session.MaestroSessionManager.newSession(MaestroSessionManager.kt:131)
+	at maestro.cli.session.MaestroSessionManager.newSession$default(MaestroSessionManager.kt:63)
+	at maestro.cli.command.TestCommand.runShardSuite(TestCommand.kt:478)
+	at maestro.cli.command.TestCommand.access$runShardSuite(TestCommand.kt:81)
+	at maestro.cli.command.TestCommand$handleSessions$1$results$1$1.invokeSuspend(TestCommand.kt:439)
+	at kotlin.coroutines.jvm.internal.BaseContinuationImpl.resumeWith(ContinuationImpl.kt:34)
+	at kotlinx.coroutines.DispatchedTask.run(DispatchedTask.kt:100)
+	at kotlinx.coroutines.internal.LimitedDispatcher$Worker.run(LimitedDispatcher.kt:124)
+	at kotlinx.coroutines.scheduling.TaskImpl.run(Tasks.kt:89)
+	at kotlinx.coroutines.scheduling.CoroutineScheduler.runSafely(CoroutineScheduler.kt:586)
+	at kotlinx.coroutines.scheduling.CoroutineScheduler$Worker.executeTask(CoroutineScheduler.kt:820)
+	at kotlinx.coroutines.scheduling.CoroutineScheduler$Worker.runWorker(CoroutineScheduler.kt:717)
+	at kotlinx.coroutines.scheduling.CoroutineScheduler$Worker.run(CoroutineScheduler.kt:704)
+
+
+==== Debug output (logs & screenshots) ====
+
+/home/runner/work/_temp/pictures/maestro/pick-up/.maestro/tests/2026-12-29_210241
+
+
+The pages: the phone reads nothing. host-17 tcp:3000 tcp:3000
+Lines in the log of the app: 1
