@@ -86,7 +86,7 @@ npx eas-cli@latest submit --profile production --platform ios
 
 `--local` behind `build` makes it on your own Mac and counts for nothing at Expo.
 
-**Does it build at all?** On GitHub, Actions › Native › “Run workflow” makes it for an Android phone or for the simulator of a Mac, without an account anywhere (`.github/workflows/native.yml`). It has not been run yet. Do that first: whatever is wrong with the parts in Swift and Kotlin shows there.
+**Does it build at all?** On GitHub, Actions › Native › “Run workflow” makes it for an Android phone or for the simulator of a Mac, without an account anywhere (`.github/workflows/native.yml`). GitHub shows this button only once the file is on `main`. Before that, `git push origin mobile-app:native/1` makes both. It has not been run yet. Do that first: whatever is wrong with the parts in Swift and Kotlin shows there.
 
 | Profile | Name on the phone | Talks to | Who gets it |
 | --- | --- | --- | --- |
