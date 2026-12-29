@@ -29,9 +29,9 @@ export class Maestro {
     for (const step of steps as readonly Step[]) await this.step(step, path.dirname(file));
   }
 
-  /** `${output.code}` */
+  /** `${output.code}`. As in Maestro, it goes up to the last "}" of the line. */
   private filled(text: string): string {
-    return text.replace(/\$\{([^}]+)\}/g, (_, code: string) =>
+    return text.replace(/\$\{([^$]*)\}/g, (_, code: string) =>
       String(vm.runInNewContext(code, { output: this.output })),
     );
   }
@@ -54,6 +54,24 @@ export class Maestro {
     return any.filter({ visible: true }).last();
   }
 
+  /**
+   * An Android phone puts a comma between the words of a button, and an iPhone may put only a space. "6:00 pm" holds together with a space of
+   * its own. A pattern has to fit both, or the flow finds nothing on a phone.
+   */
+  private async fitsPhones(text: string, at: Locator): Promise<void> {
+    const words = await at.evaluate((e) => {
+      if (e.hasAttribute("aria-label") || e instanceof HTMLInputElement || e instanceof HTMLTextAreaElement)
+        return null;
+      const all: string[] = [];
+      const walk = document.createTreeWalker(e, NodeFilter.SHOW_TEXT);
+      while (walk.nextNode())
+        if (walk.currentNode.textContent?.trim()) all.push(walk.currentNode.textContent);
+      return all;
+    });
+    for (const between of words ? [", ", " "] : [])
+      expect(words?.join(between), `what a phone says for "${text}"`).toMatch(this.pattern(text));
+  }
+
   private async step(step: Step, folder: string): Promise<void> {
     const [what, value] = typeof step === "string" ? [step, null] : (Object.entries(step)[0] ?? ["", null]);
     const { page } = this.phone;
@@ -72,6 +90,7 @@ export class Maestro {
       case "tapOn":
         // As a finger does: the app takes a second tap in the same moment for a slip.
         await page.waitForTimeout(120);
+        await this.fitsPhones(String(value), this.pressable(String(value)));
         return this.pressable(String(value)).click();
       case "inputText":
         await expect(page.locator("input:focus, textarea:focus")).toHaveCount(1);

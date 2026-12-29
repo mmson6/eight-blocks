@@ -3,7 +3,7 @@ appId: market.eightblocks.app.test
 ---
 - runFlow: parts/begin.yaml
 - tapOn: "Shop"
-- tapOn: "Order by 6:00 pm Colombia Pink Bourbon.*"
+- tapOn: "Order by 6:00.pm.*Colombia Pink Bourbon.*"
 - assertVisible: "Roasts tomorrow"
 - tapOn: "Add, .*"
 - assertVisible: "Added to your bag"

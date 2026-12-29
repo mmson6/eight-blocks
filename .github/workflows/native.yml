@@ -8,6 +8,9 @@
 # The pictures go to a branch of their own, `pictures/<run>-<phone>`, with result.txt and the log of the app. It can be deleted after
 # somebody has looked. The app lies under the run for a week.
 #
+# The app is kept for the next run of the same branch. So use the same name again, `git push -f origin HEAD:native/android-1`, as long as only
+# a flow or this file has changed: that saves half an hour.
+#
 # A minute on a Mac counts ten times. So Android comes first, and the iPhone app is kept: as long as only our own code changes, the next
 # run puts the new code into it and builds nothing.
 name: Native
@@ -82,7 +85,6 @@ jobs:
           sudo udevadm control --reload-rules
           sudo udevadm trigger --name-match=kvm
           df -h / | tail -1
-          free -m
       # The app takes half an hour. If only a flow or this file has changed, it is the same one as before.
       - id: kept
         uses: actions/cache/restore@v5
@@ -115,9 +117,6 @@ jobs:
         run: scripts/pretend-world.sh
       - name: A phone with Android 16
         run: |
-          # The machine has 7 GB, and it stops without a word when they are full.
-          sudo swapoff -a || true
-          sudo fallocate -l 8G /eight-swap && sudo chmod 600 /eight-swap && sudo mkswap /eight-swap > /dev/null && sudo swapon /eight-swap
           export PATH="$ANDROID_HOME/cmdline-tools/latest/bin:$ANDROID_HOME/platform-tools:$ANDROID_HOME/emulator:$PATH"
           # Some of these machines keep simulated phones elsewhere.
           export ANDROID_AVD_HOME="$HOME/.android/avd"
@@ -125,11 +124,12 @@ jobs:
           image="system-images;android-36;google_apis;x86_64"
           yes | sdkmanager --install "emulator" "platform-tools" "$image" > /dev/null || true
           echo no | avdmanager create avd --force --name phone --package "$image" --device pixel_7
-          printf '%s\n' hw.lcd.width=720 hw.lcd.height=1600 hw.lcd.density=280 hw.ramSize=2048 hw.cpu.ncore=2 hw.keyboard=yes \
+          printf '%s\n' hw.lcd.width=720 hw.lcd.height=1600 hw.lcd.density=280 hw.ramSize=2560 hw.cpu.ncore=2 hw.keyboard=yes \
             disk.dataPartition.size=6G >> "$ANDROID_AVD_HOME/phone.avd/config.ini"
           nohup emulator -avd phone -no-window -no-audio -no-boot-anim -no-snapshot -gpu swiftshader_indirect \
             -camera-back emulated > /tmp/emulator.log 2>&1 &
-          timeout 600 adb wait-for-device shell 'while [ -z "$(getprop sys.boot_completed)" ]; do sleep 2; done'
+          timeout 480 adb wait-for-device shell 'while [ -z "$(getprop sys.boot_completed)" ]; do sleep 2; done' \
+            || { tail -n 40 /tmp/emulator.log; df -h /; free -m; exit 1; }
           adb shell settings put global hide_error_dialogs 1
           adb shell settings put global stay_on_while_plugged_in 7
           echo "$ANDROID_HOME/platform-tools" >> "$GITHUB_PATH"
