@@ -556,9 +556,12 @@ export const waysToPay = (wallet: string | null): string => (wallet ? `${wallet}
 export function linesOfName(name: string): readonly string[] {
   const parts = name.trim().split(/\s+|(?<=-)/);
   const longest = Math.max(3, ...parts.map((p) => p.length));
-  return parts.reduce<string[]>((lines, part) => {
+  const lines: string[] = [];
+  for (const part of parts) {
     const last = lines.at(-1);
     const both = last === undefined ? "" : `${last}${last.endsWith("-") ? "" : " "}${part}`;
-    return last !== undefined && both.length <= longest ? [...lines.slice(0, -1), both] : [...lines, part];
-  }, []);
+    if (last !== undefined && both.length <= longest) lines[lines.length - 1] = both;
+    else lines.push(part);
+  }
+  return lines;
 }

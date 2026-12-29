@@ -37,7 +37,8 @@ pnpm dev                                               # api :4000, web :3000, w
 | `pnpm typecheck`                             | Types in every package                                                                                        |
 | `pnpm test`                                  | Rules, use cases over HTTP, the database. What needs a database is skipped without `DATABASE_URL`             |
 | `pnpm e2e`                                   | Builds the website and goes through every situation in a browser: `--project=computer`, `android` or `iphone` |
-| `pnpm --filter @eightblocks/e2e app`         | The same for the app, in a version for a browser that `pnpm --filter @eightblocks/mobile browser` makes        |
+| `pnpm --filter @eightblocks/e2e app`         | The same for the app, in a version for a browser that `pnpm --filter @eightblocks/mobile browser` makes       |
+| `pnpm --filter @eightblocks/mobile phone`    | The code of the app that only a real phone runs: every page opens, every button is pressed                    |
 | `pnpm openapi`                               | Writes `apps/api/openapi.json` and `docs/CALLS.md` from `packages/contracts`. CI fails if they are old        |
 | `pnpm --filter @eightblocks/adapters schema` | After a new migration: the table types and `docs/TABLES.md`                                                   |
 | `pnpm --filter @eightblocks/core coverage`   | How much of the rules the tests reach, with a limit                                                           |
