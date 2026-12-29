@@ -303,7 +303,22 @@ export function tidyStore(trx: Scoped): Tidying {
             on conflict (listing_id, day, kind) do update set people = listing_day.people + excluded.people`,
         sql`delete from listing_event where occurred_at < ${before}`,
       ),
-    phones: (before) => run(sql`delete from device where last_seen_at < ${before}`),
+    // A tablet of the shop stays until somebody signs it out.
+    phones: (before) =>
+      run(sql`delete from device d where last_seen_at < ${before}
+                and not exists (select 1 from shop_device s where s.user_id = d.user_id)`),
+    arrivals: (before) => run(sql`delete from arrival where rang_at < ${before}`),
+    shop_notes: (before) => run(sql`delete from shop_note where created_at < ${before}`),
+    shop_devices: (before) =>
+      run(
+        sql`delete from auth_session s using shop_device d where s.user_id = d.user_id and d.signed_out_at < ${before}`,
+        sql`delete from roastery_member m using shop_device d where m.user_id = d.user_id and d.signed_out_at < ${before}`,
+        sql`delete from shop_device where roastery_id is null and asked_at < ${before}`,
+        sql`delete from its_me where asked_at < ${before}`,
+        sql`delete from web_link where until < ${before}`,
+        sql`delete from browser_page where seen_at < ${before}`,
+        sql`delete from device_day where day < ${before}::date`,
+      ),
     notices: (before) => run(sql`delete from notice where created_at < ${before}`),
     sign_ins: () =>
       run(

@@ -4,7 +4,9 @@ import {
   addOwnProblem,
   agreeWithProblem,
   answerShopQuestion,
+  askLater,
   askToCollect,
+  atCounter,
   boxDamaged,
   cancelLabel,
   cancelRoast,
@@ -23,10 +25,14 @@ import {
   getToday,
   getWork,
   handOver,
+  handOverMany,
+  hideName,
   listBoxes,
+  listOtherDays,
   listShopOrders,
   listShopProblems,
   lookAtBatch,
+  lookAtOtherDay,
   markReady,
   markRoasted,
   moveRoast,
@@ -35,17 +41,22 @@ import {
   placeTestOrder,
   printLabels,
   type RoastBrief,
+  removeOtherDay,
   removeTestOrder,
   reopenBatch,
   resumeShop,
+  roastEarly,
   roastTestOrder,
   type ShopOrder,
   type Sticker,
+  sayNewTime,
   sendShopPhoto,
   setExtra,
+  setOtherDay,
   stopBatch,
   tickStopStep,
   undoHandOver,
+  undoReady,
   undoRoasted,
   type WorkLine,
   writeToCustomer,
@@ -116,12 +127,13 @@ export function atWork({ me, shop, who, us }: Pick<Entered, "me" | "shop" | "who
   if (!me || !shop) throw new Refused("sign_in");
   return {
     at: {
-      who: who.kind === "support" ? who : { kind: "user", userId: me.userId },
+      who: who.kind === "support" || who.kind === "user" ? who : { kind: "user", userId: me.userId },
       shopId: shop.id,
       role: shop.role,
       ...(us ? { isUs: true as const } : {}),
     },
-    member: { userId: me.userId, shopId: shop.id },
+    // Whoever has said "It is me" on a tablet of the shop is the one who did it.
+    member: { userId: who.kind === "user" ? who.userId : me.userId, shopId: shop.id, session: me.sessionId },
   };
 }
 
@@ -267,8 +279,11 @@ export function workRoutes(open: Open, app: App) {
   });
   open(markRoasted, async (call) => {
     const { member, at } = atWork(call);
-    const { products, others } = call.body;
-    const result = await app.roasted(member, call.params.id, products);
+    const { products, others, on, ago } = call.body;
+    const result = await app.roasted(member, call.params.id, products, {
+      ...(on ? { on: plainDate(on) } : {}),
+      ...(ago ? { ago } : {}),
+    });
     if (products !== null && others?.to === "next_roast") {
       const plan = await work.roast(at, "next");
       const target = plan.id === call.params.id ? plan.next : plan.on;
@@ -441,7 +456,7 @@ export function workRoutes(open: Open, app: App) {
     const not: string[] = [];
     for (const number of call.body.numbers) {
       try {
-        await app.markReady(member, number);
+        await app.markReady(member, number, call.body.ago ? { ago: call.body.ago } : {});
         ready.push(number);
       } catch (error) {
         if (!(error instanceof Refused)) throw error;
@@ -450,16 +465,74 @@ export function workRoutes(open: Open, app: App) {
     }
     return { ready, not };
   });
+  open(undoReady, async (call) => {
+    const { member } = atWork(call);
+    for (const number of call.body.numbers) await app.undoReady(member, number);
+    return done;
+  });
   open(handOver, async (call) => {
-    const { proof, code, idSeen, at } = call.body;
+    const { proof, code, idSeen, at, ago } = call.body;
     await app.handOver(atWork(call).member, call.params.number, {
       proof,
       code: code || null,
       idSeen,
       at: at ? new Date(at) : null,
+      ...(ago ? { ago } : {}),
     });
     return done;
   });
+  open(handOverMany, async (call) => {
+    const { numbers, proof, code, idSeen, ago } = call.body;
+    const how = { proof, code: code || null, idSeen, at: null, ...(ago ? { ago } : {}) };
+    await app.handOverMany(atWork(call).member, numbers, how);
+    return done;
+  });
+  open(atCounter, async (call) => {
+    const { ago, ...o } = call.body;
+    const when = ago ? { ago } : {};
+    const { member } = atWork(call);
+    await app.atCounter(
+      member,
+      call.params.number,
+      o.what === "still_here" ? o : { ...o, itemId: o.item },
+      when,
+    );
+    return done;
+  });
+  open(hideName, async (call) => {
+    await app.hideName(atWork(call).member, call.params.number);
+    return done;
+  });
+  open(sayNewTime, async (call) => {
+    const { roastOn, numbers, at } = call.body;
+    return app.sayNewTime(atWork(call).member, {
+      roastOn: roastOn ? plainDate(roastOn) : null,
+      numbers,
+      at: new Date(at),
+    });
+  });
+  open(askLater, async (call) => {
+    const { askAt } = await app.askLater(atWork(call).member, plainDate(call.body.roastOn));
+    return { askAt: iso(askAt) };
+  });
+  open(roastEarly, async (call) => {
+    await app.roastEarly(atWork(call).member, call.params.id);
+    return done;
+  });
+  open(lookAtOtherDay, async (call) => {
+    const { at, member } = atWork(call);
+    const day = plainDate(call.params.day);
+    const { of, usual, mailComesAt } = await app.pages.floor.otherDays(at, day);
+    return { now: of, usual, mailComesAt, ...(await app.otherDays.look(member, day)) };
+  });
+  open(setOtherDay, async (call) =>
+    app.otherDays.set(atWork(call).member, plainDate(call.params.day), call.body),
+  );
+  open(removeOtherDay, async (call) => {
+    await app.otherDays.remove(atWork(call).member, plainDate(call.params.day));
+    return done;
+  });
+  open(listOtherDays, async (call) => [...(await app.pages.floor.otherDays(atWork(call).at, null)).days]);
   open(undoHandOver, async (call) => {
     await app.undoHandOver(atWork(call).member, call.params.number);
     return done;

@@ -6,6 +6,8 @@ export type RefusedCode =
   | "not_yours"
   /** One of us has to show a passkey first. */
   | "passkey_needed"
+  /** A tablet of the shop: somebody has to say "It is me" on their own phone first. */
+  | "its_me_needed"
   | "not_found"
   /** The app is older than the one that may order. */
   | "update_needed"

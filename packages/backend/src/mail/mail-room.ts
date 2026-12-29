@@ -11,6 +11,7 @@ import {
   stopToken,
 } from "@eightblocks/core";
 import { type Mail, render } from "@eightblocks/emails";
+import { firstName } from "@eightblocks/words";
 import { sql } from "kysely";
 import type { Config } from "../config";
 import { accountMails } from "./account-mails";
@@ -18,6 +19,7 @@ import { addressQuestion } from "./address-mail";
 import { type ForTheApp, makeTellApp } from "./app-room";
 import { askedMails } from "./asked-mails";
 import { giftMails } from "./gift-mails";
+import { hereMails } from "./here-mails";
 import { joiningMails } from "./joining-mails";
 import { morningMails } from "./morning-mails";
 import { newsMails } from "./news-mails";
@@ -28,6 +30,8 @@ import { problemMails } from "./problem-mails";
 import { regularMails } from "./regular-mails";
 import { shelfNotices } from "./shelf-notices";
 import { shopMails } from "./shop-mails";
+import { TEAM_MAILS, TEAM_ONLY } from "./team-mails";
+import { makeTeamRoom } from "./team-room";
 import { wholesaleMails } from "./wholesale-mails";
 
 type LookAtNumbers = ReturnType<typeof lookWith>;
@@ -64,6 +68,8 @@ export interface MailContext {
   readonly photo: (key: string | null) => string | null;
   /** The owner's numbers, for an email about them. Only `numbers-mails.ts` asks for them. */
   readonly numbers: LookAtNumbers;
+  /** Weights and losses belong to the numbers of a shop, and the rest of our server may not read them. */
+  readonly amongNumbers: <T>(work: (trx: Scoped) => Promise<T>) => Promise<T>;
 }
 
 /** Reads what is true now and writes the emails that belong to it. Nothing comes back if it is not true any more. */
@@ -75,6 +81,7 @@ export type WriteMail = (
 const MAILS: Readonly<Record<string, WriteMail>> = {
   ...orderMails,
   ...giftMails,
+  ...hereMails,
   address_question: addressQuestion,
   ...problemMails,
   ...shopMails,
@@ -96,6 +103,8 @@ export const MAIL_NAMES: readonly string[] = [
   "new_email_code",
   "from_the_roaster",
 ];
+/** What only phones and tablets of a team show. */
+export const TEAM_NAMES: readonly string[] = TEAM_ONLY;
 
 export type SendMail = (
   name: string,
@@ -111,6 +120,25 @@ export interface SendMailDeps {
   readonly notices: NoticeSender;
   readonly lookAtNumbers: LookAtNumbers;
 }
+
+const system = { kind: "system" } as const;
+
+/** What every message gets to read. */
+const contextOf = (
+  { database, config, clock, secrets, lookAtNumbers }: SendMailDeps,
+  trx: Scoped,
+  now: Date,
+): MailContext => ({
+  trx,
+  note: (work) => withActor(database, system, work),
+  now,
+  clock,
+  config,
+  secrets,
+  photo: (key) => (key ? `${config.filesUrl}/${key}` : null),
+  numbers: lookAtNumbers,
+  amongNumbers: (work) => withLook(database, { kind: "numbers" }, work),
+});
 
 /** The night begins when the notices of the city end, and ends when they begin again (Web 10.16). */
 function afterTheNight(
@@ -131,18 +159,11 @@ function afterTheNight(
  * Puts an email together when it is sent, not when it was planned, and sends it once. Ids come from the outbox,
  * everything else is read again here.
  */
-export function makeSendMail({
-  config,
-  clock,
-  secrets,
-  database,
-  mailbox,
-  notices,
-  lookAtNumbers,
-}: SendMailDeps): SendMail {
+export function makeSendMail(deps: SendMailDeps): SendMail {
+  const { config, clock, secrets, database, mailbox, notices } = deps;
   const look = { webUrl: config.webUrl, postalAddress: config.postalAddress };
   const tellApp = makeTellApp({ database, notices });
-  const system = { kind: "system" } as const;
+  const team = makeTeamRoom({ database, notices });
   const isStopped = (email: string, topic: StopTopic, roasteryId: string | null) =>
     withLook(database, system, async (trx) => {
       const row = await trx
@@ -215,23 +236,28 @@ export function makeSendMail({
 
   return async (name, about) => {
     const write = MAILS[name];
-    if (!write) throw new Error(`No email is called "${name}"`);
+    const writeTeam = TEAM_MAILS[name];
+    if (!write && !writeTeam) throw new Error(`No message is called "${name}"`);
     const now = clock.now();
-    const outgoing = await withLook(database, system, (trx) =>
-      write(
-        {
-          trx,
-          note: (work) => withActor(database, system, work),
-          now,
-          clock,
-          config,
-          secrets,
-          photo: (key) => (key ? `${config.filesUrl}/${key}` : null),
-          numbers: lookAtNumbers,
-        },
-        about,
-      ),
-    );
+    // A phone in the shop does not wait for the morning, and it goes by its own night (`team-room.ts`).
+    const forTeam = writeTeam
+      ? await withLook(database, system, (trx) => writeTeam(contextOf(deps, trx, now), about))
+      : [];
+    let phoneFailed: unknown = null;
+    for (const one of forTeam) {
+      await team.tell(one, { name, about, now }).catch((error: unknown) => {
+        phoneFailed ??= error;
+      });
+    }
+    // If Apple does not answer, the email goes out all the same, and the outbox tries the phones once more.
+    const phonesToo = () => {
+      if (phoneFailed) throw phoneFailed;
+    };
+    if (!write) {
+      phonesToo();
+      return "sent";
+    }
+    const outgoing = await withLook(database, system, (trx) => write(contextOf(deps, trx, now), about));
 
     const nights = new Map<string, Date | null>();
     const morningAfter = async ({ timeZone }: Outgoing): Promise<Date | null> => {
@@ -266,6 +292,69 @@ export function makeSendMail({
       // The phone comes last. If that goes wrong, the outbox tries it all again, and the email does not go out twice.
       if (!app?.insteadOfEmail) await showIt();
     }
+    phonesToo();
     return "sent";
+  };
+}
+
+/** So long we look whether a notice is still true. Then no phone shows it any more. */
+const STILL_TRUE_HOURS = 48;
+
+/**
+ * A notice for the team is over when somebody has done what it asks for, or when it is not true any more: then its message has nothing to
+ * say. `ofOne`: somebody has just tapped, and the others learn who it was. Every minute we look at all of them.
+ */
+export function makeEndNotes(deps: SendMailDeps) {
+  const { database, clock, notices } = deps;
+  const team = makeTeamRoom({ database, notices });
+  return async (
+    ofOne: { readonly shopId: string; readonly key: string; readonly by: string } | null = null,
+  ): Promise<number> => {
+    const now = clock.now();
+    const open = await withLook(database, system, (trx) =>
+      trx
+        .selectFrom("shop_note")
+        .select(["roastery_id", "key", "message", "about"])
+        .where("ended_at", "is", null)
+        .where("created_at", ">", new Date(now.getTime() - STILL_TRUE_HOURS * 3_600_000))
+        .$if(ofOne !== null, (q) =>
+          q.where("roastery_id", "=", ofOne?.shopId ?? "").where("key", "=", ofOne?.key ?? ""),
+        )
+        .orderBy("created_at")
+        .execute(),
+    );
+    // A tablet of the shop has a name, too, but nobody is called "Counter".
+    const who = ofOne
+      ? await withLook(database, system, (trx) =>
+          trx
+            .selectFrom("auth_user as u")
+            .select("u.name")
+            .where("u.id", "=", ofOne.by)
+            .where((e) =>
+              e.not(
+                e.exists(e.selectFrom("shop_device as d").select("d.id").whereRef("d.user_id", "=", "u.id")),
+              ),
+            )
+            .executeTakeFirst(),
+        )
+      : undefined;
+    let over = 0;
+    for (const n of open) {
+      const write = TEAM_MAILS[n.message];
+      const said = write
+        ? await withLook(database, system, (trx) =>
+            write(contextOf(deps, trx, now), n.about as Readonly<Record<string, string>>),
+          )
+        : [];
+      if (said.some((s) => s.key === n.key)) continue;
+      await team.over({
+        shopId: n.roastery_id,
+        key: n.key,
+        who: who?.name ? firstName(who.name) : null,
+        now,
+      });
+      over++;
+    }
+    return over;
   };
 }

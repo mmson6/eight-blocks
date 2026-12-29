@@ -110,6 +110,7 @@ export function ourShopStore(trx: Scoped): OurShops {
           .innerJoin("auth_user as u", "u.id", "m.user_id")
           .select("u.email")
           .where("m.roastery_id", "=", shopId)
+          .where("m.role", "!=", "device")
           .orderBy("m.created_at")
           .execute();
         return rows.map((r) => r.email);

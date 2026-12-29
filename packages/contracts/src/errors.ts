@@ -12,6 +12,8 @@ export const ERROR_STATUS = {
   not_yours: 403,
   /** One of us has to prove it with a passkey first (Web 10.18). */
   passkey_needed: 403,
+  /** A tablet of the shop: somebody has to say "It is me" on their own phone first (roasters 12.8). */
+  its_me_needed: 403,
   not_found: 404,
   /** The step is not possible (any more). The answer carries `allowedActions` as they are now. */
   too_late: 409,

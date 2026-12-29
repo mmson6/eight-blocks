@@ -268,6 +268,14 @@ export function accountStore(trx: Scoped): Accounts {
         .onConflict((c) => c.column("user_id").doUpdateSet(answers))
         .execute();
     },
+    nameForCounter: (userId, name) =>
+      asSystem(trx, async () => {
+        await trx
+          .insertInto("customer_profile")
+          .values({ user_id: userId, name_for_counter: name })
+          .onConflict((c) => c.column("user_id").doUpdateSet({ name_for_counter: name }))
+          .execute();
+      }),
     tasteFromOrders: (userId, on) =>
       asSystem(trx, async () => {
         await trx

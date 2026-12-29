@@ -202,11 +202,12 @@ const joinedTheTeam: WriteMail = async (context, about) => {
     .select(["u.name", "u.email", "m.role", "m.user_id", "r.id", "r.name as shop", "r.slug", "r.timezone"])
     .where("m.roastery_id", "=", about.roasteryId ?? "")
     .where("m.user_id", "=", about.userId ?? "")
+    .where("m.role", "!=", "device")
     .executeTakeFirst();
   if (!m) return [];
   const mail = mails.joinedTheTeam({
     name: m.name || m.email,
-    role: m.role,
+    role: m.role === "device" ? "staff" : m.role,
     shop: m.shop,
     url: page(context, m.slug, `/team/${m.user_id}`),
   });

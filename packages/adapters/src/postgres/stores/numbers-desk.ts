@@ -25,6 +25,7 @@ import type { Scoped } from "../actor";
 import { readPricingData } from "../fee-plan-reader";
 import { asSystem } from "../roles";
 import type { DB } from "../schema";
+import { isPerson } from "../team-role";
 
 // The owner's desk, read row by row. What somebody may not see comes back empty: the database decides that.
 
@@ -660,7 +661,7 @@ export const readReaders = (trx: Scoped, shopId: string): Promise<Reader[]> =>
       .orderBy("m.created_at")
       .orderBy("u.name")
       .execute();
-    return rows.map((r) => ({ userId: r.id, name: r.name, email: r.email, role: r.role }));
+    return rows.filter(isPerson).map((r) => ({ userId: r.id, name: r.name, email: r.email, role: r.role }));
   });
 
 export async function readPeople(

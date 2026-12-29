@@ -303,6 +303,12 @@ export function makeShopPages({ database: db, clock, secrets, fileUrl, keepMenuS
   // ---- The first page ---------------------------------------------------------------------------
 
   return {
+    /** Coffees by their ids, also those that nobody can buy any more: for the photo and the color of a bag. */
+    coffeesById: (ids: readonly string[]): Promise<ReadonlyMap<string, MenuCoffee>> =>
+      open({ kind: "system" }, async (trx) => {
+        const all = await loadMenu(trx, now(), { productIds: [...new Set(ids)], everything: true });
+        return new Map(all.map((c) => [c.id, c]));
+      }),
     status: () =>
       open({ kind: "visitor" }, async (trx) => {
         const all = await trx.selectFrom("market").selectAll().orderBy("created_at").execute();
@@ -1151,7 +1157,7 @@ export function makeShopPages({ database: db, clock, secrets, fileUrl, keepMenuS
         "o.hold_until",
         "o.arrives_from",
         "o.arrives_until",
-        "x.pickup_from",
+        sql<Date | null>`coalesce(o.ready_by, x.pickup_from)`.as("pickup_from"),
         "r.name",
         "r.timezone",
       ])

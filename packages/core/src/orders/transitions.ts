@@ -29,11 +29,16 @@ export type OrderAction =
   | "undo_roast"
   | "move_roast"
   | "cannot_make"
+  | "none_left"
   | "from_shelf"
   | "mark_ready"
+  | "undo_ready"
   | "extend_hold"
   | "hand_over"
   | "undo_hand_over"
+  | "say_got_it"
+  | "undo_got_it"
+  | "left_here"
   | "found_again"
   | "replace"
   | "expire_hold"
@@ -74,7 +79,10 @@ export type OrderEventKind =
   | "shop_asked"
   | "shop_answered"
   | "batch_stopped"
-  | "batch_choice";
+  | "batch_choice"
+  | "got_it"
+  | "new_time"
+  | "counter";
 
 interface Rule {
   readonly action: OrderAction;
@@ -92,6 +100,8 @@ interface Rule {
   readonly newBag?: true;
   /** Only while nobody has said where a gift goes. */
   readonly withoutAddress?: true;
+  /** true: the customer has said themselves that they have it. false: the shop has. */
+  readonly saidSo?: boolean;
   /** Allowed only this many minutes after the step it undoes. */
   readonly undoMinutes?: number;
   /** Allowed only this many days after the status began. */
@@ -99,6 +109,10 @@ interface Rule {
 }
 
 export const UNDO_MINUTES = 10;
+/** "On the shelf": so long nobody has heard of it. */
+export const UNDO_READY_MINUTES = 2;
+/** After the pickup a shop can still say what happened to the bag, as long as a customer can. */
+export const AFTER_PICKUP_DAYS = 14;
 /**
  * After the hold the shop keeps the bag this much longer. The customer can still come for it, or have
  * it mailed once. Then the shop may do with it what it wants.
@@ -126,6 +140,8 @@ export const RULES: readonly Rule[] = [
     needsRoast: true,
   },
   { action: "cannot_make", from: ["placed", "scheduled"], to: "same", by: ["roastery", "us"] },
+  // The bag is torn, or nobody can find it, and there is no other one. Then the order waits for its coffee again, and the customer chooses.
+  { action: "none_left", from: ["roasted", "ready", "expired"], to: "placed", by: ["roastery"] },
   // The shop has a good one on the shelf, so the customer need not wait for the roast. From here on the
   // bag is like one that was roasted before it was sold: `changeUntil` is null.
   {
@@ -145,6 +161,25 @@ export const RULES: readonly Rule[] = [
     needsRoast: false,
   },
   { action: "mark_ready", from: ["roasted"], to: "ready", by: ["roastery"], only: "pickup" },
+  // A wrong tap. It goes back to where it was: roasted, or a bag that somebody has bought from the shelf.
+  {
+    action: "undo_ready",
+    from: ["ready"],
+    to: "roasted",
+    by: ["roastery"],
+    only: "pickup",
+    needsRoast: true,
+    undoMinutes: UNDO_READY_MINUTES,
+  },
+  {
+    action: "undo_ready",
+    from: ["ready"],
+    to: "placed",
+    by: ["roastery"],
+    only: "pickup",
+    needsRoast: false,
+    undoMinutes: UNDO_READY_MINUTES,
+  },
   { action: "extend_hold", from: ["ready"], to: "same", by: ["customer", "us"], only: "pickup" },
   // The bag is in the customer's hands. That is true whatever was pressed before, and also when they
   // come a few days after the hold and it is still there. The money is released once, never twice.
@@ -177,7 +212,44 @@ export const RULES: readonly Rule[] = [
     to: "ready",
     by: ["roastery"],
     only: "pickup",
+    saidSo: false,
     undoMinutes: UNDO_MINUTES,
+  },
+  // "I have my coffee" (App C.6): in a rush nobody behind the counter has a hand free. It is as true as the tap of the shop.
+  {
+    action: "say_got_it",
+    from: ["placed"],
+    to: "fulfilled",
+    by: ["customer"],
+    only: "pickup",
+    needsRoast: false,
+  },
+  { action: "say_got_it", from: ["roasted", "ready"], to: "fulfilled", by: ["customer"], only: "pickup" },
+  {
+    action: "say_got_it",
+    from: ["expired"],
+    to: "fulfilled",
+    by: ["customer"],
+    only: "pickup",
+    withinDays: KEEP_AFTER_HOLD_DAYS,
+  },
+  {
+    action: "undo_got_it",
+    from: ["fulfilled"],
+    to: "ready",
+    by: ["customer"],
+    only: "pickup",
+    saidSo: true,
+    undoMinutes: UNDO_MINUTES,
+  },
+  // The customer has forgotten it on the table, or it was somebody else after all. It goes back on the shelf.
+  {
+    action: "left_here",
+    from: ["fulfilled"],
+    to: "ready",
+    by: ["roastery"],
+    only: "pickup",
+    withinDays: AFTER_PICKUP_DAYS,
   },
   // "They gave it to somebody else", and then the bag stands on the shelf after all (Web 14.2).
   { action: "found_again", from: ["fulfilled"], to: "ready", by: ["us"], only: "pickup" },
@@ -233,6 +305,8 @@ export interface OrderNow {
   readonly isNewBag?: boolean;
   /** A gift, and nobody has said where it goes. Nothing is roasted and nothing leaves before that (Web 12.12). */
   readonly waitsForAddress?: boolean;
+  /** The customer said it, and not the shop. */
+  readonly saidSo?: boolean;
   /** When the current status began. Undo is measured from here. */
   readonly statusSince: Date;
 }
@@ -259,6 +333,7 @@ const allows = (rule: Rule, order: OrderNow, actor: Actor, now: Date): boolean =
   (rule.cameBack === undefined || order.cameBack === true) &&
   (rule.newBag === undefined || order.isNewBag === true) &&
   (rule.withoutAddress === undefined || order.waitsForAddress === true) &&
+  (rule.saidSo === undefined || rule.saidSo === (order.saidSo === true)) &&
   (rule.undoMinutes === undefined ||
     now.getTime() - order.statusSince.getTime() <= rule.undoMinutes * 60_000) &&
   (rule.withinDays === undefined ||

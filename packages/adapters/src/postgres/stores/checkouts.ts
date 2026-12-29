@@ -2,6 +2,7 @@ import {
   type CheckoutRecord,
   type Checkouts,
   type CheckoutWish,
+  canReadAtCounter,
   cents,
   NotFound,
   promisedOn,
@@ -77,6 +78,16 @@ export function checkoutStore(trx: Scoped, secrets: Secrets): Checkouts {
         .returning(["number", "user_id"])
         .executeTakeFirstOrThrow();
 
+      const known =
+        (user_id &&
+          (
+            await trx
+              .selectFrom("customer_profile")
+              .select("name_for_counter")
+              .where("user_id", "=", user_id)
+              .executeTakeFirst()
+          )?.name_for_counter) ||
+        null;
       for (const [i, o] of orders.entries()) {
         const letter = orders.length > 1 ? `-${String.fromCharCode(65 + i)}` : "";
         const row = await trx
@@ -93,6 +104,8 @@ export function checkoutStore(trx: Scoped, secrets: Secrets): Checkouts {
             change_until: o.trip.changeUntil,
             pickup_code: secrets.code(4),
             pickup_name: wish.name,
+            // They have told us once how the counter reads their name.
+            name_for_counter: canReadAtCounter(wish.name) ? null : known,
             ship_to:
               o.get === "shipping" && wish.address ? JSON.stringify(withoutOverruled(wish.address)) : null,
             shipping_address_hash: o.get === "shipping" ? addressHash : null,

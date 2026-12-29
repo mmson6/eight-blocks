@@ -1,6 +1,7 @@
 import { type Database, type SignInEvents, withLook } from "@eightblocks/adapters";
 import type {
   Clock,
+  DevicesOfShops,
   EmailSender,
   makeMe,
   makeOurStaff,
@@ -8,6 +9,7 @@ import type {
   Tx,
   UnitOfWork,
 } from "@eightblocks/core";
+import { isDevice } from "@eightblocks/core";
 import { newEmailCode, render, signInCode } from "@eightblocks/emails";
 import type { Config } from "./config";
 import { type Limits, SIGN_IN_CODES } from "./limits";
@@ -53,6 +55,7 @@ export interface SignInEventDeps {
   readonly limits: Limits;
   readonly ourStaff: Pick<ReturnType<typeof makeOurStaff>, "mayChangePasskeys" | "passkeyAdded">;
   readonly preparedShops: Pick<ReturnType<typeof makePreparedShops>, "whoseButton">;
+  readonly shopDevices: Pick<DevicesOfShops, "signsIn">;
 }
 
 /** What follows from signing in. The code goes out at once, because somebody waits for it. */
@@ -80,6 +83,7 @@ export function makeSignInEvents(deps: SignInEventDeps): SignInEvents {
     },
 
     whoseButton: (link) => deps.preparedShops.whoseButton(link),
+    whoseDevice: (id, secret) => deps.shopDevices.signsIn(id, secret),
     emailChanged: (o) => deps.me.emailChanged(o),
     mayChangePasskeys: (o) => deps.ourStaff.mayChangePasskeys(o),
     passkeyAdded: (o) => deps.ourStaff.passkeyAdded(o.email),
@@ -90,6 +94,8 @@ export function makeSignInEvents(deps: SignInEventDeps): SignInEvents {
 
     /** The address is confirmed by now. A device we have not seen gets a mail, but not the very first one. */
     async signedIn({ userId, userAgent, at }) {
+      // A tablet of a shop has no inbox. Its owner has said yes to it a moment ago.
+      if (isDevice(userId)) return;
       const { email, others } = await withLook(database, system, async (trx) => {
         const user = await trx
           .selectFrom("auth_user")

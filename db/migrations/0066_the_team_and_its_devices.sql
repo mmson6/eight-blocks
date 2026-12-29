@@ -1,0 +1,238 @@
+-- The team and its devices (docs/decisions/0039): the second app, tablets and phones that belong to a shop, "It is me", who hears what on
+-- a phone, and what happened in the shop.
+
+-- ---- Two apps ---------------------------------------------------------------------------------------------------------------------
+
+alter table device
+  -- Apple and Google know each app by a name of its own, so a notice has to go to the right one.
+  add column app text not null default 'customer' check (app in ('customer', 'roaster')),
+  -- Nights go by the clock of the phone: an owner also travels.
+  add column time_zone text check (char_length(time_zone) <= 60),
+  -- A phone that only shows notices is forgotten after sixty days. A week before, it says so once.
+  add column warned_at timestamptz;
+create index device_roaster_idx on device (user_id) where app = 'roaster';
+
+-- On which days a phone of the team was used in a shop, and "Off today". A row is of no use after its day.
+create table device_day (
+  device_id    uuid not null references device (id) on delete cascade,
+  roastery_id  uuid not null references roastery (id) on delete cascade,
+  day          date not null,
+  is_off       boolean not null default false,
+  primary key (device_id, roastery_id, day)
+);
+create index device_day_shop_idx on device_day (roastery_id, day);
+
+-- "On vacation": quiet until this day comes. It counts for every shop of this person.
+create table on_vacation (
+  user_id  text primary key references auth_user (id) on delete cascade,
+  until    date not null,
+  set_at   timestamptz not null
+);
+
+-- A page of the website that was opened from an app (roasters 8.9). It ends together with the sign-in from which it was opened.
+alter table auth_session add column opened_from text references auth_session (id) on delete cascade;
+create index auth_session_opened_from_idx on auth_session (opened_from) where opened_from is not null;
+create table web_link (
+  token_hash  text primary key,
+  user_id     text not null references auth_user (id) on delete cascade,
+  session_id  text not null references auth_session (id) on delete cascade,
+  path        text not null check (path ~ '^/' and char_length(path) <= 500),
+  -- Opened on a device of the shop: the page ends with "It is me".
+  ends_at     timestamptz,
+  until       timestamptz not null,
+  used_at     timestamptz
+);
+create index web_link_old_idx on web_link (until);
+
+-- ---- A tablet or a phone that belongs to the shop ---------------------------------------------------------------------------------
+
+-- It is on the team without being a person: it can do what staff can, and nobody writes to it.
+alter table roastery_member drop constraint roastery_member_role_check;
+alter table roastery_member add constraint roastery_member_role_check
+  check (role in ('owner', 'manager', 'staff', 'accountant', 'device'));
+
+create table shop_device (
+  id            uuid primary key default gen_random_uuid(),
+  -- null: it shows a code, and nobody has said yes yet.
+  roastery_id   uuid references roastery (id) on delete cascade,
+  user_id       text unique references auth_user (id),
+  kind          text not null check (kind in ('tablet', 'phone')),
+  platform      text not null check (platform in ('ios', 'android')),
+  -- "iPad", "Galaxy Tab A9": what it calls itself.
+  model         text not null check (char_length(model) between 1 and 80),
+  -- The code on its screen, as letters for whoever types it. It works for ten minutes.
+  code          text check (code ~ '^[A-Z0-9]{6}$'),
+  code_until    timestamptz,
+  -- Only the device that has asked can take the yes.
+  secret_hash   text not null,
+  asked_at      timestamptz not null,
+  added_by      text,
+  added_at      timestamptz,
+  signed_out_at timestamptz,
+  signed_out_by text,
+  -- Where it is. null: not said yet, and never for a phone.
+  place         text check (place in ('counter', 'roaster', 'packing', 'all')),
+  number        smallint not null default 1 check (number > 0),
+  -- What it does when somebody is at the counter, and when a ready bag was sold. null: as its place needs it.
+  when_here     text check (when_here in ('until_tap', 'once', 'show', 'nothing')),
+  when_sold     text not null default 'once' check (when_sold in ('once', 'show', 'nothing')),
+  prints_sold   boolean not null default false,
+  stays_on      boolean not null default true,
+  -- "Quiet for an hour", for a tasting. The ring comes back by itself.
+  quiet_until   timestamptz,
+  -- What it said last about itself.
+  seen_at       timestamptz,
+  battery       smallint check (battery between 0 and 100),
+  is_charging   boolean,
+  version       text check (char_length(version) <= 40),
+  -- false: too quiet, or not allowed. `sound_goes_to`: a speaker for music instead of its own.
+  can_ring      boolean,
+  sound_goes_to text check (char_length(sound_goes_to) <= 80),
+  -- It lies behind a cash register that fills the whole screen. A ring comes to it as a notice, and it is not silent.
+  is_behind     boolean not null default false,
+  told_silent_on date,
+  -- "Let it ring now", from the phone of an owner or from our own page.
+  ring_asked_at timestamptz,
+  -- "It is me": so long it shows what this person may see.
+  acts_for      text references auth_user (id) on delete set null,
+  acts_until    timestamptz,
+  constraint shop_device_was_added check ((roastery_id is null) = (added_at is null) and (roastery_id is null) = (user_id is null)),
+  constraint shop_device_acts_for_a_while check ((acts_for is null) or (acts_until is not null)),
+  constraint shop_device_phone_has_no_place check (kind = 'tablet' or place is null)
+);
+create unique index shop_device_code_idx on shop_device (code) where code is not null;
+create index shop_device_shop_idx on shop_device (roastery_id) where signed_out_at is null;
+
+-- "Is it you, at the counter?" (roasters 8.15). Three times in ten minutes, not more.
+create table its_me (
+  id          uuid primary key default gen_random_uuid(),
+  device_id   uuid not null references shop_device (id) on delete cascade,
+  user_id     text not null references auth_user (id) on delete cascade,
+  asked_at    timestamptz not null,
+  until       timestamptz not null,
+  -- Six numbers by email, for whoever does not have the phone there.
+  code_hash   text,
+  tries       smallint not null default 0,
+  answer      text check (answer in ('yes', 'no')),
+  answered_at timestamptz
+);
+create index its_me_open_idx on its_me (user_id) where answer is null;
+create index its_me_device_idx on its_me (device_id, asked_at);
+
+-- The page Today of the website is open in a browser and can ring, or cannot because nobody has clicked on it yet.
+create table browser_page (
+  session_id   text primary key references auth_session (id) on delete cascade,
+  roastery_id  uuid not null references roastery (id) on delete cascade,
+  seen_at      timestamptz not null,
+  can_ring     boolean not null
+);
+create index browser_page_shop_idx on browser_page (roastery_id);
+
+-- ---- Who hears what on a phone ----------------------------------------------------------------------------------------------------
+
+-- The ten lines of the app. On the website each alert has a second switch, "On your phone", and it is one of these.
+create table phone_alert (
+  roastery_id  uuid not null references roastery (id) on delete cascade,
+  user_id      text not null references auth_user (id) on delete cascade,
+  topic        text not null check (topic in ('here', 'sold', 'question', 'forgotten', 'next_roast', 'new_order', 'happened', 'week',
+                                              'money', 'payout')),
+  enabled      boolean not null,
+  updated_at   timestamptz not null,
+  primary key (roastery_id, user_id, topic)
+);
+
+-- What happened in the shop (roasters 2.8): what we told the team, and what somebody of them has changed. Who sees a line goes by the role.
+create table shop_note (
+  id           uuid primary key default gen_random_uuid(),
+  roastery_id  uuid not null references roastery (id) on delete cascade,
+  key          text not null,
+  kind         text not null,
+  -- The message it came from, and the ids in it. So we can ask later whether it is still true.
+  message      text not null,
+  about        jsonb not null default '{}',
+  -- counter: whoever hands bags over. leads: owner and manager. one: only this person. It never holds an amount.
+  audience     text not null check (audience in ('counter', 'leads', 'owner', 'everybody', 'one')),
+  user_id      text references auth_user (id) on delete cascade,
+  title        text not null check (char_length(title) between 1 and 160),
+  body         text not null default '' check (char_length(body) <= 300),
+  -- The address of its page, as on the website.
+  opens        text not null check (opens ~ '^/' and char_length(opens) <= 300),
+  created_at   timestamptz not null,
+  -- Somebody has answered it, or it is not true any more: then it leaves the lock screen of everybody.
+  ended_at     timestamptz,
+  unique (roastery_id, key),
+  constraint shop_note_for_one_person check ((audience = 'one') = (user_id is not null))
+);
+create index shop_note_shop_idx on shop_note (roastery_id, created_at desc);
+create index shop_note_open_idx on shop_note (created_at) where ended_at is null;
+create index shop_note_old_idx on shop_note (created_at);
+
+-- A tablet has a sign-in and no person behind it. Our server makes it, and never one for somebody.
+grant insert on auth_user to eb_system;
+create policy system_adds_devices on auth_user for insert to eb_system with check (id like 'device-%' and email like 'device-%@devices.invalid');
+
+-- ---- Who may read and write -------------------------------------------------------------------------------------------------------
+
+do $$
+declare t text;
+begin
+  foreach t in array array['device_day', 'on_vacation', 'web_link', 'shop_device', 'its_me', 'browser_page', 'phone_alert', 'shop_note'] loop
+    execute format('alter table %I enable row level security', t);
+    execute format('grant select, insert, update, delete on %I to eb_system', t);
+    execute format('create policy system_all on %I for all to eb_system using (true) with check (true)', t);
+  end loop;
+end $$;
+
+create or replace function app_roastery_ids(min_role text) returns uuid[]
+  language sql stable security definer
+  set search_path = public, pg_temp
+  as $$
+    select coalesce(array_agg(x.roastery_id), '{}')
+    from (
+      select m.roastery_id
+      from roastery_member m
+      where m.user_id = nullif(current_setting('app.user_id', true), '')
+        and case min_role
+              when 'member'  then true
+              -- A tablet of the shop can do what staff can.
+              when 'staff'   then m.role in ('owner', 'manager', 'staff', 'device')
+              when 'manager' then m.role in ('owner', 'manager')
+              when 'owner'   then m.role = 'owner'
+              when 'numbers' then m.role in ('owner', 'manager', 'accountant')
+              when 'review'  then m.role in ('owner', 'manager', 'accountant') or m.sees_review
+              else false
+            end
+      union
+      -- Our own people, for as long as the owner lets them, and only to look.
+      select s.roastery_id
+      from support_access s
+      where min_role in ('numbers', 'review')
+        and s.roastery_id = nullif(current_setting('app.support_roastery_id', true), '')::uuid
+        and s.revoked_at is null
+        and now() < s.until_at
+      union
+      -- Our own people again: a shop that we type in, until its owner presses the button in our email. Never its numbers,
+      -- and nothing that only an owner does.
+      select p.roastery_id
+      from prepared_shop p
+      where min_role in ('member', 'staff', 'manager')
+        and p.opened_at is null
+        and exists (select 1 from auth_user u join our_staff o on o.email = u.email::citext and o.removed_at is null
+                    where u.id = nullif(current_setting('app.user_id', true), ''))
+    ) x
+  $$;
+
+-- Whoever leaves the team takes everything along that was theirs in this shop.
+create or replace function member_leaves() returns trigger
+  language plpgsql security definer
+  set search_path = public, pg_temp
+  as $$
+begin
+  delete from roastery_alert where roastery_id = old.roastery_id and user_id = old.user_id;
+  delete from phone_alert where roastery_id = old.roastery_id and user_id = old.user_id;
+  delete from calendar_feed where roastery_id = old.roastery_id and user_id = old.user_id;
+  delete from device_day d using device x
+    where d.roastery_id = old.roastery_id and x.id = d.device_id and x.user_id = old.user_id;
+  update shop_device set acts_for = null, acts_until = null where roastery_id = old.roastery_id and acts_for = old.user_id;
+  return old;
+end $$;

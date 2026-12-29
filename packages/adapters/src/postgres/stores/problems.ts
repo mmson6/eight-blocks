@@ -510,6 +510,19 @@ export function stopStore(trx: Scoped): Stops {
         await trx.updateTable("batch_stop").set({ reopened_at: at }).where("id", "=", id).execute();
       }),
 
+    whyHeldBack: (orderId) =>
+      asSystem(trx, async () => {
+        const { rows } = await sql<{ id: string; kind: "safety" | "quality" }>`
+          select s.id, s.kind from batch_stop s
+          left join batch_stop_order b on b.batch_stop_id = s.id and b.order_id = ${orderId}
+          where (s.reopened_at is null or (b.order_id is not null and ${STOP_COUNTS}))
+            and exists (select 1 from order_item i join product_variant v on v.id = i.product_variant_id
+                        where i.order_id = ${orderId} and i.roasted_on = s.roasted_on and ${isOf(sql.ref("s.product_id"))})
+          order by s.kind desc, s.stopped_at limit 1`.execute(trx);
+        const [s] = rows;
+        return s ? { stopId: s.id, kind: s.kind } : null;
+      }),
+
     heldBack: (orderId) =>
       asSystem(trx, async () => {
         const { rows } = await sql<{ bags: number }>`

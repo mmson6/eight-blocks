@@ -15,6 +15,12 @@ Made by `pnpm --filter @eightblocks/adapters schema` from `db/migrations`. Do no
 
 **announcement**: **id**= uuid, roastery_id →roastery, about new_coffee/just_roasted/closed_days, product_id? →product, body text, written_by text, sent_at timestamptz, sent_to= int4, goes_out_on date, went_out_at? timestamptz
 
+**arrival**: **id**= uuid, roastery_id →roastery, person text, kind counter/not_found/door, rang_at timestamptz, rings_at _timestamptz, seen_at? timestamptz, seen_by? text, opens_at? timestamptz, ended_at? timestamptz, ended_how? done/not_here/closed/over
+
+**arrival_day**: **roastery_id** →roastery, **day** date, rings= int4, answered= int4, seconds= int4, silent= int4
+
+**arrival_order**: **arrival_id** →arrival, **order_id** →orders
+
 **audit_log**: **id**= int8, actor text, action text, target_kind text, target_id text, before? jsonb, after? jsonb, created_at= timestamptz, because? text
 
 **auth_account**: **id** text, account_id text, provider_id text, user_id →auth_user, access_token? text, refresh_token? text, id_token? text, access_token_expires_at? timestamptz, refresh_token_expires_at? timestamptz, scope? text, password? text, created_at= timestamptz, updated_at= timestamptz
@@ -23,7 +29,7 @@ Made by `pnpm --filter @eightblocks/adapters schema` from `db/migrations`. Do no
 
 **auth_rate_limit**: **id** text, key text, count int4, last_request int8
 
-**auth_session**: **id** text, token text, user_id →auth_user, expires_at timestamptz, user_agent? text, ip_address? text, created_at= timestamptz, updated_at= timestamptz, with_passkey_at? timestamptz
+**auth_session**: **id** text, token text, user_id →auth_user, expires_at timestamptz, user_agent? text, ip_address? text, created_at= timestamptz, updated_at= timestamptz, with_passkey_at? timestamptz, opened_from? →auth_session
 
 **auth_user**: **id** text, name= text, email text, email_verified= bool, image? text, created_at= timestamptz, updated_at= timestamptz
 
@@ -37,6 +43,8 @@ Made by `pnpm --filter @eightblocks/adapters schema` from `db/migrations`. Do no
 
 **bank_line**: **id**= uuid, roastery_id →roastery, connection_id →connection, external_id text, left_on date, amount_cents int4, description text, status= waits/known/a_cost/not_a_cost, expense_id? →expense, created_at timestamptz
 
+**batch_in_work**: **roast_id** →roast, **product_id** →product, **number** int2, roastery_id →roastery, green_lb? numeric, is_checked= bool, weighed_at timestamptz, weighed_by text
+
 **batch_stop**: **id**= uuid, roastery_id →roastery, product_id →product, roasted_on date, batch_numbers= _int2, kind quality/safety, stopped_by roastery/us/rule, actor? text, message text, stopped_at= timestamptz, told_at? timestamptz, choose_by? date, authority_told_at? timestamptz, reopened_at? timestamptz, closed_by? text, closed_at? timestamptz, cause? text
 
 **batch_stop_order**: **batch_stop_id** →batch_stop, **order_id** →orders, bags int4, read_at? timestamptz, choice? new_bag/refund/settled, chosen_by? customer/time, chosen_at? timestamptz
@@ -46,6 +54,8 @@ Made by `pnpm --filter @eightblocks/adapters schema` from `db/migrations`. Do no
 **brew_log**: **id**= uuid, shelf_bag_id →shelf_bag, user_id →auth_user, method pour_over/espresso/french_press/cold_brew/v60/chemex/aeropress/drip, coffee_g numeric, verdict? sour/right/bitter, created_at= timestamptz
 
 **brew_recipe**: **product_id** →product, **method** v60/chemex/french_press/aeropress/espresso/drip/cold_brew, coffee_g numeric, water_g int4, water_c? numeric, grind? fine/medium_fine/medium/coarse, steps= jsonb, updated_at= timestamptz
+
+**browser_page**: **session_id** →auth_session, roastery_id →roastery, seen_at timestamptz, can_ring bool
 
 **business_file**: **id**= uuid, roastery_id →roastery, kind sales/roast_log, place? counter/website/wholesale, source shopify/square/squarespace/wix/woocommerce/csv, name text, sheet? jsonb, covers_from? date, covers_until? date, brought= int4, sent_by text, sent_at= timestamptz, done_at? timestamptz, connection_id? →connection
 
@@ -83,13 +93,15 @@ Made by `pnpm --filter @eightblocks/adapters schema` from `db/migrations`. Do no
 
 **counter_item**: **id**= uuid, roastery_id →roastery, name text, price_cents int4, is_from= bool, photo_key? text, shown= bool, sort_order= int4, created_at= timestamptz
 
-**customer_profile**: **user_id** →auth_user, display_name? text, created_at= timestamptz, suggest_from_orders= bool
+**customer_profile**: **user_id** →auth_user, display_name? text, created_at= timestamptz, suggest_from_orders= bool, name_for_counter? text
 
 **customer_roastery_link**: **id**= uuid, roastery_id →roastery, user_id? →auth_user, email? citext, source roastery_qr/roastery_link/roastery_list/platform, first_touch_at= timestamptz, locked_at? timestamptz
 
 **details_check**: **roastery_id** →roastery, **year** int2, asked_at= timestamptz, asked_again_at? timestamptz, answered_at? timestamptz, answered_by? text, changed= _text
 
-**device**: **id**= uuid, user_id →auth_user, platform ios/android, push_token text, last_seen_at= timestamptz, created_at= timestamptz, session_id →auth_session
+**device**: **id**= uuid, user_id →auth_user, platform ios/android, push_token text, last_seen_at= timestamptz, created_at= timestamptz, session_id →auth_session, live_token? text, app= customer/roaster, time_zone? text, warned_at? timestamptz
+
+**device_day**: **device_id** →device, **roastery_id** →roastery, **day** date, is_off= bool
 
 **email_change**: **id**= uuid, user_id →auth_user, old_email citext, new_email citext, token_hash text, changed_at= timestamptz, undo_until timestamptz, undone_at? timestamptz
 
@@ -107,6 +119,8 @@ Made by `pnpm --filter @eightblocks/adapters schema` from `db/migrations`. Do no
 
 **fee_rule**: **id**= uuid, fee_plan_id →fee_plan, acquisition platform/roastery, order_seq first/repeat/any, rate_bps int4
 
+**friend_pickup**: **order_id** →orders, token_hash text, email? text, created_at timestamptz, ended_at? timestamptz
+
 **gift**: **order_id** →orders, from_name text, to_name text, to_email? citext, message? text, give_up_at? timestamptz, answered_at? timestamptz, asked_at? timestamptz, asks= int4, asked_again_at? timestamptz, answered_by? friend/giver, bounced_at? timestamptz
 
 **goal**: **id**= uuid, roastery_id →roastery, amount_cents int4, by_date date, created_at= timestamptz, ended_at? timestamptz
@@ -115,7 +129,9 @@ Made by `pnpm --filter @eightblocks/adapters schema` from `db/migrations`. Do no
 
 **green_lot**: **id**= uuid, roastery_id →roastery, supplier_id? →supplier, name text, lot_code? text, harvest? text, bag_lb= numeric, safety_days= int2, is_last= bool, closed_on? date, created_at= timestamptz
 
-**green_purchase**: **id**= uuid, roastery_id →roastery, green_lot_id →green_lot, pounds numeric, cents_per_lb int4, ordered_on? date, expected_on? date, arrived_on? date, receipt_id? →receipt, added_by text, created_at= timestamptz
+**green_purchase**: **id**= uuid, roastery_id →roastery, green_lot_id →green_lot, pounds numeric, cents_per_lb int4, ordered_on? date, expected_on? date, arrived_on? date, receipt_id? →receipt, added_by text, created_at= timestamptz, arrived_said_by? text, needs_price= bool, corrected_at? timestamptz, corrected_by? text
+
+**guest_phone**: **id**= uuid, checkout_id →checkout, platform ios/android, push_token text, live_token? text, last_seen_at timestamptz, created_at timestamptz
 
 **idempotency_key**: **key** text, actor text, request_hash text, response? jsonb, created_at= timestamptz
 
@@ -130,6 +146,8 @@ Made by `pnpm --filter @eightblocks/adapters schema` from `db/migrations`. Do no
 **invite_code**: **code** text, user_id →auth_user, created_at= timestamptz
 
 **invite_use**: **checkout_id** →checkout, code? →invite_code, for_friend int4, for_sender int4, made_at timestamptz, sender_got_at? timestamptz, friend_got_at? timestamptz
+
+**its_me**: **id**= uuid, device_id →shop_device, user_id →auth_user, asked_at timestamptz, until timestamptz, code_hash? text, tries= int2, answer? yes/no, answered_at? timestamptz
 
 **job**: **name** text, due_at= timestamptz, taken_until? timestamptz, last_run_at? timestamptz, last_error? text, failures= int4
 
@@ -153,6 +171,8 @@ Made by `pnpm --filter @eightblocks/adapters schema` from `db/migrations`. Do no
 
 **listing_suggestion**: **id**= uuid, name text, address text, web? text, person_name text, email citext, created_at= timestamptz, handled_at? timestamptz, listing_id? →listing, answer? text, handled_by? text
 
+**live_order**: **id**= uuid, order_id →orders, day date, platform ios/android, device_id? →device, guest_phone_id? →guest_phone, token? text, said? text, created_at timestamptz, ended_at? timestamptz, ended_how? not_today/done/day_over/stopped/gone
+
 **market**: **id**= uuid, slug text, name text, status= planned/live/paused, timezone text, country= bpchar, currency= bpchar, center_lat float8, center_lng float8, shipping_regions= _text, created_at= timestamptz, pickup_hold_days= int4, shop_closed_extra_days= int4, report_days= int4, auto_approve_cents= int4, parcel_late_days= int4, nearby_miles= int4, support_answer_hours= int4, ready_sale_days= int4, partner_places= int4, partner_months= int4, notice_from_hour= int4, notice_until_hour= int4, claim_owner_days= int4, claim_protected_days= int4, bank_days= int4, person_from_reports= int4, batch_from_reports= int4, shop_answer_hours= int4, tax_filed_by= roastery/eightblocks, card_rate_bps= int4, card_fixed_cents= int4, center_city? text, center_postal_code? text, center_region? text, added_by? text, announced_at? timestamptz, wholesale_first_bps= int4, wholesale_later_bps= int4, wholesale_first_months= int4, bank_rate_bps= int4, bank_max_cents= int4
 
 **message_preference**: **user_id** →auth_user, **channel** email/push, **topic** orders/roast_days/new_coffee/openings/one_question/runs_out/at_its_best/offers, enabled bool, updated_at= timestamptz
@@ -171,19 +191,23 @@ Made by `pnpm --filter @eightblocks/adapters schema` from `db/migrations`. Do no
 
 **numbers_setting**: **roastery_id** →roastery, started_at= timestamptz, start_done_at? timestamptz, cash_floor_cents= int4, income_tax_bps? int4, sales_tax_every? month/quarter/year, sells_drinks_too= bool, drinks_cost_bps= int4, updated_at= timestamptz, wholesale_lb_cents? int4, wholesale_bag_lb= numeric, wholesale_bag_cents? int4
 
+**on_vacation**: **user_id** →auth_user, until date, set_at timestamptz
+
 **opening_check**: **id**= uuid, roastery_id →roastery, sent_by text, sent_at= timestamptz, opens_at timestamptz, answer? yes/change, what_to_change? text, answered_by? text, answered_at? timestamptz
 
 **order_access_token**: **id**= uuid, checkout_id →checkout, token_hash text, expires_at timestamptz, used_at? timestamptz
 
 **order_choice**: **id**= uuid, order_id →orders, kind moved/cannot_make/returned/shop_closed/not_ready/late, options jsonb, shop_says? text, default_option text, answer_by timestamptz, chosen? text, chosen_at? timestamptz, created_at= timestamptz
 
-**order_event**: **id**= int8, order_id →orders, kind placed/scheduled/changed/moved/roasted/ready/hold_extended/handed_over/label_printed/label_cancelled/second_box/shipped/late/returned/reshipped/delivered/expired/cancelled/refunded/problem_reported/problem_decided/customer_notified/undone/shop_asked/shop_answered/batch_stopped/batch_choice, occurred_at= timestamptz, actor_kind system/customer/roastery_member, actor_user_id? text, proof? name/code/qr, note? text
+**order_event**: **id**= int8, order_id →orders, kind placed/scheduled/changed/moved/roasted/ready/hold_extended/handed_over/label_printed/label_cancelled/second_box/shipped/late/returned/reshipped/delivered/expired/cancelled/refunded/problem_reported/problem_decided/customer_notified/undone/shop_asked/shop_answered/batch_stopped/batch_choice/got_it/new_time/counter, occurred_at= timestamptz, actor_kind system/customer/roastery_member, actor_user_id? text, proof? name/code/qr/count, note? text
 
 **order_item**: **id**= uuid, order_id →orders, product_variant_id →product_variant, name_snapshot text, unit_price_cents int4, quantity int4, roasted_on? date, grind= text, roast_id? →roast, size_snapshot= text, grams? int4, made_of? jsonb, instead_of_id? →order_item, money_back_bags= int4
 
 **order_transfer**: **order_id** →orders, roastery_id →roastery, payout_id? →payout, amount_cents int4, card_fee_cents int4, released_at? timestamptz, created_at= timestamptz
 
-**orders**: **id**= uuid, checkout_id →checkout, roastery_id →roastery, number text, status= draft/placed/scheduled/roasted/ready/shipped/fulfilled/expired/cancelled/refunded, fulfillment pickup/shipping, roast_date? date, pickup_code? text, ship_to? jsonb, shipping_address_hash? text, tracking_number? text, subtotal_cents int4, shipping_cents= int4, tax_cents= int4, discount_cents= int4, total_cents int4, acquisition platform/roastery, order_seq first/repeat, fee_bps int4, fee_cents int4, fee_snapshot jsonb, points_earned= int4, created_at= timestamptz, updated_at= timestamptz, user_id? text, part= int2, roast_id? →roast, pickup_name? text, ready_at? timestamptz, hold_until? date, change_until? timestamptz, fulfilled_at? timestamptz, arrives_from? date, arrives_until? date, points_used= int4, points_cents= int4, is_test= bool, placed_at? timestamptz, waits_for_address= bool, replaces_order_id? uuid, replaces_report_id? →problem_report, replaces_stop_id? →batch_stop, new_bag_on? roastery/platform, tax_filed_by= roastery/eightblocks, tax_rate_bps? int4, label_on? roastery/platform, leaves_on? date, city_rules= jsonb, points_arrived_at? timestamptz, is_gift= bool
+**orders**: **id**= uuid, checkout_id →checkout, roastery_id →roastery, number text, status= draft/placed/scheduled/roasted/ready/shipped/fulfilled/expired/cancelled/refunded, fulfillment pickup/shipping, roast_date? date, pickup_code? text, ship_to? jsonb, shipping_address_hash? text, tracking_number? text, subtotal_cents int4, shipping_cents= int4, tax_cents= int4, discount_cents= int4, total_cents int4, acquisition platform/roastery, order_seq first/repeat, fee_bps int4, fee_cents int4, fee_snapshot jsonb, points_earned= int4, created_at= timestamptz, updated_at= timestamptz, user_id? text, part= int2, roast_id? →roast, pickup_name? text, ready_at? timestamptz, hold_until? date, change_until? timestamptz, fulfilled_at? timestamptz, arrives_from? date, arrives_until? date, points_used= int4, points_cents= int4, is_test= bool, placed_at? timestamptz, waits_for_address= bool, replaces_order_id? uuid, replaces_report_id? →problem_report, replaces_stop_id? →batch_stop, new_bag_on? roastery/platform, tax_filed_by= roastery/eightblocks, tax_rate_bps? int4, label_on? roastery/platform, leaves_on? date, city_rules= jsonb, points_arrived_at? timestamptz, is_gift= bool, ready_by? timestamptz, name_for_counter? text, hides_name= bool
+
+**other_day**: **roastery_id** →roastery, **day** date, is_closed= bool, opens? int2, closes? int2, note? text, set_by text, set_at timestamptz
 
 **our_staff**: **email** citext, name text, can everything/answer_customers, passkey_since? timestamptz, added_by text, added_at= timestamptz, removed_at? timestamptz
 
@@ -195,11 +219,15 @@ Made by `pnpm --filter @eightblocks/adapters schema` from `db/migrations`. Do no
 
 **ownership_transfer**: **id**= uuid, roastery_id →roastery, from_user text, to_email citext, token_hash text, expires_at timestamptz, accepted_at? timestamptz, cancelled_at? timestamptz, created_at= timestamptz, confirmed_at? timestamptz
 
+**packed_bag**: **order_item_id** →order_item, **bag**= int2, roastery_id →roastery, packed_at timestamptz, packed_by text
+
 **page_change**: **id**= uuid, listing_id →listing, field name/address/phone, old_value jsonb, new_value jsonb, asked_by text, already_live= bool, status= waiting/approved/refused, decided_at? timestamptz, answer? text, created_at= timestamptz, decided_by? text
 
 **payee_memory**: **roastery_id** →roastery, **paid_to** citext, category text
 
 **payout**: **id**= uuid, roastery_id →roastery, period_start date, period_end date, amount_cents int4, stripe_payout_id? text, status= planned/sent/paid/failed, failure_note? text, arrives_on? date, created_at= timestamptz, kind= sales/sales_tax, stripe_transfer_id? text, stripe_account_id? text, sent_at? timestamptz, tries= int4
+
+**phone_alert**: **roastery_id** →roastery, **user_id** →auth_user, **topic** here/sold/question/forgotten/next_roast/new_order/happened/week/money/payout, enabled bool, updated_at timestamptz
 
 **pickup_window**: **id**= uuid, roastery_id →roastery, weekday int2, opens_local time, closes_local time
 
@@ -249,21 +277,25 @@ Made by `pnpm --filter @eightblocks/adapters schema` from `db/migrations`. Do no
 
 **review_step**: **id**= uuid, roastery_id →roastery, week_start date, kind order_green/sales_tax/income_tax/tax_rate/license/page_date/cash_tight/renewal/season/batch_loss/problem_pattern/quiet_regulars/raise_price/menu_order/two_pound/coffee_set/bill_jumped/make_it_exact, about= text, due_on? date, detail jsonb, worth_cents? int4, answer? done/not_now/gone, answered_at? timestamptz, show_again_on? date
 
-**roast**: **id**= uuid, roastery_id →roastery, roast_on date, cutoff_at timestamptz, pickup_from timestamptz, max_bags? int4, status= open/closed/roasted/cancelled, moved_from? date, roasted_at? timestamptz, roasted_by? text, created_at= timestamptz, roast_schedule_id? →roast_schedule, boxes_leave_at? timestamptz, is_extra= bool, move_reason? repair/illness/green_late/other, move_note? text, off_because? called_off/moved/not_planned
+**roast**: **id**= uuid, roastery_id →roastery, roast_on date, cutoff_at timestamptz, pickup_from timestamptz, max_bags? int4, status= open/closed/roasted/cancelled, moved_from? date, roasted_at? timestamptz, roasted_by? text, created_at= timestamptz, roast_schedule_id? →roast_schedule, boxes_leave_at? timestamptz, is_extra= bool, move_reason? repair/illness/green_late/other, move_note? text, off_because? called_off/moved/not_planned, ask_again_at? timestamptz
 
-**roast_batch**: **id**= uuid, roastery_id →roastery, product_id →product, roast_id? →roast, batch_number= int2, roasted_at timestamptz, green_lb numeric, roasted_lb numeric, comes_from= typed/file, external_id? text, note? text, weighed_by text, created_at= timestamptz
+**roast_batch**: **id**= uuid, roastery_id →roastery, product_id →product, roast_id? →roast, batch_number= int2, roasted_at timestamptz, green_lb numeric, roasted_lb numeric, comes_from= typed/file, external_id? text, note? text, weighed_by text, created_at= timestamptz, because? darker/scale/got_away, got_away= bool, was_green_lb? numeric, was_roasted_lb? numeric, corrected_at? timestamptz, corrected_by? text
 
 **roast_extra_line**: **id**= uuid, roast_id →roast, product_id →product, grams int4, note? text, added_by text, created_at= timestamptz, place= website/wholesale/shelf
+
+**roast_order**: **roastery_id** →roastery, **product_id** →product, place int2
 
 **roast_product**: **roast_id** →roast, **product_id** →product
 
 **roast_schedule**: **id**= uuid, roastery_id →roastery, weekday int2, cutoff_local time, cutoff_days_before= int2, pickup_days_after= int2, pickup_from_local= time, max_bags? int4, every_weeks= int2, first_on? date, boxes_leave_days_after= int2, boxes_leave_local? time
 
+**roast_without**: **roast_id** →roast, **product_id** →product, set_by text, set_at timestamptz
+
 **roasted_count**: **id**= uuid, roastery_id →roastery, product_variant_id →product_variant, counted_on date, bags int4, counted_by text
 
 **roaster_machine**: **roastery_id** →roastery, name? text, largest_batch_lb numeric, smallest_batch_lb numeric, batches_an_hour= numeric, batches_a_day= int2, updated_at= timestamptz
 
-**roastery**: **id**= uuid, slug text, name text, status= page_only/onboarding/active/paused/offboarded, stripe_account_id? text, payouts_enabled= bool, pickup_enabled= bool, ships= bool, free_shipping_threshold_cents? int4, timezone text, created_at= timestamptz, updated_at= timestamptz, market_id →market, pickup_proof= name/code, story? text, pickup_note? text, legal_name? text, legal_address? text, pause_reason? text, paused_at? timestamptz, paused_until? date, accepts_orders= bool, claimed_at? timestamptz, claimed_by? text, tax_account? text, held_because? license_ran_out/agreement_missing/details_unconfirmed/bank_missing/us, takes_orders= bool, link_name? text, pause_reminded_at? timestamptz, bank_last4? text, held_note? text, held_by? text, held_at? timestamptz, left_at? timestamptz
+**roastery**: **id**= uuid, slug text, name text, status= page_only/onboarding/active/paused/offboarded, stripe_account_id? text, payouts_enabled= bool, pickup_enabled= bool, ships= bool, free_shipping_threshold_cents? int4, timezone text, created_at= timestamptz, updated_at= timestamptz, market_id →market, pickup_proof= name/code, story? text, pickup_note? text, legal_name? text, legal_address? text, pause_reason? text, paused_at? timestamptz, paused_until? date, accepts_orders= bool, claimed_at? timestamptz, claimed_by? text, tax_account? text, held_because? license_ran_out/agreement_missing/details_unconfirmed/bank_missing/us, takes_orders= bool, link_name? text, pause_reminded_at? timestamptz, bank_last4? text, held_note? text, held_by? text, held_at? timestamptz, left_at? timestamptz, rings_here= bool, roasts_late= bool, mail_comes_at? int2, printed_last? stickers/labels, printed_last_at? timestamptz
 
 **roastery_agreement**: **id**= uuid, roastery_id →roastery, version →agreement_version, signed_by text, signed_name text, signed_title text, signed_at= timestamptz, fee_plan_id →fee_plan, fee_plan_months? int2
 
@@ -275,7 +307,7 @@ Made by `pnpm --filter @eightblocks/adapters schema` from `db/migrations`. Do no
 
 **roastery_license**: **id**= uuid, roastery_id →roastery, kind retail_food/wholesale_food/renewal_receipt/organic, number text, file_key text, valid_until? date, status= pending/approved/rejected, decided_note? text, decided_at? timestamptz, created_at= timestamptz
 
-**roastery_member**: **roastery_id** →roastery, **user_id** →auth_user, role owner/manager/staff/accountant, created_at= timestamptz, sees_review= bool, answers_customers= bool
+**roastery_member**: **roastery_id** →roastery, **user_id** →auth_user, role owner/manager/staff/accountant/device, created_at= timestamptz, sees_review= bool, answers_customers= bool
 
 **roastery_notice**: **roastery_id** →roastery, given_by text, given_at= timestamptz, last_order_on date, remove_listing= bool, feedback? text, withdrawn_at? timestamptz, send_files= bool, by_us= bool, because? text
 
@@ -298,6 +330,10 @@ Made by `pnpm --filter @eightblocks/adapters schema` from `db/migrations`. Do no
 **shipping_estimate**: **roastery_id** →roastery, **up_to_grams** int4, price_cents int4, days_min int2, days_max int2, looked_up_on date
 
 **shop_box**: **roastery_id** →roastery, **up_to_grams** int4, length_in numeric, width_in numeric, height_in numeric, typed_by? →auth_user, typed_at timestamptz
+
+**shop_device**: **id**= uuid, roastery_id? →roastery, user_id? →auth_user, kind tablet/phone, platform ios/android, model text, code? text, code_until? timestamptz, secret_hash text, asked_at timestamptz, added_by? text, added_at? timestamptz, signed_out_at? timestamptz, signed_out_by? text, place? counter/roaster/packing/all, number= int2, when_here? until_tap/once/show/nothing, when_sold= once/show/nothing, prints_sold= bool, stays_on= bool, quiet_until? timestamptz, seen_at? timestamptz, battery? int2, is_charging? bool, version? text, can_ring? bool, sound_goes_to? text, is_behind= bool, told_silent_on? date, ring_asked_at? timestamptz, acts_for? →auth_user, acts_until? timestamptz
+
+**shop_note**: **id**= uuid, roastery_id →roastery, key text, kind text, message text, about= jsonb, audience counter/leads/owner/everybody/one, user_id? →auth_user, title text, body= text, opens text, created_at timestamptz, ended_at? timestamptz
 
 **shop_question**: **id**= uuid, problem_report_id →problem_report, roastery_id →roastery, asked_at= timestamptz, answer_by timestamptz, answer? mixed_up/still_here/was_here/no_answer, note? text, answered_by? text, answered_at? timestamptz
 
@@ -350,6 +386,8 @@ Made by `pnpm --filter @eightblocks/adapters schema` from `db/migrations`. Do no
 **upload**: **id**= uuid, key text, kind problem/evidence/coffee/shop/license/receipt/certificate, sent_by text, roastery_id? →roastery, created_at= timestamptz, used_at? timestamptz
 
 **waitlist**: **id**= uuid, kind product_back/roastery_back/area_opens/region_ships/search_match/home_roaster, product_id? →product, roastery_id? →roastery, query? text, email citext, created_at= timestamptz, notified_at? timestamptz, market_id? →market
+
+**web_link**: **token_hash** text, user_id →auth_user, session_id →auth_session, path text, ends_at? timestamptz, until timestamptz, used_at? timestamptz
 
 **weekly_review**: **roastery_id** →roastery, **week_start** date, **edition**= int2, numbers jsonb, missing= _text, prepared_at= timestamptz, opened_at? timestamptz, finished_at? timestamptz
 

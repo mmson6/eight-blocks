@@ -61,6 +61,8 @@ export interface Accounts {
   /** Locks the person. Null: there is no such account. */
   get(userId: string): Promise<{ readonly name: string; readonly email: string } | null>;
   rename(userId: string, name: string): Promise<void>;
+  /** For all orders that come: how the counter reads their name. */
+  nameForCounter(userId: string, name: string): Promise<void>;
   /** False: this address has an account of its own. */
   setEmail(userId: string, email: string): Promise<boolean>;
   addEmailChange(o: {

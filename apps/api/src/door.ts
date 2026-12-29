@@ -1,7 +1,7 @@
 import type { Role, SignedIn } from "@eightblocks/adapters";
 import type { App } from "@eightblocks/backend";
 import type { Door, EndpointSpec } from "@eightblocks/contracts";
-import { NotFound, Refused, VISITOR, type Who } from "@eightblocks/core";
+import { isDevice, NotFound, Refused, VISITOR, type Who } from "@eightblocks/core";
 import type { FastifyRequest } from "fastify";
 
 /** Who came in, and as what. */
@@ -9,8 +9,8 @@ export interface Entered {
   readonly who: Who;
   /** The person with an account, if there is one. */
   readonly me: SignedIn | null;
-  /** Only behind the doors of a shop. */
-  readonly shop: { readonly id: string; readonly role: Role } | null;
+  /** Only behind the doors of a shop. `isDevice`: a tablet of the shop, and nobody has said "It is me" on it. */
+  readonly shop: { readonly id: string; readonly role: Role; readonly isDevice?: boolean } | null;
   /** One of us reads the numbers of a shop, while its owner allows it. Nothing can be changed. */
   readonly lookingUntil?: Date;
   /** One of us types a shop in for its owner, who has not opened it yet (Web 10.23). */
@@ -47,6 +47,9 @@ const SHOP_ROLES: Readonly<Partial<Record<Door, readonly Role[]>>> = {
   member: ["owner", "manager", "staff", "accountant"],
   numbers: ["owner", "manager", "accountant"],
 };
+
+/** What a tablet of a shop asks outside of its shop: which one it is, and where its notices go. */
+const DEVICE_MAY: readonly string[] = ["getMe", "myShops", "keepTeamPhone", "dropTeamPhone"];
 
 /** So long a passkey opens our own doors (Web 10.18). The next morning we ask for it again. */
 const PASSKEY_HOURS = 12;
@@ -93,7 +96,7 @@ async function typeIn(app: App, me: SignedIn, shop: string): Promise<Entered | n
  */
 export async function enter(
   app: App,
-  { door, id: call, weType }: Pick<EndpointSpec, "door" | "id" | "weType">,
+  { door, id: call, weType, person }: Pick<EndpointSpec, "door" | "id" | "weType" | "person">,
   request: FastifyRequest,
 ): Promise<Entered> {
   const params = (request.params ?? {}) as Record<string, string | undefined>;
@@ -108,6 +111,8 @@ export async function enter(
 
     case "signed_in":
       if (!me) throw new Refused("sign_in");
+      // A tablet of a shop is signed in, and it has no account: no orders, no cards, nothing to delete.
+      if (isDevice(me.userId) && !DEVICE_MAY.includes(call)) throw new Refused("not_yours");
       return { who: asMyself, me, shop: null, us: null };
 
     case "customer": {
@@ -133,7 +138,7 @@ export async function enter(
     case "member":
     case "numbers": {
       if (!me) throw new Refused("sign_in");
-      const at = params.shop ? await app.people.workAt(me.userId, params.shop) : null;
+      const at = params.shop ? await app.people.workAt(me.userId, params.shop, app.clock.now()) : null;
       if (!at && params.shop && request.method === "GET" && (door === "numbers" || call === "getWork")) {
         const looking = await lookIn(app, me, params.shop, call);
         if (looking) return looking;
@@ -144,8 +149,15 @@ export async function enter(
       }
       // Somebody else's shop looks like one that does not exist.
       if (!at) throw new NotFound("roastery");
+      // A tablet that everybody touches: what only a person may do waits for a yes on a phone.
+      if (at.isDevice && (person || !SHOP_ROLES[door]?.includes("staff"))) throw new Refused("its_me_needed");
       if (!SHOP_ROLES[door]?.includes(at.role)) throw new Refused("not_yours", { needs: door });
-      return { who: asMyself, me, shop: at, us: null };
+      return {
+        who: at.actsFor ? { kind: "user", userId: at.actsFor } : asMyself,
+        me,
+        shop: { id: at.id, role: at.role, isDevice: at.isDevice },
+        us: null,
+      };
     }
 
     case "us":

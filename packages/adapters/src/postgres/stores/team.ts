@@ -9,6 +9,7 @@ import {
 import { sql } from "kysely";
 import type { Scoped } from "../actor";
 import { asSystem } from "../roles";
+import { isPerson, roleFor } from "../team-role";
 import { mustWorkAt } from "./shops";
 
 /**
@@ -39,7 +40,17 @@ export function teamStore(trx: Scoped, who: Who): Team {
         .where("roastery_id", "=", shopId)
         .where("user_id", "=", userId)
         .executeTakeFirst();
-      return row?.role ?? null;
+      return row ? roleFor(row.role) : null;
+    },
+
+    async mayWrite(shopId, userId) {
+      const m = await trx
+        .selectFrom("roastery_member")
+        .select(["role", "answers_customers"])
+        .where("roastery_id", "=", shopId)
+        .where("user_id", "=", userId)
+        .executeTakeFirst();
+      return m !== undefined && (m.role === "owner" || m.role === "manager" || m.answers_customers);
     },
 
     member: (shopId, userId) =>
@@ -51,7 +62,7 @@ export function teamStore(trx: Scoped, who: Who): Team {
           .where("user_id", "=", userId)
           .forNoKeyUpdate()
           .executeTakeFirst();
-        return m
+        return m && isPerson(m)
           ? { userId, role: m.role, seesReview: m.sees_review, answersCustomers: m.answers_customers }
           : null;
       }),
@@ -64,7 +75,7 @@ export function teamStore(trx: Scoped, who: Who): Team {
           .select(["m.user_id", "m.role", "m.sees_review", "m.answers_customers", "u.email"])
           .where("m.roastery_id", "=", shopId)
           .execute();
-        return rows.map((m) => ({
+        return rows.filter(isPerson).map((m) => ({
           userId: m.user_id,
           role: m.role,
           seesReview: m.sees_review,

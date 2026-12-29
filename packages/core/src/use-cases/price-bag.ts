@@ -1,6 +1,6 @@
 import { type Arrival, arrival } from "../orders/arrival";
 import { type LineNow, lineNow, type Take, type Trip, tripsOf, type Wish } from "../orders/bag";
-import { nextOpenDay } from "../orders/hold";
+import { nextOpenDay, windowsOn } from "../orders/hold";
 import {
   type PaidWithPoints,
   type PointsPolicy,
@@ -327,9 +327,7 @@ export function opensNext(shop: MenuShop, now: Date): Date {
   const open = openDaysOf(shop);
   if (open.weekdays.length === 0) return now;
   for (let on = nextOpenDay(day, open); ; on = nextOpenDay(addDays(on, 1), open)) {
-    const weekdayOf = new Date(`${on}T00:00:00Z`).getUTCDay();
-    const hours = shop.hours.filter((h) => h.weekday === weekdayOf).sort((a, b) => a.opens - b.opens);
-    for (const h of hours) {
+    for (const h of windowsOn(shop, on)) {
       if (on > day || minutes < h.opens) return atLocal(on, h.opens, shop.timeZone);
       if (minutes <= h.closes - ASIDE_MINUTES) return now;
     }

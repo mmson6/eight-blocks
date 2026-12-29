@@ -21,6 +21,7 @@ import { type RawBuilder, sql } from "kysely";
 import { type Scoped, withLook } from "../actor";
 import { asSystem } from "../roles";
 import { loadRhythms } from "../stores/days";
+import { isPerson } from "../team-role";
 import { makeTx } from "../unit";
 import { type OursPageDeps, PROMISES } from "./ours-day";
 
@@ -222,6 +223,7 @@ export function makeOursShopPages({ database, clock, secrets }: OursPageDeps) {
           .innerJoin("auth_user as u", "u.id", "m.user_id")
           .select(["u.id", "u.name", "u.email", "m.role"])
           .where("m.roastery_id", "=", r.id)
+          .where("m.role", "!=", "device")
           .orderBy(sql`array_position(array['owner', 'manager', 'staff', 'accountant'], m.role)`)
           .orderBy("m.created_at")
           .execute();
@@ -457,7 +459,7 @@ export function makeOursShopPages({ database, clock, secrets }: OursPageDeps) {
                 answeredOn: details.answered_at ? day(details.answered_at) : null,
               }
             : null,
-          team,
+          team: team.filter(isPerson),
           month: {
             orders: r.orders,
             onTimeBps: r.due > 0 ? Math.round((r.kept / r.due) * 10_000) : null,

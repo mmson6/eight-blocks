@@ -60,6 +60,8 @@ export interface NewStop {
   readonly now: Date;
   /** This order has its money back already, because its report started the stop. */
   readonly alreadySolved?: string;
+  /** The device on which somebody of the shop has pressed it. */
+  readonly session?: string;
 }
 
 /** Off the shelf at once. The rule does not write to people by itself: a phone rings, and one of us does (Web 10.25). */
@@ -73,6 +75,12 @@ export async function stopBatch(tx: Tx, o: NewStop): Promise<StopRecord> {
   }
   const stop = await tx.stops.add(o);
   await tx.stops.takeOffShelf(o.productId, o.roastedOn);
+  // The next person at the counter may be asking for it already.
+  await tx.outbox.add({
+    kind: "email",
+    email: "do_not_hand_over",
+    about: { stopId: stop.id, ...(o.session ? { notFor: o.session } : {}) },
+  });
   // Nobody should drink it: that is for everybody who has a bag at home, also for somebody whose money went back long ago.
   const who = await tx.stops.whoHasIt(o.productId, o.roastedOn, { alsoRefunded: o.kind === "safety" });
   for (const { orderId, bags, open } of who) {
@@ -158,7 +166,15 @@ export const makeStopBatch =
       const [coffee] = (await tx.shopping.menuOf(m.shopId)).filter((c) => c.id === wish.productId);
       // A set is no roast. The page names the coffees in it.
       if (!coffee || coffee.kind === "set") throw new NotFound("coffee");
-      const stop = await stopBatch(tx, { ...wish, message, shop, by: "roastery", actor: m.userId, now });
+      const stop = await stopBatch(tx, {
+        ...wish,
+        message,
+        shop,
+        by: "roastery",
+        actor: m.userId,
+        now,
+        ...(m.session ? { session: m.session } : {}),
+      });
       if (wish.kind === "safety") {
         await tx.outbox.add({ kind: "alarm", about: { what: "safety", stopId: stop.id } });
       }

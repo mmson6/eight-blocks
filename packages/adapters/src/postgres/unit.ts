@@ -4,6 +4,7 @@ import { countOnce } from "./call-counter";
 import type { Database } from "./database";
 import { asSystem } from "./roles";
 import { accountStore } from "./stores/accounts";
+import { arrivalStore } from "./stores/arrivals";
 import { askStore } from "./stores/asks";
 import { bookStore, outboxStore } from "./stores/books";
 import { boxStore } from "./stores/boxes";
@@ -14,6 +15,7 @@ import { choiceStore } from "./stores/choices";
 import { claimStore } from "./stores/claims";
 import { connectionStore } from "./stores/connections";
 import { dayStore } from "./stores/days";
+import { friendStore } from "./stores/friends";
 import { giftStore } from "./stores/gifts";
 import { guestStore } from "./stores/guests";
 import { homeShelfStore } from "./stores/home-shelf";
@@ -22,6 +24,7 @@ import { inviteStore } from "./stores/invites";
 import { mistakeStore } from "./stores/mistakes";
 import { numberStore } from "./stores/numbers";
 import { orderStore } from "./stores/orders";
+import { otherDayStore } from "./stores/other-days";
 import { closingStore, disputeStore, switchStore } from "./stores/our-books";
 import { ourCityStore, ourTermsStore } from "./stores/our-cities";
 import { ourBoxStore, ourDisputeStore, ourProblemStore } from "./stores/our-decisions";
@@ -40,6 +43,7 @@ import { postageStore, refundStore } from "./stores/refunds";
 import { regularStore } from "./stores/regulars";
 import { roastStore } from "./stores/roasts";
 import { noticeStore, setupStore } from "./stores/setups";
+import { shopDeviceStore } from "./stores/shop-devices";
 import { shopNewsStore } from "./stores/shop-news";
 import { shopWordStore } from "./stores/shop-words";
 import { shoppingStore } from "./stores/shopping";
@@ -47,7 +51,9 @@ import { shopStore, testOrderStore } from "./stores/shops";
 import { standingStore } from "./stores/standings";
 import { talkStore, uploadStore } from "./stores/talks";
 import { teamStore } from "./stores/team";
+import { teamPhoneStore } from "./stores/team-phones";
 import { tellingStore } from "./stores/telling";
+import { watchingStore } from "./stores/watching";
 import { wholesaleStore } from "./stores/wholesale";
 
 export interface UnitDeps {
@@ -112,6 +118,8 @@ export function makeTx(trx: Scoped, who: Who, clock: Clock, secrets: Secrets): T
     checkouts: checkoutStore(trx, secrets),
     orders: orderStore(trx, now),
     choices: choiceStore(trx),
+    arrivals: arrivalStore(trx),
+    friends: friendStore(trx),
     shops: shopStore(trx, who),
     tests: testOrderStore(trx, who, secrets),
     points: pointsStore(trx),
@@ -138,11 +146,15 @@ export function makeTx(trx: Scoped, who: Who, clock: Clock, secrets: Secrets): T
     homeShelf: homeShelfStore(trx),
     catalog: catalogStore(trx),
     days: dayStore(trx, who, now),
+    otherDays: otherDayStore(trx, who),
     places: placeStore(trx, who, now),
     goods: goodStore(trx),
     imports: importStore(trx, who, now),
     stores: ownStoreStore(trx, who),
     team: teamStore(trx, who),
+    teamPhones: teamPhoneStore(trx),
+    shopDevices: shopDeviceStore(trx),
+    watching: watchingStore(trx, now),
     payouts: payoutStore(trx, who),
     closing: closingStore(trx),
     disputes: disputeStore(trx),

@@ -242,6 +242,9 @@ async function readShops(
       "r.pickup_enabled",
       "r.pickup_note",
       "r.ships",
+      "r.roasts_late",
+      "r.rings_here",
+      "r.mail_comes_at",
       "r.free_shipping_threshold_cents",
       "m.id as market_id",
       "m.slug as market_slug",
@@ -284,6 +287,13 @@ async function readShops(
     .where("roastery_id", "in", ids)
     .where("ends_on", ">=", localTime(new Date(now.getTime() - 14 * 86_400_000), "UTC").day)
     .execute();
+  const others = await trx
+    .selectFrom("other_day")
+    .select(["roastery_id", "day", "is_closed", "opens", "closes", "note"])
+    .where("roastery_id", "in", ids)
+    .where("day", ">=", localTime(new Date(now.getTime() - 2 * 86_400_000), "UTC").day)
+    .orderBy("day")
+    .execute();
   const postage = await trx
     .selectFrom("shipping_estimate")
     .select(["roastery_id", "up_to_grams", "price_cents", "days_min", "days_max"])
@@ -293,6 +303,7 @@ async function readShops(
   const boxes = await trx.selectFrom("shop_box").selectAll().where("roastery_id", "in", ids).execute();
   const hoursBy = grouped(hours, (h) => h.roastery_id);
   const closedBy = grouped(closed, (c) => c.roastery_id);
+  const othersBy = grouped(others, (o) => o.roastery_id);
   const postageBy = grouped(postage, (p) => p.roastery_id);
   const boxesBy = grouped(boxes, (b) => b.roastery_id);
 
@@ -347,6 +358,13 @@ async function readShops(
           closes: minutesOf(h.closes_local),
         })),
         daysOff: (closedBy.get(r.id) ?? []).flatMap((c) => daysFrom(c.starts_on, c.ends_on)),
+        otherDays: (othersBy.get(r.id) ?? []).map((o) => ({
+          day: o.day,
+          isClosed: o.is_closed,
+          opens: o.opens,
+          closes: o.closes,
+          note: o.note,
+        })),
         postage: (postageBy.get(r.id) ?? []).map((p) => ({
           upToGrams: p.up_to_grams,
           price: cents(p.price_cents),
@@ -359,6 +377,9 @@ async function readShops(
           width: b.width_in,
           height: b.height_in,
         })),
+        roastsLate: r.roasts_late,
+        ringsHere: r.rings_here,
+        mailComesAt: r.mail_comes_at,
         stands: r.stands ?? "with_others",
       },
     ]),

@@ -61,8 +61,8 @@ const refundView = (r: OrderOnPage["refunds"][number]): Refund => ({
   otherWay: r.otherWay && { at: iso(r.otherWay.at), how: r.otherWay.how },
 });
 
-const shopOnOrder = (shop: MenuShop) => ({
-  ...shopBrief(shop),
+const shopOnOrder = (shop: MenuShop, now: Date) => ({
+  ...shopBrief(shop, now),
   phone: shop.phone,
   at: shop.at,
   pickupNote: shop.pickupNote,
@@ -75,7 +75,7 @@ export function orderView(app: App, page: OrderOnPage): Order {
     number: order.number,
     status: order.status,
     get: order.fulfillment,
-    shop: shopOnOrder(shop),
+    shop: shopOnOrder(shop, app.clock.now()),
     promises: promisesOf(shop.market),
     today: page.today,
     now: iso(app.clock.now()),
@@ -220,7 +220,7 @@ type StopOnPage = Awaited<ReturnType<App["pages"]["orders"]["stop"]>>;
 const stopView = (app: App, s: StopOnPage) => ({
   id: s.id,
   kind: s.kind,
-  shop: { ...shopBrief(s.shop), phone: s.shop.phone },
+  shop: { ...shopBrief(s.shop, app.clock.now()), phone: s.shop.phone },
   coffee: s.coffee.name,
   photo: photoOf(app, s.coffee),
   look: lookOf(app, s.coffee),

@@ -5,7 +5,7 @@ import type { Findable } from "../catalog/search";
 import type { RoastLevel, Tasted } from "../catalog/taste";
 import { milesBetween, type Place } from "../directory/near";
 import type { OnSale, OpenRoast } from "../orders/bag";
-import type { OpenDays } from "../orders/hold";
+import { type Door, type DoorWindow, type OpenDays, type OtherDay, windowsOn } from "../orders/hold";
 import type { Address } from "../ports/shipping-labels";
 import type { TaxFiler } from "../pricing/order-tax";
 import { type OwnBox, type Parcel, sizeFor } from "../pricing/parcel";
@@ -39,10 +39,18 @@ export interface MenuShop {
   readonly freeShippingFrom: Cents | null;
   readonly hours: readonly OpenHours[];
   readonly daysOff: readonly PlainDate[];
+  /** Single days with other hours, or with a sentence of their own. */
+  readonly otherDays: readonly OtherDay[];
   /** What a box costs to the middle of the market, by weight, the lightest first. */
   readonly postage: readonly BoxPrice[];
   /** The boxes it has measured. For the others there is a usual size. */
   readonly boxes: readonly OwnBox[];
+  /** They roast after closing, so we ask later whether it is done. */
+  readonly roastsLate: boolean;
+  /** "I am here" rings there (App C.2). */
+  readonly ringsHere: boolean;
+  /** When the mail usually comes, in minutes after midnight. null: nobody has said. */
+  readonly mailComesAt: number | null;
   /** Behind the others after two bad months, and only for its own customers after three (Web 13.3). */
   readonly stands: Stands;
 }
@@ -259,12 +267,18 @@ const countryOf = (origin: string | null): string | null => origin?.split(",").a
 export const openDaysOf = (shop: MenuShop): OpenDays => ({
   weekdays: [...new Set(shop.hours.map((h) => h.weekday))],
   daysOff: shop.daysOff,
+  otherDays: shop.otherDays,
 });
 
-/** The same days off as they stand on a page: from a day until a day. */
-export function closedDaysOf(shop: Pick<MenuShop, "daysOff">): DaysInARow[] {
+/** The days on which the door stays closed, as they stand on a page: from a day until a day. */
+export function closedDaysOf(shop: Pick<MenuShop, "daysOff" | "otherDays">): DaysInARow[] {
   const rows: { from: PlainDate; until: PlainDate }[] = [];
-  for (const day of [...new Set(shop.daysOff)].sort()) {
+  const closed = new Set(shop.daysOff);
+  for (const o of shop.otherDays) {
+    if (o.isClosed) closed.add(o.day);
+    else if (o.opens !== null || o.closes !== null) closed.delete(o.day);
+  }
+  for (const day of [...closed].sort()) {
     const last = rows.at(-1);
     if (last && addDays(last.until, 1) === day) last.until = day;
     else rows.push({ from: day, until: day });
@@ -275,6 +289,22 @@ export interface DaysInARow {
   readonly from: PlainDate;
   readonly until: PlainDate;
 }
+
+/** The single days of a shop as they stand on a page, with all hours of the day. */
+export const singleDaysOf = (
+  shop: Door,
+): {
+  readonly day: PlainDate;
+  readonly windows: DoorWindow[];
+  readonly isDifferent: boolean;
+  readonly note: string | null;
+}[] =>
+  shop.otherDays.map((o) => ({
+    day: o.day,
+    windows: windowsOn(shop, o.day),
+    isDifferent: o.isClosed || o.opens !== null || o.closes !== null,
+    note: o.note,
+  }));
 
 /** "Best from Apr 27 to May 18", counted from the roast. */
 export const bestDays = (

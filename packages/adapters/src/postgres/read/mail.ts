@@ -7,20 +7,29 @@ import {
   closedDaysOf,
   type GiftOfOrder,
   hearsAtFirst,
+  hoursFromToday,
   localTime,
   mayHear,
   type PlainDate,
   type PromisedRules,
   promisesOf,
+  shelfPromise,
+  singleDaysOf,
   type TeamRole,
   withPromised,
 } from "@eightblocks/core";
 import type { Scoped } from "../actor";
 import { loadShops } from "../menu";
 import { giftFrom } from "../stores/gifts";
+import { counterNameOf } from "../stores/orders";
+import { isPerson } from "../team-role";
 
 /** One order with everything an email about it may say. Runs as `eb_system`. */
 export interface OrderForMail {
+  /** The name as the counter reads it. */
+  readonly counterName: string;
+  /** Bought from the ready bags: it is set aside by then. */
+  readonly shelfPromise: Date | null;
   readonly id: string;
   readonly checkoutId: string;
   readonly number: string;
@@ -38,6 +47,8 @@ export interface OrderForMail {
   readonly roastOn: PlainDate | null;
   readonly roastedOn: PlainDate | null;
   readonly pickupFrom: Date | null;
+  /** The shop has named a new hour once. */
+  readonly newTime: boolean;
   readonly changeUntil: Date | null;
   readonly holdUntil: PlainDate | null;
   readonly arrives: { readonly from: PlainDate; readonly until: PlainDate } | null;
@@ -48,6 +59,7 @@ export interface OrderForMail {
   readonly neighborhood: string | null;
   readonly hours: readonly { readonly weekday: number; readonly opens: number; readonly closes: number }[];
   readonly closedDays: readonly { readonly from: PlainDate; readonly until: PlainDate }[];
+  readonly otherDays: ReturnType<typeof singleDaysOf>;
   readonly placedAt: Date | null;
   readonly readyAt: Date | null;
   readonly gotItAt: Date | null;
@@ -165,6 +177,8 @@ export async function ordersForMail(
         userId: o.user_id,
         email: o.user_email ?? o.guest_email,
         name: o.pickup_name ?? "",
+        counterName: counterNameOf(o),
+        shelfPromise: o.roast_id === null && o.placed_at ? shelfPromise(shop, o.placed_at) : null,
         code: o.pickup_code ?? "",
         shopId: shop.id,
         shop: shop.name,
@@ -174,7 +188,8 @@ export async function ordersForMail(
         get: o.fulfillment,
         roastOn: o.roast_date,
         roastedOn: bags.find((b) => b.roasted_on !== null)?.roasted_on ?? null,
-        pickupFrom: o.pickup_from,
+        pickupFrom: o.ready_by ?? o.pickup_from,
+        newTime: o.ready_by !== null,
         changeUntil: o.change_until,
         holdUntil: o.hold_until,
         arrives: o.arrives_from && o.arrives_until ? { from: o.arrives_from, until: o.arrives_until } : null,
@@ -182,8 +197,9 @@ export async function ordersForMail(
         gift: gift ? { ...giftFrom(gift), waits: o.waits_for_address } : null,
         street: shop.street ?? "",
         neighborhood: shop.neighborhood?.name ?? null,
-        hours: shop.hours,
+        hours: hoursFromToday(shop, localTime(now, shop.timeZone).day),
         closedDays: closedDaysOf(shop),
+        otherDays: singleDaysOf(shop),
         placedAt: o.placed_at,
         readyAt: o.ready_at,
         gotItAt: o.fulfilled_at,
@@ -260,6 +276,7 @@ export async function whoHears(trx: Scoped, roasteryId: string, topic: AlertTopi
     .where("m.roastery_id", "=", roasteryId)
     .execute();
   return rows
+    .filter(isPerson)
     .filter((r) => mayHear(topic, r.role) && (r.enabled ?? hearsAtFirst(topic, r.role)))
     .map((r) => ({ userId: r.id, email: r.email, name: r.name }));
 }

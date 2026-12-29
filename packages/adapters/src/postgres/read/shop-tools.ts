@@ -266,6 +266,7 @@ export function makeShopToolPages({ database, clock, secrets }: WorkPageDeps) {
             .selectFrom("roastery_member")
             .select((e) => e.fn.countAll<string>().as("n"))
             .where("roastery_id", "=", at.shopId)
+            .where("role", "!=", "device")
             .executeTakeFirstOrThrow(),
         }));
         return {

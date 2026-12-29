@@ -58,6 +58,15 @@ const from = (at: string, o: OrderInNotice): string =>
 const choose = "Choose what happens now.";
 const about = (number: string): string => `About ${number}.`;
 
+/** Why a bag is on the shelf again, or still. */
+export type ReadyAgain = "longer" | "wrong_tap" | "forgot" | "somebody_else";
+export const STILL_THERE: Readonly<Record<Exclude<ReadyAgain, "longer">, string>> = {
+  wrong_tap: "That was a wrong tap: your bag is still on the shelf.",
+  forgot: "You left your bag there. It is back on the shelf.",
+  somebody_else: "Somebody else had said your name. Your bag is back on the shelf.",
+};
+const FRIEND_TOO = "Your friend’s page says it, too.";
+
 export const notices = {
   // ---- An order ---------------------------------------------------------------------------------
 
@@ -78,7 +87,7 @@ export const notices = {
         ? `Your ${coffee(o)} leaves with the mail${o.arrives ? ` and arrives ${days(o.arrives.from, o.arrives.until)}` : ""}.`
         : `Your ${coffee(o)} is ready ${o.pickupFrom ? from(o.pickupFrom, o) : "soon"}.`,
   }),
-  ready: (o: OrderInNotice, at: Date, why?: "longer" | "wrong_tap"): NoticeWords => {
+  ready: (o: OrderInNotice, at: Date, why?: ReadyAgain): NoticeWords => {
     if (why === "longer")
       return {
         title: "You have more time",
@@ -92,13 +101,59 @@ export const notices = {
       : open.now
         ? ` ${shop(o)} is open until ${clock(open.closes)}.`
         : ` ${shop(o)} opens ${open.day === o.today ? "" : `${onDay(open.day, o.today)} `}at ${clock(open.opens)}.`;
-    return why === "wrong_tap"
-      ? {
-          title: "Still ready to pick up",
-          body: `That was a wrong tap: your bag is still on the shelf.${hours}`,
-        }
+    return why !== undefined
+      ? { title: "Still ready to pick up", body: `${STILL_THERE[why]}${hours}` }
       : { title: "Ready to pick up", body: `Your ${coffee(o)} is on the shelf.${hours}` };
   },
+  // ---- At the counter (App C.8 to C.12) ---------------------------------------------------------
+
+  /** `withFriend`: we do not know who the friend is, so nobody else tells them. */
+  new_time: (
+    o: OrderInNotice,
+    d: { readonly was: string | null; readonly withFriend: boolean },
+  ): NoticeWords => ({
+    title: o.pickupFrom
+      ? d.was && dayAt(d.was, o.timeZone) === dayAt(o.pickupFrom, o.timeZone)
+        ? `Ready at ${time(o.pickupFrom, o.timeZone)}, not at ${time(d.was, o.timeZone)}`
+        : `Ready ${from(o.pickupFrom, o)}`
+      : "A new time for your coffee",
+    body: `${shop(o)} needs longer for your ${coffee(o)}.${d.withFriend ? ` ${FRIEND_TOO}` : ""}`,
+  }),
+  other_hours: (
+    o: OrderInNotice,
+    d: {
+      readonly on: string;
+      readonly how: "closed" | "earlier" | "later" | "as_usual";
+      /** Minutes after midnight. */
+      readonly at: number | null;
+      readonly withFriend: boolean;
+    },
+  ): NoticeWords => {
+    const when = d.on === o.today ? "today" : `on ${longDay(d.on)}`;
+    const friend = d.withFriend ? ` ${FRIEND_TOO}` : "";
+    if (d.how === "closed")
+      return { title: `${shop(o)} is closed ${when}`, body: `Your ${coffee(o)} waits longer.${friend}` };
+    if (d.how === "as_usual")
+      return { title: `${shop(o)} is open ${when} after all`, body: `Your ${coffee(o)} is there.${friend}` };
+    const hour = d.at === null ? "" : ` at ${clock(d.at)}`;
+    return {
+      title: `${shop(o)} ${d.how === "earlier" ? "closes" : "opens"}${hour} ${when}`,
+      body: `Your ${coffee(o)} is there.${friend}`,
+    };
+  },
+  opens_soon: (o: OrderInNotice, at: string): NoticeWords => ({
+    title: `${shop(o)} opens in 5 minutes`,
+    body: `Somebody is on the way to the door. They wrote at ${time(at, o.timeZone)}.`,
+  }),
+  not_here_yet: (o: OrderInNotice): NoticeWords => ({
+    title: "They looked for you",
+    body: `Press “I am here” again at the counter of ${shop(o)}.`,
+  }),
+  friend_at_closed_door: (o: OrderInNotice): NoticeWords => ({
+    title: "Your friend stands at a closed door",
+    body: `${shop(o)} hears it, too. Open this if you want something else.`,
+  }),
+
   last_day: (o: OrderInNotice, closes: number | null): NoticeWords => ({
     title: "Last day to pick up",
     body: `${shop(o)} holds your ${coffee(o)} until ${closes === null ? "it closes" : clock(closes)} today.`,

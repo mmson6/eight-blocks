@@ -9,6 +9,8 @@ export interface OrderPlan {
   readonly askIfRoastedAt: Date | null;
   /** When it should stand on the shelf, or have left with the carrier. */
   readonly promisedAt: Date;
+  /** The shop has named a new time before. If it does not keep that one either, the customer chooses at once. */
+  readonly isSecondPromise?: boolean;
 }
 
 /**
@@ -22,7 +24,8 @@ export type Overdue = "on_time" | "ask_shop" | "late" | "customer_chooses";
 export function overdue(order: OrderPlan, answerHours: number, now: Date): Overdue {
   const waitsForRoast = order.status === "placed" || order.status === "scheduled";
   if (!waitsForRoast && order.status !== "roasted") return "on_time";
-  if (now.getTime() >= order.promisedAt.getTime() + answerHours * 3_600_000) return "customer_chooses";
+  const patience = order.isSecondPromise ? 0 : answerHours * 3_600_000;
+  if (now.getTime() >= order.promisedAt.getTime() + patience) return "customer_chooses";
   if (now >= order.promisedAt) return "late";
   if (waitsForRoast && order.askIfRoastedAt !== null && now >= order.askIfRoastedAt) return "ask_shop";
   return "on_time";

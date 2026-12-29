@@ -844,6 +844,7 @@ export function makeOursDayPages({ database, clock, secrets }: OursPageDeps) {
               .innerJoin("roastery as r", "r.id", "m.roastery_id")
               .select(["r.slug", "r.name", "m.role"])
               .where("m.user_id", "=", person.userId)
+              .where("m.role", "!=", "device")
               .orderBy("r.name")
               .execute()
           : [];

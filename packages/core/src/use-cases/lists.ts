@@ -1,4 +1,5 @@
 import { type InAList, inOrder } from "../catalog/in-order";
+import { windowsOn } from "../orders/hold";
 import { atLocal, localTime } from "../shared/local-time";
 import { addDays, type PlainDate } from "../shared/plain-date";
 import { type InList, type MenuCoffee, type MenuShop, nextRoastOf } from "./menu";
@@ -76,9 +77,7 @@ export interface DoorToday {
 /** null: not today any more, or the door stays closed. */
 export function openToday(shop: MenuShop, now: Date): DoorToday | null {
   const { day, minutes } = localTime(now, shop.timeZone);
-  if (shop.daysOff.includes(day)) return null;
-  const weekdayOf = new Date(`${day}T00:00:00Z`).getUTCDay();
-  const windows = shop.hours.filter((h) => h.weekday === weekdayOf).sort((a, b) => a.opens - b.opens);
+  const windows = windowsOn(shop, day);
   const left = windows.find((h) => h.closes - ASIDE_MINUTES >= minutes);
   return left
     ? {

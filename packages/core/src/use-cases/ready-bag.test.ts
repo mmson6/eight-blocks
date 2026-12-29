@@ -13,7 +13,12 @@ const window = (weekday: number, opens: number, closes: number) => ({
   closes: closes * 60,
 });
 const shopWith = (hours: ReturnType<typeof window>[], daysOff: string[] = []) =>
-  ({ timeZone: "America/Chicago", hours, daysOff: daysOff.map(plainDate) }) as unknown as MenuShop;
+  ({
+    timeZone: "America/Chicago",
+    hours,
+    daysOff: daysOff.map(plainDate),
+    otherDays: [],
+  }) as unknown as MenuShop;
 /** Wednesday to Sunday, 8 to 3. */
 const blueDoor = shopWith([3, 4, 5, 6, 0].map((d) => window(d, 8, 15)));
 /** Open again in the evening. */

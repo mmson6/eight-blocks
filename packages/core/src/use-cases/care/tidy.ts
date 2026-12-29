@@ -37,6 +37,12 @@ export const KEEP_DAYS = {
   phones: 60 * DAY,
   /** The list of notices in the app. */
   notices: 90 * DAY,
+  /** Who stood at a counter. Only the numbers of the day stay (`arrival_day`). */
+  arrivals: 1 * DAY,
+  /** "What happened", for the team of a shop. */
+  shop_notes: 14 * DAY,
+  /** A tablet of a shop that somebody has signed out, and one that nobody has let in. Until then we take what was tapped on it before. */
+  shop_devices: 3 * DAY,
   card_codes: 24 * MONTH,
   /** The database itself looks at the date here, and for `sign_ins` and `codes`. */
   what_we_did: 3 * YEAR,

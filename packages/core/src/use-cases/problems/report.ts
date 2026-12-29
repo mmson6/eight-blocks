@@ -12,9 +12,11 @@ import { NotFound, Refused } from "../../shared/refused";
 import { SYSTEM, type Who } from "../../shared/who";
 import { bestDays } from "../menu";
 import { oneByOne } from "../one-by-one";
+import { ring } from "../orders/arrivals";
 import { byCustomer } from "../orders/customer";
 import { giveAmountBack } from "../orders/money-back";
 import { eveningOf } from "../orders/moving";
+import { shopAnswersBy } from "../orders/promises";
 import { startTalk } from "../talk";
 import type { OrderItem, OrderRecord, Tx } from "../tx";
 import {
@@ -340,6 +342,8 @@ export const makeReportProblem =
           if (kind === "shop_closed" || kind === "not_ready") {
             const reportId = await write("approved");
             await askWhatNow(tx, order, reportId, kind, now);
+            // They stand there right now, and one tap in the shop says when it opens.
+            if (kind === "shop_closed") await ring(tx, order, "door", now);
             await tellShop(reportId);
             return { reportId, next: "choose" };
           }
@@ -387,7 +391,7 @@ export const makeReportProblem =
           return { reportId, next: "person" };
         }
         const reportId = await write("waits_for_shop");
-        const until = new Date(now.getTime() + market.shopAnswerHours * 3_600_000);
+        const until = shopAnswersBy(order.shop, now, market.shopAnswerHours);
         await tx.problems.askShop({ reportId, roasteryId: order.shop.id, answerBy: until, at: now });
         await tx.orders.note(order.id, "shop_asked", now, { kind: "system" }, kind);
         await tx.outbox.add({ kind: "email", email: "shop_question", about: { reportId } });

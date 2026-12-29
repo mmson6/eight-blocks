@@ -61,6 +61,16 @@ export const OpenWindow = z.object({
 
 export const DayRange = z.object({ from: Day, until: Day });
 
+/** One day that is not like the others. No `windows`: the door stays closed. */
+export const OtherDayShown = z.object({
+  day: Day,
+  windows: z.array(z.object({ opens: z.number().int(), closes: z.number().int() })),
+  /** false: the hours are those of every week, and only the sentence is new. */
+  isDifferent: z.boolean(),
+  note: z.string().nullable(),
+});
+export type OtherDayShown = z.infer<typeof OtherDayShown>;
+
 /** A shop as it stands next to a coffee or an order. */
 export const ShopBrief = z.object({
   id: z.string(),
@@ -75,9 +85,12 @@ export const ShopBrief = z.object({
   /** The street, and the town unless it is the city itself. */
   address: z.string(),
   timeZone: z.string(),
+  /** Those of the next seven days, each under its weekday: days off and other hours are in them already. */
   hours: z.array(OpenWindow),
-  /** Its days off. The hours of a week do not know them. */
+  /** The days on which it stays closed, also those that come later. */
   closedDays: z.array(DayRange),
+  /** Single days on which it opens or closes at another hour, or that have a sentence of their own. */
+  otherDays: z.array(OtherDayShown),
 });
 export type ShopBrief = z.infer<typeof ShopBrief>;
 

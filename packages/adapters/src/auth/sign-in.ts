@@ -52,6 +52,8 @@ export interface SignInEvents {
   sendCode(to: string, code: string, why: "sign_in" | "new_email"): Promise<void>;
   /** The inbox that our button to a shop went to, while it works (Web 6.20). null: it opens nothing. */
   whoseButton(link: string): Promise<{ readonly email: string; readonly name: string } | null>;
+  /** A tablet or a phone that belongs to a shop, with the word it has made up itself (roasters 12.2). null: nobody has let it in. */
+  whoseDevice(id: string, secret: string): Promise<{ readonly userId: string } | null>;
   /** They typed the code that went to the new address (Web 4.3). */
   emailChanged(o: { readonly userId: string; readonly from: string; readonly to: string }): Promise<void>;
   /** The first sign-in with this address. It is confirmed, so orders made with it belong to this person. */
@@ -102,6 +104,30 @@ const signInByButton = (whose: SignInEvents["whoseButton"]) =>
         );
         const session = await internalAdapter.createSession(user.id);
         await setSessionCookie(context, { session, user });
+        return context.json({ success: true });
+      }),
+    },
+  }) satisfies BetterAuthPlugin;
+
+const DEVICE = "/sign-in/device";
+/** It belongs to the shop, and nobody can type a code on it. So it stays until somebody signs it out from another phone. */
+const DEVICE_DAYS = 3650;
+/** The longest life of a cookie. The app keeps its own, and asks for a new one with its word long before (`api/device.ts`). */
+const COOKIE_DAYS = 400;
+
+const signInAsDevice = (whose: SignInEvents["whoseDevice"]) =>
+  ({
+    id: "sign-in-as-device",
+    endpoints: {
+      signInAsDevice: createAuthEndpoint(DEVICE, { method: "POST" }, async (context) => {
+        const { internalAdapter } = context.context;
+        const said = (context.body ?? {}) as { id?: unknown; secret?: unknown };
+        const device = await whose(String(said.id ?? ""), String(said.secret ?? ""));
+        const user = device && (await internalAdapter.findUserById(device.userId));
+        if (!user) throw new APIError("BAD_REQUEST", { code: "CODE_ENDED" });
+        const expiresAt = new Date(Date.now() + DEVICE_DAYS * DAY * 1000);
+        const session = await internalAdapter.createSession(user.id, false, { expiresAt }, true);
+        await setSessionCookie(context, { session, user }, false, { maxAge: COOKIE_DAYS * DAY });
         return context.json({ success: true });
       }),
     },
@@ -213,7 +239,7 @@ export function makeSignIn(settings: SignInSettings, events: SignInEvents) {
         ? {
             apple: {
               clientId: settings.apple.clientId,
-              audience: [settings.apple.clientId, ...(settings.apple.appId ? [settings.apple.appId] : [])],
+              audience: [settings.apple.clientId, ...(settings.apple.appIds ?? [])],
               // Asked for each time it is needed.
               get clientSecret() {
                 return appleSecret();
@@ -253,6 +279,7 @@ export function makeSignIn(settings: SignInSettings, events: SignInEvents) {
         },
       }),
       signInByButton(events.whoseButton),
+      signInAsDevice(events.whoseDevice),
       ...(settings.plugins ?? []),
     ],
     hooks: {

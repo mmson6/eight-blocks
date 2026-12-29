@@ -1,4 +1,4 @@
-import { addDays, localTime, type RoastRhythm, roastDays, WEEKS_AHEAD } from "@eightblocks/core";
+import { addDays, localTime, openDaysOf, type RoastRhythm, roastDays, WEEKS_AHEAD } from "@eightblocks/core";
 import type { Scoped } from "./actor";
 import { loadShops, minutesOf } from "./menu";
 
@@ -16,7 +16,7 @@ export async function openRoastsAhead(trx: Scoped, now: Date, roasteryId: string
     .selectAll()
     .where("roastery_id", "=", roasteryId)
     .execute();
-  const open = { weekdays: [...new Set(shop.hours.map((h) => h.weekday))], daysOff: shop.daysOff };
+  const open = openDaysOf(shop);
 
   const days = rows
     .map(

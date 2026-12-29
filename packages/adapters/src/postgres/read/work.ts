@@ -42,6 +42,7 @@ import type { Role } from "../people";
 import { asSystem } from "../roles";
 import { loadOrders, partsFrom } from "../stores/orders";
 import { mustWorkAt } from "../stores/shops";
+import { roleFor } from "../team-role";
 import { makeTx } from "../unit";
 import { regularBagsIn, regularBehind } from "./regular";
 
@@ -455,15 +456,17 @@ export function makeWorkPages({ database, clock, secrets }: WorkPageDeps) {
       withLook(database, at.who, async (trx) => {
         const now = clock.now();
         const userId = at.who.kind === "user" ? at.who.userId : null;
+        // A tablet of the shop can do what staff can, and for ten minutes what somebody can who has said "It is me".
         const member =
           at.isUs || userId === null
             ? { role: at.role, sees_review: at.role === "accountant" }
             : await trx
                 .selectFrom("roastery_member")
-                .select(["role", "sees_review"])
+                .select("sees_review")
                 .where("roastery_id", "=", at.shopId)
                 .where("user_id", "=", userId)
-                .executeTakeFirst();
+                .executeTakeFirst()
+                .then((m) => m && { role: at.role, sees_review: m.sees_review });
         if (!member) throw new NotFound("roastery");
         return asSystem(trx, async () => {
           const shop = await shopOf(trx, now, at.shopId);
@@ -567,7 +570,7 @@ export function makeWorkPages({ database, clock, secrets }: WorkPageDeps) {
           return rows.map((r) => ({
             slug: r.slug,
             name: r.name,
-            role: r.role,
+            role: roleFor(r.role),
             status: r.status,
             takesOrders: shops.get(r.id)?.takesOrders ?? false,
             neighborhood: shops.get(r.id)?.neighborhood?.name ?? null,

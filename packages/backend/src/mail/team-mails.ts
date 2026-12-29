@@ -1,0 +1,905 @@
+import type { OrderForMail } from "@eightblocks/adapters";
+import {
+  addDays,
+  atLocal,
+  batchesFor,
+  localTime,
+  type PlainDate,
+  plainDate,
+  weekday,
+} from "@eightblocks/core";
+import * as w from "@eightblocks/words";
+import { sql } from "kysely";
+import type { MailContext } from "./mail-room";
+import { oneOrder } from "./order-mails";
+import type { ForTheTeam } from "./team-room";
+
+// Which message shows what on the phones of a team, and in "What happened" (docs/JOBS_AND_MESSAGES.md, part 3, "To the team of a shop").
+// Many of them are emails, too. Like those, each reads what is true at the moment: nothing comes back when it is not true any more, and then
+// it also leaves the phones on which it stands (`over` in team-room.ts).
+
+type About = Readonly<Record<string, string>>;
+export type WriteTeam = (context: MailContext, about: About) => Promise<ForTheTeam[]>;
+type Rest = Omit<ForTheTeam, "shopId" | "shop" | "timeZone" | "opens"> & { readonly page?: string };
+
+interface Shop {
+  readonly id: string;
+  readonly name: string;
+  readonly slug: string;
+  readonly timeZone: string;
+  readonly today: PlainDate;
+}
+const at = (shop: Shop, { page = "", ...rest }: Rest): ForTheTeam => ({
+  ...rest,
+  shopId: shop.id,
+  shop: shop.name,
+  timeZone: shop.timeZone,
+  opens: `/roaster/${shop.slug}${page}`,
+});
+async function shopRow({ trx, now }: MailContext, id: string | undefined): Promise<Shop | null> {
+  const r = await trx
+    .selectFrom("roastery")
+    .select(["id", "name", "slug", "timezone"])
+    .where("id", "=", id ?? "")
+    .where("status", "!=", "offboarded")
+    .executeTakeFirst();
+  if (!r) return null;
+  const today = localTime(now, r.timezone).day;
+  return { id: r.id, name: r.name, slug: r.slug, timeZone: r.timezone, today };
+}
+const shopOf = (o: OrderForMail): Shop => ({
+  id: o.shopId,
+  name: o.shop,
+  slug: o.shopSlug,
+  timeZone: o.timeZone,
+  today: o.today,
+});
+/** In the evening it leaves the lock screens by itself, because it says "today". */
+const midnight = (shop: Shop): Date => atLocal(addDays(shop.today, 1), 0, shop.timeZone);
+const nameOf = async ({ trx }: MailContext, userId: string | undefined): Promise<string | null> => {
+  if (!userId) return null;
+  const u = await trx.selectFrom("auth_user").select("name").where("id", "=", userId).executeTakeFirst();
+  return u?.name ? w.firstName(u.name) : null;
+};
+/** Only a line for the owner and the manager, without a sound. */
+const quietly = { sound: "none" } as const;
+
+/** For most messages: one shop, one notice. */
+const about =
+  (
+    write: (shop: Shop, a: About, context: MailContext) => Promise<Rest | null> | Rest | null,
+    idOf: (a: About) => string | undefined = (a) => a.roasteryId ?? a.shopId,
+  ): WriteTeam =>
+  async (context, a) => {
+    const shop = await shopRow(context, idOf(a));
+    const one = shop && (await write(shop, a, context));
+    return one ? [at(shop, one)] : [];
+  };
+const aboutOrder =
+  (
+    write: (o: OrderForMail, a: About, context: MailContext) => Promise<Rest | null> | Rest | null,
+  ): WriteTeam =>
+  async (context, a) => {
+    const order = await oneOrder(context, a.orderId);
+    if (!order) return [];
+    const one = await write(order, a, context);
+    return one ? [at(shopOf(order), one)] : [];
+  };
+
+// ---- Somebody waits -----------------------------------------------------------------------------
+
+/** `here:<arrival>`: both rounds and every new press of one person stand at one place. */
+const somebodyIsHere: WriteTeam = async (context, a) => {
+  const { trx } = context;
+  const here = await trx
+    .selectFrom("arrival as a")
+    .innerJoin("arrival_order as x", "x.arrival_id", "a.id")
+    .innerJoin("orders as o", "o.id", "x.order_id")
+    .select(["a.id", "a.kind", "a.rang_at", "a.seen_at", "a.ended_at", "o.id as order_id"])
+    .where("a.id", "=", a.arrivalId ?? "")
+    .orderBy("o.placed_at")
+    .orderBy("o.number")
+    .execute();
+  const [first] = here;
+  // Somebody has tapped, or this person has pressed once more and that message rings.
+  if (!first || first.seen_at || first.ended_at) return [];
+  if (a.rang && first.rang_at.toISOString() !== a.rang) return [];
+  const orders = (await Promise.all(here.map((h) => oneOrder(context, h.order_id)))).flatMap((o) =>
+    o ? [o] : [],
+  );
+  const [order] = orders;
+  if (!order) return [];
+  const shop = shopOf(order);
+  const name = w.shortName(order.counterName);
+  const bags = orders.flatMap((o) => o.bags);
+  const isDoor = first.kind === "door";
+  const words = isDoor
+    ? w.teamNotices.closed_door({ ...shop, name, opensAt: openedAt(order, context.now).toISOString() })
+    : first.kind === "not_found"
+      ? w.teamNotices.nobody_finds_it({ name, bags: bags.reduce((n, b) => n + b.quantity, 0) })
+      : w.teamNotices.somebody_is_here({ name, what: w.bagsLine(bags) });
+  return [
+    at(shop, {
+      key: `here:${first.id}`,
+      kind: isDoor ? "closed_door" : "here",
+      words,
+      page: `/orders/${order.number}`,
+      // Whoever stands at a closed door is a matter of the owner. At the counter it is one of the shift.
+      audience: isDoor ? "leads" : "counter",
+      topic: isDoor ? null : "here",
+      phones: {
+        sound: "rings",
+        urgent: true,
+        round: `${first.rang_at.getTime()}-${a.round ?? "1"}`,
+        until: new Date(first.rang_at.getTime() + 20 * 60_000),
+        ...(isDoor
+          ? { dayWork: true as const }
+          : { shift: a.round === "2" && a.alone === "yes" ? ("everybody" as const) : ("today" as const) }),
+      },
+      data: { arrival: first.id, orders: orders.map((o) => o.number).join(" ") },
+    }),
+  ];
+};
+/** The door should have opened at this moment. */
+function openedAt(o: OrderForMail, now: Date): Date {
+  const { day, minutes } = localTime(now, o.timeZone);
+  const since = o.hours.filter((h) => h.weekday === weekday(day) && h.opens <= minutes).map((h) => h.opens);
+  return since.length === 0 ? now : atLocal(day, Math.max(...since), o.timeZone);
+}
+
+/** A bag from the shelf is set aside within the first open hour. */
+const readyBy = (o: OrderForMail): Date => o.shelfPromise ?? o.placedAt ?? new Date(0);
+const setAside = aboutOrder((o, _, context) => {
+  if (o.status !== "placed" || o.changeUntil !== null || o.get !== "pickup") return null;
+  const [bag] = o.bags;
+  return {
+    key: `set_aside:${o.id}`,
+    kind: "set_aside",
+    words: w.teamNotices.set_aside({
+      bags: o.bags.reduce((n, b) => n + b.quantity, 0),
+      coffee: o.bags.length === 1 && bag ? bag.name : "bags",
+      name: w.shortName(o.counterName),
+      by: w.time(readyBy(o), o.timeZone),
+    }),
+    page: `/orders/${o.number}`,
+    audience: "counter",
+    topic: "sold",
+    // In the evening for the next morning: then nobody has to hurry.
+    phones: {
+      sound: "once",
+      shift: "today",
+      ...(readyBy(o).getTime() - context.now.getTime() <= 2 * 3_600_000 ? { urgent: true as const } : {}),
+    },
+    data: { order: o.number },
+  };
+});
+
+const doNotHandOver: WriteTeam = async (context, a) => {
+  const s = await context.trx
+    .selectFrom("batch_stop as s")
+    .innerJoin("product as p", "p.id", "s.product_id")
+    .select(["s.id", "s.roastery_id", "s.roasted_on", "s.reopened_at", "p.name"])
+    .where("s.id", "=", a.stopId ?? "")
+    .executeTakeFirst();
+  const shop = s && !s.reopened_at ? await shopRow(context, s.roastery_id) : null;
+  if (!s || !shop) return [];
+  return [
+    at(shop, {
+      key: `stopped:${s.id}`,
+      kind: "stopped",
+      words: w.teamNotices.do_not_hand_over({ coffee: s.name, roastedOn: s.roasted_on }),
+      page: `/problems/stops/${s.id}`,
+      audience: "everybody",
+      topic: null,
+      phones: { sound: "rings", urgent: true, always: true },
+      notFor: a.notFor ?? null,
+    }),
+  ];
+};
+
+// ---- A question, or a button that nobody pressed ------------------------------------------------
+
+const shopQuestion: WriteTeam = async (context, a) => {
+  const q = await context.trx
+    .selectFrom("shop_question as q")
+    .innerJoin("problem_report as r", "r.id", "q.problem_report_id")
+    .select(["r.id", "r.order_id", "r.reason", "q.answer_by", "q.answer"])
+    .where("r.id", "=", a.reportId ?? "")
+    .executeTakeFirst();
+  const o = q && !q.answer ? await oneOrder(context, q.order_id) : null;
+  if (!q || !o) return [];
+  const shop = shopOf(o);
+  const d = { ...shop, name: o.counterName, until: q.answer_by.toISOString() };
+  return [
+    at(shop, {
+      key: `question:${q.id}`,
+      kind: "question",
+      words:
+        q.reason === "not_found" || q.reason === "given_to_someone_else"
+          ? w.teamNotices.is_it_there(d)
+          : w.teamNotices.question_from_us(d),
+      page: `/problems/${q.id}`,
+      audience: "counter",
+      topic: "question",
+      phones: { sound: "once", shift: "today", until: q.answer_by },
+      data: { report: q.id },
+    }),
+  ];
+};
+
+const didYouRoast: WriteTeam = async (context, a) => {
+  const one = await oneOrder(context, a.orderId);
+  if (!one) return [];
+  const shop = shopOf(one);
+  const asked = a.round === "ask_shop";
+  const rows = await context.trx
+    .selectFrom("orders as o")
+    .select(["o.id", "o.status", "o.fulfillment"])
+    .where("o.roastery_id", "=", one.shopId)
+    .where("o.is_test", "=", false)
+    .where("o.status", "in", asked ? ["placed", "scheduled"] : ["placed", "scheduled", "roasted"])
+    .where((e) => (one.roastOn ? e("o.roast_date", "=", one.roastOn) : e("o.id", "=", one.id)))
+    .$if(!asked, (q) => q.where("o.fulfillment", "=", one.get))
+    .execute();
+  if (rows.length === 0) return [];
+  // Somebody has said a new time, and it is not over yet.
+  if (!asked && one.pickupFrom && one.pickupFrom > context.now) return [];
+  const words = asked
+    ? w.teamNotices.did_you_roast({ people: rows.length })
+    : one.get === "pickup"
+      ? w.teamNotices.are_they_ready({ people: rows.length })
+      : w.teamNotices.did_they_leave({ boxes: rows.length });
+  return [
+    at(shop, {
+      key: `forgotten:${a.on}:${a.round}:${one.get}${a.again ? `:${a.again}` : ""}`,
+      kind: asked ? "did_you_roast" : one.get === "pickup" ? "are_they_ready" : "did_they_leave",
+      words,
+      page: asked && one.roastOn ? `/roasts/${one.roastOn}` : "",
+      audience: "leads",
+      topic: "forgotten",
+      phones: {
+        sound: "once",
+        dayWork: true,
+        ...(a.again ? { alsoAtNight: true as const } : {}),
+        ...(asked ? { until: midnight(shop) } : {}),
+      },
+      data: { on: one.roastOn ?? "", get: one.get },
+    }),
+  ];
+};
+
+const noLabelYet = about(async (shop, a, { trx }) => {
+  const { n } = await trx
+    .selectFrom("orders as o")
+    .select((e) => e.fn.countAll<string>().as("n"))
+    .where("o.roastery_id", "=", shop.id)
+    .where("o.is_test", "=", false)
+    .where("o.fulfillment", "=", "shipping")
+    .where("o.status", "in", ["placed", "scheduled", "roasted", "ready"])
+    .where("o.leaves_on", "<=", shop.today)
+    .where("o.label_on", "is", null)
+    .executeTakeFirstOrThrow();
+  if (Number(n) === 0 || a.on !== shop.today) return null;
+  return {
+    key: `no_label:${a.on}`,
+    kind: "no_label",
+    words: w.teamNotices.no_label_yet({ boxes: Number(n), mailAt: a.mailAt ?? "", ...shop }),
+    page: "/labels",
+    audience: "leads",
+    topic: "forgotten",
+    phones: { sound: "once", dayWork: true, until: new Date(a.mailAt ?? 0) },
+  };
+});
+
+// ---- The shop and its devices -------------------------------------------------------------------
+
+const tabletIsSilent: WriteTeam = async (context, a) => {
+  const d = await context.trx
+    .selectFrom("shop_device")
+    .select(["id", "roastery_id", "place", "seen_at", "signed_out_at", "is_behind"])
+    .where("id", "=", a.deviceId ?? "")
+    .executeTakeFirst();
+  if (!d || d.signed_out_at || d.is_behind) return [];
+  // It is back.
+  if (d.seen_at && context.now.getTime() - d.seen_at.getTime() < 60_000) return [];
+  const shop = await shopRow(context, d.roastery_id ?? undefined);
+  if (!shop || a.on !== shop.today) return [];
+  return [
+    at(shop, {
+      key: `silent:${d.id}:${a.on}`,
+      kind: "tablet_silent",
+      words: w.teamNotices.tablet_is_silent({ place: d.place }),
+      page: "/team/devices",
+      audience: "leads",
+      topic: null,
+      phones: { sound: "once", until: midnight(shop) },
+    }),
+  ];
+};
+const nobodyTaps = about((_, a) => ({
+  key: `nobody_taps:${a.on}`,
+  kind: "nobody_taps",
+  words: w.teamNotices.nobody_taps({ people: 3 }),
+  page: "/team/devices",
+  audience: "leads",
+  topic: null,
+  phones: { sound: "once" },
+}));
+
+const isItYou: WriteTeam = async (context, a) => {
+  const ask = await context.trx
+    .selectFrom("its_me as i")
+    .innerJoin("shop_device as d", "d.id", "i.device_id")
+    .select(["i.id", "i.user_id", "i.until", "i.answer", "d.roastery_id", "d.place", "d.kind", "d.platform"])
+    .where("i.id", "=", a.askId ?? "")
+    .executeTakeFirst();
+  if (!ask || ask.answer || ask.until <= context.now) return [];
+  const shop = await shopRow(context, ask.roastery_id ?? undefined);
+  if (!shop) return [];
+  const device = ask.kind === "phone" ? "phone" : ask.platform === "ios" ? "iPad" : "tablet";
+  return [
+    at(shop, {
+      key: `its_me:${ask.id}`,
+      kind: "its_me",
+      words: w.teamNotices.is_it_you({ place: ask.place, device }),
+      page: "/its-me",
+      audience: "counter",
+      person: ask.user_id,
+      topic: null,
+      phones: { sound: "once", urgent: true, until: ask.until },
+      data: { ask: ask.id },
+      inTheList: false,
+    }),
+  ];
+};
+const openTheAppOnce: WriteTeam = async (context, a) => {
+  const d = await context.trx
+    .selectFrom("device as d")
+    .innerJoin("roastery_member as m", "m.user_id", "d.user_id")
+    .select(["d.id", "d.user_id", "m.roastery_id"])
+    .where("d.id", "=", a.deviceId ?? "")
+    .where("d.warned_at", "is not", null)
+    .limit(1)
+    .executeTakeFirst();
+  const shop = d && (await shopRow(context, d.roastery_id));
+  if (!d || !shop) return [];
+  return [
+    at(shop, {
+      key: `open_once:${d.id}:${a.on}`,
+      kind: "open_once",
+      words: w.teamNotices.open_the_app_once({ shop: shop.name }),
+      audience: "counter",
+      person: d.user_id,
+      topic: null,
+      phones: { sound: "none" },
+      inTheList: false,
+    }),
+  ];
+};
+const closesEarly = about(async (shop, a, context) => {
+  const d = await context.trx
+    .selectFrom("other_day")
+    .select(["is_closed", "opens", "closes"])
+    .where("roastery_id", "=", shop.id)
+    .where("day", "=", plainDate(a.on ?? shop.today))
+    .executeTakeFirst();
+  if (!d || a.on !== shop.today || (!d.is_closed && d.closes === null && d.opens === null)) return null;
+  const { n } = await context.trx
+    .selectFrom("orders")
+    .select((e) => e.fn.countAll<string>().as("n"))
+    .where("roastery_id", "=", shop.id)
+    .where("status", "=", "ready")
+    .where("is_test", "=", false)
+    .executeTakeFirstOrThrow();
+  return {
+    key: `other_hours:${a.on}:${a.at}`,
+    kind: "closes_early",
+    words: w.teamNotices.closes_early({
+      who: (await nameOf(context, a.by)) ?? "Somebody",
+      closes: d.closes === null ? null : atLocal(shop.today, d.closes, shop.timeZone).toISOString(),
+      people: Number(n),
+      ...shop,
+    }),
+    page: "/hours",
+    audience: "leads",
+    topic: "happened",
+    phones: { sound: "once", until: midnight(shop) },
+    notFor: a.notFor ?? null,
+  };
+});
+
+// ---- The work of the next days ------------------------------------------------------------------
+
+const GRAMS_PER_POUND = 453.592;
+/** A medium roast. For a coffee that nobody has weighed yet. */
+const USUAL_LOSS_BPS = 1500;
+const ordersClosed: WriteTeam = async (context, a) => {
+  const { trx } = context;
+  const r = await trx
+    .selectFrom("roast")
+    .select(["id", "roast_on", "roastery_id", "status"])
+    .where("id", "=", a.roastId ?? "")
+    .where("status", "=", "closed")
+    .executeTakeFirst();
+  const shop = r && (await shopRow(context, r.roastery_id));
+  if (!r || !shop) return [];
+  const { rows } = await sql<{ id: string; name: string; bags: number; grams: number }>`
+    select p.id, p.name, sum(i.quantity)::int as bags, sum(i.quantity * coalesce(i.grams, 340))::int as grams
+    from order_item i join orders o on o.id = i.order_id join product_variant v on v.id = i.product_variant_id
+    join product p on p.id = v.product_id
+    where i.roast_id = ${r.id} and not o.is_test and o.status in ('placed', 'scheduled')
+    group by p.id, p.name order by grams desc`.execute(trx);
+  if (rows.length === 0) return [];
+  const losses = await context.amongNumbers((numbers) =>
+    numbers
+      .selectFrom("coffee_loss")
+      .select(["product_id", "loss_bps"])
+      .where("roastery_id", "=", shop.id)
+      .execute(),
+  );
+  const lossOf = (id: string) => losses.find((l) => l.product_id === id)?.loss_bps ?? USUAL_LOSS_BPS;
+  const green = rows.map((c) => c.grams / (1 - lossOf(c.id) / 10_000) / GRAMS_PER_POUND);
+  const machine = await trx
+    .selectFrom("roaster_machine")
+    .select(["largest_batch_lb", "smallest_batch_lb", "batches_an_hour"])
+    .where("roastery_id", "=", shop.id)
+    .executeTakeFirst();
+  const batches = machine
+    ? green.reduce(
+        (n, lb) =>
+          n + batchesFor(lb, Number(machine.largest_batch_lb), Number(machine.smallest_batch_lb)).count,
+        0,
+      )
+    : null;
+  return [
+    at(shop, {
+      key: `orders_closed:${r.id}`,
+      kind: "next_roast",
+      words: w.teamNotices.tomorrows_roast({
+        on: r.roast_on,
+        bags: rows.reduce((n, c) => n + c.bags, 0),
+        greenLb: green.reduce((n, lb) => n + lb, 0),
+        batches,
+        hours: machine && batches && machine.batches_an_hour > 0 ? batches / machine.batches_an_hour : null,
+        first: rows[0]?.name ?? null,
+      }),
+      page: `/roasts/${r.roast_on}`,
+      audience: "leads",
+      topic: "next_roast",
+      phones: { sound: "none" },
+    }),
+  ];
+};
+const newOrder = aboutOrder((o, a) => {
+  if (o.status === "cancelled" || a.because) return null;
+  const [bag] = o.bags;
+  return {
+    key: `order:${o.id}`,
+    kind: "new_order",
+    words: w.teamNotices.new_order({
+      bags: o.bags.reduce((n, b) => n + b.quantity, 0),
+      coffee: o.bags.length === 1 && bag ? bag.name : null,
+      on: o.roastOn,
+      ...shopOf(o),
+    }),
+    page: `/orders/${o.number}`,
+    audience: "leads",
+    topic: "new_order",
+    phones: quietly,
+  };
+});
+const businessAsks: WriteTeam = async (context, a) => {
+  const { trx } = context;
+  if (a.accountId) {
+    const c = await trx
+      .selectFrom("wholesale_account as a")
+      .innerJoin("company as c", "c.id", "a.company_id")
+      .select(["a.id", "a.roastery_id", "a.status", "c.name"])
+      .where("a.id", "=", a.accountId)
+      .executeTakeFirst();
+    const shop = c?.status === "asked" ? await shopRow(context, c.roastery_id) : null;
+    if (!c || !shop) return [];
+    return [
+      at(shop, {
+        key: `business:${c.id}`,
+        kind: "business",
+        words: w.teamNotices.business_asks({ company: c.name }),
+        page: "/wholesale",
+        audience: "leads",
+        topic: null,
+        phones: { sound: "once" },
+      }),
+    ];
+  }
+  const o = await trx
+    .selectFrom("wholesale_order as o")
+    .innerJoin("company as c", "c.id", "o.company_id")
+    .leftJoin("roast as r", "r.id", "o.roast_id")
+    .select(["o.id", "o.number", "o.roastery_id", "o.status", "o.roast_on", "r.cutoff_at", "c.name"])
+    .select((e) =>
+      e
+        .selectFrom("wholesale_order_line as l")
+        .select((x) => x.fn.sum<number>("l.bags").as("bags"))
+        .whereRef("l.order_id", "=", "o.id")
+        .as("bags"),
+    )
+    .where("o.id", "=", a.orderId ?? "")
+    .executeTakeFirst();
+  const shop = o?.status === "asked" ? await shopRow(context, o.roastery_id) : null;
+  if (!o || !shop || !o.roast_on) return [];
+  return [
+    at(shop, {
+      key: `business_order:${o.id}`,
+      kind: "business",
+      words: o.cutoff_at
+        ? w.teamNotices.business_would_like({
+            company: o.name,
+            bags: Number(o.bags ?? 0),
+            on: o.roast_on,
+            until: o.cutoff_at.toISOString(),
+            ...shop,
+          })
+        : w.teamNotices.business_asks({ company: o.name }),
+      page: "/wholesale",
+      audience: "leads",
+      topic: null,
+      phones: { sound: "once" },
+    }),
+  ];
+};
+
+// ---- Something happened to a bag, a box or a batch ----------------------------------------------
+
+const WHAT_IS_WRONG: Readonly<Record<string, string>> = {
+  wrong_coffee: "got another coffee",
+  wrong_grind: "got the wrong grind",
+  missing_bag: "misses a bag",
+  too_little: "got too little coffee",
+  torn_bag: "got a torn bag",
+  old_date: "got an old bag",
+  burnt_or_stale: "says that the coffee is not good",
+  damaged_box: "got a damaged box",
+  not_here: "says that the box never came",
+  given_to_someone_else: "says that somebody else got the bag",
+  shop_closed: "stood at your door",
+};
+const shopProblem: WriteTeam = async (context, a) => {
+  const o = await oneOrder(context, a.orderId);
+  const r = await context.trx
+    .selectFrom("problem_report")
+    .select(["id", "reason", "status"])
+    .where("id", "=", a.reportId ?? "")
+    .executeTakeFirst();
+  // The question about it has its own notice, and so has a closed door.
+  if (!o || !r || r.reason === "shop_closed") return [];
+  return [
+    at(shopOf(o), {
+      key: `problem:${r.id}`,
+      kind: "problem",
+      words: w.teamNotices.something_is_wrong({
+        name: o.counterName,
+        what: WHAT_IS_WRONG[r.reason] ?? "says that something is wrong",
+      }),
+      page: `/problems/${r.id}`,
+      audience: "leads",
+      topic: "happened",
+      phones: quietly,
+    }),
+  ];
+};
+const boxIsBack = aboutOrder((o, a) => ({
+  key: `box_back:${a.boxId}`,
+  kind: "box_back",
+  words: w.teamNotices.box_is_back({ name: o.counterName }),
+  page: `/orders/${o.number}`,
+  audience: "leads",
+  topic: "happened",
+  phones: quietly,
+}));
+const nobodyCame = aboutOrder((o) =>
+  o.status === "expired"
+    ? {
+        key: `nobody_came:${o.id}`,
+        kind: "nobody_came",
+        words: w.teamNotices.nobody_came({ name: o.counterName }),
+        page: `/orders/${o.number}`,
+        audience: "leads",
+        topic: "happened",
+        phones: quietly,
+      }
+    : null,
+);
+const bagsWait = about(async (shop, a, { trx }) => {
+  const { n } = await trx
+    .selectFrom("orders")
+    .select((e) => e.fn.countAll<string>().as("n"))
+    .where("roastery_id", "=", shop.id)
+    .where("status", "=", "ready")
+    .where("is_test", "=", false)
+    .where("ready_at", "<", atLocal(addDays(shop.today, -2), 0, shop.timeZone))
+    .executeTakeFirstOrThrow();
+  return Number(n) === 0
+    ? null
+    : {
+        key: `bags_wait:${a.since}`,
+        kind: "bags_wait",
+        words: w.teamNotices.bags_wait({ bags: Number(n) }),
+        page: "/orders?show=waiting",
+        audience: "leads",
+        topic: "happened",
+        phones: quietly,
+      };
+});
+const batchLost = about(async (_shop, a, context) => {
+  const b = await context.amongNumbers((numbers) =>
+    numbers
+      .selectFrom("roast_batch")
+      .select(["id", "batch_number", "because", "product_id"])
+      .where("id", "=", a.batchId ?? "")
+      .executeTakeFirst(),
+  );
+  const coffee =
+    b &&
+    (await context.trx
+      .selectFrom("product")
+      .select("name")
+      .where("id", "=", b.product_id)
+      .executeTakeFirst());
+  if (!b || !coffee) return null;
+  return {
+    key: `batch_lost:${b.id}`,
+    kind: "batch_lost",
+    words: w.teamNotices.batch_lost_more({
+      coffee: coffee.name,
+      number: b.batch_number,
+      who: await nameOf(context, a.by),
+      because: b.because === null ? null : (w.LOST_BECAUSE[b.because] ?? null),
+    }),
+    page: "/roasts/log",
+    audience: "leads",
+    topic: "happened",
+    phones: quietly,
+  };
+});
+
+/** `Jamie`, or `The tablet at the counter` for whatever was tapped there without a name. */
+async function whoDid({ trx }: MailContext, userId: string | undefined): Promise<string> {
+  if (!userId || userId === "system") return "Somebody";
+  const u = await trx
+    .selectFrom("auth_user as u")
+    .leftJoin("shop_device as d", "d.user_id", "u.id")
+    .select(["u.name", "d.id as device", "d.place"])
+    .where("u.id", "=", userId)
+    .executeTakeFirst();
+  if (!u) return "Somebody";
+  if (!u.device) return w.firstName(u.name) || "Somebody";
+  return u.place ? `Somebody ${w.PLACE_WORDS[u.place]}` : "Somebody";
+}
+const somethingChanged = about(async (_shop, a, context) => {
+  const o = a.orderId ? await oneOrder(context, a.orderId) : null;
+  return {
+    key: `changed:${a.id}`,
+    kind: "changed",
+    words: w.teamNotices.changed({
+      who: await whoDid(context, a.by),
+      what: a.what ?? "",
+      coffee: a.coffee ?? null,
+      name: o?.counterName ?? null,
+      n: Number(a.n ?? 0),
+      because: a.because ?? null,
+    }),
+    page: o ? `/orders/${o.number}` : (a.page ?? ""),
+    audience: "leads",
+    topic: "happened",
+    notFor: a.notFor ?? null,
+  };
+});
+
+// ---- Weeks, money and dates ---------------------------------------------------------------------
+
+const money = (
+  key: (a: About, shop: Shop) => string,
+  words: (a: About, shop: Shop) => w.NoticeWords | null,
+  page: string,
+  topic: "week" | "money" | "payout" = "money",
+  audience: "leads" | "owner" = "leads",
+): WriteTeam =>
+  about((shop, a) => {
+    const said = words(a, shop);
+    return said
+      ? { key: key(a, shop), kind: topic, words: said, page, audience, topic, phones: quietly }
+      : null;
+  });
+const payout =
+  (words: () => w.NoticeWords, isStill: (status: string) => boolean): WriteTeam =>
+  async (context, a) => {
+    const p = await context.trx
+      .selectFrom("payout")
+      .select(["id", "roastery_id", "status", "tries"])
+      .where("id", "=", a.payoutId ?? "")
+      .executeTakeFirst();
+    const shop = p && isStill(p.status) ? await shopRow(context, p.roastery_id) : null;
+    return p && shop
+      ? [
+          at(shop, {
+            key: `payout:${p.id}:${p.tries}:${p.status === "failed" ? "back" : "out"}`,
+            kind: "payout",
+            words: words(),
+            page: `/payouts/${p.id}`,
+            audience: "leads",
+            topic: "payout",
+            phones: quietly,
+          }),
+        ]
+      : [];
+  };
+
+// ---- The team, and what would stop orders -------------------------------------------------------
+
+/** They have no switch, like their emails: whoever does nothing here cannot sell. */
+const house = (
+  key: (a: About, shop: Shop) => string,
+  words: (a: About, shop: Shop, context: MailContext) => Promise<w.NoticeWords | null> | w.NoticeWords | null,
+  page: string,
+  how: { readonly audience: "leads" | "owner"; readonly sound: "once" | "none"; readonly kind: string },
+): WriteTeam =>
+  about(async (shop, a, context) => {
+    const said = await words(a, shop, context);
+    return said
+      ? {
+          key: key(a, shop),
+          kind: how.kind,
+          words: said,
+          page,
+          audience: how.audience,
+          topic: null,
+          phones: { sound: how.sound },
+        }
+      : null;
+  });
+const someoneAsks: WriteTeam = async (context, a) => {
+  const r = await context.trx
+    .selectFrom("access_request as q")
+    .select(["q.id", "q.roastery_id", "q.answered_at", "q.person_name", "q.email"])
+    .where("q.claim_id", "=", a.claimId ?? "")
+    .executeTakeFirst();
+  const shop = r && !r.answered_at ? await shopRow(context, r.roastery_id) : null;
+  return r && shop
+    ? [
+        at(shop, {
+          key: `asks:${r.id}`,
+          kind: "team",
+          words: w.teamNotices.asks_to_join({ name: r.person_name || r.email }),
+          page: "/team",
+          audience: "owner",
+          topic: null,
+          phones: { sound: "none" },
+          data: { request: r.id },
+        }),
+      ]
+    : [];
+};
+
+const HELD_BECAUSE: Readonly<Record<string, string>> = {
+  license_ran_out: "Your food license ran out.",
+  bank_missing: "Something about your bank account is missing.",
+  agreement_missing: "The new agreement waits for your signature.",
+  details_unconfirmed: "Nobody has said whether your details are still right.",
+  us: "We have stopped them. The page says why.",
+};
+
+export const TEAM_MAILS: Readonly<Record<string, WriteTeam>> = {
+  // Only on phones and tablets
+  somebody_is_here: somebodyIsHere,
+  set_aside: setAside,
+  do_not_hand_over: doNotHandOver,
+  no_label_yet: noLabelYet,
+  tablet_is_silent: tabletIsSilent,
+  nobody_taps: nobodyTaps,
+  is_it_you: isItYou,
+  open_the_app_once: openTheAppOnce,
+  closes_early: closesEarly,
+  something_changed: somethingChanged,
+  // Beside an email
+  shop_question: shopQuestion,
+  did_you_roast: didYouRoast,
+  before_roast: ordersClosed,
+  shop_new_order: newOrder,
+  wholesale_asked: businessAsks,
+  shop_problem: shopProblem,
+  box_back: boxIsBack,
+  nobody_came: nobodyCame,
+  pickups_wait: bagsWait,
+  batch_lost: batchLost,
+  week_ready: money(
+    (a) => `week:${a.week}`,
+    () => w.teamNotices.week_is_ready({ things: 0 }),
+    "/review",
+    "week",
+  ),
+  month_ready: money(
+    (a) => `month:${a.month}`,
+    (a) => w.teamNotices.month_is_ready({ month: w.monthName((a.month ?? "").slice(0, 10)) }),
+    "/review",
+    "week",
+  ),
+  tax_form_ready: money((a) => `tax_form:${a.year}`, w.teamNotices.tax_form, "/payouts", "payout"),
+  payout_sent: payout(w.teamNotices.payout_leaves, (status) => status !== "failed"),
+  payout_failed: payout(w.teamNotices.payout_came_back, (status) => status === "failed"),
+  someone_asks: someoneAsks,
+  license_ends: house(
+    (a) => `license:${a.on}`,
+    (a, shop) => (a.on ? w.teamNotices.license_ends({ on: a.on, ...shop }) : null),
+    "/page",
+    { audience: "owner", sound: "none", kind: "stops_orders" },
+  ),
+  scorecard: house((a) => `goal:${a.day}`, w.teamNotices.goal_missed, "/quality", {
+    audience: "owner",
+    sound: "none",
+    kind: "stops_orders",
+  }),
+  orders_held: house(
+    (a, shop) => `held:${shop.today}:${a.because}`,
+    async (a, shop, { trx }) => {
+      const r = await trx
+        .selectFrom("roastery")
+        .select("held_because")
+        .where("id", "=", shop.id)
+        .executeTakeFirst();
+      return r?.held_because
+        ? w.teamNotices.orders_are_off({ because: HELD_BECAUSE[a.because ?? ""] ?? "The page says why." })
+        : null;
+    },
+    "",
+    { audience: "leads", sound: "once", kind: "orders_off" },
+  ),
+  orders_paused: house(
+    (a) => `paused:${a.at}`,
+    async (a, shop, { trx, now }) => {
+      const r = await trx
+        .selectFrom("roastery")
+        .select(["status", "paused_at"])
+        .where("id", "=", shop.id)
+        .executeTakeFirst();
+      // Whoever has pressed "Pause" knows it. Three days later they may have forgotten.
+      if (a.again !== "yes" || r?.status !== "paused" || !r.paused_at) return null;
+      return w.teamNotices.still_paused({
+        days: Math.max(1, Math.round((now.getTime() - r.paused_at.getTime()) / 86_400_000)),
+      });
+    },
+    "/pause",
+    { audience: "owner", sound: "none", kind: "stops_orders" },
+  ),
+  shop_is_open: house((_, shop) => `open:${shop.id}`, w.teamNotices.you_are_open, "", {
+    audience: "leads",
+    sound: "none",
+    kind: "our_answer",
+  }),
+  not_open_yet: house((_, shop) => `not_open:${shop.today}`, w.teamNotices.not_open_yet, "/open", {
+    audience: "owner",
+    sound: "none",
+    kind: "our_answer",
+  }),
+  both_sides_read: aboutOrder((o, a) => ({
+    key: `looked_again:${a.reportId}`,
+    kind: "our_answer",
+    words: w.teamNotices.looked_again({ name: o.counterName }),
+    page: `/problems/${a.reportId}`,
+    audience: "owner",
+    topic: null,
+    phones: quietly,
+  })),
+};
+/** Those that are only on phones and tablets, and no email. */
+export const TEAM_ONLY: readonly string[] = [
+  "somebody_is_here",
+  "set_aside",
+  "do_not_hand_over",
+  "no_label_yet",
+  "tablet_is_silent",
+  "nobody_taps",
+  "is_it_you",
+  "open_the_app_once",
+  "closes_early",
+  "something_changed",
+];

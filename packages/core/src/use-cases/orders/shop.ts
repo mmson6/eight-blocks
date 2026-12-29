@@ -1,14 +1,15 @@
 import { CHOICES, whenSilent } from "../../orders/choices";
 import { holdUntil } from "../../orders/hold";
-import { UNDO_MINUTES } from "../../orders/transitions";
+import { UNDO_MINUTES, UNDO_READY_MINUTES } from "../../orders/transitions";
 import type { UnitOfWork } from "../../ports/unit-of-work";
 import type { Clock } from "../../shared/clock";
-import { localTime } from "../../shared/local-time";
+import { atLocal, localTime } from "../../shared/local-time";
 import { addDays, daysBetween, type PlainDate } from "../../shared/plain-date";
 import { NotFound, Refused } from "../../shared/refused";
 import type { Who } from "../../shared/who";
 import { openDaysOf } from "../menu";
 import type { By, OrderRecord, Tx } from "../tx";
+import { nobodyWaitsFor } from "./arrivals";
 import { coffeesIn } from "./in-a-set";
 import { may } from "./may";
 import { arrivesAt, eveningOf, moveTo, offersFor, timesOn } from "./moving";
@@ -24,9 +25,25 @@ export interface ShopDeps {
 export interface Member {
   readonly userId: string;
   readonly shopId: string;
+  /** The device on which somebody tapped. It gets no notice about it. */
+  readonly session?: string;
 }
 const whoIs = (m: Member): Who => ({ kind: "user", userId: m.userId });
 const byMember = (m: Member): By => ({ kind: "roastery_member", userId: m.userId });
+
+/** How long a tap may have waited on a device without a signal. */
+const OLDEST_TAP_HOURS = 72;
+/** When it was done. A tap that has waited says how long ago that was, because the clock of a tablet can be wrong. */
+export interface TapTime {
+  /** In seconds. */
+  readonly ago?: number;
+}
+export function tappedAt(now: Date, { ago = 0 }: TapTime): Date {
+  if (ago > OLDEST_TAP_HOURS * 3600) throw new Refused("too_late", { why: "too_old" });
+  return new Date(now.getTime() - Math.max(0, ago) * 1000);
+}
+/** Nobody hears before seven in the morning that a bag is ready. */
+const FIRST_NEWS_MINUTES = 7 * 60;
 
 const later = (a: Date, b: Date): Date => (a > b ? a : b);
 const minutesLater = (at: Date, minutes: number): Date => new Date(at.getTime() + minutes * 60_000);
@@ -58,12 +75,24 @@ async function ordersIn(tx: Tx, m: Member, roastId: string) {
  */
 export const makeRoasted =
   ({ unit, clock }: ShopDeps) =>
-  (m: Member, roastId: string, productIds: readonly string[] | null): Promise<{ readonly orders: number }> =>
+  (
+    m: Member,
+    roastId: string,
+    productIds: readonly string[] | null,
+    when: TapTime & {
+      /** Pressed after midnight, or on the next morning: this day stands on every bag. */
+      readonly on?: PlainDate;
+    } = {},
+  ): Promise<{ readonly orders: number }> =>
     unit.run(whoIs(m), async (tx) => {
       const now = clock.now();
+      const at = tappedAt(now, when);
       const { roast, orders } = await ordersIn(tx, m, roastId);
       if (roast.status === "roasted" || roast.status === "cancelled") throw new Refused("changed_meanwhile");
-      const today = localTime(now, orders[0]?.shop.timeZone ?? "UTC").day;
+      const zone = (orders[0]?.shop ?? (await tx.roasts.shopOf(roastId))).timeZone;
+      const today = when.on ?? localTime(at, zone).day;
+      const [oldest, newest] = [addDays(localTime(now, zone).day, -3), localTime(now, zone).day];
+      if (today < oldest || today > newest) throw new Refused("invalid_request", { field: "on" });
       let done = 0;
       let left = 0;
       for (const order of orders) {
@@ -78,15 +107,15 @@ export const makeRoasted =
           continue;
         }
         const to = may(order, "roast", "roastery", now);
-        await tx.orders.step(order, { to, event: "roasted", at: now, by: byMember(m) });
+        await tx.orders.step(order, { to, event: "roasted", at, by: byMember(m) });
         await tx.outbox.add(
-          { kind: "email", email: "just_roasted", about: { orderId: order.id, at: now.toISOString() } },
-          minutesLater(now, UNDO_MINUTES),
+          { kind: "email", email: "just_roasted", about: { orderId: order.id, at: at.toISOString() } },
+          later(now, minutesLater(at, UNDO_MINUTES)),
         );
         done += 1;
       }
       if (left === 0)
-        await tx.roasts.set(roast.id, { status: "roasted", roastedAt: now, roastedBy: m.userId });
+        await tx.roasts.set(roast.id, { status: "roasted", roastedAt: at, roastedBy: m.userId });
       return { orders: done };
     });
 
@@ -297,44 +326,66 @@ export async function mayLeaveTheShop(tx: Tx, order: OrderRecord): Promise<void>
 /** "Ready": the bag stands on the shelf with a name on it, and the seven days start (Web 7.1). */
 export const makeMarkReady =
   ({ unit, clock }: ShopDeps) =>
-  (m: Member, number: string): Promise<void> =>
+  (m: Member, number: string, when: TapTime = {}): Promise<void> =>
     unit.run(whoIs(m), async (tx) => {
       const now = clock.now();
+      const at = tappedAt(now, when);
       const order = await orderAt(tx, m, number);
-      if (order.status === "ready") return;
+      // Somebody else was faster, or they have it already.
+      if (order.status === "ready" || (when.ago && order.status === "fulfilled")) return;
       const to = may(order, "mark_ready", "roastery", now);
       await mayLeaveTheShop(tx, order);
-      const today = localTime(now, order.shop.timeZone).day;
+      const today = localTime(at, order.shop.timeZone).day;
       await tx.orders.step(order, {
         to,
         event: "ready",
-        at: now,
+        at,
         by: byMember(m),
         change: {
-          readyAt: now,
+          readyAt: at,
           holdUntil: holdUntil(today, order.shop.market.holdDays, openDaysOf(order.shop)),
         },
       });
       // Whoever was asked "wait, or the money back?" has the answer now.
       await tx.choices.close(order.id, "outdated", now);
-      await tx.outbox.add({
-        kind: "email",
-        email: "ready",
-        about: { orderId: order.id, at: now.toISOString() },
+      // A tap on the wrong name can be taken back before anybody hears of it, and nobody is woken up by a bag of coffee.
+      const { day, minutes } = localTime(now, order.shop.timeZone);
+      const morning =
+        minutes < FIRST_NEWS_MINUTES ? atLocal(day, FIRST_NEWS_MINUTES, order.shop.timeZone) : now;
+      await tx.outbox.add(
+        { kind: "email", email: "ready", about: { orderId: order.id, at: at.toISOString() } },
+        later(morning, minutesLater(at, UNDO_READY_MINUTES)),
+      );
+    });
+
+/** The wrong name, within two minutes. Nobody has heard of it. */
+export const makeUndoReady =
+  ({ unit, clock }: ShopDeps) =>
+  (m: Member, number: string): Promise<void> =>
+    unit.run(whoIs(m), async (tx) => {
+      const now = clock.now();
+      const order = await orderAt(tx, m, number);
+      if (order.status === "roasted" || order.status === "placed") return;
+      await tx.orders.step(order, {
+        to: may(order, "undo_ready", "roastery", now),
+        event: "undone",
+        at: now,
+        by: byMember(m),
+        note: "ready",
+        change: { readyAt: null, holdUntil: null },
       });
     });
 
-export interface HandOver {
-  readonly proof: "name" | "code" | "qr";
+export interface HandOver extends TapTime {
+  /** "count": nobody saw it, but the count before closing says that the bag is gone (roasters 2.9). */
+  readonly proof: "name" | "code" | "qr" | "count";
   /** No code at hand, but a photo ID with the name of the order (Web 7.11). */
   readonly idSeen?: boolean;
   /** What the customer showed. */
   readonly code: string | null;
-  /** A tap without a signal carries its own time. */
+  /** The website says when it was pressed. The app says how long ago (`ago`). */
   readonly at: Date | null;
 }
-/** How long a tap may have waited in the browser of the shop. */
-const OLDEST_TAP_HOURS = 72;
 
 /** The bag is in the customer's hands. The money of the shop is released to its next payout. */
 export const makeHandOver =
@@ -342,32 +393,66 @@ export const makeHandOver =
   (m: Member, number: string, o: HandOver): Promise<void> =>
     unit.run(whoIs(m), async (tx) => {
       const now = clock.now();
-      const at = o.at && o.at < now ? o.at : now;
+      const at = o.at && o.at < now ? o.at : tappedAt(now, o);
       if (now.getTime() - at.getTime() > OLDEST_TAP_HOURS * 3_600_000) throw new Refused("too_late");
-      const order = await orderAt(tx, m, number);
-      if (order.status === "fulfilled") return;
-      await mayLeaveTheShop(tx, order);
-      if (o.code !== null && !(await tx.orders.codeIs(order.id, o.code))) throw new Refused("code_wrong");
-      if (o.code === null && !o.idSeen && (await tx.orders.needsCode(order.id)))
-        throw new Refused("code_wrong", { needs: "code" });
-      const to = may(order, "hand_over", "roastery", now);
-      await tx.orders.step(order, {
-        to,
-        event: "handed_over",
-        at,
-        by: byMember(m),
-        proof: o.proof,
-        ...(o.idSeen ? { note: "Photo ID" } : {}),
-        change: { fulfilledAt: at },
-      });
-      if (!order.isTest) await tx.orders.release(order.id, at);
-      await tx.choices.close(order.id, "outdated", now);
-      await tx.outbox.add({
-        kind: "email",
-        email: "picked_up",
-        about: { orderId: order.id, at: at.toISOString() },
-      });
+      await handOverOne(tx, m, await orderAt(tx, m, number), o, at, now);
     });
+
+/** One person, several bags: one tap (roasters 3.18). All of them, or none. */
+export const makeHandOverMany =
+  ({ unit, clock }: ShopDeps) =>
+  (m: Member, numbers: readonly string[], o: HandOver): Promise<void> =>
+    unit.run(whoIs(m), async (tx) => {
+      const now = clock.now();
+      for (const number of [...numbers].sort())
+        await handOverOne(tx, m, await orderAt(tx, m, number), o, tappedAt(now, o), now);
+    });
+
+/** It has waited for a signal for longer than this. What the tablet did not know then is nobody's fault. */
+const WAITED_SECONDS = 60;
+
+async function handOverOne(
+  tx: Tx,
+  m: Member,
+  order: OrderRecord,
+  o: HandOver,
+  at: Date,
+  now: Date,
+): Promise<void> {
+  if (order.status === "fulfilled") return;
+  const hasWaited = now.getTime() - at.getTime() > WAITED_SECONDS * 1000;
+  // The bag is gone, and its coffee was stopped in the meantime. Then the customer hears once more what is wrong with it.
+  const isStopped = await tx.stops.whyHeldBack(order.id);
+  if (isStopped && !hasWaited) await mayLeaveTheShop(tx, order);
+  if (o.code !== null && !(await tx.orders.codeIs(order.id, o.code))) throw new Refused("code_wrong");
+  if (o.code === null && !o.idSeen && o.proof !== "count" && (await tx.orders.needsCode(order.id)))
+    throw new Refused("code_wrong", { needs: "code" });
+  const to = may(order, "hand_over", "roastery", now);
+  await tx.orders.step(order, {
+    to,
+    event: "handed_over",
+    at,
+    by: byMember(m),
+    proof: o.proof,
+    ...(o.idSeen ? { note: "Photo ID" } : {}),
+    change: { fulfilledAt: at },
+  });
+  if (!order.isTest) await tx.orders.release(order.id, at);
+  await tx.choices.close(order.id, "outdated", now);
+  await nobodyWaitsFor(tx, order, now, m.userId);
+  await tx.friends.end(order.id, now);
+  if (isStopped && hasWaited)
+    await tx.outbox.add({
+      kind: "email",
+      email: isStopped.kind === "safety" ? "do_not_drink" : "batch_not_right",
+      about: { orderId: order.id, stopId: isStopped.stopId, again: "handed_over" },
+    });
+  await tx.outbox.add({
+    kind: "email",
+    email: "picked_up",
+    about: { orderId: order.id, at: at.toISOString() },
+  });
+}
 
 /** A wrong tap, within ten minutes (Web 7.18). */
 export const makeUndoHandOver =

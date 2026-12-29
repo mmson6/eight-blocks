@@ -1,0 +1,114 @@
+import { plainDate } from "@eightblocks/core";
+import * as mails from "@eightblocks/emails";
+import * as w from "@eightblocks/words";
+import type { MailContext, WriteMail } from "./mail-room";
+import { forCustomer, inApp, oneOrder, toCustomer } from "./order-mails";
+
+// What a customer hears about the counter: a new time, other hours on one day, and an answer to "I am here" (App C.2 to C.12).
+
+const hasFriend = async ({ trx }: MailContext, orderId: string): Promise<boolean> =>
+  (await trx
+    .selectFrom("friend_pickup")
+    .select("order_id")
+    .where("order_id", "=", orderId)
+    .where("ended_at", "is", null)
+    .executeTakeFirst()) !== undefined;
+
+const newTime = toCustomer(
+  (about, o) => `new_time:${o.id}:${about.at}`,
+  (context, about) => async (o, raw) => {
+    // It is on the shelf in the meantime, or the shop has said another one.
+    if (!["placed", "scheduled", "roasted"].includes(raw.status)) return null;
+    if (raw.pickupFrom?.toISOString() !== about.at) return null;
+    const withFriend = await hasFriend(context, raw.id);
+    const was = about.was || null;
+    return {
+      mail: mails.newTime(o, { was, hasFriend: withFriend }),
+      app: { words: w.notices.new_time(o, { was, withFriend }) },
+    };
+  },
+  { atOnce: true },
+);
+
+const otherHours = toCustomer(
+  (about, o) => `other_hours:${o.id}:${about.on}:${about.at}`,
+  (context, about) => async (o, raw) => {
+    const on = plainDate(about.on ?? o.today);
+    if (on < o.today || !["placed", "scheduled", "roasted", "ready", "expired"].includes(raw.status))
+      return null;
+    const row = await context.trx
+      .selectFrom("other_day")
+      .select(["is_closed", "opens", "closes", "note"])
+      .where("roastery_id", "=", raw.shopId)
+      .where("day", "=", on)
+      .executeTakeFirst();
+    const isBack = about.after === "all";
+    // Changed once more in between: the newer message says it.
+    if (isBack !== (row === undefined)) return null;
+    const how = isBack ? "as_usual" : row?.is_closed ? "closed" : row?.closes != null ? "earlier" : "later";
+    const day = {
+      on,
+      how,
+      at: how === "earlier" ? (row?.closes ?? null) : how === "later" ? (row?.opens ?? null) : null,
+    } as const;
+    const withFriend = await hasFriend(context, raw.id);
+    return {
+      mail: mails.otherHours(o, { ...day, note: row?.note ?? null, hasFriend: withFriend }),
+      app: { words: w.notices.other_hours(o, { ...day, withFriend }) },
+    };
+  },
+  // Somebody may be on the way already.
+  { atOnce: true },
+);
+
+/** Only on the phone: whoever has no app has the page open that says the same. */
+const onPhone =
+  (
+    key: (about: Readonly<Record<string, string>>, orderId: string) => string,
+    words: (
+      o: Awaited<ReturnType<typeof forCustomer>>,
+      about: Readonly<Record<string, string>>,
+    ) => w.NoticeWords,
+    minutes: number,
+  ): WriteMail =>
+  async (context, about) => {
+    const order = await oneOrder(context, about.orderId);
+    const until = new Date(new Date(about.at ?? 0).getTime() + minutes * 60_000);
+    // Later it would only be wrong.
+    if (!order?.userId || !order.email || until < context.now) return [];
+    return [
+      {
+        to: order.email,
+        key: key(about, order.id),
+        orderId: order.id,
+        timeZone: order.timeZone,
+        mail: null,
+        app: {
+          ...inApp(order, order.userId),
+          words: words(await forCustomer(context, order), about),
+          until,
+        },
+        atOnce: true as const,
+      },
+    ];
+  };
+
+export const hereMails = {
+  new_time: newTime,
+  other_hours: otherHours,
+  opens_soon: onPhone(
+    (about, id) => `opens_soon:${id}:${about.at}`,
+    (o, about) => w.notices.opens_soon(o, about.at ?? ""),
+    20,
+  ),
+  not_here_yet: onPhone(
+    (about, id) => `not_here:${id}:${about.at}`,
+    (o) => w.notices.not_here_yet(o),
+    20,
+  ),
+  friend_at_closed_door: onPhone(
+    (about, id) => `friend_door:${id}:${about.at}`,
+    (o) => w.notices.friend_at_closed_door(o),
+    60,
+  ),
+} satisfies Record<string, WriteMail>;

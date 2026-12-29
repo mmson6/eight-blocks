@@ -55,6 +55,33 @@ export function roastStore(trx: Scoped, now: () => Date): Roasts {
         return r ? record(r) : null;
       }),
 
+    askAgain: (id, at) =>
+      asSystem(trx, async () => {
+        await trx.updateTable("roast").set({ ask_again_at: at }).where("id", "=", id).execute();
+      }),
+    roastsLate: (shopId) =>
+      asSystem(trx, async () => {
+        await trx.updateTable("roastery").set({ roasts_late: true }).where("id", "=", shopId).execute();
+      }),
+    closeEarly: (id, at) =>
+      asSystem(trx, async () => {
+        await trx.updateTable("roast").set({ cutoff_at: at }).where("id", "=", id).execute();
+        await trx
+          .updateTable("orders")
+          .set({ change_until: at })
+          .where("roast_id", "=", id)
+          .where("status", "=", "placed")
+          .where("change_until", ">", at)
+          .execute();
+        // Whoever has not read the amount yet comes along with the next roast (`planNext`).
+        await trx
+          .updateTable("subscription_turn")
+          .set({ charge_at: at })
+          .where("roast_id", "=", id)
+          .where("status", "=", "set_aside")
+          .execute();
+      }),
+
     toClose: (at, waitsFrom) =>
       asSystem(trx, async () => {
         const rows = await trx

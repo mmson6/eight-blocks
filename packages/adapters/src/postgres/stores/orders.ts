@@ -34,6 +34,14 @@ export const partsFrom = (json: unknown): OrderItem["madeOf"] =>
       }))
     : [];
 
+/** What the counter reads: their name in letters that it can call out, or the number in place of an insult (roasters 3.6). */
+export const counterNameOf = (o: {
+  readonly number: string;
+  readonly pickup_name: string | null;
+  readonly name_for_counter: string | null;
+  readonly hides_name: boolean;
+}): string => (o.hides_name ? o.number : (o.name_for_counter ?? o.pickup_name ?? o.number));
+
 /** The person decides which orders they may see. What stands in them is then read by our own code. */
 export async function loadOrders(trx: Scoped, now: Date, ids: readonly string[]): Promise<OrderRecord[]> {
   if (ids.length === 0) return [];
@@ -50,6 +58,7 @@ export async function loadOrders(trx: Scoped, now: Date, ids: readonly string[])
         "u.email as user_email",
         "r.pickup_from",
         "r.boxes_leave_at",
+        "r.ask_again_at",
         "t.released_at",
         "t.card_fee_cents",
       ])
@@ -57,12 +66,12 @@ export async function loadOrders(trx: Scoped, now: Date, ids: readonly string[])
         sql<Date>`coalesce(
           (select max(e.occurred_at) from order_event e where e.order_id = o.id and e.kind = any (
             case o.status
-              when 'placed' then array['placed', 'moved']
+              when 'placed' then array['placed', 'moved', 'counter']
               when 'scheduled' then array['scheduled', 'undone']
               when 'roasted' then array['roasted', 'returned']
               when 'ready' then array['ready', 'undone']
               when 'shipped' then array['shipped', 'reshipped']
-              when 'fulfilled' then array['handed_over', 'delivered', 'batch_choice']
+              when 'fulfilled' then array['handed_over', 'got_it', 'delivered', 'batch_choice']
               when 'expired' then array['expired']
               when 'cancelled' then array['cancelled']
               when 'refunded' then array['refunded']
@@ -72,6 +81,12 @@ export async function loadOrders(trx: Scoped, now: Date, ids: readonly string[])
       .select(
         sql<boolean>`coalesce((select s.status = 'returned' and s.settled_at is null from shipment s where s.order_id = o.id
                                order by s.created_at desc limit 1), false)`.as("came_back"),
+      )
+      .select(
+        sql<boolean>`o.status = 'fulfilled' and coalesce((select e.kind = 'got_it' from order_event e
+          where e.order_id = o.id and e.kind in ('handed_over', 'got_it') order by e.occurred_at desc, e.id desc limit 1), false)`.as(
+          "said_so",
+        ),
       )
       .where("o.id", "in", [...ids])
       .orderBy("o.number")
@@ -114,13 +129,17 @@ export async function loadOrders(trx: Scoped, now: Date, ids: readonly string[])
         fulfillment: o.fulfillment,
         changeUntil: o.change_until,
         cameBack: o.came_back,
+        saidSo: o.said_so,
         isNewBag: o.replaces_order_id !== null,
         pickupName: o.pickup_name,
+        counterName: counterNameOf(o),
         shipTo: o.ship_to as unknown as Address | null,
         roastId: o.roast_id,
         roastOn: o.roast_date,
-        pickupFrom: o.pickup_from,
+        pickupFrom: o.ready_by ?? o.pickup_from,
+        newTime: o.ready_by !== null,
         boxesLeaveAt: o.boxes_leave_at,
+        askAgainAt: o.ask_again_at,
         leavesOn: o.leaves_on,
         holdUntil: o.hold_until,
         arrives: o.arrives_from && o.arrives_until ? { from: o.arrives_from, until: o.arrives_until } : null,
@@ -229,6 +248,7 @@ export function orderStore(trx: Scoped, now: () => Date): Orders {
               ...(change?.roastOn === undefined ? {} : { roast_date: change.roastOn }),
               ...(change?.changeUntil === undefined ? {} : { change_until: change.changeUntil }),
               ...(change?.readyAt === undefined ? {} : { ready_at: change.readyAt }),
+              ...(change?.readyBy === undefined ? {} : { ready_by: change.readyBy }),
               ...(change?.holdUntil === undefined ? {} : { hold_until: change.holdUntil }),
               ...(change?.fulfilledAt === undefined ? {} : { fulfilled_at: change.fulfilledAt }),
               ...(change?.fulfillment === undefined ? {} : { fulfillment: change.fulfillment }),
@@ -537,6 +557,29 @@ export function orderStore(trx: Scoped, now: () => Date): Orders {
                     where id = ${item.id}`.execute(trx);
       }),
 
+    nameForCounter: (orderId, name) =>
+      asSystem(trx, async () => {
+        await trx.updateTable("orders").set({ name_for_counter: name }).where("id", "=", orderId).execute();
+      }),
+    hideName: (orderId) =>
+      asSystem(trx, async () => {
+        await trx.updateTable("orders").set({ hides_name: true }).where("id", "=", orderId).execute();
+      }),
+    promise: (orderId, at) =>
+      asSystem(trx, async () => {
+        await trx.updateTable("orders").set({ ready_by: at }).where("id", "=", orderId).execute();
+      }),
+    keepUntil: (orderId, day) =>
+      asSystem(trx, async () => {
+        await trx.updateTable("orders").set({ hold_until: day }).where("id", "=", orderId).execute();
+      }),
+    takeReadyBag: (variantId, bags) =>
+      asSystem(trx, async () => {
+        await sql`update product_variant set ready_quantity = greatest(ready_quantity - ${bags}, 0) where id = ${variantId}`.execute(
+          trx,
+        );
+      }),
+
     takeFromShelf: (order) =>
       asSystem(trx, async () => {
         const stops = stopStore(trx);
@@ -638,7 +681,7 @@ async function writeEvent(
   kind: EventArgs[1],
   at: Date,
   by: EventArgs[3],
-  proof?: "name" | "code" | "qr",
+  proof?: "name" | "code" | "qr" | "count",
   note?: string,
 ) {
   await trx

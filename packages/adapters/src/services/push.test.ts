@@ -14,7 +14,7 @@ const sender = makeNoticeSender(
       teamId: "TEAM123456",
       keyId: "KEY1234567",
       privateKey: pem(elliptic.privateKey),
-      appId: "market.eightblocks.app",
+      appIds: { customer: "market.eightblocks.app", roaster: "market.eightblocks.roasters" },
       isSandbox: false,
     },
     google: {

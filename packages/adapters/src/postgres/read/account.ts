@@ -2,6 +2,7 @@ import { type FolderTable, localTime, OUR_TIME_ZONE, type Who } from "@eightbloc
 import { type Scoped, withLook } from "../actor";
 import type { Database } from "../database";
 import { asSystem } from "../roles";
+import { roleFor } from "../team-role";
 import { pointsNow } from "./points";
 import { tasteAnswers } from "./taste";
 
@@ -27,7 +28,8 @@ export const readMe = (db: Database, who: Who & { readonly kind: "user" }, email
         .select(["r.slug", "r.name", "m.role"])
         .where("m.user_id", "=", who.userId)
         .orderBy("r.name")
-        .execute();
+        .execute()
+        .then((rows) => rows.map((s) => ({ ...s, role: roleFor(s.role) })));
       const businesses = await trx
         .selectFrom("company_member as m")
         .innerJoin("company as c", "c.id", "m.company_id")

@@ -36,6 +36,7 @@ export * from "./orders/arrival";
 export * from "./orders/bag";
 export * from "./orders/choices";
 export * from "./orders/gift";
+export * from "./orders/here";
 export * from "./orders/hold";
 export * from "./orders/mail-holidays";
 export { type OrderPlan, type Overdue, overdue } from "./orders/overdue";
@@ -52,7 +53,7 @@ export type { Geocoder } from "./ports/geocoder";
 export { HelperSilent, orWithout } from "./ports/helper-silent";
 export type { LabelReader, LabelWords } from "./ports/label-reader";
 export type { Letter, LetterBox, MailNews } from "./ports/letter-box";
-export type { NoticeSender, PhoneNotice } from "./ports/notice-sender";
+export type { AppName, NoticeSender, OnePhoneToTell, PhoneNotice } from "./ports/notice-sender";
 export * from "./ports/payment-gateway";
 export * from "./ports/payout-gateway";
 export type { PhoneCaller } from "./ports/phone-caller";
@@ -162,6 +163,7 @@ export { SYSTEM, VISITOR, type Who } from "./shared/who";
 export * from "./shelf/at-home";
 export * from "./shelf/bag";
 export * from "./shelf/notes";
+export * from "./team/who-rings";
 export * from "./use-cases/account/accounts";
 export * from "./use-cases/account/goodbye";
 export { addressKey } from "./use-cases/account/learn";
@@ -205,10 +207,13 @@ export * from "./use-cases/numbers/steps-named";
 export * from "./use-cases/numbers/typing";
 export { allOf, SomeFailed, whatFailed } from "./use-cases/one-by-one";
 export { makeCheckAddressLater } from "./use-cases/orders/address-later";
+export * from "./use-cases/orders/arrivals";
 export * from "./use-cases/orders/boxes";
 export * from "./use-cases/orders/choose";
 export * from "./use-cases/orders/clock";
+export * from "./use-cases/orders/counter";
 export * from "./use-cases/orders/customer";
+export * from "./use-cases/orders/friend";
 export { GIFT_ROASTS, type GiftDay, makeGiftDays } from "./use-cases/orders/gift-days";
 export {
   addressForGiver,
@@ -228,6 +233,8 @@ export { makeBoxMeasured, OFTEN_WRONG } from "./use-cases/orders/measured";
 export * from "./use-cases/orders/money-back";
 export * from "./use-cases/orders/more";
 export * from "./use-cases/orders/moving";
+export * from "./use-cases/orders/names";
+export * from "./use-cases/orders/promises";
 export * from "./use-cases/orders/refunds";
 export * from "./use-cases/orders/shop";
 export * from "./use-cases/ours/books";
@@ -289,6 +296,7 @@ export * from "./use-cases/shelf";
 export * from "./use-cases/shop/coffees";
 export { makeCutOutBags } from "./use-cases/shop/cut-outs";
 export * from "./use-cases/shop/days";
+export * from "./use-cases/shop/devices";
 export * from "./use-cases/shop/goods";
 export * from "./use-cases/shop/imports";
 export {
@@ -297,8 +305,10 @@ export {
   type NewsWish,
   type ShopWords,
 } from "./use-cases/shop/news";
+export * from "./use-cases/shop/other-days";
 export * from "./use-cases/shop/place";
 export * from "./use-cases/shop/team";
+export * from "./use-cases/shop/team-phones";
 export * from "./use-cases/talk";
 export * from "./use-cases/telling/came-back";
 export * from "./use-cases/telling/morning";
@@ -335,6 +345,7 @@ export {
 export type { PlannedOrder, Supplier, Wanted } from "./use-cases/wholesale/sheet";
 export { hasNewerCertificate } from "./use-cases/wholesale/steps";
 export * from "./use-cases/work/day";
+export * from "./use-cases/work/watch";
 export * from "./wholesale/bags";
 export * from "./wholesale/bill";
 export * from "./wholesale/on-its-way";

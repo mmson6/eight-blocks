@@ -45,6 +45,12 @@ export const JOBS: readonly JobSpec[] = [
   // A new picture of a coffee: the app shows its bag alone (decisions/0030).
   { name: "bags_to_cut_out", next: everyMinutes(1), run: (app) => app.cutOutBags() },
   { name: "did_the_shop_press", next: everyMinutes(10), run: (app) => app.askWhoForgot() },
+  // Somebody at the counter whom nobody has answered for twenty minutes.
+  { name: "people_at_counters", next: everyMinutes(1), run: (app) => app.endArrivals() },
+  // After everything above, so what somebody has just done leaves the phones of the others in the same round.
+  { name: "notices_that_are_over", next: everyMinutes(1), run: (app) => app.endNotes() },
+  { name: "tablets_that_are_dark", next: everyMinutes(1), run: (app) => app.watchTablets() },
+  { name: "labels_before_the_mail", next: everyMinutes(5), run: (app) => app.remindLabels() },
   { name: "end_of_holds", next: everyMinutes(10), run: (app) => app.endHolds() },
   { name: "open_choices", next: everyMinutes(10), run: (app) => app.closeChoices() },
   { name: "questions_to_shops", next: everyMinutes(10), run: (app) => app.closeShopQuestions() },
@@ -74,6 +80,7 @@ export const JOBS: readonly JobSpec[] = [
   },
   // After midnight everywhere here, so yesterday is over.
   { name: "how_shops_stand", next: dailyAt(9, 5), run: (app) => app.standings.nightly() },
+  { name: "phones_we_would_forget", next: dailyAt(15, 5), run: (app) => app.warnPhones() },
   { name: "what_a_box_costs", next: dailyAt(8, 10), run: (app) => app.postagePrices.weekly() },
   { name: "what_we_have_to_do", next: dailyAt(14, 20), run: (app) => app.remindUs() },
   { name: "roasts_ahead", next: dailyAt(8, 40), run: (app) => app.openRoastsAhead() },
@@ -146,6 +153,10 @@ export function makeWorker(app: App, log: WorkerLog): Worker {
         const result = await app.sendMail(String(payload.email), about);
         return result === "sent" ? null : result.waitUntil;
       }
+      // Somebody has just answered it. The others see who it was, and do not wait for the next minute.
+      case "note_over":
+        await app.endNotes({ shopId: about.shopId ?? "", key: about.key ?? "", by: about.by ?? "" });
+        return null;
       case "dispute":
         await app.sendDispute(about.disputeId ?? "");
         return null;

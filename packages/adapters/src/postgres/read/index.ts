@@ -3,6 +3,7 @@ import type { Database } from "../database";
 import { readCopy, readMe, readSignIns } from "./account";
 import { readCheckout } from "./checkout";
 import { makeCustomerPages } from "./customers";
+import { makeFloorPages } from "./floor";
 import { readGift } from "./gift";
 import { makeJoiningPages } from "./joining";
 import { makeMoneyPages } from "./money";
@@ -54,6 +55,7 @@ export function makePages({ database, clock, secrets, config }: PageDeps) {
     shop: makeShopPages({ database, clock, secrets, fileUrl, keepMenuSeconds: config.keepMenuSeconds }),
     orders: makeOrderPages({ database, clock, secrets }),
     work: makeWorkPages({ database, clock, secrets }),
+    floor: makeFloorPages({ database, clock }),
     problems: makeWorkProblemPages({ database, clock, secrets }),
     shelf: makeShelfPages({ database, clock, secrets }),
     shopTools: makeShopToolPages({ database, clock, secrets }),

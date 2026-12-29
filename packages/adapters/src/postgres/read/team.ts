@@ -76,6 +76,7 @@ export function makeTeamPages({ database, clock, secrets }: WorkPageDeps) {
             "m.answers_customers",
           ])
           .where("m.roastery_id", "=", shopId)
+          .where("m.role", "!=", "device")
           .$if(!owner, (q) => q.where("m.user_id", "=", me(at)))
           .orderBy(sql`case m.role when 'owner' then 0 when 'manager' then 1 when 'staff' then 2 else 3 end`)
           .orderBy("m.created_at")

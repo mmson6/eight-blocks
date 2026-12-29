@@ -244,6 +244,19 @@ const ALARMS: Readonly<Record<string, WordsFor>> = {
       how: "quiet",
     };
   },
+  name_hidden: async (trx, about) => {
+    const o = await trx
+      .selectFrom("orders")
+      .select("number")
+      .where("id", "=", about.orderId ?? "")
+      .executeTakeFirst();
+    return {
+      title: "A shop has hidden a name",
+      text: `The name on ${o?.number ?? "an order"} is an insult, says the shop. Look at who typed it.`,
+      path: "/orders",
+      how: "quiet",
+    };
+  },
   mistakes_often: (_trx, about) => ({
     title: "Our own pages break again and again",
     text: `${w.count(Number(about.many ?? 0), "time")} in ten minutes. If a release went out just now, take it back (DEPLOY.md, part 5).`,

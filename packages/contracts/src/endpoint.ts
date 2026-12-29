@@ -28,6 +28,11 @@ export interface EndpointSpec {
    * prices and terms as they are now. It can still open orders and show a code.
    */
   readonly orders?: true;
+  /**
+   * A tablet of the shop can do what staff can. This one it cannot do before somebody has said "It is me" on their own phone: it stops a roast,
+   * moves one, or writes to a customer (roasters 12.8).
+   */
+  readonly person?: true;
   /** It creates something that must exist once: an order, a payment, a refund, a label. Needs an `Idempotency-Key`. */
   readonly once?: true;
   /**

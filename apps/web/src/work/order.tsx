@@ -550,7 +550,7 @@ function Receive({ order: o }: { readonly order: ShopOrder }) {
 }
 
 type Entry = ShopOrder["history"][number];
-const PROOF = { name: "by name", code: "by code", qr: "by QR code" } as const;
+const PROOF = { name: "by name", code: "by code", qr: "by QR code", count: "by the count" } as const;
 const handedBy = (h: Entry): string =>
   w.sentence(
     [

@@ -1,0 +1,120 @@
+import type { Secrets } from "../../ports/secrets";
+import type { UnitOfWork } from "../../ports/unit-of-work";
+import type { Clock } from "../../shared/clock";
+import { NotFound, Refused } from "../../shared/refused";
+import { SYSTEM, type Who } from "../../shared/who";
+import type { OrderRecord, Tx } from "../tx";
+import { type HereNow, hereNow, isOpenNow, ring } from "./arrivals";
+
+// Somebody else picks it up (App C.8). Whoever has the link sees the name, the bag, the code and the way, and nothing about the money. It ends
+// when the bag is picked up, when the customer ends it, and when the order is over.
+
+const MINUTE = 60_000;
+/** A day after the pickup nobody needs to read any more that it worked. */
+const SHOWN_AFTER = 24 * 60 * MINUTE;
+const WAITS: readonly string[] = ["placed", "scheduled", "roasted", "ready", "expired"];
+
+export interface FriendRecord {
+  readonly orderId: string;
+  readonly email: string | null;
+  readonly createdAt: Date;
+  readonly endedAt: Date | null;
+}
+export interface Friends {
+  /** A new link. The one before it leads nowhere any more. */
+  open(o: {
+    readonly orderId: string;
+    readonly tokenHash: string;
+    readonly email: string | null;
+    readonly at: Date;
+  }): Promise<void>;
+  byToken(tokenHash: string): Promise<FriendRecord | null>;
+  of(orderId: string): Promise<FriendRecord | null>;
+  end(orderId: string, at: Date): Promise<void>;
+}
+
+export type FriendState = "waits" | "ready" | "picked_up" | "over";
+export interface FriendSees {
+  readonly state: FriendState;
+  readonly order: OrderRecord | null;
+  readonly here: HereNow | null;
+}
+const NOTHING: FriendSees = { state: "over", order: null, here: null };
+
+interface Deps {
+  readonly unit: UnitOfWork<Tx>;
+  readonly clock: Clock;
+  readonly secrets: Secrets;
+}
+/** Nobody sends emails to strangers with our name. */
+const MOST_LINKS = 5;
+
+export function makeFriendPickup({ unit, clock, secrets }: Deps) {
+  const hashOf = (token: string) => secrets.fingerprint(`friend:${token}`);
+
+  async function find(tx: Tx, token: string, now: Date): Promise<FriendSees> {
+    const f = await tx.friends.byToken(hashOf(token));
+    if (!f) return NOTHING;
+    const order = await tx.orders.get({ id: f.orderId });
+    if (order.status === "fulfilled") {
+      const isFresh = now.getTime() - order.statusSince.getTime() < SHOWN_AFTER;
+      return isFresh ? { state: "picked_up", order, here: null } : NOTHING;
+    }
+    if (f.endedAt !== null || !WAITS.includes(order.status) || order.fulfillment !== "pickup") return NOTHING;
+    // A bag from the shelf waits there from the first minute.
+    const isThere = order.status === "ready" || order.status === "expired" || order.roastId === null;
+    return { state: isThere ? "ready" : "waits", order, here: await hereNow(tx, order, now) };
+  }
+
+  return {
+    /** The customer sends it themselves, or we write to this address. */
+    make: (who: Who, number: string, email: string | null): Promise<{ readonly token: string }> =>
+      unit.run(who, async (tx) => {
+        const now = clock.now();
+        const order = await tx.orders.get({ number });
+        if (order.fulfillment !== "pickup" || !WAITS.includes(order.status))
+          throw new Refused("too_late", { status: order.status });
+        const to = email?.trim().toLowerCase() || null;
+        let isAllowed = to === null;
+        for (let n = 1; n <= MOST_LINKS && !isAllowed; n++)
+          isAllowed = await tx.once(`friend:${order.id}:${n}`);
+        if (!isAllowed) throw new Refused("too_often");
+        const token = secrets.token();
+        await tx.friends.open({ orderId: order.id, tokenHash: hashOf(token), email: to, at: now });
+        if (to)
+          await tx.outbox.add({
+            kind: "email",
+            email: "friend_picks_up",
+            about: { orderId: order.id, to, at: now.toISOString(), token },
+          });
+        return { token };
+      }),
+
+    end: (who: Who, number: string): Promise<void> =>
+      unit.run(who, async (tx) => {
+        const order = await tx.orders.get({ number });
+        await tx.friends.end(order.id, clock.now());
+      }),
+
+    look: (token: string): Promise<FriendSees> => unit.look(SYSTEM, (tx) => find(tx, token, clock.now())),
+
+    /** At the counter it rings as for the customer. A closed door rings, too, and the customer hears of it: the bag is theirs. */
+    says: (token: string, what: "counter" | "not_found" | "door"): Promise<HereNow> =>
+      unit.run(SYSTEM, async (tx) => {
+        const now = clock.now();
+        const { state, order } = await find(tx, token, now);
+        if (!order || state === "over") throw new NotFound("pickup");
+        if (state !== "ready") throw new Refused("too_late", { status: order.status });
+        const isOpen = isOpenNow(order.shop, now);
+        if (what === "door") {
+          if (isOpen && (await ring(tx, order, "door", now, true)))
+            await tx.outbox.add({
+              kind: "email",
+              email: "friend_at_closed_door",
+              about: { orderId: order.id, at: now.toISOString() },
+            });
+        } else if (order.shop.ringsHere && isOpen) await ring(tx, order, what, now, true);
+        return hereNow(tx, order, now);
+      }),
+  };
+}

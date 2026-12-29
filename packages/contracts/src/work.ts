@@ -11,6 +11,22 @@ const shop = z.object({ shop: z.string().max(80) });
 const byNumber = shop.extend({ number: z.string().max(20) });
 const byId = shop.extend({ id: z.uuid() });
 
+/** So many seconds ago. A device without a signal sends its taps later, and the clock of a tablet can be wrong. */
+export const Ago = z
+  .number()
+  .min(0)
+  .max(7 * 86_400)
+  .optional();
+const Numbers = z.array(z.string().max(20)).min(1).max(200);
+const HowHandedOver = z.object({
+  /** "count": nobody saw it, but the count before closing says that the bag is gone. */
+  proof: z.enum(["name", "code", "qr", "count"]),
+  code: z.string().trim().max(8).nullish(),
+  /** The shop asks for the code, and they showed a photo ID with the name instead. */
+  idSeen: z.boolean().default(false),
+  ago: Ago,
+});
+
 export const Role = z.enum(["owner", "manager", "staff", "accountant"]);
 export type Role = z.infer<typeof Role>;
 
@@ -328,6 +344,9 @@ export const markRoasted = endpoint({
   body: z.object({
     /** null: everything. */
     products: z.array(z.uuid()).max(100).nullable(),
+    /** Pressed after midnight, or on the next morning. This day stands on every bag. */
+    on: Day.optional(),
+    ago: Ago,
     /** What becomes of the others. */
     others: z
       .object({
@@ -519,7 +538,7 @@ export const ShopOrder = z.object({
       at: Moment,
       /** A first name of the team, "customer", or null for the clock. */
       by: z.string().nullable(),
-      proof: z.enum(["name", "code", "qr"]).nullable(),
+      proof: z.enum(["name", "code", "qr", "count"]).nullable(),
       note: z.string().nullable(),
     }),
   ),
@@ -604,8 +623,19 @@ export const markReady = endpoint({
   door: "staff",
   what: "These bags stand on the shelf. Each customer gets an email, and the seven days start.",
   params: shop,
-  body: z.object({ numbers: z.array(z.string().max(20)).min(1).max(200) }),
+  body: z.object({ numbers: Numbers, ago: Ago }),
   answer: z.object({ ready: z.array(z.string()), not: z.array(z.string()) }),
+});
+
+export const undoReady = endpoint({
+  id: "undoReady",
+  method: "POST",
+  path: "/v1/roaster/:shop/ready/undo",
+  door: "staff",
+  what: "The wrong names, within two minutes. Nobody has heard of it yet.",
+  params: shop,
+  body: z.object({ numbers: Numbers }),
+  answer: Done,
 });
 
 export const handOver = endpoint({
@@ -615,14 +645,160 @@ export const handOver = endpoint({
   door: "staff",
   what: "The bag is in their hands. A tap without a signal carries its own time.",
   params: byNumber,
-  body: z.object({
-    proof: z.enum(["name", "code", "qr"]),
-    code: z.string().trim().max(8).nullish(),
-    /** The shop asks for the code, and they showed a photo ID with the name instead. */
-    idSeen: z.boolean().default(false),
-    at: Moment.nullish(),
-  }),
+  body: HowHandedOver.extend({ at: Moment.nullish() }),
   answer: Done,
+});
+
+export const handOverMany = endpoint({
+  id: "handOverMany",
+  method: "POST",
+  path: "/v1/roaster/:shop/bags/hand-over",
+  door: "staff",
+  what: "One person, several bags: all of them at once, or none.",
+  params: shop,
+  body: HowHandedOver.extend({ numbers: z.array(z.string().max(20)).min(1).max(20) }),
+  answer: Done,
+});
+
+export const atCounter = endpoint({
+  id: "atCounter",
+  method: "POST",
+  path: "/v1/roaster/:shop/orders/:number/counter",
+  door: "staff",
+  what: "What happened to a bag: another one given, none left, or it lay on the table when they were gone.",
+  params: byNumber,
+  body: z.discriminatedUnion("what", [
+    z.object({
+      what: z.literal("another_bag"),
+      item: z.uuid().nullable(),
+      because: z.enum(["torn", "wrong_grind", "wrong_coffee", "wants_another"]),
+      /** It was one of the bags that anybody can buy. */
+      fromReady: z.boolean(),
+      ago: Ago,
+    }),
+    z.object({
+      what: z.literal("none_left"),
+      item: z.uuid().nullable(),
+      because: z.enum(["torn", "wrong_grind", "wrong_coffee", "wants_another", "not_found"]),
+      ago: Ago,
+    }),
+    z.object({ what: z.literal("still_here"), because: z.enum(["forgot", "somebody_else"]), ago: Ago }),
+  ]),
+  answer: Done,
+});
+
+export const hideName = endpoint({
+  id: "hideName",
+  method: "POST",
+  path: "/v1/roaster/:shop/orders/:number/hide-name",
+  door: "staff",
+  what: "Somebody has typed an insult. The number of the order stands in its place, and we hear of it.",
+  params: byNumber,
+  answer: Done,
+});
+
+// ---- A promise, and a day that is not like the others ----
+
+export const sayNewTime = endpoint({
+  id: "sayNewTime",
+  method: "POST",
+  path: "/v1/roaster/:shop/new-time",
+  door: "staff",
+  what: "Their bags are ready later. They hear it right away, and until then nobody can take the money back.",
+  params: shop,
+  body: z.object({
+    /** All bags of this roast that are not on the shelf yet, or only these orders. */
+    roastOn: Day.nullable(),
+    numbers: Numbers.nullable(),
+    at: Moment,
+  }),
+  answer: z.object({ orders: z.number() }),
+});
+
+export const askLater = endpoint({
+  id: "askLater",
+  method: "POST",
+  path: "/v1/roaster/:shop/ask-later",
+  door: "staff",
+  what: "“Did you roast today?” Later tonight. Whoever says it twice is asked at nine from then on.",
+  params: shop,
+  body: z.object({ roastOn: Day }),
+  answer: z.object({ askAt: Moment }),
+});
+
+export const roastEarly = endpoint({
+  id: "roastEarly",
+  method: "POST",
+  path: "/v1/roaster/:shop/roasts/:id/early",
+  door: "manager",
+  what: "A day early: orders for it close now, and the regular orders of that day come along.",
+  params: byId,
+  answer: Done,
+});
+
+export const OtherDay = z.object({
+  day: Day,
+  isClosed: z.boolean(),
+  /** Minutes after midnight. null: as always. */
+  opens: z.number().nullable(),
+  closes: z.number().nullable(),
+  note: z.string().nullable(),
+});
+export type OtherDay = z.infer<typeof OtherDay>;
+
+export const lookAtOtherDay = endpoint({
+  id: "lookAtOtherDay",
+  method: "GET",
+  path: "/v1/roaster/:shop/other-days/:day",
+  door: "staff",
+  what: "Who would be hit by other hours on this day, and what is set for it already.",
+  params: shop.extend({ day: Day }),
+  answer: z.object({
+    /** null: a day like all others. */
+    now: OtherDay.nullable(),
+    usual: z.array(z.object({ opens: z.number(), closes: z.number() })),
+    /** They could pick up on this day, and hear of it. */
+    people: z.number(),
+    lastDayFor: z.number(),
+    boxes: z.number(),
+    mailComesAt: z.number().nullable(),
+  }),
+});
+
+export const setOtherDay = endpoint({
+  id: "setOtherDay",
+  method: "PUT",
+  path: "/v1/roaster/:shop/other-days/:day",
+  door: "staff",
+  what: "Other hours on one day, closed, or only a sentence for whoever comes. Staff can do it for today.",
+  params: shop.extend({ day: Day }),
+  body: z.object({
+    isClosed: z.boolean(),
+    opens: z.number().int().min(0).max(1439).nullable(),
+    closes: z.number().int().min(1).max(1440).nullable(),
+    note: z.string().trim().max(200).nullable(),
+  }),
+  answer: z.object({ people: z.number() }),
+});
+
+export const removeOtherDay = endpoint({
+  id: "removeOtherDay",
+  method: "DELETE",
+  path: "/v1/roaster/:shop/other-days/:day",
+  door: "staff",
+  what: "As usual after all.",
+  params: shop.extend({ day: Day }),
+  answer: Done,
+});
+
+export const listOtherDays = endpoint({
+  id: "listOtherDays",
+  method: "GET",
+  path: "/v1/roaster/:shop/other-days",
+  door: "staff",
+  what: "Single days with other hours, from today on.",
+  params: shop,
+  answer: z.array(OtherDay),
 });
 
 export const undoHandOver = endpoint({
@@ -656,6 +832,7 @@ export const writeToCustomer = endpoint({
   path: "/v1/roaster/:shop/orders/:number/message",
   door: "staff",
   what: "We send it for them and pass on the reply.",
+  person: true,
   params: byNumber,
   body: z.object({ body: z.string().trim().min(2).max(1000) }),
   answer: Done,
@@ -926,7 +1103,11 @@ export const getShopProblem = endpoint({
         answerBy: Moment,
         answer: z.enum(["mixed_up", "still_here", "was_here", "no_answer"]).nullable(),
         handedOver: z
-          .object({ at: Moment, by: z.string().nullable(), proof: z.enum(["name", "code", "qr"]).nullable() })
+          .object({
+            at: Moment,
+            by: z.string().nullable(),
+            proof: z.enum(["name", "code", "qr", "count"]).nullable(),
+          })
           .nullable(),
         /** Others with that first name on that day. */
         sameName: z.array(z.object({ name: z.string(), at: Moment })),
@@ -1072,6 +1253,7 @@ export const stopBatch = endpoint({
   path: "/v1/roaster/:shop/batch-stops",
   door: "staff",
   what: "Takes one roast off sale and tells everybody who bought it here.",
+  person: true,
   once: true,
   params: shop,
   body: z.object({

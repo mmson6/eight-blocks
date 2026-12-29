@@ -1,4 +1,5 @@
 import { CHOICES, type ChoiceKind, type ChoiceOption, whenSilent } from "../../orders/choices";
+import { windowsOn } from "../../orders/hold";
 import { type OrderPlan, overdue } from "../../orders/overdue";
 import { askIfRoastedAt } from "../../orders/roast-days";
 import type { UnitOfWork } from "../../ports/unit-of-work";
@@ -84,8 +85,11 @@ export function planOf(order: OrderRecord, now: Date): OrderPlan | null {
   return {
     status: waits ? "roasted" : order.status,
     askIfRoastedAt:
-      order.roastOn && order.changeUntil ? askIfRoastedAt(order.roastOn, order.shop.timeZone) : null,
+      order.roastOn && order.changeUntil
+        ? (order.askAgainAt ?? askIfRoastedAt(order.roastOn, order.shop.timeZone, order.shop.roastsLate))
+        : null,
     promisedAt,
+    isSecondPromise: order.newTime,
   };
 }
 /** A bag from the shelf is set aside within the first open hour. */
@@ -198,9 +202,7 @@ export const makeEndHolds =
 export function holdIsOver(shop: MenuShop, until: PlainDate, now: Date): boolean {
   const { day, minutes } = localTime(now, shop.timeZone);
   if (day !== until) return day > until;
-  const weekday = new Date(`${day}T00:00:00Z`).getUTCDay();
-  const closes = Math.max(0, ...shop.hours.filter((h) => h.weekday === weekday).map((h) => h.closes));
-  return minutes >= closes;
+  return minutes >= (windowsOn(shop, day).at(-1)?.closes ?? 0);
 }
 
 /** Nobody answered: what silence means was said in the question. */

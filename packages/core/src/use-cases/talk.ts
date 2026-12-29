@@ -210,6 +210,7 @@ export const makeShopWrites =
       const now = clock.now();
       const order = await tx.orders.get({ number });
       if (order.shop.id !== m.shopId) throw new NotFound("order");
+      if (!(await tx.team.mayWrite(m.shopId, m.userId))) throw new Refused("not_yours", { needs: "manager" });
       const body = text.trim();
       if (body.length < 2 || body.length > 1000) throw new Refused("invalid_request", { field: "body" });
       const going = await tx.talks.openOf(order.id);

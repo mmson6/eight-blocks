@@ -1,6 +1,14 @@
 import type { App } from "@eightblocks/backend";
 import type { Bag, CoffeeLook, Photo, ShopBrief } from "@eightblocks/contracts";
-import { closedDaysOf, localTime, type MenuCoffee, type MenuShop, type PricedBag } from "@eightblocks/core";
+import {
+  closedDaysOf,
+  hoursFromToday,
+  localTime,
+  type MenuCoffee,
+  type MenuShop,
+  type PricedBag,
+  singleDaysOf,
+} from "@eightblocks/core";
 
 // From what the code knows to what a page may see. Fees, room in a roast and card fingerprints stop here.
 
@@ -18,7 +26,7 @@ export const lookOf = (app: App, coffee: Pick<MenuCoffee, "photos" | "color"> | 
   return { color: coffee?.color ?? "straw", bag: cut ? `${app.config.filesUrl}/${cut}` : null };
 };
 
-export const shopBrief = (shop: MenuShop): ShopBrief => ({
+export const shopBrief = (shop: MenuShop, now: Date): ShopBrief => ({
   id: shop.id,
   slug: shop.slug,
   name: shop.name,
@@ -29,8 +37,9 @@ export const shopBrief = (shop: MenuShop): ShopBrief => ({
   region: shop.region,
   address: [shop.street, shop.town === shop.market.city ? null : shop.town].filter(Boolean).join(", "),
   timeZone: shop.timeZone,
-  hours: [...shop.hours],
+  hours: hoursFromToday(shop, localTime(now, shop.timeZone).day),
   closedDays: closedDaysOf(shop),
+  otherDays: singleDaysOf(shop),
 });
 
 export function bagView(app: App, bag: PricedBag): Bag {
@@ -81,7 +90,7 @@ export function bagView(app: App, bag: PricedBag): Bag {
         orders.flatMap((o) => o.lines.map((l) => (l.take.from === "shelf" ? "" : l.take.roast.roastOn))),
       );
       return {
-        shop: shopBrief(shop),
+        shop: shopBrief(shop, now),
         offers: [
           ...(shop.pickup ? (["pickup"] as const) : []),
           ...(shop.ships ? (["shipping"] as const) : []),

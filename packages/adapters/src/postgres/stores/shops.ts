@@ -1,4 +1,4 @@
-import { NotFound, promisedOn, type Shops, type TestOrders, type Who } from "@eightblocks/core";
+import { localTime, NotFound, promisedOn, type Shops, type TestOrders, type Who } from "@eightblocks/core";
 import { sql } from "kysely";
 import type { Scoped } from "../actor";
 import { asSystem } from "../roles";
@@ -18,6 +18,11 @@ export async function mustWorkAt(
 
 export function shopStore(trx: Scoped, who: Who): Shops {
   return {
+    async todayAt(id, now) {
+      const r = await trx.selectFrom("roastery").select("timezone").where("id", "=", id).executeTakeFirst();
+      if (!r) throw new NotFound("roastery");
+      return localTime(now, r.timezone).day;
+    },
     async withSlug(slug) {
       const row = await trx
         .selectFrom("roastery as r")

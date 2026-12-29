@@ -96,6 +96,8 @@ export interface AccessRequest {
 export interface Team {
   /** What this person does here. Everybody may ask about themselves. */
   roleOf(shopId: string, userId: string): Promise<TeamRole | null>;
+  /** May they write to a customer? Owner and manager always, and staff if the owner lets them ("May answer customers"). */
+  mayWrite(shopId: string, userId: string): Promise<boolean>;
   /** Locks the row. Null: not on this team. */
   member(shopId: string, userId: string): Promise<TeamMember | null>;
   members(shopId: string): Promise<(TeamMember & { readonly email: string })[]>;

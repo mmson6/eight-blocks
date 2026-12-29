@@ -145,8 +145,8 @@ export interface Config {
   } | null;
   readonly apple: {
     readonly clientId: string;
-    /** What our app is called at Apple. null: it is not there yet. */
-    readonly appId: string | null;
+    /** What our two apps are called at Apple. Empty: they are not there yet. */
+    readonly appIds: readonly string[];
     readonly teamId: string;
     readonly keyId: string;
     readonly privateKey: string;
@@ -162,6 +162,9 @@ const both = <T>(
 ): T | null => (a && b ? make(a, b) : null);
 
 /** Reads and checks environment variables once, at start-up. A bad value stops the process. */
+/** market.eightblocks.app, and the app for roasteries beside it: market.eightblocks.roasters. */
+const appNames = (customer: string) => ({ customer, roaster: customer.replace(/\.[^.]+$/, ".roasters") });
+
 export function loadConfig(source: NodeJS.ProcessEnv = process.env): Config {
   const parsed = Env.safeParse(source);
   if (!parsed.success) {
@@ -241,7 +244,7 @@ export function loadConfig(source: NodeJS.ProcessEnv = process.env): Config {
       env.APPLE_CLIENT_ID && env.APPLE_TEAM_ID && env.APPLE_KEY_ID && env.APPLE_PRIVATE_KEY
         ? {
             clientId: env.APPLE_CLIENT_ID,
-            appId: env.APPLE_APP_ID ?? null,
+            appIds: env.APPLE_APP_ID ? Object.values(appNames(env.APPLE_APP_ID)) : [],
             teamId: env.APPLE_TEAM_ID,
             keyId: env.APPLE_KEY_ID,
             privateKey: env.APPLE_PRIVATE_KEY,
@@ -251,7 +254,7 @@ export function loadConfig(source: NodeJS.ProcessEnv = process.env): Config {
       apple:
         env.APPLE_APP_ID && env.APPLE_TEAM_ID && env.APPLE_KEY_ID && env.APPLE_PRIVATE_KEY
           ? {
-              appId: env.APPLE_APP_ID,
+              appIds: appNames(env.APPLE_APP_ID),
               teamId: env.APPLE_TEAM_ID,
               keyId: env.APPLE_KEY_ID,
               privateKey: env.APPLE_PRIVATE_KEY,

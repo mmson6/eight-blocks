@@ -136,6 +136,9 @@ export async function startStage(
       }
       return found;
     },
+    /** What stands in the database, for what no page says. */
+    rows: async (query: ReturnType<typeof sql>) =>
+      (await query.execute(stage.world.db)).rows as Record<string, unknown>[],
     /** What stands on each account for this payment, without zeros. */
     async books(number: string): Promise<Record<string, number>> {
       const rows = await stage.world.db

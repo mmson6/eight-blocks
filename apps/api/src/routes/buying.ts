@@ -177,7 +177,7 @@ export function buyingRoutes(open: Open, app: App) {
       friend: c.friend && { from: w.firstName(c.friend.name), points: c.friend.points },
       orders: c.orders.map((o) => ({
         ...o,
-        shop: shopBrief(o.shop),
+        shop: shopBrief(o.shop, app.clock.now()),
         pickupFrom: isoOrNull(o.pickupFrom),
         photo: o.photo && { url: `${app.config.filesUrl}/${o.photo.key}`, alt: o.photo.alt },
         look: { color: o.look.color, bag: o.look.cut && `${app.config.filesUrl}/${o.look.cut}` },

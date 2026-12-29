@@ -44,6 +44,7 @@ export function inMail(o: OrderForMail, { photo, config }: MailContext): OrderIn
     neighborhood: o.neighborhood,
     hours: o.hours,
     closedDays: o.closedDays,
+    otherDays: o.otherDays,
     arrives: o.arrives,
     changeUntil: o.changeUntil?.toISOString() ?? null,
     holdUntil: o.holdUntil,
@@ -224,7 +225,11 @@ const readyMail = toCustomer(
   ({ now }, about) =>
     (o, raw) => {
       if (raw.status !== "ready") return null;
-      const why = about.again === "longer" || about.again === "wrong_tap" ? about.again : undefined;
+      // The wrong name was tapped and taken back, and a minute later it was the right one: only the second tap has a letter.
+      if (!about.again && raw.readyAt && raw.readyAt.toISOString() !== about.at) return null;
+      const why = (["longer", "wrong_tap", "forgot", "somebody_else"] as const).find(
+        (x) => x === about.again,
+      );
       return {
         mail: mails.ready(o, w.directions(`${o.shop}, ${o.address}`), why),
         app: { words: w.notices.ready(o, now, why) },
@@ -496,7 +501,10 @@ const friendPicksUp: WriteMail = async (context, about) => {
       orderId: order.id,
       atOnce: true,
       timeZone: order.timeZone,
-      mail: mails.friendPicksUp(inMail(order, context)),
+      mail: mails.friendPicksUp(
+        inMail(order, context),
+        about.token ? `${context.config.webUrl}/pickup/${about.token}` : null,
+      ),
     },
   ];
 };

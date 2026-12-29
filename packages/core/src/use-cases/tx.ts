@@ -33,8 +33,10 @@ import type { Disputes } from "./money/disputes";
 import type { Payouts } from "./money/payouts";
 import type { ConnectionBook } from "./numbers/connection-book";
 import type { Numbers } from "./numbers/desk";
+import type { Arrivals } from "./orders/arrivals";
 import type { BoxRecord } from "./orders/boxes";
 import type { OpenChoice } from "./orders/choose";
+import type { Friends } from "./orders/friend";
 import type { GiftOfOrder, Gifts, GiftWish } from "./orders/gifts";
 import type { RefundReason } from "./orders/money-back";
 import type { NotAgainBecause } from "./orders/more";
@@ -66,16 +68,20 @@ import type { Regulars } from "./regular/book";
 import type { HomeShelf } from "./shelf";
 import type { Catalog } from "./shop/coffees";
 import type { Days } from "./shop/days";
+import type { ShopDevices } from "./shop/devices";
 import type { Goods } from "./shop/goods";
 import type { Imports, OwnStores } from "./shop/imports";
 import type { ShopWords } from "./shop/news";
+import type { OtherDays } from "./shop/other-days";
 import type { Places } from "./shop/place";
 import type { Team } from "./shop/team";
+import type { TeamPhones } from "./shop/team-phones";
 import type { Talks } from "./talk";
 import type { Telling } from "./telling/morning";
 import type { ShopNews } from "./telling/shops";
 import type { WholesaleBook } from "./wholesale/book";
 import type { OwnProblem } from "./work/day";
+import type { Watching } from "./work/watch";
 
 // What a use case can read and write, inside one transaction (ports/unit-of-work.ts). Every method does one
 // thing with the database and decides nothing. `packages/adapters` holds the SQL behind it.
@@ -90,6 +96,10 @@ export interface Tx {
   readonly checkouts: Checkouts;
   readonly orders: Orders;
   readonly choices: Choices;
+  /** Who stands at a counter right now (`use-cases/orders/arrivals.ts`). */
+  readonly arrivals: Arrivals;
+  /** Who picks up a bag for somebody else (`use-cases/orders/friend.ts`). */
+  readonly friends: Friends;
   readonly shops: Shops;
   readonly tests: TestOrders;
   readonly points: PointsBook;
@@ -123,11 +133,18 @@ export interface Tx {
   /** What an owner changes about their shop (`use-cases/shop`). Written as the person themselves. */
   readonly catalog: Catalog;
   readonly days: Days;
+  /** One day that is not like the others (`use-cases/shop/other-days.ts`). */
+  readonly otherDays: OtherDays;
   readonly places: Places;
   readonly goods: Goods;
   readonly imports: Imports;
   readonly stores: OwnStores;
   readonly team: Team;
+  /** Phones of the team (`use-cases/shop/team-phones.ts`), and tablets that belong to the shop (`use-cases/shop/devices.ts`). */
+  readonly teamPhones: TeamPhones;
+  readonly shopDevices: ShopDevices;
+  /** What a shop would only notice too late (`use-cases/work/watch.ts`). */
+  readonly watching: Watching;
   readonly payouts: Payouts;
   /** Our books against the list of the payment company, and what goes to a customer's bank. */
   readonly closing: Closing;
@@ -338,11 +355,18 @@ export interface OrderRecord extends OrderNow {
   readonly shop: MenuShop;
   readonly person: Person;
   readonly pickupName: string | null;
+  /** The same name as the counter reads it: in letters that somebody there can call out, or the number in place of an insult. */
+  readonly counterName: string;
   readonly shipTo: Address | null;
   readonly roastId: string | null;
   readonly roastOn: PlainDate | null;
+  /** What we have promised: the hour of its roast, or the new one that the shop has named. */
   readonly pickupFrom: Date | null;
+  /** The shop needed longer once already. */
+  readonly newTime: boolean;
   readonly boxesLeaveAt: Date | null;
+  /** "Later tonight": we ask about its roast at this hour. */
+  readonly askAgainAt: Date | null;
   /** A box should be with the mail on this day. */
   readonly leavesOn: PlainDate | null;
   readonly holdUntil: PlainDate | null;
@@ -407,6 +431,7 @@ export interface OrderChange {
   readonly roastOn?: PlainDate | null;
   readonly changeUntil?: Date | null;
   readonly readyAt?: Date | null;
+  readonly readyBy?: Date | null;
   readonly holdUntil?: PlainDate | null;
   readonly fulfilledAt?: Date | null;
   readonly fulfillment?: "pickup" | "shipping";
@@ -451,7 +476,7 @@ export interface Orders {
       readonly event: OrderEventKind;
       readonly at: Date;
       readonly by: By;
-      readonly proof?: "name" | "code" | "qr";
+      readonly proof?: "name" | "code" | "qr" | "count";
       readonly note?: string;
       readonly change?: OrderChange;
     },
@@ -504,6 +529,16 @@ export interface Orders {
   /** What the shop will get, waiting until the coffee is with the customer. */
   owe(order: OrderRecord, amount: Cents): Promise<void>;
   /** The money of an order is released once. */
+  /** The name in letters that the counter can read. */
+  nameForCounter(orderId: string, name: string): Promise<void>;
+  /** An insult: the number of the order stands in its place. */
+  hideName(orderId: string): Promise<void>;
+  /** The shop needs longer, and has said until when (roasters 2.12). */
+  promise(orderId: string, at: Date): Promise<void>;
+  /** Its last day is a day on which the door stays closed. */
+  keepUntil(orderId: string, day: PlainDate): Promise<void>;
+  /** The shop has given somebody another bag from the ready ones. */
+  takeReadyBag(variantId: string, bags: number): Promise<void>;
   release(orderId: string, at: Date): Promise<boolean>;
   takeBackRelease(orderId: string): Promise<void>;
   tasteAnswer(o: {
@@ -533,6 +568,8 @@ export interface ShopState {
 export interface Shops {
   /** Locks it. */
   get(id: string): Promise<ShopState>;
+  /** Which day it is there. */
+  todayAt(id: string, now: Date): Promise<PlainDate>;
   /** A shop with a team, by the word in its address. */
   withSlug(slug: string): Promise<{ readonly id: string } | null>;
   pause(
@@ -714,6 +751,12 @@ export interface Roasts {
       readonly at: Date;
     },
   ): Promise<RoastRecord>;
+  /** "Later tonight": then we ask once more. */
+  askAgain(id: string, at: Date): Promise<void>;
+  /** This shop roasts after closing. From now on we ask at nine. */
+  roastsLate(shopId: string): Promise<void>;
+  /** Orders for it close now, and what a regular order has told its customer already is charged now. */
+  closeEarly(id: string, at: Date): Promise<void>;
   /** The last day on which this coffee was roasted. */
   lastOf(productId: string): Promise<PlainDate | null>;
   /** Their own bags in this roast. Zero takes the line out. */
@@ -853,6 +896,11 @@ export interface Outbox {
 /** What the worker does later. `docs/JOBS_AND_MESSAGES.md` says when each email goes out. */
 export type Message =
   | { readonly kind: "email"; readonly email: string; readonly about: Readonly<Record<string, string>> }
+  /** Somebody has answered a notice of the team, so it leaves the other phones. `by`: who it was. */
+  | {
+      readonly kind: "note_over";
+      readonly about: { readonly shopId: string; readonly key: string; readonly by: string };
+    }
   | { readonly kind: "refund"; readonly about: { readonly refundId: string } }
   | { readonly kind: "label"; readonly about: { readonly shipmentId: string } }
   /** Nobody uses it. The label service gives its price back. */
@@ -1027,6 +1075,10 @@ export interface Stops {
   reopen(id: string, at: Date): Promise<void>;
   /** Bags in this order that must not leave the shop. */
   heldBack(orderId: string): Promise<number>;
+  /** The stop that keeps a bag of this order in the shop. null: none does. */
+  whyHeldBack(
+    orderId: string,
+  ): Promise<{ readonly stopId: string; readonly kind: "safety" | "quality" } | null>;
   /** One line of what is left to do. */
   tick(
     stop: Pick<StopRecord, "id" | "shopId">,

@@ -25,6 +25,7 @@ export function inZone(
 const SHORT = inUtc({ weekday: "short", month: "short", day: "numeric" });
 const SHORT_WITH_YEAR = inUtc({ weekday: "short", month: "short", day: "numeric", year: "numeric" });
 const LONG = inUtc({ weekday: "long", month: "long", day: "numeric" });
+const FULL_DATE = new Intl.DateTimeFormat("en-US", { month: "long", day: "numeric", timeZone: "UTC" });
 const MONTH_DAY = inUtc({ month: "short", day: "numeric" });
 const MONTH_DAY_YEAR = inUtc({ month: "short", day: "numeric", year: "numeric" });
 const WEEKDAY = inUtc({ weekday: "long" });
@@ -41,6 +42,8 @@ export const day = (on: Day, today?: Day): string =>
 export const dayWithYear = (on: Day): string => SHORT_WITH_YEAR.format(utc(on));
 /** "Tuesday, April 20" */
 export const longDay = (on: Day): string => LONG.format(utc(on));
+/** "April 20" */
+export const dateName = (on: Day): string => FULL_DATE.format(utc(on));
 /** "Apr 20" */
 export const monthDay = (on: Day): string => MONTH_DAY.format(utc(on));
 /** "Apr 20, 2027" */
@@ -228,11 +231,51 @@ export function closedLines(closed: readonly ClosedDays[], today: Day): string[]
     });
 }
 
-/** What stands beside a door: the hours of a week, and below them the days off that come soon. */
+/** One day that is not like the others (Web 8.4): other hours, none at all, or only a sentence for whoever comes. */
+export interface SingleDay {
+  readonly day: Day;
+  readonly windows: readonly { readonly opens: number; readonly closes: number }[];
+  /** false: the hours are those of every week. */
+  readonly isDifferent: boolean;
+  readonly note: string | null;
+}
+const fromTo = (windows: SingleDay["windows"]): string =>
+  windows.map((h) => `${clock(h.opens)} to ${clock(h.closes)}`).join(" and ");
+
+/**
+ * ["Today, 8:00 am to 1:00 pm. The power is out.", "Thu, December 24, 8:00 am to 12:00 pm"]: single days of the next two weeks. A day on
+ * which it stays closed is among the days off (`closedLines`), so here is only its sentence.
+ */
+export function singleDayLines(days: readonly SingleDay[], today: Day): string[] {
+  const soon = new Date(utc(today).getTime() + 14 * 86_400_000).toISOString().slice(0, 10);
+  return days
+    .filter((d) => d.day >= today && d.day <= soon)
+    .sort((a, b) => a.day.localeCompare(b.day))
+    .flatMap((d) => {
+      const on = d.day === today ? "Today" : day(d.day, today);
+      const hours = d.isDifferent && d.windows.length > 0 ? `, ${fromTo(d.windows)}` : "";
+      if (!hours && !d.note) return [];
+      const note = d.note ? closeSentence(d.note) : "";
+      return [hours ? `${on}${hours}${note ? `. ${note}` : ""}` : `${on}: ${note}`];
+    });
+}
+/** People leave out the last dot. */
+const closeSentence = (text: string): string =>
+  /[.!?…]$/.test(text.trim()) ? text.trim() : `${text.trim()}.`;
+
+/** What stands beside a door: the hours of a week, and below them the days that are different and come soon. */
 export const doorLines = (
-  shop: { readonly hours: readonly OpenWindow[]; readonly closedDays: readonly ClosedDays[] },
+  shop: {
+    readonly hours: readonly OpenWindow[];
+    readonly closedDays: readonly ClosedDays[];
+    readonly otherDays?: readonly SingleDay[] | undefined;
+  },
   today: Day,
-): string[] => [...openingHours(shop.hours), ...closedLines(shop.closedDays, today)];
+): string[] => [
+  ...openingHours(shop.hours),
+  ...closedLines(shop.closedDays, today),
+  ...singleDayLines(shop.otherDays ?? [], today),
+];
 
 const grouped = (whole: number): string => String(whole).replace(/\B(?=(\d{3})+$)/g, ",");
 
@@ -334,11 +377,49 @@ export const TASTES = {
 } as const;
 export const taste = (key: string): string => TASTES[key as keyof typeof TASTES] ?? key;
 
+const BEFORE_A_NAME = /^(dr|mr|mrs|ms|miss|mx|prof|rev|fr|sgt|capt)\.?$/i;
+const AFTER_A_NAME = /^(jr|sr|ii|iii|iv|md|phd|esq)\.?,?$/i;
+/** Nobody shortens these: "Fullerton Studio", "Kim & Sons". */
+const A_COMPANY =
+  /&|\d|\b(inc|llc|ltd|co|corp|company|studio|cafe|coffee|roasters?|office|hotel|church|school|college|university|bar|restaurant|bakery|market|shop|store|team|group|club|clinic|bank|library|salon)\b|café/i;
+/** Korean, Chinese, Greek and others: which part is the last name is something else there. */
+const OTHER_LETTERS = /[^\u0020-\u024F\u1E00-\u1EFF\u2010-\u2019]/;
+/** "dana" and "DANA" are both "Dana", and "JP" stays. */
+const capital = (word: string): string =>
+  word
+    .split("-")
+    .map((w) =>
+      w === w.toLowerCase() || (w === w.toUpperCase() && w.length > 2)
+        ? w.charAt(0).toUpperCase() + w.slice(1).toLowerCase()
+        : w,
+    )
+    .join("-");
+
 /** "Dana K." for the shop's lists: enough to call out, no more than needed. */
 export function shortName(name: string): string {
-  const parts = name.trim().split(/\s+/);
-  const last = parts.length > 1 ? parts.at(-1) : undefined;
-  return last ? `${parts[0]} ${last.charAt(0)}.` : (parts[0] ?? "");
+  const typed = name.trim().replace(/\s+/g, " ");
+  if (OTHER_LETTERS.test(typed) || A_COMPANY.test(typed)) return typed;
+  const parts = typed.replace(/,.*$/, "").split(" ");
+  while (parts.length > 1 && BEFORE_A_NAME.test(parts[0] ?? "")) parts.shift();
+  while (parts.length > 1 && AFTER_A_NAME.test(parts.at(-1) ?? "")) parts.pop();
+  const [first = "", ...rest] = parts.map(capital);
+  const last = rest.at(-1);
+  return last ? `${first} ${last.charAt(0).toUpperCase()}.` : first;
+}
+/** "Guji Hambela, 12 oz, whole bean", "2 × Marcala, 12 oz, drip", and "Guji and Marcala" for several coffees. */
+export function bagsLine(
+  bags: readonly {
+    readonly name: string;
+    readonly size: string;
+    readonly grind: string;
+    readonly quantity: number;
+  }[],
+): string {
+  const [first] = bags;
+  const times = (b: { readonly quantity: number }) => (b.quantity > 1 ? `${b.quantity} × ` : "");
+  if (first && bags.length === 1)
+    return `${times(first)}${shortCoffee(first.name)}, ${first.size}, ${grind(first.grind).toLowerCase()}`;
+  return list(bags.map((b) => `${times(b)}${shortCoffee(b.name)}`));
 }
 export const firstName = (name: string): string => name.trim().split(/\s+/)[0] ?? "";
 

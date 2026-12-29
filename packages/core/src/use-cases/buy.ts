@@ -634,6 +634,9 @@ async function place(tx: Tx, draft: OrderRecord, paymentId: string, now: Date): 
     at: now,
   });
   await tx.outbox.add({ kind: "email", email: "shop_new_order", about: { orderId: order.id } });
+  // It is on the shelf now, and somebody else could take it.
+  if (order.fulfillment === "pickup" && order.roastId === null)
+    await tx.outbox.add({ kind: "email", email: "set_aside", about: { orderId: order.id } });
 
   // Two people paid in the same moment for the last bag. The money is in, so the customer decides.
   const bagsAreThere = await tx.orders.takeFromShelf(order);

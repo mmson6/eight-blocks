@@ -28,6 +28,7 @@ export interface OrderInMail {
   readonly neighborhood: string | null;
   readonly hours: readonly w.OpenWindow[];
   readonly closedDays: readonly w.ClosedDays[];
+  readonly otherDays: readonly w.SingleDay[];
   readonly arrives: { readonly from: string; readonly until: string } | null;
   readonly changeUntil: string | null;
   readonly holdUntil: string | null;
@@ -114,12 +115,12 @@ export function receipt(d: ReceiptData): Mail {
 }
 
 /** 5.4 */
-export function ready(o: OrderInMail, directionsUrl: string, why?: "longer" | "wrong_tap"): Mail {
+export function ready(o: OrderInMail, directionsUrl: string, why?: w.ReadyAgain): Mail {
   return {
     subject: `Your coffee is ready at ${o.shop}`,
     blocks: [
       { title: why === "longer" ? "You have more time." : "Ready when you are." },
-      ...(why === "wrong_tap" ? [{ text: "That was a wrong tap: your bag is still on the shelf." }] : []),
+      ...(why && why !== "longer" ? [{ text: w.STILL_THERE[why] }] : []),
       ...(why === "longer" && o.holdUntil
         ? [{ text: `Your bag waits for you until ${w.longDay(o.holdUntil)}.` }]
         : []),
@@ -636,7 +637,64 @@ export function orderChanged(
 }
 
 /** 5.37. To the friend: the place, the hours and the code. Nothing about the money. */
-export function friendPicksUp(o: OrderInMail): Mail {
+/** The shop needs longer, and has said until when (App C.9). */
+export function newTime(
+  o: OrderInMail,
+  d: { readonly was: string | null; readonly hasFriend: boolean },
+): Mail {
+  const at = o.pickupFrom ? w.dayAndTime(o.pickupFrom, o.timeZone, o.today) : "a little later";
+  return {
+    subject: `Your ${shopShort(o)} order is ready later: ${at}`,
+    blocks: [
+      { title: "It takes a little longer." },
+      {
+        text: `${o.shop} needs more time for your coffee. It is ready on **${at}**${d.was ? `, not at ${w.time(d.was, o.timeZone)}` : ""}. Sorry about that!`,
+      },
+      ...(d.hasFriend ? [{ text: "The page of your friend says it, too." }] : []),
+      { facts: [["Open", w.doorLines(o, o.today).join("\n")]] },
+      { button: "See your order", to: o.url },
+      { small: "If this time is not kept either, you choose what happens: wait, or your money back." },
+    ],
+  };
+}
+
+/** One day is not like the others: the shop closes earlier, opens later, or stays closed (App C.10). */
+export function otherHours(
+  o: OrderInMail,
+  d: {
+    readonly on: string;
+    readonly how: "closed" | "earlier" | "later" | "as_usual";
+    readonly at: number | null;
+    readonly note: string | null;
+    readonly hasFriend: boolean;
+  },
+): Mail {
+  const when = d.on === o.today ? "today" : `on ${w.longDay(d.on)}`;
+  const says =
+    d.how === "closed"
+      ? `is closed ${when}`
+      : d.how === "as_usual"
+        ? `is open ${when} after all`
+        : `${d.how === "earlier" ? "closes" : "opens"}${d.at === null ? "" : ` at ${w.clock(d.at)}`} ${when}`;
+  return {
+    subject: `${shopShort(o)} ${says}`,
+    blocks: [
+      { title: `${o.shop} ${says}.` },
+      ...(d.note ? [{ text: `“${d.note}”` }] : []),
+      {
+        text:
+          d.how === "closed"
+            ? `Your bag waits longer${o.holdUntil ? `: until ${w.longDay(o.holdUntil)}` : ""}. You need not do anything.`
+            : "Your bag is there.",
+      },
+      ...(d.hasFriend ? [{ text: "The page of your friend says it, too." }] : []),
+      { facts: [["Open", w.doorLines(o, o.today).join("\n")]] },
+      { button: "See your order", to: o.url },
+    ],
+  };
+}
+
+export function friendPicksUp(o: OrderInMail, pageUrl: string | null = null): Mail {
   const from = w.firstName(o.name);
   const bags = o.bags.reduce((n, b) => n + b.quantity, 0);
   const until = o.holdUntil
@@ -653,6 +711,8 @@ export function friendPicksUp(o: OrderInMail): Mail {
       },
       { code: o.code },
       { facts: [["Open", w.doorLines(o, o.today).join("\n")]] },
+      // The page says it when something changes, and it has "I am here".
+      ...(pageUrl ? [{ button: "Open the page for the pickup", to: pageUrl }] : []),
       directionsTo(o),
     ],
   };

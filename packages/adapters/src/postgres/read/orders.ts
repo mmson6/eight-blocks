@@ -183,6 +183,16 @@ export function makeOrderPages({ database, clock, secrets }: ReadDeps) {
   }
 
   return {
+    /** The four letters and numbers of a pickup, for the page of a friend. */
+    codeOf: (orderId: string): Promise<string | null> =>
+      withLook(database, { kind: "system" }, async (trx) => {
+        const o = await trx
+          .selectFrom("orders")
+          .select("pickup_code")
+          .where("id", "=", orderId)
+          .executeTakeFirst();
+        return o?.pickup_code ?? null;
+      }),
     one: (who: Who, number: string): Promise<OrderOnPage> =>
       read(who, async (trx, tx, now) => {
         const order = await mine(trx, number, now);
@@ -695,7 +705,8 @@ async function reportOnPage(trx: Scoped, order: OrderRecord, id: string, now: Da
   const bag = await trx
     .selectFrom("orders as o")
     .leftJoin("roast as x", "x.id", "o.roast_id")
-    .select(["o.number", "o.roast_date", "x.pickup_from", "o.arrives_from", "o.arrives_until", "o.status"])
+    .select(["o.number", "o.roast_date", "o.arrives_from", "o.arrives_until", "o.status"])
+    .select(sql<Date | null>`coalesce(o.ready_by, x.pickup_from)`.as("pickup_from"))
     .where("o.replaces_report_id", "=", id)
     .orderBy("o.created_at", "desc")
     .limit(1)
