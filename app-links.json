@@ -19,5 +19,6 @@
   ],
   "start": ["/hi/", "/orders", "/receipt/", "/stopped/"],
   "city": ["coffee", "roasters", "search"],
-  "never": ["/admin/*", "/business/*", "/receipt/*/*", "/roaster/*"]
+  "never": ["/admin/*", "/business/*", "/receipt/*/*", "/roaster/*"],
+  "roasters": ["/join/", "/roaster", "/tablet/"]
 }

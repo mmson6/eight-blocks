@@ -14,6 +14,7 @@ import {
 } from "@eightblocks/ui";
 import * as w from "@eightblocks/words";
 import { paths } from "../../paths";
+import { ShopDevices } from "./devices";
 import { AnswerOpening } from "./opening";
 import { Papers } from "./papers";
 import { shopPath } from "./path";
@@ -35,6 +36,9 @@ export function ShopPage({
         <WhatNow page={p} />
         <Papers page={p} />
         <ShopFacts page={p} />
+        {p.status === "onboarding" && p.devices.length === 0 ? null : (
+          <ShopDevices slug={p.slug} devices={p.devices} timeZone={p.timeZone} today={p.today} />
+        )}
         {p.opening && p.opening.answer === null ? <AnswerOpening page={p} /> : null}
         <History page={p} />
       </Stack>

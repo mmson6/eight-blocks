@@ -1,3 +1,4 @@
+import { workAsUs } from "../src/ours";
 import { DOOR, GUJI, open, press, RWANDA, TEAM, workAs } from "../src/shop";
 import { DANA, expect, test } from "../src/test";
 
@@ -154,6 +155,14 @@ test("a tablet that belongs to the shop, and what comes to a phone", { tag: ["@s
   await press(page, "Let it ring now, Counter");
   await expect(page.getByText("It rings within ten seconds. Do you hear it?")).toBeVisible();
   await see("9.10");
+
+  // The owner calls and says that it does not ring. We see the same, and let it ring from here.
+  await workAsUs(page, given, stand.url, "/roasteries/blue-door");
+  await expect(page.getByRole("heading", { name: "Its tablets and phones" })).toBeVisible();
+  await expect(page.getByText("At the counter").first()).toBeVisible();
+  await press(page, "Let it ring, Counter");
+  await expect(page.getByText("It rings in ten seconds")).toBeVisible();
+  await workAs(page, given, stand.url, "ana", "/team/devices");
   await press(page, "Sign it out, Counter");
   await press(page, "Yes, sign it out, Counter");
   await expect(page.getByRole("heading", { name: "Counter" })).toBeHidden();

@@ -91,7 +91,13 @@ export function SwitchList({
       </div>
       <Wrong>{wrong}</Wrong>
       <Banner now={p.banner} mayAll={mayAll} />
-      <OldestApp now={p.oldestApp} mayAll={mayAll} />
+      <OldestApp app="customer" label="Oldest app version that may order" now={p.oldestApp} mayAll={mayAll} />
+      <OldestApp
+        app="roaster"
+        label="Oldest version of the app for roasteries"
+        now={p.oldestRoasterApp}
+        mayAll={mayAll}
+      />
       {stops ? (
         <AskWhy
           title={`${w.SWITCHES[stops]}: off`}
@@ -158,7 +164,17 @@ function Banner({ now, mayAll }: { readonly now: string | null; readonly mayAll:
   );
 }
 
-function OldestApp({ now, mayAll }: { readonly now: string; readonly mayAll: boolean }) {
+function OldestApp({
+  app,
+  label,
+  now,
+  mayAll,
+}: {
+  readonly app: "customer" | "roaster";
+  readonly label: string;
+  readonly now: string;
+  readonly mayAll: boolean;
+}) {
   const router = useRouter();
   const [version, setVersion] = useState(now);
   const { busy, wrong, run } = useCall();
@@ -166,7 +182,7 @@ function OldestApp({ now, mayAll }: { readonly now: string; readonly mayAll: boo
     event.preventDefault();
     void run(
       async () => {
-        await askApi(setOldestApp, { body: { version: version.trim() } });
+        await askApi(setOldestApp, { body: { version: version.trim(), app } });
         router.refresh();
       },
       (error) => (error.code === "invalid_request" ? "A version like 1.0 or 1.4.2." : null),
@@ -177,8 +193,12 @@ function OldestApp({ now, mayAll }: { readonly now: string; readonly mayAll: boo
       <Stack gap={12}>
         <div className="narrow-tool">
           <Field
-            label="Oldest app version that may order"
-            help="Older ones are asked to update."
+            label={label}
+            help={
+              app === "customer"
+                ? "Older ones are asked to update."
+                : "Older ones are asked to update. Handing over, the names and the ring go on."
+            }
             inputMode="decimal"
             disabled={!mayAll}
             value={version}
@@ -188,7 +208,14 @@ function OldestApp({ now, mayAll }: { readonly now: string; readonly mayAll: boo
         <Wrong>{wrong}</Wrong>
         {mayAll ? (
           <div>
-            <Button type="submit" look="second" small busy={busy} disabled={version.trim() === now}>
+            <Button
+              type="submit"
+              look="second"
+              small
+              busy={busy}
+              disabled={version.trim() === now}
+              aria-label={`Save: ${label}`}
+            >
               Save the version
             </Button>
           </div>
