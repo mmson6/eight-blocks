@@ -1,5 +1,10 @@
 import type { ExpoConfig } from "expo/config";
-import { AndroidConfig, withAndroidStyles, withEntitlementsPlist } from "expo/config-plugins";
+import {
+  AndroidConfig,
+  withAndroidStyles,
+  withAppBuildGradle,
+  withEntitlementsPlist,
+} from "expo/config-plugins";
 import links from "../../app-links.json";
 import ours from "../../name.json";
 import { version } from "./package.json";
@@ -222,4 +227,18 @@ const inOurColor = (c: ExpoConfig): ExpoConfig =>
     return made;
   });
 
-export default inOurColor(isAtHome ? withoutApple(config) : config);
+/**
+ * Before a release Android looks through every package once more, and for that it wants all that a package could ever use. The one for
+ * cards names a part that Google gives only to banks, so nothing could be built. Our own checks look at our code.
+ */
+const withoutThatLook = (c: ExpoConfig): ExpoConfig =>
+  withAppBuildGradle(c, (made) => {
+    const { contents } = made.modResults;
+    const next = contents.replace(/^android \{$/m, "android {\n    lint { checkReleaseBuilds false }");
+    if (next === contents)
+      throw new Error("build.gradle looks different now: withoutThatLook in app.config.ts");
+    made.modResults.contents = next;
+    return made;
+  });
+
+export default withoutThatLook(inOurColor(isAtHome ? withoutApple(config) : config));
