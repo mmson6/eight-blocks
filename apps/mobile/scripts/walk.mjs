@@ -37,9 +37,24 @@ const say = (line) => {
   writeFileSync(path.join(folder, "result.txt"), `${said.join("\n")}\n`);
 };
 
+/** The phone finds the pretend world of this computer at its own port 3000. Asked before each flow, because some tools forget it. */
+const reach = (when) => {
+  if (!isAndroid) return;
+  try {
+    adb("reverse", "tcp:3000", "tcp:3000");
+    const answer = adb(
+      "shell",
+      `printf 'GET /v1/shop/status HTTP/1.0\\r\\nHost: localhost:3000\\r\\n\\r\\n' | toybox nc -w 8 127.0.0.1 3000 | head -n 1`,
+    );
+    say(`${when}: the phone reads ${answer.trim() || "nothing"}. ${adb("reverse", "--list").trim()}`);
+  } catch (error) {
+    say(`${when}: the phone does not reach the pretend world: ${String(error).slice(0, 300)}`);
+  }
+};
+
 if (isAndroid) {
   adb("install", "-r", "-t", app);
-  adb("reverse", "tcp:3000", "tcp:3000");
+  reach("At first");
   // Nobody waits for a page to slide in.
   for (const scale of ["window_animation_scale", "transition_animation_scale", "animator_duration_scale"])
     adb("shell", "settings", "put", "global", scale, "0");
@@ -51,6 +66,7 @@ const flows = readdirSync(path.join(root, "flows"))
   // The last one leaves somebody signed in, with a bag that is ready. The pages below are theirs.
   .sort((a, b) => Number(a === "pick-up.yaml") - Number(b === "pick-up.yaml") || a.localeCompare(b));
 for (const flow of flows) {
+  reach(flow);
   const from = Date.now();
   const { status, stdout, stderr } = spawnSync(
     maestro,
@@ -93,6 +109,7 @@ const open = (page) =>
       )
     : simctl("openurl", udid, `${scheme}://go${page}`);
 
+reach("The pages");
 const { number } = await given("given/order", {
   email: "dana@example.com",
   lines: [{ coffee: "blue-door/ethiopia-guji-hambela" }],
