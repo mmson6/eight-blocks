@@ -26,6 +26,7 @@ export const PRIVATE = [
   "stopped",
 ] as const;
 export const PUBLIC = [
+  ".well-known",
   "business",
   "cities",
   "email-logo.png",

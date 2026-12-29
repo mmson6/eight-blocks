@@ -8,6 +8,7 @@ const named = [...example.matchAll(/^([A-Z][A-Z0-9_]*)=/gm)].map((m) => m[1] ?? 
 const ELSEWHERE = [
   "MIGRATION_DATABASE_URL",
   "API_URL",
+  "ANDROID_APP_KEYS",
   "PUBLIC_SITE",
   "NEXT_PUBLIC_MAP_TILES_URL",
   "NEXT_PUBLIC_MAP_CREDIT",

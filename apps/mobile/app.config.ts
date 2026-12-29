@@ -16,6 +16,8 @@ const host = new URL(site).host;
 const kind = process.env.APP_KIND ?? "production";
 const isReal = kind === "production";
 const isAtHome = kind === "home";
+if (isReal && process.env.EXPO_PUBLIC_PRETEND === "yes")
+  throw new Error("EXPO_PUBLIC_PRETEND=yes plays the cards. The app for everybody never does.");
 
 /** `market.eightblocks.app`. A store never lets it change, so it is right before the first version goes there. */
 const id = `${ours.address.split(".").reverse().join(".")}.app${isReal ? "" : `.${kind}`}`;

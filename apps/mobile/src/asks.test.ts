@@ -33,9 +33,9 @@ interface Made {
     };
   };
 }
-const made = (kind: string) =>
-  run<Made>("expo/bin/cli", ["config", "--type", "introspect", "--json"], { APP_KIND: kind })._internal
-    .modResults;
+const made = (kind: string, env: Record<string, string> = {}) =>
+  run<Made>("expo/bin/cli", ["config", "--type", "introspect", "--json"], { APP_KIND: kind, ...env })
+    ._internal.modResults;
 
 /** The permissions that a package brings along by itself, whatever stands in app.config.ts. */
 function broughtAlong(): readonly string[] {
@@ -86,6 +86,11 @@ describe("what our app wants from a phone", () => {
       "com.apple.developer.usernotifications.time-sensitive",
     ]);
     expect(made("home").ios.entitlements).toEqual({});
+  });
+
+  it("cannot be built for everybody with cards that are only played", () => {
+    expect(() => made("production", { EXPO_PUBLIC_PRETEND: "yes" })).toThrow();
+    expect(made("test", { EXPO_PUBLIC_PRETEND: "yes" }).ios.entitlements).toBeDefined();
   });
 
   it("shows a short list to whoever installs it on an Android phone", () => {
