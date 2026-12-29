@@ -1,14 +1,14 @@
 import { activateKeepAwakeAsync, deactivateKeepAwake } from "expo-keep-awake";
-import { useEffect } from "react";
+import { useEffect, useId } from "react";
 
-const NAME = "brew";
-/** The screen stays on: nobody unlocks a phone with a kettle in the hand. */
-export function useAwake(on: boolean): void {
+/** The screen stays on: nobody unlocks a phone at a counter, or with a kettle in the hand. A phone that refuses goes dark, and nothing breaks. */
+export function useAwake(on = true): void {
+  const tag = useId();
   useEffect(() => {
     if (!on) return;
-    activateKeepAwakeAsync(NAME).catch(() => undefined);
+    activateKeepAwakeAsync(tag).catch(() => undefined);
     return () => {
-      deactivateKeepAwake(NAME).catch(() => undefined);
+      deactivateKeepAwake(tag).catch(() => undefined);
     };
-  }, [on]);
+  }, [on, tag]);
 }

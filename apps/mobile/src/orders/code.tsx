@@ -1,4 +1,3 @@
-import { useKeepAwake } from "expo-keep-awake";
 import { useLocalSearchParams } from "expo-router";
 import { StatusBar } from "expo-status-bar";
 import { View } from "react-native";
@@ -15,12 +14,13 @@ import { T } from "../kit/text";
 import { useLook } from "../look/look";
 import { paths } from "../paths";
 import { useBright } from "../platform/bright";
+import { useAwake } from "../platform/steady";
 import { useOrderAtCounter } from "./use-order";
 
 /** The code, if they ask (App 5.8). White at night, too: it is for the camera of the shop. */
 export function CodeScreen() {
   const { number = "" } = useLocalSearchParams<{ number: string }>();
-  useKeepAwake();
+  useAwake();
   useBright();
   const insets = useSafeAreaInsets();
   const back = useBack(paths.order(number));

@@ -49,10 +49,11 @@ After a dependency has changed: `pnpm --filter @eightblocks/mobile licenses` wri
 | | What it finds |
 | --- | --- |
 | `pnpm --filter @eightblocks/mobile test` | Rules of the app without a screen: words, addresses, links, colors and their contrast |
-| `pnpm --filter @eightblocks/mobile browser`, then `pnpm --filter @eightblocks/e2e app` | Every situation in both looks, against the same pretend world as the website's tests. On each screen it also looks for barriers (axe) and for words that do not fit |
+| `pnpm --filter @eightblocks/mobile browser`, then `pnpm --filter @eightblocks/e2e app` | Every situation in both looks, against the same pretend world as the website's tests. On each screen it also looks for barriers (axe), for words that are cut off or lie under something, and for what nobody can get to |
+| `pnpm --filter @eightblocks/mobile phone` | The code that a phone runs, once for an iPhone and once for Android: every page opens, every button on it is pressed, and nothing complains. Only what is written in Swift and Kotlin is played (`apps/mobile/test/phone/parts.ts`) |
 | `apps/mobile/flows` | What only a phone has, in a simulator, with [Maestro](https://docs.maestro.dev). Part 7 |
 
-On GitHub the first two run on every change that touches the app (`.github/workflows/app.yml`).
+The second and the third need the database, like the tests of the website. On GitHub the first three run on every change that touches the app (`.github/workflows/app.yml`).
 
 The list of the drawn screens is `apps/e2e/lists/screens.ts`, with the reason beside each that a browser cannot show. With `E2E_LISTS=1` the run fails if one of them was never seen, or if a call that only the app uses was never made. That is how CI runs it. `E2E_GAPS=1` only tells. `E2E_LOOK=dark` and `E2E_TEXT=1.6` run everything at night or in large letters, and `E2E_SHOTS=a-folder` keeps a picture of each screen. ([0036](decisions/0036-the-tests-of-the-app-run-in-a-browser.md))
 
@@ -228,6 +229,7 @@ All of it is on purpose. If the drawing should win somewhere, say which line, an
 - “Send it regularly” on the page of a coffee, “Change or skip one” on the page after starting, and “Coffee to repeat” for somebody without a regular order.
 - “Shall we tell you before it runs out?” on the shelf, before the phone asks for notices. A blue dot on the bell.
 - “Buy it” for a coffee that somebody has never had. “Hotter water” and “Cooler water” for coffee that was ground in the shop.
+- After a “no” to the camera: “Choose a photo”, “Type it in”, and the way to the settings of the phone.
 - “Tell us when the app breaks” and the privacy policy under “Privacy”. “My taste” also without an account.
 - “No signal. Showing what we saved at 9:40” on every page that was open before. “Closed for a moment” and our own news as a pale blue card.
 - The pages for the city, for an email that was typed wrong, for a friend's address, and for a license text.

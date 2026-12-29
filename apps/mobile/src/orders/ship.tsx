@@ -23,9 +23,10 @@ import { T } from "../kit/text";
 import { useMe } from "../me/visitor";
 import { paths } from "../paths";
 import { feel } from "../platform/feel";
-import { PayHost, usePaying } from "../platform/pay";
+import { PayHost, usePaying, useWallet } from "../platform/pay";
 import type { Served } from "../platform/pay.types";
 import { renewOrders, useOrder } from "./use-order";
+import { waysToPay } from "./words";
 
 /** A pickup is mailed after all, or a box goes out again (App 5.11). A small payment of its own, or none. */
 export function ShipScreen() {
@@ -68,6 +69,7 @@ function Form({
     region: o.shop.region,
   });
   const paying = usePaying({ totalCents: cents, name, email: "", hasAccount });
+  const wallet = useWallet();
   const [busy, setBusy] = useState(false);
   const [wrong, setWrong] = useState<string | null>(null);
 
@@ -170,7 +172,7 @@ function Form({
               icon="card"
               sign="steel"
               title={paying.chosen ?? "How to pay"}
-              sub={paying.chosen ? "Press to use another" : "Apple Pay or a card"}
+              sub={paying.chosen ? "Press to use another" : waysToPay(wallet)}
               onPress={() => (paying.state === "failed" ? paying.retry() : void paying.choose())}
             />
           </Rows>

@@ -1,7 +1,7 @@
 import { describe, expect, it, vi } from "vitest";
 
 vi.mock("../platform/secret", () => ({ secret: { get: () => null, set: () => undefined } }));
-const { after, lineOf } = await import("./cookies");
+const { jarAfter, lineOf } = await import("./cookies");
 
 const NOW = Date.parse("2027-04-15T14:12:00Z");
 const TWO =
@@ -10,26 +10,26 @@ const TWO =
 
 describe("the cookies of the app", () => {
   it("takes two out of one line, although there is a comma in each date", () => {
-    const jar = after({}, TWO, NOW);
+    const jar = jarAfter({}, TWO, NOW);
     expect(Object.keys(jar)).toEqual(["eb.session_token", "eb_guest"]);
     expect(lineOf(jar, NOW)).toBe("eb.session_token=abc.def%3D; eb_guest=c1.c2.sig");
   });
 
   it("sends one no longer when its time is over, and forgets one that is taken back", () => {
-    const jar = after({}, TWO, NOW);
+    const jar = jarAfter({}, TWO, NOW);
     expect(lineOf(jar, Date.parse("2027-06-01T00:00:00Z"))).toBe("eb_guest=c1.c2.sig");
-    expect(Object.keys(after(jar, "eb.session_token=; Max-Age=0; Path=/", NOW))).toEqual(["eb_guest"]);
-    expect(Object.keys(after(jar, "eb_guest=x; Expires=Thu, 01 Jan 1970 00:00:00 GMT", NOW))).toEqual([
+    expect(Object.keys(jarAfter(jar, "eb.session_token=; Max-Age=0; Path=/", NOW))).toEqual(["eb_guest"]);
+    expect(Object.keys(jarAfter(jar, "eb_guest=x; Expires=Thu, 01 Jan 1970 00:00:00 GMT", NOW))).toEqual([
       "eb.session_token",
     ]);
   });
 
   it("keeps one without a date, and a value with a = in it", () => {
-    expect(lineOf(after({}, "a=b=c; Path=/", NOW), NOW + 1e12)).toBe("a=b=c");
+    expect(lineOf(jarAfter({}, "a=b=c; Path=/", NOW), NOW + 1e12)).toBe("a=b=c");
   });
 
   it("does not stumble over what it cannot read", () => {
-    expect(after({}, "nonsense; Path=/", NOW)).toEqual({});
-    expect(after({}, "=x", NOW)).toEqual({});
+    expect(jarAfter({}, "nonsense; Path=/", NOW)).toEqual({});
+    expect(jarAfter({}, "=x", NOW)).toEqual({});
   });
 });

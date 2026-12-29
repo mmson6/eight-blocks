@@ -108,6 +108,7 @@ export function ScanScreen() {
       frame={{ side: 52, top: 120, height: 420 }}
       onClose={back}
       onChoose={() => void choose()}
+      orElse={{ name: "Type it in", run: typeIt }}
     >
       <CameraWords title="Point at the label" sub={says} />
       <Box row gap={10}>

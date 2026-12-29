@@ -1,11 +1,13 @@
 import type { CoffeeLook } from "@eightblocks/contracts";
-import { useEffect, useState } from "react";
+import { usePathname } from "expo-router";
+import { useEffect, useRef, useState } from "react";
 import { AccessibilityInfo, Animated, Platform, View } from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { FullWindowOverlay } from "react-native-screens";
 import { useLook } from "../look/look";
 import { isIphone } from "../look/os";
 import { Glass } from "../platform/glass";
+import { sheets } from "../sheets";
 import { Box } from "./box";
 import { Thumb } from "./coffee";
 import { Press } from "./press";
@@ -20,12 +22,17 @@ interface Said {
 
 const LONG_MS = 3200;
 const WITH_ACTION_MS = 6000;
+/** What is said belongs to the page that opens or closes at the same moment. */
+const SAME_MOMENT_MS = 700;
 
 let tell: ((said: Said) => void) | null = null;
 /** A short word that something happened. It goes by itself. */
 export const say = (said: Said | string): void => tell?.(typeof said === "string" ? { text: said } : said);
 
-/** Stands once above everything: at the top on an iPhone, at the bottom on Android, as people know it from their phone. */
+/**
+ * Stands once above everything: at the top on an iPhone, at the bottom on Android, as people know it from their phone. There a low sheet
+ * stands in that place, and what it says comes first.
+ */
 export function SayHost() {
   const { c } = useLook();
   const insets = useSafeAreaInsets();
@@ -50,11 +57,29 @@ export function SayHost() {
     return () => clearTimeout(end);
   }, [said, value]);
 
+  // Who goes on to another page has read it. There it would only lie over what stands there.
+  const place = usePathname();
+  const since = useRef(0);
+  useEffect(() => {
+    if (said) since.current = performance.now();
+  }, [said]);
+  // biome-ignore lint/correctness/useExhaustiveDependencies: only when the page changes
+  useEffect(() => {
+    if (said && !said.action && performance.now() - since.current > SAME_MOMENT_MS) setSaid(null);
+  }, [place]);
+
+  const isOnLowSheet = sheets.some((s) => !s.tall && place === `/${s.name}`);
+
   if (!said) return null;
   const inside = (
     <>
       {said.look ? <Thumb look={said.look} size={36} circle /> : null}
-      <T k="small" w={600} style={{ flexShrink: 1 }} {...(isIphone ? {} : { color: c.page })}>
+      <T
+        k="small"
+        w={600}
+        style={isIphone ? { flexShrink: 1 } : { flex: 1 }}
+        {...(isIphone ? {} : { color: c.page })}
+      >
         {said.text}
       </T>
       {said.action ? (
@@ -88,7 +113,7 @@ export function SayHost() {
         position: "absolute",
         left: 16,
         right: 16,
-        ...(isIphone ? { top: insets.top + 8 } : { bottom: insets.bottom + 96 }),
+        ...(isIphone || isOnLowSheet ? { top: insets.top + 8 } : { bottom: insets.bottom + 96 }),
         alignItems: "center",
       }}
     >

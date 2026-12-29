@@ -18,9 +18,10 @@ import { Card, Row, Rows } from "../kit/rows";
 import { T } from "../kit/text";
 import { useWrongs } from "../kit/wrongs";
 import { useMe } from "../me/visitor";
+import { waysToPay } from "../orders/words";
 import { paths } from "../paths";
 import { feel } from "../platform/feel";
-import { PayHost } from "../platform/pay";
+import { PayHost, useWallet } from "../platform/pay";
 import { useSlow } from "../platform/slow";
 import { useBuying } from "./buying";
 import { missedRoast } from "./missed-sheet";
@@ -138,6 +139,7 @@ function Form({
     changeAddress: toAddress,
     pickUp: () => go(paths.bagHow(boxes[0]?.shop.id ?? "")),
   });
+  const wallet = useWallet();
   const orders = bag.shops.flatMap((s) => s.orders.map((o) => ({ ...o, shop: s.shop, get: s.get })));
 
   // "Pay with Apple Pay" in the bag: everything is known, so it begins by itself.
@@ -211,7 +213,7 @@ function Form({
                   ? "The cards did not load. Press to try again"
                   : paying.chosen
                     ? "Press to use another"
-                    : "Apple Pay or a card"
+                    : waysToPay(wallet)
               }
               onPress={() => (paying.state === "failed" ? paying.retry() : void paying.choose())}
             />

@@ -8,7 +8,7 @@ import { Box } from "./box";
 import { Button } from "./button";
 import { Icon, type IconName } from "./icon";
 import { Press } from "./press";
-import { T } from "./text";
+import { On, T } from "./text";
 
 const WHITE = "#FFFFFF";
 const INK = "#15171A";
@@ -19,6 +19,7 @@ export function CameraPage({
   frame,
   onClose,
   onChoose,
+  orElse,
   children,
 }: {
   readonly camera: Ref<Camera>;
@@ -26,40 +27,56 @@ export function CameraPage({
   readonly onClose: () => void;
   /** A photo that is on the phone already: also for whoever does not let us use the camera. */
   readonly onChoose: () => void;
+  /** What needs no picture at all. */
+  readonly orElse?: { readonly name: string; readonly run: () => void };
   readonly children: ReactNode;
 }) {
   const insets = useSafeAreaInsets();
   const [light, setLight] = useState(false);
+  const top = { paddingTop: insets.top + 2 };
+  const close = <CameraSign icon="close" label="Close" onPress={onClose} />;
   return (
     <View style={{ flex: 1, backgroundColor: "#0C0D0F" }}>
       <StatusBar style="light" />
-      <CameraPicture camera={camera} light={light} blocked={<Blocked onChoose={onChoose} />} />
-      <View
-        pointerEvents="none"
-        style={{
-          position: "absolute",
-          left: frame.side,
-          right: frame.side,
-          top: insets.top + frame.top,
-          height: frame.height,
-          maxHeight: "50%",
-          borderRadius: 28,
-          borderWidth: 3,
-          borderColor: WHITE,
-        }}
-      />
-      <Box row spread="between" px={16} style={{ paddingTop: insets.top + 2 }}>
-        <CameraSign icon="close" label="Close" onPress={onClose} />
-        <CameraSign
-          icon="bolt"
-          label={light ? "Light off" : "Light"}
-          on={light}
-          onPress={() => setLight(!light)}
+      <CameraPicture
+        camera={camera}
+        light={light}
+        blocked={
+          <>
+            <Box px={16} at="start" style={top}>
+              {close}
+            </Box>
+            <Blocked onChoose={onChoose} orElse={orElse} />
+          </>
+        }
+      >
+        <View
+          pointerEvents="none"
+          style={{
+            position: "absolute",
+            left: frame.side,
+            right: frame.side,
+            top: insets.top + frame.top,
+            height: frame.height,
+            maxHeight: "50%",
+            borderRadius: 28,
+            borderWidth: 3,
+            borderColor: WHITE,
+          }}
         />
-      </Box>
-      <Box flex spread="end" gap={28} px={20} style={{ paddingBottom: insets.bottom + 22 }}>
-        {children}
-      </Box>
+        <Box row spread="between" px={16} style={top}>
+          {close}
+          <CameraSign
+            icon="bolt"
+            label={light ? "Light off" : "Light"}
+            on={light}
+            onPress={() => setLight(!light)}
+          />
+        </Box>
+        <Box flex spread="end" gap={28} px={20} style={{ paddingBottom: insets.bottom + 22 }}>
+          {children}
+        </Box>
+      </CameraPicture>
     </View>
   );
 }
@@ -111,25 +128,38 @@ export function CameraWords({ title, sub }: { readonly title: string; readonly s
 }
 
 /** Somebody said no to the camera. A photo from the phone does as well. */
-function Blocked({ onChoose }: { readonly onChoose: () => void }) {
+function Blocked({
+  onChoose,
+  orElse,
+}: {
+  readonly onChoose: () => void;
+  readonly orElse: { readonly name: string; readonly run: () => void } | undefined;
+}) {
   return (
-    <Box at="center" spread="center" gap={14} px={32} style={{ position: "absolute", inset: 0 }}>
-      <T k="card" color={WHITE} center>
-        The camera is off for Eight Blocks.
-      </T>
-      <T color="#D6D6D9" center>
-        Turn it on in the settings of your phone, or choose a photo that you have.
-      </T>
-      <Box gap={8} style={{ width: "100%", maxWidth: 360 }}>
-        <Button kind="white" onPress={onChoose}>
-          Choose a photo
-        </Button>
-        {isBrowser ? null : (
-          <Button kind="plain" onPress={() => void Linking.openSettings()}>
-            Open the settings
+    <On field={{ field: "#0C0D0F", ink: WHITE, soft: "#D6D6D9" }}>
+      <Box flex spread="center" at="center" gap={14} px={32}>
+        <T k="card" center accessibilityRole="header">
+          The camera is off for Eight Blocks.
+        </T>
+        <T tone="soft" center>
+          Turn it on in the settings of your phone, or choose a photo that you have.
+        </T>
+        <Box gap={10} pt={8} style={{ width: "100%", maxWidth: 360 }}>
+          <Button kind="white" onPress={onChoose}>
+            Choose a photo
           </Button>
-        )}
+          {orElse ? (
+            <Button kind="white" onPress={orElse.run}>
+              {orElse.name}
+            </Button>
+          ) : null}
+          {isBrowser ? null : (
+            <Button kind="plain" onPress={() => void Linking.openSettings()}>
+              Open the settings
+            </Button>
+          )}
+        </Box>
       </Box>
-    </Box>
+    </On>
   );
 }

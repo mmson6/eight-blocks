@@ -17,3 +17,7 @@ What a browser cannot show stands in two other places: a short list for a hand a
 - *Putting the browser version on the internet as the website for phones.* No: the website is quicker there, is found by Google, and works without scripts.
 
 **What follows.** Each file of `src/platform` needs its stand-in for a browser. What looks right there can still be wrong on a phone: letters are a little wider or narrower, a sheet has another height, a keyboard covers a field. So nothing replaces the list for a hand.
+
+**Added the same day: the code of the phone, too.** Each file of `src/platform` exists twice, and the browser only ever ran the second one. The first ones, the tabs and the sheets had been read by the compiler and by nobody else. Now `pnpm --filter @eightblocks/mobile phone` runs them, in the version for an iPhone and in the one for Android, against the same pretend world. It opens every page, presses every button on it, and fails when anything complains. What Swift and Kotlin would do is played (`test/phone/parts.ts`), with the tools that Expo makes for this. They only exist for Jest, so Jest is here for this one test, and Vitest for all others.
+
+It says nothing about how a page looks or whether an order is right. That is the work of the browser.

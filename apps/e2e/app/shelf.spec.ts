@@ -32,26 +32,38 @@ test("an empty shelf, and a bag from somewhere else, typed in", { tag: "@s36" },
   await expect(phone.text("Kenya Gichathaini")).toBeVisible();
 });
 
-test("a photo of a label: the coffee is known, and only a yes is missing", { tag: "@s36" }, async ({
+const GUJI_LABEL = label(
+  ["Blue Door", 0.03],
+  ["Ethiopia Guji Hambela", 0.08],
+  ["Roasted on Apr 6, 2027", 0.03],
+  ["12 oz", 0.03],
+);
+
+test("the camera reads a label: the coffee is known, and only a yes is missing", { tag: "@s36" }, async ({
   phone,
 }) => {
   await phone.signIn();
-  await phone.page.addInitScript(
-    (lines) => Object.assign(window, { onThePicture: lines }),
-    label(
-      ["Blue Door", 0.03],
-      ["Ethiopia Guji Hambela", 0.08],
-      ["Roasted on Apr 6, 2027", 0.03],
-      ["12 oz", 0.03],
-    ),
-  );
+  await phone.page.addInitScript((lines) => Object.assign(window, { onThePicture: lines }), GUJI_LABEL);
   await phone.open("/scan");
-  const chosen = phone.page.waitForEvent("filechooser");
-  await phone.press("Pick a photo");
-  await (await chosen).setFiles(PHOTO);
   await expect(phone.sheet("Is this it?")).toBeVisible();
   await expect(phone.text("Ethiopia Guji Hambela")).toBeVisible();
   await phone.see("6.7");
+  await phone.press("Put it on my shelf");
+  await expect(phone.text("On your shelf")).toBeVisible();
+});
+
+test("somebody says no to the camera: a photo does as well", { tag: "@s36" }, async ({ phone }) => {
+  await phone.signIn();
+  await phone.page.context().clearPermissions();
+  await phone.page.addInitScript((lines) => Object.assign(window, { onThePicture: lines }), GUJI_LABEL);
+  await phone.open("/scan");
+  await expect(phone.title("The camera is off for Eight Blocks.")).toBeVisible();
+  await expect(phone.button("Type it in")).toBeVisible();
+  await phone.isSound();
+  const chosen = phone.page.waitForEvent("filechooser");
+  await phone.press("Choose a photo");
+  await (await chosen).setFiles(PHOTO);
+  await expect(phone.sheet("Is this it?")).toBeVisible();
   await phone.press("Put it on my shelf");
   await expect(phone.text("On your shelf")).toBeVisible();
 });

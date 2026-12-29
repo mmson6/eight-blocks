@@ -1,3 +1,4 @@
+import path from "node:path";
 import { defineConfig } from "@playwright/test";
 import type { Os } from "./src/app";
 
@@ -31,8 +32,16 @@ export default defineConfig<object, { os: Os }>({
     actionTimeout: 10_000,
     locale: "en-US",
     timezoneId: "America/Chicago",
-    // A computer that has its own Chrome, and none of Playwright.
-    launchOptions: process.env.E2E_CHROME ? { executablePath: process.env.E2E_CHROME } : {},
+    // Every camera of these phones sees a bag of coffee on a counter. What is not named here the browser refuses.
+    permissions: ["camera", "clipboard-write"],
+    launchOptions: {
+      args: [
+        "--use-fake-device-for-media-stream",
+        `--use-file-for-fake-video-capture=${path.resolve(import.meta.dirname, "pictures/counter.mjpeg")}`,
+      ],
+      // A computer that has its own Chrome, and none of Playwright.
+      ...(process.env.E2E_CHROME ? { executablePath: process.env.E2E_CHROME } : {}),
+    },
   },
   projects: [
     { name: "iphone", use: { ...phone(402, 874), os: "ios" } },

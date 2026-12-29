@@ -106,7 +106,7 @@ export function BagHowSheet() {
               <T k="small" tone="soft">
                 {chosen.get === "pickup"
                   ? [`${at.shop.address}.`, ...w.openingHours(at.shop.hours).map((h) => `${h}.`)].join(" ")
-                  : `USPS brings it within ${at.shop.region}. You type the address in the next step.`}
+                  : `USPS brings it within ${w.stateName(at.shop.region)}. You type the address in the next step.`}
               </T>
               <Button onPress={save}>Continue</Button>
             </>
@@ -118,6 +118,12 @@ export function BagHowSheet() {
     </Sheet>
   );
 }
+
+/** "from Wed, Apr 21, 10:00 am". What stands on the shelf can be had at once, and nobody needs to know the minute. */
+const fromWhen = (moment: string, s: BagShop, today: string): string =>
+  w.dayAt(moment, s.shop.timeZone) === today
+    ? "today"
+    : `from ${w.dayAndTime(moment, s.shop.timeZone, today)}`;
 
 /** "Free. From Wed, Apr 21, 10:00 am", "$5.50. By Fri, Apr 23" */
 function wayPays(s: BagShop, today: string): string {
@@ -131,7 +137,7 @@ function wayPays(s: BagShop, today: string): string {
       .filter(Boolean)
       .join(". ");
   const from = s.orders[0]?.pickupFrom;
-  return `Free${from ? `. From ${w.dayAndTime(from, s.shop.timeZone, today)}` : ""}`;
+  return `Free${from ? `. ${w.sentence(fromWhen(from, s, today))}` : ""}`;
 }
 
 function TwoDates({
@@ -160,7 +166,7 @@ function TwoDates({
     const o = s?.orders.at(i);
     if (!s || !o) return "";
     if (ships) return o.arrives ? `by ${w.day(o.arrives.until, today)}` : "";
-    return o.pickupFrom ? `from ${w.dayAndTime(o.pickupFrom, s.shop.timeZone, today)}` : "";
+    return o.pickupFrom ? fromWhen(o.pickupFrom, s, today) : "";
   };
   return (
     <Box gap={12}>

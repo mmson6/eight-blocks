@@ -548,3 +548,6 @@ export function choiceStar(o: Order): Star {
       return starOf(o);
   }
 }
+
+/** "Apple Pay or a card". `wallet`: what this phone has, if somebody has set it up. */
+export const waysToPay = (wallet: string | null): string => (wallet ? `${wallet} or a card` : "A card");

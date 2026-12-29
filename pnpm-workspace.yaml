@@ -16,6 +16,8 @@ allowBuilds:
   sharp: true
   # Only fetches its parts for a browser, and ours has a stand-in there.
   expo-sqlite: false
+  # It watches files for Jest, which only runs once here.
+  "@parcel/watcher": false
 
 # The sign-in library can also live inside a website, and brings Next and React for that. Ours lives in the API.
 overrides:

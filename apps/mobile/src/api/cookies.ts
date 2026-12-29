@@ -15,7 +15,7 @@ export type Jar = Readonly<Record<string, Cookie>>;
 const EACH = /,(?=\s*[^;,=\s]+=)/;
 
 /** What the jar holds after an answer. */
-export function after(jar: Jar, header: string, now: number): Jar {
+export function jarAfter(jar: Jar, header: string, now: number): Jar {
   const next: Record<string, Cookie> = { ...jar };
   for (const one of header.split(EACH)) {
     const [pair = "", ...rest] = one.split(";").map((part) => part.trim());
@@ -60,7 +60,7 @@ export const cookies = {
   line: (): string => lineOf(current(), Date.now()),
   take(header: string | null): void {
     if (!header) return;
-    const next = after(current(), header, Date.now());
+    const next = jarAfter(current(), header, Date.now());
     if (JSON.stringify(next) === JSON.stringify(current())) return;
     jar = next;
     secret.set("cookies", JSON.stringify(next));

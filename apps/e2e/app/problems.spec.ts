@@ -10,7 +10,7 @@ const PHOTO = path.resolve(import.meta.dirname, "../../web/public/pictures/cup.j
 const pickup = { lines: [{ coffee: GUJI }] };
 const box = { lines: [{ coffee: PINK, grind: "drip" }], ship: ["cedar-and-sons"] };
 
-/** A photo from the gallery. The camera itself is on real phones only. */
+/** A photo that is on the phone already. */
 async function photo(phone: Phone, press: string | RegExp): Promise<void> {
   const chosen = phone.page.waitForEvent("filechooser");
   await phone.press(press);
@@ -31,6 +31,9 @@ test("the wrong grind: a photo, and a new bag comes", async ({ phone, given }) =
   await phone.press(/^Add a photo/);
   await expect(phone.text("Put the label and roast date in the frame")).toBeVisible();
   await phone.see("5.24");
+  await phone.press("Take the photo");
+  await expect(phone.title("How should we fix it?")).toBeVisible();
+  await phone.press(/^Add another/);
   await photo(phone, "Choose a photo");
   await expect(phone.title("How should we fix it?")).toBeVisible();
   await phone.see("5.25");

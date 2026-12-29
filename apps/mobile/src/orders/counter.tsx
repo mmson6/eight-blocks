@@ -1,5 +1,4 @@
 import * as w from "@eightblocks/words";
-import { useKeepAwake } from "expo-keep-awake";
 import { useLocalSearchParams } from "expo-router";
 import { View } from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
@@ -16,12 +15,13 @@ import { fieldOf } from "../look/colors";
 import { PAGE_WIDTH, useLook } from "../look/look";
 import { byOs } from "../look/os";
 import { paths } from "../paths";
+import { useAwake } from "../platform/steady";
 import { renewOrders, useOrderAtCounter } from "./use-order";
 
 /** At the counter (App 5.7): the name, so large that it is read across it. Everything on it is on the phone already. */
 export function CounterScreen() {
   const { number = "" } = useLocalSearchParams<{ number: string }>();
-  useKeepAwake();
+  useAwake();
   const insets = useSafeAreaInsets();
   const back = useBack(paths.order(number));
   const { width } = useLook();

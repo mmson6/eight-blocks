@@ -8,17 +8,19 @@ export interface Camera {
 }
 
 /**
- * The picture of the camera, over its whole place. `blocked` stands there after a no. Android lets an app ask once more: that happens the
- * next time somebody opens this page, and not right after the no.
+ * The picture of the camera, over its whole place, and what lies above it. After a no there is only `blocked`. Android lets an app ask once
+ * more: that happens the next time somebody opens this page, and not right after the no.
  */
 export function CameraPicture({
   camera,
   light,
   blocked,
+  children,
 }: {
   readonly camera: Ref<Camera>;
   readonly light: boolean;
   readonly blocked: ReactNode;
+  readonly children: ReactNode;
 }) {
   const [permission, askForIt] = useCameraPermissions();
   const view = useRef<CameraView>(null);
@@ -37,7 +39,13 @@ export function CameraPicture({
       return taken?.uri ?? null;
     },
   }));
-  if (!permission || mayAsk) return null;
-  if (!permission.granted) return blocked;
-  return <CameraView ref={view} style={StyleSheet.absoluteFill} facing="back" enableTorch={light} />;
+  if (permission && !permission.granted && !mayAsk) return blocked;
+  return (
+    <>
+      {permission?.granted ? (
+        <CameraView ref={view} style={StyleSheet.absoluteFill} facing="back" enableTorch={light} />
+      ) : null}
+      {children}
+    </>
+  );
 }

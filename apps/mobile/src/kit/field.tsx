@@ -47,6 +47,8 @@ export function Field({ name, value, onChange, wrong, box, tall = false, end, ..
       }}
       onBlur={() => setHere(false)}
       {...rest}
+      // Its name stands on the edge already.
+      placeholder={!isIphone && rest.placeholder === name ? undefined : rest.placeholder}
       style={[
         styleOf(isIphone ? "row" : "text", 400, isBrowser ? text : 1),
         {

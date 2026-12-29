@@ -46,7 +46,9 @@ const TOP = byOs(58, 64);
 export function CoffeeScreen() {
   const said = useLocalSearchParams<{ shop: string; coffee: string }>();
   const here = useHere();
-  const { width } = useLook();
+  const { width, height } = useLook();
+  /** What the phone leaves for it: on Android the window can be a little higher or lower. */
+  const [room, setRoom] = useState(height);
   const query = { near: here?.near };
   const main = useAsk(getCoffee, { params: { shop: said.shop, coffee: said.coffee }, query }, { keep: true });
   const [at, setAt] = useState(0);
@@ -71,7 +73,10 @@ export function CoffeeScreen() {
   if (!main.data) return <NotYet of={main} />;
   return (
     <On field={field}>
-      <View style={{ flex: 1, backgroundColor: field.field }}>
+      <View
+        style={{ flex: 1, backgroundColor: field.field }}
+        onLayout={(e) => setRoom(e.nativeEvent.layout.height)}
+      >
         <StatusBar style={field.ink === "#FFFFFF" ? "light" : "dark"} />
         <FlatList
           horizontal
@@ -88,6 +93,7 @@ export function CoffeeScreen() {
             <OneCoffee
               known={item}
               width={width}
+              room={room}
               dots={all.length}
               at={index}
               isNear={Math.abs(index - at) < 2}
@@ -168,6 +174,7 @@ const useCoffee = (known: Pick<Known, "shop" | "slug">, when: boolean) => {
 function OneCoffee({
   known: k,
   width,
+  room,
   dots,
   at,
   isNear,
@@ -175,6 +182,7 @@ function OneCoffee({
 }: {
   readonly known: Known;
   readonly width: number;
+  readonly room: number;
   readonly dots: number;
   readonly at: number;
   readonly isNear: boolean;
@@ -191,7 +199,7 @@ function OneCoffee({
   return (
     <On field={field}>
       {/* Without its own height it would be as high as what stands in it, and nothing would move. */}
-      <View aria-hidden={!isShown} style={{ width, height, backgroundColor: field.field }}>
+      <View aria-hidden={!isShown} style={{ width, height: room, backgroundColor: field.field }}>
         <ScrollView
           style={{ flex: 1 }}
           contentInsetAdjustmentBehavior="never"
