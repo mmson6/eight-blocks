@@ -36,6 +36,7 @@ env:
   EXPO_PUBLIC_PRETEND: "yes"
   EXPO_NO_TELEMETRY: 1
   MAESTRO_CLI_NO_ANALYTICS: 1
+  MAESTRO_OPTS: -Xmx768m
 
 defaults:
   run:
@@ -81,6 +82,7 @@ jobs:
           sudo udevadm control --reload-rules
           sudo udevadm trigger --name-match=kvm
           df -h / | tail -1
+          free -m
       # The app takes half an hour. If only a flow or this file has changed, it is the same one as before.
       - id: kept
         uses: actions/cache/restore@v5
@@ -95,6 +97,9 @@ jobs:
           ./gradlew :app:assembleRelease -PreactNativeArchitectures=x86_64 --console=plain
           mkdir -p ../kept
           cp app/build/outputs/apk/release/*.apk ../kept/eight-blocks.apk
+          # Both would keep the memory that the simulated phone needs.
+          ./gradlew --stop
+          pkill -f KotlinCompileDaemon || true
         working-directory: apps/mobile/android
       - if: steps.kept.outputs.cache-hit != 'true'
         uses: actions/cache/save@v5
@@ -110,6 +115,9 @@ jobs:
         run: scripts/pretend-world.sh
       - name: A phone with Android 16
         run: |
+          # The machine has 7 GB, and it stops without a word when they are full.
+          sudo swapoff -a || true
+          sudo fallocate -l 8G /eight-swap && sudo chmod 600 /eight-swap && sudo mkswap /eight-swap > /dev/null && sudo swapon /eight-swap
           export PATH="$ANDROID_HOME/cmdline-tools/latest/bin:$ANDROID_HOME/platform-tools:$ANDROID_HOME/emulator:$PATH"
           # Some of these machines keep simulated phones elsewhere.
           export ANDROID_AVD_HOME="$HOME/.android/avd"
@@ -117,7 +125,7 @@ jobs:
           image="system-images;android-36;google_apis;x86_64"
           yes | sdkmanager --install "emulator" "platform-tools" "$image" > /dev/null || true
           echo no | avdmanager create avd --force --name phone --package "$image" --device pixel_7
-          printf '%s\n' hw.lcd.width=720 hw.lcd.height=1600 hw.lcd.density=280 hw.ramSize=2560 hw.cpu.ncore=2 hw.keyboard=yes \
+          printf '%s\n' hw.lcd.width=720 hw.lcd.height=1600 hw.lcd.density=280 hw.ramSize=2048 hw.cpu.ncore=2 hw.keyboard=yes \
             disk.dataPartition.size=6G >> "$ANDROID_AVD_HOME/phone.avd/config.ini"
           nohup emulator -avd phone -no-window -no-audio -no-boot-anim -no-snapshot -gpu swiftshader_indirect \
             -camera-back emulated > /tmp/emulator.log 2>&1 &
@@ -125,6 +133,7 @@ jobs:
           adb shell settings put global hide_error_dialogs 1
           adb shell settings put global stay_on_while_plugged_in 7
           echo "$ANDROID_HOME/platform-tools" >> "$GITHUB_PATH"
+          free -m
       - run: curl -fsSL https://get.maestro.mobile.dev | bash
       - run: node scripts/walk.mjs android kept/eight-blocks.apk "$RUNNER_TEMP/pictures"
       - name: The pictures, on a branch of their own
