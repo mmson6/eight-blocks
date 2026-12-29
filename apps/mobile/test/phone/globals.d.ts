@@ -7,6 +7,7 @@ declare global {
     readonly locked: Map<string, string>;
     readonly kept: Map<string, string>;
     readonly line: { readonly open: number };
+    readonly notices: { tap(response: object): void; arrive(notice: object): void };
   };
 }
 

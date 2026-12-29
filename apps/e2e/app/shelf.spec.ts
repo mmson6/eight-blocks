@@ -18,8 +18,12 @@ test("an empty shelf, and a bag from somewhere else, typed in", { tag: "@s36" },
   await phone.press("Scan a bag");
   await expect(phone.text("Point at the label")).toBeVisible();
   await phone.see("6.6");
+  const picture = phone.page.locator("video");
+  await expect(picture).toHaveCount(1);
   await phone.press("Type it in");
   await expect(phone.title("Add a bag")).toBeVisible();
+  // Nobody types beside a camera that still looks.
+  await expect(picture).toHaveCount(0);
   await phone.press("Put it on my shelf");
   await expect(phone.text("Which coffee is it?")).toBeVisible();
   await phone.type("Coffee", "Kenya Gichathaini");
@@ -46,6 +50,7 @@ test("the camera reads a label: the coffee is known, and only a yes is missing",
   await phone.page.addInitScript((lines) => Object.assign(window, { onThePicture: lines }), GUJI_LABEL);
   await phone.open("/scan");
   await expect(phone.sheet("Is this it?")).toBeVisible();
+  await expect(phone.page.locator("video")).toHaveCount(1);
   await expect(phone.text("Ethiopia Guji Hambela")).toBeVisible();
   await phone.see("6.7");
   await phone.press("Put it on my shelf");

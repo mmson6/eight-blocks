@@ -104,14 +104,19 @@ export function afterTap({ opens, button }: Pick<Tapped, "opens" | "button">): A
   }
 }
 
-/** When "Remind me at 5:00 pm" and "Tomorrow instead" come back. After five it is in two hours, and never at night. */
+const HOUR = 3_600_000;
+/**
+ * When "Remind me at 5:00 pm" and "Tomorrow instead" come back. After five it is in two hours, but not later than a quarter to nine. Who
+ * reads it later than that hears it in the morning.
+ */
 export function remindWhen(how: "at_five" | "tomorrow", now: Date): Date {
-  const at = new Date(now);
-  if (how === "tomorrow") {
-    at.setDate(at.getDate() + 1);
-    at.setHours(9, 0, 0, 0);
-    return at;
+  const at = (hour: number, minute = 0, day = 0) =>
+    new Date(now.getFullYear(), now.getMonth(), now.getDate() + day, hour, minute);
+  const five = at(17);
+  if (how === "at_five") {
+    if (five > now) return five;
+    const soon = new Date(Math.min(now.getTime() + 2 * HOUR, at(20, 45).getTime()));
+    if (soon.getTime() - now.getTime() >= HOUR / 4) return soon;
   }
-  at.setHours(17, 0, 0, 0);
-  return at > now ? at : new Date(Math.min(now.getTime() + 2 * 3_600_000, at.setHours(20, 45, 0, 0)));
+  return at(9, 0, 1);
 }

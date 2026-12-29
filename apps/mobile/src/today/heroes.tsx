@@ -24,7 +24,7 @@ import { useOrder } from "../orders/use-order";
 import { choiceStar, coffeesOf, isUnsafe, starOf, zoneOf } from "../orders/words";
 import { paths } from "../paths";
 import { feel } from "../platform/feel";
-import { remind } from "../platform/notices";
+import { askForNotices, remind } from "../platform/notices";
 import { useRoaster } from "../roaster/use-roaster";
 import { openText, walkText } from "../roaster/words";
 import { calmLine, daysLeft, type Next, nextRoastLine, runsOutTitle, type Shelf } from "../shelf/words";
@@ -264,10 +264,12 @@ function RemindMe({ next: n, today }: { readonly next: Next; readonly today: str
   if (!n.roast || day === today) return null;
   const when = w.when(day, today);
   const set = async () => {
-    if ((await registerPhone("ask").catch(() => "no")) !== "yes") {
+    if ((await askForNotices().catch(() => "no")) !== "yes") {
       feel.no();
       return say("Your phone does not let us. You can change that in its settings");
     }
+    // The phone does this one by itself, also without a signal. Our server hears that it may.
+    void registerPhone("quietly").catch(() => undefined);
     const [y = 0, m = 1, d = 1] = day.split("-").map(Number);
     const name = w.shortCoffee(n.coffee.name);
     await remind({

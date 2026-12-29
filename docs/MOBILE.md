@@ -50,7 +50,7 @@ After a dependency has changed: `pnpm --filter @eightblocks/mobile licenses` wri
 | --- | --- |
 | `pnpm --filter @eightblocks/mobile test` | Rules of the app without a screen: words, addresses, links, colors and their contrast |
 | `pnpm --filter @eightblocks/mobile browser`, then `pnpm --filter @eightblocks/e2e app` | Every situation in both looks, against the same pretend world as the website's tests. On each screen it also looks for barriers (axe), for words that are cut off or lie under something, and for what nobody can get to |
-| `pnpm --filter @eightblocks/mobile phone` | The code that a phone runs, once for an iPhone and once for Android: every page opens, every button on it is pressed, and nothing complains. Only what is written in Swift and Kotlin is played (`apps/mobile/test/phone/parts.ts`) |
+| `pnpm --filter @eightblocks/mobile phone` | The code that a phone runs, once for an iPhone and once for Android: every page opens, every button on it is pressed, a notice finds its page also when it starts the app, and nothing complains. Only what is written in Swift and Kotlin is played (`apps/mobile/test/phone/parts.ts`) |
 | `apps/mobile/flows` | What only a phone has, in a simulator, with [Maestro](https://docs.maestro.dev). Part 7 |
 
 The second and the third need the database, like the tests of the website. On GitHub the first three run on every change that touches the app (`.github/workflows/app.yml`).
@@ -154,11 +154,11 @@ The browser cannot show these, and nobody has seen them yet. For each: do it, an
 | | Switch the flight mode on after pressing “Pay” | “Your signal dropped. We are looking”, and no second payment |
 | | Scan a card with the camera inside the sheet | The number is there |
 | ★ | Sign in with a code from an email, with Apple, with Google | The code is offered above the keyboard. Close the app and open it again: still signed in |
-| ★ | “Tell me” before the first notice, then let a roast be ready | The phone asks once. The notice opens the order, its buttons work, also when the app was closed |
+| ★ | “Tell me” before the first notice, then let a roast be ready | The phone asks: an iPhone once, and Android once more after a no. The notice opens the order, its buttons work, also when the app was closed |
 | | Take a phone off the list of devices on the website | It is signed out at the next touch, gets no notice any more, and nothing of its orders is left on it |
 | ★ | The code at the counter, without a signal | Bright, and the screen stays on. The brightness is as before when it closes |
 | | Scan our own bag, a bag from elsewhere, and something without letters | Our coffee; a card with what it read; “Type it in” |
-| | Brew with the timer, lock the phone, open it again. Once with music, once with the phone on silent | The clock stands where it should. The two sounds come beside the music, and not at all on silent |
+| | Brew with the timer, lock the phone, open it again. Once with music, once with the phone on silent | The clock stands where it should. The two sounds come beside the music, and not at all on silent. While the phone is locked a notice says each step; on Android it may be late, because only alarm clocks may be exact there |
 | | Send a photo of a wrong bag, once from the camera, once from the pictures | It arrives upright |
 | | “Add the date to my calendar” | The phone's own page for a new date, filled in, without a question for permission |
 | | A link of ours in Messages, in Gmail and in Safari | It opens the right page of the app |

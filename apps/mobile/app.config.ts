@@ -22,6 +22,8 @@ if (isReal && process.env.EXPO_PUBLIC_PRETEND === "yes")
 /** `market.eightblocks.app`. A store never lets it change, so it is right before the first version goes there. */
 const id = `${ours.address.split(".").reverse().join(".")}.app${isReal ? "" : `.${kind}`}`;
 const word = ours.name.replaceAll(" ", "").toLowerCase();
+/** Our name for Apple Pay. A test version shares it with the real one. */
+const merchant = `merchant.${ours.address.split(".").reverse().join(".")}`;
 
 /** `eas init` prints it, and it is no secret. Without it there are no builds in the cloud and no updates over the air. */
 const project: string = "";
@@ -59,7 +61,8 @@ const OPENS = [
 const config: ExpoConfig = {
   name: isReal ? ours.name : `${ours.name} ${kind}`,
   slug: word,
-  scheme: word,
+  // Of its own for each kind: a bank sends somebody back to the app in which they pay, also with two of them on one phone.
+  scheme: isReal ? word : `${word}${kind}`,
   version,
   orientation: "default",
   userInterfaceStyle: "automatic",
@@ -68,6 +71,7 @@ const config: ExpoConfig = {
   primaryColor: BLUE,
   extra: {
     site,
+    merchant,
     ...(googleWeb ? { googleWeb } : {}),
     ...(googleIos ? { googleIos } : {}),
     ...(appStoreId ? { appStoreId } : {}),
@@ -180,7 +184,7 @@ const config: ExpoConfig = {
     [
       "@stripe/stripe-react-native",
       {
-        merchantIdentifier: `merchant.${ours.address.split(".").reverse().join(".")}`,
+        merchantIdentifier: merchant,
         enableGooglePay: true,
         // Otherwise every part of the iPhone app has to be a dynamic framework, and `pod install` stops. One of the next versions of this
         // package knows no other way: then `useFrameworks: "dynamic"` above, and this line goes.

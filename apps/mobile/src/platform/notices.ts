@@ -1,24 +1,18 @@
 import * as Notifications from "expo-notifications";
 import { useEffect } from "react";
 import { Platform } from "react-native";
+import { mayOf } from "./may-notify";
 import type { MayNotify, NoticeButton, PhoneAddress, Reminder, Tapped } from "./notices.types";
 
 export type { MayNotify, NoticeButton, Reminder, Tapped } from "./notices.types";
 
-const stateOf = (p: Notifications.NotificationPermissionsStatus): MayNotify =>
-  p.granted || p.ios?.status === Notifications.IosAuthorizationStatus.PROVISIONAL
-    ? "yes"
-    : p.canAskAgain && p.status === "undetermined"
-      ? "not_asked"
-      : "no";
+export const mayNotify = async (): Promise<MayNotify> => mayOf(await Notifications.getPermissionsAsync());
 
-export const mayNotify = async (): Promise<MayNotify> => stateOf(await Notifications.getPermissionsAsync());
-
-/** The question of the phone. It can be asked once: after "no" only the settings of the phone change it. */
+/** The question of the phone, as long as it still asks. After that only its settings change it. */
 export async function askForNotices(): Promise<MayNotify> {
   const now = await mayNotify();
   if (now !== "not_asked") return now;
-  return stateOf(
+  return mayOf(
     await Notifications.requestPermissionsAsync({
       ios: { allowAlert: true, allowBadge: true, allowSound: true },
     }),
@@ -125,3 +119,9 @@ export async function remind(r: Reminder): Promise<void> {
 }
 export const forgetReminder = (id: string): Promise<void> =>
   Notifications.cancelScheduledNotificationAsync(id);
+/** What this phone still wanted to say to somebody, and what it has said and nobody has opened yet. */
+export const forgetNotices = (): Promise<unknown> =>
+  Promise.all([
+    Notifications.cancelAllScheduledNotificationsAsync(),
+    Notifications.dismissAllNotificationsAsync(),
+  ]);

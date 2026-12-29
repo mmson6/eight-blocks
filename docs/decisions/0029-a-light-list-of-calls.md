@@ -12,4 +12,4 @@ December 2026. Accepted.
 - *A part of the compiler that cuts the checks out.* Two of them, for Turbopack and for Metro, and nobody sees what is left.
 - *An address list by hand, and the descriptions built on it.* Then a call stands in two places.
 
-**What follows.** This file is generated, the first of that kind that runs. CI writes it again and compares, like `openapi.json`. A browser that asks for a check (`SomeSchema.parse`) gets an error when the website is built, not when somebody opens it. The server of the website still has the full description, and so do all tests.
+**What follows.** This file is generated, the first of that kind that runs. CI writes it again and compares, like `openapi.json`. A browser that asks for a check (`SomeSchema.parse`) gets an error when the website is built, not when somebody opens it. A list of words, such as the ways to brew, still says whether a word is in it (`parse`, `safeParse`). Whatever else a page asks of one, `light.test.ts` finds. The server of the website still has the full description, and so do all tests.

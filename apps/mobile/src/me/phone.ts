@@ -10,10 +10,10 @@ import { askForNotices, type MayNotify, mayNotify, phoneAddress } from "../platf
  */
 export async function registerPhone(how: "ask" | "quietly"): Promise<MayNotify> {
   const may = how === "ask" ? await askForNotices() : await mayNotify();
-  if (may === "yes") {
-    const address = await phoneAddress();
-    if (address) await ask(keepPhone, { body: address });
-  } else if (may === "no") await ask(dropPhone, {});
+  const address = may === "yes" ? await phoneAddress() : null;
+  if (address) await ask(keepPhone, { body: address });
+  // Also a phone that let us once and does not any more. Otherwise a message would go there, and nobody would see it.
+  else if (may !== "yes") await ask(dropPhone, {});
   return may;
 }
 

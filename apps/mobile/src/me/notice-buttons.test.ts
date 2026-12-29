@@ -51,6 +51,8 @@ describe("a reminder", () => {
     ["at_five", at(17, 30), at(19, 30)],
     // Not after nine.
     ["at_five", at(19, 30), at(20, 45)],
+    ["at_five", at(20, 40), new Date(2027, 3, 16, 9)],
+    ["at_five", at(23, 10), new Date(2027, 3, 16, 9)],
     ["tomorrow", at(14), new Date(2027, 3, 16, 9)],
   ] as const)("%s, pressed at %s, comes at %s", (how, now, then) => {
     expect(remindWhen(how, now)).toEqual(then);

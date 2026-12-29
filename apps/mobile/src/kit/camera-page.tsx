@@ -1,9 +1,11 @@
+import { usePathname } from "expo-router";
 import { StatusBar } from "expo-status-bar";
 import { type ReactNode, type Ref, useState } from "react";
 import { Linking, useWindowDimensions, View } from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { isBrowser } from "../look/os";
 import { type Camera, CameraPicture } from "../platform/camera";
+import { isSheet } from "../sheets";
 import { Box } from "./box";
 import { Button } from "./button";
 import { Icon, type IconName } from "./icon";
@@ -16,6 +18,7 @@ const INK = "#15171A";
 /** The picture of the camera over the whole screen, a frame, and what stands at the bottom (App 5.24, 6.6). It is dark by day, too. */
 export function CameraPage({
   camera,
+  reads = false,
   frame,
   onClose,
   onChoose,
@@ -23,6 +26,8 @@ export function CameraPage({
   children,
 }: {
   readonly camera: Ref<Camera>;
+  /** Nobody presses a button: it looks until it has read something. */
+  readonly reads?: boolean;
   readonly frame: { readonly side: number; readonly top: number; readonly height: number };
   readonly onClose: () => void;
   /** A photo that is on the phone already: also for whoever does not let us use the camera. */
@@ -34,6 +39,10 @@ export function CameraPage({
   const insets = useSafeAreaInsets();
   const { height } = useWindowDimensions();
   const [light, setLight] = useState(false);
+  // Below another page the camera is off, and so is the green dot of the phone. Behind a sheet it is still seen.
+  const place = usePathname();
+  const [mine] = useState(place);
+  const isSeen = place === mine || isSheet(place);
   const top = { paddingTop: insets.top + 2 };
   const close = <CameraSign icon="close" label="Close" onPress={onClose} />;
   return (
@@ -41,7 +50,9 @@ export function CameraPage({
       <StatusBar style="light" />
       <CameraPicture
         camera={camera}
+        on={isSeen}
         light={light}
+        reads={reads}
         blocked={
           <>
             <Box px={16} at="start" style={top}>

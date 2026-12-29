@@ -3,8 +3,8 @@ import { type ReactNode, type Ref, useEffect, useImperativeHandle, useRef, useSt
 import { StyleSheet } from "react-native";
 
 export interface Camera {
-  /** The address of the picture on this phone. null: it did not work. `quietly`: again and again, to read what is on it. */
-  take(quietly?: boolean): Promise<string | null>;
+  /** The address of the picture on this phone. null: it did not work. */
+  take(): Promise<string | null>;
 }
 
 /**
@@ -13,12 +13,17 @@ export interface Camera {
  */
 export function CameraPicture({
   camera,
+  on,
   light,
+  reads,
   blocked,
   children,
 }: {
   readonly camera: Ref<Camera>;
+  readonly on: boolean;
   readonly light: boolean;
+  /** It takes one picture after the other, to read what is on it. So nothing clicks or blinks, and a small one is enough. */
+  readonly reads: boolean;
   readonly blocked: ReactNode;
   readonly children: ReactNode;
 }) {
@@ -32,9 +37,9 @@ export function CameraPicture({
     askForIt().then(asked, asked);
   }, [mayAsk, askForIt]);
   useImperativeHandle(camera, () => ({
-    take: async (quietly = false) => {
+    take: async () => {
       const taken = await view.current
-        ?.takePictureAsync(quietly ? { quality: 0.6, shutterSound: false } : { quality: 0.9 })
+        ?.takePictureAsync({ quality: reads ? 0.6 : 0.9, shutterSound: !reads })
         .catch(() => undefined);
       return taken?.uri ?? null;
     },
@@ -42,8 +47,15 @@ export function CameraPicture({
   if (permission && !permission.granted && !mayAsk) return blocked;
   return (
     <>
-      {permission?.granted ? (
-        <CameraView ref={view} style={StyleSheet.absoluteFill} facing="back" enableTorch={light} />
+      {permission?.granted && on ? (
+        <CameraView
+          ref={view}
+          style={StyleSheet.absoluteFill}
+          facing="back"
+          enableTorch={light}
+          animateShutter={!reads}
+          {...(reads ? { pictureSize: "1920x1080" } : {})}
+        />
       ) : null}
       {children}
     </>

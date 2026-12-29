@@ -26,12 +26,7 @@ import type { HowPaid, PayFor, Paying, Serve, Served } from "./pay.types";
 
 const NAME = Constants.expoConfig?.name ?? "";
 const SCHEME = Constants.expoConfig?.scheme as string;
-/** The same name as in app.config.ts. */
-const MERCHANT = `merchant.${((Constants.expoConfig?.extra?.site as string) ?? "https://")
-  .replace(/^https?:\/\//, "")
-  .split(".")
-  .reverse()
-  .join(".")}`;
+const MERCHANT = Constants.expoConfig?.extra?.merchant as string;
 
 let started: string | null = null;
 async function startStripe(): Promise<string> {

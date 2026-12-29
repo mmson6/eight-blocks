@@ -1,6 +1,7 @@
 import { useEffect } from "react";
 import { forgetAnswers, forgetSeen } from "../api/query";
 import { type KeptKey, keep, keptValue } from "../platform/kept-value";
+import { forgetNotices } from "../platform/notices";
 import { forgetPaying } from "../platform/pay";
 import { forgetGoogle } from "../platform/who";
 import { useMe } from "./visitor";
@@ -22,12 +23,14 @@ let whose: string | null = null;
 export async function forgetPerson(): Promise<void> {
   whose = null;
   forget([...SEEN, ...WAITS]);
-  await Promise.allSettled([forgetAnswers(), forgetGoogle(), forgetPaying()]);
+  await Promise.allSettled([forgetAnswers(), ...elsewhere()]);
 }
+/** The same in the parts that are not ours. */
+const elsewhere = () => [forgetNotices(), forgetGoogle(), forgetPaying()];
 
 const goes = (): Promise<unknown> => {
   forget(SEEN);
-  return Promise.allSettled([forgetSeen(), forgetGoogle(), forgetPaying()]);
+  return Promise.allSettled([forgetSeen(), ...elsewhere()]);
 };
 
 /** Somebody has signed in. Of somebody else, who was here before, nothing is left then. */

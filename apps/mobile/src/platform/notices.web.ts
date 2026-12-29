@@ -44,3 +44,6 @@ export async function remind(r: Reminder): Promise<void> {
 export async function forgetReminder(id: string): Promise<void> {
   page.reminders = (page.reminders ?? []).filter((x) => x.id !== id);
 }
+export async function forgetNotices(): Promise<void> {
+  page.reminders = [];
+}

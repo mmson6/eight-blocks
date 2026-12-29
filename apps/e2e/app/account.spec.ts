@@ -191,6 +191,8 @@ test("the phone asks who it is before anybody sees the app", async ({ phone }) =
 test("signing out leaves nothing of the person on the phone", async ({ phone }) => {
   await phone.signIn();
   await phone.open("/settings");
+  // Something that the phone still wanted to say.
+  await phone.page.evaluate(() => Object.assign(window, { reminders: [{ id: "cold-brew" }] }));
   await phone.press("Sign out");
   await expect(phone.text("Sign out?")).toBeVisible();
   await phone.see("8.32");
@@ -205,6 +207,7 @@ test("signing out leaves nothing of the person on the phone", async ({ phone }) 
   const kept = await phone.page.evaluate(() => Object.values(localStorage).join(" "));
   expect(kept).not.toContain(DANA);
   expect(kept).not.toContain("Dana");
+  expect(await phone.page.evaluate(() => (window as { reminders?: unknown }).reminders)).toEqual([]);
   await phone.open("/you");
   await expect(phone.text("Keep your orders in one place.")).toBeVisible();
 });

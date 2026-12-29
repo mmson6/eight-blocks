@@ -39,8 +39,9 @@ export function NoticesHost() {
       if ("web" in then) return openOnTheWebsite(then.web);
       const at = remindWhen(then.remind, now());
       const { opens, kind, title, body } = t;
+      const isToday = at.getDate() === now().getDate();
       void remind({ id: `again:${opens}`, title, body, at, opens, kind }).then(() =>
-        say(`We remind you ${then.remind === "tomorrow" ? "tomorrow" : `at ${w.time(at, zoneHere())}`}`),
+        say(`We remind you ${isToday ? `at ${w.time(at, zoneHere())}` : "tomorrow"}`),
       );
     },
     [go],

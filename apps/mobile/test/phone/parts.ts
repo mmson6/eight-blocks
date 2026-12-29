@@ -29,11 +29,38 @@ jest.doMock("expo-sqlite/kv-store", () => ({
   },
 }));
 
+/** Notices, as the phone hands them to the app: the one that opened it waits there, and the others come while it is open. */
+let last: object | null = null;
+const hears = new Map<string, Set<(e?: object) => void>>();
+const tell = (name: string, e?: object) => {
+  for (const run of hears.get(name) ?? []) run(e);
+};
+const notices = {
+  tap: (response: object) => {
+    last = response;
+    tell("onDidReceiveNotificationResponse", response);
+  },
+  arrive: (notice: object) => tell("onDidReceiveNotification", notice),
+};
+const emitter = {
+  getLastNotificationResponse: () => last,
+  clearLastNotificationResponse: () => {
+    last = null;
+  },
+  emit: tell,
+  addListener: (name: string, run: (e?: object) => void) => {
+    const all = hears.get(name) ?? new Set();
+    hears.set(name, all.add(run));
+    return { remove: () => all.delete(run) };
+  },
+};
+
 jest.doMock("expo", () => {
   const expo = real("expo") as { requireNativeModule: (name: string) => unknown };
   const parts: Readonly<Record<string, object>> = {
     // modules/label-reader
     LabelReader: { read: async () => [] },
+    ExpoNotificationsEmitter: emitter,
     ExpoNotificationChannelManager: {},
     ExpoNotificationChannelGroupManager: {},
   };
@@ -55,8 +82,6 @@ jest.doMock("expo-notifications", () => {
     setNotificationCategoryAsync: later,
     scheduleNotificationAsync: later,
     cancelScheduledNotificationAsync: later,
-    useLastNotificationResponse: () => null,
-    addNotificationReceivedListener: listener,
   };
 });
 jest.doMock("expo-location", () => {
@@ -117,4 +142,4 @@ Object.defineProperty(globalThis, "fetch", {
     }
   },
 });
-Object.assign(globalThis, { phone: { locked: locked, kept: kept, line } });
+Object.assign(globalThis, { phone: { locked, kept, line, notices } });

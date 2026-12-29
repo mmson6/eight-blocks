@@ -96,7 +96,7 @@ const light = Object.entries(contracts).flatMap(([name, value]) => {
   if (isCall(value))
     return `export const ${name} = at(${[value.id, value.method, value.path].map((t) => JSON.stringify(t)).join(", ")});`;
   return isList(value)
-    ? `export const ${name} = { options: [${value.options.map((o) => JSON.stringify(o)).join(", ")}] };`
+    ? `export const ${name} = words(${value.options.map((o) => JSON.stringify(o)).join(", ")});`
     : [];
 });
 const small = path.resolve(import.meta.dirname, "../../../packages/contracts/src/light.ts");
@@ -111,6 +111,16 @@ await writeFile(
 export { ApiError, APP_HEADER, call, pathOf } from "./endpoint";
 
 const at = (id: string, method: string, path: string) => ({ id, method, path });
+/** A list of words, and whether one is in it: what comes out of a \`<select>\` is any text. A page needs no more of Zod than this. */
+const words = (...options: readonly string[]) => {
+  const safeParse = (said: unknown) =>
+    options.includes(said as string) ? { success: true, data: said } : { success: false, data: undefined };
+  const parse = (said: unknown) => {
+    if (!safeParse(said).success) throw new TypeError(\`\${said} is none of \${options.join(", ")}\`);
+    return said;
+  };
+  return { options, parse, safeParse };
+};
 
 ${light.join("\n")}
 `,

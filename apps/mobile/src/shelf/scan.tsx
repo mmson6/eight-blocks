@@ -78,7 +78,7 @@ export function ScanScreen() {
     const look = async () => {
       while (goes) {
         await wait(EVERY_MS);
-        const uri = goes ? await camera.current?.take(true) : null;
+        const uri = goes ? await camera.current?.take() : null;
         if (!uri) continue;
         const lines = await readPicture(uri, true);
         if (goes && see(lines)) return openNow.current(best);
@@ -105,6 +105,7 @@ export function ScanScreen() {
   return (
     <CameraPage
       camera={camera}
+      reads
       frame={{ side: 52, top: 120, height: 420 }}
       onClose={back}
       onChoose={() => void choose()}

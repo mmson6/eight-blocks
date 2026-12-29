@@ -21,6 +21,11 @@ interface Permission {
   readonly $: { readonly "android:name": string; readonly "tools:node"?: string };
 }
 interface Made {
+  readonly name: string;
+  readonly scheme: string;
+  readonly ios: { readonly bundleIdentifier: string };
+  readonly android: { readonly package: string };
+  readonly extra: { readonly merchant: string };
   readonly _internal: {
     readonly modResults: {
       readonly ios: {
@@ -33,9 +38,9 @@ interface Made {
     };
   };
 }
-const made = (kind: string, env: Record<string, string> = {}) =>
-  run<Made>("expo/bin/cli", ["config", "--type", "introspect", "--json"], { APP_KIND: kind, ...env })
-    ._internal.modResults;
+const configOf = (kind: string, env: Record<string, string> = {}) =>
+  run<Made>("expo/bin/cli", ["config", "--type", "introspect", "--json"], { APP_KIND: kind, ...env });
+const made = (kind: string, env?: Record<string, string>) => configOf(kind, env)._internal.modResults;
 
 /** The permissions that a package brings along by itself, whatever stands in app.config.ts. */
 function broughtAlong(): readonly string[] {
@@ -86,6 +91,20 @@ describe("what our app wants from a phone", () => {
       "com.apple.developer.usernotifications.time-sensitive",
     ]);
     expect(made("home").ios.entitlements).toEqual({});
+  });
+
+  it("asks Apple Pay for the name that it has there, also in a test version at another address", () => {
+    const test = configOf("test", { SITE_URL: "https://staging.eightblocks.market" });
+    for (const phone of [real, test._internal.modResults])
+      expect(phone.ios.entitlements["com.apple.developer.in-app-payments"]).toEqual([test.extra.merchant]);
+  });
+
+  it("shares nothing with a test version that lies beside it on the same phone", () => {
+    const names = ["production", "test", "home"].map((kind) => {
+      const { name, scheme, ios, android } = configOf(kind);
+      return [name, scheme, ios.bundleIdentifier, android.package];
+    });
+    for (const i of [0, 1, 2, 3]) expect(new Set(names.map((n) => n[i])).size).toBe(3);
   });
 
   it("cannot be built for everybody with cards that are only played", () => {
