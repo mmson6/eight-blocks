@@ -148,7 +148,12 @@ const config: ExpoConfig = {
       {
         ios: { deploymentTarget: "18.0" },
         // Only a computer at home is asked without https.
-        android: { minSdkVersion: 29, ...(site.startsWith("http://") ? { usesCleartextTraffic: true } : {}) },
+        android: {
+          minSdkVersion: 29,
+          // Stripe's package names classes for putting a new card into Google Wallet. They come with a file that only card issuers get.
+          extraProguardRules: "-dontwarn com.stripe.android.pushProvisioning.**",
+          ...(site.startsWith("http://") ? { usesCleartextTraffic: true } : {}),
+        },
       },
     ],
     ["expo-font", { fonts: ["./assets/fonts/InstrumentSans-Regular.ttf"] }],
