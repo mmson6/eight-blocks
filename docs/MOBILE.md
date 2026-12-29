@@ -167,6 +167,7 @@ The browser cannot show these, and nobody has seen them yet. For each: do it, an
 | | Letters as large as the phone allows, dark, bold text, less motion | Nothing is cut off, and nothing moves that need not |
 | | VoiceOver and TalkBack: buy a coffee with closed eyes | Every sign has a name, a sheet says that it opened, and the order is that of the page. A menu and a question hold the reader until they are closed, a short message does not |
 | | Hold the phone sideways, an iPad beside another app, a folding phone | One column that is not wider than it is easy to read |
+| | Type in a sheet: a new address under “Send it regularly”, a friend's email under “A friend picks it up” | What somebody types is always above the keyboard |
 | | Android: the back gesture from a sheet, a menu, a page from a notice | Closes what is on top. From the first page it leaves the app |
 
 **Maestro** does a part of that in a simulator: `apps/mobile/flows`, with `README.md` there.

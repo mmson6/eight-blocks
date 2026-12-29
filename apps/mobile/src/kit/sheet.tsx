@@ -1,8 +1,8 @@
 import { useState } from "react";
-import { ScrollView, View } from "react-native";
+import { KeyboardAvoidingView, Platform, ScrollView, View } from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { OnSheet, useLook } from "../look/look";
-import { byOs, isIphone } from "../look/os";
+import { byOs, isBrowser, isIphone } from "../look/os";
 import { Box } from "./box";
 import { useBack } from "./go";
 import { type SheetProps, SheetTop } from "./sheet-parts";
@@ -38,11 +38,13 @@ export function Sheet({ title, children, tall = false, footer, onClose, gap = 18
       {footer}
     </Box>
   ) : null;
-  return (
-    <View style={[{ backgroundColor: c.sheet }, tall ? { flex: 1 } : null]}>
+  const look = [{ backgroundColor: c.sheet }, tall ? { flex: 1 } : null];
+  const all = (
+    <>
       <SheetTop title={title} onClose={onClose ?? back} handle={!isIphone} />
       <ScrollView
         keyboardShouldPersistTaps="handled"
+        keyboardDismissMode={isBrowser ? "none" : isIphone ? "interactive" : "on-drag"}
         automaticallyAdjustKeyboardInsets
         nestedScrollEnabled
         alwaysBounceVertical={tall}
@@ -52,6 +54,15 @@ export function Sheet({ title, children, tall = false, footer, onClose, gap = 18
         {inside}
       </ScrollView>
       {end}
-    </View>
+    </>
+  );
+  // An iPhone moves its sheets out of the way of the keyboard, and Android the low ones. A tall one has no room to go up, so there it gets
+  // shorter: the clock above it is not a part of it.
+  return tall && Platform.OS === "android" ? (
+    <KeyboardAvoidingView behavior="padding" keyboardVerticalOffset={insets.top} style={look}>
+      {all}
+    </KeyboardAvoidingView>
+  ) : (
+    <View style={look}>{all}</View>
   );
 }
