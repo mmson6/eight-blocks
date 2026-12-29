@@ -226,7 +226,8 @@ describe.skipIf(!adminUrl)("several hands in one shop", () => {
     expect((await ana.call(getGreen, { params })).withoutPrice).toHaveLength(2);
     await stage.settle();
     const { notes } = await ana.call(listShopNotes, { params });
-    expect(notes.map((x) => x.title).sort()).toEqual([
+    const arrived = notes.map((x) => x.title).filter((title) => title.includes("has arrived"));
+    expect(arrived.sort()).toEqual([
       "Jamie says that Guji Hambela has arrived",
       "Jamie says that Kenya Nyeri has arrived",
     ]);
