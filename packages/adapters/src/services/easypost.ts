@@ -143,14 +143,21 @@ export function makeEasyPostLabels({ key, webhook }: EasyPostSettings): Shipping
     return answer;
   }
 
-  const makeShipment = (box: BoxToSend, reference?: string) =>
+  const makeShipment = (box: BoxToSend, reference?: string, on?: string | null) =>
     ask<Shipment>("POST", "/shipments", {
       shipment: {
         from_address: theirs(box.from),
         to_address: theirs(box.to),
         // Since July 12, 2026 there is no price without a size (https://docs.easypost.com/carriers/usps-guide).
         parcel: { weight: Math.ceil((box.parcel.grams / GRAMS_PER_OUNCE) * 10) / 10, ...box.parcel.size },
-        ...(reference ? { reference, options: { print_custom_1: reference } } : {}),
+        // Printed in the evening it carries the next day, because that is when the mail takes it. Noon in the middle of the country is the same day
+        // everywhere in it.
+        ...(reference
+          ? {
+              reference,
+              options: { print_custom_1: reference, ...(on ? { label_date: `${on}T18:00:00Z` } : {}) },
+            }
+          : {}),
       },
     });
 
@@ -196,11 +203,11 @@ export function makeEasyPostLabels({ key, webhook }: EasyPostSettings): Shipping
       return { price: money(rate.rate), daysMin: Math.max(1, days), daysMax: days + 1 };
     },
 
-    async prepare({ reference, ...box }) {
+    async prepare({ reference, on, ...box }) {
       // The label takes the spelling of the mail. The page keeps what the customer typed.
       const known = await orWithout(() => checkAddress(box.to), null);
       const to = known?.says === "fine" ? known.spelled : box.to;
-      return (await makeShipment({ ...box, to }, reference)).id;
+      return (await makeShipment({ ...box, to }, reference, on)).id;
     },
 
     async buy(ref) {

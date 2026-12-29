@@ -24,6 +24,12 @@ export interface BatchPlace {
   readonly productId: string;
   readonly number: number;
 }
+/** What a page asks once. */
+export interface Habits {
+  /** Minutes after midnight. null: nobody knows when the mail comes. */
+  readonly mailComesAt?: number | null;
+  readonly stickerWithAddress?: boolean;
+}
 export interface Hands {
   /** What does not belong to this shop is left out. */
   tick(
@@ -41,6 +47,7 @@ export interface Hands {
   ): Promise<void>;
   takeOut(shopId: string, batch: BatchPlace): Promise<void>;
   printed(shopId: string, what: "stickers" | "labels", at: Date): Promise<void>;
+  habits(shopId: string, h: Habits): Promise<void>;
   leaveOut(roastId: string, productId: string, by: string, at: Date): Promise<void>;
   /** From this roast, or from all that are still open. False: it was in all of them. */
   putBack(productId: string, roastId: string | null): Promise<boolean>;
@@ -90,6 +97,8 @@ export function makeHands({ unit, clock }: WorkDeps) {
         await mustHave(tx, m, batch.roastId);
         await tx.hands.takeOut(m.shopId, batch);
       }),
+
+    habits: (m: Member, h: Habits): Promise<void> => change(m, (tx) => tx.hands.habits(m.shopId, h)),
 
     printed: (m: Member, what: "stickers" | "labels"): Promise<void> =>
       change(m, (tx, now) => tx.hands.printed(m.shopId, what, now)),

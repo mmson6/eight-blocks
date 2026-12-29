@@ -1,5 +1,5 @@
 import { z } from "zod";
-import { Cents, Day, Done } from "./common";
+import { Cents, Day, Done, Moment } from "./common";
 import { endpoint } from "./endpoint";
 import {
   AheadPage,
@@ -96,6 +96,51 @@ export const getWeek = endpoint({
   query: z.object({ week: Day.optional() }),
   answer: z.object({ start: StartPage, page: WeekPage.nullable() }),
 });
+export const WeekSoFar = z.object({
+  today: Day,
+  /** Monday. */
+  since: Day,
+  /** false: they have told us nothing of their own yet. */
+  isStarted: z.boolean(),
+  /** Everything that we know already. */
+  cents: Cents,
+  /** More than in the week before, until the same minute. null: nobody can compare it. */
+  more: Cents.nullable(),
+  /** Their register and their website count as of then. null: none is connected. */
+  asOf: Moment.nullable(),
+  /** The one that does not let us in any more. */
+  trouble: z.string().nullable(),
+  places: z.array(
+    z.object({
+      place: z.enum(["eightblocks", "website", "counter", "wholesale"]),
+      /** null: it comes with the numbers of Monday. */
+      cents: Cents.nullable(),
+    }),
+  ),
+  drinks: Cents.nullable(),
+  days: z.array(z.object({ on: Day, cents: Cents.nullable(), before: Cents })),
+  lastWeek: z.object({ monday: Day, kept: Cents.nullable() }).nullable(),
+  /** The lowest day of the bank in the weeks ahead. */
+  lowest: z.object({ on: Day, cents: Cents }).nullable(),
+  costs: z.object({ month: z.string(), cents: Cents }).nullable(),
+  /** What a bag leaves, from the worst to the best. */
+  bags: z.object({ from: Cents, until: Cents }).nullable(),
+  payout: z.object({ on: Day, cents: Cents }).nullable(),
+  /** Papers that wait for a yes. */
+  papers: z.number(),
+});
+export type WeekSoFar = z.infer<typeof WeekSoFar>;
+
+export const getWeekSoFar = endpoint({
+  id: "getWeekSoFar",
+  method: "GET",
+  path: "/v1/roaster/:shop/numbers/so-far",
+  door: "numbers",
+  what: "What was sold since Monday, place by place, and whether that is more than a week ago at the same time.",
+  params: shop,
+  answer: WeekSoFar,
+});
+
 export const getSharedWeek = endpoint({
   id: "getSharedWeek",
   method: "GET",

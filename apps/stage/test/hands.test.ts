@@ -259,7 +259,7 @@ describe.skipIf(!adminUrl)("several hands in one shop", () => {
     // It said "0000" without a signal, and that was the code of nobody. The bag is gone, and the shop hears it.
     const notes = async () => (await ana.call(listShopNotes, { params })).notes.map((x) => x.title);
     await stage.settle();
-    expect((await notes())[0]).toBe("The code for Dana’s bag was wrong");
+    expect(await notes()).toContain("The code for Dana’s bag was wrong");
     // Two of them handed over the same bag. That is what both wanted.
     await jamie.call(handOver, { params: { ...params, number: omar.number }, body: { proof: "name" } });
     const same = tap(

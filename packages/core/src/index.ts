@@ -204,6 +204,7 @@ export * from "./use-cases/numbers/review";
 export * from "./use-cases/numbers/sending";
 export * from "./use-cases/numbers/setup";
 export * from "./use-cases/numbers/shelf";
+export * from "./use-cases/numbers/so-far";
 export * from "./use-cases/numbers/steps-named";
 
 export * from "./use-cases/numbers/typing";
@@ -303,6 +304,7 @@ export * from "./use-cases/shop/days";
 export * from "./use-cases/shop/devices";
 export * from "./use-cases/shop/goods";
 export * from "./use-cases/shop/imports";
+export * from "./use-cases/shop/moved";
 export {
   makeShopWords,
   type NewsRecord,

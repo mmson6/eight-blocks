@@ -82,7 +82,13 @@ export interface ShippingLabels {
     box: BoxToSend,
   ): Promise<{ readonly price: Cents; readonly daysMin: number; readonly daysMax: number }>;
   /** Tells them about a box. This costs nothing yet. The answer is their number for it, which we keep before we buy. */
-  prepare(box: BoxToSend & { readonly reference: string }): Promise<string>;
+  prepare(
+    box: BoxToSend & {
+      readonly reference: string;
+      /** The day that stands on the label, if it is not today. */
+      readonly on: PlainDate | null;
+    },
+  ): Promise<string>;
   /** Buys the label for a box they know. After a silence nobody knows whether it was bought, so it looks first: twice is once. */
   buy(ref: string): Promise<LabelBought>;
   /** Asks for the money back. Twice is once, and a label that was never bought costs nothing. Throws if they refuse. */

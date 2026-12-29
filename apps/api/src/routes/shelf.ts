@@ -60,7 +60,7 @@ import {
 import * as w from "@eightblocks/words";
 import type { Entered } from "../door";
 import type { Open } from "../open";
-import { iso, isoOrNull } from "../views";
+import { iso, isoOrNull, lookOf } from "../views";
 import { atWork } from "./work";
 
 // The coffees of a shop, for its team (Web 8.1 to 8.5, 8.11 to 8.17, 8.20 to 8.24).
@@ -164,7 +164,10 @@ export function shelfRoutes(open: Open, app: App) {
       : app.lookAtNumbers({ who: at.who, shopId: at.shopId }, page);
   };
 
+  const aroundOf = ({ around: { menu, ...rest } }: CoffeeOnShelf) => ({ ...rest, look: lookOf(app, menu) });
+
   const lineOf = (o: CoffeeOnShelf, numbers: CoffeeInNumbers | null): CoffeeLine => ({
+    ...aroundOf(o),
     id: o.coffee.id,
     name: o.coffee.name,
     kind: o.coffee.kind,
@@ -184,6 +187,7 @@ export function shelfRoutes(open: Open, app: App) {
   const sheetOf = (o: CoffeeOnPage, numbers: CoffeeInNumbers | null): CoffeeSheet => {
     const { coffee: c } = o;
     return {
+      ...aroundOf(o),
       ...fieldsOf(c),
       id: c.id,
       slug: c.slug,
@@ -351,6 +355,7 @@ export function shelfRoutes(open: Open, app: App) {
     app.setReadyBags(atWork(call).member, {
       sizeId: call.body.size,
       bags: call.body.bags,
+      ...(call.body.saw === undefined ? {} : { saw: call.body.saw }),
       roastedOn: plainDate(call.body.roastedOn),
     }),
   );

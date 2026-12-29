@@ -149,6 +149,33 @@ grant execute on function app_green_we_have(uuid), app_green_arrived_on(uuid, da
 revoke all on function app_green_on_its_way(uuid), app_green_is_here(uuid, uuid, uuid, text, numeric, date, text, timestamptz) from public;
 grant execute on function app_green_on_its_way(uuid), app_green_is_here(uuid, uuid, uuid, text, numeric, date, text, timestamptz) to eb_app;
 
+-- ---- The week so far --------------------------------------------------------------------------------------------------------------
+
+-- What was sold on one day until a certain minute, so that a Friday afternoon can be compared with the last one. A café's bag has no hour.
+create function app_sold_until(shop uuid, on_day date, here timestamptz, own timestamptz) returns table (place text, cents bigint)
+  language sql stable security definer
+  set search_path = public, pg_temp
+  as $$
+    with zone as (select timezone as tz from roastery where id = shop and app_may_count(shop)),
+    rows (place, cents) as (
+      select 'eightblocks', (case o.new_bag_on when 'roastery' then 0 else i.unit_price_cents end * i.quantity)::bigint
+      from zone join orders o on o.roastery_id = shop join order_transfer t on t.order_id = o.id join order_item i on i.order_id = o.id
+      where o.status <> 'draft' and not o.is_test and (t.released_at at time zone tz)::date = on_day and t.released_at <= here
+      union all
+      select 'eightblocks', -f.coffee_cents::bigint
+      from zone join orders o on o.roastery_id = shop join refund f on f.order_id = o.id
+      where f.undoes_sale and f.status <> 'failed' and (f.created_at at time zone tz)::date = on_day and f.created_at <= here
+      union all
+      select o.place, l.amount_cents::bigint
+      from zone join imported_order o on o.roastery_id = shop join imported_order_line l on l.imported_order_id = o.id
+      where l.what = 'coffee' and (o.sold_at at time zone tz)::date = on_day and o.sold_at <= own
+      union all
+      select 'wholesale', b.cents::bigint from zone, app_wholesale_out(shop, on_day, on_day) b)
+    select r.place, sum(r.cents)::bigint from rows r group by r.place
+  $$;
+revoke all on function app_sold_until(uuid, date, timestamptz, timestamptz) from public;
+grant execute on function app_sold_until(uuid, date, timestamptz, timestamptz) to eb_app;
+
 -- ---- A name that nobody can call out ----------------------------------------------------------------------------------------------
 
 -- What the counter, the sticker and the page at the counter show in place of the name that somebody has typed: letters that the counter can

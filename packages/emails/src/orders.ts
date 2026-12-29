@@ -694,6 +694,29 @@ export function otherHours(
   };
 }
 
+/** Bags wait there, and the shop is somewhere else now. */
+export function shopMoved(
+  o: OrderInMail,
+  d: { readonly directionsUrl: string; readonly hasFriend: boolean },
+): Mail {
+  return {
+    subject: `${shopShort(o)} has moved`,
+    blocks: [
+      { title: `${o.shop} has moved.` },
+      { text: "Your bag waits for you at the new address." },
+      ...(d.hasFriend ? [{ text: "The page of your friend says it, too." }] : []),
+      {
+        facts: [
+          ["Where", [o.address, o.neighborhood].filter(Boolean).join(", ")],
+          ["Open", w.doorLines(o, o.today).join("\n")],
+          ...(o.holdUntil ? ([["Held until", w.day(o.holdUntil, o.today)]] as const) : []),
+        ],
+      },
+      { button: "Directions", to: d.directionsUrl },
+    ],
+  };
+}
+
 export function friendPicksUp(o: OrderInMail, pageUrl: string | null = null): Mail {
   const from = w.firstName(o.name);
   const bags = o.bags.reduce((n, b) => n + b.quantity, 0);

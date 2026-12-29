@@ -10,6 +10,7 @@ import {
   type Numbers,
   type PlainDate,
   Refused,
+  type SalesPlace,
   type Sheet,
   type Who,
 } from "@eightblocks/core";
@@ -679,6 +680,20 @@ export function numberStore(trx: Scoped, who: Who, now: () => Date): Numbers {
       return id;
     },
     forgetExpense: (shopId, id) => forget("expense", shopId, id),
+
+    async soldUntil(shopId, day, { here, own }) {
+      const { rows } = await sql<{ place: SalesPlace; cents: string }>`
+        select place, cents from app_sold_until(${shopId}, ${day}::date, ${here}::timestamptz, ${own}::timestamptz)`.execute(
+        trx,
+      );
+      const of = (place: SalesPlace) => cents(Number(rows.find((r) => r.place === place)?.cents ?? 0));
+      return {
+        eightblocks: of("eightblocks"),
+        website: of("website"),
+        counter: of("counter"),
+        wholesale: of("wholesale"),
+      };
+    },
 
     async payees(shopId) {
       const rows = await trx

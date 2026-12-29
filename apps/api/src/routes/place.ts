@@ -153,6 +153,7 @@ export function placeRoutes(open: Open, app: App) {
       hours: [...shop.hours],
       note,
       proof,
+      ringsHere: shop.ringsHere,
       ships: shop.ships,
       shipsTo: [...shop.market.shipsTo],
       freeFromCents: shop.freeShippingFrom,
@@ -171,6 +172,7 @@ export function placeRoutes(open: Open, app: App) {
       ...(rest.hours === undefined ? {} : { hours: rest.hours }),
       ...(rest.note === undefined ? {} : { note: rest.note }),
       ...(rest.proof === undefined ? {} : { proof: rest.proof }),
+      ...(rest.ringsHere === undefined ? {} : { ringsHere: rest.ringsHere }),
       ...(rest.ships === undefined ? {} : { ships: rest.ships }),
       ...(freeFromCents === undefined
         ? {}

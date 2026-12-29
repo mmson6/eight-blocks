@@ -55,6 +55,7 @@ export function placeStore(trx: Scoped, who: Who, now: () => Date): Places {
         ...(s.proof === undefined ? {} : { pickup_proof: s.proof }),
         ...(s.ships === undefined ? {} : { ships: s.ships }),
         ...(s.freeFrom === undefined ? {} : { free_shipping_threshold_cents: s.freeFrom }),
+        ...(s.ringsHere === undefined ? {} : { rings_here: s.ringsHere }),
       };
       if (Object.keys(set).length > 0) {
         const done = await trx

@@ -19,6 +19,7 @@ import { NotFound, Refused } from "../../shared/refused";
 import { OUR_TIME_ZONE } from "../../shared/us";
 import { SYSTEM } from "../../shared/who";
 import { LARGEST_FILE, placeFor } from "../send-picture";
+import { tellTheyMoved } from "../shop/moved";
 import type { Guarded, ShopAddress } from "../shop/place";
 import type { Tx } from "../tx";
 import { changedOnly, type OurAct, type Us } from "./log";
@@ -518,6 +519,7 @@ export function makeOurListings({
           by: us.email,
           now: clock.now(),
         });
+        if (writes && address && c.roasteryId) await tellTheyMoved(tx, c.roasteryId, clock.now());
         // What stands there already, and stays, is no news.
         if (!(o.yes && c.alreadyLive)) {
           await tx.outbox.add({ kind: "email", email: "change_answered", about: { changeId: id } });

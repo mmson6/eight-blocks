@@ -27,6 +27,21 @@ function mailDaysAfter(day: PlainDate, count: number, holidays: readonly PlainDa
   return on;
 }
 
+/** Until this hour a box still leaves on the same day, as long as nobody has said when the mail comes. */
+const USUAL_LAST_MAIL = 17 * 60;
+/**
+ * The day on which the mail takes a box that gets its label now. That day stands on the label: with the day on which it was bought, a label from
+ * the evening would be a day old before anybody sees it.
+ */
+export function mailTakesIt(
+  now: { readonly day: PlainDate; readonly minutes: number },
+  comesAt: number | null,
+  holidays: readonly PlainDate[],
+): PlainDate {
+  if (isMailDay(now.day, holidays) && now.minutes < (comesAt ?? USUAL_LAST_MAIL)) return now.day;
+  return mailDaysAfter(now.day, 1, holidays);
+}
+
 /** From the day the box leaves the shop. The day itself does not count. */
 export function arrival(leavesOn: PlainDate, days: MailDays, holidays: readonly PlainDate[] = []): Arrival {
   if (!Number.isInteger(days.min) || !Number.isInteger(days.max) || days.min < 1 || days.max < days.min) {

@@ -61,6 +61,22 @@ const otherHours = toCustomer(
   { atOnce: true },
 );
 
+const shopMoved = toCustomer(
+  (about, o) => `shop_moved:${o.id}:${about.at}`,
+  (context) => async (o, raw) => {
+    if (!["placed", "scheduled", "roasted", "ready", "expired"].includes(raw.status)) return null;
+    const withFriend = await hasFriend(context, raw.id);
+    return {
+      mail: mails.shopMoved(o, {
+        directionsUrl: w.directions(`${o.shop}, ${o.address}`),
+        hasFriend: withFriend,
+      }),
+      app: { words: w.notices.shop_moved(o, withFriend) },
+    };
+  },
+  { atOnce: true },
+);
+
 /** Only on the phone: whoever has no app has the page open that says the same. */
 const onPhone =
   (
@@ -120,6 +136,7 @@ export const hereMails = {
   is_it_you_code: isItYouCode,
   new_time: newTime,
   other_hours: otherHours,
+  shop_moved: shopMoved,
   opens_soon: onPhone(
     (about, id) => `opens_soon:${id}:${about.at}`,
     (o, about) => w.notices.opens_soon(o, about.at ?? ""),

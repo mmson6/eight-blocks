@@ -5,7 +5,7 @@ import { type AnswerOf, type EndpointSpec, ErrorResponse } from "@eightblocks/co
 import { Refused } from "@eightblocks/core";
 import type { FastifyInstance, FastifyReply, FastifyRequest } from "fastify";
 import type { z } from "zod";
-import { watchTheLimits } from "./address";
+import { addressOf, watchTheLimits } from "./address";
 import { type Entered, enter } from "./door";
 import { oldAppsUpdateFirst } from "./phone";
 
@@ -57,6 +57,7 @@ export function opener(server: FastifyInstance, app: App, opened: Opened) {
         await watchTheLimits(app, spec, request);
         await oldAppsUpdateFirst(app, spec, request);
         const entered = await enter(app, spec, request);
+        if (entered.shop && entered.me && !entered.us) app.limits.sawShop(addressOf(app.config, request));
         const call = {
           ...entered,
           params: request.params,

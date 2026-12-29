@@ -1,6 +1,7 @@
 import {
   addDays,
   allowedActions,
+  arrival,
   arrivesAt,
   type BagInOrder,
   bagsOfLine,
@@ -19,6 +20,7 @@ import {
   type LossRange,
   localTime,
   type MenuCoffee,
+  mailTakesIt,
   NotFound,
   nameForShop,
   nextRoastOf,
@@ -1284,6 +1286,8 @@ export function makeWorkPages({ database, clock, secrets }: WorkPageDeps) {
             .limit(1)
             .executeTakeFirst();
           const left = await tx.boxes.postageLeft(mine.map(({ order }) => order.id));
+          const holidays = await tx.shopping.mailHolidays(today);
+          const mailDay = mailTakesIt(localTime(now, shop.timeZone), shop.mailComesAt, holidays);
           const measured = await tx.boxes.sizesOf(at.shopId);
           return {
             sizes: USUAL_BOXES.map((usual) => {
@@ -1291,15 +1295,18 @@ export function makeWorkPages({ database, clock, secrets }: WorkPageDeps) {
               return { ...(own ?? usual), isOurs: !own };
             }),
             collect: collect ? { on: collect.on_date, boxes: collect.boxes } : null,
+            mail: { on: mailDay, at: shop.mailComesAt },
             boxes: mine.map(({ order }) => {
               const box = boxes.find((b) => b.order_id === order.id) ?? null;
               const { grams, ounces } = boxOf(order.items);
               const paid = left.get(order.id) ?? 0;
+              const price = boxPrice(order.shop, grams);
               return {
                 order,
                 grams: box?.grams ?? grams,
                 ounces: box?.grams ? Math.ceil(box.grams / 28.349523125) : ounces,
-                cents: paid > 0 ? paid : (boxPrice(order.shop, grams)?.price ?? 0),
+                cents: paid > 0 ? paid : (price?.price ?? 0),
+                arrives: price && arrival(mailDay, { min: price.daysMin, max: price.daysMax }, holidays),
                 paidBy: (paid > 0 ? "customer" : (order.labelOn ?? order.newBag?.on ?? "roastery")) as
                   | "customer"
                   | "roastery"

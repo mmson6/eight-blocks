@@ -141,6 +141,10 @@ export const notices = {
       body: `Your ${coffee(o)} is there.${friend}`,
     };
   },
+  shop_moved: (o: OrderInNotice, withFriend: boolean): NoticeWords => ({
+    title: `${shop(o)} has moved`,
+    body: `Your ${coffee(o)} waits at the new address.${withFriend ? ` ${FRIEND_TOO}` : ""}`,
+  }),
   opens_soon: (o: OrderInNotice, at: string): NoticeWords => ({
     title: `${shop(o)} opens in 5 minutes`,
     body: `Somebody is on the way to the door. They wrote at ${time(at, o.timeZone)}.`,

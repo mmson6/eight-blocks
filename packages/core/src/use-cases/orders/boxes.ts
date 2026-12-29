@@ -1,5 +1,5 @@
 import { labelBought } from "../../books/entries";
-import { mayChooseFrom } from "../../orders/arrival";
+import { mailTakesIt, mayChooseFrom } from "../../orders/arrival";
 import { type BoxMeans, whatItMeans } from "../../orders/box-news";
 import { choiceOptions } from "../../orders/choices";
 import type { BoxNews, ShippingLabels } from "../../ports/shipping-labels";
@@ -146,9 +146,12 @@ async function bookLabel(
 export const makeBuyLabel =
   ({ unit, clock, labels }: BoxDeps) =>
   async (boxId: string): Promise<void> => {
-    const { box, order } = await unit.run(SYSTEM, async (tx) => {
+    const { box, order, on } = await unit.run(SYSTEM, async (tx) => {
       const b = await tx.boxes.get(boxId);
-      return { box: b, order: await tx.orders.get({ id: b.orderId }) };
+      const o = await tx.orders.get({ id: b.orderId });
+      const local = localTime(clock.now(), o.shop.timeZone);
+      const day = mailTakesIt(local, o.shop.mailComesAt, await tx.shopping.mailHolidays(local.day));
+      return { box: b, order: o, on: day === local.day ? null : day };
     });
     // It was called off while we asked for it, and then our program stopped. Whether it is paid only they know.
     if (box.status === "cancelled" && box.labelRef && !box.tracking) return labels.cancel(box.labelRef);
@@ -160,6 +163,7 @@ export const makeBuyLabel =
         to: order.shipTo,
         parcel: { grams: box.grams, size: box.size },
         reference: order.number,
+        on,
       });
       ref = await unit.run(SYSTEM, (tx) => tx.boxes.prepared(box.id, theirs));
     }

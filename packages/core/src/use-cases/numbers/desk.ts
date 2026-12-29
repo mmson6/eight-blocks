@@ -11,6 +11,7 @@ import type { Cents } from "../../shared/money";
 import type { FilesEvery } from "../../shared/period";
 import type { PlainDate } from "../../shared/plain-date";
 import type { Sheet } from "../../shared/sheet";
+import type { SoldUntil } from "./so-far";
 
 // What lies on the owner's desk: everything typed, counted and decided for the pages 15 to 18. The book is opened from
 // `Facts`; this is the rest, row by row, as the pages show and change it.
@@ -647,6 +648,12 @@ export interface Numbers {
   ): Promise<string>;
   forgetExpense(shopId: string, id: string): Promise<void>;
   payees(shopId: string): Promise<ReadonlyMap<string, CostKind>>;
+  /** What was sold on this day until these moments: on Eight Blocks, and at their own places. */
+  soldUntil(
+    shopId: string,
+    day: PlainDate,
+    until: { readonly here: Date; readonly own: Date },
+  ): Promise<SoldUntil>;
   addReceipt(
     shopId: string,
     r: {

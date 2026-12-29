@@ -299,7 +299,7 @@ import {
 import { regularTerms } from "@eightblocks/words";
 import { type AwilixContainer, asFunction, asValue, createContainer, InjectionMode } from "awilix";
 import type { Config } from "./config";
-import { makeLimits } from "./limits";
+import { type Limits, makeLimits } from "./limits";
 import { makeLiveRoom } from "./mail/live-room";
 import { makeEndNotes, makeSendMail } from "./mail/mail-room";
 import { makeSendRegularNote } from "./mail/regular-note";
@@ -361,7 +361,7 @@ const parts = {
 
   // Signing in
   signInEvents: makeSignInEvents,
-  signIn: ({ config, clock, signInEvents, signInPlugins }: SignInDeps) =>
+  signIn: ({ config, clock, signInEvents, signInPlugins, limits }: SignInDeps) =>
     makeSignIn(
       {
         databaseUrl: config.databaseUrl,
@@ -370,6 +370,7 @@ const parts = {
         google: config.google ?? undefined,
         apple: config.apple ?? undefined,
         now: () => clock.now(),
+        roomOf: limits.roomOf,
         ...(signInPlugins ? { plugins: signInPlugins } : {}),
       },
       signInEvents,
@@ -700,6 +701,7 @@ interface SignInDeps {
   readonly config: Config;
   readonly clock: Clock;
   readonly signInEvents: ReturnType<typeof makeSignInEvents>;
+  readonly limits: Limits;
   readonly signInPlugins: SignInSettings["plugins"];
 }
 

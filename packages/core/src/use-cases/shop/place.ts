@@ -1,6 +1,5 @@
 import { linkNameFor, OUR_PATHS } from "../../directory/link-name";
 import type { Geocoder } from "../../ports/geocoder";
-
 import type { Cents } from "../../shared/money";
 import { NotFound, Refused } from "../../shared/refused";
 import type { OpenHours } from "../menu";
@@ -8,6 +7,7 @@ import type { Member } from "../orders/shop";
 import type { Tx } from "../tx";
 import { asPerson, type PictureInOrder, picturesOf, type ShopToolDeps, throwAway } from "./coffees";
 import { hoursChanged } from "./days";
+import { tellTheyMoved } from "./moved";
 
 // Where people pick up, what stands on the page, and the short address (Web 8.7, 8.8, 8.9).
 
@@ -23,6 +23,8 @@ export interface PlaceFields {
   readonly proof: "name" | "code";
   readonly ships: boolean;
   readonly freeFrom: Cents | null;
+  /** "I am here" rings in the shop. Off: it only tells the customer to say their name. */
+  readonly ringsHere: boolean;
 }
 export interface PageFields {
   readonly story: string | null;
@@ -124,6 +126,7 @@ export function makeSavePlace({ unit, clock, geocoder }: PlaceDeps) {
         return { waits: true };
       }
       await tx.places.saveGuarded(page, m.shopId, { address, at });
+      await tellTheyMoved(tx, m.shopId, now);
       return { waits: false };
     });
   };

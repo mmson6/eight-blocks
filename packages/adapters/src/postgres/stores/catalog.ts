@@ -463,10 +463,14 @@ export function catalogStore(trx: Scoped): Catalog {
   };
 }
 
-/** Paid bags in roasts that are not done, for each coffee. */
-export function bagsOrdered(trx: Scoped, ids: readonly string[]): Promise<ReadonlyMap<string, number>> {
+/** Paid bags in roasts that are not done, for each coffee. `roastIds`: only in these. */
+export function bagsOrdered(
+  trx: Scoped,
+  ids: readonly string[],
+  roastIds?: readonly string[],
+): Promise<ReadonlyMap<string, number>> {
   return asSystem(trx, async () => {
-    if (ids.length === 0) return new Map();
+    if (ids.length === 0 || roastIds?.length === 0) return new Map();
     const rows = await trx
       .selectFrom("order_item as i")
       .innerJoin("orders as o", "o.id", "i.order_id")
@@ -475,6 +479,7 @@ export function bagsOrdered(trx: Scoped, ids: readonly string[]): Promise<Readon
       .where("v.product_id", "in", [...ids])
       .where("o.status", "in", ["placed", "scheduled"])
       .where("o.is_test", "=", false)
+      .$if(roastIds !== undefined, (q) => q.where("o.roast_id", "in", [...(roastIds ?? [])]))
       .groupBy("v.product_id")
       .execute();
     return new Map(rows.map((r) => [r.product_id, Number(r.n)]));

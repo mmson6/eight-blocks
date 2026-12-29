@@ -41,6 +41,7 @@ import {
   salesTaxPage,
   seasonsPage,
   shopCostsPage,
+  soFarPage,
   startPage,
   weekPage,
   weekToType,
@@ -74,7 +75,10 @@ export function numbersRoutes(open: Open, app: App) {
     return app.lookAtNumbers({ who: at.who, shopId: at.shopId }, page, far);
   };
   /** Who said that a delivery is here: people by their first name, tablets by their place. */
-  const namesFor = (call: Parameters<typeof look>[0], rows: readonly { readonly saidBy?: string | null | undefined }[]) =>
+  const namesFor = (
+    call: Parameters<typeof look>[0],
+    rows: readonly { readonly saidBy?: string | null | undefined }[],
+  ) =>
     app.pages.work.namesOf(
       atWork(call).at,
       rows.flatMap((b) => (b.saidBy ? [b.saidBy] : [])),
@@ -85,6 +89,19 @@ export function numbersRoutes(open: Open, app: App) {
   open(c.getWeek, (call) =>
     look(call, async (at) => ({ start: startPage(at), page: await weekPage(at, day(call.query.week)) })),
   );
+  open(c.getWeekSoFar, async (call) => {
+    const { at } = atWork(call);
+    const [week, payouts] = await Promise.all([look(call, soFarPage), app.pages.money.list(at, null)]);
+    const { asOf, ...page } = week;
+    const { next } = payouts;
+    return {
+      ...page,
+      asOf: isoOrNull(asOf),
+      places: page.places.map((p) => ({ ...p })),
+      payout: next.amount > 0 ? { on: next.on, cents: next.amount } : null,
+      papers: await look(call, (n) => n.desk.receipts.length),
+    };
+  });
   open(c.getSharedWeek, async (call) => {
     const { at } = atWork(call);
     const found = await app.pages.numbers.sharedWeek(at);

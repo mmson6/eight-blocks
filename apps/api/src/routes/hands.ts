@@ -43,6 +43,15 @@ export function handRoutes(open: Open, app: App) {
     return done;
   });
 
+  open(c.setShopHabits, async (call) => {
+    const { mailComesAt, stickerWithAddress } = call.body;
+    await hands.habits(atWork(call).member, {
+      ...(mailComesAt === undefined ? {} : { mailComesAt }),
+      ...(stickerWithAddress === undefined ? {} : { stickerWithAddress }),
+    });
+    return done;
+  });
+
   // ---- The roast log ----
 
   open(c.getBatch, async (call) => {

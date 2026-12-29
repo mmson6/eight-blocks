@@ -68,6 +68,16 @@ export function handStore(trx: Scoped, who: Who): Hands {
       );
     },
 
+    async habits(shopId, h) {
+      await mustWorkAt(trx, who, shopId, "staff");
+      const set = {
+        ...(h.mailComesAt === undefined ? {} : { mail_comes_at: h.mailComesAt }),
+        ...(h.stickerWithAddress === undefined ? {} : { sticker_with_address: h.stickerWithAddress }),
+      };
+      if (Object.keys(set).length === 0) return;
+      await asSystem(trx, () => trx.updateTable("roastery").set(set).where("id", "=", shopId).execute());
+    },
+
     async leaveOut(roastId, productId, by, at) {
       await trx
         .insertInto("roast_without")

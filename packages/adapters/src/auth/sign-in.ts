@@ -38,6 +38,8 @@ export interface SignInSettings {
   readonly apple?: AppleKey | undefined;
   /** What time it is for our own rules. The library goes by the clock of the machine. */
   readonly now: () => Date;
+  /** So many times more room has this address on the network, because a whole shop is behind it. */
+  readonly roomOf?: (address: string) => number;
   /** Only for tests, for example a helper that signs people in without an email. */
   readonly plugins?: readonly BetterAuthPlugin[];
 }
@@ -180,6 +182,11 @@ export function makeSignIn(settings: SignInSettings, events: SignInEvents) {
   const secure = site.protocol === "https:";
   const times = { createdAt: "created_at", updatedAt: "updated_at" } as const;
   const appleSecret = settings.apple ? appleSecrets(settings.apple, () => new Date()) : null;
+  /** A whole shop is one address to us: its customers, its team and its tablets. */
+  const inOneShop = (rule: { readonly window: number; readonly max: number }) => (request: Request) => ({
+    window: rule.window,
+    max: rule.max * (settings.roomOf?.(request.headers.get("x-forwarded-for") ?? "") ?? 1),
+  });
 
   const auth = betterAuth({
     appName: "Eight Blocks",
@@ -250,8 +257,8 @@ export function makeSignIn(settings: SignInSettings, events: SignInEvents) {
       window: MINUTE,
       max: 60,
       customRules: {
-        "/email-otp/send-verification-otp": { window: 60 * MINUTE, max: 20 },
-        "/sign-in/email-otp": { window: 10 * MINUTE, max: 30 },
+        "/email-otp/send-verification-otp": inOneShop({ window: 60 * MINUTE, max: 20 }),
+        "/sign-in/email-otp": inOneShop({ window: 10 * MINUTE, max: 30 }),
         [BUTTON]: { window: 10 * MINUTE, max: 30 },
         "/email-otp/request-email-change": { window: 60 * MINUTE, max: 5 },
         "/email-otp/change-email": { window: 10 * MINUTE, max: 30 },

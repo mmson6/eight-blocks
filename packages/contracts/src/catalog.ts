@@ -1,5 +1,5 @@
 import { z } from "zod";
-import { Cents, CoffeeColor, Day, Done, Grind, Moment, Photo, Taste } from "./common";
+import { Cents, CoffeeColor, CoffeeLook, Day, Done, Grind, Moment, Photo, Taste } from "./common";
 import { endpoint } from "./endpoint";
 
 // The coffees of a shop (Web 8.1 to 8.5, 8.11 to 8.17, 8.20 to 8.24). What a bag leaves is for whoever may see the
@@ -54,7 +54,23 @@ export const SizeOfCoffee = z.object({
 });
 export type SizeOfCoffee = z.infer<typeof SizeOfCoffee>;
 
-export const CoffeeLine = z.object({
+/** What somebody behind the counter asks about a coffee. */
+export const AroundCoffee = z.object({
+  /** The color of its field, and its bag without what stood around it. */
+  look: CoffeeLook,
+  /** Its next roast, with the bags that are ordered from it. */
+  next: z.object({ on: Day, bags: z.number() }).nullable(),
+  /** The one after that. */
+  after: Day.nullable(),
+  /** Nobody can order it for this roast any more. */
+  without: Day.nullable(),
+  /** So many people want to hear when it is back. */
+  asked: z.number(),
+  /** "Would buy it again", from people who drank it. */
+  again: z.object({ yes: z.number(), of: z.number() }).nullable(),
+});
+
+export const CoffeeLine = AroundCoffee.extend({
   id: z.string(),
   name: z.string(),
   kind: z.enum(["coffee", "set"]),
@@ -123,7 +139,7 @@ export const CoffeePhoto = z.object({
   turnedAway: z.enum(["text_in_picture", "not_yours", "too_small", "not_coffee"]).nullable(),
 });
 
-export const CoffeeSheet = z.object({
+export const CoffeeSheet = AroundCoffee.extend({
   id: z.string(),
   slug: z.string(),
   name: z.string(),
@@ -440,8 +456,15 @@ export const setReadyBags = endpoint({
   weType: true,
   what: "Bags that are roasted already. They leave the page seven days after the roast.",
   params: shop,
-  body: z.object({ size: z.uuid(), bags: z.number().int().min(0).max(5000), roastedOn: Day }),
-  answer: z.object({ until: Day }),
+  body: z.object({
+    size: z.uuid(),
+    bags: z.number().int().min(0).max(5000),
+    /** What the page had shown. Somebody may have bought one in between, and it stays sold. */
+    saw: z.number().int().min(0).max(5000).optional(),
+    roastedOn: Day,
+  }),
+  /** So many are there now. */
+  answer: z.object({ until: Day, bags: z.number() }),
 });
 
 export const ManyChange = z.discriminatedUnion("what", [

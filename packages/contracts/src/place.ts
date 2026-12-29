@@ -203,6 +203,8 @@ export const Place = z.object({
   hours: z.array(OpenWindow),
   note: z.string().nullable(),
   proof: z.enum(["name", "code"]),
+  /** "I am here" rings in the shop. */
+  ringsHere: z.boolean(),
   ships: z.boolean(),
   shipsTo: z.array(z.string()),
   freeFromCents: Cents.nullable(),
@@ -241,10 +243,33 @@ export const savePlace = endpoint({
     hours: z.array(OpenWindow).max(21).optional(),
     note: text(300).nullable().optional(),
     proof: z.enum(["name", "code"]).optional(),
+    ringsHere: z.boolean().optional(),
     ships: z.boolean().optional(),
     freeFromCents: Cents.min(100).max(1_000_000).nullable().optional(),
   }),
   answer: z.object({ waits: z.boolean() }),
+});
+
+export const setShopHabits = endpoint({
+  id: "setShopHabits",
+  method: "PATCH",
+  path: "/v1/roaster/:shop/habits",
+  door: "staff",
+  what: "What a page asks once, and everybody on the shift may answer: when the mail comes, and whether our sticker has to name the shop.",
+  params: shop,
+  body: z.object({
+    /** Minutes after midnight. null: nobody knows. */
+    mailComesAt: z
+      .number()
+      .int()
+      .min(6 * 60)
+      .max(21 * 60)
+      .nullable()
+      .optional(),
+    /** true: their bags have no label of their own, and the law wants the name and the address on them. */
+    stickerWithAddress: z.boolean().optional(),
+  }),
+  answer: Done,
 });
 
 export const PageOfShop = z.object({

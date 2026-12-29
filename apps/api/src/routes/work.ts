@@ -648,8 +648,9 @@ export function workRoutes(open: Open, app: App) {
 
   open(listBoxes, async (call) => {
     const { at } = atWork(call);
-    const { boxes, sizes, collect } = await work.boxes(at);
+    const { boxes, sizes, collect, mail } = await work.boxes(at);
     return {
+      mail,
       collect,
       sizes,
       boxes: boxes.map((b) => ({
@@ -662,6 +663,7 @@ export function workRoutes(open: Open, app: App) {
         grams: b.grams,
         ounces: b.ounces,
         cents: b.cents,
+        arrives: b.arrives,
         paidBy: b.paidBy,
         status: b.status,
         labelUrl: b.labelUrl,

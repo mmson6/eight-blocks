@@ -1016,6 +1016,8 @@ export const BoxToShip = z.object({
   ounces: z.number(),
   /** What the customer was charged, or what the label costs by our table. */
   cents: Cents,
+  /** If it goes with the next mail. */
+  arrives: DayRange.nullable(),
   paidBy: z.enum(["customer", "roastery", "platform"]),
   status: z.enum(["none", "buying", "label"]),
   labelUrl: z.string().nullable(),
@@ -1048,6 +1050,8 @@ export const listBoxes = endpoint({
     boxes: z.array(BoxToShip),
     /** One box for each weight, the smallest first. `isOurs`: nobody has measured it yet, so it is what we guess. */
     sizes: z.array(BoxMeasure.extend({ isOurs: z.boolean() })),
+    /** The next mail, whose day stands on a label from now. `at`: minutes after midnight, or null as long as nobody has said when it comes. */
+    mail: z.object({ on: Day, at: z.number().nullable() }),
     /** The mail comes for them on this day. */
     collect: z.object({ on: Day, boxes: z.number() }).nullable(),
   }),
