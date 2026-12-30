@@ -14,10 +14,8 @@ import { Button } from "@eightblocks/phone/kit/button";
 import { Thumb } from "@eightblocks/phone/kit/coffee";
 import { Field, Fields, Wrong } from "@eightblocks/phone/kit/field";
 import { useGo } from "@eightblocks/phone/kit/go";
-import { Icon } from "@eightblocks/phone/kit/icon";
 import { Loaded } from "@eightblocks/phone/kit/loaded";
 import { transparent } from "@eightblocks/phone/kit/page";
-import { Press } from "@eightblocks/phone/kit/press";
 import { Card, Row, Rows } from "@eightblocks/phone/kit/rows";
 import { say } from "@eightblocks/phone/kit/say";
 import { T } from "@eightblocks/phone/kit/text";
@@ -29,7 +27,7 @@ import { View } from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { useSpot } from "../kit/beside";
 import { Pane } from "../kit/pane";
-import { Amount, Hint, Tick, Tile } from "../kit/parts";
+import { Amount, Hint, Step, Tick, Tile } from "../kit/parts";
 import { useShape } from "../kit/shape";
 import { paths } from "../paths";
 import { printLabelsOf } from "../print/labels";
@@ -287,37 +285,6 @@ export function BoxPage({ number = "" }: { readonly number?: string }) {
         );
       }}
     </Loaded>
-  );
-}
-
-export function Step({
-  sign,
-  label,
-  onPress,
-  size = 56,
-}: {
-  readonly sign: "plus" | "minus";
-  readonly label: string;
-  readonly onPress: () => void;
-  readonly size?: number;
-}) {
-  const { c } = useLook();
-  return (
-    <Press
-      quick
-      label={label}
-      round={size / 2}
-      onPress={onPress}
-      style={{
-        width: size,
-        height: size,
-        backgroundColor: c.fill,
-        alignItems: "center",
-        justifyContent: "center",
-      }}
-    >
-      <Icon name={sign} size={size * 0.43} stroke={2.4} />
-    </Press>
   );
 }
 

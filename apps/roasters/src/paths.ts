@@ -101,6 +101,7 @@ export const paths = {
   green: at("/green"),
   count: at("/count"),
   arrived: at("/arrived"),
+  arrivedLot: (lot: string) => q("/arrived", { lot }),
 
   week: (of?: string) => q("/week", { of }),
   thing: (n: number, of?: string) => q("/thing", { n, of }),

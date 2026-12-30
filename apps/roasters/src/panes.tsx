@@ -1,3 +1,9 @@
+import { CoffeePage } from "./coffees/coffee";
+import { CountPage } from "./coffees/count";
+import { DetailsPage } from "./coffees/details";
+import { GreenPage } from "./coffees/green";
+import { PhotoPage } from "./coffees/photo";
+import { PricePage } from "./coffees/price";
 import { setPanes } from "./kit/registry";
 import { BusinessPage } from "./orders/business";
 import { NotHerePage } from "./orders/code";
@@ -40,4 +46,10 @@ setPanes({
   "/stopped/[id]": StoppedPage,
   "/shelf-ready": ShelfReadyPage,
   "/closing": ClosingPage,
+  "/coffee/[id]": CoffeePage,
+  "/price/[id]": PricePage,
+  "/photo/[id]": PhotoPage,
+  "/details/[id]": DetailsPage,
+  "/green": GreenPage,
+  "/count": CountPage,
 });

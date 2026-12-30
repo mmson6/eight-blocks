@@ -1,16 +1,14 @@
 import { AT, byAnother, coffeeId, expect, shopTablet, sixOrders, TEAM, test, workAs } from "../src/roasters";
 
-// Beside the roaster and at the packing table with the app for roasteries (docs/FLOWS.md, situations 124, 128 and 130). It is Tuesday, April 20,
+// Beside the roaster and at the packing table with the app for roasteries (docs/FLOWS.md, situations 18, 64, 65, 69, 75, 85, 124, 128 and 131). It is Tuesday, April 20,
 // 2027, and Blue Door roasts Guji and Rwanda for four people.
 
 const ON = "2027-04-20";
 const NEXT = "2027-04-22";
 
-test("batch after batch: green in, roasted out, and one that lost too much", { tag: ["@s130"] }, async ({
-  phone,
-  given,
-  browser,
-}) => {
+test("batch after batch: green in, roasted out, and one that lost too much", {
+  tag: ["@s85", "@s131"],
+}, async ({ phone, given, browser }) => {
   await sixOrders(given);
   await phone.clock({ to: AT.roast });
   const guji = await coffeeId(phone, browser, given, "Guji");
@@ -59,7 +57,7 @@ test("batch after batch: green in, roasted out, and one that lost too much", { t
   await phone.see("4.20");
 });
 
-test("more for their own shelf, and a blend", { tag: ["@s128"] }, async ({ phone, given, browser }) => {
+test("more for their own shelf, and a blend", { tag: ["@s65"] }, async ({ phone, given, browser }) => {
   await sixOrders(given);
   await phone.clock({ to: AT.roast });
   const guji = await coffeeId(phone, browser, given, "Guji");
@@ -96,7 +94,11 @@ test("more for their own shelf, and a blend", { tag: ["@s128"] }, async ({ phone
   await phone.see("4.17");
 });
 
-test("everything is roasted, and then the bags", { tag: ["@s124"] }, async ({ phone, given, browser }) => {
+test("everything is roasted, and then the bags", { tag: ["@s65", "@s128"] }, async ({
+  phone,
+  given,
+  browser,
+}) => {
   await sixOrders(given);
   await phone.clock({ to: AT.roast });
   await workAs(phone, "jamie", `/all-roasted?on=${ON}`);
@@ -139,7 +141,7 @@ test("everything is roasted, and then the bags", { tag: ["@s124"] }, async ({ ph
   expect(printed.at(-1)?.html).toContain("Dana Kim");
 });
 
-test("the next roast: earlier, on another day, or not at all", { tag: ["@s128"] }, async ({
+test("the next roast: earlier, on another day, or not at all", { tag: ["@s18", "@s64"] }, async ({
   phone,
   given,
 }) => {
@@ -160,7 +162,7 @@ test("the next roast: earlier, on another day, or not at all", { tag: ["@s128"] 
   await expect(phone.text("We write to 3 people.")).toBeVisible();
 });
 
-test("one coffee does not work out, and the others do", { tag: ["@s128"] }, async ({
+test("one coffee does not work out, and the others do", { tag: ["@s69", "@s124"] }, async ({
   phone,
   given,
   browser,
@@ -183,7 +185,7 @@ test("one coffee does not work out, and the others do", { tag: ["@s128"] }, asyn
   expect(plan.coffees.find((c) => c.name.includes("Guji"))?.bags).toBeGreaterThan(0);
 });
 
-test("a roast is taken off sale", { tag: ["@s123"] }, async ({ phone, given, browser }) => {
+test("a roast is taken off sale", { tag: ["@s75"] }, async ({ phone, given, browser }) => {
   const n = await sixOrders(given);
   await given.until(n.Dana ?? "", "ready");
   const guji = await coffeeId(phone, browser, given, "Guji");

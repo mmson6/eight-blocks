@@ -12,7 +12,7 @@ import {
   workAs,
 } from "../src/roasters";
 
-// What a tablet does by itself (docs/FLOWS.md, situations 115, 116 and 119): it rings when somebody stands at the counter, and it turns dark when
+// What a tablet does by itself (docs/FLOWS.md, situations 113, 114 and 125): it rings when somebody stands at the counter, and it turns dark when
 // nobody needs it. It is Wednesday, April 21, 2027, 10:14 in the morning.
 
 const DANA = { email: "dana@example.com", name: "Dana Kim" };
@@ -40,11 +40,9 @@ const arrives = (
   what: "counter" | "not_found" = "counter",
 ) => byAnother(phone, browser, given, who, `POST /shop/orders/${number}/here`, { what });
 
-test("somebody is at the counter: the whole screen, four sounds, and one tap", { tag: ["@s115"] }, async ({
-  phone,
-  given,
-  browser,
-}) => {
+test("somebody is at the counter: the whole screen, four sounds, and one tap", {
+  tag: ["@s113", "@s114"],
+}, async ({ phone, given, browser }) => {
   test.skip(!phone.isTablet, "A phone rings with a notice.");
   const n = await morning(phone, given);
   await shopTablet(phone, browser, given, { place: "counter", path: "/orders" });
@@ -76,7 +74,7 @@ test("somebody is at the counter: the whole screen, four sounds, and one tap", {
   await expect(phone.title(/^Owen is here, and nobody can find the bags/)).toBeVisible();
 });
 
-test("three at once", { tag: ["@s115"] }, async ({ phone, given, browser }) => {
+test("three at once", { tag: ["@s113"] }, async ({ phone, given, browser }) => {
   test.skip(!phone.isTablet, "A phone rings with a notice.");
   const n = await morning(phone, given);
   await shopTablet(phone, browser, given, { place: "counter", path: "/" });
@@ -92,7 +90,7 @@ test("three at once", { tag: ["@s115"] }, async ({ phone, given, browser }) => {
   await expect(phone.page.getByRole("alertdialog")).toBeHidden();
 });
 
-test("whoever weighs goes on, and one line says who waits", { tag: ["@s116"] }, async ({
+test("whoever weighs goes on, and one line says who waits", { tag: ["@s113"] }, async ({
   phone,
   given,
   browser,
@@ -118,7 +116,7 @@ test("whoever weighs goes on, and one line says who waits", { tag: ["@s116"] }, 
   expect(here).not.toBeNull();
 });
 
-test("nobody touches it, so it turns dark, and still says what is next", { tag: ["@s119"] }, async ({
+test("nobody touches it, so it turns dark, and still says what is next", { tag: ["@s125"] }, async ({
   phone,
   given,
   browser,

@@ -360,3 +360,39 @@ export function Keys({
     </View>
   );
 }
+
+/** One more, or one less, for a wet hand. */
+export function Step({
+  sign,
+  label,
+  onPress,
+  size = 56,
+  off = false,
+}: {
+  readonly sign: "plus" | "minus";
+  readonly label: string;
+  readonly onPress: () => void;
+  readonly size?: number;
+  readonly off?: boolean;
+}) {
+  const { c } = useLook();
+  return (
+    <Press
+      quick
+      off={off}
+      label={label}
+      round={size / 2}
+      onPress={onPress}
+      style={{
+        width: size,
+        height: size,
+        opacity: off ? 0.35 : 1,
+        backgroundColor: c.fill,
+        alignItems: "center",
+        justifyContent: "center",
+      }}
+    >
+      <Icon name={sign} size={size * 0.43} stroke={2.4} />
+    </Press>
+  );
+}

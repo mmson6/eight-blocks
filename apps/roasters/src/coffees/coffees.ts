@@ -1,0 +1,64 @@
+import {
+  type CoffeeLine,
+  type CoffeeSheet,
+  getShopCoffee,
+  listShopCoffees,
+  type SizeOfCoffee,
+} from "@eightblocks/contracts";
+import { renew, useAsk } from "@eightblocks/phone/api/query";
+import * as w from "@eightblocks/words";
+import type { Shade } from "../kit/parts";
+import { useShop } from "../shop/shop";
+
+/** Every coffee of the shop, in the order of its page. */
+export function useCoffees() {
+  const { shop } = useShop();
+  return useAsk(listShopCoffees, { params: { shop } }, { keep: true, fresh: 30 });
+}
+/** One of them, with everything that can be changed. */
+export function useCoffee(id: string) {
+  const { shop } = useShop();
+  return useAsk(getShopCoffee, { params: { shop, id } }, { keep: true, fresh: 30, when: id !== "" });
+}
+export const renewCoffees = (): Promise<unknown> => renew(listShopCoffees, getShopCoffee);
+
+/** Whether customers can order it at all. A set and one that is over for the season stand below the others. */
+export const isForSale = (c: Pick<CoffeeLine, "status" | "saleState">): boolean =>
+  c.status === "published" && c.saleState !== "season_over";
+
+export const readyBags = (c: { readonly sizes: readonly Pick<SizeOfCoffee, "ready">[] }): number =>
+  c.sizes.reduce((n, s) => n + (s.ready?.bags ?? 0), 0);
+
+/** "$22, $52 for 2 lb" */
+export function pricesOf(c: { readonly sizes: readonly SizeOfCoffee[] }): string {
+  const [first, ...more] = c.sizes.filter((s) => s.available);
+  if (!first) return "No price yet";
+  return [w.price(first.cents), ...more.map((s) => `${w.price(s.cents)} for ${s.label}`)].join(", ");
+}
+
+/** In few words, for the button at the end of its line. */
+export function pillOf(c: CoffeeLine): { readonly says: string; readonly shade: Shade } {
+  if (c.status !== "published") return { says: w.standOfCoffee(c).words.split(",")[0] ?? "", shade: "gray" };
+  if (c.saleState === "season_over") return { says: "Season over", shade: "gray" };
+  const ready = readyBags(c);
+  if (c.saleState === "sold_out" || c.without)
+    return ready > 0 ? { says: `${ready} ready`, shade: "green" } : { says: "Sold out", shade: "amber" };
+  return ready > 0 ? { says: `${ready} ready`, shade: "green" } : { says: "On sale", shade: "gray" };
+}
+
+/** "On sale. Next roast Tuesday" */
+export function standsSo(c: CoffeeLine | CoffeeSheet, today: string): string {
+  if (c.status !== "published" || c.saleState === "season_over") return `${w.standOfCoffee(c).words}.`;
+  if (c.saleState === "sold_out") return "Sold out, until you say so.";
+  if (c.without)
+    return `Sold out for ${w.onDay(c.without, today)}.${c.after ? ` Back for ${w.onDay(c.after, today)}.` : ""}`;
+  return c.next ? `On sale. Next roast ${w.onDay(c.next.on, today)}.` : "On sale. No roast is planned.";
+}
+
+/** "Next roast Tuesday", or since when it is there again. */
+export function nextOf(c: CoffeeLine, today: string): string {
+  if (c.status !== "published" || c.saleState === "season_over") return w.standOfCoffee(c).words;
+  if (c.saleState === "sold_out") return "Until somebody turns it on";
+  if (c.without) return c.after ? `Back for ${w.onDay(c.after, today)}` : "Not in the next roast";
+  return c.next ? `Next roast ${w.onDay(c.next.on, today)}` : "No roast is planned";
+}

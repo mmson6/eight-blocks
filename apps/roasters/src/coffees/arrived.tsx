@@ -1,0 +1,353 @@
+import {
+  type AnswerOf,
+  getArrived,
+  getGreen,
+  getGreenHere,
+  greenArrived,
+  greenIsHere,
+} from "@eightblocks/contracts";
+import { ask } from "@eightblocks/phone/api/ask";
+import { renew, useAsk } from "@eightblocks/phone/api/query";
+import { usePress } from "@eightblocks/phone/api/use-press";
+import { Button } from "@eightblocks/phone/kit/button";
+import { Field, Fields, Wrong } from "@eightblocks/phone/kit/field";
+import { useBack } from "@eightblocks/phone/kit/go";
+import { StillComing } from "@eightblocks/phone/kit/loaded";
+import { Switch } from "@eightblocks/phone/kit/pick";
+import { Row, Rows } from "@eightblocks/phone/kit/rows";
+import { say } from "@eightblocks/phone/kit/say";
+import { Sheet } from "@eightblocks/phone/kit/sheet";
+import { feel } from "@eightblocks/phone/platform/feel";
+import * as w from "@eightblocks/words";
+import { useLocalSearchParams } from "expo-router";
+import { useState } from "react";
+import { Choice, Hint } from "../kit/parts";
+import { paths } from "../paths";
+import { useShop } from "../shop/shop";
+import { lb } from "./tab";
+
+/** Green coffee stands in the shop (5.12). Whoever leads it says what it cost, too, and everybody else only what it is. */
+export function ArrivedSheet() {
+  const { leads } = useShop();
+  return leads ? <WithPrice /> : <WithoutPrice />;
+}
+
+const pounds = (text: string): number | null => {
+  const m = /^\s*(\d{1,5}(?:\.\d{1,2})?)\s*(kg|lbs?|pounds?)?\s*$/i.exec(text);
+  if (!m?.[1]) return null;
+  const n = Number(m[1]) * (m[2]?.toLowerCase() === "kg" ? 2.204_62 : 1);
+  return n > 0 ? Math.round(n * 100) / 100 : null;
+};
+/** Nothing in the list: they write its name. */
+const NEW = "new";
+
+type Arrived = AnswerOf<typeof getArrived>;
+function WithPrice() {
+  const { lot = "" } = useLocalSearchParams<{ lot?: string }>();
+  const { shop } = useShop();
+  const of = useAsk(getArrived, { params: { shop } }, { fresh: 30 });
+  if (!of.data)
+    return (
+      <Sheet title="Green arrived" tall>
+        <StillComing of={[of]} />
+      </Sheet>
+    );
+  return <Form page={of.data} asked={lot} />;
+}
+
+function Form({ page: p, asked }: { readonly page: Arrived; readonly asked: string }) {
+  const { shop, work } = useShop();
+  const back = useBack(paths.green);
+  const { busy, wrong, run } = usePress();
+  const waits = p.lots.filter((l) => l.waits);
+  const others = p.lots.filter((l) => !l.waits);
+  const start = p.lots.find((l) => l.id === asked) ?? waits[0] ?? null;
+  const [lotId, setLotId] = useState(start?.id ?? (others[0] ? "" : NEW));
+  const [isMore, setIsMore] = useState(start !== null && !start.waits);
+  const lot = p.lots.find((l) => l.id === lotId) ?? null;
+  const [weight, setWeight] = useState<string | null>(null);
+  const [name, setName] = useState("");
+  const [seller, setSeller] = useState("");
+  const [paid, setPaid] = useState<string | null>(null);
+  const [delivery, setDelivery] = useState("");
+  const [isPaid, setIsPaid] = useState(false);
+  const text = weight ?? String(lot?.waits?.pounds ?? lot?.bagLb ?? "");
+  const n = pounds(text);
+  const usualPound = lot?.waits?.centsPerLb ?? lot?.centsPerLb ?? null;
+  const total = paid ?? (usualPound && n ? w.centsInField(Math.round(usualPound * n)) : "");
+  const cents = w.centsTyped(total);
+  const freight = delivery.trim() === "" ? 0 : w.centsTyped(delivery);
+  const aPound = n && cents !== null && freight !== null ? Math.round((cents + freight) / n) : null;
+  const change = aPound !== null && lot?.centsPerLb != null ? aPound - lot.centsPerLb : null;
+  const aBag = change !== null && lot?.bag ? Math.round(change * lot.bag.greenLb) : 0;
+  const isReady =
+    lotId !== "" &&
+    n !== null &&
+    cents !== null &&
+    cents > 0 &&
+    freight !== null &&
+    (lot !== null || name.trim() !== "");
+  const save = () =>
+    run(async (key) => {
+      if (!n || cents === null || freight === null) return;
+      await ask(
+        greenArrived,
+        {
+          params: { shop },
+          body: {
+            purchaseId: lot?.waits?.id ?? null,
+            lotId: lot?.id ?? null,
+            ...(lot ? {} : { name: name.trim() }),
+            supplierId: lot?.supplierId ?? null,
+            ...(seller.trim() && !lot?.supplierId ? { supplierName: seller.trim() } : {}),
+            pounds: n,
+            centsPerLb: Math.max(1, Math.round(cents / n)),
+            deliveryCents: freight,
+            on: lot?.waits?.arrivedOn ?? work.today,
+            code: null,
+            receiptId: null,
+            paid: isPaid,
+          },
+        },
+        { key },
+      );
+      await renew(getGreen, getArrived, getGreenHere);
+      feel.done();
+      say(`${lb(n)} of ${w.shortCoffee(lot?.name ?? name.trim())} ${n === 1 ? "is" : "are"} on the shelf.`);
+      back();
+    });
+  const choose = (id: string) => {
+    feel.tick();
+    setLotId(id);
+    setWeight(null);
+    setPaid(null);
+  };
+  const line = (l: Arrived["lots"][number]) => (
+    <Row
+      key={l.id}
+      title={w.shortCoffee(l.name)}
+      sub={
+        l.waits
+          ? [
+              lb(l.waits.pounds),
+              l.waits.arrivedOn
+                ? `came in ${w.onDay(l.waits.arrivedOn, work.today)}${l.waits.by ? `, says ${l.waits.by}` : ""}`
+                : l.waits.expectedOn
+                  ? `expected ${w.onDay(l.waits.expectedOn, work.today)}`
+                  : "on the way",
+            ].join(", ")
+          : `Bags of ${l.bagLb} lb`
+      }
+      on={l.id === lotId}
+      picture={<Choice on={l.id === lotId} />}
+      onPress={() => choose(l.id)}
+    />
+  );
+  return (
+    <Sheet
+      title="Green arrived"
+      tall
+      footer={
+        <>
+          <Wrong>{wrong}</Wrong>
+          <Button large busy={busy} off={!isReady} onPress={() => void save()}>
+            It is on the shelf
+          </Button>
+        </>
+      }
+    >
+      <Rows title={waits.length > 0 ? "On the way" : "Which coffee?"} inset={56}>
+        {waits.map(line)}
+        {waits.length > 0 && !isMore ? (
+          <Row title="Something else" picture={<Choice on={false} />} onPress={() => setIsMore(true)} />
+        ) : null}
+        {isMore || waits.length === 0 ? others.map(line) : null}
+        {isMore || waits.length === 0 ? (
+          <Row
+            title="One that is not in the list"
+            on={lotId === NEW}
+            picture={<Choice on={lotId === NEW} />}
+            onPress={() => choose(NEW)}
+          />
+        ) : null}
+      </Rows>
+      {lotId === NEW ? (
+        <Fields>
+          <Field
+            name="What it is called"
+            value={name}
+            onChange={setName}
+            placeholder="Kenya Nyeri"
+            maxLength={80}
+          />
+          <Field name="Who sold it" value={seller} onChange={setSeller} maxLength={120} />
+        </Fields>
+      ) : null}
+      <Fields note="All bags together, in pounds. You can also write 60 kg.">
+        <Field
+          name="How much is it?"
+          value={text}
+          onChange={setWeight}
+          keyboardType="numbers-and-punctuation"
+          maxLength={12}
+          wrong={text.trim() && n === null ? "Type the weight, like 132, or 60 kg." : undefined}
+        />
+      </Fields>
+      <Fields>
+        <Field
+          name="You paid for the coffee"
+          value={total}
+          onChange={setPaid}
+          keyboardType="decimal-pad"
+          placeholder="693.00"
+          maxLength={10}
+        />
+        <Field
+          name="You paid for the delivery"
+          value={delivery}
+          onChange={setDelivery}
+          keyboardType="decimal-pad"
+          placeholder="0.00"
+          maxLength={10}
+        />
+      </Fields>
+      {aPound !== null && aPound > 0 ? (
+        <Hint icon="chart">
+          {`Each pound costs you ${w.usd(aPound)}${freight ? ", delivery included" : ""}.${
+            aBag !== 0 && lot?.bag
+              ? ` A bag of ${w.shortCoffee(lot.bag.coffee)} leaves you ${w.usd(Math.abs(aBag))} ${aBag > 0 ? "less" : "more"} than before.`
+              : " From now on every number uses it."
+          }`}
+        </Hint>
+      ) : null}
+      <Rows>
+        <Row
+          title="It is paid already"
+          sub="Then it is in your costs, too"
+          control={<Switch label="It is paid already" on={isPaid} onChange={setIsPaid} />}
+        />
+      </Rows>
+    </Sheet>
+  );
+}
+
+function WithoutPrice() {
+  const { shop, work } = useShop();
+  const of = useAsk(getGreenHere, { params: { shop } }, { fresh: 15 });
+  const back = useBack(paths.coffees);
+  const { busy, wrong, run } = usePress();
+  const [chosen, setChosen] = useState<string | null>(null);
+  const [weight, setWeight] = useState<string | null>(null);
+  const [name, setName] = useState("");
+  if (!of.data)
+    return (
+      <Sheet title="Green came in" tall>
+        <StillComing of={[of]} />
+      </Sheet>
+    );
+  const { waits, lots, arrivedToday } = of.data;
+  const at = chosen ?? waits[0]?.id ?? "";
+  const wait = waits.find((x) => x.id === at) ?? null;
+  const lot = lots.find((x) => x.id === at) ?? null;
+  const text = weight ?? (wait ? String(wait.pounds) : lot ? String(lot.bagLb) : "");
+  const n = pounds(text);
+  const save = () =>
+    run(
+      async () => {
+        if (!n) return;
+        await ask(greenIsHere, {
+          params: { shop },
+          body: {
+            purchase: wait?.id ?? null,
+            lot: lot?.id ?? null,
+            name: wait || lot ? null : name.trim(),
+            pounds: n,
+            ago: 0,
+          },
+        });
+        await renew(getGreenHere, getGreen);
+        feel.done();
+        say(
+          `Thank you. ${lb(n)} of ${wait?.name ?? lot?.name ?? name.trim()} ${n === 1 ? "is" : "are"} here.`,
+        );
+        back();
+      },
+      (error) => (error.code === "too_late" ? "Somebody has said it already." : null),
+    );
+  const choose = (id: string) => {
+    feel.tick();
+    setChosen(id);
+    setWeight(null);
+  };
+  return (
+    <Sheet
+      title="Green came in"
+      tall
+      footer={
+        <>
+          <Wrong>{wrong}</Wrong>
+          <Button
+            large
+            busy={busy}
+            off={at === "" || n === null || (at === NEW && !name.trim())}
+            onPress={() => void save()}
+          >
+            It is on the shelf
+          </Button>
+        </>
+      }
+    >
+      {arrivedToday.map((a) => (
+        <Hint key={`${a.lot} ${a.pounds}`} icon="check" shade="green">
+          {`${lb(a.pounds)} of ${a.name} came in today${a.by ? `, says ${a.by}` : ""}.`}
+        </Hint>
+      ))}
+      <Rows title="What arrived?" inset={56}>
+        {waits.map((x) => (
+          <Row
+            key={x.id}
+            title={`${x.name}, ${lb(x.pounds)}`}
+            sub={[
+              x.from ? `From ${x.from}` : null,
+              x.expectedOn ? `expected ${w.onDay(x.expectedOn, work.today)}` : null,
+            ]
+              .filter(Boolean)
+              .join(", ")}
+            on={x.id === at}
+            picture={<Choice on={x.id === at} />}
+            onPress={() => choose(x.id)}
+          />
+        ))}
+        {lots.map((x) => (
+          <Row
+            key={x.id}
+            title={x.name}
+            on={x.id === at}
+            picture={<Choice on={x.id === at} />}
+            onPress={() => choose(x.id)}
+          />
+        ))}
+        <Row
+          title="Something else"
+          on={at === NEW}
+          picture={<Choice on={at === NEW} />}
+          onPress={() => choose(NEW)}
+        />
+      </Rows>
+      <Fields note="All bags together, in pounds. You can also write 60 kg.">
+        {at === NEW ? (
+          <Field name="What stands on the bag?" value={name} onChange={setName} maxLength={120} />
+        ) : null}
+        <Field
+          name="How much is it?"
+          value={text}
+          onChange={setWeight}
+          keyboardType="numbers-and-punctuation"
+          maxLength={12}
+          wrong={text.trim() && n === null ? "Type the weight, like 132, or 60 kg." : undefined}
+        />
+      </Fields>
+      <Hint icon="dollar">Whoever leads the shop adds what it cost.</Hint>
+    </Sheet>
+  );
+}

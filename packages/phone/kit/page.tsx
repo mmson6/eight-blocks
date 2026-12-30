@@ -46,6 +46,8 @@ export interface PageProps {
   readonly onLeave?: () => void;
   /** Signs at the right of the bar. */
   readonly right?: ReactNode;
+  /** At the end of the large name: one more of what the page lists. */
+  readonly more?: ReactNode;
   /** At the left of the bar, in the place of "back". Then a large name stands below it on both phones. */
   readonly left?: ReactNode;
   /** The whole page stands on the color of a coffee. */
@@ -82,6 +84,7 @@ export function Page({
   home,
   onLeave,
   right,
+  more,
   left,
   field,
   ground,
@@ -221,7 +224,14 @@ export function Page({
                       pt={isIphone ? 0 : 8}
                       onLayout={(e) => setNameHeight(e.nativeEvent.layout.height)}
                     >
-                      {name}
+                      {more ? (
+                        <Box row spread="between" gap={12}>
+                          {name}
+                          {more}
+                        </Box>
+                      ) : (
+                        name
+                      )}
                       {under}
                     </Box>
                   ) : null}

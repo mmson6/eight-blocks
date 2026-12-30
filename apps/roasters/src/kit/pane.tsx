@@ -1,7 +1,8 @@
 import { Box } from "@eightblocks/phone/kit/box";
+import { Wrong } from "@eightblocks/phone/kit/field";
 import { useBack } from "@eightblocks/phone/kit/go";
 import { KeepInSight, useKeepInSight } from "@eightblocks/phone/kit/in-sight";
-import { Page, transparent } from "@eightblocks/phone/kit/page";
+import { Page, TOP_ROUND, transparent } from "@eightblocks/phone/kit/page";
 import { Round } from "@eightblocks/phone/kit/round";
 import { On, T } from "@eightblocks/phone/kit/text";
 import type { Field } from "@eightblocks/phone/look/colors";
@@ -40,7 +41,15 @@ export interface PaneProps {
   readonly wide?: boolean;
   /** Lies over the whole page, under everything else: a large bag. */
   readonly behind?: ReactNode;
+  /** From edge to edge and under the bars: a coffee on its color. The page lies over the end of it with round corners. */
+  readonly cover?: Cover | undefined;
   readonly children?: ReactNode;
+}
+
+export interface Cover {
+  readonly shown: ReactNode;
+  readonly height: number;
+  readonly isDark: boolean;
 }
 
 /** So wide that nobody loses the line. */
@@ -70,10 +79,14 @@ function OnPhone({
   onRefresh,
   aside,
   behind,
+  cover,
   children,
 }: PaneProps) {
   return (
     <Page
+      {...(cover
+        ? { top: cover.shown, topHeight: cover.height, topIsDark: cover.isDark, topRound: true }
+        : {})}
       title={title}
       sub={sub}
       field={field}
@@ -119,6 +132,7 @@ function OnTablet({
   long = false,
   wide = false,
   behind,
+  cover,
   children,
 }: PaneProps) {
   const { c } = useLook();
@@ -149,17 +163,18 @@ function OnTablet({
   const isAll = Boolean(behind) && high.words <= high.page + 1;
   /** Without a name and without a way back they stand in the corner, and what is below them begins at the top. */
   const inCorner = !title && !head && !goes && right;
+  const leaves = goes ? (
+    <Round
+      icon={leave === "close" ? "close" : isIphone ? "back" : "backArrow"}
+      label={leave === "close" ? "Close" : "Back"}
+      onPress={goes}
+      ground="fill"
+    />
+  ) : null;
   const name =
-    title || head || goes || (right && !inCorner) ? (
+    title || head || (goes && !cover) || (right && !inCorner) ? (
       <Box row at="start" gap={14}>
-        {goes ? (
-          <Round
-            icon={leave === "close" ? "close" : isIphone ? "back" : "backArrow"}
-            label={leave === "close" ? "Close" : "Back"}
-            onPress={goes}
-            ground="fill"
-          />
-        ) : null}
+        {cover ? null : leaves}
         <Box flex gap={4} pt={head ? 0 : 2}>
           {head}
           {title ? (
@@ -230,17 +245,35 @@ function OnTablet({
                 : {})}
               contentContainerStyle={{
                 flexGrow: 1,
-                paddingTop: shape === "upright" && !isFull ? room.top + 4 : room.top + 10,
                 paddingBottom: footer ? below : room.bottom + 10,
-                paddingLeft: left,
-                paddingRight: side,
+                ...(cover
+                  ? {}
+                  : {
+                      paddingTop: shape === "upright" && !isFull ? room.top + 4 : room.top + 10,
+                      paddingLeft: left,
+                      paddingRight: side,
+                    }),
               }}
             >
+              {cover?.shown}
               <Box
                 row={isTwo}
                 {...(isTwo ? { at: "stretch" as const } : {})}
                 gap={isTwo ? 32 * scale : gap}
-                style={tall || isTwo ? { flexGrow: 1 } : {}}
+                style={{
+                  ...(tall || isTwo ? { flexGrow: 1 } : {}),
+                  ...(cover
+                    ? {
+                        marginTop: -TOP_ROUND,
+                        borderTopLeftRadius: TOP_ROUND,
+                        borderTopRightRadius: TOP_ROUND,
+                        backgroundColor: page,
+                        paddingTop: 26,
+                        paddingLeft: left,
+                        paddingRight: side,
+                      }
+                    : {}),
+                }}
               >
                 <Box
                   gap={gap}
@@ -291,6 +324,11 @@ function OnTablet({
             </View>
           ) : null}
         </KeyboardAvoidingView>
+        {cover && leaves ? (
+          <On field={null}>
+            <View style={{ position: "absolute", top: room.top + 4, left }}>{leaves}</View>
+          </On>
+        ) : null}
         {inCorner ? (
           <Box row gap={10} style={{ position: "absolute", top: room.top + 4, right: side }}>
             {right}
@@ -318,13 +356,22 @@ const flat = (children: ReactNode): ReactNode[] =>
 /** Buttons beside each other, the first one a little wider. */
 export function Beside({ children }: { readonly children: ReactNode }) {
   const all = flat(children);
+  // What went wrong stands above them, over the whole width.
+  const isWrong = (one: ReactNode) => isValidElement(one) && one.type === Wrong;
   return (
     <Box row gap={10} wrap>
-      {all.map((one, i) => (
-        <View key={(one as { key?: string }).key ?? String(i)} style={{ minWidth: i === 0 ? 236 : 150 }}>
+      {all.filter(isWrong).map((one) => (
+        <View key="wrong" style={{ width: "100%" }}>
           {one}
         </View>
       ))}
+      {all
+        .filter((one) => !isWrong(one))
+        .map((one, i) => (
+          <View key={(one as { key?: string }).key ?? String(i)} style={{ minWidth: i === 0 ? 236 : 150 }}>
+            {one}
+          </View>
+        ))}
     </Box>
   );
 }

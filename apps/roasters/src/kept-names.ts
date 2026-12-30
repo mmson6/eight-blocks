@@ -1,6 +1,7 @@
 /** What this app keeps on the phone, beside what both of our apps keep there. */
 declare module "@eightblocks/phone/platform/kept-value" {
   interface KeptNames {
+    readonly green_count: true;
     readonly later_tonight: true;
     readonly seen_note: true;
     readonly sheet_used: true;

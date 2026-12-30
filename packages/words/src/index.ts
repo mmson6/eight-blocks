@@ -19,6 +19,7 @@ export * from "./ours";
 export * from "./policies";
 export * from "./prepared";
 export * from "./regular";
+export * from "./shelf";
 export * from "./shops";
 export * from "./sources";
 export * from "./stores";

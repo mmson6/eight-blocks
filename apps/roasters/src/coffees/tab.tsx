@@ -1,0 +1,289 @@
+import { type CoffeeLine, getGreen, getGreenHere } from "@eightblocks/contracts";
+import { useAsk } from "@eightblocks/phone/api/query";
+import { Box } from "@eightblocks/phone/kit/box";
+import { Button } from "@eightblocks/phone/kit/button";
+import { Thumb } from "@eightblocks/phone/kit/coffee";
+import { Icon } from "@eightblocks/phone/kit/icon";
+import { Loaded } from "@eightblocks/phone/kit/loaded";
+import { Page } from "@eightblocks/phone/kit/page";
+import { Press } from "@eightblocks/phone/kit/press";
+import { Round } from "@eightblocks/phone/kit/round";
+import { Card, Row, Rows } from "@eightblocks/phone/kit/rows";
+import { T } from "@eightblocks/phone/kit/text";
+import { useLook } from "@eightblocks/phone/look/look";
+import { byOs } from "@eightblocks/phone/look/os";
+import * as w from "@eightblocks/words";
+import { useState } from "react";
+import { View } from "react-native";
+import { PhoneSigns, ShopPill } from "../kit/bars";
+import { useOpenIn } from "../kit/beside";
+import { Cards, InTab, ListColumn } from "../kit/in-tab";
+import { Tile, useShade } from "../kit/parts";
+import { useShape } from "../kit/shape";
+import { paths } from "../paths";
+import { useShop } from "../shop/shop";
+import { pageAt } from "../where";
+import { CoffeePage } from "./coffee";
+import { isForSale, nextOf, pillOf, pricesOf, renewCoffees, useCoffees } from "./coffees";
+
+/** The fourth tab: what is for sale, and what is on the shelf behind it (roasters 5). */
+export function CoffeesTab() {
+  return useShape() === "phone" ? <OnPhone /> : <OnTablet />;
+}
+
+const Add = () => <Round icon="plus" label="A new coffee" to={paths.newCoffee} />;
+
+function OnPhone() {
+  const { leads } = useShop();
+  return (
+    <Page
+      isTab
+      leave="none"
+      left={<ShopPill />}
+      right={<PhoneSigns />}
+      more={leads ? <Add /> : undefined}
+      title="Coffees"
+      gap={12}
+      onRefresh={renewCoffees}
+    >
+      <List />
+    </Page>
+  );
+}
+
+function OnTablet() {
+  const { leads } = useShop();
+  const of = useCoffees();
+  const open = useOpenIn("coffees").at(-1);
+  const first = of.data?.coffees.find(isForSale) ?? of.data?.coffees[0];
+  const shown = open ? (pageAt(open)?.params.id ?? null) : (first?.id ?? null);
+  const list = (
+    <ListColumn
+      head={
+        <Box row spread="between" pb={4}>
+          <T k="h1">Coffees</T>
+          {leads ? <Add /> : null}
+        </Box>
+      }
+    >
+      <List on={shown} />
+    </ListColumn>
+  );
+  return <InTab tab="coffees" list={list} first={first ? <CoffeePage id={first.id} /> : <View />} />;
+}
+
+function List({ on = null }: { readonly on?: string | null }) {
+  const { leads } = useShop();
+  const isPhone = useShape() === "phone";
+  const of = useCoffees();
+  const [isOpen, setIsOpen] = useState(false);
+  return (
+    <Loaded of={of} needs="Your coffees">
+      {({ coffees }) => {
+        const [sold, others] = [coffees.filter(isForSale), coffees.filter((c) => !isForSale(c))];
+        if (coffees.length === 0) return <NoCoffee />;
+        const line = (c: CoffeeLine) => <CoffeeRow key={c.id} coffee={c} isOn={c.id === on} />;
+        return (
+          <>
+            {isPhone ? (
+              sold.length > 0 ? (
+                <Rows inset={byOs(80, 84)}>{sold.map(line)}</Rows>
+              ) : null
+            ) : (
+              <Cards gap={8}>{sold.map(line)}</Cards>
+            )}
+            <Rows inset={62}>
+              <GreenRows />
+              {others.length > 0 && leads ? (
+                <Row
+                  title="Not for sale now"
+                  sub={saysOthers(others)}
+                  picture={<Tile icon="leaf" />}
+                  onPress={() => setIsOpen(!isOpen)}
+                  end={isOpen ? "Hide" : ""}
+                />
+              ) : null}
+            </Rows>
+            {isOpen ? (
+              isPhone ? (
+                <Rows inset={byOs(80, 84)}>{others.map(line)}</Rows>
+              ) : (
+                <Cards gap={8}>{others.map(line)}</Cards>
+              )
+            ) : null}
+          </>
+        );
+      }}
+    </Loaded>
+  );
+}
+
+/** "1 draft, and 1 over for the season" */
+function saysOthers(all: readonly CoffeeLine[]): string {
+  const [drafts, archived] = [
+    all.filter((c) => c.status === "draft").length,
+    all.filter((c) => c.status === "archived").length,
+  ];
+  const over = all.length - drafts - archived;
+  return w.sentence(
+    w.list([
+      ...(drafts > 0 ? [w.count(drafts, "draft")] : []),
+      ...(over > 0 ? [`${over} over for the season`] : []),
+      ...(archived > 0 ? [`${archived} archived`] : []),
+    ]),
+  );
+}
+
+/** How much green coffee is there. Whoever sees no amounts of money still counts it, and takes it in. */
+function GreenRows() {
+  const { shop, seesMoney } = useShop();
+  const { data: green } = useAsk(getGreen, { params: { shop } }, { keep: true, fresh: 300, when: seesMoney });
+  const { data: here } = useAsk(getGreenHere, { params: { shop } }, { keep: true, when: !seesMoney });
+  if (seesMoney) {
+    const first = green?.lots.find((l) => l.id === green.firstToRunOut) ?? green?.lots[0];
+    return (
+      <Row
+        title="Green on the shelf"
+        sub={
+          first?.runsOutOn
+            ? `${w.shortCoffee(first.word)} lasts until ${w.dateName(first.runsOutOn)}`
+            : "How long it lasts, and what to order"
+        }
+        picture={<Tile icon="bean" />}
+        to={paths.green}
+      />
+    );
+  }
+  const [next] = here?.waits ?? [];
+  return (
+    <>
+      <Row
+        title="Green coffee came in"
+        sub={next ? `${lb(next.pounds)} of ${next.name} is on the way` : "Say what it is, and how much"}
+        picture={<Tile icon="truck" />}
+        to={paths.arrived}
+      />
+      <Row title="Count the green coffee" picture={<Tile icon="bean" />} to={paths.count} />
+    </>
+  );
+}
+export const lb = (pounds: number): string => `${Math.round(pounds).toLocaleString("en-US")} lb`;
+
+function NoCoffee() {
+  const { leads } = useShop();
+  return (
+    <Card gap={14}>
+      <Box gap={4}>
+        <T k="card">No coffee yet.</T>
+        {leads ? <T tone="soft">Take a picture of a bag. We read its label, and you check it.</T> : null}
+      </Box>
+      {leads ? (
+        <>
+          <Button icon="camera" to={paths.newCoffee}>
+            A new coffee
+          </Button>
+          <Button kind="soft" to={paths.web("/coffees/import")}>
+            Bring in all my coffees
+          </Button>
+        </>
+      ) : null}
+    </Card>
+  );
+}
+
+/** Its bag, its price, and at the end how it stands. That end is a button of its own: "sold out" is said more often than anything else. */
+function CoffeeRow({ coffee: c, isOn }: { readonly coffee: CoffeeLine; readonly isOn: boolean }) {
+  const { c: colors } = useLook();
+  const { leads, work } = useShop();
+  const isPhone = useShape() === "phone";
+  const pill = pillOf(c);
+  const name = w.shortCoffee(c.name);
+  const to = c.kind === "set" ? paths.web(`/coffees/sets/${c.id}`) : paths.coffee(c.id);
+  // Behind the counter nobody asks for the price list. They ask when it is there again.
+  const sub = leads ? pricesOf(c) : nextOf(c, work.today);
+  const end =
+    c.status === "published" ? (
+      <Pill {...pill} label={`${name}: ${pill.says}. Change it`} id={c.id} />
+    ) : (
+      <Pill {...pill} />
+    );
+  if (isPhone)
+    return <Row title={name} sub={sub} picture={<Thumb look={c.look} />} to={to} control={end} hasWords />;
+  return (
+    <Box
+      row
+      gap={6}
+      bg={colors.card}
+      round={byOs(20, 18)}
+      style={{
+        paddingRight: 12,
+        borderWidth: 2.5,
+        borderColor: isOn ? colors.ink : colors.card,
+      }}
+    >
+      <Press
+        to={to}
+        on={isOn}
+        round={byOs(18, 16)}
+        style={{
+          flex: 1,
+          flexDirection: "row",
+          alignItems: "center",
+          gap: 12,
+          paddingVertical: 10,
+          paddingLeft: 12,
+        }}
+      >
+        <Thumb look={c.look} size={46} />
+        <Box flex gap={1}>
+          <T k="row" w={600} lines={2}>
+            {name}
+          </T>
+          <T k="rowSub" tone="soft" lines={1}>
+            {sub}
+          </T>
+        </Box>
+      </Press>
+      {end}
+    </Box>
+  );
+}
+
+function Pill({
+  says,
+  shade,
+  label,
+  id,
+}: {
+  readonly says: string;
+  readonly shade: Parameters<typeof useShade>[0];
+  readonly label?: string;
+  /** Without it nothing can be changed here. */
+  readonly id?: string;
+}) {
+  const [ground, ink] = useShade(shade);
+  const inside = (
+    <>
+      <T k="small" w={600} color={ink} maxFontSizeMultiplier={1.5}>
+        {says}
+      </T>
+      {id ? <Icon name="down" size={14} color={ink} stroke={2.4} /> : null}
+    </>
+  );
+  const style = {
+    minHeight: 34,
+    borderRadius: 17,
+    paddingHorizontal: 12,
+    gap: 4,
+    backgroundColor: ground,
+    flexDirection: "row",
+    alignItems: "center",
+  } as const;
+  return id ? (
+    <Press to={paths.soldOut(id)} round={17} style={style} {...(label ? { label } : {})}>
+      {inside}
+    </Press>
+  ) : (
+    <View style={style}>{inside}</View>
+  );
+}
