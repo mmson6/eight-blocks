@@ -149,7 +149,7 @@ function Amounts({
           // "For your shelf" says it itself.
           const words = says.toLowerCase().replace(/^for /, "");
           const now = extra[key];
-          const set = (to: number) => setExtraTo({ ...extra, [key]: Math.max(0, to) });
+          const set = (to: number) => setExtraTo({ ...extra, [key]: Math.min(MOST, Math.max(0, to)) });
           return (
             <Box key={key} row wrap gap={12} px={18} py={12} style={{ rowGap: 8 }}>
               <Box flex style={{ minWidth: 120 }}>
@@ -175,9 +175,15 @@ function Amounts({
                   label={`Pounds for ${words}`}
                   size={28}
                   width={84}
-                  onChange={(pounds) => set(Math.min(MOST, Math.round(pounds * 453.592_37)))}
+                  onChange={(pounds) => set(Math.round(pounds * 453.592_37))}
                 />
-                <Step sign="plus" label={`More for ${words}`} size={50} onPress={() => set(now + step)} />
+                <Step
+                  sign="plus"
+                  label={`More for ${words}`}
+                  size={50}
+                  off={now >= MOST}
+                  onPress={() => set(now + step)}
+                />
               </Box>
             </Box>
           );

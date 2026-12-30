@@ -40,7 +40,8 @@ export function PricePage({ id = "", size }: { readonly id?: string; readonly si
   return <Prices key={`${id} ${size}`} coffee={of.data} asked={size ?? null} />;
 }
 
-const [STEP, LEAST, MOST] = [50, 100, 100_000];
+/** The most and the least that our server takes for a bag. */
+const [STEP, LEAST, MOST] = [50, 100, 1_000_000];
 /** A bag that somebody sells for the first time: 12 oz. */
 const FIRST = { label: "12 oz", grams: 340 } as const;
 
@@ -67,6 +68,7 @@ function Prices({ coffee: c, asked }: { readonly coffee: CoffeeSheet; readonly a
     put(w.centsInField(Math.max(LEAST, Math.min(MOST, next))));
   };
   const isNew = cents !== null && cents !== was;
+  const isTooMuch = cents !== null && cents > MOST;
   /** The question that somebody has just read. With the second press they say yes to it. */
   const [read, setRead] = useState<string | null>(null);
   const odd = isNew && cents !== null ? oddPrice(was, cents) : null;
@@ -114,7 +116,7 @@ function Prices({ coffee: c, asked }: { readonly coffee: CoffeeSheet; readonly a
           <Button
             large
             busy={busy}
-            off={!isNew || (cents ?? 0) < LEAST}
+            off={!isNew || (cents ?? 0) < LEAST || isTooMuch}
             onPress={() => (odd && !isAsking ? setRead(odd) : void save())}
           >
             {isNew && cents !== null ? `${isAsking ? "Yes, it costs" : "Save"} ${w.usd(cents)}` : "Save"}
@@ -144,13 +146,15 @@ function Prices({ coffee: c, asked }: { readonly coffee: CoffeeSheet; readonly a
         <Step sign="plus" label="50 cents more" off={(cents ?? 0) >= MOST} onPress={() => step(1)} />
       </Box>
       <T k="small" tone="soft" center>
-        {was === null
-          ? `For a bag of ${FIRST.label}. Other sizes are on the page with everything about it.`
-          : isNew && cents !== null
-            ? `Now ${w.usd(was)}. Placed orders keep it. Regular orders pay it once more, then ${w.usd(cents)}.`
-            : "Placed orders keep their price. Regular orders pay the old one once more."}
+        {isTooMuch
+          ? `One bag costs at most ${w.price(MOST)} here.`
+          : was === null
+            ? `For a bag of ${FIRST.label}. Other sizes are on the page with everything about it.`
+            : isNew && cents !== null
+              ? `Now ${w.usd(was)}. Placed orders keep it. Regular orders pay it once more, then ${w.usd(cents)}.`
+              : "Placed orders keep their price. Regular orders pay the old one once more."}
       </T>
-      {seesMoney && size && cents ? <Leaves coffee={c} size={size} cents={cents} /> : null}
+      {seesMoney && size && cents && !isTooMuch ? <Leaves coffee={c} size={size} cents={cents} /> : null}
     </Pane>
   );
 }

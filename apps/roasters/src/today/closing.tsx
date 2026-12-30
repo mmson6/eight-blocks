@@ -23,7 +23,6 @@ import { TypedNum } from "../kit/typed-num";
 import { colorsIn } from "../orders/cards";
 import { byPerson, inOrder, type Person } from "../orders/people";
 import { paths } from "../paths";
-
 import { useShop } from "../shop/shop";
 import { isHanded } from "../taps/after";
 import { type Tap, tap } from "../taps/queue";
@@ -213,6 +212,7 @@ function ReadyBags() {
                   sign="minus"
                   label={`One bag less of ${c.name}`}
                   size={48}
+                  off={n <= 0}
                   onPress={() => set(Math.max(0, n - 1))}
                 />
                 <TypedNum
@@ -227,6 +227,7 @@ function ReadyBags() {
                   sign="plus"
                   label={`One bag more of ${c.name}`}
                   size={48}
+                  off={n >= MOST_READY}
                   onPress={() => set(Math.min(MOST_READY, n + 1))}
                 />
               </Box>

@@ -24,7 +24,7 @@ export default defineConfig({
     trace: "retain-on-failure",
     screenshot: "only-on-failure",
     locale: "en-US",
-    timezoneId: "America/Chicago",
+    timezoneId: process.env.E2E_ZONE ?? "America/Chicago",
   },
   projects: [
     { name: "computer", use: { ...devices["Desktop Chrome"], viewport: { width: 1280, height: 900 } } },

@@ -145,7 +145,7 @@ function Count({ coffee: c }: { readonly coffee: CoffeeSheet }) {
               width={74}
               onChange={(to) => setTyped({ of: sizeId, n: Math.min(MOST_READY, Math.round(to)) })}
             />
-            <Step sign="plus" label="One bag more" size={48} onPress={() => step(1)} />
+            <Step sign="plus" label="One bag more" size={48} off={n >= MOST_READY} onPress={() => step(1)} />
           </Box>
         </Box>
       </Card>

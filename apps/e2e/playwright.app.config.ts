@@ -38,7 +38,8 @@ export default defineConfig<object, { os: Os }>({
     screenshot: "only-on-failure",
     actionTimeout: 10_000,
     locale: "en-US",
-    timezoneId: "America/Chicago",
+    // E2E_ZONE=Asia/Seoul: their phone is on a trip, and every hour is still the hour of the shop.
+    timezoneId: process.env.E2E_ZONE ?? "America/Chicago",
     // Every camera of these phones sees a bag of coffee on a counter. What is not named here the browser refuses.
     permissions: ["camera", "clipboard-write"],
     launchOptions: {
