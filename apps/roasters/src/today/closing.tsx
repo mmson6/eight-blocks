@@ -156,36 +156,41 @@ function Count() {
   );
 }
 
+interface Counted {
+  readonly bags: number;
+  /** What the shelf said before this count. */
+  readonly was: number;
+  readonly roastedOn: string;
+}
+
 /** Bags that anybody can buy: one of them may have been sold at the register. */
 function ReadyBags() {
   const { shop } = useShop();
   const coffees = useAsk(listShopCoffees, { params: { shop } }, { keep: true, fresh: 15 });
   const { wrong, run } = useTap();
-  const [counted, setCounted] = useState<Readonly<Record<string, number>>>({});
-  const now = new Map(
-    (coffees.data?.coffees ?? []).flatMap((c) =>
-      c.sizes.flatMap((s) =>
-        s.ready && s.ready.bags > 0 ? [[s.id, { c, s, ready: s.ready }] as const] : [],
-      ),
-    ),
-  );
+  const [counted, setCounted] = useState<Readonly<Record<string, Counted>>>({});
   // A line stays while somebody counts, also when they have counted it down to none: the last tap may have been one too many.
-  const [first, setFirst] = useState(now);
-  const isMore = [...now.keys()].some((id) => !first.has(id));
-  if (isMore) setFirst(new Map([...first, ...[...now].filter(([id]) => !first.has(id))]));
-  const all = [...first.values()];
+  const all = (coffees.data?.coffees ?? []).flatMap((c) =>
+    c.sizes.flatMap((s) => {
+      const mine = counted[s.id];
+      const bags = s.ready?.bags ?? 0;
+      const roastedOn = mine?.roastedOn ?? s.ready?.roastedOn;
+      return roastedOn && (mine || bags > 0)
+        ? [{ c, s, n: mine?.bags ?? bags, was: mine?.was ?? bags, roastedOn }]
+        : [];
+    }),
+  );
   if (all.length === 0) return null;
   return (
     <Box gap={9}>
       <T k="small" tone="soft" style={{ paddingHorizontal: 4 }}>
         Bags that anybody can buy on your page
       </T>
-      {all.map(({ c, s, ready }) => {
-        const n = counted[s.id] ?? now.get(s.id)?.ready.bags ?? 0;
+      {all.map(({ c, s, n, was, roastedOn }) => {
         const set = (bags: number) => {
           if (bags === n) return;
-          setCounted({ ...counted, [s.id]: bags });
-          void run({ what: "ready_bags", size: s.id, saw: n, bags, roastedOn: ready.roastedOn });
+          setCounted({ ...counted, [s.id]: { bags, was, roastedOn } });
+          void run({ what: "ready_bags", size: s.id, saw: n, bags, roastedOn });
         };
         return (
           <Card key={s.id} p={12}>
@@ -194,7 +199,7 @@ function ReadyBags() {
               <Box flex style={{ minWidth: 170 }}>
                 <T k="row" w={600}>{`${w.shortCoffee(c.name)}, ${s.label}`}</T>
                 <T k="note" tone="soft">
-                  {n === ready.bags ? "Did you sell one at the register?" : `${ready.bags} before the count`}
+                  {n === was ? "Did you sell one at the register?" : `${was} before the count`}
                 </T>
               </Box>
               <Box row gap={10} style={{ marginLeft: "auto" }}>

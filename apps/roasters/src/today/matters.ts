@@ -48,6 +48,13 @@ export type Stage =
     }
   | { readonly is: "count"; readonly bags: number; readonly people: number; readonly closes: string }
   | {
+      /** Ready bags that were sold, and still stand with those that anybody can buy. */
+      readonly is: "keep";
+      readonly bags: number;
+      readonly to: Href;
+      readonly coffees: readonly CoffeeCount[];
+    }
+  | {
       readonly is: "roast";
       readonly on: string;
       readonly pounds: string;
@@ -127,6 +134,8 @@ export function dayOf(o: {
   /** The plan of today's roast, once it is on the device. */
   readonly plan: RoastPlan | null;
   readonly toSetAside: readonly LineHere[];
+  /** Ready bags that were sold in an order that is not complete yet. They still stand with those that anybody can buy. */
+  readonly toKeep: readonly Today["toKeep"][number][];
   readonly pickups: readonly LineHere[];
   /** false: nobody picks up here, so the shop has no hours, and is not closed either. */
   readonly hasDoor?: boolean;
@@ -156,6 +165,9 @@ export function dayOf(o: {
   const unpacked = toPack.filter((b) => !b.packed && !isOut.has(b.number)).length;
   const counts = t.closing !== null && t.closing.counted === null && shelf.length > 0;
   const closesSoon = t.closing !== null && Date.parse(t.closing.at) - Date.parse(t.now) <= COUNT_FROM;
+
+  const [keep, ...moreToKeep] = o.toKeep;
+  const toTheKept = !keep ? null : moreToKeep.length === 0 ? paths.order(keep.number) : paths.shelf;
 
   const stage = ((): Stage => {
     const [first] = here;
@@ -190,6 +202,7 @@ export function dayOf(o: {
     if (counts && closesSoon && t.closing)
       return { is: "count", bags: bagsIn(shelf), people: heads(shelf), closes: t.closing.at };
     if (roast && !isRoasted && roast.grams > 0) return roastStage(roast, plan);
+    if (toTheKept) return { is: "keep", bags: bagsIn(o.toKeep), to: toTheKept, coffees: byCoffee(o.toKeep) };
     return { is: "calm", isClosedToday: hasDoor && t.closing === null };
   })();
 
@@ -224,6 +237,15 @@ export function dayOf(o: {
     sub: `${names(lateBoxes)}. ${lateBoxes.length === 1 ? "It has no label" : "They have no labels"} yet`,
     to: paths.ship,
   });
+  if (toTheKept && !isLarge("keep"))
+    rows.push({
+      key: "keep",
+      icon: "bag",
+      shade: "blue",
+      title: `Set aside ${w.count(bagsIn(o.toKeep), "ready bag")}`,
+      sub: `Just sold to ${names(o.toKeep)}`,
+      to: toTheKept,
+    });
   add(!isLarge("shelf", "late_ready") && due.length > 0, {
     key: "due",
     icon: "orders",

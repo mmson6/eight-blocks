@@ -309,7 +309,7 @@ function About({ order: o, theirs: t }: { readonly order: ShopOrder; readonly th
             />
           </Rows>
         ))}
-      <Rows inset={84}>
+      <Rows inset={84} note={o.without.length > 0 ? w.notInIt(o.without) : undefined}>
         {o.lineItems.map((i) => (
           <Row
             key={i.item}
@@ -614,6 +614,7 @@ function Receive({
           { name: fee, amount: minus(m.commissionCents) },
           { name: "Card", amount: minus(m.cardFeeCents) },
           ...(m.labelCents !== 0 ? [{ name: "Label, free shipping", amount: minus(m.labelCents) }] : []),
+          ...(m.backCents !== 0 ? [{ name: "Went back to the customer", amount: minus(m.backCents) }] : []),
         ];
   return (
     <Card gap={8}>

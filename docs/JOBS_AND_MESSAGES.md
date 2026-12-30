@@ -364,7 +364,7 @@ A locked phone can be read by everybody who walks past. So no notice says an amo
 | – | “They cannot find it” | Sam O. is still at the counter | Rings ★ | The same | Somebody is here |
 | – | “The shop is closed” | Ben F. stands at your door | Rings ★ | Owner, manager, tablet | Nobody can |
 | `do_not_hand_over` ★ | A coffee is stopped | Do not hand over the April 20 Guji | Rings ★ | Everybody | Nobody can |
-| `set_aside` ★ | A ready bag was sold | Set aside 1 Cerrado for Owen L. | Once ★ | The tablet, or phones where there is none | A ready bag was sold |
+| `set_aside` ★ | A ready bag was sold. If the rest of the order is still roasted, or it goes in a box, somebody keeps it, and it says so | Set aside 1 Cerrado for Owen L. | Once ★ | The tablet, or phones where there is none | A ready bag was sold |
 | `shop_question` | We need an answer | Is Theo’s bag still there? | Once | Whoever may answer | A question from us |
 | `did_you_roast` | A button was not pressed | Did you roast today? 8 people wait for their coffee | Once | Owner, manager. If both are away, whoever weighed a batch that day | A forgotten button |
 | `no_label_yet` ★ | An hour before the mail | 3 boxes have no label yet | Once | Owner, manager, tablet | A forgotten button |

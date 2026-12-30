@@ -20,8 +20,10 @@ export async function askWhatInstead(
   now: Date,
 ): Promise<void> {
   may(order, "cannot_make", "roastery", now);
-  // What a roast has made already is there. A bag that was sold from the shelf may be gone.
-  const wanted = itemIds ?? order.items.filter((i) => isAwaited(i) || i.roastId === null).map((i) => i.id);
+  // What a roast has made already is there. With nothing still to be made it is about a bag that was sold from the shelf, and is gone.
+  const awaited = order.items.filter(isAwaited);
+  const some = awaited.length > 0 ? awaited : order.items.filter((i) => i.roastId === null);
+  const wanted = itemIds ?? some.map((i) => i.id);
   if (wanted.length === 0 || wanted.some((id) => !order.items.some((i) => i.id === id))) {
     throw new Refused("invalid_request", { field: "itemIds" });
   }

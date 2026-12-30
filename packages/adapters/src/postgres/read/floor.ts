@@ -27,6 +27,7 @@ import { loadOrders } from "../stores/orders";
 import { shopDeviceStore } from "../stores/shop-devices";
 import { mustWorkAt } from "../stores/shops";
 import { tabletsAtTheCounter } from "../team-phones";
+import { notKeptYet, tickedSince } from "./bench";
 import type { At } from "./work";
 
 // The floor of a shop: who stands at the counter, whether anything is new, its tablets, and the phones of the team (roasters 2.2, 2.8, 8.7,
@@ -56,7 +57,15 @@ export interface PulseNow {
   readonly today: PlainDate;
   readonly isOpen: boolean;
   readonly here: readonly WaitingPerson[];
-  readonly aside: readonly { readonly order: OrderRecord; readonly by: Date }[];
+  readonly aside: readonly {
+    readonly order: OrderRecord;
+    readonly by: Date;
+    /** null: it is a whole pickup. */
+    readonly keep: {
+      readonly until: PlainDate | null;
+      readonly bags: { item: string; bag: number }[];
+    } | null;
+  }[];
   readonly itsMe: { readonly id: string; readonly device: string; readonly until: Date } | null;
   readonly device: DeviceNow | null;
   readonly isOffToday: boolean;
@@ -132,7 +141,7 @@ export function makeFloorPages({ database, clock }: { readonly database: Databas
     const { rows: stopped } = await sql<{ order_id: string }>`
       select distinct i.order_id from order_item i join product_variant v on v.id = i.product_variant_id
       join batch_stop s on s.product_id = v.product_id and s.roasted_on = i.roasted_on and s.reopened_at is null
-      where i.order_id in (${sql.join(orders.map((o) => o.id))})`.execute(trx);
+      where i.quantity > 0 and i.order_id in (${sql.join(orders.map((o) => o.id))})`.execute(trx);
     const seen = new Map<string, WaitingPerson>();
     for (const r of rows) {
       const order = orders.find((o) => o.id === r.order_id);
@@ -155,6 +164,8 @@ export function makeFloorPages({ database, clock }: { readonly database: Databas
     pulse: (at: At, me: { readonly userId: string; readonly sessionId: string }): Promise<PulseNow> =>
       read(at, async (trx, now) => {
         const ofTeam = await stampOfTeam(trx, at.shopId);
+        const since = new Date(now.getTime() - ASIDE_SHOWN_HOURS * 3_600_000);
+        const ticked = await tickedSince(trx, at.shopId, since);
         return asSystem(trx, async () => {
           const shop = (await loadShops(trx, now, [at.shopId])).get(at.shopId);
           const { day: today, minutes } = localTime(now, shop?.timeZone ?? "UTC");
@@ -188,14 +199,22 @@ export function makeFloorPages({ database, clock }: { readonly database: Databas
             .where("t.day", "=", today)
             .executeTakeFirst();
           const sold = await trx
-            .selectFrom("orders")
-            .select("id")
-            .where("roastery_id", "=", at.shopId)
-            .where("status", "=", "placed")
-            .where("fulfillment", "=", "pickup")
-            .where("roast_id", "is", null)
-            .where("placed_at", ">", new Date(now.getTime() - ASIDE_SHOWN_HOURS * 3_600_000))
-            .orderBy("placed_at")
+            .selectFrom("orders as o")
+            .select("o.id")
+            .where("o.roastery_id", "=", at.shopId)
+            .where("o.status", "in", ["placed", "scheduled"])
+            .where("o.placed_at", ">", since)
+            .where((e) =>
+              e.exists(
+                e
+                  .selectFrom("order_item as i")
+                  .select("i.id")
+                  .whereRef("i.order_id", "=", "o.id")
+                  .where("i.roast_id", "is", null)
+                  .where("i.quantity", ">", 0),
+              ),
+            )
+            .orderBy("o.placed_at")
             .execute();
           const aside = await loadOrders(
             trx,
@@ -208,13 +227,25 @@ export function makeFloorPages({ database, clock }: { readonly database: Databas
             today,
             isOpen,
             here: await waiting(trx, now, at.shopId),
-            // One of its bags is not there, and the customer is choosing what they want instead.
-            aside: aside
-              .filter((order) => !order.items.some(isAsked))
-              .map((order) => ({
-                order,
-                by: order.placedAt ? shelfPromise(order.shop, order.placedAt) : now,
-              })),
+            aside: [
+              // One of its bags is not there, and the customer is choosing what they want instead.
+              ...aside
+                .filter(
+                  (o) =>
+                    o.status === "placed" &&
+                    o.fulfillment === "pickup" &&
+                    o.roastId === null &&
+                    !o.items.some(isAsked),
+                )
+                .map((order) => ({ order, keep: null })),
+              ...notKeptYet(
+                aside.map((order) => ({ order })),
+                ticked,
+              ),
+            ].map((x) => ({
+              ...x,
+              by: x.order.placedAt ? shelfPromise(x.order.shop, x.order.placedAt) : now,
+            })),
             itsMe: ask ? { id: ask.id, device: deviceName(ask), until: ask.until } : null,
             device: device ? await withName(trx, device, now) : null,
             isOffToday: off?.is_off ?? false,

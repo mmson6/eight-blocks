@@ -1298,6 +1298,7 @@ export interface OrderItemTable {
   instead_of_id: string | null;
   money_back_bags: Generated<number>;
   said_roasted_at: Date | null;
+  left_out_bags: Generated<number>;
 }
 
 export interface OrderTransferTable {

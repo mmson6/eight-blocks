@@ -524,6 +524,7 @@ export function makeWorkProblemPages({ database, clock }: ProblemPageDeps) {
             .where("o.is_test", "=", false)
             .where("o.status", "not in", ["draft", "cancelled", "refunded"])
             .where("i.roasted_on", ">=", from)
+            .where("i.quantity", ">", 0)
             .execute();
           // Whoever has a coffee in a set has it too.
           const sold = lines.flatMap((l) => {

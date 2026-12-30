@@ -12,7 +12,7 @@ export function useDay(isStageSmall = false) {
   const { shop, work } = useShop();
   const { pulse } = beat.useNow();
   const { pickup } = useOffers();
-  const { day, taps, toSetAside, pickups } = useWork();
+  const { day, taps, toSetAside, toKeep, pickups } = useWork();
   const today = day.data;
   const isRoastDay = today?.roast?.on === work.today;
   const { data: plan } = useAsk(
@@ -27,6 +27,7 @@ export function useDay(isStageSmall = false) {
         here: pulse?.here ?? [],
         plan: isRoastDay && plan ? planAfter(plan, taps) : null,
         toSetAside,
+        toKeep,
         pickups,
         hasDoor: pickup,
         isStageSmall,

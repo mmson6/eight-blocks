@@ -36,7 +36,7 @@ const BEST_UNTIL = 28;
 
 /** One sticker for each bag, in the order in which one packs: of a roast, or of one order (4.9). */
 export function StickersSheet() {
-  const { on, order } = useLocalSearchParams<{ on?: string; order?: string }>();
+  const { on, order, items } = useLocalSearchParams<{ on?: string; order?: string; items?: string }>();
   const { shop } = useShop();
   const of = useAsk(
     getStickers,
@@ -78,13 +78,16 @@ export function StickersSheet() {
             })),
       )
     : [];
+  const stickers = items
+    ? of.data.stickers.filter((s) => items.split(",").includes(s.item))
+    : of.data.stickers;
   return (
     <Stickers
-      key={of.data.stickers.length}
+      key={stickers.length}
       shopName={of.data.shop}
       address={of.data.address}
       withAddress={of.data.withAddress}
-      stickers={of.data.stickers}
+      stickers={stickers}
       colorOf={(name) => colors.get(name) ?? "straw"}
       own={own}
     />

@@ -9,7 +9,7 @@ import type { LineHere } from "../taps/after";
 import { UNDO_MS } from "../taps/undo-time";
 import { useWork } from "../today/work";
 import { Details } from "./details";
-import { Handed, HandOver, NotFound, SetAside, Stopped, useHereOf } from "./hand";
+import { Handed, HandOver, Keep, NotFound, SetAside, Stopped, useHereOf } from "./hand";
 import { TakeOff } from "./off-shelf";
 import { theirsOf, useHandedHere } from "./theirs";
 
@@ -42,7 +42,7 @@ export function OrderPage({
 }) {
   const { shop } = useShop();
   const order = useAsk(getShopOrder, { params: { shop, number } }, { fresh: 10, when: number !== "" });
-  const { day, toSetAside, pickups } = useWork();
+  const { day, toSetAside, toKeep, pickups } = useWork();
   const { pulse } = beat.useNow();
   const handed = useHandedHere(number);
   const here = useHereOf([number]);
@@ -98,8 +98,10 @@ export function OrderPage({
   const isPickup = (o?.get ?? line?.get) === "pickup";
   const mayGo = isPickup && (o ? o.can.includes("hand_over") : ["ready", "roasted"].includes(status));
   if (here?.kind === "not_found" && !found) return <NotFound theirs={t} order={o} line={line} here={here} />;
-  const sold = pulse?.toSetAside.find((b) => b.number === number);
+  const sold = pulse?.toSetAside.find((b) => b.number === number && !b.keep);
   if (sold && status !== "ready" && !here) return <SetAside theirs={t} by={sold.by} />;
+  const keep = toKeep.find((l) => l.number === number);
+  if (keep && !here) return <Keep theirs={t} line={keep} />;
   // A bag that is not roasted yet, or that nobody came for, has a page that says so first. Whoever stands here with a code gets it anyway.
   const isUsual = ["ready", "roasted"].includes(status);
   if (mayGo && (isUsual || found || here || code || id))

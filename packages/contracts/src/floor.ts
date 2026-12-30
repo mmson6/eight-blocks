@@ -1,6 +1,7 @@
 import { z } from "zod";
 import { CoffeeLook, Day, Done, Moment, Photo } from "./common";
 import { endpoint } from "./endpoint";
+import { ToKeep } from "./work";
 
 // The floor of a shop (roasters 2.2, 8.7, 8.10, 8.14, 8.15, 12.1 to 12.17): who stands at the counter, the tablets that belong to the shop,
 // and the phones of the team.
@@ -90,7 +91,16 @@ export const Pulse = z.object({
   /** Whoever came first stands first. */
   here: z.array(Waiting),
   /** Bags that somebody has bought a moment ago, and that should be set aside. */
-  toSetAside: z.array(z.object({ number: z.string(), name: z.string(), coffees: z.string(), by: Moment })),
+  toSetAside: z.array(
+    z.object({
+      number: z.string(),
+      name: z.string(),
+      coffees: z.string(),
+      by: Moment,
+      /** null: it is a whole pickup, and its customer hears that it is ready. */
+      keep: ToKeep.nullable(),
+    }),
+  ),
   /** "Is it you, at the counter?", for this person. */
   itsMe: z.object({ id: z.string(), device: z.string(), until: Moment }).nullable(),
   /** Only on a tablet or a phone of the shop. */

@@ -16,7 +16,7 @@ import { asSystem } from "../roles";
  * person here, as they are in a mailbox.
  */
 const BOUGHT = sql`(
-  select o.id, o.roastery_id, o.roast_id, o.status, o.is_test, o.fulfilled_at, o.replaces_order_id,
+  select o.id, o.roastery_id, o.status, o.is_test, o.fulfilled_at, o.replaces_order_id,
          o.replaces_report_id, o.is_gift, lower(coalesce(u.email, c.guest_email)) as email
   from orders o
   join checkout c on c.id = o.checkout_id
@@ -65,9 +65,10 @@ export function tellingStore(trx: Scoped, now: () => Date): Telling {
           f.roast_days as "roastDays", f.new_coffee as "newCoffee",
           array(select distinct v.product_id from ${BOUGHT} b
                 join order_item i on i.order_id = b.id join product_variant v on v.id = i.product_variant_id
-                where b.email = f.email and b.roastery_id = f.roastery_id and not b.is_test) as bought,
-          array(select distinct b.roast_id from ${BOUGHT} b
-                where b.email = f.email and b.roastery_id = f.roastery_id and b.roast_id is not null) as "inRoasts"
+                where b.email = f.email and b.roastery_id = f.roastery_id and not b.is_test and i.quantity > 0) as bought,
+          -- Asked of the bags: one order can have some from two roasts.
+          array(select distinct i.roast_id from ${BOUGHT} b join order_item i on i.order_id = b.id
+                where b.email = f.email and b.roastery_id = f.roastery_id and i.roast_id is not null) as "inRoasts"
         from f join roastery r on r.id = f.roastery_id
         where r.market_id = ${marketId} and r.takes_orders
         order by f.created_at`),
@@ -137,7 +138,7 @@ export function tellingStore(trx: Scoped, now: () => Date): Telling {
         join product_variant v on v.id = i.product_variant_id
         join product p on p.id = v.product_id
         where r.market_id = ${marketId} and p.kind = 'coffee' and b.email is not null
-          and b.status = 'fulfilled' and not b.is_test and not b.is_gift and b.replaces_order_id is null
+          and b.status = 'fulfilled' and not b.is_test and not b.is_gift and b.replaces_order_id is null and i.quantity > 0
           and (b.fulfilled_at at time zone r.timezone)::date between ${from} and ${until}
           and not exists (select 1 from problem_report x where x.order_id = b.id)
           and not exists (select 1 from batch_stop_order x where x.order_id = b.id)
@@ -147,7 +148,7 @@ export function tellingStore(trx: Scoped, now: () => Date): Telling {
             select 1 from ${BOUGHT} o join order_item oi on oi.order_id = o.id
             join product_variant ov on ov.id = oi.product_variant_id
             left join taste_answer t on t.order_item_id = oi.id
-            where o.email = b.email and ov.product_id = v.product_id and not o.is_gift
+            where o.email = b.email and ov.product_id = v.product_id and not o.is_gift and oi.quantity > 0
               and (o.id <> b.id or t.order_item_id is not null))
         order by b.id, p.sort_order, i.id`),
 

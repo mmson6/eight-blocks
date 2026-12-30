@@ -1173,6 +1173,7 @@ export function makeShopPages({ database: db, clock, secrets, fileUrl, keepMenuS
       .selectFrom("order_item as i")
       .innerJoin("product_variant as v", "v.id", "i.product_variant_id")
       .where("i.order_id", "=", o.id)
+      .where("i.quantity", ">", 0)
       .select((e) => [
         "i.name_snapshot",
         "i.roasted_on",
@@ -1258,7 +1259,7 @@ export function makeShopPages({ database: db, clock, secrets, fileUrl, keepMenuS
       join order_item i on i.order_id = o.id
       join product_variant v on v.id = i.product_variant_id
       left join taste_answer t on t.order_item_id = i.id
-      where o.user_id = ${userId} and o.status in ('fulfilled', 'expired') and not o.is_test and not o.is_gift
+      where o.user_id = ${userId} and o.status in ('fulfilled', 'expired') and not o.is_test and not o.is_gift and i.quantity > 0
       group by 1
       having not coalesce(bool_or(t.again = false), false)
       order by 2 desc

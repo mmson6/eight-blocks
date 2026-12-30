@@ -28,13 +28,25 @@ const reportOf = ({ trx }: MailContext, id: string | undefined) =>
     .where("r.id", "=", id ?? "")
     .executeTakeFirst();
 
-/** Tells why the money goes back, in one sentence. */
+const STILL_COMES = ["placed", "scheduled", "roasted", "ready", "expired"];
+/** Tells why the money goes back, in one sentence. If it is only for some of the bags, it names them, and says that the others still come. */
 function whyRefund(o: OrderForMail, about: About, kind: string | null): string {
   const shop = w.shortShop(o.shop);
-  if (about.stopId) return `${o.shop} called this roast back.`;
+  const items = about.items?.split(",") ?? [];
+  const some = [...o.without, ...o.bags].filter((b) => items.includes(b.id)).map((b) => b.name);
+  const isPart = some.length > 0;
+  const coffee = isPart ? w.list([...new Set(some)]) : "coffee";
+  const rest =
+    isPart && STILL_COMES.includes(o.status)
+      ? o.get === "pickup" && (o.status === "ready" || o.status === "expired")
+        ? " The rest of your order is on the shelf for you."
+        : " The rest of your order comes as planned."
+      : "";
+  if (about.stopId)
+    return `${o.shop} called ${isPart ? `the roast of your ${coffee}` : "this roast"} back.${rest}`;
   switch (kind ?? about.because) {
     case "cannot_make":
-      return `${o.shop} could not make your coffee.`;
+      return `${o.shop} could not make your ${coffee}.${rest}`;
     case "moved":
       return `The roast at ${o.shop} moved, and the new day did not work for you.`;
     case "not_ready":
@@ -51,11 +63,13 @@ function whyRefund(o: OrderForMail, about: About, kind: string | null): string {
       return "It was not your taste, and we pay for that once. Keep the coffee, or give it to someone who likes it.";
     // One of us sent it back by hand (Web 10.4).
     case "shop_mistake":
-      return `Something was not right with your order at ${o.shop}. Sorry about that.`;
+      return `Something was not right with your ${isPart ? coffee : "order"} at ${o.shop}. Sorry about that.${rest}`;
     case "carrier":
       return "The mail lost or damaged your box. Sorry about that.";
     case "cancelled":
-      return `Your order at ${o.shop} is cancelled.`;
+      return isPart
+        ? `Your ${coffee} at ${o.shop} is cancelled.${rest}`
+        : `Your order at ${o.shop} is cancelled.`;
     case "taste":
       return "It was not your taste, and we pay for that once. Keep the coffee, or give it to someone who likes it.";
     case "discount_missing":

@@ -478,6 +478,20 @@ export function bagsLine(
     return `${times(first)}${shortCoffee(first.name)}, ${first.size}, ${grind(first.grind).toLowerCase()}`;
   return list(bags.map((b) => `${times(b)}${shortCoffee(b.name)}`));
 }
+
+/**
+ * Why nobody hears yet of a ready bag that was sold: "Keep it. The rest is roasted on Tuesday", "It goes in a box". `until`: the day of that roast.
+ */
+export function keepSays(until: Day | null, bags: number, today: Day): string {
+  if (until) return `Keep ${bags === 1 ? "it" : "them"}. The rest is roasted ${onWhen(until, today)}`;
+  return bags === 1 ? "It goes in a box" : "They go in a box";
+}
+/** What the order goes on without: "Rwanda Nyamasheke is not in it any more. The money went back." */
+export function notInIt(without: readonly { readonly name: string; readonly quantity: number }[]): string {
+  const names = without.map((x) => (x.quantity > 1 ? `${x.quantity} ${x.name}` : x.name));
+  const bags = without.reduce((n, x) => n + x.quantity, 0);
+  return `${list(names)} ${bags === 1 ? "is" : "are"} not in it any more. The money went back.`;
+}
 export const firstName = (name: string): string => name.trim().split(/\s+/)[0] ?? "";
 
 /** "h•••@halstedstreetcoffee.example": enough to know which address it is, for somebody who knows it. */

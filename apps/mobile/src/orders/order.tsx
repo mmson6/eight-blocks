@@ -460,7 +460,7 @@ function Below({ order: o }: { readonly order: Order }) {
           {facts}
         </>
       )}
-      {o.items.length > 1 || o.gift || o.regular ? <WhatsIn order={o} /> : null}
+      {o.items.length > 1 || o.without.length > 0 || o.gift || o.regular ? <WhatsIn order={o} /> : null}
       {o.askAbout ? (
         <Rows>
           <Row
@@ -527,11 +527,15 @@ function Best({ item: i, today }: { readonly item: Order["items"][number]; reado
 }
 
 function WhatsIn({ order: o }: { readonly order: Order }) {
+  const notes = [
+    ...(o.gift?.note ? [`“${o.gift.note}”`] : []),
+    ...(o.without.length > 0 ? [w.notInIt(o.without)] : []),
+  ];
   return (
     <Rows
       title={o.gift ? `For ${o.gift.to}` : "In this order"}
       inset={80}
-      note={o.gift?.note ? `“${o.gift.note}”` : undefined}
+      note={notes.length > 0 ? notes.join("\n") : undefined}
     >
       {o.items.map((i) => (
         <Row

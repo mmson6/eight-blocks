@@ -1,4 +1,11 @@
-import { answerHere, getRoast, getShopOrder, type ShopOrder, type Waiting } from "@eightblocks/contracts";
+import {
+  answerHere,
+  getRoast,
+  getShopOrder,
+  type ShopOrder,
+  type Today,
+  type Waiting,
+} from "@eightblocks/contracts";
 import { ask } from "@eightblocks/phone/api/ask";
 import { useAsk } from "@eightblocks/phone/api/query";
 import { usePress } from "@eightblocks/phone/api/use-press";
@@ -14,7 +21,7 @@ import { say } from "@eightblocks/phone/kit/say";
 import { On, T } from "@eightblocks/phone/kit/text";
 import { fieldOf } from "@eightblocks/phone/look/colors";
 import * as w from "@eightblocks/words";
-import { use, useEffect } from "react";
+import { type ReactNode, use, useEffect } from "react";
 import { View } from "react-native";
 import { closeAll, ShownByItself, useSpot } from "../kit/beside";
 import { Pane, useSmaller } from "../kit/pane";
@@ -23,6 +30,7 @@ import { paths } from "../paths";
 import { askPulse, beat } from "../shop/pulse";
 import { useShop } from "../shop/shop";
 import type { LineHere } from "../taps/after";
+import { tap } from "../taps/queue";
 import { handOver, useTap } from "../taps/use-tap";
 import { theirPage } from "../today/stage";
 import { useShelf } from "./lists";
@@ -87,7 +95,7 @@ function toldAbout(
       sub: `They say “${o?.called ?? line?.called}” and have the code`,
     },
     o?.needsCode && { key: "code", icon: "qr", title: "Ask for the code.", sub: "You want it each time" },
-    o?.asks && {
+    o?.asks?.chosen === null && {
       key: "asks",
       icon: "clock",
       title: `We asked ${first} something.`,
@@ -105,6 +113,13 @@ function toldAbout(
       title: `It is a new bag for ${o.replaces}.`,
       sub: "Nothing to pay",
     },
+    o &&
+      o.without.length > 0 && {
+        key: "without",
+        icon: "bag",
+        title: w.notInIt(o.without),
+        sub: `${first} has read it, too`,
+      },
     (o?.status ?? line?.status) === "roasted" &&
       line?.here?.what !== "ready" && {
         key: "shelf",
@@ -340,6 +355,116 @@ export function Stopped({ theirs: t }: { readonly theirs: Theirs }) {
 }
 
 /** Somebody has just bought a bag that was ready. It is still among those that anybody can buy (3.23). */
+function JustSold({
+  theirs: t,
+  says,
+  busy,
+  wrong,
+  onPress,
+  whole = false,
+  children,
+}: {
+  readonly theirs: Theirs;
+  /** On the large button. */
+  readonly says: string;
+  readonly busy: boolean;
+  readonly wrong: string | null;
+  readonly onPress: () => void;
+  /** There is more in this order than what stands here. */
+  readonly whole?: boolean;
+  readonly children: ReactNode;
+}) {
+  const { work } = useShop();
+  const smaller = useSmaller();
+  return (
+    <Pane
+      field={fieldOf(t.items[0]?.look.color)}
+      home={paths.orders}
+      gap={18}
+      tall
+      behind={<BagBehind items={t.items} />}
+      footer={
+        <Button kind="dark" large busy={busy} onPress={onPress}>
+          {says}
+        </Button>
+      }
+      under={
+        <Box row gap={8}>
+          <Button
+            kind="pale"
+            {...smaller}
+            to={paths.stickers({ order: t.number, items: t.items.map((i) => i.item).join(",") })}
+          >
+            Print its sticker
+          </Button>
+          <Button kind="pale" {...smaller} to={paths.wrongBag(t.number, "none")}>
+            There are none left
+          </Button>
+        </Box>
+      }
+    >
+      <Box gap={4}>
+        <T k="body" w={600} tone="soft">
+          {bagsOf(t.items) === 1 ? "Just sold. Set it aside." : "Just sold. Set them aside."}
+        </T>
+        <BigName>{t.called}</BigName>
+      </Box>
+      <Wrong>{wrong}</Wrong>
+      <Box gap={14} style={{ maxWidth: "60%" }}>
+        <BagWords
+          items={t.items}
+          roasted={t.roastedOn ? `Roasted ${w.day(t.roastedOn, work.today)}` : undefined}
+        />
+        <T w={600}>It is with the bags that are for sale.</T>
+        {children}
+      </Box>
+      {whole ? (
+        <Box row>
+          <Button kind="pale" small narrow to={paths.orderMore(t.number)}>
+            See the whole order
+          </Button>
+        </Box>
+      ) : null}
+    </Pane>
+  );
+}
+
+/** The rest of the order is still roasted, or it goes in a box: somebody takes this bag away from the others, and nobody hears anything yet. */
+export function Keep({ theirs, line }: { readonly theirs: Theirs; readonly line: Today["toKeep"][number] }) {
+  const { shop, work } = useShop();
+  const { busy, wrong, run } = useTap();
+  const toTheShelf = useToTheShelf();
+  const { until, bags } = line.keep;
+  const put = async () => {
+    const pack = { what: "pack", bags } as const;
+    if (!(await run({ ...pack, packed: true }))) return;
+    say({
+      text: until
+        ? `Kept for ${theirs.first} until ${w.when(until, work.today)}.`
+        : `Kept for the box to ${theirs.first}.`,
+      action: { name: "Undo", run: () => void tap(shop, { ...pack, packed: false }) },
+    });
+    toTheShelf();
+  };
+  return (
+    <JustSold
+      theirs={{ ...theirs, items: line.items, roastedOn: line.roastedOn }}
+      says={line.bags === 1 ? "It is set aside" : "They are set aside"}
+      busy={busy}
+      wrong={wrong}
+      onPress={() => void put()}
+      whole={until !== null}
+    >
+      <T tone="soft">
+        {until
+          ? `Keep it for ${theirs.first}. The rest of the order is roasted ${w.onWhen(until, work.today)}, and then all of it goes together.`
+          : `It goes in a box to ${line.town ?? theirs.first}.`}
+      </T>
+    </JustSold>
+  );
+}
+
+/** With nothing else in the order: it goes to its letter, and they hear that it is ready. */
 export function SetAside({
   theirs: t,
   by,
@@ -351,7 +476,6 @@ export function SetAside({
   const { work } = useShop();
   const { all } = useShelf();
   const { busy, wrong, run } = useTap();
-  const smaller = useSmaller();
   const toTheShelf = useToTheShelf();
   const mine = all.find((l) => l.number === t.number);
   const others = all.filter((l) => l.number !== t.number && mine && isSamePerson(l, mine));
@@ -363,47 +487,18 @@ export function SetAside({
     toTheShelf();
   };
   return (
-    <Pane
-      field={fieldOf(t.items[0]?.look.color)}
-      home={paths.orders}
-      gap={18}
-      tall
-      behind={<BagBehind items={t.items} />}
-      footer={
-        <Button kind="dark" large busy={busy} onPress={() => void put()}>
-          {`It is under ${letter} now`}
-        </Button>
-      }
-      under={
-        <Box row gap={8}>
-          <Button kind="pale" {...smaller} to={paths.stickers({ order: t.number })}>
-            Print its sticker
-          </Button>
-          <Button kind="pale" {...smaller} to={paths.wrongBag(t.number, "none")}>
-            There are none left
-          </Button>
-        </Box>
-      }
+    <JustSold
+      theirs={t}
+      says={`It is under ${letter} now`}
+      busy={busy}
+      wrong={wrong}
+      onPress={() => void put()}
     >
-      <Box gap={4}>
-        <T k="body" w={600} tone="soft">
-          Just sold. Set it aside.
-        </T>
-        <BigName>{t.called}</BigName>
-      </Box>
-      <Wrong>{wrong}</Wrong>
-      <Box gap={14} style={{ maxWidth: "60%" }}>
-        <BagWords
-          items={t.items}
-          roasted={t.roastedOn ? `Roasted ${w.day(t.roastedOn, work.today)}` : undefined}
-        />
-        <T w={600}>It is with the bags that are for sale.</T>
-        {more > 0 ? (
-          <T tone="soft">{`${t.first} has ${w.count(more, "more bag")} under ${letter}. Put it with ${more === 1 ? "it" : "them"}.`}</T>
-        ) : null}
-        <T tone="soft">{`Promised for ${w.deadline(by, work.timeZone, work.today)}.`}</T>
-      </Box>
-    </Pane>
+      {more > 0 ? (
+        <T tone="soft">{`${t.first} has ${w.count(more, "more bag")} under ${letter}. Put it with ${more === 1 ? "it" : "them"}.`}</T>
+      ) : null}
+      <T tone="soft">{`Promised for ${w.deadline(by, work.timeZone, work.today)}.`}</T>
+    </JustSold>
   );
 }
 

@@ -30,7 +30,7 @@ import { nextOnShelf, nextToRoast } from "./when-empty";
 
 /** What stands on the shelf, what should stand there, and who is here (roasters 3.1, 3.29). */
 export function useShelf() {
-  const { day, toSetAside, pickups } = useWork();
+  const { day, toSetAside, toKeep, pickups } = useWork();
   const { pulse } = beat.useNow();
   const here = (pulse?.here ?? []).filter((h) => h.kind !== "door");
   const isHere = new Set(here.flatMap((h) => h.orders.map((o) => o.number)));
@@ -46,6 +46,8 @@ export function useShelf() {
     unsent: hasNoSignal ? [...pickups, ...toSetAside].filter((l) => isHanded(l) && !l.here?.isSent) : [],
     /** Bought from the ready bags a moment ago: nobody has set them aside yet. */
     sold: open.filter((l) => sold.has(l.number)),
+    /** Out of the ready bags, too, for an order that still waits for a roast, or that goes in a box. */
+    keep: toKeep.filter((l) => !isHere.has(l.number)),
     /** Seven days are over, and they may still come. */
     over: shelf.filter((l) => l.status === "expired" && !isHere.has(l.number)).sort(inOrder),
     shelf: shelf.filter((l) => l.status !== "expired" && !isHere.has(l.number)).sort(inOrder),
@@ -114,7 +116,7 @@ export function Lists() {
 
 function Shelf() {
   const { work } = useShop();
-  const { day, here, unsent, sold, over, shelf, roasted, off, all } = useShelf();
+  const { day, here, unsent, sold, keep, over, shelf, roasted, off, all } = useShelf();
   const isOn = useChosen();
   /** They say their name at the counter like everybody else. */
   const cafes = (day.data?.forBusinesses ?? []).filter((b) => b.getsThere === "pickup" && !b.isOut);
@@ -141,7 +143,7 @@ function Shelf() {
         })}
       </Cards>
     );
-  const groups = [here, unsent, sold, over, shelf, roasted, cafes, off];
+  const groups = [here, unsent, sold, keep, over, shelf, roasted, cafes, off];
   const count = groups.reduce((n, some) => n + some.length, 0);
   useHoldsStill(
     day.data ? groups.flatMap((some) => some.map((l) => ("id" in l ? l.id : l.number))).join() : null,
@@ -174,8 +176,22 @@ function Shelf() {
               ))}
             </Cards>
           ) : null}
-          {sold.length > 0 ? <Heading>Just sold. Set them aside</Heading> : null}
+          {sold.length + keep.length > 0 ? <Heading>Just sold. Set them aside</Heading> : null}
           {cards(sold)}
+          {keep.length > 0 ? (
+            <Cards>
+              {keep.map((l) => (
+                <PersonCard
+                  key={l.number}
+                  name={l.name}
+                  lines={[w.bagsLine(l.items), w.keepSays(l.keep.until, l.bags, work.today)]}
+                  colors={colorsIn([l])}
+                  to={paths.order(l.number)}
+                  on={isOn(l.number)}
+                />
+              ))}
+            </Cards>
+          ) : null}
           {over.length > 0 ? <Heading>Seven days are over</Heading> : null}
           {cards(over, true)}
           {shelf.length > 0 ? (

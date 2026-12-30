@@ -14,6 +14,7 @@ import {
   type SomeBags,
   whatIsLeft,
 } from "../orders/money-back";
+import { goOnWithout } from "../orders/moving";
 import { askTheMail, moneyForCoffee } from "../problems/solve";
 import type { OrderRecord, Tx } from "../tx";
 import type { Us } from "./log";
@@ -167,12 +168,20 @@ export const makeRefundByHand =
           now,
         });
         await tx.orders.note(order.id, "refunded", now, by, o.why);
+        // Its day can be another one without them.
+        const gone = seen.bags.filter((b) => b.bags >= b.item.quantity).map((b) => b.item.id);
+        if (m.undoesSale && gone.length > 0) await goOnWithout(tx, order, gone, by, now);
       }
       if (o.why === "carrier") await askTheMail(tx, order, "lost", now);
       await tx.outbox.add({
         kind: "email",
         email: "refund",
-        about: { orderId: order.id, because: o.why, at: now.toISOString() },
+        about: {
+          orderId: order.id,
+          because: o.why,
+          at: now.toISOString(),
+          ...(seen.isAll ? {} : { items: seen.bags.map((b) => b.item.id).join(",") }),
+        },
       });
       await tx.ourLog.write({
         by: us.email,

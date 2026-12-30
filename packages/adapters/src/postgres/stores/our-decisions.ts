@@ -176,7 +176,7 @@ export function ourDisputeStore(trx: Scoped): OurDisputes {
         if (!c?.paid_at) throw new NotFound("dispute");
         const { rows } = await sql<FactRow>`
           select o.number, coalesce(o.pickup_name, o.ship_to ->> 'recipient') as person, r.name as shop, r.timezone as "timeZone", o.fulfillment as get, o.total_cents as paid,
-            array(select i.quantity || ' ' || i.name_snapshot || ', ' || i.size_snapshot || ', ' || replace(i.grind, '_', ' ')
+            array(select i.quantity + i.left_out_bags || ' ' || i.name_snapshot || ', ' || i.size_snapshot || ', ' || replace(i.grind, '_', ' ')
                   from order_item i where i.order_id = o.id order by i.id) as bags,
             coalesce((select sum(f.amount_cents) from refund f
                       where f.order_id = o.id and (f.status <> 'failed' or f.other_way_at is not null)), 0)::int as refunded,

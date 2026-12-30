@@ -36,13 +36,14 @@ export function DayRows({ rows }: { readonly rows: readonly DayRow[] }) {
 
 /** The roast after this one, and until when people can order for it. */
 export function NextRoast({ next }: { readonly next: RoastBrief }) {
-  const { c } = useLook();
+  const { c, large } = useLook();
   const { work } = useShop();
   const isSoon = w.dayAt(next.orderBy, work.timeZone) === work.today;
   const closes =
     next.status === "open"
       ? `Orders close ${isSoon ? `today at ${w.time(next.orderBy, work.timeZone)}` : w.deadline(next.orderBy, work.timeZone, work.today)}`
       : "Nobody can order for it any more";
+  const soFar = next.bags === 1 ? "bag so far" : "bags so far";
   return (
     <Press
       feel="card"
@@ -68,11 +69,21 @@ export function NextRoast({ next }: { readonly next: RoastBrief }) {
         <T k="small" tone="soft">
           {closes}
         </T>
+        {large ? (
+          <Box row at="baseline" gap={8} pt={4}>
+            <Num size={44}>{String(next.bags)}</Num>
+            <T w={500}>{soFar}</T>
+          </Box>
+        ) : null}
       </Box>
-      <Num size={56}>{String(next.bags)}</Num>
-      <T w={500} style={{ width: 46 }}>
-        {next.bags === 1 ? "bag so far" : "bags so far"}
-      </T>
+      {large ? null : (
+        <>
+          <Num size={56}>{String(next.bags)}</Num>
+          <T w={500} style={{ width: 46 }}>
+            {soFar}
+          </T>
+        </>
+      )}
       <Icon name="next" size={20} color={c.faint} stroke={2.2} />
     </Press>
   );

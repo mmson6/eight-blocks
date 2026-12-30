@@ -32,6 +32,7 @@ import { useCallback, useEffect, useRef, useState } from "react";
 import { askApi } from "../browser/api";
 import { useCall, Wrong } from "../browser/use-call";
 import { paths } from "../paths";
+import { SetAsideNow } from "./shelf-buttons";
 import { canSound, playBell, useSound } from "./sound";
 
 const EVERY_MS = 5_000;
@@ -335,23 +336,27 @@ function SetAside({
           <Line
             key={b.number}
             title={b.name}
-            sub={`${b.coffees}. Set it aside by ${w.dayAndTime(b.by, timeZone, today)}`}
+            sub={`${b.coffees}. ${b.keep ? w.keepSays(b.keep.until, b.keep.bags.length, today) : `Set it aside by ${w.dayAndTime(b.by, timeZone, today)}`}`}
             to={paths.shop(shop, `orders/${b.number}`)}
           >
-            <Button
-              small
-              busy={busy}
-              aria-label={`On the shelf, ${b.name}`}
-              onClick={() =>
-                run(async () => {
-                  await askApi(markReady, { params: { shop }, body: { numbers: [b.number] } });
-                  await done();
-                  router.refresh();
-                })
-              }
-            >
-              On the shelf
-            </Button>
+            {b.keep ? (
+              <SetAsideNow shop={shop} name={b.name} bags={b.keep.bags} done={done} />
+            ) : (
+              <Button
+                small
+                busy={busy}
+                aria-label={`On the shelf, ${b.name}`}
+                onClick={() =>
+                  run(async () => {
+                    await askApi(markReady, { params: { shop }, body: { numbers: [b.number] } });
+                    await done();
+                    router.refresh();
+                  })
+                }
+              >
+                On the shelf
+              </Button>
+            )}
           </Line>
         ))}
       </Lines>

@@ -299,7 +299,8 @@ async function afterStop(
     await tx.orders.note(order.id, "refunded", now, by, "batch_stopped");
   }
   await tx.stops.choose(stopId, order.id, "refund", who, now);
-  await tx.outbox.add({ kind: "email", email: "refund", about: { orderId: order.id, stopId } });
+  const part = everything ? {} : { items: bad.map((b) => b.item.id).join(",") };
+  await tx.outbox.add({ kind: "email", email: "refund", about: { orderId: order.id, stopId, ...part } });
   return "refund";
 }
 

@@ -99,7 +99,16 @@ export function Found({ words }: { readonly words: string }) {
 
 /** Somebody wants to type a name: on a tablet that is the box above the list. */
 const asked = makeShared({ times: 0 });
-export const useAskedToFind = () => asked.useNow().times;
+const answered = { times: 0 };
+/** How often somebody asked, and whether the keyboard has to come for it. It comes once: a tablet that is turned makes the box anew. */
+export function useAskedToFind(): readonly [times: number, isNew: boolean] {
+  const { times } = asked.useNow();
+  const [before] = useState(() => answered.times);
+  useEffect(() => {
+    answered.times = times;
+  }, [times]);
+  return [times, times > before];
+}
 
 /** The same as a page, on a phone. */
 export function FindPage() {

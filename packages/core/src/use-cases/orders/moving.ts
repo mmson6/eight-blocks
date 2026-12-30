@@ -12,7 +12,7 @@ import { boxPrice, forLists, type MenuCoffee, type MenuShop, openDaysOf } from "
 import type { By, OrderChange, OrderItem, OrderRecord, Tx } from "../tx";
 import type { OpenChoice } from "./choose";
 import { may } from "./may";
-import { giveMoneyBack, openBags } from "./money-back";
+import { giveMoneyBack } from "./money-back";
 import { dayOfTrip, isAwaited } from "./one-trip";
 import { closeOther } from "./questions";
 
@@ -183,7 +183,7 @@ async function newDayOf(
   const roasts = new Map<string, RoastRecord>();
   const bags = [];
   for (const i of items) {
-    if (i.roastId === null || openBags(i) === 0) continue;
+    if (i.roastId === null) continue;
     const roast = roasts.get(i.roastId) ?? (await tx.roasts.get(i.roastId));
     roasts.set(roast.id, roast);
     bags.push({ roast, isAwaited: isAwaited(i) });
@@ -251,7 +251,7 @@ export async function goOnWithout(
   for (const id of itemIds) await tx.orders.changeItem(id, { roastId: null });
   // A bag that was bought from the shelf waits for no roast (`changeUntil`), and what is roasted stays roasted.
   if (!["placed", "scheduled"].includes(order.status) || order.changeUntil === null) return;
-  const rest = order.items.filter((i) => !itemIds.includes(i.id) && openBags(i) > 0);
+  const rest = order.items.filter((i) => !itemIds.includes(i.id));
   if (rest.length === 0) return;
   if (!rest.some(isAwaited)) {
     const to = may(order, "roast", "roastery", now);
@@ -281,7 +281,8 @@ export async function swapItems(
       size: size.label,
       grams: size.grams,
       ...(size.grinds.includes(item.grind) ? {} : { grind: size.grinds[0] ?? "whole_bean" }),
-      ...(difference > 0 ? { price: size.price } : {}),
+      // Whoever takes the money for it later gets what it has cost them.
+      ...(difference === 0 ? {} : { price: size.price }),
     });
     if (difference > 0) await tx.orders.payDifference(order, cents(difference), now);
     if (difference < 0) {

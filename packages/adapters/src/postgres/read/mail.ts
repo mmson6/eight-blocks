@@ -8,6 +8,7 @@ import {
   type GiftOfOrder,
   hearsAtFirst,
   hoursFromToday,
+  isFromShelf,
   localTime,
   mayHear,
   type PlainDate,
@@ -66,19 +67,10 @@ export interface OrderForMail {
   readonly gotItAt: Date | null;
   /** "visa", "6411" */
   readonly card: { readonly brand: string; readonly last4: string } | null;
-  readonly bags: readonly {
-    readonly id: string;
-    readonly productId: string;
-    readonly roastedOn: PlainDate | null;
-    /** Counted from its roast. */
-    readonly best: { readonly from: PlainDate; readonly until: PlainDate } | null;
-    readonly name: string;
-    readonly size: string;
-    readonly grind: string;
-    readonly quantity: number;
-    readonly cents: number;
-    readonly photoKey: string | null;
-  }[];
+  /** What is in it now. */
+  readonly bags: readonly BagForMail[];
+  /** What was bought, too, and the order goes on without: nobody could make it, and the money went back. */
+  readonly without: readonly BagForMail[];
   readonly money: {
     readonly coffee: number;
     readonly discount: number;
@@ -96,6 +88,22 @@ export interface OrderForMail {
   readonly lateDays: number;
   /** The rules of its city that stand on pages. */
   readonly promises: ReturnType<typeof promisesOf>;
+}
+
+interface BagForMail {
+  readonly id: string;
+  readonly productId: string;
+  /** It was one of the ready bags. */
+  readonly fromShelf: boolean;
+  readonly roastedOn: PlainDate | null;
+  /** Counted from its roast. */
+  readonly best: { readonly from: PlainDate; readonly until: PlainDate } | null;
+  readonly name: string;
+  readonly size: string;
+  readonly grind: string;
+  readonly quantity: number;
+  readonly cents: number;
+  readonly photoKey: string | null;
 }
 
 export async function ordersForMail(
@@ -141,9 +149,10 @@ export async function ordersForMail(
       "i.grind",
       "i.quantity",
       "i.grams",
+      "i.left_out_bags",
       "i.unit_price_cents",
+      "i.roast_id",
       "i.roasted_on",
-      "i.money_back_bags",
       "v.product_id",
       "c.best_from_day",
       "c.best_until_day",
@@ -169,7 +178,21 @@ export async function ordersForMail(
     const known = shops.get(o.roastery_id);
     const shop = known && withPromised(known, o.city_rules as Partial<PromisedRules> | null);
     if (!shop) return [];
-    const bags = items.filter((i) => i.order_id === o.id);
+    const lines = items.filter((i) => i.order_id === o.id);
+    const bags = lines.filter((i) => i.quantity > 0);
+    const forMail = (b: (typeof lines)[number], quantity: number): BagForMail => ({
+      id: b.id,
+      productId: b.product_id,
+      fromShelf: isFromShelf({ roastId: b.roast_id, roastedOn: b.roasted_on }),
+      roastedOn: b.roasted_on,
+      best: bestOf(b.roasted_on ?? o.roast_date, b.best_from_day, b.best_until_day),
+      name: b.name_snapshot,
+      size: b.size_snapshot,
+      grind: b.grind,
+      quantity,
+      cents: b.unit_price_cents * quantity,
+      photoKey: b.file_key,
+    });
     return [
       {
         id: o.id,
@@ -189,14 +212,7 @@ export async function ordersForMail(
         today: localTime(now, shop.timeZone).day,
         get: o.fulfillment,
         roastOn: o.roast_date,
-        roastedOn: roastedOnOf(
-          bags.map((b) => ({
-            roastedOn: b.roasted_on,
-            quantity: b.quantity,
-            replaced: 0,
-            moneyBack: b.money_back_bags,
-          })),
-        ),
+        roastedOn: roastedOnOf(bags.map((b) => ({ roastedOn: b.roasted_on }))),
         pickupFrom: o.ready_by ?? o.pickup_from,
         newTime: o.ready_by !== null,
         changeUntil: o.change_until,
@@ -213,18 +229,8 @@ export async function ordersForMail(
         readyAt: o.ready_at,
         gotItAt: o.fulfilled_at,
         card: o.card_last4 ? { brand: o.card_brand ?? "card", last4: o.card_last4 } : null,
-        bags: bags.map((b) => ({
-          id: b.id,
-          productId: b.product_id,
-          roastedOn: b.roasted_on,
-          best: bestOf(b.roasted_on ?? o.roast_date, b.best_from_day, b.best_until_day),
-          name: b.name_snapshot,
-          size: b.size_snapshot,
-          grind: b.grind,
-          quantity: b.quantity,
-          cents: b.unit_price_cents * b.quantity,
-          photoKey: b.file_key,
-        })),
+        bags: bags.map((b) => forMail(b, b.quantity)),
+        without: lines.filter((b) => b.left_out_bags > 0).map((b) => forMail(b, b.left_out_bags)),
         money: {
           coffee: o.subtotal_cents,
           discount: o.discount_cents,

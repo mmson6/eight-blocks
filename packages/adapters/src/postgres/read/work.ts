@@ -36,7 +36,6 @@ import {
   type OrderAction,
   type OrderRecord,
   type OrderStatus,
-  openBags,
   overdue,
   type PlainDate,
   type ProblemKind,
@@ -47,6 +46,7 @@ import {
   type ReportStatus,
   type Secrets,
   sizeLabel,
+  toKeep,
   UNDO_MINUTES,
   USUAL_BOXES,
   type Who,
@@ -72,7 +72,7 @@ import { counterNameOf, loadOrders } from "../stores/orders";
 import { mustWorkAt } from "../stores/shops";
 import { roleFor } from "../team-role";
 import { makeTx } from "../unit";
-import { type BatchOnBench, benchOf, packedBags } from "./bench";
+import { type BatchOnBench, benchOf, notKeptYet, packedBags } from "./bench";
 import { regularBagsIn, regularBehind, regularsBehind } from "./regular";
 
 const isSame = (a: string, b: string): boolean => a.trim().toLowerCase() === b.trim().toLowerCase();
@@ -591,6 +591,11 @@ export function makeWorkPages({ database, clock, secrets }: WorkPageDeps) {
         const isMailToday =
           comes !== null && mailTakesIt(localTime(now, shop.timeZone), comes, holidays) === today;
         const shelf = (l: LineOnPage) => l.order.roastId === null && ["placed"].includes(l.order.status);
+        const maybe = real.filter((l) => !l.stopped && !l.label);
+        const ticked = await packedBags(
+          trx,
+          maybe.flatMap((l) => toKeep(l.order).map((i) => i.id)),
+        );
         const left = await trx
           .selectFrom("orders")
           .select("id")
@@ -655,6 +660,7 @@ export function makeWorkPages({ database, clock, secrets }: WorkPageDeps) {
               !l.stopped &&
               !l.order.items.some(isAsked),
           ),
+          toKeep: notKeptYet(maybe, ticked),
           pickups: real.filter(
             (l) =>
               l.order.fulfillment === "pickup" &&
@@ -715,7 +721,7 @@ export function makeWorkPages({ database, clock, secrets }: WorkPageDeps) {
         /** The day on a bag of this order that is here already, from another roast or from the shelf. */
         const otherBag = (l: LineOnPage): PlainDate | null =>
           l.order.items
-            .filter((i) => i.roastId !== r.id && openBags(i) > 0)
+            .filter((i) => i.roastId !== r.id)
             .flatMap((i) => i.roastedOn ?? [])
             .sort()
             .at(-1) ?? null;
@@ -927,14 +933,26 @@ export function makeWorkPages({ database, clock, secrets }: WorkPageDeps) {
           const day = wish.roast ?? orders[0]?.roastOn ?? null;
           const beside = await trx
             .selectFrom("orders as o")
-            .leftJoin("roast as r", "r.id", "o.roast_id")
             .select(["o.id", "o.pickup_name", "o.name_for_counter", "o.hides_name", "o.number"])
             .where("o.roastery_id", "=", at.shopId)
             .where("o.fulfillment", "=", "pickup")
             .where((e) =>
               e.or([
                 e("o.status", "in", ["roasted", "ready"]),
-                ...(day ? [e("o.status", "in", ["placed", "scheduled"]).and("r.roast_on", "=", day)] : []),
+                ...(day
+                  ? [
+                      e("o.status", "in", ["placed", "scheduled"]).and(
+                        e.exists(
+                          e
+                            .selectFrom("order_item as i")
+                            .innerJoin("roast as r", "r.id", "i.roast_id")
+                            .select("i.id")
+                            .whereRef("i.order_id", "=", "o.id")
+                            .where("r.roast_on", "=", day),
+                        ),
+                      ),
+                    ]
+                  : []),
               ]),
             )
             .execute();
@@ -982,6 +1000,7 @@ export function makeWorkPages({ database, clock, secrets }: WorkPageDeps) {
             .select(["o.pickup_name", "o.name_for_counter", "o.hides_name", "o.number"])
             .where("o.roastery_id", "=", at.shopId)
             .where("i.roasted_on", "=", on)
+            .where("i.quantity", ">", 0)
             .where(STANDS)
             .where("o.status", "not in", ["draft", "cancelled", "refunded"])
             .where((e) =>
@@ -1709,7 +1728,23 @@ async function orderOnPage(trx: Scoped, at: At, line: LineOnPage, now: Date, clo
   const label = await costOnShop(trx, [order.id], ["label", "label_cancelled"]);
   const back = order.newBag ? -(await costOnShop(trx, [order.id], ["new_bag"])) : 0;
   const mayMoney = at.role !== "staff";
-  const receive = order.newBag ? back - label : order.coffee - order.commission - order.cardFee - label;
+  const undone = order.newBag
+    ? 0
+    : Number(
+        (
+          await trx
+            .selectFrom("refund")
+            .select(
+              sql<string>`coalesce(sum(coffee_cents - fee_back_cents - card_fee_back_cents), 0)`.as("cents"),
+            )
+            .where("order_id", "=", order.id)
+            .where("undoes_sale", "=", true)
+            .executeTakeFirstOrThrow()
+        ).cents,
+      );
+  const receive = order.newBag
+    ? back - label
+    : order.coffee - order.commission - order.cardFee - label - undone;
   const next = menu[0] ? nextRoastOf(menu[0]) : null;
   const nextOther =
     menu[0]?.roasts.find((r) => r.id !== order.roastId) ?? (next?.id !== order.roastId ? next : null);
@@ -1782,6 +1817,7 @@ async function orderOnPage(trx: Scoped, at: At, line: LineOnPage, now: Date, clo
               : order.orderSeq,
           cardFee: order.cardFee,
           label,
+          back: undone,
           receive,
           ours: order.ours,
           paidOn: released ? payoutDay(released) : expected ? payoutDay(expected) : null,

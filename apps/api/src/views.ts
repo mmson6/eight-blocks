@@ -1,11 +1,12 @@
 import type { App } from "@eightblocks/backend";
-import type { Bag, CoffeeLook, Photo, ShopBrief } from "@eightblocks/contracts";
+import type { Bag, CoffeeLook, LeftOut, Photo, ShopBrief } from "@eightblocks/contracts";
 import {
   closedDaysOf,
   hoursFromToday,
   localTime,
   type MenuCoffee,
   type MenuShop,
+  type OrderRecord,
   type PricedBag,
   singleDaysOf,
 } from "@eightblocks/core";
@@ -25,6 +26,15 @@ export const lookOf = (app: App, coffee: Pick<MenuCoffee, "photos" | "color"> | 
   const cut = coffee?.photos[0]?.cut;
   return { color: coffee?.color ?? "straw", bag: cut ? `${app.config.filesUrl}/${cut}` : null };
 };
+
+export const leftOutView = (order: Pick<OrderRecord, "without">): LeftOut[] =>
+  order.without.map((i) => ({
+    id: i.id,
+    name: i.name,
+    size: i.size,
+    quantity: i.bags,
+    cents: i.price * i.bags,
+  }));
 
 export const shopBrief = (shop: MenuShop, now: Date): ShopBrief => ({
   id: shop.id,

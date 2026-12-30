@@ -1,4 +1,4 @@
-import { type DimensionValue, View, type ViewProps, type ViewStyle } from "react-native";
+import { type DimensionValue, Platform, View, type ViewProps, type ViewStyle } from "react-native";
 
 export interface BoxProps extends Omit<ViewProps, "style"> {
   readonly row?: boolean;
@@ -38,6 +38,12 @@ const SPREAD = { start: "flex-start", center: "center", end: "flex-end", between
  */
 export const share = (part = 1): ViewStyle => ({ width: 0, flexGrow: part });
 
+/**
+ * Android leaves out a box that has no color. If it gets one later, like the ground below a tab that somebody opens, its round corners are forgotten.
+ * So a box with round corners is there from the beginning.
+ */
+const KEEPS_ITS_CORNERS = Platform.OS === "android" ? ({ collapsable: false } as const) : {};
+
 /** Things below each other, or beside each other. */
 export function Box({
   row,
@@ -75,5 +81,7 @@ export function Box({
     ...(w === undefined ? {} : { width: w }),
     ...(h === undefined ? {} : { height: h }),
   };
-  return <View {...rest} style={[look, style as ViewStyle]} />;
+  return (
+    <View {...(round === undefined ? {} : KEEPS_ITS_CORNERS)} {...rest} style={[look, style as ViewStyle]} />
+  );
 }

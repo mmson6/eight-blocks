@@ -29,6 +29,7 @@ export const paths = {
   orders: at("/orders"),
   /** The boxes in the list of orders. */
   ship: at("/orders?show=ship"),
+  shelf: at("/orders?show=shelf"),
   roast: at("/roast"),
   coffees: at("/coffees"),
   numbers: at("/numbers"),
@@ -114,7 +115,9 @@ export const paths = {
   cannotRoast: (on: string, coffee: string) => q("/cannot-roast", { on, coffee }),
   roasted: (on: string) => at(`/roasted/${on}`),
   pack: (on: string) => at(`/pack/${on}`),
-  stickers: (o: { readonly on?: string; readonly order?: string }) => q("/stickers", o),
+  /** `items`: only the bags of these lines. */
+  stickers: (o: { readonly on?: string; readonly order?: string; readonly items?: string }) =>
+    q("/stickers", o),
   roastDays: at("/roast-days"),
   moveRoast: (on: string) => q("/move-roast", { on }),
   roastLog: at("/roast-log"),

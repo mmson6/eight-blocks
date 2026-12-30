@@ -160,16 +160,21 @@ function openedAt(o: OrderForMail, now: Date): Date {
 /** A bag from the shelf is set aside within the first open hour. */
 const readyBy = (o: OrderForMail): Date => o.shelfPromise ?? o.placedAt ?? new Date(0);
 const setAside = aboutOrder((o, _, context) => {
-  if (o.status !== "placed" || o.changeUntil !== null || o.get !== "pickup") return null;
-  const [bag] = o.bags;
+  const bags = o.bags.filter((b) => b.fromShelf);
+  const [bag] = bags;
+  if (!bag || !["placed", "scheduled"].includes(o.status)) return null;
   return {
     key: `set_aside:${o.id}`,
     kind: "set_aside",
     words: w.teamNotices.set_aside({
-      bags: o.bags.reduce((n, b) => n + b.quantity, 0),
-      coffee: o.bags.length === 1 && bag ? bag.name : "bags",
+      bags: bags.reduce((n, b) => n + b.quantity, 0),
+      coffee: bags.length === 1 ? bag.name : "bags",
       name: w.shortName(o.counterName),
-      by: w.time(readyBy(o), o.timeZone),
+      ...(bags.length < o.bags.length
+        ? { until: o.roastOn }
+        : o.get === "shipping"
+          ? { isBox: true }
+          : { by: w.time(readyBy(o), o.timeZone) }),
     }),
     page: `/orders/${o.number}`,
     audience: "counter",

@@ -55,7 +55,7 @@ Rules for building it:
 4. A roastery's tap made without a signal carries the time of the tap. If the order changed since, the server refuses and the screen says what happened.
 5. The clock steps are jobs that can run late or twice without harm: each asks “is this order still in that state?” first. All of them, and every message with its trigger, are in `JOBS_AND_MESSAGES.md`.
 6. The money of an order is released once, whatever happens later: a bag that is handed over on day 9, or mailed on day 10, was already paid on day 7.
-7. What is left in an order and comes from a stopped roast never leaves the shop: no “Ready”, no “Hand over”, no label (`mayLeaveTheShop`). Its owner chooses on 3.34 instead.
+7. What is left in an order and comes from a stopped roast never leaves the shop: no “Ready”, no “Hand over”, no label (`mayLeaveTheShop`). Its owner chooses on 3.34 instead. If only one of two coffees was stopped, they come for the other one, and the order goes home without the stopped one.
 8. Two people press in the same second: the customer cancels, the shop sets the bag aside. The database takes the first and refuses the second (`order_step_is_possible`). The API answers with the new status, and the screen says what happened.
 
 ### When the shop forgets to press
@@ -415,7 +415,7 @@ The roaster’s side.
 
 - **App:** 5.31 The roast moved → 5.22 The roaster cannot make it → 5.34 Where is my refund?
 - **Website:** 3.19 The roast moved → 5.38 Roast moved → 3.15 The roaster cannot make it → 5.17 The roaster cannot make it → 3.22 Where is my refund? → 5.8 Refund
-- **Rule:** Moved: no answer means yes, but only once. When the day moves again and nobody answers, the money goes back. Cannot be made: no answer means a full refund.
+- **Rule:** Moved: no answer means yes, but only once. When the day moves again and nobody answers, the money goes back. Cannot be made: no answer means a full refund. If it is only one of several coffees, the money for that one goes back and the order goes on without it: nobody looks for it, counts it, or asks how it was.
 
 #### 19. It is not ready when it should be
 
@@ -1102,7 +1102,7 @@ The power is out, or it is December 24.
 
 - **Website:** 7.24 Somebody is at the counter
 - **Shop app:** 3.23 A ready bag was sold
-- **Rule:** It has to be set aside within half an hour, or at the time that the checkout promised. “I am here” works for it at once.
+- **Rule:** It has to be set aside within half an hour, or at the time that the checkout promised. “I am here” works for it at once. If the rest of the order is still roasted, or it goes in a box, somebody takes it away from the others and keeps it, and the customer hears nothing yet.
 
 #### 120. A name in other letters
 

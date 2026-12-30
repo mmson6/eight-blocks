@@ -148,6 +148,7 @@ export function ShopOrderPage({
               <strong className="num">{o.replaces ? "" : w.usd(i.cents)}</strong>
             </Row>
           ))}
+          {o.without.length > 0 ? <Muted>{w.notInIt(o.without)}</Muted> : null}
         </Stack>
         {o.gift && !["cancelled", "refunded"].includes(o.status) ? <TheGift work={work} order={o} /> : null}
         {o.newBags.length > 0 ? (
@@ -570,6 +571,7 @@ function Receive({ order: o }: { readonly order: ShopOrder }) {
                   { label: commission, value: minus(m.commissionCents) },
                   { label: "Card fee", value: minus(m.cardFeeCents) },
                   m.labelCents !== 0 && { label: "Label, free shipping", value: minus(m.labelCents) },
+                  m.backCents !== 0 && { label: "Went back to the customer", value: minus(m.backCents) },
                   { label: "You receive", value: w.usd(m.receiveCents), kind: "sum" },
                 ]
           }

@@ -1,8 +1,11 @@
 import {
   type BatchBecause,
+  bagsOfLine,
   LOSS_FROM_BATCHES,
   type LossRange,
+  type OrderRecord,
   type PlainDate,
+  toKeep,
   usualLoss,
 } from "@eightblocks/core";
 import { sql } from "kysely";
@@ -183,3 +186,28 @@ export async function packedBags(
     .execute();
   return new Map(rows.map((b) => [`${b.order_item_id}:${b.bag}`, { at: b.packed_at, by: b.packed_by }]));
 }
+/** What was ticked since then, for a tablet that asks every ten seconds. */
+export async function tickedSince(trx: Scoped, shopId: string, since: Date): Promise<ReadonlySet<string>> {
+  const rows = await trx
+    .selectFrom("packed_bag")
+    .select(["order_item_id", "bag"])
+    .where("roastery_id", "=", shopId)
+    .where("packed_at", ">", since)
+    .execute();
+  return new Set(rows.map((b) => `${b.order_item_id}:${b.bag}`));
+}
+
+/** What somebody still has to take away from the ready bags, for orders that are not complete yet (`toKeep`). Only those bags are in the lines. */
+export const notKeptYet = <T extends { readonly order: OrderRecord }>(
+  lines: readonly T[],
+  ticked: { has(key: string): boolean },
+) =>
+  lines.flatMap((line) => {
+    const { order } = line;
+    const bagsOf = (i: OrderRecord["items"][number]) =>
+      bagsOfLine(order.id, "", i).map((b) => ({ item: b.itemId, bag: b.bag }));
+    const items = toKeep(order).filter((i) => bagsOf(i).some((b) => !ticked.has(`${b.item}:${b.bag}`)));
+    if (items.length === 0) return [];
+    const until = order.roastId === null ? null : order.roastOn;
+    return [{ ...line, order: { ...order, items }, keep: { until, bags: items.flatMap(bagsOf) } }];
+  });

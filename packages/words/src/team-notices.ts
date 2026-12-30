@@ -75,10 +75,20 @@ export const teamNotices = {
     readonly bags: number;
     readonly coffee: string;
     readonly name: string;
-    readonly by: string;
+    /** A whole pickup: the hour that we have promised. */
+    readonly by?: string;
+    /** The rest of the order is roasted on this day. */
+    readonly until?: string | null;
+    readonly isBox?: boolean;
   }): NoticeWords => ({
     title: `Set aside ${o.bags} ${shortCoffee(o.coffee)} for ${o.name}`,
-    body: `Promised for ${o.by}.`,
+    body: o.by
+      ? `Promised for ${o.by}.`
+      : o.until
+        ? `Keep it. The rest is roasted on ${weekdayName(o.until)}, ${dateName(o.until)}.`
+        : o.isBox
+          ? "It goes in a box."
+          : "",
   }),
   do_not_hand_over: (o: { readonly coffee: string; readonly roastedOn: string }): NoticeWords => ({
     title: `Do not hand over the ${dateName(o.roastedOn)} ${shortCoffee(o.coffee)}`,
@@ -93,7 +103,7 @@ export const teamNotices = {
   }),
   did_you_roast: (o: { readonly people: number }): NoticeWords => ({
     title: "Did you roast today?",
-    body: `${people(o.people)} still ${o.people === 1 ? "sees" : "see"} “Roasts today”.`,
+    body: `${people(o.people)} still ${o.people === 1 ? "waits" : "wait"} to hear it.`,
   }),
   are_they_ready: (o: { readonly people: number }): NoticeWords => ({
     title: `${people(o.people)} ${o.people === 1 ? "waits" : "wait"} for ${o.people === 1 ? "a bag" : "their coffee"}`,

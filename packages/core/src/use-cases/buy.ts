@@ -401,7 +401,7 @@ export function makePay({ unit, clock, payments, secrets, settlePayment }: PayDe
       }
 
       const drafts = await tx.orders.ofCheckout(checkoutId);
-      await tx.shopping.lockRoasts(drafts.flatMap((o) => (o.roastId ? [o.roastId] : [])));
+      await tx.shopping.lockRoasts(roastsOf(drafts));
       const { wish } = checkout;
       if (wish.usePoints && checkout.person.userId) await tx.points.lock(checkout.person.userId);
       const addressHash = doorOf(secrets, wish);
@@ -574,7 +574,7 @@ export function makeSettlePayment({ unit, clock, secrets, payments }: SettleDeps
       const now = clock.now();
       const orders = await tx.orders.ofCheckout(checkoutId);
       const [first] = orders;
-      await tx.shopping.lockRoasts(orders.flatMap((o) => (o.roastId ? [o.roastId] : [])));
+      await tx.shopping.lockRoasts(roastsOf(orders));
       // A turn of a regular order kept its place in the roast. From now on its order has it.
       const turn = await tx.regulars.turnOf(checkoutId);
       if (turn && first) await tx.regulars.saveTurn(turn.turnId, { status: "charged", orderId: first.id });
@@ -634,8 +634,8 @@ async function place(tx: Tx, draft: OrderRecord, paymentId: string, now: Date): 
     at: now,
   });
   await tx.outbox.add({ kind: "email", email: "shop_new_order", about: { orderId: order.id } });
-  // It is on the shelf now, and somebody else could take it.
-  if (order.fulfillment === "pickup" && order.roastId === null)
+  // It is on the shelf now, and somebody else could take it, also when the rest of the order is still roasted.
+  if (order.items.some((i) => i.roastId === null))
     await tx.outbox.add({ kind: "email", email: "set_aside", about: { orderId: order.id } });
 
   // Two people paid in the same moment for the last bag. The money is in, so the customer decides.
@@ -644,6 +644,9 @@ async function place(tx: Tx, draft: OrderRecord, paymentId: string, now: Date): 
   if (gone.length + full.length > 0)
     await askWhatInstead(tx, order, [...gone, ...full], gone.length > 0 ? LAST_BAG : LAST_PLACES, now);
 }
+/** Every roast that makes one of these bags: with "one trip" that can be two in one order. */
+const roastsOf = (orders: readonly OrderRecord[]): readonly string[] =>
+  orders.flatMap((o) => o.items.flatMap((i) => i.roastId ?? []));
 const LAST_BAG = "The last bag was sold in the same minute.";
 const LAST_PLACES = "The last places in this roast were taken in the same minute.";
 

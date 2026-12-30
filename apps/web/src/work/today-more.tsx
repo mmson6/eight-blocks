@@ -2,7 +2,7 @@ import type { Today, Work, WorkLine } from "@eightblocks/contracts";
 import { ButtonLink, Line, Lines, Muted, Note, Row, Stack, Text, Title } from "@eightblocks/ui";
 import * as w from "@eightblocks/words";
 import { paths } from "../paths";
-import { ItIsGone, ShelfIsRight, TakeOff } from "./shelf-buttons";
+import { ItIsGone, SetAsideNow, ShelfIsRight, TakeOff } from "./shelf-buttons";
 
 // What the page Today says besides the work of the day: what will stop the orders soon, the count before closing, and bags that belong to nobody.
 
@@ -123,6 +123,31 @@ export function CountTheShelf({ work, today: t }: { readonly work: Work; readonl
 }
 
 /** The money went back, or nobody came: the bag still stands there, and belongs to nobody any more (roasters 3.16). */
+/** Ready bags that were sold in an order that is not complete yet, or that goes in a box: nobody else should buy them. */
+export function KeepThese({ work, today: t }: { readonly work: Work; readonly today: Today }) {
+  if (t.toKeep.length === 0) return null;
+  return (
+    <Stack gap={4} as="section">
+      <Row between align="baseline" gap={16}>
+        <Title>Ready bags that were sold</Title>
+        <Muted>{w.count(t.toKeep.length, "order")}</Muted>
+      </Row>
+      <Lines label="Ready bags that were sold">
+        {t.toKeep.map((o) => (
+          <Line
+            key={o.number}
+            title={o.name}
+            sub={`${o.coffees}. ${w.keepSays(o.keep.until, o.bags, work.today)}`}
+            to={paths.shop(work.slug, `orders/${o.number}`)}
+          >
+            <SetAsideNow shop={work.slug} name={o.name} bags={o.keep.bags} />
+          </Line>
+        ))}
+      </Lines>
+    </Stack>
+  );
+}
+
 export function OffTheShelf({ work, today: t }: { readonly work: Work; readonly today: Today }) {
   if (t.offShelf.length === 0) return null;
   return (

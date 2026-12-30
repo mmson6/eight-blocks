@@ -9,7 +9,7 @@ const CAN_BEGIN = (of: "d" | "g") =>
   sql`(${sql.ref(`${of}.platform`)} = 'android' or ${sql.ref(`${of}.live_token`)} is not null)`;
 /** Bought from the ready bags, and at least one of them is there. Of one that nobody can find, the lock screen says nothing. */
 const FROM_THE_SHELF = sql`(o.status = 'placed' and o.roast_id is null and o.change_until is null
-  and exists (select 1 from order_item i where i.order_id = o.id and i.roasted_on is not null and i.money_back_bags < i.quantity))`;
+  and exists (select 1 from order_item i where i.order_id = o.id and i.roasted_on is not null and i.quantity > 0))`;
 /** The switch for the lock screen (App 8.17). It is on until somebody switches it off. */
 const WANTS = (user: RawBuilder<unknown>) =>
   sql<boolean>`not exists (select 1 from message_preference m where m.user_id = ${user} and m.channel = 'push'

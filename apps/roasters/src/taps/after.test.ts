@@ -1,6 +1,6 @@
-import type { CoffeeAtWork, RoastPlan } from "@eightblocks/contracts";
+import type { CoffeeAtWork, RoastPlan, Today } from "@eightblocks/contracts";
 import { describe, expect, it, vi } from "vitest";
-import { planAfter } from "./after";
+import { keepAfter, planAfter } from "./after";
 import type { KeptTap, Tap } from "./queue";
 
 vi.mock("./queue", () => ({}));
@@ -70,5 +70,28 @@ describe("a roast with what was tapped here, before our server knows it", () => 
   it("a tap for another roast changes nothing here", () => {
     const other = { what: "roasted", roast: "x", products: null, on: "2027-04-22" } as Tap;
     expect(seen(planAfter(both, [tap(other)]))).toEqual(seen(both));
+  });
+});
+
+describe("ready bags that were sold, with what was tapped here", () => {
+  const line = (number: string, ...bags: number[]) =>
+    ({
+      number,
+      keep: { until: null, bags: bags.map((bag) => ({ item: number, bag })) },
+    }) as unknown as Today["toKeep"][number];
+  const pack = (number: string, bags: number[], packed = true) =>
+    ({ what: "pack", bags: bags.map((bag) => ({ item: number, bag })), packed }) as Tap;
+  const left = (...taps: Tap[]) =>
+    keepAfter(
+      [line("one", 1), line("two", 1, 2)],
+      taps.map((t, i) => tap(t, i)),
+    ).map((l) => l.number);
+
+  it("a line is gone once every bag of it is set aside, and there again after an undo", () => {
+    expect(left()).toEqual(["one", "two"]);
+    expect(left(pack("one", [1]))).toEqual(["two"]);
+    expect(left(pack("two", [1]))).toEqual(["one", "two"]);
+    expect(left(pack("two", [1, 2]))).toEqual(["one"]);
+    expect(left(pack("one", [1]), pack("one", [1], false))).toEqual(["one", "two"]);
   });
 });

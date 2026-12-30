@@ -82,7 +82,7 @@ import {
 import * as w from "@eightblocks/words";
 import type { Entered } from "../door";
 import type { Open } from "../open";
-import { iso, isoOrNull, lookOf, photoOf } from "../views";
+import { iso, isoOrNull, leftOutView, lookOf, photoOf } from "../views";
 
 // The day of a roastery (Web group 7 and 14). The door has checked that this person works there, the use case asks the
 // database once more, and staff never gets an amount.
@@ -302,6 +302,7 @@ export function workRoutes(open: Open, app: App) {
         })),
       },
       toSetAside: t.toSetAside.map(lineView),
+      toKeep: t.toKeep.map((l) => ({ ...lineView(l), keep: l.keep })),
       pickups: t.pickups.map(lineView),
       toShip: t.toShip.map(lineView),
       forBusinesses: t.forBusinesses,
@@ -569,6 +570,7 @@ export function workRoutes(open: Open, app: App) {
         roastedOn: item.roastedOn,
         stopped,
       })),
+      without: leftOutView(order),
       history: o.history.map((h) => ({ ...h, at: iso(h.at) })),
       money: o.money && {
         coffeeCents: o.money.coffee,
@@ -577,6 +579,7 @@ export function workRoutes(open: Open, app: App) {
         because: o.money.because,
         cardFeeCents: o.money.cardFee,
         labelCents: o.money.label,
+        backCents: o.money.back,
         receiveCents: o.money.receive,
         oursCents: o.money.ours,
         paidOn: o.money.paidOn,

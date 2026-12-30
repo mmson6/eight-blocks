@@ -206,6 +206,7 @@ export function makeShelfPages({ database, clock }: WorkPageDeps) {
               sql<string>`count(distinct coalesce(k.user_id, k.guest_email::text))`.as("people"),
             ])
             .where("v.product_id", "=", id)
+            .where("i.quantity", ">", 0)
             .where("o.status", "not in", ["draft", "cancelled", "refunded"])
             .where("o.is_test", "=", false)
             .executeTakeFirst();

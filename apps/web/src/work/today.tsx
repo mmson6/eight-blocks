@@ -29,7 +29,7 @@ import { type BagsToHandOver, HandOver } from "./hand-over";
 import { AskLater, NewTimes } from "./late";
 import { onTheShelf, whatFor } from "./line-words";
 import { Live } from "./live";
-import { CountTheShelf, OffTheShelf, Soon } from "./today-more";
+import { CountTheShelf, KeepThese, OffTheShelf, Soon } from "./today-more";
 
 /** What the counter needs to know about bags that wait. Others with the same first name are named too. */
 export const bagsOf = (o: WorkLine, all: readonly WorkLine[], today: string): BagsToHandOver => ({
@@ -66,7 +66,7 @@ export function TodayPage({ work, today: t }: { readonly work: Work; readonly to
   const order = (o: WorkLine) => to(`orders/${o.number}`);
   const nothing =
     !t.roast &&
-    t.offShelf.length === 0 &&
+    t.offShelf.length + t.toKeep.length === 0 &&
     t.pickups.length + t.toShip.length + t.toSetAside.length + t.forBusinesses.length + t.fresher.length ===
       0;
   const calm = nothing && t.late.length === 0 && t.questions.length === 0;
@@ -110,6 +110,7 @@ export function TodayPage({ work, today: t }: { readonly work: Work; readonly to
               </Lines>
             </Part>
           ) : null}
+          <KeepThese work={work} today={t} />
           {t.toSetAside.length > 0 ? (
             <Part title="Set aside for pickup" more={<Muted>{w.count(t.toSetAside.length, "order")}</Muted>}>
               <Lines label="Set aside for pickup">

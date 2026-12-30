@@ -1,4 +1,5 @@
 import { newBag, refundPaid, reversed } from "../../books/entries";
+import type { OrderStatus } from "../../orders/transitions";
 import { feesBackFor, refundFor } from "../../pricing/refund";
 import { localTime } from "../../shared/local-time";
 import { type Cents, cents } from "../../shared/money";
@@ -50,14 +51,20 @@ export interface MoneyBack {
   readonly look?: 1 | 2;
 }
 
+/** The shop has not given it away yet. */
+const IN_THE_SHOP: readonly OrderStatus[] = ["placed", "scheduled", "roasted", "ready", "expired"];
+
 export interface GivenBack {
   readonly refundIds: readonly string[];
   readonly amount: Cents;
 }
 
-/** What the bags in this order cost at list price. */
+/** What the bags of this order cost at list price, also those that it goes on without. */
 export const bagsOf = (order: OrderRecord): Cents =>
-  cents(order.items.reduce((n, i) => n + i.price * i.quantity, 0));
+  cents(
+    order.items.reduce((n, i) => n + i.price * i.quantity, 0) +
+      order.without.reduce((n, i) => n + i.price * i.bags, 0),
+  );
 
 /** Bags of this line for which its customer has got nothing yet, neither money nor another bag. */
 export const openBags = (i: Pick<OrderItem, "quantity" | "replaced" | "moneyBack">): number =>
@@ -120,7 +127,12 @@ export async function giveMoneyBack(tx: Tx, o: MoneyBack): Promise<GivenBack> {
     const of = cents(bagsOf(o.order) - (await tx.refunds.givenForNewBag(o.order.id)));
     await unmake(tx, o.order, now, { part: coffee, of });
   }
-  await tx.orders.settledWithMoney(o.coffee === undefined ? openLines(o.order.items) : (o.bags ?? []));
+  const some = o.coffee === undefined ? openLines(o.order.items) : (o.bags ?? []);
+  // A part of an order that the shop still has: it goes on without these bags, so nobody makes them, or looks for them. Only a bag of a stopped roast
+  // stays in the lists until they come (`withoutTheStopped`). It stands on the shelf beside the good one, and somebody has to know that it must not leave.
+  const goesOn = o.coffee !== undefined && o.undoesSale && IN_THE_SHOP.includes(o.order.status);
+  if (goesOn && o.reason !== "batch_stopped") await tx.orders.leaveOut(o.order.id, some);
+  else await tx.orders.settledWithMoney(some);
   const ids: string[] = [];
   let amount = 0;
 

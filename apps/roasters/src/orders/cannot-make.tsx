@@ -34,6 +34,9 @@ export function CannotMakeSheet() {
       </Sheet>
     );
   const first = w.firstName(o.called) || "The customer";
+  // A bag that is there already needs nobody to make it.
+  const isThere = (id: string) => o.items.find((i) => i.id === id)?.roastedOn != null;
+  const some = o.lineItems.filter((i) => !isThere(i.item));
   const send = () => {
     if (!reason) return;
     const body = { reason, note: note.trim() || null, items: only.length > 0 ? [...only] : null };
@@ -63,9 +66,9 @@ export function CannotMakeSheet() {
       }
     >
       <T k="h2">{`Why? ${first} will read this.`}</T>
-      {o.lineItems.length > 1 ? (
+      {some.length > 1 ? (
         <Rows title="Only some of it? Tap which">
-          {o.lineItems.map((i) => {
+          {some.map((i) => {
             const on = only.includes(i.item);
             return (
               <Row

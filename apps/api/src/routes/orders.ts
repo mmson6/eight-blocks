@@ -45,7 +45,7 @@ import {
 import * as w from "@eightblocks/words";
 import type { z } from "zod";
 import type { Open } from "../open";
-import { iso, isoOrNull, lookOf, photoOf, shopBrief } from "../views";
+import { iso, isoOrNull, leftOutView, lookOf, photoOf, shopBrief } from "../views";
 
 type Step = z.infer<typeof CustomerStep>;
 const STEPS: readonly string[] = [
@@ -139,6 +139,7 @@ export function orderView(app: App, page: OrderOnPage): Order {
         stopped: more?.stopped ?? false,
       };
     }),
+    without: leftOutView(order),
     money: {
       coffeeCents: order.coffee,
       discountCents: order.ours - order.points.cents,

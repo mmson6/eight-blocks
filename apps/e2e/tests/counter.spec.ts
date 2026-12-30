@@ -201,6 +201,26 @@ test("a bag from the shelf, bought by somebody who stands in the shop", { tag: "
   await expect(page.getByText("Pickups waiting").first()).toBeVisible();
 });
 
+test("a bag from the shelf in an order that still waits for a roast is kept until then", {
+  tag: "@s119",
+}, async ({ page, given, stand }) => {
+  await given.clock({ to: "2027-04-15T15:09:00Z" });
+  await given.order({
+    email: DANA,
+    name: "Dana Kim",
+    lines: [
+      { coffee: "blue-door/honduras-marcala", from: "shelf" },
+      { coffee: "blue-door/ethiopia-guji-hambela" },
+    ],
+  });
+  await workAs(page, given, stand.url, "jamie");
+  await expect(page.getByRole("heading", { name: "A ready bag was sold" })).toBeVisible();
+  await expect(page.getByText("Keep it. The rest is roasted on Tuesday").first()).toBeVisible();
+  await page.getByRole("button", { name: "It is set aside, Dana K." }).first().click();
+  await expect(page.getByRole("heading", { name: "A ready bag was sold" })).toBeHidden();
+  await expect(page.getByRole("heading", { name: "Ready bags that were sold" })).toBeHidden();
+});
+
 test("closed early today, and noon on another day", { tag: "@s117" }, async ({
   page,
   given,

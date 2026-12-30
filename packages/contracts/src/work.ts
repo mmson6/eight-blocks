@@ -13,7 +13,7 @@ import {
 } from "./common";
 import { Standing } from "./customers";
 import { endpoint } from "./endpoint";
-import { OrderStatus, ProblemKind, ReportStatus, StopReason, TalkLine } from "./orders";
+import { LeftOut, OrderStatus, ProblemKind, ReportStatus, StopReason, TalkLine } from "./orders";
 
 // The day of a roastery (Web group 7 and 14). Everything here is seen by the team only. Amounts are left out for staff:
 // `money` is null for them.
@@ -374,6 +374,18 @@ export const RoastPlan = RoastBrief.extend({
 });
 export type RoastPlan = z.infer<typeof RoastPlan>;
 
+/**
+ * A bag from the shelf in an order that still waits for a roast, or that goes in a box. Somebody takes it away from those that anybody can buy, and
+ * its customer hears nothing of it.
+ */
+export const ToKeep = z.object({
+  /** The rest is roasted on this day. null: nothing else is in it, and it goes in a box. */
+  until: Day.nullable(),
+  /** One tick for each (`tickPacked`). */
+  bags: z.array(z.object({ item: z.string(), bag: z.number() })),
+});
+export type ToKeep = z.infer<typeof ToKeep>;
+
 export const Today = z.object({
   /** The clock of the server. */
   now: Moment,
@@ -395,6 +407,8 @@ export const Today = z.object({
     ),
   }).nullable(),
   toSetAside: z.array(WorkLine),
+  /** Only the bags from the shelf stand in these lines. */
+  toKeep: z.array(WorkLine.extend({ keep: ToKeep })),
   pickups: z.array(WorkLine),
   toShip: z.array(WorkLine),
   /** Roasted, and it leaves for a café or an office today, or should have left already. */
@@ -763,6 +777,8 @@ export const ShopOrder = z.object({
       stopped: z.boolean(),
     }),
   ),
+  /** Nobody makes these bags, or looks for them. */
+  without: z.array(LeftOut),
   history: z.array(
     z.object({
       what: z.string(),
@@ -783,6 +799,8 @@ export const ShopOrder = z.object({
       cardFeeCents: Cents,
       /** The label of a new bag, or free shipping by the shop. */
       labelCents: Cents,
+      /** What went back to the customer is not the shop's any more, less our commission and the card fee, which come back, too. */
+      backCents: Cents,
       receiveCents: Cents,
       /** The customer paid this much less, and that is on us. */
       oursCents: Cents,

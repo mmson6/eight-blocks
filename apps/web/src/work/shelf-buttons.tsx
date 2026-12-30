@@ -1,6 +1,6 @@
 "use client";
 
-import { handOverMany, shelfIsRight, takeOffShelf } from "@eightblocks/contracts";
+import { handOverMany, shelfIsRight, type ToKeep, takeOffShelf, tickPacked } from "@eightblocks/contracts";
 import { Button, Row, Text } from "@eightblocks/ui";
 import * as w from "@eightblocks/words";
 import { useRouter } from "next/navigation";
@@ -63,6 +63,41 @@ export function ItIsGone({
         }}
       >
         {sure ? "Yes, it is gone" : "It is gone"}
+      </Button>
+      <Wrong>{wrong}</Wrong>
+    </>
+  );
+}
+
+/** A ready bag that was sold in an order that is not complete yet: it stands with its name on it now, and nobody hears anything. */
+export function SetAsideNow({
+  shop,
+  name,
+  bags,
+  done,
+}: {
+  readonly shop: string;
+  readonly name: string;
+  readonly bags: ToKeep["bags"];
+  readonly done?: () => Promise<void>;
+}) {
+  const router = useRouter();
+  const { busy, wrong, run } = useCall();
+  return (
+    <>
+      <Button
+        small
+        busy={busy}
+        aria-label={`${bags.length === 1 ? "It is" : "They are"} set aside, ${name}`}
+        onClick={() =>
+          run(async () => {
+            await askApi(tickPacked, { params: { shop }, body: { bags: [...bags], packed: true } });
+            await done?.();
+            router.refresh();
+          })
+        }
+      >
+        {bags.length === 1 ? "It is set aside" : "They are set aside"}
       </Button>
       <Wrong>{wrong}</Wrong>
     </>

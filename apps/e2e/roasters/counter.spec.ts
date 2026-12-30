@@ -1,6 +1,7 @@
 import {
   AT,
   byAnother,
+  COFFEE,
   coffeeId,
   expect,
   itLeaves,
@@ -365,6 +366,47 @@ test("a ready bag was sold, and there is none", { tag: ["@s119"] }, async ({ pho
     `GET /roaster/blue-door/orders/${number}`,
   );
   expect(order.asks?.kind).toBe("cannot_make");
+});
+
+test("a ready bag was sold in an order that still waits for a roast: somebody keeps it until then", {
+  tag: ["@s119"],
+}, async ({ phone, given, browser }) => {
+  await phone.clock({ to: "2027-04-15T15:09:00Z" });
+  const { number } = await given.order({
+    ...DANA,
+    lines: [{ coffee: "blue-door/honduras-marcala", from: "shelf" }, { coffee: COFFEE.guji }],
+  });
+  await workAs(phone, "jamie");
+  await expect(phone.text("It still stands with those that anybody can buy.")).toBeVisible();
+  await phone.press("Set it aside");
+  await expect(phone.text("Just sold. Set it aside.")).toBeVisible();
+  await expect(
+    phone.text(
+      "Keep it for Dana. The rest of the order is roasted on Tuesday, and then all of it goes together.",
+    ),
+  ).toBeVisible();
+  // Only the bag that is there has a sticker now.
+  await phone.press("Print its sticker");
+  await expect(phone.title("1 sticker")).toBeVisible();
+  await phone.press("Close");
+  await phone.press("It is set aside");
+  await expect(phone.text("Kept for Dana until Tuesday.")).toBeVisible();
+  await phone.open("/orders?show=shelf");
+  await expect(phone.text("Just sold. Set them aside")).toHaveCount(0);
+  // From now on the order looks like any other one that waits for its roast.
+  await phone.open(`/order/${number}`);
+  await expect(phone.text("Just sold. Set it aside.")).toHaveCount(0);
+  await expect(phone.text(/Guji Hambela/).first()).toBeVisible();
+
+  // The Guji cannot be made, and she takes the money for it. Nobody looks for two bags after that. The other one is there, so nobody asks which.
+  await phone.press(/^We cannot make it/);
+  await expect(phone.text("Only some of it? Tap which")).toHaveCount(0);
+  await phone.pick("The roaster broke down");
+  await phone.press("Ask Dana");
+  await itLeaves(phone, /^We ask Dana in/);
+  await byAnother(phone, browser, given, DANA, `POST /shop/orders/${number}/choice`, { option: "refund" });
+  await phone.open(`/order/${number}`);
+  await expect(phone.text("Ethiopia Guji Hambela is not in it any more. The money went back.")).toBeVisible();
 });
 
 test("the sticker of a bag that was sold a moment ago comes out by itself", { tag: ["@s119"] }, async ({

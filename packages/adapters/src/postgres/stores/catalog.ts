@@ -479,7 +479,7 @@ export function bagsOrdered(
       .where("v.product_id", "in", [...ids])
       .where("o.status", "in", ["placed", "scheduled"])
       .where("o.is_test", "=", false)
-      .$if(roastIds !== undefined, (q) => q.where("o.roast_id", "in", [...(roastIds ?? [])]))
+      .$if(roastIds !== undefined, (q) => q.where("i.roast_id", "in", [...(roastIds ?? [])]))
       .groupBy("v.product_id")
       .execute();
     return new Map(rows.map((r) => [r.product_id, Number(r.n)]));

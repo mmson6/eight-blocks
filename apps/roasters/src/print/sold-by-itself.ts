@@ -26,13 +26,20 @@ export function usePrintsSold(shop: string): void {
   const { pulse } = beat.useNow();
   const tablet = useTablet();
   const isOn = usePrinterByItself() !== null && tablet?.printsSold === true;
-  const sold = (pulse?.toSetAside ?? []).map((b) => b.number).join();
+  // "EB-1062", and with its lines where only some of the bags were on the shelf: "EB-1062 a b".
+  const sold = (pulse?.toSetAside ?? [])
+    .map((b) => [b.number, ...new Set(b.keep?.bags.map((x) => x.item))].join(" "))
+    .join();
   useEffect(() => {
-    if (isOn && sold) for (const number of sold.split(",")) void printOnce(shop, number);
+    if (!isOn || !sold) return;
+    for (const one of sold.split(",")) {
+      const [number = "", ...items] = one.split(" ");
+      void printOnce(shop, number, items);
+    }
   }, [isOn, sold, shop]);
 }
 
-async function printOnce(shop: string, number: string): Promise<void> {
+async function printOnce(shop: string, number: string, items: readonly string[]): Promise<void> {
   const known = keptValue<readonly string[]>(KEPT) ?? [];
   if (known.includes(number)) return;
   // Also when the printer is off: it must not come out twice, and the page of the bag prints it, too.
@@ -42,7 +49,9 @@ async function printOnce(shop: string, number: string): Promise<void> {
     const isOut = await printStickers({
       shop: of.shop,
       address: of.withAddress ? of.address : null,
-      bags: of.stickers.map((sticker) => ({ sticker, color: "straw" })),
+      bags: of.stickers
+        .filter((s) => items.length === 0 || items.includes(s.item))
+        .map((sticker) => ({ sticker, color: "straw" })),
       own: [],
       paper: "roll",
       used: 0,

@@ -10,10 +10,10 @@ const shown = makeShared<{ readonly list: Shown }>({ list: "shelf" });
 /** Without a pickup there is no shelf, and without boxes no list of them, except for what is still there from before. */
 export function useLists(): readonly Shown[] {
   const { pickup, boxes } = useOffers();
-  const { day, pickups, toSetAside } = useWork();
+  const { day, pickups, toSetAside, toKeep } = useWork();
   const all: readonly Shown[] = ["shelf", "ship", "roast", "done"];
   const isThere: Readonly<Partial<Record<Shown, boolean>>> = {
-    shelf: pickup || pickups.length + toSetAside.length > 0,
+    shelf: pickup || pickups.length + toSetAside.length + toKeep.length > 0,
     ship: boxes || (day.data?.toShip.length ?? 0) > 0,
   };
   return all.filter((list) => isThere[list] ?? true);

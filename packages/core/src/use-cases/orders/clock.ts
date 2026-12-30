@@ -13,7 +13,7 @@ import type { MenuShop } from "../menu";
 import { oneByOne } from "../one-by-one";
 import { ASIDE_MINUTES, opensNext } from "../price-bag";
 import type { OrderRecord, Tx } from "../tx";
-import { applyChoice } from "./choose";
+import { applyChoice, withoutTheStopped } from "./choose";
 import { giftWaits } from "./gifts";
 import { may } from "./may";
 import { isComingBack, longerHold } from "./moving";
@@ -197,8 +197,9 @@ export const makeEndHolds =
           await longerHold(tx, order, system, now);
           return 1;
         }
-        await tx.orders.step(order, {
-          to: may(order, "expire_hold", "clock", now),
+        const left = await withoutTheStopped(tx, order);
+        await tx.orders.step(left, {
+          to: may(left, "expire_hold", "clock", now),
           event: "expired",
           at: now,
           by: system,

@@ -146,6 +146,10 @@ function Order({ order: o, today }: { readonly order: PaymentOrder; readonly tod
               .map((i) => `${i.quantity} ${i.name}, ${i.size}, ${w.grind(i.grind).toLowerCase()}`)
               .join("; "),
           ],
+          o.without.length > 0 && [
+            "Not in it any more",
+            o.without.map((i) => `${i.quantity} ${i.name}, ${i.size}`).join("; "),
+          ],
           [
             o.get === "pickup" ? "Picks up" : "Ships to",
             o.get === "pickup"

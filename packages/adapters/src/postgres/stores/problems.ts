@@ -333,7 +333,7 @@ export function stopStore(trx: Scoped, now: () => Date): Stops {
       trx,
       sql`select i.order_id from batch_stop s join order_item i on i.roasted_on = s.roasted_on
             join product_variant v on v.id = i.product_variant_id
-          where s.id = ${stopId} and ${isOf(sql.ref("s.product_id"))}`,
+          where s.id = ${stopId} and i.quantity > 0 and ${isOf(sql.ref("s.product_id"))}`,
       now(),
     );
   return {
@@ -413,7 +413,7 @@ export function stopStore(trx: Scoped, now: () => Date): Stops {
             sum(greatest(0, i.quantity - i.money_back_bags - coalesce(
               (select sum(n.quantity) from order_item n where n.instead_of_id = i.id), 0)))::int as open
           from order_item i join product_variant v on v.id = i.product_variant_id join orders o on o.id = i.order_id
-          where i.roasted_on = ${roastedOn} and not o.is_test and ${isOf(productId)}
+          where i.roasted_on = ${roastedOn} and i.quantity > 0 and not o.is_test and ${isOf(productId)}
             and (o.status in ('placed', 'scheduled', 'roasted', 'ready', 'shipped', 'fulfilled', 'expired')
                  or (${alsoRefunded} and o.status = 'refunded' and exists (
                        select 1 from order_event e where e.order_id = o.id and e.kind in ('handed_over', 'shipped'))))
@@ -542,7 +542,8 @@ export function stopStore(trx: Scoped, now: () => Date): Stops {
           left join batch_stop_order b on b.batch_stop_id = s.id and b.order_id = ${orderId}
           where (s.reopened_at is null or (b.order_id is not null and ${STOP_COUNTS}))
             and exists (select 1 from order_item i join product_variant v on v.id = i.product_variant_id
-                        where i.order_id = ${orderId} and i.roasted_on = s.roasted_on and ${isOf(sql.ref("s.product_id"))})
+                        where i.order_id = ${orderId} and i.quantity > 0 and i.roasted_on = s.roasted_on
+                          and ${isOf(sql.ref("s.product_id"))})
           order by s.kind desc, s.stopped_at limit 1`.execute(trx);
         const [s] = rows;
         return s ? { stopId: s.id, kind: s.kind } : null;
@@ -550,18 +551,18 @@ export function stopStore(trx: Scoped, now: () => Date): Stops {
 
     heldBack: (orderId) =>
       asSystem(trx, async () => {
-        const { rows } = await sql<{ bags: number }>`
-          select coalesce(sum(i.quantity), 0)::int as bags
+        const { rows } = await sql<{ id: string }>`
+          select i.id
           from order_item i
           join product_variant v on v.id = i.product_variant_id
-          where i.order_id = ${orderId}
+          where i.order_id = ${orderId} and i.quantity > 0
             and exists (select 1 from batch_stop s left join batch_stop_order b
                           on b.batch_stop_id = s.id and b.order_id = i.order_id
                         where s.roasted_on = i.roasted_on and ${isOf(sql.ref("s.product_id"))}
                           and (s.reopened_at is null or (b.order_id is not null and ${STOP_COUNTS})))`.execute(
           trx,
         );
-        return rows[0]?.bags ?? 0;
+        return rows.map((r) => r.id);
       }),
 
     // As the person themselves.

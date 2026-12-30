@@ -28,7 +28,7 @@ import { NotFound } from "@eightblocks/core";
 import type { Entered } from "../door";
 import { passkeyIsFresh } from "../door";
 import type { Open } from "../open";
-import { iso, isoOrNull } from "../views";
+import { iso, isoOrNull, leftOutView } from "../views";
 import { signedIn } from "./account";
 
 /** Behind our own doors there is always one of us. */
@@ -122,6 +122,7 @@ export function oursDayRoutes(open: Open, app: App) {
           quantity: i.quantity,
           cents: i.price * i.quantity,
         })),
+        without: leftOutView(o),
         coffeeCents: o.coffee,
         discountCents: o.ours,
         shippingCents: o.shipping,

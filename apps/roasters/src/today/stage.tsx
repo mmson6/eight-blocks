@@ -164,7 +164,7 @@ function DidYouRoast({ on, people, Of }: { readonly on: string; readonly people:
       field={amber}
       sign={{
         icon: "clock",
-        says: `${personCount(people)} still ${people === 1 ? "sees" : "see"} “Roasts ${isToday ? "today" : w.weekdayName(on)}”`,
+        says: `${personCount(people)} still ${people === 1 ? "waits" : "wait"} to hear it`,
       }}
       title={isToday ? "Did you roast today?" : `Did you roast on ${w.weekdayName(on)}?`}
       buttons={
@@ -354,6 +354,22 @@ export function StageShown({
           buttons={
             <Button kind="white" large to={paths.pack(stage.on)}>
               {stage.left < stage.of ? "Go on packing" : "Pack them"}
+            </Button>
+          }
+        />
+      );
+    case "keep":
+      return (
+        <Of
+          field={now}
+          sign={{ says: "Just sold" }}
+          amount={{ n: String(stage.bags), unit: stage.bags === 1 ? "ready bag" : "ready bags" }}
+          sub={`${stage.bags === 1 ? "It still stands" : "They still stand"} with those that anybody can buy.`}
+          coffees={stage.coffees}
+          isBeside
+          buttons={
+            <Button kind="white" large to={stage.to}>
+              {stage.bags === 1 ? "Set it aside" : "Set them aside"}
             </Button>
           }
         />

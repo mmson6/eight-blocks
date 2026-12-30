@@ -1,4 +1,4 @@
-import type { BatchAtWork, CoffeeAtWork, PackBag, RoastPlan, WorkLine } from "@eightblocks/contracts";
+import type { BatchAtWork, CoffeeAtWork, PackBag, RoastPlan, Today, WorkLine } from "@eightblocks/contracts";
 import { NO_COLOR } from "@eightblocks/phone/look/colors";
 import type { KeptTap, Tap } from "./queue";
 import { UNDO_MS } from "./undo-time";
@@ -48,10 +48,22 @@ export function linesAfter(
 /** Handed over by this device, and nobody else knows it yet. */
 export const isHanded = (line: LineHere): boolean => line.here?.what === "handed";
 
-export function bagsAfter(bags: readonly PackBag[], taps: readonly KeptTap[]): readonly PackBag[] {
+/** What was ticked here for each bag. null: the tick was taken back. */
+function ticksIn(taps: readonly KeptTap[]): ReadonlyMap<string, { readonly at: string } | null> {
   const ticks = new Map<string, { readonly at: string } | null>();
   for (const t of some(taps, "pack"))
     for (const { item, bag } of t.tap.bags) ticks.set(`${item} ${bag}`, t.tap.packed ? { at: at(t) } : null);
+  return ticks;
+}
+type KeepLine = Today["toKeep"][number];
+/** Bags from the shelf that somebody still has to take away from the others, for an order that is not complete yet. */
+export function keepAfter(lines: readonly KeepLine[], taps: readonly KeptTap[]): readonly KeepLine[] {
+  const ticks = ticksIn(taps);
+  return lines.filter((l) => l.keep.bags.some((b) => !ticks.get(`${b.item} ${b.bag}`)));
+}
+
+export function bagsAfter(bags: readonly PackBag[], taps: readonly KeptTap[]): readonly PackBag[] {
+  const ticks = ticksIn(taps);
   if (ticks.size === 0) return bags;
   return bags.map((b) => {
     const tick = ticks.get(`${b.item} ${b.bag}`);

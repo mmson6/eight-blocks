@@ -67,7 +67,14 @@ export function CannotMake({
                   `${w.day(o.next.on, o.today)}${o.get === "pickup" ? `, pickup from ${w.day(w.dayAt(o.next.pickupFrom, timeZone), o.today)}` : ""}`,
                 ],
                 ["Another coffee of yours", "If it costs more, we pay the difference"],
-                ["The money", o.replaces ? "For the first bag" : `${w.usd(o.totalCents)} go back`],
+                [
+                  "The money",
+                  o.replaces
+                    ? "For the first bag"
+                    : o.items.some((i) => i.roastedOn !== null)
+                      ? "For what you cannot make. The rest still comes"
+                      : `${w.usd(o.totalCents)} go back`,
+                ],
               ]}
             />
             <Muted size={14}>

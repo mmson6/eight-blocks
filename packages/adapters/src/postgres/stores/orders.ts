@@ -124,26 +124,28 @@ export async function loadOrders(trx: Scoped, now: Date, ids: readonly string[])
       if (!shop) throw new NotFound("roastery");
       const fee = o.fee_snapshot as { cardFeeCents?: number } | null;
       const mine = items.filter((i) => i.order_id === o.id);
-      const lines = mine.map(
-        (i): OrderItem => ({
-          id: i.id,
-          variantId: i.product_variant_id,
-          productId: i.product_id,
-          name: i.name_snapshot,
-          size: i.size_snapshot,
-          grams: i.grams ?? 0,
-          grind: i.grind,
-          quantity: i.quantity,
-          replaced: Number(i.replaced),
-          moneyBack: i.money_back_bags,
-          price: cents(i.unit_price_cents),
-          roastId: i.roast_id,
-          roastOn: i.roast_on,
-          roastedOn: i.roasted_on,
-          saidRoastedAt: i.said_roasted_at,
-          madeOf: partsFrom(i.made_of),
-        }),
-      );
+      const lines = mine
+        .filter((i) => i.quantity > 0)
+        .map(
+          (i): OrderItem => ({
+            id: i.id,
+            variantId: i.product_variant_id,
+            productId: i.product_id,
+            name: i.name_snapshot,
+            size: i.size_snapshot,
+            grams: i.grams ?? 0,
+            grind: i.grind,
+            quantity: i.quantity,
+            replaced: Number(i.replaced),
+            moneyBack: i.money_back_bags,
+            price: cents(i.unit_price_cents),
+            roastId: i.roast_id,
+            roastOn: i.roast_on,
+            roastedOn: i.roasted_on,
+            saidRoastedAt: i.said_roasted_at,
+            madeOf: partsFrom(i.made_of),
+          }),
+        );
       const askedOn = awaitedOn({ roastOn: o.roast_date, items: lines });
       return {
         id: o.id,
@@ -195,6 +197,17 @@ export async function loadOrders(trx: Scoped, now: Date, ids: readonly string[])
         isMissing: isMissing(lines),
         gift: gift ? giftFrom(gift) : null,
         items: lines,
+        without: mine
+          .filter((i) => i.left_out_bags > 0)
+          .map((i) => ({
+            id: i.id,
+            variantId: i.product_variant_id,
+            name: i.name_snapshot,
+            size: i.size_snapshot,
+            grind: i.grind,
+            bags: i.left_out_bags,
+            price: cents(i.unit_price_cents),
+          })),
       };
     });
   });
@@ -575,6 +588,19 @@ export function orderStore(trx: Scoped, now: () => Date): Orders {
         return cents(back);
       }),
 
+    leaveOut: (orderId, some, o) =>
+      asSystem(trx, async () => {
+        for (const { item, bags } of some)
+          await sql`update order_item set
+                      left_out_bags = left_out_bags + least(quantity, ${bags}::int),
+                      quantity = quantity - least(quantity, ${bags}::int),
+                      money_back_bags = case when ${o?.werePaidBack ?? false} then greatest(money_back_bags - ${bags}::int, 0)
+                                        else least(money_back_bags, quantity - least(quantity, ${bags}::int)) end,
+                      roast_id = case when quantity <= ${bags}::int then null else roast_id end
+                    where id = ${item.id}`.execute(trx);
+        await tellLockScreens(trx, theseOrders([orderId]), now());
+        await wakeWidgets(trx, theseOrders([orderId]), now());
+      }),
     settledWithMoney: (some) =>
       asSystem(trx, async () => {
         for (const { item, bags } of some)

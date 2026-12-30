@@ -94,7 +94,7 @@ export function makeCustomerPages({ database, clock }: Pick<WorkPageDeps, "datab
       select coalesce(p.name, '') as name, p.source, p.orders, p.last_on as "lastOn", p.last_order as "lastOrder",
         case when p.source = 'platform' then null else p.email end as email,
         (select i.name_snapshot from bought b join order_item i on i.order_id = b.id
-         where b.email = p.email group by 1 order by sum(i.quantity) desc, max(b.placed_at) desc limit 1) as usually,
+         where b.email = p.email and i.quantity > 0 group by 1 order by sum(i.quantity) desc, max(b.placed_at) desc limit 1) as usually,
         (select s.every_weeks from subscription s
          where s.user_id = p.user_id and s.roastery_id = ${o.shopId} and s.status = 'active'
          order by s.agreed_at limit 1) as "everyWeeks"

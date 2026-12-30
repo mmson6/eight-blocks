@@ -1,4 +1,5 @@
 import { type FolderTable, localTime, OUR_TIME_ZONE, type Who } from "@eightblocks/core";
+import { sql } from "kysely";
 import { type Scoped, withLook } from "../actor";
 import type { Database } from "../database";
 import { asSystem } from "../roles";
@@ -167,7 +168,7 @@ async function orderTable(trx: Scoped, userId: string, day: DayOf): Promise<Fold
       "i.name_snapshot",
       "i.size_snapshot",
       "i.grind",
-      "i.quantity",
+      sql<number>`i.quantity + i.left_out_bags`.as("quantity"),
       "i.unit_price_cents",
       "o.fulfillment",
       "o.status",

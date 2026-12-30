@@ -416,7 +416,22 @@ export interface OrderRecord extends OrderNow {
   readonly labelOn: "roastery" | "platform" | null;
   /** Somebody else drinks it (Web 12.9). The customer is still whoever paid. */
   readonly gift: GiftOfOrder | null;
+  /** What is in it now. */
   readonly items: readonly OrderItem[];
+  /** What was bought, too, and it goes on without: the money for it went back before the shop gave the order away. */
+  readonly without: readonly LeftOut[];
+}
+
+/** Bags of one line that nobody could make, or find. */
+export interface LeftOut {
+  /** The line. Some of its bags can still be in the order. */
+  readonly id: string;
+  readonly variantId: string;
+  readonly name: string;
+  readonly size: string;
+  readonly grind: string;
+  readonly bags: number;
+  readonly price: Cents;
 }
 
 export interface OrderItem {
@@ -427,6 +442,7 @@ export interface OrderItem {
   readonly size: string;
   readonly grams: number;
   readonly grind: string;
+  /** So many bags are in the order, always at least one. */
   readonly quantity: number;
   /** For so many of them a new bag was made, in an order of its own. */
   readonly replaced: number;
@@ -584,6 +600,13 @@ export interface Orders {
   takeBackOwed(orderId: string, share?: { readonly part: Cents; readonly of: Cents }): Promise<Cents>;
   /** Money went back for these bags. */
   settledWithMoney(some: readonly { readonly item: OrderItem; readonly bags: number }[]): Promise<void>;
+  /** The order goes on without these bags (`OrderRecord.without`). No roast makes them any more. */
+  leaveOut(
+    orderId: string,
+    some: readonly { readonly item: OrderItem; readonly bags: number }[],
+    /** Their money went back before (`settledWithMoney`). */
+    o?: { readonly werePaidBack: boolean },
+  ): Promise<void>;
 }
 
 /** One shop, as far as its own team changes it. */
@@ -1110,8 +1133,8 @@ export interface Stops {
     }[]
   >;
   reopen(id: string, at: Date): Promise<void>;
-  /** Bags in this order that must not leave the shop. */
-  heldBack(orderId: string): Promise<number>;
+  /** The lines of this order whose bags must not leave the shop. */
+  heldBack(orderId: string): Promise<readonly string[]>;
   /** The stop that keeps a bag of this order in the shop. null: none does. */
   whyHeldBack(
     orderId: string,

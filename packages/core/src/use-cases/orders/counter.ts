@@ -8,6 +8,7 @@ import { nobodyWaitsFor } from "./arrivals";
 import { askWhatInstead } from "./asking";
 import { changed } from "./changed";
 import { may } from "./may";
+import { toKeep } from "./one-trip";
 import { type Member, orderAt, type ShopDeps, type TapTime, tappedAt } from "./shop";
 
 // What happened to a bag at the counter (roasters 3.20 to 3.25): another one given, none left, or it lay on the table when they were gone.
@@ -47,6 +48,20 @@ export const makeAtCounter =
         }
         case "none_left": {
           const item = itemOf(order, o.itemId);
+          // One of the ready bags, in an order that still waits for a roast: it waits on, and only this bag is asked about.
+          if (toKeep(order).includes(item)) {
+            await tx.catalog.setReady(item.variantId, null);
+            await tx.orders.note(order.id, "counter", at, by, `none_left:${o.because}`);
+            await askWhatInstead(
+              tx,
+              order,
+              [item.id],
+              o.because === "not_found" ? NOT_FOUND : NONE_LEFT,
+              now,
+            );
+            await changed(tx, m, order, "none_left", { because: o.because, coffee: item.name });
+            return;
+          }
           // They hold it in their hands already: then it is a matter of the page for problems.
           if (order.status === "fulfilled") {
             await backOnShelf(tx, order, at, by, "none_left");

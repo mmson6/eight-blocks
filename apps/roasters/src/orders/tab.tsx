@@ -90,7 +90,7 @@ function OnPhone() {
 
 function OnTablet() {
   const [words, setWords] = useState("");
-  const asked = useAskedToFind();
+  const [asked, isNew] = useAskedToFind();
   const shown = useShown();
   const room = useRoom();
   const isWide = useShape() === "wide";
@@ -104,7 +104,7 @@ function OnTablet() {
           onChange={setWords}
           says="Find a name"
           most={MOST_LETTERS}
-          autoFocus={asked > 0}
+          autoFocus={isNew}
         />
         {words.trim() ? <Found words={words} /> : <Lists />}
       </ListColumn>
@@ -116,7 +116,7 @@ function OnTablet() {
 
 /** Nobody has chosen a name yet. A wrong name must not stand here with a large button below it. */
 function First() {
-  const { here, all, sold, roasted } = useShelf();
+  const { here, all, sold, keep, roasted } = useShelf();
   const { waits, boxes } = useBoxes();
   const shown = useShown();
   const room = useRoom();
@@ -134,12 +134,17 @@ function First() {
     shelf:
       all.length > 0
         ? ["Who is it?", "Tap the name that they say, or scan the code on their phone."]
-        : sold.length + roasted.length > 0
+        : sold.length + keep.length > 0
           ? [
-              "Nothing is on the shelf yet.",
-              "Tap a name once their bags stand there. Then they hear that they can come.",
+              "Somebody bought a ready bag.",
+              "Tap the name, and take the bag away from those that anybody can buy.",
             ]
-          : ["Nobody waits for a bag.", null],
+          : sold.length + roasted.length > 0
+            ? [
+                "Nothing is on the shelf yet.",
+                "Tap a name once their bags stand there. Then they hear that they can come.",
+              ]
+            : ["Nobody waits for a bag.", null],
     ship:
       waits.length === 0
         ? (boxes.data?.boxes.length ?? 0) > 0

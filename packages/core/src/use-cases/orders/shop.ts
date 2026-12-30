@@ -14,7 +14,7 @@ import type { By, OrderRecord, Tx } from "../tx";
 import { nobodyWaitsFor } from "./arrivals";
 import { askWhatInstead } from "./asking";
 import { changed } from "./changed";
-import { withoutTheMissing } from "./choose";
+import { withoutTheMissing, withoutTheStopped } from "./choose";
 import { coffeesIn } from "./in-a-set";
 import { may } from "./may";
 import { arrivesAt, eveningOf, moveBags, timesOn } from "./moving";
@@ -328,8 +328,8 @@ export async function orderAt(tx: Tx, m: Member, number: string): Promise<OrderR
  * was stopped, the other one may go.
  */
 export async function mayLeaveTheShop(tx: Tx, order: OrderRecord): Promise<void> {
-  if ((await tx.stops.heldBack(order.id)) >= order.items.reduce((n, i) => n + i.quantity, 0))
-    throw new Refused("too_late", { why: "batch_stopped" });
+  const held = await tx.stops.heldBack(order.id);
+  if (order.items.every((i) => held.includes(i.id))) throw new Refused("too_late", { why: "batch_stopped" });
 }
 
 /** "Ready": the bag stands on the shelf with a name on it, and the seven days start (Web 7.1). */
@@ -451,7 +451,9 @@ async function handOverOne(
     (await tx.orders.needsCode(whole.id))
   )
     throw new Refused("code_wrong", { needs: "code" });
-  const order = await withoutTheMissing(tx, whole, now);
+  const all = await withoutTheMissing(tx, whole, now);
+  // Whoever hears of the stop only now may have given both bags away.
+  const order = isStopped && hasWaited ? all : await withoutTheStopped(tx, all);
   const to = may(order, "hand_over", "roastery", now);
   await tx.orders.step(order, {
     to,

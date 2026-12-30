@@ -1,7 +1,7 @@
 import { getToday, type WorkLine } from "@eightblocks/contracts";
 import { useAsk } from "@eightblocks/phone/api/query";
 import { useShop } from "../shop/shop";
-import { linesAfter } from "../taps/after";
+import { keepAfter, linesAfter } from "../taps/after";
 import { useAskedNow } from "../taps/leaves";
 import { useTaps } from "../taps/queue";
 
@@ -16,6 +16,7 @@ export function useWork() {
     day,
     taps,
     toSetAside: lines(day.data?.toSetAside ?? []),
+    toKeep: keepAfter(day.data?.toKeep ?? [], taps),
     pickups: lines(day.data?.pickups ?? []),
   };
 }

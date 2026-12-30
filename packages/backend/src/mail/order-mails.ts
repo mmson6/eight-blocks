@@ -86,7 +86,7 @@ export async function forCustomer(context: MailContext, o: OrderForMail): Promis
  */
 export const waitsForRoast = (on: string) => sql<boolean>`exists (
   select 1 from order_item i join roast r on r.id = i.roast_id
-  where i.order_id = o.id and i.roasted_on is null and i.money_back_bags < i.quantity and r.roast_on = ${on})`;
+  where i.order_id = o.id and i.roasted_on is null and r.roast_on = ${on})`;
 
 export const oneOrder = async (
   { trx, now }: MailContext,
@@ -197,7 +197,8 @@ const receiptMail: WriteMail = async (context, about) => {
       mail: receipt({
         number: first.number.replace(/-[A-Z]$/, ""),
         firstName: w.firstName(first.name),
-        orders: orders.map((o) => inMail(o, context)),
+        // What was paid, also when somebody asks for it once more after a bag of it could not be made.
+        orders: orders.map((o) => inMail({ ...o, bags: [...o.bags, ...o.without] }, context)),
         money: moneyOf(
           orders,
           card?.card_last4 ? `${w.sentence(card.card_brand ?? "card")} ending ${card.card_last4}` : null,

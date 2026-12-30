@@ -834,6 +834,7 @@ async function talksOnPage(trx: Scoped, ids: readonly string[], now: Date) {
         .selectFrom("order_item as i")
         .select("i.name_snapshot")
         .whereRef("i.order_id", "=", "o.id")
+        .orderBy((x) => x("i.quantity", "=", 0))
         .orderBy("i.name_snapshot")
         .limit(1)
         .as("coffee"),

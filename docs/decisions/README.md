@@ -48,3 +48,5 @@ One page for each choice that is hard to undo: what, why, what else we looked at
 | [0042](0042-a-pickup-in-the-wallet.md) | A pickup is a card in the wallet of the phone |
 | [0043](0043-one-trip-two-roasts.md) | One order with bags from two roasts: the day is that of the last one |
 | [0044](0044-a-bag-that-nobody-can-make.md) | A bag that nobody can make is in no roast until its customer has chosen |
+| [0045](0045-what-an-order-goes-on-without.md) | After the money for one bag no list counts it any more |
+| [0046](0046-a-ready-bag-is-taken-away-at-once.md) | A ready bag that was sold is set aside at once, also in an order that still waits |

@@ -8,14 +8,7 @@ import { lookLater } from "./address-later";
 import { askWhatInstead } from "./asking";
 import { byCustomer, type OrderDeps, plainAddress, refuseUnclear } from "./customer";
 import { may } from "./may";
-import {
-  endWithMoneyBack,
-  giveMoneyBack,
-  openBags,
-  openLines,
-  priceOfBags,
-  type RefundReason,
-} from "./money-back";
+import { endWithMoneyBack, giveMoneyBack, openLines, priceOfBags, type RefundReason } from "./money-back";
 import {
   becomeParcel,
   goOnWithout,
@@ -107,8 +100,22 @@ export async function withoutTheMissing(tx: Tx, order: OrderRecord, now: Date): 
   const missing = missingIn(open);
   if (!open || missing.length === 0) return order;
   // All of it was missing, and here it is after all.
-  if (!order.items.some((i) => !missing.includes(i.id) && openBags(i) > 0)) return order;
+  if (order.items.every((i) => missing.includes(i.id))) return order;
   await applyChoice(tx, order, open, "refund", { by: { kind: "system" }, now, address: null });
+  return tx.orders.get({ id: order.id });
+}
+
+/**
+ * One of two coffees was stopped, its money went back, and they take the other one. The stopped bag stays in the shop, so from now on the order is
+ * without it: nobody asks them how it was, and the shop has not sold it.
+ */
+export async function withoutTheStopped(tx: Tx, order: OrderRecord): Promise<OrderRecord> {
+  const paidBack = order.items.filter((i) => i.moneyBack > 0);
+  if (paidBack.length === 0) return order;
+  const held = await tx.stops.heldBack(order.id);
+  const some = paidBack.filter((i) => held.includes(i.id)).map((item) => ({ item, bags: item.moneyBack }));
+  if (some.length === 0) return order;
+  await tx.orders.leaveOut(order.id, some, { werePaidBack: true });
   return tx.orders.get({ id: order.id });
 }
 
@@ -126,7 +133,7 @@ export async function applyChoice(
     case "refund": {
       const items = choice.offers.items?.split(",");
       // Something else of the order is still to come.
-      const some = items && order.items.some((i) => !items.includes(i.id) && openBags(i) > 0);
+      const some = items && order.items.some((i) => !items.includes(i.id));
       // The mail was at fault, so the shop keeps its money and we pay.
       const undoesSale = choice.kind !== "late" && choice.kind !== "returned";
       const reason = WHY[choice.kind];
@@ -163,7 +170,7 @@ export async function applyChoice(
       await tx.outbox.add({
         kind: "email",
         email: "refund",
-        about: { orderId: order.id, because: choice.kind },
+        about: { orderId: order.id, because: choice.kind, ...(some ? { items: items.join(",") } : {}) },
       });
       return;
     }

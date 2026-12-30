@@ -148,24 +148,20 @@ async function load(trx: Scoped, id: string, now: Date): Promise<CheckoutForPage
             get: o.fulfillment,
             roastOn: o.roast_date,
             roastedOn: roastedOnOf(
-              mine.map((i) => ({
-                roastedOn: i.roasted_on,
-                quantity: i.quantity,
-                replaced: 0,
-                moneyBack: i.money_back_bags,
-              })),
+              mine.filter((i) => i.quantity > 0).map((i) => ({ roastedOn: i.roasted_on })),
             ),
             pickupFrom: o.pickup_from,
             arrives:
               o.arrives_from && o.arrives_until ? { from: o.arrives_from, until: o.arrives_until } : null,
             photo: pictured?.file_key ? { key: pictured.file_key, alt: pictured.alt ?? "" } : null,
             look: looks.get((pictured ?? mine[0])?.product_id ?? "") ?? PLAIN,
+            // As it was paid.
             coffees: mine.map((i) => ({
               name: i.name_snapshot,
               size: i.size_snapshot,
               grind: i.grind,
-              quantity: i.quantity,
-              cents: i.unit_price_cents * i.quantity,
+              quantity: i.quantity + i.left_out_bags,
+              cents: i.unit_price_cents * (i.quantity + i.left_out_bags),
             })),
             coffeeCents: o.subtotal_cents,
             discountCents: o.discount_cents,

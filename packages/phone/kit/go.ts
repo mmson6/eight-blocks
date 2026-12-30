@@ -1,5 +1,6 @@
 import { type Href, useNavigation, useNavigationContainerRef, useRouter } from "expo-router";
 import { createContext, use, useCallback, useEffect } from "react";
+import { Keyboard } from "react-native";
 import { usePages } from "./pages";
 
 /**
@@ -10,7 +11,8 @@ export const OpensItself = createContext<((to: string) => boolean) | null>(null)
 
 /**
  * Opens something on top of this page. A page never lies over a sheet: an iPhone would put it behind the sheet, where nobody sees it. So
- * the sheets close first. `instead`: this page or sheet goes, and the other one comes in its place.
+ * the sheets close first. `instead`: this page or sheet goes, and the other one comes in its place. Whoever opens something has typed enough: on a
+ * tablet the list with its search stays where it is, and the keyboard would cover the new page.
  */
 function useOpen(instead: boolean) {
   const router = useRouter();
@@ -19,6 +21,7 @@ function useOpen(instead: boolean) {
   const itself = use(OpensItself);
   return useCallback(
     (to: Href) => {
+      Keyboard.dismiss();
       if (itself?.(String(to))) return;
       const over = isSheet(String(to)) ? 0 : sheetsOnTop(container.current?.getRootState());
       if (over > 0) {
@@ -73,6 +76,7 @@ export function useCloseSheets(): void {
   const { sheetsOnTop } = usePages();
   useEffect(() => {
     close = () => {
+      Keyboard.dismiss();
       const count = sheetsOnTop(container.current?.getRootState());
       // Not through the router: that one waits for a moment, and would then close the new page.
       if (count > 0) container.current?.dispatch({ type: "POP", payload: { count } });

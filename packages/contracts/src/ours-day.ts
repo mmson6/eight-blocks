@@ -1,7 +1,7 @@
 import { z } from "zod";
 import { Cents, Day, Done, EveryWeeks, Grind, HowToGet, Moment } from "./common";
 import { endpoint } from "./endpoint";
-import { OrderStatus, ProblemKind, ReportStatus, TalkLine } from "./orders";
+import { LeftOut, OrderStatus, ProblemKind, ReportStatus, TalkLine } from "./orders";
 
 // Our own pages, the day (Web 10.1 to 10.4, 10.18, 10.20, 10.21, 10.26). `us`: whoever answers customers. `us_everything`:
 // whoever may also move money and change rules.
@@ -188,6 +188,7 @@ export const PaymentOrder = z.object({
       cents: Cents,
     }),
   ),
+  without: z.array(LeftOut),
   coffeeCents: Cents,
   /** What we paid of it: the first-order discount and points. */
   discountCents: Cents,

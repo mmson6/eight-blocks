@@ -231,8 +231,10 @@ export function makeMoneyPages({ database, clock }: WorkPageDeps) {
           select o.number, coalesce(t.released_at, o.placed_at) as at,
                  case when o.is_gift then o.pickup_name
                       else coalesce(o.ship_to->>'recipient', o.pickup_name) end as customer, o.acquisition, o.order_seq,
+                 -- As it was sold. Money that went back for one of them is a line of its own.
                  (select string_agg(i.name_snapshot || ', ' || i.size_snapshot
-                                    || case when i.quantity > 1 then ' × ' || i.quantity else '' end, '; ' order by i.id)
+                                    || case when i.quantity + i.left_out_bags > 1 then ' × ' || i.quantity + i.left_out_bags else '' end,
+                                    '; ' order by i.id)
                     from order_item i where i.order_id = o.id) as coffee,
                  o.subtotal_cents as price, o.fee_cents as commission, t.card_fee_cents as card_fee,
                  o.shipping_cents as shipping, o.tax_cents as tax, (o.discount_cents + o.points_cents) as ours,

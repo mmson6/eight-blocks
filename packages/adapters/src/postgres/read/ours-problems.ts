@@ -662,7 +662,7 @@ export function makeOursProblemPages({ database, clock, secrets }: OursPageDeps)
               concat_ws(', ', o.ship_to ->> 'recipient', o.ship_to ->> 'street', o.ship_to ->> 'unit',
                         (o.ship_to ->> 'city') || ', ' || (o.ship_to ->> 'region') || ' ' || (o.ship_to ->> 'postalCode')) as to,
               array(select i.quantity || ' ' || i.name_snapshot || ', ' || i.size_snapshot from order_item i
-                    where i.order_id = o.id order by i.id) as bags,
+                    where i.order_id = o.id and i.quantity > 0 order by i.id) as bags,
               o.total_cents as paid,
               (select x.photo_keys from problem_report x where x.order_id = o.id and cardinality(x.photo_keys) > 0
                order by x.created_at desc limit 1) as photos,

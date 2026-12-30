@@ -87,6 +87,7 @@ export class Given {
       readonly size?: string;
       readonly grind?: string;
       readonly quantity?: number;
+      readonly from?: "shelf" | "roast";
     }[];
     readonly ship?: readonly string[];
     readonly card?: string;

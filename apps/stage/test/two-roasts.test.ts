@@ -12,8 +12,10 @@ import {
   markReady,
   markRoasted,
   moveRoast,
+  pay,
   roastEarly,
   sayNewTime,
+  startCheckout,
   undoRoasted,
 } from "@eightblocks/contracts";
 import { sql } from "kysely";
@@ -204,7 +206,9 @@ describe.skipIf(!adminUrl)("an order with bags from two roasts", () => {
     await stage.given.clock(morningOf(THU));
     await roasted(THU);
     expect(await hers()).toMatchObject({ status: "roasted" });
-    expect(await daysOfBags()).toEqual([null, THU]);
+    const { items, without } = await atShop();
+    expect(items.map((i) => [i.name, i.roastedOn])).toEqual([["Brazil Cerrado", THU]]);
+    expect(without.map((i) => i.name)).toEqual(["Ethiopia Guji Hambela"]);
   });
 
   it("the first roast is late: whoever waits for the second one gets no new time", async () => {
@@ -281,6 +285,55 @@ describe.skipIf(!adminUrl)("an order with bags from two roasts", () => {
     expect(await hers()).toMatchObject({ status: "roasted", choice: null });
     await ana.call(handOver, { params: at, body: { proof: "name" } });
     expect(await hers()).toMatchObject({ status: "fulfilled" });
+  });
+
+  it("the last place in the first of two roasts: two people press in the same moment, and one of them gets it", async () => {
+    await stage.rows(sql`update roast r set max_bags = 1 + (select sum(i.quantity) from order_item i join orders o on o.id = i.order_id
+      where i.roast_id = r.id and o.status = 'placed') where roast_on = ${TUE}
+      and roastery_id = (select id from roastery where slug = ${shop})`);
+    const sizes = await stage.world.db
+      .selectFrom("product_variant as v")
+      .innerJoin("product as p", "p.id", "v.product_id")
+      .innerJoin("roastery as r", "r.id", "p.roastery_id")
+      .select(["v.id", "p.roastery_id as shop"])
+      .orderBy("p.slug", "desc")
+      .where("r.slug", "=", shop)
+      .where("p.slug", "in", ["ethiopia-guji-hambela", "brazil-cerrado"])
+      .where("v.size_label", "=", "12 oz")
+      .execute();
+    const people = await Promise.all([0, 1].map(() => stage.customer()));
+    const bags = [];
+    // The one also wants a Brazil from Thursday, and the other one only this Guji. Their orders have nothing else in common.
+    for (const [i, { email, browser }] of people.entries()) {
+      const started = await browser.call(startCheckout, {
+        body: {
+          lines: sizes.slice(0, 2 - i).map((s) => ({
+            variantId: s.id,
+            grind: "whole_bean" as const,
+            quantity: 1,
+            from: "roast" as const,
+            saw: null,
+          })),
+          shops: [{ roasteryId: sizes[0]?.shop ?? "", get: "pickup" as const }],
+          email,
+          name: "Somebody",
+          address: null,
+        },
+      });
+      expect(started.bag.shops[0]?.orders).toHaveLength(1);
+      bags.push({ browser, params: { id: started.checkoutId }, totalCents: started.bag.totalCents });
+    }
+    await Promise.allSettled(
+      bags.map(({ browser, params, totalCents }, i) =>
+        browser.call(pay, { params, body: { cardToken: `card_424242424242424${i}`, totalCents } }),
+      ),
+    );
+    await stage.settle();
+    const [guji] = await stage.rows(sql<{ bags: number; room: number }>`
+      select sum(i.quantity)::int as bags, r.max_bags as room from roast r join order_item i on i.roast_id = r.id join orders o on o.id = i.order_id
+      where r.roast_on = ${TUE} and r.roastery_id = (select id from roastery where slug = ${shop}) and o.status in ('placed', 'scheduled')
+      group by r.id`);
+    expect(guji?.bags).toBe(guji?.room);
   });
 
   it("one bag from the shelf and one that is roasted: it is not roasted before the second one is", async () => {

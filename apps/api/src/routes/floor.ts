@@ -107,11 +107,12 @@ export function floorRoutes(open: Open, app: App) {
       today: p.today,
       isOpen: p.isOpen,
       here: p.here.map((h) => waitingView(app, h)),
-      toSetAside: p.aside.map(({ order, by }) => ({
+      toSetAside: p.aside.map(({ order, by, keep }) => ({
         number: order.number,
         name: w.shortName(order.counterName),
         coffees: w.bagsLine(order.items),
         by: iso(by),
+        keep,
       })),
       itsMe: p.itsMe && { id: p.itsMe.id, device: p.itsMe.device, until: iso(p.itsMe.until) },
       device: p.device && {

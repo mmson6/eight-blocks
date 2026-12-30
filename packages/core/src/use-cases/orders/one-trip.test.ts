@@ -3,16 +3,7 @@ import { plainDate } from "../../shared/plain-date";
 import { awaitedOn, dayOfTrip, isAsked, isAwaited, isMissing, roastedOnOf } from "./one-trip";
 
 const [TUE, THU] = [plainDate("2027-04-20"), plainDate("2027-04-22")];
-const bag = (
-  roastedOn: typeof TUE | null,
-  more: Partial<Record<"quantity" | "replaced" | "moneyBack", number>> = {},
-) => ({
-  roastedOn,
-  quantity: 1,
-  replaced: 0,
-  moneyBack: 0,
-  ...more,
-});
+const bag = (roastedOn: typeof TUE | null) => ({ roastedOn });
 const roast = (id: string, roastOn: typeof TUE, orderBy: string) => ({
   id,
   roastOn,
@@ -22,17 +13,13 @@ const tue = roast("tue", TUE, "2027-04-19T23:00:00Z");
 const thu = roast("thu", THU, "2027-04-21T23:00:00Z");
 
 describe("one trip for bags from two roasts", () => {
-  it("waits for a bag until it is roasted, paid back, or replaced", () => {
-    expect(isAwaited(bag(null))).toBe(true);
-    expect(isAwaited(bag(TUE))).toBe(false);
-    expect(isAwaited(bag(null, { moneyBack: 1 }))).toBe(false);
-    expect(isAwaited(bag(null, { quantity: 2, replaced: 1 }))).toBe(true);
+  it("waits for a bag until it is roasted", () => {
+    expect([null, TUE].map((on) => isAwaited(bag(on)))).toEqual([true, false]);
   });
 
   it("has a day of its own only when nothing is awaited any more, and that is the later one", () => {
     expect(roastedOnOf([bag(TUE), bag(null)])).toBeNull();
     expect(roastedOnOf([bag(THU), bag(TUE)])).toBe(THU);
-    expect(roastedOnOf([bag(TUE), bag(null, { moneyBack: 1 })])).toBe(TUE);
     expect(roastedOnOf([])).toBeNull();
   });
 
@@ -42,8 +29,6 @@ describe("one trip for bags from two roasts", () => {
     expect([there, gone, { ...bag(null), roastId: "tue" }].map(isAsked)).toEqual([false, true, false]);
     expect(isMissing([gone])).toBe(true);
     expect(isMissing([gone, there])).toBe(false);
-    // The money for it went back, and the other one is there.
-    expect(isMissing([{ ...gone, moneyBack: 1 }, there])).toBe(false);
     expect(isMissing([])).toBe(false);
   });
 

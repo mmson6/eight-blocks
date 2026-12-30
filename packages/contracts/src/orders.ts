@@ -118,6 +118,16 @@ export const OrderItem = z.object({
 });
 export type OrderItem = z.infer<typeof OrderItem>;
 
+/** Bought, and not in the order any more: nobody could make these bags, or find them, and the money for them went back. */
+export const LeftOut = z.object({
+  id: z.string(),
+  name: z.string(),
+  size: z.string(),
+  quantity: z.number(),
+  cents: Cents,
+});
+export type LeftOut = z.infer<typeof LeftOut>;
+
 export const Money = z.object({
   coffeeCents: Cents,
   discountCents: Cents,
@@ -213,7 +223,9 @@ export const Order = z.object({
   /** Their name is in letters that nobody at the counter may be able to call out (App C.13). `says`: what the sticker says instead. */
   counterName: z.object({ says: z.string().nullable() }).nullable(),
   shipTo: Address.nullable(),
+  /** What is in it now. */
   items: z.array(OrderItem),
+  without: z.array(LeftOut),
   money: Money,
   payment: z.object({
     checkoutId: z.string(),

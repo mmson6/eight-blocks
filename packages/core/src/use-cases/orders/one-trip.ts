@@ -1,23 +1,35 @@
 import type { PlainDate } from "../../shared/plain-date";
 import type { OrderItem, OrderRecord } from "../tx";
-import { openBags } from "./money-back";
 
 // "One trip" (Web 2.8): one order with bags from two roasts, or one from the shelf and one that is still roasted. Its day is that of the later one.
 // What happens to one roast says nothing about the bag of the other one.
 
-type Bag = Pick<OrderItem, "roastedOn" | "quantity" | "replaced" | "moneyBack">;
+type Bag = Pick<OrderItem, "roastedOn">;
 
-/** No roast has made it yet, and its customer has neither the money back nor another bag for it. */
-export const isAwaited = (i: Bag): boolean => i.roastedOn === null && openBags(i) > 0;
+/** No roast has made it yet. */
+export const isAwaited = (i: Bag): boolean => i.roastedOn === null;
 
 /** Nobody can make this bag, or find it. The customer has not said yet what they want instead (`askWhatInstead`). */
 export const isAsked = (i: Bag & Pick<OrderItem, "roastId">): boolean => i.roastId === null && isAwaited(i);
 
+/** It was one of the ready bags when somebody bought it. */
+export const isFromShelf = (i: Bag & Pick<OrderItem, "roastId">): boolean =>
+  i.roastId === null && i.roastedOn !== null;
+/**
+ * Bags from the shelf that somebody has to take away from those that anybody can buy, although nobody hears of it: the order still waits for a roast,
+ * or it goes in a box. A pickup with nothing else in it is set aside for good (`mark_ready`), and is none of them.
+ */
+export const toKeep = (
+  order: Pick<OrderRecord, "status" | "fulfillment" | "roastId" | "items">,
+): readonly OrderItem[] =>
+  (order.status === "placed" || order.status === "scheduled") &&
+  (order.fulfillment === "shipping" || order.roastId !== null)
+    ? order.items.filter(isFromShelf)
+    : [];
+
 /** All that is left of an order. */
-export function isMissing(items: readonly (Bag & Pick<OrderItem, "roastId">)[]): boolean {
-  const open = items.filter((i) => openBags(i) > 0);
-  return open.length > 0 && open.every(isAsked);
-}
+export const isMissing = (items: readonly (Bag & Pick<OrderItem, "roastId">)[]): boolean =>
+  items.length > 0 && items.every(isAsked);
 
 /** The bags of an order that this roast still has to make. */
 export const madeIn = (order: Pick<OrderRecord, "items">, roastId: string): readonly OrderItem[] =>
