@@ -21,6 +21,7 @@ for (const [i, [who, status]] of LIVES.entries())
     test.skip(STEPS === 0, "Only with E2E_RANDOM.");
     test.setTimeout(60_000 + STEPS * 2500);
     if (status) {
+      await phone.signIn();
       const { number } = await given.order({
         lines: [{ coffee: GUJI, quantity: 2 }],
         ...(status === "shipped" ? { ship: ["blue-door"] } : {}),

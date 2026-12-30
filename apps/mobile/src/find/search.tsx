@@ -328,7 +328,7 @@ function Results({
 function TellMeIfOneAppears({ words, market }: { readonly words: string; readonly market: string }) {
   const me = useMe();
   const go = useGo();
-  const { busy, run } = usePress();
+  const { busy, run } = usePress({ aloud: true });
   const [told, setTold] = useState(false);
   return (
     <Button

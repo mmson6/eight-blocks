@@ -132,6 +132,7 @@ It led to more than forty mistakes that all other tests had missed. Four of the 
 | What a file hands out, and somebody in the product who uses it | `scripts/check-unused.mjs` |
 | A number in a sentence of the website, of our two apps, of an email or a notice, and the number in the rule: 54 rules, 188 sentences | `scripts/check-sentences.mjs` |
 | The name of a style, and one meaning for it on every page | `scripts/check-styles.mjs` |
+| What a button of our two apps says when it did not work | `scripts/check-buttons.mjs` |
 | A page that is made on the server, and only components from what runs in a browser | `scripts/check-client-functions.mjs` |
 | A column of the database, and a program that reads it | `packages/adapters/test/columns.test.ts` |
 | A switch for a message, the message behind it, and who may hear it | `packages/backend/src/words-and-rules.test.ts` |

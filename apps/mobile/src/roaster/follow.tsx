@@ -21,7 +21,7 @@ import { paths } from "../paths";
 export function useFollow(r: Pick<RoasterPage, "slug" | "following" | "name">) {
   const me = useMe();
   const go = useGo();
-  const { busy, run } = usePress();
+  const { busy, run } = usePress({ aloud: true });
   const press = () => {
     if (!me) return go(paths.signin(`/roaster/${r.slug}`));
     if (r.following) return go(paths.hear(r.slug));
@@ -40,7 +40,7 @@ function TellMeBack({ id }: { readonly id: string }) {
   const me = useMe();
   const go = useGo();
   const [told, setTold] = useState(false);
-  const { busy, run } = usePress();
+  const { busy, run } = usePress({ aloud: true });
   if (told)
     return (
       <Button kind="soft" icon="check" off>

@@ -71,7 +71,7 @@ function Rings({ tablet }: { readonly tablet: OfShop }) {
   const how = useHowItIs();
   const [rang, setRang] = useState(false);
   const [isQuiet, setIsQuiet] = useState(false);
-  const press = usePress();
+  const press = usePress({ aloud: true });
   // Somebody opens the register on the same tablet. Then it rings with a notice, and the tablet asks once whether we may.
   const goOnFromHere = () =>
     void press.run(async () => {

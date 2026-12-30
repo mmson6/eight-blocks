@@ -1,5 +1,5 @@
 import { answerHere, type Waiting } from "@eightblocks/contracts";
-import { ask } from "@eightblocks/phone/api/ask";
+import { ask, wentWrong } from "@eightblocks/phone/api/ask";
 import { Box } from "@eightblocks/phone/kit/box";
 import { Button } from "@eightblocks/phone/kit/button";
 import { BagPicture } from "@eightblocks/phone/kit/coffee";
@@ -33,7 +33,7 @@ import { handOver, useTap } from "../taps/use-tap";
 import { useAmber } from "../today/big";
 import { lookOf, theirPage, whatOf } from "../today/stage";
 import { useAtRest } from "./at-rest";
-import { close, useClosed } from "./closed";
+import { close, openAgain, useClosed } from "./closed";
 import { isBeingAnswered, keyOf, type Ring, ringFor, soundAt } from "./rules";
 import { wake } from "./touch";
 
@@ -111,7 +111,12 @@ function useAnswer() {
     wake();
     close(h);
     void ask(answerHere, { params: { shop, id: h.id }, body: { answer: how } })
-      .catch(() => undefined)
+      .catch((error: unknown) => {
+        // At the counter they see whoever comes. At the door they would read nothing, and go.
+        if (how !== "opens_soon") return;
+        openAgain(h);
+        say(wentWrong(error));
+      })
       .then(() => askPulse(shop));
   };
   /** `isOnly`: nobody else waits, so the page of the order comes next. There it can be taken back. */
