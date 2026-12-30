@@ -140,7 +140,8 @@ export const paths = {
   /** From outside of the app: it asks which one. */
   soldOutWhich: at("/sold-out"),
   readyBags: (id: string) => q("/ready-bags", { id }),
-  price: (id: string) => at(`/price/${id}`),
+  /** `size`: somebody tapped this one. */
+  price: (id: string, size?: string) => q(`/price/${id}`, { size }),
   photo: (id: string) => at(`/photo/${id}`),
   details: (id: string) => at(`/details/${id}`),
   newCoffee: at("/new-coffee"),

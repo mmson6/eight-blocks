@@ -8,7 +8,11 @@ interface Sheet {
   readonly without: string | null;
   readonly color: string | null;
   readonly notes: readonly string[];
-  readonly sizes: readonly { readonly cents: number; readonly ready: { readonly bags: number } | null }[];
+  readonly sizes: readonly {
+    readonly label: string;
+    readonly cents: number;
+    readonly ready: { readonly bags: number } | null;
+  }[];
 }
 
 test("a coffee is sold out, for one roast and for longer", { tag: ["@s10", "@s69"] }, async ({
@@ -123,6 +127,14 @@ test("another price, another color, and other words", { tag: ["@s60", "@s81"] },
   await phone.press("Save");
   await expect(phone.text("Saved.")).toBeVisible();
   expect((await sheet()).notes).toEqual(["Jasmine", "peach", "honey"]);
+
+  // A tap on a size opens the price of this one, and not of the first.
+  const large = (await sheet()).sizes[1];
+  await phone.open(`/details/${guji}`);
+  await phone.press(new RegExp(`^${large?.label}`));
+  await expect(phone.page.getByLabel("Price in dollars")).toHaveValue(
+    `$${((large?.cents ?? 0) / 100).toFixed(2).replace(/\.00$/, "")}`,
+  );
 });
 
 test("a new coffee, typed by hand", { tag: ["@s60"] }, async ({ phone }) => {

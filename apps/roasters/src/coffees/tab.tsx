@@ -56,7 +56,9 @@ function OnTablet() {
   const { leads } = useShop();
   const of = useCoffees();
   const open = useOpenIn("coffees").at(-1);
-  const first = of.data?.coffees.find(isForSale) ?? of.data?.coffees[0];
+  // A set has its page on the website, so it cannot stand beside the list by itself.
+  const own = of.data?.coffees.filter((c) => c.kind !== "set") ?? [];
+  const first = own.find(isForSale) ?? own[0];
   const shown = open ? (pageAt(open)?.params.id ?? null) : (first?.id ?? null);
   const list = (
     <ListColumn

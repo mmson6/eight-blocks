@@ -32,6 +32,7 @@ import { useTablet } from "../shop/tablet";
 import { handOver, useTap } from "../taps/use-tap";
 import { useAmber } from "../today/big";
 import { lookOf, theirPage, whatOf } from "../today/stage";
+import { useWork } from "../today/work";
 import { useAtRest } from "./at-rest";
 import { close, openAgain, useClosed } from "./closed";
 import { isBeingAnswered, keyOf, type Ring, ringFor, soundAt } from "./rules";
@@ -105,6 +106,7 @@ function useTestRing(askedAt: string | null): void {
 /** One tap for whoever waits. It ends the ring on every device. */
 function useAnswer() {
   const { shop } = useShop();
+  const needsCode = useWork().day.data?.needsCode ?? false;
   const go = useGo();
   const { busy, wrong, run } = useTap();
   const answer = (h: Waiting, how: "one_minute" | "opens_soon") => {
@@ -123,7 +125,8 @@ function useAnswer() {
   const give = async (h: Waiting, isOnly: boolean) => {
     wake();
     const numbers = h.orders.map((o) => o.number);
-    const isPlain = h.kind === "counter" && h.orders.every((o) => !o.stopped);
+    // A code, a bag that has to stay, or one that nobody finds: that has a page of its own.
+    const isPlain = h.kind === "counter" && !needsCode && h.orders.every((o) => !o.stopped);
     if (!isPlain || !(await run(handOver(numbers)))) {
       close(h);
       return go(theirPage(h));

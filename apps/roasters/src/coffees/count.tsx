@@ -32,14 +32,18 @@ import { typeKey } from "./keys";
 
 type Lot = AnswerOf<typeof getGreenCount>["lots"][number];
 
+/** Whoever sees no amounts has no page about the green coffee, and counts it all the same. */
+const useGreenHome = () => (useShop().seesMoney ? paths.green : paths.coffees);
+
 /** What is really on the shelf, one coffee after the other (5.11). */
 export function CountPage() {
   const { shop, work } = useShop();
   const taps = useTaps();
+  const home = useGreenHome();
   const of = useAsk(getGreenCount, { params: { shop } }, { keep: true, fresh: 60 });
   if (!of.data || of.data.lots.length === 0)
     return (
-      <Pane title="Count the shelf" leave="close" home={paths.green}>
+      <Pane title="Count the shelf" leave="close" home={home}>
         <Loaded of={of} needs="The list of green coffees">
           {() => <T k="body">There is no green coffee to count yet.</T>}
         </Loaded>
@@ -61,7 +65,8 @@ function Counting({ lots }: { readonly lots: readonly Lot[] }) {
   const isPhone = shape === "phone";
   const scale = useScale();
   const { c: colors, height } = useLook();
-  const leave = useLeave(paths.coffees);
+  const home = useGreenHome();
+  const leave = useLeave(home);
   const { busy, wrong, run } = useTap();
   const { data: coffees } = useCoffees();
   const { data: here } = useAsk(getGreenHere, { params: { shop } }, { keep: true });
@@ -238,7 +243,7 @@ function Counting({ lots }: { readonly lots: readonly Lot[] }) {
         title="Count the shelf"
         sub={`${at + 1} of ${lots.length}`}
         leave="close"
-        home={paths.green}
+        home={home}
         gap={14}
         tall
         footer={

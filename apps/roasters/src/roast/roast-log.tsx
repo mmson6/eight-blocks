@@ -62,7 +62,7 @@ export function RoastLogPage() {
         .join(","),
     );
     void Share.share({
-      title: "Roast log",
+      title: `Roast log of ${work.name}`,
       message: ["Day,Time,Coffee,Batch,Green lb,Roasted lb,Lost %,Note", ...rows].join("\n"),
     }).catch(() => undefined);
   };
@@ -161,7 +161,7 @@ export function RoastLogPage() {
         <Rows inset={62}>
           <Row
             title="Send the log"
-            sub={`For an inspector, or your accountant. ${w.sentence(w.count(found.length, "batch", "batches"))}, in ${w.shortShop(work.name)}`}
+            sub={`For an inspector, or your accountant. ${w.sentence(w.count(found.length, "batch", "batches"))}`}
             picture={<Tile icon="share" />}
             onPress={asFile}
           />

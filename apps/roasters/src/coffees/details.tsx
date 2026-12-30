@@ -151,7 +151,7 @@ function Form({ coffee: c }: { readonly coffee: CoffeeSheet }) {
                 title={s.label}
                 {...(s.available ? {} : { sub: "Not on sale" })}
                 end={w.usd(s.cents)}
-                to={paths.price(c.id)}
+                to={paths.price(c.id, s.id)}
               />
             ))}
             <Row title="Another size" to={paths.web(`/coffees/${c.id}`)} />

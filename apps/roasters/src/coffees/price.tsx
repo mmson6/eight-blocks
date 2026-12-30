@@ -25,8 +25,8 @@ import { useShop } from "../shop/shop";
 import { renewCoffees, useCoffee } from "./coffees";
 import { oddPrice, saysWorth, worthOf } from "./price-rules";
 
-/** What it costs, and what that leaves the shop (5.7). */
-export function PricePage({ id = "" }: { readonly id?: string }) {
+/** What it costs, and what that leaves the shop (5.7). `size`: somebody tapped this one in the list of its sizes. */
+export function PricePage({ id = "", size }: { readonly id?: string; readonly size?: string }) {
   const of = useCoffee(id);
   const name = of.data ? w.shortCoffee(of.data.name) : "Price";
   if (!of.data)
@@ -37,18 +37,19 @@ export function PricePage({ id = "" }: { readonly id?: string }) {
         </Loaded>
       </Pane>
     );
-  return <Prices key={id} coffee={of.data} />;
+  return <Prices key={`${id} ${size}`} coffee={of.data} asked={size ?? null} />;
 }
 
 const [STEP, LEAST, MOST] = [50, 100, 100_000];
 /** A bag that somebody sells for the first time: 12 oz. */
 const FIRST = { label: "12 oz", grams: 340 } as const;
 
-function Prices({ coffee: c }: { readonly coffee: CoffeeSheet }) {
+function Prices({ coffee: c, asked }: { readonly coffee: CoffeeSheet; readonly asked: string | null }) {
   const { shop, seesMoney } = useShop();
   const leave = useLeave(paths.coffee(c.id));
   const { busy, wrong, run } = usePress();
-  const [at, setAt] = useTyped(`price/${c.id}/size`, w.mainSize(c)?.id ?? "");
+  const [last, setLast] = useTyped(`price/${c.id}/size`, w.mainSize(c)?.id ?? "");
+  const [at, setAt] = useState(asked ?? last);
   const size: SizeOfCoffee | null = c.sizes.find((s) => s.id === at) ?? c.sizes[0] ?? null;
   const [typed, setTyped] = useTyped<{ readonly of: string; readonly text: string } | null>(
     `price/${c.id}`,
@@ -67,9 +68,9 @@ function Prices({ coffee: c }: { readonly coffee: CoffeeSheet }) {
   };
   const isNew = cents !== null && cents !== was;
   /** The question that somebody has just read. With the second press they say yes to it. */
-  const [asked, setAsked] = useState<string | null>(null);
+  const [read, setRead] = useState<string | null>(null);
   const odd = isNew && cents !== null ? oddPrice(was, cents) : null;
-  const isAsking = odd !== null && asked === odd;
+  const isAsking = odd !== null && read === odd;
   const save = () =>
     run(
       async () => {
@@ -114,7 +115,7 @@ function Prices({ coffee: c }: { readonly coffee: CoffeeSheet }) {
             large
             busy={busy}
             off={!isNew || (cents ?? 0) < LEAST}
-            onPress={() => (odd && !isAsking ? setAsked(odd) : void save())}
+            onPress={() => (odd && !isAsking ? setRead(odd) : void save())}
           >
             {isNew && cents !== null ? `${isAsking ? "Yes, it costs" : "Save"} ${w.usd(cents)}` : "Save"}
           </Button>
@@ -126,7 +127,10 @@ function Prices({ coffee: c }: { readonly coffee: CoffeeSheet }) {
           label="Size"
           options={c.sizes.map((s) => ({ key: s.id, name: s.label }))}
           value={size?.id ?? null}
-          onChange={setAt}
+          onChange={(id) => {
+            setAt(id);
+            setLast(id);
+          }}
         />
       ) : null}
       <Box row at="center" spread="center" gap={isPhone ? 14 : 34} py={isPhone ? 6 : 18}>
