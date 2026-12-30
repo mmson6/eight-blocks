@@ -145,7 +145,7 @@ function Count() {
       ) : (
         <Box row wrap at="stretch" gap={12}>
           {all.map((p) => (
-            <View key={p.key} style={{ flexBasis: 340, flexGrow: 1, maxWidth: "49.4%" }}>
+            <View key={p.key} style={{ width: 340, flexGrow: 1, maxWidth: "49.4%" }}>
               {card(p)}
             </View>
           ))}

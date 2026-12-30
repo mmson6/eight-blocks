@@ -41,6 +41,7 @@ const PAGES: readonly (readonly [RegExp, (found: Found) => Unfinished])[] = [
   [/^pickup$/, () => ({ says: "The words about your pickup are not saved yet", to: paths.shopAt("pickup") })],
   [/^missing\//, () => ({ says: "The numbers of last week are not saved yet", to: paths.missing() })],
   [/^receipt\/([\w-]+)\//, ([, id = ""]) => ({ says: "A receipt is not saved yet", to: paths.receipt(id) })],
+  [/^us$/, () => ({ says: "A question to us is not sent yet", to: paths.writeToUs })],
   [/^balance$/, () => ({ says: "What is in the bank is not saved yet", to: paths.ahead })],
 ];
 

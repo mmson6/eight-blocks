@@ -1,4 +1,5 @@
-import { Box } from "@eightblocks/phone/kit/box";
+import { Box, share } from "@eightblocks/phone/kit/box";
+import { Button } from "@eightblocks/phone/kit/button";
 import { Wrong } from "@eightblocks/phone/kit/field";
 import { useBack } from "@eightblocks/phone/kit/go";
 import { KeepInSight, useKeepInSight } from "@eightblocks/phone/kit/in-sight";
@@ -12,6 +13,7 @@ import type { Href } from "expo-router";
 import { Children, Fragment, isValidElement, type ReactNode, useLayoutEffect, useState } from "react";
 import { KeyboardAvoidingView, Platform, RefreshControl, ScrollView, View } from "react-native";
 import { useSpot } from "./beside";
+import { ClockLine } from "./clock-line";
 import { useRoom, useScale, useShape } from "./shape";
 
 export interface PaneProps {
@@ -63,6 +65,14 @@ export function Pane(props: PaneProps) {
   return <OnTablet {...props} />;
 }
 
+/** A plain sign brings its own room to the edge of an Android phone. A button with a ground needs as much as the page has. */
+const inTheBar = (right: ReactNode): ReactNode =>
+  !isIphone && isValidElement(right) && right.type === Button ? (
+    <View style={{ paddingRight: 12 }}>{right}</View>
+  ) : (
+    right
+  );
+
 function OnPhone({
   title,
   sub,
@@ -93,7 +103,7 @@ function OnPhone({
       ground={ground}
       leave={leave}
       home={home}
-      right={right}
+      right={inTheBar(right)}
       gap={gap}
       tall={tall ?? Boolean(behind)}
       onRefresh={onRefresh}
@@ -278,7 +288,7 @@ function OnTablet({
                 <Box
                   gap={gap}
                   style={{
-                    ...(isTwo ? { flex: 1, minWidth: 0 } : {}),
+                    ...(isTwo ? share() : {}),
                     ...(most ? { maxWidth: most, width: "100%" } : {}),
                     ...(tall ? { flexGrow: 1 } : {}),
                   }}
@@ -287,12 +297,7 @@ function OnTablet({
                   {children}
                 </Box>
                 {aside ? (
-                  <Box
-                    gap={gap}
-                    style={
-                      isTwo ? { flex: 0.82, minWidth: 0 } : most ? { maxWidth: most, width: "100%" } : {}
-                    }
-                  >
+                  <Box gap={gap} style={isTwo ? share(0.82) : most ? { maxWidth: most, width: "100%" } : {}}>
                     {aside}
                   </Box>
                 ) : null}
@@ -329,6 +334,7 @@ function OnTablet({
             <View style={{ position: "absolute", top: room.top + 4, left }}>{leaves}</View>
           </On>
         ) : null}
+        <ClockLine ground={cover ? (cover.isDark ? "#000000" : "#FFFFFF") : page} />
         {inCorner ? (
           <Box row gap={10} style={{ position: "absolute", top: room.top + 4, right: side }}>
             {right}

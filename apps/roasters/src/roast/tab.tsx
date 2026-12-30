@@ -30,7 +30,7 @@ import { AheadCard, AheadPane, AheadRows } from "./ahead";
 import { useRoastOfTab, useUnit } from "./day";
 import { OldPaper, usePaper } from "./paper";
 import { Days, PlanCard, Total } from "./parts";
-import { isAllDone, nextBatch, type Phase, phaseOf } from "./plan";
+import { inPounds, isAllDone, leftOver, nextBatch, type Phase, phaseOf } from "./plan";
 import { RoastedOnPhone, RoastedOnTablet } from "./roasted";
 import { NextUp } from "./weigh";
 
@@ -186,8 +186,22 @@ function CalledOff({ plan }: { readonly plan: RoastPlan }) {
   );
 }
 
-/** It was moved, it is late, or the regular orders are on their way into it. */
+/** What is unusual about a roast has a line of its own (rule 50). */
 function WhyOdd({ plan }: { readonly plan: RoastPlan }) {
+  const rest = leftOver(plan).map((x) => `${inPounds(x.grams)} of ${w.shortCoffee(x.name)}`);
+  return (
+    <>
+      <WhyThisDay plan={plan} />
+      {rest.length > 0 ? (
+        <Hint icon="flame">
+          {`The smallest batch of your roaster is more than what was ordered. About ${w.list(rest)} will be left over, for your shelf or as ready bags.`}
+        </Hint>
+      ) : null}
+    </>
+  );
+}
+/** It was moved, it is late, or the regular orders are on their way into it. */
+function WhyThisDay({ plan }: { readonly plan: RoastPlan }) {
   const { work } = useShop();
   if (plan.isClosing)
     return <Hint icon="clock">Orders have just closed. In a minute the regular orders are in it, too.</Hint>;

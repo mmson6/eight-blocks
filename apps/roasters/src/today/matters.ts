@@ -3,8 +3,10 @@ import type { IconName } from "@eightblocks/phone/kit/icon";
 import * as w from "@eightblocks/words";
 import type { Href } from "expo-router";
 import type { Shade } from "../kit/parts";
+import { heads } from "../orders/people";
 import { paths } from "../paths";
 import { greenIn, toWeigh } from "../roast/plan";
+import { whoHears } from "../roast/who-hears";
 import { isHanded, type LineHere } from "../taps/after";
 
 // What the first page says (roasters 2.1 to 2.14). One thing is to be done now, and it is as large as the screen. Everything else is one line below
@@ -159,7 +161,7 @@ export function dayOf(o: {
     const [first] = here;
     if (first) return { is: first.kind === "door" ? "door" : "here", who: first };
     const [notRoasted] = lateRoast;
-    if (notRoasted?.roastOn) return { is: "late_roast", on: notRoasted.roastOn, people: lateRoast.length };
+    if (notRoasted?.roastOn) return { is: "late_roast", on: notRoasted.roastOn, people: heads(lateRoast) };
     if (lateReady.length > 0) {
       const promised =
         lateReady
@@ -174,7 +176,7 @@ export function dayOf(o: {
         on: roast.on,
         left: unpacked,
         of: toPack.length,
-        people: new Set(toPack.map((b) => b.number)).size,
+        people: heads(toPack),
         at: plan?.roastedAt ?? null,
       };
     if (due.length > 0) {
@@ -183,10 +185,10 @@ export function dayOf(o: {
           .map((l) => l.pickupFrom)
           .filter((p) => p !== null)
           .sort()[0] ?? null;
-      return { is: "shelf", bags: bagsIn(due), people: due.length, by, coffees: byCoffee(due) };
+      return { is: "shelf", bags: bagsIn(due), people: heads(due), by, coffees: byCoffee(due) };
     }
     if (counts && closesSoon && t.closing)
-      return { is: "count", bags: bagsIn(shelf), people: shelf.length, closes: t.closing.at };
+      return { is: "count", bags: bagsIn(shelf), people: heads(shelf), closes: t.closing.at };
     if (roast && !isRoasted && roast.grams > 0) return roastStage(roast, plan);
     return { is: "calm", isClosedToday: hasDoor && t.closing === null };
   })();
@@ -226,7 +228,7 @@ export function dayOf(o: {
     key: "due",
     icon: "orders",
     title: `${w.count(bagsIn(due), "bag")} for the shelf`,
-    sub: `For ${personCount(due.length)}`,
+    sub: `For ${personCount(heads(due))}`,
     to: paths.shelfReady,
   });
   add(!isLarge("count") && counts, {
@@ -302,7 +304,7 @@ export function dayOf(o: {
     key: "later",
     icon: "bag",
     title: `${w.count(bagsIn(later), "bag")} for the shelf ${w.when(dayOfMoment(later[0]?.pickupFrom ?? t.now), work.today)}`,
-    sub: `For ${personCount(later.length)}, by ${w.time(later[0]?.pickupFrom ?? t.now, zone)}`,
+    sub: `For ${personCount(heads(later))}, by ${w.time(later[0]?.pickupFrom ?? t.now, zone)}`,
     to: paths.pack(later.find((l) => l.roastedOn)?.roastedOn ?? work.today),
   });
   add(t.fresher.length > 0 && stage.is === "calm", {
@@ -416,6 +418,7 @@ function hoursOf(o: {
     });
   if (roast && !isRoasted && roast.grams > 0) {
     const batches = roast.batches ?? 0;
+    const hear = plan ? heads(whoHears(plan, plan.coffees)) : roast.orders;
     hours.push(
       {
         key: "roast",
@@ -429,7 +432,7 @@ function hoursOf(o: {
         key: "say",
         at: "Then",
         title: "Say that everything is roasted",
-        sub: `${personCount(roast.orders)} ${roast.orders === 1 ? "is" : "are"} waiting to hear`,
+        ...(hear > 0 ? { sub: `${personCount(hear)} ${hear === 1 ? "is" : "are"} waiting to hear` } : {}),
         to: paths.allRoasted(roast.on),
       },
     );

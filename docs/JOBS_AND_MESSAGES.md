@@ -369,7 +369,7 @@ A locked phone can be read by everybody who walks past. So no notice says an amo
 | `did_you_roast` | A button was not pressed | Did you roast today? 8 people wait for their coffee | Once | Owner, manager. If both are away, whoever weighed a batch that day | A forgotten button |
 | `no_label_yet` ★ | An hour before the mail | 3 boxes have no label yet | Once | Owner, manager, tablet | A forgotten button |
 | `tablet_is_silent` ★ | A tablet has not asked us for five minutes | The tablet at the counter is off | Once | Owner, manager | A forgotten button |
-| `nobody_taps` ★ | Three people were there, and nobody tapped | The tablet at the counter: three people were here | Once | Owner, manager | A forgotten button |
+| `nobody_taps` ★ | Three people were there, and nobody tapped | Three people were here, and nobody tapped | Once | Owner, manager | A forgotten button |
 | `closes_early` ★ | Somebody of the team closes earlier today | Jamie closes the shop at 1:00 pm today | Once | Owner, manager | Nobody can |
 | `is_it_you` ★ | “It is me” on a tablet | Is it you, at the counter? | Once ★ | This person | Nobody can |
 | `is_it_you_code` | “My phone is not here”. An email with six numbers | – | – | This person | Nobody can |
@@ -389,6 +389,7 @@ A locked phone can be read by everybody who walks past. So no notice says an amo
 | `someone_asks`, `joined_the_team` | The team | Kim Nguyen asks to join | None | Owner | Nobody can |
 | `license_ends`, `scorecard`, `fee_changes`, `orders_paused` | What would stop orders, or cost more | Your food license ends on May 31 | None | Owner | Nobody can |
 | `orders_held` | Orders are off | No new orders right now | Once | Owner, manager | Nobody can |
+| `orders_go_on` | We let them go on | Orders are on again | None | Owner, manager | Nobody can |
 | `labels_ready` | Labels work again | Your labels are there now | Once | The phones that were used today | Nobody can |
 | `license_is_fine` ★, `shop_is_open`, `not_open_yet`, `both_sides_read`, `our_answer` | Our answers | You are open. Your new license is fine. We answered your question | None | Whoever asked, and the owner | Nobody can |
 | `open_the_app_once` ★ | A week before we would forget a phone | Open the app once, or this phone hears nothing any more | None | This phone | Nobody can |

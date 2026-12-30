@@ -8,6 +8,7 @@ import { byOs, isIphone } from "@eightblocks/phone/look/os";
 import { Glass } from "@eightblocks/phone/platform/glass";
 import * as w from "@eightblocks/words";
 import { type Href, usePathname, useRouter } from "expo-router";
+import { StatusBar } from "expo-status-bar";
 import { useState } from "react";
 import { View } from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
@@ -72,17 +73,18 @@ export function ShopPill() {
   const { work } = useShop();
   const isOff = work.status === "paused" || work.heldBecause !== null;
   const isSoon = work.status === "onboarding" || work.status === "page_only";
-  const isOverStage = useShape() === "upright";
+  const shape = useShape();
+  // On a tablet it lies over the page, and what is below it can be as dark as its letters.
+  const isOver = shape !== "phone";
   const says = isSoon ? "Not open yet" : isOff ? "Takes no new orders" : "Takes orders";
   return (
     <Press to={paths.shop} label={`${w.shortShop(work.name)}. ${says}. The shop`} round={24}>
       <Bar
         style={{
           height: byOs(46, 48),
-          paddingHorizontal: isIphone || isOverStage ? 16 : 4,
+          paddingHorizontal: isIphone || isOver ? 16 : 4,
           gap: 8,
-          // On a tablet that stands it lies on the color of a coffee.
-          ...(!isIphone && isOverStage ? { backgroundColor: c.card } : {}),
+          ...(!isIphone && isOver ? { backgroundColor: c.card } : {}),
         }}
       >
         {isOff ? (
@@ -99,7 +101,7 @@ export function ShopPill() {
             }}
           />
         )}
-        <T w={600} lines={1} maxFontSizeMultiplier={1.4} style={{ maxWidth: isOverStage ? 92 : 170 }}>
+        <T w={600} lines={1} maxFontSizeMultiplier={1.4} style={{ maxWidth: shape === "upright" ? 92 : 170 }}>
           {w.shortShop(work.name)}
         </T>
         <Icon name="down" size={16} stroke={2.4} />
@@ -342,7 +344,7 @@ function PhoneBar() {
 type Opened = "notices" | "tablet" | null;
 
 function TabletBars() {
-  const { c, width } = useLook();
+  const { c, dark, width } = useLook();
   const insets = useSafeAreaInsets();
   const tabs = useTabs();
   const { work } = useShop();
@@ -356,8 +358,8 @@ function TabletBars() {
   const isTight = isNarrow || (acts !== null && width < 1120);
   const isSmall = isNarrow || acts !== null;
   const top = insets.top + 8;
-  const scan =
-    mayScan && !(isNarrow && acts) ? (
+  const scan = !mayScan ? null : isIphone ? (
+    isNarrow && acts ? null : (
       <Press to={paths.scan} label="Scan a code" feel="card" round={24}>
         <Box
           row
@@ -378,10 +380,29 @@ function TabletBars() {
           )}
         </Box>
       </Press>
-    ) : null;
+    )
+  ) : (
+    <Press to={paths.scan} label="Scan a code" feel="card" round={18}>
+      <Box w={60} h={60} round={18} bg={c.blue} at="center" spread="center">
+        <Icon name="scan" size={27} color={c.onBlue} stroke={2.1} />
+      </Box>
+    </Press>
+  );
+  const bell = (
+    <Press
+      onPress={() => setOpen("notices")}
+      label={news ? "What happened. Something is new" : "What happened"}
+      round={24}
+    >
+      <Bar style={{ width: 48, height: 48, justifyContent: "center" }}>
+        <Bell isNew={news} />
+      </Bar>
+    </Press>
+  );
   return (
     <>
-      {isIphone ? null : <Rail tabs={tabs} scan={scan} />}
+      <StatusBar style={dark ? "light" : "dark"} />
+      {isIphone ? null : <Rail tabs={tabs} scan={scan} bell={bell} />}
       <View
         pointerEvents="box-none"
         style={{
@@ -398,22 +419,7 @@ function TabletBars() {
         <ShopPill />
         <Box row gap={10}>
           {isIphone ? scan : null}
-          <Press
-            onPress={() => setOpen("notices")}
-            label={news ? "What happened. Something is new" : "What happened"}
-            round={24}
-          >
-            <Bar
-              style={{
-                width: 48,
-                height: 48,
-                justifyContent: "center",
-                ...(isIphone ? {} : { backgroundColor: c.card }),
-              }}
-            >
-              <Bell isNew={news} />
-            </Bar>
-          </Press>
+          {isIphone ? bell : null}
           {tablet && !acts ? (
             <Press
               onPress={() => setOpen("tablet")}
@@ -488,6 +494,7 @@ function TabletBars() {
       {open ? (
         <Popover
           top={top + TOP_BAR + 8}
+          fromRail={!isIphone && open === "notices"}
           onClose={() => setOpen(null)}
           label={open === "notices" ? "What happened" : "This tablet"}
         >
@@ -506,9 +513,12 @@ function TabletBars() {
 function Rail({
   tabs,
   scan,
+  bell,
 }: {
   readonly tabs: readonly (TabInfo & { on: boolean; mark: number; go: () => void })[];
   readonly scan: React.ReactNode;
+  /** Far away from the tabs, at the end. */
+  readonly bell: React.ReactNode;
 }) {
   const { c } = useLook();
   const insets = useSafeAreaInsets();
@@ -548,6 +558,8 @@ function Rail({
           </Press>
         ))}
       </Box>
+      <View style={{ flexGrow: 1 }} />
+      {bell}
     </Box>
   );
 }

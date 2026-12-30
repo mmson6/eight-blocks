@@ -109,6 +109,16 @@ export const greenIn = (plan: RoastPlan): number =>
     return n + went + (c.roasted ? 0 : waits.length * each);
   }, 0);
 
+/** Half a bag. Less than that stays in the bins and is no matter for anybody. */
+const LEFT_OVER = 200;
+/** The smallest batch of the roaster is more than what was ordered: so much of each coffee is left over then. */
+export const leftOver = (plan: Pick<RoastPlan, "coffees">) =>
+  plan.coffees.flatMap((c) =>
+    !c.roasted && c.batches && c.batches.extraGrams > LEFT_OVER
+      ? [{ name: c.name, grams: c.batches.extraGrams }]
+      : [],
+  );
+
 /** ahead: people still order for it. now: it can be roasted. roasted: it is. off: it does not take place. */
 export type Phase = "ahead" | "now" | "roasted" | "off";
 export const phaseOf = (plan: RoastPlan): Phase =>

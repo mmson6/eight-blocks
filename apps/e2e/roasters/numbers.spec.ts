@@ -68,6 +68,36 @@ test("one number is missing, and it is typed on the way", { tag: ["@s130"] }, as
   await expect(phone.text(/^Thank you\.|Then press once more/)).toBeVisible();
 });
 
+test("the store of the shop does not let us in any more: since when, and where to connect it again", {
+  tag: ["@s112"],
+}, async ({ phone, given, browser }) => {
+  const by = <T>(what: Parameters<typeof byAnother>[4], data?: object) =>
+    byAnother<T>(phone, browser, given, TEAM.ana, what, data);
+  const numbers = "/roaster/blue-door/numbers";
+  await given.ask("theirOrders", {
+    orders: [{ id: "#1", on: "2027-04-06", lines: [["House Espresso - 12 oz", 2, 3600]] }],
+  });
+  await by(`POST ${numbers}/connections/shopify`, {
+    store: "Blue-Door",
+    id: "blue-app",
+    secret: "shpss_blue",
+    places: ["website"],
+    people: false,
+  });
+  await given.clock({ minutes: 2 });
+  const { connected } = await by<{ connected: { waits: { fileId: string }[] }[] }>(`GET ${numbers}/sources`);
+  await by(`POST ${numbers}/files/${connected[0]?.waits[0]?.fileId}/bring`, { names: {}, people: false });
+  await given.ask("theirOrders", { now: "out" });
+  await phone.clock({ days: 1 });
+  await workAs(phone, "ana", "/numbers");
+  await expect(phone.text("Shopify does not let us in any more.")).toBeVisible();
+  await expect(phone.text(/^Counter and website as of Thu,\sApr\s15,\s/)).toBeVisible();
+  // Its sales are missing, so nobody reads that this week is worse than the last one.
+  await expect(phone.text(/than last \w+ at this time$/)).toHaveCount(0);
+  await expect(phone.button("Connect it once more")).toBeVisible();
+  await phone.isSound();
+});
+
 test("a receipt from the camera, and what the month cost", { tag: ["@s130"] }, async ({ phone, given }) => {
   await given.ask("business");
   await workAs(phone, "ana", "/receipt");

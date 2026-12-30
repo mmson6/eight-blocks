@@ -56,6 +56,12 @@ export function NonePage() {
           >
             {isHidden ? "Continue with that email" : "Use another email"}
           </Button>
+          {/* The sign-in has made an account, so there has to be a way out of it here, too (App Store, 5.1.1). */}
+          {me ? (
+            <Button kind="plain" small onPress={() => openOnTheWebsite("/account/delete")}>
+              Delete this account
+            </Button>
+          ) : null}
         </>
       }
     >

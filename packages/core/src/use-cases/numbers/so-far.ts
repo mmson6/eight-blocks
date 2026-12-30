@@ -61,7 +61,11 @@ export async function soFarPage(at: OpenNumbers) {
     // A typed week has no hours in it. Then nobody can compare.
     return knows(p.place, lastMonday, sameDay) && !typed(p.place) ? days + theDay[p.place] : null;
   });
-  const comparable = before.every((b) => b !== null) && before.some((b) => (b ?? 0) > 0);
+  const [trouble = null] = connected.flatMap((c) =>
+    c.trouble && c.source !== "bank" ? [{ source: c.source, ...c.trouble }] : [],
+  );
+  // As long as a store does not let us in, its sales are missing, and every week would be a bad one.
+  const comparable = trouble === null && before.every((b) => b !== null) && before.some((b) => (b ?? 0) > 0);
 
   const review = book.firstWeek !== null && book.firstWeek <= book.lastWeek ? book.week(book.lastWeek) : null;
   const drinks = book.numbers(monday, today).drinks.sales;
@@ -76,7 +80,7 @@ export async function soFarPage(at: OpenNumbers) {
     cents: sum(known.map((p) => p.cents)),
     more: comparable ? cents(sum(known.map((p) => p.cents)) - sum(before.map((b) => b ?? 0))) : null,
     asOf,
-    trouble: connected.find((c) => c.trouble !== null)?.name ?? null,
+    trouble,
     places: now_,
     drinks: drinks > 0 ? drinks : null,
     days: Array.from({ length: 7 }, (_, i) => {

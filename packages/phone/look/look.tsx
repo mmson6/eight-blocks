@@ -55,6 +55,13 @@ export function OnSheet({ children }: { readonly children: ReactNode }) {
   return <Context value={raised}>{children}</Context>;
 }
 
+const CardContext = createContext(false);
+/** For what stands on a card. The color of a card cannot be seen there. */
+export const OnCard = ({ children }: { readonly children: ReactNode }) => (
+  <CardContext value>{children}</CardContext>
+);
+export const useOnCard = (): boolean => use(CardContext);
+
 export function useLook(): Look {
   const look = use(Context);
   if (!look) throw new Error("useLook needs a LookProvider above it");

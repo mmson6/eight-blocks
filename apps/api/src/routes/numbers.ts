@@ -52,7 +52,7 @@ import {
 } from "@eightblocks/core";
 import type { Entered } from "../door";
 import type { Open } from "../open";
-import { isoOrNull } from "../views";
+import { iso, isoOrNull } from "../views";
 import { fileIn } from "./shelf";
 import { atWork } from "./work";
 
@@ -93,11 +93,12 @@ export function numbersRoutes(open: Open, app: App) {
   open(c.getWeekSoFar, async (call) => {
     const { at } = atWork(call);
     const [week, payouts] = await Promise.all([look(call, soFarPage), app.pages.money.list(at, null)]);
-    const { asOf, ...page } = week;
+    const { asOf, trouble, ...page } = week;
     const { next } = payouts;
     return {
       ...page,
       asOf: isoOrNull(asOf),
+      trouble: trouble ? { ...trouble, since: iso(trouble.since) } : null,
       places: page.places.map((p) => ({ ...p })),
       payout: next.amount > 0 ? { on: next.on, cents: next.amount } : null,
       papers: await look(call, (n) => n.desk.receipts.length),

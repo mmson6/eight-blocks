@@ -12,6 +12,7 @@ import { T } from "@eightblocks/phone/kit/text";
 import { fieldOf } from "@eightblocks/phone/look/colors";
 import * as w from "@eightblocks/words";
 import type { ComponentType } from "react";
+import { heads } from "../orders/people";
 import { paths } from "../paths";
 import { askPulse } from "../shop/pulse";
 import { renewWork } from "../shop/renew";
@@ -203,10 +204,11 @@ function NotReady({
   const amber = useAmber();
   const { busy, wrong, run } = useTap();
   const leaves = useLeaves();
-  const n = stage.lines.length;
+  const n = heads(stage.lines);
   const numbers = stage.lines.map((l) => l.number);
   const yes = async () => {
-    if (await run({ what: "ready", numbers })) say(`${w.sentence(personCount(n))} hear it right away.`);
+    if (await run({ what: "ready", numbers }))
+      say(`${w.sentence(personCount(n))} ${n === 1 ? "hears" : "hear"} it right away.`);
   };
   const tell = (at: string) => {
     const one = calls("sayNewTime", { params: { shop }, body: { roastOn: null, numbers, at } });
@@ -225,7 +227,7 @@ function NotReady({
         says: `${personCount(n)} ${n === 1 ? "sees" : "see"} “It is not ready yet”`,
       }}
       title={
-        n === 1
+        stage.lines.length === 1
           ? `Is ${w.firstName(stage.lines[0]?.name ?? "")}’s bag on the shelf?`
           : "Are their bags on the shelf?"
       }

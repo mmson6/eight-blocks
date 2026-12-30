@@ -143,7 +143,7 @@ function Shelf({ green }: { readonly green: Green }) {
       ) : (
         <Box row wrap gap={12} at="stretch">
           {lots.map((l) => (
-            <View key={l.id} style={{ flexBasis: "48%", flexGrow: 1 }}>
+            <View key={l.id} style={{ width: "48%", flexGrow: 1 }}>
               <Card>
                 <LotBar lot={l} />
               </Card>

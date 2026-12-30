@@ -5,10 +5,9 @@ import { Button } from "@eightblocks/phone/kit/button";
 import { Field, Fields, Wrong } from "@eightblocks/phone/kit/field";
 import { Loaded } from "@eightblocks/phone/kit/loaded";
 import { Chip } from "@eightblocks/phone/kit/pick";
-import { T } from "@eightblocks/phone/kit/text";
-import { useLook } from "@eightblocks/phone/look/look";
 import { useTyped } from "@eightblocks/phone/platform/typed";
 import * as w from "@eightblocks/words";
+import { Bubble } from "../kit/bubble";
 import { Pane } from "../kit/pane";
 import { Hint } from "../kit/parts";
 import { paths } from "../paths";
@@ -94,38 +93,5 @@ export function WritePage({ number = "" }: { readonly number?: string }) {
         We send it as an email from us, and pass on the answer. You do not see each other’s address.
       </Hint>
     </Pane>
-  );
-}
-
-/** What one of the two has said. */
-function Bubble({
-  isOurs,
-  sub,
-  children,
-}: {
-  readonly isOurs: boolean;
-  readonly sub: string;
-  readonly children: string;
-}) {
-  const { c } = useLook();
-  return (
-    <Box gap={5} style={{ alignSelf: isOurs ? "flex-end" : "flex-start", maxWidth: "84%" }}>
-      <Box
-        px={15}
-        py={11}
-        bg={isOurs ? c.paleBlue : c.card}
-        style={{
-          borderRadius: 22,
-          ...(isOurs ? { borderBottomRightRadius: 6 } : { borderBottomLeftRadius: 6 }),
-        }}
-      >
-        <T k="body" color={isOurs ? c.onPaleBlue : c.ink}>
-          {children}
-        </T>
-      </Box>
-      <T k="tiny" tone="soft" right={isOurs}>
-        {sub}
-      </T>
-    </Box>
   );
 }

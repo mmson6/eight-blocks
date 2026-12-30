@@ -2,7 +2,7 @@ import type { Href } from "expo-router";
 import { Children, type ReactNode, useRef } from "react";
 import { type HostInstance, View } from "react-native";
 import { SIGNS, type Sign } from "../look/colors";
-import { useLook } from "../look/look";
+import { OnCard, useLook } from "../look/look";
 import { byOs, isIphone } from "../look/os";
 import { STRONG } from "../look/type";
 import { Box } from "./box";
@@ -55,7 +55,7 @@ export function Rows({
                   }}
                 />
               ) : null}
-              {row}
+              <OnCard>{row}</OnCard>
             </View>
           ))}
         </Box>
@@ -74,7 +74,7 @@ export function Rows({
                   : {}),
               }}
             >
-              {row}
+              <OnCard>{row}</OnCard>
             </Box>
           ))}
         </Box>
@@ -307,7 +307,7 @@ export function Card({
   const { c } = useLook();
   return (
     <Box bg={bg ?? c.card} round={byOs(28, 22)} p={p} {...(gap === undefined ? {} : { gap })}>
-      {children}
+      <OnCard>{children}</OnCard>
     </Box>
   );
 }

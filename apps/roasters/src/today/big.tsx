@@ -9,6 +9,7 @@ import { useLook } from "@eightblocks/phone/look/look";
 import { byOs } from "@eightblocks/phone/look/os";
 import type { ReactNode } from "react";
 import { ScrollView, View } from "react-native";
+import { ClockLine } from "../kit/clock-line";
 import { Beside } from "../kit/pane";
 import { Amount, Badge, Swatch } from "../kit/parts";
 import { useRoom, useScale, useShape } from "../kit/shape";
@@ -245,6 +246,7 @@ export function BigHalf({
           <View style={{ flexGrow: 1, minHeight: 16 }} />
           {isBeside || bag ? <Beside>{buttons}</Beside> : buttons}
         </ScrollView>
+        <ClockLine ground={field.field} />
       </View>
     </On>
   );

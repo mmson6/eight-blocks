@@ -10,6 +10,8 @@ import { ScrollView, View } from "react-native";
 import { Badge } from "../kit/parts";
 import { PersonCard } from "../kit/person-card";
 import { useRoom, useScale, useShape } from "../kit/shape";
+import { colorsIn, placeOf } from "../orders/cards";
+import { byPerson } from "../orders/people";
 import { paths } from "../paths";
 import { NoSignalCard } from "../shop/no-signal";
 import { useShop } from "../shop/shop";
@@ -174,33 +176,34 @@ function OnTheShelf({
   readonly shelf: readonly LineHere[];
   readonly title?: string;
 }) {
-  if (shelf.length === 0) return null;
-  const more = shelf.length - MOST_CARDS;
+  const people = byPerson(shelf);
+  if (people.length === 0) return null;
+  const more = people.length - MOST_CARDS;
   return (
     <Box gap={9}>
       <Box row spread="between" pt={4}>
         <T k="card" w={600}>
           {title}
         </T>
-        <T tone="soft">{w.count(shelf.length, "person", "people")}</T>
+        <T tone="soft">{w.count(people.length, "person", "people")}</T>
       </Box>
       <Box row wrap gap={9} at="stretch">
-        {shelf.slice(0, more === 1 ? MOST_CARDS + 1 : MOST_CARDS).map((o) => (
-          <View key={o.number} style={{ flexBasis: 200, flexGrow: 1, maxWidth: "100%" }}>
+        {people.slice(0, more === 1 ? MOST_CARDS + 1 : MOST_CARDS).map((p) => (
+          <View key={p.key} style={{ width: 200, flexGrow: 1, maxWidth: "100%" }}>
             <PersonCard
-              name={o.name}
+              name={p.name}
               size={21}
               lines={[]}
-              colors={o.items.map((i) => i.look.color)}
-              to={paths.order(o.number)}
-              label={`${o.name}, ${o.coffees}`}
+              colors={colorsIn(p.lines)}
+              to={placeOf(p)}
+              label={`${p.name}, ${w.list(p.lines.map((o) => o.coffees))}`}
             />
           </View>
         ))}
       </Box>
       {more > 1 ? (
         <Press to={paths.orders} style={{ minHeight: 44, justifyContent: "center" }}>
-          <T w={600} tone="link">{`All ${shelf.length}`}</T>
+          <T w={600} tone="link">{`All ${people.length}`}</T>
         </Press>
       ) : null}
     </Box>

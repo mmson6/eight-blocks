@@ -6,6 +6,7 @@ import { nowAt } from "../api/mistakes";
 import { Queries } from "../api/query";
 import { LookProvider, useLook } from "../look/look";
 import { isBrowser } from "../look/os";
+import { isAndroidTablet } from "../look/tablet";
 import { DialogHost } from "../platform/dialog";
 import { Insets } from "../platform/insets";
 import { useLetters } from "../platform/letters";
@@ -44,6 +45,9 @@ export function Frame({ pages, children }: { readonly pages: Pages; readonly chi
   );
 }
 
+/** Then the sheet lies on nothing, and kit/sheet-over.tsx draws what is seen. */
+const drawsItself = isBrowser || isAndroidTablet;
+
 /** Every page lies over the tabs. A sheet lies over the page that opened it. */
 export function PageStack() {
   const { c } = useLook();
@@ -59,10 +63,10 @@ export function PageStack() {
           key={name}
           name={name}
           options={
-            isBrowser
+            drawsItself
               ? {
                   presentation: "transparentModal",
-                  animation: "none",
+                  animation: isBrowser ? "none" : "fade",
                   contentStyle: { backgroundColor: "transparent" },
                 }
               : {

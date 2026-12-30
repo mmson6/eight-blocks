@@ -49,6 +49,7 @@ export const paths = {
   place: at("/start/place"),
   ring: at("/start/ring"),
 
+  writeToUs: at("/write-to-us"),
   /** What others have written and the app contains. `n`: the words of one license. */
   licenses: (n?: number) => q("/licenses", { n }),
 

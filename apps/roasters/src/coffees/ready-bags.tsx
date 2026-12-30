@@ -107,7 +107,11 @@ function Count({ coffee: c }: { readonly coffee: CoffeeSheet }) {
         <>
           <Wrong>{wrong}</Wrong>
           <Button large busy={busy} off={n === 0 && !has} onPress={() => void save()}>
-            {n === 0 ? "Nothing is left" : `Put ${w.count(n, "bag")} on your page`}
+            {n > 0
+              ? `Put ${w.count(n, "bag")} on your page`
+              : has
+                ? "Nothing is left"
+                : "Put bags on your page"}
           </Button>
         </>
       }

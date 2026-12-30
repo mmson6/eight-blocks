@@ -14,6 +14,7 @@ import { useLocalSearchParams } from "expo-router";
 import { useState } from "react";
 import { closeAll } from "../kit/beside";
 import { Choice, Hint } from "../kit/parts";
+import { heads } from "../orders/people";
 import { paths } from "../paths";
 import { usePersonPress } from "../shop/person-press";
 import { renewWork } from "../shop/renew";
@@ -62,6 +63,7 @@ export function MoveRoastSheet() {
       </Sheet>
     );
   const orders = look.data?.orders ?? plan.orders;
+  const people = heads(plan.bagsToPack) || orders;
   const days = (look.data?.days ?? []).filter((d) => d !== plan.on).slice(0, 5);
   const target = look.data?.to && look.data.to.on === day ? look.data.to : null;
   const save = () => {
@@ -75,7 +77,7 @@ export function MoveRoastSheet() {
       const one = day
         ? calls("moveRoast", { params, body: { on: day, reason } })
         : calls("cancelRoast", { params, body: { reason } });
-      const says = `We write to ${personCount(orders)}`;
+      const says = `We write to ${personCount(people)}`;
       if (leaves.run({ shop, says, calls: [one], left: () => chooseDay(day) })) goes();
       return;
     }
@@ -99,7 +101,7 @@ export function MoveRoastSheet() {
         <>
           <Wrong>{wrong ?? leaves.wrong}</Wrong>
           <Button large off={!to || !reason} busy={busy} onPress={save}>
-            {`${to === OFF ? "Call it off" : "Move it"}${orders > 0 ? `, and tell ${personCount(orders)}` : ""}`}
+            {`${to === OFF ? "Call it off" : "Move it"}${orders > 0 ? `, and tell ${personCount(people)}` : ""}`}
           </Button>
         </>
       }
@@ -147,8 +149,8 @@ export function MoveRoastSheet() {
       {orders > 0 ? (
         <Hint>
           {to === OFF
-            ? `${w.sentence(personCount(orders))} ${orders === 1 ? "chooses" : "choose"}: your next roast, another coffee, or the money.`
-            : `${w.sentence(personCount(orders))} ${orders === 1 ? "hears" : "hear"} the new day and can take the money instead.${plan.movedBefore > 0 ? ` ${w.sentence(w.numberWord(plan.movedBefore))} of them ${plan.movedBefore === 1 ? "was" : "were"} moved before: without a yes the money goes back by itself.` : ""}`}
+            ? `${w.sentence(personCount(people))} ${people === 1 ? "chooses" : "choose"}: your next roast, another coffee, or the money.`
+            : `${w.sentence(personCount(people))} ${people === 1 ? "hears" : "hear"} the new day and can take the money instead.${plan.movedBefore > 0 ? ` ${w.sentence(w.numberWord(plan.movedBefore))} of them ${plan.movedBefore === 1 ? "was" : "were"} moved before: without a yes the money goes back by itself.` : ""}`}
         </Hint>
       ) : null}
     </Sheet>

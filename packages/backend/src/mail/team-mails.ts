@@ -67,6 +67,10 @@ const nameOf = async ({ trx }: MailContext, userId: string | undefined): Promise
   const u = await trx.selectFrom("auth_user").select("name").where("id", "=", userId).executeTakeFirst();
   return u?.name ? w.firstName(u.name) : null;
 };
+/** Somebody with two orders is one person, also without an account (`personOf` in the core). */
+const person = sql<string>`coalesce(o.user_id::text, (select c.guest_email::text from checkout c where c.id = o.checkout_id),
+  o.checkout_id::text)`;
+const people = sql<string>`count(distinct ${person})`;
 /** Only a line for the owner and the manager, without a sound. */
 const quietly = { sound: "none" } as const;
 
@@ -205,25 +209,22 @@ const doNotHandOver: WriteTeam = async (context, a) => {
 
 // ---- A question, or a button that nobody pressed ------------------------------------------------
 
+/** Only two situations need an answer of the shop: nobody finds the bag, or somebody else got it. */
 const shopQuestion: WriteTeam = async (context, a) => {
   const q = await context.trx
     .selectFrom("shop_question as q")
     .innerJoin("problem_report as r", "r.id", "q.problem_report_id")
-    .select(["r.id", "r.order_id", "r.reason", "q.answer_by", "q.answer"])
+    .select(["r.id", "r.order_id", "q.answer_by", "q.answer"])
     .where("r.id", "=", a.reportId ?? "")
     .executeTakeFirst();
   const o = q && !q.answer ? await oneOrder(context, q.order_id) : null;
   if (!q || !o) return [];
   const shop = shopOf(o);
-  const d = { ...shop, name: o.counterName, until: q.answer_by.toISOString() };
   return [
     at(shop, {
       key: `question:${q.id}`,
       kind: "question",
-      words:
-        q.reason === "not_found" || q.reason === "given_to_someone_else"
-          ? w.teamNotices.is_it_there(d)
-          : w.teamNotices.question_from_us(d),
+      words: w.teamNotices.is_it_there({ ...shop, name: o.counterName, until: q.answer_by.toISOString() }),
       page: `/problems/${q.id}`,
       audience: "counter",
       topic: "question",
@@ -241,7 +242,7 @@ const didYouRoast: WriteTeam = async (context, a) => {
   const asked = a.round === "ask_shop";
   const rows = await context.trx
     .selectFrom("orders as o")
-    .select(["o.id", "o.number", "o.status", "o.fulfillment"])
+    .select(["o.id", "o.number", "o.status", "o.fulfillment", person.as("person")])
     .where("o.roastery_id", "=", one.shopId)
     .where("o.is_test", "=", false)
     .where("o.status", "in", asked ? ["placed", "scheduled"] : ["placed", "scheduled", "roasted"])
@@ -262,10 +263,11 @@ const didYouRoast: WriteTeam = async (context, a) => {
   }
   // Somebody has said a new time, and it is not over yet.
   if (!asked && one.pickupFrom && one.pickupFrom > context.now) return [];
+  const heads = new Set(rows.map((r) => r.person)).size;
   const words = asked
-    ? w.teamNotices.did_you_roast({ people: rows.length })
+    ? w.teamNotices.did_you_roast({ people: heads })
     : one.get === "pickup"
-      ? w.teamNotices.are_they_ready({ people: rows.length })
+      ? w.teamNotices.are_they_ready({ people: heads })
       : w.teamNotices.did_they_leave({ boxes: rows.length });
   return [
     at(shop, {
@@ -299,8 +301,19 @@ const noLabelYet = about(async (shop, a, { trx }) => {
     .where("o.is_test", "=", false)
     .where("o.fulfillment", "=", "shipping")
     .where("o.status", "in", ["placed", "scheduled", "roasted", "ready"])
+    .where("o.waits_for_address", "=", false)
     .where("o.leaves_on", "<=", shop.today)
-    .where("o.label_on", "is", null)
+    .where((e) =>
+      e.not(
+        e.exists(
+          e
+            .selectFrom("shipment as s")
+            .select("s.id")
+            .whereRef("s.order_id", "=", "o.id")
+            .where("s.status", "=", "label"),
+        ),
+      ),
+    )
     .executeTakeFirstOrThrow();
   if (Number(n) === 0 || a.on !== shop.today) return null;
   return {
@@ -430,11 +443,11 @@ const closesEarly = about(async (shop, a, context) => {
     .executeTakeFirst();
   if (!d || a.on !== shop.today || (!d.is_closed && d.closes === null && d.opens === null)) return null;
   const { n } = await context.trx
-    .selectFrom("orders")
-    .select((e) => e.fn.countAll<string>().as("n"))
-    .where("roastery_id", "=", shop.id)
-    .where("status", "=", "ready")
-    .where("is_test", "=", false)
+    .selectFrom("orders as o")
+    .select(people.as("n"))
+    .where("o.roastery_id", "=", shop.id)
+    .where("o.status", "=", "ready")
+    .where("o.is_test", "=", false)
     .executeTakeFirstOrThrow();
   return {
     key: `other_hours:${a.on}:${a.at}`,
@@ -656,12 +669,13 @@ const nobodyCame = aboutOrder((o) =>
 );
 const bagsWait = about(async (shop, a, { trx }) => {
   const { n } = await trx
-    .selectFrom("orders")
-    .select((e) => e.fn.countAll<string>().as("n"))
-    .where("roastery_id", "=", shop.id)
-    .where("status", "=", "ready")
-    .where("is_test", "=", false)
-    .where("ready_at", "<", atLocal(addDays(shop.today, -2), 0, shop.timeZone))
+    .selectFrom("orders as o")
+    .innerJoin("order_item as i", "i.order_id", "o.id")
+    .select((e) => e.fn.sum<string | null>("i.quantity").as("n"))
+    .where("o.roastery_id", "=", shop.id)
+    .where("o.status", "=", "ready")
+    .where("o.is_test", "=", false)
+    .where("o.ready_at", "<", atLocal(addDays(shop.today, -2), 0, shop.timeZone))
     .executeTakeFirstOrThrow();
   return Number(n) === 0
     ? null
@@ -725,7 +739,7 @@ async function peopleOf({ trx }: MailContext, a: About): Promise<number> {
   const row = await trx
     .selectFrom("orders as o")
     .innerJoin("order_event as e", "e.order_id", "o.id")
-    .select((x) => x.fn.count<string>("o.id").distinct().as("n"))
+    .select(people.as("n"))
     .where("o.roast_id", "=", a.roastId ?? "")
     .where("o.status", "not in", ["draft", "placed", "scheduled", "cancelled", "refunded"])
     .where("e.kind", "=", "roasted")
@@ -1036,13 +1050,17 @@ const wroteBack = aboutOrder((o, a) => ({
   topic: "happened",
   phones: quietly,
 }));
-/** Somebody of a shop asked us something. Whoever only bought a coffee gets the answer in the app for customers. */
+/**
+ * Somebody of a shop asked us something. Whoever only bought a coffee gets the answer in the app for customers. Nobody knows who asked on a
+ * tablet of the shop, so then everybody there may read the answer.
+ */
 const weAnswered: WriteTeam = async (context, a) => {
   const talk = await context.trx
-    .selectFrom("support_thread")
-    .select(["id", "user_id", "roastery_id"])
-    .where("id", "=", a.talkId ?? "")
-    .where("order_id", "is", null)
+    .selectFrom("support_thread as t")
+    .leftJoin("shop_device as d", "d.user_id", "t.user_id")
+    .select(["t.id", "t.user_id", "t.roastery_id", "d.id as device"])
+    .where("t.id", "=", a.talkId ?? "")
+    .where("t.order_id", "is", null)
     .executeTakeFirst();
   const shop = talk?.user_id && talk.roastery_id ? await shopRow(context, talk.roastery_id) : null;
   return talk?.user_id && shop
@@ -1053,7 +1071,7 @@ const weAnswered: WriteTeam = async (context, a) => {
           words: w.teamNotices.we_answered(),
           page: `/talk/${talk.id}`,
           audience: "everybody",
-          person: talk.user_id,
+          ...(talk.device ? {} : { person: talk.user_id }),
           topic: null,
           phones: quietly,
         }),
@@ -1182,6 +1200,11 @@ export const TEAM_MAILS: Readonly<Record<string, WriteTeam>> = {
     "/pause",
     { audience: "owner", sound: "none", kind: "stops_orders" },
   ),
+  orders_go_on: house((a) => `on_again:${a.at}`, w.teamNotices.orders_go_on, "", {
+    audience: "leads",
+    sound: "none",
+    kind: "our_answer",
+  }),
   shop_is_open: house((_, shop) => `open:${shop.id}`, w.teamNotices.you_are_open, "", {
     audience: "leads",
     sound: "none",

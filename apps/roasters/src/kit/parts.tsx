@@ -102,14 +102,24 @@ export function Badge({
   children,
   icon,
   shade = "blue",
+  isBeside = false,
 }: {
   readonly children: string;
   readonly icon?: IconName | undefined;
   readonly shade?: Shade;
+  /** Beside a name or a number, and not in a line of its own. */
+  readonly isBeside?: boolean;
 }) {
   const [ground, ink] = useShade(shade);
   return (
-    <Box row gap={5} px={10} bg={ground} round={13} style={{ minHeight: 26, alignSelf: "flex-start" }}>
+    <Box
+      row
+      gap={5}
+      px={10}
+      bg={ground}
+      round={13}
+      style={{ minHeight: 26, ...(isBeside ? {} : { alignSelf: "flex-start" }) }}
+    >
       {icon ? <Icon name={icon} size={14} color={ink} stroke={2.2} /> : null}
       <T k="tiny" w={600} color={ink} maxFontSizeMultiplier={1.5}>
         {children}
@@ -258,14 +268,14 @@ export function Hint({
 }) {
   const [ground, ink] = useShade(shade);
   return (
-    <Box row at="start" gap={12} px={16} py={14} bg={ground} round={20}>
+    <Box row at={end ? "center" : "start"} gap={12} px={16} py={14} bg={ground} round={20}>
       <Icon name={icon} size={21} color={ink} stroke={2} />
       <Box flex>
         <T k="small" color={ink}>
           {children}
         </T>
       </Box>
-      {end}
+      {end ? <View>{end}</View> : null}
     </Box>
   );
 }

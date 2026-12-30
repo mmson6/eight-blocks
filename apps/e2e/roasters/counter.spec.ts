@@ -27,7 +27,7 @@ test("in the morning the bags go on the shelf, and one name after the other leav
     phone.title(phone.isTablet ? "Put the bags for 3 people on the shelf." : "Put on the shelf"),
   ).toBeVisible();
   await phone.see("4.10");
-  await phone.press("All of them");
+  await phone.press("All of them are here");
   await phone.press("Tell 3 people it is ready");
   await phone.open("/orders");
   await expect(phone.text("On the shelf, A to Z")).toBeVisible();
@@ -165,6 +165,9 @@ test("a code from their phone, one that is typed, and one for another shelf", {
   );
   await shopTablet(phone, browser, given, { place: "counter", path: "/scan" });
   await phone.see("3.3");
+  // Anybody can hold out the code of a tablet of their own. From here it lets nobody in.
+  await phone.scan("https://eightblocks.market/tablet/K7M2QX");
+  await expect(phone.text("That is the code of a new tablet. The owner lets it in.")).toBeVisible();
   await phone.scan(`https://eightblocks.market/orders/${n.Dana}?code=${order.pickup.code}`);
   await expect(phone.text("Their code is right for")).toBeVisible();
   await phone.press("Hand over");

@@ -84,9 +84,7 @@ export function HelpPage({ about }: { readonly about?: string }) {
           title="Write to us"
           sub={`An answer within ${w.count(work.promises.answerHours, "working hour")}`}
           picture={<Tile icon="talk" />}
-          {...(isShops
-            ? { onPress: () => void Linking.openURL(`mailto:${company?.email ?? ""}`).catch(() => undefined) }
-            : { to: paths.ours("/help") })}
+          to={paths.writeToUs}
         />
         {company?.phone ? (
           <Row

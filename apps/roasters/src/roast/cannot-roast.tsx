@@ -12,6 +12,7 @@ import * as w from "@eightblocks/words";
 import { useLocalSearchParams } from "expo-router";
 import { useState } from "react";
 import { Hint } from "../kit/parts";
+import { heads } from "../orders/people";
 import { paths } from "../paths";
 import { usePersonPress } from "../shop/person-press";
 import { renewWork } from "../shop/renew";
@@ -20,6 +21,7 @@ import { calls, useLeaves } from "../taps/leaves";
 import { names, personCount } from "../today/matters";
 import { useRoast } from "./day";
 import { REASONS, type Reason } from "./reasons";
+import { peopleFor } from "./who-hears";
 
 /** One coffee of a roast does not work out, and the others do: whoever ordered it chooses what they want instead. */
 export function CannotRoastSheet() {
@@ -38,8 +40,8 @@ export function CannotRoastSheet() {
         <StillComing of={[of]} />
       </Sheet>
     );
-  const lines = plan.bagsToPack.filter((b) => b.product === id);
-  const people = [...new Map(lines.map((b) => [b.number, { name: b.name }])).values()];
+  const people = peopleFor(plan, [c]);
+  const n = heads(people);
   const send = () => {
     if (!reason) return;
     const params = { shop, id: plan.id };
@@ -58,7 +60,7 @@ export function CannotRoastSheet() {
         back();
       });
     const all = [calls("cancelRoast", without), ...(none ? [calls("setExtra", none)] : [])];
-    if (leaves.run({ shop, says: `We ask ${personCount(people.length)}`, calls: all })) back();
+    if (leaves.run({ shop, says: `We ask ${personCount(n)}`, calls: all })) back();
   };
   return (
     <Sheet
@@ -68,7 +70,7 @@ export function CannotRoastSheet() {
         <>
           <Wrong>{wrong ?? leaves.wrong}</Wrong>
           <Button large off={!reason} busy={busy} onPress={send}>
-            {people.length === 0 ? "Take it out of the roast" : `Ask ${personCount(people.length)}`}
+            {n === 0 ? "Take it out of the roast" : `Ask ${personCount(n)}`}
           </Button>
         </>
       }
@@ -77,7 +79,7 @@ export function CannotRoastSheet() {
       <T tone="soft">
         {people.length === 0
           ? "Nobody here has ordered it for this roast."
-          : `${w.sentence(personCount(people.length))} ${people.length === 1 ? "waits" : "wait"} for it: ${names(people)}.`}
+          : `${w.sentence(personCount(n))} ${n === 1 ? "waits" : "wait"} for it: ${names(people)}.`}
       </T>
       <Rows>
         {REASONS.map((r) => (

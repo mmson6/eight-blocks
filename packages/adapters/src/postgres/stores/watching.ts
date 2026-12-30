@@ -36,8 +36,9 @@ export function watchingStore(trx: Scoped, now: () => Date): Watching {
         const { rows } = await sql<{ id: string; boxes: number }>`
           select r.id, count(*)::int as boxes from roastery r join orders o on o.roastery_id = r.id
           where r.mail_comes_at is not null and r.ships and not o.is_test and o.fulfillment = 'shipping'
-            and o.status in ('placed', 'scheduled', 'roasted', 'ready') and o.label_on is null and not o.waits_for_address
+            and o.status in ('placed', 'scheduled', 'roasted', 'ready') and not o.waits_for_address
             and o.leaves_on <= (${at} at time zone r.timezone)::date
+            and not exists (select from shipment s where s.order_id = o.id and s.status = 'label')
           group by r.id`.execute(trx);
         const shops = await loadShops(
           trx,

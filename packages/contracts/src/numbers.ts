@@ -108,8 +108,14 @@ export const WeekSoFar = z.object({
   more: Cents.nullable(),
   /** Their register and their website count as of then. null: none is connected. */
   asOf: Moment.nullable(),
-  /** The one that does not let us in any more. */
-  trouble: z.string().nullable(),
+  /** The one that does not let us in any more, or does not answer. `sourceTrouble` in the words says what to do about it. */
+  trouble: z
+    .object({
+      source: z.enum(["shopify", "square"]),
+      why: z.enum(["silent", "signed_out", "left"]),
+      since: Moment,
+    })
+    .nullable(),
   places: z.array(
     z.object({
       place: z.enum(["eightblocks", "website", "counter", "wholesale"]),

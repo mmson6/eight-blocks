@@ -32,6 +32,12 @@ const AT = {
 } as const;
 const SPREAD = { start: "flex-start", center: "center", end: "flex-end", between: "space-between" } as const;
 
+/**
+ * A share of a row that is not always one: a tablet is turned, or something new stands beside it. With `flex` the height from the time when it was
+ * a column would become its width, because Yoga remembers that number until the view is made anew.
+ */
+export const share = (part = 1): ViewStyle => ({ width: 0, flexGrow: part });
+
 /** Things below each other, or beside each other. */
 export function Box({
   row,

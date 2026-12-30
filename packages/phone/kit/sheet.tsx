@@ -2,9 +2,11 @@ import { useState } from "react";
 import { KeyboardAvoidingView, Platform, ScrollView, View } from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { OnSheet, useLook } from "../look/look";
-import { byOs, isBrowser, isIphone } from "../look/os";
+import { byOs, isIphone } from "../look/os";
+import { isAndroidTablet } from "../look/tablet";
 import { Box } from "./box";
 import { useBack } from "./go";
+import { SheetOver } from "./sheet-over";
 import { type SheetProps, SheetTop } from "./sheet-parts";
 
 const SIDE = byOs(20, 24);
@@ -16,7 +18,7 @@ const ABOVE = 130;
  * What lies over a page: the sheet of the phone (`sheets` in app/_layout.tsx opens it). It is as high as what stands in it. If that is
  * more than a small phone has, or the writing is large, it moves, and the buttons stay.
  */
-export function Sheet({ title, children, tall = false, footer, onClose, gap = 18 }: SheetProps) {
+function SheetOfPhone({ title, children, tall = false, footer, onClose, gap = 18 }: SheetProps) {
   const { c, height } = useLook();
   const [footerHeight, setFooterHeight] = useState(0);
   const insets = useSafeAreaInsets();
@@ -44,7 +46,7 @@ export function Sheet({ title, children, tall = false, footer, onClose, gap = 18
       <SheetTop title={title} onClose={onClose ?? back} handle={!isIphone} />
       <ScrollView
         keyboardShouldPersistTaps="handled"
-        keyboardDismissMode={isBrowser ? "none" : isIphone ? "interactive" : "on-drag"}
+        keyboardDismissMode={isIphone ? "interactive" : "on-drag"}
         automaticallyAdjustKeyboardInsets
         nestedScrollEnabled
         alwaysBounceVertical={tall}
@@ -76,3 +78,5 @@ export function Sheet({ title, children, tall = false, footer, onClose, gap = 18
     </View>
   );
 }
+
+export const Sheet = isAndroidTablet ? SheetOver : SheetOfPhone;

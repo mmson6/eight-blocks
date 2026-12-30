@@ -11,6 +11,12 @@ export const colorsIn = (lines: readonly Pick<WorkLine, "items">[]): readonly st
   ...new Set(lines.flatMap((l) => l.items.map((i) => i.look.color))),
 ];
 
+/** All bags of somebody at once, if there are several orders (3.18). */
+export const placeOf = (p: Person): Href => {
+  const [first, ...more] = p.lines;
+  return first && more.length === 0 ? paths.order(first.number) : paths.both(p.lines.map((l) => l.number));
+};
+
 export function PersonOf({
   person: p,
   today,
@@ -39,7 +45,7 @@ export function PersonOf({
       ]}
       colors={colorsIn(p.lines)}
       badge={badge ?? (isSeveral ? { says: `${p.lines.length} orders`, shade: "gray" } : null)}
-      to={to ?? (isSeveral ? paths.both(p.lines.map((l) => l.number)) : paths.order(first.number))}
+      to={to ?? placeOf(p)}
       on={on}
       {...(size ? { size } : {})}
     />

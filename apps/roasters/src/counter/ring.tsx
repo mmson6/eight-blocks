@@ -15,10 +15,12 @@ import { type Field, fieldOf } from "@eightblocks/phone/look/colors";
 import { useLook } from "@eightblocks/phone/look/look";
 import { byOs } from "@eightblocks/phone/look/os";
 import * as w from "@eightblocks/words";
+import { StatusBar } from "expo-status-bar";
 import { type ReactNode, useEffect, useRef } from "react";
 import { ScrollView, View } from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { useNow } from "../kit/clock";
+import { ClockLine } from "../kit/clock-line";
 import { useScale, useShape } from "../kit/shape";
 import { letterOf } from "../orders/hand";
 import { paths } from "../paths";
@@ -176,6 +178,7 @@ function One({ who: h }: { readonly who: Waiting }) {
         accessibilityViewIsModal
         style={{ position: "absolute", inset: 0, backgroundColor: field.field, overflow: "hidden" }}
       >
+        <StatusBar style={field.ink === "#FFFFFF" ? "light" : "dark"} />
         {isDoor ? null : (
           <View
             aria-hidden
@@ -384,6 +387,7 @@ function Column({
             {isDoor ? "We open in 5 minutes" : h.kind === "not_found" ? "Look for it" : "Hand over"}
           </Button>
         </ScrollView>
+        {isUpright && !isFirst ? null : <ClockLine ground={field.field} />}
       </View>
     </On>
   );

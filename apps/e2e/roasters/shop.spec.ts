@@ -160,6 +160,31 @@ test("a tablet of a person becomes one of the shop", { tag: ["@s125"] }, async (
   await expect(phone.page.getByRole("tab", { name: /^Numbers/ })).toHaveCount(0);
 });
 
+test("a question to us, and our answer in the app", { tag: ["@s135"] }, async ({ phone, given }) => {
+  await workAs(phone, "ana", "/shop/help");
+  await phone.press("Write to us");
+  await expect(phone.title("Write to us")).toBeVisible();
+  await phone.type("Your question", "Which labels fit the printer?");
+  await phone.isSound();
+  await phone.press("Send it");
+  await expect(phone.text(/^We have it, and answer by/)).toBeVisible();
+  await expect(phone.text("Which labels fit the printer?")).toBeVisible();
+  await given.ask("weAnswer", {
+    email: "ana@bluedoorroasters.example",
+    body: "Those of 2 by 4 inches.",
+  });
+  await phone.clock({ minutes: 1 });
+  await phone.open("/");
+  if (phone.isTablet) await phone.press(/^What happened/);
+  else await phone.open("/notices");
+  await phone.press(/^We answered your question/);
+  await expect(phone.text("Those of 2 by 4 inches.")).toBeVisible();
+  await phone.see("8.13");
+  await phone.type("Your question", "Thank you!");
+  await phone.press("Send it");
+  await expect(phone.text("Thank you!")).toBeVisible();
+});
+
 test("the code of the shop, help, and pages of the website", { tag: ["@s135"] }, async ({ phone }) => {
   await workAs(phone, "ana", "/shop/qr");
   await expect(phone.page.getByRole("img", { name: "Code of this shop" })).toBeVisible();

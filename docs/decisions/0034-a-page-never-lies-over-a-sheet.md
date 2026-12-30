@@ -17,4 +17,4 @@ No file calls the router with an address by itself, and a test looks (`src/paths
 - *Our own sheets, drawn in JavaScript.* They could lie wherever we like. But they would not feel like those of the phone: the height that follows the finger, the edge that a screen reader knows, the glass of iOS 26.
 - *Everything as pages.* Simpler, and it loses what the drawings are about: the bag comes up over whatever somebody looks at, and goes down again.
 
-**What follows.** A new sheet is one line in `src/sheets.ts` and one file in `app/`. In the browser version sheets are drawn by us (`kit/sheet.web.tsx`), so rule 3 is seen there, and rule 1 only on a phone.
+**What follows.** A new sheet is one line in `src/sheets.ts` and one file in `app/`. In the browser version and on a tablet with Android sheets are drawn by us (`packages/phone/kit/sheet-over.tsx`), so rule 3 is seen there, and rule 1 only on a phone. The sheet of Android itself goes from the left edge of a tablet to the right one, which nobody can read.

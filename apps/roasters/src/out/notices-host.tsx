@@ -4,7 +4,6 @@ import { OpensItself, useGo } from "@eightblocks/phone/kit/go";
 import { say } from "@eightblocks/phone/kit/say";
 import { useMe } from "@eightblocks/phone/me/me";
 import { prepareNotices, type Tapped, useArrivals, useTaps } from "@eightblocks/phone/platform/notices";
-import * as w from "@eightblocks/words";
 import type { Href } from "expo-router";
 import { useCallback, useEffect } from "react";
 import { useOpensBeside } from "../kit/beside";
@@ -15,7 +14,6 @@ import { useWhether } from "../shop/shop";
 import { useGoesWithThem, workFor } from "../shop/whose";
 import { tap } from "../taps/queue";
 import { handOver, whyNot } from "../taps/use-tap";
-import { personCount } from "../today/matters";
 import { answerTheTablet } from "./notice-answers";
 import { NOTICE_BUTTONS, NOTICE_TOPICS } from "./notice-buttons";
 import { registerPhone } from "./this-phone";
@@ -82,7 +80,9 @@ async function follow(t: Tapped, go: (to: Href) => void): Promise<void> {
       say(
         says.is === "no"
           ? whyNot(says.code)
-          : `${w.sentence(personCount(numbers.length))} ${numbers.length === 1 ? "hears" : "hear"} it right away.`,
+          : numbers.length === 1
+            ? "One person hears it right away."
+            : "They hear it right away.",
       );
       return go(paths.today);
     }

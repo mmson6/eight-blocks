@@ -33,6 +33,7 @@ const PAGES: readonly (readonly [RegExp, To])[] = [
   [/^\/team\/devices$/, () => paths.shopAt("tablets")],
   [/^\/days\/off$/, () => paths.shopAt("days-off")],
   [/^\/days$/, () => paths.roastDays],
+  [/^\/talk\/[\w-]{36}$/, () => paths.writeToUs],
 ];
 
 /** `address`: "/roaster/blue-door/orders/EB-1042", from a notice. */

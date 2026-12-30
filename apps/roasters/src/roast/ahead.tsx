@@ -128,7 +128,7 @@ export function AheadPane({ plan }: { readonly plan: RoastPlan }) {
             py={18}
             round={26}
             bg={c.card}
-            style={{ flexBasis: 230, flexGrow: 1, maxWidth: plan.coffees.length > 2 ? "49%" : "100%" }}
+            style={{ width: 230, flexGrow: 1, maxWidth: plan.coffees.length > 2 ? "49%" : "100%" }}
           >
             <Box row gap={12}>
               <Swatch color={x.look.color} />

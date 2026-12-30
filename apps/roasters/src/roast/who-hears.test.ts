@@ -1,0 +1,43 @@
+import type { PackBag } from "@eightblocks/contracts";
+import { describe, expect, it } from "vitest";
+import { peopleFor, whoHears } from "./who-hears";
+
+const bag = (number: string, product: string, more: Partial<PackBag> = {}) =>
+  ({
+    number,
+    name: number,
+    called: number,
+    person: number,
+    product,
+    roasted: false,
+    waitsFor: null,
+    ...more,
+  }) as PackBag;
+const [guji, rwanda] = [{ id: "guji" }, { id: "rwanda" }];
+
+describe("who hears that it is roasted", () => {
+  const plan = {
+    bagsToPack: [
+      bag("Dana", "guji"),
+      bag("Owen", "guji"),
+      bag("Owen", "rwanda"),
+      bag("Elena", "guji", { waitsFor: "2027-04-22" }),
+    ],
+  };
+  const names = (done: { id: string }[]) => whoHears(plan, done).map((p) => p.name);
+
+  it("is everybody who has all of their bags then", () => {
+    expect(names([guji, rwanda])).toEqual(["Dana", "Owen"]);
+  });
+  it("is nobody with a bag that is still missing", () => {
+    expect(names([guji])).toEqual(["Dana"]);
+    expect(names([rwanda])).toEqual([]);
+  });
+  it("and still each of them waits for a bag of it", () => {
+    expect(peopleFor(plan, [guji]).map((p) => p.name)).toEqual(["Dana", "Owen", "Elena"]);
+  });
+  it("counts a bag that is roasted already", () => {
+    const half = { bagsToPack: [bag("Owen", "guji", { roasted: true }), bag("Owen", "rwanda")] };
+    expect(whoHears(half, [rwanda]).map((p) => p.name)).toEqual(["Owen"]);
+  });
+});

@@ -55,7 +55,7 @@ test("the morning of a pickup day, somebody at the counter, and what happened", 
   await expect(phone.text("For the shelf")).toBeVisible();
   await phone.see("2.13");
   await phone.press("Put them on the shelf");
-  await phone.press("All of them");
+  await phone.press("All of them are here");
   await phone.press("Tell 3 people it is ready");
 
   await phone.clock({ to: AT.counter });

@@ -277,7 +277,7 @@ function BatchLine({
       feel="card"
       round={byOs(24, 20)}
       style={{
-        ...(isPhone ? {} : { flexBasis: 280, flexGrow: 1, maxWidth: "49.2%" }),
+        ...(isPhone ? {} : { width: 280, flexGrow: 1, maxWidth: "49.2%" }),
         backgroundColor: c.card,
         flexDirection: "row",
         alignItems: "center",

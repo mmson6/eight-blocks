@@ -4,6 +4,7 @@ import {
   batchCount,
   coffeeNow,
   greenIn,
+  leftOver,
   lossSays,
   nextBatch,
   shareOut,
@@ -98,6 +99,12 @@ describe("which batch is next", () => {
     });
     expect(greenIn(plan(changed)) / LB).toBeCloseTo(15.8);
     expect(greenIn(plan(coffee(), guji)) / LB).toBeCloseTo(29);
+  });
+  it("so much is left over if the smallest batch is more than what was ordered", () => {
+    const small = coffee({ batches: { count: 1, eachGrams: 2.2 * LB, extraGrams: 540 } });
+    const enough = coffee({ batches: { count: 1, eachGrams: 2.2 * LB, extraGrams: 150 } });
+    expect(leftOver(plan(small, enough)).map((x) => x.grams)).toEqual([540]);
+    expect(leftOver(plan(coffee({ ...small, roasted: true })))).toEqual([]);
   });
   it("everything is roasted, whatever was weighed", () => {
     expect(nextBatch(plan(coffee({ roasted: true })))).toBeNull();

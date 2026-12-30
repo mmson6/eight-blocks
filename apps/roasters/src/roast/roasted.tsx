@@ -16,6 +16,7 @@ import { ScrollView, View } from "react-native";
 import { Pane } from "../kit/pane";
 import { Num, Tile } from "../kit/parts";
 import { useRoom, useScale, useShape } from "../kit/shape";
+import { heads } from "../orders/people";
 import { useLeftToUndo } from "../orders/theirs";
 import { paths } from "../paths";
 import { useShop } from "../shop/shop";
@@ -24,6 +25,7 @@ import { useNowField } from "../today/big";
 import { personCount } from "../today/matters";
 import { chooseDay, useRoast } from "./day";
 import { batchCount } from "./plan";
+import { whoHears } from "./who-hears";
 
 const UNDO_MS = 600_000;
 interface Step {
@@ -76,7 +78,7 @@ function stepsOf(plan: RoastPlan, o: { readonly today: string; readonly zone: st
             icon: "orders" as const,
             n: pickups,
             name: pickups === 1 ? "pickup for the shelf" : "pickups for the shelf",
-            line: `Bags for ${personCount(pickups)} on the shelf`,
+            line: `Bags for ${personCount(heads(bags.filter((b) => b.get === "pickup")))} on the shelf`,
             sub: `By ${shelfBy}`,
             to: paths.shelfReady,
           },
@@ -100,7 +102,12 @@ function stepsOf(plan: RoastPlan, o: { readonly today: string; readonly zone: st
 /** So many people wait for a bag of it, and when they hear that it is roasted. */
 function useNews(plan: RoastPlan) {
   const { work } = useShop();
-  const people = new Set(plan.bagsToPack.filter((b) => b.roasted).map((b) => b.number)).size;
+  const people = heads(
+    whoHears(
+      plan,
+      plan.coffees.filter((c) => c.roasted),
+    ),
+  );
   const at = plan.roastedAt ? Date.parse(plan.roastedAt) : null;
   const until = plan.undoUntil ? Date.parse(plan.undoUntil) : at === null ? null : at + UNDO_MS;
   const left = useLeftToUndo(until);
@@ -265,7 +272,7 @@ export function RoastedOnTablet({ plan }: { readonly plan: RoastPlan }) {
               to={s.to}
               style={{
                 backgroundColor: c.card,
-                flexBasis: 230,
+                width: 230,
                 flexGrow: 1,
                 minHeight: 210 * scale,
                 maxWidth: "49.4%",

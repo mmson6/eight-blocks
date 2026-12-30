@@ -91,10 +91,6 @@ export const teamNotices = {
     title: `Is ${firstName(o.name)}’s bag still there?`,
     body: `We need one tap by ${moment(o.until, o)}.`,
   }),
-  question_from_us: (o: At & { readonly name: string; readonly until: string }): NoticeWords => ({
-    title: `We need an answer about ${firstName(o.name)}’s bag`,
-    body: `One tap by ${moment(o.until, o)}.`,
-  }),
   did_you_roast: (o: { readonly people: number }): NoticeWords => ({
     title: "Did you roast today?",
     body: `${people(o.people)} still ${o.people === 1 ? "sees" : "see"} “Roasts today”.`,

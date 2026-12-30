@@ -216,9 +216,20 @@ async function outsideOfAndroid(quietly) {
   const allApps = async () => {
     adb("shell", "input", "keyevent", "KEYCODE_HOME");
     await wait(1200);
-    // The first one is lost when the phone has just been unlocked.
-    for (let i = 0; i < 3; i++) {
-      adb("shell", "input", "swipe", "360", "1300", "360", "300", "200");
+    // The first one is lost when the phone has just been unlocked, and a widget on the first page takes a swipe for itself.
+    for (let i = 0; i < 4; i++) {
+      if (i === 0) adb("shell", "input", "keyevent", "KEYCODE_ALL_APPS");
+      else
+        adb(
+          "shell",
+          "input",
+          "swipe",
+          i === 3 ? "1000" : "360",
+          "1300",
+          i === 3 ? "1000" : "360",
+          "300",
+          "200",
+        );
       await wait(1500);
       try {
         placeOf(name);
@@ -227,6 +238,9 @@ async function outsideOfAndroid(quietly) {
     }
   };
   await quietly("the menu behind the icon", async () => {
+    const known = adb("shell", "dumpsys", "shortcut", "--user", "0").split(id).slice(1).join(id);
+    const names = [...known.matchAll(/shortLabel=([^,]+), resId/g)].map((m) => m[1]);
+    say(`The menu behind the icon has: ${[...new Set(names)].join(", ") || "nothing"}`);
     await allApps();
     await press(name, 1200);
     await picture("outside-icon");

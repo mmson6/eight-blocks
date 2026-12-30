@@ -16,6 +16,7 @@ import { useLocalSearchParams } from "expo-router";
 import { useState } from "react";
 import { closeAll } from "../kit/beside";
 import { Choice, Swatch, Tick } from "../kit/parts";
+import { heads } from "../orders/people";
 import { paths } from "../paths";
 import { usePersonPress } from "../shop/person-press";
 import { renewWork } from "../shop/renew";
@@ -26,24 +27,10 @@ import { useWork } from "../today/work";
 import { useRoast } from "./day";
 import { phaseOf } from "./plan";
 import { REASONS, type Reason } from "./reasons";
+import { peopleFor, whoHears } from "./who-hears";
 
 type Coffee = RoastPlan["coffees"][number];
 type Rest = "later" | "other_day" | "next";
-const peopleFor = (plan: RoastPlan, coffees: readonly Coffee[]) => {
-  const ids = new Set(coffees.map((c) => c.id));
-  const lines = plan.bagsToPack.filter((b) => ids.has(b.product));
-  return [
-    ...new Map(lines.map((b) => [b.number, { number: b.number, name: b.name, called: b.called }])).values(),
-  ];
-};
-/** Whoever has every bag now. An order with something missing waits, and hears it once. */
-const whoHears = (plan: RoastPlan, done: readonly Coffee[]) => {
-  const ids = new Set(done.map((c) => c.id));
-  const waits = new Set(
-    plan.bagsToPack.filter((b) => !b.roasted && !ids.has(b.product)).map((b) => b.number),
-  );
-  return peopleFor(plan, done).filter((p) => !waits.has(p.number));
-};
 const list = (coffees: readonly Coffee[]) => w.list(coffees.map((c) => w.shortCoffee(c.name)));
 
 /** "What came out of the roaster?" One tap for all of it, or only some, and then what becomes of the rest (4.6, 4.19). */
@@ -111,7 +98,7 @@ function Asks({ plan }: { readonly plan: RoastPlan }) {
   const [day, setDay] = useState(isLate ? plan.on : work.today);
   const done = open.filter((c) => !without.includes(c.id));
   const others = open.filter((c) => without.includes(c.id));
-  const hear = whoHears(plan, done).length;
+  const hear = heads(whoHears(plan, done));
   const finish = () => {
     feel.done();
     closeAll("roast");
@@ -135,7 +122,7 @@ function Asks({ plan }: { readonly plan: RoastPlan }) {
         });
         await renewWork();
         say(
-          `${w.sentence(personCount(peopleFor(plan, others).length))} read that it comes with the next roast.`,
+          `${w.sentence(personCount(heads(peopleFor(plan, others))))} read that it comes with the next roast.`,
         );
         finish();
       });
@@ -195,7 +182,7 @@ function Asks({ plan }: { readonly plan: RoastPlan }) {
         <T tone="soft">
           {waits.length === 0
             ? "Nobody here waits for it."
-            : `${w.sentence(personCount(waits.length))} ${waits.length === 1 ? "waits" : "wait"} for it: ${names(waits)}.`}
+            : `${w.sentence(personCount(heads(waits)))} ${heads(waits) === 1 ? "waits" : "wait"} for it: ${names(waits)}.`}
         </T>
         <Rows inset={62}>
           {choices.map(([key, title, sub]) => (

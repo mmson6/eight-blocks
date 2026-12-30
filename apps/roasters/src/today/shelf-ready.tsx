@@ -10,7 +10,6 @@ import { say } from "@eightblocks/phone/kit/say";
 import { T } from "@eightblocks/phone/kit/text";
 import { fieldOf } from "@eightblocks/phone/look/colors";
 import { useLook } from "@eightblocks/phone/look/look";
-import { byOs } from "@eightblocks/phone/look/os";
 import { feel } from "@eightblocks/phone/platform/feel";
 import * as w from "@eightblocks/words";
 import { useState } from "react";
@@ -22,7 +21,7 @@ import { Tick } from "../kit/parts";
 import { PersonCard } from "../kit/person-card";
 import { useShape } from "../kit/shape";
 import { colorsIn } from "../orders/cards";
-import { inOrder } from "../orders/people";
+import { heads, inOrder } from "../orders/people";
 import { paths } from "../paths";
 import { serverNow } from "../shop/pulse";
 import { useShop } from "../shop/shop";
@@ -72,10 +71,11 @@ export function ShelfReadyPage() {
   };
   const tell = async () => {
     const numbers = chosen.map((l) => l.number);
+    const n = heads(chosen);
     if (!(await run({ what: "ready", numbers }))) return;
     setTicked([]);
     say({
-      text: `${w.sentence(people(numbers.length))} ${numbers.length === 1 ? "hears" : "hear"} it ${morning ? `at ${w.time(morning, zone)}` : `in ${w.count(UNDO_READY_MINUTES, "minute")}`}.`,
+      text: `${w.sentence(people(n))} ${n === 1 ? "hears" : "hear"} it ${morning ? `at ${w.time(morning, zone)}` : `in ${w.count(UNDO_READY_MINUTES, "minute")}`}.`,
       action: { name: "Undo", run: () => void tap(shop, { what: "undo_ready", numbers }) },
     });
     if (numbers.length === lines.length) spot ? closeAll("index") : back();
@@ -88,13 +88,13 @@ export function ShelfReadyPage() {
           ? "Everything is on the shelf."
           : shape === "phone"
             ? "Put on the shelf"
-            : `Put the bags for ${people(lines.length)} on the shelf.`
+            : `Put the bags for ${people(heads(lines))} on the shelf.`
       }
       sub={
         lines.length === 0
           ? "Nothing waits to be set aside."
           : shape === "phone"
-            ? `The bags for ${people(lines.length)}. ${how}`
+            ? `The bags for ${people(heads(lines))}. ${how}`
             : how
       }
       home={paths.today}
@@ -102,23 +102,21 @@ export function ShelfReadyPage() {
       gap={shape === "phone" ? 9 : 18}
       right={
         lines.length > 0 ? (
-          <View style={{ paddingRight: shape === "phone" ? byOs(0, 10) : 0 }}>
-            <Button
-              kind="soft"
-              small
-              narrow
-              onPress={() => setTicked(isAll ? [] : lines.map((l) => l.number))}
-              label={isAll ? "None of them" : "All of them"}
-            >
-              {isAll ? "None" : "All"}
-            </Button>
-          </View>
+          <Button
+            kind="soft"
+            small
+            narrow
+            onPress={() => setTicked(isAll ? [] : lines.map((l) => l.number))}
+            label={isAll ? "None of them" : "All of them are here"}
+          >
+            {shape === "phone" ? (isAll ? "None" : "All") : isAll ? "None of them" : "All of them are here"}
+          </Button>
         ) : undefined
       }
       footer={
         lines.length > 0 ? (
           <Button large busy={busy} off={chosen.length === 0} onPress={() => void tell()}>
-            {chosen.length === 0 ? "Tell them that it is ready" : `Tell ${people(chosen.length)} it is ready`}
+            {chosen.length === 0 ? "Tell them that it is ready" : `Tell ${people(heads(chosen))} it is ready`}
           </Button>
         ) : undefined
       }
@@ -186,7 +184,7 @@ function Standing({
       onPress={onPress}
       on={on || undefined}
       label={`${l.name}, ${w.bagsLine(l.items)}. ${on ? "On the shelf" : "Not on the shelf yet"}`}
-      style={{ flexBasis: "20%", minWidth: 168, maxWidth: 230, flexGrow: 1, alignItems: "center" }}
+      style={{ width: "20%", minWidth: 168, maxWidth: 230, flexGrow: 1, alignItems: "center" }}
     >
       <Box row at="end" spread="center" h={122} style={{ alignSelf: "stretch" }}>
         {looks.map((look, i) => (

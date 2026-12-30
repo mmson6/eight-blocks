@@ -1,6 +1,6 @@
 import type { ReactNode } from "react";
 import { Switch as PhoneSwitch, ScrollView, View } from "react-native";
-import { PAGE_WIDTH, useLook } from "../look/look";
+import { PAGE_WIDTH, useLook, useOnCard } from "../look/look";
 import { byOs, isBrowser, isIphone } from "../look/os";
 import { feel } from "../platform/feel";
 import { Box } from "./box";
@@ -78,6 +78,7 @@ export function Segments<K extends string>({
   readonly label: string;
 }) {
   const { c, dark } = useLook();
+  const isOnCard = useOnCard();
   const choose = (key: K) => {
     if (key === value) return;
     feel.tick();
@@ -121,7 +122,7 @@ export function Segments<K extends string>({
                       : {}),
                   }
                 : {
-                    backgroundColor: on ? c.blue : c.card,
+                    backgroundColor: on ? c.blue : isOnCard ? c.fill : c.card,
                     borderTopLeftRadius: on || first ? 24 : 8,
                     borderBottomLeftRadius: on || first ? 24 : 8,
                     borderTopRightRadius: on || last ? 24 : 8,
@@ -181,7 +182,7 @@ export function Choices<K extends string>({
               minHeight: 48,
               paddingHorizontal: 14,
               paddingVertical: 8,
-              flexBasis: large ? "100%" : "40%",
+              width: large ? "100%" : "40%",
               flexGrow: 1,
               alignItems: "center",
               justifyContent: "center",

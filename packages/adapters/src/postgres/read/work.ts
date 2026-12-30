@@ -706,6 +706,13 @@ export function makeWorkPages({ database, clock, secrets }: WorkPageDeps) {
             .execute(),
         );
         const inRoast = new Set(roastIds.filter((x) => x.roast_id === r.id).map((x) => x.id));
+        const otherRoast = (l: LineOnPage): PlainDate | null => {
+          const open = l.order.items.filter((i) => i.roastedOn === null && !inRoast.has(i.id));
+          const days = open.flatMap(
+            (i) => around.find((x) => x.id === roastIds.find((y) => y.id === i.id)?.roast_id)?.roast_on ?? [],
+          );
+          return days.sort().at(-1) ?? null;
+        };
         const movedBefore = await asSystem(trx, () =>
           trx
             .selectFrom("order_choice")
@@ -790,6 +797,7 @@ export function makeWorkPages({ database, clock, secrets }: WorkPageDeps) {
                     coffee: line.coffees.get(b.productId) ?? null,
                     coffeeName: b.coffee,
                     packed: packed.get(`${b.itemId}:${b.bag}`) ?? null,
+                    waitsFor: otherRoast(line),
                   },
                 ]
               : [];
@@ -1365,6 +1373,8 @@ export interface BagOnBench extends Omit<BagInOrder, "coffee"> {
   readonly coffee: MenuCoffee | null;
   readonly coffeeName: string;
   readonly packed: { readonly at: Date; readonly by: string } | null;
+  /** Another bag of the same order comes out of another roast, on this day. */
+  readonly waitsFor: PlainDate | null;
 }
 
 function handedOver(

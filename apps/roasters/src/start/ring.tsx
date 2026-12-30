@@ -1,7 +1,7 @@
 import { setThisDevice, type WhenHere, type WhenSold } from "@eightblocks/contracts";
 import { ask } from "@eightblocks/phone/api/ask";
 import { usePress } from "@eightblocks/phone/api/use-press";
-import { Box } from "@eightblocks/phone/kit/box";
+import { Box, share } from "@eightblocks/phone/kit/box";
 import { Button } from "@eightblocks/phone/kit/button";
 import { Wrong } from "@eightblocks/phone/kit/field";
 import { useBack } from "@eightblocks/phone/kit/go";
@@ -88,7 +88,7 @@ function Rings({ tablet }: { readonly tablet: OfShop }) {
         ? "Its volume is almost at zero. Turn it up at its edge."
         : null;
   const left = (
-    <Box gap={16} style={isWide ? { flex: 0.86, justifyContent: "space-between" } : {}}>
+    <Box gap={16} style={isWide ? { ...share(0.86), justifyContent: "space-between" } : {}}>
       <Box gap={6}>
         <T k="h1" style={isPhone ? {} : { fontSize: 46, lineHeight: 50, letterSpacing: -1.3 }}>
           Let it ring once.
@@ -158,7 +158,7 @@ function Rings({ tablet }: { readonly tablet: OfShop }) {
         }}
       >
         {left}
-        <Box gap={14} style={isWide ? { flex: 1 } : {}}>
+        <Box gap={14} style={isWide ? share() : {}}>
           <WhatItDoes tablet={tablet} />
         </Box>
       </ScrollView>

@@ -43,7 +43,7 @@ export function Split({
     );
   return (
     <View style={{ flex: 1 }}>
-      <View style={isWhole ? { flex: 1 } : { height: height * STAGE }}>{children}</View>
+      <View style={{ height: isWhole ? "100%" : height * STAGE }}>{children}</View>
       {isWhole ? null : <View style={{ flex: 1 }}>{list}</View>}
     </View>
   );

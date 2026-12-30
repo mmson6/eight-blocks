@@ -239,7 +239,7 @@ function Table({ plan }: { readonly plan: RoastPlan }) {
 }
 
 const Column = ({ children, width }: { readonly children: React.ReactNode; readonly width: number }) => (
-  <View style={{ flexBasis: width, flexGrow: 1, maxWidth: width * 1.7, gap: 8 }}>{children}</View>
+  <View style={{ width, flexGrow: 1, maxWidth: width * 1.7, gap: 8 }}>{children}</View>
 );
 
 function Bar({ done, of }: { readonly done: number; readonly of: number }) {
@@ -314,12 +314,16 @@ function BagCard({
   readonly onPress: () => void;
 }) {
   const { c } = useLook();
+  const { work } = useShop();
   if (!card.isPacked)
     return (
       <PersonCard
         name={card.name}
         size={22}
-        lines={[card.line]}
+        lines={[
+          card.line,
+          ...(card.restOn ? [`The rest is roasted ${w.onWhen(card.restOn, work.today)}`] : []),
+        ]}
         colors={[color]}
         badge={card.gift ? { says: "Gift", icon: "gift" } : card.get === "shipping" ? { says: "Box" } : null}
         ticked={false}

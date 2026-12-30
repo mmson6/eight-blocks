@@ -141,6 +141,8 @@ pnpm --filter @eightblocks/mobile send production "The bag shows the right day a
 
 It reaches everybody whose app was built with the same native parts, from their second start on. Expo works that out by itself (`runtimeVersion: fingerprint`): a new native package always needs a new build. Do not use `eas update` by hand. It does not read the addresses in `eas.json`, and a test version would then talk to the real shop. Apple allows this as long as the app keeps the purpose that it was sent in with ([agreement, 3.3.1 B](https://developer.apple.com/support/terms/apple-developer-program-license-agreement/#b331)).
 
+**A page that looks different.** In a shop people press a button without reading it. If a page that they use every day changes, it says once in one line what is new, above everything else, and is quiet as soon as they have pressed something there. Nothing had to say it so far, because nobody knows an older one.
+
 **An app that is too old.** `/admin/switches`, “Oldest app version that may order”. Below it the app says so and opens the store.
 
 **The number** in `apps/mobile/package.json` is what people see. The number of the build counts itself.
@@ -260,6 +262,11 @@ The browser cannot show these, and nobody has seen them yet. For each: do it, an
 | | Lock the tablet into this app (iPad: Guided Access. Android: pin it). Then print, scan and open a page of the website | All of it works. “Help” says how to get out again |
 | | An iPad beside the app of the cash register, with half of the screen and with a third | It looks like the app on a phone, and like the one on a tablet as soon as it has its place back |
 | | “It is me” at the tablet, with the code on Ana's phone. Then walk away | Her numbers open, and close by themselves after ten minutes |
+| ★ | Turn a tablet while “Sales”, “Costs”, a weighing or the ring is open | The page has its columns again, as wide as before. Nothing that was typed is lost |
+| | A tablet with Android: open a sheet, and type in it with the keyboard of the tablet | A card in the middle. What somebody types stands above the keyboard |
+| | By day, look at the clock of the tablet while the large half of “Today” is black, dark brown or red | It can be read |
+| | Buy a ready bag in the other app, while the tablet at the counter is on and knows a sticker printer | One sticker comes out by itself, also if two devices know the printer |
+| | “Send it” under the stickers, to the app of a label printer | The other app opens with the PDF |
 | | A widget for each of two shops. The one with names on a lock screen | Each shows its shop. No name and no amount stands on a locked phone |
 | | “What do I roast today in Eight Blocks?” “All roasted in Eight Blocks.” | The first is read out. The second opens the page that asks before it tells everybody |
 | | Send a file from “Reports” to somebody, from an iPad | The window of the iPad points at the button |
@@ -377,6 +384,7 @@ All of it is on purpose. If the drawing should win somewhere, say which line, an
 | 6.3 | A sheet over the review | The next one is one tap away |
 | 8.1 | “Tablets” and “Printers” have rows of their own | They are looked for when something does not work |
 | 8.1 on a tablet | The chosen row is pale blue, not black | Black is what has to be done now |
+| 8.13 | “Write to us” is a sheet of the app, and our answer stands at the same place. On a tablet of the shop everybody may read it | Nobody at a counter opens a mail program |
 | 10.3 | “Somebody signed this iPad out”, without a name | A device that is out hears nothing about the team any more |
 | 12.4 | No row for “Every other new order” | A sound for each order is a sound that nobody hears after a week. Each person can turn it on for their own phone (8.7) |
 

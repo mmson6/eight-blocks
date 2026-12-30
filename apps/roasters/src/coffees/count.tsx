@@ -177,7 +177,10 @@ function Counting({ lots }: { readonly lots: readonly Lot[] }) {
     </Box>
   );
   const number = (
-    <Box row at="center" wrap gap={16}>
+    <Box
+      {...(isPhone ? { row: true, wrap: true, spread: "between" } : { at: "start" })}
+      gap={isPhone ? 10 : 6}
+    >
       <Box row at="end" gap={8} accessible accessibilityLabel={`${text || "0"} pounds`}>
         <Num size={size}>{text || "0"}</Num>
         <T w={500} style={{ fontSize: size * 0.26, lineHeight: size * 0.34, paddingBottom: size * 0.1 }}>
@@ -188,14 +191,15 @@ function Counting({ lots }: { readonly lots: readonly Lot[] }) {
         <Button
           kind={field ? "pale" : "soft"}
           icon="plus"
-          small
+          small={isPhone}
           narrow
+          {...(isPhone ? { label: `A full bag, ${bag} pounds` } : {})}
           onPress={() => {
             feel.tick();
             put(String(Math.round((Number(text || 0) + bag) * 10) / 10));
           }}
         >
-          {`A full bag, ${bag} lb`}
+          {isPhone ? "A full bag" : `A full bag, ${bag} lb`}
         </Button>
       ) : null}
     </Box>

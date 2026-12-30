@@ -118,7 +118,7 @@ export function PlacePage() {
                   padding: isPhone ? 18 : 28,
                   gap: isPhone ? 10 : 18,
                   justifyContent: "space-between",
-                  ...(isPhone ? {} : { flexBasis: "46%", flexGrow: 1, minHeight: 210 }),
+                  ...(isPhone ? {} : { width: "46%", flexGrow: 1, minHeight: 210 }),
                 }}
               >
                 <Icon name={x.icon} size={isPhone ? 28 : 42} color={ink} stroke={1.9} />

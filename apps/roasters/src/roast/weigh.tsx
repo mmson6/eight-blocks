@@ -1,5 +1,5 @@
 import type { BatchAtWork, RoastPlan } from "@eightblocks/contracts";
-import { Box } from "@eightblocks/phone/kit/box";
+import { Box, share } from "@eightblocks/phone/kit/box";
 import { Button } from "@eightblocks/phone/kit/button";
 import { Wrong } from "@eightblocks/phone/kit/field";
 import { useGo } from "@eightblocks/phone/kit/go";
@@ -192,28 +192,40 @@ function GreenIn({
   // The number is as wide as the page, whatever its unit.
   const room = isPhone ? width - 90 : shape === "wide" ? width - 520 : width * 0.66;
   const size = Math.min(isPhone ? 190 : 330 * scale, room / (text.length * 0.56));
+  // Whoever has no scale at hand taps this one all day. On a tablet there is room for it beside the other.
+  const checkOff = (
+    <Button kind="pale" {...(isPhone ? smaller : { large: true })} busy={busy} onPress={() => void put(null)}>
+      Just check it off
+    </Button>
+  );
+  const change =
+    isBlend && leads ? (
+      <Button kind="pale" {...smaller} to={paths.web(`/review/start/beans/${c.id}`)}>
+        Change the blend
+      </Button>
+    ) : null;
   return (
     <Pane
       field={colorOf(now)}
       home={paths.roast}
       gap={10}
       tall
+      wide
       footer={
-        <Button kind="dark" large busy={busy} onPress={() => void put(two(lbOf(grams)))}>
-          {isBlend ? (c.madeOf.length === 2 ? "Both weighed" : "All weighed") : "It is weighed"}
-        </Button>
+        <>
+          <Button kind="dark" large busy={busy} onPress={() => void put(two(lbOf(grams)))}>
+            {isBlend ? (c.madeOf.length === 2 ? "Both weighed" : "All weighed") : "It is weighed"}
+          </Button>
+          {isPhone ? null : checkOff}
+        </>
       }
       under={
-        <Box row gap={8}>
-          <Button kind="pale" {...smaller} busy={busy} onPress={() => void put(null)}>
-            Just check it off
-          </Button>
-          {isBlend && leads ? (
-            <Button kind="pale" {...smaller} to={paths.web(`/review/start/beans/${c.id}`)}>
-              Change the blend
-            </Button>
-          ) : null}
-        </Box>
+        isPhone || change ? (
+          <Box row gap={8}>
+            {isPhone ? checkOff : null}
+            {change}
+          </Box>
+        ) : null
       }
     >
       <Box {...(isBlend ? { gap: 4 } : { row: true, at: "end", spread: "between", gap: 12 })}>
@@ -467,6 +479,8 @@ function CameOut({
       <Weight name="Roasted out" text={out} unit={unit} on={field === "out"} onPress={() => choose("out")} />
     </Box>
   );
+  const comesOut = `${toWeigh((greenLb ? gramsOf(greenLb) : now.each) * (1 - c.lossBps / 10_000), unit)} ${unit}`;
+  // Nothing is usual before six batches are weighed (rule 51).
   const says = loss ? (
     <Box row at="start" gap={10} role="status">
       <Icon
@@ -479,7 +493,7 @@ function CameOut({
       </T>
     </Box>
   ) : (
-    <T tone="soft">{`Usual are about ${toWeigh((greenLb ? gramsOf(greenLb) : now.each) * (1 - c.lossBps / 10_000), unit)} ${unit}.`}</T>
+    <T tone="soft">{c.range ? `Usual are about ${comesOut}.` : `About ${comesOut} will come out.`}</T>
   );
   const button = (
     <Button kind="dark" large busy={busy} off={!loss || loss.is === "wrong"} onPress={() => void save()}>
@@ -590,7 +604,7 @@ function Weight({
       round={byOs(24, 20)}
       onPress={onPress}
       style={{
-        ...(isPhone ? { flex: 1 } : {}),
+        ...(isPhone ? share() : {}),
         paddingHorizontal: isPhone ? 14 : 22,
         paddingVertical: 12,
         backgroundColor: on ? "#FFFFFF" : ground,

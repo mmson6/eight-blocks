@@ -56,7 +56,7 @@ test("from the menu of the icon, or from Siri: which coffee, and is it roasted",
   // The next day there is nothing to roast, and the page says when there is.
   await phone.clock({ to: AT.morning });
   await phone.open("/all-roasted");
-  await expect(phone.text(/^The next roast is on Thursday\.$/)).toBeVisible();
+  await expect(phone.text(/^The next roast is tomorrow\.$/)).toBeVisible();
   await phone.press("See the roast");
   await expect(phone.text("bags so far")).toBeVisible();
 });

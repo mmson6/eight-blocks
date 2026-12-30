@@ -17,6 +17,10 @@ export const isSamePerson = (
   b: Pick<LineHere, "person" | "called">,
 ): boolean => keyOf(a) === keyOf(b);
 
+/** So many people: somebody with two orders is one of them. */
+export const heads = (lines: readonly Pick<LineHere, "person" | "called">[]): number =>
+  new Set(lines.map(keyOf)).size;
+
 /** Whoever has two orders comes once, so they stand on one card. */
 export function byPerson(lines: readonly LineHere[]): readonly Person[] {
   const all = new Map<string, LineHere[]>();

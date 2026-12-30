@@ -86,7 +86,7 @@ export function PersonCard({
             {name}
           </T>
           {badge ? (
-            <Badge shade={badge.shade ?? "blue"} icon={badge.icon}>
+            <Badge isBeside shade={badge.shade ?? "blue"} icon={badge.icon}>
               {badge.says}
             </Badge>
           ) : null}

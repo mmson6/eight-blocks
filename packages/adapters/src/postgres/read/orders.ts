@@ -817,7 +817,13 @@ async function talksOnPage(trx: Scoped, ids: readonly string[], now: Date) {
     .leftJoin("roastery as r", (j) => j.on(sql<boolean>`r.id = coalesce(t.roastery_id, o.roastery_id)`))
     .leftJoin("market as m", "m.id", "r.market_id")
     .selectAll("t")
-    .select(["o.number", "r.name as shop", "r.timezone", "m.support_answer_hours as answer_hours"])
+    .select([
+      "o.number",
+      "r.name as shop",
+      "r.slug as shop_slug",
+      "r.timezone",
+      "m.support_answer_hours as answer_hours",
+    ])
     .select((e) =>
       e
         .selectFrom("order_item as i")
@@ -849,6 +855,7 @@ async function talksOnPage(trx: Scoped, ids: readonly string[], now: Date) {
         orderNumber: t.number,
         coffee: t.coffee,
         shop: t.shop,
+        ofShop: t.roastery_id !== null && t.order_id === null ? t.shop_slug : null,
         timeZone: zone,
         today: localTime(now, zone).day,
         status: t.status,

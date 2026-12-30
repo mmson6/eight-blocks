@@ -152,7 +152,7 @@ test("the counter shows by itself what is due: first the bags for the shelf, the
   await phone.clock({ to: AT.morning });
   await shopTablet(phone, browser, given, { place: "counter" });
   await expect(phone.title(/^Put the bags for \d people on the shelf\.$/)).toBeVisible();
-  await phone.press("All of them");
+  await phone.press("All of them are here");
   await phone.press(/^Tell \d people it is ready$/);
   await wait(phone, 30);
   await phone.page.getByRole("tab", { name: "Orders" }).click();

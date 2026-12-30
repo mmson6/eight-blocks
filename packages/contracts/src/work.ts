@@ -299,6 +299,8 @@ export const PackBag = z.object({
   number: z.string(),
   name: z.string(),
   called: z.string(),
+  /** As in WorkLine. */
+  person: z.string(),
   product: z.string(),
   coffee: z.string(),
   size: z.string(),
@@ -310,6 +312,8 @@ export const PackBag = z.object({
   gift: z.boolean(),
   friend: z.boolean(),
   roasted: z.boolean(),
+  /** The day of another roast that this order waits for: an order is roasted when all its bags are, and only then this person hears of it. */
+  waitsFor: Day.nullable(),
   packed: z.object({ at: Moment, by: z.string().nullable() }).nullable(),
 });
 export type PackBag = z.infer<typeof PackBag>;

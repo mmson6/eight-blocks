@@ -11,6 +11,7 @@ import { StatusBar } from "expo-status-bar";
 import { useCallback, useEffect, useRef, useState } from "react";
 import { Dimensions, Linking, Platform, ScrollView, View } from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
+import { ClockLine } from "../kit/clock-line";
 import { useShape } from "../kit/shape";
 import { paths } from "../paths";
 import { tabletCode } from "../settings/tablet-code";
@@ -29,26 +30,29 @@ const AGAIN = 2500;
 function useSeenCode() {
   const { look, busy, wrong } = useCode();
   const { leads } = useShop();
-  const instead = useGoInstead();
-  const [strange, setStrange] = useState(false);
+  const [strange, setStrange] = useState<string | null>(null);
   const last = useRef({ text: "", at: 0 });
   const onCode = useCallback(
     (text: string) => {
       // It sees the same one many times in a second.
       if (busy || (last.current.text === text && Date.now() - last.current.at < AGAIN)) return;
       last.current = { text, at: Date.now() };
-      // A new tablet stands on the counter, and its owner holds the phone in front of it.
-      const tablet = leads ? tabletCode(text) : null;
-      if (tablet) return instead(paths.addTabletWith(tablet));
       const ours = readCode(text);
-      setStrange(ours === null);
+      setStrange(
+        ours
+          ? null
+          : tabletCode(text)
+            ? // Anybody at the counter can hold out such a code. So it lets nobody in from here (rule 86).
+              `That is the code of a new tablet. ${leads ? "It belongs under “Add a tablet for the shop”, behind your picture." : "The owner lets it in."}`
+            : "That is another code. Theirs is in our app, or in our email.",
+      );
       if (ours) void look(ours.code, ours.number);
     },
-    [look, busy, leads, instead],
+    [look, busy, leads],
   );
   return {
     onCode,
-    says: wrong ?? (strange ? "That is another code. Theirs is in our app, or in our email." : null),
+    says: wrong ?? strange,
   };
 }
 
@@ -148,7 +152,7 @@ function OnPhone() {
 
 function OnTablet() {
   const insets = useSafeAreaInsets();
-  const { c, height } = useLook();
+  const { c, dark, height } = useLook();
   const shape = useShape();
   const isOn = useIsFocused();
   const camera = useRef<Camera>(null);
@@ -159,7 +163,7 @@ function OnTablet() {
   const side = Math.min(330, height * 0.36);
   return (
     <View style={{ flex: 1, flexDirection: isWide ? "row" : "column", backgroundColor: "#0D0E10" }}>
-      <StatusBar style={isWide ? "auto" : "light"} />
+      <StatusBar style={isWide && !dark ? "dark" : "light"} />
       <View style={{ flex: isWide ? 1 : 0.8 }}>
         <CameraPicture
           camera={camera}
@@ -189,6 +193,7 @@ function OnTablet() {
         <View style={{ position: "absolute", left: 20, top: insets.top + 14 }}>
           <CameraSign icon="close" label="Close" onPress={close} />
         </View>
+        {isWide ? <ClockLine ground="#0D0E10" /> : null}
       </View>
       <View style={{ width: isWide ? 440 : "100%", flex: isWide ? undefined : 1, backgroundColor: c.page }}>
         <ScrollView

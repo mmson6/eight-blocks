@@ -9,6 +9,8 @@ export interface PackCard {
   readonly name: string;
   /** "2 × 12 oz (340 g)" */
   readonly line: string;
+  /** Something else belongs to this order that is roasted only on that day. */
+  readonly restOn: string | null;
   readonly bags: readonly { readonly item: string; readonly bag: number }[];
   readonly isPacked: boolean;
   readonly get: PackBag["get"];
@@ -48,6 +50,7 @@ export function groupsOf(plan: RoastPlan): readonly PackGroup[] {
               key: item,
               name: one.name,
               line: `${mine.length > 1 ? `${mine.length} × ` : ""}${w.bothWeights(one.size)}`,
+              restOn: one.waitsFor,
               bags: mine.map((b) => ({ item: b.item, bag: b.bag })),
               isPacked: mine.every((b) => b.packed !== null),
               get: one.get,

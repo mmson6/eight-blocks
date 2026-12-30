@@ -93,7 +93,7 @@ test("a Saturday before Christmas", { tag: ["@s65", "@s113"] }, async ({ phone, 
   await phone.clock({ to: AT.morning });
   await phone.open("/shelf-ready");
   await phone.isSound();
-  await phone.press("All of them");
+  await phone.press("All of them are here");
   await phone.press(/^Tell \d+ people it is ready$/);
   await phone.clock({ to: AT.counter });
   await phone.open("/orders");

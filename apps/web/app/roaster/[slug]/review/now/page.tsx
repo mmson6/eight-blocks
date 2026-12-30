@@ -39,6 +39,9 @@ export default async function Page({ params }: ShopParams) {
   const work = await workFor(slug, here);
   only(seesMoney(work));
   const p = await askForPage(getWeekSoFar, { params: { shop: slug } }, paths.shop(slug, here));
+  const { today, timeZone } = work;
+  const trouble =
+    p.trouble && w.sourceTrouble(p.trouble.source, p.trouble.why, { at: p.trouble.since, timeZone, today });
   return (
     <ShopPage
       work={work}
@@ -58,9 +61,9 @@ export default async function Page({ params }: ShopParams) {
             </Text>
           )}
         </Stack>
-        {p.trouble ? (
-          <Note kind="look" title={`${p.trouble} does not let us in any more`} live={false}>
-            <span>So what it sold since then is missing here. Connect it once more, and it comes in.</span>
+        {trouble ? (
+          <Note kind="look" title={trouble.title} live={false}>
+            <span>{trouble.text}</span>
             {leads(work) ? (
               <div className="note__act">
                 <ButtonLink look="second" small to={paths.shop(slug, "review/sources")}>

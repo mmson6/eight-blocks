@@ -13,6 +13,7 @@ import { StatusBar } from "expo-status-bar";
 import type { ReactNode } from "react";
 import { KeyboardAvoidingView, Platform, ScrollView, View } from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
+import { ClockLine } from "../kit/clock-line";
 import { useShape } from "../kit/shape";
 import { paths } from "../paths";
 
@@ -95,14 +96,14 @@ function OnTablet({
   readonly gap: number;
   readonly children: ReactNode;
 }) {
-  const { c } = useLook();
+  const { c, dark } = useLook();
   const insets = useSafeAreaInsets();
   const isWide = useShape() === "wide";
   const leave = useBack(back ?? paths.start);
   const sight = useKeepInSight({ above: 0, below: FIELD_TO_BUTTON });
   return (
     <View style={{ flex: 1, flexDirection: isWide ? "row" : "column", backgroundColor: c.page }}>
-      <StatusBar style={isWide ? "auto" : "light"} />
+      <StatusBar style={isWide && !dark ? "dark" : "light"} />
       <View style={isWide ? { width: "43%" } : { height: "34%" }}>
         <Beans>
           <View style={{ position: "absolute", left: 38, top: insets.top + 22 }}>
@@ -119,6 +120,7 @@ function OnTablet({
               {words}
             </T>
           </View>
+          {isWide ? <ClockLine ground="#1A1410" /> : null}
         </Beans>
       </View>
       <KeyboardAvoidingView style={{ flex: 1 }} behavior={Platform.OS === "web" ? undefined : "padding"}>

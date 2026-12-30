@@ -129,7 +129,7 @@ export const makeWriteToUs =
           ? await tx.talks.openOf(order.id)
           : null;
       const shop = wish.shop ? await tx.shops.withSlug(wish.shop) : null;
-      const isTheirs = shop && who.kind === "user" && (await tx.team.member(shop.id, who.userId));
+      const isTheirs = shop && who.kind === "user" && (await tx.team.roleOf(shop.id, who.userId)) !== null;
       const { id } =
         going ??
         (await tx.talks.start({

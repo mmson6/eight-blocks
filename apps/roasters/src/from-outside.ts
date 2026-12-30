@@ -36,6 +36,7 @@ export function fromOutside(address: string): FromOutside {
   // "com.googleusercontent.apps.123:/oauth2redirect": somebody comes back from the page of Google.
   if (!address.startsWith("/") && !/^https?:\/\//.test(address)) return { nothing: true };
   const path = address.replace(/^https?:\/\/[^/]+/, "") || "/";
+  // The camera of the phone itself has read it: whoever leads the shop holds it in front of a new tablet.
   const code = tabletCode(path);
   if (code) return { open: paths.addTabletWith(code) };
   const link = /^\/join\/([^/?#]+)/.exec(path)?.[1];

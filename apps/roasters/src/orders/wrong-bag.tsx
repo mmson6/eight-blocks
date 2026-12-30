@@ -120,7 +120,7 @@ export function WrongBagSheet() {
                   round={byOs(20, 16)}
                   onPress={() => setWhy(key)}
                   style={{
-                    flexBasis: "45%",
+                    width: "45%",
                     flexGrow: 1,
                     minHeight: 66,
                     justifyContent: "center",

@@ -52,7 +52,7 @@ test(
       // The next morning. The bag goes on the shelf, and at seven she reads that it is ready.
       await clock({ to: AT.morning });
       await shop.open("/shelf-ready");
-      await shop.press("All of them");
+      await shop.press("All of them are here");
       await shop.press(/^Tell (1 person|Dana)/);
       await clock({ to: AT.counter });
       await dana.open(`/order/${number}`);

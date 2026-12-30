@@ -704,6 +704,8 @@ export const Talk = z.object({
   orderNumber: z.string().nullable(),
   coffee: z.string().nullable(),
   shop: z.string().nullable(),
+  /** Somebody of the team of this shop has asked us, for the shop. */
+  ofShop: z.string().nullable(),
   timeZone: z.string(),
   today: Day,
   status: z.enum(["open", "answered", "closed"]),

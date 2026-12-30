@@ -1,6 +1,6 @@
 import { type AnswerOf, getCash, getWeek, getWeekSoFar } from "@eightblocks/contracts";
 import { useAsk } from "@eightblocks/phone/api/query";
-import { Box } from "@eightblocks/phone/kit/box";
+import { Box, share } from "@eightblocks/phone/kit/box";
 import { Button } from "@eightblocks/phone/kit/button";
 import { Loaded } from "@eightblocks/phone/kit/loaded";
 import { Page } from "@eightblocks/phone/kit/page";
@@ -128,12 +128,15 @@ const weekdayOf = (day: string): number => new Date(`${day}T12:00:00Z`).getUTCDa
 /** What came in since Monday, and whether that is more than a week ago at the same time. */
 function Sold({ n }: { readonly n: SoFar }) {
   const { c } = useLook();
-  const { work } = useShop();
+  const { work, leads } = useShop();
   const shape = useShape();
   const isPhone = shape === "phone";
   const scale = useScale();
   const now = new Date(serverNow());
   const day = w.weekdayLong(weekdayOf(n.today));
+  const { timeZone, today } = work;
+  const trouble =
+    n.trouble && w.sourceTrouble(n.trouble.source, n.trouble.why, { at: n.trouble.since, timeZone, today });
   const says =
     n.more === null
       ? null
@@ -141,7 +144,7 @@ function Sold({ n }: { readonly n: SoFar }) {
         ? `As much as last ${day} at this time`
         : `${n.more > 0 ? "More" : "Less"} than last ${day} at this time`;
   const words = (
-    <Box gap={4} style={isPhone ? {} : { flex: 1 }}>
+    <Box gap={4} style={isPhone ? {} : share()}>
       <Box row spread="between" gap={10}>
         <T k="small" tone="soft">
           Sold since Monday
@@ -155,7 +158,7 @@ function Sold({ n }: { readonly n: SoFar }) {
       <Box row wrap at="center" gap={12}>
         <Num size={isPhone ? 56 : 92 * scale}>{whole(n.cents)}</Num>
         {n.more ? (
-          <Badge shade={n.more > 0 ? "green" : "amber"}>
+          <Badge isBeside shade={n.more > 0 ? "green" : "amber"}>
             {`${n.more > 0 ? "+" : "−"}${whole(Math.abs(n.more))}`}
           </Badge>
         ) : null}
@@ -192,10 +195,20 @@ function Sold({ n }: { readonly n: SoFar }) {
           <View style={{ flex: 1 }}>{bars}</View>
         </Box>
       )}
-      {n.trouble ? (
-        <T k="small" color={c.danger} style={{ paddingTop: 10 }}>
-          {`${n.trouble} does not let us in any more. Connect it once more on the website.`}
-        </T>
+      {trouble ? (
+        <Box gap={4} pt={12} at="start">
+          <T k="small" w={600} color={c.danger}>
+            {`${trouble.title}.`}
+          </T>
+          <T k="small" tone="soft" style={{ paddingBottom: 6 }}>
+            {trouble.text}
+          </T>
+          {leads && n.trouble?.why !== "silent" ? (
+            <Button kind="soft" small narrow to={paths.web("/review/sources")}>
+              Connect it once more
+            </Button>
+          ) : null}
+        </Box>
       ) : null}
     </Card>
   );
@@ -203,7 +216,9 @@ function Sold({ n }: { readonly n: SoFar }) {
 
 function Places({ n }: { readonly n: SoFar }) {
   const { work } = useShop();
-  const note = n.asOf ? `Counter and website as of ${w.time(n.asOf, work.timeZone)}` : undefined;
+  const note = n.asOf
+    ? `Counter and website as of ${w.timeOrDay(n.asOf, work.timeZone, work.today)}`
+    : undefined;
   return (
     <Rows note={note}>
       {n.places.map((p) => (
@@ -376,7 +391,7 @@ function NotStarted({ n }: { readonly n: SoFar }) {
     </Rows>
   );
   const ask = (
-    <Box gap={16} style={isPhone ? {} : { flex: 1.4, minHeight: 480 }}>
+    <Box gap={16} style={isPhone ? {} : { ...share(1.4), minHeight: 480 }}>
       <T
         k={isPhone ? "h1" : "first"}
         accessibilityRole="header"

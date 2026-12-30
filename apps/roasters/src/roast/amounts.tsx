@@ -8,7 +8,7 @@ import { Button } from "@eightblocks/phone/kit/button";
 import { Wrong } from "@eightblocks/phone/kit/field";
 import { useBack } from "@eightblocks/phone/kit/go";
 import { StillComing } from "@eightblocks/phone/kit/loaded";
-import { Card, Row, Rows } from "@eightblocks/phone/kit/rows";
+import { Row, Rows } from "@eightblocks/phone/kit/rows";
 import { Sheet } from "@eightblocks/phone/kit/sheet";
 import { T } from "@eightblocks/phone/kit/text";
 import * as w from "@eightblocks/words";
@@ -132,9 +132,9 @@ function Amounts({
           {`The roast on ${w.longDay(plan.on)}${plan.on === work.today ? ", today" : ""}`}
         </T>
       </Box>
-      {coffee ? (
-        <Card>
-          <Box row gap={12}>
+      <Rows>
+        {coffee ? (
+          <Box key="here" row gap={12} px={18} py={14}>
             <Box flex>
               <T w={600}>Ordered here</T>
               <T k="small" tone="soft">
@@ -144,9 +144,7 @@ function Amounts({
             <Num size={30}>{(fixed / 453.592_37).toFixed(2)}</Num>
             <T tone="soft">lb</T>
           </Box>
-        </Card>
-      ) : null}
-      <Card gap={4}>
+        ) : null}
         {LINES.map(([key, says]) => {
           const last = coffee?.lastTime?.[key] ?? null;
           // "For your shelf" says it itself.
@@ -154,7 +152,7 @@ function Amounts({
           const now = extra[key];
           const set = (to: number) => setExtraTo({ ...extra, [key]: Math.max(0, to) });
           return (
-            <Box key={key} row wrap gap={12} style={{ minHeight: 74, rowGap: 6 }}>
+            <Box key={key} row wrap gap={12} px={18} py={12} style={{ rowGap: 8 }}>
               <Box flex style={{ minWidth: 120 }}>
                 <T w={600}>{says}</T>
                 <T k="small" tone="soft">
@@ -179,7 +177,7 @@ function Amounts({
             </Box>
           );
         })}
-      </Card>
+      </Rows>
       <T k="note" tone="soft">
         {`One step is one bag of ${inPounds(step)}. The green coffee is worked out from what this coffee usually loses.`}
       </T>
