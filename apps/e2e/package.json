@@ -7,6 +7,7 @@
     "e2e": "playwright test",
     "e2e:one": "playwright test --project=computer",
     "app": "playwright test --config playwright.app.config.ts",
+    "roasters": "playwright test --config playwright.roasters.config.ts",
     "typecheck": "tsc --noEmit"
   },
   "devDependencies": {

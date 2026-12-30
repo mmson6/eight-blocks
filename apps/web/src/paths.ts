@@ -35,7 +35,7 @@ export const paths = {
   /** Coffee for somebody else (Web 12.9). Only the coffee stands in the address, never a name. */
   gift: (query: Readonly<Record<string, string | undefined>>) => withQuery("/gift", query),
   checkoutGift: (query: Readonly<Record<string, string | undefined>>) => withQuery("/checkout/gift", query),
-  signIn: (next?: string) => withQuery("/signin", { next }),
+  signIn: (next?: string, email?: string) => withQuery("/signin", { next, email }),
   account: "/account",
   addresses: "/account/addresses",
   points: "/account/points",

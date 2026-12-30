@@ -39,22 +39,6 @@ const WHEN_HERE = (Object.keys(w.WHEN_HERE) as WhenHere[]).map((value) => ({
   value,
   label: w.WHEN_HERE[value],
 }));
-const MINUTE = 60_000;
-
-/** "iPad, charging. Heard from it a minute ago" */
-function howItIs(d: ShopDevice, now: string, timeZone: string, today: string): string {
-  const power = d.isCharging
-    ? "charging"
-    : d.battery === null
-      ? null
-      : `${d.battery}% battery${d.battery <= 20 ? ", please charge it" : ""}`;
-  const seen = d.seenAt
-    ? Date.parse(now) - Date.parse(d.seenAt) < 2 * MINUTE
-      ? "Heard from it a minute ago"
-      : `Silent since ${w.dayAndTime(d.seenAt, timeZone, today)}`
-    : "Not heard from it yet";
-  return `${[d.model, power].filter(Boolean).join(", ")}. ${seen}`;
-}
 
 /** The tablets and phones that belong to the shop, and not to a person (roasters 8.10). */
 export function Devices({
@@ -111,7 +95,9 @@ function Device({
   const trouble = w.isSilent(d, now)
     ? "Silent"
     : d.canRing === false
-      ? "Too quiet to ring"
+      ? d.kind === "phone"
+        ? "It may not ring"
+        : "Too quiet to ring"
       : d.quietUntil && d.quietUntil > now
         ? `Quiet until ${w.time(d.quietUntil, timeZone)}`
         : null;
@@ -122,39 +108,46 @@ function Device({
           <SmallTitle as="h2">{d.name}</SmallTitle>
           {trouble ? <State tone="look">{trouble}</State> : <State tone="good">It rings</State>}
         </Row>
-        <Muted as="p">{howItIs(d, now, timeZone, today)}</Muted>
+        <Muted as="p">{w.howDeviceIs(d, now, timeZone, today)}</Muted>
         {d.soundGoesTo ? (
           <Text as="p" size={15}>
             Its sound goes to “{d.soundGoesTo}”, and not to its own speaker.
           </Text>
         ) : null}
-        <Select
-          label="Where is it?"
-          value={d.place ?? ""}
-          onChange={(e) => e.target.value && void set({ place: e.target.value as DevicePlace })}
-          options={[...(d.place ? [] : [{ value: "", label: "Nobody has said it yet" }]), ...PLACES]}
-        />
-        <Select
-          label="When somebody is at the counter"
-          value={d.whenHere}
-          onChange={(e) => void set({ whenHere: e.target.value as WhenHere })}
-          options={WHEN_HERE}
-        />
+        {/* A phone is carried around, and rings with its notices. */}
+        {d.kind === "tablet" ? (
+          <>
+            <Select
+              label="Where is it?"
+              value={d.place ?? ""}
+              onChange={(e) => e.target.value && void set({ place: e.target.value as DevicePlace })}
+              options={[...(d.place ? [] : [{ value: "", label: "Nobody has said it yet" }]), ...PLACES]}
+            />
+            <Select
+              label="When somebody is at the counter"
+              value={d.whenHere}
+              onChange={(e) => void set({ whenHere: e.target.value as WhenHere })}
+              options={WHEN_HERE}
+            />
+          </>
+        ) : null}
         <Row gap={10} wrap>
-          <Button
-            look="second"
-            small
-            busy={busy}
-            aria-label={`Let it ring now, ${d.name}`}
-            onClick={() =>
-              run(async () => {
-                await askApi(letItRing, { params });
-                setRang(true);
-              })
-            }
-          >
-            Let it ring now
-          </Button>
+          {d.kind === "tablet" ? (
+            <Button
+              look="second"
+              small
+              busy={busy}
+              aria-label={`Let it ring now, ${d.name}`}
+              onClick={() =>
+                run(async () => {
+                  await askApi(letItRing, { params });
+                  setRang(true);
+                })
+              }
+            >
+              Let it ring now
+            </Button>
+          ) : null}
           <Button
             look={sure ? "danger" : "quiet"}
             small
@@ -205,7 +198,7 @@ export function AddDevice({ shop }: { readonly shop?: string }) {
       <form onSubmit={go} noValidate className="stack" style={{ gap: 14 }}>
         <SmallTitle as={shop ? "h2" : "h1"}>Add a tablet</SmallTitle>
         <P size={16}>
-          Get “Eight Blocks for Roasteries” on it, open it and tap “The shop’s”. It shows a code. Scan it with
+          Get “Eight Blocks for Roasters” on it, open it and tap “The shop’s”. It shows a code. Scan it with
           your phone, or type it here. An iPad from 2017 is new enough, and a phone can do it, too.
         </P>
         <Row gap={12} align="end" wrap>

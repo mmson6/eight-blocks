@@ -5,10 +5,12 @@
   "main": "index.ts",
   "scripts": {
     "dev": "expo start",
-    "on": "node ../mobile/scripts/on.mjs",
+    "on": "APP_FOLDER=. node ../mobile/scripts/on.mjs",
     "typecheck": "tsc --noEmit && tsc --noEmit -p tsconfig.test.json",
     "test": "vitest run",
     "browser": "expo export --platform web --output-dir dist/browser",
+    "licenses": "APP_FOLDER=. node ../mobile/scripts/licenses.mjs",
+    "send": "APP_FOLDER=. node ../mobile/scripts/send.mjs",
     "pack:ios": "expo export --platform ios --output-dir dist/ios",
     "pack:android": "expo export --platform android --output-dir dist/android"
   },
@@ -61,6 +63,7 @@
     "react-dom": "catalog:phone",
     "react-native": "catalog:phone",
     "react-native-gesture-handler": "catalog:phone",
+    "react-native-passkeys": "catalog:phone",
     "react-native-reanimated": "catalog:phone",
     "react-native-safe-area-context": "catalog:phone",
     "react-native-screens": "catalog:phone",

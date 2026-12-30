@@ -350,6 +350,28 @@ describe.skipIf(!adminUrl)("a day in the shop", () => {
     expect((await ana.call(getToday, { params })).testOrder).toBeNull();
   });
 
+  it("a shop that only sends boxes prints a label with “Test” on it, and nobody pays for it", async () => {
+    await stage.world.change("roastery", { slug: shop }, { pickup_enabled: false });
+    const ana = await team("ana");
+    const { number } = await ana.call(placeTestOrder, { params });
+    await ana.call(roastTestOrder, { params: { shop, number } });
+    expect((await ana.call(getShopOrder, { params: { shop, number } })).can).toContain("print_label");
+    const its = async () => (await ana.call(listBoxes, { params })).boxes.find((b) => b.number === number);
+    expect(await its()).toMatchObject({ isTest: true, cents: 0, status: "none" });
+    await ana.call(printLabels, { params, body: { boxes: [{ number }] } });
+    await stage.settle();
+    expect(await its()).toMatchObject({ status: "label", labelUrl: "http://localhost:3000/test-label.png" });
+    expect(stage.outside.labels.bought).toEqual([]);
+    expect(await stage.books(number)).toEqual({});
+    // Nobody asks the mail for it, and it goes with its order.
+    await stage.given.clock({ days: 1 });
+    await ana.call(cancelLabel, { params: { shop, number } });
+    await stage.settle();
+    expect(await its()).toMatchObject({ status: "none" });
+    await ana.call(removeTestOrder, { params: { shop, number } });
+    expect(await its()).toBeUndefined();
+  });
+
   it("a test order is removed while its email is on the way, and nothing breaks", async () => {
     const ana = await team("ana");
     const { number } = await ana.call(placeTestOrder, { params });

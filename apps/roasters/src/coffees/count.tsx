@@ -47,7 +47,7 @@ export function CountPage() {
 }
 
 /** What somebody has counted so far. Whoever is called to the counter goes on with it later on the same day. */
-interface Draft {
+export interface CountDraft {
   readonly on: string;
   readonly typed: Readonly<Record<string, string>>;
 }
@@ -63,7 +63,7 @@ function Counting({ lots }: { readonly lots: readonly Lot[] }) {
   const { busy, wrong, run } = usePress();
   const { data: coffees } = useCoffees();
   const { data: here } = useAsk(getGreenHere, { params: { shop } }, { keep: true });
-  const [draft, setDraft] = useKept<Draft | null>("green_count", null);
+  const [draft, setDraft] = useKept<CountDraft | null>("green_count", null);
   const typed = draft?.on === work.today ? draft.typed : {};
   const [at, setAt] = useState(() =>
     Math.max(
@@ -128,6 +128,7 @@ function Counting({ lots }: { readonly lots: readonly Lot[] }) {
     <Box gap={14}>
       <Keys
         h={isPhone ? Math.min(62, height * 0.075) : shape === "wide" ? 82 * scale : 76}
+        onReturn={() => (after ? next() : counts.length > 0 ? void save() : undefined)}
         onKey={(key) => put(typeKey(text, key))}
       />
       {isPhone ? null : main}

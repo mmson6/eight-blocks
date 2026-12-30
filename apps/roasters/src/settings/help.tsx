@@ -129,6 +129,11 @@ export function HelpPage({ about }: { readonly about?: string }) {
           </Unfold>
         ))}
       </Rows>
+      <Rows title="The small print">
+        <Row title="Privacy" to={paths.ours("/privacy")} />
+        <Row title="Terms" to={paths.ours("/terms")} />
+        <Row title="Open-source parts" to={paths.licenses()} />
+      </Rows>
     </Pane>
   );
 }

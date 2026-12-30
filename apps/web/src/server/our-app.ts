@@ -5,7 +5,7 @@ import ours from "../../../../name.json";
 // days. Until the apps exist nothing stands there. Links to customers open one app, links to the team of a shop the other one.
 
 const REVERSED = ours.address.split(".").reverse().join(".");
-/** The same as in apps/mobile/app.config.ts and apps/roaster/app.config.ts. */
+/** The same as in apps/mobile/app.config.ts and apps/roasters/app.config.ts. */
 const APPS = { customers: `${REVERSED}.app`, roasters: `${REVERSED}.roasters` } as const;
 const both = (id: string): readonly string[] => [id, `${id}.test`];
 

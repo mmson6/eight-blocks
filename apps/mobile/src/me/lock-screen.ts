@@ -1,7 +1,14 @@
-import { getLockScreen, type LiveCard, type Order, setLockScreen } from "@eightblocks/contracts";
+import {
+  getLockScreen,
+  getPhoneTopics,
+  type LiveCard,
+  type Order,
+  setLockScreen,
+} from "@eightblocks/contracts";
 import { ask } from "@eightblocks/phone/api/ask";
 import { know, renew, useAsk } from "@eightblocks/phone/api/query";
 import { usePress } from "@eightblocks/phone/api/use-press";
+import { useMe } from "@eightblocks/phone/me/me";
 import { feel } from "@eightblocks/phone/platform/feel";
 import { useKept } from "@eightblocks/phone/platform/kept-value";
 import { mayNotify, phoneAddress } from "@eightblocks/phone/platform/notices";
@@ -37,10 +44,14 @@ export function useLockScreenIsRight(): void {
   }, []);
 }
 
-/** "I am coming today" (App C.7), for a day between the first and the last one. */
+/** "I am coming today" (App C.7), for a day between the first and the last one, and for whoever wants it on their lock screen (App 8.17). */
 export function useComing(o: Order | undefined) {
   const number = o?.number ?? "";
   const isOpen = o !== undefined && isBetween(o) && !o.friend;
+  const me = useMe();
+  const topics = useAsk(getPhoneTopics, {}, { keep: true, fresh: 300, when: isOpen && Boolean(me) }).data
+    ?.topics;
+  const isOffered = isOpen && (topics?.find((t) => t.topic === "lock_screen")?.on ?? true);
   const { data } = useAsk(getLockScreen, {}, { when: isOpen, fresh: 10 });
   // Our server knows no card of a phone without our notices. The page still goes on as they have said.
   const [said, setSaid] = useKept<{ readonly number: string; readonly on: string } | null>(
@@ -62,5 +73,5 @@ export function useComing(o: Order | undefined) {
   const isComing =
     (said?.number === number && said.on === o?.today) ||
     (data?.cards.some((c) => c.number === number) ?? false);
-  return { isComing, busy, wrong, today };
+  return { isComing, isOffered, busy, wrong, today };
 }

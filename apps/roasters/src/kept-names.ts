@@ -8,8 +8,12 @@ declare module "@eightblocks/phone/platform/kept-value" {
     readonly leaving: true;
     /** Face ID before the numbers. */
     readonly lock_numbers: true;
+    /** What the paper beside the roaster says, for this device that has printed it. */
+    readonly printed: true;
     /** Which one takes the stickers, and which one the labels. */
     readonly printers: true;
+    /** Pictures of receipts that wait for a signal. */
+    readonly receipts: true;
     readonly seen_note: true;
     readonly sheet_used: true;
     readonly shop: true;

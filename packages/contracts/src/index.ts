@@ -22,6 +22,7 @@ export * from "./prepared";
 export * from "./regular";
 export * from "./shop";
 export * from "./taste";
+export * from "./wallet";
 export * from "./wholesale";
 
 export const Acquisition = z.enum(["platform", "roastery"]);

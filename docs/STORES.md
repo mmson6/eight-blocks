@@ -1,6 +1,6 @@
-# The two store pages
+# The store pages
 
-The words and the answers for App Store Connect and the Google Play Console, ready to copy. Written on December 28, 2026, from what the code does. **Whoever sends them in is responsible for them**, so Mike and the lawyer read the parts about privacy once. If the app keeps something new one day, this page changes with it.
+The words and the answers for App Store Connect and the Google Play Console, ready to copy. Parts 1 to 6 are for the app for customers, part 7 is for the app for roasteries. Written on December 30, 2026, from what the code does. **Whoever sends them in is responsible for them**, so Mike and the lawyer read the parts about privacy once. If the app keeps something new one day, this page changes with it.
 
 Both stores: only in the United States, free, no ads, nothing sold inside the app that is not a real thing.
 
@@ -33,7 +33,7 @@ ONE BAG FOR ALL OF THEM
 Buy from several roasters at once and pay once, with Apple Pay, Google Pay or a card. You can buy without an account.
 
 PICK IT UP IN A MINUTE
-Your phone tells you when your coffee is ready. Show the code at the counter. It works without a signal.
+Your phone tells you when your coffee is ready. Tap “I am here”, and they hear it at the counter. No signal down there? Your name and a code are on your phone all the same. No time? Send a friend.
 
 KNOW YOUR SHELF
 Your coffee stands on a shelf in the app: how old it is, when it tastes best, and about how many cups are left. Before it runs out you hear which roast is still in time.
@@ -72,7 +72,11 @@ Apple: “App Review Information”. Google: “App access”, with “All or so
 ```
 You can use the whole shop without an account: open the app, choose an area, open a coffee, put it into the bag.
 
-Orders, the shelf and regular orders need an account. There is no password. Tap your picture at the top right, then "Sign in or join", then "Continue with Apple" (iPhone) or "Continue with Google" (Android).
+Orders, the shelf and regular orders need an account. There is no password: we send six digits by email. For you the digits are always the same. Tap your picture at the top right, then "Sign in or join", then "Continue with email", and type
+
+    apple-review@eightblocks.market        (on Android: google-review@eightblocks.market)
+
+The six digits stand in the field for the password of this form. In this account two orders of a made-up shop are waiting, one of them ready at the counter.
 
 Please do not pay for a real order: small roasteries roast each one by hand. If you did, open the order and tap "Cancel order". The money goes back at once.
 
@@ -83,7 +87,7 @@ Deleting an account: your picture, "Settings", "Privacy", "Delete my account".
 The app asks for the location only after a tap on "Use my location", and only finds the closest neighborhood on the phone itself. It asks for the camera to read the label of a coffee bag, which also happens on the phone.
 ```
 
-If they want a name and a password all the same: a mailbox made only for this, with its password in their form and nowhere else.
+**User name and password** in their form: the address above, and the six digits of `APP_REVIEW_CODE` (`.env.example`). You make the digits up, set them at the API of the real site, and type them into both forms. They open nothing but a made-up shop, which is new each morning ([0041](decisions/0041-a-made-up-shop-for-the-stores.md)).
 
 ## 4. Apple: “App Privacy”
 
@@ -99,8 +103,8 @@ If they want a name and a password all the same: a mailbox made only for this, w
 | Photos or Videos | The photo of a wrong or broken bag | Yes | App Functionality |
 | Customer Support | What somebody writes to us or to a roastery | Yes | App Functionality |
 | Other User Content | Notes about a coffee, the note with a gift, the answers about taste | Yes | App Functionality, Product Personalization |
-| User ID | The number of the account | Yes | App Functionality |
-| Device ID | The address at Apple under which a phone gets our notices | Yes | App Functionality |
+| User ID | The number of the account, and the public half of a passkey | Yes | App Functionality |
+| Device ID | The addresses at Apple under which a phone gets our notices, and hears that its lock screen or a card in its wallet has changed | Yes | App Functionality |
 | Product Interaction | Stripe looks at how its card sheet is used, to find fraud ([Stripe](https://support.stripe.com/questions/stripe-mobile-sdk-privacy-details)). We count how often the page of a roastery is opened, without saying by whom | Yes, because of Stripe | App Functionality, Analytics |
 | Crash Data, Other Diagnostic Data | On which page something broke, and what the program said. Can be switched off in the app | No | App Functionality |
 
@@ -129,7 +133,7 @@ Everything else on their list: not collected. What each word means: [Apple](http
 | Other in-app messages, Other user-generated content | Chosen | App functionality |
 | App interactions | Needed (Stripe, Google's map, Google's reader of labels) | Analytics, Fraud prevention |
 | Crash logs, Diagnostics | Chosen for ours. Google's map and reader tell Google how well they work, on what kind of phone ([map](https://developers.google.com/maps/documentation/android-sdk/play-data-disclosure), [reader](https://developers.google.com/ml-kit/android-data-disclosure)) | Analytics |
-| Device or other IDs | Needed: the address for our notices, a number for one installation at Google and at Expo | App functionality, Analytics |
+| Device or other IDs | Needed: the address for our notices and widgets, a number for one installation at Google and at Expo | App functionality, Analytics |
 
 | The other forms | Answer |
 | --- | --- |
@@ -145,3 +149,79 @@ Everything else on their list: not collected. What each word means: [Apple](http
 - [ ] Somebody reports that they felt ill after a coffee. Google has a kind “Health info: symptoms”. We think it is a message to our help, and leave the kind out. Right?
 - [ ] The part “If you use our app” of the privacy page is new
 - [ ] A person under 18 may use the account of a parent (`/terms`). Both stores are told “18 and older”
+
+## 7. The app for roasteries
+
+An app of its own, because it is for other people. Also only in the United States, free, no ads, and nothing is sold in it. The forms are the same, so here stands only what is different.
+
+| Where | At most | Text |
+| --- | --- | --- |
+| Name (both) | 30 | `Eight Blocks for Roasters` |
+| Subtitle (Apple) | 30 | `Orders, roasts and your shelf` |
+| Short description (Google) | 80 | `For roasteries on Eight Blocks: orders, roast plans, pickups and your numbers.` |
+| Words to be found by (Apple) | 100 | `coffee,roastery,roaster,orders,pickup,green,batch,roast log,wholesale,labels,shop,counter,tablet` |
+| Kind | | Business. Apple's second one: Food & Drink |
+| Help, privacy, copyright | | The same as in part 1 |
+
+**The long text, for both.**
+
+```
+For the people who roast and sell on Eight Blocks.
+
+WHO IS AT THE COUNTER
+Somebody presses "I am here", and your tablet rings with their name, their coffee and its color. One tap, and the bag is handed over.
+
+WHAT TO ROAST
+Every coffee of the day with its batches, as large as you need it beside the roaster. Weigh what goes in and what comes out, and see at once when a batch lost more than usual.
+
+PACK WITHOUT A LIST
+The bags in the order in which you grind. Tick them off with several people at once. Stickers and shipping labels go to any printer in your Wi-Fi.
+
+ON AN IPAD IN THE SHOP
+A tablet that belongs to the shop stays at the counter, at the roaster or at the packing table. It shows no amounts, and it stays when somebody leaves.
+
+SOLD OUT, A NEW PRICE, A NEW COFFEE
+Done in ten seconds, with a photo of the label.
+
+YOUR WEEK
+What came in, what you kept, and three things that are worth doing. A photo of a receipt is enough for a cost.
+
+IT ALSO WORKS WITHOUT A SIGNAL
+What you tap in the cellar goes out by itself as soon as there is one.
+
+You need a roastery on Eight Blocks. It costs nothing to begin: eightblocks.market/roasters
+```
+
+**The pictures.** `apps/roasters/flows/pages.mjs` opens every page of a made-up shop in a simulator, and the run “Native” keeps a picture of each. Five are enough, on a phone and on a tablet: `today`, `order`, `weigh`, `pack`, `week`. The lines above them: `Who is here, by name`, `Everything about one order`, `The next weight, as large as you need it`, `Packed in the order in which you grind`, `What your week left you`.
+
+**For the people who look at it before it goes out**
+
+```
+This app is for people who work at a coffee roastery that sells on our marketplace. You need an account that belongs to a shop, so we made one for you. There is no password: we send six digits by email, and for you they are always the same.
+
+Open the app, tap "Continue with email" (on an iPad: "Email", under "Mine"), and type
+
+    apple-review@eightblocks.market        (on Android: google-review@eightblocks.market)
+
+The six digits stand in the field for the password of this form.
+
+You lead a made-up shop with orders of today. Please press everything: nothing in it is real, nobody gets a message, and tomorrow it is as it was. Hand over the order of "Dana K." under Orders, weigh a batch under Roast, take a coffee off sale under Coffees.
+
+A tablet of the shop (first page: "The shop's") is let in by somebody who leads the shop, with their own phone. To see it, sign in on it as above, open your picture and tap "Give this iPad to the shop".
+
+Money: shops pay us a share of what they sell. We take it from what we pay out to them, never in the app. The app sells nothing.
+
+Deleting the account: your picture, "Your account", "Delete my account".
+
+Sound: the app rings when a customer is at the counter. It asks for the camera to read codes, labels and receipts, and for Face ID before it shows amounts, if the owner wants that.
+```
+
+**Apple: “App Privacy”.** Tracking: no. What it collects about whoever uses it: Name, Email Address, User ID, Device ID, Photos or Videos (of a coffee or a receipt), Other Financial Info (what the shop earns and pays, only for its owner and its managers), Customer Support, Crash Data, Other Diagnostic Data. All of it for “App Functionality”, all of it belongs to a person except the last two. No location, no payment info, no purchases.
+
+**Google: “Data safety”.** Name, Email address, User IDs, Other financial info, Photos, Other in-app messages, Crash logs, Diagnostics, Device or other IDs. Collected, encrypted, not shared, for App functionality. Who it is for: 18 and older. A tablet of the shop needs no account, so a barista of 16 can use it.
+
+| The other forms of Google | Answer |
+| --- | --- |
+| Special permissions | None. The app asks for the camera and the notices |
+| Foreground service, exact alarms, full screen notices | Not used |
+| App access | “All functionality is restricted”, with the text above |

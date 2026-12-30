@@ -4,6 +4,7 @@ import { Icon } from "@eightblocks/phone/kit/icon";
 import { Page } from "@eightblocks/phone/kit/page";
 import { Press } from "@eightblocks/phone/kit/press";
 import { SearchBox } from "@eightblocks/phone/kit/search-box";
+import { useHoldsStill } from "@eightblocks/phone/kit/still";
 import { T } from "@eightblocks/phone/kit/text";
 import { useLook } from "@eightblocks/phone/look/look";
 import { byOs } from "@eightblocks/phone/look/os";
@@ -109,6 +110,7 @@ function First() {
   const scale = useScale();
   const isUpright = useShape() === "upright";
   const [first] = here;
+  useHoldsStill(first?.id ?? "nobody");
   if (shown === "shelf" && first?.orders[0])
     return (
       <ShownByItself value>

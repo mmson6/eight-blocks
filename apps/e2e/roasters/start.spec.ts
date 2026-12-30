@@ -94,7 +94,7 @@ test("somebody works for two shops: which one, and the other one behind its name
   phone,
   given,
 }) => {
-  await given.ask("almostOpen", { listing: "halsted-street-coffee", ...TEAM.ana });
+  await given.ask("almostOpen", { listing: "halsted-street-coffee", ...TEAM.ana, asks: false });
   await phone.page.context().clearCookies();
   await phone.signIn(TEAM.ana);
   await phone.open("/");
@@ -116,6 +116,49 @@ async function letIn(phone: PhoneAtWork, browser: Browser, given: Given, code: s
   await byAnother(phone, browser, given, TEAM.ana, "POST /roaster/blue-door/devices", { code });
 }
 
+/** A phone of the shop is carried around. So nobody asks where it stands, and it rings with its notices (rule 86). */
+async function isThePhoneOfAll(phone: PhoneAtWork, browser: Browser, given: Given): Promise<void> {
+  await expect(phone.title("Should it ring?")).toBeVisible();
+  await phone.isSound();
+  await phone.press("Not on this phone");
+  await expect(phone.page.getByRole("tab", { name: /^Orders/ })).toBeVisible();
+  await expect(phone.page.getByRole("tab", { name: /^Numbers/ })).toHaveCount(0);
+  await phone.press("This phone of the shop");
+  await expect(phone.text("The shop’s phone")).toBeVisible();
+  await expect(phone.button(/^It does not ring/)).toBeVisible();
+  await expect(phone.button(/^Where it is/)).toHaveCount(0);
+  await phone.isSound();
+
+  // In the list of the owner it stands beside the tablets, and is not called silent when it lies in a pocket.
+  const list = await byAnother<{
+    devices: { kind: string; canRing: boolean | null; place: string | null }[];
+  }>(phone, browser, given, TEAM.ana, "GET /roaster/blue-door/devices");
+  expect(list.devices).toMatchObject([{ kind: "phone", canRing: false, place: null }]);
+
+  // "It is me" works on it as well, and says how long.
+  await phone.press(/^It is me/);
+  await phone.page.getByRole("dialog", { name: "Who are you?" }).getByRole("button", { name: "Ana" }).click();
+  await expect(phone.page.getByRole("dialog", { name: "Look at your phone, Ana." })).toBeVisible();
+  const hers = await byAnother<{ itsMe: { id: string } }>(
+    phone,
+    browser,
+    given,
+    TEAM.ana,
+    "POST /roaster/blue-door/pulse",
+    {},
+  );
+  await byAnother(phone, browser, given, TEAM.ana, `POST /shop/me/its-me/${hers.itsMe.id}`, { isMe: true });
+  const hersIsOpen = phone.page.getByText(/^Ana, \d+:\d\d left$/).filter({ visible: true });
+  await expect(hersIsOpen).toBeVisible();
+  await expect(phone.button(/^It is me/)).toHaveCount(0);
+  await phone.press("Back");
+  await expect(hersIsOpen).toBeVisible();
+  await phone.page.getByRole("tab", { name: /^Numbers/ }).click();
+  await expect(phone.title("Numbers")).toBeVisible();
+  await phone.press(/^End/);
+  await expect(phone.page.getByRole("tab", { name: /^Numbers/ })).toHaveCount(0);
+}
+
 test("a tablet that belongs to the shop, or an old phone", { tag: ["@s125"] }, async ({
   phone,
   given,
@@ -134,13 +177,14 @@ test("a tablet that belongs to the shop, or an old phone", { tag: ["@s125"] }, a
     .slice(1)
     .join("");
   await letIn(phone, browser, given, code);
+  if (!phone.isTablet) return isThePhoneOfAll(phone, browser, given);
   await expect(phone.title("Where will it be?")).toBeVisible();
-  if (phone.isTablet) await phone.see("12.3");
+  await phone.see("12.3");
   await phone.pick(/^At the counter/);
   await expect(phone.title("Let it ring once.")).toBeVisible();
   await phone.press("Ring");
   await expect(phone.page.getByRole("button", { name: "I hear it" })).toBeVisible();
-  if (phone.isTablet) await phone.see("12.4");
+  await phone.see("12.4");
   await phone.press("Too quiet");
   await expect(phone.text(/^Turn the volume up at its edge/)).toBeVisible();
   await phone.press("I hear it");
@@ -208,6 +252,37 @@ test("her phone is at home: six numbers by email", { tag: ["@s126"] }, async ({ 
   await phone.page.getByLabel("Code from the email, 6 numbers").fill("");
   await typeCode(phone, code);
   await expect(phone.page.getByText(/^Ana, \d+:\d\d left$/)).toBeVisible();
+
+  // The bank wants a sign-in of its own. That would stay on the tablet, so the page goes to Ana, and so does a file with amounts.
+  const press = (link: string) =>
+    phone.page.evaluate((to) => window.dispatchEvent(new CustomEvent("link", { detail: to })), link);
+  // (A new start of the app would end "It is me", so a notice opens the page here.)
+  await phone.page.evaluate(() =>
+    (globalThis as unknown as { tapNotice(t: object): void }).tapNotice({
+      id: "bank",
+      opens: "/roaster/blue-door/open/bank",
+      kind: "bank",
+      button: null,
+      title: "",
+      body: "",
+      data: {},
+    }),
+  );
+  await expect(phone.page.getByTestId("inside")).toBeVisible();
+  await expect(phone.button("Open it in the browser")).toHaveCount(0);
+  await press("https://connect.stripe.com/setup/c/acct_blue_door");
+  await expect(phone.text("This one belongs on your own phone.")).toBeVisible();
+  await expect(phone.text(/^connect\.stripe\.com wants you to sign in/)).toBeVisible();
+  await phone.isSound();
+  await phone.press("Send it to me");
+  await expect(phone.text("It is on its way to you.")).toBeVisible();
+  await phone.press("Done");
+  const letter = await given.mail(TEAM.ana.email, "go_on_here");
+  expect(letter.text).toContain("/roaster/blue-door/open/bank");
+  await press(`${phone.url}/roaster/blue-door/tax/year/folder?year=2026`);
+  await expect(phone.text("This file goes to your email.")).toBeVisible();
+  await phone.press("Back to the page");
+  await expect(phone.page.getByTestId("inside")).toBeVisible();
 });
 
 test("the question waits in her own app as well", { tag: ["@s126"] }, async ({ phone, given, browser }) => {

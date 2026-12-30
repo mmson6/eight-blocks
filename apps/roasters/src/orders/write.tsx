@@ -4,6 +4,7 @@ import { Box } from "@eightblocks/phone/kit/box";
 import { Button } from "@eightblocks/phone/kit/button";
 import { Field, Fields, Wrong } from "@eightblocks/phone/kit/field";
 import { Loaded } from "@eightblocks/phone/kit/loaded";
+import { Chip } from "@eightblocks/phone/kit/pick";
 import { T } from "@eightblocks/phone/kit/text";
 import { useLook } from "@eightblocks/phone/look/look";
 import { useTyped } from "@eightblocks/phone/platform/typed";
@@ -79,6 +80,15 @@ export function WritePage({ number = "" }: { readonly number?: string }) {
           maxLength={MOST}
         />
       </Fields>
+      {text === "" ? (
+        <Box row wrap gap={8}>
+          {w.MESSAGE_STARTS.map((s) => (
+            <Chip key={s.id} onPress={() => setText(s.text)}>
+              {s.name}
+            </Chip>
+          ))}
+        </Box>
+      ) : null}
       <Wrong>{wrong}</Wrong>
       <Hint icon="lock">
         We send it as an email from us, and pass on the answer. You do not see each other’s address.

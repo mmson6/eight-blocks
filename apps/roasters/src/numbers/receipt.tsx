@@ -38,6 +38,7 @@ import { Choice, Hint, Tile } from "../kit/parts";
 import { useShape } from "../kit/shape";
 import { paths } from "../paths";
 import { useShop } from "../shop/shop";
+import { sendReceiptLater } from "./receipts-later";
 
 const ON_BLACK = { field: "#15171A", ink: "#FFFFFF", soft: "#D6D6D9" } as const;
 
@@ -62,14 +63,23 @@ function Take({ onSent }: { readonly onSent: (id: string) => void }) {
     if (!uri || isReading) return;
     setIsReading(true);
     setSays("One moment. We read it.");
+    const bytes = await asJpeg(uri).catch(() => null);
     try {
+      if (!bytes) throw new ApiError("invalid_request", 0);
       const { id } = await sendFile<{ id: string }>(
         `/v1/roaster/${shop}/numbers/receipts`,
-        await asJpeg(uri),
+        bytes,
         "image/jpeg",
       );
       onSent(id);
     } catch (error) {
+      // Nobody answers: the picture stays here, and goes out by itself.
+      const isSilent = error instanceof ApiError && error.status === 0;
+      if (bytes && isSilent && (await sendReceiptLater(shop, bytes))) {
+        feel.done();
+        say("There is no signal. The picture stays here, and goes out by itself.");
+        return close();
+      }
       setIsReading(false);
       setSays(
         error instanceof ApiError && error.code === "invalid_request"

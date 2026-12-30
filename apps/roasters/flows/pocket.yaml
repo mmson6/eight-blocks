@@ -4,7 +4,8 @@ appId: market.eightblocks.roasters.test
 ---
 - runFlow: parts/on-the-shelf.yaml
 - runFlow: parts/ana.yaml
-- tapOn: "Orders.*"
+- tapOn:
+    id: "tab-orders"
 - tapOn: "Dana K\\..*"
 - assertVisible: "Did they say this name\\?"
 - runScript:

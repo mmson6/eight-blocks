@@ -12,8 +12,10 @@ import { T } from "@eightblocks/phone/kit/text";
 import { byOs, isIphone } from "@eightblocks/phone/look/os";
 import { useMe, useStatus } from "@eightblocks/phone/me/me";
 import { keptValue } from "@eightblocks/phone/platform/kept-value";
+import { knowsPasskeys } from "@eightblocks/phone/platform/passkey";
 import { askApple, askGoogle, canAsk } from "@eightblocks/phone/platform/who";
 import { goingIn } from "@eightblocks/phone/signin/going-in";
+import { comeInWithKey, keyTrouble } from "@eightblocks/phone/signin/passkeys";
 import { useEmailCode } from "@eightblocks/phone/signin/use-email-code";
 import { type Href, useLocalSearchParams } from "expo-router";
 import { useEffect, useState } from "react";
@@ -59,6 +61,16 @@ export function SignInScreen() {
           : `${NAME[way]} did not sign you in. Try it once more, or use a code by email.`;
       },
     );
+  /** The phone shows its own window (App 1.15). If they close it, nothing has happened. */
+  const withKey = () =>
+    void press.run(async () => {
+      if (await comeInWithKey()) await goIn();
+    }, keyTrouble);
+  const key = knowsPasskeys() ? (
+    <Button kind="plain" icon="key" onPress={withKey} busy={press.busy}>
+      Use a passkey
+    </Button>
+  ) : null;
   const order = byOs(["apple", "google"] as const, ["google", "apple"] as const).filter(
     (way) => ways.includes(way) && canAsk(way),
   );
@@ -77,11 +89,12 @@ export function SignInScreen() {
           >
             Email me a code
           </Button>
+          {key}
           <Button kind="soft" onPress={() => setOther(true)}>
             Other ways
           </Button>
         </Box>
-        <Wrong>{code.wrong}</Wrong>
+        <Wrong>{code.wrong ?? press.wrong?.trim()}</Wrong>
         <Rows>
           <Row
             icon="help"
@@ -117,6 +130,7 @@ export function SignInScreen() {
         <Button kind={order.length > 0 ? "soft" : "main"} to={paths.signinEmail}>
           Continue with email
         </Button>
+        {key}
       </Box>
       <Wrong>{press.wrong?.trim()}</Wrong>
       <Box at="center">

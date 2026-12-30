@@ -34,6 +34,9 @@ export const googleWeb = process.env.GOOGLE_CLIENT_ID;
 /** From Firebase, so that Android phones get our notices. EAS keeps the file and gives us its place. Without it they get emails. */
 export const firebaseFile = process.env.GOOGLE_SERVICES_JSON;
 
+/** “… in Eight Blocks”: Siri knows an app by the name under its icon, and that one is longer in the second app and in the versions for a test. */
+export const heardAs = { INAlternativeAppNames: [{ INAlternativeAppName: ourName }] };
+
 export const BLUE = "#2F6FB5";
 export const FACE = "Opens the app and confirms a payment.";
 
@@ -50,10 +53,15 @@ export const never = (...more: readonly string[]): string[] =>
   ].map((name) => `android.permission.${name}`);
 
 type Change = (c: ExpoConfig) => ExpoConfig;
-/** Some packages ask Apple for their service by themselves, so it is all taken away at the end. */
+const SHARED = "com.apple.security.application-groups";
+/**
+ * Some packages ask Apple for their service by themselves, so it is all taken away at the end. Only the folder that the app shares with its widgets
+ * stays: a free account may have it (https://developer.apple.com/help/account/reference/supported-capabilities-ios/), and they are empty without it.
+ */
 export const withoutApple: Change = (c) =>
   withEntitlementsPlist(c, (made) => {
-    made.modResults = {};
+    const shared = made.modResults[SHARED];
+    made.modResults = shared ? { [SHARED]: shared } : {};
     return made;
   });
 

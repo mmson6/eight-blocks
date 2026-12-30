@@ -39,8 +39,11 @@ describe("a tap on a notice", () => {
     const topics = [...(/PHONE_TOPICS = \[([^\]]+)\]/.exec(phones)?.[1] ?? "").matchAll(/"(\w+)"/g)].map(
       (m) => m[1],
     );
-    expect(topics).toHaveLength(6);
-    expect(NOTICE_TOPICS.map((t) => t.id)).toEqual(expect.arrayContaining(topics));
+    expect(topics).toHaveLength(7);
+    // The order on the lock screen is no notice. It has a switch and no channel.
+    expect(NOTICE_TOPICS.map((t) => t.id)).toEqual(
+      expect.arrayContaining(topics.filter((t) => t !== "lock_screen")),
+    );
   });
 });
 

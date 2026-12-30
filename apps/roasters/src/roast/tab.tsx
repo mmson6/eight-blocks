@@ -1,11 +1,16 @@
 import type { RoastPlan } from "@eightblocks/contracts";
 import { Box } from "@eightblocks/phone/kit/box";
 import { Button } from "@eightblocks/phone/kit/button";
+import { useGo } from "@eightblocks/phone/kit/go";
 import { Loaded } from "@eightblocks/phone/kit/loaded";
 import { Page } from "@eightblocks/phone/kit/page";
 import { Row, Rows } from "@eightblocks/phone/kit/rows";
+import { useHoldsStill } from "@eightblocks/phone/kit/still";
 import { T } from "@eightblocks/phone/kit/text";
+import { byOs } from "@eightblocks/phone/look/os";
 import * as w from "@eightblocks/words";
+import { useIsFocused } from "expo-router";
+import { useEffect, useRef } from "react";
 import { View } from "react-native";
 import { nextWeight } from "../counter/dark";
 import { useStaysOn } from "../counter/stays-on";
@@ -17,15 +22,15 @@ import { Hint, Tile } from "../kit/parts";
 import { useShape } from "../kit/shape";
 import { Empty } from "../orders/lists";
 import { paths } from "../paths";
-import { printRoastList } from "../print/roast-list";
 import { NoSignalCard, SaysNoSignal } from "../shop/no-signal";
 import { renewWork } from "../shop/renew";
 import { useShop } from "../shop/shop";
 import { pageAt } from "../where";
 import { AheadCard, AheadPane, AheadRows } from "./ahead";
 import { useRoastOfTab, useUnit } from "./day";
+import { OldPaper, usePaper } from "./paper";
 import { Days, PlanCard, Total } from "./parts";
-import { nextBatch, type Phase, phaseOf } from "./plan";
+import { isAllDone, nextBatch, type Phase, phaseOf } from "./plan";
 import { RoastedOnPhone, RoastedOnTablet } from "./roasted";
 import { NextUp } from "./weigh";
 
@@ -34,11 +39,37 @@ export function RoastTab() {
   return <SaysNoSignal>{useShape() === "phone" ? <OnPhone /> : <OnTablet />}</SaysNoSignal>;
 }
 
+/**
+ * After the last batch the question "What came out of the roaster?" comes by itself, so nobody has to look for the button (rule 79). Whoever
+ * closes it finds the button in blue.
+ */
+function useAsksAfterTheLast(plan: RoastPlan | undefined): boolean {
+  const go = useGo();
+  const isSeen = useIsFocused();
+  /** This roast had an open batch while the page was there. */
+  const hadOne = useRef<string | null>(null);
+  const isNow = plan !== undefined && phaseOf(plan) === "now";
+  const isDone = isNow && isAllDone(plan);
+  const [id, on] = [plan?.id ?? null, plan?.on ?? ""];
+  useEffect(() => {
+    if (!isNow) return;
+    if (!isDone) {
+      hadOne.current = id;
+      return;
+    }
+    if (hadOne.current !== id || !isSeen) return;
+    hadOne.current = null;
+    go(paths.allRoasted(on));
+  }, [isNow, isDone, isSeen, id, on, go]);
+  return isDone;
+}
+
 function OnPhone() {
   const { of, plan } = useRoastOfTab();
   const { work } = useShop();
   const [unit] = useUnit();
   const phase = plan ? phaseOf(plan) : null;
+  const isDone = useAsksAfterTheLast(plan);
   useStaysOn(plan ? nextWeight(plan, unit) : null, phase === "now");
   return (
     <Page
@@ -53,6 +84,14 @@ function OnPhone() {
       }
       gap={12}
       onRefresh={renewWork}
+      footer={
+        isDone && plan ? (
+          // "Scan" stands at its right.
+          <Box style={{ paddingRight: byOs(72, 118) }}>
+            <EverythingIsRoasted plan={plan} isDone />
+          </Box>
+        ) : undefined
+      }
     >
       <NoSignalCard />
       <Loaded of={of} needs="The roast plan" gone={<NoRoast />}>
@@ -100,17 +139,38 @@ function Main({ plan, phase }: { readonly plan: RoastPlan; readonly phase: Phase
       return (
         <>
           <Total plan={plan} />
+          <OldPaper plan={plan} what="plan" />
           <WhyOdd plan={plan} />
           <Coffees plan={plan} on={null} />
           <NowRows plan={plan} />
-          {plan.coffees.length > 0 ? (
-            <Button large to={paths.allRoasted(plan.on)}>
-              Everything is roasted
-            </Button>
-          ) : null}
+          {plan.coffees.length > 0 && !isAllDone(plan) ? <EverythingIsRoasted plan={plan} /> : null}
         </>
       );
   }
+}
+
+function PrintThePlan({ plan }: { readonly plan: RoastPlan }) {
+  const { print } = usePaper(plan, "plan");
+  return (
+    <Button kind="soft" large narrow icon="printer" label="Print the plan" onPress={print}>
+      Print
+    </Button>
+  );
+}
+
+/** Gray until the last batch has its tick. A shop that does not weigh presses it at any time. */
+function EverythingIsRoasted({
+  plan,
+  isDone = false,
+}: {
+  readonly plan: RoastPlan;
+  readonly isDone?: boolean;
+}) {
+  return (
+    <Button large kind={isDone ? "main" : "soft"} to={paths.allRoasted(plan.on)}>
+      Everything is roasted
+    </Button>
+  );
 }
 
 function CalledOff({ plan }: { readonly plan: RoastPlan }) {
@@ -154,6 +214,7 @@ function Coffees({ plan, on }: { readonly plan: RoastPlan; readonly on: string |
 }
 
 function NowRows({ plan }: { readonly plan: RoastPlan }) {
+  const { print } = usePaper(plan, "plan");
   return (
     <Rows inset={62}>
       {plan.addable.length > 0 ? (
@@ -170,11 +231,7 @@ function NowRows({ plan }: { readonly plan: RoastPlan }) {
         picture={<Tile icon="scale" />}
         to={paths.roastLog}
       />
-      <Row
-        title="Print the plan"
-        picture={<Tile icon="printer" />}
-        onPress={() => void printRoastList(plan)}
-      />
+      <Row title="Print the plan" picture={<Tile icon="printer" />} onPress={print} />
       <Row title="All roast days" picture={<Tile icon="calendar" />} to={paths.roastDays} />
     </Rows>
   );
@@ -187,8 +244,11 @@ function OnTablet() {
   const open = useOpenIn("roast").at(-1);
   const phase = plan ? phaseOf(plan) : null;
   useStaysOn(plan ? nextWeight(plan, unit) : null, phase === "now");
+  useAsksAfterTheLast(plan);
   const shown = open ? (pageAt(open)?.params.coffee ?? null) : null;
-  const on = shown ?? (plan && phase === "now" ? (nextBatch(plan, unit)?.now.coffee.id ?? null) : null);
+  const next = plan && phase === "now" ? nextBatch(plan, unit) : null;
+  const on = shown ?? next?.now.coffee.id ?? null;
+  useHoldsStill(plan ? `${next?.now.coffee.id} ${next?.number}` : null);
   if (!plan)
     return (
       <InTab
@@ -210,26 +270,16 @@ function OnTablet() {
         phase === "now" && plan.coffees.length > 0 ? (
           <Box row gap={10}>
             <View style={{ flex: 1 }}>
-              <Button kind="soft" large to={paths.allRoasted(plan.on)}>
-                Everything is roasted
-              </Button>
+              <EverythingIsRoasted plan={plan} />
             </View>
-            <Button
-              kind="soft"
-              large
-              narrow
-              icon="printer"
-              label="Print the plan"
-              onPress={() => void printRoastList(plan)}
-            >
-              Print
-            </Button>
+            <PrintThePlan plan={plan} />
           </Box>
         ) : undefined
       }
     >
       <Days plan={plan} today={work.today} />
       {phase === "now" ? <Total plan={plan} /> : null}
+      {phase === "now" ? <OldPaper plan={plan} what="plan" /> : null}
       <WhyOdd plan={plan} />
       {phase === "off" ? <CalledOff plan={plan} /> : <Coffees plan={plan} on={on} />}
       {phase === "ahead" ? <AheadRows plan={plan} /> : null}

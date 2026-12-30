@@ -16,6 +16,7 @@ import {
 } from "@eightblocks/core";
 import { type Insertable, sql, type Updateable } from "kysely";
 import type { Scoped } from "../actor";
+import { itBegins } from "../roast-plan";
 import { asSystem } from "../roles";
 import type { DB } from "../schema";
 import { customersOf } from "./connections";
@@ -536,6 +537,9 @@ export function numberStore(trx: Scoped, who: Who, now: () => Date): Numbers {
 
     async addBatch(shopId, b, by, at) {
       await mustWorkAt(trx, who, shopId);
+      // Weighed only afterwards, in one go. A file brings roasts of last year, and nobody changes those any more.
+      if (b.roastId && !b.externalId)
+        await itBegins(trx, shopId, { roastId: b.roastId, coffeeId: b.coffeeId }, at);
       const row = await trx
         .insertInto("roast_batch")
         .values({

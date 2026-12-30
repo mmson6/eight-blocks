@@ -141,7 +141,7 @@ A run of the crowd is repeated with its number, though not to the letter, becaus
 
 ## 4. In a real browser: Playwright
 
-**Full coverage, and how we know.** `FLOWS.md` lists 112 situations, step by step. 109 of them have pages on the website, and each has at least one test. Two exist only in the app and are tested there, and the third (widgets, Siri, a watch) comes with version 1.1 of it. A test says with a tag which situations it goes through (`@s13`), and notes each page of the designs that it sees.
+**Full coverage, and how we know.** `FLOWS.md` lists 135 situations, step by step. 128 of them have pages on the website, and each has at least one test. The others exist only in our two apps and are tested there. What a phone draws by itself, such as a widget, is in no browser: small tests look at its words, and a simulated phone takes a picture of it. A test says with a tag which situations it goes through (`@s13`), and notes each page of the designs that it sees.
 
 At its end a full run compares four lists and fails if one has a gap (`apps/e2e/src/lists.ts`):
 
@@ -188,7 +188,7 @@ We also measure how many lines of our code the browser tests reach by themselves
 
 **The gallery.** One page, not public, shows every component in every state. Tests, contrast checks and the keyboard run on it (`/gallery`, `gallery.spec.ts`), and you can look at it too while you develop. On its first day it found a panel that lost the focus when it closed, and words that left a phone's screen. Comparing pictures waits for GitHub, because each machine draws letters a little differently. Playwright [supports this directly](https://playwright.dev/docs/test-components) since it dropped its older, experimental way, so we need no Storybook.
 
-**What it cannot prove.** Apple Pay needs a real iPhone with a real card. In test mode Stripe [turns it into a test card](https://support.stripe.com/questions/testing-apple-pay-with-stripe). That is done by hand before a release that touches checkout. The phone app later needs another tool, because Playwright drives browsers: [Maestro](https://docs.maestro.dev/get-started/supported-platform/react-native) covers React Native on both phones. The rules, the API and their tests stay the same for it.
+**What it cannot prove.** Apple Pay needs a real iPhone with a real card. In test mode Stripe [turns it into a test card](https://support.stripe.com/questions/testing-apple-pay-with-stripe). That is done by hand before a release that touches checkout. Our apps are walked through in a version for a browser (`apps/e2e/app`, `apps/e2e/roasters`), and what only a phone has with [Maestro](https://docs.maestro.dev/get-started/supported-platform/react-native) in simulated phones and tablets (`MOBILE.md`, parts 3 and 5). The rules, the API and their tests are the same for all of them.
 
 **Here** only Chromium is installed, so the iPhone runs in it with the size and the touch of an iPhone. WebKit and Firefox run on GitHub only. What is red there can be looked at here in WebKitGTK, the same engine (`webkit2gtk-driver` of Ubuntu), without Playwright.
 

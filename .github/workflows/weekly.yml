@@ -102,3 +102,37 @@ jobs:
           name: what-went-wrong-${{ matrix.browser }}
           path: test-results
           retention-days: 7
+
+  # The app for roasteries on an Android phone and on a tablet that stands. An iPhone and an iPad run with every change (roasters.yml).
+  roasteries-on-android:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 45
+    services:
+      postgres:
+        image: postgres:16
+        env:
+          POSTGRES_USER: eightblocks
+          POSTGRES_PASSWORD: eightblocks
+          POSTGRES_DB: eightblocks
+        ports:
+          - 5432:5432
+        options: >-
+          --health-cmd "pg_isready -U eightblocks"
+          --health-interval 5s
+          --health-timeout 3s
+          --health-retries 10
+    steps:
+      - uses: actions/checkout@v7
+      - uses: ./.github/actions/ready
+      - run: pnpm --filter @eightblocks/e2e exec playwright install --with-deps chromium
+      - run: pnpm --filter @eightblocks/roasters browser
+      - run: pnpm --filter @eightblocks/e2e roasters --project=android --project=tablet
+        env:
+          E2E_WORKERS: 2
+          E2E_CHROME: /usr/bin/google-chrome
+      - uses: actions/upload-artifact@v7
+        if: failure()
+        with:
+          name: what-went-wrong-in-the-app-for-roasteries
+          path: test-results
+          retention-days: 7

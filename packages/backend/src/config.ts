@@ -1,4 +1,4 @@
-import type { PushSettings } from "@eightblocks/adapters";
+import type { PushSettings, WalletSettings } from "@eightblocks/adapters";
 import { z } from "zod";
 
 const text = z.string().min(1).optional();
@@ -14,6 +14,30 @@ const ServiceAccount = z.object({
   client_email: z.string().min(1),
   private_key: z.string().min(1),
 });
+/** The text of the JSON file that Google gives for an account of a program, in one line. */
+const accountFile = z
+  .string()
+  .transform((said, context) => {
+    const { success, data } = ServiceAccount.safeParse(readJson(said));
+    if (success) return data;
+    context.addIssue({ code: "custom", message: "take the whole text of the JSON file" });
+    return z.NEVER;
+  })
+  .optional();
+
+/** The SHA-256 of keys that sign our apps on Android, as Google Play shows it: "14:6D:E9:…". With a comma between two of them. */
+const prints = z
+  .string()
+  .transform((said, context) => {
+    const all = said
+      .split(",")
+      .map((print) => print.trim())
+      .filter(Boolean);
+    if (all.every((print) => /^([0-9A-F]{2}:){31}[0-9A-F]{2}$/i.test(print))) return all;
+    context.addIssue({ code: "custom", message: "take the SHA-256 as Google Play shows it: 14:6D:E9:…" });
+    return z.NEVER;
+  })
+  .optional();
 
 export const Env = z.object({
   NODE_ENV: z.enum(["development", "test", "production"]).default("development"),
@@ -76,19 +100,32 @@ export const Env = z.object({
   /** The text of the .p8 file, its lines with \n between them. */
   APPLE_PRIVATE_KEY: text,
   APPLE_APP_ID: text,
+  /** Of the app for customers, and of the one for roasteries. An Android phone names the key of the app where a passkey is used. */
+  ANDROID_APP_KEYS: prints,
+  ANDROID_ROASTER_APP_KEYS: prints,
+  /**
+   * Six digits for the people at Apple and Google who try our apps before they go out. The same ones stand in the forms there (docs/STORES.md).
+   * Without them there is no made-up shop, and no address with a code that stays the same.
+   */
+  APP_REVIEW_CODE: z
+    .string()
+    .regex(/^\d{6}$/, "write six digits")
+    .optional(),
   /** "yes" for versions of the app that a developer has put on a phone with a cable. Apple shows their notices from another house. */
   APPLE_PUSH_SANDBOX: z.enum(["yes", "no"]).default("no"),
+  /** Cards for Apple Wallet: their name at Apple, our certificate with Apple's behind it, and the key that belongs to it. */
+  APPLE_PASS_TYPE: text,
+  APPLE_PASS_CERTIFICATE: text,
+  APPLE_PASS_KEY: text,
+  /** Cards for Google Wallet: our number there, and the file of the account that may make them. */
+  GOOGLE_WALLET_ISSUER: text,
+  GOOGLE_WALLET_KEY: accountFile,
   /** The text of the file of the service account, in one line. */
-  FIREBASE_KEY: z
-    .string()
-    .transform((said, context) => {
-      const { success, data } = ServiceAccount.safeParse(readJson(said));
-      if (success) return data;
-      context.addIssue({ code: "custom", message: "take the whole text of the JSON file" });
-      return z.NEVER;
-    })
-    .optional(),
+  FIREBASE_KEY: accountFile,
 });
+
+/** "Eight Blocks <hello@eightblocks.market>" → "eightblocks.market" */
+const domainOf = (from: string): string => /@([^\s>]+)/.exec(from)?.[1]?.toLowerCase() ?? "example.com";
 
 export interface Config {
   readonly env: "development" | "test" | "production";
@@ -137,6 +174,11 @@ export interface Config {
     readonly isSandbox: boolean;
   } | null;
   readonly bankAccounts: boolean;
+  /** The people who try our apps for Apple and Google. null: there is no shop for them. */
+  readonly appReview: {
+    readonly code: string;
+    readonly people: readonly { readonly email: string; readonly name: string }[];
+  } | null;
   readonly google: {
     readonly clientId: string;
     readonly clientSecret: string;
@@ -151,22 +193,25 @@ export interface Config {
     readonly keyId: string;
     readonly privateKey: string;
   } | null;
+  /** The SHA-256 of the keys that sign our two apps on Android. Empty: they are not in the store yet. */
+  readonly androidKeys: readonly string[];
   /** Without them our notices are only emails. */
   readonly push: PushSettings;
+  /** Without them nobody sees a button for a wallet (App 5.10). */
+  readonly wallets: WalletSettings;
 }
 
-const both = <T>(
-  a: string | undefined,
-  b: string | undefined,
-  make: (a: string, b: string) => T,
-): T | null => (a && b ? make(a, b) : null);
+const both = <A, B, T>(a: A | undefined, b: B | undefined, make: (a: A, b: B) => T): T | null =>
+  a && b ? make(a, b) : null;
 
-/** Reads and checks environment variables once, at start-up. A bad value stops the process. */
 /** market.eightblocks.app, and the app for roasteries beside it: market.eightblocks.roasters. */
 const appNames = (customer: string) => ({ customer, roaster: customer.replace(/\.[^.]+$/, ".roasters") });
 
+/** Reads and checks environment variables once, at start-up. A bad value stops the process. An empty one is one that nobody has set. */
 export function loadConfig(source: NodeJS.ProcessEnv = process.env): Config {
-  const parsed = Env.safeParse(source);
+  const parsed = Env.safeParse(
+    Object.fromEntries(Object.entries(source).filter(([, value]) => value !== "")),
+  );
   if (!parsed.success) {
     const problems = parsed.error.issues.map((i) => `${i.path.join(".")}: ${i.message}`).join("; ");
     throw new Error(`Invalid environment: ${problems}`);
@@ -199,6 +244,15 @@ export function loadConfig(source: NodeJS.ProcessEnv = process.env): Config {
       replyTo: env.MAIL_REPLY_TO,
       costsDomain: both(env.MAIL_COSTS_DOMAIN, env.RESEND_WEBHOOK_SECRET, (domain) => domain),
     },
+    appReview: env.APP_REVIEW_CODE
+      ? {
+          code: env.APP_REVIEW_CODE,
+          people: [
+            { email: `apple-review@${domainOf(env.MAIL_FROM)}`, name: "Alex Reviewer" },
+            { email: `google-review@${domainOf(env.MAIL_FROM)}`, name: "Robin Reviewer" },
+          ],
+        }
+      : null,
     resend: env.RESEND_API_KEY ?? null,
     resendWebhook: env.RESEND_WEBHOOK_SECRET ?? null,
     stripe:
@@ -250,6 +304,7 @@ export function loadConfig(source: NodeJS.ProcessEnv = process.env): Config {
             privateKey: env.APPLE_PRIVATE_KEY,
           }
         : null,
+    androidKeys: [...(env.ANDROID_APP_KEYS ?? []), ...(env.ANDROID_ROASTER_APP_KEYS ?? [])],
     push: {
       apple:
         env.APPLE_APP_ID && env.APPLE_TEAM_ID && env.APPLE_KEY_ID && env.APPLE_PRIVATE_KEY
@@ -268,6 +323,23 @@ export function loadConfig(source: NodeJS.ProcessEnv = process.env): Config {
             privateKey: env.FIREBASE_KEY.private_key,
           }
         : null,
+    },
+    wallets: {
+      apple:
+        env.APPLE_PASS_TYPE && env.APPLE_PASS_CERTIFICATE && env.APPLE_PASS_KEY && env.APPLE_TEAM_ID
+          ? {
+              passType: env.APPLE_PASS_TYPE,
+              teamId: env.APPLE_TEAM_ID,
+              certificates: env.APPLE_PASS_CERTIFICATE,
+              privateKey: env.APPLE_PASS_KEY,
+            }
+          : null,
+      google: both(env.GOOGLE_WALLET_ISSUER, env.GOOGLE_WALLET_KEY, (issuer, account) => ({
+        issuer,
+        email: account.client_email,
+        privateKey: account.private_key,
+        webUrl: env.WEB_URL.replace(/\/$/, ""),
+      })),
     },
   };
 }

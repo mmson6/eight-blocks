@@ -8,9 +8,14 @@ appId: market.eightblocks.roasters.test
       WHAT: clock
       WITH: '{"to":"2027-04-20T13:05:00Z"}'
 - runFlow: parts/ana.yaml
-- tapOn: "Roast"
-- tapOn: "Ethiopia Guji Hambela.*"
-# A tablet shows the weight at once.
+- tapOn:
+    id: "tab-roast"
+# A tablet that lies shows the coffee beside the list at once.
+- runFlow:
+    when:
+      notVisible: "Weigh the green coffee|It is weighed"
+    commands:
+      - tapOn: "Ethiopia Guji Hambela.*"
 - runFlow:
     when:
       visible: "Weigh the green coffee"

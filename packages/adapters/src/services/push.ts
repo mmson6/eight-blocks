@@ -6,6 +6,7 @@ import {
   type NoticeSender,
   type PhoneNotice,
 } from "@eightblocks/core";
+import { googleWord, keptFor, WORD_MINUTES } from "./google-word";
 import { readKey, signedWord } from "./signed-word";
 
 // Our notices go to Apple and to Google directly. Nobody in between knows who gets which one (docs/decisions/0033).
@@ -32,31 +33,7 @@ export interface PushSettings {
 }
 
 const PATIENCE_MS = 10_000;
-/** Apple wants a new one every hour, and not more often than every 20 minutes (Google's is good for an hour, too). */
-const WORD_MINUTES = 40;
 const MINUTE = 60_000;
-
-/** Makes something again when it is older than so many minutes. */
-function keptFor<T>(minutes: number, now: () => Date, make: () => Promise<T> | T) {
-  let made: { readonly value: Promise<T>; readonly at: number } | null = null;
-  return {
-    get(): Promise<T> {
-      const at = now().getTime();
-      if (!made || Math.abs(at - made.at) > minutes * MINUTE) {
-        const value = Promise.resolve(make());
-        made = { value, at };
-        // A try that failed is not kept.
-        value.catch(() => {
-          made = null;
-        });
-      }
-      return made.value;
-    },
-    forget(): void {
-      made = null;
-    },
-  };
-}
 
 async function ask(helper: string, url: string, init: RequestInit): Promise<Response> {
   const answer = await fetch(url, {
@@ -211,27 +188,12 @@ export function makeAppleSender(settings: ApplePush, now: () => Date) {
 /** Google's own service (https://firebase.google.com/docs/reference/fcm/rest/v1/projects.messages/send). */
 export function makeGoogleSender({ projectId, email, privateKey }: GooglePush, now: () => Date) {
   const key = readKey(privateKey, "The private_key in FIREBASE_KEY");
-  const TOKENS = "https://oauth2.googleapis.com/token";
-  const word = keptFor(WORD_MINUTES, now, async () => {
-    const seconds = Math.floor(now().getTime() / 1000);
-    const assertion = signedWord(
-      key,
-      { typ: "JWT" },
-      {
-        iss: email,
-        scope: "https://www.googleapis.com/auth/firebase.messaging",
-        aud: TOKENS,
-        iat: seconds,
-        exp: seconds + 3600,
-      },
-    );
-    const answer = await ask("Google push", TOKENS, {
-      headers: { "content-type": "application/x-www-form-urlencoded" },
-      body: new URLSearchParams({ grant_type: "urn:ietf:params:oauth:grant-type:jwt-bearer", assertion }),
-    });
-    const { access_token } = await jsonOf<{ access_token: string }>(answer);
-    if (!answer.ok || !access_token) throw new Error(`Google does not let us in: ${answer.status}`);
-    return access_token;
+  const word = googleWord({
+    email,
+    key,
+    scope: "https://www.googleapis.com/auth/firebase.messaging",
+    helper: "Google push",
+    now,
   });
   const post = async (
     token: string,

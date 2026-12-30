@@ -7,6 +7,7 @@ import { Loaded } from "@eightblocks/phone/kit/loaded";
 import { Press } from "@eightblocks/phone/kit/press";
 import { Round } from "@eightblocks/phone/kit/round";
 import { say } from "@eightblocks/phone/kit/say";
+import { useHoldsStill } from "@eightblocks/phone/kit/still";
 import { On, T } from "@eightblocks/phone/kit/text";
 import { fieldOf } from "@eightblocks/phone/look/colors";
 import { useLook } from "@eightblocks/phone/look/look";
@@ -21,7 +22,6 @@ import { Num, Swatch, Tick } from "../kit/parts";
 import { PersonCard } from "../kit/person-card";
 import { useScale, useShape } from "../kit/shape";
 import { paths } from "../paths";
-import { printPackList } from "../print/roast-list";
 import { renewWork } from "../shop/renew";
 import { useShop } from "../shop/shop";
 import { tap } from "../taps/queue";
@@ -30,6 +30,7 @@ import { useNowField } from "../today/big";
 import { names } from "../today/matters";
 import { useRoast } from "./day";
 import { groupsOf, type OwnLine, ownOf, type PackCard, type PackGroup } from "./packing";
+import { OldPaper, usePaper } from "./paper";
 
 /** Ticks of bags that are not from here. They live as long as the app runs. */
 const own = makeShared<{ ticked: readonly string[] }>({ ticked: [] });
@@ -47,6 +48,8 @@ export function PackPage({ on = "next" }: { readonly on?: string }) {
     );
   return <Table plan={plan} />;
 }
+
+const BESIDE = 4;
 
 function useTurn() {
   const { shop } = useShop();
@@ -67,6 +70,13 @@ function Table({ plan }: { readonly plan: RoastPlan }) {
   const groups = useMemo(() => groupsOf(plan), [plan]);
   const mine = useMemo(() => ownOf(plan), [plan]);
   const isPhone = shape === "phone";
+  // Four coffees stand beside each other. If there are more, one that is packed makes room for the next one (rule 77).
+  const isPacked = (g: PackGroup) => g.done === g.of;
+  const shown =
+    isPhone || groups.length <= BESIDE
+      ? groups
+      : [...groups.filter((g) => !isPacked(g)), ...groups.filter(isPacked)];
+  useHoldsStill(shown.map((g) => g.product).join());
   const [done, of] = [groups.reduce((n, g) => n + g.done, 0), groups.reduce((n, g) => n + g.of, 0)];
   const next = groups.flatMap((g) => g.grinds.flatMap((x) => x.cards)).find((x) => !x.isPacked);
   const isAll = of > 0 && done === of;
@@ -88,7 +98,7 @@ function Table({ plan }: { readonly plan: RoastPlan }) {
   const stickers = `Print ${w.count(of, "sticker")}`;
   const pickups = plan.bagsToPack.some((b) => b.get === "pickup");
   const boxes = plan.bagsToPack.some((b) => b.get === "shipping");
-  const print = () => void printPackList(plan);
+  const { print } = usePaper(plan, "pack");
   const head = (
     <Box row gap={isPhone ? 12 : 18} at="center">
       <Num size={isPhone ? 62 : 92 * scale}>{String(done)}</Num>
@@ -157,6 +167,7 @@ function Table({ plan }: { readonly plan: RoastPlan }) {
     >
       {isPhone ? <Bar done={done} of={of} /> : null}
       {of === 0 ? <T tone="soft">No bag of this roast was ordered here.</T> : null}
+      <OldPaper plan={plan} what="pack" />
       {isAll ? (
         <Box row gap={12}>
           <Tick on size={34} />
@@ -175,7 +186,7 @@ function Table({ plan }: { readonly plan: RoastPlan }) {
         </>
       ) : (
         <Box row wrap at="start" gap={16}>
-          {groups.map((g) => (
+          {shown.map((g) => (
             <Column key={g.product} width={shape === "wide" ? 232 : 280}>
               <GroupHead group={g} />
               {g.grinds.map((x) => (

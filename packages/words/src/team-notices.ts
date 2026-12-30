@@ -137,6 +137,10 @@ export const teamNotices = {
     title: `Is it you, ${o.place ? PLACE_WORDS[o.place] : "in the shop"}?`,
     body: `The ${o.device} will show numbers for ten minutes.`,
   }),
+  go_on_here: (o: { readonly place: DevicePlace | null }): NoticeWords => ({
+    title: "Go on here",
+    body: `You have opened a page ${o.place ? PLACE_WORDS[o.place] : "in the shop"}. The next step belongs on your own phone.`,
+  }),
   open_the_app_once: (o: { readonly shop: string }): NoticeWords => ({
     title: "Open the app once",
     body: `Or this phone hears nothing from ${o.shop} anymore.`,

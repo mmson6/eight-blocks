@@ -46,6 +46,29 @@ export function isItYou(d: { readonly code: string; readonly device: string; rea
   };
 }
 
+/** A page that does not open on a device of the shop (roasters 12.17). `what`: a sign-in at another company, or a file with amounts. */
+export function goOnHere(d: {
+  readonly what: "page" | "file";
+  readonly device: string;
+  readonly shop: string;
+  readonly url: string;
+}): Mail {
+  const isFile = d.what === "file";
+  return {
+    subject: isFile ? `Your file from ${d.shop}` : `Go on here, and not on the ${d.device} at ${d.shop}`,
+    blocks: [
+      { title: isFile ? "Your file is here." : "Go on here." },
+      {
+        text: isFile
+          ? `You wanted it on the ${d.device} at ${d.shop}. It has amounts in it, and everybody in the shop uses that ${d.device}.`
+          : `You opened a page on the ${d.device} at ${d.shop}. Its next step wants you to sign in at another company, and there the next person could go on with that sign-in.`,
+      },
+      { button: isFile ? "Get the file" : "Open the page", to: d.url },
+      { text: "If this was not you, tell your team: somebody has tapped your name.", quiet: true },
+    ],
+  };
+}
+
 /** 5.44. To the old address, which can take the account back for seven days. */
 export function emailChanged(d: { readonly to: string; readonly backUrl: string }): Mail {
   return {
@@ -134,6 +157,34 @@ export function newSignIn(d: {
     ],
   };
 }
+
+/** Like 5.25: whoever did not do it has to hear of it. */
+export const passkeyAdded = (d: {
+  readonly at: string;
+  readonly timeZone: string;
+  readonly today: string;
+  /** "iPhone", "Chrome on a Mac" */
+  readonly name: string;
+  readonly accountUrl: string;
+  readonly endAllUrl: string;
+}): Mail => ({
+  subject: "A new passkey for your account",
+  blocks: [
+    { title: "Was this you?" },
+    {
+      text: "Somebody has saved a passkey for your account. Whoever has that device signs in without a code from now on.",
+    },
+    {
+      facts: [
+        ["When", w.dayAndTime(d.at, d.timeZone, d.today)],
+        ["Made on", d.name],
+      ],
+    },
+    { button: "Yes, it was me", to: d.accountUrl },
+    { button: "No, sign everyone out", to: d.endAllUrl, quiet: true },
+    { small: "The second button removes the passkey, too." },
+  ],
+});
 
 /** 5.27, with other words. 30 days before our terms or our privacy page change, to everybody with an account. */
 export const termsChange = (d: {

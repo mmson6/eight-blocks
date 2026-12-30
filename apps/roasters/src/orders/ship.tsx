@@ -27,8 +27,9 @@ import { View } from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { useSpot } from "../kit/beside";
 import { Pane } from "../kit/pane";
-import { Amount, Hint, Step, Tick, Tile } from "../kit/parts";
+import { Hint, Step, Tick, Tile } from "../kit/parts";
 import { useShape } from "../kit/shape";
+import { TypedNum } from "../kit/typed-num";
 import { paths } from "../paths";
 import { printLabelsOf } from "../print/labels";
 import { renewWork } from "../shop/renew";
@@ -45,6 +46,9 @@ const why = (error: ApiError): string | null =>
         ? "One of these is from a batch that was stopped. Please keep it here."
         : null;
 
+/** Of a test order. */
+const NO_POST = "It has “Test” on it and costs nothing, and no carrier takes it.";
+
 /** All boxes at once: what it costs stands on the button (3.10). */
 export function PrintAll({ floats = false }: { readonly floats?: boolean }) {
   const { c } = useLook();
@@ -56,6 +60,7 @@ export function PrintAll({ floats = false }: { readonly floats?: boolean }) {
   const boxes = waits.filter((b) => b.status === "none");
   if (boxes.length === 0) return null;
   const cards = boxes.filter((b) => b.isGift).length;
+  const isTest = boxes.every((b) => b.isTest);
   const cents = boxes.reduce((n, b) => n + b.cents, 0);
   const print = () =>
     run(async () => {
@@ -73,9 +78,11 @@ export function PrintAll({ floats = false }: { readonly floats?: boolean }) {
         {`Print ${w.count(boxes.length, "label")}${cards > 0 ? ` and ${w.count(cards, "card")}` : ""}, ${w.usd(cents)}`}
       </Button>
       <T k="note" tone="soft" center>
-        {boxes.every((b) => b.paidBy === "customer")
-          ? "The customers paid the postage. A label can be cancelled until the box is scanned."
-          : "A label can be cancelled until the box is scanned."}
+        {isTest
+          ? NO_POST
+          : boxes.every((b) => b.paidBy === "customer")
+            ? "The customers paid the postage. A label can be cancelled until the box is scanned."
+            : "A label can be cancelled until the box is scanned."}
       </T>
     </>
   );
@@ -185,12 +192,12 @@ export function BoxPage({ number = "" }: { readonly number?: string }) {
                 </>
               ) : (
                 <Button icon="printer" large busy={busy} onPress={print}>
-                  {`Buy and print, ${w.usd(b.cents)}`}
+                  {b.isTest ? "Print the test label" : `Buy and print, ${w.usd(b.cents)}`}
                 </Button>
               )
             }
           >
-            <Hints box={b} name={w.firstName(b.name)} />
+            {b.isTest ? <Hint icon="info">{NO_POST}</Hint> : <Hints box={b} name={w.firstName(b.name)} />}
             <Rows inset={line ? 84 : 62}>
               {line ? (
                 line.items.map((i) => (
@@ -222,7 +229,16 @@ export function BoxPage({ number = "" }: { readonly number?: string }) {
                     <T k="small" tone="soft">
                       Weight
                     </T>
-                    <Amount n={(now / 10).toFixed(1)} unit="lb" size={56} />
+                    <Box row at="center" gap={6}>
+                      <TypedNum
+                        value={(now / 10).toFixed(1)}
+                        label="Weight of the box in pounds"
+                        size={48}
+                        width={120}
+                        onChange={(pounds) => setTenths(Math.max(LEAST, Math.round(pounds * 10)))}
+                      />
+                      <T w={500}>lb</T>
+                    </Box>
                   </Box>
                   <Step sign="minus" label="Less" onPress={() => setTenths(Math.max(LEAST, now - 1))} />
                   <Step sign="plus" label="More" onPress={() => setTenths(now + 1)} />
@@ -235,16 +251,18 @@ export function BoxPage({ number = "" }: { readonly number?: string }) {
               </Card>
             )}
             <Rows inset={62}>
-              <Row
-                title="USPS Ground"
-                sub={
-                  b.arrives
-                    ? `Arrives ${w.days(b.arrives.from, b.arrives.until)}, if it leaves ${w.when(mail.on, work.today)}`
-                    : `The next mail comes ${w.when(mail.on, work.today)}`
-                }
-                end={w.usd(b.cents)}
-                picture={<Tile icon="truck" />}
-              />
+              {b.isTest ? null : (
+                <Row
+                  title="USPS Ground"
+                  sub={
+                    b.arrives
+                      ? `Arrives ${w.days(b.arrives.from, b.arrives.until)}, if it leaves ${w.when(mail.on, work.today)}`
+                      : `The next mail comes ${w.when(mail.on, work.today)}`
+                  }
+                  end={w.usd(b.cents)}
+                  picture={<Tile icon="truck" />}
+                />
+              )}
               {size && !hasLabel ? (
                 <Row
                   title={`Box of ${size.length} × ${size.width} × ${size.height} in`}
@@ -389,6 +407,7 @@ export function LabelsPage({ numbers = "" }: { readonly numbers?: string }) {
       (error) => (error.code === "too_late" ? "USPS has scanned this box already." : null),
     );
   const n = some.length;
+  const isTest = n > 0 && some.every((b) => b.isTest);
   const mail = boxes.data?.mail;
   return (
     <Pane
@@ -396,15 +415,17 @@ export function LabelsPage({ numbers = "" }: { readonly numbers?: string }) {
         waits.length > 0
           ? isSilent
             ? "Labels do not work right now."
-            : `Getting ${w.count(waits.length, "label")} from USPS.`
+            : `Getting ${w.count(waits.length, "label")}${isTest ? "" : " from USPS"}.`
           : `${w.sentence(w.count(n, "label"))} ${n === 1 ? "is" : "are"} ${isPrinted ? "printed" : "ready"}.`
       }
       sub={
         isSilent
           ? "We keep trying, and tell you when they are there. You can pack the boxes meanwhile, and pickups go on."
-          : n === 1
-            ? "The customer hears about it when USPS scans the box."
-            : "Each customer hears about it when USPS scans their box."
+          : isTest
+            ? NO_POST
+            : n === 1
+              ? "The customer hears about it when USPS scans the box."
+              : "Each customer hears about it when USPS scans their box."
       }
       home={paths.ship}
       leave="close"
@@ -457,7 +478,9 @@ export function LabelsPage({ numbers = "" }: { readonly numbers?: string }) {
                   b.isGift
                     ? "And the card"
                     : b.status === "buying"
-                      ? "USPS is making its label"
+                      ? b.isTest
+                        ? "Its label is on the way"
+                        : "USPS is making its label"
                       : `To ${b.town}`
                 }
                 picture={<Tick on={on} size={34} />}
@@ -469,22 +492,24 @@ export function LabelsPage({ numbers = "" }: { readonly numbers?: string }) {
         </Rows>
       ) : null}
       <Rows inset={62}>
-        <Row
-          title={
-            collect
-              ? `USPS collects them ${w.when(collect.on, work.today)}`
-              : "Give them to your mail carrier"
-          }
-          sub={
-            collect
-              ? "Put them where your carrier finds them"
-              : mail
-                ? `${w.sentence(w.when(mail.on, work.today))}${mail.at === null ? "" : ` at about ${w.clock(mail.at)}`}`
-                : undefined
-          }
-          picture={<Tile icon="truck" />}
-        />
-        {collect || ready.length === 0 ? null : (
+        {isTest ? null : (
+          <Row
+            title={
+              collect
+                ? `USPS collects them ${w.when(collect.on, work.today)}`
+                : "Give them to your mail carrier"
+            }
+            sub={
+              collect
+                ? "Put them where your carrier finds them"
+                : mail
+                  ? `${w.sentence(w.when(mail.on, work.today))}${mail.at === null ? "" : ` at about ${w.clock(mail.at)}`}`
+                  : undefined
+            }
+            picture={<Tile icon="truck" />}
+          />
+        )}
+        {collect || isTest || ready.length === 0 ? null : (
           <Row
             title="Or let USPS collect them"
             sub="Free, with your next mail"
@@ -496,7 +521,7 @@ export function LabelsPage({ numbers = "" }: { readonly numbers?: string }) {
         {shape === "phone" && some.length > 0 ? (
           <Row
             title={cancels ? "Keep them all" : "Cancel one"}
-            sub="Until USPS has scanned the box"
+            sub={isTest ? undefined : "Until USPS has scanned the box"}
             picture={<Tile icon="close" />}
             onPress={() => setCancels(!cancels)}
           />

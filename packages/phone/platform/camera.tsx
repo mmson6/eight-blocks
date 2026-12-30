@@ -18,6 +18,7 @@ export function CameraPicture({
   light,
   reads,
   onCode,
+  codes = "qr",
   facing = "back",
   blocked,
   children,
@@ -29,6 +30,8 @@ export function CameraPicture({
   readonly reads: boolean;
   /** Hears what stands in a square code, again and again as long as it sees one. */
   readonly onCode?: (text: string) => void;
+  /** "code128": the bars on the label of a parcel. */
+  readonly codes?: "qr" | "code128";
   /** "front": a tablet on a counter, and somebody holds their phone in front of it. */
   readonly facing?: "back" | "front";
   readonly blocked: ReactNode;
@@ -71,7 +74,7 @@ export function CameraPicture({
           {...(reads ? { pictureSize: "1920x1080" } : {})}
           {...(onCode && !isBrowser
             ? {
-                barcodeScannerSettings: { barcodeTypes: ["qr" as const] },
+                barcodeScannerSettings: { barcodeTypes: [codes] },
                 onBarcodeScanned: ({ data }: { readonly data: string }) => onCode(data),
               }
             : {})}

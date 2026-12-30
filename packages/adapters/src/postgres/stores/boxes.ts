@@ -383,6 +383,8 @@ export function boxStore(trx: Scoped): Boxes {
           .where("o.roastery_id", "=", roasteryId)
           .where("s.status", "=", "label")
           .where("s.first_scan_at", "is", null)
+          // A test stays in the shop. Only in the made-up shop everything is one.
+          .where(sql<boolean>`(not o.is_test or o.is_sample)`)
           .execute();
         return rows.flatMap((r) => (r.label_ref ? [{ id: r.id, labelRef: r.label_ref }] : []));
       }),

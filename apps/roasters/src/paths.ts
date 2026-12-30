@@ -40,11 +40,16 @@ export const paths = {
   /** `link`: the long word at the end of the address in an invite. */
   invited: (link: string) => q("/start/invited", { link }),
   tellMe: at("/start/tell-me"),
+  /** The same on a phone of the shop: what it says to whoever is on the shift. */
+  tellTheShift: at("/start/tell-me?of=shop"),
   /** This shop is not theirs any more, or somebody has signed this device out. */
   gone: at("/start/gone"),
   pair: at("/start/pair"),
   place: at("/start/place"),
   ring: at("/start/ring"),
+
+  /** What others have written and the app contains. `n`: the words of one license. */
+  licenses: (n?: number) => q("/licenses", { n }),
 
   notices: at("/notices"),
   me: at("/me"),
@@ -52,6 +57,8 @@ export const paths = {
 
   scan: at("/scan"),
   code: at("/code"),
+  /** The camera sees nothing: nobody has allowed it, or the iPad keeps it beside another app. */
+  codeBecause: (why: "off" | "beside") => q("/code", { why }),
   /** The shop asks for the code each time, and they have none: a photo ID with this name does as well. */
   photoId: (number: string) => q(`/order/${e(number)}`, { id: "1" }),
   /** The code of one order, where the shop wants it each time. */
@@ -79,6 +86,8 @@ export const paths = {
   cards: (number: string) => q("/web", { to: `/cards?order=${number}` }),
   labels: (numbers: readonly string[]) => q("/labels", { numbers: numbers.join(",") }),
   business: (number: string) => at(`/business/${e(number)}`),
+  /** The bars on the label of a box for a café. */
+  parcel: (number: string) => q("/parcel", { number }),
   closing: at("/closing"),
   shelfReady: at("/shelf-ready"),
   otherHours: (day?: string, open?: string) => q("/other-hours", { day, as: open }),

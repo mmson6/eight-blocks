@@ -7,6 +7,7 @@ import {
   FACE,
   firebaseFile,
   googleWeb,
+  heardAs,
   host,
   inOurColor,
   isAtHome,
@@ -124,6 +125,7 @@ const config: ExpoConfig = {
     infoPlist: {
       // Only the languages that we speak, so that the phone does not offer others.
       CFBundleAllowMixedLocalizations: false,
+      ...(isReal ? {} : heardAs),
       LSApplicationQueriesSchemes: ["comgooglemaps"],
     },
   },
@@ -208,20 +210,17 @@ const config: ExpoConfig = {
     ],
     "expo-task-manager",
     ["expo-quick-actions", { androidIcons: MENU }],
-    // The widgets and the order on the lock screen are a small program of their own beside the app. A free Apple account has no room for it.
-    ...(isAtHome
-      ? []
-      : [
-          [
-            "expo-widgets",
-            {
-              groupIdentifier: `group.${id}`,
-              enablePushNotifications: true,
-              enableAndroid: true,
-              widgets: WIDGETS,
-            },
-          ] as [string, object],
-        ]),
+    // The widgets and the order on the lock screen are a small program of their own beside the app. It is signed with a name of its own.
+    [
+      "expo-widgets",
+      {
+        groupIdentifier: `group.${id}`,
+        // Our server moves the timer on a lock screen. A free Apple account has no notices, so there the app does it while it is open.
+        enablePushNotifications: !isAtHome,
+        enableAndroid: true,
+        widgets: WIDGETS,
+      },
+    ],
     [
       "@stripe/stripe-react-native",
       {

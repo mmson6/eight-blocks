@@ -30,6 +30,7 @@ import { ChoiceForm, MovedButtons, WaitButtons } from "./choice-form";
 import { ImHere, ReadableName, UndoGotIt } from "./counter";
 import { closedCard, directionsTo, friendOf, type Star, starOf, stepsOf, toCard } from "./order-words";
 import { nameOf, OrderCrumbs, Top } from "./top";
+import { IntoWallet } from "./wallet";
 
 /** One order (Web 3.1 to 3.4, 3.40 to 3.43). If something waits for an answer, the page is that question. */
 export function OrderPage({
@@ -192,6 +193,7 @@ function Buttons({ order: o, cancel }: { readonly order: Order; readonly cancel:
             <ImHere number={o.number} look="second" />
           ) : null}
           <CancelOrder order={o} open={cancel} />
+          <IntoWallet order={o} />
           {o.replaces ? null : (
             <ButtonLink to={page("receipt")} look="second">
               Receipt
@@ -203,6 +205,7 @@ function Buttons({ order: o, cancel }: { readonly order: Order; readonly cancel:
       return o.get === "pickup" ? (
         <>
           {friend}
+          <IntoWallet order={o} />
           {mayShip ? (
             <ButtonLink to={page("ship")} look="second">
               Ship it instead, {shipFor}
@@ -221,6 +224,7 @@ function Buttons({ order: o, cancel }: { readonly order: Order; readonly cancel:
           <ButtonLink to={page("code")} look="second" className="grow-phone">
             Show my code
           </ButtonLink>
+          <IntoWallet order={o} />
         </>
       );
     case "shipped":

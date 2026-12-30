@@ -206,6 +206,7 @@ import {
   makeRoastEarly,
   makeRoasted,
   makeRoastTestOrder,
+  makeSampleShop,
   makeSaveBusiness,
   makeSaveGood,
   makeSaveMachine,
@@ -271,6 +272,7 @@ import {
   makeUndoHandOver,
   makeUndoReady,
   makeUndoRoasted,
+  makeWallets,
   makeWarnPhones,
   makeWasItAllRight,
   makeWatchTablets,
@@ -296,6 +298,7 @@ import {
   type Sheets,
   type ShippingLabels,
   type TheirStore,
+  type WalletCards,
   type WebPages,
 } from "@eightblocks/core";
 import { regularTerms } from "@eightblocks/words";
@@ -304,9 +307,12 @@ import type { Config } from "./config";
 import { type Limits, makeLimits } from "./limits";
 import { makeLiveCard, makeLiveRoom } from "./mail/live-room";
 import { makeEndNotes, makeSendMail } from "./mail/mail-room";
+import { toSomebody } from "./mail/nobody";
 import { makeSendRegularNote } from "./mail/regular-note";
+import { makeWalletRoom } from "./mail/wallet-room";
 import { makeRingAlarm } from "./ring-alarm";
 import { makeSignInEvents } from "./sign-in-events";
+import { withTestLabels } from "./test-labels";
 import { makeNoteMistake, makeNoteSilence, makeWatch, makeWorkerRuns } from "./watch";
 
 /**
@@ -338,6 +344,8 @@ export interface Outside {
   readonly phone: PhoneCaller;
   /** What a phone shows on its lock screen. */
   readonly notices: NoticeSender;
+  /** Cards for the wallets of phones. */
+  readonly walletCards: WalletCards;
   readonly webPages: WebPages;
   /** Only the tests add something here. */
   readonly signInPlugins: SignInSettings["plugins"];
@@ -371,6 +379,7 @@ const parts = {
         secret: config.authSecret,
         google: config.google ?? undefined,
         apple: config.apple ?? undefined,
+        androidKeys: config.androidKeys,
         now: () => clock.now(),
         roomOf: limits.roomOf,
         ...(signInPlugins ? { plugins: signInPlugins } : {}),
@@ -462,6 +471,7 @@ const parts = {
   sayGotIt: makeSayGotIt,
   friendPickup: makeFriendPickup,
   lockScreens: makeLockScreens,
+  wallets: makeWallets,
   nameForCounter: makeNameForCounter,
   undoGotIt: makeUndoGotIt,
   endArrivals: makeEndArrivals,
@@ -661,6 +671,12 @@ const parts = {
   tidyUploads: makeTidyUploads,
   pauses: makePauses,
   tidyTestOrders: makeTidyTestOrders,
+  sampleShop: ({
+    config,
+    unit,
+    clock,
+  }: Pick<Outside, "config" | "clock"> & { readonly unit: ReturnType<typeof makePostgresUnit> }) =>
+    makeSampleShop({ unit, clock, reviewers: config.appReview?.people ?? [] }),
   openRoastsAhead: makeOpenRoastsAhead,
   lookAtStores: makeLookAtStores,
 
@@ -699,6 +715,7 @@ const parts = {
   endNotes: makeEndNotes,
   liveRoom: makeLiveRoom,
   liveCard: makeLiveCard,
+  walletRoom: makeWalletRoom,
   ringAlarm: makeRingAlarm,
 };
 
@@ -727,7 +744,10 @@ export function wire(outside: Outside): Wired {
     injectionMode: InjectionMode.PROXY,
     strict: true,
   });
-  for (const [name, value] of Object.entries(outside)) container.register(name, asValue(value));
+  const mailbox = toSomebody(outside.mailbox, outside.config);
+  const labels = withTestLabels(outside.labels, outside.config.webUrl);
+  for (const [name, value] of Object.entries({ ...outside, mailbox, labels }))
+    container.register(name, asValue(value));
   for (const [name, make] of Object.entries(complete)) {
     container.register(name, asFunction(make as (app: App) => unknown).singleton());
   }

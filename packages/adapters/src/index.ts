@@ -59,6 +59,7 @@ export { makeStripeCards } from "./services/stripe-cards";
 export { makeStripePayouts } from "./services/stripe-payouts";
 export { makeTheirStore } from "./services/their-store";
 export { makePhoneCaller, type TwilioSettings } from "./services/twilio";
+export { makeWalletCards, type WalletSettings } from "./services/wallets";
 export { makeWebPages, wordsIn } from "./services/web-pages";
 export { systemClock } from "./system-clock";
 export { inTrace, newTrace, type Trace, traceNow } from "./trace";

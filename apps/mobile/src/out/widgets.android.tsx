@@ -1,3 +1,4 @@
+import { plain } from "@eightblocks/phone/platform/plain";
 import { Box, Column, Image, LinearProgressIndicator, Row, Spacer, Text } from "@expo/ui/jetpack-compose";
 import {
   background,
@@ -143,7 +144,7 @@ const NextRoast = createWidget<All<CardSays>>("NextRoast", card, { turns: [] });
 const AtHome = createWidget<All<ShelfSays>>("AtHome", shelf, { turns: [] });
 
 export const widgets: Widgets = {
-  pickup: (turns) => NextPickup.updateSnapshot({ turns }),
-  roast: (turns) => NextRoast.updateSnapshot({ turns }),
-  shelf: (turns) => AtHome.updateSnapshot({ turns }),
+  pickup: (turns) => NextPickup.updateSnapshot(plain({ turns })),
+  roast: (turns) => NextRoast.updateSnapshot(plain({ turns })),
+  shelf: (turns) => AtHome.updateSnapshot(plain({ turns })),
 };

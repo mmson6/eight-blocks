@@ -1,4 +1,5 @@
 import { CoffeeColor } from "@eightblocks/contracts";
+import { COFFEE_FIELDS } from "@eightblocks/words";
 import { describe, expect, it, vi } from "vitest";
 
 vi.mock("react-native", () => ({ Platform: { OS: "ios" } }));
@@ -8,6 +9,10 @@ describe("words can be read", () => {
   it("counts as the rules for the web do", () => {
     expect(contrast("#000000", "#FFFFFF")).toBeCloseTo(21, 5);
     expect(contrast("#777777", "#FFFFFF")).toBeCloseTo(4.48, 2);
+  });
+
+  it("knows every color that our server knows", () => {
+    expect(Object.keys(COFFEE_FIELDS).sort()).toEqual([...CoffeeColor.options].sort());
   });
 
   it.each(CoffeeColor.options)("on %s", (color) => {

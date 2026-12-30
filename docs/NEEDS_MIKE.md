@@ -1,6 +1,6 @@
 # What only Mike can do
 
-Version of December 28, 2026. Everything that could be built without an account, a signature or a shop is built, the app too. This is the rest, in the order that works. Prices were read on the companies' own pages in that week, where a link stands. It is not legal or tax advice.
+Version of December 30, 2026. Everything that could be built without an account, a signature or a shop is built, both apps too. This is the rest, in the order that works. Prices were read on the companies' own pages in that week, where a link stands. It is not legal or tax advice.
 
 **Three rules.**
 
@@ -19,7 +19,7 @@ Version of December 28, 2026. Everything that could be built without an account,
 | 7. Fill it | 2 days for the list, then each shop | From March on |
 | 8. Approvals that take weeks | Waiting | As soon as the company exists |
 | 9. The opening | A day | July 18, 2027 in the plan. The code would allow earlier |
-| 11. The app | An evening on your own iPhone. The stores: a day of work, weeks of waiting | The evening: any time. The stores: once the company exists |
+| 11. The two apps | An evening on your own iPhone. The stores: a day of work, weeks of waiting | The evening: any time. The stores: once the company exists |
 
 ## 1. Look at it on your own computer
 
@@ -30,7 +30,7 @@ pnpm install && docker compose up -d
 pnpm demo
 ```
 
-It prints two addresses, and with `pnpm demo:app` a third one: the app. The second is a desk, and there you can be anybody: Dana who buys, Ana who owns a roastery, one of us. You can move the clock, and read every email that would have gone out. Nothing in it is real: no money, no mail.
+It prints two addresses. With `pnpm demo:app` or `pnpm demo:roasters` there is a third one: the app for customers, or the one for roasteries. The second is a desk, and there you can be anybody: Dana who buys, Ana who owns a roastery, one of us. You can move the clock, and read every email that would have gone out. Nothing in it is real: no money, no mail.
 
 - [ ] Buy a bag as Dana. Then be Ana, press “All roasted” and hand it over
 - [ ] Press “Two years of numbers for Blue Door” on the desk, be Ana, and open “Review”. Write down every word that you have to read twice. You know no business words, and neither do most owners
@@ -215,13 +215,14 @@ The software does most of it and reminds you. This is what is left for a person.
 | Every 2 years | The city's license for a business at home, if yours needs one | You |
 | Every 3 years | The person for complaints about pictures, $6 | You |
 
-## 11. The app
+## 11. The two apps
 
-It is built: every screen of version 1.0, for iPhone and Android ([`MOBILE.md`](MOBILE.md)). It has run only in a browser that looks like a phone, because an app for a phone is made on a Mac or on Expo's machines. The first two steps need no company and cost nothing. Everything after them waits for the LLC (part 5). The plan was to release once about 500 people use the site each week.
+Both are built: the one for customers with everything of version 1.1, and the one for roasteries, for iPhone, iPad, Android phones and Android tablets ([`MOBILE.md`](MOBILE.md)). They have run in a browser that looks like each of them, and in simulated phones and tablets on GitHub's machines. Nobody has held them in the hand yet. The first three steps need no company and cost nothing. Everything after them waits for the LLC (part 5). The plan was to release once about 500 people use the site each week.
 
-- [ ] **Look at it**, 15 minutes. `pnpm demo:app`, then `http://localhost:3100/phones`: both phones beside each other
+- [ ] **Look at them**, 15 minutes. `pnpm demo:app` for customers, `pnpm demo:roasters` for roasteries. Each prints its address
 - [ ] **On your own iPhone.** Xcode is on your Mac already. Plug the phone in, `pnpm demo` in one window, `pnpm --filter @eightblocks/mobile on iphone` in another, and sign in to Xcode with your normal Apple account when it asks. Cards are only played there. Then go down the list in `MOBILE.md`, part 7. What needs Apple's services comes later: Apple Pay, notices, our links. Write down what is different from what stands there, and send it to me
-- [ ] **The web address has to be bought first** (part 2). The number under which both stores know the app is made of it, `market.eightblocks.app`, and can never change after the first upload
+- [ ] **The other one on an iPad or on the same iPhone:** `pnpm --filter @eightblocks/roasters on iphone`. If you know a roaster, take the iPad along. Ten minutes at a real counter show more than all our tests
+- [ ] **The web address has to be bought first** (part 2). The numbers under which both stores know the apps are made of it, `market.eightblocks.app` and `market.eightblocks.roasters`, and can never change after the first upload
 
 **Once the LLC exists:**
 
@@ -237,19 +238,23 @@ It is built: every screen of version 1.0, for iPhone and Android ([`MOBILE.md`](
 
 | | Where | What to make there | Where it goes |
 | --- | --- | --- | --- |
-| [ ] | Expo | `npx eas-cli@latest init` in the folder `apps/mobile`. It prints an id, which is no secret | `app.config.ts`, line “project” |
+| [ ] | Expo | `npx eas-cli@latest init` in the folder `apps/mobile`, and once more in `apps/roasters`. Each prints an id, which is no secret | `app.config.ts` of the same folder, line “project” |
 | [ ] | Apple › Keys | One key with “Sign in with Apple” **and** “Apple Push Notifications service”. Apple shows it once | The API: `APPLE_KEY_ID`, `APPLE_PRIVATE_KEY`, `APPLE_TEAM_ID`, `APPLE_APP_ID`. The website: `APPLE_TEAM_ID` |
 | [ ] | Apple › Identifiers | A Merchant ID, `merchant.market.eightblocks`, and for it a certificate made from the request that [Stripe gives you](https://docs.stripe.com/apple-pay?platform=react-native) | Stripe › Settings › iOS certificates |
-| [ ] | Google Cloud, the project from part 2 | An “OAuth client” for the iPhone app, and one for Android with the print (SHA-1) of the key that signs it | The names: `GOOGLE_APP_CLIENT_IDS` at the API, `GOOGLE_IOS_CLIENT_ID` at Expo |
+| [ ] | Google Cloud, the project from part 2 | An “OAuth client” for each app on the iPhone, and for each on Android with the print (SHA-1) of the key that signs it: four of them | The names of all four: `GOOGLE_APP_CLIENT_IDS` at the API. Those of the iPhone: `GOOGLE_IOS_CLIENT_ID` and `GOOGLE_IOS_ROASTERS_CLIENT_ID` at Expo |
 | [ ] | Google Cloud | A key for “Maps SDK for Android”, only for our app. [Free, however many people use it](https://developers.google.com/maps/billing-and-pricing/pricing), but Google wants a card on file | Expo: `GOOGLE_MAPS_ANDROID_KEY` |
-| [ ] | [Firebase](https://console.firebase.google.com), in the same project | An Android app with our id. Without it Android gets emails and no notices. Free | The file `google-services.json` at Expo, the key of the service account at the API: `FIREBASE_KEY` |
-| [ ] | Play Console › App integrity | Nothing to make: copy the print (SHA-256) of Google's key | The website: `ANDROID_APP_KEYS`. Then our links open the app |
+| [ ] | [Firebase](https://console.firebase.google.com), in the same project | Two Android apps with our two ids. Without it Android gets emails and no notices, and a tablet at a counter would only ring while its app is open. Free | The file `google-services.json` at Expo (one file knows both), the key of the service account at the API: `FIREBASE_KEY` |
+| [ ] | Play Console › App integrity | Nothing to make: copy the print (SHA-256) of Google's key, for each app | The website **and** the API: `ANDROID_APP_KEYS` and `ANDROID_ROASTER_APP_KEYS`. Then our links open the app, and passkeys work in it |
+| [ ] | Apple › Identifiers | A “Pass Type ID” with its certificate: the card with the pickup in Apple Wallet. Six steps to copy: `MOBILE.md`, part 6. It ends after a year, and an email tells you a month before | The API: `APPLE_PASS_TYPE`, `APPLE_PASS_CERTIFICATE`, `APPLE_PASS_KEY` |
+| [ ] | Google Pay and Wallet Console | The same card in Google Wallet: our number there, and a service account that may make cards. Google looks at one before everybody may have it | The API: `GOOGLE_WALLET_ISSUER`, `GOOGLE_WALLET_KEY` |
+| [ ] | Your own head | Six digits for the people at Apple and Google who try the apps ([`STORES.md`](STORES.md), part 3) | The API: `APP_REVIEW_CODE`, and the forms of both stores |
 | [ ] | Google Pay and Wallet Console | Ask for [real payments](https://developers.google.com/pay/api/android/guides/test-and-deploy/request-prod-access), with pictures of our bag and our card sheet from the test version | – |
 
 **Then the release.**
 
 - [ ] The test version on your phone and those of your friend's shop. The whole list of `MOBILE.md`, part 7
-- [ ] The pages in the stores: words, pictures, and the forms about privacy. All of it stands ready to copy in [`STORES.md`](STORES.md)
+- [ ] The pages in the stores, two for each app: words, pictures, and the forms about privacy. All of it stands ready to copy in [`STORES.md`](STORES.md)
+- [ ] The app for roasteries first, and a week with one shop that uses it every day. A customer who presses “I am here” should be heard
 - [ ] 20 real orders through the app
 - [ ] Send it in, three weeks before the day on which it should be there (proposed). Both stores look at an app first. Apple says [nine of ten within a day](https://developer.apple.com/news/?id=xpkhwg3l), but in the summer of 2026 people wrote in its own forum of [weeks](https://developer.apple.com/forums/thread/841789). Google may take [seven days or longer](https://support.google.com/googleplay/android-developer/answer/9859751?hl=en). In both you can choose that it goes out only when you press “Release”
 
@@ -259,6 +264,6 @@ Coffee is a real thing, so people pay with Apple Pay or a card, and neither stor
 
 ## What nobody can promise you
 
-- **That every situation is covered.** 112 of them are walked through, and each one with pages on the website has a test in a browser. Still each round of looking found something. The last one let a crowd that throws dice press everything at once, week after week. It found, for example, that a shop paid for the second label when it had cancelled the first, and that nobody could have sold their roastery: the new owner could not sign. So real customers will find more. The rule for those: they write to us, a person decides, and the page of an order can refund or replace anything.
+- **That every situation is covered.** 135 of them are walked through, and each one with pages on the website has a test in a browser. Still each round of looking found something. The last one let a crowd that throws dice press everything at once, week after week. It found, for example, that a shop paid for the second label when it had cancelled the first, and that nobody could have sold their roastery: the new owner could not sign. So real customers will find more. The rule for those: they write to us, a person decides, and the page of an order can refund or replace anything.
 - **That the companies behave like their manuals.** That is what part 3 is for.
 - **That roasters want it.** No code can answer that. Three conversations can.

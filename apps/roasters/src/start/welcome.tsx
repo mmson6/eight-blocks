@@ -32,7 +32,7 @@ export function WelcomePage() {
 function OnPhone() {
   const insets = useSafeAreaInsets();
   const { width } = useWindowDimensions();
-  const { ways, goWith, busy, wrong } = useWays();
+  const { ways, goWith, withKey, busy, wrong } = useWays();
   const was = keptValue<{ email: string }>("was_in");
   return (
     <On field={{ field: "#1A1410", ink: WHITE, soft: "#E9E3DC" }}>
@@ -66,6 +66,11 @@ function OnPhone() {
             Continue with email
           </Button>
           {wrong ? <Wrong>{wrong}</Wrong> : null}
+          {withKey ? (
+            <Box at="center">
+              <Quiet name="Use a passkey" onPress={withKey} />
+            </Box>
+          ) : null}
           <Box row spread="between" gap={12}>
             <Quiet name="This is the shop’s phone" to={paths.pair} />
             <Quiet name="Not with us yet?" onPress={notYet} />
@@ -95,7 +100,7 @@ const Quiet = ({
 
 function OnTablet() {
   const { c } = useLook();
-  const { ways, goWith, busy, wrong } = useWays();
+  const { ways, goWith, withKey, busy, wrong } = useWays();
   const was = keptValue<{ email: string }>("was_in");
   const what = byOs("iPad", "tablet");
   return (
@@ -149,6 +154,13 @@ function OnTablet() {
             Email
           </Button>
         </Box>
+        {withKey ? (
+          <Press onPress={withKey} style={{ minHeight: 44, justifyContent: "center", alignSelf: "center" }}>
+            <T k="small" color={c.link}>
+              Use a passkey
+            </T>
+          </Press>
+        ) : null}
         {wrong ? <Wrong>{wrong}</Wrong> : null}
       </Box>
       <Press onPress={notYet} style={{ minHeight: 48, justifyContent: "center", alignSelf: "center" }}>

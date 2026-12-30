@@ -374,6 +374,29 @@ const isItYou: WriteTeam = async (context, a) => {
     }),
   ];
 };
+/** A page goes to their own phone. A file with amounts goes only to their inbox. */
+const goOnHere: WriteTeam = async (context, a) => {
+  const shop = await shopRow(context, a.shopId);
+  if (!shop || a.what === "file") return [];
+  const device = await context.trx
+    .selectFrom("shop_device")
+    .select("place")
+    .where("user_id", "=", a.device ?? "")
+    .executeTakeFirst();
+  return [
+    at(shop, {
+      key: `go_on:${a.userId}:${a.at}`,
+      kind: "go_on",
+      words: w.teamNotices.go_on_here({ place: device?.place ?? null }),
+      page: a.to ?? "",
+      audience: "counter",
+      person: a.userId ?? "",
+      topic: null,
+      phones: { sound: "once", until: new Date(context.now.getTime() + 3_600_000) },
+      inTheList: false,
+    }),
+  ];
+};
 const openTheAppOnce: WriteTeam = async (context, a) => {
   const d = await context.trx
     .selectFrom("device as d")
@@ -1047,6 +1070,7 @@ export const TEAM_MAILS: Readonly<Record<string, WriteTeam>> = {
   tablet_is_silent: tabletIsSilent,
   nobody_taps: nobodyTaps,
   is_it_you: isItYou,
+  go_on_here: goOnHere,
   open_the_app_once: openTheAppOnce,
   closes_early: closesEarly,
   something_changed: somethingChanged,

@@ -1,3 +1,4 @@
+import { plain } from "@eightblocks/phone/platform/plain";
 import { Box, Column, LinearProgressIndicator, Row, Spacer, Text } from "@expo/ui/jetpack-compose";
 import {
   background,
@@ -237,12 +238,12 @@ const NextRoasts = createWidget<All<NextSays>>("NextRoasts", next, { turns: [] }
 
 export const widgets: Widgets = {
   roast: (turns) => {
-    RoastToday.updateSnapshot({ turns });
-    RoastPlan.updateSnapshot({ turns });
+    RoastToday.updateSnapshot(plain({ turns }));
+    RoastPlan.updateSnapshot(plain({ turns }));
   },
-  shelf: (turns) => OnTheShelf.updateSnapshot({ turns }),
-  week: (turns) => ThisWeek.updateSnapshot({ turns }),
-  next: (turns) => NextRoasts.updateSnapshot({ turns }),
+  shelf: (turns) => OnTheShelf.updateSnapshot(plain({ turns })),
+  week: (turns) => ThisWeek.updateSnapshot(plain({ turns })),
+  next: (turns) => NextRoasts.updateSnapshot(plain({ turns })),
   // The package has no question for a widget on Android.
   shops: () => undefined,
 };

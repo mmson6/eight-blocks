@@ -68,6 +68,7 @@ import {
   type Address,
   cents,
   isDevice,
+  isOwnTest,
   type Member,
   menuNumbers,
   nameForShop,
@@ -131,7 +132,7 @@ const lineOf =
     label: l.label,
     cameBack: l.order.cameBack ?? false,
     asks: l.asks,
-    isTest: l.order.isTest,
+    isTest: isOwnTest(l.order),
     isNewBag: l.order.isNewBag ?? false,
     stopped: l.stopped,
     gift: l.order.gift ? (l.order.waitsForAddress ? "waits" : "ready") : null,
@@ -576,7 +577,7 @@ export function workRoutes(open: Open, app: App) {
       totalCents: order.total,
       problems: o.problems,
       talk: o.talk.map((t) => ({ ...t, at: iso(t.at) })),
-      isTest: order.isTest,
+      isTest: isOwnTest(order),
       replaces: o.replaces,
       regular: o.regular,
       gift: order.gift && {
@@ -736,6 +737,7 @@ export function workRoutes(open: Open, app: App) {
         isGift: b.order.gift !== null,
         hint: b.hint,
         leavesOn: b.order.leavesOn,
+        isTest: b.order.isTest,
       })),
     };
   });

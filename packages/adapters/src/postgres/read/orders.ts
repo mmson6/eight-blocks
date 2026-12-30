@@ -13,6 +13,7 @@ import {
   type FlavorFamily,
   holdLonger,
   isComingBack,
+  isOwnTest,
   KEEP_AFTER_HOLD_DAYS,
   leavesNext,
   localTime,
@@ -549,7 +550,7 @@ async function onPage(trx: Scoped, tx: Tx, order: OrderRecord, now: Date): Promi
   );
   const plan = planOf(order, now);
   const answerHours = order.shop.market.shopAnswerHours;
-  const late = plan && !order.isTest ? overdue(plan, answerHours, now) : "on_time";
+  const late = plan && !isOwnTest(order) ? overdue(plan, answerHours, now) : "on_time";
   const roastedOn = order.items.find((i) => i.roastedOn !== null)?.roastedOn ?? order.roastOn;
   // Empty when its bag was stopped before it left the shop, and a new one goes out instead.
   const gotItAt = row.fulfilled_at;

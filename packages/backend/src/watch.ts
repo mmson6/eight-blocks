@@ -10,6 +10,7 @@ import {
   type Secrets,
   saidBy,
   tooManyCameBack,
+  type WalletCards,
 } from "@eightblocks/core";
 import { sql } from "kysely";
 import type { JobSpec } from "./worker";
@@ -108,7 +109,15 @@ const tellOnce = (database: Database, now: Date, { key, about }: Trouble): Promi
     return true;
   });
 
-export function makeWatch({ database, clock, secrets }: WatchDeps & { readonly secrets: Secrets }) {
+/** So many days before Apple stops believing our cards for the wallet. */
+const WALLET_WARNINGS = [30, 7] as const;
+
+export function makeWatch({
+  database,
+  clock,
+  secrets,
+  walletCards,
+}: WatchDeps & { readonly secrets: Secrets; readonly walletCards: Pick<WalletCards, "appleUntil"> }) {
   const at = () => clock.now();
   const hour = (d: Date) => d.toISOString().slice(0, 13);
 
@@ -234,6 +243,23 @@ export function makeWatch({ database, clock, secrets }: WatchDeps & { readonly s
       : [];
   }
 
+  /** Without a new certificate no card changes any more, and nobody can take one. Nothing else would tell us before (decision 0042). */
+  function wallet(now: Date): Trouble[] {
+    const until = walletCards.appleUntil;
+    if (!until) return [];
+    const left = Math.floor((until.getTime() - now.getTime()) / (24 * 60 * MINUTE));
+    const passed = WALLET_WARNINGS.filter((days) => left < days).at(-1);
+    const day = until.toISOString().slice(0, 10);
+    return passed === undefined
+      ? []
+      : [
+          {
+            key: `wallet_ends:${day}:${passed}`,
+            about: { what: "wallet_ends", day, soon: passed === 7 ? "yes" : "no" },
+          },
+        ];
+  }
+
   return async (jobs: readonly JobSpec[]): Promise<number> => {
     const now = at();
     const found = [
@@ -242,6 +268,7 @@ export function makeWatch({ database, clock, secrets }: WatchDeps & { readonly s
       ...(await silences(now)),
       ...(await mistakes(now)),
       ...(await letters(now)),
+      ...wallet(now),
     ];
     let told = 0;
     for (const t of found) told += (await tellOnce(database, now, t)) ? 1 : 0;

@@ -16,10 +16,12 @@ import { AppState } from "react-native";
 import { isBrowser } from "../look/os";
 import { kept } from "../platform/kept";
 import { ApiError, ask } from "./ask";
-import { VERSION } from "./site";
+import { IS_FOR_SHOPS, VERSION } from "./site";
 
 const SECOND = 1000;
 const DAY = 24 * 3600 * SECOND;
+/** So long an answer lies on the phone. On the devices of a shop stand the names of its customers, so they go sooner (our privacy page). */
+const KEEPS = (IS_FOR_SHOPS ? 3 : 7) * DAY;
 
 /** No signal, or the server is down for a moment: once more. What the server has answered it answers again. */
 const again = (times: number, error: unknown): boolean =>
@@ -30,7 +32,7 @@ export const queries = new QueryClient({
     queries: {
       // Coming back within half a minute does not ask again. Pulling the page down does.
       staleTime: 30 * SECOND,
-      gcTime: 7 * DAY,
+      gcTime: KEEPS,
       retry: again,
       retryDelay: (n) => 800 * 2 ** n,
       networkMode: "offlineFirst",
@@ -72,7 +74,7 @@ export function Queries({ children }: { readonly children: ReactNode }) {
       onSuccess={() => void queries.invalidateQueries()}
       persistOptions={{
         persister,
-        maxAge: 7 * DAY,
+        maxAge: KEEPS,
         buster: VERSION,
         dehydrateOptions: {
           shouldDehydrateQuery: (q) => q.state.status === "success" && q.meta?.keep === true,

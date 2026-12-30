@@ -78,6 +78,26 @@ export class Maestro {
       expect(words?.join(between), `what a phone says for "${text}"`).toMatch(this.pattern(text));
   }
 
+  /**
+   * A phone taps the first thing on the page that says so, whether it is a button or a line of text in a card. Then the wrong page opens, and the
+   * flow looks for its next words in vain. So only one thing may say it. A tab has a name of its own for that (`id`).
+   */
+  private async isOnlyOne(text: string): Promise<void> {
+    const all = await this.found(text).evaluateAll((some) =>
+      [
+        ...new Set(
+          some.map(
+            (e) =>
+              e.closest(
+                "a, button, input, textarea, [role=button], [role=link], [role=tab], [role=radio], [role=menuitem], [role=switch], [role=checkbox]",
+              ) ?? e,
+          ),
+        ),
+      ].map((e) => (e.getAttribute("aria-label") ?? e.textContent ?? "").slice(0, 80)),
+    );
+    expect(all.length, `"${text}" could be ${all.map((a) => `“${a}”`).join(" or ")}`).toBe(1);
+  }
+
   private async step(step: Step, folder: string): Promise<void> {
     const [what, value] = typeof step === "string" ? [step, null] : (Object.entries(step)[0] ?? ["", null]);
     const { page } = this.phone;
@@ -96,6 +116,10 @@ export class Maestro {
       case "tapOn":
         // As a finger does: the app takes a second tap in the same moment for a slip.
         await page.waitForTimeout(120);
+        if (typeof value === "object" && value && "id" in value)
+          return page.getByTestId(String(value.id)).filter({ visible: true }).click();
+        await this.pressable(String(value)).waitFor();
+        await this.isOnlyOne(String(value));
         await this.fitsPhones(String(value), this.pressable(String(value)));
         return this.pressable(String(value)).click();
       case "inputText":
@@ -117,14 +141,14 @@ export class Maestro {
         if (typeof value === "string") return this.play(path.join(folder, value));
         const { when, commands } = value as { readonly when: Wish; readonly commands: readonly Step[] };
         if (when.platform && when.platform !== this.phone.by("iOS", "Android")) return;
-        if (when.visible) {
-          const isThere = await this.found(when.visible)
+        const isThere = (words: string) =>
+          this.found(words)
             .first()
             .waitFor({ timeout: 3000 })
             .then(() => true)
             .catch(() => false);
-          if (!isThere) return;
-        }
+        if (when.visible && !(await isThere(when.visible))) return;
+        if (when.notVisible && (await isThere(when.notVisible))) return;
         for (const s of commands) await this.step(s, folder);
         return;
       }

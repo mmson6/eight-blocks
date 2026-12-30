@@ -332,6 +332,8 @@ function RoastCard({
   readonly work: Work;
 }) {
   const each = c.batches?.eachGrams ?? 0;
+  // The amounts can change in the middle of a roast. Then the ones that are missing have another size than the first ones.
+  const toGo = c.roasted ? 0 : (c.batches?.count ?? 0) - c.done.length;
   const mix =
     c.madeOf.length > 1 && each > 0
       ? `Each batch: ${w.list(c.madeOf.map((m) => `${w.pounds((each * m.shareBps) / 10_000, 1)} ${m.name}`))}`
@@ -349,11 +351,18 @@ function RoastCard({
         </Stack>
         <Stack className="t--right" style={{ flex: "none" }}>
           <Figure size={[24, 30]}>
-            {c.batches && c.batches.count > 0
-              ? `${c.batches.count} × ${w.pounds(each, 1)}`
-              : w.pounds(c.greenGrams, 1)}
+            {c.batches && toGo > 0
+              ? `${toGo} × ${w.pounds(each, 1)}`
+              : c.batches && c.done.length > 0
+                ? w.pounds(
+                    c.done.reduce((n, b) => n + (b.greenGrams ?? each), 0),
+                    1,
+                  )
+                : w.pounds(c.greenGrams, 1)}
           </Figure>
-          <Muted size={14}>green to weigh</Muted>
+          <Muted size={14}>
+            {c.done.length === 0 ? "green to weigh" : toGo > 0 ? "green still to weigh" : "green in it"}
+          </Muted>
         </Stack>
       </Row>
       <SegBar

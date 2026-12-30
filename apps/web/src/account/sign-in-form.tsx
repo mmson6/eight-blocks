@@ -3,6 +3,7 @@
 import { Button, Field, Inline, Muted, Note, P, Stack, Text, ToolTitle } from "@eightblocks/ui";
 import { type FormEvent, useEffect, useRef, useState } from "react";
 import { wentWrong } from "../browser/api";
+import { knowsPasskeys, passkeyWords, showPasskey } from "../browser/passkey";
 import { auth } from "../browser/sign-in";
 import { Wrong } from "../browser/use-call";
 import { paths } from "../paths";
@@ -32,6 +33,21 @@ export function SignIn({
   useEffect(() => {
     if (step === "code") codeField.current?.querySelector("input")?.focus();
   }, [step]);
+  const [hasKeys, setHasKeys] = useState(false);
+  const [keyWrong, setKeyWrong] = useState("");
+  useEffect(() => setHasKeys(knowsPasskeys()), []);
+  /** The device asks by itself which key it shall show. Nobody has to type an email for that. */
+  async function withKey() {
+    setBusy(true);
+    setKeyWrong("");
+    try {
+      await showPasskey();
+      window.location.assign(next);
+    } catch (error) {
+      setKeyWrong(passkeyWords(error) ?? wentWrong(error));
+      setBusy(false);
+    }
+  }
   const sendCode = (event: FormEvent) => {
     event.preventDefault();
     void c.send();
@@ -191,6 +207,14 @@ export function SignIn({
           Email me a code
         </Button>
       </form>
+      {hasKeys ? (
+        <div style={{ textAlign: "center" }}>
+          <button type="button" className="link" aria-busy={busy || undefined} onClick={() => void withKey()}>
+            Use a passkey
+          </button>
+          <Wrong>{keyWrong}</Wrong>
+        </div>
+      ) : null}
       <Muted size={14} as="p">
         New here? The same button makes your account. By using it you agree to the{" "}
         <Inline to={paths.terms}>terms</Inline> and the <Inline to={paths.privacy}>privacy page</Inline>. You

@@ -80,6 +80,30 @@ test("what we told somebody, and what they want to hear", async ({ phone, given 
   await given.mail(DANA, "ready");
 });
 
+test("the order of today stands on the lock screen, unless somebody does not want it there", async ({
+  phone,
+  given,
+}) => {
+  await phone.signIn();
+  const { number } = await given.order({ lines: [{ coffee: GUJI }] });
+  await given.until(number, "ready");
+  await phone.clock({ to: "2027-04-21T15:00:00Z" });
+  await phone.open("/notice-settings");
+  const there = () =>
+    phone.page.evaluate(() => (window as { onLockScreen?: readonly string[] }).onLockScreen ?? []);
+  await expect.poll(there).toEqual([number]);
+  await phone.press("Turn on notifications");
+  const wanted = phone.page.getByRole("switch", { name: "On the lock screen" });
+  await expect(wanted).toBeChecked();
+  await wanted.click();
+  await expect.poll(there).toEqual([]);
+  await phone.open("/notice-settings");
+  await expect(wanted).not.toBeChecked();
+  expect(await there()).toEqual([]);
+  await wanted.click();
+  await expect.poll(there).toEqual([number]);
+});
+
 test("a notice that somebody presses opens what it is about", async ({ phone, given }) => {
   await phone.signIn();
   const { number } = await given.order({ lines: [{ coffee: GUJI }] });

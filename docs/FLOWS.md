@@ -136,7 +136,7 @@ Fourteen of the 23 reports, and every stopped roast, can end with a new bag. It 
 
 **Who cannot order.** Step 3 also asks whether the shop takes orders (`roastery.takes_orders`) and whether we stopped the account (`account_stop`, by user and by email, 10.20). A stopped account reads “We cannot take an order from this account. Write to us.” What it already paid goes on.
 
-**A test order** (`orders.is_test`, 7.2 and 7.22). The owner goes through the checkout like a customer. The button says “Place the test order, no charge”, and Stripe is not asked. Both sides can walk every step at once, without waiting for the roast day. The database refuses everything that has to do with money for it: transfer, refund, label, points, ledger entry, report (`not_for_a_test_order`). It is in no roast plan and in no number, and it is not a “first order”. Emails go to the owner only. A clock job deletes it after a day.
+**A test order** (`orders.is_test`, 7.2 and 7.22). The owner goes through the checkout like a customer. The button says “Place the test order, no charge”, and Stripe is not asked. Both sides can walk every step at once, without waiting for the roast day. The database refuses everything that has to do with money for it: transfer, refund, points, ledger entry, report (`not_for_a_test_order`). A shop that only sends boxes prints its label, too, so that it knows whether the printer and the paper are right. This label says “Test”, costs nothing, and no carrier ever hears of it (`only_a_test_label`). It is in no roast plan and in no number, and it is not a “first order”. Emails go to the owner only. A clock job deletes it after a day.
 
 ## 3. Points (version 1.1)
 
@@ -650,6 +650,7 @@ The first ten roasteries will mostly join like this.
 Seven steps, any order, about 15 minutes.
 
 - **Website:** 6.5 Set-up checklist → 6.6 Business details → 8.4 Import your coffees → 8.6 Roast days → 8.7 Pickup and shipping → 8.8 Your page → 6.7 Roastery agreement → 6.8 Connect a bank account → 6.9 Check and open → 6.21 We look once, then you are open → 5.39 Finish setting up → 5.20 Your page is approved → 7.2 Today, before the first order
+- **Shop app:** 2.11 Before the shop opens → 2.6 Before the first order
 - **Rule:** The agreement shows what this shop pays, before anybody signs. We look once at page, license, and coffees, within one working day. The bank account can wait until 14 days after the first order.
 
 #### 50. Tries it before the first customer does
@@ -657,18 +658,21 @@ Seven steps, any order, about 15 minutes.
 Two minutes, also for whoever stands at the counter.
 
 - **Website:** 7.2 Today, before the first order → 7.22 A test order, from both sides → 3.1 Order: waiting for the roast → 5.3 Just roasted → 5.4 Ready for pickup → 5.5 Picked up, not you?
-- **Rule:** A test order costs nothing and never counts: not in the roast plan, the numbers, the tax, or the payout. It is gone after a day.
+- **Shop app:** 2.6 Before the first order → 3.9 One order → 3.4 Did they say this name? → 3.5 Handed over, with undo
+- **Rule:** A test order costs nothing and never counts: not in the roast plan, the numbers, the tax, or the payout. It is gone after a day. A shop without a counter prints a label with “Test” on it instead.
 
 #### 51. Brings the customers they already have
 
 0% on them, for good.
 
 - **Website:** 8.9 QR code and links → 1.12 Arriving from a roastery’s QR code → 1.14 Add to bag → 15.7 Customers → 9.3 What Eight Blocks brings you
+- **Shop app:** 8.12 QR code
 - **Rule:** The code by the register, a link in their newsletter, or a list of emails. Whoever comes through it stays theirs, wherever they order later.
 
 #### 52. The food license runs out
 
 - **Website:** 5.26 License runs out soon → 6.6 Business details → 5.33 License ran out, orders paused → 7.23 Today, orders paused
+- **Shop app:** 2.10 Something is missing, so orders are off → 8.9 A page of the website, in the app
 - **Rule:** We write 30 days and 7 days before. After the last day new orders pause, the page stays, and what is paid goes on. Open again on the day the new one arrives. The receipt for the renewal carries the old one 30 days further, once **(proposed)**.
 
 #### 53. Somebody already has the page
@@ -693,6 +697,7 @@ Anybody may tell us. An owner may have it removed.
 #### 56. The license cannot be read, or one thing is missing
 
 - **Website:** 6.10 Waiting for our check → 6.11 We could not confirm it → 5.43 Something to fix before you open → 8.6 Roast days
+- **Shop app:** 2.11 Before the shop opens
 - **Rule:** One email names the one thing to fix. We look again the same day.
 
 
@@ -715,6 +720,7 @@ Paste the address, check, publish.
 A photo of the label, or five fields.
 
 - **Website:** 8.12 Add a coffee, the first screen → 8.2 Edit a coffee → 8.13 Photos of a coffee → 8.14 A size and its price → 8.15 A brew recipe with steps
+- **Shop app:** 5.5 A new coffee from its label → 5.6 What we read → 5.7 Price, and what it leaves you → 5.8 The photo, and its color → 5.9 Everything about a coffee
 - **Rule:** To go on sale it needs a name, a taste, a price, and a roast day or a ready bag. Everything else can come later.
 
 #### 60. Changes prices
@@ -722,16 +728,19 @@ A photo of the label, or five fields.
 One coffee or several, with what stays on each bag.
 
 - **Website:** 15.5 What each bag leaves → 16.12 What if? → 8.16 Change several coffees at once → 8.1 Coffees
+- **Shop app:** 5.7 Price, and what it leaves you → 5.2 One coffee, what you change most
 - **Rule:** Counts for new orders only. Somebody with the coffee in the bag sees the new price before paying.
 
 #### 61. A coffee ends, a new one starts
 
 - **Website:** 5.60 Time to order green → 16.4 Green coffee → 8.2 Edit a coffee → 8.17 Take a coffee away → 8.12 Add a coffee, the first screen
+- **Shop app:** 5.2 One coffee, what you change most → 5.3 Sold out → 5.10 Green coffee
 - **Rule:** “Until the green runs out” ends it by itself. Followers hear it is the last roast. Archived coffees come back with one tap.
 
 #### 62. Has bags left over, or none at all
 
 - **Website:** 8.3 Add bags that are ready now → 8.11 Mark a coffee sold out → 8.1 Coffees
+- **Shop app:** 5.4 Bags that are ready now → 5.3 Sold out
 - **Rule:** Ready bags leave the page 7 days after the roast. Sold out keeps “Tell me when it is back”.
 
 #### 63. Wants to sell more than single bags
@@ -744,6 +753,7 @@ A set of coffees, or mugs and filters.
 #### 64. Roasts on other days
 
 - **Website:** 8.6 Roast days → 8.18 A roast day → 8.19 Move a whole roast → 5.38 Roast moved → 8.10 Add days off → 8.25 Your roaster
+- **Shop app:** 4.12 Roast days → 4.11 The next roast → 4.13 Move a whole roast → 8.3 Days off
 - **Rule:** A change counts from the next open roast. Moving a roast with orders tells every customer, and each can take a refund.
 
 
@@ -754,11 +764,13 @@ A set of coffees, or mugs and filters.
 Five minutes of screen time.
 
 - **Website:** 5.12 To the roastery: new order → 7.8 One order → 5.35 Before a roast → 7.1 Today → 7.3 Roast plan → 7.4 Change how much you roast → 16.10 Weigh a batch → 7.5 After roasting → 7.21 Stickers for the bags → 7.6 Pack list, printed
+- **Shop app:** 2.1 Today, a roast day → 4.1 Roast plan of the day → 4.2 One coffee of the plan → 4.4 Weigh a batch → 4.3 Roast more or less → 4.17 A blend: what goes into each batch → 4.6 All roasted? → 4.7 Roasted, then pack → 4.8 Pack, bag by bag → 4.9 Stickers
 - **Rule:** The plan covers the whole day: orders here, own website, cafés, and the shelf. It says how much green to weigh, in how many batches.
 
 #### 66. Handing over and shipping
 
 - **Website:** 7.1 Today → 7.10 Hand over: by name → 7.11 Hand over: code required → 7.18 Handed over, with undo → 7.12 Shipping labels → 7.19 Labels printed → 7.20 A box came back → 7.7 Orders
+- **Shop app:** 2.2 Today, a pickup day → 3.1 Orders, by name → 3.2 Find a name → 3.3 Scan a code → 3.5 Handed over, with undo → 3.10 Boxes to send → 3.11 One box, before it prints → 3.12 Labels are printed → 3.13 A box came back
 - **Rule:** By name. Can be undone for 10 minutes. The money for a bag is released at that moment, or at the first USPS scan.
 
 #### 67. Forgets to press a button
@@ -766,26 +778,31 @@ Five minutes of screen time.
 “All roasted”, or “Ready”.
 
 - **Website:** 5.79 To the roastery: did you roast today? → 7.5 After roasting → 8.19 Move a whole roast
+- **Shop app:** 2.4 Nobody pressed the button → 4.6 All roasted?
 - **Rule:** We ask at 6:00 pm on the roast day, and again when pickup starts. The buttons are in the email. A day later the customers may take their money back.
 
 #### 68. Nobody comes for a bag
 
 - **Website:** 5.78 To the roastery: nobody came for a bag → 7.7 Orders → 7.12 Shipping labels
+- **Shop app:** 3.16 Nobody came for a bag
 - **Rule:** After 7 days the order closes and the shop is paid. It keeps the bag for 7 more days: the customer may still come, or pay to have it mailed. Then it belongs to the shop.
 
 #### 69. Too much work, half a roast, no green coffee
 
 - **Website:** 7.16 Pause new orders → 5.29 Orders paused → 7.17 Only some coffees are done → 7.9 Cannot make an order → 8.19 Move a whole roast → 7.14 Message a customer
+- **Shop app:** 8.2 Pause new orders → 2.5 Orders are paused → 4.19 Only some of it is roasted → 3.14 Cannot make it → 5.3 Sold out
 - **Rule:** Late counts against “on time”. Only a cancel by the roaster counts against “cancelled”.
 
 #### 70. Gets paid
 
 - **Website:** 5.77 To the roastery: your money is waiting → 6.8 Connect a bank account → 9.1 Payouts → 9.2 Weekly statement → 5.13 To the roastery: weekly payout → 5.34 Payout failed → 5.31 Tax form ready
+- **Shop app:** 6.10 Payouts → 6.11 One payout, to the cent
 - **Rule:** Every Friday, for what was handed over or scanned the week before. The statement equals the bank deposit to the cent. No bank two weeks after the first order: new orders pause, and the money waits at Stripe.
 
 #### 71. Staff, an accountant, a new owner
 
 - **Website:** 9.4 Team and alerts → 5.21 Staff invite → 6.15 A team member accepts the invite → 9.7 One person on the team → 5.65 To the accountant: you are invited → 9.8 Which shop? → 5.75 The roastery changes hands → 9.6 Stop selling here
+- **Shop app:** 8.5 Team → 8.6 Invite somebody → 1.5 Invited to the team → 1.3 Which shop? → 10.3 Not on the team anymore
 - **Rule:** Staff never see prices or money unless the owner switches it on. An accountant sees the books and no customers.
 
 
@@ -794,6 +811,7 @@ Five minutes of screen time.
 #### 72. A customer got the wrong grind
 
 - **Website:** 5.15 To the roastery: a problem was reported → 7.13 A problem with an order → 14.1 Problems → 7.21 Stickers for the bags
+- **Shop app:** 7.1 Problems → 7.3 One problem, solved
 - **Rule:** The customer already has an answer. It costs the roastery a new bag. That bag is on the roast plan by itself, or goes out from the shelf today. 14 days to disagree.
 
 #### 73. We need an answer
@@ -801,21 +819,25 @@ Five minutes of screen time.
 “I did not pick that up.”
 
 - **Website:** 5.57 To the roastery: please answer → 14.2 A question that waits for you → 14.1 Problems
+- **Shop app:** 7.1 Problems → 7.2 A question with a deadline
 - **Rule:** 24 hours, one tap from the email. No answer means the customer is right.
 
 #### 74. Does not agree with us
 
 - **Website:** 7.13 A problem with an order → 7.15 Disagree with a decision → 5.32 Card dispute
+- **Shop app:** 7.3 One problem, solved → 7.4 You see it differently
 - **Rule:** A person reads both sides again within 2 working days. If the roastery is right, the money comes back in the next payout.
 
 #### 75. Finds a bad batch before the customers do
 
 - **Website:** 5.63 A batch lost too much → 16.9 Roast log → 14.3 Stop a batch → 5.73 From the roaster: this batch was not right → 14.4 A stopped batch
+- **Shop app:** 4.15 Stop a batch → 4.16 A stopped batch → 3.19 A bag that nobody should get
 - **Rule:** One button takes it off sale and writes to everyone who bought it here. Cafés get a call first. For own customers the text and the list are ready.
 
 #### 76. The same problem again and again
 
 - **Website:** 14.1 Problems → 14.6 Add a problem from your own shop → 14.5 What the pattern says → 7.21 Stickers for the bags → 10.24 Problems, the whole picture
+- **Shop app:** 7.5 Something went wrong here → 7.6 What the pattern says
 - **Rule:** Every problem from every place counts, own shop included. The page says what they have in common.
 
 
@@ -831,6 +853,7 @@ Five minutes of screen time.
 Two minutes of typing or one file, five of reading.
 
 - **Website:** 18.8 Monday, two minutes → 18.7 Upload a file → 5.59 Every Monday: your week → 15.1 Every Monday: the week → 15.11 Add a note to the timeline
+- **Shop app:** 6.2 The Monday review → 6.6 One number is missing
 - **Rule:** What you kept, what changed, where it went, three things to do. First what has a date, then what is worth the most. Everything that can wait, waits for Monday.
 
 #### 79. Kept less than last week, or lost money
@@ -841,31 +864,37 @@ Two minutes of typing or one file, five of reading.
 #### 80. Is this coffee worth it?
 
 - **Website:** 15.5 What each bag leaves → 15.6 Where the price of a bag goes → 15.4 One coffee
+- **Shop app:** 6.5 What each bag leaves
 - **Rule:** Left per bag, by coffee and by place, ours included. Also how many bags a week pay for the shop.
 
 #### 81. Thinks about a higher price
 
 - **Website:** 15.5 What each bag leaves → 16.12 What if? → 8.16 Change several coffees at once → 15.11 Add a note to the timeline → 15.3 Sales
+- **Shop app:** 6.3 One of the three things → 5.7 Price, and what it leaves you
 - **Rule:** Not “will they stay?” but “how many can I lose before it was a mistake?”. Then the weeks before and after are compared.
 
 #### 82. Green coffee runs low
 
 - **Website:** 5.60 Time to order green → 16.4 Green coffee → 16.5 Order green coffee → 16.8 Green arrived → 16.6 One green coffee → 16.7 Count the shelf
+- **Shop app:** 5.10 Green coffee → 5.11 Count the shelf → 5.12 Green arrived
 - **Rule:** The last day to order counts the importer’s days plus 7 spare days. We write the email, the owner sends it.
 
 #### 83. Rent and a big order on the same weekend
 
 - **Website:** 5.64 The bank gets low → 16.11 Will the money be enough? → 16.5 Order green coffee
+- **Shop app:** 6.12 Will the money be enough?
 - **Rule:** The lowest day in the next nine weeks, and what moves it. Sure and expected money are kept apart.
 
 #### 84. A market, a new café, Christmas
 
 - **Website:** 16.1 The next ten weeks → 16.3 Add something only you know → 16.2 How much to roast → 7.3 Roast plan → 16.13 Seasons
+- **Shop app:** 4.3 Roast more or less
 - **Rule:** The forecast is an average of 8 weeks times the season, plus what the owner adds. It shows how wrong it has been.
 
 #### 85. A batch lost too much weight
 
 - **Website:** 16.10 Weigh a batch → 16.9 Roast log → 5.63 A batch lost too much
+- **Shop app:** 4.4 Weigh a batch → 4.5 This batch lost too much → 4.14 Roast log → 4.20 One batch
 - **Rule:** Two weights for each batch. Outside the usual band we say so the same hour.
 
 #### 86. A regular stops coming
@@ -876,6 +905,7 @@ Two minutes of typing or one file, five of reading.
 #### 87. A receipt in the pocket
 
 - **Website:** 17.3 A photo of a receipt → 17.2 Add a cost → 17.1 Where the money went → 17.4 Regular costs
+- **Shop app:** 6.7 Photo of a receipt → 6.8 Is that right? → 6.9 What the month cost
 - **Rule:** A computer reads the photo, the owner says yes. The same payment is never counted twice.
 
 #### 88. Sales tax is due
@@ -896,6 +926,7 @@ Two minutes of typing or one file, five of reading.
 #### 91. A number is missing, or there are no numbers yet
 
 - **Website:** 5.71 A number is missing → 18.11 When a number is missing → 18.7 Upload a file → 18.10 Before the first review → 5.70 Your first review
+- **Shop app:** 6.13 Numbers, before the first week → 6.6 One number is missing
 - **Rule:** A gap is shown as a gap. After 4 weeks we say what is usual and start to look ahead.
 
 #### 92. Where the numbers come from, and who sees them
@@ -946,6 +977,7 @@ Whom to call first.
 #### 100. Something breaks
 
 - **Website:** 10.22 Switches for a bad day → 11.6 We are down → 10.17 Staff access and change log
+- **Shop app:** 10.5 We are down → 10.4 A new version
 - **Rule:** Orders, payments, payouts and messages can each be stopped alone. Pickups go on.
 
 ### Cafés and offices (version 1.2)
@@ -980,6 +1012,7 @@ The rules behind these are in `WHOLESALE.md`.
 #### 106. The bags leave
 
 - **Website:** 7.1 Today → 7.3 Roast plan → 13.6 Regular orders by week → 13.18 One order, for the shop
+- **Shop app:** 3.17 Bags for a café
 - **Rule:** “It went out” puts it on an invoice. Ten minutes long it can be taken back. A bag was wrong: the roaster takes money off, from this invoice or from the next one.
 
 #### 107. The invoice
@@ -1153,7 +1186,7 @@ Somebody wants to see more on the shop’s tablet than staff may.
 
 #### 133. No signal in the shop
 
-- **Shop app:** 10.1 No signal in the back room → 10.2 Back online, and one thing needs a look
+- **Shop app:** 10.1 No signal in the back room → 10.2 Two taps for one bag
 - **Rule:** The shelf, the names, the plan and the packing list are on the device. Every tap keeps its own time, goes out by itself, and counts once. What nobody can answer for any more, like a bag that two people handed over, is shown once.
 
 #### 134. The order on the lock screen

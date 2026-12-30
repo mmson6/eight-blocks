@@ -254,6 +254,12 @@ export const getShopCode = endpoint({
   }),
 });
 
+/** A page of this shop on our website, like "/payouts". */
+const ShopPage = z
+  .string()
+  .max(300)
+  .regex(/^\/(?!\/)[\w\-/?=&.%]*$/);
+
 export const makeWebLink = endpoint({
   id: "makeWebLink",
   method: "POST",
@@ -264,14 +270,22 @@ export const makeWebLink = endpoint({
   params: shop,
   body: z.object({
     /** A page of this shop, like "/payouts". */
-    to: z
-      .string()
-      .max(300)
-      .regex(/^\/(?!\/)[\w\-/?=&.%]*$/),
+    to: ShopPage,
     /** Not of this shop: "/account" and what lies below it, or "/help". */
     ours: z.boolean().optional(),
   }),
   answer: z.object({ url: z.string(), until: Moment }),
+});
+
+export const sendToMe = endpoint({
+  id: "sendToMe",
+  method: "POST",
+  path: "/v1/roaster/:shop/send-to-me",
+  door: "member",
+  what: "On a device of the shop no sign-in of another company opens, and no file with amounts stays. The page goes to the phone and the inbox of whoever has pressed “It is me”.",
+  params: shop,
+  body: z.object({ to: ShopPage, what: z.enum(["page", "file"]) }),
+  answer: Done,
 });
 
 // ---- Taps that have waited for a signal ----
@@ -373,7 +387,12 @@ export const WaitingTap = z.discriminatedUnion("what", [
     name: z.string().trim().max(120).nullable(),
     pounds: z.number().positive().max(100_000),
   }),
-  Tap.extend({ what: z.literal("went_out"), numbers: z.array(Number_).min(1).max(50) }),
+  Tap.extend({
+    what: z.literal("went_out"),
+    numbers: z.array(Number_).min(1).max(50),
+    /** Of the box, if it goes by mail and somebody has read it from the label. */
+    tracking: z.string().trim().max(60).nullable().optional(),
+  }),
   Tap.extend({
     what: z.literal("sold_out"),
     coffee: AnyId,

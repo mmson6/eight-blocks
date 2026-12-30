@@ -7,6 +7,7 @@ Status: logo 2026-11-12. Website style chosen 2026-12-23: a mix of “quiet” a
 | Website | Customers, our own admin pages, help and policies, emails to customers |
 | Eight Blocks for roasteries | Everything an owner uses: claiming, orders, coffees, problems, review, planning, costs, tax |
 | App | iPhone and Android, with their own look |
+| The app for roasteries (https://claude.ai/artifact/BbXcR9XhrD6LhMyGpZzMCJ) | Phone, iPad and Android tablet, and what is new in the app for customers at the counter (C.1 to C.13) |
 | Eight Blocks numbers | The numbers pages as a working page. Charts answer the pointer |
 
 ## Direction
@@ -75,6 +76,30 @@ Its own design, not this one: each coffee has its own color and its bag floats o
 - The part that reacts to a finger is at least 44 × 44 pt on an iPhone and 48 × 48 dp on Android ([Android](https://support.google.com/accessibility/android/answer/7101858?hl=en)), also when the drawing is smaller, like a filter of 40 or a switch of 28. In React Native that is `hitSlop`.
 - Every coffee's color has two text colors, one for the title and one for the small lines. Both reach 4.5:1 on it. A new color is checked before it is used.
 - “Use my location” works on the phone: it knows the middle of every neighborhood and picks the closest. The position is never sent (App 1.5, web 11.10).
+
+## The app for roasteries
+
+**One idea: a row on the screen looks like the sticker on the bag.** The name is the largest thing on both, and both have an edge in the color of the coffee. The page with the code on the phone of the customer has the same color. So somebody finds a bag by its color and its name, before they read anything.
+
+**At each place one thing is large,** and it can be read from two steps away, with both hands full:
+
+| Where | What is large | Pages |
+| --- | --- | --- |
+| At the counter | The name | 3.1 to 3.8, 12.5, 12.11 |
+| Beside the roaster | The next weight | 4.1 to 4.5, 12.12, 12.18 |
+| At the packing table | The next bag, in the order in which somebody grinds | 4.8, 12.13 |
+| On the first page | What has to happen now, on a dark card, with the hour until which it has to | 2.1 to 2.14 |
+| On Monday | What was kept | 6.1, 6.2 |
+
+**The numbers of the pages.** 1 the way in, 2 Today, 3 Orders, 4 Roast, 5 Coffees, 6 Numbers, 7 Problems, 8 behind the name of the shop, 9 what a phone shows outside of the app, 10 bad days, 11 at night, 12 what only a tablet has. A tablet has the other pages, too, beside their list or in the place of it.
+
+- **The size of the window decides, and not the device.** Under 700 points it is a phone. Above that it is a tablet that stands or lies. An iPad beside the register's own app is a phone, and turns back when it gets its place back.
+- **It rings with the whole screen** in the color of the coffee, and only while nobody is in the middle of something. Then it is one line above the page (9.3, 12.5, 12.16). A sound every 15 seconds, four times. The first tap ends it on every device.
+- **After two minutes without a touch it is dark,** and shows what somebody has to know between two batches (12.6, 12.18). Every minute the words move a little, because some screens keep a trace of what never moves. The first touch only wakes it up.
+- **A page that has changed by itself takes no tap for half a second.** The finger was on its way to the button that stood there before.
+- **A tap in the shop counts at once** and can be taken back for ten minutes: handed over, roasted, packed. What a customer reads waits ten seconds, and until then “Undo” stands there. What moves money or cannot be taken back asks first.
+- **No amount on a screen that everybody sees.** A tablet of the shop shows none, a lock screen and a widget show no names, except the one widget that says so (9.4).
+- **Never a gray button without its reason.**
 
 ## Content rules
 
@@ -152,7 +177,7 @@ Human-written `PRODUCT.md` and this file are the source of truth for any AI desi
 
 ## The color of a coffee (mobile app)
 
-In the app each coffee stands on a field of its color ([0030](decisions/0030-every-coffee-has-a-color.md)). The colors stay the same at night. Words on them are measured: at least 4.5 to 1, also the quiet ones (`apps/mobile/src/look/colors.test.ts`).
+In the app each coffee stands on a field of its color ([0030](decisions/0030-every-coffee-has-a-color.md)). The colors stay the same at night. Words on them are measured: at least 4.5 to 1, also the quiet ones (`packages/phone/look/colors.test.ts`).
 
 | Word | Field | For |
 | --- | --- | --- |

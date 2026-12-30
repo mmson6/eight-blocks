@@ -14,7 +14,9 @@ import { useMe } from "@eightblocks/phone/me/me";
 import { askUser } from "@eightblocks/phone/platform/dialog";
 import { feel } from "@eightblocks/phone/platform/feel";
 import { isMe, ownWay } from "@eightblocks/phone/platform/its-me";
+import { knowsPasskeys } from "@eightblocks/phone/platform/passkey";
 import { askApple, askGoogle, canAsk } from "@eightblocks/phone/platform/who";
+import { useKeys } from "@eightblocks/phone/signin/passkeys";
 import * as w from "@eightblocks/words";
 import { useEffect, useState } from "react";
 import { useAsksToPay } from "../me/may-pay";
@@ -37,6 +39,7 @@ export function SignInWaysScreen() {
 
 function Ways({ account: a }: { readonly account: Account }) {
   const { busy, wrong, run } = usePress();
+  const keys = useKeys(true).data ?? [];
   const connect = (way: "apple" | "google") =>
     void run(
       async () => {
@@ -77,6 +80,19 @@ function Ways({ account: a }: { readonly account: Account }) {
   return (
     <>
       <Rows>
+        {knowsPasskeys() || keys.length > 0 ? (
+          <Row
+            icon="faceId"
+            sign="green"
+            title="Passkey"
+            sub={
+              keys.length > 0
+                ? w.list([...new Set(keys.map((k) => k.name || "A passkey"))])
+                : "Sign in with a look, without a code"
+            }
+            to={paths.passkeys}
+          />
+        ) : null}
         <Row icon="mail" sign="gray" title="Email code" sub={a.email} />
         {a.ways
           .filter(({ way, connected }) => connected || canAsk(way))

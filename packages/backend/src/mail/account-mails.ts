@@ -5,6 +5,7 @@ import {
   copyOfData,
   emailChanged,
   newSignIn,
+  passkeyAdded,
   termsChange,
   termsStay,
   welcome,
@@ -67,6 +68,30 @@ const newSignInMail: WriteMail = async (context, about) => {
         timeZone: timezone,
         today: localTime(context.now, timezone).day,
         device: about.device ?? "A browser",
+        accountUrl: `${webUrl}/account`,
+        endAllUrl: `${webUrl}/sign-everyone-out/${context.secrets.sign(`end:${person.id}:${about.at}`)}`,
+      }),
+    },
+  ];
+};
+
+/** Whoever did not do it hears of it at once, and the second button takes that passkey away, too. */
+const passkeyAddedMail: WriteMail = async (context, about) => {
+  const person = await personOf(context, about.userId ?? "");
+  if (!person || !about.at) return [];
+  const { webUrl } = context.config;
+  const { timezone } = person.market;
+  return [
+    {
+      to: person.email,
+      key: `passkey_added:${person.id}:${about.at}`,
+      atOnce: true,
+      timeZone: timezone,
+      mail: passkeyAdded({
+        at: about.at,
+        timeZone: timezone,
+        today: localTime(context.now, timezone).day,
+        name: about.name || "A passkey",
         accountUrl: `${webUrl}/account`,
         endAllUrl: `${webUrl}/sign-everyone-out/${context.secrets.sign(`end:${person.id}:${about.at}`)}`,
       }),
@@ -187,6 +212,7 @@ const termsStayMail: WriteMail = async (context, { userId, startsOn }) => {
 export const accountMails = {
   welcome: welcomeMail,
   new_sign_in: newSignInMail,
+  passkey_added: passkeyAddedMail,
   email_changed: emailChangedMail,
   copy_of_data: copyOfDataMail,
   account_deleted: accountDeletedMail,

@@ -32,7 +32,15 @@ import {
   writeAboutOrder,
   writeToUs,
 } from "@eightblocks/contracts";
-import { cents, giftOpenUntil, type MenuShop, promisesOf, Refused } from "@eightblocks/core";
+import {
+  cents,
+  giftOpenUntil,
+  isOwnTest,
+  type MenuShop,
+  promisesOf,
+  Refused,
+  walletShows,
+} from "@eightblocks/core";
 import * as w from "@eightblocks/words";
 import type { z } from "zod";
 import type { Open } from "../open";
@@ -178,14 +186,23 @@ export function orderView(app: App, page: OrderOnPage): Order {
     planned: page.planned,
     stops: [...page.stops],
     talkId: page.talkId,
+    wallet: walletOf(app, page),
     newTime: page.newTime && { was: isoOrNull(page.newTime.was) },
     friend: page.friend && { since: iso(page.friend.since), email: page.friend.email },
     counterName: page.counterName,
     again: againView(page.again),
     askAbout: page.askAbout,
     isGuest: payment.isGuest,
-    isTest: order.isTest,
+    isTest: isOwnTest(order),
   };
+}
+
+/** Which wallets can take it (App 5.10). */
+function walletOf(app: App, { order, stops }: OrderOnPage): Order["wallet"] {
+  const { apple, google } = app.walletRoom.ready;
+  const isStopped = stops.some((s) => !s.fineAgain);
+  const { face } = walletShows(order, order.shop, isStopped, app.clock.now());
+  return isOwnTest(order) || face.is === "over" || !(apple || google) ? null : { apple, google };
 }
 
 type Listed = Awaited<ReturnType<App["pages"]["orders"]["list"]>>["now"][number];
@@ -218,7 +235,7 @@ const briefView = (app: App, { order, today, coffee, asks, again }: Listed): Ord
   isNewBag: order.isNewBag ?? false,
   giftFor: order.gift?.to ?? null,
   giftWaits: order.waitsForAddress ?? false,
-  isTest: order.isTest,
+  isTest: isOwnTest(order),
 });
 
 type StopOnPage = Awaited<ReturnType<App["pages"]["orders"]["stop"]>>;

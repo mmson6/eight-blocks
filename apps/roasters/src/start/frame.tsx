@@ -1,5 +1,6 @@
 import { Box } from "@eightblocks/phone/kit/box";
 import { useBack } from "@eightblocks/phone/kit/go";
+import { KeepInSight, useKeepInSight } from "@eightblocks/phone/kit/in-sight";
 import { Logo } from "@eightblocks/phone/kit/logo";
 import { Page } from "@eightblocks/phone/kit/page";
 import { Photo } from "@eightblocks/phone/kit/photo";
@@ -10,7 +11,7 @@ import { isIphone } from "@eightblocks/phone/look/os";
 import type { Href } from "expo-router";
 import { StatusBar } from "expo-status-bar";
 import type { ReactNode } from "react";
-import { ScrollView, View } from "react-native";
+import { KeyboardAvoidingView, Platform, ScrollView, View } from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { useShape } from "../kit/shape";
 import { paths } from "../paths";
@@ -74,6 +75,9 @@ export function StartFrame({
   );
 }
 
+/** The button that sends what somebody types stands so far below the field. Both should be above the keyboard. */
+const FIELD_TO_BUTTON = 140;
+
 function OnTablet({
   words,
   title,
@@ -95,6 +99,7 @@ function OnTablet({
   const insets = useSafeAreaInsets();
   const isWide = useShape() === "wide";
   const leave = useBack(back ?? paths.start);
+  const sight = useKeepInSight({ above: 0, below: FIELD_TO_BUTTON });
   return (
     <View style={{ flex: 1, flexDirection: isWide ? "row" : "column", backgroundColor: c.page }}>
       <StatusBar style={isWide ? "auto" : "light"} />
@@ -116,48 +121,55 @@ function OnTablet({
           </View>
         </Beans>
       </View>
-      <View style={{ flex: 1 }}>
-        <ScrollView
-          contentInsetAdjustmentBehavior="never"
-          keyboardShouldPersistTaps="handled"
-          contentContainerStyle={{
-            flexGrow: 1,
-            justifyContent: isWide ? "center" : "flex-start",
-            paddingTop: (isWide ? insets.top : 0) + (back ? 84 : 40),
-            paddingBottom: Math.max(insets.bottom, 18) + 20,
-            paddingHorizontal: 48,
-          }}
-        >
-          <Box
-            gap={gap}
-            style={{ width: "100%", maxWidth: 560, alignSelf: isWide ? "flex-start" : "center" }}
+      <KeyboardAvoidingView style={{ flex: 1 }} behavior={Platform.OS === "web" ? undefined : "padding"}>
+        <KeepInSight value={sight.bring}>
+          <ScrollView
+            ref={sight.scroll}
+            innerViewRef={sight.page}
+            onLayout={sight.onLayout}
+            onScroll={(e) => sight.onMove(e.nativeEvent.contentOffset.y)}
+            scrollEventThrottle={32}
+            contentInsetAdjustmentBehavior="never"
+            keyboardShouldPersistTaps="handled"
+            contentContainerStyle={{
+              flexGrow: 1,
+              justifyContent: isWide ? "center" : "flex-start",
+              paddingTop: (isWide ? insets.top : 0) + (back ? 84 : 40),
+              paddingBottom: Math.max(insets.bottom, 18) + 20,
+              paddingHorizontal: 48,
+            }}
           >
-            {title ? (
-              <Box gap={6}>
-                <T k="h1" style={{ fontSize: 42, lineHeight: 47, letterSpacing: -1.1 }}>
-                  {title}
-                </T>
-                {sub ? (
-                  <T k="body" tone="soft">
-                    {sub}
+            <Box
+              gap={gap}
+              style={{ width: "100%", maxWidth: 560, alignSelf: isWide ? "flex-start" : "center" }}
+            >
+              {title ? (
+                <Box gap={6}>
+                  <T k="h1" style={{ fontSize: 42, lineHeight: 47, letterSpacing: -1.1 }}>
+                    {title}
                   </T>
-                ) : null}
-              </Box>
-            ) : null}
-            {children}
-            {footer ? (
-              <Box gap={8} pt={8}>
-                {footer}
-              </Box>
-            ) : null}
-          </Box>
-        </ScrollView>
+                  {sub ? (
+                    <T k="body" tone="soft">
+                      {sub}
+                    </T>
+                  ) : null}
+                </Box>
+              ) : null}
+              {children}
+              {footer ? (
+                <Box gap={8} pt={8}>
+                  {footer}
+                </Box>
+              ) : null}
+            </Box>
+          </ScrollView>
+        </KeepInSight>
         {back ? (
           <View style={{ position: "absolute", left: 40, top: (isWide ? insets.top : 0) + 20 }}>
             <Round icon={isIphone ? "back" : "backArrow"} label="Back" onPress={leave} ground="fill" />
           </View>
         ) : null}
-      </View>
+      </KeyboardAvoidingView>
     </View>
   );
 }

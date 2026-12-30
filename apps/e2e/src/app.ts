@@ -72,7 +72,11 @@ export class Phone<Id extends string = ScreenId> {
     }
     // Closing goes through the history of the browser. That would win over a page that opens in the same moment.
     if (["Close", "Back", "Done"].includes(this.last.name)) await this.page.waitForTimeout(400);
-    await this.page.goto(address);
+    await this.page.goto(address).catch((error: unknown) => {
+      // The app was just on its way to another page by itself.
+      if (!/ERR_ABORTED/.test(String(error))) throw error;
+      return this.page.goto(address);
+    });
     await this.page.getByRole("button").or(this.page.getByRole("link")).first().waitFor();
     await expect(this.page.getByLabel("Loading")).toHaveCount(0);
   }
@@ -119,6 +123,9 @@ export class Phone<Id extends string = ScreenId> {
     // The app takes a second tap in the same moment for a slip of the finger. People are not as fast as this test.
     const soon = this.last.name === `${name}` ? this.last.at + TWICE_MS - Date.now() : 0;
     if (soon > 0) await this.page.waitForTimeout(soon);
+    // And after its page has changed by itself it takes no tap at all for half a second (packages/phone/kit/still.ts).
+    await this.button(name, within).waitFor();
+    await this.page.waitForFunction(() => !(window as { isStill?: () => boolean }).isStill?.());
     await this.button(name, within).click();
     this.last = { name: `${name}`, at: Date.now() };
   }

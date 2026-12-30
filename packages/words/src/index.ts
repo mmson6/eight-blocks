@@ -1,5 +1,6 @@
 export * from "./base";
 export * from "./cities";
+export * from "./coffee-colors";
 export * from "./counter";
 export * from "./customers";
 export * from "./directory";
@@ -27,5 +28,6 @@ export * from "./stores";
 export * from "./taste";
 export * from "./team";
 export * from "./team-notices";
+export * from "./wallet";
 export * from "./weights";
 export * from "./wholesale";

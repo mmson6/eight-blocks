@@ -133,6 +133,7 @@ export function testOrderStore(trx: Scoped, who: Who, secrets: { code(length: nu
           .select("number")
           .where("roastery_id", "=", roasteryId)
           .where("is_test", "=", true)
+          .where("is_sample", "=", false)
           .orderBy("created_at", "desc")
           .limit(1)
           .executeTakeFirst();
@@ -234,6 +235,8 @@ export function testOrderStore(trx: Scoped, who: Who, secrets: { code(length: nu
           .selectFrom("orders")
           .select("checkout_id")
           .where("is_test", "=", true)
+          // Those of the made-up shop go together, after midnight.
+          .where("is_sample", "=", false)
           .where("created_at", "<", before)
           .execute();
         await removeAll(

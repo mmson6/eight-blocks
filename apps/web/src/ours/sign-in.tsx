@@ -134,7 +134,7 @@ function ByPasskey({
     setBusy(true);
     setWrong("");
     try {
-      await (isFirst ? makePasskey("Admin") : showPasskey());
+      await (isFirst ? makePasskey("Admin", true) : showPasskey());
       // A fresh load, so every part of the page knows that the door is open.
       window.location.assign(next);
     } catch (error) {

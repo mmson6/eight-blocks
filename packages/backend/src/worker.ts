@@ -51,6 +51,8 @@ export const JOBS: readonly JobSpec[] = [
   { name: "notices_that_are_over", next: everyMinutes(1), run: (app) => app.endNotes() },
   // The door opens or closes, nobody has answered for three minutes, or a bag has its first day.
   { name: "lock_screens", next: everyMinutes(1), run: (app) => app.liveRoom.showWhatTurns() },
+  // The hours on a card in a wallet are over, and the next day stands there.
+  { name: "cards_in_wallets", next: everyMinutes(10), run: (app) => app.walletRoom.showWhatTurns() },
   { name: "widgets_of_the_teams", next: everyMinutes(1), run: (app) => app.liveRoom.wakeTeams() },
   { name: "tablets_that_are_dark", next: everyMinutes(1), run: (app) => app.watchTablets() },
   { name: "labels_before_the_mail", next: everyMinutes(5), run: (app) => app.remindLabels() },
@@ -76,6 +78,8 @@ export const JOBS: readonly JobSpec[] = [
   { name: "points_end", next: dailyAt(16, 10), run: (app) => app.pointsJobs.end() },
   { name: "pauses", next: everyMinutes(10), run: (app) => app.pauses() },
   { name: "test_orders", next: everyMinutes(60), run: (app) => app.tidyTestOrders() },
+  // The made-up shop for the people at Apple and Google. After midnight it has the orders of a new day (decisions/0041).
+  { name: "shop_for_trying", next: everyMinutes(10), run: (app) => app.sampleShop.keep() },
   {
     name: "tidy_up",
     next: dailyAt(9, 50),
@@ -163,6 +167,10 @@ export function makeWorker(app: App, log: WorkerLog): Worker {
       // The order on a lock screen (App C.1). What is true now decides what it says.
       case "live":
         await app.liveRoom.show(about.orderId ?? "");
+        return null;
+      // The same order as a card in a wallet (App 5.10).
+      case "wallet":
+        await app.walletRoom.refresh(about.orderId ?? "");
         return null;
       case "widgets":
         await app.liveRoom.wake(about.userId ?? "");

@@ -19,20 +19,37 @@ appId: market.eightblocks.roasters.test
       WHAT: letIn
       CODE: ${output.screen.split("type ")[1]}
 - extendedWaitUntil:
-    visible: "Where will it be\\?"
+    visible: "(Where will it be|Should it ring)\\?"
     timeout: 20000
-- tapOn: "At the counter.*"
-- assertVisible: "Let it ring once\\."
-- tapOn: "Ring"
-- tapOn: "I hear it"
-- tapOn: "Orders.*"
+# A phone is carried around, so nobody asks where it stands (rule 86).
+- runFlow:
+    when:
+      visible: "Should it ring\\?"
+    commands:
+      - tapOn: "Not on this phone"
+- runFlow:
+    when:
+      visible: "Where will it be\\?"
+    commands:
+      - tapOn: "At the counter.*"
+      - assertVisible: "Let it ring once\\."
+      - tapOn: "Ring"
+      - tapOn: "I hear it"
+# Then the system asks whether it may show notices.
+- runFlow:
+    when:
+      visible: "Don.t [Aa]llow"
+    commands:
+      - tapOn: "Don.t [Aa]llow"
+- tapOn:
+    id: "tab-orders"
 - assertVisible: "Dana K\\..*"
 - runScript:
     file: ../../mobile/flows/parts/pretend.js
     env:
       WHAT: isHere
       NUMBER: ${output.dana}
-# A tablet rings with the whole screen. A phone of the shop rings as well, and shows it above its page.
+# A tablet rings with the whole screen. A phone rings with its notice, and in the list Dana stands above all others.
 - extendedWaitUntil:
-    visible: "Dana.*(is at the counter|is here).*"
+    visible: "Dana.*(is at the counter|is here|Since \\d).*"
     timeout: 30000

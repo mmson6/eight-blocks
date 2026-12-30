@@ -6,6 +6,7 @@ import type { UnitOfWork } from "../../ports/unit-of-work";
 import type { Clock } from "../../shared/clock";
 import { Refused } from "../../shared/refused";
 import { SYSTEM, type Who } from "../../shared/who";
+import { isOwnTest } from "../sample/shop";
 import type { Tx } from "../tx";
 import type { OrderDeps } from "./customer";
 
@@ -56,7 +57,7 @@ export const makeBuyItAgain =
       const order = await tx.orders.get({ number });
       const item = order.items.find((i) => i.id === answer.itemId);
       if (!item) throw new Refused("invalid_request", { field: "item" });
-      if (order.isTest || order.status !== "fulfilled")
+      if (isOwnTest(order) || order.status !== "fulfilled")
         throw new Refused("too_late", { status: order.status });
       // Somebody else drank it.
       if (order.gift) throw new Refused("not_yours", { why: "gift" });

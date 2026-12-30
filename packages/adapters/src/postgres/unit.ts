@@ -44,6 +44,7 @@ import { problemStore, stopStore } from "./stores/problems";
 import { postageStore, refundStore } from "./stores/refunds";
 import { regularStore } from "./stores/regulars";
 import { roastStore } from "./stores/roasts";
+import { sampleShopStore } from "./stores/sample-shops";
 import { noticeStore, setupStore } from "./stores/setups";
 import { shopDeviceStore } from "./stores/shop-devices";
 import { shopNewsStore } from "./stores/shop-news";
@@ -55,6 +56,7 @@ import { talkStore, uploadStore } from "./stores/talks";
 import { teamStore } from "./stores/team";
 import { teamPhoneStore } from "./stores/team-phones";
 import { tellingStore } from "./stores/telling";
+import { walletStore } from "./stores/wallets";
 import { watchingStore } from "./stores/watching";
 import { webLinkStore } from "./stores/web-links";
 import { wholesaleStore } from "./stores/wholesale";
@@ -124,9 +126,11 @@ export function makeTx(trx: Scoped, who: Who, clock: Clock, secrets: Secrets): T
     arrivals: arrivalStore(trx, now),
     friends: friendStore(trx),
     lockScreens: lockScreenStore(trx),
+    wallets: walletStore(trx),
     hands: handStore(trx, who),
     shops: shopStore(trx, who),
     tests: testOrderStore(trx, who, secrets),
+    sampleShops: sampleShopStore(trx, secrets),
     points: pointsStore(trx),
     invites: inviteStore(trx),
     gifts: giftStore(trx),

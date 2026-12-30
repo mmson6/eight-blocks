@@ -236,6 +236,7 @@ describe.skipIf(!adminUrl)("notices", () => {
     };
     expect(await topics()).toEqual({
       orders: "on",
+      lock_screen: "on",
       runs_out: "off",
       at_its_best: "off",
       roast_days: "off",

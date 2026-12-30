@@ -77,9 +77,9 @@ export const makePrintLabels =
         ) {
           throw new Refused("too_late", { status: order.status });
         }
-        if (order.changeUntil && order.changeUntil > now)
+        // An owner who tries it out does not wait for the day of the roast.
+        if (!order.isTest && order.changeUntil && order.changeUntil > now)
           throw new Refused("too_late", { why: "still_open" });
-        if (order.isTest) throw new Refused("invalid_request", { why: "test_order" });
         await mayLeaveTheShop(tx, order);
         const open = await tx.boxes.openOf(order.id);
         if (open) {
@@ -126,6 +126,9 @@ const postageLeftFor = async (tx: Tx, orderId: string): Promise<Cents> =>
 /** Longer than this nobody waits beside the printer. */
 const LATE_LABEL_MS = 5 * 60_000;
 
+/** The label of a test order has "Test" on it. No company that sells postage ever hears of it (`packages/backend/src/test-labels.ts`). */
+export const TEST_LABEL = "test_";
+
 /** The price of a label, on whoever pays it. */
 async function bookLabel(
   tx: Tx,
@@ -158,13 +161,15 @@ export const makeBuyLabel =
     if (box.status !== "buying" || !order.shipTo) return;
     let ref = box.labelRef;
     if (!ref) {
-      const theirs = await labels.prepare({
-        from: addressOf(order.shop),
-        to: order.shipTo,
-        parcel: { grams: box.grams, size: box.size },
-        reference: order.number,
-        on,
-      });
+      const theirs = order.isTest
+        ? `${TEST_LABEL}${box.id}`
+        : await labels.prepare({
+            from: addressOf(order.shop),
+            to: order.shipTo,
+            parcel: { grams: box.grams, size: box.size },
+            reference: order.number,
+            on,
+          });
       ref = await unit.run(SYSTEM, (tx) => tx.boxes.prepared(box.id, theirs));
     }
     const label = await labels.buy(ref);
@@ -177,7 +182,7 @@ export const makeBuyLabel =
         return;
       }
       await tx.orders.note(order.id, "label_printed", now, system);
-      await bookLabel(tx, order, box, label.price, now);
+      if (!order.isTest) await bookLabel(tx, order, box, label.price, now);
       if (now.getTime() - box.askedAt.getTime() < LATE_LABEL_MS) return;
       // One letter for all labels of the same press. The others come in the next seconds.
       const about = { orderId: order.id, asked: box.askedAt.toISOString() };

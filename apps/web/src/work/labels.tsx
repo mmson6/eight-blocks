@@ -40,11 +40,13 @@ const LabelPaper = () => <style>{"@page { size: 4in 6in; margin: 0; }"}</style>;
 type Collect = { readonly on: string; readonly boxes: number } | null;
 
 const whoPays = (b: BoxToShip): string =>
-  b.paidBy === "customer"
-    ? w.usd(b.cents)
-    : b.paidBy === "platform"
-      ? "We pay it"
-      : `${w.usd(b.cents)}, yours`;
+  b.isTest
+    ? "A test, free"
+    : b.paidBy === "customer"
+      ? w.usd(b.cents)
+      : b.paidBy === "platform"
+        ? "We pay it"
+        : `${w.usd(b.cents)}, yours`;
 
 /** Somebody else opens these boxes (Web 12.9). */
 const GiftBoxes = ({
@@ -118,6 +120,7 @@ const BoxSizes = ({
 
 /** What whoever packs has to know about this one (roasters 3.24). */
 const hintOf = (b: BoxToShip, today: string): string | null => {
+  if (b.isTest) return "Your test order. The label has “Test” on it, and no carrier takes it";
   switch (b.hint) {
     case "late":
       return `It should have left${b.leavesOn ? ` ${w.onDay(b.leavesOn, today) === "today" ? "earlier today" : `on ${w.day(b.leavesOn, today)}`}` : ""}. Print it first`;

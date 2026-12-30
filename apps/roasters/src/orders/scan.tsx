@@ -8,8 +8,8 @@ import { useLook } from "@eightblocks/phone/look/look";
 import { type Camera, CameraPicture } from "@eightblocks/phone/platform/camera";
 import { useIsFocused } from "expo-router";
 import { StatusBar } from "expo-status-bar";
-import { useCallback, useRef, useState } from "react";
-import { Linking, ScrollView, View } from "react-native";
+import { useCallback, useEffect, useRef, useState } from "react";
+import { Dimensions, Linking, Platform, ScrollView, View } from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { useShape } from "../kit/shape";
 import { paths } from "../paths";
@@ -57,6 +57,7 @@ export function ScanPage() {
   return useShape() === "phone" ? <OnPhone /> : <OnTablet />;
 }
 
+/** On a tablet the numbers stand beside it already. */
 function Off() {
   return (
     <Box flex at="center" spread="center" gap={12} px={24}>
@@ -67,12 +68,19 @@ function Off() {
       <Button kind="white" narrow onPress={() => void Linking.openSettings()}>
         Open the settings
       </Button>
-      <Button kind="onPicture" narrow to={paths.code}>
-        Type the four numbers
-      </Button>
     </Box>
   );
 }
+/** On a phone the numbers come at once, and say why (rule 75). */
+function TypesInstead({ why }: { readonly why: "off" | "beside" }) {
+  const instead = useGoInstead();
+  useEffect(() => instead(paths.codeBecause(why)), [instead, why]);
+  return null;
+}
+
+/** Before iPadOS 26 an iPad gives no app its camera that stands beside another one. */
+const KEEPS_ITS_CAMERA =
+  Platform.OS === "ios" && Platform.isPad && Number.parseInt(String(Platform.Version), 10) < 26;
 
 function OnPhone() {
   const insets = useSafeAreaInsets();
@@ -83,10 +91,18 @@ function OnPhone() {
   const close = useBack(paths.orders);
   const { onCode, says } = useSeenCode();
   const side = Math.min(270, width * 0.66, height * 0.34);
+  if (KEEPS_ITS_CAMERA && width < Dimensions.get("screen").width - 1) return <TypesInstead why="beside" />;
   return (
     <View style={{ flex: 1, backgroundColor: "#0D0E10" }}>
       <StatusBar style="light" />
-      <CameraPicture camera={camera} on={isOn} light={light} reads={false} onCode={onCode} blocked={<Off />}>
+      <CameraPicture
+        camera={camera}
+        on={isOn}
+        light={light}
+        reads={false}
+        onCode={onCode}
+        blocked={<TypesInstead why="off" />}
+      >
         <Box row spread="between" px={16} style={{ paddingTop: insets.top + 4 }}>
           <CameraSign icon="close" label="Close" onPress={close} />
           <CameraSign

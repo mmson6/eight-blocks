@@ -1,4 +1,4 @@
-import { getSetup, placeTestOrder, resumeShop, type Work } from "@eightblocks/contracts";
+import { type AnswerOf, getSetup, placeTestOrder, resumeShop, type Work } from "@eightblocks/contracts";
 import { ask } from "@eightblocks/phone/api/ask";
 import { useAsk } from "@eightblocks/phone/api/query";
 import { usePress } from "@eightblocks/phone/api/use-press";
@@ -109,6 +109,25 @@ function wordsOf(held: Held, work: Work): Words {
   }
 }
 
+type Setup = AnswerOf<typeof getSetup>;
+/** They have sent the new license already: since when we have it, and what we say about it (rule 68). null: there is nothing to say yet. */
+export function licenseWords(papers: Setup["papers"], work: Pick<Work, "today">): Partial<Words> | null {
+  const [paper] = [...papers].sort((a, b) => (a.sentOn < b.sentOn ? 1 : a.sentOn > b.sentOn ? -1 : 0));
+  if (paper?.status === "pending")
+    return {
+      title: "We have your new license.",
+      sub: `You sent it ${w.when(paper.sentOn, work.today)}. We look at it within one working day, and then orders open again.`,
+      button: "Look at it",
+    };
+  if (paper?.status === "rejected")
+    return {
+      title: "We could not use the license.",
+      sub: `${paper.note ? `“${paper.note}” ` : ""}Send it once more, and orders open again the same day.`,
+      button: "Send it once more",
+    };
+  return null;
+}
+
 /** The same as one line, where somebody at the counter is more urgent. */
 export function heldRow(held: Held, work: Work): DayRow {
   const { sign, title, page } = wordsOf(held, work);
@@ -127,7 +146,15 @@ export function HeldShown({ held, of: Of }: { readonly held: Held; readonly of: 
   const { shop, work, leads, role } = useShop();
   const amber = useAmber();
   const { busy, wrong, run } = usePress();
-  const { sign, title, sub, button, page, help } = wordsOf(held, work);
+  const papers = useAsk(
+    getSetup,
+    { params: { shop } },
+    { fresh: 60, when: leads && held === "license_ran_out" },
+  ).data?.papers;
+  const { sign, title, sub, button, page, help } = {
+    ...wordsOf(held, work),
+    ...(papers ? licenseWords(papers, work) : null),
+  };
   const again = () =>
     run(async () => {
       await ask(resumeShop, { params: { shop } });
@@ -231,8 +258,8 @@ export function FirstRows() {
 
 /** The seven steps before a shop opens (2.11). Each is a page of the website, in here. */
 export function useSetup() {
-  const { shop } = useShop();
-  const setup = useAsk(getSetup, { params: { shop } }, { keep: true, fresh: 10 });
+  const { shop, leads } = useShop();
+  const setup = useAsk(getSetup, { params: { shop } }, { keep: true, fresh: 10, when: leads });
   const s = setup.data;
   const days = (s?.roastDays ?? []).map((d) => `${w.weekdayLong(d.weekday)}s`);
   const steps = s
@@ -290,15 +317,73 @@ export function useSetup() {
     : [];
   return { setup, steps, left: steps.filter((x) => !x.done).length };
 }
-export function SetupWords({ left, all }: { readonly left: number; readonly all: number }) {
+
+/** What we say about a shop that wants to open: since when it is with us, until when we answer, or what has to change first (rule 68). */
+export function ourLook(
+  s: Pick<Setup, "opening">,
+  left: number,
+  work: Pick<Work, "today" | "timeZone">,
+): { readonly title: string; readonly says: string; readonly button?: readonly [string, string] } | null {
+  const o = s.opening;
+  if (o?.answer === "change")
+    return {
+      title: "Something has to change first.",
+      says: o.whatToChange ? `“${o.whatToChange}”` : "We wrote it to you by email.",
+      button: ["Choose a day again", "/open/check"],
+    };
+  if (o?.answer === "yes")
+    return { title: `You open on ${w.longDay(o.on)}.`, says: "We looked at everything, and it is right." };
+  if (o)
+    return {
+      title: `You open on ${w.longDay(o.on)}.`,
+      says: `You sent it to us ${w.when(w.dayAt(o.sentAt, work.timeZone), work.today)} at ${w.time(o.sentAt, work.timeZone)}. We look at everything once, until ${w.dayAndTime(o.lookedBy, work.timeZone, work.today)}. If something has to change, it stands here.`,
+    };
+  if (left === 0)
+    return {
+      title: "Everything is there.",
+      says: "Choose your first day. Then we look at everything once, within one working day.",
+      button: ["Choose the day", "/open/check"],
+    };
+  return null;
+}
+
+/** The words at the top until a shop opens, and what is still missing. */
+export function SetupWords({
+  setup,
+  left,
+  all,
+}: {
+  readonly setup: Setup | undefined;
+  readonly left: number;
+  readonly all: number;
+}) {
   const { c } = useLook();
-  const { leads } = useShop();
+  const { leads, work } = useShop();
+  if (!leads)
+    return (
+      <T k="body" tone="soft">
+        The owner or a manager does the last steps. Then your work begins here.
+      </T>
+    );
+  if (!setup) return null;
+  const ours = ourLook(setup, left, work);
+  if (ours)
+    return (
+      <Box gap={14}>
+        <T k="body" tone="soft">
+          {ours.says}
+        </T>
+        {ours.button ? (
+          <Button large to={paths.web(ours.button[1])}>
+            {ours.button[0]}
+          </Button>
+        ) : null}
+      </Box>
+    );
   return (
     <Box gap={12}>
       <T k="body" tone="soft">
-        {leads
-          ? "Seven steps, in any order. Each opens here in the app, and you can stop at any time."
-          : "The owner or a manager does the last steps. Then your work begins here."}
+        Seven steps, in any order. Each opens here in the app, and you can stop at any time.
       </T>
       <PartsBar
         h={18}
@@ -308,27 +393,32 @@ export function SetupWords({ left, all }: { readonly left: number; readonly all:
         ]}
       />
       <T k="small" tone="soft">
-        {left === 0
-          ? "We look at it once, within one working day."
-          : "Then we look at it once, within one working day."}
+        Then we look at it once, within one working day.
       </T>
     </Box>
   );
 }
-export const setupTitle = (left: number): string =>
-  left === 0
-    ? "Everything is there."
-    : `${w.sentence(w.numberWord(left))} ${left === 1 ? "thing" : "things"} until you open.`;
+/** `setup`: only whoever leads the shop gets one. */
+export const setupTitle = (
+  setup: Setup | undefined,
+  left: number,
+  work: Pick<Work, "today" | "timeZone">,
+): string =>
+  !setup
+    ? "Until you open"
+    : (ourLook(setup, left, work)?.title ??
+      `${w.sentence(w.numberWord(left))} ${left === 1 ? "thing" : "things"} until you open.`);
 export function SetupRows() {
   const { leads } = useShop();
   const { setup, steps } = useSetup();
+  if (!leads) return null;
   const line = (s: (typeof steps)[number]) => (
     <Row
       key={s.key}
       strong={!s.done}
       title={s.title}
       sub={s.done ? undefined : s.sub}
-      to={leads ? paths.web(s.page) : undefined}
+      to={paths.web(s.page)}
       picture={
         <View role="img" aria-label={s.done ? "Done:" : "Still to do:"}>
           <Tick on={s.done} size={34} />

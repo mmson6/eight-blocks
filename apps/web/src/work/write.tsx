@@ -2,25 +2,12 @@
 
 import { type ShopOrder, writeToCustomer } from "@eightblocks/contracts";
 import { Button, ButtonLink, Chips, Row, Stack, TextArea } from "@eightblocks/ui";
+import { MESSAGE_STARTS } from "@eightblocks/words";
 import { useRouter } from "next/navigation";
 import { useState } from "react";
 import { askApi } from "../browser/api";
 import { useCall, Wrong } from "../browser/use-call";
 import { paths } from "../paths";
-
-const STARTS = [
-  { value: "early", label: "Ready early", text: "Your order is ready early. Come by today if you like." },
-  {
-    value: "late",
-    label: "Running late",
-    text: "We are running a little late today. Your order is ready from ",
-  },
-  {
-    value: "grind",
-    label: "Question about grind",
-    text: "How do you brew it at home? We want to get the grind right.",
-  },
-] as const;
 
 export function WriteToCustomer({ shop, order: o }: { readonly shop: string; readonly order: ShopOrder }) {
   const router = useRouter();
@@ -49,9 +36,9 @@ export function WriteToCustomer({ shop, order: o }: { readonly shop: string; rea
       <Chips
         label="Start with"
         wrap
-        options={STARTS.map((s) => ({ value: s.value, label: s.label }))}
+        options={MESSAGE_STARTS.map((s) => ({ value: s.id, label: s.name }))}
         chosen={[]}
-        onPress={(value) => setText(STARTS.find((s) => s.value === value)?.text ?? "")}
+        onPress={(value) => setText(MESSAGE_STARTS.find((s) => s.id === value)?.text ?? "")}
       />
       <Wrong>{wrong}</Wrong>
       <Row gap={12}>

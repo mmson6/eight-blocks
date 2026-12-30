@@ -1,4 +1,10 @@
-import { getPhoneAlerts, setPhoneAlerts, setVacation, type TeamTopic } from "@eightblocks/contracts";
+import {
+  getPhoneAlerts,
+  setOffToday,
+  setPhoneAlerts,
+  setVacation,
+  type TeamTopic,
+} from "@eightblocks/contracts";
 import { plainDate } from "@eightblocks/core/live";
 import { ask } from "@eightblocks/phone/api/ask";
 import { know, renew, useAsk } from "@eightblocks/phone/api/query";
@@ -24,6 +30,7 @@ import { Hint, Tile } from "../kit/parts";
 import { useShape } from "../kit/shape";
 import { registerPhone } from "../out/this-phone";
 import { paths } from "../paths";
+import { askPulse, beat } from "../shop/pulse";
 import { useShop } from "../shop/shop";
 import { useTablet } from "../shop/tablet";
 
@@ -148,6 +155,7 @@ function Quiet({ until, isLast }: { readonly until: string | null; readonly isLa
   const { work } = useShop();
   const { busy, wrong, run } = usePress();
   const [isOpen, setIsOpen] = useState(false);
+  const offToday = useAtOnce();
   const isAway = until !== null && until >= work.today;
   const set = (day: string | null) =>
     run(async () => {
@@ -159,6 +167,7 @@ function Quiet({ until, isLast }: { readonly until: string | null; readonly isLa
   return (
     <>
       <Rows inset={62}>
+        <OffToday save={offToday.save} />
         <Unfold
           title={isAway ? `Quiet until ${w.dateName(until)}` : "On vacation?"}
           sub={isAway ? "Your phone says nothing until then" : "Quiet until the day you choose"}
@@ -193,7 +202,34 @@ function Quiet({ until, isLast }: { readonly until: string | null; readonly isLa
           customer, so tell somebody, or invite them.
         </Hint>
       ) : null}
-      <Wrong>{wrong}</Wrong>
+      <Wrong>{wrong ?? offToday.wrong}</Wrong>
     </>
+  );
+}
+
+/** The button of a notice says the same. Whoever has pressed it by mistake finds it here. */
+function OffToday({ save }: { readonly save: ReturnType<typeof useAtOnce>["save"] }) {
+  const { shop } = useShop();
+  const { pulse } = beat.useNow();
+  const [pressed, setPressed] = useState<boolean | null>(null);
+  const isOff = pressed ?? pulse?.isOffToday ?? false;
+  const change = (off: boolean) => {
+    setPressed(off);
+    save(
+      async () => {
+        await ask(setOffToday, { params: { shop }, body: { off } });
+        await askPulse(shop);
+        setPressed(null);
+      },
+      () => setPressed(null),
+    );
+  };
+  return (
+    <Row
+      title="Off today"
+      sub="This one says nothing about the counter until tomorrow"
+      picture={<Tile icon="bellOff" shade={isOff ? "blue" : "gray"} />}
+      control={<Switch label="Off today" on={isOff} onChange={change} />}
+    />
   );
 }

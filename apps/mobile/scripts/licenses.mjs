@@ -1,6 +1,7 @@
 // What others have written and the app contains, with the words of each license (App 8.29, "Open-source parts").
 // It packs the app for both phones and looks whose files are in it, so nothing of our tools stands in the list.
-//   node scripts/licenses.mjs      → assets/licenses.json. Run it after a dependency has changed.
+//   pnpm --filter @eightblocks/mobile run licenses      → assets/licenses.json. Run it after a dependency has changed, and for the app for
+//   roasteries as well (@eightblocks/roasters).
 import { execFileSync } from "node:child_process";
 import {
   existsSync,
@@ -12,8 +13,12 @@ import {
   writeFileSync,
 } from "node:fs";
 import path from "node:path";
+import { root } from "./which-app.mjs";
 
-const root = path.resolve(import.meta.dirname, "..");
+// The page that shows the list reads this file, so the app cannot be packed before there is one.
+const list = path.join(root, "assets/licenses.json");
+if (!existsSync(list)) writeFileSync(list, `${JSON.stringify({ parts: [], texts: [] })}\n`);
+
 const out = path.join(root, "dist/licenses");
 rmSync(out, { recursive: true, force: true });
 execFileSync(
@@ -73,6 +78,7 @@ parts.set("Instrument Sans", {
 for (const [start, house] of [
   ["@react-native/", "react-native"],
   ["expo-", "expo"],
+  ["@expo/", "expo"],
 ])
   for (const p of parts.values())
     if (p.text === null && p.name.startsWith(start) && p.license === parts.get(house)?.license)
@@ -80,7 +86,9 @@ for (const [start, house] of [
 const all = [...parts.values()].sort((a, b) =>
   a.name.replace("@", "").localeCompare(b.name.replace("@", ""), "en"),
 );
-writeFileSync(path.join(root, "assets/licenses.json"), `${JSON.stringify({ parts: all, texts })}\n`);
+writeFileSync(list, `${JSON.stringify({ parts: all, texts })}\n`);
+// As everything else here is written.
+execFileSync("pnpm", ["exec", "biome", "format", "--write", list], { stdio: "ignore" });
 rmSync(out, { recursive: true, force: true });
 if (all.length < 60) throw new Error(`Only ${all.length} parts. Did Metro change how it writes its maps?`);
 const silent = all.filter((p) => p.text === null).map((p) => p.name);

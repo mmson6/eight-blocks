@@ -1,3 +1,4 @@
+import { plain } from "@eightblocks/phone/platform/plain";
 import {
   AccessoryWidgetBackground,
   Capsule,
@@ -102,7 +103,7 @@ const card = (s: CardSays, at: WidgetEnvironment) => {
         >
           {s.line}
         </Text>
-        {isWide && steps !== null ? (
+        {isWide && typeof steps === "number" ? (
           <HStack spacing={4} modifiers={[frame({ width: 190, height: 16, alignment: "bottom" })]}>
             {[1, 2, 3, 4].map((n) => (
               <Capsule
@@ -194,7 +195,7 @@ const AtHome = createWidget<ShelfSays>("AtHome", shelf);
 
 /** Each change has its moment, and the phone brings it by itself. */
 const entries = <S extends object>(turns: readonly Turn<S>[]) =>
-  turns.map(({ from, says }) => ({ date: new Date(from), props: says }));
+  turns.map(({ from, says }) => ({ date: new Date(from), props: plain(says) }));
 export const widgets: Widgets = {
   pickup: (turns) => NextPickup.updateTimeline(entries(turns)),
   roast: (turns) => NextRoast.updateTimeline(entries(turns)),

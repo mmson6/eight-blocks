@@ -1,10 +1,11 @@
-import { type BatchBecause, changeBatch, getBatch, getRoastLog } from "@eightblocks/contracts";
+import { type BatchBecause, changeBatch, getBatch, getRoast, getRoastLog } from "@eightblocks/contracts";
 import { ask } from "@eightblocks/phone/api/ask";
 import { renew, useAsk } from "@eightblocks/phone/api/query";
 import { usePress } from "@eightblocks/phone/api/use-press";
 import { Box } from "@eightblocks/phone/kit/box";
 import { Button } from "@eightblocks/phone/kit/button";
 import { Field, Fields, Wrong } from "@eightblocks/phone/kit/field";
+import { useGo } from "@eightblocks/phone/kit/go";
 import { Loaded } from "@eightblocks/phone/kit/loaded";
 import { Row, Rows } from "@eightblocks/phone/kit/rows";
 import { say } from "@eightblocks/phone/kit/say";
@@ -44,6 +45,15 @@ export function BatchFacts({ id }: { readonly id: string }) {
   const [out, setOut] = useTyped(`batch/${id}/out`, "");
   const [note, setNote] = useTyped(`batch/${id}/note`, "");
   const [open, setOpen] = useState<"why" | "again" | null>(green || out ? "again" : note ? "why" : null);
+  const go = useGo();
+  /** It is still in the shop and nobody has bought it, so nobody has to hear of it. The next page says what is missing without it (rule 17). */
+  const leaveOut = (on: string, coffee: string) =>
+    run(async () => {
+      await ask(changeBatch, { params: { shop, id }, body: { because: "got_away" } });
+      await renew(getBatch, getRoastLog, getRoast);
+      say("Nobody gets it, and nobody hears anything.");
+      go(paths.short(on, coffee));
+    });
   const change = (body: { greenLb?: number; roastedLb?: number; because?: BatchBecause; note?: string }) =>
     run(async () => {
       await ask(changeBatch, { params: { shop, id }, body });
@@ -173,9 +183,19 @@ export function BatchFacts({ id }: { readonly id: string }) {
                 </Unfold>
               ) : null}
             </Rows>
-            <Button kind="dangerSoft" to={paths.stopBatch(b.coffeeId, b.on)}>
-              Take it off sale
-            </Button>
+            {b.people.length > 0 || b.on !== work.today ? (
+              <Button kind="dangerSoft" to={paths.stopBatch(b.coffeeId, b.on)}>
+                Take it off sale
+              </Button>
+            ) : b.because === "got_away" ? (
+              <Button kind="soft" to={paths.short(b.on, b.coffeeId)}>
+                What is missing without it
+              </Button>
+            ) : (
+              <Button kind="dangerSoft" busy={busy} onPress={() => void leaveOut(b.on, b.coffeeId)}>
+                Nobody gets this batch
+              </Button>
+            )}
           </Box>
         );
       }}

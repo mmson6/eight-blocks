@@ -72,6 +72,49 @@ test("no signal: the list stays, a tap waits, and it goes out by itself", { tag:
   await expect.poll(async () => JSON.stringify(await order())).toContain("handed_over");
 });
 
+test("a receipt is photographed without a signal, and the paper can go", { tag: ["@s133"] }, async ({
+  phone,
+  given,
+}) => {
+  await given.ask("business");
+  await workAs(phone, "ana", "/costs");
+  await expect(phone.title("Costs in April")).toBeVisible();
+  await phone.press(/^Photo of a receipt/);
+  await expect(phone.text("Put the whole receipt in the picture.")).toBeVisible();
+  await phone.page.waitForFunction(() => (document.querySelector("video")?.readyState ?? 0) >= 2);
+  await signal(phone, false);
+  await phone.press("Take the picture");
+  await expect(phone.text(/^There is no signal\. The picture stays here/)).toBeVisible({ timeout: 20_000 });
+  await expect(phone.text(/^1 receipt waits on this device for a signal/)).toBeVisible();
+  await signal(phone, true);
+  await wait(phone, 25);
+  await expect(phone.text(/^1 receipt waits on this device/)).toHaveCount(0);
+  await expect(phone.text("A photo waits for your yes").first()).toBeVisible();
+});
+
+test("called away in the middle of a message: a line on the first page leads back to it", {
+  tag: ["@s133"],
+}, async ({ phone, given }) => {
+  const { dana } = await twoOnTheShelf(given);
+  await workAs(phone, "ana", `/write/${dana}`);
+  await phone.press("Running late");
+  await expect(phone.page.getByLabel("Your message").last()).toHaveValue(
+    /^We are running a little late today/,
+  );
+  await phone.type("Your message", "Your bag is ready from two");
+  // The system closes the app, and later she opens it again.
+  await phone.page.waitForTimeout(600);
+  await wait(phone, 5);
+  await phone.open("/");
+  await phone.press(/^Go on where you were/);
+  await expect(phone.page.getByLabel("Your message").last()).toHaveValue("Your bag is ready from two");
+  await phone.press("Send it");
+  // The field is empty at once, and what this device has kept of it is gone as well.
+  await expect(phone.page.getByLabel("Your message").last()).toHaveValue("");
+  await phone.open("/");
+  await expect(phone.button(/^Go on where you were/)).toHaveCount(0);
+});
+
 test("two of them handed over the same bag", { tag: ["@s133"] }, async ({ phone, given, browser }) => {
   const { sam } = await twoOnTheShelf(given);
   await workAs(phone, "ana", "/orders");

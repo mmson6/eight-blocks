@@ -22,6 +22,7 @@ import {
 } from "./other-days";
 import { DayRows, News, NextRoast, soonRows } from "./rows";
 import { StageShown } from "./stage";
+import { useUnfinishedRow } from "./unfinished-row";
 
 /** Today on a phone: one card, and what else waits below it. */
 export function DayOnPhone() {
@@ -33,6 +34,7 @@ export function DayOnPhone() {
 function Day() {
   const { work } = useShop();
   const { day, shown } = useDay();
+  const unfinished = useUnfinishedRow();
   const held = heldOf(work);
   const today = day.data;
   const isFirst = today?.fresh === true && held === null;
@@ -70,7 +72,7 @@ function Day() {
                   <StageShown stage={shown.stage} of={BigCard} needsCode={t.needsCode} />
                 </>
               )}
-              <DayRows rows={[...shown.rows, ...soonRows(t.soon, work.today)]} />
+              <DayRows rows={[...unfinished, ...shown.rows, ...soonRows(t.soon, work)]} />
               {t.next ? <NextRoast next={t.next} /> : null}
               {shown.stage.is === "calm" ? <News /> : null}
             </Box>
@@ -104,17 +106,18 @@ function Calm({
 }
 
 function Setup() {
-  const { steps, left } = useSetup();
+  const { work } = useShop();
+  const { setup, steps, left } = useSetup();
   return (
     <Page
       isTab
       leave="none"
       left={<ShopPill />}
       right={<PhoneSigns />}
-      title={steps.length > 0 ? setupTitle(left) : "Until you open"}
+      title={setupTitle(setup.data, left, work)}
       gap={18}
     >
-      {steps.length > 0 ? <SetupWords left={left} all={steps.length} /> : null}
+      <SetupWords setup={setup.data} left={left} all={steps.length} />
       <SetupRows />
     </Page>
   );

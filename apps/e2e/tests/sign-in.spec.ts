@@ -1,4 +1,6 @@
-import { expect, test } from "../src/test";
+import { passkeyDevice } from "../src/ours";
+import { linkIn, press, title } from "../src/shop";
+import { DANA, expect, test } from "../src/test";
 
 // Situations 3 and 4 of docs/FLOWS.md: signs in or joins, and what can go wrong.
 
@@ -15,6 +17,46 @@ test("joins with a code, and is welcomed once", { tag: "@s3" }, async ({ page, s
   await expect(page).toHaveURL(/\/$/);
   if (!small) await expect(page.getByRole("link", { name: "Your account" })).toBeVisible();
   await seeMail("5.28", "dana@example.com", "welcome");
+});
+
+test("saves a passkey, needs no code after that, and takes it away again", { tag: ["@s3", "@s42"] }, async ({
+  page,
+  given,
+  stand,
+  browserName,
+}) => {
+  test.skip(browserName !== "chromium", "Only Chromium lets a test have a device that keeps passkeys.");
+  await given.signedIn(page.context(), stand.url, { email: DANA, name: "Dana Kim" });
+  await passkeyDevice(page);
+  await page.goto("/account");
+  await press(page, "Sign in here without a code from now on");
+  const remove = page.getByRole("button", { name: /^Remove the passkey/ });
+  await expect(remove).toBeVisible();
+  const mail = await given.mail(DANA, "passkey_added");
+  expect(mail.subject).toBe("A new passkey for your account");
+
+  await page.context().clearCookies();
+  await page.goto("/signin?next=/account");
+  await press(page, "Use a passkey");
+  await expect(page).toHaveURL(/\/account$/);
+  await expect(page.getByLabel("Email")).toHaveValue(DANA);
+
+  // She has been in here for longer than a day. Then a code comes first.
+  await given.ask("oldSession", { email: DANA });
+  await press(page, "Add one for this device");
+  await press(page, "Sign in once more");
+  await expect(title(page)).toHaveText("Sign in or join");
+  await expect(page.getByLabel("Email")).toHaveValue(DANA);
+  await press(page, "Use a passkey");
+  await expect(page).toHaveURL(/\/account$/);
+
+  // It was not she who has saved it. The button in the email signs everybody out, and the passkey opens nothing any more.
+  await page.goto(linkIn(mail.html, "sign-everyone-out"));
+  await press(page, "Sign everyone out");
+  await expect(title(page)).toHaveText("Everybody is out.");
+  await page.goto("/signin?next=/account");
+  await press(page, "Use a passkey");
+  await expect(page.getByText(/^We do not know this passkey\./)).toBeVisible();
 });
 
 test("a wrong code, and one that no longer works", { tag: "@s4" }, async ({ page, see, given }) => {

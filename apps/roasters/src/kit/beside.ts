@@ -55,6 +55,22 @@ export function putInTab(to: string, isOnTop = false): string | null {
   return addressOf(tab);
 }
 
+/** The address of what is open, also beside a list. `path`: where the app stands. */
+export function useTopPage(path: string): string {
+  const all = open.useNow();
+  const tab = TABS.find((t) => addressOf(t.name) === path)?.name;
+  return (tab && all[tab]?.at(-1)) || path;
+}
+
+/** A page leads itself into this tab, and the router has not arrived there yet. */
+let onItsWay: TabInfo["name"] | null = null;
+/** For a page that was opened alone and stands in a tab here: puts it there, and says where to go. */
+export function leadIntoTab(to: string): Href | null {
+  const tab = putInTab(to);
+  onItsWay = TABS.find((t) => addressOf(t.name) === tab)?.name ?? null;
+  return tab as Href | null;
+}
+
 const inside = new Map<string, string>();
 /** A page of a tablet that has a list of its own, like the shop or the problems: what somebody has chosen in it is another page on a phone. */
 export function useChosenInside(tab: TabInfo["name"], address: Href | null): void {
@@ -78,8 +94,10 @@ export function useFollowsTheWindow(): void {
   useEffect(() => {
     const was = last.current;
     last.current = shape;
+    // Somebody pulls the border of a window back and forth, faster than the router goes.
+    const tab = TABS.find((t) => addressOf(t.name) === path)?.name ?? onItsWay;
+    if (tab !== onItsWay || shape === "phone") onItsWay = null;
     if (shape !== "phone" || was === "phone") return;
-    const tab = TABS.find((t) => addressOf(t.name) === path)?.name;
     const pages = tab ? (open.now()[tab] ?? []) : [];
     const chosen = inside.get(pages.at(-1) ?? "");
     inside.clear();

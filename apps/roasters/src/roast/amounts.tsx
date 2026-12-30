@@ -15,6 +15,7 @@ import * as w from "@eightblocks/words";
 import { useLocalSearchParams } from "expo-router";
 import { useState } from "react";
 import { Num, Step, Swatch } from "../kit/parts";
+import { TypedNum } from "../kit/typed-num";
 import { paths } from "../paths";
 import { useShop } from "../shop/shop";
 import { useRoast } from "./day";
@@ -22,6 +23,8 @@ import { inPounds, lbOf } from "./plan";
 
 type Coffee = RoastPlan["coffees"][number];
 type Extra = Coffee["extra"];
+/** Half a ton. Nobody here roasts more of one coffee on a day, and more is a slip of a finger. */
+const MOST = 500_000;
 const LINES = [
   ["website", "Your website"],
   ["wholesale", "Your other cafés"],
@@ -146,6 +149,8 @@ function Amounts({
       <Card gap={4}>
         {LINES.map(([key, says]) => {
           const last = coffee?.lastTime?.[key] ?? null;
+          // "For your shelf" says it itself.
+          const words = says.toLowerCase().replace(/^for /, "");
           const now = extra[key];
           const set = (to: number) => setExtraTo({ ...extra, [key]: Math.max(0, to) });
           return (
@@ -161,21 +166,15 @@ function Amounts({
                 </T>
               </Box>
               <Box row gap={10}>
-                <Step
-                  sign="minus"
-                  label={`Less for ${says.toLowerCase()}`}
-                  size={50}
-                  onPress={() => set(now - step)}
+                <Step sign="minus" label={`Less for ${words}`} size={50} onPress={() => set(now - step)} />
+                <TypedNum
+                  value={lbOf(now).toFixed(2)}
+                  label={`Pounds for ${words}`}
+                  size={28}
+                  width={84}
+                  onChange={(pounds) => set(Math.min(MOST, Math.round(pounds * 453.592_37)))}
                 />
-                <Box at="center" style={{ minWidth: 74 }}>
-                  <Num size={28}>{now === 0 ? "0" : lbOf(now).toFixed(2)}</Num>
-                </Box>
-                <Step
-                  sign="plus"
-                  label={`More for ${says.toLowerCase()}`}
-                  size={50}
-                  onPress={() => set(now + step)}
-                />
+                <Step sign="plus" label={`More for ${words}`} size={50} onPress={() => set(now + step)} />
               </Box>
             </Box>
           );

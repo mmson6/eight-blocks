@@ -55,6 +55,13 @@ await sharp(logo, { density: 400 })
   .png({ compressionLevel: 9 })
   .toFile(out("splash.png"));
 
+// The card in Google Wallet takes our mark from the website, and cuts a circle out of it. So the cup stands well inside (Google asks for
+// 660 × 660 with a border of 15%).
+await sharp(square(660, mark(WHITE, 660, 0.56), "#2F6FB5"))
+  .flatten({ background: "#2F6FB5" })
+  .png({ compressionLevel: 9 })
+  .toFile(path.join(root, "apps/web/public/pictures/wallet-mark.png"));
+
 // The signs of the tabs, as packages/phone/kit/icon.tsx draws them. A phone colors them itself.
 const icons = readFileSync(path.join(root, "packages/phone/kit/icon.tsx"), "utf8");
 for (const name of ["today", "shop", "orders", "shelf", "search"]) {

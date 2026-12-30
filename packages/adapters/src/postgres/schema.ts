@@ -332,6 +332,17 @@ export interface BusinessFileTable {
   connection_id: string | null;
 }
 
+export interface CafeBatchTable {
+  roast_id: string;
+  coffee_id: string;
+  number: number;
+  roastery_id: string;
+  green_lb: number | null;
+  roasted_lb: number | null;
+  weighed_at: Date;
+  weighed_by: string;
+}
+
 export interface CalendarFeedTable {
   id: Generated<string>;
   roastery_id: string;
@@ -1045,7 +1056,7 @@ export interface LiveOrderTable {
   turns_at: Date | null;
   created_at: Date;
   ended_at: Date | null;
-  ended_how: "not_today" | "done" | "day_over" | "stopped" | "gone" | null;
+  ended_how: "not_today" | "done" | "day_over" | "stopped" | "gone" | "unwanted" | null;
 }
 
 export interface MarketTable {
@@ -1098,6 +1109,7 @@ export interface MessagePreferenceTable {
   channel: "email" | "push";
   topic:
     | "orders"
+    | "lock_screen"
     | "roast_days"
     | "new_coffee"
     | "openings"
@@ -1364,6 +1376,7 @@ export interface OrdersTable {
   hides_name: Generated<boolean>;
   off_shelf_at: Date | null;
   off_shelf_by: string | null;
+  is_sample: Generated<boolean>;
 }
 
 export interface OtherDayTable {
@@ -2003,6 +2016,14 @@ export interface RoastBatchTable {
   corrected_by: string | null;
 }
 
+export interface RoastBeganTable {
+  roast_id: string;
+  coffee_id: string;
+  roastery_id: string;
+  grams: number;
+  began_at: Date;
+}
+
 export interface RoastExtraLineTable {
   id: Generated<string>;
   roast_id: string;
@@ -2115,6 +2136,7 @@ export interface RoasteryTable {
   sticker_with_address: boolean | null;
   shelf_counted_at: Date | null;
   shelf_counted_by: string | null;
+  sample_day: PlainDate | null;
 }
 
 export interface RoasteryAgreementTable {
@@ -2691,6 +2713,24 @@ export interface WaitlistTable {
   market_id: string | null;
 }
 
+export interface WalletCardTable {
+  id: Generated<string>;
+  order_id: string;
+  wallet: "apple" | "google";
+  said: string | null;
+  changed_at: Date;
+  turns_at: Date | null;
+  ended_at: Date | null;
+  created_at: Date;
+}
+
+export interface WalletPhoneTable {
+  card_id: string;
+  device: string;
+  address: string;
+  created_at: Date;
+}
+
 export interface WebLinkTable {
   token_hash: string;
   user_id: string;
@@ -2772,6 +2812,7 @@ export interface WholesaleCoffeeTable {
   sort_order: Generated<number>;
   created_at: Date;
   removed_at: Date | null;
+  roast_place: number | null;
 }
 
 export interface WholesaleCreditTable {
@@ -2929,6 +2970,7 @@ export interface DB {
   brew_recipe: BrewRecipeTable;
   browser_page: BrowserPageTable;
   business_file: BusinessFileTable;
+  cafe_batch: CafeBatchTable;
   calendar_feed: CalendarFeedTable;
   call_count: CallCountTable;
   carrier_claim: CarrierClaimTable;
@@ -3040,6 +3082,7 @@ export interface DB {
   review_step: ReviewStepTable;
   roast: RoastTable;
   roast_batch: RoastBatchTable;
+  roast_began: RoastBeganTable;
   roast_extra_line: RoastExtraLineTable;
   roast_order: RoastOrderTable;
   roast_product: RoastProductTable;
@@ -3093,6 +3136,8 @@ export interface DB {
   trouble: TroubleTable;
   upload: UploadTable;
   waitlist: WaitlistTable;
+  wallet_card: WalletCardTable;
+  wallet_phone: WalletPhoneTable;
   web_link: WebLinkTable;
   weekly_review: WeeklyReviewTable;
   wholesale_account: WholesaleAccountTable;

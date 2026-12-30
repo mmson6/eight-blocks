@@ -36,8 +36,10 @@ Written 2026-12-24, brought up to the code on 2026-12-25. What happens without a
 | People at the counter (`people_at_counters`) | Every minute | Somebody pressed “I am here”, and nobody has tapped for a minute: it rings on the phones, too. After three minutes the customer reads “Say your name”. After 45 minutes it is over ([0038](decisions/0038-i-am-here.md)) | The team, on phones and tablets | Each ring is written down, and rings once |
 | Notices that are over (`notices_that_are_over`) | Every minute | What is not true any more leaves the phones of the team: in the evening what says “today”, a tablet that is back, a roast that was done | Nobody hears it. It goes away | It is gone already |
 | Orders on lock screens (`lock_screens`) | Every minute | An order comes to a lock screen on the first day on which the shop is open for half an hour more, changes at an hour (“closes at 3:00 pm”), and leaves when the shop closes ([0038](decisions/0038-i-am-here.md)) | The phone of the customer, without a sound | Each card holds what it shows, and the same again is not sent |
+| Cards in wallets (`cards_in_wallets`) | Every 10 minutes | The hours on a card are over, so the next open day stands there. Every other change reaches the card at once: the bag is ready, a new time, other hours, handed over, cancelled, stopped ([0042](decisions/0042-a-pickup-in-the-wallet.md)) | The phone of the customer, without a sound | Each card holds a print of its words, and the same again is told to nobody |
 | Widgets of the teams (`widgets_of_the_teams`) | Every minute | Something in a shop has changed, and a phone of its team has one of our widgets: we wake the app without a sound, and it writes the widget anew. At most once in 20 minutes for each phone, because an iPhone allows no more. So each widget says from when it is | The phone, without a sound | Each phone holds what it was told (`device.shop_stamp`) |
 | Tablets that are dark (`tablets_that_are_dark`) | Every minute | A tablet of a shop has not asked us for five minutes while the shop is open. Never in the first quarter of an hour, and once a day | Owner and manager. Until it is back their phones ring | One key for each tablet and day |
+| The shop for trying (`shop_for_trying`) | Every 10 minutes, once after midnight in its city | The made-up shop for the people at Apple and Google gets the orders of a new day, and everything that somebody changed in it is as it was ([0041](decisions/0041-a-made-up-shop-for-the-stores.md)). Without `APP_REVIEW_CODE` it does nothing | Nobody. No letter ever leaves it | The day stands at the shop (`sample_day`) |
 | Labels before the mail (`labels_before_the_mail`) | Every 5 minutes | An hour before the mail comes, or before the shop closes if that is earlier, some boxes have no label. Not on Sundays and the holidays of USPS | Owner, manager, tablet | One key for each shop and day |
 | Phones we would forget (`phones_we_would_forget`) | Daily | A phone of a team has not opened the app for 53 days. A week later we would forget it, and nobody would know that it hears nothing | This phone | It is marked as warned |
 | A shop that gave notice (`shops_that_leave`, `finishLeaving`) | Nightly | The night after its last day new orders end, also those of a break that would have ended later. Each regular order there ends, and what the bank had set aside goes back. Each business account closes. Once every order is out, every invoice of ours to a business is paid and its money has gone: the page shows public facts again or goes away, and its pictures are deleted | Its regular customers: `regular_stopped`. Its businesses: `business_account`. The owners at the end: 5.40 | Looks only at shops that are not done, and what has ended does not end again |
@@ -169,10 +171,12 @@ The table `job` holds these names, with when each one ran last and what went wro
 | `people_at_counters` | People at the counter |
 | `notices_that_are_over` | Notices that are over |
 | `lock_screens` | Orders on lock screens |
+| `cards_in_wallets` | Cards in wallets |
 | `widgets_of_the_teams` | Widgets of the teams |
 | `tablets_that_are_dark` | Tablets that are dark |
 | `labels_before_the_mail` | Labels before the mail |
 | `phones_we_would_forget` | Phones we would forget |
+| `shop_for_trying` | The shop for trying |
 
 ## 3. Every message
 
@@ -185,6 +189,7 @@ All of them are emails first. A notice on the phone comes with the app, and only
 | 5.1 | Sign-in code | Somebody asks for a code. Always answered the same way, with or without an account | No | – |
 | 5.28 | Welcome | The first sign-in | Sent once. “Stop” is in it | – |
 | 5.25 | New sign-in | A sign-in from a new device | No | – |
+| – | A new passkey (`passkey_added`) | Somebody has saved a passkey for this account. At once, day or night, so that whoever did not do it hears of it | No | – |
 | 5.44 | Email changed | The email was changed. Goes to the old address, with 7 days to take it back | No | – |
 | 5.30 | Find my order | Somebody looks for an order with this email | No | – |
 | 5.23 | Account deleted | The account is gone. The last email we send | No | – |
@@ -368,6 +373,7 @@ A locked phone can be read by everybody who walks past. So no notice says an amo
 | `closes_early` ★ | Somebody of the team closes earlier today | Jamie closes the shop at 1:00 pm today | Once | Owner, manager | Nobody can |
 | `is_it_you` ★ | “It is me” on a tablet | Is it you, at the counter? | Once ★ | This person | Nobody can |
 | `is_it_you_code` | “My phone is not here”. An email with six numbers | – | – | This person | Nobody can |
+| `go_on_here` ★ | On a device of the shop: a page that wants a sign-in at another company. A file with amounts comes only by email | Go on here | Once | This person | Nobody can |
 | `before_roast` | Orders close | Tuesday: 14 bags, 32.2 lb green | None | Owner, manager | The next roast |
 | `shop_new_order` | An order is paid | New order: 2 bags of House Espresso | None | Whoever wants it | Each order |
 | `wholesale_asked` | A café or an office would like to order | Fullerton Studio would like to order | Once | Owner, manager | Nobody can |
@@ -439,7 +445,7 @@ A locked phone can be read by everybody who walks past. So no notice says an amo
 
 **Only on the phone** (App 1.0): “Runs out in about 3 days” (`runs_out`) and “At its best from today” (`at_its_best`). “Remind me at 5:00 pm” and “Remind me Monday” are set on the phone itself. No server has to know.
 
-**The phone and the email.** News about an order goes both ways: it is on until somebody switches it off on the phone, and the email comes in any case. What only interests goes to the phone instead of the email, if a phone shows it: a roast day, a new coffee at a roaster they follow, news from a shop **(proposed)**. A coffee they had waited for is an email in any case, because we promised one. “Points and offers” is the letter about points that end. If Apple or Google does not answer, the email goes out. Nothing on a lock screen says an amount, an address or a note.
+**The phone and the email.** News about an order goes both ways: it is on until somebody switches it off on the phone, and the email comes in any case. The order on the lock screen has a switch of its own (App 8.17), because others can read it there. What only interests goes to the phone instead of the email, if a phone shows it: a roast day, a new coffee at a roaster they follow, news from a shop **(proposed)**. A coffee they had waited for is an email in any case, because we promised one. “Points and offers” is the letter about points that end. If Apple or Google does not answer, the email goes out. Nothing on a lock screen says an amount, an address or a note.
 
 **Rules for every message**
 
@@ -486,6 +492,7 @@ A locked phone can be read by everybody who walks past. So no notice says an amo
 | 5.23 | Account deleted | `account_deleted` |
 | 5.24 | Tell me when they open | `tell_me_when` |
 | 5.25 | New sign-in | `new_sign_in` |
+| – | A new passkey | `passkey_added` |
 | 5.26 | License runs out soon | `license_ends` |
 | 5.27 | Trial ending | `fee_changes` |
 | 5.28 | Welcome | `welcome` |
@@ -622,6 +629,7 @@ A locked phone can be read by everybody who walks past. So no notice says an amo
 | `not_here_yet` | Only on the phone: they looked, and nobody was there |
 | `friend_at_closed_door` | Only on the phone: the friend stands at a closed door |
 | `is_it_you_code` | Six numbers for a tablet of the shop |
+| `go_on_here` | What does not open on a device of the shop: a page before a sign-in at another company, or a file with amounts |
 
 ## 4. What wakes us up
 
@@ -638,6 +646,7 @@ A locked phone can be read by everybody who walks past. So no notice says an amo
 | Too many of our emails come back: three or more, and more than 2% in a week. From 4% on Resend [may stop all of them](https://resend.com/docs/knowledge-base/account-quotas-and-limits), the codes to sign in too | Phone, daytime | 5 minutes |
 | Our plan at Resend is used up for the day or the month. What waits is tried every 15 minutes, and no try counts | Phone, daytime | At once |
 | A message is stuck, or a job is silent | Email, and a line on 10.1 | An hour |
+| Apple believes our cards for the wallet only for 30 more days, and once more 7 days before (`wallet_ends`) | Email. In the last week by phone, daytime | The same day |
 | A shop is late with an order | A line on 10.1 | The same day |
 | A bank dispute has to be answered within 3 days | Email. On the last day by phone | The same day |
 | A question or a report waits more than 4 working hours | Email | The same day |
@@ -706,6 +715,7 @@ The lawyer reads this table together with the privacy policy (11.10). Every line
 | Who stood at a counter (`arrival`) | 1 day (`arrivals`). What stays is only a count for each shop and day: how often it rang, and how fast somebody answered (`arrival_day`) | Deleted |
 | The link of a friend who picks up, and the address to which we sent it (`friend_pickup`) | It leads nowhere once the bag is picked up. 90 days after that (`invitations`) | Deleted |
 | The order on a lock screen, and a phone that paid without an account (`live_order`, `guest_phone`) | 2 days after the order is over (`lock_screens`) | Deleted |
+| A card in a wallet, and the iPhones that have it (`wallet_card`, `wallet_phone`) | 30 days after the order is over (`wallets`) | Deleted. The card stays on the phone until somebody throws it away, and says that it is over |
 | “What happened”, for the team of a shop (`shop_note`) | 14 days (`shop_notes`) | Deleted |
 | A tablet or a phone that belongs to a shop (`shop_device`) | Until somebody signs it out, and 3 days more, for what was tapped on it before. One that nobody let in: 3 days (`shop_devices`) | Deleted |
 | A link from one of our apps into the website (`web_link`) | It works once, within a minute. 3 days (`shop_devices`) | Deleted |

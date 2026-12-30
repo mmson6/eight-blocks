@@ -9,6 +9,7 @@ import { useGo } from "@eightblocks/phone/kit/go";
 import { Icon } from "@eightblocks/phone/kit/icon";
 import { Press } from "@eightblocks/phone/kit/press";
 import { say } from "@eightblocks/phone/kit/say";
+import { useHoldsStill } from "@eightblocks/phone/kit/still";
 import { On, T } from "@eightblocks/phone/kit/text";
 import { type Field, fieldOf } from "@eightblocks/phone/look/colors";
 import { useLook } from "@eightblocks/phone/look/look";
@@ -50,6 +51,8 @@ export function useRing(): { readonly page: ReactNode; readonly isLine: boolean 
   const { keys } = closed.useNow();
   const now = ringFor({ here: pulse?.here ?? [], device, atRest, now: serverNow(), closed: keys });
   useSounds(now);
+  // It lies down over whatever somebody was about to press.
+  useHoldsStill([now.shows, ...now.who.map(keyOf)].join());
   useTestRing(device?.kind === "tablet" ? (pulse?.device?.ringAskedAt ?? null) : null);
   const [first] = now.who;
   if (now.shows === "none" || !first) return NOBODY;

@@ -1,4 +1,5 @@
 import type { CoffeeColor } from "@eightblocks/contracts";
+import { coffeeField, type Field } from "@eightblocks/words";
 import { byOs } from "./os";
 
 // Every color of the app stands in this file (docs/DESIGN.md, "The app"). A screen takes them by their name from `useLook`.
@@ -135,38 +136,14 @@ const dark: Colors = {
 
 export const colorsOf = (isDark: boolean): Colors => (isDark ? dark : light);
 
-/** What a coffee stands on. It stays the same at night. */
-export interface Field {
-  readonly field: string;
-  readonly ink: string;
-  /** Quiet words on it, still 4.5 to 1. */
-  readonly soft: string;
-}
-
-const FIELDS: Readonly<Record<CoffeeColor, Field>> = {
-  raspberry: { field: "#B9405C", ink: "#FFFFFF", soft: "#FFEDF0" },
-  currant: { field: "#8E2A40", ink: "#FFFFFF", soft: "#FBD9E0" },
-  plum: { field: "#5B3A5E", ink: "#FFFFFF", soft: "#EBDDED" },
-  rust: { field: "#B04A2F", ink: "#FFFFFF", soft: "#FFEAE3" },
-  peach: { field: "#F2C6AE", ink: "#2A1710", soft: "#6B4636" },
-  blossom: { field: "#EBCBD3", ink: "#2E161D", soft: "#6E4450" },
-  mango: { field: "#F0A85A", ink: "#2C1904", soft: "#5E3A10" },
-  honey: { field: "#EDB64B", ink: "#2C1E02", soft: "#614508" },
-  straw: { field: "#E2C272", ink: "#2A2008", soft: "#5E4A1A" },
-  lemon: { field: "#EFD36B", ink: "#2A2204", soft: "#5F4F10" },
-  lime: { field: "#C3CC7A", ink: "#1F230A", soft: "#4A511E" },
-  sage: { field: "#A9BDA3", ink: "#142016", soft: "#33473A" },
-  caramel: { field: "#E09A5C", ink: "#2A1606", soft: "#573210" },
-  hazelnut: { field: "#D9B68E", ink: "#2A1C0E", soft: "#5F4527" },
-  cinnamon: { field: "#9C5834", ink: "#FFFFFF", soft: "#FFF1E8" },
-  cocoa: { field: "#54402F", ink: "#FFFFFF", soft: "#E8DACD" },
-  chocolate: { field: "#2A201C", ink: "#FFFFFF", soft: "#D9CCC5" },
-  smoke: { field: "#3A3A3C", ink: "#FFFFFF", soft: "#D6D6D9" },
-};
+export type { Field };
+/** A blend that only one café gets has no page of its own, and so nobody has given it a color. */
+export const NO_COLOR = "gray";
+const GRAY: Field = { field: "#B9BDC3", ink: "#15171A", soft: "#3E4349" };
 
 /** An app does not know the colors that came after it. */
 export const fieldOf = (color: CoffeeColor | (string & {}) | null | undefined): Field =>
-  (FIELDS as Readonly<Record<string, Field>>)[color ?? ""] ?? FIELDS.straw;
+  color === NO_COLOR ? GRAY : coffeeField(color);
 
 /** These are so dark that a darker ground on them would not be seen. */
 const DARKEST: ReadonlySet<string> = new Set(["#2A201C", "#3A3A3C", "#15171A", "#24272B"]);

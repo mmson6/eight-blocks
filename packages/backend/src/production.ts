@@ -21,6 +21,7 @@ import {
   makeStripePayments,
   makeStripePayouts,
   makeTheirStore,
+  makeWalletCards,
   makeWebhookAlarm,
   makeWebPages,
   noLetters,
@@ -77,6 +78,7 @@ export function productionOutside(config: Config, waits: keyof typeof LONGEST_MS
     bankFeed: makeStripeBank(config.bankAccounts ? stripe : null, systemClock),
     phone: makePhoneCaller(config.twilio),
     notices: makeNoticeSender(config.push),
+    walletCards: makeWalletCards(config.wallets),
     webPages: makeWebPages(),
     signInPlugins: undefined,
   };

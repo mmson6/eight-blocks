@@ -60,7 +60,7 @@ export async function loadShelves(
       left join taste_answer a on a.order_item_id = i.id
       left join lateral (select sum(b.bags) as bags from problem_report b
                          where b.order_item_id = i.id and b.status = 'approved' and b.reason <> 'not_my_taste') bad on true
-      where o.user_id = any (${users}) and o.status = 'fulfilled' and not o.is_test and not o.is_gift
+      where o.user_id = any (${users}) and o.status = 'fulfilled' and (not o.is_test or o.is_sample) and not o.is_gift
         and (o.fulfilled_at >= ${since}
              or i.id in (select s.order_item_id from shelf_bag s
                          where s.user_id = any (${users}) and s.state in ('open', 'frozen')))
@@ -106,7 +106,7 @@ export async function loadShelves(
       .select("user_id")
       .distinct()
       .where("user_id", "in", users)
-      .where("is_test", "=", false)
+      .where(sql<boolean>`(not is_test or is_sample)`)
       .where("is_gift", "=", false)
       .where("status", "in", ["placed", "scheduled", "roasted", "ready", "shipped"])
       .execute();

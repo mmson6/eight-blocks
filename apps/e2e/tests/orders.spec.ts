@@ -126,6 +126,23 @@ test("ready, the code, a friend, and picked up", { tag: ["@s20", "@s21"] }, asyn
   await expect(title(page)).toHaveText("Come by until 3:00 pm today");
   await expect(page.getByText("At the counter, say your name: Dana Kim.")).toBeVisible();
   await see("3.2");
+  // The same as a card for the wallet of the phone (App 5.10), for people who never install our app.
+  const name =
+    { computer: "Google", android: "Google", iphone: "Apple" }[test.info().project.name] ?? "Google";
+  const wallet = page.getByRole(name === "Apple" ? "link" : "button", { name: `Add to ${name} Wallet` });
+  await expect(wallet).toBeVisible();
+  if (name === "Apple") {
+    const file = await page.request.get((await wallet.getAttribute("href")) ?? "");
+    expect(file.headers()["content-type"]).toBe("application/vnd.apple.pkpass");
+    expect(JSON.parse(await file.text()).card).toMatchObject({
+      about: "Pick up at Blue Door",
+      when: { says: "Ready" },
+    });
+  } else {
+    const [going] = await Promise.all([page.waitForRequest(/^https:\/\/pay\.google\.com\//), wallet.click()]);
+    expect(going.url()).toContain("/gp/v/save/pretend.");
+    await page.goto(`/orders/${number}`);
+  }
 
   await page.getByRole("link", { name: "Show my code" }).click();
   await expect(title(page)).toHaveText("Dana Kim");

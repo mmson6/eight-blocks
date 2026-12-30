@@ -116,6 +116,71 @@ test("whoever weighs goes on, and one line says who waits", { tag: ["@s113"] }, 
   expect(here).not.toBeNull();
 });
 
+test("a tablet stands at its place, and goes back there ten minutes after the last touch", {
+  tag: ["@s125"],
+}, async ({ phone, given, browser }) => {
+  test.skip(!phone.isTablet, "A phone goes nowhere by itself.");
+  await sixOrders(given);
+  await phone.clock({ to: AT.roast });
+  // Beside the roaster it begins with the roast, and not with the first page.
+  await shopTablet(phone, browser, given, { place: "roaster" });
+  await expect(phone.text("batches done")).toBeVisible();
+  const guji = await coffeeId(phone, browser, given, "Guji");
+  await phone.press("It is weighed");
+  await phone.open(`/weigh?on=2027-04-20&coffee=${guji}&batch=1`);
+  for (const key of ["4", "Point", "1"]) await phone.press(key);
+  await wait(phone, 2);
+  await phone.open("/coffees");
+  await wait(phone, 300);
+  await phone.page.getByRole("dialog", { name: "The screen is dark" }).click();
+  await expect(phone.page.getByRole("tab", { name: "Coffees" })).toHaveAttribute("aria-selected", "true");
+  await wait(phone, 640);
+  await phone.page.getByRole("dialog", { name: "The screen is dark" }).click();
+  await expect(phone.page.getByRole("tab", { name: "Roast" })).toHaveAttribute("aria-selected", "true");
+  // What was begun is not lost, and the first page leads back to it.
+  await phone.page.getByRole("tab", { name: "Today" }).click();
+  await phone.press(/^Go on where you were/);
+  await expect(phone.text("4.1").first()).toBeVisible();
+});
+
+test("the counter shows by itself what is due: first the bags for the shelf, then the count", {
+  tag: ["@s115", "@s122"],
+}, async ({ phone, given, browser }) => {
+  test.skip(!phone.isTablet, "A phone goes nowhere by itself.");
+  const n = await sixOrders(given);
+  await given.until(n.Dana ?? "", "roasted");
+  await phone.clock({ to: AT.morning });
+  await shopTablet(phone, browser, given, { place: "counter" });
+  await expect(phone.title(/^Put the bags for \d people on the shelf\.$/)).toBeVisible();
+  await phone.press("All of them");
+  await phone.press(/^Tell \d people it is ready$/);
+  await wait(phone, 30);
+  await phone.page.getByRole("tab", { name: "Orders" }).click();
+  await expect(phone.text("On the shelf, A to Z")).toBeVisible();
+  // Nine minutes before three.
+  await phone.clock({ to: "2027-04-21T19:51:00Z" });
+  await phone.open("/orders");
+  await wait(phone, 100);
+  await expect(phone.title(/^\d bags for \d people\.$/)).toBeVisible();
+});
+
+test("a keyboard in front of the tablet presses the large keys", { tag: ["@s125"] }, async ({
+  phone,
+  given,
+}) => {
+  const n = await sixOrders(given);
+  await given.until(n.Dana ?? "", "ready");
+  await phone.clock({ to: AT.counter });
+  await phone.page.addInitScript(() => Object.assign(window, { howItIs: { hasKeyboard: true } }));
+  await workAs(phone, "jamie", "/code");
+  const says = (words: string) => phone.page.getByLabel(words);
+  await expect(says("0 of 4 numbers typed")).toBeVisible();
+  await phone.page.keyboard.type("40");
+  await expect(says("2 of 4 numbers typed")).toBeVisible();
+  await phone.page.keyboard.press("Backspace");
+  await expect(says("1 of 4 numbers typed")).toBeVisible();
+});
+
 test("nobody touches it, so it turns dark, and still says what is next", { tag: ["@s125"] }, async ({
   phone,
   given,

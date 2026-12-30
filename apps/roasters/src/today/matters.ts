@@ -111,7 +111,8 @@ export const roughly = (minutes: number): string => {
   return `about ${whole === 0 ? "half an hour" : `${whole}${half ? "½" : ""} hour${whole > 1 || half ? "s" : ""}`}`;
 };
 
-const COUNT_FROM = 3_600_000;
+/** So long before closing the count becomes the large thing. From the morning on it is a line. */
+const COUNT_FROM = 600_000;
 const QUESTION: Readonly<Record<string, (name: string) => string>> = {
   not_there: (n) => `Is ${n}’s bag still there?`,
   not_ready: (n) => `Is ${n}’s bag still there?`,
@@ -145,12 +146,13 @@ export function dayOf(o: {
   const roast = t.roast && t.roast.on === work.today && t.roast.status !== "cancelled" ? t.roast : null;
   const isRoasted = plan ? plan.roastedAt !== null : roast?.status === "roasted";
   const toPack = plan?.bagsToPack ?? [];
-  const unpacked = toPack.filter((b) => !b.packed).length;
-  const counts =
-    t.closing !== null &&
-    t.closing.counted === null &&
-    shelf.length > 0 &&
-    Date.parse(t.closing.at) - Date.parse(t.now) <= COUNT_FROM;
+  // Many shops never tick a bag. What stands on the shelf, or is gone, was packed.
+  const isOut = new Set(
+    [...o.pickups, ...o.toSetAside.filter((l) => !waiting.includes(l))].map((l) => l.number),
+  );
+  const unpacked = toPack.filter((b) => !b.packed && !isOut.has(b.number)).length;
+  const counts = t.closing !== null && t.closing.counted === null && shelf.length > 0;
+  const closesSoon = t.closing !== null && Date.parse(t.closing.at) - Date.parse(t.now) <= COUNT_FROM;
 
   const stage = ((): Stage => {
     const [first] = here;
@@ -165,17 +167,6 @@ export function dayOf(o: {
           .sort()[0] ?? null;
       return { is: "late_ready", lines: lateReady, promised, times: t.newTimes };
     }
-    if (due.length > 0) {
-      const by =
-        due
-          .map((l) => l.pickupFrom)
-          .filter((p) => p !== null)
-          .sort()[0] ?? null;
-      return { is: "shelf", bags: bagsIn(due), people: due.length, by, coffees: byCoffee(due) };
-    }
-    if (counts && t.closing)
-      return { is: "count", bags: bagsIn(shelf), people: shelf.length, closes: t.closing.at };
-    if (roast && !isRoasted && roast.grams > 0) return roastStage(roast, plan);
     if (roast && isRoasted && unpacked > 0)
       return {
         is: "pack",
@@ -185,6 +176,17 @@ export function dayOf(o: {
         people: new Set(toPack.map((b) => b.number)).size,
         at: plan?.roastedAt ?? null,
       };
+    if (due.length > 0) {
+      const by =
+        due
+          .map((l) => l.pickupFrom)
+          .filter((p) => p !== null)
+          .sort()[0] ?? null;
+      return { is: "shelf", bags: bagsIn(due), people: due.length, by, coffees: byCoffee(due) };
+    }
+    if (counts && closesSoon && t.closing)
+      return { is: "count", bags: bagsIn(shelf), people: shelf.length, closes: t.closing.at };
+    if (roast && !isRoasted && roast.grams > 0) return roastStage(roast, plan);
     return { is: "calm", isClosedToday: t.closing === null };
   })();
 

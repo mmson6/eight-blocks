@@ -7,6 +7,7 @@ import {
 } from "@eightblocks/core";
 import { sql } from "kysely";
 import type { Scoped } from "../actor";
+import { asSystem } from "../roles";
 
 // What stands beside the roaster and on the packing table right now: weights, ticks, and in which order somebody roasts. Read as the person who
 // asks, because it is a matter of the team.
@@ -95,6 +96,21 @@ export async function benchOf(
       isCorrected: false,
     });
   }
+  // A blend that only one café gets. It stands in the plan under its own id, and in no roast log.
+  const forCafes = await trx.selectFrom("cafe_batch").selectAll().where("roast_id", "=", roast.id).execute();
+  for (const b of forCafes)
+    add(b.coffee_id, {
+      id: null,
+      number: b.number,
+      state: b.green_lb === null ? "checked" : b.roasted_lb === null ? "in_work" : "weighed",
+      greenGrams: grams(b.green_lb),
+      roastedGrams: grams(b.roasted_lb),
+      at: b.weighed_at,
+      by: b.weighed_by,
+      because: null,
+      gotAway: false,
+      isCorrected: false,
+    });
   for (const list of batches.values()) list.sort((a, b) => a.number - b.number);
 
   const order = await trx
@@ -102,6 +118,14 @@ export async function benchOf(
     .select(["product_id", "place"])
     .where("roastery_id", "=", shopId)
     .execute();
+  const theirs = await asSystem(trx, () =>
+    trx
+      .selectFrom("wholesale_coffee")
+      .select(["id", "roast_place"])
+      .where("roastery_id", "=", shopId)
+      .where("roast_place", "is not", null)
+      .execute(),
+  );
   const without = await trx
     .selectFrom("roast_without")
     .select("product_id")
@@ -114,7 +138,10 @@ export async function benchOf(
     .executeTakeFirst();
   return {
     batches,
-    places: new Map(order.map((o) => [o.product_id, o.place])),
+    places: new Map([
+      ...order.map((o) => [o.product_id, o.place] as const),
+      ...theirs.map((o) => [o.id, o.roast_place ?? 0] as const),
+    ]),
     without: new Set(without.map((x) => x.product_id)),
     ranges: await rangesOf(trx, shopId),
     batchesAnHour: machine ? Number(machine.batches_an_hour) : null,

@@ -7,6 +7,7 @@ import { Button } from "@eightblocks/phone/kit/button";
 import { Wrong } from "@eightblocks/phone/kit/field";
 import { useGo } from "@eightblocks/phone/kit/go";
 import { say } from "@eightblocks/phone/kit/say";
+import { useHoldsStill } from "@eightblocks/phone/kit/still";
 import { T } from "@eightblocks/phone/kit/text";
 import { fieldOf } from "@eightblocks/phone/look/colors";
 import * as w from "@eightblocks/words";
@@ -274,6 +275,7 @@ export function StageShown({
 }) {
   const { work } = useShop();
   const now = useNowField();
+  useHoldsStill("who" in stage ? stage.who.id : stage.is);
   switch (stage.is) {
     case "here":
       return <Here key={stage.who.id} who={stage.who} Of={Of} needsCode={needsCode} />;

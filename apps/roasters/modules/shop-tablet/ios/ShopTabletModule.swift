@@ -1,5 +1,6 @@
 import AVFAudio
 import ExpoModulesCore
+import GameController
 import UIKit
 import WidgetKit
 
@@ -13,7 +14,10 @@ public class ShopTabletModule: Module {
       let device = UIDevice.current
       device.isBatteryMonitoringEnabled = true
       let sound = AVAudioSession.sharedInstance()
-      var says: [String: Any] = ["volume": Double(sound.outputVolume)]
+      var says: [String: Any] = [
+        "volume": Double(sound.outputVolume),
+        "hasKeyboard": GCKeyboard.coalesced != nil,
+      ]
       // A simulated one has no battery.
       if device.batteryState != .unknown && device.batteryLevel >= 0 {
         says["battery"] = Int((device.batteryLevel * 100).rounded())

@@ -395,7 +395,7 @@ function CameOut({
   const shape = useShape();
   const [unit, setUnit] = useUnit();
   const first = (u: Unit) => weighed(batch.greenGrams ?? now.each, u);
-  const scale = `weigh/${plan.id}/${c.id}/${batch.number}`;
+  const scale = `weigh/${plan.on}/${c.id}/${batch.number}`;
   const [green, setGreen, sentGreen] = useTyped(`${scale}/green`, first(unit));
   const before = batch.roastedGrams === null ? "" : weighed(batch.roastedGrams, unit);
   const [out, setOut, sentOut] = useTyped(`${scale}/out`, before);
@@ -533,7 +533,7 @@ function CameOut({
             {units}
           </Box>
           <Box gap={12} style={{ flex: 1.1 }}>
-            <KeysHere onKey={onKey} whole={unit === "g"} />
+            <KeysHere onKey={onKey} onReturn={() => void save()} whole={unit === "g"} />
             {button}
           </Box>
         </Box>
@@ -543,18 +543,26 @@ function CameOut({
           {says}
           <View style={{ flexGrow: 1 }} />
           {units}
-          <Keys onKey={onKey} whole={unit === "g"} h={58} />
+          <Keys onKey={onKey} onReturn={() => void save()} whole={unit === "g"} h={58} />
         </>
       )}
     </Pane>
   );
 }
 /** As high as there is room above the button. */
-function KeysHere({ onKey, whole }: { readonly onKey: (key: string) => void; readonly whole: boolean }) {
+function KeysHere({
+  onKey,
+  onReturn,
+  whole,
+}: {
+  readonly onKey: (key: string) => void;
+  readonly onReturn: () => void;
+  readonly whole: boolean;
+}) {
   const { height } = useLook();
   const shape = useShape();
   const h = shape === "wide" ? (height - 330) / 4 - 8 : 84;
-  return <Keys onKey={onKey} whole={whole} h={Math.max(56, Math.min(112, h))} gap={10} />;
+  return <Keys onKey={onKey} onReturn={onReturn} whole={whole} h={Math.max(56, Math.min(112, h))} gap={10} />;
 }
 
 function Weight({

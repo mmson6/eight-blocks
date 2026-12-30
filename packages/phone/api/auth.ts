@@ -3,13 +3,17 @@ import { ourFetch } from "./ask";
 import { SITE } from "./site";
 
 /** The library that signs people in answers under /v1/auth. We need few of its calls, so nothing of it lies in the app. */
-export async function auth<T = unknown>(path: string, body: unknown): Promise<T> {
+export async function auth<T = unknown>(path: string, body?: unknown): Promise<T> {
   let answer: Response;
   try {
     answer = await ourFetch(`${SITE}/v1/auth${path}`, {
-      method: "POST",
-      headers: { "content-type": "application/json" },
-      body: JSON.stringify(body),
+      ...(body === undefined
+        ? {}
+        : {
+            method: "POST",
+            headers: { "content-type": "application/json" },
+            body: JSON.stringify(body),
+          }),
     });
   } catch {
     throw new ApiError("no_answer", 0);

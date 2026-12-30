@@ -84,6 +84,8 @@ export interface Accounts {
 
   /** Signs out everywhere, except in this one browser. */
   endSessions(userId: string, except: string | null): Promise<void>;
+  /** All of them, whenever they were made. One of us keeps theirs: another one can only be made with it. */
+  dropPasskeys(userId: string): Promise<void>;
   /** Google, Apple and passkeys that were added after this moment. */
   dropWaysSince(userId: string, since: Date): Promise<void>;
 

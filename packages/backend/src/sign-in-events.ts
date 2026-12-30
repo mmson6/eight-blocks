@@ -9,7 +9,7 @@ import type {
   Tx,
   UnitOfWork,
 } from "@eightblocks/core";
-import { isDevice, type makeWebLinks } from "@eightblocks/core";
+import { isDevice, type makeSampleShop, type makeWebLinks } from "@eightblocks/core";
 import { newEmailCode, render, signInCode } from "@eightblocks/emails";
 import type { Config } from "./config";
 import { type Limits, SIGN_IN_CODES } from "./limits";
@@ -57,6 +57,7 @@ export interface SignInEventDeps {
   readonly preparedShops: Pick<ReturnType<typeof makePreparedShops>, "whoseButton">;
   readonly shopDevices: Pick<DevicesOfShops, "signsIn">;
   readonly webLinks: Pick<ReturnType<typeof makeWebLinks>, "take" | "hang">;
+  readonly sampleShop: Pick<ReturnType<typeof makeSampleShop>, "isReviewer" | "signedIn">;
 }
 
 /** What follows from signing in. The code goes out at once, because somebody waits for it. */
@@ -67,6 +68,8 @@ export function makeSignInEvents(deps: SignInEventDeps): SignInEvents {
     // Whoever asks from however many places: one inbox gets so many codes and no more.
     mayAskForCode: (email) =>
       config.callLimits ? deps.limits.allows("sign_in_code", email, SIGN_IN_CODES) : Promise.resolve(true),
+
+    codeThatStays: (email) => (deps.sampleShop.isReviewer(email) ? (config.appReview?.code ?? null) : null),
 
     async sendCode(to, code, why) {
       const mail = why === "new_email" ? newEmailCode(code) : signInCode(code);
@@ -91,7 +94,17 @@ export function makeSignInEvents(deps: SignInEventDeps): SignInEvents {
     },
     emailChanged: (o) => deps.me.emailChanged(o),
     mayChangePasskeys: (o) => deps.ourStaff.mayChangePasskeys(o),
-    passkeyAdded: (o) => deps.ourStaff.passkeyAdded(o.email),
+    async passkeyAdded({ userId, email, name }) {
+      await deps.ourStaff.passkeyAdded(email);
+      const at = deps.clock.now().toISOString();
+      await unit.run(system, (tx) =>
+        tx.outbox.add({
+          kind: "email",
+          email: "passkey_added",
+          about: { userId, name: name.slice(0, 60), at },
+        }),
+      );
+    },
 
     async joined({ userId }) {
       await unit.run(system, (tx) => tx.outbox.add({ kind: "email", email: "welcome", about: { userId } }));
@@ -116,6 +129,7 @@ export function makeSignInEvents(deps: SignInEventDeps): SignInEvents {
         return { email: user.email, others: sessions.map((s) => deviceName(s.user_agent ?? "")) };
       });
       await deps.bringGuestOrders({ userId, email });
+      await deps.sampleShop.signedIn(email);
       const device = deviceName(userAgent);
       if (others.length > 0 && !others.includes(device)) {
         await unit.run(system, (tx) =>

@@ -21,6 +21,7 @@ export interface PackedBag {
 }
 export interface BatchPlace {
   readonly roastId: string;
+  /** Of a coffee, or of a blend that only one café gets. That one is no product. */
   readonly productId: string;
   readonly number: number;
 }
@@ -46,6 +47,13 @@ export interface Hands {
     at: Date,
   ): Promise<void>;
   takeOut(shopId: string, batch: BatchPlace): Promise<void>;
+  /** Both weights of a blend for one café. False: it is a coffee of the shop, and belongs into its roast log. */
+  weighForCafe(
+    shopId: string,
+    batch: BatchPlace & { readonly greenLb: number; readonly roastedLb: number },
+    by: string,
+    at: Date,
+  ): Promise<boolean>;
   printed(shopId: string, what: "stickers" | "labels", at: Date): Promise<void>;
   habits(shopId: string, h: Habits): Promise<void>;
   counted(shopId: string, by: string, at: Date): Promise<void>;
@@ -97,6 +105,17 @@ export function makeHands({ unit, clock }: WorkDeps) {
       change(m, async (tx) => {
         await mustHave(tx, m, batch.roastId);
         await tx.hands.takeOut(m.shopId, batch);
+      }),
+
+    weighForCafe: (
+      m: Member,
+      batch: BatchPlace & { readonly greenLb: number; readonly roastedLb: number },
+      when: TapTime = {},
+    ): Promise<boolean> =>
+      change(m, async (tx, now) => {
+        await mustHave(tx, m, batch.roastId);
+        if (batch.roastedLb > batch.greenLb) throw new Refused("invalid_request", { field: "roastedLb" });
+        return tx.hands.weighForCafe(m.shopId, batch, m.userId, tappedAt(now, when));
       }),
 
     habits: (m: Member, h: Habits): Promise<void> => change(m, (tx) => tx.hands.habits(m.shopId, h)),

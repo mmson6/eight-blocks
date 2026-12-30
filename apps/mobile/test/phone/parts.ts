@@ -56,16 +56,55 @@ const emitter = {
 };
 
 jest.doMock("expo", () => {
-  const expo = real("expo") as { requireNativeModule: (name: string) => unknown };
+  const expo = real("expo") as {
+    requireNativeModule: (name: string) => unknown;
+    requireNativeView: (name: string) => unknown;
+  };
   const parts: Readonly<Record<string, object>> = {
     // modules/label-reader
     LabelReader: { read: async () => [] },
+    // modules/lock-screen: what stands outside of the app
+    LockScreen: {
+      setUp: nothing,
+      setPhone: nothing,
+      liveToken: () => null,
+      show: later,
+      keepOnly: later,
+      find: nothing,
+      setSayings: nothing,
+      hasWidget: async () => false,
+      wakeWidgets: nothing,
+    },
+    // modules/wallet
+    Wallet: { canAdd: () => true, add: async () => true },
     ExpoNotificationsEmitter: emitter,
     ExpoNotificationChannelManager: {},
     ExpoNotificationChannelGroupManager: {},
   };
-  return { ...expo, requireNativeModule: (name: string) => parts[name] ?? expo.requireNativeModule(name) };
+  const { createElement } = real("react") as unknown as typeof import("react");
+  const { Pressable } = real("react-native") as unknown as typeof import("react-native");
+  /** Apple's own button for a card. */
+  const ofApple = ({ onAdd, ...rest }: { readonly onAdd: () => void }) =>
+    createElement(Pressable, { ...rest, accessibilityRole: "button", onPress: onAdd });
+  return {
+    ...expo,
+    requireNativeModule: (name: string) => parts[name] ?? expo.requireNativeModule(name),
+    requireNativeView: (name: string) => (name === "Wallet" ? ofApple : expo.requireNativeView(name)),
+  };
 });
+jest.doMock("expo-widgets", () => ({
+  widgetsDirectory: null,
+  createWidget: () => ({ updateTimeline: nothing, updateSnapshot: nothing }),
+  createLiveActivity: () => ({}),
+}));
+jest.doMock("expo-quick-actions", () => ({ initial: null, setItems: later, addListener: listener }));
+jest.doMock("expo-task-manager", () => ({ defineTask: nothing }));
+// They close the window each time. How a passkey is made shows a browser (apps/e2e/app/signin.spec.ts).
+jest.doMock("react-native-passkeys", () => ({
+  isSupported: () => true,
+  get: async () => null,
+  create: async () => null,
+}));
 // The one for fingers asks the one for movements for its second engine, and there is only one here.
 jest.doMock("react-native-worklets", () => ({
   ...real("react-native-worklets"),

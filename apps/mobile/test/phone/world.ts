@@ -126,6 +126,7 @@ export function addressesOf(paths: typeof Paths, o: World): readonly string[] {
     paths.signinCode,
     paths.signinName,
     paths.signinKnown,
+    paths.signinPasskey,
     // Buying
     paths.bag,
     paths.bagLine(0),
@@ -144,6 +145,7 @@ export function addressesOf(paths: typeof Paths, o: World): readonly string[] {
     // Orders
     ...[o.ready, o.next, o.home, o.regular].map((one) => paths.order(one.number)),
     paths.counter(o.ready.number),
+    paths.counterName(o.ready.number),
     paths.code(o.ready.number),
     paths.friend(o.ready.number),
     paths.askFriend(o.ready.number),
@@ -177,6 +179,7 @@ export function addressesOf(paths: typeof Paths, o: World): readonly string[] {
     paths.scan,
     paths.scanned,
     paths.addBag,
+    paths.brewNow,
     paths.brewGuides,
     paths.brewCoffee(shop, coffee),
     paths.brewing("pour_over"),
@@ -208,6 +211,7 @@ export function addressesOf(paths: typeof Paths, o: World): readonly string[] {
     paths.look,
     paths.brewSettings,
     paths.signInWays,
+    paths.passkeys,
     paths.privacy,
     paths.dataCopy,
     paths.leave,

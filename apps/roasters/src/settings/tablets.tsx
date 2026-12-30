@@ -104,26 +104,13 @@ export function TabletsPage() {
   );
 }
 
-const JUST_NOW = 2 * 60_000;
-const LOW = 20;
-/** "iPad, charging. Heard from it a minute ago" */
-export function howItIs(d: ShopDevice, now: string, timeZone: string, today: string): string {
-  const power = d.isCharging
-    ? "charging"
-    : d.battery === null
-      ? null
-      : `${d.battery}% battery${d.battery <= LOW ? ", please charge it" : ""}`;
-  const seen = !d.seenAt
-    ? "Not heard from it yet"
-    : Date.parse(now) - Date.parse(d.seenAt) < JUST_NOW
-      ? "Heard from it a minute ago"
-      : `Silent since ${w.dayAndTime(d.seenAt, timeZone, today)}`;
-  return `${[d.model, power].filter(Boolean).join(", ")}. ${seen}`;
-}
 /** Why nobody would hear it. null: it is fine. */
 function troubleOf(d: ShopDevice, now: string, timeZone: string): string | null {
   if (w.isSilent(d, now)) return "We do not reach it. Is it on, and does it have Wi-Fi?";
-  if (d.canRing === false) return "Its sound is too low to hear a ring.";
+  if (d.canRing === false)
+    return d.kind === "phone"
+      ? "It does not ring, because nobody has allowed its notices."
+      : "Its sound is too low to hear a ring.";
   if (d.soundGoesTo) return `Its sound goes to “${d.soundGoesTo}”, and not to its own speaker.`;
   if (d.quietUntil && d.quietUntil > now) return `Quiet until ${w.time(d.quietUntil, timeZone)}.`;
   return null;
@@ -161,7 +148,7 @@ function Device({
           <Box flex gap={1}>
             <T k="card">{d.name}</T>
             <T k="small" tone="soft">
-              {howItIs(d, now, work.timeZone, work.today)}
+              {w.howDeviceIs(d, now, work.timeZone, work.today)}
             </T>
           </Box>
           {trouble ? <Icon name="warning" size={20} color={c.onAmber} /> : <Dot color={c.green} size={12} />}
@@ -175,54 +162,59 @@ function Device({
             </T>
           ) : null}
           <View style={{ backgroundColor: byOs(c.fill, c.page), borderRadius: 20, overflow: "hidden" }}>
-            <Unfold
-              title="Where it is"
-              end={d.place ? w.DEVICE_PLACES[d.place] : "Not said yet"}
-              isOpen={part === "place"}
-              onPress={turn("place")}
-              flush
-            >
-              {(Object.keys(w.DEVICE_PLACES) as DevicePlace[]).map((place) => (
+            {/* A phone is carried around, and rings with its notices. */}
+            {d.kind === "phone" ? null : (
+              <>
+                <Unfold
+                  title="Where it is"
+                  end={d.place ? w.DEVICE_PLACES[d.place] : "Not said yet"}
+                  isOpen={part === "place"}
+                  onPress={turn("place")}
+                  flush
+                >
+                  {(Object.keys(w.DEVICE_PLACES) as DevicePlace[]).map((place) => (
+                    <Row
+                      key={place}
+                      title={w.DEVICE_PLACES[place]}
+                      unmarked
+                      picture={<Choice on={d.place === place} />}
+                      on={d.place === place}
+                      busy={busy}
+                      onPress={() => void set({ place })}
+                    />
+                  ))}
+                </Unfold>
+                <Unfold
+                  title="When somebody is here"
+                  end={w.WHEN_HERE[d.whenHere]}
+                  isOpen={part === "here"}
+                  onPress={turn("here")}
+                  flush
+                >
+                  {(Object.keys(w.WHEN_HERE) as WhenHere[]).map((whenHere) => (
+                    <Row
+                      key={whenHere}
+                      title={w.WHEN_HERE[whenHere]}
+                      unmarked
+                      picture={<Choice on={d.whenHere === whenHere} />}
+                      on={d.whenHere === whenHere}
+                      busy={busy}
+                      onPress={() => void set({ whenHere })}
+                    />
+                  ))}
+                </Unfold>
                 <Row
-                  key={place}
-                  title={w.DEVICE_PLACES[place]}
-                  unmarked
-                  picture={<Choice on={d.place === place} />}
-                  on={d.place === place}
+                  title="Let it ring now"
                   busy={busy}
-                  onPress={() => void set({ place })}
+                  onPress={() =>
+                    void run(async () => {
+                      await ask(letItRing, { params });
+                      say("It rings within ten seconds. Do you hear it?");
+                    })
+                  }
                 />
-              ))}
-            </Unfold>
-            <Unfold
-              title="When somebody is here"
-              end={w.WHEN_HERE[d.whenHere]}
-              isOpen={part === "here"}
-              onPress={turn("here")}
-              flush
-            >
-              {(Object.keys(w.WHEN_HERE) as WhenHere[]).map((whenHere) => (
-                <Row
-                  key={whenHere}
-                  title={w.WHEN_HERE[whenHere]}
-                  unmarked
-                  picture={<Choice on={d.whenHere === whenHere} />}
-                  on={d.whenHere === whenHere}
-                  busy={busy}
-                  onPress={() => void set({ whenHere })}
-                />
-              ))}
-            </Unfold>
-            <Row
-              title="Let it ring now"
-              busy={busy}
-              onPress={() =>
-                void run(async () => {
-                  await ask(letItRing, { params });
-                  say("It rings within ten seconds. Do you hear it?");
-                })
-              }
-            />
+              </>
+            )}
             {part === "out" ? (
               <Box gap={10} p={14}>
                 <T k="small" tone="soft">

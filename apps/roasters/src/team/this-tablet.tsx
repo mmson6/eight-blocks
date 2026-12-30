@@ -9,9 +9,12 @@ import { Page } from "@eightblocks/phone/kit/page";
 import { Switch } from "@eightblocks/phone/kit/pick";
 import { Row, Rows } from "@eightblocks/phone/kit/rows";
 import { T } from "@eightblocks/phone/kit/text";
+import { useMayNotify } from "@eightblocks/phone/me/phone";
 import * as w from "@eightblocks/words";
 import type { Href } from "expo-router";
+import { Linking } from "react-native";
 import { Tile } from "../kit/parts";
+import { registerPhone } from "../out/this-phone";
 import { paths } from "../paths";
 import { askPulse, serverNow } from "../shop/pulse";
 import { useShop } from "../shop/shop";
@@ -30,7 +33,34 @@ export const WHEN_HERE: Readonly<
   nothing: { short: "Not here", name: "Not on this one" },
 };
 
-/** Behind the word "Counter": what this tablet does, for everybody on the shift (roasters 12.15). */
+/** A phone of the shop rings with its notices, like the phones of the team. So it says whether it may. */
+function Rings() {
+  const [may, look] = useMayNotify();
+  const { busy, wrong, run } = usePress();
+  if (may === null) return null;
+  return (
+    <>
+      <Row
+        picture={<Tile icon={may === "yes" ? "bell" : "bellOff"} shade={may === "yes" ? "gray" : "amber"} />}
+        title={may === "yes" ? "It rings when somebody is here" : "It does not ring"}
+        sub={may === "yes" ? "As loud as this phone is set" : "Tap here, and allow its notices"}
+        busy={busy}
+        {...(may === "yes"
+          ? {}
+          : {
+              onPress: () =>
+                void run(async () => {
+                  if (may === "no") await Linking.openSettings();
+                  else await registerPhone("ask");
+                }).then(look),
+            })}
+      />
+      {wrong ? <Wrong>{wrong}</Wrong> : null}
+    </>
+  );
+}
+
+/** Behind the word "Counter": what this tablet does, for everybody on the shift (roasters 12.15). A phone of the shop has no place (rule 86). */
 export function ThisTablet({ onOpen }: { readonly onOpen?: () => void }) {
   const { shop, work } = useShop();
   const tablet = useTablet();
@@ -42,53 +72,65 @@ export function ThisTablet({ onOpen }: { readonly onOpen?: () => void }) {
     onOpen?.();
     go(to);
   };
-  const what = tablet.kind === "phone" ? "phone" : "tablet";
+  const isPhone = tablet.kind === "phone";
+  const what = isPhone ? "phone" : "tablet";
   return (
     <Box gap={12}>
       <Box row gap={12} px={4} pb={2}>
-        <Tile icon={tablet.kind === "phone" ? "phone" : "tablet"} shade="blue" size={48} />
+        <Tile icon={what} shade="blue" size={48} />
         <Box flex>
-          <T k="card">{w.DEVICE_PLACES[tablet.place ?? "all"]}</T>
+          <T k="card">{isPhone ? "The shop’s phone" : w.DEVICE_PLACES[tablet.place ?? "all"]}</T>
           <T k="small" tone="soft">
-            {`${w.shortShop(work.name)}’s ${what}. It works as staff`}
+            {`${isPhone ? "" : `${w.shortShop(work.name)}’s tablet. `}It works as staff`}
           </T>
         </Box>
       </Box>
+      {tablet.acts ? (
+        <Box row>
+          <Acting {...tablet.acts} />
+        </Box>
+      ) : null}
       <Rows inset={62}>
-        <Row
-          picture={<Tile icon="pin" />}
-          title="Where it is"
-          end={placeWord(tablet.place)}
-          onPress={open(paths.place)}
-        />
-        <Row
-          picture={<Tile icon="people" />}
-          title="When somebody is here"
-          end={WHEN_HERE[tablet.whenHere].short}
-          onPress={open(paths.ring)}
-        />
-        <Row
-          picture={<Tile icon="bellOff" />}
-          title="Quiet for an hour"
-          sub={
-            isQuiet
-              ? `Until ${w.time(tablet.quietUntil ?? "", work.timeZone)}`
-              : "For a tasting or live music"
-          }
-          control={
-            <Switch
-              label="Quiet for an hour"
-              on={isQuiet}
-              off={busy}
-              onChange={(quiet) =>
-                void run(async () => {
-                  await ask(setThisDevice, { params: { shop }, body: { quiet } });
-                  await askPulse(shop);
-                })
+        {isPhone ? (
+          <Rings />
+        ) : (
+          <>
+            <Row
+              picture={<Tile icon="pin" />}
+              title="Where it is"
+              end={placeWord(tablet.place)}
+              onPress={open(paths.place)}
+            />
+            <Row
+              picture={<Tile icon="people" />}
+              title="When somebody is here"
+              end={WHEN_HERE[tablet.whenHere].short}
+              onPress={open(paths.ring)}
+            />
+            <Row
+              picture={<Tile icon="bellOff" />}
+              title="Quiet for an hour"
+              sub={
+                isQuiet
+                  ? `Until ${w.time(tablet.quietUntil ?? "", work.timeZone)}`
+                  : "For a tasting or live music"
+              }
+              control={
+                <Switch
+                  label="Quiet for an hour"
+                  on={isQuiet}
+                  off={busy}
+                  onChange={(quiet) =>
+                    void run(async () => {
+                      await ask(setThisDevice, { params: { shop }, body: { quiet } });
+                      await askPulse(shop);
+                    })
+                  }
+                />
               }
             />
-          }
-        />
+          </>
+        )}
         <Row picture={<Tile icon="printer" />} title="Printers" onPress={open(paths.shopAt("printers"))} />
       </Rows>
       {wrong ? <Wrong>{wrong}</Wrong> : null}
@@ -101,12 +143,14 @@ export function ThisTablet({ onOpen }: { readonly onOpen?: () => void }) {
         </Button>
       </Box>
       <Rows inset={62}>
-        <Row
-          picture={<Tile icon="person" />}
-          title="It is me"
-          sub="For numbers and prices, ten minutes"
-          onPress={open(paths.itsMe)}
-        />
+        {tablet.acts ? null : (
+          <Row
+            picture={<Tile icon="person" />}
+            title="It is me"
+            sub="For numbers and prices, ten minutes"
+            onPress={open(paths.itsMe)}
+          />
+        )}
         <Row picture={<Tile icon="help" />} title="Help" onPress={open(paths.shopAt("help"))} />
         <Row
           picture={<Tile icon="signOut" />}

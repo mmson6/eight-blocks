@@ -1,3 +1,4 @@
+import { holdStill } from "@eightblocks/phone/kit/still";
 import { useCallback, useRef, useState } from "react";
 import { useShop } from "../shop/shop";
 import { type Tap, tap } from "./queue";
@@ -17,12 +18,25 @@ export function whyNot(code: string | null): string {
       return "Please sign in again.";
     case "its_me_needed":
       return "Only a person can do that. Press “It is me” first, and do it once more.";
+    case "no_room":
+      return "There is no signal, and this device has no room left to keep it. Delete something on it, and press it once more.";
     case "update_needed":
       return "This needs the new version of the app.";
     default:
       return "Something did not work. Please try again.";
   }
 }
+
+/** After these another button stands where the finger is: the next batch, the next person. Ticks at the packing table come fast. */
+const LEADS_ON: ReadonlySet<Tap["what"]> = new Set<Tap["what"]>([
+  "batch_in",
+  "batch_out",
+  "weigh",
+  "roasted",
+  "hand_over",
+  "another_bag",
+  "still_here",
+]);
 
 /** A button of the floor: busy for a moment, and then it counts, also without a signal. `run` says whether it does. */
 export function useTap() {
@@ -39,7 +53,10 @@ export function useTap() {
       const answer = await tap(shop, what);
       isRunning.current = false;
       setBusy(false);
-      if (answer.is !== "no") return true;
+      if (answer.is !== "no") {
+        if (LEADS_ON.has(what.what)) holdStill();
+        return true;
+      }
       setWrong(says(answer.code));
       return false;
     },

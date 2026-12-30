@@ -347,6 +347,8 @@ export function setupStore(trx: Scoped, who: Who, now: () => Date): Setups {
           .selectFrom("roastery")
           .select("id")
           .where("status", "in", ["active", "paused"])
+          // The made-up one has no license and signs nothing.
+          .where("sample_day", "is", null)
           .orderBy("id")
           .execute();
         return rows.map((r) => r.id);

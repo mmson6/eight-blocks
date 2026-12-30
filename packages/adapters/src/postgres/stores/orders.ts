@@ -157,6 +157,7 @@ export async function loadOrders(trx: Scoped, now: Date, ids: readonly string[])
         acquisition: o.acquisition,
         orderSeq: o.order_seq,
         isTest: o.is_test,
+        isSample: o.is_sample,
         placedAt: o.placed_at,
         releasedAt: o.released_at,
         newBag:

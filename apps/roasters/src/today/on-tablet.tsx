@@ -30,6 +30,7 @@ import {
 } from "./other-days";
 import { DayRows, News, NextRoast, soonRows } from "./rows";
 import { StageShown } from "./stage";
+import { useUnfinishedRow } from "./unfinished-row";
 
 /** Two halves: beside each other on a tablet that lies, below each other on one that stands. */
 export function Halves({ first, children }: { readonly first: ReactNode; readonly children: ReactNode }) {
@@ -216,6 +217,7 @@ function Day() {
   const { work } = useShop();
   const held = heldOf(work);
   const { day, shown } = useDay(held !== null);
+  const unfinished = useUnfinishedRow();
   const t = day.data;
   if (!t || !shown)
     return (
@@ -268,7 +270,7 @@ function Day() {
       ) : null}
       {held && isUrgent ? <DayRows rows={[heldRow(held, work)]} /> : null}
       <Rest shown={shown} isHeld={held !== null && !isUrgent} />
-      <DayRows rows={soonRows(t.soon, work.today)} />
+      <DayRows rows={[...unfinished, ...soonRows(t.soon, work)]} />
       {t.next && (held || !isCalm) && !shown.hours.some((h) => h.key === "orders") ? (
         <NextRoast next={t.next} />
       ) : null}
@@ -311,12 +313,13 @@ function Rest({ shown, isHeld }: { readonly shown: DayShown; readonly isHeld: bo
 }
 
 function Setup() {
-  const { steps, left } = useSetup();
+  const { work } = useShop();
+  const { setup, steps, left } = useSetup();
   return (
     <Halves
       first={
-        <QuietHalf title={steps.length > 0 ? setupTitle(left) : "Until you open"}>
-          {steps.length > 0 ? <SetupWords left={left} all={steps.length} /> : null}
+        <QuietHalf title={setupTitle(setup.data, left, work)}>
+          <SetupWords setup={setup.data} left={left} all={steps.length} />
         </QuietHalf>
       }
     >

@@ -52,19 +52,19 @@ export type TapSays =
  */
 const before = keptValue<Queue>("taps") ?? { taps: [], missed: [] };
 const queue = makeShared<Queue>({ ...before, taps: before.taps.map((t) => ({ ...t, isDone: false })) });
-const change = (to: (now: Queue) => Partial<Queue>): void => {
+const change = (to: (now: Queue) => Partial<Queue>): boolean => {
   queue.set(to);
-  keep("taps", queue.now());
+  return keep("taps", queue.now());
 };
 /** What this device has tapped and no list knows yet. */
 export const useTaps = (): readonly KeptTap[] => queue.useNow().taps;
 export const useMissed = (): readonly Missed[] => queue.useNow().missed;
 export const missIt = (one: Omit<Extract<Missed, { is: "words" }>, "is">): void =>
-  change((q) => ({ missed: [...q.missed, { ...one, is: "words" }] }));
+  void change((q) => ({ missed: [...q.missed, { ...one, is: "words" }] }));
 export const lookedAt = (id: string): void =>
-  change((q) => ({ missed: q.missed.filter((m) => m.id !== id) }));
+  void change((q) => ({ missed: q.missed.filter((m) => m.id !== id) }));
 /** Somebody has signed out, and the taps are sent, or lost with them. */
-export const forgetTaps = (): void => change(() => ({ taps: [], missed: [] }));
+export const forgetTaps = (): void => void change(() => ({ taps: [], missed: [] }));
 /** The same for what stands outside of the app: its widgets. */
 export const keptTaps = (shop: string): readonly KeptTap[] => queue.now().taps.filter((t) => t.shop === shop);
 export const unsentTaps = (): readonly KeptTap[] => queue.now().taps.filter((t) => !t.isDone);
@@ -144,8 +144,8 @@ const PATIENCE = 6_000;
 /** Somebody has tapped. It counts here at once, and the answer says whether it counts everywhere. */
 export async function tap(shop: string, what: Tap): Promise<TapSays> {
   const one: KeptTap = { id: randomUUID(), shop, at: Date.now(), tap: what, isDone: false };
-  change((q) => ({ taps: [...q.taps, one] }));
-  const says = await new Promise<TapSays>((resolve) => {
+  const isKept = change((q) => ({ taps: [...q.taps, one] }));
+  let says = await new Promise<TapSays>((resolve) => {
     const timer = setTimeout(() => resolve({ is: "waits" }), PATIENCE);
     looking.set(one.id, (s) => {
       clearTimeout(timer);
@@ -154,6 +154,11 @@ export async function tap(shop: string, what: Tap): Promise<TapSays> {
     void sendWaiting();
   });
   looking.delete(one.id);
+  // Neither our server has it nor this device. It must not look as if it had worked (rule 44).
+  if (says.is === "waits" && !isKept) {
+    change((q) => ({ taps: q.taps.filter((t) => t.id !== one.id) }));
+    says = { is: "no", code: "no_room" };
+  }
   if (says.is === "no") feel.no();
   else feel.done();
   if (says.is === "done") void askPulse(shop);

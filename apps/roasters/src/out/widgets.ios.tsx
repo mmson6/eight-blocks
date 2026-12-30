@@ -1,3 +1,4 @@
+import { plain } from "@eightblocks/phone/platform/plain";
 import { AccessoryWidgetBackground, Capsule, HStack, Spacer, Text, VStack, ZStack } from "@expo/ui/swift-ui";
 import {
   containerBackground,
@@ -277,7 +278,7 @@ const NextRoasts = createWidget<OfShops<NextSays>, { shop: string }>("NextRoasts
 
 /** Each change has its moment, and the phone brings it by itself. */
 const entries = <S extends object>(turns: readonly Turn<S>[]) =>
-  turns.map(({ from, says }) => ({ date: new Date(from), props: says }));
+  turns.map(({ from, says }) => ({ date: new Date(from), props: plain(says) }));
 
 export const widgets: Widgets = {
   roast: (turns) => RoastToday.updateTimeline(entries(turns)),

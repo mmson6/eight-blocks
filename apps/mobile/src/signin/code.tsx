@@ -16,7 +16,10 @@ export function CodeScreen() {
       home={paths.signinEmail}
       sender={useEmailCode()}
       check={(digits) => checkCode(email, digits)}
-      onIn={goIn}
+      onIn={() => {
+        goingIn.set({ byCode: true });
+        return goIn();
+      }}
       onOther={() => router.dismissTo(paths.signinEmail)}
     />
   );

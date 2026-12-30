@@ -15,7 +15,7 @@ export const IS_AT_HOME: boolean = Constants.expoConfig?.extra?.atHome === true;
 export const VERSION: string = Constants.expoConfig?.version ?? "1.0.0";
 
 /** The app for roasteries, and not the one for customers. */
-const IS_FOR_SHOPS: boolean = Constants.expoConfig?.extra?.app === "roaster";
+export const IS_FOR_SHOPS: boolean = Constants.expoConfig?.extra?.app === "roaster";
 /** `x-app`: the API knows by it that an app is asking, and how old it is. */
 const KIND: AppKind = IS_FOR_SHOPS ? `roaster-${OS}` : OS === "ios" ? "iphone" : "android";
 export const APP: string = `${KIND} ${VERSION}`;

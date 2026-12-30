@@ -1,24 +1,34 @@
-# The mobile app
+# The mobile apps
 
-For whoever works on the app or puts it into the stores. What Mike has to do for it, in order and with prices, stands in [`NEEDS_MIKE.md`](NEEDS_MIKE.md), part 11. The words for the stores and the answers for their forms: [`STORES.md`](STORES.md).
+For whoever works on the apps or puts them into the stores. What Mike has to do for them, in order and with prices, stands in [`NEEDS_MIKE.md`](NEEDS_MIKE.md), part 11. The words for the stores and the answers for their forms: [`STORES.md`](STORES.md).
 
-One app for iPhone and Android, in `apps/mobile`, written in React Native with Expo. It lives beside the website and imports nothing of it ([0032](decisions/0032-the-app-stands-beside-the-website.md)). It asks the same calls, with the same accounts and the same checkout ([0031](decisions/0031-the-app-signs-in-and-pays.md)).
+There are two, both written in React Native with Expo, and each is one app for Apple and Android:
 
-**Where it stands, December 28, 2026.** Every screen of version 1.0 is there, and a test walks through each of them in a browser that looks like a phone. It has never run on a real phone: this needs Apple's tools on a Mac or Expo's machines. What that leaves open is part 7.
+| | For whom | On what | Folder | Its id |
+| --- | --- | --- | --- | --- |
+| **Eight Blocks** | Whoever drinks coffee | iPhone from iOS 18, Android from 10 | `apps/mobile` | `market.eightblocks.app` |
+| **Eight Blocks for Roasters** | Whoever roasts and sells it, and the tablet on their counter | iPhone and iPad from iOS 16.4, Android phones and tablets from 8 | `apps/roasters` | `market.eightblocks.roasters` |
 
-## 1. Look at it
+They live beside the website and import nothing of it ([0032](decisions/0032-the-app-stands-beside-the-website.md)). They ask the same calls, with the same accounts ([0031](decisions/0031-the-app-signs-in-and-pays.md)). What both need lies in `packages/phone` ([0037](decisions/0037-one-package-for-both-apps.md)).
+
+**Where they stand, December 30, 2026.** Every screen of both is there. A test walks through each of them in a browser that looks like the phone or the tablet, and flows walk through them in simulated phones, iPads and tablets on GitHub's machines. Nobody has held them in the hand yet. What that leaves open is part 7.
+
+## 1. Look at them
 
 ```sh
-pnpm demo:app      # makes the version for a browser, then starts the whole product with it
+pnpm demo:app         # makes the app for customers for a browser, then starts the whole product with it
+pnpm demo:roasters    # the same with the app for roasteries. Whatever was made once is there the next time, too
 ```
 
-Then `http://localhost:3100/phones` shows both phones beside each other. The desk (`http://localhost:3000/test/demo`) makes you somebody and moves the clock. The second address that it prints opens on a real phone in the same Wi-Fi, in its browser: sign in there with an email, and the desk shows the code.
+`http://localhost:3100/phones` shows the first one on both phones, `http://localhost:3200/phones` the second one on an iPad, on both phones and on an Android tablet. The desk (`http://localhost:3000/test/demo`) makes you somebody and moves the clock: be Dana for the first, and Ana for the second. The other address that it prints opens on a real phone or tablet in the same Wi-Fi, in its browser. Sign in there with an email, and the desk shows the code.
 
 This version is only for tests, pictures and the demo. Whatever only a phone has is played by a stand-in there: the card sheet, the camera, the notices, Face ID (`packages/phone/platform/*.web.ts`). It is never put on the internet.
 
 Behind the `?`: `os=ios` or `os=android`, `look=dark`, `text=1.6` for large letters, `phone=1` for the room that a phone keeps for its clock, `notices=yes` or `no`.
 
-## 2. Work on it
+## 2. Work on them
+
+In `apps/mobile`:
 
 | Where | What |
 | --- | --- |
@@ -29,6 +39,18 @@ Behind the `?`: `os=ios` or `os=android`, `look=dark`, `text=1.6` for large lett
 | `src/platform/` | What only this app needs of a phone: the card sheet, the calendar, the brew timer |
 | `modules/label-reader/` | Our own small part in Swift and Kotlin: it reads a label on the phone |
 
+In `apps/roasters` the first three are the same, and besides them:
+
+| Where | What |
+| --- | --- |
+| `src/where.ts`, `src/panes.tsx` | A phone shows one page after the other. A tablet shows the same page beside its list, or in the place of it. `where.ts` says which, `panes.tsx` which part of the program it is. So a page is written once |
+| `src/kit/shape.ts` | `phone`, `upright` (a tablet that stands) or `wide` (one that lies). It is the only question about size, and it is asked of the window and not of the device: an iPad beside another app is a phone |
+| `src/shop/pulse.ts` | One small question every ten seconds: is anything new, who is at the counter? Only when the answer is another one the lists load again |
+| `src/taps/` | What somebody taps in the shop. It is written down first and sent after that, so it also works without a signal ([0040](decisions/0040-one-list-for-several-hands.md)). What a customer hears of waits ten seconds, and until then “Undo” takes it back |
+| `src/counter/` | The ring, the dark screen, and when a tablet stays on |
+| `src/web/` | A page of the website in the app, signed in. What somebody does once a year stays there |
+| `modules/shop-tablet/` | Our own small part in Swift and Kotlin: whether a ring can be heard, whether another program lies in front, a scanner on a cable |
+
 What both apps have in common lies beside them, in `packages/phone`:
 
 | Where | What |
@@ -37,6 +59,8 @@ What both apps have in common lies beside them, in `packages/phone`:
 | `look/` | Colors, letters, and which of the two phones it is |
 | `api/` | `useAsk` reads, `usePress` changes. Nothing else talks to the server |
 | `platform/` | One file for each thing that only a phone has. No screen asks a native package directly |
+
+**Words of a page that somebody opens every day.** If such a page looks different after an update, it says once, in one line, what is new. There is nothing to say yet, because nobody has seen an older one. The first time it is `say()` with a name in `kept-names.ts`.
 
 **What is different here from the website**
 
@@ -48,7 +72,7 @@ What both apps have in common lies beside them, in `packages/phone`:
 
 A change of a call has to work for an app that is months old: `pnpm api:check` stops one that does not.
 
-After a dependency has changed: `pnpm --filter @eightblocks/mobile licenses` writes the list behind “Open-source parts”. After the logo has changed: `… pictures`.
+After a dependency has changed: `pnpm --filter @eightblocks/mobile run licenses`, and the same for `@eightblocks/roasters`, writes the list behind “Open-source parts”. After the logo has changed: `pnpm --filter @eightblocks/mobile pictures`.
 
 ## 3. The tests
 
@@ -59,9 +83,11 @@ After a dependency has changed: `pnpm --filter @eightblocks/mobile licenses` wri
 | `pnpm --filter @eightblocks/mobile phone` | The code that a phone runs, once for an iPhone and once for Android: every page opens, every button on it is pressed, a notice finds its page also when it starts the app, and nothing complains. Only what is written in Swift and Kotlin is played (`apps/mobile/test/phone/parts.ts`) |
 | `apps/mobile/flows` | What only a phone has, in a simulator, with [Maestro](https://docs.maestro.dev). Part 7 |
 
-The second and the third need the database, like the tests of the website. On GitHub the first three run on every change that touches the app (`.github/workflows/app.yml`).
+For the app for roasteries it is `pnpm --filter @eightblocks/roasters browser`, then `pnpm --filter @eightblocks/e2e roasters`: every situation on an iPhone, an iPad that lies, an Android phone and a tablet that stands.
 
-The list of the drawn screens is `apps/e2e/lists/screens.ts`, with the reason beside each that a browser cannot show. With `E2E_LISTS=1` the run fails if one of them was never seen, or if a call that only the app uses was never made. That is how CI runs it. `E2E_GAPS=1` only tells. `E2E_LOOK=dark` and `E2E_TEXT=1.6` run everything at night or in large letters, and `E2E_SHOTS=a-folder` keeps a picture of each screen. ([0036](decisions/0036-the-tests-of-the-app-run-in-a-browser.md))
+The second and the third need the database, like the tests of the website. On GitHub the first three run on every change that touches an app (`.github/workflows/app.yml`).
+
+The lists of the drawn screens are `apps/e2e/lists/screens.ts` and `roaster-screens.ts`, with the reason beside each that a browser cannot show. With `E2E_LISTS=1` the run fails if one of them was never seen, or if a call that only the app uses was never made. That is how CI runs it. `E2E_GAPS=1` only tells. `E2E_LOOK=dark` and `E2E_TEXT=1.6` run everything at night or in large letters, and `E2E_SHOTS=a-folder` keeps a picture of each screen. ([0036](decisions/0036-the-tests-of-the-app-run-in-a-browser.md))
 
 ## 4. On a phone
 
@@ -71,15 +97,21 @@ Expo Go is not enough: the card sheet, Google's sign-in and our label reader are
 pnpm --filter @eightblocks/mobile on simulator     # an iPhone on the screen of a Mac. Wants Xcode, and no account
 pnpm --filter @eightblocks/mobile on iphone        # your own iPhone on a cable. A free Apple account in Xcode is enough
 pnpm --filter @eightblocks/mobile on android       # wants Android Studio (https://docs.expo.dev/get-started/set-up-your-environment/)
+pnpm --filter @eightblocks/roasters on ipad        # the app for roasteries, on an iPad on a cable. Also on simulator, iphone, android
 ```
 
 The first time takes a while, because every part is built. Computer and phone have to be in the same Wi-Fi.
 
+**When Xcode cannot sign it.** Open the file that ends in `.xcworkspace` in the new folder `ios`. At the left choose the blue project, then “Signing & Capabilities”, and choose your team for both targets: the app, and `ExpoWidgetsTarget`, which draws the widgets. Then start the command again. A free account may register [ten names in seven days](https://developer.apple.com/support/compare-memberships/), and each app needs two.
+
 - **Cards are played**, as in the browser: Stripe knows nothing of the pretend world. For the real card sheet run `pnpm dev` with Stripe's test keys (`.env.example`) in place of the demo, and write `STRIPE=yes` in front of the command.
-- **The one on your own iPhone** is called “Eight Blocks home” and stops after [seven days](https://developer.apple.com/support/compare-memberships/). Then the same once more. Apple gives a free account none of its services, so it has no Apple Pay, no notices, no “Continue with Apple”, and our links do not open it. The camera, Face ID, the map, the timer and everything else are real.
+- **The one on your own iPhone** is called “Eight Blocks home” and stops after [seven days](https://developer.apple.com/support/compare-memberships/). Then the same once more. Apple gives a free account [few of its services](https://developer.apple.com/help/account/reference/supported-capabilities-ios/), so it has no Apple Pay, no notices, no “Continue with Apple”, no Siri, and our links do not open it. The widgets are there, and they change while the app is open. The order on the lock screen comes and goes with the app as well. The camera, Face ID, the map, the timer and everything else are real.
+- **A tablet that belongs to a shop** rings on a cable, too, because it asks our server by itself while its app is open. Only a phone needs a notice for that.
 - **The folders `ios` and `android`** are made from `app.config.ts` each time. Nobody edits them, and git does not keep them. What they would ask a phone for is held by a test (`src/asks.test.ts`): a package that wants more after an upgrade stops there.
 
 ## 5. Builds and releases
+
+Each app is built and sent in on its own, from its own folder. Here is the first one. For the other write `roasters` in the place of `mobile` everywhere.
 
 ```sh
 cd apps/mobile
@@ -92,7 +124,7 @@ npx eas-cli@latest submit --profile production --platform ios
 
 `--local` behind `build` makes it on your own Mac and counts for nothing at Expo.
 
-**Does it build at all?** On GitHub, Actions › Native › “Run workflow” makes it for an Android phone or for the simulator of a Mac, without an account anywhere (`.github/workflows/native.yml`). GitHub shows this button only once the file is on `main`. Before that, `git push origin mobile-app:native/1` makes both. It has not been run yet. Do that first: whatever is wrong with the parts in Swift and Kotlin shows there.
+**Does it build at all?** On GitHub, Actions › Native › “Run workflow” makes an app for an Android phone or for the simulator of a Mac, starts it there, plays the flows and keeps a picture of each page, without an account anywhere (`.github/workflows/native.yml`, its first lines say how). GitHub shows this button only once the file is on `main`. Before that, a push to a branch such as `native/android-1` does the same. A minute on a Mac counts ten times, so an iPhone and an iPad cost about 450 of the 2,000 free minutes of a month, and Android about 60. Do it before each release and after each upgrade of Expo.
 
 | Profile | Name on the phone | Talks to | Who gets it |
 | --- | --- | --- | --- |
@@ -113,7 +145,7 @@ It reaches everybody whose app was built with the same native parts, from their 
 
 **The number** in `apps/mobile/package.json` is what people see. The number of the build counts itself.
 
-**Never again changed after the first upload:** the id `market.eightblocks.app`, in both stores. It comes from the web address in `name.json`, so the address has to be right before.
+**Never again changed after the first upload:** the ids `market.eightblocks.app` and `market.eightblocks.roasters`, in both stores. They come from the web address in `name.json`, so the address has to be right before.
 
 ## 6. What stands where
 
@@ -125,21 +157,40 @@ No key goes into a chat, an email or the repository. What is marked “public”
 | --- | --- | --- |
 | `GOOGLE_MAPS_ANDROID_KEY` | Public. A key of Google Cloud for “Maps SDK for Android”, only for our app id and the two signing keys | Android shows a drawn map with the right pins |
 | `GOOGLE_CLIENT_ID` | Public. The name of the **website** at Google, the same as at the API | No “Continue with Google” |
-| `GOOGLE_IOS_CLIENT_ID` | Public. The name of the iPhone app at Google | The same on an iPhone |
+| `GOOGLE_IOS_CLIENT_ID`, for the other app `GOOGLE_IOS_ROASTERS_CLIENT_ID` | Public. The name of the iPhone app at Google | The same on an iPhone |
 | `GOOGLE_SERVICES_JSON` | The file `google-services.json` of our Firebase project, as a file | Android gets emails and no notices |
-| `APP_STORE_ID` | The number of our page in the App Store | “Rate us” and “Get the new version” open the search |
+| `APP_STORE_ID`, for the other app `APP_STORE_ROASTERS_ID` | The number of our page in the App Store | “Rate us” and “Get the new version” open the search |
 
 **At the API** (`.env.example` says each once more):
 
 | Name | What it is |
 | --- | --- |
-| `APPLE_APP_ID` | `market.eightblocks.app`. With it “Continue with Apple” is taken from the app, too, and notices go to iPhones |
+| `APPLE_APP_ID` | `market.eightblocks.app`. With it “Continue with Apple” is taken from both apps, too, and notices go to iPhones. The id of the other app is worked out from it |
 | `APPLE_TEAM_ID`, `APPLE_KEY_ID`, `APPLE_PRIVATE_KEY` | One key does both, if “Apple Push Notifications service” was switched on when it was made |
 | `APPLE_PUSH_SANDBOX` | `yes` only while phones have a version that came through a cable. TestFlight and the versions of Expo use the real one |
 | `FIREBASE_KEY` | The JSON of the service account of the Firebase project, in one line |
-| `GOOGLE_APP_CLIENT_IDS` | The names of the iPhone app and the Android app at Google, with a comma between |
+| `GOOGLE_APP_CLIENT_IDS` | The names of the iPhone apps and the Android apps at Google, with a comma between |
+| `APP_REVIEW_CODE` | Six digits for the people at Apple and Google who try the apps ([0041](decisions/0041-a-made-up-shop-for-the-stores.md)) |
+| `ANDROID_APP_KEYS`, `ANDROID_ROASTER_APP_KEYS` | The SHA-256 of the key with which Google signs each app (Play Console › App integrity), and of the key with which Expo signs the test version (`eas credentials`). An Android phone names this key where a passkey is used in our app |
+| `APPLE_PASS_TYPE`, `APPLE_PASS_CERTIFICATE`, `APPLE_PASS_KEY` | The cards for Apple Wallet. How to make them stands below. Without them nobody sees the button |
+| `GOOGLE_WALLET_ISSUER`, `GOOGLE_WALLET_KEY` | The same for Google Wallet: our number there, and the JSON of a service account that may make cards, in one line |
 
-**At the website:** `APPLE_TEAM_ID`, and `ANDROID_APP_KEYS`: the SHA-256 of the key with which Google signs our app (Play Console › App integrity), and of the key with which Expo signs the test version (`eas credentials`).
+**At the website:** `APPLE_TEAM_ID`, `ANDROID_APP_KEYS` and `ANDROID_ROASTER_APP_KEYS`, the same as at the API. Both kinds of phones ask the website which apps belong to it. Our links and the passkeys hang on that.
+
+**Passkeys** need nothing more than these. They work only with the real web address: neither with the demo on a phone, nor with a free account at Apple. A passkey from the website opens the app, and the other way round, because both belong to `eightblocks.market`.
+
+**The paper for Apple Wallet** is good for one year. Our watch says so 30 and 7 days before (`wallet_ends`). The first one and each next one are made the same way, on a Mac, in a folder that belongs to nobody else (`mkdir -m 700 ~/wallet && cd ~/wallet`):
+
+1. `openssl req -new -newkey rsa:2048 -nodes -keyout pass.key -out pass.csr -subj "/CN=Eight Blocks pickup"`
+2. [Apple › Certificates, Identifiers & Profiles](https://developer.apple.com/account/resources/identifiers/list/passTypeId) › Identifiers › Pass Type IDs. Once: “+”, `pass.market.eightblocks.pickup`. Each year: open it, “Create Certificate”, hand in `pass.csr`, and download `pass.cer`
+3. From [Apple's list](https://www.apple.com/certificateauthority/) take “Worldwide Developer Relations - G4”, `AppleWWDRCAG4.cer`. It vouches for ours ([which one signs what](https://developer.apple.com/help/account/certificates/wwdr-intermediate-certificates/))
+4. `for c in pass AppleWWDRCAG4; do openssl x509 -inform der -in ~/Downloads/$c.cer; done > pass.pem`
+5. `fly secrets set --app eightblocks-api APPLE_PASS_TYPE=pass.market.eightblocks.pickup APPLE_PASS_CERTIFICATE="$(cat pass.pem)" APPLE_PASS_KEY="$(cat pass.key)"`. If something does not fit together, the new version does not start, its log says what, and the old one goes on
+6. Take a card into the wallet of a real iPhone. Then `rm -r ~/wallet`
+
+Cards that people have already change with the new paper, too.
+
+**Google Wallet.** In the [Google Pay and Wallet Console](https://pay.google.com/business/console) › Google Wallet API stands our number (“Issuer ID”). In Google Cloud switch on the “Google Wallet API”, make a service account with a key as JSON, and invite its address in the console as a user who may develop. Until Google has looked at one card and at the company, only people whom we name there can take one: “Request publishing access”.
 
 **Links.** `app-links.json` in the root of the repository is the one list of the addresses that open in the app. The website tells it to iPhones (`/.well-known/apple-app-site-association`), the build tells it to Android phones. `src/links.ts` says which page of the app it is. A test holds the three together. The pages of a city need Android 12, older ones open them in the browser.
 
@@ -147,9 +198,11 @@ No key goes into a chat, an email or the repository. What is marked “public”
 
 **Google Pay** works in test mode at once. For real money Google wants to see it first ([Google](https://developers.google.com/pay/api/android/guides/test-and-deploy/request-prod-access)): “Gateway” as the kind, and pictures of our bag and our card sheet.
 
-## 7. What has to be seen on a real phone
+## 7. What has to be seen on a real phone or tablet
 
 The browser cannot show these, and nobody has seen them yet. For each: do it, and if the app does something else, write down what stands there. Before every release the ones with a ★ again.
+
+**Eight Blocks**
 
 | | Try | It should |
 | --- | --- | --- |
@@ -176,11 +229,66 @@ The browser cannot show these, and nobody has seen them yet. For each: do it, an
 | | Type in a sheet: a new address under “Send it regularly”, a friend's email under “A friend picks it up” | What somebody types is always above the keyboard |
 | | Android: the back gesture from a sheet, a menu, a page from a notice | Closes what is on top. From the first page it leaves the app |
 
-**Maestro** does a part of that in a simulator: `apps/mobile/flows`, with `README.md` there.
+**Eight Blocks while it is closed (version 1.1)**
 
-## 8. What comes with version 1.1
+| | Try | It should |
+| --- | --- | --- |
+| ★ | Let a roast be ready, and look at the locked phone on the next morning | The order stands there by itself, with “I am here” and “Not today”. One sound, not two |
+| ★ | Close the app by force, lock the phone, press “I am here” there | It counts at once. The card says that the shop knows it, and after a tap in the shop that they saw it |
+| ★ | Let the shop hand the bag over. Another day let it close without that | The card leaves. An iPhone without a signal says from that hour on that the shop is closed, and when it opens |
+| | On an iPhone with a camera in the screen: look at the top while the order is there, and hold a finger on it | Small it shows the shop, large it has the same two buttons |
+| | Each of the three widgets: on the home screen, on the lock screen, beside a charger at night, dark, and in the one color that iOS can give to all of them | Nothing is cut off, and the numbers can be read |
+| | Move the pickup on the website, and look at the widget | It follows without the app, an iPhone a little later than Android |
+| | Keep a finger on the icon, once while the app is closed | Four lines. Each opens its page |
+| | Search on an iPhone for a coffee that you have at home. Sign out, and search again | It is there. Then it is gone, and the widgets are empty, too |
+| | “Is my coffee ready in Eight Blocks?” to Siri, with the phone locked. “Start brewing with Eight Blocks.” Then both from the Control Center | The first is answered without the app. The second opens the timer |
+| | “I am here” from home, with the location allowed | It asks once whether you are there already |
 
-Drawn, and not built: the live order on the lock screen, widgets, Siri and quick controls, passes for Apple Wallet and Google Wallet, passkeys in the app. Each is a part of its own in Swift or Kotlin, or needs the web address to be there first.
+**Eight Blocks for Roasters**
+
+| | Try | It should |
+| --- | --- | --- |
+| ★ | Stand the tablet on a counter while a grinder runs. Press “I am here” on another phone | It is heard at the other end of the room, and the whole screen has the color of the coffee. The first tap ends it on every device |
+| ★ | The same with the volume at nothing, with a speaker connected, with “Do not disturb”, and with the app of the cash register in front | The app says that nobody hears it here, and the phones of the team ring |
+| ★ | Leave it alone on its charger, for an hour and for a night | It goes dark after two minutes, stays on while the shop is open, and the first touch does nothing but wake it |
+| ★ | Flight mode. Hand over three bags, take one of them back, roast a batch, close the app by force, open it. Flight mode off | Everything arrives once, with the time at which it was tapped |
+| ★ | Print stickers on the paper that you bought, stick them on bags, scan them from an arm's length in the light of the shop | Each opens within a second. The name can be read from two steps away |
+| ★ | Print the test label of a box, on the label printer and on plain paper | 4 × 6 inches in full size, and sharp bars |
+| | A scanner on a cable, and one without | A code opens the order, and no field has to be open for that |
+| | “I am here” while somebody weighs, turns the tablet, or has a sheet open | One line above the page. Nothing that was typed is lost |
+| | A notice on a locked phone, with the app closed by force: “One minute”, “Handed over” | It counts without the app opening |
+| | Lock the tablet into this app (iPad: Guided Access. Android: pin it). Then print, scan and open a page of the website | All of it works. “Help” says how to get out again |
+| | An iPad beside the app of the cash register, with half of the screen and with a third | It looks like the app on a phone, and like the one on a tablet as soon as it has its place back |
+| | “It is me” at the tablet, with the code on Ana's phone. Then walk away | Her numbers open, and close by themselves after ten minutes |
+| | A widget for each of two shops. The one with names on a lock screen | Each shows its shop. No name and no amount stands on a locked phone |
+| | “What do I roast today in Eight Blocks?” “All roasted in Eight Blocks.” | The first is read out. The second opens the page that asks before it tells everybody |
+| | Send a file from “Reports” to somebody, from an iPad | The window of the iPad points at the button |
+| | A photo of a receipt and of a coffee, once from the camera, once from the pictures | It arrives upright |
+| | Letters as large as the device allows, dark, VoiceOver, TalkBack, a keyboard on a cable | Nothing is cut off. Everything has a name, and can be reached with the keyboard |
+| | The oldest iPad that somebody has (iOS 16.4), and a cheap Android tablet | A page is there within a second after the tap |
+
+**Maestro** does a part of that in a simulator: `apps/mobile/flows` and `apps/roasters/flows`, each with a `README.md`.
+
+## 8. What version 1.1 brings, and what a phone does not let us do
+
+All of it is built. The numbers are those of the design.
+
+| | How | It needs |
+| --- | --- | --- |
+| “I am here” (C.2 to C.13) | The shop hears it, and the phone says only what is true ([0038](decisions/0038-i-am-here.md)) | A signal. Without one: “Say your name” |
+| The order on the lock screen (9.4 to 9.6, C.1) | iPhone: `expo-widgets`. Android: a notice that stays, our own Kotlin (`modules/lock-screen`). Our server begins and changes it, and the taps on it go out from the phone itself, also while the app is closed | A paid account at Apple, and Firebase. Without them it begins when the app is opened |
+| Three widgets (9.7 to 9.9) | The next two weeks lie on the phone in advance. News from our server wakes the app without a sound | An iPhone allows that two or three times an hour, and not at all after somebody has closed the app by force. So a widget says “Pick up on Wednesday”, and “Ready” only after our news |
+| The menu of the icon (9.10), the search of an iPhone (9.13) | `expo-quick-actions`, and Apple's index of what is on the phone | Android has only the menu |
+| Siri (9.11) and the quick controls (9.12) | Two sentences in Swift. Both also stand in the app Shortcuts, and from there somebody can put them into the Control Center or onto the button at the side | Apple wants the name of the app in every sentence. They look plainer than in the drawing, because the iPhone draws them. Android later |
+| A card in the wallet (5.10) | [0042](decisions/0042-a-pickup-in-the-wallet.md) | The papers of part 6. An iPad has no Wallet |
+| Passkeys (1.15, 1.19, 8.21) | The phone does the work, and the sign-in library of our server checks the signature. After a sign-in with a code the app offers it once | The real web address, and the paid accounts |
+
+**What a phone does not let anybody do**
+
+- An iPhone without a signal cannot take a card off its lock screen by itself. So the card knows the hour at which the shop closes, and says it from then on.
+- A widget on Android has no picture in the list from which people pick it: the package cannot give it one yet. And it draws no rings, so the numbers stand above plain bars.
+- Somebody who hides their email at Apple gets a new account with it. We cannot join that by ourselves to the one they have here, or to their place in a shop's team, because nobody proves to us that both are theirs. They write to us and type two codes (Web 10.20), or sign in with the code by email from the start.
+- Under its icon a phone has room for about twelve letters. “Eight Blocks for Roasters” is cut there. So its sign is blue on white, and the one for customers is white on blue.
 
 ## 9. Where it differs from the drawings
 
@@ -192,7 +300,7 @@ All of it is on purpose. If the drawing should win somewhere, say which line, an
 | --- | --- | --- |
 | 3.13 | “A coffee I love is back” | The server knows no such notice. A sold-out coffee has its own “Tell me” (3.22) |
 | 4.14, 8.13 | The note for an address | Our server has no place for one |
-| 5.10, 1.15, 1.19, 8.17, 8.21 | The pass for the wallet, passkeys, the switch for the live order | Version 1.1 |
+| 8.17 | Other quiet hours than 9 pm to 7 am | Our server knows one time for everybody **(proposed)** |
 | 5.15 to 5.17 | A map of the box | USPS says only a town |
 | 8.8 | “Milk” | No coffee is picked by it |
 | 8.14 | “Personal” and “Use first” | The card sheet is Stripe's, and it picks by itself which card stands first |
@@ -214,7 +322,7 @@ All of it is on purpose. If the drawing should win somewhere, say which line, an
 | 4.23 | One date opens the phone's calendar at once. Only two dates show a small sheet first | One step less |
 | 5.7, 5.8 | Both pages close by themselves once the shop has handed the coffee over. “Got it” only closes the page | The counter says when it is done, not the phone |
 | 5.8 | Four digits, and a code to scan that holds our web address | The shop's camera can open it, too |
-| 5.9 | The pass is an email or a message with the code | The pass for the wallet comes with 1.1 |
+| 5.9 | The pass for a friend is a link, sent by email or in a message | It opens on every phone, and it can be taken back |
 | 5.11, 5.33 | Pages, not sheets | People type an address there |
 | 5.20 | “Cancelled. Where is my refund?” stays for 14 days | That is how long a bank may take |
 | 5.24 | “Choose a photo” beside the button | Some take the photo before they open the app |

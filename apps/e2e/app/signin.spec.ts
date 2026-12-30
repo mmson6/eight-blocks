@@ -1,4 +1,5 @@
-import { codeIn, expect, test } from "../src/app";
+import { codeIn, expect, type Phone, test } from "../src/app";
+import { passkeyDevice } from "../src/ours";
 import { DANA } from "../src/test";
 
 // Coming in with a code (App 1.14 to 1.24). Apple, Google and Face ID ask on a real phone only.
@@ -30,6 +31,81 @@ test("a new account with a code, and the name for the counter", async ({ phone, 
   await phone.press("Done");
   // Back to where they came from.
   await expect(phone.title("Ana Lopez")).toBeVisible();
+});
+
+/** A phone that keeps passkeys, and somebody whose finger or face it knows. */
+const withKeys = async (phone: Phone) => {
+  await passkeyDevice(phone.page);
+  await phone.page.addInitScript(() => Object.assign(window, { hasKeys: true }));
+};
+
+test("once with a code, and from then on with a look", { tag: ["@s3", "@s4"] }, async ({ phone, given }) => {
+  await withKeys(phone);
+  await phone.open("/you");
+  await phone.press("Sign in or join");
+  await expect(phone.button("Use a passkey")).toBeVisible();
+  await phone.see("1.15");
+  await phone.signInWithCode("ana@example.com", "Ana Lopez");
+  await expect(phone.title(/^Next time,/)).toBeVisible();
+  await phone.see("1.19");
+  await phone.press("Save a passkey");
+  await expect(phone.title("Ana Lopez")).toBeVisible();
+  // Whoever did not do it hears of it.
+  expect((await given.mail("ana@example.com", "passkey_added")).html).toContain("sign-everyone-out");
+
+  await phone.press("Settings");
+  await phone.press("Sign-in");
+  await phone.press(/^Passkey/);
+  await expect(phone.title("Passkeys")).toBeVisible();
+  await expect(phone.button(phone.by(/^iPhone/, /^Android phone/))).toBeVisible();
+  await phone.isSound();
+
+  // Signed out on every device. The key is still on this phone, and a look at it is enough.
+  await phone.page.context().clearCookies();
+  await phone.clock({ minutes: 5 });
+  await phone.open("/you");
+  await phone.press("Sign in or join");
+  await expect(phone.title("Sign in again")).toBeVisible();
+  await phone.press("Use a passkey");
+  await expect(phone.title("Ana Lopez")).toBeVisible();
+
+  // The phone is lost: its key goes away. From now on it opens nothing.
+  await phone.open("/passkeys");
+  await phone.press(phone.by(/^iPhone/, /^Android phone/));
+  await phone.press("Remove");
+  await expect(phone.text("None yet.")).toBeVisible();
+  await phone.page.context().clearCookies();
+  await phone.clock({ minutes: 5 });
+  await phone.open("/you");
+  await phone.press("Sign in or join");
+  await phone.press("Use a passkey");
+  await expect(phone.text(/^We do not know this passkey any more\./)).toBeVisible();
+});
+
+test("a passkey is offered once, and needs a new code after a while", { tag: ["@s42"] }, async ({
+  phone,
+  given,
+}) => {
+  await given.ask("signedIn", { email: DANA, name: "Dana Kim" });
+  await withKeys(phone);
+  await phone.open("/you");
+  await phone.press("Sign in or join");
+  await phone.signInWithCode(DANA);
+  await phone.press("Not now");
+  await expect(phone.title("Dana Kim")).toBeVisible();
+  await phone.open("/passkeys");
+  await expect(phone.text("None yet.")).toBeVisible();
+  // She has been in here for longer than a day.
+  await given.ask("oldSession", { email: DANA });
+  await phone.press(phone.by("Save one on this iPhone", "Save one on this phone"));
+  await expect(phone.text(/^You have been signed in here for a while\./)).toBeVisible();
+  await phone.press("Email me a code");
+  await expect(phone.title("Enter the code")).toBeVisible();
+  await phone.page.getByLabel("Code").fill(codeIn(await given.mail(DANA, "sign_in_code")));
+  // Nobody asks her a second time whether she wants one: she is on her way to it.
+  await expect(phone.title("Passkeys")).toBeVisible();
+  await phone.press(phone.by("Save one on this iPhone", "Save one on this phone"));
+  await expect(phone.button(phone.by(/^iPhone/, /^Android phone/))).toBeVisible();
 });
 
 test("a code that is over after five tries, and a new one", async ({ phone, given }) => {

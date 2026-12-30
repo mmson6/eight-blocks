@@ -4,10 +4,12 @@ import { useAwake } from "@eightblocks/phone/platform/steady";
 import { type ReactNode, useEffect, useRef } from "react";
 import { View } from "react-native";
 import { AboveThePages } from "../counter/above";
+import { StandsAtItsPlace } from "../counter/its-place";
 import { usePageStaysOn } from "../counter/stays-on";
 import { touched, untouchedFor, useTurnsDark } from "../counter/touch";
 import { closeEverything, useOpensBeside } from "../kit/beside";
 import { useNow } from "../kit/clock";
+import { sendReceipts } from "../numbers/receipts-later";
 import { sendLeft } from "../taps/leaves";
 import { useSendsOnLeaving } from "../taps/on-its-own";
 import { sendWaiting } from "../taps/queue";
@@ -57,6 +59,7 @@ export function WorkHost() {
     <ShopIsHere shop={shop} waits={null}>
       <OpensItself value={beside}>
         <StaysOn />
+        {tablet?.kind === "tablet" && !tablet.acts ? <StandsAtItsPlace /> : null}
         <AboveThePages />
       </OpensItself>
     </ShopIsHere>
@@ -70,6 +73,7 @@ function useSendsWhatWaited(): void {
     if (at === 0 || trouble !== null) return;
     void sendWaiting();
     void sendLeft();
+    void sendReceipts();
   }, [at, trouble]);
 }
 

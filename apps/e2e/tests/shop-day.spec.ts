@@ -322,6 +322,24 @@ test("before the first order: a test order from both sides", { tag: "@s50" }, as
   await expect(page.getByRole("button", { name: "Place a test order" })).toBeVisible();
 });
 
+test("a shop that only sends boxes tries its printer with a test label", { tag: "@s50" }, async ({
+  page,
+  given,
+  stand,
+}) => {
+  await given.ask("onlySends");
+  await workAs(page, given, stand.url, "ana");
+  await press(page, "Place a test order");
+  await expect(title(page)).toHaveText("Your test order");
+  await press(page, "All roasted");
+  await expect(page.getByText("This one has “Test” on it and costs nothing")).toBeVisible();
+  await page.getByRole("link", { name: "Print the label" }).click();
+  await expect(title(page)).toHaveText(/labels?$/i);
+  await expect(page.getByText(/^Your test order\. The label has “Test” on it/).first()).toBeVisible();
+  await press(page, /^Print (the|1) label/);
+  await expect(page.locator("img[src$='/test-label.png']").first()).toBeVisible({ timeout: 20_000 });
+});
+
 test("staff sees no amount and no menu for the owner; strangers see nothing", async ({
   page,
   given,

@@ -42,6 +42,7 @@ export const stampOfTeam = async (trx: Scoped, shopId: string): Promise<string> 
     select md5(concat_ws('|',
       (select count(*)::text || max(b.packed_at)::text from packed_bag b where b.roastery_id = ${shopId}),
       (select string_agg(w.xmin::text, '' order by w.roast_id, w.product_id, w.number) from batch_in_work w where w.roastery_id = ${shopId}),
+      (select string_agg(b.xmin::text, '' order by b.roast_id, b.coffee_id, b.number) from cafe_batch b where b.roastery_id = ${shopId}),
       (select string_agg(o.xmin::text, '' order by o.place) from roast_order o where o.roastery_id = ${shopId}),
       (select count(*)::text || max(b.created_at)::text || max(b.corrected_at)::text from roast_batch b
         where b.roastery_id = ${shopId} and b.roasted_at > now() - interval '3 days')

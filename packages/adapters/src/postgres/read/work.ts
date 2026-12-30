@@ -6,7 +6,7 @@ import {
   atLocal,
   type BagInOrder,
   bagsOfLine,
-  batchesFor,
+  batchesAfter,
   bestDays,
   boxOf,
   boxPrice,
@@ -18,8 +18,8 @@ import {
   findByName,
   type GetsThere,
   inPackingOrder,
+  isOwnTest,
   KEEP_AFTER_HOLD_DAYS,
-  LOSS_OF_LEVEL_BPS,
   type LossRange,
   localTime,
   type MenuCoffee,
@@ -54,13 +54,25 @@ import type { Database } from "../database";
 import { loadMenu, loadShops } from "../menu";
 import { STOP_COUNTS } from "../open-matters";
 import type { Role } from "../people";
+import {
+  GRAMS_PER_POUND,
+  inGrams,
+  type Machine,
+  type PlannedCoffee,
+  planned,
+  STANDS,
+  smallestBag,
+} from "../roast-plan";
 import { asSystem } from "../roles";
-import { counterNameOf, loadOrders, partsFrom } from "../stores/orders";
+import { counterNameOf, loadOrders } from "../stores/orders";
 import { mustWorkAt } from "../stores/shops";
 import { roleFor } from "../team-role";
 import { makeTx } from "../unit";
 import { type BatchOnBench, benchOf, packedBags } from "./bench";
 import { regularBagsIn, regularBehind, regularsBehind } from "./regular";
+
+/** The same for an order that is loaded already (`STANDS`). */
+const stands = (o: Pick<OrderRecord, "isTest" | "isSample">): boolean => !isOwnTest(o);
 
 // What the pages of a shop read on a normal day (Web group 7). Every function runs for one person of the team. The
 // database says once more whether they work there, and only then our own code puts the page together.
@@ -111,11 +123,6 @@ export interface RoastOnPage {
   readonly grams: number;
   readonly batches: number | null;
 }
-export interface Places {
-  readonly website: number;
-  readonly wholesale: number;
-  readonly shelf: number;
-}
 /** 5 lb bags for a café or an office, as somebody packs them (Web 13.6). */
 export interface BusinessBags {
   readonly number: string;
@@ -126,33 +133,6 @@ export interface BusinessBags {
   readonly goesOutOn: PlainDate | null;
   readonly isOut: boolean;
 }
-export interface PlannedCoffee {
-  readonly id: string;
-  readonly name: string;
-  readonly orders: number;
-  readonly bags: number;
-  readonly hereGrams: number;
-  readonly extra: Places;
-  /** For businesses that order here, in bags of five pounds. */
-  readonly businessGrams: number;
-  /** A blend for one business. It is no coffee of the shop, so nobody can add bags of it or weigh it. */
-  readonly isBlend: boolean;
-  readonly lastTime: Places | null;
-  readonly grams: number;
-  readonly lossBps: number;
-  readonly lossKnown: boolean;
-  readonly greenGrams: number;
-  readonly batches: {
-    readonly count: number;
-    readonly eachGrams: number;
-    readonly extraGrams: number;
-  } | null;
-  readonly madeOf: readonly { readonly name: string; readonly shareBps: number }[];
-  readonly roasted: boolean;
-  readonly stepGrams: number;
-  /** null: a blend for one business. */
-  readonly coffee: MenuCoffee | null;
-}
 /** A coffee of the plan, with everything that has happened to it already. */
 export interface CoffeeAtWork extends PlannedCoffee {
   readonly done: readonly BatchOnBench[];
@@ -161,11 +141,6 @@ export interface CoffeeAtWork extends PlannedCoffee {
   readonly without: boolean;
 }
 
-const GRAMS_PER_POUND = 453.59237;
-/** One more on a plus button is one more of the smallest bag they sell. */
-const smallestBag = (c: MenuCoffee): number =>
-  Math.min(...c.sizes.flatMap((s) => (s.grams ? [s.grams] : [])), 454);
-const NOTHING: Places = { website: 0, wholesale: 0, shelf: 0 };
 const OPEN: readonly OrderStatus[] = ["placed", "scheduled", "roasted", "ready"];
 const PAGE = 20;
 /** So far back somebody is found by the sound of a name. */
@@ -288,163 +263,6 @@ export function makeWorkPages({ database, clock, secrets }: WorkPageDeps) {
     return (await query.orderBy("placed_at").orderBy("number").execute()).map((r) => r.id);
   }
 
-  /** How much of what goes into this roast. What only the team knows is read as the person who asks. */
-  async function planned(
-    trx: Scoped,
-    now: Date,
-    shopId: string,
-    roastId: string,
-  ): Promise<{ readonly coffees: PlannedCoffee[]; readonly machine: Machine | null }> {
-    const machine = await machineOf(trx, shopId);
-    const extra = await trx
-      .selectFrom("roast_extra_line")
-      .select(["product_id", "place", "grams"])
-      .where("roast_id", "=", roastId)
-      .execute();
-    const losses = await trx
-      .selectFrom("coffee_loss")
-      .select(["product_id", "loss_bps"])
-      .where("roastery_id", "=", shopId)
-      .execute();
-    const made = await trx
-      .selectFrom("coffee_made_of as m")
-      .innerJoin("green_lot as g", "g.id", "m.green_lot_id")
-      .select(["m.product_id", "m.share_bps", "g.name"])
-      .where("m.roastery_id", "=", shopId)
-      .orderBy("m.share_bps", "desc")
-      .execute();
-    return asSystem(trx, async () => {
-      const sold = await trx
-        .selectFrom("order_item as i")
-        .innerJoin("orders as o", "o.id", "i.order_id")
-        .innerJoin("product_variant as v", "v.id", "i.product_variant_id")
-        .select(["v.product_id", "i.order_id", "i.quantity", "i.grams", "i.roasted_on", "i.made_of"])
-        .where("i.roast_id", "=", roastId)
-        // Nobody knows yet whether this bag is in it.
-        .where("o.waits_for_address", "=", false)
-        .where("o.status", "in", [
-          "placed",
-          "scheduled",
-          "roasted",
-          "ready",
-          "shipped",
-          "fulfilled",
-          "expired",
-        ])
-        .where("o.is_test", "=", false)
-        .execute();
-      // Nobody roasts a set. The plan says how much of each coffee in it.
-      const items = sold.flatMap((i) => {
-        const parts = partsFrom(i.made_of);
-        return parts.length === 0
-          ? [i]
-          : parts.map((p) => ({ ...i, product_id: p.productId, grams: p.grams }));
-      });
-      const business = await trx
-        .selectFrom("wholesale_order_line as l")
-        .innerJoin("wholesale_order as o", "o.id", "l.order_id")
-        .select(["l.product_id", "l.coffee_id", "l.name", "l.bags", "l.grams"])
-        .where("o.roast_id", "=", roastId)
-        .where("o.status", "in", ["placed", "out"])
-        .execute();
-      const gramsOf = (rows: readonly { readonly bags: number; readonly grams: number }[]) =>
-        rows.reduce((n, l) => n + l.bags * l.grams, 0);
-      const before = await trx
-        .selectFrom("roast as r")
-        .innerJoin("roast as me", (j) => j.on("me.id", "=", roastId))
-        .innerJoin("roast_extra_line as x", "x.roast_id", "r.id")
-        .select("r.id")
-        .whereRef("r.roastery_id", "=", "me.roastery_id")
-        .whereRef("r.roast_on", "<", "me.roast_on")
-        .orderBy("r.roast_on", "desc")
-        .limit(1)
-        .executeTakeFirst();
-      const last = before
-        ? await trx
-            .selectFrom("roast_extra_line")
-            .select(["product_id", "place", "grams"])
-            .where("roast_id", "=", before.id)
-            .execute()
-        : [];
-      const ids = [
-        ...new Set([
-          ...items.map((i) => i.product_id),
-          ...extra.map((x) => x.product_id),
-          ...business.flatMap((l) => (l.product_id ? [l.product_id] : [])),
-        ]),
-      ];
-      const menu = await loadMenu(trx, now, { productIds: ids, everything: true });
-      const greenFor = (grams: number, lossBps: number) => {
-        const greenGrams = Math.round(grams / (1 - lossBps / 10_000));
-        const b = machine
-          ? batchesFor(greenGrams / GRAMS_PER_POUND, machine.largestLb, machine.smallestLb)
-          : null;
-        return {
-          greenGrams,
-          batches: b && {
-            count: b.count,
-            eachGrams: Math.round(b.eachLb * GRAMS_PER_POUND),
-            extraGrams: Math.round(b.extraLb * GRAMS_PER_POUND * (1 - lossBps / 10_000)),
-          },
-        };
-      };
-      const coffees = menu.map((c): PlannedCoffee => {
-        const mine = items.filter((i) => i.product_id === c.id);
-        const places = placesOf(extra.filter((x) => x.product_id === c.id));
-        const hereGrams = mine.reduce((n, i) => n + (i.grams ?? 0) * i.quantity, 0);
-        const businessGrams = gramsOf(business.filter((l) => l.product_id === c.id));
-        const grams = hereGrams + businessGrams + places.website + places.wholesale + places.shelf;
-        const known = losses.find((l) => l.product_id === c.id)?.loss_bps;
-        const lossBps = known ?? LOSS_OF_LEVEL_BPS[c.roastLevel ?? "medium"];
-        return {
-          id: c.id,
-          name: c.name,
-          orders: new Set(mine.map((i) => i.order_id)).size,
-          bags: mine.reduce((n, i) => n + i.quantity, 0),
-          hereGrams,
-          extra: places,
-          businessGrams,
-          isBlend: false,
-          lastTime: before ? placesOf(last.filter((x) => x.product_id === c.id)) : null,
-          grams,
-          lossBps,
-          lossKnown: known !== undefined,
-          ...greenFor(grams, lossBps),
-          madeOf: made
-            .filter((m) => m.product_id === c.id)
-            .map((m) => ({ name: m.name, shareBps: m.share_bps })),
-          roasted: mine.length > 0 && mine.every((i) => i.roasted_on !== null),
-          stepGrams: smallestBag(c),
-          coffee: c,
-        };
-      });
-      const blends = new Map(business.filter((l) => l.product_id === null).map((l) => [l.coffee_id, l.name]));
-      for (const [id, name] of blends) {
-        const grams = gramsOf(business.filter((l) => l.coffee_id === id));
-        coffees.push({
-          id,
-          name,
-          orders: 0,
-          bags: 0,
-          hereGrams: 0,
-          extra: NOTHING,
-          businessGrams: grams,
-          isBlend: true,
-          lastTime: null,
-          grams,
-          lossBps: LOSS_OF_LEVEL_BPS.medium,
-          lossKnown: false,
-          ...greenFor(grams, LOSS_OF_LEVEL_BPS.medium),
-          madeOf: [],
-          roasted: false,
-          stepGrams: 454,
-          coffee: null,
-        });
-      }
-      return { coffees: coffees.sort((a, b) => b.grams - a.grams || a.name.localeCompare(b.name)), machine };
-    });
-  }
-
   /** The bags of cafés and offices: those of one roast, or everything that should leave by a day. */
   async function businessBags(
     trx: Scoped,
@@ -507,7 +325,7 @@ export function makeWorkPages({ database, clock, secrets }: WorkPageDeps) {
         .innerJoin("orders as o", "o.id", "i.order_id")
         .select((e) => e.fn.count<number>("o.id").distinct().as("n"))
         .where("i.roast_id", "=", r.id)
-        .where("o.is_test", "=", false)
+        .where(STANDS)
         .where("o.waits_for_address", "=", false)
         .where("o.status", "not in", ["draft", "cancelled", "refunded"])
         .executeTakeFirstOrThrow(),
@@ -662,7 +480,7 @@ export function makeWorkPages({ database, clock, secrets }: WorkPageDeps) {
               rows.length > 0 ? rows.map((r) => r.id) : ["00000000-0000-0000-0000-000000000000"],
             )
             .where("status", "in", ["roasted", "ready"])
-            .where("is_test", "=", false)
+            .where(sql<boolean>`(not is_test or is_sample)`)
             .groupBy("roastery_id")
             .execute();
           return rows.map((r) => ({
@@ -688,7 +506,7 @@ export function makeWorkPages({ database, clock, secrets }: WorkPageDeps) {
         );
         const hours = shop.market.shopAnswerHours;
         const late = all.flatMap((l) => {
-          const plan = l.order.isTest ? null : planOf(l.order, now);
+          const plan = stands(l.order) ? planOf(l.order, now) : null;
           const state = plan ? overdue(plan, hours, now) : "on_time";
           if (!plan || state === "on_time") return [];
           const waits = l.order.status !== "roasted";
@@ -724,7 +542,7 @@ export function makeWorkPages({ database, clock, secrets }: WorkPageDeps) {
           .selectFrom("orders")
           .select("number")
           .where("roastery_id", "=", at.shopId)
-          .where("is_test", "=", false)
+          .where(sql<boolean>`(not is_test or is_sample)`)
           .where("status", "!=", "draft")
           .orderBy("placed_at", "desc")
           .limit(1)
@@ -755,7 +573,7 @@ export function makeWorkPages({ database, clock, secrets }: WorkPageDeps) {
             .where("id", "=", at.shopId)
             .executeTakeFirstOrThrow(),
         );
-        const real = all.filter((l) => !l.order.isTest);
+        const real = all.filter((l) => stands(l.order));
         // A shop can close at noon and open again. The shelf is counted before the last time.
         const closes = shop.pickup ? Math.max(0, ...windowsOn(shop, today).map((x) => x.closes)) : 0;
         const countedAt = counter.shelf_counted_at;
@@ -810,7 +628,7 @@ export function makeWorkPages({ database, clock, secrets }: WorkPageDeps) {
                       ? { at: countedAt, by: counters?.get(counter.shelf_counted_by ?? "") ?? null }
                       : null,
                 },
-          testOrder: all.find((l) => l.order.isTest)?.order.number ?? (await lastTest(trx, at.shopId)),
+          testOrder: all.find((l) => !stands(l.order))?.order.number ?? (await lastTest(trx, at.shopId)),
           late,
           newTimes: late.some((l) => l.what === "ready") ? newTimes(shop, now) : [],
           questions: questions.map((q) => ({
@@ -860,7 +678,7 @@ export function makeWorkPages({ database, clock, secrets }: WorkPageDeps) {
               .where("o.roastery_id", "=", at.shopId)
               .where("o.status", "not in", ["draft", "cancelled", "refunded"])
               .where("o.waits_for_address", "=", false)
-              .where("o.is_test", "=", false)
+              .where(STANDS)
               .where((e) =>
                 e.exists(
                   e
@@ -900,6 +718,19 @@ export function makeWorkPages({ database, clock, secrets }: WorkPageDeps) {
         const regular = await asSystem(trx, () => regularBagsIn(trx, r.id));
         const gifts = await asSystem(trx, () => giftBagsIn(trx, r.id));
         const bench = await benchOf(trx, at.shopId, { id: r.id, on: r.roast_on, timeZone: shop.timeZone });
+        const began = await trx
+          .selectFrom("roast_began")
+          .select(["coffee_id", "grams"])
+          .where("roast_id", "=", r.id)
+          .execute();
+        /** Somebody has changed the amounts while it is roasted: only what is missing is divided anew (rule 16). */
+        const batchesNow = (c: PlannedCoffee, done: readonly BatchOnBench[]): PlannedCoffee["batches"] => {
+          const before = began.find((b) => b.coffee_id === c.id)?.grams;
+          if (!brief.machine || done.length === 0 || before === undefined || before === c.grams)
+            return c.batches;
+          const went = done.map((b) => (b.greenGrams === null ? null : b.greenGrams / GRAMS_PER_POUND));
+          return inGrams(batchesAfter(c.greenGrams / GRAMS_PER_POUND, went, brief.machine), c.lossBps);
+        };
         // As they roast it. What nobody has sorted yet comes in the order of the plan: the largest first.
         const plan = brief.plan
           .map((c, i) => ({ c, place: bench.places.get(c.id) ?? 1000 + i }))
@@ -907,6 +738,9 @@ export function makeWorkPages({ database, clock, secrets }: WorkPageDeps) {
           .map(
             ({ c }): CoffeeAtWork => ({
               ...c,
+              batches: batchesNow(c, bench.batches.get(c.id) ?? []),
+              // What only cafés get has no order here that could say it.
+              roasted: c.roasted || (c.bags === 0 && r.status === "roasted"),
               done: bench.batches.get(c.id) ?? [],
               range: bench.ranges.get(c.id) ?? null,
               without: bench.without.has(c.id),
@@ -931,13 +765,12 @@ export function makeWorkPages({ database, clock, secrets }: WorkPageDeps) {
         const planned = new Set(brief.plan.map((c) => c.id));
         const others = await asSystem(trx, () => loadMenu(trx, now, { roasteryIds: [at.shopId] }));
         const byId = new Map(inIt.map((l) => [l.order.id, l]));
+        const batches = brief.machine ? plan.reduce((n, c) => n + (c.batches?.count ?? 0), 0) : null;
         return {
           ...brief,
           plan,
-          minutes:
-            brief.batches && bench.batchesAnHour
-              ? Math.round((brief.batches / bench.batchesAnHour) * 60)
-              : null,
+          batches,
+          minutes: batches && bench.batchesAnHour ? Math.round((batches / bench.batchesAnHour) * 60) : null,
           usualMore: r.status === "open" ? await asSystem(trx, () => usualMore(trx, r.id, now)) : null,
           askAgainAt: r.ask_again_at && r.ask_again_at > now ? r.ask_again_at : null,
           isClosing: r.status === "open" && r.cutoff_at <= now,
@@ -1001,7 +834,7 @@ export function makeWorkPages({ database, clock, secrets }: WorkPageDeps) {
           .where("o.status", "not in", ["draft", "cancelled", "refunded"]);
         if (wish.order) query = query.where("o.number", "=", wish.order);
         else {
-          query = query.where("o.is_test", "=", false).where((e) =>
+          query = query.where(STANDS).where((e) =>
             e.exists(
               e
                 .selectFrom("order_item as i")
@@ -1100,7 +933,7 @@ export function makeWorkPages({ database, clock, secrets }: WorkPageDeps) {
             .select(["o.pickup_name", "o.name_for_counter", "o.hides_name", "o.number"])
             .where("o.roastery_id", "=", at.shopId)
             .where("i.roasted_on", "=", on)
-            .where("o.is_test", "=", false)
+            .where(STANDS)
             .where("o.status", "not in", ["draft", "cancelled", "refunded"])
             .where((e) =>
               e.or([
@@ -1408,7 +1241,7 @@ export function makeWorkPages({ database, clock, secrets }: WorkPageDeps) {
             get: "shipping",
           }),
         );
-        const mine = all.filter((l) => !l.order.isTest && (isToShip(l) || l.label));
+        const mine = all.filter((l) => isToShip(l) || l.label);
         return asSystem(trx, async () => {
           const boxes = await trx
             .selectFrom("shipment")
@@ -1483,7 +1316,7 @@ export function makeWorkPages({ database, clock, secrets }: WorkPageDeps) {
                 hint: hint as "not_scanned" | "late" | "new_address" | "after_all" | null,
                 grams: box?.grams ?? grams,
                 ounces: box?.grams ? Math.ceil(box.grams / 28.349523125) : ounces,
-                cents: paid > 0 ? paid : (price?.price ?? 0),
+                cents: order.isTest ? 0 : paid > 0 ? paid : (price?.price ?? 0),
                 arrives: price && arrival(mailDay, { min: price.daysMin, max: price.daysMax }, holidays),
                 paidBy: (paid > 0 ? "customer" : (order.labelOn ?? order.newBag?.on ?? "roastery")) as
                   | "customer"
@@ -1543,7 +1376,7 @@ async function usualMore(trx: Scoped, roastId: string, now: Date): Promise<numbe
       order by r.roast_on desc limit ${USUAL_ROASTS})
     select (select count(*)::int from before) as roasts,
       coalesce((select sum(i.quantity)::int from before b join order_item i on i.roast_id = b.id join orders o on o.id = i.order_id, me
-        where o.status not in ('draft', 'cancelled', 'refunded') and not o.is_test
+        where o.status not in ('draft', 'cancelled', 'refunded') and ${STANDS}
           and o.placed_at > b.cutoff_at - (me.cutoff_at - ${now}::timestamptz) and o.placed_at <= b.cutoff_at
           and not exists (select 1 from subscription_turn t where t.order_id = o.id)), 0) as bags`.execute(
     trx,
@@ -1553,26 +1386,6 @@ async function usualMore(trx: Scoped, roastId: string, now: Date): Promise<numbe
 }
 
 const NOBODY = "00000000-0000-0000-0000-000000000000";
-
-interface Machine {
-  readonly largestLb: number;
-  readonly smallestLb: number;
-}
-async function machineOf(trx: Scoped, shopId: string): Promise<Machine | null> {
-  const m = await trx
-    .selectFrom("roaster_machine")
-    .select(["largest_batch_lb", "smallest_batch_lb"])
-    .where("roastery_id", "=", shopId)
-    .executeTakeFirst();
-  return m ? { largestLb: Number(m.largest_batch_lb), smallestLb: Number(m.smallest_batch_lb) } : null;
-}
-
-const placesOf = (rows: readonly { place: string; grams: number }[]): Places => {
-  const of = (place: string) => rows.filter((r) => r.place === place).reduce((n, r) => n + r.grams, 0);
-  return rows.length === 0
-    ? NOTHING
-    : { website: of("website"), wholesale: of("wholesale"), shelf: of("shelf") };
-};
 
 /** Roasted, or from the shelf, and it has to leave the shop. */
 const isToShip = (l: LineOnPage): boolean =>
@@ -1590,7 +1403,7 @@ const bagsIn = (trx: Scoped, roastIds: readonly string[]): Promise<ReadonlyMap<s
       .innerJoin("orders as o", "o.id", "i.order_id")
       .select((e) => ["i.roast_id", e.fn.sum<number>("i.quantity").as("n")])
       .where("i.roast_id", "in", roastIds.length > 0 ? [...roastIds] : [NOBODY])
-      .where("o.is_test", "=", false)
+      .where(STANDS)
       .where("o.waits_for_address", "=", false)
       .where("o.status", "not in", ["draft", "cancelled", "refunded"])
       .groupBy("i.roast_id")
@@ -1619,6 +1432,7 @@ const lastTest = async (trx: Scoped, shopId: string): Promise<string | null> => 
     .select("number")
     .where("roastery_id", "=", shopId)
     .where("is_test", "=", true)
+    .where("is_sample", "=", false)
     .orderBy("created_at", "desc")
     .limit(1)
     .executeTakeFirst();
@@ -1705,7 +1519,7 @@ async function neighborOf(
 ): Promise<{ readonly name: string; readonly at: Date } | null> {
   const { rows } = await sql<{ name: string; at: Date | null }>`
     select coalesce(o.name_for_counter, o.pickup_name, o.number) as name, o.fulfilled_at as at from orders o
-    where o.roastery_id = ${order.shop.id} and o.fulfillment = 'pickup' and o.id <> ${order.id} and not o.is_test
+    where o.roastery_id = ${order.shop.id} and o.fulfillment = 'pickup' and o.id <> ${order.id} and ${STANDS}
       and (o.status in ('ready', 'expired')
            or (o.status = 'fulfilled' and (o.fulfilled_at at time zone ${order.shop.timeZone})::date = ${today}::date))`.execute(
     trx,
@@ -1829,14 +1643,14 @@ async function orderOnPage(trx: Scoped, at: At, line: LineOnPage, now: Date, clo
   const closed = order.changeUntil === null || order.changeUntil <= now;
   if (
     order.fulfillment === "shipping" &&
-    !order.isTest &&
-    closed &&
+    // An owner who tries it out does not wait for the day of the roast.
+    (closed || (order.isTest && order.status === "roasted")) &&
     ["placed", "scheduled", "roasted", "ready", "expired"].includes(order.status) &&
     !box?.label_ref
   )
     can.push("print_label");
   if (box?.status === "label") can.push("cancel_label");
-  if (order.isTest && ["placed", "scheduled"].includes(order.status)) can.push("roast_test");
+  if (!stands(order) && ["placed", "scheduled"].includes(order.status)) can.push("roast_test");
 
   const label = await costOnShop(trx, [order.id], ["label", "label_cancelled"]);
   const back = order.newBag ? -(await costOnShop(trx, [order.id], ["new_bag"])) : 0;

@@ -9,6 +9,8 @@ export interface KeptNames {
   readonly look: true;
   readonly notices_asked: true;
   readonly tell_mistakes: true;
+  /** What somebody has typed and not sent (typed.ts). */
+  readonly typed: true;
   readonly vibration: true;
   readonly was_in: true;
 }
@@ -32,11 +34,18 @@ export function keptValue<T>(key: KeptKey): T | undefined {
   return read.get(key) as T | undefined;
 }
 
-export function keep<T>(key: KeptKey, value: T | null): void {
+/** false: the phone has no room left. Then the value counts only until the app is closed. */
+export function keep<T>(key: KeptKey, value: T | null): boolean {
   read.set(key, value ?? undefined);
-  if (value === null) kept.remove(key);
-  else kept.set(key, JSON.stringify(value));
+  let isWritten = true;
+  try {
+    if (value === null) kept.remove(key);
+    else kept.set(key, JSON.stringify(value));
+  } catch {
+    isWritten = false;
+  }
   for (const tell of listeners.get(key) ?? []) tell();
+  return isWritten;
 }
 
 /** Reads a value that stays, and hears when another screen changes it. */

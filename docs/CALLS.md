@@ -137,6 +137,8 @@ Made by `pnpm openapi` from `packages/contracts`. Do not edit it by hand. What g
 | `PUT /v1/shop/orders/:number/lock-screen` | `setLockScreen` | The customer, or a guest who paid | “I am coming today” brings the order onto the lock screen (App C.7), and “Not today” takes it away on all phones. |  |
 | `PUT /v1/shop/lock-screen/address` | `keepLiveCard` | Everybody | An iPhone gives each card on its lock screen an address of its own, also while the app is closed. Changes go there. The key says which order it is. | 60 an hour |
 | `POST /v1/shop/lock-screen/taps` | `tapLockScreen` | Everybody | A tap on the lock screen or under a notice, while the app may be closed. The key says which order it is. | 60 an hour |
+| `GET /v1/shop/orders/:number/apple-pass` | `getApplePass` | The customer, or a guest who paid | The pickup as a card for Apple Wallet. The card changes by itself when the pickup moves, and ends with it. | 60 an hour |
+| `POST /v1/shop/orders/:number/google-pass` | `makeGooglePass` | The customer, or a guest who paid | The same for Google Wallet. Google keeps the card, and the address puts it into somebody's wallet. | 60 an hour |
 | `POST /v1/shop/me/its-me/:id` | `answerItsMe` | Signed in | Yes, it is me, or no: from their own phone. |  |
 | `GET /v1/shop/fees` | `lookAtFees` | Everybody | What a shop pays here, and what it would keep in a month with its own numbers. |  |
 | `GET /v1/shop/claims/search` | `findRoastery` | Everybody | Find my roastery, also one that has an owner already. |  |
@@ -221,6 +223,7 @@ Made by `pnpm openapi` from `packages/contracts`. Do not edit it by hand. What g
 | `PUT /v1/roaster/:shop/numbers/green/arrived/:id` | `correctArrived` | Managers, owners | A delivery was typed wrong: its weight, or what it cost. |  |
 | `GET /v1/roaster/:shop/code` | `getShopCode` | The whole team | The code that brings a customer of the shop to its page, without a fee for them. Everybody may show it. |  |
 | `POST /v1/roaster/:shop/web-link` | `makeWebLink` | The whole team | Opens a page of the website inside the app, signed in. The link works once and for one minute. |  |
+| `POST /v1/roaster/:shop/send-to-me` | `sendToMe` | The whole team | On a device of the shop no sign-in of another company opens, and no file with amounts stays. The page goes to the phone and the inbox of whoever has pressed “It is me”. |  |
 | `POST /v1/roaster/:shop/taps` | `sendTaps` | Staff, managers, owners | Taps that have waited on a device without a signal, the oldest first. Each counts once, with the time at which it was made. |  |
 | `GET /v1/roaster/mine` | `myShops` | Signed in | Which shops this person can open, and as what. |  |
 | `GET /v1/roaster/:shop` | `getWork` | The whole team | The frame around every page of a shop: its name, its state, who looks. |  |

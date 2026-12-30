@@ -200,6 +200,8 @@ export const Order = z.object({
   /** From this moment on they may take the money, if it is still not ready. */
   chooseFrom: Moment.nullable(),
   pickup: z.object({ name: z.string(), code: z.string() }).nullable(),
+  /** It can be a card in the wallet of a phone (App 5.10). null: there is nothing to pick up any more. */
+  wallet: z.object({ apple: z.boolean(), google: z.boolean() }).nullable(),
   /** The shop needed longer and has said a new hour. It stands in `pickupFrom`, and here is what had been promised (App C.9). */
   newTime: z.object({ was: Moment.nullable() }).nullable(),
   /** Somebody else picks it up with a link (App C.8). */

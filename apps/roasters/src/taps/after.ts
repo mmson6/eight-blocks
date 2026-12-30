@@ -1,4 +1,5 @@
 import type { BatchAtWork, CoffeeAtWork, PackBag, RoastPlan, WorkLine } from "@eightblocks/contracts";
+import { NO_COLOR } from "@eightblocks/phone/look/colors";
 import type { KeptTap, Tap } from "./queue";
 
 // What the lists look like with the taps of this device in them, before the server knows them. Every page puts its answer through these, so a tick
@@ -89,8 +90,16 @@ function batchesAfter(coffee: CoffeeAtWork, roast: string, taps: readonly KeptTa
   return done;
 }
 
+/** A blend that only one café gets is gray (rule 52). Our server has no word for that. */
+const NO_LOOK = { color: NO_COLOR as CoffeeAtWork["look"]["color"], bag: null };
+const withGray = (plan: RoastPlan): RoastPlan =>
+  plan.coffees.some((c) => c.isBlend)
+    ? { ...plan, coffees: plan.coffees.map((c) => (c.isBlend ? { ...c, look: NO_LOOK } : c)) }
+    : plan;
+
 /** The plan of a day with everything that was tapped here: batches, bags, and "Everything is roasted". */
-export function planAfter(plan: RoastPlan, taps: readonly KeptTap[]): RoastPlan {
+export function planAfter(came: RoastPlan, taps: readonly KeptTap[]): RoastPlan {
+  const plan = withGray(came);
   if (taps.length === 0) return plan;
   let { roastedAt, status } = plan;
   let whole: { readonly at: string; readonly products: readonly string[] | null } | null = null;

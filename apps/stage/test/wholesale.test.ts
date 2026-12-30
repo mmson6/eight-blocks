@@ -46,6 +46,7 @@ import {
   saveWholesaleOffer,
   saveWholesalePrices,
   sendCertificate,
+  sendTaps,
   setBusinessRegular,
   setExtra,
   setWholesaleBill,
@@ -764,6 +765,24 @@ describe.skipIf(!adminUrl)("businesses that buy coffee", () => {
       await stage.given.clock({ minutes: 11 });
       expect((await mail(SAM, "business_out")).text).toContain("9400111899223345");
       expect((await jamie.ask(wholesaleNotOut, { params: { ...shop, number } })).code).toBe("too_late");
+    });
+
+    it("hears the number of a box also from a phone that had no signal", async () => {
+      const sam = await office();
+      const number = (await order(sam, { [HOUSE]: 1 })).orders[0]?.number ?? "";
+      const jamie = await stage.team("jamie");
+      await at(FRIDAY);
+      const tap = {
+        id: "0c9f7f0e-3f2a-4c56-9d0c-000000000057",
+        ago: 240,
+        what: "went_out" as const,
+        numbers: [number],
+        tracking: "9400100000000000000057",
+      };
+      const { taps } = await jamie.call(sendTaps, { params: shop, body: { taps: [tap] } });
+      expect(taps.map((t) => t.state)).toEqual(["done"]);
+      await stage.given.clock({ minutes: 11 });
+      expect((await mail(SAM, "business_out")).text).toContain("9400100000000000000057");
     });
 
     it("can call an order off with a reason, and close an account", async () => {

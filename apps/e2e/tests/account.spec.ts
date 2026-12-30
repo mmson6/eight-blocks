@@ -1,13 +1,10 @@
 import { readFile } from "node:fs/promises";
-import { press, TEAM, title } from "../src/shop";
+import { linkIn, press, TEAM, title } from "../src/shop";
 import { addToBag, fillAddress, fillCard, GUJI, PINK, payButton } from "../src/shopping";
 import { DANA, expect, type Page, test } from "../src/test";
 
 // What somebody keeps in their account, changes, takes along, and how they leave (Web 4.3 to 4.10, 5.23, 5.25, 5.44).
 
-const linkIn = (html: string, page: string): string =>
-  new RegExp(`https?://[^"]*?(/${page}/[^"]+)"`).exec(html)?.[1]?.replaceAll("&amp;", "&") ??
-  `no link to ${page}`;
 const open = (page: Page, name: string | RegExp) =>
   page.getByRole("link", { name }).filter({ visible: true }).first().click();
 

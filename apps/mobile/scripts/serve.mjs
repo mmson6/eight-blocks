@@ -1,6 +1,7 @@
 // The app in a browser, for tests and pictures: `pnpm browser`, then `API_URL=http://127.0.0.1:4000 PORT=3200 node scripts/serve.mjs`.
 // It gives out what the export made, and passes everything else on to the API, as the website does for the real app.
-// `DEMO=yes` is for `pnpm demo:app`: both phones on one page, and a clock that says what the clock of the pretend world says.
+// `DEMO=yes` is for `pnpm demo:app` and `pnpm demo:roasters`: all devices on one page, and a clock that says what the clock of the pretend
+// world says.
 
 import { createReadStream } from "node:fs";
 import { readFile, stat } from "node:fs/promises";
@@ -43,13 +44,24 @@ async function demoPage() {
   const page = await readFile(path.join(folder, "index.html"), "utf8");
   return page.replace("<head>", `<head>${likeThere((await clock.json()).now)}`);
 }
-const PHONES = `<!doctype html><html lang="en"><meta charset="utf-8"><title>Both phones</title>
+/** The app for roasteries also stands on a counter. The person at the desk is the same everywhere, because a browser knows only one. */
+const DEVICES = /roasters$/.test(path.resolve(folder, "../.."))
+  ? [
+      ["iPad", "/?os=ios", 1180, 820],
+      ["iPhone", "/?os=ios&phone=1", 402, 874],
+      ["Android", "/?os=android&phone=1", 412, 874],
+      ["Android tablet", "/?os=android", 800, 1280],
+    ]
+  : [
+      ["iPhone", "/?os=ios&phone=1", 402, 874],
+      ["Android", "/?os=android&phone=1", 412, 874],
+    ];
+const PHONES = `<!doctype html><html lang="en"><meta charset="utf-8"><title>Beside each other</title>
 <style>body{margin:0;padding:28px;background:#d9d6cf;font:15px/1.5 system-ui,sans-serif;color:#1f2024}
 main{display:flex;gap:36px;flex-wrap:wrap;justify-content:center;margin-top:20px}h2{font-size:15px;margin:0 0 8px;text-align:center}
 iframe{border:0;border-radius:44px;background:#fff;box-shadow:0 0 0 10px #1f2024;display:block}p{margin:0;text-align:center}a{color:#1f5f9f}</style>
 <p>Everything here is made up. <a href="/test/demo" target="desk">Open the desk</a> to be somebody, to move the clock and to read the emails. Then load this page again.</p>
-<main><section><h2>iPhone</h2><iframe src="/?os=ios&phone=1" width="402" height="874" title="iPhone"></iframe></section>
-<section><h2>Android</h2><iframe src="/?os=android&phone=1" width="412" height="874" title="Android"></iframe></section></main></html>`;
+<main>${DEVICES.map(([name, src, width, height]) => `<section><h2>${name}</h2><iframe src="${src}" width="${width}" height="${height}" title="${name}"></iframe></section>`).join("\n")}</main></html>`;
 
 createServer((incoming, outgoing) => {
   const { pathname } = new URL(incoming.url ?? "/", "http://app");

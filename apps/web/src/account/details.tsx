@@ -9,6 +9,7 @@ import { askApi } from "../browser/api";
 import { auth } from "../browser/sign-in";
 import { useCall, Wrong } from "../browser/use-call";
 import { paths } from "../paths";
+import { Passkeys } from "./passkeys";
 
 const TRIES = 5;
 
@@ -219,6 +220,7 @@ export function WaysToSignIn({
       <Facts
         rows={[
           ["Email code", email],
+          ["Passkey", <Passkeys key="passkeys" email={email} here={here} />],
           ...ways.map(
             ({ way, connected }) =>
               [

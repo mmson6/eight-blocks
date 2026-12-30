@@ -7,10 +7,13 @@ import { asSystem } from "../roles";
 /** A phone that has our app, and on which a card can begin while the app is closed. */
 const CAN_BEGIN = (of: "d" | "g") =>
   sql`(${sql.ref(`${of}.platform`)} = 'android' or ${sql.ref(`${of}.live_token`)} is not null)`;
+/** The switch for the lock screen (App 8.17). It is on until somebody switches it off. */
+const WANTS = (user: RawBuilder<unknown>) =>
+  sql<boolean>`not exists (select 1 from message_preference m where m.user_id = ${user} and m.channel = 'push'
+                             and m.topic = 'lock_screen' and not m.enabled)`;
 const HAS_A_PHONE = sql`(
   exists (select 1 from device d where d.user_id = o.user_id and d.app = 'customer' and ${CAN_BEGIN("d")}
-            and not exists (select 1 from message_preference m where m.user_id = d.user_id and m.channel = 'push'
-                              and m.topic = 'orders' and not m.enabled))
+            and ${WANTS(sql`d.user_id`)})
   or exists (select 1 from guest_phone g where g.checkout_id = o.checkout_id and ${CAN_BEGIN("g")}))`;
 
 /**
@@ -23,9 +26,16 @@ export async function tellLockScreens(trx: Scoped, orders: RawBuilder<unknown>, 
       insert into outbox (kind, payload, available_at, created_at)
       select 'live', jsonb_build_object('about', jsonb_build_object('orderId', o.id)), ${at}, ${at}
       from orders o
-      where o.id in (${orders}) and not o.is_test
+      where o.id in (${orders}) and (not o.is_test or o.is_sample)
         and (exists (select 1 from live_order l where l.order_id = o.id and l.ended_at is null)
              or (o.fulfillment = 'pickup' and o.status in ('ready', 'placed') and ${HAS_A_PHONE}))`.execute(
+      trx,
+    );
+    // The same for a card in a wallet (App 5.10). It hears of everything, also on the days before.
+    await sql`
+      insert into outbox (kind, payload, available_at, created_at)
+      select 'wallet', jsonb_build_object('about', jsonb_build_object('orderId', x.id)), ${at}, ${at}
+      from (select distinct w.order_id as id from wallet_card w where w.order_id in (${orders})) x`.execute(
       trx,
     );
   });
@@ -63,10 +73,11 @@ export function lockScreenStore(trx: Scoped): LockScreens {
       is_guest: boolean;
       push_token: string | null;
       live_token: string | null;
+      wants: boolean;
     }>`
       select l.id, l.order_id, l.platform, l.token, l.said, l.created_at, l.ended_how, coalesce(d.id, g.id) as phone_id,
              g.id is not null as is_guest, coalesce(d.push_token, g.push_token) as push_token,
-             coalesce(d.live_token, g.live_token) as live_token
+             coalesce(d.live_token, g.live_token) as live_token, ${WANTS(sql`d.user_id`)} as wants
       from live_order l left join device d on d.id = l.device_id left join guest_phone g on g.id = l.guest_phone_id
       where ${where} order by l.created_at, l.id`.execute(trx);
     return rows.map((c) => ({
@@ -85,7 +96,7 @@ export function lockScreenStore(trx: Scoped): LockScreens {
               platform: c.platform,
               token: c.push_token,
               liveToken: c.live_token,
-              wants: true,
+              wants: c.wants,
             }
           : null,
     }));
@@ -98,7 +109,7 @@ export function lockScreenStore(trx: Scoped): LockScreens {
   const phonesOf: LockScreens["phonesOf"] = ({ checkoutId, person: { userId } }) =>
     asSystem(trx, async () => {
       const wants =
-        userId !== null && (await phoneTopics(trx, userId)).some((t) => t.topic === "orders" && t.on);
+        userId !== null && (await phoneTopics(trx, userId)).some((t) => t.topic === "lock_screen" && t.on);
       const { rows } = await sql<{
         id: string;
         is_guest: boolean;
@@ -269,12 +280,20 @@ export function lockScreenStore(trx: Scoped): LockScreens {
         await tellLockScreens(trx, theseOrders([order.id]), at);
       }),
 
+    lookAgain: (userId, at) =>
+      tellLockScreens(
+        trx,
+        sql`select o.id from orders o where o.user_id = ${userId} and o.fulfillment = 'pickup'
+              and o.status in ('ready', 'placed')`,
+        at,
+      ),
+
     numbersOf: ({ userId, checkoutIds, now }) =>
       asSystem(trx, async () => {
         const { rows } = await sql<{ number: string }>`
           select o.number from orders o join roastery r on r.id = o.roastery_id
-          where (o.user_id = ${userId} or o.checkout_id = any(${checkoutIds}::uuid[]))
-            and o.fulfillment = 'pickup' and not o.is_test
+          where ((o.user_id = ${userId} and ${WANTS(sql`o.user_id`)}) or o.checkout_id = any(${checkoutIds}::uuid[]))
+            and o.fulfillment = 'pickup' and (not o.is_test or o.is_sample)
             and (o.status = 'ready' or (o.status = 'placed' and o.roast_id is null and o.change_until is null)
                  or exists (select 1 from live_order l where l.order_id = o.id and l.ended_at is null
                               and l.day = (${now}::timestamptz at time zone r.timezone)::date))
@@ -289,7 +308,7 @@ export function lockScreenStore(trx: Scoped): LockScreens {
           where l.turns_at <= ${now} and (l.ended_at is null or l.said is not null)
           union
           select o.id from orders o join roastery r on r.id = o.roastery_id
-          where o.fulfillment = 'pickup' and not o.is_test
+          where o.fulfillment = 'pickup' and (not o.is_test or o.is_sample)
             and (o.status = 'ready' or (o.status = 'placed' and o.roast_id is null and o.change_until is null))
             and (${now}::timestamptz at time zone r.timezone)::time >= '07:00'
             and (o.hold_until = (${now}::timestamptz at time zone r.timezone)::date

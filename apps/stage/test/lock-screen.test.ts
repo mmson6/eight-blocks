@@ -240,14 +240,35 @@ describe.skipIf(!adminUrl)("the order on the lock screen", () => {
 
   it("stays away from whoever does not want it, and leaves when a friend picks it up", async () => {
     const d = await dana();
-    await d.browser.call(setPhoneTopic, { params: { topic: "orders" }, body: { on: false } });
+    const wants = (on: boolean) =>
+      d.browser.call(setPhoneTopic, { params: { topic: "lock_screen" }, body: { on } });
+    const inTheApp = async () => (await d.browser.call(getLockScreen, {})).cards.map((c) => c.number);
+    await wants(false);
     await at("09:30");
+    const before = notices().sounds.length;
     await shelf(d.number);
     await at("10:05");
     expect(events()).toEqual([]);
-    await d.browser.call(setPhoneTopic, { params: { topic: "orders" }, body: { on: true } });
-    await stage.given.clock({ minutes: 1 });
+    expect(await inTheApp()).toEqual([]);
+    // The notice about it comes all the same.
+    expect(notices().sounds).toHaveLength(before + 1);
+    await wants(true);
+    await stage.settle();
     expect(says(BEGINS)).toBe("Ready at Blue Door");
+    await d.browser.call(keepLiveCard, { body: { key: await keyOf(d.browser), phone: IPHONE, token: CARD } });
+    await stage.settle();
+
+    // Switched off while it stands there: it goes at once and stays away, whatever happens at the shop. On again, and it is back.
+    await wants(false);
+    await stage.settle();
+    expect(events().at(-1)).toBe(`end ${CARD}`);
+    expect(await inTheApp()).toEqual([]);
+    const sent = events().length;
+    await stage.given.clock({ minutes: 20 });
+    expect(events()).toHaveLength(sent);
+    await wants(true);
+    await stage.settle();
+    expect(events().at(-1)).toBe(`begin ${BEGINS}`);
     await d.browser.call(keepLiveCard, { body: { key: await keyOf(d.browser), phone: IPHONE, token: CARD } });
     await d.browser.call(makeFriendLink, { params: d.params, body: {} });
     await stage.settle();

@@ -14,9 +14,9 @@ import { feel } from "@eightblocks/phone/platform/feel";
 import * as w from "@eightblocks/words";
 import { useLocalSearchParams } from "expo-router";
 import { useState } from "react";
-import { View } from "react-native";
+import { Linking, View } from "react-native";
 import { Pane } from "../kit/pane";
-import { Keys, Num, Tile } from "../kit/parts";
+import { Hint, Keys, Num, Tile } from "../kit/parts";
 import { paths } from "../paths";
 import { useShop } from "../shop/shop";
 import { useWork } from "../today/work";
@@ -99,7 +99,7 @@ export function CodeKeys({ number, h = 70 }: { readonly number?: string | undefi
 
 /** The four numbers from their phone, email or message (3.7). `number`: this shop asks for the code each time. */
 export function CodePage() {
-  const { number } = useLocalSearchParams<{ number?: string }>();
+  const { number, why } = useLocalSearchParams<{ number?: string; why?: "off" | "beside" }>();
   return (
     <Page
       title="Pickup code"
@@ -112,6 +112,22 @@ export function CodePage() {
       <View style={{ width: "100%", maxWidth: 440, alignSelf: "center" }}>
         <CodeKeys number={number} />
       </View>
+      {why ? (
+        <Hint
+          icon="camera"
+          end={
+            why === "off" ? (
+              <Button kind="soft" small narrow onPress={() => void Linking.openSettings()}>
+                Settings
+              </Button>
+            ) : undefined
+          }
+        >
+          {why === "off"
+            ? "The camera is off for this app. Turn it on, and their phone is enough."
+            : "Beside another app the iPad keeps its camera for itself. As large as the screen, this app can scan."}
+        </Hint>
+      ) : null}
       <NoCode number={number} />
     </Page>
   );

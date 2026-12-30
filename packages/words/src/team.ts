@@ -1,5 +1,7 @@
 // Who works in a shop, what reaches them, and what its tablets do (Web 9.4, roasters 8.5 to 8.10). The server decides, these only explain.
 
+import { dayAndTime } from "./base";
+
 export const ROLE_NAMES = {
   owner: "Owner",
   manager: "Manager",
@@ -42,12 +44,38 @@ export const WHEN_HERE = {
 } as const;
 
 const MINUTE = 60_000;
+const LOW = 20;
 export interface ShownDevice {
+  readonly kind: "tablet" | "phone";
   readonly model: string;
   readonly isCharging: boolean | null;
   readonly battery: number | null;
   readonly seenAt: string | null;
 }
-/** Nobody has heard from it for so long that a ring would not reach it. */
-export const isSilent = (d: Pick<ShownDevice, "seenAt">, now: string): boolean =>
-  d.seenAt === null || Date.parse(now) - Date.parse(d.seenAt) > 5 * MINUTE;
+/** Nobody has heard from it for so long that a ring would not reach it. A phone sleeps in a pocket, and a notice wakes it up. */
+export const isSilent = (d: Pick<ShownDevice, "kind" | "seenAt">, now: string): boolean =>
+  d.kind === "tablet" && (d.seenAt === null || Date.parse(now) - Date.parse(d.seenAt) > 5 * MINUTE);
+
+/** "iPad, charging. Heard from it a minute ago" */
+export function howDeviceIs(d: ShownDevice, now: string, timeZone: string, today: string): string {
+  const isTablet = d.kind === "tablet";
+  const power = !isTablet
+    ? null
+    : d.isCharging
+      ? "charging"
+      : d.battery === null
+        ? null
+        : `${d.battery}% battery${d.battery <= LOW ? ", please charge it" : ""}`;
+  const isJustNow = d.seenAt !== null && Date.parse(now) - Date.parse(d.seenAt) < 2 * MINUTE;
+  const seen =
+    d.seenAt === null
+      ? isTablet
+        ? "Not heard from it yet"
+        : "Nobody has opened it yet"
+      : isJustNow
+        ? isTablet
+          ? "Heard from it a minute ago"
+          : "In use"
+        : `${isTablet ? "Silent since" : "Last opened"} ${dayAndTime(d.seenAt, timeZone, today)}`;
+  return `${[d.model, power].filter(Boolean).join(", ")}. ${seen}`;
+}

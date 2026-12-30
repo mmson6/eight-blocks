@@ -42,12 +42,23 @@ export function situations(
     .flatMap((m) => (m?.[1] && m[2] ? [{ number: m[1], title: m[2] }] : []));
 }
 
+/** The pages of the app for roasteries that part 9 names, as they stand there: "3.9 One order". */
+export function pagesOfTheShopApp(): readonly string[] {
+  const flows = readFileSync(path.resolve(import.meta.dirname, "../../../docs/FLOWS.md"), "utf8");
+  return [...flows.matchAll(/^- \*\*Shop app:\*\* (.+)$/gm)].flatMap((m) => m[1]?.split(" → ") ?? []);
+}
+
 /** Other companies call these, so no browser does. They are tested in apps/stage. */
 const FROM_OUTSIDE = /^POST \/v1\/shop\/webhooks\//;
 /** What only the app asks for: its phone, its notices, the shelf. The run of the app has to use each of them. */
 export const ONLY_APP = /^\w+ \/v1\/shop\/me\/((device|notices|shelf|brews)\b|following\/:shop\/about$)/;
 
-const NOT_HERE = (call: string): boolean => FROM_OUTSIDE.test(call) || ONLY_APP.test(call);
+/** What only the app for roasteries asks for: tablets of the shop, the phones of the team, and taps that have waited for a signal. */
+export const ONLY_ROASTERS =
+  /^\w+ \/v1\/(roaster-devices|roaster-phone|roaster-vacation|shop\/me\/its-me)\b|^\w+ \/v1\/roaster\/:shop\/(device|taps|phone-alerts|off-today|notes|web-link|send-to-me|here)\b/;
+
+const NOT_HERE = (call: string): boolean =>
+  FROM_OUTSIDE.test(call) || ONLY_APP.test(call) || ONLY_ROASTERS.test(call);
 
 /** After all tests. With E2E_LISTS=1 a gap fails the run, otherwise it is only told. */
 export default function checkLists(): void {

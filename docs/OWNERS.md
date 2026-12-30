@@ -120,7 +120,7 @@ In all four cases the page stays, paid orders go on, and money waits at Stripe. 
 
 **What we may not do to them.** A higher fee or a new agreement starts 30 days after our letter at the earliest **(proposed)**. Whoever gives notice before that day keeps the old one until the last order: FLOWS.md, part 7.
 
-**A test order** (7.2, 7.22). Before the first real one the owner goes through an order from both sides, and so can whoever stands at the counter. It costs nothing and counts nowhere. How: `FLOWS.md`, part 2.
+**A test order** (7.2, 7.22). Before the first real one the owner goes through an order from both sides, and so can whoever stands at the counter. It costs nothing and counts nowhere. A shop without a counter prints a label with “Test” on it, so its printer is tried, too. How: `FLOWS.md`, part 2.
 
 **Whom to call first** (10.11, 10.12). Pages that have not joined. The one most people asked to hear from stands first, then the one most people looked at. `listing_contact` holds each email, call and visit with its day, so nobody hears the same thing twice. We send no sales email from here: the operator copies the text into his own mailbox.
 

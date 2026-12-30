@@ -93,9 +93,18 @@ export function batchCount(plan: RoastPlan): { readonly done: number; readonly o
     of: all.reduce((n, c) => n + c.of, 0),
   };
 }
-/** A roaster has a smallest batch, so more can go in than was ordered. */
+/** Every batch has its tick, and nothing is in the roaster any more. */
+export const isAllDone = (plan: RoastPlan): boolean => {
+  const { done, of } = batchCount(plan);
+  return of > 0 && done >= of && inRoasterNow(plan).length === 0;
+};
+/** A roaster has a smallest batch, so more can go in than was ordered. What is weighed counts as it was, because the amounts may have changed since. */
 export const greenIn = (plan: RoastPlan): number =>
-  plan.coffees.reduce((n, c) => n + (c.batches ? c.batches.count * c.batches.eachGrams : c.greenGrams), 0);
+  plan.coffees.map(coffeeNow).reduce((n, { coffee: c, waits, each }) => {
+    if (!c.batches) return n + c.greenGrams;
+    const went = c.done.reduce((sum, b) => sum + (b.greenGrams ?? each), 0);
+    return n + went + (c.roasted ? 0 : waits.length * each);
+  }, 0);
 
 /** ahead: people still order for it. now: it can be roasted. roasted: it is. off: it does not take place. */
 export type Phase = "ahead" | "now" | "roasted" | "off";

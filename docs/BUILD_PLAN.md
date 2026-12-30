@@ -122,7 +122,8 @@ The formulas exist and are tested. This is screens, uploads and one nightly job.
 | 1.2 | Wholesale, a second city | 13.4 to 13.24, 12.11, 10.28 | Built |
 | By January 3, 2028 | The yearly question to each shop: is this still right? The law asks it of marketplaces | 5.80, 9.9 | Built |
 | App 1.0 | Release when about 500 people use the site each week. Shop, orders and pickup, shelf and brewing, notices, account, for iPhone and Android | App design | Written ([`MOBILE.md`](MOBILE.md)). Waits for a real phone, the LLC and the stores (`NEEDS_MIKE.md`, part 11) |
-| App 1.1 | After the first weeks of 1.0. Live order on the lock screen, widgets, Siri, the pass for the wallet, passkeys | 1.0 has run on real phones | Not begun. Its screens are drawn |
+| App 1.1 | “I am here” rings in the shop. The order on the lock screen, widgets, Siri, a card in the wallet, passkeys | App design, C.1 to C.13 | Written on the branch `mobile-next`. 1.0 can go out alone, or both together |
+| App for roasteries 1.0 | A phone, an iPad or an Android tablet at the counter, beside the roaster and at the packing table. What people do standing up: who is here, what to roast, what to pack, sold out, the week | Its own design, about 150 screens | Written on the branch `mobile-next`. Before the stores one shop uses it for two weeks |
 
 A forecast needs four complete weeks and gets useful after eight, so “Plan ahead” is there from the first day and says what it waits for.
 

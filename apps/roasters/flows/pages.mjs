@@ -1,19 +1,26 @@
 // What the walk on a simulated phone opens after the flows, one page after the other, and what the pretend world needs for it first
-// (apps/mobile/scripts/walk.mjs). The last flow has left Ana signed in, on the morning on which people pick up.
+// (apps/mobile/scripts/walk.mjs). The last flow has left Ana signed in. Here it becomes the morning of the next roast, so that every page has
+// something on it.
 
 /** Ana, with Dana's bag handed over and Owen's on the shelf. */
 export const last = "counter.yaml";
 
-const NEXT = "2027-04-22";
+const ROAST = "2027-04-22";
 
 export const before = async (given) => {
   await given("given/business");
   const { number } = await given("given/order", {
     email: "priya@example.com",
     name: "Priya Shah",
-    lines: [{ coffee: "blue-door/ethiopia-guji-hambela" }],
+    lines: [{ coffee: "blue-door/brazil-cerrado" }, { coffee: "blue-door/house-espresso" }],
   });
-  const { id } = await given("given/idOf", { coffee: "ethiopia-guji-hambela" });
+  await given("given/order", {
+    email: "omar@example.com",
+    name: "Omar Haddad",
+    lines: [{ coffee: "blue-door/brazil-cerrado", quantity: 3 }],
+  });
+  await given("given/clock", { to: `${ROAST}T13:05:00Z` });
+  const { id } = await given("given/idOf", { coffee: "brazil" });
   return { number, id };
 };
 
@@ -29,14 +36,14 @@ export const pages = ({ number, id }) => ({
   scan: "/scan",
   code: "/code",
   closing: "/closing",
-  roast: `/roast?on=${NEXT}`,
-  "roast-coffee": `/roast-coffee/${NEXT}/${id}`,
-  weigh: `/weigh?on=${NEXT}&coffee=${id}&batch=1`,
-  amounts: `/amounts?on=${NEXT}&coffee=${id}`,
-  pack: `/pack/${NEXT}`,
-  stickers: `/stickers?on=${NEXT}`,
+  roast: `/roast?on=${ROAST}`,
+  "roast-coffee": `/roast-coffee/${ROAST}/${id}`,
+  weigh: `/weigh?on=${ROAST}&coffee=${id}&batch=1`,
+  amounts: `/amounts?on=${ROAST}&coffee=${id}`,
+  pack: `/pack/${ROAST}`,
+  stickers: `/stickers?on=${ROAST}`,
   "roast-days": "/roast-days",
-  "move-roast": `/move-roast?on=${NEXT}`,
+  "move-roast": `/move-roast?on=${ROAST}`,
   "roast-log": "/roast-log",
   coffees: "/coffees",
   coffee: `/coffee/${id}`,

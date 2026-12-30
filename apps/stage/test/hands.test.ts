@@ -27,6 +27,8 @@ import {
   notePrinted,
   putBatchIn,
   sendTaps,
+  sendToMe,
+  setExtra,
   setShopDevice,
   signOutDevice,
   soldOutOnce,
@@ -163,6 +165,44 @@ describe.skipIf(!adminUrl)("several hands in one shop", () => {
     expect((await jamie.ask(changeBatch, { ...log, body: { roastedLb: 3.9 } })).code).toBe("too_late");
     expect((await jamie.call(getBatch, log)).mayWeighAgain).toBe(false);
     expect((await ana.ask(changeBatch, { ...log, body: { roastedLb: 3.9 } })).status).toBe(200);
+  });
+
+  it("divides only what is missing when the amounts change in the middle of a roast", async () => {
+    await orders();
+    const [ana, jamie] = [await stage.team("ana"), await stage.team("jamie")];
+    const plan = await roast(ana);
+    const product = await idOf(ana, /Guji/);
+    const POUND = 453.59237;
+    const shelf = (pounds: number) =>
+      ana.call(setExtra, {
+        params: { ...params, id: plan.id },
+        body: { product, website: 0, shelf: Math.round(pounds * POUND) },
+      });
+    const now = async () => {
+      const c = (await roast(jamie)).coffees.find((x) => x.id === product);
+      const lb = (grams = 0) => Math.round((grams / POUND) * 10) / 10;
+      return { count: c?.batches?.count, each: lb(c?.batches?.eachGrams), green: lb(c?.greenGrams) };
+    };
+    // Their drum takes 24 lb.
+    await shelf(36);
+    const before = await now();
+    expect(before).toMatchObject({ count: 2 });
+    const put = (number: number, greenLb: number) =>
+      jamie.call(putBatchIn, { params: { ...params, id: plan.id }, body: { product, number, greenLb } });
+    await put(1, before.each);
+    // A scale that says a little less is no reason for another plan.
+    await put(1, before.each - 0.3);
+    expect(await now()).toEqual(before);
+    await shelf(50);
+    const after = await now();
+    expect(after.count).toBe(3);
+    expect(after.each).toBeCloseTo((after.green - before.each + 0.3) / 2, 0);
+    await put(2, after.each);
+    expect((await now()).each).toBeCloseTo(after.each, 0);
+    // It is less after all, and everything that they need is in the roaster.
+    await shelf(20);
+    expect((await now()).count).toBe(2);
+    expect((await roast(ana)).batches).toBe(3);
   });
 
   it("roasts in the order of the shop, and keeps it for the next roast", async () => {
@@ -429,7 +469,26 @@ describe.skipIf(!adminUrl)("several hands in one shop", () => {
     const shown = stage.browser();
     await shown.raw({ method: "GET", url: new URL(link.url).pathname });
     expect((await shown.call(whoAmI, {})).me).not.toBeNull();
+
+    // The bank wants a sign-in of its own. That would stay on the tablet for the next person, so the page goes to Ana.
+    for (const what of ["page", "file"] as const)
+      await ipad.call(sendToMe, {
+        params,
+        body: { to: what === "page" ? "/open/bank" : "/tax/year/folder?year=2026", what },
+      });
+    await ipad.call(sendToMe, { params, body: { to: "/open/bank", what: "page" } });
+    await stage.settle();
+    const mine = (await stage.given.mails({ to: "ana@bluedoorroasters.example" })).filter(
+      (m) => m.template === "go_on_here",
+    );
+    expect(mine).toHaveLength(2);
+    expect(mine.map((m) => m.text).join()).toContain("/roaster/blue-door/open/bank");
+    expect(mine.map((m) => m.text).join()).toContain("/roaster/blue-door/tax/year/folder?year=2026");
+    expect(stage.outside.notices.on("phone-of-ana").filter((n) => n.title === "Go on here")).toHaveLength(1);
+    expect((await ana.ask(sendToMe, { params, body: { to: "/payouts", what: "page" } })).status).toBe(404);
+
     await ipad.call(endItsMe, { params });
     expect((await shown.call(whoAmI, {})).me).toBeNull();
+    expect((await ipad.ask(sendToMe, { params, body: { to: "/payouts", what: "page" } })).status).toBe(403);
   });
 });

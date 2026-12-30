@@ -1,11 +1,38 @@
 import type { Hands, Who } from "@eightblocks/core";
 import { sql } from "kysely";
 import type { Scoped } from "../actor";
+import { itBegins } from "../roast-plan";
 import { asSystem } from "../roles";
 import { mustWorkAt } from "./shops";
 
 /** What several people of a shop do at the same time (`use-cases/work/hands.ts`). Written as the person, so the database asks once more. */
 export function handStore(trx: Scoped, who: Who): Hands {
+  /** A blend that only one café gets. Staff do not read price lists, but they roast what is on them. */
+  const isForACafe = (shopId: string, id: string): Promise<boolean> =>
+    asSystem(trx, async () => {
+      const found = await trx
+        .selectFrom("wholesale_coffee")
+        .select("id")
+        .where("id", "=", id)
+        .where("roastery_id", "=", shopId)
+        .where("product_id", "is", null)
+        .executeTakeFirst();
+      return found !== undefined;
+    });
+  const putForCafe = async (
+    shopId: string,
+    b: Parameters<Hands["putIn"]>[1] & { readonly roastedLb: number | null },
+    by: string,
+    at: Date,
+  ) => {
+    await itBegins(trx, shopId, { roastId: b.roastId, coffeeId: b.productId }, at);
+    const row = { green_lb: b.greenLb, roasted_lb: b.roastedLb, weighed_at: at, weighed_by: by };
+    await trx
+      .insertInto("cafe_batch")
+      .values({ roast_id: b.roastId, coffee_id: b.productId, number: b.number, roastery_id: shopId, ...row })
+      .onConflict((c) => c.columns(["roast_id", "coffee_id", "number"]).doUpdateSet(row))
+      .execute();
+  };
   return {
     async tick(shopId, bags, { packed, by, at }) {
       await mustWorkAt(trx, who, shopId, "staff");
@@ -35,10 +62,20 @@ export function handStore(trx: Scoped, who: Who): Hands {
           insert into roast_order (roastery_id, product_id, place)
           select p.roastery_id, p.id, x.place from unnest(${[...productIds]}::uuid[]) with ordinality as x(id, place)
           join product p on p.id = x.id where p.roastery_id = ${shopId}`.execute(trx);
+      await asSystem(trx, () =>
+        sql`
+          update wholesale_coffee c
+          set roast_place = (select x.place from unnest(${[...productIds]}::uuid[]) with ordinality as x(id, place) where x.id = c.id)
+          where c.roastery_id = ${shopId} and c.product_id is null`.execute(trx),
+      );
     },
 
-    async putIn(shopId, { roastId, productId, number, greenLb }, by, at) {
+    async putIn(shopId, batch, by, at) {
       await mustWorkAt(trx, who, shopId, "staff");
+      const { roastId, productId, number, greenLb } = batch;
+      if (await isForACafe(shopId, productId))
+        return putForCafe(shopId, { ...batch, roastedLb: null }, by, at);
+      await itBegins(trx, shopId, { roastId, coffeeId: productId }, at);
       const row = { green_lb: greenLb, is_checked: greenLb === null, weighed_at: at, weighed_by: by };
       await trx
         .insertInto("batch_in_work")
@@ -55,6 +92,19 @@ export function handStore(trx: Scoped, who: Who): Hands {
         .where("number", "=", number)
         .where("roastery_id", "=", shopId)
         .execute();
+      await trx
+        .deleteFrom("cafe_batch")
+        .where("roast_id", "=", roastId)
+        .where("coffee_id", "=", productId)
+        .where("number", "=", number)
+        .where("roastery_id", "=", shopId)
+        .execute();
+    },
+    async weighForCafe(shopId, batch, by, at) {
+      await mustWorkAt(trx, who, shopId, "staff");
+      if (!(await isForACafe(shopId, batch.productId))) return false;
+      await putForCafe(shopId, batch, by, at);
+      return true;
     },
 
     async printed(shopId, what, at) {

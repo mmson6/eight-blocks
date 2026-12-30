@@ -93,7 +93,7 @@ export function makeMe({ unit, clock, secrets, labels, savedCards }: MeDeps) {
         return { from: c.from, to: c.to, state };
       }),
 
-    /** "Change it back." Whoever is in the account now is out, with everything they added since. */
+    /** "Change it back." Whoever is in the account now is out, with everything they added since. A passkey they may have saved before that. */
     takeEmailBack: (token: string): Promise<void> =>
       unit.run(SYSTEM, async (tx) => {
         const c = await tx.accounts.emailChange(secrets.fingerprint(token));
@@ -105,6 +105,7 @@ export function makeMe({ unit, clock, secrets, labels, savedCards }: MeDeps) {
         await tx.accounts.emailChangeUndone(c.id, at);
         await tx.accounts.endSessions(c.userId, null);
         await tx.accounts.dropWaysSince(c.userId, c.changedAt);
+        await tx.accounts.dropPasskeys(c.userId);
         await move(tx, c.to, c.from);
       }),
 
@@ -118,7 +119,12 @@ export function makeMe({ unit, clock, secrets, labels, savedCards }: MeDeps) {
       const [, userId, at] = /^end:([^:]+):(.+)$/.exec(secrets.readSigned(token) ?? "") ?? [];
       if (!userId || !at) throw new NotFound("link");
       if (clock.now().getTime() - Date.parse(at) > SIGN_OUT_LINK_DAYS * DAY) throw new Refused("code_ended");
-      return unit.run(SYSTEM, (tx) => tx.accounts.endSessions(userId, null));
+      return unit.run(SYSTEM, async (tx) => {
+        await tx.accounts.endSessions(userId, null);
+        // Somebody else may have opened a door of their own meanwhile: another account at Google or Apple, or a passkey.
+        await tx.accounts.dropWaysSince(userId, new Date(at));
+        await tx.accounts.dropPasskeys(userId);
+      });
     },
 
     // ---- Addresses ------------------------------------------------------------------------------

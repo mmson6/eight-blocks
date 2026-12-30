@@ -44,8 +44,8 @@ export function PhoneAlerts({
       <Stack gap={12}>
         <SmallTitle as="h2">On your phone</SmallTitle>
         <Muted size={14}>
-          With “Eight Blocks for Roasteries” on it. From 9:00 pm to 6:00 am it stays quiet, except for
-          somebody at the counter, a bag to set aside, and a coffee that nobody should drink.
+          With “Eight Blocks for Roasters” on it. From 9:00 pm to 6:00 am it stays quiet, except for somebody
+          at the counter, a bag to set aside, and a coffee that nobody should drink.
         </Muted>
         <Stack gap={2}>
           {first.alerts.map(({ topic }, i) => {

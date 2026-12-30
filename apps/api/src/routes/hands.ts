@@ -150,6 +150,16 @@ export function handRoutes(open: Open, app: App) {
     return { url: `${app.config.webUrl}/v1/auth/open/${token}`, until: iso(until) };
   });
 
+  open(c.sendToMe, async (call) => {
+    const { member } = atWork(call);
+    const device = call.me?.userId ?? "";
+    // On their own phone everything opens right there. And without "It is me" nobody knows whose it is.
+    if (!isDevice(device)) throw new NotFound("page");
+    if (isDevice(member.userId)) throw new Refused("its_me_needed");
+    await app.webLinks.sendTo(member, { ...call.body, deviceId: device });
+    return done;
+  });
+
   // ---- Taps that have waited ----
 
   /** It counts once, whoever else had handed over the same bag. If this one had waited for a signal, it says so: "twice". */
@@ -191,6 +201,10 @@ export function handRoutes(open: Open, app: App) {
         return hands.takeOut(m, { roastId: t.roast, productId: t.product, number: t.number });
       case "weigh": {
         const { greenLb, roastedLb, number, note, because } = t;
+        if (t.roast) {
+          const theirs = { roastId: t.roast, productId: t.product, number, greenLb, roastedLb };
+          if (await hands.weighForCafe(m, theirs, at)) return;
+        }
         const batch = { coffeeId: t.product, roastId: t.roast, number, greenLb, roastedLb, note };
         const { id } = await green.weigh(m, batch, at);
         if (because) await green.changeBatch(m, id, { because }, { leads: true });
@@ -219,7 +233,7 @@ export function handRoutes(open: Open, app: App) {
         await green.isHere(m, { purchaseId: t.purchase, lotId: t.lot, name: t.name, pounds: t.pounds }, at);
         return;
       case "went_out":
-        return app.wholesaleBills.wentOut(m, t.numbers, null);
+        return app.wholesaleBills.wentOut(m, t.numbers, t.tracking || null);
       case "sold_out":
         if (t.once) await hands.soldOutOnce(m, t.coffee);
         else await app.setCoffeeState(m, t.coffee, "sold_out");

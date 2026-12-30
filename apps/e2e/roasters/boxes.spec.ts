@@ -82,6 +82,40 @@ test("bags for a café go out, and can be taken back for ten minutes", { tag: ["
   expect(day.forBusinesses.every((b) => !b.isOut)).toBe(true);
 });
 
+test("a box for a café goes by mail, and the camera reads its number", { tag: ["@s106"] }, async ({
+  phone,
+  given,
+}) => {
+  await given.ask("wholesale");
+  const at = "cedar-and-sons";
+  const account = await given.ask<string>("accountOf", { company: "fullerton-studio", shop: at });
+  const { id } = await given.ask<{ id: string }>("regular", {
+    account,
+    shop: at,
+    everyWeeks: 2,
+    firstOn: "2027-04-16",
+    lines: { "Peru San Ignacio": 1 },
+  });
+  expect(id).toBeTruthy();
+  await phone.clock({ to: "2027-04-16T19:00:00Z" });
+  await workAs(phone, "theo", "/orders?show=ship");
+  await phone.press(/^Fullerton Studio/);
+  await expect(phone.page.getByLabel("Number on the label of USPS")).toBeVisible();
+  await phone.press("Read it with the camera");
+  await expect(phone.text("Hold the bars of the label in the frame.")).toBeVisible();
+  await phone.scan("X003ABCDEF");
+  await expect(phone.text(/^These are other bars/)).toBeVisible();
+  await phone.scan("420606149400100000000000000057");
+  await expect(phone.page.getByLabel("Number on the label of USPS")).toHaveValue(
+    "9400 1000 0000 0000 0000 57",
+  );
+  await phone.press("It is shipped");
+  await expect(phone.button(/^Take it back/)).toBeVisible();
+  await phone.clock({ minutes: 11 });
+  const letter = await given.mail("sam@fullertonstudio.example", "business_out");
+  expect(letter.text).toContain("9400100000000000000057");
+});
+
 test("roasted, and not on the shelf yet: somebody comes early", { tag: ["@s113"] }, async ({
   phone,
   given,

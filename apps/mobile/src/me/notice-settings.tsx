@@ -15,6 +15,7 @@ import { useMe } from "@eightblocks/phone/me/me";
 import { useMayNotify } from "@eightblocks/phone/me/phone";
 import { Linking } from "react-native";
 import { paths } from "../paths";
+import { lookAtLockScreen } from "./lock-screen";
 import { registerPhone } from "./this-phone";
 
 interface Line {
@@ -25,7 +26,10 @@ interface Line {
 const GROUPS: readonly { readonly title: string; readonly lines: readonly Line[] }[] = [
   {
     title: "Your orders",
-    lines: [{ topic: "orders", title: "Roasted, ready, delivered", sub: "Always worth knowing" }],
+    lines: [
+      { topic: "orders", title: "Roasted, ready, delivered", sub: "Always worth knowing" },
+      { topic: "lock_screen", title: "On the lock screen", sub: "The day your coffee is ready" },
+    ],
   },
   {
     title: "Your shelf",
@@ -71,7 +75,11 @@ export function NoticeSettingsScreen() {
       },
     );
     save(
-      () => ask(setPhoneTopic, { params: { topic }, body: { on } }),
+      async () => {
+        await ask(setPhoneTopic, { params: { topic }, body: { on } });
+        // This phone does it at once. The others hear it from our server.
+        if (topic === "lock_screen") await lookAtLockScreen().catch(() => undefined);
+      },
       () => void renew(getPhoneTopics),
     );
   };

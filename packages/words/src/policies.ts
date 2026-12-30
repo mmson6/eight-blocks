@@ -177,6 +177,8 @@ export const PRIVACY: readonly PolicyPart[] = [
     title: "What roasteries see",
     text: [
       "Your name and your order. They see your address only when they ship to you. They do not see your email unless you were their customer first.",
+      "If you press “I am here”: that you are at their counter. We send no position, and in the evening it is gone.",
+      "If you send a friend: nothing about the friend. Whoever has the link that you gave them sees your name, your bag and the code, until it is picked up.",
     ],
   },
   {
@@ -210,11 +212,18 @@ export const PRIVACY: readonly PolicyPart[] = [
     title: "If you use our app",
     text: [
       "Your phone keeps your orders with their codes, your shelf and your guides, so that a pickup works without a signal. When you sign out, they go.",
-      "If you let it show notices, Apple or Google brings them to your phone. For that we keep the address that your phone has there.",
+      "If you let it show notices, Apple or Google brings them to your phone. For that we keep the address that your phone has there. The same way an order comes onto your lock screen, and into our widgets.",
+      "If you save a passkey, your phone keeps the key, or Apple or Google for all your devices. We only get its other half. It opens nothing, and it says nothing about your face or your finger.",
       "What the camera reads, the code on a card or the name on a bag, it reads on the phone. That picture never leaves it. A photo of a problem comes to us only when you send it.",
       "On an Android phone a part made by Google does the reading. It tells Google how well that went and on what kind of phone, and nothing of the picture.",
       "If you let the app ask for your face or your finger, your phone looks at it by itself. We only hear yes or no. We never see or keep a picture of your face or finger, and no numbers made from it.",
       "When the app starts, it asks Expo, the company that builds it for us, whether there is a small repair for it. Expo sees a number for this one copy of the app, and not who you are.",
+    ],
+  },
+  {
+    title: "If you put an order into your wallet",
+    text: [
+      "The card says your name, the roastery, the day and the code. On an iPhone it lies on your phone, and we keep the address at which it hears that something has changed. On an Android phone Google keeps the card for you. You can throw it away at any time.",
     ],
   },
   {
@@ -238,6 +247,8 @@ export const PRIVACY: readonly PolicyPart[] = [
       "Your costs, your sales elsewhere and your taxes are closed to us. We see them only while you let us look, and you see what we opened.",
       "If you connect your store, your register or your bank, we read there once an hour what you have allowed, and change nothing. You sign in on their page, so your password never reaches us, and what your bank shows comes through Stripe. You can stop it at any time. What came in stays yours.",
       "Stripe checks who you are and pays you. When you send a photo of a bag or of a receipt, a computer at Anthropic reads it for us, and nothing counts before you say that it is right.",
+      "If you work there: beside what somebody taps stands their name, so that the team knows who has handed out a bag. It stays there as long as the order. Whoever deletes their account stands there as “somebody who has left”.",
+      "A phone or a tablet with our app for roasteries keeps the open orders, so that the shop goes on without a signal. It forgets them after three days without us, and at once when somebody signs it out.",
     ],
   },
   {
@@ -264,6 +275,8 @@ export const PRIVACY: readonly PolicyPart[] = [
       ["Photos of a problem", "1 year after it is solved. 7 years if it was about food safety"],
       ["What we told you in the app", "90 days"],
       ["The phone that shows our notices", "Until you sign out there, or 60 days without the app"],
+      ["That you stood at a counter", "1 day. Then only how many people came"],
+      ["An order in your wallet, and the phone that has it", "30 days after it is over"],
       ["When and where you signed in", "While it lasts, and 90 days more"],
       ["The code made from a card and an address", "2 years"],
       ["Who opened a page of a roastery", "13 months, without saying who"],

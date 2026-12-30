@@ -24,6 +24,7 @@ import {
   FakeReceiptReader,
   type FakeSalesSystems,
   FakeTheirStore,
+  FakeWallets,
   FakeWebPages,
   fakeSalesSystems,
 } from "@eightblocks/testing";
@@ -44,6 +45,7 @@ export interface FakeOutside extends Outside {
   readonly savedCards: FakeCards;
   readonly phone: FakePhone;
   readonly notices: FakeNotices;
+  readonly walletCards: FakeWallets;
   readonly webPages: FakeWebPages;
   readonly labels: FakeLabels;
   readonly mailbox: FakeMailbox;
@@ -114,6 +116,7 @@ export function fakeOutside(o: {
     payouts,
     phone: new FakePhone(),
     notices: new FakeNotices(),
+    walletCards: new FakeWallets(),
     webPages: new FakeWebPages(),
     signInPlugins: o.signInPlugins,
   };

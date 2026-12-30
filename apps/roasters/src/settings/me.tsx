@@ -80,7 +80,7 @@ export function MePage() {
       </Rows>
       <SignOut />
       <T k="small" tone="soft" center={isPhone}>
-        {`Eight Blocks for Roasteries ${VERSION}`}
+        {`Eight Blocks for Roasters ${VERSION}`}
       </T>
     </Pane>
   );

@@ -3,6 +3,7 @@ declare module "@eightblocks/phone/platform/kept-value" {
   interface KeptNames {
     readonly area: true;
     readonly ask_to_pay: true;
+    readonly asked_passkey: true;
     readonly bag: true;
     readonly brew_settings: true;
     readonly brewing: true;

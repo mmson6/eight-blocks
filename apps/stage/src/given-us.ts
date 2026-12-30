@@ -107,8 +107,17 @@ export class GivenUs extends GivenShop {
     return { id: step.id, step: step.step };
   }
 
+  /** A shop has sent us its new license. `paper` says what we think of it. */
+  async newLicense({ shop }: { shop: string }) {
+    await this.deps.world.run(sql`
+      insert into roastery_license (roastery_id, kind, number, file_key, valid_until, created_at)
+      select id, 'retail_food', '2901178', 'private/licenses/demo.jpg', '2029-05-31', ${this.deps.outside.clock.now()}
+      from roastery where slug = ${shop}`);
+    return {};
+  }
+
   /** A page that was claimed, with everything an owner does before the last button, and its day is asked for. */
-  async almostOpen(o: { listing: string; email: string; name: string; on?: string }) {
+  async almostOpen(o: { listing: string; email: string; name: string; on?: string; asks?: boolean }) {
     const { app, world } = this.deps;
     const { person } = await this.signedIn({ email: o.email, name: o.name });
     const who = { userId: person.id, email: person.email };
@@ -157,7 +166,7 @@ export class GivenUs extends GivenShop {
       role: "owner",
     });
     await app.signAgreement(me, { version, planCode: offer.planCode, name: o.name, title: "Owner" });
-    await app.askToOpen(me, plainDate(o.on ?? "2027-04-19"));
+    if (o.asks !== false) await app.askToOpen(me, plainDate(o.on ?? "2027-04-19"));
     await this.deps.settle();
     return {};
   }

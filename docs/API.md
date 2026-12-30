@@ -71,7 +71,8 @@ Every other answer has the shape `{ error: { code, message } }`. The codes stand
 | `POST /orders/{number}/cancel` | Full refund in the same minute | 3.9, 3.22 | 5.19, 5.20, 5.34 |
 | `POST /orders/{number}/choice` | Answer to: moved, cannot make, box came back, three days late, not ready after a day, shop closed | 3.19, 3.15, 3.20, 3.37, 3.43, 3.21 | 5.31, 5.22, 5.32, 5.16, 5.45, 5.33 |
 | `POST /orders/{number}/ship` | Ship a pickup order for the postage: a small payment, as above | 3.10, 3.39, 3.42 | 5.11, 5.13, 5.12 |
-| `POST /orders/{number}/pass` | Wallet pass, or a pass for a friend | 3.6 | 5.10, 5.9, 5.8 |
+| `GET /orders/{number}/apple-pass`, `POST …/google-pass` | The pickup as a card in the wallet of the phone ([0042](decisions/0042-a-pickup-in-the-wallet.md)) | 3.2 | 5.10 |
+| `POST, DELETE /orders/{number}/friend`<br>`GET /pickup/{token}, POST …/here` | A link for somebody else who picks it up, and the page behind it | 3.6, 3.46 | 5.9 |
 | `POST /orders/{number}/reports` | Something is wrong. Answers “solved” or “a person looks” | 3.11, 3.12, 3.23, 3.24, 3.29, 3.30, 3.31, 3.32, 3.33, 3.13, 3.26, 3.25 | 5.23, 5.44, 5.24, 5.25, 5.35, 5.36, 5.39, 5.40, 5.41, 5.26, 5.38, 5.37 |
 | `GET /batch-stops/{id}`<br>`POST /batch-stops/{id}/choice` | “Please do not drink it”: a new bag or the money. A safety stop can be read by everybody | 3.34, 3.36 | 5.42 |
 | `POST /reports/{id}/second-look` | Ask us to read it again | 3.16 |  |
@@ -180,6 +181,41 @@ Every other answer has the shape `{ error: { code, message } }`. The codes stand
 | `GET, PUT /places/{place}/rates`<br>`PUT /drinks` | What a sale costs at their own register and website (card fee, box, postage). What milk, cups and pastries take of each dollar | 18.6, 18.12 |  |
 | `/coffee-not-sold` | Bags nobody paid for: tastings, gifts, burnt, too old | 18.8, 18.11 |  |
 | `/alerts`<br>`POST, DELETE /support-access` | What to tell whom; letting us look for a day | 18.9, 9.4, 18.6 |  |
+
+## Between the customer and the counter: `/v1/shop` (App 1.1)
+
+“C.” are the drawings of the customer app for version 1.1.
+
+| Call | What for | Website | App |
+| --- | --- | --- | --- |
+| `GET, POST /orders/{number}/here` | “I am here”, what the shop knows of it, “Nobody finds it”, “I am not there yet” | 3.2 | C.2 to C.6, C.11, C.12 |
+| `POST, DELETE /orders/{number}/have-it` | “I have my coffee”, also when nobody has pressed “Hand over” | 3.2 | C.5, C.6 |
+| `PUT /orders/{number}/counter-name` | The name in letters that the counter can read | | C.13 |
+| `GET /lock-screen`, `PUT /orders/{number}/lock-screen`<br>`PUT /lock-screen/address`, `POST /lock-screen/taps` | The order on the lock screen: which one, “I am coming today”, the address that an iPhone gives a card, and a tap on it while the app is closed. The last two carry a signed key in the place of a sign-in | | C.1, C.7, 9.4 to 9.6 |
+| `PUT /checkouts/{id}/phone` | A guest’s phone hears of this order, too | | 1.13 |
+| `POST /me/its-me/{id}` | “Is it you, at the counter?” Yes or no, from their own phone | | Roasters 8.15 |
+
+**Raw addresses for iPhones.** A card in Apple Wallet asks for news by itself, at addresses that Apple has laid down: `/v1/wallet/v1/…` (`apps/api/src/routes/wallet.ts`). They are in no contract, because no program of ours calls them. The website passes them on like every other call under `/v1`.
+
+## The app for roasteries: `/v1/roaster/{roasteryId}` and beside it
+
+It uses the calls above, and these. The numbers are those of its own design (`apps/e2e/lists/roaster-screens.ts`).
+
+| Call | What for | App for roasteries |
+| --- | --- | --- |
+| `POST /pulse` | Asked every ten to twenty seconds while the app is open: is something new, who is at the counter, is this device still welcome. Everything else is only asked again when the answer says so | All |
+| `POST /here/{id}` | “I am coming”: ends the ring on every device | 12.5, 9.3, 2.14 |
+| `POST /taps` | What was tapped without a signal, the oldest first, each with its own time and number | 10.1, 10.2 |
+| `POST /shown-code`, `/bags/hand-over`, `/ready/undo`<br>`/orders/{number}/hide-name, /off-shelf` | A code or four numbers, several bags at once, a wrong tap, an insult in the place of a name, a bag that is nobody’s any more | 3.3 to 3.7, 3.18, 3.19 |
+| `POST /new-time`, `/ask-later`, `/roasts/{id}/early`<br>`GET, PUT, DELETE /other-days/{day}`, `PUT /off-today` | Ready later than promised, “ask me tonight”, a day early, other hours on one day, quiet until tomorrow | 2.4, 2.9, 2.12, 8.7, 8.16 |
+| `PUT /packed, /roast-order, /shelf-count, /printer`<br>`PATCH /habits` | What every device of the shop has to know: which bag is packed, in which order they roast, what lies on the shelf, what is in the printer, when the mail comes | 2.9, 4.1, 4.8, 4.9, 3.10, 5.11 |
+| `PUT, DELETE /roasts/{id}/batches`<br>`GET, PUT /numbers/batches/{id}` | A batch is weighed, before and after | 4.2, 4.4, 4.5, 4.14, 4.17, 4.20 |
+| `PUT, DELETE /coffees/{id}/without`<br>`GET, POST /green/here` | None of it in the next roast. A sack has come, without its price | 5.2, 5.3, 5.12 |
+| `POST /v1/roaster-devices, /v1/roaster-devices/{id}`<br>`GET, POST /devices`, `PATCH, DELETE /devices/{id}`, `POST …/ring`<br>`PATCH /device` | A tablet that belongs to the shop: it shows a code, somebody who leads the shop lets it in, it rings once, it can be thrown out from anywhere | 12.1 to 12.4, 8.10, 8.14, 1.7 |
+| `GET /device/people`<br>`POST, GET, DELETE /device/its-me`, `POST …/email, …/code` | Ten minutes as oneself on a tablet of the shop | 12.17, 8.15 |
+| `PUT, DELETE /v1/roaster-phone`<br>`GET, PATCH /phone-alerts`, `PUT /v1/roaster-vacation` | Which phone hears what, and nothing while on vacation | 1.6, 8.7, 8.8 |
+| `GET /notes`, `/numbers/so-far`, `/code` | What happened in two weeks, the week so far, the QR code of the shop | 2.8, 6.1, 8.12 |
+| `POST /web-link`, `/send-to-me` | A page of the website inside the app, signed in once and for a minute. From a tablet of the shop it goes to one’s own phone instead | 8.9 |
 
 ## You: `/v1/admin`
 

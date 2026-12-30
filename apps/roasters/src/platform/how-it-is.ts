@@ -13,6 +13,7 @@ export const howItIs = async (): Promise<HowItIs> => ({
   battery: null,
   isCharging: null,
   goesTo: null,
+  hasKeyboard: false,
   ...(await tablet.howItIs()),
 });
 export const APP_VERSION: string = Constants.expoConfig?.version ?? "";

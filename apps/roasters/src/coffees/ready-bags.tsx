@@ -17,7 +17,8 @@ import { feel } from "@eightblocks/phone/platform/feel";
 import * as w from "@eightblocks/words";
 import { useLocalSearchParams } from "expo-router";
 import { useState } from "react";
-import { Choice, Num, Step, Tile } from "../kit/parts";
+import { Choice, Step, Tile } from "../kit/parts";
+import { TypedNum } from "../kit/typed-num";
 import { paths } from "../paths";
 import { useShop } from "../shop/shop";
 import { renewCoffees, useCoffee } from "./coffees";
@@ -133,9 +134,13 @@ function Count({ coffee: c }: { readonly coffee: CoffeeSheet }) {
           </Box>
           <Box row gap={10}>
             <Step sign="minus" label="One bag less" size={48} off={n === 0} onPress={() => step(-1)} />
-            <Box w={52} at="center">
-              <Num size={38}>{String(n)}</Num>
-            </Box>
+            <TypedNum
+              value={String(n)}
+              label="Ready bags"
+              size={38}
+              width={74}
+              onChange={(to) => setTyped({ of: sizeId, n: Math.min(MOST, Math.round(to)) })}
+            />
             <Step sign="plus" label="One bag more" size={48} onPress={() => step(1)} />
           </Box>
         </Box>

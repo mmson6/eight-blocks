@@ -14,7 +14,7 @@ One ring is a row in `arrival`, for one person at one shop, with all of their or
 
 **At a closed door** the same button is "The shop is closed". It rings for whoever leads the shop, with "We open in 5 minutes" and "Closed today", and everybody else with a bag there reads the answer.
 
-**On the lock screen.** An order that is ready stands on the lock screen of an iPhone (a live activity) and as a notice that stays on Android. Our server begins it, changes it and ends it (`use-cases/orders/lock-screen.ts`), so nobody has to open the app. It comes on the first day on which the shop is open for half an hour more, and again on the last day. Apple takes it away after eight hours, so it leaves in the evening and comes back when it is needed. Its button works without a sign-in: each card carries a key that is good for this order on this day.
+**On the lock screen.** An order that is ready stands on the lock screen of an iPhone (a live activity) and as a notice that stays on Android. Our server begins it, changes it and ends it (`use-cases/orders/lock-screen.ts`), so nobody has to open the app. It comes on the first day on which the shop is open for half an hour more, and again on the last day. Apple takes it away after eight hours, so it leaves in the evening and comes back when it is needed. Its button works without a sign-in: each card carries a key that is good for this order on this day. Whoever does not want their name where others can read it switches it off (App 8.17), and then a card that stands there goes at once.
 
 **We also looked at**
 

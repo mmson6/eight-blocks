@@ -10,11 +10,12 @@ import { T } from "@eightblocks/phone/kit/text";
 import * as w from "@eightblocks/words";
 import { useState } from "react";
 import { Pane } from "../kit/pane";
-import { Dot, Num, PartsBar, Tile } from "../kit/parts";
+import { Dot, Hint, Num, PartsBar, Tile } from "../kit/parts";
 import { useScale, useShape } from "../kit/shape";
 import { paths } from "../paths";
 import { useShop } from "../shop/shop";
 import { COST_COLORS, REST, whole } from "./parts";
+import { useReceiptsLater } from "./receipts-later";
 import { Turn } from "./week";
 
 type Costs = AnswerOf<typeof getCosts>;
@@ -158,10 +159,16 @@ function readSoFar(x: Costs["waiting"][number]): string {
   return known ? `${w.closeSentence(known)} Is that right?` : "We could not read it";
 }
 function Lists({ page: p }: { readonly page: Costs }) {
-  const { leads, work } = useShop();
+  const { shop, leads, work } = useShop();
   const shape = useShape();
+  const later = useReceiptsLater(shop);
   return (
     <>
+      {later > 0 ? (
+        <Hint icon="noSignal">
+          {`${w.sentence(w.count(later, "receipt"))} ${later === 1 ? "waits" : "wait"} on this device for a signal, and ${later === 1 ? "goes" : "go"} out by ${later === 1 ? "itself" : "themselves"}.`}
+        </Hint>
+      ) : null}
       {p.waiting.length > 0 && leads ? (
         <Rows inset={62}>
           {p.waiting.map((x) => (

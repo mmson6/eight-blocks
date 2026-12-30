@@ -5,6 +5,7 @@ import { setSessionCookie } from "better-auth/cookies";
 import { emailOTP } from "better-auth/plugins/email-otp";
 import { PostgresDialect } from "kysely";
 import { LONGEST_MS, openPool } from "../postgres/pool";
+import { androidOrigin } from "./android-origin";
 import { APPLE, type AppleKey, appleSecrets } from "./apple-secret";
 
 /** Somebody with an account, as far as a request shows it. */
@@ -36,6 +37,8 @@ export interface SignInSettings {
     | { readonly clientId: string; readonly clientSecret: string; readonly appIds?: readonly string[] }
     | undefined;
   readonly apple?: AppleKey | undefined;
+  /** The SHA-256 of the keys that sign our apps on Android. Passkeys are used in them, too. */
+  readonly androidKeys?: readonly string[];
   /** What time it is for our own rules. The library goes by the clock of the machine. */
   readonly now: () => Date;
   /** So many times more room has this address on the network, because a whole shop is behind it. */
@@ -52,6 +55,8 @@ export interface SignInEvents {
    * somebody in their account wants to use this address from now on.
    */
   sendCode(to: string, code: string, why: "sign_in" | "new_email"): Promise<void>;
+  /** The people who try our apps for Apple and Google cannot read our emails, so their code stays the same. null: everybody else. */
+  codeThatStays(email: string): string | null;
   /** The inbox that our button to a shop went to, while it works (Web 6.20). null: it opens nothing. */
   whoseButton(link: string): Promise<{ readonly email: string; readonly name: string } | null>;
   /** A tablet or a phone that belongs to a shop, with the word it has made up itself (roasters 12.2). null: nobody has let it in. */
@@ -73,7 +78,8 @@ export interface SignInEvents {
    * whoever reads a mailbox could make a key of their own.
    */
   mayChangePasskeys(o: { readonly email: string; readonly isProven: boolean }): Promise<boolean>;
-  passkeyAdded(o: { readonly userId: string; readonly email: string }): Promise<void>;
+  /** `name`: what the page or the app has called this one, like "iPhone". */
+  passkeyAdded(o: { readonly userId: string; readonly email: string; readonly name: string }): Promise<void>;
   /** Somebody signed in. A device we do not know gets a mail (Web 5.25). */
   signedIn(o: { readonly userId: string; readonly userAgent: string; readonly at: Date }): Promise<void>;
 }
@@ -293,6 +299,9 @@ export function makeSignIn(settings: SignInSettings, events: SignInEvents) {
         expiresIn: CODE_MINUTES * MINUTE,
         allowedAttempts: CODE_TRIES,
         storeOTP: "hashed",
+        // undefined: numbers that nobody can guess, as always.
+        generateOTP: ({ email, type }) =>
+          (type === "sign-in" ? events.codeThatStays(email) : null) ?? undefined,
         sendVerificationOTP: ({ email, otp, type }) =>
           events.sendCode(email, otp, type === "change-email" ? "new_email" : "sign_in"),
         changeEmail: { enabled: true },
@@ -300,7 +309,7 @@ export function makeSignIn(settings: SignInSettings, events: SignInEvents) {
       passkey({
         rpID: site.hostname,
         rpName: "Eight Blocks",
-        origin: site.origin,
+        origin: [site.origin, ...(settings.androidKeys ?? []).map(androidOrigin)],
         // A key alone is one step. With the finger, the face or the code of the device it is two.
         authenticatorSelection: { residentKey: "preferred", userVerification: "required" },
         schema: {
@@ -339,7 +348,8 @@ export function makeSignIn(settings: SignInSettings, events: SignInEvents) {
         if (context.path !== "/passkey/verify-registration" || context.context.returned instanceof APIError)
           return;
         const at = await getSessionFromCtx(context);
-        if (at) await events.passkeyAdded({ userId: at.user.id, email: at.user.email });
+        const name = String((context.body as { name?: unknown } | undefined)?.name ?? "");
+        if (at) await events.passkeyAdded({ userId: at.user.id, email: at.user.email, name });
       }),
     },
     databaseHooks: {

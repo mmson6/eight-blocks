@@ -92,8 +92,19 @@ export function makeFloorPages({ database, clock }: { readonly database: Databas
       d.actsFor && d.actsUntil && d.actsUntil > now
         ? await trx.selectFrom("auth_user").select("name").where("id", "=", d.actsFor).executeTakeFirst()
         : undefined;
+    // A phone of the shop rings with its notices, so it can do that as soon as somebody has allowed them on it.
+    const notices =
+      d.kind === "phone" && d.userId
+        ? await trx
+            .selectFrom("device")
+            .select("id")
+            .where("user_id", "=", d.userId)
+            .where("app", "=", "roaster")
+            .executeTakeFirst()
+        : null;
     return {
       ...d,
+      ...(d.kind === "phone" ? { canRing: notices !== undefined, soundGoesTo: null } : {}),
       whenHere: whenHereAt(d),
       name: deviceName(d),
       addedAt: row?.added_at ?? now,

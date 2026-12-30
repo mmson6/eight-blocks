@@ -2,6 +2,7 @@ import type { Secrets } from "../../ports/secrets";
 import type { UnitOfWork } from "../../ports/unit-of-work";
 import type { Clock } from "../../shared/clock";
 import { SYSTEM } from "../../shared/who";
+import type { Member } from "../orders/shop";
 import type { Tx } from "../tx";
 
 // A page of the website, opened from the app and signed in (roasters 8.9, rule 92). The link works once and for one minute. The page ends together
@@ -48,5 +49,29 @@ export function makeWebLinks({
       unit.run(SYSTEM, (tx) => tx.webLinks.take(hashOf(token), clock.now())),
     hang: (pageSessionId: string, sessionId: string): Promise<void> =>
       unit.run(SYSTEM, (tx) => tx.webLinks.hang(pageSessionId, sessionId)),
+    /**
+     * What does not open on a device of the shop: a sign-in at a bank or at Square would stay in it for the next person, and so would a file
+     * with amounts. Whoever presses twice gets it once.
+     */
+    sendTo: (
+      m: Member,
+      o: { readonly to: string; readonly what: "page" | "file"; readonly deviceId: string },
+    ): Promise<void> =>
+      unit.run(SYSTEM, async (tx) => {
+        const minute = clock.now().toISOString().slice(0, 16);
+        if (!(await tx.once(`go_on_here:${m.userId}:${o.to}:${minute}`))) return;
+        await tx.outbox.add({
+          kind: "email",
+          email: "go_on_here",
+          about: {
+            shopId: m.shopId,
+            userId: m.userId,
+            to: o.to,
+            what: o.what,
+            device: o.deviceId,
+            at: minute,
+          },
+        });
+      }),
   };
 }

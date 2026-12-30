@@ -268,6 +268,12 @@ export class GivenShop extends Given {
     return { coffee: "blue-door/two-from-the-hills", size: "2 x 6 oz" };
   }
 
+  /** This shop has no counter. It sends boxes, and nothing else. */
+  async onlySends({ shop = "blue-door" }: { shop?: string } = {}) {
+    await this.deps.world.change("roastery", { slug: shop }, { pickup_enabled: false });
+    return {};
+  }
+
   /** A shop that roasts more often: all of its coffees on these weekdays, too. Orders close at 6:00 pm the day before. */
   async roastsOn({ shop = "blue-door", weekdays }: { shop?: string; weekdays: readonly number[] }) {
     const member = await this.member(shop);

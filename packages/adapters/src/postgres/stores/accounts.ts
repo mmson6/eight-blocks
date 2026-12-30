@@ -132,6 +132,13 @@ export function accountStore(trx: Scoped): Accounts {
       await trx.deleteFrom("told").where("who", "=", hashes.from).execute();
     },
 
+    dropPasskeys: async (userId) => {
+      await asSystem(trx, () =>
+        sql`delete from auth_passkey p where p.user_id = ${userId} and not exists (
+              select 1 from our_staff s join auth_user u on lower(u.email) = lower(s.email)
+              where u.id = p.user_id and s.removed_at is null and s.passkey_since is not null)`.execute(trx),
+      );
+    },
     endSessions: async (userId, except) => {
       let gone = trx.deleteFrom("auth_session").where("user_id", "=", userId);
       if (except) gone = gone.where("id", "!=", except);

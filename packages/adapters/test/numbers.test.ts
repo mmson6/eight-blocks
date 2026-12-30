@@ -390,7 +390,8 @@ describe.skipIf(!adminUrl)("numbers and problems", () => {
         sql`insert into problem_report (order_id, reason, wants, amount_cents) values (${order?.id}, 'wrong_grind', 'new_bag', 0)`,
         sql`insert into postage_payment (order_id, because, ship_to, amount_cents) values (${order?.id}, 'ship_instead', '{}', 550)`,
       ];
-      for (const attempt of money) await expect(rows(system, attempt)).rejects.toThrow(/A test order has no/);
+      for (const attempt of money)
+        await expect(rows(system, attempt)).rejects.toThrow(/A test order has (no|only) /);
       const paid = sql`select number from app_order_amounts(${id.x}, '2027-04-08', '2027-04-08', 'paid')`;
       expect(await rows(user(KIM), paid)).toEqual([]);
       expect(await rows(numbers, sql`select id from orders where number = 'TEST-1'`)).toEqual([]);

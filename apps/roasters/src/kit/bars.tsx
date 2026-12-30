@@ -146,6 +146,8 @@ export function PhoneSigns() {
   const { work } = useShop();
   const tablet = useTablet();
   const { news } = useMarks();
+  // "It is me" on a phone of the shop: how long she may still see the numbers, and the way to end it.
+  if (tablet?.acts) return <ThisTablet.Acting {...tablet.acts} />;
   return (
     <>
       <Press to={paths.notices} label={news ? "What happened. Something is new" : "What happened"} round={24}>
@@ -216,6 +218,7 @@ function PhoneBar() {
         <Press
           key={t.name}
           role="tab"
+          testID={`tab-${t.name}`}
           on={t.on}
           onPress={t.go}
           round={27}
@@ -434,6 +437,7 @@ function TabletBars() {
               <Press
                 key={t.name}
                 role="tab"
+                testID={`tab-${t.name}`}
                 on={t.on}
                 onPress={t.go}
                 round={22}
@@ -503,6 +507,7 @@ function Rail({
           <Press
             key={t.name}
             role="tab"
+            testID={`tab-${t.name}`}
             on={t.on}
             onPress={t.go}
             style={{ alignItems: "center", gap: 4, minHeight: 60, width: RAIL }}

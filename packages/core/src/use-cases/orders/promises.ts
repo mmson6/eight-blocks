@@ -4,6 +4,7 @@ import { atLocal, localTime } from "../../shared/local-time";
 import { addDays, type PlainDate } from "../../shared/plain-date";
 import { NotFound, Refused } from "../../shared/refused";
 import type { MenuShop } from "../menu";
+import { isOwnTest } from "../sample/shop";
 import type { OrderRecord, Tx } from "../tx";
 import { type Member, orderAt, type ShopDeps } from "./shop";
 
@@ -69,7 +70,8 @@ async function lateOnes(tx: Tx, m: Member, o: NewTime): Promise<OrderRecord[]> {
     all.push(...(await tx.orders.ofRoast(roast.id, ["placed", "scheduled", "roasted"])));
   }
   return all.filter(
-    (x) => x.fulfillment === "pickup" && ["placed", "scheduled", "roasted"].includes(x.status) && !x.isTest,
+    (x) =>
+      x.fulfillment === "pickup" && ["placed", "scheduled", "roasted"].includes(x.status) && !isOwnTest(x),
   );
 }
 

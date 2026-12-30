@@ -8,6 +8,7 @@ import { useLook } from "@eightblocks/phone/look/look";
 import { byOs } from "@eightblocks/phone/look/os";
 import type { ReactNode } from "react";
 import { View } from "react-native";
+import { FromKeyboard } from "./from-keyboard";
 
 // The small parts of which the pages of this app are made (docs/DESIGN.md, "The app for roasteries").
 
@@ -267,11 +268,14 @@ const KEYS = ["1", "2", "3", "4", "5", "6", "7", "8", "9", ".", "0", "back"] as 
 /** The keys of a scale: large, and always in the same place. `whole`: no point. */
 export function Keys({
   onKey,
+  onReturn,
   whole = false,
   h = 70,
   gap = 8,
 }: {
   readonly onKey: (key: string) => void;
+  /** Return on a keyboard: what the large button below the keys does. */
+  readonly onReturn?: (() => void) | undefined;
   readonly whole?: boolean;
   readonly h?: number;
   readonly gap?: number;
@@ -281,6 +285,7 @@ export function Keys({
   const ground = field ? paleOn(field) : c.card;
   return (
     <View style={{ gap }}>
+      <FromKeyboard onKey={(key) => (whole && key === "." ? undefined : onKey(key))} onReturn={onReturn} />
       {[0, 3, 6, 9].map((from) => (
         <Box key={from} row gap={gap}>
           {KEYS.slice(from, from + 3).map((key) =>

@@ -1131,6 +1131,8 @@ export const BoxToShip = z.object({
   hint: z.enum(["late", "after_all", "new_address", "not_scanned"]).nullable(),
   /** On this day it should leave, or should have left. */
   leavesOn: Day.nullable(),
+  /** Its label has “Test” on it and costs nothing. */
+  isTest: z.boolean(),
 });
 export type BoxToShip = z.infer<typeof BoxToShip>;
 

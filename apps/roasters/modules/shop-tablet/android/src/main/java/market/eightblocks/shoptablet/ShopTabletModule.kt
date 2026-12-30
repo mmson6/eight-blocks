@@ -1,6 +1,7 @@
 package market.eightblocks.shoptablet
 
 import android.content.Context
+import android.content.res.Configuration
 import android.media.AudioDeviceInfo
 import android.media.AudioManager
 import android.os.BatteryManager
@@ -27,6 +28,7 @@ class ShopTabletModule : Module() {
         // Our ring is a sound of the app, so it is as loud as music.
         "volume" to audio.getStreamVolume(AudioManager.STREAM_MUSIC).toDouble() / loudest,
         "goesTo" to otherSpeaker(audio),
+        "hasKeyboard" to hasKeyboard(),
       )
     }
 
@@ -44,6 +46,12 @@ class ShopTabletModule : Module() {
 
   private val context: Context
     get() = appContext.reactContext ?: throw Exceptions.ReactContextLost()
+
+  private fun hasKeyboard(): Boolean {
+    val how = context.resources.configuration
+    return how.keyboard == Configuration.KEYBOARD_QWERTY &&
+      how.hardKeyboardHidden != Configuration.HARDKEYBOARDHIDDEN_YES
+  }
 
   /** What plays music instead of the tablet: "JBL Flip 6". null: its own speaker. */
   private fun otherSpeaker(audio: AudioManager): String? =

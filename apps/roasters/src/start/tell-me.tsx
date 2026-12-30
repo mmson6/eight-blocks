@@ -10,6 +10,7 @@ import { Switch } from "@eightblocks/phone/kit/pick";
 import { Row, Rows } from "@eightblocks/phone/kit/rows";
 import { T } from "@eightblocks/phone/kit/text";
 import * as w from "@eightblocks/words";
+import { useLocalSearchParams } from "expo-router";
 import { useState } from "react";
 import { Tile } from "../kit/parts";
 import { registerPhone } from "../out/this-phone";
@@ -27,8 +28,59 @@ const FIRST: readonly { readonly topic: TeamTopic; readonly icon: IconName; read
   { topic: "week", icon: "chart", sub: "What you kept, and three things to do" },
 ];
 
-/** What for, before the phone asks whether we may (1.6). A phone asks only once. */
+/** What a phone of the shop says to whoever is on the shift. Nobody chooses there, because it is not theirs. */
+const OF_THE_SHIFT: readonly { readonly topic: TeamTopic; readonly icon: IconName; readonly sub: string }[] =
+  [
+    { topic: "here", icon: "people", sub: "They pressed “I am here”" },
+    { topic: "sold", icon: "bag", sub: "It has to be set aside" },
+    { topic: "question", icon: "clock", sub: "24 hours, one tap" },
+  ];
+
+/** What for, before the phone asks whether we may (1.6). A phone asks only once. `of=shop`: it belongs to the shop (1.7). */
 export function TellMePage() {
+  const { of } = useLocalSearchParams<{ of?: string }>();
+  return of === "shop" ? <TellTheShift /> : <TellOne />;
+}
+
+function TellTheShift() {
+  const goOn = useGoOn();
+  const { busy, wrong, run } = usePress();
+  const allow = () =>
+    run(async () => {
+      await registerPhone("ask");
+      goOn(paths.today);
+    });
+  return (
+    <StartFrame
+      words="Welcome."
+      title="Should it ring?"
+      sub="For whoever is on the shift. At night only what cannot wait."
+      gap={12}
+      footer={
+        <>
+          <Wrong>{wrong}</Wrong>
+          <Button large busy={busy} onPress={() => void allow()}>
+            Allow notices
+          </Button>
+          <Button kind="plain" onPress={() => goOn(paths.today)}>
+            Not on this phone
+          </Button>
+        </>
+      }
+    >
+      <Rows inset={62}>
+        {OF_THE_SHIFT.map(({ topic, icon, sub }) => (
+          <Row key={topic} title={w.TEAM_TOPICS[topic].name} sub={sub} picture={<Tile icon={icon} />} />
+        ))}
+      </Rows>
+      <T k="small" tone="soft">
+        On silent it only vibrates. That is easy to miss behind a counter.
+      </T>
+    </StartFrame>
+  );
+}
+
+function TellOne() {
   const { shop } = useShop();
   const goOn = useGoOn();
   const { busy, wrong, run } = usePress();

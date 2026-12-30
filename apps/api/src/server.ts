@@ -61,6 +61,7 @@ import { preparedRoutes } from "./routes/prepared";
 import { regularRoutes } from "./routes/regular";
 import { shelfRoutes } from "./routes/shelf";
 import { teamRoutes } from "./routes/team";
+import { walletRoutes } from "./routes/wallet";
 import { wholesaleRoutes } from "./routes/wholesale";
 import { workRoutes } from "./routes/work";
 
@@ -282,6 +283,7 @@ export async function buildServer({ app, close, logger }: BuildServerOptions) {
   hereRoutes(open, app);
   handRoutes(open, app);
   liveRoutes(open, app);
+  walletRoutes(open, server, app);
   workRoutes(open, app);
   floorRoutes(open, app);
   shelfRoutes(open, app);

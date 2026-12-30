@@ -41,6 +41,8 @@ export const KEEP_DAYS = {
   arrivals: 1 * DAY,
   /** What stood on lock screens, and the phones that paid without an account, once their order is over. */
   lock_screens: 2 * DAY,
+  /** Which phones have a card of an order in their wallet, once it is over. */
+  wallets: 30 * DAY,
   /** "What happened", for the team of a shop. */
   shop_notes: 14 * DAY,
   /** A tablet of a shop that somebody has signed out, and one that nobody has let in. Until then we take what was tapped on it before. */

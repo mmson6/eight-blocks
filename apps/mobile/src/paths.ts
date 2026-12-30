@@ -166,5 +166,7 @@ export const paths = {
   signinEmail: at("/signin/email"),
   signinCode: at("/signin/code"),
   signinName: at("/signin/name"),
+  signinPasskey: at("/signin/passkey"),
+  passkeys: at("/passkeys"),
   signinKnown: at("/signin-known"),
 } as const;

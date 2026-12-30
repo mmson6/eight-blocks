@@ -4,6 +4,7 @@ import { Box } from "@eightblocks/phone/kit/box";
 import { Loaded, StaleLine } from "@eightblocks/phone/kit/loaded";
 import { Segments } from "@eightblocks/phone/kit/pick";
 import { Row, Rows } from "@eightblocks/phone/kit/rows";
+import { useHoldsStill } from "@eightblocks/phone/kit/still";
 import { T } from "@eightblocks/phone/kit/text";
 import * as w from "@eightblocks/words";
 import { useState } from "react";
@@ -129,7 +130,11 @@ function Shelf() {
         })}
       </Cards>
     );
-  const count = [here, unsent, sold, over, shelf, roasted, off].reduce((n, some) => n + some.length, 0);
+  const groups = [here, unsent, sold, over, shelf, roasted, off];
+  const count = groups.reduce((n, some) => n + some.length, 0);
+  useHoldsStill(
+    day.data ? groups.flatMap((some) => some.map((l) => ("id" in l ? l.id : l.number))).join() : null,
+  );
   return (
     <Loaded of={day} needs="The shelf">
       {() => (

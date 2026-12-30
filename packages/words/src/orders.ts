@@ -134,3 +134,14 @@ export const tracking = (number: string): string =>
 /** Opens the way there in whatever map the phone has. */
 export const directions = (place: string): string =>
   `https://www.google.com/maps/dir/?api=1&destination=${encodeURIComponent(place)}`;
+
+/** How a message of a shop to a customer begins, for whoever has no hands free to think of one. */
+export const MESSAGE_STARTS = [
+  { id: "early", name: "Ready early", text: "Your order is ready early. Come by today if you like." },
+  { id: "late", name: "Running late", text: "We are running a little late today. Your order is ready from " },
+  {
+    id: "grind",
+    name: "Question about grind",
+    text: "How do you brew it at home? We want to get the grind right.",
+  },
+] as const;

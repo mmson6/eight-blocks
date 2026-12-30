@@ -93,6 +93,14 @@ test("what reaches this phone", { tag: ["@s127"] }, async ({ phone }) => {
   await orders.click();
   await expect(orders).toBeChecked();
   await phone.see("8.7");
+  // The button of a notice says the same, and here somebody takes it back.
+  const off = phone.page.getByRole("switch", { name: "Off today" });
+  await off.click();
+  await expect(off).toBeChecked();
+  await phone.open("/shop/alerts?notices=yes");
+  await expect(off).toBeChecked();
+  await off.click();
+  await expect(off).not.toBeChecked();
   await phone.press(/^On vacation\?/);
   await phone.pick(/April 30/);
   await expect(phone.text(/^Quiet until April\s30$/)).toBeVisible();
@@ -159,6 +167,10 @@ test("the code of the shop, help, and pages of the website", { tag: ["@s135"] },
   await phone.open("/shop/help");
   await phone.press("I pressed “All roasted” too early");
   await phone.see("8.13");
+  await phone.press("Open-source parts");
+  await expect(phone.title("Open-source parts")).toBeVisible();
+  await phone.press(/^react-native\b/);
+  await expect(phone.page.getByText(/Permission is hereby granted/).filter({ visible: true })).toBeVisible();
   await phone.open("/shop");
   await phone.press(/^Everything else/);
   await expect(phone.page.getByTestId("inside")).toContainText("/v1/auth/open/");

@@ -132,8 +132,38 @@ const isItYouCode: WriteMail = async (context, about) => {
   ];
 };
 
+/** What does not open on a device of the shop goes to whoever has pressed "It is me" (rule 92). Their phone hears it, too (team-mails.ts). */
+const goOnHere: WriteMail = async (context, about) => {
+  const found = await context.trx
+    .selectFrom("roastery_member as m")
+    .innerJoin("auth_user as u", "u.id", "m.user_id")
+    .innerJoin("roastery as r", "r.id", "m.roastery_id")
+    .innerJoin("shop_device as d", "d.roastery_id", "r.id")
+    .select(["u.email", "r.name", "r.slug", "r.timezone", "d.kind", "d.platform"])
+    .where("m.roastery_id", "=", about.shopId ?? "")
+    .where("m.user_id", "=", about.userId ?? "")
+    .where("d.user_id", "=", about.device ?? "")
+    .executeTakeFirst();
+  if (!found) return [];
+  return [
+    {
+      to: found.email,
+      key: `go_on_here:${about.userId}:${about.to}:${about.at}`,
+      atOnce: true,
+      timeZone: found.timezone,
+      mail: mails.goOnHere({
+        what: about.what === "file" ? "file" : "page",
+        device: found.kind === "phone" ? "phone" : found.platform === "ios" ? "iPad" : "tablet",
+        shop: found.name,
+        url: `${context.config.webUrl}/roaster/${found.slug}${about.to}`,
+      }),
+    },
+  ];
+};
+
 export const hereMails = {
   is_it_you_code: isItYouCode,
+  go_on_here: goOnHere,
   new_time: newTime,
   other_hours: otherHours,
   shop_moved: shopMoved,

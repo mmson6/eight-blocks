@@ -106,6 +106,17 @@ test("the license ran out, and what is paid goes on", { tag: ["@s56"] }, async (
   if (phone.isTablet) await expect(phone.button(/^Roast today/)).toBeVisible();
   await phone.press("Send the license");
   await expect(phone.page).toHaveURL(/\/web\?/);
+
+  // They have sent it, so the page says since when we have it. And if we could not use it, it says why.
+  await given.ask("newLicense", { shop: "blue-door" });
+  await phone.open("/");
+  await expect(phone.title("We have your new license.")).toBeVisible();
+  await expect(phone.text(/^You sent it today\. We look at it within one working day/)).toBeVisible();
+  await given.ask("paper", { shop: "blue-door", yes: false, note: "The lower half is not in the picture." });
+  await phone.open("/");
+  await expect(phone.title("We could not use the license.")).toBeVisible();
+  await expect(phone.text(/^“The lower half is not in the picture\.”/)).toBeVisible();
+  await expect(phone.button("Send it once more")).toBeVisible();
 });
 
 test("a shop before its first order, and one that is not open yet", { tag: ["@s49"] }, async ({
@@ -119,13 +130,53 @@ test("a shop before its first order, and one that is not open yet", { tag: ["@s4
   await expect(phone.button("It is roasted")).toBeVisible();
 
   const ben = { email: "ben@halstedcoffee.example", name: "Ben Halsted" };
-  await given.ask("almostOpen", { listing: "halsted-street-coffee", ...ben });
+  await given.ask("almostOpen", { listing: "halsted-street-coffee", ...ben, asks: false });
   await phone.page.goto("about:blank");
   await phone.page.context().clearCookies();
   await phone.signIn(ben);
   await phone.open("/");
   await expect(phone.title(/until you open\.$/)).toBeVisible();
   await phone.see("2.11");
+});
+
+test("a shop that only sends boxes tries its printer with a label that says Test", { tag: ["@s50"] }, async ({
+  phone,
+  given,
+}) => {
+  await given.ask("onlySends", { shop: "cedar-and-sons" });
+  await workAs(phone, "theo");
+  await phone.press("Place a test order");
+  await phone.press("It is roasted");
+  await phone.press("Print the label");
+  await expect(phone.text(/^It has “Test” on it and costs nothing/)).toBeVisible();
+  await expect(phone.text("USPS Ground")).toHaveCount(0);
+  await phone.press("Print the test label");
+  await expect(phone.title(/^1 label is (ready|printed)\.$/)).toBeVisible();
+  await expect(phone.button(/^Or let USPS collect/)).toHaveCount(0);
+  await phone.isSound();
+  await phone.open("/orders?show=ship");
+  await expect(phone.text(/Its label costs nothing/)).toBeVisible();
+});
+
+test("a shop that wants to open reads until when we look, and what has to change first", {
+  tag: ["@s49"],
+}, async ({ phone, given }) => {
+  const ben = { email: "ben@halstedcoffee.example", name: "Ben Halsted" };
+  await given.ask("almostOpen", { listing: "halsted-street-coffee", ...ben });
+  await phone.signIn(ben);
+  await phone.open("/");
+  await expect(phone.title("You open on Monday, April 19.")).toBeVisible();
+  await expect(phone.text(/^You sent it to us today at .* We look at everything once, until /)).toBeVisible();
+  await phone.isSound();
+  await given.ask("opening", {
+    shop: "halsted-street-coffee",
+    yes: false,
+    change: "Your page has no photo of the shop yet.",
+  });
+  await phone.open("/");
+  await expect(phone.title("Something has to change first.")).toBeVisible();
+  await expect(phone.text("“Your page has no photo of the shop yet.”")).toBeVisible();
+  await expect(phone.button("Choose a day again")).toBeVisible();
 });
 
 test("the promised hour is over: not all of it is there, and the rest hears a new time", {
@@ -175,7 +226,7 @@ test("the tablet of the shop shows what the shift needs", { tag: ["@s125"] }, as
   const n = await sixOrders(given);
   for (const name of ["Dana", "Priya", "Owen"]) await given.until(n[name] ?? "", "ready");
   await phone.clock({ to: AT.counter });
-  await shopTablet(phone, browser, given, { place: "counter" });
+  await shopTablet(phone, browser, given, { place: "all" });
   await expect(phone.page.getByRole("tab", { name: "Orders" })).toBeVisible();
   await expect(phone.page.getByRole("tab", { name: "Numbers" })).toHaveCount(0);
   await expect(phone.page.getByText(/\$\d/).filter({ visible: true })).toHaveCount(0);

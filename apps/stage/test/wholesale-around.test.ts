@@ -24,9 +24,12 @@ import {
   placeBusinessOrder,
   priceSheet,
   reopenOurStop,
+  sendTaps,
   setCityRule,
+  sortRoast,
   stopBatch,
   typeWholesaleOrder,
+  type WaitingTap,
   wholesaleWentOut,
 } from "@eightblocks/contracts";
 import { sql } from "kysely";
@@ -161,6 +164,35 @@ describe.skipIf(!adminUrl)("around the businesses of a shop", () => {
       expect(next.coffees.filter((c) => c.isBlend)).toMatchObject([
         { name: "Corner Table Blend", businessGrams: 2 * BAG, grams: 2 * BAG, orders: 0, bags: 0 },
       ]);
+
+      // Somebody weighs and roasts it like the others, and it can come first. What it loses is in no roast log.
+      const blend = next.coffees.find((c) => c.isBlend)?.id ?? "";
+      const others = next.coffees.filter((c) => !c.isBlend).map((c) => c.id);
+      await stage.given.clock({ to: "2027-04-20T10:00:00-05:00" });
+      let n = 0;
+      const tap = async (t: object) => {
+        const id = `0c9f7f0e-3f2a-4c56-9d0c-${String(++n).padStart(12, "5")}`;
+        const taps = [{ ...t, id, ago: 0, roast: next.id }] as unknown as WaitingTap[];
+        return (await jamie.call(sendTaps, { params: shop, body: { taps } })).taps[0]?.state;
+      };
+      const now = async () => {
+        const plan = await jamie.call(getRoast, { params: { ...shop, on: "2027-04-20" } });
+        return { status: plan.status, first: plan.coffees[0]?.id, its: plan.coffees.find((c) => c.isBlend) };
+      };
+      const one = { product: blend, number: 1 };
+      expect(await tap({ what: "batch_in", ...one, greenLb: 12 })).toBe("done");
+      expect((await now()).its?.done).toMatchObject([{ number: 1, state: "in_work", by: "Jamie" }]);
+      const weigh = { what: "weigh", ...one, greenLb: 12, roastedLb: 10.2, note: null, because: null };
+      expect(await tap(weigh)).toBe("done");
+      expect((await now()).its?.done).toMatchObject([{ state: "weighed", roastedGrams: 4627 }]);
+      expect(await tap({ what: "batch_out", ...one })).toBe("done");
+      expect(await tap({ what: "batch_in", ...one, greenLb: null })).toBe("done");
+      expect((await now()).its?.done).toMatchObject([{ state: "checked", greenGrams: null }]);
+      await jamie.call(sortRoast, { params: shop, body: { products: [blend, ...others] } });
+      expect((await now()).first).toBe(blend);
+      const all = { what: "roasted", products: [blend, ...others], on: "2027-04-20" };
+      expect(await tap(all)).toBe("done");
+      expect(await now()).toMatchObject({ status: "roasted", its: { roasted: true } });
     });
   });
 

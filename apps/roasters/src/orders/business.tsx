@@ -4,11 +4,12 @@ import { renew, useAsk } from "@eightblocks/phone/api/query";
 import { usePress } from "@eightblocks/phone/api/use-press";
 import { Box } from "@eightblocks/phone/kit/box";
 import { Button } from "@eightblocks/phone/kit/button";
-import { Wrong } from "@eightblocks/phone/kit/field";
+import { Field, Fields, Wrong } from "@eightblocks/phone/kit/field";
 import { Loaded } from "@eightblocks/phone/kit/loaded";
 import { Row, Rows } from "@eightblocks/phone/kit/rows";
 import { say } from "@eightblocks/phone/kit/say";
 import { T } from "@eightblocks/phone/kit/text";
+import { useTyped } from "@eightblocks/phone/platform/typed";
 import * as w from "@eightblocks/words";
 import { Linking } from "react-native";
 import { Pane } from "../kit/pane";
@@ -22,6 +23,8 @@ import { useTaps } from "../taps/queue";
 import { useTap } from "../taps/use-tap";
 import { useWork } from "../today/work";
 import { CafeCard } from "./cards";
+import { useReadParcel } from "./parcel";
+import { inFours } from "./parcel-number";
 import { useChosen } from "./shown";
 import { useLeftToUndo } from "./theirs";
 
@@ -47,8 +50,13 @@ export function BusinessPage({ number = "" }: { readonly number?: string }) {
   const name = o?.company.name ?? brief?.company ?? number;
   const isOut = o?.status === "out" || wentHere;
   const getsThere = o?.getsThere ?? brief?.getsThere ?? "delivery";
+  const [typed, setTyped, wasSent] = useTyped(`parcel/${number}`, "");
+  const read = useReadParcel(number);
+  const parcel = typed || read || "";
   const out = async () => {
-    if (!(await run({ what: "went_out", numbers: [number] }))) return;
+    const tracking = getsThere === "shipping" ? parcel.replace(/\s/g, "") || null : null;
+    if (!(await run({ what: "went_out", numbers: [number], tracking }))) return;
+    wasSent();
     await renew(getWholesaleOrder);
     say(`${name} hears it in ten minutes.`);
   };
@@ -85,6 +93,23 @@ export function BusinessPage({ number = "" }: { readonly number?: string }) {
       <Wrong>{wrong ?? back.wrong}</Wrong>
       {isOut ? (
         <Hint icon="check" shade="green">{`${OUT[getsThere]}. It stands on the invoice of this month.`}</Hint>
+      ) : null}
+      {getsThere === "shipping" && !isOut && (o?.mayGoOut || (!o && brief)) ? (
+        <>
+          <Fields note="With it they see where the box is. It works without a number, too.">
+            <Field
+              name="Number on the label of USPS"
+              value={typed || (read ? inFours(read) : "")}
+              onChange={setTyped}
+              keyboardType="numbers-and-punctuation"
+              placeholder="9400 1000 0000 0000 0000 00"
+              maxLength={34}
+            />
+          </Fields>
+          <Button kind="soft" icon="scan" to={paths.parcel(number)}>
+            Read it with the camera
+          </Button>
+        </>
       ) : null}
       <Loaded of={order} needs="The address">
         {(x) => (

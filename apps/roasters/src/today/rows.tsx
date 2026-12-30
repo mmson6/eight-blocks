@@ -1,4 +1,4 @@
-import { listShopNotes, type RoastBrief, type Today } from "@eightblocks/contracts";
+import { listShopNotes, type RoastBrief, type Today, type Work } from "@eightblocks/contracts";
 import { useAsk } from "@eightblocks/phone/api/query";
 import { Box } from "@eightblocks/phone/kit/box";
 import { useGo } from "@eightblocks/phone/kit/go";
@@ -110,8 +110,27 @@ const SOON: Readonly<
   ],
 };
 /** What would stop new orders, or cost more, with its day. Only for whoever leads the shop. */
-export function soonRows(soon: Today["soon"], today: string): readonly DayRow[] {
-  return soon.map((s) => {
+export function soonRows(
+  soon: Today["soon"],
+  { today, leaving }: Pick<Work, "today" | "leaving">,
+): readonly DayRow[] {
+  const last: readonly DayRow[] =
+    leaving && !leaving.isOver
+      ? [
+          {
+            key: "leaving",
+            icon: "calendar",
+            title: `The last day for new orders is ${leaving.lastOrderOn === today ? "today" : w.longDay(leaving.lastOrderOn)}`,
+            sub: "What is paid until then goes on as always",
+            to: paths.web("/leave"),
+          },
+        ]
+      : [];
+  return [...last, ...soon.map(soonRow(today))];
+}
+const soonRow =
+  (today: string) =>
+  (s: Today["soon"][number]): DayRow => {
     const [title, sub, page] = SOON[s.what];
     return {
       key: `soon ${s.what}`,
@@ -121,8 +140,7 @@ export function soonRows(soon: Today["soon"], today: string): readonly DayRow[] 
       sub: s.weLook ? "Your new papers are here, and we look at them" : sub,
       to: paths.web(page),
     };
-  });
-}
+  };
 
 const NEWS: Readonly<Record<string, IconName>> = {
   week: "chart",

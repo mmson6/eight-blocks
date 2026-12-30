@@ -94,15 +94,26 @@ test("a phone is unfolded in the middle of a message, and folded again", { tag: 
   given,
 }) => {
   const n = await sixOrders(given);
-  const small = phone.page.viewportSize() ?? { width: 393, height: 852 };
+  const before = phone.page.viewportSize() ?? { width: 393, height: 852 };
+  const other = phone.isTablet ? { width: 390, height: 820 } : { width: 884, height: 1000 };
+  const written = phone.page.getByLabel("Your message").last();
+  // On a tablet the tabs stand beside every page, on a phone this page lies over them.
+  const tabs = phone.page.getByRole("tablist");
   await workAs(phone, "ana", `/write/${n.Dana}`);
   await phone.type("Your message", "Your Guji is ready");
-  await phone.page.setViewportSize(
-    phone.isTablet ? { width: 390, height: 820 } : { width: 884, height: 1000 },
-  );
-  await expect(phone.page.getByLabel("Your message").last()).toHaveValue("Your Guji is ready");
-  await phone.page.setViewportSize(small);
-  await expect(phone.page.getByLabel("Your message").last()).toHaveValue("Your Guji is ready");
+  const isTablet = phone.isTablet;
+  for (const [size, tablet] of [
+    [other, !isTablet],
+    [before, isTablet],
+  ] as const) {
+    await phone.page.setViewportSize(size);
+    await expect(tabs).toHaveCount(tablet ? 1 : 0);
+    await expect(written).toHaveValue("Your Guji is ready");
+  }
+  // Somebody pulls the border of a window back and forth, faster than any page can follow.
+  for (const size of [other, before, other, before]) await phone.page.setViewportSize(size);
+  await expect(tabs).toHaveCount(isTablet ? 1 : 0);
+  await expect(written).toHaveValue("Your Guji is ready");
   await phone.press("Send it");
   await itLeaves(phone, /^This goes to Dana in/);
   await expect(phone.page.getByLabel("Your message").last()).toHaveValue("");
@@ -167,6 +178,20 @@ test("a code from their phone, one that is typed, and one for another shelf", {
   await phone.open("/code");
   for (const digit of "0000") await phone.press(digit);
   await expect(phone.title("Nobody has this code.")).toBeVisible();
+});
+
+test("the camera is off for this app, so the numbers come at once", { tag: ["@s115"] }, async ({
+  phone,
+  given,
+}) => {
+  const n = await sixOrders(given);
+  await given.until(n.Dana ?? "", "ready");
+  await phone.clock({ to: AT.counter });
+  await phone.page.context().clearPermissions();
+  await workAs(phone, "jamie", "/scan");
+  await expect(phone.text("The camera is off for this app.")).toBeVisible();
+  if (phone.isTablet) await expect(phone.button("Open the settings")).toBeVisible();
+  else await expect(phone.page.getByLabel("0 of 4 numbers typed")).toBeVisible();
 });
 
 test("a bag is torn, one is nowhere, and one must not leave the shop", { tag: ["@s123"] }, async ({

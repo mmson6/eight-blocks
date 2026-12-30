@@ -5,7 +5,7 @@ import { Wrong } from "@eightblocks/phone/kit/field";
 import { Icon } from "@eightblocks/phone/kit/icon";
 import { Loaded } from "@eightblocks/phone/kit/loaded";
 import { Press } from "@eightblocks/phone/kit/press";
-import { Card } from "@eightblocks/phone/kit/rows";
+import { Card, Row, Rows } from "@eightblocks/phone/kit/rows";
 import { T } from "@eightblocks/phone/kit/text";
 import { useLook } from "@eightblocks/phone/look/look";
 import { byOs } from "@eightblocks/phone/look/os";
@@ -14,7 +14,7 @@ import { View } from "react-native";
 import { nextWeight } from "../counter/dark";
 import { useStaysOn } from "../counter/stays-on";
 import { Pane } from "../kit/pane";
-import { Dot, Hint, Num, PartsBar, Swatch, Tick } from "../kit/parts";
+import { Dot, Hint, Num, PartsBar, Swatch, Tick, Tile } from "../kit/parts";
 import { useShape } from "../kit/shape";
 import { paths } from "../paths";
 import { useTap } from "../taps/use-tap";
@@ -119,7 +119,7 @@ function OneCoffee({ plan, coffee: c }: { readonly plan: RoastPlan; readonly cof
         </Box>
       }
       right={
-        plan.status === "roasted" ? undefined : (
+        plan.status === "roasted" || c.isBlend ? undefined : (
           <Button kind="soft" small narrow to={paths.amounts(plan.on, c.id)}>
             Change
           </Button>
@@ -141,7 +141,7 @@ function OneCoffee({ plan, coffee: c }: { readonly plan: RoastPlan; readonly cof
                 It is roasted
               </Button>
             )}
-            {c.roasted ? null : (
+            {c.roasted || c.isBlend ? null : (
               <Button kind="soft" large to={paths.cannotRoast(plan.on, c.id)}>
                 We cannot roast it
               </Button>
@@ -199,7 +199,7 @@ function OneCoffee({ plan, coffee: c }: { readonly plan: RoastPlan; readonly cof
       </Box>
       {c.range ? (
         <Hint icon="check" shade="green">{`Usual for this coffee: it loses ${usualSays(c.range)}.`}</Hint>
-      ) : (
+      ) : c.isBlend ? null : (
         <Hint icon="scale">
           Weigh six batches of it, before and after. Then this page says at once when one loses too much.
         </Hint>
@@ -209,11 +209,35 @@ function OneCoffee({ plan, coffee: c }: { readonly plan: RoastPlan; readonly cof
           {`Nobody has told us how much your roaster takes. That is why it is one batch of ${toWeigh(now.each, unit)} ${unit}.`}
         </Hint>
       ) : null}
-      {c.isBlend ? (
+      {c.madeOf.length > 1 ? (
         <T tone="soft">{w.list(c.madeOf.map((m) => `${m.name} ${w.percentShort(m.shareBps)}`))}</T>
       ) : null}
+      {c.isBlend ? <OnlyTheirs plan={plan} coffee={c} /> : null}
       <CheckedOff plan={plan} now={now} />
     </Pane>
+  );
+}
+
+/** Nobody else can buy it, so whatever changes about it is a matter between the two of them. */
+function OnlyTheirs({ plan, coffee }: { readonly plan: RoastPlan; readonly coffee: CoffeeAtWork }) {
+  const theirs = plan.businesses.filter((b) => b.lines.some((l) => l.name === coffee.name));
+  return (
+    <Rows inset={62}>
+      {theirs.map((b) => (
+        <Row
+          key={b.number}
+          title={b.company}
+          sub={`Only for them. ${w.sentence(
+            w.count(
+              b.lines.filter((l) => l.name === coffee.name).reduce((n, l) => n + l.bags, 0),
+              "5 lb bag",
+            ),
+          )}`}
+          picture={<Tile icon="store" />}
+          to={paths.business(b.number)}
+        />
+      ))}
+    </Rows>
   );
 }
 

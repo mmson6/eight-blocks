@@ -1,6 +1,16 @@
 import type { BatchAtWork, CoffeeAtWork, RoastPlan } from "@eightblocks/contracts";
 import { describe, expect, it } from "vitest";
-import { batchCount, coffeeNow, lossSays, nextBatch, shareOut, shortOf, toWeigh, weighed } from "./plan";
+import {
+  batchCount,
+  coffeeNow,
+  greenIn,
+  lossSays,
+  nextBatch,
+  shareOut,
+  shortOf,
+  toWeigh,
+  weighed,
+} from "./plan";
 
 const LB = 453.592_37;
 const batch = (
@@ -79,6 +89,15 @@ describe("which batch is next", () => {
     });
     expect(coffeeNow(more).of).toBe(2);
     expect(coffeeNow(more).isDone).toBe(false);
+  });
+  it("green coffee in all: what is weighed as it was, and what is missing as it is planned now", () => {
+    // Two of 4.9 lb are in. Then somebody wants less, and one of 6 lb is left.
+    const changed = coffee({
+      batches: { count: 3, eachGrams: 6 * LB, extraGrams: 0 },
+      done: [batch(1, "weighed"), batch(2, "in_work")],
+    });
+    expect(greenIn(plan(changed)) / LB).toBeCloseTo(15.8);
+    expect(greenIn(plan(coffee(), guji)) / LB).toBeCloseTo(29);
   });
   it("everything is roasted, whatever was weighed", () => {
     expect(nextBatch(plan(coffee({ roasted: true })))).toBeNull();

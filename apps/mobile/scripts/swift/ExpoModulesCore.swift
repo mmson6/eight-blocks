@@ -50,6 +50,27 @@ open class BaseExpoAppDelegateSubscriber: UIResponder {
 @objc public protocol ExpoAppDelegateSubscriberProtocol: UIApplicationDelegate {}
 public typealias ExpoAppDelegateSubscriber = BaseExpoAppDelegateSubscriber & ExpoAppDelegateSubscriberProtocol
 
+public struct Promise {
+  public func resolve(_ value: Any? = nil) {}
+  public func reject(_ error: Exception) {}
+}
+
+open class ExpoView: UIView {
+  public weak var appContext: AppContext?
+  public required init(appContext: AppContext? = nil) {
+    self.appContext = appContext
+    super.init(frame: .zero)
+  }
+  @available(*, unavailable)
+  public required init?(coder: NSCoder) { nil }
+}
+public final class EventDispatcher {
+  public init(_ name: String? = nil) {}
+  public func callAsFunction(_ said: [String: Any]) {}
+  public func callAsFunction() {}
+}
+public func View<ViewType: UIView>(_ view: ViewType.Type, _ parts: () -> any AnyDefinition) -> any AnyDefinition { Said() }
+
 open class Exception: Error, CustomStringConvertible {
   public init() {}
   open var reason: String { "" }

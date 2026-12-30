@@ -9,6 +9,7 @@ import { CARD_ROUND } from "@eightblocks/phone/kit/rows";
 import { T } from "@eightblocks/phone/kit/text";
 import { useLook } from "@eightblocks/phone/look/look";
 import { byOs, isIphone } from "@eightblocks/phone/look/os";
+import { mayNotify } from "@eightblocks/phone/platform/notices";
 import { zoneHere } from "@eightblocks/phone/platform/now";
 import { useAwake } from "@eightblocks/phone/platform/steady";
 import * as w from "@eightblocks/words";
@@ -19,12 +20,19 @@ import { Hint } from "../kit/parts";
 import { useShape } from "../kit/shape";
 import { paths } from "../paths";
 import { useGoOn } from "./go-in";
-import { inTwo, usePairing } from "./pairing";
+import { inTwo, type KindOfDevice, usePairing } from "./pairing";
 
 /** Whoever leads the shop holds their own phone in front of this code, and it belongs to the shop (12.2, 1.7). */
 export function PairPage() {
   const goOn = useGoOn();
-  const onIn = useCallback(() => goOn(paths.place), [goOn]);
+  // A phone is carried around, so nobody has to say where it stands. It rings with its notices, like the phones of the team.
+  const onIn = useCallback(
+    async (kind: KindOfDevice) => {
+      if (kind === "tablet") return goOn(paths.place);
+      goOn((await mayNotify().catch(() => "no")) === "not_asked" ? paths.tellTheShift : paths.today);
+    },
+    [goOn],
+  );
   const { asked, isLost, again } = usePairing(onIn);
   // It lies there until somebody has found the phone of the owner.
   useAwake(true);
@@ -47,7 +55,7 @@ export function PairPage() {
         [
           isPhone
             ? "Open this app there, as an owner or a manager."
-            : "Open Eight Blocks for Roasteries on your phone.",
+            : "Open Eight Blocks for Roasters on your phone.",
         ],
         ["Tap your picture, then “Add a tablet for the shop”."],
         [

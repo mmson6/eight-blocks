@@ -8,6 +8,7 @@ import type { Tx } from "../tx";
 /** One switch for each kind of notice. */
 export const PHONE_TOPICS = [
   "orders",
+  "lock_screen",
   "runs_out",
   "at_its_best",
   "roast_days",
@@ -15,9 +16,10 @@ export const PHONE_TOPICS = [
   "offers",
 ] as const;
 export type PhoneTopic = (typeof PHONE_TOPICS)[number];
-/** News about an order is on. Everything else waits until somebody asks for it, as both stores want it. */
+/** News about an order is on, on its lock screen, too. Everything else waits until somebody asks for it, as both stores want it. */
 export const SHOWN_AT_FIRST: Readonly<Record<PhoneTopic, boolean>> = {
   orders: true,
+  lock_screen: true,
   runs_out: false,
   at_its_best: false,
   roast_days: false,
@@ -58,6 +60,11 @@ export function makePhones({ unit, clock }: { readonly unit: UnitOfWork<Tx>; rea
     /** The phone does not let us show anything any more. */
     drop: (sessionId: string): Promise<void> => unit.run(SYSTEM, (tx) => tx.phones.drop(sessionId)),
     answer: (userId: string, topic: PhoneTopic, on: boolean): Promise<void> =>
-      unit.run(SYSTEM, (tx) => tx.phones.answer(userId, topic, on, clock.now())),
+      unit.run(SYSTEM, async (tx) => {
+        const at = clock.now();
+        await tx.phones.answer(userId, topic, on, at);
+        // What stands there goes at once, and comes back at once.
+        if (topic === "lock_screen") await tx.lockScreens.lookAgain(userId, at);
+      }),
   };
 }

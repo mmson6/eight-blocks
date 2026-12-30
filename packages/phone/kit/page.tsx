@@ -33,6 +33,8 @@ const ON_DARK: Field = { field: "#0E0F11", ink: "#FFFFFF", soft: "#FFFFFF" };
 const ON_LIGHT: Field = { field: "#FFFFFF", ink: "#15171A", soft: "#15171A" };
 /** The first page of a tab has its name in the bar on Android. */
 const TAB_BAR = byOs(52, 76);
+/** So much the tabs at the bottom take, on both phones. A button that stays stands above them. */
+const ABOVE_THE_TABS = byOs(80, 87);
 
 export interface PageProps {
   readonly title?: string | undefined;
@@ -118,7 +120,7 @@ export function Page({
   const most = wide ? 1100 : PAGE_WIDTH;
   const side = Math.max(GUTTER, (width - most) / 2);
   /** What the buttons at the bottom keep free below them. With a keyboard there is none of the phone's own line there. */
-  const lowest = Math.max(insets.bottom, 14) + 2;
+  const lowest = isTab ? insets.bottom + ABOVE_THE_TABS : Math.max(insets.bottom, 14) + 2;
   const sight = useKeepInSight({ above: insets.top + bar, below: footer ? below : 0 });
   useImperativeHandle(scroll, () => sight.scroll.current as ScrollViewInstance);
   /** Nothing stands in the bar, so the words begin where it would be. */

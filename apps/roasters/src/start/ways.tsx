@@ -2,7 +2,9 @@ import { auth } from "@eightblocks/phone/api/auth";
 import { usePress } from "@eightblocks/phone/api/use-press";
 import { byOs } from "@eightblocks/phone/look/os";
 import { useStatus } from "@eightblocks/phone/me/me";
+import { knowsPasskeys } from "@eightblocks/phone/platform/passkey";
 import { askApple, askGoogle, canAsk } from "@eightblocks/phone/platform/who";
+import { comeInWithKey, keyTrouble } from "@eightblocks/phone/signin/passkeys";
 import { useGoIn } from "./go-in";
 
 export type Way = "apple" | "google";
@@ -35,5 +37,12 @@ export function useWays() {
             ? null
             : `${WAY_NAMES[way]} did not sign you in. Try it once more, or use a code by email.`,
     );
-  return { ways, goWith, busy: press.busy, wrong: press.wrong };
+  /** Somebody has saved a passkey in our app for customers or on the website. It opens this door, too. null: this device knows none. */
+  const withKey = knowsPasskeys()
+    ? () =>
+        void press.run(async () => {
+          if (await comeInWithKey()) await goIn();
+        }, keyTrouble)
+    : null;
+  return { ways, goWith, withKey, busy: press.busy, wrong: press.wrong };
 }

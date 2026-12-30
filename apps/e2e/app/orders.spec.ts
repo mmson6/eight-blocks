@@ -92,6 +92,19 @@ test("roasted, ready, the counter, a friend, and picked up", async ({ phone, giv
   await expect(phone.text("At the end of the bar.")).toBeVisible();
   await expect(phone.text("No need to stand in line. It is paid.")).toBeVisible();
   await phone.see("5.6");
+  // The same as a card in the wallet of the phone (5.10). It says who, where and when, and never “today”.
+  await phone.press(phone.by("Add to Apple Wallet", "Add to Google Wallet"));
+  const taken = () => phone.page.evaluate(() => (window as { inWallet?: string }).inWallet ?? "");
+  await expect.poll(taken).not.toBe("");
+  const card = await taken();
+  if (phone.os === "android") expect(card).toMatch(/^https:\/\/pay\.google\.com\/gp\/v\/save\//);
+  else
+    expect(JSON.parse(Buffer.from(card, "base64").toString("utf8")).card).toMatchObject({
+      about: "Pick up at Blue Door",
+      when: { says: "Ready" },
+      name: { says: "Dana Kim" },
+      rows: [{ label: "Wed, Apr 21", says: "8:00 am to 3:00 pm" }, { label: "Kept until" }],
+    });
   await phone.press(/^A friend picks it up/);
   await expect(phone.sheet("Send a friend")).toBeVisible();
   await phone.see("5.9");

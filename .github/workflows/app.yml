@@ -71,6 +71,8 @@ jobs:
         env:
           E2E_WORKERS: 2
           E2E_LISTS: "1"
+          # The camera is played with a picture that moves. The small browser of Playwright has no camera, and this one is on each machine there.
+          E2E_CHROME: /usr/bin/google-chrome
       - uses: actions/upload-artifact@v7
         if: failure()
         with:

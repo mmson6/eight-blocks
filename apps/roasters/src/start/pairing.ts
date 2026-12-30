@@ -31,10 +31,12 @@ export async function signInAsDevice(o: { readonly id: string; readonly secret: 
   await queries.query({ queryKey: [whoAmI.id, {}], queryFn: () => ask(whoAmI, {}) });
 }
 
+export type KindOfDevice = Awaited<ReturnType<typeof whatThisIs>>["kind"];
+
 const EVERY_MS = 3000;
 const SOON_OVER_MS = 5000;
 /** Shows a code, a new one when it has ended, and calls `onIn` when somebody has said yes. */
-export function usePairing(onIn: () => void): {
+export function usePairing(onIn: (kind: KindOfDevice) => void): {
   readonly asked: Asked | null;
   readonly isLost: boolean;
   readonly again: () => void;
@@ -42,11 +44,13 @@ export function usePairing(onIn: () => void): {
   const [asked, setAsked] = useState<Asked | null>(null);
   const [isLost, setIsLost] = useState(false);
   const secret = useRef("");
+  const kind = useRef<KindOfDevice>("tablet");
   const begin = useCallback(async () => {
     setIsLost(false);
     try {
       const me = await whatThisIs();
       secret.current = me.secret;
+      kind.current = me.kind;
       setAsked(await ask(askForShop, { body: me }));
     } catch {
       setAsked(null);
@@ -70,7 +74,7 @@ export function usePairing(onIn: () => void): {
         if (state === "added") {
           isOver = true;
           await signInAsDevice({ id: asked.id, secret: secret.current });
-          onIn();
+          onIn(kind.current);
         } else if (state === "ended" || Date.parse(asked.until) - Date.now() < SOON_OVER_MS) {
           isOver = true;
           void begin();

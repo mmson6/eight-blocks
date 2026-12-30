@@ -4,6 +4,7 @@ import { Platform, Pressable, type StyleProp, type ViewStyle } from "react-nativ
 import { useLook } from "../look/look";
 import { isBrowser, isIphone } from "../look/os";
 import { useGo } from "./go";
+import { isStill } from "./still";
 
 export interface PressProps {
   /** Opens a page. */
@@ -82,7 +83,7 @@ export function Press({
       {...(silent ? { "aria-hidden": true, accessible: false, focusable: false } : {})}
       disabled={off || busy}
       onPress={(event) => {
-        if (!quick && event.timeStamp - last.current < TWICE_MS) return;
+        if (isStill() || (!quick && event.timeStamp - last.current < TWICE_MS)) return;
         last.current = event.timeStamp;
         if (onPress) onPress();
         else if (to) go(to);

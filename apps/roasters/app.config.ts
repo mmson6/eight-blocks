@@ -6,6 +6,7 @@ import {
   backwards,
   firebaseFile,
   googleWeb,
+  heardAs,
   host,
   inOurColor,
   isAtHome,
@@ -149,6 +150,7 @@ const config: ExpoConfig = {
     config: { usesNonExemptEncryption: false },
     infoPlist: {
       CFBundleAllowMixedLocalizations: false,
+      ...heardAs,
       // It stands beside the cash register on the same tablet.
       UIRequiresFullScreen: false,
       UISupportedInterfaceOrientations: [
@@ -218,20 +220,16 @@ const config: ExpoConfig = {
     ],
     "expo-task-manager",
     ["expo-quick-actions", { androidIcons: MENU }],
-    ...(isAtHome
-      ? []
-      : [
-          // The first one here has the last word.
-          [widgetsFromSeventeen, undefined] as unknown as [string, object],
-          [
-            "expo-widgets",
-            {
-              groupIdentifier: `group.${id}`,
-              enableAndroid: true,
-              widgets: WIDGETS,
-            },
-          ] as [string, object],
-        ]),
+    // The first one here has the last word.
+    [widgetsFromSeventeen, undefined] as unknown as [string, object],
+    [
+      "expo-widgets",
+      {
+        groupIdentifier: `group.${id}`,
+        enableAndroid: true,
+        widgets: WIDGETS,
+      },
+    ],
     ...(googleIos
       ? [
           [

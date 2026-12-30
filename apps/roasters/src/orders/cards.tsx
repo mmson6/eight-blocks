@@ -102,7 +102,13 @@ export function BoxCard({
       size={23}
       lines={[
         hint ? hint[1] : `${b.town}. ${b.coffees}`,
-        ...(hint ? [] : [`${w.pounds(b.grams)}, USPS Ground, ${w.usd(b.cents)}`]),
+        ...(hint
+          ? []
+          : [
+              b.isTest
+                ? `${w.pounds(b.grams)}. Its label costs nothing`
+                : `${w.pounds(b.grams)}, USPS Ground, ${w.usd(b.cents)}`,
+            ]),
       ]}
       colors={colors}
       badge={
@@ -112,7 +118,9 @@ export function BoxCard({
             ? { says: "Gift", icon: "gift" }
             : b.printedAt
               ? { says: "Printed", shade: "green" }
-              : null
+              : b.isTest
+                ? { says: "Test", shade: "gray" }
+                : null
       }
       {...(onPress ? { onPress } : { to: paths.box(b.number) })}
       {...(end === undefined ? {} : { end })}

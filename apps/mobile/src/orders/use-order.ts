@@ -3,28 +3,37 @@ import { type ApiError, ask } from "@eightblocks/phone/api/ask";
 import { renew, useAsk } from "@eightblocks/phone/api/query";
 import { usePress } from "@eightblocks/phone/api/use-press";
 import { feel } from "@eightblocks/phone/platform/feel";
+import { useIsFocused } from "expo-router";
 import { useEffect, useRef } from "react";
 
 /** One order. It stays on the phone, because at a counter in a basement there is no signal. While it is open, it looks again by itself. */
 export const useOrder = (number: string, every = 30) =>
   useAsk(getOrder, { params: { number } }, { keep: true, every, fresh: 10, when: number !== "" });
 
-/** At the counter: as soon as they have pressed their button, this page closes, and the order below it says the rest. */
+/**
+ * At the counter: as soon as they have pressed their button, this page closes, and the order below it says the rest. The code lies over the
+ * name, and only the page in front can close. So first the code goes, and then the name.
+ */
 export function useOrderAtCounter(number: string, close: () => void) {
   const page = useOrder(number, 8);
   const status = page.data?.status;
+  const isInFront = useIsFocused();
   const before = useRef(status);
+  const isOver = useRef(false);
   const closeNow = useRef(close);
   useEffect(() => {
     closeNow.current = close;
   });
   useEffect(() => {
     if (before.current && before.current !== "fulfilled" && status === "fulfilled") {
-      feel.done();
-      closeNow.current();
+      isOver.current = true;
+      if (isInFront) feel.done();
     }
     before.current = status;
-  }, [status]);
+    if (!isOver.current || !isInFront) return;
+    isOver.current = false;
+    closeNow.current();
+  }, [status, isInFront]);
   return page;
 }
 

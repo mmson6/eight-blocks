@@ -24,11 +24,13 @@ import { Linking, type ScrollViewInstance, View } from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { useComing } from "../me/lock-screen";
 import { paths } from "../paths";
+import { AppleButton } from "../platform/wallet";
 import { useRoasterNear } from "../roaster/use-roaster";
 import { openText, walkText } from "../roaster/words";
 import { fadeAfter } from "../shop/words";
 import { ChoicePart } from "./choice";
 import { atTheCounter } from "./counter-words";
+import { useIntoWallet } from "./into-wallet";
 import { MoneyBack } from "./money-back";
 import { useOrderMenu } from "./order-menu";
 import { useAtCounter, useImHere, useSayHere, waitsThere } from "./use-counter";
@@ -36,7 +38,6 @@ import { renewOrders, useOrder } from "./use-order";
 import {
   choiceStar,
   friendOf,
-  isBetween,
   isLastDay,
   isUnsafe,
   otherHours,
@@ -262,7 +263,7 @@ function Buttons({
     case "ready":
       // The friend has the button on a page of their own (App C.8).
       if (o.friend) return <Button to={paths.friend(o.number)}>Your friend picks it up</Button>;
-      if (isBetween(o) && !coming.isComing)
+      if (coming.isOffered && !coming.isComing)
         return (
           <Box gap={10}>
             <Button busy={coming.busy} onPress={coming.today}>
@@ -345,90 +346,104 @@ function Below({ order: o }: { readonly order: Order }) {
   const timeline = <Timeline steps={steps} />;
   const bestDays = best?.best && best.roastedOn ? <Best item={best} today={o.today} /> : null;
   const paid = w.usd(o.money.totalCents);
+  const wallet = useIntoWallet(o);
   const facts = (
-    <Rows>
-      {isPickup || o.status === "expired" ? (
-        <Row
-          icon="pin"
-          title={o.shop.name}
-          sub={[o.shop.address, openLine(o)].filter(Boolean).join(", ")}
-          to={paths.directions(o.shop.slug)}
-        />
-      ) : null}
-      {(isPickup && !(o.friend && o.status === "ready")) || (o.status === "expired" && !o.friend) ? (
-        <Row
-          icon="person"
-          sign="gray"
-          title={o.friend ? "Your friend picks it up" : "A friend picks it up"}
-          to={paths.friend(o.number)}
-        />
-      ) : null}
-      {o.counterName && !o.gotItAt && o.counterName.says === null ? (
-        <Row
-          icon="talk"
-          sign="yellow"
-          title="How may they call you out?"
-          sub="Not everybody there can read your name"
-          to={paths.counterName(o.number)}
-        />
-      ) : null}
-      {mayShip && (o.status === "ready" || o.status === "roasted") ? (
-        <Row
-          icon="truck"
-          sign="brown"
-          title="Ship it instead"
-          sub={o.shipInstead ? w.usd(o.shipInstead.cents) : undefined}
-          to={paths.ship(o.number)}
-        />
-      ) : null}
-      {o.status === "ready" ? <ShopIsClosed order={o} /> : null}
-      {o.box?.tracking && o.status === "shipped" ? (
-        <Row
-          icon="truck"
-          sign="brown"
-          title="Track with USPS"
-          leaves
-          onPress={() => void Linking.openURL(w.tracking(o.box?.tracking ?? ""))}
-        />
-      ) : null}
-      {o.get === "shipping" && o.shipTo && !o.gotItAt ? (
-        <Row
-          icon="pin"
-          sign="gray"
-          title={
-            o.shipTo.street
-              ? [o.shipTo.street, o.shipTo.unit].filter(Boolean).join(", ")
-              : `${o.shipTo.city}, ${o.shipTo.region}`
-          }
-          sub={o.shipTo.recipient}
-        />
-      ) : null}
-      {o.status === "shipped" && o.box?.status === "late" ? (
-        <Row icon="help" sign="gray" title="I need it sooner" to={paths.talk(o.number)} />
-      ) : null}
-      {o.status === "fulfilled" && o.gotItAt ? (
-        o.get === "shipping" ? (
+    <>
+      {wallet && isIphone ? <AppleButton onPress={wallet.add} /> : null}
+      {wallet?.wrong ? <Wrong>{wallet.wrong}</Wrong> : null}
+      <Rows>
+        {wallet && !isIphone ? (
           <Row
-            icon="help"
-            sign="red"
-            title={o.gift ? `${friendOf(o.gift)} does not have it` : "It is not here"}
-            to={paths.problemOf(o.number, "missing")}
+            icon="wallet"
+            sign="ink"
+            title="Add to Google Wallet"
+            onPress={wallet.add}
+            busy={wallet.busy}
           />
-        ) : o.allowed.includes("undo_got_it") ? (
-          <NotYet number={o.number} />
-        ) : (
+        ) : null}
+        {isPickup || o.status === "expired" ? (
           <Row
-            icon="help"
-            sign="red"
-            title="That was not me"
-            to={paths.problemOf(o.number, "counter", { first: "given_to_someone_else" })}
+            icon="pin"
+            title={o.shop.name}
+            sub={[o.shop.address, openLine(o)].filter(Boolean).join(", ")}
+            to={paths.directions(o.shop.slug)}
           />
-        )
-      ) : null}
-      {o.replaces ? null : (
-        <Row icon="receipt" sign="gray" title="Receipt" end={paid} to={paths.receipt(o.number)} />
-      )}
-    </Rows>
+        ) : null}
+        {(isPickup && !(o.friend && o.status === "ready")) || (o.status === "expired" && !o.friend) ? (
+          <Row
+            icon="person"
+            sign="gray"
+            title={o.friend ? "Your friend picks it up" : "A friend picks it up"}
+            to={paths.friend(o.number)}
+          />
+        ) : null}
+        {o.counterName && !o.gotItAt && o.counterName.says === null ? (
+          <Row
+            icon="talk"
+            sign="yellow"
+            title="How may they call you out?"
+            sub="Not everybody there can read your name"
+            to={paths.counterName(o.number)}
+          />
+        ) : null}
+        {mayShip && (o.status === "ready" || o.status === "roasted") ? (
+          <Row
+            icon="truck"
+            sign="brown"
+            title="Ship it instead"
+            sub={o.shipInstead ? w.usd(o.shipInstead.cents) : undefined}
+            to={paths.ship(o.number)}
+          />
+        ) : null}
+        {o.status === "ready" ? <ShopIsClosed order={o} /> : null}
+        {o.box?.tracking && o.status === "shipped" ? (
+          <Row
+            icon="truck"
+            sign="brown"
+            title="Track with USPS"
+            leaves
+            onPress={() => void Linking.openURL(w.tracking(o.box?.tracking ?? ""))}
+          />
+        ) : null}
+        {o.get === "shipping" && o.shipTo && !o.gotItAt ? (
+          <Row
+            icon="pin"
+            sign="gray"
+            title={
+              o.shipTo.street
+                ? [o.shipTo.street, o.shipTo.unit].filter(Boolean).join(", ")
+                : `${o.shipTo.city}, ${o.shipTo.region}`
+            }
+            sub={o.shipTo.recipient}
+          />
+        ) : null}
+        {o.status === "shipped" && o.box?.status === "late" ? (
+          <Row icon="help" sign="gray" title="I need it sooner" to={paths.talk(o.number)} />
+        ) : null}
+        {o.status === "fulfilled" && o.gotItAt ? (
+          o.get === "shipping" ? (
+            <Row
+              icon="help"
+              sign="red"
+              title={o.gift ? `${friendOf(o.gift)} does not have it` : "It is not here"}
+              to={paths.problemOf(o.number, "missing")}
+            />
+          ) : o.allowed.includes("undo_got_it") ? (
+            <NotYet number={o.number} />
+          ) : (
+            <Row
+              icon="help"
+              sign="red"
+              title="That was not me"
+              to={paths.problemOf(o.number, "counter", { first: "given_to_someone_else" })}
+            />
+          )
+        ) : null}
+        {o.replaces ? null : (
+          <Row icon="receipt" sign="gray" title="Receipt" end={paid} to={paths.receipt(o.number)} />
+        )}
+      </Rows>
+    </>
   );
   return (
     <>

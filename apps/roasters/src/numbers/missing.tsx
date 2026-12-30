@@ -115,6 +115,7 @@ function Ask({
     <Box gap={14}>
       <Keys
         h={isPhone ? Math.min(62, height * 0.075) : shape === "wide" ? 84 * scale : 78}
+        onReturn={() => (cents === null ? undefined : void save())}
         onKey={(key) => {
           setText(typeKey(text, key, 2));
           setIsOdd(false);

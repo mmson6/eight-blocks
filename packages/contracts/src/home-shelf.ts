@@ -174,8 +174,16 @@ export const saveBrew = endpoint({
 
 // ---- Notices (1.12, 2.7, 8.17) -------------------------------------------------------------------
 
-/** `orders` is on until somebody switches it off, everything else is off until somebody asks for it. */
-export const PhoneTopic = z.enum(["orders", "runs_out", "at_its_best", "roast_days", "new_coffee", "offers"]);
+/** `orders` and `lock_screen` are on until somebody switches them off, everything else is off until somebody asks for it. */
+export const PhoneTopic = z.enum([
+  "orders",
+  "lock_screen",
+  "runs_out",
+  "at_its_best",
+  "roast_days",
+  "new_coffee",
+  "offers",
+]);
 export type PhoneTopic = z.infer<typeof PhoneTopic>;
 
 export const keepPhone = endpoint({

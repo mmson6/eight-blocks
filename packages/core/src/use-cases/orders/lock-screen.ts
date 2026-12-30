@@ -9,6 +9,7 @@ import type { PlainDate } from "../../shared/plain-date";
 import { NotFound, Refused } from "../../shared/refused";
 import { SYSTEM } from "../../shared/who";
 import type { Platform } from "../account/phones";
+import { isOwnTest } from "../sample/shop";
 import type { OrderRecord, Tx } from "../tx";
 import { hereNow, isOpenNow, ring } from "./arrivals";
 
@@ -23,10 +24,10 @@ export interface LivePhone {
   readonly token: string;
   /** With it a card begins by itself on an iPhone. */
   readonly liveToken: string | null;
-  /** false: it shows nothing about orders, because somebody has switched that off. */
+  /** false: somebody has switched it off for their lock screen (App 8.17). */
   readonly wants: boolean;
 }
-export type LiveEnd = "not_today" | "done" | "day_over" | "stopped" | "gone";
+export type LiveEnd = "not_today" | "done" | "day_over" | "stopped" | "gone" | "unwanted";
 export interface LiveCardRecord {
   readonly id: string;
   readonly orderId: string;
@@ -69,6 +70,8 @@ export interface LockScreens {
   end(id: string, how: LiveEnd, at: Date): Promise<void>;
   /** On all phones of this customer, also on those where it has not begun yet. */
   notToday(order: OrderRecord, day: PlainDate, at: Date): Promise<void>;
+  /** Somebody has switched it on or off. Our worker looks at all of their bags that wait. */
+  lookAgain(userId: string, at: Date): Promise<void>;
   /** Bags of somebody that wait at a counter, or have a card of today. Of their account, and of what this phone paid without one. */
   numbersOf(o: {
     readonly userId: string | null;
@@ -155,6 +158,12 @@ async function standingOf(
   return isItsDay && isHeard && from !== null && now >= from ? { is: "on", shows } : { is: "waits" };
 }
 
+/** Of a card without a phone we know only its address. It stands there, so somebody wants it. */
+const isWanted = (c: LiveCardRecord): boolean => c.phone?.wants !== false;
+/** The hand-over was a mistake, the shop has let it go again, or somebody has switched the lock screen on again. */
+const comesBack = (c: LiveCardRecord): boolean =>
+  c.endedHow === "done" || c.endedHow === "stopped" || (c.endedHow === "unwanted" && isWanted(c));
+
 /** What has ended but still stands there, and what ends now. */
 function leaving(place: string, cards: readonly LiveCardRecord[], how: LiveEnd): LivePlan[] {
   const leave = cards
@@ -239,7 +248,7 @@ export function makeLockScreens({ unit, clock, secrets }: Deps) {
       unit.run(SYSTEM, async (tx): Promise<LivePlan[]> => {
         const now = clock.now();
         const order = await tx.orders.get({ id: orderId });
-        if (order.isTest || order.fulfillment !== "pickup") {
+        if (isOwnTest(order) || order.fulfillment !== "pickup") {
           const { day } = localTime(now, order.shop.timeZone);
           const cards = await tx.lockScreens.cardsOn(orderId, day);
           return leaving(livePlace(order.number, day), cards, "stopped");
@@ -249,19 +258,24 @@ export function makeLockScreens({ unit, clock, secrets }: Deps) {
         const plans: LivePlan[] = [];
         for (const { order: one, cards, standing } of group.all) {
           const isFirst = one === group.first?.order;
-          if (isFirst && cards.some((c) => c.endedHow === "done" || c.endedHow === "stopped"))
-            await tx.lockScreens.reopen(one.id, group.day, now);
+          if (isFirst && cards.some(comesBack)) await tx.lockScreens.reopen(one.id, group.day, now);
           const place = livePlace(one.number, group.day);
           if (!isFirst) {
             plans.push(...leaving(place, cards, standing.is === "off" ? standing.how : "stopped"));
             continue;
           }
-          const open = (await tx.lockScreens.cardsOn(one.id, group.day)).filter((c) => c.endedHow === null);
+          const there = (await tx.lockScreens.cardsOn(one.id, group.day)).filter((c) => c.endedHow === null);
           const has = new Set(cards.flatMap((c) => c.phone?.id ?? []));
           const begin = (await tx.lockScreens.phonesOf(one)).filter(
             (p) => p.wants && !has.has(p.id) && (p.platform === "android" || p.liveToken !== null),
           );
-          plans.push({ place, screen, open, leave: [], begin });
+          plans.push({
+            place,
+            screen,
+            open: there.filter(isWanted),
+            leave: there.filter((c) => !isWanted(c)).map((card) => ({ card, how: "unwanted" as const })),
+            begin,
+          });
         }
         return plans;
       }),

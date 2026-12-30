@@ -62,8 +62,8 @@ function Find({ onFound }: { readonly onFound: (code: string) => void }) {
       }
     >
       <T k="body" tone="soft">
-        Get “Eight Blocks for Roasteries” on it, open it and tap “The shop’s”. It shows a code: hold your
-        phone in front of it.
+        Get “Eight Blocks for Roasters” on it, open it and tap “The shop’s”. It shows a code: hold your phone
+        in front of it.
       </T>
       <View style={{ height: 300, borderRadius: CARD_ROUND, overflow: "hidden", backgroundColor: "#0D0E10" }}>
         <CameraPicture

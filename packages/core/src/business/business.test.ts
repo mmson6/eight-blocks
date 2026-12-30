@@ -13,7 +13,7 @@ import {
   type RegularCost,
   shopCostsFor,
 } from "./kept";
-import { batchesFor, isUnusual, lossOf, usualLoss } from "./roast-loss";
+import { batchesAfter, batchesFor, isUnusual, lossOf, usualLoss } from "./roast-loss";
 import {
   putAside,
   type SalesTaxRules,
@@ -398,5 +398,20 @@ describe("roast loss", () => {
     expect([plan.count, plan.eachLb]).toEqual([1, 8]);
     expect(plan.extraLb).toBeCloseTo(5.4);
     expect(batchesFor(27, 26, 14)).toEqual({ count: 2, eachLb: 14, extraLb: 1 });
+  });
+  it("divides only what is missing when the amounts change in the middle of a roast", () => {
+    const probat = { largestLb: 12, smallestLb: 5 };
+    // Two of 12 lb were planned, one is in. Now it is 30 lb, so 18 are missing.
+    expect(batchesAfter(30, [12], probat)).toEqual({ count: 3, eachLb: 9, extraLb: 0 });
+    // The next one is weighed a little under it, and the last one stays one batch.
+    expect(batchesAfter(30, [12, 8.9], probat)).toMatchObject({ count: 3 });
+    expect(batchesAfter(30, [12, 5.9], probat)).toMatchObject({ count: 3, eachLb: 12 });
+    // Less than before: the rest is less than the drum needs, and what is left over goes on the shelf.
+    expect(batchesAfter(14, [12], probat)).toEqual({ count: 2, eachLb: 5, extraLb: 3 });
+    // It is all in the roaster already.
+    expect(batchesAfter(12.3, [12], probat)).toMatchObject({ count: 1, extraLb: 0 });
+    expect(batchesAfter(9, [12], probat)).toMatchObject({ count: 1, extraLb: 3 });
+    // One that somebody only ticked off was as large as the plan says.
+    expect(batchesAfter(24, [null], probat)).toMatchObject({ count: 2, eachLb: 12 });
   });
 });

@@ -3,12 +3,12 @@ import { useLook } from "@eightblocks/phone/look/look";
 import { useImperativeHandle, useRef } from "react";
 import { View } from "react-native";
 import { WebView } from "react-native-webview";
+import { isFile } from "./files";
 import type { InsideProps } from "./inside.types";
 
 /** Our website leaves its own frame away then: the name of the shop and the menu are those of the app (apps/web, `[data-in-app]`). */
 const IN_APP =
   "(function f(){var d=document.documentElement;if(d)d.setAttribute('data-in-app','');else requestAnimationFrame(f)})();true;";
-const FILE = /\.(csv|pdf|zip|xlsx|ics)(\?|$)|\/csv(\?|$)/i;
 
 export function Inside({ url, onOther, onFile, onMove, onLost, waits, page }: InsideProps) {
   const { c } = useLook();
@@ -47,7 +47,7 @@ export function Inside({ url, onOther, onFile, onMove, onLost, waits, page }: In
           onOther(to);
           return false;
         }
-        if (FILE.test(to)) {
+        if (isFile(to)) {
           onFile(to);
           return false;
         }

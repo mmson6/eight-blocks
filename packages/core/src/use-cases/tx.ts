@@ -42,6 +42,7 @@ import type { LockScreens } from "./orders/lock-screen";
 import type { RefundReason } from "./orders/money-back";
 import type { NotAgainBecause } from "./orders/more";
 import type { PostageBecause, RoastRecord } from "./orders/moving";
+import type { WalletBook } from "./orders/wallet";
 import type { OurBoxes } from "./ours/boxes";
 import type { OurCities } from "./ours/cities";
 import type { OurDiscounts } from "./ours/discount";
@@ -66,6 +67,7 @@ import type { ShopAnswer } from "./problems/shop-side";
 import type { AfterStop, NewStop, StopRecord } from "./problems/stops";
 import type { Standings } from "./quality/standings";
 import type { Regulars } from "./regular/book";
+import type { SampleShops } from "./sample/shop";
 import type { HomeShelf } from "./shelf";
 import type { Catalog } from "./shop/coffees";
 import type { Days } from "./shop/days";
@@ -105,10 +107,14 @@ export interface Tx {
   readonly friends: Friends;
   /** Whose lock screen an order stands on (`use-cases/orders/lock-screen.ts`). */
   readonly lockScreens: LockScreens;
+  /** Cards of orders in the wallets of phones (`use-cases/orders/wallet.ts`). */
+  readonly wallets: WalletBook;
   /** Lists that several people of a shop share (`use-cases/work/hands.ts`). */
   readonly hands: Hands;
   readonly shops: Shops;
   readonly tests: TestOrders;
+  /** The one made-up shop for the people who try our apps (`use-cases/sample/shop.ts`). */
+  readonly sampleShops: SampleShops;
   readonly points: PointsBook;
   readonly invites: Invites;
   readonly gifts: Gifts;
@@ -396,6 +402,8 @@ export interface OrderRecord extends OrderNow {
   readonly acquisition: "platform" | "roastery";
   readonly orderSeq: "first" | "repeat";
   readonly isTest: boolean;
+  /** A test order of the made-up shop. Its own pages show it like any other one (`isOwnTest`). */
+  readonly isSample: boolean;
   readonly placedAt: Date | null;
   readonly releasedAt: Date | null;
   readonly newBag: {
@@ -917,6 +925,8 @@ export type Message =
     }
   /** Something about this order has changed, and it stands on a lock screen, or could begin there (App C.1). */
   | { readonly kind: "live"; readonly about: { readonly orderId: string } }
+  /** The same for one that is a card in somebody's wallet (App 5.10). */
+  | { readonly kind: "wallet"; readonly about: { readonly orderId: string } }
   /** Something that our widgets show has changed for this customer. */
   | { readonly kind: "widgets"; readonly about: { readonly userId: string } }
   | { readonly kind: "refund"; readonly about: { readonly refundId: string } }

@@ -1,11 +1,4 @@
-import {
-  type AnswerOf,
-  getArrived,
-  getGreen,
-  getGreenHere,
-  greenArrived,
-  greenIsHere,
-} from "@eightblocks/contracts";
+import { type AnswerOf, getArrived, getGreen, getGreenHere, greenArrived } from "@eightblocks/contracts";
 import { ask } from "@eightblocks/phone/api/ask";
 import { renew, useAsk } from "@eightblocks/phone/api/query";
 import { usePress } from "@eightblocks/phone/api/use-press";
@@ -24,6 +17,8 @@ import { useState } from "react";
 import { Choice, Hint } from "../kit/parts";
 import { paths } from "../paths";
 import { useShop } from "../shop/shop";
+import { useTap, whyNot } from "../taps/use-tap";
+import { oddDelivery, pounds } from "./arrived-rules";
 import { lb } from "./tab";
 
 /** Green coffee stands in the shop (5.12). Whoever leads it says what it cost, too, and everybody else only what it is. */
@@ -32,12 +27,6 @@ export function ArrivedSheet() {
   return leads ? <WithPrice /> : <WithoutPrice />;
 }
 
-const pounds = (text: string): number | null => {
-  const m = /^\s*(\d{1,5}(?:\.\d{1,2})?)\s*(kg|lbs?|pounds?)?\s*$/i.exec(text);
-  if (!m?.[1]) return null;
-  const n = Number(m[1]) * (m[2]?.toLowerCase() === "kg" ? 2.204_62 : 1);
-  return n > 0 ? Math.round(n * 100) / 100 : null;
-};
 /** Nothing in the list: they write its name. */
 const NEW = "new";
 
@@ -80,6 +69,15 @@ function Form({ page: p, asked }: { readonly page: Arrived; readonly asked: stri
   const aPound = n && cents !== null && freight !== null ? Math.round((cents + freight) / n) : null;
   const change = aPound !== null && lot?.centsPerLb != null ? aPound - lot.centsPerLb : null;
   const aBag = change !== null && lot?.bag ? Math.round(change * lot.bag.greenLb) : 0;
+  const { data: here } = useAsk(getGreenHere, { params: { shop } }, { fresh: 30 });
+  const odd = oddDelivery({
+    aPound,
+    before: lot?.centsPerLb ?? null,
+    // What waits for its price has been written down by somebody else, and here it gets one.
+    today: lot && !lot.waits ? (here?.arrivedToday.find((a) => a.lot === lot.id) ?? null) : null,
+  });
+  /** They have read what is odd, and it is right all the same. */
+  const [isSure, setIsSure] = useState<string | null>(null);
   const isReady =
     lotId !== "" &&
     n !== null &&
@@ -87,8 +85,9 @@ function Form({ page: p, asked }: { readonly page: Arrived; readonly asked: stri
     cents > 0 &&
     freight !== null &&
     (lot !== null || name.trim() !== "");
-  const save = () =>
-    run(async (key) => {
+  const save = () => {
+    if (odd && isSure !== odd) return setIsSure(odd);
+    void run(async (key) => {
       if (!n || cents === null || freight === null) return;
       await ask(
         greenArrived,
@@ -116,6 +115,7 @@ function Form({ page: p, asked }: { readonly page: Arrived; readonly asked: stri
       say(`${lb(n)} of ${w.shortCoffee(lot?.name ?? name.trim())} ${n === 1 ? "is" : "are"} on the shelf.`);
       back();
     });
+  };
   const choose = (id: string) => {
     feel.tick();
     setLotId(id);
@@ -150,9 +150,9 @@ function Form({ page: p, asked }: { readonly page: Arrived; readonly asked: stri
       tall
       footer={
         <>
-          <Wrong>{wrong}</Wrong>
-          <Button large busy={busy} off={!isReady} onPress={() => void save()}>
-            It is on the shelf
+          <Wrong>{wrong ?? (odd && isSure === odd ? odd : null)}</Wrong>
+          <Button large busy={busy} off={!isReady} onPress={save}>
+            {odd && isSure === odd ? "Yes, that is right" : "It is on the shelf"}
           </Button>
         </>
       }
@@ -242,7 +242,8 @@ function WithoutPrice() {
   const { shop, work } = useShop();
   const of = useAsk(getGreenHere, { params: { shop } }, { fresh: 15 });
   const back = useBack(paths.coffees);
-  const { busy, wrong, run } = usePress();
+  const { busy, wrong, run } = useTap();
+  const [isSure, setIsSure] = useState<string | null>(null);
   const [chosen, setChosen] = useState<string | null>(null);
   const [weight, setWeight] = useState<string | null>(null);
   const [name, setName] = useState("");
@@ -258,29 +259,29 @@ function WithoutPrice() {
   const lot = lots.find((x) => x.id === at) ?? null;
   const text = weight ?? (wait ? String(wait.pounds) : lot ? String(lot.bagLb) : "");
   const n = pounds(text);
-  const save = () =>
-    run(
-      async () => {
-        if (!n) return;
-        await ask(greenIsHere, {
-          params: { shop },
-          body: {
-            purchase: wait?.id ?? null,
-            lot: lot?.id ?? null,
-            name: wait || lot ? null : name.trim(),
-            pounds: n,
-            ago: 0,
-          },
-        });
-        await renew(getGreenHere, getGreen);
-        feel.done();
-        say(
-          `Thank you. ${lb(n)} of ${wait?.name ?? lot?.name ?? name.trim()} ${n === 1 ? "is" : "are"} here.`,
-        );
-        back();
+  const odd = oddDelivery({
+    aPound: null,
+    before: null,
+    today: lot ? (arrivedToday.find((a) => a.lot === lot.id) ?? null) : null,
+  });
+  const save = async () => {
+    if (!n) return;
+    if (odd && isSure !== odd) return setIsSure(odd);
+    const isDone = await run(
+      {
+        what: "green_here",
+        purchase: wait?.id ?? null,
+        lot: lot?.id ?? null,
+        name: wait || lot ? null : name.trim(),
+        pounds: n,
       },
-      (error) => (error.code === "too_late" ? "Somebody has said it already." : null),
+      (code) => (code === "too_late" ? "Somebody has said it already." : whyNot(code)),
     );
+    if (!isDone) return;
+    void renew(getGreenHere, getGreen);
+    say(`Thank you. ${lb(n)} of ${wait?.name ?? lot?.name ?? name.trim()} ${n === 1 ? "is" : "are"} here.`);
+    back();
+  };
   const choose = (id: string) => {
     feel.tick();
     setChosen(id);
@@ -292,14 +293,14 @@ function WithoutPrice() {
       tall
       footer={
         <>
-          <Wrong>{wrong}</Wrong>
+          <Wrong>{wrong ?? (odd && isSure === odd ? odd : null)}</Wrong>
           <Button
             large
             busy={busy}
             off={at === "" || n === null || (at === NEW && !name.trim())}
             onPress={() => void save()}
           >
-            It is on the shelf
+            {odd && isSure === odd ? "Yes, another one" : "It is on the shelf"}
           </Button>
         </>
       }

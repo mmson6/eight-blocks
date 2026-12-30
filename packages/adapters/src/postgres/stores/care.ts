@@ -315,6 +315,7 @@ export function tidyStore(trx: Scoped): Tidying {
               select 1 from orders o where o.checkout_id = g.checkout_id
                 and o.status in ('placed', 'scheduled', 'roasted', 'ready', 'shipped', 'expired'))`,
       ),
+    wallets: (before) => run(sql`delete from wallet_card where ended_at < ${before}`),
     shop_notes: (before) => run(sql`delete from shop_note where created_at < ${before}`),
     shop_devices: (before) =>
       run(
