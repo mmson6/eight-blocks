@@ -1,5 +1,6 @@
 import {
   changeOrder,
+  chooseAfterStop,
   getOrder,
   getShopCoffee,
   getShopOrder,
@@ -369,5 +370,39 @@ describe.skipIf(!adminUrl)("small answers for a shop", () => {
     expect(await left()).toEqual([]);
     await stage.given.clock({ days: 8 });
     expect(await left()).toMatchObject([{ number: dana, because: "nobody_came", sellable: 0 }]);
+  });
+
+  it("a bag for which another one comes stands there, too: its roast was stopped, or nobody has looked for it", async () => {
+    const jamie = await stage.team("jamie");
+    const left = async () => (await jamie.call(getToday, { params })).offShelf;
+    const dana = await stage.customer();
+    const [hers, lees, sams] = [
+      await buy({ email: dana.email }),
+      await buy({ email: "lee@example.com", name: "Lee Park" }),
+      await buy({ email: "sam@example.com", name: "Sam Ortiz" }),
+    ];
+    for (const number of [hers, lees, sams]) await stage.given.until({ number, status: "ready" });
+    // They cannot find the bag of Lee, and nobody in the shop answers. The one of Sam was given to somebody else.
+    for (const number of [lees, sams]) await stage.given.report({ number, kind: "not_found" });
+    await stage.given.shopAnswers({ number: sams, answer: "mixed_up" });
+    await stage.given.clock({ days: 2 });
+    expect(await left()).toMatchObject([{ number: lees, because: "new_bag", stopped: false, sellable: 1 }]);
+    expect(
+      await jamie.call(takeOffShelf, { params: { ...params, number: lees }, body: { sellAgain: true } }),
+    ).toEqual({ bags: 1 });
+
+    const { roastedOn } = await dana.browser.call(getOrder, { params: { number: hers } });
+    const { stopId } = await stage.given.stopBatch({
+      shop: params.shop,
+      coffee: "ethiopia-guji-hambela",
+      roastedOn: roastedOn ?? "",
+      kind: "quality",
+      message: "It came out too dark. Sorry!",
+    });
+    await dana.browser.call(chooseAfterStop, {
+      params: { number: hers, id: stopId },
+      body: { option: "new_bag" },
+    });
+    expect(await left()).toMatchObject([{ number: hers, because: "new_bag", stopped: true, sellable: 0 }]);
   });
 });

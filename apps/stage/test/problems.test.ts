@@ -3,9 +3,11 @@ import {
   cancelOrder,
   cannotMake,
   chooseAfterStop,
+  decideReport,
   fromShelf,
   getMyStop,
   getOrder,
+  getOurProblem,
   getPayments,
   getReport,
   getShopOrder,
@@ -280,6 +282,50 @@ describe.skipIf(!adminUrl)("a problem", () => {
     expect(await page(c.browser, number)).toMatchObject({ status: "ready", holdUntil: "2027-04-30" });
     expect(await stage.mailsTo(c.email)).toContain("bag_found");
     await c.browser.call(wasItAllRight, { params: { number }, body: { yes: true } });
+  });
+
+  it("they cannot find the bag, stand at a closed door, and take their money: nobody waits for the answer of the shop anymore", async () => {
+    const c = await stage.customer();
+    const { number } = await stage.given.order({ email: c.email, lines: [{ coffee: GUJI }] });
+    await stage.given.until({ number, status: "ready" });
+    const { reportId } = await report(c.browser, number, "not_found");
+    await report(c.browser, number, "shop_closed");
+    await c.browser.call(answerChoice, { params: { number }, body: { option: "refund" } });
+    expect(await page(c.browser, number)).toMatchObject({ status: "refunded" });
+    await stage.given.clock({ days: 2 });
+    const order = await page(c.browser, number);
+    expect(order).toMatchObject({ newBags: [], refunds: [{ amountCents: order.money.totalCents }] });
+    expect(await c.browser.call(getReport, { params: { number, id: reportId } })).toMatchObject({
+      status: "closed",
+    });
+  });
+
+  it("something was in a bag that is not in the order anymore: one of us can still read it and answer", async () => {
+    const c = await stage.customer();
+    const lines = [{ coffee: GUJI }, { coffee: RWANDA }];
+    const { number } = await stage.given.order({ email: c.email, lines });
+    // The shop has given both away and has not pressed its button.
+    await stage.given.until({ number, status: "roasted" });
+    const guji = (await page(c.browser, number)).items.find((i) => i.name.includes("Guji"))?.id ?? "";
+    const { reportId } = await report(c.browser, number, "foreign_object", {
+      item: guji,
+      wants: "new_bag",
+      phone: "(773) 555-0118",
+    });
+    // The money for it went back at once, and the order goes on without it.
+    const order = await page(c.browser, number);
+    expect(order.items.map((i) => i.name)).toEqual(["Rwanda Nyamasheke"]);
+    expect(order.problems).toMatchObject([{ id: reportId, itemName: "Ethiopia Guji Hambela" }]);
+    const mike = await stage.us("mike");
+    expect(await mike.call(getOurProblem, { params: { id: reportId } })).toMatchObject({
+      stand: "call",
+      coffee: { name: "Ethiopia Guji Hambela" },
+    });
+    await mike.call(decideReport, {
+      params: { id: reportId },
+      body: { does: "answered", pays: "roastery", answer: "It was a piece of the bean chute." },
+    });
+    expect((await page(c.browser, number)).problems).toMatchObject([{ status: "approved" }]);
   });
 
   it("somebody else took it: a shop that says nothing for a day pays for a new bag", async () => {

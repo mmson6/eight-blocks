@@ -1113,11 +1113,11 @@ The power is out, or it is December 24.
 
 #### 121. A bag that belongs to nobody anymore
 
-The money went back, or nobody came in fourteen days.
+The money went back, another bag comes for it, or nobody came in fourteen days.
 
 - **Website:** 7.27 Bags that belong to nobody anymore
 - **Shop app:** 3.16 Nobody came for a bag
-- **Rule:** It stands on Today until somebody has taken it off the shelf. A fresh one can be sold again, without the old name. A ready bag that was set aside for an order which is cancelled stands there, too.
+- **Rule:** It stands on Today until somebody has taken it off the shelf. A fresh one can be sold again, without the old name. A ready bag that was set aside for an order which is cancelled stands there, too. One of a stopped roast says so, and nobody can sell it again. If the shop has said “We mixed two bags up”, there is none to take off.
 
 #### 122. The count before closing
 

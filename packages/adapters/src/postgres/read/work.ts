@@ -28,6 +28,7 @@ import {
   localTime,
   type MenuCoffee,
   mailTakesIt,
+  type NobodysBecause,
   NotFound,
   nameForShop,
   newTimes,
@@ -610,9 +611,22 @@ export function makeWorkPages({ database, clock, secrets }: WorkPageDeps) {
           .selectFrom("orders as o")
           .select("o.id")
           .where("o.roastery_id", "=", at.shopId)
-          .where("o.status", "in", ["cancelled", "refunded", "expired"])
+          .where("o.status", "in", ["cancelled", "refunded", "expired", "fulfilled"])
           .where("o.fulfilled_at", "is", null)
           .where("o.off_shelf_at", "is", null)
+          // "We mixed two bags up": somebody else has it, so there is none to look for.
+          .where((e) =>
+            e.not(
+              e.exists(
+                e
+                  .selectFrom("problem_report as p")
+                  .innerJoin("shop_question as q", "q.problem_report_id", "p.id")
+                  .select("p.id")
+                  .whereRef("p.order_id", "=", "o.id")
+                  .where("q.answer", "=", "mixed_up"),
+              ),
+            ),
+          )
           .where(
             sql<Date>`coalesce(o.ready_at, o.placed_at)`,
             ">",
@@ -637,7 +651,7 @@ export function makeWorkPages({ database, clock, secrets }: WorkPageDeps) {
           now,
           left.map((x) => x.id),
         );
-        const leftThere: (LineOnPage & { readonly because: "money_back" | "nobody_came" })[] = [];
+        const leftThere: (LineOnPage & { readonly because: NobodysBecause })[] = [];
         for (const l of leftLines) {
           const there = nobodysBags(l.order, await setAsideOf(trx, l.order.id), now);
           if (there)

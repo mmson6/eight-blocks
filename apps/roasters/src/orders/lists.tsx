@@ -212,7 +212,7 @@ function Shelf() {
             <PersonCard
               key={o.number}
               name={o.name}
-              lines={[o.because === "money_back" ? "The money went back" : "Nobody came for it"]}
+              lines={[o.stopped ? "Its roast was stopped" : w.WHY_NOBODYS[o.because]]}
               colors={colorsIn([o])}
               badge={{ says: "Take it off", shade: "amber" }}
               to={paths.order(o.number)}

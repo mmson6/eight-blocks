@@ -9,17 +9,21 @@ import type { OrderItem, OrderRecord, Tx } from "../tx";
 import { changed } from "./changed";
 import { type Member, orderAt } from "./shop";
 
-// A bag on the shelf that belongs to nobody anymore: the customer took the money, or fourteen days are over (roasters, rule 61). It is listed until
+// A bag on the shelf that belongs to nobody anymore: the customer took the money or gets another one, or fourteen days are over (roasters, rule 61). It is listed until
 // somebody taps it. A fresh one can be sold again, without the old name on it. The same for a ready bag that was set aside for an order which its
 // customer cancels before the rest of it is roasted: it does not stand with the ready bags anymore, so nobody can buy it until somebody has put it back.
 
+export type NobodysBecause = "money_back" | "new_bag" | "nobody_came";
 /** Which bags of an order are nobody's, and why. null: somebody may still come for them, or none of them ever stood there. */
 export function nobodysBags(
-  order: Pick<OrderRecord, "fulfillment" | "status" | "statusSince" | "readyAt" | "isTest" | "items">,
+  order: Pick<
+    OrderRecord,
+    "fulfillment" | "status" | "statusSince" | "readyAt" | "gotItAt" | "isTest" | "items"
+  >,
   /** The lines of which a bag was set aside before all of the order was there (`toKeep`). */
   setAside: readonly string[],
   now: Date,
-): { readonly because: "money_back" | "nobody_came"; readonly items: readonly OrderItem[] } | null {
+): { readonly because: NobodysBecause; readonly items: readonly OrderItem[] } | null {
   if (order.isTest) return null;
   const isPickup = order.fulfillment === "pickup";
   const moneyIsBack = order.status === "cancelled" || order.status === "refunded";
@@ -31,6 +35,8 @@ export function nobodysBags(
   }
   if (!isPickup) return null;
   if (moneyIsBack) return { because: "money_back", items: order.items };
+  if (order.status === "fulfilled" && order.gotItAt === null)
+    return { because: "new_bag", items: order.items };
   const days = (now.getTime() - order.statusSince.getTime()) / 86_400_000;
   return order.status === "expired" && days > KEEP_AFTER_HOLD_DAYS
     ? { because: "nobody_came", items: order.items }

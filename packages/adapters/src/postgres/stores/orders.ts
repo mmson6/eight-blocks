@@ -132,28 +132,27 @@ export async function loadOrders(trx: Scoped, now: Date, ids: readonly string[])
       if (!shop) throw new NotFound("roastery");
       const fee = o.fee_snapshot as { cardFeeCents?: number } | null;
       const mine = items.filter((i) => i.order_id === o.id);
-      const lines = mine
-        .filter((i) => i.quantity > 0)
-        .map(
-          (i): OrderItem => ({
-            id: i.id,
-            variantId: i.product_variant_id,
-            productId: i.product_id,
-            name: i.name_snapshot,
-            size: i.size_snapshot,
-            grams: i.grams ?? 0,
-            grind: i.grind,
-            quantity: i.quantity,
-            replaced: Number(i.replaced),
-            moneyBack: i.money_back_bags,
-            price: cents(i.unit_price_cents),
-            roastId: i.roast_id,
-            roastOn: i.roast_on,
-            roastedOn: i.roasted_on,
-            saidRoastedAt: i.said_roasted_at,
-            madeOf: partsFrom(i.made_of),
-          }),
-        );
+      const everyLine = mine.map(
+        (i): OrderItem => ({
+          id: i.id,
+          variantId: i.product_variant_id,
+          productId: i.product_id,
+          name: i.name_snapshot,
+          size: i.size_snapshot,
+          grams: i.grams ?? 0,
+          grind: i.grind,
+          quantity: i.quantity,
+          replaced: Number(i.replaced),
+          moneyBack: i.money_back_bags,
+          price: cents(i.unit_price_cents),
+          roastId: i.roast_id,
+          roastOn: i.roast_on,
+          roastedOn: i.roasted_on,
+          saidRoastedAt: i.said_roasted_at,
+          madeOf: partsFrom(i.made_of),
+        }),
+      );
+      const lines = everyLine.filter((i) => i.quantity > 0);
       const askedOn = awaitedOn({ roastOn: o.roast_date, items: lines });
       return {
         id: o.id,
@@ -182,6 +181,7 @@ export async function loadOrders(trx: Scoped, now: Date, ids: readonly string[])
         arrives: o.arrives_from && o.arrives_until ? { from: o.arrives_from, until: o.arrives_until } : null,
         coffee: cents(o.subtotal_cents),
         readyAt: o.ready_at,
+        gotItAt: o.fulfilled_at,
         ours: cents(o.discount_cents + o.points_cents),
         shipping: cents(o.shipping_cents),
         tax: cents(o.tax_cents),
@@ -205,6 +205,7 @@ export async function loadOrders(trx: Scoped, now: Date, ids: readonly string[])
         isMissing: isMissing(lines),
         gift: gift ? giftFrom(gift) : null,
         items: lines,
+        gone: everyLine.filter((i) => i.quantity === 0),
         without: mine
           .filter((i) => i.left_out_bags > 0)
           .map((i) => ({

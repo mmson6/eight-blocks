@@ -30,6 +30,14 @@ export function TakeOff({
   // Of an order that was cancelled early only the ready bag stands there. The rest was never made.
   const there = t.items.filter((i) => off.items.some((x) => x.item === i.item));
   const isOne = bagsOf(there) === 1;
+  const stopped = there.filter((i) => i.stopped);
+  const names = w.list([...new Set(stopped.map((i) => w.shortCoffee(i.name)))]);
+  const notForAnybody =
+    stopped.length === 0
+      ? ""
+      : stopped.length < there.length
+        ? ` The ${names} was stopped, so nobody else gets that one.`
+        : ` Its roast was stopped, so nobody else gets ${isOne ? "it" : "them"}.`;
   const take = (sellAgain: boolean) =>
     run(async () => {
       const { bags } = await ask(takeOffShelf, { params: { shop, number: t.number }, body: { sellAgain } });
@@ -41,14 +49,15 @@ export function TakeOff({
       );
       toTheShelf();
     });
+  const why = {
+    money_back: `The money went back to ${t.first}. ${isOne ? "It belongs" : "They belong"} to you.`,
+    new_bag: `${t.first} gets another one instead. ${isOne ? "This one belongs" : "These belong"} to you.`,
+    nobody_came: `Nobody came for ${isOne ? "it" : "them"}, and you are paid. ${isOne ? "It is" : "They are"} yours.`,
+  }[off.because];
   return (
     <Pane
       title={`Take ${t.first}’s ${isOne ? "bag" : "bags"} off the shelf.`}
-      sub={
-        off.because === "money_back"
-          ? `The money went back to ${t.first}. ${isOne ? "It belongs" : "They belong"} to you.`
-          : `Nobody came for ${isOne ? "it" : "them"}, and you are paid. ${isOne ? "It is" : "They are"} yours.`
-      }
+      sub={`${why}${notForAnybody}`}
       home={paths.orders}
       footer={
         <>

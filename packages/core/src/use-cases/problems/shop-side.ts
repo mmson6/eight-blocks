@@ -13,7 +13,7 @@ import type { Member } from "../orders/shop";
 import { sayInTalk } from "../talk";
 import type { By, OrderRecord, Tx } from "../tx";
 import { type ReportDeps, type ReportRecord, reportAndOrder } from "./report";
-import { askTheMail, moneyFor, newBagOrMoney } from "./solve";
+import { askTheMail, isSettled, moneyFor, newBagOrMoney } from "./solve";
 
 // What a shop says to a problem (Web 7.13, 7.15, 14.2). The customer's answer never waits for it, except in the two cases
 // in which only the shop can know: "they could not find my bag", and "that was not me".
@@ -88,6 +88,8 @@ async function afterTheAnswer(
   const mail = (email: string, about: Record<string, string> = {}) =>
     tx.outbox.add({ kind: "email", email, about: { orderId: order.id, reportId: report.id, ...about } });
   if (report.status !== "waits_for_shop") return;
+  // While we asked they have got their money or another bag on another page.
+  if (isSettled(order, o.affected)) return tx.problems.close(report.id, "no_answer", now);
 
   if (answer === "still_here") {
     await backOnTheShelf(tx, order, now);

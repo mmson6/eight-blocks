@@ -424,7 +424,8 @@ export const Today = z.object({
   /** Bags on the shelf that belong to nobody anymore, until somebody has taken them off. Only those that stand there are in the lines. */
   offShelf: z.array(
     WorkLine.extend({
-      because: z.enum(["money_back", "nobody_came"]),
+      /** new_bag: another one comes for it, in an order of its own. */
+      because: z.enum(["money_back", "new_bag", "nobody_came"]),
       /** So many of them are fresh enough to be sold again, without the old name. */
       sellable: z.number(),
     }),

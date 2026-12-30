@@ -120,6 +120,13 @@ export function talkLine(body: string, shop: string): string {
   );
 }
 
+/** Why a bag on the shelf belongs to nobody anymore (roasters 3.16). */
+export const WHY_NOBODYS = {
+  money_back: "The money went back",
+  new_bag: "They get another bag for it",
+  nobody_came: "Nobody came for it",
+} as const;
+
 /** An order as far as it matters whether its bags leave the shop (`Order` in packages/contracts). */
 interface MayBeStopped {
   readonly status: string;

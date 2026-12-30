@@ -296,7 +296,7 @@ export function makeWorkProblemPages({ database, clock }: ProblemPageDeps) {
             .select((e) => e.fn.sum<number>("amount_cents").as("n"))
             .where("problem_report_id", "=", id)
             .executeTakeFirst();
-          const item = order.items.find((i) => i.id === r.order_item_id) ?? null;
+          const item = [...order.items, ...order.gone].find((i) => i.id === r.order_item_id) ?? null;
           const items = item ? [item] : order.items;
           const coffees = new Map(
             (await loadMenu(trx, now, { productIds: items.map((i) => i.productId), everything: true })).map(

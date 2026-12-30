@@ -389,6 +389,8 @@ export interface OrderRecord extends OrderNow {
   readonly coffee: Cents;
   /** When its bag came onto the shelf. null: it is not there yet. */
   readonly readyAt: Date | null;
+  /** Picked up, or delivered. null although it is over (`fulfilled`): another bag goes out instead, and this one never left the shop. */
+  readonly gotItAt: Date | null;
   /** Our discount and points in it. */
   readonly ours: Cents;
   readonly shipping: Cents;
@@ -420,6 +422,8 @@ export interface OrderRecord extends OrderNow {
   readonly items: readonly OrderItem[];
   /** What was bought, too, and it goes on without: the money for it went back before the shop gave the order away. */
   readonly without: readonly LeftOut[];
+  /** Lines of which nothing is left in it, so their quantity is 0. A report about one of them still has to end. */
+  readonly gone: readonly OrderItem[];
 }
 
 /** Bags of one line that nobody could make, or find. */

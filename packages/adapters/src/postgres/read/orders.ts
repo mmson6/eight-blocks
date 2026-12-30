@@ -661,7 +661,7 @@ async function onPage(trx: Scoped, tx: Tx, order: OrderRecord, now: Date): Promi
       kind: r.reason as ProblemKind,
       status: r.status,
       at: r.created_at,
-      itemName: order.items.find((i) => i.id === r.order_item_id)?.name ?? null,
+      itemName: [...order.items, ...order.gone].find((i) => i.id === r.order_item_id)?.name ?? null,
     })),
     newBags: others
       .filter((o) => o.replaces_order_id === id)
@@ -774,7 +774,7 @@ async function reportOnPage(trx: Scoped, order: OrderRecord, id: string, now: Da
     .executeTakeFirst();
   const paidId = order.newBag?.forOrderId ?? order.id;
   const refund = (await refundsOf(trx, [paidId], { reportId: id })).at(-1) ?? null;
-  const item = order.items.find((i) => i.id === r.order_item_id) ?? null;
+  const item = [...order.items, ...order.gone].find((i) => i.id === r.order_item_id) ?? null;
   const answers = r.answers as unknown as Record<string, string>;
   const off = answers.off as keyof typeof TASTE_INSTEAD | undefined;
   const suggest: FlavorFamily | null =

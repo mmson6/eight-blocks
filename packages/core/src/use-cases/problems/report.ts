@@ -643,13 +643,14 @@ export const makeTurnedUp =
       await tx.orders.note(report.orderId, "problem_decided", now, byCustomer(who), "turned_up");
     });
 
+/** The bag that it is about can have left the order since then: its money went back at once, because nobody should drink it. */
 export async function reportAndOrder(
   tx: Tx,
   reportId: string,
 ): Promise<{ readonly report: ReportRecord; readonly order: OrderRecord; readonly affected: Affected }> {
   const report = await tx.problems.get(reportId);
   const order = await tx.orders.get({ id: report.orderId });
-  const item = report.itemId ? (order.items.find((i) => i.id === report.itemId) ?? null) : null;
+  const item = [...order.items, ...order.gone].find((i) => i.id === report.itemId) ?? null;
   if (report.itemId && !item) throw new NotFound("order line");
   return { report, order, affected: { item, bags: report.bags } };
 }
