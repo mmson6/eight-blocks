@@ -85,6 +85,8 @@ const unreadable = (page: Page): Promise<string[]> =>
       const style = getComputedStyle(e);
       const isShort = style.webkitLineClamp !== "none" || style.textOverflow === "ellipsis";
       const box = isShort ? e.getBoundingClientRect() : range.getBoundingClientRect();
+      // The space at the end of a line hangs over its edge, and nobody misses it.
+      const slack = Math.max(3, Number.parseFloat(style.fontSize) * 0.35);
       let mover: Element | null = null;
       let movesAcross = false;
       // A card has round corners and a ground of its own. What lies over its edge on purpose stands there by itself.
@@ -96,7 +98,7 @@ const unreadable = (page: Page): Promise<string[]> =>
         if (card === undefined && its.position === "absolute") card = null;
         if (card === undefined && its.borderRadius !== "0px" && /^rgb\(/.test(its.backgroundColor)) {
           card = a;
-          if (box.right > edge.right + 3 || box.left < edge.left - 3) {
+          if (box.right > edge.right + slack || box.left < edge.left - 3) {
             wrong.push(`runs out of its card: ${says(e)}`);
             break;
           }
@@ -110,7 +112,7 @@ const unreadable = (page: Page): Promise<string[]> =>
         const isCutAcross =
           !movesAcross &&
           (isGlass || its.overflowX !== "visible") &&
-          (box.right > edge.right + 3 || box.left < edge.left - 3);
+          (box.right > edge.right + slack || box.left < edge.left - 3);
         if (isCut || isCutAcross) {
           wrong.push(`cut off${isCut ? "" : " at the side"}: ${says(e)}`);
           break;

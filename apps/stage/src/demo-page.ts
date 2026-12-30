@@ -51,7 +51,9 @@ function page(stage: Stage): string {
   return `<!doctype html><html lang="en"><meta charset="utf-8"><meta name="viewport" content="width=device-width">
 <title>Demo desk</title><style>${LOOK}</style>
 <h1>Demo desk</h1><p>Everything here is made up. Keep this page open in one tab and the product in another.</p>
-<h2>Who are you?</h2><ul>${(Object.keys(PEOPLE) as Who[])
+<h2>Who are you?</h2><p>One browser is one person, on the website and in both apps. To be a customer and somebody of a shop at the same time, open this desk in a private window, too, and be the other one there.</p><ul>${(
+    Object.keys(PEOPLE) as Who[]
+  )
     .map((who) => {
       const p = PEOPLE[who];
       return `<li><span><strong>${safe(p.name)}</strong><small>${safe(p.is)}</small></span>${button("be", "who", who, `Be ${p.name}`)}</li>`;
