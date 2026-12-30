@@ -7,18 +7,28 @@ import ShopTablet
 // same four are in the Shortcuts of the phone. From there somebody puts them on the Action button or into the Control Center.
 
 private struct Sayings: Decodable {
+  struct Saying: Decodable {
+    let now: String
+    let later: String
+  }
   struct One: Decodable {
     let from: Double
-    let says: String
+    let says: Saying
   }
+  let at: Double
   let roast: [One]
   let waits: [One]
+  private static let aQuarterOfAnHour = 900.0
 
   static func say(_ about: KeyPath<Sayings, [One]>) -> IntentDialog {
-    let kept = UserDefaults.standard.string(forKey: "siri_sayings")?.data(using: .utf8)
-    let all = kept.flatMap { try? JSONDecoder().decode(Sayings.self, from: $0) }?[keyPath: about] ?? []
     let now = Date().timeIntervalSince1970
-    return IntentDialog(stringLiteral: all.last { $0.from / 1000 <= now }?.says ?? "Please open the app once.")
+    guard
+      let kept = UserDefaults.standard.string(forKey: "siri_sayings"),
+      let all = try? JSONDecoder().decode(Sayings.self, from: Data(kept.utf8)),
+      let one = all[keyPath: about].last(where: { $0.from / 1000 <= now })
+    else { return IntentDialog("Please open the app once.") }
+    let isFresh = now - all.at / 1000 < aQuarterOfAnHour
+    return IntentDialog(stringLiteral: isFresh ? one.says.now : one.says.later)
   }
 }
 

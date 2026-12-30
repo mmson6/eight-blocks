@@ -12,12 +12,21 @@ import { cookies } from "./cookies";
 import { APP, SITE, USER_AGENT } from "./site";
 import { tooOld } from "./too-old";
 
+/** Our name, and who is signed in here. null: the phone has not been unlocked since it was switched on. */
+function ourHeaders(): Readonly<Record<string, string>> | null {
+  const line = cookies.line();
+  if (line === null) return null;
+  return {
+    [APP_HEADER]: APP,
+    ...(isBrowser ? {} : { "user-agent": USER_AGENT, ...(line ? { cookie: line } : {}) }),
+  };
+}
 /** One call, with our cookies and our name on it. After so long nobody waits any more: a button must not spin on for ever. */
 const fetchWithin =
   (patience: number): typeof fetch =>
   async (address, init = {}) => {
-    const line = cookies.line();
-    if (line === null) throw new Error("The phone has not been unlocked yet");
+    const ours = ourHeaders();
+    if (ours === null) throw new Error("The phone has not been unlocked yet");
     const stop = new AbortController();
     const timer = setTimeout(() => stop.abort(), patience);
     try {
@@ -25,11 +34,7 @@ const fetchWithin =
         ...init,
         signal: stop.signal,
         credentials: isBrowser ? "include" : "omit",
-        headers: {
-          ...(init.headers as Record<string, string>),
-          [APP_HEADER]: APP,
-          ...(isBrowser ? {} : { "user-agent": USER_AGENT, ...(line ? { cookie: line } : {}) }),
-        },
+        headers: { ...(init.headers as Record<string, string>), ...ours },
       });
       if (!isBrowser) cookies.take(answer.headers.get("set-cookie"));
       return answer;
@@ -51,6 +56,35 @@ export const ask = <const E extends EndpointSpec>(
     if (error instanceof ApiError && error.code === "update_needed") tooOld.set({ is: true });
     throw error;
   });
+
+/** A call written down, for a phone that sends it by itself later. */
+export interface CallOnPaper {
+  readonly url: string;
+  readonly method: string;
+  readonly headers: Readonly<Record<string, string>>;
+  readonly body: string;
+}
+/** The same call as `ask`, but nothing goes out. null: nobody could send it now, or it has no words of its own. */
+export async function onPaper<const E extends EndpointSpec>(
+  spec: E,
+  input: InputOf<E>,
+  how: { readonly key?: string } = {},
+): Promise<CallOnPaper | null> {
+  const ours = ourHeaders();
+  if (ours === null) return null;
+  const written: CallOnPaper[] = [];
+  const writes: typeof fetch = async (address, init = {}) => {
+    written.push({
+      url: String(address),
+      method: init.method ?? "GET",
+      headers: { ...(init.headers as Record<string, string>), ...ours },
+      body: typeof init.body === "string" ? init.body : "",
+    });
+    throw new Error("Only written down");
+  };
+  await call(spec, input, { baseUrl: SITE, fetch: writes, ...how }).catch(() => undefined);
+  return written[0] ?? null;
+}
 
 /** Sends a photo to an address of the API. The file itself is the body. */
 export async function sendFile<T>(path: string, bytes: Uint8Array<ArrayBuffer>, type: string): Promise<T> {

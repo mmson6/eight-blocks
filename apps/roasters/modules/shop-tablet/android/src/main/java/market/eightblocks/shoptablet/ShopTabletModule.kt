@@ -35,6 +35,8 @@ class ShopTabletModule : Module() {
     // Milliseconds, as in JavaScript.
     Function("wakeWidgets") { moments: List<Double> -> Widgets.wakeAt(context, moments.map { it.toLong() }) }
 
+    Function("sendLater") { calls: String -> Later.keep(context, calls) }
+
     // Only an iPhone has Siri.
     Function("setUp") { _: String -> }
     Function("setSayings") { _: String -> }

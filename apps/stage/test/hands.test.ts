@@ -296,6 +296,30 @@ describe.skipIf(!adminUrl)("several hands in one shop", () => {
     // Nothing that promises something to a customer goes along, and nothing that is three days old.
     const old = tap({ what: "ready", numbers: [omar.number] }, 3 * 86_400 + 60);
     expect(await send(ana, old)).toEqual([["late", "too_late"]]);
+    // A "no" stays a "no" when it is asked once more, or the page would say that it counts.
+    expect(await send(ana, old)).toEqual([["late", "too_late"]]);
+  });
+
+  it("a phone in a pocket sends by itself what waited, and the hour of the tap counts", async () => {
+    const jamie = await stage.team("jamie");
+    const { number } = await stage.given.order({
+      email: "dana@example.com",
+      name: "Dana Kim",
+      lines: [{ coffee: GUJI }],
+    });
+    await stage.given.until({ number, status: "ready" });
+    await stage.given.clock({ to: "2027-04-21T12:12:00-05:00" });
+    // It was written down at ten past ten, when the phone knew no better than "a second ago".
+    const give = {
+      ...tap({ what: "hand_over", numbers: [number], proof: "name", code: null, idSeen: false }, 1),
+      at: "2027-04-21T15:10:00.000Z",
+    } as WaitingTap;
+    expect(await send(jamie, give)).toEqual([["done", null]]);
+    const order = await jamie.call(getShopOrder, { params: { ...params, number } });
+    expect(JSON.stringify(order)).toContain("2027-04-21T15:10:00.000Z");
+    // Later the app itself is awake again, and asks how it went.
+    const { at: _, ...asks } = give;
+    expect(await send(jamie, { ...asks, ago: 9_000 } as WaitingTap)).toEqual([["known", null]]);
   });
 
   it("takes every kind of tap, in the order in which they were made", async () => {

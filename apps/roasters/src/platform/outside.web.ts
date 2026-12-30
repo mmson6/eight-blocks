@@ -5,4 +5,5 @@ export const outside: OutsidePhone = {
   hasWidget: () => Promise.resolve(false),
   wakeWidgets: () => undefined,
   setSayings: () => undefined,
+  sendLater: () => undefined,
 };

@@ -17,8 +17,8 @@ import { useGo } from "@eightblocks/phone/kit/go";
 import { isBrowser } from "@eightblocks/phone/look/os";
 import { feel } from "@eightblocks/phone/platform/feel";
 import { keep, keptValue } from "@eightblocks/phone/platform/kept-value";
-import { useCallback, useEffect, useState } from "react";
-import { AccessibilityInfo, AppState } from "react-native";
+import { useCallback, useState } from "react";
+import { AccessibilityInfo } from "react-native";
 import { paths } from "../paths";
 import { askPulse, beat, serverNow } from "../shop/pulse";
 import { useTablet } from "../shop/tablet";
@@ -27,7 +27,7 @@ import { missIt } from "./queue";
 // Whatever reaches a customer or moves money leaves ten seconds later, and until then one tap takes it back (10.6). It is written down first, so
 // it survives an empty battery. Whoever leaves the app sends it at once, and so does whoever begins the next thing with such a clock.
 
-const CALLS = {
+export const CALLS = {
   atCounter,
   boxDamaged,
   cancelRoast,
@@ -91,6 +91,9 @@ const change = (to: (now: State) => Partial<State>): void => {
   const { clock, waits } = state.now();
   keep("leaving", clock || waits.length > 0 ? { clock, waits } : null);
 };
+/** What has no more seconds and could not go out yet. */
+export const unsent = (): readonly Leaving[] => state.now().waits;
+export const whenWordsChange = (then: () => void): (() => void) => state.listen(then);
 
 /** What the page does that began it. It is not written down: after a restart that page is gone. */
 interface Then {
@@ -220,16 +223,6 @@ export function forgetLeaving(): void {
   clearTimeout(timer);
   then.clear();
   change(() => ({ clock: null, waits: [] }));
-}
-
-/** Stands once in the app: whoever leaves it does not come back for "Undo". */
-export function useSendsOnLeaving(): void {
-  useEffect(() => {
-    const listener = AppState.addEventListener("change", (is) => {
-      if (is === "background") void sendNow();
-    });
-    return () => listener.remove();
-  }, []);
 }
 
 /** For the button of a page that reaches a customer. It says no only where nobody has said yet who they are. */

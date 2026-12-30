@@ -12,6 +12,11 @@ export function makeShared<T extends object>(first: T) {
     now: (): T => now,
     set,
     reset: (): void => set(first),
+    /** For what is no page. Returns how to stop it. */
+    listen: (then: () => void): (() => void) => {
+      listeners.add(then);
+      return () => void listeners.delete(then);
+    },
     /** The hook. Its name says so, or the React Compiler takes it for a plain call and remembers the first answer. */
     useNow: (): T =>
       useSyncExternalStore(

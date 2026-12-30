@@ -1,6 +1,6 @@
 import * as w from "@eightblocks/words";
-import type { Sayings } from "../platform/outside.types";
-import type { AllSays, CountSays, RoastSays, Turn } from "./turns";
+import type { Saying, Sayings } from "../platform/outside.types";
+import type { AllSays, CountSays, RoastSays, ShopSays, Turn } from "./turns";
 
 // "What do I roast today in Eight Blocks?" and "Who is waiting?" (roasters 9.7). The app writes in advance what is true from when on, because Siri
 // has no time to ask our server.
@@ -31,18 +31,30 @@ export function waitsSpoken(s: CountSays): string {
     : `${w.sentence(w.numberWord(n))} ${n === 1 ? "person has" : "people have"} a bag on the shelf: ${s.line}.`;
 }
 
+const LONG_DAYS: Readonly<Record<string, string>> = {
+  Mon: "Monday",
+  Tue: "Tuesday",
+  Wed: "Wednesday",
+  Thu: "Thursday",
+  Fri: "Friday",
+  Sat: "Saturday",
+  Sun: "Sunday",
+};
+const withHour = (says: string, asOf: string): Saying => ({
+  now: says,
+  later: asOf === "" ? says : `As of ${LONG_DAYS[asOf] ?? asOf}: ${says}`,
+});
+
 /** Of the shop that was open last: nobody says the name of the shop to a phone. */
 export function sayings(turns: readonly Turn<AllSays>[]): Sayings {
-  const each = (of: (s: AllSays) => string): Turn<string>[] =>
-    turns.map(({ from, says }) => ({ from, says: of(says) }));
+  const each = (of: (s: ShopSays) => Saying): Turn<Saying>[] =>
+    turns.map(({ from, says: { shops, last } }) => {
+      const shop = shops[last];
+      return { from, says: shop ? of(shop) : withHour(NOBODY, "") };
+    });
   return {
-    roast: each((s) => {
-      const shop = s.shops[s.last];
-      return shop ? roastSpoken(shop.roast) : NOBODY;
-    }),
-    waits: each((s) => {
-      const shop = s.shops[s.last];
-      return shop ? waitsSpoken(shop.shelf) : NOBODY;
-    }),
+    at: turns[0]?.from ?? 0,
+    roast: each(({ roast }) => withHour(roastSpoken(roast), roast.asOf)),
+    waits: each(({ shelf }) => withHour(waitsSpoken(shelf), shelf.asOf)),
   };
 }

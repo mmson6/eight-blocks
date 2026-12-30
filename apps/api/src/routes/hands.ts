@@ -235,13 +235,17 @@ export function handRoutes(open: Open, app: App) {
     if (shop.wasUntil && now.getTime() - t.ago * 1000 > shop.wasUntil.getTime())
       return say("no", "signed_out");
     const key = `tap:${shop.id}:${t.id}`;
-    // `ago` is another one with each try.
+    // `ago` is another one with each try, and only the phone itself sends `at`.
     const hash = createHash("sha256")
-      .update(JSON.stringify({ ...t, ago: 0 }))
+      .update(JSON.stringify({ ...t, ago: 0, at: undefined }))
       .digest("hex");
     // The tap belongs to the shop. On a tablet somebody else may have said "It is me" in between.
     const begun = await app.onceStore.begin(key, shop.id, hash, now);
-    if (begun.state === "done") return say("known", (begun.answer as Outcome).code);
+    if (begun.state === "done") {
+      const { state, code } = begun.answer as Outcome;
+      // A "no" stays a "no", also when its first answer was lost on the way.
+      return say(state === "done" ? "known" : state, code);
+    }
     if (begun.state === "busy") return say("again");
     if (begun.state === "other") return say("no", "invalid_request");
     try {
@@ -269,9 +273,12 @@ export function handRoutes(open: Open, app: App) {
     const { member } = atWork(call);
     if (!call.shop) throw new Refused("sign_in");
     const taps: Outcome[] = [];
+    const now = app.clock.now().getTime();
+    const all = call.body.taps.map((t) =>
+      t.at ? { ...t, ago: Math.max(0, (now - Date.parse(t.at)) / 1000) } : t,
+    );
     // The oldest one first, whatever the order in which they come.
-    for (const t of [...call.body.taps].sort((a, b) => b.ago - a.ago))
-      taps.push(await once(member, call.shop, t));
+    for (const t of all.sort((a, b) => b.ago - a.ago)) taps.push(await once(member, call.shop, t));
     return { taps };
   });
 }

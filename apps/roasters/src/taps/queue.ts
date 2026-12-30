@@ -67,7 +67,9 @@ export const lookedAt = (id: string): void =>
 export const forgetTaps = (): void => change(() => ({ taps: [], missed: [] }));
 /** The same for what stands outside of the app: its widgets. */
 export const keptTaps = (shop: string): readonly KeptTap[] => queue.now().taps.filter((t) => t.shop === shop);
-export const hasTaps = (): boolean => queue.now().taps.some((t) => !t.isDone);
+export const unsentTaps = (): readonly KeptTap[] => queue.now().taps.filter((t) => !t.isDone);
+export const hasTaps = (): boolean => unsentTaps().length > 0;
+export const whenTapsChange = (then: () => void): (() => void) => queue.listen(then);
 
 /** Who still stands in front of the button that they pressed. The others hear of a "no" on a page of its own. */
 const looking = new Map<string, (says: TapSays) => void>();
@@ -131,17 +133,10 @@ async function send(): Promise<void> {
     if (done.length + never.length === 0) return;
   }
 }
+export const asWaiting = (t: KeptTap): WaitingTap =>
+  ({ ...t.tap, id: t.id, ago: Math.max(0, (Date.now() - t.at) / 1000) }) as WaitingTap;
 const give = async (shop: string, taps: readonly KeptTap[]) =>
-  (
-    await ask(sendTaps, {
-      params: { shop },
-      body: {
-        taps: taps.map(
-          (t) => ({ ...t.tap, id: t.id, ago: Math.max(0, (Date.now() - t.at) / 1000) }) as WaitingTap,
-        ),
-      },
-    })
-  ).taps;
+  (await ask(sendTaps, { params: { shop }, body: { taps: taps.map(asWaiting) } })).taps;
 
 /** So long somebody waits in front of the button. After that it counts here, and the page goes on. */
 const PATIENCE = 6_000;

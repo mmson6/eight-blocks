@@ -46,6 +46,10 @@ public class ShopTabletModule: Module {
       UserDefaults.standard.set(sayings, forKey: "siri_sayings")
     }
 
+    Function("sendLater") { (calls: String) in
+      Later.send(calls)
+    }
+
     // An iPhone brings what comes later by itself.
     Function("wakeWidgets") { (_: [Double]) in }
   }

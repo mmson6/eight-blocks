@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
-import { roastSpoken, waitsSpoken } from "./sayings";
-import type { CountSays, RoastSays } from "./turns";
+import { roastSpoken, sayings, waitsSpoken } from "./sayings";
+import type { AllSays, CountSays, RoastSays, ShopSays } from "./turns";
 
 const roast = (more: Partial<RoastSays> = {}): RoastSays => ({
   shop: "Blue Door",
@@ -56,5 +56,28 @@ describe("what Siri says to somebody with hands full of beans", () => {
     );
     expect(waitsSpoken(shelf("1", "Marcus"))).toBe("One person has a bag on the shelf: Marcus.");
     expect(waitsSpoken(shelf("0", "Nobody waits"))).toBe("Nobody waits. The shelf is empty.");
+  });
+  it("says from when it is as soon as it may be wrong", () => {
+    const at = (asOf: string): AllSays => ({
+      last: "blue-door",
+      shops: {
+        "blue-door": {
+          roast: { ...roast(), asOf },
+          shelf: { ...shelf("1", "Marcus"), asOf },
+        } as unknown as ShopSays,
+      },
+    });
+    const all = sayings([
+      { from: 1000, says: at("8:05") },
+      { from: 2000, says: at("Tue") },
+      { from: 3000, says: { last: "", shops: {} } },
+    ]);
+    expect(all.at).toBe(1000);
+    expect(all.waits.map((t) => t.says.later)).toEqual([
+      "As of 8:05: One person has a bag on the shelf: Marcus.",
+      "As of Tuesday: One person has a bag on the shelf: Marcus.",
+      "Please open the app once and sign in.",
+    ]);
+    expect(all.waits[0]?.says.now).toBe("One person has a bag on the shelf: Marcus.");
   });
 });

@@ -8,9 +8,11 @@ out="$(mktemp -d)"
 sdk="$(xcrun --sdk iphonesimulator --show-sdk-path)"
 from="$(sed -nE 's/.*deploymentTarget: "([0-9.]+)".*/\1/p' "$app/app.config.ts" | head -1)"
 flags=(-sdk "$sdk" -target "arm64-apple-ios${from:-18.0}-simulator" -swift-version 5 -parse-as-library -I "$out")
-xcrun swiftc -emit-module -module-name ExpoModulesCore -o "$out/ExpoModulesCore.swiftmodule" "${flags[@]}" "$here/swift/ExpoModulesCore.swift" || exit 1
+for one in ExpoModulesCore React Expo ExpoNotifications; do
+  xcrun swiftc -emit-module -module-name "$one" -o "$out/$one.swiftmodule" "${flags[@]}" "$here/swift/$one.swift" || exit 1
+done
 status=0
-for module in "$app"/modules/*/ios; do
+for module in "$here"/../../../packages/phone/ios "$app"/modules/*/ios; do
   [ -d "$module" ] || continue
   name="$(basename "$module"/*.podspec .podspec)"
   echo "== $name"

@@ -283,6 +283,8 @@ const Tap = z.object({
     .number()
     .min(0)
     .max(7 * 86_400),
+  /** A phone sends by itself what waits on it, maybe hours after it was written down. Then this hour counts, and not `ago`. */
+  at: Moment.optional(),
 });
 const AnyId = z.uuid();
 const Number_ = z.string().max(20);
